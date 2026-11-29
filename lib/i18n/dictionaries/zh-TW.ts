@@ -705,8 +705,8 @@ export const zhTW = {
       metadataTitle: "AssetPilot - 個人財務指揮中心",
       metadataDescription: "自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。",
       dates: {
-        apiCredits: "2026 年 6 月 11 日",
-        privacy: "2026 年 6 月 17 日",
+        apiCredits: "2026 年 11 月 30 日",
+        privacy: "2026 年 11 月 30 日",
         terms: "2026 年 6 月 11 日",
       },
     },
@@ -865,7 +865,6 @@ export const zhTW = {
         twse: "股票即時報價、除權息資料、股票名稱查詢",
         google: "Google SSO 登入",
         smtp: "Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）",
-        zeabur: "Email 寄送通道（管理員資產統計報表，HTTP REST API）",
         resend: "Email 寄送通道（管理員資產統計報表）",
         mega: "管理員整檔 PostgreSQL SQL 備份的 S3 相容物件儲存目的地",
       },

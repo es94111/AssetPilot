@@ -980,10 +980,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Gerenciador financeiro pessoal criptografado e auto-hospedável para despesas, orçamentos, ações de Taiwan e análises.';
 
   @override
-  String get publicCommonDatesApiCredits => '11 de junho de 2026';
+  String get publicCommonDatesApiCredits => '30 de novembro de 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 de junho de 2026';
+  String get publicCommonDatesPrivacy => '30 de novembro de 2026';
 
   @override
   String get publicCommonDatesTerms => '11 de junho de 2026';
@@ -1347,10 +1347,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Canal de envio de e-mail para relatórios de ativos do administrador via Gmail, Outlook ou outro servidor SMTP';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Canal de envio de e-mail para relatórios de ativos do administrador via HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>
@@ -8212,10 +8208,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Gerenciador financeiro pessoal criptografado e auto-hospedável para despesas, orçamentos, ações de Taiwan e análises.';
 
   @override
-  String get publicCommonDatesApiCredits => '11 de junho de 2026';
+  String get publicCommonDatesApiCredits => '30 de novembro de 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 de junho de 2026';
+  String get publicCommonDatesPrivacy => '30 de novembro de 2026';
 
   @override
   String get publicCommonDatesTerms => '11 de junho de 2026';
@@ -8579,10 +8575,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Canal de envio de e-mail para relatórios de ativos do administrador via Gmail, Outlook ou outro servidor SMTP';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Canal de envio de e-mail para relatórios de ativos do administrador via HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

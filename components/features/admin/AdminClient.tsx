@@ -1419,10 +1419,6 @@ export default function AdminClient(
                 SMTP：{emailProviders.configured?.smtp ? "已設定" : "未設定"}
               </div>
               <div>
-                Zeabur：
-                {emailProviders.configured?.zeabur ? "已設定" : "未設定"}
-              </div>
-              <div>
                 Resend：
                 {emailProviders.configured?.resend ? "已設定" : "未設定"}
               </div>

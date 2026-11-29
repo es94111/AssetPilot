@@ -25,9 +25,6 @@ if (!process.env.DATABASE_URL) {
 } else {
   test("existing LINE schedules, login methods, and system settings after retirement", async (t) => {
     process.env.APP_URL = "https://app.example.test";
-    process.env.EMAIL_PROVIDER_PRIMARY = "zeabur";
-    process.env.ZEABUR_API_KEY = "test-key";
-    process.env.ZEABUR_FROM_EMAIL = "reports@example.test";
     process.env.TRANSACTION_PHOTO_MAX_BYTES = "1";
     process.env.TRANSACTION_PHOTO_DEFAULT_STORAGE = "s3";
     process.env.STOCK_AUTO_UPDATE_ENABLED = "true";
@@ -37,6 +34,15 @@ if (!process.env.DATABASE_URL) {
     process.env.FAKE_NOW = "2000-01-01T00:00:00.000Z";
 
     const { initDB, getDB, queryOne } = await import("../../lib/db");
+    // Importing db hydrates empty environment variables from .env. Disable SMTP and fallback afterward.
+    const resendBaseUrl = "https://resend.example.test";
+    process.env.EMAIL_PROVIDER_PRIMARY = "resend";
+    process.env.EMAIL_PROVIDER_FALLBACK = "";
+    process.env.SMTP_HOST = "";
+    process.env.RESEND_API_KEY = "test-key";
+    process.env.RESEND_FROM_EMAIL = "reports@example.test";
+    process.env.RESEND_BASE_URL = resendBaseUrl;
+
     const { ensurePersonalLedger } = await import("../../lib/ledgerContext");
     const { createLoginSession } = await import("../../lib/sessionHelpers");
     const { restorePostgresBackupSql } = await import("../../lib/postgresBackup");
@@ -44,6 +50,8 @@ if (!process.env.DATABASE_URL) {
     const userSchedules = await import("../../app/api/user/report-schedules/route");
     const userSchedule = await import("../../app/api/user/report-schedules/[id]/route");
     const adminSettings = await import("../../app/api/admin/system-settings/route");
+    const emailProviders = await import("../../app/api/admin/email-providers/route");
+    const testEmail = await import("../../app/api/admin/test-email/route");
     const legacyBatch = await import("../../app/api/admin/report-schedule/route");
     const runNow = await import("../../app/api/admin/report-schedules/[id]/run-now/route");
     const { removeAccountLoginMethod } = await import("../../lib/accountLoginMethods");
@@ -61,9 +69,10 @@ if (!process.env.DATABASE_URL) {
     const originalNow = Date.now;
     const sentTo: string[] = [];
     globalThis.fetch = async (url, init) => {
-      if (String(url) === "https://api.zeabur.com/api/v1/zsend/emails") {
-        sentTo.push(...JSON.parse(String(init?.body)).to);
-        return new Response(JSON.stringify({ id: "report-test" }), { status: 200 });
+      if (String(url) === `${resendBaseUrl}/emails`) {
+        const { to } = JSON.parse(String(init?.body));
+        sentTo.push(...(Array.isArray(to) ? to : [to]));
+        return Response.json({ id: "report-test" });
       }
       return new Response("{}", { status: 200 });
     };
@@ -124,6 +133,24 @@ COMMIT;`);
         assert.equal(sentTo.length, 2);
         assert.equal((await runScheduledReportNow(schedule.id)).status, "skipped");
         assert.equal(sentTo.length, 2);
+      });
+
+      await t.test("admin email status and test delivery use supported providers", async () => {
+        const status = await emailProviders.GET(request("/api/admin/email-providers"));
+        assert.equal(status.status, 200);
+        assert.deepEqual(await status.json(), {
+          primary: "resend",
+          fallback: "",
+          configured: { smtp: false, resend: true },
+        });
+
+        const sentBefore = sentTo.length;
+        const delivery = await testEmail.POST(request("/api/admin/test-email", "POST"));
+        assert.equal(delivery.status, 200);
+        assert.deepEqual(await delivery.json(), {
+          success: true, provider: "resend", to: `${id}@example.test`,
+        });
+        assert.deepEqual(sentTo.slice(sentBefore), [`${id}@example.test`]);
       });
 
       await t.test("historical LINE identifiers cannot replace the last Passkey", () => {

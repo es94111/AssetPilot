@@ -975,10 +975,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Самостоятельно размещаемый зашифрованный менеджер личных финансов для расходов, бюджетов, тайваньских акций и аналитики.';
 
   @override
-  String get publicCommonDatesApiCredits => '11 июня 2026';
+  String get publicCommonDatesApiCredits => '30 ноября 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 июня 2026';
+  String get publicCommonDatesPrivacy => '30 ноября 2026';
 
   @override
   String get publicCommonDatesTerms => '11 июня 2026';
@@ -1346,10 +1346,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Email-канал для отчетов администратора об активах через Gmail, Outlook или другой SMTP server';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Email-канал для отчетов администратора об активах через HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

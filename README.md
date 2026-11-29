@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-5.0.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.3.3-blue" alt="version">
   <img src="https://img.shields.io/badge/node-%3E%3D24-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/认证-Google%2FApple%2FPasskey-green" alt="auth">
@@ -340,11 +340,11 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `TRANSACTION_PHOTO_*` | 選配 | 交易照片本機或 S3 儲存設定 | — |
 | `RECEIPT_OCR_PROVIDER` / `RECEIPT_OCR_ENDPOINT` / `RECEIPT_OCR_API_KEY` | 選配 | 收據 OCR 自動帶入的供應商設定：`http`（自訂 OCR 端點；設定 API Key 時必須使用 HTTPS）或 `ocrspace`（[OCR.space](https://ocr.space/ocrapi)，只需 API Key，可用 `RECEIPT_OCR_LANGUAGE` 指定語言，預設 `cht`）。未設定供應商時維持手動輸入 | — |
 | `NOTIFICATION_AI_SETTINGS_KEY` | 選配 | 通知辨識 API Key 的加密金鑰。以 `openssl rand -hex 32` 產生，所有伺服器副本使用相同的值，還原資料庫時也需要這把金鑰 | — |
-| `EMAIL_PROVIDER_PRIMARY` / `EMAIL_PROVIDER_FALLBACK` | 寄信 | 主要／備用寄信通道：`smtp` / `zeabur` / `resend` | — |
-| `SMTP_*` / `ZEABUR_*` / `RESEND_*` | 寄信 | 各寄信通道的連線設定 | — |
+| `EMAIL_PROVIDER_PRIMARY` / `EMAIL_PROVIDER_FALLBACK` | 寄信 | 主要／備援寄信通道可設為 `smtp` 或 `resend` | — |
+| `SMTP_*` / `RESEND_*` | 寄信 | 各寄信通道的連線設定 | — |
 | `APP_URL` | 公開網址 | 正式環境的對外 HTTPS origin | — |
 
-> 💡 **寄信通道**（v4.30.0 起）一律由環境變數設定。`EMAIL_PROVIDER_PRIMARY` 留空則寄信停用；`EMAIL_PROVIDER_FALLBACK` 僅在 primary 執行期失敗時觸發。對應通道的設定變數需配合補齊。
+> 💡 **寄信通道**一律由環境變數設定。`EMAIL_PROVIDER_PRIMARY` 無有效設定或寄送失敗時，會使用 `EMAIL_PROVIDER_FALLBACK` 指定的有效通道。請補齊所選通道的設定變數。兩個通道都無有效設定時，寄信服務停用。
 
 ### 升級時的設定遷移
 
@@ -478,7 +478,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 - 在「系統設定 → 共享帳本」建立**全新的空白帳本**；既有個人帳戶、分類與交易不會自動分享。
 - 每個共享帳本有一位 `owner`，可邀請 `editor`（可編輯）或 `viewer`（唯讀）、變更角色、移除成員、撤銷邀請與移交擁有權。邀請以 Email 寄送，7 天失效且只能由受邀信箱登入後接受一次。
-- 邀請寄送沿用 SMTP／Zeabur／Resend 設定；正式部署請設定 `APP_URL` 為可信任的 HTTPS 公開網址。未設定寄信服務或寄送失敗時，API 回覆 503 並撤銷邀請，不會顯示寄送成功。
+- 帳本邀請使用已設定的 SMTP 或 Resend 通道。正式部署請將 `APP_URL` 設為可信任的 HTTPS 公開網址。未設定寄信服務或寄送失敗時，API 回覆 503 並撤銷邀請。
 - 左側帳本選單切換帳戶、分類、交易（含附件／轉帳／還款）、預算、固定收支、CSV 匯入匯出及記帳報表的資料範圍。API 使用 `X-Ledger-Id`；直接開啟附件連結可使用 `ledgerId` query，兩者皆須通過即時成員授權。未指定時仍使用個人帳本。
 - 所有記帳寫入會記錄帳本、操作者 ID／Email／角色及成功、失敗或拒絕結果；擁有者可查閱近期活動。共享帳本的自動固定收支採建立時的帳本時區，viewer 的唯讀請求不會觸發共享帳本自動記帳。
 - **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，必須移交給另一位有效成員。
@@ -506,7 +506,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 ### 統計與排程
 
 - **統計報表**：分類圓餅（單／雙）+ 月度趨勢 + 每日消費 + 自訂時間範圍；同型前一段對比 pill；圓餅扇區可點擊跳轉
-- **排程寄送**：多筆排程（每日／每週／每月，每月可指定 1–28 日或「最後一天」）；寄信通道支援 SMTP／Zeabur Email／Resend，主要通道失敗自動退備用
+- **排程寄送**支援多筆每日、每週和每月排程。每月可選 1–28 日或最後一天。主要寄信通道無法使用時，會採用已設定的備援。
 
 ### AI 助理整合（MCP）
 
@@ -633,7 +633,6 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 | Google Identity Services | Google SSO 登入 |
 | IPinfo Lite | IP 國家查詢（合規授權字樣固定顯示於 API 使用頁） |
 | SMTP（Nodemailer） | 排程信件／系統通知 |
-| Zeabur Email（ZSend） | 排程信件／系統通知 |
 | Resend | 排程信件／系統通知 |
 | MEGA S4 Object Storage | 管理員加密 PostgreSQL 備份的 S3 相容目的地 |
 

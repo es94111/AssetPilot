@@ -707,8 +707,8 @@ export const ptBR = {
       metadataTitle: "AssetPilot - Central de finanças pessoais",
       metadataDescription: "Gerenciador financeiro pessoal criptografado e auto-hospedável para despesas, orçamentos, ações de Taiwan e análises.",
       dates: {
-        apiCredits: "11 de junho de 2026",
-        privacy: "17 de junho de 2026",
+        apiCredits: "30 de novembro de 2026",
+        privacy: "30 de novembro de 2026",
         terms: "11 de junho de 2026",
       },
     },
@@ -867,7 +867,6 @@ export const ptBR = {
         twse: "Cotações em tempo real, dados de ex-dividendos e busca de nomes de ações",
         google: "Login Google SSO",
         smtp: "Canal de envio de e-mail para relatórios de ativos do administrador via Gmail, Outlook ou outro servidor SMTP",
-        zeabur: "Canal de envio de e-mail para relatórios de ativos do administrador via HTTP REST API",
         resend: "Canal de envio de e-mail para relatórios de ativos do administrador",
         mega: "Destino de object storage compatível com S3 para backups SQL completos de PostgreSQL do administrador",
       },

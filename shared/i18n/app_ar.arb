@@ -1486,12 +1486,12 @@
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription"
   },
-  "publicCommonDatesApiCredits": "11 يونيو 2026",
+  "publicCommonDatesApiCredits": "30 نوفمبر 2026",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
   },
-  "publicCommonDatesPrivacy": "17 يونيو 2026",
+  "publicCommonDatesPrivacy": "30 نوفمبر 2026",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
@@ -2020,11 +2020,6 @@
   "@publicApiCreditsPageDescriptionsSmtp": {
     "description": "Web path: public.apiCreditsPage.descriptions.smtp",
     "x-webPath": "public.apiCreditsPage.descriptions.smtp"
-  },
-  "publicApiCreditsPageDescriptionsZeabur": "قناة إرسال بريد لتقارير أصول المسؤول عبر HTTP REST API",
-  "@publicApiCreditsPageDescriptionsZeabur": {
-    "description": "Web path: public.apiCreditsPage.descriptions.zeabur",
-    "x-webPath": "public.apiCreditsPage.descriptions.zeabur"
   },
   "publicApiCreditsPageDescriptionsResend": "قناة إرسال بريد لتقارير أصول المسؤول",
   "@publicApiCreditsPageDescriptionsResend": {

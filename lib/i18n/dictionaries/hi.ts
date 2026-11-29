@@ -707,8 +707,8 @@ export const hi = {
       metadataTitle: "AssetPilot - व्यक्तिगत वित्त कमांड सेंटर",
       metadataDescription: "खर्च, बजट, ताइवान शेयर निवेश और विश्लेषण के लिए स्व-होस्टेड, एन्क्रिप्टेड व्यक्तिगत वित्त प्रबंधक।",
       dates: {
-        apiCredits: "11 जून 2026",
-        privacy: "17 जून 2026",
+        apiCredits: "30 नवंबर 2026",
+        privacy: "30 नवंबर 2026",
         terms: "11 जून 2026",
       },
     },
@@ -867,7 +867,6 @@ export const hi = {
         twse: "रीयल-टाइम कोट, एक्स-डिविडेंड डेटा और शेयर नाम खोज",
         google: "Google SSO साइन इन",
         smtp: "Gmail, Outlook या अन्य SMTP server के ज़रिए एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल",
-        zeabur: "HTTP REST API के ज़रिए एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल",
         resend: "एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल",
         mega: "एडमिन की पूरी PostgreSQL SQL बैकअप के लिए S3-compatible object storage destination",
       },

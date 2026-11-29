@@ -982,10 +982,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Gestor financiero personal cifrado y autohospedable para gastos, presupuestos, acciones taiwanesas y análisis.';
 
   @override
-  String get publicCommonDatesApiCredits => '11 de junio de 2026';
+  String get publicCommonDatesApiCredits => '30 de noviembre de 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 de junio de 2026';
+  String get publicCommonDatesPrivacy => '30 de noviembre de 2026';
 
   @override
   String get publicCommonDatesTerms => '11 de junio de 2026';
@@ -1354,10 +1354,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Canal de envío de email para informes de activos del administrador mediante Gmail, Outlook u otro servidor SMTP';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Canal de envío de email para informes de activos del administrador mediante HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

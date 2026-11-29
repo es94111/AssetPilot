@@ -980,10 +980,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Gestionnaire de finances personnelles chiffré et autohébergeable pour dépenses, budgets, actions taïwanaises et analyses.';
 
   @override
-  String get publicCommonDatesApiCredits => '11 juin 2026';
+  String get publicCommonDatesApiCredits => '30 novembre 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 juin 2026';
+  String get publicCommonDatesPrivacy => '30 novembre 2026';
 
   @override
   String get publicCommonDatesTerms => '11 juin 2026';
@@ -1350,10 +1350,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Canal d’envoi e-mail pour rapports d’actifs administrateur via Gmail, Outlook ou autre serveur SMTP';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Canal d’envoi e-mail pour rapports d’actifs administrateur via HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

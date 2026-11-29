@@ -707,8 +707,8 @@ export const zhCN = {
       metadataTitle: "AssetPilot - 个人财务控制中心",
       metadataDescription: "可自托管、加密的个人财务管理工具，用于记账、预算、台股投资与分析。",
       dates: {
-        apiCredits: "2026 年 6 月 11 日",
-        privacy: "2026 年 6 月 17 日",
+        apiCredits: "2026 年 11 月 30 日",
+        privacy: "2026 年 11 月 30 日",
         terms: "2026 年 6 月 11 日",
       },
     },
@@ -867,7 +867,6 @@ export const zhCN = {
         twse: "股票实时报价、除权息数据、股票名称查询",
         google: "Google SSO 登录",
         smtp: "Email 发送通道（管理员资产统计报表，搭配 Gmail / Outlook 等 SMTP server）",
-        zeabur: "Email 发送通道（管理员资产统计报表，HTTP REST API）",
         resend: "Email 发送通道（管理员资产统计报表）",
         mega: "管理员整份 PostgreSQL SQL 备份的 S3 兼容对象存储目的地",
       },

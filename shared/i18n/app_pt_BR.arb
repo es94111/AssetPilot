@@ -1486,12 +1486,12 @@
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription"
   },
-  "publicCommonDatesApiCredits": "11 de junho de 2026",
+  "publicCommonDatesApiCredits": "30 de novembro de 2026",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
   },
-  "publicCommonDatesPrivacy": "17 de junho de 2026",
+  "publicCommonDatesPrivacy": "30 de novembro de 2026",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
@@ -2020,11 +2020,6 @@
   "@publicApiCreditsPageDescriptionsSmtp": {
     "description": "Web path: public.apiCreditsPage.descriptions.smtp",
     "x-webPath": "public.apiCreditsPage.descriptions.smtp"
-  },
-  "publicApiCreditsPageDescriptionsZeabur": "Canal de envio de e-mail para relatórios de ativos do administrador via HTTP REST API",
-  "@publicApiCreditsPageDescriptionsZeabur": {
-    "description": "Web path: public.apiCreditsPage.descriptions.zeabur",
-    "x-webPath": "public.apiCreditsPage.descriptions.zeabur"
   },
   "publicApiCreditsPageDescriptionsResend": "Canal de envio de e-mail para relatórios de ativos do administrador",
   "@publicApiCreditsPageDescriptionsResend": {

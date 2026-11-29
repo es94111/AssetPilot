@@ -707,8 +707,8 @@ export const en = {
       metadataTitle: "AssetPilot - Personal Finance Command Center",
       metadataDescription: "A self-hosted, encrypted personal finance manager for expense tracking, budgets, Taiwan stock investments, and analytics.",
       dates: {
-        apiCredits: "June 11, 2026",
-        privacy: "June 17, 2026",
+        apiCredits: "November 30, 2026",
+        privacy: "November 30, 2026",
         terms: "June 11, 2026",
       },
     },
@@ -867,7 +867,6 @@ export const en = {
         twse: "Real-time quotes, ex-dividend data, and stock-name lookup",
         google: "Google SSO sign-in",
         smtp: "Email delivery channel for administrator asset reports via Gmail, Outlook, or another SMTP server",
-        zeabur: "Email delivery channel for administrator asset reports via HTTP REST API",
         resend: "Email delivery channel for administrator asset reports",
         mega: "S3-compatible object storage destination for administrator full PostgreSQL SQL backups",
       },

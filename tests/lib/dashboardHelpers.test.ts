@@ -14,7 +14,7 @@ if (!DB_URL) {
 } else {
   const { initDB, getDB } = await import('../../lib/db.ts');
   const { uid } = await import('../../lib/userDefaults.ts');
-  const { getTransactionsSummary, InvalidDateRangeError, getStockPortfolioStatus } = await import('../../lib/dashboardHelpers.ts');
+  const { getTransactionsSummary, InvalidDateRangeError, getStockPortfolioStatus, getBankStatusAsOf } = await import('../../lib/dashboardHelpers.ts');
   // Postgres worker thread 不會自動結束行程，測試結束後需顯式關閉，否則行程會無限期掛著。
   after(() => { getDB().close(); });
 
@@ -32,22 +32,81 @@ if (!DB_URL) {
     return id;
   }
 
-  function seedTransaction(userId: string, opts: { type: string; amount: number; date: string; categoryId?: string; excludeFromStats?: boolean }): void {
+  function seedTransaction(userId: string, opts: {
+    type: string;
+    amount: number;
+    date: string;
+    categoryId?: string;
+    excludeFromStats?: boolean;
+    accountId?: string;
+    currency?: string;
+    originalAmount?: number;
+  }): void {
     getDB().run(
       'INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, fx_rate, date, category_id, account_id, note, exclude_from_stats, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      [uid(), userId, opts.type, opts.amount, 'TWD', opts.amount, '1', opts.date, opts.categoryId || null, null, '', opts.excludeFromStats ? 1 : 0, Date.now(), Date.now()]
+      [uid(), userId, opts.type, opts.amount, opts.currency ?? 'TWD', opts.originalAmount ?? opts.amount, '1', opts.date, opts.categoryId || null, opts.accountId ?? null, '', opts.excludeFromStats ? 1 : 0, Date.now(), Date.now()]
     );
   }
 
   function cleanupUser(userId: string): void {
     const db = getDB();
     db.run('DELETE FROM transactions WHERE user_id = ?', [userId]);
+    db.run('DELETE FROM accounts WHERE user_id = ?', [userId]);
+    db.run('DELETE FROM exchange_rates WHERE user_id = ?', [userId]);
     db.run('DELETE FROM categories WHERE user_id = ?', [userId]);
     db.run('DELETE FROM stock_transactions WHERE user_id = ?', [userId]);
     db.run('DELETE FROM stock_dividends WHERE user_id = ?', [userId]);
     db.run('DELETE FROM stocks WHERE user_id = ?', [userId]);
     db.run('DELETE FROM users WHERE id = ?', [userId]);
   }
+
+  test('銀行餘額與預測共用交易讀取，回傳過大時沿用各自的精簡查詢', (t) => {
+    const userId = 'test_bank_balance_' + uid();
+    const usdAccount = uid();
+    const twdAccount = uid();
+    const db = getDB();
+    try {
+      seedUser(userId);
+      db.run(
+        `INSERT INTO accounts (id, user_id, name, initial_balance, currency, category, account_type, exclude_from_total)
+         VALUES (?, ?, 'USD', 10.016, 'USD', 'bank', '', 0),
+                (?, ?, 'TWD', 99.85, 'TWD', '', '銀行', 0),
+                (?, ?, 'Excluded', 10000, 'TWD', 'bank', '', 1)`,
+        [usdAccount, userId, twdAccount, userId, uid(), userId],
+      );
+      db.run('INSERT INTO exchange_rates (user_id, currency, rate_to_twd) VALUES (?, ?, ?)', [userId, 'USD', '30']);
+      seedTransaction(userId, { accountId: usdAccount, date: '2026-03-10', type: 'income', amount: 300, currency: 'USD', originalAmount: 10 });
+      seedTransaction(userId, { accountId: usdAccount, date: '2026-03-20', type: 'expense', amount: 10 });
+      seedTransaction(userId, { accountId: usdAccount, date: '2026-03-20', type: 'transfer_in', amount: 2, currency: 'USD', originalAmount: 0 });
+      seedTransaction(userId, { accountId: usdAccount, date: '2026-03-21', type: 'transfer_out', amount: 90, currency: 'USD', originalAmount: 3 });
+
+      const originalPrepare = db.prepare.bind(db);
+      const prepare = t.mock.method(db, 'prepare');
+      const status = getBankStatusAsOf(userId, '2026-03-20');
+      assert.deepEqual(status, {
+        displayBalanceTwd: 661,
+        forecastBalanceTwd: 750,
+        accountIds: new Set([usdAccount, twdAccount]),
+        accountCount: 2,
+        accountDetails: new Map([
+          [usdAccount, { currency: 'USD', currentRate: 30 }],
+          [twdAccount, { currency: 'TWD', currentRate: 1 }],
+        ]),
+      });
+      const transactionReads = prepare.mock.calls.filter(({ arguments: [sql] }) => /\bFROM\s+transactions\b/i.test(sql));
+      assert.equal(transactionReads.length, status.accountCount);
+
+      prepare.mock.mockImplementation(sql => {
+        if (sql.includes('AS included_in_forecast')) {
+          throw Object.assign(new Error('PostgreSQL result too large'), { code: 'POSTGRES_RESULT_TOO_LARGE' });
+        }
+        return originalPrepare(sql);
+      });
+      assert.deepEqual(getBankStatusAsOf(userId, '2026-03-20'), status);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
 
   test('getTransactionsSummary：明確 from/to 期間內依分類彙總，排除 exclude_from_stats', () => {
     const userId = 'test_dashhelpers_' + uid();

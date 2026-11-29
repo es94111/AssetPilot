@@ -21,12 +21,15 @@ import { queryAll, queryOne } from '@/lib/db';
 import { calcFifoLots } from '@/lib/moneyDecimal';
 import {
   calcBalance,
-  convertFromTwd,
+  getAccountTransactionDelta,
   getExchangeRateToTwd,
   getUserExchangeRateMap,
   normalizeCurrency,
+  type AccountBalanceTransaction,
 } from '@/lib/accountHelpers';
+import { isPostgresResultTooLarge } from '@/lib/postgresRuntime';
 import { convertReportSummaryToBase } from '@/lib/reportCurrencyConversion';
+import type { ServerUser } from '@/lib/serverAuth';
 import { monthInUserTz, todayInUserTz, isValidIsoDate } from '@/lib/userTime';
 
 export interface DashboardCategoryAggregateRow {
@@ -467,11 +470,8 @@ type AccountRow = {
   initial_balance: string | number | null;
   currency: string | null;
 };
-type AccountTransactionRow = {
-  type: string | null;
-  amount: string | number | null;
-  currency: string | null;
-  original_amount: string | number | null;
+type AccountTransactionRow = AccountBalanceTransaction & {
+  included_in_forecast: number;
 };
 type CountRow = { count: string | number | null };
 type SettingsRow = { dashboard_layout: string | null; dashboard_layout_updated_at: string | number | null };
@@ -515,44 +515,60 @@ export function getBankStatusAsOf(userId: string, throughDate: string): {
   ) as unknown as AccountRow[];
 
   const rateMap = getUserExchangeRateMap(userId);
-  const getRate = (c: string) => (rateMap && rateMap[c] > 0 ? rateMap[c] : getExchangeRateToTwd(userId, c));
-  const displayBalanceTwd = accounts.reduce((sum, account) => {
+  const accountDetails = new Map<string, { currency: string; currentRate: number }>();
+  let displayBalanceTwd = 0;
+  let forecastBalanceTwd = 0;
+  for (const account of accounts) {
     const currency = normalizeCurrency(account.currency);
-    const balance = calcBalance(account.id, Number(account.initial_balance) || 0, userId, currency, rateMap);
-    const rate = getRate(currency);
-    return sum + balance * rate;
-  }, 0);
-  const forecastBalanceTwd = accounts.reduce((sum, account) => {
-    const currency = normalizeCurrency(account.currency);
-    let balance = Number(account.initial_balance) || 0;
-    const transactions = queryAll(
-      `SELECT type, amount, currency, original_amount
-       FROM transactions
-       WHERE account_id = ? AND user_id = ? AND date <= ?`,
-      [account.id, userId, throughDate]
-    ) as unknown as AccountTransactionRow[];
-    for (const transaction of transactions) {
-      const transactionCurrency = normalizeCurrency(transaction.currency);
-      const value = transactionCurrency === currency
-        ? (Number(transaction.original_amount) > 0 ? Number(transaction.original_amount) : Number(transaction.amount) || 0)
-        : convertFromTwd(Number(transaction.amount), currency, userId, rateMap);
-      if (transaction.type === 'income' || transaction.type === 'transfer_in') balance += value;
-      else if (transaction.type === 'expense' || transaction.type === 'transfer_out') balance -= value;
+    let rate = rateMap[currency];
+    if (!(rate > 0)) {
+      rate = getExchangeRateToTwd(userId, currency);
+      rateMap[currency] = rate;
     }
-    const rate = getRate(currency);
-    return sum + balance * rate;
-  }, 0);
+    accountDetails.set(account.id, { currency, currentRate: rate });
+
+    const initialBalance = Number(account.initial_balance) || 0;
+    let displayBalance = initialBalance;
+    let forecastBalance = initialBalance;
+    try {
+      const transactions = queryAll(
+        `SELECT type, amount, currency, original_amount,
+                CASE WHEN date <= ? THEN 1 ELSE 0 END AS included_in_forecast
+         FROM transactions
+         WHERE account_id = ? AND user_id = ?`,
+        [throughDate, account.id, userId]
+      ) as unknown as AccountTransactionRow[];
+      for (const transaction of transactions) {
+        const delta = getAccountTransactionDelta(transaction, currency, rate);
+        displayBalance += delta;
+        if (transaction.included_in_forecast) forecastBalance += delta;
+      }
+      // Account balances display at two decimals. The forecast sums unrounded account balances.
+      displayBalance = Math.round(displayBalance * 100) / 100;
+    } catch (error) {
+      if (!isPostgresResultTooLarge(error)) throw error;
+      // Preserve the smaller result shapes for accounts near the PostgreSQL worker's limit.
+      displayBalance = calcBalance(account.id, initialBalance, userId, currency, rateMap);
+      const forecastTransactions = queryAll(
+        `SELECT type, amount, currency, original_amount
+         FROM transactions
+         WHERE account_id = ? AND user_id = ? AND date <= ?`,
+        [account.id, userId, throughDate]
+      ) as unknown as AccountBalanceTransaction[];
+      for (const transaction of forecastTransactions) {
+        forecastBalance += getAccountTransactionDelta(transaction, currency, rate);
+      }
+    }
+    displayBalanceTwd += displayBalance * rate;
+    forecastBalanceTwd += forecastBalance * rate;
+  }
 
   return {
     displayBalanceTwd: Math.round(displayBalanceTwd),
     forecastBalanceTwd: Math.round(forecastBalanceTwd),
-    accountIds: new Set(accounts.map(account => account.id)),
+    accountIds: new Set(accountDetails.keys()),
     accountCount: accounts.length,
-    accountDetails: new Map(accounts.map(account => {
-      const currency = normalizeCurrency(account.currency);
-      const rate = getRate(currency);
-      return [account.id, { currency, currentRate: rate }];
-    })),
+    accountDetails,
   };
 }
 
@@ -791,16 +807,10 @@ export function computeDashboardPayload({
   };
 }
 
-export async function getDashboardData(month?: string): Promise<DashboardResponse> {
-  const { requireAuth, verifyToken } = await import('@/lib/auth');
-  const session = await requireAuth();
+export async function getDashboardData(user: ServerUser, month?: string): Promise<DashboardResponse> {
   const { cookies } = await import('next/headers');
   const cookieStore = await cookies();
-  const actorId = String((verifyToken(session) as { userId: string }).userId);
-
-  const user = queryOne('SELECT timezone, email FROM users WHERE id = ?', [actorId]);
-  const userTimezone = String(user?.timezone || 'Asia/Taipei');
-  const actorEmail = String(user?.email || '');
+  const { id: actorId, timezone: userTimezone, email: actorEmail } = user;
 
   const selectedLedger = cookieStore.get('activeLedgerId')?.value || '';
   let userId = actorId;

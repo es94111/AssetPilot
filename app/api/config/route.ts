@@ -2,13 +2,9 @@
 import { NextResponse } from "next/server";
 import { DatabaseUnavailableError } from "../../../lib/db";
 import { getSystemSettings, getUserCount } from "../../../lib/loginHelpers";
-import {
-  getTurnstileSiteKey,
-  isTurnstileConfigured,
-} from "../../../lib/turnstile";
+import { isTurnstileConfigured } from "../../../lib/turnstile";
+import { getWebLoginConfig } from "../../../lib/webLoginConfig";
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
 const APPLE_CLIENT_ID = process.env.APPLE_CLIENT_ID || "";
 
 export async function GET() {
@@ -21,11 +17,10 @@ export async function GET() {
       userCount === 0 ||
       settings.publicRegistration ||
       settings.allowedRegistrationEmails.length > 0;
+    const webLoginConfig = getWebLoginConfig();
     return NextResponse.json({
-      googleClientId: GOOGLE_CLIENT_ID || null,
-      googleCodeFlow: !!(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
-      turnstileSiteKey: getTurnstileSiteKey() || null,
-      turnstileEnabled: !!getTurnstileSiteKey(),
+      ...webLoginConfig,
+      turnstileEnabled: Boolean(webLoginConfig.turnstileSiteKey),
       turnstileVerificationEnabled: isTurnstileConfigured(),
       appleClientId: APPLE_CLIENT_ID || null,
       appleEnabled: !!APPLE_CLIENT_ID,

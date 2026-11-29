@@ -119,11 +119,13 @@ function groupCategoryRows(rows: any[], uncategorizedLabel: string) {
 }
 
 export default async function DashboardPage(props: { searchParams: Promise<{ month?: string }> }) {
-  const searchParams = await props.searchParams;
-  const user = await requireServerAuth();
-  const locale = await resolveLocale();
+  const [user, searchParams, locale] = await Promise.all([
+    requireServerAuth(),
+    props.searchParams,
+    resolveLocale(),
+  ]);
   const t = getTranslator(locale);
-  const data = await getDashboardData(searchParams.month);
+  const data = await getDashboardData(user, searchParams.month);
   const dashboardMonth = fmtMonth(data.yearMonth, locale);
   const reportsHref = `/finance/reports?${new URLSearchParams({ period: 'custom', ...dashboardMonthRange(data.yearMonth) })}`;
 

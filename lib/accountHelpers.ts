@@ -123,8 +123,36 @@ export function convertFromTwd(
     rateMap && rateMap[currency] > 0
       ? rateMap[currency]
       : getExchangeRateToTwd(userId, currency);
-  if (!(rate > 0)) return twd;
-  return Math.round((twd / rate) * 100) / 100;
+  return convertTwdAtRate(twd, rate);
+}
+
+function convertTwdAtRate(twd: number, rate: number): number {
+  return rate > 0 ? Math.round((twd / rate) * 100) / 100 : twd;
+}
+
+export interface AccountBalanceTransaction {
+  type: string | null;
+  amount: string | number | null;
+  currency: string | null;
+  original_amount: string | number | null;
+}
+
+export function getAccountTransactionDelta(
+  transaction: AccountBalanceTransaction,
+  normalizedAccountCurrency: string,
+  rateToTwd: number,
+): number {
+  let amount = Number(transaction.amount) || 0;
+  if (normalizeCurrency(transaction.currency) === normalizedAccountCurrency) {
+    const originalAmount = Number(transaction.original_amount);
+    if (originalAmount > 0) amount = originalAmount;
+  } else if (normalizedAccountCurrency !== "TWD") {
+    amount = convertTwdAtRate(amount, rateToTwd);
+  }
+
+  if (transaction.type === "income" || transaction.type === "transfer_in") return amount;
+  if (transaction.type === "expense" || transaction.type === "transfer_out") return -amount;
+  return 0;
 }
 
 export function calcBalance(
@@ -135,46 +163,21 @@ export function calcBalance(
   rateMap?: Record<string, number>,
 ): number {
   let balance = Number(initialBalance) || 0;
-  const normalizedAccountCurrency = normalizeCurrency(accountCurrency);
-  const txs = queryAll(
+  const currency = normalizeCurrency(accountCurrency);
+  const transactions = queryAll(
     "SELECT type, amount, currency, original_amount FROM transactions WHERE account_id = ? AND user_id = ?",
     [accId, userId],
-  );
-  if (txs.length === 0) {
-    return Math.round(balance * 100) / 100;
+  ) as unknown as AccountBalanceTransaction[];
+
+  let rate = 1;
+  if (currency !== "TWD" && transactions.length > 0) {
+    const configuredRate = rateMap?.[currency] ?? 0;
+    rate = configuredRate > 0 ? configuredRate : getExchangeRateToTwd(userId, currency);
   }
 
-  let resolvedRate: number | null = null;
-  if (normalizedAccountCurrency !== "TWD") {
-    if (rateMap && rateMap[normalizedAccountCurrency] > 0) {
-      resolvedRate = rateMap[normalizedAccountCurrency];
-    } else {
-      resolvedRate = getExchangeRateToTwd(userId, normalizedAccountCurrency);
-    }
+  for (const transaction of transactions) {
+    balance += getAccountTransactionDelta(transaction, currency, rate);
   }
-
-  txs.forEach((t) => {
-    const txCurrency = normalizeCurrency(t.currency as string);
-    let value: number;
-    if (txCurrency === normalizedAccountCurrency) {
-      value =
-        Number(t.original_amount) > 0
-          ? Number(t.original_amount)
-          : Number(t.amount) || 0;
-    } else if (normalizedAccountCurrency === "TWD") {
-      value = Number(t.amount) || 0;
-    } else {
-      const twd = Number(t.amount) || 0;
-      if (resolvedRate && resolvedRate > 0) {
-        value = Math.round((twd / resolvedRate) * 100) / 100;
-      } else {
-        value = twd;
-      }
-    }
-    if (t.type === "income" || t.type === "transfer_in") balance += value;
-    else if (t.type === "expense" || t.type === "transfer_out")
-      balance -= value;
-  });
   return Math.round(balance * 100) / 100;
 }
 

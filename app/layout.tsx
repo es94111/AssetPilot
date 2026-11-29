@@ -6,13 +6,13 @@ import { getDictionary, getTranslator } from "@/lib/i18n/getDictionary";
 import { HTML_DIR, HTML_LANG } from "@/lib/i18n/config";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { ToastProvider } from "@/components/ui/Toast";
-import SplashIntro from "@/components/public/SplashIntro";
 import { themeInitScript } from "@/lib/themeScript";
 
 // 標題字與內文字分開載入：Fraunces 走暖感襯線 display，Inter 維持內文可讀性。
 const fraunces = Fraunces({
   subsets: ["latin"],
   display: "swap",
+  preload: false,
   variable: "--font-display",
   axes: ["opsz"],
 });
@@ -70,10 +70,7 @@ export default async function RootLayout({
       </head>
       <body className={`${inter.variable} ${fraunces.variable} antialiased`}>
         <I18nProvider locale={locale} dict={dict}>
-          <ToastProvider>
-            {children}
-            <SplashIntro />
-          </ToastProvider>
+          <ToastProvider>{children}</ToastProvider>
         </I18nProvider>
       </body>
     </html>

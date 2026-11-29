@@ -1,6 +1,26 @@
 {
-  "currentVersion": "6.3.1",
+  "currentVersion": "6.3.2",
   "releases": [
+    {
+      "version": "6.3.2",
+      "date": "2026-11-29",
+      "title": "加快網站開啟與登入",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "improved",
+          "text": "首頁、登入頁與儀表板更快可用，開場改為短暫的局部動效，支援減少動態效果。"
+        },
+        {
+          "tag": "improved",
+          "text": "登入頁隨畫面取得公開登入設定。Passkey 在點擊後載入，Google 登入在元件就緒後開放操作。"
+        },
+        {
+          "tag": "improved",
+          "text": "儀表板共用銀行帳戶的交易讀取，加快餘額和現金流預測，並支援交易量較大的帳戶。"
+        }
+      ]
+    },
     {
       "version": "6.3.1",
       "date": "2026-11-28",

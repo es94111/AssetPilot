@@ -18,14 +18,6 @@ const EMAIL_SENDER_NAME = (process.env.EMAIL_SENDER_NAME || '').trim();
 let smtpTransporter = null;
 let resendClient = null;
 
-function runtimeRequire(moduleName) {
-  return new Function('moduleName', 'return require(moduleName)')(moduleName);
-}
-
-function runtimeImport(moduleName) {
-  return new Function('moduleName', 'return import(moduleName)')(moduleName);
-}
-
 export function formatFromAddress(raw) {
   if (!raw) return raw;
   if (!EMAIL_SENDER_NAME) return raw;
@@ -37,7 +29,7 @@ export function formatFromAddress(raw) {
 async function getSmtpTransporter() {
   if (!SMTP_HOST) return null;
   if (!smtpTransporter) {
-    const nodemailer = runtimeRequire('nodemailer');
+    const { default: nodemailer } = await import('nodemailer');
     smtpTransporter = nodemailer.createTransport({
       host: SMTP_HOST,
       port: SMTP_PORT,
@@ -51,7 +43,7 @@ async function getSmtpTransporter() {
 async function getResendClient() {
   if (!RESEND_API_KEY) return null;
   if (!resendClient) {
-    const { Resend } = await runtimeImport('resend');
+    const { Resend } = await import('resend');
     resendClient = new Resend(RESEND_API_KEY);
   }
   return resendClient;

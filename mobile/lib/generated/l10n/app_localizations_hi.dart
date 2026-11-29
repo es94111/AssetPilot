@@ -975,10 +975,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'खर्च, बजट, ताइवान शेयर निवेश और विश्लेषण के लिए स्व-होस्टेड, एन्क्रिप्टेड व्यक्तिगत वित्त प्रबंधक।';
 
   @override
-  String get publicCommonDatesApiCredits => '11 जून 2026';
+  String get publicCommonDatesApiCredits => '30 नवंबर 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 जून 2026';
+  String get publicCommonDatesPrivacy => '30 नवंबर 2026';
 
   @override
   String get publicCommonDatesTerms => '11 जून 2026';
@@ -1335,10 +1335,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Gmail, Outlook या अन्य SMTP server के ज़रिए एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'HTTP REST API के ज़रिए एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

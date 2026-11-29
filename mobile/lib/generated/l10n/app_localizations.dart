@@ -1878,13 +1878,13 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.apiCredits
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 6 月 11 日'**
+  /// **'2026 年 11 月 30 日'**
   String get publicCommonDatesApiCredits;
 
   /// Web path: public.common.dates.privacy
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 6 月 17 日'**
+  /// **'2026 年 11 月 30 日'**
   String get publicCommonDatesPrivacy;
 
   /// Web path: public.common.dates.terms
@@ -2514,12 +2514,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）'**
   String get publicApiCreditsPageDescriptionsSmtp;
-
-  /// Web path: public.apiCreditsPage.descriptions.zeabur
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'Email 寄送通道（管理員資產統計報表，HTTP REST API）'**
-  String get publicApiCreditsPageDescriptionsZeabur;
 
   /// Web path: public.apiCreditsPage.descriptions.resend
   ///

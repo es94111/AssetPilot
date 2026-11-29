@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import net from 'node:net';
-import { createRequire } from 'node:module';
 
 const hasDatabase = !!(process.env.DATABASE_URL);
 
@@ -51,8 +50,6 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
     EMAIL_PROVIDER_PRIMARY: 'smtp', EMAIL_PROVIDER_FALLBACK: '', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(port),
     SMTP_SECURE: 'false', SMTP_USER: '', SMTP_FROM: 'test@example.com', APP_URL: 'http://localhost',
   });
-  const originalRequire = Object.getOwnPropertyDescriptor(globalThis, 'require');
-  Object.defineProperty(globalThis, 'require', { value: createRequire(import.meta.url), configurable: true });
 
   const { initDB, getDB, queryAll, queryOne } = await import('../../lib/db.ts');
   const { uid } = await import('../../lib/userDefaults.ts');
@@ -599,7 +596,5 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
     for (const socket of sockets) socket.destroy();
     await new Promise<void>((resolve) => smtp.close(() => resolve()));
     for (const [key, value] of originalEnv) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
-    if (originalRequire) Object.defineProperty(globalThis, 'require', originalRequire);
-    else Reflect.deleteProperty(globalThis, 'require');
   }
 });

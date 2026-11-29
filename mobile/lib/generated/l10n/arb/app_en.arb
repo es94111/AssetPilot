@@ -1486,12 +1486,12 @@
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription"
   },
-  "publicCommonDatesApiCredits": "June 11, 2026",
+  "publicCommonDatesApiCredits": "November 30, 2026",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
   },
-  "publicCommonDatesPrivacy": "June 17, 2026",
+  "publicCommonDatesPrivacy": "November 30, 2026",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
@@ -2020,11 +2020,6 @@
   "@publicApiCreditsPageDescriptionsSmtp": {
     "description": "Web path: public.apiCreditsPage.descriptions.smtp",
     "x-webPath": "public.apiCreditsPage.descriptions.smtp"
-  },
-  "publicApiCreditsPageDescriptionsZeabur": "Email delivery channel for administrator asset reports via HTTP REST API",
-  "@publicApiCreditsPageDescriptionsZeabur": {
-    "description": "Web path: public.apiCreditsPage.descriptions.zeabur",
-    "x-webPath": "public.apiCreditsPage.descriptions.zeabur"
   },
   "publicApiCreditsPageDescriptionsResend": "Email delivery channel for administrator asset reports",
   "@publicApiCreditsPageDescriptionsResend": {

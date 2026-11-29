@@ -1486,12 +1486,12 @@
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription"
   },
-  "publicCommonDatesApiCredits": "11 जून 2026",
+  "publicCommonDatesApiCredits": "30 नवंबर 2026",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
   },
-  "publicCommonDatesPrivacy": "17 जून 2026",
+  "publicCommonDatesPrivacy": "30 नवंबर 2026",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
@@ -2020,11 +2020,6 @@
   "@publicApiCreditsPageDescriptionsSmtp": {
     "description": "Web path: public.apiCreditsPage.descriptions.smtp",
     "x-webPath": "public.apiCreditsPage.descriptions.smtp"
-  },
-  "publicApiCreditsPageDescriptionsZeabur": "HTTP REST API के ज़रिए एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल",
-  "@publicApiCreditsPageDescriptionsZeabur": {
-    "description": "Web path: public.apiCreditsPage.descriptions.zeabur",
-    "x-webPath": "public.apiCreditsPage.descriptions.zeabur"
   },
   "publicApiCreditsPageDescriptionsResend": "एडमिन संपत्ति रिपोर्ट भेजने का ईमेल चैनल",
   "@publicApiCreditsPageDescriptionsResend": {

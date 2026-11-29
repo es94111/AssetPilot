@@ -23,7 +23,7 @@
 
 ## 郵件通道
 
-適用 `SMTP_*`、`ZEABUR_API_KEY`、`RESEND_API_KEY` 及 `EMAIL_PROVIDER_PRIMARY`／`EMAIL_PROVIDER_FALLBACK`。
+適用 `SMTP_*`、`RESEND_API_KEY` 及 `EMAIL_PROVIDER_PRIMARY`／`EMAIL_PROVIDER_FALLBACK`。
 
 1. 在郵件供應商建立新的 API key 或 SMTP credential，確認寄件地址／網域已驗證且寄送額度足夠。
 2. 先更新秘密；若切換主要寄信通道，同時確認 fallback 已配置且不會使用即將撤銷的舊 credential。

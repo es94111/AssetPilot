@@ -952,10 +952,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '지출, 예산, 대만 주식 투자와 분석을 위한 자체 호스팅 가능 암호화 개인 재무 관리자입니다.';
 
   @override
-  String get publicCommonDatesApiCredits => '2026년 6월 11일';
+  String get publicCommonDatesApiCredits => '2026년 11월 30일';
 
   @override
-  String get publicCommonDatesPrivacy => '2026년 6월 17일';
+  String get publicCommonDatesPrivacy => '2026년 11월 30일';
 
   @override
   String get publicCommonDatesTerms => '2026년 6월 11일';
@@ -1293,10 +1293,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Gmail, Outlook 또는 기타 SMTP server를 통한 관리자 자산 보고서 이메일 발송 채널';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'HTTP REST API를 통한 관리자 자산 보고서 이메일 발송 채널';
 
   @override
   String get publicApiCreditsPageDescriptionsResend => '관리자 자산 보고서 이메일 발송 채널';

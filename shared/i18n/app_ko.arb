@@ -1486,12 +1486,12 @@
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription"
   },
-  "publicCommonDatesApiCredits": "2026년 6월 11일",
+  "publicCommonDatesApiCredits": "2026년 11월 30일",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
   },
-  "publicCommonDatesPrivacy": "2026년 6월 17일",
+  "publicCommonDatesPrivacy": "2026년 11월 30일",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
@@ -2020,11 +2020,6 @@
   "@publicApiCreditsPageDescriptionsSmtp": {
     "description": "Web path: public.apiCreditsPage.descriptions.smtp",
     "x-webPath": "public.apiCreditsPage.descriptions.smtp"
-  },
-  "publicApiCreditsPageDescriptionsZeabur": "HTTP REST API를 통한 관리자 자산 보고서 이메일 발송 채널",
-  "@publicApiCreditsPageDescriptionsZeabur": {
-    "description": "Web path: public.apiCreditsPage.descriptions.zeabur",
-    "x-webPath": "public.apiCreditsPage.descriptions.zeabur"
   },
   "publicApiCreditsPageDescriptionsResend": "관리자 자산 보고서 이메일 발송 채널",
   "@publicApiCreditsPageDescriptionsResend": {

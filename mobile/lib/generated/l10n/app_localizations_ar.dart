@@ -970,10 +970,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'مدير تمويل شخصي مشفّر وقابل للاستضافة الذاتية لتتبع المصروفات والميزانيات والأسهم التايوانية والتحليلات.';
 
   @override
-  String get publicCommonDatesApiCredits => '11 يونيو 2026';
+  String get publicCommonDatesApiCredits => '30 نوفمبر 2026';
 
   @override
-  String get publicCommonDatesPrivacy => '17 يونيو 2026';
+  String get publicCommonDatesPrivacy => '30 نوفمبر 2026';
 
   @override
   String get publicCommonDatesTerms => '11 يونيو 2026';
@@ -1329,10 +1329,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'قناة إرسال بريد لتقارير أصول المسؤول عبر Gmail أو Outlook أو خادم SMTP آخر';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'قناة إرسال بريد لتقارير أصول المسؤول عبر HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

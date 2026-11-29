@@ -1,7 +1,7 @@
 # 資產管理 系統規格說明書 (SSD)
 
-**版本：** 6.3.2
-**日期：** 2026-11-29
+**版本：** 6.3.3
+**日期：** 2026-11-30
 **狀態：** 已實作
 
 ---
@@ -50,7 +50,7 @@
 | 後端     | Node.js 24+、Next.js API Routes                                                                   |
 | 資料庫   | PostgreSQL                                                                                         |
 | 驗證     | JWT（httpOnly Cookie）、Google OAuth、Sign in with Apple、Passkey（WebAuthn）；不提供本機 Email／密碼登入註冊 |
-| 外部 API | TWSE OpenAPI、exchangerate-api.com、ipinfo.io、Google Identity Services、SMTP（Nodemailer）、Zeabur Email（ZSend）、Resend、MEGA S4 Object Storage |
+| 外部 API | TWSE OpenAPI、exchangerate-api.com、ipinfo.io、Google Identity Services、SMTP（Nodemailer）、Resend、MEGA S4 Object Storage |
 | 部署     | 原生 Node.js 或 Docker；CI 自動從 `changelog.json.currentVersion` 推導 Docker tag 與 git tag      |
 
 ### 1.4 使用者角色
@@ -351,7 +351,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 - 每週：Mon-Sun 每日彙總，多顯示「區間收入／支出／淨額」三欄總覽卡，週末日期紫色標示
 - 每月：上月每天彙總
 
-「股票投資」區塊顯示 4 列：成本、市值、未實現損益、報酬率（含彩色 ± 符號）。寄信通道（v4.30.0 起）一律由環境變數設定，支援三種：SMTP（Nodemailer）、Zeabur Email（ZSend HTTP API）、Resend；以 `EMAIL_PROVIDER_PRIMARY` 與 `EMAIL_PROVIDER_FALLBACK`（值：`smtp` / `zeabur` / `resend` / 留空）指定主要與備用通道，primary 執行期失敗時若 fallback 已設定才自動退回，不重試不補寄；兩者皆未設定則回 503（沿用 005 FR-021）。寄件人顯示名稱可透過 `EMAIL_SENDER_NAME`（v4.30.1 起）為三通道統一指定，採 RFC 5322 quoted-string 包裝為 `"<name>" <email>`；若各通道 FROM 變數已是 `Name <email>` 格式則不覆寫，保留 per-provider override 能力。排程檢查以台灣時間（UTC+8，無 DST）為基準，使用 `twParts()` 輔助函式確保部署在 UTC 主機上仍能正確觸發。
+「股票投資」區塊顯示 4 列：成本、市值、未實現損益、報酬率（含彩色 ± 符號）。寄信通道一律由環境變數設定，支援 SMTP（Nodemailer）與 Resend。`EMAIL_PROVIDER_PRIMARY` 與 `EMAIL_PROVIDER_FALLBACK` 可指定 `smtp`、`resend` 或留空。主要通道無有效設定或寄送失敗時，會使用已設定且不同於主要通道的備援。寄送失敗後不重試、不補寄。兩個通道皆無有效設定時回 503（沿用 005 FR-021）。寄件人顯示名稱可透過 `EMAIL_SENDER_NAME` 為兩個通道統一指定，採 RFC 5322 quoted-string 包裝為 `"<name>" <email>`；若各通道 FROM 變數已是 `Name <email>` 格式則不覆寫，保留 per-provider override 能力。排程檢查以台灣時間（UTC+8，無 DST）為基準，使用 `twParts()` 輔助函式確保部署在 UTC 主機上仍能正確觸發。
 
 #### 不做什麼
 
@@ -537,7 +537,7 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 - IPinfo：`https://ipinfo.io/lite`（授權標示 `IP address data is powered by IPinfo`）
 - TWSE：`https://openapi.twse.com.tw/`、`https://www.twse.com.tw/`
 - Google Identity Services
-- 寄信服務：SMTP（Nodemailer）、Zeabur Email（ZSend，`https://zeabur.com/docs/en-US/email/quick-start`）、Resend
+- 寄信服務：SMTP（Nodemailer）、Resend
 - MEGA S4 Object Storage：`https://mega.io/zh-hant/objectstorage`（超級管理員手動上傳加密 PostgreSQL 備份時使用；S3 相容端點預設 `https://s3.<region>.s4.mega.io`）
 
 #### 交易照片附件
@@ -1201,6 +1201,7 @@ API 路徑統一以 `/api/` 為前綴。所有需認證的路由自動套用 aut
 
 | 版本 | 日期 | 變更說明 |
 | --- | --- | --- |
+| 6.3.3 | 2026-11-30 | 移除停用的郵件供應商整合，更新寄信設定、第三方服務頁與隱私政策。 |
 | 6.3.2 | 2026-11-29 | 將網站開場改為局部動效、縮短登入初始化，並合併儀表板的銀行帳戶交易讀取。 |
 | 6.3.1 | 2026-11-28 | 調整網站交易摘要、帳戶卡片、儀表板進度條與啟動畫面的視覺呈現。 |
 | 6.3.0 | 2026-11-28 | 網站與手機 App 採用四個主要導覽入口，簡化記帳並按用途整理設定與報表。 |

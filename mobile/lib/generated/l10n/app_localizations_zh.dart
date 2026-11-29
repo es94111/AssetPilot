@@ -924,10 +924,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 6 月 11 日';
+  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 6 月 17 日';
+  String get publicCommonDatesPrivacy => '2026 年 11 月 30 日';
 
   @override
   String get publicCommonDatesTerms => '2026 年 6 月 11 日';
@@ -1257,10 +1257,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Email 寄送通道（管理員資產統計報表，HTTP REST API）';
 
   @override
   String get publicApiCreditsPageDescriptionsResend => 'Email 寄送通道（管理員資產統計報表）';
@@ -7737,10 +7733,10 @@ class AppLocalizationsZhHansCn extends AppLocalizationsZh {
       '可自托管、加密的个人财务管理工具，用于记账、预算、台股投资与分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 6 月 11 日';
+  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 6 月 17 日';
+  String get publicCommonDatesPrivacy => '2026 年 11 月 30 日';
 
   @override
   String get publicCommonDatesTerms => '2026 年 6 月 11 日';
@@ -8071,10 +8067,6 @@ class AppLocalizationsZhHansCn extends AppLocalizationsZh {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Email 发送通道（管理员资产统计报表，搭配 Gmail / Outlook 等 SMTP server）';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Email 发送通道（管理员资产统计报表，HTTP REST API）';
 
   @override
   String get publicApiCreditsPageDescriptionsResend => 'Email 发送通道（管理员资产统计报表）';
@@ -14452,10 +14444,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 6 月 11 日';
+  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 6 月 17 日';
+  String get publicCommonDatesPrivacy => '2026 年 11 月 30 日';
 
   @override
   String get publicCommonDatesTerms => '2026 年 6 月 11 日';
@@ -14785,10 +14777,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Email 寄送通道（管理員資產統計報表，HTTP REST API）';
 
   @override
   String get publicApiCreditsPageDescriptionsResend => 'Email 寄送通道（管理員資產統計報表）';

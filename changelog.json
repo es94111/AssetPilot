@@ -1,6 +1,26 @@
 {
-  "currentVersion": "6.3.2",
+  "currentVersion": "6.3.3",
   "releases": [
+    {
+      "version": "6.3.3",
+      "date": "2026-11-30",
+      "title": "更新寄信通道與公開說明",
+      "type": "removed",
+      "changes": [
+        {
+          "tag": "warning",
+          "text": "若既有寄信設定指向已停止服務的通道，請將主要或備援通道設為已配置的 SMTP 或 Resend。"
+        },
+        {
+          "tag": "removed",
+          "text": "移除已停止服務的郵件供應商整合，並更新管理後台、第三方服務頁與隱私政策。"
+        },
+        {
+          "tag": "fixed",
+          "text": "修正正式建置的寄信套件載入，讓 SMTP 與 Resend 可用於測試信、帳本邀請和報表寄送。"
+        }
+      ]
+    },
     {
       "version": "6.3.2",
       "date": "2026-11-29",

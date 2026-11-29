@@ -707,8 +707,8 @@ export const ko = {
       metadataTitle: "AssetPilot - 개인 재무 관리 센터",
       metadataDescription: "지출, 예산, 대만 주식 투자와 분석을 위한 자체 호스팅 가능 암호화 개인 재무 관리자입니다.",
       dates: {
-        apiCredits: "2026년 6월 11일",
-        privacy: "2026년 6월 17일",
+        apiCredits: "2026년 11월 30일",
+        privacy: "2026년 11월 30일",
         terms: "2026년 6월 11일",
       },
     },
@@ -867,7 +867,6 @@ export const ko = {
         twse: "실시간 시세, 배당락 데이터, 주식명 조회",
         google: "Google SSO 로그인",
         smtp: "Gmail, Outlook 또는 기타 SMTP server를 통한 관리자 자산 보고서 이메일 발송 채널",
-        zeabur: "HTTP REST API를 통한 관리자 자산 보고서 이메일 발송 채널",
         resend: "관리자 자산 보고서 이메일 발송 채널",
         mega: "관리자 전체 PostgreSQL SQL 백업을 저장하는 S3 호환 오브젝트 스토리지 대상",
       },

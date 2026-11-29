@@ -972,10 +972,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A self-hosted, encrypted personal finance manager for expense tracking, budgets, Taiwan stock investments, and analytics.';
 
   @override
-  String get publicCommonDatesApiCredits => 'June 11, 2026';
+  String get publicCommonDatesApiCredits => 'November 30, 2026';
 
   @override
-  String get publicCommonDatesPrivacy => 'June 17, 2026';
+  String get publicCommonDatesPrivacy => 'November 30, 2026';
 
   @override
   String get publicCommonDatesTerms => 'June 11, 2026';
@@ -1333,10 +1333,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get publicApiCreditsPageDescriptionsSmtp =>
       'Email delivery channel for administrator asset reports via Gmail, Outlook, or another SMTP server';
-
-  @override
-  String get publicApiCreditsPageDescriptionsZeabur =>
-      'Email delivery channel for administrator asset reports via HTTP REST API';
 
   @override
   String get publicApiCreditsPageDescriptionsResend =>

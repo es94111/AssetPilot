@@ -13,7 +13,6 @@ export async function GET(request) {
     fallback,
     configured: {
       smtp: isProviderConfigured('smtp'),
-      zeabur: isProviderConfigured('zeabur'),
       resend: isProviderConfigured('resend'),
     },
   });

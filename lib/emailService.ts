@@ -10,10 +10,6 @@ const SMTP_USER = process.env.SMTP_USER || '';
 const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
 const SMTP_FROM = process.env.SMTP_FROM || '';
 
-const ZEABUR_API_KEY = process.env.ZEABUR_API_KEY || '';
-const ZEABUR_FROM_EMAIL = process.env.ZEABUR_FROM_EMAIL || '';
-const ZEABUR_API_ENDPOINT = 'https://api.zeabur.com/api/v1/zsend/emails';
-
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || '';
 
@@ -21,14 +17,6 @@ const EMAIL_SENDER_NAME = (process.env.EMAIL_SENDER_NAME || '').trim();
 
 let smtpTransporter = null;
 let resendClient = null;
-
-function runtimeRequire(moduleName) {
-  return new Function('moduleName', 'return require(moduleName)')(moduleName);
-}
-
-function runtimeImport(moduleName) {
-  return new Function('moduleName', 'return import(moduleName)')(moduleName);
-}
 
 export function formatFromAddress(raw) {
   if (!raw) return raw;
@@ -41,7 +29,7 @@ export function formatFromAddress(raw) {
 async function getSmtpTransporter() {
   if (!SMTP_HOST) return null;
   if (!smtpTransporter) {
-    const nodemailer = runtimeRequire('nodemailer');
+    const { default: nodemailer } = await import('nodemailer');
     smtpTransporter = nodemailer.createTransport({
       host: SMTP_HOST,
       port: SMTP_PORT,
@@ -55,7 +43,7 @@ async function getSmtpTransporter() {
 async function getResendClient() {
   if (!RESEND_API_KEY) return null;
   if (!resendClient) {
-    const { Resend } = await runtimeImport('resend');
+    const { Resend } = await import('resend');
     resendClient = new Resend(RESEND_API_KEY);
   }
   return resendClient;
@@ -63,7 +51,6 @@ async function getResendClient() {
 
 export function isProviderConfigured(name) {
   if (name === 'smtp') return !!SMTP_HOST;
-  if (name === 'zeabur') return !!(ZEABUR_API_KEY && ZEABUR_FROM_EMAIL);
   if (name === 'resend') return !!(RESEND_API_KEY && RESEND_FROM_EMAIL);
   return false;
 }
@@ -81,29 +68,6 @@ async function sendViaProvider(name, { to, subject, html }) {
     const from = formatFromAddress(SMTP_FROM || SMTP_USER || 'noreply@localhost');
     const info = await transporter.sendMail({ from, to, subject, html });
     return { provider: 'smtp', id: info.messageId || '' };
-  }
-
-  if (name === 'zeabur') {
-    const resp = await fetch(ZEABUR_API_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${ZEABUR_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: formatFromAddress(ZEABUR_FROM_EMAIL),
-        to: Array.isArray(to) ? to : [to],
-        subject,
-        html,
-      }),
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) {
-      const err = new Error(data?.message || data?.error || `Zeabur 寄送失敗 (HTTP ${resp.status})`);
-      err.provider = 'zeabur';
-      throw err;
-    }
-    return { provider: 'zeabur', id: data?.id || data?.message_id || '' };
   }
 
   if (name === 'resend') {

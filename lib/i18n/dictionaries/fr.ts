@@ -707,8 +707,8 @@ export const fr = {
       metadataTitle: "AssetPilot - Centre de pilotage des finances personnelles",
       metadataDescription: "Gestionnaire de finances personnelles chiffré et autohébergeable pour dépenses, budgets, actions taïwanaises et analyses.",
       dates: {
-        apiCredits: "11 juin 2026",
-        privacy: "17 juin 2026",
+        apiCredits: "30 novembre 2026",
+        privacy: "30 novembre 2026",
         terms: "11 juin 2026",
       },
     },
@@ -867,7 +867,6 @@ export const fr = {
         twse: "Cours en temps réel, données ex-dividende et recherche de noms d’actions",
         google: "Connexion Google SSO",
         smtp: "Canal d’envoi e-mail pour rapports d’actifs administrateur via Gmail, Outlook ou autre serveur SMTP",
-        zeabur: "Canal d’envoi e-mail pour rapports d’actifs administrateur via HTTP REST API",
         resend: "Canal d’envoi e-mail pour rapports d’actifs administrateur",
         mega: "Destination de stockage objet compatible S3 pour sauvegardes SQL PostgreSQL complètes administrateur",
       },

@@ -5,11 +5,13 @@ import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
 
 test('dashboard loads and shows income/expense totals for seeded data', async ({ authedPage, testUser }) => {
-  const today = new Date().toISOString().slice(0, 10);
-  await createE2ETransaction(testUser.id, { type: 'income', amount: 50000, date: today, note: 'E2E 薪資' });
-  await createE2ETransaction(testUser.id, { type: 'expense', amount: 1200, date: today, note: 'E2E 午餐' });
+  // 固定交易與查詢的月份，避免 CI 與帳本時區在跨月時取到不同資料。
+  const month = '2026-02';
+  const date = `${month}-10`;
+  await createE2ETransaction(testUser.id, { type: 'income', amount: 50000, date, note: 'E2E 薪資' });
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 1200, date, note: 'E2E 午餐' });
 
-  await authedPage.goto('/dashboard');
+  await authedPage.goto(`/dashboard?month=${month}`);
 
   await expect(authedPage.getByRole('heading', { name: '儀表板', level: 1 })).toBeVisible();
   // Hero 區塊顯示本月淨額（50,000 - 1,200 = 48,800）及收入／支出金額連結。

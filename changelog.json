@@ -1,6 +1,18 @@
 {
-  "currentVersion": "6.5.1",
+  "currentVersion": "6.5.2",
   "releases": [
+    {
+      "version": "6.5.2",
+      "date": "2026-12-01",
+      "title": "修復網頁 Google 登入",
+      "type": "fixed",
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "修復 Docker 部署後登入頁未顯示 Google 登入按鈕與 Cloudflare Turnstile 真人驗證的問題。"
+        }
+      ]
+    },
     {
       "version": "6.5.1",
       "date": "2026-11-30",

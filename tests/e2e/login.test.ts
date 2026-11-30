@@ -15,8 +15,10 @@ test.describe('login', () => {
     await expect(page).toHaveURL(/\/login(\?.*)?$/);
   });
 
-  test('login page renders available sign-in methods', async ({ page, testUser }) => {
-    await page.goto('/login');
+  test('login page renders available sign-in methods at request time', async ({ page, testUser }) => {
+    const response = await page.goto('/login');
+    // Docker supplies the Google and Turnstile settings after the build.
+    expect(response?.headers()['cache-control']).toContain('no-store');
     await expect(page.getByRole('heading', { name: 'AssetPilot' })).toBeVisible();
     await expect(page.getByText('歡迎回來，請登入您的帳號')).toBeVisible();
     // Passkey 登入在未設定 Google 的測試環境下必定渲染。

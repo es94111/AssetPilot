@@ -12,7 +12,20 @@ import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useToast } from '@/components/ui/Toast';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { ArrowUpRight, CalendarDays, Image, Images, Pencil, Plus, RotateCcw, Search, SlidersHorizontal, Tags, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Image, Images, Pencil, RotateCcw, SlidersHorizontal, Tags, Trash2, Undo2, X } from 'lucide-react';
+import {
+  KawaiiCategoryIcon,
+  KawaiiEmptyState,
+  KawaiiExpenseBerryIcon,
+  KawaiiIncomeLeafIcon,
+  KawaiiLedgerBookIcon,
+  KawaiiNetCrownIcon,
+  KawaiiPlusHeartIcon,
+  KawaiiRecurringLoopIcon,
+  KawaiiSearchGlassIcon,
+  KawaiiSparkleIcon,
+  KawaiiTagRibbonIcon,
+} from '@/components/icons/KawaiiIcons';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transactionEditRules';
 import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/receiptOcrPrefill';
@@ -1081,10 +1094,15 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   return (
     <div className="page active space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="page-title">{t('features.transactions.title')}</h2>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+            <KawaiiLedgerBookIcon size={22} />
+          </span>
+          <h2 className="page-title">{t('features.transactions.title')}</h2>
+        </div>
         {canWrite && (
-          <Button type="button" className="min-h-11 gap-2" disabled={!metaLoaded} onClick={() => openAdd()}>
-            <Plus size={18} aria-hidden="true" /> {t('mobileLegacy.addTransaction')}
+          <Button type="button" className="min-h-11 gap-2 rounded-2xl shadow-sm" disabled={!metaLoaded} onClick={() => openAdd()}>
+            <KawaiiPlusHeartIcon size={18} aria-hidden="true" /> {t('mobileLegacy.addTransaction')}
           </Button>
         )}
       </div>
@@ -1093,13 +1111,13 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       <div className="flex items-center gap-2">
         <label className="relative min-w-0 flex-1" htmlFor="transaction-search">
           <span className="sr-only">{t('features.transactions.searchPlaceholder')}</span>
-          <Search size={18} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input id="transaction-search" type="search" className="min-h-11 w-full rounded-xl border border-slate-300 bg-white pe-3 ps-10 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-900" placeholder={t('features.transactions.searchPlaceholder')} value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} />
+          <KawaiiSearchGlassIcon size={18} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+          <input id="transaction-search" type="search" className="min-h-11 w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] pe-3 ps-10 text-sm text-[var(--text)] shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary" placeholder={t('features.transactions.searchPlaceholder')} value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} />
         </label>
-        <Button type="button" variant="outline" className="min-h-11 gap-2"
+        <Button type="button" variant="outline" className="min-h-11 gap-2 rounded-2xl"
           aria-expanded={filtersOpen} aria-controls="transaction-filters"
           onClick={() => { if (!filtersOpen) setFilterDraft(filters); setFiltersOpen(!filtersOpen); }}>
-          <SlidersHorizontal size={18} aria-hidden="true" />
+          <SlidersHorizontal size={17} aria-hidden="true" />
           {t('mobileLegacy.filter')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
         </Button>
       </div>
@@ -1107,7 +1125,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       {appliedFilters.length > 0 && (
         <ul className="flex flex-wrap gap-2 text-sm text-[var(--text-secondary)]">
           {appliedFilters.map((label, index) => (
-            <li key={index} className="rounded-lg bg-[var(--surface-subtle)] px-2.5 py-1">{label}</li>
+            <li key={index} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium" style={{ background: 'var(--primary-light-bg)', borderColor: 'var(--border)', color: 'var(--text)' }}>
+              <KawaiiTagRibbonIcon size={13} aria-hidden="true" />
+              <span>{label}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -1163,29 +1184,47 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       </div>
 
       <div className="tx-page-summary" aria-label={t('features.transactions.pageSummaryAria')}>
-        <div className="tx-page-summary-item">
-          <span className="tx-page-summary-label">{t('features.transactions.pageIncome')}</span>
-          <strong className="tx-page-summary-value amount-income">{fmt(pageTotals.income, locale)}</strong>
+        <div className="tx-page-summary-item flex items-center gap-3 rounded-2xl">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--income-bg)' }} aria-hidden="true">
+            <KawaiiIncomeLeafIcon size={20} />
+          </span>
+          <div className="min-w-0">
+            <span className="tx-page-summary-label">{t('features.transactions.pageIncome')}</span>
+            <strong className="tx-page-summary-value amount-income tabular-nums">{fmt(pageTotals.income, locale)}</strong>
+          </div>
         </div>
-        <div className="tx-page-summary-item">
-          <span className="tx-page-summary-label">{t('features.transactions.pageExpense')}</span>
-          <strong className="tx-page-summary-value amount-expense">{fmt(pageTotals.expense, locale)}</strong>
+        <div className="tx-page-summary-item flex items-center gap-3 rounded-2xl">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--expense-bg)' }} aria-hidden="true">
+            <KawaiiExpenseBerryIcon size={20} />
+          </span>
+          <div className="min-w-0">
+            <span className="tx-page-summary-label">{t('features.transactions.pageExpense')}</span>
+            <strong className="tx-page-summary-value amount-expense tabular-nums">{fmt(pageTotals.expense, locale)}</strong>
+          </div>
         </div>
-        <div className="tx-page-summary-item">
-          <span className="tx-page-summary-label">{t('features.transactions.pageTotal')}</span>
-          <strong className={`tx-page-summary-value ${pageNet >= 0 ? 'amount-income' : 'amount-expense'}`}>
-            {pageNet >= 0 ? '+' : '-'}{fmt(Math.abs(pageNet), locale)}
-          </strong>
+        <div className="tx-page-summary-item flex items-center gap-3 rounded-2xl">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--net-bg)' }} aria-hidden="true">
+            <KawaiiNetCrownIcon size={20} />
+          </span>
+          <div className="min-w-0">
+            <span className="tx-page-summary-label">{t('features.transactions.pageTotal')}</span>
+            <strong className={`tx-page-summary-value tabular-nums ${pageNet >= 0 ? 'amount-income' : 'amount-expense'}`}>
+              {pageNet >= 0 ? '+' : '-'}{fmt(Math.abs(pageNet), locale)}
+            </strong>
+          </div>
         </div>
       </div>
 
       {loading && <p className="empty-hint" role="status">{t('common.loading')}</p>}
       {!loading && txs.length === 0 && (
-        <p className="empty-hint">
-          {loadFailed && offline
-            ? t('features.offline.listUnavailable')
-            : t('features.transactions.empty')}
-        </p>
+        <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
+          <KawaiiEmptyState variant="cat" size={112} aria-hidden="true" />
+          <p className="empty-state-title">
+            {loadFailed && offline
+              ? t('features.offline.listUnavailable')
+              : t('features.transactions.empty')}
+          </p>
+        </div>
       )}
 
       {!loading && txs.length > 0 && (
@@ -1195,9 +1234,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
             const isTransfer = tx.type === 'transfer_in' || tx.type === 'transfer_out';
             const isFuture = tx.date > today();
             const isIncome = tx.type === 'income' || tx.type === 'transfer_in';
-            const transactionLabel = `${labelForType(tx.type, t)} · ${isTransfer ? t('features.common.notRecorded') : getCatName(tx)} · ${tx.date} · ${fmt(tx.amount, locale)}`;
+            const catLabel = isTransfer ? t('features.common.notRecorded') : getCatName(tx);
+            const transactionLabel = `${labelForType(tx.type, t)} · ${catLabel} · ${tx.date} · ${fmt(tx.amount, locale)}`;
             return (
-              <li key={tx.id} className={`rounded-2xl border p-4 shadow-sm ${selected.has(tx.id) ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'}`}>
+              <li key={tx.id} className={`rounded-2xl border p-4 shadow-sm ${selected.has(tx.id) ? 'border-primary bg-primary/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
                 <div className="flex items-start gap-3">
                   {canWrite && (
                   <label className="-m-2 flex h-11 w-11 shrink-0 cursor-pointer items-start justify-center p-2" aria-label={`${t('features.common.actions')}: ${transactionLabel}`}>
@@ -1215,31 +1255,40 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className={`badge badge-${tx.type}`}>{labelForType(tx.type, t)}</span>
-                        <h3 className="mt-2 truncate text-base font-semibold text-slate-900 dark:text-slate-100">
-                          {isTransfer ? t('features.common.notRecorded') : getCatName(tx)}
-                        </h3>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                          style={{ background: isTransfer ? 'var(--net-bg)' : isIncome ? 'var(--income-bg)' : 'var(--expense-bg)' }}
+                          aria-hidden="true"
+                        >
+                          <KawaiiCategoryIcon category={isTransfer ? 'transfer' : catLabel} type={isTransfer ? 'transfer' : tx.type} size={20} />
+                        </span>
+                        <div className="min-w-0">
+                          <span className={`badge badge-${tx.type}`}>{labelForType(tx.type, t)}</span>
+                          <h3 className="mt-1 truncate text-base font-semibold text-[var(--text)]">
+                            {catLabel}
+                          </h3>
+                        </div>
                       </div>
                       <div className={`max-w-[54%] shrink-0 break-words text-end text-sm font-bold tabular-nums ${isIncome ? 'amount-income' : 'amount-expense'}`}>
                         {isIncome ? '+' : '−'}{fmt(tx.amount, locale)}
                         {tx.currency && tx.currency !== 'TWD' && (
-                          <div className="mt-1 text-xs font-normal text-slate-500">{tx.currency} {Math.abs(Number(tx.originalAmount || tx.amount)).toLocaleString(localeTag(locale))}</div>
+                          <div className="mt-1 text-xs font-normal text-[var(--text-muted)]">{tx.currency} {Math.abs(Number(tx.originalAmount || tx.amount)).toLocaleString(localeTag(locale))}</div>
                         )}
                       </div>
                     </div>
-                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-slate-500">
-                      <div><dt className="sr-only">{t('features.common.date')}</dt><dd>{tx.date}{isFuture ? ` · ${t('features.transactions.future')}` : ''}</dd></div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-[var(--text-muted)]">
+                      <div><dt className="sr-only">{t('features.common.date')}</dt><dd className="tabular-nums">{tx.date}{isFuture ? ` · ${t('features.transactions.future')}` : ''}</dd></div>
                       <div className="text-right"><dt className="sr-only">{t('features.common.account')}</dt><dd className="truncate">{getAcctName(tx)}{tx.toAccountId ? ` → ${accounts.find((account: any) => account.id === tx.toAccountId)?.name || t('features.common.notRecorded')}` : ''}</dd></div>
                     </dl>
                     {(tx.note || tx.isFxFee || tx.sourceRecurringName || tx.excludeFromStats || tx.aiCreated || tx.noteAiModified || tx.repaymentSummaryId) && (
-                      <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800">
-                        {tx.note && <p className="break-words text-slate-700 dark:text-slate-300">{tx.note}</p>}
+                      <div className="mt-3 space-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
+                        {tx.note && <p className="break-words text-[var(--text-secondary)]">{tx.note}</p>}
                         {tx.isFxFee && <p className="text-amber-600">{t('features.transactions.fxFee')}</p>}
-                        {tx.aiCreated && <p className="text-emerald-600">{t('features.transactions.aiCreated')}</p>}
+                        {tx.aiCreated && <p className="inline-flex items-center gap-1 text-[var(--income)]"><KawaiiSparkleIcon size={12} aria-hidden="true" />{t('features.transactions.aiCreated')}</p>}
                         {tx.noteAiModified && <p className="text-sky-600">{t('features.transactions.noteAiModified')}</p>}
                         {tx.repaymentSummaryId && <button type="button" className="text-sky-600 hover:underline" onClick={() => openRepaymentSummary(tx.repaymentSummaryId)}>{t('features.transactions.viewRepaymentAllocation')}</button>}
-                        {tx.sourceRecurringName && <p>{t('features.transactions.source', { name: tx.sourceRecurringName })}</p>}
+                        {tx.sourceRecurringName && <p className="inline-flex items-center gap-1"><KawaiiRecurringLoopIcon size={12} aria-hidden="true" />{t('features.transactions.source', { name: tx.sourceRecurringName })}</p>}
                         {tx.excludeFromStats && <p>{t('features.common.excludeFromStats')}</p>}
                       </div>
                     )}
@@ -1317,23 +1366,26 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                       {isFuture && <div className="text-xs text-amber-600">{t('features.transactions.future')}</div>}
                     </td>
                     <td><span className={`badge badge-${tx.type}`}>{labelForType(tx.type, t)}</span></td>
-                    <td>{isTransfer ? t('features.common.notRecorded') : getCatName(tx)}</td>
+                    <td><span className="inline-flex items-center gap-2"><span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl" style={{ background: isTransfer ? 'var(--net-bg)' : tx.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)' }}><KawaiiCategoryIcon category={isTransfer ? 'transfer' : getCatName(tx)} type={isTransfer ? 'transfer' : tx.type} size={16} aria-hidden="true" /></span><span>{isTransfer ? t('features.common.notRecorded') : getCatName(tx)}</span></span></td>
                     <td>{getAcctName(tx)}{tx.toAccountId ? ` -> ${accounts.find((account: any) => account.id === tx.toAccountId)?.name || t('features.common.notRecorded')}` : ''}</td>
                     <td>
                       <div>{tx.note || t('features.common.notRecorded')}</div>
                       {Array.isArray(tx.tags) && tx.tags.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {tx.tags.map((tag: any) => (
-                            <span key={tag.id} className="rounded-full border px-2 text-xs" style={{ borderColor: tag.color }}>{tag.name}</span>
+                            <span key={tag.id} className="inline-flex items-center gap-1 rounded-full border px-2 text-xs" style={{ borderColor: tag.color }}>
+                              <KawaiiTagRibbonIcon size={11} aria-hidden="true" />
+                              {tag.name}
+                            </span>
                           ))}
                         </div>
                       )}
                       {tx.isFxFee && <div className="text-xs text-amber-600">{t('features.transactions.fxFee')}</div>}
-                      {tx.aiCreated && <div className="text-xs text-emerald-600">{t('features.transactions.aiCreated')}</div>}
+                      {tx.aiCreated && <div className="inline-flex items-center gap-1 text-xs text-[var(--income)]"><KawaiiSparkleIcon size={11} aria-hidden="true" />{t('features.transactions.aiCreated')}</div>}
                       {tx.noteAiModified && <div className="text-xs text-sky-600">{t('features.transactions.noteAiModified')}</div>}
                       {tx.repaymentSummaryId && <button type="button" className="text-xs text-sky-600 hover:underline" onClick={() => openRepaymentSummary(tx.repaymentSummaryId)}>{t('features.transactions.viewRepaymentAllocation')}</button>}
-                      {tx.sourceRecurringName && <div className="text-xs text-slate-500">{t('features.transactions.source', { name: tx.sourceRecurringName })}</div>}
-                      {tx.excludeFromStats && <div className="text-xs text-slate-500">{t('features.common.excludeFromStats')}</div>}
+                      {tx.sourceRecurringName && <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]"><KawaiiRecurringLoopIcon size={11} aria-hidden="true" />{t('features.transactions.source', { name: tx.sourceRecurringName })}</div>}
+                      {tx.excludeFromStats && <div className="text-xs text-[var(--text-muted)]">{t('features.common.excludeFromStats')}</div>}
                       {tx.attachmentCount > 0 && tx.firstAttachmentId && (
                         tx.attachmentCount === 1 ? (
                           <a
@@ -1398,7 +1450,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       }}>
         <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editId ? t('features.transactions.edit') : t('mobileLegacy.addTransaction')}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <KawaiiPlusHeartIcon size={20} aria-hidden="true" />
+              <span>{editId ? t('features.transactions.edit') : t('mobileLegacy.addTransaction')}</span>
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-3">
             <div className="flex flex-col gap-1">
@@ -1466,7 +1521,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
               {!editId && !suggestionsHidden && !suggestionsLoading && categorySuggestions.length > 0 && (
                 <div className="mt-1 rounded-xl border border-sky-200 bg-sky-50 p-2 dark:border-sky-900 dark:bg-sky-950/40">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-sky-800 dark:text-sky-200">{t('features.smartAssist.suggestionTitle')}</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 dark:text-sky-200"><KawaiiSparkleIcon size={13} aria-hidden="true" />{t('features.smartAssist.suggestionTitle')}</span>
                     <button
                       type="button"
                       className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
@@ -1485,7 +1540,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                           percent: Math.round(suggestion.confidence * 100),
                           count: suggestion.matchedCount,
                         })}
-                        className={`min-h-9 rounded-full border px-3 text-xs font-medium transition-colors ${form.categoryId === suggestion.categoryId ? 'border-primary bg-primary text-white' : 'border-sky-300 bg-white text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-100 dark:hover:bg-slate-800'}`}
+                        className={`min-h-9 rounded-full border px-3 text-xs font-medium transition-colors ${form.categoryId === suggestion.categoryId ? 'border-[var(--primary-solid)] bg-[var(--primary-solid)] text-white' : 'border-sky-300 bg-white text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-100 dark:hover:bg-slate-800'}`}
                         onClick={() => setForm((current) => ({ ...current, categoryId: suggestion.categoryId }))}
                       >
                         {suggestion.parentName ? `${suggestion.parentName} › ` : ''}{suggestion.categoryName}

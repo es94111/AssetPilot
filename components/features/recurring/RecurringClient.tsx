@@ -10,7 +10,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { RecurringFxRequestGuard, resolveFxRateAfterAccountCurrencyChange, type FxRateRequestToken } from '@/lib/recurringFxRequest';
-import { Plus, Trash2, Edit3, Pause, Play, StickyNote, Repeat } from 'lucide-react';
+import { Plus, Trash2, Edit3, Pause, Play, StickyNote } from 'lucide-react';
+import {
+  KawaiiCalendarSakuraIcon,
+  KawaiiCategoryIcon,
+  KawaiiEmptyState,
+  KawaiiExpenseBerryIcon,
+  KawaiiIncomeLeafIcon,
+  KawaiiRecurringLoopIcon,
+  KawaiiSparkleIcon,
+  KawaiiWalletIcon,
+} from '@/components/icons/KawaiiIcons';
 
 const FREQUENCY_VALUES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
 const EMPTY_FORM = { type: 'expense', amount: '', currency: 'TWD', fxRate: '', categoryId: '', accountId: '', frequency: 'monthly', startDate: '', note: '', excludeFromStats: false, fxFee: '' };
@@ -314,7 +324,12 @@ export default function RecurringClient(_props: { user?: any } = {}) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{t('features.recurring.title')}</h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiRecurringLoopIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{t('features.recurring.title')}</h2>
+      </div>
 
       {canWrite && <Button onClick={openCreate}><Plus size={16} className="mr-2" /> {t('features.recurring.add')}</Button>}
 
@@ -419,19 +434,22 @@ export default function RecurringClient(_props: { user?: any } = {}) {
       )}
 
       {canWrite && suggestionsEnabled && suggestions.length > 0 && (
-        <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
-          <h3 className="text-base font-semibold text-amber-900 dark:text-amber-100">{t('features.smartAssist.recurringTitle')}</h3>
-          <p className="mt-1 text-xs leading-snug text-amber-800 dark:text-amber-200">{t('features.smartAssist.recurringHint')}</p>
+        <section className="kawaii-stitch p-4">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+            <KawaiiSparkleIcon size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            {t('features.smartAssist.recurringTitle')}
+          </h3>
+          <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">{t('features.smartAssist.recurringHint')}</p>
           <ul className="mt-3 space-y-2">
             {suggestions.map((suggestion) => (
-              <li key={suggestion.signature} className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-slate-900">
-                <div className="min-w-0 text-sm text-slate-700 dark:text-slate-100">
-                  <p className="font-semibold">
+              <li key={suggestion.signature} className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 text-sm text-[var(--text)]">
+                  <p className="font-semibold tabular-nums">
                     {suggestion.type === 'income' ? t('features.common.income') : t('features.common.expense')}
                     {' · '}{fmt(suggestion.amount, locale)}
                     {' · '}{t(`features.recurring.frequencyLabels.${suggestion.frequency}`)}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     {t('features.smartAssist.recurringDetail', {
                       category: suggestion.categoryName || t('features.common.uncategorized'),
                       account: suggestion.accountName || t('features.common.unspecified'),
@@ -439,7 +457,7 @@ export default function RecurringClient(_props: { user?: any } = {}) {
                       lastDate: suggestion.lastDate,
                     })}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--text-muted)] tabular-nums">
                     {t('features.smartAssist.confidenceLabel', { percent: Math.round(Number(suggestion.confidence) * 100) })}
                   </p>
                 </div>
@@ -462,8 +480,8 @@ export default function RecurringClient(_props: { user?: any } = {}) {
           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="ui-skeleton h-36 rounded-xl" />)}
         </div>
       ) : recs.length === 0 ? (
-        <div className="empty-state rounded-xl border border-dashed" style={{ borderColor: 'var(--border-strong)' }}>
-          <div className="empty-state-icon"><Repeat size={22} aria-hidden="true" /></div>
+        <div className="empty-state kawaii-stitch">
+          <KawaiiEmptyState variant="cat" size={108} aria-hidden="true" />
           <p className="empty-state-title">{t('common.noData')}</p>
           <p className="empty-state-hint">{t('nav.recurring')}</p>
         </div>
@@ -472,25 +490,38 @@ export default function RecurringClient(_props: { user?: any } = {}) {
           {recs.map(r => {
             const catName = categories.find(c => c.id === (r.category_id || r.categoryId))?.name || t('features.common.uncategorized');
             const acctName = accounts.find(a => a.id === (r.account_id || r.accountId))?.name || t('features.common.unspecified');
+            const isIncome = r.type === 'income';
             return (
-              <div key={r.id} className={`p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm ${!r.isActive ? 'opacity-70' : ''}`}>
+              <div key={r.id} className={`kawaii-sticker p-4 ${!r.isActive ? 'opacity-70' : ''}`}>
                 <div className="flex justify-between items-start mb-2">
-                  <span className={`px-2 py-1 rounded text-xs ${r.type === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{r.type === 'income' ? t('features.common.income') : t('features.common.expense')}</span>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${isIncome ? 'bg-[var(--income-bg)] text-[var(--income)]' : 'bg-[var(--expense-bg)] text-[var(--expense)]'}`}>
+                    {isIncome ? <KawaiiIncomeLeafIcon size={12} aria-hidden="true" /> : <KawaiiExpenseBerryIcon size={12} aria-hidden="true" />}
+                    {isIncome ? t('features.common.income') : t('features.common.expense')}
+                  </span>
                   {canWrite && <div className="flex gap-1">
                     <Button variant="ghost" size="icon" onClick={() => handleToggle(r.id)}>{r.isActive ? <Pause size={16} /> : <Play size={16} />}</Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(r)}><Edit3 size={16} /></Button>
-                    <Button variant="ghost" size="icon" className="text-red-500" onClick={() => setDeleteId(r.id)}><Trash2 size={16} /></Button>
+                    <Button variant="ghost" size="icon" className="text-[var(--danger)]" onClick={() => setDeleteId(r.id)}><Trash2 size={16} /></Button>
                   </div>}
                 </div>
-                <h3 className="font-semibold text-lg">{fmt(r.amount, locale)} ({t(`features.recurring.frequencyLabels.${r.frequency}`)})</h3>
-                <div className="text-sm text-slate-500 mt-2 space-y-1">
-                  <p>{t('features.recurring.categoryLine', { name: catName })}</p>
-                  <p>{t('features.recurring.accountLine', { name: acctName })}</p>
-                  <p>{t('features.recurring.nextRun', { date: r.nextDate || t('features.common.notRecorded') })}</p>
-                  {Number(r.fxFee) > 0 && <p>{t('features.recurring.fxFeeLine', { amount: Math.round(Number(r.fxFee)).toLocaleString(localeTag(locale)) })}</p>}
-                  {r.excludeFromStats && <span className="inline-block text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded">{t('features.common.excludeFromStats')}</span>}
+                <h3 className="font-bold text-lg tabular-nums text-[var(--text)]">{fmt(r.amount, locale)} <span className="text-sm font-medium text-[var(--text-secondary)]">({t(`features.recurring.frequencyLabels.${r.frequency}`)})</span></h3>
+                <div className="text-sm text-[var(--text-secondary)] mt-2.5 space-y-1.5">
+                  <p className="flex items-center gap-1.5">
+                    <KawaiiCategoryIcon category={catName} type={r.type} size={15} className="shrink-0" aria-hidden="true" />
+                    <span>{t('features.recurring.categoryLine', { name: catName })}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <KawaiiWalletIcon size={15} className="shrink-0" aria-hidden="true" />
+                    <span>{t('features.recurring.accountLine', { name: acctName })}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5 tabular-nums">
+                    <KawaiiCalendarSakuraIcon size={15} className="shrink-0" aria-hidden="true" />
+                    <span>{t('features.recurring.nextRun', { date: r.nextDate || t('features.common.notRecorded') })}</span>
+                  </p>
+                  {Number(r.fxFee) > 0 && <p className="tabular-nums">{t('features.recurring.fxFeeLine', { amount: Math.round(Number(r.fxFee)).toLocaleString(localeTag(locale)) })}</p>}
+                  {r.excludeFromStats && <span className="inline-block text-xs text-[var(--text-muted)] bg-[var(--surface-subtle)] px-2 py-0.5 rounded-full">{t('features.common.excludeFromStats')}</span>}
                 </div>
-                {r.note && <p className="text-xs text-slate-400 mt-3 italic flex items-center gap-1"><StickyNote size={12}/> {r.note}</p>}
+                {r.note && <p className="text-xs text-[var(--text-muted)] mt-3 italic flex items-center gap-1"><StickyNote size={12}/> {r.note}</p>}
               </div>
             );
           })}
@@ -499,7 +530,7 @@ export default function RecurringClient(_props: { user?: any } = {}) {
 
       {canWrite && deleteId && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl dark:bg-slate-900 dark:text-slate-100">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] shadow-xl">
             <h3 className="text-lg font-semibold mb-4">{t('common.confirmDelete')}</h3>
             <p className="mb-4">{t('features.recurring.deleteMessage')}</p>
             <div className="flex justify-end gap-2">

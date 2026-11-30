@@ -2,8 +2,19 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { ChevronRight, LogOut } from "lucide-react";
+import { AlertTriangle, ChevronRight, LogOut, Smartphone, User } from "lucide-react";
 import Disclosure from "@/components/ui/Disclosure";
+import {
+  KawaiiCoinBadge,
+  KawaiiExportTrayIcon,
+  KawaiiInfoBoardIcon,
+  KawaiiLockHeartIcon,
+  KawaiiMoonCloudIcon,
+  KawaiiSettingsFlowerIcon,
+  KawaiiShieldCheckIcon,
+  KawaiiSparkleIcon,
+  KawaiiSunCloudIcon,
+} from "@/components/icons/KawaiiIcons";
 import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
 import { client as webauthnClient } from "@passwordless-id/webauthn";
 import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
@@ -440,9 +451,15 @@ export default function AccountSettingsClient({
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <h2 className="text-2xl font-bold">{ta("title")}</h2>
-
-      <p className="break-all text-sm text-[var(--text-secondary)]">{profile?.email}</p>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiSettingsFlowerIcon size={24} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{ta("title")}</h2>
+          <p className="break-all text-sm text-[var(--text-secondary)]">{profile?.email}</p>
+        </div>
+      </div>
 
       <Disclosure name="account-settings" title={t('ux.preferences')}>
         <div className="divide-y divide-[var(--border)]">
@@ -452,7 +469,10 @@ export default function AccountSettingsClient({
 
       {/* Display Name */}
       <div className="py-4">
-        <h3 className="text-lg font-semibold mb-4">{ta("editDisplayName")}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
+          <User size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {ta("editDisplayName")}
+        </h3>
         <form onSubmit={handleDisplayName}>
           <Input
             label={ta("displayName")}
@@ -477,14 +497,17 @@ export default function AccountSettingsClient({
 
       {/* Theme Mode */}
       <div className="py-4">
-        <h3 className="text-lg font-semibold mb-4">{ta("themeTitle")}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
+          <KawaiiSunCloudIcon size={19} aria-hidden="true" />
+          {ta("themeTitle")}
+        </h3>
         <div className="flex flex-wrap gap-4">
           {[
             ["system", ta("theme.system")],
             ["light", ta("theme.light")],
             ["dark", ta("theme.dark")],
           ].map(([val, label]) => (
-            <label key={val} className="flex items-center gap-2 cursor-pointer">
+            <label key={val} className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-sm cursor-pointer hover:bg-[var(--surface-hover)]">
               <input
                 type="radio"
                 name="themeMode"
@@ -493,6 +516,7 @@ export default function AccountSettingsClient({
                 onChange={() => handleTheme(val)}
                 className="w-4 h-4"
               />
+              {val === "dark" ? <KawaiiMoonCloudIcon size={15} aria-hidden="true" /> : val === "light" ? <KawaiiSunCloudIcon size={15} aria-hidden="true" /> : <KawaiiSparkleIcon size={15} aria-hidden="true" />}
               {label}
             </label>
           ))}
@@ -501,8 +525,11 @@ export default function AccountSettingsClient({
 
       {/* Smart assist (issue #252) */}
       <div className="py-4">
-        <h3 className="text-lg font-semibold mb-2">{ta("smartAssistTitle")}</h3>
-        <p className="text-sm text-slate-500 mb-3">{ta("smartAssistDescription")}</p>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-2">
+          <KawaiiSparkleIcon size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {ta("smartAssistTitle")}
+        </h3>
+        <p className="text-sm text-[var(--text-secondary)] mb-3">{ta("smartAssistDescription")}</p>
         <label className="flex items-center gap-2 cursor-pointer text-sm">
           <input
             type="checkbox"
@@ -516,7 +543,10 @@ export default function AccountSettingsClient({
       </div>
 
       <div className="py-4">
-        <h3 className="text-lg font-semibold mb-4">{ta("defaultCurrency")}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
+          <KawaiiCoinBadge size={19} aria-hidden="true" />
+          {ta("defaultCurrency")}
+        </h3>
         <form onSubmit={handleDefaultCurrency} className="space-y-3 max-w-xs">
           <Input
             label={ta("currencyCode")}
@@ -547,17 +577,20 @@ export default function AccountSettingsClient({
         <div className="divide-y divide-[var(--border)]">
       {/* Passkeys */}
       <div className="py-4">
-        <h3 className="text-lg font-semibold mb-4">{ta("passkeyTitle")}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
+          <KawaiiLockHeartIcon size={18} aria-hidden="true" />
+          {ta("passkeyTitle")}
+        </h3>
         {pkError && <div className="text-red-500 text-sm mb-4">{pkError}</div>}
         {pkLoading && <p className="text-slate-500">{t("common.loading")}</p>}
         {!pkLoading && passkeys.length === 0 && (
-          <p className="text-slate-500 text-sm">{ta("noPasskeys")}</p>
+          <p className="text-[var(--text-secondary)] text-sm">{ta("noPasskeys")}</p>
         )}
         <div className="space-y-2">
           {passkeys.map((pk: any) => (
             <div
               key={pk.id}
-              className="flex items-center justify-between p-3 border rounded-md"
+              className="flex items-center justify-between p-3 border border-[var(--border)] bg-[var(--surface)] rounded-xl"
             >
               <span className="font-medium text-sm">
                 {pk.deviceName || "Passkey"}
@@ -580,7 +613,10 @@ export default function AccountSettingsClient({
 
       {/* Recovery codes */}
       <div className="py-4">
-        <h3 className="text-lg font-semibold mb-2">{ta("recovery.title")}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-2">
+          <KawaiiShieldCheckIcon size={18} aria-hidden="true" />
+          {ta("recovery.title")}
+        </h3>
         <p className="text-sm text-slate-500 mb-4">{ta("recovery.desc")}</p>
         {rcError && <div className="text-red-500 text-sm mb-4">{rcError}</div>}
         <p className="text-sm mb-4">
@@ -646,7 +682,10 @@ export default function AccountSettingsClient({
 
       <div className="py-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">{ta("sessionsTitle")}</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
+            <Smartphone size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            {ta("sessionsTitle")}
+          </h3>
           <Button variant="outline" onClick={loadSessions}>
             {ta("refresh")}
           </Button>
@@ -713,7 +752,10 @@ export default function AccountSettingsClient({
 
       <div className="py-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">{ta("auditTitle")}</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
+            <KawaiiInfoBoardIcon size={18} aria-hidden="true" />
+            {ta("auditTitle")}
+          </h3>
           <Button variant="outline" onClick={loadLoginAudit}>
             {ta("refresh")}
           </Button>
@@ -760,7 +802,8 @@ export default function AccountSettingsClient({
       </div>
 
       <div className="py-4">
-        <h3 className="text-lg font-semibold text-red-600 mb-4">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--danger)] mb-4">
+          <AlertTriangle size={18} aria-hidden="true" />
           {ta("deleteTitle")}
         </h3>
         <p className="text-sm text-slate-600 mb-4">{ta("deleteDescription")}</p>
@@ -790,7 +833,7 @@ export default function AccountSettingsClient({
         <SettingsLinks links={[
           ['/settings/export', t('nav.exportImport')],
           ...(initialUser?.isAdmin ? [['/settings/admin', t('nav.admin')] as const] : []),
-        ]} />
+        ]} icon={<KawaiiExportTrayIcon size={16} aria-hidden="true" />} />
       </Disclosure>
 
       <Modal
@@ -834,12 +877,13 @@ export default function AccountSettingsClient({
   );
 }
 
-function SettingsLinks({ links }: { links: ReadonlyArray<readonly [string, string]> }) {
+function SettingsLinks({ links, icon }: { links: ReadonlyArray<readonly [string, string]>; icon?: React.ReactNode }) {
   return (
     <ul className="[&>li+li]:border-t [&>li+li]:border-[var(--border)]">
       {links.map(([path, label]) => (
         <li key={path}>
-          <Link href={path} className="nav-link min-h-11">
+          <Link href={path} className="nav-link min-h-11 gap-2">
+            {icon}
             <span className="min-w-0 flex-1">{label}</span>
             <ChevronRight size={16} aria-hidden="true" className="rtl:rotate-180" />
           </Link>

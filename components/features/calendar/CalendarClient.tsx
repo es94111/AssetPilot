@@ -2,7 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import {
+  KawaiiCalendarSakuraIcon,
+  KawaiiCategoryIcon,
+  KawaiiDividendCoinIcon,
+  KawaiiEmptyState,
+  KawaiiExpenseBerryIcon,
+  KawaiiIncomeLeafIcon,
+  KawaiiPlusHeartIcon,
+  KawaiiRecurringLoopIcon,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 import { apiGet } from '@/lib/clientApi';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
@@ -158,30 +169,36 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
   return (
     <section className="space-y-5" aria-labelledby="calendar-heading">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-1 flex items-center gap-2" style={{ color: 'var(--primary)' }}>
-            <CalendarDays size={20} aria-hidden="true" />
-            <h2 id="calendar-heading" className="text-2xl font-bold" style={{ color: 'var(--text)' }}>{t('features.calendar.title')}</h2>
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+            <KawaiiCalendarSakuraIcon size={24} />
+          </span>
+          <div>
+            <h2 id="calendar-heading" className="text-2xl font-bold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+              <span>{t('features.calendar.title')}</span>
+              <KawaiiSparkleIcon size={17} style={{ color: 'var(--primary)' }} aria-hidden="true" />
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('features.calendar.subtitle')}</p>
           </div>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('features.calendar.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} role="group" aria-label={t('features.calendar.viewMode')}>
+          <div className="inline-flex rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} role="group" aria-label={t('features.calendar.viewMode')}>
             {(['month', 'week'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 aria-pressed={view === mode}
                 onClick={() => setView(mode)}
-                className="min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors"
-                style={{ background: view === mode ? 'var(--primary)' : 'transparent', color: view === mode ? '#fff' : 'var(--text-secondary)' }}
+                className="min-h-10 rounded-xl px-3.5 text-sm font-semibold transition-colors"
+                style={{ background: view === mode ? 'var(--primary-solid)' : 'transparent', color: view === mode ? '#fff' : 'var(--text-secondary)' }}
               >
                 {t(`features.calendar.${mode}`)}
               </button>
             ))}
           </div>
-          <button type="button" onClick={goToToday} className="min-h-11 rounded-xl border px-3 text-sm font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
-            {t('features.calendar.today')}
+          <button type="button" onClick={goToToday} className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border px-3.5 text-sm font-semibold transition-colors hover:bg-[var(--surface-hover)]" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--text)' }}>
+            <KawaiiCalendarSakuraIcon size={15} aria-hidden="true" />
+            <span>{t('features.calendar.today')}</span>
           </button>
         </div>
       </div>
@@ -189,11 +206,11 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
       <div className="overflow-hidden rounded-2xl border" style={{ background: 'var(--surface-glass)', borderColor: 'var(--glass-border)', boxShadow: 'var(--shadow)' }}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-3 py-3 sm:px-5" style={{ borderColor: 'var(--border)' }}>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => move(-1)} aria-label={t('features.calendar.previous')} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-primary" style={{ color: 'var(--text)' }}>
+            <button type="button" onClick={() => move(-1)} aria-label={t('features.calendar.previous')} className="flex min-h-11 min-w-11 items-center justify-center rounded-2xl hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-primary" style={{ color: 'var(--text)' }}>
               <ChevronLeft size={19} aria-hidden="true" />
             </button>
             <h3 className="min-w-36 text-center text-lg font-bold" aria-live="polite" style={{ color: 'var(--text)' }}>{title}</h3>
-            <button type="button" onClick={() => move(1)} aria-label={t('features.calendar.next')} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-primary" style={{ color: 'var(--text)' }}>
+            <button type="button" onClick={() => move(1)} aria-label={t('features.calendar.next')} className="flex min-h-11 min-w-11 items-center justify-center rounded-2xl hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-primary" style={{ color: 'var(--text)' }}>
               <ChevronRight size={19} aria-hidden="true" />
             </button>
           </div>
@@ -205,7 +222,7 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
 
         {error && <p role="alert" className="m-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</p>}
 
-        <div className="grid grid-cols-7 border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="grid grid-cols-7 border-b" style={{ borderColor: 'var(--border)', background: 'var(--surface-subtle)' }}>
           {weekdays.map((day, index) => (
             <div key={`${day}-${index}`} className="py-2 text-center text-xs font-semibold sm:py-3 sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{day}</div>
           ))}
@@ -229,18 +246,21 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
                 className="flex min-h-[5.7rem] min-w-0 flex-col items-start border-b border-e p-1.5 text-start transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary sm:min-h-28 sm:p-2.5"
                 style={{ borderColor: 'var(--border)', background: isSelected ? 'var(--primary-light-bg)' : 'transparent', color: isCurrentMonth ? 'var(--text)' : 'var(--text-muted)' }}
               >
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold sm:text-sm ${date === today ? 'bg-[var(--primary)] text-white' : ''}`}>
-                  {Number(date.slice(8, 10))}
-                </span>
+                <div className="flex w-full items-center justify-between gap-1">
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold sm:text-sm ${date === today ? 'bg-[var(--primary-solid)] text-white shadow-xs' : ''}`}>
+                    {Number(date.slice(8, 10))}
+                  </span>
+                  {hasEvents && <KawaiiSparkleIcon size={11} style={{ color: 'var(--primary)' }} aria-hidden="true" />}
+                </div>
                 {hasEvents && (
                   <span className="mt-1 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] leading-tight sm:text-[11px]">
-                    {dateSummary.map((summary) => <span key={summary} className="truncate rounded px-1 py-0.5" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>{summary}</span>)}
+                    {dateSummary.map((summary) => <span key={summary} className="truncate rounded-md px-1 py-0.5" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>{summary}</span>)}
                   </span>
                 )}
                 {(dayTotal.income > 0 || dayTotal.expense > 0) && (
                   <span className="mt-0.5 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] font-semibold leading-tight tabular-nums sm:text-[11px]">
-                    {dayTotal.income > 0 && <span className="truncate" style={{ color: 'var(--income)' }}>{'+'}{currencyAmount(dayTotal.income, 'TWD', locale)}</span>}
-                    {dayTotal.expense > 0 && <span className="truncate" style={{ color: 'var(--expense)' }}>{'\u2212'}{currencyAmount(dayTotal.expense, 'TWD', locale)}</span>}
+                    {dayTotal.income > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--income)' }}><KawaiiIncomeLeafIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{'+'}{currencyAmount(dayTotal.income, 'TWD', locale)}</span>}
+                    {dayTotal.expense > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--expense)' }}><KawaiiExpenseBerryIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{'\u2212'}{currencyAmount(dayTotal.expense, 'TWD', locale)}</span>}
                   </span>
                 )}
               </button>
@@ -251,37 +271,57 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
 
       <section className="rounded-2xl border p-4 sm:p-5" aria-labelledby="calendar-day-heading" style={{ background: 'var(--surface-glass)', borderColor: 'var(--glass-border)', boxShadow: 'var(--shadow)' }}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 id="calendar-day-heading" className="text-lg font-bold" style={{ color: 'var(--text)' }}>{formatIsoDate(selectedDate, locale, { dateStyle: 'full' })}</h3>
-            <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              {selectedEvents.length ? t('features.calendar.eventCount', { count: selectedEvents.length }) : t('features.calendar.noEvents')}
-            </p>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+              <KawaiiCalendarSakuraIcon size={20} />
+            </span>
+            <div>
+              <h3 id="calendar-day-heading" className="text-lg font-bold" style={{ color: 'var(--text)' }}>{formatIsoDate(selectedDate, locale, { dateStyle: 'full' })}</h3>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                {selectedEvents.length ? t('features.calendar.eventCount', { count: selectedEvents.length }) : t('features.calendar.noEvents')}
+              </p>
+            </div>
           </div>
-          {canWrite && <button type="button" onClick={addTransaction} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <Plus size={17} aria-hidden="true" />{t('features.calendar.addTransaction')}
+          {canWrite && <button type="button" onClick={addTransaction} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--primary-solid)] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <KawaiiPlusHeartIcon size={17} aria-hidden="true" />{t('features.calendar.addTransaction')}
           </button>}
         </div>
 
         {selectedEvents.length > 0 ? (
           <div className="space-y-2">
             {KIND_ORDER.flatMap((kind) => selectedEvents.filter((event) => event.kind === kind)).map((event) => (
-              <article key={event.id} className="flex flex-col gap-1 rounded-xl border px-3 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{eventTitle(event)}</span>
-                    <span className="rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>
-                      {event.kind === 'transaction' ? t('features.calendar.transaction') : event.kind === 'dividend' ? t('features.calendar.dividend') : t('features.calendar.readOnlySchedule')}
-                    </span>
+              <article key={event.id} className="flex flex-col gap-2 rounded-2xl border px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                    style={{
+                      background: event.kind === 'dividend' ? 'var(--net-bg)' : event.kind === 'recurring' ? 'var(--primary-light-bg)' : event.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)',
+                    }}
+                    aria-hidden="true"
+                  >
+                    {event.kind === 'dividend'
+                      ? <KawaiiDividendCoinIcon size={20} />
+                      : event.kind === 'recurring'
+                        ? <KawaiiRecurringLoopIcon size={20} />
+                        : <KawaiiCategoryIcon category={event.categoryName} type={event.type} size={20} />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{eventTitle(event)}</span>
+                      <span className="rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>
+                        {event.kind === 'transaction' ? t('features.calendar.transaction') : event.kind === 'dividend' ? t('features.calendar.dividend') : t('features.calendar.readOnlySchedule')}
+                      </span>
+                    </div>
+                    {eventDescription(event) && <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-secondary)' }}>{eventDescription(event)}</p>}
                   </div>
-                  {eventDescription(event) && <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-secondary)' }}>{eventDescription(event)}</p>}
                 </div>
                 {(event.kind === 'transaction' || event.kind === 'recurring') && event.amount != null && (
-                  <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: event.type === 'expense' ? 'var(--danger)' : 'var(--text)' }}>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: event.type === 'expense' ? 'var(--danger)' : 'var(--income)' }}>
                     {currencyAmount(event.amount, event.currency || 'TWD', locale)}
                   </span>
                 )}
                 {event.kind === 'dividend' && (Number(event.cashDividend) > 0 || Number(event.stockDividendShares) > 0) && (
-                  <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--net)' }}>
                     {Number(event.cashDividend) > 0 ? currencyAmount(Number(event.cashDividend), event.currency || 'TWD', locale) : ''}
                     {Number(event.stockDividendShares) > 0 ? ` ${Number(event.stockDividendShares).toLocaleString(localeTag(locale))} ${t('features.calendar.shares')}` : ''}
                   </span>
@@ -290,7 +330,10 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed p-5 text-center text-sm" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>{t('features.calendar.noEvents')}</p>
+          <div className="flex flex-col items-center rounded-2xl border border-dashed p-6 text-center" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>
+            <KawaiiEmptyState variant="cat" size={88} className="mb-2" aria-hidden="true" />
+            <p className="text-sm">{t('features.calendar.noEvents')}</p>
+          </div>
         )}
       </section>
     </section>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Calculator, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
+import { KawaiiPiggyBankIcon, KawaiiSparkleIcon } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { localeTag } from "@/lib/i18n/localeTag";
@@ -24,11 +25,16 @@ export function SavingsScenario() {
   return (
     <section className="section-card" aria-labelledby="dashboard-scenario-title">
       <div className="section-card-header">
-        <div>
-          <h2 id="dashboard-scenario-title" className="section-card-title">{t("dashboard.scenario.title")}</h2>
-          <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{t("dashboard.scenario.subtitle")}</p>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: "var(--primary-light-bg)" }} aria-hidden="true">
+            <KawaiiPiggyBankIcon size={22} />
+          </span>
+          <div>
+            <h2 id="dashboard-scenario-title" className="section-card-title">{t("dashboard.scenario.title")}</h2>
+            <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>{t("dashboard.scenario.subtitle")}</p>
+          </div>
         </div>
-        <Calculator size={22} style={{ color: "var(--primary)" }} aria-hidden="true" />
+        <KawaiiSparkleIcon size={20} style={{ color: "var(--primary)" }} aria-hidden="true" />
       </div>
 
       <div className="space-y-5">
@@ -75,8 +81,11 @@ export function SavingsScenario() {
           </div>
         </fieldset>
 
-        <div className="rounded-2xl p-4" style={{ background: "var(--surface-hover)" }}>
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("dashboard.scenario.difference")}</p>
+        <div className="rounded-2xl border p-4" style={{ background: "var(--surface-hover)", borderColor: "var(--border)" }}>
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+            <KawaiiSparkleIcon size={14} style={{ color: "var(--primary)" }} aria-hidden="true" />
+            {t("dashboard.scenario.difference")}
+          </p>
           <p className="mt-1 break-all text-2xl font-bold tabular-nums" style={{ color: difference >= 0 ? "var(--net)" : "var(--danger)" }} aria-live="polite" aria-atomic="true">
             {difference >= 0 ? "+" : "−"}{money(difference)}
           </p>

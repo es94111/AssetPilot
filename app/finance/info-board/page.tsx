@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 import { Fragment } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { KawaiiInfoBoardIcon, KawaiiNetCrownIcon } from '@/components/icons/KawaiiIcons';
 import {
   FULL_MOON_MONTHS,
   getFullMoonInfoBoardData,
@@ -86,9 +87,14 @@ export default async function InfoBoardPage() {
   return (
     <AppLayout user={user}>
       <div className="space-y-5" style={{ letterSpacing: 0 }}>
-        <div className="page-header">
-          <h1>滿月資訊版</h1>
-          <p>{board.year} 年度月表 · 依目前紀錄產生</p>
+        <div className="page-header flex-row items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+            <KawaiiInfoBoardIcon size={24} />
+          </span>
+          <div>
+            <h1>滿月資訊版</h1>
+            <p>{board.year} 年度月表 · 依目前紀錄產生</p>
+          </div>
         </div>
 
         <section
@@ -188,17 +194,20 @@ export default async function InfoBoardPage() {
 
                 <tr>
                   <td colSpan={3} className="h-12 border border-[#cfcfcf] bg-[#ffdb6a] px-2 py-2 align-top font-bold text-[#6c5700]">
-                    個人淨值
+                    <span className="inline-flex items-center gap-1.5">
+                      <KawaiiNetCrownIcon size={15} aria-hidden="true" />
+                      <span>個人淨值</span>
+                    </span>
                   </td>
                   {netWorth.map((value, index) => (
                     <td key={`net-${FULL_MOON_MONTHS[index]}`} className="h-12 border border-[#cfcfcf] bg-[#ffdb6a] px-2 py-2 text-right align-top font-bold tabular-nums text-[#6c5700]">
                       {isFutureMonth(index) ? '' : formatMoney(value, locale, false)}
                     </td>
                   ))}
-                  <td className="h-12 border border-[#cfcfcf] bg-white px-2 py-2 text-right align-top font-bold tabular-nums">
+                  <td className="h-12 border border-[#cfcfcf] px-2 py-2 text-right align-top font-bold tabular-nums" style={{ background: '#ffffff', color: '#1a1d26' }}>
                     {formatMoney(change(netWorth, board.visibleThroughMonthIndex), locale, false)}
                   </td>
-                  <td className="h-12 border border-[#cfcfcf] bg-white px-2 py-2 text-right align-top font-bold tabular-nums">
+                  <td className="h-12 border border-[#cfcfcf] px-2 py-2 text-right align-top font-bold tabular-nums" style={{ background: '#ffffff', color: '#1a1d26' }}>
                     {formatPercent(growth(netWorth, board.visibleThroughMonthIndex))}
                   </td>
                 </tr>
@@ -211,8 +220,8 @@ export default async function InfoBoardPage() {
                       {isFutureMonth(index) || value === null ? '' : formatPercent(value)}
                     </td>
                   ))}
-                  <td className="h-9 border border-[#cfcfcf] bg-white px-2 py-2" />
-                  <td className="h-9 border border-[#cfcfcf] bg-white px-2 py-2" />
+                  <td className="h-9 border border-[#cfcfcf] px-2 py-2" style={{ background: '#ffffff', color: '#1a1d26' }} />
+                  <td className="h-9 border border-[#cfcfcf] px-2 py-2" style={{ background: '#ffffff', color: '#1a1d26' }} />
                 </tr>
               </tbody>
             </table>

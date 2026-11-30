@@ -1,6 +1,26 @@
 {
-  "currentVersion": "6.4.0",
+  "currentVersion": "6.5.0",
   "releases": [
+    {
+      "version": "6.5.0",
+      "date": "2026-11-30",
+      "title": "日系可愛介面設計與專屬 SVG 圖示系統",
+      "type": "new",
+      "changes": [
+        {
+          "tag": "new",
+          "text": "新增日系可愛（Milk Washi & Cozy Cocoa）設計系統與深淺雙主題配色，包含全站圓潤卡片、柔和陰影與對比度校準。"
+        },
+        {
+          "tag": "new",
+          "text": "建立專屬 Kawaii SVG 圖示與吉祥物系統，全面更新網站導覽、儀表板、記帳、投資組合、報表與設定頁圖示及品牌 Logo。"
+        },
+        {
+          "tag": "improved",
+          "text": "優化頁首、側邊欄、手機底部導覽與 UI 基礎元件視覺階層，並同步更新網站配色風格規格文件。"
+        }
+      ]
+    },
     {
       "version": "6.4.0",
       "date": "2026-11-30",

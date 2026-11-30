@@ -14,6 +14,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CalendarClock, Clock, FileSearch, KeyRound, Mail, RefreshCw, ShieldAlert, TrendingUp, Users } from "lucide-react";
+import {
+  KawaiiInfoBoardIcon,
+  KawaiiLockHeartIcon,
+  KawaiiSettingsFlowerIcon,
+  KawaiiShieldCheckIcon,
+} from "@/components/icons/KawaiiIcons";
 
 const SCHEDULE_FREQ_OPTIONS = [
   { value: "daily", label: "每日" },
@@ -790,22 +797,27 @@ export default function AdminClient(
   if (loading) return <div className="p-8 text-slate-500">載入中...</div>;
 
   const tabs = [
-    { id: "system", label: "系統設定" },
-    { id: "users", label: "使用者管理" },
-    { id: "schedules", label: "報表排程" },
-    { id: "email", label: "寄信通道" },
-    { id: "loginAudit", label: "登入稽核" },
-    { id: "dataAudit", label: "資料稽核" },
-    { id: "certs", label: "憑證管理" },
+    { id: "system", label: "系統設定", Icon: KawaiiSettingsFlowerIcon },
+    { id: "users", label: "使用者管理", Icon: Users },
+    { id: "schedules", label: "報表排程", Icon: CalendarClock },
+    { id: "email", label: "寄信通道", Icon: Mail },
+    { id: "loginAudit", label: "登入稽核", Icon: ShieldAlert },
+    { id: "dataAudit", label: "資料稽核", Icon: FileSearch },
+    { id: "certs", label: "憑證管理", Icon: KeyRound },
   ];
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">管理員設定</h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiShieldCheckIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">管理員設定</h2>
+      </div>
 
       {!canWrite && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-          <span aria-hidden>🔒</span>
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-sm text-[var(--today-text)]">
+          <KawaiiLockHeartIcon size={17} className="shrink-0" aria-hidden="true" />
           <span>
             您是<strong>一般管理員</strong>，僅具<strong>讀取</strong>
             權限，無法修改設定、匯出資料或調整使用者權限。
@@ -813,30 +825,36 @@ export default function AdminClient(
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-b" style={{ borderColor: 'var(--border)' }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            className="relative px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            style={{ color: activeTab === tab.id ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === tab.id ? 600 : 500 }}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-2 bottom-0 h-0.5 rounded-full"
-              style={{ background: activeTab === tab.id ? 'var(--primary)' : 'transparent' }}
-            />
-          </button>
-        ))}
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1.5">
+        {tabs.map((tab) => {
+          const TabIcon = tab.Icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                active
+                  ? "border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[var(--surface)] font-semibold text-[var(--primary-solid)] shadow-sm dark:text-[var(--primary)]"
+                  : "border border-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              }`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <TabIcon size={15} className="shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {activeTab === "system" && (
         <div className="space-y-6">
           <KeyringRotationPanel canWrite={canWrite} />
           <NotificationAiSettings canWrite={canWrite} />
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-            <h3 className="text-lg font-semibold mb-4">系統設定</h3>
+          <div className="kawaii-sticker p-6">
+            <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+              <KawaiiSettingsFlowerIcon size={19} aria-hidden="true" />
+              系統設定
+            </h3>
             <form onSubmit={saveSystemSettings} className="space-y-4">
               <label className="flex items-center gap-2">
                 <input
@@ -1049,9 +1067,12 @@ export default function AdminClient(
             </form>
           </div>
 
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm space-y-3">
-            <h3 className="text-lg font-semibold">股價更新狀態</h3>
-            <div className="text-sm text-slate-700">
+          <div className="kawaii-sticker p-6 space-y-3">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <TrendingUp size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              股價更新狀態
+            </h3>
+            <div className="text-sm text-[var(--text-secondary)]">
               <div>
                 上次更新：
                 {stockAutoUpdateLastRun
@@ -1059,7 +1080,7 @@ export default function AdminClient(
                   : "尚未執行"}
               </div>
               {stockAutoUpdateLastSummary && (
-                <div className="mt-1 text-slate-500 break-all">
+                <div className="mt-1 text-[var(--text-muted)] break-all">
                   {stockAutoUpdateLastSummary}
                 </div>
               )}
@@ -1069,24 +1090,29 @@ export default function AdminClient(
                 variant="outline"
                 onClick={handleStockPriceUpdateNow}
                 disabled={stockUpdating || !canWrite}
+                className="gap-1.5"
               >
+                <RefreshCw size={14} aria-hidden="true" />
                 {stockUpdating ? "更新中..." : "立即更新股價"}
               </Button>
               {stockUpdateMsg && (
                 <span
-                  className={`text-sm ${stockUpdateMsg.includes("失敗") ? "text-red-500" : "text-slate-600"}`}
+                  className={`text-sm ${stockUpdateMsg.includes("失敗") ? "text-[var(--danger)]" : "text-[var(--text-secondary)]"}`}
                 >
                   {stockUpdateMsg}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--text-muted)]">
               手動更新會略過交易時段與間隔限制，立即抓取所有持股最新價
             </p>
           </div>
 
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm space-y-4">
-            <h3 className="text-lg font-semibold">伺服器時間</h3>
+          <div className="kawaii-sticker p-6 space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <Clock size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              伺服器時間
+            </h3>
             {serverTime && (
               <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-700">
                 <div>實際時間：{serverTime.realNowIso}</div>
@@ -1119,8 +1145,9 @@ export default function AdminClient(
       )}
 
       {activeTab === "users" && (
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-          <h3 className="text-lg font-semibold mb-4">
+        <div className="kawaii-sticker p-6">
+          <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+            <Users size={18} className="text-[var(--primary)]" aria-hidden="true" />
             使用者管理 ({users.length} 位)
           </h3>
           <Table>
@@ -1200,8 +1227,11 @@ export default function AdminClient(
 
       {activeTab === "schedules" && (
         <div className="space-y-6">
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-            <h3 className="text-lg font-semibold mb-4">新增報表排程</h3>
+          <div className="kawaii-sticker p-6">
+            <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+              <CalendarClock size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              新增報表排程
+            </h3>
             <form
               onSubmit={handleCreateSchedule}
               className="grid md:grid-cols-4 gap-4"
@@ -1318,8 +1348,11 @@ export default function AdminClient(
             )}
           </div>
 
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-            <h3 className="text-lg font-semibold mb-4">排程列表</h3>
+          <div className="kawaii-sticker p-6">
+            <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+              <KawaiiInfoBoardIcon size={18} aria-hidden="true" />
+              排程列表
+            </h3>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1409,8 +1442,11 @@ export default function AdminClient(
       )}
 
       {activeTab === "email" && (
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm space-y-4">
-          <h3 className="text-lg font-semibold">寄信通道</h3>
+        <div className="kawaii-sticker p-6 space-y-4">
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <Mail size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            寄信通道
+          </h3>
           {emailProviders && (
             <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-700">
               <div>主要通道：{emailProviders.primary || "未設定"}</div>
@@ -1433,9 +1469,12 @@ export default function AdminClient(
 
       {activeTab === "loginAudit" && (
         <div className="space-y-6">
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
+          <div className="kawaii-sticker p-6">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">管理員本人登入紀錄</h3>
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+                <ShieldAlert size={18} className="text-[var(--primary)]" aria-hidden="true" />
+                管理員本人登入紀錄
+              </h3>
               <Button variant="outline" size="sm" onClick={load}>
                 重新整理
               </Button>
@@ -1466,9 +1505,12 @@ export default function AdminClient(
             </Table>
           </div>
 
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
+          <div className="kawaii-sticker p-6">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">全部使用者登入紀錄</h3>
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+                <Users size={18} className="text-[var(--primary)]" aria-hidden="true" />
+                全部使用者登入紀錄
+              </h3>
               {canWrite && (
                 <div className="flex gap-2">
                   <Button
@@ -1634,8 +1676,11 @@ export default function AdminClient(
 
       {activeTab === "dataAudit" && (
         <div className="space-y-6">
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm space-y-4">
-            <h3 className="text-lg font-semibold">資料稽核設定</h3>
+          <div className="kawaii-sticker p-6 space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <FileSearch size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              資料稽核設定
+            </h3>
             <div className="flex flex-wrap gap-3 items-end">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
@@ -1673,9 +1718,12 @@ export default function AdminClient(
             {auditMsg && <p className="text-sm text-slate-600">{auditMsg}</p>}
           </div>
 
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
+          <div className="kawaii-sticker p-6">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">資料稽核紀錄</h3>
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+                <KawaiiInfoBoardIcon size={18} aria-hidden="true" />
+                資料稽核紀錄
+              </h3>
               <span className="text-sm text-slate-500">共 {auditTotal} 筆</span>
             </div>
             <div className="overflow-x-auto">
@@ -1730,8 +1778,11 @@ export default function AdminClient(
 
       {activeTab === "certs" && (
         <div className="space-y-6">
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm space-y-4">
-            <h3 className="text-lg font-semibold">Origin CA</h3>
+          <div className="kawaii-sticker p-6 space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <KeyRound size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              Origin CA
+            </h3>
             <div className="text-sm text-slate-600">
               {certInfo?.originCa
                 ? `有效期間：${certInfo.originCa.validFrom} ~ ${certInfo.originCa.validTo}`
@@ -1760,8 +1811,11 @@ export default function AdminClient(
             </div>
           </div>
 
-          <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm space-y-4">
-            <h3 className="text-lg font-semibold">Origin Certificate / Key</h3>
+          <div className="kawaii-sticker p-6 space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <KawaiiLockHeartIcon size={18} aria-hidden="true" />
+              Origin Certificate / Key
+            </h3>
             <div className="text-sm text-slate-600 space-y-1">
               <p>
                 {certInfo?.originCert

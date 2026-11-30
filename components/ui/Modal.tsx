@@ -28,7 +28,7 @@ export default function Modal({ open, onClose, title, children, className = '' }
         closeLabel={t('common.close')}
       >
         {title && (
-          <DialogHeader className="border-b pb-3 pr-10">
+          <DialogHeader className="border-b border-dashed border-[var(--border)] pb-3 pr-10">
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
         )}

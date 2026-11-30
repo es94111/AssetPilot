@@ -1,8 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDown, ArrowUp, LayoutDashboard, RotateCcw } from "lucide-react";
+import { useState, type ComponentType } from "react";
+import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
+import {
+  KawaiiBankBuildingIcon,
+  KawaiiBellIcon,
+  KawaiiCalendarSakuraIcon,
+  KawaiiExpenseBerryIcon,
+  KawaiiGoalStarIcon,
+  KawaiiGridBentoIcon,
+  KawaiiIncomeLeafIcon,
+  KawaiiPiggyBankIcon,
+  KawaiiReportPieIcon,
+  KawaiiSparkleIcon,
+  KawaiiStockSproutIcon,
+  type KawaiiIconProps,
+} from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +44,18 @@ const labelKeys: Record<DashboardModuleId, string> = {
   spending: "dashboard.personalize.modules.spending",
   portfolioHealth: "dashboard.personalize.modules.portfolioHealth",
   incomeRecent: "dashboard.personalize.modules.incomeRecent",
+};
+
+const moduleIcons: Record<DashboardModuleId, ComponentType<KawaiiIconProps>> = {
+  assets: KawaiiBankBuildingIcon,
+  attention: KawaiiBellIcon,
+  cashOutlook: KawaiiCalendarSakuraIcon,
+  whyChanged: KawaiiReportPieIcon,
+  savingsScenario: KawaiiPiggyBankIcon,
+  goalReminders: KawaiiGoalStarIcon,
+  spending: KawaiiExpenseBerryIcon,
+  portfolioHealth: KawaiiStockSproutIcon,
+  incomeRecent: KawaiiIncomeLeafIcon,
 };
 
 export function DashboardPersonalization({
@@ -110,14 +136,17 @@ export function DashboardPersonalization({
     </span>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <LayoutDashboard size={17} aria-hidden="true" />
+        <Button variant="outline" className="gap-2 rounded-2xl">
+          <KawaiiGridBentoIcon size={18} aria-hidden="true" />
           {t("dashboard.personalize.trigger")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[min(90vh,44rem)] overflow-y-auto sm:max-w-lg" closeLabel={t("common.close")} showCloseButton={!saving}>
         <DialogHeader>
-          <DialogTitle>{t("dashboard.personalize.title")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <KawaiiSparkleIcon size={20} aria-hidden="true" />
+            <span>{t("dashboard.personalize.title")}</span>
+          </DialogTitle>
           <DialogDescription>{t("dashboard.personalize.description")}</DialogDescription>
         </DialogHeader>
 
@@ -125,16 +154,20 @@ export function DashboardPersonalization({
           {layout.moduleOrder.map((id, index) => {
             const label = t(labelKeys[id]);
             const visible = !layout.hiddenModules.includes(id);
+            const ModuleIcon = moduleIcons[id];
             return (
-              <li key={id} aria-posinset={index + 1} aria-setsize={layout.moduleOrder.length} className="flex min-h-14 items-center gap-2 rounded-xl border p-2" style={{ borderColor: "var(--border)" }}>
+              <li key={id} aria-posinset={index + 1} aria-setsize={layout.moduleOrder.length} className="flex min-h-14 items-center gap-2 rounded-2xl border p-2" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-2 py-1">
                   <input
                     type="checkbox"
                     checked={visible}
                     disabled={saving}
                     onChange={() => toggle(id)}
-                    className="h-5 w-5 rounded"
+                    className="h-5 w-5 rounded accent-primary"
                   />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl" style={{ background: "var(--primary-light-bg)" }} aria-hidden="true">
+                    <ModuleIcon size={18} />
+                  </span>
                   <span className="truncate font-medium" style={{ color: "var(--text)" }}>{label}</span>
                 </label>
                 <Button

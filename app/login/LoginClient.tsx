@@ -2,9 +2,15 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
+import {
+  KawaiiCoinBadge,
+  KawaiiLockHeartIcon,
+  KawaiiPilotMascot,
+  KawaiiShieldCheckIcon,
+  KawaiiSparkleIcon,
+} from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
 import type { WebLoginConfig } from "@/lib/webLoginConfig";
@@ -237,7 +243,7 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
   const markTurnstileScriptLoaded = () => setTurnstileScriptLoaded(true);
 
   return (
-    <main className="login-bg">
+    <main className="login-bg overflow-hidden">
       {googleEnabled && (
         <Script
           src="https://accounts.google.com/gsi/client"
@@ -256,11 +262,34 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
         />
       )}
 
-      <div className="login-card">
+      {/* Soft pastel kawaii clouds & sparkles */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -left-20 top-12 h-64 w-64 rounded-full bg-[var(--primary-light-bg)] opacity-85 blur-3xl" />
+        <div className="absolute -right-16 bottom-12 h-72 w-72 rounded-full bg-[var(--net-bg)] opacity-75 blur-3xl" />
+        <div className="absolute left-[14%] top-[20%] opacity-65">
+          <KawaiiSparkleIcon size={28} />
+        </div>
+        <div className="absolute right-[16%] bottom-[22%] opacity-65">
+          <KawaiiCoinBadge size={26} />
+        </div>
+      </div>
+
+      <div className="login-card rounded-3xl">
         <div className="login-brand">
+          <div
+            aria-hidden="true"
+            className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1 text-xs font-semibold text-[var(--primary-solid)] dark:text-[var(--primary)]"
+          >
+            <KawaiiSparkleIcon size={14} />
+            <span>{t("public.home.tagline")}</span>
+          </div>
+
           <Link href="/" className="login-home-link" aria-label="AssetPilot">
-            <span className="login-logo-ring">
-              <Image src="/favicon.svg" alt="" width={32} height={32} />
+            <span className="login-logo-ring relative !h-20 !w-20 !rounded-3xl border border-[var(--border)]">
+              <KawaiiPilotMascot size={60} aria-hidden="true" />
+              <span className="absolute -end-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-xs" aria-hidden="true">
+                <KawaiiSparkleIcon size={13} />
+              </span>
             </span>
             <h1 className="login-title">AssetPilot</h1>
           </Link>
@@ -282,30 +311,39 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
           )}
           <button
             type="button"
-            className="login-btn-google"
+            className="login-btn-primary flex items-center justify-center gap-2 rounded-2xl"
             onClick={handlePasskeyLogin}
             disabled={!interactive || passkeyLoading}
           >
-            {passkeyLoading
-              ? t("auth.passkeyVerifying")
-              : t("auth.passkeyButton")}
+            <KawaiiShieldCheckIcon size={20} aria-hidden="true" />
+            <span>
+              {passkeyLoading
+                ? t("auth.passkeyVerifying")
+                : t("auth.passkeyButton")}
+            </span>
           </button>
-          <Link href="/login/recovery" className="login-subtitle">
-            {t("auth.recoveryLink")}
-          </Link>
           {googleEnabled && (
             <button
               type="button"
-              className="login-btn-google"
+              className="login-btn-google rounded-2xl"
               onClick={handleGoogleLogin}
               disabled={!interactive || !googleScriptSettled || googleLoading}
             >
               <GoogleIcon />
-              {googleLoading
-                ? t("auth.googleVerifying")
-                : t("auth.googleButton")}
+              <span>
+                {googleLoading
+                  ? t("auth.googleVerifying")
+                  : t("auth.googleButton")}
+              </span>
             </button>
           )}
+          <Link
+            href="/login/recovery"
+            className="login-subtitle mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 font-medium transition-colors hover:text-[var(--primary)]"
+          >
+            <KawaiiLockHeartIcon size={15} aria-hidden="true" />
+            <span>{t("auth.recoveryLink")}</span>
+          </Link>
         </div>
       </div>
     </main>

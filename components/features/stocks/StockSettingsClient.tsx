@@ -27,6 +27,10 @@ import {
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
 import { Plus, Edit3, Trash2, Pause, Play } from "lucide-react";
+import {
+  KawaiiEmptyState,
+  KawaiiSettingsFlowerIcon,
+} from "@/components/icons/KawaiiIcons";
 
 const FREQUENCY_VALUES = ["daily", "weekly", "monthly", "yearly"] as const;
 const DEFAULT_SETTINGS = {
@@ -244,9 +248,14 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">
-        {t("features.stocks.settings.title")}
-      </h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiSettingsFlowerIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+          {t("features.stocks.settings.title")}
+        </h2>
+      </div>
       <StocksTabNav />
 
       <Disclosure name="stock-settings" title={t("features.stocks.settings.feeTitle")}>
@@ -370,15 +379,29 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {stocks.map((stock) => (
+            {stocks.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4}>
+                  <div className="empty-state py-6">
+                    <KawaiiEmptyState variant="cat" size={84} aria-hidden="true" />
+                    <p className="empty-state-title">{t("common.noData")}</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : stocks.map((stock) => (
               <TableRow key={stock.id}>
                 <TableCell>
-                  {String(stock.market || "TW").toUpperCase() === "US"
-                    ? t("features.stocks.common.marketUs")
-                    : t("features.stocks.common.marketTaiwan")}{" "}
-                  · {stock.symbol} {stock.name}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                      {String(stock.market || "TW").toUpperCase() === "US"
+                        ? t("features.stocks.common.marketUs")
+                        : t("features.stocks.common.marketTaiwan")}
+                    </span>
+                    <span className="font-semibold text-[var(--text)]">{stock.symbol}</span>
+                    <span className="text-[var(--text-secondary)]">{stock.name}</span>
+                  </span>
                 </TableCell>
-                <TableCell>
+                <TableCell className="tabular-nums">
                   {fmtCurrency(
                     stock.currentPrice || stock.current_price || 0,
                     stock.currency,
@@ -387,7 +410,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                 </TableCell>
                 <TableCell>
                   <span
-                    className={`px-2 py-1 rounded text-xs ${stock.delisted ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${stock.delisted ? "bg-[var(--warning-bg)] text-[var(--today-text)]" : "bg-[var(--income-bg)] text-[var(--income)]"}`}
                   >
                     {stock.delisted
                       ? t("features.stocks.settings.delisted")
@@ -514,7 +537,16 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {recs.map((r) => {
+            {recs.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6}>
+                  <div className="empty-state py-6">
+                    <KawaiiEmptyState variant="bento" size={84} aria-hidden="true" />
+                    <p className="empty-state-title">{t("common.noData")}</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : recs.map((r) => {
               const stockInfo = stocks.find(
                 (s) => s.id === (r.stockId || r.stock_id),
               );
@@ -525,7 +557,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                       ? `${String(stockInfo.market || "TW").toUpperCase() === "US" ? t("features.stocks.common.marketUs") : t("features.stocks.common.marketTaiwan")} · ${stockInfo.symbol} ${stockInfo.name}`
                       : r.symbol || "—"}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="tabular-nums">
                     {fmtCurrency(
                       r.amount,
                       stockInfo?.currency || r.currency,
@@ -537,14 +569,14 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                       `features.stocks.settings.frequencyLabels.${r.frequency}`,
                     ) || r.frequency}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="tabular-nums">
                     {r.lastGenerated ||
                       r.last_generated ||
                       t("features.common.notRecorded")}
                   </TableCell>
                   <TableCell>
                     <span
-                      className={`px-2 py-1 rounded text-xs ${r.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.isActive ? "bg-[var(--income-bg)] text-[var(--income)]" : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]"}`}
                     >
                       {r.isActive
                         ? t("features.stocks.settings.active")

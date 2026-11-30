@@ -27,14 +27,16 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({
 
   return (
     <div className="mb-4">
-      {label && <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-slate-200 mb-1">{label}</label>}
+      {label && <label htmlFor={id} className="block text-sm font-semibold text-[var(--text)] mb-1.5">{label}</label>}
       <select
         ref={ref}
         id={id}
         aria-describedby={describedByValue}
         aria-invalid={error ? true : ariaInvalid}
-        className={`min-h-11 w-full px-3 py-2 border rounded-md shadow-sm bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-primary ${
-          error ? 'border-danger focus:ring-danger' : 'border-gray-300 dark:border-slate-700 focus:border-primary'
+        className={`min-h-11 w-full px-3.5 py-2 border-[1.5px] rounded-[var(--radius-sm)] shadow-xs bg-[var(--surface)] text-[var(--text)] dark:[color-scheme:dark] transition-all duration-150 focus:outline-none focus:ring-3 ${
+          error
+            ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[color-mix(in_srgb,var(--danger)_18%,transparent)]'
+            : 'border-[var(--border-strong)] focus:border-[var(--primary)] focus:ring-[var(--primary-soft)]'
         } ${className}`}
         {...rest}
       >
@@ -44,7 +46,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({
             : <option key={opt.value} value={opt.value}>{opt.label}</option>
         )}
       </select>
-      {error && <span id={errorId} role="alert" className="text-danger text-sm mt-1">{error}</span>}
+      {error && <span id={errorId} role="alert" className="block text-[var(--danger)] text-xs font-medium mt-1.5">{error}</span>}
     </div>
   );
 });

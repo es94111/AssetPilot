@@ -115,10 +115,12 @@ export default function OfflineSyncStatus({ userId }: { userId: string }) {
     >
       {showPendingBar && (
         <div
-          className="offline-sync-bar flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium shadow-[var(--shadow-glass-lg)]"
+          className="offline-sync-bar flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium shadow-[var(--shadow-glass-lg)]"
           style={{ background: 'var(--warning-bg)', border: '1px solid var(--warning-border)', color: 'var(--text)' }}
         >
-          {offline ? <CloudOff size={18} aria-hidden="true" /> : <CloudUpload size={18} aria-hidden="true" />}
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[var(--surface)]/75" aria-hidden="true">
+            {offline ? <CloudOff size={16} aria-hidden="true" /> : <CloudUpload size={16} aria-hidden="true" />}
+          </span>
           <span className="min-w-0 flex-1">
             {offline
               ? t('features.offline.notice')
@@ -129,11 +131,11 @@ export default function OfflineSyncStatus({ userId }: { userId: string }) {
       {failed.map((item) => (
         <div
           key={item.id}
-          className="offline-sync-item flex flex-col gap-2 rounded-xl px-3 py-2 text-sm shadow-[var(--shadow-glass-lg)]"
+          className="offline-sync-item flex flex-col gap-2 rounded-2xl px-3.5 py-2.5 text-sm shadow-[var(--shadow-glass-lg)]"
           style={{ background: 'var(--expense-bg)', border: '1px solid var(--expense)', color: 'var(--text)' }}
         >
           <span className="flex items-center gap-2 font-medium">
-            <TriangleAlert size={18} aria-hidden="true" className="shrink-0" />
+            <TriangleAlert size={18} aria-hidden="true" className="shrink-0 text-[var(--expense)]" />
             <span className="min-w-0 flex-1 break-words">
               {t('features.offline.itemFailed', { message: item.lastError || '' })}
             </span>

@@ -18,6 +18,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  KawaiiEmptyState,
+  KawaiiTrendUpIcon,
+} from "@/components/icons/KawaiiIcons";
 
 type StockSummary = {
   id: string;
@@ -59,7 +63,12 @@ function StockCandlestickChart({
 }) {
   const bars = useMemo(() => aggregateStockHistory(candles, interval), [candles, interval]);
   if (bars.length === 0) {
-    return <p className="py-16 text-center text-sm text-[var(--text-secondary)]">{t("features.stocks.portfolio.chartNoData")}</p>;
+    return (
+      <div className="empty-state kawaii-stitch py-10">
+        <KawaiiEmptyState variant="bento" size={88} aria-hidden="true" />
+        <p className="empty-state-title">{t("features.stocks.portfolio.chartNoData")}</p>
+      </div>
+    );
   }
 
   const prices = [
@@ -86,7 +95,7 @@ function StockCandlestickChart({
   const priceFormatter = new Intl.NumberFormat(localeId, { maximumFractionDigits: 2 });
 
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2">
+    <div className="w-full overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block h-auto w-full min-w-[620px]"
@@ -201,18 +210,27 @@ export default function StockHistoryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {stock ? `${stock.symbol} ${stock.name} · ` : ""}{t("features.stocks.portfolio.historyChart")}
+          <DialogTitle className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light-bg)] text-[var(--primary)]">
+              <KawaiiTrendUpIcon size={18} aria-hidden="true" />
+            </span>
+            <span>
+              {stock ? `${stock.symbol} ${stock.name} · ` : ""}{t("features.stocks.portfolio.historyChart")}
+            </span>
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-lg border border-[var(--border)] p-1" aria-label={t("features.stocks.portfolio.chartInterval")}>
+            <div
+              className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
+              aria-label={t("features.stocks.portfolio.chartInterval")}
+            >
               {intervalOptions.map((option) => (
                 <Button
                   key={option.value}
                   type="button"
                   size="sm"
+                  className="rounded-full"
                   variant={interval === option.value ? "default" : "ghost"}
                   aria-pressed={interval === option.value}
                   onClick={() => setInterval(option.value)}
@@ -221,17 +239,19 @@ export default function StockHistoryDialog({
                 </Button>
               ))}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--chart-buy)]" />{t("features.stocks.portfolio.chartBuy")}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--chart-sell)]" />{t("features.stocks.portfolio.chartSell")}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-2 rounded-sm bg-[var(--danger)]" />{t("features.stocks.portfolio.chartRising")}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-2 rounded-sm bg-[var(--success)]" />{t("features.stocks.portfolio.chartFalling")}</span>
+            <div className="flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1"><span className="h-2.5 w-2.5 rounded-full bg-[var(--chart-buy)]" />{t("features.stocks.portfolio.chartBuy")}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1"><span className="h-2.5 w-2.5 rounded-full bg-[var(--chart-sell)]" />{t("features.stocks.portfolio.chartSell")}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1"><span className="h-3 w-2 rounded-sm bg-[var(--danger)]" />{t("features.stocks.portfolio.chartRising")}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1"><span className="h-3 w-2 rounded-sm bg-[var(--success)]" />{t("features.stocks.portfolio.chartFalling")}</span>
             </div>
           </div>
           {loading ? (
-            <p className="py-16 text-center text-sm text-[var(--text-secondary)]">{t("features.stocks.portfolio.chartLoading")}</p>
+            <div className="space-y-2 py-6" aria-busy="true">
+              <div className="ui-skeleton h-56 w-full rounded-2xl" />
+            </div>
           ) : error ? (
-            <p className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger)]">{error}</p>
+            <p className="rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger)]">{error}</p>
           ) : history ? (
             <StockCandlestickChart
               candles={history.candles}

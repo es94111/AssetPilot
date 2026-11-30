@@ -23,18 +23,20 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input({
 
   return (
     <div className="mb-4">
-      {label && <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>}
+      {label && <label htmlFor={id} className="block text-sm font-semibold text-[var(--text)] mb-1.5">{label}</label>}
       <input
         ref={ref}
         id={id}
         aria-describedby={describedByValue}
         aria-invalid={error ? true : ariaInvalid}
-        className={`min-h-11 w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary ${
-          error ? 'border-danger focus:ring-danger' : 'border-gray-300 focus:border-primary'
+        className={`min-h-11 w-full px-3.5 py-2 border-[1.5px] rounded-[var(--radius-sm)] bg-[var(--surface)] text-[var(--text)] shadow-xs transition-all duration-150 placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-3 ${
+          error
+            ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[color-mix(in_srgb,var(--danger)_18%,transparent)]'
+            : 'border-[var(--border-strong)] focus:border-[var(--primary)] focus:ring-[var(--primary-soft)]'
         } ${className}`}
         {...rest}
       />
-      {error && <span id={errorId} role="alert" className="text-danger text-sm mt-1">{error}</span>}
+      {error && <span id={errorId} role="alert" className="block text-[var(--danger)] text-xs font-medium mt-1.5">{error}</span>}
     </div>
   );
 });

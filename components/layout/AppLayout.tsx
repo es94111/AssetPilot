@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { ChevronLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { KawaiiGridBentoIcon } from '@/components/icons/KawaiiIcons';
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 import MobileNav from './MobileNav';
@@ -75,7 +77,7 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
     <div className="flex min-h-dvh" style={{ background: 'var(--app-bg)' }}>
       <a
         href="#main-content"
-        className="fixed start-4 top-4 z-[100] -translate-y-24 rounded-lg bg-primary px-4 py-2 font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
+        className="fixed start-4 top-4 z-[100] -translate-y-24 rounded-full bg-[var(--primary-solid)] px-4 py-2 font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
       >
         {t('shell.skipToContent')}
       </a>
@@ -84,12 +86,17 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
         <TopNav />
         <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1700px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
           {activeMainSection(pathname) === 'more' && pathname !== '/more' && (
-            <Link href="/more" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
-              {t('mobileLegacy.more')}
+            <Link
+              href="/more"
+              className="mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-sm font-semibold text-[var(--primary-solid)] shadow-xs transition-colors hover:bg-[var(--primary-light-bg)] dark:text-[var(--primary)]"
+            >
+              <ChevronLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
+              <KawaiiGridBentoIcon size={16} aria-hidden="true" />
+              <span>{t('mobileLegacy.more')}</span>
             </Link>
           )}
           {readOnly && isLedgerView && (
-            <p className="mb-4 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-sm text-[var(--text-secondary)]">
+            <p className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 text-sm text-[var(--text-secondary)]">
               {t('ledger.readOnlyNotice')}
             </p>
           )}

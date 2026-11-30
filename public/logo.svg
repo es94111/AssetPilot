@@ -1,37 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#667eea"/>
-      <stop offset="100%" style="stop-color:#764ba2"/>
+    <linearGradient id="kawaiiLogoBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffb3c8" />
+      <stop offset="52%" stop-color="#ffc9b5" />
+      <stop offset="100%" stop-color="#ffe1a8" />
     </linearGradient>
-    <linearGradient id="barGrad1" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" style="stop-color:#a5b4fc"/>
-      <stop offset="100%" style="stop-color:#ffffff"/>
+    <linearGradient id="kawaiiCoinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe68a" />
+      <stop offset="100%" stop-color="#ffc145" />
     </linearGradient>
-    <linearGradient id="barGrad2" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" style="stop-color:#c4b5fd"/>
-      <stop offset="100%" style="stop-color:#ffffff"/>
-    </linearGradient>
-    <linearGradient id="barGrad3" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" style="stop-color:#e9d5ff"/>
-      <stop offset="100%" style="stop-color:#ffffff"/>
-    </linearGradient>
-    <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#fbbf24"/>
-      <stop offset="100%" style="stop-color:#f59e0b"/>
+    <linearGradient id="kawaiiGoggleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c9f0ff" />
+      <stop offset="100%" stop-color="#7ec8f2" />
     </linearGradient>
   </defs>
-  <!-- 圓角方形背景 -->
-  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#bgGrad)"/>
-  <!-- 上升趨勢柱狀圖 -->
-  <rect x="100" y="310" width="56" height="110" rx="10" fill="url(#barGrad1)" opacity="0.9"/>
-  <rect x="180" y="250" width="56" height="170" rx="10" fill="url(#barGrad2)" opacity="0.9"/>
-  <rect x="260" y="190" width="56" height="230" rx="10" fill="url(#barGrad3)" opacity="0.95"/>
-  <!-- 趨勢折線 -->
-  <polyline points="128,290 208,230 288,165 380,120" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- 箭頭 -->
-  <polygon points="380,120 350,115 365,145" fill="#ffffff"/>
-  <!-- 金幣 -->
-  <circle cx="388" cy="310" r="60" fill="url(#coinGrad)" stroke="#ffffff" stroke-width="8"/>
-  <text x="388" y="330" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="64" fill="#ffffff">$</text>
+
+  <!-- Soft sakura-peach squircle background -->
+  <rect x="0" y="0" width="512" height="512" rx="124" fill="url(#kawaiiLogoBg)" />
+  <rect x="20" y="20" width="472" height="472" rx="108" stroke="#fff8f0" stroke-opacity="0.55" stroke-width="6" />
+
+  <!-- Twinkling kawaii sparkles -->
+  <path d="M92 108L100 84L108 108L132 116L108 124L100 148L92 124L68 116Z" fill="#fffdf8" />
+  <circle cx="422" cy="112" r="10" fill="#fffdf8" fill-opacity="0.9" />
+  <circle cx="94" cy="396" r="8" fill="#fffdf8" fill-opacity="0.8" />
+
+  <!-- Golden pilot wings -->
+  <path
+    d="M114 274C64 258 44 218 62 190C84 204 106 212 126 220C90 232 84 248 114 274Z"
+    fill="url(#kawaiiCoinGrad)"
+    stroke="#4a322c"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M398 274C448 258 468 218 450 190C428 204 406 212 386 220C422 232 428 248 398 274Z"
+    fill="url(#kawaiiCoinGrad)"
+    stroke="#4a322c"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Left & right Shiba-Neko ears -->
+  <path
+    d="M132 212L108 102C105 88 120 79 132 87L208 140"
+    fill="#fff8ef"
+    stroke="#4a322c"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path d="M138 182L125 118L178 152" fill="#ffb8cc" />
+
+  <path
+    d="M380 212L404 102C407 88 392 79 380 87L304 140"
+    fill="#fff8ef"
+    stroke="#4a322c"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path d="M374 182L387 118L334 152" fill="#ffb8cc" />
+
+  <!-- Round Shiba-Neko head -->
+  <ellipse
+    cx="256"
+    cy="276"
+    rx="148"
+    ry="132"
+    fill="#fff8ef"
+    stroke="#4a322c"
+    stroke-width="16"
+  />
+
+  <!-- Pilot goggle strap -->
+  <path
+    d="M116 218C172 190 340 190 396 218"
+    stroke="#8d6154"
+    stroke-width="24"
+    stroke-linecap="round"
+  />
+
+  <!-- Pilot goggles -->
+  <circle cx="192" cy="196" r="44" fill="url(#kawaiiGoggleGrad)" stroke="#4a322c" stroke-width="15" />
+  <circle cx="320" cy="196" r="44" fill="url(#kawaiiGoggleGrad)" stroke="#4a322c" stroke-width="15" />
+  <path d="M236 196H276" stroke="#4a322c" stroke-width="15" stroke-linecap="round" />
+  <path d="M174 180L194 166" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+  <path d="M302 180L322 166" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+
+  <!-- Kawaii eyes with catchlights -->
+  <circle cx="188" cy="284" r="18" fill="#4a322c" />
+  <circle cx="324" cy="284" r="18" fill="#4a322c" />
+  <circle cx="182" cy="277" r="6.5" fill="#ffffff" />
+  <circle cx="318" cy="277" r="6.5" fill="#ffffff" />
+
+  <!-- Rosy sakura blush cheeks -->
+  <ellipse cx="150" cy="314" rx="26" ry="15" fill="#ff9ebb" fill-opacity="0.82" />
+  <ellipse cx="362" cy="314" rx="26" ry="15" fill="#ff9ebb" fill-opacity="0.82" />
+
+  <!-- Cute nose & :3 smile -->
+  <ellipse cx="256" cy="296" rx="12" ry="8" fill="#4a322c" />
+  <path
+    d="M226 318C235 334 252 332 256 316C260 332 277 334 286 318"
+    stroke="#4a322c"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Golden coin collar charm -->
+  <circle cx="256" cy="414" r="48" fill="url(#kawaiiCoinGrad)" stroke="#4a322c" stroke-width="15" />
+  <circle cx="256" cy="414" r="32" stroke="#fff8dc" stroke-opacity="0.7" stroke-width="5" />
+  <path
+    d="M256 393V435M240 404L256 420L272 404M240 424H272"
+    stroke="#4a322c"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>

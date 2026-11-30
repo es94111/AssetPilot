@@ -20,6 +20,16 @@ import {
   reportRateSourceLabelKey,
   resolveReportBaseCurrency,
 } from '@/lib/reportCurrency';
+import {
+  KawaiiCalendarSakuraIcon,
+  KawaiiCategoryIcon,
+  KawaiiEmptyState,
+  KawaiiExportTrayIcon,
+  KawaiiReportPieIcon,
+  KawaiiSparkleIcon,
+  KawaiiTrendUpIcon,
+  KawaiiWalletIcon,
+} from '@/components/icons/KawaiiIcons';
 
 function money(n: number | string, currency: string, locale: string) {
   return formatReportMoney(n, currency, localeTag(locale));
@@ -238,8 +248,22 @@ export default function ReportsClient(_props: { user?: any } = {}) {
     ? reportData.categoryBreakdown.filter((row: any) => Number(row.total) > 0).sort((a: any, b: any) => Number(b.total) - Number(a.total))
     : [], [reportData]);
 
+  const hasChartData = useMemo(() => {
+    if (!reportData) return false;
+    if (activeTab === 'category') return catRows.length > 0;
+    const dataSet = activeTab === 'trend' ? (reportData?.monthlyMap || {}) : (reportData?.dailyMap || {});
+    return Object.keys(dataSet).length > 0;
+  }, [reportData, activeTab, catRows]);
+
   useEffect(() => {
-    if (!reportData || !chartRef.current) return;
+    if (!reportData || !hasChartData || !chartRef.current) {
+      if (chartInstanceRef.current) {
+        chartInstanceRef.current.destroy();
+        chartInstanceRef.current = null;
+      }
+      chartSignatureRef.current = null;
+      return;
+    }
 
     // Rebuild the chart only when the data signature actually changes.
     // This keeps silent polling from causing visible chart flicker.
@@ -263,8 +287,10 @@ export default function ReportsClient(_props: { user?: any } = {}) {
     // Theme-aware chrome resolved from CSS variables at render time.
     const styles = getComputedStyle(document.documentElement);
     const cssVar = (name: string, fallback: string) => (styles.getPropertyValue(name) || '').trim() || fallback;
-    const textColor = cssVar('--text-secondary', isDarkTheme ? '#b3a99c' : '#6b6157');
-    const gridColor = isDarkTheme ? 'rgba(255, 255, 255, 0.08)' : 'rgba(38, 34, 28, 0.08)';
+    const textColor = cssVar('--text-secondary', isDarkTheme ? '#cbb9b5' : '#6b5659');
+    const gridColor = isDarkTheme ? 'rgba(245, 235, 232, 0.09)' : 'rgba(56, 40, 43, 0.08)';
+    const tooltipBg = isDarkTheme ? '#2d2428' : '#38282b';
+    const tooltipText = '#fffcf8';
     const legendLabels = {
       color: textColor,
       usePointStyle: true,
@@ -272,8 +298,10 @@ export default function ReportsClient(_props: { user?: any } = {}) {
       padding: 16,
       font: { size: 12 },
     };
-    // Warm Console palette: 暖赭為首，後接語意色與暖色階輪替。
-    const colors = ['#b0521c', '#1e6b52', '#8a5a1f', '#b3372f', '#d98a4a', '#5f8d7a', '#c98a3d', '#9c4a3a', '#7d9464', '#a8683a'];
+    // Japanese Kawaii pastel-yet-high-contrast palette (sakura, matcha, honey, lavender-berry, sky).
+    const colors = isDarkTheme
+      ? ['#f09ab0', '#7dd3ae', '#eab86e', '#c8b6ff', '#82b4f8', '#ff9ebb', '#98dec0', '#f2949e', '#b5d68d', '#f5b895']
+      : ['#bd3f60', '#1f6f54', '#c97a2b', '#7b5ea7', '#3d7ab5', '#d96b86', '#4a9b7f', '#b56576', '#6d8a4e', '#e08e6d'];
     let chartConfig: any = { type: 'bar', data: { datasets: [] }, options: { responsive: true } };
 
     if (activeTab === 'category') {
@@ -285,7 +313,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           datasets: [{
             data: filtered.map((row: any) => Number(row.total) || 0),
             backgroundColor: filtered.map((row: any, index: number) => row.color || colors[index % colors.length]),
-            borderColor: isDarkTheme ? '#1d1a16' : '#fffdf9',
+            borderColor: isDarkTheme ? '#231c1f' : '#fffcf8',
             borderWidth: 2,
             hoverOffset: 6,
           }],
@@ -295,11 +323,11 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           plugins: {
             legend: { position: 'bottom', labels: legendLabels },
             tooltip: {
-              backgroundColor: isDarkTheme ? '#242019' : '#26221c',
-              titleColor: '#ece7de',
-              bodyColor: '#ece7de',
+              backgroundColor: tooltipBg,
+              titleColor: tooltipText,
+              bodyColor: tooltipText,
               padding: 10,
-              cornerRadius: 8,
+              cornerRadius: 10,
             },
           },
           onClick: (_event: any, elements: any[]) => {
@@ -320,9 +348,9 @@ export default function ReportsClient(_props: { user?: any } = {}) {
             label: type === 'expense' ? t('features.common.expense') : t('features.common.income'),
             data: sortedKeys.map((key) => Number(dataSet[key]) || 0),
             backgroundColor: type === 'expense'
-              ? (isDarkTheme ? 'rgba(224, 130, 121, 0.75)' : 'rgba(179, 55, 47, 0.8)')
-              : (isDarkTheme ? 'rgba(108, 194, 155, 0.75)' : 'rgba(30, 107, 82, 0.8)'),
-            borderRadius: 6,
+              ? (isDarkTheme ? 'rgba(242, 148, 158, 0.85)' : 'rgba(189, 59, 75, 0.82)')
+              : (isDarkTheme ? 'rgba(125, 211, 174, 0.85)' : 'rgba(31, 111, 84, 0.82)'),
+            borderRadius: 8,
             maxBarThickness: 48,
           }],
         },
@@ -331,11 +359,11 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           plugins: {
             legend: { position: 'bottom', labels: legendLabels },
             tooltip: {
-              backgroundColor: isDarkTheme ? '#242019' : '#26221c',
-              titleColor: '#ece7de',
-              bodyColor: '#ece7de',
+              backgroundColor: tooltipBg,
+              titleColor: tooltipText,
+              bodyColor: tooltipText,
               padding: 10,
-              cornerRadius: 8,
+              cornerRadius: 10,
             },
           },
           scales: {
@@ -357,7 +385,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
 
     chartInstanceRef.current = new Chart(ctx, chartConfig);
     chartSignatureRef.current = signature;
-  }, [reportData, activeTab, type, catRows, t, isDarkTheme]);
+  }, [reportData, hasChartData, activeTab, type, catRows, t, isDarkTheme]);
 
   // Destroy the chart only on unmount so data refreshes can reuse it.
   useEffect(() => () => {
@@ -433,27 +461,44 @@ export default function ReportsClient(_props: { user?: any } = {}) {
     return `/finance/transactions?${params.toString()}`;
   }
 
+  const reportTabs = [
+    { id: 'category' as const, Icon: KawaiiReportPieIcon },
+    { id: 'trend' as const, Icon: KawaiiTrendUpIcon },
+    { id: 'daily' as const, Icon: KawaiiCalendarSakuraIcon },
+  ];
+
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{t('features.reports.title')}</h2>
-      <div role="group" aria-label={t("features.reports.title")} className="flex flex-wrap gap-1 border-b" style={{ borderColor: 'var(--border)' }}>
-        {(['category', 'trend', 'daily'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            aria-pressed={activeTab === tab}
-            className="relative min-h-11 px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            style={{ color: activeTab === tab ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === tab ? 600 : 500 }}
-            onClick={() => setActiveTab(tab)}
-          >
-            {t(`features.reports.tabs.${tab}`)}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-2 bottom-0 h-0.5 rounded-full"
-              style={{ background: activeTab === tab ? 'var(--primary)' : 'transparent' }}
-            />
-          </button>
-        ))}
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiReportPieIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{t('features.reports.title')}</h2>
+      </div>
+      <div
+        role="group"
+        aria-label={t("features.reports.title")}
+        className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1.5"
+      >
+        {reportTabs.map(({ id: tab, Icon }) => {
+          const active = activeTab === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={active}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                active
+                  ? 'border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[var(--surface)] font-semibold text-[var(--primary-solid)] shadow-sm dark:text-[var(--primary)]'
+                  : 'border border-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+              }`}
+              onClick={() => setActiveTab(tab)}
+            >
+              <Icon size={16} className="shrink-0" aria-hidden="true" />
+              <span>{t(`features.reports.tabs.${tab}`)}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex flex-wrap items-start gap-3">
@@ -486,57 +531,77 @@ export default function ReportsClient(_props: { user?: any } = {}) {
         <div className="flex items-end pb-1">
           <button
             type="button"
-            className="min-h-11 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text)] transition-colors duration-150 hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             onClick={exportCsv}
             disabled={exporting}
           >
-            {exporting ? t('features.reports.exporting') : t('features.reports.exportCsv')}
+            <KawaiiExportTrayIcon size={16} aria-hidden="true" />
+            <span>{exporting ? t('features.reports.exporting') : t('features.reports.exportCsv')}</span>
           </button>
         </div>
         </div>
       </Disclosure>
 
       {rateInfo && baseCurrency !== REPORT_BASE_CURRENCY_DEFAULT && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--text-muted)]">
           {t('features.reports.rateSource', { source: rateSourceText, time: rateTimeText })}
         </p>
       )}
       {loadError && (
-        <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{loadError}</p>
+        <p role="alert" className="text-sm text-[var(--expense)]">{loadError}</p>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-          <p className="text-sm text-slate-500">{t('features.reports.currentTotal')}</p>
-          <p className="text-2xl font-semibold text-slate-900">{money(grandTotal, baseCurrency, locale)}</p>
+        <div className="kawaii-sticker flex items-center gap-4 p-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)]">
+            <KawaiiWalletIcon size={22} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm text-[var(--text-secondary)]">{t('features.reports.currentTotal')}</p>
+            <p className="text-2xl font-bold tabular-nums text-[var(--text)]">{money(grandTotal, baseCurrency, locale)}</p>
+          </div>
         </div>
-        <div className="p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-          <p className="text-sm text-slate-500">{t('features.reports.comparedPrevious')}</p>
-          <p className={`text-xl font-semibold ${(grandTotal - previousTotal) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{compareText(grandTotal, previousTotal, baseCurrency, locale, t)}</p>
+        <div className="kawaii-sticker flex items-center gap-4 p-4">
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${(grandTotal - previousTotal) >= 0 ? 'bg-[var(--income-bg)] text-[var(--income)]' : 'bg-[var(--expense-bg)] text-[var(--expense)]'}`}>
+            <KawaiiSparkleIcon size={22} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm text-[var(--text-secondary)]">{t('features.reports.comparedPrevious')}</p>
+            <p className={`text-xl font-bold tabular-nums ${(grandTotal - previousTotal) >= 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}`}>{compareText(grandTotal, previousTotal, baseCurrency, locale, t)}</p>
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm space-y-3" aria-busy="true">
+        <div className="kawaii-sticker p-6 space-y-3" aria-busy="true">
           <div className="ui-skeleton h-64 w-full" />
         </div>
+      ) : !hasChartData ? (
+        <div className="empty-state kawaii-stitch">
+          <KawaiiEmptyState variant="cat" size={112} aria-hidden="true" />
+          <p className="empty-state-title">{t('common.noData')}</p>
+          <p className="empty-state-hint">{t(`features.reports.tabs.${activeTab}`)}</p>
+        </div>
       ) : (
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
+        <div className="kawaii-sticker p-6">
           <canvas ref={chartRef} className="max-h-96" />
         </div>
       )}
 
       {!loading && activeTab === 'category' && catRows.length > 0 && (
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm space-y-4">
-          <div className="flex flex-wrap justify-between gap-2 border-b pb-2">
-            <h3 className="font-semibold text-lg">{t('features.reports.detailTitle', { type: type === 'expense' ? t('features.common.expense') : t('features.common.income') })}</h3>
-            <p className="font-bold">{t('features.reports.total', { amount: money(grandTotal, baseCurrency, locale) })}</p>
+        <div className="kawaii-sticker p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+            <h3 className="flex items-center gap-2 font-semibold text-lg text-[var(--text)]">
+              <KawaiiReportPieIcon size={19} className="text-[var(--primary)]" aria-hidden="true" />
+              {t('features.reports.detailTitle', { type: type === 'expense' ? t('features.common.expense') : t('features.common.income') })}
+            </h3>
+            <p className="font-bold tabular-nums text-[var(--text)]">{t('features.reports.total', { amount: money(grandTotal, baseCurrency, locale) })}</p>
           </div>
           {selectedRow && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
+            <div className="rounded-xl border border-[color-mix(in_srgb,var(--primary)_24%,var(--border))] bg-[var(--primary-light-bg)] px-4 py-3 text-sm text-[var(--text)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span>{t('features.reports.selectedCategory')}<strong>{selectedRow.parentName && selectedRow.parentName !== selectedRow.name ? `${selectedRow.parentName} › ` : ''}{selectedRow.name}</strong>{t('features.reports.selectedCategoryAmount', { amount: money(selectedRow.total, baseCurrency, locale) })}</span>
-                <Link href={transactionsHref(selectedRow)} className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold underline underline-offset-4">
+                <Link href={transactionsHref(selectedRow)} className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-[var(--primary-solid)] underline underline-offset-4 dark:text-[var(--primary)]">
                   {t('features.reports.viewTransactions')}
                 </Link>
               </div>
@@ -545,11 +610,14 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           {type === 'expense' ? expenseGroups.map((group: any) => {
             const percentage = grandTotal > 0 ? Math.round((Number(group.total) / grandTotal) * 100) : 0;
             return (
-              <div key={group.parentId} className="rounded-lg px-2 py-2 text-sm">
+              <div key={group.parentId} className="rounded-xl px-2 py-2 text-sm">
                 <div className="flex items-center gap-3">
-                  <span className="w-3 h-3 rounded-full" style={{ background: group.parentColor }} />
-                  <span className="flex-1 text-left font-medium">{group.parentName}</span>
-                  <div className="hidden w-32 h-2 sm:block bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-subtle)]">
+                    <KawaiiCategoryIcon category={group.parentName} type={type} size={16} aria-hidden="true" />
+                  </span>
+                  <span className="w-2.5 h-2.5 shrink-0 rounded-full" style={{ background: group.parentColor }} />
+                  <span className="flex-1 text-left font-medium text-[var(--text)]">{group.parentName}</span>
+                  <div className="hidden w-32 h-2 sm:block bg-[var(--surface-subtle)] rounded-full overflow-hidden">
                     <div className="h-full rounded-full flex overflow-hidden" style={{ width: `${percentOf(grandTotal, group.total)}%`, background: group.parentColor }}>
                       {group.children.map((child: any, childIndex: number) => {
                         const width = group.total > 0 ? (Number(child.total) / group.total) * 100 : 0;
@@ -563,10 +631,10 @@ export default function ReportsClient(_props: { user?: any } = {}) {
                       })}
                     </div>
                   </div>
-                  <span className="w-12 text-right">{percentage}%</span>
-                  <span className="w-24 text-right font-medium">{money(group.total, baseCurrency, locale)}</span>
+                  <span className="w-12 text-right tabular-nums text-[var(--text-secondary)]">{percentage}%</span>
+                  <span className="w-24 text-right font-semibold tabular-nums text-[var(--text)]">{money(group.total, baseCurrency, locale)}</span>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-6 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-10 text-xs text-[var(--text-secondary)]">
                   {group.children.map((child: any, childIndex: number) => {
                     const selected = selectedCategoryKey === categoryRowKey(child);
                     return (
@@ -577,7 +645,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
                         </span>
                         <Link href={transactionsHref(child)}
                           aria-label={`${t('features.reports.viewTransactions')} · ${group.parentName} › ${child.name}`}
-                          className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">
+                          className="inline-flex min-h-11 items-center text-[var(--primary-solid)] underline underline-offset-4 dark:text-[var(--primary)]">
                           {t('features.reports.viewTransactions')}
                         </Link>
                       </div>
@@ -590,17 +658,20 @@ export default function ReportsClient(_props: { user?: any } = {}) {
             const percentage = grandTotal > 0 ? Math.round((Number(row.total) / grandTotal) * 100) : 0;
             const selected = selectedCategoryKey === categoryRowKey(row);
             return (
-              <div key={`${row.parentId}-${index}`} className={`flex flex-wrap items-center gap-3 rounded-lg px-2 py-1 text-sm ${selected ? 'bg-[var(--primary-light-bg)]' : ''}`}>
-                <span className="w-3 h-3 rounded-full" style={{ background: row.color || '#94a3b8' }} />
-                <span className="flex-1 text-left">{row.parentName && row.parentName !== row.name ? `${row.parentName} › ` : ''}{row.name || t('features.common.uncategorized')}</span>
-                <div className="hidden w-32 h-2 sm:block bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div key={`${row.parentId}-${index}`} className={`flex flex-wrap items-center gap-3 rounded-xl px-2 py-1 text-sm ${selected ? 'bg-[var(--primary-light-bg)]' : ''}`}>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-subtle)]">
+                  <KawaiiCategoryIcon category={row.name || row.parentName} type={type} size={16} aria-hidden="true" />
+                </span>
+                <span className="w-2.5 h-2.5 shrink-0 rounded-full" style={{ background: row.color || '#94a3b8' }} />
+                <span className="flex-1 text-left text-[var(--text)]">{row.parentName && row.parentName !== row.name ? `${row.parentName} › ` : ''}{row.name || t('features.common.uncategorized')}</span>
+                <div className="hidden w-32 h-2 sm:block bg-[var(--surface-subtle)] rounded-full overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${percentage}%`, background: row.color || '#94a3b8' }} />
                 </div>
-                <span className="w-12 text-right">{percentage}%</span>
-                <span className="shrink-0 text-end font-medium">{money(row.total, baseCurrency, locale)}</span>
+                <span className="w-12 text-right tabular-nums text-[var(--text-secondary)]">{percentage}%</span>
+                <span className="shrink-0 text-end font-semibold tabular-nums text-[var(--text)]">{money(row.total, baseCurrency, locale)}</span>
                 <Link href={transactionsHref(row)}
                   aria-label={`${t('features.reports.viewTransactions')} · ${row.parentName && row.parentName !== row.name ? `${row.parentName} › ` : ''}${row.name}`}
-                  className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">
+                  className="inline-flex min-h-11 items-center text-[var(--primary-solid)] underline underline-offset-4 dark:text-[var(--primary)]">
                   {t('features.reports.viewTransactions')}
                 </Link>
               </div>

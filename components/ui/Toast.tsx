@@ -32,10 +32,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     success: CheckCircle2,
     error: TriangleAlert,
   };
-  const typeStyles: Record<ToastType, { background: string; color: string }> = {
-    info: { background: 'var(--primary-solid)', color: 'var(--text-on-primary)' },
-    success: { background: 'var(--income)', color: '#ffffff' },
-    error: { background: 'var(--expense)', color: '#ffffff' },
+  const typeStyles: Record<ToastType, { background: string; color: string; border: string; closeHover: string }> = {
+    info: {
+      background: 'var(--primary-solid)',
+      color: 'var(--text-on-primary)',
+      border: '1.5px solid color-mix(in srgb, #ffffff 22%, transparent)',
+      closeHover: 'hover:bg-white/15 focus-visible:outline-white',
+    },
+    success: {
+      background: 'var(--income-bg)',
+      color: 'var(--income)',
+      border: '1.5px solid color-mix(in srgb, var(--income) 32%, transparent)',
+      closeHover: 'hover:bg-[color-mix(in_srgb,var(--income)_12%,transparent)] focus-visible:outline-[var(--income)]',
+    },
+    error: {
+      background: 'var(--danger-bg)',
+      color: 'var(--danger)',
+      border: '1.5px solid color-mix(in srgb, var(--danger) 32%, transparent)',
+      closeHover: 'hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] focus-visible:outline-[var(--danger)]',
+    },
   };
 
   return (
@@ -49,16 +64,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               role={toast.type === 'error' ? 'alert' : 'status'}
-              className="rise-in flex items-center gap-2 rounded-xl px-4 py-2.5 shadow-[var(--shadow-glass-lg)]"
-              style={{ background: tone.background, color: tone.color }}
+              className="rise-in flex items-center gap-2.5 rounded-2xl px-4 py-2.5 shadow-[var(--shadow-glass-lg)]"
+              style={{ background: tone.background, color: tone.color, border: tone.border }}
             >
-              <Icon size={18} aria-hidden="true" />
-              <span className="min-w-0 flex-1 text-sm font-medium">{toast.message}</span>
+              <Icon size={18} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 flex-1 text-sm font-semibold">{toast.message}</span>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label={t('common.close')}
-                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${tone.closeHover}`}
               >
                 <X size={18} aria-hidden="true" />
               </button>

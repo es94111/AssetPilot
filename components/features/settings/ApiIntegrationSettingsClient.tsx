@@ -8,6 +8,12 @@ import Select from '@/components/ui/Select';
 import Modal from '@/components/ui/Modal';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
+import { KeyRound, RefreshCw, Send, Webhook } from 'lucide-react';
+import {
+  KawaiiEmptyState,
+  KawaiiLockHeartIcon,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 import {
   API_TOKEN_SCOPE_OPTIONS,
   WEBHOOK_EVENT_OPTIONS,
@@ -66,21 +72,20 @@ interface WebhookDraft {
 }
 
 function statusBadgeClass(status: string): string {
-  if (status === 'active') return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
-  if (status === 'expired') return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
-  return 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+  if (status === 'active') return 'bg-[var(--income-bg)] text-[var(--income)]';
+  if (status === 'expired') return 'bg-[var(--warning-bg)] text-[var(--today-text)]';
+  return 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]';
 }
 
 function deliveryBadgeClass(status: string): string {
-  if (status === 'success') return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
-  if (status === 'pending') return 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300';
-  return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+  if (status === 'success') return 'bg-[var(--income-bg)] text-[var(--income)]';
+  if (status === 'pending') return 'bg-[var(--primary-light-bg)] text-[var(--primary-solid)] dark:text-[var(--primary)]';
+  return 'bg-[var(--expense-bg)] text-[var(--expense)]';
 }
 
-const CARD_CLASS =
-  'rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900';
+const CARD_CLASS = 'kawaii-sticker p-6';
 const CODE_CLASS =
-  'block break-all rounded-md bg-slate-100 p-3 text-xs dark:bg-slate-800';
+  'block break-all rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-xs text-[var(--text)]';
 
 /** 簽章標頭的實際格式（對應 lib/apiTokenCore.ts 的 signWebhookPayload）。 */
 const SIGNATURE_HEADER_EXAMPLE = 'X-AssetPilot-Signature: t=<unix 秒>,v1=<HMAC-SHA256 hex>';
@@ -328,13 +333,23 @@ export default function ApiIntegrationSettingsClient() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{ta('title')}</h2>
-      <p className="text-sm text-slate-500">{ta('description')}</p>
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiLockHeartIcon size={24} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{ta('title')}</h2>
+          <p className="text-sm text-[var(--text-secondary)]">{ta('description')}</p>
+        </div>
+      </div>
 
       {/* API Token */}
       <section className={CARD_CLASS}>
-        <h3 className="mb-2 text-lg font-semibold">{ta('tokenTitle')}</h3>
-        <p className="mb-4 text-sm text-slate-500">{ta('tokenDescription')}</p>
+        <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+          <KeyRound size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {ta('tokenTitle')}
+        </h3>
+        <p className="mb-4 text-sm text-[var(--text-secondary)]">{ta('tokenDescription')}</p>
 
         <h4 className="mb-3 text-base font-semibold">{ta('tokenCreateTitle')}</h4>
         <form onSubmit={handleCreateToken} className="max-w-md space-y-4">
@@ -383,14 +398,23 @@ export default function ApiIntegrationSettingsClient() {
 
       <section className={CARD_CLASS}>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">{ta('tokenListTitle')}</h3>
-          <Button variant="outline" onClick={loadTokens}>{t('common.refresh')}</Button>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <KawaiiSparkleIcon size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            {ta('tokenListTitle')}
+          </h3>
+          <Button variant="outline" onClick={loadTokens} className="gap-1.5">
+            <RefreshCw size={14} aria-hidden="true" />
+            {t('common.refresh')}
+          </Button>
         </div>
-        {tokensMsg && <p role="alert" className="mb-3 text-sm text-red-500">{tokensMsg}</p>}
+        {tokensMsg && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">{tokensMsg}</p>}
         {tokensLoading ? (
-          <p className="text-slate-500">{t('common.loading')}</p>
+          <p className="text-[var(--text-secondary)]">{t('common.loading')}</p>
         ) : tokens.length === 0 ? (
-          <p className="text-sm text-slate-500">{ta('tokenNoItems')}</p>
+          <div className="empty-state py-6">
+            <KawaiiEmptyState variant="bento" size={84} aria-hidden="true" />
+            <p className="empty-state-title">{ta('tokenNoItems')}</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -462,8 +486,11 @@ export default function ApiIntegrationSettingsClient() {
 
       {/* Webhook 訂閱 */}
       <section className={CARD_CLASS}>
-        <h3 className="mb-2 text-lg font-semibold">{ta('webhookTitle')}</h3>
-        <p className="mb-4 text-sm text-slate-500">{ta('webhookDescription')}</p>
+        <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+          <Webhook size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {ta('webhookTitle')}
+        </h3>
+        <p className="mb-4 text-sm text-[var(--text-secondary)]">{ta('webhookDescription')}</p>
 
         <h4 className="mb-3 text-base font-semibold">{ta('webhookCreateTitle')}</h4>
         <form onSubmit={handleCreateWebhook} className="max-w-xl space-y-4">
@@ -507,14 +534,23 @@ export default function ApiIntegrationSettingsClient() {
 
       <section className={CARD_CLASS}>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">{ta('webhookListTitle')}</h3>
-          <Button variant="outline" onClick={loadSubscriptions}>{t('common.refresh')}</Button>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <Webhook size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            {ta('webhookListTitle')}
+          </h3>
+          <Button variant="outline" onClick={loadSubscriptions} className="gap-1.5">
+            <RefreshCw size={14} aria-hidden="true" />
+            {t('common.refresh')}
+          </Button>
         </div>
-        {subscriptionsMsg && <p role="alert" className="mb-3 text-sm text-red-500">{subscriptionsMsg}</p>}
+        {subscriptionsMsg && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">{subscriptionsMsg}</p>}
         {subscriptionsLoading ? (
-          <p className="text-slate-500">{t('common.loading')}</p>
+          <p className="text-[var(--text-secondary)]">{t('common.loading')}</p>
         ) : subscriptions.length === 0 ? (
-          <p className="text-sm text-slate-500">{ta('webhookNoItems')}</p>
+          <div className="empty-state py-6">
+            <KawaiiEmptyState variant="cat" size={84} aria-hidden="true" />
+            <p className="empty-state-title">{ta('webhookNoItems')}</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -654,10 +690,14 @@ export default function ApiIntegrationSettingsClient() {
       <section className={CARD_CLASS}>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold">{ta('deliveryTitle')}</h3>
-            <p className="text-sm text-slate-500">{ta('deliveryDescription')}</p>
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <Send size={17} className="text-[var(--primary)]" aria-hidden="true" />
+              {ta('deliveryTitle')}
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">{ta('deliveryDescription')}</p>
           </div>
-          <Button variant="outline" onClick={() => loadDeliveries(deliveryFilter)}>
+          <Button variant="outline" onClick={() => loadDeliveries(deliveryFilter)} className="gap-1.5">
+            <RefreshCw size={14} aria-hidden="true" />
             {t('common.refresh')}
           </Button>
         </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { KawaiiCalendarSakuraIcon } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
 
@@ -51,25 +52,25 @@ export function DashboardFilters() {
       <button
         type="button"
         onClick={() => navigateToMonth(shiftMonth(selectedMonth, -1))}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
-        style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors hover:bg-[var(--surface-hover)]"
+        style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}
         title={t("dashboard.filters.previousMonth")}
         aria-label={t("dashboard.filters.previousMonth")}
       >
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
       <div
-        className="inline-flex h-11 min-w-40 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold tabular-nums"
+        className="inline-flex h-11 min-w-44 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-semibold tabular-nums shadow-xs"
         style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text)" }}
       >
-        <CalendarDays size={16} aria-hidden="true" />
+        <KawaiiCalendarSakuraIcon size={18} aria-hidden="true" />
         <span>{displayMonth(selectedMonth, locale)}</span>
       </div>
       <button
         type="button"
         onClick={() => navigateToMonth(shiftMonth(selectedMonth, 1))}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
-        style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors hover:bg-[var(--surface-hover)]"
+        style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}
         title={t("dashboard.filters.nextMonth")}
         aria-label={t("dashboard.filters.nextMonth")}
       >
@@ -79,8 +80,8 @@ export function DashboardFilters() {
         <button
           type="button"
           onClick={() => navigateToMonth(thisMonth)}
-          className="h-11 rounded-xl border px-3 text-sm font-medium transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
-          style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
+          className="h-11 rounded-2xl border px-3.5 text-sm font-medium transition-colors hover:bg-[var(--primary-light-bg)]"
+          style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--primary)" }}
         >
           {t("dashboard.filters.currentMonth")}
         </button>

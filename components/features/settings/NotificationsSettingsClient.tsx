@@ -11,11 +11,19 @@
 // base64url → Uint8Array 的轉換在此就地實作（僅 8 行）。
 
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, BellOff, Send, Trash2 } from 'lucide-react';
+import { BellRing, BellOff, Send, Smartphone, Trash2 } from 'lucide-react';
 import { apiDelete, apiFetch, apiGet, apiPost, apiPut } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
+import {
+  KawaiiBellIcon,
+  KawaiiBudgetJarIcon,
+  KawaiiCalendarSakuraIcon,
+  KawaiiDividendCoinIcon,
+  KawaiiEmptyState,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 
 type PushCategory = 'bill_due' | 'budget_exceeded' | 'dividend';
 
@@ -247,26 +255,39 @@ export default function NotificationsSettingsClient() {
     return <div className="p-8 text-slate-500">{t('common.loading')}</div>;
   }
 
-  const cardClass = 'p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm';
+  const cardClass = 'kawaii-sticker p-6';
+  const categoryIcons = {
+    bill_due: KawaiiCalendarSakuraIcon,
+    budget_exceeded: KawaiiBudgetJarIcon,
+    dividend: KawaiiDividendCoinIcon,
+  } as const;
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{tn('title')}</h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiBellIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{tn('title')}</h2>
+      </div>
 
       <div className={cardClass}>
-        <h3 className="text-lg font-semibold mb-2">{t('nav.notifications')}</h3>
-        <p className="text-sm text-slate-500 mb-4">{tn('description')}</p>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-2 text-[var(--text)]">
+          <KawaiiBellIcon size={18} aria-hidden="true" />
+          {t('nav.notifications')}
+        </h3>
+        <p className="text-sm text-[var(--text-secondary)] mb-4">{tn('description')}</p>
 
-        {!supported && <p className="text-sm text-amber-600 mb-3">{tn('unsupported')}</p>}
+        {!supported && <p className="text-sm text-[var(--today-text)] mb-3">{tn('unsupported')}</p>}
         {supported && !serverEnabled && (
-          <p className="text-sm text-amber-600 mb-3">{tn('disabledOnServer')}</p>
+          <p className="text-sm text-[var(--today-text)] mb-3">{tn('disabledOnServer')}</p>
         )}
 
         <div className="flex flex-wrap items-center gap-3">
           {currentEndpoint ? (
             <>
-              <span className="inline-flex items-center gap-2 text-sm text-green-600">
-                <BellRing size={16} aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--income-bg)] px-3 py-1 text-sm font-semibold text-[var(--income)]">
+                <BellRing size={15} aria-hidden="true" />
                 {tn('subscribed')}
               </span>
               <Button variant="outline" onClick={unsubscribe} disabled={subscribing}>
@@ -282,41 +303,58 @@ export default function NotificationsSettingsClient() {
         </div>
 
         {message && (
-          <p className={`text-sm mt-3 ${isError ? 'text-red-500' : 'text-green-600'}`}>{message}</p>
+          <p className={`text-sm mt-3 ${isError ? 'text-[var(--danger)]' : 'text-[var(--income)]'}`}>{message}</p>
         )}
       </div>
 
       <div className={cardClass}>
-        <h3 className="text-lg font-semibold mb-4">{tn('categoriesTitle')}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+          <KawaiiSparkleIcon size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {tn('categoriesTitle')}
+        </h3>
         <div className="space-y-4">
-          {(Object.keys(CATEGORY_LABEL_KEYS) as PushCategory[]).map((category) => (
-            <label key={category} className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                className="mt-1 h-4 w-4"
-                checked={preferences[category]}
-                onChange={(event) => toggleCategory(category, event.target.checked)}
-              />
-              <span>
-                <span className="font-medium block">{tn(CATEGORY_LABEL_KEYS[category])}</span>
-                <span className="text-sm text-slate-500">{tn(CATEGORY_HINT_KEYS[category])}</span>
-              </span>
-            </label>
-          ))}
+          {(Object.keys(CATEGORY_LABEL_KEYS) as PushCategory[]).map((category) => {
+            const CatIcon = categoryIcons[category];
+            return (
+              <label key={category} className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 cursor-pointer hover:bg-[var(--surface-hover)]">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4"
+                  checked={preferences[category]}
+                  onChange={(event) => toggleCategory(category, event.target.checked)}
+                />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--primary)]">
+                  <CatIcon size={17} aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="font-medium block text-[var(--text)]">{tn(CATEGORY_LABEL_KEYS[category])}</span>
+                  <span className="text-sm text-[var(--text-secondary)]">{tn(CATEGORY_HINT_KEYS[category])}</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
       <div className={cardClass}>
-        <h3 className="text-lg font-semibold mb-4">{tn('devicesTitle')}</h3>
-        {subscriptions.length === 0 && <p className="text-sm text-slate-500">{tn('noDevices')}</p>}
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+          <Smartphone size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {tn('devicesTitle')}
+        </h3>
+        {subscriptions.length === 0 && (
+          <div className="empty-state py-6">
+            <KawaiiEmptyState variant="cat" size={84} aria-hidden="true" />
+            <p className="empty-state-title">{tn('noDevices')}</p>
+          </div>
+        )}
         <div className="space-y-2">
           {subscriptions.map((device) => (
-            <div key={device.id} className="flex items-center justify-between gap-3 p-3 border rounded-md">
+            <div key={device.id} className="flex items-center justify-between gap-3 p-3 border border-[var(--border)] bg-[var(--surface-subtle)] rounded-xl">
               <div className="min-w-0">
-                <div className="text-sm font-medium truncate">
+                <div className="text-sm font-medium truncate text-[var(--text)]">
                   {device.userAgent || device.endpointHost || tn('deviceUnknown')}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-[var(--text-muted)] tabular-nums">
                   {tn('deviceSubscribedAt', { date: new Date(device.createdAt).toLocaleString(dateLocale) })}
                   {device.disabled ? `　·　${tn('deviceDisabled')}` : ''}
                 </div>
@@ -326,7 +364,7 @@ export default function NotificationsSettingsClient() {
                 size="icon"
                 aria-label={tn('removeDevice')}
                 onClick={() => removeDevice(device.id)}
-                className="text-red-500 hover:text-red-700 shrink-0"
+                className="text-[var(--danger)] shrink-0"
               >
                 <Trash2 size={16} aria-hidden="true" />
               </Button>
@@ -336,12 +374,15 @@ export default function NotificationsSettingsClient() {
       </div>
 
       <div className={cardClass}>
-        <h3 className="text-lg font-semibold mb-4">{tn('testTitle')}</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+          <Send size={17} className="text-[var(--primary)]" aria-hidden="true" />
+          {tn('testTitle')}
+        </h3>
         <Button onClick={sendTest} disabled={testing || !supported || !serverEnabled}>
           <Send size={16} aria-hidden="true" className="me-2" />
           {testing ? tn('testSending') : tn('testButton')}
         </Button>
-        <p className="text-xs text-slate-500 mt-3">{tp('test.body')}</p>
+        <p className="text-xs text-[var(--text-muted)] mt-3">{tp('test.body')}</p>
       </div>
     </div>
   );

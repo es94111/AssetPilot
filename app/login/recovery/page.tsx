@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Script from "next/script";
+import { ArrowLeft } from "lucide-react";
 import { client as webauthnClient } from "@passwordless-id/webauthn";
+import {
+  KawaiiLockHeartIcon,
+  KawaiiShieldCheckIcon,
+  KawaiiSparkleIcon,
+} from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 
 type Step = "verify" | "register";
@@ -150,7 +156,7 @@ export default function RecoveryPage() {
   }
 
   return (
-    <div className="login-bg">
+    <main className="login-bg overflow-hidden">
       {turnstileEnabled && (
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
@@ -158,16 +164,41 @@ export default function RecoveryPage() {
           onLoad={() => setScriptLoaded(true)}
         />
       )}
-      <div className="login-card">
-        <h1 className="login-title">{t("auth.recovery.title")}</h1>
+
+      {/* Soft pastel clouds & sparkles */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -left-20 top-12 h-64 w-64 rounded-full bg-[var(--primary-light-bg)] opacity-85 blur-3xl" />
+        <div className="absolute -right-16 bottom-12 h-72 w-72 rounded-full bg-[var(--net-bg)] opacity-75 blur-3xl" />
+      </div>
+
+      <div className="login-card rounded-3xl">
+        <div className="login-brand !mb-5">
+          <span
+            aria-hidden="true"
+            className="login-logo-ring relative !h-16 !w-16 !rounded-2xl border border-[var(--border)]"
+          >
+            {step === "verify" ? (
+              <KawaiiLockHeartIcon size={34} aria-hidden="true" />
+            ) : (
+              <KawaiiShieldCheckIcon size={34} aria-hidden="true" />
+            )}
+            <span className="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+              <KawaiiSparkleIcon size={12} aria-hidden="true" />
+            </span>
+          </span>
+          <h1 className="login-title">{t("auth.recovery.title")}</h1>
+        </div>
+
         {step === "verify" ? (
           <form className="login-form" onSubmit={handleVerify}>
-            <p className="login-subtitle">{t("auth.recovery.subtitle")}</p>
+            <p className="login-subtitle text-center">{t("auth.recovery.subtitle")}</p>
             <input
               type="email"
               required
               autoComplete="username"
+              aria-label={t("auth.recovery.email")}
               placeholder={t("auth.recovery.email")}
+              className="login-input rounded-2xl"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -176,7 +207,9 @@ export default function RecoveryPage() {
               required
               autoComplete="off"
               spellCheck={false}
+              aria-label={t("auth.recovery.code")}
               placeholder={t("auth.recovery.code")}
+              className="login-input rounded-2xl"
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
@@ -192,43 +225,55 @@ export default function RecoveryPage() {
                 {error}
               </p>
             )}
-            <button type="submit" className="login-btn-google" disabled={busy}>
-              {busy ? t("auth.recovery.verifying") : t("auth.recovery.verify")}
+            <button type="submit" className="login-btn-primary flex items-center justify-center gap-2 rounded-2xl" disabled={busy}>
+              <KawaiiLockHeartIcon size={18} aria-hidden="true" />
+              <span>{busy ? t("auth.recovery.verifying") : t("auth.recovery.verify")}</span>
             </button>
           </form>
         ) : (
           <form className="login-form" onSubmit={handleRegister}>
-            <h2 className="login-subtitle">{t("auth.recovery.registerTitle")}</h2>
-            <p className="login-subtitle">{t("auth.recovery.registerHint")}</p>
+            <h2 className="login-subtitle text-center font-semibold">{t("auth.recovery.registerTitle")}</h2>
+            <p className="login-subtitle text-center">{t("auth.recovery.registerHint")}</p>
             <input
               type="text"
+              aria-label={t("auth.recovery.deviceName")}
               placeholder={t("auth.recovery.deviceName")}
+              className="login-input rounded-2xl"
               value={deviceName}
               maxLength={60}
               onChange={(e) => setDeviceName(e.target.value)}
             />
-            <label>
+            <label className="flex items-start gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3 text-sm text-[var(--text-secondary)]">
               <input
                 type="checkbox"
                 checked={removeOthers}
                 onChange={(e) => setRemoveOthers(e.target.checked)}
-              />{" "}
-              {t("auth.recovery.removeOthers")}
+                className="mt-0.5"
+              />
+              <span>{t("auth.recovery.removeOthers")}</span>
             </label>
             {error && (
               <p className="login-error" role="alert">
                 {error}
               </p>
             )}
-            <button type="submit" className="login-btn-google" disabled={busy}>
-              {busy ? t("auth.recovery.registering") : t("auth.recovery.register")}
+            <button type="submit" className="login-btn-primary flex items-center justify-center gap-2 rounded-2xl" disabled={busy}>
+              <KawaiiShieldCheckIcon size={18} aria-hidden="true" />
+              <span>{busy ? t("auth.recovery.registering") : t("auth.recovery.register")}</span>
             </button>
           </form>
         )}
-        <Link href="/login" className="login-subtitle">
-          {t("auth.recovery.back")}
-        </Link>
+
+        <div className="mt-4 text-center">
+          <Link
+            href="/login"
+            className="login-subtitle inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1 font-medium transition-colors hover:text-[var(--primary)]"
+          >
+            <ArrowLeft size={15} aria-hidden="true" className="rtl:rotate-180" />
+            <span>{t("auth.recovery.back")}</span>
+          </Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -7,6 +7,12 @@ import { Input } from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
+import { KeyRound, Link2, Plug, RefreshCw } from 'lucide-react';
+import {
+  KawaiiEmptyState,
+  KawaiiLockHeartIcon,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 
 interface McpCredential {
   id: string;
@@ -20,9 +26,9 @@ interface McpCredential {
 }
 
 function statusBadgeClass(status: McpCredential['status']): string {
-  if (status === 'active') return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
-  if (status === 'expired') return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
-  return 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+  if (status === 'active') return 'bg-[var(--income-bg)] text-[var(--income)]';
+  if (status === 'expired') return 'bg-[var(--warning-bg)] text-[var(--today-text)]';
+  return 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]';
 }
 
 export default function McpSettingsClient() {
@@ -135,14 +141,24 @@ export default function McpSettingsClient() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{ta('title')}</h2>
-      <p className="text-sm text-slate-500">{ta('description')}</p>
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <Plug size={22} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{ta('title')}</h2>
+          <p className="text-sm text-[var(--text-secondary)]">{ta('description')}</p>
+        </div>
+      </div>
 
-      <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-        <h3 className="text-lg font-semibold mb-2">{ta('oauthTitle')}</h3>
-        <p className="text-sm text-slate-500 mb-4">{ta('oauthDescription')}</p>
+      <div className="kawaii-sticker p-6">
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-2 text-[var(--text)]">
+          <Link2 size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {ta('oauthTitle')}
+        </h3>
+        <p className="text-sm text-[var(--text-secondary)] mb-4">{ta('oauthDescription')}</p>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <code className="min-w-0 flex-1 p-3 bg-slate-100 dark:bg-slate-800 rounded-md text-xs break-all">
+          <code className="min-w-0 flex-1 p-3 bg-[var(--surface-subtle)] border border-[var(--border)] rounded-xl text-xs break-all text-[var(--text)]">
             {connectionUrl}
           </code>
           <Button onClick={handleOAuthCopy} variant="outline">
@@ -151,26 +167,42 @@ export default function McpSettingsClient() {
         </div>
       </div>
 
-      <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-        <h3 className="text-lg font-semibold mb-4">{ta('createNew')}</h3>
+      <div className="kawaii-sticker p-6">
+        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4 text-[var(--text)]">
+          <KawaiiLockHeartIcon size={18} aria-hidden="true" />
+          {ta('createNew')}
+        </h3>
         <form onSubmit={handleCreate} className="space-y-4 max-w-md">
           <Input label={ta('nameLabel')} value={name} onChange={(e) => setName(e.target.value)} placeholder={ta('namePlaceholder')} maxLength={100} />
           <Input label={ta('expiresAtLabel')} type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
-          {createError && <div className="text-red-500 text-sm">{createError}</div>}
+          {createError && <div className="text-[var(--danger)] text-sm">{createError}</div>}
           <Button type="submit" disabled={creating}>{creating ? ta('creating') : ta('createButton')}</Button>
         </form>
       </div>
 
-      <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
+      <div className="kawaii-sticker p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">{ta('listTitle')}</h3>
-          <Button variant="outline" onClick={load}>{ta('refresh')}</Button>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <KeyRound size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            {ta('listTitle')}
+          </h3>
+          <Button variant="outline" onClick={load} className="gap-1.5">
+            <RefreshCw size={14} aria-hidden="true" />
+            {ta('refresh')}
+          </Button>
         </div>
-        {listMsg && <p className="text-sm text-red-500 mb-3">{listMsg}</p>}
+        {listMsg && <p className="text-sm text-[var(--danger)] mb-3">{listMsg}</p>}
         {loading ? (
-          <p className="text-slate-500">{t('common.loading')}</p>
+          <p className="text-[var(--text-secondary)]">{t('common.loading')}</p>
         ) : credentials.length === 0 ? (
-          <p className="text-slate-500 text-sm">{ta('noCredentials')}</p>
+          <div className="empty-state py-6">
+            <KawaiiEmptyState variant="bento" size={88} aria-hidden="true" />
+            <p className="empty-state-title">{ta('noCredentials')}</p>
+            <p className="empty-state-hint flex items-center gap-1">
+              <KawaiiSparkleIcon size={14} aria-hidden="true" />
+              <span>{ta('oauthTitle')}</span>
+            </p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">

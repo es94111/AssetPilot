@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Nunito, Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
 import { getDictionary, getTranslator } from "@/lib/i18n/getDictionary";
 import { DEFAULT_LOCALE, HTML_DIR, HTML_LANG } from "@/lib/i18n/config";
@@ -7,16 +7,16 @@ import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { themeInitScript } from "@/lib/themeScript";
 
-// 標題字與內文字分開載入：Fraunces 走暖感襯線 display，Inter 維持內文可讀性。
-const fraunces = Fraunces({
+// 標題字與內文字皆走日系圓潤可愛路線：Zen Maru Gothic 負責柔和標題，Nunito 負責清晰內文與等寬數字。
+const zenMaru = Zen_Maru_Gothic({
+  weight: ["500", "700", "900"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
   variable: "--font-display",
-  axes: ["opsz"],
 });
 
-const inter = Inter({
+const nunito = Nunito({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
@@ -47,8 +47,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export function generateViewport(): Viewport {
   return {
     themeColor: [
-      { media: "(prefers-color-scheme: light)", color: "#b0521c" },
-      { media: "(prefers-color-scheme: dark)", color: "#141210" },
+      { media: "(prefers-color-scheme: light)", color: "#b83d5d" },
+      { media: "(prefers-color-scheme: dark)", color: "#191416" },
     ],
   };
 }
@@ -66,7 +66,7 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={`${inter.variable} ${fraunces.variable} antialiased`}>
+      <body className={`${nunito.variable} ${zenMaru.variable} antialiased`}>
         <I18nProvider locale={locale} dict={dict}>
           <ToastProvider>{children}</ToastProvider>
         </I18nProvider>

@@ -1,13 +1,19 @@
 /* The brand mark moves independently of the page and its controls. */
 @keyframes brand-entrance {
-  from { scale: .96; }
-  to { scale: 1; }
+  from {
+    opacity: 0.85;
+    transform: scale(0.94) rotate(-2deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .home-brand img,
   .login-home-link .login-logo-ring,
   .dashboard-hero-mark {
-    animation: brand-entrance 200ms var(--ease-out);
+    animation: brand-entrance 280ms var(--ease-spring);
   }
 }

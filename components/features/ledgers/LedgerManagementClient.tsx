@@ -11,6 +11,12 @@ import {
   apiPatch,
   apiPost,
 } from '@/lib/clientApi';
+import { History, MailPlus, PlusCircle, Users } from 'lucide-react';
+import {
+  KawaiiEmptyState,
+  KawaiiLedgerBookIcon,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 
 type LedgerItem = {
   id: string;
@@ -290,30 +296,41 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text)' }}>{t('ledger.title')}</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.description')}</p>
+      <header className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiLedgerBookIcon size={24} aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>{t('ledger.title')}</h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.description')}</p>
+        </div>
       </header>
 
       {invitationToken && (
-        <section className="rounded-2xl border p-4" style={{ borderColor: 'var(--primary)', background: 'var(--primary-light-bg)' }}>
-          <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{t('ledger.inviteInstructions')}</h2>
+        <section className="kawaii-card-tint p-4" style={{ borderColor: 'var(--primary)' }}>
+          <h2 className="flex items-center gap-2 text-base font-semibold" style={{ color: 'var(--text)' }}>
+            <KawaiiSparkleIcon size={17} className="text-[var(--primary)]" aria-hidden="true" />
+            {t('ledger.inviteInstructions')}
+          </h2>
           <button type="button" className="btn-primary mt-3" onClick={acceptInvitation} disabled={busy}>
             {t('ledger.acceptInvite')}
           </button>
         </section>
       )}
 
-      {error && <p className="rounded-xl p-3 text-sm" role="alert" style={{ background: 'var(--danger-light-bg)', color: 'var(--danger)' }}>{error}</p>}
-      {notice && <p className="rounded-xl p-3 text-sm" role="status" style={{ background: 'var(--success-light-bg)', color: 'var(--success)' }}>{notice}</p>}
+      {error && <p className="rounded-xl p-3 text-sm" role="alert" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</p>}
+      {notice && <p className="rounded-xl p-3 text-sm" role="status" style={{ background: 'var(--success-bg)', color: 'var(--success)' }}>{notice}</p>}
 
-      <section className="rounded-2xl border p-4 md:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+      <section className="kawaii-sticker p-4 md:p-5">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,1fr)] md:items-end">
           <div>
-            <label htmlFor="ledger-select" className="mb-1 block text-sm font-medium" style={{ color: 'var(--text)' }}>{t('ledger.activeLedger')}</label>
+            <label htmlFor="ledger-select" className="mb-1 flex items-center gap-1.5 text-sm font-medium" style={{ color: 'var(--text)' }}>
+              <KawaiiLedgerBookIcon size={15} aria-hidden="true" />
+              {t('ledger.activeLedger')}
+            </label>
             <select
               id="ledger-select"
-              className="min-h-11 w-full rounded-lg border px-3 text-sm"
+              className="min-h-11 w-full rounded-xl border px-3 text-sm"
               style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--text)' }}
               value={activeId}
               disabled={busy}
@@ -332,8 +349,11 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
         </div>
       </section>
 
-      <section className="rounded-2xl border p-4 md:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-        <h2 className="mb-3 text-lg font-semibold" style={{ color: 'var(--text)' }}>{t('ledger.create')}</h2>
+      <section className="kawaii-sticker p-4 md:p-5">
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold" style={{ color: 'var(--text)' }}>
+          <PlusCircle size={18} className="text-[var(--primary)]" aria-hidden="true" />
+          {t('ledger.create')}
+        </h2>
         <form className="flex flex-col gap-3 sm:flex-row" onSubmit={createLedger}>
           <input
             value={ledgerName}
@@ -341,7 +361,7 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
             maxLength={80}
             placeholder={t('ledger.createName')}
             aria-label={t('ledger.createName')}
-            className="min-h-11 flex-1 rounded-lg border px-3 text-sm"
+            className="min-h-11 flex-1 rounded-xl border px-3 text-sm"
             style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--text)' }}
           />
           <button type="submit" className="btn-primary min-h-11" disabled={busy}>{t('ledger.createButton')}</button>
@@ -349,10 +369,13 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
       </section>
 
       {activeLedger && (
-        <section className="rounded-2xl border p-4 md:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <section className="kawaii-sticker p-4 md:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold" style={{ color: 'var(--text)' }}>{t('ledger.members')}</h2>
+              <h2 className="flex items-center gap-2 text-lg font-semibold" style={{ color: 'var(--text)' }}>
+                <Users size={18} className="text-[var(--primary)]" aria-hidden="true" />
+                {t('ledger.members')}
+              </h2>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{activeLedger.isShared ? activeLedger.name : t('ledger.personal')}</p>
             </div>
             {isShared && activeLedger.role !== 'owner' && (
@@ -423,10 +446,16 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
 
       {isShared && isOwner && (
         <>
-          <section className="rounded-2xl border p-4 md:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-            <h2 className="mb-3 text-lg font-semibold" style={{ color: 'var(--text)' }}>{t('ledger.pendingInvitations')}</h2>
+          <section className="kawaii-sticker p-4 md:p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold" style={{ color: 'var(--text)' }}>
+              <MailPlus size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              {t('ledger.pendingInvitations')}
+            </h2>
             {invitations.length === 0 ? (
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.noInvitations')}</p>
+              <div className="empty-state py-6">
+                <KawaiiEmptyState variant="cat" size={80} aria-hidden="true" />
+                <p className="empty-state-title">{t('ledger.noInvitations')}</p>
+              </div>
             ) : (
               <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
                 {invitations.map((invitation) => (
@@ -444,8 +473,11 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
             )}
           </section>
 
-          <section className="rounded-2xl border p-4 md:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-            <h2 className="mb-3 text-lg font-semibold" style={{ color: 'var(--text)' }}>{t('ledger.audit')}</h2>
+          <section className="kawaii-sticker p-4 md:p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold" style={{ color: 'var(--text)' }}>
+              <History size={18} className="text-[var(--primary)]" aria-hidden="true" />
+              {t('ledger.audit')}
+            </h2>
             {audit.length === 0 ? (
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.noAudit')}</p>
             ) : (

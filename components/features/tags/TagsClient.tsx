@@ -7,7 +7,13 @@ import { Input } from '@/components/ui/Input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
-import { Plus, Edit3, Trash2, Tags as TagsIcon } from 'lucide-react';
+import { Plus, Edit3, Trash2 } from 'lucide-react';
+import {
+  KawaiiEmptyState,
+  KawaiiReportPieIcon,
+  KawaiiSparkleIcon,
+  KawaiiTagRibbonIcon,
+} from '@/components/icons/KawaiiIcons';
 
 interface TagItem { id: string; name: string; color: string; isActive: boolean; usageCount: number }
 interface StatsResult {
@@ -130,10 +136,15 @@ export default function TagsClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">{t('features.tags.title')}</h2>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('features.tags.subtitle')}</p>
-        <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>{t('features.tags.v1Note')}</p>
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiTagRibbonIcon size={24} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{t('features.tags.title')}</h2>
+          <p className="text-sm text-[var(--text-secondary)]">{t('features.tags.subtitle')}</p>
+          <p className="text-xs mt-1 text-[var(--text-muted)]">{t('features.tags.v1Note')}</p>
+        </div>
       </div>
 
       {canWrite && <Button onClick={openCreate}><Plus size={16} className="mr-2" /> {t('features.tags.add')}</Button>}
@@ -173,18 +184,23 @@ export default function TagsClient() {
           {Array.from({ length: 3 }).map((_, i) => <div key={i} className="ui-skeleton h-12 rounded-xl" />)}
         </div>
       ) : tags.length === 0 ? (
-        <div className="empty-state rounded-xl border border-dashed" style={{ borderColor: 'var(--border-strong)' }}>
-          <div className="empty-state-icon"><TagsIcon size={22} aria-hidden="true" /></div>
+        <div className="empty-state kawaii-stitch">
+          <KawaiiEmptyState variant="bento" size={108} aria-hidden="true" />
           <p className="empty-state-title">{t('features.tags.empty')}</p>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-2.5">
           {tags.map((tag) => (
-            <li key={tag.id} className="flex items-center gap-3 p-3 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-              <span aria-hidden="true" className="inline-block w-3 h-3 rounded-full" style={{ background: tag.color }} />
-              <span className={`font-medium ${tag.isActive ? '' : 'opacity-60'}`}>{tag.name}</span>
-              {!tag.isActive && <span className="text-xs text-slate-500">{t('features.tags.disabled')}</span>}
-              <span className="text-xs text-slate-500">{t('features.tags.usage', { count: tag.usageCount })}</span>
+            <li key={tag.id} className="kawaii-sticker flex flex-wrap items-center gap-3 p-3.5">
+              <span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[var(--border)]" style={{ background: `color-mix(in srgb, ${tag.color} 18%, var(--surface))` }}>
+                <span className="h-3 w-3 rounded-full" style={{ background: tag.color }} />
+              </span>
+              <span className={`font-semibold text-[var(--text)] ${tag.isActive ? '' : 'opacity-60'}`}>{tag.name}</span>
+              {!tag.isActive && <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-xs text-[var(--text-muted)]">{t('features.tags.disabled')}</span>}
+              <span className="kawaii-pill tabular-nums">
+                <KawaiiSparkleIcon size={12} aria-hidden="true" />
+                {t('features.tags.usage', { count: tag.usageCount })}
+              </span>
               <span className="flex-1" />
               {canWrite && <>
                 <Button size="sm" variant="outline" onClick={() => toggleActive(tag)}>
@@ -198,8 +214,11 @@ export default function TagsClient() {
         </ul>
       )}
 
-      <section className="space-y-4">
-        <h3 className="text-lg font-semibold">{t('features.tags.stats.title')}</h3>
+      <section className="kawaii-sticker p-5 space-y-4">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+          <KawaiiReportPieIcon size={19} className="text-[var(--primary)]" aria-hidden="true" />
+          {t('features.tags.stats.title')}
+        </h3>
         <div className="flex flex-wrap gap-2 items-end">
           <Input label={t('features.tags.stats.dateFrom')} type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
           <Input label={t('features.tags.stats.dateTo')} type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
@@ -212,7 +231,7 @@ export default function TagsClient() {
               type="button"
               aria-pressed={selected.includes(tag.id)}
               onClick={() => toggleSelected(tag.id)}
-              className="px-2 py-1 rounded-full text-xs border"
+              className="px-3 py-1 rounded-full text-xs font-medium border transition"
               style={{
                 borderColor: tag.color,
                 background: selected.includes(tag.id) ? tag.color : 'transparent',
@@ -223,7 +242,7 @@ export default function TagsClient() {
             </button>
           ))}
           <select
-            className="text-sm border rounded px-2 py-1 bg-transparent"
+            className="text-sm border border-[var(--border)] rounded-xl px-2.5 py-1 bg-[var(--surface)] text-[var(--text)]"
             value={mode}
             aria-label={t('features.tags.filterLabel')}
             onChange={(e) => setMode(e.target.value === 'all' ? 'all' : 'any')}
@@ -235,10 +254,10 @@ export default function TagsClient() {
 
         {stats && (
           <div className="space-y-4">
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('features.tags.stats.note')}</p>
+            <p className="text-xs text-[var(--text-secondary)]">{t('features.tags.stats.note')}</p>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left">
+                <tr className="text-left text-[var(--text-secondary)]">
                   <th>{t('features.tags.stats.perTag')}</th>
                   <th>{t('features.tags.stats.expense')}</th>
                   <th>{t('features.tags.stats.income')}</th>
@@ -249,23 +268,23 @@ export default function TagsClient() {
                 {stats.perTag.map((r) => (
                   <tr key={r.tagId}>
                     <td>{tagMap.get(r.tagId)?.name || r.tagId}</td>
-                    <td>{fmt(r.expense)}</td>
-                    <td>{fmt(r.income)}</td>
-                    <td>{r.count}</td>
+                    <td className="tabular-nums">{fmt(r.expense)}</td>
+                    <td className="tabular-nums">{fmt(r.income)}</td>
+                    <td className="tabular-nums">{r.count}</td>
                   </tr>
                 ))}
-                <tr className="font-semibold border-t">
+                <tr className="font-semibold border-t border-[var(--border)]">
                   <td>{t('features.tags.stats.combined')}</td>
-                  <td>{fmt(stats.combined.expense)}</td>
-                  <td>{fmt(stats.combined.income)}</td>
-                  <td>{stats.combined.count}</td>
+                  <td className="tabular-nums">{fmt(stats.combined.expense)}</td>
+                  <td className="tabular-nums">{fmt(stats.combined.income)}</td>
+                  <td className="tabular-nums">{stats.combined.count}</td>
                 </tr>
               </tbody>
             </table>
 
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left">
+                <tr className="text-left text-[var(--text-secondary)]">
                   <th>{t('features.tags.stats.month')}</th>
                   <th>{t('features.tags.stats.category')}</th>
                   <th>{t('features.tags.stats.expense')}</th>
@@ -276,11 +295,11 @@ export default function TagsClient() {
               <tbody>
                 {stats.crossAnalysis.map((r) => (
                   <tr key={`${r.month}|${r.categoryId ?? ''}`}>
-                    <td>{r.month}</td>
+                    <td className="tabular-nums">{r.month}</td>
                     <td>{(r.categoryId && catMap.get(r.categoryId)) || t('features.common.uncategorized')}</td>
-                    <td>{fmt(r.expense)}</td>
-                    <td>{fmt(r.income)}</td>
-                    <td>{r.count}</td>
+                    <td className="tabular-nums">{fmt(r.expense)}</td>
+                    <td className="tabular-nums">{fmt(r.income)}</td>
+                    <td className="tabular-nums">{r.count}</td>
                   </tr>
                 ))}
               </tbody>

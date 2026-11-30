@@ -26,6 +26,11 @@ import {
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
 import { Plus, Trash2, Edit3, RefreshCw } from "lucide-react";
+import {
+  KawaiiDividendCoinIcon,
+  KawaiiEmptyState,
+  KawaiiSparkleIcon,
+} from "@/components/icons/KawaiiIcons";
 
 function fmtCurrency(n: number | string, currency: string, locale: string) {
   const code = String(currency || "TWD").toUpperCase();
@@ -246,9 +251,14 @@ export default function DividendsClient(_props: { user?: any } = {}) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">
-        {t("features.stocks.dividends.title")}
-      </h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--today-bg)] text-[var(--today)] shadow-sm">
+          <KawaiiDividendCoinIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+          {t("features.stocks.dividends.title")}
+        </h2>
+      </div>
       <StocksTabNav tools={canWrite ? (
         <Button
             variant="outline"
@@ -508,6 +518,15 @@ export default function DividendsClient(_props: { user?: any } = {}) {
 
       {loading ? (
         <div className="space-y-2" aria-busy="true"><div className="ui-skeleton h-12 w-full" /><div className="ui-skeleton h-12 w-full" /><div className="ui-skeleton h-12 w-full" /></div>
+      ) : divs.length === 0 ? (
+        <div className="empty-state kawaii-stitch">
+          <KawaiiEmptyState variant="cat" size={108} aria-hidden="true" />
+          <p className="empty-state-title">{t("common.noData")}</p>
+          <p className="empty-state-hint flex items-center gap-1.5">
+            <KawaiiSparkleIcon size={15} aria-hidden="true" />
+            <span>{t("features.stocks.dividends.title")}</span>
+          </p>
+        </div>
       ) : (
         <Table>
           <TableHeader>
@@ -524,28 +543,33 @@ export default function DividendsClient(_props: { user?: any } = {}) {
           <TableBody>
             {divs.map((d) => (
               <TableRow key={d.id}>
-                <TableCell>{d.date}</TableCell>
+                <TableCell className="tabular-nums">{d.date}</TableCell>
                 <TableCell>
-                  {String(d.market || "TW").toUpperCase() === "US"
-                    ? t("features.stocks.common.marketUs")
-                    : t("features.stocks.common.marketTaiwan")}{" "}
-                  · {d.symbol} {d.stock_name}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                      {String(d.market || "TW").toUpperCase() === "US"
+                        ? t("features.stocks.common.marketUs")
+                        : t("features.stocks.common.marketTaiwan")}
+                    </span>
+                    <span className="font-semibold text-[var(--text)]">{d.symbol}</span>
+                    <span className="text-[var(--text-secondary)]">{d.stock_name}</span>
+                  </span>
                 </TableCell>
-                <TableCell className="text-green-600">
+                <TableCell className="font-semibold tabular-nums text-[var(--income)]">
                   {fmtCurrency(
                     d.cash_dividend ?? d.cashDividend,
                     d.currency,
                     locale,
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell className="tabular-nums">
                   {d.stock_dividend_shares ??
                     d.stockDividendShares ??
                     t("features.common.notRecorded")}
                 </TableCell>
                 <TableCell>
                   {Number(d.reinvest) === 1 ? (
-                    <span className="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">
+                    <span className="kawaii-pill tabular-nums">
                       {t("features.stocks.dividends.reinvestBadge")}
                       {Number(d.reinvest_shares ?? d.reinvestShares) > 0 &&
                         ` · ${Number(d.reinvest_shares ?? d.reinvestShares).toLocaleString(localeTag(locale))} @ ${fmtCurrency(d.reinvest_price ?? d.reinvestPrice, d.currency, locale)}`}
@@ -626,7 +650,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
 
       {deleteId && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl dark:bg-slate-900 dark:text-slate-100">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] shadow-xl">
             <h3 className="text-lg font-semibold mb-4">
               {t("common.confirmDelete")}
             </h3>

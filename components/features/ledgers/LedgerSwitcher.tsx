@@ -1,7 +1,7 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
+import { KawaiiLedgerBookIcon } from '@/components/icons/KawaiiIcons';
 import { useT } from '@/components/i18n/I18nProvider';
 import {
   ACTIVE_LEDGER_STORAGE_KEY, LEDGER_CHANGED_EVENT, apiGet, getActiveLedgerId, setActiveLedgerId,
@@ -123,7 +123,7 @@ export default function LedgerSwitcher({ compact = false, inline = false }: { co
       onChange={event => selectLedger(event.target.value)}
       className={compact
         ? 'absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default'
-        : 'min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]'}
+        : 'min-h-10 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]'}
       disabled={ledgers.length === 0}
     >
       {ledgers.length === 0 && <option value="">{t('features.common.unspecified')}</option>}
@@ -137,8 +137,11 @@ export default function LedgerSwitcher({ compact = false, inline = false }: { co
   if (compact) {
     return (
       <div className="px-3 pt-2">
-        <div title={label} className="nav-link relative min-h-11 justify-center focus-within:outline-2 focus-within:outline-[var(--focus-ring)]">
-          <BookOpen size={18} aria-hidden="true" />
+        <div
+          title={label}
+          className="nav-link relative min-h-11 justify-center rounded-2xl bg-[var(--surface-subtle)]/70 focus-within:outline-2 focus-within:outline-[var(--focus-ring)]"
+        >
+          <KawaiiLedgerBookIcon size={20} aria-hidden="true" />
           {picker}
         </div>
       </div>
@@ -146,8 +149,13 @@ export default function LedgerSwitcher({ compact = false, inline = false }: { co
   }
 
   return (
-    <div className={inline ? 'flex min-h-12 items-center gap-3' : 'space-y-1 border-b border-[var(--border)] p-3'}>
-      <label htmlFor={id} className="shrink-0 text-xs font-medium text-[var(--text-secondary)]">{label}</label>
+    <div className={inline ? 'flex min-h-12 min-w-0 flex-1 items-center gap-2' : 'space-y-1.5 border-b border-[var(--border)] p-3'}>
+      <label htmlFor={id} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+        <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--primary-light-bg)] text-[var(--primary-solid)] dark:text-[var(--primary)]">
+          <KawaiiLedgerBookIcon size={15} aria-hidden="true" />
+        </span>
+        <span>{label}</span>
+      </label>
       {picker}
     </div>
   );

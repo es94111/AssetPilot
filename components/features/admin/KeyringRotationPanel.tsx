@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGet, apiPost, apiPut } from "@/lib/clientApi";
 import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
+import { KawaiiLockHeartIcon } from "@/components/icons/KawaiiIcons";
 
 const PURPOSES = [
   { id: "jwt", label: "登入／JWT" },
@@ -137,34 +139,40 @@ export default function KeyringRotationPanel({ canWrite }: { canWrite: boolean }
   };
 
   if (loading && !status) {
-    return <section className="rounded-xl border bg-white p-5 shadow-sm"><p>正在載入金鑰輪換狀態…</p></section>;
+    return <section className="kawaii-sticker p-5"><p>正在載入金鑰輪換狀態…</p></section>;
   }
 
   const activeInstanceCount = Number(status?.freshInstanceCount) || 0;
   const pendingReadiness = (status?.readiness || []) as any[];
 
   return (
-    <section className="rounded-xl border bg-white p-5 shadow-sm space-y-5">
+    <section className="kawaii-sticker p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">金鑰自動輪換</h2>
-          <p className="mt-1 text-sm text-gray-600">所有近期執行副本完成待啟用金鑰自我測試後，系統才會切換金鑰並批次重加密。</p>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <KawaiiLockHeartIcon size={19} aria-hidden="true" />
+            金鑰自動輪換
+          </h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">所有近期執行副本完成待啟用金鑰自我測試後，系統才會切換金鑰並批次重加密。</p>
         </div>
-        <Button type="button" variant="outline" onClick={() => void loadStatus(false)}>重新整理</Button>
+        <Button type="button" variant="outline" onClick={() => void loadStatus(false)} className="gap-1.5">
+          <RefreshCw size={14} aria-hidden="true" />
+          重新整理
+        </Button>
       </div>
 
       {!status?.keyringEnabled && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-sm text-[var(--today-text)]">
           金鑰環目前未啟用，排程不會執行。{status?.keyringErrorCode ? ` 狀態：${status.keyringErrorCode}` : " 請先完成 KEYRING_ROOT_KEK 與 keyring 啟用設定。"}
         </div>
       )}
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
-      {message && <div role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-800">{message}</div>}
+      {error && <div role="alert" className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)]">{error}</div>}
+      {message && <div role="status" className="rounded-lg border border-[var(--income)]/30 bg-[var(--success-bg)] p-3 text-sm text-[var(--income)]">{message}</div>}
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-lg border p-4">
           <label className="block text-sm font-medium" htmlFor="rotation-expected-instances">預期執行副本數</label>
-          <p className="mt-1 text-xs text-gray-600">請填入所有會處理線上流量的副本數；近期心跳或 readiness 未達標時會 fail closed。</p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">請填入所有會處理線上流量的副本數；近期心跳或 readiness 未達標時會 fail closed。</p>
           <input
             id="rotation-expected-instances"
             type="number"
@@ -173,10 +181,10 @@ export default function KeyringRotationPanel({ canWrite }: { canWrite: boolean }
             value={expectedInstanceCount}
             disabled={!canWrite || saving}
             onChange={event => setExpectedInstanceCount(Number(event.target.value))}
-            className="mt-2 w-32 rounded-md border px-3 py-2 text-sm disabled:bg-gray-100"
+            className="mt-2 w-32 rounded-md border px-3 py-2 text-sm disabled:bg-[var(--surface-subtle)] disabled:opacity-60"
           />
           <p className="mt-2 text-sm">近期心跳：{activeInstanceCount} / {status?.expectedInstanceCount || 1}</p>
-          <div className="mt-2 space-y-1 text-xs text-gray-600">
+          <div className="mt-2 space-y-1 text-xs text-[var(--text-muted)]">
             {(status?.instances || []).length === 0 && <p>尚未收到副本心跳。</p>}
             {(status?.instances || []).map((instance: any) => (
               <p key={instance.id}>
@@ -188,7 +196,7 @@ export default function KeyringRotationPanel({ canWrite }: { canWrite: boolean }
         <div className="rounded-lg border p-4">
           <h3 className="text-sm font-medium">備份確認</h3>
           {status?.backupConfirmedAt ? (
-            <p className="mt-2 text-sm text-green-700">已由管理員確認備份已設定並測試，時間：{formatDate(status.backupConfirmedAt)}</p>
+            <p className="mt-2 text-sm text-[var(--income)]">已由管理員確認備份已設定並測試，時間：{formatDate(status.backupConfirmedAt)}</p>
           ) : (
             <label className="mt-2 flex items-start gap-2 text-sm">
               <input
@@ -201,12 +209,12 @@ export default function KeyringRotationPanel({ canWrite }: { canWrite: boolean }
               <span>我確認資料庫備份已設定並測試成功。這是管理員確認，不代表系統會即時驗證外部備份。</span>
             </label>
           )}
-          <p className="mt-3 text-xs text-gray-600">舊金鑰會保留，不會自動銷毀；確認備份、匯出與舊資料均不再依賴舊金鑰後，仍須由管理員另行處理。</p>
+          <p className="mt-3 text-xs text-[var(--text-muted)]">舊金鑰會保留，不會自動銷毀；確認備份、匯出與舊資料均不再依賴舊金鑰後，仍須由管理員另行處理。</p>
         </div>
       </div>
 
       {pendingReadiness.length > 0 && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+        <div className="rounded-lg border border-[var(--primary)]/20 bg-[var(--primary-light-bg)] p-4 text-sm text-[var(--text)]">
           {pendingReadiness.map((item: any) => (
             <p key={item.rotationId}>
               {PURPOSES.find(purpose => purpose.id === item.purpose)?.label || item.purpose} readiness：{item.readyCount}/{item.expectedCount} 就緒；在線 {item.observedCount}，待回報 {item.pendingCount}，失敗 {item.failedCount}。未全部通過前不會啟用新金鑰。
@@ -226,9 +234,9 @@ export default function KeyringRotationPanel({ canWrite }: { canWrite: boolean }
             <div key={id} className="grid gap-3 rounded-lg border p-4 md:grid-cols-[minmax(180px,1.2fr)_minmax(130px,0.7fr)_minmax(180px,1fr)_auto] md:items-center">
               <div>
                 <p className="font-medium">{label}</p>
-                <p className="mt-1 text-xs text-gray-500">Active key：{currentKey?.kid || "尚未建立"}</p>
-                {rotation && <p className="mt-1 text-xs text-blue-700">目前工作：{rotation.status} · 已重加密 {rotation.reencrypted}</p>}
-                {schedule?.lastErrorCode && <p className="mt-1 text-xs text-red-700">需注意：{schedule.lastErrorCode} · {formatDate(schedule.lastErrorAt)}</p>}
+                <p className="mt-1 text-xs text-[var(--text-muted)]">Active key：{currentKey?.kid || "尚未建立"}</p>
+                {rotation && <p className="mt-1 text-xs text-[var(--primary-solid)] dark:text-[var(--primary)]">目前工作：{rotation.status} · 已重加密 {rotation.reencrypted}</p>}
+                {schedule?.lastErrorCode && <p className="mt-1 text-xs text-[var(--danger)]">需注意：{schedule.lastErrorCode} · {formatDate(schedule.lastErrorAt)}</p>}
               </div>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -248,13 +256,13 @@ export default function KeyringRotationPanel({ canWrite }: { canWrite: boolean }
                   value={form[id].intervalDays}
                   disabled={!canWrite || saving}
                   onChange={event => updateSchedule(id, "intervalDays", Number(event.target.value))}
-                  className="ml-2 w-24 rounded-md border px-2 py-1 disabled:bg-gray-100"
+                  className="ml-2 w-24 rounded-md border px-2 py-1 disabled:bg-[var(--surface-subtle)] disabled:opacity-60"
                 />
-                <span className="ml-1 text-xs text-gray-500">1–3650</span>
-                {schedule?.enabled && <span className="mt-1 block text-xs text-gray-500">下次輪換：{formatDate(schedule.nextRunAt)}</span>}
+                <span className="ml-1 text-xs text-[var(--text-muted)]">1–3650</span>
+                {schedule?.enabled && <span className="mt-1 block text-xs text-[var(--text-muted)]">下次輪換：{formatDate(schedule.nextRunAt)}</span>}
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`text-xs ${schedule?.paused ? "text-amber-700" : schedule?.enabled ? "text-green-700" : "text-gray-500"}`}>
+                <span className={`text-xs ${schedule?.paused ? "text-[var(--today-text)]" : schedule?.enabled ? "text-[var(--income)]" : "text-[var(--text-muted)]"}`}>
                   {schedule?.paused ? "已暫停" : schedule?.enabled ? "排程啟用中" : "未啟用"}
                 </span>
                 {canWrite && (schedule?.enabled || rotation) && (

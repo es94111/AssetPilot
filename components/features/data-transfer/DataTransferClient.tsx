@@ -9,6 +9,17 @@ import Modal from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPassphrase';
+import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
+import {
+  KawaiiCoinBadge,
+  KawaiiDividendCoinIcon,
+  KawaiiExportTrayIcon,
+  KawaiiGridBentoIcon,
+  KawaiiShieldCheckIcon,
+  KawaiiStockSproutIcon,
+  KawaiiSunCloudIcon,
+  KawaiiWalletIcon,
+} from '@/components/icons/KawaiiIcons';
 
 type UserLike = { isAdmin?: boolean; isSuperAdmin?: boolean };
 
@@ -522,13 +533,24 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
     setMegaS4Saving(false);
   }
 
+  const moduleIcons = {
+    accounts: KawaiiWalletIcon,
+    transactions: KawaiiCoinBadge,
+    categories: KawaiiGridBentoIcon,
+    stockTransactions: KawaiiStockSproutIcon,
+    stockDividends: KawaiiDividendCoinIcon,
+  } as const;
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('features.dataTransfer.title')}</h1>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiExportTrayIcon size={24} aria-hidden="true" />
+        </span>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{t('features.dataTransfer.title')}</h1>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
+      <div className="kawaii-sticker grid grid-cols-1 md:grid-cols-3 gap-4 p-4">
         <Input label={t('features.dataTransfer.exportStartDate')} type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
         <Input label={t('features.dataTransfer.exportEndDate')} type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
         <Select
@@ -542,25 +564,33 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
         />
       </div>
 
-      {status && <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">{status}</div>}
+      {status && <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text)]">{status}</div>}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {CSV_MODULES.map((module) => {
           const result = importResults[module.key];
+          const ModIcon = moduleIcons[module.key];
           return (
-            <section key={module.key} className="rounded-xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <section key={module.key} className="kawaii-sticker p-5 space-y-4">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">{t(module.labelKey)}</h2>
-                <p className="text-sm text-slate-500 mt-1">{t('features.dataTransfer.csvColumns', { columns: module.columns.join(', ') })}</p>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light-bg)] text-[var(--primary)]">
+                    <ModIcon size={17} aria-hidden="true" />
+                  </span>
+                  {t(module.labelKey)}
+                </h2>
+                <p className="text-sm text-[var(--text-secondary)] mt-1">{t('features.dataTransfer.csvColumns', { columns: module.columns.join(', ') })}</p>
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => handleCsvExport(module.exportUrl, `${module.key}-export`)} disabled={busyKey === `${module.key}-export`}>
+                <Button onClick={() => handleCsvExport(module.exportUrl, `${module.key}-export`)} disabled={busyKey === `${module.key}-export`} className="gap-1.5">
+                  <Download size={15} aria-hidden="true" />
                   {busyKey === `${module.key}-export`
                     ? t('features.dataTransfer.exporting')
                     : (exportFormat === 'xlsx' ? t('features.dataTransfer.exportXlsx') : t('features.dataTransfer.exportCsv'))}
                 </Button>
-                <label className="inline-flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 cursor-pointer hover:bg-slate-50">
+                <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--text)] cursor-pointer hover:bg-[var(--surface-hover)]">
+                  <Upload size={15} aria-hidden="true" />
                   <span>{busyKey === module.key ? t('features.dataTransfer.importing') : t('features.dataTransfer.chooseCsv')}</span>
                   <input
                     type="file"
@@ -572,10 +602,10 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
               </div>
 
               {result && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-2">
-                  {result.message && <p className="text-slate-700">{result.message}</p>}
-                  {result.imported != null && <p>{t('features.dataTransfer.imported', { count: result.imported })}</p>}
-                  {result.skipped != null && <p>{t('features.dataTransfer.skipped', { count: result.skipped })}</p>}
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm space-y-2 text-[var(--text)]">
+                  {result.message && <p>{result.message}</p>}
+                  {result.imported != null && <p className="tabular-nums">{t('features.dataTransfer.imported', { count: result.imported })}</p>}
+                  {result.skipped != null && <p className="tabular-nums">{t('features.dataTransfer.skipped', { count: result.skipped })}</p>}
                   {!!result.created?.categories?.length && <p>{t('features.dataTransfer.createdCategories', { items: result.created.categories.join(', ') })}</p>}
                   {!!result.created?.accounts?.length && <p>{t('features.dataTransfer.createdAccounts', { items: result.created.accounts.join(', ') })}</p>}
                   {!!result.warnings?.length && (
@@ -590,8 +620,8 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
                   )}
                   {!!result.errors?.length && (
                     <div>
-                      <p className="font-medium text-red-600">{t('features.dataTransfer.error')}</p>
-                      <ul className="list-disc pl-5 space-y-1 text-red-600">
+                      <p className="font-medium text-[var(--danger)]">{t('features.dataTransfer.error')}</p>
+                      <ul className="list-disc pl-5 space-y-1 text-[var(--danger)]">
                         {result.errors.slice(0, 5).map((error, index) => (
                           <li key={`${error.row}-${index}`}>{t('features.dataTransfer.rowIssue', { row: error.row || '?', reason: error.reason || t('features.dataTransfer.messages.importFailed') })}</li>
                         ))}
@@ -605,24 +635,31 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
         })}
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-800 p-5 shadow-sm space-y-4">
+      <section className="kawaii-sticker p-5 space-y-4">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t('features.dataTransfer.bundle.title')}</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--today-bg)] text-[var(--today)]">
+              <Archive size={17} aria-hidden="true" />
+            </span>
+            {t('features.dataTransfer.bundle.title')}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
             {t('features.dataTransfer.bundle.description1')}
             {t('features.dataTransfer.bundle.description2')}
           </p>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {t('features.dataTransfer.bundle.restorePrefix')}<span className="font-medium text-slate-700 dark:text-slate-200">{t('features.dataTransfer.bundle.mergeMode')}</span>{t('features.dataTransfer.bundle.restoreMiddle')}
-            <span className="font-medium text-slate-700 dark:text-slate-200">{t('features.dataTransfer.bundle.noOverwrite')}</span>.
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            {t('features.dataTransfer.bundle.restorePrefix')}<span className="font-medium text-[var(--text)]">{t('features.dataTransfer.bundle.mergeMode')}</span>{t('features.dataTransfer.bundle.restoreMiddle')}
+            <span className="font-medium text-[var(--text)]">{t('features.dataTransfer.bundle.noOverwrite')}</span>.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Button onClick={handleBundleExport} disabled={busyKey === 'bundle-export'}>
+          <Button onClick={handleBundleExport} disabled={busyKey === 'bundle-export'} className="gap-1.5">
+            <Download size={15} aria-hidden="true" />
             {busyKey === 'bundle-export' ? t('features.dataTransfer.bundle.downloading') : t('features.dataTransfer.bundle.download')}
           </Button>
-          <label className="inline-flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 cursor-pointer hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+          <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--text)] cursor-pointer hover:bg-[var(--surface-hover)]">
+            <Upload size={15} aria-hidden="true" />
             <span>{busyKey === 'bundle-restore' ? t('features.dataTransfer.bundle.restoring') : t('features.dataTransfer.bundle.restore')}</span>
             <input
               type="file"
@@ -635,24 +672,31 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
         </div>
 
         {bundleStatus && (
-          <div className={`rounded-lg border px-4 py-3 text-sm ${bundleError ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300' : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300'}`}>
+          <div className={`rounded-xl border px-4 py-3 text-sm ${bundleError ? 'border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]' : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text)]'}`}>
             {bundleStatus}
           </div>
         )}
       </section>
 
       {user?.isSuperAdmin && (
-        <section className="rounded-xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-800 p-5 shadow-sm space-y-4">
+        <section className="kawaii-sticker p-5 space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{t('features.dataTransfer.database.title')}</h2>
-            <p className="text-sm text-slate-500 mt-1">{t('features.dataTransfer.database.description')}</p>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--income-bg)] text-[var(--income)]">
+                <KawaiiShieldCheckIcon size={17} aria-hidden="true" />
+              </span>
+              {t('features.dataTransfer.database.title')}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">{t('features.dataTransfer.database.description')}</p>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => openBackupDialog({ kind: 'download' })}>
+            <Button onClick={() => openBackupDialog({ kind: 'download' })} className="gap-1.5">
+              <Download size={15} aria-hidden="true" />
               {t('features.dataTransfer.database.download')}
             </Button>
-            <Button variant="outline" onClick={() => backupFileInput.current?.click()}>
+            <Button variant="outline" onClick={() => backupFileInput.current?.click()} className="gap-1.5">
+              <Upload size={15} aria-hidden="true" />
               {t('features.dataTransfer.database.restore')}
             </Button>
             <input
@@ -668,34 +712,40 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
             />
           </div>
 
-          {dbStatus && <div role="status" className="break-all rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">{dbStatus}</div>}
+          {dbStatus && <div role="status" className="break-all rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text)]">{dbStatus}</div>}
         </section>
       )}
 
       {user?.isAdmin && (
-        <section className="rounded-xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-800 p-5 shadow-sm space-y-4">
+        <section className="kawaii-sticker p-5 space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t('features.dataTransfer.mega.title')}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light-bg)] text-[var(--primary)]">
+                <KawaiiSunCloudIcon size={17} aria-hidden="true" />
+              </span>
+              {t('features.dataTransfer.mega.title')}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">
               {t('features.dataTransfer.mega.description')}
             </p>
           </div>
 
-          <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm text-[var(--text)] sm:grid-cols-2">
             <p><span className="font-medium">{t('features.dataTransfer.mega.state')}</span>{megaS4Status?.configured ? t('features.dataTransfer.mega.configured') : t('features.dataTransfer.mega.notConfigured')}</p>
             <p><span className="font-medium">Region：</span>{megaS4Status?.region || 'eu-central-1'}</p>
             <p><span className="font-medium">{t('features.dataTransfer.mega.bucket')}</span>{megaS4Status?.bucket || t('features.dataTransfer.mega.notConfigured')}</p>
             <p><span className="font-medium">Prefix：</span>{megaS4Status?.prefix || 'assetpilot'}</p>
             <p className="sm:col-span-2"><span className="font-medium">Endpoint：</span>{megaS4Status?.endpoint || 'https://s3.eu-central-1.s4.mega.io'}</p>
             {!!megaS4Status?.missing?.length && (
-              <p className="sm:col-span-2 text-amber-700 dark:text-amber-300">
+              <p className="sm:col-span-2 text-[var(--today-text)]">
                 {t('features.dataTransfer.mega.missing', { items: megaS4Status.missing.join(', ') })}
               </p>
             )}
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => openBackupDialog({ kind: 'cloud' })} disabled={!user.isSuperAdmin || !megaS4Status?.configured}>
+            <Button onClick={() => openBackupDialog({ kind: 'cloud' })} disabled={!user.isSuperAdmin || !megaS4Status?.configured} className="gap-1.5">
+              <CloudUpload size={15} aria-hidden="true" />
               {t('features.dataTransfer.mega.upload')}
             </Button>
             <Button

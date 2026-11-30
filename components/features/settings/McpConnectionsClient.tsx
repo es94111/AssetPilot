@@ -5,6 +5,8 @@ import { apiGet, apiPatch } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
+import { Link2, Plug, RefreshCw } from 'lucide-react';
+import { KawaiiEmptyState } from '@/components/icons/KawaiiIcons';
 
 interface McpOAuthConnection {
   clientId: string;
@@ -60,19 +62,35 @@ export default function McpConnectionsClient() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{ta('title')}</h2>
-      <p className="text-sm text-slate-500">{ta('description')}</p>
-
-      <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-xl shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">{ta('listTitle')}</h3>
-          <Button variant="outline" onClick={load}>{ta('refresh')}</Button>
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <Link2 size={22} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">{ta('title')}</h2>
+          <p className="text-sm text-[var(--text-secondary)]">{ta('description')}</p>
         </div>
-        {listMsg && <p className="text-sm text-red-500 mb-3">{listMsg}</p>}
+      </div>
+
+      <div className="kawaii-sticker p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <Plug size={18} className="text-[var(--primary)]" aria-hidden="true" />
+            {ta('listTitle')}
+          </h3>
+          <Button variant="outline" onClick={load} className="gap-1.5">
+            <RefreshCw size={14} aria-hidden="true" />
+            {ta('refresh')}
+          </Button>
+        </div>
+        {listMsg && <p className="text-sm text-[var(--danger)] mb-3">{listMsg}</p>}
         {loading ? (
-          <p className="text-slate-500">{t('common.loading')}</p>
+          <p className="text-[var(--text-secondary)]">{t('common.loading')}</p>
         ) : connections.length === 0 ? (
-          <p className="text-slate-500 text-sm">{ta('noConnections')}</p>
+          <div className="empty-state py-6">
+            <KawaiiEmptyState variant="cat" size={88} aria-hidden="true" />
+            <p className="empty-state-title">{ta('noConnections')}</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">

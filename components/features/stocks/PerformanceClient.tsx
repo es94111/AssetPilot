@@ -17,6 +17,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
+import { Download } from "lucide-react";
+import {
+  KawaiiCoinBadge,
+  KawaiiEmptyState,
+  KawaiiGoalStarIcon,
+  KawaiiRecurringLoopIcon,
+  KawaiiReportPieIcon,
+  KawaiiSparkleIcon,
+  KawaiiTrendUpIcon,
+} from "@/components/icons/KawaiiIcons";
 
 function fmtMoney(n: number | string | null | undefined, currency: string, locale: string) {
   if (n === null || n === undefined) return "—";
@@ -43,7 +53,7 @@ function rateClass(n: number | string | null | undefined): string {
   if (n === null || n === undefined) return "";
   const num = Number(n);
   if (!Number.isFinite(num)) return "";
-  return num > 0 ? "text-emerald-600 dark:text-emerald-400" : num < 0 ? "text-rose-600 dark:text-rose-400" : "";
+  return num > 0 ? "text-[var(--income)]" : num < 0 ? "text-[var(--expense)]" : "";
 }
 
 function pad2(n: number): string {
@@ -138,14 +148,19 @@ export default function PerformanceClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            {t("features.stocks.performance.title")}
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {t("features.stocks.performance.subtitle")}
-          </p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+            <KawaiiTrendUpIcon size={24} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+              {t("features.stocks.performance.title")}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t("features.stocks.performance.subtitle")}
+            </p>
+          </div>
         </div>
         <Disclosure title={t("ux.export")} className="sm:min-w-40">
           <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +169,9 @@ export default function PerformanceClient() {
             size="sm"
             onClick={() => handleExport("csv")}
             disabled={loading || !report}
+            className="gap-1.5"
           >
+            <Download size={14} aria-hidden="true" />
             {t("features.stocks.performance.exportCsv")}
           </Button>
           <Button
@@ -162,7 +179,9 @@ export default function PerformanceClient() {
             size="sm"
             onClick={() => handleExport("xlsx")}
             disabled={loading || !report}
+            className="gap-1.5"
           >
+            <Download size={14} aria-hidden="true" />
             {t("features.stocks.performance.exportXlsx")}
           </Button>
           </div>
@@ -175,7 +194,7 @@ export default function PerformanceClient() {
       <Disclosure title={t("mobileLegacy.filter")} hint={`${from} – ${to}`}>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-32">
-            <label className="mb-1 block text-xs font-medium text-slate-500">
+            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
               {t("features.stocks.performance.filterMarket")}
             </label>
             <Select
@@ -189,31 +208,31 @@ export default function PerformanceClient() {
           </div>
 
           <div className="w-36">
-            <label className="mb-1 block text-xs font-medium text-slate-500">
+            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
               {t("features.stocks.performance.filterFrom")}
             </label>
             <input
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-transparent px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:outline-none dark:border-slate-700"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--text)] shadow-sm focus:border-[var(--primary)] focus:outline-none"
             />
           </div>
 
           <div className="w-36">
-            <label className="mb-1 block text-xs font-medium text-slate-500">
+            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
               {t("features.stocks.performance.filterTo")}
             </label>
             <input
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-transparent px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:outline-none dark:border-slate-700"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--text)] shadow-sm focus:border-[var(--primary)] focus:outline-none"
             />
           </div>
 
           <div className="w-32">
-            <label className="mb-1 block text-xs font-medium text-slate-500">
+            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
               {t("features.stocks.performance.filterBaseCurrency")}
             </label>
             <Select
@@ -231,7 +250,7 @@ export default function PerformanceClient() {
           </Button>
 
           {/* 期間快速選取標籤 */}
-          <div className="ms-auto flex flex-wrap gap-2">
+          <div className="ms-auto flex flex-wrap gap-1.5">
             {[
               { id: "1m", label: t("features.stocks.performance.preset1m") },
               { id: "3m", label: t("features.stocks.performance.preset3m") },
@@ -244,7 +263,7 @@ export default function PerformanceClient() {
                 key={p.id}
                 type="button"
                 onClick={() => handlePreset(p.id as any)}
-                className="min-h-11 rounded border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="min-h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--primary-light-bg)] hover:text-[var(--primary-solid)] dark:hover:text-[var(--primary)]"
               >
                 {p.label}
               </button>
@@ -255,13 +274,13 @@ export default function PerformanceClient() {
 
       {/* 警告通知 */}
       {errorMsg && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+        <div className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger)]">
           {errorMsg}
         </div>
       )}
 
       {report?.missingPrices && report.missingPrices.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+        <div className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-xs text-[var(--today-text)]">
           <p className="font-semibold">{t("features.stocks.performance.missingPriceWarning")}</p>
           <p className="mt-1 opacity-90">
             {report.missingPrices.map((m: any) => `${m.symbol} (${m.date})`).join("、")}
@@ -284,90 +303,102 @@ export default function PerformanceClient() {
           {/* 四大核心指標卡片 */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* XIRR */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+            <div className="kawaii-sticker p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--primary-light-bg)] text-[var(--primary)]">
+                    <KawaiiSparkleIcon size={14} aria-hidden="true" />
+                  </span>
                   {t("features.stocks.performance.xirr")}
                 </span>
                 {xirr?.status === "ok" ? (
-                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  <span className="rounded-full bg-[var(--income-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--income)]">
                     {xirr.iterations} iters
                   </span>
                 ) : (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                     {xirr?.reason || "unavailable"}
                   </span>
                 )}
               </div>
-              <p className={`mt-2 text-2xl font-bold ${rateClass(xirr?.status === "ok" ? xirr.rate : null)}`}>
+              <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(xirr?.status === "ok" ? xirr.rate : null)}`}>
                 {xirr?.status === "ok" ? fmtRate(xirr.rate) : t("features.stocks.performance.xirrUnavailable")}
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                 {t("features.stocks.performance.xirrDesc")}
               </p>
             </div>
 
             {/* TWR */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+            <div className="kawaii-sticker p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--income-bg)] text-[var(--income)]">
+                    <KawaiiRecurringLoopIcon size={14} aria-hidden="true" />
+                  </span>
                   {t("features.stocks.performance.twr")}
                 </span>
                 {twr?.status === "incomplete" ? (
-                  <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                  <span className="rounded-full bg-[var(--warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--today-text)]">
                     {t("features.stocks.performance.twrIncomplete")}
                   </span>
                 ) : twr?.status === "ok" ? (
-                  <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                  <span className="rounded-full bg-[var(--primary-light-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--primary-solid)] dark:text-[var(--primary)]">
                     {twr.subPeriods} subperiods
                   </span>
                 ) : null}
               </div>
-              <p className={`mt-2 text-2xl font-bold ${rateClass(twr?.twr)}`}>
+              <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(twr?.twr)}`}>
                 {fmtRate(twr?.twr)}
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                 {t("features.stocks.performance.twrDesc")}
               </p>
             </div>
 
             {/* Benchmark 對比 */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+            <div className="kawaii-sticker p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--today-bg)] text-[var(--today)]">
+                    <KawaiiGoalStarIcon size={14} aria-hidden="true" />
+                  </span>
                   {t("features.stocks.performance.benchmark")}
                 </span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--text)]">
                   {benchmark?.meta?.symbol ?? (market === "TW" ? "0050" : "SPY")}
                 </span>
               </div>
-              <p className={`mt-2 text-2xl font-bold ${rateClass(benchmark?.return)}`}>
+              <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(benchmark?.return)}`}>
                 {benchmark?.available ? fmtRate(benchmark.return) : "—"}
               </p>
               <div className="mt-1 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">
+                <span className="text-[var(--text-muted)]">
                   {t("features.stocks.performance.excessReturn")}
                 </span>
-                <span className={`font-semibold ${rateClass(benchmark?.difference)}`}>
+                <span className={`font-semibold tabular-nums ${rateClass(benchmark?.difference)}`}>
                   {benchmark?.available ? fmtRate(benchmark.difference) : "—"}
                 </span>
               </div>
             </div>
 
             {/* 總損益 */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+            <div className="kawaii-sticker p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--income-bg)] text-[var(--income)]">
+                    <KawaiiCoinBadge size={14} aria-hidden="true" />
+                  </span>
                   {t("features.stocks.performance.totalGain")}
                 </span>
-                <span className="text-xs text-slate-400">{displayCurrency}</span>
+                <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">{displayCurrency}</span>
               </div>
-              <p className={`mt-2 text-2xl font-bold ${rateClass(summary?.totalGain)}`}>
+              <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(summary?.totalGain)}`}>
                 {fmtMoney(summary?.totalGain, displayCurrency, locale)}
               </p>
-              <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+              <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                 <span>{t("features.stocks.performance.netFlow")}:</span>
-                <span className="font-medium text-slate-600 dark:text-slate-300">
+                <span className="font-medium text-[var(--text-secondary)] tabular-nums">
                   {fmtMoney(summary?.netFlow, displayCurrency, locale)}
                 </span>
               </div>
@@ -375,75 +406,76 @@ export default function PerformanceClient() {
           </div>
 
           {/* 收益歸因拆解 */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+          <div className="kawaii-sticker p-5">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+              <KawaiiReportPieIcon size={18} className="text-[var(--primary)]" aria-hidden="true" />
               {t("features.stocks.performance.attributionTitle")}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {t("features.stocks.performance.attributionDesc")}
             </p>
 
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-xs text-slate-500">
+              <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+                <p className="text-xs text-[var(--text-secondary)]">
                   {t("features.stocks.performance.realizedPl")}
                 </p>
-                <p className={`mt-1 text-base font-semibold ${rateClass(summary?.realizedPl)}`}>
+                <p className={`mt-1 text-base font-semibold tabular-nums ${rateClass(summary?.realizedPl)}`}>
                   {fmtMoney(summary?.realizedPl, displayCurrency, locale)}
                 </p>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-xs text-slate-500">
+              <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+                <p className="text-xs text-[var(--text-secondary)]">
                   {t("features.stocks.performance.unrealizedChange")}
                 </p>
-                <p className={`mt-1 text-base font-semibold ${rateClass(summary?.unrealizedChange)}`}>
+                <p className={`mt-1 text-base font-semibold tabular-nums ${rateClass(summary?.unrealizedChange)}`}>
                   {fmtMoney(summary?.unrealizedChange, displayCurrency, locale)}
                 </p>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-xs text-slate-500">
+              <div className="rounded-xl bg-[var(--income-bg)] p-3">
+                <p className="text-xs text-[var(--text-secondary)]">
                   {t("features.stocks.performance.dividends")}
                 </p>
-                <p className="mt-1 text-base font-semibold text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1 text-base font-semibold text-[var(--income)] tabular-nums">
                   {fmtMoney(summary?.dividends, displayCurrency, locale)}
                 </p>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                <p className="text-xs text-slate-500">
+              <div className="rounded-xl bg-[var(--expense-bg)] p-3">
+                <p className="text-xs text-[var(--text-secondary)]">
                   {t("features.stocks.performance.feesAndTaxes")}
                 </p>
-                <p className="mt-1 text-base font-semibold text-rose-600 dark:text-rose-400">
+                <p className="mt-1 text-base font-semibold text-[var(--expense)] tabular-nums">
                   {fmtMoney(summary?.feesAndTaxes, displayCurrency, locale)}
                 </p>
               </div>
             </div>
 
             {/* 市值與現金流前後比對 */}
-            <div className="mt-4 flex flex-wrap items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
               <span>
                 {t("features.stocks.performance.startValue")}:{" "}
-                <strong className="text-slate-700 dark:text-slate-300">
+                <strong className="text-[var(--text)] tabular-nums">
                   {fmtMoney(summary?.startValue, displayCurrency, locale)}
                 </strong>
               </span>
               <span>
                 {t("features.stocks.performance.contributions")}:{" "}
-                <strong className="text-emerald-600 dark:text-emerald-400">
+                <strong className="text-[var(--income)] tabular-nums">
                   {fmtMoney(summary?.contributions, displayCurrency, locale)}
                 </strong>
               </span>
               <span>
                 {t("features.stocks.performance.withdrawals")}:{" "}
-                <strong className="text-slate-700 dark:text-slate-300">
+                <strong className="text-[var(--text)] tabular-nums">
                   {fmtMoney(summary?.withdrawals, displayCurrency, locale)}
                 </strong>
               </span>
               <span>
                 {t("features.stocks.performance.endValue")}:{" "}
-                <strong className="text-slate-700 dark:text-slate-300">
+                <strong className="text-[var(--text)] tabular-nums">
                   {fmtMoney(summary?.endValue, displayCurrency, locale)}
                 </strong>
               </span>
@@ -451,23 +483,24 @@ export default function PerformanceClient() {
           </div>
 
           {/* 資產走勢與累積投入圖表 */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="kawaii-sticker p-5">
             <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+                <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+                  <KawaiiTrendUpIcon size={18} className="text-[var(--primary)]" aria-hidden="true" />
                   {t("features.stocks.performance.trendTitle")}
                 </h3>
               </div>
               <div className="flex items-center gap-4 text-xs">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                  <span className="text-slate-600 dark:text-slate-400">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" />
+                  <span className="text-[var(--text-secondary)]">
                     {t("features.stocks.performance.trendMarketValue")}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="h-0.5 w-3 border-t-2 border-dashed border-slate-400" />
-                  <span className="text-slate-600 dark:text-slate-400">
+                  <span className="h-0.5 w-3 border-t-2 border-dashed border-[var(--text-muted)]" />
+                  <span className="text-[var(--text-secondary)]">
                     {t("features.stocks.performance.trendNetContributions")}
                   </span>
                 </div>
@@ -483,9 +516,10 @@ export default function PerformanceClient() {
           </div>
 
           {/* 外部現金流明細 */}
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="border-b border-slate-100 p-4 dark:border-slate-800">
-              <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+          <div className="kawaii-sticker overflow-hidden">
+            <div className="border-b border-[var(--border)] p-4">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+                <KawaiiCoinBadge size={18} aria-hidden="true" />
                 {t("features.stocks.performance.flowsTitle")}
               </h3>
             </div>
@@ -508,15 +542,15 @@ export default function PerformanceClient() {
                       const isIn = flow.direction === "in";
                       return (
                         <TableRow key={`${flow.date}-${flow.stockId}-${index}`}>
-                          <TableCell className="font-mono text-xs">{flow.date}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{flow.date}</TableCell>
                           <TableCell className="text-xs uppercase">{flow.kind}</TableCell>
                           <TableCell className="font-medium">{flow.symbol}</TableCell>
                           <TableCell>
                             <span
-                              className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${
+                              className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
                                 isIn
-                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                  : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                  ? "bg-[var(--income-bg)] text-[var(--income)]"
+                                  : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]"
                               }`}
                             >
                               {isIn
@@ -524,7 +558,7 @@ export default function PerformanceClient() {
                                 : t("features.stocks.performance.flowOut")}
                             </span>
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium">
+                          <TableCell className="text-right font-mono font-medium tabular-nums">
                             {fmtMoney(flow.amount, displayCurrency, locale)}
                           </TableCell>
                         </TableRow>
@@ -534,9 +568,10 @@ export default function PerformanceClient() {
                 </Table>
               </div>
             ) : (
-              <p className="p-8 text-center text-sm text-slate-400">
-                {t("features.stocks.performance.flowsEmpty")}
-              </p>
+              <div className="empty-state py-8">
+                <KawaiiEmptyState variant="bento" size={88} aria-hidden="true" />
+                <p className="empty-state-title">{t("features.stocks.performance.flowsEmpty")}</p>
+              </div>
             )}
           </div>
         </>
@@ -569,7 +604,12 @@ function PerformanceTrendChart({
   }, [trend]);
 
   if (points.length === 0) {
-    return <p className="py-12 text-center text-sm text-slate-400">{noDataText}</p>;
+    return (
+      <div className="empty-state py-8">
+        <KawaiiEmptyState variant="cat" size={92} aria-hidden="true" />
+        <p className="empty-state-title">{noDataText}</p>
+      </div>
+    );
   }
 
   const WIDTH = 860;
@@ -637,8 +677,7 @@ function PerformanceTrendChart({
               x2={WIDTH - PAD.right}
               y1={tick.y}
               y2={tick.y}
-              stroke="currentColor"
-              className="text-slate-100 dark:text-slate-800"
+              stroke="var(--border)"
               strokeDasharray="4 4"
             />
             <text
@@ -646,8 +685,7 @@ function PerformanceTrendChart({
               y={tick.y + 4}
               textAnchor="end"
               fontSize="10"
-              fill="currentColor"
-              className="text-slate-400"
+              fill="var(--text-muted)"
             >
               {fmtMoney(tick.val, currency, locale)}
             </text>
@@ -659,19 +697,18 @@ function PerformanceTrendChart({
           <path
             d={contribPath}
             fill="none"
-            stroke="currentColor"
-            className="text-slate-400 dark:text-slate-500"
+            stroke="var(--text-muted)"
             strokeWidth="1.5"
             strokeDasharray="4 4"
           />
         )}
 
-        {/* 市值折線 (藍色實線) */}
+        {/* 市值折線 (主題實線) */}
         {marketPath && (
           <path
             d={marketPath}
             fill="none"
-            stroke="#3b82f6"
+            stroke="var(--primary)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -689,7 +726,7 @@ function PerformanceTrendChart({
               cx={x}
               cy={y}
               r="3.5"
-              fill="#3b82f6"
+              fill="var(--primary)"
               className="transition-all hover:r-5 cursor-pointer"
             >
               <title>{`${p.date}\n市值: ${fmtMoney(p.value, currency, locale)}\n投入: ${fmtMoney(p.contrib, currency, locale)}`}</title>
@@ -708,8 +745,7 @@ function PerformanceTrendChart({
               y={HEIGHT - 10}
               textAnchor="middle"
               fontSize="10"
-              fill="currentColor"
-              className="text-slate-400"
+              fill="var(--text-muted)"
             >
               {p.date.slice(5)}
             </text>

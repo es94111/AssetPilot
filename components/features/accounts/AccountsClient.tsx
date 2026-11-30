@@ -9,16 +9,29 @@ import { Select } from '@/components/ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { Plus, Trash2, Edit3, Landmark, DollarSign, CreditCard, Wallet, CircleDot, Power } from 'lucide-react';
+import { Plus, Trash2, Edit3, Power } from 'lucide-react';
+import {
+  KawaiiBankBuildingIcon,
+  KawaiiCalendarSakuraIcon,
+  KawaiiCashBillIcon,
+  KawaiiCoinBadge,
+  KawaiiCreditCardIcon,
+  KawaiiEmptyState,
+  KawaiiPiggyBankIcon,
+  KawaiiPlusHeartIcon,
+  KawaiiSparkleIcon,
+  KawaiiStockSproutIcon,
+  KawaiiWalletIcon,
+} from '@/components/icons/KawaiiIcons';
 import CreditCardRepaymentDialog from './CreditCardRepaymentDialog';
 
 const ACCOUNT_TYPES = [
-  { value: 'securities', labelKey: 'features.accounts.typeLabels.securities', icon: Landmark },
-  { value: 'bank', labelKey: 'features.accounts.typeLabels.bank', icon: Landmark },
-  { value: 'credit_card', labelKey: 'features.accounts.typeLabels.credit_card', icon: CreditCard },
-  { value: 'cash', labelKey: 'features.accounts.typeLabels.cash', icon: DollarSign },
-  { value: 'virtual_wallet', labelKey: 'features.accounts.typeLabels.virtual_wallet', icon: Wallet },
-  { value: 'other', labelKey: 'features.accounts.typeLabels.other', icon: CircleDot },
+  { value: 'securities', labelKey: 'features.accounts.typeLabels.securities', icon: KawaiiStockSproutIcon, surface: 'var(--net-bg)' },
+  { value: 'bank', labelKey: 'features.accounts.typeLabels.bank', icon: KawaiiBankBuildingIcon, surface: 'var(--primary-light-bg)' },
+  { value: 'credit_card', labelKey: 'features.accounts.typeLabels.credit_card', icon: KawaiiCreditCardIcon, surface: 'var(--expense-bg)' },
+  { value: 'cash', labelKey: 'features.accounts.typeLabels.cash', icon: KawaiiCashBillIcon, surface: 'var(--income-bg)' },
+  { value: 'virtual_wallet', labelKey: 'features.accounts.typeLabels.virtual_wallet', icon: KawaiiWalletIcon, surface: 'var(--primary-light-bg)' },
+  { value: 'other', labelKey: 'features.accounts.typeLabels.other', icon: KawaiiCoinBadge, surface: 'var(--surface-subtle)' },
 ];
 
 const EMPTY_FORM = {
@@ -264,30 +277,31 @@ export default function AccountsClient() {
   }
 
   function renderAccountCard(account: any) {
-    const Icon = ACCOUNT_TYPES.find((item) => item.value === account.category)?.icon || CircleDot;
-    const accentColor = account.color || '#4f6ef7';
+    const typeMeta = ACCOUNT_TYPES.find((item) => item.value === account.category);
+    const Icon = typeMeta?.icon || KawaiiCoinBadge;
+    const medallionBg = typeMeta?.surface || 'var(--primary-light-bg)';
     return (
-      <div key={account.id} className={`rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 ${account.category === 'credit_card' && account.isActive === false ? 'opacity-70' : ''}`}>
+      <div key={account.id} className={`rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xs transition-shadow hover:shadow-sm ${account.category === 'credit_card' && account.isActive === false ? 'opacity-70' : ''}`}>
         <div className="flex justify-between items-start mb-2 gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <span
               aria-hidden="true"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-[9px]"
-              style={{ color: accentColor, backgroundColor: `color-mix(in srgb, ${accentColor} 12%, var(--surface))` }}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl"
+              style={{ backgroundColor: medallionBg }}
             >
-              <Icon size={22} />
+              <Icon size={24} />
             </span>
             <div className="min-w-0">
-              <h3 className="font-semibold text-lg truncate">{account.name}</h3>
+              <h3 className="font-semibold text-lg truncate text-[var(--text)]">{account.name}</h3>
               <div className="flex items-center gap-2">
-                <p className="text-sm text-slate-500">{categoryLabel(account.category, t)}</p>
-                {account.category === 'credit_card' && account.isActive === false && <span className="text-xs text-amber-700 bg-amber-100 px-2 py-0.5 rounded">{t('features.accounts.cardDisabled')}</span>}
+                <p className="text-sm text-[var(--text-secondary)]">{categoryLabel(account.category, t)}</p>
+                {account.category === 'credit_card' && account.isActive === false && <span className="text-xs bg-[var(--warning-bg)] text-[var(--today-text)] px-2 py-0.5 rounded-full">{t('features.accounts.cardDisabled')}</span>}
               </div>
             </div>
           </div>
           {canWrite && <div className="flex gap-1 shrink-0">
             {account.category === 'credit_card' && (
-              <Button variant="ghost" size="icon" className={account.isActive === false ? 'text-emerald-600' : 'text-amber-600'} onClick={() => toggleCard(account)} title={account.isActive === false ? t('features.accounts.enableCard') : t('features.accounts.disableCard')}>
+              <Button variant="ghost" size="icon" className={account.isActive === false ? 'text-[var(--income)]' : 'text-[var(--today-text)]'} onClick={() => toggleCard(account)} title={account.isActive === false ? t('features.accounts.enableCard') : t('features.accounts.disableCard')}>
                 <Power size={16} />
               </Button>
             )}
@@ -295,58 +309,73 @@ export default function AccountsClient() {
             <Button variant="ghost" size="icon" aria-label={t('common.delete')} className="text-red-500" onClick={() => setDeleteId(account.id)}><Trash2 size={16} /></Button>
           </div>}
         </div>
-        <p className="font-bold text-lg mt-2">{fmt(account.balance, account.currency, locale)}</p>
-        {account.currency !== 'TWD' && <p className="text-sm text-slate-500 mt-1">{t('features.accounts.convertedTotal', { amount: fmt(account.twdAccumulated, 'TWD', locale) })}</p>}
-        {account.linkedBankId && <p className="text-xs text-slate-500 mt-2">{t('features.accounts.linkedBankLine', { name: bankAccounts.find((item) => item.id === account.linkedBankId)?.name || t('features.common.notRecorded') })}</p>}
-        {account.overseasFeeRate != null && <p className="text-xs text-slate-500 mt-1">{t('features.accounts.overseasFeeRateLine', { rate: account.overseasFeeRate })}</p>}
+        <p className="font-bold text-lg mt-2 tabular-nums text-[var(--text)]">{fmt(account.balance, account.currency, locale)}</p>
+        {account.currency !== 'TWD' && <p className="text-sm text-[var(--text-muted)] mt-1 tabular-nums">{t('features.accounts.convertedTotal', { amount: fmt(account.twdAccumulated, 'TWD', locale) })}</p>}
+        {account.linkedBankId && <p className="text-xs text-[var(--text-secondary)] mt-2 inline-flex items-center gap-1.5"><KawaiiBankBuildingIcon size={13} aria-hidden="true" />{t('features.accounts.linkedBankLine', { name: bankAccounts.find((item) => item.id === account.linkedBankId)?.name || t('features.common.notRecorded') })}</p>}
+        {account.overseasFeeRate != null && <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">{t('features.accounts.overseasFeeRateLine', { rate: account.overseasFeeRate })}</p>}
         {account.statementClosingDay != null && (
-          <p className="text-xs text-slate-500 mt-2">{t('features.accounts.closingDayLine', { day: account.statementClosingDay })}</p>
+          <p className="text-xs text-[var(--text-muted)] mt-2 inline-flex items-center gap-1.5"><KawaiiCalendarSakuraIcon size={13} aria-hidden="true" />{t('features.accounts.closingDayLine', { day: account.statementClosingDay })}</p>
         )}
         {account.statementClosingDay != null && account.cycleSpending != null && (
-          <p className="text-sm font-medium text-rose-600 mt-1">
+          <p className="text-sm font-medium text-[var(--expense)] mt-1 tabular-nums">
             {t('features.accounts.cycleSpending', { amount: fmt(account.cycleSpending, account.currency, locale) })}
             {account.cycleStart && account.cycleEnd && (
-              <span className="text-xs font-normal text-slate-400 ml-1">（{mdLabel(account.cycleStart)}–{mdLabel(account.cycleEnd)}）</span>
+              <span className="text-xs font-normal text-[var(--text-muted)] ml-1">（{mdLabel(account.cycleStart)}–{mdLabel(account.cycleEnd)}）</span>
             )}
           </p>
         )}
         {account.statementClosingDay != null && account.lastCycleSpending != null && (
-          <p className="text-sm mt-1">
-            <span className="text-slate-500">{t('features.accounts.lastCycleBill')}</span>
-            <span className="font-medium text-rose-600">{t('features.accounts.billSpending', { amount: fmt(account.lastCycleSpending, account.currency, locale) })}</span>
-            <span className="text-slate-400"> / </span>
-            <span className="font-medium text-emerald-600">{t('features.accounts.billPaid', { amount: fmt(account.lastCyclePayment ?? 0, account.currency, locale) })}</span>
+          <p className="text-sm mt-1 tabular-nums">
+            <span className="text-[var(--text-secondary)]">{t('features.accounts.lastCycleBill')}</span>
+            <span className="font-medium text-[var(--expense)]">{t('features.accounts.billSpending', { amount: fmt(account.lastCycleSpending, account.currency, locale) })}</span>
+            <span className="text-[var(--text-muted)]"> / </span>
+            <span className="font-medium text-[var(--income)]">{t('features.accounts.billPaid', { amount: fmt(account.lastCyclePayment ?? 0, account.currency, locale) })}</span>
             {account.lastCycleStart && account.lastCycleEnd && (
-              <span className="text-xs font-normal text-slate-400 ml-1">（{mdLabel(account.lastCycleStart)}–{mdLabel(account.lastCycleEnd)}）</span>
+              <span className="text-xs font-normal text-[var(--text-muted)] ml-1">（{mdLabel(account.lastCycleStart)}–{mdLabel(account.lastCycleEnd)}）</span>
             )}
           </p>
         )}
         {account.statementClosingDay != null && (
-          <button type="button" onClick={() => openCycles(account)} className="text-xs text-blue-600 hover:underline mt-2">{t('features.accounts.viewCycles')}</button>
+          <button type="button" onClick={() => openCycles(account)} className="text-xs font-semibold text-[var(--primary)] hover:underline mt-2 block">{t('features.accounts.viewCycles')}</button>
         )}
-        {account.excludeFromTotal && <span className="inline-block text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded mt-2 ml-2">{t('features.accounts.excludeFromTotal')}</span>}
+        {account.excludeFromTotal && <span className="inline-block text-xs text-[var(--text-muted)] bg-[var(--surface-subtle)] px-2.5 py-0.5 rounded-full mt-2">{t('features.accounts.excludeFromTotal')}</span>}
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{t('features.accounts.title')}</h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+          <KawaiiWalletIcon size={22} />
+        </span>
+        <h2 className="text-2xl font-bold text-[var(--text)]">{t('features.accounts.title')}</h2>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-          <p className="text-sm text-slate-500">{t('features.accounts.totalAssets')}</p>
-          <p className="text-2xl font-semibold text-blue-600">NT$ {Math.round(totalAssets).toLocaleString(localeTag(locale))}</p>
+        <div className="flex items-center gap-4 p-5 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--income-bg)' }} aria-hidden="true">
+            <KawaiiPiggyBankIcon size={26} />
+          </span>
+          <div>
+            <p className="text-sm text-[var(--text-secondary)]">{t('features.accounts.totalAssets')}</p>
+            <p className="text-2xl font-bold tabular-nums text-[var(--income)]">NT$ {Math.round(totalAssets).toLocaleString(localeTag(locale))}</p>
+          </div>
         </div>
-        <div className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-          <p className="text-sm text-slate-500">{t('features.accounts.creditOutstanding')}</p>
-          <p className="text-2xl font-semibold text-rose-600">NT$ {Math.round(totalCreditOutstanding).toLocaleString(localeTag(locale))}</p>
+        <div className="flex items-center gap-4 p-5 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--expense-bg)' }} aria-hidden="true">
+            <KawaiiCreditCardIcon size={26} />
+          </span>
+          <div>
+            <p className="text-sm text-[var(--text-secondary)]">{t('features.accounts.creditOutstanding')}</p>
+            <p className="text-2xl font-bold tabular-nums text-[var(--expense)]">NT$ {Math.round(totalCreditOutstanding).toLocaleString(localeTag(locale))}</p>
+          </div>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3">
         <Dialog open={canWrite && accountDialogOpen} onOpenChange={setAccountDialogOpen}>
-          {canWrite && <Button onClick={openAdd}><Plus size={16} className="mr-2" /> {t('features.accounts.addAccount')}</Button>}
+          {canWrite && <Button className="gap-2 rounded-2xl" onClick={openAdd}><KawaiiPlusHeartIcon size={17} aria-hidden="true" /> {t('features.accounts.addAccount')}</Button>}
           <DialogContent>
             <DialogHeader><DialogTitle>{editId ? t('features.accounts.editAccount') : t('features.accounts.newAccount')}</DialogTitle></DialogHeader>
             <form onSubmit={handleSave} className="space-y-4">
@@ -379,7 +408,8 @@ export default function AccountsClient() {
         </Dialog>
 
         {canWrite && creditAccounts.length > 0 && (
-          <Button variant="outline" onClick={() => setRepaymentOpen(true)}>
+          <Button variant="outline" className="gap-2 rounded-2xl" onClick={() => setRepaymentOpen(true)}>
+            <KawaiiCreditCardIcon size={17} aria-hidden="true" />
             {t('features.accounts.repayment.title')}
           </Button>
         )}
@@ -387,14 +417,21 @@ export default function AccountsClient() {
 
       {error && <p className="text-red-500 text-sm">{error}</p>}
 
-      {loading ? <p className="text-slate-500">{t('common.loading')}</p> : (
+      {loading ? <p className="text-[var(--text-muted)]">{t('common.loading')}</p> : accounts.length === 0 ? (
+        <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
+          <KawaiiEmptyState variant="pilot" size={108} aria-hidden="true" />
+          <p className="empty-state-title">{t('common.noData')}</p>
+        </div>
+      ) : (
         <div className="space-y-6">
           {groupedBanks.map((group) => (
             <section key={group.bank.id} className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Landmark size={18} className="text-slate-500" />
-                <h3 className="text-lg font-semibold text-slate-900">{group.bank.name}</h3>
-                <span className="text-sm text-slate-500">{fmt(group.bank.balance, group.bank.currency, locale)}</span>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+                  <KawaiiBankBuildingIcon size={18} />
+                </span>
+                <h3 className="text-lg font-semibold text-[var(--text)]">{group.bank.name}</h3>
+                <span className="text-sm tabular-nums text-[var(--text-secondary)]">{fmt(group.bank.balance, group.bank.currency, locale)}</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {renderAccountCard(group.bank)}
@@ -405,7 +442,12 @@ export default function AccountsClient() {
 
           {ungroupedAccounts.length > 0 && (
             <section className="space-y-3">
-              <h3 className="text-lg font-semibold text-slate-900">{t('features.accounts.otherAccounts')}</h3>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl" style={{ background: 'var(--net-bg)' }} aria-hidden="true">
+                  <KawaiiSparkleIcon size={17} />
+                </span>
+                <h3 className="text-lg font-semibold text-[var(--text)]">{t('features.accounts.otherAccounts')}</h3>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {ungroupedAccounts.map(renderAccountCard)}
               </div>
@@ -480,9 +522,12 @@ export default function AccountsClient() {
         </div>
       )}
 
-      <section className="p-6 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm space-y-4">
+      <section className="p-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <h3 className="text-lg font-semibold">{t('features.accounts.fx.title')}</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+            <KawaiiCoinBadge size={20} aria-hidden="true" />
+            <span>{t('features.accounts.fx.title')}</span>
+          </h3>
           {canWrite && <div className="flex items-center gap-3 flex-wrap">
             {!fxSettings.sharedLedger && (
               <label className="flex items-center gap-2 text-sm cursor-pointer">

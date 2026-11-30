@@ -1,7 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { HandCoins, Pencil, Plus, Target, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import {
+  KawaiiBellIcon,
+  KawaiiBudgetJarIcon,
+  KawaiiCalendarSakuraIcon,
+  KawaiiCoinBadge,
+  KawaiiEmptyState,
+  KawaiiGoalStarIcon,
+  KawaiiInfoBoardIcon,
+  KawaiiNetCrownIcon,
+  KawaiiPiggyBankIcon,
+  KawaiiPlusHeartIcon,
+  KawaiiShieldCheckIcon,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
@@ -303,30 +317,45 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
     <div className="space-y-6">
       <section className="space-y-4" aria-labelledby="goals-savings-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="goals-savings-title" className="flex items-center gap-2 text-2xl font-bold">
-            <Target size={24} aria-hidden="true" />{t('features.goals.savingsTitle')}
+          <h2 id="goals-savings-title" className="flex items-center gap-3 text-2xl font-bold">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+              <KawaiiGoalStarIcon size={22} />
+            </span>
+            <span>{t('features.goals.savingsTitle')}</span>
           </h2>
-          {canWrite && <Button onClick={() => openGoalDialog()}>
-            <Plus size={16} className="mr-2" aria-hidden="true" />{t('features.goals.addGoal')}
+          {canWrite && <Button className="gap-2 rounded-2xl" onClick={() => openGoalDialog()}>
+            <KawaiiPlusHeartIcon size={17} aria-hidden="true" />{t('features.goals.addGoal')}
           </Button>}
         </div>
 
         {loading ? (
           <p className="empty-hint py-10">{t('common.loading')}</p>
         ) : goals.length === 0 ? (
-          <p className="empty-hint py-10">{t('features.goals.noGoals')}</p>
+          <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
+            <KawaiiEmptyState variant="pilot" size={104} aria-hidden="true" />
+            <p className="empty-state-title">{t('features.goals.noGoals')}</p>
+          </div>
         ) : (
           <ul className="grid gap-4 md:grid-cols-2">
             {goals.map(goal => {
               const percent = Math.max(0, Math.min(100, goal.progressPercent));
               return (
-                <li key={goal.id} className="rounded-2xl border p-4 shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface-glass)' }}>
+                <li key={goal.id} className="rounded-2xl border p-4 shadow-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface-glass)' }}>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold" style={{ color: 'var(--text)' }}>{goal.name}</p>
-                      <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-                        {t('features.goals.targetDateLabel')}：{dayLabel(goal.targetDate, locale)}　·　{linkLabel(goal.accountId, goal.categoryId)}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                        style={{ background: goal.achieved ? 'var(--income-bg)' : goal.behind ? 'var(--expense-bg)' : 'var(--primary-light-bg)' }}
+                        aria-hidden="true"
+                      >
+                        {goal.achieved ? <KawaiiNetCrownIcon size={21} /> : <KawaiiGoalStarIcon size={21} />}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold" style={{ color: 'var(--text)' }}>{goal.name}</p>
+                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+                          {t('features.goals.targetDateLabel')}：{dayLabel(goal.targetDate, locale)}　·　{linkLabel(goal.accountId, goal.categoryId)}
+                        </p>
+                      </div>
                     </div>
                     {canWrite && <div className="flex shrink-0 gap-1">
                       <Button variant="ghost" size="icon" aria-label={t('features.goals.editGoal')} onClick={() => openGoalDialog(goal)}><Pencil aria-hidden="true" /></Button>
@@ -339,26 +368,27 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
                       <strong className="tabular-nums" style={{ color: 'var(--text)' }}>{money(goal.contributedAmount, locale)}</strong>
                       <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>/ {money(goal.targetAmount, locale)}</span>
                     </div>
-                    <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-hover)' }}
+                    <div className="mt-2 h-3 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-hover)' }}
                       role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}
                       aria-label={t('features.goals.progressLabel', { name: goal.name })}>
                       <div className="h-full rounded-full transition-all"
                         style={{ width: `${percent}%`, background: goal.achieved ? 'var(--income)' : goal.behind ? 'var(--expense)' : 'var(--primary)' }} />
                     </div>
-                    <p className="mt-2 text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                      {t('features.goals.progressSummary', { percent: goal.progressPercent.toFixed(1), remaining: money(goal.remainingAmount, locale) })}
+                    <p className="mt-2 flex items-center gap-1.5 text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                      <KawaiiSparkleIcon size={14} style={{ color: goal.achieved ? 'var(--income)' : 'var(--primary)' }} aria-hidden="true" />
+                      <span>{t('features.goals.progressSummary', { percent: goal.progressPercent.toFixed(1), remaining: money(goal.remainingAmount, locale) })}</span>
                     </p>
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     {goal.achieved ? (
-                      <span className="rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--income-bg)', color: 'var(--income)' }}>{t('features.goals.badgeAchieved')}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--income-bg)', color: 'var(--income)' }}><KawaiiNetCrownIcon size={13} aria-hidden="true" />{t('features.goals.badgeAchieved')}</span>
                     ) : goal.overdue ? (
-                      <span className="rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--expense-bg)', color: 'var(--expense)' }}>{t('features.goals.badgeOverdue')}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--expense-bg)', color: 'var(--expense)' }}><KawaiiBellIcon size={13} aria-hidden="true" />{t('features.goals.badgeOverdue')}</span>
                     ) : goal.behind ? (
-                      <span className="rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--expense-bg)', color: 'var(--expense)' }}>{t('features.goals.badgeBehind')}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--expense-bg)', color: 'var(--expense)' }}><KawaiiBellIcon size={13} aria-hidden="true" />{t('features.goals.badgeBehind')}</span>
                     ) : (
-                      <span className="rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary)' }}>{t('features.goals.badgeOnTrack')}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary)' }}><KawaiiGoalStarIcon size={13} aria-hidden="true" />{t('features.goals.badgeOnTrack')}</span>
                     )}
                     <span className="rounded-full px-2.5 py-1" style={{ background: 'var(--surface-hover)', color: 'var(--text-muted)' }}>
                       {t('features.goals.projectedDate', { date: goal.projectedCompletionDate ? dayLabel(goal.projectedCompletionDate, locale) : t('features.goals.projectedUnavailable') })}
@@ -378,34 +408,49 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
 
       <section className="space-y-4" aria-labelledby="goals-repayment-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="goals-repayment-title" className="flex items-center gap-2 text-2xl font-bold">
-            <HandCoins size={24} aria-hidden="true" />{t('features.goals.repaymentTitle')}
+          <h2 id="goals-repayment-title" className="flex items-center gap-3 text-2xl font-bold">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--net-bg)' }} aria-hidden="true">
+              <KawaiiPiggyBankIcon size={22} />
+            </span>
+            <span>{t('features.goals.repaymentTitle')}</span>
           </h2>
-          {canWrite && <Button onClick={() => openPlanDialog()}>
-            <Plus size={16} className="mr-2" aria-hidden="true" />{t('features.goals.addPlan')}
+          {canWrite && <Button className="gap-2 rounded-2xl" onClick={() => openPlanDialog()}>
+            <KawaiiPlusHeartIcon size={17} aria-hidden="true" />{t('features.goals.addPlan')}
           </Button>}
         </div>
 
         {loading ? (
           <p className="empty-hint py-10">{t('common.loading')}</p>
         ) : plans.length === 0 ? (
-          <p className="empty-hint py-10">{t('features.goals.noPlans')}</p>
+          <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
+            <KawaiiEmptyState variant="cat" size={104} aria-hidden="true" />
+            <p className="empty-state-title">{t('features.goals.noPlans')}</p>
+          </div>
         ) : (
           <ul className="grid gap-4 md:grid-cols-2">
             {plans.map(plan => {
               const percent = Math.max(0, Math.min(100, plan.progressPercent));
               return (
-                <li key={plan.id} className="rounded-2xl border p-4 shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface-glass)' }}>
+                <li key={plan.id} className="rounded-2xl border p-4 shadow-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface-glass)' }}>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold" style={{ color: 'var(--text)' }}>{plan.name}</p>
-                      <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                        {t('features.goals.planTerms', {
-                          principal: money(plan.principal, locale),
-                          rate: String(plan.annualRatePercent),
-                          periods: String(plan.periods),
-                        })}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                        style={{ background: plan.scheduleComplete ? 'var(--income-bg)' : 'var(--net-bg)' }}
+                        aria-hidden="true"
+                      >
+                        {plan.scheduleComplete ? <KawaiiShieldCheckIcon size={21} /> : <KawaiiBudgetJarIcon size={21} />}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold" style={{ color: 'var(--text)' }}>{plan.name}</p>
+                        <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                          {t('features.goals.planTerms', {
+                            principal: money(plan.principal, locale),
+                            rate: String(plan.annualRatePercent),
+                            periods: String(plan.periods),
+                          })}
+                        </p>
+                      </div>
                     </div>
                     {canWrite && <div className="flex shrink-0 gap-1">
                       <Button variant="ghost" size="icon" aria-label={t('features.goals.editPlan')} onClick={() => openPlanDialog(plan)}><Pencil aria-hidden="true" /></Button>
@@ -427,7 +472,7 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
                       </div>
 
                       <div className="mt-3">
-                        <div className="h-2.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-hover)' }}
+                        <div className="h-3 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-hover)' }}
                           role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}
                           aria-label={t('features.goals.planProgressLabel', { name: plan.name })}>
                           <div className="h-full rounded-full transition-all"
@@ -449,18 +494,21 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
                     {!plan.scheduleValid ? (
                       <span className="rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--expense-bg)', color: 'var(--expense)' }}>{t('features.goals.scheduleInvalidShort')}</span>
                     ) : plan.scheduleComplete ? (
-                      <span className="rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--income-bg)', color: 'var(--income)' }}>{t('features.goals.badgeRepaid')}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold" style={{ background: 'var(--income-bg)', color: 'var(--income)' }}><KawaiiShieldCheckIcon size={13} aria-hidden="true" />{t('features.goals.badgeRepaid')}</span>
                     ) : (
-                      <span className="rounded-full px-2.5 py-1 tabular-nums" style={{ background: 'var(--surface-hover)', color: 'var(--text-muted)' }}>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 tabular-nums" style={{ background: 'var(--surface-hover)', color: 'var(--text-muted)' }}>
+                        <KawaiiCalendarSakuraIcon size={12} aria-hidden="true" />
                         {t('features.goals.nextDue', { date: plan.nextDueDate ? dayLabel(plan.nextDueDate, locale) : '—', amount: money(plan.nextPaymentAmount, locale) })}
                       </span>
                     )}
                     {plan.scheduleValid && (
-                      <span className="rounded-full px-2.5 py-1 tabular-nums" style={{ background: 'var(--surface-hover)', color: 'var(--text-muted)' }}>
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 tabular-nums" style={{ background: 'var(--surface-hover)', color: 'var(--text-muted)' }}>
+                        <KawaiiCoinBadge size={12} aria-hidden="true" />
                         {t('features.goals.totalInterest', { amount: money(plan.totalInterest, locale) })}
                       </span>
                     )}
-                    <button type="button" disabled={!plan.scheduleValid} className="rounded-full px-2.5 py-1 font-semibold underline disabled:cursor-not-allowed disabled:opacity-50" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary)' }} onClick={() => openSchedule(plan.id)}>
+                    <button type="button" disabled={!plan.scheduleValid} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold underline disabled:cursor-not-allowed disabled:opacity-50" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary)' }} onClick={() => openSchedule(plan.id)}>
+                      <KawaiiInfoBoardIcon size={13} aria-hidden="true" />
                       {t('features.goals.viewSchedule')}
                     </button>
                   </div>

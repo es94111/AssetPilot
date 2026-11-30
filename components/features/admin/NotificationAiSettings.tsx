@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
 import { apiGet, apiPost, apiPut } from '@/lib/clientApi';
+import { KawaiiBellIcon } from '@/components/icons/KawaiiIcons';
 
 const path = '/api/admin/notification-ai';
 
@@ -82,8 +83,11 @@ export default function NotificationAiSettings({ canWrite }: { canWrite: boolean
   }
 
   return (
-    <section className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm" aria-labelledby="notification-ai-title">
-      <h3 id="notification-ai-title" className="text-lg font-semibold">手機通知自動記帳</h3>
+    <section className="kawaii-sticker p-6 text-[var(--text)]" aria-labelledby="notification-ai-title">
+      <h3 id="notification-ai-title" className="flex items-center gap-2 text-lg font-semibold">
+        <KawaiiBellIcon size={19} aria-hidden="true" />
+        手機通知自動記帳
+      </h3>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">使用 OpenAI 相容的 Chat Completions API 辨識 iPhone 消費通知。</p>
       {error && <p role="alert" className="my-3 text-sm text-danger">{error}</p>}
       {message && <p role="status" className="my-3 text-sm">{message}</p>}

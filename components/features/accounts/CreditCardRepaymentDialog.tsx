@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '@/components/i18n/I18nProvider';
+import { KawaiiCreditCardIcon, KawaiiShieldCheckIcon } from '@/components/icons/KawaiiIcons';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { allocateRepayment, type AllocationCard } from '@/lib/creditCardRepaymentAllocation';
 
@@ -163,13 +164,19 @@ export default function CreditCardRepaymentDialog({ open, onClose, bankAccounts,
     <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('features.accounts.repayment.title')}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <KawaiiCreditCardIcon size={20} aria-hidden="true" />
+            <span>{t('features.accounts.repayment.title')}</span>
+          </DialogTitle>
         </DialogHeader>
 
         {result ? (
           /* 結果區塊（FR-020）：送出成功後不關閉，改渲染實際分配；使用者按「完成」才關閉 */
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">{t('features.accounts.repayment.resultTitle')}</h3>
+            <h3 className="flex items-center gap-2 text-lg font-semibold">
+              <KawaiiShieldCheckIcon size={20} aria-hidden="true" />
+              <span>{t('features.accounts.repayment.resultTitle')}</span>
+            </h3>
             <p className="text-sm text-slate-500">{t('features.accounts.repayment.resultDone')}</p>
             <table className="w-full text-sm">
               <thead>

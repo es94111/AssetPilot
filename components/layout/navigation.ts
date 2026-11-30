@@ -1,10 +1,15 @@
-import { FolderOpen, LayoutDashboard, Receipt, TrendingUp } from 'lucide-react';
+import {
+  KawaiiGridBentoIcon,
+  KawaiiHomeIcon,
+  KawaiiStockSproutIcon,
+  KawaiiWalletIcon,
+} from '@/components/icons/KawaiiIcons';
 
 export const MAIN_NAV = [
-  { id: 'home', path: '/dashboard', label: 'mobileLegacy.home', icon: LayoutDashboard },
-  { id: 'transactions', path: '/finance/transactions', label: 'ux.bookkeeping', icon: Receipt },
-  { id: 'stocks', path: '/stocks/portfolio', label: 'features.common.stock', icon: TrendingUp },
-  { id: 'more', path: '/more', label: 'mobileLegacy.more', icon: FolderOpen },
+  { id: 'home', path: '/dashboard', label: 'mobileLegacy.home', icon: KawaiiHomeIcon },
+  { id: 'transactions', path: '/finance/transactions', label: 'ux.bookkeeping', icon: KawaiiWalletIcon },
+  { id: 'stocks', path: '/stocks/portfolio', label: 'features.common.stock', icon: KawaiiStockSproutIcon },
+  { id: 'more', path: '/more', label: 'mobileLegacy.more', icon: KawaiiGridBentoIcon },
 ] as const;
 
 export function activeMainSection(pathname: string): (typeof MAIN_NAV)[number]['id'] {

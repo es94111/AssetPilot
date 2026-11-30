@@ -1,7 +1,8 @@
 'use client';
 
-import { Info, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { KawaiiSparkleIcon } from '@/components/icons/KawaiiIcons';
 import { useT } from '@/components/i18n/I18nProvider';
 import Modal from '@/components/ui/Modal';
 
@@ -27,7 +28,7 @@ type ChangelogData = {
   releases?: ChangelogRelease[];
 };
 
-export default function VersionInfoButton() {
+export default function VersionInfoButton({ variant = 'row' }: { variant?: 'row' | 'tile' }) {
   const { t } = useT();
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [changelog, setChangelog] = useState<ChangelogData | null>(null);
@@ -61,11 +62,29 @@ export default function VersionInfoButton() {
 
   return (
     <>
-      <button type="button" onClick={handleOpenChangelog} className="nav-link w-full text-start">
-        <Info size={17} aria-hidden="true" />
-        <span className="min-w-0 flex-1">{t('shell.versionInfo')}</span>
-        <ChevronRight size={16} aria-hidden="true" className="rtl:rotate-180" />
-      </button>
+      {variant === 'tile' ? (
+        <button
+          type="button"
+          onClick={handleOpenChangelog}
+          className="group flex min-h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-center shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--net-bg)] text-[var(--net)] shadow-xs transition-transform duration-150 group-hover:scale-105"
+          >
+            <KawaiiSparkleIcon size={24} aria-hidden="true" />
+          </span>
+          <span className="text-xs font-semibold leading-snug text-[var(--text)]">
+            {t('shell.versionInfo')}
+          </span>
+        </button>
+      ) : (
+        <button type="button" onClick={handleOpenChangelog} className="nav-link w-full rounded-2xl text-start">
+          <KawaiiSparkleIcon size={18} aria-hidden="true" className="me-1 shrink-0 text-[var(--primary)]" />
+          <span className="min-w-0 flex-1">{t('shell.versionInfo')}</span>
+          <ChevronRight size={16} aria-hidden="true" className="rtl:rotate-180" />
+        </button>
+      )}
       <Modal
         open={changelogOpen}
         onClose={() => setChangelogOpen(false)}
@@ -79,13 +98,13 @@ export default function VersionInfoButton() {
         ) : (
           <div className="max-h-[65vh] overflow-y-auto pr-1">
             <div className="mb-4 grid gap-2 sm:grid-cols-2">
-              <div className="rounded-lg px-3 py-2" style={{ background: 'var(--surface-subtle)' }}>
+              <div className="rounded-2xl border border-[var(--border)] px-3.5 py-2.5" style={{ background: 'var(--surface-subtle)' }}>
                 <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{t('shell.changelog.currentVersion')}</p>
                 <p className="text-lg font-semibold" style={{ color: 'var(--text)' }}>{currentVersion}</p>
               </div>
-              <div className="rounded-lg px-3 py-2" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary)' }}>
+              <div className="rounded-2xl border border-[var(--border)] px-3.5 py-2.5" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary-solid)' }}>
                 <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{t('shell.changelog.updatableVersion')}</p>
-                <p className="text-lg font-semibold">{changelog?.updateAvailable ? latestVersion : t('shell.changelog.upToDate')}</p>
+                <p className="text-lg font-semibold dark:text-[var(--primary)]">{changelog?.updateAvailable ? latestVersion : t('shell.changelog.upToDate')}</p>
               </div>
             </div>
             <p className="mb-3 text-sm font-medium" style={{ color: 'var(--text)' }}>
@@ -109,7 +128,7 @@ export default function VersionInfoButton() {
                     {(release.changes || []).map((change, index) => (
                       <li key={`${release.version}-${index}`} className="flex gap-2 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
                         {change.tag && (
-                          <span className="mt-0.5 h-fit rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase" style={{ background: 'var(--surface-subtle)', color: 'var(--text-muted)' }}>
+                          <span className="mt-0.5 h-fit rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase" style={{ background: 'var(--surface-subtle)', color: 'var(--text-muted)' }}>
                             {change.tag}
                           </span>
                         )}

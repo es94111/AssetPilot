@@ -8,7 +8,15 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '@/components/i18n/I18nProvider';
-import { Plus, Edit3, Trash2, Tags } from 'lucide-react';
+import { Edit3, Trash2 } from 'lucide-react';
+import {
+  KawaiiCategoryIcon,
+  KawaiiEmptyState,
+  KawaiiExpenseBerryIcon,
+  KawaiiIncomeLeafIcon,
+  KawaiiPlusHeartIcon,
+  KawaiiTagRibbonIcon,
+} from '@/components/icons/KawaiiIcons';
 
 const EMPTY_FORM = { name: '', type: 'expense', color: '#94a3b8', parentId: '', icon: '' };
 
@@ -136,30 +144,41 @@ export default function CategoriesClient(_props: { user?: any } = {}) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{t('features.categories.title')}</h2>
-      <div className="flex gap-2 border-b" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+          <KawaiiTagRibbonIcon size={22} />
+        </span>
+        <h2 className="text-2xl font-bold text-[var(--text)]">{t('features.categories.title')}</h2>
+      </div>
+      <div className="inline-flex gap-1.5 rounded-2xl border p-1" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
         {(['expense', 'income'] as const).map(tab => (
           <button
             key={tab}
-            className="relative px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            style={{ color: activeTab === tab ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === tab ? 600 : 500 }}
+            className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            style={{
+              background: activeTab === tab ? 'var(--primary-light-bg)' : 'transparent',
+              color: activeTab === tab ? 'var(--primary)' : 'var(--text-secondary)',
+            }}
             onClick={() => setActiveTab(tab)}
           >
-            {tab === 'expense' ? t('features.categories.expenseTab') : t('features.categories.incomeTab')}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-2 bottom-0 h-0.5 rounded-full"
-              style={{ background: activeTab === tab ? 'var(--primary)' : 'transparent' }}
-            />
+            {tab === 'expense'
+              ? <KawaiiExpenseBerryIcon size={16} aria-hidden="true" />
+              : <KawaiiIncomeLeafIcon size={16} aria-hidden="true" />}
+            <span>{tab === 'expense' ? t('features.categories.expenseTab') : t('features.categories.incomeTab')}</span>
           </button>
         ))}
       </div>
 
-      {canWrite && <Button onClick={openCreate}><Plus size={16} className="mr-2" /> {t('features.categories.addCategory')}</Button>}
+      {canWrite && <div><Button className="gap-2 rounded-2xl" onClick={openCreate}><KawaiiPlusHeartIcon size={17} aria-hidden="true" /> {t('features.categories.addCategory')}</Button></div>}
 
       <Dialog open={canWrite && dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{editId ? t('features.categories.editCategory') : t('features.categories.newCategory')}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KawaiiTagRibbonIcon size={20} aria-hidden="true" />
+              <span>{editId ? t('features.categories.editCategory') : t('features.categories.newCategory')}</span>
+            </DialogTitle>
+          </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             <Input label={t('features.categories.nameLabel')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
             <Select label={t('features.categories.typeLabel')} options={[{label: t('features.categories.expense'), value: 'expense'}, {label: t('features.categories.income'), value: 'income'}]} value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value, parentId: '' }))} />
@@ -176,19 +195,19 @@ export default function CategoriesClient(_props: { user?: any } = {}) {
 
       {loading ? (
         <div className="space-y-4" aria-busy="true">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="ui-skeleton h-24 rounded-xl" />)}
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="ui-skeleton h-24 rounded-2xl" />)}
         </div>
       ) : parents.length === 0 ? (
-        <div className="empty-state rounded-xl border border-dashed" style={{ borderColor: 'var(--border-strong)' }}>
-          <div className="empty-state-icon"><Tags size={22} aria-hidden="true" /></div>
+        <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
+          <KawaiiEmptyState variant="cat" size={108} aria-hidden="true" />
           <p className="empty-state-title">{t('common.noData')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {parents.map(parent => (
-            <div key={parent.id} className="bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
+            <div key={parent.id} className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs overflow-hidden">
               <div
-                className={`flex items-center gap-3 p-3 font-semibold border-b ${draggingId === parent.id ? 'opacity-50' : ''} ${dragOverScope === `parents:${activeTab}` && dragOverId === parent.id ? 'bg-blue-50 dark:bg-blue-950/40' : ''}`}
+                className={`flex items-center gap-3 p-3.5 font-semibold border-b border-[var(--border)] ${draggingId === parent.id ? 'opacity-50' : ''} ${dragOverScope === `parents:${activeTab}` && dragOverId === parent.id ? 'bg-primary/10' : ''}`}
                 draggable={canWrite}
                 onDragStart={() => { setDraggingId(parent.id); setDragOverScope(`parents:${activeTab}`); }}
                 onDragEnd={() => { setDraggingId(null); setDragOverScope(null); setDragOverId(null); }}
@@ -203,8 +222,15 @@ export default function CategoriesClient(_props: { user?: any } = {}) {
                   void handleDrop(parent.id, `parents:${activeTab}`);
                 }}
               >
-                <span className="w-3 h-3 rounded-full" style={{ background: parent.color || '#94a3b8' }} />
-                <span className="flex-1">{parent.name}</span>
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                  style={{ background: activeTab === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)' }}
+                  aria-hidden="true"
+                >
+                  <KawaiiCategoryIcon category={parent.name} type={activeTab} size={20} />
+                </span>
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: parent.color || '#94a3b8' }} />
+                <span className="flex-1 text-[var(--text)]">{parent.name}</span>
                 {canWrite && <>
                   <Button variant="ghost" size="icon" aria-label={t('features.categories.editCategory')} onClick={() => openEdit(parent)}><Edit3 size={16} /></Button>
                   <Button variant="ghost" size="icon" aria-label={t('common.delete')} className="text-red-500" onClick={() => { setDeleteError(''); setDeleteId(parent.id); }}><Trash2 size={16} /></Button>
@@ -213,7 +239,7 @@ export default function CategoriesClient(_props: { user?: any } = {}) {
               {children(parent.id).map(child => (
                 <div
                   key={child.id}
-                  className={`flex items-center gap-3 p-3 pl-8 text-sm ${draggingId === child.id ? 'opacity-50' : ''} ${dragOverScope === `children:${parent.id}` && dragOverId === child.id ? 'bg-blue-50 dark:bg-blue-950/40' : ''}`}
+                  className={`flex items-center gap-3 p-3 pl-9 text-sm border-b last:border-b-0 border-[var(--border)]/60 ${draggingId === child.id ? 'opacity-50' : ''} ${dragOverScope === `children:${parent.id}` && dragOverId === child.id ? 'bg-primary/10' : ''}`}
                   draggable={canWrite}
                   onDragStart={() => { setDraggingId(child.id); setDragOverScope(`children:${parent.id}`); }}
                   onDragEnd={() => { setDraggingId(null); setDragOverScope(null); setDragOverId(null); }}
@@ -228,8 +254,15 @@ export default function CategoriesClient(_props: { user?: any } = {}) {
                     void handleDrop(child.id, `children:${parent.id}`);
                   }}
                 >
-                  <span className="w-3 h-3 rounded-full" style={{ background: child.color || parent.color || '#94a3b8' }} />
-                  <span className="flex-1">{child.name}</span>
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                    style={{ background: 'var(--surface-subtle)' }}
+                    aria-hidden="true"
+                  >
+                    <KawaiiCategoryIcon category={child.name} type={activeTab} size={15} />
+                  </span>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: child.color || parent.color || '#94a3b8' }} />
+                  <span className="flex-1 text-[var(--text)]">{child.name}</span>
                   {canWrite && <>
                     <Button variant="ghost" size="icon" aria-label={t('features.categories.editCategory')} onClick={() => openEdit(child)}><Edit3 size={16} /></Button>
                     <Button variant="ghost" size="icon" aria-label={t('common.delete')} className="text-red-500" onClick={() => { setDeleteError(''); setDeleteId(child.id); }}><Trash2 size={16} /></Button>

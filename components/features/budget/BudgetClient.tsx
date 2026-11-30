@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
-import { Wallet } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
@@ -10,7 +9,18 @@ import { Select } from '@/components/ui/Select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { Plus, Trash2, Edit3, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Trash2, Edit3, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  KawaiiBellIcon,
+  KawaiiBudgetJarIcon,
+  KawaiiCalendarSakuraIcon,
+  KawaiiCategoryIcon,
+  KawaiiEmptyState,
+  KawaiiExpenseBerryIcon,
+  KawaiiGoalStarIcon,
+  KawaiiPlusHeartIcon,
+  KawaiiSparkleIcon,
+} from '@/components/icons/KawaiiIcons';
 
 const EMPTY_FORM = { categoryId: '', amount: '', period: 'monthly' };
 
@@ -95,33 +105,56 @@ export default function BudgetClient(_props: { user?: any } = {}) {
 
   const content = (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">{t('features.budget.title')}</h2>
-      <div className="flex items-center gap-4 justify-center">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+          <KawaiiBudgetJarIcon size={22} />
+        </span>
+        <h2 className="text-2xl font-bold text-[var(--text)]">{t('features.budget.title')}</h2>
+      </div>
+      <div className="flex items-center gap-3 justify-center">
         {/* 純圖示按鈕需要 aria-label 才有可讀名稱（issue #264 無障礙檢測抓到的
             critical 違規：button-name）。沿用儀表板月份切換已有的翻譯字串。 */}
-        <Button variant="ghost" size="icon" aria-label={t('dashboard.filters.previousMonth')} onClick={() => changeMonth(-1)}><ChevronLeft /></Button>
-        <span className="font-semibold">{formatMonthLabel(month, locale, t)}</span>
-        <Button variant="ghost" size="icon" aria-label={t('dashboard.filters.nextMonth')} onClick={() => changeMonth(1)}><ChevronRight /></Button>
+        <Button variant="outline" size="icon" className="rounded-2xl" aria-label={t('dashboard.filters.previousMonth')} onClick={() => changeMonth(-1)}><ChevronLeft /></Button>
+        <span className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)] tabular-nums">
+          <KawaiiCalendarSakuraIcon size={17} aria-hidden="true" />
+          <span>{formatMonthLabel(month, locale, t)}</span>
+        </span>
+        <Button variant="outline" size="icon" className="rounded-2xl" aria-label={t('dashboard.filters.nextMonth')} onClick={() => changeMonth(1)}><ChevronRight /></Button>
       </div>
 
       {budgets.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-            <p className="text-sm text-slate-500">{t('features.budget.totalBudget')}</p>
-            <p className="text-2xl font-semibold text-blue-600">{fmt(totalBudget, locale)}</p>
+          <div className="flex items-center gap-4 p-5 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+              <KawaiiBudgetJarIcon size={25} />
+            </span>
+            <div>
+              <p className="text-sm text-[var(--text-secondary)]">{t('features.budget.totalBudget')}</p>
+              <p className="text-2xl font-bold tabular-nums text-[var(--primary)]">{fmt(totalBudget, locale)}</p>
+            </div>
           </div>
-          <div className="p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm">
-            <p className="text-sm text-slate-500">{t('features.budget.spent')}</p>
-            <p className="text-2xl font-semibold text-red-600">{fmt(totalSpent, locale)}</p>
+          <div className="flex items-center gap-4 p-5 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--expense-bg)' }} aria-hidden="true">
+              <KawaiiExpenseBerryIcon size={25} />
+            </span>
+            <div>
+              <p className="text-sm text-[var(--text-secondary)]">{t('features.budget.spent')}</p>
+              <p className="text-2xl font-bold tabular-nums text-[var(--expense)]">{fmt(totalSpent, locale)}</p>
+            </div>
           </div>
         </div>
       )}
 
       {canWrite && <DialogTrigger asChild>
-        <Button onClick={() => prepareForm()}><Plus size={16} className="mr-2" /> {t('features.budget.addBudget')}</Button>
+        <Button className="gap-2 rounded-2xl" onClick={() => prepareForm()}><KawaiiPlusHeartIcon size={17} aria-hidden="true" /> {t('features.budget.addBudget')}</Button>
       </DialogTrigger>}
         <DialogContent closeLabel={t('common.close')}>
-          <DialogHeader><DialogTitle>{editId ? t('features.budget.editBudget') : t('features.budget.newBudget')}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KawaiiBudgetJarIcon size={20} aria-hidden="true" />
+              <span>{editId ? t('features.budget.editBudget') : t('features.budget.newBudget')}</span>
+            </DialogTitle>
+          </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             <Select label={t('features.budget.categoryLabel')} options={[
               { label: t('features.budget.totalBudgetOption'), value: '' },
@@ -142,11 +175,11 @@ export default function BudgetClient(_props: { user?: any } = {}) {
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="ui-skeleton h-36 rounded-xl" />)}
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="ui-skeleton h-36 rounded-2xl" />)}
         </div>
       ) : budgets.length === 0 ? (
-        <div className="empty-state rounded-xl border border-dashed" style={{ borderColor: 'var(--border-strong)' }}>
-          <div className="empty-state-icon"><Wallet size={22} aria-hidden="true" /></div>
+        <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
+          <KawaiiEmptyState variant="bento" size={108} aria-hidden="true" />
           <p className="empty-state-title">{t('common.noData')}</p>
           {canWrite && <p className="empty-state-hint">{t('features.budget.totalBudget')}：{t('features.budget.addBudget')}</p>}
         </div>
@@ -155,23 +188,44 @@ export default function BudgetClient(_props: { user?: any } = {}) {
           {budgets.map(b => {
             const used = pct(b.used, b.amount);
             const overBudget = Number(b.used) > Number(b.amount);
-            const catName = b.category_id || b.categoryId ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
+            const isTotalBudget = !(b.category_id || b.categoryId);
+            const catName = !isTotalBudget ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
             return (
-              <div key={b.id} className="p-4 bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm space-y-2">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-semibold">{catName}</h3>
-                  {canWrite && <div className="flex gap-1">
+              <div key={b.id} className="p-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                      style={{ background: overBudget ? 'var(--expense-bg)' : 'var(--primary-light-bg)' }}
+                      aria-hidden="true"
+                    >
+                      {isTotalBudget
+                        ? <KawaiiBudgetJarIcon size={19} />
+                        : <KawaiiCategoryIcon category={catName} type="expense" size={19} />}
+                    </span>
+                    <h3 className="font-semibold truncate text-[var(--text)]">{catName}</h3>
+                  </div>
+                  {canWrite && <div className="flex gap-1 shrink-0">
                     <DialogTrigger asChild>
                       <Button variant="ghost" size="icon" aria-label={t('features.budget.editBudget')} onClick={() => prepareForm(b)}><Edit3 size={16} /></Button>
                     </DialogTrigger>
                     <Button variant="ghost" size="icon" aria-label={t('common.delete')} className="text-red-500" onClick={() => setDeleteId(b.id)}><Trash2 size={16} /></Button>
                   </div>}
                 </div>
-                <div className={`text-lg font-bold ${overBudget ? 'text-red-600' : 'text-slate-900'}`}>{fmt(b.used, locale)} / {fmt(b.amount, locale)}</div>
-                <div className="w-full bg-slate-100 rounded-full h-2.5">
-                  <div className={`h-2.5 rounded-full ${overBudget ? 'bg-red-500' : 'bg-blue-600'}`} style={{ width: `${used}%` }}></div>
+                <div className={`text-lg font-bold tabular-nums ${overBudget ? 'text-[var(--expense)]' : 'text-[var(--text)]'}`}>{fmt(b.used, locale)} / {fmt(b.amount, locale)}</div>
+                <div className="w-full rounded-full h-3 overflow-hidden" style={{ background: 'var(--surface-hover)' }}>
+                  <div className="h-3 rounded-full transition-all" style={{ width: `${used}%`, background: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--primary)' }}></div>
                 </div>
-                <p className="text-sm text-slate-500">{used}% {overBudget ? t('features.budget.overBudget') : ''}</p>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums" style={{
+                    background: overBudget ? 'var(--expense-bg)' : used >= 80 ? 'var(--net-bg)' : 'var(--income-bg)',
+                    color: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--income)',
+                  }}>
+                    {overBudget ? <KawaiiExpenseBerryIcon size={13} aria-hidden="true" /> : used >= 80 ? <KawaiiBellIcon size={13} aria-hidden="true" /> : <KawaiiGoalStarIcon size={13} aria-hidden="true" />}
+                    <span>{used}% {overBudget ? t('features.budget.overBudget') : ''}</span>
+                  </span>
+                  <KawaiiSparkleIcon size={15} style={{ color: overBudget ? 'var(--expense)' : 'var(--primary)' }} aria-hidden="true" />
+                </div>
               </div>
             );
           })}

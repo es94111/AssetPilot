@@ -16,7 +16,17 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
-import { Plus, RefreshCw, Trash2, Edit3 } from "lucide-react";
+import { Plus, RefreshCw, Trash2, Edit3, TrendingUp, TrendingDown, CandlestickChart } from "lucide-react";
+import {
+  KawaiiCoinBadge,
+  KawaiiDividendCoinIcon,
+  KawaiiEmptyState,
+  KawaiiGoalStarIcon,
+  KawaiiSparkleIcon,
+  KawaiiStockSproutIcon,
+  KawaiiTrendUpIcon,
+  KawaiiWalletIcon,
+} from "@/components/icons/KawaiiIcons";
 
 const STOCK_TYPE_VALUES = ["stock", "etf", "warrant"] as const;
 
@@ -43,7 +53,14 @@ function fmtPL(n: number | string, locale: string, currency = "TWD") {
 }
 function plClass(n: number | string) {
   const num = Number(n) || 0;
-  return num > 0 ? "text-green-600" : num < 0 ? "text-red-600" : "";
+  return num > 0 ? "text-[var(--income)]" : num < 0 ? "text-[var(--expense)]" : "text-[var(--text)]";
+}
+
+function plBadgeClass(n: number | string) {
+  const num = Number(n) || 0;
+  if (num > 0) return "bg-[var(--income-bg)] text-[var(--income)]";
+  if (num < 0) return "bg-[var(--expense-bg)] text-[var(--expense)]";
+  return "bg-[var(--surface-subtle)] text-[var(--text-secondary)]";
 }
 
 function parseQuoteNumber(value: unknown) {
@@ -335,9 +352,14 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">
-        {t("features.stocks.portfolio.title")}
-      </h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiStockSproutIcon size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+          {t("features.stocks.portfolio.title")}
+        </h2>
+      </div>
       <StocksTabNav tools={canWrite ? (
         <Button
           variant="outline"
@@ -366,27 +388,35 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
 
       </div>}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
         {[
           {
             label: t("features.stocks.portfolio.totalMarketValue"),
             value: fmt(totalMV, locale),
             color: "text-[var(--primary)]",
+            Icon: KawaiiWalletIcon,
+            medallionBg: "bg-[var(--primary-light-bg)]",
           },
           {
             label: t("features.stocks.portfolio.totalCost"),
             value: fmt(totalCost, locale),
             color: "text-[var(--text)]",
+            Icon: KawaiiCoinBadge,
+            medallionBg: "bg-[var(--surface-subtle)]",
           },
           {
             label: t("features.stocks.common.estimatedPL"),
             value: fmtPL(totalPL, locale),
             color: plClass(totalPL),
+            Icon: KawaiiTrendUpIcon,
+            medallionBg: totalPL >= 0 ? "bg-[var(--income-bg)]" : "bg-[var(--expense-bg)]",
           },
           {
             label: t("features.stocks.portfolio.totalDividend"),
             value: fmt(totalDiv, locale),
             color: "text-[var(--today)]",
+            Icon: KawaiiDividendCoinIcon,
+            medallionBg: "bg-[var(--today-bg)]",
           },
           {
             label: t("features.stocks.common.overallReturnRate"),
@@ -395,19 +425,29 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                 ? t("features.common.notRecorded")
                 : `${overallRate >= 0 ? "+" : ""}${overallRate}%`,
             color: plClass(overallRate || 0),
+            Icon: KawaiiGoalStarIcon,
+            medallionBg: (overallRate || 0) >= 0 ? "bg-[var(--income-bg)]" : "bg-[var(--expense-bg)]",
           },
-        ].map((item, i) => (
-          <div key={i} className="card p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] mb-1">
-              {item.label}
-            </p>
-            <p
-              className={`text-xl font-bold ${item.color || "text-[var(--text)]"}`}
-            >
-              {item.value}
-            </p>
-          </div>
-        ))}
+        ].map((item, i) => {
+          const Icon = item.Icon;
+          return (
+            <div key={i} className="kawaii-sticker flex items-center gap-3 p-4">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.medallionBg}`}>
+                <Icon size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-wide text-[var(--text-muted)] mb-0.5">
+                  {item.label}
+                </p>
+                <p
+                  className={`text-lg font-bold tabular-nums ${item.color || "text-[var(--text)]"}`}
+                >
+                  {item.value}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <Dialog open={addDialogOpen && canWrite} onOpenChange={setAddDialogOpen}>
@@ -539,6 +579,15 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
             </div>
           ))}
         </div>
+      ) : activeStocks.length === 0 ? (
+        <div className="empty-state kawaii-stitch">
+          <KawaiiEmptyState variant="cat" size={112} aria-hidden="true" />
+          <p className="empty-state-title">{t("common.noData")}</p>
+          <p className="empty-state-hint flex items-center gap-1.5">
+            <KawaiiSparkleIcon size={15} aria-hidden="true" />
+            <span>{t("features.stocks.portfolio.title")}</span>
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {activeStocks.map((s) => {
@@ -547,40 +596,41 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
             const typeBadge = {
               etf: {
                 label: "ETF",
-                cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+                cls: "bg-[var(--income-bg)] text-[var(--income)]",
               },
               warrant: {
                 label: t("features.stocks.common.stockType.warrant"),
-                cls: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+                cls: "bg-[var(--primary-light-bg)] text-[var(--primary-solid)] dark:text-[var(--primary)]",
               },
               stock: {
                 label: t("features.stocks.common.stockType.stock"),
-                cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                cls: "bg-[var(--today-bg)] text-[var(--today-text)]",
               },
             }[s.stockType as "etf" | "warrant" | "stock"] ?? {
               label: s.stockType,
-              cls: "bg-slate-100 text-slate-600",
+              cls: "bg-[var(--surface-subtle)] text-[var(--text-secondary)]",
             };
             const plBg =
               ep > 0
-                ? "bg-[var(--success-bg)]"
+                ? "bg-[var(--income-bg)]"
                 : ep < 0
-                  ? "bg-[var(--danger-bg)]"
-                  : "bg-[var(--border)]/30";
+                  ? "bg-[var(--expense-bg)]"
+                  : "bg-[var(--surface-subtle)]";
             return (
               <div
                 key={s.id}
-                className="card group p-5 space-y-3 cursor-default transition-[box-shadow,transform] duration-[250ms] ease-[cubic-bezier(.4,0,.2,1)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5"
+                className="kawaii-sticker group p-5 space-y-3 cursor-default"
               >
                 {/* Header */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${typeBadge.cls}`}
+                      className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${typeBadge.cls}`}
                     >
+                      <KawaiiStockSproutIcon size={12} aria-hidden="true" />
                       {typeBadge.label}
                     </span>
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="shrink-0 rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
                       {String(s.market || "TW").toUpperCase() === "US"
                         ? t("features.stocks.common.marketUs")
                         : t("features.stocks.common.marketTaiwan")}
@@ -628,16 +678,19 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
 
                 {/* ETF dividend months */}
                 {s.stockType === "etf" && (
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {Array.isArray(s.dividendMonths) &&
-                    s.dividendMonths.length > 0
-                      ? t("features.stocks.portfolio.dividendMonths", {
-                          months: formatDividendMonths(
-                            s.dividendMonths,
-                            locale,
-                          ),
-                        })
-                      : t("features.stocks.portfolio.dividendMonthsEmpty")}
+                  <p className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                    <KawaiiDividendCoinIcon size={14} className="shrink-0" aria-hidden="true" />
+                    <span>
+                      {Array.isArray(s.dividendMonths) &&
+                      s.dividendMonths.length > 0
+                        ? t("features.stocks.portfolio.dividendMonths", {
+                            months: formatDividendMonths(
+                              s.dividendMonths,
+                              locale,
+                            ),
+                          })
+                        : t("features.stocks.portfolio.dividendMonthsEmpty")}
+                    </span>
                   </p>
                 )}
 
@@ -647,7 +700,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     <span className="text-[var(--text-muted)]">
                       {t("features.stocks.portfolio.heldShares")}
                     </span>
-                    <p className="font-medium text-[var(--text)]">
+                    <p className="font-medium text-[var(--text)] tabular-nums">
                       {t("features.stocks.portfolio.shareUnit", {
                         count: Number(s.totalShares).toLocaleString(
                           localeTag(locale),
@@ -659,7 +712,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     <span className="text-[var(--text-muted)]">
                       {t("features.stocks.portfolio.currentPrice")}
                     </span>
-                    <p className="font-medium text-[var(--text)]">
+                    <p className="font-medium text-[var(--text)] tabular-nums">
                       {s.currentPrice > 0
                         ? fmtCurrency(s.currentPrice, s.currency, locale)
                         : t("features.common.notRecorded")}
@@ -669,7 +722,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     <span className="text-[var(--text-muted)]">
                       {t("features.stocks.common.costAverage")}
                     </span>
-                    <p className="font-medium text-[var(--text)]">
+                    <p className="font-medium text-[var(--text)] tabular-nums">
                       {fmtCurrency(s.avgCost || 0, s.currency, locale)}
                     </p>
                   </div>
@@ -677,7 +730,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     <span className="text-[var(--text-muted)]">
                       {t("features.stocks.portfolio.marketValue")}
                     </span>
-                    <p className="font-medium text-[var(--text)]">
+                    <p className="font-medium text-[var(--text)] tabular-nums">
                       {fmtCurrency(s.marketValue, s.currency, locale)}
                     </p>
                   </div>
@@ -685,26 +738,29 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
 
                 {/* P&L block */}
                 <div
-                  className={`${plBg} rounded-lg p-3 flex items-center justify-between gap-2`}
+                  className={`${plBg} rounded-xl p-3 flex items-center justify-between gap-2`}
                 >
                   <div>
                     <p className="text-xs text-[var(--text-muted)] mb-0.5">
                       {t("features.stocks.common.estimatedPL")}
                     </p>
-                    <p className={`text-base font-bold ${plClass(ep)}`}>
-                      {fmtPL(ep, locale, s.currency)}
-                      <span className="ml-1.5 text-sm font-semibold">
-                        {ep === 0
-                          ? ""
-                          : `(${rr >= 0 ? "+" : ""}${rr.toFixed(2)}%)`}
-                      </span>
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className={`text-base font-bold tabular-nums ${plClass(ep)}`}>
+                        {fmtPL(ep, locale, s.currency)}
+                      </p>
+                      {ep !== 0 && (
+                        <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${plBadgeClass(ep)}`}>
+                          {ep > 0 ? <TrendingUp size={11} aria-hidden="true" /> : <TrendingDown size={11} aria-hidden="true" />}
+                          {rr >= 0 ? "+" : ""}{rr.toFixed(2)}%
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs text-[var(--text-muted)] mb-0.5">
                       {t("features.stocks.portfolio.totalDividend")}
                     </p>
-                    <p className="text-sm font-semibold text-[var(--today)]">
+                    <p className="text-sm font-semibold text-[var(--today)] tabular-nums">
                       {fmtCurrency(s.totalDividend, s.currency, locale)}
                     </p>
                   </div>
@@ -714,9 +770,10 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="w-full"
+                    className="w-full gap-1.5 rounded-xl"
                     onClick={() => setHistoryStock(s)}
                   >
+                    <CandlestickChart size={15} aria-hidden="true" />
                     {t("features.stocks.portfolio.historyChart")}
                   </Button>
                 )}

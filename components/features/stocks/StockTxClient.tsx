@@ -31,6 +31,13 @@ import {
 } from "@/lib/stockMarket";
 import { isDayTradeTaxEffective } from "@/lib/twStockTaxRules";
 import { Plus, Trash2, Edit3 } from "lucide-react";
+import {
+  KawaiiCoinBadge,
+  KawaiiEmptyState,
+  KawaiiExpenseBerryIcon,
+  KawaiiIncomeLeafIcon,
+  KawaiiSparkleIcon,
+} from "@/components/icons/KawaiiIcons";
 
 function fmtCurrency(n: number | string, currency: string, locale: string) {
   const code = String(currency || "TWD").toUpperCase();
@@ -250,9 +257,14 @@ export default function StockTxClient(_props: { user?: any } = {}) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">
-        {t("features.stocks.transactions.title")}
-      </h2>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)] shadow-sm">
+          <KawaiiCoinBadge size={24} aria-hidden="true" />
+        </span>
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+          {t("features.stocks.transactions.title")}
+        </h2>
+      </div>
       <StocksTabNav />
 
       <Disclosure title={t("mobileLegacy.filter")} hint={stocks.find(stock => stock.id === filterStockId)?.symbol || [filterDateFrom, filterDateTo].filter(Boolean).join(" – ")}>
@@ -506,6 +518,15 @@ export default function StockTxClient(_props: { user?: any } = {}) {
 
       {loading ? (
         <div className="space-y-2" aria-busy="true"><div className="ui-skeleton h-12 w-full" /><div className="ui-skeleton h-12 w-full" /><div className="ui-skeleton h-12 w-full" /></div>
+      ) : txs.length === 0 ? (
+        <div className="empty-state kawaii-stitch">
+          <KawaiiEmptyState variant="bento" size={108} aria-hidden="true" />
+          <p className="empty-state-title">{t("common.noData")}</p>
+          <p className="empty-state-hint flex items-center gap-1.5">
+            <KawaiiSparkleIcon size={15} aria-hidden="true" />
+            <span>{t("features.stocks.transactions.title")}</span>
+          </p>
+        </div>
       ) : (
         <Table>
           <TableHeader>
@@ -529,35 +550,41 @@ export default function StockTxClient(_props: { user?: any } = {}) {
                   Number(tx.tax || 0);
               return (
                 <TableRow key={tx.id}>
-                  <TableCell>{tx.date}</TableCell>
+                  <TableCell className="tabular-nums">{tx.date}</TableCell>
                   <TableCell>
                     <span
-                      className={`px-2 py-1 rounded text-xs ${isBuy ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${isBuy ? "bg-[var(--income-bg)] text-[var(--income)]" : "bg-[var(--expense-bg)] text-[var(--expense)]"}`}
                     >
+                      {isBuy ? <KawaiiIncomeLeafIcon size={12} aria-hidden="true" /> : <KawaiiExpenseBerryIcon size={12} aria-hidden="true" />}
                       {isBuy
                         ? t("features.stocks.common.buy")
                         : t("features.stocks.common.sell")}
                     </span>
                     {Number(tx.day_trade) === 1 && (
-                      <span className="ml-1 px-2 py-1 rounded text-xs bg-amber-100 text-amber-800">
+                      <span className="ml-1.5 inline-flex items-center rounded-full bg-[var(--today-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--today-text)]">
                         {t("features.stocks.transactions.dayTradeBadge")}
                       </span>
                     )}
                   </TableCell>
                   <TableCell>
-                    {String(tx.market || "TW").toUpperCase() === "US"
-                      ? t("features.stocks.common.marketUs")
-                      : t("features.stocks.common.marketTaiwan")}{" "}
-                    · {tx.symbol} {tx.stock_name}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                        {String(tx.market || "TW").toUpperCase() === "US"
+                          ? t("features.stocks.common.marketUs")
+                          : t("features.stocks.common.marketTaiwan")}
+                      </span>
+                      <span className="font-semibold text-[var(--text)]">{tx.symbol}</span>
+                      <span className="text-[var(--text-secondary)]">{tx.stock_name}</span>
+                    </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="tabular-nums">
                     {Number(tx.shares).toLocaleString(localeTag(locale))}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="tabular-nums">
                     {fmtCurrency(tx.price, tx.currency, locale)}
                   </TableCell>
                   <TableCell
-                    className={isBuy ? "text-red-600" : "text-green-600"}
+                    className={`font-semibold tabular-nums ${isBuy ? "text-[var(--expense)]" : "text-[var(--income)]"}`}
                   >
                     {fmtCurrency(total, tx.currency, locale)}
                   </TableCell>
@@ -637,7 +664,7 @@ export default function StockTxClient(_props: { user?: any } = {}) {
 
       {deleteId && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl dark:bg-slate-900 dark:text-slate-100">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] shadow-xl">
             <h3 className="text-lg font-semibold mb-4">
               {t("common.confirmDelete")}
             </h3>

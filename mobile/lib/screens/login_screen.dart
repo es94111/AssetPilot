@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../apple_auth.dart';
+import '../brand.dart';
 import '../google_auth.dart';
 import '../passkey_auth.dart';
 import '../platform/platform_info.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import '../widgets/turnstile_widget.dart';
 import '../l10n.dart';
 
@@ -194,169 +196,170 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = apTokens(context);
+    final scheme = theme.colorScheme;
+    final providerButton = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      foregroundColor: scheme.onSurface,
+    );
     return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: tokens.pageGradient,
-          ),
-        ),
+      body: BrandBackdrop(
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(ApSpace.xl),
+              padding: const EdgeInsets.all(ApSpace.lg),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(
-                      Icons.account_balance_wallet_rounded,
-                      size: 64,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: ApSpace.lg),
-                    Text(
-                      'AssetPilot',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: ApSpace.xs),
-                    Text(
-                      // 副標要對應實際的平台：iOS 版顯示「iOS 客戶端」，
-                      // 直接沿用 Android 字串會讓 iOS 使用者誤以為裝錯版本。
-                      PlatformInfo.isIOS
-                          ? trKey('mobileLegacyPersonalFinanceIosApp')
-                          : trKey('mobileLegacyPersonalFinanceAndroidApp'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: ApSpace.xxl),
-                    if (_turnstileEnabled && _siteKey != null) ...[
+                child: LedgerCard(
+                  borderRadius: ApRadius.rXl,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ApSpace.lg,
+                    vertical: ApSpace.xxl,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: AssetPilotMark()),
                       const SizedBox(height: ApSpace.lg),
-                      TurnstileWidget(
-                        key: ValueKey('ts_$_turnstileNonce'),
-                        siteKey: _siteKey!,
-                        baseUrl: ApiClient.instance.baseUrl,
-                        action: 'login',
-                        onToken: (t) => setState(() {
-                          _turnstileToken = t;
-                          _error = null;
-                        }),
-                        onError: (_) => setState(() => _turnstileToken = null),
-                      ),
-                    ],
-                    if (_error != null) ...[
-                      const SizedBox(height: ApSpace.lg),
-                      Container(
-                        padding: const EdgeInsets.all(ApSpace.md),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer,
-                          borderRadius: ApRadius.rMd,
+                      Text(
+                        'AssetPilot',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              color: theme.colorScheme.onErrorContainer,
-                              size: 20,
-                            ),
-                            const SizedBox(width: ApSpace.sm),
-                            Expanded(
-                              child: Text(
-                                _error!,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(height: ApSpace.xs),
+                      Text(
+                        // 副標要對應實際的平台：iOS 版顯示「iOS 客戶端」，
+                        // 直接沿用 Android 字串會讓 iOS 使用者誤以為裝錯版本。
+                        PlatformInfo.isIOS
+                            ? trKey('mobileLegacyPersonalFinanceIosApp')
+                            : trKey('mobileLegacyPersonalFinanceAndroidApp'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: ApSpace.xl),
+                      if (_turnstileEnabled && _siteKey != null) ...[
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final compact = constraints.maxWidth < 300;
+                            return TurnstileWidget(
+                              key: ValueKey((
+                                _turnstileNonce,
+                                compact,
+                                scheme.brightness,
+                              )),
+                              siteKey: _siteKey!,
+                              baseUrl: ApiClient.instance.baseUrl,
+                              action: 'login',
+                              compact: compact,
+                              brightness: scheme.brightness,
+                              onToken: (t) => setState(() {
+                                _turnstileToken = t;
+                                _error = null;
+                              }),
+                              onError: (_) =>
+                                  setState(() => _turnstileToken = null),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: ApSpace.lg),
+                      ],
+                      if (_error != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(ApSpace.md),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer,
+                            borderRadius: ApRadius.rMd,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                color: theme.colorScheme.onErrorContainer,
+                                size: 20,
+                              ),
+                              const SizedBox(width: ApSpace.sm),
+                              Expanded(
+                                child: Text(
+                                  _error!,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onErrorContainer,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: ApSpace.xl),
-                    // Apple 規範要求使用 Sign in with Apple 時，該按鈕在畫面上的
-                    // 優先順序不得低於其他第三方登入按鈕，因此放在最上方。
-                    if (_appleEnabled) ...[
-                      OutlinedButton.icon(
-                        onPressed: _appleLoading ? null : _appleSignIn,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          backgroundColor: theme.colorScheme.surface.withValues(
-                            alpha: 0.85,
+                            ],
                           ),
                         ),
-                        icon: _appleLoading
+                        const SizedBox(height: ApSpace.lg),
+                      ],
+                      // Apple 規範要求使用 Sign in with Apple 時，該按鈕在畫面上的
+                      // 優先順序不得低於其他第三方登入按鈕，因此放在最上方。
+                      if (_appleEnabled) ...[
+                        OutlinedButton.icon(
+                          onPressed: _appleLoading ? null : _appleSignIn,
+                          style: providerButton,
+                          icon: _appleLoading
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.apple_rounded),
+                          label: Text(trKey('authAppleButton')),
+                        ),
+                        const SizedBox(height: ApSpace.md),
+                      ],
+                      FilledButton.icon(
+                        onPressed: _passkeyLoading ? null : _passkeySignIn,
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: _passkeyLoading
                             ? const SizedBox(
                                 height: 18,
                                 width: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
+                                  color: Colors.white,
                                 ),
                               )
-                            : const Icon(Icons.apple_rounded),
-                        label: Text(trKey('authAppleButton')),
+                            : const ApIcon(ApIconName.shield, size: 20),
+                        label: Text(trKey('authPasskeyButton')),
                       ),
-                      const SizedBox(height: ApSpace.md),
-                    ],
-                    OutlinedButton.icon(
-                      onPressed: _passkeyLoading ? null : _passkeySignIn,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: theme.colorScheme.surface.withValues(
-                          alpha: 0.85,
+                      if (_googleEnabled) ...[
+                        const SizedBox(height: ApSpace.md),
+                        OutlinedButton.icon(
+                          onPressed: _googleLoading ? null : _googleSignIn,
+                          style: providerButton,
+                          icon: _googleLoading
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const ApIcon(ApIconName.google, size: 18),
+                          label: Text(trKey('authGoogleButton')),
                         ),
-                      ),
-                      icon: _passkeyLoading
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
+                      ],
+                      if (_configLoading)
+                        const Padding(
+                          padding: EdgeInsets.only(top: ApSpace.md),
+                          child: Center(
+                            child: SizedBox(
+                              height: 16,
+                              width: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.fingerprint_rounded),
-                      label: Text(trKey('authPasskeyButton')),
-                    ),
-                    if (_googleEnabled) ...[
-                      const SizedBox(height: ApSpace.md),
-                      OutlinedButton.icon(
-                        onPressed: _googleLoading ? null : _googleSignIn,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          backgroundColor: theme.colorScheme.surface.withValues(
-                            alpha: 0.85,
+                            ),
                           ),
                         ),
-                        icon: _googleLoading
-                            ? const SizedBox(
-                                height: 18,
-                                width: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.account_circle_outlined),
-                        label: Text(trKey('authGoogleButton')),
-                      ),
                     ],
-                    if (_configLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(top: ApSpace.md),
-                        child: Center(
-                          child: SizedBox(
-                            height: 16,
-                            width: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -1,0 +1,8 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiGridBentoIcon) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2.2" fill="#ffc2d4" fill-opacity="0.6" stroke="currentColor" stroke-width="1.8" />
+  <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2.2" fill="#ffe8a3" fill-opacity="0.7" stroke="currentColor" stroke-width="1.8" />
+  <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2.2" fill="#7ed4a6" fill-opacity="0.55" stroke="currentColor" stroke-width="1.8" />
+  <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2.2" fill="#9bd4ff" fill-opacity="0.55" stroke="currentColor" stroke-width="1.8" />
+  <circle cx="16.9" cy="7.1" r="1" fill="currentColor" fill-opacity="0.75" />
+</svg>

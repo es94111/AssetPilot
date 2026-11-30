@@ -1,0 +1,9 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiExpenseBerryIcon) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 7.2C8 7.2 5.2 9.8 5.8 13.6C6.4 17.5 9.5 20.5 12 20.5C14.5 20.5 17.6 17.5 18.2 13.6C18.8 9.8 16 7.2 12 7.2Z" fill="#ff85a1" fill-opacity="0.58" stroke="currentColor" stroke-width="1.8" />
+  <path d="M8.5 7.5C9.5 5.6 11 4.5 12 4.5C13 4.5 14.5 5.6 15.5 7.5L13.5 8.2L12 6.8L10.5 8.2L8.5 7.5Z" fill="#7ed4a6" stroke="currentColor" stroke-width="1.5" />
+  <path d="M12 4.5V3" stroke="currentColor" stroke-width="1.7" />
+  <circle cx="9.8" cy="12" r="0.8" fill="#ffe8a3" />
+  <circle cx="14.2" cy="12" r="0.8" fill="#ffe8a3" />
+  <circle cx="12" cy="15.2" r="0.8" fill="#ffe8a3" />
+</svg>

@@ -3,18 +3,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 // AssetPilot 安卓客戶端的基本 widget 測試。
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/brand.dart';
+import 'package:assetpilot/screens/accounts_screen.dart';
 import 'package:assetpilot/screens/login_screen.dart';
+import 'package:assetpilot/screens/stocks_screen.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/sentry_config.dart';
 import 'package:assetpilot/format.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/widgets.dart';
+
+double _contrastRatio(Color foreground, Color background) {
+  final foregroundLuma = foreground.computeLuminance() + .05;
+  final backgroundLuma = background.computeLuminance() + .05;
+  return foregroundLuma > backgroundLuma
+      ? foregroundLuma / backgroundLuma
+      : backgroundLuma / foregroundLuma;
+}
 
 void main() {
   test('帳本選取標頭只套用於共用記帳與投資資料 API', () {
@@ -164,21 +179,117 @@ void main() {
     expect(light.income, isNot(dark.income));
     expect(light.profit, isNot(light.loss));
 
-    // Warm Console 規範（網站配色風格.md）：語意色固定、
-    // 圓角階梯 10/12/16/20、圖表色盤暖赭為首。
-    expect(light.income, const Color(0xFF1E6B52)); // 松綠
-    expect(light.expense, const Color(0xFFB3372F)); // 磚紅
-    expect(light.net, const Color(0xFF8A5A1F)); // 赭金
-    expect(dark.income, const Color(0xFF6CC29B));
-    expect(dark.expense, const Color(0xFFE08279));
-    expect(dark.net, const Color(0xFFD3A35C));
-    expect(light.chartPalette.first, const Color(0xFFB0521C));
+    // 與網站配色風格一致的語意色、圓角和字體。
+    expect(light.income, const Color(0xFF1F6F54));
+    expect(light.expense, const Color(0xFFBD3B4B));
+    expect(light.net, const Color(0xFF8C581A));
+    expect(dark.income, const Color(0xFF7DD3AE));
+    expect(dark.expense, const Color(0xFFF2949E));
+    expect(dark.net, const Color(0xFFEAB86E));
+    expect(light.chartPalette.first, const Color(0xFFBD3F60));
+    expect(dark.chartPalette.first, const Color(0xFFF09AB0));
     expect(light.chartPalette.length, dark.chartPalette.length);
-    expect(ApRadius.sm, 10);
-    expect(ApRadius.md, 12);
-    expect(ApRadius.lg, 16);
-    expect(ApRadius.xl, 20);
+    expect(
+      [ApRadius.sm, ApRadius.md, ApRadius.lg, ApRadius.xl],
+      [12, 16, 20, 24],
+    );
+
+    for (final brightness in Brightness.values) {
+      final theme = buildAssetPilotTheme(brightness);
+      final button = theme.filledButtonTheme.style!;
+      final systemBars = theme.appBarTheme.systemOverlayStyle!;
+      expect(systemBars.statusBarColor, Colors.transparent);
+      expect(systemBars.statusBarBrightness, brightness);
+      final iconBrightness = brightness == Brightness.light
+          ? Brightness.dark
+          : Brightness.light;
+      expect(systemBars.statusBarIconBrightness, iconBrightness);
+      expect(systemBars.systemNavigationBarIconBrightness, iconBrightness);
+      expect(theme.textTheme.titleLarge?.fontFamily, 'Quicksand');
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'Nunito');
+      expect(button.shape?.resolve({}), isA<StadiumBorder>());
+      expect(button.backgroundColor?.resolve({}), const Color(0xFFB83D5D));
+      expect(button.foregroundColor?.resolve({}), Colors.white);
+
+      for (final slice in apTokensFor(brightness).chartPalette) {
+        final ratio = _contrastRatio(apChartLabelColor(slice), slice);
+        expect(ratio, greaterThanOrEqualTo(4.5), reason: 'Chart slice $slice');
+      }
+    }
   });
+
+  testWidgets('帳戶與持股的摘要在深淺色主題都有足夠對比', (tester) async {
+    ApiClient.testClientFactory = () => MockClient((request) async {
+      final response = switch (request.url.path) {
+        '/api/accounts' => [
+          {'id': 'bank', 'name': '測試帳戶', 'twdAccumulated': 10000},
+        ],
+        '/api/stocks' => {
+          'portfolioSummary': {
+            'totalMarketValue': 20000,
+            'totalPL': -1234,
+            'totalReturnRate': -5.81,
+          },
+        },
+        _ => throw StateError('Unexpected path ${request.url.path}'),
+      };
+      return http.Response(
+        jsonEncode(response),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    addTearDown(() => ApiClient.testClientFactory = null);
+
+    final scenarios = [
+      (
+        const AccountsScreen(),
+        [trKey('mobileLegacyTotalAssetsInTwd'), twd(10000)],
+      ),
+      (
+        const StocksScreen(),
+        [trKey('mobileLegacyMarketValue'), twd(20000), signed(-1234), '-5.81%'],
+      ),
+    ];
+    for (final brightness in Brightness.values) {
+      final theme = buildAssetPilotTheme(brightness);
+      for (final (screen, labels) in scenarios) {
+        await tester.pumpWidget(MaterialApp(theme: theme, home: screen));
+        await tester.pumpAndSettle();
+
+        for (final label in labels) {
+          final textFinder = find.text(label);
+          final text = tester.widget<Text>(textFinder);
+          final card = tester.widget<LedgerCard>(
+            find.ancestor(of: textFinder, matching: find.byType(LedgerCard)),
+          );
+          expect(card.gradient, isNull);
+          expect(
+            _contrastRatio(
+              text.style!.color!,
+              card.color ?? theme.colorScheme.surface,
+            ),
+            greaterThanOrEqualTo(4.5),
+            reason: '$brightness $label',
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('所有網頁共用圖示都能由 Flutter 解碼', (tester) async {
+    await tester.runAsync(() async {
+      for (final icon in ApIconName.values) {
+        final picture = await vg.loadPicture(
+          SvgAssetLoader('assets/brand/${icon.name}.svg'),
+          null,
+        );
+        expect(picture.size.isEmpty, isFalse, reason: icon.name);
+        picture.picture.dispose();
+      }
+    });
+  });
+
   testWidgets('從英文裝置語系與舊語系偏好啟動時仍顯示繁體中文', (tester) async {
     SharedPreferences.setMockInitialValues({'appLocale': 'en'});
     await clearLegacyAppLocale();

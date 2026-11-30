@@ -14,8 +14,7 @@ String twd(num v) => NumberFormat.currency(
 ).format(v);
 
 /// 千分位整數
-String intFmt(num v) =>
-    NumberFormat.decimalPattern(appIntlLocaleTag).format(v);
+String intFmt(num v) => NumberFormat.decimalPattern(appIntlLocaleTag).format(v);
 
 /// 依貨幣格式化（小數兩位，TWD 不顯示小數）
 String money(num v, String currency) {
@@ -30,24 +29,22 @@ String money(num v, String currency) {
 
 /// 帶正負號的金額（用於損益）：+1,234 / -567
 String signed(num v) {
-  final formatted = NumberFormat.decimalPattern(
-    appIntlLocaleTag,
-  ).format(v.abs());
+  final formatted = NumberFormat.decimalPattern(appIntlLocaleTag)
+      .format(v.abs());
   if (v > 0) return '+$formatted';
   if (v < 0) return '−$formatted';
   return formatted;
 }
 
-/// 解析 `#RRGGBB` 顏色字串，失敗回傳暖色盤 fallback（灰色會讓暖棉紙
-/// 版面顯得突兀，改用品牌暖赭）。
+/// 解析 `#RRGGBB` 顏色字串，失敗時使用品牌莓果色。
 Color parseColor(String hex) {
   var h = hex.replaceAll('#', '').trim();
   if (h.length == 6) h = 'FF$h';
   final value = int.tryParse(h, radix: 16);
-  return value == null ? const Color(0xFFB0521C) : Color(value);
+  return value == null ? apPrimarySolid : Color(value);
 }
 
-/// 損益正負對應中性的 teal/orange 語義色；不把損益誤表達為危險狀態。
+/// 損益使用網頁版的抹茶綠與莓果紅，零值使用次要文字色。
 Color plColor(num v, BuildContext context) {
   final semantic = apTokens(context);
   if (v > 0) return semantic.profit;

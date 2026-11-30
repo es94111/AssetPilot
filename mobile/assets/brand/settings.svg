@@ -1,0 +1,5 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiSettingsFlowerIcon) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3.2C13.4 3.2 14.5 4.1 14.8 5.4C16 4.9 17.5 5.3 18.2 6.4C19 7.6 18.7 9.1 17.7 9.9C18.9 10.5 19.6 11.8 19.3 13.2C19 14.5 17.8 15.4 16.5 15.4C16.9 16.7 16.3 18.1 15.1 18.8C13.9 19.4 12.4 19 11.7 17.9C11 19 9.5 19.4 8.3 18.8C7.1 18.1 6.5 16.7 6.9 15.4C5.6 15.4 4.4 14.5 4.1 13.2C3.8 11.8 4.5 10.5 5.7 9.9C4.7 9.1 4.4 7.6 5.2 6.4C5.9 5.3 7.4 4.9 8.6 5.4C8.9 4.1 10.6 3.2 12 3.2Z" fill="#c8b6ff" fill-opacity="0.45" stroke="currentColor" stroke-width="1.7" />
+  <circle cx="11.7" cy="11.5" r="3" fill="#ffd466" stroke="currentColor" stroke-width="1.7" />
+</svg>

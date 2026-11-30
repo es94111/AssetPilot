@@ -1,0 +1,28 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiPilotMascot) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 33C7.5 31 5 26 7 22.5C9.5 24 12.5 25 15 26C10.5 27.5 9.5 29.5 14 33Z" fill="#ffd466" stroke="#4a322c" stroke-width="2" />
+  <path d="M50 33C56.5 31 59 26 57 22.5C54.5 24 51.5 25 49 26C53.5 27.5 54.5 29.5 50 33Z" fill="#ffd466" stroke="#4a322c" stroke-width="2" />
+  <path d="M16 25L13 11.5C12.7 10 14.3 9 15.6 9.8L25 16" fill="#fff8ef" stroke="#4a322c" stroke-width="2.2" />
+  <path d="M16.8 21.5L15.2 13.5L21.5 17.5" fill="#ffc2d4" />
+  <path d="M48 25L51 11.5C51.3 10 49.7 9 48.4 9.8L39 16" fill="#fff8ef" stroke="#4a322c" stroke-width="2.2" />
+  <path d="M47.2 21.5L48.8 13.5L42.5 17.5" fill="#ffc2d4" />
+  <ellipse cx="32" cy="34" rx="19" ry="17" fill="#fff8ef" stroke="#4a322c" stroke-width="2.2" />
+  <path d="M14.5 26.5C21 23 43 23 49.5 26.5" stroke="#8d6154" stroke-width="3.2" />
+  <circle cx="24" cy="24" r="5.5" fill="#9bd4ff" stroke="#4a322c" stroke-width="2" />
+  <circle cx="40" cy="24" r="5.5" fill="#9bd4ff" stroke="#4a322c" stroke-width="2" />
+  <path d="M29.5 24H34.5" stroke="#4a322c" stroke-width="2" />
+  <path d="M22 22L24.2 20.5" stroke="#ffffff" stroke-width="1.6" />
+  <path d="M38 22L40.2 20.5" stroke="#ffffff" stroke-width="1.6" />
+  <circle cx="23.5" cy="35" r="2.2" fill="#4a322c" />
+  <circle cx="40.5" cy="35" r="2.2" fill="#4a322c" />
+  <circle cx="22.8" cy="34.2" r="0.8" fill="#ffffff" />
+  <circle cx="39.8" cy="34.2" r="0.8" fill="#ffffff" />
+  <ellipse cx="19" cy="38.5" rx="3.2" ry="1.8" fill="#ff9ebb" fill-opacity="0.8" />
+  <ellipse cx="45" cy="38.5" rx="3.2" ry="1.8" fill="#ff9ebb" fill-opacity="0.8" />
+  <ellipse cx="32" cy="36.2" rx="1.5" ry="1" fill="#4a322c" />
+  <path d="M28.5 39C29.5 40.8 31.5 40.5 32 38.8C32.5 40.5 34.5 40.8 35.5 39" stroke="#4a322c" stroke-width="1.8" />
+  <circle cx="32" cy="51.5" r="6" fill="#ffd466" stroke="#4a322c" stroke-width="2" />
+  <path d="M32 48.8V54.2M30 50.5L32 52.5L34 50.5" stroke="#4a322c" stroke-width="1.5" />
+  <path d="M9 14L10 11.5L11 14L13.5 15L11 16L10 18.5L9 16L6.5 15Z" fill="#ffd466" />
+  <circle cx="55" cy="15" r="1.5" fill="#ff9ebb" />
+</svg>

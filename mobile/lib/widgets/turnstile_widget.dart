@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -14,6 +16,9 @@ class TurnstileWidget extends StatefulWidget {
   /// Turnstile action，需與後端驗證的 expectedAction 一致（登入為 `login`）。
   final String action;
 
+  final bool compact;
+  final Brightness? brightness;
+
   final ValueChanged<String> onToken;
   final ValueChanged<String>? onError;
 
@@ -24,6 +29,8 @@ class TurnstileWidget extends StatefulWidget {
     required this.onToken,
     this.action = 'login',
     this.onError,
+    this.compact = false,
+    this.brightness,
   });
 
   @override
@@ -41,14 +48,21 @@ class _TurnstileWidgetState extends State<TurnstileWidget> {
       ..setBackgroundColor(Colors.transparent)
       ..addJavaScriptChannel(
         'TurnstileToken',
-        onMessageReceived: (m) => widget.onToken(m.message),
+        onMessageReceived: (m) {
+          if (mounted) widget.onToken(m.message);
+        },
       )
       ..addJavaScriptChannel(
         'TurnstileError',
-        onMessageReceived: (m) => widget.onError?.call(m.message),
+        onMessageReceived: (m) {
+          if (mounted) widget.onError?.call(m.message);
+        },
       )
       ..loadHtmlString(_html, baseUrl: widget.baseUrl);
   }
+
+  String _scriptString(String value) =>
+      jsonEncode(value).replaceAll('<', r'\u003c');
 
   String get _html =>
       '''
@@ -67,8 +81,15 @@ class _TurnstileWidgetState extends State<TurnstileWidget> {
 <script>
   function onTurnstileLoad(){
     turnstile.render('#cf', {
-      sitekey: '${widget.siteKey}',
-      action: '${widget.action}',
+      sitekey: ${_scriptString(widget.siteKey)},
+      action: ${_scriptString(widget.action)},
+      language: 'zh-TW',
+      size: '${widget.compact ? 'compact' : 'normal'}',
+      theme: '${switch (widget.brightness) {
+        Brightness.dark => 'dark',
+        Brightness.light => 'light',
+        null => 'auto',
+      }}',
       callback: function(token){ TurnstileToken.postMessage(token); },
       'error-callback': function(e){ TurnstileError.postMessage('error'); },
       'expired-callback': function(){ TurnstileError.postMessage('expired'); },
@@ -82,7 +103,9 @@ class _TurnstileWidgetState extends State<TurnstileWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Turnstile 標準 widget 約 65px 高；留一點空間給載入與訊息。
-    return SizedBox(height: 80, child: WebViewWidget(controller: _controller));
+    return SizedBox(
+      height: widget.compact ? 152 : 80,
+      child: WebViewWidget(controller: _controller),
+    );
   }
 }

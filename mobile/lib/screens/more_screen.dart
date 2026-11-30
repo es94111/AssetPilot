@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../api_client.dart';
+import '../brand.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -28,9 +29,9 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget destination(IconData icon, String key, Widget Function() buildPage) {
+    Widget destination(Widget icon, String key, Widget Function() buildPage) {
       return ListTile(
-        leading: Icon(icon),
+        leading: icon,
         title: Text(trKey(key)),
         trailing: const Icon(Icons.chevron_right),
         onTap: () =>
@@ -54,22 +55,22 @@ class MoreScreen extends StatelessWidget {
             label: trKey('uxLedgerTools'),
             children: [
               destination(
-                Icons.menu_book_outlined,
+                const ApIcon(ApIconName.ledger),
                 'ledgerSwitchTitle',
                 () => LedgerScreen(onLedgerChanged: onLedgerChanged),
               ),
               destination(
-                Icons.account_balance_wallet_outlined,
+                const ApIcon(ApIconName.bank),
                 'navAccounts',
                 () => AccountsScreen(),
               ),
               destination(
-                Icons.category_outlined,
+                const ApIcon(ApIconName.category),
                 'navCategories',
                 () => CategoriesScreen(),
               ),
               destination(
-                Icons.repeat,
+                const ApIcon(ApIconName.recurring),
                 'navRecurring',
                 () => RecurringScreen(),
               ),
@@ -80,12 +81,12 @@ class MoreScreen extends StatelessWidget {
             label: trKey('uxBudgetsAndReports'),
             children: [
               destination(
-                Icons.savings_outlined,
+                const ApIcon(ApIconName.budget),
                 'mobileLegacyBudgets',
                 () => BudgetsScreen(),
               ),
               destination(
-                Icons.bar_chart_outlined,
+                const ApIcon(ApIconName.report),
                 'navReports',
                 () => ReportsScreen(),
               ),
@@ -96,7 +97,7 @@ class MoreScreen extends StatelessWidget {
             label: trKey('uxSettingsAndHelp'),
             children: [
               destination(
-                Icons.settings_outlined,
+                const ApIcon(ApIconName.settings),
                 'settingsTitle',
                 () => SettingsScreen(onLoggedOut: onLoggedOut),
               ),
@@ -107,7 +108,7 @@ class MoreScreen extends StatelessWidget {
                 onTap: () => OnboardingScreen.show(context),
               ),
               destination(
-                Icons.info_outline,
+                const Icon(Icons.info_outline),
                 'shellVersionInfo',
                 () => ChangelogScreen(),
               ),

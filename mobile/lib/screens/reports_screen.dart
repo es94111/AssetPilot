@@ -77,10 +77,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
-  /// 扇區百分比標籤畫在使用者自訂的分類色上，依亮度選黑或白確保對比。
-  Color _onSliceColor(Color slice) =>
-      slice.computeLuminance() > 0.55 ? const Color(0xFF26221C) : Colors.white;
-
   @override
   Widget build(BuildContext context) {
     final tokens = apTokens(context);
@@ -205,7 +201,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                       radius: 60,
                                       titleStyle: TextStyle(
                                         fontSize: 11,
-                                        color: _onSliceColor(
+                                        color: apChartLabelColor(
                                           parseColor(n.color),
                                         ),
                                         fontWeight: FontWeight.bold,

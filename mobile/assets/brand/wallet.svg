@@ -1,0 +1,8 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiWalletIcon) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="15.5" cy="6.2" r="2.7" fill="#ffd466" stroke="currentColor" stroke-width="1.6" />
+  <rect x="3.5" y="7.5" width="17" height="12.5" rx="3.5" fill="#ffc2d4" fill-opacity="0.4" stroke="currentColor" stroke-width="1.8" />
+  <path d="M14.5 12H20.5V15.5H14.5C13.5 15.5 12.8 14.7 12.8 13.75C12.8 12.8 13.5 12 14.5 12Z" fill="#ffe8a3" stroke="currentColor" stroke-width="1.7" />
+  <circle cx="15.2" cy="13.75" r="0.9" fill="currentColor" />
+  <circle cx="7.8" cy="15.2" r="1" fill="#ff9ebb" fill-opacity="0.85" />
+</svg>

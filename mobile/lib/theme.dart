@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 // ── Design scales (theme-independent) ──────────────────────────
 
@@ -12,13 +13,12 @@ abstract final class ApSpace {
   static const double xxl = 32;
 }
 
-/// 圓角尺度（Warm Console：10 → 12 → 16 → 20px 柔和圓角階梯，
-/// 與 Web `--radius-sm/md/lg` 一致）。
+/// 與 Web 一致的圓角階梯：12、16、20、24 與膠囊。
 abstract final class ApRadius {
-  static const double sm = 10;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 20;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 24;
   static const double pill = 999;
 
   static const BorderRadius rSm = BorderRadius.all(Radius.circular(sm));
@@ -30,8 +30,8 @@ abstract final class ApRadius {
 
 /// 動態時長與曲線。所有動畫一律由此取值，並尊重系統「減少動態」設定。
 abstract final class ApMotion {
-  static const Duration fast = Duration(milliseconds: 120);
-  static const Duration base = Duration(milliseconds: 200);
+  static const Duration fast = Duration(milliseconds: 150);
+  static const Duration base = Duration(milliseconds: 220);
   static const Duration slow = Duration(milliseconds: 320);
   static const Duration stagger = Duration(milliseconds: 40);
 
@@ -51,7 +51,7 @@ bool apReduceMotion(BuildContext context) =>
 /// 補充 [ColorScheme] 讓 income / expense / net / success / warning 等語義色
 /// 在淺色與深色主題各自使用對比度足夠的色階（深色模式為去飽和的 tonal 色，
 /// 不是反色）。金額一律使用語義色，不可任意替換（品牌規範：
-/// 收入松綠、支出磚紅、淨值赭金 —— 見「網站配色風格.md」）。
+/// 收入抹茶綠、支出莓果紅、淨值焦糖金。參照「網站配色風格.md」）。
 @immutable
 class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 收入金額、正向現金流。
@@ -60,10 +60,10 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 支出金額、負向現金流。
   final Color expense;
 
-  /// 股票未實現／已實現損益 — 正（刻意用中性 teal，非危險語義）。
+  /// 股票未實現與已實現損益的正值。
   final Color profit;
 
-  /// 股票損益 — 負（中性 orange，非危險語義）。
+  /// 股票未實現與已實現損益的負值。
   final Color loss;
 
   /// 警告、接近上限的預算。
@@ -81,7 +81,7 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 資訊提示。
   final Color info;
 
-  /// 玻璃卡片邊框（淺色＝實色暖灰線、深色＝暖白/10）。
+  /// 卡片及選單的柔和外框。
   final Color glassBorder;
 
   /// 輸入框、表頭等需要更明顯分隔的邊框。
@@ -90,17 +90,13 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 玻璃卡片上的淡淡品牌染色（低透明度 primary）。
   final Color glassTint;
 
-  /// 卡片陰影基色（搭配 LedgerCard 的兩層陰影使用；暖中性，非藍）。
+  /// 和紙與暖可可卡片的陰影。
   final Color shadow;
 
-  /// 主視覺漸層（Dashboard hero、登入卡）：暖赭 135°。
-  final List<Color> heroGradient;
-
-  /// App 外層柔和漸層（登入、引導頁背景）：暖棉紙／暖夜。
+  /// App 外層的奶霜和紙與暖可可背景。
   final List<Color> pageGradient;
 
-  /// 圖表類別色盤（暖赭為首、接語意色、之後暖色階輪替；
-  /// 與 Web ReportsClient 同組）。
+  /// 類別圖表的主題色盤。
   final List<Color> chartPalette;
 
   const AssetPilotTheme({
@@ -117,72 +113,66 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
     required this.borderStrong,
     required this.glassTint,
     required this.shadow,
-    required this.heroGradient,
     required this.pageGradient,
     required this.chartPalette,
   });
 
   static AssetPilotTheme forBrightness(Brightness brightness) {
-    final isDark = brightness == Brightness.dark;
-    return isDark
-        // 暖夜：暖黑底 + 去飽和的 tonal 亮色，避免純飽和色在暗底上刺眼。
+    return brightness == Brightness.dark
         ? const AssetPilotTheme(
-            income: Color(0xFF6CC29B),
-            expense: Color(0xFFE08279),
-            // 股票 P/L 刻意使用中性 teal/orange，不採用危險語義。
-            profit: Color(0xFF5EEAD4),
-            loss: Color(0xFFFDBA74),
-            warning: Color(0xFFE5B567),
-            stale: Color(0xFF8F857A),
-            net: Color(0xFFD3A35C),
-            success: Color(0xFF6CC29B),
-            info: Color(0xFFD3B083),
-            glassBorder: Color(0x1AECE7DE), // 暖白/10
-            borderStrong: Color(0x29ECE7DE), // 暖白/16
-            glassTint: Color(0x1AE2A377),
-            shadow: Color(0x66000000),
-            heroGradient: [Color(0xFF2A1810), Color(0xFF241712)],
-            pageGradient: [Color(0xFF141210), Color(0xFF1D1A16)],
+            income: Color(0xFF7DD3AE),
+            expense: Color(0xFFF2949E),
+            profit: Color(0xFF7DD3AE),
+            loss: Color(0xFFF2949E),
+            warning: Color(0xFFF0C078),
+            stale: Color(0xFFB5A19D),
+            net: Color(0xFFEAB86E),
+            success: Color(0xFF7DD3AE),
+            info: Color(0xFFF09AB0),
+            glassBorder: Color(0x1CF5EBE8),
+            borderStrong: Color(0xFF4F4046),
+            glassTint: Color(0x26F09AB0),
+            shadow: Color(0x5C0A0507),
+            pageGradient: [Color(0xFF191416), Color(0xFF191416)],
             chartPalette: [
-              Color(0xFFE09A5F),
-              Color(0xFF6CC29B),
-              Color(0xFFD3A35C),
-              Color(0xFFE08279),
-              Color(0xFFD98A4A),
-              Color(0xFF7FA893),
-              Color(0xFFC98A3D),
-              Color(0xFFB96A5C),
-              Color(0xFF97A87B),
-              Color(0xFFBC8455),
+              Color(0xFFF09AB0),
+              Color(0xFF7DD3AE),
+              Color(0xFFEAB86E),
+              Color(0xFFC8B6FF),
+              Color(0xFF82B4F8),
+              Color(0xFFFF9EBB),
+              Color(0xFF98DEC0),
+              Color(0xFFF2949E),
+              Color(0xFFB5D68D),
+              Color(0xFFF5B895),
             ],
           )
         : const AssetPilotTheme(
-            income: Color(0xFF1E6B52),
-            expense: Color(0xFFB3372F),
-            profit: Color(0xFF0F766E),
-            loss: Color(0xFFC2410C),
-            warning: Color(0xFFB45309),
-            stale: Color(0xFFA79C8D),
-            net: Color(0xFF8A5A1F),
-            success: Color(0xFF1E6B52),
-            info: Color(0xFF9A6A2F),
-            glassBorder: Color(0xFFE6DFD3),
-            borderStrong: Color(0xFFD3C9B8),
-            glassTint: Color(0x0FB0521C),
-            shadow: Color(0x0F3C2D1E),
-            heroGradient: [Color(0xFF994215), Color(0xFFB0521C), Color(0xFFD98A4A)],
-            pageGradient: [Color(0xFFF8F5EF), Color(0xFFF4F0E8)],
+            income: Color(0xFF1F6F54),
+            expense: Color(0xFFBD3B4B),
+            profit: Color(0xFF1F6F54),
+            loss: Color(0xFFBD3B4B),
+            warning: Color(0xFF85480D),
+            stale: Color(0xFF786366),
+            net: Color(0xFF8C581A),
+            success: Color(0xFF1F6F54),
+            info: apPrimarySolid,
+            glassBorder: Color(0x1738282B),
+            borderStrong: Color(0xFFDCC5BD),
+            glassTint: Color(0x1ABD3F60),
+            shadow: Color(0x12603842),
+            pageGradient: [Color(0xFFFDF8F3), Color(0xFFF8EFE7)],
             chartPalette: [
-              Color(0xFFB0521C),
-              Color(0xFF1E6B52),
-              Color(0xFF8A5A1F),
-              Color(0xFFB3372F),
-              Color(0xFFD98A4A),
-              Color(0xFF5F8D7A),
-              Color(0xFFC98A3D),
-              Color(0xFF9C4A3A),
-              Color(0xFF7D9464),
-              Color(0xFFA8683A),
+              Color(0xFFBD3F60),
+              Color(0xFF1F6F54),
+              Color(0xFFC97A2B),
+              Color(0xFF7B5EA7),
+              Color(0xFF3D7AB5),
+              Color(0xFFD96B86),
+              Color(0xFF4A9B7F),
+              Color(0xFFB56576),
+              Color(0xFF6D8A4E),
+              Color(0xFFE08E6D),
             ],
           );
   }
@@ -202,7 +192,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
     Color? borderStrong,
     Color? glassTint,
     Color? shadow,
-    List<Color>? heroGradient,
     List<Color>? pageGradient,
     List<Color>? chartPalette,
   }) {
@@ -220,7 +209,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
       borderStrong: borderStrong ?? this.borderStrong,
       glassTint: glassTint ?? this.glassTint,
       shadow: shadow ?? this.shadow,
-      heroGradient: heroGradient ?? this.heroGradient,
       pageGradient: pageGradient ?? this.pageGradient,
       chartPalette: chartPalette ?? this.chartPalette,
     );
@@ -245,11 +233,10 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
       success: Color.lerp(success, other.success, t) ?? success,
       info: Color.lerp(info, other.info, t) ?? info,
       glassBorder: Color.lerp(glassBorder, other.glassBorder, t) ?? glassBorder,
-      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)
-          ?? borderStrong,
+      borderStrong:
+          Color.lerp(borderStrong, other.borderStrong, t) ?? borderStrong,
       glassTint: Color.lerp(glassTint, other.glassTint, t) ?? glassTint,
       shadow: Color.lerp(shadow, other.shadow, t) ?? shadow,
-      heroGradient: lerpList(heroGradient, other.heroGradient),
       pageGradient: lerpList(pageGradient, other.pageGradient),
       chartPalette: lerpList(chartPalette, other.chartPalette),
     );
@@ -265,6 +252,10 @@ AssetPilotTheme apTokens(BuildContext context) =>
 AssetPilotTheme apTokensFor(Brightness brightness) =>
     AssetPilotTheme.forBrightness(brightness);
 
+/// Select contrasting ink for percentage labels on custom category colors.
+Color apChartLabelColor(Color slice) =>
+    slice.computeLuminance() > 0.179 ? Colors.black : Colors.white;
+
 /// 舊版 API 保留（測試與既有程式碼使用）：直接取得該亮度的語義 token。
 @Deprecated('Use apTokensFor instead')
 AssetPilotTheme assetPilotThemeFor(Brightness brightness) =>
@@ -272,9 +263,27 @@ AssetPilotTheme assetPilotThemeFor(Brightness brightness) =>
 
 // ── Typography helpers ────────────────────────────────────────
 
-/// 標題襯線字體（與 Web display 同款）。內含拉丁字形；中文字符自動
-/// fallback 到系統字體，不影響中文排版。
-const String apDisplayFontFamily = 'Fraunces';
+/// 與 Web 共用的字型。繁體中文由系統字型接續。
+const String apDisplayFontFamily = 'Quicksand';
+const String apBodyFontFamily = 'Nunito';
+
+/// 雙主題皆使用莓果色實心主按鈕。
+const apPrimarySolid = Color(0xFFB83D5D);
+
+/// 系統列透明，依 App 主題選用可讀的前景。
+SystemUiOverlayStyle apSystemOverlayStyle(Brightness brightness) {
+  final iconBrightness = brightness == Brightness.dark
+      ? Brightness.light
+      : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: brightness,
+    statusBarIconBrightness: iconBrightness,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: iconBrightness,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 /// 金額／數字樣式：tabular figures 使多位數金額直向對齊、跳動最小。
 /// 規範要求金額與表格數字一律等寬。
@@ -296,103 +305,78 @@ TextStyle apMoneyStyle(
 
 // ── Theme builder ─────────────────────────────────────────────
 
-/// 品牌色板（網站配色風格.md「Warm Console」）：暖赭 Primary #B0521C /
-/// PrimarySolid #A8481A / PrimaryDark #994215；深色模式（暖夜）主色為
-/// 亮赭 #E2A377，實心按鈕維持深赭 #A8481A 配白字。
+/// 奶霜和紙與暖可可夜配色，對應 Web 的 app/globals.css。
 ThemeData buildAssetPilotTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
   final tokens = apTokensFor(brightness);
-
-  // 實心主按鈕底色：雙主題皆為深赭（暗底白字對比 5.16:1）。
-  const primarySolid = Color(0xFFA8481A);
+  final surface = isDark ? const Color(0xFF231C1F) : const Color(0xFFFFFCF8);
+  final primary = isDark ? const Color(0xFFF09AB0) : const Color(0xFFBD3F60);
+  final text = isDark ? const Color(0xFFF5EBE8) : const Color(0xFF38282B);
+  final subtle = isDark ? const Color(0xFF2D2428) : const Color(0xFFF7EDE5);
+  final primaryContainer = isDark
+      ? Color.alphaBlend(tokens.glassTint, surface)
+      : const Color(0xFFFDEEF2);
   final scheme = ColorScheme(
     brightness: brightness,
-    // 暗色模式 primary 用亮赭（文字、連結、圖示），實心按鈕由下方
-    // FilledButtonTheme 覆寫為 primarySolid。
-    primary: isDark ? const Color(0xFFE2A377) : const Color(0xFFB0521C),
-    onPrimary: isDark ? const Color(0xFF2A1810) : Colors.white,
-    primaryContainer: isDark
-        ? const Color(0xFF3A2417)
-        : const Color(0xFFF6E3D3),
-    onPrimaryContainer: isDark
-        ? const Color(0xFFF1D4B8)
-        : const Color(0xFF6E320E),
-    secondary: isDark ? const Color(0xFFD3A35C) : const Color(0xFF8A5A1F),
-    onSecondary: isDark ? const Color(0xFF241712) : Colors.white,
+    primary: primary,
+    onPrimary: isDark ? surface : Colors.white,
+    primaryContainer: primaryContainer,
+    onPrimaryContainer: isDark ? primary : apPrimarySolid,
+    secondary: tokens.net,
+    onSecondary: isDark ? surface : Colors.white,
     secondaryContainer: isDark
-        ? const Color(0xFF2E2312)
-        : const Color(0xFFF1E6CF),
-    onSecondaryContainer: isDark
-        ? const Color(0xFFE7D6B2)
-        : const Color(0xFF59390F),
-    tertiary: isDark ? const Color(0xFF6CC29B) : const Color(0xFF1E6B52),
-    onTertiary: isDark ? const Color(0xFF0D241B) : Colors.white,
+        ? const Color(0xFF2E2417)
+        : const Color(0xFFFCF2DF),
+    onSecondaryContainer: tokens.net,
+    tertiary: tokens.income,
+    onTertiary: isDark ? surface : Colors.white,
     tertiaryContainer: isDark
-        ? const Color(0xFF1C3A2D)
-        : const Color(0xFFD9EDE4),
-    onTertiaryContainer: isDark
-        ? const Color(0xFFC4E8D6)
-        : const Color(0xFF14503D),
-    error: isDark ? const Color(0xFFE08279) : const Color(0xFFB3372F),
-    onError: isDark ? const Color(0xFF3B120E) : Colors.white,
-    errorContainer: isDark
-        ? const Color(0xFF3B1D19)
-        : const Color(0xFFF9E4E1),
-    onErrorContainer: isDark
-        ? const Color(0xFFF3C1BB)
-        : const Color(0xFF8A2B24),
-    // 暖棉紙（亮）：卡片近白 #FFFDF9；暖夜（暗）：暖黑卡片 #1D1A16。
-    surface: isDark ? const Color(0xFF1D1A16) : const Color(0xFFFFFDF9),
-    onSurface: isDark ? const Color(0xFFECE7DE) : const Color(0xFF26221C),
-    surfaceContainerLowest: isDark
-        ? const Color(0xFF181512)
-        : const Color(0xFFFFFDF9),
-    surfaceContainerLow: isDark
-        ? const Color(0xFF191612)
-        : const Color(0xFFF8F5EF),
-    surfaceContainer: isDark
-        ? const Color(0xFF1E1A15)
-        : const Color(0xFFF4F0E8),
-    surfaceContainerHigh: isDark
-        ? const Color(0xFF242019)
-        : const Color(0xFFEFE9DF),
+        ? const Color(0xFF1A2C24)
+        : const Color(0xFFEAF5EE),
+    onTertiaryContainer: tokens.income,
+    error: tokens.expense,
+    onError: isDark ? surface : Colors.white,
+    errorContainer: isDark ? const Color(0xFF311D21) : const Color(0xFFFDEEF0),
+    onErrorContainer: tokens.expense,
+    surface: surface,
+    onSurface: text,
+    surfaceContainerLowest: surface,
+    surfaceContainerLow: tokens.pageGradient.first,
+    surfaceContainer: isDark ? subtle : tokens.pageGradient.last,
+    surfaceContainerHigh: subtle,
     surfaceContainerHighest: isDark
-        ? const Color(0xFF2A251E)
-        : const Color(0xFFEAE3D6),
-    onSurfaceVariant: isDark ? const Color(0xFFB3A99C) : const Color(0xFF6B6157),
-    outline: isDark ? const Color(0xFF4A433A) : const Color(0xFFD3C9B8),
-    outlineVariant: isDark
-        ? const Color(0x1AECE7DE)
-        : const Color(0xFFE6DFD3),
-    inverseSurface: isDark
-        ? const Color(0xFFECE7DE)
-        : const Color(0xFF2C2822),
+        ? const Color(0xFF3D3136)
+        : const Color(0xFFF1E2DA),
+    onSurfaceVariant: isDark
+        ? const Color(0xFFCBB9B5)
+        : const Color(0xFF6B5659),
+    outline: tokens.borderStrong,
+    outlineVariant: isDark ? const Color(0xFF3D3136) : const Color(0xFFEADAD4),
+    inverseSurface: isDark ? const Color(0xFFF5EBE8) : const Color(0xFF38282B),
     onInverseSurface: isDark
-        ? const Color(0xFF26221C)
-        : const Color(0xFFF7F4EE),
-    inversePrimary: isDark ? const Color(0xFFB0521C) : const Color(0xFFE2A377),
+        ? const Color(0xFF38282B)
+        : const Color(0xFFF5EBE8),
+    inversePrimary: isDark ? apPrimarySolid : const Color(0xFFF09AB0),
     shadow: Colors.black,
     scrim: Colors.black,
-    surfaceTint: isDark ? const Color(0xFFE2A377) : const Color(0xFFB0521C),
+    surfaceTint: primary,
   );
 
-  final radiusMd = ApRadius.rMd;
-  final shapeMd = RoundedRectangleBorder(borderRadius: radiusMd);
+  const pillShape = StadiumBorder();
+  const fieldRadius = ApRadius.rSm;
 
   TextStyle titleStyle({double? size, FontWeight? weight}) => TextStyle(
     fontSize: size,
     fontWeight: weight ?? FontWeight.w700,
     color: scheme.onSurface,
     height: 1.25,
-    // 標題套襯線 display 字體；中文字符自動 fallback 系統字。
     fontFamily: apDisplayFontFamily,
   );
 
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: isDark
-        ? const Color(0xFF141210)
-        : const Color(0xFFF7F4EE),
+    scaffoldBackgroundColor: tokens.pageGradient.first,
+    fontFamily: apBodyFontFamily,
     useMaterial3: true,
     extensions: [tokens],
     visualDensity: VisualDensity.standard,
@@ -429,6 +413,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
+      systemOverlayStyle: apSystemOverlayStyle(brightness),
       foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -443,6 +428,25 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
         height: 1.25,
       ),
     ),
+    cardTheme: CardThemeData(
+      color: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: ApRadius.rLg,
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: ApRadius.rXl),
+      titleTextStyle: titleStyle(size: 22),
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: scheme.primary,
+      selectionColor: scheme.primary.withValues(alpha: .22),
+      selectionHandleColor: scheme.primary,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: scheme.surface,
@@ -450,33 +454,31 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
         horizontal: ApSpace.lg,
         vertical: ApSpace.lg,
       ),
-      border: OutlineInputBorder(borderRadius: radiusMd),
+      border: OutlineInputBorder(borderRadius: fieldRadius),
       enabledBorder: OutlineInputBorder(
-        borderRadius: radiusMd,
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: tokens.borderStrong),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: radiusMd,
-        borderSide: const BorderSide(color: primarySolid, width: 2),
+        borderRadius: fieldRadius,
+        borderSide: BorderSide(color: scheme.primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: radiusMd,
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: scheme.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: radiusMd,
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: scheme.error, width: 2),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        // 實心主按鈕：深赭底白字（雙主題一致；暗色模式 primary 文字色
-        // 為亮赭，但實心按鈕依規範維持深赭）。
-        backgroundColor: primarySolid,
+        backgroundColor: apPrimarySolid,
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: shapeMd,
+        shape: pillShape,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
@@ -484,12 +486,8 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: shapeMd,
-        side: BorderSide(
-          color: isDark
-              ? const Color(0x26ECE7DE) // 暖白/15
-              : scheme.outline,
-        ),
+        shape: pillShape,
+        side: BorderSide(color: scheme.outline),
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
@@ -497,7 +495,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: shapeMd,
+        shape: pillShape,
         foregroundColor: scheme.primary,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
@@ -514,7 +512,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       labelStyle: TextStyle(color: scheme.onSurface, fontSize: 12),
       secondaryLabelStyle: TextStyle(color: scheme.onPrimaryContainer),
       side: BorderSide(color: tokens.glassBorder),
-      shape: RoundedRectangleBorder(borderRadius: ApRadius.rSm),
+      shape: pillShape,
       padding: const EdgeInsets.symmetric(
         horizontal: ApSpace.md,
         vertical: ApSpace.xs,
@@ -537,12 +535,12 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? scheme.onPrimary
+            ? Colors.white
             : scheme.outline,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? (isDark ? const Color(0xFFB0521C) : scheme.primary)
+            ? apPrimarySolid
             : scheme.surfaceContainerHighest,
       ),
     ),
@@ -603,15 +601,15 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       circularTrackColor: scheme.surfaceContainerHighest,
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: primarySolid,
+      backgroundColor: apPrimarySolid,
       foregroundColor: Colors.white,
       elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: ApRadius.rMd),
+      shape: pillShape,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: radiusMd),
-        side: BorderSide(color: tokens.glassBorder),
+        shape: pillShape,
+        side: BorderSide(color: scheme.outlineVariant),
         selectedForegroundColor: scheme.onPrimaryContainer,
         selectedBackgroundColor: scheme.primaryContainer,
       ),

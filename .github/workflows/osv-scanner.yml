@@ -10,6 +10,10 @@ on:
     paths:
       - "mobile/pubspec.lock"
       - ".github/workflows/osv-scanner.yml"
+  pull_request:
+    paths:
+      - "mobile/pubspec.lock"
+      - ".github/workflows/osv-scanner.yml"
   schedule:
     - cron: "40 1 * * 1"   # 每週一 09:40 Asia/Taipei
   workflow_dispatch:
@@ -23,11 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run OSV-Scanner
-        # 官方 docker image，CLI 介面穩定；有漏洞時 exit-code 非 0 → CI fail。
-        # 首次太吵可改報告模式：在 docker run 後加 `|| true`。
+        # 有漏洞時以非零狀態結束，讓檢查失敗。
         run: |
-          docker run --rm -v "${{ github.workspace }}:/src" \
-            ghcr.io/google/osv-scanner:latest \
-            --lockfile=/src/mobile/pubspec.lock
+          docker run --rm -v "$GITHUB_WORKSPACE/mobile/pubspec.lock:/src/pubspec.lock:ro" \
+            ghcr.io/google/osv-scanner:v2.7.1 \
+            scan source --lockfile=/src/pubspec.lock

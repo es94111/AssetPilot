@@ -11,7 +11,7 @@ if (!DB_URL) {
   test('apiTokenWebhook（略過：未設定 DATABASE_URL，需搭配 PostgreSQL 執行完整驗證）', () => {});
 } else {
   process.env.API_TOKEN_ENCRYPTION_KEY =
-    process.env.API_TOKEN_ENCRYPTION_KEY || 'test-encryption-key-for-webhook-test';
+    process.env.API_TOKEN_ENCRYPTION_KEY || '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 
   const { initDB, getDB, queryOne, queryAll } = await import('../../lib/db.ts');
   after(() => { getDB().close(); });
@@ -28,6 +28,7 @@ if (!DB_URL) {
   } = await import('../../lib/apiTokenAuth.ts');
   const {
     createWebhookSubscription,
+    decryptWebhookSecret,
     getWebhookSubscription,
     updateWebhookSubscription,
     deleteWebhookSubscription,
@@ -38,6 +39,7 @@ if (!DB_URL) {
     serializeWebhookDelivery,
     serializeWebhookSubscription,
   } = await import('../../lib/webhookHelpers.ts');
+  const { collectSecrets } = await import('../../lib/keyMigration.ts');
   const { buildTransactionEventData } = await import('../../lib/transactionWebhooks.ts');
   const { decryptSecret, hashApiToken: hashToken } = await import('../../lib/apiTokenCore.ts');
 
@@ -194,6 +196,13 @@ if (!DB_URL) {
       const encrypted = String(row?.secret_encrypted);
       assert.match(encrypted, /^[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+$/);
       assert.equal(decryptSecret(encrypted, process.env.API_TOKEN_ENCRYPTION_KEY as string), created.secret);
+      const backup = collectSecrets(
+        [],
+        [{ id: created.subscription.id, secret_encrypted: encrypted }],
+        () => Buffer.alloc(0),
+        decryptWebhookSecret,
+      );
+      assert.deepEqual(backup.webhookSecrets, [{ id: created.subscription.id, secret: created.secret }]);
       assert.equal(String(row?.secret_prefix), created.secret.slice(0, 14));
 
       // 列表／查詢不應回傳明文密鑰

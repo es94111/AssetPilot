@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import dns from 'node:dns';
+import { EventEmitter } from 'node:events';
+import https from 'node:https';
 import test, { after } from 'node:test';
 import {
   MCP_OAUTH_SCOPE,
@@ -171,7 +174,7 @@ test('Client ID Metadata Document 驗證 URL、必填欄位、精確 client_id �
 
 test('OAuth client credentials 支援 Basic、POST 與 public none，且錯誤 secret 會拒絕', async () => {
   const clientId = 'dcr-client';
-  const clientSecret = 'server-issued-client-secret-0123456789';
+  const clientSecret = `ap_mcp_client_secret_${crypto.randomBytes(32).toString('base64url')}`;
   const client = {
     client_id: clientId,
     redirect_uris: ['https://client.example/callback'],
@@ -220,6 +223,24 @@ test('OAuth client credentials 支援 Basic、POST 與 public none，且錯誤 s
   );
 });
 
+test('OAuth client verifier rejects a stored digest of a credential outside the issued format', async () => {
+  const clientId = 'fixture-client';
+  const presented = 'not-an-issued-credential';
+  const client = {
+    client_id: clientId,
+    redirect_uris: ['https://client.example/callback'],
+    token_endpoint_auth_method: 'client_secret_basic' as const,
+    grant_types: ['authorization_code'] as ['authorization_code'],
+    response_types: ['code'] as ['code'],
+    client_name: 'Fixture',
+    scope: MCP_OAUTH_SCOPE,
+    client_secret_hash: crypto.hash('sha256', presented, 'hex'),
+  };
+  assert.equal(await verifyMcpOAuthClientAuthentication(client, {
+    clientId, source: 'post', clientSecret: presented,
+  }, 'https://asset.example/api/oauth/token'), false);
+});
+
 test('private_key_jwt 驗證 RS256、client claims、audience 與 expiry', () => {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const clientId = 'https://chatgpt.com/oauth/example/client.json';
@@ -253,6 +274,57 @@ test('private_key_jwt 驗證 RS256、client claims、audience 與 expiry', () =>
     () => verifyMcpOAuthClientAssertion({ assertion, clientId, audience: 'https://evil.example/token', jwks: { keys: [jwk] }, nowMs }),
     (error: unknown) => error instanceof McpOAuthError && error.code === 'invalid_client'
   );
+});
+
+test('private_key_jwt JWKS request pins a resolved address and preserves the TLS host', async (t) => {
+  const clientId = 'https://oauth-client.example/client.json';
+  t.mock.method(dns.promises, 'lookup', async () => [
+    { address: '2606:4700:4700::1111', family: 6 },
+    { address: '1.1.1.1', family: 4 },
+  ]);
+  const request = t.mock.method(https, 'request', ((options: https.RequestOptions, respond: (response: unknown) => void) => {
+    const fake = Object.assign(new EventEmitter(), {
+      setTimeout: () => fake,
+      end: () => respond({ statusCode: 204, resume() {} }),
+    });
+    return fake;
+  }) as unknown as typeof https.request);
+
+  await assert.rejects(
+    verifyMcpOAuthClientAuthentication({
+      client_id: clientId,
+      redirect_uris: ['https://oauth-client.example/callback'],
+      token_endpoint_auth_method: 'private_key_jwt',
+      token_endpoint_auth_signing_alg: 'RS256',
+      jwks_uri: 'https://oauth-client.example:8443/keys?version=1',
+      grant_types: ['authorization_code'],
+      response_types: ['code'],
+      client_name: 'Example client',
+      scope: MCP_OAUTH_SCOPE,
+    }, {
+      clientId,
+      source: 'private_key_jwt',
+      clientAssertionType: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      clientAssertion: 'test-assertion',
+    }, 'https://asset.example/api/oauth/token'),
+    /Client JWKS endpoint returned HTTP 204/,
+  );
+
+  assert.equal(request.mock.callCount(), 1);
+  const options = request.mock.calls[0].arguments[0] as https.RequestOptions;
+  assert.equal(options.host, '1.1.1.1');
+  assert.equal(options.family, 4);
+  assert.equal(options.port, 8443);
+  assert.equal(options.path, '/keys?version=1');
+  assert.equal(options.servername, 'oauth-client.example');
+  assert.deepEqual(options.headers, {
+    Accept: 'application/json, application/jwk-set+json',
+    Host: 'oauth-client.example:8443',
+    'User-Agent': 'AssetPilot-MCP-OAuth/1.0',
+  });
+  assert.equal(options.rejectUnauthorized, true);
+  assert.equal(typeof options.checkServerIdentity, 'function');
+  assert.equal(options.agent, false);
 });
 
 test('DCR response returns a raw secret without exposing its stored hash', () => {

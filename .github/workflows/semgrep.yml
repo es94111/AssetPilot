@@ -3,6 +3,8 @@ name: Semgrep (SAST)
 on:
   push:
     branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
   schedule:
     # 每週一 02:00 UTC = 10:00 Asia/Taipei
     - cron: "0 2 * * 1"
@@ -17,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     # Semgrep OSS 引擎 + 公開 registry 規則集，私有 repo 免費、不需 SEMGREP_APP_TOKEN
     container:
-      image: semgrep/semgrep
+      image: semgrep/semgrep:1.187.0
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Run Semgrep
         # --error: 有發現就讓 CI 失敗（PR 擋下）；要先觀察可暫時拿掉 --error 改成純報告

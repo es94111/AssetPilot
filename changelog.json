@@ -1,6 +1,30 @@
 {
-  "currentVersion": "6.5.0",
+  "currentVersion": "6.5.1",
   "releases": [
+    {
+      "version": "6.5.1",
+      "date": "2026-11-30",
+      "title": "修復安全檢查並更新專案套件",
+      "type": "fixed",
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "強化 MCP OAuth 的外部中繼資料請求驗證，並更新 Web 安全掃描。"
+        },
+        {
+          "tag": "fixed",
+          "text": "Android 發行版禁止明文網路連線，並收緊桌面小工具接收器權限。"
+        },
+        {
+          "tag": "fixed",
+          "text": "Web 字型改為隨應用程式發布，Docker 建置可在無 Google Fonts 連線時完成。"
+        },
+        {
+          "tag": "improved",
+          "text": "更新 Web、行動版、截圖工具及 GitHub Actions 的相依套件。"
+        }
+      ]
+    },
     {
       "version": "6.5.0",
       "date": "2026-11-30",

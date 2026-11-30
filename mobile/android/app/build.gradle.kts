@@ -84,11 +84,11 @@ flutter {
 
 dependencies {
     // Play Integrity API：登入／註冊時取得裝置/App 完整性 token（classic / nonce 流程）
-    implementation("com.google.android.play:integrity:1.4.0")
+    implementation("com.google.android.play:integrity:1.6.0")
     // 桌面小工具需在 App 關閉後仍定期抓取最新金額；WorkManager 由 Android
     // 依電量與網路狀態批次執行，避免自建常駐服務。
-    implementation("androidx.work:work-runtime-ktx:2.10.2")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20180813")
+    testImplementation("org.json:json:20260814")
 }

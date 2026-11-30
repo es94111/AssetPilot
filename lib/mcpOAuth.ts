@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import dns from 'node:dns';
 import https from 'node:https';
+import net from 'node:net';
+import tls from 'node:tls';
 import {
   MCP_ACCESS_TOKEN_TTL_MS,
   MCP_AUTHORIZATION_CODE_TTL_MS,
@@ -141,12 +143,23 @@ const clientMetadataLoads = new Map<string, Promise<McpOAuthClient>>();
 const clientJwksCache = new Map<string, CachedClientJwks>();
 let lastOAuthPruneAt = 0;
 
-function hashSecret(secret: string): string {
-  return crypto.createHash('sha256').update(secret).digest('hex');
-}
+const OPAQUE_VALUE_BYTES = 32;
 
 function randomOpaqueValue(prefix: string): string {
-  return prefix + crypto.randomBytes(32).toString('base64url');
+  return prefix + crypto.randomBytes(OPAQUE_VALUE_BYTES).toString('base64url');
+}
+
+function hasOpaqueValueFormat(value: string, prefix: string): boolean {
+  // A canonical unpadded encoding of 32 bytes has 43 characters and two zero pad bits.
+  return value.length === prefix.length + 43
+    && value.startsWith(prefix)
+    && /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value.slice(prefix.length));
+}
+
+// These indexed identifiers are server-issued 256-bit random values. A fast
+// deterministic digest supports indexed lookups and preserves issued credentials.
+function digestOpaqueValue(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
 }
 
 function parseJsonArray(value: string | number | null): string[] {
@@ -196,7 +209,7 @@ export function registerMcpOAuthClient(input: unknown): RegisteredMcpOAuthClient
   // clients, keeps the normal `none` flow available, and lets the token
   // endpoint interoperate with those clients without storing plaintext.
   const clientSecret = metadata.token_endpoint_auth_method === 'private_key_jwt' ? '' : randomOpaqueValue(CLIENT_SECRET_PREFIX);
-  const clientSecretHash = clientSecret ? hashSecret(clientSecret) : '';
+  const clientSecretHash = clientSecret ? digestOpaqueValue(clientSecret) : '';
   const clientSecretExpiresAt = 0;
   getDB().run(
     `INSERT INTO mcp_oauth_clients (
@@ -246,11 +259,16 @@ function getStoredMcpOAuthClient(clientId: string): McpOAuthClient | null {
   return row ? clientFromRow(row) : null;
 }
 
-function hashMatches(expectedHash: string | undefined, secret: string | undefined): boolean {
-  if (!expectedHash || !secret) return false;
-  const expected = Buffer.from(expectedHash, 'hex');
-  const actual = crypto.createHash('sha256').update(secret).digest();
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+function verifyIssuedClientSecret(expectedHash: string | undefined, presented: string | undefined): boolean {
+  // DCR generates every stored client secret from the same 256-bit CSPRNG. A
+  // caller can present only the issued format, never set their own password.
+  if (
+    !expectedHash || expectedHash.length !== 64 || !/^[0-9a-f]{64}$/.test(expectedHash)
+    || !presented || !hasOpaqueValueFormat(presented, CLIENT_SECRET_PREFIX)
+  ) {
+    return false;
+  }
+  return crypto.timingSafeEqual(Buffer.from(expectedHash, 'hex'), Buffer.from(digestOpaqueValue(presented), 'hex'));
 }
 
 function parseBase64UrlJson(segment: string, label: string): Record<string, unknown> {
@@ -495,7 +513,7 @@ export async function verifyMcpOAuthClientAuthentication(
   // while still requiring an unguessable server-issued secret.
   const expiresAt = Number(client.client_secret_expires_at) || 0;
   if (expiresAt !== 0 && expiresAt <= Date.now()) return false;
-  return hashMatches(client.client_secret_hash, credentials.clientSecret);
+  return verifyIssuedClientSecret(client.client_secret_hash, credentials.clientSecret);
 }
 
 function cacheMaxAgeMs(cacheControl: string | undefined): number {
@@ -546,11 +564,12 @@ async function fetchPinnedJson(
   accept = 'application/json'
 ): Promise<{ body: unknown; cacheControl?: string }> {
   const url = validatePinnedJsonUrl(value, label);
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
   let addresses: Array<{ address: string; family: number }>;
   let lookupTimer: ReturnType<typeof setTimeout> | undefined;
   try {
     addresses = await Promise.race([
-      dns.promises.lookup(url.hostname, { all: true, verbatim: true }),
+      dns.promises.lookup(hostname, { all: true, verbatim: true }),
       new Promise<never>((_, reject) => {
         lookupTimer = setTimeout(
           () => reject(new McpOAuthError('invalid_client', `${label} hostname resolution timed out`)),
@@ -572,22 +591,22 @@ async function fetchPinnedJson(
 
   return await new Promise((resolve, reject) => {
     const request = https.request(
-      url,
       {
+        protocol: 'https:',
+        // Connect only to the validated address while preserving the original TLS and HTTP identity.
+        host: selected.address,
+        family: selected.family,
+        port: url.port ? Number(url.port) : 443,
+        path: `${url.pathname}${url.search}`,
         method: 'GET',
+        servername: net.isIP(hostname) === 0 ? hostname : undefined,
+        rejectUnauthorized: true,
+        checkServerIdentity: (_servername, certificate) => tls.checkServerIdentity(hostname, certificate),
+        agent: false,
         headers: {
           Accept: accept,
+          Host: url.host,
           'User-Agent': 'AssetPilot-MCP-OAuth/1.0',
-        },
-        // Node 的 Happy Eyeballs（autoSelectFamily）在偵測到雙棧位址時，會以 { all: true }
-        // 呼叫 lookup 並預期回傳位址陣列；只回傳單一位址／family 會讓內部 lookupAndConnectMultiple
-        // 讀到 undefined 而丟出 ERR_INVALID_IP_ADDRESS，導致固定住的 IPv4 選擇形同虛設。
-        lookup: (_hostname, options, callback) => {
-          if (options && typeof options === 'object' && 'all' in options && options.all) {
-            callback(null, [{ address: selected.address, family: selected.family }]);
-            return;
-          }
-          callback(null, selected.address, selected.family);
         },
       },
       (response) => {
@@ -733,7 +752,7 @@ export function issueMcpAuthorizationCode(input: {
       resource, scope, created_at, expires_at, consumed_at
     ) VALUES (?,?,?,?,?,?,?,?,?,?,0)`,
     [
-      hashSecret(code),
+      digestOpaqueValue(code),
       input.userId,
       input.client.client_id,
       input.client.client_name,
@@ -761,7 +780,7 @@ function insertTokenPair(input: {
   allowRefresh: boolean;
 }): McpOAuthTokenResponse & { refreshTokenHash?: string } {
   const accessToken = randomOpaqueValue(ACCESS_TOKEN_PREFIX);
-  const accessHash = hashSecret(accessToken);
+  const accessHash = digestOpaqueValue(accessToken);
   const db = getDB();
 
   db.run(
@@ -790,7 +809,7 @@ function insertTokenPair(input: {
   };
   if (input.allowRefresh) {
     const refreshToken = randomOpaqueValue(REFRESH_TOKEN_PREFIX);
-    const refreshHash = hashSecret(refreshToken);
+    const refreshHash = digestOpaqueValue(refreshToken);
     db.run(
       `INSERT INTO mcp_oauth_tokens (
         token_hash, token_type, family_id, user_id, client_id, client_name, resource,
@@ -824,7 +843,10 @@ export function exchangeMcpAuthorizationCode(input: {
   expectedResource: string;
 }): McpOAuthTokenResponse {
   const canonicalResource = validateMcpResource(input.resource, input.expectedResource);
-  const codeHash = hashSecret(input.code);
+  if (!hasOpaqueValueFormat(input.code, AUTHORIZATION_CODE_PREFIX)) {
+    throw new McpOAuthError('invalid_grant', 'Authorization code is invalid, expired, already used, or bound to another request');
+  }
+  const codeHash = digestOpaqueValue(input.code);
   const db = getDB();
   db.run('BEGIN');
   try {
@@ -910,7 +932,10 @@ export function exchangeMcpRefreshToken(input: {
   }
   const canonicalResource = validateMcpResource(input.resource, input.expectedResource);
   const requestedScopes = parseMcpOAuthScopes(input.scope);
-  const refreshHash = hashSecret(input.refreshToken);
+  if (!hasOpaqueValueFormat(input.refreshToken, REFRESH_TOKEN_PREFIX)) {
+    throw new McpOAuthError('invalid_grant', 'Refresh token is invalid for this client or resource');
+  }
+  const refreshHash = digestOpaqueValue(input.refreshToken);
   const db = getDB();
   db.run('BEGIN');
   let transactionOpen = true;
@@ -986,8 +1011,8 @@ export function exchangeMcpRefreshToken(input: {
 }
 
 export function verifyMcpOAuthAccessToken(token: string, expectedResource: string): VerifyMcpTokenResult | null {
-  if (!token.startsWith(ACCESS_TOKEN_PREFIX)) return null;
-  const tokenHash = hashSecret(token);
+  if (!hasOpaqueValueFormat(token, ACCESS_TOKEN_PREFIX)) return null;
+  const tokenHash = digestOpaqueValue(token);
   const row = queryOne(
     `SELECT t.token_hash, t.token_type, t.family_id, t.user_id, t.client_id, t.client_name,
             t.resource, t.scope, t.expires_at, t.revoked_at, t.replaced_by_hash,
@@ -1025,7 +1050,8 @@ export function verifyMcpOAuthAccessToken(token: string, expectedResource: strin
 }
 
 export function revokeMcpOAuthToken(client: McpOAuthClient, token: string): void {
-  const tokenHash = hashSecret(token);
+  if (!hasOpaqueValueFormat(token, ACCESS_TOKEN_PREFIX) && !hasOpaqueValueFormat(token, REFRESH_TOKEN_PREFIX)) return;
+  const tokenHash = digestOpaqueValue(token);
   const row = queryOne(
     'SELECT family_id, client_id FROM mcp_oauth_tokens WHERE token_hash = ?',
     [tokenHash]

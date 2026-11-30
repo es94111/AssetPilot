@@ -83,7 +83,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/postgres-interval ./
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/split2 ./node_modules/split2
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/xtend ./node_modules/xtend
 # web-push（Web Push 推播，issue #257）以動態 import 延遲載入，Next.js standalone
-# tracing 抓不到這條路徑，需手動複製本體與完整相依閉包（17 個套件，含
+# tracing 抓不到這條路徑，需手動複製本體與完整相依套件（含
 # http_ece 加密實作、jws/jwa/ecdsa-sig-formatter 為 VAPID 簽章、
 # https-proxy-agent 為代理支援）。漏掉任何一個都會在發送時才以 MODULE_NOT_FOUND 失敗。
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/web-push ./node_modules/web-push
@@ -99,6 +99,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/inherits ./node_modu
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/minimalistic-assert ./node_modules/minimalistic-assert
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/safer-buffer ./node_modules/safer-buffer
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/https-proxy-agent ./node_modules/https-proxy-agent
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/proxy-agent-negotiate ./node_modules/proxy-agent-negotiate
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/agent-base ./node_modules/agent-base
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/debug ./node_modules/debug
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/ms ./node_modules/ms

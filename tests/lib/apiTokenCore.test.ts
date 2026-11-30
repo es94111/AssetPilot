@@ -2,7 +2,6 @@
 // 刻意不加 DATABASE_URL 略過守衛：本檔只測 lib/apiTokenCore.ts 的零相依函式，
 // 因此在沒有 PostgreSQL 的環境也能驗證（與 transactionEditRules.test.ts 相同策略）。
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import test from 'node:test';
 import {
   API_TOKEN_PREFIX,
@@ -23,6 +22,7 @@ import {
   parseWebhookEvents,
   validateWebhookUrl,
   encryptSecret,
+  encryptWebhookSecretWithMaster,
   decryptSecret,
   buildSignaturePayload,
   signWebhookPayload,
@@ -34,24 +34,23 @@ import {
 
 const MASTER = 'test-master-secret-for-webhook-encryption';
 
-test('generateApiToken 產生 ap_api_ 前綴的高熵權杖，且每次不同', () => {
+test('generateApiToken 產生 ap_api_ 前綴的 32-byte 亂數權杖，且每次不同', () => {
   const token = generateApiToken();
   assert.ok(token.startsWith(API_TOKEN_PREFIX));
-  assert.ok(token.length > 40);
+  const encoded = token.slice(API_TOKEN_PREFIX.length);
+  const randomBytes = Buffer.from(encoded, 'base64url');
+  assert.equal(randomBytes.length, 32);
+  assert.equal(randomBytes.toString('base64url'), encoded);
   assert.notEqual(token, generateApiToken());
 });
 
-test('hashApiToken 具決定性（可供雜湊索引查找），且不同權杖雜湊不同', () => {
-  const token = generateApiToken();
-  const hash = hashApiToken(token);
-  assert.equal(hashApiToken(token), hash);
-  assert.notEqual(hashApiToken(token), hashApiToken(generateApiToken()));
-  // 雜湊為 sha256 hex，且等於 sha256(明文)（儲存的是雜湊而不是明文）
-  assert.match(hash, /^[0-9a-f]{64}$/);
-  assert.equal(hash, crypto.createHash('sha256').update(token).digest('hex'));
-  // 明文一旦落成雜湊即不可回復：sha256(雜湊) 與雜湊不同，也不會命中任何權杖
-  assert.notEqual(hashApiToken(hash), hash);
-  assert.equal(hashApiToken(hash), hashApiToken(hashApiToken(token)));
+test('hashApiToken 保留現有 SHA-256 索引值，且不同權杖雜湊不同', () => {
+  // 公開測試向量，權杖部分是 0x00 到 0x1f 的位元組序列。
+  const fixture = 'ap_api_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+  const expected = '40f88603d975b6540aa4de1b6074e9b2baa6626f20e2ff4e8a6b3c1a1996973f';
+  assert.equal(hashApiToken(fixture), expected);
+  assert.notEqual(hashApiToken(generateApiToken()), expected);
+  assert.notEqual(hashApiToken(expected), expected);
 });
 
 test('generateWebhookSecret 產生 whsec_ 前綴密鑰', () => {
@@ -153,6 +152,36 @@ test('encryptSecret／decryptSecret 可往返，且密文不含明文', () => {
   assert.equal(decryptSecret(encrypted, MASTER), secret);
   // 同一明文每次加密的密文不同（隨機 IV）
   assert.notEqual(encryptSecret(secret, MASTER), encrypted);
+});
+
+test('decryptSecret 可解密既有的未版本化 Webhook 密文', () => {
+  const fixture = 'AAECAwQFBgcICQoL.NQ0OKt6WJbBD5KRnDEYN4w==.eFCzYHRJnEovI5KGIJXYajP/G2lbMQkAn8HXYfA=';
+  assert.equal(decryptSecret(fixture, 'AssetPilot legacy webhook fixture key'), 'webhook-compatibility-fixture');
+});
+
+test('新 Webhook 拒絕格式不符的主密鑰，既有密文仍可解密', () => {
+  const weakKey = 'old-short-key';
+  const existing = encryptSecret('webhook-fixture', weakKey);
+  assert.throws(
+    () => encryptWebhookSecretWithMaster('webhook-fixture', weakKey),
+    (error: unknown) => error instanceof ApiTokenError && error.code === 'EncryptionKeyInvalid',
+  );
+  // 短十六進位值不得被當成 Base64 重新解讀來通過長度檢查。
+  assert.throws(
+    () => encryptWebhookSecretWithMaster('webhook-fixture', 'a1'.repeat(31)),
+    ApiTokenError,
+  );
+  assert.equal(decryptSecret(existing, weakKey), 'webhook-fixture');
+});
+
+test('新 Webhook 支援十六進位、Base64、Base64URL 與系統自動產生的金鑰格式', () => {
+  const bytes = Buffer.from('000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f', 'hex');
+  const fixtureAutoKey = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzXY';
+  for (const key of [bytes.toString('hex'), bytes.toString('base64'), bytes.toString('base64url'), fixtureAutoKey]) {
+    const payload = encryptWebhookSecretWithMaster('webhook-fixture', key);
+    assert.equal(payload.split('.').length, 3);
+    assert.equal(decryptSecret(payload, key), 'webhook-fixture');
+  }
 });
 
 test('decryptSecret 對錯誤主密鑰或竄改密文拋出錯誤（不可靜默回傳）', () => {

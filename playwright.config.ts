@@ -18,7 +18,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 process.env.DATABASE_URL ||= 'postgres://assetpilot:assetpilot@localhost:5432/assetpilot';
 process.env.JWT_SECRET ||= 'e2e-test-jwt-secret-do-not-use-in-production-0123456789';
-process.env.API_TOKEN_ENCRYPTION_KEY ||= 'e2e-test-api-token-encryption-key-0123456789';
+process.env.API_TOKEN_ENCRYPTION_KEY ||= Buffer.alloc(32).toString('hex');
 
 const PORT = process.env.PORT || '3000';
 const baseURL = process.env.E2E_BASE_URL || `http://localhost:${PORT}`;

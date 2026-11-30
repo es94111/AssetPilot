@@ -214,37 +214,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ThemeMode.system => trKey('settingsAccountThemeSystem'),
   };
 
-  Future<void> _pickLanguage() async {
-    final picked = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(trKey('mobileLegacyAppNotificationAndWebLanguage')),
-        children: [
-          for (final e in appLocaleLabels.entries)
-            ListTile(
-              title: Text(e.value),
-              onTap: () => Navigator.pop(context, e.key),
-            ),
-        ],
-      ),
-    );
-    if (picked == null) return;
-    try {
-      await ApiClient.instance.setLanguage(picked);
-      await setAppLocale(picked);
-      if (mounted) {
-        toast(
-          context,
-          trKey('mobileDynamicLanguageUpdated', {
-            'value': appLocaleLabels[picked] ?? picked,
-          }),
-        );
-      }
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
   void _push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
@@ -319,14 +288,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     trKey('mobileLegacyDefaultAndFrequentlyUsedCurrencies'),
                   ),
                   onTap: () => _push(CurrencySettingsScreen()),
-                ),
-                ListTile(
-                  leading: Icon(Icons.translate),
-                  title: Text(trKey('commonLanguage')),
-                  subtitle: Text(
-                    trKey('mobileLegacyTraditionalChineseEnglish'),
-                  ),
-                  onTap: _pickLanguage,
                 ),
               ],
             ),

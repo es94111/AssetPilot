@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../lib/apiHelpers';
 import { listReconciliationSessions } from '../../../../lib/reconciliationStore';
-import { queryOne } from '../../../../lib/db';
 
 /** GET /api/reconciliation/sessions — 目前帳本的對帳歷史（最新在前）。 */
 export async function GET(request: NextRequest) {
@@ -11,9 +10,6 @@ export async function GET(request: NextRequest) {
   const ledgerId = String((auth as { ledgerId?: string }).ledgerId || '');
   const { searchParams } = new URL(request.url);
   const limit = Number(searchParams.get('limit') || 20);
-
-  const userRow = queryOne("SELECT language FROM user_settings WHERE user_id = ?", [auth.userId]);
-  void userRow;
 
   const sessions = listReconciliationSessions(auth.userId, ledgerId, limit).map((row) => ({
     id: row.id,

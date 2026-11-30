@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 import { Fragment } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import {
@@ -9,7 +10,6 @@ import {
 } from '@/lib/fullMoonInfoBoard';
 import { isFutureMonthIndex } from '@/lib/fullMoonInfoBoardCutoff';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { resolveLocale } from '@/lib/i18n/resolveLocale';
 import { requireServerAuth } from '@/lib/serverAuth';
 
 const toneStyles: Record<BoardTone, { bg: string; text: string; strongBg: string; strongText: string }> = {
@@ -69,7 +69,7 @@ function rowPercent(row: BoardRow, section: BoardSection, total: number, visible
 
 export default async function InfoBoardPage() {
   const user = await requireServerAuth();
-  const locale = await resolveLocale();
+  const locale = DEFAULT_LOCALE;
   const board = await getFullMoonInfoBoardData(user.id);
   const sections = board.sections;
   const assetTotals = monthlyTotals(sections[0]);

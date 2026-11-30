@@ -27,8 +27,7 @@ Future<void> main() async {
   await SentryFlutter.init(
     configureSentry,
     appRunner: () async {
-      await loadAppLocale();
-      initAppLocaleObserver();
+      await clearLegacyAppLocale();
       await loadThemeMode();
       await ApiClient.instance.init();
       // SentryWidget 是 Session Replay 擷取畫面所需的根節點包裝。

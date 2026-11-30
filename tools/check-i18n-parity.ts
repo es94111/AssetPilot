@@ -25,8 +25,12 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const DICT_DIR = path.join(ROOT, 'lib', 'i18n', 'dictionaries');
-const SOURCE_LOCALE = 'zh-TW';
-const LOCALES = ['zh-TW', 'zh-CN', 'en', 'es', 'ar', 'fr', 'hi', 'pt-BR', 'ru', 'ko'];
+const registry = require('../shared/i18n/locales.json') as {
+  sourceLocale: string;
+  locales: Array<{ id: string }>;
+};
+const SOURCE_LOCALE = registry.sourceLocale;
+const LOCALES = registry.locales.map((locale) => locale.id);
 
 // 掃描原始碼的根目錄（相對 ROOT）
 const SCAN_DIRS = ['app', 'components', 'lib'];
@@ -68,7 +72,6 @@ let softWarn = 0;
 
 console.log(`=== i18n 字典對齊（來源：${SOURCE_LOCALE}，共 ${sourceKeys.size} 鍵）===\n`);
 // zh-TW is the canonical source; generate-shared-i18n --check validates its generated output.
-// Print it explicitly so the report accounts for all ten supported locales (source + nine translations).
 console.log(`  ✓ ${SOURCE_LOCALE.padEnd(6)} 來源基準（已由生成輸出檢查驗證）`);
 
 for (const locale of LOCALES) {

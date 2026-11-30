@@ -627,7 +627,7 @@ function PerformanceTrendChart({
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block h-auto w-full min-w-[560px]"
         role="img"
-        aria-label="Performance trend chart"
+        aria-label="投資績效趨勢圖"
       >
         {/* 背景網格線與 Y 軸標籤 */}
         {ticks.map((tick, i) => (

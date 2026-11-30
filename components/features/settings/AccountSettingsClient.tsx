@@ -10,7 +10,6 @@ import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
 
@@ -449,7 +448,6 @@ export default function AccountSettingsClient({
         <div className="divide-y divide-[var(--border)]">
       {/* Language */}
       <div className="py-4">
-        <LanguageSwitcher />
       </div>
 
       {/* Display Name */}

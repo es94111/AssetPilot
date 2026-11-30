@@ -36,9 +36,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL,
-    // 應用程式預設語言為 zh-TW（見 lib/i18n/resolveLocale.ts），且未登入時
-    // 依 Accept-Language 推斷語言；明確指定 locale 讓測試斷言的中文文案
-    // 不受執行環境（CI runner／本機 OS）語言設定影響，結果可重現。
+    // 預設瀏覽器語系用於穩定日期、畫面及截圖測試。
     locale: 'zh-TW',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

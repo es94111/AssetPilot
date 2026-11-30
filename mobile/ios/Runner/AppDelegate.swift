@@ -3,12 +3,25 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    let defaults = UserDefaults.standard
+    if let language = defaults.string(forKey: "assetpilot.appLanguage") {
+      if defaults.stringArray(forKey: "AppleLanguages") == [language] {
+        defaults.removeObject(forKey: "AppleLanguages")
+      }
+      defaults.removeObject(forKey: "assetpilot.appLanguage")
+    }
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     let registry = engineBridge.pluginRegistry
     GeneratedPluginRegistrant.register(with: registry)
     AppGroupChannel.register(with: registry.registrar(forPlugin: "AppGroupChannel"))
     AppleAuthChannel.register(with: registry.registrar(forPlugin: "AppleAuthChannel"))
-    LocaleChannel.register(with: registry.registrar(forPlugin: "LocaleChannel"))
     OfflineFileCryptoChannel.register(with: registry.registrar(forPlugin: "OfflineFileCryptoChannel"))
     WidgetReloadChannel.register(with: registry.registrar(forPlugin: "WidgetReloadChannel"))
     DeepLinkChannel.register(with: registry.registrar(forPlugin: "DeepLinkChannel"))

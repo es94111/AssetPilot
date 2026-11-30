@@ -2,7 +2,6 @@
 
 import { queryAll, queryOne } from './db';
 import { getTranslator } from './i18n/getDictionary';
-import { normalizeLocale } from './i18n/config';
 import * as userTime from './userTime';
 
 function escapeHtml(value) {
@@ -138,8 +137,8 @@ function buildStockSummary(userId) {
   };
 }
 
-export function buildUserStatsReport(userId, freq = 'daily', userTimezone = 'Asia/Taipei', locale = 'zh-TW') {
-  const t = getTranslator(normalizeLocale(locale));
+export function buildUserStatsReport(userId, freq = 'daily', userTimezone = 'Asia/Taipei') {
+  const t = getTranslator();
   const freqKey = freq === 'weekly' ? 'weekly' : freq === 'monthly' ? 'monthly' : 'daily';
   const tz = userTimezone || 'Asia/Taipei';
   const month = userTime.monthInUserTz(tz);
@@ -275,8 +274,8 @@ function changePill(pct, kind, label) {
   return `<span style="font-size:11px;color:${color}">${escapeHtml(label)} ${rounded > 0 ? '+' : ''}${rounded}%</span>`;
 }
 
-export function renderStatsEmailHtml(displayName, email, stats, locale = 'zh-TW') {
-  const t = getTranslator(normalizeLocale(locale));
+export function renderStatsEmailHtml(displayName, email, stats) {
+  const t = getTranslator();
   const name = escapeHtml(displayName || String(email || '').split('@')[0] || t('notifications.fallbackUser'));
   const COLOR_BORDER = '#e2e8f0';
   const COLOR_MUTED = '#64748b';

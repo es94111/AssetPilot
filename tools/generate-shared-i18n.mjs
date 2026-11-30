@@ -438,11 +438,6 @@ function dartLocaleOutput() {
 }
 
 function dartTranslationsOutput(arbs, entries) {
-  const sourceToKey = new Map();
-  for (const entry of entries) {
-    const sourceValue = String(arbs[sourceLocale][entry.key] ?? '');
-    if (!sourceToKey.has(sourceValue)) sourceToKey.set(sourceValue, entry.key);
-  }
   const translationBlocks = locales.map((locale) => {
     const rows = entries.map((entry) => [entry.key, String(arbs[locale.id][entry.key] ?? arbs[sourceLocale][entry.key] ?? '')]);
     return `  ${dartString(locale.id)}: <String, String>${dartMap(rows, 2)},`;
@@ -450,21 +445,13 @@ function dartTranslationsOutput(arbs, entries) {
   const content = [
     generatedHeader('//') + "import 'app_locales.dart';",
     '',
-    `const kSharedSourceToKey = <String, String>${dartMap([...sourceToKey.entries()], 0)};`,
     'const kSharedTranslations = <String, Map<String, String>>{',
     translationBlocks,
     '};',
     '',
-    'String? lookupSharedTranslation(String locale, String source) {',
-    '  final key = kSharedSourceToKey[source];',
-    '  if (key == null) return null;',
-    '  return lookupSharedTranslationByKey(locale, key);',
-    '}',
-    '',
     'String? lookupSharedTranslationByKey(String locale, String key, [Map<String, Object?>? vars]) {',
     '  final normalizedLocale = kSupportedAppLocales.contains(locale) ? locale : kDefaultAppLocale;',
     '  var value = kSharedTranslations[normalizedLocale]?[key] ??',
-    "      kSharedTranslations['en']?[key] ??",
     '      kSharedTranslations[kDefaultAppLocale]?[key];',
     '  if (value == null) return null;',
     '  if (vars != null) {',
@@ -550,6 +537,21 @@ for (const [file, content] of Object.entries(outputs)) {
 }
 
 if (checkOnly) {
+  const localeFiles = [
+    [SHARED_DIR, /^app_.+\.arb$/u, new Set(locales.map((locale) => path.join(SHARED_DIR, `app_${locale.arbLocale}.arb`)))],
+    [WEB_DICT_DIR, /\.ts$/u, new Set(Object.keys(outputs))],
+    [MOBILE_FLUTTER_ARB_DIR, /^app_.+\.arb$/u, new Set(Object.keys(outputs))],
+    [MOBILE_FLUTTER_DIR, /^app_localizations_.+\.dart$/u, new Set(locales.map(({ flutter }) =>
+      path.join(MOBILE_FLUTTER_DIR, `app_localizations_${flutter.languageCode}.dart`)))],
+  ];
+  for (const [dir, pattern, expected] of localeFiles) {
+    for (const name of fs.readdirSync(dir)) {
+      const file = path.join(dir, name);
+      if (!pattern.test(name) || expected.has(file)) continue;
+      console.error(`Unregistered i18n file: ${path.relative(ROOT, file)}`);
+      mismatches += 1;
+    }
+  }
   if (mismatches > 0) process.exit(1);
   console.log('Generated i18n outputs are up to date.');
 } else {

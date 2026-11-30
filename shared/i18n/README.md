@@ -1,16 +1,7 @@
-# Shared i18n
+# 共用繁體中文翻譯
 
-This directory is the single maintained source for Web and Flutter text.
+Web 與 Flutter 共用 `app_zh_Hant_TW.arb` 的固定訊息鍵。顯示語系與原生標籤由
+`locales.json` 定義。更動兩者後，執行 `npm run i18n:generate`。
 
-- `locales.json` registers supported locales and platform-specific tags.
-- `app_*.arb` files contain stable message ids and translated strings.
-- Run `npm run i18n:generate` after editing either file.
-
-Generated outputs include:
-
-- `lib/i18n/dictionaries/*.ts` for the Next.js app.
-- `lib/i18n/generated/config.ts` for Web locale metadata.
-- `mobile/lib/generated/app_locales.dart` and `mobile/lib/generated/shared_translations.dart` for the Flutter compatibility layer.
-- `mobile/lib/generated/l10n/arb/*.arb` for Flutter `gen-l10n`, including generated base fallbacks such as `zh` and `pt` when Flutter requires them.
-
-Do not edit generated i18n outputs by hand.
+產出包括 Web 字典與語系設定、Flutter 的訊息及 `gen-l10n` 資源，以及 Android 的語系宣告。
+Flutter 需要額外的 `zh` 基礎資源，內容與繁體中文來源相同。請修改來源並重新生成。

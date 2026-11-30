@@ -1,7 +1,9 @@
 package com.assetpilot.assetpilot
 
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
+import android.app.LocaleManager
+import android.os.Build
+import android.os.Bundle
+import android.os.LocaleList
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -10,8 +12,19 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "assetpilot/play_integrity"
-    private val localeChannelName = "assetpilot/locale"
     private val widgetChannelName = "assetpilot/widgets"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getSystemService(LocaleManager::class.java)?.let { localeManager ->
+                val locales = localeManager.applicationLocales
+                if (!locales.isEmpty && locales.toLanguageTags() != "zh-Hant-TW") {
+                    localeManager.applicationLocales = LocaleList.forLanguageTags("zh-Hant-TW")
+                }
+            }
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -24,25 +37,6 @@ class MainActivity : FlutterFragmentActivity() {
                     } else {
                         requestIntegrityToken(nonce, result)
                     }
-                }
-                else -> result.notImplemented()
-            }
-        }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, localeChannelName).setMethodCallHandler { call, result ->
-            when (call.method) {
-                // Single source of truth for the app's language. Writes to the
-                // per-app locale store shared with the system "App info →
-                // Language" screen (framework LocaleManager on API 33+,
-                // AppCompat-backed storage below that).
-                "setLocale" -> {
-                    val tag = call.argument<String>("tag")
-                    val locales = if (tag.isNullOrEmpty()) {
-                        LocaleListCompat.getEmptyLocaleList()
-                    } else {
-                        LocaleListCompat.forLanguageTags(tag)
-                    }
-                    AppCompatDelegate.setApplicationLocales(locales)
-                    result.success(null)
                 }
                 else -> result.notImplemented()
             }

@@ -1,6 +1,6 @@
 import {
-  ArrowLeft, ArrowUpRight, ChartLine, Check, CircleCheck, CloudUpload, Copyright,
-  Database, FileText, House, Info, Key, Layers, Mail, MapPin, Minus, Plug,
+  ArrowLeft, ArrowUpRight, ChartLine, CloudUpload, Copyright,
+  Database, FileText, House, Info, Key, Layers, Mail, MapPin, Plug,
   ShieldCheck, TrendingUp, UserCheck
 } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
@@ -8,9 +8,7 @@ import type { ComponentType, SVGProps } from 'react';
 type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string; strokeWidth?: number | string }>;
 
 import externalApisData from '../../lib/external-apis.json';
-import { PublicLanguageSwitcher } from '@/components/i18n/PublicLanguageSwitcher';
 import { getTranslator } from '@/lib/i18n/getDictionary';
-import { resolveLocale } from '@/lib/i18n/resolveLocale';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +16,6 @@ export const dynamic = 'force-dynamic';
 const API_CREDIT_ICONS: Record<string, LucideIcon> = {
   'arrow-left': ArrowLeft,
   'chart-line': ChartLine,
-  'circle-check': CircleCheck,
   'cloud-upload': CloudUpload,
   'copyright': Copyright,
   'database': Database,
@@ -28,6 +25,7 @@ const API_CREDIT_ICONS: Record<string, LucideIcon> = {
   'layers': Layers,
   'mail': Mail,
   'map-pin': MapPin,
+  'plug': Plug,
   'shield-check': ShieldCheck,
   'trending-up': TrendingUp,
   'user-check': UserCheck,
@@ -39,8 +37,7 @@ function ApiCreditIcon({ name, size = 15 }: { name: string; size?: number }) {
 }
 
 export async function generateMetadata() {
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
   return {
     title: t('public.apiCreditsPage.metadataTitle'),
   };
@@ -55,36 +52,22 @@ function getUsageNotes(t: T) {
     { icon: 'map-pin', title: t('public.apiCreditsPage.usageNotes.audit.title'), text: t('public.apiCreditsPage.usageNotes.audit.text') },
     { icon: 'user-check', title: t('public.apiCreditsPage.usageNotes.login.title'), text: t('public.apiCreditsPage.usageNotes.login.text') },
     { icon: 'cloud-upload', title: t('public.apiCreditsPage.usageNotes.backup.title'), text: t('public.apiCreditsPage.usageNotes.backup.text') },
+    { icon: 'mail', title: t('public.apiCreditsPage.usageNotes.email.title'), text: t('public.apiCreditsPage.usageNotes.email.text') },
+    { icon: 'file-text', title: t('public.apiCreditsPage.usageNotes.receipt.title'), text: t('public.apiCreditsPage.usageNotes.receipt.text') },
+    { icon: 'plug', title: t('public.apiCreditsPage.usageNotes.notifications.title'), text: t('public.apiCreditsPage.usageNotes.notifications.text') },
   ];
 }
 
-function getServiceKinds(t: T) {
-  return [
-    { label: t('public.apiCreditsPage.serviceKinds.data'), count: 4, icon: 'database' },
-    { label: t('public.apiCreditsPage.serviceKinds.auth'), count: 2, icon: 'key' },
-    { label: t('public.apiCreditsPage.serviceKinds.email'), count: 2, icon: 'mail' },
-    { label: t('public.apiCreditsPage.serviceKinds.backup'), count: 1, icon: 'cloud-upload' },
-  ];
-}
-
-function translateApiDescription(name: string, fallback: string, t: T) {
-  if (name === 'exchangerate-api.com') return t('public.apiCreditsPage.descriptions.exchangeRate');
-  if (name === 'IPinfo') return t('public.apiCreditsPage.descriptions.ipinfo');
-  if (name.startsWith('TWSE')) return t('public.apiCreditsPage.descriptions.twse');
-  if (name === 'Google Identity Services') return t('public.apiCreditsPage.descriptions.google');
-  if (name.startsWith('SMTP')) return t('public.apiCreditsPage.descriptions.smtp');
-  if (name === 'Resend') return t('public.apiCreditsPage.descriptions.resend');
-  if (name === 'MEGA S4 Object Storage') return t('public.apiCreditsPage.descriptions.mega');
-  return fallback;
-}
+const SERVICE_KINDS = [
+  { id: 'data', icon: 'database' },
+  { id: 'auth', icon: 'key' },
+  { id: 'email', icon: 'mail' },
+  { id: 'backup', icon: 'cloud-upload' },
+] as const;
 
 export default async function ApiCreditsPage() {
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
   const usageNotes = getUsageNotes(t);
-  const serviceKinds = getServiceKinds(t);
-  const freeServices = externalApisData.filter((api) => api.supportsFree).length;
-  const paidServices = externalApisData.filter((api) => api.supportsPaid).length;
   const attributionServices = externalApisData.filter((api) => api.attribution).length;
 
   return (
@@ -102,7 +85,6 @@ export default async function ApiCreditsPage() {
             <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
             {t('public.common.backHome')}
           </a>
-          <PublicLanguageSwitcher compact />
         </div>
       </nav>
 
@@ -121,10 +103,10 @@ export default async function ApiCreditsPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             {[
               { label: t('public.apiCreditsPage.stats.externalServices'), value: externalApisData.length, icon: 'layers' },
-              { label: t('public.apiCreditsPage.stats.freeSupported'), value: freeServices, icon: 'circle-check' },
+
               { label: t('public.apiCreditsPage.stats.attributionRequired'), value: attributionServices, icon: 'copyright' },
             ].map((item) => (
               <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-4 text-center shadow-sm backdrop-blur">
@@ -138,13 +120,13 @@ export default async function ApiCreditsPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-6">
-        <section className="mb-5 grid gap-4 md:grid-cols-3">
-          {serviceKinds.map((kind) => (
-            <div key={kind.label} className="rounded-xl border border-white/10 bg-white/[0.05] p-5 shadow-sm backdrop-blur">
+        <section className="mb-5 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+          {SERVICE_KINDS.map((kind) => (
+            <div key={kind.id} className="rounded-xl border border-white/10 bg-white/[0.05] p-5 shadow-sm backdrop-blur">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold text-slate-400">{kind.label}</p>
-                  <p className="mt-1 text-2xl font-bold text-white">{kind.count}</p>
+                  <p className="text-xs font-semibold text-slate-400">{t(`public.apiCreditsPage.serviceKinds.${kind.id}`)}</p>
+                  <p className="mt-1 text-2xl font-bold text-white">{externalApisData.filter((api) => api.category === kind.id).length}</p>
                 </div>
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-300/10 text-sky-200">
                   <ApiCreditIcon name={kind.icon} />
@@ -168,7 +150,7 @@ export default async function ApiCreditsPage() {
             </span>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {usageNotes.map((note) => (
               <div key={note.title} className="rounded-lg border border-white/10 bg-slate-950/35 p-4">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-sky-300/10 text-sky-200">
@@ -186,7 +168,7 @@ export default async function ApiCreditsPage() {
             <div>
               <h2 className="text-xl font-bold text-white">{t('public.apiCreditsPage.serviceListTitle')}</h2>
               <p className="mt-2 text-sm/7 text-slate-300">
-                {t('public.apiCreditsPage.serviceSummary', { total: externalApisData.length, free: freeServices, paid: paidServices })}
+                {t('public.apiCreditsPage.serviceSummary', { total: externalApisData.length })}
               </p>
             </div>
             <a
@@ -204,7 +186,7 @@ export default async function ApiCreditsPage() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="text-lg font-bold text-white">{api.name}</h3>
-                    <p className="mt-2 text-sm/7 text-slate-300">{translateApiDescription(api.name, api.description, t)}</p>
+                    <p className="mt-2 text-sm/7 text-slate-300">{api.description}</p>
                   </div>
                   <a
                     href={api.url}
@@ -215,17 +197,6 @@ export default async function ApiCreditsPage() {
                     {t('public.apiCreditsPage.officialSite')}
                     <ArrowUpRight size={11} strokeWidth={1.8} aria-hidden="true" />
                   </a>
-                </div>
-
-                <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-300/10 px-2.5 py-1.5 text-emerald-200">
-                    <i className={`fas ${api.supportsFree ? 'check' : 'minus'}`} />
-                    {t('public.apiCreditsPage.freePlan')} {api.supportsFree ? t('public.apiCreditsPage.supported') : t('public.apiCreditsPage.unavailable')}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-300/10 px-2.5 py-1.5 text-sky-200">
-                    <i className={`fas ${api.supportsPaid ? 'check' : 'minus'}`} />
-                    {t('public.apiCreditsPage.paidPlan')} {api.supportsPaid ? t('public.apiCreditsPage.supported') : t('public.apiCreditsPage.unavailable')}
-                  </span>
                 </div>
 
                 {api.attribution && (

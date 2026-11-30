@@ -6,6 +6,7 @@
   "exclude": [
     "node_modules",
     "tests/e2e",
+    "pull-backups",
     "docs/marketing-screenshots",
     "build/standalone"
   ]

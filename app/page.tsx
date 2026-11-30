@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { redirect } from "next/navigation";
-import { PublicLanguageSwitcher } from "@/components/i18n/PublicLanguageSwitcher";
 import { getSession } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/getDictionary";
-import { resolveLocale } from "@/lib/i18n/resolveLocale";
 
 type T = ReturnType<typeof getTranslator>;
 
@@ -38,8 +36,7 @@ const STACK = [
 
 export default async function Home() {
   const session = await getSession();
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
   if (session) redirect("/dashboard");
 
   return (
@@ -51,10 +48,8 @@ export default async function Home() {
             <span><strong>AssetPilot</strong><small>{t("public.home.tagline")}</small></span>
           </Link>
           <div className="home-header-actions">
-            <PublicLanguageSwitcher compact tone="light" />
-            <Link href="/login" className="home-login-link">{t("public.home.login")}</Link>
             <Link href="/login" className="home-button home-button-small">
-              {t("public.home.register")} <ArrowUpRight size={16} aria-hidden="true" />
+              {t("public.home.login")} <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </header>
@@ -72,7 +67,7 @@ export default async function Home() {
               <Link href="/login" className="home-button">
                 {t("public.home.startUsing")} <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <Link href="/login" className="home-text-link">
+              <Link href="#home-setup-title" className="home-text-link">
                 {t("public.home.createFirst")} <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             </div>
@@ -121,13 +116,13 @@ export default async function Home() {
           <div>
             <h2 id="home-setup-title">{t("public.home.quickStartTitle")}</h2>
             <p>{t("public.home.quickStartDescription")}</p>
-            <ul>{["image", "arch", "health", "keys"].map((key) => (
-              <li key={key}>{t(("public.home.quickStartChips." + key) as Parameters<T>[0])}</li>
-            ))}</ul>
+            <a className="home-text-link" href="https://github.com/es94111/AssetPilot#部署教學">
+              {t("public.home.quickStartDocs")} <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
           </div>
           <div className="home-terminal">
-            <div className="home-terminal-bar"><span>docker run</span><span>AssetPilot</span></div>
-            <pre><code>{"docker run -d \\\n  --name assetpilot \\\n  -p 3000:3000 \\\n  -v assetpilot-data:/app/data \\\n  es94111/assetpilot:latest"}</code></pre>
+            <div className="home-terminal-bar"><span>Docker Compose</span><span>AssetPilot</span></div>
+            <pre><code>{"git clone https://github.com/es94111/AssetPilot.git\ncd AssetPilot\nAPP_URL=https://your-domain.example docker compose up -d"}</code></pre>
           </div>
         </section>
 
@@ -138,7 +133,7 @@ export default async function Home() {
 
         <footer className="home-footer">
           <p>{t("public.home.footer")}</p>
-          <nav aria-label="Footer">
+          <nav aria-label="頁尾導覽">
             <Link href="/privacy">{t("public.common.privacy")}</Link>
             <Link href="/terms">{t("public.common.terms")}</Link>
             <Link href="/api-credits">{t("public.common.apiCredits")}</Link>

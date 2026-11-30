@@ -4,7 +4,6 @@ import {
   Power, Scale, Server, Settings, Share2, ShieldCheck, ShieldUser, Target, UserCheck,
 } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
-import { PublicLanguageSwitcher } from '@/components/i18n/PublicLanguageSwitcher';
 
 type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string; strokeWidth?: number | string }>;
 
@@ -87,7 +86,6 @@ export function LegalDocument({ content }: { content: LegalDocumentContent }) {
             AssetPilot
           </a>
           <div className="flex items-center gap-3">
-            <PublicLanguageSwitcher compact tone="light" />
             <a href="/" className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500 px-3.5 py-1.5 text-xs font-medium text-indigo-600 transition hover:bg-indigo-600 hover:text-white dark:text-indigo-400">
               <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
               {content.links.find((link) => link.href === '/')?.label || 'Home'}

@@ -20,10 +20,9 @@
 | 功能 | Android 基準行為 | 來源 | iOS 對應方式 | 狀態 | 驗收重點 |
 | --- | --- | --- | --- | --- | --- |
 | 啟動畫面 | 顯示品牌與載入狀態 | `splash_screen.dart` | 共碼 | 共碼 | 冷啟動不卡死 |
-| 登入頁 | Passkey 為主要入口，另有 Google／LINE | `login_screen.dart` | 共碼 + Apple 按鈕置首位 | 等效 | Apple 登入成功／取消／失敗三種結果 |
+| 登入頁 | Passkey 為主要入口，另有選用的 Google | `login_screen.dart` | 共碼 + Apple 按鈕置首位 | 等效 | Apple 登入成功／取消／失敗三種結果 |
 | Apple 登入 | 無（Android 不提供） | `lib/apple_auth.dart` | `ASAuthorizationAppleIDProvider` → 後端驗證 | 等效 | 首次授權、二次授權、已在其他裝置登入 |
 | Google 登入 | 系統瀏覽器 OAuth + App Link 回呼 | `api_client.dart` | 共碼（系統瀏覽器） | 共碼 | 冷啟動回呼、取消授權 |
-| LINE 登入 | 同上 | `api_client.dart` | 共碼 | 共碼 | 同上 |
 | Passkey 登入 | WebAuthn 平台驗證器 | `api_client.dart` | 共碼（Face ID／Touch ID 走系統） | 等效 | 生物辨識失敗時的錯誤訊息 |
 | 登出 | 清除憑證 | `api_client.dart` `_clearAuth` | 共碼 + 清除 Widget 快照 | 等效 | 登出後 Widget 不殘留金額 |
 | 重新登入 | 從啟動畫面恢復 session | `app.dart` `AuthGate` | 共碼 | 共碼 | 登入過期自動導回登入頁 |
@@ -111,7 +110,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 名稱 | 可修改 | `settings_screen.dart` | 共碼 | 共碼 | — |
 | 主題 | 跟隨系統 | `theme.dart` | 共碼 | 共碼 | 深淺色 |
-| 語言 | 多語系（10 種） | `settings_screen.dart`／`l10n.dart` | 共碼 + iOS 逐 App 語言 | 等效 | `assetpilot/locale` channel 與系統設定一致 |
+| 語言 | 繁體中文 | `l10n.dart` | 共碼 | 等效 | 舊版偏好與其他裝置語言仍使用繁體中文 |
 | 幣別 | 預設顯示幣別 | `settings_screen.dart` | 共碼 | 共碼 | — |
 | 安全設定 | Passkey／登入紀錄 | `security_screens.dart` | 共碼 | 共碼 | — |
 | 既有整合入口 | 通知／API Token 等 | `security_screens.dart` | 共碼 | 共碼 | — |
@@ -136,7 +135,7 @@
 | App Group 快照 | `lib/platform/app_group_store.dart` | 等效 | 兩端欄位一致；僅最小摘要；切換帳本即清除 |
 | WidgetKit 重載 | `lib/platform/widget_snapshot_service.dart` | 等效 | 寫入後請系統重載；失敗不影響主流程 |
 | Widget 金額遮蔽 | `lib/platform/widget_snapshot_service.dart`、設定頁 | 等效 | **預設遮蔽**；使用者可在設定開啟；舊版快照缺欄位也視為遮蔽 |
-| 逐 App 語言 | `ios/Runner/LocaleChannel.swift`、`Info.plist` `CFBundleLocalizations` | 等效 | 與 iOS 設定 App 的語言選擇一致；10 種語系皆宣告 |
+| App 語系 | `Info.plist`、Flutter 語系資源 | 等效 | 固定使用 zh-TW |
 | Keychain 憑證 | `lib/platform/secure_store.dart` | 等效 | iOS 走 Keychain（首次解鎖後可用） |
 | 離線草稿 | `lib/offline/` | 等效 | 見第 12 節 |
 | iOS 登入頁副標 | `lib/screens/login_screen.dart`、`shared/i18n/app_*.arb` | 等效 | 顯示「資產管理 · **iOS** 客戶端」，不沿用 Android 字串 |
@@ -164,7 +163,7 @@
 | --- | --- | --- |
 | 金額精度 | 共碼 | 小數、幣別、月界線與後端一致 |
 | 時區與日期 | 共碼 | 跨時區顯示正確 |
-| 多語系 | 共碼 | 10 種語系皆不退步 |
+| 語系 | 共碼 | 繁體中文介面與格式一致 |
 | 深淺色 | 共碼 | 所有畫面可讀 |
 | 錯誤／空資料／載入 | 共碼 | 各狀態皆有對應畫面 |
 | 返回與鍵盤 | 共碼 | 鍵盤不遮住輸入框 |
@@ -181,11 +180,11 @@
 | Widget 尺寸與金額遮蔽 | **部分定案** | 金額遮蔽已實作且預設開啟；尺寸（僅小／中）已實作 | 尺寸是否再加大型待維護者確認 |
 | 離線草稿的照片處理 | 待決 | 暫行實作保留照片副本、上傳失敗可補傳，且避免重複建立交易；與「僅文字草稿」建議不同 | 維護者 |
 | 草稿保留期限與登出行為 | **部分定案** | 登出前已提示、草稿保留於加密儲存；**保留期限天數**未定 | 維護者 |
-| 語言與上架地區 | 待決 | 10 種語系已宣告；商店上架地區未選 | 維護者 |
+| 語言與上架地區 | 待選上架地區 | 繁體中文 | 維護者 |
 | 個人開發者身份是否適用金融類 App | 待決 | **可能阻擋上架** | 維護者 + 法務 |
 | AGPL-3.0 與 App Store 條款相容性 | 待決 | **可能阻擋上架** | 維護者 + 法務 |
 | 獨立 App 鎖（Face ID／Touch ID） | 不納入首版 | 已在 4.3 排除 | 已定 |
-| `apple-app-site-association` 缺漏 | **待補（阻擋 Universal Links）** | `Runner.entitlements` 已宣告 `applinks:asset.shao.one`，但沒有對應的 AASA 檔，`https://asset.shao.one/…` 不會開啟 App；自訂 scheme 不受影響 | 維護者（見發佈檢查表第 5.3 節） |
+| Universal Links | 待正式站更新後實機驗證 | 已核對關聯檔識別碼與 iOS 簽署封存，關聯路徑為共享帳本邀請 | 維護者 |
 
 ## 15. 本矩陣的證據來源
 
@@ -198,7 +197,7 @@
 | 後端型別檢查 | `npm run typecheck` | 通過 |
 | Apple 身分驗證 | `npm run test:apple-auth` | 通過（10 項） |
 | Apple 連結流程 | `npm run test:apple-link` | 通過（6 項；路由層需 PostgreSQL） |
-| i18n 一致性 | `npm run check:i18n` | 通過（10 種語系、2044 鍵） |
+| 語系一致性 | `npm run check:i18n` | 從共用繁中來源核對 Web 與 Flutter 生成檔 |
 | iOS target 設定 | `cd mobile && ruby tool/setup_ios_targets.rb` | 通過（腳本自我驗證；4 個 target） |
 | iOS 編譯 | `cd mobile && flutter build ios --simulator --debug --no-codesign` | **通過**（Xcode 27.1／iOS 27.1 SDK） |
 | 擴充嵌入 | 檢查 `Runner.app/PlugIns/AssetPilotWidget.appex` | 通過（存在） |

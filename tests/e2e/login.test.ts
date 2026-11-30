@@ -43,3 +43,58 @@ test.describe('login', () => {
     await expect(page.locator('.splash-overlay')).toHaveCount(0);
   });
 });
+
+for (const language of ['en', 'zh-CN']) {
+  test(`public pages use Traditional Chinese with legacy locale ${language}`, async ({ page, baseURL, testUser }) => {
+    await page.context().setExtraHTTPHeaders({ 'Accept-Language': language });
+    await page.context().addCookies([{ name: 'locale', value: language, url: baseURL }]);
+
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
+    await expect(page.getByRole('link', { name: '立即登入' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: '語言' })).toHaveCount(0);
+
+    for (const [link, route] of [
+      ['隱私權政策', '/privacy'],
+      ['服務條款', '/terms'],
+      ['API 使用與授權', '/api-credits'],
+    ]) {
+      await page.getByRole('link', { name: link, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${route}$`));
+      await expect(page.getByRole('heading', { name: link })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
+      await expect(page.getByRole('combobox', { name: '語言' })).toHaveCount(0);
+      if (route === '/api-credits') {
+        await expect(page.getByRole('heading', { name: 'Resend' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /SMTP/ })).toBeVisible();
+        await expect(page.getByText(/ZSend/)).toHaveCount(0);
+      }
+      await page.goBack();
+    }
+  });
+}
+
+test('legacy locale endpoints keep their response and canonicalize supported values', async ({ authedPage, baseURL }) => {
+  for (const route of ['/api/i18n/locale', '/api/account/settings/language']) {
+    const request = authedPage.request;
+    const headers = { Origin: baseURL! };
+    const response = await request.post(route, { data: { locale: 'en' }, headers });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, locale: 'zh-TW' });
+    expect(response.headers()['set-cookie']).toContain('locale=zh-TW');
+
+    const invalid = await request.post(route, { data: { locale: 'ja' }, headers });
+    expect(invalid.status()).toBe(400);
+  }
+});
+
+test('version history requires an authenticated session', async ({ request, authedPage }) => {
+  const stale = await request.get('/api/changelog?local=1', {
+    headers: { Cookie: 'authToken=invalid-session' },
+  });
+  expect(stale.status()).toBe(401);
+
+  const current = await authedPage.request.get('/api/changelog?local=1');
+  expect(current.status()).toBe(200);
+  expect((await current.json()).currentVersion).toMatch(/^\d+\.\d+\.\d+$/);
+});

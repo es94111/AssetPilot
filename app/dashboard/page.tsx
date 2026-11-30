@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -28,7 +29,6 @@ import {
 } from '@/lib/dashboardPreferences';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { resolveLocale } from '@/lib/i18n/resolveLocale';
 import { requireServerAuth } from '@/lib/serverAuth';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';
@@ -119,12 +119,12 @@ function groupCategoryRows(rows: any[], uncategorizedLabel: string) {
 }
 
 export default async function DashboardPage(props: { searchParams: Promise<{ month?: string }> }) {
-  const [user, searchParams, locale] = await Promise.all([
+  const [user, searchParams] = await Promise.all([
     requireServerAuth(),
     props.searchParams,
-    resolveLocale(),
   ]);
-  const t = getTranslator(locale);
+  const locale = DEFAULT_LOCALE;
+  const t = getTranslator();
   const data = await getDashboardData(user, searchParams.month);
   const dashboardMonth = fmtMonth(data.yearMonth, locale);
   const reportsHref = `/finance/reports?${new URLSearchParams({ period: 'custom', ...dashboardMonthRange(data.yearMonth) })}`;

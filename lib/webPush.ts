@@ -13,7 +13,6 @@
 import crypto from 'crypto';
 import { getDB, queryAll, queryOne, saveDB } from './db';
 import { getTranslator } from './i18n/getDictionary';
-import { getUserLanguage } from './i18n/userLanguage';
 import { toIsoUtc } from './userTime';
 import { uid } from './userDefaults';
 import { getVapidKeys, getVapidSubject, isWebPushConfigured } from './webPushConfig';
@@ -575,7 +574,7 @@ export async function dispatchPushEvent(
     return { status: 'skipped_no_subscription', delivered: 0, expired: 0, failed: 0 };
   }
 
-  const t = getTranslator(getUserLanguage(userId));
+  const t = getTranslator();
   const payloadJson = serializePushPayload(buildPushPayload(event, t));
   // Load VAPID/web-push before claiming the durable event key so module/configuration errors
   // cannot leave a success-shaped dedup row without a network delivery attempt.
@@ -630,7 +629,7 @@ export async function sendTestNotification(userId: string): Promise<PushDispatch
   if (!isWebPushConfigured()) {
     return { status: 'failed', delivered: 0, expired: 0, failed: 0, reason: 'Web Push 金鑰未設定' };
   }
-  const t = getTranslator(getUserLanguage(userId));
+  const t = getTranslator();
   const payloadJson = JSON.stringify({
     title: t('notifications.push.test.title'),
     body: t('notifications.push.test.body'),

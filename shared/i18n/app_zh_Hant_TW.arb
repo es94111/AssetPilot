@@ -1496,12 +1496,12 @@
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
   },
-  "publicCommonDatesTerms": "2026 年 6 月 11 日",
+  "publicCommonDatesTerms": "2026 年 11 月 30 日",
   "@publicCommonDatesTerms": {
     "description": "Web path: public.common.dates.terms",
     "x-webPath": "public.common.dates.terms"
   },
-  "publicHomeTagline": "個人財務指揮中心",
+  "publicHomeTagline": "個人資產管理",
   "@publicHomeTagline": {
     "description": "Web path: public.home.tagline",
     "x-webPath": "public.home.tagline"
@@ -1511,37 +1511,32 @@
     "description": "Web path: public.home.login",
     "x-webPath": "public.home.login"
   },
-  "publicHomeRegister": "建立帳號",
-  "@publicHomeRegister": {
-    "description": "Web path: public.home.register",
-    "x-webPath": "public.home.register"
-  },
-  "publicHomeBadge": "自托管、資料加密、AGPL v3",
+  "publicHomeBadge": "自架部署 · AGPL v3 開源",
   "@publicHomeBadge": {
     "description": "Web path: public.home.badge",
     "x-webPath": "public.home.badge"
   },
-  "publicHomeHeadline1": "你的財務指揮中心",
+  "publicHomeHeadline1": "掌握你的財務",
   "@publicHomeHeadline1": {
     "description": "Web path: public.home.headline1",
     "x-webPath": "public.home.headline1"
   },
-  "publicHomeHeadline2": "從首頁就能先看清楚",
+  "publicHomeHeadline2": "把資料留在你管理的伺服器",
   "@publicHomeHeadline2": {
     "description": "Web path: public.home.headline2",
     "x-webPath": "public.home.headline2"
   },
-  "publicHomeLeadBefore": "整合台股投資、收支記帳、預算追蹤、報表分析與資料稽核。所有財務資料以",
+  "publicHomeLeadBefore": "集中整理記帳、預算、投資與報表。加密備份使用 ",
   "@publicHomeLeadBefore": {
     "description": "Web path: public.home.leadBefore",
     "x-webPath": "public.home.leadBefore"
   },
-  "publicHomeLeadStrong": " ChaCha20-Poly1305 ",
+  "publicHomeLeadStrong": "AES-256-GCM",
   "@publicHomeLeadStrong": {
     "description": "Web path: public.home.leadStrong",
     "x-webPath": "public.home.leadStrong"
   },
-  "publicHomeLeadAfter": "加密落地，不綁雲端、不靠訂閱，先理解產品，再決定是否登入。",
+  "publicHomeLeadAfter": " 保護，並可匯出資料留存。",
   "@publicHomeLeadAfter": {
     "description": "Web path: public.home.leadAfter",
     "x-webPath": "public.home.leadAfter"
@@ -1551,7 +1546,7 @@
     "description": "Web path: public.home.startUsing",
     "x-webPath": "public.home.startUsing"
   },
-  "publicHomeCreateFirst": "先建立帳號",
+  "publicHomeCreateFirst": "查看自架步驟",
   "@publicHomeCreateFirst": {
     "description": "Web path: public.home.createFirst",
     "x-webPath": "public.home.createFirst"
@@ -1561,7 +1556,7 @@
     "description": "Web path: public.home.chips.openSource",
     "x-webPath": "public.home.chips.openSource"
   },
-  "publicHomeChipsEncrypted": "本地加密儲存",
+  "publicHomeChipsEncrypted": "支援照片與備份加密",
   "@publicHomeChipsEncrypted": {
     "description": "Web path: public.home.chips.encrypted",
     "x-webPath": "public.home.chips.encrypted"
@@ -1571,7 +1566,7 @@
     "description": "Web path: public.home.chips.noCloudLock",
     "x-webPath": "public.home.chips.noCloudLock"
   },
-  "publicHomeChipsDocker": "Docker 一行部署",
+  "publicHomeChipsDocker": "Docker Compose 部署",
   "@publicHomeChipsDocker": {
     "description": "Web path: public.home.chips.docker",
     "x-webPath": "public.home.chips.docker"
@@ -1596,32 +1591,32 @@
     "description": "Web path: public.home.stats.modules.sublabel",
     "x-webPath": "public.home.stats.modules.sublabel"
   },
-  "publicHomeStatsEncryptionValue": "ChaCha20",
+  "publicHomeStatsEncryptionValue": "AES-256-GCM",
   "@publicHomeStatsEncryptionValue": {
     "description": "Web path: public.home.stats.encryption.value",
     "x-webPath": "public.home.stats.encryption.value"
   },
-  "publicHomeStatsEncryptionLabel": "資料加密",
+  "publicHomeStatsEncryptionLabel": "加密範圍",
   "@publicHomeStatsEncryptionLabel": {
     "description": "Web path: public.home.stats.encryption.label",
     "x-webPath": "public.home.stats.encryption.label"
   },
-  "publicHomeStatsEncryptionSublabel": "Poly1305 AEAD + PBKDF2",
+  "publicHomeStatsEncryptionSublabel": "加密備份、搬遷檔與選用的照片加密",
   "@publicHomeStatsEncryptionSublabel": {
     "description": "Web path: public.home.stats.encryption.sublabel",
     "x-webPath": "public.home.stats.encryption.sublabel"
   },
-  "publicHomeStatsStockSourceValue": "TWSE",
+  "publicHomeStatsStockSourceValue": "TWSE／TPEx",
   "@publicHomeStatsStockSourceValue": {
     "description": "Web path: public.home.stats.stockSource.value",
     "x-webPath": "public.home.stats.stockSource.value"
   },
-  "publicHomeStatsStockSourceLabel": "股價來源",
+  "publicHomeStatsStockSourceLabel": "臺股資料來源",
   "@publicHomeStatsStockSourceLabel": {
     "description": "Web path: public.home.stats.stockSource.label",
     "x-webPath": "public.home.stats.stockSource.label"
   },
-  "publicHomeStatsStockSourceSublabel": "盤中、盤後、備援策略",
+  "publicHomeStatsStockSourceSublabel": "上市櫃股價與除權息資料",
   "@publicHomeStatsStockSourceSublabel": {
     "description": "Web path: public.home.stats.stockSource.sublabel",
     "x-webPath": "public.home.stats.stockSource.sublabel"
@@ -1641,12 +1636,12 @@
     "description": "Web path: public.home.stats.precision.sublabel",
     "x-webPath": "public.home.stats.precision.sublabel"
   },
-  "publicHomePreLoginNote": "未登入也能先了解 AssetPilot 的功能、資料處理方式與部署特性，再選擇登入或建立帳號。",
+  "publicHomePreLoginNote": "整理收支、追蹤投資，也能自行備份和搬移資料。",
   "@publicHomePreLoginNote": {
     "description": "Web path: public.home.preLoginNote",
     "x-webPath": "public.home.preLoginNote"
   },
-  "publicHomeWhyLabel": "Why AssetPilot",
+  "publicHomeWhyLabel": "AssetPilot 功能概要",
   "@publicHomeWhyLabel": {
     "description": "Web path: public.home.whyLabel",
     "x-webPath": "public.home.whyLabel"
@@ -1701,7 +1696,7 @@
     "description": "Web path: public.home.pillars.stocks.tag",
     "x-webPath": "public.home.pillars.stocks.tag"
   },
-  "publicHomePillarsStocksItemsOne": "TWSE 股價查詢與除權息同步",
+  "publicHomePillarsStocksItemsOne": "查詢上市櫃股價及除權息資料",
   "@publicHomePillarsStocksItemsOne": {
     "description": "Web path: public.home.pillars.stocks.items.one",
     "x-webPath": "public.home.pillars.stocks.items.one"
@@ -1731,12 +1726,12 @@
     "description": "Web path: public.home.pillars.security.tag",
     "x-webPath": "public.home.pillars.security.tag"
   },
-  "publicHomePillarsSecurityItemsOne": "ChaCha20-Poly1305 落地加密",
+  "publicHomePillarsSecurityItemsOne": "提供加密備份及搬遷，照片加密可由部署者啟用",
   "@publicHomePillarsSecurityItemsOne": {
     "description": "Web path: public.home.pillars.security.items.one",
     "x-webPath": "public.home.pillars.security.items.one"
   },
-  "publicHomePillarsSecurityItemsTwo": "帳密、Google、Passkey 三種登入",
+  "publicHomePillarsSecurityItemsTwo": "Passkey、Google 登入，iOS 可選用 Apple 登入",
   "@publicHomePillarsSecurityItemsTwo": {
     "description": "Web path: public.home.pillars.security.items.two",
     "x-webPath": "public.home.pillars.security.items.two"
@@ -1746,7 +1741,7 @@
     "description": "Web path: public.home.pillars.security.items.three",
     "x-webPath": "public.home.pillars.security.items.three"
   },
-  "publicHomePillarsSecurityItemsFour": "Rate limit、CSP 與 CSV 防注入保護",
+  "publicHomePillarsSecurityItemsFour": "請求速率限制、內容安全政策與匯出防護",
   "@publicHomePillarsSecurityItemsFour": {
     "description": "Web path: public.home.pillars.security.items.four",
     "x-webPath": "public.home.pillars.security.items.four"
@@ -1756,12 +1751,12 @@
     "description": "Web path: public.home.pillars.selfHosted.title",
     "x-webPath": "public.home.pillars.selfHosted.title"
   },
-  "publicHomePillarsSelfHostedTag": "Self-hosted",
+  "publicHomePillarsSelfHostedTag": "自架部署",
   "@publicHomePillarsSelfHostedTag": {
     "description": "Web path: public.home.pillars.selfHosted.tag",
     "x-webPath": "public.home.pillars.selfHosted.tag"
   },
-  "publicHomePillarsSelfHostedItemsOne": "Docker 一行啟動",
+  "publicHomePillarsSelfHostedItemsOne": "使用 Docker Compose 啟動 PostgreSQL 與應用服務",
   "@publicHomePillarsSelfHostedItemsOne": {
     "description": "Web path: public.home.pillars.selfHosted.items.one",
     "x-webPath": "public.home.pillars.selfHosted.items.one"
@@ -1776,50 +1771,20 @@
     "description": "Web path: public.home.pillars.selfHosted.items.three",
     "x-webPath": "public.home.pillars.selfHosted.items.three"
   },
-  "publicHomePillarsSelfHostedItemsFour": "URL-first 路由，可直接書籤與重整",
+  "publicHomePillarsSelfHostedItemsFour": "支援自有網域與 HTTPS 反向代理",
   "@publicHomePillarsSelfHostedItemsFour": {
     "description": "Web path: public.home.pillars.selfHosted.items.four",
     "x-webPath": "public.home.pillars.selfHosted.items.four"
   },
-  "publicHomeQuickStartLabel": "Quick Start",
-  "@publicHomeQuickStartLabel": {
-    "description": "Web path: public.home.quickStartLabel",
-    "x-webPath": "public.home.quickStartLabel"
-  },
-  "publicHomeQuickStartTitle": "60 秒跑在你自己的伺服器",
+  "publicHomeQuickStartTitle": "在自己的伺服器部署",
   "@publicHomeQuickStartTitle": {
     "description": "Web path: public.home.quickStartTitle",
     "x-webPath": "public.home.quickStartTitle"
   },
-  "publicHomeQuickStartDescription": "使用 Docker 快速啟動，首次執行會自動產生 JWT 與資料庫加密金鑰。支援 amd64、arm64，適合部署在 NAS、VPS 或自己的 Docker 主機上。",
+  "publicHomeQuickStartDescription": "Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。",
   "@publicHomeQuickStartDescription": {
     "description": "Web path: public.home.quickStartDescription",
     "x-webPath": "public.home.quickStartDescription"
-  },
-  "publicHomeQuickStartChipsImage": "約 180 MB 映像",
-  "@publicHomeQuickStartChipsImage": {
-    "description": "Web path: public.home.quickStartChips.image",
-    "x-webPath": "public.home.quickStartChips.image"
-  },
-  "publicHomeQuickStartChipsArch": "amd64 + arm64",
-  "@publicHomeQuickStartChipsArch": {
-    "description": "Web path: public.home.quickStartChips.arch",
-    "x-webPath": "public.home.quickStartChips.arch"
-  },
-  "publicHomeQuickStartChipsHealth": "內建健康檢查",
-  "@publicHomeQuickStartChipsHealth": {
-    "description": "Web path: public.home.quickStartChips.health",
-    "x-webPath": "public.home.quickStartChips.health"
-  },
-  "publicHomeQuickStartChipsKeys": "金鑰首次啟動自動產生",
-  "@publicHomeQuickStartChipsKeys": {
-    "description": "Web path: public.home.quickStartChips.keys",
-    "x-webPath": "public.home.quickStartChips.keys"
-  },
-  "publicHomeTechLabel": "Tech Stack",
-  "@publicHomeTechLabel": {
-    "description": "Web path: public.home.techLabel",
-    "x-webPath": "public.home.techLabel"
   },
   "publicHomeTechTitle": "技術堆疊與公開資訊入口",
   "@publicHomeTechTitle": {
@@ -1831,7 +1796,7 @@
     "description": "Web path: public.home.techDescription",
     "x-webPath": "public.home.techDescription"
   },
-  "publicHomeFooter": "GNU AGPL v3，個人資產管理，自架、自控、自備份。",
+  "publicHomeFooter": "AssetPilot 採用 GNU AGPL v3 授權。",
   "@publicHomeFooter": {
     "description": "Web path: public.home.footer",
     "x-webPath": "public.home.footer"
@@ -1851,7 +1816,7 @@
     "description": "Web path: public.apiCreditsPage.badge",
     "x-webPath": "public.apiCreditsPage.badge"
   },
-  "publicApiCreditsPageDescription": "AssetPilot 僅在功能需要時連線至外部資料來源。這裡列出各項 API 的用途、授權資訊與資料傳送範圍，方便自行部署時確認合規狀態。",
+  "publicApiCreditsPageDescription": "這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。",
   "@publicApiCreditsPageDescription": {
     "description": "Web path: public.apiCreditsPage.description",
     "x-webPath": "public.apiCreditsPage.description"
@@ -1860,11 +1825,6 @@
   "@publicApiCreditsPageStatsExternalServices": {
     "description": "Web path: public.apiCreditsPage.stats.externalServices",
     "x-webPath": "public.apiCreditsPage.stats.externalServices"
-  },
-  "publicApiCreditsPageStatsFreeSupported": "支援免費",
-  "@publicApiCreditsPageStatsFreeSupported": {
-    "description": "Web path: public.apiCreditsPage.stats.freeSupported",
-    "x-webPath": "public.apiCreditsPage.stats.freeSupported"
   },
   "publicApiCreditsPageStatsAttributionRequired": "需標示來源",
   "@publicApiCreditsPageStatsAttributionRequired": {
@@ -1896,7 +1856,7 @@
     "description": "Web path: public.apiCreditsPage.transparencyTitle",
     "x-webPath": "public.apiCreditsPage.transparencyTitle"
   },
-  "publicApiCreditsPageTransparencyText": "下列情境只傳送完成該功能所需的最小資料，不會把你的財務明細交給第三方服務。",
+  "publicApiCreditsPageTransparencyText": "不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。",
   "@publicApiCreditsPageTransparencyText": {
     "description": "Web path: public.apiCreditsPage.transparencyText",
     "x-webPath": "public.apiCreditsPage.transparencyText"
@@ -1916,7 +1876,7 @@
     "description": "Web path: public.apiCreditsPage.usageNotes.fx.text",
     "x-webPath": "public.apiCreditsPage.usageNotes.fx.text"
   },
-  "publicApiCreditsPageUsageNotesStockTitle": "台股資料",
+  "publicApiCreditsPageUsageNotesStockTitle": "股票資料",
   "@publicApiCreditsPageUsageNotesStockTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.stock.title",
     "x-webPath": "public.apiCreditsPage.usageNotes.stock.title"
@@ -1931,7 +1891,7 @@
     "description": "Web path: public.apiCreditsPage.usageNotes.audit.title",
     "x-webPath": "public.apiCreditsPage.usageNotes.audit.title"
   },
-  "publicApiCreditsPageUsageNotesAuditText": "IPinfo 僅用於登入紀錄中的國家資訊顯示。",
+  "publicApiCreditsPageUsageNotesAuditText": "登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。",
   "@publicApiCreditsPageUsageNotesAuditText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.audit.text",
     "x-webPath": "public.apiCreditsPage.usageNotes.audit.text"
@@ -1941,7 +1901,7 @@
     "description": "Web path: public.apiCreditsPage.usageNotes.login.title",
     "x-webPath": "public.apiCreditsPage.usageNotes.login.title"
   },
-  "publicApiCreditsPageUsageNotesLoginText": "僅在您主動登入或綁定帳號時使用 Google 登入。",
+  "publicApiCreditsPageUsageNotesLoginText": "登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。",
   "@publicApiCreditsPageUsageNotesLoginText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.login.text",
     "x-webPath": "public.apiCreditsPage.usageNotes.login.text"
@@ -1951,7 +1911,7 @@
     "description": "Web path: public.apiCreditsPage.usageNotes.backup.title",
     "x-webPath": "public.apiCreditsPage.usageNotes.backup.title"
   },
-  "publicApiCreditsPageUsageNotesBackupText": "MEGA S4 僅在管理員主動上傳備份時接收整檔資料庫檔案。",
+  "publicApiCreditsPageUsageNotesBackupText": "管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。",
   "@publicApiCreditsPageUsageNotesBackupText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.backup.text",
     "x-webPath": "public.apiCreditsPage.usageNotes.backup.text"
@@ -1961,14 +1921,12 @@
     "description": "Web path: public.apiCreditsPage.serviceListTitle",
     "x-webPath": "public.apiCreditsPage.serviceListTitle"
   },
-  "publicApiCreditsPageServiceSummary": "共 {total} 項服務，其中 {free} 項支援免費方案，{paid} 項可使用付費方案。",
+  "publicApiCreditsPageServiceSummary": "此清單共 {total} 項。服務方案與授權條款請查閱各官方網站。",
   "@publicApiCreditsPageServiceSummary": {
     "description": "Web path: public.apiCreditsPage.serviceSummary",
     "x-webPath": "public.apiCreditsPage.serviceSummary",
     "placeholders": {
-      "total": {},
-      "free": {},
-      "paid": {}
+      "total": {}
     }
   },
   "publicApiCreditsPageOfficialSite": "官方網站",
@@ -1976,67 +1934,12 @@
     "description": "Web path: public.apiCreditsPage.officialSite",
     "x-webPath": "public.apiCreditsPage.officialSite"
   },
-  "publicApiCreditsPageFreePlan": "免費方案",
-  "@publicApiCreditsPageFreePlan": {
-    "description": "Web path: public.apiCreditsPage.freePlan",
-    "x-webPath": "public.apiCreditsPage.freePlan"
-  },
-  "publicApiCreditsPagePaidPlan": "付費方案",
-  "@publicApiCreditsPagePaidPlan": {
-    "description": "Web path: public.apiCreditsPage.paidPlan",
-    "x-webPath": "public.apiCreditsPage.paidPlan"
-  },
-  "publicApiCreditsPageSupported": "支援",
-  "@publicApiCreditsPageSupported": {
-    "description": "Web path: public.apiCreditsPage.supported",
-    "x-webPath": "public.apiCreditsPage.supported"
-  },
-  "publicApiCreditsPageUnavailable": "未提供",
-  "@publicApiCreditsPageUnavailable": {
-    "description": "Web path: public.apiCreditsPage.unavailable",
-    "x-webPath": "public.apiCreditsPage.unavailable"
-  },
-  "publicApiCreditsPageDescriptionsExchangeRate": "全球即時匯率（基礎貨幣 TWD）",
-  "@publicApiCreditsPageDescriptionsExchangeRate": {
-    "description": "Web path: public.apiCreditsPage.descriptions.exchangeRate",
-    "x-webPath": "public.apiCreditsPage.descriptions.exchangeRate"
-  },
-  "publicApiCreditsPageDescriptionsIpinfo": "IP 位址地理位置查詢（登入稽核國家欄位）",
-  "@publicApiCreditsPageDescriptionsIpinfo": {
-    "description": "Web path: public.apiCreditsPage.descriptions.ipinfo",
-    "x-webPath": "public.apiCreditsPage.descriptions.ipinfo"
-  },
-  "publicApiCreditsPageDescriptionsTwse": "股票即時報價、除權息資料、股票名稱查詢",
-  "@publicApiCreditsPageDescriptionsTwse": {
-    "description": "Web path: public.apiCreditsPage.descriptions.twse",
-    "x-webPath": "public.apiCreditsPage.descriptions.twse"
-  },
-  "publicApiCreditsPageDescriptionsGoogle": "Google SSO 登入",
-  "@publicApiCreditsPageDescriptionsGoogle": {
-    "description": "Web path: public.apiCreditsPage.descriptions.google",
-    "x-webPath": "public.apiCreditsPage.descriptions.google"
-  },
-  "publicApiCreditsPageDescriptionsSmtp": "Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）",
-  "@publicApiCreditsPageDescriptionsSmtp": {
-    "description": "Web path: public.apiCreditsPage.descriptions.smtp",
-    "x-webPath": "public.apiCreditsPage.descriptions.smtp"
-  },
-  "publicApiCreditsPageDescriptionsResend": "Email 寄送通道（管理員資產統計報表）",
-  "@publicApiCreditsPageDescriptionsResend": {
-    "description": "Web path: public.apiCreditsPage.descriptions.resend",
-    "x-webPath": "public.apiCreditsPage.descriptions.resend"
-  },
-  "publicApiCreditsPageDescriptionsMega": "管理員整檔 PostgreSQL SQL 備份的 S3 相容物件儲存目的地",
-  "@publicApiCreditsPageDescriptionsMega": {
-    "description": "Web path: public.apiCreditsPage.descriptions.mega",
-    "x-webPath": "public.apiCreditsPage.descriptions.mega"
-  },
   "publicAppCallbackReturningTitle": "正在返回 AssetPilot App...",
   "@publicAppCallbackReturningTitle": {
     "description": "Web path: public.appCallback.returningTitle",
     "x-webPath": "public.appCallback.returningTitle"
   },
-  "publicAppCallbackReturningBody": "如果沒有自動返回，請確認已安裝最新版 AssetPilot Android App。",
+  "publicAppCallbackReturningBody": "如果沒有自動返回，請確認已安裝最新版 AssetPilot App。",
   "@publicAppCallbackReturningBody": {
     "description": "Web path: public.appCallback.returningBody",
     "x-webPath": "public.appCallback.returningBody"
@@ -6083,11 +5986,6 @@
     "description": "Mobile compatibility string: 幣別設定",
     "x-webPath": "mobileLegacy.currencySettings"
   },
-  "mobileLegacyAppNotificationAndWebLanguage": "語言（APP、通知與網頁版）",
-  "@mobileLegacyAppNotificationAndWebLanguage": {
-    "description": "Mobile compatibility string: 語言（APP、通知與網頁版）",
-    "x-webPath": "mobileLegacy.appNotificationAndWebLanguage"
-  },
   "mobileLegacyBank": "銀行",
   "@mobileLegacyBank": {
     "description": "Mobile compatibility string: 銀行",
@@ -6273,11 +6171,6 @@
     "description": "Mobile compatibility string: 總資產（換算 TWD）",
     "x-webPath": "mobileLegacy.totalAssetsInTwd"
   },
-  "mobileLegacyTraditionalChineseEnglish": "繁體中文 / English",
-  "@mobileLegacyTraditionalChineseEnglish": {
-    "description": "Mobile compatibility string: 繁體中文 / English",
-    "x-webPath": "mobileLegacy.traditionalChineseEnglish"
-  },
   "mobileLegacyDonTHaveAnAccountSignUp": "還沒有帳號？註冊",
   "@mobileLegacyDonTHaveAnAccountSignUp": {
     "description": "Mobile compatibility string: 還沒有帳號？註冊",
@@ -6453,14 +6346,6 @@
   "@mobileDynamicCreatedAt": {
     "description": "Mobile dynamic message: mobile.dynamic.createdAt",
     "x-webPath": "mobile.dynamic.createdAt",
-    "placeholders": {
-      "value": {}
-    }
-  },
-  "mobileDynamicLanguageUpdated": "已更新語言：{value}",
-  "@mobileDynamicLanguageUpdated": {
-    "description": "Mobile dynamic message: mobile.dynamic.languageUpdated",
-    "x-webPath": "mobile.dynamic.languageUpdated",
     "placeholders": {
       "value": {}
     }
@@ -7869,12 +7754,12 @@
     "description": "Web path: features.offline.pageTitle",
     "x-webPath": "features.offline.pageTitle"
   },
-  "featuresOfflinePageBody": "你的裝置目前沒有網路連線。已快取的頁面仍可開啟；離線新增的交易會在恢復連線後自動同步。",
+  "featuresOfflinePageBody": "請在網路恢復後再開啟其他頁面。如果交易畫面已開啟，可先儲存支援離線的交易，瀏覽器會在恢復連線後同步。",
   "@featuresOfflinePageBody": {
     "description": "Web path: features.offline.pageBody",
     "x-webPath": "features.offline.pageBody"
   },
-  "featuresOfflinePageAction": "前往交易記錄",
+  "featuresOfflinePageAction": "連線後返回交易記錄",
   "@featuresOfflinePageAction": {
     "description": "Web path: features.offline.pageAction",
     "x-webPath": "features.offline.pageAction"
@@ -10963,5 +10848,40 @@
   "@uxExport": {
     "description": "Web path: ux.export",
     "x-webPath": "ux.export"
+  },
+  "publicHomeQuickStartDocs": "完整部署步驟",
+  "@publicHomeQuickStartDocs": {
+    "description": "Web path: public.home.quickStartDocs",
+    "x-webPath": "public.home.quickStartDocs"
+  },
+  "publicApiCreditsPageUsageNotesEmailTitle": "電子郵件",
+  "@publicApiCreditsPageUsageNotesEmailTitle": {
+    "description": "Web path: public.apiCreditsPage.usageNotes.email.title",
+    "x-webPath": "public.apiCreditsPage.usageNotes.email.title"
+  },
+  "publicApiCreditsPageUsageNotesEmailText": "寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。",
+  "@publicApiCreditsPageUsageNotesEmailText": {
+    "description": "Web path: public.apiCreditsPage.usageNotes.email.text",
+    "x-webPath": "public.apiCreditsPage.usageNotes.email.text"
+  },
+  "publicApiCreditsPageUsageNotesReceiptTitle": "收據辨識",
+  "@publicApiCreditsPageUsageNotesReceiptTitle": {
+    "description": "Web path: public.apiCreditsPage.usageNotes.receipt.title",
+    "x-webPath": "public.apiCreditsPage.usageNotes.receipt.title"
+  },
+  "publicApiCreditsPageUsageNotesReceiptText": "由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。",
+  "@publicApiCreditsPageUsageNotesReceiptText": {
+    "description": "Web path: public.apiCreditsPage.usageNotes.receipt.text",
+    "x-webPath": "public.apiCreditsPage.usageNotes.receipt.text"
+  },
+  "publicApiCreditsPageUsageNotesNotificationsTitle": "手機通知辨識",
+  "@publicApiCreditsPageUsageNotesNotificationsTitle": {
+    "description": "Web path: public.apiCreditsPage.usageNotes.notifications.title",
+    "x-webPath": "public.apiCreditsPage.usageNotes.notifications.title"
+  },
+  "publicApiCreditsPageUsageNotesNotificationsText": "啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。",
+  "@publicApiCreditsPageUsageNotesNotificationsText": {
+    "description": "Web path: public.apiCreditsPage.usageNotes.notifications.text",
+    "x-webPath": "public.apiCreditsPage.usageNotes.notifications.text"
   }
 }

@@ -1,10 +1,8 @@
 import { getTranslator } from '@/lib/i18n/getDictionary';
-import { resolveLocale } from '@/lib/i18n/resolveLocale';
 import { AppCallbackStatus } from '@/components/public/AppCallbackStatus';
 
 export default async function MobileGoogleCallbackPage() {
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
 
   return (
     <AppCallbackStatus title={t('public.appCallback.returningTitle')} message={t('public.appCallback.returningBody')}>

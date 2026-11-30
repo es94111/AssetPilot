@@ -5,15 +5,15 @@
 </p>
 
 <p align="center">
-  🏠 <b>自托管</b>、🔒 <b>資料加密</b>的個人資產管理平台（Web + Android App）<br>
-  記帳、預算、台股投資、報表、稽核日誌 — 一站搞定，資料完全掌控在自己手上。
+  自架的開源個人資產管理平台，包含 Web、Android 與 iOS 用戶端。<br>
+  整理收支、預算、臺股與美股投資，並在自有伺服器管理報表、備份和稽核紀錄。
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.3.3-blue" alt="version">
-  <img src="https://img.shields.io/badge/node-%3E%3D24-brightgreen" alt="node">
+  <img src="https://img.shields.io/badge/version-6.4.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
-  <img src="https://img.shields.io/badge/认证-Google%2FApple%2FPasskey-green" alt="auth">
+  <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
   <img src="https://img.shields.io/badge/openapi-3.2.0-6BA539" alt="openapi">
   <img src="https://img.shields.io/badge/docker-ready-2496ED" alt="docker">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="license">
@@ -25,7 +25,7 @@
 
 - [專案優勢](#專案優勢)
 - [螢幕截圖](#螢幕截圖)
-- [快速部屬教學](#部屬教學)
+- [部署教學](#部署教學)
 - [環境變數](#環境變數)
 - [反向代理](#反向代理)
 - [認證機制](#認證機制)
@@ -46,16 +46,16 @@
 | 優勢 | 說明 |
 | ---- | ---- |
 | 🏠 **自架，資料自控** | 帳本存放在你指定的 PostgreSQL。需要異地備份時，可選擇將加密檔上傳至 MEGA S4。 |
-| 🐳 **一鍵 Docker 部部署** | 單行指令啟動；`JWT_SECRET` 等敏感金鑰**首次啟動自動產生**並寫入持久化 Volume，重啟自動讀取，不用手動設定密鑰。 |
-| 📊 **台股深度整合** | 串接 TWSE OpenAPI：即時股價、除權息自動同步、FIFO **全精度逐筆損益**（decimal.js）、定期定額自動順延休市日、下市凍結處理。 |
-| 💱 **多幣別支援** | 串接 exchangerate-api.com 即時匯率，ISO 4217 白名單驗證，台股／美股／外幣一體管理。 |
-| 🔐 **無密碼多重認證** | Google SSO / Apple（支援的 App）/ Passkey（WebAuthn），**不提供本機密碼**——不需要記密碼，也不用怕密碼被盜。 |
-| 🛡️ **安全可審計** | CSP、SRI、CORS 白名單、記憶體內速率限制、路徑遊走偵測、Formula Injection 防護；匯出匯入、備份還原、登入嘗試全部留下稽核軌跡。 |
+| 🐳 **Docker Compose 部署** | 啟動應用程式與 PostgreSQL，並從設定頁建立管理員 Passkey。 |
+| 📊 **台股深度整合** | 串接 TWSE 與櫃買中心查詢股價及同步除權息、FIFO **全精度逐筆損益**（decimal.js）、定期定額自動順延休市日、下市凍結處理。 |
+| 💱 **多幣別支援** | 串接 exchangerate-api.com 查詢匯率，ISO 4217 白名單驗證，台股／美股／外幣一體管理。 |
+| 🔐 **無密碼登入** | 支援 Passkey（WebAuthn）與選用的 Google 登入。支援的 iOS App 可在管理員啟用後使用 Apple 登入。 |
+| 🛡️ **安全可審計** | CSP、CORS 來源控制、記憶體內速率限制、路徑遊走偵測、Formula Injection 防護；匯出匯入、備份還原、登入嘗試全部留下稽核軌跡。 |
 | 🤖 **AI 助理整合** | 支援 **MCP OAuth 2.1**，可將 ChatGPT、Claude 等 AI 工具直接連到你的帳本，讓 AI 幫你記帳；PAT 相容模式與逐憑證寫入權限控制。 |
 | 🧭 **URL-first SPA** | 任何頁面可直連、可書籤、可分享；F5 重整不掉頁；上一頁／下一頁完整還原。 |
 | 📦 **純伺服端 CSV** | 匯出含 UTF-8 BOM + Formula Injection 防護；匯入採 DB transaction 原子化，失敗整批回滾。 |
 | 🌗 **三模式主題** | system / light / dark 跨裝置同步；登入頁無 FOUC 樂觀渲染。 |
-| 📱 **響應式 + PWA + Android App** | 桌機側欄和手機底部導覽採用同一組四個入口；可安裝為 PWA、**離線也能先記帳**（恢復連線自動同步）；另有 Android 原生 App，隨時隨地記帳。 |
+| 📱 **響應式 + PWA + Android App** | 桌機側欄和手機底部導覽採用同一組四個入口；可安裝為 PWA、已載入交易畫面時可離線記帳，恢復連線後同步；另有 Android 原生 App，隨時隨地記帳。 |
 
 ---
 
@@ -75,7 +75,7 @@
   <tr>
     <td align="center" width="25%"><img src="docs/android-dark/zh-TW/05-device-bottom.png" width="200" alt="已實現損益"><br><sub><b>已實現損益</b><br>清楚透明</sub></td>
     <td align="center" width="25%"><img src="docs/android-dark/zh-TW/06-device-bottom.png" width="200" alt="統計報表"><br><sub><b>統計報表</b><br>圖表看懂現金流向</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/07-device-bottom.png" width="200" alt="登入"><br><sub><b>登入</b><br>安全連線，資料加密（Google / Passkey）</sub></td>
+    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/07-device-bottom.png" width="200" alt="登入"><br><sub><b>登入</b><br>使用 Passkey 或已啟用的 Google 帳號</sub></td>
     <td align="center" width="25%"><img src="docs/android-dark/zh-TW/08-no-device.png" width="200" alt="總結"><br><sub><b>一站掌握</b><br>記帳、預算、股票、報表</sub></td>
   </tr>
 </table>
@@ -92,7 +92,7 @@
   <tr>
     <td align="center" width="25%"><img src="docs/android-light/zh-TW/05-device-bottom.png" width="200" alt="已實現損益"><br><sub><b>已實現損益</b><br>清楚透明</sub></td>
     <td align="center" width="25%"><img src="docs/android-light/zh-TW/06-device-bottom.png" width="200" alt="統計報表"><br><sub><b>統計報表</b><br>圖表看懂現金流向</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/07-device-bottom.png" width="200" alt="登入"><br><sub><b>登入</b><br>安全連線，資料加密（Google / Passkey）</sub></td>
+    <td align="center" width="25%"><img src="docs/android-light/zh-TW/07-device-bottom.png" width="200" alt="登入"><br><sub><b>登入</b><br>使用 Passkey 或已啟用的 Google 帳號</sub></td>
     <td align="center" width="25%"><img src="docs/android-light/zh-TW/08-no-device.png" width="200" alt="總結"><br><sub><b>一站掌握</b><br>記帳、預算、股票、報表</sub></td>
   </tr>
 </table>
@@ -109,135 +109,61 @@
   <tr>
     <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/05-device-bottom.png" width="280" alt="已實現損益"><br><sub><b>已實現損益</b><br>清楚透明</sub></td>
     <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/06-device-bottom.png" width="280" alt="統計報表"><br><sub><b>統計報表</b><br>圖表看懂現金流向</sub></td>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/07-device-bottom.png" width="280" alt="登入"><br><sub><b>登入</b><br>安全連線，資料加密（Google / Passkey）</sub></td>
+    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/07-device-bottom.png" width="280" alt="登入"><br><sub><b>登入</b><br>使用 Passkey 或已啟用的 Google 帳號</sub></td>
     <td align="center" width="25%"></td>
   </tr>
 </table>
 
 ---
 
-## 部部署教學
+## 部署教學
 
-> 以下是完整部部署步驟，依你的環境選擇一種方式。**所有方式皆可在一小時內完成上線。**
+AssetPilot 需要 PostgreSQL。建議使用 Docker Compose 啟動應用程式與隨附的 PostgreSQL。若已有 PostgreSQL，應用程式可透過 `DATABASE_URL` 連線。
 
-### 需求
+### Docker Compose
 
-| 需求 | 說明 |
-| ---- | ---- |
-| Docker | Docker 20.10+（或 Podman） |
-| 記憶體 | ≥ 512 MB（建議 1 GB） |
-| 磁碟 | 資料量小，一般家庭 NAS／VPS 皆足夠 |
-| 資料庫 | PostgreSQL（Compose 內建，亦支援外部） |
-
----
-
-### 方式 A：單行 Docker 快速啟動（最簡單）
-
-不需要 PostgreSQL 環境變數也可跑（會以內建 SQLite 相容層啟動；正式建議用 PostgreSQL，見方式 B）。
+安裝 Docker 與 Compose 外掛後，執行：
 
 ```bash
-docker run -d \
-  --name assetpilot \
-  --restart unless-stopped \
-  -p 3000:3000 \
-  -v assetpilot-data:/app/data \
-  es94111/assetpilot:latest
+git clone https://github.com/es94111/AssetPilot.git
+cd AssetPilot
+APP_URL=https://你的網域 docker compose up -d
+docker compose ps
+docker compose exec postgres pg_isready -U assetpilot -d assetpilot
 ```
 
-開啟 **<http://localhost:3000>** 即可使用。`JWT_SECRET` 首次啟動自動產生並寫入 `/app/data/.env`，之後重啟自動讀取。
+請將指令中的 `APP_URL` 換成實際的 HTTPS 網址，依下方指引設定反向代理。Compose 將網站連接埠綁定在主機的 loopback。純本機測試可改用 `ALLOWED_ORIGINS=http://localhost:3000 docker compose up -d`，並以相同的 `localhost` 網址開啟設定頁。正式部署請使用專用的資料庫帳號及密碼，並在 Compose 環境中同時設定 `POSTGRES_PASSWORD` 與相符的 `DATABASE_URL`。
 
-**部部署完成的驗收檢查：**
+### 首次部署與驗收
+
+1. 使用 `docker compose logs assetpilot` 取得一次性初始化憑證，或事先設定 `SETUP_BOOTSTRAP_TOKEN`。
+2. 開啟已設定來源的 `/setup`（純本機測試為 [http://localhost:3000/setup](http://localhost:3000/setup)）。輸入憑證、Email 和顯示名稱，再建立管理員 Passkey。
+3. 完成後從 `/login` 使用 Passkey 登入，確認可進入儀表板。公開的 `/api/health` 可供程序存活探測，資料庫則用上面的 `pg_isready` 配合實際登入確認。
+
+可參閱 [首次部署初始化](#首次部署初始化) 了解憑證有效期與復原選項。首次啟動產生的 `JWT_SECRET` 會寫入應用程式資料目錄的 `.env`。
+
+### 使用既有 PostgreSQL
+
+在 [Compose 設定](docker-compose.yml) 將 `DATABASE_URL` 指向應用容器可連線的 PostgreSQL，保留 `/app/data` 掛載，再啟動應用程式：
 
 ```bash
-docker ps | grep assetpilot          # 狀態為 healthy
-docker exec assetpilot wget -qO- http://localhost:3000/api/config | head   # 回傳 200
+docker compose up -d --no-deps assetpilot
 ```
 
----
+Synology NAS 可在 Container Manager 以相同 Compose 檔建立專案。若用圖形介面逐一新增容器，請在啟動 AssetPilot 前建立可連線的 PostgreSQL 服務，並將連線字串設為應用容器的 `DATABASE_URL`。
 
-### 方式 B：Docker Compose（含 PostgreSQL，建議正式環境）
+### 使用 Node.js 建置
 
-建立 `docker-compose.yml`：
-
-```yaml
-services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: assetpilot-postgres
-    restart: unless-stopped
-    environment:
-      - POSTGRES_DB=assetpilot
-      - POSTGRES_USER=assetpilot
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-assetpilot}
-    volumes:
-      - assetpilot-postgres:/var/lib/postgresql/data
-
-  assetpilot:
-    image: es94111/assetpilot:latest
-    container_name: assetpilot
-    restart: unless-stopped
-    depends_on:
-      - postgres
-    ports:
-      - "3000:3000"
-    volumes:
-      - assetpilot-data:/app/data
-    environment:
-      - PORT=3000
-      - HOSTNAME=0.0.0.0
-      - DATABASE_URL=${DATABASE_URL:-postgres://assetpilot:assetpilot@postgres:5432/assetpilot}
-      - ENV_PATH=/app/data/.env
-      - GOOGLE_CLIENT_ID=          # 選配，設定後啟用 Google 登入
-
-volumes:
-  assetpilot-data:
-    driver: local
-  assetpilot-postgres:
-    driver: local
-```
-
-啟動並驗證：
+需使用 Node.js 24.x。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
 
 ```bash
-docker compose up -d
-docker compose logs -f assetpilot   # 看到 "Ready" 即完成
-```
-
-> 帳號採用「外部服務登入」模式：**第一位完成 Google／Apple 登入的使用者自動成為管理員**，不需要後台手動建帳號。
-
----
-
-### 方式 C：Synology NAS（專用教學）
-
-1. 開啟 **Container Manager → Registry**，搜尋 `es94111/assetpilot` → **下載**。
-2. 到 **Container → 新增**，選擇剛下載的映像，名稱設 `assetpilot`。
-3. **連接埠設定**：本機 `3000` 對應容器 `3000`。
-4. **儲存空間設定**：新增 Volume，掛載 `/app/data`（並可另掛 PostgreSQL 資料）。
-5. **環境變數**：加入 `PORT=3000`、`HOSTNAME=0.0.0.0`，以及選配的 `GOOGLE_CLIENT_ID` 等。
-6. 點擊 **啟動**。
-
-自訂網域請用 **DSM → 控制台 → 登入入口 → 反向代理**，並在自訂標題加入 `X-Forwarded-For: $proxy_add_x_forwarded_for`。
-
----
-
-### 方式 D：Node.js 直接執行（開發／本機）
-
-```bash
-npm install                 # 需 Node.js ≥ 24
-cp .env.example .env        # 依需求編輯（至少設定 DATABASE_URL）
-npm run dev                 # 開發模式
-```
-
-**正式環境（build / start）：**
-
-```bash
+npm ci
+cp .env.example .env
 npm run build
-npm run start
+ALLOWED_ORIGINS=http://localhost:3000 npm start
 ```
 
----
-
-### 6. 反向代理（上 HTTPS，正式必備）
+### 反向代理
 
 AssetPilot 本身不需掛在 HTTPS 後即可運作，但要對外上線（尤其用 Google 登入）強烈建議用反向代理。三種常見選項任選一：
 
@@ -280,12 +206,12 @@ Caddy 自動申請並續期 HTTPS 憑證，最省事。
 <details>
 <summary><b>Cloudflare Tunnel（可配 API Shield）</b></summary>
 
-直接掛 Cloudflare Tunnel 後，可啟用 API Shield → 上傳 `openapi.yaml` 啟用 schema 驗證。
+Cloudflare Tunnel 可作為反向代理。若另用 API Shield 驗證請求，請使用符合其 OpenAPI 3.0 語意的結構。專案提供的 [OpenAPI 3.2 契約](asset_openapi.yaml) 可作為編寫請求驗證結構的參考。[Cloudflare Schema Validation 規格](https://developers.cloudflare.com/api-shield/security/schema-validation/#specifications)
 </details>
 
 ---
 
-### 7. 資料備份 / 還原
+### 資料備份與還原
 
 ```bash
 # 備份應用設定與 SSL 憑證（PostgreSQL 資料請備份 assetpilot-postgres volume）
@@ -303,7 +229,7 @@ PostgreSQL 資料位於資料庫 volume。`assetpilot-data` 保存應用設定�
 
 換機還原時一併準備原有應用金鑰，交易照片檔案需另行備份。從 MEGA S4 取回檔案、伺服器回復副本位置和上傳限制請見[整庫備份與還原手冊](docs/key-rotation-runbooks.md#整庫備份與還原)。
 
-**映像檔資訊**：[`es94111/assetpilot`](https://hub.docker.com/r/es94111/assetpilot) — 支援 `linux/amd64` + `linux/arm64`，基底 `node:24-alpine`，約 180 MB，內建每 30 秒 `/api/config` 健康檢查，以非 root 使用者執行。
+**映像檔資訊**：[`es94111/assetpilot`](https://hub.docker.com/r/es94111/assetpilot) — 支援 `linux/amd64` + `linux/arm64`，可用 `/api/health` 探測程序存活，以非 root 使用者執行。
 
 ---
 
@@ -422,9 +348,9 @@ Keyring 啟用後，可在「管理員設定 → 系統設定 → 金鑰自動�
 
 ## 認證機制
 
-支援三種登入方式，皆可同時啟用。**AssetPilot 不提供本機 Email／密碼登入**——使用者只能透過 Google、Apple、Passkey 等外部或無密碼方式建立帳號；第一位完成外部登入的使用者自動成為管理員。
+Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。支援的 iOS App 也可使用已啟用的 Apple 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
 
-### Passkey-first 首次部署初始化（Setup Wizard）
+### 首次部署初始化
 
 全新實例（使用者數為 0 且尚未初始化）不需設定 Google／Apple OAuth 即可完成首次部署：
 
@@ -439,7 +365,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 ### Google SSO（建議）
 1. 至 [Google Cloud Console](https://console.cloud.google.com/) 建立 OAuth 2.0 用戶端 ID（類型：網頁應用程式）
 2. **已授權 JavaScript 來源**：本機 `http://localhost:3000`、正式 `https://your-domain.com`
-3. **已授權重新導向 URI**：本機 `http://localhost:3000/`、正式 `https://your-domain.com/`（含尾端 `/`）；Android App 另需加入 `https://your-domain.com/app/google-callback`
+3. **已授權重新導向 URI**：本機 `http://localhost:3000/`、正式 `https://your-domain.com/`（含尾端 `/`）；使用行動 App 的 OAuth 回呼時另需加入 `https://your-domain.com/app/google-callback`
 4. 設定 `GOOGLE_CLIENT_ID` 與 `GOOGLE_CLIENT_SECRET` 後啟動
 5. 未設定時 Google 登入按鈕自動隱藏，不影響其他登入方式
 
@@ -482,14 +408,14 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 - 左側帳本選單切換帳戶、分類、交易（含附件／轉帳／還款）、預算、固定收支、CSV 匯入匯出及記帳報表的資料範圍。API 使用 `X-Ledger-Id`；直接開啟附件連結可使用 `ledgerId` query，兩者皆須通過即時成員授權。未指定時仍使用個人帳本。
 - 所有記帳寫入會記錄帳本、操作者 ID／Email／角色及成功、失敗或拒絕結果；擁有者可查閱近期活動。共享帳本的自動固定收支採建立時的帳本時區，viewer 的唯讀請求不會觸發共享帳本自動記帳。
 - **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，必須移交給另一位有效成員。
-- 投資資料、登入憑證、使用者偏好、MCP／API Token 整合、個人資料 bundle 與通知排程仍維持個人範圍；Flutter 本次維持個人帳本。後續範圍見 [投資共享 #280](https://github.com/es94111/AssetPilot/issues/280) 與 [用戶端／整合 #281](https://github.com/es94111/AssetPilot/issues/281)。離線記帳固定送回**建立佇列項目時的帳本**，不會因切換帳本而改變歸屬。
+- Web 與行動 App 可切換已加入的帳本。MCP、API Token 及報表排程可使用已有相應權限的共享帳本；登入憑證、使用者偏好與個人搬遷包仍依帳號管理。離線記帳同步至建立佇列時所選的帳本。
 - 驗證：`npm test` 納入純授權測試；`DATABASE_URL=... npm run test:shared-ledger` 使用 PostgreSQL 與本機 SMTP fixture 驗證真實認證路由、邀請、角色、跨帳本參照及離開／移交／刪除。未設定 DB 時此整合測試明確略過。
 
 ### PWA 與離線記帳
 
 - **可安裝**：附 Web App Manifest 與安裝提示，加到主畫面後以 standalone 模式開啟
 - **離線可用**：Service Worker 快取靜態資源（manifest、圖示、字型、Next chunk），離線時開啟 `/offline` 說明頁；**絕不快取 API 回應或已登入頁面**，避免在共用裝置外洩財務畫面
-- **離線記帳**：離線新增的收支／轉帳存入依登入者分隔的本機佇列（localStorage），恢復連線後自動送出；切換帳號時清除前一位使用者未同步資料，且寫入後會回讀驗證，儲存空間不可用時明確提示而不謊稱已保存
+- **離線記帳**：先載入交易畫面。離線新增的收支／轉帳存入依登入者分隔的本機佇列（localStorage），恢復連線後自動送出；切換帳號時清除前一位使用者未同步資料，且寫入後會回讀驗證，儲存空間不可用時明確提示而不謊稱已保存
 - **同步衝突策略**：每筆離線交易帶 client 產生的 `clientRef`，伺服器以 `(user_id, client_ref)` 唯一索引去重——重送不產生重複交易（伺服器為最後寫入權威）；可重試錯誤（離線／5xx／429）以指數退避重試，不可重試錯誤（4xx 驗證失敗）標記失敗並提示使用者選擇「重試」或「捨棄」
 
 ### 股票投資
@@ -511,7 +437,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 ### AI 助理整合（MCP）
 
 - **MCP OAuth 2.1**：在 ChatGPT、Claude 等工具輸入 `https://<你的網域>/api/mcp`，透過瀏覽器登入 AssetPilot、確認權限並完成連線；完整支援 PKCE S256、rotating refresh token
-- **AI 記帳寫入**（可選）：AI 可透過 `create_transaction` 新增交易、`update_transaction_note` 更新備註；僅能新增／改備註，無法修改或刪除既有資料
+- **AI 記帳寫入**（可選）：在個別憑證開啟允許建立後，AI 可使用 `create_transaction` 或 `create_credit_card_repayment`。開啟允許更新備註則可使用 `update_transaction_note`。工具沒有刪除權限。
 - **逐憑證權限**：寫入能力預設關閉，於「設定 → MCP 連線」逐憑證開關
 - **AI 標記與還原**：交易列表為 AI 建立的交易顯示徽章，可一鍵還原
 
@@ -565,9 +491,9 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### 首次使用
 
-1. 開啟 `http://localhost:3000` → 選擇 **Google** 或 **Passkey** 登入
-2. **第一位完成外部登入的使用者自動成為管理員**
-3. 系統自動建立預設分類（食、衣、住、行…）與預設帳戶（現金、銀行帳戶）
+1. 全新實例請依 [首次部署初始化](#首次部署初始化) 建立管理員 Passkey。
+2. 使用此 Passkey 登入，並在設定選擇需要的第三方登入整合。
+3. 系統會初始化個人帳本的預設分類及帳戶。
 
 ### URL 直連
 
@@ -606,12 +532,12 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 | 機制 | 說明 |
 | ---- | ---- |
 | 整庫備份加密 | AES-256-GCM，使用 scrypt 從備份密語衍生金鑰 |
-| 身份驗證 | 僅接受 Google、Apple、Passkey 等外部／無密碼方式；不建立本機密碼 |
-| XSS 防護 | 所有使用者輸入經 `escHtml()` 跳脫後才插入 DOM |
+| 登入 | Passkey、Google 及支援平台的 Apple 登入 |
+| 內容輸出 | Web 介面使用 React 文字轉義，匯出與寄信各自處理輸出格式 |
 | 安全標頭 | HSTS、X-Content-Type-Options、Referrer-Policy |
 | CSP | 限制 inline script 與外部資源來源；`worker-src 'self'`／`manifest-src 'self'` 供 PWA 使用 |
 | Service Worker | 僅快取公開靜態資源；不快取 API 回應與已登入頁面 |
-| 速率限制 | 登入／Passkey 端點每 IP 每 15 分鐘最多 20 次；公開頁面每分鐘最多 120 次 |
+| 速率限制 | 登入、Passkey 與部分公開 API 依端點設定請求上限 |
 | OAuth 防 CSRF | Google／Apple 使用一次性 state 與交易綁定 |
 | MCP OAuth 2.1 | PKCE S256、精確 redirect URI、short-lived token、refresh rotation、token 僅存 SHA-256 |
 | API Token | 明文僅回傳一次、僅存 SHA-256 雜湊、逐 Token scope、停用帳號立即失效 |
@@ -628,35 +554,27 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 | 服務 | 用途 |
 | ---- | ---- |
-| TWSE OpenAPI | 台股即時股價、收盤、除權息 |
-| exchangerate-api.com | 全球即時匯率（基礎 TWD） |
-| Google Identity Services | Google SSO 登入 |
-| IPinfo Lite | IP 國家查詢（合規授權字樣固定顯示於 API 使用頁） |
+| TWSE OpenAPI、TPEx | 臺股股價及相關公開市場資料 |
+| Yahoo Finance | 美股報價及股利資料 |
+| exchangerate-api.com | 公開匯率 |
+| Google Identity Services、Apple 登入 | 已啟用的第三方登入與帳號綁定 |
+| IPinfo | 使用登入來源 IP 查詢國家或地區 |
 | SMTP（Nodemailer） | 排程信件／系統通知 |
 | Resend | 排程信件／系統通知 |
 | MEGA S4 Object Storage | 管理員加密 PostgreSQL 備份的 S3 相容目的地 |
 
-完整列表與授權字樣可在執行中應用程式的 `/api-credits` 頁面查看。
+主要整合與供應商連結列於 `/api-credits`。資料分享及其他選用服務詳見 `/privacy`。
 
 ---
 
 ## 專案治理
 
-本專案採用 **Spec-Driven Development** 工作流程。每個功能皆有完整的 spec → research → plan → contracts → tasks → implementation 軌跡，存於 `specs/<NNN-feature-name>/` 下。
+目前公開規格與維護紀錄可在下列位置查閱：
 
-| 工件 | 用途 |
-| --- | --- |
-| `spec.md` | 使用者導向的功能規格與驗收條件 |
-| `research.md` | 技術選型決策記錄 |
-| `plan.md` | 實作計畫與檔案影響面 |
-| `data-model.md` | 資料模型與 schema 變更 |
-| `contracts/*.openapi.yaml` | API 契約 delta（OpenAPI 3.2.0） |
-| `quickstart.md` | 手動驗證劇本 |
-| `tasks.md` | 可執行任務清單 |
-| `checklists/` | 上線前檢查表 |
-
-專案憲章：[`.specify/memory/constitution.md`](.specify/memory/constitution.md)
-完整變更歷史：[`changelog.json`](changelog.json) | 軟體需求規格：[`SRS.md`](SRS.md)
+- [軟體需求規格與歷史版本](SRS.md)
+- [API 契約](asset_openapi.yaml)
+- [版本更新紀錄](changelog.json)
+- [GitHub 議題](https://github.com/es94111/AssetPilot/issues)
 
 ---
 
@@ -664,4 +582,4 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 [GNU AGPL v3](LICENSE)
 
-> 本軟體採 AGPL v3 授權；**只要任何人能透過網路使用您運行的這個程式（即使您只是自托管給朋友家人用）**，您就有義務以同樣 AGPL v3 條款公開您的修改原始碼。商業授權請另行洽談。
+> AGPL v3 第 13 條要求，若您修改本程式且使用者可透過網路與修改版互動，須讓這些使用者可免費從網路取得該版本的對應原始碼。完整條件以授權原文為準。

@@ -2,11 +2,11 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.3.3"
+  version: "6.4.0"
   description: |
-    個人資產管理平台 AssetPilot 的完整 API Schema。
-    供 Cloudflare API Shield Schema Validation 使用。
-    認證方式：JWT 儲存於 httpOnly Cookie（token），除 /api/auth/* 與 /api/config 外均需認證。
+    個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
+    Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
+    Cloudflare API Shield 的請求驗證需使用符合其 OpenAPI 3.0 語意的結構。
     記帳 API 可用 X-Ledger-Id header 或 ledgerId query 選擇帳本，未指定則使用個人帳本。
     每次請求皆驗證登入者的帳本成員資格；viewer 僅可 GET/HEAD/OPTIONS。
     個人偏好、投資、登入憑證及 MCP/API Token 整合不採用共享帳本選擇。
@@ -15,7 +15,7 @@ info:
 
 servers:
   - url: https://asset.shao.one
-    description: Production
+    description: 正式服務
 
 # ─────────────────────────────────────────
 # 標籤定義（對應 Cloudflare API Shield Endpoint Labels）
@@ -72,7 +72,7 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: token
+      name: authToken
     apiToken:
       type: http
       scheme: bearer
@@ -1199,10 +1199,11 @@ paths:
       operationId: getChangelog
       tags: [Config]
       summary: 取得版本更新紀錄
-      security: []
       responses:
         "200":
-          description: Changelog JSON
+          description: 版本更新紀錄 JSON
+        "401":
+          description: 未登入
 
   # ── 認證 ──────────────────────────────
   /api/auth/logout:
@@ -1308,14 +1309,44 @@ paths:
           description: Passkey 驗證失敗
 
   # ── 帳號設定 ──────────────────────────
-  /api/account/login-logs:
+  /api/user/login-audit:
     get:
       operationId: getLoginLogs
       tags: [Account]
-      summary: 取得目前使用者的登入紀錄
+      summary: 取得目前使用者最近 100 筆登入稽核紀錄
       responses:
         "200":
-          description: 登入紀錄清單
+          description: 登入稽核紀錄清單，依時間由新到舊排列
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [logs]
+                properties:
+                  logs:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      required: [loginAt, ipAddress, country, loginMethod, device, deviceId, isAdminLogin]
+                      properties:
+                        loginAt:
+                          type: integer
+                          description: 登入時間（Unix 毫秒）
+                        ipAddress:
+                          type: string
+                        country:
+                          type: string
+                        loginMethod:
+                          type: string
+                        device:
+                          type: string
+                        deviceId:
+                          type: string
+                        isAdminLogin:
+                          type: boolean
+        "401":
+          description: 未登入
 
   /api/account/theme:
     put:

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
+import 'brand.dart';
 import 'generated/l10n/app_localizations.dart';
 import 'offline/connectivity_service.dart';
 import 'offline/offline_draft_service.dart';
@@ -78,8 +80,12 @@ class AssetPilotApp extends StatelessWidget {
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
         builder: (context, child) {
+          final content = AnnotatedRegion<SystemUiOverlayStyle>(
+            value: apSystemOverlayStyle(Theme.of(context).brightness),
+            child: child!,
+          );
           if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
-            return child!;
+            return content;
           }
           // 留白輕點交給 App 處理，欄位、按鈕與捲動保留各自的手勢。
           return GestureDetector(
@@ -92,7 +98,7 @@ class AssetPilotApp extends StatelessWidget {
                 focus.unfocus();
               }
             },
-            child: child,
+            child: content,
           );
         },
         home: RootGate(),
@@ -483,11 +489,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       trKey('featuresCommonStock'),
       trKey('mobileLegacyMore'),
     ];
-    final icons = [
-      (Icons.space_dashboard_outlined, Icons.space_dashboard),
-      (Icons.receipt_long_outlined, Icons.receipt_long),
-      (Icons.trending_up_outlined, Icons.trending_up),
-      (Icons.folder_open_outlined, Icons.folder_open),
+    const icons = [
+      ApIconName.home,
+      ApIconName.wallet,
+      ApIconName.stocks,
+      ApIconName.more,
     ];
     final size = MediaQuery.sizeOf(context);
     final phonePlatform =
@@ -534,19 +540,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     onDestinationSelected: (i) => setState(() => _index = i),
                     extended: extended,
                     groupAlignment: -0.85,
-                    leading: Padding(
-                      padding: const EdgeInsets.only(top: 16, bottom: 24),
-                      child: Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 28,
+                    leading: const Padding(
+                      padding: EdgeInsets.only(
+                        top: ApSpace.lg,
+                        bottom: ApSpace.xl,
                       ),
+                      child: ApIcon(ApIconName.pilot, size: 38),
                     ),
                     destinations: [
                       for (var i = 0; i < labels.length; i++)
                         NavigationRailDestination(
-                          icon: Icon(icons[i].$1),
-                          selectedIcon: Icon(icons[i].$2),
+                          icon: ApIcon(icons[i]),
                           label: Text(labels[i]),
                         ),
                     ],
@@ -562,8 +566,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               destinations: [
                 for (var i = 0; i < labels.length; i++)
                   NavigationDestination(
-                    icon: Icon(icons[i].$1),
-                    selectedIcon: Icon(icons[i].$2),
+                    icon: ApIcon(icons[i]),
                     label: labels[i],
                   ),
               ],

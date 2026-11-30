@@ -1,0 +1,8 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiStockSproutIcon) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 13C12 9 8.5 6.5 5 7C5 10.5 8 13 12 13Z" fill="#7ed4a6" fill-opacity="0.7" stroke="currentColor" stroke-width="1.7" />
+  <path d="M12 12C12 7.5 15.8 5 19.5 5.5C19.5 9.5 16 12 12 12Z" fill="#7ed4a6" fill-opacity="0.85" stroke="currentColor" stroke-width="1.7" />
+  <path d="M12 15.5V11.5" stroke="currentColor" stroke-width="1.8" />
+  <path d="M7 15.5H17L15.8 20C15.6 20.6 15 21 14.3 21H9.7C9 21 8.4 20.6 8.2 20L7 15.5Z" fill="#ffd466" fill-opacity="0.65" stroke="currentColor" stroke-width="1.8" />
+  <path d="M18.5 3.5L19 2.2L19.5 3.5L20.8 4L19.5 4.5L19 5.8L18.5 4.5L17.2 4Z" fill="#ffd466" />
+</svg>

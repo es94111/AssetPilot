@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import 'brand.dart';
 import 'l10n.dart';
 import 'theme.dart';
 
@@ -268,54 +269,35 @@ class LedgerCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final radius = borderRadius ?? ApRadius.rLg;
     final isDark = scheme.brightness == Brightness.dark;
-    // 暖中性兩層陰影（品牌規範：不用藍色陰影）——亮色為
-    // `0 3px 12px` + `0 1px 3px` 暖棕；暗色單層加深即可。
-    final shadows = isDark
-        ? <BoxShadow>[
-            BoxShadow(
-              color: tokens.shadow,
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ]
-        : <BoxShadow>[
-            const BoxShadow(
-              color: Color(0x0F3C2D1E), // rgba(60,45,30,.06)
-              blurRadius: 12,
-              offset: Offset(0, 3),
-            ),
-            BoxShadow(
-              // 淡陰影層：rgba(60,45,30,.05)（0x0D ≈ .05 直接表達）。
-              color: Color(0x0D3C2D1E),
-              blurRadius: 3,
-              offset: Offset(0, 1),
-            ),
-          ];
     final content = Padding(padding: padding, child: child);
-    final card = DecoratedBox(
+    return Container(
+      margin: margin,
       decoration: BoxDecoration(
         color: gradient == null ? (color ?? scheme.surface) : null,
         gradient: gradient,
         borderRadius: radius,
         border: Border.all(color: tokens.glassBorder),
-        boxShadow: shadows,
+        boxShadow: [
+          BoxShadow(
+            color: tokens.shadow,
+            blurRadius: isDark ? 18 : 16,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: tokens.shadow.withValues(alpha: isDark ? .25 : .05),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
         child: onTap == null
             ? content
             : InkWell(onTap: onTap, borderRadius: radius, child: content),
       ),
-    );
-    return Card(
-      margin: margin ?? EdgeInsets.zero,
-      elevation: 0,
-      color: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      shadowColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: radius),
-      child: card,
     );
   }
 }
@@ -733,7 +715,7 @@ class RecordButton extends StatelessWidget {
       child: FloatingActionButton.extended(
         heroTag: null,
         onPressed: onPressed,
-        icon: const Icon(Icons.add),
+        icon: const ApIcon(ApIconName.record, size: 22),
         label: Text(label),
       ),
     );

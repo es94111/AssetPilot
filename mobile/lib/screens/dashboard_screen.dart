@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../app_widget_sync.dart';
+import '../brand.dart';
 import '../format.dart';
 import '../models.dart';
 import '../platform/widget_snapshot_service.dart';
@@ -218,7 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton.icon(
                     onPressed: _openReports,
-                    icon: const Icon(Icons.bar_chart_outlined),
+                    icon: const ApIcon(ApIconName.report, size: 20),
                     label: Text(trKey('uxViewReports')),
                   ),
                 ),
@@ -233,12 +234,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: ApSpace.sm),
                 if (d.recent.isEmpty)
                   LedgerCard(
-                    child: Text(
-                      trKey(
-                        ApiClient.instance.activeLedgerReadOnly
-                            ? 'ledgerReadOnlyNotice'
-                            : 'uxEmptyLedgerHint',
-                      ),
+                    child: Row(
+                      children: [
+                        const ApIcon(ApIconName.empty, size: 58),
+                        const SizedBox(width: ApSpace.md),
+                        Expanded(
+                          child: Text(
+                            trKey(
+                              ApiClient.instance.activeLedgerReadOnly
+                                  ? 'ledgerReadOnlyNotice'
+                                  : 'uxEmptyLedgerHint',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 else ...[
@@ -305,9 +314,33 @@ class _MonthSelector extends StatelessWidget {
             onPressed: onPrev,
             icon: const Icon(Icons.chevron_left),
           ),
-          AnimatedTextSwap(
-            text: label,
-            style: Theme.of(context).textTheme.titleMedium,
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ApSpace.md,
+                vertical: ApSpace.xs,
+              ),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: ApRadius.circle,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ApIcon(ApIconName.calendar, size: 18),
+                  const SizedBox(width: ApSpace.sm),
+                  Flexible(
+                    child: AnimatedTextSwap(
+                      text: label,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           IconButton(
             tooltip: trKey('dashboardFiltersNextMonth'),
@@ -326,58 +359,91 @@ class _SummaryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final scheme = Theme.of(context).colorScheme;
+    return _DashboardStats(
+      spacing: ApSpace.md,
       children: [
-        Expanded(
-          child: _StatCard(
-            label: trKey('dashboardOverviewIncome'),
-            value: twd(d.income),
-            color: flowColor(income: true, context: context),
-            icon: Icons.south_west,
-          ),
+        _StatCard(
+          label: trKey('dashboardOverviewIncome'),
+          value: twd(d.income),
+          color: scheme.onTertiaryContainer,
+          background: scheme.tertiaryContainer,
+          icon: ApIconName.income,
         ),
-        const SizedBox(width: ApSpace.md),
-        Expanded(
-          child: _StatCard(
-            label: trKey('dashboardOverviewExpense'),
-            value: twd(d.expense),
-            color: flowColor(income: false, context: context),
-            icon: Icons.north_east,
-          ),
+        _StatCard(
+          label: trKey('dashboardOverviewExpense'),
+          value: twd(d.expense),
+          color: scheme.onErrorContainer,
+          background: scheme.errorContainer,
+          icon: ApIconName.expense,
         ),
       ],
     );
   }
 }
 
+/// Keep amounts legible on narrow phones and with larger system text.
+class _DashboardStats extends StatelessWidget {
+  const _DashboardStats({required this.children, required this.spacing});
+
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minColumnWidth =
+            118 * MediaQuery.textScalerOf(context).scale(16) / 16;
+        final width = constraints.maxWidth >= minColumnWidth * 2 + spacing
+            ? (constraints.maxWidth - spacing) / 2
+            : constraints.maxWidth;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children) SizedBox(width: width, child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final IconData icon;
   const _StatCard({
     required this.label,
     required this.value,
     required this.color,
+    required this.background,
     required this.icon,
   });
+
+  final String label;
+  final String value;
+  final Color color;
+  final Color background;
+  final ApIconName icon;
 
   @override
   Widget build(BuildContext context) {
     return LedgerCard(
-      padding: const EdgeInsets.all(ApSpace.lg - 2),
+      color: background,
+      padding: const EdgeInsets.all(ApSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(height: ApSpace.md),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: ApSpace.xs),
-          AnimatedTextSwap(
-            text: value,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700, color: color),
+          Row(
+            children: [
+              ApIcon(icon, color: color, size: 20),
+              const SizedBox(width: ApSpace.sm),
+              Expanded(
+                child: Text(label, style: TextStyle(color: color)),
+              ),
+            ],
           ),
+          const SizedBox(height: ApSpace.xs),
+          Text(value, style: apMoneyStyle(context, fontSize: 18, color: color)),
         ],
       ),
     );
@@ -385,72 +451,82 @@ class _StatCard extends StatelessWidget {
 }
 
 class _AssetRow extends StatelessWidget {
-  final Dashboard d;
   const _AssetRow({required this.d});
+
+  final Dashboard d;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = apTokens(context);
-    return Container(
-      padding: const EdgeInsets.all(ApSpace.xl),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: tokens.heroGradient,
-        ),
-        borderRadius: ApRadius.rXl,
-        border: Border.all(color: tokens.glassBorder),
-        boxShadow: [
-          BoxShadow(
-            color: tokens.shadow,
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
+    return LedgerCard(
+      padding: EdgeInsets.zero,
+      borderRadius: ApRadius.rXl,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: apTokens(context).heroGradient,
+        stops: const [0, .56, 1],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          // 暖赭實心背景上的文字固定用暖白／奶油白，確保對比
-          //（亮色模式的 heroGradient 為深赭→淡赭）。
-          Text(
-            trKey('mobileLegacyNetThisMonth'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFFEFDFD2),
+          const PositionedDirectional(
+            top: ApSpace.xs,
+            end: ApSpace.md,
+            child: Opacity(
+              opacity: .22,
+              child: ApIcon(ApIconName.pilot, size: 96),
             ),
           ),
-          const SizedBox(height: ApSpace.xs),
-          Semantics(
-            label: signedLabel(d.net, trKey('dashboardOverviewNet')),
-            child: AnimatedTextSwap(
-              text: signed(d.net),
-              style: theme.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                // 暖底上不以語義色表達淨額正負（規範：金額可讀性優先），
-                // 改以符號表達方向。
-                color: const Color(0xFFFFF4E8),
-              ),
+          Padding(
+            padding: const EdgeInsets.all(ApSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const ApIcon(ApIconName.net, size: 20, color: Colors.white),
+                    const SizedBox(width: ApSpace.sm),
+                    Expanded(
+                      child: Text(
+                        trKey('mobileLegacyNetThisMonth'),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ApSpace.sm),
+                Semantics(
+                  label: signedLabel(d.net, trKey('dashboardOverviewNet')),
+                  excludeSemantics: true,
+                  child: Text(
+                    twd(d.net),
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: ApSpace.lg),
+                _DashboardStats(
+                  spacing: ApSpace.sm,
+                  children: [
+                    _MiniStat(
+                      icon: ApIconName.bank,
+                      label: trKey('mobileLegacyBankBalance'),
+                      value: twd(d.bankBalance),
+                    ),
+                    _MiniStat(
+                      icon: ApIconName.stocks,
+                      label: trKey('mobileLegacyStockMarketValue'),
+                      value: twd(d.stockMarketValue),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: ApSpace.lg),
-          Row(
-            children: [
-              Expanded(
-                child: _MiniStat(
-                  label: trKey('mobileLegacyBankBalance'),
-                  value: twd(d.bankBalance),
-                ),
-              ),
-              Expanded(
-                child: _MiniStat(
-                  label: trKey('mobileLegacyStockMarketValue'),
-                  value: twd(d.stockMarketValue),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -459,33 +535,45 @@ class _AssetRow extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
+  const _MiniStat({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final ApIconName icon;
   final String label;
   final String value;
-  const _MiniStat({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // 位於暖赭 hero 底上：文字固定暖白／奶油白以確保對比。
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: const Color(0xCCEFE0D2),
+    return Container(
+      padding: const EdgeInsets.all(ApSpace.md),
+      decoration: BoxDecoration(
+        color: const Color(0x26992E4B),
+        borderRadius: ApRadius.rMd,
+        border: Border.all(color: const Color(0x44FFFFFF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ApIcon(icon, size: 18, color: Colors.white),
+              const SizedBox(width: ApSpace.xs),
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Colors.white),
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 2),
-        AnimatedTextSwap(
-          text: value,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: const Color(0xFFFFF4E8),
-          ),
-        ),
-      ],
+          const SizedBox(height: ApSpace.xs),
+          Text(value, style: apMoneyStyle(context, color: Colors.white)),
+        ],
+      ),
     );
   }
 }
@@ -517,8 +605,6 @@ class _CategoryPie extends StatelessWidget {
   }
 
   /// 扇區百分比標籤畫在使用者自訂的分類色上，依亮度選黑或白確保對比。
-  Color _onSliceColor(Color slice) =>
-      slice.computeLuminance() > 0.55 ? const Color(0xFF26221C) : Colors.white;
 
   @override
   Widget build(BuildContext context) {
@@ -552,7 +638,7 @@ class _CategoryPie extends StatelessWidget {
                         radius: 50,
                         titleStyle: TextStyle(
                           fontSize: 11,
-                          color: _onSliceColor(parseColor(n.color)),
+                          color: apChartLabelColor(parseColor(n.color)),
                           fontWeight: FontWeight.bold,
                         ),
                       ),

@@ -14,8 +14,7 @@ String twd(num v) => NumberFormat.currency(
 ).format(v);
 
 /// 千分位整數
-String intFmt(num v) =>
-    NumberFormat.decimalPattern(appIntlLocaleTag).format(v);
+String intFmt(num v) => NumberFormat.decimalPattern(appIntlLocaleTag).format(v);
 
 /// 依貨幣格式化（小數兩位，TWD 不顯示小數）
 String money(num v, String currency) {
@@ -30,9 +29,8 @@ String money(num v, String currency) {
 
 /// 帶正負號的金額（用於損益）：+1,234 / -567
 String signed(num v) {
-  final formatted = NumberFormat.decimalPattern(
-    appIntlLocaleTag,
-  ).format(v.abs());
+  final formatted = NumberFormat.decimalPattern(appIntlLocaleTag)
+      .format(v.abs());
   if (v > 0) return '+$formatted';
   if (v < 0) return '−$formatted';
   return formatted;
@@ -44,7 +42,7 @@ Color parseColor(String hex) {
   var h = hex.replaceAll('#', '').trim();
   if (h.length == 6) h = 'FF$h';
   final value = int.tryParse(h, radix: 16);
-  return value == null ? const Color(0xFFB0521C) : Color(value);
+  return value == null ? apPrimarySolid : Color(value);
 }
 
 /// 損益正負對應中性的 teal/orange 語義色；不把損益誤表達為危險狀態。

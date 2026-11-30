@@ -1,0 +1,22 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiSleepingCatCoin) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="112" height="112" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="60" cy="64" r="44" fill="#ffc2d4" fill-opacity="0.28" />
+  <ellipse cx="60" cy="86" rx="40" ry="13" fill="#ffd466" stroke="#4a322c" stroke-width="2.5" />
+  <ellipse cx="60" cy="84" rx="32" ry="8" fill="#ffe8a3" fill-opacity="0.7" />
+  <ellipse cx="62" cy="70" rx="26" ry="17" fill="#fff8ef" stroke="#4a322c" stroke-width="2.5" />
+  <path d="M84 74C92 74 96 68 92 63C88.5 59 83 62 84 66" fill="#fff8ef" stroke="#4a322c" stroke-width="2.5" />
+  <path d="M36 59L34 45L45 52" fill="#fff8ef" stroke="#4a322c" stroke-width="2.5" />
+  <path d="M37 56L36 48L43 52.5" fill="#ffc2d4" />
+  <path d="M55 52L63 44L64 58" fill="#fff8ef" stroke="#4a322c" stroke-width="2.5" />
+  <path d="M56.5 52.5L61.5 47.5L62 55" fill="#ffc2d4" />
+  <ellipse cx="50" cy="65" rx="16" ry="14" fill="#fff8ef" stroke="#4a322c" stroke-width="2.5" />
+  <path d="M40 65.5C41.5 67 44 67 45.5 65.5" stroke="#4a322c" stroke-width="2" />
+  <path d="M53.5 65.5C55 67 57.5 67 59 65.5" stroke="#4a322c" stroke-width="2" />
+  <ellipse cx="40" cy="69.5" rx="3" ry="1.8" fill="#ff9ebb" fill-opacity="0.8" />
+  <ellipse cx="59" cy="69.5" rx="3" ry="1.8" fill="#ff9ebb" fill-opacity="0.8" />
+  <path d="M48 68.5C48.8 69.8 50.5 69.8 51.2 68.5" stroke="#4a322c" stroke-width="1.8" />
+  <path d="M71 39H77L71 45H77" stroke="#ff9ebb" stroke-width="2.2" />
+  <path d="M81 30H85.5L81 34.5H85.5" stroke="#c8b6ff" stroke-width="2" />
+  <path d="M27 37L28.5 33.5L30 37L33.5 38.5L30 40L28.5 43.5L27 40L23.5 38.5Z" fill="#ffd466" />
+  <circle cx="91" cy="46" r="2.5" fill="#7ed4a6" />
+</svg>

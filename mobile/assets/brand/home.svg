@@ -1,0 +1,7 @@
+<!-- Source: components/icons/KawaiiIcons.tsx (KawaiiHomeIcon) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 10.5V18.5C5 19.6 5.9 20.5 7 20.5H17C18.1 20.5 19 19.6 19 18.5V10.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.8" />
+  <path d="M3 11.2L10.7 4.6C11.45 3.95 12.55 3.95 13.3 4.6L21 11.2" fill="#ff9ebb" fill-opacity="0.35" stroke="currentColor" stroke-width="1.8" />
+  <path d="M12 16.5C12 16.5 9.5 14.9 9.5 13.2C9.5 12.2 10.3 11.5 11.2 11.5C11.7 11.5 12 11.8 12 12.1C12 11.8 12.3 11.5 12.8 11.5C13.7 11.5 14.5 12.2 14.5 13.2C14.5 14.9 12 16.5 12 16.5Z" fill="#ff9ebb" stroke="currentColor" stroke-width="1.5" />
+  <circle cx="17.5" cy="5.5" r="1" fill="#ffd466" />
+</svg>

@@ -1,6 +1,22 @@
 {
-  "currentVersion": "6.5.2",
+  "currentVersion": "6.6.0",
   "releases": [
+    {
+      "version": "6.6.0",
+      "date": "2026-12-01",
+      "title": "統一 Android 與 iPhone 的網頁版風格",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "improved",
+          "text": "Android 與 iPhone 採用網頁版的奶霜和紙與暖可可配色、圓潤字體與飛行貓圖示。"
+        },
+        {
+          "tag": "improved",
+          "text": "更新登入頁、儀表板、底部導覽及共用元件，並讓真人驗證適應窄螢幕。"
+        }
+      ]
+    },
     {
       "version": "6.5.2",
       "date": "2026-12-01",

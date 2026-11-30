@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, dev]
     tags: ['v*']
+    # 維護 GitHub CI 不會改變容器內容。發布流程可由版本 Tag 或手動觸發驗證。
+    paths-ignore:
+      - '.github/**'
+      - '.gitleaksignore'
   workflow_dispatch:
 
 env:

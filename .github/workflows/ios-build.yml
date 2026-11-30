@@ -21,7 +21,7 @@ jobs:
   # ── 不需簽署憑證的檢查：僅手動觸發會跑 ────────────────
   verify:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,7 +222,8 @@ jobs:
           xcrun simctl bootstatus "$IOS_SIMULATOR_ID" -b
 
       - name: Run iOS integration tests (simulator)
-        timeout-minutes: 15
+        # 每個測試檔會重建模擬器 App。GitHub runner 曾在第三次編譯完成後碰到 15 分鐘上限。
+        timeout-minutes: 25
         working-directory: mobile
         run: |
           # 整合測試在真實模擬器上執行，驗證 Dart 與原生 platform channel

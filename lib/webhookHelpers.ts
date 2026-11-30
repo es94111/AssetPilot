@@ -18,7 +18,7 @@ import {
   WEBHOOK_DELIVERY_HEADER,
   MAX_DELIVERY_ATTEMPTS,
   decryptSecret,
-  encryptSecret,
+  encryptWebhookSecretWithMaster,
   generateWebhookSecret,
   isRetryableStatus,
   nextRetryAt,
@@ -121,7 +121,7 @@ export function encryptWebhookSecret(secret: string): string {
   const active = getActiveKey('api-token');
   return active
     ? encryptVersionedSecret(secret, active.key, 'api-token', active.kid)
-    : encryptSecret(secret, masterSecret());
+    : encryptWebhookSecretWithMaster(secret, masterSecret());
 }
 
 export function decryptWebhookSecret(payload: string): string {

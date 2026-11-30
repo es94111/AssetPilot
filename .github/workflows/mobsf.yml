@@ -1,6 +1,6 @@
 # APK 二進位靜態分析（行動 App SAST，MobSF）：檢查 AndroidManifest 過度權限/exported
 # component、cleartext traffic、不安全 WebView、硬編碼金鑰、debuggable flag、第三方 SDK 風險。
-# 流程：build release APK（無 key.properties → build.gradle.kts 退回 debug 簽章）→
+# 流程：用本次掃描專用的臨時憑證簽署 release APK →
 #       MobSF REST API 掃 → 報告存 artifact。預設「報告模式」(不 fail，先 triage)。
 # 慢：build 真 APK + 拉 MobSF 映像（數 GB），約 10–15 分；故只在 push main / 手動 / 每週跑，
 #     不掛在每個 PR 上。要 gate 把檔尾 Enforce 段取消註解設門檻。
@@ -28,26 +28,48 @@ jobs:
       MOBSF_API_KEY: ci-local-mobsf-key
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           cache: true
-      - name: Build release APK
-        # 無 release keystore → build.gradle.kts 退回 debug key；不影響靜態掃描。
+      - name: Build release APK with disposable signing key
         working-directory: mobile
         run: |
+          umask 077
+          signing_password="$(openssl rand -hex 32)"
+          export signing_password
+          keystore="$RUNNER_TEMP/mobsf-scan.p12"
+          keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
+            -storepass:env signing_password -keypass:env signing_password \
+            -alias scan -keyalg RSA -keysize 3072 -validity 2 \
+            -dname 'CN=AssetPilot CI Scan'
+          cat > android/key.properties <<EOF
+          storeFile=$keystore
+          storePassword=$signing_password
+          keyAlias=scan
+          keyPassword=$signing_password
+          EOF
+          unset signing_password
           flutter pub get
           flutter build apk --release
       # ── APK 產出在 mobile/build/app/outputs/flutter-apk/app-release.apk ──
 
       - name: Start MobSF
         run: |
-          docker run -d --name mobsf -p 8000:8000 \
+          docker run -d --name mobsf -p 127.0.0.1:8000:8000 \
             -e MOBSF_API_KEY="$MOBSF_API_KEY" \
-            opensecurity/mobile-security-framework-mobsf:latest
+            opensecurity/mobile-security-framework-mobsf:v4.6.9
           echo "Waiting for MobSF to come up..."
           for i in $(seq 1 60); do
             if curl -sf -o /dev/null http://localhost:8000/; then
@@ -95,7 +117,7 @@ jobs:
 
       - name: Upload MobSF report
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobsf-report
           path: |

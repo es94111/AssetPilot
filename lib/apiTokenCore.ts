@@ -59,6 +59,10 @@ export function generateApiToken(): string {
   return API_TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url');
 }
 
+/**
+ * The persisted lookup value for a server-generated, 256-bit bearer token.
+ * Keep the deterministic digest for existing tokens and the unique database index.
+ */
 export function hashApiToken(plaintext: string): string {
   return crypto.createHash('sha256').update(plaintext).digest('hex');
 }
@@ -319,7 +323,7 @@ export function isBlockedIpAddress(address: string): boolean {
 // ── 簽章密鑰的加密封裝（AES-256-GCM）──
 //
 // 格式：base64(iv).base64(tag).base64(ciphertext)
-// 主密鑰由環境變數提供，透過 SHA-256 正規化為 32 bytes。
+// 使用 AES-256-GCM。固定的 SHA-256 轉換保留既有密文與舊版本的讀取相容性。
 
 export function deriveEncryptionKey(masterSecret: string): Buffer {
   if (!masterSecret) throw new Error('缺少 Webhook 簽章密鑰的加密主密鑰');
@@ -337,6 +341,30 @@ export function encryptSecret(plaintext: string, masterSecret: string): string {
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString('base64')}.${tag.toString('base64')}.${ciphertext.toString('base64')}`;
+}
+
+/**
+ * Check the encoding of an externally generated key before creating a webhook.
+ * Existing ciphertext remains readable with the key used to create it.
+ */
+export function encryptWebhookSecretWithMaster(plaintext: string, masterSecret: string): string {
+  const isHex = /^[a-f0-9]+$/i.test(masterSecret);
+  const decoded = Buffer.from(masterSecret, 'base64');
+  const base64 = decoded.toString('base64');
+  const isBase64Key = decoded.length >= 32 && (
+    masterSecret === base64 ||
+    masterSecret === base64.replace(/=+$/, '') ||
+    masterSecret === decoded.toString('base64url')
+  );
+  const valid = isHex ? masterSecret.length >= 64 && masterSecret.length % 2 === 0 : isBase64Key;
+  if (!valid) {
+    throw new ApiTokenError(
+      'Webhook 加密主密鑰須使用至少 32 位元組的隨機金鑰，例如由 openssl rand -hex 32 產生',
+      500,
+      'EncryptionKeyInvalid',
+    );
+  }
+  return encryptSecret(plaintext, masterSecret);
 }
 
 export function decryptSecret(payload: string, masterSecret: string): string {

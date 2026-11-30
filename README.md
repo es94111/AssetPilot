@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.4.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.5.1-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -468,7 +468,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
   Token 明文與簽章密鑰都只在建立後的一次性提示中顯示（需確認已複製才能關閉），
   簽鑰提示同時附上 `X-AssetPilot-Signature` 格式與時間戳比對說明。
 
-> keyring 未啟用時，Webhook 簽章密鑰使用 legacy `API_TOKEN_ENCRYPTION_KEY` 加密；啟用 keyring 後，新密鑰改由 `api-token` 用途金鑰加密並以 `kid` 版本化。舊格式資料完成遷移前仍需保留相容金鑰；不要直接替換仍被資料引用的舊金鑰。
+> keyring 未啟用時，Webhook 簽章密鑰使用 legacy `API_TOKEN_ENCRYPTION_KEY` 加密。新設定請留空讓程式自動產生，或使用 `openssl rand -hex 32` 產生隨機金鑰。已有舊金鑰的部署可依[金鑰輪換手冊](docs/key-rotation-runbooks.md)啟用 keyring 並輪換 `api-token` 用途金鑰。舊資料完成遷移前仍需保留原金鑰。
 
 ### 資料治理
 

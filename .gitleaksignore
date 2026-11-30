@@ -1,0 +1,2 @@
+# OCR 單元測試的固定假金鑰。此案例只呼叫 stub fetch 和 .invalid 網域。
+165092763cf0b02c4659e2c4aecddf727e23fc28:tests/lib/receiptOcrCore.test.ts:generic-api-key:339

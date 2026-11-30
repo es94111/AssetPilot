@@ -3,20 +3,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 // AssetPilot 安卓客戶端的基本 widget 測試。
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/brand.dart';
+import 'package:assetpilot/screens/accounts_screen.dart';
 import 'package:assetpilot/screens/login_screen.dart';
+import 'package:assetpilot/screens/stocks_screen.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/sentry_config.dart';
 import 'package:assetpilot/format.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/widgets.dart';
+
+double _contrastRatio(Color foreground, Color background) {
+  final foregroundLuma = foreground.computeLuminance() + .05;
+  final backgroundLuma = background.computeLuminance() + .05;
+  return foregroundLuma > backgroundLuma
+      ? foregroundLuma / backgroundLuma
+      : backgroundLuma / foregroundLuma;
+}
 
 void main() {
   test('帳本選取標頭只套用於共用記帳與投資資料 API', () {
@@ -199,15 +212,71 @@ void main() {
       expect(button.foregroundColor?.resolve({}), Colors.white);
 
       for (final slice in apTokensFor(brightness).chartPalette) {
-        final foreground = apChartLabelColor(slice).computeLuminance() + .05;
-        final background = slice.computeLuminance() + .05;
-        final ratio = foreground > background
-            ? foreground / background
-            : background / foreground;
+        final ratio = _contrastRatio(apChartLabelColor(slice), slice);
         expect(ratio, greaterThanOrEqualTo(4.5), reason: 'Chart slice $slice');
       }
     }
   });
+
+  testWidgets('帳戶與持股的摘要在深淺色主題都有足夠對比', (tester) async {
+    ApiClient.testClientFactory = () => MockClient((request) async {
+      final response = switch (request.url.path) {
+        '/api/accounts' => [
+          {'id': 'bank', 'name': '測試帳戶', 'twdAccumulated': 10000},
+        ],
+        '/api/stocks' => {
+          'portfolioSummary': {
+            'totalMarketValue': 20000,
+            'totalPL': -1234,
+            'totalReturnRate': -5.81,
+          },
+        },
+        _ => throw StateError('Unexpected path ${request.url.path}'),
+      };
+      return http.Response(
+        jsonEncode(response),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    addTearDown(() => ApiClient.testClientFactory = null);
+
+    final scenarios = [
+      (
+        const AccountsScreen(),
+        [trKey('mobileLegacyTotalAssetsInTwd'), twd(10000)],
+      ),
+      (
+        const StocksScreen(),
+        [trKey('mobileLegacyMarketValue'), twd(20000), signed(-1234), '-5.81%'],
+      ),
+    ];
+    for (final brightness in Brightness.values) {
+      final theme = buildAssetPilotTheme(brightness);
+      for (final (screen, labels) in scenarios) {
+        await tester.pumpWidget(MaterialApp(theme: theme, home: screen));
+        await tester.pumpAndSettle();
+
+        for (final label in labels) {
+          final textFinder = find.text(label);
+          final text = tester.widget<Text>(textFinder);
+          final card = tester.widget<LedgerCard>(
+            find.ancestor(of: textFinder, matching: find.byType(LedgerCard)),
+          );
+          expect(card.gradient, isNull);
+          expect(
+            _contrastRatio(
+              text.style!.color!,
+              card.color ?? theme.colorScheme.surface,
+            ),
+            greaterThanOrEqualTo(4.5),
+            reason: '$brightness $label',
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('所有網頁共用圖示都能由 Flutter 解碼', (tester) async {
     await tester.runAsync(() async {
       for (final icon in ApIconName.values) {

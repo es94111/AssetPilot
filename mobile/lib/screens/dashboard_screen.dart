@@ -461,11 +461,11 @@ class _AssetRow extends StatelessWidget {
     return LedgerCard(
       padding: EdgeInsets.zero,
       borderRadius: ApRadius.rXl,
-      gradient: LinearGradient(
+      gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: apTokens(context).heroGradient,
-        stops: const [0, .56, 1],
+        colors: [Color(0xFF992E4B), apPrimarySolid, Color(0xFFC85272)],
+        stops: [0, .56, 1],
       ),
       child: Stack(
         children: [

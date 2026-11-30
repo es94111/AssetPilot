@@ -1,9 +1,15 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
+
 """Render Android and iOS launcher sources from the Web logo using rsvg-convert."""
 
 import copy
 import subprocess
 from pathlib import Path
-from xml.etree import ElementTree as ET
+
+from defusedxml import ElementTree as ET
 
 SVG = "http://www.w3.org/2000/svg"
 SIZE = 1024
@@ -25,8 +31,7 @@ def render(source, filename):
 
 
 def main():
-    ET.register_namespace("", SVG)
-    logo = ET.parse(MOBILE.parent / "public" / "logo.svg").getroot()
+    logo = ET.parse(MOBILE.parent / "public" / "logo.svg", forbid_dtd=True).getroot()
     definitions = logo.find(f"{{{SVG}}}defs")
     background, frame = logo.findall(f"{{{SVG}}}rect")[:2]
     if definitions is None or background.get("fill") != "url(#kawaiiLogoBg)":
@@ -37,16 +42,16 @@ def main():
 
     square_background = copy.deepcopy(background)
     square_background.attrib.pop("rx", None)
-    square_logo = ET.Element(logo.tag, logo.attrib)
-    square_logo.extend(square_background if node is background else node for node in logo)
+    square_logo = copy.copy(logo)
+    square_logo[:] = [square_background if node is background else node for node in logo]
     render(square_logo, "app_icon_ios.png")
 
-    adaptive_background = ET.Element(logo.tag, logo.attrib)
-    adaptive_background.extend([definitions, square_background])
+    adaptive_background = copy.copy(logo)
+    adaptive_background[:] = [definitions, square_background]
     render(adaptive_background, "ic_bg.png")
 
-    adaptive_foreground = ET.Element(logo.tag, logo.attrib)
-    adaptive_foreground.extend(node for node in logo if node not in (background, frame))
+    adaptive_foreground = copy.copy(logo)
+    adaptive_foreground[:] = [node for node in logo if node not in (background, frame)]
     render(adaptive_foreground, "ic_fg.png")
 
 

@@ -87,7 +87,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 
 # App 圖示設定：來源圖在 assets/icon/（由 tool/gen_icon.py 依品牌 logo 產生）。
-# 重新產圖後執行：dart run flutter_launcher_icons
+# 安裝 rsvg-convert 後，以 uv run tool/gen_icon.py 產圖，再執行 dart run flutter_launcher_icons。
 flutter_launcher_icons:
   android: true
   ios: true

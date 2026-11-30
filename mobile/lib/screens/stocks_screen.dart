@@ -397,25 +397,9 @@ class _PortfolioCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = apTokens(context);
-    return Container(
+    return LedgerCard(
       padding: const EdgeInsets.all(ApSpace.xl),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: tokens.heroGradient,
-        ),
-        borderRadius: ApRadius.rXl,
-        border: Border.all(color: tokens.glassBorder),
-        boxShadow: [
-          BoxShadow(
-            color: tokens.shadow,
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      borderRadius: ApRadius.rXl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -426,10 +410,11 @@ class _PortfolioCard extends StatelessWidget {
           const SizedBox(height: ApSpace.xs),
           AnimatedTextSwap(
             text: twd(s.totalMarketValue),
-            style: theme.textTheme.headlineMedium?.copyWith(
+            style: apMoneyStyle(
+              context,
+              fontSize: 26,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: tokens.net,
+              color: theme.colorScheme.primary,
             ),
           ),
           const SizedBox(height: ApSpace.lg),
@@ -448,7 +433,8 @@ class _PortfolioCard extends StatelessWidget {
                     ),
                     Text(
                       signed(s.totalPL),
-                      style: TextStyle(
+                      style: apMoneyStyle(
+                        context,
                         fontWeight: FontWeight.bold,
                         color: plColor(s.totalPL, context),
                       ),
@@ -471,7 +457,8 @@ class _PortfolioCard extends StatelessWidget {
                       s.totalReturnRate == null
                           ? '—'
                           : '${s.totalReturnRate!.toStringAsFixed(2)}%',
-                      style: TextStyle(
+                      style: apMoneyStyle(
+                        context,
                         fontWeight: FontWeight.bold,
                         color: plColor(s.totalReturnRate ?? 0, context),
                       ),

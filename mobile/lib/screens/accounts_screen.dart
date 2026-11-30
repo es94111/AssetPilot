@@ -143,24 +143,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 88,
               ),
               children: [
-                Container(
+                LedgerCard(
                   padding: const EdgeInsets.all(ApSpace.xl),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: tokens.heroGradient,
-                    ),
-                    borderRadius: ApRadius.rXl,
-                    border: Border.all(color: tokens.glassBorder),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.shadow,
-                        blurRadius: 20,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
+                  borderRadius: ApRadius.rXl,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -175,11 +160,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       const SizedBox(height: ApSpace.xs + 2),
                       AnimatedTextSwap(
                         text: twd(total),
-                        style: TextStyle(
+                        style: apMoneyStyle(
+                          context,
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: tokens.net,
+                          color: tokens.income,
                         ),
                       ),
                     ],

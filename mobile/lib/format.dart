@@ -36,8 +36,7 @@ String signed(num v) {
   return formatted;
 }
 
-/// 解析 `#RRGGBB` 顏色字串，失敗回傳暖色盤 fallback（灰色會讓暖棉紙
-/// 版面顯得突兀，改用品牌暖赭）。
+/// 解析 `#RRGGBB` 顏色字串，失敗時使用品牌莓果色。
 Color parseColor(String hex) {
   var h = hex.replaceAll('#', '').trim();
   if (h.length == 6) h = 'FF$h';
@@ -45,7 +44,7 @@ Color parseColor(String hex) {
   return value == null ? apPrimarySolid : Color(value);
 }
 
-/// 損益正負對應中性的 teal/orange 語義色；不把損益誤表達為危險狀態。
+/// 損益使用網頁版的抹茶綠與莓果紅，零值使用次要文字色。
 Color plColor(num v, BuildContext context) {
   final semantic = apTokens(context);
   if (v > 0) return semantic.profit;

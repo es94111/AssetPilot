@@ -93,9 +93,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 和紙與暖可可卡片的陰影。
   final Color shadow;
 
-  /// 儀表板的櫻花莓果漸層，兩個主題共用。
-  final List<Color> heroGradient;
-
   /// App 外層的奶霜和紙與暖可可背景。
   final List<Color> pageGradient;
 
@@ -116,13 +113,11 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
     required this.borderStrong,
     required this.glassTint,
     required this.shadow,
-    required this.heroGradient,
     required this.pageGradient,
     required this.chartPalette,
   });
 
   static AssetPilotTheme forBrightness(Brightness brightness) {
-    const hero = [Color(0xFF992E4B), apPrimarySolid, Color(0xFFC85272)];
     return brightness == Brightness.dark
         ? const AssetPilotTheme(
             income: Color(0xFF7DD3AE),
@@ -138,7 +133,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
             borderStrong: Color(0xFF4F4046),
             glassTint: Color(0x26F09AB0),
             shadow: Color(0x5C0A0507),
-            heroGradient: hero,
             pageGradient: [Color(0xFF191416), Color(0xFF191416)],
             chartPalette: [
               Color(0xFFF09AB0),
@@ -167,7 +161,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
             borderStrong: Color(0xFFDCC5BD),
             glassTint: Color(0x1ABD3F60),
             shadow: Color(0x12603842),
-            heroGradient: hero,
             pageGradient: [Color(0xFFFDF8F3), Color(0xFFF8EFE7)],
             chartPalette: [
               Color(0xFFBD3F60),
@@ -199,7 +192,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
     Color? borderStrong,
     Color? glassTint,
     Color? shadow,
-    List<Color>? heroGradient,
     List<Color>? pageGradient,
     List<Color>? chartPalette,
   }) {
@@ -217,7 +209,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
       borderStrong: borderStrong ?? this.borderStrong,
       glassTint: glassTint ?? this.glassTint,
       shadow: shadow ?? this.shadow,
-      heroGradient: heroGradient ?? this.heroGradient,
       pageGradient: pageGradient ?? this.pageGradient,
       chartPalette: chartPalette ?? this.chartPalette,
     );
@@ -246,7 +237,6 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
           Color.lerp(borderStrong, other.borderStrong, t) ?? borderStrong,
       glassTint: Color.lerp(glassTint, other.glassTint, t) ?? glassTint,
       shadow: Color.lerp(shadow, other.shadow, t) ?? shadow,
-      heroGradient: lerpList(heroGradient, other.heroGradient),
       pageGradient: lerpList(pageGradient, other.pageGradient),
       chartPalette: lerpList(chartPalette, other.chartPalette),
     );

@@ -88,7 +88,7 @@ function publicKeyFromJwk(jwk: AppleJwk): crypto.KeyObject {
  * 檢查項目：
  * - 簽章（RS256，使用 Apple 公開金鑰）
  * - iss 必須為 https://appleid.apple.com
- * - aud 必須等於本 App 的 Service ID（APPLE_CLIENT_ID）
+ * - aud 必須等於iOS App 的 Bundle ID（APPLE_CLIENT_ID）
  * - exp / iat 時效
  * - nonce 必須與發起流程時發給用戶端並記錄的值一致
  *

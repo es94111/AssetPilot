@@ -8,21 +8,21 @@ import 'theme.dart';
 
 /// 格式化為 TWD 整數金額：NT$ 1,234
 String twd(num v) => NumberFormat.currency(
-  locale: appIntlLocaleTag(),
+  locale: appIntlLocaleTag,
   symbol: 'NT\$ ',
   decimalDigits: 0,
 ).format(v);
 
 /// 千分位整數
 String intFmt(num v) =>
-    NumberFormat.decimalPattern(appIntlLocaleTag()).format(v);
+    NumberFormat.decimalPattern(appIntlLocaleTag).format(v);
 
 /// 依貨幣格式化（小數兩位，TWD 不顯示小數）
 String money(num v, String currency) {
   final normalized = currency.trim().toUpperCase();
   final digits = normalized == 'TWD' ? 0 : 2;
   return NumberFormat.currency(
-    locale: appIntlLocaleTag(),
+    locale: appIntlLocaleTag,
     name: normalized,
     decimalDigits: digits,
   ).format(v);
@@ -31,7 +31,7 @@ String money(num v, String currency) {
 /// 帶正負號的金額（用於損益）：+1,234 / -567
 String signed(num v) {
   final formatted = NumberFormat.decimalPattern(
-    appIntlLocaleTag(),
+    appIntlLocaleTag,
   ).format(v.abs());
   if (v > 0) return '+$formatted';
   if (v < 0) return '−$formatted';

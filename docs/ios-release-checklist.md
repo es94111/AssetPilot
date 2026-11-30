@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | M7 完整驗收 | ☐ 未開始 | | 見第 1 節 |
 | Apple Developer 會員 | ☐ 未開始 | 維護者 | 個人申請；需完成身份核驗 |
-| 憑證與描述檔 | ☐ 未開始 | 維護者 | 見第 3 節 |
+| 憑證與描述檔 | 有開發簽署封存可核對 | 維護者 | 正式送審仍依第 3 節檢查 |
 | TestFlight 內部測試 | ☐ 未開始 | | |
 | TestFlight 外部測試 | ☐ 未開始 | | 依 Apple 規範需 Beta 審核 |
 | App Store 送審 | ☐ 未開始 | | |
@@ -64,7 +64,7 @@
 | 2 | Apple 登入（首次授權） | 成功進入主畫面 |
 | 3 | Apple 登入（第二次授權，已在 iCloud 登入） | 正確處理，不重複建帳號 |
 | 4 | Apple 登入（使用者在對話框按取消） | 顯示錯誤訊息，**不卡住** |
-| 5 | Google／LINE／Passkey 登入 | 三種方式都能登入 |
+| 5 | Google／Passkey 登入 | Passkey 及已啟用的 Google 流程可登入 |
 | 6 | 登入過期 | 自動導回登入頁 |
 | 7 | 登出 | 憑證清除；**Widget 不殘留前一位使用者的金額** |
 | 8 | 帳號切換 | 切換後 Widget 與草稿都切到新帳號 |
@@ -83,7 +83,7 @@
 | 21 | 相機拍照 + 上傳憑證 | 成功；相機授權提示正確 |
 | 22 | 相簿有限存取 | 正確運作 |
 | 23 | 拒絕相機／相簿權限 | 顯示可理解的提示，不崩潰 |
-| 24 | 語言切換 | 10 種語系皆切換成功（含 iOS 逐 App 語言） |
+| 24 | 介面語系 | 系統語言為英文或從舊偏好升級後，仍使用繁體中文 |
 | 25 | 深色模式 | 所有畫面可讀 |
 | 26 | 放大字級到最大 | 版面不破版 |
 | 27 | VoiceOver | 可完整操作記帳流程 |
@@ -91,7 +91,7 @@
 | 29 | 一般使用者看不到管理員入口 | 確認 |
 | 30 | 帳號刪除 | 完整流程，含 Apple 授權撤銷提示 |
 | 31 | iOS 登入頁副標 | 顯示「資產管理 · iOS 客戶端」，**不是**「安卓客戶端」 |
-| 32 | Universal Links | 從 Safari 點 `https://asset.shao.one/…` 可開啟 App（**需先補上 `apple-app-site-association`**，見第 5.3 節） |
+| 32 | Universal Links | 正式站更新後，從備忘錄長按共享帳本邀請連結可選擇在 App 開啟（見第 5.3 節） |
 | 33 | 外部深層連結 | 從 Safari／其他 App 點 `assetpilot://transaction/new?amount=120` 可開啟記帳表單並帶入金額 |
 
 > **第 31–33 項是後來補上的**，因為它們是本次程式碼修改（iOS 副標修正、
@@ -159,13 +159,9 @@
 
 | 變數 | 說明 | 狀態 |
 | --- | --- | --- |
-| `APPLE_CLIENT_ID` | Service ID（`com.assetpilot.assetpilot`） | ☐ |
-| `APPLE_TEAM_ID` | 10 字元團隊 ID | ☐ |
-| `APPLE_KEY_ID` | 金鑰 ID | ☐ |
-| `APPLE_PRIVATE_KEY` | `.p8` 內容（單行 PEM，含 `\n` 轉義） | ☐ |
+| `APPLE_CLIENT_ID` | iOS App 的 Bundle ID（`com.assetpilot.assetpilot`），用於比對身分權杖的 audience | ☐ |
 
-> 這些值**絕不可**放進 App bundle、版控或 CI log。
-> 確認方式：`grep -r "APPLE_PRIVATE_KEY" mobile/ios/` 應無結果。
+> Bundle ID 是公開識別碼。簽署私鑰及 App Store Connect 的 API 金鑰請使用既有的憑證保管流程。
 
 ### CI 簽署（不適用）
 
@@ -271,26 +267,15 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
 
 ### 5.3 Universal Links 的 `apple-app-site-association`
 
-`mobile/ios/Runner/Runner.entitlements` 宣告了 `applinks:asset.shao.one`，
-對應的驗證檔 `public/.well-known/apple-app-site-association` **已建立**，
-`next.config.ts` 也已設定 `Content-Type: application/json` 與不快取。
+`Runner.entitlements` 宣告 `applinks:asset.shao.one`。網域關聯檔使用
+`appIDs` 與 `components`，其中 `3J24GFN36S.com.assetpilot.assetpilot` 與
+本專案的 iOS 簽署封存一致，涵蓋共享帳本邀請路徑 `/settings/ledgers`。
 
-**但 Team ID 仍是 `TEAM_ID` 佔位符**——它屬於 Apple Developer 帳號資訊，
-加入會員後才能確定，因此沒有寫死在版本控制中。在替換之前，
-`https://asset.shao.one/…` 的 Universal Links **不會**開啟 App；
-自訂 scheme（`assetpilot://`）不受影響，Widget／Siri／記帳入口都正常。
+- [ ] 已從擬送審的簽署版本確認 `application-identifier` 與關聯檔一致。
+- [ ] 正式站已更新，並以 HTTPS 在 `/.well-known/apple-app-site-association` 回傳 HTTP 200 及 JSON。
+- [ ] 已在實機確認放在備忘錄中的邀請連結可開啟 App，且原有自訂 scheme 入口仍可使用。
 
-- [ ] **已將 `appID` 的 `TEAM_ID` 換成實際的 10 碼 Team ID**
-      （`npm run test:universal-links` 會明確指出仍是佔位符）。
-- [ ] 已確認部署環境以 `Content-Type: application/json` 提供該檔案，
-      且**未**經轉址（301／302 會讓 Apple 的驗證失敗）。
-- [ ] 檔案以 HTTPS 提供且不需要登入。
-- [ ] 已在實機用 Safari 開啟 `https://asset.shao.one/…` 驗證可開啟 App
-      （見第 1.2 節第 32 項）。
-- [ ] 若決定不支援 Universal Links，已移除 `Runner.entitlements` 的
-      `associated-domains` 宣告，避免 App Store 連線時出現無效設定。
-
-> 維護者決策與日期：＿＿＿＿＿＿＿＿
+[Apple Universal Links 檢查方式](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links)
 
 ---
 
@@ -335,10 +320,9 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
 
 ### 審核備註建議內容
 
-> 本 App 為個人財務記帳工具。登入方式包含 Sign in with Apple、Google、LINE
-> 與 Passkey。若使用 Sign in with Apple 登入，使用者可於「設定 → 帳號安全」
-> 中將 Apple 帳號與既有 AssetPilot 帳號連結或解除連結。測試帳號：〔帳號〕，
-> 密碼：〔密碼〕。App 內提供帳號刪除功能（設定 → 帳號 → 刪除帳號）。
+> 本 App 為個人財務記帳工具，支援已啟用的 Apple、Google 及 Passkey 登入。
+> 使用者可於「設定 → 帳號安全」連結或解除 Apple 帳號，也可在 App 內申請刪除帳號。
+> 送審時請附可正常操作的測試環境登入方式及必要步驟，並使用專用的測試帳號。
 
 ---
 

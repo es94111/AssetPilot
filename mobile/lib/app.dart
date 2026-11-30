@@ -58,58 +58,53 @@ class AssetPilotApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: appLocale,
-      builder: (context, locale, _) => ValueListenableBuilder<ThemeMode>(
-        valueListenable: themeMode,
-        builder: (context, mode, _) => MaterialApp(
-          title: 'AssetPilot',
-          debugShowCheckedModeBanner: false,
-          locale: flutterLocaleFor(locale),
-          supportedLocales: supportedAppLocales
-              .map(flutterLocaleFor)
-              .toList(growable: false),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-          ],
-          themeMode: mode,
-          // 監控畫面切換的效能：為每次導覽建立 Sentry 交易，量測畫面顯示耗時與
-          // 卡頓／凍結畫格（slow/frozen frames），用於發現效能下降。
-          navigatorObservers: [SentryNavigatorObserver()],
-          theme: _buildTheme(Brightness.light),
-          darkTheme: _buildTheme(Brightness.dark),
-          builder: (context, child) {
-            if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
-              return child!;
-            }
-            // 留白輕點交給 App 處理，欄位、按鈕與捲動保留各自的手勢。
-            return GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              excludeFromSemantics: true,
-              supportedDevices: const {PointerDeviceKind.touch},
-              onTap: () {
-                final focus = FocusManager.instance.primaryFocus;
-                if (focus != null && focus is! FocusScopeNode) {
-                  focus.unfocus();
-                }
-              },
-              child: child,
-            );
-          },
-          home: RootGate(),
-          // 系統或深層連結可能推送 App 未註冊的路由（例如背景啟動時 OS 傳來的
-          // route information）。本 App 採純 home 導覽、未設定具名路由，若不提供
-          // onUnknownRoute，Flutter 框架在 release 模式（assert 被移除）會對
-          // widget.onUnknownRoute 做 null check 而崩潰
-          // （ASSETPILOT-APP-2: Null check operator used on a null value）。
-          // 這裡統一導回主畫面，安全忽略未知路由。
-          onUnknownRoute: (settings) => MaterialPageRoute(
-            builder: (_) => RootGate(),
-            settings: RouteSettings(name: '/'),
-          ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'AssetPilot',
+        debugShowCheckedModeBanner: false,
+        locale: appLocale,
+        supportedLocales: [appLocale],
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        themeMode: mode,
+        // 監控畫面切換的效能：為每次導覽建立 Sentry 交易，量測畫面顯示耗時與
+        // 卡頓／凍結畫格（slow/frozen frames），用於發現效能下降。
+        navigatorObservers: [SentryNavigatorObserver()],
+        theme: _buildTheme(Brightness.light),
+        darkTheme: _buildTheme(Brightness.dark),
+        builder: (context, child) {
+          if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+            return child!;
+          }
+          // 留白輕點交給 App 處理，欄位、按鈕與捲動保留各自的手勢。
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            supportedDevices: const {PointerDeviceKind.touch},
+            onTap: () {
+              final focus = FocusManager.instance.primaryFocus;
+              if (focus != null && focus is! FocusScopeNode) {
+                focus.unfocus();
+              }
+            },
+            child: child,
+          );
+        },
+        home: RootGate(),
+        // 系統或深層連結可能推送 App 未註冊的路由（例如背景啟動時 OS 傳來的
+        // route information）。本 App 採純 home 導覽、未設定具名路由，若不提供
+        // onUnknownRoute，Flutter 框架在 release 模式（assert 被移除）會對
+        // widget.onUnknownRoute 做 null check 而崩潰
+        // （ASSETPILOT-APP-2: Null check operator used on a null value）。
+        // 這裡統一導回主畫面，安全忽略未知路由。
+        onUnknownRoute: (settings) => MaterialPageRoute(
+          builder: (_) => RootGate(),
+          settings: RouteSettings(name: '/'),
         ),
       ),
     );

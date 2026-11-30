@@ -1,66 +1,92 @@
 [
   {
     "name": "exchangerate-api.com",
-    "description": "全球即時匯率（基礎貨幣 TWD）",
+    "description": "依查詢幣別取得公開匯率。",
     "url": "https://www.exchangerate-api.com",
     "attribution": null,
     "supportsFree": true,
-    "supportsPaid": true
+    "supportsPaid": true,
+    "category": "data"
   },
   {
     "name": "IPinfo",
-    "description": "IP 位址地理位置查詢（登入稽核國家欄位）",
+    "description": "以登入來源 IP 查詢國家或地區，供安全稽核使用。",
     "url": "https://ipinfo.io/lite",
     "attribution": "IP address data is powered by IPinfo",
     "supportsFree": true,
-    "supportsPaid": false
+    "supportsPaid": false,
+    "category": "data"
   },
   {
-    "name": "TWSE 台灣證券交易所",
-    "description": "股票即時報價、除權息資料、股票名稱查詢",
+    "name": "TWSE 臺灣證券交易所",
+    "description": "查詢上市股價、除權息資料與股票名稱。",
     "url": "https://openapi.twse.com.tw",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "data"
+  },
+  {
+    "name": "TPEx 證券櫃檯買賣中心",
+    "category": "data",
+    "description": "查詢上櫃股票的報價及歷史行情。",
+    "url": "https://www.tpex.org.tw/",
     "attribution": null,
     "supportsFree": true,
     "supportsPaid": false
   },
   {
     "name": "Yahoo Finance",
-    "description": "美股即時／收盤報價、公司名稱與現金股利查詢",
+    "description": "查詢美股報價、公司名稱與現金股利。",
     "url": "https://finance.yahoo.com",
     "attribution": null,
     "supportsFree": true,
-    "supportsPaid": false
+    "supportsPaid": false,
+    "category": "data"
   },
   {
     "name": "Google Identity Services",
-    "description": "Google SSO 登入",
+    "description": "選用的 Google 登入與帳號綁定。",
     "url": "https://developers.google.com/identity/gsi/web",
     "attribution": null,
     "supportsFree": true,
-    "supportsPaid": false
+    "supportsPaid": false,
+    "category": "auth"
   },
   {
-    "name": "SMTP（Nodemailer）",
-    "description": "Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）",
-    "url": "https://nodemailer.com",
-    "attribution": null,
-    "supportsFree": true,
-    "supportsPaid": false
-  },
-  {
-    "name": "Resend",
-    "description": "Email 寄送通道（管理員資產統計報表）",
-    "url": "https://resend.com",
-    "attribution": null,
-    "supportsFree": true,
-    "supportsPaid": true
-  },
-  {
-    "name": "MEGA S4 Object Storage",
-    "description": "管理員整檔 PostgreSQL SQL 備份的 S3 相容物件儲存目的地",
-    "url": "https://mega.io/zh-hant/objectstorage",
+    "name": "使用 Apple 登入",
+    "category": "auth",
+    "description": "管理員啟用後，可在支援的 iOS App 登入或綁定 Apple 帳號。",
+    "url": "https://developer.apple.com/sign-in-with-apple/",
     "attribution": null,
     "supportsFree": false,
     "supportsPaid": true
+  },
+  {
+    "name": "SMTP（Nodemailer）",
+    "description": "使用部署者設定的 SMTP 伺服器寄送邀請、報表及測試信。",
+    "url": "https://nodemailer.com",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "email"
+  },
+  {
+    "name": "Resend",
+    "description": "透過 Resend 寄送邀請、報表及測試信。",
+    "url": "https://resend.com",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": true,
+    "category": "email"
+  },
+  {
+    "name": "MEGA S4 Object Storage",
+    "description": "管理員可將加密的 .apb PostgreSQL 整庫備份上傳至 MEGA S4。",
+    "url": "https://mega.io/zh-hant/objectstorage",
+    "attribution": null,
+    "supportsFree": false,
+    "supportsPaid": true,
+    "category": "backup"
   }
 ]

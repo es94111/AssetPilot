@@ -898,10 +898,11 @@ async function _runMigrations(db: DatabaseLike): Promise<void> {
   alterIgnore(
     "ALTER TABLE user_settings ADD COLUMN default_currency TEXT DEFAULT 'TWD'",
   );
-  // 使用者語言偏好（多語言）。見 lib/i18n/。預設 zh-TW；排程通知（Email/LINE）亦讀此欄。
+  // 升級時將舊語系統一為繁體中文，欄位供舊版語系 API 繼續使用。
   alterIgnore(
     "ALTER TABLE user_settings ADD COLUMN language TEXT DEFAULT 'zh-TW'",
   );
+  db.run("UPDATE user_settings SET language = 'zh-TW' WHERE language IS DISTINCT FROM 'zh-TW'");
   // Dashboard 模組排序與顯示偏好。JSON 僅接受 lib/dashboardPreferences.ts 的固定 allowlist。
   alterIgnore(
     "ALTER TABLE user_settings ADD COLUMN dashboard_layout TEXT DEFAULT '{}'",

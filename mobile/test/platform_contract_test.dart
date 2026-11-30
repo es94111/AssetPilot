@@ -196,33 +196,12 @@ void main() {
       );
     });
 
-    test('兩種副標都存在於每個語系的共享字典', () {
-      for (final locale in const [
-        'zh_Hant_TW',
-        'zh_Hans_CN',
-        'en',
-        'es',
-        'ar',
-        'fr',
-        'hi',
-        'pt_BR',
-        'ru',
-        'ko',
-      ]) {
-        final arb = jsonDecode(
-          File('../shared/i18n/app_$locale.arb').readAsStringSync(),
-        ) as Map<String, dynamic>;
-        for (final key in const [
-          'mobileLegacyPersonalFinanceIosApp',
-          'mobileLegacyPersonalFinanceAndroidApp',
-        ]) {
-          expect(
-            arb.containsKey(key),
-            isTrue,
-            reason: '$locale 缺少 $key，iOS 版會回退成別的字串。',
-          );
-        }
-      }
+    test('繁體中文共享字典包含兩種平台副標', () {
+      final arb = jsonDecode(
+        File('../shared/i18n/app_zh_Hant_TW.arb').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      expect(arb['mobileLegacyPersonalFinanceIosApp'], contains('iOS'));
+      expect(arb['mobileLegacyPersonalFinanceAndroidApp'], contains('安卓'));
     });
   });
 

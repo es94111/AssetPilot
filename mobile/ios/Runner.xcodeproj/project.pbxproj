@@ -34,7 +34,6 @@
 		A1B2C3D4E5F60718293A4B12 /* OfflineKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B02 /* OfflineKeyStore.swift */; };
 		A1B2C3D4E5F60718293A4B13 /* OfflineFileCryptoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* OfflineFileCryptoChannel.swift */; };
 		9559FB180094A0A5BACDC4B4 /* DeepLinkQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F482B191C1B79FEF6029C19D /* DeepLinkQueueTests.swift */; };
-		95C7A46C4E22351E11C158A7 /* LocaleChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB990A04A566C8B03643C1AF /* LocaleChannel.swift */; };
 		96ED90F74B5839E8CC90847B /* DeepLinkDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12500697B81DE3C3B38F4651 /* DeepLinkDeliveryTests.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
@@ -187,7 +186,6 @@
 		C61DCBC0DD145FEA3320F31D /* AssetPilotQuickTransactionWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AssetPilotQuickTransactionWidget.swift; path = AssetPilotWidget/AssetPilotQuickTransactionWidget.swift; sourceTree = "<group>"; };
 		C973F96D04377B2620ECA325 /* AppleAuthChannelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleAuthChannelTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B04 /* OfflineFileCryptoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OfflineFileCryptoTests.swift; sourceTree = "<group>"; };
-		CB990A04A566C8B03643C1AF /* LocaleChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocaleChannel.swift; sourceTree = "<group>"; };
 		CD5EC790341BBD907BAED90C /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = "<group>"; };
 		EFAA1BACAB47D1784AD0B393 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = "<group>"; };
 		F0DA476433F65FD366000B3E /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = "<group>"; };
@@ -305,7 +303,6 @@
 				A1B2C3D4E5F60718293A4B01 /* OfflineFileCrypto.swift */,
 				A1B2C3D4E5F60718293A4B02 /* OfflineKeyStore.swift */,
 				A1B2C3D4E5F60718293A4B03 /* OfflineFileCryptoChannel.swift */,
-				CB990A04A566C8B03643C1AF /* LocaleChannel.swift */,
 				4E30D0395670B2EE28A6D65E /* WidgetReloadChannel.swift */,
 				6E7F89A31861F47E97F54990 /* AssetPilotShortcuts.swift */,
 				293D9D6DBEA8F3473F057DCC /* RecordTransactionIntent.swift */,
@@ -471,10 +468,10 @@
 			};
 			buildConfigurationList = 97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */;
 			compatibilityVersion = "Xcode 9.3";
-			developmentRegion = en;
+			developmentRegion = "zh-TW";
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				"zh-TW",
 				"zh-Hant",
 				Base,
 			);
@@ -582,7 +579,6 @@
 				A1B2C3D4E5F60718293A4B11 /* OfflineFileCrypto.swift in Sources */,
 				A1B2C3D4E5F60718293A4B12 /* OfflineKeyStore.swift in Sources */,
 				A1B2C3D4E5F60718293A4B13 /* OfflineFileCryptoChannel.swift in Sources */,
-				95C7A46C4E22351E11C158A7 /* LocaleChannel.swift in Sources */,
 				D58F63099C6AECEB86893409 /* WidgetReloadChannel.swift in Sources */,
 				8488E8CA0223D159E546A343 /* AssetPilotShortcuts.swift in Sources */,
 				C785C864072588668C6E070E /* RecordTransactionIntent.swift in Sources */,

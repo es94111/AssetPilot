@@ -3,7 +3,7 @@
 > - 版本：v0.1 規劃草案
 > - 日期：2026-10-21
 > - 程式盤點基準：`ae124f37`
-> - 狀態：主要產品決策已確認；技術設計為建議方案，尚未開始實作或完成上架資格確認。
+> - 狀態：本文件保留初期規劃。現行功能請見 [iOS 功能對照表](ios-feature-matrix.md) 與 [發佈檢查表](ios-release-checklist.md)。
 
 ## 1. 計畫摘要
 
@@ -25,7 +25,7 @@
 | D04 | Siri／捷徑 | 語音帶入金額與類別，開啟 App 確認後儲存 | 不允許在背景無確認直接入帳 |
 | D05 | Widget | 快速記帳入口＋本月收支摘要 | 不移植 Android 的投資、預算、提醒等其他 Widget |
 | D06 | 後端與資料 | 與 Web／Android 共用現有後端、帳號與帳本 | 沿用既有 API 與資料，不另建 iCloud 帳本或可自訂伺服器模式 |
-| D07 | 登入 | 新增 Apple，保留 Google／LINE／Passkey | 需要後端身份整合及 iOS 登入回呼驗證 |
+| D07 | 登入 | 新增 Apple，保留 Google／Passkey | 需要後端身份整合及 iOS 登入回呼驗證 |
 | D08 | 離線 | 離線記帳草稿，恢復連線後確認送出 | 不把恢復連線視為使用者同意入帳；不降低 Android 原有能力 |
 | D09 | 收費 | 首版免費，不加入買斷或訂閱 | 首版不新增內購與訂閱管理 |
 | D10 | 開發者身份 | 尚未加入 Apple Developer Program，預計個人申請 | 先確認服務定位與個人身份是否適用，再完成申請 |
@@ -42,7 +42,7 @@
 | 行動端 | [mobile/README.md](../mobile/README.md)、[pubspec.yaml](../mobile/pubspec.yaml) 顯示既有 Flutter App 與 REST API 整合 | 可沿用畫面、模型與多數 API 呼叫，但不能保證所有套件直接相容 |
 | iOS 工程 | 本次盤點未找到 `mobile/ios/`；圖示設定目前為 `ios: false` | 需要建立 iOS 工程、Target、簽署、圖示與權限設定 |
 | 功能清單 | [screens/](../mobile/lib/screens/) 已有帳本、記帳、股票、報表、設定、安全與管理員等畫面 | 不可僅依可能落後的 README 決定移植範圍 |
-| 登入回呼 | [Google](../app/app/google-callback/page.tsx)、[LINE](../app/app/line-callback/page.tsx)、[Passkey](../app/app/passkey-login/page.tsx) 已有 App 交接路徑 | iOS 要驗證系統瀏覽器、URL 回呼、冷啟動與登入票據交換 |
+| 登入回呼 | [Google](../app/app/google-callback/page.tsx)、[Passkey](../app/app/passkey-login/page.tsx) 已有 App 交接路徑 | iOS 要驗證系統瀏覽器、URL 回呼、冷啟動與登入票據交換 |
 | Apple 登入 | 初步盤點未見專用行動端整合或 Apple API 路由 | 視為新增整合工作，不是假設打開開關即可使用 |
 | 桌面 Widget | [app_widget_sync.dart](../mobile/lib/app_widget_sync.dart) 使用 Android 平台判斷與 MethodChannel | 可參考摘要資料契約，但需另做 WidgetKit 擴充 |
 | 裝置驗證 | [play_integrity.dart](../mobile/lib/play_integrity.dart) 是 Android 專屬呼叫 | 驗證 iOS 不會被 Android-only 流程阻擋；不可直接關閉後端防護來繞過 |
@@ -69,7 +69,7 @@ M0 逐頁盤點時，每一功能都必須記錄：Android 基準行為、角色
 | 報表 | 日期區間、分類彙總、現有圖表、報表排程與相關設定 |
 | 個人設定與整合 | 名稱、主題、語言、幣別、安全設定、既有整合入口、帳號刪除與版本資訊 |
 | 管理員 | Android 已提供的管理操作與權限控制；不得因 iOS 移植而省略或開放給一般使用者 |
-| 共通品質 | 金額精度、時區與日期、多語系、深淺色、錯誤／空資料／載入狀態、返回與鍵盤行為 |
+| 共通品質 | 金額精度、時區與日期、繁體中文、深淺色、錯誤／空資料／載入狀態、返回與鍵盤行為 |
 
 若 Android 實作多於上表，仍須補入功能矩陣；若文件宣稱有功能但實際未實作，標記為差異，不冒充已存在。
 
@@ -100,7 +100,7 @@ M0 逐頁盤點時，每一功能都必須記錄：Android 基準行為、角色
 
 | 層級 | 建議做法 | 原因 |
 | --- | --- | --- |
-| 主 App | 沿用 Flutter 畫面、模型、API client 與多語系 | 降低重寫及雙平台功能分歧 |
+| 主 App | 沿用 Flutter 畫面、模型、API client 與繁體中文 | 降低重寫及雙平台功能分歧 |
 | iOS 主工程 | 在既有專案增加 `mobile/ios/`，管理簽署、能力與生命週期 | 不另起不相容的行動專案 |
 | Widget | SwiftUI＋WidgetKit Extension | 符合 iOS Widget 的原生執行方式 |
 | Siri／捷徑 | Swift App Intents，將參數交給 Flutter 記帳表單 | 原生系統整合與既有記帳規則分工 |
@@ -114,7 +114,7 @@ M0 逐頁盤點時，每一功能都必須記錄：Android 基準行為、角色
 ### 5.2 登入與帳號整合
 
 1. 設定 Bundle ID、Sign in with Apple、Associated Domains 與所需回呼；確認／補齊網域關聯檔案。
-2. Google／LINE／Passkey 先保留既有產品流程，驗證 iOS 系統授權視窗、冷／熱啟動及取消、逾時、重複回呼。
+2. Google／Passkey 先保留既有產品流程，驗證 iOS 系統授權視窗、冷／熱啟動及取消、逾時、重複回呼。
 3. 後端驗證 Apple 身份資料的簽章、發行者、受眾、期限與 nonce／state 等適用參數；私鑰不放進 App 或版本庫。
 4. 以經驗證的提供者身份識別碼連結帳號，不只依 email 自動合併；既有帳號綁定須重新驗證。
 5. 處理 Apple 隱藏電子郵件、只在初次授權取得姓名等情形，避免產生重複帳號或遺失舊帳本。
@@ -182,12 +182,12 @@ M1 的模擬器原型可在會員申請期間準備，但這不表示個人身�
 | 測試面向 | 最低驗收內容 |
 | --- | --- |
 | 金額與資料 | 與既有 API 規則一致；小數、幣別、月界線、時區、帳本及財務彙總正確 |
-| 身份與權限 | Apple／Google／LINE／Passkey、取消／失效／重複回呼、只讀角色、帳號刪除與授權撤銷 |
+| 身份與權限 | Apple／Google／Passkey、取消／失效／重複回呼、只讀角色、帳號刪除與授權撤銷 |
 | 網路與生命週期 | 斷線、慢網路、逾時、前後景切換、冷啟動、重啟、登入過期 |
 | 草稿與冪等 | 重啟仍可找回、跨帳號隔離、結果不明的重試不重複入帳 |
 | Widget／捷徑 | 真實 iPhone 操作、未登入／鎖定、過期快照、帳本切換、重複呼叫、開啟後確認 |
 | 相片與權限 | 相機／照片授權、有限存取或拒絕權限、上傳失敗與重新選擇 |
-| 介面與可用性 | 安全區、鍵盤、返回手勢、深淺色、VoiceOver、放大字級及所有原有語系不退步 |
+| 介面與可用性 | 安全區、鍵盤、返回手勢、深淺色、VoiceOver、放大字級及繁體中文介面一致 |
 | 回歸 | 同一份 Flutter 修改不破壞 Android；後端擴充不破壞 Web／Android API |
 | 發佈 | Release 建置、正確環境與版本號、無測試入口／測試憑證、可用的隱私及支援連結 |
 

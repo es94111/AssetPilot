@@ -43,7 +43,7 @@ String _scheduleSummary(ReportSchedule s) {
   };
   final scheduleTime = '$when $time';
   return s.notifyEmail
-      ? '$scheduleTime${isChineseLocale ? '・' : ' · '}Email'
+      ? '$scheduleTime・Email'
       : scheduleTime;
 }
 

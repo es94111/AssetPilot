@@ -1,3 +1,5 @@
+import 'package:assetpilot/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 // AssetPilot 安卓客戶端的基本 widget 測試。
 
 import 'dart:async';
@@ -146,22 +148,13 @@ void main() {
     );
   });
 
-  test('英文語系可透過穩定 key 翻譯 APP 字串與動態訊息', () {
-    appLocale.value = 'en';
-    expect(trKey('authLoginButton'), 'Sign in');
-    expect(
-      trKey('mobileDynamicLanguageUpdated', {'value': 'English'}),
-      'Language updated: English',
-    );
-    expect(
-      translateLegacyServerMessage('目前版本 v1.2.3'),
-      'Current version v1.2.3',
-    );
-    appLocale.value = 'zh-TW';
+  test('介面與格式固定使用臺灣繁體中文', () {
+    expect(appLocale.toLanguageTag(), 'zh-Hant-TW');
+    expect(appIntlLocaleTag, 'zh_TW');
+    expect(trKey('authLoginButton'), '登入');
   });
 
   test('金融格式保留正負方向且主題提供語義顏色', () {
-    appLocale.value = 'en';
     expect(signed(1234), '+1,234');
     expect(signed(-1234), '−1,234');
     expect(signed(0), '0');
@@ -185,8 +178,23 @@ void main() {
     expect(ApRadius.md, 12);
     expect(ApRadius.lg, 16);
     expect(ApRadius.xl, 20);
-    appLocale.value = 'zh-TW';
   });
+  testWidgets('從英文裝置語系與舊語系偏好啟動時仍顯示繁體中文', (tester) async {
+    SharedPreferences.setMockInitialValues({'appLocale': 'en'});
+    await clearLegacyAppLocale();
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.containsKey('appLocale'), isFalse);
+    final platform = tester.binding.platformDispatcher;
+    platform.localesTestValue = const [Locale('en', 'US')];
+    addTearDown(platform.clearLocalesTestValue);
+
+    await tester.pumpWidget(const AssetPilotApp());
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.locale?.toLanguageTag(), 'zh-Hant-TW');
+    expect(app.supportedLocales.single.toLanguageTag(), 'zh-Hant-TW');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('未登入時顯示登入頁', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(onLoggedIn: () {})));
     await tester.pump();

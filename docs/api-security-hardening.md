@@ -52,7 +52,7 @@
 ### 3.4 Cloudflare 加固建議（部署層）
 
 1. **API Shield Schema Validation**
-   - 上傳 `asset_openapi.yaml`，為 `/api/v1/*` 端點啟用 Schema Validation（Request + Response）。
+   - 依 [Cloudflare 規格](https://developers.cloudflare.com/api-shield/security/schema-validation/#specifications) 為 `/api/v1/*` 編寫符合 OpenAPI 3.0 語意的請求結構。`asset_openapi.yaml` 提供 OpenAPI 3.2 契約，可用來核對請求欄位。
    - 模式建議先設 `log` 觀察一週，再切 `block`，避免誤擋既有整合。
 2. **WAF Rate Limiting 規則**（建議在應用層之前）
    - `(/api/v1/*)`：每 IP 1500 次／5 分鐘 → 挑戰；再激增（>500 次／1 分鐘）→ 封鎖 10 分鐘。

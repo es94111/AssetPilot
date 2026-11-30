@@ -9,6 +9,11 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-assetpilot}
     volumes:
       - assetpilot-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   assetpilot:
     image: es94111/assetpilot:latest
@@ -17,7 +22,8 @@ services:
     container_name: assetpilot
     restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     # 僅綁定 loopback：nginx.conf 透過 Docker 內部網路以服務名稱
     # （http://assetpilot:3000）連線，不需要把 3000 對外發布到所有介面。
     # 對外發布會讓任何人略過 nginx（見 nginx.conf 對 XFF/X-Real-IP 的覆寫）
@@ -32,6 +38,8 @@ services:
       - NEXT_TELEMETRY_DISABLED=1
       - DATABASE_URL=${DATABASE_URL:-postgres://assetpilot:assetpilot@postgres:5432/assetpilot}
       - APP_URL=${APP_URL:-}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
+      - SETUP_BOOTSTRAP_TOKEN=${SETUP_BOOTSTRAP_TOKEN:-}
       - CLOUDFLARE_TURNSTILE_SITE_KEY=${CLOUDFLARE_TURNSTILE_SITE_KEY:-}
       - CLOUDFLARE_TURNSTILE_SECRET_KEY=${CLOUDFLARE_TURNSTILE_SECRET_KEY:-}
       - ENV_PATH=/app/data/.env

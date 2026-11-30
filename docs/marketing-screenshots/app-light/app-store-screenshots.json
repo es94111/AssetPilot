@@ -4,8 +4,7 @@
   "themeId": "assetpilot-light",
   "connectedCanvas": false,
   "locales": [
-    "zh-TW",
-    "en"
+    "zh-TW"
   ],
   "locale": "zh-TW",
   "device": "android",
@@ -16,58 +15,38 @@
       {
         "id": "s_mt9k1b0o_0",
         "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Sell one\nidea per slide."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       },
       {
         "id": "s_mt9k1b0o_1",
         "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Your headline\nlives here."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       },
       {
         "id": "s_mt9k1b0o_2",
         "layout": "two-devices",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Show two\nscreens at once."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": "",
         "screenshotSecondary": ""
       },
       {
         "id": "s_mt9k1b0o_3",
         "layout": "device-top",
-        "label": {
-          "en": "FEATURE 03"
-        },
-        "headline": {
-          "en": "Flip the contrast\nfor visual rhythm."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": "",
         "inverted": true
       },
       {
         "id": "s_mt9k1b0o_4",
         "layout": "no-device",
-        "label": {
-          "en": "MORE"
-        },
-        "headline": {
-          "en": "And so\nmuch more."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       }
     ],
@@ -76,12 +55,10 @@
         "id": "ap_light_01",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "儀表板",
-          "en": "DASHBOARD"
+          "zh-TW": "儀表板"
         },
         "headline": {
-          "zh-TW": "資產全貌\n一手掌握",
-          "en": "Your net worth,\nall in one view"
+          "zh-TW": "資產全貌\n一手掌握"
         },
         "screenshot": "/screenshots/android/phone/{locale}/01.png"
       },
@@ -89,12 +66,10 @@
         "id": "ap_light_02",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "記帳",
-          "en": "TRANSACTIONS"
+          "zh-TW": "記帳"
         },
         "headline": {
-          "zh-TW": "3 秒\n記一筆帳",
-          "en": "Log a transaction\nin seconds"
+          "zh-TW": "日常收支\n隨手記錄"
         },
         "screenshot": "/screenshots/android/phone/{locale}/02.png"
       },
@@ -102,12 +77,10 @@
         "id": "ap_light_03",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "預算",
-          "en": "BUDGETS"
+          "zh-TW": "預算"
         },
         "headline": {
-          "zh-TW": "設定預算\n避免超支",
-          "en": "Stay under budget\nevery month"
+          "zh-TW": "設定預算\n避免超支"
         },
         "screenshot": "/screenshots/android/phone/{locale}/03.png"
       },
@@ -115,12 +88,10 @@
         "id": "ap_light_04",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "股票",
-          "en": "STOCKS"
+          "zh-TW": "股票"
         },
         "headline": {
-          "zh-TW": "台股持股\n一手掌握",
-          "en": "Track every\nstock you own"
+          "zh-TW": "台股持股\n一手掌握"
         },
         "screenshot": "/screenshots/android/phone/{locale}/04.png",
         "transforms": {
@@ -146,12 +117,10 @@
         "id": "ap_light_05",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "已實現損益",
-          "en": "REALIZED P/L"
+          "zh-TW": "已實現損益"
         },
         "headline": {
-          "zh-TW": "已實現損益\n清楚透明",
-          "en": "See your real\ninvestment returns"
+          "zh-TW": "已實現損益\n清楚透明"
         },
         "screenshot": "/screenshots/android/phone/{locale}/05.png"
       },
@@ -159,12 +128,10 @@
         "id": "ap_light_06",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "報表",
-          "en": "REPORTS"
+          "zh-TW": "報表"
         },
         "headline": {
-          "zh-TW": "圖表看懂\n現金流向",
-          "en": "Understand where\nyour money goes"
+          "zh-TW": "圖表看懂\n現金流向"
         },
         "screenshot": "/screenshots/android/phone/{locale}/06.png"
       },
@@ -172,12 +139,10 @@
         "id": "ap_light_07",
         "layout": "device-bottom",
         "label": {
-          "zh-TW": "安全性",
-          "en": "SECURITY"
+          "zh-TW": "登入"
         },
         "headline": {
-          "zh-TW": "安全連線\n資料加密",
-          "en": "Encrypted and\nsecurely connected"
+          "zh-TW": "安全連線\n免密碼登入"
         },
         "screenshot": "/screenshots/android/phone/{locale}/07.png"
       },
@@ -185,12 +150,10 @@
         "id": "ap_light_08",
         "layout": "no-device",
         "label": {
-          "zh-TW": "一站掌握",
-          "en": "ALL-IN-ONE"
+          "zh-TW": "一站掌握"
         },
         "headline": {
-          "zh-TW": "記帳、預算\n股票、報表",
-          "en": "Track it all.\nOne app."
+          "zh-TW": "記帳、預算\n股票、報表"
         },
         "screenshot": ""
       }
@@ -199,34 +162,22 @@
       {
         "id": "s_mt9k1b0p_a",
         "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Made for\nthe big screen."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       },
       {
         "id": "s_mt9k1b0p_b",
         "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Built for\nfocus."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       },
       {
         "id": "s_mt9k1b0p_c",
         "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Always within reach."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": "",
         "inverted": true
       }
@@ -235,23 +186,15 @@
       {
         "id": "s_mt9k1b0p_d",
         "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Pocket-sized\npower."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       },
       {
         "id": "s_mt9k1b0p_e",
         "layout": "split-landscape",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Wide canvas,\nbigger ideas."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       }
     ],
@@ -259,23 +202,15 @@
       {
         "id": "s_mt9k1b0p_f",
         "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Made for\nthe big screen."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       },
       {
         "id": "s_mt9k1b0p_g",
         "layout": "split-landscape",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Wide canvas,\nbigger ideas."
-        },
+        "label": {},
+        "headline": {},
         "screenshot": ""
       }
     ],
@@ -284,9 +219,7 @@
         "id": "s_mt9k1b0p_h",
         "layout": "feature-graphic",
         "label": {},
-        "headline": {
-          "en": "Your tagline goes here."
-        },
+        "headline": {},
         "screenshot": ""
       }
     ]

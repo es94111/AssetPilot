@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { readFileSync } from 'fs';
 import path from 'path';
+import { requireAuth } from '@/lib/apiHelpers';
 
 let remoteChangelogCache = null;
 let remoteChangelogCacheTime = 0;
@@ -70,6 +71,9 @@ function mergeChangelogs(local, remote) {
 }
 
 export async function GET(request) {
+  const auth = await requireAuth(request, { skipAutomaticProcessing: true });
+  if (auth instanceof NextResponse) return auth;
+
   const { searchParams } = new URL(request.url);
   const forceRefresh = searchParams.get('refresh') === '1';
   const localOnly = searchParams.get('local') === '1';

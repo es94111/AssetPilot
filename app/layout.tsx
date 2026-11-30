@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
-import { resolveLocale } from "@/lib/i18n/resolveLocale";
 import { getDictionary, getTranslator } from "@/lib/i18n/getDictionary";
-import { HTML_DIR, HTML_LANG } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE, HTML_DIR, HTML_LANG } from "@/lib/i18n/config";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { themeInitScript } from "@/lib/themeScript";
@@ -24,8 +23,7 @@ const inter = Inter({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
 
   return {
     title: t("public.common.metadataTitle"),
@@ -60,8 +58,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await resolveLocale();
-  const dict = getDictionary(locale);
+  const locale = DEFAULT_LOCALE;
+  const dict = getDictionary();
 
   return (
     <html lang={HTML_LANG[locale]} dir={HTML_DIR[locale]} suppressHydrationWarning>

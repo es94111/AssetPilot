@@ -7,7 +7,6 @@ import { getDB, queryAll, queryOne, saveDB } from './db';
 import { getActiveEmailProviders, sendStatsEmail } from './emailService';
 import { buildUserStatsReport, renderStatsEmailHtml } from './statsEmailReport';
 import { resolveLedgerScope } from './ledgerScope';
-import { getUserLanguage } from './i18n/userLanguage';
 import * as userTime from './userTime';
 
 // ── per-schedule lock set（防重複執行）──
@@ -185,14 +184,12 @@ async function runScheduledReportNow(scheduleId, triggeredBy = '排程') {
     let provider = null;
     let errMsg = '';
     const channelResults = [];
-    const locale = getUserLanguage(u.id);
     // 報表內容以「帳本資料擁有者」為範圍：個人帳本即收件者本人，共享帳本為帳本資料，
     // 與 Web／MCP／API 對同一帳本看到的數字一致。
     const stats = buildUserStatsReport(
       delivery.dataOwnerId,
       schedule.freq,
       delivery.timezone || u.timezone || 'Asia/Taipei',
-      locale,
     );
 
     try {
@@ -204,7 +201,7 @@ async function runScheduledReportNow(scheduleId, triggeredBy = '排程') {
         channelResults.push(`Email 略過：${sendScope.reason}`);
         errMsg = sendScope.reason;
       } else {
-        const html = renderStatsEmailHtml(u.display_name, u.email, stats, locale);
+        const html = renderStatsEmailHtml(u.display_name, u.email, stats);
         const subject = stats.subject || `${stats.month} 個人資產統計報表`;
         const result = await sendStatsEmail({ to: u.email, subject, html });
         if (result) {

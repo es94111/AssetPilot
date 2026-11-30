@@ -14,22 +14,9 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<!-- App 支援的語系。宣告後才會出現在 iOS「設定 → 通用 → 語言與地區」
-	     的逐 App 語言清單中，與 Android 的 per-app language 行為對齊。
-	     值使用 Apple 的 BCP-47 格式（連字號），與 shared/i18n/locales.json
-	     的 intlTag 對應（例如 intlTag zh_TW → BCP-47 zh-TW）。 -->
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>zh-TW</string>
-		<string>zh-CN</string>
-		<string>en</string>
-		<string>es</string>
-		<string>ar</string>
-		<string>fr</string>
-		<string>hi</string>
-		<string>pt-BR</string>
-		<string>ru</string>
-		<string>ko</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>assetpilot</string>
@@ -59,11 +46,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>AssetPilot 需要使用相機拍攝記帳憑證，照片僅會上傳至您自己的 AssetPilot 伺服器。</string>
+	<string>AssetPilot 需要使用相機拍攝記帳憑證，照片會上傳至 AssetPilot 伺服器。選用收據辨識時，伺服器會將影像送至設定的辨識服務。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>AssetPilot 需要寫入照片以儲存記帳憑證副本。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>AssetPilot 需要存取照片以選擇記帳憑證，照片僅會上傳至您自己的 AssetPilot 伺服器。</string>
+	<string>AssetPilot 需要存取照片以選擇記帳憑證，照片會上傳至 AssetPilot 伺服器。選用收據辨識時，伺服器會將影像送至設定的辨識服務。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

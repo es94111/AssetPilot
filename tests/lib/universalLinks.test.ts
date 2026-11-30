@@ -32,7 +32,7 @@ const ENTITLEMENTS_PATH = join(
 const NEXT_CONFIG_PATH = join(ROOT, 'next.config.ts');
 
 type AasaDetail = {
-  appID?: string;
+  appIDs?: string[];
   components?: Array<{ '/': string; comment?: string }>;
 };
 
@@ -58,37 +58,9 @@ test('AASA 是合法的 JSON，結構符合 Apple 規格', () => {
   assert.ok(details!.length > 0, 'applinks.details 不可為空');
 
   for (const detail of details!) {
-    // appID 必須是「Team ID.bundle id」的形式。
-    // TEAM_ID 是尚未填入的佔位符（見第 3 支測試），格式同樣符合。
-    assert.match(
-      detail.appID ?? '',
-      /^[A-Z0-9_]+\.[A-Za-z0-9.]+$/,
-      'appID 必須是「Team ID.bundle id」的形式',
-    );
+    assert.deepEqual(detail.appIDs, ['3J24GFN36S.com.assetpilot.assetpilot']);
     assert.ok(detail.components, '每個 detail 都要有 components');
     assert.ok(detail.components!.length > 0, 'components 不可為空');
-  }
-});
-
-test('appID 的 bundle id 與 iOS App 的 bundle id 一致', () => {
-  for (const detail of readAasa().applinks!.details!) {
-    assert.ok(
-      detail.appID!.endsWith('.com.assetpilot.assetpilot'),
-      `appID 必須以 .com.assetpilot.assetpilot 結尾（實際：${detail.appID}）`,
-    );
-  }
-});
-
-test('Team ID 仍是待填入的佔位符（需維護者替換）', () => {
-  // 這不是缺陷，而是刻意的設計：Team ID 屬於 Apple Developer 帳號資訊，
-  // 加入會員後才能確定，不應寫死在版本控制中。
-  // 這支測試把「尚未填入」變成顯性狀態，避免被誤以為已完成。
-  for (const detail of readAasa().applinks!.details!) {
-    const teamId = detail.appID!.split('.')[0];
-    assert.ok(
-      teamId === 'TEAM_ID' || /^[A-Z0-9]{10}$/.test(teamId),
-      'appID 的 Team ID 必須是 10 碼大寫英數，或保留 TEAM_ID 佔位符',
-    );
   }
 });
 

@@ -1,6 +1,26 @@
 {
-  "currentVersion": "6.3.3",
+  "currentVersion": "6.4.0",
   "releases": [
+    {
+      "version": "6.4.0",
+      "date": "2026-11-30",
+      "title": "統一繁體中文與修正公開資訊",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "improved",
+          "text": "Web、Android、iOS、寄信及推播統一使用繁體中文。既有語系偏好會套用繁體中文，舊版語系設定 API 維持相容。"
+        },
+        {
+          "tag": "fixed",
+          "text": "修正部署、登入、資料保護與刪除、第三方服務、MCP 權限及 OpenAPI 的公開說明。"
+        },
+        {
+          "tag": "fixed",
+          "text": "修正 iOS 共享帳本邀請的網域關聯檔，並更新公開截圖和維護文件。"
+        }
+      ]
+    },
     {
       "version": "6.3.3",
       "date": "2026-11-30",

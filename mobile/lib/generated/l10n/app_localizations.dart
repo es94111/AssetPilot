@@ -5,14 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
-import 'app_localizations_ar.dart';
-import 'app_localizations_en.dart';
-import 'app_localizations_es.dart';
-import 'app_localizations_fr.dart';
-import 'app_localizations_hi.dart';
-import 'app_localizations_ko.dart';
-import 'app_localizations_pt.dart';
-import 'app_localizations_ru.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -101,21 +93,7 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('en'),
-    Locale('es'),
-    Locale('fr'),
-    Locale('hi'),
-    Locale('ko'),
-    Locale('pt'),
-    Locale('pt', 'BR'),
-    Locale('ru'),
     Locale('zh'),
-    Locale.fromSubtags(
-      languageCode: 'zh',
-      countryCode: 'CN',
-      scriptCode: 'Hans',
-    ),
     Locale.fromSubtags(
       languageCode: 'zh',
       countryCode: 'TW',
@@ -1890,13 +1868,13 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.terms
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 6 月 11 日'**
+  /// **'2026 年 11 月 30 日'**
   String get publicCommonDatesTerms;
 
   /// Web path: public.home.tagline
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'個人財務指揮中心'**
+  /// **'個人資產管理'**
   String get publicHomeTagline;
 
   /// Web path: public.home.login
@@ -1905,46 +1883,40 @@ abstract class AppLocalizations {
   /// **'立即登入'**
   String get publicHomeLogin;
 
-  /// Web path: public.home.register
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'建立帳號'**
-  String get publicHomeRegister;
-
   /// Web path: public.home.badge
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'自托管、資料加密、AGPL v3'**
+  /// **'自架部署 · AGPL v3 開源'**
   String get publicHomeBadge;
 
   /// Web path: public.home.headline1
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'你的財務指揮中心'**
+  /// **'掌握你的財務'**
   String get publicHomeHeadline1;
 
   /// Web path: public.home.headline2
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'從首頁就能先看清楚'**
+  /// **'把資料留在你管理的伺服器'**
   String get publicHomeHeadline2;
 
   /// Web path: public.home.leadBefore
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'整合台股投資、收支記帳、預算追蹤、報表分析與資料稽核。所有財務資料以'**
+  /// **'集中整理記帳、預算、投資與報表。加密備份使用 '**
   String get publicHomeLeadBefore;
 
   /// Web path: public.home.leadStrong
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **' ChaCha20-Poly1305 '**
+  /// **'AES-256-GCM'**
   String get publicHomeLeadStrong;
 
   /// Web path: public.home.leadAfter
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'加密落地，不綁雲端、不靠訂閱，先理解產品，再決定是否登入。'**
+  /// **' 保護，並可匯出資料留存。'**
   String get publicHomeLeadAfter;
 
   /// Web path: public.home.startUsing
@@ -1956,7 +1928,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.createFirst
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'先建立帳號'**
+  /// **'查看自架步驟'**
   String get publicHomeCreateFirst;
 
   /// Web path: public.home.chips.openSource
@@ -1968,7 +1940,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.chips.encrypted
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'本地加密儲存'**
+  /// **'支援照片與備份加密'**
   String get publicHomeChipsEncrypted;
 
   /// Web path: public.home.chips.noCloudLock
@@ -1980,7 +1952,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.chips.docker
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Docker 一行部署'**
+  /// **'Docker Compose 部署'**
   String get publicHomeChipsDocker;
 
   /// Web path: public.home.chips.openapi
@@ -2010,37 +1982,37 @@ abstract class AppLocalizations {
   /// Web path: public.home.stats.encryption.value
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'ChaCha20'**
+  /// **'AES-256-GCM'**
   String get publicHomeStatsEncryptionValue;
 
   /// Web path: public.home.stats.encryption.label
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'資料加密'**
+  /// **'加密範圍'**
   String get publicHomeStatsEncryptionLabel;
 
   /// Web path: public.home.stats.encryption.sublabel
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Poly1305 AEAD + PBKDF2'**
+  /// **'加密備份、搬遷檔與選用的照片加密'**
   String get publicHomeStatsEncryptionSublabel;
 
   /// Web path: public.home.stats.stockSource.value
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'TWSE'**
+  /// **'TWSE／TPEx'**
   String get publicHomeStatsStockSourceValue;
 
   /// Web path: public.home.stats.stockSource.label
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'股價來源'**
+  /// **'臺股資料來源'**
   String get publicHomeStatsStockSourceLabel;
 
   /// Web path: public.home.stats.stockSource.sublabel
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'盤中、盤後、備援策略'**
+  /// **'上市櫃股價與除權息資料'**
   String get publicHomeStatsStockSourceSublabel;
 
   /// Web path: public.home.stats.precision.value
@@ -2064,13 +2036,13 @@ abstract class AppLocalizations {
   /// Web path: public.home.preLoginNote
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'未登入也能先了解 AssetPilot 的功能、資料處理方式與部署特性，再選擇登入或建立帳號。'**
+  /// **'整理收支、追蹤投資，也能自行備份和搬移資料。'**
   String get publicHomePreLoginNote;
 
   /// Web path: public.home.whyLabel
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Why AssetPilot'**
+  /// **'AssetPilot 功能概要'**
   String get publicHomeWhyLabel;
 
   /// Web path: public.home.whyTitle
@@ -2136,7 +2108,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.stocks.items.one
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'TWSE 股價查詢與除權息同步'**
+  /// **'查詢上市櫃股價及除權息資料'**
   String get publicHomePillarsStocksItemsOne;
 
   /// Web path: public.home.pillars.stocks.items.two
@@ -2172,13 +2144,13 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.security.items.one
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'ChaCha20-Poly1305 落地加密'**
+  /// **'提供加密備份及搬遷，照片加密可由部署者啟用'**
   String get publicHomePillarsSecurityItemsOne;
 
   /// Web path: public.home.pillars.security.items.two
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳密、Google、Passkey 三種登入'**
+  /// **'Passkey、Google 登入，iOS 可選用 Apple 登入'**
   String get publicHomePillarsSecurityItemsTwo;
 
   /// Web path: public.home.pillars.security.items.three
@@ -2190,7 +2162,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.security.items.four
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Rate limit、CSP 與 CSV 防注入保護'**
+  /// **'請求速率限制、內容安全政策與匯出防護'**
   String get publicHomePillarsSecurityItemsFour;
 
   /// Web path: public.home.pillars.selfHosted.title
@@ -2202,13 +2174,13 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.selfHosted.tag
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Self-hosted'**
+  /// **'自架部署'**
   String get publicHomePillarsSelfHostedTag;
 
   /// Web path: public.home.pillars.selfHosted.items.one
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Docker 一行啟動'**
+  /// **'使用 Docker Compose 啟動 PostgreSQL 與應用服務'**
   String get publicHomePillarsSelfHostedItemsOne;
 
   /// Web path: public.home.pillars.selfHosted.items.two
@@ -2226,56 +2198,20 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.selfHosted.items.four
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'URL-first 路由，可直接書籤與重整'**
+  /// **'支援自有網域與 HTTPS 反向代理'**
   String get publicHomePillarsSelfHostedItemsFour;
-
-  /// Web path: public.home.quickStartLabel
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'Quick Start'**
-  String get publicHomeQuickStartLabel;
 
   /// Web path: public.home.quickStartTitle
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'60 秒跑在你自己的伺服器'**
+  /// **'在自己的伺服器部署'**
   String get publicHomeQuickStartTitle;
 
   /// Web path: public.home.quickStartDescription
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'使用 Docker 快速啟動，首次執行會自動產生 JWT 與資料庫加密金鑰。支援 amd64、arm64，適合部署在 NAS、VPS 或自己的 Docker 主機上。'**
+  /// **'Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。'**
   String get publicHomeQuickStartDescription;
-
-  /// Web path: public.home.quickStartChips.image
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'約 180 MB 映像'**
-  String get publicHomeQuickStartChipsImage;
-
-  /// Web path: public.home.quickStartChips.arch
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'amd64 + arm64'**
-  String get publicHomeQuickStartChipsArch;
-
-  /// Web path: public.home.quickStartChips.health
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'內建健康檢查'**
-  String get publicHomeQuickStartChipsHealth;
-
-  /// Web path: public.home.quickStartChips.keys
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'金鑰首次啟動自動產生'**
-  String get publicHomeQuickStartChipsKeys;
-
-  /// Web path: public.home.techLabel
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'Tech Stack'**
-  String get publicHomeTechLabel;
 
   /// Web path: public.home.techTitle
   ///
@@ -2292,7 +2228,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.footer
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'GNU AGPL v3，個人資產管理，自架、自控、自備份。'**
+  /// **'AssetPilot 採用 GNU AGPL v3 授權。'**
   String get publicHomeFooter;
 
   /// Web path: public.apiCreditsPage.title
@@ -2316,7 +2252,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.description
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'AssetPilot 僅在功能需要時連線至外部資料來源。這裡列出各項 API 的用途、授權資訊與資料傳送範圍，方便自行部署時確認合規狀態。'**
+  /// **'這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。'**
   String get publicApiCreditsPageDescription;
 
   /// Web path: public.apiCreditsPage.stats.externalServices
@@ -2324,12 +2260,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'外部服務'**
   String get publicApiCreditsPageStatsExternalServices;
-
-  /// Web path: public.apiCreditsPage.stats.freeSupported
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'支援免費'**
-  String get publicApiCreditsPageStatsFreeSupported;
 
   /// Web path: public.apiCreditsPage.stats.attributionRequired
   ///
@@ -2370,7 +2300,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.transparencyText
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'下列情境只傳送完成該功能所需的最小資料，不會把你的財務明細交給第三方服務。'**
+  /// **'不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。'**
   String get publicApiCreditsPageTransparencyText;
 
   /// Web path: public.apiCreditsPage.minNecessary
@@ -2394,7 +2324,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.usageNotes.stock.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'台股資料'**
+  /// **'股票資料'**
   String get publicApiCreditsPageUsageNotesStockTitle;
 
   /// Web path: public.apiCreditsPage.usageNotes.stock.text
@@ -2412,7 +2342,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.usageNotes.audit.text
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'IPinfo 僅用於登入紀錄中的國家資訊顯示。'**
+  /// **'登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。'**
   String get publicApiCreditsPageUsageNotesAuditText;
 
   /// Web path: public.apiCreditsPage.usageNotes.login.title
@@ -2424,7 +2354,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.usageNotes.login.text
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'僅在您主動登入或綁定帳號時使用 Google 登入。'**
+  /// **'登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。'**
   String get publicApiCreditsPageUsageNotesLoginText;
 
   /// Web path: public.apiCreditsPage.usageNotes.backup.title
@@ -2436,7 +2366,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.usageNotes.backup.text
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'MEGA S4 僅在管理員主動上傳備份時接收整檔資料庫檔案。'**
+  /// **'管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。'**
   String get publicApiCreditsPageUsageNotesBackupText;
 
   /// Web path: public.apiCreditsPage.serviceListTitle
@@ -2448,84 +2378,14 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.serviceSummary
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'共 {total} 項服務，其中 {free} 項支援免費方案，{paid} 項可使用付費方案。'**
-  String publicApiCreditsPageServiceSummary(
-    Object total,
-    Object free,
-    Object paid,
-  );
+  /// **'此清單共 {total} 項。服務方案與授權條款請查閱各官方網站。'**
+  String publicApiCreditsPageServiceSummary(Object total);
 
   /// Web path: public.apiCreditsPage.officialSite
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'官方網站'**
   String get publicApiCreditsPageOfficialSite;
-
-  /// Web path: public.apiCreditsPage.freePlan
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'免費方案'**
-  String get publicApiCreditsPageFreePlan;
-
-  /// Web path: public.apiCreditsPage.paidPlan
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'付費方案'**
-  String get publicApiCreditsPagePaidPlan;
-
-  /// Web path: public.apiCreditsPage.supported
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'支援'**
-  String get publicApiCreditsPageSupported;
-
-  /// Web path: public.apiCreditsPage.unavailable
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'未提供'**
-  String get publicApiCreditsPageUnavailable;
-
-  /// Web path: public.apiCreditsPage.descriptions.exchangeRate
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'全球即時匯率（基礎貨幣 TWD）'**
-  String get publicApiCreditsPageDescriptionsExchangeRate;
-
-  /// Web path: public.apiCreditsPage.descriptions.ipinfo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'IP 位址地理位置查詢（登入稽核國家欄位）'**
-  String get publicApiCreditsPageDescriptionsIpinfo;
-
-  /// Web path: public.apiCreditsPage.descriptions.twse
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'股票即時報價、除權息資料、股票名稱查詢'**
-  String get publicApiCreditsPageDescriptionsTwse;
-
-  /// Web path: public.apiCreditsPage.descriptions.google
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'Google SSO 登入'**
-  String get publicApiCreditsPageDescriptionsGoogle;
-
-  /// Web path: public.apiCreditsPage.descriptions.smtp
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'Email 寄送通道（管理員資產統計報表，搭配 Gmail / Outlook 等 SMTP server）'**
-  String get publicApiCreditsPageDescriptionsSmtp;
-
-  /// Web path: public.apiCreditsPage.descriptions.resend
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'Email 寄送通道（管理員資產統計報表）'**
-  String get publicApiCreditsPageDescriptionsResend;
-
-  /// Web path: public.apiCreditsPage.descriptions.mega
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'管理員整檔 PostgreSQL SQL 備份的 S3 相容物件儲存目的地'**
-  String get publicApiCreditsPageDescriptionsMega;
 
   /// Web path: public.appCallback.returningTitle
   ///
@@ -2536,7 +2396,7 @@ abstract class AppLocalizations {
   /// Web path: public.appCallback.returningBody
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'如果沒有自動返回，請確認已安裝最新版 AssetPilot Android App。'**
+  /// **'如果沒有自動返回，請確認已安裝最新版 AssetPilot App。'**
   String get publicAppCallbackReturningBody;
 
   /// Web path: public.appCallback.passkeyTitle
@@ -7088,12 +6948,6 @@ abstract class AppLocalizations {
   /// **'幣別設定'**
   String get mobileLegacyCurrencySettings;
 
-  /// Mobile compatibility string: 語言（APP、通知與網頁版）
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'語言（APP、通知與網頁版）'**
-  String get mobileLegacyAppNotificationAndWebLanguage;
-
   /// Mobile compatibility string: 銀行
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -7316,12 +7170,6 @@ abstract class AppLocalizations {
   /// **'總資產（換算 TWD）'**
   String get mobileLegacyTotalAssetsInTwd;
 
-  /// Mobile compatibility string: 繁體中文 / English
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'繁體中文 / English'**
-  String get mobileLegacyTraditionalChineseEnglish;
-
   /// Mobile compatibility string: 還沒有帳號？註冊
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -7507,12 +7355,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'建立於 {value}'**
   String mobileDynamicCreatedAt(Object value);
-
-  /// Mobile dynamic message: mobile.dynamic.languageUpdated
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已更新語言：{value}'**
-  String mobileDynamicLanguageUpdated(Object value);
 
   /// Mobile dynamic message: mobile.dynamic.failedToLoad
   ///
@@ -8944,13 +8786,13 @@ abstract class AppLocalizations {
   /// Web path: features.offline.pageBody
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'你的裝置目前沒有網路連線。已快取的頁面仍可開啟；離線新增的交易會在恢復連線後自動同步。'**
+  /// **'請在網路恢復後再開啟其他頁面。如果交易畫面已開啟，可先儲存支援離線的交易，瀏覽器會在恢復連線後同步。'**
   String get featuresOfflinePageBody;
 
   /// Web path: features.offline.pageAction
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'前往交易記錄'**
+  /// **'連線後返回交易記錄'**
   String get featuresOfflinePageAction;
 
   /// Web path: features.pwa.installTitle
@@ -12471,6 +12313,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'匯出'**
   String get uxExport;
+
+  /// Web path: public.home.quickStartDocs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完整部署步驟'**
+  String get publicHomeQuickStartDocs;
+
+  /// Web path: public.apiCreditsPage.usageNotes.email.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'電子郵件'**
+  String get publicApiCreditsPageUsageNotesEmailTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.email.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。'**
+  String get publicApiCreditsPageUsageNotesEmailText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.receipt.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收據辨識'**
+  String get publicApiCreditsPageUsageNotesReceiptTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.receipt.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。'**
+  String get publicApiCreditsPageUsageNotesReceiptText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.notifications.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機通知辨識'**
+  String get publicApiCreditsPageUsageNotesNotificationsTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.notifications.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。'**
+  String get publicApiCreditsPageUsageNotesNotificationsText;
 }
 
 class _AppLocalizationsDelegate
@@ -12483,17 +12367,8 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) => <String>[
-    'ar',
-    'en',
-    'es',
-    'fr',
-    'hi',
-    'ko',
-    'pt',
-    'ru',
-    'zh',
-  ].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -12502,42 +12377,12 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when language+script+country codes are specified.
   switch (locale.toString()) {
-    case 'zh_Hans_CN':
-      return AppLocalizationsZhHansCn();
     case 'zh_Hant_TW':
       return AppLocalizationsZhHantTw();
   }
 
-  // Lookup logic when language+country codes are specified.
-  switch (locale.languageCode) {
-    case 'pt':
-      {
-        switch (locale.countryCode) {
-          case 'BR':
-            return AppLocalizationsPtBr();
-        }
-        break;
-      }
-  }
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'ar':
-      return AppLocalizationsAr();
-    case 'en':
-      return AppLocalizationsEn();
-    case 'es':
-      return AppLocalizationsEs();
-    case 'fr':
-      return AppLocalizationsFr();
-    case 'hi':
-      return AppLocalizationsHi();
-    case 'ko':
-      return AppLocalizationsKo();
-    case 'pt':
-      return AppLocalizationsPt();
-    case 'ru':
-      return AppLocalizationsRu();
     case 'zh':
       return AppLocalizationsZh();
   }

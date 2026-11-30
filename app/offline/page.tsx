@@ -2,14 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CloudOff } from 'lucide-react';
 import { getTranslator } from '@/lib/i18n/getDictionary';
-import { resolveLocale } from '@/lib/i18n/resolveLocale';
 
 // 離線頁：Service Worker 在導覽請求失敗時回退至此頁（見 public/sw.js）。
 // 刻意不使用任何 client JS，讓它在沒有網路時也能從快取完整顯示。
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
   return {
     title: t('features.offline.pageTitle'),
     robots: { index: false, follow: false },
@@ -17,8 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OfflinePage() {
-  const locale = await resolveLocale();
-  const t = getTranslator(locale);
+  const t = getTranslator();
 
   return (
     <main

@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appID": "TEAM_ID.com.assetpilot.assetpilot",
+        "appIDs": ["3J24GFN36S.com.assetpilot.assetpilot"],
         "components": [
           {
             "/": "/settings/ledgers*",

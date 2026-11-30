@@ -25,10 +25,10 @@ bun dev       # http://localhost:3000
 Two ways:
 
 1. **Drop a file in the inspector** — drag-and-drop or click Pick. The file is sent to `/api/upload`, hashed, and written to `public/screenshots/uploaded/<hash>.png`. The slide stores the resulting `/screenshots/uploaded/...` path, so commit those files alongside `app-store-screenshots.json` and the screenshots survive a `git clone`.
-2. **Reference a static file** — put PNGs under `public/screenshots/{platform}/{device}/{locale}/` and reference them by path. Default sample slides expect:
-   - `public/screenshots/apple/iphone/en/...`
-   - `public/screenshots/android/phone/en/...`
-   - `public/screenshots/apple/ipad/en/...`
+2. **Reference a static file** — put PNGs under `public/screenshots/{platform}/{device}/{locale}/` and reference them by path. AssetPilot exports use the Traditional Chinese (Taiwan) folder:
+   - `public/screenshots/apple/iphone/zh-TW/...`
+   - `public/screenshots/android/phone/zh-TW/...`
+   - `public/screenshots/apple/ipad/zh-TW/...`
 
 Update the matching `screenshot` fields in `app-store-screenshots.json` to point at whatever filenames you choose.
 

@@ -4,7 +4,6 @@ import AppLayout from '@/components/layout/AppLayout';
 import VersionInfoButton from '@/components/layout/VersionInfoButton';
 import Disclosure from '@/components/ui/Disclosure';
 import { getTranslator } from '@/lib/i18n/getDictionary';
-import { resolveLocale } from '@/lib/i18n/resolveLocale';
 import { requireServerAuth } from '@/lib/serverAuth';
 
 const sections = [
@@ -40,7 +39,7 @@ const sections = [
 
 export default async function MorePage() {
   const user = await requireServerAuth('/more');
-  const t = getTranslator(await resolveLocale());
+  const t = getTranslator();
 
   return (
     <AppLayout user={user}>

@@ -19,12 +19,11 @@ import 'platform/widget_snapshot_service.dart';
 import 'offline/offline_draft_store.dart';
 import 'l10n.dart';
 
-/// API 呼叫失敗時拋出，message 會盡量依目前 App 語系顯示。
+/// API 呼叫失敗時拋出，保留伺服器提供的錯誤訊息。
 class ApiException implements Exception {
   final int statusCode;
   final String message;
-  ApiException(this.statusCode, String message)
-    : message = translateLegacyServerMessage(message);
+  ApiException(this.statusCode, this.message);
 
   @override
   String toString() => message;
@@ -1118,9 +1117,6 @@ class ApiClient {
       );
 
   // ── 帳號安全 ────────────────────────────────────────────────
-  Future<void> setLanguage(String locale) =>
-      _send('POST', '/api/account/settings/language', body: {'locale': locale});
-
   Future<List<dynamic>> sessions() async {
     final r = await _send('GET', '/api/account/sessions');
     return r is Map && r['sessions'] is List ? r['sessions'] as List : [];

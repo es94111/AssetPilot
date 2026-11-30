@@ -80,9 +80,7 @@ jobs:
           }
           let notes = (lines.length ? lines.join('\n') : `AssetPilot ${version} 版本更新`).trim();
           if (notes.length > 500) notes = notes.slice(0, 497).replace(/[\s\n。；，,;:：]+$/u, '') + '...';
-          for (const locale of ['zh-TW', 'en-US']) {
-            fs.writeFileSync(`mobile/build/play-whatsnew/whatsnew-${locale}`, notes + '\n');
-          }
+          fs.writeFileSync('mobile/build/play-whatsnew/whatsnew-zh-TW', notes + '\n');
           console.log(notes);
           NODE
 

@@ -13,6 +13,7 @@ import '../widgets.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import 'transaction_form_screen.dart';
+import 'transactions_screen.dart';
 import 'reports_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -141,6 +142,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _openCashFlow(CashFlowType type) {
+    final filter = (month: _month, type: type);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionsScreen(
+          initialCashFlow: filter,
+          onTransactionsChanged: widget.onTransactionsChanged ?? _reload,
+        ),
+      ),
+    );
+  }
+
   void _openReports() {
     final month = _month;
     Navigator.of(context).push(
@@ -212,9 +225,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     padding: const EdgeInsets.only(bottom: ApSpace.sm),
                     child: Text(trKey('ledgerReadOnlyNotice')),
                   ),
-                _AssetRow(d: d),
+                _CashFlowSummary(d: d, onOpen: _openCashFlow),
                 const SizedBox(height: ApSpace.md),
-                _SummaryGrid(d: d),
+                _AssetBalances(d: d),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton.icon(
@@ -353,9 +366,9 @@ class _MonthSelector extends StatelessWidget {
   }
 }
 
-class _SummaryGrid extends StatelessWidget {
+class _AssetBalances extends StatelessWidget {
   final Dashboard d;
-  const _SummaryGrid({required this.d});
+  const _AssetBalances({required this.d});
 
   @override
   Widget build(BuildContext context) {
@@ -364,18 +377,22 @@ class _SummaryGrid extends StatelessWidget {
       spacing: ApSpace.md,
       children: [
         _StatCard(
-          label: trKey('dashboardOverviewIncome'),
-          value: twd(d.income),
-          color: scheme.onTertiaryContainer,
-          background: scheme.tertiaryContainer,
-          icon: ApIconName.income,
+          label: trKey('mobileLegacyBankBalance'),
+          value: twd(d.bankBalance),
+          color: scheme.onSurface,
+          background: scheme.surface,
+          icon: ApIconName.bank,
         ),
         _StatCard(
-          label: trKey('dashboardOverviewExpense'),
-          value: twd(d.expense),
-          color: scheme.onErrorContainer,
-          background: scheme.errorContainer,
-          icon: ApIconName.expense,
+          label: trKey('mobileLegacyStockMarketValue'),
+          value: d.stockCurrenciesMixed
+              ? '—'
+              : d.stockCurrency == 'TWD'
+              ? twd(d.stockMarketValue)
+              : money(d.stockMarketValue, d.stockCurrency),
+          color: scheme.onSurface,
+          background: scheme.surface,
+          icon: ApIconName.stocks,
         ),
       ],
     );
@@ -450,10 +467,11 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _AssetRow extends StatelessWidget {
-  const _AssetRow({required this.d});
+class _CashFlowSummary extends StatelessWidget {
+  const _CashFlowSummary({required this.d, required this.onOpen});
 
   final Dashboard d;
+  final ValueChanged<CashFlowType> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -464,7 +482,7 @@ class _AssetRow extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF992E4B), apPrimarySolid, Color(0xFFC85272)],
+        colors: [Color(0xFF753249), Color(0xFF994261), Color(0xFF804052)],
         stops: [0, .56, 1],
       ),
       child: Stack(
@@ -488,7 +506,7 @@ class _AssetRow extends StatelessWidget {
                     const SizedBox(width: ApSpace.sm),
                     Expanded(
                       child: Text(
-                        trKey('mobileLegacyNetThisMonth'),
+                        trKey('uxPeriodBalance'),
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: Colors.white,
                         ),
@@ -498,7 +516,7 @@ class _AssetRow extends StatelessWidget {
                 ),
                 const SizedBox(height: ApSpace.sm),
                 Semantics(
-                  label: signedLabel(d.net, trKey('dashboardOverviewNet')),
+                  label: signedLabel(d.net, trKey('uxPeriodBalance')),
                   excludeSemantics: true,
                   child: Text(
                     twd(d.net),
@@ -509,19 +527,36 @@ class _AssetRow extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: ApSpace.xs),
+                Text(
+                  trKey(
+                    d.recent.isEmpty
+                        ? 'uxPeriodEmpty'
+                        : d.net > 0
+                        ? 'uxPeriodSurplus'
+                        : d.net < 0
+                        ? 'uxPeriodDeficit'
+                        : 'uxPeriodEven',
+                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
                 const SizedBox(height: ApSpace.lg),
                 _DashboardStats(
                   spacing: ApSpace.sm,
                   children: [
                     _MiniStat(
-                      icon: ApIconName.bank,
-                      label: trKey('mobileLegacyBankBalance'),
-                      value: twd(d.bankBalance),
+                      onTap: () => onOpen(CashFlowType.income),
+                      icon: ApIconName.income,
+                      label: trKey('dashboardOverviewIncome'),
+                      value: twd(d.income),
                     ),
                     _MiniStat(
-                      icon: ApIconName.stocks,
-                      label: trKey('mobileLegacyStockMarketValue'),
-                      value: twd(d.stockMarketValue),
+                      onTap: () => onOpen(CashFlowType.expense),
+                      icon: ApIconName.expense,
+                      label: trKey('dashboardOverviewExpense'),
+                      value: twd(d.expense),
                     ),
                   ],
                 ),
@@ -536,43 +571,57 @@ class _AssetRow extends StatelessWidget {
 
 class _MiniStat extends StatelessWidget {
   const _MiniStat({
+    required this.onTap,
     required this.icon,
     required this.label,
     required this.value,
   });
 
+  final VoidCallback onTap;
   final ApIconName icon;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(ApSpace.md),
-      decoration: BoxDecoration(
-        color: const Color(0x26992E4B),
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: ApRadius.rMd,
-        border: Border.all(color: const Color(0x44FFFFFF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        child: Container(
+          padding: const EdgeInsets.all(ApSpace.md),
+          decoration: BoxDecoration(
+            color: const Color(0x26992E4B),
+            borderRadius: ApRadius.rMd,
+            border: Border.all(color: const Color(0x44FFFFFF)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ApIcon(icon, size: 18, color: Colors.white),
-              const SizedBox(width: ApSpace.xs),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: Colors.white),
-                ),
+              Row(
+                children: [
+                  ApIcon(icon, size: 18, color: Colors.white),
+                  const SizedBox(width: ApSpace.xs),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: Colors.white),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_outward,
+                    size: 14,
+                    color: Colors.white,
+                  ),
+                ],
               ),
+              const SizedBox(height: ApSpace.xs),
+              Text(value, style: apMoneyStyle(context, color: Colors.white)),
             ],
           ),
-          const SizedBox(height: ApSpace.xs),
-          Text(value, style: apMoneyStyle(context, color: Colors.white)),
-        ],
+        ),
       ),
     );
   }

@@ -7,7 +7,6 @@ import {
   KawaiiBellIcon,
   KawaiiMoonCloudIcon,
   KawaiiPilotMascot,
-  KawaiiSparkleIcon,
   KawaiiSunCloudIcon,
 } from '@/components/icons/KawaiiIcons';
 import { useT } from '@/components/i18n/I18nProvider';
@@ -15,7 +14,7 @@ import { TRANSACTIONS_PATH, transactionsQuickAddHref } from '@/lib/transactionsQ
 import LedgerSwitcher, { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useTheme } from '@/hooks/useTheme';
 
-export default function TopNav() {
+export default function TopNav({ pageTitle }: { pageTitle: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -74,10 +73,7 @@ export default function TopNav() {
       </div>
 
       <div className="hidden min-w-0 items-center gap-2 lg:flex">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
-          <KawaiiSparkleIcon size={14} aria-hidden="true" className="text-[var(--primary)]" />
-          <span>{t('public.home.tagline')}</span>
-        </span>
+        <span className="text-sm font-semibold text-[var(--text-secondary)]">{pageTitle}</span>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">

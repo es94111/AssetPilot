@@ -100,3 +100,19 @@ test('version history requires an authenticated session', async ({ request, auth
   expect(current.status()).toBe(200);
   expect((await current.json()).currentVersion).toMatch(/^\d+\.\d+\.\d+$/);
 });
+
+test('sample ledger switches pages with the keyboard and works with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const cash = page.getByRole('radio', { name: '收支' });
+  await expect(cash).toBeChecked();
+  await expect(page.getByRole('heading', { name: '本月結餘' })).toBeVisible();
+  await cash.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: '預算' })).toBeChecked();
+  await expect(page.getByRole('heading', { name: '餐飲預算剩餘' })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: '未實現損益' })).toBeVisible();
+  expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

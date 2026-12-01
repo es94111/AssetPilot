@@ -15,13 +15,17 @@ import 'notification_capture_screens.dart';
 import 'offline_drafts_screen.dart';
 import '../l10n.dart';
 
+enum CashFlowType { income, expense }
+
 class TransactionsScreen extends StatefulWidget {
+  final ({DateTime month, CashFlowType type})? initialCashFlow;
   final VoidCallback? onLedgerChanged;
   final VoidCallback? onTransactionsChanged;
   final int transactionsRevision;
 
   const TransactionsScreen({
     super.key,
+    this.initialCashFlow,
     this.onLedgerChanged,
     this.onTransactionsChanged,
     this.transactionsRevision = 0,
@@ -36,11 +40,15 @@ class _TransactionsData {
   final Map<String, String> catName;
   final List<Account> accounts;
   final List<Category> categories; // 篩選下拉用：父分類 + 其子分類（依序）
+  final int page;
+  final int pages;
   const _TransactionsData(
     this.items,
     this.catName,
     this.accounts,
     this.categories,
+    this.page,
+    this.pages,
   );
 }
 
@@ -55,11 +63,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   String? _filterAccountId;
   String? _filterCategoryId;
   String _keyword = '';
+  bool _includedInStats = false;
+  int _page = 1;
 
   bool get _hasFilters => _activeFilterCount > 0 || _keyword.isNotEmpty;
 
   int get _activeFilterCount => [
     _filter != 'all',
+    _includedInStats,
     _dateFrom != null || _dateTo != null,
     _filterAccountId != null,
     _filterCategoryId != null,
@@ -68,6 +79,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   @override
   void initState() {
     super.initState();
+    final cashFlow = widget.initialCashFlow;
+    if (cashFlow != null) {
+      final month = cashFlow.month;
+      _filter = cashFlow.type.name;
+      _dateFrom = DateTime(month.year, month.month);
+      _dateTo = DateTime(month.year, month.month + 1, 0);
+      _includedInStats = true;
+    }
     _future = _load();
   }
 
@@ -94,33 +113,33 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted || value.trim() == _keyword) return;
       _keyword = value.trim();
-      _reload();
+      _reload(page: 1);
     });
   }
 
   void _transactionsChanged() {
     if (!mounted) return;
     final onChanged = widget.onTransactionsChanged;
-    if (onChanged == null) {
-      _reload();
-    } else {
-      onChanged();
-    }
+    // A pushed detail route is outside HomeShell's revision-based tab rebuild.
+    if (onChanged == null || widget.initialCashFlow != null) _reload();
+    onChanged?.call();
   }
 
   Future<_TransactionsData> _load() async {
     final api = ApiClient.instance;
-    final list = await api.transactions(
+    final result = await api.transactions(
+      page: _page,
       type: _filter,
       dateFrom: _dateFrom != null ? _ymd(_dateFrom!) : null,
       dateTo: _dateTo != null ? _ymd(_dateTo!) : null,
       accountId: _filterAccountId,
       categoryId: _filterCategoryId,
       keyword: _keyword,
+      includedInStats: _includedInStats,
     );
     final catsRaw = await api.categories();
     final accsRaw = await api.accounts();
-    final items = list
+    final items = result.items
         .map((e) => Txn.fromJson((e as Map).cast<String, dynamic>()))
         .toList();
     final categories = catsRaw
@@ -148,12 +167,20 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       filterCats.add(p);
       filterCats.addAll(children);
     }
-    return _TransactionsData(items, catName, accounts, filterCats);
+    return _TransactionsData(
+      items,
+      catName,
+      accounts,
+      filterCats,
+      result.page,
+      result.pages,
+    );
   }
 
-  void _reload() {
+  void _reload({int? page}) {
     if (!mounted) return;
     setState(() {
+      if (page != null) _page = page;
       _future = _load();
     });
   }
@@ -183,19 +210,21 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         accountId: _filterAccountId,
         categoryId: _filterCategoryId,
         type: _filter,
+        includedInStats: _includedInStats,
         onClear: _clearFilters,
-        onApply: (type, from, to, accountId, categoryId) {
+        onApply: (type, from, to, accountId, categoryId, includedInStats) {
           setState(() {
             _filter = type;
             _dateFrom = from;
             _dateTo = to;
             _filterAccountId = accountId;
             _filterCategoryId = categoryId;
+            _includedInStats = includedInStats;
           });
         },
       ),
     );
-    if (applied == true && mounted) _reload();
+    if (applied == true && mounted) _reload(page: 1);
   }
 
   void _clearFilters() {
@@ -203,13 +232,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     _search.clear();
     setState(() {
       _filter = 'all';
+      _includedInStats = false;
       _dateFrom = null;
       _dateTo = null;
       _filterAccountId = null;
       _filterCategoryId = null;
       _keyword = '';
     });
-    _reload();
+    _reload(page: 1);
   }
 
   Future<void> _openForm([Txn? txn]) async {
@@ -501,10 +531,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 FutureBuilder<_TransactionsData>(
                   future: _future,
                   builder: (context, snapshot) {
-                    final data = snapshot.data;
+                    final data =
+                        snapshot.connectionState == ConnectionState.done
+                        ? snapshot.data
+                        : null;
                     final count = _activeFilterCount;
                     final summary = [
                       if (_filter != 'all') _typeLabel(_filter),
+                      if (_includedInStats) trKey('uxIncludedInStats'),
                       if (_dateFrom case final from?) _ymd(from),
                       if (_dateTo case final to?) _ymd(to),
                       if (_filterAccountId != null && data != null)
@@ -571,6 +605,27 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     },
                                   ),
                             ),
+                            if (data != null && data.pages > 1)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: trKey('commonPreviousPage'),
+                                    onPressed: data.page > 1
+                                        ? () => _reload(page: data.page - 1)
+                                        : null,
+                                    icon: const Icon(Icons.chevron_left),
+                                  ),
+                                  Text('${data.page} / ${data.pages}'),
+                                  IconButton(
+                                    tooltip: trKey('commonNextPage'),
+                                    onPressed: data.page < data.pages
+                                        ? () => _reload(page: data.page + 1)
+                                        : null,
+                                    icon: const Icon(Icons.chevron_right),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                         if (summary.isNotEmpty)
@@ -882,6 +937,7 @@ class _TxnFilterSheet extends StatefulWidget {
   final String? accountId;
   final String? categoryId;
   final String type;
+  final bool includedInStats;
   final VoidCallback onClear;
   final void Function(
     String type,
@@ -889,6 +945,7 @@ class _TxnFilterSheet extends StatefulWidget {
     DateTime? to,
     String? accountId,
     String? categoryId,
+    bool includedInStats,
   )
   onApply;
 
@@ -900,6 +957,7 @@ class _TxnFilterSheet extends StatefulWidget {
     required this.accountId,
     required this.categoryId,
     required this.type,
+    required this.includedInStats,
     required this.onClear,
     required this.onApply,
   });
@@ -914,6 +972,7 @@ class _TxnFilterSheetState extends State<_TxnFilterSheet> {
   late String? _accountId = widget.accountId;
   late String? _categoryId = widget.categoryId;
   late String _type = widget.type;
+  late bool _includedInStats = widget.includedInStats;
 
   static String _ymd(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -958,7 +1017,11 @@ class _TxnFilterSheetState extends State<_TxnFilterSheet> {
               ),
               items: [
                 for (final type in ['all', 'expense', 'income', 'transfer'])
-                  DropdownMenuItem(value: type, child: Text(_typeLabel(type))),
+                  DropdownMenuItem(
+                    value: type,
+                    enabled: type != 'transfer' || !_includedInStats,
+                    child: Text(_typeLabel(type)),
+                  ),
               ],
               onChanged: (type) {
                 if (type != null) setState(() => _type = type);
@@ -1047,6 +1110,15 @@ class _TxnFilterSheetState extends State<_TxnFilterSheet> {
               ],
               onChanged: (v) => setState(() => _categoryId = v),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(trKey('uxIncludedInStats')),
+              value: _includedInStats,
+              onChanged: (value) => setState(() {
+                _includedInStats = value;
+                if (value && _type == 'transfer') _type = 'all';
+              }),
+            ),
             SizedBox(height: 12),
             TextButton(
               onPressed: () {
@@ -1065,6 +1137,7 @@ class _TxnFilterSheetState extends State<_TxnFilterSheet> {
                         _to,
                         _accountId,
                         _categoryId,
+                        _includedInStats,
                       );
                       Navigator.pop(context, true);
                     },

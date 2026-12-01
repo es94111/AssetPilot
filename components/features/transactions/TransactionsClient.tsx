@@ -26,7 +26,7 @@ import {
   KawaiiSparkleIcon,
   KawaiiTagRibbonIcon,
 } from '@/components/icons/KawaiiIcons';
-import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transactionEditRules';
+import { TRANSACTION_BATCH_LIMIT, TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transactionEditRules';
 import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/receiptOcrPrefill';
 
@@ -126,14 +126,15 @@ function readFilters(searchParams: QueryParams) {
   // Excluding transfers wins over a transfer type filter so the pair can never
   // contradict each other, even from a hand-written URL.
   const excludeTransfer = searchParams.get('excludeTransfer') === '1' ? '1' : '';
+  const includedInStats = searchParams.get('includedInStats') === '1' ? '1' : '';
   const type = searchParams.get('type') || '';
   const categoryId = searchParams.get('categoryId') || '';
   return {
-    type: excludeTransfer && type === 'transfer' ? '' : type,
+    type: (excludeTransfer || includedInStats) && type === 'transfer' ? '' : type,
     accountId: searchParams.get('accountId') || '',
     categoryId,
     categoryMatch: categoryId && searchParams.get('categoryMatch') === 'exact' ? 'exact' : '',
-    includedInStats: searchParams.get('includedInStats') === '1' ? '1' : '',
+    includedInStats,
     dateFrom: searchParams.get('dateFrom') || '',
     dateTo: searchParams.get('dateTo') || '',
     keyword: searchParams.get('keyword') || '',
@@ -221,6 +222,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
   const [loadFailed, setLoadFailed] = useState(false);
   const [offline, setOffline] = useState(false);
+  const canApplyBatch = canWrite && !loading && !loadFailed && txs.length > 0 && selected.size > 0;
   // 分類建議（issue #252）：僅為提示，使用者點選 chip 才會寫入 form.categoryId。
   const [categorySuggestions, setCategorySuggestions] = useState<Array<{ categoryId: string; categoryName: string; parentName: string | null; confidence: number; matchedCount: number }>>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
@@ -234,6 +236,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const load = useCallback(async (p = page) => {
     const loadId = ++latestLoadId.current;
     setLoading(true);
+    setBatchModal(null);
     try {
       const params = new URLSearchParams({
         page: String(p),
@@ -309,6 +312,9 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
     const timer = window.setTimeout(() => updateFilters({ keyword: searchDraft }), 300);
     return () => window.clearTimeout(timer);
   }, [filters.keyword, searchDraft, updateFilters]);
+
+  // Keep multi-page selections within the same filters. Changing the search starts a new selection.
+  useEffect(() => { setSelected(new Set()); }, [filters]);
 
   useEffect(() => { loadMeta(); }, [loadMeta]);
   useEffect(() => {
@@ -846,8 +852,19 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
     }
   }
 
+  function selectTransactions(ids: string[], checked: boolean) {
+    setSelected(current => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (!checked) next.delete(id);
+        else if (next.size < TRANSACTION_BATCH_LIMIT) next.add(id);
+      }
+      return next;
+    });
+  }
+
   async function handleBatchDelete() {
-    if (selected.size === 0) return;
+    if (!canApplyBatch) return;
     if (!confirm(t('features.transactions.batchDeleteConfirm', { count: selected.size }))) return;
     try {
       await apiPost('/api/transactions/batch-delete', { ids: [...selected] });
@@ -861,7 +878,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
 
   async function handleBatchUpdate() {
     const ids = [...selected];
-    if (ids.length === 0 || !batchModal) return;
+    if (!canApplyBatch || !batchModal) return;
     const patch = batchModal === 'category'
       ? { categoryId: batchCategoryId || null }
       : { date: batchDate };
@@ -878,7 +895,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
 
   async function handleBatchTags() {
     const ids = [...selected];
-    if (ids.length === 0 || batchTagIds.length === 0) return;
+    if (!canApplyBatch || batchTagIds.length === 0) return;
     try {
       const result = await apiPost('/api/transactions/batch-tags', { ids, tagIds: batchTagIds, action: batchTagAction });
       setBatchModal(null);
@@ -928,6 +945,9 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const allChildren = categories.filter((c: any) => !!c.parentId);
 
   const totalPages = pageCount(total, pageSize);
+  const atBatchLimit = selected.size >= TRANSACTION_BATCH_LIMIT;
+  const anySelectedOnPage = txs.some(tx => selected.has(tx.id));
+  const allSelectedOnPage = txs.length > 0 && txs.every(tx => selected.has(tx.id));
   const pageTotals = txs.reduce(
     (acc, tx) => {
       const amount = Math.abs(Number(tx.amount) || 0);
@@ -1003,7 +1023,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
           <option value="">{t('features.transactions.allTypes')}</option>
           <option value="income">{t('features.common.income')}</option>
           <option value="expense">{t('features.common.expense')}</option>
-          <option value="transfer" disabled={filterDraft.excludeTransfer === '1'}>{t('features.transactions.transfer')}</option>
+          <option value="transfer" disabled={!!(filterDraft.excludeTransfer || filterDraft.includedInStats)}>{t('features.transactions.transfer')}</option>
           <option value="future">{t('features.transactions.future')}</option>
         </select>
       </label>
@@ -1077,17 +1097,18 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         />
         {t('features.transactions.excludeTransfer')}
       </label>
-      {filters.includedInStats && (
-        <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-900"
-            checked={filterDraft.includedInStats === '1'}
-            onChange={e => updateFilterDraft({ includedInStats: e.target.checked ? '1' : '' })}
-          />
-          {t('ux.includedInStats')}
-        </label>
-      )}
+      <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <input
+          type="checkbox"
+          className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-900"
+          checked={filterDraft.includedInStats === '1'}
+          onChange={e => updateFilterDraft({
+            includedInStats: e.target.checked ? '1' : '',
+            type: e.target.checked && filterDraft.type === 'transfer' ? '' : filterDraft.type,
+          })}
+        />
+        {t('ux.includedInStats')}
+      </label>
     </>
   );
 
@@ -1151,15 +1172,16 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       </div>
 
       <div className="tx-actions flex flex-wrap gap-2 items-center">
-        {canWrite && selected.size > 0 && (
+        {canApplyBatch && (
           <>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => setBatchModal('category')}><Tags size={17} aria-hidden="true" /> {t('features.transactions.batchCategory')}</Button>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => { setBatchTagIds([]); setBatchTagAction('add'); setBatchModal('tags'); }}><Tags size={17} aria-hidden="true" /> {t('features.tags.batchTitle')}</Button>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => setBatchModal('date')}><CalendarDays size={17} aria-hidden="true" /> {t('features.transactions.batchDate')}</Button>
             <Button type="button" variant="destructive" className="min-h-11 gap-2" onClick={handleBatchDelete}><Trash2 size={17} aria-hidden="true" /> {t('features.transactions.deleteSelected', { count: selected.size })}</Button>
+            {atBatchLimit && <span role="status">{t('features.transactions.batchLimit', { count: TRANSACTION_BATCH_LIMIT })}</span>}
           </>
         )}
-        <span className="tx-count" aria-live="polite">
+        {!loading && !loadFailed && <span className="tx-count" aria-live="polite">
           {filterTagIds.length > 0
             ? t('features.tags.filterSummary', {
                 tags: filterTagIds.map((id) => allTags.find((tag) => tag.id === id)?.name || id).join(', '),
@@ -1167,7 +1189,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                 count: total,
               })
             : t('common.totalRecords', { count: total })}
-        </span>
+        </span>}
         <label className="ms-auto flex items-center gap-2 text-sm text-slate-500">
           {t('common.perPage')}
           <select
@@ -1183,7 +1205,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         </label>
       </div>
 
-      <div className="tx-page-summary" aria-label={t('features.transactions.pageSummaryAria')}>
+      {!loading && !loadFailed && txs.length > 0 && <div className="tx-page-summary" aria-label={t('features.transactions.pageSummaryAria')}>
         <div className="tx-page-summary-item flex items-center gap-3 rounded-2xl">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--income-bg)' }} aria-hidden="true">
             <KawaiiIncomeLeafIcon size={20} />
@@ -1213,21 +1235,33 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
             </strong>
           </div>
         </div>
-      </div>
+      </div>}
 
       {loading && <p className="empty-hint" role="status">{t('common.loading')}</p>}
-      {!loading && txs.length === 0 && (
-        <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
-          <KawaiiEmptyState variant="cat" size={112} aria-hidden="true" />
-          <p className="empty-state-title">
-            {loadFailed && offline
-              ? t('features.offline.listUnavailable')
-              : t('features.transactions.empty')}
-          </p>
+      {!loading && loadFailed && (
+        <div className="empty-state" role="status">
+          <p className="empty-state-title">{t(offline ? 'features.offline.listUnavailable' : 'ux.transactionLoadFailed')}</p>
+          <Button type="button" variant="outline" onClick={() => void load()}>{t('mobileLegacy.retry')}</Button>
+        </div>
+      )}
+      {!loading && !loadFailed && txs.length === 0 && (
+        <div className="empty-state rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]">
+          <KawaiiEmptyState variant="cat" size={84} aria-hidden="true" />
+          {activeFilterCount || filters.keyword ? (
+            <>
+              <p className="empty-state-title">{t('mobileLegacy.noTransactionsMatchTheseFilters')}</p>
+              <Button type="button" variant="outline" onClick={() => { clearFilters(); setFilterDraft(EMPTY_FILTERS); }}>{t('mobileLegacy.clearFilters')}</Button>
+            </>
+          ) : (
+            <>
+              <p className="empty-state-title">{t('features.transactions.empty')}</p>
+              {canWrite && <p className="empty-state-hint">{t('ux.emptyLedgerHint')}</p>}
+            </>
+          )}
         </div>
       )}
 
-      {!loading && txs.length > 0 && (
+      {!loading && !loadFailed && txs.length > 0 && (
         <>
         <ul className="space-y-3 md:hidden" aria-busy={loading}>
           {txs.map((tx) => {
@@ -1245,11 +1279,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                       type="checkbox"
                       className="h-5 w-5 accent-primary"
                       checked={selected.has(tx.id)}
-                      onChange={(e) => {
-                        const next = new Set(selected);
-                        if (e.target.checked) next.add(tx.id); else next.delete(tx.id);
-                        setSelected(next);
-                      }}
+                      disabled={atBatchLimit && !selected.has(tx.id)}
+                      onChange={(e) => selectTransactions([tx.id], e.target.checked)}
                     />
                   </label>
                   )}
@@ -1331,7 +1362,14 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
           <table className="data-table">
             <thead>
               <tr>
-                {canWrite && <th><input type="checkbox" aria-label={t('features.transactions.title')} onChange={(e) => setSelected(e.target.checked ? new Set(txs.map((tx) => tx.id)) : new Set())} checked={selected.size === txs.length && txs.length > 0} /></th>}
+                {canWrite && <th><input
+                  type="checkbox"
+                  aria-label={t('features.transactions.title')}
+                  checked={allSelectedOnPage}
+                  ref={input => { if (input) input.indeterminate = anySelectedOnPage && !allSelectedOnPage; }}
+                  disabled={atBatchLimit && !anySelectedOnPage}
+                  onChange={e => selectTransactions(txs.map(tx => tx.id), e.target.checked && !atBatchLimit)}
+                /></th>}
                 <th>{t('features.common.date')}</th>
                 <th>{t('features.common.type')}</th>
                 <th>{t('features.recurring.category')}</th>
@@ -1353,11 +1391,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                           type="checkbox"
                           aria-label={`${t('features.common.actions')}: ${labelForType(tx.type, t)} · ${getCatName(tx)} · ${tx.date}`}
                         checked={selected.has(tx.id)}
-                        onChange={(e) => {
-                          const next = new Set(selected);
-                          if (e.target.checked) next.add(tx.id); else next.delete(tx.id);
-                          setSelected(next);
-                        }}
+                        disabled={atBatchLimit && !selected.has(tx.id)}
+                        onChange={(e) => selectTransactions([tx.id], e.target.checked)}
                       />
                     </td>
                     )}
@@ -1432,7 +1467,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         </>
       )}
 
-      {totalPages > 1 && (
+      {!loading && !loadFailed && totalPages > 1 && (
         <div className="pagination">
           <Button type="button" variant="outline" className="min-h-11" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>‹ {t('common.previousPage')}</Button>
           <span className="page-info">{page} / {totalPages}</span>
@@ -1823,7 +1858,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         </DialogContent>
       </Dialog>
 
-      {batchModal && (
+      {canApplyBatch && batchModal && (
         <div className="modal-overlay active" onClick={() => setBatchModal(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">

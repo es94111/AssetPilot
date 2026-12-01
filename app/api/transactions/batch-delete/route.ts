@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryOne, saveDB } from "../../../../lib/db";
 import { deleteTransactionAttachments } from "../../../../lib/transactionAttachments";
-
-const BATCH_MAX = 500;
+import { TRANSACTION_BATCH_LIMIT } from '../../../../lib/transactionEditRules';
 
 interface BatchDeleteTransactionsRequest {
   ids?: string[];
@@ -37,9 +36,9 @@ async function handlePOST(request: NextRequest) {
   if (!Array.isArray(ids) || ids.length === 0) {
     return NextResponse.json({ error: "未選擇任何交易" }, { status: 400 });
   }
-  if (ids.length > BATCH_MAX) {
+  if (ids.length > TRANSACTION_BATCH_LIMIT) {
     return NextResponse.json(
-      { error: `單次最多 ${BATCH_MAX} 筆`, code: "BatchTooLarge" },
+      { error: `單次最多 ${TRANSACTION_BATCH_LIMIT} 筆`, code: "BatchTooLarge" },
       { status: 400 },
     );
   }

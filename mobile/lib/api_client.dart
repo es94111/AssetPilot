@@ -772,17 +772,19 @@ class ApiClient {
 
   // ── 交易 ────────────────────────────────────────────────────
 
-  Future<List<dynamic>> transactions({
+  Future<({List<dynamic> items, int page, int pages})> transactions({
     String? dateFrom,
     String? dateTo,
     String? type,
     String? accountId,
     String? categoryId,
     String? keyword,
+    int page = 1,
     int pageSize = 100,
-  }) {
-    // 後端分頁參數為 limit（非 pageSize）；一併送出確保筆數生效。
+    bool includedInStats = false,
+  }) async {
     final q = <String, String>{'limit': '$pageSize', 'sort': 'date_desc'};
+    if (includedInStats) q['includedInStats'] = '1';
     if (dateFrom != null) q['dateFrom'] = dateFrom;
     if (dateTo != null) q['dateTo'] = dateTo;
     if (type != null && type != 'all') q['type'] = type;
@@ -791,10 +793,20 @@ class ApiClient {
       q['categoryId'] = categoryId;
     }
     if (keyword != null && keyword.trim().isNotEmpty) {
-      q['keyword'] = Uri.encodeQueryComponent(keyword.trim());
+      q['keyword'] = keyword.trim();
     }
-    final qs = q.entries.map((e) => '${e.key}=${e.value}').join('&');
-    return _getList('/api/transactions?$qs');
+    while (true) {
+      q['page'] = '$page';
+      final path = Uri(path: '/api/transactions', queryParameters: q);
+      final response = await _send('GET', path.toString());
+      if (response is List) return (items: response, page: 1, pages: 1);
+      final items = response['data'] as List;
+      final pages = (response['totalPages'] as int?) ?? 1;
+      final last = pages < 1 ? 1 : pages;
+      if (page <= last) return (items: items, page: page, pages: last);
+      // A deletion on the final page can move the last record to an earlier page.
+      page = last;
+    }
   }
 
   Future<Map<String, dynamic>> createTransaction(Map<String, dynamic> body) =>

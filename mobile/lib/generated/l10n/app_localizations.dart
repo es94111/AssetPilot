@@ -1892,31 +1892,31 @@ abstract class AppLocalizations {
   /// Web path: public.home.headline1
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'掌握你的財務'**
+  /// **'錢花在哪裡，'**
   String get publicHomeHeadline1;
 
   /// Web path: public.home.headline2
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'把資料留在你管理的伺服器'**
+  /// **'翻開就知道。'**
   String get publicHomeHeadline2;
 
   /// Web path: public.home.leadBefore
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'集中整理記帳、預算、投資與報表。加密備份使用 '**
+  /// **'把日常收支、每月預算和持股放進同一本帳。'**
   String get publicHomeLeadBefore;
 
   /// Web path: public.home.leadStrong
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'AES-256-GCM'**
+  /// **'資料保存在自己的伺服器'**
   String get publicHomeLeadStrong;
 
   /// Web path: public.home.leadAfter
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **' 保護，並可匯出資料留存。'**
+  /// **'，需要時也能匯出。'**
   String get publicHomeLeadAfter;
 
   /// Web path: public.home.startUsing
@@ -2048,13 +2048,13 @@ abstract class AppLocalizations {
   /// Web path: public.home.whyTitle
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'把日常記帳、投資追蹤與資料掌控放在同一個地方'**
+  /// **'這本帳能做什麼？'**
   String get publicHomeWhyTitle;
 
   /// Web path: public.home.whyDescription
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'AssetPilot 專為自主管理個人財務而設計，從收支、預算到台股投資都能集中整理，並保留資料匯出、稽核與自架部署的彈性。'**
+  /// **'從一筆午餐費到整個月的預算，選一項看看怎麼記。'**
   String get publicHomeWhyDescription;
 
   /// Web path: public.home.pillars.finance.title
@@ -2132,7 +2132,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.security.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'安全與資料治理'**
+  /// **'登入、備份與資料管理'**
   String get publicHomePillarsSecurityTitle;
 
   /// Web path: public.home.pillars.security.tag
@@ -2168,7 +2168,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.selfHosted.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'自架部署與契約'**
+  /// **'在自己的伺服器架設'**
   String get publicHomePillarsSelfHostedTitle;
 
   /// Web path: public.home.pillars.selfHosted.tag
@@ -2216,7 +2216,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.techTitle
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'技術堆疊與公開資訊入口'**
+  /// **'技術規格與資料來源'**
   String get publicHomeTechTitle;
 
   /// Web path: public.home.techDescription
@@ -4210,6 +4210,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'刪除選取 ({count})'**
   String featuresTransactionsDeleteSelected(Object count);
+
+  /// Web path: features.transactions.batchLimit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每批最多 {count} 筆。可先處理這一批，或取消勾選後重選。'**
+  String featuresTransactionsBatchLimit(Object count);
 
   /// Web path: features.transactions.pageIncome
   ///
@@ -12355,6 +12361,96 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。'**
   String get publicApiCreditsPageUsageNotesNotificationsText;
+
+  /// Web path: public.home.featuresLink
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'探索功能'**
+  String get publicHomeFeaturesLink;
+
+  /// Web path: public.home.preview.cash
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收支'**
+  String get publicHomePreviewCash;
+
+  /// Web path: public.home.preview.switchPage
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'切換示範帳頁'**
+  String get publicHomePreviewSwitchPage;
+
+  /// Web path: public.home.preview.sample
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'示範帳本'**
+  String get publicHomePreviewSample;
+
+  /// Web path: public.home.preview.foodRemaining
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'餐飲預算剩餘'**
+  String get publicHomePreviewFoodRemaining;
+
+  /// Web path: public.home.preview.foodBudget
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'餐飲預算'**
+  String get publicHomePreviewFoodBudget;
+
+  /// Web path: ux.periodBalance
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本期結餘'**
+  String get uxPeriodBalance;
+
+  /// Web path: ux.periodSurplus
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月的收入比支出多。'**
+  String get uxPeriodSurplus;
+
+  /// Web path: ux.periodDeficit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月的支出比收入多。'**
+  String get uxPeriodDeficit;
+
+  /// Web path: ux.periodEven
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月的收入和支出剛好相抵。'**
+  String get uxPeriodEven;
+
+  /// Web path: ux.periodEmpty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月還沒有計入統計的收支。'**
+  String get uxPeriodEmpty;
+
+  /// Web path: ux.findTool
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'搜尋功能'**
+  String get uxFindTool;
+
+  /// Web path: ux.noToolMatches
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到符合的功能，換個關鍵字試試。'**
+  String get uxNoToolMatches;
+
+  /// Web path: ux.toolMatches
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找到 {count} 個功能'**
+  String uxToolMatches(Object count);
+
+  /// Web path: ux.transactionLoadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易記錄載入失敗，請再試一次。'**
+  String get uxTransactionLoadFailed;
 }
 
 class _AppLocalizationsDelegate

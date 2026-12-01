@@ -55,6 +55,17 @@ function readHistoryMerchant(note: string): { merchant: string; fromBankNotice: 
   };
 }
 
+function firstOnOrAfter(rows: { date: string }[], date: string): number {
+  let left = 0;
+  let right = rows.length;
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2);
+    if (rows[middle].date < date) left = middle + 1;
+    else right = middle;
+  }
+  return left;
+}
+
 export function getBankBackfillCategorySuggestions(
   dataOwnerId: string,
   items: BankCategoryItem[],
@@ -64,28 +75,36 @@ export function getBankBackfillCategorySuggestions(
     merchant: normalizeMerchant(item.merchant),
     start: historyStart(item.date),
   }));
-  const dates = queries.filter((item) => hasMerchant(item.merchant)).map((item) => item.date).sort();
+  const dates = [...new Set(queries.filter((item) => hasMerchant(item.merchant)).map((item) => item.date))].sort();
   if (dates.length === 0) {
     return items.map(({ key }) => ({ key, autoCategoryId: null, suggestions: [] }));
   }
 
   const categories = listCategorySuggestionCandidates(dataOwnerId, 'expense');
   const byId = new Map(categories.map((category) => [category.id, category]));
+  const windows: Array<{ start: string; end: string }> = [];
+  for (const date of dates) {
+    const start = historyStart(date);
+    const previous = windows.at(-1);
+    if (previous && start <= previous.end) previous.end = date;
+    else windows.push({ start, end: date });
+  }
+  const dateFilter = windows.map(() => '(date >= ? AND date < ?)').join(' OR ');
   const history = (queryAll(
     `SELECT category_id, note, date FROM transactions
-     WHERE user_id = ? AND type = 'expense' AND date >= ? AND date < ?
+     WHERE user_id = ? AND type = 'expense' AND (${dateFilter})
        AND COALESCE(category_id, '') != '' AND COALESCE(note, '') != ''
-       AND COALESCE(is_fx_fee, 0) = 0`,
-    [dataOwnerId, historyStart(dates[0]), dates[dates.length - 1]],
+       AND COALESCE(is_fx_fee, 0) = 0
+     ORDER BY date`,
+    [dataOwnerId, ...windows.flatMap(({ start, end }) => [start, end])],
   ) as unknown as HistoryRow[])
-    .filter((row) => byId.has(row.category_id))
     .map((row) => ({ categoryId: row.category_id, date: row.date, ...readHistoryMerchant(row.note) }))
     .filter((row) => hasMerchant(row.merchant));
 
   return queries.map(({ key, merchant, date, start }) => {
     if (!hasMerchant(merchant)) return { key, autoCategoryId: null, suggestions: [] };
 
-    const earlier = history.filter((row) => row.date >= start && row.date < date);
+    const earlier = history.slice(firstOnOrAfter(history, start), firstOnOrAfter(history, date));
     const exact = earlier.filter((row) => row.merchant === merchant);
     const independent = exact.filter((row) => !row.fromBankNotice);
     const consensusId = independent[0]?.categoryId;

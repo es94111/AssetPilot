@@ -329,11 +329,12 @@ if (!DB_URL) {
       entry('test 咖啡', shopping, '2026-12-01');
       entry('test 咖啡', shopping, '2026-12-02');
       entry('test 咖啡', shopping, '2026-11-20', 1);
-      entry('test 咖啡', income);
-      entry('test 咖啡', parent);
+      entry('無效分類店家', income);
+      entry('無效分類店家', parent);
 
       for (const date of ['2026-09-20', '2026-10-15', '2026-11-20']) {
         entry('分歧店家', meal, date);
+        entry('無效分類店家', meal, date);
         entry('只有通知｜信用卡末四碼 0000｜12:00｜中國信託消費通知', meal, date);
         entry('商店未提供', shopping, date);
       }
@@ -341,8 +342,8 @@ if (!DB_URL) {
       entry('只有通知\n[中信通知 ' + 'a'.repeat(64) + ']', meal);
 
       const token = createApiToken(userId, '補匯分類', ['transactions:read', 'categories:read']).token;
-      const items = ['test 咖啡', '分歧店家', '只有通知', '商店未提供', ''].map((merchant, index) =>
-        ({ key: String(index), merchant, date: '2026-12-01' }));
+      const items = ['test 咖啡', '分歧店家', '只有通知', '商店未提供', '', '無效分類店家', 'test 咖啡'].map((merchant, index) =>
+        ({ key: String(index), merchant, date: index === 6 ? '2024-12-01' : '2026-12-01' }));
       const lookup = () => categorySuggestionsRoute.POST(buildRequest('/api/v1/transactions/category-suggestions', {
         token, ip: '198.51.100.34', body: { items },
       }));
@@ -360,7 +361,12 @@ if (!DB_URL) {
       assert.ok(body.items[1].suggestions.some((item: { categoryId: string }) => item.categoryId === shopping));
       assert.equal(body.items[2].autoCategoryId, null);
       assert.equal(body.items[2].suggestions[0].matchedCount, 4);
-      assert.deepEqual(body.items.slice(3).map((item: { suggestions: unknown[] }) => item.suggestions), [[], []]);
+      assert.deepEqual(body.items.slice(3, 5).map((item: { suggestions: unknown[] }) => item.suggestions), [[], []]);
+      assert.equal(body.items[5].autoCategoryId, null);
+      const validSuggestions = body.items[5].suggestions.map((item: { categoryId: string }) => item.categoryId);
+      assert.ok(validSuggestions.includes(meal));
+      assert.ok(!validSuggestions.includes(income) && !validSuggestions.includes(parent));
+      assert.deepEqual(body.items[6], { key: '6', autoCategoryId: null, suggestions: [] });
       assert.deepEqual(queryAll('SELECT id, category_id FROM transactions WHERE user_id = ? ORDER BY id', [userId]), before);
 
       getDB().run('UPDATE transactions SET category_id = ? WHERE id = ?', [shopping, toCorrect]);

@@ -107,6 +107,22 @@ interface CategoryRow {
   parent_name: string | null;
 }
 
+export function listCategorySuggestionCandidates(userId: string, type: 'income' | 'expense') {
+  const rows = queryAll(
+    `SELECT c.id AS id, c.name AS name, c.parent_id AS parent_id, p.name AS parent_name
+     FROM categories c
+     LEFT JOIN categories p ON p.id = c.parent_id AND p.user_id = c.user_id
+     WHERE c.user_id = ? AND c.type = ? AND c.parent_id IS NOT NULL AND c.parent_id != ''`,
+    [userId, type],
+  ) as unknown as CategoryRow[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    parentId: row.parent_id,
+    parentName: row.parent_name,
+  }));
+}
+
 /**
  * 依「本次摘要 + 同類型歷史紀錄」產生子分類建議（Top-N）。
  * 只在真的有詞彙交集時才回傳結果；關閉開關或摘要為空時回傳空陣列。
@@ -135,15 +151,6 @@ export function getCategorySuggestions(input: {
 
   if (historyRows.length === 0) return { enabled: true, suggestions: [] };
 
-  // 僅 leaf 子分類可承載交易；父分類透過 parent_name 一併回傳供 UI 顯示層級。
-  const categoryRows = queryAll(
-    `SELECT c.id AS id, c.name AS name, c.parent_id AS parent_id, p.name AS parent_name
-     FROM categories c
-     LEFT JOIN categories p ON p.id = c.parent_id AND p.user_id = c.user_id
-     WHERE c.user_id = ? AND c.type = ? AND c.parent_id IS NOT NULL AND c.parent_id != ''`,
-    [input.userId, input.type],
-  ) as unknown as CategoryRow[];
-
   const history: SuggestionHistoryEntry[] = historyRows.map((row) => ({
     categoryId: String(row.category_id),
     note: String(row.note || ''),
@@ -156,12 +163,7 @@ export function getCategorySuggestions(input: {
       note: trimmedNote,
       type: input.type,
       history,
-      categories: categoryRows.map((row) => ({
-        id: String(row.id),
-        name: String(row.name),
-        parentId: row.parent_id,
-        parentName: row.parent_name,
-      })),
+      categories: listCategorySuggestionCandidates(input.userId, input.type),
       today: todayInUserTz(input.userTimezone || 'Asia/Taipei'),
       limit: input.limit ?? CATEGORY_SUGGESTION_LIMIT,
     }),

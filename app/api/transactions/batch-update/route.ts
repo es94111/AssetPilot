@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../lib/db';
 import { normalizeDate } from '../../../../lib/accountHelpers';
-
-const BATCH_MAX = 500;
+import { TRANSACTION_BATCH_LIMIT } from '../../../../lib/transactionEditRules';
 
 interface BatchUpdateFields {
   categoryId?: string | null;
@@ -40,8 +39,8 @@ async function handlePOST(request: NextRequest) {
   if (!Array.isArray(ids) || ids.length === 0) {
     return NextResponse.json({ error: '未選擇任何交易' }, { status: 400 });
   }
-  if (ids.length > BATCH_MAX) {
-    return NextResponse.json({ error: `單次最多 ${BATCH_MAX} 筆`, code: 'BatchTooLarge' }, { status: 400 });
+  if (ids.length > TRANSACTION_BATCH_LIMIT) {
+    return NextResponse.json({ error: `單次最多 ${TRANSACTION_BATCH_LIMIT} 筆`, code: 'BatchTooLarge' }, { status: 400 });
   }
   if (!updateFields || Object.keys(updateFields).length === 0) {
     return NextResponse.json({ error: '未指定更新欄位' }, { status: 400 });

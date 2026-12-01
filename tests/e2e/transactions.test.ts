@@ -223,3 +223,60 @@ test('a viewer can open the list without seeing or launching write controls', as
     await expect(page.getByRole('button', { name: writeAction, exact: true })).toHaveCount(0);
   }
 });
+
+test('a failed list can retry into filtered empty results and clear the filter', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 30, note: 'E2E 交通' });
+  await page.route('**/api/transactions?**', route => route.fulfill({ status: 503, json: { error: 'test' } }), { times: 1 });
+  await page.goto('/finance/transactions?keyword=unmatched');
+  await expect(page.getByText('交易記錄載入失敗，請再試一次。')).toBeVisible();
+  await page.getByRole('button', { name: '重試' }).click();
+  await page.getByRole('button', { name: '清除篩選' }).click();
+  await expect(page.getByText('E2E 交通', { exact: true }).last()).toBeVisible();
+});
+
+test('multi-page selection survives pagination and an interrupted list cannot submit a batch', async ({ authedPage: page, testUser }) => {
+  const { from } = await pickExpenseLeafCategories(page);
+  await seedExpenses(testUser.id, 21, { categoryId: from.id });
+  await page.goto('/finance/transactions?limit=20');
+  const rows = page.getByRole('table').locator('tbody tr');
+  await rows.first().getByRole('checkbox').check();
+  await page.getByRole('button', { name: /下一頁/ }).click();
+  await expect(page.locator('.page-info')).toHaveText('2 / 2');
+  await rows.first().getByRole('checkbox').check();
+  await page.getByRole('button', { name: '批次改日期' }).click();
+  await expect(page.getByRole('button', { name: '套用到 2 筆' })).toBeVisible();
+  await page.route('**/api/transactions?**', route => route.fulfill({ status: 503, json: { error: 'test' } }));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('assetpilot:data-changed', { detail: { scope: 'transactions:offline-sync' } })));
+  await expect(page.getByText('交易記錄載入失敗，請再試一次。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '套用到 2 筆' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '批次改日期' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /下一頁/ })).toHaveCount(0);
+});
+
+test('cross-page batch selection stops at the server limit and can be reduced', async ({ authedPage: page }) => {
+  await page.route('**/api/transactions?**', route => {
+    const query = new URL(route.request().url()).searchParams;
+    const pageNumber = Number(query.get('page'));
+    const start = (pageNumber - 1) * 200;
+    const data = Array.from({ length: Math.min(200, 501 - start) }, (_, index) => ({
+      id: String(start + index), type: 'expense', date: '2026-02-10', amount: 1, note: '測試交易',
+    }));
+    return route.fulfill({ json: { data, total: 501 } });
+  });
+  await page.goto('/finance/transactions?limit=200');
+  const table = page.getByRole('table');
+  const selectPage = table.locator('thead').getByRole('checkbox');
+  for (let p = 1; p <= 3; p++) {
+    await expect(page.locator('.page-info')).toHaveText(`${p} / 3`);
+    await selectPage.click();
+    if (p < 3) await page.getByRole('button', { name: /下一頁/ }).click();
+  }
+  await expect(page.getByText(/每批最多 500 筆/)).toBeVisible();
+  const rows = table.locator('tbody').getByRole('checkbox');
+  await expect(rows.last()).toBeDisabled();
+  await rows.first().uncheck();
+  await expect(rows.last()).toBeEnabled();
+  await rows.last().check();
+  await page.getByRole('button', { name: '批次改日期' }).click();
+  await expect(page.getByRole('button', { name: '套用到 500 筆' })).toBeVisible();
+});

@@ -13,6 +13,7 @@
 
 /** 備註長度上限（UTF-16 code unit，與瀏覽器 `maxlength` 計數方式一致）。 */
 export const TRANSACTION_NOTE_MAX_LENGTH = 200;
+export const TRANSACTION_BATCH_LIMIT = 500;
 
 export interface TransactionEditBlock {
   code: string;

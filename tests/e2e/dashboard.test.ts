@@ -10,6 +10,12 @@ test('dashboard loads and shows income/expense totals for seeded data', async ({
   const date = `${month}-10`;
   await createE2ETransaction(testUser.id, { type: 'income', amount: 50000, date, note: 'E2E 薪資' });
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 1200, date, note: 'E2E 午餐' });
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 600, date, note: '排除項', excludeFromStats: true });
+  await createE2ETransaction(testUser.id, { type: 'transfer_in', amount: 900, date, note: '帳戶間轉入' });
+  await createE2ETransaction(testUser.id, { type: 'transfer_out', amount: 900, date, note: '帳戶間轉出' });
+  const stats = await authedPage.request.get('/api/transactions?includedInStats=1');
+  expect(stats.ok()).toBeTruthy();
+  expect((await stats.json()).data.map((tx: { note: string }) => tx.note).sort()).toEqual(['E2E 午餐', 'E2E 薪資']);
 
   await authedPage.goto(`/dashboard?month=${month}`);
 
@@ -17,7 +23,21 @@ test('dashboard loads and shows income/expense totals for seeded data', async ({
   // Hero 區塊顯示本月淨額（50,000 - 1,200 = 48,800）及收入／支出金額連結。
   await expect(authedPage.getByRole('heading', { name: 'NT$ 48,800', level: 2 })).toBeVisible();
   await expect(authedPage.getByRole('link', { name: '收入 NT$ 50,000' })).toBeVisible();
-  await expect(authedPage.getByRole('link', { name: '支出 NT$ 1,200' })).toBeVisible();
+  await authedPage.getByRole('link', { name: '支出 NT$ 1,200' }).click();
+  await expect(authedPage.getByRole('row').filter({ hasText: 'E2E 午餐' })).toBeVisible();
+  await expect(authedPage.getByRole('row').filter({ hasText: '排除項' })).toHaveCount(0);
+  const openFilters = authedPage.locator('button[aria-controls="transaction-filters"]');
+  await openFilters.click();
+  const onlyStats = authedPage.getByRole('checkbox', { name: '僅顯示計入統計的交易' });
+  const type = authedPage.locator('#transaction-filter-type');
+  await expect(type.locator('option[value="transfer"]')).toBeDisabled();
+  await onlyStats.uncheck();
+  await authedPage.getByRole('button', { name: '套用', exact: true }).click();
+  await expect(authedPage.getByRole('row').filter({ hasText: '排除項' })).toBeVisible();
+  await openFilters.click();
+  await type.selectOption('transfer');
+  await onlyStats.check();
+  await expect(type).toHaveValue('');
 });
 
 test('phone navigation groups related pages and reports retain the dashboard month', async ({ authedPage: page }) => {
@@ -39,4 +59,17 @@ test('phone navigation groups related pages and reports retain the dashboard mon
   await page.getByText('預算與報表', { exact: true }).click();
   await expect(page.getByRole('link', { name: '固定收支' })).toBeHidden();
   await expect(page.getByRole('link', { name: '統計報表' })).toBeVisible();
+});
+
+test('tool search finds destinations from a closed group and recovers from no results', async ({ authedPage: page }) => {
+  await page.goto('/more');
+  const search = page.getByRole('searchbox', { name: '搜尋功能' });
+  await search.fill('固定');
+  await expect(page.getByRole('link', { name: '固定收支' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '統計報表' })).toHaveCount(0);
+  await search.fill('zzzz');
+  await expect(page.getByRole('status').filter({ hasText: '找不到符合的功能' })).toBeVisible();
+  await search.fill('');
+  await page.getByText('帳務管理', { exact: true }).click();
+  await expect(page.getByRole('link', { name: '固定收支' })).toBeVisible();
 });

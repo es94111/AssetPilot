@@ -323,6 +323,8 @@ class Dashboard {
   final num todayExpense;
   final num bankBalance;
   final num stockMarketValue;
+  final String stockCurrency;
+  final bool stockCurrenciesMixed;
   final List<CatNode> catBreakdown;
   final List<Txn> recent;
 
@@ -334,6 +336,8 @@ class Dashboard {
     required this.todayExpense,
     required this.bankBalance,
     required this.stockMarketValue,
+    this.stockCurrency = 'TWD',
+    this.stockCurrenciesMixed = false,
     required this.catBreakdown,
     required this.recent,
   });
@@ -342,6 +346,7 @@ class Dashboard {
     List<CatNode> nodes(dynamic v) => (v as List? ?? [])
         .map((e) => CatNode.fromJson((e as Map).cast<String, dynamic>()))
         .toList();
+    final portfolio = j['portfolioHealth'] as Map?;
     return Dashboard(
       yearMonth: _asStr(j['yearMonth']),
       income: _asNum(j['income']),
@@ -350,6 +355,11 @@ class Dashboard {
       todayExpense: _asNum(j['todayExpense']),
       bankBalance: _asNum(j['bankBalance']),
       stockMarketValue: _asNum(j['stockMarketValue']),
+      stockCurrency: _asStr(portfolio?['currency']).isEmpty
+          ? 'TWD'
+          : _asStr(portfolio?['currency']),
+      stockCurrenciesMixed:
+          portfolio?['unavailableReason'] == 'mixedCurrencies',
       catBreakdown: nodes(j['catBreakdown']),
       recent: (j['recent'] as List? ?? [])
           .map((e) => Txn.fromJson((e as Map).cast<String, dynamic>()))

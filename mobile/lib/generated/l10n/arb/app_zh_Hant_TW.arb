@@ -1516,27 +1516,27 @@
     "description": "Web path: public.home.badge",
     "x-webPath": "public.home.badge"
   },
-  "publicHomeHeadline1": "掌握你的財務",
+  "publicHomeHeadline1": "錢花在哪裡，",
   "@publicHomeHeadline1": {
     "description": "Web path: public.home.headline1",
     "x-webPath": "public.home.headline1"
   },
-  "publicHomeHeadline2": "把資料留在你管理的伺服器",
+  "publicHomeHeadline2": "翻開就知道。",
   "@publicHomeHeadline2": {
     "description": "Web path: public.home.headline2",
     "x-webPath": "public.home.headline2"
   },
-  "publicHomeLeadBefore": "集中整理記帳、預算、投資與報表。加密備份使用 ",
+  "publicHomeLeadBefore": "把日常收支、每月預算和持股放進同一本帳。",
   "@publicHomeLeadBefore": {
     "description": "Web path: public.home.leadBefore",
     "x-webPath": "public.home.leadBefore"
   },
-  "publicHomeLeadStrong": "AES-256-GCM",
+  "publicHomeLeadStrong": "資料保存在自己的伺服器",
   "@publicHomeLeadStrong": {
     "description": "Web path: public.home.leadStrong",
     "x-webPath": "public.home.leadStrong"
   },
-  "publicHomeLeadAfter": " 保護，並可匯出資料留存。",
+  "publicHomeLeadAfter": "，需要時也能匯出。",
   "@publicHomeLeadAfter": {
     "description": "Web path: public.home.leadAfter",
     "x-webPath": "public.home.leadAfter"
@@ -1646,12 +1646,12 @@
     "description": "Web path: public.home.whyLabel",
     "x-webPath": "public.home.whyLabel"
   },
-  "publicHomeWhyTitle": "把日常記帳、投資追蹤與資料掌控放在同一個地方",
+  "publicHomeWhyTitle": "這本帳能做什麼？",
   "@publicHomeWhyTitle": {
     "description": "Web path: public.home.whyTitle",
     "x-webPath": "public.home.whyTitle"
   },
-  "publicHomeWhyDescription": "AssetPilot 專為自主管理個人財務而設計，從收支、預算到台股投資都能集中整理，並保留資料匯出、稽核與自架部署的彈性。",
+  "publicHomeWhyDescription": "從一筆午餐費到整個月的預算，選一項看看怎麼記。",
   "@publicHomeWhyDescription": {
     "description": "Web path: public.home.whyDescription",
     "x-webPath": "public.home.whyDescription"
@@ -1716,7 +1716,7 @@
     "description": "Web path: public.home.pillars.stocks.items.four",
     "x-webPath": "public.home.pillars.stocks.items.four"
   },
-  "publicHomePillarsSecurityTitle": "安全與資料治理",
+  "publicHomePillarsSecurityTitle": "登入、備份與資料管理",
   "@publicHomePillarsSecurityTitle": {
     "description": "Web path: public.home.pillars.security.title",
     "x-webPath": "public.home.pillars.security.title"
@@ -1746,7 +1746,7 @@
     "description": "Web path: public.home.pillars.security.items.four",
     "x-webPath": "public.home.pillars.security.items.four"
   },
-  "publicHomePillarsSelfHostedTitle": "自架部署與契約",
+  "publicHomePillarsSelfHostedTitle": "在自己的伺服器架設",
   "@publicHomePillarsSelfHostedTitle": {
     "description": "Web path: public.home.pillars.selfHosted.title",
     "x-webPath": "public.home.pillars.selfHosted.title"
@@ -1786,7 +1786,7 @@
     "description": "Web path: public.home.quickStartDescription",
     "x-webPath": "public.home.quickStartDescription"
   },
-  "publicHomeTechTitle": "技術堆疊與公開資訊入口",
+  "publicHomeTechTitle": "技術規格與資料來源",
   "@publicHomeTechTitle": {
     "description": "Web path: public.home.techTitle",
     "x-webPath": "public.home.techTitle"
@@ -3567,6 +3567,14 @@
   "@featuresTransactionsDeleteSelected": {
     "description": "Web path: features.transactions.deleteSelected",
     "x-webPath": "features.transactions.deleteSelected",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresTransactionsBatchLimit": "每批最多 {count} 筆。可先處理這一批，或取消勾選後重選。",
+  "@featuresTransactionsBatchLimit": {
+    "description": "Web path: features.transactions.batchLimit",
+    "x-webPath": "features.transactions.batchLimit",
     "placeholders": {
       "count": {}
     }
@@ -10883,5 +10891,83 @@
   "@publicApiCreditsPageUsageNotesNotificationsText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.notifications.text",
     "x-webPath": "public.apiCreditsPage.usageNotes.notifications.text"
+  },
+  "publicHomeFeaturesLink": "探索功能",
+  "@publicHomeFeaturesLink": {
+    "description": "Web path: public.home.featuresLink",
+    "x-webPath": "public.home.featuresLink"
+  },
+  "publicHomePreviewCash": "收支",
+  "@publicHomePreviewCash": {
+    "description": "Web path: public.home.preview.cash",
+    "x-webPath": "public.home.preview.cash"
+  },
+  "publicHomePreviewSwitchPage": "切換示範帳頁",
+  "@publicHomePreviewSwitchPage": {
+    "description": "Web path: public.home.preview.switchPage",
+    "x-webPath": "public.home.preview.switchPage"
+  },
+  "publicHomePreviewSample": "示範帳本",
+  "@publicHomePreviewSample": {
+    "description": "Web path: public.home.preview.sample",
+    "x-webPath": "public.home.preview.sample"
+  },
+  "publicHomePreviewFoodRemaining": "餐飲預算剩餘",
+  "@publicHomePreviewFoodRemaining": {
+    "description": "Web path: public.home.preview.foodRemaining",
+    "x-webPath": "public.home.preview.foodRemaining"
+  },
+  "publicHomePreviewFoodBudget": "餐飲預算",
+  "@publicHomePreviewFoodBudget": {
+    "description": "Web path: public.home.preview.foodBudget",
+    "x-webPath": "public.home.preview.foodBudget"
+  },
+  "uxPeriodBalance": "本期結餘",
+  "@uxPeriodBalance": {
+    "description": "Web path: ux.periodBalance",
+    "x-webPath": "ux.periodBalance"
+  },
+  "uxPeriodSurplus": "這個月的收入比支出多。",
+  "@uxPeriodSurplus": {
+    "description": "Web path: ux.periodSurplus",
+    "x-webPath": "ux.periodSurplus"
+  },
+  "uxPeriodDeficit": "這個月的支出比收入多。",
+  "@uxPeriodDeficit": {
+    "description": "Web path: ux.periodDeficit",
+    "x-webPath": "ux.periodDeficit"
+  },
+  "uxPeriodEven": "這個月的收入和支出剛好相抵。",
+  "@uxPeriodEven": {
+    "description": "Web path: ux.periodEven",
+    "x-webPath": "ux.periodEven"
+  },
+  "uxPeriodEmpty": "這個月還沒有計入統計的收支。",
+  "@uxPeriodEmpty": {
+    "description": "Web path: ux.periodEmpty",
+    "x-webPath": "ux.periodEmpty"
+  },
+  "uxFindTool": "搜尋功能",
+  "@uxFindTool": {
+    "description": "Web path: ux.findTool",
+    "x-webPath": "ux.findTool"
+  },
+  "uxNoToolMatches": "找不到符合的功能，換個關鍵字試試。",
+  "@uxNoToolMatches": {
+    "description": "Web path: ux.noToolMatches",
+    "x-webPath": "ux.noToolMatches"
+  },
+  "uxToolMatches": "找到 {count} 個功能",
+  "@uxToolMatches": {
+    "description": "Web path: ux.toolMatches",
+    "x-webPath": "ux.toolMatches",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uxTransactionLoadFailed": "交易記錄載入失敗，請再試一次。",
+  "@uxTransactionLoadFailed": {
+    "description": "Web path: ux.transactionLoadFailed",
+    "x-webPath": "ux.transactionLoadFailed"
   }
 }

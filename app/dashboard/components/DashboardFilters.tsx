@@ -6,15 +6,6 @@ import { KawaiiCalendarSakuraIcon } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
 
-function currentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function normalizeMonth(value: string | null) {
-  return value && /^\d{4}-\d{2}$/.test(value) ? value : currentMonth();
-}
-
 function shiftMonth(value: string, delta: number) {
   const [year, month] = value.split("-").map(Number);
   const next = new Date(year, month - 1 + delta, 1);
@@ -29,12 +20,10 @@ function displayMonth(value: string, locale: string) {
   }).format(new Date(year, month - 1, 1));
 }
 
-export function DashboardFilters() {
+export function DashboardFilters({ selectedMonth, thisMonth }: { selectedMonth: string; thisMonth: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale, t } = useT();
-  const selectedMonth = normalizeMonth(searchParams.get("month"));
-  const thisMonth = currentMonth();
 
   function navigateToMonth(month: string) {
     const params = new URLSearchParams(searchParams);
@@ -60,7 +49,7 @@ export function DashboardFilters() {
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
       <div
-        className="inline-flex h-11 min-w-44 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-semibold tabular-nums shadow-xs"
+        className="inline-flex h-11 min-w-28 items-center justify-center gap-2 rounded-2xl border px-2 text-sm font-semibold tabular-nums shadow-xs"
         style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text)" }}
       >
         <KawaiiCalendarSakuraIcon size={18} aria-hidden="true" />

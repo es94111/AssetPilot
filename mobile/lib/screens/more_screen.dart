@@ -17,7 +17,7 @@ import 'recurring_screen.dart';
 import 'reports_screen.dart';
 import 'settings_screen.dart';
 
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends StatefulWidget {
   final VoidCallback onLoggedOut;
   final VoidCallback onLedgerChanged;
 
@@ -28,107 +28,176 @@ class MoreScreen extends StatelessWidget {
   });
 
   @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+typedef _Tool = ({String key, Widget icon, VoidCallback open});
+
+class _MoreScreenState extends State<MoreScreen> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    Widget destination(Widget icon, String key, Widget Function() buildPage) {
-      return ListTile(
-        leading: icon,
-        title: Text(trKey(key)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => buildPage())),
-      );
-    }
+    _Tool destination(Widget icon, String key, Widget Function() page) => (
+      icon: icon,
+      key: key,
+      open: () =>
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
+    );
+
+    final groups = <String, List<_Tool>>{
+      'uxLedgerTools': [
+        destination(
+          const ApIcon(ApIconName.ledger),
+          'ledgerSwitchTitle',
+          () => LedgerScreen(onLedgerChanged: widget.onLedgerChanged),
+        ),
+        destination(
+          const ApIcon(ApIconName.bank),
+          'navAccounts',
+          () => AccountsScreen(),
+        ),
+        destination(
+          const ApIcon(ApIconName.category),
+          'navCategories',
+          () => CategoriesScreen(),
+        ),
+        destination(
+          const ApIcon(ApIconName.recurring),
+          'navRecurring',
+          () => RecurringScreen(),
+        ),
+      ],
+      'uxBudgetsAndReports': [
+        destination(
+          const ApIcon(ApIconName.budget),
+          'mobileLegacyBudgets',
+          () => BudgetsScreen(),
+        ),
+        destination(
+          const ApIcon(ApIconName.report),
+          'navReports',
+          () => ReportsScreen(),
+        ),
+      ],
+      'uxSettingsAndHelp': [
+        destination(
+          const ApIcon(ApIconName.settings),
+          'settingsTitle',
+          () => SettingsScreen(onLoggedOut: widget.onLoggedOut),
+        ),
+        (
+          icon: const Icon(Icons.help_outline),
+          key: 'mobileLegacyGettingStarted',
+          open: () => OnboardingScreen.show(context),
+        ),
+        destination(
+          const Icon(Icons.info_outline),
+          'shellVersionInfo',
+          () => ChangelogScreen(),
+        ),
+        if (kDebugMode)
+          (
+            icon: const Icon(Icons.bug_report_outlined),
+            key: 'mobileLegacyTestSentryConfiguration',
+            open: () {
+              Sentry.metrics.count('verify_button_tapped', 1);
+              Sentry.metrics.distribution(
+                'verify_latency',
+                187,
+                unit: SentryMetricUnit.millisecond,
+              );
+              Sentry.logger.fmt.info('Test log from %s', ['Sentry']);
+              throw StateError('This is test exception');
+            },
+          ),
+      ],
+    };
+    final term = _query.trim().toLowerCase();
+    bool matches(String key) => trKey(key).toLowerCase().contains(term);
+    final results = [
+      for (final group in groups.entries)
+        (
+          key: group.key,
+          items: group.value
+              .where((item) => matches(group.key) || matches(item.key))
+              .toList(),
+        ),
+    ];
+    Widget tile(_Tool item) => ListTile(
+      leading: item.icon,
+      title: Text(trKey(item.key)),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: item.open,
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(trKey('mobileLegacyMore'))),
       body: ListView(
         padding: const EdgeInsets.all(ApSpace.lg),
         children: [
-          if (ApiClient.instance.activeLedgerReadOnly) ...[
+          if (ApiClient.instance.activeLedgerReadOnly)
             Padding(
               padding: const EdgeInsets.only(bottom: ApSpace.md),
               child: Text(trKey('ledgerReadOnlyNotice')),
             ),
-          ],
-          OptionGroup(
-            label: trKey('uxLedgerTools'),
-            children: [
-              destination(
-                const ApIcon(ApIconName.ledger),
-                'ledgerSwitchTitle',
-                () => LedgerScreen(onLedgerChanged: onLedgerChanged),
-              ),
-              destination(
-                const ApIcon(ApIconName.bank),
-                'navAccounts',
-                () => AccountsScreen(),
-              ),
-              destination(
-                const ApIcon(ApIconName.category),
-                'navCategories',
-                () => CategoriesScreen(),
-              ),
-              destination(
-                const ApIcon(ApIconName.recurring),
-                'navRecurring',
-                () => RecurringScreen(),
-              ),
-            ],
+          TextField(
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              labelText: trKey('uxFindTool'),
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: trKey('commonClear'),
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+            ),
           ),
           const SizedBox(height: ApSpace.md),
-          OptionGroup(
-            label: trKey('uxBudgetsAndReports'),
-            children: [
-              destination(
-                const ApIcon(ApIconName.budget),
-                'mobileLegacyBudgets',
-                () => BudgetsScreen(),
-              ),
-              destination(
-                const ApIcon(ApIconName.report),
-                'navReports',
-                () => ReportsScreen(),
-              ),
-            ],
-          ),
-          const SizedBox(height: ApSpace.md),
-          OptionGroup(
-            label: trKey('uxSettingsAndHelp'),
-            children: [
-              destination(
-                const ApIcon(ApIconName.settings),
-                'settingsTitle',
-                () => SettingsScreen(onLoggedOut: onLoggedOut),
-              ),
-              ListTile(
-                leading: const Icon(Icons.help_outline),
-                title: Text(trKey('mobileLegacyGettingStarted')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => OnboardingScreen.show(context),
-              ),
-              destination(
-                const Icon(Icons.info_outline),
-                'shellVersionInfo',
-                () => ChangelogScreen(),
-              ),
-              if (kDebugMode)
-                ListTile(
-                  leading: const Icon(Icons.bug_report_outlined),
-                  title: Text(trKey('mobileLegacyTestSentryConfiguration')),
-                  onTap: () {
-                    Sentry.metrics.count('verify_button_tapped', 1);
-                    Sentry.metrics.distribution(
-                      'verify_latency',
-                      187,
-                      unit: SentryMetricUnit.millisecond,
-                    );
-                    Sentry.logger.fmt.info('Test log from %s', ['Sentry']);
-                    throw StateError('This is test exception');
-                  },
+          if (results.every((group) => group.items.isEmpty))
+            Semantics(liveRegion: true, child: Text(trKey('uxNoToolMatches'))),
+          for (final group in results)
+            if (group.items.isNotEmpty) ...[
+              if (term.isEmpty)
+                OptionGroup(
+                  label: trKey(group.key),
+                  hint: group.items
+                      .take(3)
+                      .map((tool) => trKey(tool.key))
+                      .join('、'),
+                  children: group.items.map(tile).toList(),
+                )
+              else
+                LedgerCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          trKey(group.key),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      ...group.items.map(tile),
+                    ],
+                  ),
                 ),
+              const SizedBox(height: ApSpace.md),
             ],
-          ),
         ],
       ),
     );

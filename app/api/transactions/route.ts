@@ -185,7 +185,7 @@ export async function GET(request: NextRequest) {
       }
     }
   }
-  if (includedInStats) where += ' AND t.exclude_from_stats = 0';
+  if (includedInStats) where += " AND t.type IN ('income', 'expense') AND t.exclude_from_stats = 0";
   if (accountId && accountId !== 'all') { where += ' AND t.account_id = ?'; params.push(accountId); }
   if (keyword) { where += ' AND LOWER(t.note) LIKE LOWER(?)'; params.push(`%${keyword}%`); }
   const tagIds = dedupeIds((searchParams.get('tagIds') || '').split(','));
@@ -217,7 +217,7 @@ export async function GET(request: NextRequest) {
     COALESCE(NULLIF(r.note, ''), '（未命名配方）') AS source_recurring_name,
     (SELECT COUNT(*) FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id) AS attachment_count,
     (SELECT ta.id FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id ORDER BY ta.created_at ASC LIMIT 1) AS first_attachment_id`;
-  const sql = `SELECT ${selectCols} FROM ${baseTable} WHERE ${where} ${orderClause} LIMIT ${pageSize} OFFSET ${offset}`;
+  const sql = `SELECT ${selectCols} FROM ${baseTable} WHERE ${where} ${orderClause}, t.id ASC LIMIT ${pageSize} OFFSET ${offset}`;
   const pageRows = asRows<TransactionRow>(queryAll(sql, params));
   const tagMap = getTagsForTransactions(auth.userId, pageRows.map((r) => r.id));
   const items = pageRows.map((r): TransactionListItem => ({

@@ -942,19 +942,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicHomeBadge => '自架部署 · AGPL v3 開源';
 
   @override
-  String get publicHomeHeadline1 => '掌握你的財務';
+  String get publicHomeHeadline1 => '錢花在哪裡，';
 
   @override
-  String get publicHomeHeadline2 => '把資料留在你管理的伺服器';
+  String get publicHomeHeadline2 => '翻開就知道。';
 
   @override
-  String get publicHomeLeadBefore => '集中整理記帳、預算、投資與報表。加密備份使用 ';
+  String get publicHomeLeadBefore => '把日常收支、每月預算和持股放進同一本帳。';
 
   @override
-  String get publicHomeLeadStrong => 'AES-256-GCM';
+  String get publicHomeLeadStrong => '資料保存在自己的伺服器';
 
   @override
-  String get publicHomeLeadAfter => ' 保護，並可匯出資料留存。';
+  String get publicHomeLeadAfter => '，需要時也能匯出。';
 
   @override
   String get publicHomeStartUsing => '開始使用';
@@ -1020,11 +1020,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicHomeWhyLabel => 'AssetPilot 功能概要';
 
   @override
-  String get publicHomeWhyTitle => '把日常記帳、投資追蹤與資料掌控放在同一個地方';
+  String get publicHomeWhyTitle => '這本帳能做什麼？';
 
   @override
-  String get publicHomeWhyDescription =>
-      'AssetPilot 專為自主管理個人財務而設計，從收支、預算到台股投資都能集中整理，並保留資料匯出、稽核與自架部署的彈性。';
+  String get publicHomeWhyDescription => '從一筆午餐費到整個月的預算，選一項看看怎麼記。';
 
   @override
   String get publicHomePillarsFinanceTitle => '收支與預算管理';
@@ -1063,7 +1062,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicHomePillarsStocksItemsFour => '定期定額與下市標記管理';
 
   @override
-  String get publicHomePillarsSecurityTitle => '安全與資料治理';
+  String get publicHomePillarsSecurityTitle => '登入、備份與資料管理';
 
   @override
   String get publicHomePillarsSecurityTag => '治理能力';
@@ -1082,7 +1081,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicHomePillarsSecurityItemsFour => '請求速率限制、內容安全政策與匯出防護';
 
   @override
-  String get publicHomePillarsSelfHostedTitle => '自架部署與契約';
+  String get publicHomePillarsSelfHostedTitle => '在自己的伺服器架設';
 
   @override
   String get publicHomePillarsSelfHostedTag => '自架部署';
@@ -1108,7 +1107,7 @@ class AppLocalizationsZh extends AppLocalizations {
       'Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。';
 
   @override
-  String get publicHomeTechTitle => '技術堆疊與公開資訊入口';
+  String get publicHomeTechTitle => '技術規格與資料來源';
 
   @override
   String get publicHomeTechDescription =>
@@ -2210,6 +2209,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String featuresTransactionsDeleteSelected(Object count) {
     return '刪除選取 ($count)';
+  }
+
+  @override
+  String featuresTransactionsBatchLimit(Object count) {
+    return '每批最多 $count 筆。可先處理這一批，或取消勾選後重選。';
   }
 
   @override
@@ -6761,6 +6765,53 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get publicApiCreditsPageUsageNotesNotificationsText =>
       '啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。';
+
+  @override
+  String get publicHomeFeaturesLink => '探索功能';
+
+  @override
+  String get publicHomePreviewCash => '收支';
+
+  @override
+  String get publicHomePreviewSwitchPage => '切換示範帳頁';
+
+  @override
+  String get publicHomePreviewSample => '示範帳本';
+
+  @override
+  String get publicHomePreviewFoodRemaining => '餐飲預算剩餘';
+
+  @override
+  String get publicHomePreviewFoodBudget => '餐飲預算';
+
+  @override
+  String get uxPeriodBalance => '本期結餘';
+
+  @override
+  String get uxPeriodSurplus => '這個月的收入比支出多。';
+
+  @override
+  String get uxPeriodDeficit => '這個月的支出比收入多。';
+
+  @override
+  String get uxPeriodEven => '這個月的收入和支出剛好相抵。';
+
+  @override
+  String get uxPeriodEmpty => '這個月還沒有計入統計的收支。';
+
+  @override
+  String get uxFindTool => '搜尋功能';
+
+  @override
+  String get uxNoToolMatches => '找不到符合的功能，換個關鍵字試試。';
+
+  @override
+  String uxToolMatches(Object count) {
+    return '找到 $count 個功能';
+  }
+
+  @override
+  String get uxTransactionLoadFailed => '交易記錄載入失敗，請再試一次。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -7701,19 +7752,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicHomeBadge => '自架部署 · AGPL v3 開源';
 
   @override
-  String get publicHomeHeadline1 => '掌握你的財務';
+  String get publicHomeHeadline1 => '錢花在哪裡，';
 
   @override
-  String get publicHomeHeadline2 => '把資料留在你管理的伺服器';
+  String get publicHomeHeadline2 => '翻開就知道。';
 
   @override
-  String get publicHomeLeadBefore => '集中整理記帳、預算、投資與報表。加密備份使用 ';
+  String get publicHomeLeadBefore => '把日常收支、每月預算和持股放進同一本帳。';
 
   @override
-  String get publicHomeLeadStrong => 'AES-256-GCM';
+  String get publicHomeLeadStrong => '資料保存在自己的伺服器';
 
   @override
-  String get publicHomeLeadAfter => ' 保護，並可匯出資料留存。';
+  String get publicHomeLeadAfter => '，需要時也能匯出。';
 
   @override
   String get publicHomeStartUsing => '開始使用';
@@ -7779,11 +7830,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicHomeWhyLabel => 'AssetPilot 功能概要';
 
   @override
-  String get publicHomeWhyTitle => '把日常記帳、投資追蹤與資料掌控放在同一個地方';
+  String get publicHomeWhyTitle => '這本帳能做什麼？';
 
   @override
-  String get publicHomeWhyDescription =>
-      'AssetPilot 專為自主管理個人財務而設計，從收支、預算到台股投資都能集中整理，並保留資料匯出、稽核與自架部署的彈性。';
+  String get publicHomeWhyDescription => '從一筆午餐費到整個月的預算，選一項看看怎麼記。';
 
   @override
   String get publicHomePillarsFinanceTitle => '收支與預算管理';
@@ -7822,7 +7872,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicHomePillarsStocksItemsFour => '定期定額與下市標記管理';
 
   @override
-  String get publicHomePillarsSecurityTitle => '安全與資料治理';
+  String get publicHomePillarsSecurityTitle => '登入、備份與資料管理';
 
   @override
   String get publicHomePillarsSecurityTag => '治理能力';
@@ -7841,7 +7891,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicHomePillarsSecurityItemsFour => '請求速率限制、內容安全政策與匯出防護';
 
   @override
-  String get publicHomePillarsSelfHostedTitle => '自架部署與契約';
+  String get publicHomePillarsSelfHostedTitle => '在自己的伺服器架設';
 
   @override
   String get publicHomePillarsSelfHostedTag => '自架部署';
@@ -7867,7 +7917,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       'Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。';
 
   @override
-  String get publicHomeTechTitle => '技術堆疊與公開資訊入口';
+  String get publicHomeTechTitle => '技術規格與資料來源';
 
   @override
   String get publicHomeTechDescription =>
@@ -8969,6 +9019,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String featuresTransactionsDeleteSelected(Object count) {
     return '刪除選取 ($count)';
+  }
+
+  @override
+  String featuresTransactionsBatchLimit(Object count) {
+    return '每批最多 $count 筆。可先處理這一批，或取消勾選後重選。';
   }
 
   @override
@@ -13520,4 +13575,51 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get publicApiCreditsPageUsageNotesNotificationsText =>
       '啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。';
+
+  @override
+  String get publicHomeFeaturesLink => '探索功能';
+
+  @override
+  String get publicHomePreviewCash => '收支';
+
+  @override
+  String get publicHomePreviewSwitchPage => '切換示範帳頁';
+
+  @override
+  String get publicHomePreviewSample => '示範帳本';
+
+  @override
+  String get publicHomePreviewFoodRemaining => '餐飲預算剩餘';
+
+  @override
+  String get publicHomePreviewFoodBudget => '餐飲預算';
+
+  @override
+  String get uxPeriodBalance => '本期結餘';
+
+  @override
+  String get uxPeriodSurplus => '這個月的收入比支出多。';
+
+  @override
+  String get uxPeriodDeficit => '這個月的支出比收入多。';
+
+  @override
+  String get uxPeriodEven => '這個月的收入和支出剛好相抵。';
+
+  @override
+  String get uxPeriodEmpty => '這個月還沒有計入統計的收支。';
+
+  @override
+  String get uxFindTool => '搜尋功能';
+
+  @override
+  String get uxNoToolMatches => '找不到符合的功能，換個關鍵字試試。';
+
+  @override
+  String uxToolMatches(Object count) {
+    return '找到 $count 個功能';
+  }
+
+  @override
+  String get uxTransactionLoadFailed => '交易記錄載入失敗，請再試一次。';
 }

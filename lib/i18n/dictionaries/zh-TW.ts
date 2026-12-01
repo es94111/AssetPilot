@@ -714,11 +714,11 @@ export const zhTW = {
       tagline: "個人資產管理",
       login: "立即登入",
       badge: "自架部署 · AGPL v3 開源",
-      headline1: "掌握你的財務",
-      headline2: "把資料留在你管理的伺服器",
-      leadBefore: "集中整理記帳、預算、投資與報表。加密備份使用 ",
-      leadStrong: "AES-256-GCM",
-      leadAfter: " 保護，並可匯出資料留存。",
+      headline1: "錢花在哪裡，",
+      headline2: "翻開就知道。",
+      leadBefore: "把日常收支、每月預算和持股放進同一本帳。",
+      leadStrong: "資料保存在自己的伺服器",
+      leadAfter: "，需要時也能匯出。",
       startUsing: "開始使用",
       createFirst: "查看自架步驟",
       chips: {
@@ -752,8 +752,8 @@ export const zhTW = {
       },
       preLoginNote: "整理收支、追蹤投資，也能自行備份和搬移資料。",
       whyLabel: "AssetPilot 功能概要",
-      whyTitle: "把日常記帳、投資追蹤與資料掌控放在同一個地方",
-      whyDescription: "AssetPilot 專為自主管理個人財務而設計，從收支、預算到台股投資都能集中整理，並保留資料匯出、稽核與自架部署的彈性。",
+      whyTitle: "這本帳能做什麼？",
+      whyDescription: "從一筆午餐費到整個月的預算，選一項看看怎麼記。",
       pillars: {
         finance: {
           title: "收支與預算管理",
@@ -776,7 +776,7 @@ export const zhTW = {
           },
         },
         security: {
-          title: "安全與資料治理",
+          title: "登入、備份與資料管理",
           tag: "治理能力",
           items: {
             one: "提供加密備份及搬遷，照片加密可由部署者啟用",
@@ -786,7 +786,7 @@ export const zhTW = {
           },
         },
         selfHosted: {
-          title: "自架部署與契約",
+          title: "在自己的伺服器架設",
           tag: "自架部署",
           items: {
             one: "使用 Docker Compose 啟動 PostgreSQL 與應用服務",
@@ -798,10 +798,18 @@ export const zhTW = {
       },
       quickStartTitle: "在自己的伺服器部署",
       quickStartDescription: "Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。",
-      techTitle: "技術堆疊與公開資訊入口",
+      techTitle: "技術規格與資料來源",
       techDescription: "清楚列出主要技術、外部資料來源與授權資訊，讓使用者在開始使用前就能掌握服務如何運作。",
       footer: "AssetPilot 採用 GNU AGPL v3 授權。",
       quickStartDocs: "完整部署步驟",
+      featuresLink: "探索功能",
+      preview: {
+        cash: "收支",
+        switchPage: "切換示範帳頁",
+        sample: "示範帳本",
+        foodRemaining: "餐飲預算剩餘",
+        foodBudget: "餐飲預算",
+      },
     },
     apiCreditsPage: {
       title: "API 使用與授權",
@@ -1223,6 +1231,7 @@ export const zhTW = {
       batchCategory: "批次改分類",
       batchDate: "批次改日期",
       deleteSelected: "刪除選取 ({count})",
+      batchLimit: "每批最多 {count} 筆。可先處理這一批，或取消勾選後重選。",
       pageIncome: "當頁收入",
       pageExpense: "當頁支出",
       pageTotal: "當頁合計",
@@ -2361,6 +2370,15 @@ export const zhTW = {
     dashboardDetails: "財務分析",
     emptyLedgerHint: "點「記一筆」新增第一筆收支。",
     export: "匯出",
+    periodBalance: "本期結餘",
+    periodSurplus: "這個月的收入比支出多。",
+    periodDeficit: "這個月的支出比收入多。",
+    periodEven: "這個月的收入和支出剛好相抵。",
+    periodEmpty: "這個月還沒有計入統計的收支。",
+    findTool: "搜尋功能",
+    noToolMatches: "找不到符合的功能，換個關鍵字試試。",
+    toolMatches: "找到 {count} 個功能",
+    transactionLoadFailed: "交易記錄載入失敗，請再試一次。",
   },
 };
 

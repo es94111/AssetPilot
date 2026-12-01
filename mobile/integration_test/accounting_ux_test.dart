@@ -31,6 +31,7 @@ void main() {
     addTearDown(() => ApiClient.testClientFactory = null);
     final writes = <Map<String, dynamic>>[];
     Uri? report;
+    Uri? cashFlowRequest;
     var viewerRevoked = false;
     ApiClient.testClientFactory = () => MockClient((request) async {
       Object result = {};
@@ -53,7 +54,25 @@ void main() {
           {'id': 'lunch', 'name': '午餐', 'type': 'expense', 'parentId': 'food'},
         ];
       } else if (path == '/api/transactions') {
-        result = {'data': []};
+        if (request.url.queryParameters['type'] == 'expense') {
+          cashFlowRequest = request.url;
+          final nextPage = request.url.queryParameters['page'] == '2';
+          result = {
+            'data': List.generate(nextPage ? 1 : 100, (index) {
+              final id = nextPage ? 101 : index + 1;
+              return {
+                'id': 'expense-$id',
+                'type': 'expense',
+                'note': '明細 $id',
+                'amount': 1,
+                'date': request.url.queryParameters['dateFrom'],
+              };
+            }),
+            'totalPages': 2,
+          };
+        } else {
+          result = {'data': [], 'totalPages': 0};
+        }
       } else if (path == '/api/reports') {
         report = request.url;
         result = {'total': 120, 'categoryBreakdown': []};
@@ -158,6 +177,55 @@ void main() {
 
       await tester.tap(find.byTooltip(trKey('dashboardFiltersPreviousMonth')));
       await tester.pumpAndSettle();
+      final expenseCard = find.text(trKey('dashboardOverviewExpense'));
+      await tester.ensureVisible(expenseCard);
+      await tester.tap(expenseCard);
+      await tester.pumpAndSettle();
+      final month = DateTime(DateTime.now().year, DateTime.now().month - 1);
+      final ym = '${month.year}-${month.month.toString().padLeft(2, '0')}';
+      expect(cashFlowRequest?.queryParameters, containsPair('type', 'expense'));
+      expect(
+        cashFlowRequest?.queryParameters,
+        containsPair('includedInStats', '1'),
+      );
+      expect(
+        cashFlowRequest?.queryParameters,
+        containsPair('dateFrom', '$ym-01'),
+      );
+      expect(
+        cashFlowRequest?.queryParameters,
+        containsPair(
+          'dateTo',
+          '$ym-${DateTime(month.year, month.month + 1, 0).day}',
+        ),
+      );
+      await tester.tap(find.byTooltip(trKey('commonNextPage')));
+      await tester.pumpAndSettle();
+      expect(find.text('明細 101'), findsOneWidget);
+      expect(cashFlowRequest?.queryParameters, containsPair('page', '2'));
+      await tester.tap(find.widgetWithIcon(OutlinedButton, Icons.tune));
+      await tester.pumpAndSettle();
+      final statsSwitch = find.widgetWithText(
+        SwitchListTile,
+        trKey('uxIncludedInStats'),
+      );
+      await tester.ensureVisible(statsSwitch);
+      await tester.tap(statsSwitch);
+      final apply = find.text(trKey('mobileLegacyApply'));
+      await tester.ensureVisible(apply);
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+      expect(cashFlowRequest?.queryParameters, containsPair('page', '1'));
+      expect(
+        cashFlowRequest?.queryParameters.containsKey('includedInStats'),
+        isFalse,
+      );
+      expect(
+        cashFlowRequest?.queryParameters,
+        containsPair('dateFrom', '$ym-01'),
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       final reports = find.text(trKey('uxViewReports'));
       await tester.ensureVisible(reports);
       await tester.tap(reports);
@@ -199,6 +267,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(trKey('uxLedgerTools')), findsOneWidget);
       expect(find.text(trKey('navAccounts')), findsNothing);
+      final toolSearch = find.widgetWithText(TextField, trKey('uxFindTool'));
+      await tester.enterText(toolSearch, trKey('navAccounts'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(ListTile, trKey('navAccounts')),
+        findsOneWidget,
+      );
+      await tester.enterText(toolSearch, 'zzzz');
+      await tester.pumpAndSettle();
+      expect(find.text(trKey('uxNoToolMatches')), findsOneWidget);
+      await tester.tap(find.byTooltip(trKey('commonClear')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       await tester.tap(find.text(trKey('uxLedgerTools')));
       await tester.pumpAndSettle();
       expect(find.text(trKey('navAccounts')), findsOneWidget);

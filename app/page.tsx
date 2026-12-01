@@ -1,21 +1,15 @@
 import Link from "next/link";
 import type { ComponentType } from "react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
 import {
-  KawaiiCoinBadge,
-  KawaiiGoalStarIcon,
-  KawaiiGridBentoIcon,
   KawaiiLedgerBookIcon,
   KawaiiLockHeartIcon,
-  KawaiiPilotMascot,
-  KawaiiPlusHeartIcon,
-  KawaiiShieldCheckIcon,
-  KawaiiSparkleIcon,
   KawaiiStockSproutIcon,
   KawaiiWalletIcon,
   type KawaiiIconProps,
 } from "@/components/icons/KawaiiIcons";
+import LedgerPreview from "@/components/public/LedgerPreview";
 import { getSession } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/getDictionary";
 
@@ -40,23 +34,15 @@ const PILLAR_ICONS: Record<string, { icon: ComponentType<KawaiiIconProps>; frame
   },
 };
 
-const STAT_ICONS: Record<string, ComponentType<KawaiiIconProps>> = {
-  modules: KawaiiGridBentoIcon,
-  encryption: KawaiiShieldCheckIcon,
-  stockSource: KawaiiStockSproutIcon,
-  precision: KawaiiGoalStarIcon,
-};
-
 function getFeaturePillars(t: T) {
   return [
-    ["finance", t("public.home.pillars.finance.title"), t("public.home.pillars.finance.tag")],
-    ["stocks", t("public.home.pillars.stocks.title"), t("public.home.pillars.stocks.tag")],
-    ["security", t("public.home.pillars.security.title"), t("public.home.pillars.security.tag")],
-    ["selfHosted", t("public.home.pillars.selfHosted.title"), t("public.home.pillars.selfHosted.tag")],
-  ].map(([key, title, tag]) => ({
+    ["finance", t("public.home.pillars.finance.title")],
+    ["stocks", t("public.home.pillars.stocks.title")],
+    ["security", t("public.home.pillars.security.title")],
+    ["selfHosted", t("public.home.pillars.selfHosted.title")],
+  ].map(([key, title]) => ({
     key,
     title,
-    tag,
     items: ["one", "two", "three", "four"].map((item) =>
       t(("public.home.pillars." + key + ".items." + item) as Parameters<T>[0]),
     ),
@@ -83,92 +69,38 @@ export default async function Home() {
   if (session) redirect("/dashboard");
 
   return (
-    <main className="public-home relative overflow-x-clip">
-      {/* Decorative soft pastel clouds & sparkles */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden" aria-hidden="true">
-        <div className="mx-auto h-72 max-w-6xl">
-          <div className="absolute -top-24 start-8 h-64 w-64 rounded-full bg-[var(--primary-light-bg)] opacity-80 blur-3xl" />
-          <div className="absolute top-16 end-10 h-72 w-72 rounded-full bg-[var(--net-bg)] opacity-70 blur-3xl" />
-        </div>
-      </div>
-
-      <div className="home-shell relative z-10">
+    <main className="public-home">
+      <div className="home-shell">
         <header className="home-header">
           <Link href="/" className="home-brand" aria-label="AssetPilot">
             <img src="/logo.svg" width="44" height="44" alt="" />
             <span><strong>AssetPilot</strong><small>{t("public.home.tagline")}</small></span>
           </Link>
-          <div className="home-header-actions">
-            <Link href="/login" className="home-button home-button-small rounded-full">
-              <KawaiiCoinBadge size={17} aria-hidden="true" />
-              <span>{t("public.home.login")}</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
+          <nav className="home-header-actions" aria-label={t("shell.mainNav")}>
+            <a className="home-section-link" href="#home-features-title">{t("public.home.featuresLink")}</a>
+            <a className="home-section-link" href="#home-setup-title">{t("public.home.createFirst")}</a>
+            <Link href="/login" className="home-login-link">
+              {t("public.home.login")} <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          </nav>
         </header>
 
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero-copy">
             <h1 id="home-title">{t("public.home.headline1")}<span>{t("public.home.headline2")}</span></h1>
-            <p className="home-badge inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 shadow-xs">
-              <KawaiiSparkleIcon size={16} aria-hidden="true" />
-              {t("public.home.badge")}
-            </p>
             <p className="home-lead">
-              {t("public.home.leadBefore")}
-              <strong>{t("public.home.leadStrong")}</strong>
-              {t("public.home.leadAfter")}
+              {t("public.home.leadBefore")}<strong>{t("public.home.leadStrong")}</strong>{t("public.home.leadAfter")}
             </p>
             <div className="home-hero-actions">
-              <Link href="/login" className="home-button rounded-full">
-                <KawaiiPlusHeartIcon size={18} aria-hidden="true" />
-                {t("public.home.startUsing")}
-                <ArrowRight size={18} aria-hidden="true" />
+              <Link href="/login" className="home-button">
+                {t("public.home.startUsing")} <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <Link href="#home-setup-title" className="home-text-link">
-                {t("public.home.createFirst")} <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
+              <a href="#home-setup-title" className="home-text-link">
+                {t("public.home.createFirst")} <ChevronDown size={16} aria-hidden="true" />
+              </a>
             </div>
           </div>
-          <div className="home-hero-aside rounded-3xl">
-            <div className="home-aside-heading">
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)]/90 shadow-xs" aria-hidden="true">
-                <KawaiiPilotMascot size={42} aria-hidden="true" />
-              </span>
-              <span className="flex items-center gap-1.5">
-                AssetPilot
-                <KawaiiSparkleIcon size={16} aria-hidden="true" />
-              </span>
-            </div>
-            <p>{t("public.home.preLoginNote")}</p>
-            <ul>
-              {["openSource", "encrypted", "noCloudLock", "docker", "openapi"].map((key) => {
-                const chip = t(("public.home.chips." + key) as Parameters<T>[0]);
-                return (
-                  <li key={key}>
-                    <KawaiiSparkleIcon size={16} aria-hidden="true" />
-                    <span>{chip}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        <section className="home-proof" aria-label={t("public.home.whyLabel")}>
-          {getStats(t).map((stat) => {
-            const StatIcon = STAT_ICONS[stat.key] ?? KawaiiSparkleIcon;
-            return (
-              <div key={stat.label}>
-                <span aria-hidden="true" className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
-                  <StatIcon size={20} aria-hidden="true" />
-                </span>
-                <strong>{stat.value}</strong>
-                <span>{stat.label}</span>
-                <small>{stat.sublabel}</small>
-              </div>
-            );
-          })}
+          <LedgerPreview />
         </section>
 
         <section className="home-features" aria-labelledby="home-features-title">
@@ -178,28 +110,18 @@ export default async function Home() {
           </div>
           <div className="home-feature-list">
             {getFeaturePillars(t).map((pillar) => {
-              const visual = PILLAR_ICONS[pillar.key] ?? PILLAR_ICONS.finance;
-              const PillarIcon = visual.icon;
+              const { icon: PillarIcon, frame } = PILLAR_ICONS[pillar.key];
               return (
-                <article className="home-feature" key={pillar.title}>
-                  <div className="home-feature-heading">
-                    <div className="mb-2 inline-flex items-center gap-2">
-                      <span aria-hidden="true" className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border shadow-xs ${visual.frame}`}>
-                        <PillarIcon size={20} aria-hidden="true" />
-                      </span>
-                      <span>{pillar.tag}</span>
-                    </div>
+                <details className="home-feature" key={pillar.key}>
+                  <summary>
+                    <span className={`home-feature-icon ${frame}`} aria-hidden="true"><PillarIcon size={24} /></span>
                     <h3>{pillar.title}</h3>
-                  </div>
+                    <ChevronDown className="disclosure-chevron" size={18} aria-hidden="true" />
+                  </summary>
                   <ul>
-                    {pillar.items.map((item) => (
-                      <li key={item}>
-                        <KawaiiSparkleIcon size={16} aria-hidden="true" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
+                    {pillar.items.map((item) => <li key={item}><Check size={16} aria-hidden="true" />{item}</li>)}
                   </ul>
-                </article>
+                </details>
               );
             })}
           </div>
@@ -215,14 +137,19 @@ export default async function Home() {
           </div>
           <div className="home-terminal">
             <div className="home-terminal-bar"><span>Docker Compose</span><span>AssetPilot</span></div>
-            <pre><code>{"git clone https://github.com/es94111/AssetPilot.git\ncd AssetPilot\nAPP_URL=https://your-domain.example docker compose up -d"}</code></pre>
+            <pre tabIndex={0} role="region" aria-label="Docker Compose"><code>{"git clone https://github.com/es94111/AssetPilot.git\ncd AssetPilot\nAPP_URL=https://your-domain.example docker compose up -d"}</code></pre>
           </div>
         </section>
 
-        <section className="home-tech" aria-labelledby="home-tech-title">
-          <div><h2 id="home-tech-title">{t("public.home.techTitle")}</h2><p>{t("public.home.techDescription")}</p></div>
+        <details className="home-tech">
+          <summary><h2>{t("public.home.techTitle")}</h2><ChevronDown className="disclosure-chevron" size={18} aria-hidden="true" /></summary>
+          <dl className="home-proof">
+            {getStats(t).map((stat) => (
+              <div key={stat.key}><dt>{stat.label}</dt><dd><strong>{stat.value}</strong><small>{stat.sublabel}</small></dd></div>
+            ))}
+          </dl>
           <ul>{STACK.map((item) => <li key={item}>{item}</li>)}</ul>
-        </section>
+        </details>
 
         <footer className="home-footer">
           <p>{t("public.home.footer")}</p>

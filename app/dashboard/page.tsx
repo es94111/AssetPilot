@@ -22,7 +22,6 @@ import {
   KawaiiIncomeLeafIcon,
   KawaiiLedgerBookIcon,
   KawaiiNetCrownIcon,
-  KawaiiPilotMascot,
   KawaiiRecurringLoopIcon,
   KawaiiReportPieIcon,
   KawaiiShieldCheckIcon,
@@ -55,13 +54,6 @@ function fmtMoney(value: number | string, locale: string, currency = 'TWD') {
   return currency === 'TWD' ? `NT$ ${amount}` : `${currency} ${amount}`;
 }
 
-function fmtMonth(value: string, locale: string) {
-  const match = /^(\d{4})-(\d{2})$/.exec(value || '');
-  if (!match) return value;
-  return new Intl.DateTimeFormat(localeTag(locale), { year: 'numeric', month: 'long' })
-    .format(new Date(Number(match[1]), Number(match[2]) - 1, 1));
-}
-
 function fmtDate(value: string, locale: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
   if (!match) return value;
@@ -88,9 +80,9 @@ function dashboardMonthRange(yearMonth: string) {
   return { from: `${yearMonth}-01`, to: `${yearMonth}-${String(lastDay).padStart(2, '0')}` };
 }
 
-function transactionHref(yearMonth: string, type: 'income' | 'expense') {
+function transactionHref(yearMonth: string, filter: { type: 'income' | 'expense' } | { categoryId: string }) {
   const { from, to } = dashboardMonthRange(yearMonth);
-  return `/finance/transactions?${new URLSearchParams({ type, dateFrom: from, dateTo: to })}`;
+  return `/finance/transactions?${new URLSearchParams({ ...filter, dateFrom: from, dateTo: to, includedInStats: '1' })}`;
 }
 
 function comparisonTransactionHref(
@@ -99,7 +91,7 @@ function comparisonTransactionHref(
   dateFrom: string,
   dateTo: string
 ) {
-  const params = new URLSearchParams({ type, dateFrom, dateTo });
+  const params = new URLSearchParams({ type, dateFrom, dateTo, includedInStats: '1' });
   if (categoryId) params.set('categoryId', categoryId);
   else params.set('categoryId', '__uncategorized__');
   return `/finance/transactions?${params}`;
@@ -139,7 +131,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   const locale = DEFAULT_LOCALE;
   const t = getTranslator();
   const data = await getDashboardData(user, searchParams.month);
-  const dashboardMonth = fmtMonth(data.yearMonth, locale);
   const reportsHref = `/finance/reports?${new URLSearchParams({ period: 'custom', ...dashboardMonthRange(data.yearMonth) })}`;
 
   const expenseRows = Array.isArray(data.catBreakdown) ? data.catBreakdown : [];
@@ -190,14 +181,15 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
         count: attentionStatus.uncategorizedTransactionCount,
         amount: fmtMoney(attentionStatus.uncategorizedAmount, locale),
       }),
-      href: transactionHref(data.yearMonth, 'expense').replace('type=expense', 'categoryId=__uncategorized__'),
+      href: transactionHref(data.yearMonth, { categoryId: '__uncategorized__' }),
     } : null,
     dataStatus.unpricedHoldingCount > 0 ? {
       key: 'unpriced', icon: KawaiiStockSproutIcon,
       label: t('dashboard.attention.unpriced', { count: dataStatus.unpricedHoldingCount }),
       href: '/stocks/portfolio',
     } : null,
-  ].filter((item): item is NonNullable<typeof item> => item !== null).slice(0, 3);
+  ].filter((item): item is NonNullable<typeof item> => item !== null);
+  const firstAttention = !layout.hiddenModules.includes('attention') && attentionItems[0];
   const assetCards = [
     {
       label: t('dashboard.kpi.bankAccounts'), value: fmtMoney(data.bankBalance, locale),
@@ -610,62 +602,43 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
     <AppLayout user={user}>
       <div className="dashboard-page mx-auto w-full max-w-[1600px] space-y-6 md:space-y-8">
         <header className="dashboard-page-header">
-          <div className="page-header flex-row items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border shadow-xs" style={{ background: 'var(--primary-light-bg)', borderColor: 'var(--border)' }} aria-hidden="true">
-              <KawaiiPilotMascot size={40} />
-            </span>
-            <div>
-              <h1>{t('dashboard.title')}</h1>
-            </div>
+          <div className="page-header">
+            <h1>{t('dashboard.title')}</h1>
           </div>
           <div className="flex justify-end"><DashboardRecordLink /></div>
-          <div className="dashboard-period"><DashboardFilters /></div>
+          <div className="dashboard-period"><DashboardFilters selectedMonth={data.yearMonth} thisMonth={data.cashOutlook.today.slice(0, 7)} /></div>
         </header>
 
         <div className="space-y-3">
-          <section className="dashboard-hero relative overflow-hidden rounded-[24px] p-5 text-white shadow-lg sm:p-7 lg:p-8" aria-labelledby="dashboard-overview-title">
-            <div className="dashboard-hero-gridline pointer-events-none absolute inset-0" aria-hidden="true" />
-            <div className="dashboard-hero-mark pointer-events-none absolute -right-10 -top-14 h-64 w-64 rounded-full" aria-hidden="true" />
-            <div className="pointer-events-none absolute right-6 top-4 hidden opacity-20 lg:block" aria-hidden="true">
-              <KawaiiPilotMascot size={88} />
+          <section className="dashboard-hero" aria-labelledby="dashboard-overview-title">
+            <div className="min-w-0">
+              <p id="dashboard-overview-title" className="dashboard-hero-label">
+                <KawaiiNetCrownIcon size={18} aria-hidden="true" />{t('ux.periodBalance')}
+              </p>
+              <h2 className="dashboard-hero-value">{fmtMoney(net, locale)}</h2>
+              <p className="dashboard-hero-note">{t(recentRows.length === 0 ? 'ux.periodEmpty'
+                : net > 0 ? 'ux.periodSurplus' : net < 0 ? 'ux.periodDeficit' : 'ux.periodEven')}</p>
             </div>
-            <div className="relative grid gap-4 sm:gap-7 lg:grid-cols-[1.05fr_0.95fr] lg:items-end">
-              <div className="min-w-0">
-                <p id="dashboard-overview-title" className="dashboard-hero-label flex items-center gap-2 text-sm font-medium text-white/95">
-                  <KawaiiNetCrownIcon size={18} aria-hidden="true" />
-                  <span>{t('dashboard.kpi.net')}</span>
-                </p>
-                <h2 className="dashboard-hero-value mt-1 wrap-anywhere text-3xl font-extrabold tracking-[-0.04em] text-white tabular-nums sm:text-5xl lg:text-6xl">{fmtMoney(net, locale)}</h2>
-                <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-3 py-1 text-xs font-semibold text-white/95 sm:text-sm">
-                  <KawaiiCalendarSakuraIcon size={16} aria-hidden="true" />
-                  <span>{dashboardMonth}</span>
-                  <KawaiiSparkleIcon size={14} aria-hidden="true" />
-                </p>
-              </div>
-              <div className="dashboard-totals gap-2 sm:gap-3">
-                {[
-                  { label: t('dashboard.overview.income'), value: fmtMoney(totalIncome, locale), href: transactionHref(data.yearMonth, 'income'), Icon: KawaiiIncomeLeafIcon },
-                  { label: t('dashboard.overview.expense'), value: fmtMoney(totalExpense, locale), href: transactionHref(data.yearMonth, 'expense'), Icon: KawaiiExpenseBerryIcon },
-                  comparison?.available && comparison.delta
-                    ? { label: t('dashboard.comparison.netChange'), value: `${comparison.delta.net >= 0 ? '+' : '−'}${fmtMoney(Math.abs(comparison.delta.net), locale)}`, href: reportsHref, Icon: KawaiiNetCrownIcon }
-                    : { label: t('dashboard.kpi.bankAccounts'), value: fmtMoney(data.bankBalance, locale), href: '/finance/accounts', Icon: KawaiiBankBuildingIcon },
-                ].map(({ label, value, href, Icon }) => (
-                  <Link key={label} href={href} className="group min-w-0 rounded-2xl border border-white/15 bg-white/12 p-3 transition-colors hover:bg-white/20 sm:p-4">
-                    <span className="flex items-center justify-between gap-2 text-xs font-medium text-white/95">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/20" aria-hidden="true">
-                          <Icon size={15} />
-                        </span>
-                        <span className="truncate">{label}</span>
-                      </span>
-                      <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
-                    </span>
-                    <strong className="mt-2 block wrap-anywhere text-base font-bold text-white tabular-nums">{value}</strong>
-                  </Link>
-                ))}
-              </div>
+            <div className="dashboard-totals">
+              {[
+                { label: t('dashboard.overview.income'), value: totalIncome, type: 'income' as const, Icon: KawaiiIncomeLeafIcon },
+                { label: t('dashboard.overview.expense'), value: totalExpense, type: 'expense' as const, Icon: KawaiiExpenseBerryIcon },
+              ].map(({ label, value, type, Icon }) => (
+                <Link key={type} href={transactionHref(data.yearMonth, { type })}>
+                  <span><Icon size={18} aria-hidden="true" />{label}<ArrowUpRight size={15} aria-hidden="true" /></span>
+                  <strong>{fmtMoney(value, locale)}</strong>
+                </Link>
+              ))}
             </div>
           </section>
+
+          {firstAttention && (
+            <Link href={firstAttention.href} className="flex min-h-12 items-center gap-3 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-2 text-sm text-[var(--today-text)] hover:underline">
+              <KawaiiBellIcon size={20} aria-hidden="true" />
+              <span className="min-w-0 flex-1"><strong>{t('dashboard.attention.title')}</strong> · {firstAttention.label}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">

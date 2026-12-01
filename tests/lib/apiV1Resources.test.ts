@@ -22,6 +22,7 @@ if (!DB_URL) {
   const accountsRoute = await import('../../app/api/v1/accounts/route.ts');
   const categoriesRoute = await import('../../app/api/v1/categories/route.ts');
   const transactionsRoute = await import('../../app/api/v1/transactions/route.ts');
+  const categorySuggestionsRoute = await import('../../app/api/v1/transactions/category-suggestions/route.ts');
   const transactionCategoryRoute = await import('../../app/api/v1/transactions/[id]/category/route.ts');
 
   await initDB();
@@ -293,6 +294,150 @@ if (!DB_URL) {
     } finally {
       cleanupUser(outsider);
       cleanupUser(userId);
+    }
+  });
+
+  test('補匯分類只使用消費日前 180 天的帳本歷史，保守套用一致分類', async () => {
+    const userId = 'test_v1suggest_' + uid();
+    createTestUser(userId);
+    try {
+      const { setSmartAssistEnabled } = await import('../../lib/smartAssist.ts');
+      const parent = uid();
+      const meal = uid();
+      const shopping = uid();
+      const income = uid();
+      const addCategory = (id: string, name: string, type: string, parentId: string) =>
+        getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+          [id, userId, name, type, parentId]);
+      addCategory(parent, '一般支出', 'expense', '');
+      addCategory(meal, '餐食', 'expense', parent);
+      addCategory(shopping, '日用品', 'expense', parent);
+      addCategory(income, '其他收入', 'income', parent);
+      const entry = (note: string, categoryId: string, date = '2026-11-20', isFxFee = 0) => {
+        const id = uid();
+        getDB().run(
+          'INSERT INTO transactions (id, user_id, type, amount, date, category_id, note, is_fx_fee) VALUES (?,?,?,?,?,?,?,?)',
+          [id, userId, 'expense', 80, date, categoryId, note, isFxFee],
+        );
+        return id;
+      };
+
+      entry(' ＴＥＳＴ 咖啡 ', meal, '2026-06-04');
+      entry('test 咖啡', meal, '2026-09-20');
+      const toCorrect = entry('test 咖啡', meal);
+      entry('test 咖啡', shopping, '2026-06-03');
+      entry('test 咖啡', shopping, '2026-12-01');
+      entry('test 咖啡', shopping, '2026-12-02');
+      entry('test 咖啡', shopping, '2026-11-20', 1);
+      entry('無效分類店家', income);
+      entry('無效分類店家', parent);
+
+      for (const date of ['2026-09-20', '2026-10-15', '2026-11-20']) {
+        entry('分歧店家', meal, date);
+        entry('無效分類店家', meal, date);
+        entry('只有通知｜信用卡末四碼 0000｜12:00｜中國信託消費通知', meal, date);
+        entry('商店未提供', shopping, date);
+      }
+      entry('分歧店家｜信用卡末四碼 0000｜12:00｜永豐銀行信用卡消費通知', shopping);
+      entry('只有通知\n[中信通知 ' + 'a'.repeat(64) + ']', meal);
+
+      const token = createApiToken(userId, '補匯分類', ['transactions:read', 'categories:read']).token;
+      const items = ['test 咖啡', '分歧店家', '只有通知', '商店未提供', '', '無效分類店家', 'test 咖啡'].map((merchant, index) =>
+        ({ key: String(index), merchant, date: index === 6 ? '2024-12-01' : '2026-12-01' }));
+      const lookup = () => categorySuggestionsRoute.POST(buildRequest('/api/v1/transactions/category-suggestions', {
+        token, ip: '198.51.100.34', body: { items },
+      }));
+      const before = queryAll('SELECT id, category_id FROM transactions WHERE user_id = ? ORDER BY id', [userId]);
+      const response = await lookup();
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      const body = await response.json();
+      assert.equal(body.enabled, true);
+      assert.deepEqual(body.items.map((item: { key: string }) => item.key), items.map((item) => item.key));
+      assert.deepEqual(body.items[0], { key: '0', autoCategoryId: meal, suggestions: [{
+        categoryId: meal, categoryName: '餐食', parentName: '一般支出', matchedCount: 3,
+      }] });
+      assert.equal(body.items[1].autoCategoryId, null);
+      assert.ok(body.items[1].suggestions.some((item: { categoryId: string }) => item.categoryId === shopping));
+      assert.equal(body.items[2].autoCategoryId, null);
+      assert.equal(body.items[2].suggestions[0].matchedCount, 4);
+      assert.deepEqual(body.items.slice(3, 5).map((item: { suggestions: unknown[] }) => item.suggestions), [[], []]);
+      assert.equal(body.items[5].autoCategoryId, null);
+      const validSuggestions = body.items[5].suggestions.map((item: { categoryId: string }) => item.categoryId);
+      assert.ok(validSuggestions.includes(meal));
+      assert.ok(!validSuggestions.includes(income) && !validSuggestions.includes(parent));
+      assert.deepEqual(body.items[6], { key: '6', autoCategoryId: null, suggestions: [] });
+      assert.deepEqual(queryAll('SELECT id, category_id FROM transactions WHERE user_id = ? ORDER BY id', [userId]), before);
+
+      getDB().run('UPDATE transactions SET category_id = ? WHERE id = ?', [shopping, toCorrect]);
+      assert.equal((await (await lookup()).json()).items[0].autoCategoryId, null);
+      // 收支分類已刪除或改型時，歷史 ID 不會被當成可套用的子分類。
+      getDB().run("UPDATE categories SET type = 'income' WHERE id = ?", [meal]);
+      const afterCategoryChange = (await (await lookup()).json()).items[0];
+      assert.equal(afterCategoryChange.autoCategoryId, null);
+      assert.ok(afterCategoryChange.suggestions.every((item: { categoryId: string }) => item.categoryId !== meal));
+
+      setSmartAssistEnabled(userId, false);
+      assert.deepEqual(await (await lookup()).json(), {
+        enabled: false,
+        items: items.map(({ key }) => ({ key, autoCategoryId: null, suggestions: [] })),
+      });
+    } finally {
+      getDB().run('DELETE FROM user_settings WHERE user_id = ?', [userId]);
+      cleanupUser(userId);
+    }
+  });
+
+  test('補匯分類驗證兩種讀取權限、輸入欄位與所選帳本', async () => {
+    const userId = 'test_v1suggest_auth_' + uid();
+    const owner = 'test_v1suggest_owner_' + uid();
+    createTestUser(userId);
+    createTestUser(owner);
+    const ledgerId = 'test_suggestion_ledger_' + uid();
+    try {
+      getDB().run(
+        'INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at) VALUES (?,?,?,?,?,?,?)',
+        [ledgerId, '測試共享帳本', owner, owner, 1, Date.now(), Date.now()],
+      );
+      const parent = uid();
+      const child = uid();
+      getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+        [parent, owner, '同帳本分類', 'expense', '']);
+      getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+        [child, owner, '子分類', 'expense', parent]);
+      for (const date of ['2026-09-20', '2026-10-15', '2026-11-20']) {
+        getDB().run(
+          'INSERT INTO transactions (id, user_id, type, amount, date, category_id, note) VALUES (?,?,?,?,?,?,?)',
+          [uid(), owner, 'expense', 80, date, child, '商家'],
+        );
+      }
+      const token = createApiToken(userId, '查分類', ['transactions:read', 'categories:read']).token;
+      const transactionOnly = createApiToken(userId, '只讀交易', ['transactions:read']).token;
+      const categoryOnly = createApiToken(userId, '只讀分類', ['categories:read']).token;
+      const item = { key: '1', merchant: '商家', date: '2026-12-01' };
+      const post = (body: unknown, usingToken: string | null = token, selectedLedger?: string) =>
+        categorySuggestionsRoute.POST(buildRequest('/api/v1/transactions/category-suggestions', {
+          token: usingToken, ip: '198.51.100.35', ledgerId: selectedLedger, body,
+        }));
+      assert.equal((await post({ items: [item] }, null)).status, 401);
+      assert.equal((await post({ items: [item] }, transactionOnly)).status, 403);
+      assert.equal((await post({ items: [item] }, categoryOnly)).status, 403);
+      assert.equal((await post({ items: [item, item] })).status, 400);
+      assert.equal((await post({ items: [{ ...item, date: '2026-02-30' }] })).status, 400);
+      const hidden = await post({ items: [item] }, token, ledgerId);
+      assert.equal(hidden.status, 404);
+      const missing = await post({ items: [item] }, token, 'absent');
+      assert.equal(missing.status, 404);
+      assert.deepEqual(await hidden.json(), await missing.json());
+      assert.deepEqual((await (await post({ items: [item] })).json()).items[0].suggestions, []);
+      getDB().run("INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES (?,?,'viewer',?)",
+        [ledgerId, userId, Date.now()]);
+      const shared = await post({ items: [item] }, token, ledgerId);
+      assert.equal(shared.status, 200);
+      assert.equal((await shared.json()).items[0].autoCategoryId, child);
+    } finally {
+      cleanupUser(userId);
+      cleanupUser(owner);
     }
   });
 

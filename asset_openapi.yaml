@@ -3763,6 +3763,94 @@ paths:
         "429":
           $ref: "#/components/responses/V1RateLimited"
 
+  /api/v1/transactions/category-suggestions:
+    post:
+      operationId: getV1BankBackfillCategorySuggestions
+      tags: [PublicApi]
+      summary: 批次查詢補匯交易分類（需 scopes：transactions:read、categories:read）
+      description: |
+        依同帳本在各筆消費日前 180 天的已分類支出提出建議。此操作唯讀。
+        同商家至少 3 筆非銀行通知的紀錄，且所有同商家紀錄分類一致時，才回傳可自動套用的子分類。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                ledgerId:
+                  type: string
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [key, merchant, date]
+                    properties:
+                      key:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                        description: 同一批次內唯一的比對識別碼
+                      merchant:
+                        type: string
+                        maxLength: 200
+                      date:
+                        type: string
+                        format: date
+      responses:
+        "200":
+          description: 各筆交易的可自動套用分類與建議
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, items]
+                properties:
+                  enabled:
+                    type: boolean
+                    description: 呼叫者的智慧輔助設定
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, autoCategoryId, suggestions]
+                      properties:
+                        key:
+                          type: string
+                        autoCategoryId:
+                          type: string
+                          nullable: true
+                        suggestions:
+                          type: array
+                          maxItems: 3
+                          items:
+                            type: object
+                            required: [categoryId, categoryName, parentName, matchedCount]
+                            properties:
+                              categoryId: { type: string }
+                              categoryName: { type: string }
+                              parentName: { type: string, nullable: true }
+                              matchedCount: { type: integer, minimum: 1 }
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          description: 請求內容超過 64 KB
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
   /api/v1/transactions/{id}/category:
     patch:
       operationId: updateV1ExpenseCategory

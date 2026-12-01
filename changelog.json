@@ -1,6 +1,18 @@
 {
-  "currentVersion": "6.6.0",
+  "currentVersion": "6.7.0",
   "releases": [
+    {
+      "version": "6.7.0",
+      "date": "2026-12-01",
+      "title": "交易補匯支援帳本智慧分類",
+      "type": "new",
+      "changes": [
+        {
+          "tag": "new",
+          "text": "新增批次分類建議 API，依同帳本的歷史支出提供子分類或可自動套用的分類。"
+        }
+      ]
+    },
     {
       "version": "6.6.0",
       "date": "2026-12-01",

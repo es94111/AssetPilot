@@ -1,6 +1,26 @@
 {
-  "currentVersion": "6.8.0",
+  "currentVersion": "6.8.1",
   "releases": [
+    {
+      "version": "6.8.1",
+      "date": "2026-12-02",
+      "title": "精簡 Docker 映像並驗證雙架構發布",
+      "type": "fixed",
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "容器收到停止訊號時會先讓進行中的網頁請求收尾，再關閉應用。"
+        },
+        {
+          "tag": "improved",
+          "text": "精簡執行映像，隔離建置期的本機設定與暫存機密，並保留既有資料磁碟區的寫入權限。"
+        },
+        {
+          "tag": "improved",
+          "text": "AMD64 與 ARM64 映像通過漏洞掃描和啟停測試後，才會發布同一批驗證過的產物。"
+        }
+      ]
+    },
     {
       "version": "6.8.0",
       "date": "2026-12-01",

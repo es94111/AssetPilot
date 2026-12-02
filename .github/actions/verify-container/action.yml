@@ -17,8 +17,11 @@ runs:
       run: |
         docker run --detach --name assetpilot-candidate-registry --publish 127.0.0.1:5000:5000 \
           registry:3@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
-        curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
-          http://localhost:5000/v2/
+        if ! curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+          --max-time 3 http://localhost:5000/v2/; then
+          docker logs assetpilot-candidate-registry
+          exit 1
+        fi
 
     - name: Set up QEMU
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0

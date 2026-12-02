@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.8.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.8.1-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -151,6 +151,18 @@ docker compose up -d --no-deps assetpilot
 ```
 
 Synology NAS 可在 Container Manager 以相同 Compose 檔建立專案。若用圖形介面逐一新增容器，請在啟動 AssetPilot 前建立可連線的 PostgreSQL 服務，並將連線字串設為應用容器的 `DATABASE_URL`。
+
+### 容器維運工具
+
+需要執行金鑰輪替或資料移轉時，可從同版本原始碼建置 `maintenance` 階段。需要連線資料庫的指令，沿用 Compose 的 Docker 網路與 `DATABASE_URL`，並將現有資料磁碟區掛載到 `/app/data`。
+移轉工具的 `--input`、`--output` 和 `--key-file` 可使用 `/app/data` 下的絕對路徑。匯入前的回復備份會寫入該磁碟區的 `backups`。
+
+```bash
+docker build --target maintenance -t assetpilot:maintenance .
+docker run --rm assetpilot:maintenance npm run check:iso
+```
+
+本機要匯出映像交付時，可先安裝 Trivy，再執行 `bash build-docker.sh`。通過高風險及嚴重漏洞掃描後會產生 `asset-manager.tar`。
 
 ### 使用 Node.js 建置
 

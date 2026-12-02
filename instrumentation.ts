@@ -3,15 +3,14 @@
 // a low-frequency unref'ed sweep so subscribed users receive day-based events while inactive;
 // the timer does not keep an otherwise idle Node process alive. Database reconnects use an
 // unref'ed backoff in lib/db.ts.
+// Next.js owns shutdown and waits for active HTTP requests before exiting.
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
 
-  let flushOnExit: (() => void) | undefined;
   let databaseReady = false;
   try {
     const db = await import('./lib/db');
-    flushOnExit = db.flushOnExit;
     await db.initDB();
     databaseReady = true;
 
@@ -53,11 +52,5 @@ export async function register() {
     void import('./lib/webPushEvents')
       .then(({ startWebPushScheduler }) => startWebPushScheduler())
       .catch((error) => console.error('[web-push] scheduler startup failed', error));
-  }
-
-  // 程序結束時保留既有關閉 hook；PostgreSQL 寫入已即時 commit。
-  if (flushOnExit) {
-    process.once('SIGINT', () => { flushOnExit?.(); process.exit(0); });
-    process.once('SIGTERM', () => { flushOnExit?.(); process.exit(0); });
   }
 }

@@ -55,8 +55,6 @@ export function saveDBSync(): void {
   // PostgreSQL commits writes in db.run(); kept for shutdown hooks.
 }
 
-export const flushOnExit = (): void => {};
-
 function hasDatabaseConfig(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }

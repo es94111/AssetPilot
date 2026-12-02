@@ -1,0 +1,109 @@
+name: Build and verify candidate image
+description: Scan and smoke-test both platform manifests in a loopback-only OCI registry.
+inputs:
+  labels:
+    description: Optional OCI labels for the candidate.
+    required: false
+    default: ''
+outputs:
+  image:
+    description: Verified index reference in the job's loopback registry.
+    value: ${{ steps.manifests.outputs.image }}
+runs:
+  using: composite
+  steps:
+    - name: Start a loopback-only registry
+      shell: bash
+      run: |
+        docker run --detach --name assetpilot-candidate-registry --publish 127.0.0.1:5000:5000 \
+          registry:3@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+        if ! curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+          --max-time 3 http://localhost:5000/v2/; then
+          docker logs assetpilot-candidate-registry
+          exit 1
+        fi
+
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      with:
+        platforms: arm64
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        driver-opts: network=host
+        buildkitd-config-inline: |
+          [registry."localhost:5000"]
+            http = true
+
+    - name: Build the two-platform candidate
+      id: build
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: localhost:5000/assetpilot:candidate
+        labels: ${{ inputs.labels }}
+        provenance: mode=max
+        cache-from: type=gha,scope=assetpilot-container
+        cache-to: type=gha,scope=assetpilot-container,mode=max
+
+    - name: Resolve the exact platform manifests
+      id: manifests
+      shell: bash
+      env:
+        INDEX_DIGEST: ${{ steps.build.outputs.digest }}
+      run: |
+        [[ "$INDEX_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+        index="$RUNNER_TEMP/assetpilot-candidate-index.json"
+        curl --fail --silent --show-error \
+          --header 'Accept: application/vnd.oci.image.index.v1+json' \
+          "http://localhost:5000/v2/assetpilot/manifests/$INDEX_DIGEST" > "$index"
+        test "sha256:$(sha256sum "$index" | cut -d ' ' -f 1)" = "$INDEX_DIGEST"
+        for arch in amd64 arm64; do
+          manifest="$(jq -er --arg arch "$arch" '
+            [.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)]
+            | if length == 1 then .[0].digest else error("expected one manifest for " + $arch) end
+          ' "$index")"
+          [[ "$manifest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s=localhost:5000/assetpilot@%s\n' "$arch" "$manifest" >> "$GITHUB_OUTPUT"
+        done
+        printf 'image=localhost:5000/assetpilot@%s\n' "$INDEX_DIGEST" >> "$GITHUB_OUTPUT"
+
+    # MUST-10: each platform's exact manifest must pass before promotion.
+    - name: Scan the AMD64 manifest
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      env:
+        TRIVY_IMAGE_SRC: remote
+      with:
+        version: v0.77.0
+        image-ref: ${{ steps.manifests.outputs.amd64 }}
+        scanners: vuln
+        severity: HIGH,CRITICAL
+        ignore-unfixed: 'false'
+        exit-code: '1'
+
+    - name: Scan the ARM64 manifest
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      env:
+        TRIVY_IMAGE_SRC: remote
+      with:
+        skip-setup-trivy: 'true'
+        cache: 'false'
+        image-ref: ${{ steps.manifests.outputs.arm64 }}
+        scanners: vuln
+        severity: HIGH,CRITICAL
+        ignore-unfixed: 'false'
+        exit-code: '1'
+
+    - name: Smoke-test each verified platform
+      shell: bash
+      env:
+        AMD64_IMAGE: ${{ steps.manifests.outputs.amd64 }}
+        ARM64_IMAGE: ${{ steps.manifests.outputs.arm64 }}
+      run: |
+        docker pull --platform linux/amd64 "$AMD64_IMAGE"
+        bash .github/scripts/container-smoke.sh "$AMD64_IMAGE" linux/amd64
+        docker pull --platform linux/arm64 "$ARM64_IMAGE"
+        bash .github/scripts/container-smoke.sh "$ARM64_IMAGE" linux/arm64

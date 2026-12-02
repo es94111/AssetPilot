@@ -1,4 +1,5 @@
-node_modules
+# MUST-5：保留建置所需的程式、鎖檔與測試型別。
+**/node_modules
 .next
 out
 .next/types
@@ -10,11 +11,11 @@ database.db*
 *.bak
 *.backup_*
 data/
-.env
-.env.generated-secrets*
-.env.generated-einvoice*
+**/.env
+**/.env.*
+**/.envrc*
 .claude
-.git
+**/.git
 .github
 *.md
 *.tar
@@ -22,3 +23,29 @@ data/
 *.bat
 build-docker.sh
 backups/
+
+# 日誌、測試產物與編輯器設定
+**/*.log
+**/*.log.*
+**/.DS_Store
+**/.idea
+**/.vscode
+coverage/
+test-results/
+playwright-report/
+blob-report/
+build/
+pull-backups/
+docs/
+mobile/
+
+# 建置只用公開 npm，憑證及本機認證檔留在建置情境外
+**/.npmrc
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+SSL/
+uploads/

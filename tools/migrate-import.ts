@@ -53,7 +53,9 @@ async function main(): Promise<void> {
       throw new Error('請先設定新的 KEYRING_ROOT_KEK，或設定 KEYRING_ROOT_KEK_PROVIDER=openbao');
     }
     const { importMigration } = await import('../lib/keyMigration.ts');
-    const stats = importMigration(archive, migrationKey);
+    const stats = importMigration(archive, migrationKey, {
+      backupDir: process.env.ASSETPILOT_MIGRATION_BACKUP_DIR,
+    });
     console.log('搬遷匯入完成，已使用新 keyring 重新加密並驗證。');
     console.log(`照片金鑰=${stats.photoDeks}；Webhook secret=${stats.webhookSecrets}；SQL bytes=${stats.sqlBytes}`);
     console.log('舊環境的 PHOTO_MASTER_KEY、API_TOKEN_ENCRYPTION_KEY、JWT_SECRET 可銷毀；舊 JWT 已失效，使用者需重新登入。');

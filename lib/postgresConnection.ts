@@ -32,7 +32,6 @@ export interface ParsedPostgresUrl {
 
 export interface PgConnectionConfig {
   connectionString: string | undefined;
-  ssl?: { rejectUnauthorized: boolean };
   max?: number;
 }
 
@@ -97,6 +96,17 @@ function hasSslMode(connectionString: string): boolean {
   return /[?&]sslmode=/i.test(connectionString);
 }
 
+function withDefaultSslMode(connectionString: string): string {
+  // Append libpq-style `sslmode=require` instead of disabling TLS
+  // verification through a node-postgres ssl option in code: `require`
+  // is the TLS mode Supabase documents for its poolers, and it keeps
+  // certificate handling inside the driver's connection-string semantics.
+  const separator = connectionString.includes("?") ? "&" : "?";
+  const hashIndex = connectionString.indexOf("#");
+  if (hashIndex === -1) return `${connectionString}${separator}sslmode=require`;
+  return `${connectionString.slice(0, hashIndex)}${separator}sslmode=require${connectionString.slice(hashIndex)}`;
+}
+
 function parsePoolMax(value: string | undefined): number | undefined {
   if (!value) return undefined;
   const parsed = Number.parseInt(value, 10);
@@ -107,10 +117,9 @@ function parsePoolMax(value: string | undefined): number | undefined {
  * Build the node-postgres config for a connection string.
  *
  * - Supabase hosts always require TLS. When the string carries no
- *   `sslmode`, default to `ssl: { rejectUnauthorized: false }` (encryption
- *   on; Supabase poolers present a chain node-postgres cannot verify
- *   against the system CA bundle by default). An explicit `sslmode` in
- *   the string is respected and left to node-postgres.
+ *   `sslmode`, `sslmode=require` is appended to the connection string so
+ *   node-postgres enables TLS with libpq `require` semantics. An explicit
+ *   `sslmode` in the string is respected verbatim.
  * - The transaction pooler multiplexes many clients onto few server
  *   connections, so the client pool is capped (default 10) unless
  *   DATABASE_POOL_MAX overrides it. Other connections keep the
@@ -122,16 +131,13 @@ export function buildPgConnectionConfig(
 ): PgConnectionConfig {
   const parsed = parsePostgresUrl(raw);
   const config: PgConnectionConfig = {
-    connectionString: parsed.connectionString,
+    connectionString:
+      parsed.isSupabase &&
+      parsed.connectionString &&
+      !hasSslMode(parsed.connectionString)
+        ? withDefaultSslMode(parsed.connectionString)
+        : parsed.connectionString,
   };
-
-  if (
-    parsed.isSupabase &&
-    parsed.connectionString &&
-    !hasSslMode(parsed.connectionString)
-  ) {
-    config.ssl = { rejectUnauthorized: false };
-  }
 
   const poolMax = parsePoolMax(env.DATABASE_POOL_MAX);
   if (poolMax !== undefined) {

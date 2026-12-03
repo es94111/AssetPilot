@@ -26,7 +26,6 @@ test('local PostgreSQL URL is untouched and gets no forced TLS or pool cap', () 
 
   const config = buildPgConnectionConfig(LOCAL_URL, {});
   assert.equal(config.connectionString, LOCAL_URL);
-  assert.equal(config.ssl, undefined);
   assert.equal(config.max, undefined);
 });
 
@@ -38,7 +37,7 @@ test('Supabase transaction pooler is detected, capped and given default TLS', ()
   assert.equal(parsed.isSessionPooler, false);
 
   const config = buildPgConnectionConfig(TX_POOLER_URL, {});
-  assert.deepEqual(config.ssl, { rejectUnauthorized: false });
+  assert.equal(config.connectionString, `${TX_POOLER_URL}?sslmode=require`);
   assert.equal(config.max, 10);
 });
 
@@ -48,9 +47,14 @@ test('Supabase session pooler and direct host are detected without a pool cap', 
   assert.equal(session.isSessionPooler, true);
   assert.equal(session.isTransactionPooler, false);
   assert.equal(buildPgConnectionConfig(SESSION_POOLER_URL, {}).max, undefined);
-  assert.deepEqual(buildPgConnectionConfig(SESSION_POOLER_URL, {}).ssl, {
-    rejectUnauthorized: false,
-  });
+  assert.equal(
+    buildPgConnectionConfig(SESSION_POOLER_URL, {}).connectionString,
+    `${SESSION_POOLER_URL}?sslmode=require`,
+  );
+  assert.equal(
+    buildPgConnectionConfig(DIRECT_URL, {}).connectionString,
+    `${DIRECT_URL}?sslmode=require`,
+  );
 
   const direct = parsePostgresUrl(DIRECT_URL);
   assert.equal(direct.isSupabase, true);
@@ -62,10 +66,10 @@ test('pgbouncer parameter is stripped and an explicit sslmode is respected', () 
   const parsed = parsePostgresUrl(withHints);
   assert.equal(parsed.connectionString, `${TX_POOLER_URL}?sslmode=require`);
 
-  // sslmode is in the string, so node-postgres owns TLS behaviour and the
-  // helper must not override it with its own ssl option.
+  // sslmode is already in the string, so the helper must not append a
+  // second one; node-postgres applies the explicit mode as-is.
   const config = buildPgConnectionConfig(withHints, {});
-  assert.equal(config.ssl, undefined);
+  assert.equal(config.connectionString, `${TX_POOLER_URL}?sslmode=require`);
   assert.equal(config.max, 10);
 
   const onlyHint = parsePostgresUrl(`${TX_POOLER_URL}?pgbouncer=true`);
@@ -95,13 +99,14 @@ test('DATABASE_POOL_MAX overrides the transaction pooler default', () => {
 test('maintenance connections prefer DIRECT_URL and fall back to DATABASE_URL', () => {
   const env = { DATABASE_URL: TX_POOLER_URL, DIRECT_URL: SESSION_POOLER_URL };
   assert.equal(resolveMaintenanceConnectionString(env), SESSION_POOLER_URL);
-  assert.equal(buildPgMaintenanceConfig(env).connectionString, SESSION_POOLER_URL);
+  assert.equal(buildPgMaintenanceConfig(env).connectionString, `${SESSION_POOLER_URL}?sslmode=require`);
   // A session connection must not inherit the transaction pooler cap logic
   // tied to port 6543; it keeps node-postgres defaults.
   assert.equal(buildPgMaintenanceConfig(env).max, undefined);
-  assert.deepEqual(buildPgMaintenanceConfig(env).ssl, {
-    rejectUnauthorized: false,
-  });
+  assert.equal(
+    buildPgMaintenanceConfig(env).connectionString,
+    `${SESSION_POOLER_URL}?sslmode=require`,
+  );
 
   assert.equal(
     resolveMaintenanceConnectionString({ DATABASE_URL: LOCAL_URL, DIRECT_URL: '' }),

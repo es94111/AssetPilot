@@ -8,7 +8,7 @@ PostgreSQL，應用程式的資料表、啟動時 schema 檢查與所有 SQL 都
 | 用途 | 環境變數 | Supabase 連線 |
 | --- | --- | --- |
 | 應用程式執行期查詢 | `DATABASE_URL` | Transaction pooler（port 6543） |
-| 還原鎖、SQLite 匯入、金鑰輪替等固定單一連線的工作 | `DIRECT_URL` | Session pooler（port 5432） |
+| 還原鎖、金鑰輪替等固定單一連線的工作 | `DIRECT_URL` | Session pooler（port 5432） |
 
 相關實作：`lib/postgresConnection.ts`（連線字串解析、TLS 與 pool 設定，
 單一事實來源）、`lib/postgresRuntime.ts` + `lib/pgSyncWorker.cjs`（執行期
@@ -62,8 +62,8 @@ PostgreSQL，應用程式的資料表、啟動時 schema 檢查與所有 SQL 都
 - Transaction pooler 下執行期 pool 上限預設 10，可用
   `DATABASE_POOL_MAX` 覆寫。
 - 資料庫還原鎖（`pg_try_advisory_xact_lock` 需在同一連線持有到還原
-  結束）、SQLite → PostgreSQL 匯入（單一長交易）與照片金鑰輪替工具
-  會自動優先使用 `DIRECT_URL`，不會誤走 transaction pooler。
+  結束）與照片金鑰輪替工具會自動優先使用 `DIRECT_URL`，不會誤走
+  transaction pooler。
 - 本機 Docker 開發時，將 `DIRECT_URL` 留空（或不設定）即可，行為與
   原本完全相同。
 
@@ -120,8 +120,7 @@ pg_restore --no-owner --no-privileges --exit-on-error \
 > 重建該 Supabase 專案後再匯入。
 
 注意：搬移前請先停止 app 寫入，避免匯出期間資料不一致；搬移後抽查
-帳戶、交易筆數與登入功能是否正常，再切換正式流量。舊 SQLite 資料庫的
-自動匯入（`POSTGRES_MIGRATION_*` 流程）同樣會優先走 `DIRECT_URL`。
+帳戶、交易筆數與登入功能是否正常，再切換正式流量。
 
 ## 注意事項
 

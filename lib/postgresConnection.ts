@@ -8,9 +8,9 @@
 //   DATABASE_URL  runtime queries. Prefer the Supabase transaction pooler
 //                 (port 6543): short, stateless queries scale well there.
 //   DIRECT_URL    optional. Session/direct connection (port 5432) used by
-//                 session-sensitive work — the database restore lock, the
-//                 SQLite-to-Postgres import and key-rotation tools — which
-//                 hold one connection across a whole transaction. When it is
+//                 session-sensitive work — the database restore lock and
+//                 the key-rotation tool — which hold one connection across
+//                 a whole transaction. When it is
 //                 empty or unset, every consumer falls back to DATABASE_URL
 //                 and behaviour is identical to a plain PostgreSQL setup.
 //

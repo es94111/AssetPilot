@@ -9,6 +9,7 @@
 // 執行方式：node --experimental-transform-types --import tests/setup/register.mjs tests/lib/db.test.ts
 import assert from 'node:assert/strict';
 import test, { before, after } from 'node:test';
+import { buildPgConnectionConfig } from '../../lib/postgresConnection.ts';
 
 const DB_URL = process.env.DATABASE_URL;
 
@@ -16,7 +17,7 @@ if (!DB_URL) {
   test('db 遷移回填（略過：未設定 DATABASE_URL，需搭配 PostgreSQL 執行完整驗證）', () => {});
 } else {
   const { Client } = await import('pg');
-  const baselineClient = new Client({ connectionString: DB_URL });
+  const baselineClient = new Client(buildPgConnectionConfig(DB_URL));
   await baselineClient.connect();
   let existingInvoiceTables: string[] = [];
   let existingEinvoiceSchedules: Array<[string, number, number, number]> = [];

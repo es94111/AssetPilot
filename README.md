@@ -152,6 +152,8 @@ docker compose up -d --no-deps assetpilot
 
 Synology NAS 可在 Container Manager 以相同 Compose 檔建立專案。若用圖形介面逐一新增容器，請在啟動 AssetPilot 前建立可連線的 PostgreSQL 服務，並將連線字串設為應用容器的 `DATABASE_URL`。
 
+也可以改用 Supabase 作為 PostgreSQL 後端：`DATABASE_URL` 填 Transaction pooler（6543）、`DIRECT_URL` 填 Session pooler（5432），再以 `docker compose up -d --no-deps assetpilot` 只啟動應用程式。完整步驟、免費方案限制與資料搬移方式見 [Supabase 資料庫啟用指南](docs/supabase.md)。
+
 ### 容器維運工具
 
 需要執行金鑰輪替或資料移轉時，可從同版本原始碼建置 `maintenance` 階段。需要連線資料庫的指令，沿用 Compose 的 Docker 網路與 `DATABASE_URL`，並將現有資料磁碟區掛載到 `/app/data`。

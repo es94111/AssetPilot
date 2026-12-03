@@ -1,5 +1,6 @@
 import { executionAsyncId } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
+import { buildPgConnectionConfig } from "./postgresConnection";
 
 type DbValue = string | number | null | Uint8Array;
 type DbRow = Record<string, string | number | null>;
@@ -43,7 +44,15 @@ function getWorker(): RuntimeWorker {
     ).getBuiltinModule?.("worker_threads");
     if (!workerThreads)
       throw new Error("worker_threads module is not available");
-    worker = new workerThreads.Worker(`${process.cwd()}/lib/pgSyncWorker.cjs`);
+    // The pool config is built here (not inside the worker) so that
+    // lib/postgresConnection.ts stays the single source of truth for
+    // Supabase detection, TLS defaults and pool sizing; the worker only
+    // receives the plain, cloneable result via workerData.
+    worker = new workerThreads.Worker(`${process.cwd()}/lib/pgSyncWorker.cjs`, {
+      workerData: {
+        pgPoolConfig: buildPgConnectionConfig(process.env.DATABASE_URL),
+      },
+    });
   }
   return worker;
 }
@@ -111,9 +120,9 @@ function translatePlaceholders(
   return { sql: out, params: outParams };
 }
 
-// SQLite 的 INTEGER 是 64 位元，PostgreSQL 的 INTEGER 只有 32 位元（上限 ~21 億）。
+// PostgreSQL 的 INTEGER 只有 32 位元（上限 ~21 億）。
 // 本專案多數 *_at 欄位儲存 Unix 毫秒時間戳（Constitution 原則 IV），會超出 int4 範圍，
-// 因此在建表／改表 DDL 時將 INTEGER 一律改用 BIGINT（與 lib/postgresMigration.ts 的型別對應一致）。
+// 因此在建表／改表 DDL 時將 INTEGER 一律改用 BIGINT。
 function translateDdlTypes(sql: string): string {
   const head = sql.slice(0, 12).toUpperCase();
   if (head.startsWith("CREATE TABLE") || head.startsWith("ALTER TABLE")) {

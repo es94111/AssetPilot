@@ -19,6 +19,7 @@ import * as path from 'path';
 import pg from 'pg';
 import { KEYRING_ROTATION_LOCK_NAME } from '../lib/keyringCore.ts';
 import { KEY_LEN, wrapDek, unwrapDek } from '../lib/photoCryptoCore.ts';
+import { buildPgMaintenanceConfig, resolveMaintenanceConnectionString } from '../lib/postgresConnection.ts';
 
 const { Pool } = pg;
 
@@ -70,12 +71,14 @@ async function main(): Promise<void> {
   loadEnvFile();
   const apply = process.argv.includes('--apply');
 
-  if (!process.env.DATABASE_URL) {
+  if (!resolveMaintenanceConnectionString()) {
     throw new Error('請先設定 DATABASE_URL');
   }
   const oldMaster = parseKey('PHOTO_MASTER_KEY_OLD', process.env.PHOTO_MASTER_KEY_OLD);
   const newMaster = parseKey('PHOTO_MASTER_KEY', process.env.PHOTO_MASTER_KEY);
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  // Rotation runs in a single long transaction, so it prefers DIRECT_URL
+  // (session/direct) when set, like the other maintenance connections.
+  const pool = new Pool(buildPgMaintenanceConfig());
 
   try {
     const client = await pool.connect();

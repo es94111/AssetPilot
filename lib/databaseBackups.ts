@@ -5,6 +5,7 @@ import { makeBackupArchiveFilename, withNewBackupArchive } from './backupArchive
 import { BackupInputError } from './backupRequests';
 import { assertRestorableBackupSql, createPostgresBackupSnapshot, RestoreLimitError } from './postgresBackup';
 import { isPostgresResultTooLarge } from './postgresRuntime';
+import { buildPgMaintenanceConfig } from './postgresConnection';
 
 const BEFORE_RESTORE_BACKUP_RE = /^before-restore-\d{14}(?:\.sql|-[a-f\d-]{36}\.apb)$/;
 const BACKUP_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
@@ -27,7 +28,9 @@ export function createEncryptedDatabaseBackup(passphrase: string) {
 }
 
 export async function withDatabaseRestoreLock<T>(run: () => T): Promise<T> {
-  const client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+  // The restore lock holds one connection across the whole restore, so it
+  // is session-sensitive work: prefer DIRECT_URL (session/direct) when set.
+  const client = new Client({ ...buildPgMaintenanceConfig(), connectionTimeoutMillis: 5000 });
   // The lock has its own connection so it spans the restore and any rollback transaction.
   client.on('error', () => console.error('[database-backup] restore_lock_connection_failed'));
   await client.connect();

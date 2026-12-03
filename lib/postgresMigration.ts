@@ -5,7 +5,11 @@ import type { PoolClient } from "pg";
 import {
   buildPgMaintenanceConfig,
   resolveMaintenanceConnectionString,
-} from "./postgresConnection";
+  // The .ts extension is required: tools/migrate-sqlite-to-postgres.ts
+  // runs this module directly under Node's native ESM resolver, which
+  // cannot resolve extensionless imports (the test resolution hook masks
+  // this). Standalone tools in this repo use explicit .ts imports.
+} from "./postgresConnection.ts";
 
 type SqlValue = string | number | Uint8Array | null;
 

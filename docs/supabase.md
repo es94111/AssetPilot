@@ -104,9 +104,20 @@ Supabase 端使用 `DIRECT_URL`：
 pg_dump "postgres://assetpilot:<password>@localhost:5432/assetpilot" \
   --format=custom --no-owner --no-privileges --file=assetpilot.dump
 
-# 匯入（Supabase；先讓 app 對空資料庫啟動一次完成 schema 建立，再匯入資料）
-pg_restore --no-owner --no-privileges --dbname "$DIRECT_URL" assetpilot.dump
+# 匯入（Supabase，目的地必須是尚未啟動 app 的空資料庫，理由見下方注意）
+pg_restore --no-owner --no-privileges --exit-on-error \
+  --dbname "$DIRECT_URL" assetpilot.dump
 ```
+
+> ⚠️ **不要先啟動 app 再匯入**：app 首次啟動不只建表，還會寫入
+> `keyring_control`、`system_settings` 等單例設定列；之後再做完整
+> `pg_restore` 會撞到既有物件與主鍵重複，而且 pg_restore 預設遇錯
+> 繼續，最後可能留下「一半來源資料、一半新設定」的資料庫。正確順序
+> 是先匯入（dump 本身含 schema 與資料）、成功後再啟動 app，app 的
+> 啟動檢查是冪等的，會補上 dump 之後新增的資料表。若目的地已經被
+> app 初始化過，請在 app 停止的狀態下改用
+> `pg_restore --clean --if-exists --exit-on-error ...`，或直接刪除並
+> 重建該 Supabase 專案後再匯入。
 
 注意：搬移前請先停止 app 寫入，避免匯出期間資料不一致；搬移後抽查
 帳戶、交易筆數與登入功能是否正常，再切換正式流量。舊 SQLite 資料庫的

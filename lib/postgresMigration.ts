@@ -2,6 +2,10 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import type { PoolClient } from "pg";
+import {
+  buildPgMaintenanceConfig,
+  resolveMaintenanceConnectionString,
+} from "./postgresConnection";
 
 type SqlValue = string | number | Uint8Array | null;
 
@@ -71,7 +75,9 @@ interface MigrationStats {
 const META_TABLE = "assetpilot_migration_metadata";
 
 function getPostgresUrl(): string {
-  return process.env.DATABASE_URL || "";
+  // The import runs inside one long transaction on a single connection, so
+  // it is session-sensitive work: prefer DIRECT_URL (session/direct).
+  return resolveMaintenanceConnectionString() || "";
 }
 
 function quoteIdent(identifier: string): string {
@@ -467,7 +473,7 @@ export async function migrateSqliteToPostgresIfNeeded(
     }) => Promise<SqlJsStatic>;
   };
 
-  const pool = new Pool({ connectionString });
+  const pool = new Pool(buildPgMaintenanceConfig());
   const client = await pool.connect();
   let sqliteDb: SqlJsDatabase | null = null;
 

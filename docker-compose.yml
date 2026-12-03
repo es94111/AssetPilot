@@ -38,6 +38,8 @@ services:
       - HOSTNAME=0.0.0.0
       - NEXT_TELEMETRY_DISABLED=1
       - DATABASE_URL=${DATABASE_URL:-postgres://assetpilot:assetpilot@postgres:5432/assetpilot}
+      # Supabase 等外部 PostgreSQL 的 session 連線（選用，見 docs/supabase.md）；未設定時程式自動改用 DATABASE_URL
+      - DIRECT_URL=${DIRECT_URL:-}
       - APP_URL=${APP_URL:-}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
       - SETUP_BOOTSTRAP_TOKEN=${SETUP_BOOTSTRAP_TOKEN:-}

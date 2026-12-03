@@ -1,5 +1,6 @@
 import { executionAsyncId } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
+import { buildPgConnectionConfig } from "./postgresConnection";
 
 type DbValue = string | number | null | Uint8Array;
 type DbRow = Record<string, string | number | null>;
@@ -43,7 +44,15 @@ function getWorker(): RuntimeWorker {
     ).getBuiltinModule?.("worker_threads");
     if (!workerThreads)
       throw new Error("worker_threads module is not available");
-    worker = new workerThreads.Worker(`${process.cwd()}/lib/pgSyncWorker.cjs`);
+    // The pool config is built here (not inside the worker) so that
+    // lib/postgresConnection.ts stays the single source of truth for
+    // Supabase detection, TLS defaults and pool sizing; the worker only
+    // receives the plain, cloneable result via workerData.
+    worker = new workerThreads.Worker(`${process.cwd()}/lib/pgSyncWorker.cjs`, {
+      workerData: {
+        pgPoolConfig: buildPgConnectionConfig(process.env.DATABASE_URL),
+      },
+    });
   }
   return worker;
 }

@@ -8,16 +8,18 @@
 //   DATABASE_URL  runtime queries. Prefer the Supabase transaction pooler
 //                 (port 6543): short, stateless queries scale well there.
 //   DIRECT_URL    optional. Session/direct connection (port 5432) used by
-//                 session-sensitive work — the database restore lock and
-//                 the key-rotation tool — which hold one connection across
-//                 a whole transaction. When it is
+//                 session-sensitive work such as Restic, database restore,
+//                 and key rotation. When it is
 //                 empty or unset, every consumer falls back to DATABASE_URL
 //                 and behaviour is identical to a plain PostgreSQL setup.
 //
-// This module is pure (no I/O, no pg import) so it can be unit-tested and
+// This module is pure (no I/O or pg runtime import) so it can be unit-tested and
 // reused from both the main thread and maintenance tooling. The sync worker
 // (lib/pgSyncWorker.cjs) receives the built config via workerData from
 // lib/postgresRuntime.ts, so this file stays the single source of truth.
+
+import type { ConnectionOptions } from 'node:tls';
+import type { Client } from 'pg';
 
 export interface ParsedPostgresUrl {
   /** Connection string with the Prisma-only `pgbouncer` parameter removed. */
@@ -58,6 +60,7 @@ function stripPgbouncerParam(connectionString: string): string {
 
 export function parsePostgresUrl(
   raw: string | undefined,
+  env: Record<string, string | undefined> = process.env,
 ): ParsedPostgresUrl {
   const empty: ParsedPostgresUrl = {
     connectionString: undefined,
@@ -78,10 +81,11 @@ export function parsePostgresUrl(
     return { ...empty, connectionString };
   }
 
-  const host = url.hostname.toLowerCase();
+  const options = Object.fromEntries(url.searchParams);
+  const host = (options.host || url.hostname || env.PGHOST || '').toLowerCase().replace(/\.$/, '');
   const isPooler = host.endsWith(".pooler.supabase.com");
   const isSupabase = isPooler || host.endsWith(".supabase.co");
-  const port = url.port ? Number.parseInt(url.port, 10) : 5432;
+  const port = Number.parseInt(options.port || url.port || env.PGPORT || '5432', 10);
 
   return {
     connectionString,
@@ -90,6 +94,10 @@ export function parsePostgresUrl(
     isTransactionPooler: isPooler && port === 6543,
     isSessionPooler: isPooler && port === 5432,
   };
+}
+
+export function isSupabaseTransactionPooler(host: string, port: number): boolean {
+  return port === 6543 && host.toLowerCase().replace(/\.$/, '').endsWith('.pooler.supabase.com');
 }
 
 function hasSslMode(connectionString: string): boolean {
@@ -129,7 +137,7 @@ export function buildPgConnectionConfig(
   raw: string | undefined,
   env: Record<string, string | undefined> = process.env,
 ): PgConnectionConfig {
-  const parsed = parsePostgresUrl(raw);
+  const parsed = parsePostgresUrl(raw, env);
   const config: PgConnectionConfig = {
     connectionString:
       parsed.isSupabase &&
@@ -150,7 +158,7 @@ export function buildPgConnectionConfig(
 }
 
 /**
- * Connection string for session-sensitive work (restore lock, imports,
+ * Connection string for session-sensitive work (Restic, database restore,
  * key rotation): DIRECT_URL when set, otherwise DATABASE_URL.
  */
 export function resolveMaintenanceConnectionString(
@@ -164,4 +172,61 @@ export function buildPgMaintenanceConfig(
   env: Record<string, string | undefined> = process.env,
 ): PgConnectionConfig {
   return buildPgConnectionConfig(resolveMaintenanceConnectionString(env), env);
+}
+
+type PgDumpConnection = Pick<Client, 'host' | 'port' | 'user' | 'password' | 'database'> & {
+  ssl: boolean | Pick<ConnectionOptions, 'rejectUnauthorized' | 'checkServerIdentity'>;
+};
+
+const pgDumpParameters = {
+  sslrootcert: 'PGSSLROOTCERT', sslcert: 'PGSSLCERT', sslkey: 'PGSSLKEY',
+  sslpassword: 'PGSSLPASSWORD', sslcrl: 'PGSSLCRL',
+} as const;
+
+function pgDumpSslMode(ssl: PgDumpConnection['ssl']) {
+  if (!ssl) return 'disable';
+  if (typeof ssl === 'object' && ssl.rejectUnauthorized === false) return 'require';
+  // node-postgres only supplies its own identity check for libpq-compatible verify-ca.
+  if (typeof ssl === 'object' && ssl.checkServerIdentity) return 'verify-ca';
+  return 'verify-full';
+}
+
+function postgresConnectionOptions(connectionString: string) {
+  // Unix-socket shorthand has no URL options. For URIs, node-postgres uses the last value.
+  const query = connectionString.startsWith('/') ? -1 : connectionString.indexOf('?');
+  return Object.fromEntries(new URLSearchParams(query < 0 ? '' : connectionString.slice(query + 1).split('#', 1)[0]));
+}
+
+export function postgresTlsFiles(connectionString: string | undefined) {
+  if (!connectionString) return [];
+  const { sslrootcert, sslcert, sslkey, sslcrl } = postgresConnectionOptions(connectionString);
+  return [sslrootcert, sslcert, sslkey, sslcrl].filter(Boolean);
+}
+
+/** Run pg_dump with the connected client's database identity and TLS policy. */
+export function buildPgDumpEnvironment(
+  client: PgDumpConnection,
+  connectionString: string,
+  sourceEnv: Partial<NodeJS.ProcessEnv> = process.env,
+): NodeJS.ProcessEnv {
+  const parameters = postgresConnectionOptions(connectionString);
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: sourceEnv.NODE_ENV ?? process.env.NODE_ENV,
+    PATH: sourceEnv.PATH,
+    HOME: sourceEnv.HOME,
+    PGHOST: client.host,
+    PGPORT: String(client.port),
+    PGUSER: client.user,
+    PGPASSWORD: client.password,
+    PGDATABASE: client.database,
+    PGCONNECT_TIMEOUT: '10',
+    PGAPPNAME: 'assetpilot-restic',
+    PGSSLMODE: pgDumpSslMode(client.ssl),
+    PGSSLNEGOTIATION: parameters.sslnegotiation || sourceEnv.PGSSLNEGOTIATION,
+  };
+  for (const [parameter, variable] of Object.entries(pgDumpParameters)) {
+    // node-postgres uses TLS files from the URL and ignores libpq-only file environment variables.
+    env[variable] = parameters[parameter] || undefined;
+  }
+  return env;
 }

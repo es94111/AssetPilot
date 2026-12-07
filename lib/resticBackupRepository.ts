@@ -21,6 +21,7 @@ const run = promisify(execFile);
 const host = 'assetpilot';
 const pendingTag = 'assetpilot-pending';
 const verifiedTag = 'assetpilot-verified';
+const runTagPrefix = 'assetpilot-run-';
 const snapshotIdPattern = /^[a-f0-9]{64}$/;
 
 export function getResticRepository(env = process.env): ResticRepository | null {
@@ -41,15 +42,23 @@ interface Snapshot {
   id: string;
   time: string;
   paths: string[];
+  tags?: string[];
+}
+
+export interface ResticRunRecord {
+  status: 'success' | 'failed';
+  snapshotId: string | null;
 }
 
 function runTag(id: string) {
-  return `assetpilot-run-${id}`;
+  return `${runTagPrefix}${id}`;
 }
 
-async function restic(repo: ResticRepository, args: string[], signal: AbortSignal) {
+async function runRestic(repo: ResticRepository, args: string[], signal: AbortSignal, waitForLock: boolean) {
   try {
-    const { stdout } = await run('restic', ['-o', 's3.bucket-lookup=path', '-o', 's3.connections=2', ...args], {
+    // Restic treats a lock from another host as stale after 30 minutes.
+    const retry = waitForLock ? ['--retry-lock', '35m'] : [];
+    const { stdout } = await run('restic', [...retry, '-o', 's3.bucket-lookup=path', '-o', 's3.connections=2', ...args], {
       signal, timeout: 120 * 60_000, maxBuffer: 32 * 1024 * 1024,
       env: {
         NODE_ENV: process.env.NODE_ENV,
@@ -79,13 +88,33 @@ async function restic(repo: ResticRepository, args: string[], signal: AbortSigna
   }
 }
 
+async function restic(repo: ResticRepository, args: string[], signal: AbortSignal) {
+  try {
+    return await runRestic(repo, args, signal, true);
+  } catch (error) {
+    if (!(error instanceof ResticBackupError) || error.code !== 'repository_locked') throw error;
+    // Restic retries access but only `unlock` removes expired locks. Live locks remain in place.
+    await runRestic(repo, ['unlock'], signal, false);
+    return runRestic(repo, args, signal, false);
+  }
+}
+
 async function listSnapshots(repo: ResticRepository, tag: string, signal: AbortSignal): Promise<Snapshot[]> {
   const value: unknown = JSON.parse(await restic(repo, ['snapshots', '--json', '--host', host, '--tag', tag], signal));
   if (value === null) return [];
-  if (!Array.isArray(value) || value.some(snapshot => !snapshotIdPattern.test(snapshot?.id) || !Array.isArray(snapshot.paths))) {
+  if (!Array.isArray(value) || value.some(snapshot => !snapshotIdPattern.test(snapshot?.id) || !Array.isArray(snapshot.paths) ||
+    snapshot.paths.some((file: unknown) => typeof file !== 'string') || typeof snapshot.time !== 'string' ||
+    !Number.isFinite(Date.parse(snapshot.time)) || (snapshot.tags != null &&
+      (!Array.isArray(snapshot.tags) || snapshot.tags.some((tag: unknown) => typeof tag !== 'string'))))) {
     throw new ResticBackupError('snapshot_verification_failed');
   }
   return value as Snapshot[];
+}
+
+async function forgetSnapshots(repo: ResticRepository, snapshots: Snapshot[], signal: AbortSignal) {
+  for (let start = 0; start < snapshots.length; start += 100) {
+    await restic(repo, ['forget', ...snapshots.slice(start, start + 100).map(snapshot => snapshot.id)], signal);
+  }
 }
 
 function manifestPath(snapshot: Snapshot) {
@@ -100,9 +129,15 @@ export async function recoverResticSnapshot(repo: ResticRepository, id: string, 
   const snapshots = await listSnapshots(repo, `${verifiedTag},${runTag(id)}`, signal);
   if (snapshots.length === 0) return null;
   if (snapshots.length !== 1) throw new ResticBackupError('snapshot_verification_failed');
-  const manifest = JSON.parse(await restic(repo, ['dump', snapshots[0].id, manifestPath(snapshots[0])], signal));
+  // Suppress lock retry notices so dump stdout remains only the manifest.
+  const manifest = JSON.parse(await restic(repo, ['dump', '--json', snapshots[0].id, manifestPath(snapshots[0])], signal));
   if (manifest.runId !== id || !Number.isInteger(manifest.knownGaps) || manifest.knownGaps < 0) throw new ResticBackupError('snapshot_verification_failed');
   return { id: snapshots[0].id, knownGaps: manifest.knownGaps as number };
+}
+
+export async function discardInterruptedResticSnapshots(repo: ResticRepository, id: string, signal: AbortSignal) {
+  // An interrupted upload can contain a partial snapshot. Never promote it on retry.
+  await forgetSnapshots(repo, await listSnapshots(repo, `${pendingTag},${runTag(id)}`, signal), signal);
 }
 
 export async function uploadResticSnapshot(repo: ResticRepository, id: string, directory: string, manifest: string, signal: AbortSignal) {
@@ -130,17 +165,43 @@ export async function uploadResticSnapshot(repo: ResticRepository, id: string, d
   return verified;
 }
 
-export async function maintainResticRepository(repo: ResticRepository, settings: ResticBackupSettings, prune: boolean, signal: AbortSignal) {
-  // Group by the logical host rather than the unique local staging directory of each run.
-  await restic(repo, ['forget', '--host', host, '--tag', verifiedTag, '--group-by', 'host',
-    '--keep-within', `${settings.retentionDays}d`, '--keep-last', String(settings.minimumSnapshots)], signal);
-  if (!prune) return;
-  await restic(repo, ['check'], signal);
-  const cutoff = Date.now() - settings.retentionDays * 86_400_000;
-  const expired = (await listSnapshots(repo, pendingTag, signal)).filter(snapshot => Date.parse(snapshot.time) < cutoff);
-  for (let start = 0; start < expired.length; start += 100) {
-    await restic(repo, ['forget', ...expired.slice(start, start + 100).map(snapshot => snapshot.id)], signal);
+export async function applyResticRetention(
+  repo: ResticRepository,
+  settings: ResticBackupSettings,
+  signal: AbortSignal,
+  findRuns: (runIds: string[]) => ReadonlyMap<string, ResticRunRecord>,
+) {
+  const snapshots = (await listSnapshots(repo, verifiedTag, signal)).map(snapshot => ({
+    snapshot,
+    runId: snapshot.tags?.find(tag => tag.startsWith(runTagPrefix))?.slice(runTagPrefix.length) ?? '',
+  }));
+  const records = findRuns(snapshots.map(({ runId }) => runId).filter(Boolean));
+  const failed = snapshots.filter(({ runId }) => records.get(runId)?.status === 'failed');
+  for (let start = 0; start < failed.length; start += 100) {
+    // The tag write may have succeeded before its response or final read-back was lost.
+    await restic(repo, ['tag', '--remove', verifiedTag, '--add', pendingTag,
+      ...failed.slice(start, start + 100).map(({ snapshot }) => snapshot.id)], signal);
   }
+
+  // Restoring an older database can erase run records. Preserve untracked snapshots
+  // and only count durable successes when expiring anything else.
+  const successful = snapshots.filter(({ snapshot, runId }) => {
+    const record = records.get(runId);
+    return record?.status === 'success' && record.snapshotId === snapshot.id;
+  }).map(({ snapshot }) => ({ snapshot, time: Date.parse(snapshot.time) }))
+    .sort((a, b) => b.time - a.time || a.snapshot.id.localeCompare(b.snapshot.id));
+  if (successful.length > settings.minimumSnapshots) {
+    const cutoff = successful[0].time - settings.retentionDays * 86_400_000;
+    const expired = successful.slice(settings.minimumSnapshots).filter(item => item.time < cutoff);
+    await forgetSnapshots(repo, expired.map(({ snapshot }) => snapshot), signal);
+  }
+}
+
+export async function pruneResticRepository(repo: ResticRepository, retentionDays: number, signal: AbortSignal) {
+  await restic(repo, ['check'], signal);
+  const cutoff = Date.now() - retentionDays * 86_400_000;
+  const expired = (await listSnapshots(repo, pendingTag, signal)).filter(snapshot => Date.parse(snapshot.time) < cutoff);
+  await forgetSnapshots(repo, expired, signal);
   await restic(repo, ['prune'], signal);
   await restic(repo, ['check'], signal);
 }

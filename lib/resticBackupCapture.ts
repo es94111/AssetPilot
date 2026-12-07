@@ -1,12 +1,15 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, cp, lstat, mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { getCACertificates } from 'node:tls';
 import { parseEnv, promisify } from 'node:util';
 import type { Client } from 'pg';
 import { decryptPhoto } from './photoCrypto';
+import { buildPgDumpEnvironment, postgresTlsFiles } from './postgresConnection';
 import { ResticBackupError } from './resticBackupRepository';
+import { rootKekProviderId } from './rootKekProvider';
 import { S3ObjectReadError } from './s3Storage';
 import { readStoredTransactionAttachment, type TransactionAttachmentRow } from './transactionAttachments';
 
@@ -24,33 +27,10 @@ const deploymentFields = new Set([
   'EXCHANGE_RATE_API_KEY', 'IPINFO_TOKEN', 'TWSE_MAX_CONCURRENCY', 'PORT', 'LOG_LEVEL',
 ]);
 
-function applicationEnvironment(env: NodeJS.Dict<string>) {
+function applicationEnvironment(env: NodeJS.Dict<string>, openBao: boolean) {
   return Object.fromEntries(Object.entries(env).filter(([name]) =>
-    deploymentFields.has(name) || deploymentPrefixes.some(prefix => name.startsWith(prefix))));
-}
-const pgParameters: Record<string, string> = {
-  sslmode: 'PGSSLMODE', sslrootcert: 'PGSSLROOTCERT', sslcert: 'PGSSLCERT',
-  sslkey: 'PGSSLKEY', sslpassword: 'PGSSLPASSWORD', sslcrl: 'PGSSLCRL',
-};
-
-function dumpEnvironment(connectionString: string): NodeJS.ProcessEnv {
-  const url = new URL(connectionString);
-  const env: NodeJS.ProcessEnv = {
-    NODE_ENV: process.env.NODE_ENV,
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    PGHOST: url.hostname.replace(/^\[|\]$/g, ''),
-    PGPORT: url.port || '5432',
-    PGUSER: decodeURIComponent(url.username),
-    PGPASSWORD: decodeURIComponent(url.password),
-    PGDATABASE: decodeURIComponent(url.pathname.slice(1)),
-    PGCONNECT_TIMEOUT: '10',
-    PGAPPNAME: 'assetpilot-restic',
-  };
-  for (const [param, name] of Object.entries(pgParameters)) {
-    env[name] = url.searchParams.get(param) ?? process.env[name];
-  }
-  return env;
+    name !== 'OPENBAO_TOKEN' && (!openBao || name !== 'KEYRING_ROOT_KEK') &&
+    (deploymentFields.has(name) || deploymentPrefixes.some(prefix => name.startsWith(prefix)))));
 }
 
 async function hashFile(file: string): Promise<string> {
@@ -65,10 +45,22 @@ async function captureDatabase(client: Client, connectionString: string, directo
   try {
     const snapshot = await client.query<{ id: string }>('SELECT pg_export_snapshot() AS id');
     const attachments = await client.query<TransactionAttachmentRow>('SELECT * FROM public.transaction_attachments ORDER BY id');
-    await run('pg_dump', [
-      '--format=custom', '--compress=0', '--schema=public', '--no-owner', '--no-privileges',
-      '--no-password', '--lock-wait-timeout=15s', '--snapshot', snapshot.rows[0].id, '--file', dump,
-    ], { env: dumpEnvironment(connectionString), signal, timeout: 30 * 60_000 });
+    const env = buildPgDumpEnvironment(client, connectionString);
+    // Use the connected client's credentials and TLS roots instead of libpq home defaults.
+    env.HOME = directory;
+    const caFile = env.PGSSLMODE === 'verify-full' && !env.PGSSLROOTCERT ? path.join(directory, 'pg-dump-ca.pem') : null;
+    try {
+      if (caFile) {
+        await writeFile(caFile, getCACertificates('default').join('\n') + '\n', privateFile);
+        env.PGSSLROOTCERT = caFile;
+      }
+      await run('pg_dump', [
+        '--format=custom', '--compress=0', '--schema=public', '--no-owner', '--no-privileges',
+        '--no-password', '--lock-wait-timeout=15s', '--snapshot', snapshot.rows[0].id, '--file', dump,
+      ], { env, signal, timeout: 30 * 60_000 });
+    } finally {
+      if (caFile) await rm(caFile, { force: true });
+    }
     await client.query('COMMIT');
     return { attachments: attachments.rows, sha256: await hashFile(dump) };
   } catch {
@@ -77,9 +69,43 @@ async function captureDatabase(client: Client, connectionString: string, directo
   }
 }
 
+const interruptedEnvWrite = /^\d+\.[a-f0-9-]{36}\.tmp$/;
+
+function isEnvironmentArtifact(source: string, envPath: string) {
+  return [envPath, path.join(path.dirname(source), '.env')].some(file =>
+    source === file || source === `${file}.lock` || source.startsWith(`${file}.lock.stale-`) ||
+    (source.startsWith(`${file}.`) && interruptedEnvWrite.test(source.slice(file.length + 1))));
+}
+
+function isWithin(directory: string, file: string) {
+  const relative = path.relative(directory, file);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+async function captureExternalTlsFiles(env: NodeJS.ProcessEnv, directory: string, coveredRoots: string[], envPath: string, signal: AbortSignal) {
+  const references = [env.NODE_EXTRA_CA_CERTS, env.SSL_CERT_FILE, ...postgresTlsFiles(env.DATABASE_URL), ...postgresTlsFiles(env.DIRECT_URL)];
+  const paths = new Set(references.flatMap(file => file ? [path.resolve(file)] : []));
+  const files = [];
+  for (const originalPath of paths) {
+    if (coveredRoots.some(root => isWithin(root, originalPath))) continue;
+    signal.throwIfAborted();
+    const source = await realpath(originalPath);
+    if (isEnvironmentArtifact(originalPath, envPath) || isEnvironmentArtifact(source, envPath) || !(await stat(source)).isFile()) {
+      throw new ResticBackupError('app_data_read_failed');
+    }
+    const file = `external-tls/${createHash('sha256').update(originalPath).digest('hex')}`;
+    const target = path.join(directory, file);
+    await mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
+    await copyFile(source, target);
+    await chmod(target, 0o600);
+    files.push({ originalPath, file });
+  }
+  return files;
+}
+
 async function captureDeployment(directory: string, signal: AbortSignal) {
   const envPath = path.resolve(process.env.ENV_PATH || '/app/data/.env');
-  const dataRoot = path.resolve(process.env.ASSETPILOT_RESTIC_DATA_DIR || path.dirname(envPath));
+  const dataRoot = path.resolve(process.env.ASSETPILOT_RESTIC_DATA_DIR || '/app/data');
   const data = path.join(directory, 'data');
   const sslRoot = path.resolve(process.env.SSL_PATH || path.join(dataRoot, 'SSL'));
   const saved = await readFile(envPath, 'utf8').catch((error: NodeJS.ErrnoException) => {
@@ -89,15 +115,15 @@ async function captureDeployment(directory: string, signal: AbortSignal) {
   function includeFile(source: string) {
     signal.throwIfAborted();
     return lstat(source).then(info => {
-      // The application secrets file is captured separately without the backup credentials.
-      if (source === envPath || /^\.cache$|^\.env\.lock$/.test(path.basename(source))) return false;
+      // Only deployment.json contains the filtered application environment.
+      if (path.basename(source) === '.cache' || isEnvironmentArtifact(source, envPath)) return false;
       if (info.isSymbolicLink() || (!info.isFile() && !info.isDirectory())) throw new ResticBackupError('app_data_read_failed');
       return true;
     });
   }
   if (dataRoot === process.cwd() || dataRoot === path.parse(dataRoot).root) throw new ResticBackupError('app_data_read_failed');
   await cp(dataRoot, data, { recursive: true, preserveTimestamps: true, filter: includeFile });
-  const extraSsl = path.relative(dataRoot, sslRoot).startsWith('..' + path.sep) || path.relative(dataRoot, sslRoot) === '..';
+  const extraSsl = !isWithin(dataRoot, sslRoot);
   if (extraSsl) {
     try {
       await lstat(sslRoot);
@@ -106,9 +132,11 @@ async function captureDeployment(directory: string, signal: AbortSignal) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
-  const fileEnvironment = applicationEnvironment(parseEnv(saved));
-  const runtimeEnvironment = applicationEnvironment(process.env);
-  await writeFile(path.join(directory, 'deployment.json'), JSON.stringify({ envPath, dataRoot, sslRoot, fileEnvironment, runtimeEnvironment }), privateFile);
+  const openBao = rootKekProviderId() === 'openbao';
+  const fileEnvironment = applicationEnvironment(parseEnv(saved), openBao);
+  const runtimeEnvironment = applicationEnvironment(process.env, openBao);
+  const externalTlsFiles = await captureExternalTlsFiles(process.env, directory, [dataRoot, sslRoot], envPath, signal);
+  await writeFile(path.join(directory, 'deployment.json'), JSON.stringify({ envPath, dataRoot, sslRoot, fileEnvironment, runtimeEnvironment, externalTlsFiles }), privateFile);
 }
 
 type GapReason = 'missing_file' | 'decrypt_failed';

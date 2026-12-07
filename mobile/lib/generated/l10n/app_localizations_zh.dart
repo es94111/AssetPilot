@@ -1803,6 +1803,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
 
   @override
+  String get featuresDataTransferResticErrorsDatabase_connection_failed =>
+      '無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。';
+
+  @override
   String get featuresDataTransferResticErrorsDatabase_export_failed =>
       '資料庫匯出失敗，請檢查維護連線及匯出權限。';
 
@@ -8749,6 +8753,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_connection_failed =>
+      '無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。';
 
   @override
   String get featuresDataTransferResticErrorsDatabase_export_failed =>

@@ -125,15 +125,11 @@ pg_restore --no-owner --no-privileges --exit-on-error \
 ## 注意事項
 
 - **Transaction pooler 的限制**：transaction 模式下連線在每個交易結束
-  後歸還，**不支援 session 等級的功能**（session advisory lock、
-  `LISTEN/NOTIFY`、session 暫存表）。本專案已查核：所有 advisory lock
-  都是 transaction 等級的 `pg_advisory_xact_lock` / 
-  `pg_try_advisory_xact_lock`，交易由專用連線持有，未使用上述
-  session 功能，與 transaction pooler 相容；需要跨越整個操作持有
-  連線的工作則改走 `DIRECT_URL`（見上）。
-- **`DIRECT_URL` 請勿指向 6543**：還原、匯入與輪替必須走 session /
-  direct 連線（5432）；指向 transaction pooler 可能導致鎖或長交易
-  行為異常。
+  後歸還，適合應用程式的一般查詢與交易鎖。Restic 透過 `DIRECT_URL`
+  持有跨交易的連線鎖，直到備份結果寫回資料庫。
+- **`DIRECT_URL` 使用 Session pooler 或直連（5432）**。Restic、還原、匯入
+  設定及金鑰輪替使用這條維護連線。`6543` 的 transaction pooler 會在每個
+  交易結束後重新分配連線，無法保證跨交易的鎖。
 - 資料庫超過 500 MB 時，免費方案可能將資料庫切為唯讀；請監控
   Dashboard 的 database size，接近上限時清資料或升級方案。
 - 專案自動暫停後，第一個連線會觸發喚醒並可能逾時；長時間無人使用

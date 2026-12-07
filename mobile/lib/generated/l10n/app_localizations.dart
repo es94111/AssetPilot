@@ -3491,6 +3491,12 @@ abstract class AppLocalizations {
   /// **'備份操作失敗，請查看容器日誌。'**
   String get featuresDataTransferResticRequestFailed;
 
+  /// Web path: features.dataTransfer.restic.errors.database_connection_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。'**
+  String get featuresDataTransferResticErrorsDatabase_connection_failed;
+
   /// Web path: features.dataTransfer.restic.errors.database_export_failed
   ///
   /// In zh_Hant_TW, this message translates to:

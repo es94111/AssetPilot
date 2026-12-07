@@ -4,13 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { Client } from 'pg';
 import { DATABASE_RESTORE_LOCK } from './databaseBackups';
-import { getDB, queryOne } from './db';
-import { buildPgMaintenanceConfig, parsePostgresUrl } from './postgresConnection';
+import { getDB, queryAll, queryOne } from './db';
+import { buildPgMaintenanceConfig, isSupabaseTransactionPooler } from './postgresConnection';
 import { captureResticBackup } from './resticBackupCapture';
 import { resticBackupWindow, type ResticBackupSettings, type ResticBackupStatus, type ResticRunSummary } from './resticBackupPolicy';
 import {
-  getResticRepository, maintainResticRepository, recoverResticSnapshot, ResticBackupError,
-  uploadResticSnapshot, type ResticRepository,
+  applyResticRetention, discardInterruptedResticSnapshots, getResticRepository, pruneResticRepository, recoverResticSnapshot, ResticBackupError,
+  uploadResticSnapshot, type ResticRepository, type ResticRunRecord,
 } from './resticBackupRepository';
 
 const backupLock = 'assetpilot:restic-backup';
@@ -93,10 +93,17 @@ function enqueue(source: ResticRunSummary['source'], scheduledFor: number | null
     VALUES (?, ?, ?, 'queued', ?) ON CONFLICT DO NOTHING RETURNING id`, [randomUUID(), source, scheduledFor, requestedAt])?.id as string | undefined;
 }
 
+function createMaintenanceClient() {
+  const config = buildPgMaintenanceConfig();
+  if (!config.connectionString) throw new ResticBackupError('database_session_required');
+  const client = new Client({ ...config, connectionTimeoutMillis: 5000, application_name: 'assetpilot-restic-scheduler' });
+  if (isSupabaseTransactionPooler(client.host, client.port)) throw new ResticBackupError('database_session_required');
+  return { client, url: config.connectionString };
+}
+
 function requireResticConfiguration() {
   if (!getResticRepository()) throw new ResticBackupError('repository_not_configured');
-  const { connectionString } = buildPgMaintenanceConfig();
-  if (!connectionString || parsePostgresUrl(connectionString).isTransactionPooler) throw new ResticBackupError('database_session_required');
+  createMaintenanceClient();
 }
 
 export function requestResticBackup() {
@@ -125,6 +132,42 @@ function markFailed(id: string, error: unknown) {
   console.warn(JSON.stringify({ event: 'restic_backup_failed', runId: id, code }));
 }
 
+function nextJob(now: number) {
+  const slot = pendingSlot(settingsRow(), now);
+  if (slot !== null) enqueue('scheduled', slot, now);
+  return activeRun();
+}
+
+function recordMaintenanceConnectionFailure(now: number) {
+  const db = getDB();
+  db.run('BEGIN');
+  try {
+    // A transaction lock also works through the runtime transaction pooler.
+    const lock = queryOne(`SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))
+      AND pg_try_advisory_xact_lock(hashtextextended(?, 0)) AS locked`, [backupLock, DATABASE_RESTORE_LOCK]);
+    const job = lock?.locked ? nextJob(now) : null;
+    if (job) markFailed(job.id, new ResticBackupError('database_connection_failed'));
+    db.run('COMMIT');
+    return job;
+  } catch (error) {
+    db.run('ROLLBACK');
+    throw error;
+  }
+}
+
+function recordedRunResults(runIds: string[]) {
+  const results = new Map<string, ResticRunRecord>();
+  if (runIds.length === 0) return results;
+  const rows = queryAll(`SELECT id, status, snapshot_id FROM restic_backup_runs WHERE status IN ('success', 'failed')
+    AND id IN (SELECT jsonb_array_elements_text(?::jsonb))`, [JSON.stringify(runIds)]);
+  for (const row of rows) {
+    if (row.status === 'success' || row.status === 'failed') {
+      results.set(String(row.id), { status: row.status, snapshotId: typeof row.snapshot_id === 'string' ? row.snapshot_id : null });
+    }
+  }
+  return results;
+}
+
 async function createSnapshot(repo: ResticRepository, job: RunRow, client: Client, url: string, signal: AbortSignal) {
   const recovered = await recoverResticSnapshot(repo, job.id, signal);
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(job.id)) throw new ResticBackupError('backup_failed');
@@ -132,16 +175,30 @@ async function createSnapshot(repo: ResticRepository, job: RunRow, client: Clien
   // This run holds the distributed lock, so it can discard only its own interrupted capture.
   await rm(stage, { recursive: true, force: true });
   if (recovered) return recovered;
+  if (job.status === 'running') await discardInterruptedResticSnapshots(repo, job.id, signal);
   await mkdir(stage, { mode: 0o700 });
   try {
-    if (!await tryLock(client, DATABASE_RESTORE_LOCK)) throw new ResticBackupError('restore_in_progress');
-    const { manifest } = await captureResticBackup(client, url, stage, job.id, signal).finally(() =>
-      client.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', [DATABASE_RESTORE_LOCK]));
+    const { manifest } = await captureResticBackup(client, url, stage, job.id, signal);
     return await uploadResticSnapshot(repo, job.id, stage, manifest, signal);
   } finally {
     await rm(stage, { recursive: true, force: true }).catch(() => {
       console.warn('[restic-backup] staging_cleanup_failed');
     });
+  }
+}
+
+async function maintainAfterRun(repo: ResticRepository, job: RunRow, signal: AbortSignal, succeeded: boolean) {
+  try {
+    const row = settingsRow();
+    if (succeeded) await applyResticRetention(repo, publicSettings(row), signal, recordedRunResults);
+    if (Date.now() - Number(row.last_pruned_at) >= week) {
+      await pruneResticRepository(repo, row.retention_days, signal);
+      update('UPDATE restic_backup_settings SET last_pruned_at = ? WHERE id = 1', [Date.now()]);
+    }
+  } catch {
+    if (signal.aborted) return;
+    update('UPDATE restic_backup_runs SET maintenance_error = TRUE WHERE id = ?', [job.id]);
+    console.warn(JSON.stringify({ event: 'restic_maintenance_failed', runId: job.id }));
   }
 }
 
@@ -152,39 +209,48 @@ async function executeBackup(repo: ResticRepository, job: RunRow, client: Client
     snapshot = await createSnapshot(repo, job, client, url, signal);
   } catch (error) {
     // A lost lock or process shutdown leaves the run recoverable by the next replica.
-    if (!signal.aborted) markFailed(job.id, error);
+    if (!signal.aborted) {
+      markFailed(job.id, error);
+      await maintainAfterRun(repo, job, signal, false);
+    }
     return;
   }
   signal.throwIfAborted();
-  update("UPDATE restic_backup_runs SET status = 'success', finished_at = ?, snapshot_id = ?, known_gaps = ? WHERE id = ?",
-    [Date.now(), snapshot.id, snapshot.knownGaps, job.id]);
-  console.info(JSON.stringify({ event: 'restic_backup_succeeded', runId: job.id, snapshotId: snapshot.id, knownGaps: snapshot.knownGaps }));
-  try {
-    const row = settingsRow();
-    const prune = Date.now() - Number(row.last_pruned_at) >= week;
-    await maintainResticRepository(repo, publicSettings(row), prune, signal);
-    if (prune) update('UPDATE restic_backup_settings SET last_pruned_at = ? WHERE id = 1', [Date.now()]);
-  } catch {
-    update('UPDATE restic_backup_runs SET maintenance_error = TRUE WHERE id = ?', [job.id]);
-    console.warn(JSON.stringify({ event: 'restic_maintenance_failed', runId: job.id }));
+  const recorded = queryOne(`UPDATE restic_backup_runs SET status = 'success', finished_at = ?, snapshot_id = ?, known_gaps = ?
+    WHERE id = ? AND status = 'running' RETURNING id`, [Date.now(), snapshot.id, snapshot.knownGaps, job.id]);
+  if (!recorded) {
+    console.warn(JSON.stringify({ event: 'restic_backup_record_missing', runId: job.id, snapshotId: snapshot.id }));
+    return;
   }
+  console.info(JSON.stringify({ event: 'restic_backup_succeeded', runId: job.id, snapshotId: snapshot.id, knownGaps: snapshot.knownGaps }));
+  await maintainAfterRun(repo, job, signal, true);
 }
 
 export async function runResticBackupTick(repo = getResticRepository(), now = Date.now(), controller = new AbortController()) {
   if (!repo || controller.signal.aborted || (!activeRun() && pendingSlot(settingsRow(), now) === null)) return;
-  const config = buildPgMaintenanceConfig();
-  if (!config.connectionString || parsePostgresUrl(config.connectionString).isTransactionPooler) {
-    throw new ResticBackupError('database_session_required');
-  }
-  const client = new Client({ ...config, connectionTimeoutMillis: 5000, application_name: 'assetpilot-restic-scheduler' });
-  client.on('error', () => controller.abort());
+  let maintenance: ReturnType<typeof createMaintenanceClient> | undefined;
   try {
-    await client.connect();
+    maintenance = createMaintenanceClient();
+    maintenance.client.on('error', () => controller.abort());
+    await maintenance.client.connect();
+  } catch {
+    await maintenance?.client.end().catch(() => undefined);
+    if (!controller.signal.aborted) {
+      const failed = recordMaintenanceConnectionFailure(now);
+      // Restic serializes repository maintenance while the source's session connection is down.
+      // This path only prunes unreferenced data and expired pending snapshots.
+      if (failed) await maintainAfterRun(repo, failed, controller.signal, false);
+    }
+    return;
+  }
+  const { client, url } = maintenance;
+  try {
+    if (controller.signal.aborted) return;
     if (!await tryLock(client, backupLock)) return;
-    const slot = pendingSlot(settingsRow(), now);
-    if (slot !== null) enqueue('scheduled', slot, now);
-    const job = activeRun();
-    if (job) await executeBackup(repo, job, client, config.connectionString, controller.signal);
+    // Imports can replace the run table, so hold the restore lock until the outcome is recorded.
+    if (!await tryLock(client, DATABASE_RESTORE_LOCK)) return;
+    const job = nextJob(now);
+    if (job) await executeBackup(repo, job, client, url, controller.signal);
   } finally {
     await client.end().catch(() => undefined);
   }

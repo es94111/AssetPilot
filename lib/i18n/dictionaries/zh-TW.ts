@@ -1097,6 +1097,7 @@ export const zhTW = {
         loading: "正在載入備份狀態…",
         requestFailed: "備份操作失敗，請查看容器日誌。",
         errors: {
+          database_connection_failed: "無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。",
           database_export_failed: "資料庫匯出失敗，請檢查維護連線及匯出權限。",
           app_data_read_failed: "無法完整讀取應用資料目錄。",
           attachment_missing: "新發現的附件原檔缺失，這次快照未列為成功。",

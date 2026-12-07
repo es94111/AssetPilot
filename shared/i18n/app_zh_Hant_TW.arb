@@ -2925,6 +2925,11 @@
     "description": "Web path: features.dataTransfer.restic.requestFailed",
     "x-webPath": "features.dataTransfer.restic.requestFailed"
   },
+  "featuresDataTransferResticErrorsDatabase_connection_failed": "無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。",
+  "@featuresDataTransferResticErrorsDatabase_connection_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.database_connection_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.database_connection_failed"
+  },
   "featuresDataTransferResticErrorsDatabase_export_failed": "資料庫匯出失敗，請檢查維護連線及匯出權限。",
   "@featuresDataTransferResticErrorsDatabase_export_failed": {
     "description": "Web path: features.dataTransfer.restic.errors.database_export_failed",

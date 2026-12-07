@@ -24,10 +24,19 @@ if (args.has('--normalize-flutter-dart')) {
   // Flutter SDK versions differ in the blank line between these generated imports.
   const importGap = /(^import 'package:intl\/intl\.dart' as intl;\r?\n)(?:[ \t]*\r?\n)+(?=import 'app_localizations\.dart';)/mu;
   for (const name of fs.readdirSync(MOBILE_FLUTTER_DIR)) {
-    if (!/^app_localizations_.+\.dart$/u.test(name)) continue;
+    if (name !== 'app_localizations.dart' && !/^app_localizations_.+\.dart$/u.test(name)) continue;
     const file = path.join(MOBILE_FLUTTER_DIR, name);
     const content = fs.readFileSync(file, 'utf8');
-    const normalized = content.replace(importGap, '$1');
+    // Emit the individual delegates so the generated file works on older Flutter SDKs too.
+    const normalized = name === 'app_localizations.dart'
+      ? content
+        .replace('  /// GlobalMaterialLocalizations.delegates.', '  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,\n  /// and GlobalWidgetsLocalizations.delegate.')
+        .replace('        ...GlobalMaterialLocalizations.delegates,', [
+          '        GlobalMaterialLocalizations.delegate,',
+          '        GlobalCupertinoLocalizations.delegate,',
+          '        GlobalWidgetsLocalizations.delegate,',
+        ].join('\n'))
+      : content.replace(importGap, '$1');
     if (normalized !== content) fs.writeFileSync(file, normalized);
   }
   process.exit(0);

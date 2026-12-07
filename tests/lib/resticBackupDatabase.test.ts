@@ -81,6 +81,10 @@ test('Restic admin, scheduled backup, failure recovery and isolated PostgreSQL r
   const owner = token('restic-owner', true, 'super');
   const viewer = token('restic-viewer', true, 'readonly');
   const member = token('restic-member', false, 'super');
+  db.run(`INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id)
+    VALUES ('personal:restic-owner', 'Fixture ledger', 'restic-owner', 'restic-owner')`);
+  db.run(`INSERT INTO transactions (id, user_id, type, amount, currency, date)
+    VALUES ('fixture-tx', 'restic-owner', 'expense', 197, 'TWD', '2026-01-01')`);
   function request(method: string, auth = owner, body?: object) {
     return new NextRequest(`${process.env.APP_URL}/api/database/restic`, { method, headers: {
       cookie: auth ? `authToken=${auth}` : '', origin: process.env.APP_URL!, 'Content-Type': 'application/json',
@@ -176,23 +180,31 @@ test('Restic admin, scheduled backup, failure recovery and isolated PostgreSQL r
   writeFileSync(restoreList, contents.stdout.split('\n').filter(line => !/^\d+; \d+ \d+ SCHEMA - public(?: |$)/.test(line)).join('\n'));
   const restore = spawnSync('pg_restore', ['--no-owner', '--no-privileges', '--exit-on-error', '--single-transaction', '--use-list', restoreList, '--dbname', restoreUrl, dump], { encoding: 'utf8' });
   assert.equal(restore.status, 0, restore.stderr);
-  assert.equal((await restored.query('SELECT id FROM transaction_attachments ORDER BY id')).rowCount, 3);
+  const ledger = await restored.query(`SELECT l.name, t.amount::text AS amount, t.currency, COUNT(a.id)::int AS attachments
+    FROM financial_ledgers l JOIN transactions t ON t.user_id = l.data_owner_id
+    JOIN transaction_attachments a ON a.transaction_id = t.id
+    GROUP BY l.name, t.amount, t.currency`);
+  assert.deepEqual(ledger.rows, [{ name: 'Fixture ledger', amount: '197', currency: 'TWD', attachments: 3 }]);
+  const decryptScript = path.join(root, 'decrypt-restored-photo.mjs');
+  writeFileSync(decryptScript, `
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    import { initDB, getDB } from ${JSON.stringify(new URL('../../lib/db.ts', import.meta.url).href)};
+    import { decryptPhoto } from ${JSON.stringify(new URL('../../lib/photoCrypto.ts', import.meta.url).href)};
+    await initDB();
+    try {
+      for (const photo of process.argv.slice(2)) {
+        assert.equal(decryptPhoto('restic-owner', readFileSync(photo)).toString(), 'synthetic encrypted photograph');
+      }
+    } finally { await getDB().close(); }
+  `);
   const isolatedPhoto = spawnSync(process.execPath, [
-    '--experimental-transform-types', '--import', './tests/setup/register.mjs', '--input-type=module', '-e', `
-      import assert from 'node:assert/strict';
-      import { readFileSync } from 'node:fs';
-      import { initDB, getDB } from './lib/db.ts';
-      import { decryptPhoto } from './lib/photoCrypto.ts';
-      await initDB();
-      try {
-        assert.equal(decryptPhoto('restic-owner', readFileSync(process.env.RESTORED_PHOTO)).toString(), 'synthetic encrypted photograph');
-      } finally { getDB().close(); }
-    `,
-  ], { encoding: 'utf8', env: {
+    '--experimental-transform-types', '--import', './tests/setup/register.mjs',
+    decryptScript, path.join(bundle, photo.file), path.join(bundle, s3Photo.file),
+  ], { encoding: 'utf8', timeout: 30_000, env: {
     NODE_ENV: 'test', PATH: process.env.PATH, ...runtimeEnvironment,
     DATABASE_URL: restoreUrl, DIRECT_URL: restoreUrl, ENV_PATH: path.join(bundle, 'data', '.env'),
-    RESTORED_PHOTO: path.join(bundle, photo.file),
   } });
-  assert.equal(isolatedPhoto.status, 0, isolatedPhoto.stderr);
+  assert.equal(isolatedPhoto.status, 0, isolatedPhoto.stderr || isolatedPhoto.error?.message || String(isolatedPhoto.signal));
   cli('check', '--read-data');
 });

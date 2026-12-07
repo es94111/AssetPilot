@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPassphrase';
 import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
+import ResticBackupPanel from './ResticBackupPanel';
 import {
   KawaiiCoinBadge,
   KawaiiDividendCoinIcon,
@@ -715,6 +716,8 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
           {dbStatus && <div role="status" className="break-all rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text)]">{dbStatus}</div>}
         </section>
       )}
+
+      {user?.isSuperAdmin && <ResticBackupPanel />}
 
       {user?.isAdmin && (
         <section className="kawaii-sticker p-5 space-y-4">

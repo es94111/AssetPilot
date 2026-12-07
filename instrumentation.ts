@@ -52,5 +52,8 @@ export async function register() {
     void import('./lib/webPushEvents')
       .then(({ startWebPushScheduler }) => startWebPushScheduler())
       .catch((error) => console.error('[web-push] scheduler startup failed', error));
+    void import('./lib/resticBackupScheduler')
+      .then(({ startResticBackupScheduler }) => startResticBackupScheduler())
+      .catch(() => console.error('[restic-backup] scheduler startup failed'));
   }
 }

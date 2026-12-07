@@ -57,6 +57,8 @@ done
 curl --fail --silent --show-error "$url/api/health" >/dev/null
 docker exec "$db" psql -v ON_ERROR_STOP=1 -U assetpilot -d assetpilot \
   -c 'SELECT count(*) FROM transactions;' >/dev/null
+docker exec "$app" restic version | grep -F 'restic 0.20.0'
+docker exec "$app" pg_dump --version | grep -F 'pg_dump (PostgreSQL) 17.'
 docker exec "$app" node -e '
   const assert = require("node:assert/strict");
   const fs = require("node:fs");

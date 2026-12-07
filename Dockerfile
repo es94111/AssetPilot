@@ -4,6 +4,36 @@
 FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node-build
 FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:92f18a7d6956f570a5ebe603c65a7d44ed936f25bed1e392456fbeb74a5ab53a AS node-runtime
 
+# MUST-1、MUST-4、MUST-11：備份功能只攜帶經驗證的 Restic、pg_dump 和必要函式庫。
+FROM node-build AS backup-tools
+ARG TARGETARCH
+# MUST-3、MUST-13：工具及套件索引留在建置階段。
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends bzip2 ca-certificates curl patchelf postgresql-client-17; \
+    rm -rf /var/lib/apt/lists/*; \
+    case "$TARGETARCH" in \
+      amd64) checksum=0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7 ;; \
+      arm64) checksum=1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef ;; \
+      *) exit 1 ;; \
+    esac; \
+    mkdir -p /backup-tools/bin /backup-tools/lib; \
+    curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 \
+      "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_${TARGETARCH}.bz2" -o /tmp/restic.bz2; \
+    printf '%s  %s\n' "$checksum" /tmp/restic.bz2 | sha256sum --check; \
+    bzip2 -dc /tmp/restic.bz2 > /backup-tools/bin/restic; \
+    chmod 0755 /backup-tools/bin/restic; \
+    rm /tmp/restic.bz2; \
+    cp /usr/lib/postgresql/17/bin/pg_dump /backup-tools/bin/pg_dump; \
+    ldd /backup-tools/bin/pg_dump > /tmp/pg-dump-libraries; \
+    awk '/=> \// { print $1, $3 }' /tmp/pg-dump-libraries | while read -r name library; do \
+      case "$name" in libc.so.*|libm.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*) continue ;; esac; \
+      cp -L "$library" "/backup-tools/lib/$name"; \
+    done; \
+    rm /tmp/pg-dump-libraries; \
+    patchelf --force-rpath --set-rpath '$ORIGIN/../lib/assetpilot-backup' /backup-tools/bin/pg_dump; \
+    /backup-tools/bin/restic version
+
 # MUST-12、MUST-14、MUST-15：原始碼改動不會重跑 npm ci。
 FROM node-build AS deps
 WORKDIR /app
@@ -48,6 +78,7 @@ ENV NODE_ENV=production \
     HOME=/app/data \
     NEXT_TELEMETRY_DISABLED=1 \
     ENV_PATH=/app/data/.env \
+    ASSETPILOT_RESTIC_DATA_DIR=/app/data \
     SSL_PATH=/app/data/SSL \
     JWT_EXPIRES=7d \
     APP_JWT_EXPIRES=90d \
@@ -57,6 +88,8 @@ COPY --from=runtime-files /image-files/passwd /etc/passwd
 COPY --from=runtime-files /image-files/group /etc/group
 # Node 自帶 TLS 實作。基底提供 Node 與 Sharp 使用的 glibc、libstdc++ 與 CA 憑證。
 COPY --from=node-build /usr/local/bin/node /usr/local/bin/node
+COPY --from=backup-tools /backup-tools/bin/ /usr/local/bin/
+COPY --from=backup-tools /backup-tools/lib/ /usr/local/lib/assetpilot-backup/
 COPY --from=builder /app/build/standalone ./
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/build/static ./build/static

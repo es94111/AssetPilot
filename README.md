@@ -243,6 +243,8 @@ PostgreSQL 資料位於資料庫 volume。`assetpilot-data` 保存應用設定�
 
 換機還原時一併準備原有應用金鑰，交易照片檔案需另行備份。從 MEGA S4 取回檔案、伺服器回復副本位置和上傳限制請見[整庫備份與還原手冊](docs/key-rotation-runbooks.md#整庫備份與還原)。
 
+同一個設定頁也可啟用 [Restic 定期備份](docs/restic-backup.md)。它在 AssetPilot 容器內加密資料庫、應用資料與照片，存到 MEGA S4 的專用私有桶。預設每 6 小時備份，保留 14 天且至少保留 8 份成功快照。
+
 **映像檔資訊**：[`es94111/assetpilot`](https://hub.docker.com/r/es94111/assetpilot) — 支援 `linux/amd64` + `linux/arm64`，可用 `/api/health` 探測程序存活，以非 root 使用者執行。
 
 ---

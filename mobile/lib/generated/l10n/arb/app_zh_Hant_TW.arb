@@ -2799,6 +2799,207 @@
     "description": "Web path: features.dataTransfer.bundle.restoring",
     "x-webPath": "features.dataTransfer.bundle.restoring"
   },
+  "featuresDataTransferResticTitle": "Restic 定期備份",
+  "@featuresDataTransferResticTitle": {
+    "description": "Web path: features.dataTransfer.restic.title",
+    "x-webPath": "features.dataTransfer.restic.title"
+  },
+  "featuresDataTransferResticConfigurationNeeded": "請在部署環境設定 MEGA S4 專用備份庫與 Restic 密語。",
+  "@featuresDataTransferResticConfigurationNeeded": {
+    "description": "Web path: features.dataTransfer.restic.configurationNeeded",
+    "x-webPath": "features.dataTransfer.restic.configurationNeeded"
+  },
+  "featuresDataTransferResticLastResult": "上次執行",
+  "@featuresDataTransferResticLastResult": {
+    "description": "Web path: features.dataTransfer.restic.lastResult",
+    "x-webPath": "features.dataTransfer.restic.lastResult"
+  },
+  "featuresDataTransferResticLastSuccess": "最近成功快照",
+  "@featuresDataTransferResticLastSuccess": {
+    "description": "Web path: features.dataTransfer.restic.lastSuccess",
+    "x-webPath": "features.dataTransfer.restic.lastSuccess"
+  },
+  "featuresDataTransferResticNextRun": "下次執行（臺北時間）",
+  "@featuresDataTransferResticNextRun": {
+    "description": "Web path: features.dataTransfer.restic.nextRun",
+    "x-webPath": "features.dataTransfer.restic.nextRun"
+  },
+  "featuresDataTransferResticNone": "—",
+  "@featuresDataTransferResticNone": {
+    "description": "Web path: features.dataTransfer.restic.none",
+    "x-webPath": "features.dataTransfer.restic.none"
+  },
+  "featuresDataTransferResticStatusQueued": "等待執行",
+  "@featuresDataTransferResticStatusQueued": {
+    "description": "Web path: features.dataTransfer.restic.status.queued",
+    "x-webPath": "features.dataTransfer.restic.status.queued"
+  },
+  "featuresDataTransferResticStatusRunning": "備份中",
+  "@featuresDataTransferResticStatusRunning": {
+    "description": "Web path: features.dataTransfer.restic.status.running",
+    "x-webPath": "features.dataTransfer.restic.status.running"
+  },
+  "featuresDataTransferResticStatusSuccess": "成功",
+  "@featuresDataTransferResticStatusSuccess": {
+    "description": "Web path: features.dataTransfer.restic.status.success",
+    "x-webPath": "features.dataTransfer.restic.status.success"
+  },
+  "featuresDataTransferResticStatusFailed": "失敗",
+  "@featuresDataTransferResticStatusFailed": {
+    "description": "Web path: features.dataTransfer.restic.status.failed",
+    "x-webPath": "features.dataTransfer.restic.status.failed"
+  },
+  "featuresDataTransferResticEnabled": "啟用自動備份",
+  "@featuresDataTransferResticEnabled": {
+    "description": "Web path: features.dataTransfer.restic.enabled",
+    "x-webPath": "features.dataTransfer.restic.enabled"
+  },
+  "featuresDataTransferResticInterval": "備份頻率（臺北時間）",
+  "@featuresDataTransferResticInterval": {
+    "description": "Web path: features.dataTransfer.restic.interval",
+    "x-webPath": "features.dataTransfer.restic.interval"
+  },
+  "featuresDataTransferResticHours": "每 {count} 小時",
+  "@featuresDataTransferResticHours": {
+    "description": "Web path: features.dataTransfer.restic.hours",
+    "x-webPath": "features.dataTransfer.restic.hours",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferResticRetention": "保留天數",
+  "@featuresDataTransferResticRetention": {
+    "description": "Web path: features.dataTransfer.restic.retention",
+    "x-webPath": "features.dataTransfer.restic.retention"
+  },
+  "featuresDataTransferResticMinimum": "最低保留份數",
+  "@featuresDataTransferResticMinimum": {
+    "description": "Web path: features.dataTransfer.restic.minimum",
+    "x-webPath": "features.dataTransfer.restic.minimum"
+  },
+  "featuresDataTransferResticSave": "儲存備份條件",
+  "@featuresDataTransferResticSave": {
+    "description": "Web path: features.dataTransfer.restic.save",
+    "x-webPath": "features.dataTransfer.restic.save"
+  },
+  "featuresDataTransferResticSaved": "已儲存備份條件。",
+  "@featuresDataTransferResticSaved": {
+    "description": "Web path: features.dataTransfer.restic.saved",
+    "x-webPath": "features.dataTransfer.restic.saved"
+  },
+  "featuresDataTransferResticStart": "立即備份",
+  "@featuresDataTransferResticStart": {
+    "description": "Web path: features.dataTransfer.restic.start",
+    "x-webPath": "features.dataTransfer.restic.start"
+  },
+  "featuresDataTransferResticEnqueued": "已排入備份。",
+  "@featuresDataTransferResticEnqueued": {
+    "description": "Web path: features.dataTransfer.restic.enqueued",
+    "x-webPath": "features.dataTransfer.restic.enqueued"
+  },
+  "featuresDataTransferResticKnownGaps": "最近成功的快照有 {count} 筆已知歷史缺件，詳情已寫入備份清單。",
+  "@featuresDataTransferResticKnownGaps": {
+    "description": "Web path: features.dataTransfer.restic.knownGaps",
+    "x-webPath": "features.dataTransfer.restic.knownGaps",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferResticMaintenanceFailed": "快照已備份，清理或檢查備份庫時發生錯誤。",
+  "@featuresDataTransferResticMaintenanceFailed": {
+    "description": "Web path: features.dataTransfer.restic.maintenanceFailed",
+    "x-webPath": "features.dataTransfer.restic.maintenanceFailed"
+  },
+  "featuresDataTransferResticLoadFailed": "無法取得 Restic 備份狀態。",
+  "@featuresDataTransferResticLoadFailed": {
+    "description": "Web path: features.dataTransfer.restic.loadFailed",
+    "x-webPath": "features.dataTransfer.restic.loadFailed"
+  },
+  "featuresDataTransferResticLoading": "正在載入備份狀態…",
+  "@featuresDataTransferResticLoading": {
+    "description": "Web path: features.dataTransfer.restic.loading",
+    "x-webPath": "features.dataTransfer.restic.loading"
+  },
+  "featuresDataTransferResticRequestFailed": "備份操作失敗，請查看容器日誌。",
+  "@featuresDataTransferResticRequestFailed": {
+    "description": "Web path: features.dataTransfer.restic.requestFailed",
+    "x-webPath": "features.dataTransfer.restic.requestFailed"
+  },
+  "featuresDataTransferResticErrorsDatabase_export_failed": "資料庫匯出失敗，請檢查維護連線及匯出權限。",
+  "@featuresDataTransferResticErrorsDatabase_export_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.database_export_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.database_export_failed"
+  },
+  "featuresDataTransferResticErrorsApp_data_read_failed": "無法完整讀取應用資料目錄。",
+  "@featuresDataTransferResticErrorsApp_data_read_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.app_data_read_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.app_data_read_failed"
+  },
+  "featuresDataTransferResticErrorsAttachment_missing": "新發現的附件原檔缺失，這次快照未列為成功。",
+  "@featuresDataTransferResticErrorsAttachment_missing": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_missing",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_missing"
+  },
+  "featuresDataTransferResticErrorsAttachment_read_failed": "無法讀取附件原檔，請檢查照片儲存設定。",
+  "@featuresDataTransferResticErrorsAttachment_read_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_read_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_read_failed"
+  },
+  "featuresDataTransferResticErrorsAttachment_size_changed": "附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。",
+  "@featuresDataTransferResticErrorsAttachment_size_changed": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_size_changed",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_size_changed"
+  },
+  "featuresDataTransferResticErrorsAttachment_decryption_failed": "新發現的照片無法解密，請檢查應用金鑰。",
+  "@featuresDataTransferResticErrorsAttachment_decryption_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_decryption_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_decryption_failed"
+  },
+  "featuresDataTransferResticErrorsInvalid_known_gaps": "已知歷史缺件的部署設定格式錯誤。",
+  "@featuresDataTransferResticErrorsInvalid_known_gaps": {
+    "description": "Web path: features.dataTransfer.restic.errors.invalid_known_gaps",
+    "x-webPath": "features.dataTransfer.restic.errors.invalid_known_gaps"
+  },
+  "featuresDataTransferResticErrorsRepository_unavailable": "無法完成 MEGA S4 備份庫操作。",
+  "@featuresDataTransferResticErrorsRepository_unavailable": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_unavailable",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_unavailable"
+  },
+  "featuresDataTransferResticErrorsRepository_locked": "備份庫正被其他工作鎖定。",
+  "@featuresDataTransferResticErrorsRepository_locked": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_locked",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_locked"
+  },
+  "featuresDataTransferResticErrorsRepository_credentials_invalid": "備份庫密語不正確。",
+  "@featuresDataTransferResticErrorsRepository_credentials_invalid": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_credentials_invalid",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_credentials_invalid"
+  },
+  "featuresDataTransferResticErrorsRepository_not_initialized": "MEGA S4 的 Restic 備份庫尚未初始化。",
+  "@featuresDataTransferResticErrorsRepository_not_initialized": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_not_initialized",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_not_initialized"
+  },
+  "featuresDataTransferResticErrorsRestic_unavailable": "執行環境缺少 Restic。",
+  "@featuresDataTransferResticErrorsRestic_unavailable": {
+    "description": "Web path: features.dataTransfer.restic.errors.restic_unavailable",
+    "x-webPath": "features.dataTransfer.restic.errors.restic_unavailable"
+  },
+  "featuresDataTransferResticErrorsSnapshot_incomplete": "Restic 建立的快照不完整。",
+  "@featuresDataTransferResticErrorsSnapshot_incomplete": {
+    "description": "Web path: features.dataTransfer.restic.errors.snapshot_incomplete",
+    "x-webPath": "features.dataTransfer.restic.errors.snapshot_incomplete"
+  },
+  "featuresDataTransferResticErrorsSnapshot_verification_failed": "MEGA S4 上的快照或清單驗證失敗。",
+  "@featuresDataTransferResticErrorsSnapshot_verification_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.snapshot_verification_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.snapshot_verification_failed"
+  },
+  "featuresDataTransferResticErrorsRestore_in_progress": "資料庫正在還原，請等還原完成後再備份。",
+  "@featuresDataTransferResticErrorsRestore_in_progress": {
+    "description": "Web path: features.dataTransfer.restic.errors.restore_in_progress",
+    "x-webPath": "features.dataTransfer.restic.errors.restore_in_progress"
+  },
   "featuresDataTransferDatabaseTitle": "資料庫加密備份／還原",
   "@featuresDataTransferDatabaseTitle": {
     "description": "Web path: features.dataTransfer.database.title",

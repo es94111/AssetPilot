@@ -1725,6 +1725,144 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresDataTransferBundleRestoring => '還原中...';
 
   @override
+  String get featuresDataTransferResticTitle => 'Restic 定期備份';
+
+  @override
+  String get featuresDataTransferResticConfigurationNeeded =>
+      '請在部署環境設定 MEGA S4 專用備份庫與 Restic 密語。';
+
+  @override
+  String get featuresDataTransferResticLastResult => '上次執行';
+
+  @override
+  String get featuresDataTransferResticLastSuccess => '最近成功快照';
+
+  @override
+  String get featuresDataTransferResticNextRun => '下次執行（臺北時間）';
+
+  @override
+  String get featuresDataTransferResticNone => '—';
+
+  @override
+  String get featuresDataTransferResticStatusQueued => '等待執行';
+
+  @override
+  String get featuresDataTransferResticStatusRunning => '備份中';
+
+  @override
+  String get featuresDataTransferResticStatusSuccess => '成功';
+
+  @override
+  String get featuresDataTransferResticStatusFailed => '失敗';
+
+  @override
+  String get featuresDataTransferResticEnabled => '啟用自動備份';
+
+  @override
+  String get featuresDataTransferResticInterval => '備份頻率（臺北時間）';
+
+  @override
+  String featuresDataTransferResticHours(Object count) {
+    return '每 $count 小時';
+  }
+
+  @override
+  String get featuresDataTransferResticRetention => '保留天數';
+
+  @override
+  String get featuresDataTransferResticMinimum => '最低保留份數';
+
+  @override
+  String get featuresDataTransferResticSave => '儲存備份條件';
+
+  @override
+  String get featuresDataTransferResticSaved => '已儲存備份條件。';
+
+  @override
+  String get featuresDataTransferResticStart => '立即備份';
+
+  @override
+  String get featuresDataTransferResticEnqueued => '已排入備份。';
+
+  @override
+  String featuresDataTransferResticKnownGaps(Object count) {
+    return '最近成功的快照有 $count 筆已知歷史缺件，詳情已寫入備份清單。';
+  }
+
+  @override
+  String get featuresDataTransferResticMaintenanceFailed =>
+      '快照已備份，清理或檢查備份庫時發生錯誤。';
+
+  @override
+  String get featuresDataTransferResticLoadFailed => '無法取得 Restic 備份狀態。';
+
+  @override
+  String get featuresDataTransferResticLoading => '正在載入備份狀態…';
+
+  @override
+  String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_export_failed =>
+      '資料庫匯出失敗，請檢查維護連線及匯出權限。';
+
+  @override
+  String get featuresDataTransferResticErrorsApp_data_read_failed =>
+      '無法完整讀取應用資料目錄。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_missing =>
+      '新發現的附件原檔缺失，這次快照未列為成功。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_read_failed =>
+      '無法讀取附件原檔，請檢查照片儲存設定。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_size_changed =>
+      '附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed =>
+      '新發現的照片無法解密，請檢查應用金鑰。';
+
+  @override
+  String get featuresDataTransferResticErrorsInvalid_known_gaps =>
+      '已知歷史缺件的部署設定格式錯誤。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_unavailable =>
+      '無法完成 MEGA S4 備份庫操作。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_locked =>
+      '備份庫正被其他工作鎖定。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid =>
+      '備份庫密語不正確。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_not_initialized =>
+      'MEGA S4 的 Restic 備份庫尚未初始化。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestic_unavailable =>
+      '執行環境缺少 Restic。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_incomplete =>
+      'Restic 建立的快照不完整。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed =>
+      'MEGA S4 上的快照或清單驗證失敗。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestore_in_progress =>
+      '資料庫正在還原，請等還原完成後再備份。';
+
+  @override
   String get featuresDataTransferDatabaseTitle => '資料庫加密備份／還原';
 
   @override
@@ -8533,6 +8671,144 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresDataTransferBundleRestoring => '還原中...';
+
+  @override
+  String get featuresDataTransferResticTitle => 'Restic 定期備份';
+
+  @override
+  String get featuresDataTransferResticConfigurationNeeded =>
+      '請在部署環境設定 MEGA S4 專用備份庫與 Restic 密語。';
+
+  @override
+  String get featuresDataTransferResticLastResult => '上次執行';
+
+  @override
+  String get featuresDataTransferResticLastSuccess => '最近成功快照';
+
+  @override
+  String get featuresDataTransferResticNextRun => '下次執行（臺北時間）';
+
+  @override
+  String get featuresDataTransferResticNone => '—';
+
+  @override
+  String get featuresDataTransferResticStatusQueued => '等待執行';
+
+  @override
+  String get featuresDataTransferResticStatusRunning => '備份中';
+
+  @override
+  String get featuresDataTransferResticStatusSuccess => '成功';
+
+  @override
+  String get featuresDataTransferResticStatusFailed => '失敗';
+
+  @override
+  String get featuresDataTransferResticEnabled => '啟用自動備份';
+
+  @override
+  String get featuresDataTransferResticInterval => '備份頻率（臺北時間）';
+
+  @override
+  String featuresDataTransferResticHours(Object count) {
+    return '每 $count 小時';
+  }
+
+  @override
+  String get featuresDataTransferResticRetention => '保留天數';
+
+  @override
+  String get featuresDataTransferResticMinimum => '最低保留份數';
+
+  @override
+  String get featuresDataTransferResticSave => '儲存備份條件';
+
+  @override
+  String get featuresDataTransferResticSaved => '已儲存備份條件。';
+
+  @override
+  String get featuresDataTransferResticStart => '立即備份';
+
+  @override
+  String get featuresDataTransferResticEnqueued => '已排入備份。';
+
+  @override
+  String featuresDataTransferResticKnownGaps(Object count) {
+    return '最近成功的快照有 $count 筆已知歷史缺件，詳情已寫入備份清單。';
+  }
+
+  @override
+  String get featuresDataTransferResticMaintenanceFailed =>
+      '快照已備份，清理或檢查備份庫時發生錯誤。';
+
+  @override
+  String get featuresDataTransferResticLoadFailed => '無法取得 Restic 備份狀態。';
+
+  @override
+  String get featuresDataTransferResticLoading => '正在載入備份狀態…';
+
+  @override
+  String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_export_failed =>
+      '資料庫匯出失敗，請檢查維護連線及匯出權限。';
+
+  @override
+  String get featuresDataTransferResticErrorsApp_data_read_failed =>
+      '無法完整讀取應用資料目錄。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_missing =>
+      '新發現的附件原檔缺失，這次快照未列為成功。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_read_failed =>
+      '無法讀取附件原檔，請檢查照片儲存設定。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_size_changed =>
+      '附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed =>
+      '新發現的照片無法解密，請檢查應用金鑰。';
+
+  @override
+  String get featuresDataTransferResticErrorsInvalid_known_gaps =>
+      '已知歷史缺件的部署設定格式錯誤。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_unavailable =>
+      '無法完成 MEGA S4 備份庫操作。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_locked =>
+      '備份庫正被其他工作鎖定。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid =>
+      '備份庫密語不正確。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_not_initialized =>
+      'MEGA S4 的 Restic 備份庫尚未初始化。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestic_unavailable =>
+      '執行環境缺少 Restic。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_incomplete =>
+      'Restic 建立的快照不完整。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed =>
+      'MEGA S4 上的快照或清單驗證失敗。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestore_in_progress =>
+      '資料庫正在還原，請等還原完成後再備份。';
 
   @override
   String get featuresDataTransferDatabaseTitle => '資料庫加密備份／還原';

@@ -1,6 +1,22 @@
 {
-  "currentVersion": "6.8.1",
+  "currentVersion": "6.9.0",
   "releases": [
+    {
+      "version": "6.9.0",
+      "date": "2026-12-07",
+      "title": "內建 Restic 定期加密備份",
+      "type": "new",
+      "changes": [
+        {
+          "tag": "new",
+          "text": "超級管理員可在資料匯出匯入頁開啟定期備份、調整保存條件，並查看或立即執行備份。"
+        },
+        {
+          "tag": "new",
+          "text": "Restic 可將資料庫、應用資料與交易照片加密後備份到 MEGA S4，每六小時一次，預設保留最近十四天且至少八份快照。"
+        }
+      ]
+    },
     {
       "version": "6.8.1",
       "date": "2026-12-02",

@@ -7,6 +7,7 @@ import {
   getS3Config,
   getS3ConfigStatus,
   getS3Object,
+  isMegaS4Endpoint,
   joinS3Key,
   putS3Object,
 } from "./s3Storage";
@@ -665,35 +666,49 @@ export async function encryptExistingPhotos(): Promise<EncryptExistingPhotosResu
   return result;
 }
 
-export async function readTransactionAttachment(
+export async function readStoredTransactionAttachment(
   row: TransactionAttachmentRow,
-): Promise<{ body: Buffer; mimeType: string; filename: string }> {
+  verifySource = false,
+): Promise<{ body: Buffer; mimeType: string; location?: { bucket: string; endpoint: string } }> {
   if (row.storage === "local") {
     const root = uploadsRoot();
     const target = resolveWithin(root, row.local_path || "");
-    const stored = await fs.promises.readFile(target);
+    const source = verifySource
+      ? resolveWithin(await fs.promises.realpath(root), await fs.promises.realpath(target))
+      : target;
     return {
-      body: decryptPhoto(row.user_id, stored),
+      body: await fs.promises.readFile(source),
       mimeType: row.mime_type || "application/octet-stream",
-      filename: row.filename || "photo",
     };
   }
 
   if (row.storage === "s3") {
     const config = getPhotoS3Config();
+    const endpointMatches = !row.endpoint || row.endpoint.replace(/\/$/, '') === config.endpoint ||
+      (isMegaS4Endpoint(row.endpoint) && isMegaS4Endpoint(config.endpoint));
+    if (verifySource && ((row.bucket && row.bucket !== config.bucket) || !endpointMatches)) {
+      throw new Error("照片儲存位置和目前設定不一致");
+    }
     const response = await getS3Object(config, row.object_key || "");
-    const stored = Buffer.from(await response.arrayBuffer());
     return {
-      body: decryptPhoto(row.user_id, stored),
-      mimeType:
-        row.mime_type ||
-        response.headers.get("content-type") ||
-        "application/octet-stream",
-      filename: row.filename || "photo",
+      body: Buffer.from(await response.arrayBuffer()),
+      mimeType: row.mime_type || response.headers.get("content-type") || "application/octet-stream",
+      location: { bucket: config.bucket, endpoint: config.endpoint },
     };
   }
 
   throw new Error("照片儲存位置無效");
+}
+
+export async function readTransactionAttachment(
+  row: TransactionAttachmentRow,
+): Promise<{ body: Buffer; mimeType: string; filename: string }> {
+  const stored = await readStoredTransactionAttachment(row);
+  return {
+    body: decryptPhoto(row.user_id, stored.body),
+    mimeType: stored.mimeType,
+    filename: row.filename || "photo",
+  };
 }
 
 export async function deleteTransactionAttachment(

@@ -4,7 +4,7 @@
 FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node-build
 FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:92f18a7d6956f570a5ebe603c65a7d44ed936f25bed1e392456fbeb74a5ab53a AS node-runtime
 
-# MUST-1、MUST-4、MUST-11：備份功能只攜帶經驗證的 Restic、pg_dump 和必要函式庫。
+# MUST-1、MUST-4、MUST-11：備份功能只攜帶 Restic、匯出與還原工具及必要函式庫。
 FROM node-build AS backup-tools
 ARG TARGETARCH
 # MUST-3、MUST-13：工具及套件索引留在建置階段。
@@ -24,14 +24,16 @@ RUN set -eu; \
     bzip2 -dc /tmp/restic.bz2 > /backup-tools/bin/restic; \
     chmod 0755 /backup-tools/bin/restic; \
     rm /tmp/restic.bz2; \
-    cp /usr/lib/postgresql/17/bin/pg_dump /backup-tools/bin/pg_dump; \
-    ldd /backup-tools/bin/pg_dump > /tmp/pg-dump-libraries; \
-    awk '/=> \// { print $1, $3 }' /tmp/pg-dump-libraries | while read -r name library; do \
+    cp /usr/lib/postgresql/17/bin/pg_dump /usr/lib/postgresql/17/bin/pg_restore /backup-tools/bin/; \
+    ldd /backup-tools/bin/pg_dump /backup-tools/bin/pg_restore > /tmp/backup-libraries; \
+    awk '/=> \// && !seen[$1]++ { print $1, $3 }' /tmp/backup-libraries | while read -r name library; do \
       case "$name" in libc.so.*|libm.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*) continue ;; esac; \
       cp -L "$library" "/backup-tools/lib/$name"; \
     done; \
-    rm /tmp/pg-dump-libraries; \
-    patchelf --force-rpath --set-rpath '$ORIGIN/../lib/assetpilot-backup' /backup-tools/bin/pg_dump; \
+    rm /tmp/backup-libraries; \
+    for tool in pg_dump pg_restore; do \
+      patchelf --force-rpath --set-rpath '$ORIGIN/../lib/assetpilot-backup' "/backup-tools/bin/$tool"; \
+    done; \
     /backup-tools/bin/restic version
 
 # MUST-12、MUST-14、MUST-15：原始碼改動不會重跑 npm ci。

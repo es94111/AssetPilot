@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/apiHelpers';
 import { writeOperationAudit } from '@/lib/auditHelpers';
 import { getRequestIpFromHeaders } from '@/lib/loginHelpers';
 import { encryptExistingPhotos } from '@/lib/transactionAttachments';
+import { withDatabaseRestoreLock } from '@/lib/databaseBackups';
+import { BackupInputError } from '@/lib/backupRequests';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -20,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   try {
-    const result = await encryptExistingPhotos();
+    const result = await withDatabaseRestoreLock(encryptExistingPhotos);
     if (!result.enabled) {
       return NextResponse.json(
         { error: '尚未設定 PHOTO_MASTER_KEY，無法加密照片', ...result },
@@ -43,6 +45,9 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json(result);
   } catch (e) {
+    if (e instanceof BackupInputError && e.code === 'restore_in_progress') {
+      return NextResponse.json({ error: '資料庫備份、還原或照片維護中，請稍後再試。' }, { status: 409 });
+    }
     writeOperationAudit({
       userId: auth.userId,
       role: 'admin',

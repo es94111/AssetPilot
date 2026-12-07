@@ -3347,6 +3347,246 @@ abstract class AppLocalizations {
   /// **'還原中...'**
   String get featuresDataTransferBundleRestoring;
 
+  /// Web path: features.dataTransfer.restic.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Restic 定期備份'**
+  String get featuresDataTransferResticTitle;
+
+  /// Web path: features.dataTransfer.restic.configurationNeeded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請在部署環境設定 MEGA S4 專用備份庫與 Restic 密語。'**
+  String get featuresDataTransferResticConfigurationNeeded;
+
+  /// Web path: features.dataTransfer.restic.lastResult
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次執行'**
+  String get featuresDataTransferResticLastResult;
+
+  /// Web path: features.dataTransfer.restic.lastSuccess
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近成功快照'**
+  String get featuresDataTransferResticLastSuccess;
+
+  /// Web path: features.dataTransfer.restic.nextRun
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下次執行（臺北時間）'**
+  String get featuresDataTransferResticNextRun;
+
+  /// Web path: features.dataTransfer.restic.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'—'**
+  String get featuresDataTransferResticNone;
+
+  /// Web path: features.dataTransfer.restic.status.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等待執行'**
+  String get featuresDataTransferResticStatusQueued;
+
+  /// Web path: features.dataTransfer.restic.status.running
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份中'**
+  String get featuresDataTransferResticStatusRunning;
+
+  /// Web path: features.dataTransfer.restic.status.success
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'成功'**
+  String get featuresDataTransferResticStatusSuccess;
+
+  /// Web path: features.dataTransfer.restic.status.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗'**
+  String get featuresDataTransferResticStatusFailed;
+
+  /// Web path: features.dataTransfer.restic.enabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用自動備份'**
+  String get featuresDataTransferResticEnabled;
+
+  /// Web path: features.dataTransfer.restic.interval
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份頻率（臺北時間）'**
+  String get featuresDataTransferResticInterval;
+
+  /// Web path: features.dataTransfer.restic.hours
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {count} 小時'**
+  String featuresDataTransferResticHours(Object count);
+
+  /// Web path: features.dataTransfer.restic.retention
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留天數'**
+  String get featuresDataTransferResticRetention;
+
+  /// Web path: features.dataTransfer.restic.minimum
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最低保留份數'**
+  String get featuresDataTransferResticMinimum;
+
+  /// Web path: features.dataTransfer.restic.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存備份條件'**
+  String get featuresDataTransferResticSave;
+
+  /// Web path: features.dataTransfer.restic.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已儲存備份條件。'**
+  String get featuresDataTransferResticSaved;
+
+  /// Web path: features.dataTransfer.restic.start
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'立即備份'**
+  String get featuresDataTransferResticStart;
+
+  /// Web path: features.dataTransfer.restic.enqueued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已排入備份。'**
+  String get featuresDataTransferResticEnqueued;
+
+  /// Web path: features.dataTransfer.restic.knownGaps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近成功的快照有 {count} 筆已知歷史缺件，詳情已寫入備份清單。'**
+  String featuresDataTransferResticKnownGaps(Object count);
+
+  /// Web path: features.dataTransfer.restic.maintenanceFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快照已備份，清理或檢查備份庫時發生錯誤。'**
+  String get featuresDataTransferResticMaintenanceFailed;
+
+  /// Web path: features.dataTransfer.restic.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法取得 Restic 備份狀態。'**
+  String get featuresDataTransferResticLoadFailed;
+
+  /// Web path: features.dataTransfer.restic.loading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在載入備份狀態…'**
+  String get featuresDataTransferResticLoading;
+
+  /// Web path: features.dataTransfer.restic.requestFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份操作失敗，請查看容器日誌。'**
+  String get featuresDataTransferResticRequestFailed;
+
+  /// Web path: features.dataTransfer.restic.errors.database_connection_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。'**
+  String get featuresDataTransferResticErrorsDatabase_connection_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.database_export_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫匯出失敗，請檢查維護連線及匯出權限。'**
+  String get featuresDataTransferResticErrorsDatabase_export_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.app_data_read_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法完整讀取應用資料目錄。'**
+  String get featuresDataTransferResticErrorsApp_data_read_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發現的附件原檔缺失，這次快照未列為成功。'**
+  String get featuresDataTransferResticErrorsAttachment_missing;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_read_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法讀取附件原檔，請檢查照片儲存設定。'**
+  String get featuresDataTransferResticErrorsAttachment_read_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_size_changed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。'**
+  String get featuresDataTransferResticErrorsAttachment_size_changed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_decryption_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發現的照片無法解密，請檢查應用金鑰。'**
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.invalid_known_gaps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已知歷史缺件的部署設定格式錯誤。'**
+  String get featuresDataTransferResticErrorsInvalid_known_gaps;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_unavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法完成 MEGA S4 備份庫操作。'**
+  String get featuresDataTransferResticErrorsRepository_unavailable;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_locked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份庫正被其他工作鎖定。'**
+  String get featuresDataTransferResticErrorsRepository_locked;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_credentials_invalid
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份庫密語不正確。'**
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_not_initialized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 的 Restic 備份庫尚未初始化。'**
+  String get featuresDataTransferResticErrorsRepository_not_initialized;
+
+  /// Web path: features.dataTransfer.restic.errors.restic_unavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'執行環境缺少 Restic。'**
+  String get featuresDataTransferResticErrorsRestic_unavailable;
+
+  /// Web path: features.dataTransfer.restic.errors.snapshot_incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Restic 建立的快照不完整。'**
+  String get featuresDataTransferResticErrorsSnapshot_incomplete;
+
+  /// Web path: features.dataTransfer.restic.errors.snapshot_verification_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 上的快照或清單驗證失敗。'**
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.restore_in_progress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫正在還原，請等還原完成後再備份。'**
+  String get featuresDataTransferResticErrorsRestore_in_progress;
+
   /// Web path: features.dataTransfer.database.title
   ///
   /// In zh_Hant_TW, this message translates to:

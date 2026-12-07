@@ -29,6 +29,10 @@ export interface S3ObjectResult {
   byteSize: number;
 }
 
+export function isMegaS4Endpoint(endpoint: string): boolean {
+  return /^https:\/\/s3\.[a-z0-9-]+\.(?:megas4\.com|s4\.mega\.io)\/?$/i.test(endpoint);
+}
+
 const SERVICE = 's3';
 const EMPTY_HASH = crypto.createHash('sha256').update('').digest('hex');
 
@@ -353,13 +357,19 @@ export async function putS3Object(config: S3StorageConfig, key: string, body: Bu
   };
 }
 
+export class S3ObjectReadError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 export async function getS3Object(config: S3StorageConfig, key: string): Promise<Response> {
   await assertSafeS3Endpoint(config.endpoint);
   const signed = signedHeadersFor('GET', config, key, null);
   const response = await safeS3Fetch(signed.url, { method: 'GET', headers: signed.headers });
   if (!response.ok) {
     const details = await response.text().catch(() => '');
-    throw new Error(formatS3Error('S3 讀取', response.status, response.statusText, details));
+    throw new S3ObjectReadError(response.status, formatS3Error('S3 讀取', response.status, response.statusText, details));
   }
   return readBoundedResponse(response);
 }

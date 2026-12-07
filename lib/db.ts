@@ -428,6 +428,31 @@ async function _runMigrations(db: DatabaseLike): Promise<void> {
     updated_by TEXT DEFAULT ''
   )`);
 
+  db.run(`CREATE TABLE IF NOT EXISTS restic_backup_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    interval_hours INTEGER NOT NULL DEFAULT 6 CHECK (interval_hours IN (1, 2, 3, 4, 6, 8, 12, 24)),
+    retention_days INTEGER NOT NULL DEFAULT 14 CHECK (retention_days BETWEEN 1 AND 3650),
+    minimum_snapshots INTEGER NOT NULL DEFAULT 8 CHECK (minimum_snapshots BETWEEN 8 AND 10000),
+    schedule_started_at BIGINT NOT NULL DEFAULT 0,
+    last_pruned_at BIGINT NOT NULL DEFAULT 0
+  )`);
+  db.run('INSERT INTO restic_backup_settings (id) VALUES (1) ON CONFLICT DO NOTHING');
+  db.run(`CREATE TABLE IF NOT EXISTS restic_backup_runs (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL CHECK (source IN ('manual', 'scheduled')),
+    scheduled_for BIGINT UNIQUE,
+    status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'success', 'failed')),
+    requested_at BIGINT NOT NULL,
+    started_at BIGINT,
+    finished_at BIGINT,
+    snapshot_id TEXT,
+    known_gaps INTEGER NOT NULL DEFAULT 0,
+    error_code TEXT,
+    maintenance_error BOOLEAN NOT NULL DEFAULT FALSE
+  )`);
+  db.run("CREATE UNIQUE INDEX IF NOT EXISTS idx_restic_backup_one_active ON restic_backup_runs ((1)) WHERE status IN ('queued', 'running')");
+
   // Root-KEK-backed application key ring. The database stores only KEK-wrapped keys;
   // keyring_control.enabled is the durable fail-closed marker for partially configured replicas.
   db.run(`CREATE TABLE IF NOT EXISTS keyring_control (

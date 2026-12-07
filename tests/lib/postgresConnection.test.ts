@@ -3,8 +3,10 @@
 // 解析、TLS 預設、pool 上限與 DIRECT_URL 維護連線解析。
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Client } from 'pg';
 import {
   buildPgConnectionConfig,
+  buildPgDumpEnvironment,
   buildPgMaintenanceConfig,
   parsePostgresUrl,
   resolveMaintenanceConnectionString,
@@ -59,6 +61,11 @@ test('Supabase session pooler and direct host are detected without a pool cap', 
   const direct = parsePostgresUrl(DIRECT_URL);
   assert.equal(direct.isSupabase, true);
   assert.equal(direct.isPooler, false);
+
+  const overridden = parsePostgresUrl(`${SESSION_POOLER_URL}?port=5432&port=6543`, {});
+  assert.equal(overridden.isTransactionPooler, true);
+  assert.equal(buildPgConnectionConfig(`${LOCAL_URL}?host=aws.pooler.supabase.com`, {}).connectionString,
+    `${LOCAL_URL}?host=aws.pooler.supabase.com&sslmode=require`);
 });
 
 test('pgbouncer parameter is stripped and an explicit sslmode is respected', () => {
@@ -128,4 +135,33 @@ test('empty and unparseable inputs pass through without throwing', () => {
   assert.equal(weird.connectionString, 'not a url at all');
   assert.equal(weird.isSupabase, false);
   assert.equal(buildPgConnectionConfig(undefined, {}).connectionString, undefined);
+});
+
+test('pg_dump uses the same destination and TLS checks as its maintenance client', () => {
+  const config = buildPgMaintenanceConfig({ DIRECT_URL: SESSION_POOLER_URL });
+  assert.ok(config.connectionString);
+  const client = new Client(config);
+  const snapshot = buildPgDumpEnvironment(client, config.connectionString, {
+    PGSSLROOTCERT: '/unused-libpq-ca.pem', NODE_EXTRA_CA_CERTS: '/extra-node-ca.pem',
+  });
+  assert.equal(snapshot.PGHOST, client.host);
+  assert.equal(snapshot.PGUSER, client.user);
+  assert.equal(snapshot.PGDATABASE, client.database);
+  assert.equal(snapshot.PGSSLMODE, 'verify-full');
+  assert.equal(snapshot.PGSSLROOTCERT, undefined);
+  assert.equal(snapshot.SSL_CERT_FILE, undefined);
+
+  const libpqUrl = `${SESSION_POOLER_URL}?sslmode=require&uselibpqcompat=true`;
+  const libpq = new Client({ connectionString: libpqUrl });
+  assert.equal(buildPgDumpEnvironment(libpq, libpqUrl, {}).PGSSLMODE, 'require');
+  const plain = `${LOCAL_URL}?sslmode=disable`;
+  assert.equal(buildPgDumpEnvironment(new Client({ connectionString: plain }), plain, {}).PGSSLMODE, 'disable');
+
+  const negotiation = `${SESSION_POOLER_URL}?sslmode=require&sslnegotiation=direct&sslnegotiation=postgres`;
+  assert.equal(buildPgDumpEnvironment(new Client({ connectionString: negotiation }), negotiation, {}).PGSSLNEGOTIATION, 'postgres');
+
+  const socket = '/var/run/postgresql assetpilot';
+  const socketDump = buildPgDumpEnvironment(new Client(socket), socket, {});
+  assert.equal(socketDump.PGHOST, '/var/run/postgresql');
+  assert.equal(socketDump.PGDATABASE, 'assetpilot');
 });

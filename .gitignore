@@ -34,6 +34,7 @@ blob-report/
 docs/*
 !docs/supabase.md
 !docs/key-rotation-runbooks.md
+!docs/restic-backup.md
 !docs/api-security-hardening.md
 !docs/ios-app-development-plan.md
 !docs/ios-feature-matrix.md

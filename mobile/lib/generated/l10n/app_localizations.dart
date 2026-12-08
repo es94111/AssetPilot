@@ -8699,6 +8699,12 @@ abstract class AppLocalizations {
   /// **'系統設定'**
   String get adminSystemSettingsTitle;
 
+  /// Web path: admin.readOnlyNotice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你目前只能檢視管理設定。變更設定須使用超級管理員帳號。'**
+  String get adminReadOnlyNotice;
+
   /// Web path: admin.adminUsersTitle
   ///
   /// In zh_Hant_TW, this message translates to:

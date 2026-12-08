@@ -111,15 +111,23 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/brand/
+    - assets/brand/pilot.svg
+    - assets/brand/empty.svg
+    - assets/brand/google.svg
+    - assets/icons/
+    - assets/fonts/NotoSansTC-OFL.txt
     - assets/fonts/Nunito-OFL.txt
-    - assets/fonts/Quicksand-OFL.txt
 
-  # 與 Web 使用同一來源的字型。中文沿用平台的系統字型。
+  # 與 Web 共用繁中介面字型和拉丁金額樣式。
   fonts:
-    - family: Quicksand
+    - family: Noto Sans TC
       fonts:
-        - asset: assets/fonts/Quicksand-Variable.ttf
+        - asset: assets/fonts/NotoSansTC-UI-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTC-UI-500.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansTC-UI-700.ttf
+          weight: 700
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito-Variable.ttf

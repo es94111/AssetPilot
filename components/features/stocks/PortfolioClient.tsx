@@ -18,14 +18,10 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { localeTag } from "@/lib/i18n/localeTag";
 import { Plus, RefreshCw, Trash2, Edit3, TrendingUp, TrendingDown, CandlestickChart } from "lucide-react";
 import {
-  KawaiiCoinBadge,
   KawaiiDividendCoinIcon,
   KawaiiEmptyState,
-  KawaiiGoalStarIcon,
   KawaiiSparkleIcon,
   KawaiiStockSproutIcon,
-  KawaiiTrendUpIcon,
-  KawaiiWalletIcon,
 } from "@/components/icons/KawaiiIcons";
 
 const STOCK_TYPE_VALUES = ["stock", "etf", "warrant"] as const;
@@ -388,35 +384,27 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
 
       </div>}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
         {[
           {
             label: t("features.stocks.portfolio.totalMarketValue"),
             value: fmt(totalMV, locale),
             color: "text-[var(--primary)]",
-            Icon: KawaiiWalletIcon,
-            medallionBg: "bg-[var(--primary-light-bg)]",
           },
           {
             label: t("features.stocks.portfolio.totalCost"),
             value: fmt(totalCost, locale),
             color: "text-[var(--text)]",
-            Icon: KawaiiCoinBadge,
-            medallionBg: "bg-[var(--surface-subtle)]",
           },
           {
             label: t("features.stocks.common.estimatedPL"),
             value: fmtPL(totalPL, locale),
             color: plClass(totalPL),
-            Icon: KawaiiTrendUpIcon,
-            medallionBg: totalPL >= 0 ? "bg-[var(--income-bg)]" : "bg-[var(--expense-bg)]",
           },
           {
             label: t("features.stocks.portfolio.totalDividend"),
             value: fmt(totalDiv, locale),
-            color: "text-[var(--today)]",
-            Icon: KawaiiDividendCoinIcon,
-            medallionBg: "bg-[var(--today-bg)]",
+            color: "text-[var(--today-text)]",
           },
           {
             label: t("features.stocks.common.overallReturnRate"),
@@ -425,29 +413,20 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                 ? t("features.common.notRecorded")
                 : `${overallRate >= 0 ? "+" : ""}${overallRate}%`,
             color: plClass(overallRate || 0),
-            Icon: KawaiiGoalStarIcon,
-            medallionBg: (overallRate || 0) >= 0 ? "bg-[var(--income-bg)]" : "bg-[var(--expense-bg)]",
           },
-        ].map((item, i) => {
-          const Icon = item.Icon;
-          return (
-            <div key={i} className="kawaii-sticker flex items-center gap-3 p-4">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${item.medallionBg}`}>
-                <Icon size={20} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold tracking-wide text-[var(--text-muted)] mb-0.5">
-                  {item.label}
-                </p>
-                <p
-                  className={`text-lg font-bold tabular-nums ${item.color || "text-[var(--text)]"}`}
-                >
-                  {item.value}
-                </p>
-              </div>
-            </div>
-          );
-        })}
+        ].map((item, index) => (
+          <div
+            key={item.label}
+            className={index === 0
+              ? 'kawaii-sticker portfolio-market-summary p-4 md:col-span-2'
+              : 'kawaii-sticker p-4'}
+          >
+            <p className="text-sm font-medium text-[var(--text-secondary)]">{item.label}</p>
+            <p className={`mt-1 break-words font-bold tabular-nums ${index === 0 ? 'text-2xl' : 'text-lg'} ${item.color}`}>
+              {item.value}
+            </p>
+          </div>
+        ))}
       </div>
 
       <Dialog open={addDialogOpen && canWrite} onOpenChange={setAddDialogOpen}>
@@ -760,7 +739,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     <p className="text-xs text-[var(--text-muted)] mb-0.5">
                       {t("features.stocks.portfolio.totalDividend")}
                     </p>
-                    <p className="text-sm font-semibold text-[var(--today)] tabular-nums">
+                    <p className="text-sm font-semibold text-[var(--today-text)] tabular-nums">
                       {fmtCurrency(s.totalDividend, s.currency, locale)}
                     </p>
                   </div>

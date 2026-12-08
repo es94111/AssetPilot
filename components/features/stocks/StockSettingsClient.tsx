@@ -367,7 +367,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
           {stockStatusMsg && (
             <span className="text-sm text-slate-600">{stockStatusMsg}</span>
           )}
-        <Table>
+        <Table scrollLabel={t("features.stocks.settings.stockStatusTitle")}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("features.common.stock")}</TableHead>
@@ -523,7 +523,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
           </Dialog>
         </div>
 
-        <Table>
+        <Table scrollLabel={t("features.stocks.settings.recurringTitle")}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("features.common.stock")}</TableHead>

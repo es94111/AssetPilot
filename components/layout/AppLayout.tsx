@@ -84,7 +84,7 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav pageTitle={title} />
-        <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1700px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
+        <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1560px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
           {activeMainSection(pathname) === 'more' && pathname !== '/more' && (
             <Link
               href="/more"

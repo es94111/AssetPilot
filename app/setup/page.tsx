@@ -99,6 +99,7 @@ export default function SetupPage() {
           <form className="login-form" onSubmit={handleSubmit}>
             <p className="login-subtitle">{t("setup.subtitle")}</p>
             <input
+              className="login-input"
               type="password"
               required
               autoComplete="off"
@@ -108,6 +109,7 @@ export default function SetupPage() {
               onChange={(e) => setToken(e.target.value)}
             />
             <input
+              className="login-input"
               type="email"
               required
               autoComplete="username"
@@ -116,6 +118,7 @@ export default function SetupPage() {
               onChange={(e) => setEmail(e.target.value)}
             />
             <input
+              className="login-input"
               type="text"
               required
               maxLength={60}
@@ -124,6 +127,7 @@ export default function SetupPage() {
               onChange={(e) => setDisplayName(e.target.value)}
             />
             <input
+              className="login-input"
               type="text"
               maxLength={60}
               placeholder={t("setup.deviceName")}

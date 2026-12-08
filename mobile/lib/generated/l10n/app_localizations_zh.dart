@@ -4788,6 +4788,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminSystemSettingsTitle => '系統設定';
 
   @override
+  String get adminReadOnlyNotice => '你目前只能檢視管理設定。變更設定須使用超級管理員帳號。';
+
+  @override
   String get adminUsersTitle => '使用者管理';
 
   @override
@@ -11738,6 +11741,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get adminSystemSettingsTitle => '系統設定';
+
+  @override
+  String get adminReadOnlyNotice => '你目前只能檢視管理設定。變更設定須使用超級管理員帳號。';
 
   @override
   String get adminUsersTitle => '使用者管理';

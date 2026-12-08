@@ -183,6 +183,7 @@ class Txn {
   final String type; // income / expense / transfer
   final num amount; // 已換算的 TWD 金額（twd_amount）
   final num originalAmount; // 原始幣別金額；TWD 交易等同 amount
+  final bool hasRecordedOriginalAmount; // 區分真正的原幣金額與舊資料的編輯欄位回退值
   final String currency;
   final String fxRate; // 1 外幣 = ? TWD；TWD 交易為 '1'
   final String date; // YYYY-MM-DD
@@ -205,6 +206,7 @@ class Txn {
     required this.type,
     required this.amount,
     required this.originalAmount,
+    required this.hasRecordedOriginalAmount,
     required this.currency,
     required this.fxRate,
     required this.date,
@@ -226,12 +228,16 @@ class Txn {
   factory Txn.fromJson(Map<String, dynamic> j) {
     final amount = _asNum(j['amount']);
     final orig = _asNum(j['originalAmount'] ?? j['original_amount']);
+    final hasRecordedOriginalAmount = j.containsKey('original_amount')
+        ? _asNum(j['original_amount']) > 0
+        : orig > 0 && orig != amount;
     final rate = _asStr(j['fxRate'] ?? j['fx_rate']);
     return Txn(
       id: _asStr(j['id']),
       type: _asStr(j['type']),
       amount: amount,
       originalAmount: orig > 0 ? orig : amount,
+      hasRecordedOriginalAmount: hasRecordedOriginalAmount,
       currency: _asStr(j['currency']).isEmpty ? 'TWD' : _asStr(j['currency']),
       fxRate: rate.isEmpty ? '1' : rate,
       date: _asStr(j['date']),
@@ -265,9 +271,8 @@ class Txn {
                   j['categoryName'] ??
                   (j['category'] is Map ? j['category']['name'] : null),
             ),
-      attachmentCount: _asNum(
-        j['attachmentCount'] ?? j['attachment_count'],
-      ).toInt(),
+      attachmentCount: _asNum(j['attachmentCount'] ?? j['attachment_count'])
+          .toInt(),
     );
   }
 }

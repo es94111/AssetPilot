@@ -44,7 +44,7 @@ export default function StocksTabNav({ tools }: { tools?: ReactNode }) {
               key={path}
               href={path}
               aria-current={path === pathname ? 'page' : active ? 'location' : undefined}
-              className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 break-words rounded-xl px-2.5 py-2 text-center text-sm leading-tight transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${
+              className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 break-words rounded-xl px-2.5 py-2 text-center text-sm leading-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${
                 active
                   ? 'border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[var(--surface)] font-semibold text-[var(--primary-solid)] shadow-sm dark:text-[var(--primary)]'
                   : 'border border-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
@@ -65,7 +65,7 @@ export default function StocksTabNav({ tools }: { tools?: ReactNode }) {
                 key={path}
                 href={path}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${
                   active
                     ? 'border border-[color-mix(in_srgb,var(--primary)_28%,transparent)] bg-[var(--primary-light-bg)] font-semibold text-[var(--primary-solid)] shadow-sm dark:text-[var(--primary)]'
                     : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'

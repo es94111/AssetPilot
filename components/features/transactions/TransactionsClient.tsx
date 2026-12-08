@@ -5,14 +5,17 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
 import { enqueueOffline } from '../../../lib/clientOfflineQueue';
 import { newQueueId } from '../../../lib/offlineQueueCore';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import Disclosure from '@/components/ui/Disclosure';
+import Modal from '@/components/ui/Modal';
+import { TableScrollArea } from '@/components/ui/table';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useToast } from '@/components/ui/Toast';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { ArrowUpRight, CalendarDays, Image, Images, Pencil, RotateCcw, SlidersHorizontal, Tags, Trash2, Undo2, X } from 'lucide-react';
+import { formatLedgerAmount as fmt, formatLedgerEntry } from '@/lib/formatLedgerAmount';
+import { ArrowUpRight, CalendarDays, Image, Images, Pencil, RotateCcw, SlidersHorizontal, Tags, Trash2, Undo2 } from 'lucide-react';
 import {
   KawaiiCategoryIcon,
   KawaiiEmptyState,
@@ -148,10 +151,6 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function fmt(n: number | string, locale: string) {
-  return 'NT$ ' + Math.round(Number(n) || 0).toLocaleString(localeTag(locale));
-}
-
 function labelForType(type: string, t: (path: string) => string) {
   if (type === 'income') return t('features.transactions.typeLabels.income');
   if (type === 'expense') return t('features.transactions.typeLabels.expense');
@@ -185,6 +184,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterDraft, setFilterDraft] = useState(EMPTY_FILTERS);
   const [modal, setModal] = useState(false);
+  const formOrigin = useRef<HTMLElement | null>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [batchModal, setBatchModal] = useState<'category' | 'date' | 'tags' | null>(null);
@@ -376,8 +377,9 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
     }
   }, [currentQuery, filters, page, pageSize, pathname, quickCreateHandled, router, searchParams]);
 
-  function openAdd(dateOverride?: string) {
+  function openAdd(dateOverride?: string, trigger?: HTMLElement) {
     if (!canWrite) return;
+    formOrigin.current = trigger ?? null;
     ocrRequestGate.invalidate();
     const preferredAccount = accounts.find((account: any) => String(account.currency || 'TWD').toUpperCase() === defaultCurrency) || accounts[0];
     const defaultAccountId = preferredAccount?.id || '';
@@ -493,7 +495,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
     void fetchFxRate(form.currency);
   }, [modal, editId, form.currency, fetchFxRate]);
 
-  function openEdit(tx: any) {
+  function openEdit(tx: any, trigger: HTMLElement) {
+    formOrigin.current = trigger;
     if (!canWrite) return;
     ocrRequestGate.invalidate();
     const touchedFields: Array<'amount' | 'date' | 'note'> = ['date'];
@@ -740,6 +743,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         }
       }
       // 新增／編輯後留在目前頁碼與篩選（URL 的 page／limit 不變），只重新載入當頁。
+      if (editId) formOrigin.current = null;
       closeTransactionModal();
       await load(page);
       notifyDataChanged('transactions');
@@ -1119,10 +1123,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
             <KawaiiLedgerBookIcon size={22} />
           </span>
-          <h2 className="page-title">{t('features.transactions.title')}</h2>
+          <h2 ref={pageHeading} tabIndex={-1} className="page-title">{t('features.transactions.title')}</h2>
         </div>
         {canWrite && (
-          <Button type="button" className="min-h-11 gap-2 rounded-2xl shadow-sm" disabled={!metaLoaded} onClick={() => openAdd()}>
+          <Button type="button" className="min-h-11 gap-2" disabled={!metaLoaded} onClick={event => openAdd(undefined, event.currentTarget)}>
             <KawaiiPlusHeartIcon size={18} aria-hidden="true" /> {t('mobileLegacy.addTransaction')}
           </Button>
         )}
@@ -1268,6 +1272,9 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
             const isTransfer = tx.type === 'transfer_in' || tx.type === 'transfer_out';
             const isFuture = tx.date > today();
             const isIncome = tx.type === 'income' || tx.type === 'transfer_in';
+                const entry = formatLedgerEntry({
+                  amount: tx.amount, originalAmount: tx.original_amount, currency: tx.currency, incoming: isIncome, locale,
+                });
             const catLabel = isTransfer ? t('features.common.notRecorded') : getCatName(tx);
             const transactionLabel = `${labelForType(tx.type, t)} · ${catLabel} · ${tx.date} · ${fmt(tx.amount, locale)}`;
             return (
@@ -1302,10 +1309,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                         </div>
                       </div>
                       <div className={`max-w-[54%] shrink-0 break-words text-end text-sm font-bold tabular-nums ${isIncome ? 'amount-income' : 'amount-expense'}`}>
-                        {isIncome ? '+' : '−'}{fmt(tx.amount, locale)}
-                        {tx.currency && tx.currency !== 'TWD' && (
-                          <div className="mt-1 text-xs font-normal text-[var(--text-muted)]">{tx.currency} {Math.abs(Number(tx.originalAmount || tx.amount)).toLocaleString(localeTag(locale))}</div>
-                        )}
+                        {entry.amount}
+                        {entry.original && <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">{entry.original}</div>}
                       </div>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-[var(--text-muted)]">
@@ -1340,7 +1345,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                       {canWrite && (
                       <div className="flex shrink-0 items-center gap-1">
                         {!isTransfer && !tx.isFxFee && (
-                          <Button type="button" variant="ghost" size="icon" aria-label={`${t('common.edit')}: ${transactionLabel}`} onClick={() => openEdit(tx)}><Pencil size={18} aria-hidden="true" /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`${t('common.edit')}: ${transactionLabel}`} onClick={event => openEdit(tx, event.currentTarget)}><Pencil size={18} aria-hidden="true" /></Button>
                         )}
                         {tx.aiCreated && (
                           <Button type="button" variant="ghost" size="icon" aria-label={`${t('features.transactions.restoreCreated')}: ${transactionLabel}`} title={t('features.transactions.restoreCreated')} onClick={() => setRestoreCreatedId(tx.id)}><Undo2 size={18} aria-hidden="true" /></Button>
@@ -1358,8 +1363,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
             );
           })}
         </ul>
-        <div className="table-wrap hidden md:block">
-          <table className="data-table">
+        <TableScrollArea className="table-wrap hidden md:block" label={t('features.transactions.title')}>
+          <table className="data-table tx-data-table">
             <thead>
               <tr>
                 {canWrite && <th><input
@@ -1375,13 +1380,17 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                 <th>{t('features.recurring.category')}</th>
                 <th>{t('features.common.account')}</th>
                 <th>{t('features.common.note')}</th>
-                <th>{t('features.common.amount')}</th>
+                <th className="!text-end">{t('features.common.amount')}</th>
                 {canWrite && <th>{t('features.common.actions')}</th>}
               </tr>
             </thead>
             <tbody>
               {txs.map((tx) => {
                 const isTransfer = tx.type === 'transfer_in' || tx.type === 'transfer_out';
+                const isIncome = tx.type === 'income' || tx.type === 'transfer_in';
+                const entry = formatLedgerEntry({
+                  amount: tx.amount, originalAmount: tx.original_amount, currency: tx.currency, incoming: isIncome, locale,
+                });
                 const isFuture = tx.date > today();
                 return (
                   <tr key={tx.id} className={selected.has(tx.id) ? 'row-selected' : ''}>
@@ -1397,14 +1406,14 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                     </td>
                     )}
                     <td>
-                      <div>{tx.date}</div>
+                      <div className="whitespace-nowrap tabular-nums">{tx.date}</div>
                       {isFuture && <div className="text-xs text-amber-600">{t('features.transactions.future')}</div>}
                     </td>
-                    <td><span className={`badge badge-${tx.type}`}>{labelForType(tx.type, t)}</span></td>
+                    <td className="whitespace-nowrap"><span className={`badge badge-${tx.type}`}>{labelForType(tx.type, t)}</span></td>
                     <td><span className="inline-flex items-center gap-2"><span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl" style={{ background: isTransfer ? 'var(--net-bg)' : tx.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)' }}><KawaiiCategoryIcon category={isTransfer ? 'transfer' : getCatName(tx)} type={isTransfer ? 'transfer' : tx.type} size={16} aria-hidden="true" /></span><span>{isTransfer ? t('features.common.notRecorded') : getCatName(tx)}</span></span></td>
-                    <td>{getAcctName(tx)}{tx.toAccountId ? ` -> ${accounts.find((account: any) => account.id === tx.toAccountId)?.name || t('features.common.notRecorded')}` : ''}</td>
+                    <td className="break-words">{getAcctName(tx)}{tx.toAccountId ? ` -> ${accounts.find((account: any) => account.id === tx.toAccountId)?.name || t('features.common.notRecorded')}` : ''}</td>
                     <td>
-                      <div>{tx.note || t('features.common.notRecorded')}</div>
+                      <div className="break-words">{tx.note || t('features.common.notRecorded')}</div>
                       {Array.isArray(tx.tags) && tx.tags.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {tx.tags.map((tag: any) => (
@@ -1444,15 +1453,13 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                         )
                       )}
                     </td>
-                    <td className={tx.type === 'income' || tx.type === 'transfer_in' ? 'amount-income' : 'amount-expense'}>
-                      {tx.type === 'income' || tx.type === 'transfer_in' ? '+' : '-'}{fmt(tx.amount, locale)}
-                      {tx.currency && tx.currency !== 'TWD' && (
-                        <div className="text-xs text-slate-500">{tx.currency} {Math.abs(Number(tx.originalAmount || tx.amount)).toLocaleString(localeTag(locale))}</div>
-                      )}
+                    <td className={`whitespace-nowrap text-end tabular-nums ${isIncome ? 'amount-income' : 'amount-expense'}`}>
+                      {entry.amount}
+                      {entry.original && <div className="text-xs text-[var(--text-secondary)]">{entry.original}</div>}
                     </td>
                     {canWrite && (
                     <td>
-                      {!isTransfer && !tx.isFxFee && <button className="btn-icon" title={t('common.edit')} aria-label={`${t('common.edit')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => openEdit(tx)}><Pencil size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
+                      {!isTransfer && !tx.isFxFee && <button className="btn-icon" title={t('common.edit')} aria-label={`${t('common.edit')}: ${getCatName(tx)} · ${tx.date}`} onClick={event => openEdit(tx, event.currentTarget)}><Pencil size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       {tx.aiCreated && <button className="btn-icon" title={t('features.transactions.restoreCreated')} aria-label={`${t('features.transactions.restoreCreated')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => setRestoreCreatedId(tx.id)}><RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       {tx.noteAiModified && <button className="btn-icon" title={t('features.transactions.restoreNote')} aria-label={`${t('features.transactions.restoreNote')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => openRestoreNote(tx)}><Undo2 size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       <button className="btn-icon danger" title={t('common.delete')} aria-label={`${t('common.delete')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => setDeleteId(tx.id)}><Trash2 size={15} strokeWidth={1.8} aria-hidden="true" /></button>
@@ -1463,7 +1470,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScrollArea>
         </>
       )}
 
@@ -1483,7 +1490,13 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
           setModal(true);
         }
       }}>
-        <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent
+          className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-lg"
+          finalFocus={() => {
+            const origin = formOrigin.current;
+            return origin?.isConnected && origin.getClientRects().length ? origin : pageHeading.current;
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <KawaiiPlusHeartIcon size={20} aria-hidden="true" />
@@ -1858,117 +1871,92 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         </DialogContent>
       </Dialog>
 
-      {canApplyBatch && batchModal && (
-        <div className="modal-overlay active" onClick={() => setBatchModal(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{batchModal === 'category' ? t('features.transactions.batchCategoryTitle') : batchModal === 'tags' ? t('features.tags.batchTitle') : t('features.transactions.batchDateTitle')}</h3>
-              <button className="btn-icon" onClick={() => setBatchModal(null)}><X size={15} strokeWidth={1.8} aria-hidden="true" /></button>
-            </div>
-            <div className="modal-body">
-              {batchModal === 'category' ? (
-                <div className="form-row">
-                  <label>{t('features.transactions.newCategory')}</label>
-                  <select value={batchCategoryId} onChange={(e) => setBatchCategoryId(e.target.value)}>
-                    <option value="">{t('features.common.uncategorized')}</option>
-                    {allStandalone.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    {allParents.map((parent: any) => (
-                      <optgroup key={parent.id} label={parent.name}>
-                        {allChildren.filter((c: any) => c.parentId === parent.id).map((c: any) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </div>
-              ) : batchModal === 'tags' ? (
-                <div className="form-row space-y-3">
-                  <div className="flex gap-2">
-                    <button type="button" aria-pressed={batchTagAction === 'add'} className={`btn ${batchTagAction === 'add' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setBatchTagAction('add')}>{t('features.tags.batchAdd')}</button>
-                    <button type="button" aria-pressed={batchTagAction === 'remove'} className={`btn ${batchTagAction === 'remove' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setBatchTagAction('remove')}>{t('features.tags.batchRemove')}</button>
-                  </div>
-                  {renderTagChips(batchTagIds, (id) => setBatchTagIds((list) => toggleId(list, id)), batchTagAction === 'remove')}
-                </div>
-              ) : (
-                <div className="form-row">
-                  <label>{t('features.transactions.newDate')}</label>
-                  <input type="date" value={batchDate} onChange={(e) => setBatchDate(e.target.value)} />
-                </div>
-              )}
-              <div className="modal-footer">
-                <button className="btn btn-ghost" onClick={() => setBatchModal(null)}>{t('common.cancel')}</button>
-                <button className="btn btn-primary" onClick={batchModal === 'tags' ? handleBatchTags : handleBatchUpdate} disabled={batchModal === 'tags' && batchTagIds.length === 0}>{t('features.transactions.applyTo', { count: selected.size })}</button>
+      <Modal
+        open={canApplyBatch && batchModal !== null}
+        onClose={() => setBatchModal(null)}
+        title={batchModal === 'category'
+          ? t('features.transactions.batchCategoryTitle')
+          : batchModal === 'tags'
+            ? t('features.tags.batchTitle')
+            : t('features.transactions.batchDateTitle')}
+      >
+        {batchModal && (
+          <>
+            {batchModal === 'category' ? (
+              <div className="form-row">
+                <label htmlFor="batch-category">{t('features.transactions.newCategory')}</label>
+                <select id="batch-category" value={batchCategoryId} onChange={(e) => setBatchCategoryId(e.target.value)}>
+                  <option value="">{t('features.common.uncategorized')}</option>
+                  {allStandalone.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {allParents.map((parent: any) => (
+                    <optgroup key={parent.id} label={parent.name}>
+                      {allChildren.filter((c: any) => c.parentId === parent.id).map((c: any) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            ) : batchModal === 'tags' ? (
+              <div className="form-row space-y-3">
+                <div className="flex gap-2">
+                  <button type="button" aria-pressed={batchTagAction === 'add'} className={`btn ${batchTagAction === 'add' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setBatchTagAction('add')}>{t('features.tags.batchAdd')}</button>
+                  <button type="button" aria-pressed={batchTagAction === 'remove'} className={`btn ${batchTagAction === 'remove' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setBatchTagAction('remove')}>{t('features.tags.batchRemove')}</button>
+                </div>
+                {renderTagChips(batchTagIds, (id) => setBatchTagIds((list) => toggleId(list, id)), batchTagAction === 'remove')}
+              </div>
+            ) : (
+              <div className="form-row">
+                <label htmlFor="batch-date">{t('features.transactions.newDate')}</label>
+                <input id="batch-date" type="date" value={batchDate} onChange={(e) => setBatchDate(e.target.value)} />
+              </div>
+            )}
+          </>
+        )}
+        <DialogFooter className="mt-4 gap-2">
+          <DialogClose asChild><Button variant="outline">{t('common.cancel')}</Button></DialogClose>
+          <Button
+            onClick={batchModal === 'tags' ? handleBatchTags : handleBatchUpdate}
+            disabled={batchModal === 'tags' && batchTagIds.length === 0}
+          >{t('features.transactions.applyTo', { count: selected.size })}</Button>
+        </DialogFooter>
+      </Modal>
 
-      {deleteId && (
-        <div className="modal-overlay active" onClick={() => setDeleteId(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{t('common.confirmDelete')}</h3>
-              <button className="btn-icon" onClick={() => setDeleteId(null)}><X size={15} strokeWidth={1.8} aria-hidden="true" /></button>
-            </div>
-            <div className="modal-body">
-              <p>{t('features.transactions.deleteMessage')}</p>
-              <div className="modal-footer">
-                <button className="btn btn-ghost" onClick={() => setDeleteId(null)}>{t('common.cancel')}</button>
-                <button className="btn btn-danger" onClick={handleDelete}>{t('common.confirm')}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal open={!!deleteId} onClose={() => setDeleteId(null)} title={t('common.confirmDelete')}>
+        <DialogDescription>{t('features.transactions.deleteMessage')}</DialogDescription>
+        <DialogFooter className="mt-4 gap-2">
+          <DialogClose asChild><Button variant="outline">{t('common.cancel')}</Button></DialogClose>
+          <Button variant="destructive" onClick={handleDelete}>{t('common.confirm')}</Button>
+        </DialogFooter>
+      </Modal>
 
-      {restoreCreatedId && (
-        <div className="modal-overlay active" onClick={() => setRestoreCreatedId(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{t('features.transactions.restoreCreatedTitle')}</h3>
-              <button className="btn-icon" onClick={() => setRestoreCreatedId(null)}><X size={15} strokeWidth={1.8} aria-hidden="true" /></button>
-            </div>
-            <div className="modal-body">
-              <p>{t('features.transactions.restoreCreatedMessage')}</p>
-              <div className="modal-footer">
-                <button className="btn btn-ghost" onClick={() => setRestoreCreatedId(null)}>{t('common.cancel')}</button>
-                <button className="btn btn-danger" onClick={handleRestoreCreated}>{t('common.confirm')}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal open={!!restoreCreatedId} onClose={() => setRestoreCreatedId(null)} title={t('features.transactions.restoreCreatedTitle')}>
+        <DialogDescription>{t('features.transactions.restoreCreatedMessage')}</DialogDescription>
+        <DialogFooter className="mt-4 gap-2">
+          <DialogClose asChild><Button variant="outline">{t('common.cancel')}</Button></DialogClose>
+          <Button variant="destructive" onClick={handleRestoreCreated}>{t('common.confirm')}</Button>
+        </DialogFooter>
+      </Modal>
 
-      {restoreNoteId && (
-        <div className="modal-overlay active" onClick={() => { setRestoreNoteId(null); setRestoreNotePreview(null); }}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{t('features.transactions.restoreNoteTitle')}</h3>
-              <button className="btn-icon" onClick={() => { setRestoreNoteId(null); setRestoreNotePreview(null); }}><X size={15} strokeWidth={1.8} aria-hidden="true" /></button>
+      <Modal open={!!restoreNoteId} onClose={() => { setRestoreNoteId(null); setRestoreNotePreview(null); }} title={t('features.transactions.restoreNoteTitle')}>
+        <DialogDescription>{t('features.transactions.restoreNoteConfirmMessage')}</DialogDescription>
+        {restoreNotePreview && (
+          <div className="mt-3 space-y-2 rounded border border-slate-200 p-3 text-sm dark:border-slate-700">
+            <div>
+              <div className="text-xs font-medium text-slate-500">{t('features.transactions.restoreNoteCurrentLabel')}</div>
+              <div className="break-words text-slate-700 dark:text-slate-300">{restoreNotePreview.currentNote || '—'}</div>
             </div>
-            <div className="modal-body">
-              <p>{t('features.transactions.restoreNoteConfirmMessage')}</p>
-              {restoreNotePreview && (
-                <div className="mt-3 space-y-2 rounded border border-slate-200 p-3 text-sm dark:border-slate-700">
-                  <div>
-                    <div className="text-xs font-medium text-slate-500">{t('features.transactions.restoreNoteCurrentLabel')}</div>
-                    <div className="break-words text-slate-700 dark:text-slate-300">{restoreNotePreview.currentNote || '—'}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-slate-500">{t('features.transactions.restoreNotePreviewLabel')}</div>
-                    <div className="break-words text-slate-700 dark:text-slate-300">{restoreNotePreview.preAiNote || '—'}</div>
-                  </div>
-                </div>
-              )}
-              <div className="modal-footer">
-                <button className="btn btn-ghost" onClick={() => { setRestoreNoteId(null); setRestoreNotePreview(null); }}>{t('common.cancel')}</button>
-                <button className="btn btn-danger" onClick={handleRestoreNote}>{t('common.confirm')}</button>
-              </div>
+            <div>
+              <div className="text-xs font-medium text-slate-500">{t('features.transactions.restoreNotePreviewLabel')}</div>
+              <div className="break-words text-slate-700 dark:text-slate-300">{restoreNotePreview.preAiNote || '—'}</div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+        <DialogFooter className="mt-4 gap-2">
+          <DialogClose asChild><Button variant="outline">{t('common.cancel')}</Button></DialogClose>
+          <Button variant="destructive" onClick={handleRestoreNote}>{t('common.confirm')}</Button>
+        </DialogFooter>
+      </Modal>
 
       <Dialog open={!!repaymentSummaryId} onOpenChange={(o) => { if (!o) { setRepaymentSummaryId(null); setRepaymentSummary(null); } }}>
         <DialogContent className="max-w-2xl">

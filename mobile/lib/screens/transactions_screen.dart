@@ -772,14 +772,16 @@ class _TxnTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isIncome = t.type == 'income';
-    final isTransfer = t.type == 'transfer';
+    final isTransfer = switch (t.type) {
+      'transfer' || 'transfer_in' || 'transfer_out' => true,
+      _ => false,
+    };
     final color = isTransfer
         ? scheme.onSurfaceVariant
         : flowColor(income: isIncome, context: context);
     final icon = isTransfer
         ? Icons.swap_horiz
         : (isIncome ? Icons.south_west : Icons.north_east);
-    final sign = isTransfer ? '' : (isIncome ? '+' : '-');
     final title = categoryName?.isNotEmpty == true
         ? categoryName!
         : t.catName?.isNotEmpty == true
@@ -839,11 +841,7 @@ class _TxnTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedTextSwap(
-              // 外幣交易顯示原幣別金額（如 USD 100），TWD 交易維持台幣金額。
-              text: sign + money(t.originalAmount, t.currency),
-              style: TextStyle(fontWeight: FontWeight.w700, color: color),
-            ),
+            TransactionAmount(t, color: color),
             if (onDelete != null ||
                 onRestoreCreated != null ||
                 onRestoreNote != null ||

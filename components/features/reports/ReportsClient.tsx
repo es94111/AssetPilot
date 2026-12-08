@@ -487,7 +487,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
               key={tab}
               type="button"
               aria-pressed={active}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                 active
                   ? 'border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[var(--surface)] font-semibold text-[var(--primary-solid)] shadow-sm dark:text-[var(--primary)]'
                   : 'border border-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'

@@ -66,7 +66,7 @@ export default function VersionInfoButton({ variant = 'row' }: { variant?: 'row'
         <button
           type="button"
           onClick={handleOpenChangelog}
-          className="group flex min-h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-center shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+          className="group flex min-h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-center shadow-xs transition-colors duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
         >
           <span
             aria-hidden="true"

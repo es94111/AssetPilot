@@ -63,6 +63,25 @@ test('transactions page loads', async ({ authedPage }) => {
   await expect(authedPage.getByRole('heading', { name: '交易記錄' }).first()).toBeVisible();
 });
 
+test('transactions and the dashboard show the same converted and original amounts', async ({ authedPage, testUser }) => {
+  await createE2ETransaction(testUser.id, {
+    amount: 405, currency: 'USD', originalAmount: 12.5, date: '2026-10-15', note: '合成外幣支出',
+  });
+  await createE2ETransaction(testUser.id, {
+    amount: 217, currency: 'USD', date: '2026-10-16', note: '缺原幣金額的舊交易',
+  });
+  await authedPage.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/dashboard?month=2026-10', '/finance/transactions']) {
+    await authedPage.goto(path);
+    const entry = authedPage.getByRole('listitem').filter({ hasText: '合成外幣支出' });
+    await expect(entry).toContainText('-NT$ 405');
+    await expect(entry).toContainText('-USD 12.50');
+    const legacy = authedPage.getByRole('listitem').filter({ hasText: '缺原幣金額的舊交易' });
+    await expect(legacy).toContainText('-NT$ 217');
+    await expect(legacy).not.toContainText('USD');
+  }
+});
+
 test('user gets an explicit category suggestion from matching transaction history', async ({ authedPage }) => {
   const categoriesResponse = await authedPage.request.get('/api/categories');
   expect(categoriesResponse.ok()).toBeTruthy();

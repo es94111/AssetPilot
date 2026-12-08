@@ -13,12 +13,12 @@ abstract final class ApSpace {
   static const double xxl = 32;
 }
 
-/// 與 Web 一致的圓角階梯：12、16、20、24 與膠囊。
+/// 與 Web 共用的圓角階梯。
 abstract final class ApRadius {
-  static const double sm = 12;
-  static const double md = 16;
-  static const double lg = 20;
-  static const double xl = 24;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 20;
   static const double pill = 999;
 
   static const BorderRadius rSm = BorderRadius.all(Radius.circular(sm));
@@ -132,7 +132,7 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
             glassBorder: Color(0x1CF5EBE8),
             borderStrong: Color(0xFF4F4046),
             glassTint: Color(0x26F09AB0),
-            shadow: Color(0x5C0A0507),
+            shadow: Color(0x00000000),
             pageGradient: [Color(0xFF191416), Color(0xFF191416)],
             chartPalette: [
               Color(0xFFF09AB0),
@@ -160,8 +160,8 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
             glassBorder: Color(0x1738282B),
             borderStrong: Color(0xFFDCC5BD),
             glassTint: Color(0x1ABD3F60),
-            shadow: Color(0x12603842),
-            pageGradient: [Color(0xFFFDF8F3), Color(0xFFF8EFE7)],
+            shadow: Color(0x0E000000),
+            pageGradient: [Color(0xFFFDF8F3), Color(0xFFFDF8F3)],
             chartPalette: [
               Color(0xFFBD3F60),
               Color(0xFF1F6F54),
@@ -263,9 +263,8 @@ AssetPilotTheme assetPilotThemeFor(Brightness brightness) =>
 
 // ── Typography helpers ────────────────────────────────────────
 
-/// 與 Web 共用的字型。繁體中文由系統字型接續。
-const String apDisplayFontFamily = 'Quicksand';
 const String apBodyFontFamily = 'Nunito';
+const apFontFallback = ['Noto Sans TC'];
 
 /// 雙主題皆使用莓果色實心主按鈕。
 const apPrimarySolid = Color(0xFFB83D5D);
@@ -362,7 +361,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
     surfaceTint: primary,
   );
 
-  const pillShape = StadiumBorder();
+  const controlShape = RoundedRectangleBorder(borderRadius: ApRadius.rSm);
   const fieldRadius = ApRadius.rSm;
 
   TextStyle titleStyle({double? size, FontWeight? weight}) => TextStyle(
@@ -370,13 +369,15 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
     fontWeight: weight ?? FontWeight.w700,
     color: scheme.onSurface,
     height: 1.25,
-    fontFamily: apDisplayFontFamily,
+    fontFamily: apBodyFontFamily,
+    fontFamilyFallback: apFontFallback,
   );
 
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: tokens.pageGradient.first,
     fontFamily: apBodyFontFamily,
+    fontFamilyFallback: apFontFallback,
     useMaterial3: true,
     extensions: [tokens],
     visualDensity: VisualDensity.standard,
@@ -394,13 +395,25 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
         color: scheme.onSurface,
         height: 1.25,
       ),
-      bodyLarge: TextStyle(color: scheme.onSurface, height: 1.45),
-      bodyMedium: TextStyle(color: scheme.onSurface, height: 1.4),
-      bodySmall: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
+      bodyLarge: TextStyle(
+        color: scheme.onSurface,
+        height: 1.55,
+        letterSpacing: 0,
+      ),
+      bodyMedium: TextStyle(
+        color: scheme.onSurface,
+        height: 1.5,
+        letterSpacing: 0,
+      ),
+      bodySmall: TextStyle(
+        color: scheme.onSurfaceVariant,
+        height: 1.5,
+        letterSpacing: 0,
+      ),
       labelLarge: TextStyle(
         color: scheme.onSurface,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
+        letterSpacing: 0,
       ),
       labelMedium: TextStyle(
         color: scheme.onSurfaceVariant,
@@ -423,7 +436,8 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
         color: scheme.onSurface,
         fontSize: 21,
         fontWeight: FontWeight.w700,
-        fontFamily: apDisplayFontFamily,
+        fontFamily: apBodyFontFamily,
+        fontFamilyFallback: apFontFallback,
         // 中文不套負字距（品牌規範）；負字距只限拉丁 display 標題。
         height: 1.25,
       ),
@@ -478,7 +492,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: pillShape,
+        shape: controlShape,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
@@ -486,7 +500,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: pillShape,
+        shape: controlShape,
         side: BorderSide(color: scheme.outline),
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
@@ -495,7 +509,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-        shape: pillShape,
+        shape: controlShape,
         foregroundColor: scheme.primary,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
@@ -512,7 +526,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       labelStyle: TextStyle(color: scheme.onSurface, fontSize: 12),
       secondaryLabelStyle: TextStyle(color: scheme.onPrimaryContainer),
       side: BorderSide(color: tokens.glassBorder),
-      shape: pillShape,
+      shape: controlShape,
       padding: const EdgeInsets.symmetric(
         horizontal: ApSpace.md,
         vertical: ApSpace.xs,
@@ -567,7 +581,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       height: 72,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
-          fontSize: 11.5,
+          fontSize: 12,
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w500,
@@ -603,12 +617,12 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: apPrimarySolid,
       foregroundColor: Colors.white,
-      elevation: 3,
-      shape: pillShape,
+      elevation: 1,
+      shape: controlShape,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        shape: pillShape,
+        shape: controlShape,
         side: BorderSide(color: scheme.outlineVariant),
         selectedForegroundColor: scheme.onPrimaryContainer,
         selectedBackgroundColor: scheme.primaryContainer,

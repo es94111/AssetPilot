@@ -186,7 +186,12 @@ class _StockViewSelector extends StatelessWidget {
             DropdownMenuItem(value: i, child: Text(labels[i])),
         ],
         onChanged: (value) {
-          if (value != null) controller.animateTo(value);
+          if (value != null) {
+            controller.animateTo(
+              value,
+              duration: apReduceMotion(context) ? Duration.zero : ApMotion.base,
+            );
+          }
         },
       ),
     );

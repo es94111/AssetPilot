@@ -7,7 +7,6 @@ import Script from "next/script";
 import {
   KawaiiCoinBadge,
   KawaiiLockHeartIcon,
-  KawaiiPilotMascot,
   KawaiiShieldCheckIcon,
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
@@ -118,7 +117,9 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
     setError(t("auth.errors.turnstileRequired"));
     turnstileRef.current?.scrollIntoView({
       block: "center",
-      behavior: "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
     });
     return false;
   }
@@ -285,12 +286,7 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
           </div>
 
           <Link href="/" className="login-home-link" aria-label="AssetPilot">
-            <span className="login-logo-ring relative !h-20 !w-20 !rounded-3xl border border-[var(--border)]">
-              <KawaiiPilotMascot size={60} aria-hidden="true" />
-              <span className="absolute -end-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-xs" aria-hidden="true">
-                <KawaiiSparkleIcon size={13} />
-              </span>
-            </span>
+            <span className="login-logo-ring"><img src="/logo.svg" alt="" width="40" height="40" /></span>
             <h1 className="login-title">AssetPilot</h1>
           </Link>
           <p className="login-subtitle">{t("auth.subtitleLogin")}</p>

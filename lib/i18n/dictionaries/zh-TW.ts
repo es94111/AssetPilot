@@ -2283,6 +2283,7 @@ export const zhTW = {
   },
   admin: {
     adminSystemSettingsTitle: "系統設定",
+    readOnlyNotice: "你目前只能檢視管理設定。變更設定須使用超級管理員帳號。",
     adminUsersTitle: "使用者管理",
     adminLoginAuditTitle: "登入稽核",
     adminPublicRegistration: "開放註冊",

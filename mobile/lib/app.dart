@@ -540,12 +540,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     onDestinationSelected: (i) => setState(() => _index = i),
                     extended: extended,
                     groupAlignment: -0.85,
-                    leading: const Padding(
-                      padding: EdgeInsets.only(
+                    leading: Padding(
+                      padding: const EdgeInsets.only(
                         top: ApSpace.lg,
                         bottom: ApSpace.xl,
                       ),
-                      child: ApIcon(ApIconName.pilot, size: 38),
+                      child: extended
+                          ? Text(
+                              'AssetPilot',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            )
+                          : const Tooltip(
+                              message: 'AssetPilot',
+                              child: ApIcon(ApIconName.ledger, size: 24),
+                            ),
                     ),
                     destinations: [
                       for (var i = 0; i < labels.length; i++)

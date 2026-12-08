@@ -72,7 +72,7 @@ export default async function Home() {
     <main className="public-home">
       <div className="home-shell">
         <header className="home-header">
-          <Link href="/" className="home-brand" aria-label="AssetPilot">
+          <Link href="/" className="home-brand">
             <img src="/logo.svg" width="44" height="44" alt="" />
             <span><strong>AssetPilot</strong><small>{t("public.home.tagline")}</small></span>
           </Link>

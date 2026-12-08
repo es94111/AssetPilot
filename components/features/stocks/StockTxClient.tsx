@@ -528,7 +528,7 @@ export default function StockTxClient(_props: { user?: any } = {}) {
           </p>
         </div>
       ) : (
-        <Table>
+        <Table scrollLabel={t("features.stocks.transactions.title")}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("features.common.date")}</TableHead>

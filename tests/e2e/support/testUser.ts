@@ -88,20 +88,30 @@ export async function createE2EExpenseCategory(userId: string, name: string, par
  */
 export async function createE2ETransaction(
   userId: string,
-  options: { type?: 'income' | 'expense' | 'transfer_in' | 'transfer_out'; amount?: number; date?: string; note?: string; categoryId?: string; excludeFromStats?: boolean },
+  options: {
+    type?: 'income' | 'expense' | 'transfer_in' | 'transfer_out';
+    amount?: number;
+    currency?: string;
+    originalAmount?: number;
+    date?: string;
+    note?: string;
+    categoryId?: string;
+    excludeFromStats?: boolean;
+  },
 ): Promise<string> {
   await ensureDb();
   const id = uid();
   const now = Date.now();
   const db = getDB();
   db.run(
-    'INSERT INTO transactions (id, user_id, type, amount, currency, date, note, category_id, exclude_from_stats, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, date, note, category_id, exclude_from_stats, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
     [
       id,
       userId,
       options.type || 'expense',
       options.amount ?? 1000,
-      'TWD',
+      options.currency ?? 'TWD',
+      options.originalAmount ?? 0,
       options.date || new Date().toISOString().slice(0, 10),
       options.note || 'E2E seed',
       options.categoryId ?? null,

@@ -371,7 +371,7 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
                     <div className="mt-2 h-3 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-hover)' }}
                       role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}
                       aria-label={t('features.goals.progressLabel', { name: goal.name })}>
-                      <div className="h-full rounded-full transition-all"
+                      <div className="h-full rounded-full transition-colors"
                         style={{ width: `${percent}%`, background: goal.achieved ? 'var(--income)' : goal.behind ? 'var(--expense)' : 'var(--primary)' }} />
                     </div>
                     <p className="mt-2 flex items-center gap-1.5 text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>
@@ -475,7 +475,7 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
                         <div className="h-3 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-hover)' }}
                           role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}
                           aria-label={t('features.goals.planProgressLabel', { name: plan.name })}>
-                          <div className="h-full rounded-full transition-all"
+                          <div className="h-full rounded-full transition-colors"
                             style={{ width: `${percent}%`, background: plan.scheduleComplete ? 'var(--income)' : 'var(--primary)' }} />
                         </div>
                         <p className="mt-2 text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>

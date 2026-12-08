@@ -109,11 +109,13 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         title: Text(trKey('mobileLegacyBudgets')),
         actions: [
           IconButton(
+            tooltip: trKey('dashboardFiltersPreviousMonth'),
             onPressed: () => _shiftMonth(-1),
             icon: Icon(Icons.chevron_left),
           ),
           Center(child: Text(_ym)),
           IconButton(
+            tooltip: trKey('dashboardFiltersNextMonth'),
             onPressed: () => _shiftMonth(1),
             icon: Icon(Icons.chevron_right),
           ),
@@ -208,7 +210,12 @@ class _BudgetTile extends StatelessWidget {
               ),
               if (onDelete != null)
                 IconButton(
-                  visualDensity: VisualDensity.compact,
+                  tooltip: trKey('commonDelete'),
+                  visualDensity: VisualDensity.standard,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
                   onPressed: onDelete,
                   icon: Icon(Icons.delete_outline, size: 20),
                 ),
@@ -229,10 +236,7 @@ class _BudgetTile extends StatelessWidget {
           Text.rich(
             TextSpan(
               text: twd(budget.used),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w700, color: color),
               children: [
                 TextSpan(
                   text: ' / ${twd(budget.amount)}',

@@ -525,7 +525,7 @@ export default function PerformanceClient() {
             </div>
             {report.flows && report.flows.length > 0 ? (
               <div className="max-h-80 overflow-y-auto">
-                <Table>
+                <Table scrollLabel={t("features.stocks.performance.flowsTitle")}>
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("features.stocks.performance.flowDate")}</TableHead>
@@ -727,7 +727,7 @@ function PerformanceTrendChart({
               cy={y}
               r="3.5"
               fill="var(--primary)"
-              className="transition-all hover:r-5 cursor-pointer"
+              className="transition-colors hover:r-5 cursor-pointer"
             >
               <title>{`${p.date}\n市值: ${fmtMoney(p.value, currency, locale)}\n投入: ${fmtMoney(p.contrib, currency, locale)}`}</title>
             </circle>

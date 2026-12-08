@@ -7,7 +7,9 @@ import '../l10n.dart';
 
 /// 管理員設定：系統設定、使用者管理、登入稽核。僅管理員可進入。
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  final bool canWrite;
+
+  const AdminScreen({super.key, required this.canWrite});
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -46,10 +48,10 @@ class _AdminScreenState extends State<AdminScreen>
       ),
       body: TabBarView(
         controller: _tab,
-        children: const [
-          _SystemSettingsTab(),
-          _UsersTab(),
-          _LoginAuditTab(),
+        children: [
+          _SystemSettingsTab(canWrite: widget.canWrite),
+          _UsersTab(canWrite: widget.canWrite),
+          const _LoginAuditTab(),
         ],
       ),
     );
@@ -59,7 +61,9 @@ class _AdminScreenState extends State<AdminScreen>
 // ── 系統設定 ──────────────────────────────────────────────────
 
 class _SystemSettingsTab extends StatefulWidget {
-  const _SystemSettingsTab();
+  final bool canWrite;
+
+  const _SystemSettingsTab({required this.canWrite});
   @override
   State<_SystemSettingsTab> createState() => _SystemSettingsTabState();
 }
@@ -91,6 +95,7 @@ class _SystemSettingsTabState extends State<_SystemSettingsTab> {
       builder: (context, settings) => _SystemSettingsForm(
         initial: settings,
         onSaved: _reload,
+        canWrite: widget.canWrite,
       ),
     );
   }
@@ -99,7 +104,13 @@ class _SystemSettingsTabState extends State<_SystemSettingsTab> {
 class _SystemSettingsForm extends StatefulWidget {
   final Map<String, dynamic> initial;
   final VoidCallback onSaved;
-  const _SystemSettingsForm({required this.initial, required this.onSaved});
+  final bool canWrite;
+
+  const _SystemSettingsForm({
+    required this.initial,
+    required this.onSaved,
+    required this.canWrite,
+  });
 
   @override
   State<_SystemSettingsForm> createState() => _SystemSettingsFormState();
@@ -124,7 +135,7 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
   late final _photoMaxMb = _ctrl(
     _num(widget.initial['transactionPhotoMaxBytes']) > 0
         ? (_num(widget.initial['transactionPhotoMaxBytes']) / 1024 / 1024)
-            .toString()
+              .toString()
         : '',
   );
   late bool _stockAutoUpdate = _b(widget.initial['stockAutoUpdateEnabled']);
@@ -146,9 +157,10 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
     // 儲存後 onSaved 觸發重新載入，initial 更新時同步刷新欄位值。
     if (oldWidget.initial != widget.initial) {
       _publicRegistration = _b(widget.initial['publicRegistration']);
-      _allowedEmails.text = (widget.initial['allowedRegistrationEmails'] as List? ?? [])
-          .map((e) => '$e')
-          .join('\n');
+      _allowedEmails.text =
+          (widget.initial['allowedRegistrationEmails'] as List? ?? [])
+              .map((e) => '$e')
+              .join('\n');
       _ipAllowlist.text = (widget.initial['adminIpAllowlist'] as List? ?? [])
           .map((e) => '$e')
           .join('\n');
@@ -156,7 +168,7 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
       _photoStorage = '${widget.initial['transactionPhotoStorage'] ?? ''}';
       _photoMaxMb.text = _num(widget.initial['transactionPhotoMaxBytes']) > 0
           ? (_num(widget.initial['transactionPhotoMaxBytes']) / 1024 / 1024)
-              .toString()
+                .toString()
           : '';
       _stockAutoUpdate = _b(widget.initial['stockAutoUpdateEnabled']);
       _stockInterval.text =
@@ -206,11 +218,8 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
     }
   }
 
-  static List<String> _lines(String text) => text
-      .split('\n')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
+  static List<String> _lines(String text) =>
+      text.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
   Future<void> _runStockUpdate() async {
     setState(() => _busy = true);
@@ -219,9 +228,7 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
       if (mounted) {
         toast(
           context,
-          trKey('adminStockUpdateResult', {
-            'updated': '${r['updated'] ?? 0}',
-          }),
+          trKey('adminStockUpdateResult', {'updated': '${r['updated'] ?? 0}'}),
         );
       }
     } catch (e) {
@@ -292,9 +299,7 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
       if (mounted) {
         toast(
           context,
-          trKey('adminNtpSynced', {
-            'offset': '${r['offsetMs'] ?? 0}',
-          }),
+          trKey('adminNtpSynced', {'offset': '${r['offsetMs'] ?? 0}'}),
         );
       }
     } catch (e) {
@@ -306,16 +311,24 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
 
   @override
   Widget build(BuildContext context) {
+    final canWrite = widget.canWrite;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(ApSpace.lg),
       children: [
+        if (!canWrite) ...[
+          NoticeBanner(message: trKey('adminReadOnlyNotice')),
+          const SizedBox(height: ApSpace.md),
+        ],
         SwitchListTile(
           title: Text(trKey('adminPublicRegistration')),
           value: _publicRegistration,
-          onChanged: (v) => setState(() => _publicRegistration = v),
+          onChanged: canWrite
+              ? (v) => setState(() => _publicRegistration = v)
+              : null,
         ),
         TextFormField(
           controller: _allowedEmails,
+          readOnly: !canWrite,
           maxLines: 3,
           decoration: InputDecoration(
             labelText: trKey('adminAllowedRegistrationEmails'),
@@ -325,6 +338,7 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
         SizedBox(height: 12),
         TextFormField(
           controller: _ipAllowlist,
+          readOnly: !canWrite,
           maxLines: 3,
           decoration: InputDecoration(
             labelText: trKey('adminAdminIpAllowlist'),
@@ -346,7 +360,9 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
             }.entries)
               DropdownMenuItem(value: e.key, child: Text(e.value)),
           ],
-          onChanged: (v) => setState(() => _routeAuditMode = v ?? 'security'),
+          onChanged: canWrite
+              ? (v) => setState(() => _routeAuditMode = v ?? 'security')
+              : null,
         ),
         SizedBox(height: 12),
         DropdownButtonFormField<String>(
@@ -356,15 +372,27 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
             border: OutlineInputBorder(),
           ),
           items: [
-            DropdownMenuItem(value: '', child: Text(trKey('adminPhotoStorageDefault'))),
-            DropdownMenuItem(value: 'local', child: Text(trKey('adminPhotoStorageLocal'))),
-            DropdownMenuItem(value: 's3', child: Text(trKey('adminPhotoStorageS3'))),
+            DropdownMenuItem(
+              value: '',
+              child: Text(trKey('adminPhotoStorageDefault')),
+            ),
+            DropdownMenuItem(
+              value: 'local',
+              child: Text(trKey('adminPhotoStorageLocal')),
+            ),
+            DropdownMenuItem(
+              value: 's3',
+              child: Text(trKey('adminPhotoStorageS3')),
+            ),
           ],
-          onChanged: (v) => setState(() => _photoStorage = v ?? ''),
+          onChanged: canWrite
+              ? (v) => setState(() => _photoStorage = v ?? '')
+              : null,
         ),
         SizedBox(height: 12),
         TextFormField(
           controller: _photoMaxMb,
+          readOnly: !canWrite,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: trKey('adminTransactionPhotoMaxMb'),
@@ -375,54 +403,58 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
         SwitchListTile(
           title: Text(trKey('adminStockAutoUpdateEnabled')),
           value: _stockAutoUpdate,
-          onChanged: (v) => setState(() => _stockAutoUpdate = v),
+          onChanged: canWrite
+              ? (v) => setState(() => _stockAutoUpdate = v)
+              : null,
         ),
         TextFormField(
           controller: _stockInterval,
+          readOnly: !canWrite,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             labelText: trKey('adminStockAutoUpdateIntervalMin'),
             border: OutlineInputBorder(),
           ),
         ),
-        SizedBox(height: 16),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+        if (canWrite) ...[
+          const SizedBox(height: ApSpace.lg),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(trKey('commonSave')),
           ),
-          child: _saving
-              ? SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(trKey('commonSave')),
-        ),
-        Divider(height: 32),
+        ],
+        const Divider(height: 32),
         Text(
           trKey('adminOperationsTitle'),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _runStockUpdate,
-          icon: Icon(Icons.trending_up),
-          label: Text(trKey('adminRunStockUpdate')),
-        ),
-        SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _compressPhotos,
-          icon: Icon(Icons.compress),
-          label: Text(trKey('adminCompressPhotos')),
-        ),
-        SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _encryptPhotos,
-          icon: Icon(Icons.lock_outline),
-          label: Text(trKey('adminEncryptPhotos')),
-        ),
-        SizedBox(height: 8),
+        if (canWrite) ...[
+          const SizedBox(height: ApSpace.md),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _runStockUpdate,
+            icon: const Icon(Icons.trending_up),
+            label: Text(trKey('adminRunStockUpdate')),
+          ),
+          const SizedBox(height: ApSpace.sm),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _compressPhotos,
+            icon: const Icon(Icons.compress),
+            label: Text(trKey('adminCompressPhotos')),
+          ),
+          const SizedBox(height: ApSpace.sm),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _encryptPhotos,
+            icon: const Icon(Icons.lock_outline),
+            label: Text(trKey('adminEncryptPhotos')),
+          ),
+        ],
+        const SizedBox(height: ApSpace.sm),
         OutlinedButton.icon(
           onPressed: _busy ? null : _showServerTime,
           icon: Icon(Icons.schedule),
@@ -432,12 +464,14 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
           SizedBox(height: 8),
           Text(_serverTimeText!, textAlign: TextAlign.center),
         ],
-        SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _ntpSync,
-          icon: Icon(Icons.sync),
-          label: Text(trKey('adminNtpSync')),
-        ),
+        if (canWrite) ...[
+          const SizedBox(height: ApSpace.sm),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _ntpSync,
+            icon: const Icon(Icons.sync),
+            label: Text(trKey('adminNtpSync')),
+          ),
+        ],
       ],
     );
   }
@@ -446,7 +480,9 @@ class _SystemSettingsFormState extends State<_SystemSettingsForm> {
 // ── 使用者管理 ────────────────────────────────────────────────
 
 class _UsersTab extends StatefulWidget {
-  const _UsersTab();
+  final bool canWrite;
+
+  const _UsersTab({required this.canWrite});
   @override
   State<_UsersTab> createState() => _UsersTabState();
 }
@@ -490,9 +526,7 @@ class _UsersTabState extends State<_UsersTab> {
       builder: (context) => AlertDialog(
         title: Text(trKey('adminDeleteUser')),
         content: Text(
-          trKey('adminDeleteUserConfirm', {
-            'email': '${user['email'] ?? ''}',
-          }),
+          trKey('adminDeleteUserConfirm', {'email': '${user['email'] ?? ''}'}),
         ),
         actions: [
           TextButton(
@@ -554,22 +588,24 @@ class _UsersTabState extends State<_UsersTab> {
                           label: Text(trKey('navAdmin')),
                           visualDensity: VisualDensity.compact,
                         ),
-                      IconButton(
-                        tooltip: isAdmin
-                            ? trKey('adminRemoveAdmin')
-                            : trKey('adminMakeAdmin'),
-                        icon: Icon(
-                          isAdmin
-                              ? Icons.admin_panel_settings
-                              : Icons.person_outline,
+                      if (widget.canWrite)
+                        IconButton(
+                          tooltip: isAdmin
+                              ? trKey('adminRemoveAdmin')
+                              : trKey('adminMakeAdmin'),
+                          icon: Icon(
+                            isAdmin
+                                ? Icons.admin_panel_settings
+                                : Icons.person_outline,
+                          ),
+                          onPressed: () => _toggleAdmin(u),
                         ),
-                        onPressed: () => _toggleAdmin(u),
-                      ),
-                      IconButton(
-                        tooltip: trKey('adminDeleteUser'),
-                        icon: Icon(Icons.delete_outline),
-                        onPressed: () => _deleteUser(u),
-                      ),
+                      if (widget.canWrite)
+                        IconButton(
+                          tooltip: trKey('adminDeleteUser'),
+                          icon: Icon(Icons.delete_outline),
+                          onPressed: () => _deleteUser(u),
+                        ),
                     ],
                   ),
                 );
@@ -638,9 +674,9 @@ class _LoginAuditTabState extends State<_LoginAuditTab> {
               final ts = _num(l['loginAt']);
               final time = ts > 0
                   ? DateTime.fromMillisecondsSinceEpoch(ts.toInt())
-                      .toLocal()
-                      .toString()
-                      .substring(0, 16)
+                        .toLocal()
+                        .toString()
+                        .substring(0, 16)
                   : '—';
               return ListTile(
                 dense: true,

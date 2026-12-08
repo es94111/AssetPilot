@@ -5,15 +5,15 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/45 active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/45 active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         // 兩種模式皆使用 --primary-solid（#b83d5d）配白字（5.44:1），確保符合 WCAG AA 4.5:1。
         default:
-          "bg-[var(--primary-solid)] text-white shadow-xs hover:bg-[var(--primary-dark)] hover:shadow-sm [a]:hover:bg-[var(--primary-dark)]",
+          "bg-[var(--primary-solid)] text-white hover:bg-[var(--primary-dark)] [a]:hover:bg-[var(--primary-dark)]",
         outline:
-          "border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] shadow-xs hover:bg-[var(--surface-hover)] hover:border-[color-mix(in_srgb,var(--primary)_35%,var(--border-strong))] aria-expanded:bg-[var(--surface-hover)]",
+          "border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[color-mix(in_srgb,var(--primary)_35%,var(--border-strong))] aria-expanded:bg-[var(--surface-hover)]",
         secondary:
           "bg-[var(--primary-light-bg)] text-[var(--primary-solid)] dark:text-[var(--primary)] hover:bg-[var(--primary-soft-hover)] aria-expanded:bg-[var(--primary-soft-hover)]",
         ghost:
@@ -25,15 +25,15 @@ const buttonVariants = cva(
       size: {
         default:
           "min-h-11 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        xs: "min-h-11 gap-1 rounded-full px-3 text-xs in-data-[slot=button-group]:rounded-full has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "min-h-11 gap-1.5 rounded-full px-3.5 text-[0.8125rem] in-data-[slot=button-group]:rounded-full has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 [&_svg:not([class*='size-'])]:size-3.5",
+        xs: "min-h-11 gap-1 rounded-[var(--radius-sm)] px-3 text-xs in-data-[slot=button-group]:rounded-[var(--radius-sm)] has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
+        sm: "min-h-11 gap-1.5 rounded-[var(--radius-sm)] px-3.5 text-[0.8125rem] in-data-[slot=button-group]:rounded-[var(--radius-sm)] has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
-        icon: "size-11 rounded-full",
+        icon: "size-11 rounded-[var(--radius-sm)]",
         "icon-xs":
-          "size-11 rounded-full in-data-[slot=button-group]:rounded-full [&_svg:not([class*='size-'])]:size-3",
+          "size-11 rounded-[var(--radius-sm)] in-data-[slot=button-group]:rounded-[var(--radius-sm)] [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
-          "size-11 rounded-full in-data-[slot=button-group]:rounded-full",
-        "icon-lg": "size-11 rounded-full",
+          "size-11 rounded-[var(--radius-sm)] in-data-[slot=button-group]:rounded-[var(--radius-sm)]",
+        "icon-lg": "size-11 rounded-[var(--radius-sm)]",
       },
     },
     defaultVariants: {

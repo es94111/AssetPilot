@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import {
   KawaiiBellIcon,
   KawaiiMoonCloudIcon,
-  KawaiiPilotMascot,
   KawaiiSunCloudIcon,
 } from '@/components/icons/KawaiiIcons';
 import { useT } from '@/components/i18n/I18nProvider';
@@ -64,7 +63,7 @@ export default function TopNav({ pageTitle }: { pageTitle: string }) {
             href="/dashboard"
             className="inline-flex items-center gap-2 rounded-2xl px-1.5 py-1 text-sm font-extrabold text-[var(--text)]"
           >
-            <KawaiiPilotMascot size={26} aria-hidden="true" />
+            <img src="/logo.svg" alt="" width="24" height="24" />
             <span>AssetPilot</span>
           </Link>
         ) : (
@@ -82,7 +81,7 @@ export default function TopNav({ pageTitle }: { pageTitle: string }) {
           onClick={() => setTheme(isDark ? 'light' : 'dark')}
           aria-label={themeToggleLabel}
           title={themeToggleLabel}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-xs transition-all duration-150 hover:scale-105 hover:border-[var(--border-strong)] hover:bg-[var(--primary-light-bg)] active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-xs transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--primary-light-bg)] active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
         >
           {isDark
             ? <KawaiiMoonCloudIcon size={20} aria-hidden="true" />
@@ -94,7 +93,7 @@ export default function TopNav({ pageTitle }: { pageTitle: string }) {
           aria-label={t('nav.notifications')}
           title={t('nav.notifications')}
           aria-current={notificationsActive ? 'page' : undefined}
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-xs transition-all duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${
+          className={`inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-xs transition-colors duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${
             notificationsActive
               ? 'border-[var(--primary)] bg-[var(--primary-light-bg)] text-[var(--primary-solid)] dark:text-[var(--primary)]'
               : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--primary-light-bg)]'

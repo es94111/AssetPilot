@@ -214,7 +214,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
                 </div>
                 <div className={`text-lg font-bold tabular-nums ${overBudget ? 'text-[var(--expense)]' : 'text-[var(--text)]'}`}>{fmt(b.used, locale)} / {fmt(b.amount, locale)}</div>
                 <div className="w-full rounded-full h-3 overflow-hidden" style={{ background: 'var(--surface-hover)' }}>
-                  <div className="h-3 rounded-full transition-all" style={{ width: `${used}%`, background: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--primary)' }}></div>
+                  <div className="h-3 rounded-full transition-colors" style={{ width: `${used}%`, background: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--primary)' }}></div>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums" style={{

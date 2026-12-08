@@ -22,6 +22,7 @@ import {
   KawaiiIncomeLeafIcon,
   KawaiiLedgerBookIcon,
   KawaiiNetCrownIcon,
+  KawaiiPilotMascot,
   KawaiiRecurringLoopIcon,
   KawaiiReportPieIcon,
   KawaiiShieldCheckIcon,
@@ -41,18 +42,11 @@ import {
 } from '@/lib/dashboardPreferences';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 import { localeTag } from '@/lib/i18n/localeTag';
+import { formatLedgerAmount as fmtMoney, formatLedgerEntry } from '@/lib/formatLedgerAmount';
 import { requireServerAuth } from '@/lib/serverAuth';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';
 import { SavingsScenario } from './components/SavingsScenario';
-
-function fmtMoney(value: number | string, locale: string, currency = 'TWD') {
-  const amount = (Number(value) || 0).toLocaleString(localeTag(locale), {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: currency === 'TWD' ? 0 : 2,
-  });
-  return currency === 'TWD' ? `NT$ ${amount}` : `${currency} ${amount}`;
-}
 
 function fmtDate(value: string, locale: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
@@ -583,15 +577,24 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
             <Link href="/finance/transactions" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 text-sm font-semibold text-primary hover:bg-primary/10">{t('ux.viewAllTransactions')} <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
           {recentRows.length === 0 ? <div className="empty-hint flex flex-col items-center py-8"><KawaiiEmptyState variant="bento" size={100} className="mb-2" aria-hidden="true" /><p>{t('dashboard.empty.noTransactions')}</p></div> : (
-            <ul className="space-y-2">{recentRows.map((row: any) => (
+            <ul className="space-y-2">{recentRows.map((row: any) => {
+              const incoming = row.type === 'income';
+              const entry = formatLedgerEntry({
+                amount: row.amount, originalAmount: row.original_amount, currency: row.currency, incoming, locale,
+              });
+              return (
               <li key={row.id} className="flex flex-wrap items-center gap-3 rounded-2xl border p-3 transition-colors hover:bg-primary/5 sm:flex-nowrap" style={{ borderColor: 'var(--border)' }}>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: row.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)', color: row.type === 'income' ? 'var(--income)' : 'var(--expense)' }} aria-hidden="true">
                   <KawaiiCategoryIcon category={row.cat_name} type={row.type} size={22} />
                 </span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold" style={{ color: 'var(--text)' }}>{row.cat_name || t('dashboard.uncategorized')}</span><span className="block text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>{row.date}</span>{row.note && <span className="block truncate text-xs" style={{ color: 'var(--text-secondary)' }}>{row.note}</span>}</span>
-                <span className="w-full text-end text-sm font-bold tabular-nums sm:w-auto sm:shrink-0" style={{ color: row.type === 'income' ? 'var(--income)' : 'var(--expense)' }}>{row.type === 'income' ? '+' : '−'}{fmtMoney(row.amount, locale)}</span>
+                <span className="w-full text-end text-sm font-bold tabular-nums sm:w-auto sm:shrink-0" style={{ color: incoming ? 'var(--income)' : 'var(--expense)' }}>
+                  {entry.amount}
+                  {entry.original && <span className="block text-xs font-normal text-[var(--text-secondary)]">{entry.original}</span>}
+                </span>
               </li>
-            ))}</ul>
+            );
+            })}</ul>
           )}
         </section>
   );
@@ -614,6 +617,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
             <div className="min-w-0">
               <p id="dashboard-overview-title" className="dashboard-hero-label">
                 <KawaiiNetCrownIcon size={18} aria-hidden="true" />{t('ux.periodBalance')}
+                <KawaiiPilotMascot size={40} className="ms-auto shrink-0 opacity-80" aria-hidden="true" />
               </p>
               <h2 className="dashboard-hero-value">{fmtMoney(net, locale)}</h2>
               <p className="dashboard-hero-note">{t(recentRows.length === 0 ? 'ux.periodEmpty'
@@ -646,8 +650,8 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
                 <Link
                   key={href}
                   href={href}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition-transform hover:-translate-y-0.5 sm:text-sm"
-                  style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-[var(--border)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--border-strong)] sm:text-sm"
+                  style={{ background: 'var(--surface)', color: 'var(--text)' }}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg" style={{ background: surface }} aria-hidden="true">
                     <Icon size={15} />

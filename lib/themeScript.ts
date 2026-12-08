@@ -1,5 +1,16 @@
-// Theme 進場 script 的唯一來源。
-// layout.tsx 於 <head> inline 注入，useTheme 的執行期邏輯必須與此行為一致：
-// 只切換 .dark-mode class 與 colorScheme，背景一律交給 CSS token（html background），
-// 避免任何 inline style 蓋過主題變數。
-export const themeInitScript = `(function(){try{var t=localStorage.getItem('theme')||'system';var d=window.matchMedia('(prefers-color-scheme:dark)').matches;var dark=t==='dark'||(t==='system'&&d);var root=document.documentElement;if(dark){root.classList.add('dark-mode');root.style.colorScheme='dark';}else{root.classList.remove('dark-mode');root.style.colorScheme='light';}}catch(e){}})();`;
+export const lightFrameColor = '#b83d5d';
+export const darkFrameColor = '#191416';
+export const frameColorId = 'assetpilot-theme-color';
+
+export const themeInitScript = `
+(() => {
+  let theme = 'system';
+  try { theme = localStorage.getItem('theme') || theme; } catch {}
+  const isDark = theme === 'dark'
+    || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const root = document.documentElement;
+  root.classList.toggle('dark-mode', isDark);
+  root.style.colorScheme = isDark ? 'dark' : 'light';
+  const color = isDark ? '${darkFrameColor}' : '${lightFrameColor}';
+  document.getElementById('${frameColorId}')?.setAttribute('content', color);
+})();`;

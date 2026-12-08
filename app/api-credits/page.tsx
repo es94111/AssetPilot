@@ -91,7 +91,7 @@ export default async function ApiCreditsPage() {
       <header className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12 sm:px-6 sm:pb-10 sm:pt-16">
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
           <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--success-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--success)]">
               <Plug size={14} strokeWidth={1.8} aria-hidden="true" />
               {t('public.apiCreditsPage.badge')}
             </div>
@@ -144,7 +144,7 @@ export default async function ApiCreditsPage() {
                 {t('public.apiCreditsPage.transparencyText')}
               </p>
             </div>
-            <span className="inline-flex w-fit items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+            <span data-tone="success" className="inline-flex w-fit items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--success-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--success)]">
               <ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />
               {t('public.apiCreditsPage.minNecessary')}
             </span>
@@ -152,7 +152,7 @@ export default async function ApiCreditsPage() {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {usageNotes.map((note) => (
-              <div key={note.title} className="rounded-lg border border-white/10 bg-slate-950/35 p-4">
+              <div key={note.title} className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-sky-300/10 text-sky-200">
                   <ApiCreditIcon name={note.icon} />
                 </div>
@@ -182,7 +182,7 @@ export default async function ApiCreditsPage() {
 
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             {externalApisData.map((api) => (
-              <article key={api.name} className="rounded-xl border border-white/10 bg-slate-950/35 p-5">
+              <article key={api.name} className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="text-lg font-bold text-white">{api.name}</h3>
@@ -200,7 +200,7 @@ export default async function ApiCreditsPage() {
                 </div>
 
                 {api.attribution && (
-                  <div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-sm/6 text-amber-100">
+                  <div className="mt-4 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-sm/6 text-[var(--today-text)]">
                     <Info size={14} strokeWidth={1.8} aria-hidden="true" className="me-2 inline" />
                     {api.attribution}
                   </div>

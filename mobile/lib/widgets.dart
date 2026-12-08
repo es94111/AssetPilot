@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'api_client.dart';
 import 'brand.dart';
+import 'format.dart';
 import 'l10n.dart';
+import 'models.dart';
 import 'theme.dart';
 
 /// 統一的非同步載入畫面：處理 loading（骨架屏）/ error（含重試）/ 成功。
@@ -239,10 +241,7 @@ class SkeletonSummary extends StatelessWidget {
   }
 }
 
-/// 玻璃質感卡片：統一的表面、邊框、陰影與按壓回饋容器。
-///
-/// 深色模式使用 surface + white/10 邊框；淺色模式使用 surface + 淡灰邊框與
-/// 品牌色陰影。可用 [gradient] 做品牌漸層 hero 卡。
+/// 帳本與設定共用的卡片表面。唯有主要摘要使用自訂的 [gradient]。
 class LedgerCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -277,18 +276,15 @@ class LedgerCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: radius,
         border: Border.all(color: tokens.glassBorder),
-        boxShadow: [
-          BoxShadow(
-            color: tokens.shadow,
-            blurRadius: isDark ? 18 : 16,
-            offset: const Offset(0, 4),
-          ),
-          BoxShadow(
-            color: tokens.shadow.withValues(alpha: isDark ? .25 : .05),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: tokens.shadow,
+                  blurRadius: 2,
+                  offset: const Offset(0, 1),
+                ),
+              ],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -595,7 +591,51 @@ class _StaggerInState extends State<StaggerIn>
   }
 }
 
-/// 數字／文字內容變化時的淡入更新（廉價的數字動畫替代）。
+/// 顯示本位幣金額與資料中確實保存的原幣金額。
+class TransactionAmount extends StatelessWidget {
+  const TransactionAmount(this.transaction, {super.key, required this.color});
+
+  final Txn transaction;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final sign = switch (transaction.type) {
+      'income' || 'transfer_in' => '+',
+      'expense' || 'transfer_out' => '-',
+      _ => '',
+    };
+    final currency = transaction.currency.trim().toUpperCase();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        AnimatedTextSwap(
+          text: sign + twd(transaction.amount.abs()),
+          style: apMoneyStyle(
+            context,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+        if (transaction.hasRecordedOriginalAmount &&
+            currency != 'TWD' &&
+            currency.isNotEmpty &&
+            transaction.originalAmount > 0)
+          Text(
+            sign + money(transaction.originalAmount.abs(), currency),
+            style: apMoneyStyle(
+              context,
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 數字或文字更新時淡入新內容。
 class AnimatedTextSwap extends StatelessWidget {
   final String text;
   final TextStyle? style;
@@ -699,12 +739,20 @@ class OptionGroup extends StatelessWidget {
 /// The same primary accounting action on the dashboard and transaction list.
 class RecordButton extends StatelessWidget {
   final VoidCallback onPressed;
+  final bool inline;
 
-  const RecordButton({super.key, required this.onPressed});
+  const RecordButton({super.key, required this.onPressed, this.inline = false});
 
   @override
   Widget build(BuildContext context) {
     final label = trKey('mobileLegacyAddTransaction');
+    if (inline) {
+      return FilledButton.icon(
+        onPressed: onPressed,
+        icon: const ApIcon(ApIconName.record, size: 18),
+        label: Text(label),
+      );
+    }
     return Semantics(
       container: true,
       excludeSemantics: true,

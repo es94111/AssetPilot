@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/components/i18n/I18nProvider"
 import { XIcon } from "lucide-react"
 
 // Base UI owns focus restoration, Escape handling and aria-modal semantics.
@@ -49,7 +50,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/35 duration-150 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/45 transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none",
         className
       )}
       {...props}
@@ -61,19 +62,21 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
-  closeLabel = "Close",
+  closeLabel,
   ...props
-}: React.ComponentPropsWithoutRef<'div'> & {
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Popup> & {
   showCloseButton?: boolean
   closeLabel?: string
 }) {
+  const { t } = useT()
+
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[var(--radius-lg)] border-[1.5px] border-[var(--border)] bg-popover p-5 text-sm text-popover-foreground shadow-[var(--shadow-glass-lg)] duration-150 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-sm",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-popover p-5 text-sm text-popover-foreground shadow-[var(--shadow-lg)] transition-[translate] duration-150 outline-none motion-safe:data-starting-style:-translate-y-[calc(50%-4px)] motion-safe:data-ending-style:-translate-y-[calc(50%-4px)] motion-reduce:transition-none sm:max-w-sm",
           className
         )}
         {...props}
@@ -82,7 +85,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            aria-label={closeLabel}
+            aria-label={closeLabel ?? t("common.close")}
             render={
               <Button
                 variant="ghost"

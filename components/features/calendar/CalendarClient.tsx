@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import {
@@ -61,6 +61,7 @@ function currencyAmount(amount: number, currency: string, locale: string): strin
 }
 
 export default function CalendarClient({ initialDate }: { initialDate: string }) {
+  const labelPrefix = useId();
   const { t, locale } = useT();
   const { canWrite } = useActiveLedger();
   const router = useRouter();
@@ -139,14 +140,6 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
 
   function totalForDate(date: string): CalendarDailyTotal {
     return payload?.dailyTotals?.[date] || { income: 0, expense: 0 };
-  }
-
-  function amountSummaryForDate(date: string): string[] {
-    const { income, expense } = totalForDate(date);
-    return [
-      income > 0 ? t('features.calendar.incomeAmount', { amount: currencyAmount(income, 'TWD', locale) }) : '',
-      expense > 0 ? t('features.calendar.expenseAmount', { amount: currencyAmount(expense, 'TWD', locale) }) : '',
-    ].filter(Boolean);
   }
 
   function eventTitle(event: CalendarEvent): string {
@@ -232,23 +225,25 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
             const isCurrentMonth = view === 'week' || date.slice(0, 7) === anchor.slice(0, 7);
             const isSelected = date === selectedDate;
             const dateSummary = summaryForDate(date);
-            const amountSummary = amountSummaryForDate(date);
             const dayTotal = totalForDate(date);
             const hasEvents = dateSummary.length > 0;
-            const ariaSummary = [...dateSummary, ...amountSummary];
+            const dayNumber = Number(date.slice(8, 10));
+            const income = dayTotal.income > 0 ? '+' + currencyAmount(dayTotal.income, 'TWD', locale) : '';
+            const expense = dayTotal.expense > 0 ? '\u2212' + currencyAmount(dayTotal.expense, 'TWD', locale) : '';
+            const fullDateLabel = [labelPrefix, date].join('-');
             return (
               <button
                 key={date}
                 type="button"
                 aria-pressed={isSelected}
-                aria-label={`${formatIsoDate(date, locale, { dateStyle: 'full' })}${ariaSummary.length ? `, ${ariaSummary.join(', ')}` : ''}`}
+                aria-describedby={fullDateLabel}
                 onClick={() => setSelectedDate(date)}
                 className="flex min-h-[5.7rem] min-w-0 flex-col items-start border-b border-e p-1.5 text-start transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary sm:min-h-28 sm:p-2.5"
                 style={{ borderColor: 'var(--border)', background: isSelected ? 'var(--primary-light-bg)' : 'transparent', color: isCurrentMonth ? 'var(--text)' : 'var(--text-muted)' }}
               >
                 <div className="flex w-full items-center justify-between gap-1">
                   <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold sm:text-sm ${date === today ? 'bg-[var(--primary-solid)] text-white shadow-xs' : ''}`}>
-                    {Number(date.slice(8, 10))}
+                    {dayNumber}
                   </span>
                   {hasEvents && <KawaiiSparkleIcon size={11} style={{ color: 'var(--primary)' }} aria-hidden="true" />}
                 </div>
@@ -259,10 +254,11 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
                 )}
                 {(dayTotal.income > 0 || dayTotal.expense > 0) && (
                   <span className="mt-0.5 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] font-semibold leading-tight tabular-nums sm:text-[11px]">
-                    {dayTotal.income > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--income)' }}><KawaiiIncomeLeafIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{'+'}{currencyAmount(dayTotal.income, 'TWD', locale)}</span>}
-                    {dayTotal.expense > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--expense)' }}><KawaiiExpenseBerryIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{'\u2212'}{currencyAmount(dayTotal.expense, 'TWD', locale)}</span>}
+                    {dayTotal.income > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--income)' }}><KawaiiIncomeLeafIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{income}</span>}
+                    {dayTotal.expense > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--expense)' }}><KawaiiExpenseBerryIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{expense}</span>}
                   </span>
                 )}
+                <span id={fullDateLabel} hidden>{formatIsoDate(date, locale, { dateStyle: 'full' })}</span>
               </button>
             );
           })}

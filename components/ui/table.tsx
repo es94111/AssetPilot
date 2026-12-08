@@ -4,18 +4,53 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+type TableScrollAreaProps = React.ComponentPropsWithoutRef<"div"> & {
+  label: string
+}
+
+function TableScrollArea({ children, className, label, ...props }: TableScrollAreaProps) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [overflows, setOverflows] = React.useState(false)
+
+  React.useLayoutEffect(() => {
+    const region = ref.current
+    if (!region) return
+
+    const check = () => setOverflows(region.scrollWidth > region.clientWidth + 1)
+    const observer = new ResizeObserver(check)
+    observer.observe(region)
+    if (region.firstElementChild) observer.observe(region.firstElementChild)
+    check()
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <div
+      {...props}
+      ref={ref}
+      tabIndex={overflows ? 0 : undefined}
+      role={overflows ? "region" : undefined}
+      aria-label={overflows ? label : undefined}
+      className={cn("max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]", className)}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Table({ className, scrollLabel, ...props }: React.ComponentProps<"table"> & { scrollLabel: string }) {
+  return (
+    <TableScrollArea
+      label={scrollLabel}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-[var(--radius)]"
+      className="relative w-full rounded-[var(--radius)]"
     >
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </TableScrollArea>
   )
 }
 
@@ -23,7 +58,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b [&_tr]:border-[var(--border-strong)] bg-[var(--primary-soft)]", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-[var(--border-strong)] bg-[var(--surface-subtle)]", className)}
       {...props}
     />
   )
@@ -70,7 +105,7 @@ function TableHead({ className, style, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-11 px-3 text-left align-middle text-xs font-bold tracking-wide whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "h-11 px-3 text-start align-middle text-xs font-semibold whitespace-nowrap [&:has([role=checkbox])]:pr-0",
         className
       )}
       style={{ ...style, color: "var(--text)" }}
@@ -107,6 +142,7 @@ function TableCaption({
 
 export {
   Table,
+  TableScrollArea,
   TableHeader,
   TableBody,
   TableFooter,

@@ -19,11 +19,11 @@ String intFmt(num v) => NumberFormat.decimalPattern(appIntlLocaleTag).format(v);
 /// 依貨幣格式化（小數兩位，TWD 不顯示小數）
 String money(num v, String currency) {
   final normalized = currency.trim().toUpperCase();
-  final digits = normalized == 'TWD' ? 0 : 2;
+  if (normalized == 'TWD') return twd(v);
   return NumberFormat.currency(
     locale: appIntlLocaleTag,
-    name: normalized,
-    decimalDigits: digits,
+    symbol: '$normalized ',
+    decimalDigits: 2,
   ).format(v);
 }
 
@@ -61,10 +61,3 @@ Color flowColor({required bool income, required BuildContext context}) {
 
 /// 淨額／總覽統計語義色。
 Color netColor(BuildContext context) => apTokens(context).net;
-
-/// 計算帶方向符號的 accessible label，供金額與圖表旁的 Semantics 使用。
-String signedLabel(num v, String label) {
-  if (v > 0) return '$label, positive';
-  if (v < 0) return '$label, negative';
-  return '$label, zero';
-}

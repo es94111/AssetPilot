@@ -528,7 +528,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
           </p>
         </div>
       ) : (
-        <Table>
+        <Table scrollLabel={t("features.stocks.dividends.title")}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("features.common.date")}</TableHead>

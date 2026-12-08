@@ -33,7 +33,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({
         id={id}
         aria-describedby={describedByValue}
         aria-invalid={error ? true : ariaInvalid}
-        className={`min-h-11 w-full px-3.5 py-2 border-[1.5px] rounded-[var(--radius-sm)] shadow-xs bg-[var(--surface)] text-[var(--text)] dark:[color-scheme:dark] transition-all duration-150 focus:outline-none focus:ring-3 ${
+        className={`min-h-11 w-full px-3.5 py-2 border-[1.5px] rounded-[var(--radius-sm)] shadow-xs bg-[var(--surface)] text-[var(--text)] dark:[color-scheme:dark] transition-colors duration-150 focus:outline-none focus:ring-3 ${
           error
             ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[color-mix(in_srgb,var(--danger)_18%,transparent)]'
             : 'border-[var(--border-strong)] focus:border-[var(--primary)] focus:ring-[var(--primary-soft)]'

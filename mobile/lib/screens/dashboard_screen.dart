@@ -170,9 +170,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final canRecord = !ApiClient.instance.activeLedgerReadOnly;
+    final size = MediaQuery.sizeOf(context);
+    final inToolbar =
+        size.shortestSide < 600 ||
+        MediaQuery.textScalerOf(context).scale(16) >= 20;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(trKey('dashboardTitle')),
+        actions: [
+          if (canRecord && inToolbar)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: ApSpace.lg),
+              child: RecordButton(onPressed: _openNewTxn, inline: true),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: _MonthSelector(
@@ -182,9 +195,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
-      floatingActionButton: ApiClient.instance.activeLedgerReadOnly
-          ? null
-          : RecordButton(onPressed: _openNewTxn),
+      floatingActionButton: canRecord && !inToolbar
+          ? RecordButton(onPressed: _openNewTxn)
+          : null,
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onHorizontalDragEnd: (details) {
@@ -516,7 +529,8 @@ class _CashFlowSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: ApSpace.sm),
                 Semantics(
-                  label: signedLabel(d.net, trKey('uxPeriodBalance')),
+                  label: trKey('uxPeriodBalance'),
+                  value: twd(d.net),
                   excludeSemantics: true,
                   child: Text(
                     twd(d.net),
@@ -745,7 +759,6 @@ class _RecentTile extends StatelessWidget {
     final icon = isTransfer
         ? Icons.swap_horiz
         : (isIncome ? Icons.south_west : Icons.north_east);
-    final sign = isTransfer ? '' : (isIncome ? '+' : '-');
     return LedgerCard(
       margin: const EdgeInsets.only(bottom: ApSpace.sm),
       padding: EdgeInsets.zero,
@@ -766,11 +779,7 @@ class _RecentTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(t.date),
-        trailing: AnimatedTextSwap(
-          // 外幣交易顯示原幣別金額，TWD 交易維持台幣金額。
-          text: sign + money(t.originalAmount, t.currency),
-          style: TextStyle(fontWeight: FontWeight.w700, color: color),
-        ),
+        trailing: TransactionAmount(t, color: color),
       ),
     );
   }

@@ -74,11 +74,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _next() {
     if (_isLast) {
       Navigator.of(context).pop();
+    } else if (apReduceMotion(context)) {
+      _controller.jumpToPage(_page + 1);
     } else {
-      _controller.nextPage(
-        duration: Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
+      _controller.nextPage(duration: ApMotion.base, curve: ApMotion.easeOut);
     }
   }
 
@@ -154,21 +153,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   },
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (int i = 0; i < _slides.length; i++)
-                    AnimatedContainer(
-                      duration: Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: i == _page ? 24 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: i == _page ? cs.primary : cs.outlineVariant,
-                        borderRadius: BorderRadius.circular(4),
+              Semantics(
+                label: MaterialLocalizations.of(context)
+                    .tabLabel(tabIndex: _page + 1, tabCount: _slides.length),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (int i = 0; i < _slides.length; i++)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: i == _page ? 16 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: i == _page ? cs.primary : cs.outlineVariant,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               SizedBox(height: 24),
               Padding(

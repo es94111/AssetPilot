@@ -255,7 +255,7 @@ export default function RealizedClient(_props: { user?: any } = {}) {
           </p>
         </div>
       ) : (
-        <Table>
+        <Table scrollLabel={t("features.stocks.realized.title")}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("features.common.date")}</TableHead>

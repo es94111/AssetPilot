@@ -15,11 +15,13 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/brand.dart';
 import 'package:assetpilot/screens/accounts_screen.dart';
+import 'package:assetpilot/screens/admin_screen.dart';
 import 'package:assetpilot/screens/login_screen.dart';
 import 'package:assetpilot/screens/stocks_screen.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/sentry_config.dart';
 import 'package:assetpilot/format.dart';
+import 'package:assetpilot/models.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/widgets.dart';
 
@@ -191,7 +193,7 @@ void main() {
     expect(light.chartPalette.length, dark.chartPalette.length);
     expect(
       [ApRadius.sm, ApRadius.md, ApRadius.lg, ApRadius.xl],
-      [12, 16, 20, 24],
+      [8, 12, 16, 20],
     );
 
     for (final brightness in Brightness.values) {
@@ -205,9 +207,13 @@ void main() {
           : Brightness.light;
       expect(systemBars.statusBarIconBrightness, iconBrightness);
       expect(systemBars.systemNavigationBarIconBrightness, iconBrightness);
-      expect(theme.textTheme.titleLarge?.fontFamily, 'Quicksand');
+      expect(theme.textTheme.titleLarge?.fontFamily, 'Nunito');
+      expect(
+        theme.textTheme.titleLarge?.fontFamilyFallback,
+        contains('Noto Sans TC'),
+      );
       expect(theme.textTheme.bodyMedium?.fontFamily, 'Nunito');
-      expect(button.shape?.resolve({}), isA<StadiumBorder>());
+      expect(button.shape?.resolve({}), isA<RoundedRectangleBorder>());
       expect(button.backgroundColor?.resolve({}), const Color(0xFFB83D5D));
       expect(button.foregroundColor?.resolve({}), Colors.white);
 
@@ -216,6 +222,92 @@ void main() {
         expect(ratio, greaterThanOrEqualTo(4.5), reason: 'Chart slice $slice');
       }
     }
+  });
+
+  test('臺幣明細與摘要共用負號、幣別和千分位', () {
+    expect(money(-1260, ' TWD '), '-NT\$ 1,260');
+    expect(money(1260, 'twd'), twd(1260));
+    expect(money(26.5, 'USD'), contains('26.50'));
+  });
+
+  testWidgets('外幣支出先顯示臺幣金額，再顯示有負號的原幣', (tester) async {
+    final transaction = Txn.fromJson({
+      'id': 'foreign-expense',
+      'type': 'expense',
+      'amount': 405,
+      'originalAmount': 12.5,
+      'currency': 'USD',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TransactionAmount(transaction, color: Colors.red)),
+      ),
+    );
+    expect(find.text('-NT\$ 405'), findsOneWidget);
+    expect(find.text('-USD 12.50'), findsOneWidget);
+
+    final legacy = Txn.fromJson({
+      'id': 'legacy-foreign-expense',
+      'type': 'expense',
+      'amount': 217,
+      'original_amount': 0,
+      'originalAmount': 217,
+      'currency': 'USD',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TransactionAmount(legacy, color: Colors.red)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('-NT\$ 217'), findsOneWidget);
+    expect(find.textContaining('USD'), findsNothing);
+  });
+
+  testWidgets('唯讀管理員可查看設定及使用者，寫入控制不會出現', (tester) async {
+    final requestedMethods = <String>[];
+    ApiClient.testClientFactory = () => MockClient((request) async {
+      requestedMethods.add(request.method);
+      final response = switch (request.url.path) {
+        '/api/admin/system-settings' => {'publicRegistration': true},
+        '/api/admin/users' => [
+          {'id': 'fixture', 'displayName': '合成一般使用者'},
+        ],
+        '/api/admin/login-audit' => {'logs': []},
+        _ => throw StateError('Unexpected path ${request.url.path}'),
+      };
+      return http.Response(
+        jsonEncode(response),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    addTearDown(() => ApiClient.testClientFactory = null);
+
+    await tester.pumpWidget(
+      MaterialApp(home: const AdminScreen(canWrite: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(trKey('adminReadOnlyNotice')), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byType(SwitchListTile).first)
+          .onChanged,
+      isNull,
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).readOnly,
+      isTrue,
+    );
+    expect(find.text(trKey('commonSave')), findsNothing);
+
+    await tester.tap(find.text(trKey('adminUsersTitle')));
+    await tester.pumpAndSettle();
+    expect(find.text('合成一般使用者'), findsOneWidget);
+    expect(find.byTooltip(trKey('adminDeleteUser')), findsNothing);
+    expect(find.byTooltip(trKey('adminMakeAdmin')), findsNothing);
+    expect(requestedMethods, isNotEmpty);
+    expect(requestedMethods, everyElement('GET'));
   });
 
   testWidgets('帳戶與持股的摘要在深淺色主題都有足夠對比', (tester) async {
@@ -281,7 +373,7 @@ void main() {
     await tester.runAsync(() async {
       for (final icon in ApIconName.values) {
         final picture = await vg.loadPicture(
-          SvgAssetLoader('assets/brand/${icon.name}.svg'),
+          SvgAssetLoader(icon.assetPath),
           null,
         );
         expect(picture.size.isEmpty, isFalse, reason: icon.name);

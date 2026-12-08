@@ -832,7 +832,7 @@ export default function AdminClient(
           return (
             <button
               key={tab.id}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                 active
                   ? "border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[var(--surface)] font-semibold text-[var(--primary-solid)] shadow-sm dark:text-[var(--primary)]"
                   : "border border-transparent font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
@@ -868,10 +868,11 @@ export default function AdminClient(
                 開放第三方服務註冊（Google／Apple）
               </label>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-allowed-emails" className="block text-sm font-medium text-slate-700 mb-1">
                   允許註冊的電子郵件（每行一筆）
                 </label>
                 <textarea
+                  id="admin-allowed-emails"
                   rows={4}
                   value={allowedEmails}
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
@@ -882,10 +883,11 @@ export default function AdminClient(
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-ip-allowlist" className="block text-sm font-medium text-slate-700 mb-1">
                   管理員 IP 白名單（每行一筆）
                 </label>
                 <textarea
+                  id="admin-ip-allowlist"
                   rows={3}
                   value={ipAllowlist}
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
@@ -896,10 +898,11 @@ export default function AdminClient(
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-photo-storage" className="block text-sm font-medium text-slate-700 mb-1">
                   交易憑證照片儲存位置
                 </label>
                 <select
+                  id="admin-photo-storage"
                   className="w-full p-2 border rounded-md"
                   value={transactionPhotoStorage}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -917,10 +920,11 @@ export default function AdminClient(
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-photo-max-mib" className="block text-sm font-medium text-slate-700 mb-1">
                   交易憑證照片大小上限（MiB）
                 </label>
                 <input
+                  id="admin-photo-max-mib"
                   type="number"
                   min={0}
                   step="any"
@@ -1035,10 +1039,11 @@ export default function AdminClient(
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-stock-update-interval" className="block text-sm font-medium text-slate-700 mb-1">
                   股價更新間隔（分鐘）
                 </label>
                 <input
+                  id="admin-stock-update-interval"
                   type="number"
                   min={1}
                   max={1440}
@@ -1150,7 +1155,7 @@ export default function AdminClient(
             <Users size={18} className="text-[var(--primary)]" aria-hidden="true" />
             使用者管理 ({users.length} 位)
           </h3>
-          <Table>
+          <Table scrollLabel="使用者管理">
             <TableHeader>
               <TableRow>
                 <TableHead>電子郵件</TableHead>
@@ -1237,10 +1242,11 @@ export default function AdminClient(
               className="grid md:grid-cols-4 gap-4"
             >
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-schedule-user" className="block text-sm font-medium text-slate-700 mb-1">
                   使用者
                 </label>
                 <select
+                  id="admin-schedule-user"
                   className="w-full p-2 border rounded-md"
                   value={scheduleForm.userId}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -1258,10 +1264,11 @@ export default function AdminClient(
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-schedule-frequency" className="block text-sm font-medium text-slate-700 mb-1">
                   頻率
                 </label>
                 <select
+                  id="admin-schedule-frequency"
                   className="w-full p-2 border rounded-md"
                   value={scheduleForm.freq}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -1321,10 +1328,11 @@ export default function AdminClient(
               )}
               {scheduleForm.freq === "monthly" && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label htmlFor="admin-schedule-day" className="block text-sm font-medium text-slate-700 mb-1">
                     每月日期
                   </label>
                   <select
+                    id="admin-schedule-day"
                     className="w-full p-2 border rounded-md"
                     value={scheduleForm.dayOfMonth}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -1353,7 +1361,7 @@ export default function AdminClient(
               <KawaiiInfoBoardIcon size={18} aria-hidden="true" />
               排程列表
             </h3>
-            <Table>
+            <Table scrollLabel="排程列表">
               <TableHeader>
                 <TableRow>
                   <TableHead>使用者</TableHead>
@@ -1479,7 +1487,7 @@ export default function AdminClient(
                 重新整理
               </Button>
             </div>
-            <Table>
+            <Table scrollLabel="管理員本人登入紀錄">
               <TableHeader>
                 <TableRow>
                   <TableHead>登入時間</TableHead>
@@ -1533,10 +1541,11 @@ export default function AdminClient(
             </div>
             <div className="flex flex-wrap items-end gap-3 mb-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  USER
+                <label htmlFor="admin-login-user" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  使用者
                 </label>
                 <select
+                  id="admin-login-user"
                   className="w-56 p-2 border rounded-md dark:bg-slate-800 dark:border-slate-700"
                   value={logUserFilter}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -1552,10 +1561,11 @@ export default function AdminClient(
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="admin-login-start" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   起始日期
                 </label>
                 <Input
+                  id="admin-login-start"
                   type="date"
                   value={logFrom}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -1565,10 +1575,11 @@ export default function AdminClient(
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="admin-login-end" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   結束日期
                 </label>
                 <Input
+                  id="admin-login-end"
                   type="date"
                   value={logTo}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -1595,7 +1606,7 @@ export default function AdminClient(
               </span>
             </div>
             {logMsg && <p className="text-sm text-slate-600 mb-3">{logMsg}</p>}
-            <Table>
+            <Table scrollLabel="全部使用者登入紀錄">
               <TableHeader>
                 <TableRow>
                   {canWrite && <TableHead></TableHead>}
@@ -1683,10 +1694,11 @@ export default function AdminClient(
             </h3>
             <div className="flex flex-wrap gap-3 items-end">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label htmlFor="admin-audit-retention" className="block text-sm font-medium text-slate-700 mb-1">
                   保留天數
                 </label>
                 <select
+                  id="admin-audit-retention"
                   className="w-40 p-2 border rounded-md"
                   value={auditRetention}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -1726,8 +1738,8 @@ export default function AdminClient(
               </h3>
               <span className="text-sm text-slate-500">共 {auditTotal} 筆</span>
             </div>
-            <div className="overflow-x-auto">
-              <Table>
+            <div>
+              <Table scrollLabel="資料稽核紀錄">
                 <TableHeader>
                   <TableRow>
                     <TableHead>時間</TableHead>

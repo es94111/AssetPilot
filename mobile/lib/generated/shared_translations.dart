@@ -1427,6 +1427,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'settingsMcpAllowUpdateNoteLabel': '允許更新備註',
     'settingsMcpAllowUpdateNoteUpdateFailed': '更新備註權限更新失敗',
     'adminSystemSettingsTitle': '系統設定',
+    'adminReadOnlyNotice': '你目前只能檢視管理設定。變更設定須使用超級管理員帳號。',
     'adminUsersTitle': '使用者管理',
     'adminLoginAuditTitle': '登入稽核',
     'adminPublicRegistration': '開放註冊',

@@ -405,7 +405,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: Text(trKey('navAdmin')),
                     subtitle: Text(trKey('adminScreenSubtitle')),
                     trailing: Icon(Icons.chevron_right),
-                    onTap: () => _push(AdminScreen()),
+                    onTap: () =>
+                        _push(AdminScreen(canWrite: user.isSuperAdmin)),
                   ),
                 ],
               ),

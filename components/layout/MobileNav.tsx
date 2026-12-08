@@ -26,14 +26,14 @@ export default function MobileNav() {
             key={path}
             href={path}
             aria-current={pathname === path ? 'page' : active ? 'location' : undefined}
-            className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-[10.5px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
+            className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-[10.5px] font-semibold transition-colors duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
               active
                 ? 'text-[var(--primary-solid)] dark:text-[var(--primary)]'
                 : 'text-[var(--text-muted)]'
             }`}
           >
             <span
-              className={`flex h-8 w-12 items-center justify-center rounded-full border transition-all duration-150 ${
+              className={`flex h-8 w-12 items-center justify-center rounded-full border transition-colors duration-150 ${
                 active
                   ? 'border-[var(--border)] bg-[var(--primary-light-bg)] shadow-xs scale-105'
                   : 'border-transparent bg-transparent'

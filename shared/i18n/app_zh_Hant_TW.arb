@@ -7669,6 +7669,11 @@
     "description": "Web path: admin.adminSystemSettingsTitle",
     "x-webPath": "admin.adminSystemSettingsTitle"
   },
+  "adminReadOnlyNotice": "你目前只能檢視管理設定。變更設定須使用超級管理員帳號。",
+  "@adminReadOnlyNotice": {
+    "description": "Web path: admin.readOnlyNotice",
+    "x-webPath": "admin.readOnlyNotice"
+  },
   "adminUsersTitle": "使用者管理",
   "@adminUsersTitle": {
     "description": "Web path: admin.adminUsersTitle",

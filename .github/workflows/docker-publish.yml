@@ -33,6 +33,8 @@ jobs:
           version="$(jq -er '.currentVersion | strings | select(length > 0)' changelog.json)"
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
           git check-ref-format "refs/tags/v$version"
+          server_only="$(node .github/scripts/server-only-release.mjs "$version")"
+          printf 'server_only=%s\n' "$server_only" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF" == 'refs/heads/main' ]]; then
             tag_commit="$(git rev-parse --verify -q "refs/tags/v$version^{commit}" || true)"
             if [[ -z "$tag_commit" || "$tag_commit" == "$GITHUB_SHA" ]]; then
@@ -188,7 +190,7 @@ jobs:
 
       # GITHUB_TOKEN 建立的 tag 不會觸發 push workflow。重跑發版可補派送未建立的 Android 任務。
       - name: Trigger Android build and Play upload if missing
-        if: steps.ver.outputs.publish_version == 'true'
+        if: steps.ver.outputs.publish_version == 'true' && steps.ver.outputs.server_only == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.ver.outputs.version }}

@@ -43,7 +43,11 @@ async function captureDatabase(client: Client, connectionString: string, directo
   const dump = path.join(directory, 'database.dump');
   await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
   try {
-    const snapshot = await client.query<{ id: string }>('SELECT pg_export_snapshot() AS id');
+    const snapshot = await client.query<{ id: string; serverVersion: number }>(
+      `SELECT pg_export_snapshot() AS id, current_setting('server_version_num')::int AS "serverVersion"`,
+    );
+    const { id, serverVersion } = snapshot.rows[0];
+    const pgDump = serverVersion >= 190000 ? process.env.ASSETPILOT_PG_DUMP_19 || 'pg_dump' : 'pg_dump';
     const attachments = await client.query<TransactionAttachmentRow>('SELECT * FROM public.transaction_attachments ORDER BY id');
     const env = buildPgDumpEnvironment(client, connectionString);
     // Use the connected client's credentials and TLS roots instead of libpq home defaults.
@@ -54,9 +58,9 @@ async function captureDatabase(client: Client, connectionString: string, directo
         await writeFile(caFile, getCACertificates('default').join('\n') + '\n', privateFile);
         env.PGSSLROOTCERT = caFile;
       }
-      await run('pg_dump', [
+      await run(pgDump, [
         '--format=custom', '--compress=0', '--schema=public', '--no-owner', '--no-privileges',
-        '--no-password', '--lock-wait-timeout=15s', '--snapshot', snapshot.rows[0].id, '--file', dump,
+        '--no-password', '--lock-wait-timeout=15s', '--snapshot', id, '--file', dump,
       ], { env, signal, timeout: 30 * 60_000 });
     } finally {
       if (caFile) await rm(caFile, { force: true });

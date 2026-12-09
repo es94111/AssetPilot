@@ -21,7 +21,29 @@ permissions:
   contents: read
 
 jobs:
+  release-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      server-only: ${{ steps.version.outputs.server_only }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve release version and scope
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(jq -er '.currentVersion | strings | select(length > 0)' changelog.json)"
+          fi
+          server_only="$(node .github/scripts/server-only-release.mjs "$version")"
+          printf 'version=%s\nserver_only=%s\n' "$version" "$server_only" >> "$GITHUB_OUTPUT"
+
   build-apk:
+    needs: release-scope
+    if: needs.release-scope.outputs.server-only == 'false'
     runs-on: ubuntu-latest
     env:
       S3_BUCKET: ${{ secrets.S3_BUCKET }}
@@ -47,21 +69,9 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Resolve version
-        id: version
-        shell: bash
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION="$(jq -r .currentVersion changelog.json)"
-          fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Resolved app version: ${VERSION}"
-
       - name: Generate Google Play release notes
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.release-scope.outputs.version }}
         run: |
           mkdir -p mobile/build/play-whatsnew
           node <<'NODE'
@@ -152,7 +162,7 @@ jobs:
         run: >-
           flutter build appbundle --release
           --target-platform android-arm,android-arm64
-          --build-name=${{ steps.version.outputs.version }}
+          --build-name=${{ needs.release-scope.outputs.version }}
           --build-number=${{ github.run_number }}
 
       - name: Upload AAB artifact
@@ -198,7 +208,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.S3_REGION }}
           AAB_PATH: mobile/build/app/outputs/bundle/release/app-release.aab
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.release-scope.outputs.version }}
         run: |
           set -euo pipefail
 

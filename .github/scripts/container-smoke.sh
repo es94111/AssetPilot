@@ -6,6 +6,7 @@ platform="${2:?set the expected linux/amd64 or linux/arm64 platform}"
 name="assetpilot-smoke-$$"
 network="$name"
 db="$name-db"
+db19="$name-db19"
 app="$name-app"
 password="$(openssl rand -hex 24)"
 response_file="$(mktemp)"
@@ -16,24 +17,32 @@ cleanup() {
   if (( result != 0 )); then
     docker logs "$app" 2>/dev/null || true
   fi
-  docker container rm --force --volumes "$app" "$db" >/dev/null 2>&1 || true
+  docker container rm --force --volumes "$app" "$db" "$db19" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Config.User}} {{.Config.StopSignal}}' "$image")" = "$platform 1001:1001 SIGTERM"
 docker network create "$network" >/dev/null
-docker run --detach --name "$db" --network "$network" --network-alias postgres \
-  --env POSTGRES_DB=assetpilot --env POSTGRES_USER=assetpilot --env "POSTGRES_PASSWORD=$password" \
-  'postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73' >/dev/null
+start_postgres() {
+  local container="$1"
+  local alias="$2"
+  local postgres_image="$3"
 
-for (( attempt = 0; attempt < 45; attempt++ )); do
-  if docker exec "$db" pg_isready -h 127.0.0.1 -U assetpilot -d assetpilot >/dev/null; then
-    break
-  fi
-  sleep 1
-done
-docker exec "$db" pg_isready -h 127.0.0.1 -U assetpilot -d assetpilot >/dev/null
+  docker run --detach --name "$container" --network "$network" --network-alias "$alias" \
+    --env POSTGRES_DB=assetpilot --env POSTGRES_USER=assetpilot --env "POSTGRES_PASSWORD=$password" \
+    "$postgres_image" >/dev/null
+  for (( attempt = 0; attempt < 45; attempt++ )); do
+    if docker exec "$container" pg_isready -h 127.0.0.1 -U assetpilot -d assetpilot >/dev/null; then
+      return
+    fi
+    sleep 1
+  done
+  docker exec "$container" pg_isready -h 127.0.0.1 -U assetpilot -d assetpilot >/dev/null
+}
+
+start_postgres "$db" postgres \
+  'postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73'
 
 docker create --name "$app" --platform "$platform" --network "$network" \
   --publish '127.0.0.1::3000' \
@@ -60,6 +69,44 @@ docker exec "$db" psql -v ON_ERROR_STOP=1 -U assetpilot -d assetpilot \
 docker exec "$app" restic version | grep -F 'restic 0.20.0'
 docker exec "$app" pg_dump --version | grep -F 'pg_dump (PostgreSQL) 17.'
 docker exec "$app" pg_restore --version | grep -F 'pg_restore (PostgreSQL) 17.'
+docker exec "$app" pg_dump-19 --version | grep -F 'pg_dump (PostgreSQL) 19.'
+docker exec "$app" pg_restore-19 --version | grep -F 'pg_restore (PostgreSQL) 19.'
+
+start_postgres "$db19" postgres19 \
+  'postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61'
+
+backup_fixture=/app/build/cache/backup-smoke
+docker exec "$app" node -e 'require("node:fs").mkdirSync(process.argv[1])' "$backup_fixture"
+COPYFILE_DISABLE=1 tar --no-xattrs -C "$script_dir/../.." -cf - package.json lib tests/setup .github/scripts/container-backup-smoke.mjs \
+  | docker cp - "$app:$backup_fixture"
+
+verify_backup_round_trip() {
+  local container="$1"
+  local major="$2"
+  local restore_command="$3"
+  local directory="/tmp/postgres-$major-backup"
+  local archive_list
+
+  docker exec "$container" psql -v ON_ERROR_STOP=1 -U assetpilot -d assetpilot \
+    -c 'CREATE TABLE IF NOT EXISTS public.transaction_attachments (id text PRIMARY KEY)' \
+    -c 'CREATE TABLE public.backup_fixture (amount integer PRIMARY KEY)' \
+    -c 'INSERT INTO public.backup_fixture VALUES (197)' \
+    -c 'CREATE DATABASE backup_restore' >/dev/null
+  docker exec --env "SMOKE_DATABASE_URL=postgresql://assetpilot:$password@$container:5432/assetpilot" \
+    "$app" node --experimental-transform-types --import "$backup_fixture/tests/setup/register.mjs" \
+    "$backup_fixture/.github/scripts/container-backup-smoke.mjs" "$directory"
+  archive_list="$(docker exec "$app" "$restore_command" --list "$directory/database.dump")"
+  grep -E "^; +Dumped by pg_dump version: $major\\." <<< "$archive_list"
+  awk '!/^[0-9]+; [0-9]+ [0-9]+ SCHEMA - public( |$)/' <<< "$archive_list" \
+    | docker exec -i "$app" node -e 'const fs = require("node:fs"); fs.writeFileSync(process.argv[1], fs.readFileSync(0))' "$directory/restore.list"
+  docker exec --env "PGPASSWORD=$password" "$app" "$restore_command" \
+    --host "$container" --username assetpilot --dbname backup_restore --no-password \
+    --no-owner --no-privileges --exit-on-error --single-transaction --use-list "$directory/restore.list" "$directory/database.dump"
+  test "$(docker exec "$container" psql -v ON_ERROR_STOP=1 -U assetpilot -d backup_restore -Atc 'SELECT amount FROM public.backup_fixture')" = 197
+}
+
+verify_backup_round_trip "$db" 17 pg_restore
+verify_backup_round_trip "$db19" 19 pg_restore-19
 docker exec "$app" node -e '
   const assert = require("node:assert/strict");
   const fs = require("node:fs");
@@ -96,4 +143,4 @@ wait "$request_pid"
 [[ "$(cat "$response_file")" == $'started\ncompleted' ]]
 exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$app")"
 [[ "$exit_code" == 0 || "$exit_code" == 143 ]]
-printf '%s\n' "$platform passed PostgreSQL, Sharp, Web Push, UID/GID, and in-flight SIGTERM checks"
+printf '%s\n' "$platform passed PostgreSQL 17 and 19 backup round trips, Sharp, Web Push, UID/GID, and in-flight SIGTERM checks"

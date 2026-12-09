@@ -1,6 +1,19 @@
 {
-  "currentVersion": "6.10.0",
+  "currentVersion": "6.10.1",
   "releases": [
+    {
+      "version": "6.10.1",
+      "date": "2026-12-09",
+      "title": "支援 PostgreSQL 19 的 Restic 備份",
+      "type": "fixed",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "自架 PostgreSQL 19 時，AssetPilot 會使用相同主版本的工具匯出 Restic 備份。還原手冊已補上 PostgreSQL 19 的還原方式。"
+        }
+      ]
+    },
     {
       "version": "6.10.0",
       "date": "2026-12-08",

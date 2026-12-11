@@ -10354,10 +10354,14 @@ paths:
                 type: object
                 properties:
                   originCa:
-                    type: object
+                    type:
+                    - object
+                    - 'null'
                     additionalProperties: true
                   originCert:
-                    type: object
+                    type:
+                    - object
+                    - 'null'
                     additionalProperties: true
                   originKeyExists:
                     type: boolean
@@ -10668,10 +10672,10 @@ paths:
       operationId: createAdminDataAuditPurge
       tags:
       - Admin
-      summary: 清除過期資料稽核紀錄
+      summary: 清空全部資料稽核紀錄（破壞性）
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。警告：此操作刪除全部資料稽核紀錄（無保留期限判斷），包含仍在保留期限內的紀錄，無法復原。
       responses:
         '200':
           description: 成功
@@ -10712,7 +10716,13 @@ paths:
                 type: object
                 properties:
                   retention_days:
-                    type: number
+                    type: string
+                    enum:
+                    - '30'
+                    - '90'
+                    - '180'
+                    - '365'
+                    - forever
                 additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -10734,9 +10744,17 @@ paths:
               type: object
               properties:
                 retention_days:
-                  type: number
+                  type: string
+                  enum:
+                  - '30'
+                  - '90'
+                  - '180'
+                  - '365'
+                  - forever
+              required:
+              - retention_days
             example:
-              retention_days: 1
+              retention_days: '90'
       responses:
         '200':
           description: 成功
@@ -10748,7 +10766,13 @@ paths:
                   ok:
                     type: boolean
                   retention_days:
-                    type: number
+                    type: string
+                    enum:
+                    - '30'
+                    - '90'
+                    - '180'
+                    - '365'
+                    - forever
                 additionalProperties: true
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -10775,13 +10799,16 @@ paths:
                 type: object
                 properties:
                   configured:
-                    type: boolean
-                  fallback:
                     type: object
-                    additionalProperties: true
+                    properties:
+                      smtp:
+                        type: boolean
+                      resend:
+                        type: boolean
                   primary:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                  fallback:
+                    type: string
                 additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -11237,7 +11264,7 @@ paths:
                   hour:
                     type: number
                   lastRun:
-                    type: string
+                    type: number
                   lastRunText:
                     type: string
                   lastSummary:
@@ -11386,6 +11413,10 @@ paths:
                   type: boolean
                 freq:
                   type: string
+                  enum:
+                  - daily
+                  - weekly
+                  - monthly
                 hour:
                   type: number
                 minute:
@@ -11396,11 +11427,15 @@ paths:
                   type: string
                 weekday:
                   type: number
+              required:
+              - userId
+              - freq
             example:
               dayOfMonth: 1
               enabled: true
-              freq: example
+              freq: daily
               hour: 1
+              userId: example-user-id
       responses:
         '201':
           description: 成功
@@ -12078,8 +12113,12 @@ paths:
               properties:
                 passphrase:
                   type: string
+                  minLength: 16
+                  description: 備份密語：至少 16 字元、不超過 1024 UTF-8 位元組、不得含換行
+              required:
+              - passphrase
             example:
-              passphrase: example
+              passphrase: example-passphrase-1234
       responses:
         '200':
           description: 加密資料庫備份檔
@@ -12120,7 +12159,8 @@ paths:
                   description: 加密備份檔（.apb）或舊版 SQL 備份
                 passphrase:
                   type: string
-                  description: 備份密碼（敏感值，勿寫入文件範例）
+                  minLength: 16
+                  description: 備份密語：至少 16 字元、不超過 1024 UTF-8 位元組、不得含換行
       responses:
         '200':
           description: 成功
@@ -12187,8 +12227,12 @@ paths:
               properties:
                 passphrase:
                   type: string
+                  minLength: 16
+                  description: 備份密語：至少 16 字元、不超過 1024 UTF-8 位元組、不得含換行
+              required:
+              - passphrase
             example:
-              passphrase: example
+              passphrase: example-passphrase-1234
       responses:
         '200':
           description: 成功

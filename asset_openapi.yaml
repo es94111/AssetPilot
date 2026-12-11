@@ -2656,18 +2656,26 @@ paths:
                   originalAmount:
                     type: number
                   scheduledDate:
-                    type: string
+                    type:
+                    - string
+                    - 'null'
                   sourceRecurringId:
-                    type: string
+                    type:
+                    - string
+                    - 'null'
                   sourceRecurringName:
-                    type: string
+                    type:
+                    - string
+                    - 'null'
                   tags:
                     type: array
                     items:
                       type: object
                       additionalProperties: true
                   toAccountId:
-                    type: string
+                    type:
+                    - string
+                    - 'null'
                   twdAmount:
                     type: number
                   type:
@@ -6586,6 +6594,19 @@ paths:
       summary: 更新通知擷取設定
       security:
       - cookieAuth: []
+      parameters:
+      - name: X-AssetPilot-Device-Id
+        in: header
+        required: true
+        schema:
+          type: string
+        description: 裝置 ID，必須與登入工作階段記錄的 device_id 相同，否則回 403
+      - name: X-AssetPilot-Device-Id
+        in: header
+        required: true
+        schema:
+          type: string
+        description: 裝置 ID，必須與登入工作階段記錄的 device_id 相同，否則回 403
       requestBody:
         required: true
         content:
@@ -8827,6 +8848,26 @@ paths:
         style: form
         explode: false
         description: 逗號分隔的標籤 ID 清單
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - any
+          - all
+          default: any
+        description: 多標籤統計模式：any 為聯集（預設），all 為交集
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - any
+          - all
+          default: any
+        description: 多標籤統計模式：any 為聯集（預設），all 為交集
       responses:
         '200':
           description: 成功

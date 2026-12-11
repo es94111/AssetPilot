@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../lib/apiHelpers';
 import { getDB, queryOne, queryAll, saveDB } from '../../../../lib/db';
 import { uid } from '../../../../lib/loginHelpers';
+import { parseLegacyReportScheduleUpdate } from '../../../../lib/adminSafeUpdates';
 
 const SCHEDULE_FREQ_VALUES = ['off', 'daily', 'weekly', 'monthly'];
 const REPORT_SCHEDULE_MAX_TARGETS = 50;
@@ -36,12 +37,6 @@ function getReportSchedule() {
   };
 }
 
-function clampInt(value, min, max, fallback) {
-  const n = Number.parseInt(value, 10);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
 export async function GET(request) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
@@ -65,19 +60,20 @@ export async function PUT(request) {
   if (auth instanceof NextResponse) return auth;
 
   let body;
-  try { body = await request.json(); } catch { body = {}; }
+  try { body = await request.json(); } catch { body = null; }
 
-  const freq = SCHEDULE_FREQ_VALUES.includes(body?.freq) ? body.freq : 'off';
-  const hour = clampInt(body?.hour, 0, 23, 9);
-  const weekday = clampInt(body?.weekday, 0, 6, 1);
-  const dayOfMonth = clampInt(body?.dayOfMonth, 1, 28, 1);
-
-  const rawIds = Array.isArray(body?.userIds) ? body.userIds : [];
-  const cleanIds = [...new Set(rawIds.map(String).map(s => s.trim()).filter(Boolean))];
-  if (cleanIds.length > REPORT_SCHEDULE_MAX_TARGETS) {
-    return NextResponse.json({ error: `單次最多指定 ${REPORT_SCHEDULE_MAX_TARGETS} 位使用者` }, { status: 400 });
+  // 部分更新：省略欄位保留 system_settings 現值，提供值嚴格驗證（不 clamp 靜默修正）。
+  // userIds 省略時保留現有清單且不得停用任何人；只有明確提供 userIds 陣列時，
+  // 才做完整目標清單同步（包含停用未列出者）。
+  const current = getReportSchedule();
+  const parsed = parseLegacyReportScheduleUpdate(body, current, REPORT_SCHEDULE_MAX_TARGETS);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
-  const validIds = cleanIds.filter(id => !!queryOne('SELECT id FROM users WHERE id = ?', [id]));
+  const { freq, hour, weekday, dayOfMonth } = parsed.next;
+  const validIds = parsed.userIdsProvided
+    ? parsed.next.userIds.filter(id => !!queryOne('SELECT id FROM users WHERE id = ?', [id]))
+    : parsed.next.userIds;
 
   const db = getDB();
   db.run(
@@ -85,7 +81,7 @@ export async function PUT(request) {
     [freq, hour, weekday, dayOfMonth, JSON.stringify(validIds), Date.now(), auth.userId]
   );
 
-  if (freq !== 'off') {
+  if (freq !== 'off' && parsed.userIdsProvided) {
     const nowMs = Date.now();
     for (const uid_ of validIds) {
       const existing = queryOne('SELECT id, notify_email FROM report_schedules WHERE user_id = ? AND freq = ? ORDER BY notify_email DESC, id LIMIT 1', [uid_, freq]);
@@ -108,6 +104,16 @@ export async function PUT(request) {
       if (!validIds.includes(r.user_id)) {
         db.run('UPDATE report_schedules SET enabled = 0, updated_at = ? WHERE id = ?', [Date.now(), r.id]);
       }
+    }
+  } else if (freq !== 'off') {
+    // 未明確提供 userIds：只把時間欄位同步到現有清單使用者既有的同頻率排程，
+    // 不新增、不啟用、也不停用任何人的排程。
+    const nowMs = Date.now();
+    for (const uid_ of validIds) {
+      db.run(
+        'UPDATE report_schedules SET hour = ?, weekday = ?, day_of_month = ?, updated_at = ? WHERE user_id = ? AND freq = ?',
+        [hour, weekday, dayOfMonth, nowMs, uid_, freq]
+      );
     }
   }
 

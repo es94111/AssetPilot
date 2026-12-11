@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.6.0"
+  version: "6.6.1"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -11305,32 +11305,37 @@ paths:
       summary: 更新舊版報表排程（已棄用）
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。注意：userIds 為該頻率的完整目標清單，未列出的使用者排程會被停用（enabled=0），不可局部更新。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。部分更新：省略的欄位保留現值，提供值嚴格驗證（freq 必須為 off、daily、weekly 或 monthly；hour 0~23、weekday 0~6、dayOfMonth 1~28 的整數），非法值回 400 且不寫入。userIds 省略時保留現有清單且不會停用任何人的排程；只有明確提供 userIds 陣列時才視為該頻率的完整目標清單同步，未列出的使用者排程會被停用（enabled=0）。空 body 或無已知欄位回 400。
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [userIds]
+              minProperties: 1
               properties:
                 dayOfMonth:
-                  type: number
+                  type: integer
+                  minimum: 1
+                  maximum: 28
                 freq:
                   type: string
+                  enum: [off, daily, weekly, monthly]
                 hour:
-                  type: number
+                  type: integer
+                  minimum: 0
+                  maximum: 23
                 userIds:
                   type: array
                   items:
                     type: string
+                  description: 省略時保留現有清單且不停止任何排程；明確提供時為完整目標清單，未列出者會被停用
                 weekday:
-                  type: number
+                  type: integer
+                  minimum: 0
+                  maximum: 6
             example:
-              dayOfMonth: 1
-              freq: example
-              hour: 1
-              userIds: []
+              hour: 10
       responses:
         '200':
           description: 成功
@@ -11777,14 +11782,14 @@ paths:
       summary: 更新系統設定
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。注意：publicRegistration、allowedRegistrationEmails、adminIpAllowlist
-        為全量覆寫，省略會重設（關閉註冊／清空清單）而非保留原值，故列為必填。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。部分更新：只更新 body 明確提供的欄位，省略的欄位（包含 publicRegistration、allowedRegistrationEmails、adminIpAllowlist）保留原值，不會關閉註冊或清空清單。型別嚴格驗證（布林欄位必須為布林值、清單必須為字串陣列），錯誤回 400 且不寫入；空 body 或無已知欄位回 400。回應回傳更新後的完整設定。
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              minProperties: 1
               properties:
                 adminIpAllowlist:
                   type: array
@@ -11809,10 +11814,6 @@ paths:
                   type: string
                   enum: ['', local, s3]
                   description: 空字串表示未設定覆寫值
-              required:
-              - publicRegistration
-              - allowedRegistrationEmails
-              - adminIpAllowlist
             example:
               adminIpAllowlist: []
               allowedRegistrationEmails: []
@@ -12036,7 +12037,7 @@ paths:
       summary: 更新指定使用者
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。注意：adminRole 僅 readonly 為唯讀管理員，省略或傳入其他值會寫入 super（超級管理員），不會保留原角色。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作（回 403），API Token 不可用。adminRole 明確提供時必須嚴格為 readonly 或 super（大小寫可正規化），其他值回 400 且不改資料。isAdmin=true 且省略 adminRole 時：目標原本已是管理員則保留其原層級，原本非管理員則只給最低權限 readonly，絕不預設 super。isAdmin=false 時 admin_role 清空為空字串，不留潛伏權限。最後一位管理員／最後一位超級管理員保護不變。
       parameters:
       - name: id
         in: path
@@ -12054,7 +12055,7 @@ paths:
                 adminRole:
                   type: string
                   enum: [readonly, super]
-                  description: 省略時寫入 super（超級管理員）
+                  description: 省略時保留既有管理員原層級；一般使用者升管理員只得 readonly，絕不預設 super。無效值回 400
                 isAdmin:
                   type: boolean
                   description: 必填；調整管理員角色時仍須傳入 true

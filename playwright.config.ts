@@ -30,7 +30,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // CI runner 同時跑兩個 Chromium worker＋axe 掃描＋next start 會耗盡
+  // 記憶體，page.close／browserContext.close 出現 spawn ENOMEM 而讓
+  // 無關測試失敗（PR #374 連續兩次、不同測試）。CI 改單 worker，
+  // 以較長執行時間換穩定；測試內容與驗收條件不變。
+  workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   timeout: 30_000,
   expect: { timeout: 10_000 },

@@ -93,6 +93,9 @@ test('a narrow information board scrolls with the keyboard', async ({ authedPage
 });
 
 test('narrow admin tabs expose named tables that scroll with the keyboard', async ({ authedPage, testUser }, testInfo) => {
+  // 三個 tab 各跑一次 axe 掃描、逐一 Tab 導覽並等鍵盤捲動動畫靜止，
+  // 在 CI 負載下可能超過預設 30 秒；放寬的是時間預算，不是驗收條件。
+  test.setTimeout(60_000);
   getDB().run("UPDATE users SET is_admin = 1, admin_role = 'readonly' WHERE id = ?", [testUser.id]);
   await forceTheme(authedPage, 'light');
   await authedPage.setViewportSize({ width: 390, height: 844 });
@@ -126,12 +129,38 @@ test('narrow admin tabs expose named tables that scroll with the keyboard', asyn
     await expect(headings.first()).toBeInViewport({ ratio: 0.95 });
     const lastOffset = await region.evaluate(node => node.scrollWidth - node.clientWidth);
     const scrollOffset = () => region.evaluate(node => node.scrollLeft);
+    // Chromium 的鍵盤捲動是動畫式的（每按一次約 40px、歷時約 150ms）：
+    // 在前一次動畫尚未結束（尤其尾端）就再按 ArrowRight，該次按鍵會被
+    // 併入／吞掉而幾乎不產生位移（本機量測曾只前進 2–8px，CI 負載下
+    // 曾完全卡在 40px）。因此每次按鍵前先等捲動靜止；若按鍵仍被吞，
+    // 靜止後重按——如同真實使用者再按一次。要求不變：必須只靠鍵盤
+    // 捲到最右且最後一個欄位標題完整可見，捲不動仍會在下方斷言失敗。
+    async function waitForScrollSettled() {
+      let previous = await scrollOffset();
+      let stableSamples = 0;
+      for (let sample = 0; sample < 100 && stableSamples < 2; sample++) {
+        await authedPage.waitForTimeout(50);
+        const current = await scrollOffset();
+        stableSamples = current === previous ? stableSamples + 1 : 0;
+        previous = current;
+      }
+    }
     for (let step = 0; step < 20; step++) {
       const currentOffset = await scrollOffset();
       if (currentOffset >= lastOffset - 1) break;
-      await authedPage.keyboard.press('ArrowRight');
-      await expect.poll(scrollOffset).toBeGreaterThan(currentOffset);
+      let advanced = false;
+      for (let attempt = 0; attempt < 3 && !advanced; attempt++) {
+        await authedPage.keyboard.press('ArrowRight');
+        advanced = await expect
+          .poll(scrollOffset, { timeout: 3_000 })
+          .toBeGreaterThan(currentOffset)
+          .then(() => true, () => false);
+        // 不論成功或被吞，都等動畫靜止後才讀取位置／再按下一鍵。
+        await waitForScrollSettled();
+      }
+      expect(advanced, `ArrowRight 應讓「${label}」向右捲動`).toBe(true);
     }
+    expect(await scrollOffset()).toBeGreaterThanOrEqual(lastOffset - 1);
     await expect(headings.last()).toBeInViewport({ ratio: 0.95 });
   }
 });

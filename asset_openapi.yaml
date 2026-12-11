@@ -11833,7 +11833,9 @@ paths:
                     type: [number, 'null']
                     description: null 代表未設定覆寫值
                   transactionPhotoStorage:
-                    type: string
+                    type: [string, 'null']
+                    enum: ['', local, s3, null]
+                    description: null 代表未設定覆寫值
                 additionalProperties: true
         '400':
           $ref: '#/components/responses/ValidationError'

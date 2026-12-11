@@ -6633,16 +6633,18 @@ paths:
                 body:
                   type: string
                 receivedAt:
-                  type:
-                  - integer
-                  - string
-                  - 'null'
-                  description: 時間戳或 ISO 時間（依欄位來源）
+                  type: string
+                  format: date-time
+                  description: 含時區的 ISO 日期時間；須在最近七天至未來五分鐘內
+              required:
+              - sourceId
+              - receivedAt
             example:
               sourceId: example
               title: example
               subtitle: example
               body: example
+              receivedAt: '2026-12-11T12:00:00+08:00'
       responses:
         '200':
           description: 成功
@@ -8061,7 +8063,10 @@ paths:
                 type: object
                 properties:
                   counts:
-                    type: string
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: 各類對帳差異筆數
                   currency:
                     type: string
                     description: 幣別代碼（如 TWD、USD）
@@ -8082,9 +8087,10 @@ paths:
                   sessionId:
                     type: string
                   skippedTypes:
-                    type: array
-                    items:
-                      type: string
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: 略過類型與筆數
                   sourceFormat:
                     type: string
                   sourceKind:
@@ -8930,10 +8936,19 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: true
+                type: object
+                properties:
+                  local:
+                    type: object
+                    additionalProperties: true
+                  s3:
+                    type: object
+                    additionalProperties: true
+                  maxBytes:
+                    type: integer
+                  encryptionEnabled:
+                    type: boolean
+                additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -8975,11 +8990,13 @@ paths:
                 type: object
                 properties:
                   changed:
-                    type: string
+                    type: number
                   ok:
                     type: boolean
                   skippedIds:
-                    type: string
+                    type: array
+                    items:
+                      type: string
                 additionalProperties: true
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -9318,8 +9335,12 @@ paths:
                 type: object
                 properties:
                   token:
+                    type: object
+                    additionalProperties: true
+                    description: API Token 中繼資料（不含明文）
+                  secret:
                     type: string
-                    description: 明文 Token，僅建立時回傳一次
+                    description: 明文 API Token，僅建立時回傳一次
                 additionalProperties: true
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -9353,8 +9374,9 @@ paths:
                   success:
                     type: boolean
                   token:
-                    type: string
-                    description: 明文 Token，僅建立時回傳一次
+                    type: object
+                    additionalProperties: true
+                    description: API Token 中繼資料（不含明文）
                 additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -9662,10 +9684,19 @@ paths:
                 type: object
                 properties:
                   layout:
-                    type: array
-                    items:
-                      type: object
-                      additionalProperties: true
+                    type: object
+                    properties:
+                      version:
+                        type: integer
+                      moduleOrder:
+                        type: array
+                        items:
+                          type: string
+                      hiddenModules:
+                        type: array
+                        items:
+                          type: string
+                    additionalProperties: true
                   updatedAt:
                     type:
                     - integer
@@ -9721,10 +9752,19 @@ paths:
                 type: object
                 properties:
                   layout:
-                    type: array
-                    items:
-                      type: object
-                      additionalProperties: true
+                    type: object
+                    properties:
+                      version:
+                        type: integer
+                      moduleOrder:
+                        type: array
+                        items:
+                          type: string
+                      hiddenModules:
+                        type: array
+                        items:
+                          type: string
+                    additionalProperties: true
                   message:
                     type: string
                   serverUpdatedAt:

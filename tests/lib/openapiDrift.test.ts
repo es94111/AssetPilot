@@ -343,6 +343,31 @@ test('深層 JSON Pointer $ref（子 schema）可解析、不存在的深層路�
   }
 });
 
+test('陣列項目 JSON Pointer（oneOf/0、~1 跳脫）可解析、不存在索引報錯', () => {
+  const yaml =
+    YAML_HEAD +
+    '  /api/a:\n    post:\n      operationId: postA\n      requestBody:\n        content:\n' +
+    '          application/json:\n            schema:\n              oneOf:\n' +
+    '                - required: [x]\n                - required: [y]\n' +
+    '      responses:\n        "200":\n          description: ok\n          content:\n' +
+    '            application/json:\n' +
+    '              schema: { $ref: "#/paths/~1api~1a/post/requestBody/content/application~1json/schema/oneOf/1" }\n';
+  const fx = makeFixture({ 'a/route.ts': 'export async function POST() {}' }, yaml);
+  const bad = makeFixture(
+    { 'a/route.ts': 'export async function POST() {}' },
+    yaml.replace('oneOf/1', 'oneOf/2'),
+  );
+  try {
+    assert.deepEqual(tool.runCheck({ root: fx.root }).errors, []);
+    const result = tool.runCheck({ root: bad.root });
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /oneOf\/2/);
+  } finally {
+    fx.cleanup();
+    bad.cleanup();
+  }
+});
+
 test('CLI：漂移時 exit 1 並列清單、一致時 exit 0', () => {
   const toolPath = path.join(__dirname, '..', '..', 'tools', 'check-openapi-drift.ts');
   const drift = makeFixture(

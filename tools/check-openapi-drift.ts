@@ -397,7 +397,13 @@ function parseOpenApi(text: string): ParsedOpenApi {
   // block scalar（description: | 之類）內容不是結構：記錄其 key 的縮排，
   // 後續縮排更深的行整段略過（含其中的 $ref 字樣）。
   let blockScalarIndent: number | null = null;
-  const keyStack: Array<{ indent: number; key: string }> = [];
+  const keyStack: Array<{
+    indent: number;
+    key: string;
+    isSeqItem?: boolean;
+    nextIndex?: number;
+  }> = [];
+  let rootNextIndex = 0;
 
   lines.forEach((rawLine, index) => {
     const lineNo = index + 1;
@@ -416,16 +422,43 @@ function parseOpenApi(text: string): ParsedOpenApi {
       refs.push({ ref: m[1], line: lineNo });
     }
 
-    // 以縮排維護 mapping key 路徑堆疊，索引所有可被 JSON Pointer
-    // 參照的目標（含 #/components/schemas/Ledger/properties/id 這類
-    // 深層子 schema）。清單項目內的 key 以項目內容縮排計算；
+    // 以縮排維護路徑堆疊，索引所有可被 JSON Pointer 參照的目標：
+    // mapping key（含 #/components/schemas/Ledger/properties/id 這類
+    // 深層子 schema）與 sequence 項目數字索引（如 .../oneOf/0）。
     // flow-style（{ type: object }）內的子 key 不索引。
-    const keyLine = line.match(
-      /^(\s*)(-\s+)?(?:'([^']+)'|"([^"]+)"|([^:\s][^:]*?)):(?:\s|$)/,
+    let rest = line.slice(indent);
+    let restIndent = indent;
+    // sequence 項目（可巢狀 - - ...）：逐層推入數字索引 frame。
+    for (;;) {
+      const item = rest.match(/^(\s*)-(\s+|$)/);
+      if (!item) break;
+      const dashIndent = restIndent + item[1].length;
+      while (
+        keyStack.length > 0 &&
+        keyStack[keyStack.length - 1].indent > dashIndent
+      ) {
+        keyStack.pop();
+      }
+      const top = keyStack[keyStack.length - 1];
+      if (top && top.indent === dashIndent && top.isSeqItem) {
+        keyStack.pop(); // 前一個同層項目
+      }
+      const parent = keyStack[keyStack.length - 1];
+      const index = parent ? (parent.nextIndex ?? 0) : rootNextIndex;
+      if (parent) parent.nextIndex = index + 1;
+      else rootNextIndex = index + 1;
+      keyStack.push({ indent: dashIndent, key: String(index), isSeqItem: true });
+      definedRefs.add(JSON.stringify(keyStack.map((entry) => entry.key)));
+      restIndent = dashIndent + 1 + item[2].length;
+      rest = rest.slice(item[1].length + 1 + item[2].length);
+      if (rest.trim() === '') break;
+    }
+    const keyLine = rest.match(
+      /^(?:'([^']+)'|"([^"]+)"|([^:\s][^:]*?)):(?:\s|$)/,
     );
     if (keyLine) {
-      const keyIndent = keyLine[1].length + (keyLine[2] ? 2 : 0);
-      const key = (keyLine[3] ?? keyLine[4] ?? keyLine[5]).trim();
+      const keyIndent = restIndent;
+      const key = (keyLine[1] ?? keyLine[2] ?? keyLine[3]).trim();
       while (
         keyStack.length > 0 &&
         keyStack[keyStack.length - 1].indent >= keyIndent

@@ -10376,10 +10376,10 @@ paths:
       operationId: deleteAdminCertsOrigin
       tags:
       - Admin
-      summary: 刪除Origin 憑證
+      summary: 刪除 Origin 憑證、私鑰與 CA
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。警告：此操作同時刪除 Origin 憑證、私鑰與 CA 三個檔案。
       responses:
         '200':
           description: 成功
@@ -11783,6 +11783,7 @@ paths:
                   type: boolean
                 routeAuditMode:
                   type: string
+                  enum: [security, extended, minimal]
                 stockAutoUpdateEnabled:
                   type: boolean
                 stockAutoUpdateIntervalMin:
@@ -11791,6 +11792,8 @@ paths:
                   type: number
                 transactionPhotoStorage:
                   type: string
+                  enum: ['', local, s3]
+                  description: 空字串表示未設定覆寫值
               required:
               - publicRegistration
               - allowedRegistrationEmails
@@ -11799,7 +11802,7 @@ paths:
               adminIpAllowlist: []
               allowedRegistrationEmails: []
               publicRegistration: true
-              routeAuditMode: example
+              routeAuditMode: security
       responses:
         '200':
           description: 成功
@@ -11827,7 +11830,8 @@ paths:
                   success:
                     type: boolean
                   transactionPhotoMaxBytes:
-                    type: number
+                    type: [number, 'null']
+                    description: null 代表未設定覆寫值
                   transactionPhotoStorage:
                     type: string
                 additionalProperties: true

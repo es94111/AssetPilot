@@ -1204,6 +1204,16 @@ if (!DB_URL) {
         buildRequest('/api/v1/stats/summary?from=not-a-date', { token, ip }),
       )).status, 400);
 
+      // 個人帳本省略期間時以使用者時區決定當月（非帳本預設 Asia/Taipei）
+      getDB().run("UPDATE users SET timezone = 'Pacific/Kiritimati' WHERE id = ?", [userId]);
+      const tzStats = await (await statsRoute.GET(
+        buildRequest('/api/v1/stats/summary', { token, ip }),
+      )).json();
+      const expectedMonth = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Pacific/Kiritimati', year: 'numeric', month: '2-digit',
+      }).format(new Date());
+      assert.equal(tzStats.periodStart, `${expectedMonth}-01`);
+
       // 帳本隔離：他人 token 看不到本人的預算／統計
       const otherToken = createApiToken(otherId, '他人', ['transactions:read']).token;
       const otherBudgets = await (await budgetsRoute.GET(buildRequest('/api/v1/budgets', { token: otherToken, ip }))).json();

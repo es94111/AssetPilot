@@ -42,16 +42,19 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // 時區：共享帳本用帳本時區；個人帳本的 financial_ledgers.timezone 為預設值，
+  // 須讓 getTransactionsSummary 回退查詢 users.timezone（與站內報表一致）。
+  const timezone = scope.isShared ? scope.timezone : undefined;
   try {
     const income = getTransactionsSummary(
       scope.dataOwnerId,
       { type: 'income', from, to },
-      scope.timezone,
+      timezone,
     );
     const expense = getTransactionsSummary(
       scope.dataOwnerId,
       { type: 'expense', from, to },
-      scope.timezone,
+      timezone,
     );
     return jsonNoStore({
       periodStart: expense.periodStart,

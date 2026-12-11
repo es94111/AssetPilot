@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../../lib/apiHelpers';
 import { auditSensitiveAction } from '../../../../../lib/auditHelpers';
+import { deleteOriginCertTarget, resolveOriginCertDeleteTarget } from '../../../../../lib/originCertDelete';
 import fs from 'fs';
 import crypto from 'crypto';
 import path from 'path';
@@ -10,7 +11,6 @@ const SSL_BASE_DIR = process.env.SSL_PATH || path.join(process.cwd(), 'SSL');
 const SSL_ORIGIN_DIR = path.join(SSL_BASE_DIR, 'Origin Certificates');
 const SSL_ORIGIN_CERT = path.join(SSL_ORIGIN_DIR, 'server.pem');
 const SSL_ORIGIN_KEY = path.join(SSL_ORIGIN_DIR, 'server.key');
-const SSL_ORIGIN_CA = path.join(SSL_ORIGIN_DIR, 'cloudflare-origin-ca.pem');
 
 function getCertInfo(certPath) {
   try {
@@ -60,15 +60,25 @@ export async function POST(request) {
   return NextResponse.json({ ok: true, cert: getCertInfo(SSL_ORIGIN_CERT), keyExists: fs.existsSync(SSL_ORIGIN_KEY), requiresRestart: true });
 }
 
+// 預設（target 省略或 target=cert）只刪 Origin 憑證 server.pem，絕不連帶刪除
+// 私鑰或 CA（CA 有獨立端點 DELETE /origin/ca）。
+// 私鑰刪除必須獨立明確操作：target=key 且帶 confirm=DELETE_ORIGIN_KEY，只刪私鑰。
 export async function DELETE(request) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
 
-  [SSL_ORIGIN_CERT, SSL_ORIGIN_KEY, SSL_ORIGIN_CA].forEach(f => { try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {} });
-  // 敏感操作：刪除 Origin 憑證／私鑰／CA。
+  const { searchParams } = new URL(request.url);
+  const resolution = resolveOriginCertDeleteTarget(searchParams.get('target'), searchParams.get('confirm'));
+  if (!resolution.ok) {
+    return NextResponse.json({ error: resolution.error }, { status: 400 });
+  }
+
+  const sslBaseDir = process.env.SSL_PATH || path.join(process.cwd(), 'SSL');
+  deleteOriginCertTarget(sslBaseDir, resolution.target);
+  // 敏感操作：刪除 Origin 憑證或私鑰（metadata 區分 origin_cert / origin_key）。
   auditSensitiveAction(request, auth, {
     action: 'admin.cert.delete',
-    metadata: { cert_type: 'origin_cert+key+ca' },
+    metadata: { cert_type: resolution.target === 'key' ? 'origin_key' : 'origin_cert' },
   });
-  return NextResponse.json({ ok: true, requiresRestart: true });
+  return NextResponse.json({ ok: true, target: resolution.target, requiresRestart: true });
 }

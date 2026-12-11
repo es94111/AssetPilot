@@ -1,7 +1,10 @@
 import type { DatabaseLike } from './db';
 import { getDB } from './db';
+import { auditRetentionCutoff } from './auditRetention';
 
-const AUDIT_RETENTION_DAYS = 90;
+// login_audit_logs 的保留期固定 90 天：audit_log_retention_days 設定位於
+// 「資料稽核設定」區塊，語意只涵蓋 data_operation_audit_log，不擴及登入紀錄。
+const LOGIN_AUDIT_RETENTION_DAYS = 90;
 const AUDIT_PRUNE_BATCH_SIZE = 5_000;
 const AUDIT_PRUNE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -14,10 +17,10 @@ let lastWebhookDrainAt = 0;
 
 function pruneAuditTable(
   db: Pick<DatabaseLike, 'exec' | 'run'>,
-  retentionDays: number,
   batchSize: number,
+  now: number,
 ) {
-  const threshold = Date.now() - retentionDays * 86400 * 1000;
+  const threshold = now - LOGIN_AUDIT_RETENTION_DAYS * 86400 * 1000;
 
   // login_audit_logs 使用 Unix milliseconds。
   while (true) {
@@ -35,10 +38,19 @@ function pruneAuditTable(
     if (rows.length < batchSize) break;
   }
 
-  // data_operation_audit_log 使用 ISO timestamp 字串。
+  // data_operation_audit_log 使用 ISO timestamp 字串，保留期依
+  // system_settings.audit_log_retention_days 設定（forever 不刪；設定無效時不刪）。
   try {
-    const iso = new Date(threshold).toISOString();
-    db.run('DELETE FROM data_operation_audit_log WHERE timestamp < ?', [iso]);
+    const result = db.exec(
+      'SELECT audit_log_retention_days FROM system_settings WHERE id = 1',
+    );
+    const rawRetention = result[0]?.values?.[0]?.[0];
+    const cutoff = auditRetentionCutoff(rawRetention, now);
+    if (cutoff === undefined) {
+      console.warn('[audit] audit_log_retention_days 設定值無效，跳過 data_operation_audit_log prune');
+    } else if (cutoff !== null) {
+      db.run('DELETE FROM data_operation_audit_log WHERE timestamp < ?', [cutoff]);
+    }
   } catch (error) {
     console.warn('[audit] data_operation_audit_log prune failed', error);
   }
@@ -53,7 +65,7 @@ export function runAuditPruneOnUserRequest(now = Date.now()) {
   lastAuditPruneAt = now;
 
   try {
-    pruneAuditTable(getDB(), AUDIT_RETENTION_DAYS, AUDIT_PRUNE_BATCH_SIZE);
+    pruneAuditTable(getDB(), AUDIT_PRUNE_BATCH_SIZE, now);
   } catch (error) {
     lastAuditPruneAt = 0;
     console.error('[audit] user-triggered prune failed', error);

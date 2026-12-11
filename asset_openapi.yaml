@@ -12034,6 +12034,7 @@ paths:
           application/json:
             schema:
               type: object
+              required: [isAdmin]
               properties:
                 adminRole:
                   type: string
@@ -12041,6 +12042,7 @@ paths:
                   description: 省略時寫入 super（超級管理員）
                 isAdmin:
                   type: boolean
+                  description: 必填；調整管理員角色時仍須傳入 true
             example:
               adminRole: readonly
               isAdmin: true

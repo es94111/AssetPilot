@@ -10426,7 +10426,22 @@ paths:
                 type: object
                 properties:
                   cert:
-                    type: string
+                    type:
+                    - object
+                    - 'null'
+                    properties:
+                      subject:
+                        type: string
+                      issuer:
+                        type: string
+                      validFrom:
+                        type: string
+                      validTo:
+                        type: string
+                      fingerprint256:
+                        type: string
+                    additionalProperties: true
+                    description: 憑證資訊，尚無憑證時為 null
                   keyExists:
                     type: boolean
                   ok:
@@ -10496,7 +10511,22 @@ paths:
                 type: object
                 properties:
                   cert:
-                    type: string
+                    type:
+                    - object
+                    - 'null'
+                    properties:
+                      subject:
+                        type: string
+                      issuer:
+                        type: string
+                      validFrom:
+                        type: string
+                      validTo:
+                        type: string
+                      fingerprint256:
+                        type: string
+                    additionalProperties: true
+                    description: 憑證資訊，尚無憑證時為 null
                   ok:
                     type: boolean
                   requiresRestart:
@@ -10840,15 +10870,24 @@ paths:
               type: object
               properties:
                 expectedInstanceCount:
-                  type: string
-                backupConfirmation:
-                  type: string
-                scheduleSettings:
-                  type: string
+                  type: integer
+                  minimum: 1
+                backupConfirmed:
+                  type: boolean
+                schedules:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                  description: 各金鑰用途的輪替排程設定
+              required:
+              - expectedInstanceCount
+              - backupConfirmed
+              - schedules
             example:
-              expectedInstanceCount: example
-              backupConfirmation: example
-              scheduleSettings: example
+              expectedInstanceCount: 1
+              backupConfirmed: true
+              schedules: []
       responses:
         '200':
           description: 成功
@@ -11143,7 +11182,13 @@ paths:
                   type: string
                   description: 敏感值，範例請用假資料；伺服器不回傳明文
                 version:
-                  type: string
+                  type: integer
+                  description: 目前設定版本，須先由 GET 取得；不一致回 409
+              required:
+              - endpoint
+              - model
+              - enabled
+              - version
             example:
               endpoint: example
               model: example
@@ -11157,6 +11202,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+        '409':
+          $ref: '#/components/responses/Conflict'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -11597,7 +11644,7 @@ paths:
                   host:
                     type: string
                   ntpTime:
-                    type: string
+                    type: number
                   ntpTimeIso:
                     type: string
                   offsetMs:
@@ -11674,7 +11721,8 @@ paths:
       summary: 更新系統設定
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。注意：publicRegistration、allowedRegistrationEmails、adminIpAllowlist
+        為全量覆寫，省略會重設（關閉註冊／清空清單）而非保留原值，故列為必填。
       requestBody:
         required: true
         content:
@@ -11702,6 +11750,10 @@ paths:
                   type: number
                 transactionPhotoStorage:
                   type: string
+              required:
+              - publicRegistration
+              - allowedRegistrationEmails
+              - adminIpAllowlist
             example:
               adminIpAllowlist: []
               allowedRegistrationEmails: []
@@ -12242,13 +12294,19 @@ paths:
       - cookieAuth: []
       description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
       responses:
-        '200':
-          description: 成功
+        '202':
+          description: 備份已排隊
           content:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - queued
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -12271,16 +12329,34 @@ paths:
                 enabled:
                   type: boolean
                 intervalHours:
-                  type: string
+                  type: integer
+                  enum:
+                  - 1
+                  - 2
+                  - 3
+                  - 4
+                  - 6
+                  - 8
+                  - 12
+                  - 24
                 retentionDays:
-                  type: string
+                  type: integer
+                  minimum: 1
+                  maximum: 3650
                 minimumSnapshots:
-                  type: string
+                  type: integer
+                  minimum: 8
+                  maximum: 10000
+              required:
+              - enabled
+              - intervalHours
+              - retentionDays
+              - minimumSnapshots
             example:
               enabled: true
-              intervalHours: example
-              retentionDays: example
-              minimumSnapshots: example
+              intervalHours: 1
+              retentionDays: 1
+              minimumSnapshots: 1
       responses:
         '200':
           description: 成功

@@ -12010,7 +12010,7 @@ paths:
       summary: 更新指定使用者
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。注意：adminRole 僅 readonly 為唯讀管理員，省略或傳入其他值會寫入 super（超級管理員），不會保留原角色。
       parameters:
       - name: id
         in: path
@@ -12026,10 +12026,12 @@ paths:
               properties:
                 adminRole:
                   type: string
+                  enum: [readonly, super]
+                  description: 省略時寫入 super（超級管理員）
                 isAdmin:
                   type: boolean
             example:
-              adminRole: example
+              adminRole: readonly
               isAdmin: true
       responses:
         '200':

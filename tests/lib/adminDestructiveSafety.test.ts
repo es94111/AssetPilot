@@ -145,6 +145,7 @@ if (!process.env.DATABASE_URL) {
     const purgeRoute = await import("../../app/api/admin/data-audit/purge/route");
     const certRoute = await import("../../app/api/admin/certs/origin/route");
     const batchRoute = await import("../../app/api/admin/login-audit/batch-delete/route");
+    const { runAuditPruneOnUserRequest } = await import("../../lib/requestMaintenance");
 
     await initDB();
     const db = getDB();
@@ -180,6 +181,12 @@ if (!process.env.DATABASE_URL) {
           },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
+
+      // 先觸發一次自動 prune 初始化 24 小時冷卻，避免首個已驗證請求的
+      // requestMaintenance 在 purge 路由檢查 confirm 前先刪掉逾期 fixture。
+      // 觸發時先設 forever，確保這次 prune 不刪任何資料稽核紀錄。
+      db.run("UPDATE system_settings SET audit_log_retention_days = 'forever' WHERE id = 1");
+      runAuditPruneOnUserRequest();
 
       const now = Date.now();
       insertAudit(id + "-old", new Date(now - 91 * DAY).toISOString());

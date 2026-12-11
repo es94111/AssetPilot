@@ -33,6 +33,7 @@ export function resolveOriginCertDeleteTarget(
 /** 目標檔案路徑：cert → server.pem、key → server.key。永遠不會指向 CA 檔案。 */
 export function originCertTargetPath(sslBaseDir: string, target: OriginCertDeleteTarget): string {
   const fileName = target === 'key' ? 'server.key' : 'server.pem';
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- sslBaseDir 衍生自部署者設定的 SSL_PATH，非請求輸入；fileName 為 cert/key 列舉對應的固定常數
   return path.join(sslBaseDir, 'Origin Certificates', fileName);
 }
 

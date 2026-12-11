@@ -286,6 +286,8 @@ export default function AdminClient(
   const [logTo, setLogTo] = useState("");
 
   const [auditRetention, setAuditRetention] = useState("90");
+  // 已儲存（DB 生效中）的保留設定；下拉選單未儲存的變更不影響 purge 行為。
+  const [savedAuditRetention, setSavedAuditRetention] = useState("90");
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [auditTotal, setAuditTotal] = useState(0);
   const [auditMsg, setAuditMsg] = useState("");
@@ -359,6 +361,7 @@ export default function AdminClient(
       setAdminSelfLogs(adminLogs.logs || []);
       setAllLogs(userLogs.logs || []);
       setAuditRetention(String(retention.retention_days || "90"));
+      setSavedAuditRetention(String(retention.retention_days || "90"));
       setAuditLogs(auditResp.data || []);
       setAuditTotal(auditResp.total || 0);
       setScheduleForm((prev) => ({
@@ -743,6 +746,7 @@ export default function AdminClient(
       await apiPut("/api/admin/data-audit/retention", {
         retention_days: auditRetention,
       });
+      setSavedAuditRetention(auditRetention);
       setAuditMsg("保留天數已更新");
     } catch (e: any) {
       setAuditMsg(e.message || "更新保留天數失敗");
@@ -750,10 +754,14 @@ export default function AdminClient(
   }
 
   async function handlePurgeAudit() {
+    if (auditRetention !== savedAuditRetention) {
+      setAuditMsg("保留天數已變更但尚未儲存，請先儲存保留設定，再清除逾期稽核紀錄。");
+      return;
+    }
     const message =
-      auditRetention === "forever"
+      savedAuditRetention === "forever"
         ? "目前保留設定為 forever（永久保留），清除逾期稽核紀錄不會刪除任何紀錄。確定要繼續嗎？"
-        : `確定要清除超過保留天數（${auditRetention} 天）的逾期稽核紀錄嗎？保留期內的紀錄不會被刪除。`;
+        : `確定要清除超過保留天數（${savedAuditRetention} 天）的逾期稽核紀錄嗎？保留期內的紀錄不會被刪除。`;
     if (!confirm(message)) return;
     setAuditMsg("");
     try {

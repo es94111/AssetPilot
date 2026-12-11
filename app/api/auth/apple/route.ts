@@ -145,7 +145,7 @@ export async function POST(request: Request) {
       // email 欄位的 NOT NULL UNIQUE 限制，識別仍以 apple_id 為準。
       const storedEmail = email || `${appleId}@apple.invalid`;
       db.run(
-        "INSERT INTO users (id, email, password_hash, display_name, apple_id, is_admin, has_password, created_at) VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO users (id, email, password_hash, display_name, apple_id, is_admin, admin_role, has_password, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
         [
           id,
           storedEmail,
@@ -153,6 +153,8 @@ export async function POST(request: Request) {
           appleName || storedEmail.split("@")[0],
           appleId,
           isAdmin,
+          // 非首位使用者不得留下潛伏的 super；首位使用者為超級管理員。
+          isAdmin ? "super" : "",
           0,
           todayStr(),
         ],

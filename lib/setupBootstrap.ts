@@ -204,8 +204,8 @@ export function completeSetup(args: {
       throw new SetupError('此 Passkey 已註冊過', 400, 'duplicate_credential');
     }
     db.run(
-      'INSERT INTO users (id, email, password_hash, display_name, google_id, avatar_url, is_admin, has_password, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-      [args.userId, args.identity.email, `disabled:${uid()}`, args.identity.displayName, '', '', 1, 0, todayStr()],
+      'INSERT INTO users (id, email, password_hash, display_name, google_id, avatar_url, is_admin, admin_role, has_password, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+      [args.userId, args.identity.email, `disabled:${uid()}`, args.identity.displayName, '', '', 1, 'super', 0, todayStr()],
     );
     db.run(INSERT_PASSKEY_SQL, passkeyInsertParams(args.userId, args.credential, args.deviceName));
     createDefaultsForUser(args.userId);

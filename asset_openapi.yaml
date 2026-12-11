@@ -2309,15 +2309,21 @@ paths:
                   isActive:
                     type: boolean
                   linkedBankId:
-                    type: string
+                    type:
+                    - string
+                    - 'null'
                   name:
                     type: string
                   overseasFeeRate:
-                    type: number
+                    type:
+                    - number
+                    - 'null'
                   referenceCount:
                     type: number
                   statementClosingDay:
-                    type: number
+                    type:
+                    - integer
+                    - 'null'
                   updatedAt:
                     type:
                     - integer
@@ -2642,7 +2648,7 @@ paths:
                   id:
                     type: string
                   isFxFee:
-                    type: string
+                    type: boolean
                   linkedId:
                     type: string
                   note:
@@ -6034,8 +6040,16 @@ paths:
               properties:
                 confirmEmail:
                   type: string
+                authentication:
+                  type: object
+                  additionalProperties: true
+                  description: Passkey 重新驗證回應；登入超過五分鐘時必填，否則回 403 並帶 reauthRequired
+                challengeKey:
+                  type: string
             example:
               confirmEmail: example
+              authentication: {}
+              challengeKey: example
       responses:
         '200':
           description: 成功
@@ -8029,6 +8043,19 @@ paths:
       summary: 匯入對帳單並執行比對
       security:
       - cookieAuth: []
+      parameters:
+      - name: X-Ledger-Id
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 目前帳本，省略時使用個人帳本（亦可用 ledgerId query）
+      - name: ledgerId
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 目前帳本，省略時使用個人帳本
       requestBody:
         required: true
         content:
@@ -8045,8 +8072,6 @@ paths:
                 filename:
                   type: string
                 format:
-                  type: string
-                ledgerId:
                   type: string
                 profile:
                   type: object
@@ -8318,8 +8343,7 @@ paths:
                 type: object
                 properties:
                   challenge:
-                    type: object
-                    additionalProperties: true
+                    type: string
                   key:
                     type: string
                   user:

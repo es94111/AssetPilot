@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.6.0"
+  version: "6.6.2"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -10391,10 +10391,24 @@ paths:
       operationId: deleteAdminCertsOrigin
       tags:
       - Admin
-      summary: 刪除 Origin 憑證、私鑰與 CA
+      summary: 刪除 Origin 憑證（或經確認後刪除私鑰）
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。警告：此操作同時刪除 Origin 憑證、私鑰與 CA 三個檔案。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。預設（target 省略或 target=cert）只刪除 Origin 憑證 server.pem，絕不連帶刪除私鑰與 CA（CA 請用 DELETE /api/admin/certs/origin/ca）。刪除私鑰必須 target=key 且帶 confirm=DELETE_ORIGIN_KEY，只刪除 server.key；target 其他值或 key 缺正確 confirm 回 400 且不刪任何檔案。
+      parameters:
+      - name: target
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [cert, key]
+          default: cert
+      - name: confirm
+        in: query
+        required: false
+        description: target=key 時必填，值須為 DELETE_ORIGIN_KEY
+        schema:
+          type: string
       responses:
         '200':
           description: 成功
@@ -10407,7 +10421,12 @@ paths:
                     type: boolean
                   requiresRestart:
                     type: boolean
+                  target:
+                    type: string
+                    enum: [cert, key]
                 additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -10683,10 +10702,21 @@ paths:
       operationId: createAdminDataAuditPurge
       tags:
       - Admin
-      summary: 清空全部資料稽核紀錄（破壞性）
+      summary: 清除超過保留天數的逾期資料稽核紀錄
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。警告：此操作刪除全部資料稽核紀錄（無保留期限判斷），包含仍在保留期限內的紀錄，無法復原。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。只刪除 timestamp 早於 cutoff（依 system_settings.audit_log_retention_days 保留天數計算）的逾期紀錄，永遠不刪保留期內的紀錄；保留設定為 forever 時 deleted=0、不刪任何紀錄。必須帶 confirm=PURGE_EXPIRED_AUDIT_LOGS，缺失或錯誤回 400 且不刪；保留設定值無效時回 400 且不刪。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm:
+                  type: string
+                  enum: [PURGE_EXPIRED_AUDIT_LOGS]
       responses:
         '200':
           description: 成功
@@ -10695,13 +10725,20 @@ paths:
               schema:
                 type: object
                 properties:
-                  deleted:
-                    type: number
-                  message:
-                    type: string
                   ok:
                     type: boolean
+                  deleted:
+                    type: number
+                  retention_days:
+                    type: string
+                    enum: ['30', '90', '180', '365', forever]
+                  cutoff:
+                    type: string
+                    nullable: true
+                    format: date-time
                 additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -11078,20 +11115,26 @@ paths:
       summary: 批次刪除登入稽核紀錄
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。必須帶 confirm=DELETE_LOGIN_AUDIT_LOGS，缺失或錯誤回 400 且不刪；單次最多刪除 500 筆（去重後計算），超過回 400。
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required: [ids, confirm]
               properties:
                 ids:
                   type: array
+                  maxItems: 500
                   items:
                     type: string
+                confirm:
+                  type: string
+                  enum: [DELETE_LOGIN_AUDIT_LOGS]
             example:
               ids: []
+              confirm: DELETE_LOGIN_AUDIT_LOGS
       responses:
         '200':
           description: 成功

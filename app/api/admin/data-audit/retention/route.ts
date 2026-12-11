@@ -2,13 +2,14 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../../lib/db';
+import { AUDIT_RETENTION_DEFAULT, AUDIT_RETENTION_VALUES } from '../../../../../lib/auditRetention';
 
 export async function GET(request) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
 
   const row = queryOne('SELECT audit_log_retention_days FROM system_settings WHERE id = 1');
-  return NextResponse.json({ retention_days: row?.audit_log_retention_days || '90' });
+  return NextResponse.json({ retention_days: row?.audit_log_retention_days || AUDIT_RETENTION_DEFAULT });
 }
 
 export async function PUT(request) {
@@ -19,7 +20,7 @@ export async function PUT(request) {
   try { body = await request.json(); } catch { body = {}; }
 
   const value = String(body?.retention_days || '');
-  if (!['30', '90', '180', '365', 'forever'].includes(value)) {
+  if (!(AUDIT_RETENTION_VALUES as readonly string[]).includes(value)) {
     return NextResponse.json({ error: 'retention_days 必須為 30 / 90 / 180 / 365 / forever 之一' }, { status: 400 });
   }
 

@@ -646,6 +646,7 @@ export default function AdminClient(
   }
 
   async function handleDeleteOriginCa() {
+    if (!confirm("確定要刪除 Origin CA 嗎？此操作只刪除 CA，不會刪除 Origin 憑證與私鑰。")) return;
     setCertMsg("");
     try {
       await apiDelete("/api/admin/certs/origin/ca");
@@ -671,13 +672,33 @@ export default function AdminClient(
   }
 
   async function handleDeleteOriginCert() {
+    if (!confirm("確定要刪除 Origin 憑證嗎？此操作只刪除憑證，不會刪除私鑰與 Origin CA。")) return;
     setCertMsg("");
     try {
-      await apiDelete("/api/admin/certs/origin");
-      setCertMsg("Origin Certificate / Key 已刪除");
+      await apiDelete("/api/admin/certs/origin?target=cert");
+      setCertMsg("Origin 憑證已刪除（私鑰與 Origin CA 未受影響）");
       await load();
     } catch (e: any) {
-      setCertMsg(e.message || "刪除 Origin Certificate 失敗");
+      setCertMsg(e.message || "刪除 Origin 憑證失敗");
+    }
+  }
+
+  async function handleDeleteOriginKey() {
+    if (
+      !confirm(
+        "確定要刪除 Origin 私鑰嗎？私鑰刪除後不可復原，需重新部署私鑰才能恢復服務；此操作不會刪除 Origin CA。",
+      )
+    )
+      return;
+    setCertMsg("");
+    try {
+      await apiDelete(
+        "/api/admin/certs/origin?target=key&confirm=DELETE_ORIGIN_KEY",
+      );
+      setCertMsg("Origin 私鑰已刪除（Origin CA 未受影響）");
+      await load();
+    } catch (e: any) {
+      setCertMsg(e.message || "刪除 Origin 私鑰失敗");
     }
   }
 
@@ -693,9 +714,11 @@ export default function AdminClient(
 
   async function handleDeleteSelectedLogs() {
     if (selectedLogIds.length === 0) return;
+    if (!confirm(`確定要刪除選取的 ${selectedLogIds.length} 筆登入紀錄嗎？此操作不可復原。`)) return;
     try {
       const result = await apiPost("/api/admin/login-audit/batch-delete", {
         ids: selectedLogIds,
+        confirm: "DELETE_LOGIN_AUDIT_LOGS",
       });
       setLogMsg(`已刪除 ${result.deleted || 0} 筆登入紀錄`);
       setSelectedLogIds([]);
@@ -727,14 +750,24 @@ export default function AdminClient(
   }
 
   async function handlePurgeAudit() {
-    if (!confirm("確定要清空資料稽核日誌嗎？")) return;
+    const message =
+      auditRetention === "forever"
+        ? "目前保留設定為 forever（永久保留），清除逾期稽核紀錄不會刪除任何紀錄。確定要繼續嗎？"
+        : `確定要清除超過保留天數（${auditRetention} 天）的逾期稽核紀錄嗎？保留期內的紀錄不會被刪除。`;
+    if (!confirm(message)) return;
     setAuditMsg("");
     try {
-      const result = await apiPost("/api/admin/data-audit/purge");
-      setAuditMsg(`已刪除 ${result.deleted || 0} 筆稽核紀錄`);
+      const result = await apiPost("/api/admin/data-audit/purge", {
+        confirm: "PURGE_EXPIRED_AUDIT_LOGS",
+      });
+      setAuditMsg(
+        result.cutoff
+          ? `已刪除 ${result.deleted || 0} 筆逾期稽核紀錄（保留 ${result.retention_days} 天，cutoff：${result.cutoff}）`
+          : `已刪除 ${result.deleted || 0} 筆逾期稽核紀錄（保留設定：${result.retention_days}）`,
+      );
       await load();
     } catch (e: any) {
-      setAuditMsg(e.message || "清空稽核日誌失敗");
+      setAuditMsg(e.message || "清除逾期稽核紀錄失敗");
     }
   }
 
@@ -1722,7 +1755,7 @@ export default function AdminClient(
                     匯出 CSV
                   </Button>
                   <Button variant="destructive" onClick={handlePurgeAudit}>
-                    清空稽核日誌
+                    清除逾期稽核紀錄
                   </Button>
                 </>
               )}
@@ -1863,7 +1896,14 @@ export default function AdminClient(
                 onClick={handleDeleteOriginCert}
                 disabled={!canWrite}
               >
-                刪除全部
+                刪除 Origin 憑證
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteOriginKey}
+                disabled={!canWrite}
+              >
+                刪除 Origin 私鑰
               </Button>
             </div>
             {certMsg && <p className="text-sm text-slate-600">{certMsg}</p>}

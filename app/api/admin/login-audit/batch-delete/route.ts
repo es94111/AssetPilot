@@ -36,8 +36,14 @@ export async function POST(request) {
   let body;
   try { body = await request.json(); } catch { body = {}; }
 
-  const ids = Array.isArray(body?.ids) ? body.ids : [];
+  // 批次刪除登入稽核紀錄必須帶明確確認參數，且單次上限 500 筆，避免無上限批次刪稽核。
+  if (body?.confirm !== 'DELETE_LOGIN_AUDIT_LOGS') {
+    return NextResponse.json({ error: '批次刪除登入紀錄需帶 confirm=DELETE_LOGIN_AUDIT_LOGS 確認參數' }, { status: 400 });
+  }
+  const rawIds = Array.isArray(body?.ids) ? body.ids : [];
+  const ids = [...new Set(rawIds.map((id) => String(id ?? '').trim()).filter(Boolean))];
   if (ids.length === 0) return NextResponse.json({ error: '請選擇要刪除的紀錄' }, { status: 400 });
+  if (ids.length > 500) return NextResponse.json({ error: '單次最多刪除 500 筆登入紀錄' }, { status: 400 });
 
   const db = getDB();
   let deleted = 0;

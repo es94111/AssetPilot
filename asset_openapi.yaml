@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.5.0"
+  version: "6.6.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -91,6 +91,10 @@ tags:
     description: Webhook 訂閱管理（cf-account-update）
   - name: ReportSchedules
     description: 個人報表排程（cf-account-update）
+  - name: Admin
+    description: 管理員功能（僅 Cookie 登入的管理員，API Token 不可用）
+  - name: Database
+    description: 資料庫備份與還原（僅管理員／超級管理員，API Token 不可用）
 
 # ─────────────────────────────────────────
 # 安全性定義
@@ -5814,14 +5818,6 @@ paths:
           $ref: "#/components/responses/V1RateLimited"
 
 
-  # ── 管理員 / 系統 / 資料庫備份（不經過 Cloudflare，不納入 API Shield） ──
-  # /api/admin/*        — 管理員設定、使用者管理、登入紀錄、憑證管理
-  # /api/system/*       — 系統更新
-  # /api/database/*     — 資料庫匯出匯入備份
-  #
-  # 以上端點僅供內部管理使用，詳見 server.js。
-
-# (EOF) 管理員端點不納入此 Schema
 
   # ── 補齊文件化端點（站內／公開整合端點）──
   /api/account/data-bundle:
@@ -10338,4 +10334,1984 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  # ── 補齊文件化端點（管理員／系統／資料庫端點，僅文件化，不開放 API Token）──
+  /api/admin/certs:
+    get:
+      operationId: getAdminCerts
+      tags:
+      - Admin
+      summary: 查詢憑證狀態
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  originCa:
+                    type: object
+                    additionalProperties: true
+                  originCert:
+                    type: object
+                    additionalProperties: true
+                  originKeyExists:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/certs/origin:
+    delete:
+      operationId: deleteAdminCertsOrigin
+      tags:
+      - Admin
+      summary: 刪除Origin 憑證
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  requiresRestart:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createAdminCertsOrigin
+      tags:
+      - Admin
+      summary: 上傳 Origin 憑證與私鑰
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cert:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                key:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+            example:
+              cert: example
+              key: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cert:
+                    type: string
+                  keyExists:
+                    type: boolean
+                  ok:
+                    type: boolean
+                  requiresRestart:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/certs/origin/ca:
+    delete:
+      operationId: deleteAdminCertsOriginCa
+      tags:
+      - Admin
+      summary: 刪除Origin CA 憑證
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  requiresRestart:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createAdminCertsOriginCa
+      tags:
+      - Admin
+      summary: 上傳 Origin CA 憑證
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cert:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+            example:
+              cert: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cert:
+                    type: string
+                  ok:
+                    type: boolean
+                  requiresRestart:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/data-audit:
+    get:
+      operationId: getAdminDataAudit
+      tags:
+      - Admin
+      summary: 查詢全站資料稽核紀錄
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: result
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  page:
+                    type: number
+                  total:
+                    type: number
+                  totalPages:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/data-audit/export:
+    get:
+      operationId: getAdminDataAuditExport
+      tags:
+      - Admin
+      summary: 匯出資料稽核紀錄
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      parameters:
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: result
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/data-audit/purge:
+    post:
+      operationId: createAdminDataAuditPurge
+      tags:
+      - Admin
+      summary: 清除過期資料稽核紀錄
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: number
+                  message:
+                    type: string
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/data-audit/retention:
+    get:
+      operationId: getAdminDataAuditRetention
+      tags:
+      - Admin
+      summary: 查詢稽核紀錄保留天數
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  retention_days:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateAdminDataAuditRetention
+      tags:
+      - Admin
+      summary: 更新稽核紀錄保留天數
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retention_days:
+                  type: number
+            example:
+              retention_days: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  retention_days:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/email-providers:
+    get:
+      operationId: getAdminEmailProviders
+      tags:
+      - Admin
+      summary: 查詢郵件服務供應商狀態
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configured:
+                    type: boolean
+                  fallback:
+                    type: object
+                    additionalProperties: true
+                  primary:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/keyring-rotation:
+    get:
+      operationId: getAdminKeyringRotation
+      tags:
+      - Admin
+      summary: 查詢金鑰環輪替
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      operationId: createAdminKeyringRotation
+      tags:
+      - Admin
+      summary: 暫停或恢復金鑰環輪替
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                purpose:
+                  type: string
+            example:
+              action: example
+              purpose: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    put:
+      operationId: updateAdminKeyringRotation
+      tags:
+      - Admin
+      summary: 更新金鑰環輪替排程設定
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedInstanceCount:
+                  type: string
+                backupConfirmation:
+                  type: string
+                scheduleSettings:
+                  type: string
+            example:
+              expectedInstanceCount: example
+              backupConfirmation: example
+              scheduleSettings: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/line-expense-reminders:
+    get:
+      operationId: getAdminLineExpenseReminders
+      tags:
+      - Admin
+      summary: 列出LINE 記帳提醒（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+    post:
+      operationId: createAdminLineExpenseReminders
+      tags:
+      - Admin
+      summary: 新增LINE 記帳提醒（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/admin/line-expense-reminders/{id}:
+    delete:
+      operationId: deleteAdminLineExpenseRemindersId
+      tags:
+      - Admin
+      summary: 刪除LINE 記帳提醒（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+    put:
+      operationId: updateAdminLineExpenseRemindersId
+      tags:
+      - Admin
+      summary: 更新LINE 記帳提醒（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/admin/line-expense-reminders/{id}/run-now:
+    post:
+      operationId: createAdminLineExpenseRemindersIdRunNow
+      tags:
+      - Admin
+      summary: 新增LINE 記帳提醒立即執行（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/admin/login-audit:
+    get:
+      operationId: getAdminLoginAudit
+      tags:
+      - Admin
+      summary: 查詢登入稽核紀錄
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  scope:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/login-audit/batch-delete:
+    post:
+      operationId: createAdminLoginAuditBatchDelete
+      tags:
+      - Admin
+      summary: 批次刪除登入稽核紀錄
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+            example:
+              ids: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/login-audit/{logId}:
+    delete:
+      operationId: deleteAdminLoginAuditLogid
+      tags:
+      - Admin
+      summary: 刪除指定登入稽核紀錄
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: logId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/notification-ai:
+    get:
+      operationId: getAdminNotificationAi
+      tags:
+      - Admin
+      summary: 查詢通知 AI 設定
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createAdminNotificationAi
+      tags:
+      - Admin
+      summary: 測試通知 AI 連線
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          description: 上游服務錯誤
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      operationId: updateAdminNotificationAi
+      tags:
+      - Admin
+      summary: 更新通知 AI 設定
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                model:
+                  type: string
+                enabled:
+                  type: boolean
+                apiKey:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                version:
+                  type: string
+            example:
+              endpoint: example
+              model: example
+              enabled: true
+              apiKey: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/report-schedule:
+    get:
+      operationId: getAdminReportSchedule
+      tags:
+      - Admin
+      summary: 查詢舊版報表排程（已棄用）
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dayOfMonth:
+                    type: number
+                  deprecated:
+                    type: boolean
+                  freq:
+                    type: string
+                  hour:
+                    type: number
+                  lastRun:
+                    type: string
+                  lastRunText:
+                    type: string
+                  lastSummary:
+                    type: string
+                  userIds:
+                    type: array
+                    items:
+                      type: string
+                  weekday:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateAdminReportSchedule
+      tags:
+      - Admin
+      summary: 更新舊版報表排程（已棄用）
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dayOfMonth:
+                  type: number
+                freq:
+                  type: string
+                hour:
+                  type: number
+                userIds:
+                  type: array
+                  items:
+                    type: string
+                weekday:
+                  type: number
+            example:
+              dayOfMonth: 1
+              freq: example
+              hour: 1
+              userIds: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dayOfMonth:
+                    type: number
+                  freq:
+                    type: string
+                  hour:
+                    type: number
+                  success:
+                    type: boolean
+                  userIds:
+                    type: array
+                    items:
+                      type: string
+                  weekday:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/report-schedule/run-now:
+    post:
+      operationId: createAdminReportScheduleRunNow
+      tags:
+      - Admin
+      summary: 新增舊版報表排程立即執行
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          description: 尚未實作
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/report-schedules:
+    get:
+      operationId: getAdminReportSchedules
+      tags:
+      - Admin
+      summary: 列出全站報表排程
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createAdminReportSchedules
+      tags:
+      - Admin
+      summary: 新增全站報表排程
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dayOfMonth:
+                  type: number
+                enabled:
+                  type: boolean
+                freq:
+                  type: string
+                hour:
+                  type: number
+                minute:
+                  type: number
+                notifyEmail:
+                  type: boolean
+                userId:
+                  type: string
+                weekday:
+                  type: number
+            example:
+              dayOfMonth: 1
+              enabled: true
+              freq: example
+              hour: 1
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/report-schedules/{id}:
+    delete:
+      operationId: deleteAdminReportSchedulesId
+      tags:
+      - Admin
+      summary: 刪除指定報表排程
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: 成功，無回應內容
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateAdminReportSchedulesId
+      tags:
+      - Admin
+      summary: 更新指定報表排程
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dayOfMonth:
+                  type: number
+                enabled:
+                  type: boolean
+                hour:
+                  type: number
+                notifyEmail:
+                  type: boolean
+                weekday:
+                  type: number
+            example:
+              dayOfMonth: 1
+              enabled: true
+              hour: 1
+              notifyEmail: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/report-schedules/{id}/run-now:
+    post:
+      operationId: createAdminReportSchedulesIdRunNow
+      tags:
+      - Admin
+      summary: 立即執行指定報表排程
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reason:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: 服務尚未設定或暫時無法使用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/server-time:
+    get:
+      operationId: getAdminServerTime
+      tags:
+      - Admin
+      summary: 查詢伺服器時間
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  timezone:
+                    type: string
+                  timezoneOffsetMinutes:
+                    type: number
+                  uptimeSeconds:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateAdminServerTime
+      tags:
+      - Admin
+      summary: 更新伺服器時間
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                offsetMs:
+                  type: number
+                targetIso:
+                  type: string
+                targetMs:
+                  type: number
+            example:
+              mode: example
+              offsetMs: 1
+              targetIso: example
+              targetMs: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/server-time/ntp-sync:
+    post:
+      operationId: createAdminServerTimeNtpSync
+      tags:
+      - Admin
+      summary: 與 NTP 伺服器同步時間
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dryRun:
+                  type: boolean
+                host:
+                  type: string
+            example:
+              dryRun: true
+              host: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dryRun:
+                    type: boolean
+                  host:
+                    type: string
+                  ntpTime:
+                    type: string
+                  ntpTimeIso:
+                    type: string
+                  offsetMs:
+                    type: number
+                  resolvedIp:
+                    type: string
+                  roundTripDelayMs:
+                    type: number
+                  stratum:
+                    type: number
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '502':
+          description: 上游服務錯誤
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/stock-price-update/run-now:
+    post:
+      operationId: createAdminStockPriceUpdateRunNow
+      tags:
+      - Admin
+      summary: 立即更新股票價格
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/system-settings:
+    get:
+      operationId: getAdminSystemSettings
+      tags:
+      - Admin
+      summary: 列出系統設定
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateAdminSystemSettings
+      tags:
+      - Admin
+      summary: 更新系統設定
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                adminIpAllowlist:
+                  type: array
+                  items:
+                    type: string
+                allowedRegistrationEmails:
+                  type: array
+                  items:
+                    type: string
+                publicRegistration:
+                  type: boolean
+                routeAuditMode:
+                  type: string
+                stockAutoUpdateEnabled:
+                  type: boolean
+                stockAutoUpdateIntervalMin:
+                  type: number
+                transactionPhotoMaxBytes:
+                  type: number
+                transactionPhotoStorage:
+                  type: string
+            example:
+              adminIpAllowlist: []
+              allowedRegistrationEmails: []
+              publicRegistration: true
+              routeAuditMode: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  adminIpAllowlist:
+                    type: array
+                    items:
+                      type: string
+                  allowedRegistrationEmails:
+                    type: array
+                    items:
+                      type: string
+                  publicRegistration:
+                    type: boolean
+                  routeAuditMode:
+                    type: string
+                  stockAutoUpdateEnabled:
+                    type: boolean
+                  stockAutoUpdateIntervalMin:
+                    type: number
+                  success:
+                    type: boolean
+                  transactionPhotoMaxBytes:
+                    type: number
+                  transactionPhotoStorage:
+                    type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/test-email:
+    post:
+      operationId: createAdminTestEmail
+      tags:
+      - Admin
+      summary: 傳送測試郵件
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  provider:
+                    type: string
+                  success:
+                    type: boolean
+                  to:
+                    type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: 服務尚未設定或暫時無法使用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/transaction-photos/compress:
+    post:
+      operationId: createAdminTransactionPhotosCompress
+      tags:
+      - Admin
+      summary: 批次壓縮交易照片
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/transaction-photos/encrypt:
+    post:
+      operationId: createAdminTransactionPhotosEncrypt
+      tags:
+      - Admin
+      summary: 批次加密交易照片
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/admin/users:
+    get:
+      operationId: getAdminUsers
+      tags:
+      - Admin
+      summary: 列出使用者
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createAdminUsers
+      tags:
+      - Admin
+      summary: 建立使用者（已停用）
+      security:
+      - cookieAuth: []
+      deprecated: true
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。此端點已停用，固定回覆
+        410。
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/admin/users/{id}:
+    delete:
+      operationId: deleteAdminUsersId
+      tags:
+      - Admin
+      summary: 刪除指定使用者
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    put:
+      operationId: updateAdminUsersId
+      tags:
+      - Admin
+      summary: 更新指定使用者
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                adminRole:
+                  type: string
+                isAdmin:
+                  type: boolean
+            example:
+              adminRole: example
+              isAdmin: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  adminRole:
+                    type: string
+                  createdAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  displayName:
+                    type: string
+                  email:
+                    type: string
+                    format: email
+                  googleId:
+                    type: string
+                  hasPassword:
+                    type: boolean
+                  id:
+                    type: string
+                  isAdmin:
+                    type: boolean
+                  isSuperAdmin:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/users/{id}/password:
+    put:
+      operationId: updateAdminUsersIdPassword
+      tags:
+      - Admin
+      summary: 更新使用者密碼（已停用）
+      security:
+      - cookieAuth: []
+      deprecated: true
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。此端點已停用，固定回覆 410。
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/database/export:
+    post:
+      operationId: createDatabaseExport
+      tags:
+      - Database
+      summary: 匯出加密資料庫備份
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                passphrase:
+                  type: string
+            example:
+              passphrase: example
+      responses:
+        '200':
+          description: 加密資料庫備份檔
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/database/import:
+    post:
+      operationId: createDatabaseImport
+      tags:
+      - Database
+      summary: 還原資料庫備份
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              - passphrase
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 加密備份檔（.apb）或舊版 SQL 備份
+                passphrase:
+                  type: string
+                  description: 備份密碼（敏感值，勿寫入文件範例）
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  beforeRestorePath:
+                    type: string
+                  message:
+                    type: string
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: 內容無法處理
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/database/mega-s4:
+    get:
+      operationId: getDatabaseMegaS4
+      tags:
+      - Database
+      summary: 查詢 MEGA S4 備份設定狀態
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createDatabaseMegaS4
+      tags:
+      - Database
+      summary: 立即執行 MEGA S4 備份
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                passphrase:
+                  type: string
+            example:
+              passphrase: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  filename:
+                    type: string
+                  missing:
+                    type: array
+                    items:
+                      type: string
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    put:
+      operationId: updateDatabaseMegaS4
+      tags:
+      - Database
+      summary: 更新 MEGA S4 備份設定
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bucket:
+                  type: string
+                region:
+                  type: string
+                endpoint:
+                  type: string
+                  format: uri
+                prefix:
+                  type: string
+                accessKeyId:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                secretAccessKey:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+            example:
+              bucket: example
+              region: example
+              endpoint: example
+              prefix: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/database/restic:
+    get:
+      operationId: getDatabaseRestic
+      tags:
+      - Database
+      summary: 查詢 Restic 備份狀態
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createDatabaseRestic
+      tags:
+      - Database
+      summary: 立即執行 Restic 備份
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateDatabaseRestic
+      tags:
+      - Database
+      summary: 更新 Restic 備份設定
+      security:
+      - cookieAuth: []
+      description: 僅超級管理員可存取（Cookie 登入）；一般管理員與 API Token 皆不可用。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                intervalHours:
+                  type: string
+                retentionDays:
+                  type: string
+                minimumSnapshots:
+                  type: string
+            example:
+              enabled: true
+              intervalHours: example
+              retentionDays: example
+              minimumSnapshots: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/system/update-app:
+    post:
+      operationId: createSystemUpdateApp
+      tags:
+      - Admin
+      summary: 更新 App（尚未實作）
+      security:
+      - cookieAuth: []
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          description: 尚未實作
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 

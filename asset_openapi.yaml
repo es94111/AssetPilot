@@ -10848,14 +10848,17 @@ paths:
           application/json:
             schema:
               type: object
+              required: [action, purpose]
               properties:
                 action:
                   type: string
+                  enum: [pause, resume]
                 purpose:
                   type: string
+                  enum: [jwt, api-token, photo]
             example:
-              action: example
-              purpose: example
+              action: pause
+              purpose: jwt
       responses:
         '200':
           description: 成功
@@ -11605,16 +11608,18 @@ paths:
       summary: 更新伺服器時間
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。mode=reset 重設偏移；mode=offset 需 offsetMs；mode=target 需 targetMs 或 targetIso。
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required: [mode]
               properties:
                 mode:
                   type: string
+                  enum: [reset, offset, target]
                 offsetMs:
                   type: number
                 targetIso:
@@ -11622,7 +11627,7 @@ paths:
                 targetMs:
                   type: number
             example:
-              mode: example
+              mode: offset
               offsetMs: 1
               targetIso: example
               targetMs: 1

@@ -7,6 +7,10 @@ import {
   LedgerOwnershipTransferRequiredError,
 } from "../../../../../lib/userDeletion";
 import { auditSensitiveAction } from "../../../../../lib/auditHelpers";
+import {
+  resolveAdminRoleUpdate,
+  displayAdminRole,
+} from "../../../../../lib/adminSafeUpdates";
 
 export async function PUT(request, { params }) {
   const auth = await requireAdmin(request);
@@ -27,12 +31,6 @@ export async function PUT(request, { params }) {
     );
   }
   const nextIsAdmin = body.isAdmin;
-  // 管理員層級：未指定時預設超級管理員；'readonly' 為一般（唯讀）管理員。非管理員存空字串。
-  const nextAdminRole = nextIsAdmin
-    ? String(body?.adminRole || "").toLowerCase() === "readonly"
-      ? "readonly"
-      : "super"
-    : "super";
 
   const user = queryOne(
     "SELECT id, email, is_admin, admin_role FROM users WHERE id = ?",
@@ -40,6 +38,20 @@ export async function PUT(request, { params }) {
   );
   if (!user)
     return NextResponse.json({ error: "使用者不存在" }, { status: 404 });
+
+  // 管理員層級：明確提供時必須嚴格為 readonly／super；省略時保留既有管理員原層級，
+  // 一般使用者升管理員只給最低權限 readonly，絕不預設 super；非管理員存空字串。
+  const roleUpdate = resolveAdminRoleUpdate({
+    isAdmin: nextIsAdmin,
+    adminRoleProvided: Object.prototype.hasOwnProperty.call(body, "adminRole"),
+    adminRole: body?.adminRole,
+    currentIsAdmin: !!user.is_admin,
+    currentAdminRole: user.admin_role,
+  });
+  if (!roleUpdate.ok) {
+    return NextResponse.json({ error: roleUpdate.error }, { status: 400 });
+  }
+  const nextAdminRole = roleUpdate.adminRole;
   const oldRole = !user.is_admin
     ? "user"
     : String(user.admin_role || "super").toLowerCase() === "readonly"
@@ -116,7 +128,7 @@ export async function PUT(request, { params }) {
     googleId: updated.google_id || "",
     hasPassword: false,
     isAdmin: !!updated.is_admin,
-    adminRole: updated.is_admin ? (updatedIsSuper ? "super" : "readonly") : "",
+    adminRole: displayAdminRole(!!updated.is_admin, updated.admin_role),
     isSuperAdmin: updatedIsSuper,
   });
 }

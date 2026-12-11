@@ -1,9 +1,10 @@
 // @ts-nocheck
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../lib/apiHelpers';
-import { getDB, queryOne, saveDB } from '../../../../lib/db';
+import { getDB, saveDB } from '../../../../lib/db';
 import { getSystemSettings, parseAllowedRegistrationEmails, parseIpAllowlist } from '../../../../lib/loginHelpers';
 import { auditSensitiveAction } from '../../../../lib/auditHelpers';
+import { parseSystemSettingsUpdate } from '../../../../lib/adminSafeUpdates';
 
 export async function GET(request) {
   const auth = await requireAdmin(request);
@@ -18,88 +19,68 @@ export async function PUT(request) {
   if (auth instanceof NextResponse) return auth;
 
   let body;
-  try { body = await request.json(); } catch { body = {}; }
+  try { body = await request.json(); } catch { body = null; }
 
-  const publicRegistration = !!body?.publicRegistration;
-  const allowedRegistrationEmails = parseAllowedRegistrationEmails(body?.allowedRegistrationEmails);
-  const adminIpAllowlist = parseIpAllowlist(body?.adminIpAllowlist);
-
-  let routeAuditMode = null;
-  if (Object.prototype.hasOwnProperty.call(body || {}, 'routeAuditMode')) {
-    const candidate = String(body.routeAuditMode || '');
-    if (!['security', 'extended', 'minimal'].includes(candidate)) {
-      return NextResponse.json({ error: 'routeAuditMode 必須為 security、extended 或 minimal' }, { status: 400 });
-    }
-    routeAuditMode = candidate;
+  // 部分更新：只更新 body 明確提供的欄位。省略 publicRegistration／允許清單／
+  // IP 白名單時保留原值，絕不重置為關閉註冊或清空清單；型別錯誤或空 body 回 400 且不寫入。
+  const parsed = parseSystemSettingsUpdate(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
-
-  let transactionPhotoStorage = null;
-  if (Object.prototype.hasOwnProperty.call(body || {}, 'transactionPhotoStorage')) {
-    const candidate = String(body.transactionPhotoStorage || '').trim();
-    if (!['', 'local', 's3'].includes(candidate)) {
-      return NextResponse.json({ error: 'transactionPhotoStorage 必須為 local、s3 或空字串' }, { status: 400 });
-    }
-    transactionPhotoStorage = candidate;
-  }
-
-  let transactionPhotoMaxBytes: number | null = null;
-  if (Object.prototype.hasOwnProperty.call(body || {}, 'transactionPhotoMaxBytes')) {
-    const candidate = Number(body.transactionPhotoMaxBytes);
-    if (!Number.isFinite(candidate) || candidate < 0) {
-      return NextResponse.json({ error: 'transactionPhotoMaxBytes 必須為非負整數（0 表示使用預設 10 MiB）' }, { status: 400 });
-    }
-    transactionPhotoMaxBytes = Math.floor(candidate);
-  }
-
-  let stockAutoUpdateEnabled: number | null = null;
-  if (Object.prototype.hasOwnProperty.call(body || {}, 'stockAutoUpdateEnabled')) {
-    stockAutoUpdateEnabled = body.stockAutoUpdateEnabled ? 1 : 0;
-  }
-
-  let stockAutoUpdateIntervalMin: number | null = null;
-  if (Object.prototype.hasOwnProperty.call(body || {}, 'stockAutoUpdateIntervalMin')) {
-    const candidate = Number(body.stockAutoUpdateIntervalMin);
-    if (!Number.isInteger(candidate) || candidate < 1 || candidate > 1440) {
-      return NextResponse.json({ error: 'stockAutoUpdateIntervalMin 必須為 1 ~ 1440 的整數（分鐘）' }, { status: 400 });
-    }
-    stockAutoUpdateIntervalMin = candidate;
-  }
+  const updates = parsed.updates;
 
   // 變更前快照，用於稽核「哪些設定被改動」。
   const before = getSystemSettings();
 
-  const db = getDB();
-  const fields = [
-    'public_registration = ?', 'allowed_registration_emails = ?',
-    'admin_ip_allowlist = ?',
-  ];
-  const values: (string | number | null)[] = [
-    publicRegistration ? 1 : 0,
-    allowedRegistrationEmails.join('\n'), adminIpAllowlist.join('\n'),
-  ];
-  if (routeAuditMode !== null) { fields.push('route_audit_mode = ?'); values.push(routeAuditMode); }
-  if (transactionPhotoStorage !== null) { fields.push('transaction_photo_storage = ?'); values.push(transactionPhotoStorage); }
-  if (transactionPhotoMaxBytes !== null) { fields.push('transaction_photo_max_bytes = ?'); values.push(transactionPhotoMaxBytes); }
-  if (stockAutoUpdateEnabled !== null) { fields.push('stock_auto_update_enabled = ?'); values.push(stockAutoUpdateEnabled); }
-  if (stockAutoUpdateIntervalMin !== null) { fields.push('stock_auto_update_interval_min = ?'); values.push(stockAutoUpdateIntervalMin); }
+  const columnValues = {
+    publicRegistration: ['public_registration', updates.publicRegistration ? 1 : 0],
+    allowedRegistrationEmails: [
+      'allowed_registration_emails',
+      updates.allowedRegistrationEmails === undefined
+        ? undefined
+        : parseAllowedRegistrationEmails(updates.allowedRegistrationEmails).join('\n'),
+    ],
+    adminIpAllowlist: [
+      'admin_ip_allowlist',
+      updates.adminIpAllowlist === undefined
+        ? undefined
+        : parseIpAllowlist(updates.adminIpAllowlist).join('\n'),
+    ],
+    routeAuditMode: ['route_audit_mode', updates.routeAuditMode],
+    transactionPhotoStorage: ['transaction_photo_storage', updates.transactionPhotoStorage],
+    transactionPhotoMaxBytes: ['transaction_photo_max_bytes', updates.transactionPhotoMaxBytes],
+    stockAutoUpdateEnabled: [
+      'stock_auto_update_enabled',
+      updates.stockAutoUpdateEnabled === undefined ? undefined : updates.stockAutoUpdateEnabled ? 1 : 0,
+    ],
+    stockAutoUpdateIntervalMin: ['stock_auto_update_interval_min', updates.stockAutoUpdateIntervalMin],
+  };
+
+  const fields = [];
+  const values = [];
+  for (const field of parsed.providedFields) {
+    const [column, value] = columnValues[field];
+    fields.push(`${column} = ?`);
+    values.push(value);
+  }
   fields.push('updated_at = ?', 'updated_by = ?');
   values.push(Date.now(), auth.userId);
 
+  const db = getDB();
   db.run(`UPDATE system_settings SET ${fields.join(', ')} WHERE id = 1`, values);
   saveDB();
 
   const currentSettings = getSystemSettings();
 
-  // 敏感操作：變更系統設定。詳記實際被改動的欄位（不含敏感值內容，僅欄位名稱）。
-  const changed: string[] = [];
-  if (before.publicRegistration !== publicRegistration) changed.push('publicRegistration');
-  if (before.allowedRegistrationEmails.join('\n') !== allowedRegistrationEmails.join('\n')) changed.push('allowedRegistrationEmails');
-  if (before.adminIpAllowlist.join('\n') !== adminIpAllowlist.join('\n')) changed.push('adminIpAllowlist');
-  if (routeAuditMode !== null && before.routeAuditMode !== routeAuditMode) changed.push('routeAuditMode');
-  if (transactionPhotoStorage !== null && before.transactionPhotoStorage !== (transactionPhotoStorage || null)) changed.push('transactionPhotoStorage');
-  if (transactionPhotoMaxBytes !== null && before.transactionPhotoMaxBytes !== (transactionPhotoMaxBytes || null)) changed.push('transactionPhotoMaxBytes');
-  if (stockAutoUpdateEnabled !== null && before.stockAutoUpdateEnabled !== !!stockAutoUpdateEnabled) changed.push('stockAutoUpdateEnabled');
-  if (stockAutoUpdateIntervalMin !== null && before.stockAutoUpdateIntervalMin !== stockAutoUpdateIntervalMin) changed.push('stockAutoUpdateIntervalMin');
+  // 敏感操作：變更系統設定。只記實際變更的欄位（不含敏感值內容，僅欄位名稱）。
+  const changed = parsed.providedFields.filter((field) => {
+    const beforeValue = before[field];
+    const afterValue = currentSettings[field];
+    if (Array.isArray(beforeValue) && Array.isArray(afterValue)) {
+      return beforeValue.join('\n') !== afterValue.join('\n');
+    }
+    return beforeValue !== afterValue;
+  });
   if (changed.length > 0) {
     auditSensitiveAction(request, auth, {
       action: 'admin.system_settings.update',
@@ -108,12 +89,12 @@ export async function PUT(request) {
   }
   return NextResponse.json({
     success: true,
-    publicRegistration,
-    allowedRegistrationEmails,
-    adminIpAllowlist,
-    routeAuditMode: routeAuditMode ?? currentSettings.routeAuditMode,
-    transactionPhotoStorage: transactionPhotoStorage ?? currentSettings.transactionPhotoStorage,
-    transactionPhotoMaxBytes: transactionPhotoMaxBytes ?? currentSettings.transactionPhotoMaxBytes,
+    publicRegistration: currentSettings.publicRegistration,
+    allowedRegistrationEmails: currentSettings.allowedRegistrationEmails,
+    adminIpAllowlist: currentSettings.adminIpAllowlist,
+    routeAuditMode: currentSettings.routeAuditMode,
+    transactionPhotoStorage: currentSettings.transactionPhotoStorage,
+    transactionPhotoMaxBytes: currentSettings.transactionPhotoMaxBytes,
     stockAutoUpdateEnabled: currentSettings.stockAutoUpdateEnabled,
     stockAutoUpdateIntervalMin: currentSettings.stockAutoUpdateIntervalMin,
   });

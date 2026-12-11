@@ -12,6 +12,7 @@ import {
 } from "./loginHelpers";
 import logger from "@/lib/logger";
 import { isActiveUserFlag } from "./userActive";
+import { displayAdminRole } from "./adminSafeUpdates";
 import { triggerUserRequestMaintenance } from "./requestMaintenance";
 import {
   applyLedgerContext,
@@ -255,7 +256,7 @@ export async function requireAuth(
       email: (user.email as string) || "",
       displayName: (user.display_name as string) || "",
       isAdmin: !!user.is_admin,
-      adminRole: (user.admin_role as string) || "super",
+      adminRole: displayAdminRole(!!user.is_admin, user.admin_role as string),
       isSuperAdmin: resolveIsSuperAdmin(
         !!user.is_admin,
         user.admin_role as string,
@@ -331,7 +332,7 @@ export function formatUser(user: any) {
     email: user.email,
     displayName: user.display_name,
     isAdmin: !!user.is_admin,
-    adminRole: (user.admin_role as string) || "super",
+    adminRole: displayAdminRole(!!user.is_admin, user.admin_role as string),
     isSuperAdmin: resolveIsSuperAdmin(!!user.is_admin, user.admin_role),
     themeMode: user.theme_mode,
     // Local email/password authentication is disabled; keep the legacy field

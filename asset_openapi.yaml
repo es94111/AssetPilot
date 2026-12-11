@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.4.0"
+  version: "6.5.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -12,6 +12,12 @@ info:
     個人偏好、投資、登入憑證及 MCP/API Token 整合不採用共享帳本選擇。
     公開 API（/api/v1/*）供第三方自動化整合：以 Authorization: Bearer <API Token>（ap_api_…）
     認證並依逐 Token 權限範圍（scope）授權，另有應用層速率限制與嚴格請求體驗證。
+
+    站內 API（非 /api/v1）以 authToken Cookie 認證（security: cookieAuth），變更類請求另有
+    CSRF 來源檢查（403）；公開端點標示 security: []。MCP 端點使用 Bearer PAT／OAuth
+    access token（mcpBearer），不接受 Cookie。統一錯誤格式為 JSON 物件，至少含 error
+    （人類可讀訊息），部分端點另含 code（機器可讀錯誤碼）、field（出錯欄位）或 message；
+    公開 API 的錯誤格式見 V1ErrorResponse。已停用端點固定回 410 並標示 deprecated。
 
 servers:
   - url: https://asset.shao.one
@@ -61,8 +67,30 @@ tags:
     description: MCP 個人化存取權杖（PAT）管理（cf-account-update）
   - name: McpOAuthConnections
     description: 已連接 AI 工具（OAuth）清單與新增資料權限管理（cf-account-update）
+  - name: Goals
+    description: 目標儲蓄與還款計畫（cf-content）
   - name: PublicApi
     description: 第三方自動化公開 API /api/v1（API Token 認證，cf-content）
+  - name: Tags
+    description: 交易標籤（cf-content）
+  - name: Push
+    description: Web Push 推播訂閱與偏好（cf-account-update）
+  - name: OAuth
+    description: MCP OAuth 授權伺服器（註冊／授權／Token／撤銷）
+  - name: Mcp
+    description: MCP Streamable HTTP 端點（Bearer PAT 或 OAuth）
+  - name: Reconciliation
+    description: 對帳單匯入與比對（cf-content）
+  - name: App
+    description: 行動 App 整合（登入票證／版本／通知擷取）
+  - name: Setup
+    description: 初始設定（Passkey 註冊）
+  - name: ApiTokens
+    description: 公開 API Token 管理（cf-account-update）
+  - name: Webhooks
+    description: Webhook 訂閱管理（cf-account-update）
+  - name: ReportSchedules
+    description: 個人報表排程（cf-account-update）
 
 # ─────────────────────────────────────────
 # 安全性定義
@@ -87,6 +115,17 @@ components:
         新建立 Token 未指定到期日時預設 90 天後到期（既有無到期 Token 不受影響）。
         額外安全機制：per-IP 與 per-Token 雙層速率限制（超過回 429 與 Retry-After）、
         JSON 請求體上限 64KB、所有回應 Cache-Control: no-store。
+
+    mcpBearer:
+      type: http
+      scheme: bearer
+      description: |
+        MCP 端點專用：個人 MCP PAT（於「設定 → MCP 憑證」建立）或 OAuth access token
+        （ap_mcp_oauth_access_…）。不接受 authToken Cookie，也不接受公開 API Token。
+    notificationCaptureBearer:
+      type: http
+      scheme: bearer
+      description: 通知擷取授權 Token（由 PUT /api/app/notification-capture 核發，綁定登入工作階段與設定版本）。
 
   parameters:
     LedgerId:
@@ -143,9 +182,19 @@ components:
 
     ErrorResponse:
       type: object
+      description: 統一錯誤格式；error 為人類可讀訊息，code／field／message 視端點而定。
       properties:
         error:
           type: string
+        code:
+          type: string
+          description: 機器可讀錯誤碼（部分端點提供）
+        field:
+          type: string
+          description: 驗證失敗的欄位名稱（部分端點提供）
+        message:
+          type: string
+          description: 補充訊息（部分端點提供）
 
     # ── 分類 ──
     Category:
@@ -1247,8 +1296,50 @@ components:
         updatedAt: { type: string, format: date-time }
         deliveredAt: { type: string, format: date-time, nullable: true }
 
-  # 公開 API 的共用錯誤回應（400/401/403/404/429）
+  # 站內 API 的共用錯誤回應（統一錯誤格式 ErrorResponse）
   responses:
+    ValidationError:
+      description: 請求參數驗證失敗
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Unauthorized:
+      description: 未登入或憑證無效
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Forbidden:
+      description: 權限不足、帳本唯讀或請求來源不被允許（CSRF）
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    NotFound:
+      description: 資源不存在或不屬於目前使用者
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Conflict:
+      description: 狀態衝突（例如樂觀鎖版本不一致或重複資料）
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Gone:
+      description: 此功能已停用（410）
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    RateLimited:
+      description: 請求過於頻繁，請稍後再試
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ServerError:
+      description: 伺服器錯誤
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  # 公開 API 的共用錯誤回應（400/401/403/404/429）
     V1ValidationError:
       description: 參數驗證失敗（code：ValidationError／PayloadTooLarge；413 為請求體超過 64KB）
       content:
@@ -2010,6 +2101,35 @@ paths:
           description: 刪除成功
 
   # ── 匯率 ──────────────────────────────
+    get:
+      operationId: getCategoriesId
+      tags:
+      - Categories
+      summary: 查詢單一分類
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  parentId:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/exchange-rates:
     get:
       operationId: getExchangeRates
@@ -2148,6 +2268,140 @@ paths:
       responses:
         "200":
           description: 刪除成功
+    get:
+      operationId: getAccountsId
+      tags:
+      - Account
+      summary: 查詢單一帳戶
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accountType:
+                    type: string
+                  category:
+                    type: string
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  currentBalance:
+                    type: number
+                  excludeFromTotal:
+                    type: boolean
+                  icon:
+                    type: string
+                  id:
+                    type: string
+                  initialBalance:
+                    type: number
+                  isActive:
+                    type: boolean
+                  linkedBankId:
+                    type:
+                    - string
+                    - 'null'
+                  name:
+                    type: string
+                  overseasFeeRate:
+                    type:
+                    - number
+                    - 'null'
+                  referenceCount:
+                    type: number
+                  statementClosingDay:
+                    type:
+                    - integer
+                    - 'null'
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: patchAccountsId
+      tags:
+      - Account
+      summary: 更新單一帳戶
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                initialBalance:
+                  type: number
+                icon:
+                  type: string
+                currency:
+                  type: string
+                  description: 幣別代碼（如 TWD、USD）
+                accountType:
+                  type: string
+                excludeFromTotal:
+                  type: boolean
+                linkedBankId:
+                  type: string
+                overseasFeeRate:
+                  type: number
+                statementClosingDay:
+                  type: number
+                expectedUpdatedAt:
+                  type: number
+            example:
+              name: example
+              initialBalance: 1
+              icon: example
+              currency: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/accounts/credit-card-repayment:
     post:
@@ -2287,13 +2541,13 @@ paths:
         "200":
           description: 新增成功
 
-  /api/transactions/{id}:
+  /api/transactions/{txId}:
     put:
       operationId: updateTransaction
       tags: [Transactions]
       summary: 更新交易
       parameters:
-        - name: id
+        - name: txId
           in: path
           required: true
           schema:
@@ -2334,7 +2588,7 @@ paths:
       tags: [Transactions]
       summary: 刪除單筆交易
       parameters:
-        - name: id
+        - name: txId
           in: path
           required: true
           schema:
@@ -2342,14 +2596,171 @@ paths:
       responses:
         "200":
           description: 刪除成功
+    get:
+      operationId: getTransactionsTxid
+      tags:
+      - Transactions
+      summary: 查詢單一交易
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: txId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accountId:
+                    type: string
+                  amount:
+                    type: number
+                  attachments:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  categoryId:
+                    type: string
+                  createdAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  date:
+                    type: string
+                  excludeFromStats:
+                    type: boolean
+                  fxFee:
+                    type: number
+                  fxRate:
+                    type: number
+                  id:
+                    type: string
+                  isFxFee:
+                    type: boolean
+                  linkedId:
+                    type: string
+                  note:
+                    type: string
+                  originalAmount:
+                    type: number
+                  scheduledDate:
+                    type:
+                    - string
+                    - 'null'
+                  sourceRecurringId:
+                    type:
+                    - string
+                    - 'null'
+                  sourceRecurringName:
+                    type:
+                    - string
+                    - 'null'
+                  tags:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  toAccountId:
+                    type:
+                    - string
+                    - 'null'
+                  twdAmount:
+                    type: number
+                  type:
+                    type: string
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: patchTransactionsTxid
+      tags:
+      - Transactions
+      summary: 更新單一交易
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: txId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                amount:
+                  type: number
+                originalAmount:
+                  type: number
+                currency:
+                  type: string
+                  description: 幣別代碼（如 TWD、USD）
+                fxRate:
+                  type: number
+                date:
+                  type: string
+                categoryId:
+                  type: string
+                accountId:
+                  type: string
+                note:
+                  type: string
+                excludeFromStats:
+                  type: boolean
+                fxFee:
+                  type: number
+                expectedUpdatedAt:
+                  type: number
+            example:
+              type: example
+              amount: 1
+              originalAmount: 1
+              currency: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
-  /api/transactions/{id}/restore-ai-created:
+  /api/transactions/{txId}/restore-ai-created:
     post:
       operationId: restoreAiCreatedTransaction
       tags: [Transactions]
       summary: 還原（移除）一筆由 AI 透過 MCP 建立的交易
       parameters:
-        - name: id
+        - name: txId
           in: path
           required: true
           schema:
@@ -2362,13 +2773,13 @@ paths:
         "409":
           description: 此交易並非 AI／MCP 建立（NotRestorable），未變更任何資料
 
-  /api/transactions/{id}/restore-ai-note:
+  /api/transactions/{txId}/restore-ai-note:
     get:
       operationId: previewAiNoteRestore
       tags: [Transactions]
       summary: 預覽「備註經 AI 修改」還原後的內容（唯讀）
       parameters:
-        - name: id
+        - name: txId
           in: path
           required: true
           schema:
@@ -2383,7 +2794,7 @@ paths:
       tags: [Transactions]
       summary: 確認執行備註還原
       parameters:
-        - name: id
+        - name: txId
           in: path
           required: true
           schema:
@@ -2609,6 +3020,94 @@ paths:
           description: 刪除成功
 
   # ── 目標儲蓄與還款計畫（issue #260）──────────
+    get:
+      operationId: getBudgetsId
+      tags:
+      - Budgets
+      summary: 查詢單一預算
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateBudgetsId
+      tags:
+      - Budgets
+      summary: 更新單一預算
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                categoryId:
+                  type: string
+                month:
+                  type: string
+                yearMonth:
+                  type: string
+            example:
+              amount: 1
+              categoryId: example
+              month: example
+              yearMonth: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  ok:
+                    type: boolean
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/goals:
     get:
       operationId: getSavingsGoals
@@ -3775,6 +4274,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteUserMcpCredentialsId
+      tags:
+      - McpCredentials
+      summary: 刪除指定 MCP 憑證
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/user/mcp-oauth-connections:
     get:
@@ -5293,3 +5822,4520 @@ paths:
   # 以上端點僅供內部管理使用，詳見 server.js。
 
 # (EOF) 管理員端點不納入此 Schema
+
+  # ── 補齊文件化端點（站內／公開整合端點）──
+  /api/account/data-bundle:
+    get:
+      operationId: getAccountDataBundle
+      tags:
+      - Account
+      summary: 下載個人資料完整備份 ZIP
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: ledgerId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 完整備份 ZIP 檔
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      operationId: createAccountDataBundle
+      tags:
+      - Account
+      summary: 上傳備份 ZIP 合併式還原個人資料
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: ledgerId
+        in: query
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/account/link-apple:
+    post:
+      operationId: createAccountLinkApple
+      tags:
+      - Account
+      summary: 綁定 Apple 帳號
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bindingToken:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                identityToken:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                state:
+                  type: string
+            example:
+              bindingToken: example
+              identityToken: example
+              state: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appleEmail:
+                    type: string
+                  appleId:
+                    type: string
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/account/link-line:
+    post:
+      operationId: createAccountLinkLine
+      tags:
+      - Account
+      summary: 新增LINE 帳號綁定（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/account/password:
+    put:
+      operationId: updateAccountPassword
+      tags:
+      - Account
+      summary: 更新密碼登入（已停用）
+      security:
+      - cookieAuth: []
+      deprecated: true
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。此端點已停用，固定回覆 410。
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/account/sessions:
+    get:
+      operationId: getAccountSessions
+      tags:
+      - Account
+      summary: 列出登入工作階段
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/account/sessions/{id}:
+    delete:
+      operationId: deleteAccountSessionsId
+      tags:
+      - Account
+      summary: 刪除指定登入工作階段
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current:
+                    type: boolean
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/account/settings/delete:
+    delete:
+      operationId: deleteAccountSettingsDelete
+      tags:
+      - Account
+      summary: 刪除帳號（需確認信箱）
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmEmail:
+                  type: string
+                authentication:
+                  type: object
+                  additionalProperties: true
+                  description: Passkey 重新驗證回應；登入超過五分鐘時必填，否則回 403 並帶 reauthRequired
+                challengeKey:
+                  type: string
+            example:
+              confirmEmail: example
+              authentication: {}
+              challengeKey: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reauthRequired:
+                    type: boolean
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/account/settings/display-name:
+    put:
+      operationId: updateAccountSettingsDisplayName
+      tags:
+      - Account
+      summary: 更新顯示名稱
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+            example:
+              displayName: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/account/settings/google:
+    delete:
+      operationId: deleteAccountSettingsGoogle
+      tags:
+      - Account
+      summary: 解除 Google 帳號綁定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/account/settings/language:
+    post:
+      operationId: createAccountSettingsLanguage
+      tags:
+      - Account
+      summary: 更新語言偏好
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale:
+                  type: string
+            example:
+              locale: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/account/settings/line:
+    delete:
+      operationId: deleteAccountSettingsLine
+      tags:
+      - Account
+      summary: 刪除LINE 帳號綁定（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/account/settings/password:
+    put:
+      operationId: updateAccountSettingsPassword
+      tags:
+      - Account
+      summary: 更新密碼設定（已停用）
+      security:
+      - cookieAuth: []
+      deprecated: true
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。此端點已停用，固定回覆 410。
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/account/settings/theme:
+    put:
+      operationId: updateAccountSettingsTheme
+      tags:
+      - Account
+      summary: 更新主題模式
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                themeMode:
+                  type: string
+            example:
+              themeMode: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  themeMode:
+                    type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/account/unlink-apple:
+    post:
+      operationId: createAccountUnlinkApple
+      tags:
+      - Account
+      summary: 解除 Apple 帳號綁定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/accounts/export:
+    get:
+      operationId: getAccountsExport
+      tags:
+      - Account
+      summary: 匯出帳戶（CSV／XLSX）
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+          description: 匯出格式，省略時預設 csv
+      responses:
+        '200':
+          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/accounts/import:
+    post:
+      operationId: createAccountsImport
+      tags:
+      - Account
+      summary: 匯入帳戶
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                  description: 匯入資料列
+            example:
+              rows: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  failedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  imported:
+                    type: number
+                  message:
+                    type: string
+                  skipped:
+                    type: number
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          description: 請求體或檔案過大
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/accounts/{id}/cycles:
+    get:
+      operationId: getAccountsIdCycles
+      tags:
+      - Account
+      summary: 列出信用卡帳單週期
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: count
+        in: query
+        required: false
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  cycles:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  statementClosingDay:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/app/auth-ticket:
+    post:
+      operationId: createAppAuthTicket
+      tags:
+      - App
+      summary: 核發一次性 App 登入票證
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: deviceNonce
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+        description: 發起登入交接的 App 實例 nonce，必填且不可為空
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ticket:
+                    type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/app/auth-ticket/exchange:
+    post:
+      operationId: createAppAuthTicketExchange
+      tags:
+      - App
+      summary: 以票證交換登入工作階段
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deviceNonce:
+                  type: string
+                ticket:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+            example:
+              deviceNonce: example
+              ticket: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentLogin:
+                    type: object
+                    additionalProperties: true
+                  user:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          description: 不支援的內容類型
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/app/integrity/nonce:
+    get:
+      operationId: getAppIntegrityNonce
+      tags:
+      - App
+      summary: 查詢App 完整性驗證 nonce
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nonce:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/app/notification-capture:
+    delete:
+      operationId: deleteAppNotificationCapture
+      tags:
+      - App
+      summary: 刪除通知擷取設定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    get:
+      operationId: getAppNotificationCapture
+      tags:
+      - App
+      summary: 查詢通知擷取設定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available:
+                    type: boolean
+                  model:
+                    type: string
+                  origin:
+                    type: string
+                  revision:
+                    type: string
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updateAppNotificationCapture
+      tags:
+      - App
+      summary: 更新通知擷取設定
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: X-AssetPilot-Device-Id
+        in: header
+        required: true
+        schema:
+          type: string
+        description: 裝置 ID，必須與登入工作階段記錄的 device_id 相同，否則回 403
+      - name: X-AssetPilot-Device-Id
+        in: header
+        required: true
+        schema:
+          type: string
+        description: 裝置 ID，必須與登入工作階段記錄的 device_id 相同，否則回 403
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revision:
+                  type: string
+            example:
+              revision: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revision:
+                    type: string
+                  token:
+                    type: string
+                    description: 明文 Token，僅建立時回傳一次
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: 服務尚未設定或暫時無法使用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/app/notification-capture/parse:
+    post:
+      operationId: createAppNotificationCaptureParse
+      tags:
+      - App
+      summary: 解析擷取的通知內容
+      security:
+      - notificationCaptureBearer: []
+      description: 以通知擷取授權 Token（Bearer）認證，不使用 Cookie。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sourceId:
+                  type: string
+                title:
+                  type: string
+                subtitle:
+                  type: string
+                body:
+                  type: string
+                receivedAt:
+                  type: string
+                  format: date-time
+                  description: 含時區的 ISO 日期時間；須在最近七天至未來五分鐘內
+              required:
+              - sourceId
+              - receivedAt
+            example:
+              sourceId: example
+              title: example
+              subtitle: example
+              body: example
+              receivedAt: '2026-12-11T12:00:00+08:00'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/app/version:
+    get:
+      operationId: getAppVersion
+      tags:
+      - App
+      summary: 查詢App 最新版本資訊
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+                  missing:
+                    type: array
+                    items:
+                      type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: 服務尚未設定或暫時無法使用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/apple:
+    post:
+      operationId: createAuthApple
+      tags:
+      - Auth
+      summary: 以 Apple 身分登入
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bindingToken:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                fullName:
+                  type: string
+                identityToken:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                state:
+                  type: string
+                turnstileToken:
+                  type: string
+            example:
+              bindingToken: example
+              fullName: example
+              identityToken: example
+              state: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentLogin:
+                    type: object
+                    additionalProperties: true
+                  user:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/auth/apple/state:
+    get:
+      operationId: getAuthAppleState
+      tags:
+      - Auth
+      summary: 查詢Apple 登入 state
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: flow
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bindingToken:
+                    type: string
+                  nonce:
+                    type: string
+                  state:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/line:
+    post:
+      operationId: createAuthLine
+      tags:
+      - Auth
+      summary: 新增LINE 登入（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/auth/line/authorize:
+    get:
+      operationId: getAuthLineAuthorize
+      tags:
+      - Auth
+      summary: 查詢LINE 授權（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/auth/line/state:
+    get:
+      operationId: getAuthLineState
+      tags:
+      - Auth
+      summary: 查詢LINE 登入 state（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/auth/login:
+    post:
+      operationId: createAuthLogin
+      tags:
+      - Auth
+      summary: 新增密碼登入（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/auth/register:
+    post:
+      operationId: createAuthRegister
+      tags:
+      - Auth
+      summary: 新增密碼註冊（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/calendar:
+    get:
+      operationId: getCalendar
+      tags:
+      - Dashboard
+      summary: 查詢行事曆彙總
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: view
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  anchor:
+                    type: string
+                  dailyTotals:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        income:
+                          type: number
+                        expense:
+                          type: number
+                    description: 以日期（YYYY-MM-DD）為鍵的每日收支合計
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  range:
+                    type: object
+                    additionalProperties: true
+                  timezone:
+                    type: string
+                  today:
+                    type: string
+                  view:
+                    type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/categories/export:
+    get:
+      operationId: getCategoriesExport
+      tags:
+      - Categories
+      summary: 匯出分類（CSV／XLSX）
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+          description: 匯出格式，省略時預設 csv
+      responses:
+        '200':
+          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/categories/import:
+    post:
+      operationId: createCategoriesImport
+      tags:
+      - Categories
+      summary: 新增分類匯入
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                  description: 匯入資料列
+            example:
+              rows: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  failedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  imported:
+                    type: number
+                  message:
+                    type: string
+                  skipped:
+                    type: number
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          description: 請求體或檔案過大
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/categories/reorder:
+    post:
+      operationId: createCategoriesReorder
+      tags:
+      - Categories
+      summary: 調整分類排序
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                scope:
+                  type: string
+            example:
+              items: []
+              scope: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  updated:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/categories/restore-defaults:
+    post:
+      operationId: createCategoriesRestoreDefaults
+      tags:
+      - Categories
+      summary: 還原預設分類
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  restored:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/exchange-rates/{currency}:
+    delete:
+      operationId: deleteExchangeRatesCurrency
+      tags:
+      - ExchangeRates
+      summary: 刪除單一幣別匯率
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: currency
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      operationId: getExchangeRatesCurrency
+      tags:
+      - ExchangeRates
+      summary: 查詢單一幣別匯率
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: currency
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  isManual:
+                    type: boolean
+                  rateToTwd:
+                    type: number
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateExchangeRatesCurrency
+      tags:
+      - ExchangeRates
+      summary: 更新單一幣別匯率
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: currency
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rateToTwd:
+                  type: number
+            example:
+              rateToTwd: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  isManual:
+                    type: boolean
+                  rateToTwd:
+                    type: number
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/external-apis:
+    get:
+      operationId: getExternalApis
+      tags:
+      - Config
+      summary: '列出外部 API '
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  apis:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/health:
+    get:
+      operationId: getHealth
+      tags:
+      - Config
+      summary: 查詢服務健康狀態
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/i18n/locale:
+    post:
+      operationId: createI18nLocale
+      tags:
+      - Config
+      summary: 新增語系偏好
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale:
+                  type: string
+            example:
+              locale: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/imports/progress:
+    get:
+      operationId: getImportsProgress
+      tags:
+      - Transactions
+      summary: 列出匯入進度
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/line/webhook:
+    post:
+      operationId: createLineWebhook
+      tags:
+      - Auth
+      summary: 新增LINE Webhook（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
+      responses:
+        '410':
+          $ref: '#/components/responses/Gone'
+
+  /api/mcp:
+    delete:
+      operationId: deleteMcp
+      tags:
+      - Mcp
+      summary: MCP DELETE（不支援，回 405）
+      security:
+      - mcpBearer: []
+      description: '以 Authorization: Bearer 傳送 MCP PAT 或 OAuth access token；不接受 authToken Cookie。'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          description: 不支援此方法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      operationId: getMcp
+      tags:
+      - Mcp
+      summary: MCP GET（不支援，回 405）
+      security:
+      - mcpBearer: []
+      description: '以 Authorization: Bearer 傳送 MCP PAT 或 OAuth access token；不接受 authToken Cookie。'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          description: 不支援此方法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    options:
+      operationId: optionsMcp
+      tags:
+      - Mcp
+      summary: CORS 預檢MCP Streamable HTTP 端點
+      security: []
+      responses:
+        '204':
+          description: 成功，無回應內容
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createMcp
+      tags:
+      - Mcp
+      summary: MCP JSON-RPC 請求（Streamable HTTP）
+      security:
+      - mcpBearer: []
+      description: '以 Authorization: Bearer 傳送 MCP PAT 或 OAuth access token；不接受 authToken Cookie。'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jsonrpc:
+                  type: string
+                id:
+                  type: string
+                method:
+                  type: string
+                params:
+                  type: object
+                  additionalProperties: true
+            example:
+              jsonrpc: example
+              id: example
+              method: example
+              params: {}
+      responses:
+        '200':
+          description: MCP JSON-RPC 回應（依 Accept 可能為 JSON 或 SSE）
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/oauth/authorize:
+    post:
+      operationId: createOauthAuthorize
+      tags:
+      - OAuth
+      summary: 送出 OAuth 授權同意決定
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                client_id:
+                  type: string
+                redirect_uri:
+                  type: string
+                response_type:
+                  type: string
+                scope:
+                  type: string
+                state:
+                  type: string
+                code_challenge:
+                  type: string
+                code_challenge_method:
+                  type: string
+                resource:
+                  type: string
+                decision:
+                  type: string
+      responses:
+        '200':
+          description: 授權結果頁或重新導向至 redirect_uri（附 code 或 error）
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/oauth/register:
+    options:
+      operationId: optionsOauthRegister
+      tags:
+      - OAuth
+      summary: CORS 預檢OAuth 用戶端註冊
+      security: []
+      responses:
+        '204':
+          description: 成功，無回應內容
+    post:
+      operationId: createOauthRegister
+      tags:
+      - OAuth
+      summary: 新增OAuth 用戶端註冊
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                redirect_uris:
+                  type: array
+                  items:
+                    type: string
+                client_name:
+                  type: string
+                grant_types:
+                  type: array
+                  items:
+                    type: string
+                response_types:
+                  type: array
+                  items:
+                    type: string
+                token_endpoint_auth_method:
+                  type: string
+                token_endpoint_auth_signing_alg:
+                  type: string
+                jwks_uri:
+                  type: string
+                client_uri:
+                  type: string
+                logo_uri:
+                  type: string
+                scope:
+                  type: string
+              required:
+              - redirect_uris
+            example:
+              redirect_uris: []
+              client_name: example
+              grant_types: []
+              response_types: []
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/oauth/revoke:
+    options:
+      operationId: optionsOauthRevoke
+      tags:
+      - OAuth
+      summary: CORS 預檢OAuth Token 撤銷
+      security: []
+      responses:
+        '204':
+          description: 成功，無回應內容
+    post:
+      operationId: createOauthRevoke
+      tags:
+      - OAuth
+      summary: 新增OAuth Token 撤銷
+      security: []
+      description: 用戶端認證：HTTP Basic、表單 client_id/client_secret，或 private_key_jwt（client_assertion）。
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                client_assertion_type:
+                  type: string
+                client_assertion:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/oauth/token:
+    options:
+      operationId: optionsOauthToken
+      tags:
+      - OAuth
+      summary: CORS 預檢OAuth Token 核發
+      security: []
+      responses:
+        '204':
+          description: 成功，無回應內容
+    post:
+      operationId: createOauthToken
+      tags:
+      - OAuth
+      summary: 新增OAuth Token 核發
+      security: []
+      description: 用戶端認證：HTTP Basic、表單 client_id/client_secret，或 private_key_jwt（client_assertion）。
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                  - authorization_code
+                  - refresh_token
+                code:
+                  type: string
+                code_verifier:
+                  type: string
+                redirect_uri:
+                  type: string
+                refresh_token:
+                  type: string
+                scope:
+                  type: string
+                resource:
+                  type: string
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                client_assertion_type:
+                  type: string
+                client_assertion:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/passkeys:
+    get:
+      operationId: getPasskeys
+      tags:
+      - Account
+      summary: '列出Passkey '
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  passkeys:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/passkeys/{id}:
+    delete:
+      operationId: deletePasskeysId
+      tags:
+      - Account
+      summary: 刪除指定 Passkey
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/push/preferences:
+    get:
+      operationId: getPushPreferences
+      tags:
+      - Push
+      summary: 列出推播偏好
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  preferences:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updatePushPreferences
+      tags:
+      - Push
+      summary: 更新推播偏好
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preferences:
+                  type: object
+                  properties:
+                    bill_due:
+                      type: boolean
+                    budget_exceeded:
+                      type: boolean
+                    dividend:
+                      type: boolean
+                  additionalProperties: false
+            example:
+              preferences: {}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  preferences:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/push/public-key:
+    get:
+      operationId: getPushPublicKey
+      tags:
+      - Push
+      summary: 查詢Web Push 公鑰
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  publicKey:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/push/subscriptions:
+    get:
+      operationId: getPushSubscriptions
+      tags:
+      - Push
+      summary: 列出推播訂閱
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: number
+                  maxSubscriptions:
+                    type: number
+                  subscriptions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createPushSubscriptions
+      tags:
+      - Push
+      summary: 新增推播訂閱
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subscription:
+                  type: object
+                  additionalProperties: true
+                  description: Web Push 訂閱物件（endpoint 與 keys）
+            example:
+              subscription: {}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created:
+                    type: boolean
+                  id:
+                    type: string
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/push/subscriptions/{id}:
+    delete:
+      operationId: deletePushSubscriptionsId
+      tags:
+      - Push
+      summary: 刪除指定推播訂閱
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  removed:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/push/test:
+    post:
+      operationId: createPushTest
+      tags:
+      - Push
+      summary: 傳送測試推播
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  delivered:
+                    type: number
+                  expired:
+                    type: number
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: 上游服務錯誤
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/push/unsubscribe:
+    post:
+      operationId: createPushUnsubscribe
+      tags:
+      - Push
+      summary: 依 endpoint 取消推播訂閱
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+            example:
+              endpoint: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  removed:
+                    type: number
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/reconciliation/import:
+    post:
+      operationId: createReconciliationImport
+      tags:
+      - Reconciliation
+      summary: 匯入對帳單並執行比對
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: X-Ledger-Id
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 目前帳本，省略時使用個人帳本（亦可用 ledgerId query）
+      - name: ledgerId
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 目前帳本，省略時使用個人帳本
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accountId:
+                  type: string
+                content:
+                  type: string
+                dateWindowDays:
+                  type: number
+                filename:
+                  type: string
+                format:
+                  type: string
+                profile:
+                  type: object
+                  additionalProperties: true
+                  description: 對帳欄位對應設定
+                profileId:
+                  type: string
+                sourceKind:
+                  type: string
+            example:
+              accountId: example
+              content: example
+              dateWindowDays: 1
+              filename: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counts:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: 各類對帳差異筆數
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  dateFrom:
+                    type: string
+                  dateTo:
+                    type: string
+                  filename:
+                    type: string
+                  ledgerTotal:
+                    type: number
+                  matchedCount:
+                    type: number
+                  periodEnd:
+                    type: string
+                  periodStart:
+                    type: string
+                  sessionId:
+                    type: string
+                  skippedTypes:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: 略過類型與筆數
+                  sourceFormat:
+                    type: string
+                  sourceKind:
+                    type: string
+                  statementTotal:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/reconciliation/profiles:
+    delete:
+      operationId: deleteReconciliationProfiles
+      tags:
+      - Reconciliation
+      summary: 刪除對帳匯入設定檔
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: getReconciliationProfiles
+      tags:
+      - Reconciliation
+      summary: 列出對帳匯入設定檔
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  profiles:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createReconciliationProfiles
+      tags:
+      - Reconciliation
+      summary: 新增對帳匯入設定檔
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                profile:
+                  type: object
+                  additionalProperties: true
+                  description: 對帳欄位對應設定
+            example:
+              name: example
+              profile: {}
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  profile:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/reconciliation/sessions:
+    get:
+      operationId: getReconciliationSessions
+      tags:
+      - Reconciliation
+      summary: 列出對帳工作階段
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: number
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/reconciliation/sessions/{sessionId}:
+    get:
+      operationId: getReconciliationSessionsSessionid
+      tags:
+      - Reconciliation
+      summary: 查詢單一對帳工作階段
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  session:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/setup/passkey/challenge:
+    post:
+      operationId: createSetupPasskeyChallenge
+      tags:
+      - Setup
+      summary: 取得初始設定 Passkey 註冊挑戰
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                email:
+                  type: string
+                  format: email
+                displayName:
+                  type: string
+              required:
+              - token
+              - email
+              - displayName
+            example:
+              token: example
+              email: example
+              displayName: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge:
+                    type: string
+                  key:
+                    type: string
+                  user:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/setup/passkey/register:
+    post:
+      operationId: createSetupPasskeyRegister
+      tags:
+      - Setup
+      summary: 完成初始設定 Passkey 註冊並登入
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                email:
+                  type: string
+                  format: email
+                displayName:
+                  type: string
+                challengeKey:
+                  type: string
+                deviceName:
+                  type: string
+                registration:
+                  type: object
+                  additionalProperties: true
+                  description: WebAuthn 註冊回應
+              required:
+              - token
+              - email
+              - displayName
+            example:
+              token: example
+              email: example
+              displayName: example
+              challengeKey: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentLogin:
+                    type: object
+                    additionalProperties: true
+                  user:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/setup/status:
+    get:
+      operationId: getSetupStatus
+      tags:
+      - Setup
+      summary: 列出初始設定狀態
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  required:
+                    type: boolean
+                  tokenActive:
+                    type: boolean
+                additionalProperties: true
+
+  /api/stock-dividends/export:
+    get:
+      operationId: getStockDividendsExport
+      tags:
+      - StockDividends
+      summary: 匯出股利（CSV／XLSX）
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+          description: 匯出格式，省略時預設 csv
+      - name: dateFrom
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dateTo
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/stock-performance:
+    get:
+      operationId: getStockPerformance
+      tags:
+      - Stocks
+      summary: 查詢股票績效
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: baseCurrency
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 幣別代碼（如 TWD、USD）
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - json
+          - csv
+          - xlsx
+          default: json
+          description: 回應格式，省略時預設 json
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: market
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 依 format 回傳 JSON（預設）或 CSV／XLSX 匯出檔案
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/stock-realized-pl:
+    get:
+      operationId: getStockRealizedPl
+      tags:
+      - Stocks
+      summary: 查詢股票已實現損益
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  summary:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/stock-transactions/export:
+    get:
+      operationId: getStockTransactionsExport
+      tags:
+      - StockTransactions
+      summary: 匯出股票交易（CSV／XLSX）
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+          description: 匯出格式，省略時預設 csv
+      - name: dateFrom
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dateTo
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/stocks/batch-fetch:
+    post:
+      operationId: createStocksBatchFetch
+      tags:
+      - Stocks
+      summary: 新增股票批次報價
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                market:
+                  type: string
+                stockIds:
+                  type: array
+                  items:
+                    type: string
+            example:
+              market: example
+              stockIds: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/stocks/quote:
+    get:
+      operationId: getStocksQuote
+      tags:
+      - Stocks
+      summary: 查詢股票即時報價
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: market
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  currentPrice:
+                    type: number
+                  dataDate:
+                    type: string
+                  dataTime:
+                    type: string
+                  market:
+                    type: string
+                  name:
+                    type: string
+                  priceSource:
+                    type: string
+                  priceType:
+                    type: string
+                  status:
+                    type: string
+                  stockType:
+                    type: string
+                  symbol:
+                    type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: 服務尚未設定或暫時無法使用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/tags:
+    get:
+      operationId: getTags
+      tags:
+      - Tags
+      summary: 列出標籤
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createTags
+      tags:
+      - Tags
+      summary: 新增標籤
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                color:
+                  type: string
+                name:
+                  type: string
+            example:
+              color: example
+              name: example
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/tags/stats:
+    get:
+      operationId: getTagsStats
+      tags:
+      - Tags
+      summary: 列出標籤統計
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: dateFrom
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dateTo
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: tagIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+        description: 逗號分隔的標籤 ID 清單
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - any
+          - all
+          default: any
+        description: 多標籤統計模式：any 為聯集（預設），all 為交集
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - any
+          - all
+          default: any
+        description: 多標籤統計模式：any 為聯集（預設），all 為交集
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode:
+                    type: string
+                  note:
+                    type: string
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/tags/{id}:
+    delete:
+      operationId: deleteTagsId
+      tags:
+      - Tags
+      summary: 刪除單一標籤
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  unlinked:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: patchTagsId
+      tags:
+      - Tags
+      summary: 更新單一標籤
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                color:
+                  type: string
+                isActive:
+                  type: boolean
+                name:
+                  type: string
+            example:
+              color: example
+              isActive: true
+              name: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateTagsId
+      tags:
+      - Tags
+      summary: 更新單一標籤
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                color:
+                  type: string
+                isActive:
+                  type: boolean
+                name:
+                  type: string
+            example:
+              color: example
+              isActive: true
+              name: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/transactions/attachments/storage:
+    get:
+      operationId: getTransactionsAttachmentsStorage
+      tags:
+      - Transactions
+      summary: 查詢交易附件儲存用量
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  local:
+                    type: object
+                    additionalProperties: true
+                  s3:
+                    type: object
+                    additionalProperties: true
+                  maxBytes:
+                    type: integer
+                  encryptionEnabled:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/transactions/batch-tags:
+    post:
+      operationId: createTransactionsBatchTags
+      tags:
+      - Transactions
+      summary: 批次增刪交易標籤
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                ids:
+                  type: array
+                  items:
+                    type: string
+                tagIds:
+                  type: array
+                  items:
+                    type: string
+            example:
+              action: example
+              ids: []
+              tagIds: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changed:
+                    type: number
+                  ok:
+                    type: boolean
+                  skippedIds:
+                    type: array
+                    items:
+                      type: string
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/transactions/export:
+    get:
+      operationId: getTransactionsExport
+      tags:
+      - Transactions
+      summary: 匯出交易（CSV／XLSX）
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+          description: 匯出格式，省略時預設 csv
+      - name: dateFrom
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dateTo
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/transactions/{txId}/attachments:
+    get:
+      operationId: getTransactionsTxidAttachments
+      tags:
+      - Transactions
+      summary: 列出交易附件
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: txId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attachments:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTransactionsTxidAttachments
+      tags:
+      - Transactions
+      summary: 上傳交易附件照片（最多 5 張）
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: txId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - photos
+              properties:
+                photos:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: 照片檔案，最多 5 張
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attachments:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/transactions/{txId}/attachments/{attachmentId}:
+    delete:
+      operationId: deleteTransactionsTxidAttachmentsAttachmentid
+      tags:
+      - Transactions
+      summary: 刪除指定交易附件
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: txId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: attachmentId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/transactions/{txId}/attachments/{attachmentId}/file:
+    get:
+      operationId: getTransactionsTxidAttachmentsAttachmentidFile
+      tags:
+      - Transactions
+      summary: 下載交易附件檔案
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: txId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: attachmentId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 附件檔案內容
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/transfers:
+    post:
+      operationId: createTransfers
+      tags:
+      - Transactions
+      summary: 建立帳戶間轉帳
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                clientRef:
+                  type: string
+                date:
+                  type: string
+                fromAccountId:
+                  type: string
+                fromId:
+                  type: string
+                note:
+                  type: string
+                toAccountId:
+                  type: string
+                toId:
+                  type: string
+            example:
+              amount: 1
+              clientRef: example
+              date: example
+              fromAccountId: example
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  ok:
+                    type: boolean
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: 內容無法處理
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/user/api-tokens:
+    get:
+      operationId: getUserApiTokens
+      tags:
+      - ApiTokens
+      summary: 列出API Token
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokens:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createUserApiTokens
+      tags:
+      - ApiTokens
+      summary: 新增API Token
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiresAt:
+                  type:
+                  - integer
+                  - string
+                  - 'null'
+                  description: 時間戳或 ISO 時間（依欄位來源）
+                name:
+                  type: string
+                scopes:
+                  type: array
+                  items:
+                    type: string
+            example:
+              expiresAt: {}
+              name: example
+              scopes: []
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: object
+                    additionalProperties: true
+                    description: API Token 中繼資料（不含明文）
+                  secret:
+                    type: string
+                    description: 明文 API Token，僅建立時回傳一次
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/user/api-tokens/{id}:
+    delete:
+      operationId: deleteUserApiTokensId
+      tags:
+      - ApiTokens
+      summary: 刪除指定 API Token
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  token:
+                    type: object
+                    additionalProperties: true
+                    description: API Token 中繼資料（不含明文）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/user/data-audit:
+    get:
+      operationId: getUserDataAudit
+      tags:
+      - Account
+      summary: 查詢個人資料稽核紀錄
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: result
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  page:
+                    type: number
+                  total:
+                    type: number
+                  totalPages:
+                    type: number
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/user/mcp-credentials:
+    get:
+      operationId: getUserMcpCredentials
+      tags:
+      - McpCredentials
+      summary: 列出MCP 憑證
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credentials:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createUserMcpCredentials
+      tags:
+      - McpCredentials
+      summary: 新增MCP 憑證
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiresAt:
+                  type:
+                  - integer
+                  - string
+                  - 'null'
+                  description: 時間戳或 ISO 時間（依欄位來源）
+                name:
+                  type: string
+            example:
+              expiresAt: {}
+              name: example
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credential:
+                    type: object
+                    additionalProperties: true
+                  token:
+                    type: string
+                    description: 明文 Token，僅建立時回傳一次
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/user/report-schedules:
+    get:
+      operationId: getUserReportSchedules
+      tags:
+      - ReportSchedules
+      summary: 列出個人報表排程
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createUserReportSchedules
+      tags:
+      - ReportSchedules
+      summary: 新增個人報表排程
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dayOfMonth:
+                  type: number
+                enabled:
+                  type: boolean
+                freq:
+                  type: string
+                hour:
+                  type: number
+                ledgerId:
+                  type: string
+                minute:
+                  type: number
+                notifyEmail:
+                  type: boolean
+                weekday:
+                  type: number
+            example:
+              dayOfMonth: 1
+              enabled: true
+              freq: example
+              hour: 1
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/user/report-schedules/{id}:
+    delete:
+      operationId: deleteUserReportSchedulesId
+      tags:
+      - ReportSchedules
+      summary: 刪除指定個人報表排程
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: 成功，無回應內容
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateUserReportSchedulesId
+      tags:
+      - ReportSchedules
+      summary: 更新指定個人報表排程
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dayOfMonth:
+                  type: number
+                enabled:
+                  type: boolean
+                freq:
+                  type: string
+                hour:
+                  type: number
+                minute:
+                  type: number
+                notifyEmail:
+                  type: boolean
+                weekday:
+                  type: number
+            example:
+              dayOfMonth: 1
+              enabled: true
+              freq: example
+              hour: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/user/settings/dashboard:
+    get:
+      operationId: getUserSettingsDashboard
+      tags:
+      - Account
+      summary: 查詢儀表板版面設定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  layout:
+                    type: object
+                    properties:
+                      version:
+                        type: integer
+                      moduleOrder:
+                        type: array
+                        items:
+                          type: string
+                      hiddenModules:
+                        type: array
+                        items:
+                          type: string
+                    additionalProperties: true
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updateUserSettingsDashboard
+      tags:
+      - Account
+      summary: 更新儀表板版面設定
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedUpdatedAt:
+                  type: number
+                expected_updated_at:
+                  type: number
+                layout:
+                  type: object
+                  properties:
+                    version:
+                      type: integer
+                    moduleOrder:
+                      type: array
+                      items:
+                        type: string
+                    hiddenModules:
+                      type: array
+                      items:
+                        type: string
+                  additionalProperties: true
+                  description: 儀表板版面設定物件
+            example:
+              expectedUpdatedAt: 1
+              expected_updated_at: 1
+              layout: {}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  layout:
+                    type: object
+                    properties:
+                      version:
+                        type: integer
+                      moduleOrder:
+                        type: array
+                        items:
+                          type: string
+                      hiddenModules:
+                        type: array
+                        items:
+                          type: string
+                    additionalProperties: true
+                  message:
+                    type: string
+                  serverUpdatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/user/settings/default-currency:
+    get:
+      operationId: getUserSettingsDefaultCurrency
+      tags:
+      - Account
+      summary: 查詢預設幣別設定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  defaultCurrency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updateUserSettingsDefaultCurrency
+      tags:
+      - Account
+      summary: 更新預設幣別設定
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currency:
+                  type: string
+                  description: 幣別代碼（如 TWD、USD）
+                defaultCurrency:
+                  type: string
+                  description: 幣別代碼（如 TWD、USD）
+                expectedUpdatedAt:
+                  type: number
+                expected_updated_at:
+                  type: number
+            example:
+              currency: example
+              defaultCurrency: example
+              expectedUpdatedAt: 1
+              expected_updated_at: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  defaultCurrency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  message:
+                    type: string
+                  serverUpdatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/user/settings/pinned-currencies:
+    get:
+      operationId: getUserSettingsPinnedCurrencies
+      tags:
+      - Account
+      summary: 列出釘選幣別設定
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  defaultCurrency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  pinnedCurrencies:
+                    type: array
+                    items:
+                      type: string
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updateUserSettingsPinnedCurrencies
+      tags:
+      - Account
+      summary: 更新釘選幣別設定
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedUpdatedAt:
+                  type: number
+                expected_updated_at:
+                  type: number
+                pinnedCurrencies:
+                  type: array
+                  items:
+                    type: string
+            example:
+              expectedUpdatedAt: 1
+              expected_updated_at: 1
+              pinnedCurrencies: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  defaultCurrency:
+                    type: string
+                    description: 幣別代碼（如 TWD、USD）
+                  message:
+                    type: string
+                  pinnedCurrencies:
+                    type: array
+                    items:
+                      type: string
+                  serverUpdatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  updatedAt:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/user/webhooks:
+    get:
+      operationId: getUserWebhooks
+      tags:
+      - Webhooks
+      summary: 列出Webhook 訂閱
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscriptions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createUserWebhooks
+      tags:
+      - Webhooks
+      summary: 新增Webhook 訂閱
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                events:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - transaction.created
+                    - transaction.updated
+                    - transaction.deleted
+                url:
+                  type: string
+                  format: uri
+            example:
+              events: []
+              url: example
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscription:
+                    type: object
+                    additionalProperties: true
+                  secret:
+                    type: string
+                    description: Webhook 簽章密鑰，僅建立時回傳一次
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/user/webhooks/deliveries:
+    get:
+      operationId: getUserWebhooksDeliveries
+      tags:
+      - Webhooks
+      summary: 列出Webhook 投遞紀錄
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: subscriptionId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveries:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/user/webhooks/{id}:
+    delete:
+      operationId: deleteUserWebhooksId
+      tags:
+      - Webhooks
+      summary: 刪除指定 Webhook 訂閱
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: patchUserWebhooksId
+      tags:
+      - Webhooks
+      summary: 更新指定 Webhook 訂閱
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                active:
+                  type: boolean
+                events:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - transaction.created
+                    - transaction.updated
+                    - transaction.deleted
+                url:
+                  type: string
+                  format: uri
+            example:
+              active: true
+              events: []
+              url: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscription:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/me:
+    get:
+      operationId: getUsersMe
+      tags:
+      - Account
+      summary: 查詢目前使用者資料
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatar_url:
+                    type: string
+                  created_at:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  default_currency:
+                    type: string
+                  display_name:
+                    type: string
+                  email:
+                    type: string
+                    format: email
+                  google_id:
+                    type: string
+                  has_password:
+                    type: boolean
+                  id:
+                    type: string
+                  is_active:
+                    type: boolean
+                  is_admin:
+                    type: boolean
+                  theme_mode:
+                    type: string
+                  timezone:
+                    type: string
+                  updated_at:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/me/timezone:
+    patch:
+      operationId: patchUsersMeTimezone
+      tags:
+      - Account
+      summary: 更新使用者時區
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source:
+                  type: string
+                timezone:
+                  type: string
+            example:
+              source: example
+              timezone: example
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatar_url:
+                    type: string
+                  created_at:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                  display_name:
+                    type: string
+                  email:
+                    type: string
+                    format: email
+                  google_id:
+                    type: string
+                  has_password:
+                    type: boolean
+                  id:
+                    type: string
+                  is_active:
+                    type: boolean
+                  is_admin:
+                    type: boolean
+                  theme_mode:
+                    type: string
+                  timezone:
+                    type: string
+                  updated_at:
+                    type:
+                    - integer
+                    - string
+                    - 'null'
+                    description: 時間戳或 ISO 時間（依欄位來源）
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+

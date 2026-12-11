@@ -588,7 +588,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 目前公開規格與維護紀錄可在下列位置查閱：
 
 - [軟體需求規格與歷史版本](SRS.md)
-- [API 契約](asset_openapi.yaml)
+- [API 契約](asset_openapi.yaml)：操作清單與程式 `app/api/**/route.ts` 的一致性由 `npm run check:openapi`（`tools/check-openapi-drift.ts`）把關，並已接進 `npm test` 與 i18n-check 的 PR CI；新增、移除或改名端點時須同步更新契約，否則檢查失敗。
 - [版本更新紀錄](changelog.json)
 - [GitHub 議題](https://github.com/es94111/AssetPilot/issues)
 

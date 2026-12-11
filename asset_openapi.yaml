@@ -7468,52 +7468,6 @@ paths:
       summary: 送出 OAuth 授權同意決定
       security:
       - cookieAuth: []
-      parameters:
-      - name: client_id
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: code_challenge
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: code_challenge_method
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: decision
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: redirect_uri
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: resource
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: response_type
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: scope
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: state
-        in: query
-        required: false
-        schema:
-          type: string
       requestBody:
         required: true
         content:

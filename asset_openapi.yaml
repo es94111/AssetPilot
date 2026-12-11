@@ -5948,10 +5948,15 @@ paths:
       tags:
       - Account
       summary: 更新密碼登入（已停用）
-      security: []
+      security:
+      - cookieAuth: []
       deprecated: true
-      description: 此端點已停用，固定回覆 410。
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。此端點已停用，固定回覆 410。
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '410':
           $ref: '#/components/responses/Gone'
 
@@ -6169,10 +6174,15 @@ paths:
       tags:
       - Account
       summary: 更新密碼設定（已停用）
-      security: []
+      security:
+      - cookieAuth: []
       deprecated: true
-      description: 此端點已停用，固定回覆 410。
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。此端點已停用，固定回覆 410。
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '410':
           $ref: '#/components/responses/Gone'
 
@@ -6482,7 +6492,9 @@ paths:
       tags:
       - App
       summary: 查詢App 完整性驗證 nonce
-      security: []
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
       responses:
         '200':
           description: 成功
@@ -6494,6 +6506,8 @@ paths:
                   nonce:
                     type: string
                 additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /api/app/notification-capture:
     delete:
@@ -6578,8 +6592,8 @@ paths:
                   revision:
                     type: string
                   token:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                    description: 明文 Token，僅建立時回傳一次
                 additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -6644,7 +6658,9 @@ paths:
       tags:
       - App
       summary: 查詢App 最新版本資訊
-      security: []
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
       responses:
         '200':
           description: 成功
@@ -6660,6 +6676,8 @@ paths:
                     items:
                       type: string
                 additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '503':
           description: 服務尚未設定或暫時無法使用
           content:
@@ -6673,7 +6691,9 @@ paths:
       tags:
       - Auth
       summary: 以 Apple 身分登入
-      security: []
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
       requestBody:
         required: true
         content:
@@ -7189,7 +7209,9 @@ paths:
       tags:
       - Config
       summary: '列出外部 API '
-      security: []
+      security:
+      - cookieAuth: []
+      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
       responses:
         '200':
           description: 成功
@@ -7204,6 +7226,8 @@ paths:
                       type: object
                       additionalProperties: true
                 additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /api/health:
     get:
@@ -7503,13 +7527,19 @@ paths:
               type: object
               properties:
                 redirect_uris:
-                  type: string
+                  type: array
+                  items:
+                    type: string
                 client_name:
                   type: string
                 grant_types:
-                  type: string
+                  type: array
+                  items:
+                    type: string
                 response_types:
-                  type: string
+                  type: array
+                  items:
+                    type: string
                 token_endpoint_auth_method:
                   type: string
                 token_endpoint_auth_signing_alg:
@@ -7522,11 +7552,13 @@ paths:
                   type: string
                 scope:
                   type: string
+              required:
+              - redirect_uris
             example:
-              redirect_uris: example
+              redirect_uris: []
               client_name: example
-              grant_types: example
-              response_types: example
+              grant_types: []
+              response_types: []
       responses:
         '201':
           description: 成功
@@ -7740,12 +7772,17 @@ paths:
               type: object
               properties:
                 preferences:
-                  type: array
-                  items:
-                    type: object
-                    additionalProperties: true
+                  type: object
+                  properties:
+                    bill_due:
+                      type: boolean
+                    budget_exceeded:
+                      type: boolean
+                    dividend:
+                      type: boolean
+                  additionalProperties: false
             example:
-              preferences: []
+              preferences: {}
       responses:
         '200':
           description: 成功
@@ -8246,8 +8283,19 @@ paths:
                 token:
                   type: string
                   description: 敏感值，範例請用假資料；伺服器不回傳明文
+                email:
+                  type: string
+                  format: email
+                displayName:
+                  type: string
+              required:
+              - token
+              - email
+              - displayName
             example:
               token: example
+              email: example
+              displayName: example
       responses:
         '200':
           description: 成功
@@ -8290,6 +8338,14 @@ paths:
             schema:
               type: object
               properties:
+                token:
+                  type: string
+                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+                email:
+                  type: string
+                  format: email
+                displayName:
+                  type: string
                 challengeKey:
                   type: string
                 deviceName:
@@ -8298,14 +8354,15 @@ paths:
                   type: object
                   additionalProperties: true
                   description: WebAuthn 註冊回應
-                token:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
+              required:
+              - token
+              - email
+              - displayName
             example:
-              challengeKey: example
-              deviceName: example
-              registration: {}
               token: example
+              email: example
+              displayName: example
+              challengeKey: example
       responses:
         '200':
           description: 成功
@@ -8423,9 +8480,11 @@ paths:
         schema:
           type: string
           enum:
+          - json
           - csv
           - xlsx
-          description: 匯出格式，省略時預設 csv
+          default: json
+          description: 回應格式，省略時預設 json
       - name: from
         in: query
         required: false
@@ -8443,19 +8502,20 @@ paths:
           type: string
       responses:
         '200':
-          description: 成功
+          description: 依 format 回傳 JSON（預設）或 CSV／XLSX 匯出檔案
           content:
             application/json:
               schema:
                 type: object
-                properties:
-                  availableCurrencies:
-                    type: array
-                    items:
-                      type: string
-                  message:
-                    type: string
                 additionalProperties: true
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -9258,8 +9318,8 @@ paths:
                 type: object
                 properties:
                   token:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                    description: 明文 Token，僅建立時回傳一次
                 additionalProperties: true
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -9293,8 +9353,8 @@ paths:
                   success:
                     type: boolean
                   token:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                    description: 明文 Token，僅建立時回傳一次
                 additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -9426,8 +9486,8 @@ paths:
                     type: object
                     additionalProperties: true
                   token:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                    description: 明文 Token，僅建立時回傳一次
                 additionalProperties: true
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -9634,14 +9694,24 @@ paths:
                 expected_updated_at:
                   type: number
                 layout:
-                  type: array
-                  items:
-                    type: object
-                    additionalProperties: true
+                  type: object
+                  properties:
+                    version:
+                      type: integer
+                    moduleOrder:
+                      type: array
+                      items:
+                        type: string
+                    hiddenModules:
+                      type: array
+                      items:
+                        type: string
+                  additionalProperties: true
+                  description: 儀表板版面設定物件
             example:
               expectedUpdatedAt: 1
               expected_updated_at: 1
-              layout: []
+              layout: {}
       responses:
         '200':
           description: 成功
@@ -9909,8 +9979,11 @@ paths:
                 events:
                   type: array
                   items:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                    enum:
+                    - transaction.created
+                    - transaction.updated
+                    - transaction.deleted
                 url:
                   type: string
                   format: uri
@@ -10026,8 +10099,11 @@ paths:
                 events:
                   type: array
                   items:
-                    type: object
-                    additionalProperties: true
+                    type: string
+                    enum:
+                    - transaction.created
+                    - transaction.updated
+                    - transaction.deleted
                 url:
                   type: string
                   format: uri

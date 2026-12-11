@@ -86,6 +86,18 @@ test("regex 字面值中的引號（/'/g）不誤開字串狀態", () => {
   ].join('\n');
   assert.deepEqual(tool.extractRouteMethods(source), ['POST']);
 });
+test('多 declarator：export const GET = h, POST = h 全掃到', () => {
+  assert.deepEqual(
+    tool.extractRouteMethods('export const GET = handler, POST = handler;'),
+    ['GET', 'POST'],
+  );
+  assert.deepEqual(
+    tool.extractRouteMethods(
+      'export const GET = wrap(a, b), helper = make({ x: 1, y: 2 }), DELETE = handler;',
+    ),
+    ['GET', 'DELETE'],
+  );
+});
 test('模板字面值（含巢狀模板）之後的匯出仍可辨識', () => {
   const source = [
     'const html = `<p>${cond ? `inner` : "x"}</p>`;',
@@ -250,6 +262,41 @@ test('文件參數正規化後重複（{id} 與 {name} 同 method）報錯', () 
   try {
     const result = tool.runCheck({ root: fx.root });
     assert.ok(result.errors.some((e) => /文件操作重複/.test(e)));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("引號 method key（'post':）視為文件操作，不默默忽略", () => {
+  const fx = makeFixture(
+    { 'a/route.ts': 'export async function GET() {}' },
+    YAML_HEAD +
+      '  /api/a:\n    get:\n      operationId: getA\n      responses: { "200": { description: ok } }\n' +
+      "    'post':\n      operationId: postA\n      responses: { \"200\": { description: ok } }\n",
+  );
+  try {
+    const result = tool.runCheck({ root: fx.root });
+    assert.equal(result.docCount, 2);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /文件多出不存在的操作：POST \/api\/a/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test('註解與 block scalar 內的 $ref 字樣不收集', () => {
+  const fx = makeFixture(
+    { 'a/route.ts': 'export async function GET() {}' },
+    YAML_HEAD +
+      '  /api/a:\n    get:\n      operationId: getA\n' +
+      '      description: |\n        範例：$ref: "#/components/schemas/RemovedSchema"\n' +
+      '      # $ref: "#/components/schemas/AlsoRemoved"\n' +
+      '      responses:\n        "200": { description: ok } # $ref: "#/components/schemas/Trailing"\n',
+  );
+  try {
+    const result = tool.runCheck({ root: fx.root });
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.refCount, 0);
   } finally {
     fx.cleanup();
   }

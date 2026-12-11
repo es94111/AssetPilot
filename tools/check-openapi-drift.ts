@@ -243,21 +243,57 @@ function extractRouteMethods(source: string): string[] {
   )) {
     found.add(m[1]);
   }
-  // export const GET = ...（含型別標註 export const GET: Handler = ...）
-  for (const m of code.matchAll(
-    new RegExp(`\\bexport\\s+(?:const|let|var)\\s+(${methodAlt})\\b\\s*(?::[^=;]+)?=`, 'g'),
-  )) {
-    found.add(m[1]);
-  }
-  // export const { GET, POST: createThing } = handlers
-  // 解構匯出的名稱是冒號後的別名；無冒號時即屬性名本身。
-  for (const m of code.matchAll(/\bexport\s+(?:const|let|var)\s*\{([^}]*)\}\s*=/g)) {
-    for (const rawEntry of m[1].split(',')) {
-      const entry = rawEntry.trim();
-      if (!entry) continue;
-      const colon = entry.match(/^[A-Za-z_$][\w$]*\s*:\s*([A-Za-z_$][\w$]*)$/);
-      const name = colon ? colon[1] : entry;
-      if (METHOD_SET.has(name)) found.add(name);
+  // export const GET = ...，含型別標註、多 declarator
+  // （export const GET = h, POST = h;）與解構匯出
+  // （export const { GET, POST: createThing } = handlers）。
+  // 逐字掃描該宣告敘述，以括號深度 0 的逗號切分每個 declarator，
+  // 避免 initializer 內的逗號（函式呼叫、物件）被誤判。
+  for (const m of code.matchAll(/\bexport\s+(?:const|let|var)\s+/g)) {
+    const segments: string[] = [];
+    let segment = '';
+    let depth = 0;
+    let i = (m.index ?? 0) + m[0].length;
+    for (; i < code.length; i++) {
+      const ch = code[i];
+      if (ch === '(' || ch === '[' || ch === '{') depth++;
+      else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+      else if (depth === 0 && ch === ',') {
+        segments.push(segment);
+        segment = '';
+        continue;
+      } else if (depth === 0 && ch === ';') {
+        break;
+      } else if (
+        depth === 0 &&
+        ch === '\n' &&
+        /^\s*(?:export|import)\b/.test(code.slice(i + 1, i + 40)) &&
+        segment.includes('=')
+      ) {
+        break; // 無分號（ASI）時，下一行 export/import 視為新敘述
+      }
+      segment += ch;
+    }
+    segments.push(segment);
+
+    for (const rawSegment of segments) {
+      const declarator = rawSegment.trim();
+      if (declarator.startsWith('{')) {
+        // 解構匯出的名稱是冒號後的別名；無冒號時即屬性名本身。
+        const close = declarator.indexOf('}');
+        const listText = close >= 0 ? declarator.slice(1, close) : declarator.slice(1);
+        for (const rawEntry of listText.split(',')) {
+          const entry = rawEntry.trim();
+          if (!entry) continue;
+          const colon = entry.match(/^[A-Za-z_$][\w$]*\s*:\s*([A-Za-z_$][\w$]*)$/);
+          const name = colon ? colon[1] : entry;
+          if (METHOD_SET.has(name)) found.add(name);
+        }
+      } else {
+        const named = declarator.match(
+          new RegExp(`^(${methodAlt})\\b\\s*(?::[^=]*)?(?:=(?!=)|$)`),
+        );
+        if (named) found.add(named[1]);
+      }
     }
   }
   // export { handler as GET, POST }（含 from '...' 的 re-export）
@@ -317,6 +353,29 @@ interface ParsedOpenApi {
   errors: string[];
 }
 
+/**
+ * 移除 YAML 註解（整行或行尾）：# 須在引號外、且位於行首或空白之後
+ * 才算註解起點，避免誤刪引號字串內的 #。
+ */
+function stripYamlComment(line: string): string {
+  let quote: string | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote === "'") {
+      if (ch === "'" && line[i + 1] === "'") i++; // YAML 單引號跳脫
+      else if (ch === "'") quote = null;
+    } else if (quote === '"') {
+      if (ch === '\\') i++;
+      else if (ch === '"') quote = null;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]))) {
+      return line.slice(0, i).replace(/\s+$/, '');
+    }
+  }
+  return line;
+}
+
 function parseOpenApi(text: string): ParsedOpenApi {
   const operations: Operation[] = [];
   const definedRefs = new Set<string>();
@@ -330,9 +389,22 @@ function parseOpenApi(text: string): ParsedOpenApi {
   let componentGroup: string | null = null;
   const seenPaths = new Set<string>();
   let sawPathsSection = false;
+  // block scalar（description: | 之類）內容不是結構：記錄其 key 的縮排，
+  // 後續縮排更深的行整段略過（含其中的 $ref 字樣）。
+  let blockScalarIndent: number | null = null;
 
-  lines.forEach((line, index) => {
+  lines.forEach((rawLine, index) => {
     const lineNo = index + 1;
+    const indent = rawLine.match(/^ */)?.[0].length ?? 0;
+    if (blockScalarIndent !== null) {
+      if (rawLine.trim() === '' || indent > blockScalarIndent) return;
+      blockScalarIndent = null;
+    }
+    const line = stripYamlComment(rawLine);
+    if (line.trim() === '') return;
+    if (/:\s*[|>][+-]?\d*\s*$/.test(line) || /^\s*-\s*[|>][+-]?\d*\s*$/.test(line)) {
+      blockScalarIndent = indent;
+    }
 
     for (const m of line.matchAll(/\$ref:\s*['"]?([^'"\s,}]+)['"]?/g)) {
       refs.push({ ref: m[1], line: lineNo });
@@ -349,12 +421,12 @@ function parseOpenApi(text: string): ParsedOpenApi {
     }
 
     if (section === 'components') {
-      const group = line.match(/^ {2}([\w-]+):\s*(?:#.*)?$/);
+      const group = line.match(/^ {2}['"]?([\w-]+)['"]?:\s*$/);
       if (group) {
         componentGroup = group[1];
         return;
       }
-      const item = line.match(/^ {4}"?([\w.-]+)"?:/);
+      const item = line.match(/^ {4}['"]?([\w.-]+)['"]?:/);
       if (item && componentGroup) {
         definedRefs.add(`#/components/${componentGroup}/${item[1]}`);
       }
@@ -363,7 +435,7 @@ function parseOpenApi(text: string): ParsedOpenApi {
 
     if (section !== 'paths') return;
 
-    const pathLine = line.match(/^ {2}"?(\/[^"\s:]*)"?:\s*(?:#.*)?$/);
+    const pathLine = line.match(/^ {2}['"]?(\/[^'"\s:]*)['"]?:\s*$/);
     if (pathLine) {
       currentPath = pathLine[1];
       currentOp = null;
@@ -375,7 +447,7 @@ function parseOpenApi(text: string): ParsedOpenApi {
       seenPaths.add(currentPath);
       return;
     }
-    const inlinePath = line.match(/^ {2}"?(\/[^"\s:]*)"?:\s*\S/);
+    const inlinePath = line.match(/^ {2}['"]?(\/[^'"\s:]*)['"]?:\s*\S/);
     if (inlinePath) {
       errors.push(
         `文件路徑 ${inlinePath[1]} 使用不支援的 flow-style 寫法（第 ${lineNo} 行）。修法：改成區塊式排版（path 一行、method 縮排 4 空格），本檢查才能解析。`,
@@ -385,7 +457,7 @@ function parseOpenApi(text: string): ParsedOpenApi {
       return;
     }
 
-    const methodLine = line.match(/^ {4}(get|post|put|patch|delete|head|options):\s*(?:#.*)?$/);
+    const methodLine = line.match(/^ {4}['"]?(get|post|put|patch|delete|head|options)['"]?:\s*$/);
     if (methodLine) {
       if (!currentPath) {
         errors.push(`文件 method ${methodLine[1]} 未掛在任何 path 下（第 ${lineNo} 行）。`);
@@ -400,7 +472,7 @@ function parseOpenApi(text: string): ParsedOpenApi {
       operations.push(currentOp);
       return;
     }
-    const inlineMethod = line.match(/^ {4}(get|post|put|patch|delete|head|options):\s*\S/);
+    const inlineMethod = line.match(/^ {4}['"]?(get|post|put|patch|delete|head|options)['"]?:\s*\S/);
     if (inlineMethod && currentPath) {
       errors.push(
         `文件操作 ${inlineMethod[1].toUpperCase()} ${currentPath} 使用不支援的 flow-style 寫法（第 ${lineNo} 行）。修法：改成區塊式排版（method 一行、operationId 縮排 6 空格）。`,
@@ -409,7 +481,19 @@ function parseOpenApi(text: string): ParsedOpenApi {
       return;
     }
 
-    const operationIdLine = line.match(/^ {6}operationId:\s*['"]?([A-Za-z0-9_.-]+)['"]?\s*(?:#.*)?$/);
+    // path 層級的其他鍵（parameters: 等）或 paths 層級的非 path 鍵：
+    // 離開目前操作，後續 operationId 不得再掛到前一個操作上。
+    if (/^ {4}\S/.test(line)) {
+      currentOp = null;
+      return;
+    }
+    if (/^ {2}\S/.test(line)) {
+      currentPath = null;
+      currentOp = null;
+      return;
+    }
+
+    const operationIdLine = line.match(/^ {6}['"]?operationId['"]?:\s*['"]?([A-Za-z0-9_.-]+)['"]?\s*$/);
     if (operationIdLine && currentOp) {
       currentOp.operationId = operationIdLine[1];
     }

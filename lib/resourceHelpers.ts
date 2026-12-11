@@ -41,7 +41,8 @@ export function assertOptimisticLock(table: string, idColumn: string, idValue: u
   }
 }
 
-export function lockErrorResponse(e: unknown): NextResponse {
+/** 樂觀鎖錯誤的狀態與 body（供不直接回 NextResponse 的共用核心使用）。 */
+export function lockErrorBody(e: unknown): { status: number; body: Record<string, unknown> } {
   const err = e as LockError;
   if (err && typeof err === 'object' && err.status) {
     const body: { error: string; code: string; serverUpdatedAt?: number } = {
@@ -49,7 +50,12 @@ export function lockErrorResponse(e: unknown): NextResponse {
       code: err.error || 'Error',
     };
     if (err.serverUpdatedAt) body.serverUpdatedAt = err.serverUpdatedAt;
-    return NextResponse.json(body, { status: err.status });
+    return { status: err.status, body };
   }
-  return NextResponse.json({ error: '伺服器內部錯誤', code: 'InternalServerError' }, { status: 500 });
+  return { status: 500, body: { error: '伺服器內部錯誤', code: 'InternalServerError' } };
+}
+
+export function lockErrorResponse(e: unknown): NextResponse {
+  const { status, body } = lockErrorBody(e);
+  return NextResponse.json(body, { status });
 }

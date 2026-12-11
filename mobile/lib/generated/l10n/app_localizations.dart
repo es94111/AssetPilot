@@ -9497,6 +9497,12 @@ abstract class AppLocalizations {
   /// **'讀取分類'**
   String get settingsApiIntegrationScopeCategoriesRead;
 
+  /// Web path: settings.apiIntegration.scope.categoriesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理分類'**
+  String get settingsApiIntegrationScopeCategoriesWrite;
+
   /// Web path: settings.apiIntegration.scope.webhooksManage
   ///
   /// In zh_Hant_TW, this message translates to:

@@ -835,7 +835,7 @@ components:
         fxFee:
           type: number
           nullable: true
-          description: 海外手續費（原幣）；省略時依帳戶設定自動計提為獨立交易
+          description: 海外手續費（TWD 金額）；省略時依帳戶設定自動計提為獨立交易
         date:
           type: string
           description: 嚴格 ISO `YYYY-MM-DD`；省略時以帳本時區的今天
@@ -881,7 +881,7 @@ components:
         fxFee:
           type: number
           nullable: true
-          description: 海外手續費（原幣）；省略時依帳戶設定自動計提，連動手續費交易會同步建立／更新／刪除
+          description: 海外手續費（TWD 金額）；省略時依帳戶設定自動計提，連動手續費交易會同步建立／更新／刪除
         date:
           type: string
           description: 嚴格 ISO `YYYY-MM-DD`
@@ -3973,7 +3973,7 @@ paths:
                     $ref: "#/components/schemas/V1Transaction"
                   fxFee:
                     type: number
-                    description: 本次連動計提的海外手續費（原幣；無手續費為 0）
+                    description: 本次連動計提的海外手續費（TWD 金額；無手續費為 0）
               example:
                 transaction:
                   id: "<交易 id>"

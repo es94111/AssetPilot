@@ -6417,9 +6417,11 @@ paths:
       parameters:
       - name: deviceNonce
         in: query
-        required: false
+        required: true
         schema:
           type: string
+          minLength: 1
+        description: 發起登入交接的 App 實例 nonce，必填且不可為空
       responses:
         '200':
           description: 成功
@@ -6873,10 +6875,15 @@ paths:
                   anchor:
                     type: string
                   dailyTotals:
-                    type: array
-                    items:
+                    type: object
+                    additionalProperties:
                       type: object
-                      additionalProperties: true
+                      properties:
+                        income:
+                          type: number
+                        expense:
+                          type: number
+                    description: 以日期（YYYY-MM-DD）為鍵的每日收支合計
                   events:
                     type: array
                     items:
@@ -8543,10 +8550,17 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: true
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  summary:
+                    type: object
+                    additionalProperties: true
+                additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -8786,6 +8800,9 @@ paths:
           type: array
           items:
             type: string
+        style: form
+        explode: false
+        description: 逗號分隔的標籤 ID 清單
       responses:
         '200':
           description: 成功
@@ -10041,6 +10058,9 @@ paths:
                   subscription:
                     type: object
                     additionalProperties: true
+                  secret:
+                    type: string
+                    description: Webhook 簽章密鑰，僅建立時回傳一次
                 additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'

@@ -20,38 +20,30 @@ import {
   readJsonBody,
   ledgerScopeError,
 } from '../../../../lib/apiTokenRequestAuth';
+import {
+  serializeV1Transaction,
+  encodeV1TransactionCursor,
+  decodeV1TransactionCursor,
+  type V1TransactionRow,
+} from '../../../../lib/v1Transactions';
 
 const TRANSACTION_TYPES = new Set(['income', 'expense']);
 const MAX_ITEMS = 200;
 
-interface TransactionRow {
-  id: string;
-  type: string;
-  amount: number | string | null;
-  currency: string | null;
-  original_amount: number | string | null;
-  twd_amount: number | string | null;
-  date: string | null;
-  category_id: string | null;
-  account_id: string | null;
-  note: string | null;
-  exclude_from_stats: number | null;
+const LIST_PARAMS = [
+  'dateFrom', 'dateTo', 'type', 'limit', 'cursor',
+  'categoryId', 'accountId', 'uncategorized', 'q',
+] as const;
+const MAX_FILTER_ID_LENGTH = 128;
+const MAX_KEYWORD_LENGTH = 200;
+
+function listValidationError(error: string, field: string) {
+  return jsonNoStore({ error, code: 'ValidationError', field }, { status: 400 });
 }
 
-/** 對外只暴露整合方需要且穩定的欄位（不含 AI 標記、手續費連結等內部欄位）。 */
-function serializeTransaction(row: TransactionRow) {
-  return {
-    id: String(row.id),
-    type: String(row.type),
-    amount: Number(row.twd_amount ?? row.amount ?? 0),
-    originalAmount: row.original_amount == null ? null : Number(row.original_amount),
-    currency: String(row.currency || 'TWD'),
-    date: String(row.date || ''),
-    categoryId: row.category_id || null,
-    accountId: row.account_id || null,
-    note: String(row.note || ''),
-    excludeFromStats: Number(row.exclude_from_stats) === 1,
-  };
+/** LIKE 萬用字元跳脫，讓 q 以字面子字串比對（與站內關鍵字搜尋相同語意，但 %／_ 不作萬用）。 */
+function escapeLikeKeyword(keyword: string): string {
+  return keyword.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
 export async function GET(request: NextRequest) {
@@ -59,20 +51,65 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   const { searchParams } = new URL(request.url);
+  for (const name of LIST_PARAMS) {
+    if (searchParams.getAll(name).length > 1) {
+      return listValidationError(`${name} 不可重複傳遞`, name);
+    }
+  }
   const dateFrom = String(searchParams.get('dateFrom') || '').trim();
   const dateTo = String(searchParams.get('dateTo') || '').trim();
   const type = String(searchParams.get('type') || '').trim();
-  const limitRaw = parseInt(searchParams.get('limit') || '', 10);
-  const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, MAX_ITEMS) : 50;
+  const categoryId = String(searchParams.get('categoryId') || '').trim();
+  const accountId = String(searchParams.get('accountId') || '').trim();
+  const uncategorizedRaw = String(searchParams.get('uncategorized') || '').trim();
+  const keyword = String(searchParams.get('q') || '').trim();
+  const cursorRaw = String(searchParams.get('cursor') || '').trim();
+
+  // limit：未提供預設 50；提供時必須為正整數（超過上限 200 仍比照既有行為夾至 200）。
+  let limit = 50;
+  const limitParam = searchParams.get('limit');
+  if (limitParam != null && limitParam.trim() !== '') {
+    if (!/^\d+$/.test(limitParam.trim())) {
+      return listValidationError('limit 必須為正整數', 'limit');
+    }
+    const parsedLimit = Number(limitParam.trim());
+    if (!Number.isSafeInteger(parsedLimit) || parsedLimit <= 0) {
+      return listValidationError('limit 必須為正整數', 'limit');
+    }
+    limit = Math.min(parsedLimit, MAX_ITEMS);
+  }
 
   if (dateFrom && !isValidIsoDate(dateFrom)) {
-    return jsonNoStore({ error: 'dateFrom 格式無效', code: 'ValidationError' }, { status: 400 });
+    return listValidationError('dateFrom 格式無效', 'dateFrom');
   }
   if (dateTo && !isValidIsoDate(dateTo)) {
-    return jsonNoStore({ error: 'dateTo 格式無效', code: 'ValidationError' }, { status: 400 });
+    return listValidationError('dateTo 格式無效', 'dateTo');
+  }
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    return listValidationError('dateFrom 不可晚於 dateTo', 'dateTo');
   }
   if (type && !TRANSACTION_TYPES.has(type)) {
-    return jsonNoStore({ error: 'type 必須為 income 或 expense', code: 'ValidationError' }, { status: 400 });
+    return listValidationError('type 必須為 income 或 expense', 'type');
+  }
+  if (categoryId.length > MAX_FILTER_ID_LENGTH) {
+    return listValidationError('categoryId 格式無效', 'categoryId');
+  }
+  if (accountId.length > MAX_FILTER_ID_LENGTH) {
+    return listValidationError('accountId 格式無效', 'accountId');
+  }
+  if (uncategorizedRaw && uncategorizedRaw !== 'true' && uncategorizedRaw !== 'false') {
+    return listValidationError('uncategorized 必須為 true 或 false', 'uncategorized');
+  }
+  const uncategorized = uncategorizedRaw === 'true';
+  if (uncategorized && categoryId) {
+    return listValidationError('categoryId 與 uncategorized=true 不可同時使用', 'uncategorized');
+  }
+  if (keyword.length > MAX_KEYWORD_LENGTH) {
+    return listValidationError(`q 長度不可超過 ${MAX_KEYWORD_LENGTH} 字`, 'q');
+  }
+  const cursor = cursorRaw ? decodeV1TransactionCursor(cursorRaw) : null;
+  if (cursorRaw && !cursor) {
+    return listValidationError('cursor 格式無效', 'cursor');
   }
 
   const scope = resolveLedgerScope({
@@ -87,18 +124,58 @@ export async function GET(request: NextRequest) {
   if (dateFrom) { where += ' AND t.date >= ?'; params.push(dateFrom); }
   if (dateTo) { where += ' AND t.date <= ?'; params.push(dateTo); }
   if (type) { where += ' AND t.type = ?'; params.push(type); }
+  if (uncategorized) {
+    where += " AND (t.category_id IS NULL OR t.category_id = '')";
+  } else if (categoryId) {
+    // 與站內清單相同：傳入父分類時一併涵蓋其子分類；傳入子分類即精確比對該子分類。
+    const children = queryAll(
+      'SELECT id FROM categories WHERE user_id = ? AND parent_id = ?',
+      [scope.dataOwnerId, categoryId],
+    ) as unknown as Array<{ id: string }>;
+    const ids = [categoryId, ...children.map((child) => String(child.id))];
+    where += ` AND t.category_id IN (${ids.map(() => '?').join(',')})`;
+    params.push(...ids);
+  }
+  if (accountId) { where += ' AND t.account_id = ?'; params.push(accountId); }
+  if (keyword) {
+    // 與站內關鍵字搜尋相同：不分大小寫比對備註子字串。
+    where += " AND LOWER(t.note) LIKE LOWER(?) ESCAPE '\\'";
+    params.push(`%${escapeLikeKeyword(keyword)}%`);
+  }
 
+  const totalRow = queryOne(
+    `SELECT COUNT(*) AS cnt FROM transactions t WHERE ${where}`,
+    params,
+  ) as unknown as { cnt: number | string } | null;
+  const total = Number(totalRow?.cnt) || 0;
+
+  // cursor 分頁：排序鍵 (date, created_at, id) 全降冪，游標指向上一頁最後一筆，
+  // 下一頁取嚴格小於該鍵者，保證不重不漏（同日同毫秒以 id 決勝）。
+  let pageWhere = where;
+  const pageParams: Array<string | number | null> = [...params];
+  if (cursor) {
+    pageWhere += ' AND (t.date, COALESCE(t.created_at, 0), t.id) < (?, ?, ?)';
+    pageParams.push(cursor.date, cursor.createdAt, cursor.id);
+  }
   const rows = queryAll(
     `SELECT t.id, t.type, t.amount, t.currency, t.original_amount, t.twd_amount, t.date,
-            t.category_id, t.account_id, t.note, t.exclude_from_stats
+            t.category_id, t.account_id, t.note, t.exclude_from_stats, t.created_at, t.updated_at
        FROM transactions t
-      WHERE ${where}
-      ORDER BY t.date DESC, t.created_at DESC
+      WHERE ${pageWhere}
+      ORDER BY t.date DESC, COALESCE(t.created_at, 0) DESC, t.id DESC
       LIMIT ?`,
-    [...params, limit],
-  ) as unknown as TransactionRow[];
+    [...pageParams, limit + 1],
+  ) as unknown as V1TransactionRow[];
 
-  return jsonNoStore({ transactions: rows.map(serializeTransaction) });
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
+  const nextCursor = hasMore ? encodeV1TransactionCursor(pageRows[pageRows.length - 1]) : null;
+
+  return jsonNoStore({
+    transactions: pageRows.map(serializeV1Transaction),
+    total,
+    nextCursor,
+  });
 }
 
 export async function POST(request: NextRequest) {

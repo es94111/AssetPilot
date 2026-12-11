@@ -24,6 +24,7 @@ if (!DB_URL) {
   const transactionsRoute = await import('../../app/api/v1/transactions/route.ts');
   const categorySuggestionsRoute = await import('../../app/api/v1/transactions/category-suggestions/route.ts');
   const transactionCategoryRoute = await import('../../app/api/v1/transactions/[id]/category/route.ts');
+  const transactionRoute = await import('../../app/api/v1/transactions/[id]/route.ts');
 
   await initDB();
   beforeEach(() => _resetApiRateLimitsForTests());
@@ -284,7 +285,9 @@ if (!DB_URL) {
       assert.equal(conflict.status, 409);
       assert.equal((await conflict.json()).code, 'CategoryConflict');
 
-      assert.deepEqual((await readTransactions()).transactions, [{ ...before, categoryId: lunch }]);
+      assert.deepEqual((await readTransactions()).transactions, [
+        { ...before, categoryId: lunch, updatedAt: updatedBody.transaction.updatedAt },
+      ]);
       const fee = queryAll('SELECT id, category_id, amount FROM transactions WHERE linked_id = ? AND is_fx_fee = 1',
         [initial.id]);
       assert.equal(fee.length, 1);
@@ -577,6 +580,350 @@ if (!DB_URL) {
       assert.equal((await list.json()).transactions.length, 1);
     } finally {
       cleanupUser(userId);
+    }
+  });
+
+  test('PATCH 分類支援收入交易：類型不符 400、樂觀鎖衝突 409、scope 缺失 403', async () => {
+    const userId = 'test_v1income_category_' + uid();
+    createTestUser(userId);
+    try {
+      const addCategory = (id: string, name: string, type: string, parentId: string) =>
+        getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+          [id, userId, name, type, parentId]);
+      const incomeParent = uid();
+      const salary = uid();
+      const bonus = uid();
+      const expenseParent = uid();
+      const lunch = uid();
+      addCategory(incomeParent, '收入', 'income', '');
+      addCategory(salary, '薪資', 'income', incomeParent);
+      addCategory(bonus, '獎金', 'income', incomeParent);
+      addCategory(expenseParent, '餐飲', 'expense', '');
+      addCategory(lunch, '午餐', 'expense', expenseParent);
+
+      const token = createApiToken(userId, '讀寫交易', ['transactions:read', 'transactions:write']).token;
+      const readOnly = createApiToken(userId, '唯讀', ['transactions:read']).token;
+      const created = await transactionsRoute.POST(buildRequest('/api/v1/transactions', {
+        token, ip: '198.51.100.41',
+        body: { type: 'income', amount: 50000, date: '2026-11-25', note: '十一月薪資' },
+      }));
+      assert.equal(created.status, 201);
+      const txId = (await created.json()).transaction.id;
+
+      const patchCategory = (body: unknown, authToken = token) =>
+        transactionCategoryRoute.PATCH(buildRequest('/api/v1/transactions/' + txId + '/category', {
+          token: authToken, method: 'PATCH', ip: '198.51.100.41', body,
+        }), { params: Promise.resolve({ id: txId }) });
+
+      const forbidden = await patchCategory({ categoryId: salary, expectedCategoryId: null }, readOnly);
+      assert.equal(forbidden.status, 403);
+      assert.equal((await forbidden.json()).code, 'InsufficientScope');
+      // 收入交易配支出子分類、或收入父分類，皆 400
+      assert.equal((await patchCategory({ categoryId: lunch, expectedCategoryId: null })).status, 400);
+      assert.equal((await patchCategory({ categoryId: incomeParent, expectedCategoryId: null })).status, 400);
+
+      const updated = await patchCategory({ categoryId: salary, expectedCategoryId: null });
+      assert.equal(updated.status, 200);
+      assert.equal((await updated.json()).transaction.categoryId, salary);
+      // 冪等重送同一請求仍成功
+      assert.equal((await patchCategory({ categoryId: salary, expectedCategoryId: null })).status, 200);
+      // 原分類已被改走時，舊 expectedCategoryId 觸發樂觀鎖衝突
+      const conflict = await patchCategory({ categoryId: bonus, expectedCategoryId: null });
+      assert.equal(conflict.status, 409);
+      assert.equal((await conflict.json()).code, 'CategoryConflict');
+      // 帶正確原分類即可改分類
+      assert.equal((await patchCategory({ categoryId: bonus, expectedCategoryId: salary })).status, 200);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('單筆 GET/PATCH/DELETE：scope、帳本隔離、更新語意與刪除連動手續費', async () => {
+    const userId = 'test_v1tx_single_' + uid();
+    const outsider = 'test_v1tx_single_out_' + uid();
+    createTestUser(userId);
+    createTestUser(outsider);
+    try {
+      const expenseParent = uid();
+      const lunch = uid();
+      const incomeParent = uid();
+      const salary = uid();
+      const addCategory = (id: string, name: string, type: string, parentId: string) =>
+        getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+          [id, userId, name, type, parentId]);
+      addCategory(expenseParent, '餐飲', 'expense', '');
+      addCategory(lunch, '午餐', 'expense', expenseParent);
+      addCategory(incomeParent, '收入', 'income', '');
+      addCategory(salary, '薪資', 'income', incomeParent);
+
+      const token = createApiToken(userId, '讀寫交易', ['transactions:read', 'transactions:write']).token;
+      const readOnly = createApiToken(userId, '唯讀', ['transactions:read']).token;
+      const stranger = createApiToken(outsider, '其他帳本', ['transactions:read', 'transactions:write']).token;
+      const ip = '198.51.100.42';
+      const created = await transactionsRoute.POST(buildRequest('/api/v1/transactions', {
+        token, ip,
+        body: { type: 'expense', amount: 10, currency: 'USD', fxRate: 32, fxFee: 5, date: '2026-11-20', note: '國外餐廳' },
+      }));
+      assert.equal(created.status, 201);
+      const txId = (await created.json()).transaction.id;
+      const feeRows = () => queryAll(
+        'SELECT id, category_id, amount FROM transactions WHERE linked_id = ? AND is_fx_fee = 1', [txId]);
+      assert.equal(feeRows().length, 1);
+      const feeId = feeRows()[0].id;
+
+      const getOne = (authToken = token, id = txId) =>
+        transactionRoute.GET(buildRequest('/api/v1/transactions/' + id, { token: authToken, ip }),
+          { params: Promise.resolve({ id }) });
+      const patchOne = (body: unknown, authToken = token, id = txId) =>
+        transactionRoute.PATCH(buildRequest('/api/v1/transactions/' + id, {
+          token: authToken, method: 'PATCH', ip, body,
+        }), { params: Promise.resolve({ id }) });
+      const deleteOne = (authToken = token, id = txId, body?: unknown) =>
+        transactionRoute.DELETE(buildRequest('/api/v1/transactions/' + id, {
+          token: authToken, method: 'DELETE', ip, ...(body === undefined ? {} : { body }),
+        }), { params: Promise.resolve({ id }) });
+
+      const got = await getOne();
+      assert.equal(got.status, 200);
+      assert.equal(got.headers.get('cache-control'), 'no-store');
+      const gotTx = (await got.json()).transaction;
+      assert.equal(gotTx.id, txId);
+      assert.equal(gotTx.amount, 320);
+      assert.equal(typeof gotTx.updatedAt, 'number');
+      assert.equal((await getOne(stranger)).status, 404, '其他帳本不可見');
+      assert.equal((await getOne(token, feeId)).status, 404, '手續費副交易不對外');
+      assert.equal((await getOne(readOnly)).status, 200);
+
+      const fullForm = {
+        type: 'expense', amount: 12, currency: 'USD', fxRate: 32, fxFee: 6,
+        date: '2026-11-21', categoryId: lunch, note: '國外餐廳（更正）',
+      };
+      assert.equal((await patchOne(fullForm, readOnly)).status, 403, 'scope 缺失');
+      assert.equal((await patchOne(fullForm, stranger)).status, 404, '帳本隔離');
+      assert.equal((await patchOne(fullForm, token, feeId)).status, 404, '手續費副交易不可編輯');
+      assert.equal((await patchOne({ ...fullForm, categoryId: salary })).status, 400, '分類類型不符');
+      assert.equal((await patchOne({ date: '2026-11-21', amount: 1 })).status, 400, '整份覆寫缺 type');
+      assert.equal((await patchOne({ ...fullForm, amount: -1 })).status, 400);
+      assert.equal((await patchOne({ ...fullForm, note: 123 })).status, 400, '欄位型別嚴格');
+
+      const stale = await patchOne({ ...fullForm, expectedUpdatedAt: gotTx.updatedAt + 999 });
+      assert.equal(stale.status, 409);
+      assert.equal((await stale.json()).code, 'OptimisticLockConflict');
+
+      const patched = await patchOne({ ...fullForm, expectedUpdatedAt: gotTx.updatedAt });
+      assert.equal(patched.status, 200);
+      const patchedBody = await patched.json();
+      assert.equal(patchedBody.transaction.amount, 384);
+      assert.equal(patchedBody.transaction.categoryId, lunch);
+      assert.equal(patchedBody.transaction.note, '國外餐廳（更正）');
+      assert.ok(patchedBody.transaction.updatedAt > gotTx.updatedAt);
+      assert.equal(feeRows().length, 1, '手續費連動仍為一筆');
+      assert.equal(feeRows()[0].category_id, lunch);
+      assert.equal(Number(feeRows()[0].amount), 6);
+
+      assert.equal((await deleteOne(readOnly)).status, 403, 'scope 缺失');
+      assert.equal((await deleteOne(stranger)).status, 404, '帳本隔離');
+      assert.equal((await deleteOne(token, feeId)).status, 404, '手續費副交易不可單獨刪除');
+      const staleDelete = await deleteOne(token, txId, { expectedUpdatedAt: gotTx.updatedAt });
+      assert.equal(staleDelete.status, 409, '刪除樂觀鎖衝突');
+      const deleted = await deleteOne(token, txId, { expectedUpdatedAt: patchedBody.transaction.updatedAt });
+      assert.equal(deleted.status, 200);
+      assert.deepEqual(await deleted.json(), { ok: true, id: txId });
+      assert.equal((await getOne()).status, 404);
+      assert.equal(feeRows().length, 0, '硬刪除連同手續費副交易');
+      assert.equal(queryAll('SELECT id FROM transactions WHERE id = ?', [txId]).length, 0);
+      assert.equal((await deleteOne()).status, 404, '重複刪除 404');
+    } finally {
+      cleanupUser(outsider);
+      cleanupUser(userId);
+    }
+  });
+
+  test('列表 cursor 分頁不重不漏、total、篩選與嚴格參數驗證', async () => {
+    const userId = 'test_v1tx_list_' + uid();
+    createTestUser(userId);
+    try {
+      const parent = uid();
+      const lunch = uid();
+      const dinner = uid();
+      const accountId = uid();
+      getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+        [parent, userId, '餐飲', 'expense', '']);
+      getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+        [lunch, userId, '午餐', 'expense', parent]);
+      getDB().run('INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+        [dinner, userId, '晚餐', 'expense', parent]);
+      getDB().run('INSERT INTO accounts (id, user_id, name, category) VALUES (?,?,?,?)',
+        [accountId, userId, '現金', 'cash']);
+
+      const insert = (fields: {
+        type?: string; date: string; createdAt: number; categoryId?: string | null;
+        accountId?: string | null; note?: string; isFxFee?: number;
+      }) => {
+        const id = uid();
+        getDB().run(
+          `INSERT INTO transactions (id, user_id, type, amount, twd_amount, currency, date,
+             category_id, account_id, note, is_fx_fee, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [id, userId, fields.type || 'expense', 100, 100, 'TWD', fields.date,
+            fields.categoryId ?? null, fields.accountId ?? null, fields.note || '',
+            fields.isFxFee || 0, fields.createdAt, fields.createdAt],
+        );
+        return id;
+      };
+      // 同日同 created_at 以 id 決勝；整體排序 date DESC, created_at DESC, id DESC
+      const a = insert({ date: '2026-11-20', createdAt: 3000, categoryId: lunch, accountId, note: 'Coffee 100% 好喝' });
+      const b = insert({ date: '2026-11-20', createdAt: 3000, categoryId: dinner, note: 'coffee shop' });
+      const c = insert({ date: '2026-11-20', createdAt: 2000, note: '未分類支出' });
+      const d = insert({ type: 'income', date: '2026-11-19', createdAt: 9000, note: '薪資' });
+      const e = insert({ date: '2026-11-18', createdAt: 1000, categoryId: lunch, accountId, note: '午餐便當' });
+      const f = insert({ date: '2026-11-17', createdAt: 1000, note: '1000 元大餐' });
+      const g = insert({ date: '2026-11-16', createdAt: 1000, categoryId: dinner, note: '晚餐' });
+      insert({ date: '2026-11-21', createdAt: 9999, note: '手續費', isFxFee: 1 });
+      insert({ type: 'transfer_out', date: '2026-11-21', createdAt: 9999, note: '轉帳' });
+      const expectedOrder = [a, b].sort().reverse().concat([c, d, e, f, g]);
+
+      const token = createApiToken(userId, '讀交易', ['transactions:read']).token;
+      const ip = '198.51.100.43';
+      const list = (query = '') => transactionsRoute.GET(
+        buildRequest('/api/v1/transactions', { token, ip, url: 'http://localhost/api/v1/transactions' + query }));
+
+      // 向後相容：無參數回應含既有 transactions，另加 total／nextCursor
+      const all = await (await list()).json();
+      assert.deepEqual(all.transactions.map((tx: { id: string }) => tx.id), expectedOrder);
+      assert.equal(all.total, 7);
+      assert.equal(all.nextCursor, null);
+      assert.equal(typeof all.transactions[0].updatedAt, 'number');
+      // limit 超過上限比照既有行為夾至 200
+      assert.equal((await (await list('?limit=500')).json()).transactions.length, 7);
+
+      // cursor 走完不重不漏
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 10; page += 1) {
+        const query = '?limit=3' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+        const res = await list(query);
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        assert.equal(body.total, 7, 'total 為篩選後總數，不受 cursor 影響');
+        seen.push(...body.transactions.map((tx: { id: string }) => tx.id));
+        cursor = body.nextCursor;
+        if (!cursor) break;
+      }
+      assert.equal(cursor, null);
+      assert.deepEqual(seen, expectedOrder);
+
+      const idsOf = async (query: string) =>
+        (await (await list(query)).json()).transactions.map((tx: { id: string }) => tx.id);
+      assert.deepEqual((await idsOf('?categoryId=' + parent)).sort(), [a, b, e, g].sort(), '父分類涵蓋子分類');
+      assert.deepEqual((await idsOf('?categoryId=' + lunch)).sort(), [a, e].sort());
+      assert.deepEqual((await idsOf('?accountId=' + accountId)).sort(), [a, e].sort());
+      assert.deepEqual((await idsOf('?uncategorized=true')).sort(), [c, d, f].sort());
+      assert.deepEqual((await idsOf('?q=COFFEE')).sort(), [a, b].sort(), '關鍵字不分大小寫比對備註');
+      assert.deepEqual(await idsOf('?q=' + encodeURIComponent('100%')), [a], '% 為字面字元而非萬用字元');
+      assert.deepEqual(await idsOf('?type=income'), [d]);
+      assert.deepEqual((await idsOf('?dateFrom=2026-11-18&dateTo=2026-11-19')).sort(), [d, e].sort());
+      const filteredTotal = await (await list('?type=expense&limit=2')).json();
+      assert.equal(filteredTotal.total, 6);
+      assert.equal(filteredTotal.transactions.length, 2);
+      assert.ok(filteredTotal.nextCursor);
+
+      const invalidQueries = [
+        '?cursor=!!!',
+        '?cursor=' + Buffer.from('not json').toString('base64url'),
+        '?cursor=' + Buffer.from(JSON.stringify({ date: '2026-13-01', createdAt: 1, id: 'x' })).toString('base64url'),
+        '?cursor=' + Buffer.from(JSON.stringify({ date: '2026-11-20', createdAt: -1, id: 'x' })).toString('base64url'),
+        '?limit=0', '?limit=-1', '?limit=abc', '?limit=1.5',
+        '?uncategorized=yes',
+        '?categoryId=' + lunch + '&uncategorized=true',
+        '?dateFrom=2026-11-20&dateTo=2026-11-19',
+        '?dateFrom=2026/11/20',
+        '?type=transfer',
+        '?type=income&type=expense',
+        '?q=' + 'x'.repeat(201),
+      ];
+      for (const query of invalidQueries) {
+        const res = await list(query);
+        assert.equal(res.status, 400, query);
+        assert.equal((await res.json()).code, 'ValidationError', query);
+      }
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('共享帳本單筆與列表：viewer 可讀不可寫、非成員 404', async () => {
+    const owner = 'test_v1tx_led_owner_' + uid();
+    const viewer = 'test_v1tx_led_viewer_' + uid();
+    const outsider = 'test_v1tx_led_out_' + uid();
+    createTestUser(owner);
+    createTestUser(viewer);
+    createTestUser(outsider);
+    const ledgerId = 'test_tx_ledger_' + uid();
+    try {
+      getDB().run(
+        'INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at) VALUES (?,?,?,?,?,?,?)',
+        [ledgerId, '測試共享帳本', owner, owner, 1, Date.now(), Date.now()],
+      );
+      getDB().run("INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES (?,?,'owner',?)",
+        [ledgerId, owner, Date.now()]);
+      getDB().run("INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES (?,?,'viewer',?)",
+        [ledgerId, viewer, Date.now()]);
+
+      const scopes = ['transactions:read', 'transactions:write'];
+      const ownerToken = createApiToken(owner, 'Owner', scopes).token;
+      const viewerToken = createApiToken(viewer, 'Viewer', scopes).token;
+      const outsiderToken = createApiToken(outsider, 'Outsider', scopes).token;
+      const ip = '198.51.100.44';
+      const created = await transactionsRoute.POST(buildRequest('/api/v1/transactions', {
+        token: ownerToken, ip, ledgerId, body: { type: 'expense', amount: 200, date: '2026-11-20', note: '共享支出' },
+      }));
+      assert.equal(created.status, 201);
+      const txId = (await created.json()).transaction.id;
+
+      const getOne = (authToken: string, selectedLedger?: string) =>
+        transactionRoute.GET(buildRequest('/api/v1/transactions/' + txId, {
+          token: authToken, ip, ledgerId: selectedLedger,
+        }), { params: Promise.resolve({ id: txId }) });
+      assert.equal((await getOne(viewerToken, ledgerId)).status, 200, 'viewer 可讀單筆');
+      const viewerList = await transactionsRoute.GET(buildRequest('/api/v1/transactions', {
+        token: viewerToken, ip, ledgerId,
+      }));
+      assert.equal(viewerList.status, 200);
+      assert.equal((await viewerList.json()).total, 1);
+
+      const fullForm = { type: 'expense', amount: 250, date: '2026-11-20', note: '改金額' };
+      const viewerPatch = await transactionRoute.PATCH(buildRequest('/api/v1/transactions/' + txId, {
+        token: viewerToken, method: 'PATCH', ip, ledgerId, body: fullForm,
+      }), { params: Promise.resolve({ id: txId }) });
+      assert.equal(viewerPatch.status, 403, 'viewer 寫入 403');
+      assert.equal((await viewerPatch.json()).code, 'Forbidden');
+      const viewerDelete = await transactionRoute.DELETE(buildRequest('/api/v1/transactions/' + txId, {
+        token: viewerToken, method: 'DELETE', ip, ledgerId,
+      }), { params: Promise.resolve({ id: txId }) });
+      assert.equal(viewerDelete.status, 403);
+      const viewerCategory = await transactionCategoryRoute.PATCH(
+        buildRequest('/api/v1/transactions/' + txId + '/category', {
+          token: viewerToken, method: 'PATCH', ip, ledgerId,
+          body: { categoryId: 'whatever', expectedCategoryId: null },
+        }), { params: Promise.resolve({ id: txId }) });
+      assert.equal(viewerCategory.status, 403);
+
+      assert.equal((await getOne(outsiderToken, ledgerId)).status, 404, '非成員 404');
+      const outsiderList = await transactionsRoute.GET(buildRequest('/api/v1/transactions', {
+        token: outsiderToken, ip, ledgerId,
+      }));
+      assert.equal(outsiderList.status, 404);
+      const outsiderPatch = await transactionRoute.PATCH(buildRequest('/api/v1/transactions/' + txId, {
+        token: outsiderToken, method: 'PATCH', ip, ledgerId, body: fullForm,
+      }), { params: Promise.resolve({ id: txId }) });
+      assert.equal(outsiderPatch.status, 404);
+      // 未指定帳本時 viewer 讀自己的個人帳本，看不到共享交易
+      assert.equal((await getOne(viewerToken)).status, 404, '帳本隔離');
+    } finally {
+      cleanupUser(owner);
+      cleanupUser(viewer);
+      cleanupUser(outsider);
     }
   });
 }

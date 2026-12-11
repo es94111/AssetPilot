@@ -17,7 +17,7 @@ type CategoryUpdate =
   | { outcome: 'unchanged'; updatedAt: number }
   | { outcome: 'updated'; updatedAt: number; row: Record<string, string | number | null> };
 
-function setExpenseCategory(
+function setTransactionCategory(
   userId: string,
   id: string,
   categoryId: string,
@@ -26,7 +26,7 @@ function setExpenseCategory(
   const db = getDB();
   db.run('BEGIN');
   try {
-    const result = updateLockedExpense();
+    const result = updateLockedTransaction();
     db.run('COMMIT');
     return result;
   } catch (error) {
@@ -34,20 +34,21 @@ function setExpenseCategory(
     throw error;
   }
 
-  function updateLockedExpense(): CategoryUpdate {
+  function updateLockedTransaction(): CategoryUpdate {
     const row = queryOne(
       `SELECT id, type, amount, currency, date, account_id, category_id, note, linked_id, updated_at
          FROM transactions
-        WHERE id = ? AND user_id = ? AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
+        WHERE id = ? AND user_id = ? AND type IN ('income', 'expense') AND COALESCE(is_fx_fee, 0) = 0
         FOR UPDATE`,
       [id, userId],
     );
     if (!row) return { outcome: 'missing' };
 
+    // 分類類型必須與交易類型相同：支出交易配支出子分類、收入交易配收入子分類。
     const category = queryOne(
-      `SELECT id FROM categories WHERE id = ? AND user_id = ? AND type = 'expense'
+      `SELECT id FROM categories WHERE id = ? AND user_id = ? AND type = ?
          AND COALESCE(parent_id, '') <> '' FOR SHARE`,
-      [categoryId, userId],
+      [categoryId, userId, row.type],
     );
     if (!category) return { outcome: 'invalid' };
     const updatedAt = Number(row.updated_at) || 0;
@@ -76,7 +77,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!parsed.ok) return parsed.response;
   const { categoryId, expectedCategoryId } = parsed.body;
   if (typeof categoryId !== 'string' || !categoryId.trim()) {
-    return jsonNoStore({ error: '請提供支出子分類', code: 'ValidationError', field: 'categoryId' }, { status: 400 });
+    return jsonNoStore({ error: '請提供子分類', code: 'ValidationError', field: 'categoryId' }, { status: 400 });
   }
   if (expectedCategoryId !== null && (typeof expectedCategoryId !== 'string' || !expectedCategoryId.trim())) {
     return jsonNoStore(
@@ -94,12 +95,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
   const nextCategoryId = categoryId.trim();
-  const result = setExpenseCategory(scope.dataOwnerId, id, nextCategoryId, expectedCategoryId?.trim() ?? null);
+  const result = setTransactionCategory(scope.dataOwnerId, id, nextCategoryId, expectedCategoryId?.trim() ?? null);
   if (result.outcome === 'missing') {
-    return jsonNoStore({ error: '找不到可更新的支出交易', code: 'NotFound' }, { status: 404 });
+    return jsonNoStore({ error: '找不到可更新的交易', code: 'NotFound' }, { status: 404 });
   }
   if (result.outcome === 'invalid') {
-    return jsonNoStore({ error: '分類必須是此帳本的支出子分類', code: 'ValidationError', field: 'categoryId' }, { status: 400 });
+    return jsonNoStore({ error: '分類必須是此帳本中與交易類型相同的子分類', code: 'ValidationError', field: 'categoryId' }, { status: 400 });
   }
   if (result.outcome === 'conflict') {
     return jsonNoStore({ error: '交易分類已變更，請先核對目前的分類', code: 'CategoryConflict' }, { status: 409 });

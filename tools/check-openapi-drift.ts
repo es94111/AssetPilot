@@ -406,11 +406,11 @@ function parseOpenApi(text: string): ParsedOpenApi {
       blockScalarIndent = indent;
     }
 
-    for (const m of line.matchAll(/\$ref:\s*['"]?([^'"\s,}]+)['"]?/g)) {
+    for (const m of line.matchAll(/['"]?\$ref['"]?\s*:\s*['"]?([^'"\s,}]+)['"]?/g)) {
       refs.push({ ref: m[1], line: lineNo });
     }
 
-    const topLevel = line.match(/^([A-Za-z][\w-]*):\s*(?:#.*)?$/);
+    const topLevel = line.match(/^['"]?([A-Za-z][\w-]*)['"]?:\s*$/);
     if (topLevel) {
       section = topLevel[1];
       currentPath = null;
@@ -495,6 +495,11 @@ function parseOpenApi(text: string): ParsedOpenApi {
 
     const operationIdLine = line.match(/^ {6}['"]?operationId['"]?:\s*['"]?([A-Za-z0-9_.-]+)['"]?\s*$/);
     if (operationIdLine && currentOp) {
+      if (currentOp.operationId) {
+        errors.push(
+          `文件操作 operationId 重複宣告：${currentOp.method} ${currentOp.path}（第 ${lineNo} 行）。修法：每個操作只保留一個 operationId。`,
+        );
+      }
       currentOp.operationId = operationIdLine[1];
     }
   });

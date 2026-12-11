@@ -302,6 +302,24 @@ test('註解與 block scalar 內的 $ref 字樣不收集', () => {
   }
 });
 
+test('引號 $ref key（"$ref": ...）同樣收集並驗證', () => {
+  const fx = makeFixture(
+    { 'a/route.ts': 'export async function GET() {}' },
+    YAML_HEAD +
+      '  /api/a:\n    get:\n      operationId: getA\n      responses:\n' +
+      '        "200":\n          description: ok\n          content:\n            application/json:\n' +
+      '              schema: { "$ref": "#/components/schemas/Missing" }\n',
+  );
+  try {
+    const result = tool.runCheck({ root: fx.root });
+    assert.equal(result.refCount, 1);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /\$ref 無法解析：#\/components\/schemas\/Missing/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
 test('CLI：漂移時 exit 1 並列清單、一致時 exit 0', () => {
   const toolPath = path.join(__dirname, '..', '..', 'tools', 'check-openapi-drift.ts');
   const drift = makeFixture(

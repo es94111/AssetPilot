@@ -1394,9 +1394,13 @@ security:
 # ─────────────────────────────────────────
 # 路由定義
 # ─────────────────────────────────────────
+# 本區段操作清單與程式 app/api/**/route.ts 的一致性由
+# npm run check:openapi（tools/check-openapi-drift.ts）把關：
+# 新增/移除/改名端點時須同步更新此文件，否則檢查失敗。
 paths:
   /api/ledgers:
     get:
+      operationId: listLedgers
       tags: [Ledgers]
       summary: 列出目前登入者加入的帳本
       responses:
@@ -1408,6 +1412,7 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/Ledger" }
     post:
+      operationId: createLedger
       tags: [Ledgers]
       summary: 建立空白共享帳本，不複製個人資料
       requestBody:
@@ -1427,12 +1432,14 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/LedgerId" }
     get:
+      operationId: listLedgerMembers
       tags: [Ledgers]
       summary: 成員可讀取此帳本成員與角色
       responses:
         "200": { description: 帳本資訊與成員清單 }
         "404": { description: 找不到帳本或非成員 }
     post:
+      operationId: inviteLedgerMember
       tags: [Ledgers]
       summary: owner 以 Email 邀請 editor 或 viewer
       requestBody:
@@ -1451,6 +1458,7 @@ paths:
         "409": { description: 已是成員 }
         "503": { description: 寄信服務未設定或寄送失敗，邀請已撤銷 }
     patch:
+      operationId: updateLedgerMemberRole
       tags: [Ledgers]
       summary: owner 修改其他成員的 editor/viewer 角色
       requestBody:
@@ -1463,6 +1471,7 @@ paths:
         "403": { description: 非 owner }
         "409": { description: owner 必須使用移交功能 }
     delete:
+      operationId: removeLedgerMember
       tags: [Ledgers]
       summary: owner 移除非 owner 成員，資料仍歸帳本所有
       requestBody:
@@ -1479,12 +1488,14 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/LedgerId" }
     get:
+      operationId: listLedgerInvitations
       tags: [Ledgers]
       summary: owner 列出尚未接受且未到期的邀請（不含 token 雜湊）
       responses:
         "200": { description: 待處理邀請清單 }
         "403": { description: 非 owner }
     delete:
+      operationId: revokeLedgerInvitation
       tags: [Ledgers]
       summary: owner 撤銷邀請
       requestBody:
@@ -1502,6 +1513,7 @@ paths:
 
   /api/ledgers/invitations/accept:
     post:
+      operationId: acceptLedgerInvitation
       tags: [Ledgers]
       summary: 使用受邀電子郵件帳號登入後接受邀請
       requestBody:
@@ -1523,6 +1535,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/LedgerId" }
     post:
+      operationId: transferLedgerOwnership
       tags: [Ledgers]
       summary: owner 移交給另一位有效成員，原 owner 變為 editor
       requestBody:
@@ -1539,6 +1552,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/LedgerId" }
     post:
+      operationId: leaveLedger
       tags: [Ledgers]
       summary: editor 或 viewer 離開帳本，資料仍屬帳本
       responses:
@@ -1549,6 +1563,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/LedgerId" }
     get:
+      operationId: listLedgerAudit
       tags: [Ledgers]
       summary: owner 查閱帳本操作稽核（含操作者 ID、Email、角色與結果）
       parameters:

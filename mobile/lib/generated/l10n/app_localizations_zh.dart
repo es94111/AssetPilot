@@ -5129,7 +5129,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsApiIntegrationTokenNamePlaceholder => '例如：個人自動化腳本';
 
   @override
-  String get settingsApiIntegrationTokenExpiresAtLabel => '到期時間（選填）';
+  String get settingsApiIntegrationTokenExpiresAtLabel => '到期時間（未填預設 90 天）';
 
   @override
   String get settingsApiIntegrationTokenScopesLabel => '權限範圍';
@@ -5222,6 +5222,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsApiIntegrationScopeCategoriesRead => '讀取分類';
+
+  @override
+  String get settingsApiIntegrationScopeCategoriesWrite => '管理分類';
 
   @override
   String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
@@ -12084,7 +12087,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsApiIntegrationTokenNamePlaceholder => '例如：個人自動化腳本';
 
   @override
-  String get settingsApiIntegrationTokenExpiresAtLabel => '到期時間（選填）';
+  String get settingsApiIntegrationTokenExpiresAtLabel => '到期時間（未填預設 90 天）';
 
   @override
   String get settingsApiIntegrationTokenScopesLabel => '權限範圍';
@@ -12177,6 +12180,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsApiIntegrationScopeCategoriesRead => '讀取分類';
+
+  @override
+  String get settingsApiIntegrationScopeCategoriesWrite => '管理分類';
 
   @override
   String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';

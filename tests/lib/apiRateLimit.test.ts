@@ -72,6 +72,7 @@ test('key 數量上限：超限時逐出最舊 key，記憶體有界', () => {
 test('isWriteScope 分類：寫入與 Webhook 管理走寫入額度，讀取代碼走讀取額度', () => {
   assert.equal(isWriteScope('transactions:write'), true);
   assert.equal(isWriteScope('accounts:write'), true);
+  assert.equal(isWriteScope('categories:write'), true);
   assert.equal(isWriteScope('webhooks:manage'), true);
   assert.equal(isWriteScope('transactions:read'), false);
   assert.equal(isWriteScope('accounts:read'), false);

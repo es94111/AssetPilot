@@ -81,7 +81,10 @@ components:
         公開 API（/api/v1/*）專用 API Token，於「設定 → API 整合」建立。
         明文僅建立時顯示一次，伺服器只存 SHA-256 雜湊。
         逐 Token 權限範圍（scope）：transactions:read／transactions:write／
-        accounts:read／accounts:write／categories:read／webhooks:manage。
+        accounts:read／accounts:write／categories:read／categories:write／webhooks:manage。
+        標籤／預算／固定收支／統計摘要無專屬 scope：讀取用 transactions:read、
+        標籤寫入用 transactions:write。/api/v1/me 與 /api/v1/ledgers 任一有效 Token 皆可。
+        新建立 Token 未指定到期日時預設 90 天後到期（既有無到期 Token 不受影響）。
         額外安全機制：per-IP 與 per-Token 雙層速率限制（超過回 429 與 Retry-After）、
         JSON 請求體上限 64KB、所有回應 Cache-Control: no-store。
 
@@ -1014,6 +1017,25 @@ components:
           overseasFeeRate: 1.5
           linkedBankId: "<自己的銀行帳戶 id>"
 
+    V1AccountWriteResult:
+      type: object
+      description: 新增／更新帳戶的回應（不含即時餘額，餘額以 GET /api/v1/accounts 查詢）
+      required: [id, name, category, accountType, currency, initialBalance, isActive, excludeFromTotal, updatedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [bank, credit_card, cash, virtual_wallet, securities] }
+        accountType: { type: string }
+        currency: { type: string }
+        initialBalance: { type: number }
+        icon: { type: string }
+        isActive: { type: boolean }
+        excludeFromTotal: { type: boolean }
+        linkedBankId: { type: string, nullable: true }
+        overseasFeeRate: { type: number, nullable: true }
+        statementClosingDay: { type: integer, nullable: true }
+        updatedAt: { type: integer, format: int64 }
+
     V1Category:
       type: object
       required: [id, name, type, color, isDefault, sortOrder]
@@ -1032,6 +1054,198 @@ components:
           type: string
           nullable: true
           description: 父分類 id；頂層分類為 null
+
+    V1CategoryInput:
+      type: object
+      properties:
+        name: { type: string, description: 分類名稱（同層不可重複） }
+        type: { type: string, enum: [income, expense] }
+        color: { type: string, description: "#RRGGBB" }
+        parentId:
+          type: string
+          nullable: true
+          description: 父分類 id；省略或 null 為頂層。父分類須為頂層且類型相同
+        ledgerId: { type: string, nullable: true }
+      examples:
+        - name: 午餐
+          type: expense
+          color: "#f59e0b"
+          parentId: "<自己的支出父分類 id>"
+
+    V1Tag:
+      type: object
+      required: [id, name, color, isActive]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        color: { type: string, description: "#RRGGBB" }
+        isActive: { type: boolean }
+        usageCount: { type: integer, description: 使用此標籤的交易數（僅清單回傳） }
+
+    V1TagInput:
+      type: object
+      properties:
+        name: { type: string, description: 標籤名稱（帳本內唯一，重複回 409 TagNameDuplicate） }
+        color: { type: string, description: "#RRGGBB，省略用預設色" }
+        isActive: { type: boolean, description: 僅 PATCH }
+        ledgerId: { type: string, nullable: true }
+      examples:
+        - name: 出差
+          color: "#123456"
+
+    V1Budget:
+      type: object
+      required: [id, yearMonth, amount, used]
+      properties:
+        id: { type: string }
+        categoryId: { type: string, nullable: true, description: null 為整體預算 }
+        yearMonth: { type: string, description: YYYY-MM }
+        amount: { type: number }
+        used:
+          type: number
+          description: 當月已用（父分類涵蓋子分類，排除 exclude_from_stats 交易）
+        createdAt: { type: integer, format: int64, nullable: true }
+        updatedAt: { type: integer, format: int64, nullable: true }
+
+    V1Recurring:
+      type: object
+      required: [id, type, amount, frequency, startDate, isActive]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [income, expense] }
+        amount: { type: number, description: TWD 等值金額 }
+        categoryId: { type: string, nullable: true }
+        accountId: { type: string, nullable: true }
+        frequency: { type: string, enum: [daily, weekly, monthly, yearly] }
+        startDate: { type: string, description: YYYY-MM-DD }
+        note: { type: string }
+        isActive: { type: boolean }
+        lastGenerated: { type: string, nullable: true }
+        currency: { type: string }
+        fxRate: { type: string }
+        fxFee: { type: number }
+        excludeFromStats: { type: boolean }
+        includeInStats: { type: boolean }
+        needsAttention: { type: boolean }
+        nextDate: { type: string, nullable: true, description: 下次產生日期 }
+        updatedAt: { type: integer, format: int64, nullable: true }
+
+    V1StatsCategoryNode:
+      type: object
+      required: [name, total]
+      properties:
+        categoryId: { type: string, nullable: true }
+        name: { type: string }
+        color: { type: string }
+        parentId: { type: string }
+        parentName: { type: string }
+        parentColor: { type: string }
+        total: { type: number }
+        isOtherGroup: { type: boolean }
+
+    V1StatsSummary:
+      type: object
+      required: [periodStart, periodEnd, income, expense, netTotal]
+      properties:
+        periodStart: { type: string, description: YYYY-MM-DD }
+        periodEnd: { type: string, description: YYYY-MM-DD }
+        income:
+          type: object
+          required: [total, categoryBreakdown]
+          properties:
+            total: { type: number }
+            categoryBreakdown:
+              type: array
+              items: { $ref: "#/components/schemas/V1StatsCategoryNode" }
+        expense:
+          type: object
+          required: [total, categoryBreakdown]
+          properties:
+            total: { type: number }
+            categoryBreakdown:
+              type: array
+              items: { $ref: "#/components/schemas/V1StatsCategoryNode" }
+        netTotal: { type: number, description: 收入總額減支出總額（TWD 等值，排除 exclude_from_stats） }
+
+    V1Ledger:
+      type: object
+      required: [id, name, isShared, isPersonal, role]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        isShared: { type: boolean }
+        isPersonal: { type: boolean }
+        role: { type: string, enum: [owner, editor, viewer] }
+        memberCount: { type: integer }
+        createdAt: { type: integer, format: int64 }
+
+    V1Me:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          type: object
+          required: [id, email]
+          properties:
+            id: { type: string }
+            email: { type: string }
+            displayName: { type: string, nullable: true }
+            timezone: { type: string }
+        token:
+          type: object
+          required: [id, name, scopes]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            scopes:
+              type: array
+              items:
+                type: string
+                enum: [transactions:read, transactions:write, accounts:read, accounts:write, categories:read, categories:write, webhooks:manage]
+
+    V1WebhookSubscription:
+      type: object
+      required: [id, url, events, active, secretPrefix]
+      properties:
+        id: { type: string }
+        url: { type: string, description: 公開 HTTPS 目標網址（SSRF 防護） }
+        events:
+          type: array
+          items: { type: string, enum: [transaction.created, transaction.updated, transaction.deleted] }
+        active: { type: boolean }
+        secretPrefix: { type: string, description: 簽章密鑰前綴（明文僅建立時回傳一次） }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastSuccessAt: { type: string, format: date-time, nullable: true }
+        lastFailureAt: { type: string, format: date-time, nullable: true }
+
+    V1WebhookInput:
+      type: object
+      properties:
+        url: { type: string, description: 必須為公開 HTTPS，不得指向本機或內部網路 }
+        events:
+          type: array
+          items: { type: string, enum: [transaction.created, transaction.updated, transaction.deleted] }
+          description: 省略時訂閱全部事件
+        active: { type: boolean, description: 僅 PATCH }
+      examples:
+        - url: https://example.com/hooks/assetpilot
+          events: [transaction.created, transaction.deleted]
+
+    V1WebhookDelivery:
+      type: object
+      required: [id, subscriptionId, eventType, status, attempts]
+      properties:
+        id: { type: string }
+        subscriptionId: { type: string }
+        eventType: { type: string }
+        status: { type: string, enum: [pending, success, failed] }
+        attempts: { type: integer }
+        lastStatusCode: { type: integer, nullable: true }
+        lastError: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        deliveredAt: { type: string, format: date-time, nullable: true }
 
   # 公開 API 的共用錯誤回應（400/401/403/404/429）
   responses:
@@ -4297,7 +4511,7 @@ paths:
                 required: [account]
                 properties:
                   account:
-                    $ref: "#/components/schemas/V1Account"
+                    $ref: "#/components/schemas/V1AccountWriteResult"
         "400":
           $ref: "#/components/responses/V1ValidationError"
         "401":
@@ -4342,6 +4556,734 @@ paths:
           $ref: "#/components/responses/V1NotFound"
         "429":
           $ref: "#/components/responses/V1RateLimited"
+
+    post:
+      operationId: createV1Category
+      tags: [PublicApi]
+      summary: 新增分類（需 scope：categories:write）
+      description: |
+        父子層級／類型／同層重複名稱規則與站內新增分類一致。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1CategoryInput"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    $ref: "#/components/schemas/V1Category"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/accounts/{id}:
+    patch:
+      operationId: updateV1Account
+      tags: [PublicApi]
+      summary: 更新帳戶（需 scope：accounts:write）
+      description: |
+        部分更新，未提供欄位沿用現值，與站內更新帳戶共用驗證核心。
+        僅信用卡可停用（isActive=false）；已有交易時變更幣別回 422 CurrencyLocked；
+        expectedUpdatedAt 為樂觀鎖（不符回 409）。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1AccountInput"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account]
+                properties:
+                  account:
+                    $ref: "#/components/schemas/V1AccountWriteResult"
+        "409":
+          $ref: "#/components/responses/V1ValidationError"
+        "422":
+          description: 幣別鎖定（code：CurrencyLocked）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ErrorResponse"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+    delete:
+      operationId: deleteV1Account
+      tags: [PublicApi]
+      summary: 刪除帳戶（需 scope：accounts:write）
+      description: |
+        至少保留一個帳戶；已有交易引用回 422 AccountInUse（須先處理交易）；
+        刪除時解除其他信用卡對此帳戶的扣款連結。expectedUpdatedAt 可放 body 或
+        expected_updated_at query（樂觀鎖）。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: expected_updated_at
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        "422":
+          description: 帳戶仍有交易引用（code：AccountInUse）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ErrorResponse"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/categories/{id}:
+    patch:
+      operationId: updateV1Category
+      tags: [PublicApi]
+      summary: 更新分類（需 scope：categories:write）
+      description: |
+        部分更新，未提供欄位沿用現值；父子層級／類型／同層重複名稱規則與站內一致。
+        已有子分類者不可再掛到父分類下。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1CategoryInput"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    $ref: "#/components/schemas/V1Category"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+    delete:
+      operationId: deleteV1Category
+      tags: [PublicApi]
+      summary: 刪除分類（需 scope：categories:write）
+      description: |
+        自身或子分類已有交易紀錄時回 400 拒絕；無交易時連同子分類一併刪除，
+        deletedIds 為實際刪除的分類 id。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, deletedIds]
+                properties:
+                  ok: { type: boolean }
+                  deletedIds:
+                    type: array
+                    items: { type: string }
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/tags:
+    get:
+      operationId: getV1Tags
+      tags: [PublicApi]
+      summary: 查詢標籤清單（需 scope：transactions:read）
+      description: 標籤無專屬 scope，讀取沿用 transactions:read。含 usageCount。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      responses:
+        "200":
+          description: 標籤清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tags]
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/V1Tag"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+    post:
+      operationId: createV1Tag
+      tags: [PublicApi]
+      summary: 新增標籤（需 scope：transactions:write）
+      description: 名稱帳本內唯一，重複回 409 TagNameDuplicate。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1TagInput"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tag]
+                properties:
+                  tag:
+                    $ref: "#/components/schemas/V1Tag"
+        "409":
+          description: 標籤名稱已存在（code：TagNameDuplicate）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ErrorResponse"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/tags/{id}:
+    patch:
+      operationId: updateV1Tag
+      tags: [PublicApi]
+      summary: 更新標籤（需 scope：transactions:write）
+      description: 部分更新（name／color／isActive）。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1TagInput"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tag]
+                properties:
+                  tag:
+                    $ref: "#/components/schemas/V1Tag"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+    delete:
+      operationId: deleteV1Tag
+      tags: [PublicApi]
+      summary: 刪除標籤（需 scope：transactions:write）
+      description: 僅移除交易關聯，不影響交易本身；unlinked 為移除的關聯數。viewer 帳本回 403。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, unlinked]
+                properties:
+                  ok: { type: boolean }
+                  unlinked: { type: integer }
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/budgets:
+    get:
+      operationId: getV1Budgets
+      tags: [PublicApi]
+      summary: 查詢預算清單（唯讀，需 scope：transactions:read）
+      description: 含當月已用金額 used，口徑與站內預算一致；yearMonth 省略時回全部月份。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: yearMonth
+          in: query
+          description: YYYY-MM
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+      responses:
+        "200":
+          description: 預算清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [budgets]
+                properties:
+                  budgets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/V1Budget"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/recurring:
+    get:
+      operationId: getV1Recurring
+      tags: [PublicApi]
+      summary: 查詢固定收支清單（唯讀，需 scope：transactions:read）
+      description: 含 nextDate 下次產生日期，欄位與站內固定收支一致。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      responses:
+        "200":
+          description: 固定收支清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recurring]
+                properties:
+                  recurring:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/V1Recurring"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/stats/summary:
+    get:
+      operationId: getV1StatsSummary
+      tags: [PublicApi]
+      summary: 統計摘要（需 scope：transactions:read）
+      description: |
+        期間收支總額與分類彙總，沿用站內報表統計核心（TWD 等值、
+        排除 exclude_from_stats）。from／to 省略時為當月；from 晚於 to 回 400。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: from
+          in: query
+          description: 起始日（含）YYYY-MM-DD
+          schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+        - name: to
+          in: query
+          description: 結束日（含）YYYY-MM-DD
+          schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+      responses:
+        "200":
+          description: 統計摘要
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1StatsSummary"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/ledgers:
+    get:
+      operationId: getV1Ledgers
+      tags: [PublicApi]
+      summary: 查詢可存取帳本清單（任一有效 Token）
+      description: 回傳 Token 所屬使用者可存取的帳本與角色，供選擇 ledgerId。
+      security:
+        - apiToken: []
+      responses:
+        "200":
+          description: 帳本清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ledgers]
+                properties:
+                  ledgers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/V1Ledger"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/me:
+    get:
+      operationId: getV1Me
+      tags: [PublicApi]
+      summary: 查詢 Token 對應使用者（任一有效 Token）
+      description: 基本資料與此 Token 的 scopes，不含敏感欄位。
+      security:
+        - apiToken: []
+      responses:
+        "200":
+          description: 使用者與 Token 資訊
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1Me"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/webhooks:
+    get:
+      operationId: getV1Webhooks
+      tags: [PublicApi]
+      summary: 查詢 Webhook 訂閱清單（需 scope：webhooks:manage）
+      description: 僅回 secretPrefix，簽章密鑰明文不外洩。訂閱屬 Token 本人，不接受 ledgerId。
+      security:
+        - apiToken: []
+      responses:
+        "200":
+          description: 訂閱清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscriptions]
+                properties:
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/V1WebhookSubscription"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+    post:
+      operationId: createV1Webhook
+      tags: [PublicApi]
+      summary: 新增 Webhook 訂閱（需 scope：webhooks:manage）
+      description: |
+        目標須為公開 HTTPS（SSRF 防護，不得指向本機或內部網路）。
+        簽章密鑰 secret 僅在此回應出現一次，之後無法再取得。
+      security:
+        - apiToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1WebhookInput"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription, secret]
+                properties:
+                  subscription:
+                    $ref: "#/components/schemas/V1WebhookSubscription"
+                  secret:
+                    type: string
+                    description: 簽章密鑰（whsec_…），僅建立時回傳一次
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/webhooks/deliveries:
+    get:
+      operationId: getV1WebhookDeliveries
+      tags: [PublicApi]
+      summary: 查詢 Webhook 投遞紀錄（需 scope：webhooks:manage）
+      description: 可依 subscriptionId 過濾，預設最近 50 筆、上限 200 筆；不回 payload。
+      security:
+        - apiToken: []
+      parameters:
+        - name: subscriptionId
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: 投遞紀錄
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deliveries]
+                properties:
+                  deliveries:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/V1WebhookDelivery"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
+  /api/v1/webhooks/{id}:
+    patch:
+      operationId: updateV1Webhook
+      tags: [PublicApi]
+      summary: 更新 Webhook 訂閱（需 scope：webhooks:manage）
+      description: 部分更新（url／events／active）；回應不含簽章密鑰。
+      security:
+        - apiToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1WebhookInput"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription]
+                properties:
+                  subscription:
+                    $ref: "#/components/schemas/V1WebhookSubscription"
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+    delete:
+      operationId: deleteV1Webhook
+      tags: [PublicApi]
+      summary: 刪除 Webhook 訂閱（需 scope：webhooks:manage）
+      description: 連同投遞紀錄一併刪除，無法復原。
+      security:
+        - apiToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        "400":
+          $ref: "#/components/responses/V1ValidationError"
+        "401":
+          $ref: "#/components/responses/V1Unauthorized"
+        "403":
+          $ref: "#/components/responses/V1Forbidden"
+        "404":
+          $ref: "#/components/responses/V1NotFound"
+        "413":
+          $ref: "#/components/responses/V1ValidationError"
+        "429":
+          $ref: "#/components/responses/V1RateLimited"
+
 
   # ── 管理員 / 系統 / 資料庫備份（不經過 Cloudflare，不納入 API Shield） ──
   # /api/admin/*        — 管理員設定、使用者管理、登入紀錄、憑證管理

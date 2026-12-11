@@ -2,12 +2,12 @@
 import { withLedgerWriteAudit } from '../../../lib/ledgerContext';
 import { NextResponse } from 'next/server';
 import { requireAuth } from '../../../lib/apiHelpers';
-import { getDB, queryAll, queryOne, saveDB } from '../../../lib/db';
+import { getDB, queryOne, saveDB } from '../../../lib/db';
 import { normalizeCurrency, convertToTwd, normalizeDate, resolveOverseasFee } from '../../../lib/accountHelpers';
 import { uid } from '../../../lib/userDefaults';
 import { getRecurringSuggestions, isSmartAssistEnabled } from '../../../lib/smartAssist';
 import { todayInUserTz, isValidIsoDate } from '../../../lib/userTime';
-import { getNextRecurringDate } from '../../../lib/recurringHelpers';
+import { listRecurring } from '../../../lib/recurringQuery';
 
 const VALID_RECURRING_FREQ = new Set(['daily', 'weekly', 'monthly', 'yearly']);
 const VALID_RECURRING_TYPE = new Set(['income', 'expense']);
@@ -22,33 +22,8 @@ export async function GET(request) {
   const auth = await requireAuth(request);
   if (auth instanceof NextResponse) return auth;
 
-  const rows = queryAll('SELECT * FROM recurring WHERE user_id = ? ORDER BY start_date DESC', [auth.userId]);
-  return NextResponse.json(rows.map(r => {
-    const nextDate = r.last_generated
-      ? getNextRecurringDate(r.last_generated, r.frequency)
-      : r.start_date;
-    const excludeFromStats = !!r.exclude_from_stats;
-    return {
-      id: r.id,
-      type: r.type,
-      amount: r.amount,
-      categoryId: r.category_id,
-      accountId: r.account_id,
-      frequency: r.frequency,
-      startDate: r.start_date,
-      note: r.note || '',
-      isActive: !!r.is_active,
-      lastGenerated: r.last_generated,
-      currency: r.currency || 'TWD',
-      fxRate: String(r.fx_rate != null ? r.fx_rate : '1'),
-      fxFee: Number(r.fx_fee) || 0,
-      excludeFromStats,
-      includeInStats: !excludeFromStats,
-      needsAttention: !!r.needs_attention,
-      nextDate,
-      updatedAt: r.updated_at,
-    };
-  }));
+  // 與公開 API GET /api/v1/recurring 共用查詢核心（lib/recurringQuery.ts）。
+  return NextResponse.json(listRecurring(auth.userId));
 }
 
 async function handlePOST(request) {

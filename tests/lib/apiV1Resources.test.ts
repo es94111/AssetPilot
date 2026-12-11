@@ -25,6 +25,20 @@ if (!DB_URL) {
   const categorySuggestionsRoute = await import('../../app/api/v1/transactions/category-suggestions/route.ts');
   const transactionCategoryRoute = await import('../../app/api/v1/transactions/[id]/category/route.ts');
   const transactionRoute = await import('../../app/api/v1/transactions/[id]/route.ts');
+  const categoryRoute = await import('../../app/api/v1/categories/[id]/route.ts');
+  const accountRoute = await import('../../app/api/v1/accounts/[id]/route.ts');
+  const tagsRoute = await import('../../app/api/v1/tags/route.ts');
+  const tagRoute = await import('../../app/api/v1/tags/[id]/route.ts');
+  const budgetsRoute = await import('../../app/api/v1/budgets/route.ts');
+  const recurringRoute = await import('../../app/api/v1/recurring/route.ts');
+  const statsRoute = await import('../../app/api/v1/stats/summary/route.ts');
+  const ledgersRoute = await import('../../app/api/v1/ledgers/route.ts');
+  const meRoute = await import('../../app/api/v1/me/route.ts');
+  const webhooksRoute = await import('../../app/api/v1/webhooks/route.ts');
+  const webhookRoute = await import('../../app/api/v1/webhooks/[id]/route.ts');
+  const deliveriesRoute = await import('../../app/api/v1/webhooks/deliveries/route.ts');
+  process.env.API_TOKEN_ENCRYPTION_KEY =
+    process.env.API_TOKEN_ENCRYPTION_KEY || '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 
   await initDB();
   beforeEach(() => _resetApiRateLimitsForTests());
@@ -37,6 +51,12 @@ if (!DB_URL) {
   }
 
   function cleanupUser(userId: string): void {
+    getDB().run('DELETE FROM webhook_deliveries WHERE user_id = ?', [userId]);
+    getDB().run('DELETE FROM webhook_subscriptions WHERE user_id = ?', [userId]);
+    getDB().run('DELETE FROM transaction_tag_links WHERE user_id = ?', [userId]);
+    getDB().run('DELETE FROM transaction_tags WHERE user_id = ?', [userId]);
+    getDB().run('DELETE FROM budgets WHERE user_id = ?', [userId]);
+    getDB().run('DELETE FROM recurring WHERE user_id = ?', [userId]);
     getDB().run('DELETE FROM transactions WHERE user_id = ?', [userId]);
     getDB().run('DELETE FROM accounts WHERE user_id = ?', [userId]);
     getDB().run('DELETE FROM categories WHERE user_id = ?', [userId]);
@@ -920,6 +940,474 @@ if (!DB_URL) {
       assert.equal(outsiderPatch.status, 404);
       // 未指定帳本時 viewer 讀自己的個人帳本，看不到共享交易
       assert.equal((await getOne(viewerToken)).status, 404, '帳本隔離');
+    } finally {
+      cleanupUser(owner);
+      cleanupUser(viewer);
+      cleanupUser(outsider);
+    }
+  });
+
+  test('分類 CRUD v1：建立父子、部分更新、刪除保護與 scope 403', async () => {
+    const userId = 'test_v1catcrud_' + uid();
+    const otherId = 'test_v1catcrud_other_' + uid();
+    createTestUser(userId);
+    createTestUser(otherId);
+    try {
+      const token = createApiToken(userId, '分類寫入', ['categories:read', 'categories:write']).token;
+      const readOnly = createApiToken(userId, '分類唯讀', ['categories:read']).token;
+      const ip = '198.51.100.51';
+      const post = (body: unknown, authToken = token) =>
+        categoriesRoute.POST(buildRequest('/api/v1/categories', { token: authToken, ip, body }));
+
+      assert.equal((await post({ name: '餐飲', type: 'expense', color: '#112233' }, readOnly)).status, 403);
+      const parentRes = await post({ name: '餐飲', type: 'expense', color: '#112233' });
+      assert.equal(parentRes.status, 201);
+      const parent = (await parentRes.json()).category;
+      assert.equal(parent.parentId, null);
+      assert.equal(parent.isDefault, false);
+
+      const childRes = await post({ name: '午餐', type: 'expense', color: '#445566', parentId: parent.id });
+      assert.equal(childRes.status, 201);
+      const child = (await childRes.json()).category;
+      assert.equal(child.parentId, parent.id);
+
+      // 站內語意：同層重複、子分類下再建子分類、類型不一致皆 400
+      assert.equal((await post({ name: '午餐', type: 'expense', color: '#445566', parentId: parent.id })).status, 400);
+      assert.equal((await post({ name: '孫', type: 'expense', color: '#445566', parentId: child.id })).status, 400);
+      assert.equal((await post({ name: '薪資', type: 'income', color: '#445566', parentId: parent.id })).status, 400);
+      assert.equal((await post({ name: '壞顏色', type: 'expense', color: 'red' })).status, 400);
+
+      // PATCH 部分更新：只改名稱，其餘沿用
+      const patched = await categoryRoute.PATCH(
+        buildRequest('/api/v1/categories/' + child.id, { token, ip, method: 'PATCH', body: { name: '晚餐' } }),
+        { params: Promise.resolve({ id: child.id }) },
+      );
+      assert.equal(patched.status, 200);
+      const patchedBody = (await patched.json()).category;
+      assert.equal(patchedBody.name, '晚餐');
+      assert.equal(patchedBody.color, '#445566');
+      assert.equal(patchedBody.parentId, parent.id);
+
+      // 已有子分類者不可掛到其他父分類下
+      const otherParent = (await (await post({ name: '交通', type: 'expense', color: '#778899' })).json()).category;
+      const reparent = await categoryRoute.PATCH(
+        buildRequest('/api/v1/categories/' + parent.id, { token, ip, method: 'PATCH', body: { parentId: otherParent.id } }),
+        { params: Promise.resolve({ id: parent.id }) },
+      );
+      assert.equal(reparent.status, 400);
+
+      // 跨使用者分類不可見（404）
+      const stranger = createApiToken(otherId, '他人', ['categories:write']).token;
+      const strangerPatch = await categoryRoute.PATCH(
+        buildRequest('/api/v1/categories/' + child.id, { token: stranger, ip, method: 'PATCH', body: { name: '竄改' } }),
+        { params: Promise.resolve({ id: child.id }) },
+      );
+      assert.equal(strangerPatch.status, 404);
+
+      // 有交易的分類不可刪除；移除交易後父分類連同子分類刪除
+      getDB().run(
+        'INSERT INTO transactions (id, user_id, type, amount, date, category_id, note) VALUES (?,?,?,?,?,?,?)',
+        [uid(), userId, 'expense', 100, '2026-11-20', child.id, '午餐'],
+      );
+      const blocked = await categoryRoute.DELETE(
+        buildRequest('/api/v1/categories/' + parent.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: parent.id }) },
+      );
+      assert.equal(blocked.status, 400);
+      getDB().run('DELETE FROM transactions WHERE user_id = ?', [userId]);
+      const deleted = await categoryRoute.DELETE(
+        buildRequest('/api/v1/categories/' + parent.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: parent.id }) },
+      );
+      assert.equal(deleted.status, 200);
+      assert.deepEqual((await deleted.json()).deletedIds.sort(), [parent.id, child.id].sort());
+    } finally {
+      cleanupUser(userId);
+      cleanupUser(otherId);
+    }
+  });
+
+  test('帳戶 PATCH/DELETE v1：信用卡停用、幣別鎖定、刪除保護與 scope 403', async () => {
+    const userId = 'test_v1accpatch_' + uid();
+    createTestUser(userId);
+    try {
+      const token = createApiToken(userId, '帳戶寫入', ['accounts:read', 'accounts:write']).token;
+      const readOnly = createApiToken(userId, '帳戶唯讀', ['accounts:read']).token;
+      const ip = '198.51.100.52';
+      const create = async (body: unknown) =>
+        (await (await accountsRoute.POST(buildRequest('/api/v1/accounts', { token, ip, body }))).json()).account;
+      const bank = await create({ name: '銀行', category: 'bank', initialBalance: 1000 });
+      const card = await create({ name: '信用卡', category: 'credit_card', linkedBankId: bank.id, statementClosingDay: 25 });
+
+      const patch = (id: string, body: unknown, authToken = token) =>
+        accountRoute.PATCH(buildRequest('/api/v1/accounts/' + id, { token: authToken, ip, method: 'PATCH', body }),
+          { params: Promise.resolve({ id }) });
+      assert.equal((await patch(card.id, { name: '改名' }, readOnly)).status, 403);
+
+      const disabled = await patch(card.id, { isActive: false });
+      assert.equal(disabled.status, 200);
+      const disabledBody = (await disabled.json()).account;
+      assert.equal(disabledBody.isActive, false);
+      assert.equal(disabledBody.name, '信用卡', '未提供欄位沿用現值');
+      assert.equal(disabledBody.linkedBankId, bank.id);
+
+      // 非信用卡不可停用（站內語意：強制啟用）
+      const bankPatch = await patch(bank.id, { isActive: false, initialBalance: 2000 });
+      assert.equal((await bankPatch.json()).account.isActive, true);
+
+      // 有交易時不可變更幣別、不可刪除
+      getDB().run(
+        'INSERT INTO transactions (id, user_id, type, amount, date, account_id, note) VALUES (?,?,?,?,?,?,?)',
+        [uid(), userId, 'expense', 100, '2026-11-20', bank.id, '支出'],
+      );
+      const currencyLocked = await patch(bank.id, { currency: 'USD' });
+      assert.equal(currencyLocked.status, 422);
+      assert.equal((await currencyLocked.json()).code, 'CurrencyLocked');
+      const deleteBlocked = await accountRoute.DELETE(
+        buildRequest('/api/v1/accounts/' + bank.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: bank.id }) },
+      );
+      assert.equal(deleteBlocked.status, 422);
+      assert.equal((await deleteBlocked.json()).code, 'AccountInUse');
+
+      // 刪除銀行帳戶後信用卡扣款連結解除
+      getDB().run('DELETE FROM transactions WHERE user_id = ?', [userId]);
+      const deleted = await accountRoute.DELETE(
+        buildRequest('/api/v1/accounts/' + bank.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: bank.id }) },
+      );
+      assert.equal(deleted.status, 200);
+      const list = await (await accountsRoute.GET(buildRequest('/api/v1/accounts', { token, ip }))).json();
+      assert.equal(list.accounts.length, 1);
+      assert.equal(list.accounts[0].linkedBankId, null);
+
+      // 至少保留一個帳戶
+      const lastDelete = await accountRoute.DELETE(
+        buildRequest('/api/v1/accounts/' + card.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: card.id }) },
+      );
+      assert.equal(lastDelete.status, 400);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('標籤 v1：CRUD、重複名稱 409、刪除僅移除關聯、scope 403', async () => {
+    const userId = 'test_v1tags_' + uid();
+    createTestUser(userId);
+    try {
+      const token = createApiToken(userId, '交易讀寫', ['transactions:read', 'transactions:write']).token;
+      const readOnly = createApiToken(userId, '交易唯讀', ['transactions:read']).token;
+      const noScope = createApiToken(userId, '無交易權限', ['accounts:read']).token;
+      const ip = '198.51.100.53';
+
+      assert.equal((await tagsRoute.GET(buildRequest('/api/v1/tags', { token: noScope, ip }))).status, 403);
+      assert.equal((await tagsRoute.POST(buildRequest('/api/v1/tags', {
+        token: readOnly, ip, body: { name: '出差' },
+      }))).status, 403);
+
+      const created = await tagsRoute.POST(buildRequest('/api/v1/tags', {
+        token, ip, body: { name: '出差', color: '#123456' },
+      }));
+      assert.equal(created.status, 201);
+      const tag = (await created.json()).tag;
+      assert.equal(tag.isActive, true);
+
+      const duplicate = await tagsRoute.POST(buildRequest('/api/v1/tags', {
+        token, ip, body: { name: '出差' },
+      }));
+      assert.equal(duplicate.status, 409);
+
+      const list = await (await tagsRoute.GET(buildRequest('/api/v1/tags', { token: readOnly, ip }))).json();
+      assert.equal(list.tags.length, 1);
+      assert.equal(list.tags[0].usageCount, 0);
+
+      const patched = await tagRoute.PATCH(
+        buildRequest('/api/v1/tags/' + tag.id, { token, ip, method: 'PATCH', body: { isActive: false } }),
+        { params: Promise.resolve({ id: tag.id }) },
+      );
+      assert.equal(patched.status, 200);
+      assert.equal((await patched.json()).tag.isActive, false);
+
+      const deleted = await tagRoute.DELETE(
+        buildRequest('/api/v1/tags/' + tag.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: tag.id }) },
+      );
+      assert.equal(deleted.status, 200);
+      assert.equal((await deleted.json()).unlinked, 0);
+      const missing = await tagRoute.DELETE(
+        buildRequest('/api/v1/tags/' + tag.id, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: tag.id }) },
+      );
+      assert.equal(missing.status, 404);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('預算／固定收支／統計摘要 v1：唯讀、口徑與帳本隔離', async () => {
+    const userId = 'test_v1stats_' + uid();
+    const otherId = 'test_v1stats_other_' + uid();
+    createTestUser(userId);
+    createTestUser(otherId);
+    try {
+      const token = createApiToken(userId, '交易讀取', ['transactions:read']).token;
+      const noScope = createApiToken(userId, '無權限', ['accounts:read']).token;
+      const ip = '198.51.100.54';
+      const parent = uid();
+      const child = uid();
+      getDB().run('INSERT INTO categories (id, user_id, name, type, color, parent_id) VALUES (?,?,?,?,?,?)',
+        [parent, userId, '餐飲', 'expense', '#112233', '']);
+      getDB().run('INSERT INTO categories (id, user_id, name, type, color, parent_id) VALUES (?,?,?,?,?,?)',
+        [child, userId, '午餐', 'expense', '#445566', parent]);
+      const tx = (type: string, amount: number, categoryId: string | null, exclude = 0) =>
+        getDB().run(
+          'INSERT INTO transactions (id, user_id, type, amount, twd_amount, date, category_id, note, exclude_from_stats) VALUES (?,?,?,?,?,?,?,?,?)',
+          [uid(), userId, type, amount, amount, '2026-11-15', categoryId, '', exclude],
+        );
+      tx('expense', 300, child);
+      tx('expense', 999, child, 1);
+      tx('income', 5000, null);
+      getDB().run(
+        'INSERT INTO budgets (id, user_id, category_id, amount, year_month, created_at, updated_at) VALUES (?,?,?,?,?,?,?)',
+        [uid(), userId, parent, 1000, '2026-11', Date.now(), Date.now()],
+      );
+      getDB().run(
+        `INSERT INTO recurring (id, user_id, type, amount, category_id, account_id, frequency, start_date, note, is_active, last_generated, currency, fx_rate, fx_fee, exclude_from_stats, needs_attention, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,1,NULL,'TWD','1',0,0,0,?)`,
+        [uid(), userId, 'expense', 500, child, null, 'monthly', '2026-11-01', '房租', Date.now()],
+      );
+
+      assert.equal((await budgetsRoute.GET(buildRequest('/api/v1/budgets', { token: noScope, ip }))).status, 403);
+      const budgets = await (await budgetsRoute.GET(buildRequest('/api/v1/budgets?yearMonth=2026-11', { token, ip }))).json();
+      assert.equal(budgets.budgets.length, 1);
+      assert.equal(Number(budgets.budgets[0].used), 300, '父分類預算涵蓋子分類且排除 exclude_from_stats');
+      assert.equal((await budgetsRoute.GET(buildRequest('/api/v1/budgets?yearMonth=2026-13', { token, ip }))).status, 400);
+
+      const recurring = await (await recurringRoute.GET(buildRequest('/api/v1/recurring', { token, ip }))).json();
+      assert.equal(recurring.recurring.length, 1);
+      assert.equal(recurring.recurring[0].note, '房租');
+      assert.equal(recurring.recurring[0].nextDate, '2026-11-01');
+
+      const stats = await (await statsRoute.GET(
+        buildRequest('/api/v1/stats/summary?from=2026-11-01&to=2026-11-30', { token, ip }),
+      )).json();
+      assert.equal(stats.periodStart, '2026-11-01');
+      assert.equal(stats.expense.total, 300);
+      assert.equal(stats.income.total, 5000);
+      assert.equal(stats.netTotal, 4700);
+      assert.ok(stats.expense.categoryBreakdown.some((n: { total: number }) => n.total === 300));
+      assert.equal((await statsRoute.GET(
+        buildRequest('/api/v1/stats/summary?from=2026-12-01&to=2026-11-01', { token, ip }),
+      )).status, 400);
+      assert.equal((await statsRoute.GET(
+        buildRequest('/api/v1/stats/summary?from=not-a-date', { token, ip }),
+      )).status, 400);
+
+      // 個人帳本省略期間時以使用者時區決定當月（非帳本預設 Asia/Taipei）
+      getDB().run("UPDATE users SET timezone = 'Pacific/Kiritimati' WHERE id = ?", [userId]);
+      const tzStats = await (await statsRoute.GET(
+        buildRequest('/api/v1/stats/summary', { token, ip }),
+      )).json();
+      const expectedMonth = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Pacific/Kiritimati', year: 'numeric', month: '2-digit',
+      }).format(new Date());
+      assert.equal(tzStats.periodStart, `${expectedMonth}-01`);
+
+      // 帳本隔離：他人 token 看不到本人的預算／統計
+      const otherToken = createApiToken(otherId, '他人', ['transactions:read']).token;
+      const otherBudgets = await (await budgetsRoute.GET(buildRequest('/api/v1/budgets', { token: otherToken, ip }))).json();
+      assert.equal(otherBudgets.budgets.length, 0);
+      const otherStats = await (await statsRoute.GET(
+        buildRequest('/api/v1/stats/summary?from=2026-11-01&to=2026-11-30', { token: otherToken, ip }),
+      )).json();
+      assert.equal(otherStats.expense.total, 0);
+    } finally {
+      cleanupUser(userId);
+      cleanupUser(otherId);
+    }
+  });
+
+  test('帳本清單與 /me v1：任一有效 Token、不洩漏敏感欄位', async () => {
+    const userId = 'test_v1me_' + uid();
+    createTestUser(userId);
+    try {
+      const token = createApiToken(userId, '探索', ['accounts:read']).token;
+      const ip = '198.51.100.55';
+      const me = await (await meRoute.GET(buildRequest('/api/v1/me', { token, ip }))).json();
+      assert.equal(me.user.id, userId);
+      assert.equal(me.user.email, `${userId}@test.local`);
+      assert.deepEqual(me.token.scopes, ['accounts:read']);
+      assert.equal('password_hash' in me.user, false);
+      assert.equal('is_admin' in me.user, false);
+      assert.equal((await meRoute.GET(buildRequest('/api/v1/me', { token: null, ip }))).status, 401);
+
+      const ledgers = await (await ledgersRoute.GET(buildRequest('/api/v1/ledgers', { token, ip }))).json();
+      assert.ok(ledgers.ledgers.length >= 1);
+      const personal = ledgers.ledgers.find((l: { isPersonal: boolean }) => l.isPersonal);
+      assert.ok(personal);
+      assert.equal(personal.role, 'owner');
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('Webhook 管理 v1：secret 僅建立時回傳、列表不外洩、SSRF 與 scope 403', async () => {
+    const userId = 'test_v1webhook_' + uid();
+    const otherId = 'test_v1webhook_other_' + uid();
+    createTestUser(userId);
+    createTestUser(otherId);
+    try {
+      const token = createApiToken(userId, 'Webhook 管理', ['webhooks:manage']).token;
+      const noScope = createApiToken(userId, '無權限', ['transactions:read']).token;
+      const ip = '198.51.100.56';
+
+      assert.equal((await webhooksRoute.GET(buildRequest('/api/v1/webhooks', { token: noScope, ip }))).status, 403);
+      const ssrf = await webhooksRoute.POST(buildRequest('/api/v1/webhooks', {
+        token, ip, body: { url: 'https://127.0.0.1/hook', events: ['transaction.created'] },
+      }));
+      assert.equal(ssrf.status, 400);
+
+      const created = await webhooksRoute.POST(buildRequest('/api/v1/webhooks', {
+        token, ip, body: { url: 'https://example.com/hooks/assetpilot', events: ['transaction.created'] },
+      }));
+      assert.equal(created.status, 201);
+      const createdBody = await created.json();
+      assert.ok(String(createdBody.secret).startsWith('whsec_'));
+      const subId = createdBody.subscription.id;
+      assert.equal('secret' in createdBody.subscription, false);
+
+      const list = await (await webhooksRoute.GET(buildRequest('/api/v1/webhooks', { token, ip }))).json();
+      assert.equal(list.subscriptions.length, 1);
+      assert.equal(JSON.stringify(list).includes(createdBody.secret), false, '列表不得含 secret 明文');
+      assert.ok(list.subscriptions[0].secretPrefix);
+
+      const patched = await webhookRoute.PATCH(
+        buildRequest('/api/v1/webhooks/' + subId, { token, ip, method: 'PATCH', body: { active: false } }),
+        { params: Promise.resolve({ id: subId }) },
+      );
+      assert.equal(patched.status, 200);
+      assert.equal((await patched.json()).subscription.active, false);
+
+      // 他人訂閱不可見
+      const otherToken = createApiToken(otherId, '他人', ['webhooks:manage']).token;
+      const otherPatch = await webhookRoute.PATCH(
+        buildRequest('/api/v1/webhooks/' + subId, { token: otherToken, ip, method: 'PATCH', body: { active: true } }),
+        { params: Promise.resolve({ id: subId }) },
+      );
+      assert.equal(otherPatch.status, 404);
+
+      const deliveries = await (await deliveriesRoute.GET(
+        buildRequest('/api/v1/webhooks/deliveries', { token, ip }),
+      )).json();
+      assert.deepEqual(deliveries.deliveries, []);
+      assert.equal((await deliveriesRoute.GET(
+        buildRequest('/api/v1/webhooks/deliveries?limit=0', { token, ip }),
+      )).status, 400);
+
+      const deleted = await webhookRoute.DELETE(
+        buildRequest('/api/v1/webhooks/' + subId, { token, ip, method: 'DELETE' }),
+        { params: Promise.resolve({ id: subId }) },
+      );
+      assert.equal(deleted.status, 200);
+      const after = await (await webhooksRoute.GET(buildRequest('/api/v1/webhooks', { token, ip }))).json();
+      assert.equal(after.subscriptions.length, 0);
+    } finally {
+      cleanupUser(userId);
+      cleanupUser(otherId);
+    }
+  });
+
+  test('Token 預設到期 90 天、明示到期沿用、既有無到期 Token 不失效', async () => {
+    const userId = 'test_v1tokenexp_' + uid();
+    createTestUser(userId);
+    try {
+      const before = Date.now();
+      const created = createApiToken(userId, '預設到期', ['transactions:read']);
+      const ninetyDays = 90 * 24 * 60 * 60 * 1000;
+      assert.ok(created.expiresAt >= before + ninetyDays);
+      assert.ok(created.expiresAt <= Date.now() + ninetyDays);
+
+      const explicit = Date.now() + 7 * 24 * 60 * 60 * 1000;
+      const explicitToken = createApiToken(userId, '明示到期', ['transactions:read'], explicit);
+      assert.equal(explicitToken.expiresAt, explicit);
+      assert.throws(
+        () => createApiToken(userId, '過去到期', ['transactions:read'], Date.now() - 1000),
+        /到期時間必須為未來時間/,
+      );
+
+      // 既有無到期（expires_at=0）Token 仍可使用，不回溯強制
+      const legacy = createApiToken(userId, '舊 Token', ['accounts:read']);
+      getDB().run('UPDATE api_tokens SET expires_at = 0 WHERE id = ?', [legacy.id]);
+      const me = await meRoute.GET(buildRequest('/api/v1/me', {
+        token: legacy.token, ip: '198.51.100.57',
+      }));
+      assert.equal(me.status, 200);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('共享帳本新端點防護：viewer 寫入 403、非成員 404、viewer 可讀', async () => {
+    const owner = 'test_v1res_led_owner_' + uid();
+    const viewer = 'test_v1res_led_viewer_' + uid();
+    const outsider = 'test_v1res_led_out_' + uid();
+    createTestUser(owner);
+    createTestUser(viewer);
+    createTestUser(outsider);
+    const ledgerId = 'test_res_ledger_' + uid();
+    try {
+      getDB().run(
+        'INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at) VALUES (?,?,?,?,?,?,?)',
+        [ledgerId, '資源共享帳本', owner, owner, 1, Date.now(), Date.now()],
+      );
+      getDB().run("INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES (?,?,'owner',?)",
+        [ledgerId, owner, Date.now()]);
+      getDB().run("INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES (?,?,'viewer',?)",
+        [ledgerId, viewer, Date.now()]);
+
+      const scopes = ['categories:read', 'categories:write', 'transactions:read', 'transactions:write'];
+      const ownerToken = createApiToken(owner, 'Owner', scopes).token;
+      const viewerToken = createApiToken(viewer, 'Viewer', scopes).token;
+      const outsiderToken = createApiToken(outsider, 'Outsider', scopes).token;
+      const ip = '198.51.100.58';
+
+      const created = await categoriesRoute.POST(buildRequest('/api/v1/categories', {
+        token: ownerToken, ip, ledgerId, body: { name: '共享分類', type: 'expense', color: '#112233' },
+      }));
+      assert.equal(created.status, 201);
+      const categoryId = (await created.json()).category.id;
+
+      const viewerWrite = await categoryRoute.PATCH(
+        buildRequest('/api/v1/categories/' + categoryId, {
+          token: viewerToken, ip, ledgerId, method: 'PATCH', body: { name: '竄改' },
+        }),
+        { params: Promise.resolve({ id: categoryId }) },
+      );
+      assert.equal(viewerWrite.status, 403);
+      const viewerTag = await tagsRoute.POST(buildRequest('/api/v1/tags', {
+        token: viewerToken, ip, ledgerId, body: { name: '共享標籤' },
+      }));
+      assert.equal(viewerTag.status, 403);
+
+      const viewerRead = await budgetsRoute.GET(buildRequest('/api/v1/budgets', {
+        token: viewerToken, ip, ledgerId,
+      }));
+      assert.equal(viewerRead.status, 200);
+      const viewerLedgers = await (await ledgersRoute.GET(buildRequest('/api/v1/ledgers', {
+        token: viewerToken, ip,
+      }))).json();
+      const shared = viewerLedgers.ledgers.find((l: { id: string }) => l.id === ledgerId);
+      assert.equal(shared.role, 'viewer');
+
+      const outsiderRead = await statsRoute.GET(buildRequest('/api/v1/stats/summary', {
+        token: outsiderToken, ip, ledgerId,
+      }));
+      assert.equal(outsiderRead.status, 404);
+      const outsiderWrite = await categoriesRoute.POST(buildRequest('/api/v1/categories', {
+        token: outsiderToken, ip, ledgerId, body: { name: '入侵', type: 'expense', color: '#112233' },
+      }));
+      assert.equal(outsiderWrite.status, 404);
     } finally {
       cleanupUser(owner);
       cleanupUser(viewer);

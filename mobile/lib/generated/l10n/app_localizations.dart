@@ -9314,7 +9314,7 @@ abstract class AppLocalizations {
   /// Web path: settings.apiIntegration.tokenExpiresAtLabel
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'到期時間（選填）'**
+  /// **'到期時間（未填預設 90 天）'**
   String get settingsApiIntegrationTokenExpiresAtLabel;
 
   /// Web path: settings.apiIntegration.tokenScopesLabel
@@ -9496,6 +9496,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'讀取分類'**
   String get settingsApiIntegrationScopeCategoriesRead;
+
+  /// Web path: settings.apiIntegration.scope.categoriesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理分類'**
+  String get settingsApiIntegrationScopeCategoriesWrite;
 
   /// Web path: settings.apiIntegration.scope.webhooksManage
   ///

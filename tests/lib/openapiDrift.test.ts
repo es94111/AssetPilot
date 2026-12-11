@@ -320,6 +320,29 @@ test('引號 $ref key（"$ref": ...）同樣收集並驗證', () => {
   }
 });
 
+test('深層 JSON Pointer $ref（子 schema）可解析、不存在的深層路徑報錯', () => {
+  const yaml =
+    'openapi: "3.2.0"\ninfo:\n  title: T\n  version: "1"\n' +
+    'components:\n  schemas:\n    Ledger:\n      type: object\n      properties:\n        id:\n          type: string\n' +
+    'paths:\n  /api/a:\n    get:\n      operationId: getA\n      responses:\n' +
+    '        "200":\n          description: ok\n          content:\n            application/json:\n' +
+    '              schema: { $ref: "#/components/schemas/Ledger/properties/id" }\n';
+  const fx = makeFixture({ 'a/route.ts': 'export async function GET() {}' }, yaml);
+  const bad = makeFixture(
+    { 'a/route.ts': 'export async function GET() {}' },
+    yaml.replace('properties/id', 'properties/missing'),
+  );
+  try {
+    assert.deepEqual(tool.runCheck({ root: fx.root }).errors, []);
+    const result = tool.runCheck({ root: bad.root });
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /properties\/missing/);
+  } finally {
+    fx.cleanup();
+    bad.cleanup();
+  }
+});
+
 test('CLI：漂移時 exit 1 並列清單、一致時 exit 0', () => {
   const toolPath = path.join(__dirname, '..', '..', 'tools', 'check-openapi-drift.ts');
   const drift = makeFixture(

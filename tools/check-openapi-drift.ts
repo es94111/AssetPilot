@@ -14,7 +14,8 @@
 // 以底線開頭的資料夾（_private）不是路由，整棵略過。
 //
 // 另外檢查：每個文件操作都有 operationId 且不重複、所有內部 $ref
-// （#/components/...）都指向文件中實際存在的定義。
+// 以 JSON Pointer 解析（含 #/components/schemas/Ledger/properties/id
+// 這類深層子 schema），指向不存在的路徑即失敗。
 //
 // 本工具不引入 YAML 相依套件：以 asset_openapi.yaml 現行的區塊式排版
 // （paths 下 2 空格 path、4 空格 method、6 空格 operationId）逐行解析；
@@ -22,8 +23,12 @@
 //
 // 執行：node tools/check-openapi-drift.ts
 // npm 入口：npm run check:openapi
-// 接線：check:i18n 指令鏈尾端執行本檢查，因此本機 npm test 與
-//       i18n-check.yml 的 PR CI（app/**、package.json 變更時觸發）都會跑到。
+// 接線（不改 workflow）：
+//   - check:i18n 指令鏈尾端執行本檢查：本機 npm test 與 i18n-check.yml
+//     的 PR CI（app/**、package.json 變更時觸發）快速回饋。
+//   - build 指令鏈在 next build 前執行本檢查：trivy.yml 對所有 PR
+//     （無 paths 篩選）建置 Docker image 時會跑到，只改
+//     asset_openapi.yaml 的 PR 也被擋下；漂移同時擋下 image 建置。
 // 選項：--root <dir>（預設 repo 根目錄）、--api-dir <dir>、--openapi <file>
 
 'use strict';
@@ -345,7 +350,8 @@ function scanCodeOperations(apiDir: string, root: string): Operation[] {
 
 interface ParsedOpenApi {
   operations: Operation[];
-  /** 文件中實際存在的內部參照目標，例如 #/components/schemas/Ledger */
+  /** 文件中實際存在的 mapping key 路徑（JSON.stringify(segments)），
+   *  供 JSON Pointer 參照解析，例如 ["components","schemas","Ledger","properties","id"] */
   definedRefs: Set<string>;
   /** 所有 $ref 出現處（值與行號） */
   refs: Array<{ ref: string; line: number }>;
@@ -386,12 +392,12 @@ function parseOpenApi(text: string): ParsedOpenApi {
   let section: string | null = null;
   let currentPath: string | null = null;
   let currentOp: Operation | null = null;
-  let componentGroup: string | null = null;
   const seenPaths = new Set<string>();
   let sawPathsSection = false;
   // block scalar（description: | 之類）內容不是結構：記錄其 key 的縮排，
   // 後續縮排更深的行整段略過（含其中的 $ref 字樣）。
   let blockScalarIndent: number | null = null;
+  const keyStack: Array<{ indent: number; key: string }> = [];
 
   lines.forEach((rawLine, index) => {
     const lineNo = index + 1;
@@ -410,28 +416,35 @@ function parseOpenApi(text: string): ParsedOpenApi {
       refs.push({ ref: m[1], line: lineNo });
     }
 
+    // 以縮排維護 mapping key 路徑堆疊，索引所有可被 JSON Pointer
+    // 參照的目標（含 #/components/schemas/Ledger/properties/id 這類
+    // 深層子 schema）。清單項目內的 key 以項目內容縮排計算；
+    // flow-style（{ type: object }）內的子 key 不索引。
+    const keyLine = line.match(
+      /^(\s*)(-\s+)?(?:'([^']+)'|"([^"]+)"|([^:\s][^:]*?)):(?:\s|$)/,
+    );
+    if (keyLine) {
+      const keyIndent = keyLine[1].length + (keyLine[2] ? 2 : 0);
+      const key = (keyLine[3] ?? keyLine[4] ?? keyLine[5]).trim();
+      while (
+        keyStack.length > 0 &&
+        keyStack[keyStack.length - 1].indent >= keyIndent
+      ) {
+        keyStack.pop();
+      }
+      keyStack.push({ indent: keyIndent, key });
+      definedRefs.add(JSON.stringify(keyStack.map((entry) => entry.key)));
+    }
+
     const topLevel = line.match(/^['"]?([A-Za-z][\w-]*)['"]?:\s*$/);
     if (topLevel) {
       section = topLevel[1];
       currentPath = null;
       currentOp = null;
-      componentGroup = null;
       if (section === 'paths') sawPathsSection = true;
       return;
     }
 
-    if (section === 'components') {
-      const group = line.match(/^ {2}['"]?([\w-]+)['"]?:\s*$/);
-      if (group) {
-        componentGroup = group[1];
-        return;
-      }
-      const item = line.match(/^ {4}['"]?([\w.-]+)['"]?:/);
-      if (item && componentGroup) {
-        definedRefs.add(`#/components/${componentGroup}/${item[1]}`);
-      }
-      return;
-    }
 
     if (section !== 'paths') return;
 
@@ -575,10 +588,25 @@ function compareOperations(codeOps: Operation[], parsed: ParsedOpenApi): string[
   }
 
   for (const { ref, line } of parsed.refs) {
-    if (ref.startsWith('#/') && !parsed.definedRefs.has(ref)) {
+    if (ref === '#') continue; // 參照整份文件
+    if (ref.startsWith('#/')) {
+      const segments = ref
+        .slice(2)
+        .split('/')
+        .map((segment) => {
+          let decoded = segment;
+          try {
+            decoded = decodeURIComponent(segment);
+          } catch {
+            // 非法 percent-encoding：保留原文，比對不到即報錯
+          }
+          return decoded.replace(/~1/g, '/').replace(/~0/g, '~');
+        });
+      if (!parsed.definedRefs.has(JSON.stringify(segments))) {
       errors.push(
-        `$ref 無法解析：${ref}（asset_openapi.yaml 第 ${line} 行）指向不存在的定義。修法：補上 components 下的定義，或修正參照名稱。`,
-      );
+        `$ref 無法解析：${ref}（asset_openapi.yaml 第 ${line} 行）指向不存在的定義。修法：補上對應定義，或修正參照路徑。`,
+        );
+      }
     }
   }
   return errors;

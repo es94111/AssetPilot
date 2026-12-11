@@ -18,6 +18,8 @@ import {
   hashApiToken,
   generateWebhookSecret,
   parseApiTokenScopes,
+  resolveApiTokenExpiresAt,
+  DEFAULT_API_TOKEN_TTL_MS,
   hasScope,
   parseWebhookEvents,
   validateWebhookUrl,
@@ -257,4 +259,16 @@ test('isRetryableStatus 只重試 429 與 5xx', () => {
   assert.equal(isRetryableStatus(200), false);
   // 網路錯誤（無狀態碼，以 0 表示）視為可重試
   assert.equal(isRetryableStatus(0), true);
+});
+
+test('resolveApiTokenExpiresAt 未指定預設 90 天、明示沿用、過去時間拒絕', () => {
+  const now = 1_700_000_000_000;
+  assert.equal(DEFAULT_API_TOKEN_TTL_MS, 90 * 24 * 60 * 60 * 1000);
+  assert.equal(resolveApiTokenExpiresAt(0, now), now + DEFAULT_API_TOKEN_TTL_MS);
+  assert.equal(resolveApiTokenExpiresAt(null, now), now + DEFAULT_API_TOKEN_TTL_MS);
+  assert.equal(resolveApiTokenExpiresAt(undefined, now), now + DEFAULT_API_TOKEN_TTL_MS);
+  assert.equal(resolveApiTokenExpiresAt(now + 1000, now), now + 1000);
+  assert.throws(() => resolveApiTokenExpiresAt(now, now), ApiTokenError);
+  assert.throws(() => resolveApiTokenExpiresAt(now - 1, now), ApiTokenError);
+  assert.ok(API_TOKEN_SCOPES.includes('categories:write'));
 });

@@ -135,7 +135,9 @@ export async function readJsonBody<T = Record<string, unknown>>(
  */
 export function requireApiToken(
   request: { headers: { get(name: string): string | null } },
-  requiredScope: ApiTokenScope,
+  // null = 任一有效 Token 皆可（/api/v1/me、/api/v1/ledgers 探索端點：
+  // 只回傳 Token 本人資料／可存取帳本清單，不需特定 scope）。
+  requiredScope: ApiTokenScope | null,
 ): VerifyApiTokenResult | NextResponse {
   // per-IP 先行：擋權杖暴力猜測與單一來源洪水（限流回應不揭露權杖狀態）。
   // SAFETY: 呼叫端只保證 `headers.get(name)`；requestIp 的 getHeader 只使用此能力。
@@ -157,7 +159,7 @@ export function requireApiToken(
   }
 
   try {
-    requireApiTokenScope(verified, requiredScope);
+    if (requiredScope !== null) requireApiTokenScope(verified, requiredScope);
   } catch {
     return NextResponse.json(
       { error: `此 API Token 缺少必要權限範圍：${requiredScope}`, code: 'InsufficientScope' },
@@ -166,7 +168,7 @@ export function requireApiToken(
   }
 
   // per-Token 限流：辨識失控的自動化；讀寫分額度（寫入較嚴）。
-  const tokenDecision = checkTokenRateLimit(verified.tokenId, requiredScope);
+  const tokenDecision = checkTokenRateLimit(verified.tokenId, requiredScope ?? 'transactions:read');
   if (!tokenDecision.allowed) return rateLimited(tokenDecision);
 
   // 只使用 API Token 的用戶端不會經過 Cookie 認證路徑，若不在這裡觸發，

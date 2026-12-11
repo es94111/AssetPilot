@@ -7,6 +7,7 @@ import {
   API_TOKEN_SCOPE_OPTIONS,
   WEBHOOK_EVENT_OPTIONS,
   defaultApiTokenScopes,
+  defaultTokenExpiresAtInputValue,
   defaultWebhookEvents,
   toggleOption,
   intersectKnown,
@@ -126,4 +127,9 @@ test('intersectKnown 過濾未知值並依 canonical 順序排列', () => {
   assert.deepEqual(intersectKnown(['nope'], EVENTS), []);
   // 重複值不重複輸出
   assert.deepEqual(intersectKnown(['transaction.created', 'transaction.created'], EVENTS), ['transaction.created']);
+});
+
+test('defaultTokenExpiresAtInputValue 為 90 天後的 datetime-local 值', () => {
+  const now = new Date(2026, 0, 15, 10, 30);
+  assert.equal(defaultTokenExpiresAtInputValue(now), '2026-04-15T10:30');
 });

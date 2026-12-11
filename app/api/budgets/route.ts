@@ -1,38 +1,14 @@
 import { withLedgerWriteAudit } from '../../../lib/ledgerContext';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../lib/apiHelpers';
-import { getDB, queryAll, queryOne, saveDB } from '../../../lib/db';
+import { getDB, queryOne, saveDB } from '../../../lib/db';
 import { uid } from '../../../lib/userDefaults';
-
-interface BudgetRow {
-  id: string;
-  category_id: string | null;
-  year_month: string;
-  amount: number;
-  created_at: number | string | null;
-  updated_at: number | string | null;
-}
-
-interface BudgetCategoryRow {
-  parent_id: string | null;
-}
-
-interface BudgetChildCategoryRow {
-  id: string;
-}
+import { listBudgets } from '../../../lib/budgetQuery';
 
 interface CreateBudgetRequest {
   categoryId?: string | null;
   amount?: number;
   yearMonth?: string;
-}
-
-function asRows<T>(rows: Array<Record<string, string | number | null>>): T[] {
-  return rows as unknown as T[];
-}
-
-function asRow<T>(row: Record<string, string | number | null> | null): T | null {
-  return row as unknown as T | null;
 }
 
 export async function GET(request: NextRequest) {
@@ -41,41 +17,8 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const yearMonth = searchParams.get('yearMonth') || '';
-
-  let sql = 'SELECT * FROM budgets WHERE user_id = ?';
-  const params: Array<string | number | null> = [auth.userId];
-  if (yearMonth) { sql += ' AND year_month = ?'; params.push(yearMonth); }
-  const rows = asRows<BudgetRow>(queryAll(sql, params));
-
-  const result = rows.map(b => {
-    const month = b.year_month;
-    let usedSql = "SELECT COALESCE(SUM(twd_amount),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
-    const usedParams = [auth.userId, month + '%'];
-    if (b.category_id) {
-      const cat = asRow<BudgetCategoryRow>(queryOne('SELECT parent_id FROM categories WHERE id = ? AND user_id = ?', [b.category_id, auth.userId]));
-      const isParent = !cat?.parent_id || cat.parent_id === '';
-      if (isParent) {
-        const children = asRows<BudgetChildCategoryRow>(queryAll('SELECT id FROM categories WHERE parent_id = ? AND user_id = ?', [b.category_id, auth.userId]));
-        const allIds = [b.category_id, ...children.map(c => c.id)];
-        usedSql += ` AND category_id IN (${allIds.map(() => '?').join(',')})`;
-        usedParams.push(...allIds);
-      } else {
-        usedSql += ' AND category_id = ?';
-        usedParams.push(b.category_id);
-      }
-    }
-    const used = queryOne(usedSql, usedParams)?.used || 0;
-    return {
-      id: b.id,
-      categoryId: b.category_id,
-      yearMonth: b.year_month,
-      amount: b.amount,
-      used,
-      createdAt: b.created_at,
-      updatedAt: b.updated_at,
-    };
-  });
-  return NextResponse.json(result);
+  // 與公開 API GET /api/v1/budgets 共用查詢核心（lib/budgetQuery.ts）。
+  return NextResponse.json(listBudgets(auth.userId, yearMonth));
 }
 
 async function handlePOST(request: NextRequest) {

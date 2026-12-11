@@ -18,6 +18,7 @@ import {
   API_TOKEN_SCOPE_OPTIONS,
   WEBHOOK_EVENT_OPTIONS,
   defaultApiTokenScopes,
+  defaultTokenExpiresAtInputValue,
   defaultWebhookEvents,
   toggleOption,
   intersectKnown,
@@ -100,7 +101,7 @@ export default function ApiIntegrationSettingsClient() {
   const [tokensMsg, setTokensMsg] = useState('');
 
   const [tokenName, setTokenName] = useState('');
-  const [tokenExpiresAt, setTokenExpiresAt] = useState('');
+  const [tokenExpiresAt, setTokenExpiresAt] = useState(() => defaultTokenExpiresAtInputValue());
   const [tokenScopes, setTokenScopes] = useState<ApiTokenScope[]>(defaultApiTokenScopes);
   const [tokenCreating, setTokenCreating] = useState(false);
   const [tokenError, setTokenError] = useState('');
@@ -222,7 +223,7 @@ export default function ApiIntegrationSettingsClient() {
       setTokenCopied(false);
       setTokenCopyError('');
       setTokenName('');
-      setTokenExpiresAt('');
+      setTokenExpiresAt(defaultTokenExpiresAtInputValue());
       setTokenScopes(defaultApiTokenScopes());
       await loadTokens();
     } catch (e: any) {

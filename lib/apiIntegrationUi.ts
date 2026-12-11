@@ -11,6 +11,7 @@ export type ApiTokenScope =
   | 'accounts:read'
   | 'accounts:write'
   | 'categories:read'
+  | 'categories:write'
   | 'webhooks:manage';
 
 export type WebhookEvent = 'transaction.created' | 'transaction.updated' | 'transaction.deleted';
@@ -32,6 +33,7 @@ export const API_TOKEN_SCOPE_OPTIONS: readonly IntegrationOption<ApiTokenScope>[
   { value: 'accounts:read', labelKey: 'settings.apiIntegration.scope.accountsRead' },
   { value: 'accounts:write', labelKey: 'settings.apiIntegration.scope.accountsWrite' },
   { value: 'categories:read', labelKey: 'settings.apiIntegration.scope.categoriesRead' },
+  { value: 'categories:write', labelKey: 'settings.apiIntegration.scope.categoriesWrite' },
   { value: 'webhooks:manage', labelKey: 'settings.apiIntegration.scope.webhooksManage' },
 ];
 
@@ -48,6 +50,13 @@ export const WEBHOOK_EVENT_OPTIONS: readonly IntegrationOption<WebhookEvent>[] =
  */
 export function defaultApiTokenScopes(): ApiTokenScope[] {
   return ['transactions:read'];
+}
+
+/** 新 Token 到期時間預設值（90 天後）的 datetime-local 輸入值（本地時間）。 */
+export function defaultTokenExpiresAtInputValue(now: Date = new Date()): string {
+  const target = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
 }
 
 /** 新 Webhook 訂閱的預設事件：全部（後端未指定時亦預設全訂閱）。 */

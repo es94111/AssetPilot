@@ -15,6 +15,7 @@ import {
   generateApiToken,
   hashApiToken,
   parseApiTokenScopes,
+  resolveApiTokenExpiresAt,
   hasScope,
   type ApiTokenScope,
 } from './apiTokenCore';
@@ -103,6 +104,8 @@ export function createApiToken(
   const safeName = normalizeName(name);
   const parsedScopes = parseApiTokenScopes(scopes);
   const now = Date.now();
+  // 到期日必填：未指定時預設 90 天（既有無到期 Token 不受影響，verify 仍放行）。
+  const safeExpiresAt = resolveApiTokenExpiresAt(expiresAt, now);
 
   const countRow = queryOne(
     'SELECT COUNT(*) AS cnt FROM api_tokens WHERE user_id = ? AND revoked_at = 0 AND (expires_at = 0 OR expires_at > ?)',
@@ -121,10 +124,10 @@ export function createApiToken(
   const prefix = tokenPrefix(token);
   getDB().run(
     'INSERT INTO api_tokens (id, user_id, name, token_hash, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at) VALUES (?,?,?,?,?,?,?,0,?,0)',
-    [id, userId, safeName, hashApiToken(token), prefix, parsedScopes.join(' '), now, expiresAt || 0],
+    [id, userId, safeName, hashApiToken(token), prefix, parsedScopes.join(' '), now, safeExpiresAt],
   );
   saveDB();
-  return { id, name: safeName, token, prefix, scopes: parsedScopes, createdAt: now, expiresAt: expiresAt || 0 };
+  return { id, name: safeName, token, prefix, scopes: parsedScopes, createdAt: now, expiresAt: safeExpiresAt };
 }
 
 export function verifyApiToken(plaintext: string): VerifyApiTokenResult | null {

@@ -14,6 +14,25 @@ export const API_TOKEN_PREFIX = 'ap_api_';
 export const WEBHOOK_SECRET_PREFIX = 'whsec_';
 export const MAX_ACTIVE_API_TOKENS = 20;
 export const MAX_WEBHOOK_SUBSCRIPTIONS = 10;
+/** 新建立 Token 未指定到期日時預設 90 天後到期（既有無到期 Token 不回溯失效）。 */
+export const DEFAULT_API_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+/**
+ * 解析新 Token 的到期時間（epoch ms）：未指定（0／null／undefined）時預設
+ * now + 90 天；有指定時必須為未來時間，否則拋 ApiTokenError。
+ * 站內原本無到期上限規則，維持不設上限（僅預設值收斂）。
+ */
+export function resolveApiTokenExpiresAt(
+  expiresAt: number | null | undefined,
+  now: number = Date.now(),
+): number {
+  if (expiresAt == null || expiresAt === 0) return now + DEFAULT_API_TOKEN_TTL_MS;
+  const value = Number(expiresAt);
+  if (!Number.isFinite(value) || value <= now) {
+    throw new ApiTokenError('到期時間必須為未來時間', 400, 'ValidationError');
+  }
+  return Math.floor(value);
+}
 
 // 逐 Token 的權限範圍。刻意分成讀／寫／Webhook 管理三種，
 // 讓第三方整合可取得最小權限（issue #258 驗收條件 1）。
@@ -24,6 +43,7 @@ export const API_TOKEN_SCOPES = [
   'accounts:read',
   'accounts:write',
   'categories:read',
+  'categories:write',
   'webhooks:manage',
 ] as const;
 

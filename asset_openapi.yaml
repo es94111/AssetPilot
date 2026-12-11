@@ -10650,13 +10650,9 @@ paths:
           type: string
       responses:
         '200':
-          description: 匯出檔案（依 format 回傳 CSV 或 XLSX）
+          description: 匯出 CSV 檔案（固定 CSV，不支援 XLSX）
           content:
             text/csv:
-              schema:
-                type: string
-                format: binary
-            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
                 format: binary
@@ -10869,7 +10865,9 @@ paths:
                 type: object
                 properties:
                   status:
-                    type: string
+                    type: object
+                    additionalProperties: true
+                    description: 金鑰環輪替狀態（keyringEnabled、expectedInstanceCount、instances、schedules 等）
                   success:
                     type: boolean
                 additionalProperties: true
@@ -10924,7 +10922,9 @@ paths:
                 type: object
                 properties:
                   status:
-                    type: string
+                    type: object
+                    additionalProperties: true
+                    description: 金鑰環輪替狀態（keyringEnabled、expectedInstanceCount、instances、schedules 等）
                   success:
                     type: boolean
                 additionalProperties: true
@@ -11287,13 +11287,14 @@ paths:
       summary: 更新舊版報表排程（已棄用）
       security:
       - cookieAuth: []
-      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。
+      description: 僅管理員可存取（Cookie 登入）；一般（唯讀）管理員不可執行變更操作，API Token 不可用。注意：userIds 為該頻率的完整目標清單，未列出的使用者排程會被停用（enabled=0），不可局部更新。
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required: [userIds]
               properties:
                 dayOfMonth:
                   type: number

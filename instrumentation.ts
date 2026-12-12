@@ -55,5 +55,8 @@ export async function register() {
     void import('./lib/resticBackupScheduler')
       .then(({ startResticBackupScheduler }) => startResticBackupScheduler())
       .catch(() => console.error('[restic-backup] scheduler startup failed'));
+    void import('./lib/invoiceMatchScheduler')
+      .then(({ startInvoiceMatchScheduler }) => startInvoiceMatchScheduler())
+      .catch(() => console.error('[invoices] matching scheduler startup failed'));
   }
 }

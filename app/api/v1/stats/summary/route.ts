@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveLedgerScope } from '../../../../../lib/ledgerScope';
 import {
-  getTransactionsSummary,
+  getIncomeExpenseSummaries,
   InvalidDateRangeError,
 } from '../../../../../lib/dashboardHelpers';
 import { isValidIsoDate } from '../../../../../lib/userTime';
@@ -46,16 +46,7 @@ export async function GET(request: NextRequest) {
   // 須讓 getTransactionsSummary 回退查詢 users.timezone（與站內報表一致）。
   const timezone = scope.isShared ? scope.timezone : undefined;
   try {
-    const income = getTransactionsSummary(
-      scope.dataOwnerId,
-      { type: 'income', from, to },
-      timezone,
-    );
-    const expense = getTransactionsSummary(
-      scope.dataOwnerId,
-      { type: 'expense', from, to },
-      timezone,
-    );
+    const { income, expense, netTotal } = getIncomeExpenseSummaries(scope.dataOwnerId, { from, to }, timezone);
     return jsonNoStore({
       periodStart: expense.periodStart,
       periodEnd: expense.periodEnd,
@@ -67,7 +58,7 @@ export async function GET(request: NextRequest) {
         total: expense.total,
         categoryBreakdown: expense.categoryBreakdown,
       },
-      netTotal: income.total - expense.total,
+      netTotal,
     });
   } catch (e) {
     if (e instanceof InvalidDateRangeError) {

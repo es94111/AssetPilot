@@ -17,8 +17,9 @@ import {
 } from '@/lib/dashboardForecast';
 import type { GoalReminder } from '@/lib/savingsGoal';
 import { listGoalReminders } from '@/lib/savingsGoalStore';
-import { queryAll, queryOne } from '@/lib/db';
+import { queryAll, queryOne, readPostgresSnapshot } from '@/lib/db';
 import { calcFifoLots } from '@/lib/moneyDecimal';
+import { getInvoiceCategoryShares } from '@/lib/invoiceStore';
 import {
   calcBalance,
   getAccountTransactionDelta,
@@ -28,7 +29,7 @@ import {
   type AccountBalanceTransaction,
 } from '@/lib/accountHelpers';
 import { isPostgresResultTooLarge } from '@/lib/postgresRuntime';
-import { convertReportSummaryToBase } from '@/lib/reportCurrencyConversion';
+import { convertReportSummaryToBase, toReportDecimal } from '@/lib/reportCurrencyConversion';
 import type { ServerUser } from '@/lib/serverAuth';
 import { monthInUserTz, todayInUserTz, isValidIsoDate } from '@/lib/userTime';
 
@@ -134,23 +135,23 @@ interface ParentChildNode {
   categoryId: string;
   name: string;
   color: string;
-  total: number;
+  total: Decimal;
 }
 
 interface ParentAggregateNode {
   parentId: string;
   parentName: string;
   parentColor: string;
-  total: number;
+  total: Decimal;
   children: Map<string, ParentChildNode>;
-  otherTotal: number;
+  otherTotal: Decimal;
 }
 
 export function buildCategoryAggregateNodes(rows: DashboardCategoryAggregateRow[]): DashboardCategoryNode[] {
   const parentMap = new Map<string, ParentAggregateNode>();
   for (const r of rows) {
-    const amount = Number(r.amount) || 0;
-    if (amount <= 0) continue;
+    const amount = toReportDecimal(r.amount);
+    if (!amount.gt(0)) continue;
     const childCategoryId = r.category_id ? String(r.category_id) : '';
     const childName = r.cat_name || '未分類';
     const childColor = r.cat_color || '#94a3b8';
@@ -160,33 +161,34 @@ export function buildCategoryAggregateNodes(rows: DashboardCategoryAggregateRow[
     const parentName = isLeaf ? (r.cat_parent_name || '未分類') : childName;
     const parentColor = isLeaf ? (r.cat_parent_color || childColor) : childColor;
     if (!parentMap.has(parentKey)) {
-      parentMap.set(parentKey, { parentId: parentKey, parentName, parentColor, total: 0, children: new Map(), otherTotal: 0 });
+      parentMap.set(parentKey, { parentId: parentKey, parentName, parentColor,
+        total: new Decimal(0), children: new Map(), otherTotal: new Decimal(0) });
     }
     const p = parentMap.get(parentKey);
     if (!p) continue;
-    p.total += amount;
+    p.total = p.total.plus(amount);
     if (isLeaf) {
       const childKey = childCategoryId || `name:${childName}`;
       if (!p.children.has(childKey)) {
-        p.children.set(childKey, { categoryId: childCategoryId, name: childName, color: childColor, total: 0 });
+        p.children.set(childKey, { categoryId: childCategoryId, name: childName, color: childColor, total: new Decimal(0) });
       }
       const child = p.children.get(childKey);
       if (!child) continue;
-      child.total += amount;
+      child.total = child.total.plus(amount);
     } else {
-      p.otherTotal += amount;
+      p.otherTotal = p.otherTotal.plus(amount);
     }
   }
 
-  const parents = Array.from(parentMap.values()).sort((a, b) => b.total - a.total);
+  const parents = Array.from(parentMap.values()).sort((a, b) => b.total.cmp(a.total));
   const nodes: DashboardCategoryNode[] = [];
   for (const p of parents) {
-    const children = Array.from(p.children.values()).sort((a, b) => b.total - a.total);
+    const children = Array.from(p.children.values()).sort((a, b) => b.total.cmp(a.total));
     for (const c of children) {
-      nodes.push({ categoryId: c.categoryId, name: c.name, color: c.color, parentId: p.parentId, parentName: p.parentName, parentColor: p.parentColor, total: c.total, isOtherGroup: false });
+      nodes.push({ categoryId: c.categoryId, name: c.name, color: c.color, parentId: p.parentId, parentName: p.parentName, parentColor: p.parentColor, total: c.total.toNumber(), isOtherGroup: false });
     }
-    if (p.otherTotal > 0) {
-      nodes.push({ categoryId: null, name: '（其他）', color: p.parentColor, parentId: p.parentId, parentName: p.parentName, parentColor: p.parentColor, total: p.otherTotal, isOtherGroup: true });
+    if (p.otherTotal.gt(0)) {
+      nodes.push({ categoryId: null, name: '（其他）', color: p.parentColor, parentId: p.parentId, parentName: p.parentName, parentColor: p.parentColor, total: p.otherTotal.toNumber(), isOtherGroup: true });
     }
   }
   return nodes;
@@ -230,12 +232,96 @@ export function convertTransactionsSummaryToBaseCurrency(
   return convertReportSummaryToBase(summary, rateToBase, baseCurrency);
 }
 
-// 抽取自 app/api/reports/route.ts（無行為變更）；userTimezone 未提供時查詢 users.timezone。
+function expandExpenseCategories(
+  userId: string,
+  from: string,
+  to: string,
+  transactions: Array<DashboardCategoryAggregateRow & { id: string }>,
+): DashboardCategoryAggregateRow[] {
+  const byTransaction = getInvoiceCategoryShares(userId, from, to);
+  if (byTransaction.size === 0) return transactions;
+
+  const rows = queryAll(`
+    SELECT c.id AS category_id, c.name AS cat_name, c.color AS cat_color, c.parent_id AS cat_parent_id,
+           p.name AS cat_parent_name, p.color AS cat_parent_color
+    FROM categories c LEFT JOIN categories p ON p.id = c.parent_id AND p.user_id = c.user_id
+    WHERE c.user_id = ? AND c.type = 'expense'
+  `, [userId]) as unknown as Array<Omit<DashboardCategoryAggregateRow, 'amount'>>;
+  const categories = new Map(rows.map((row) => [String(row.category_id), row]));
+  return transactions.flatMap<DashboardCategoryAggregateRow>((transaction) => {
+    const shares = byTransaction.get(transaction.id);
+    if (!shares || shares.reduce((sum, share) => sum + share.amount, 0) !== Number(transaction.amount)) {
+      return [transaction];
+    }
+    return shares.map((share) => {
+      const category = share.categoryId ? categories.get(share.categoryId) : undefined;
+      return { ...(category ?? transaction), amount: share.amount };
+    });
+  });
+}
+
 export function getTransactionsSummary(
   userId: string,
   options: TransactionsSummaryOptions = {},
-  userTimezone?: string
+  userTimezone?: string,
 ): TransactionsSummaryResult {
+  return readPostgresSnapshot(() => {
+    const summary = summarizeTransactions(userId, options, userTimezone);
+    return { ...summary, total: summary.total.toNumber() };
+  });
+}
+
+export function getIncomeExpenseSummaries(
+  userId: string,
+  dates: Pick<TransactionsSummaryOptions, 'from' | 'to'>,
+  userTimezone?: string,
+) {
+  return readPostgresSnapshot(() => {
+    const income = summarizeTransactions(userId, { ...dates, type: 'income' }, userTimezone);
+    const expense = summarizeTransactions(userId, { ...dates, type: 'expense' }, userTimezone);
+    return {
+      income: { ...income, total: income.total.toNumber() },
+      expense: { ...expense, total: expense.total.toNumber() },
+      netTotal: income.total.minus(expense.total).toNumber(),
+    };
+  });
+}
+
+function lastDateOfMonth(month: string): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  return `${month}-${String(lastDay).padStart(2, '0')}`;
+}
+
+type ReportTransactionRow = DashboardCategoryAggregateRow & { id: string; date: string; type: string };
+
+function readReportTransactions(userId: string, from: string, to: string, type?: string): ReportTransactionRow[] {
+  const transactionType = type ? 't.type = ?' : "t.type IN ('income', 'expense')";
+  return queryAll(`
+    SELECT t.id, t.amount::text AS amount, t.date, t.category_id, t.type,
+           c.name as cat_name, c.color as cat_color, c.parent_id as cat_parent_id,
+           p.name as cat_parent_name, p.color as cat_parent_color
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+    LEFT JOIN categories p ON c.parent_id = p.id AND p.user_id = t.user_id
+    WHERE t.user_id = ? AND t.date >= ? AND t.date <= ? AND t.exclude_from_stats = 0 AND ${transactionType}
+    ORDER BY t.date
+  `, [userId, from, to, ...(type ? [type] : [])]) as unknown as ReportTransactionRow[];
+}
+
+function sumTransactionAmounts(transactions: DashboardCategoryAggregateRow[]): Decimal {
+  return transactions.reduce((sum, row) => sum.plus(toReportDecimal(row.amount)), new Decimal(0));
+}
+
+function addPeriodAmount(totals: Map<string, Decimal>, period: string, amount: Decimal): void {
+  totals.set(period, (totals.get(period) ?? new Decimal(0)).plus(amount));
+}
+
+function summarizeTransactions(
+  userId: string,
+  options: TransactionsSummaryOptions,
+  userTimezone?: string,
+): Omit<TransactionsSummaryResult, 'total'> & { total: Decimal } {
   const tz = userTimezone || String(queryOne('SELECT timezone FROM users WHERE id = ?', [userId])?.timezone || '') || 'Asia/Taipei';
   const txType = options.type || 'expense';
   let from = options.from || '';
@@ -250,52 +336,41 @@ export function getTransactionsSummary(
 
   if (!from && !to) {
     from = month + '-01';
-    const [y, m] = month.split('-').map(Number);
-    const last = new Date(y, m, 0);
-    to = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`;
+    to = lastDateOfMonth(month);
   } else if (from && !to) {
     to = today;
   } else if (!from && to) {
     from = String(to).slice(0, 7) + '-01';
   }
 
-  const txs = queryAll(`
-    SELECT t.*, c.name as cat_name, c.color as cat_color, c.parent_id as cat_parent_id,
-           p.name as cat_parent_name, p.color as cat_parent_color
-    FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
-    LEFT JOIN categories p ON c.parent_id = p.id
-    WHERE t.user_id = ? AND t.type = ? AND t.date >= ? AND t.date <= ? AND t.exclude_from_stats = 0
-    ORDER BY t.date
-  `, [userId, txType, from, to]) as unknown as Array<DashboardCategoryAggregateRow & { date: string }>;
+  const txs = readReportTransactions(userId, from, to, txType);
+  const categoryRows = txType === 'expense' ? expandExpenseCategories(userId, from, to, txs) : txs;
+  const categoryTotals = new Map<string, { total: Decimal; color: string }>();
+  for (const row of categoryRows) {
+    const name = row.cat_name || '未分類';
+    const category = categoryTotals.get(name) ?? { total: new Decimal(0), color: row.cat_color || '#94a3b8' };
+    category.total = category.total.plus(toReportDecimal(row.amount));
+    categoryTotals.set(name, category);
+  }
 
-  const catMap: Record<string, { total: number; color: string }> = {};
-  txs.forEach(t => {
-    const amount = Number(t.amount) || 0;
-    const name = t.cat_name || '未分類';
-    const color = t.cat_color || '#94a3b8';
-    if (!catMap[name]) catMap[name] = { total: 0, color };
-    catMap[name].total += amount;
-  });
+  const categoryBreakdown = buildCategoryAggregateNodes(categoryRows);
 
-  const categoryBreakdown = buildCategoryAggregateNodes(txs);
-
-  const dailyMap: Record<string, number> = {};
-  const monthlyMap: Record<string, number> = {};
-  txs.forEach(t => {
-    dailyMap[t.date] = (dailyMap[t.date] || 0) + Number(t.amount);
-    const mo = t.date.slice(0, 7);
-    monthlyMap[mo] = (monthlyMap[mo] || 0) + Number(t.amount);
-  });
+  const dailyTotals = new Map<string, Decimal>();
+  const monthlyTotals = new Map<string, Decimal>();
+  for (const row of txs) {
+    const amount = toReportDecimal(row.amount);
+    addPeriodAmount(dailyTotals, row.date, amount);
+    addPeriodAmount(monthlyTotals, row.date.slice(0, 7), amount);
+  }
 
   return {
     periodStart: from,
     periodEnd: to,
-    catMap,
+    catMap: Object.fromEntries([...categoryTotals].map(([name, category]) => [name, { total: category.total.toNumber(), color: category.color }])),
     categoryBreakdown,
-    dailyMap,
-    monthlyMap,
-    total: txs.reduce((s, t) => s + Number(t.amount), 0),
+    dailyMap: Object.fromEntries([...dailyTotals].map(([day, amount]) => [day, amount.toNumber()])),
+    monthlyMap: Object.fromEntries([...monthlyTotals].map(([month, amount]) => [month, amount.toNumber()])),
+    total: sumTransactionAmounts(txs),
   };
 }
 
@@ -475,7 +550,6 @@ type AccountTransactionRow = AccountBalanceTransaction & {
 };
 type CountRow = { count: string | number | null };
 type SettingsRow = { dashboard_layout: string | null; dashboard_layout_updated_at: string | number | null };
-type ComparisonRow = DashboardComparisonCategory & { period: 'current' | 'previous'; transactionCount: string | number | null };
 type RecurringForecastRow = {
   id: string;
   type: string;
@@ -572,6 +646,35 @@ export function getBankStatusAsOf(userId: string, throughDate: string): {
   };
 }
 
+function summarizeComparisonPeriod(userId: string, from: string, to: string) {
+  const transactions = readReportTransactions(userId, from, to);
+  const incomeRows = transactions.filter((row) => row.type === 'income');
+  const expenseRows = transactions.filter((row) => row.type === 'expense');
+  const income = sumTransactionAmounts(incomeRows);
+  const expense = sumTransactionAmounts(expenseRows);
+  const categoryRows = (type: DashboardComparisonCategory['type'], rows: DashboardCategoryAggregateRow[]): DashboardComparisonCategory[] =>
+    rows.map((row) => {
+      const categoryId = row.cat_parent_id || row.category_id;
+      return {
+        type,
+        categoryId: categoryId ? String(categoryId) : null,
+        name: row.cat_parent_name || row.cat_name || '未分類',
+        color: row.cat_parent_color || row.cat_color || '#94a3b8',
+        amount: row.amount,
+      };
+    });
+  return {
+    income,
+    expense,
+    net: income.minus(expense),
+    transactionCount: transactions.length,
+    categories: [
+      ...categoryRows('income', incomeRows),
+      ...categoryRows('expense', expandExpenseCategories(userId, from, to, expenseRows)),
+    ],
+  };
+}
+
 export function computeDashboardPayload({
   userId,
   actorUserId,
@@ -589,14 +692,18 @@ export function computeDashboardPayload({
   const todayS = todayInUserTz(userTimezone);
   const comparisonWindow = getDashboardComparisonWindow(month, todayS);
 
-  const income = totalFromRow(queryOne(
-    "SELECT COALESCE(SUM(amount),0) as total FROM transactions WHERE user_id = ? AND type='income' AND date LIKE ? AND exclude_from_stats = 0",
-    [userId, month + '%']
-  ));
-  const expense = totalFromRow(queryOne(
-    "SELECT COALESCE(SUM(amount),0) as total FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0",
-    [userId, month + '%']
-  ));
+  const monthDates = { from: month + '-01', to: lastDateOfMonth(month) };
+  const financialSummary = readPostgresSnapshot(() => ({
+    income: summarizeTransactions(userId, { ...monthDates, type: 'income' }, userTimezone),
+    expense: summarizeTransactions(userId, { ...monthDates, type: 'expense' }, userTimezone),
+    comparison: comparisonWindow ? {
+      current: summarizeComparisonPeriod(userId, comparisonWindow.currentStart, comparisonWindow.currentEnd),
+      previous: summarizeComparisonPeriod(userId, comparisonWindow.previousStart, comparisonWindow.previousEnd),
+    } : null,
+  }));
+  const { total: income, categoryBreakdown: incomeCatBreakdown } = financialSummary.income;
+  const { total: expense, categoryBreakdown: catBreakdown } = financialSummary.expense;
+  const comparison = financialSummary.comparison;
   const todayExpense = totalFromRow(queryOne(
     "SELECT COALESCE(SUM(amount),0) as total FROM transactions WHERE user_id = ? AND type='expense' AND date = ? AND exclude_from_stats = 0",
     [userId, todayS]
@@ -660,53 +767,6 @@ export function computeDashboardPayload({
     schedules: forecastSchedules,
   });
 
-  let comparisonRows: ComparisonRow[] = [];
-  if (comparisonWindow) {
-    comparisonRows = queryAll(`
-      SELECT
-        CASE
-          WHEN t.date BETWEEN ? AND ? THEN 'current'
-          WHEN t.date BETWEEN ? AND ? THEN 'previous'
-        END AS period,
-        t.type,
-        COALESCE(c.parent_id, c.id) AS "categoryId",
-        COALESCE(p.name, c.name, '未分類') AS name,
-        COALESCE(p.color, c.color, '#94a3b8') AS color,
-        COALESCE(SUM(t.amount), 0) AS amount,
-        COUNT(*) AS "transactionCount"
-      FROM transactions t
-      LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
-      LEFT JOIN categories p ON c.parent_id = p.id AND p.user_id = t.user_id
-      WHERE t.user_id = ?
-        AND t.type IN ('income', 'expense')
-        AND t.exclude_from_stats = 0
-        AND ((t.date BETWEEN ? AND ?) OR (t.date BETWEEN ? AND ?))
-      GROUP BY period, t.type, COALESCE(c.parent_id, c.id), COALESCE(p.name, c.name, '未分類'), COALESCE(p.color, c.color, '#94a3b8')
-    `, [
-      comparisonWindow.currentStart,
-      comparisonWindow.currentEnd,
-      comparisonWindow.previousStart,
-      comparisonWindow.previousEnd,
-      userId,
-      comparisonWindow.currentStart,
-      comparisonWindow.currentEnd,
-      comparisonWindow.previousStart,
-      comparisonWindow.previousEnd,
-    ]) as unknown as ComparisonRow[];
-  }
-  const currentComparisonRows = comparisonRows.filter(row => row.period === 'current');
-  const previousComparisonRows = comparisonRows.filter(row => row.period === 'previous');
-  const comparisonTotals = (rows: ComparisonRow[]) => {
-    const totals = rows.reduce((result, row) => {
-      result[row.type] += Number(row.amount) || 0;
-      result.transactionCount += Number(row.transactionCount) || 0;
-      return result;
-    }, { income: 0, expense: 0, transactionCount: 0 });
-    return { ...totals, net: totals.income - totals.expense };
-  };
-  const currentComparison = comparisonTotals(currentComparisonRows);
-  const previousComparison = comparisonTotals(previousComparisonRows);
-
   const recurringNeedsAttentionCount = Number((queryOne(
     `SELECT COUNT(*) AS count
      FROM recurring
@@ -725,30 +785,6 @@ export function computeDashboardPayload({
     [userId, month + '%']
   ) as (CountRow & TotalRow) | null;
 
-  const catRows = queryAll(`
-    SELECT t.category_id, t.amount,
-           c.name as cat_name, c.color as cat_color,
-           c.parent_id as cat_parent_id,
-           p.name as cat_parent_name, p.color as cat_parent_color
-    FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
-    LEFT JOIN categories p ON c.parent_id = p.id
-    WHERE t.user_id = ? AND t.type = 'expense' AND t.date LIKE ? AND t.exclude_from_stats = 0
-  `, [userId, month + '%']) as unknown as DashboardCategoryAggregateRow[];
-  const catBreakdown = buildCategoryAggregateNodes(catRows);
-
-  const incomeCatRows = queryAll(`
-    SELECT t.category_id, t.amount,
-           c.name as cat_name, c.color as cat_color,
-           c.parent_id as cat_parent_id,
-           p.name as cat_parent_name, p.color as cat_parent_color
-    FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
-    LEFT JOIN categories p ON c.parent_id = p.id
-    WHERE t.user_id = ? AND t.type = 'income' AND t.date LIKE ? AND t.exclude_from_stats = 0
-  `, [userId, month + '%']) as unknown as DashboardCategoryAggregateRow[];
-  const incomeCatBreakdown = buildCategoryAggregateNodes(incomeCatRows);
-
   const recent = queryAll(`
     SELECT t.*, c.name as cat_name, c.color as cat_color
     FROM transactions t
@@ -759,9 +795,9 @@ export function computeDashboardPayload({
 
   return {
     yearMonth: month,
-    income,
-    expense,
-    net: income - expense,
+    income: income.toNumber(),
+    expense: expense.toNumber(),
+    net: income.minus(expense).toNumber(),
     todayExpense,
     bankBalance,
     stockMarketValue: stockStatus.marketValue,
@@ -780,23 +816,27 @@ export function computeDashboardPayload({
       updatedAt: Number(settings?.dashboard_layout_updated_at) || 0,
     },
     comparison: {
-      available: comparisonWindow !== null && previousComparison.transactionCount > 0,
-      currentTransactionCount: currentComparison.transactionCount,
-      previousTransactionCount: previousComparison.transactionCount,
+      available: (comparison?.previous.transactionCount ?? 0) > 0,
+      currentTransactionCount: comparison?.current.transactionCount ?? 0,
+      previousTransactionCount: comparison?.previous.transactionCount ?? 0,
       window: comparisonWindow,
-      current: currentComparison,
-      previous: comparisonWindow ? {
-        income: previousComparison.income,
-        expense: previousComparison.expense,
-        net: previousComparison.net,
+      current: {
+        income: comparison?.current.income.toNumber() ?? 0,
+        expense: comparison?.current.expense.toNumber() ?? 0,
+        net: comparison?.current.net.toNumber() ?? 0,
+      },
+      previous: comparison ? {
+        income: comparison.previous.income.toNumber(),
+        expense: comparison.previous.expense.toNumber(),
+        net: comparison.previous.net.toNumber(),
       } : null,
-      delta: comparisonWindow ? {
-        income: currentComparison.income - previousComparison.income,
-        expense: currentComparison.expense - previousComparison.expense,
-        net: currentComparison.net - previousComparison.net,
+      delta: comparison ? {
+        income: comparison.current.income.minus(comparison.previous.income).toNumber(),
+        expense: comparison.current.expense.minus(comparison.previous.expense).toNumber(),
+        net: comparison.current.net.minus(comparison.previous.net).toNumber(),
       } : null,
-      drivers: comparisonWindow
-        ? buildDashboardChangeDrivers(currentComparisonRows, previousComparisonRows)
+      drivers: comparison
+        ? buildDashboardChangeDrivers(comparison.current.categories, comparison.previous.categories)
         : [],
     },
     portfolioHealth: stockStatus.health,

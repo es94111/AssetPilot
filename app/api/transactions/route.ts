@@ -1,8 +1,9 @@
 import { withLedgerWriteAudit } from '../../../lib/ledgerContext';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../lib/apiHelpers';
-import { queryAll, queryOne, saveDB } from '../../../lib/db';
+import { queryAll, queryOne, readPostgresSnapshot, saveDB } from '../../../lib/db';
 import { normalizeCurrency, convertToTwd, normalizeDate, resolveOverseasFee } from '../../../lib/accountHelpers';
+import { getInvoiceCategoryShares } from '../../../lib/invoiceStore';
 import { todayInUserTz, isValidIsoDate } from '../../../lib/userTime';
 import { computeTwdAmount } from '../../../lib/moneyDecimal';
 import { findExistingByClientRef, insertIncomeExpenseTransaction } from '../../../lib/transactionWriteCore';
@@ -65,6 +66,7 @@ interface TransactionListItem extends TransactionRow {
   attachmentCount: number;
   firstAttachmentId: string | null;
   tags: TagDto[];
+  reportCategoryAmount?: number;
 }
 
 interface TransactionListResponse {
@@ -113,6 +115,36 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   const { searchParams } = new URL(request.url);
+  const useExpenseReportCategories = searchParams.get('categorySource') === 'report'
+    && searchParams.get('type') === 'expense' && searchParams.get('includedInStats') === '1'
+    && Boolean(searchParams.get('categoryId')) && searchParams.get('categoryId') !== 'all';
+  if (!useExpenseReportCategories) return listTransactions(searchParams, auth, false);
+  return readPostgresSnapshot(() => listTransactions(searchParams, auth, true));
+}
+
+function reportCategoryMatches(userId: string, from: string, to: string, categoryIds: Set<string>) {
+  const matches: string[] = [];
+  const fullyClassified: string[] = [];
+  const allocations = new Map<string, { matched: number; originalCategory: number }>();
+  for (const [transactionId, shares] of getInvoiceCategoryShares(userId, from, to)) {
+    let matched = 0;
+    let originalCategory = 0;
+    for (const share of shares) {
+      if (share.categoryId === null) originalCategory += share.amount;
+      else if (categoryIds.has(share.categoryId)) matched += share.amount;
+    }
+    if (matched > 0) matches.push(transactionId);
+    if (originalCategory === 0) fullyClassified.push(transactionId);
+    allocations.set(transactionId, { matched, originalCategory });
+  }
+  return { matches, fullyClassified, allocations };
+}
+
+function listTransactions(
+  searchParams: URLSearchParams,
+  auth: { userId: string; userTimezone: string },
+  useExpenseReportCategories: boolean,
+) {
   const dateFrom = searchParams.get('dateFrom') || '';
   const dateTo = searchParams.get('dateTo') || '';
   const type = searchParams.get('type') || '';
@@ -149,6 +181,7 @@ export async function GET(request: NextRequest) {
   const today = todayInUserTz(auth.userTimezone);
   let where = 't.user_id = ?';
   const params: Array<string | number | null> = [auth.userId];
+  let reportCategoryAmount: ((row: TransactionRow) => number) | undefined;
 
   if (dateFrom) { where += ' AND t.date >= ?'; params.push(dateFrom); }
   if (dateTo) { where += ' AND t.date <= ?'; params.push(dateTo); }
@@ -167,22 +200,35 @@ export async function GET(request: NextRequest) {
     where += " AND t.type NOT IN ('transfer_in', 'transfer_out')";
   }
   if (categoryId && categoryId !== 'all') {
-    if (categoryId === '__uncategorized__') {
-      where += " AND (t.category_id IS NULL OR t.category_id = '') AND t.type IN ('income', 'expense') AND COALESCE(t.exclude_from_stats, 0) = 0";
-    } else {
-      const ids = new Set(categoryId.split(',').map(id => id.trim()).filter(Boolean));
-      if (ids.size > 0) {
-        if (!matchCategoryExactly) {
-          const placeholders = [...ids].map(() => '?').join(',');
-          const children = asRows<{ id: string }>(queryAll(
-            `SELECT id FROM categories WHERE user_id = ? AND parent_id IN (${placeholders})`,
-            [auth.userId, ...ids],
-          ));
-          children.forEach(child => ids.add(child.id));
-        }
-        where += ` AND t.category_id IN (${[...ids].map(() => '?').join(',')})`;
-        params.push(...ids);
+    const uncategorized = categoryId === '__uncategorized__';
+    const ids = new Set(categoryId.split(',').map(id => id.trim()).filter(Boolean));
+    if (!uncategorized && ids.size > 0 && !matchCategoryExactly) {
+      const children = asRows<{ id: string }>(queryAll(
+        `SELECT id FROM categories WHERE user_id = ? AND parent_id IN (${[...ids].map(() => '?').join(',')})`,
+        [auth.userId, ...ids],
+      ));
+      children.forEach(child => ids.add(child.id));
+    }
+    if (ids.size > 0) {
+      const original = uncategorized
+        ? "NULLIF(t.category_id, '') IS NULL"
+        : `t.category_id IN (${[...ids].map(() => '?').join(',')})`;
+      if (useExpenseReportCategories) {
+        const { matches, fullyClassified, allocations } = reportCategoryMatches(auth.userId, dateFrom, dateTo, ids);
+        where += ` AND (t.id IN (SELECT jsonb_array_elements_text(?::jsonb))
+          OR (${original} AND t.id NOT IN (SELECT jsonb_array_elements_text(?::jsonb))))`;
+        params.push(JSON.stringify(matches), ...(uncategorized ? [] : ids), JSON.stringify(fullyClassified));
+        reportCategoryAmount = (row) => {
+          const allocated = allocations.get(row.id);
+          if (!allocated) return Number(row.amount);
+          const usesOriginalCategory = uncategorized ? !row.category_id : ids.has(row.category_id ?? '');
+          return allocated.matched + (usesOriginalCategory ? allocated.originalCategory : 0);
+        };
+      } else {
+        where += ' AND ' + original;
+        if (!uncategorized) params.push(...ids);
       }
+      if (uncategorized) where += " AND t.type IN ('income', 'expense') AND COALESCE(t.exclude_from_stats, 0) = 0";
     }
   }
   if (includedInStats) where += " AND t.type IN ('income', 'expense') AND t.exclude_from_stats = 0";
@@ -244,6 +290,7 @@ export async function GET(request: NextRequest) {
     attachmentCount: Number(r.attachment_count) || 0,
     firstAttachmentId: typeof r.first_attachment_id === 'string' ? r.first_attachment_id : null,
     tags: tagMap.get(r.id) || [],
+    ...(reportCategoryAmount && { reportCategoryAmount: reportCategoryAmount(r) }),
   }));
 
   const response: TransactionListResponse = {

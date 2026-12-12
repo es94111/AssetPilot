@@ -5,6 +5,7 @@
 // 呼叫端須先完成認證與帳本授權（傳入 dataOwnerId），本模組只做輸入驗證與
 // 寫入，不重新驗證身份；驗證失敗以既有錯誤形狀回傳，由呼叫端映射回應。
 import { getDB, queryAll, queryOne, saveDB } from './db';
+import { writeInvoices } from './invoiceStore';
 import { uid } from './userDefaults';
 
 export type CategoryType = 'income' | 'expense';
@@ -205,37 +206,42 @@ export function updateCategory(
   body: CategoryWriteRequest,
   options: { partial?: boolean } = {},
 ): CategoryWriteResult {
-  const existing = getCategory(userId, id);
-  if (!existing) return failure(404, { error: '分類不存在或無權限', code: 'NotFound' });
+  return writeInvoices(userId, () => {
+    const existing = getCategory(userId, id);
+    if (!existing) return failure(404, { error: '分類不存在或無權限', code: 'NotFound' });
 
-  const partial = options.partial === true;
-  const fields: ResolvedCategoryFields = {
-    name:
-      partial && body.name === undefined
-        ? existing.name
-        : typeof body.name === 'string'
-          ? body.name.trim()
-          : '',
-    type: (partial && body.type === undefined ? existing.type : body.type) as CategoryType,
-    color: (partial && body.color === undefined ? existing.color : body.color) as string,
-    parentId:
-      partial && body.parentId === undefined
-        ? existing.parentId || ''
-        : body.parentId == null
-          ? ''
-          : String(body.parentId),
-  };
-  const invalid = validateCategoryFields(userId, fields, id);
-  if (invalid) return invalid;
+    const partial = options.partial === true;
+    const fields: ResolvedCategoryFields = {
+      name:
+        partial && body.name === undefined
+          ? existing.name
+          : typeof body.name === 'string'
+            ? body.name.trim()
+            : '',
+      type: (partial && body.type === undefined ? existing.type : body.type) as CategoryType,
+      color: (partial && body.color === undefined ? existing.color : body.color) as string,
+      parentId:
+        partial && body.parentId === undefined
+          ? existing.parentId || ''
+          : body.parentId == null
+            ? ''
+            : String(body.parentId),
+    };
+    const invalid = validateCategoryFields(userId, fields, id);
+    if (invalid) return invalid;
 
-  getDB().run(
-    'UPDATE categories SET name = ?, type = ?, color = ?, parent_id = ? WHERE id = ? AND user_id = ?',
-    [fields.name, fields.type, fields.color, fields.parentId, id, userId],
-  );
-  saveDB();
-  const updated = getCategory(userId, id);
-  if (!updated) return failure(404, { error: '分類不存在或無權限', code: 'NotFound' });
-  return { ok: true, category: updated };
+    const db = getDB();
+    db.run(
+      'UPDATE categories SET name = ?, type = ?, color = ?, parent_id = ? WHERE id = ? AND user_id = ?',
+      [fields.name, fields.type, fields.color, fields.parentId, id, userId],
+    );
+    if (existing.type === 'expense' && fields.type === 'income') {
+      db.run('UPDATE expense_invoice_items SET category_id = NULL WHERE user_id = ? AND category_id = ?', [userId, id]);
+    }
+    const updated = getCategory(userId, id);
+    if (!updated) return failure(404, { error: '分類不存在或無權限', code: 'NotFound' });
+    return { ok: true, category: updated };
+  });
 }
 
 /**
@@ -244,46 +250,40 @@ export function updateCategory(
  * 可由 restore-defaults 還原）。
  */
 export function deleteCategory(userId: string, id: string): CategoryDeleteResult {
-  const existing = getCategory(userId, id);
-  if (!existing) return failure(404, { error: '分類不存在或無權限', code: 'NotFound' });
-
-  const ownTx = queryOne(
-    'SELECT id FROM transactions WHERE user_id = ? AND category_id = ? LIMIT 1',
-    [userId, id],
-  );
-  if (ownTx) return failure(400, { error: '此子分類已有交易紀錄，不可刪除' });
-
-  const childRows = queryAll(
-    'SELECT id FROM categories WHERE user_id = ? AND parent_id = ?',
-    [userId, id],
-  ) as unknown as Array<{ id: string }>;
-  const childIds = childRows.map((row) => String(row.id));
-
-  if (childIds.length > 0) {
-    const placeholders = childIds.map(() => '?').join(', ');
-    const childTx = queryOne(
-      `SELECT category_id FROM transactions WHERE user_id = ? AND category_id IN (${placeholders}) LIMIT 1`,
-      [userId, ...childIds],
-    );
-    if (childTx) return failure(400, { error: '子分類已有交易紀錄，父分類不可刪除' });
-  }
-
-  const idsToDelete = [id, ...childIds];
-  const db = getDB();
-  db.run('BEGIN');
   try {
-    for (const categoryId of idsToDelete) {
-      db.run('DELETE FROM categories WHERE id = ? AND user_id = ?', [categoryId, userId]);
-    }
-    db.run('COMMIT');
+    return writeInvoices(userId, () => {
+      const existing = getCategory(userId, id);
+      if (!existing) return failure(404, { error: '分類不存在或無權限', code: 'NotFound' });
+
+      const ownTx = queryOne(
+        'SELECT id FROM transactions WHERE user_id = ? AND category_id = ? LIMIT 1',
+        [userId, id],
+      );
+      if (ownTx) return failure(400, { error: '此子分類已有交易紀錄，不可刪除' });
+
+      const childRows = queryAll(
+        'SELECT id FROM categories WHERE user_id = ? AND parent_id = ?',
+        [userId, id],
+      ) as unknown as Array<{ id: string }>;
+      const childIds = childRows.map((row) => String(row.id));
+
+      if (childIds.length > 0) {
+        const placeholders = childIds.map(() => '?').join(', ');
+        const childTx = queryOne(
+          `SELECT category_id FROM transactions WHERE user_id = ? AND category_id IN (${placeholders}) LIMIT 1`,
+          [userId, ...childIds],
+        );
+        if (childTx) return failure(400, { error: '子分類已有交易紀錄，父分類不可刪除' });
+      }
+
+      const deletedIds = [id, ...childIds];
+      const db = getDB();
+      for (const categoryId of deletedIds) {
+        db.run('DELETE FROM categories WHERE id = ? AND user_id = ?', [categoryId, userId]);
+      }
+      return { ok: true, deletedIds };
+    });
   } catch {
-    try {
-      db.run('ROLLBACK');
-    } catch {
-      /* noop */
-    }
     return failure(500, { error: '刪除分類失敗', code: 'ServerError' });
   }
-  saveDB();
-  return { ok: true, deletedIds: idsToDelete };
 }

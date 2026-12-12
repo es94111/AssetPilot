@@ -2,6 +2,7 @@ import { withLedgerWriteAudit } from '../../../../lib/ledgerContext';
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryAll, queryOne, saveDB } from "../../../../lib/db";
+import { lockInvoiceChanges } from "../../../../lib/invoiceStore";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
@@ -268,6 +269,7 @@ async function handlePOST(request: NextRequest) {
 
     const db = getDB();
     db.run("BEGIN");
+    lockInvoiceChanges(auth.userId);
     txStarted = true;
     failureStage = "auto_create";
 

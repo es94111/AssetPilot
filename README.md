@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.8.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.12.0-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -299,7 +299,7 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 
 此功能預設停用。使用預設 env provider 時，Root KEK 請用 `openssl rand -base64 32` 產生並放在部署平台的 Secret Manager；所有副本使用相同值，資料庫只保存用途金鑰的包裝值。使用 OpenBao provider 時則由 OpenBao 還原同一個 Root KEK。Keyring 啟用後，Root KEK 缺失、provider 不一致或來源不可用會讓服務 fail closed；切勿遺失或直接更換 Root KEK。
 
-重新部署並更換所有金鑰時，請使用 `npm run migrate:export`／`npm run migrate:import` 的加密搬遷包（匯出時以舊金鑰解密、匯入時以新 keyring 重新加密）。新環境可選 env provider 的 `KEYRING_ROOT_KEK`，或 OpenBao provider 的 `KEYRING_ROOT_KEK_PROVIDER`、`OPENBAO_ADDR`、`OPENBAO_TOKEN`。管理員頁的 `.apb` 備份用於保留原有應用金鑰的災難復原。流程見 [`docs/key-rotation-runbooks.md`](docs/key-rotation-runbooks.md#一次性金鑰遷移重新部署匯出匯入)。
+重新部署並更換所有金鑰時，請使用 `npm run migrate:export`／`npm run migrate:import` 的加密搬遷包（匯出時以舊金鑰解密、匯入時以新 keyring 重新加密）。新環境可選 env provider 的 `KEYRING_ROOT_KEK`，或 OpenBao provider 的 `KEYRING_ROOT_KEK_PROVIDER`、`OPENBAO_ADDR`、`OPENBAO_TOKEN`。管理員頁的 `.apb` 備份用於保留原有應用金鑰的災難復原。 使用 `.apm` 搬遷會保留已匯入的發票及品項設定，搬遷後由使用者在發票頁重新連線。流程見 [`docs/key-rotation-runbooks.md`](docs/key-rotation-runbooks.md#一次性金鑰遷移重新部署匯出匯入)。
 
 首次啟用前先備份資料庫與相關 Secret，將支援 keyring 的版本部署到所有副本並確認舊版副本已退出，再設定 `KEYRING_ENABLE=true`。資料庫 `keyring_control.enabled` 是啟用後的權威狀態；各副本仍必須使用一致的 Root KEK provider 與設定（OpenBao 模式須指向同一 OpenBao Transit key）。
 
@@ -459,6 +459,13 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 > 正式環境啟用 MCP OAuth 前，務必將 `APP_URL` 設為對外 HTTPS origin。
 
+### 發票清單與品項分類
+
+- 伺服器管理員為 `INVOS_CONNECTION_ENCRYPTION_KEY` 設定一組 32 位元組的 Base64 加密金鑰。使用者在「更多 → 發票」輸入自己從發票存摺 App 建立的唯讀金鑰，選擇新發票的預設分攤方式，再同步當期或指定期別。 [發票存摺金鑰說明](https://github.com/mdata-group/invoice-mcp#1-拿金鑰)
+- 發票可以在未綁定分頁查看。系統自動配對同日、同額且各只有一筆候選的支出，其他發票可手動選取支出。品項可個別分類及調整金額，支出報表以記帳實付為準。
+- 發票全額以禮券折抵時，可以在未綁定發票的明細標記全額折抵。系統會顯示實付零元及保留發票明細。
+- 公開 API 用 `invoices:read` 查詢發票與品項，以 `invoices:sync` 觸發同步。清單加上 `?bindingStatus=unlinked` 可篩選未綁定發票。
+
 ### API Token 與 Webhook（第三方自動化整合）
 
 除 MCP 之外，也提供通用 REST 整合介面，讓使用者自行串接自動化流程（issue #258）。
@@ -578,6 +585,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 | SMTP（Nodemailer） | 排程信件／系統通知 |
 | Resend | 排程信件／系統通知 |
 | MEGA S4 Object Storage | 管理員加密 PostgreSQL 備份的 S3 相容目的地 |
+| 發票存摺 MCP | 依使用者授權唯讀同步電子發票及品項 |
 
 主要整合與供應商連結列於 `/api-credits`。資料分享及其他選用服務詳見 `/privacy`。
 

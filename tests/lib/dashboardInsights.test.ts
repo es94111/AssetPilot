@@ -107,3 +107,11 @@ test('cashflow change drivers apply income and expense signs and stable ties', (
     { name: 'Bonus', delta: 100, netContribution: 100, isNew: true },
   ]);
 });
+
+test('cashflow comparison ignores an unchanged decimal category total', () => {
+  const category = { type: 'expense' as const, categoryId: 'food', name: 'Food', color: '#111' };
+  assert.deepEqual(buildDashboardChangeDrivers(
+    [{ ...category, amount: '0.10' }, { ...category, amount: '0.20' }],
+    [{ ...category, amount: '0.30' }],
+  ), []);
+});

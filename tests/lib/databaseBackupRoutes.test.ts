@@ -358,5 +358,50 @@ COMMIT;`);
       assert.ok(syncedFile);
       assert.equal(getNote(), currentState);
     });
+
+    await t.test('full restores rebuild invoice matching and discard rows absent from older snapshots', async () => {
+      const owner = 'backup-admin';
+      const invoiceId = 'backup-invoice-fixture';
+      const expenseId = 'backup-invoice-expense';
+      const invoice = () => db.run(`
+        INSERT INTO expense_invoices
+          (id, user_id, invoice_number, issue_date, issued_at, period, seller_name, seller_id, invoice_total, allocation_method)
+        VALUES (?, ?, 'AB12345678', '2026-11-08', '2026-11-08', '11512', 'fixture', '', 120, 'proportional')
+      `, [invoiceId, owner]);
+      const insertExpense = () => db.run(`
+        INSERT INTO transactions (id, user_id, type, date, currency, amount)
+        VALUES (?, ?, 'expense', '2026-11-08', 'TWD', 120)
+      `, [expenseId, owner]);
+      const binding = () => queryOne('SELECT transaction_id FROM expense_invoices WHERE id = ?', [invoiceId])?.transaction_id;
+
+      invoice();
+      const withInvoices = await download.POST(jsonPost('/api/database/export', { passphrase }));
+      assert.equal(withInvoices.status, 200);
+      const archive = Buffer.from(await withInvoices.arrayBuffer());
+
+      // Create a real pre-invoice schema snapshot in this disposable database.
+      db.run('DROP TABLE expense_invoice_items, expense_invoices, invos_connections');
+      db.run('ALTER TABLE user_settings DROP COLUMN invoice_allocation_method');
+      const olderSnapshot = Buffer.from(createPostgresBackupSql());
+
+      const restored = await restore.POST(restorePost(archive, 'with-invoices.apb'));
+      assert.equal(restored.status, 200);
+      assert.equal(binding(), null);
+      insertExpense();
+      assert.equal(binding(), expenseId);
+
+      const olderRestore = await restore.POST(restorePost(olderSnapshot, 'pre-invoice.sql'));
+      assert.equal(olderRestore.status, 200);
+      assert.equal(queryOne('SELECT id FROM expense_invoices WHERE id = ?', [invoiceId]), null);
+      assert.ok(queryOne(`SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'user_settings' AND column_name = 'invoice_allocation_method'`));
+      assert.ok(queryOne(`
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'expense_invoices'::regclass AND confrelid = 'transactions'::regclass
+      `));
+      invoice();
+      insertExpense();
+      assert.equal(binding(), expenseId);
+    });
   });
 }

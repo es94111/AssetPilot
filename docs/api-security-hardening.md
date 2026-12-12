@@ -9,7 +9,7 @@
 | 機制 | 說明 |
 | --- | --- |
 | Bearer API Token | `Authorization: Bearer ap_api_…`（RFC 6750）；無效／過期／已撤銷／帳號停用一律回 401 同訊息，不揭露個別原因（防狀態枚舉） |
-| 最小權限 scope | 逐 Token 權限範圍：`transactions:read`／`transactions:write`／`accounts:read`／`accounts:write`／`categories:read`／`webhooks:manage`；不足回 403 `InsufficientScope` |
+| 最小權限 scope | 逐 Token 權限範圍：`transactions:read`／`transactions:write`／`accounts:read`／`accounts:write`／`categories:read`／`categories:write`／`invoices:read`／`invoices:sync`／`webhooks:manage`；不足回 403 `InsufficientScope` |
 | 帳本成員驗證 | 每次請求重新驗證帳本成員資格；非成員／不存在一律回 404 同形狀（不揭露帳本存在性）；viewer 寫入回 403 |
 | 建立上限 | 每帳號最多 20 組啟用中 Token，可指定到期時間；撤銷立即生效 |
 
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | per-IP | 1200 次／5 分鐘 | 於認證**前**計數——無效 Token 的暴力猜測同樣消耗額度 |
 | per-Token（讀取） | 600 次／5 分鐘 | `*:read` scope |
-| per-Token（寫入） | 120 次／5 分鐘 | `*:write` 與 `webhooks:manage` scope |
+| per-Token（寫入） | 120 次／5 分鐘 | `*:write`、`invoices:sync`、`webhooks:manage` scope |
 
 - 拒絕的請求不記入窗口（窗口滑出後自然恢復）；key 數量設上限並逐出，防記憶體耗盡。
 - 多實例部署時每實例各自計數，需以下方 Cloudflare Rate Limiting 補外層。

@@ -49,6 +49,8 @@ const DROPPED_TABLES = new Set([
   'keyring_rotations',
   'keyring_rotation_readiness',
   'keyring_rotation_instances',
+  // Each user reconnects Invos after the deployment's encryption keys change.
+  'invos_connections',
 ]);
 
 // 這些資料表在匯出時移除或清空，改由匯入端用新金鑰重建。

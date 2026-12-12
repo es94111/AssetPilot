@@ -458,6 +458,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
       includedInStats: '1',
     });
     if (row.isOtherGroup && row.parentId !== '__uncategorized__') params.set('categoryMatch', 'exact');
+    if (type === 'expense') params.set('categorySource', 'report');
     return `/finance/transactions?${params.toString()}`;
   }
 

@@ -11,6 +11,8 @@ assert.deepEqual(
 assert.equal(transformBackupRow('keyring_keys', { kid: 'a' }), null);
 assert.equal(transformBackupRow('keyring_control', { id: 1 }), null);
 assert.equal(transformBackupRow('user_photo_keys', { user_id: 'u' }), null);
+assert.equal(transformBackupRow('invos_connections', { user_id: 'u' }), null);
+assert.deepEqual(transformBackupRow('expense_invoices', { id: 'receipt' }), { id: 'receipt' });
 assert.deepEqual(
   transformBackupRow('webhook_subscriptions', { id: 'w', secret_encrypted: 'v1:abc', url: 'x' }),
   { id: 'w', secret_encrypted: '', url: 'x' },

@@ -1,3 +1,5 @@
+import Decimal from 'decimal.js';
+
 export interface DashboardDriver {
   type: 'income' | 'expense';
   name: string;
@@ -19,7 +21,7 @@ export interface DashboardComparisonCategory {
   categoryId: string | null;
   name: string;
   color: string;
-  amount: number;
+  amount: string | number | null;
 }
 
 export interface DashboardChangeDriver {
@@ -75,7 +77,9 @@ export function buildDashboardChangeDrivers(
   previousRows: DashboardComparisonCategory[],
   limit = 3
 ): DashboardChangeDriver[] {
-  const byKey = new Map<string, DashboardChangeDriver>();
+  type DriverTotals = Omit<DashboardChangeDriver, 'current' | 'previous' | 'delta' | 'netContribution' | 'isNew'>
+    & { current: Decimal; previous: Decimal };
+  const byKey = new Map<string, DriverTotals>();
   const addRows = (rows: DashboardComparisonCategory[], side: 'current' | 'previous') => {
     for (const row of rows) {
       const key = `${row.type}:${row.categoryId ?? `name:${row.name}`}`;
@@ -84,13 +88,10 @@ export function buildDashboardChangeDrivers(
         categoryId: row.categoryId,
         name: row.name,
         color: row.color,
-        current: 0,
-        previous: 0,
-        delta: 0,
-        netContribution: 0,
-        isNew: false,
+        current: new Decimal(0),
+        previous: new Decimal(0),
       };
-      existing[side] += Number(row.amount) || 0;
+      existing[side] = existing[side].plus(row.amount ?? 0);
       byKey.set(key, existing);
     }
   };
@@ -99,12 +100,14 @@ export function buildDashboardChangeDrivers(
 
   return Array.from(byKey.values())
     .map(driver => {
-      const delta = driver.current - driver.previous;
+      const change = driver.current.minus(driver.previous);
       return {
         ...driver,
-        delta,
-        netContribution: driver.type === 'income' ? delta : -delta,
-        isNew: driver.previous === 0 && driver.current !== 0,
+        current: driver.current.toNumber(),
+        previous: driver.previous.toNumber(),
+        delta: change.toNumber(),
+        netContribution: (driver.type === 'income' ? change : change.neg()).toNumber(),
+        isNew: driver.previous.isZero() && !driver.current.isZero(),
       };
     })
     .filter(driver => driver.delta !== 0)

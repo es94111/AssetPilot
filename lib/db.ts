@@ -3,6 +3,7 @@
 // 生產模式：模組層級 _db（initDB() 負責設值）
 
 import { ensureEnvSecrets } from "./envSecrets";
+import { ensureInvoiceSchema } from "./invoiceSchema";
 
 ensureEnvSecrets();
 
@@ -157,6 +158,21 @@ export function getDB(): DatabaseLike {
     throw new DatabaseUnavailableError();
   }
   return _db;
+}
+
+/** Run synchronous reads against the same PostgreSQL snapshot. */
+export function readPostgresSnapshot<T>(read: () => T): T {
+  const db = getDB();
+  db.run("BEGIN");
+  try {
+    db.runPostgresSql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
+    const result = read();
+    db.run("COMMIT");
+    return result;
+  } catch (error) {
+    try { db.run("ROLLBACK"); } catch { /* The connection may already be closed. */ }
+    throw error;
+  }
 }
 
 export function isPostgresRuntime(): boolean {
@@ -2024,6 +2040,8 @@ END $$`);
   alterIgnore(
     "ALTER TABLE reconciliation_items ADD COLUMN confidence TEXT NOT NULL DEFAULT 'exact'",
   );
+
+  ensureInvoiceSchema(db);
 
   // Issue #312：交易多標籤。user_id 為帳本資料擁有者；name_key 為正規化後的唯一鍵。
   db.run(`CREATE TABLE IF NOT EXISTS transaction_tags (

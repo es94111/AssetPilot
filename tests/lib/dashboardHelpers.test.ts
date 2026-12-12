@@ -14,7 +14,7 @@ if (!DB_URL) {
 } else {
   const { initDB, getDB } = await import('../../lib/db.ts');
   const { uid } = await import('../../lib/userDefaults.ts');
-  const { getTransactionsSummary, InvalidDateRangeError, getStockPortfolioStatus, getBankStatusAsOf } = await import('../../lib/dashboardHelpers.ts');
+  const { computeDashboardPayload, getIncomeExpenseSummaries, getTransactionsSummary, InvalidDateRangeError, getStockPortfolioStatus, getBankStatusAsOf } = await import('../../lib/dashboardHelpers.ts');
   // Postgres worker thread 不會自動結束行程，測試結束後需顯式關閉，否則行程會無限期掛著。
   after(() => { getDB().close(); });
 
@@ -127,6 +127,44 @@ if (!DB_URL) {
       assert.equal(result.dailyMap['2026-05-15'], 200);
       assert.equal(result.monthlyMap['2026-05'], 300);
       assert.equal(result.catMap['午餐']?.total, 300);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('報表摘要及儀表板精確加總帶小數的交易', () => {
+    const userId = uid();
+    try {
+      seedUser(userId);
+      seedTransaction(userId, { type: 'expense', amount: 0.01, date: '2026-05-01' });
+      seedTransaction(userId, { type: 'expense', amount: 4.02, date: '2026-05-02' });
+      seedTransaction(userId, { type: 'expense', amount: 1.47, date: '2026-05-03' });
+      const summary = getTransactionsSummary(userId, { from: '2026-05-01', to: '2026-05-31' });
+      const dashboard = computeDashboardPayload({ userId, actorUserId: userId, userTimezone: 'Asia/Taipei', yearMonth: '2026-05' });
+      assert.equal(summary.total, 5.5);
+      assert.equal(dashboard.expense, 5.5);
+      assert.equal(dashboard.comparison.current.expense, 5.5);
+      assert.equal(dashboard.comparison.currentTransactionCount, 3);
+    } finally {
+      cleanupUser(userId);
+    }
+  });
+
+  test('期間合計超過安全整數時仍保留精確的淨額與差額', () => {
+    const userId = uid();
+    try {
+      seedUser(userId);
+      const amount = 4_503_599_627_370_496;
+      for (const date of ['2026-04-01', '2026-04-02', '2026-05-01', '2026-05-02']) {
+        seedTransaction(userId, { type: 'income', amount, date });
+        seedTransaction(userId, { type: 'expense', amount, date });
+      }
+      seedTransaction(userId, { type: 'income', amount: 1, date: '2026-05-03' });
+      const summary = getIncomeExpenseSummaries(userId, { from: '2026-05-01', to: '2026-05-31' });
+      const dashboard = computeDashboardPayload({ userId, actorUserId: userId, userTimezone: 'Asia/Taipei', yearMonth: '2026-05' });
+      assert.equal(summary.netTotal, 1);
+      assert.equal(dashboard.net, 1);
+      assert.deepEqual(dashboard.comparison.delta, { income: 1, expense: 0, net: 1 });
     } finally {
       cleanupUser(userId);
     }

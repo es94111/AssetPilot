@@ -28,6 +28,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/finance/categories':   'nav.categories',
   '/finance/tags':         'nav.tags',
   '/finance/recurring':    'nav.recurring',
+  '/finance/invoices':     'nav.invoices',
   '/finance/reconciliation': 'nav.reconciliation',
   '/stocks':               'nav.titleStocks',
   '/stocks/portfolio':     'nav.stocksPortfolio',
@@ -69,6 +70,7 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
     || pathname === '/settings/export'
     || pathname === '/settings/ledgers'
     // 對帳頁面自行渲染 <h1>（標題層級由頁面內容決定），避免與 layout 的標題重複。
+    || pathname === '/finance/invoices'
     || pathname === '/finance/reconciliation';
 
   // 綁定目前登入使用者由 OfflineSyncStatus 在啟動同步前完成，避免 child effect

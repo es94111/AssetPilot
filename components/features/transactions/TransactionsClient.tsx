@@ -35,7 +35,7 @@ import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/recei
 
 const EMPTY_FORM = { date: '', type: 'expense', amount: '', categoryId: '', accountId: '', note: '', excludeFromStats: false, currency: 'TWD', fxRate: '', fxFee: '' };
 const EMPTY_TRANSFER_ACCOUNTS = { fromAccountId: '', toAccountId: '' };
-const EMPTY_FILTERS = { type: '', accountId: '', categoryId: '', categoryMatch: '', includedInStats: '', dateFrom: '', dateTo: '', keyword: '', excludeTransfer: '', tagIds: '', tagMode: '' };
+const EMPTY_FILTERS = { type: '', accountId: '', categoryId: '', categoryMatch: '', categorySource: '', includedInStats: '', dateFrom: '', dateTo: '', keyword: '', excludeTransfer: '', tagIds: '', tagMode: '' };
 const DEFAULT_CURRENCIES = ['TWD', 'USD', 'JPY', 'EUR', 'CNY', 'HKD', 'GBP', 'AUD', 'CAD', 'SGD'];
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200];
 
@@ -137,6 +137,7 @@ function readFilters(searchParams: QueryParams) {
     accountId: searchParams.get('accountId') || '',
     categoryId,
     categoryMatch: categoryId && searchParams.get('categoryMatch') === 'exact' ? 'exact' : '',
+    categorySource: searchParams.get('categorySource') === 'report' ? 'report' : '',
     includedInStats,
     dateFrom: searchParams.get('dateFrom') || '',
     dateTo: searchParams.get('dateTo') || '',
@@ -246,6 +247,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         ...(filters.accountId ? { accountId: filters.accountId } : {}),
         ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
         ...(filters.categoryMatch ? { categoryMatch: filters.categoryMatch } : {}),
+        ...(filters.categorySource ? { categorySource: filters.categorySource } : {}),
         ...(filters.includedInStats ? { includedInStats: filters.includedInStats } : {}),
         ...(filters.dateFrom ? { dateFrom: filters.dateFrom } : {}),
         ...(filters.dateTo ? { dateTo: filters.dateTo } : {}),
@@ -952,9 +954,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const atBatchLimit = selected.size >= TRANSACTION_BATCH_LIMIT;
   const anySelectedOnPage = txs.some(tx => selected.has(tx.id));
   const allSelectedOnPage = txs.length > 0 && txs.every(tx => selected.has(tx.id));
+  const hasReportAmounts = txs.some(tx => tx.reportCategoryAmount != null);
   const pageTotals = txs.reduce(
     (acc, tx) => {
-      const amount = Math.abs(Number(tx.amount) || 0);
+      const amount = Math.abs(Number(tx.reportCategoryAmount ?? tx.amount) || 0);
       if (tx.type === 'income') acc.income += amount;
       if (tx.type === 'expense') acc.expense += amount;
       return acc;
@@ -1002,7 +1005,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   }, [modal, overseasApplies, autoFxFee, fxFeeEdited]);
 
   const activeFilterCount = Object.entries(filters)
-    .filter(([key, value]) => !['keyword', 'tagMode', 'categoryMatch'].includes(key) && Boolean(value)).length;
+    .filter(([key, value]) => !['keyword', 'tagMode', 'categoryMatch', 'categorySource'].includes(key) && Boolean(value)).length;
   const filterControlClass = 'min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-700 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
   const draftTagIds = filterDraft.tagIds.split(',').filter(Boolean);
   const updateFilterDraft = (patch: Partial<typeof EMPTY_FILTERS>) =>
@@ -1224,7 +1227,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
             <KawaiiExpenseBerryIcon size={20} />
           </span>
           <div className="min-w-0">
-            <span className="tx-page-summary-label">{t('features.transactions.pageExpense')}</span>
+            <span className="tx-page-summary-label">{hasReportAmounts ? t('features.transactions.pageReportExpense') : t('features.transactions.pageExpense')}</span>
             <strong className="tx-page-summary-value amount-expense tabular-nums">{fmt(pageTotals.expense, locale)}</strong>
           </div>
         </div>
@@ -1311,6 +1314,11 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                       <div className={`max-w-[54%] shrink-0 break-words text-end text-sm font-bold tabular-nums ${isIncome ? 'amount-income' : 'amount-expense'}`}>
                         {entry.amount}
                         {entry.original && <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">{entry.original}</div>}
+                        {tx.reportCategoryAmount != null && tx.reportCategoryAmount !== Number(tx.amount) && (
+                          <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">
+                            {t('features.transactions.reportCategoryAmount', { amount: fmt(tx.reportCategoryAmount, locale) })}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-[var(--text-muted)]">
@@ -1456,6 +1464,11 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                     <td className={`whitespace-nowrap text-end tabular-nums ${isIncome ? 'amount-income' : 'amount-expense'}`}>
                       {entry.amount}
                       {entry.original && <div className="text-xs text-[var(--text-secondary)]">{entry.original}</div>}
+                      {tx.reportCategoryAmount != null && tx.reportCategoryAmount !== Number(tx.amount) && (
+                        <div className="text-xs text-[var(--text-secondary)]">
+                          {t('features.transactions.reportCategoryAmount', { amount: fmt(tx.reportCategoryAmount, locale) })}
+                        </div>
+                      )}
                     </td>
                     {canWrite && (
                     <td>

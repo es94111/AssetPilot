@@ -1,5 +1,6 @@
-import { disableReportsWithoutEmail, ensureSharedLedgerOwnerProtection, getDB, queryOne, queryAll } from "./db";
+import { disableReportsWithoutEmail, ensureSharedLedgerOwnerProtection, getDB, queryOne, queryAll, readPostgresSnapshot } from "./db";
 import { clearKeyringCache } from "./keyring";
+import { ensureInvoiceSchema, INVOICE_TABLES } from "./invoiceSchema";
 import { isPostgresResultTooLarge } from "./postgresRuntime";
 
 export type AnyRow = Record<string, unknown>;
@@ -316,18 +317,10 @@ function* readBackupRows(selectSql: string) {
 }
 
 export function createPostgresBackupSnapshot(options: PostgresBackupOptions = {}) {
-  const db = getDB();
-  db.run("BEGIN");
-  try {
-    db.runPostgresSql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
+  return readPostgresSnapshot(() => {
     const tables = listPostgresBackupTables();
-    const sql = buildPostgresBackupSql(tables, options);
-    db.run("COMMIT");
-    return { sql, tables };
-  } catch (error) {
-    try { db.run("ROLLBACK"); } catch { /* connection may already be closed */ }
-    throw error;
-  }
+    return { sql: buildPostgresBackupSql(tables, options), tables };
+  });
 }
 
 export function createPostgresBackupSql(options: PostgresBackupOptions = {}): string {
@@ -398,7 +391,7 @@ function buildPostgresBackupSql(tables: string[], options: PostgresBackupOptions
       SELECT conname, pg_get_constraintdef(c.oid) AS definition
       FROM pg_constraint c
       WHERE c.conrelid = to_regclass(?)
-        AND c.contype <> 'p'
+        AND c.contype NOT IN ('p', 't')
       ORDER BY conname
     `,
       [`public.${table}`],
@@ -479,13 +472,23 @@ export function restorePostgresBackupSql(sql: string, options: {
   }
   const { body, createdTables } = readRestorableTransaction(sql);
   options.beforeApply?.(createdTables);
+  const recreated = new Set(createdTables);
+  const restoresBookkeeping = ['users', 'transactions', 'categories', 'user_settings']
+    .every((table) => recreated.has(table));
+  // An older full backup must not retain newer invoice rows from the database being replaced.
+  const introducedTables = new Set(options.dropIntroducedTables);
+  if (restoresBookkeeping) {
+    for (const table of INVOICE_TABLES) {
+      if (!recreated.has(table)) introducedTables.add(table);
+    }
+  }
   const db = getDB();
   let started = false;
   let committing = false;
   try {
     db.run("BEGIN");
     started = true;
-    for (const table of options.dropIntroducedTables ?? []) {
+    for (const table of introducedTables) {
       db.runPostgresSql(`DROP TABLE IF EXISTS "public".${quoteIdent(table)} CASCADE`);
     }
     if (body.trim()) db.runPostgresSql(body);
@@ -501,6 +504,7 @@ export function restorePostgresBackupSql(sql: string, options: {
         )
     `);
     if (ledgerProtectionMissing) ensureSharedLedgerOwnerProtection(db);
+    if (restoresBookkeeping) ensureInvoiceSchema(db);
     committing = true;
     db.run("COMMIT");
   } catch (error) {

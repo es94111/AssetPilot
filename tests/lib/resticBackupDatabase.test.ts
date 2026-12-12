@@ -53,6 +53,7 @@ test('Restic admin, scheduled backup, failure recovery and isolated PostgreSQL r
     KEYRING_ROOT_KEK_PROVIDER: 'openbao', KEYRING_ROOT_KEK: Buffer.alloc(32, 11).toString('base64'),
     OPENBAO_ADDR: 'https://openbao-fixture.example.test', OPENBAO_TOKEN: 'synthetic-runtime-openbao-token',
     APPLE_PRIVATE_KEY: 'synthetic-apple-key-only-from-environment',
+    INVOS_CONNECTION_ENCRYPTION_KEY: Buffer.alloc(32, 17).toString('base64'),
     TRANSACTION_PHOTO_S3_ENDPOINT: 'https://photo-backup.example.test',
     TRANSACTION_PHOTO_S3_BUCKET: 'photos-fixture', TRANSACTION_PHOTO_S3_REGION: 'us-east-1',
     TRANSACTION_PHOTO_S3_ACCESS_KEY_ID: 'synthetic-photo-key', TRANSACTION_PHOTO_S3_SECRET_ACCESS_KEY: 'synthetic-photo-secret',
@@ -292,6 +293,7 @@ if (result.status === 0 && args.includes('backup') && args.includes('assetpilot-
   assert.equal(deploymentJson.includes(repository.password), false);
   const { fileEnvironment, runtimeEnvironment, externalTlsFiles } = JSON.parse(deploymentJson);
   assert.equal(runtimeEnvironment.APPLE_PRIVATE_KEY, 'synthetic-apple-key-only-from-environment');
+  assert.equal(runtimeEnvironment.INVOS_CONNECTION_ENCRYPTION_KEY, Buffer.alloc(32, 17).toString('base64'));
   assert.equal(runtimeEnvironment.KEYRING_ROOT_KEK_PROVIDER, 'openbao');
   assert.equal(runtimeEnvironment.OPENBAO_ADDR, 'https://openbao-fixture.example.test');
   for (const environment of [fileEnvironment, runtimeEnvironment]) {

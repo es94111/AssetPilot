@@ -12,6 +12,8 @@ export type ApiTokenScope =
   | 'accounts:write'
   | 'categories:read'
   | 'categories:write'
+  | 'invoices:read'
+  | 'invoices:sync'
   | 'webhooks:manage';
 
 export type WebhookEvent = 'transaction.created' | 'transaction.updated' | 'transaction.deleted';
@@ -34,6 +36,8 @@ export const API_TOKEN_SCOPE_OPTIONS: readonly IntegrationOption<ApiTokenScope>[
   { value: 'accounts:write', labelKey: 'settings.apiIntegration.scope.accountsWrite' },
   { value: 'categories:read', labelKey: 'settings.apiIntegration.scope.categoriesRead' },
   { value: 'categories:write', labelKey: 'settings.apiIntegration.scope.categoriesWrite' },
+  { value: 'invoices:read', labelKey: 'settings.apiIntegration.scope.invoicesRead' },
+  { value: 'invoices:sync', labelKey: 'settings.apiIntegration.scope.invoicesSync' },
   { value: 'webhooks:manage', labelKey: 'settings.apiIntegration.scope.webhooksManage' },
 ];
 

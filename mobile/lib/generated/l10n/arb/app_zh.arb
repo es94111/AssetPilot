@@ -3795,6 +3795,19 @@
     "description": "Web path: features.transactions.pageExpense",
     "x-webPath": "features.transactions.pageExpense"
   },
+  "featuresTransactionsPageReportExpense": "當頁分類支出",
+  "@featuresTransactionsPageReportExpense": {
+    "description": "Web path: features.transactions.pageReportExpense",
+    "x-webPath": "features.transactions.pageReportExpense"
+  },
+  "featuresTransactionsReportCategoryAmount": "本分類計入 {amount}",
+  "@featuresTransactionsReportCategoryAmount": {
+    "description": "Web path: features.transactions.reportCategoryAmount",
+    "x-webPath": "features.transactions.reportCategoryAmount",
+    "placeholders": {
+      "amount": {}
+    }
+  },
   "featuresTransactionsPageTotal": "當頁合計",
   "@featuresTransactionsPageTotal": {
     "description": "Web path: features.transactions.pageTotal",
@@ -11185,5 +11198,351 @@
   "@uxTransactionLoadFailed": {
     "description": "Web path: ux.transactionLoadFailed",
     "x-webPath": "ux.transactionLoadFailed"
+  },
+  "navInvoices": "發票",
+  "@navInvoices": {
+    "description": "Web path: nav.invoices",
+    "x-webPath": "nav.invoices"
+  },
+  "settingsApiIntegrationScopeInvoicesRead": "讀取發票",
+  "@settingsApiIntegrationScopeInvoicesRead": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesRead",
+    "x-webPath": "settings.apiIntegration.scope.invoicesRead"
+  },
+  "settingsApiIntegrationScopeInvoicesSync": "同步發票",
+  "@settingsApiIntegrationScopeInvoicesSync": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesSync",
+    "x-webPath": "settings.apiIntegration.scope.invoicesSync"
+  },
+  "featuresInvoicesTitle": "發票",
+  "@featuresInvoicesTitle": {
+    "description": "Web path: features.invoices.title",
+    "x-webPath": "features.invoices.title"
+  },
+  "featuresInvoicesUnlinkedCount": "{count} 張未綁定",
+  "@featuresInvoicesUnlinkedCount": {
+    "description": "Web path: features.invoices.unlinkedCount",
+    "x-webPath": "features.invoices.unlinkedCount",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresInvoicesConnection": "發票存摺連線",
+  "@featuresInvoicesConnection": {
+    "description": "Web path: features.invoices.connection",
+    "x-webPath": "features.invoices.connection"
+  },
+  "featuresInvoicesServerSetup": "需要管理員設定伺服器的金鑰加密設定。",
+  "@featuresInvoicesServerSetup": {
+    "description": "Web path: features.invoices.serverSetup",
+    "x-webPath": "features.invoices.serverSetup"
+  },
+  "featuresInvoicesDefaultMethod": "新發票的預設分攤方式",
+  "@featuresInvoicesDefaultMethod": {
+    "description": "Web path: features.invoices.defaultMethod",
+    "x-webPath": "features.invoices.defaultMethod"
+  },
+  "featuresInvoicesProportional": "按比例分攤",
+  "@featuresInvoicesProportional": {
+    "description": "Web path: features.invoices.proportional",
+    "x-webPath": "features.invoices.proportional"
+  },
+  "featuresInvoicesManual": "手動填寫",
+  "@featuresInvoicesManual": {
+    "description": "Web path: features.invoices.manual",
+    "x-webPath": "features.invoices.manual"
+  },
+  "featuresInvoicesProviderToken": "發票存摺唯讀金鑰",
+  "@featuresInvoicesProviderToken": {
+    "description": "Web path: features.invoices.providerToken",
+    "x-webPath": "features.invoices.providerToken"
+  },
+  "featuresInvoicesTokenSaved": "已儲存金鑰",
+  "@featuresInvoicesTokenSaved": {
+    "description": "Web path: features.invoices.tokenSaved",
+    "x-webPath": "features.invoices.tokenSaved"
+  },
+  "featuresInvoicesTokenPlaceholder": "在發票存摺 App 建立",
+  "@featuresInvoicesTokenPlaceholder": {
+    "description": "Web path: features.invoices.tokenPlaceholder",
+    "x-webPath": "features.invoices.tokenPlaceholder"
+  },
+  "featuresInvoicesSaveSettings": "儲存設定",
+  "@featuresInvoicesSaveSettings": {
+    "description": "Web path: features.invoices.saveSettings",
+    "x-webPath": "features.invoices.saveSettings"
+  },
+  "featuresInvoicesDisconnect": "解除連線",
+  "@featuresInvoicesDisconnect": {
+    "description": "Web path: features.invoices.disconnect",
+    "x-webPath": "features.invoices.disconnect"
+  },
+  "featuresInvoicesSyncTitle": "同步發票",
+  "@featuresInvoicesSyncTitle": {
+    "description": "Web path: features.invoices.syncTitle",
+    "x-webPath": "features.invoices.syncTitle"
+  },
+  "featuresInvoicesPeriod": "民國期別",
+  "@featuresInvoicesPeriod": {
+    "description": "Web path: features.invoices.period",
+    "x-webPath": "features.invoices.period"
+  },
+  "featuresInvoicesPeriodPlaceholder": "留白同步當期，例如 11512",
+  "@featuresInvoicesPeriodPlaceholder": {
+    "description": "Web path: features.invoices.periodPlaceholder",
+    "x-webPath": "features.invoices.periodPlaceholder"
+  },
+  "featuresInvoicesSync": "同步",
+  "@featuresInvoicesSync": {
+    "description": "Web path: features.invoices.sync",
+    "x-webPath": "features.invoices.sync"
+  },
+  "featuresInvoicesSynced": "匯入 {imported} 張，綁定 {matched} 張。",
+  "@featuresInvoicesSynced": {
+    "description": "Web path: features.invoices.synced",
+    "x-webPath": "features.invoices.synced",
+    "placeholders": {
+      "imported": {},
+      "matched": {}
+    }
+  },
+  "featuresInvoicesList": "發票清單",
+  "@featuresInvoicesList": {
+    "description": "Web path: features.invoices.list",
+    "x-webPath": "features.invoices.list"
+  },
+  "featuresInvoicesFilter": "按綁定狀態篩選",
+  "@featuresInvoicesFilter": {
+    "description": "Web path: features.invoices.filter",
+    "x-webPath": "features.invoices.filter"
+  },
+  "featuresInvoicesAll": "全部",
+  "@featuresInvoicesAll": {
+    "description": "Web path: features.invoices.all",
+    "x-webPath": "features.invoices.all"
+  },
+  "featuresInvoicesUnlinked": "未綁定",
+  "@featuresInvoicesUnlinked": {
+    "description": "Web path: features.invoices.unlinked",
+    "x-webPath": "features.invoices.unlinked"
+  },
+  "featuresInvoicesLinked": "已綁定",
+  "@featuresInvoicesLinked": {
+    "description": "Web path: features.invoices.linked",
+    "x-webPath": "features.invoices.linked"
+  },
+  "featuresInvoicesNoMatch": "沒有同日同額支出",
+  "@featuresInvoicesNoMatch": {
+    "description": "Web path: features.invoices.no_match",
+    "x-webPath": "features.invoices.no_match"
+  },
+  "featuresInvoicesMultipleMatches": "有多筆候選，待選擇",
+  "@featuresInvoicesMultipleMatches": {
+    "description": "Web path: features.invoices.multiple_matches",
+    "x-webPath": "features.invoices.multiple_matches"
+  },
+  "featuresInvoicesReleased": "已解除綁定",
+  "@featuresInvoicesReleased": {
+    "description": "Web path: features.invoices.released",
+    "x-webPath": "features.invoices.released"
+  },
+  "featuresInvoicesFullyCovered": "已全額使用禮券，實付為零",
+  "@featuresInvoicesFullyCovered": {
+    "description": "Web path: features.invoices.fully_covered",
+    "x-webPath": "features.invoices.fully_covered"
+  },
+  "featuresInvoicesPending": "待確認配對",
+  "@featuresInvoicesPending": {
+    "description": "Web path: features.invoices.pending",
+    "x-webPath": "features.invoices.pending"
+  },
+  "featuresInvoicesPersonalOnly": "切換到個人帳本即可使用發票功能。",
+  "@featuresInvoicesPersonalOnly": {
+    "description": "Web path: features.invoices.personalOnly",
+    "x-webPath": "features.invoices.personalOnly"
+  },
+  "featuresInvoicesEmpty": "這個分頁目前沒有發票。",
+  "@featuresInvoicesEmpty": {
+    "description": "Web path: features.invoices.empty",
+    "x-webPath": "features.invoices.empty"
+  },
+  "featuresInvoicesEmptyUnlinked": "目前沒有未綁定的發票。",
+  "@featuresInvoicesEmptyUnlinked": {
+    "description": "Web path: features.invoices.emptyUnlinked",
+    "x-webPath": "features.invoices.emptyUnlinked"
+  },
+  "featuresInvoicesUnknownSeller": "店家未提供",
+  "@featuresInvoicesUnknownSeller": {
+    "description": "Web path: features.invoices.unknownSeller",
+    "x-webPath": "features.invoices.unknownSeller"
+  },
+  "featuresInvoicesPagination": "發票清單分頁",
+  "@featuresInvoicesPagination": {
+    "description": "Web path: features.invoices.pagination",
+    "x-webPath": "features.invoices.pagination"
+  },
+  "featuresInvoicesPrevious": "上一頁",
+  "@featuresInvoicesPrevious": {
+    "description": "Web path: features.invoices.previous",
+    "x-webPath": "features.invoices.previous"
+  },
+  "featuresInvoicesNext": "下一頁",
+  "@featuresInvoicesNext": {
+    "description": "Web path: features.invoices.next",
+    "x-webPath": "features.invoices.next"
+  },
+  "featuresInvoicesLoading": "載入中",
+  "@featuresInvoicesLoading": {
+    "description": "Web path: features.invoices.loading",
+    "x-webPath": "features.invoices.loading"
+  },
+  "featuresInvoicesCloseDetail": "關閉發票明細",
+  "@featuresInvoicesCloseDetail": {
+    "description": "Web path: features.invoices.closeDetail",
+    "x-webPath": "features.invoices.closeDetail"
+  },
+  "featuresInvoicesInvoiceTotal": "發票總額",
+  "@featuresInvoicesInvoiceTotal": {
+    "description": "Web path: features.invoices.invoiceTotal",
+    "x-webPath": "features.invoices.invoiceTotal"
+  },
+  "featuresInvoicesPaidAmount": "記帳實付",
+  "@featuresInvoicesPaidAmount": {
+    "description": "Web path: features.invoices.paidAmount",
+    "x-webPath": "features.invoices.paidAmount"
+  },
+  "featuresInvoicesVoucherAmount": "禮券折抵",
+  "@featuresInvoicesVoucherAmount": {
+    "description": "Web path: features.invoices.voucherAmount",
+    "x-webPath": "features.invoices.voucherAmount"
+  },
+  "featuresInvoicesMarkFullyVoucherCovered": "全額以禮券折抵",
+  "@featuresInvoicesMarkFullyVoucherCovered": {
+    "description": "Web path: features.invoices.markFullyVoucherCovered",
+    "x-webPath": "features.invoices.markFullyVoucherCovered"
+  },
+  "featuresInvoicesMatchTitle": "支出配對",
+  "@featuresInvoicesMatchTitle": {
+    "description": "Web path: features.invoices.matchTitle",
+    "x-webPath": "features.invoices.matchTitle"
+  },
+  "featuresInvoicesTransactionDate": "支出日期",
+  "@featuresInvoicesTransactionDate": {
+    "description": "Web path: features.invoices.transactionDate",
+    "x-webPath": "features.invoices.transactionDate"
+  },
+  "featuresInvoicesTransaction": "記帳支出",
+  "@featuresInvoicesTransaction": {
+    "description": "Web path: features.invoices.transaction",
+    "x-webPath": "features.invoices.transaction"
+  },
+  "featuresInvoicesChooseExpense": "選擇支出",
+  "@featuresInvoicesChooseExpense": {
+    "description": "Web path: features.invoices.chooseExpense",
+    "x-webPath": "features.invoices.chooseExpense"
+  },
+  "featuresInvoicesNoExpenses": "這天沒有可綁定的支出",
+  "@featuresInvoicesNoExpenses": {
+    "description": "Web path: features.invoices.noExpenses",
+    "x-webPath": "features.invoices.noExpenses"
+  },
+  "featuresInvoicesBindExpense": "綁定支出",
+  "@featuresInvoicesBindExpense": {
+    "description": "Web path: features.invoices.bindExpense",
+    "x-webPath": "features.invoices.bindExpense"
+  },
+  "featuresInvoicesUnbindExpense": "解除綁定",
+  "@featuresInvoicesUnbindExpense": {
+    "description": "Web path: features.invoices.unbindExpense",
+    "x-webPath": "features.invoices.unbindExpense"
+  },
+  "featuresInvoicesAllocation": "品項分攤",
+  "@featuresInvoicesAllocation": {
+    "description": "Web path: features.invoices.allocation",
+    "x-webPath": "features.invoices.allocation"
+  },
+  "featuresInvoicesAllocationMethod": "這張發票的分攤方式",
+  "@featuresInvoicesAllocationMethod": {
+    "description": "Web path: features.invoices.allocationMethod",
+    "x-webPath": "features.invoices.allocationMethod"
+  },
+  "featuresInvoicesNoItems": "店家未提供品項明細，支出按原交易分類計入。",
+  "@featuresInvoicesNoItems": {
+    "description": "Web path: features.invoices.noItems",
+    "x-webPath": "features.invoices.noItems"
+  },
+  "featuresInvoicesPendingAllocation": "請確認各品項實付，完成前以原交易分類計入。",
+  "@featuresInvoicesPendingAllocation": {
+    "description": "Web path: features.invoices.pendingAllocation",
+    "x-webPath": "features.invoices.pendingAllocation"
+  },
+  "featuresInvoicesUseTransactionCategory": "沿用原交易分類",
+  "@featuresInvoicesUseTransactionCategory": {
+    "description": "Web path: features.invoices.useTransactionCategory",
+    "x-webPath": "features.invoices.useTransactionCategory"
+  },
+  "featuresInvoicesItemSubtotal": "原小計 {amount}",
+  "@featuresInvoicesItemSubtotal": {
+    "description": "Web path: features.invoices.itemSubtotal",
+    "x-webPath": "features.invoices.itemSubtotal",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "featuresInvoicesUnknownSubtotal": "小計未提供",
+  "@featuresInvoicesUnknownSubtotal": {
+    "description": "Web path: features.invoices.unknownSubtotal",
+    "x-webPath": "features.invoices.unknownSubtotal"
+  },
+  "featuresInvoicesItemAmount": "實付 {amount}",
+  "@featuresInvoicesItemAmount": {
+    "description": "Web path: features.invoices.itemAmount",
+    "x-webPath": "features.invoices.itemAmount",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "featuresInvoicesItemAmountInput": "{name} 實付金額",
+  "@featuresInvoicesItemAmountInput": {
+    "description": "Web path: features.invoices.itemAmountInput",
+    "x-webPath": "features.invoices.itemAmountInput",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "featuresInvoicesItemCategoryInput": "{name} 支出分類",
+  "@featuresInvoicesItemCategoryInput": {
+    "description": "Web path: features.invoices.itemCategoryInput",
+    "x-webPath": "features.invoices.itemCategoryInput",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "featuresInvoicesAmountProgress": "已分攤 {amount} ／ 實付 {total}",
+  "@featuresInvoicesAmountProgress": {
+    "description": "Web path: features.invoices.amountProgress",
+    "x-webPath": "features.invoices.amountProgress",
+    "placeholders": {
+      "amount": {},
+      "total": {}
+    }
+  },
+  "featuresInvoicesUnallocatedAmount": "有 {amount} 尚未分攤，這筆支出暫按原交易分類計入。",
+  "@featuresInvoicesUnallocatedAmount": {
+    "description": "Web path: features.invoices.unallocatedAmount",
+    "x-webPath": "features.invoices.unallocatedAmount",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "featuresInvoicesSaveAllocation": "儲存分攤",
+  "@featuresInvoicesSaveAllocation": {
+    "description": "Web path: features.invoices.saveAllocation",
+    "x-webPath": "features.invoices.saveAllocation"
+  },
+  "featuresInvoicesSaved": "已儲存",
+  "@featuresInvoicesSaved": {
+    "description": "Web path: features.invoices.saved",
+    "x-webPath": "features.invoices.saved"
   }
 }

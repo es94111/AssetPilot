@@ -2,6 +2,7 @@ import { withLedgerWriteAudit } from '../../../../lib/ledgerContext';
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryOne, saveDB } from "../../../../lib/db";
+import { lockInvoiceTransactionDeletion } from "../../../../lib/invoiceStore";
 import { deleteTransactionAttachments } from "../../../../lib/transactionAttachments";
 import { TRANSACTION_BATCH_LIMIT } from '../../../../lib/transactionEditRules';
 
@@ -96,6 +97,7 @@ async function handlePOST(request: NextRequest) {
   const db = getDB();
   try {
     db.run("BEGIN");
+    lockInvoiceTransactionDeletion(auth.userId, [...all]);
     [...all].forEach((id) =>
       db.run("DELETE FROM transaction_tag_links WHERE transaction_id = ? AND user_id = ?", [id, auth.userId]),
     );

@@ -12,6 +12,7 @@
 
 import crypto from "crypto";
 import { getDB, queryOne } from "./db";
+import { lockInvoiceTransactionDeletion } from "./invoiceStore";
 import { purgeUserPhotoFiles } from "./transactionAttachments";
 
 export class LedgerOwnershipTransferRequiredError extends Error {
@@ -27,6 +28,9 @@ export class LedgerOwnershipTransferRequiredError extends Error {
 // 以固定 SQL 清單取代動態表名插值；表名不是使用者輸入，也不應進入 SQL 組字串流程。
 const USER_OWNED_DELETE_STATEMENTS = [
   // 記帳核心
+  "DELETE FROM expense_invoice_items WHERE user_id = ?",
+  "DELETE FROM expense_invoices WHERE user_id = ?",
+  "DELETE FROM invos_connections WHERE user_id = ?",
   "DELETE FROM transactions WHERE user_id = ?",
   "DELETE FROM accounts WHERE user_id = ?",
   "DELETE FROM categories WHERE user_id = ?",
@@ -147,6 +151,7 @@ export async function deleteUserCompletely(userId: string): Promise<void> {
   // 不可吞掉錯誤後讓呼叫端誤以為帳號已完整刪除。
   db.run("BEGIN");
   try {
+    lockInvoiceTransactionDeletion(userId);
     // Personal-ledger initialization also locks the user before its ledger.
     queryOne("SELECT id FROM users WHERE id = ? FOR UPDATE", [userId]);
     for (const statement of USER_OWNED_DELETE_STATEMENTS) {

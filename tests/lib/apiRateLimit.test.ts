@@ -73,6 +73,8 @@ test('isWriteScope 分類：寫入與 Webhook 管理走寫入額度，讀取代�
   assert.equal(isWriteScope('transactions:write'), true);
   assert.equal(isWriteScope('accounts:write'), true);
   assert.equal(isWriteScope('categories:write'), true);
+  assert.equal(isWriteScope('invoices:sync'), true);
+  assert.equal(isWriteScope('invoices:read'), false);
   assert.equal(isWriteScope('webhooks:manage'), true);
   assert.equal(isWriteScope('transactions:read'), false);
   assert.equal(isWriteScope('accounts:read'), false);

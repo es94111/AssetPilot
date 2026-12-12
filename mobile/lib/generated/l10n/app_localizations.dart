@@ -4469,6 +4469,18 @@ abstract class AppLocalizations {
   /// **'當頁支出'**
   String get featuresTransactionsPageExpense;
 
+  /// Web path: features.transactions.pageReportExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'當頁分類支出'**
+  String get featuresTransactionsPageReportExpense;
+
+  /// Web path: features.transactions.reportCategoryAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本分類計入 {amount}'**
+  String featuresTransactionsReportCategoryAmount(Object amount);
+
   /// Web path: features.transactions.pageTotal
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12703,6 +12715,390 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'交易記錄載入失敗，請再試一次。'**
   String get uxTransactionLoadFailed;
+
+  /// Web path: nav.invoices
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票'**
+  String get navInvoices;
+
+  /// Web path: settings.apiIntegration.scope.invoicesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取發票'**
+  String get settingsApiIntegrationScopeInvoicesRead;
+
+  /// Web path: settings.apiIntegration.scope.invoicesSync
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同步發票'**
+  String get settingsApiIntegrationScopeInvoicesSync;
+
+  /// Web path: features.invoices.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票'**
+  String get featuresInvoicesTitle;
+
+  /// Web path: features.invoices.unlinkedCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 張未綁定'**
+  String featuresInvoicesUnlinkedCount(Object count);
+
+  /// Web path: features.invoices.connection
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票存摺連線'**
+  String get featuresInvoicesConnection;
+
+  /// Web path: features.invoices.serverSetup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'需要管理員設定伺服器的金鑰加密設定。'**
+  String get featuresInvoicesServerSetup;
+
+  /// Web path: features.invoices.defaultMethod
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發票的預設分攤方式'**
+  String get featuresInvoicesDefaultMethod;
+
+  /// Web path: features.invoices.proportional
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'按比例分攤'**
+  String get featuresInvoicesProportional;
+
+  /// Web path: features.invoices.manual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手動填寫'**
+  String get featuresInvoicesManual;
+
+  /// Web path: features.invoices.providerToken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票存摺唯讀金鑰'**
+  String get featuresInvoicesProviderToken;
+
+  /// Web path: features.invoices.tokenSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已儲存金鑰'**
+  String get featuresInvoicesTokenSaved;
+
+  /// Web path: features.invoices.tokenPlaceholder
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在發票存摺 App 建立'**
+  String get featuresInvoicesTokenPlaceholder;
+
+  /// Web path: features.invoices.saveSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存設定'**
+  String get featuresInvoicesSaveSettings;
+
+  /// Web path: features.invoices.disconnect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除連線'**
+  String get featuresInvoicesDisconnect;
+
+  /// Web path: features.invoices.syncTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同步發票'**
+  String get featuresInvoicesSyncTitle;
+
+  /// Web path: features.invoices.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'民國期別'**
+  String get featuresInvoicesPeriod;
+
+  /// Web path: features.invoices.periodPlaceholder
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'留白同步當期，例如 11512'**
+  String get featuresInvoicesPeriodPlaceholder;
+
+  /// Web path: features.invoices.sync
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同步'**
+  String get featuresInvoicesSync;
+
+  /// Web path: features.invoices.synced
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入 {imported} 張，綁定 {matched} 張。'**
+  String featuresInvoicesSynced(Object imported, Object matched);
+
+  /// Web path: features.invoices.list
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票清單'**
+  String get featuresInvoicesList;
+
+  /// Web path: features.invoices.filter
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'按綁定狀態篩選'**
+  String get featuresInvoicesFilter;
+
+  /// Web path: features.invoices.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部'**
+  String get featuresInvoicesAll;
+
+  /// Web path: features.invoices.unlinked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'未綁定'**
+  String get featuresInvoicesUnlinked;
+
+  /// Web path: features.invoices.linked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已綁定'**
+  String get featuresInvoicesLinked;
+
+  /// Web path: features.invoices.no_match
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有同日同額支出'**
+  String get featuresInvoicesNoMatch;
+
+  /// Web path: features.invoices.multiple_matches
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有多筆候選，待選擇'**
+  String get featuresInvoicesMultipleMatches;
+
+  /// Web path: features.invoices.released
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已解除綁定'**
+  String get featuresInvoicesReleased;
+
+  /// Web path: features.invoices.fully_covered
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已全額使用禮券，實付為零'**
+  String get featuresInvoicesFullyCovered;
+
+  /// Web path: features.invoices.pending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'待確認配對'**
+  String get featuresInvoicesPending;
+
+  /// Web path: features.invoices.personalOnly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'切換到個人帳本即可使用發票功能。'**
+  String get featuresInvoicesPersonalOnly;
+
+  /// Web path: features.invoices.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個分頁目前沒有發票。'**
+  String get featuresInvoicesEmpty;
+
+  /// Web path: features.invoices.emptyUnlinked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前沒有未綁定的發票。'**
+  String get featuresInvoicesEmptyUnlinked;
+
+  /// Web path: features.invoices.unknownSeller
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'店家未提供'**
+  String get featuresInvoicesUnknownSeller;
+
+  /// Web path: features.invoices.pagination
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票清單分頁'**
+  String get featuresInvoicesPagination;
+
+  /// Web path: features.invoices.previous
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一頁'**
+  String get featuresInvoicesPrevious;
+
+  /// Web path: features.invoices.next
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下一頁'**
+  String get featuresInvoicesNext;
+
+  /// Web path: features.invoices.loading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'載入中'**
+  String get featuresInvoicesLoading;
+
+  /// Web path: features.invoices.closeDetail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關閉發票明細'**
+  String get featuresInvoicesCloseDetail;
+
+  /// Web path: features.invoices.invoiceTotal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票總額'**
+  String get featuresInvoicesInvoiceTotal;
+
+  /// Web path: features.invoices.paidAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記帳實付'**
+  String get featuresInvoicesPaidAmount;
+
+  /// Web path: features.invoices.voucherAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'禮券折抵'**
+  String get featuresInvoicesVoucherAmount;
+
+  /// Web path: features.invoices.markFullyVoucherCovered
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全額以禮券折抵'**
+  String get featuresInvoicesMarkFullyVoucherCovered;
+
+  /// Web path: features.invoices.matchTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出配對'**
+  String get featuresInvoicesMatchTitle;
+
+  /// Web path: features.invoices.transactionDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出日期'**
+  String get featuresInvoicesTransactionDate;
+
+  /// Web path: features.invoices.transaction
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記帳支出'**
+  String get featuresInvoicesTransaction;
+
+  /// Web path: features.invoices.chooseExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇支出'**
+  String get featuresInvoicesChooseExpense;
+
+  /// Web path: features.invoices.noExpenses
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這天沒有可綁定的支出'**
+  String get featuresInvoicesNoExpenses;
+
+  /// Web path: features.invoices.bindExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定支出'**
+  String get featuresInvoicesBindExpense;
+
+  /// Web path: features.invoices.unbindExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除綁定'**
+  String get featuresInvoicesUnbindExpense;
+
+  /// Web path: features.invoices.allocation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'品項分攤'**
+  String get featuresInvoicesAllocation;
+
+  /// Web path: features.invoices.allocationMethod
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這張發票的分攤方式'**
+  String get featuresInvoicesAllocationMethod;
+
+  /// Web path: features.invoices.noItems
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'店家未提供品項明細，支出按原交易分類計入。'**
+  String get featuresInvoicesNoItems;
+
+  /// Web path: features.invoices.pendingAllocation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請確認各品項實付，完成前以原交易分類計入。'**
+  String get featuresInvoicesPendingAllocation;
+
+  /// Web path: features.invoices.useTransactionCategory
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沿用原交易分類'**
+  String get featuresInvoicesUseTransactionCategory;
+
+  /// Web path: features.invoices.itemSubtotal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原小計 {amount}'**
+  String featuresInvoicesItemSubtotal(Object amount);
+
+  /// Web path: features.invoices.unknownSubtotal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'小計未提供'**
+  String get featuresInvoicesUnknownSubtotal;
+
+  /// Web path: features.invoices.itemAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'實付 {amount}'**
+  String featuresInvoicesItemAmount(Object amount);
+
+  /// Web path: features.invoices.itemAmountInput
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 實付金額'**
+  String featuresInvoicesItemAmountInput(Object name);
+
+  /// Web path: features.invoices.itemCategoryInput
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 支出分類'**
+  String featuresInvoicesItemCategoryInput(Object name);
+
+  /// Web path: features.invoices.amountProgress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已分攤 {amount} ／ 實付 {total}'**
+  String featuresInvoicesAmountProgress(Object amount, Object total);
+
+  /// Web path: features.invoices.unallocatedAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {amount} 尚未分攤，這筆支出暫按原交易分類計入。'**
+  String featuresInvoicesUnallocatedAmount(Object amount);
+
+  /// Web path: features.invoices.saveAllocation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存分攤'**
+  String get featuresInvoicesSaveAllocation;
+
+  /// Web path: features.invoices.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已儲存'**
+  String get featuresInvoicesSaved;
 }
 
 class _AppLocalizationsDelegate

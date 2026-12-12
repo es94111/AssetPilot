@@ -56,6 +56,7 @@ export function isWriteScope(scope: string): boolean {
     scope === 'transactions:write' ||
     scope === 'accounts:write' ||
     scope === 'categories:write' ||
+    scope === 'invoices:sync' ||
     scope === 'webhooks:manage'
   );
 }

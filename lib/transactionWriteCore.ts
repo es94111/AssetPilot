@@ -5,6 +5,7 @@
 // （convertToTwd／resolveOverseasFee／computeTwdAmount），本模組只做 INSERT 陳述式
 // 與回應物件組裝，不重新驗證。
 import { getDB, queryOne, saveDB } from "./db";
+import { lockInvoiceChanges, lockInvoiceTransactionDeletion } from "./invoiceStore";
 import { uid } from "./userDefaults";
 import { insertFeeTransaction } from "./overseasFee";
 import { deleteTransactionAttachments } from "./transactionAttachments";
@@ -102,6 +103,7 @@ export function insertIncomeExpenseTransaction(
 
   try {
     db.run("BEGIN");
+    if (input.type === 'expense') lockInvoiceChanges(input.userId);
     db.run(
       "INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, fx_rate, fx_fee, twd_amount, date, category_id, account_id, note, exclude_from_stats, ai_created, client_ref, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       [
@@ -358,18 +360,17 @@ export async function deleteTransactionCascade(
   const ids = linkedId ? [txId, linkedId] : [txId];
   await deleteTransactionAttachments(userId, ids);
   const db = getDB();
-  for (const id of ids) {
-    db.run('DELETE FROM transaction_tag_links WHERE transaction_id = ? AND user_id = ?', [id, userId]);
-  }
-  db.run("DELETE FROM transactions WHERE id = ? AND user_id = ?", [
-    txId,
-    userId,
-  ]);
-  if (linkedId) {
-    db.run("DELETE FROM transactions WHERE id = ? AND user_id = ?", [
-      linkedId,
-      userId,
-    ]);
+  db.run("BEGIN");
+  try {
+    lockInvoiceTransactionDeletion(userId, ids);
+    for (const id of ids) {
+      db.run("DELETE FROM transaction_tag_links WHERE transaction_id = ? AND user_id = ?", [id, userId]);
+      db.run("DELETE FROM transactions WHERE id = ? AND user_id = ?", [id, userId]);
+    }
+    db.run("COMMIT");
+  } catch (error) {
+    try { db.run("ROLLBACK"); } catch { /* The connection may already be closed. */ }
+    throw error;
   }
   saveDB();
   return ids;

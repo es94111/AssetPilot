@@ -2365,6 +2365,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresTransactionsPageExpense => '當頁支出';
 
   @override
+  String get featuresTransactionsPageReportExpense => '當頁分類支出';
+
+  @override
+  String featuresTransactionsReportCategoryAmount(Object amount) {
+    return '本分類計入 $amount';
+  }
+
+  @override
   String get featuresTransactionsPageTotal => '當頁合計';
 
   @override
@@ -6960,6 +6968,214 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uxTransactionLoadFailed => '交易記錄載入失敗，請再試一次。';
+
+  @override
+  String get navInvoices => '發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
+
+  @override
+  String get featuresInvoicesTitle => '發票';
+
+  @override
+  String featuresInvoicesUnlinkedCount(Object count) {
+    return '$count 張未綁定';
+  }
+
+  @override
+  String get featuresInvoicesConnection => '發票存摺連線';
+
+  @override
+  String get featuresInvoicesServerSetup => '需要管理員設定伺服器的金鑰加密設定。';
+
+  @override
+  String get featuresInvoicesDefaultMethod => '新發票的預設分攤方式';
+
+  @override
+  String get featuresInvoicesProportional => '按比例分攤';
+
+  @override
+  String get featuresInvoicesManual => '手動填寫';
+
+  @override
+  String get featuresInvoicesProviderToken => '發票存摺唯讀金鑰';
+
+  @override
+  String get featuresInvoicesTokenSaved => '已儲存金鑰';
+
+  @override
+  String get featuresInvoicesTokenPlaceholder => '在發票存摺 App 建立';
+
+  @override
+  String get featuresInvoicesSaveSettings => '儲存設定';
+
+  @override
+  String get featuresInvoicesDisconnect => '解除連線';
+
+  @override
+  String get featuresInvoicesSyncTitle => '同步發票';
+
+  @override
+  String get featuresInvoicesPeriod => '民國期別';
+
+  @override
+  String get featuresInvoicesPeriodPlaceholder => '留白同步當期，例如 11512';
+
+  @override
+  String get featuresInvoicesSync => '同步';
+
+  @override
+  String featuresInvoicesSynced(Object imported, Object matched) {
+    return '匯入 $imported 張，綁定 $matched 張。';
+  }
+
+  @override
+  String get featuresInvoicesList => '發票清單';
+
+  @override
+  String get featuresInvoicesFilter => '按綁定狀態篩選';
+
+  @override
+  String get featuresInvoicesAll => '全部';
+
+  @override
+  String get featuresInvoicesUnlinked => '未綁定';
+
+  @override
+  String get featuresInvoicesLinked => '已綁定';
+
+  @override
+  String get featuresInvoicesNoMatch => '沒有同日同額支出';
+
+  @override
+  String get featuresInvoicesMultipleMatches => '有多筆候選，待選擇';
+
+  @override
+  String get featuresInvoicesReleased => '已解除綁定';
+
+  @override
+  String get featuresInvoicesFullyCovered => '已全額使用禮券，實付為零';
+
+  @override
+  String get featuresInvoicesPending => '待確認配對';
+
+  @override
+  String get featuresInvoicesPersonalOnly => '切換到個人帳本即可使用發票功能。';
+
+  @override
+  String get featuresInvoicesEmpty => '這個分頁目前沒有發票。';
+
+  @override
+  String get featuresInvoicesEmptyUnlinked => '目前沒有未綁定的發票。';
+
+  @override
+  String get featuresInvoicesUnknownSeller => '店家未提供';
+
+  @override
+  String get featuresInvoicesPagination => '發票清單分頁';
+
+  @override
+  String get featuresInvoicesPrevious => '上一頁';
+
+  @override
+  String get featuresInvoicesNext => '下一頁';
+
+  @override
+  String get featuresInvoicesLoading => '載入中';
+
+  @override
+  String get featuresInvoicesCloseDetail => '關閉發票明細';
+
+  @override
+  String get featuresInvoicesInvoiceTotal => '發票總額';
+
+  @override
+  String get featuresInvoicesPaidAmount => '記帳實付';
+
+  @override
+  String get featuresInvoicesVoucherAmount => '禮券折抵';
+
+  @override
+  String get featuresInvoicesMarkFullyVoucherCovered => '全額以禮券折抵';
+
+  @override
+  String get featuresInvoicesMatchTitle => '支出配對';
+
+  @override
+  String get featuresInvoicesTransactionDate => '支出日期';
+
+  @override
+  String get featuresInvoicesTransaction => '記帳支出';
+
+  @override
+  String get featuresInvoicesChooseExpense => '選擇支出';
+
+  @override
+  String get featuresInvoicesNoExpenses => '這天沒有可綁定的支出';
+
+  @override
+  String get featuresInvoicesBindExpense => '綁定支出';
+
+  @override
+  String get featuresInvoicesUnbindExpense => '解除綁定';
+
+  @override
+  String get featuresInvoicesAllocation => '品項分攤';
+
+  @override
+  String get featuresInvoicesAllocationMethod => '這張發票的分攤方式';
+
+  @override
+  String get featuresInvoicesNoItems => '店家未提供品項明細，支出按原交易分類計入。';
+
+  @override
+  String get featuresInvoicesPendingAllocation => '請確認各品項實付，完成前以原交易分類計入。';
+
+  @override
+  String get featuresInvoicesUseTransactionCategory => '沿用原交易分類';
+
+  @override
+  String featuresInvoicesItemSubtotal(Object amount) {
+    return '原小計 $amount';
+  }
+
+  @override
+  String get featuresInvoicesUnknownSubtotal => '小計未提供';
+
+  @override
+  String featuresInvoicesItemAmount(Object amount) {
+    return '實付 $amount';
+  }
+
+  @override
+  String featuresInvoicesItemAmountInput(Object name) {
+    return '$name 實付金額';
+  }
+
+  @override
+  String featuresInvoicesItemCategoryInput(Object name) {
+    return '$name 支出分類';
+  }
+
+  @override
+  String featuresInvoicesAmountProgress(Object amount, Object total) {
+    return '已分攤 $amount ／ 實付 $total';
+  }
+
+  @override
+  String featuresInvoicesUnallocatedAmount(Object amount) {
+    return '有 $amount 尚未分攤，這筆支出暫按原交易分類計入。';
+  }
+
+  @override
+  String get featuresInvoicesSaveAllocation => '儲存分攤';
+
+  @override
+  String get featuresInvoicesSaved => '已儲存';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -9323,6 +9539,14 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresTransactionsPageExpense => '當頁支出';
 
   @override
+  String get featuresTransactionsPageReportExpense => '當頁分類支出';
+
+  @override
+  String featuresTransactionsReportCategoryAmount(Object amount) {
+    return '本分類計入 $amount';
+  }
+
+  @override
   String get featuresTransactionsPageTotal => '當頁合計';
 
   @override
@@ -13918,4 +14142,212 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uxTransactionLoadFailed => '交易記錄載入失敗，請再試一次。';
+
+  @override
+  String get navInvoices => '發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
+
+  @override
+  String get featuresInvoicesTitle => '發票';
+
+  @override
+  String featuresInvoicesUnlinkedCount(Object count) {
+    return '$count 張未綁定';
+  }
+
+  @override
+  String get featuresInvoicesConnection => '發票存摺連線';
+
+  @override
+  String get featuresInvoicesServerSetup => '需要管理員設定伺服器的金鑰加密設定。';
+
+  @override
+  String get featuresInvoicesDefaultMethod => '新發票的預設分攤方式';
+
+  @override
+  String get featuresInvoicesProportional => '按比例分攤';
+
+  @override
+  String get featuresInvoicesManual => '手動填寫';
+
+  @override
+  String get featuresInvoicesProviderToken => '發票存摺唯讀金鑰';
+
+  @override
+  String get featuresInvoicesTokenSaved => '已儲存金鑰';
+
+  @override
+  String get featuresInvoicesTokenPlaceholder => '在發票存摺 App 建立';
+
+  @override
+  String get featuresInvoicesSaveSettings => '儲存設定';
+
+  @override
+  String get featuresInvoicesDisconnect => '解除連線';
+
+  @override
+  String get featuresInvoicesSyncTitle => '同步發票';
+
+  @override
+  String get featuresInvoicesPeriod => '民國期別';
+
+  @override
+  String get featuresInvoicesPeriodPlaceholder => '留白同步當期，例如 11512';
+
+  @override
+  String get featuresInvoicesSync => '同步';
+
+  @override
+  String featuresInvoicesSynced(Object imported, Object matched) {
+    return '匯入 $imported 張，綁定 $matched 張。';
+  }
+
+  @override
+  String get featuresInvoicesList => '發票清單';
+
+  @override
+  String get featuresInvoicesFilter => '按綁定狀態篩選';
+
+  @override
+  String get featuresInvoicesAll => '全部';
+
+  @override
+  String get featuresInvoicesUnlinked => '未綁定';
+
+  @override
+  String get featuresInvoicesLinked => '已綁定';
+
+  @override
+  String get featuresInvoicesNoMatch => '沒有同日同額支出';
+
+  @override
+  String get featuresInvoicesMultipleMatches => '有多筆候選，待選擇';
+
+  @override
+  String get featuresInvoicesReleased => '已解除綁定';
+
+  @override
+  String get featuresInvoicesFullyCovered => '已全額使用禮券，實付為零';
+
+  @override
+  String get featuresInvoicesPending => '待確認配對';
+
+  @override
+  String get featuresInvoicesPersonalOnly => '切換到個人帳本即可使用發票功能。';
+
+  @override
+  String get featuresInvoicesEmpty => '這個分頁目前沒有發票。';
+
+  @override
+  String get featuresInvoicesEmptyUnlinked => '目前沒有未綁定的發票。';
+
+  @override
+  String get featuresInvoicesUnknownSeller => '店家未提供';
+
+  @override
+  String get featuresInvoicesPagination => '發票清單分頁';
+
+  @override
+  String get featuresInvoicesPrevious => '上一頁';
+
+  @override
+  String get featuresInvoicesNext => '下一頁';
+
+  @override
+  String get featuresInvoicesLoading => '載入中';
+
+  @override
+  String get featuresInvoicesCloseDetail => '關閉發票明細';
+
+  @override
+  String get featuresInvoicesInvoiceTotal => '發票總額';
+
+  @override
+  String get featuresInvoicesPaidAmount => '記帳實付';
+
+  @override
+  String get featuresInvoicesVoucherAmount => '禮券折抵';
+
+  @override
+  String get featuresInvoicesMarkFullyVoucherCovered => '全額以禮券折抵';
+
+  @override
+  String get featuresInvoicesMatchTitle => '支出配對';
+
+  @override
+  String get featuresInvoicesTransactionDate => '支出日期';
+
+  @override
+  String get featuresInvoicesTransaction => '記帳支出';
+
+  @override
+  String get featuresInvoicesChooseExpense => '選擇支出';
+
+  @override
+  String get featuresInvoicesNoExpenses => '這天沒有可綁定的支出';
+
+  @override
+  String get featuresInvoicesBindExpense => '綁定支出';
+
+  @override
+  String get featuresInvoicesUnbindExpense => '解除綁定';
+
+  @override
+  String get featuresInvoicesAllocation => '品項分攤';
+
+  @override
+  String get featuresInvoicesAllocationMethod => '這張發票的分攤方式';
+
+  @override
+  String get featuresInvoicesNoItems => '店家未提供品項明細，支出按原交易分類計入。';
+
+  @override
+  String get featuresInvoicesPendingAllocation => '請確認各品項實付，完成前以原交易分類計入。';
+
+  @override
+  String get featuresInvoicesUseTransactionCategory => '沿用原交易分類';
+
+  @override
+  String featuresInvoicesItemSubtotal(Object amount) {
+    return '原小計 $amount';
+  }
+
+  @override
+  String get featuresInvoicesUnknownSubtotal => '小計未提供';
+
+  @override
+  String featuresInvoicesItemAmount(Object amount) {
+    return '實付 $amount';
+  }
+
+  @override
+  String featuresInvoicesItemAmountInput(Object name) {
+    return '$name 實付金額';
+  }
+
+  @override
+  String featuresInvoicesItemCategoryInput(Object name) {
+    return '$name 支出分類';
+  }
+
+  @override
+  String featuresInvoicesAmountProgress(Object amount, Object total) {
+    return '已分攤 $amount ／ 實付 $total';
+  }
+
+  @override
+  String featuresInvoicesUnallocatedAmount(Object amount) {
+    return '有 $amount 尚未分攤，這筆支出暫按原交易分類計入。';
+  }
+
+  @override
+  String get featuresInvoicesSaveAllocation => '儲存分攤';
+
+  @override
+  String get featuresInvoicesSaved => '已儲存';
 }

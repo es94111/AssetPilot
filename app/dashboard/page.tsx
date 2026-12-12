@@ -88,6 +88,7 @@ function comparisonTransactionHref(
   const params = new URLSearchParams({ type, dateFrom, dateTo, includedInStats: '1' });
   if (categoryId) params.set('categoryId', categoryId);
   else params.set('categoryId', '__uncategorized__');
+  if (type === 'expense') params.set('categorySource', 'report');
   return `/finance/transactions?${params}`;
 }
 

@@ -6,7 +6,7 @@
 //       既有資料一律不刪除/不覆蓋。資料列在 BEGIN/COMMIT 內寫入；圖片先完成儲存，
 //       若資料列失敗則以補償刪除已寫入的圖片與 metadata。
 import JSZip from "jszip";
-import { getDB, saveDB, queryAll, queryOne } from "./db";
+import { getDB, saveDB, queryAll, queryOne, readPostgresSnapshot } from "./db";
 import {
   deleteTransactionAttachment,
   readTransactionAttachment,
@@ -16,6 +16,7 @@ import {
 import changelog from "../changelog.json";
 import { tagNameKey } from "./transactionTagRules";
 import { resolveBundleLedger } from "./ledgerScope";
+import { lockInvoiceChanges } from "./invoiceStore";
 
 export const BUNDLE_FORMAT = "assetpilot-user-bundle";
 export const BUNDLE_VERSION = 1;
@@ -37,6 +38,8 @@ const DATA_TABLES: BundleTable[] = [
   { table: "deleted_defaults", keys: ["user_id", "default_key"] },
   { table: "accounts", keys: ["id"] },
   { table: "transactions", keys: ["id"] },
+  { table: "expense_invoices", keys: ["id"] },
+  { table: "expense_invoice_items", keys: ["id"] },
   { table: "transaction_tags", keys: ["id"] },
   { table: "transaction_tag_links", keys: ["transaction_id", "tag_id"] },
   { table: "credit_card_repayment_summaries", keys: ["id"] },
@@ -138,26 +141,21 @@ export async function exportUserBundle(
   const zip = new JSZip();
   const counts: Record<string, number> = {};
 
-  const exportTables = [
-    ...DATA_TABLES,
-    ...LEGACY_DATA_TABLES.filter(({ table }) => hasDatabaseTable(table)),
-  ];
-  for (const { table } of exportTables) {
-    const rows = queryAll(`SELECT * FROM ${table} WHERE user_id = ?`, [dataOwnerId]);
-    counts[table] = rows.length;
-    zip.file(
-      `data/${table}.json`,
-      Buffer.from(JSON.stringify(rows), "utf8"),
-    );
-  }
-
-  // 交易憑證：先寫 metadata，再逐筆讀取圖片實體（local / S3 皆由 readTransactionAttachment 處理）
-  // SAFETY: queryAll returns rows from the fixed transaction_attachments schema;
-  // the cast only supplies the typed attachment fields used by storage helpers.
-  const attachments = queryAll(
-    `SELECT * FROM ${ATTACHMENTS_TABLE} WHERE user_id = ?`,
-    [dataOwnerId],
-  ) as unknown as TransactionAttachmentRow[];
+  const attachments = readPostgresSnapshot(() => {
+    const exportTables = [
+      ...DATA_TABLES,
+      ...LEGACY_DATA_TABLES.filter(({ table }) => hasDatabaseTable(table)),
+    ];
+    for (const { table } of exportTables) {
+      const rows = queryAll(`SELECT * FROM ${table} WHERE user_id = ?`, [dataOwnerId]);
+      counts[table] = rows.length;
+      zip.file(`data/${table}.json`, Buffer.from(JSON.stringify(rows), "utf8"));
+    }
+    // SAFETY: the fixed table schema supplies the metadata used by the storage helpers.
+    return queryAll(
+      `SELECT * FROM ${ATTACHMENTS_TABLE} WHERE user_id = ?`, [dataOwnerId],
+    ) as unknown as TransactionAttachmentRow[];
+  });
   counts[ATTACHMENTS_TABLE] = attachments.length;
   zip.file(
     `data/${ATTACHMENTS_TABLE}.json`,
@@ -345,6 +343,7 @@ export async function restoreUserBundle(
     }
 
     db.run("BEGIN");
+    if (!ledger.isShared) lockInvoiceChanges(targetUserId);
     // 同名（name_key）但 id 不同的既有標籤：沿用既有標籤，並把備份連結改指向它。
     const tagIdMap = new Map<string, string>();
     for (const { table, keys } of [...DATA_TABLES, ...LEGACY_DATA_TABLES]) {
@@ -354,7 +353,55 @@ export async function restoreUserBundle(
       for (const raw of rows) {
         if (!isJsonObject(raw)) continue;
         const row: Row = { ...raw, user_id: targetUserId };
-        if (table === "transaction_tags") {
+        if (table === "expense_invoices") {
+          const discount = row.details_discount_total;
+          if (typeof discount !== "string" || !/^\d{1,24}(\.\d{1,16})?$/.test(discount)) {
+            row.details_discount_total = "0";
+          }
+          const duplicate = queryOne(
+            "SELECT id FROM expense_invoices WHERE user_id = ? AND invoice_number = ? AND issue_date = ?",
+            [targetUserId, String(row.invoice_number ?? ""), String(row.issue_date ?? "")],
+          );
+          if (ledger.isShared || duplicate) {
+            perTable[table].skipped += 1;
+            continue;
+          }
+          if (row.transaction_id) {
+            const linked = queryOne(`
+              SELECT t.id FROM transactions t
+              WHERE t.user_id = ? AND t.id = ? AND t.type = 'expense' AND t.currency = 'TWD'
+                AND COALESCE(t.is_fx_fee, 0) = 0
+                AND NOT EXISTS (SELECT 1 FROM expense_invoices i WHERE i.transaction_id = t.id)
+              FOR KEY SHARE OF t SKIP LOCKED
+            `, [targetUserId, String(row.transaction_id)]);
+            if (!linked) {
+              row.transaction_id = null;
+              row.bound_amount = null;
+              row.auto_match_blocked = true;
+            }
+          }
+        } else if (table === "expense_invoice_items") {
+          const invoiceId = String(row.invoice_id ?? "");
+          const invoice = queryOne("SELECT id FROM expense_invoices WHERE user_id = ? AND id = ?", [targetUserId, invoiceId]);
+          const duplicate = queryOne(
+            "SELECT id FROM expense_invoice_items WHERE invoice_id = ? AND position = ?",
+            [invoiceId, Number(row.position)],
+          );
+          if (ledger.isShared || !invoice || duplicate) {
+            perTable[table].skipped += 1;
+            continue;
+          }
+          if (row.category_id && !queryOne(
+            "SELECT id FROM categories WHERE user_id = ? AND id = ? AND type = 'expense'",
+            [targetUserId, String(row.category_id)],
+          )) {
+            row.category_id = null;
+          }
+          for (const key of ["subtotal", "adjusted_subtotal"] as const) {
+            const amount = row[key];
+            if (typeof amount !== "string" || !/^\d{1,24}(\.\d{1,16})?$/.test(amount)) row[key] = "";
+          }
+        } else if (table === "transaction_tags") {
           if (!row.name_key) row.name_key = tagNameKey(row.name);
           const same = queryOne(
             "SELECT id FROM transaction_tags WHERE user_id = ? AND name_key = ?",

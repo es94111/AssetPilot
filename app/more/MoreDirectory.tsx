@@ -79,6 +79,12 @@ const sections: readonly MoreSection[] = [
         frameClass: 'border-rose-300/60 bg-rose-500/12 dark:border-rose-400/25',
       },
       {
+        path: '/finance/invoices',
+        key: 'nav.invoices',
+        icon: KawaiiReconcileStampIcon,
+        frameClass: 'border-amber-300/60 bg-amber-500/12 dark:border-amber-400/25',
+      },
+      {
         path: '/finance/reconciliation',
         key: 'nav.reconciliation',
         icon: KawaiiReconcileStampIcon,

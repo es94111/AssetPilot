@@ -88,6 +88,7 @@ class _TransactionInvoiceSheetState extends State<TransactionInvoiceSheet> {
   String? _pendingCategoryId;
   String _saveError = '';
   bool _saved = false;
+  int _categorySaveAttempt = 0;
   bool _bindingChanged = false;
 
   bool get _editable =>
@@ -157,6 +158,9 @@ class _TransactionInvoiceSheetState extends State<TransactionInvoiceSheet> {
         setState(() {
           _savingItemId = null;
           _pendingCategoryId = null;
+          // Force the dropdown to rebuild from the saved value; its form
+          // state otherwise keeps showing the rejected selection.
+          _categorySaveAttempt += 1;
         });
       }
     }
@@ -176,7 +180,9 @@ class _TransactionInvoiceSheetState extends State<TransactionInvoiceSheet> {
     return Padding(
       padding: const EdgeInsets.only(top: ApSpace.sm),
       child: DropdownButtonFormField<String?>(
-        key: ValueKey('invoice-item-category-${item.id}-$value'),
+        key: ValueKey(
+          'invoice-item-category-${item.id}-$value-$_categorySaveAttempt',
+        ),
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(

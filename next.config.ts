@@ -1,11 +1,43 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // 修正：worktree 根目錄需明確指定，避免 Next.js 誤用父目錄的 package-lock.json
 const PROJECT_ROOT = process.cwd();
 
+// Sentry release 名稱與版號一致（SENTRY_RELEASE 可覆寫）。
+function readPackageVersion(): string {
+  try {
+    const pkg = JSON.parse(
+      readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'),
+    ) as { version?: string };
+    return pkg.version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+const sentryRelease =
+  process.env.SENTRY_RELEASE ||
+  process.env.NEXT_PUBLIC_SENTRY_RELEASE ||
+  readPackageVersion();
+
+// Source map 上傳需要 auth token＋org＋project 三者齊全；缺任一就安靜跳過，
+// 本機與自托管建置不失敗。auth token 只在建置環境使用（Docker BuildKit
+// secret mount／CI secret），不得寫入映像或版控。
+const sentryUploadEnabled = Boolean(
+  process.env.SENTRY_AUTH_TOKEN &&
+    process.env.SENTRY_ORG &&
+    process.env.SENTRY_PROJECT,
+);
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  env: {
+    // 瀏覽器端 release 與伺服器端／source map 上傳使用同一名稱。
+    NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease,
+  },
   outputFileTracingRoot: PROJECT_ROOT,
   // sharp 為原生套件（含平台專屬 .node 二進位），交由 Node 於 runtime require，
   // 不要讓 webpack/Turbopack 打包；standalone 由 Dockerfile 手動複製其 node_modules。
@@ -157,4 +189,25 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // 自托管／未啟用時不向 Sentry 回報外掛遙測。
+  telemetry: false,
+  silent: !sentryUploadEnabled,
+  widenClientFileUpload: true,
+  sourcemaps: {
+    upload: sentryUploadEnabled,
+    // 不論是否上傳，client source map 都不留在公開建置產物中。
+    delete: true,
+  },
+  release: {
+    name: sentryRelease,
+    create: sentryUploadEnabled,
+    finalize: sentryUploadEnabled,
+  },
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+  },
+});

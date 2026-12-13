@@ -77,6 +77,14 @@ jobs:
       - name: Build and verify the candidate
         id: candidate
         uses: ./.github/actions/verify-container
+        env:
+          # Sentry source map 上傳（選用）：org／project 放 repository
+          # variables，auth token 放 repository secret。DSN 不進公開映像，
+          # 啟用由部署者 runtime SENTRY_DSN 決定。未設定時跳過上傳。
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_RELEASE: ${{ steps.ver.outputs.version }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         with:
           labels: ${{ steps.meta_dockerhub.outputs.labels }}
 

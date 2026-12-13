@@ -18,6 +18,7 @@ const PUBLIC_PATHS = new Set([
   '/api/auth/google/state',
   '/api/app/auth-ticket/exchange',
   '/api/config',
+  '/api/sentry-config',
   // Retired routes return 410 without requiring authentication.
   '/api/auth/line',
   '/api/auth/line/authorize',
@@ -252,6 +253,9 @@ export function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico).*)',
+    // monitoring 為 Sentry tunnel（見 sentry.server.config.ts）：瀏覽器事件
+    // 經同源轉送，不需登入驗證或速率限制；伺服器只轉送 payload 到自家
+    // Sentry 專案 DSN，其他 DSN 拒絕。
+    '/((?!monitoring|_next/static|_next/image|favicon\\.ico).*)',
   ],
 };

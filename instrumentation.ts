@@ -5,7 +5,20 @@
 // unref'ed backoff in lib/db.ts.
 // Next.js owns shutdown and waits for active HTTP requests before exiting.
 
+import * as Sentry from '@sentry/nextjs';
+
+// Server Component／Route Handler／Server Action 未處理錯誤上報 Sentry
+//（未設定 DSN 時 SDK 停用，為 no-op）。
+export const onRequestError = Sentry.captureRequestError;
+
 export async function register() {
+  // Sentry 依 runtime 載入對應設定；未設定 DSN 時 init 為停用狀態。
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    await import('./sentry.server.config');
+  } else if (process.env.NEXT_RUNTIME === 'edge') {
+    await import('./sentry.edge.config');
+  }
+
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
 
   let databaseReady = false;

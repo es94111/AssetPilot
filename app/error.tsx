@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { captureClientException } from '@/lib/sentryClientCapture';
 
 export default function Error({
   error,
@@ -10,6 +11,9 @@ export default function Error({
   retry: () => void;
 }) {
   useEffect(() => {
+    // 路由層級錯誤邊界攔下的錯誤不會進 global-error 或 onRequestError，
+    // 須在此上報（未啟用 Sentry 時 captureClientException 為 no-op）。
+    captureClientException(error);
     console.error('[app] route rendering failed', error);
   }, [error]);
 

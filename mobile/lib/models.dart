@@ -194,6 +194,7 @@ class LinkedInvoiceSummary {
 }
 
 class InvoiceLine {
+  final String id;
   final String name;
   final String? quantity;
   final num? unitPrice;
@@ -202,7 +203,8 @@ class InvoiceLine {
   final num? netAmount;
 
   InvoiceLine.fromJson(Map<String, dynamic> json)
-    : name = _asStr(json['name']),
+    : id = _asStr(json['id']),
+      name = _asStr(json['name']),
       quantity = _asStrOrNull(json['quantity']),
       unitPrice = _asNumOrNull(json['unitPrice']),
       subtotal = _asNumOrNull(json['subtotal']),
@@ -210,7 +212,8 @@ class InvoiceLine {
       netAmount = _asNumOrNull(json['netAmount']);
 }
 
-/// The read-only invoice detail shown from a linked expense.
+/// The invoice detail shown from a linked expense; item categories can be
+/// adjusted one by one without touching the allocation.
 class TransactionInvoiceDetail {
   final LinkedInvoiceSummary invoice;
   final String? transactionId;
@@ -218,6 +221,7 @@ class TransactionInvoiceDetail {
   final num? invoiceTotal;
   final num? paidAmount;
   final num? voucherAmount;
+  final String allocationStatus;
   final List<InvoiceLine> items;
 
   TransactionInvoiceDetail._(this.invoice, Map<String, dynamic> json)
@@ -226,6 +230,7 @@ class TransactionInvoiceDetail {
       invoiceTotal = _asNumOrNull(json['invoiceTotal']),
       paidAmount = _asNumOrNull(json['paidAmount']),
       voucherAmount = _asNumOrNull(json['voucherAmount']),
+      allocationStatus = _asStr(json['allocationStatus']),
       items = (json['items'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(InvoiceLine.fromJson)

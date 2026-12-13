@@ -1,6 +1,26 @@
 {
-  "currentVersion": "6.14.0",
+  "currentVersion": "6.15.0",
   "releases": [
+    {
+      "version": "6.15.0",
+      "date": "2026-12-13",
+      "title": "交易發票品項分類",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "new",
+          "text": "Web 與原生 App 在交易記錄查看發票時，可逐一調整每個品項的支出分類，選了即儲存，也可選回沿用原交易分類。"
+        },
+        {
+          "tag": "improved",
+          "text": "只改品項分類不會改變分攤方式、禮券折抵、手動分攤金額或綁定金額；公開 API 也可用 itemCategories 單獨調整品項分類。"
+        },
+        {
+          "tag": "fixed",
+          "text": "發票綁定、品項分類與分攤設定混在同一請求時會明確拒絕，不再默默忽略部分欄位。"
+        }
+      ]
+    },
     {
       "version": "6.14.0",
       "date": "2026-12-13",

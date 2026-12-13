@@ -42,6 +42,7 @@ class _TransactionsData {
   final Map<String, String> catName;
   final List<Account> accounts;
   final List<Category> categories; // 篩選下拉用：父分類 + 其子分類（依序）
+  final List<Category> expenseCategories; // 發票品項分類下拉用
   final int page;
   final int pages;
   const _TransactionsData(
@@ -49,6 +50,7 @@ class _TransactionsData {
     this.catName,
     this.accounts,
     this.categories,
+    this.expenseCategories,
     this.page,
     this.pages,
   );
@@ -184,6 +186,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       catName,
       accounts,
       filterCats,
+      categories.where((c) => c.type == 'expense').toList(),
       result.page,
       result.pages,
     );
@@ -228,6 +231,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             current.catName,
             current.accounts,
             current.categories,
+            current.expenseCategories,
             result.page,
             result.pages,
           ),
@@ -239,12 +243,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
   }
 
-  void _openInvoice(Txn transaction, Map<String, String> categoryNames) {
+  void _openInvoice(Txn transaction, _TransactionsData data) {
     final invoice = transaction.linkedInvoice;
     if (invoice == null) return;
     final ledgerId = ApiClient.instance.activeLedgerId;
-    unawaited(
-      showModalBottomSheet<void>(
+    var categoriesChanged = false;
+    unawaited(() async {
+      await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -253,11 +258,21 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           invoice: invoice,
           transactionId: transaction.id,
           ledgerId: ledgerId,
-          categoryNames: categoryNames,
+          categoryNames: data.catName,
+          categories: data.expenseCategories,
+          canWrite: !ApiClient.instance.activeLedgerReadOnly,
           onBindingChanged: () => _refreshInvoiceLinks(invoice, ledgerId),
+          onItemCategoriesChanged: () => categoriesChanged = true,
         ),
-      ),
-    );
+      );
+      // Item categories feed the report-category amounts, so refresh the
+      // list once the sheet is gone instead of rebuilding it underneath.
+      if (categoriesChanged &&
+          mounted &&
+          ApiClient.instance.activeLedgerId == ledgerId) {
+        _reload();
+      }
+    }());
   }
 
   Future<void> _refreshDashboardWidget() async {
@@ -783,7 +798,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                       t.linkedInvoice,
                                     )
                                 ? null
-                                : () => _openInvoice(t, data.catName),
+                                : () => _openInvoice(t, data),
                             onTap: readOnly
                                 ? null
                                 : () => t.type == 'transfer'

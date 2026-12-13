@@ -126,6 +126,159 @@ void main() {
     expect(find.text('發票交易'), findsOneWidget);
   });
 
+  testWidgets('交易發票明細可單獨調整品項分類，失敗時還原', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    SharedPreferences.setMockInitialValues({});
+    await ApiClient.instance.setActiveLedgerId('personal:fixture');
+    var transactionLoads = 0;
+    var patches = 0;
+    final summary = {
+      'id': 'receipt',
+      'invoiceNumber': 'AB00150120',
+      'sellerName': '發票驗收商店',
+    };
+    Map<String, dynamic> detail(String? cookieCategory, String? drinkCategory) => {
+      ...summary,
+      'transactionId': 'tx',
+      'issueDate': '2026-11-13',
+      'invoiceTotal': 150,
+      'paidAmount': 120,
+      'voucherAmount': 30,
+      'allocationStatus': 'ready',
+      'items': [
+        {
+          'id': 'item-cookie',
+          'name': '餅乾',
+          'quantity': '2',
+          'unitPrice': 50,
+          'subtotal': 100,
+          'categoryId': cookieCategory,
+          'netAmount': 90,
+        },
+        {
+          'id': 'item-drink',
+          'name': '飲料',
+          'quantity': '1',
+          'unitPrice': 50,
+          'subtotal': 50,
+          'categoryId': drinkCategory,
+          'netAmount': 30,
+        },
+      ],
+    };
+    ApiClient.testClientFactory = () => MockClient((request) async {
+      switch (request.url.path) {
+        case '/api/transactions':
+          transactionLoads += 1;
+          return response({
+            'data': [
+              {
+                'id': 'tx',
+                'type': 'expense',
+                'date': '2026-11-13',
+                'amount': 120,
+                'note': '發票交易',
+                'linkedInvoice': summary,
+              },
+            ],
+          });
+        case '/api/categories':
+          return response([
+            {
+              'id': 'food',
+              'name': '餐飲',
+              'type': 'expense',
+              'color': '#ef4444',
+              'parentId': '',
+              'isDefault': false,
+            },
+            {
+              'id': 'household',
+              'name': '家用品',
+              'type': 'expense',
+              'color': '#3b82f6',
+              'parentId': '',
+              'isDefault': false,
+            },
+          ]);
+        case '/api/accounts':
+          return response([]);
+        case '/api/invoices/receipt':
+          if (request.method == 'GET') return response(detail('food', null));
+          patches += 1;
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          if (patches == 1) {
+            expect(body, {
+              'itemCategories': [
+                {'id': 'item-drink', 'categoryId': 'household'},
+              ],
+            });
+            return response(detail('food', 'household'));
+          }
+          expect(body, {
+            'itemCategories': [
+              {'id': 'item-cookie', 'categoryId': 'household'},
+            ],
+          });
+          return response({'error': '分類儲存失敗 fixture'}, 503);
+        default:
+          throw StateError('Unexpected path ${request.url.path}');
+      }
+    });
+    addTearDown(() async {
+      ApiClient.testClientFactory = null;
+      await ApiClient.instance.clearActiveLedger();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: TransactionsScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AB00150120 · 發票驗收商店'));
+    await tester.pumpAndSettle();
+
+    final dropdowns = find.byType(DropdownButtonFormField<String?>);
+    expect(dropdowns, findsNWidgets(2));
+    expect(
+      find.descendant(of: dropdowns.first, matching: find.text('餐飲')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: dropdowns.last,
+        matching: find.text(trKey('featuresInvoicesUseTransactionCategory')),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(dropdowns.last);
+    await tester.tap(dropdowns.last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('家用品').last);
+    await tester.pumpAndSettle();
+    expect(find.text(trKey('featuresInvoicesSaved')), findsOneWidget);
+    expect(
+      find.descendant(of: dropdowns.last, matching: find.text('家用品')),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(dropdowns.first);
+    await tester.tap(dropdowns.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('家用品').last);
+    await tester.pumpAndSettle();
+    expect(find.text('分類儲存失敗 fixture'), findsOneWidget);
+    expect(
+      find.descendant(of: dropdowns.first, matching: find.text('餐飲')),
+      findsOneWidget,
+    );
+
+    final loadsBeforeClose = transactionLoads;
+    await tester.tap(find.byTooltip(trKey('featuresInvoicesCloseDetail')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionInvoiceSheet), findsNothing);
+    expect(transactionLoads, greaterThan(loadsBeforeClose));
+  });
+
   testWidgets('更多直接顯示入口，能搜尋並配合窄畫面與大字體重排', (tester) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 

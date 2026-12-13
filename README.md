@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.14.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.15.0-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -463,7 +463,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 - 伺服器管理員為 `INVOS_CONNECTION_ENCRYPTION_KEY` 設定一組 32 位元組的 Base64 加密金鑰。使用者在「更多 → 發票」輸入自己從發票存摺 App 建立的唯讀金鑰，選擇新發票的預設分攤方式，再同步當期或指定期別。 [發票存摺金鑰說明](https://github.com/mdata-group/invoice-mcp#1-拿金鑰)
 - 發票可以在未綁定分頁查看。系統自動配對同日、同額且各只有一筆候選的支出，其他發票可手動選取支出。品項可個別分類及調整金額，支出報表以記帳實付為準。
-- Web 與原生 App 的交易記錄會在已綁定支出上顯示發票號碼與店家，點選即可查看發票與品項。從 Web「更多」可直接開啟發票管理。
+- Web 與原生 App 的交易記錄會在已綁定支出上顯示發票號碼與店家，點選即可查看發票與品項，並逐一調整每個品項的支出分類（選了即儲存，也可選回沿用原交易分類）；只改分類不會動到分攤方式、禮券折抵與手動分攤金額。從 Web「更多」可直接開啟發票管理。
 - 發票全額以禮券折抵時，可以在未綁定發票的明細標記全額折抵。系統會顯示實付零元及保留發票明細。
 
 #### 使用 API 操作發票
@@ -483,7 +483,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 - 設定請求需提供 `allocationMethod`（`proportional` 或 `manual`）。新增或更換連線時，加上發票存摺的唯讀金鑰 `token`。金鑰會加密保存，回應提供連線狀態與預設分攤方式。解除連線後，已匯入的發票仍可查閱。
 - 同步當期時可省略請求內容。指定期別時傳入如 `{"period":"11512"}` 的民國雙月期別。有禮券時，可以先查候選支出的 ID、日期、金額與備註，再用 `{"transactionId":"支出ID"}` 綁定不同金額的交易。傳入 `{"transactionId":null}` 可解除綁定。
-- 分類與分攤另送一筆 PATCH，提供 `allocationMethod`、`voucherAmount` 和目前全部 `items` 的 ID、分類與手動金額。先讀取發票明細取得品項 ID。手動金額合計須等於記帳實付。 [端點欄位與回應](asset_openapi.yaml)
+- 分類與分攤另送一筆 PATCH，提供 `allocationMethod`、`voucherAmount` 和目前全部 `items` 的 ID、分類與手動金額。先讀取發票明細取得品項 ID。手動金額合計須等於記帳實付。只想調整品項分類時，改送 `{"itemCategories":[{"id":"品項ID","categoryId":"分類ID"}]}`（`categoryId` 為 `null` 代表沿用原交易分類），可只列單一品項，不會改變分攤、禮券與綁定金額。綁定、品項分類與分攤設定須分開送出，混在同一請求會被拒絕。 [端點欄位與回應](asset_openapi.yaml)
 
 下列指令使用已設定的網站網址與 AssetPilot API Token 環境變數，查詢未綁定發票。
 

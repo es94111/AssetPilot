@@ -818,6 +818,22 @@ class ApiClient {
   Future<Map<String, dynamic>> invoiceDetail(String id) =>
       _getMap('/api/invoices/${Uri.encodeComponent(id)}');
 
+  /// Adjust one invoice item's category only; allocation, voucher and the
+  /// bound amount are left untouched by the server.
+  Future<Map<String, dynamic>> updateInvoiceItemCategory(
+    String invoiceId,
+    String itemId,
+    String? categoryId,
+  ) => _getMapFromSend(
+    'PATCH',
+    '/api/invoices/${Uri.encodeComponent(invoiceId)}',
+    body: {
+      'itemCategories': [
+        {'id': itemId, 'categoryId': categoryId},
+      ],
+    },
+  );
+
   Future<Map<String, dynamic>> _getMapFromSend(
     String method,
     String path, {

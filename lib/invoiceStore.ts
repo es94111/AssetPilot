@@ -407,6 +407,14 @@ export function setInvoiceBinding(userId: string, invoiceId: string, transaction
   return getInvoiceDetail(userId, invoiceId);
 }
 
+function assertExpenseCategories(userId: string, categoryIds: Iterable<string | null>): void {
+  for (const id of new Set(categoryIds)) {
+    if (id && !queryOne("SELECT id FROM categories WHERE user_id = ? AND id = ? AND type = 'expense'", [userId, id])) {
+      throw new InvoiceError('請選擇這本帳本的支出分類');
+    }
+  }
+}
+
 export type InvoiceAllocationEdit = {
   allocationMethod: InvoiceAllocationMethod;
   voucherAmount: number | null;
@@ -441,12 +449,7 @@ export function updateInvoiceAllocation(userId: string, invoiceId: string, edit:
     }
 
     const db = getDB();
-    const categoryIds = new Set(edit.items.map((item) => item.categoryId).filter((id): id is string => Boolean(id)));
-    for (const id of categoryIds) {
-      if (!queryOne("SELECT id FROM categories WHERE user_id = ? AND id = ? AND type = 'expense'", [userId, id])) {
-        throw new InvoiceError('請選擇這本帳本的支出分類');
-      }
-    }
+    assertExpenseCategories(userId, edit.items.map((item) => item.categoryId));
     for (const item of edit.items) {
       db.run(`
         UPDATE expense_invoice_items SET category_id = ?, manual_amount = ?
@@ -459,6 +462,37 @@ export function updateInvoiceAllocation(userId: string, invoiceId: string, edit:
     `, [edit.allocationMethod, edit.voucherAmount, paidAmount, fullyVoucherCovered ? 1 : 0, invoiceId, userId]);
     if (fullyVoucherCovered !== invoice.fully_voucher_covered) {
       queryOne('SELECT match_expense_invoices(?, ?, ?) AS count', [userId, invoice.issue_date, invoiceTotal]);
+    }
+  });
+  return getInvoiceDetail(userId, invoiceId);
+}
+
+export type InvoiceItemCategoryEdit = { id: string; categoryId: string | null };
+
+/**
+ * Adjust only the named items' categories. Allocation method, voucher amount,
+ * bound amount and manual amounts stay exactly as they are, so changing one
+ * item's category from a transaction never silently re-accepts a changed
+ * payment amount or rewrites the rest of the allocation.
+ */
+export function updateInvoiceItemCategories(
+  userId: string,
+  invoiceId: string,
+  edits: InvoiceItemCategoryEdit[],
+) {
+  writeInvoices(userId, () => {
+    getInvoiceRow(userId, invoiceId);
+    const itemIds = new Set(getItemRows(userId, invoiceId).map((item) => item.id));
+    if (edits.some((edit) => !itemIds.has(edit.id))) {
+      throw new InvoiceError('品項明細已變更，請重新開啟發票', 409, 'InvoiceItemsChanged');
+    }
+    assertExpenseCategories(userId, edits.map((edit) => edit.categoryId));
+    const db = getDB();
+    for (const edit of edits) {
+      db.run(`
+        UPDATE expense_invoice_items SET category_id = ?
+        WHERE id = ? AND user_id = ? AND invoice_id = ?
+      `, [edit.categoryId, edit.id, userId, invoiceId]);
     }
   });
   return getInvoiceDetail(userId, invoiceId);

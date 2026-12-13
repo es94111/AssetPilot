@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.14.0"
+  version: "6.15.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -294,6 +294,27 @@ components:
               id: {type: string}
               categoryId: {type: [string, "null"], minLength: 1, maxLength: 128}
               manualAmount: {type: [integer, "null"], minimum: 0}
+    InvoiceItemCategoriesInput:
+      type: object
+      required: [itemCategories]
+      description: 只調整指定品項的分類，不改變綁定、分攤方式、禮券折抵、綁定金額與手動分攤金額。
+      properties:
+        itemCategories:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: 要調整分類的品項，可只送單一品項；未列出的品項維持原分類。
+          items:
+            type: object
+            required: [id, categoryId]
+            additionalProperties: false
+            properties:
+              id: {type: string, minLength: 1, maxLength: 128}
+              categoryId:
+                type: [string, "null"]
+                minLength: 1
+                maxLength: 128
+                description: 本人個人帳本的支出分類 ID，null 代表沿用原交易分類。
     InvoiceUpdateInput:
       type: object
       properties:
@@ -306,9 +327,20 @@ components:
               - required: [voucherAmount]
               - required: [fullyVoucherCovered]
               - required: [items]
+              - required: [itemCategories]
         - $ref: "#/components/schemas/InvoiceAllocationInput"
           not:
-            required: [transactionId]
+            anyOf:
+              - required: [transactionId]
+              - required: [itemCategories]
+        - $ref: "#/components/schemas/InvoiceItemCategoriesInput"
+          not:
+            anyOf:
+              - required: [transactionId]
+              - required: [allocationMethod]
+              - required: [voucherAmount]
+              - required: [fullyVoucherCovered]
+              - required: [items]
     Ledger:
       type: object
       properties:
@@ -4712,8 +4744,8 @@ paths:
     patch:
       operationId: patchInvoice
       tags: [Transactions]
-      summary: 綁定支出或儲存品項分攤
-      description: 包含 transactionId 時執行支出綁定或解除綁定。
+      summary: 綁定支出、儲存品項分攤或單獨調整品項分類
+      description: 包含 transactionId 時執行支出綁定或解除綁定；包含 itemCategories 時只調整指定品項的分類。三種更新須分開送出。
       parameters:
         - name: id
           in: path
@@ -4726,9 +4758,26 @@ paths:
             schema:
               oneOf:
                 - $ref: "#/components/schemas/InvoiceBindingInput"
+                  not:
+                    anyOf:
+                      - required: [allocationMethod]
+                      - required: [voucherAmount]
+                      - required: [fullyVoucherCovered]
+                      - required: [items]
+                      - required: [itemCategories]
                 - $ref: "#/components/schemas/InvoiceAllocationInput"
                   not:
-                    required: [transactionId]
+                    anyOf:
+                      - required: [transactionId]
+                      - required: [itemCategories]
+                - $ref: "#/components/schemas/InvoiceItemCategoriesInput"
+                  not:
+                    anyOf:
+                      - required: [transactionId]
+                      - required: [allocationMethod]
+                      - required: [voucherAmount]
+                      - required: [fullyVoucherCovered]
+                      - required: [items]
       responses:
         "200":
           description: 成功
@@ -4949,8 +4998,8 @@ paths:
     patch:
       operationId: patchV1Invoice
       tags: [PublicApi]
-      summary: 綁定或解除支出，或更新品項與禮券（需 scope：invoices:write）
-      description: 綁定與品項設定分開送出。手動分攤的品項合計須等於記帳實付。
+      summary: 綁定或解除支出、更新品項與禮券，或單獨調整品項分類（需 scope：invoices:write）
+      description: 綁定、品項分類與分攤設定分開送出。itemCategories 只調整指定品項的分類，不改變分攤與禮券。手動分攤的品項合計須等於記帳實付。
       security:
         - apiToken: []
       parameters:

@@ -1525,8 +1525,9 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       )}
 
       {invoiceSelection && getActiveLedgerId() === invoiceSelection.ledgerId && (
-        <TransactionInvoiceDialog selection={invoiceSelection} categories={categories}
-          onClose={() => setInvoiceSelection(null)} onBindingChanged={refreshInvoiceLinks} />
+        <TransactionInvoiceDialog selection={invoiceSelection} categories={categories} canWrite={canWrite}
+          onClose={() => setInvoiceSelection(null)} onBindingChanged={refreshInvoiceLinks}
+          onItemCategoriesChanged={() => { void load(page, { keepList: true }); }} />
       )}
       <Dialog open={modal && canWrite} onOpenChange={(open) => {
         if (saving) return;

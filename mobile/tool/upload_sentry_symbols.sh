@@ -81,4 +81,31 @@ unset SENTRY_PROGUARD_UUID
 unset SENTRY_URL
 
 echo "Uploading $platform debug symbols for $SENTRY_RELEASE to $SENTRY_ORG/$SENTRY_PROJECT"
-flutter pub run sentry_dart_plugin
+
+# sentry_dart_plugin treats the R8 mapping upload as best-effort: a failed
+# mapping upload only logs a warning and the plugin still exits 0. Capture
+# the output and verify the outcome explicitly so a release without its
+# mapping cannot proceed to publication.
+log_file="$(mktemp)"
+trap 'rm -f "$log_file"' EXIT
+set +e
+flutter pub run sentry_dart_plugin 2>&1 | tee "$log_file"
+plugin_status=${PIPESTATUS[0]}
+set -e
+if [[ "$plugin_status" -ne 0 ]]; then
+  exit "$plugin_status"
+fi
+if grep -q 'Debug symbols skipped' "$log_file"; then
+  echo "Sentry debug symbol upload was skipped; refusing to continue." >&2
+  exit 1
+fi
+if [[ "$platform" == "android" ]]; then
+  if grep -qE 'Continuing release without this ProGuard mapping|ProGuard mapping skipped' "$log_file"; then
+    echo "Android R8 mapping upload did not succeed; refusing to continue." >&2
+    exit 1
+  fi
+  if ! grep -qE 'ProGuard mapping \(.*mapping\.txt\): (uploaded|already on the server|completed)\.' "$log_file"; then
+    echo "No successful Android R8 mapping upload in plugin output." >&2
+    exit 1
+  fi
+fi

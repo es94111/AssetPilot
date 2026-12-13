@@ -17,6 +17,7 @@ if (!process.env.DATABASE_URL) {
   const { getInvoiceDetail, importInvoices, listInvoices, retryPendingInvoiceMatches, updateInvoiceAllocation, writeInvoices } = await import('../../lib/invoiceStore.ts');
   const { default: JSZip } = await import('jszip');
   const settingsRoute = await import('../../app/api/invoices/settings/route.ts');
+  const webSyncRoute = await import('../../app/api/invoices/sync/route.ts');
   const listRoute = await import('../../app/api/v1/invoices/route.ts');
   const detailRoute = await import('../../app/api/v1/invoices/[id]/route.ts');
   const syncRoute = await import('../../app/api/v1/invoices/sync/route.ts');
@@ -135,11 +136,12 @@ if (!process.env.DATABASE_URL) {
     const inputItems = [{ name: '食材', subtotal: 100 }, { name: '紙巾', subtotal: 50 }];
     const invoice = (index: number, date: string, total: number, items: Array<{ name: string; subtotal?: number; id?: string; applies_to_item_id?: string }> = inputItems) => ({
       invoice_number: 'AB' + String(index).padStart(8, '0'),
-      issued_at: date + 'T14:00:00+08:00',
-      total_amount: total,
+      invoice_datetime: date + ' 14:00:00 +0800',
+      price: total.toFixed(2),
+      local_price: total.toFixed(2),
       currency: 'TWD',
       seller: { name: '測試店家' },
-      items,
+      items: items.map(({ subtotal, ...item }) => ({ ...item, total_price: subtotal?.toFixed(2) })),
     });
     const normal = invoice(1, '2026-11-05', 120);
     const unmatched = invoice(2, '2026-11-06', 120, [{ name: '食材', subtotal: 100 }]);
@@ -211,7 +213,7 @@ if (!process.env.DATABASE_URL) {
       assert.equal((await json(await listRoute.GET(request('/api/v1/invoices')))).counts.total, 0);
 
       failPage = 0;
-      assert.equal((await json(await sync())).imported, 5);
+      assert.equal((await json(await webSyncRoute.POST(web('/api/invoices/sync', 'POST')))).imported, 5);
       const all = await json(await listRoute.GET(request('/api/v1/invoices')));
       assert.deepEqual(all.counts, { total: 5, linked: 1, unlinked: 4 });
       const byNumber = new Map<string, any>(all.invoices.map((row: any) => [row.invoiceNumber, row]));

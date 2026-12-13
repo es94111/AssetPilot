@@ -5,6 +5,8 @@ import { InvoiceError, isInvoicePeriod, isTwdAmount } from './invoiceCore';
 import { isValidIsoDate, partsInTz } from './userTime';
 
 const INVOS_ENDPOINT = 'https://mdata-mcp.invos.com.tw/invoice/mcp';
+const INVOS_DATE_TIME = /^\d{4}([-/])\d{2}\1\d{2}(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z| ?[+-]\d{2}:?\d{2})?)?$/i;
+const MAX_ISSUED_AT_LENGTH = 60;
 const MAX_INVOICES = 10_000;
 const MAX_PAGES = 500;
 const MAX_ITEMS_PER_INVOICE = 1_000;
@@ -72,7 +74,7 @@ function normalizeItems(raw: unknown): Pick<InvosInvoice, 'items' | 'detailsDisc
     const row = object(input);
     const quantity = money(row.quantity ?? row.qty);
     const unitPrice = money(row.unit_price ?? row.unitPrice ?? row.price);
-    const subtotal = money(row.subtotal ?? row.amount ?? row.total)
+    const subtotal = money(row.total_price) ?? money(row.subtotal ?? row.amount ?? row.total)
       ?? (quantity && unitPrice ? quantity.mul(unitPrice) : null);
     return {
       id: text(row.id ?? row.item_id ?? row.sequence, 100),
@@ -117,11 +119,19 @@ function normalizeInvoice(input: unknown): InvosInvoice | null {
   if (currency && currency !== 'TWD' && currency !== 'NTD') return null;
 
   const invoiceNumber = text(invoice.invoice_number ?? invoice.invoiceNumber ?? invoice.number ?? invoice.invNum, 40).toUpperCase();
-  const issuedAt = text(invoice.issued_at ?? invoice.issuedAt ?? invoice.invoice_date ?? invoice.date ?? invoice.invDate, 60);
-  const issueDate = taipeiDate(issuedAt);
+  const providerIssuedAt = typeof invoice.invoice_datetime === 'string' ? invoice.invoice_datetime.trim() : '';
+  const providerIssueDate = providerIssuedAt.length <= MAX_ISSUED_AT_LENGTH && INVOS_DATE_TIME.test(providerIssuedAt)
+    ? taipeiDate(providerIssuedAt)
+    : null;
+  const issuedAt = providerIssueDate
+    ? providerIssuedAt
+    : text(invoice.issued_at ?? invoice.issuedAt ?? invoice.invoice_date ?? invoice.date ?? invoice.invDate, MAX_ISSUED_AT_LENGTH);
+  const issueDate = providerIssueDate ?? taipeiDate(issuedAt);
+  const providerPrice = money(invoice.price);
   const rawAmount = invoice.total_amount ?? invoice.totalAmount ?? invoice.amount ?? invoice.total;
-  const amount = money(rawAmount ?? object(invoice.payment).total);
-  const invoiceTotal = amount?.toNumber();
+  const invoiceTotal = providerPrice?.isInteger() && providerPrice.gte(0)
+    ? providerPrice.toNumber()
+    : money(rawAmount ?? object(invoice.payment).total)?.toNumber();
   if (!/^[A-Z]{2}\d{8}$/.test(invoiceNumber) || !issueDate || !isTwdAmount(invoiceTotal)) {
     throw providerFormatError();
   }

@@ -39,6 +39,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Keep full native debug symbols in the AAB/intermediates so the
+        // Sentry Dart plugin can upload ELF symbols for NDK crashes. Google
+        // Play strips these from delivered splits; this does not increase
+        // the installed app size.
+        ndk {
+            debugSymbolLevel = "FULL"
+        }
     }
 
     signingConfigs {
@@ -62,6 +70,12 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // R8 must run for release builds so mapping.txt is produced and
+            // uploaded to Sentry (assetpilot-app) by sentry_dart_plugin.
+            // Resource shrinking is enabled with it; widget layouts and
+            // locale config are referenced from the manifest/resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Explicit so proguard-rules.pro (WorkManager/Room keep rule) is
             // guaranteed to apply regardless of Flutter's own default shrink config.
             proguardFiles(

@@ -52,6 +52,9 @@ jobs:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       SHOULD_UPLOAD_PLAY: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+      # Only expose whether the Sentry token exists to the build step. The
+      # token itself is injected solely into the symbol-upload step below.
+      HAS_SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
 
     steps:
       - name: Checkout
@@ -159,11 +162,39 @@ jobs:
       # 模擬器即不再誤報，AAB 體積也更小，對真實使用者零影響。
       - name: Build release App Bundle (AAB)
         working-directory: mobile
-        run: >-
-          flutter build appbundle --release
-          --target-platform android-arm,android-arm64
-          --build-name=${{ needs.release-scope.outputs.version }}
-          --build-number=${{ github.run_number }}
+        env:
+          VERSION: ${{ needs.release-scope.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          args=(
+            build appbundle --release
+            --target-platform android-arm,android-arm64
+            --build-name="$VERSION"
+            --build-number="$BUILD_NUMBER"
+          )
+          # Split Dart debug info only when it will be uploaded. Without a
+          # Sentry token (forks/local-style CI), keep symbols in the binary
+          # so stack traces remain readable instead of splitting and then
+          # discarding the symbol files. Deliberately no --obfuscate: Replay
+          # masking rules rely on runtime type names (see sentry_config.dart).
+          if [[ "$HAS_SENTRY_AUTH_TOKEN" == "true" ]]; then
+            args+=(--split-debug-info=build/debug-info)
+          else
+            echo "SENTRY_AUTH_TOKEN is not set; building without split debug info."
+          fi
+          flutter "${args[@]}"
+
+      # Upload Dart symbols, the R8 mapping.txt, and NDK ELF symbols to the
+      # mobile Sentry project before publishing to Play. The script fixes
+      # org/project to shao-wq/assetpilot-app (never the Web project from
+      # repository variables) and quietly skips when the secret is absent.
+      - name: Upload Sentry debug symbols (Android)
+        working-directory: mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          VERSION: ${{ needs.release-scope.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: tool/upload_sentry_symbols.sh android "$VERSION" "$BUILD_NUMBER"
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

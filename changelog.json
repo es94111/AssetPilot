@@ -1,6 +1,22 @@
 {
-  "currentVersion": "6.16.0",
+  "currentVersion": "6.17.0",
   "releases": [
+    {
+      "version": "6.17.0",
+      "date": "2026-12-14",
+      "title": "行動版 Sentry 符號上傳",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "improved",
+          "text": "Android 與 iPhone 正式版建置會上傳 Dart、Android 原生與 iOS dSYM 除錯符號，讓當機堆疊能對應原始程式位置，問題診斷更準確。"
+        },
+        {
+          "tag": "improved",
+          "text": "維持既有隱私標準：不新增截圖、畫面階層或使用者回饋收集，Session Replay 仍全程遮罩文字與使用者圖片。"
+        }
+      ]
+    },
     {
       "version": "6.16.0",
       "date": "2026-12-13",

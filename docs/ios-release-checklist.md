@@ -170,6 +170,39 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
 改由維護者依第 6 節人工發佈。簽署憑證與 App Store Connect API 金鑰
 只在本機人工流程使用，**無需**設定任何 GitHub Repository secrets。
 
+### Sentry dSYM／Dart 符號上傳（人工封存後）
+
+簽署封存時必須同時產生 Dart symbols，並在上傳 TestFlight 前把 dSYM 與
+Dart symbols 上傳到行動版 Sentry 專案 `assetpilot-app`。不要使用 Web
+專案 `assetpilot-web`，也不要把 auth token 寫進 repo、指令參數或 log；
+只透過環境變數提供。
+
+```bash
+cd mobile
+flutter build ipa --release \
+  --build-name=<version> \
+  --build-number=<build-number> \
+  --split-debug-info=build/debug-info
+
+# token 由維護者的安全保管流程注入目前 shell，不要貼進文件或版控
+SENTRY_AUTH_TOKEN=<from-secure-store> \
+  tool/upload_sentry_symbols.sh ios <version> <build-number>
+```
+
+- 腳本固定 `org=shao-wq`、`project=assetpilot-app`，並以
+  `com.assetpilot.assetpilot@<version>+<build-number>` 為 release、
+  `<build-number>` 為 dist，與 SDK 自動回報值一致。
+- 腳本會檢查 `build/debug-info/*.symbols` 與
+  `build/ios/archive/**/*.dSYM`；缺任一項就失敗，避免送出無法還原的
+  正式版。若 Xcode Organizer 的 archive 不在 `build/ios/archive`，先以
+  `flutter build ipa` 產生上述路徑的封存再上傳。
+- 未設定 `SENTRY_AUTH_TOKEN` 時腳本安靜跳過且不失敗；正式 TestFlight／
+  App Store 建置不可用跳過狀態送出，須確認 log 顯示上傳完成。
+- 不啟用 `--obfuscate`：Session Replay 遮罩規則依賴型別名稱；只用
+  `--split-debug-info` 分離並上傳 Dart symbols。
+- 不收集截圖、畫面階層或 User Feedback；ANR／App Hang 與原生當機維持
+  Sentry 診斷用途。
+
 ---
 
 ## 4. 隱私與合規

@@ -21,16 +21,16 @@ import {
   type KawaiiIconProps,
 } from '@/components/icons/KawaiiIcons';
 import VersionInfoButton from '@/components/layout/VersionInfoButton';
-import Disclosure from '@/components/ui/Disclosure';
 import { useT } from '@/components/i18n/I18nProvider';
 import { ChevronRight, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type MoreTile = {
   path: string;
   key: string;
   icon: ComponentType<KawaiiIconProps>;
   frameClass: string;
+  searchKeys?: readonly string[];
 };
 
 type MoreSection = {
@@ -42,6 +42,13 @@ const sections: readonly MoreSection[] = [
   {
     label: 'ux.ledgerTools',
     links: [
+      {
+        path: '/finance/invoices',
+        key: 'nav.invoices',
+        icon: KawaiiReconcileStampIcon,
+        frameClass: 'border-amber-300/60 bg-amber-500/12 dark:border-amber-400/25',
+        searchKeys: ['features.invoices.electronicInvoice', 'features.invoices.connection'],
+      },
       {
         path: '/settings/ledgers',
         key: 'nav.ledgers',
@@ -77,12 +84,6 @@ const sections: readonly MoreSection[] = [
         key: 'nav.calendar',
         icon: KawaiiCalendarSakuraIcon,
         frameClass: 'border-rose-300/60 bg-rose-500/12 dark:border-rose-400/25',
-      },
-      {
-        path: '/finance/invoices',
-        key: 'nav.invoices',
-        icon: KawaiiReconcileStampIcon,
-        frameClass: 'border-amber-300/60 bg-amber-500/12 dark:border-amber-400/25',
       },
       {
         path: '/finance/reconciliation',
@@ -155,11 +156,22 @@ const sections: readonly MoreSection[] = [
 export default function MoreDirectory() {
   const { t } = useT();
   const [query, setQuery] = useState('');
+  const [largeText, setLargeText] = useState(false);
+  const textScaleProbe = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const probe = textScaleProbe.current;
+    if (!probe) return;
+    const measure = () => setLargeText(probe.getBoundingClientRect().width > 20);
+    const observer = new ResizeObserver(measure);
+    observer.observe(probe);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const term = query.trim().toLocaleLowerCase();
   const matches = (key: string) => t(key).toLocaleLowerCase().includes(term);
   const groups = sections.map(({ label, links }) => ({
     label,
-    links: links.filter(link => matches(label) || matches(link.key)),
+    links: links.filter(link => matches(label) || matches(link.key) || link.searchKeys?.some(matches)),
     showVersion: label === 'ux.settingsAndHelp' && (matches(label) || matches('shell.versionInfo')),
   })).filter(group => group.links.length || group.showVersion);
 
@@ -177,35 +189,22 @@ export default function MoreDirectory() {
           ? t('ux.toolMatches', { count: groups.reduce((sum, group) => sum + group.links.length + Number(group.showVersion), 0) })
           : t('ux.noToolMatches'))}
       </p>
-      {groups.map(({ label, links, showVersion }) => {
-        const items = (
-          <div className="grid gap-x-4 sm:grid-cols-2">
+      {groups.map(({ label, links, showVersion }) => (
+        <section key={label} className="section-card">
+          <h2 className="section-card-title mb-2">{t(label)}</h2>
+          <div className="more-directory-grid" data-large-text={largeText}>
             {links.map(({ path, key, icon: Icon, frameClass }) => (
-              <Link key={path} href={path} className="group flex min-h-14 items-center gap-3 rounded-xl px-2 text-sm font-semibold hover:bg-[var(--surface-hover)]">
-                <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-xl ${frameClass}`}><Icon size={21} /></span>
-                <span className="min-w-0 flex-1">{t(key)}</span>
-                <ChevronRight size={15} aria-hidden="true" className="text-[var(--text-muted)]" />
+              <Link key={path} href={path} className="flex min-h-12 items-center gap-2 rounded-xl px-2 py-1 text-sm font-semibold hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+                <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-xl ${frameClass}`}><Icon size={19} /></span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{t(key)}</span>
+                <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-[var(--text-muted)] rtl:rotate-180" />
               </Link>
             ))}
             {showVersion && <VersionInfoButton />}
           </div>
-        );
-        if (term) return (
-          <section key={label} className="section-card">
-            <h2 className="section-card-title">{t(label)}</h2>{items}
-          </section>
-        );
-        return (
-          <Disclosure key={label} name="more-section" title={
-            <span className="block py-1">
-              <span className="block text-base">{t(label)}</span>
-              <span className="mt-0.5 block text-sm font-normal text-[var(--text-secondary)]">
-                {links.slice(0, 3).map(link => t(link.key)).join('、')}
-              </span>
-            </span>
-          }>{items}</Disclosure>
-        );
-      })}
+        </section>
+      ))}
+      <span ref={textScaleProbe} aria-hidden="true" className="pointer-events-none invisible absolute h-px w-[1rem]" />
     </div>
   );
 }

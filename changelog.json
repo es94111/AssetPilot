@@ -1,6 +1,22 @@
 {
-  "currentVersion": "6.12.1",
+  "currentVersion": "6.13.0",
   "releases": [
+    {
+      "version": "6.13.0",
+      "date": "2026-12-13",
+      "title": "交易發票明細與更多導覽",
+      "type": "improved",
+      "changes": [
+        {
+          "tag": "new",
+          "text": "在 Web 與原生 App 的交易記錄查看已綁定的發票號碼和店家，點一下即可查看品項、分攤、禮券折抵與記帳實付。"
+        },
+        {
+          "tag": "improved",
+          "text": "更多頁直接列出各組功能，Web 的發票入口移到帳務管理開頭，搜尋電子發票或發票存摺即可找到。"
+        }
+      ]
+    },
     {
       "version": "6.12.1",
       "date": "2026-12-13",

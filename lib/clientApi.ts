@@ -4,6 +4,12 @@ import { isLedgerDataPath, ledgerFileUrl } from './ledgerPolicy';
 export const ACTIVE_LEDGER_STORAGE_KEY = 'assetpilot.active-ledger-id';
 export const LEDGER_CHANGED_EVENT = 'assetpilot:ledger-changed';
 
+export class ApiResponseError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 export function setActiveLedgerId(ledgerId: string): void {
   window.localStorage.setItem(ACTIVE_LEDGER_STORAGE_KEY, ledgerId);
   document.cookie = `activeLedgerId=${encodeURIComponent(ledgerId)}; Path=/; SameSite=Strict${window.location.protocol === 'https:' ? '; Secure' : ''}`;
@@ -45,7 +51,7 @@ export async function apiFetch(
   });
   if (res.status === 401) { window.location.href = '/login'; throw new Error('請先登入'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  if (!res.ok) throw new ApiResponseError(res.status, data.error || `HTTP ${res.status}`);
   return data;
 }
 

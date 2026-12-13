@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.12.1"
+  version: "6.13.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -2616,6 +2616,12 @@ paths:
           schema:
             type: string
             enum: ["1"]
+        - name: includeLinkedInvoice
+          in: query
+          description: 指定 1 時回傳已綁定的發票摘要。
+          schema:
+            type: string
+            enum: ["1"]
         - name: accountId
           in: query
           schema:
@@ -2638,6 +2644,8 @@ paths:
             交易清單（含分頁資訊）。每筆交易含唯讀衍生欄位 repaymentSummaryId
             （非還款交易為空字串；非空代表該筆屬於某次信用卡還款摘要，可作為開啟摘要的入口）。
             使用支出報表分類明細時，另回傳 reportCategoryAmount，代表該筆交易在所選分類計入的金額。
+            指定 includeLinkedInvoice=1 時，每筆帶有 linkedInvoice（id、invoiceNumber、sellerName）。
+            摘要限本人個人帳本的已綁定支出，其他交易的 linkedInvoice 為 null。
     post:
       operationId: createTransaction
       tags: [Transactions]

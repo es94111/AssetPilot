@@ -9,7 +9,7 @@ if (!process.env.DATABASE_URL) {
 
   const { NextRequest } = await import('next/server');
   const { Client } = await import('pg');
-  const { initDB, getDB } = await import('../../lib/db.ts');
+  const { initDB, getDB, queryOne } = await import('../../lib/db.ts');
   const { uid } = await import('../../lib/userDefaults.ts');
   const { createApiToken } = await import('../../lib/apiTokenAuth.ts');
   const { createLoginSession } = await import('../../lib/sessionHelpers.ts');
@@ -25,6 +25,7 @@ if (!process.env.DATABASE_URL) {
   const candidatesRoute = await import('../../app/api/invoices/[id]/candidates/route.ts');
   const statsRoute = await import('../../app/api/v1/stats/summary/route.ts');
   const transactionsRoute = await import('../../app/api/transactions/route.ts');
+  const ledgersRoute = await import('../../app/api/ledgers/route.ts');
   const dashboardRoute = await import('../../app/api/dashboard/route.ts');
   const categoryRoute = await import('../../app/api/categories/[id]/route.ts');
 
@@ -73,6 +74,65 @@ if (!process.env.DATABASE_URL) {
     assert.equal(response.status, expectedStatus, JSON.stringify(data));
     return data;
   }
+
+  test('transaction invoice summaries are opt-in and scoped to a personal ledger', async () => {
+    const owner = user();
+    const outsider = user();
+    const ownerSession = createLoginSession(owner, 0, {}).token;
+    const outsiderSession = createLoginSession(outsider, 0, {}).token;
+    const issueDate = '2026-11-20';
+    const txId = expense(owner, issueDate, 120, '');
+    const unlinkedExpense = expense(owner, issueDate, 50, '');
+    const importedInvoice = {
+      invoiceNumber: 'AB00000177', issueDate, issuedAt: issueDate,
+      sellerName: '測試店家', sellerId: '', invoiceTotal: 120, detailsDiscountTotal: '0', items: [],
+    };
+    writeInvoices(owner, () => importInvoices(owner, '11512', [importedInvoice]));
+    const invoice = listInvoices(owner, null, 1, 10).invoices[0];
+    assert.equal(invoice.transactionId, txId);
+
+    function web(path: string, options: { token?: string; ledgerId?: string; method?: string; body?: unknown } = {}) {
+      return new NextRequest('http://localhost' + path, {
+        method: options.method ?? 'GET',
+        headers: {
+          Cookie: 'authToken=' + (options.token ?? ownerSession),
+          Origin: 'http://localhost',
+          'Content-Type': 'application/json',
+          ...(options.ledgerId && { 'x-ledger-id': options.ledgerId }),
+        },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      });
+    }
+
+    const listPath = '/api/transactions?includeLinkedInvoice=1';
+    const listed = await json(await transactionsRoute.GET(web(listPath)));
+    assert.equal(listed.total, 2);
+    assert.deepEqual(listed.items.find((row: { id: string }) => row.id === txId).linkedInvoice, {
+      id: invoice.id, invoiceNumber: importedInvoice.invoiceNumber, sellerName: importedInvoice.sellerName,
+    });
+    assert.equal(listed.data.find((row: { id: string }) => row.id === unlinkedExpense).linkedInvoice, null);
+    const legacy = await json(await transactionsRoute.GET(web('/api/transactions')));
+    assert.equal(Object.hasOwn(legacy.data[0], 'linkedInvoice'), false);
+
+    const outsiderTx = expense(outsider, issueDate, 120, '');
+    const other = await json(await transactionsRoute.GET(web(listPath, { token: outsiderSession })));
+    assert.deepEqual(other.data.map((row: { id: string; linkedInvoice: unknown }) => [row.id, row.linkedInvoice]), [[outsiderTx, null]]);
+
+    const shared = await json(await ledgersRoute.POST(web('/api/ledgers', { method: 'POST', body: { name: '發票驗證共享帳本' } })), 201);
+    const sharedOwner = String(queryOne('SELECT data_owner_id FROM financial_ledgers WHERE id = ?', [shared.id])?.data_owner_id);
+    const sharedTx = expense(sharedOwner, issueDate, 120, '');
+    const sharedRows = await json(await transactionsRoute.GET(web(listPath, { ledgerId: shared.id })));
+    assert.deepEqual(sharedRows.data.map((row: { id: string; linkedInvoice: unknown }) => [row.id, row.linkedInvoice]), [[sharedTx, null]]);
+
+    const detailPath = '/api/invoices/' + invoice.id;
+    const context = { params: Promise.resolve({ id: invoice.id }) };
+    await json(await invoiceRoute.GET(web(detailPath, { ledgerId: shared.id }), context), 403);
+    await json(await invoiceRoute.GET(web(detailPath, { token: outsiderSession }), context), 404);
+    await json(await invoiceRoute.PATCH(web(detailPath, { method: 'PATCH', body: { transactionId: null } }), context));
+    const after = await json(await transactionsRoute.GET(web(listPath)));
+    assert.ok(after.data.every((row: { linkedInvoice: unknown }) => row.linkedInvoice === null));
+    assert.equal((await json(await invoiceRoute.GET(web(detailPath), context))).transactionId, null);
+  });
 
   test('re-sync combines observable item discounts within the receipt discount total', () => {
     const owner = user();

@@ -488,6 +488,22 @@
   padding: 24px;
 }
 
+.more-directory-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, calc((100% - 0.5rem) / 2))), 1fr));
+}
+
+@media (min-width: 48rem) {
+  .more-directory-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, calc((100% - 1rem) / 3))), 1fr));
+  }
+}
+
+.more-directory-grid[data-large-text="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ── Dashboard: Sakura Cream & Strawberry-Milk Hero & Signal Rail ── */
 .dashboard-hero {
   position: relative;

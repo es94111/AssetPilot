@@ -7,8 +7,9 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `login.test.ts` | 未登入導向 `/login`；登入頁渲染 |
-| `dashboard.test.ts` | 儀表板收支總覽 |
+| `dashboard.test.ts` | 儀表板收支總覽、「更多」頁直接導覽、搜尋及響應式重排 |
 | `transactions.test.ts` | 交易列表、新增交易的分類建議；編輯／新增（頁面按鈕與 Alt+N 快捷鍵）儲存後維持目前頁碼與篩選（目前頁碼超出範圍時退回最後一頁） |
+| `transaction-invoices.test.ts` | 桌機與手機交易發票、明細重試、解除綁定後的清單重試與焦點回復 |
 | `budget.test.ts` | 新增預算 |
 | `portfolio.test.ts` | 記一筆股票買進交易，持股總覽正確反映 |
 | `reports.test.ts` | 統計報表本期合計 |

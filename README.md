@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.12.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.13.0-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -463,6 +463,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 - 伺服器管理員為 `INVOS_CONNECTION_ENCRYPTION_KEY` 設定一組 32 位元組的 Base64 加密金鑰。使用者在「更多 → 發票」輸入自己從發票存摺 App 建立的唯讀金鑰，選擇新發票的預設分攤方式，再同步當期或指定期別。 [發票存摺金鑰說明](https://github.com/mdata-group/invoice-mcp#1-拿金鑰)
 - 發票可以在未綁定分頁查看。系統自動配對同日、同額且各只有一筆候選的支出，其他發票可手動選取支出。品項可個別分類及調整金額，支出報表以記帳實付為準。
+- Web 與原生 App 的交易記錄會在已綁定支出上顯示發票號碼與店家，點選即可查看發票與品項。從 Web「更多」可直接開啟發票管理。
 - 發票全額以禮券折抵時，可以在未綁定發票的明細標記全額折抵。系統會顯示實付零元及保留發票明細。
 - 公開 API 用 `invoices:read` 查詢發票與品項，以 `invoices:sync` 觸發同步。清單加上 `?bindingStatus=unlinked` 可篩選未綁定發票。
 

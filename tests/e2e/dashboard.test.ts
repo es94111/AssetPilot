@@ -53,23 +53,44 @@ test('phone navigation groups related pages and reports retain the dashboard mon
   await expect(nav.getByRole('link', { name: '更多' })).toHaveAttribute('aria-current', 'location');
   await nav.getByRole('link', { name: '更多' }).click();
 
-  await expect(page.getByRole('link', { name: '固定收支' })).toBeHidden();
-  await page.getByText('帳務管理', { exact: true }).click();
   await expect(page.getByRole('link', { name: '固定收支' })).toBeVisible();
-  await page.getByText('預算與報表', { exact: true }).click();
-  await expect(page.getByRole('link', { name: '固定收支' })).toBeHidden();
   await expect(page.getByRole('link', { name: '統計報表' })).toBeVisible();
+  const invoice = page.getByRole('link', { name: '發票', exact: true });
+  await expect(invoice).toBeVisible();
+  await invoice.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/finance\/invoices$/);
 });
 
-test('tool search finds destinations from a closed group and recovers from no results', async ({ authedPage: page }) => {
+test('tool search finds invoices by their aliases and restores visible destinations', async ({ authedPage: page }) => {
   await page.goto('/more');
   const search = page.getByRole('searchbox', { name: '搜尋功能' });
   await search.fill('固定');
   await expect(page.getByRole('link', { name: '固定收支' })).toBeVisible();
   await expect(page.getByRole('link', { name: '統計報表' })).toHaveCount(0);
+  for (const term of ['發票', '電子發票', '發票存摺']) {
+    await search.fill(term);
+    await expect(page.getByRole('link', { name: '發票', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: '固定收支' })).toHaveCount(0);
+  }
   await search.fill('zzzz');
   await expect(page.getByRole('status').filter({ hasText: '找不到符合的功能' })).toBeVisible();
   await search.fill('');
-  await page.getByText('帳務管理', { exact: true }).click();
   await expect(page.getByRole('link', { name: '固定收支' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '版本資訊' })).toBeVisible();
+});
+
+test('more directory reflows with viewport size and larger text', async ({ authedPage: page }) => {
+  await page.goto('/more');
+  const grid = page.locator('.more-directory-grid').first();
+  const columns = () => grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+  for (const [width, count] of [[1280, 3], [390, 2], [320, 1]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(columns).toBe(count);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('html').evaluate((element) => { element.style.fontSize = '28px'; });
+  await expect.poll(columns).toBe(1);
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await expect.poll(columns).toBe(1);
 });

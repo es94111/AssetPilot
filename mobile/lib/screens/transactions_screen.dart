@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
@@ -11,6 +12,7 @@ import '../platform/notification_capture.dart';
 import '../widgets.dart';
 import '../theme.dart';
 import 'transaction_form_screen.dart';
+import 'transaction_invoice_sheet.dart';
 import 'notification_capture_screens.dart';
 import 'offline_drafts_screen.dart';
 import '../l10n.dart';
@@ -54,6 +56,8 @@ class _TransactionsData {
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
   late Future<_TransactionsData> _future;
+  final _invalidatedInvoiceLinks = <LinkedInvoiceSummary>{};
+  int _invoiceRefreshId = 0;
   String _filter = 'all';
   final _search = TextEditingController();
   Timer? _searchDebounce;
@@ -97,6 +101,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   void didUpdateWidget(covariant TransactionsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.transactionsRevision != oldWidget.transactionsRevision) {
+      _invalidatedInvoiceLinks.clear();
       _future = _load();
     }
   }
@@ -125,9 +130,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     onChanged?.call();
   }
 
-  Future<_TransactionsData> _load() async {
-    final api = ApiClient.instance;
-    final result = await api.transactions(
+  Future<({List<Txn> items, int page, int pages})>
+  _loadTransactionPage() async {
+    final result = await ApiClient.instance.transactions(
       page: _page,
       type: _filter,
       dateFrom: _dateFrom != null ? _ymd(_dateFrom!) : null,
@@ -136,12 +141,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       categoryId: _filterCategoryId,
       keyword: _keyword,
       includedInStats: _includedInStats,
+      includeLinkedInvoice: true,
     );
-    final catsRaw = await api.categories();
-    final accsRaw = await api.accounts();
     final items = result.items
         .map((e) => Txn.fromJson((e as Map).cast<String, dynamic>()))
         .toList();
+    return (items: items, page: result.page, pages: result.pages);
+  }
+
+  Future<_TransactionsData> _load() async {
+    final result = await _loadTransactionPage();
+    final api = ApiClient.instance;
+    final catsRaw = await api.categories();
+    final accsRaw = await api.accounts();
     final categories = catsRaw
         .map((e) => Category.fromJson((e as Map).cast<String, dynamic>()))
         .toList();
@@ -168,7 +180,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       filterCats.addAll(children);
     }
     return _TransactionsData(
-      items,
+      result.items,
       catName,
       accounts,
       filterCats,
@@ -181,8 +193,71 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (!mounted) return;
     setState(() {
       if (page != null) _page = page;
+      _invalidatedInvoiceLinks.clear();
       _future = _load();
     });
+  }
+
+  Future<bool> _refreshInvoiceLinks(
+    LinkedInvoiceSummary invoice,
+    String ledgerId,
+  ) async {
+    if (!mounted || ApiClient.instance.activeLedgerId != ledgerId) return false;
+    final initialFuture = _future;
+    final refreshId = ++_invoiceRefreshId;
+    bool isCurrent() =>
+        mounted &&
+        refreshId == _invoiceRefreshId &&
+        identical(_future, initialFuture) &&
+        ApiClient.instance.activeLedgerId == ledgerId;
+
+    // Hide the invalid summary on the visible page, including when its reload fails.
+    setState(() {
+      _invalidatedInvoiceLinks.add(invoice);
+    });
+    try {
+      final current = await initialFuture;
+      if (!isCurrent()) return false;
+      final result = await _loadTransactionPage();
+      if (!isCurrent()) return false;
+      setState(() {
+        _invalidatedInvoiceLinks.clear();
+        _future = SynchronousFuture(
+          _TransactionsData(
+            result.items,
+            current.catName,
+            current.accounts,
+            current.categories,
+            result.page,
+            result.pages,
+          ),
+        );
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _openInvoice(Txn transaction, Map<String, String> categoryNames) {
+    final invoice = transaction.linkedInvoice;
+    if (invoice == null) return;
+    final ledgerId = ApiClient.instance.activeLedgerId;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (_) => TransactionInvoiceSheet(
+          invoice: invoice,
+          transactionId: transaction.id,
+          ledgerId: ledgerId,
+          categoryNames: categoryNames,
+          onBindingChanged: () => _refreshInvoiceLinks(invoice, ledgerId),
+        ),
+      ),
+    );
   }
 
   Future<void> _refreshDashboardWidget() async {
@@ -702,6 +777,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           child: _TxnTile(
                             t: t,
                             categoryName: data.catName[t.categoryId],
+                            onViewInvoice:
+                                t.linkedInvoice == null ||
+                                    _invalidatedInvoiceLinks.contains(
+                                      t.linkedInvoice,
+                                    )
+                                ? null
+                                : () => _openInvoice(t, data.catName),
                             onTap: readOnly
                                 ? null
                                 : () => t.type == 'transfer'
@@ -757,12 +839,14 @@ class _TxnTile extends StatelessWidget {
   final VoidCallback? onRestoreCreated;
   final VoidCallback? onRestoreNote;
   final VoidCallback? onViewRepaymentSummary;
+  final VoidCallback? onViewInvoice;
   const _TxnTile({
     required this.t,
     required this.categoryName,
     required this.onTap,
     required this.onLongPress,
     required this.onDelete,
+    required this.onViewInvoice,
     this.onRestoreCreated,
     this.onRestoreNote,
     this.onViewRepaymentSummary,
@@ -771,6 +855,8 @@ class _TxnTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final invoice = t.linkedInvoice;
+    final onOpenInvoice = onViewInvoice;
     final isIncome = t.type == 'income';
     final isTransfer = switch (t.type) {
       'transfer' || 'transfer_in' || 'transfer_out' => true,
@@ -835,6 +921,14 @@ class _TxnTile extends StatelessWidget {
               _TxnMeta(
                 icon: Icons.account_balance_wallet_outlined,
                 label: trKey('featuresTransactionsViewRepaymentAllocation'),
+              ),
+            if (invoice != null && onOpenInvoice != null)
+              SizedBox(
+                width: double.infinity,
+                child: TransactionInvoiceButton(
+                  invoice: invoice,
+                  onOpen: onOpenInvoice,
+                ),
               ),
           ],
         ),

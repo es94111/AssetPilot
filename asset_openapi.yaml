@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.12.0"
+  version: "6.12.1"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。

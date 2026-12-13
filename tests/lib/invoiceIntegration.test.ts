@@ -336,8 +336,13 @@ if (!process.env.DATABASE_URL) {
         unlinkDuringList.mock.restore();
       }
       assert.equal((await json(await detail(initialNormal.id))).bindingStatus, 'unlinked');
-      assert.equal((await json(await edit(initialNormal.id, {
+      // Mixed edit kinds are rejected instead of silently dropping fields.
+      await json(await edit(initialNormal.id, {
         transactionId: pairedExpense, items: [],
+      }), 400);
+      assert.equal((await json(await detail(initialNormal.id))).bindingStatus, 'unlinked');
+      assert.equal((await json(await edit(initialNormal.id, {
+        transactionId: pairedExpense,
       }))).transactionId, pairedExpense);
       assert.equal(byNumber.get(ambiguous.invoice_number).matchReason, 'multiple_matches');
       assert.equal(byNumber.get(unmatched.invoice_number).matchReason, 'no_match');
@@ -447,6 +452,80 @@ if (!process.env.DATABASE_URL) {
       assert.equal(edited.invoiceTotal, 150);
       assert.equal(edited.voucherAmount, 30);
       assert.deepEqual(edited.items.map((item: any) => item.netAmount), [90, 30]);
+
+      // A single item's category can be adjusted on its own, from either the
+      // web or the public API, without rewriting the allocation around it.
+      const recategorized = await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: receiptCategory }],
+      }));
+      assert.deepEqual(recategorized.items.map((item: any) => item.categoryId), [receiptCategory, household]);
+      assert.deepEqual(recategorized.items.map((item: any) => item.manualAmount), [90, 30]);
+      assert.deepEqual(recategorized.items.map((item: any) => item.netAmount), [90, 30]);
+      assert.equal(recategorized.allocationMethod, 'manual');
+      assert.equal(recategorized.voucherAmount, 30);
+      assert.equal(recategorized.allocationStatus, 'ready');
+      const restoredCategory = await json(await editViaApi(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: grocery }],
+      }));
+      assert.deepEqual(restoredCategory.items.map((item: any) => item.categoryId), [grocery, household]);
+
+      // Category-only edits must not re-accept a changed payment amount:
+      // the allocation stays pending until it is explicitly re-saved.
+      db.run('UPDATE transactions SET amount = 151 WHERE id = ?', [voucherExpense]);
+      const pendingRecategorized = await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[1].id, categoryId: grocery }],
+      }));
+      assert.equal(pendingRecategorized.allocationStatus, 'pending');
+      assert.deepEqual(pendingRecategorized.items.map((item: any) => item.netAmount), [null, null]);
+      await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[1].id, categoryId: household }],
+      }));
+      db.run('UPDATE transactions SET amount = 120 WHERE id = ?', [voucherExpense]);
+      assert.equal((await json(await detail(voucherId))).allocationStatus, 'ready');
+
+      // Malformed or mixed category-only edits are rejected, never partially applied.
+      const incomeCategory = uid();
+      db.run("INSERT INTO categories (id, user_id, name, type) VALUES (?, ?, '薪資', 'income')", [incomeCategory, owner]);
+      const outsiderCategory = uid();
+      db.run("INSERT INTO categories (id, user_id, name, type) VALUES (?, ?, '他人分類', 'expense')",
+        [outsiderCategory, outsider]);
+      await json(await edit(voucherId, { itemCategories: [] }), 400);
+      await json(await edit(voucherId, {
+        itemCategories: [
+          { id: edited.items[0].id, categoryId: grocery },
+          { id: edited.items[0].id, categoryId: household },
+        ],
+      }), 400);
+      await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[0].id }],
+      }), 400);
+      await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: grocery, manualAmount: 1 }],
+      }), 400);
+      await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: incomeCategory }],
+      }), 400);
+      await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: outsiderCategory }],
+      }), 400);
+      await json(await edit(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: grocery }],
+        voucherAmount: 0,
+      }), 400);
+      await json(await editViaApi(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: grocery }],
+        transactionId: null,
+      }), 400);
+      assert.equal((await json(await edit(voucherId, {
+        itemCategories: [{ id: 'missing-item', categoryId: grocery }],
+      }), 409)).code, 'InvoiceItemsChanged');
+      await json(await editViaApi(voucherId, {
+        itemCategories: [{ id: edited.items[0].id, categoryId: household }],
+      }, readOnly), 403);
+      const afterRejectedEdits = await json(await detail(voucherId));
+      assert.deepEqual(afterRejectedEdits.items.map((item: any) => item.categoryId), [grocery, household]);
+      assert.deepEqual(afterRejectedEdits.items.map((item: any) => item.manualAmount), [90, 30]);
+      assert.equal(afterRejectedEdits.voucherAmount, 30);
       const stats = await json(await statsRoute.GET(request('/api/v1/stats/summary?from=2026-11-08&to=2026-11-08')));
       assert.equal(stats.expense.total, 120);
       assert.deepEqual(stats.expense.categoryBreakdown.map((row: any) => [row.parentName, row.total]), [['食品', 90], ['家用品', 30]]);

@@ -5,6 +5,7 @@ import { getInvoiceDetail, importInvoices, listInvoices, setInvoiceBinding, upda
 test('transactions open the bound invoice in place and refresh a released link', async ({ authedPage: page, testUser }) => {
   const issueDate = '2026-11-13';
   const categoryId = await createE2EExpenseCategory(testUser.id, '發票驗收餐飲');
+  const householdCategoryId = await createE2EExpenseCategory(testUser.id, '發票驗收家用品');
   const transactionId = await createE2ETransaction(testUser.id, {
     date: issueDate, amount: 120, originalAmount: 120, note: '發票驗收交易',
   });
@@ -50,9 +51,31 @@ test('transactions open the bound invoice in place and refresh a released link',
   await expect(dialog.getByText('開立日期 2026-11-13')).toBeVisible();
   await expect(dialog.locator('dd')).toHaveText([/150/, /120/, /30/]);
   await expect(dialog.getByText('餅乾', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('發票驗收餐飲', { exact: true })).toBeVisible();
   await expect(dialog.getByText(/實付.*90/)).toBeVisible();
   expect(detailReads).toBe(1);
+
+  // Each item's category can be adjusted on its own from the transaction.
+  const cookieCategory = dialog.getByLabel('餅乾 支出分類');
+  const drinkCategory = dialog.getByLabel('飲料 支出分類');
+  await expect(cookieCategory).toHaveValue(categoryId);
+  await expect(drinkCategory).toHaveValue('');
+  await drinkCategory.selectOption(householdCategoryId);
+  await expect(dialog.getByRole('status')).toHaveText('已儲存');
+  await expect(drinkCategory).toHaveValue(householdCategoryId);
+  const recategorized = getInvoiceDetail(testUser.id, id);
+  expect(recategorized.items.map((item) => item.categoryId)).toEqual([categoryId, householdCategoryId]);
+  expect(recategorized.items.map((item) => item.manualAmount)).toEqual([90, 30]);
+  expect(recategorized.voucherAmount).toBe(30);
+
+  // A failed save keeps the previous category and says why.
+  await page.route('**' + endpoint, (route) => route.request().method() === 'PATCH'
+    ? route.fulfill({ status: 503, json: { error: '分類儲存失敗 fixture' } })
+    : route.continue(), { times: 1 });
+  await cookieCategory.selectOption(householdCategoryId);
+  await expect(dialog.getByRole('alert')).toHaveText('分類儲存失敗 fixture');
+  await expect(cookieCategory).toHaveValue(categoryId);
+  expect(getInvoiceDetail(testUser.id, id).items[0].categoryId).toBe(categoryId);
+
   await close.click();
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
@@ -64,6 +87,7 @@ test('transactions open the bound invoice in place and refresh a released link',
   await expect(dialog.getByRole('alert')).toHaveText('目前無法載入發票明細。');
   await dialog.getByRole('button', { name: '重試' }).click();
   await expect(dialog.getByText('飲料', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('飲料 支出分類')).toHaveValue(householdCategoryId);
   await close.click();
   await expect(open).toBeFocused();
   await expect(page).toHaveURL(transactionUrl);

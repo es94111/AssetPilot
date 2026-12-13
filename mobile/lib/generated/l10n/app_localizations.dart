@@ -12740,6 +12740,12 @@ abstract class AppLocalizations {
   /// **'發票'**
   String get featuresInvoicesTitle;
 
+  /// Web path: features.invoices.electronicInvoice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'電子發票'**
+  String get featuresInvoicesElectronicInvoice;
+
   /// Web path: features.invoices.unlinkedCount
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12944,6 +12950,48 @@ abstract class AppLocalizations {
   /// **'載入中'**
   String get featuresInvoicesLoading;
 
+  /// Web path: features.invoices.detailTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票明細'**
+  String get featuresInvoicesDetailTitle;
+
+  /// Web path: features.invoices.openDetail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查看發票 {number}（{seller}）明細'**
+  String featuresInvoicesOpenDetail(Object number, Object seller);
+
+  /// Web path: features.invoices.detailUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前無法載入發票明細。'**
+  String get featuresInvoicesDetailUnavailable;
+
+  /// Web path: features.invoices.bindingChanged
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這張發票的綁定已變更。'**
+  String get featuresInvoicesBindingChanged;
+
+  /// Web path: features.invoices.refreshingTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在更新交易記錄…'**
+  String get featuresInvoicesRefreshingTransactions;
+
+  /// Web path: features.invoices.transactionsRefreshFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前無法更新交易記錄。'**
+  String get featuresInvoicesTransactionsRefreshFailed;
+
+  /// Web path: features.invoices.issueDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開立日期 {date}'**
+  String featuresInvoicesIssueDate(Object date);
+
   /// Web path: features.invoices.closeDetail
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13045,6 +13093,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'沿用原交易分類'**
   String get featuresInvoicesUseTransactionCategory;
+
+  /// Web path: features.invoices.itemsTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'品項明細'**
+  String get featuresInvoicesItemsTitle;
+
+  /// Web path: features.invoices.itemQuantity
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'數量 {quantity}'**
+  String featuresInvoicesItemQuantity(Object quantity);
+
+  /// Web path: features.invoices.itemUnitPrice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'單價 {amount}'**
+  String featuresInvoicesItemUnitPrice(Object amount);
 
   /// Web path: features.invoices.itemSubtotal
   ///

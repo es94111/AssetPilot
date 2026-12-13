@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
+import { apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerId, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
 import { enqueueOffline } from '../../../lib/clientOfflineQueue';
 import { newQueueId } from '../../../lib/offlineQueueCore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -32,6 +32,8 @@ import {
 import { TRANSACTION_BATCH_LIMIT, TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transactionEditRules';
 import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/receiptOcrPrefill';
+import type { LinkedInvoiceSummary } from '@/lib/invoiceCore';
+import TransactionInvoiceDialog, { TransactionInvoiceButton, type TransactionInvoiceSelection } from './TransactionInvoiceDialog';
 
 const EMPTY_FORM = { date: '', type: 'expense', amount: '', categoryId: '', accountId: '', note: '', excludeFromStats: false, currency: 'TWD', fxRate: '', fxFee: '' };
 const EMPTY_TRANSFER_ACCOUNTS = { fromAccountId: '', toAccountId: '' };
@@ -164,12 +166,13 @@ function labelForType(type: string, t: (path: string) => string) {
 export default function TransactionsClient(_props: { user?: any } = {}) {
   const { t, locale } = useT();
   const showToast = useToast();
-  const { canWrite } = useActiveLedger();
+  const { activeId, canWrite } = useActiveLedger();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentQuery = searchParams.toString();
   const [txs, setTxs] = useState<any[]>([]);
+  const [invoiceSelection, setInvoiceSelection] = useState<TransactionInvoiceSelection | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(() => readPageParam(searchParams));
   const [pageSize, setPageSize] = useState(() => readPageSizeParam(searchParams));
@@ -235,14 +238,17 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const ocrRequestGate = useRef(createReceiptOcrRequestGate()).current;
   const manuallyEditedOcrFields = useRef(new Set<'amount' | 'date' | 'note'>());
 
-  const load = useCallback(async (p = page) => {
+  const load = useCallback(async (p = page, { keepList = false } = {}) => {
     const loadId = ++latestLoadId.current;
-    setLoading(true);
-    setBatchModal(null);
+    if (!keepList) {
+      setLoading(true);
+      setBatchModal(null);
+    }
     try {
       const params = new URLSearchParams({
         page: String(p),
         limit: String(pageSize),
+        includeLinkedInvoice: '1',
         ...(filters.type ? { type: filters.type } : {}),
         ...(filters.accountId ? { accountId: filters.accountId } : {}),
         ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
@@ -256,29 +262,44 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         ...(filters.tagIds ? { tagIds: filters.tagIds, tagMode: filters.tagMode || 'any' } : {}),
       });
       const data = await apiGet(`/api/transactions?${params}`);
-      if (loadId === latestLoadId.current) {
-        const nextTotal = Number(data.total) || 0;
-        const lastPage = pageCount(nextTotal, pageSize);
-        if (p > lastPage) {
-          // 頁碼超出範圍（例如篩選中把最後一頁唯一一筆改為其他分類，或刪光最後一頁）：
-          // 改載入新的最後一頁，維持 loading 以免先閃現空白清單。reloadKey 讓頁碼本來
-          // 就已是最後一頁時（較晚回應的舊請求）也會重新載入，不會卡在載入中。
-          setTotal(nextTotal);
-          setPage(lastPage);
-          setReloadKey((key) => key + 1);
-          return;
-        }
-        setTxs(data.items || data.data || []);
+      if (loadId !== latestLoadId.current) return false;
+      const nextTotal = Number(data.total) || 0;
+      const lastPage = pageCount(nextTotal, pageSize);
+      if (p > lastPage) {
+        // 頁碼超出範圍時，改載入新的最後一頁。reloadKey 確保頁碼相同時仍會重新載入。
         setTotal(nextTotal);
-        setLoadFailed(false);
+        setPage(lastPage);
+        setReloadKey((key) => key + 1);
+        return true;
       }
+      setTxs(data.items || data.data || []);
+      setTotal(nextTotal);
+      setLoadFailed(false);
+      setLoading(false);
+      return true;
     } catch (_) {
-      // 清單載入失敗（最常見是離線）：不再顯示「尚無資料」誤導使用者以為資料不見，
-      // 改由下方依離線狀態顯示對應說明。
-      if (loadId === latestLoadId.current) setLoadFailed(true);
+      if (loadId === latestLoadId.current) {
+        if (!keepList) setLoadFailed(true);
+        setLoading(false);
+      }
+      return false;
     }
-    if (loadId === latestLoadId.current) setLoading(false);
   }, [page, pageSize, filters]);
+
+  const refreshInvoiceLinks = useCallback((transactionId: string, invoiceId: string) => {
+    setTxs((current) => current.map((transaction) =>
+      transaction.id === transactionId && transaction.linkedInvoice?.id === invoiceId
+        ? { ...transaction, linkedInvoice: null }
+        : transaction));
+    return load(page, { keepList: true });
+  }, [load, page]);
+
+  function openTransactionInvoice(transactionId: string, invoice: LinkedInvoiceSummary, trigger: HTMLButtonElement) {
+    const row = trigger.closest<HTMLElement>('li, tr');
+    setInvoiceSelection({ transactionId, invoice, ledgerId: getActiveLedgerId(), trigger, row });
+  }
+
+  useEffect(() => { setInvoiceSelection(null); }, [activeId]);
 
   const loadMeta = useCallback(async () => {
     const [accts, cats, pinned, tagList] = await Promise.all([
@@ -1281,7 +1302,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
             const catLabel = isTransfer ? t('features.common.notRecorded') : getCatName(tx);
             const transactionLabel = `${labelForType(tx.type, t)} · ${catLabel} · ${tx.date} · ${fmt(tx.amount, locale)}`;
             return (
-              <li key={tx.id} className={`rounded-2xl border p-4 shadow-sm ${selected.has(tx.id) ? 'border-primary bg-primary/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
+              <li key={tx.id} tabIndex={-1} className={`rounded-2xl border p-4 shadow-sm ${selected.has(tx.id) ? 'border-primary bg-primary/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
                 <div className="flex items-start gap-3">
                   {canWrite && (
                   <label className="-m-2 flex h-11 w-11 shrink-0 cursor-pointer items-start justify-center p-2" aria-label={`${t('features.common.actions')}: ${transactionLabel}`}>
@@ -1335,6 +1356,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                         {tx.sourceRecurringName && <p className="inline-flex items-center gap-1"><KawaiiRecurringLoopIcon size={12} aria-hidden="true" />{t('features.transactions.source', { name: tx.sourceRecurringName })}</p>}
                         {tx.excludeFromStats && <p>{t('features.common.excludeFromStats')}</p>}
                       </div>
+                    )}
+                    {tx.linkedInvoice && (
+                      <TransactionInvoiceButton invoice={tx.linkedInvoice}
+                        onOpen={(trigger) => openTransactionInvoice(tx.id, tx.linkedInvoice, trigger)} />
                     )}
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                       <div className="min-w-0 flex-1">
@@ -1401,7 +1426,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                 });
                 const isFuture = tx.date > today();
                 return (
-                  <tr key={tx.id} className={selected.has(tx.id) ? 'row-selected' : ''}>
+                  <tr key={tx.id} tabIndex={-1} className={selected.has(tx.id) ? 'row-selected' : ''}>
                     {canWrite && (
                     <td>
                       <input
@@ -1422,6 +1447,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                     <td className="break-words">{getAcctName(tx)}{tx.toAccountId ? ` -> ${accounts.find((account: any) => account.id === tx.toAccountId)?.name || t('features.common.notRecorded')}` : ''}</td>
                     <td>
                       <div className="break-words">{tx.note || t('features.common.notRecorded')}</div>
+                      {tx.linkedInvoice && (
+                        <TransactionInvoiceButton invoice={tx.linkedInvoice}
+                          onOpen={(trigger) => openTransactionInvoice(tx.id, tx.linkedInvoice, trigger)} />
+                      )}
                       {Array.isArray(tx.tags) && tx.tags.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {tx.tags.map((tag: any) => (
@@ -1495,6 +1524,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         </div>
       )}
 
+      {invoiceSelection && getActiveLedgerId() === invoiceSelection.ledgerId && (
+        <TransactionInvoiceDialog selection={invoiceSelection} categories={categories}
+          onClose={() => setInvoiceSelection(null)} onBindingChanged={refreshInvoiceLinks} />
+      )}
       <Dialog open={modal && canWrite} onOpenChange={(open) => {
         if (saving) return;
         if (!open) {

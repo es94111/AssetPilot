@@ -9,6 +9,7 @@ import {
 } from './apiTokenRequestAuth';
 import { resolveLedgerScope } from './ledgerScope';
 import {
+  canUsePersonalInvoices,
   InvoiceError,
   isInvoiceAllocationMethod,
   isInvoicePeriod,
@@ -42,7 +43,7 @@ function personalLedgerRequired() {
 export async function invoiceSession(request: NextRequest, action: InvoiceAction) {
   const auth = await requireAuth(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.isSharedLedger || auth.userId !== auth.actorUserId) return personalLedgerRequired();
+  if (!canUsePersonalInvoices(auth.userId, auth.actorUserId, auth.isSharedLedger)) return personalLedgerRequired();
   return respond(() => action(auth.userId));
 }
 
@@ -65,7 +66,7 @@ export async function invoiceToken(
     write: requiredScope === 'invoices:sync',
   });
   if (!scope.ok) return ledgerScopeError(scope.reason);
-  if (scope.isShared || scope.dataOwnerId !== auth.userId) return personalLedgerRequired();
+  if (!canUsePersonalInvoices(scope.dataOwnerId, auth.userId, scope.isShared)) return personalLedgerRequired();
   return respond(() => action(auth.userId, body));
 }
 

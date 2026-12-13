@@ -6982,6 +6982,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresInvoicesTitle => '發票';
 
   @override
+  String get featuresInvoicesElectronicInvoice => '電子發票';
+
+  @override
   String featuresInvoicesUnlinkedCount(Object count) {
     return '$count 張未綁定';
   }
@@ -7088,6 +7091,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresInvoicesLoading => '載入中';
 
   @override
+  String get featuresInvoicesDetailTitle => '發票明細';
+
+  @override
+  String featuresInvoicesOpenDetail(Object number, Object seller) {
+    return '查看發票 $number（$seller）明細';
+  }
+
+  @override
+  String get featuresInvoicesDetailUnavailable => '目前無法載入發票明細。';
+
+  @override
+  String get featuresInvoicesBindingChanged => '這張發票的綁定已變更。';
+
+  @override
+  String get featuresInvoicesRefreshingTransactions => '正在更新交易記錄…';
+
+  @override
+  String get featuresInvoicesTransactionsRefreshFailed => '目前無法更新交易記錄。';
+
+  @override
+  String featuresInvoicesIssueDate(Object date) {
+    return '開立日期 $date';
+  }
+
+  @override
   String get featuresInvoicesCloseDetail => '關閉發票明細';
 
   @override
@@ -7137,6 +7165,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresInvoicesUseTransactionCategory => '沿用原交易分類';
+
+  @override
+  String get featuresInvoicesItemsTitle => '品項明細';
+
+  @override
+  String featuresInvoicesItemQuantity(Object quantity) {
+    return '數量 $quantity';
+  }
+
+  @override
+  String featuresInvoicesItemUnitPrice(Object amount) {
+    return '單價 $amount';
+  }
 
   @override
   String featuresInvoicesItemSubtotal(Object amount) {
@@ -14156,6 +14197,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresInvoicesTitle => '發票';
 
   @override
+  String get featuresInvoicesElectronicInvoice => '電子發票';
+
+  @override
   String featuresInvoicesUnlinkedCount(Object count) {
     return '$count 張未綁定';
   }
@@ -14262,6 +14306,31 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresInvoicesLoading => '載入中';
 
   @override
+  String get featuresInvoicesDetailTitle => '發票明細';
+
+  @override
+  String featuresInvoicesOpenDetail(Object number, Object seller) {
+    return '查看發票 $number（$seller）明細';
+  }
+
+  @override
+  String get featuresInvoicesDetailUnavailable => '目前無法載入發票明細。';
+
+  @override
+  String get featuresInvoicesBindingChanged => '這張發票的綁定已變更。';
+
+  @override
+  String get featuresInvoicesRefreshingTransactions => '正在更新交易記錄…';
+
+  @override
+  String get featuresInvoicesTransactionsRefreshFailed => '目前無法更新交易記錄。';
+
+  @override
+  String featuresInvoicesIssueDate(Object date) {
+    return '開立日期 $date';
+  }
+
+  @override
   String get featuresInvoicesCloseDetail => '關閉發票明細';
 
   @override
@@ -14311,6 +14380,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresInvoicesUseTransactionCategory => '沿用原交易分類';
+
+  @override
+  String get featuresInvoicesItemsTitle => '品項明細';
+
+  @override
+  String featuresInvoicesItemQuantity(Object quantity) {
+    return '數量 $quantity';
+  }
+
+  @override
+  String featuresInvoicesItemUnitPrice(Object amount) {
+    return '單價 $amount';
+  }
 
   @override
   String featuresInvoicesItemSubtotal(Object amount) {

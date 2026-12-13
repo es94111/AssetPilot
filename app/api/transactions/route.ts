@@ -4,6 +4,7 @@ import { requireAuth } from '../../../lib/apiHelpers';
 import { queryAll, queryOne, readPostgresSnapshot, saveDB } from '../../../lib/db';
 import { normalizeCurrency, convertToTwd, normalizeDate, resolveOverseasFee } from '../../../lib/accountHelpers';
 import { getInvoiceCategoryShares } from '../../../lib/invoiceStore';
+import { canUsePersonalInvoices, type LinkedInvoiceSummary } from '../../../lib/invoiceCore';
 import { todayInUserTz, isValidIsoDate } from '../../../lib/userTime';
 import { computeTwdAmount } from '../../../lib/moneyDecimal';
 import { findExistingByClientRef, insertIncomeExpenseTransaction } from '../../../lib/transactionWriteCore';
@@ -40,6 +41,7 @@ interface TransactionRow {
   note_ai_modified: number | null;
   created_at: string | number | null;
   updated_at: string | number | null;
+  linkedInvoice?: LinkedInvoiceSummary | null;
   [key: string]: unknown;
 }
 
@@ -142,7 +144,7 @@ function reportCategoryMatches(userId: string, from: string, to: string, categor
 
 function listTransactions(
   searchParams: URLSearchParams,
-  auth: { userId: string; userTimezone: string },
+  auth: { userId: string; actorUserId: string; userTimezone: string; isSharedLedger?: boolean },
   useExpenseReportCategories: boolean,
 ) {
   const dateFrom = searchParams.get('dateFrom') || '';
@@ -259,11 +261,21 @@ function listTransactions(
 
   const pageNum = parseInt(page, 10) || 1;
   const offset = (pageNum - 1) * pageSize;
+  const includeLinkedInvoice = searchParams.get('includeLinkedInvoice') === '1';
+  let invoiceColumn = includeLinkedInvoice ? ', NULL AS "linkedInvoice"' : '';
+  let invoiceJoin = '';
+  if (includeLinkedInvoice && canUsePersonalInvoices(auth.userId, auth.actorUserId, auth.isSharedLedger)) {
+    invoiceJoin = ` LEFT JOIN expense_invoices inv
+      ON inv.transaction_id = t.id AND inv.user_id = t.user_id AND t.type = 'expense'`;
+    invoiceColumn = `, CASE WHEN inv.id IS NOT NULL THEN json_build_object(
+      'id', inv.id, 'invoiceNumber', inv.invoice_number, 'sellerName', inv.seller_name
+    ) END AS "linkedInvoice"`;
+  }
   const selectCols = `t.*,
     COALESCE(NULLIF(r.note, ''), '（未命名配方）') AS source_recurring_name,
     (SELECT COUNT(*) FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id) AS attachment_count,
-    (SELECT ta.id FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id ORDER BY ta.created_at ASC LIMIT 1) AS first_attachment_id`;
-  const sql = `SELECT ${selectCols} FROM ${baseTable} WHERE ${where} ${orderClause}, t.id ASC LIMIT ${pageSize} OFFSET ${offset}`;
+    (SELECT ta.id FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id ORDER BY ta.created_at ASC LIMIT 1) AS first_attachment_id${invoiceColumn}`;
+  const sql = `SELECT ${selectCols} FROM ${baseTable}${invoiceJoin} WHERE ${where} ${orderClause}, t.id ASC LIMIT ${pageSize} OFFSET ${offset}`;
   const pageRows = asRows<TransactionRow>(queryAll(sql, params));
   const tagMap = getTagsForTransactions(auth.userId, pageRows.map((r) => r.id));
   const items = pageRows.map((r): TransactionListItem => ({

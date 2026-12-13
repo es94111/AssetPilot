@@ -14,6 +14,34 @@ export const invoiceMoney = new Intl.NumberFormat('zh-TW', {
   style: 'currency', currency: 'TWD', maximumFractionDigits: 2,
 });
 
+export function InvoiceTotals({ invoice }: {
+  invoice: Pick<InvoiceDetail, 'invoiceTotal' | 'paidAmount' | 'voucherAmount'>;
+}) {
+  const { t } = useT();
+  const totals = [
+    ['features.invoices.invoiceTotal', invoice.invoiceTotal],
+    ['features.invoices.paidAmount', invoice.paidAmount],
+    ['features.invoices.voucherAmount', invoice.voucherAmount],
+  ] as const;
+  return (
+    <dl className="grid gap-2 rounded-2xl bg-[var(--surface-subtle)] p-4 sm:grid-cols-3">
+      {totals.map(([key, amount]) => (
+        <div key={key} className="flex flex-wrap justify-between gap-2 sm:block">
+          <dt className="text-sm text-[var(--text-secondary)]">{t(key)}</dt>
+          <dd className="font-semibold tabular-nums">{amount === null ? '—' : invoiceMoney.format(amount)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function InvoiceItemSubtotal({ subtotal }: { subtotal: string | null }) {
+  const { t } = useT();
+  return subtotal
+    ? t('features.invoices.itemSubtotal', { amount: invoiceMoney.format(Number(subtotal)) })
+    : t('features.invoices.unknownSubtotal');
+}
+
 type Category = { id: string; name: string; type: string; parentId?: string | null };
 type Props = {
   invoice: InvoiceDetail;
@@ -136,18 +164,7 @@ export default function InvoiceDetails({ invoice, onChange, onSavingChange, onCl
         </div>
         <Button variant="ghost" size="icon" aria-label={label('closeDetail')} onClick={onClose} disabled={busy}><X /></Button>
       </div>
-      <dl className="grid grid-cols-1 gap-2 rounded-2xl bg-[var(--surface-subtle)] p-4 sm:grid-cols-3">
-        {[
-          [label('invoiceTotal'), invoice.invoiceTotal],
-          [label('paidAmount'), invoice.paidAmount],
-          [label('voucherAmount'), invoice.voucherAmount],
-        ].map(([name, amount]) => (
-          <div key={name} className="flex justify-between gap-2 sm:block">
-            <dt className="text-sm text-[var(--text-secondary)]">{name}</dt>
-            <dd className="font-semibold tabular-nums">{typeof amount === 'number' ? invoiceMoney.format(amount) : '—'}</dd>
-          </div>
-        ))}
-      </dl>
+      <InvoiceTotals invoice={invoice} />
       <div className="border-b border-[var(--border)] pb-4">
         <h3 className="mb-3 text-base font-semibold">{label('matchTitle')}</h3>
         {invoice.matchReason && <p className="mb-3 text-sm text-[var(--text-secondary)]">{label(invoice.matchReason)}</p>}
@@ -213,7 +230,7 @@ export default function InvoiceDetails({ invoice, onChange, onSavingChange, onCl
                   <p className="break-words text-sm font-semibold">{item.name}</p>
                   <p className="my-1 text-xs text-[var(--text-secondary)]">
                     {item.quantity && item.unitPrice ? item.quantity + ' × ' + invoiceMoney.format(Number(item.unitPrice)) + ' · ' : ''}
-                    {item.subtotal ? label('itemSubtotal', { amount: invoiceMoney.format(Number(item.subtotal)) }) : label('unknownSubtotal')}
+                    <InvoiceItemSubtotal subtotal={item.subtotal} />
                   </p>
                   {!editableAmounts && item.netAmount !== null && <p className="text-sm font-medium tabular-nums">{label('itemAmount', { amount: invoiceMoney.format(item.netAmount) })}</p>}
                   {editableAmounts && <Input type="number" min={0} step={1} aria-label={label('itemAmountInput', { name: item.name })}

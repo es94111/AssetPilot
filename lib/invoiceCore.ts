@@ -5,6 +5,16 @@ export type InvoiceBindingStatus = 'unlinked' | 'linked';
 export type InvoiceMatchReason = 'no_match' | 'multiple_matches' | 'released' | 'pending' | 'fully_covered';
 export type InvoiceAllocationStatus = 'unlinked' | 'no_items' | 'pending' | 'ready';
 
+export type LinkedInvoiceSummary = {
+  id: string;
+  invoiceNumber: string;
+  sellerName: string;
+};
+
+export function canUsePersonalInvoices(dataOwnerId: string, actorUserId: string, isSharedLedger?: boolean): boolean {
+  return !isSharedLedger && dataOwnerId === actorUserId;
+}
+
 export class InvoiceError extends Error {
   constructor(
     message: string,

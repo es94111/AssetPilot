@@ -72,6 +72,7 @@ class ApiClient {
     // 010-bank-broker-reconciliation（issue #251）：對帳匯入讀寫帳本交易，
     // 需與 lib/ledgerPolicy.ts 的 LEDGER_DATA_API_PREFIXES 一致。
     '/api/reconciliation',
+    '/api/invoices',
   ];
 
   /// 目前選取的帳本 id；空字串代表個人帳本。
@@ -782,9 +783,11 @@ class ApiClient {
     int page = 1,
     int pageSize = 100,
     bool includedInStats = false,
+    bool includeLinkedInvoice = false,
   }) async {
     final q = <String, String>{'limit': '$pageSize', 'sort': 'date_desc'};
     if (includedInStats) q['includedInStats'] = '1';
+    if (includeLinkedInvoice) q['includeLinkedInvoice'] = '1';
     if (dateFrom != null) q['dateFrom'] = dateFrom;
     if (dateTo != null) q['dateTo'] = dateTo;
     if (type != null && type != 'all') q['type'] = type;
@@ -811,6 +814,9 @@ class ApiClient {
 
   Future<Map<String, dynamic>> createTransaction(Map<String, dynamic> body) =>
       _getMapFromSend('POST', '/api/transactions', body: body);
+
+  Future<Map<String, dynamic>> invoiceDetail(String id) =>
+      _getMap('/api/invoices/${Uri.encodeComponent(id)}');
 
   Future<Map<String, dynamic>> _getMapFromSend(
     String method,

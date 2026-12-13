@@ -11219,6 +11219,11 @@
     "description": "Web path: features.invoices.title",
     "x-webPath": "features.invoices.title"
   },
+  "featuresInvoicesElectronicInvoice": "電子發票",
+  "@featuresInvoicesElectronicInvoice": {
+    "description": "Web path: features.invoices.electronicInvoice",
+    "x-webPath": "features.invoices.electronicInvoice"
+  },
   "featuresInvoicesUnlinkedCount": "{count} 張未綁定",
   "@featuresInvoicesUnlinkedCount": {
     "description": "Web path: features.invoices.unlinkedCount",
@@ -11396,6 +11401,48 @@
     "description": "Web path: features.invoices.loading",
     "x-webPath": "features.invoices.loading"
   },
+  "featuresInvoicesDetailTitle": "發票明細",
+  "@featuresInvoicesDetailTitle": {
+    "description": "Web path: features.invoices.detailTitle",
+    "x-webPath": "features.invoices.detailTitle"
+  },
+  "featuresInvoicesOpenDetail": "查看發票 {number}（{seller}）明細",
+  "@featuresInvoicesOpenDetail": {
+    "description": "Web path: features.invoices.openDetail",
+    "x-webPath": "features.invoices.openDetail",
+    "placeholders": {
+      "number": {},
+      "seller": {}
+    }
+  },
+  "featuresInvoicesDetailUnavailable": "目前無法載入發票明細。",
+  "@featuresInvoicesDetailUnavailable": {
+    "description": "Web path: features.invoices.detailUnavailable",
+    "x-webPath": "features.invoices.detailUnavailable"
+  },
+  "featuresInvoicesBindingChanged": "這張發票的綁定已變更。",
+  "@featuresInvoicesBindingChanged": {
+    "description": "Web path: features.invoices.bindingChanged",
+    "x-webPath": "features.invoices.bindingChanged"
+  },
+  "featuresInvoicesRefreshingTransactions": "正在更新交易記錄…",
+  "@featuresInvoicesRefreshingTransactions": {
+    "description": "Web path: features.invoices.refreshingTransactions",
+    "x-webPath": "features.invoices.refreshingTransactions"
+  },
+  "featuresInvoicesTransactionsRefreshFailed": "目前無法更新交易記錄。",
+  "@featuresInvoicesTransactionsRefreshFailed": {
+    "description": "Web path: features.invoices.transactionsRefreshFailed",
+    "x-webPath": "features.invoices.transactionsRefreshFailed"
+  },
+  "featuresInvoicesIssueDate": "開立日期 {date}",
+  "@featuresInvoicesIssueDate": {
+    "description": "Web path: features.invoices.issueDate",
+    "x-webPath": "features.invoices.issueDate",
+    "placeholders": {
+      "date": {}
+    }
+  },
   "featuresInvoicesCloseDetail": "關閉發票明細",
   "@featuresInvoicesCloseDetail": {
     "description": "Web path: features.invoices.closeDetail",
@@ -11480,6 +11527,27 @@
   "@featuresInvoicesUseTransactionCategory": {
     "description": "Web path: features.invoices.useTransactionCategory",
     "x-webPath": "features.invoices.useTransactionCategory"
+  },
+  "featuresInvoicesItemsTitle": "品項明細",
+  "@featuresInvoicesItemsTitle": {
+    "description": "Web path: features.invoices.itemsTitle",
+    "x-webPath": "features.invoices.itemsTitle"
+  },
+  "featuresInvoicesItemQuantity": "數量 {quantity}",
+  "@featuresInvoicesItemQuantity": {
+    "description": "Web path: features.invoices.itemQuantity",
+    "x-webPath": "features.invoices.itemQuantity",
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "featuresInvoicesItemUnitPrice": "單價 {amount}",
+  "@featuresInvoicesItemUnitPrice": {
+    "description": "Web path: features.invoices.itemUnitPrice",
+    "x-webPath": "features.invoices.itemUnitPrice",
+    "placeholders": {
+      "amount": {}
+    }
   },
   "featuresInvoicesItemSubtotal": "原小計 {amount}",
   "@featuresInvoicesItemSubtotal": {

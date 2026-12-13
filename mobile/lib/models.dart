@@ -177,6 +177,67 @@ class Category {
   );
 }
 
+class LinkedInvoiceSummary {
+  final String id;
+  final String invoiceNumber;
+  final String sellerName;
+
+  const LinkedInvoiceSummary(this.id, this.invoiceNumber, this.sellerName);
+
+  static LinkedInvoiceSummary? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final id = _asStr(json['id']);
+    final number = _asStr(json['invoiceNumber']);
+    if (id.isEmpty || number.isEmpty) return null;
+    return LinkedInvoiceSummary(id, number, _asStr(json['sellerName']).trim());
+  }
+}
+
+class InvoiceLine {
+  final String name;
+  final String? quantity;
+  final num? unitPrice;
+  final num? subtotal;
+  final String? categoryId;
+  final num? netAmount;
+
+  InvoiceLine.fromJson(Map<String, dynamic> json)
+    : name = _asStr(json['name']),
+      quantity = _asStrOrNull(json['quantity']),
+      unitPrice = _asNumOrNull(json['unitPrice']),
+      subtotal = _asNumOrNull(json['subtotal']),
+      categoryId = _asStrOrNull(json['categoryId']),
+      netAmount = _asNumOrNull(json['netAmount']);
+}
+
+/// The read-only invoice detail shown from a linked expense.
+class TransactionInvoiceDetail {
+  final LinkedInvoiceSummary invoice;
+  final String? transactionId;
+  final String issueDate;
+  final num? invoiceTotal;
+  final num? paidAmount;
+  final num? voucherAmount;
+  final List<InvoiceLine> items;
+
+  TransactionInvoiceDetail._(this.invoice, Map<String, dynamic> json)
+    : transactionId = _asStrOrNull(json['transactionId']),
+      issueDate = _asStr(json['issueDate']),
+      invoiceTotal = _asNumOrNull(json['invoiceTotal']),
+      paidAmount = _asNumOrNull(json['paidAmount']),
+      voucherAmount = _asNumOrNull(json['voucherAmount']),
+      items = (json['items'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(InvoiceLine.fromJson)
+          .toList();
+
+  factory TransactionInvoiceDetail.fromJson(Map<String, dynamic> json) {
+    final invoice = LinkedInvoiceSummary.fromJson(json);
+    if (invoice == null) throw const FormatException('Invalid invoice detail');
+    return TransactionInvoiceDetail._(invoice, json);
+  }
+}
+
 /// `GET /api/transactions` → `data[]`
 class Txn {
   final String id;
@@ -192,6 +253,7 @@ class Txn {
   final String toAccountId;
   final String note;
   final String? catName;
+  final LinkedInvoiceSummary? linkedInvoice;
   final int attachmentCount; // 照片附件數量
   final bool excludeFromStats;
   final num fxFee; // 海外刷卡手續費（TWD）
@@ -215,6 +277,7 @@ class Txn {
     required this.toAccountId,
     required this.note,
     required this.catName,
+    this.linkedInvoice,
     this.attachmentCount = 0,
     this.excludeFromStats = false,
     this.fxFee = 0,
@@ -245,6 +308,7 @@ class Txn {
       accountId: _asStr(j['accountId'] ?? j['account_id']),
       toAccountId: _asStr(j['toAccountId'] ?? j['to_account_id']),
       note: _asStr(j['note']),
+      linkedInvoice: LinkedInvoiceSummary.fromJson(j['linkedInvoice']),
       excludeFromStats: _asBool(
         j['excludeFromStats'] ?? j['exclude_from_stats'],
       ),

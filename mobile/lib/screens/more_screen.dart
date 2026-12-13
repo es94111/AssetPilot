@@ -132,9 +132,12 @@ class _MoreScreenState extends State<MoreScreen> {
         ),
     ];
     Widget tile(_Tool item) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: ApSpace.xs),
+      horizontalTitleGap: ApSpace.sm,
+      minTileHeight: 48,
       leading: item.icon,
       title: Text(trKey(item.key)),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(Icons.chevron_right, size: 16),
       onTap: item.open,
     );
 
@@ -171,31 +174,38 @@ class _MoreScreenState extends State<MoreScreen> {
             Semantics(liveRegion: true, child: Text(trKey('uxNoToolMatches'))),
           for (final group in results)
             if (group.items.isNotEmpty) ...[
-              if (term.isEmpty)
-                OptionGroup(
-                  label: trKey(group.key),
-                  hint: group.items
-                      .take(3)
-                      .map((tool) => trKey(tool.key))
-                      .join('、'),
-                  children: group.items.map(tile).toList(),
-                )
-              else
-                LedgerCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          trKey(group.key),
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
+              LedgerCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        trKey(group.key),
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      ...group.items.map(tile),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: ApSpace.xs),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final twoColumns =
+                            constraints.maxWidth >= 280 &&
+                            MediaQuery.textScalerOf(context).scale(16) <= 20;
+                        final tileWidth = twoColumns
+                            ? (constraints.maxWidth - ApSpace.sm) / 2
+                            : constraints.maxWidth;
+                        return Wrap(
+                          spacing: ApSpace.sm,
+                          children: [
+                            for (final item in group.items)
+                              SizedBox(width: tileWidth, child: tile(item)),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ),
+              ),
               const SizedBox(height: ApSpace.md),
             ],
         ],

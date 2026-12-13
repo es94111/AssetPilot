@@ -6976,7 +6976,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
 
   @override
+  String get settingsApiIntegrationScopeInvoicesWrite => '綁定發票與編輯品項';
+
+  @override
   String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite =>
+      '管理發票存摺連線與預設分攤';
 
   @override
   String get featuresInvoicesTitle => '發票';
@@ -14191,7 +14198,14 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
 
   @override
+  String get settingsApiIntegrationScopeInvoicesWrite => '綁定發票與編輯品項';
+
+  @override
   String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite =>
+      '管理發票存摺連線與預設分攤';
 
   @override
   String get featuresInvoicesTitle => '發票';

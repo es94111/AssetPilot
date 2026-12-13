@@ -9,7 +9,7 @@
 | 機制 | 說明 |
 | --- | --- |
 | Bearer API Token | `Authorization: Bearer ap_api_…`（RFC 6750）；無效／過期／已撤銷／帳號停用一律回 401 同訊息，不揭露個別原因（防狀態枚舉） |
-| 最小權限 scope | 逐 Token 權限範圍：`transactions:read`／`transactions:write`／`accounts:read`／`accounts:write`／`categories:read`／`categories:write`／`invoices:read`／`invoices:sync`／`webhooks:manage`；不足回 403 `InsufficientScope` |
+| 最小權限 scope | 逐 Token 權限範圍為 `transactions:read`、`transactions:write`、`accounts:read`、`accounts:write`、`categories:read`、`categories:write`、`invoices:read`、`invoices:write`、`invoices:sync`、`invoices:settings:write`、`webhooks:manage`。不足時回 403 `InsufficientScope`。 |
 | 帳本成員驗證 | 每次請求重新驗證帳本成員資格；非成員／不存在一律回 404 同形狀（不揭露帳本存在性）；viewer 寫入回 403 |
 | 建立上限 | 每帳號最多 20 組啟用中 Token，可指定到期時間；撤銷立即生效 |
 
@@ -73,5 +73,12 @@
 | `/api/v1/accounts` | GET | `accounts:read` |
 | `/api/v1/accounts` | POST | `accounts:write` |
 | `/api/v1/categories` | GET | `categories:read` |
+| `/api/v1/invoices`、`/api/v1/invoices/{id}`、`/api/v1/invoices/settings` | GET | `invoices:read` |
+| `/api/v1/invoices/{id}/candidates` | GET | `invoices:read` 和 `transactions:read` |
+| `/api/v1/invoices/{id}` | PATCH | `invoices:write` |
+| `/api/v1/invoices/sync` | POST | `invoices:sync` |
+| `/api/v1/invoices/settings` | PUT、DELETE | `invoices:settings:write` |
+
+發票 API 限本人個人帳本。發票存摺唯讀金鑰以伺服器的 `INVOS_CONNECTION_ENCRYPTION_KEY` 衍生金鑰加密保存，設定回應回傳連線狀態與預設分攤方式。
 
 完整請求／回應契約見 `asset_openapi.yaml`（`PublicApi` 標籤）。

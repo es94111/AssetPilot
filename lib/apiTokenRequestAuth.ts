@@ -6,9 +6,9 @@
 //
 // 回應一律帶 `Cache-Control: no-store`，避免共享快取把使用者資料外洩給其他權杖持有者。
 import { NextResponse } from 'next/server';
-import { verifyApiToken, requireApiTokenScope, type VerifyApiTokenResult } from './apiTokenAuth';
-import type { ApiTokenScope } from './apiTokenCore';
-import { apiRateLimitHeaders, checkIpRateLimit, checkTokenRateLimit } from './apiRateLimit';
+import { verifyApiToken, type VerifyApiTokenResult } from './apiTokenAuth';
+import { hasScope, type ApiTokenScope } from './apiTokenCore';
+import { apiRateLimitHeaders, checkIpRateLimit, checkTokenRateLimit, isWriteScope } from './apiRateLimit';
 import { getClientIpFromHeaders } from './requestIp';
 
 export const API_TOKEN_BEARER_PREFIX = 'Bearer ';
@@ -137,7 +137,7 @@ export function requireApiToken(
   request: { headers: { get(name: string): string | null } },
   // null = 任一有效 Token 皆可（/api/v1/me、/api/v1/ledgers 探索端點：
   // 只回傳 Token 本人資料／可存取帳本清單，不需特定 scope）。
-  requiredScope: ApiTokenScope | null,
+  requiredScope: ApiTokenScope | readonly ApiTokenScope[] | null,
 ): VerifyApiTokenResult | NextResponse {
   // per-IP 先行：擋權杖暴力猜測與單一來源洪水（限流回應不揭露權杖狀態）。
   // SAFETY: 呼叫端只保證 `headers.get(name)`；requestIp 的 getHeader 只使用此能力。
@@ -158,17 +158,18 @@ export function requireApiToken(
     return unauthorized('API Token 無效、已過期或已撤銷');
   }
 
-  try {
-    if (requiredScope !== null) requireApiTokenScope(verified, requiredScope);
-  } catch {
-    return NextResponse.json(
-      { error: `此 API Token 缺少必要權限範圍：${requiredScope}`, code: 'InsufficientScope' },
-      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+  const requiredScopes = typeof requiredScope === 'string' ? [requiredScope] : requiredScope ?? [];
+  const missingScope = requiredScopes.find((scope) => !hasScope(verified.scopes, scope));
+  if (missingScope) {
+    return jsonNoStore(
+      { error: `此 API Token 缺少必要權限範圍：${missingScope}`, code: 'InsufficientScope' },
+      { status: 403 },
     );
   }
 
   // per-Token 限流：辨識失控的自動化；讀寫分額度（寫入較嚴）。
-  const tokenDecision = checkTokenRateLimit(verified.tokenId, requiredScope ?? 'transactions:read');
+  const limitScope = requiredScopes.find(isWriteScope) ?? requiredScopes[0] ?? 'transactions:read';
+  const tokenDecision = checkTokenRateLimit(verified.tokenId, limitScope);
   if (!tokenDecision.allowed) return rateLimited(tokenDecision);
 
   // 只使用 API Token 的用戶端不會經過 Cookie 認證路徑，若不在這裡觸發，

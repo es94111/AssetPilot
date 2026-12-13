@@ -1,6 +1,27 @@
 {
-  "currentVersion": "6.13.0",
+  "currentVersion": "6.14.0",
   "releases": [
+    {
+      "version": "6.14.0",
+      "date": "2026-12-13",
+      "title": "補齊發票對外 API",
+      "type": "new",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "new",
+          "text": "公開 API 可查候選支出、綁定與解除綁定，並設定品項分類、分攤金額及禮券折抵。"
+        },
+        {
+          "tag": "new",
+          "text": "可透過 API 查詢、設定及解除發票存摺連線，並調整新匯入發票的預設分攤。"
+        },
+        {
+          "tag": "improved",
+          "text": "發票 API 限本人個人帳本。候選支出須具備發票及交易讀取權限，發票編輯、同步和連線設定各有獨立權限。"
+        }
+      ]
+    },
     {
       "version": "6.13.0",
       "date": "2026-12-13",

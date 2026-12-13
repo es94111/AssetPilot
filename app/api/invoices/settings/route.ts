@@ -1,16 +1,14 @@
 import type { NextRequest } from 'next/server';
-import { jsonNoStore } from '@/lib/apiTokenRequestAuth';
-import { invoiceSession, saveInvoiceSettingsResponse } from '@/lib/invoiceRoutes';
-import { disconnectInvoiceProvider, getInvoiceSettings } from '@/lib/invoiceSync';
+import { disconnectInvoiceResponse, invoiceSession, invoiceSettingsResponse, saveInvoiceSettingsResponse } from '@/lib/invoiceRoutes';
 
 export function GET(request: NextRequest) {
-  return invoiceSession(request, (userId) => jsonNoStore(getInvoiceSettings(userId)));
+  return invoiceSession(request, invoiceSettingsResponse);
 }
 
 export function PUT(request: NextRequest) {
-  return invoiceSession(request, (userId) => saveInvoiceSettingsResponse(userId, request));
+  return invoiceSession(request, saveInvoiceSettingsResponse);
 }
 
 export function DELETE(request: NextRequest) {
-  return invoiceSession(request, (userId) => jsonNoStore(disconnectInvoiceProvider(userId)));
+  return invoiceSession(request, disconnectInvoiceResponse);
 }

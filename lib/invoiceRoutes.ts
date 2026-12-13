@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAuth } from './apiHelpers';
+import { isWriteScope } from './apiRateLimit';
+import type { ApiTokenScope } from './apiTokenCore';
 import {
   jsonNoStore,
   ledgerScopeError,
@@ -22,10 +24,11 @@ import {
   setInvoiceBinding,
   updateInvoiceAllocation,
 } from './invoiceStore';
-import { saveInvoiceSettings, syncInvoices } from './invoiceSync';
+import { disconnectInvoiceProvider, getInvoiceSettings, saveInvoiceSettings, syncInvoices } from './invoiceSync';
 import { isValidIsoDate } from './userTime';
 
-type InvoiceAction = (userId: string) => NextResponse | Promise<NextResponse>;
+type InvoiceAction = (userId: string, body: Record<string, unknown>) => NextResponse | Promise<NextResponse>;
+type InvoiceTokenScope = Extract<ApiTokenScope, `invoices:${string}`>;
 
 async function respond(action: () => NextResponse | Promise<NextResponse>) {
   try {
@@ -44,26 +47,32 @@ export async function invoiceSession(request: NextRequest, action: InvoiceAction
   const auth = await requireAuth(request);
   if (auth instanceof NextResponse) return auth;
   if (!canUsePersonalInvoices(auth.userId, auth.actorUserId, auth.isSharedLedger)) return personalLedgerRequired();
-  return respond(() => action(auth.userId));
+
+  const method = request.method;
+  const hasJsonBody = method === 'POST' || method === 'PUT' || method === 'PATCH';
+  const parsed = hasJsonBody ? await readJsonBody(request) : null;
+  if (parsed && !parsed.ok) return parsed.response;
+  return respond(() => action(auth.userId, parsed?.body ?? {}));
 }
 
 export async function invoiceToken(
   request: NextRequest,
-  requiredScope: 'invoices:read' | 'invoices:sync',
-  action: (userId: string, body: Record<string, unknown>) => NextResponse | Promise<NextResponse>,
+  requiredScope: InvoiceTokenScope | readonly [InvoiceTokenScope, 'transactions:read'],
+  action: InvoiceAction,
 ) {
   const auth = requireApiToken(request, requiredScope);
   if (auth instanceof NextResponse) return auth;
-  let body: Record<string, unknown> = {};
-  if (requiredScope === 'invoices:sync') {
-    const parsed = await readJsonBody(request);
-    if (!parsed.ok) return parsed.response;
-    body = parsed.body;
+  const write = isWriteScope(typeof requiredScope === 'string' ? requiredScope : requiredScope[0]);
+  const parsed = write ? await readJsonBody(request) : null;
+  if (parsed && !parsed.ok) return parsed.response;
+  const body = parsed?.body ?? {};
+  if (body.ledgerId !== undefined && typeof body.ledgerId !== 'string') {
+    return jsonNoStore({ error: 'ledgerId 必須為字串', code: 'ValidationError' }, { status: 400 });
   }
   const scope = resolveLedgerScope({
     userId: auth.userId,
     ledgerId: readRequestedLedgerId(request, body),
-    write: requiredScope === 'invoices:sync',
+    write,
   });
   if (!scope.ok) return ledgerScopeError(scope.reason);
   if (!canUsePersonalInvoices(scope.dataOwnerId, auth.userId, scope.isShared)) return personalLedgerRequired();
@@ -87,16 +96,13 @@ export function invoiceDetailResponse(userId: string, invoiceId: string) {
   return jsonNoStore(getInvoiceDetail(userId, invoiceId));
 }
 
-export function invoiceCandidatesResponse(userId: string, invoiceId: string, request: NextRequest) {
+export function readInvoiceCandidates(userId: string, invoiceId: string, request: NextRequest) {
   const date = request.nextUrl.searchParams.get('date');
   if (date !== null && !isValidIsoDate(date)) throw new InvoiceError('日期格式無效');
-  return jsonNoStore({ candidates: getInvoiceCandidates(userId, invoiceId, date ?? undefined) });
+  return getInvoiceCandidates(userId, invoiceId, date ?? undefined);
 }
 
-export async function changeInvoiceResponse(userId: string, invoiceId: string, request: NextRequest) {
-  const parsed = await readJsonBody(request);
-  if (!parsed.ok) return parsed.response;
-  const body = parsed.body;
+export function changeInvoiceResponse(userId: string, invoiceId: string, body: Record<string, unknown>) {
   if (Object.hasOwn(body, 'transactionId')) {
     if (body.transactionId !== null && (typeof body.transactionId !== 'string' || !body.transactionId || body.transactionId.length > 128)) {
       throw new InvoiceError('交易編號無效');
@@ -118,14 +124,20 @@ export async function changeInvoiceResponse(userId: string, invoiceId: string, r
   return jsonNoStore(updateInvoiceAllocation(userId, invoiceId, { allocationMethod, voucherAmount, fullyVoucherCovered, items }));
 }
 
-export async function saveInvoiceSettingsResponse(userId: string, request: NextRequest) {
-  const parsed = await readJsonBody(request);
-  if (!parsed.ok) return parsed.response;
-  const { allocationMethod, token } = parsed.body;
+export function invoiceSettingsResponse(userId: string) {
+  return jsonNoStore(getInvoiceSettings(userId));
+}
+
+export async function saveInvoiceSettingsResponse(userId: string, body: Record<string, unknown>) {
+  const { allocationMethod, token } = body;
   if (!isInvoiceAllocationMethod(allocationMethod) || (token !== undefined && typeof token !== 'string')) {
     throw new InvoiceError('分攤方式或連線金鑰無效');
   }
   return jsonNoStore(await saveInvoiceSettings(userId, allocationMethod, token?.trim()));
+}
+
+export function disconnectInvoiceResponse(userId: string) {
+  return jsonNoStore(disconnectInvoiceProvider(userId));
 }
 
 export async function invoiceSyncResponse(userId: string, body: Record<string, unknown>) {

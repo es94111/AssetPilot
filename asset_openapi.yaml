@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "6.13.0"
+  version: "6.14.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -113,7 +113,8 @@ components:
         公開 API（/api/v1/*）專用 API Token，於「設定 → API 整合」建立。
         明文僅建立時顯示一次，伺服器只存 SHA-256 雜湊。
         逐 Token 權限範圍（scope）：transactions:read／transactions:write／
-        accounts:read／accounts:write／categories:read／categories:write／invoices:read／invoices:sync／webhooks:manage。
+        accounts:read／accounts:write／categories:read／categories:write／invoices:read／
+        invoices:write／invoices:sync／invoices:settings:write／webhooks:manage。
         標籤／預算／固定收支／統計摘要無專屬 scope：讀取用 transactions:read、
         標籤寫入用 transactions:write。/api/v1/me 與 /api/v1/ledgers 任一有效 Token 皆可。
         新建立 Token 未指定到期日時預設 90 天後到期（既有無到期 Token 不受影響）。
@@ -220,6 +221,7 @@ components:
     InvoiceSyncInput:
       type: object
       properties:
+        ledgerId: {type: string, description: 公開 API 可指定本人個人帳本}
         period:
           type: string
           pattern: '^[0-9]{3}(02|04|06|08|10|12)$'
@@ -235,10 +237,78 @@ components:
         matched: {type: integer, minimum: 0}
     InvoiceSettings:
       type: object
+      required: [configured, connected, allocationMethod]
       properties:
         configured: {type: boolean}
         connected: {type: boolean}
         allocationMethod: {type: string, enum: [proportional, manual]}
+    InvoiceSettingsInput:
+      type: object
+      required: [allocationMethod]
+      properties:
+        ledgerId: {type: string, description: 公開 API 可指定本人個人帳本}
+        allocationMethod: {type: string, enum: [proportional, manual]}
+        token:
+          type: string
+          writeOnly: true
+          description: 發票存摺唯讀金鑰。設定或更換連線時提供，省略時保留既有連線。
+    InvoiceCandidate:
+      type: object
+      required: [id, date, amount, note]
+      properties:
+        id: {type: string}
+        date: {type: string, format: date}
+        amount: {type: integer, minimum: 1}
+        note: {type: string}
+    InvoiceCandidates:
+      type: object
+      required: [candidates]
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceCandidate"
+    InvoiceBindingInput:
+      type: object
+      required: [transactionId]
+      properties:
+        transactionId:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 128
+          description: 同一帳本的新台幣支出 ID，null 代表解除綁定。
+    InvoiceAllocationInput:
+      type: object
+      required: [allocationMethod, voucherAmount, items]
+      properties:
+        allocationMethod: {type: string, enum: [proportional, manual]}
+        voucherAmount: {type: [integer, "null"], minimum: 0}
+        fullyVoucherCovered: {type: boolean}
+        items:
+          type: array
+          description: 包含目前所有品項，品項變動時重新讀取明細。
+          items:
+            type: object
+            required: [id, categoryId, manualAmount]
+            properties:
+              id: {type: string}
+              categoryId: {type: [string, "null"], minLength: 1, maxLength: 128}
+              manualAmount: {type: [integer, "null"], minimum: 0}
+    InvoiceUpdateInput:
+      type: object
+      properties:
+        ledgerId: {type: string, description: 本人個人帳本}
+      oneOf:
+        - $ref: "#/components/schemas/InvoiceBindingInput"
+          not:
+            anyOf:
+              - required: [allocationMethod]
+              - required: [voucherAmount]
+              - required: [fullyVoucherCovered]
+              - required: [items]
+        - $ref: "#/components/schemas/InvoiceAllocationInput"
+          not:
+            required: [transactionId]
     Ledger:
       type: object
       properties:
@@ -1339,7 +1409,7 @@ components:
               type: array
               items:
                 type: string
-                enum: [transactions:read, transactions:write, accounts:read, accounts:write, categories:read, categories:write, invoices:read, invoices:sync, webhooks:manage]
+                enum: [transactions:read, transactions:write, accounts:read, accounts:write, categories:read, categories:write, invoices:read, invoices:write, invoices:sync, invoices:settings:write, webhooks:manage]
 
     V1WebhookSubscription:
       type: object
@@ -4643,6 +4713,7 @@ paths:
       operationId: patchInvoice
       tags: [Transactions]
       summary: 綁定支出或儲存品項分攤
+      description: 包含 transactionId 時執行支出綁定或解除綁定。
       parameters:
         - name: id
           in: path
@@ -4654,24 +4725,10 @@ paths:
           application/json:
             schema:
               oneOf:
-                - type: object
-                  required: [transactionId]
-                  properties:
-                    transactionId: {type: string, nullable: true}
-                - type: object
-                  required: [allocationMethod, voucherAmount, items]
-                  properties:
-                    allocationMethod: {type: string, enum: [proportional, manual]}
-                    voucherAmount: {type: integer, minimum: 0, nullable: true}
-                    items:
-                      type: array
-                      items:
-                        type: object
-                        required: [id, categoryId, manualAmount]
-                        properties:
-                          id: {type: string}
-                          categoryId: {type: string, nullable: true}
-                          manualAmount: {type: integer, minimum: 0, nullable: true}
+                - $ref: "#/components/schemas/InvoiceBindingInput"
+                - $ref: "#/components/schemas/InvoiceAllocationInput"
+                  not:
+                    required: [transactionId]
       responses:
         "200":
           description: 成功
@@ -4706,6 +4763,21 @@ paths:
       responses:
         "200":
           description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [candidates]
+                properties:
+                  candidates:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/InvoiceCandidate"
+                        - type: object
+                          required: [accountName]
+                          properties:
+                            accountName: {type: string}
         "400":
           description: 請求格式錯誤
         "401":
@@ -4741,11 +4813,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [allocationMethod]
-              properties:
-                allocationMethod: {type: string, enum: [proportional, manual]}
-                token: {type: string, writeOnly: true}
+              $ref: "#/components/schemas/InvoiceSettingsInput"
       responses:
         "200":
           description: 成功
@@ -4844,6 +4912,8 @@ paths:
           description: API Token 無效
         "403":
           description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本
         "429":
           description: 超過 API 速率限制
   /api/v1/invoices/{id}:
@@ -4876,6 +4946,181 @@ paths:
           description: 超過 API 速率限制
         "404":
           description: 找不到發票或帳本
+    patch:
+      operationId: patchV1Invoice
+      tags: [PublicApi]
+      summary: 綁定或解除支出，或更新品項與禮券（需 scope：invoices:write）
+      description: 綁定與品項設定分開送出。手動分攤的品項合計須等於記帳實付。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdateInput"
+      responses:
+        "200":
+          description: 更新後的發票明細
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+        "400":
+          description: 請求格式、分類或金額無效
+        "401":
+          description: API Token 無效
+        "403":
+          description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本、發票或支出
+        "409":
+          description: 品項已變更、支出已綁定其他發票，或發票全額以禮券折抵
+        "413":
+          description: JSON 請求體超過 64KB
+        "429":
+          description: 超過 API 速率限制
+  /api/v1/invoices/{id}/candidates:
+    get:
+      operationId: getV1InvoiceCandidates
+      tags: [PublicApi]
+      summary: 查詢可綁定的新台幣支出（須同時具備 invoices:read 和 transactions:read）
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+        - name: date
+          in: query
+          description: 省略時使用發票開立日期
+          schema: {type: string, format: date}
+      responses:
+        "200":
+          description: 可選交易，含與發票面額不同的支出
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceCandidates"
+        "400":
+          description: 日期格式錯誤
+        "401":
+          description: API Token 無效
+        "403":
+          description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本或發票
+        "429":
+          description: 超過 API 速率限制
+  /api/v1/invoices/settings:
+    get:
+      operationId: getV1InvoiceSettings
+      tags: [PublicApi]
+      summary: 查詢連線狀態與預設分攤方式（需 scope：invoices:read）
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      responses:
+        "200":
+          description: 連線狀態與分攤方式
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSettings"
+        "401":
+          description: API Token 無效
+        "403":
+          description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本
+        "429":
+          description: 超過 API 速率限制
+    put:
+      operationId: putV1InvoiceSettings
+      tags: [PublicApi]
+      summary: 設定發票存摺連線及預設分攤方式（需 scope：invoices:settings:write）
+      description: 新預設分攤方式套用於之後匯入的發票。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceSettingsInput"
+      responses:
+        "200":
+          description: 更新後的設定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSettings"
+        "400":
+          description: 請求格式錯誤
+        "401":
+          description: API Token 無效
+        "403":
+          description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本
+        "409":
+          description: 驗證金鑰期間連線已變更
+        "413":
+          description: JSON 請求體超過 64KB
+        "422":
+          description: 發票存摺金鑰無效或已到期
+        "429":
+          description: 超過 API 速率限制
+        "502":
+          description: 發票存摺連線或資料格式錯誤
+        "503":
+          description: 發票整合未設定或上游暫時限速
+    delete:
+      operationId: deleteV1InvoiceSettings
+      tags: [PublicApi]
+      summary: 解除發票存摺連線（需 scope：invoices:settings:write）
+      description: 解除連線後保留已匯入發票及其設定。
+      security:
+        - apiToken: []
+      parameters:
+        - $ref: "#/components/parameters/V1LedgerSelection"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ledgerId: {type: string, description: 本人個人帳本}
+      responses:
+        "200":
+          description: 解除連線後的設定
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSettings"
+        "400":
+          description: 請求格式錯誤
+        "401":
+          description: API Token 無效
+        "403":
+          description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本
+        "413":
+          description: JSON 請求體超過 64KB
+        "429":
+          description: 超過 API 速率限制
   /api/v1/invoices/sync:
     post:
       operationId: syncV1Invoices
@@ -4903,10 +5148,14 @@ paths:
           description: API Token 無效
         "403":
           description: 權限不足或帳本為共享帳本
+        "404":
+          description: 找不到帳本
         "429":
           description: 超過 API 速率限制
         "409":
           description: 尚未連線或同步執行中
+        "413":
+          description: JSON 請求體超過 64KB
         "422":
           description: 發票存摺金鑰無效或已到期
         "502":

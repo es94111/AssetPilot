@@ -11209,10 +11209,20 @@
     "description": "Web path: settings.apiIntegration.scope.invoicesRead",
     "x-webPath": "settings.apiIntegration.scope.invoicesRead"
   },
+  "settingsApiIntegrationScopeInvoicesWrite": "綁定發票與編輯品項",
+  "@settingsApiIntegrationScopeInvoicesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesWrite",
+    "x-webPath": "settings.apiIntegration.scope.invoicesWrite"
+  },
   "settingsApiIntegrationScopeInvoicesSync": "同步發票",
   "@settingsApiIntegrationScopeInvoicesSync": {
     "description": "Web path: settings.apiIntegration.scope.invoicesSync",
     "x-webPath": "settings.apiIntegration.scope.invoicesSync"
+  },
+  "settingsApiIntegrationScopeInvoicesSettingsWrite": "管理發票存摺連線與預設分攤",
+  "@settingsApiIntegrationScopeInvoicesSettingsWrite": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesSettingsWrite",
+    "x-webPath": "settings.apiIntegration.scope.invoicesSettingsWrite"
   },
   "featuresInvoicesTitle": "發票",
   "@featuresInvoicesTitle": {

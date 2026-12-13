@@ -927,7 +927,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 11 月 30 日';
+  String get publicCommonDatesPrivacy => '2026 年 12 月 13 日';
 
   @override
   String get publicCommonDatesTerms => '2026 年 11 月 30 日';
@@ -8149,7 +8149,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 11 月 30 日';
+  String get publicCommonDatesPrivacy => '2026 年 12 月 13 日';
 
   @override
   String get publicCommonDatesTerms => '2026 年 11 月 30 日';

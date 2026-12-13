@@ -59,8 +59,21 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
     ENV_PATH=/tmp/assetpilot-build-env/.env
+# Sentry source map 上傳（選用）：org／project／release 為非機密 build arg。
+# DSN 不進映像：啟用與否由部署者 runtime 環境變數 SENTRY_DSN 決定，
+# 公開映像預設停用，自托管者不會把診斷資料送到發行者的 Sentry 專案。
+ARG SENTRY_ORG=
+ARG SENTRY_PROJECT=
+ARG SENTRY_RELEASE=
+ENV SENTRY_ORG=$SENTRY_ORG \
+    SENTRY_PROJECT=$SENTRY_PROJECT \
+    SENTRY_RELEASE=$SENTRY_RELEASE
 # MUST-3、MUST-6：模組分析產生的機密只寫入建置步驟的記憶體。
-RUN --mount=type=tmpfs,target=/tmp/assetpilot-build-env npm run build
+# SENTRY_AUTH_TOKEN 只經 BuildKit secret mount 進入建置步驟（不進映像層
+# 與 history）；未提供 secret 時跳過 source map 上傳，建置照常成功。
+RUN --mount=type=tmpfs,target=/tmp/assetpilot-build-env \
+    --mount=type=secret,id=sentry_auth_token,required=false \
+    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build'
 
 # 維運工具可另行建置，沿用 UID 1001 讀寫既有資料磁碟區。
 FROM builder AS maintenance

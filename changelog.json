@@ -1,6 +1,23 @@
 {
-  "currentVersion": "6.15.0",
+  "currentVersion": "6.16.0",
   "releases": [
+    {
+      "version": "6.16.0",
+      "date": "2026-12-13",
+      "title": "Web 與伺服器端 Sentry 監控",
+      "type": "new",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "new",
+          "text": "Web 與伺服器端新增 Sentry 錯誤與效能監控（部署者設定 DSN 後啟用，未設定時完全停用），建置時可經 Sentry CLI 上傳 source map 對應原始程式碼。"
+        },
+        {
+          "tag": "improved",
+          "text": "Sentry 診斷不收集帳號身分、Cookie、請求標頭或內文、網址查詢參數，Web 不錄製畫面回溯；隱私政策同步更新揭露。"
+        }
+      ]
+    },
     {
       "version": "6.15.0",
       "date": "2026-12-13",

@@ -1772,6 +1772,16 @@ paths:
         "200":
           description: 設定物件
 
+  /api/sentry-config:
+    get:
+      operationId: getSentryConfig
+      tags: [Config]
+      summary: 取得瀏覽器端 Sentry runtime 設定（部署者以 SENTRY_DSN opt-in，未設定時 dsn 為 null）
+      security: []
+      responses:
+        "200":
+          description: Sentry 瀏覽器設定物件
+
   /api/changelog:
     get:
       operationId: getChangelog

@@ -46,6 +46,15 @@ runs:
         tags: localhost:5000/assetpilot:candidate
         labels: ${{ inputs.labels }}
         provenance: mode=max
+        # Sentry（選用）：呼叫端以環境變數傳入；未設定時為空字串，
+        # SDK 停用且跳過 source map 上傳。auth token 走 BuildKit secret，
+        # 不進映像層與 history。
+        build-args: |
+          SENTRY_ORG=${{ env.SENTRY_ORG }}
+          SENTRY_PROJECT=${{ env.SENTRY_PROJECT }}
+          SENTRY_RELEASE=${{ env.SENTRY_RELEASE }}
+        secrets: |
+          sentry_auth_token=${{ env.SENTRY_AUTH_TOKEN }}
         cache-from: type=gha,scope=assetpilot-container
         cache-to: type=gha,scope=assetpilot-container,mode=max
 

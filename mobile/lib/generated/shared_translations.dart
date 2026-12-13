@@ -296,7 +296,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'publicCommonMetadataTitle': 'AssetPilot - 個人財務指揮中心',
     'publicCommonMetadataDescription': '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。',
     'publicCommonDatesApiCredits': '2026 年 11 月 30 日',
-    'publicCommonDatesPrivacy': '2026 年 11 月 30 日',
+    'publicCommonDatesPrivacy': '2026 年 12 月 13 日',
     'publicCommonDatesTerms': '2026 年 11 月 30 日',
     'publicHomeTagline': '個人資產管理',
     'publicHomeLogin': '立即登入',

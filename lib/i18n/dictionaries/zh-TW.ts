@@ -712,7 +712,7 @@ export const zhTW = {
       metadataDescription: "自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。",
       dates: {
         apiCredits: "2026 年 11 月 30 日",
-        privacy: "2026 年 11 月 30 日",
+        privacy: "2026 年 12 月 13 日",
         terms: "2026 年 11 月 30 日",
       },
     },

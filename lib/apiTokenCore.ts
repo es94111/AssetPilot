@@ -45,7 +45,9 @@ export const API_TOKEN_SCOPES = [
   'categories:read',
   'categories:write',
   'invoices:read',
+  'invoices:write',
   'invoices:sync',
+  'invoices:settings:write',
   'webhooks:manage',
 ] as const;
 

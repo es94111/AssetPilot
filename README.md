@@ -465,7 +465,32 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 - 發票可以在未綁定分頁查看。系統自動配對同日、同額且各只有一筆候選的支出，其他發票可手動選取支出。品項可個別分類及調整金額，支出報表以記帳實付為準。
 - Web 與原生 App 的交易記錄會在已綁定支出上顯示發票號碼與店家，點選即可查看發票與品項。從 Web「更多」可直接開啟發票管理。
 - 發票全額以禮券折抵時，可以在未綁定發票的明細標記全額折抵。系統會顯示實付零元及保留發票明細。
-- 公開 API 用 `invoices:read` 查詢發票與品項，以 `invoices:sync` 觸發同步。清單加上 `?bindingStatus=unlinked` 可篩選未綁定發票。
+
+#### 使用 API 操作發票
+
+在「設定 → API 整合」建立 AssetPilot API Token，勾選整合需要的權限，並以 `Authorization: Bearer <API Token>` 呼叫。發票端點使用本人個人帳本，省略 `ledgerId` 時會自動選取。
+
+| 操作 | 端點 | Token 權限 |
+| --- | --- | --- |
+| 查詢發票及未綁定清單 | `GET /api/v1/invoices?bindingStatus=unlinked` | `invoices:read` |
+| 查閱發票與所有品項 | `GET /api/v1/invoices/{id}` | `invoices:read` |
+| 取得可綁定支出 | `GET /api/v1/invoices/{id}/candidates` | `invoices:read` 和 `transactions:read` |
+| 查詢連線狀態與預設分攤 | `GET /api/v1/invoices/settings` | `invoices:read` |
+| 設定金鑰、連線或預設分攤 | `PUT /api/v1/invoices/settings` | `invoices:settings:write` |
+| 解除發票存摺連線 | `DELETE /api/v1/invoices/settings` | `invoices:settings:write` |
+| 同步發票 | `POST /api/v1/invoices/sync` | `invoices:sync` |
+| 綁定、解除綁定、分類、分攤與禮券 | `PATCH /api/v1/invoices/{id}` | `invoices:write` |
+
+- 設定請求需提供 `allocationMethod`（`proportional` 或 `manual`）。新增或更換連線時，加上發票存摺的唯讀金鑰 `token`。金鑰會加密保存，回應提供連線狀態與預設分攤方式。解除連線後，已匯入的發票仍可查閱。
+- 同步當期時可省略請求內容。指定期別時傳入如 `{"period":"11512"}` 的民國雙月期別。有禮券時，可以先查候選支出的 ID、日期、金額與備註，再用 `{"transactionId":"支出ID"}` 綁定不同金額的交易。傳入 `{"transactionId":null}` 可解除綁定。
+- 分類與分攤另送一筆 PATCH，提供 `allocationMethod`、`voucherAmount` 和目前全部 `items` 的 ID、分類與手動金額。先讀取發票明細取得品項 ID。手動金額合計須等於記帳實付。 [端點欄位與回應](asset_openapi.yaml)
+
+下列指令使用已設定的網站網址與 AssetPilot API Token 環境變數，查詢未綁定發票。
+
+```bash
+curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
+  -H "Authorization: Bearer $ASSETPILOT_API_TOKEN"
+```
 
 ### API Token 與 Webhook（第三方自動化整合）
 

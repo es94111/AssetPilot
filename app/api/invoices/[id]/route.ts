@@ -8,5 +8,5 @@ export function GET(request: NextRequest, { params }: Context) {
 }
 
 export function PATCH(request: NextRequest, { params }: Context) {
-  return invoiceSession(request, async (userId) => changeInvoiceResponse(userId, (await params).id, request));
+  return invoiceSession(request, async (userId, body) => changeInvoiceResponse(userId, (await params).id, body));
 }

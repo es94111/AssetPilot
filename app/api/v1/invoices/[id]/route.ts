@@ -1,6 +1,19 @@
 import type { NextRequest } from 'next/server';
-import { invoiceDetailResponse, invoiceToken } from '@/lib/invoiceRoutes';
+import { InvoiceError } from '@/lib/invoiceCore';
+import { changeInvoiceResponse, invoiceDetailResponse, invoiceToken } from '@/lib/invoiceRoutes';
 
-export function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+type Context = { params: Promise<{ id: string }> };
+
+export function GET(request: NextRequest, { params }: Context) {
   return invoiceToken(request, 'invoices:read', async (userId) => invoiceDetailResponse(userId, (await params).id));
+}
+
+export function PATCH(request: NextRequest, { params }: Context) {
+  return invoiceToken(request, 'invoices:write', async (userId, body) => {
+    if (Object.hasOwn(body, 'transactionId')
+      && ['allocationMethod', 'voucherAmount', 'fullyVoucherCovered', 'items'].some((key) => Object.hasOwn(body, key))) {
+      throw new InvoiceError('請分開更新發票綁定與品項設定');
+    }
+    return changeInvoiceResponse(userId, (await params).id, body);
+  });
 }

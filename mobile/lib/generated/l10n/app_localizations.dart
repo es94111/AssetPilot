@@ -12728,11 +12728,23 @@ abstract class AppLocalizations {
   /// **'讀取發票'**
   String get settingsApiIntegrationScopeInvoicesRead;
 
+  /// Web path: settings.apiIntegration.scope.invoicesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定發票與編輯品項'**
+  String get settingsApiIntegrationScopeInvoicesWrite;
+
   /// Web path: settings.apiIntegration.scope.invoicesSync
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'同步發票'**
   String get settingsApiIntegrationScopeInvoicesSync;
+
+  /// Web path: settings.apiIntegration.scope.invoicesSettingsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理發票存摺連線與預設分攤'**
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite;
 
   /// Web path: features.invoices.title
   ///

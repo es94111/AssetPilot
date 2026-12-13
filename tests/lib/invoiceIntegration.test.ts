@@ -20,6 +20,8 @@ if (!process.env.DATABASE_URL) {
   const webSyncRoute = await import('../../app/api/invoices/sync/route.ts');
   const listRoute = await import('../../app/api/v1/invoices/route.ts');
   const detailRoute = await import('../../app/api/v1/invoices/[id]/route.ts');
+  const publicCandidatesRoute = await import('../../app/api/v1/invoices/[id]/candidates/route.ts');
+  const publicSettingsRoute = await import('../../app/api/v1/invoices/settings/route.ts');
   const syncRoute = await import('../../app/api/v1/invoices/sync/route.ts');
   const invoiceRoute = await import('../../app/api/invoices/[id]/route.ts');
   const candidatesRoute = await import('../../app/api/invoices/[id]/candidates/route.ts');
@@ -183,7 +185,10 @@ if (!process.env.DATABASE_URL) {
     const token = createApiToken(owner, 'Invoice fixture', ['invoices:read', 'invoices:sync', 'transactions:read']).token;
     const readOnly = createApiToken(owner, 'Read invoices', ['invoices:read']).token;
     const syncOnly = createApiToken(owner, 'Sync invoices', ['invoices:sync']).token;
-    const outsiderToken = createApiToken(outsider, 'Read invoices', ['invoices:read']).token;
+    const editOnly = createApiToken(owner, 'Edit invoices', ['invoices:write']).token;
+    const settingsOnly = createApiToken(owner, 'Manage invoice settings', ['invoices:settings:write']).token;
+    const transactionsOnly = createApiToken(owner, 'Read transactions', ['transactions:read']).token;
+    const outsiderToken = createApiToken(outsider, 'Invoices and transactions', ['invoices:read', 'invoices:write', 'transactions:read']).token;
     const session = createLoginSession(owner, 0, {}).token;
     const category = (name: string) => {
       const id = uid();
@@ -261,12 +266,43 @@ if (!process.env.DATABASE_URL) {
       syncRoute.POST(request('/api/v1/invoices/sync', { method: 'POST', bearer, body }));
     const detail = (id: string) => detailRoute.GET(request('/api/v1/invoices/' + id), ctx(id));
     const edit = (id: string, body: unknown) => invoiceRoute.PATCH(web('/api/invoices/' + id, 'PATCH', body), ctx(id));
+    const editViaApi = (id: string, body: unknown, bearer = editOnly) =>
+      detailRoute.PATCH(request('/api/v1/invoices/' + id, { method: 'PATCH', bearer, body }), ctx(id));
+    const settingsPath = '/api/v1/invoices/settings';
+    const putSettings = (body: unknown, bearer = settingsOnly) =>
+      publicSettingsRoute.PUT(request(settingsPath, { method: 'PUT', bearer, body }));
+    const disconnect = (bearer = settingsOnly, body?: unknown) =>
+      publicSettingsRoute.DELETE(request(settingsPath, { method: 'DELETE', bearer, body }));
 
     try {
-      const settings = await json(await settingsRoute.PUT(web('/api/invoices/settings', 'PUT', {
+      const connection = {
         allocationMethod: 'proportional', token: 'inv_fixture_token',
-      })));
+      };
+      await json(await publicSettingsRoute.GET(request(settingsPath, { bearer: '' })), 401);
+      await json(await putSettings(connection, readOnly), 403);
+      await json(await disconnect(editOnly), 403);
+      await json(await sync(settingsOnly), 403);
+      await json(await publicSettingsRoute.GET(request(settingsPath, { bearer: settingsOnly })), 403);
+      assert.deepEqual(await json(await publicSettingsRoute.GET(request(settingsPath, { bearer: readOnly }))),
+        { configured: true, connected: false, allocationMethod: 'proportional' });
+      const settingsResponse = await putSettings(connection);
+      assert.equal(settingsResponse.headers.get('cache-control'), 'no-store');
+      const settings = await json(settingsResponse);
       assert.deepEqual(settings, { configured: true, connected: true, allocationMethod: 'proportional' });
+      const stored = queryOne('SELECT token_ciphertext FROM invos_connections WHERE user_id = ?', [owner]);
+      assert.ok(typeof stored?.token_ciphertext === 'string' && !stored.token_ciphertext.includes(connection.token));
+      const shared = await json(await ledgersRoute.POST(web('/api/ledgers', 'POST', { name: '發票 API 共享帳本' })), 201);
+      assert.equal((await json(await publicSettingsRoute.GET(request(settingsPath + '?ledgerId=' + shared.id)), 403)).code,
+        'PersonalLedgerRequired');
+      assert.equal((await json(await putSettings({ allocationMethod: 'manual', ledgerId: shared.id }), 403)).code,
+        'PersonalLedgerRequired');
+      assert.equal((await json(await disconnect(settingsOnly, { ledgerId: shared.id }), 403)).code,
+        'PersonalLedgerRequired');
+      assert.equal((await json(await putSettings({ allocationMethod: 'manual', ledgerId: [] }), 400)).code,
+        'ValidationError');
+      assert.equal((await json(await disconnect(settingsOnly, { ledgerId: 1 }), 400)).code, 'ValidationError');
+      await json(await publicSettingsRoute.GET(request(settingsPath + '?ledgerId=' + shared.id, { bearer: outsiderToken })), 404);
+      assert.deepEqual(await json(await settingsRoute.GET(web('/api/invoices/settings'))), settings);
       await json(await sync(readOnly), 403);
       await json(await listRoute.GET(request('/api/v1/invoices', { bearer: syncOnly })), 403);
       await json(await sync(), 502);
@@ -300,7 +336,9 @@ if (!process.env.DATABASE_URL) {
         unlinkDuringList.mock.restore();
       }
       assert.equal((await json(await detail(initialNormal.id))).bindingStatus, 'unlinked');
-      await json(await edit(initialNormal.id, { transactionId: pairedExpense }));
+      assert.equal((await json(await edit(initialNormal.id, {
+        transactionId: pairedExpense, items: [],
+      }))).transactionId, pairedExpense);
       assert.equal(byNumber.get(ambiguous.invoice_number).matchReason, 'multiple_matches');
       assert.equal(byNumber.get(unmatched.invoice_number).matchReason, 'no_match');
       assert.equal((await json(await detail(unmatchedId))).items.length, 1);
@@ -364,8 +402,27 @@ if (!process.env.DATABASE_URL) {
       assert.equal((await json(await detail(byNumber.get(ambiguous.invoice_number).id))).bindingStatus, 'unlinked');
       const candidates = await json(await candidatesRoute.GET(web('/api/invoices/' + voucherId + '/candidates'), ctx(voucherId)));
       assert.deepEqual(candidates.candidates.map((row: any) => row.id), [voucherExpense]);
-      await json(await edit(voucherId, { transactionId: foreignExpense }), 404);
-      const bound = await json(await edit(voucherId, { transactionId: voucherExpense }));
+      const candidatePath = '/api/v1/invoices/' + voucherId + '/candidates';
+      const apiCandidates = (query = '', bearer = token) =>
+        publicCandidatesRoute.GET(request(candidatePath + query, { bearer }), ctx(voucherId));
+      assert.deepEqual(await json(await apiCandidates()), {
+        candidates: [{ id: voucherExpense, date: '2026-11-08', amount: 120, note: '測試支出' }],
+      });
+      assert.deepEqual((await json(await apiCandidates('?date=2026-11-05'))).candidates, []);
+      await json(await apiCandidates('?date=2026-11-31'), 400);
+      assert.equal((await json(await apiCandidates('', readOnly), 403)).code, 'InsufficientScope');
+      assert.equal((await json(await apiCandidates('', transactionsOnly), 403)).code, 'InsufficientScope');
+      await json(await apiCandidates('', editOnly), 403);
+      await json(await apiCandidates('', outsiderToken), 404);
+      await json(await editViaApi(voucherId, { transactionId: voucherExpense }, readOnly), 403);
+      await json(await editViaApi(voucherId, { transactionId: voucherExpense }, syncOnly), 403);
+      await json(await editViaApi(voucherId, { transactionId: voucherExpense }, settingsOnly), 403);
+      await json(await editViaApi(voucherId, { transactionId: foreignExpense }, outsiderToken), 404);
+      await json(await editViaApi(voucherId, { transactionId: foreignExpense }), 404);
+      await json(await editViaApi(voucherId, { transactionId: voucherExpense, ledgerId: shared.id }), 403);
+      await json(await editViaApi(voucherId, { transactionId: voucherExpense, ledgerId: null }), 400);
+      await json(await editViaApi(voucherId, { transactionId: voucherExpense, voucherAmount: 30 }), 400);
+      const bound = await json(await editViaApi(voucherId, { transactionId: voucherExpense }));
       assert.deepEqual(bound.items.map((item: any) => item.netAmount), [80, 40]);
       db.run('UPDATE transactions SET amount = 151 WHERE id = ?', [voucherExpense]);
       const withExtraPayment = await json(await edit(voucherId, { transactionId: voucherExpense }));
@@ -382,8 +439,10 @@ if (!process.env.DATABASE_URL) {
           { id: bound.items[1].id, categoryId: household, manualAmount: 30 },
         ],
       };
-      await json(await edit(voucherId, { ...manual, items: [{ ...manual.items[0], manualAmount: 99 }, manual.items[1]] }), 400);
-      const edited = await json(await edit(voucherId, manual));
+      assert.equal((await json(await editViaApi(voucherId, {
+        ...manual, items: [{ ...manual.items[0], manualAmount: 99 }, manual.items[1]],
+      }), 400)).code, 'InvoiceAllocationTotal');
+      const edited = await json(await editViaApi(voucherId, manual));
       assert.equal(edited.paidAmount, 120);
       assert.equal(edited.invoiceTotal, 150);
       assert.equal(edited.voucherAmount, 30);
@@ -459,7 +518,8 @@ if (!process.env.DATABASE_URL) {
         snapshotChange.mock.restore();
       }
 
-      await json(await settingsRoute.PUT(web('/api/invoices/settings', 'PUT', { allocationMethod: 'manual' })));
+      assert.deepEqual(await json(await putSettings({ allocationMethod: 'manual' })),
+        { configured: true, connected: true, allocationMethod: 'manual' });
       const newInvoice = invoice(6, '2026-11-11', 120);
       const competitorA = invoice(7, '2026-11-12', 120);
       const competitorB = invoice(8, '2026-11-12', 120);
@@ -555,7 +615,7 @@ if (!process.env.DATABASE_URL) {
       assert.equal(entry(competitorB.invoice_number).matchReason, 'multiple_matches');
       assert.equal((await json(await detail(voucherId))).items[0].manualAmount, 90);
 
-      assert.equal((await json(await edit(voucherId, { transactionId: null }))).matchReason, 'released');
+      assert.equal((await json(await editViaApi(voucherId, { transactionId: null }))).matchReason, 'released');
       assert.equal((await json(await detail(entry(freedCandidate.invoice_number).id))).transactionId, voucherExpense);
       pages[0][0] = invoice(1, '2026-11-05', 120, [
         { ...inputItems[0], id: 'food' },
@@ -597,6 +657,10 @@ if (!process.env.DATABASE_URL) {
       assert.equal((await json(await detail(exported.id))).transactionId, concurrentExpense);
       assert.equal(zip.file('data/invos_connections.json'), null);
       assert.ok(zip.file('data/expense_invoices.json'));
+      assert.deepEqual(await json(await disconnect()), { configured: true, connected: false, allocationMethod: 'manual' });
+      assert.deepEqual(await json(await disconnect()), { configured: true, connected: false, allocationMethod: 'manual' });
+      assert.equal((await json(await sync(), 409)).code, 'InvoiceConnectionRequired');
+      assert.equal((await json(await listRoute.GET(request('/api/v1/invoices')))).counts.total, 14);
       db.run('DELETE FROM expense_invoices WHERE user_id = ?', [owner]);
       const restored = await restoreUserBundle(owner, bundle.buffer);
       assert.equal(restored.perTable.expense_invoices.inserted, 14);

@@ -1862,7 +1862,7 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.privacy
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 12 月 13 日'**
+  /// **'2026 年 12 月 14 日'**
   String get publicCommonDatesPrivacy;
 
   /// Web path: public.common.dates.terms

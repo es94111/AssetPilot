@@ -67,6 +67,12 @@ jobs:
         working-directory: mobile
         run: flutter test
 
+      - name: Test Sentry symbol upload
+        working-directory: mobile
+        run: |
+          bash -n tool/upload_sentry_symbols.sh
+          python3 tool/test_upload_sentry_symbols.py
+
       - name: Check shared i18n drift
         run: |
           npm run i18n:generate

@@ -64,6 +64,15 @@ void main() {
     expect(options.captureFailedRequests, isFalse);
     expect(options.recordHttpBreadcrumbs, isTrue);
     expect(options.tracesSampleRate, 0.2);
+    expect(options.sendDefaultPii, isFalse);
+    expect(options.enableNativeCrashHandling, isTrue);
+    expect(options.anrEnabled, isTrue);
+    expect(options.enableAppHangTracking, isTrue);
+    expect(options.attachScreenshot, isFalse);
+    expect(options.attachViewHierarchy, isFalse);
+    expect(options.privacy.maskAllText, isTrue);
+    expect(options.privacy.maskAllImages, isTrue);
+    expect(options.privacy.maskAssetImages, isFalse);
   });
 
   test('只有首次可安全重放的 GET 暫時性狀態碼會重試', () {

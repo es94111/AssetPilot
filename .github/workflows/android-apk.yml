@@ -52,6 +52,9 @@ jobs:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       SHOULD_UPLOAD_PLAY: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+      # Only expose whether the Sentry token exists to the build step. The
+      # token itself is injected solely into the symbol-upload step below.
+      HAS_SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
 
     steps:
       - name: Checkout
@@ -126,6 +129,10 @@ jobs:
             echo "::error::Missing ANDROID_KEY_PASSWORD secret."
             missing=1
           fi
+          if [[ "$GITHUB_REPOSITORY" == "es94111/AssetPilot" && "$HAS_SENTRY_AUTH_TOKEN" != "true" ]]; then
+            echo "::error::Missing SENTRY_AUTH_TOKEN secret; the official release requires Sentry symbols before uploading to Google Play."
+            missing=1
+          fi
           exit "$missing"
 
       # Decode the fixed release keystore from secrets so every build is signed
@@ -159,11 +166,49 @@ jobs:
       # 模擬器即不再誤報，AAB 體積也更小，對真實使用者零影響。
       - name: Build release App Bundle (AAB)
         working-directory: mobile
-        run: >-
-          flutter build appbundle --release
-          --target-platform android-arm,android-arm64
-          --build-name=${{ needs.release-scope.outputs.version }}
-          --build-number=${{ github.run_number }}
+        env:
+          VERSION: ${{ needs.release-scope.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          args=(
+            build appbundle --release
+            --target-platform "android-arm,android-arm64"
+            --build-name="$VERSION"
+            --build-number="$BUILD_NUMBER"
+          )
+          # Split Dart debug info only when it will be uploaded. Without a
+          # Sentry token (forks/local-style CI), keep symbols in the binary
+          # so stack traces remain readable instead of splitting and then
+          # discarding the symbol files. Deliberately no --obfuscate: Replay
+          # masking rules rely on runtime type names (see sentry_config.dart).
+          if [[ "$HAS_SENTRY_AUTH_TOKEN" == "true" ]]; then
+            args+=("--split-debug-info=build/debug-info/android/$VERSION+$BUILD_NUMBER")
+          else
+            echo "SENTRY_AUTH_TOKEN is not set; building without split debug info."
+          fi
+          flutter "${args[@]}"
+
+      - name: Install pinned Sentry CLI
+        if: env.HAS_SENTRY_AUTH_TOKEN == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/sentry"
+          sentry_cli="$RUNNER_TEMP/sentry/sentry-cli"
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            --output "$sentry_cli" \
+            https://github.com/getsentry/sentry-cli/releases/download/3.8.2/sentry-cli-Linux-x86_64
+          printf '%s  %s\n' c958865f9d4000183509ea21b1f04925d5390de6d8d87386b9e69f2b305070c3 "$sentry_cli" \
+            | sha256sum --check --strict
+          chmod +x "$sentry_cli"
+          echo "$RUNNER_TEMP/sentry" >> "$GITHUB_PATH"
+
+      # Upload symbols from this build to the mobile project before distribution.
+      - name: Upload Sentry debug symbols (Android)
+        working-directory: mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          VERSION: ${{ needs.release-scope.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: tool/upload_sentry_symbols.sh android "$VERSION" "$BUILD_NUMBER"
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -28,6 +28,14 @@ void configureSentry(SentryFlutterOptions options) {
   // log 記錄 path／status／例外型別。關閉 SentryHttpClient 的重複 error event，
   // 仍保留 HTTP performance spans 與 breadcrumbs。
   options.captureFailedRequests = false;
+  // 原生當機、Android ANR 與 iOS App Hang 屬診斷資料，維持啟用；
+  // 截圖與畫面階層可能挾帶金額、帳號或備註，財務 App 明確不收集。
+  // User Feedback 亦不啟用，避免使用者在回饋表單誤填財務或登入資料。
+  options.enableNativeCrashHandling = true;
+  options.anrEnabled = true;
+  options.enableAppHangTracking = true;
+  options.attachScreenshot = false;
+  options.attachViewHierarchy = false;
   // 結構化日誌（Sentry Logs）與指標（Sentry Metrics）自 SDK 10 起恆常啟用，
   // 無需（也沒有）啟用旗標；可用 `Sentry.logger` 送出 info/warn/error 等級日誌、
   // 以 `Sentry.metrics.count/gauge/distribution(...)` 發送指標。
@@ -50,7 +58,9 @@ void configureSentry(SentryFlutterOptions options) {
   //     的 RichText 規則一併打碼，導致 App 自己的圖示（錢包、導覽列等）在回溯中
   //     被黑掉。這裡明確解除遮罩讓 App 圖示可見；Icon 為固定字型字符、不含任何
   //     使用者或財務資料，解除遮罩無隱私風險。
-  //   （本專案 release 未開 --obfuscate，型別名稱保留，泛型遮罩規則可靠生效。）
+  //   （本專案 release 只用 --split-debug-info 上傳 Dart symbols，不開
+  //   --obfuscate；型別名稱保留，泛型遮罩規則可靠生效。若日後啟用
+  //   obfuscate，必須先以正式版 Replay 實測遮罩規則再上線。）
   options.privacy.maskAllText = true;
   options.privacy.maskAllImages = true;
   options.privacy.maskAssetImages = false;

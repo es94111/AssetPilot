@@ -39,6 +39,17 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Flutter compiles only the requested AOT targets but can still package
+        // x86_64 JNI libraries from plugins. Keep the Play bundle strictly ARM.
+        val targets = providers.gradleProperty("target-platform").orNull?.split(",")?.toSet()
+        val splitPerAbi = providers.gradleProperty("split-per-abi").orNull == "true"
+        if (targets == setOf("android-arm", "android-arm64") && !splitPerAbi) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+            }
+        }
     }
 
     signingConfigs {
@@ -62,6 +73,16 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // Include available ELF debug information as AAB metadata for
+            // Sentry and Play. The metadata is outside the installed splits.
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
+            // R8 writes the mapping uploaded to the mobile Sentry project.
+            // Resource shrinking is enabled with it; widget layouts and
+            // locale config are referenced from the manifest/resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Explicit so proguard-rules.pro (WorkManager/Room keep rule) is
             // guaranteed to apply regardless of Flutter's own default shrink config.
             proguardFiles(

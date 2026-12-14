@@ -65,8 +65,7 @@ dependencies:
   package_info_plus: ^10.2.2
   # 錯誤／崩潰監控（Sentry）。release/dist 由 package_info 自動帶入；
   # DSN 與過濾設定見 lib/sentry_config.dart。
-  # 10.8.0 起 SDK 會回報 R8 map ID 衍生的 ProGuard UUID，搭配
-  # sentry_dart_plugin 3.7.0 可自動配對並上傳 mapping.txt。
+  # 10.8.0 起 SDK 會回報 R8 map ID 衍生的 ProGuard UUID，與上傳腳本配對。
   sentry_flutter: ^10.8.0
 
 dev_dependencies:
@@ -87,31 +86,6 @@ dev_dependencies:
 
   # 由來源圖產生各密度 launcher icon（含 Android adaptive icon）
   flutter_launcher_icons: ^0.14.4
-
-  # 正式版建置後上傳 Dart symbols、Android R8 mapping／NDK symbols 與
-  # iOS dSYM。auth token 只由 SENTRY_AUTH_TOKEN 環境變數提供，不進版控。
-  sentry_dart_plugin: ^3.7.0
-
-# Sentry Dart Plugin 設定。行動版固定使用 assetpilot-app；Web 的
-# SENTRY_PROJECT=assetpilot-web 不可套用到這裡。CI／人工封存腳本會再次
-# 明確匯出 org/project/release/dist，避免環境變數覆寫成 Web 專案。
-# upload_sources=false：只上傳除錯符號，不上傳原始碼內容。
-# finalize_release=false：建置先進 Play 測試軌道／TestFlight，不在上傳
-# 符號當下把 release 標記為已正式發布。
-sentry:
-  org: shao-wq
-  project: assetpilot-app
-  upload_debug_symbols: true
-  upload_proguard: true
-  proguard_mapping_path: build/app/outputs/mapping/release/mapping.txt
-  upload_source_maps: false
-  upload_sources: false
-  symbols_path: build/debug-info
-  commits: false
-  ignore_missing: true
-  finalize_release: false
-  wait_for_processing: true
-  log_level: warn
 
 # App 圖示設定：來源圖在 assets/icon/（由 tool/gen_icon.py 依品牌 logo 產生）。
 # 安裝 rsvg-convert 後，以 uv run tool/gen_icon.py 產圖，再執行 dart run flutter_launcher_icons。

@@ -67,17 +67,11 @@ jobs:
         working-directory: mobile
         run: flutter test
 
-      - name: Verify Sentry symbol upload wiring
+      - name: Test Sentry symbol upload
         working-directory: mobile
         run: |
-          # Signed archive/dSYM upload is a manual maintainer step (see
-          # docs/ios-release-checklist.md); CI has no Apple signing or Sentry
-          # secrets. Verify the script is syntactically valid, targets the
-          # mobile project, and quietly skips without a token.
           bash -n tool/upload_sentry_symbols.sh
-          grep -q '^  project: assetpilot-app$' pubspec.yaml
-          grep -q 'SENTRY_PROJECT="assetpilot-app"' tool/upload_sentry_symbols.sh
-          env -u SENTRY_AUTH_TOKEN tool/upload_sentry_symbols.sh ios 0.0.1 1
+          python3 tool/test_upload_sentry_symbols.py
 
       - name: Check shared i18n drift
         run: |

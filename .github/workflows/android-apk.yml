@@ -129,6 +129,10 @@ jobs:
             echo "::error::Missing ANDROID_KEY_PASSWORD secret."
             missing=1
           fi
+          if [[ "$GITHUB_REPOSITORY" == "es94111/AssetPilot" && "$HAS_SENTRY_AUTH_TOKEN" != "true" ]]; then
+            echo "::error::Missing SENTRY_AUTH_TOKEN secret; the official release requires Sentry symbols before uploading to Google Play."
+            missing=1
+          fi
           exit "$missing"
 
       # Decode the fixed release keystore from secrets so every build is signed
@@ -168,7 +172,7 @@ jobs:
         run: |
           args=(
             build appbundle --release
-            --target-platform android-arm,android-arm64
+            --target-platform "android-arm,android-arm64"
             --build-name="$VERSION"
             --build-number="$BUILD_NUMBER"
           )
@@ -178,16 +182,26 @@ jobs:
           # discarding the symbol files. Deliberately no --obfuscate: Replay
           # masking rules rely on runtime type names (see sentry_config.dart).
           if [[ "$HAS_SENTRY_AUTH_TOKEN" == "true" ]]; then
-            args+=(--split-debug-info=build/debug-info)
+            args+=("--split-debug-info=build/debug-info/android/$VERSION+$BUILD_NUMBER")
           else
             echo "SENTRY_AUTH_TOKEN is not set; building without split debug info."
           fi
           flutter "${args[@]}"
 
-      # Upload Dart symbols, the R8 mapping.txt, and NDK ELF symbols to the
-      # mobile Sentry project before publishing to Play. The script fixes
-      # org/project to shao-wq/assetpilot-app (never the Web project from
-      # repository variables) and quietly skips when the secret is absent.
+      - name: Install pinned Sentry CLI
+        if: env.HAS_SENTRY_AUTH_TOKEN == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/sentry"
+          sentry_cli="$RUNNER_TEMP/sentry/sentry-cli"
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            --output "$sentry_cli" \
+            https://github.com/getsentry/sentry-cli/releases/download/3.8.2/sentry-cli-Linux-x86_64
+          printf '%s  %s\n' c958865f9d4000183509ea21b1f04925d5390de6d8d87386b9e69f2b305070c3 "$sentry_cli" \
+            | sha256sum --check --strict
+          chmod +x "$sentry_cli"
+          echo "$RUNNER_TEMP/sentry" >> "$GITHUB_PATH"
+
+      # Upload symbols from this build to the mobile project before distribution.
       - name: Upload Sentry debug symbols (Android)
         working-directory: mobile
         env:

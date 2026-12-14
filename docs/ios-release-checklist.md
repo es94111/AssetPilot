@@ -172,32 +172,35 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
 
 ### Sentry dSYM／Dart 符號上傳（人工封存後）
 
-簽署封存時必須同時產生 Dart symbols，並在上傳 TestFlight 前把 dSYM 與
-Dart symbols 上傳到行動版 Sentry 專案 `assetpilot-app`。不要使用 Web
-專案 `assetpilot-web`，也不要把 auth token 寫進 repo、指令參數或 log；
-只透過環境變數提供。
+簽署封存時同時產生 Dart 符號，並在上傳 TestFlight 前將 Dart 符號和 dSYM
+上傳到行動版的 Sentry 專案。先安裝 Sentry CLI 3.8.2，確認終端機能執行
+`sentry-cli --version`，再從安全保管流程注入 `SENTRY_AUTH_TOKEN` 環境變數。
+[Sentry CLI 3.8.2](https://github.com/getsentry/sentry-cli/releases/tag/3.8.2)
+
+以下版號和建置號是範例，請換成這次要送出的版本。
 
 ```bash
-cd mobile
-flutter build ipa --release \
-  --build-name=<version> \
-  --build-number=<build-number> \
-  --split-debug-info=build/debug-info
-
-# token 由維護者的安全保管流程注入目前 shell，不要貼進文件或版控
-SENTRY_AUTH_TOKEN=<from-secure-store> \
-  tool/upload_sentry_symbols.sh ios <version> <build-number>
+(
+  set -e
+  : "${SENTRY_AUTH_TOKEN:?請先注入行動版 Sentry 上傳權杖}"
+  cd mobile
+  version=6.17.0
+  build_number=123
+  flutter build ipa --release \
+    --build-name="$version" \
+    --build-number="$build_number" \
+    --split-debug-info="build/debug-info/ios/$version+$build_number"
+  tool/upload_sentry_symbols.sh ios "$version" "$build_number"
+)
 ```
 
-- 腳本固定 `org=shao-wq`、`project=assetpilot-app`，並以
-  `com.assetpilot.assetpilot@<version>+<build-number>` 為 release、
-  `<build-number>` 為 dist，與 SDK 自動回報值一致。
-- 腳本會檢查 `build/debug-info/*.symbols` 與
-  `build/ios/archive/**/*.dSYM`；缺任一項就失敗，避免送出無法還原的
-  正式版。若 Xcode Organizer 的 archive 不在 `build/ios/archive`，先以
-  `flutter build ipa` 產生上述路徑的封存再上傳。
-- 未設定 `SENTRY_AUTH_TOKEN` 時腳本安靜跳過且不失敗；正式 TestFlight／
-  App Store 建置不可用跳過狀態送出，須確認 log 顯示上傳完成。
+- 腳本固定使用 `shao-wq/assetpilot-app`，並以
+  `com.assetpilot.assetpilot@<version>+<build-number>` 為 release。SDK 由
+  正式封存內的版本與建置號回報 release 和 dist。
+- 上傳前核對 `build/ios/archive/Runner.xcarchive` 內的 App 版本、建置號
+  及主程式 UUID。只有與主程式相符的 dSYM 和指定版本的 Dart 符號可通過。
+  等 CLI 確認 Sentry 處理完成後，再用同一次封存上傳 TestFlight。
+- 未提供權杖時，開發用上傳腳本會略過。上面的正式操作指令會先檢查權杖。
 - 不啟用 `--obfuscate`：Session Replay 遮罩規則依賴型別名稱；只用
   `--split-debug-info` 分離並上傳 Dart symbols。
 - 不收集截圖、畫面階層或 User Feedback；ANR／App Hang 與原生當機維持

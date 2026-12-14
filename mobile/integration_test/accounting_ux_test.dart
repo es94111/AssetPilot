@@ -6,6 +6,7 @@ import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/offline/connectivity_service.dart';
 import 'package:assetpilot/screens/dashboard_screen.dart';
 import 'package:assetpilot/screens/ledger_screen.dart';
+import 'package:assetpilot/screens/more_screen.dart';
 import 'package:assetpilot/screens/reports_screen.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
@@ -29,6 +30,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(() => ApiClient.instance.setActiveLedgerId(''));
     addTearDown(() => ApiClient.testClientFactory = null);
+    Finder tab(String key) => find.byWidgetPredicate(
+      (widget) => widget is NavigationDestination && widget.label == trKey(key),
+    );
+    final moreScroll = find.descendant(
+      of: find.byType(MoreScreen),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
     final writes = <Map<String, dynamic>>[];
     Uri? report;
     Uri? cashFlowRequest;
@@ -239,9 +250,9 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         0,
       );
-      await tester.tap(find.text(trKey('uxBookkeeping')));
+      await tester.tap(tab('uxBookkeeping'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('mobileLegacyHome')));
+      await tester.tap(tab('mobileLegacyHome'));
       await tester.pumpAndSettle();
       expect(find.byType(ReportsScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -250,7 +261,7 @@ void main() {
 
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-      await tester.tap(find.text(trKey('uxBookkeeping')));
+      await tester.tap(tab('uxBookkeeping'));
       await tester.pumpAndSettle();
       expect(
         Theme.of(tester.element(find.byType(TransactionsScreen))).brightness,
@@ -263,28 +274,34 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(trKey('mobileLegacyMore')));
+      await tester.tap(tab('mobileLegacyMore'));
       await tester.pumpAndSettle();
       expect(find.text(trKey('uxLedgerTools')), findsOneWidget);
-      expect(find.text(trKey('navAccounts')), findsNothing);
+      final accountsTool = find.widgetWithText(ListTile, trKey('navAccounts'));
+      expect(accountsTool, findsOneWidget);
       final toolSearch = find.widgetWithText(TextField, trKey('uxFindTool'));
       await tester.enterText(toolSearch, trKey('navAccounts'));
       await tester.pumpAndSettle();
+      expect(accountsTool, findsOneWidget);
       expect(
-        find.widgetWithText(ListTile, trKey('navAccounts')),
-        findsOneWidget,
+        find.widgetWithText(ListTile, trKey('ledgerSwitchTitle')),
+        findsNothing,
       );
       await tester.enterText(toolSearch, 'zzzz');
       await tester.pumpAndSettle();
       expect(find.text(trKey('uxNoToolMatches')), findsOneWidget);
+      expect(accountsTool, findsNothing);
       await tester.tap(find.byTooltip(trKey('commonClear')));
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('uxLedgerTools')));
-      await tester.pumpAndSettle();
-      expect(find.text(trKey('navAccounts')), findsOneWidget);
+      expect(accountsTool, findsOneWidget);
 
-      await tester.tap(find.text(trKey('ledgerSwitchTitle')));
+      final ledgerTool = find.widgetWithText(
+        ListTile,
+        trKey('ledgerSwitchTitle'),
+      );
+      await tester.ensureVisible(ledgerTool);
+      await tester.tap(ledgerTool);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(trKey('ledgerCreate')));
       await tester.pumpAndSettle();
@@ -298,9 +315,8 @@ void main() {
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(trKey('uxLedgerTools')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('navAccounts')));
+      await tester.ensureVisible(accountsTool);
+      await tester.tap(accountsTool);
       await tester.pumpAndSettle();
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
@@ -317,9 +333,12 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(trKey('uxBudgetsAndReports')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('mobileLegacyBudgets')));
+      final budgetsTool = find.widgetWithText(
+        ListTile,
+        trKey('mobileLegacyBudgets'),
+      );
+      await tester.scrollUntilVisible(budgetsTool, 140, scrollable: moreScroll);
+      await tester.tap(budgetsTool);
       await tester.pumpAndSettle();
       expect(find.text(trKey('featuresBudgetAddBudget')), findsNothing);
 
@@ -334,7 +353,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('mobileLegacyHome')));
+      await tester.tap(tab('mobileLegacyHome'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(reports);
       await tester.tap(reports);
@@ -342,19 +361,14 @@ void main() {
       expect(find.byType(ReportsScreen), findsOneWidget);
 
       viewerRevoked = true;
-      await tester.tap(find.text(trKey('mobileLegacyMore')));
+      await tester.tap(tab('mobileLegacyMore'));
       await tester.pumpAndSettle();
-      final ledgerTile = find.text(trKey('ledgerSwitchTitle'));
-      if (ledgerTile.evaluate().isEmpty) {
-        await tester.tap(find.text(trKey('uxLedgerTools')));
-        await tester.pumpAndSettle();
-      }
-      await tester.ensureVisible(ledgerTile);
-      await tester.tap(ledgerTile);
+      await tester.scrollUntilVisible(ledgerTool, -140, scrollable: moreScroll);
+      await tester.tap(ledgerTool);
       await tester.pumpAndSettle();
       expect(find.byType(LedgerScreen), findsOneWidget);
       expect(ApiClient.instance.activeLedgerId, isEmpty);
-      await tester.tap(find.text(trKey('mobileLegacyHome')));
+      await tester.tap(tab('mobileLegacyHome'));
       await tester.pumpAndSettle();
       expect(find.byType(DashboardScreen), findsOneWidget);
       expect(find.byType(ReportsScreen), findsNothing);

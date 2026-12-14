@@ -198,7 +198,8 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
   `com.assetpilot.assetpilot@<version>+<build-number>` 為 release。SDK 由
   正式封存內的版本與建置號回報 release 和 dist。
 - 上傳前核對 `build/ios/archive/Runner.xcarchive` 內的 App 版本、建置號
-  及主程式 UUID。只有與主程式相符的 dSYM 和指定版本的 Dart 符號可通過。
+  及 UUID。主程式須與 Runner dSYM 相符，封存內的 App.framework 也須與
+  Dart 符號相符，即使重建時沿用同一個版號和建置號。
   等 CLI 確認 Sentry 處理完成後，再用同一次封存上傳 TestFlight。
 - 未提供權杖時，開發用上傳腳本會略過。上面的正式操作指令會先檢查權杖。
 - 不啟用 `--obfuscate`：Session Replay 遮罩規則依賴型別名稱；只用

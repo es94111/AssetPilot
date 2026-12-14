@@ -23,29 +23,24 @@ DART_ARCHITECTURES = {"android": tuple(ANDROID_ABIS), "ios": ("ios-arm64",)}
 NIL_DEBUG_ID = str(UUID(int=0))
 
 
-def debug_ids(path, *, allow_stripped_elf=False):
+def inspect_debug_file(path):
     result = subprocess.run(
         ["sentry-cli", "debug-files", "check", "--json", str(path)],
         stdout=subprocess.PIPE,
         text=True,
     )
-    if result.returncode and (not allow_stripped_elf or not result.stdout):
+    # check --json returns 1 for recognized binaries that lack usable symbols.
+    if result.returncode not in (0, 1) or not result.stdout:
         result.check_returncode()
     metadata = json.loads(result.stdout)
     ids = {variant["debug_id"] for variant in metadata["variants"]} - {NIL_DEBUG_ID}
-    if (
-        allow_stripped_elf
-        and metadata["type"] == "elf"
-        and not ids
-        and "debug" not in metadata["features"].split(", ")
-    ):
-        # AGP can include stripped dependencies with a symbol table but no
-        # build ID. They have no ID that Sentry can match to a crash frame.
-        print(f"Native library has no usable debug ID: {path.name}", flush=True)
-        return set()
-    result.check_returncode()
-    if not ids:
-        raise ValueError(f"No debug IDs in {path}")
+    return ids, result.returncode == 0 and bool(ids)
+
+
+def debug_ids(path):
+    ids, usable = inspect_debug_file(path)
+    if not usable:
+        raise ValueError(f"No usable debug IDs in {path}")
     return ids
 
 
@@ -53,17 +48,29 @@ def upload_debug_files(label, files):
     if not files:
         raise ValueError(f"No files for {label}")
 
-    # CLI fails if a requested ID is missing or processing has failed.
-    ids = set().union(*files.values())
-    id_args = [arg for debug_id in sorted(ids) for arg in ("--id", debug_id)]
     print(f"Uploading {label} ({len(files)} files).", flush=True)
-    subprocess.run(
-        [
-            "sentry-cli", "debug-files", "upload", "--no-sources",
-            "--wait", "--require-all", *id_args, *map(str, files),
-        ],
-        check=True,
-    )
+    for path, ids in files.items():
+        for debug_id in sorted(ids):
+            # Check one ID in one file. CLI 3.8.2 excludes checksums that are
+            # already processed from --require-all, reporting a false missing
+            # ID despite confirming the exact file is already on the server.
+            result = subprocess.run(
+                [
+                    "sentry-cli", "debug-files", "upload", "--no-sources",
+                    "--wait", "--require-all", "--id", debug_id, str(path),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            print(result.stdout, end="", flush=True)
+            if (
+                result.returncode == 1
+                and "Nothing to upload, all files are on the server" in result.stdout
+                and "The following symbols are still missing:" in result.stdout
+            ):
+                continue
+            result.check_returncode()
 
 
 def r8_uuid(mapping):
@@ -80,9 +87,10 @@ def r8_uuid(mapping):
 
 def upload_android(dart_files):
     with TemporaryDirectory(prefix="assetpilot-symbols-") as work, ZipFile(ANDROID_BUNDLE) as bundle:
+        names = set(bundle.namelist())
         shipped_abis = {
             Path(name).parts[2]
-            for name in bundle.namelist()
+            for name in names
             if name.startswith("base/lib/") and name.endswith(".so")
         }
         if shipped_abis != set(ANDROID_ABIS.values()):
@@ -98,12 +106,31 @@ def upload_android(dart_files):
 
         native = {}
         native_prefix = f"{ANDROID_METADATA}debugsymbols/"
-        for member in bundle.infolist():
-            if member.filename.startswith(native_prefix) and not member.is_dir():
-                path = Path(bundle.extract(member, work))
-                ids = debug_ids(path, allow_stripped_elf=True)
-                if ids:
-                    native[path] = ids
+        for name in sorted(names):
+            if not name.startswith("base/lib/") or not name.endswith(".so"):
+                continue
+            if name.endswith("/libapp.so"):
+                continue  # The Dart group already covers the AOT binaries.
+            packaged = Path(bundle.extract(name, work))
+            packaged_ids, packaged_usable = inspect_debug_file(packaged)
+            metadata_path = native_prefix + name.removeprefix("base/lib/")
+            for extension in (".dbg", ".sym"):
+                if metadata_path + extension not in names:
+                    continue
+                symbols = Path(bundle.extract(metadata_path + extension, work))
+                symbol_ids, symbols_usable = inspect_debug_file(symbols)
+                if symbols_usable:
+                    if symbol_ids != packaged_ids:
+                        raise ValueError(f"Native symbols do not match packaged library: {name}")
+                    native[symbols] = symbol_ids
+                    break
+            else:
+                # Prestripped dependencies can still ship a usable symbol
+                # table or unwind data in the binary itself.
+                if packaged_usable:
+                    native[packaged] = packaged_ids
+                else:
+                    print(f"No usable native symbols for {name}", flush=True)
 
         upload_debug_files("Android Dart symbols", dart_files)
         if native:
@@ -118,7 +145,7 @@ def upload_android(dart_files):
 
 def macho_uuids(path):
     output = subprocess.check_output(["xcrun", "dwarfdump", "--uuid", str(path)], text=True)
-    return set(re.findall(r"^UUID: ([0-9A-F-]+) ", output, re.MULTILINE | re.IGNORECASE))
+    return set(re.findall(r"^uuid: ([0-9a-f-]+) ", output.lower(), re.MULTILINE))
 
 
 def upload_ios(version, build_number, dart_files):
@@ -138,6 +165,10 @@ def upload_ios(version, build_number, dart_files):
     app_uuids = macho_uuids(app / executable)
     if not app_uuids or app_uuids != macho_uuids(main_dsym):
         raise ValueError(f"Runner dSYM UUIDs do not match {app / executable}")
+    aot_binary = app / "Frameworks/App.framework/App"
+    (dart_uuids,) = dart_files.values()
+    if macho_uuids(aot_binary) != dart_uuids:
+        raise ValueError(f"Dart symbols do not match {aot_binary}")
 
     native = {
         path: debug_ids(path)

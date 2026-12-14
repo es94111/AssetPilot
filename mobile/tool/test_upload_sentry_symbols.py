@@ -32,7 +32,9 @@ class UploadSentrySymbolsTest(TestCase):
             (directory / f"app.{architecture}.symbols").write_bytes(b"dart fixture")
         return directory
 
-    def android_bundle(self, *, include_mapping=True, include_native=True, extra_abi=False):
+    def android_bundle(
+        self, *, include_mapping=True, include_native=True, include_dif=True, extra_abi=False,
+    ):
         uploader.ANDROID_BUNDLE.parent.mkdir(parents=True)
         with ZipFile(uploader.ANDROID_BUNDLE, "w") as bundle:
             for abi in uploader.ANDROID_ABIS.values():
@@ -45,6 +47,8 @@ class UploadSentrySymbolsTest(TestCase):
                     "# pg_map_id: FOO\n# pg_map_id: B8C9D00\nOriginal -> a:\n",
                 )
             if include_native:
+                bundle.writestr("base/lib/arm64-v8a/libstandin.so", b"shipped native fixture")
+            if include_native and include_dif:
                 bundle.writestr(
                     f"{uploader.ANDROID_METADATA}debugsymbols/arm64-v8a/libstandin.so.dbg",
                     b"ndk fixture",
@@ -69,17 +73,19 @@ class UploadSentrySymbolsTest(TestCase):
         def run(args, **kwargs):
             if fail_on and fail_on(args):
                 raise subprocess.CalledProcessError(1, args)
-            return subprocess.CompletedProcess(args, 0)
+            return subprocess.CompletedProcess(args, 0, stdout="")
         return self.enterContext(patch.object(uploader.subprocess, "run", side_effect=run))
 
-    def fixture_ids(self, *, mismatch=False):
-        def ids(path, **kwargs):
+    def fixture_ids(self, *, mismatch=False, native_mismatch=False):
+        def inspect(path):
             if path.name == "libapp.so" and not mismatch:
                 for target, abi in uploader.ANDROID_ABIS.items():
                     if path.parent.name == abi:
-                        return {f"app.{target}.symbols"}
-            return {path.name}
-        return self.enterContext(patch.object(uploader, "debug_ids", side_effect=ids))
+                        return {f"app.{target}.symbols"}, True
+            if path.name == "libstandin.so.dbg" and not native_mismatch:
+                return {"libstandin.so"}, True
+            return {path.name}, True
+        return self.enterContext(patch.object(uploader, "inspect_debug_file", side_effect=inspect))
 
     def test_without_token_works_for_both_platforms(self):
         env = os.environ.copy()
@@ -98,13 +104,13 @@ class UploadSentrySymbolsTest(TestCase):
         self.fixture_ids()
         commands = self.commands()
         uploader.main("android", VERSION, BUILD)
-        dart, ndk, mapping, release = [call.args[0] for call in commands.call_args_list]
-        self.assertIn("app.android-arm.symbols", dart)
-        self.assertIn("app.android-arm64.symbols", dart)
-        self.assertIn("--require-all", dart)
-        self.assertIn("--no-sources", dart)
-        self.assertIn("--wait", dart)
-        self.assertIn("libstandin.so.dbg", ndk)
+        arm, arm64, ndk, mapping, release = [call.args[0] for call in commands.call_args_list]
+        self.assertTrue(arm[-1].endswith("/app.android-arm.symbols"))
+        self.assertTrue(arm64[-1].endswith("/app.android-arm64.symbols"))
+        self.assertIn("--require-all", arm)
+        self.assertIn("--no-sources", arm)
+        self.assertIn("--wait", arm)
+        self.assertTrue(ndk[-1].endswith("/libstandin.so.dbg"))
         self.assertEqual(
             mapping[1:4], ["upload-proguard", "--uuid", "c74fde19-2c0d-3082-81d0-96047da596b5"],
         )
@@ -145,7 +151,7 @@ class UploadSentrySymbolsTest(TestCase):
             uploader.main("android", VERSION, BUILD)
         commands.assert_not_called()
 
-    def test_stripped_elf_can_be_skipped_only_for_optional_ndk_symbols(self):
+    def test_required_debug_file_cannot_be_a_stripped_elf(self):
         result = subprocess.CompletedProcess(
             [], 1, stdout=json.dumps({
                 "type": "elf",
@@ -155,8 +161,8 @@ class UploadSentrySymbolsTest(TestCase):
         )
         with patch.object(uploader.subprocess, "run", return_value=result):
             file = Path("libstripped.so.dbg")
-            self.assertEqual(uploader.debug_ids(file, allow_stripped_elf=True), set())
-            with self.assertRaises(subprocess.CalledProcessError):
+            self.assertEqual(uploader.inspect_debug_file(file), (set(), False))
+            with self.assertRaises(ValueError):
                 uploader.debug_ids(file)
 
     def test_android_with_prestripped_ndk_libraries(self):
@@ -165,7 +171,7 @@ class UploadSentrySymbolsTest(TestCase):
         self.fixture_ids()
         commands = self.commands()
         uploader.main("android", VERSION, BUILD)
-        self.assertEqual(commands.call_count, 3)
+        self.assertEqual(commands.call_count, 4)
 
     def test_android_cannot_continue_after_ndk_or_r8_upload_failure(self):
         self.dart_symbols("android")
@@ -175,8 +181,12 @@ class UploadSentrySymbolsTest(TestCase):
             with self.subTest(failing_argument=failing_argument):
                 with patch.object(uploader.subprocess, "run") as commands:
                     def run(args, **kwargs):
-                        if failing_argument in args:
-                            raise subprocess.CalledProcessError(1, args)
+                        if any(arg.endswith(failing_argument) for arg in args):
+                            failure = subprocess.CompletedProcess(args, 1, stdout="Error: uploading failed\n")
+                            if kwargs.get("check"):
+                                failure.check_returncode()
+                            return failure
+                        return subprocess.CompletedProcess(args, 0, stdout="")
                     commands.side_effect = run
                     with self.assertRaises(subprocess.CalledProcessError):
                         uploader.main("android", VERSION, BUILD)
@@ -205,7 +215,10 @@ class UploadSentrySymbolsTest(TestCase):
         self.dart_symbols("ios")
         self.ios_archive()
         self.fixture_ids()
-        self.enterContext(patch.object(uploader, "macho_uuids", return_value={"matching"}))
+        self.enterContext(patch.object(
+            uploader, "macho_uuids",
+            side_effect=[{"runner"}, {"runner"}, {"app.ios-arm64.symbols"}],
+        ))
         commands = self.commands()
         uploader.main("ios", VERSION, BUILD)
         dart, dsym, release = [call.args[0] for call in commands.call_args_list]
@@ -213,6 +226,50 @@ class UploadSentrySymbolsTest(TestCase):
         self.assertTrue(dsym[-1].endswith("/Runner.app.dSYM/Contents/Resources/DWARF/Runner"))
         self.assertIn("--require-all", dsym)
         self.assertEqual(release, ["sentry-cli", "releases", "new", RELEASE])
+
+
+    def test_android_falls_back_to_the_shipped_elf_without_separate_symbols(self):
+        self.dart_symbols("android")
+        self.android_bundle(include_dif=False)
+        self.fixture_ids()
+        commands = self.commands()
+        uploader.main("android", VERSION, BUILD)
+        self.assertTrue(commands.call_args_list[2].args[0][-1].endswith("/base/lib/arm64-v8a/libstandin.so"))
+
+    def test_android_rejects_native_symbols_for_a_different_library(self):
+        self.dart_symbols("android")
+        self.android_bundle()
+        self.fixture_ids(native_mismatch=True)
+        commands = self.commands()
+        with self.assertRaisesRegex(ValueError, "Native symbols do not match"):
+            uploader.main("android", VERSION, BUILD)
+        commands.assert_not_called()
+
+    def test_ios_rejects_dart_symbols_for_a_different_archive(self):
+        self.dart_symbols("ios")
+        self.ios_archive()
+        self.fixture_ids()
+        with patch.object(uploader, "macho_uuids", side_effect=[{"runner"}, {"runner"}, {"older"}]):
+            commands = self.commands()
+            with self.assertRaisesRegex(ValueError, "Dart symbols do not match"):
+                uploader.main("ios", VERSION, BUILD)
+            commands.assert_not_called()
+
+    def test_retry_allows_one_exact_previously_processed_file(self):
+        status = (
+            "> Nothing to upload, all files are on the server\n"
+            "Error: Some symbols could not be found!\n"
+            "The following symbols are still missing:\n"
+            "  dart-id\n"
+        )
+        old = Path("previous.symbols")
+        new = Path("new.symbols")
+        with patch.object(uploader.subprocess, "run", side_effect=[
+            subprocess.CompletedProcess([], 1, stdout=status),
+            subprocess.CompletedProcess([], 0, stdout="> File processing complete.\n"),
+        ]) as commands:
+            uploader.upload_debug_files("Dart symbols", {old: {"dart-id"}, new: {"new-id"}})
+            self.assertEqual([call.args[0][-1] for call in commands.call_args_list], [str(old), str(new)])
 
 
 if __name__ == "__main__":

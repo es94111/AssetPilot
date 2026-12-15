@@ -41,13 +41,15 @@ function levelFill(type: HeatmapType, level: HeatmapLevel) {
   return mix === 100 ? color : `color-mix(in srgb, ${color} ${mix}%, var(--surface-subtle))`;
 }
 
-/** 依顯示精度先四捨五入，避免格子有顏色、金額卻顯示 NT$ 0。 */
+/** 依顯示精度先四捨五入；不到最小單位的金額保留原值，照樣上色、可點，顯示為「< 最小單位」。 */
 function roundForDisplay(dailyMap: Record<string, unknown> | null | undefined, currency: string) {
   const factor = 10 ** reportCurrencyFractionDigits(currency);
   const result: Record<string, number> = {};
   for (const [date, raw] of Object.entries(dailyMap || {})) {
     const amount = Number(raw);
-    if (Number.isFinite(amount)) result[date] = Math.round(amount * factor) / factor;
+    if (!Number.isFinite(amount)) continue;
+    const rounded = Math.round(amount * factor) / factor;
+    result[date] = amount > 0 && rounded === 0 ? amount : rounded;
   }
   return result;
 }
@@ -71,9 +73,11 @@ interface HeatmapCardProps {
   type: HeatmapType;
   model: HeatmapModel;
   currency: string;
+  /** 使用者選的範圍；只有它改變時才清掉選取與捲動位置，跨日更新時保留。 */
+  rangeKey?: string;
 }
 
-export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
+export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProps) {
   const { t, locale } = useT();
   const router = useRouter();
   const tag = localeTag(locale);
@@ -104,7 +108,12 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   }, []);
   useEffect(() => { activeDateRef.current = activeDate; }, [activeDate]);
 
-  const money = useCallback((amount: number) => formatReportMoney(amount, currency, tag), [currency, tag]);
+  const money = useCallback((amount: number) => {
+    const unit = 10 ** -reportCurrencyFractionDigits(currency);
+    // 有金額但不到最小單位時顯示「< NT$ 1」，不要看起來像 0。
+    if (amount > 0 && amount < unit / 2) return `< ${formatReportMoney(unit, currency, tag)}`;
+    return formatReportMoney(amount, currency, tag);
+  }, [currency, tag]);
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(tag, { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short', timeZone: 'UTC' }),
     [tag],
@@ -141,7 +150,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     setTooltipPos(null);
     lastKeyboardDateRef.current = null;
     touchSelectedRef.current = null;
-  }, [model.from, model.to]);
+  }, [rangeKey ?? `${model.from}|${model.to}`]);
 
   const measure = useCallback((date: string) => {
     const rect = cellRefs.current.get(date);
@@ -477,7 +486,16 @@ export default function ReportsHeatmap({
 }) {
   const { t } = useT();
   const [today, setToday] = useState(() => initialToday || todayInTimezone(userTimezone));
-  const refreshToday = useCallback(() => setToday(todayInTimezone(userTimezone)), [userTimezone]);
+  const todayRef = useRef(today);
+  useEffect(() => { todayRef.current = today; }, [today]);
+  /** 重新計算今天；日期有變時回傳 true（範圍會跟著變，由載入的 effect 負責重新查詢）。 */
+  const refreshToday = useCallback(() => {
+    const next = todayInTimezone(userTimezone);
+    if (next === todayRef.current) return false;
+    todayRef.current = next;
+    setToday(next);
+    return true;
+  }, [userTimezone]);
   useEffect(() => { refreshToday(); }, [refreshToday]);
   const currentYear = Number(today.slice(0, 4));
   const [rangeKey, setRangeKey] = useState('rolling');
@@ -502,19 +520,21 @@ export default function ReportsHeatmap({
     onMetaRef.current?.(null);
   }, []);
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
+  // 選的年份整年都還沒到（例如換成時區較晚的帳本）時改回最近一年，選單才會和畫面一致。
+  useEffect(() => {
+    if (/^\d{4}$/u.test(rangeKey) && calendarYearRange(Number(rangeKey)).from > today) setRangeKey('rolling');
+  }, [rangeKey, today]);
 
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
     let silent = !!opts.silent;
-    if (silent && loadingRef.current) {
-      // 使用者觸發的同範圍載入還沒回來時，不讓背景更新蓋掉它（否則錯誤會被吞掉）；
-      // 範圍已改變就取代它，並沿用前景載入的錯誤處理。
-      if (inFlightRef.current === query) return;
-      silent = false;
-    }
+    // 同範圍的請求已在進行中就不重複送出（切回分頁時 focus 與 visibilitychange 會一起觸發）。
+    if (silent && inFlightRef.current === query) return;
+    // 使用者觸發的載入還沒回來但範圍已改變時，取代它並沿用前景載入的錯誤處理。
+    if (silent && loadingRef.current) silent = false;
     const requestId = ++requestIdRef.current;
+    inFlightRef.current = query;
     if (!silent) {
-      inFlightRef.current = query;
       loadingRef.current = true;
       setError(null);
       // 新的幣別或範圍還沒載好前，不顯示上一次的匯率來源，但保留可選的幣別清單。
@@ -563,8 +583,8 @@ export default function ReportsHeatmap({
     function refreshVisible(event?: Event) {
       if (document.visibilityState !== 'visible') return;
       if (event && Date.now() - lastLoadAtRef.current < FOCUS_REFRESH_MIN_MS) return;
-      // 頁面放到隔天再回來時，最近一年的範圍也要跟著往後推。
-      refreshToday();
+      // 頁面放到隔天再回來時，最近一年的範圍也要跟著往後推；換日時交給載入的 effect 查新範圍。
+      if (refreshToday()) return;
       void load({ silent: true });
     }
     window.addEventListener('focus', refreshVisible);
@@ -605,8 +625,8 @@ export default function ReportsHeatmap({
         <p role="alert" className="text-sm text-[var(--expense)]">{error || t('features.reports.heatmap.loadFailed')}</p>
       ) : models ? (
         <>
-          <HeatmapCard type="expense" model={models.expense} currency={baseCurrency} />
-          <HeatmapCard type="income" model={models.income} currency={baseCurrency} />
+          <HeatmapCard type="expense" model={models.expense} currency={baseCurrency} rangeKey={rangeKey} />
+          <HeatmapCard type="income" model={models.income} currency={baseCurrency} rangeKey={rangeKey} />
         </>
       ) : (
         <div className="kawaii-sticker space-y-3 p-6" aria-busy="true">

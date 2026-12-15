@@ -31,14 +31,14 @@ const YEAR_OPTION_COUNT = 5;
 // 定期更新；一年份的查詢較重，間隔比其他報表分頁長，剛載入過也不會因切回視窗再查一次。
 const POLL_INTERVAL_MS = 60_000;
 const FOCUS_REFRESH_MIN_MS = 15_000;
-// 深淺比例：顏色以主題的收入／支出色和底色混合，淺色與深色主題都會跟著 CSS 變數切換。
-const LEVEL_MIX: Record<Exclude<HeatmapLevel, 0>, number> = { 1: 28, 2: 50, 3: 74, 4: 100 };
+// 深淺以主題的收入／支出色加不透明度呈現，淺色與深色主題都會跟著 CSS 變數切換。
+// 不用 color-mix()：不支援的瀏覽器會把 SVG fill 當成黑色。
+const LEVEL_OPACITY: Record<Exclude<HeatmapLevel, 0>, number> = { 1: 0.28, 2: 0.5, 3: 0.74, 4: 1 };
+const EMPTY_FILL = 'var(--surface-subtle)';
 
-function levelFill(type: HeatmapType, level: HeatmapLevel) {
-  if (level === 0) return 'var(--surface-subtle)';
-  const color = type === 'expense' ? 'var(--expense)' : 'var(--income)';
-  const mix = LEVEL_MIX[level];
-  return mix === 100 ? color : `color-mix(in srgb, ${color} ${mix}%, var(--surface-subtle))`;
+function levelPaint(type: HeatmapType, level: HeatmapLevel) {
+  if (level === 0) return { color: EMPTY_FILL, opacity: 1 };
+  return { color: type === 'expense' ? 'var(--expense)' : 'var(--income)', opacity: LEVEL_OPACITY[level] };
 }
 
 /** 依顯示精度先四捨五入；不到最小單位的金額保留原值，照樣上色、可點，顯示為「< 最小單位」。 */
@@ -62,8 +62,8 @@ function transactionsHref(type: HeatmapType, date: string) {
 function resolveRange(rangeKey: string, today: string) {
   if (rangeKey !== 'rolling' && /^\d{4}$/u.test(rangeKey)) {
     const range = calendarYearRange(Number(rangeKey));
-    // 今年只算到今天，未來日期不會有實際收支；整年都還沒到（換帳本時區後）就改看最近一年。
-    if (range.from > today) return rollingYearRange(today);
+    // 今年只算到今天，未來日期不會有實際收支。整年都還沒到時 from 會晚於 to，
+    // 載入會略過這種範圍，並由 effect 把選項改回最近一年。
     return range.to > today ? { from: range.from, to: today } : range;
   }
   return rollingYearRange(today);
@@ -164,6 +164,12 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
     return { x: cellBox.left - box.left + cellBox.width / 2, y: cellBox.top - box.top };
   }, []);
 
+  // 背景更新讓格子位置改變（例如滾動年份往後推一週）時，重新對準提示框。
+  useEffect(() => {
+    const date = activeDateRef.current;
+    if (date) setTooltipPos(measure(date));
+  }, [model, measure]);
+
   // 視窗縮放或轉向時圖會跟著縮放，重新對準提示框。
   useEffect(() => {
     const node = containerRef.current;
@@ -225,6 +231,12 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
     const current = activeDate && cellsByDate.has(activeDate) ? activeDate : defaultDate();
     const moves: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
     let next: string | null = null;
+    if (event.key in moves && !(activeDate && cellsByDate.has(activeDate))) {
+      // 還沒選取時，第一次按方向鍵先選預設日期。
+      event.preventDefault();
+      selectDate(defaultDate(), true);
+      return;
+    }
     if (event.key in moves) {
       // 上下只在同一週內移動，不跳到相鄰的欄。
       const weekday = cellsByDate.get(current)?.weekday;
@@ -382,8 +394,9 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
                   width={CELL}
                   height={CELL}
                   rx={2.5}
-                  fill={levelFill(type, cell.level)}
-                  stroke={selected ? 'var(--text)' : cell.level === 0 ? 'color-mix(in srgb, var(--border) 80%, transparent)' : 'none'}
+                  fill={levelPaint(type, cell.level).color}
+                  fillOpacity={levelPaint(type, cell.level).opacity}
+                  stroke={selected ? 'var(--text)' : cell.level === 0 ? 'var(--border)' : 'none'}
                   strokeWidth={selected ? 1.5 : 1}
                   style={{ cursor: cell.amount > 0 ? 'pointer' : 'default' }}
                   onPointerEnter={(event) => {
@@ -423,8 +436,9 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
               title={legendTitle(level)}
               className="inline-block h-[11px] w-[11px] rounded-[2.5px]"
               style={{
-                background: levelFill(type, level),
-                boxShadow: level === 0 ? 'inset 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent)' : undefined,
+                background: levelPaint(type, level).color,
+                opacity: levelPaint(type, level).opacity,
+                boxShadow: level === 0 ? 'inset 0 0 0 1px var(--border)' : undefined,
               }}
             />
           ))}
@@ -526,6 +540,7 @@ export default function ReportsHeatmap({
   }, [rangeKey, today]);
 
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
+    if (range.from > range.to) return;
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
     let silent = !!opts.silent;
     // 同範圍的請求已在進行中就不重複送出（切回分頁時 focus 與 visibilitychange 會一起觸發）。
@@ -582,9 +597,9 @@ export default function ReportsHeatmap({
   useEffect(() => {
     function refreshVisible(event?: Event) {
       if (document.visibilityState !== 'visible') return;
-      if (event && Date.now() - lastLoadAtRef.current < FOCUS_REFRESH_MIN_MS) return;
       // 頁面放到隔天再回來時，最近一年的範圍也要跟著往後推；換日時交給載入的 effect 查新範圍。
       if (refreshToday()) return;
+      if (event && Date.now() - lastLoadAtRef.current < FOCUS_REFRESH_MIN_MS) return;
       void load({ silent: true });
     }
     window.addEventListener('focus', refreshVisible);

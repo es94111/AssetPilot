@@ -210,6 +210,9 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const modified = event.altKey || event.metaKey || event.ctrlKey;
+    // 保留瀏覽器的組合鍵（例如 Alt+← 上一頁）；只有 Ctrl/Cmd+Enter 用新分頁開啟。
+    if (modified && !(event.key === 'Enter' && (event.metaKey || event.ctrlKey))) return;
     const current = activeDate && cellsByDate.has(activeDate) ? activeDate : defaultDate();
     const moves: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
     let next: string | null = null;
@@ -227,8 +230,9 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     else if (event.key === 'Enter' || event.key === ' ') {
       // 只開啟目前提示框顯示的那一天；還沒選取時先選預設日期，不直接跳頁。
       event.preventDefault();
+      if (event.repeat) return;
       const cell = activeDate ? cellsByDate.get(activeDate) : undefined;
-      if (cell) openDay(cell);
+      if (cell) openDay(cell, modified);
       else selectDate(defaultDate(), true);
       return;
     } else {
@@ -484,22 +488,33 @@ export default function ReportsHeatmap({
   const loadingRef = useRef(false);
   const currenciesRef = useRef<string[] | undefined>(undefined);
   const lastLoadAtRef = useRef(0);
-  const lastLoadKeyRef = useRef('');
+  // 目前畫面上資料對應的「範圍選項｜幣別」，用來判斷能否在背景更新。
+  const dataKeyRef = useRef('');
+  // 進行中的請求範圍；背景更新只在範圍相同時讓位，範圍不同（例如跨日）就取代它。
+  const inFlightRef = useRef('');
   const onMetaRef = useRef(onMeta);
   useEffect(() => { onMetaRef.current = onMeta; }, [onMeta]);
   // 離開熱力圖時清掉匯率資訊，並讓還沒回來的請求失效，避免之後又寫回舊幣別的資料。
   useEffect(() => () => {
     requestIdRef.current += 1;
+    loadingRef.current = false;
+    inFlightRef.current = '';
     onMetaRef.current?.(null);
   }, []);
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
 
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
-    // 使用者觸發的載入還沒回來時，不讓背景更新蓋掉它（否則錯誤會被吞掉）。
-    if (opts.silent && loadingRef.current) return;
-    const requestId = ++requestIdRef.current;
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
-    if (!opts.silent) {
+    let silent = !!opts.silent;
+    if (silent && loadingRef.current) {
+      // 使用者觸發的同範圍載入還沒回來時，不讓背景更新蓋掉它（否則錯誤會被吞掉）；
+      // 範圍已改變就取代它，並沿用前景載入的錯誤處理。
+      if (inFlightRef.current === query) return;
+      silent = false;
+    }
+    const requestId = ++requestIdRef.current;
+    if (!silent) {
+      inFlightRef.current = query;
       loadingRef.current = true;
       setError(null);
       // 新的幣別或範圍還沒載好前，不顯示上一次的匯率來源，但保留可選的幣別清單。
@@ -512,6 +527,7 @@ export default function ReportsHeatmap({
       ]);
       if (requestId !== requestIdRef.current) return;
       lastLoadAtRef.current = Date.now();
+      dataKeyRef.current = `${rangeKey}|${baseCurrency}`;
       setData({
         rangeKey,
         from: range.from,
@@ -525,21 +541,22 @@ export default function ReportsHeatmap({
       onMetaRef.current?.({ availableCurrencies: expense?.availableCurrencies, currency: expense?.currency });
     } catch (e: any) {
       if (requestId !== requestIdRef.current) return;
-      if (!opts.silent) {
+      if (!silent) {
         setError(String(e?.message || ''));
+        dataKeyRef.current = '';
         setData(null);
       }
     } finally {
-      if (requestId === requestIdRef.current) loadingRef.current = false;
+      if (requestId === requestIdRef.current) {
+        loadingRef.current = false;
+        inFlightRef.current = '';
+      }
     }
   }, [rangeKey, range.from, range.to, baseCurrency]);
 
   useEffect(() => {
     // 只有「今天」往後推（跨日）時在背景更新，舊圖留在畫面上；換範圍或幣別才顯示載入中。
-    const key = `${rangeKey}|${baseCurrency}`;
-    const silent = lastLoadKeyRef.current === key;
-    lastLoadKeyRef.current = key;
-    void load({ silent });
+    void load({ silent: dataKeyRef.current === `${rangeKey}|${baseCurrency}` });
   }, [load, rangeKey, baseCurrency]);
 
   useEffect(() => {

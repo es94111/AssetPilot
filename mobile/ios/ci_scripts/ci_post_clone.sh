@@ -13,7 +13,7 @@ fi
 export FLUTTER_SUPPRESS_ANALYTICS=true
 flutter="$flutter_sdk/bin/flutter"
 version=$(/usr/bin/plutil -extract version raw -o - "$repository/package.json")
-build_number=$(TZ=Asia/Taipei date +%Y%m%d%H%M)
+build_number=${CI_BUILD_NUMBER:?}
 cd "$repository/mobile"
 
 "$flutter" precache --ios

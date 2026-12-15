@@ -6,7 +6,7 @@ import { apiGet } from '@/lib/clientApi';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
-import { formatReportMoney } from '@/lib/reportCurrency';
+import { formatReportMoney, reportCurrencyFractionDigits } from '@/lib/reportCurrency';
 import { todayInTimezone } from '@/lib/savingsGoal';
 import {
   addDays,
@@ -28,6 +28,8 @@ const LEFT_GUTTER = 30;
 const TOP_GUTTER = 18;
 const RIGHT_PADDING = 18;
 const YEAR_OPTION_COUNT = 5;
+// 和其他報表分頁一樣定期更新，但一年份的查詢較重，間隔放寬一些。
+const POLL_INTERVAL_MS = 30_000;
 // 深淺比例：顏色以主題的收入／支出色和底色混合，淺色與深色主題都會跟著 CSS 變數切換。
 const LEVEL_MIX: Record<Exclude<HeatmapLevel, 0>, number> = { 1: 28, 2: 50, 3: 74, 4: 100 };
 
@@ -38,6 +40,17 @@ function levelFill(type: HeatmapType, level: HeatmapLevel) {
   return mix === 100 ? color : `color-mix(in srgb, ${color} ${mix}%, var(--surface-subtle))`;
 }
 
+/** 依顯示精度先四捨五入，避免格子有顏色、金額卻顯示 NT$ 0。 */
+function roundForDisplay(dailyMap: Record<string, unknown> | null | undefined, currency: string) {
+  const factor = 10 ** reportCurrencyFractionDigits(currency);
+  const result: Record<string, number> = {};
+  for (const [date, raw] of Object.entries(dailyMap || {})) {
+    const amount = Number(raw);
+    if (Number.isFinite(amount)) result[date] = Math.round(amount * factor) / factor;
+  }
+  return result;
+}
+
 function transactionsHref(type: HeatmapType, date: string) {
   const params = new URLSearchParams({ type, dateFrom: date, dateTo: date, includedInStats: '1' });
   return `/finance/transactions?${params.toString()}`;
@@ -46,7 +59,8 @@ function transactionsHref(type: HeatmapType, date: string) {
 function resolveRange(rangeKey: string, today: string) {
   if (rangeKey !== 'rolling' && /^\d{4}$/u.test(rangeKey)) {
     const range = calendarYearRange(Number(rangeKey));
-    // 今年只算到今天，未來日期不會有實際收支。
+    // 今年只算到今天，未來日期不會有實際收支；整年都還沒到（換帳本時區後）就改看最近一年。
+    if (range.from > today) return rollingYearRange(today);
     return range.to > today ? { from: range.from, to: today } : range;
   }
   return rollingYearRange(today);
@@ -76,6 +90,16 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   const pointerDownRef = useRef(false);
   const touchSelectedRef = useRef<string | null>(null);
   const activeDateRef = useRef<string | null>(null);
+  // 指標在圖外放開時也要清掉按下狀態。
+  useEffect(() => {
+    const release = () => { pointerDownRef.current = false; };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, []);
   useEffect(() => { activeDateRef.current = activeDate; }, [activeDate]);
 
   const money = useCallback((amount: number) => formatReportMoney(amount, currency, tag), [currency, tag]);
@@ -282,8 +306,6 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
             pointerTypeRef.current = event.pointerType || 'mouse';
             pointerDownRef.current = true;
           }}
-          onPointerUp={() => { pointerDownRef.current = false; }}
-          onPointerCancel={() => { pointerDownRef.current = false; }}
           onScroll={onScroll}
           className="overflow-x-auto rounded-xl pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
@@ -453,8 +475,8 @@ export default function ReportsHeatmap({
         from: range.from,
         to: range.to,
         currency: baseCurrency,
-        expense: expense?.dailyMap || {},
-        income: income?.dailyMap || {},
+        expense: roundForDisplay(expense?.dailyMap, baseCurrency),
+        income: roundForDisplay(income?.dailyMap, baseCurrency),
       });
       setError(null);
       currenciesRef.current = expense?.availableCurrencies;
@@ -481,9 +503,11 @@ export default function ReportsHeatmap({
     }
     window.addEventListener('focus', refreshVisible);
     document.addEventListener('visibilitychange', refreshVisible);
+    const timer = window.setInterval(refreshVisible, POLL_INTERVAL_MS);
     return () => {
       window.removeEventListener('focus', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
+      window.clearInterval(timer);
     };
   }, [load, refreshToday]);
 

@@ -293,6 +293,20 @@ function processDueStockRecurringForLedger(
   });
 }
 
+export function lookupMemberLedger(actorUserId: string, ledgerId: string): LedgerLookup | null {
+  return queryOne(
+    `SELECT l.id, l.data_owner_id, l.is_shared, l.timezone, m.role
+     FROM financial_ledgers l
+     JOIN ledger_members m ON m.ledger_id = l.id AND m.user_id = ?
+     WHERE l.id = ?`,
+    [actorUserId, ledgerId],
+  ) as LedgerLookup | null;
+}
+
+export function ledgerTimezoneForUser(ledger: LedgerLookup | null, userTimezone: string): string {
+  return Number(ledger?.is_shared) === 1 ? String(ledger?.timezone || 'Asia/Taipei') : userTimezone;
+}
+
 export function applyLedgerContext<T extends { userId: string; userTimezone: string }>(
   request: any,
   auth: T,
@@ -312,13 +326,7 @@ export function applyLedgerContext<T extends { userId: string; userTimezone: str
     return NextResponse.json({ error: "帳本識別碼不一致" }, { status: 400 });
   }
   const ledgerId = headerLedgerId || queryLedgerId || ensurePersonalLedger(actorUserId);
-  const ledger = queryOne(
-    `SELECT l.id, l.data_owner_id, l.is_shared, l.timezone, m.role
-     FROM financial_ledgers l
-     JOIN ledger_members m ON m.ledger_id = l.id AND m.user_id = ?
-     WHERE l.id = ?`,
-    [actorUserId, ledgerId],
-  ) as LedgerLookup | null;
+  const ledger = lookupMemberLedger(actorUserId, ledgerId);
 
   const decision = resolveLedgerAccess({
     role: ledger?.role,
@@ -359,7 +367,7 @@ export function applyLedgerContext<T extends { userId: string; userTimezone: str
   return {
     ...auth,
     userId: dataOwnerId,
-    userTimezone: Number(ledger?.is_shared) === 1 ? String(ledger?.timezone || 'Asia/Taipei') : auth.userTimezone,
+    userTimezone: ledgerTimezoneForUser(ledger, auth.userTimezone),
     actorUserId,
     ledgerId,
     ledgerRole: decision.role,

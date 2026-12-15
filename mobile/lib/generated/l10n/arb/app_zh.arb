@@ -2258,6 +2258,11 @@
     "description": "Web path: features.reports.tabs.daily",
     "x-webPath": "features.reports.tabs.daily"
   },
+  "featuresReportsTabsHeatmap": "收支熱力圖",
+  "@featuresReportsTabsHeatmap": {
+    "description": "Web path: features.reports.tabs.heatmap",
+    "x-webPath": "features.reports.tabs.heatmap"
+  },
   "featuresReportsPeriodsThisMonth": "本月",
   "@featuresReportsPeriodsThisMonth": {
     "description": "Web path: features.reports.periods.thisMonth",
@@ -9439,6 +9444,96 @@
   "@featuresReportsRateTimestampUnavailable": {
     "description": "Web path: features.reports.rateTimestampUnavailable",
     "x-webPath": "features.reports.rateTimestampUnavailable"
+  },
+  "featuresReportsHeatmapRangeLabel": "顯示範圍",
+  "@featuresReportsHeatmapRangeLabel": {
+    "description": "Web path: features.reports.heatmap.rangeLabel",
+    "x-webPath": "features.reports.heatmap.rangeLabel"
+  },
+  "featuresReportsHeatmapRollingYear": "最近一年",
+  "@featuresReportsHeatmapRollingYear": {
+    "description": "Web path: features.reports.heatmap.rollingYear",
+    "x-webPath": "features.reports.heatmap.rollingYear"
+  },
+  "featuresReportsHeatmapYearOption": "{year} 年",
+  "@featuresReportsHeatmapYearOption": {
+    "description": "Web path: features.reports.heatmap.yearOption",
+    "x-webPath": "features.reports.heatmap.yearOption",
+    "placeholders": {
+      "year": {}
+    }
+  },
+  "featuresReportsHeatmapExpenseTitle": "消費熱力圖",
+  "@featuresReportsHeatmapExpenseTitle": {
+    "description": "Web path: features.reports.heatmap.expenseTitle",
+    "x-webPath": "features.reports.heatmap.expenseTitle"
+  },
+  "featuresReportsHeatmapIncomeTitle": "收入熱力圖",
+  "@featuresReportsHeatmapIncomeTitle": {
+    "description": "Web path: features.reports.heatmap.incomeTitle",
+    "x-webPath": "features.reports.heatmap.incomeTitle"
+  },
+  "featuresReportsHeatmapSummary": "{days} 天有紀錄，合計 {total}",
+  "@featuresReportsHeatmapSummary": {
+    "description": "Web path: features.reports.heatmap.summary",
+    "x-webPath": "features.reports.heatmap.summary",
+    "placeholders": {
+      "days": {},
+      "total": {}
+    }
+  },
+  "featuresReportsHeatmapMaxDay": "單日最高 {amount}（{date}）",
+  "@featuresReportsHeatmapMaxDay": {
+    "description": "Web path: features.reports.heatmap.maxDay",
+    "x-webPath": "features.reports.heatmap.maxDay",
+    "placeholders": {
+      "amount": {},
+      "date": {}
+    }
+  },
+  "featuresReportsHeatmapLess": "少",
+  "@featuresReportsHeatmapLess": {
+    "description": "Web path: features.reports.heatmap.less",
+    "x-webPath": "features.reports.heatmap.less"
+  },
+  "featuresReportsHeatmapMore": "多",
+  "@featuresReportsHeatmapMore": {
+    "description": "Web path: features.reports.heatmap.more",
+    "x-webPath": "features.reports.heatmap.more"
+  },
+  "featuresReportsHeatmapNoRecord": "沒有紀錄",
+  "@featuresReportsHeatmapNoRecord": {
+    "description": "Web path: features.reports.heatmap.noRecord",
+    "x-webPath": "features.reports.heatmap.noRecord"
+  },
+  "featuresReportsHeatmapCellLabel": "{date}：{amount}",
+  "@featuresReportsHeatmapCellLabel": {
+    "description": "Web path: features.reports.heatmap.cellLabel",
+    "x-webPath": "features.reports.heatmap.cellLabel",
+    "placeholders": {
+      "date": {},
+      "amount": {}
+    }
+  },
+  "featuresReportsHeatmapChartLabel": "{title}，{from} 至 {to}",
+  "@featuresReportsHeatmapChartLabel": {
+    "description": "Web path: features.reports.heatmap.chartLabel",
+    "x-webPath": "features.reports.heatmap.chartLabel",
+    "placeholders": {
+      "title": {},
+      "from": {},
+      "to": {}
+    }
+  },
+  "featuresReportsHeatmapHint": "顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。",
+  "@featuresReportsHeatmapHint": {
+    "description": "Web path: features.reports.heatmap.hint",
+    "x-webPath": "features.reports.heatmap.hint"
+  },
+  "featuresReportsHeatmapLoadFailed": "熱力圖載入失敗，請稍後再試。",
+  "@featuresReportsHeatmapLoadFailed": {
+    "description": "Web path: features.reports.heatmap.loadFailed",
+    "x-webPath": "features.reports.heatmap.loadFailed"
   },
   "navGoals": "目標儲蓄",
   "@navGoals": {

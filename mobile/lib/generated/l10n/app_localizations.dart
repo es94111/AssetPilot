@@ -2771,6 +2771,12 @@ abstract class AppLocalizations {
   /// **'每日消費'**
   String get featuresReportsTabsDaily;
 
+  /// Web path: features.reports.tabs.heatmap
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收支熱力圖'**
+  String get featuresReportsTabsHeatmap;
+
   /// Web path: features.reports.periods.thisMonth
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10734,6 +10740,90 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'未提供時間戳（系統預設匯率）'**
   String get featuresReportsRateTimestampUnavailable;
+
+  /// Web path: features.reports.heatmap.rangeLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示範圍'**
+  String get featuresReportsHeatmapRangeLabel;
+
+  /// Web path: features.reports.heatmap.rollingYear
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近一年'**
+  String get featuresReportsHeatmapRollingYear;
+
+  /// Web path: features.reports.heatmap.yearOption
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年'**
+  String featuresReportsHeatmapYearOption(Object year);
+
+  /// Web path: features.reports.heatmap.expenseTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'消費熱力圖'**
+  String get featuresReportsHeatmapExpenseTitle;
+
+  /// Web path: features.reports.heatmap.incomeTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入熱力圖'**
+  String get featuresReportsHeatmapIncomeTitle;
+
+  /// Web path: features.reports.heatmap.summary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{days} 天有紀錄，合計 {total}'**
+  String featuresReportsHeatmapSummary(Object days, Object total);
+
+  /// Web path: features.reports.heatmap.maxDay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'單日最高 {amount}（{date}）'**
+  String featuresReportsHeatmapMaxDay(Object amount, Object date);
+
+  /// Web path: features.reports.heatmap.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'少'**
+  String get featuresReportsHeatmapLess;
+
+  /// Web path: features.reports.heatmap.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多'**
+  String get featuresReportsHeatmapMore;
+
+  /// Web path: features.reports.heatmap.noRecord
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有紀錄'**
+  String get featuresReportsHeatmapNoRecord;
+
+  /// Web path: features.reports.heatmap.cellLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date}：{amount}'**
+  String featuresReportsHeatmapCellLabel(Object date, Object amount);
+
+  /// Web path: features.reports.heatmap.chartLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{title}，{from} 至 {to}'**
+  String featuresReportsHeatmapChartLabel(Object title, Object from, Object to);
+
+  /// Web path: features.reports.heatmap.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。'**
+  String get featuresReportsHeatmapHint;
+
+  /// Web path: features.reports.heatmap.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'熱力圖載入失敗，請稍後再試。'**
+  String get featuresReportsHeatmapLoadFailed;
 
   /// Web path: nav.goals
   ///

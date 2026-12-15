@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiGet } from '@/lib/clientApi';
 import { Select } from '@/components/ui/Select';
@@ -90,6 +90,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   const pointerDownRef = useRef(false);
   const touchSelectedRef = useRef<string | null>(null);
   const activeDateRef = useRef<string | null>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   // 指標在圖外放開時也要清掉按下狀態。
   useEffect(() => {
     const release = () => { pointerDownRef.current = false; };
@@ -147,10 +148,10 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     if (!rect || !container) return null;
     const cellBox = rect.getBoundingClientRect();
     const box = container.getBoundingClientRect();
-    const center = cellBox.left - box.left + cellBox.width / 2;
-    // 讓提示框不要超出卡片左右邊界。
-    const edge = Math.min(110, box.width / 2);
-    return { x: Math.min(Math.max(center, edge), box.width - edge), y: cellBox.top - box.top };
+    const view = scrollRef.current?.getBoundingClientRect() ?? box;
+    // 格子已捲出可見範圍時不顯示提示框，免得它停在別的格子上方。
+    if (cellBox.right <= view.left || cellBox.left >= view.right) return null;
+    return { x: cellBox.left - box.left + cellBox.width / 2, y: cellBox.top - box.top };
   }, []);
 
   // 視窗縮放或轉向時圖會跟著縮放，重新對準提示框。
@@ -223,12 +224,11 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     else if (event.key === 'Home') next = model.from;
     else if (event.key === 'End') next = model.to;
     else if (event.key === 'Enter' || event.key === ' ') {
-      // 開啟目前提示框顯示的那一天（滑鼠停留或鍵盤選取皆同）。
-      const cell = cellsByDate.get(current);
-      if (cell) {
-        event.preventDefault();
-        openDay(cell);
-      }
+      // 只開啟目前提示框顯示的那一天；還沒選取時先選預設日期，不直接跳頁。
+      event.preventDefault();
+      const cell = activeDate ? cellsByDate.get(activeDate) : undefined;
+      if (cell) openDay(cell);
+      else selectDate(defaultDate(), true);
       return;
     } else {
       return;
@@ -263,6 +263,18 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   }
 
   const activeCell = activeDate ? cellsByDate.get(activeDate) : undefined;
+  const tooltipText = activeCell ? cellLabel(activeCell) : '';
+
+  // 依提示框實際寬度夾在卡片左右邊界內，長日期或大金額也不會超出。
+  useLayoutEffect(() => {
+    const tip = tooltipRef.current;
+    const container = containerRef.current;
+    if (!tip || !container || !tooltipPos) return;
+    const half = tip.offsetWidth / 2;
+    const width = container.clientWidth;
+    const x = half * 2 >= width ? width / 2 : Math.min(Math.max(tooltipPos.x, half), width - half);
+    tip.style.left = `${x}px`;
+  }, [tooltipPos, tooltipText]);
 
   const legendLevels: HeatmapLevel[] = [0, 1, 2, 3, 4];
   const legendTitle = (level: HeatmapLevel) => {
@@ -299,7 +311,8 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
           onKeyDown={onKeyDown}
           onFocus={onFocus}
           onBlur={() => {
-            lastKeyboardDateRef.current = null;
+            // 切到其他視窗時保留鍵盤位置，回來後從原本的日期繼續。
+            if (document.hasFocus()) lastKeyboardDateRef.current = null;
             clearSelection();
           }}
           onPointerDown={(event) => {
@@ -375,11 +388,12 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
 
         {activeCell && tooltipPos && (
           <div
+            ref={tooltipRef}
             role="presentation"
             className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-[#38282b] px-2.5 py-1.5 text-xs font-medium text-[#fffcf8] shadow-md tabular-nums dark:bg-[#2d2428]"
             style={{ left: tooltipPos.x, top: tooltipPos.y - 6 }}
           >
-            {cellLabel(activeCell)}
+            {tooltipText}
           </div>
         )}
         <span className="sr-only" aria-live="polite">{activeCell && announce ? cellLabel(activeCell) : ''}</span>
@@ -412,12 +426,35 @@ export interface ReportsHeatmapMeta {
   currency?: unknown;
 }
 
+interface HeatmapSeries {
+  /** 依顯示精度四捨五入後的每日金額，用來上色與顯示單日金額。 */
+  daily: Record<string, number>;
+  /** 伺服器算的合計與有紀錄的天數，與其他報表分頁一致，不受逐日四捨五入影響。 */
+  total: number | null;
+  activeDays: number;
+}
+
 interface HeatmapData {
   from: string;
   to: string;
   currency: string;
-  expense: Record<string, number>;
-  income: Record<string, number>;
+  expense: HeatmapSeries;
+  income: HeatmapSeries;
+}
+
+function toSeries(response: any, currency: string): HeatmapSeries {
+  const raw = response?.dailyMap || {};
+  const total = Number(response?.total);
+  return {
+    daily: roundForDisplay(raw, currency),
+    total: Number.isFinite(total) ? total : null,
+    activeDays: Object.values(raw).filter((value) => Number(value) > 0).length,
+  };
+}
+
+function seriesModel(series: HeatmapSeries, from: string, to: string): HeatmapModel {
+  const model = buildHeatmap(series.daily, from, to);
+  return { ...model, total: series.total ?? model.total, activeDays: series.activeDays };
 }
 
 export default function ReportsHeatmap({
@@ -475,8 +512,8 @@ export default function ReportsHeatmap({
         from: range.from,
         to: range.to,
         currency: baseCurrency,
-        expense: roundForDisplay(expense?.dailyMap, baseCurrency),
-        income: roundForDisplay(income?.dailyMap, baseCurrency),
+        expense: toSeries(expense, baseCurrency),
+        income: toSeries(income, baseCurrency),
       });
       setError(null);
       currenciesRef.current = expense?.availableCurrencies;
@@ -514,8 +551,8 @@ export default function ReportsHeatmap({
   // 只畫和目前範圍、幣別相符的資料；切換期間顯示載入中，而不是把舊資料畫在新範圍上。
   const current = data && data.from === range.from && data.to === range.to && data.currency === baseCurrency ? data : null;
   const models = useMemo(() => current && {
-    expense: buildHeatmap(current.expense, current.from, current.to),
-    income: buildHeatmap(current.income, current.from, current.to),
+    expense: seriesModel(current.expense, current.from, current.to),
+    income: seriesModel(current.income, current.from, current.to),
   }, [current]);
 
   const years = Array.from({ length: YEAR_OPTION_COUNT }, (_, index) => currentYear - index);

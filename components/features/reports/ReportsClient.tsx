@@ -214,6 +214,7 @@ export default function ReportsClient({
   useEffect(() => {
     if (!isHeatmap) return;
     reportRequestIdRef.current += 1;
+    setLoadError('');
     setReportData(null);
     setPreviousReportData(null);
     // 回到其他分頁時先顯示載入中，直到重新載入完成。

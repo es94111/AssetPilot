@@ -93,6 +93,11 @@ test('heatmap opens zero-value records with the keyboard and excludes uncounted 
   const chart = card.getByRole('group');
   await chart.press('Home');
   await expect(card.locator('[aria-live]')).toContainText('NT$ 0');
+  const nextDay = date.slice(0, -2) + '02';
+  await card.locator(`rect[data-date="${nextDay}"]`).hover();
+  await expect(card.locator('[aria-live]')).toContainText('沒有紀錄');
+  await card.locator(`rect[data-date="${date}"]`).hover();
+  await expect(card.locator('[aria-live]')).toContainText('NT$ 0');
   await chart.press('Enter');
   await expect(page).toHaveURL(/\/finance\/transactions\?/);
   expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({

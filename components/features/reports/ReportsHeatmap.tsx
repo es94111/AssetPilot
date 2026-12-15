@@ -201,7 +201,8 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
     }
     setActiveDate(date);
     setTooltipPos(measure(date));
-    setAnnounce(fromKeyboard);
+    // 鍵盤焦點仍在圖上時，滑鼠移入或移出也要朗讀 Enter 將開啟的日期。
+    setAnnounce(fromKeyboard || document.activeElement === scrollRef.current);
   }, [measure]);
 
   const clearSelection = useCallback(() => {

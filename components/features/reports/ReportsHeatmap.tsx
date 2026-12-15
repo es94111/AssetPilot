@@ -28,8 +28,9 @@ const LEFT_GUTTER = 30;
 const TOP_GUTTER = 18;
 const RIGHT_PADDING = 18;
 const YEAR_OPTION_COUNT = 5;
-// 和其他報表分頁一樣定期更新，但一年份的查詢較重，間隔放寬一些。
-const POLL_INTERVAL_MS = 30_000;
+// 定期更新；一年份的查詢較重，間隔比其他報表分頁長，剛載入過也不會因切回視窗再查一次。
+const POLL_INTERVAL_MS = 60_000;
+const FOCUS_REFRESH_MIN_MS = 15_000;
 // 深淺比例：顏色以主題的收入／支出色和底色混合，淺色與深色主題都會跟著 CSS 變數切換。
 const LEVEL_MIX: Record<Exclude<HeatmapLevel, 0>, number> = { 1: 28, 2: 50, 3: 74, 4: 100 };
 
@@ -429,12 +430,12 @@ export interface ReportsHeatmapMeta {
 interface HeatmapSeries {
   /** 依顯示精度四捨五入後的每日金額，用來上色與顯示單日金額。 */
   daily: Record<string, number>;
-  /** 伺服器算的合計與有紀錄的天數，與其他報表分頁一致，不受逐日四捨五入影響。 */
+  /** 伺服器算的合計，與其他報表分頁一致，不受逐日四捨五入影響。 */
   total: number | null;
-  activeDays: number;
 }
 
 interface HeatmapData {
+  rangeKey: string;
   from: string;
   to: string;
   currency: string;
@@ -448,13 +449,13 @@ function toSeries(response: any, currency: string): HeatmapSeries {
   return {
     daily: roundForDisplay(raw, currency),
     total: Number.isFinite(total) ? total : null,
-    activeDays: Object.values(raw).filter((value) => Number(value) > 0).length,
   };
 }
 
 function seriesModel(series: HeatmapSeries, from: string, to: string): HeatmapModel {
   const model = buildHeatmap(series.daily, from, to);
-  return { ...model, total: series.total ?? model.total, activeDays: series.activeDays };
+  // 天數跟著有顏色的格子算，合計則用伺服器的總額。
+  return { ...model, total: series.total ?? model.total };
 }
 
 export default function ReportsHeatmap({
@@ -482,6 +483,8 @@ export default function ReportsHeatmap({
   const requestIdRef = useRef(0);
   const loadingRef = useRef(false);
   const currenciesRef = useRef<string[] | undefined>(undefined);
+  const lastLoadAtRef = useRef(0);
+  const lastLoadKeyRef = useRef('');
   const onMetaRef = useRef(onMeta);
   useEffect(() => { onMetaRef.current = onMeta; }, [onMeta]);
   // 離開熱力圖時清掉匯率資訊，並讓還沒回來的請求失效，避免之後又寫回舊幣別的資料。
@@ -508,7 +511,9 @@ export default function ReportsHeatmap({
         apiGet(`/api/reports?type=income&${query}`),
       ]);
       if (requestId !== requestIdRef.current) return;
+      lastLoadAtRef.current = Date.now();
       setData({
+        rangeKey,
         from: range.from,
         to: range.to,
         currency: baseCurrency,
@@ -527,20 +532,27 @@ export default function ReportsHeatmap({
     } finally {
       if (requestId === requestIdRef.current) loadingRef.current = false;
     }
-  }, [range.from, range.to, baseCurrency]);
-
-  useEffect(() => { void load(); }, [load]);
+  }, [rangeKey, range.from, range.to, baseCurrency]);
 
   useEffect(() => {
-    function refreshVisible() {
+    // 只有「今天」往後推（跨日）時在背景更新，舊圖留在畫面上；換範圍或幣別才顯示載入中。
+    const key = `${rangeKey}|${baseCurrency}`;
+    const silent = lastLoadKeyRef.current === key;
+    lastLoadKeyRef.current = key;
+    void load({ silent });
+  }, [load, rangeKey, baseCurrency]);
+
+  useEffect(() => {
+    function refreshVisible(event?: Event) {
       if (document.visibilityState !== 'visible') return;
+      if (event && Date.now() - lastLoadAtRef.current < FOCUS_REFRESH_MIN_MS) return;
       // 頁面放到隔天再回來時，最近一年的範圍也要跟著往後推。
       refreshToday();
       void load({ silent: true });
     }
     window.addEventListener('focus', refreshVisible);
     document.addEventListener('visibilitychange', refreshVisible);
-    const timer = window.setInterval(refreshVisible, POLL_INTERVAL_MS);
+    const timer = window.setInterval(() => refreshVisible(), POLL_INTERVAL_MS);
     return () => {
       window.removeEventListener('focus', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
@@ -548,8 +560,8 @@ export default function ReportsHeatmap({
     };
   }, [load, refreshToday]);
 
-  // 只畫和目前範圍、幣別相符的資料；切換期間顯示載入中，而不是把舊資料畫在新範圍上。
-  const current = data && data.from === range.from && data.to === range.to && data.currency === baseCurrency ? data : null;
+  // 只畫和目前選擇、幣別相符的資料（以資料自己的日期範圍繪製）；換範圍或幣別期間顯示載入中。
+  const current = data && data.rangeKey === rangeKey && data.currency === baseCurrency ? data : null;
   const models = useMemo(() => current && {
     expense: seriesModel(current.expense, current.from, current.to),
     income: seriesModel(current.income, current.from, current.to),

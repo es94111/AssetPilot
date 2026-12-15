@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatReportMoney } from '@/lib/reportCurrency';
+import { todayInTimezone } from '@/lib/savingsGoal';
 import {
   addDays,
   buildHeatmap,
@@ -29,11 +30,6 @@ const RIGHT_PADDING = 18;
 const YEAR_OPTION_COUNT = 5;
 // 深淺比例：顏色以主題的收入／支出色和底色混合，淺色與深色主題都會跟著 CSS 變數切換。
 const LEVEL_MIX: Record<Exclude<HeatmapLevel, 0>, number> = { 1: 28, 2: 50, 3: 74, 4: 100 };
-
-function todayLocalIso() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
 
 function levelFill(type: HeatmapType, level: HeatmapLevel) {
   if (level === 0) return 'var(--surface-subtle)';
@@ -70,8 +66,12 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<string, SVGRectElement>());
-  const [active, setActive] = useState<{ cell: HeatmapCell; x: number; y: number } | null>(null);
-  const [keyboardDate, setKeyboardDate] = useState<string | null>(null);
+  // 只記日期，顯示時再從最新的 model 取格子，資料靜默更新後提示框也會跟著更新。
+  const [activeDate, setActiveDate] = useState<string | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const [announce, setAnnounce] = useState(false);
+  const lastKeyboardDateRef = useRef<string | null>(null);
+  const pointerFocusRef = useRef(false);
 
   const money = useCallback((amount: number) => formatReportMoney(amount, currency, tag), [currency, tag]);
   const dateFormatter = useMemo(
@@ -102,35 +102,62 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   const Icon = type === 'expense' ? KawaiiExpenseBerryIcon : KawaiiIncomeLeafIcon;
 
   // 最新的日期在右側；窄螢幕預設捲到最右邊，和 GitHub 一樣先看到最近的紀錄。
+  // 換範圍時也清掉選取，避免沿用另一個範圍的日期。
   useEffect(() => {
     const node = scrollRef.current;
     if (node) node.scrollLeft = node.scrollWidth;
+    setActiveDate(null);
+    setTooltipPos(null);
+    lastKeyboardDateRef.current = null;
   }, [model.from, model.to]);
 
-  const showCell = useCallback((cell: HeatmapCell) => {
-    const rect = cellRefs.current.get(cell.date);
+  const measure = useCallback((date: string) => {
+    const rect = cellRefs.current.get(date);
     const container = containerRef.current;
-    if (!rect || !container) return;
+    if (!rect || !container) return null;
     const cellBox = rect.getBoundingClientRect();
     const box = container.getBoundingClientRect();
     const center = cellBox.left - box.left + cellBox.width / 2;
     // 讓提示框不要超出卡片左右邊界。
     const edge = Math.min(110, box.width / 2);
-    setActive({ cell, x: Math.min(Math.max(center, edge), box.width - edge), y: cellBox.top - box.top });
+    return { x: Math.min(Math.max(center, edge), box.width - edge), y: cellBox.top - box.top };
   }, []);
 
-  function openDay(cell: HeatmapCell) {
-    if (cell.amount > 0) router.push(transactionsHref(type, cell.date));
+  const selectDate = useCallback((date: string, fromKeyboard: boolean) => {
+    if (fromKeyboard) {
+      // 先捲動再量位置，提示框才會對準捲動後的格子。
+      cellRefs.current.get(date)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      lastKeyboardDateRef.current = date;
+    }
+    setActiveDate(date);
+    setTooltipPos(measure(date));
+    setAnnounce(fromKeyboard);
+  }, [measure]);
+
+  const clearSelection = useCallback(() => {
+    setActiveDate(null);
+    setTooltipPos(null);
+    setAnnounce(false);
+  }, []);
+
+  function defaultDate() {
+    const last = lastKeyboardDateRef.current;
+    return last && cellsByDate.has(last) ? last : (model.maxDate || model.to);
+  }
+
+  function openDay(cell: HeatmapCell | undefined) {
+    if (cell && cell.amount > 0) router.push(transactionsHref(type, cell.date));
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const current = keyboardDate && cellsByDate.has(keyboardDate) ? keyboardDate : (model.maxDate || model.to);
+    const current = activeDate && cellsByDate.has(activeDate) ? activeDate : defaultDate();
     const moves: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
     let next: string | null = null;
     if (event.key in moves) next = addDays(current, moves[event.key]);
     else if (event.key === 'Home') next = model.from;
     else if (event.key === 'End') next = model.to;
     else if (event.key === 'Enter' || event.key === ' ') {
+      // 開啟目前提示框顯示的那一天（滑鼠停留或鍵盤選取皆同）。
       const cell = cellsByDate.get(current);
       if (cell) {
         event.preventDefault();
@@ -141,20 +168,31 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
       return;
     }
     event.preventDefault();
-    const cell = next ? cellsByDate.get(next) : undefined;
-    if (!cell) return;
-    setKeyboardDate(cell.date);
-    showCell(cell);
-    cellRefs.current.get(cell.date)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (next && cellsByDate.has(next)) selectDate(next, true);
   }
 
   function onFocus() {
-    const date = keyboardDate && cellsByDate.has(keyboardDate) ? keyboardDate : (model.maxDate || model.to);
-    const cell = cellsByDate.get(date);
-    if (!cell) return;
-    setKeyboardDate(cell.date);
-    showCell(cell);
+    // 滑鼠點格子也會讓外框取得焦點，這時保留點到的格子，不要跳到預設日期。
+    if (pointerFocusRef.current) {
+      pointerFocusRef.current = false;
+      return;
+    }
+    selectDate(defaultDate(), true);
   }
+
+  function onScroll() {
+    if (activeDate) setTooltipPos(measure(activeDate));
+  }
+
+  function onMouseLeave() {
+    if (document.activeElement === scrollRef.current && lastKeyboardDateRef.current && cellsByDate.has(lastKeyboardDateRef.current)) {
+      selectDate(lastKeyboardDateRef.current, false);
+    } else {
+      clearSelection();
+    }
+  }
+
+  const activeCell = activeDate ? cellsByDate.get(activeDate) : undefined;
 
   const legendLevels: HeatmapLevel[] = [0, 1, 2, 3, 4];
   const legendTitle = (level: HeatmapLevel) => {
@@ -190,7 +228,9 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
           aria-describedby={hintId}
           onKeyDown={onKeyDown}
           onFocus={onFocus}
-          onBlur={() => setActive(null)}
+          onBlur={clearSelection}
+          onPointerDown={() => { pointerFocusRef.current = true; }}
+          onScroll={onScroll}
           className="overflow-x-auto rounded-xl pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
           <svg
@@ -199,7 +239,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
             style={{ minWidth: width, maxWidth: width * 1.45 }}
             className="block h-auto"
             aria-hidden="true"
-            onMouseLeave={() => setActive(null)}
+            onMouseLeave={onMouseLeave}
           >
             {model.monthLabels.map((label) => (
               <text
@@ -226,7 +266,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
             ))}
             {model.weeks.map((week, weekIndex) => week.map((cell) => {
               if (!cell.inRange) return null;
-              const selected = active?.cell.date === cell.date;
+              const selected = activeDate === cell.date;
               return (
                 <rect
                   key={cell.date}
@@ -243,24 +283,27 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
                   stroke={selected ? 'var(--text)' : cell.level === 0 ? 'color-mix(in srgb, var(--border) 80%, transparent)' : 'none'}
                   strokeWidth={selected ? 1.5 : 1}
                   style={{ cursor: cell.amount > 0 ? 'pointer' : 'default' }}
-                  onMouseEnter={() => showCell(cell)}
-                  onClick={() => openDay(cell)}
+                  onMouseEnter={() => selectDate(cell.date, false)}
+                  onClick={() => {
+                    selectDate(cell.date, false);
+                    openDay(cell);
+                  }}
                 />
               );
             }))}
           </svg>
         </div>
 
-        {active && (
+        {activeCell && tooltipPos && (
           <div
             role="presentation"
             className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-[#38282b] px-2.5 py-1.5 text-xs font-medium text-[#fffcf8] shadow-md tabular-nums dark:bg-[#2d2428]"
-            style={{ left: active.x, top: active.y - 6 }}
+            style={{ left: tooltipPos.x, top: tooltipPos.y - 6 }}
           >
-            {cellLabel(active.cell)}
+            {cellLabel(activeCell)}
           </div>
         )}
-        <span className="sr-only" aria-live="polite">{active && keyboardDate === active.cell.date ? cellLabel(active.cell) : ''}</span>
+        <span className="sr-only" aria-live="polite">{activeCell && announce ? cellLabel(activeCell) : ''}</span>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
@@ -285,29 +328,65 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   );
 }
 
-export default function ReportsHeatmap({ baseCurrency }: { baseCurrency: string }) {
+export interface ReportsHeatmapMeta {
+  availableCurrencies?: string[];
+  currency?: unknown;
+}
+
+interface HeatmapData {
+  from: string;
+  to: string;
+  currency: string;
+  expense: Record<string, number>;
+  income: Record<string, number>;
+}
+
+export default function ReportsHeatmap({
+  baseCurrency,
+  userTimezone,
+  onMeta,
+}: {
+  baseCurrency: string;
+  /** 與伺服器彙總相同的時區（帳本／使用者設定），決定「今天」是哪一天。 */
+  userTimezone: string;
+  onMeta?: (meta: ReportsHeatmapMeta) => void;
+}) {
   const { t } = useT();
-  const today = todayLocalIso();
+  const today = todayInTimezone(userTimezone);
   const currentYear = Number(today.slice(0, 4));
   const [rangeKey, setRangeKey] = useState('rolling');
-  const [data, setData] = useState<{ expense: Record<string, number>; income: Record<string, number> } | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<HeatmapData | null>(null);
   const [error, setError] = useState('');
   const requestIdRef = useRef(0);
+  const loadingRef = useRef(false);
+  const onMetaRef = useRef(onMeta);
+  useEffect(() => { onMetaRef.current = onMeta; }, [onMeta]);
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
 
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
+    // 使用者觸發的載入還沒回來時，不讓背景更新蓋掉它（否則錯誤會被吞掉）。
+    if (opts.silent && loadingRef.current) return;
     const requestId = ++requestIdRef.current;
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
-    if (!opts.silent) setLoading(true);
+    if (!opts.silent) {
+      loadingRef.current = true;
+      setError('');
+    }
     try {
       const [expense, income] = await Promise.all([
         apiGet(`/api/reports?type=expense&${query}`),
         apiGet(`/api/reports?type=income&${query}`),
       ]);
       if (requestId !== requestIdRef.current) return;
-      setData({ expense: expense?.dailyMap || {}, income: income?.dailyMap || {} });
+      setData({
+        from: range.from,
+        to: range.to,
+        currency: baseCurrency,
+        expense: expense?.dailyMap || {},
+        income: income?.dailyMap || {},
+      });
       setError('');
+      onMetaRef.current?.({ availableCurrencies: expense?.availableCurrencies, currency: expense?.currency });
     } catch (e: any) {
       if (requestId !== requestIdRef.current) return;
       if (!opts.silent) {
@@ -315,7 +394,7 @@ export default function ReportsHeatmap({ baseCurrency }: { baseCurrency: string 
         setData(null);
       }
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (requestId === requestIdRef.current) loadingRef.current = false;
     }
   }, [range.from, range.to, baseCurrency]);
 
@@ -333,10 +412,12 @@ export default function ReportsHeatmap({ baseCurrency }: { baseCurrency: string 
     };
   }, [load]);
 
-  const models = useMemo(() => data && {
-    expense: buildHeatmap(data.expense, range.from, range.to),
-    income: buildHeatmap(data.income, range.from, range.to),
-  }, [data, range.from, range.to]);
+  // 只畫和目前範圍、幣別相符的資料；切換期間顯示載入中，而不是把舊資料畫在新範圍上。
+  const current = data && data.from === range.from && data.to === range.to && data.currency === baseCurrency ? data : null;
+  const models = useMemo(() => current && {
+    expense: buildHeatmap(current.expense, current.from, current.to),
+    income: buildHeatmap(current.income, current.from, current.to),
+  }, [current]);
 
   const rangeOptions = [
     { label: t('features.reports.heatmap.rollingYear'), value: 'rolling' },
@@ -355,18 +436,19 @@ export default function ReportsHeatmap({ baseCurrency }: { baseCurrency: string 
         label={t('features.reports.heatmap.rangeLabel')}
         className="w-40"
       />
-      {error && <p role="alert" className="text-sm text-[var(--expense)]">{error}</p>}
-      {loading && !models ? (
-        <div className="kawaii-sticker space-y-3 p-6" aria-busy="true">
-          <div className="ui-skeleton h-40 w-full" />
-          <div className="ui-skeleton h-40 w-full" />
-        </div>
+      {error ? (
+        <p role="alert" className="text-sm text-[var(--expense)]">{error}</p>
       ) : models ? (
         <>
           <HeatmapCard type="expense" model={models.expense} currency={baseCurrency} />
           <HeatmapCard type="income" model={models.income} currency={baseCurrency} />
         </>
-      ) : null}
+      ) : (
+        <div className="kawaii-sticker space-y-3 p-6" aria-busy="true">
+          <div className="ui-skeleton h-40 w-full" />
+          <div className="ui-skeleton h-40 w-full" />
+        </div>
+      )}
     </div>
   );
 }

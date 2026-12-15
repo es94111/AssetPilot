@@ -8,7 +8,7 @@ import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { apiGet, getActiveLedgerHeaders } from '@/lib/clientApi';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import ReportsHeatmap from '@/components/features/reports/ReportsHeatmap';
+import ReportsHeatmap, { type ReportsHeatmapMeta } from '@/components/features/reports/ReportsHeatmap';
 import Chart from 'chart.js/auto';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useT } from '@/components/i18n/I18nProvider';
@@ -136,7 +136,7 @@ function categoryRowKey(row: any) {
   ].join('|');
 }
 
-export default function ReportsClient(_props: { user?: any } = {}) {
+export default function ReportsClient({ userTimezone = 'Asia/Taipei' }: { user?: any; userTimezone?: string } = {}) {
   const { t, locale } = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -157,6 +157,9 @@ export default function ReportsClient(_props: { user?: any } = {}) {
   const [exporting, setExporting] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null);
+  const [heatmapMeta, setHeatmapMeta] = useState<ReportsHeatmapMeta | null>(null);
+  // 熱力圖分頁自己載入資料；這時不載入、也不輪詢看不到的分類／每日報表。
+  const isHeatmap = activeTab === 'heatmap';
   const chartRef = useRef<HTMLCanvasElement>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
   const reportRequestIdRef = useRef(0);
@@ -199,7 +202,9 @@ export default function ReportsClient(_props: { user?: any } = {}) {
     }
   }, [period, customFrom, customTo, type, baseCurrency]);
 
-  useEffect(() => { fetchReport(); }, [fetchReport]);
+  useEffect(() => {
+    if (!isHeatmap) void fetchReport();
+  }, [fetchReport, isHeatmap]);
 
   useEffect(() => {
     const nextTab = searchParams.get('tab');
@@ -233,6 +238,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
   }, [activeTab, period, type, customFrom, customTo, baseCurrency, currentQuery, pathname, router]);
 
   useEffect(() => {
+    if (isHeatmap) return;
     function refreshVisibleReport() {
       if (document.visibilityState === 'visible') void fetchReport();
     }
@@ -243,14 +249,15 @@ export default function ReportsClient(_props: { user?: any } = {}) {
       window.removeEventListener('focus', refreshVisibleReport);
       document.removeEventListener('visibilitychange', refreshVisibleReport);
     };
-  }, [fetchReport]);
+  }, [fetchReport, isHeatmap]);
 
   useEffect(() => {
+    if (isHeatmap) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void fetchReport({ silent: true });
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [fetchReport]);
+  }, [fetchReport, isHeatmap]);
 
   const catRows = useMemo(() => Array.isArray(reportData?.categoryBreakdown)
     ? reportData.categoryBreakdown.filter((row: any) => Number(row.total) > 0).sort((a: any, b: any) => Number(b.total) - Number(a.total))
@@ -406,10 +413,11 @@ export default function ReportsClient(_props: { user?: any } = {}) {
   const selectedRow = selectedCategoryKey ? catRows.find((row: any) => categoryRowKey(row) === selectedCategoryKey) : null;
   const expenseGroups = useMemo(() => groupCategoryRows(catRows, t('features.common.uncategorized')), [catRows, t]);
 
-  const rateInfo = reportData?.currency || null;
+  const currencyMeta = isHeatmap ? heatmapMeta : reportData;
+  const rateInfo = (currencyMeta?.currency as any) || null;
   const baseCurrencyOptions = useMemo(
-    () => reportBaseCurrencyOptions(reportData?.availableCurrencies, baseCurrency),
-    [reportData, baseCurrency],
+    () => reportBaseCurrencyOptions(currencyMeta?.availableCurrencies, baseCurrency),
+    [currencyMeta, baseCurrency],
   );
   const rateSourceText = useMemo(() => {
     const key = reportRateSourceLabelKey(rateInfo?.source);
@@ -511,7 +519,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
         })}
       </div>
 
-      {activeTab !== 'heatmap' && (
+      {!isHeatmap && (
       <div className="flex flex-wrap items-start gap-3">
         <Select options={[
           { label: t('features.reports.periods.thisMonth'), value: 'thisMonth' },
@@ -540,7 +548,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           label={t('features.reports.baseCurrencyLabel')}
           className="w-32"
         />
-        {activeTab !== 'heatmap' && (
+        {!isHeatmap && (
         <div className="flex items-end pb-1">
           <button
             type="button"
@@ -561,12 +569,12 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           {t('features.reports.rateSource', { source: rateSourceText, time: rateTimeText })}
         </p>
       )}
-      {loadError && (
+      {loadError && !isHeatmap && (
         <p role="alert" className="text-sm text-[var(--expense)]">{loadError}</p>
       )}
 
-      {activeTab === 'heatmap' ? (
-        <ReportsHeatmap baseCurrency={baseCurrency} />
+      {isHeatmap ? (
+        <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} onMeta={setHeatmapMeta} />
       ) : (
       <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

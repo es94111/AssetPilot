@@ -997,7 +997,8 @@ export const zhTW = {
         noRecord: "沒有紀錄",
         cellLabel: "{date}：{amount}",
         chartLabel: "{title}，{from} 至 {to}",
-        hint: "顏色越濃代表當天金額越高。點格子或用方向鍵選日期，按 Enter 可查看當天交易。",
+        hint: "顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。",
+        loadFailed: "熱力圖載入失敗，請稍後再試。",
       },
     },
     recurring: {

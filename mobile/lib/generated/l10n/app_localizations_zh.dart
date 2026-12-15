@@ -5936,7 +5936,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresReportsHeatmapHint =>
-      '顏色越濃代表當天金額越高。點格子或用方向鍵選日期，按 Enter 可查看當天交易。';
+      '顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。';
+
+  @override
+  String get featuresReportsHeatmapLoadFailed => '熱力圖載入失敗，請稍後再試。';
 
   @override
   String get navGoals => '目標儲蓄';
@@ -13215,7 +13218,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresReportsHeatmapHint =>
-      '顏色越濃代表當天金額越高。點格子或用方向鍵選日期，按 Enter 可查看當天交易。';
+      '顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。';
+
+  @override
+  String get featuresReportsHeatmapLoadFailed => '熱力圖載入失敗，請稍後再試。';
 
   @override
   String get navGoals => '目標儲蓄';

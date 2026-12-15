@@ -72,6 +72,11 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   const [announce, setAnnounce] = useState(false);
   const lastKeyboardDateRef = useRef<string | null>(null);
   const pointerFocusRef = useRef(false);
+  // 觸控沒有滑鼠停留，第一下只選取格子讓金額看得到，同一格再點一下才開啟交易明細。
+  const pointerTypeRef = useRef('mouse');
+  const touchSelectedRef = useRef<string | null>(null);
+  const activeDateRef = useRef<string | null>(null);
+  useEffect(() => { activeDateRef.current = activeDate; }, [activeDate]);
 
   const money = useCallback((amount: number) => formatReportMoney(amount, currency, tag), [currency, tag]);
   const dateFormatter = useMemo(
@@ -109,6 +114,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     setActiveDate(null);
     setTooltipPos(null);
     lastKeyboardDateRef.current = null;
+    touchSelectedRef.current = null;
   }, [model.from, model.to]);
 
   const measure = useCallback((date: string) => {
@@ -122,6 +128,18 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     const edge = Math.min(110, box.width / 2);
     return { x: Math.min(Math.max(center, edge), box.width - edge), y: cellBox.top - box.top };
   }, []);
+
+  // 視窗縮放或轉向時圖會跟著縮放，重新對準提示框。
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      const date = activeDateRef.current;
+      if (date) setTooltipPos(measure(date));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [measure]);
 
   const selectDate = useCallback((date: string, fromKeyboard: boolean) => {
     if (fromKeyboard) {
@@ -138,6 +156,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     setActiveDate(null);
     setTooltipPos(null);
     setAnnounce(false);
+    touchSelectedRef.current = null;
   }, []);
 
   function defaultDate() {
@@ -145,8 +164,23 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     return last && cellsByDate.has(last) ? last : (model.maxDate || model.to);
   }
 
-  function openDay(cell: HeatmapCell | undefined) {
-    if (cell && cell.amount > 0) router.push(transactionsHref(type, cell.date));
+  function openDay(cell: HeatmapCell | undefined, newTab = false) {
+    if (!cell || cell.amount <= 0) return;
+    const href = transactionsHref(type, cell.date);
+    if (newTab) window.open(href, '_blank', 'noopener');
+    else router.push(href);
+  }
+
+  function onCellClick(event: React.MouseEvent<SVGRectElement>, cell: HeatmapCell) {
+    if (pointerTypeRef.current !== 'mouse') {
+      const secondTap = touchSelectedRef.current === cell.date;
+      touchSelectedRef.current = cell.date;
+      selectDate(cell.date, false);
+      if (secondTap) openDay(cell);
+      return;
+    }
+    selectDate(cell.date, false);
+    openDay(cell, event.metaKey || event.ctrlKey || event.shiftKey);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -228,8 +262,15 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
           aria-describedby={hintId}
           onKeyDown={onKeyDown}
           onFocus={onFocus}
-          onBlur={clearSelection}
-          onPointerDown={() => { pointerFocusRef.current = true; }}
+          onBlur={() => {
+            pointerFocusRef.current = false;
+            clearSelection();
+          }}
+          onPointerDown={(event) => {
+            pointerTypeRef.current = event.pointerType || 'mouse';
+            // 已經有焦點時按下不會再觸發 focus，不能留下旗標，否則下次用鍵盤進來會被略過。
+            if (document.activeElement !== scrollRef.current) pointerFocusRef.current = true;
+          }}
           onScroll={onScroll}
           className="overflow-x-auto rounded-xl pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
@@ -284,9 +325,9 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
                   strokeWidth={selected ? 1.5 : 1}
                   style={{ cursor: cell.amount > 0 ? 'pointer' : 'default' }}
                   onMouseEnter={() => selectDate(cell.date, false)}
-                  onClick={() => {
-                    selectDate(cell.date, false);
-                    openDay(cell);
+                  onClick={(event) => onCellClick(event, cell)}
+                  onAuxClick={(event) => {
+                    if (event.button === 1) openDay(cell, true);
                   }}
                 />
               );
@@ -349,18 +390,21 @@ export default function ReportsHeatmap({
   baseCurrency: string;
   /** 與伺服器彙總相同的時區（帳本／使用者設定），決定「今天」是哪一天。 */
   userTimezone: string;
-  onMeta?: (meta: ReportsHeatmapMeta) => void;
+  onMeta?: (meta: ReportsHeatmapMeta | null) => void;
 }) {
   const { t } = useT();
   const today = todayInTimezone(userTimezone);
   const currentYear = Number(today.slice(0, 4));
   const [rangeKey, setRangeKey] = useState('rolling');
   const [data, setData] = useState<HeatmapData | null>(null);
-  const [error, setError] = useState('');
+  // null 表示沒有錯誤；空字串代表失敗但沒有訊息，顯示通用的失敗文字。
+  const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
   const loadingRef = useRef(false);
   const onMetaRef = useRef(onMeta);
   useEffect(() => { onMetaRef.current = onMeta; }, [onMeta]);
+  // 離開熱力圖時清掉匯率資訊，避免其他地方沿用舊幣別的來源與時間。
+  useEffect(() => () => onMetaRef.current?.(null), []);
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
 
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
@@ -370,7 +414,9 @@ export default function ReportsHeatmap({
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
     if (!opts.silent) {
       loadingRef.current = true;
-      setError('');
+      setError(null);
+      // 新的幣別或範圍還沒載好前，不顯示上一次的匯率來源。
+      onMetaRef.current?.(null);
     }
     try {
       const [expense, income] = await Promise.all([
@@ -385,7 +431,7 @@ export default function ReportsHeatmap({
         expense: expense?.dailyMap || {},
         income: income?.dailyMap || {},
       });
-      setError('');
+      setError(null);
       onMetaRef.current?.({ availableCurrencies: expense?.availableCurrencies, currency: expense?.currency });
     } catch (e: any) {
       if (requestId !== requestIdRef.current) return;
@@ -436,8 +482,8 @@ export default function ReportsHeatmap({
         label={t('features.reports.heatmap.rangeLabel')}
         className="w-40"
       />
-      {error ? (
-        <p role="alert" className="text-sm text-[var(--expense)]">{error}</p>
+      {error !== null ? (
+        <p role="alert" className="text-sm text-[var(--expense)]">{error || t('features.reports.heatmap.loadFailed')}</p>
       ) : models ? (
         <>
           <HeatmapCard type="expense" model={models.expense} currency={baseCurrency} />

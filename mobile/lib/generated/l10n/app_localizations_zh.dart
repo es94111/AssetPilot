@@ -1398,6 +1398,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresReportsTabsDaily => '每日消費';
 
   @override
+  String get featuresReportsTabsHeatmap => '收支熱力圖';
+
+  @override
   String get featuresReportsPeriodsThisMonth => '本月';
 
   @override
@@ -5880,6 +5883,60 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresReportsRateTimestampUnavailable => '未提供時間戳（系統預設匯率）';
+
+  @override
+  String get featuresReportsHeatmapRangeLabel => '顯示範圍';
+
+  @override
+  String get featuresReportsHeatmapRollingYear => '最近一年';
+
+  @override
+  String featuresReportsHeatmapYearOption(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String get featuresReportsHeatmapExpenseTitle => '消費熱力圖';
+
+  @override
+  String get featuresReportsHeatmapIncomeTitle => '收入熱力圖';
+
+  @override
+  String featuresReportsHeatmapSummary(Object days, Object total) {
+    return '$days 天有紀錄，合計 $total';
+  }
+
+  @override
+  String featuresReportsHeatmapMaxDay(Object amount, Object date) {
+    return '單日最高 $amount（$date）';
+  }
+
+  @override
+  String get featuresReportsHeatmapLess => '少';
+
+  @override
+  String get featuresReportsHeatmapMore => '多';
+
+  @override
+  String get featuresReportsHeatmapNoRecord => '沒有紀錄';
+
+  @override
+  String featuresReportsHeatmapCellLabel(Object date, Object amount) {
+    return '$date：$amount';
+  }
+
+  @override
+  String featuresReportsHeatmapChartLabel(
+    Object title,
+    Object from,
+    Object to,
+  ) {
+    return '$title，$from 至 $to';
+  }
+
+  @override
+  String get featuresReportsHeatmapHint =>
+      '顏色越濃代表當天金額越高。點格子或用方向鍵選日期，按 Enter 可查看當天交易。';
 
   @override
   String get navGoals => '目標儲蓄';
@@ -8620,6 +8677,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresReportsTabsDaily => '每日消費';
 
   @override
+  String get featuresReportsTabsHeatmap => '收支熱力圖';
+
+  @override
   String get featuresReportsPeriodsThisMonth => '本月';
 
   @override
@@ -13102,6 +13162,60 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresReportsRateTimestampUnavailable => '未提供時間戳（系統預設匯率）';
+
+  @override
+  String get featuresReportsHeatmapRangeLabel => '顯示範圍';
+
+  @override
+  String get featuresReportsHeatmapRollingYear => '最近一年';
+
+  @override
+  String featuresReportsHeatmapYearOption(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String get featuresReportsHeatmapExpenseTitle => '消費熱力圖';
+
+  @override
+  String get featuresReportsHeatmapIncomeTitle => '收入熱力圖';
+
+  @override
+  String featuresReportsHeatmapSummary(Object days, Object total) {
+    return '$days 天有紀錄，合計 $total';
+  }
+
+  @override
+  String featuresReportsHeatmapMaxDay(Object amount, Object date) {
+    return '單日最高 $amount（$date）';
+  }
+
+  @override
+  String get featuresReportsHeatmapLess => '少';
+
+  @override
+  String get featuresReportsHeatmapMore => '多';
+
+  @override
+  String get featuresReportsHeatmapNoRecord => '沒有紀錄';
+
+  @override
+  String featuresReportsHeatmapCellLabel(Object date, Object amount) {
+    return '$date：$amount';
+  }
+
+  @override
+  String featuresReportsHeatmapChartLabel(
+    Object title,
+    Object from,
+    Object to,
+  ) {
+    return '$title，$from 至 $to';
+  }
+
+  @override
+  String get featuresReportsHeatmapHint =>
+      '顏色越濃代表當天金額越高。點格子或用方向鍵選日期，按 Enter 可查看當天交易。';
 
   @override
   String get navGoals => '目標儲蓄';

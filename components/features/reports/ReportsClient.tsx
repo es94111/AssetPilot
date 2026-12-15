@@ -8,6 +8,7 @@ import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { apiGet, getActiveLedgerHeaders } from '@/lib/clientApi';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import ReportsHeatmap from '@/components/features/reports/ReportsHeatmap';
 import Chart from 'chart.js/auto';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useT } from '@/components/i18n/I18nProvider';
@@ -25,6 +26,7 @@ import {
   KawaiiCategoryIcon,
   KawaiiEmptyState,
   KawaiiExportTrayIcon,
+  KawaiiGridBentoIcon,
   KawaiiReportPieIcon,
   KawaiiSparkleIcon,
   KawaiiTrendUpIcon,
@@ -119,6 +121,12 @@ function compareText(current: number, previous: number, currency: string, locale
   return t('features.reports.compareWithRate', { delta: formattedDelta, rate: `${sign}${rate}` });
 }
 
+type ReportTab = 'category' | 'trend' | 'daily' | 'heatmap';
+
+function normalizeReportTab(value: string | null): ReportTab {
+  return value === 'trend' || value === 'daily' || value === 'heatmap' ? value : 'category';
+}
+
 function categoryRowKey(row: any) {
   return [
     row?.parentId || '',
@@ -137,7 +145,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
   const initialTab = searchParams.get('tab');
   const initialPeriod = searchParams.get('period');
   const initialType = searchParams.get('type');
-  const [activeTab, setActiveTab] = useState<'category' | 'trend' | 'daily'>(initialTab === 'trend' || initialTab === 'daily' ? initialTab : 'category');
+  const [activeTab, setActiveTab] = useState<ReportTab>(normalizeReportTab(initialTab));
   const [period, setPeriod] = useState(initialPeriod || 'thisMonth');
   const [type, setType] = useState(initialType === 'income' ? 'income' : 'expense');
   const [customFrom, setCustomFrom] = useState(searchParams.get('from') || '');
@@ -200,7 +208,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
     const nextFrom = searchParams.get('from') || '';
     const nextTo = searchParams.get('to') || '';
     const nextBaseCurrency = resolveReportBaseCurrency(searchParams.get('baseCurrency')) || REPORT_BASE_CURRENCY_DEFAULT;
-    const normalizedTab = nextTab === 'trend' || nextTab === 'daily' ? nextTab : 'category';
+    const normalizedTab = normalizeReportTab(nextTab);
     if (normalizedTab !== activeTab) setActiveTab(normalizedTab);
     if (nextPeriod !== period) setPeriod(nextPeriod);
     if (nextType !== type) setType(nextType);
@@ -466,6 +474,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
     { id: 'category' as const, Icon: KawaiiReportPieIcon },
     { id: 'trend' as const, Icon: KawaiiTrendUpIcon },
     { id: 'daily' as const, Icon: KawaiiCalendarSakuraIcon },
+    { id: 'heatmap' as const, Icon: KawaiiGridBentoIcon },
   ];
 
   return (
@@ -502,6 +511,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
         })}
       </div>
 
+      {activeTab !== 'heatmap' && (
       <div className="flex flex-wrap items-start gap-3">
         <Select options={[
           { label: t('features.reports.periods.thisMonth'), value: 'thisMonth' },
@@ -519,6 +529,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
         )}
         <Select options={[{ label: t('features.common.expense'), value: 'expense' }, { label: t('features.common.income'), value: 'income' }]} value={type} onChange={(e) => setType(e.target.value)} label={t('features.common.type')} className="w-32" />
       </div>
+      )}
 
       <Disclosure title={t('ux.reportOptions')} className="max-w-xl">
         <div className="flex flex-wrap items-end gap-3">
@@ -529,6 +540,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
           label={t('features.reports.baseCurrencyLabel')}
           className="w-32"
         />
+        {activeTab !== 'heatmap' && (
         <div className="flex items-end pb-1">
           <button
             type="button"
@@ -540,6 +552,7 @@ export default function ReportsClient(_props: { user?: any } = {}) {
             <span>{exporting ? t('features.reports.exporting') : t('features.reports.exportCsv')}</span>
           </button>
         </div>
+        )}
         </div>
       </Disclosure>
 
@@ -552,6 +565,10 @@ export default function ReportsClient(_props: { user?: any } = {}) {
         <p role="alert" className="text-sm text-[var(--expense)]">{loadError}</p>
       )}
 
+      {activeTab === 'heatmap' ? (
+        <ReportsHeatmap baseCurrency={baseCurrency} />
+      ) : (
+      <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="kawaii-sticker flex items-center gap-4 p-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-light-bg)] text-[var(--primary)]">
@@ -587,6 +604,8 @@ export default function ReportsClient(_props: { user?: any } = {}) {
         <div className="kawaii-sticker p-6">
           <canvas ref={chartRef} className="max-h-96" />
         </div>
+      )}
+      </>
       )}
 
       {!loading && activeTab === 'category' && catRows.length > 0 && (

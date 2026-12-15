@@ -12,7 +12,7 @@
 | `transaction-invoices.test.ts` | 桌機與手機交易發票、逐品項調整分類（成功保存與失敗還原）、明細重試、解除綁定後的清單重試與焦點回復 |
 | `budget.test.ts` | 新增預算 |
 | `portfolio.test.ts` | 記一筆股票買進交易，持股總覽正確反映 |
-| `reports.test.ts` | 統計報表本期合計 |
+| `reports.test.ts` | 統計報表本期合計、幣別與 CSV、分類明細、熱力圖鍵盤開啟零元交易及觸控預覽，核對排除統計交易 |
 | `export.test.ts` | 交易記錄 CSV 匯出 |
 | `accessibility.test.ts` | 以 [axe-core](https://github.com/dequelabs/axe-core) 掃描主要頁面（含淺色／深色主題），`critical`/`serious` 違規視為失敗 |
 | `visual.test.ts` | 登入頁與儀表板 hero 區塊的截圖比對（淺色／深色主題） |

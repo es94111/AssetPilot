@@ -110,6 +110,7 @@ test.describe('touch heatmap', () => {
     await page.goto('/finance/reports?tab=heatmap');
     const card = page.getByRole('region', { name: '收入熱力圖' });
     const day = card.locator(`rect[data-date="${date}"]`);
+    await card.scrollIntoViewIfNeeded();
     await expect(day).toBeInViewport();
     await day.tap();
     await expect(card.locator('[role="presentation"]')).toContainText('NT$ 4,321');

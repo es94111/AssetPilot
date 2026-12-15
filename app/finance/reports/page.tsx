@@ -15,9 +15,11 @@ export default async function ReportsPage() {
   const activeLedger = activeLedgerId ? lookupMemberLedger(user.id, activeLedgerId) : null;
   const selectedTimezone = ledgerTimezoneForUser(activeLedger, user.timezone);
   const userTimezone = isValidIanaTimezone(selectedTimezone) ? selectedTimezone : "Asia/Taipei";
+  // 首次補寫個人帳本 cookie 時仍是同一份資料，保留使用者已選的範圍與展開的選單。
+  const reportKey = Number(activeLedger?.is_shared) === 1 ? `shared:${activeLedgerId}` : 'personal';
   return (
     <AppLayout user={user}>
-      <ReportsClient key={activeLedgerId} userTimezone={userTimezone} initialToday={todayInTimezone(userTimezone)} />
+      <ReportsClient key={reportKey} userTimezone={userTimezone} initialToday={todayInTimezone(userTimezone)} />
     </AppLayout>
   );
 }

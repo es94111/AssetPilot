@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatReportMoney, reportCurrencyFractionDigits } from '@/lib/reportCurrency';
+import type { ReportRateInfo } from '@/lib/reportCurrencyRate';
 import { todayInTimezone } from '@/lib/savingsGoal';
 import {
   addDays,
@@ -252,12 +253,11 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
     else if (event.key === 'Home') next = model.from;
     else if (event.key === 'End') next = model.to;
     else if (event.key === 'Enter' || event.key === ' ') {
-      // 只開啟目前提示框顯示的那一天；還沒選取時先選預設日期，不直接跳頁。
+      // 鍵盤選取後即使捲出畫面也保留日期；還沒選取時先選預設日期。
       event.preventDefault();
       if (event.repeat) return;
       const cell = activeDate ? cellsByDate.get(activeDate) : undefined;
-      if (cell && tooltipPos) openDay(cell, modified);
-      else if (cell) selectDate(cell.date, true);
+      if (cell) openDay(cell, modified);
       else selectDate(defaultDate(), true);
       return;
     } else {
@@ -456,7 +456,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
 
 export interface ReportsHeatmapMeta {
   availableCurrencies?: string[];
-  currency?: unknown;
+  currency?: ReportRateInfo;
 }
 
 interface HeatmapSeries {
@@ -475,7 +475,7 @@ interface HeatmapData {
   income: HeatmapSeries;
 }
 
-function toSeries(response: any, currency: string): HeatmapSeries {
+function toSeries(response: { dailyMap?: Record<string, number>; total?: number }, currency: string): HeatmapSeries {
   const raw = response?.dailyMap || {};
   const total = Number(response?.total);
   return {
@@ -521,21 +521,17 @@ export default function ReportsHeatmap({
   const [data, setData] = useState<HeatmapData | null>(null);
   // null 表示沒有錯誤；空字串代表失敗但沒有訊息，顯示通用的失敗文字。
   const [error, setError] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
-  const loadingRef = useRef(false);
   const currenciesRef = useRef<string[] | undefined>(undefined);
   const lastLoadAtRef = useRef(0);
   // 目前畫面上資料對應的「範圍選項｜幣別」，用來判斷能否在背景更新。
   const dataKeyRef = useRef('');
   // 進行中的請求範圍；背景更新只在範圍相同時讓位，範圍不同（例如跨日）就取代它。
-  const inFlightRef = useRef('');
+  const inFlightRef = useRef<{ query: string; silent: boolean } | null>(null);
   const onMetaRef = useRef(onMeta);
   useEffect(() => { onMetaRef.current = onMeta; }, [onMeta]);
   // 離開熱力圖時清掉匯率資訊，並讓還沒回來的請求失效，避免之後又寫回舊幣別的資料。
   useEffect(() => () => {
-    requestIdRef.current += 1;
-    loadingRef.current = false;
-    inFlightRef.current = '';
+    inFlightRef.current = null;
     onMetaRef.current?.(null);
   }, []);
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
@@ -549,13 +545,12 @@ export default function ReportsHeatmap({
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
     let silent = !!opts.silent;
     // 同範圍的請求已在進行中就不重複送出（切回分頁時 focus 與 visibilitychange 會一起觸發）。
-    if (silent && inFlightRef.current === query) return;
+    if (silent && inFlightRef.current?.query === query) return;
     // 使用者觸發的載入還沒回來但範圍已改變時，取代它並沿用前景載入的錯誤處理。
-    if (silent && loadingRef.current) silent = false;
-    const requestId = ++requestIdRef.current;
-    inFlightRef.current = query;
+    if (inFlightRef.current?.silent === false) silent = false;
+    const request = { query, silent };
+    inFlightRef.current = request;
     if (!silent) {
-      loadingRef.current = true;
       setError(null);
       // 新的幣別或範圍還沒載好前，不顯示上一次的匯率來源，但保留可選的幣別清單。
       onMetaRef.current?.({ availableCurrencies: currenciesRef.current });
@@ -565,7 +560,7 @@ export default function ReportsHeatmap({
         apiGet(`/api/reports?type=expense&${query}`),
         apiGet(`/api/reports?type=income&${query}`),
       ]);
-      if (requestId !== requestIdRef.current) return;
+      if (inFlightRef.current !== request) return;
       lastLoadAtRef.current = Date.now();
       dataKeyRef.current = `${rangeKey}|${baseCurrency}`;
       setData({
@@ -580,17 +575,14 @@ export default function ReportsHeatmap({
       currenciesRef.current = expense?.availableCurrencies;
       onMetaRef.current?.({ availableCurrencies: expense?.availableCurrencies, currency: expense?.currency });
     } catch (e: any) {
-      if (requestId !== requestIdRef.current) return;
+      if (inFlightRef.current !== request) return;
       if (!silent) {
         setError(String(e?.message || ''));
         dataKeyRef.current = '';
         setData(null);
       }
     } finally {
-      if (requestId === requestIdRef.current) {
-        loadingRef.current = false;
-        inFlightRef.current = '';
-      }
+      if (inFlightRef.current === request) inFlightRef.current = null;
     }
   }, [rangeKey, range.from, range.to, baseCurrency]);
 

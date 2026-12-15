@@ -1,6 +1,23 @@
 {
-  "currentVersion": "6.17.0",
+  "currentVersion": "6.18.0",
   "releases": [
+    {
+      "version": "6.18.0",
+      "date": "2026-12-15",
+      "title": "Web 統計報表新增收支熱力圖",
+      "type": "new",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "new",
+          "text": "Web 版統計報表新增收支熱力圖，可分別查看每日消費與收入，切換最近一年、近五個曆年和基準幣別。"
+        },
+        {
+          "tag": "new",
+          "text": "點選有紀錄的日期即可查看當天計入統計的交易。觸控螢幕先點一下看金額，再點同一格開啟明細。鍵盤可用方向鍵選日期，按 Enter 開啟。"
+        }
+      ]
+    },
     {
       "version": "6.17.0",
       "date": "2026-12-14",

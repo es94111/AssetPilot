@@ -81,3 +81,42 @@ test('report drill-down matches uncategorized and direct parent totals', async (
   await expect(transactions.getByText('篩選子分類交易', { exact: true })).toBeVisible();
   await expect(transactions.getByText('篩選統計以外交易', { exact: true })).toBeVisible();
 });
+
+test('heatmap opens zero-value records with the keyboard and excludes uncounted transactions', async ({ authedPage: page, testUser }) => {
+  const date = `${new Date().getUTCFullYear() - 1}-01-01`;
+  await createE2ETransaction(testUser.id, { date, amount: 0, note: '零元紀錄' });
+  await createE2ETransaction(testUser.id, { date, amount: 10, note: '排除的紀錄', excludeFromStats: true });
+  await page.goto('/finance/reports?tab=heatmap');
+  await page.getByLabel('顯示範圍').selectOption(date.slice(0, 4));
+  const card = page.getByRole('region', { name: '消費熱力圖' });
+  await expect(card).toContainText('1 天有紀錄，合計 NT$ 0');
+  const chart = card.getByRole('group');
+  await chart.press('Home');
+  await expect(card.locator('[aria-live]')).toContainText('NT$ 0');
+  await chart.press('Enter');
+  await expect(page).toHaveURL(/\/finance\/transactions\?/);
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+    type: 'expense', dateFrom: date, dateTo: date, includedInStats: '1',
+  });
+  await expect(page.getByRole('table').getByText('零元紀錄')).toBeVisible();
+  await expect(page.getByRole('table').getByText('排除的紀錄')).toBeHidden();
+});
+
+test.describe('touch heatmap', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('previews income before opening the tapped day', async ({ authedPage: page, testUser }) => {
+    const date = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    await createE2ETransaction(testUser.id, { date, type: 'income', amount: 4321 });
+    await page.goto('/finance/reports?tab=heatmap');
+    const card = page.getByRole('region', { name: '收入熱力圖' });
+    const day = card.locator(`rect[data-date="${date}"]`);
+    await expect(day).toBeInViewport();
+    await day.tap();
+    await expect(card.locator('[role="presentation"]')).toContainText('NT$ 4,321');
+    await day.tap();
+    await expect(page).toHaveURL(/\/finance\/transactions\?/);
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+      type: 'income', dateFrom: date, dateTo: date, includedInStats: '1',
+    });
+  });
+});

@@ -331,7 +331,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 
 #### 統計報表頁
 
-統計報表頁專注在「深度分析」：分類統計圓餅圖（同樣可切父子雙圓餅）、每日趨勢折線圖、每日消費長條圖。所有圖表共享頂端的「期間選擇器」與「類型切換器」：
+統計報表頁專注在「深度分析」：分類統計圓餅圖（同樣可切父子雙圓餅）、每日趨勢折線圖、每日消費長條圖。這三種圖表共享頂端的「期間選擇器」與「類型切換器」：
 
 - **期間預設：** 本月、上月、近 3 個月、近 6 個月、今年
 - **自訂期間：** 選擇「自訂時間」後出現起始／結束日期輸入；僅填起始日時結束日預設為今天，僅填結束日時起始日預設為當月 1 日
@@ -340,6 +340,8 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 - 切換即時重繪，不需按「套用」；CSV 匯出會套用相同期間、類型、基準幣別與匯率來源／時間資訊。
 
 排序規則：圖例與圓餅區塊的順序一律是「父分類總額由高到低」，同一父分類下「子分類總額由高到低」。這個規則不可由使用者調整 — 讓不同時間的同一份報表放在一起比對時能保持一致的視覺錨點。
+
+Web 版「收支熱力圖」分開呈現消費與收入，共用基準幣別。可選最近一年（從 52 週前的週日起算至今天）或近五個曆年之一，當年度只顯示至今天。此分頁不顯示一般期間、類型與 CSV 匯出。滑鼠點擊或鍵盤 Enter 開啟當天計入統計的交易，觸控先點一次查看金額，再點同一格開啟。換算後金額為零的紀錄仍可開啟。
 
 #### 信件排程報表
 
@@ -1201,6 +1203,7 @@ API 路徑統一以 `/api/` 為前綴。所有需認證的路由自動套用 aut
 
 | 版本 | 日期 | 變更說明 |
 | --- | --- | --- |
+| 6.18.0 | 2026-12-15 | Web 統計報表新增收支熱力圖，支援年度、基準幣別與當日交易查詢。 |
 | 6.17.0 | 2026-12-14 | 行動版 Sentry 符號上傳：SDK 升至 `sentry_flutter ^10.8.0`，上傳腳本使用 Sentry CLI 3.8.2 與環境變數 `SENTRY_AUTH_TOKEN`，固定使用 `shao-wq/assetpilot-app`。Android 建置啟用 R8 與資源縮減。Play AAB 僅封裝雙 ARM 架構，腳本以同一份 AAB 驗證 Dart 符號的 debug ID，並從內部取出 R8 mapping 與相符的 NDK 除錯資訊；若原生函式庫只剩可用的符號表或堆疊展開資訊，則上傳該出貨 ELF。官方 Play 發布需上傳 R8 mapping、雙 ARM 架構的 Dart 符號和 AAB 內可用的 NDK 符號。未設定權杖的開發與 fork 建置沿用無分離符號流程。iOS 維持人工簽署，腳本核對封存版本與建置號，並確認 Runner dSYM 及 Dart 符號的 UUID 分別與封存內的 Runner 及 App.framework 相符。每份可驗證的符號均等候 Sentry 處理完成，重試會辨識已核收的同一份檔案。只上傳除錯產物，Sentry release 保持開放。Session Replay 繼續遮罩，Dart 保留型別名稱。隱私政策同步揭露 ANR、App Hang 與原生當機診斷。帶有正式憑證的上傳與實機符號還原於發布時驗證。 |
 | 6.16.0 | 2026-12-13 | Web／伺服器端導入 Sentry（`@sentry/nextjs` 11.27.0）：`instrumentation-client.ts`、`sentry.server.config.ts`、`sentry.edge.config.ts`、`instrumentation.ts` 的 `onRequestError` 與 `app/global-error.tsx`。未設定 DSN 時完全停用（自托管預設不變），Web 應使用獨立 Sentry 專案、不與行動版共用 DSN。隱私比照行動版標準並因應 SDK v11 預設收集較多而顯式關閉：`lib/sentryPrivacy.ts` 的 `dataCollection` 逐項關閉身分、Cookie、標頭、內文、query、GraphQL、GenAI、MCP、DB 查詢資料、佇列參數、stack frame 變數與 frame context，`beforeSend`／`beforeBreadcrumb`／`beforeSendSpan` 再遮蔽 user、cookie、authorization 等標頭、query string 與 fragment；不啟用 Session Replay，`tracesSampleRate` 預設 0.1。瀏覽器事件經同源 `/monitoring` tunnel（`serveTunnelIntegration` 只轉送 payload 到自家 DSN，proxy matcher 排除該路徑），CSP `connect-src` 維持 `self`。`next.config.ts` 以 `withSentryConfig` 包裝：Sentry CLI source map 上傳需 `SENTRY_AUTH_TOKEN`＋`SENTRY_ORG`＋`SENTRY_PROJECT` 齊全才啟用，缺任一安靜跳過且建置不失敗，release 預設為版號，client source map 一律刪除不公開部署，外掛遙測關閉。啟用由部署者 runtime `SENTRY_DSN` opt-in：瀏覽器經 `/api/sentry-config` 取得設定後才初始化，公開映像不內嵌 DSN 啟用狀態，自托管未設定時不送出任何診斷資料；瀏覽器事件經自製 `/monitoring` tunnel 轉送（不轉送 client IP／Cookie 標頭，envelope DSN 須與設定一致）。Dockerfile 以 build arg 傳入非機密 org／project，auth token 只經 BuildKit secret mount 進入建置步驟；docker-publish workflow 從 repository variables／secret 注入。console 麵包屑停用並整筆丟棄（啟動 log 含一次性初始化憑證），`app/error.tsx` 路由錯誤邊界同步上報。隱私政策更新為 Web＋行動版揭露。新增 `tests/lib/sentryPrivacy.test.ts`（`test:sentry-privacy`，納入 `npm test`）。真實事件上報待部署者提供 Web 專案 DSN 後驗證。 |
 | 6.4.0 | 2026-11-30 | Web、Android、iOS 與通知統一使用繁體中文。舊語系設定 API 維持相容。修正公開文件的加密、資料處理、部署、第三方服務與 MCP 權限說明，並更新 API 契約及 iOS 邀請連結設定。 |

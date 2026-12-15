@@ -46,7 +46,8 @@ function roundForDisplay(dailyMap: Record<string, unknown> | null | undefined, c
   const factor = 10 ** reportCurrencyFractionDigits(currency);
   const result: Record<string, number> = {};
   for (const [date, raw] of Object.entries(dailyMap || {})) {
-    const amount = Number(raw);
+    if (typeof raw !== 'number') continue;
+    const amount = raw;
     if (!Number.isFinite(amount)) continue;
     const rounded = Math.round(amount * factor) / factor;
     result[date] = amount > 0 && rounded === 0 ? amount : rounded;
@@ -59,9 +60,11 @@ function transactionsHref(type: HeatmapType, date: string) {
   return `/finance/transactions?${params.toString()}`;
 }
 
-function resolveRange(rangeKey: string, today: string) {
-  if (rangeKey !== 'rolling' && /^\d{4}$/u.test(rangeKey)) {
-    const range = calendarYearRange(Number(rangeKey));
+type HeatmapRange = 'rolling' | number;
+
+function resolveRange(rangeKey: HeatmapRange, today: string) {
+  if (rangeKey !== 'rolling') {
+    const range = calendarYearRange(rangeKey);
     // 今年只算到今天，未來日期不會有實際收支。整年都還沒到時 from 會晚於 to，
     // 載入會略過這種範圍，並由 effect 把選項改回最近一年。
     return range.to > today ? { from: range.from, to: today } : range;
@@ -74,7 +77,7 @@ interface HeatmapCardProps {
   model: HeatmapModel;
   currency: string;
   /** 使用者選的範圍；只有它改變時才清掉選取與捲動位置，跨日更新時保留。 */
-  rangeKey?: string;
+  rangeKey?: HeatmapRange;
 }
 
 export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProps) {
@@ -131,7 +134,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
   const cellLabel = useCallback(
     (cell: HeatmapCell) => t('features.reports.heatmap.cellLabel', {
       date: formatDate(cell.date),
-      amount: cell.amount > 0 ? money(cell.amount) : t('features.reports.heatmap.noRecord'),
+      amount: cell.level > 0 ? money(cell.amount) : t('features.reports.heatmap.noRecord'),
     }),
     [t, formatDate, money],
   );
@@ -206,7 +209,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
   }
 
   function openDay(cell: HeatmapCell | undefined, newTab = false) {
-    if (!cell || cell.amount <= 0) return;
+    if (!cell || cell.level === 0) return;
     const href = transactionsHref(type, cell.date);
     if (newTab) window.open(href, '_blank', 'noopener');
     else router.push(href);
@@ -253,7 +256,8 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
       event.preventDefault();
       if (event.repeat) return;
       const cell = activeDate ? cellsByDate.get(activeDate) : undefined;
-      if (cell) openDay(cell, modified);
+      if (cell && tooltipPos) openDay(cell, modified);
+      else if (cell) selectDate(cell.date, true);
       else selectDate(defaultDate(), true);
       return;
     } else {
@@ -385,6 +389,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
               return (
                 <rect
                   key={cell.date}
+                  data-date={cell.date}
                   ref={(node) => {
                     if (node) cellRefs.current.set(cell.date, node);
                     else cellRefs.current.delete(cell.date);
@@ -398,7 +403,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
                   fillOpacity={levelPaint(type, cell.level).opacity}
                   stroke={selected ? 'var(--text)' : cell.level === 0 ? 'var(--border)' : 'none'}
                   strokeWidth={selected ? 1.5 : 1}
-                  style={{ cursor: cell.amount > 0 ? 'pointer' : 'default' }}
+                  style={{ cursor: cell.level > 0 ? 'pointer' : 'default' }}
                   onPointerEnter={(event) => {
                     // 觸控用點選處理；只在滑鼠停留時顯示，避免 iOS 把第一下點擊吃掉。
                     if (event.pointerType === 'mouse') selectDate(cell.date, false);
@@ -417,7 +422,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
           <div
             ref={tooltipRef}
             role="presentation"
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-[#38282b] px-2.5 py-1.5 text-xs font-medium text-[#fffcf8] shadow-md tabular-nums dark:bg-[#2d2428]"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full max-w-full w-max break-words rounded-lg bg-[#38282b] px-2.5 py-1.5 text-xs font-medium text-[#fffcf8] shadow-md tabular-nums dark:bg-[#2d2428]"
             style={{ left: tooltipPos.x, top: tooltipPos.y - 6 }}
           >
             {tooltipText}
@@ -462,7 +467,7 @@ interface HeatmapSeries {
 }
 
 interface HeatmapData {
-  rangeKey: string;
+  rangeKey: HeatmapRange;
   from: string;
   to: string;
   currency: string;
@@ -512,7 +517,7 @@ export default function ReportsHeatmap({
   }, [userTimezone]);
   useEffect(() => { refreshToday(); }, [refreshToday]);
   const currentYear = Number(today.slice(0, 4));
-  const [rangeKey, setRangeKey] = useState('rolling');
+  const [rangeKey, setRangeKey] = useState<HeatmapRange>('rolling');
   const [data, setData] = useState<HeatmapData | null>(null);
   // null 表示沒有錯誤；空字串代表失敗但沒有訊息，顯示通用的失敗文字。
   const [error, setError] = useState<string | null>(null);
@@ -536,8 +541,8 @@ export default function ReportsHeatmap({
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
   // 選的年份整年都還沒到（例如換成時區較晚的帳本）時改回最近一年，選單才會和畫面一致。
   useEffect(() => {
-    if (/^\d{4}$/u.test(rangeKey) && calendarYearRange(Number(rangeKey)).from > today) setRangeKey('rolling');
-  }, [rangeKey, today]);
+    if (rangeKey !== 'rolling' && rangeKey > currentYear) setRangeKey('rolling');
+  }, [rangeKey, currentYear]);
 
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
     if (range.from > range.to) return;
@@ -621,7 +626,7 @@ export default function ReportsHeatmap({
 
   const years = Array.from({ length: YEAR_OPTION_COUNT }, (_, index) => currentYear - index);
   // 跨年後原本選的年份可能不在清單內，仍保留它，選單才會和畫面上的年份一致。
-  if (/^\d{4}$/u.test(rangeKey) && !years.includes(Number(rangeKey))) years.push(Number(rangeKey));
+  if (rangeKey !== 'rolling' && !years.includes(rangeKey)) years.push(rangeKey);
   const rangeOptions = [
     { label: t('features.reports.heatmap.rollingYear'), value: 'rolling' },
     ...years.map((year) => ({ label: t('features.reports.heatmap.yearOption', { year }), value: String(year) })),
@@ -632,7 +637,7 @@ export default function ReportsHeatmap({
       <Select
         options={rangeOptions}
         value={rangeKey}
-        onChange={(e) => setRangeKey(e.target.value)}
+        onChange={(e) => setRangeKey(e.target.value === 'rolling' ? 'rolling' : Number(e.target.value))}
         label={t('features.reports.heatmap.rangeLabel')}
         className="w-40"
       />

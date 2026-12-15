@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.17.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.18.0-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -447,7 +447,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### 統計與排程
 
-- **統計報表**：分類圓餅（單／雙）+ 月度趨勢 + 每日消費 + 自訂時間範圍；同型前一段對比 pill；圓餅扇區可點擊跳轉
+- **統計報表**：分類圓餅（單／雙）+ 月度趨勢 + 每日消費 + 自訂時間範圍；同型前一段對比 pill；圓餅扇區可點擊跳轉。Web 版另有收支熱力圖，可按日期查看交易
 - **排程寄送**支援多筆每日、每週和每月排程。每月可選 1–28 日或最後一天。主要寄信通道無法使用時，會採用已設定的備援。
 
 ### AI 助理整合（MCP）

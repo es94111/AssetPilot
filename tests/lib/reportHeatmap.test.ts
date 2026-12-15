@@ -84,3 +84,21 @@ test('buildHeatmap sums with decimal precision and rejects invalid ranges', () =
   assert.throws(() => buildHeatmap({}, '2026-02-01', '2026-01-01'), RangeError);
   assert.throws(() => buildHeatmap({}, '2026-02-30', '2026-03-01'), RangeError);
 });
+
+test('zero-valued records remain distinct from empty days after currency conversion', () => {
+  const model = buildHeatmap({ '2024-02-29': 0 }, '2024-02-28', '2024-02-29');
+  assert.equal(model.activeDays, 1);
+  assert.equal(model.total, 0);
+  assert.equal(model.maxDate, '2024-02-29');
+  assert.equal(model.weeks[0][3].level, 0);
+  assert.equal(model.weeks[0][4].level, 1);
+});
+
+test('invalid dates and missing amounts do not skew counts or color ranks', () => {
+  const model = buildHeatmap({
+    '2025-02-29': 999, '2025-02-28': 10, '2025-02-27': null, '2025-02-26': '',
+  }, '2025-02-01', '2025-03-01');
+  assert.equal(model.activeDays, 1);
+  assert.equal(model.maxDate, '2025-02-28');
+  assert.deepEqual(model.levelRanges, [{ level: 4, min: 10, max: 10 }]);
+});

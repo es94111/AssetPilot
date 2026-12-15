@@ -2,6 +2,7 @@
 // 不依賴瀏覽器、Next.js 或資料庫，方便以 node 直接測試；日期一律以 YYYY-MM-DD
 // 字串與 UTC 運算處理，避免瀏覽器時區把日曆日期往前或往後推一天。
 import Decimal from 'decimal.js';
+import { addCalendarDays, isCalendarIsoDate } from './calendarDates';
 
 export type HeatmapLevel = 0 | 1 | 2 | 3 | 4;
 
@@ -42,19 +43,11 @@ export interface HeatmapModel {
   maxDate: string | null;
 }
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/u;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseIsoDate(value: string): number {
-  const match = ISO_DATE.exec(value);
-  if (!match) throw new RangeError(`Invalid ISO date: ${value}`);
-  const [, year, month, day] = match;
-  const time = Date.UTC(Number(year), Number(month) - 1, Number(day));
-  const date = new Date(time);
-  if (date.getUTCFullYear() !== Number(year) || date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) {
-    throw new RangeError(`Invalid ISO date: ${value}`);
-  }
-  return time;
+  if (!isCalendarIsoDate(value)) throw new RangeError(`Invalid ISO date: ${value}`);
+  return Date.parse(`${value}T00:00:00Z`);
 }
 
 function formatIsoDate(time: number): string {
@@ -62,7 +55,9 @@ function formatIsoDate(time: number): string {
 }
 
 export function addDays(date: string, days: number): string {
-  return formatIsoDate(parseIsoDate(date) + days * DAY_MS);
+  const result = addCalendarDays(date, days);
+  if (!result) throw new RangeError(`Invalid calendar offset: ${date}, ${days}`);
+  return result;
 }
 
 export function weekdayOf(date: string): number {
@@ -118,9 +113,10 @@ export function buildHeatmap(dailyMap: Record<string, unknown> | null | undefine
 
   const amounts = new Map<string, number>();
   for (const [date, raw] of Object.entries(dailyMap || {})) {
-    if (!ISO_DATE.test(date) || date < from || date > to) continue;
+    if (date < from || date > to || !isCalendarIsoDate(date)) continue;
+    if (typeof raw !== 'number' && !(typeof raw === 'string' && raw.trim())) continue;
     const amount = Number(raw);
-    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (!Number.isFinite(amount) || amount < 0) continue;
     amounts.set(date, amount);
   }
 
@@ -143,7 +139,8 @@ export function buildHeatmap(dailyMap: Record<string, unknown> | null | undefine
       const date = formatIsoDate(time);
       const inRange = time >= fromTime && time <= toTime;
       const amount = inRange ? amounts.get(date) ?? 0 : 0;
-      const level = levelOf(amount);
+      // 換算後可能捨入為零。保留最淺色與明細入口，等級 0 只代表沒有紀錄。
+      const level = amount === 0 && amounts.has(date) ? 1 : levelOf(amount);
       if (level > 0) {
         const range = ranges.get(level);
         if (range) {
@@ -153,7 +150,7 @@ export function buildHeatmap(dailyMap: Record<string, unknown> | null | undefine
           ranges.set(level, { min: amount, max: amount });
         }
         total = total.plus(new Decimal(String(amount)));
-        if (amount > maxAmount) {
+        if (maxDate === null || amount > maxAmount) {
           maxAmount = amount;
           maxDate = date;
         }

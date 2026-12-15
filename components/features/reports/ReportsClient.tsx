@@ -8,6 +8,7 @@ import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { apiGet, getActiveLedgerHeaders } from '@/lib/clientApi';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { LEDGER_CHANGED_EVENT } from '@/lib/clientApi';
 import ReportsHeatmap, { type ReportsHeatmapMeta } from '@/components/features/reports/ReportsHeatmap';
 import Chart from 'chart.js/auto';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -208,6 +209,27 @@ export default function ReportsClient({
   useEffect(() => {
     if (!isHeatmap) void fetchReport();
   }, [fetchReport, isHeatmap]);
+
+  // 進入熱力圖時丟掉分類／每日報表的資料，回來時重新載入，不會用新的幣別標示畫出舊數字。
+  useEffect(() => {
+    if (!isHeatmap) return;
+    reportRequestIdRef.current += 1;
+    setReportData(null);
+    setPreviousReportData(null);
+    // 回到其他分頁時先顯示載入中，直到重新載入完成。
+    setLoading(true);
+  }, [isHeatmap]);
+
+  // 伺服器只在第一次畫面使用 initialToday；之後重新進入熱力圖時改由瀏覽器即時計算。
+  const [hydrationToday, setHydrationToday] = useState(initialToday);
+  useEffect(() => { setHydrationToday(undefined); }, []);
+
+  // 切換或恢復帳本後重新向伺服器取得帳本時區，不論目前在哪個分頁。
+  useEffect(() => {
+    const onLedgerChange = () => router.refresh();
+    window.addEventListener(LEDGER_CHANGED_EVENT, onLedgerChange);
+    return () => window.removeEventListener(LEDGER_CHANGED_EVENT, onLedgerChange);
+  }, [router]);
 
   useEffect(() => {
     const nextTab = searchParams.get('tab');
@@ -577,7 +599,7 @@ export default function ReportsClient({
       )}
 
       {isHeatmap ? (
-        <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} initialToday={initialToday} onMeta={setHeatmapMeta} />
+        <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} initialToday={hydrationToday} onMeta={setHeatmapMeta} />
       ) : (
       <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiGet } from '@/lib/clientApi';
+import { apiGet, LEDGER_CHANGED_EVENT } from '@/lib/clientApi';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
@@ -71,7 +71,6 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const [announce, setAnnounce] = useState(false);
   const lastKeyboardDateRef = useRef<string | null>(null);
-  const pointerFocusRef = useRef(false);
   // 觸控沒有滑鼠停留，第一下只選取格子讓金額看得到，同一格再點一下才開啟交易明細。
   const pointerTypeRef = useRef('mouse');
   const touchSelectedRef = useRef<string | null>(null);
@@ -205,20 +204,23 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
     if (next && cellsByDate.has(next)) selectDate(next, true);
   }
 
-  function onFocus() {
-    // 滑鼠點格子也會讓外框取得焦點，這時保留點到的格子，不要跳到預設日期。
-    if (pointerFocusRef.current) {
-      pointerFocusRef.current = false;
-      return;
+  function onFocus(event: React.FocusEvent<HTMLDivElement>) {
+    // 只有鍵盤聚焦才選預設日期；滑鼠或觸控點格子時保留點到的格子。
+    let keyboard = true;
+    try {
+      keyboard = event.currentTarget.matches(':focus-visible');
+    } catch {
+      // 不支援 :focus-visible 的瀏覽器一律視為鍵盤聚焦。
     }
-    selectDate(defaultDate(), true);
+    if (keyboard) selectDate(defaultDate(), true);
   }
 
   function onScroll() {
     if (activeDate) setTooltipPos(measure(activeDate));
   }
 
-  function onMouseLeave() {
+  function onPointerLeave(event: React.PointerEvent<SVGSVGElement>) {
+    if (event.pointerType !== 'mouse') return;
     if (document.activeElement === scrollRef.current && lastKeyboardDateRef.current && cellsByDate.has(lastKeyboardDateRef.current)) {
       selectDate(lastKeyboardDateRef.current, false);
     } else {
@@ -262,15 +264,8 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
           aria-describedby={hintId}
           onKeyDown={onKeyDown}
           onFocus={onFocus}
-          onBlur={() => {
-            pointerFocusRef.current = false;
-            clearSelection();
-          }}
-          onPointerDown={(event) => {
-            pointerTypeRef.current = event.pointerType || 'mouse';
-            // 已經有焦點時按下不會再觸發 focus，不能留下旗標，否則下次用鍵盤進來會被略過。
-            if (document.activeElement !== scrollRef.current) pointerFocusRef.current = true;
-          }}
+          onBlur={clearSelection}
+          onPointerDown={(event) => { pointerTypeRef.current = event.pointerType || 'mouse'; }}
           onScroll={onScroll}
           className="overflow-x-auto rounded-xl pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
@@ -280,7 +275,7 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
             style={{ minWidth: width, maxWidth: width * 1.45 }}
             className="block h-auto"
             aria-hidden="true"
-            onMouseLeave={onMouseLeave}
+            onPointerLeave={onPointerLeave}
           >
             {model.monthLabels.map((label) => (
               <text
@@ -324,7 +319,10 @@ export function HeatmapCard({ type, model, currency }: HeatmapCardProps) {
                   stroke={selected ? 'var(--text)' : cell.level === 0 ? 'color-mix(in srgb, var(--border) 80%, transparent)' : 'none'}
                   strokeWidth={selected ? 1.5 : 1}
                   style={{ cursor: cell.amount > 0 ? 'pointer' : 'default' }}
-                  onMouseEnter={() => selectDate(cell.date, false)}
+                  onPointerEnter={(event) => {
+                    // 觸控用點選處理；只在滑鼠停留時顯示，避免 iOS 把第一下點擊吃掉。
+                    if (event.pointerType === 'mouse') selectDate(cell.date, false);
+                  }}
                   onClick={(event) => onCellClick(event, cell)}
                   onAuxClick={(event) => {
                     if (event.button === 1) openDay(cell, true);
@@ -385,15 +383,27 @@ interface HeatmapData {
 export default function ReportsHeatmap({
   baseCurrency,
   userTimezone,
+  initialToday,
   onMeta,
 }: {
   baseCurrency: string;
   /** 與伺服器彙總相同的時區（帳本／使用者設定），決定「今天」是哪一天。 */
   userTimezone: string;
+  /** 伺服器算好的今天，讓伺服器與瀏覽器第一次畫面一致，避免跨日時 hydration 不符。 */
+  initialToday?: string;
   onMeta?: (meta: ReportsHeatmapMeta | null) => void;
 }) {
   const { t } = useT();
-  const today = todayInTimezone(userTimezone);
+  const router = useRouter();
+  const [today, setToday] = useState(() => initialToday || todayInTimezone(userTimezone));
+  const refreshToday = useCallback(() => setToday(todayInTimezone(userTimezone)), [userTimezone]);
+  useEffect(() => { refreshToday(); }, [refreshToday]);
+  // 切換或恢復帳本後重新取得伺服器端的帳本時區，「今天」才會和 API 用的帳本一致。
+  useEffect(() => {
+    const onLedgerChange = () => router.refresh();
+    window.addEventListener(LEDGER_CHANGED_EVENT, onLedgerChange);
+    return () => window.removeEventListener(LEDGER_CHANGED_EVENT, onLedgerChange);
+  }, [router]);
   const currentYear = Number(today.slice(0, 4));
   const [rangeKey, setRangeKey] = useState('rolling');
   const [data, setData] = useState<HeatmapData | null>(null);
@@ -401,6 +411,7 @@ export default function ReportsHeatmap({
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
   const loadingRef = useRef(false);
+  const currenciesRef = useRef<string[] | undefined>(undefined);
   const onMetaRef = useRef(onMeta);
   useEffect(() => { onMetaRef.current = onMeta; }, [onMeta]);
   // 離開熱力圖時清掉匯率資訊，避免其他地方沿用舊幣別的來源與時間。
@@ -415,8 +426,8 @@ export default function ReportsHeatmap({
     if (!opts.silent) {
       loadingRef.current = true;
       setError(null);
-      // 新的幣別或範圍還沒載好前，不顯示上一次的匯率來源。
-      onMetaRef.current?.(null);
+      // 新的幣別或範圍還沒載好前，不顯示上一次的匯率來源，但保留可選的幣別清單。
+      onMetaRef.current?.({ availableCurrencies: currenciesRef.current });
     }
     try {
       const [expense, income] = await Promise.all([
@@ -432,6 +443,7 @@ export default function ReportsHeatmap({
         income: income?.dailyMap || {},
       });
       setError(null);
+      currenciesRef.current = expense?.availableCurrencies;
       onMetaRef.current?.({ availableCurrencies: expense?.availableCurrencies, currency: expense?.currency });
     } catch (e: any) {
       if (requestId !== requestIdRef.current) return;
@@ -448,7 +460,10 @@ export default function ReportsHeatmap({
 
   useEffect(() => {
     function refreshVisible() {
-      if (document.visibilityState === 'visible') void load({ silent: true });
+      if (document.visibilityState !== 'visible') return;
+      // 頁面放到隔天再回來時，最近一年的範圍也要跟著往後推。
+      refreshToday();
+      void load({ silent: true });
     }
     window.addEventListener('focus', refreshVisible);
     document.addEventListener('visibilitychange', refreshVisible);
@@ -456,7 +471,7 @@ export default function ReportsHeatmap({
       window.removeEventListener('focus', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [load]);
+  }, [load, refreshToday]);
 
   // 只畫和目前範圍、幣別相符的資料；切換期間顯示載入中，而不是把舊資料畫在新範圍上。
   const current = data && data.from === range.from && data.to === range.to && data.currency === baseCurrency ? data : null;

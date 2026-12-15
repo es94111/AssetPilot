@@ -136,7 +136,10 @@ function categoryRowKey(row: any) {
   ].join('|');
 }
 
-export default function ReportsClient({ userTimezone = 'Asia/Taipei' }: { user?: any; userTimezone?: string } = {}) {
+export default function ReportsClient({
+  userTimezone = 'Asia/Taipei',
+  initialToday,
+}: { user?: any; userTimezone?: string; initialToday?: string } = {}) {
   const { t, locale } = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -574,7 +577,7 @@ export default function ReportsClient({ userTimezone = 'Asia/Taipei' }: { user?:
       )}
 
       {isHeatmap ? (
-        <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} onMeta={setHeatmapMeta} />
+        <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} initialToday={initialToday} onMeta={setHeatmapMeta} />
       ) : (
       <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

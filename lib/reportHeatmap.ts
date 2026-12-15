@@ -83,21 +83,30 @@ export function calendarYearRange(year: number): { from: string; to: string } {
 /**
  * 依「百分位排名」決定深淺：金額越高、等級越高（越深），最高金額一定是最深色。
  * 用排名而非線性比例，是為了避免房租這類單筆大額讓其他日子全部變成最淺色。
+ * 同額的日子取中間排名，固定的每日扣款不會因為天數多就被畫成和最高額一樣深。
  */
+/** 已排序陣列中符合條件（條件須為前段成立、後段不成立）的筆數，用二分搜尋。 */
+function countWhere(sorted: number[], predicate: (value: number) => boolean) {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (predicate(sorted[mid])) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
 export function createHeatmapLeveler(amounts: number[]): (amount: number) => HeatmapLevel {
   const sorted = amounts.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
   const count = sorted.length;
   return (amount: number) => {
     if (!Number.isFinite(amount) || amount <= 0 || count === 0) return 0;
-    // 計算 <= amount 的筆數（upper bound），同額的日子拿到相同等級。
-    let low = 0;
-    let high = count;
-    while (low < high) {
-      const mid = (low + high) >>> 1;
-      if (sorted[mid] <= amount) low = mid + 1;
-      else high = mid;
-    }
-    const level = Math.ceil((low / count) * HEATMAP_LEVEL_COUNT);
+    if (amount >= sorted[count - 1]) return HEATMAP_LEVEL_COUNT as HeatmapLevel;
+    const below = countWhere(sorted, (value) => value < amount);
+    const atOrBelow = countWhere(sorted, (value) => value <= amount);
+    const midRank = (below + atOrBelow) / 2;
+    const level = Math.ceil((midRank / count) * HEATMAP_LEVEL_COUNT);
     return Math.min(HEATMAP_LEVEL_COUNT, Math.max(1, level)) as HeatmapLevel;
   };
 }

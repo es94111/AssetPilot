@@ -4,6 +4,7 @@ import { requireServerAuth } from "@/lib/serverAuth";
 import { cookies } from "next/headers";
 import { queryOne } from "@/lib/db";
 import { isValidIanaTimezone } from "@/lib/userTime";
+import { todayInTimezone } from "@/lib/savingsGoal";
 
 export default async function ReportsPage() {
   const user = await requireServerAuth();
@@ -25,7 +26,7 @@ export default async function ReportsPage() {
   const userTimezone = isValidIanaTimezone(selectedTimezone) ? selectedTimezone : "Asia/Taipei";
   return (
     <AppLayout user={user}>
-      <ReportsClient userTimezone={userTimezone} />
+      <ReportsClient userTimezone={userTimezone} initialToday={todayInTimezone(userTimezone)} />
     </AppLayout>
   );
 }

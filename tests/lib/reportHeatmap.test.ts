@@ -38,6 +38,9 @@ test('createHeatmapLeveler gives equal amounts the same level', () => {
   const levelOf = createHeatmapLeveler([500, 500, 500]);
   assert.equal(levelOf(500), 4);
   assert.equal(createHeatmapLeveler([])(500), 0);
+  const recurring = createHeatmapLeveler([50, 50, 50, 50, 50, 50, 50, 3000]);
+  assert.ok(recurring(50) < 4, 'a repeated everyday amount must not look like the biggest day');
+  assert.equal(recurring(3000), 4);
 });
 
 test('buildHeatmap lays days out in Sunday-first weeks and pads outside the range', () => {
@@ -57,7 +60,7 @@ test('buildHeatmap lays days out in Sunday-first weeks and pads outside the rang
   assert.equal(model.activeDays, 2);
   assert.equal(model.maxAmount, 120.5);
   assert.equal(model.maxDate, '2026-12-01');
-  assert.deepEqual(model.levelRanges.map((range) => range.level), [2, 4]);
+  assert.deepEqual(model.levelRanges.map((range) => range.level), [1, 4]);
 });
 
 test('buildHeatmap places month labels once per month without crowding', () => {

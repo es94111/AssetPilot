@@ -5,6 +5,7 @@ import {
   buildHeatmap,
   calendarYearRange,
   createHeatmapLeveler,
+  heatmapYears,
   rollingYearRange,
   weekdayOf,
 } from '../../lib/reportHeatmap.ts';
@@ -101,4 +102,9 @@ test('invalid dates and missing amounts do not skew counts or color ranks', () =
   assert.equal(model.activeDays, 1);
   assert.equal(model.maxDate, '2025-02-28');
   assert.deepEqual(model.levelRanges, [{ level: 4, min: 10, max: 10 }]);
+});
+
+test('the year menu replaces the oldest year at midnight on January 1', () => {
+  assert.deepEqual(heatmapYears('2026-12-31'), [2026, 2025, 2024, 2023, 2022]);
+  assert.deepEqual(heatmapYears('2027-01-01'), [2027, 2026, 2025, 2024, 2023]);
 });

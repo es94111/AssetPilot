@@ -13,6 +13,7 @@ import {
   addDays,
   buildHeatmap,
   calendarYearRange,
+  heatmapYears,
   rollingYearRange,
   type HeatmapCell,
   type HeatmapLevel,
@@ -28,7 +29,6 @@ const STEP = CELL + GAP;
 const LEFT_GUTTER = 30;
 const TOP_GUTTER = 18;
 const RIGHT_PADDING = 18;
-const YEAR_OPTION_COUNT = 5;
 // 定期更新；一年份的查詢較重，間隔比其他報表分頁長，剛載入過也不會因切回視窗再查一次。
 const POLL_INTERVAL_MS = 60_000;
 const FOCUS_REFRESH_MIN_MS = 15_000;
@@ -66,8 +66,7 @@ type HeatmapRange = 'rolling' | number;
 function resolveRange(rangeKey: HeatmapRange, today: string) {
   if (rangeKey !== 'rolling') {
     const range = calendarYearRange(rangeKey);
-    // 今年只算到今天，未來日期不會有實際收支。整年都還沒到時 from 會晚於 to，
-    // 載入會略過這種範圍，並由 effect 把選項改回最近一年。
+    // 今年只算到今天，未來日期不會有實際收支。
     return range.to > today ? { from: range.from, to: today } : range;
   }
   return rollingYearRange(today);
@@ -87,6 +86,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
   const tag = localeTag(locale);
   const hintId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<string, SVGRectElement>());
   // 只記日期，顯示時再從最新的 model 取格子，資料靜默更新後提示框也會跟著更新。
@@ -149,12 +149,19 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
   // 換範圍時也清掉選取，避免沿用另一個範圍的日期。
   useEffect(() => {
     const node = scrollRef.current;
+    followLatest.current = true;
     if (node) node.scrollLeft = node.scrollWidth;
     setActiveDate(null);
     setTooltipPos(null);
     lastKeyboardDateRef.current = null;
     touchSelectedRef.current = null;
   }, [rangeKey ?? `${model.from}|${model.to}`]);
+
+  // 跨週新增一欄時，只替原本就停在最右側的使用者保持最新日期可見。
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (node && followLatest.current) node.scrollLeft = node.scrollWidth;
+  }, [width]);
 
   const measure = useCallback((date: string) => {
     const rect = cellRefs.current.get(date);
@@ -280,6 +287,8 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
   }
 
   function onScroll() {
+    const node = scrollRef.current;
+    if (node) followLatest.current = node.scrollWidth - node.clientWidth - node.scrollLeft <= 1;
     if (activeDate) setTooltipPos(measure(activeDate));
   }
 
@@ -422,7 +431,7 @@ export function HeatmapCard({ type, model, currency, rangeKey }: HeatmapCardProp
           <div
             ref={tooltipRef}
             role="presentation"
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full max-w-full w-max break-words rounded-lg bg-[#38282b] px-2.5 py-1.5 text-xs font-medium text-[#fffcf8] shadow-md tabular-nums dark:bg-[#2d2428]"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full max-w-full w-max break-words rounded-lg bg-[var(--text)] px-2.5 py-1.5 text-xs font-medium text-[var(--surface)] shadow-md tabular-nums"
             style={{ left: tooltipPos.x, top: tooltipPos.y - 6 }}
           >
             {tooltipText}
@@ -516,8 +525,10 @@ export default function ReportsHeatmap({
     return true;
   }, [userTimezone]);
   useEffect(() => { refreshToday(); }, [refreshToday]);
-  const currentYear = Number(today.slice(0, 4));
-  const [rangeKey, setRangeKey] = useState<HeatmapRange>('rolling');
+  const years = useMemo(() => heatmapYears(today), [today]);
+  const [selectedRange, setRangeKey] = useState<HeatmapRange>('rolling');
+  // 跨年或帳本時區變更時，超出可選年份就立即切回最近一年。
+  const rangeKey = selectedRange !== 'rolling' && years.includes(selectedRange) ? selectedRange : 'rolling';
   const [data, setData] = useState<HeatmapData | null>(null);
   // null 表示沒有錯誤；空字串代表失敗但沒有訊息，顯示通用的失敗文字。
   const [error, setError] = useState<string | null>(null);
@@ -535,11 +546,6 @@ export default function ReportsHeatmap({
     onMetaRef.current?.(null);
   }, []);
   const range = useMemo(() => resolveRange(rangeKey, today), [rangeKey, today]);
-  // 選的年份整年都還沒到（例如換成時區較晚的帳本）時改回最近一年，選單才會和畫面一致。
-  useEffect(() => {
-    if (rangeKey !== 'rolling' && rangeKey > currentYear) setRangeKey('rolling');
-  }, [rangeKey, currentYear]);
-
   const load = useCallback(async (opts: { silent?: boolean } = {}) => {
     if (range.from > range.to) return;
     const query = `from=${range.from}&to=${range.to}&baseCurrency=${encodeURIComponent(baseCurrency)}`;
@@ -616,9 +622,6 @@ export default function ReportsHeatmap({
     income: seriesModel(current.income, current.from, current.to),
   }, [current]);
 
-  const years = Array.from({ length: YEAR_OPTION_COUNT }, (_, index) => currentYear - index);
-  // 跨年後原本選的年份可能不在清單內，仍保留它，選單才會和畫面上的年份一致。
-  if (rangeKey !== 'rolling' && !years.includes(rangeKey)) years.push(rangeKey);
   const rangeOptions = [
     { label: t('features.reports.heatmap.rollingYear'), value: 'rolling' },
     ...years.map((year) => ({ label: t('features.reports.heatmap.yearOption', { year }), value: String(year) })),

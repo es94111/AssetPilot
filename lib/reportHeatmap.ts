@@ -70,6 +70,11 @@ export function rollingYearRange(today: string): { from: string; to: string } {
   return { from: addDays(start, -weekdayOf(start)), to: today };
 }
 
+export function heatmapYears(today: string): number[] {
+  const year = new Date(parseIsoDate(today)).getUTCFullYear();
+  return Array.from({ length: 5 }, (_, index) => year - index);
+}
+
 export function calendarYearRange(year: number): { from: string; to: string } {
   const padded = String(year).padStart(4, '0');
   return { from: `${padded}-01-01`, to: `${padded}-12-31` };

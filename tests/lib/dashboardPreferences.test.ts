@@ -92,6 +92,13 @@ test('missing or invalid local dashboard cookie falls back to a valid legacy pre
   );
 });
 
+test('empty legacy dashboard object falls back to the current defaults', () => {
+  assert.deepEqual(
+    resolveDashboardLayoutPreference(undefined, '{}'),
+    normalizeDashboardLayout(null),
+  );
+});
+
 test('legacy dashboard preference keeps the amount summary first and maps hidden incomeRecent to recent', () => {
   const legacy = {
     moduleOrder: ['assets', 'incomeRecent', 'spending'],
@@ -114,7 +121,15 @@ test('the default homepage prioritizes money, the spending heatmap, and category
   const layout = normalizeDashboardLayout(null);
 
   assert.deepEqual(layout.moduleOrder.slice(0, 4), ['summary', 'heatmap', 'spending', 'recent']);
-  assert.deepEqual(layout.hiddenModules, []);
+  assert.deepEqual(layout.hiddenModules, [
+    'attention',
+    'whyChanged',
+    'cashOutlook',
+    'savingsScenario',
+    'goalReminders',
+    'portfolioHealth',
+    'incomeRecent',
+  ]);
 });
 
 test('adding homepage modules preserves saved order and visibility', () => {

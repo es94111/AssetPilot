@@ -5,6 +5,7 @@ import 'package:assetpilot/format.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/screens/dashboard_screen.dart';
 import 'package:assetpilot/screens/transaction_detail_screen.dart';
+import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -233,6 +234,27 @@ Future<void> _openAndReturnFromDetail(
 }
 
 void main() {
+  testWidgets('一般交易清單點擊仍開啟編輯表單', (tester) async {
+    await initializeDateFormatting(appIntlLocaleTag);
+    SharedPreferences.setMockInitialValues({});
+    await ApiClient.instance.setActiveLedgerId('personal:widget-fixture');
+    final requests = <http.Request>[];
+    final day = DateTime(_previousMonth().year, _previousMonth().month, 12);
+    _installFakeApi(day, requests);
+    addTearDown(() async {
+      ApiClient.testClientFactory = null;
+      await ApiClient.instance.clearActiveLedger();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: TransactionsScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('假資料交易 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionFormScreen), findsOneWidget);
+    expect(find.byType(TransactionDetailScreen), findsNothing);
+  });
+
   testWidgets('日期熱力圖到明細逐層返回，保留月份、帳本與捲動狀態', (tester) async {
     final requests = await _openPreviousMonthDashboard(tester);
     final month = _previousMonth();

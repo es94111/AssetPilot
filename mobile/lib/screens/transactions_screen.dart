@@ -149,14 +149,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (!mounted) return;
     final onChanged = widget.onTransactionsChanged;
     // A pushed detail route is outside HomeShell's revision-based tab rebuild.
-    final isFilteredDrilldown =
-        widget.initialCashFlow != null ||
-        widget.initialDateFrom != null ||
-        widget.initialDateTo != null ||
-        widget.initialCategoryId != null;
-    if (onChanged == null || isFilteredDrilldown) _reload();
+    if (onChanged == null || _isDashboardDrilldown) _reload();
     onChanged?.call();
   }
+
+  bool get _isDashboardDrilldown =>
+      widget.initialCashFlow != null ||
+      widget.initialDateFrom != null ||
+      widget.initialDateTo != null ||
+      widget.initialCategoryId != null;
 
   Future<({List<Txn> items, int page, int pages})>
   _loadTransactionPage() async {
@@ -861,7 +862,29 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     )
                                 ? null
                                 : () => _openInvoice(t, data),
-                            onTap: () => _openDetails(t, data),
+                            onTap: readOnly
+                                ? null
+                                : () {
+                                    if (_isDashboardDrilldown) {
+                                      _openDetails(t, data);
+                                    } else if (t.type == 'transfer') {
+                                      toast(
+                                        context,
+                                        trKey(
+                                          'mobileLegacyEditTransfersInTheWebApp',
+                                        ),
+                                      );
+                                    } else if (t.isFxFee) {
+                                      toast(
+                                        context,
+                                        trKey(
+                                          'mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe',
+                                        ),
+                                      );
+                                    } else {
+                                      _openForm(t);
+                                    }
+                                  },
                             onLongPress: readOnly ? null : () => _delete(t),
                             onDelete: readOnly ? null : () => _delete(t),
                             onRestoreCreated: !readOnly && t.aiCreated

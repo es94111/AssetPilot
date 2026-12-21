@@ -40,6 +40,15 @@ test('dashboard loads and shows income/expense totals for seeded data', async ({
   await expect(type).toHaveValue('');
 });
 
+test('dashboard defaults to the core modules', async ({ authedPage: page }) => {
+  await page.goto('/dashboard?month=2026-02');
+
+  await expect(page.locator('[data-dashboard-module]')).toHaveCount(5);
+  for (const id of ['summary', 'heatmap', 'spending', 'recent', 'assets']) {
+    await expect(page.locator(`[data-dashboard-module="${id}"]`)).toBeVisible();
+  }
+});
+
 test('dashboard income category amounts open a month-filtered income list', async ({ authedPage: page, testUser }) => {
   const month = '2026-02';
   const categoryId = await createE2EIncomeCategory(testUser.id, 'E2E 薪資分類');
@@ -136,6 +145,12 @@ test('desktop sidebar can replace and restore a frequent destination', async ({ 
   await editor.getByRole('checkbox', { name: /加入.*統計報表/ }).click();
   await editor.getByRole('button', { name: '套用', exact: true }).click();
   await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '統計報表', '更多']);
+
+  await page.getByRole('button', { name: '編輯常用導覽' }).first().click();
+  const resetEditor = page.getByRole('dialog', { name: '編輯常用導覽' });
+  await resetEditor.getByRole('button', { name: '重設', exact: true }).click();
+  await resetEditor.getByRole('button', { name: '套用', exact: true }).click();
+  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '更多']);
 });
 
 test('dashboard date and category drilldowns return through transaction details with month and filters intact', async ({ authedPage: page, testUser }) => {

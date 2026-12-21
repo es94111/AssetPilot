@@ -788,7 +788,7 @@ class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
           child: Text(trKey('commonCancel')),
         ),
         FilledButton(
-          onPressed: _draft.length == 4
+          onPressed: _draft.isNotEmpty
               ? () => Navigator.pop(
                   context,
                   MobileNavigationPreference.fromIds(_draft),

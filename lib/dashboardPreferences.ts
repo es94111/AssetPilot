@@ -15,6 +15,16 @@ export const DASHBOARD_MODULE_IDS = [
 
 export type DashboardModuleId = (typeof DASHBOARD_MODULE_IDS)[number];
 
+const DEFAULT_HIDDEN_DASHBOARD_MODULES: DashboardModuleId[] = [
+  'attention',
+  'whyChanged',
+  'cashOutlook',
+  'savingsScenario',
+  'goalReminders',
+  'portfolioHealth',
+  'incomeRecent',
+];
+
 export interface DashboardLayoutPreference {
   version: 3;
   moduleOrder: DashboardModuleId[];
@@ -29,7 +39,7 @@ export interface DashboardLayoutPreferenceState {
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayoutPreference = {
   version: 3,
   moduleOrder: [...DASHBOARD_MODULE_IDS],
-  hiddenModules: [],
+  hiddenModules: [...DEFAULT_HIDDEN_DASHBOARD_MODULES],
 };
 
 export function serializeDashboardLayoutCookie(value: unknown, updatedAt = 0): string {
@@ -56,7 +66,9 @@ export function normalizeDashboardLayout(value: unknown): DashboardLayoutPrefere
   ];
   const requestedHidden = Array.isArray(candidate.hiddenModules)
     ? candidate.hiddenModules.filter((id): id is DashboardModuleId => typeof id === 'string' && moduleIdSet.has(id))
-    : [];
+    : value == null
+      ? [...DEFAULT_HIDDEN_DASHBOARD_MODULES]
+      : [];
 
   return {
     version: 3,
@@ -71,7 +83,9 @@ export function parseDashboardLayout(raw: unknown): DashboardLayoutPreference {
 
 function parseDashboardLayoutOrNull(raw: unknown): DashboardLayoutPreference | null {
   const value = parseDashboardLayoutObjectOrNull(raw);
-  return value ? normalizeDashboardLayout(value) : null;
+  if (!value) return null;
+  if (!Array.isArray(value.moduleOrder) && !Array.isArray(value.hiddenModules)) return null;
+  return normalizeDashboardLayout(value);
 }
 
 function parseDashboardLayoutObjectOrNull(raw: unknown): Record<string, unknown> | null {
@@ -133,10 +147,9 @@ export function resolveDashboardLayoutPreference(
   const local = parseDashboardLayoutCookieOrNull(localCookieValue);
   if (local) return local;
 
-  const legacyValue = parseDashboardLayoutObjectOrNull(legacyDatabaseValue);
-  if (!legacyValue) return normalizeDashboardLayout(null);
-
-  const legacy = normalizeDashboardLayout(legacyValue);
+  const legacy = parseDashboardLayoutOrNull(legacyDatabaseValue);
+  if (!legacy) return normalizeDashboardLayout(null);
+  const legacyValue = parseDashboardLayoutObjectOrNull(legacyDatabaseValue)!;
   const requestedOrder = Array.isArray(legacyValue.moduleOrder)
     ? legacyValue.moduleOrder.filter((id): id is DashboardModuleId =>
       typeof id === 'string' && moduleIdSet.has(id),

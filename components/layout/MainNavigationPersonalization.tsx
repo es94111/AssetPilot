@@ -130,7 +130,7 @@ export default function MainNavigationPersonalization({
           <Button type="button" variant="ghost" onClick={() => setDraft([...DEFAULT_PRIMARY_NAV_IDS])}>
             <RotateCcw aria-hidden="true" />{t('dashboard.personalize.reset')}
           </Button>
-          <Button type="button" onClick={() => { save(draft); setOpen(false); }} disabled={draft.length !== 4}>
+          <Button type="button" onClick={() => { save(draft); setOpen(false); }} disabled={draft.length === 0}>
             {t('dashboard.personalize.apply')}
           </Button>
         </DialogFooter>

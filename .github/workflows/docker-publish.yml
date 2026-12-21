@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: docker-publish-${{ github.ref }}
-  # 發布流程不可中途取消，否則可能只推了一半的標籤。
+  # 發布流程不可中途取消，否則可能只推了一半的標籤。同一 ref 若有多個在排隊，
+  # GitHub 只保留最新的一個（最新 commit 會發布，含它的版本 tag）。
   cancel-in-progress: false
 
 env:

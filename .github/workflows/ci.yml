@@ -4,8 +4,8 @@ name: CI
 # 只依改動範圍跳過用不到的 job，跳過算通過，失敗或取消就擋下合併。
 #
 #   改動範圍 ─┬─ Web：型別檢查＋單元／整合測試（真的 PostgreSQL）
-#             ├─ E2E：Playwright E2E／無障礙／視覺回歸
-#             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試
+#             ├─ E2E：Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
+#             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試（同上）
 #             ├─ Flutter：analyze＋test＋shared i18n 產出同步
 #             └─ Workflow：actionlint＋zizmor
 #                         ↓
@@ -21,12 +21,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  # PR 推新 commit 就取消舊的那輪；main／dev 每個 commit 都跑完。
+  # PR 推新 commit 就取消舊的那輪。main／dev 的每個 commit 各自一組，
+  # 排隊中的也不會被後來的 push 取代，每個 commit 都跑完。
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    # 明確指定 bash，GitHub 才會加上 -o pipefail：管線中任一段失敗都算失敗。
+    shell: bash
+
 env:
-  # 與 mobile/ios/ci_scripts/ci_post_clone.sh（Xcode Cloud）保持同一版。
+  # 與 Xcode Cloud 的 mobile/ios/ci_scripts/ci_post_clone.sh
+  # （codex/assetpilot-xcode-cloud-* 分支）保持同一版。
   FLUTTER_VERSION: 3.47.9
   NODE_VERSION: 24
 
@@ -37,6 +44,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       web: ${{ steps.scope.outputs.web }}
+      app: ${{ steps.scope.outputs.app }}
       mobile: ${{ steps.scope.outputs.mobile }}
       pipeline: ${{ steps.scope.outputs.pipeline }}
     steps:
@@ -53,7 +61,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [[ "$EVENT_NAME" == pull_request ]]; then
-            git diff --name-only HEAD^1 HEAD | tee "$RUNNER_TEMP/changed.txt"
+            # --no-renames：搬移的檔案也列出舊路徑；quotepath=off：中文路徑不被跳脫。
+            git -c core.quotepath=off diff --no-renames --name-only HEAD^1 HEAD | tee "$RUNNER_TEMP/changed.txt"
             bash .github/scripts/ci-changes.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
           else
             bash .github/scripts/ci-changes.sh --all | tee -a "$GITHUB_OUTPUT"
@@ -113,7 +122,7 @@ jobs:
   e2e:
     name: E2E / a11y / visual
     needs: changes
-    if: needs.changes.outputs.web == 'true'
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -178,7 +187,7 @@ jobs:
     name: 容器
     needs: changes
     # main／dev 的 push 由 docker-publish.yml 建置、驗證並發布，這裡不重複。
-    if: github.event_name != 'push' && needs.changes.outputs.web == 'true'
+    if: github.event_name != 'push' && needs.changes.outputs.app == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/container-candidate.yml
@@ -274,6 +283,11 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
+          # 改動範圍沒算出結果時，所有 job 都會被跳過；這不能算通過。
+          jq -e '.changes.outputs | (.web // "") != "" and (.app // "") != "" and (.mobile // "") != ""' <<< "$NEEDS" >/dev/null || {
+            echo "::error::改動範圍沒有產出結果"
+            exit 1
+          }
           jq -r 'to_entries[] | "\(.key)\t\(.value.result)"' <<< "$NEEDS"
           failed="$(jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")' <<< "$NEEDS")"
           if [[ -n "$failed" ]]; then

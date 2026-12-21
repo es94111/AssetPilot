@@ -12,12 +12,11 @@ import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/widgets.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

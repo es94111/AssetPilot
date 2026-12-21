@@ -5,11 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:assetpilot/api_client.dart';
@@ -73,6 +74,54 @@ void main() {
     expect(options.privacy.maskAllText, isTrue);
     expect(options.privacy.maskAllImages, isTrue);
     expect(options.privacy.maskAssetImages, isFalse);
+  });
+
+  test('Sentry 點擊紀錄認得 material_ui／cupertino_ui 的按鈕', () {
+    final options = SentryFlutterOptions();
+
+    configureSentry(options);
+
+    // userInteractionWidgetTypes 是 SDK 內部欄位，這裡只用來確認登記結果。
+    String? nameOf(Widget widget) =>
+        // ignore: invalid_use_of_internal_member
+        options.userInteractionWidgetTypes.nameOf(widget);
+    void tap() {}
+    const label = Text('x');
+
+    expect(
+      nameOf(ElevatedButton(onPressed: tap, child: label)),
+      'ButtonStyleButton',
+    );
+    expect(
+      nameOf(MaterialButton(onPressed: tap, child: label)),
+      'MaterialButton',
+    );
+    expect(
+      nameOf(CupertinoButton(onPressed: tap, child: label)),
+      'CupertinoButton',
+    );
+    expect(nameOf(InkWell(onTap: tap, child: label)), 'InkWell');
+    expect(
+      nameOf(IconButton(onPressed: tap, icon: const Icon(Icons.add))),
+      'IconButton',
+    );
+    expect(
+      nameOf(PopupMenuButton<String>(itemBuilder: (_) => const [])),
+      'PopupMenuButton',
+    );
+    expect(
+      nameOf(const PopupMenuItem<int>(value: 1, child: label)),
+      'PopupMenuItem',
+    );
+
+    // 停用的按鈕不留點擊紀錄，與 SDK 內建規則一致。
+    expect(nameOf(const ElevatedButton(onPressed: null, child: label)), isNull);
+    expect(nameOf(const InkWell(child: label)), isNull);
+    expect(
+      nameOf(const IconButton(onPressed: null, icon: Icon(Icons.add))),
+      isNull,
+    );
+    expect(nameOf(const Text('plain')), isNull);
   });
 
   test('只有首次可安全重放的 GET 暫時性狀態碼會重試', () {

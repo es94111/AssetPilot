@@ -32,6 +32,58 @@ void main() {
     expect(roundtrip, preference);
   });
 
+  test('legacy dashboard layout is used only when this account has no saved layout', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = HomePreferenceStore();
+    var legacyReads = 0;
+    final legacy = {
+      'moduleOrder': ['spending', 'summary', 'recent'],
+      'hiddenModules': ['assets'],
+    };
+
+    final imported = await store.loadHomeLayout(
+      userId: 'user-a',
+      loadLegacyLayout: () async {
+        legacyReads++;
+        return legacy;
+      },
+    );
+    expect(imported.moduleOrder.take(3), ['categories', 'summary', 'recent']);
+    expect(imported.hiddenModules, {'assets'});
+    expect(legacyReads, 1);
+
+    final restoredDefaults = HomeLayoutPreference.defaults();
+    await store.saveHomeLayout(restoredDefaults, userId: 'user-a');
+    final savedDefaults = await store.loadHomeLayout(
+      userId: 'user-a',
+      loadLegacyLayout: () async {
+        legacyReads++;
+        return legacy;
+      },
+    );
+    expect(savedDefaults, restoredDefaults);
+    expect(legacyReads, 1);
+  });
+
+  test(
+    'invalid local dashboard layout falls back to the validated legacy layout',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'assetpilot.home-layout.v1.user-a': '{invalid',
+      });
+      final layout = await const HomePreferenceStore().loadHomeLayout(
+        userId: 'user-a',
+        loadLegacyLayout: () async => {
+          'moduleOrder': ['assets', 'spending'],
+          'hiddenModules': ['recent'],
+        },
+      );
+
+      expect(layout.moduleOrder.take(2), ['assets', 'categories']);
+      expect(layout.hiddenModules, {'recent'});
+    },
+  );
+
   test('navigation preference keeps four known destinations and fills missing defaults', () {
     final preference = MobileNavigationPreference.fromJson([
       'accounts',

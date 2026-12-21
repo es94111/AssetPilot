@@ -51,7 +51,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadHomeLayout(String userId) async {
-    final layout = await _preferenceStore.loadHomeLayout(userId: userId);
+    final layout = await _preferenceStore.loadHomeLayout(
+      userId: userId,
+      loadLegacyLayout: () async {
+        final preference = await ApiClient.instance.dashboardLayoutPreference();
+        return preference['layout'];
+      },
+    );
     if (mounted && widget.preferenceUserId == userId) {
       setState(() => _homeLayout = layout);
     }

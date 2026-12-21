@@ -36,17 +36,44 @@ String _preferenceKey(String key, String userId) {
 class HomePreferenceStore {
   const HomePreferenceStore();
 
-  Future<HomeLayoutPreference> loadHomeLayout({String userId = ''}) async {
+  Future<HomeLayoutPreference?> loadSavedHomeLayout({
+    String userId = '',
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     final raw = preferences.getString(
       _preferenceKey('assetpilot.home-layout.v1', userId),
     );
-    if (raw == null) return HomeLayoutPreference.defaults();
+    if (raw == null) return null;
     try {
-      return HomeLayoutPreference.fromJson(jsonDecode(raw));
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map ||
+          decoded['moduleOrder'] is! List ||
+          decoded['hiddenModules'] is! List) {
+        return null;
+      }
+      return HomeLayoutPreference.fromJson(decoded);
     } catch (_) {
-      return HomeLayoutPreference.defaults();
+      return null;
     }
+  }
+
+  Future<HomeLayoutPreference> loadHomeLayout({
+    String userId = '',
+    Future<dynamic> Function()? loadLegacyLayout,
+  }) async {
+    final saved = await loadSavedHomeLayout(userId: userId);
+    if (saved != null) return saved;
+    if (loadLegacyLayout != null) {
+      try {
+        final legacy = HomeLayoutPreference.fromLegacyDashboardLayout(
+          await loadLegacyLayout(),
+        );
+        if (legacy != null) return legacy;
+      } catch (_) {
+        // Offline or unavailable legacy settings keep the app on its defaults.
+      }
+    }
+    return HomeLayoutPreference.defaults();
   }
 
   Future<void> saveHomeLayout(
@@ -138,6 +165,22 @@ class HomeLayoutPreference {
         .where(homeModuleIds.contains)
         .toSet();
     return HomeLayoutPreference(moduleOrder: order, hiddenModules: hidden);
+  }
+
+  static HomeLayoutPreference? fromLegacyDashboardLayout(dynamic json) {
+    if (json is! Map ||
+        json['moduleOrder'] is! List ||
+        json['hiddenModules'] is! List) {
+      return null;
+    }
+    List<String> mapIds(dynamic value) => (value as List)
+        .whereType<String>()
+        .map((id) => id == 'spending' ? 'categories' : id)
+        .toList();
+    return HomeLayoutPreference.fromJson({
+      'moduleOrder': mapIds(json['moduleOrder']),
+      'hiddenModules': mapIds(json['hiddenModules']),
+    });
   }
 
   Map<String, dynamic> toJson() => {

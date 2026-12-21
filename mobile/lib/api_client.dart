@@ -966,6 +966,9 @@ class ApiClient {
   Future<Map<String, dynamic>> dashboard(String yearMonth) =>
       _getMap('/api/dashboard?yearMonth=$yearMonth');
 
+  Future<Map<String, dynamic>> dashboardLayoutPreference() =>
+      _getMap('/api/user/settings/dashboard');
+
   // ── 預算 ────────────────────────────────────────────────────
 
   Future<List<dynamic>> budgets(String yearMonth) =>

@@ -142,14 +142,18 @@ test('desktop sidebar can replace and restore a frequent destination', async ({ 
 
 test('dashboard date and category drilldowns return through transaction details with month and filters intact', async ({ authedPage: page, testUser }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const transactionDate = '2026-11-13';
+  const heatmapDateLabel = new Intl.DateTimeFormat('zh-TW', {
+    month: 'long', day: 'numeric', timeZone: 'UTC',
+  }).format(new Date(`${transactionDate}T00:00:00.000Z`));
   const categoryId = await createE2EExpenseCategory(testUser.id, 'E2E 熱力圖分類');
   await createE2ETransaction(testUser.id, {
-    type: 'expense', amount: 830, date: '2026-11-13', note: 'E2E 逐層返回支出', categoryId,
+    type: 'expense', amount: 830, date: transactionDate, note: 'E2E 逐層返回支出', categoryId,
   });
 
   await page.goto('/dashboard?month=2026-11');
   const heatmapDate = page.getByRole('region', { name: '每日消費' })
-    .getByRole('link', { name: /11 月 13 日/ });
+    .getByRole('link', { name: new RegExp(`^${heatmapDateLabel}：NT\\$ 830，查看全部交易$`) });
   await heatmapDate.scrollIntoViewIfNeeded();
   const dashboardScroll = await page.evaluate(() => window.scrollY);
   await heatmapDate.click();

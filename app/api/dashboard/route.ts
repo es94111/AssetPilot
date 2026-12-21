@@ -20,8 +20,8 @@ export async function GET(request: NextRequest) {
     yearMonth: month,
   });
   response.preferences = readDashboardLayoutPreferenceState(
-    auth.userId,
-    request.cookies.get(dashboardLayoutCookieName(auth.userId))?.value,
+    auth.actorUserId,
+    request.cookies.get(dashboardLayoutCookieName(auth.actorUserId))?.value,
   );
 
   return NextResponse.json(response);

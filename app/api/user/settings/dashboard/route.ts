@@ -12,8 +12,8 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   const preference = readDashboardLayoutPreferenceState(
-    auth.userId,
-    request.cookies.get(dashboardLayoutCookieName(auth.userId))?.value,
+    auth.actorUserId,
+    request.cookies.get(dashboardLayoutCookieName(auth.actorUserId))?.value,
   );
   return NextResponse.json(
     preference,
@@ -43,8 +43,8 @@ export async function PUT(request: NextRequest) {
   }
 
   const preference = readDashboardLayoutPreferenceState(
-    auth.userId,
-    request.cookies.get(dashboardLayoutCookieName(auth.userId))?.value,
+    auth.actorUserId,
+    request.cookies.get(dashboardLayoutCookieName(auth.actorUserId))?.value,
   );
   if (Number(expected) !== preference.updatedAt) {
     return NextResponse.json(
@@ -63,7 +63,7 @@ export async function PUT(request: NextRequest) {
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
   response.cookies.set(
-    dashboardLayoutCookieName(auth.userId),
+    dashboardLayoutCookieName(auth.actorUserId),
     serializeDashboardLayoutCookie(layout, updatedAt),
     {
       httpOnly: true,

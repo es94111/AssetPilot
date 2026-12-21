@@ -32,9 +32,6 @@ defaults:
     shell: bash
 
 env:
-  # 與 Xcode Cloud 的 mobile/ios/ci_scripts/ci_post_clone.sh
-  # （codex/assetpilot-xcode-cloud-* 分支）保持同一版。
-  FLUTTER_VERSION: 3.47.9
   NODE_VERSION: 24
 
 jobs:
@@ -205,9 +202,24 @@ jobs:
       assemble: ${{ needs.changes.outputs.pipeline == 'true' }}
 
   flutter:
-    name: Flutter 分析、測試與 i18n
+    name: Flutter (${{ matrix.platform }} ${{ matrix.flutter }})
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
+    # 兩個平台用不同的 Flutter 版本出貨，兩版都要過。
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 與 Xcode Cloud 的 mobile/ios/ci_scripts/ci_post_clone.sh
+          # （codex/assetpilot-xcode-cloud-* 分支）及 ios-build.yml 同一版。
+          - platform: iOS
+            flutter: 3.47.9
+            i18n: true
+          # 與 android-apk.yml、mobsf.yml 同一版：Android 專案（AGP 9.5.3）
+          # 需要 Flutter 3.50 起的 gradle plugin loader。
+          - platform: Android
+            flutter: 3.50.3
+            i18n: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -221,21 +233,32 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Set up Java 21
+        if: matrix.platform == 'Android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ matrix.flutter }}
           cache: true
 
       - name: Install Flutter dependencies
         working-directory: mobile
         run: flutter pub get --enforce-lockfile
 
+      # 產出檔以 iOS 那一版的 gen-l10n 為準，只檢查一次。
       - name: Regenerate shared i18n outputs
+        if: matrix.i18n
         run: npm run i18n:generate
 
       - name: Check generated output drift
+        if: matrix.i18n
         run: |
           git diff --exit-code -- \
             lib/i18n/dictionaries \
@@ -244,6 +267,7 @@ jobs:
             mobile/lib/generated
 
       - name: Check Flutter trKey references
+        if: matrix.i18n
         run: node .github/scripts/check-flutter-trkeys.mjs
 
       - name: Analyze
@@ -253,6 +277,13 @@ jobs:
       - name: Test
         working-directory: mobile
         run: flutter test
+
+      # 不需簽署的 debug 建置：Gradle／AGP／Flutter 版本不合時在 PR 就擋下，
+      # 不必等到 main 上的 MobSF 或發版時才發現。
+      - name: Build Android (debug)
+        if: matrix.platform == 'Android'
+        working-directory: mobile
+        run: flutter build apk --debug --no-pub
 
   workflow-lint:
     name: Workflow lint

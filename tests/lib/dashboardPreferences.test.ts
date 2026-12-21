@@ -92,10 +92,10 @@ test('missing or invalid local dashboard cookie falls back to a valid legacy pre
   );
 });
 
-test('empty legacy dashboard object keeps the existing normalized layout', () => {
+test('empty legacy dashboard object falls back to the current defaults', () => {
   assert.deepEqual(
     resolveDashboardLayoutPreference(undefined, '{}'),
-    normalizeDashboardLayout({}),
+    normalizeDashboardLayout(null),
   );
 });
 

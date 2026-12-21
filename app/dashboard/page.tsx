@@ -75,12 +75,17 @@ function dashboardMonthRange(yearMonth: string) {
   return { from: `${yearMonth}-01`, to: `${yearMonth}-${String(lastDay).padStart(2, '0')}` };
 }
 
-function transactionHref(yearMonth: string, filter: { type?: 'income' | 'expense'; categoryId?: string }) {
+function transactionHref(
+  yearMonth: string,
+  filter: { type?: 'income' | 'expense'; categoryId?: string; exactCategory?: boolean },
+) {
   const { from, to } = dashboardMonthRange(yearMonth);
   const params = new URLSearchParams({ dateFrom: from, dateTo: to, includedInStats: '1' });
   if (filter.type) params.set('type', filter.type);
   if (filter.categoryId) {
     params.set('categoryId', filter.categoryId);
+    // A parent's "（其他）" row covers only transactions booked directly on the parent.
+    if (filter.exactCategory) params.set('categoryMatch', 'exact');
     if (filter.type === 'expense') params.set('categorySource', 'report');
   }
   return `/finance/transactions?${params}`;
@@ -587,6 +592,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
                 href={transactionHref(data.yearMonth, {
                   type: 'income',
                   categoryId: String(row.categoryId || row.parentId || '__uncategorized__'),
+                  exactCategory: Boolean(row.isOtherGroup && row.parentId && row.parentId !== '__uncategorized__'),
                 })}
                 className="block rounded-[var(--radius-sm)] p-2 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
               >

@@ -84,9 +84,10 @@ export function parseDashboardLayout(raw: unknown): DashboardLayoutPreference {
 function parseDashboardLayoutOrNull(raw: unknown): DashboardLayoutPreference | null {
   const value = parseDashboardLayoutObjectOrNull(raw);
   if (!value) return null;
-  // The pre-personalization format accepted every JSON object and normalized
-  // missing fields. Keep accepting legacy `{}` rows so their existing
-  // all-visible layout is not silently replaced by the new first-run default.
+  // Every layout saved by the previous settings API carries both arrays. The
+  // `{}` column default (and any other array-less object) is not a saved
+  // preference, so it falls back to the current first-run defaults.
+  if (!Array.isArray(value.moduleOrder) && !Array.isArray(value.hiddenModules)) return null;
   return normalizeDashboardLayout(value);
 }
 

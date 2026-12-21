@@ -71,7 +71,8 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       const store = HomePreferenceStore();
       final response = {
-        'updatedAt': 0,
+        // Rows created before personalization carry a timestamp too.
+        'updatedAt': 1734567890000,
         'layout': {
           'moduleOrder': [
             'summary',

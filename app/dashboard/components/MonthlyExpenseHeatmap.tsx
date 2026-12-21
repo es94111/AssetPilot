@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { apiGet } from '@/lib/clientApi';
 import { formatLedgerAmount } from '@/lib/formatLedgerAmount';
@@ -18,6 +18,25 @@ function monthBounds(yearMonth: string) {
     from: `${yearMonth}-01`,
     to: `${yearMonth}-${String(lastDay).padStart(2, '0')}`,
   };
+}
+
+const ARROW_DAY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
+// Arrow keys move focus between days (the grid has one weekday per column);
+// Enter on the focused day follows its link. Matches the shared heatmap hint.
+function moveDayFocus(event: KeyboardEvent<HTMLDivElement>, lastDay: number) {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const current = (event.target as HTMLElement).closest<HTMLElement>('[data-day]');
+  if (!current) return;
+  const day = Number(current.dataset.day);
+  let next: number | null = null;
+  if (event.key in ARROW_DAY_STEPS) next = day + ARROW_DAY_STEPS[event.key];
+  else if (event.key === 'Home') next = 1;
+  else if (event.key === 'End') next = lastDay;
+  if (next == null) return;
+  event.preventDefault();
+  if (next < 1 || next > lastDay) return;
+  event.currentTarget.querySelector<HTMLElement>(`[data-day="${next}"]`)?.focus();
 }
 
 function heatLevel(amount: number, max: number): number {
@@ -115,6 +134,7 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
           setTouchPreviewDate(date);
         }}
         data-date={date}
+        data-day={day}
         data-level={heatLevel(amount, max)}
         className="dashboard-heatmap-day"
         aria-label={t('features.reports.heatmap.cellActionLabel', {
@@ -150,7 +170,7 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
         <div className="dashboard-heatmap-grid dashboard-heatmap-weekdays" aria-hidden="true">
           {weekdays.map((weekday, index) => <span key={`${weekday}-${index}`}>{weekday}</span>)}
         </div>
-        <div className="dashboard-heatmap-grid">
+        <div className="dashboard-heatmap-grid" onKeyDown={event => moveDayFocus(event, lastDay)}>
           {blanks}
           {days}
         </div>

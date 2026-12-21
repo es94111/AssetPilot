@@ -121,22 +121,17 @@ dynamic legacyDashboardLayoutFromPreferenceResponse(dynamic response) {
   final converted = HomeLayoutPreference.fromLegacyDashboardLayout(layout);
   if (converted == null) return null;
 
-  final rawUpdatedAt = response['updatedAt'];
-  final updatedAt = rawUpdatedAt is num
-      ? rawUpdatedAt.toDouble()
-      : double.tryParse('$rawUpdatedAt') ?? 0;
-  if (updatedAt.isFinite && updatedAt > 0) return layout;
-
-  // The server normalizes a missing/invalid legacy row to the Web first-run
-  // defaults. That value is not a saved preference for Flutter; preserve the
-  // native defaults in that case. Other valid legacy layouts remain usable
-  // even when their historical version predates the timestamp column.
-  final noLegacyLayout = HomeLayoutPreference(
-    moduleOrder: homeModuleIds,
-    hiddenModules: const {'recent'},
-  );
-  return converted == noLegacyLayout ? null : layout;
+  // Without a saved row the server answers with the Web first-run defaults.
+  // Rows created before personalization also carry a timestamp, so the
+  // timestamp cannot tell them apart; the converted Web defaults are never a
+  // Flutter preference and keep the native defaults instead.
+  return converted == _webFirstRunLayout ? null : layout;
 }
+
+final _webFirstRunLayout = HomeLayoutPreference(
+  moduleOrder: homeModuleIds,
+  hiddenModules: const {'recent'},
+);
 
 List<String> _normalizedIds(
   dynamic value,

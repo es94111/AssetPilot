@@ -40,15 +40,13 @@ test('dashboard loads and shows income/expense totals for seeded data', async ({
   await expect(type).toHaveValue('');
 });
 
-test('dashboard preserves legacy modules after the requested homepage modules', async ({ authedPage: page }) => {
+test('dashboard defaults to the core modules', async ({ authedPage: page }) => {
   await page.goto('/dashboard?month=2026-02');
 
   const modules = page.locator('[data-dashboard-module]');
-  await expect(modules).toHaveCount(12);
-  await expect(modules.nth(0)).toHaveAttribute('data-dashboard-module', 'summary');
-  await expect(modules.nth(1)).toHaveAttribute('data-dashboard-module', 'heatmap');
-  await expect(modules.nth(2)).toHaveAttribute('data-dashboard-module', 'spending');
-  for (const id of ['recent', 'assets', 'attention', 'whyChanged', 'cashOutlook', 'savingsScenario', 'goalReminders', 'portfolioHealth', 'incomeRecent']) {
+  await expect(modules).toHaveCount(5);
+  for (const [index, id] of ['summary', 'heatmap', 'spending', 'recent', 'assets'].entries()) {
+    await expect(modules.nth(index)).toHaveAttribute('data-dashboard-module', id);
     await expect(page.locator(`[data-dashboard-module="${id}"]`)).toBeVisible();
   }
 });

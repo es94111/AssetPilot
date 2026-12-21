@@ -262,7 +262,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       navigation,
       userId: _preferenceUserId,
     );
-    if (mounted) setState(() => _navigation = navigation);
+    if (!mounted) return;
+    setState(() {
+      // Stay on the section the user was viewing (usually More) after the
+      // bottom bar is reordered; More always sits after the pinned entries.
+      final currentId = _sectionIdAt(_index);
+      _navigation = navigation;
+      _index = _sectionIndexOf(currentId);
+    });
+  }
+
+  List<String> get _sectionIds => [..._navigation.destinationIds, 'more'];
+
+  String _sectionIdAt(int index) {
+    final ids = _sectionIds;
+    return ids[index.clamp(0, ids.length - 1)];
+  }
+
+  int _sectionIndexOf(String id) {
+    final index = _sectionIds.indexOf(id);
+    return index >= 0 ? index : _navigation.destinationIds.length;
   }
 
   String _destinationLabel(String id) => switch (id) {
@@ -488,8 +507,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (changed == true && mounted) {
         _backToSectionRoot('home');
         setState(() {
-          final homeIndex = _navigation.destinationIds.indexOf('home');
-          _index = homeIndex >= 0 ? homeIndex : 4;
+          _index = _sectionIndexOf('home');
           _transactionsRevision++;
         });
       }
@@ -556,7 +574,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final sectionIds = [..._navigation.destinationIds, 'more'];
+    final sectionIds = _sectionIds;
     final pages = sectionIds.map(_destinationPage).toList();
     final labels = sectionIds.map(_destinationLabel).toList();
     final icons = sectionIds.map(_destinationIcon).toList();

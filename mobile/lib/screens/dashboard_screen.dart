@@ -40,6 +40,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   HomeLayoutPreference _homeLayout = HomeLayoutPreference.defaults();
   late DateTime _month;
   late Future<Dashboard> _future;
+  // Bumped on every dashboard reload so widgets with their own data (the
+  // heatmap) refresh together with the summary and categories.
+  int _dataRevision = 0;
 
   @override
   void initState() {
@@ -154,6 +157,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _reload() {
     final yearMonth = _ym;
     setState(() {
+      _dataRevision++;
       _future = _load(yearMonth);
     });
   }
@@ -171,6 +175,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void didUpdateWidget(covariant DashboardScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.transactionsRevision != oldWidget.transactionsRevision) {
+      _dataRevision++;
       _future = _load(_ym);
     }
     if (widget.preferenceUserId != oldWidget.preferenceUserId) {
@@ -256,7 +261,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _homeModule(String id, Dashboard dashboard) => switch (id) {
     'summary' => _CashFlowSummary(d: dashboard, onOpen: _openCashFlow),
-    'heatmap' => _MonthlyExpenseHeatmap(month: _month, onOpenDate: _openDate),
+    'heatmap' => _MonthlyExpenseHeatmap(
+      month: _month,
+      refreshRevision: _dataRevision,
+      onOpenDate: _openDate,
+    ),
     'categories' => _CategoryPie(
       nodes: dashboard.catBreakdown,
       onOpenCategory: _openCategory,
@@ -569,8 +578,13 @@ class _HomeLayoutEditorState extends State<_HomeLayoutEditor> {
 
 class _MonthlyExpenseHeatmap extends StatefulWidget {
   final DateTime month;
+  final int refreshRevision;
   final ValueChanged<String> onOpenDate;
-  const _MonthlyExpenseHeatmap({required this.month, required this.onOpenDate});
+  const _MonthlyExpenseHeatmap({
+    required this.month,
+    required this.refreshRevision,
+    required this.onOpenDate,
+  });
 
   @override
   State<_MonthlyExpenseHeatmap> createState() => _MonthlyExpenseHeatmapState();
@@ -578,6 +592,8 @@ class _MonthlyExpenseHeatmap extends StatefulWidget {
 
 class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
   late Future<Map<String, num>> _future = _load();
+  // Keep showing the last loaded month while a refresh is in flight.
+  Map<String, num> _lastDaily = const {};
   String? _previewedDate;
 
   String _date(DateTime date) =>
@@ -601,20 +617,25 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
       to: _date(end),
     );
     final raw = response['dailyMap'];
-    if (raw is! Map) return const {};
-    return {
-      for (final entry in raw.entries)
-        if (entry.key is String && entry.value is num)
-          entry.key as String: entry.value as num,
-    };
+    final daily = raw is! Map
+        ? const <String, num>{}
+        : {
+            for (final entry in raw.entries)
+              if (entry.key is String && entry.value is num)
+                entry.key as String: entry.value as num,
+          };
+    _lastDaily = daily;
+    return daily;
   }
 
   @override
   void didUpdateWidget(covariant _MonthlyExpenseHeatmap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.month.year != widget.month.year ||
-        oldWidget.month.month != widget.month.month) {
-      _previewedDate = null;
+    final monthChanged =
+        oldWidget.month.year != widget.month.year ||
+        oldWidget.month.month != widget.month.month;
+    if (monthChanged) _previewedDate = null;
+    if (monthChanged || oldWidget.refreshRevision != widget.refreshRevision) {
       _future = _load();
     }
   }
@@ -623,7 +644,7 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
   Widget build(BuildContext context) => FutureBuilder<Map<String, num>>(
     future: _future,
     builder: (context, snapshot) {
-      final daily = snapshot.data ?? const <String, num>{};
+      final daily = snapshot.data ?? _lastDaily;
       final max = daily.values.fold<num>(
         0,
         (value, amount) => amount > value ? amount : value,
@@ -1129,10 +1150,10 @@ class _RecentTile extends StatelessWidget {
     final icon = isTransfer
         ? Icons.swap_horiz
         : (isIncome ? Icons.south_west : Icons.north_east);
+    // Only the ListTile handles taps so assistive tech exposes one action.
     return LedgerCard(
       margin: const EdgeInsets.only(bottom: ApSpace.sm),
       padding: EdgeInsets.zero,
-      onTap: onTap,
       child: ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(
@@ -1169,25 +1190,6 @@ class _RecentTransactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (transactions.isEmpty) {
-      return LedgerCard(
-        child: Row(
-          children: [
-            const ApIcon(ApIconName.empty, size: 58),
-            const SizedBox(width: ApSpace.md),
-            Expanded(
-              child: Text(
-                trKey(
-                  ApiClient.instance.activeLedgerReadOnly
-                      ? 'ledgerReadOnlyNotice'
-                      : 'uxEmptyLedgerHint',
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1196,18 +1198,39 @@ class _RecentTransactions extends StatelessWidget {
             start: ApSpace.xs,
             bottom: ApSpace.sm,
           ),
-          child: Text(
-            trKey('dashboardSectionsRecentTransactions'),
-            style: Theme.of(context).textTheme.titleMedium,
+          child: Semantics(
+            header: true,
+            child: Text(
+              trKey('dashboardSectionsRecentTransactions'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
         ),
+        if (transactions.isEmpty)
+          LedgerCard(
+            child: Row(
+              children: [
+                const ApIcon(ApIconName.empty, size: 58),
+                const SizedBox(width: ApSpace.md),
+                Expanded(
+                  child: Text(
+                    trKey(
+                      ApiClient.instance.activeLedgerReadOnly
+                          ? 'ledgerReadOnlyNotice'
+                          : 'uxEmptyLedgerHint',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ...transactions
             .take(10)
             .map(
               (transaction) =>
                   _RecentTile(t: transaction, onTap: () => onOpen(transaction)),
             ),
-        if (onShowAll != null)
+        if (onShowAll != null && transactions.isNotEmpty)
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(

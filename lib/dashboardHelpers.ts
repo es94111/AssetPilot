@@ -1,6 +1,6 @@
 import logger from '@/lib/logger';
 import Decimal from 'decimal.js';
-import { parseDashboardLayout, type DashboardLayoutPreference } from '@/lib/dashboardPreferences';
+import { resolveDashboardLayoutPreference, type DashboardLayoutPreference } from '@/lib/dashboardPreferences';
 import {
   getHoldingMarketContribution,
   buildDashboardChangeDrivers,
@@ -815,7 +815,9 @@ export function computeDashboardPayload({
     },
     goalReminders,
     preferences: {
-      layout: parseDashboardLayout(settings?.dashboard_layout),
+      // Callers with the request cookie overlay the device preference; this
+      // default shares the same legacy fallback as every other reader.
+      layout: resolveDashboardLayoutPreference(null, settings?.dashboard_layout),
       updatedAt: Number(settings?.dashboard_layout_updated_at) || 0,
     },
     comparison: {

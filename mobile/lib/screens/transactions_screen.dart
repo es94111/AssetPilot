@@ -982,6 +982,14 @@ class _TxnTile extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(t.date),
+            if (t.reportCategoryAmount != null &&
+                t.reportCategoryAmount != t.amount)
+              _TxnMeta(
+                icon: Icons.pie_chart_outline,
+                label: trKey('featuresTransactionsReportCategoryAmount', {
+                  'amount': twd(t.reportCategoryAmount!),
+                }),
+              ),
             if (t.note.isNotEmpty &&
                 (categoryName?.isNotEmpty == true ||
                     t.catName?.isNotEmpty == true))

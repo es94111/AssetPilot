@@ -116,7 +116,7 @@ export default function MainNavigationPersonalization({
                 const label = t(item.label);
                 return (
                   <label key={item.id} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium" style={{ borderColor: 'var(--border)' }}>
-                    <input type="checkbox" aria-label={t('ux.primaryNavigationAdd', { name: label })} onChange={event => toggle(item.id, event.target.checked)} className="h-5 w-5 accent-primary" />
+                    <input type="checkbox" checked={false} aria-label={t('ux.primaryNavigationAdd', { name: label })} onChange={event => toggle(item.id, event.target.checked)} className="h-5 w-5 accent-primary" />
                     <Icon size={17} aria-hidden="true" />{label}
                   </label>
                 );

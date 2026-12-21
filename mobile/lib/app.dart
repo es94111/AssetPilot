@@ -713,7 +713,7 @@ class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
             Text(
               trKey('uxPrimaryNavigationSelected', {'count': _draft.length}),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: ApSpace.sm),
             for (var index = 0; index < _draft.length; index++)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -724,7 +724,7 @@ class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
                 title: Row(
                   children: [
                     ApIcon(_icon(_draft[index]), size: 18),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: ApSpace.sm),
                     Expanded(child: Text(_label(_draft[index]))),
                   ],
                 ),
@@ -767,7 +767,7 @@ class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
                   title: Row(
                     children: [
                       ApIcon(_icon(id), size: 18),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: ApSpace.sm),
                       Expanded(child: Text(_label(id))),
                     ],
                   ),

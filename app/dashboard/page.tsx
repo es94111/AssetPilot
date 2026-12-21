@@ -36,13 +36,13 @@ import AppLayout from '@/components/layout/AppLayout';
 import DashboardRecordLink from '@/components/features/transactions/DashboardRecordLink';
 import { getDashboardData } from '@/lib/dashboardHelpers';
 import {
-  parseDashboardLayoutCookie,
   type DashboardModuleId,
 } from '@/lib/dashboardPreferences';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatLedgerAmount as fmtMoney, formatLedgerEntry } from '@/lib/formatLedgerAmount';
 import { dashboardLayoutCookieName } from '@/lib/dashboardPreferenceCookies';
+import { readDashboardLayoutPreference } from '@/lib/readDashboardLayoutPreference';
 import { requireServerAuth } from '@/lib/serverAuth';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';
@@ -132,7 +132,8 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   const t = getTranslator();
   const data = await getDashboardData(user, searchParams.month);
   const cookieStore = await cookies();
-  const layout = parseDashboardLayoutCookie(
+  const layout = readDashboardLayoutPreference(
+    user.id,
     cookieStore.get(dashboardLayoutCookieName(user.id))?.value,
   );
   const reportsHref = `/finance/reports?${new URLSearchParams({ period: 'custom', ...dashboardMonthRange(data.yearMonth) })}`;

@@ -568,9 +568,19 @@ class _MonthlyExpenseHeatmap extends StatefulWidget {
 
 class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
   late Future<Map<String, num>> _future = _load();
+  String? _previewedDate;
 
   String _date(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  void _onDateTap(String date) {
+    if (_previewedDate == date) {
+      setState(() => _previewedDate = null);
+      widget.onOpenDate(date);
+      return;
+    }
+    setState(() => _previewedDate = date);
+  }
 
   Future<Map<String, num>> _load() async {
     final start = DateTime(widget.month.year, widget.month.month, 1);
@@ -594,6 +604,7 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.month.year != widget.month.year ||
         oldWidget.month.month != widget.month.month) {
+      _previewedDate = null;
       _future = _load();
     }
   }
@@ -681,8 +692,9 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
                     color: scheme.error.withValues(alpha: alpha),
                     borderRadius: ApRadius.rSm,
                     child: InkWell(
+                      key: ValueKey('dashboard-heatmap-date-$key'),
                       borderRadius: ApRadius.rSm,
-                      onTap: () => widget.onOpenDate(key),
+                      onTap: () => _onDateTap(key),
                       child: Center(
                         child: Text(
                           '$day',
@@ -694,6 +706,22 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
                 );
               },
             ),
+            if (_previewedDate != null)
+              Padding(
+                padding: const EdgeInsets.only(top: ApSpace.xs),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    trKey('featuresReportsHeatmapCellLabel', {
+                      'date': _previewedDate!,
+                      'amount': twd(daily[_previewedDate] ?? 0),
+                    }),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             if (snapshot.hasError)
               Padding(
                 padding: const EdgeInsets.only(top: ApSpace.sm),

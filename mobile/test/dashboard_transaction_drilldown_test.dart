@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/format.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/screens/dashboard_screen.dart';
 import 'package:assetpilot/screens/transaction_detail_screen.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 http.Response _jsonResponse(Object? body) => http.Response(
@@ -138,6 +140,7 @@ double _scrollOffset(WidgetTester tester, Type pageType) {
 Future<List<http.Request>> _openPreviousMonthDashboard(
   WidgetTester tester,
 ) async {
+  await initializeDateFormatting(appIntlLocaleTag);
   SharedPreferences.setMockInitialValues({});
   await ApiClient.instance.setActiveLedgerId('personal:widget-fixture');
   final day = DateTime(_previousMonth().year, _previousMonth().month, 12);
@@ -225,11 +228,24 @@ void main() {
     final month = _previousMonth();
     final day = DateTime(month.year, month.month, 12);
     final date = _ymd(day);
-    final dateCell = find.bySemanticsLabel(RegExp(date));
+    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
     await tester.ensureVisible(dateCell);
     await tester.pumpAndSettle();
     final dashboardTop = tester.getTopLeft(dateCell).dy;
     final dashboardOffset = _scrollOffset(tester, DashboardScreen);
+
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionsScreen), findsNothing);
+    expect(
+      find.text(
+        trKey('featuresReportsHeatmapCellLabel', {
+          'date': date,
+          'amount': twd(120),
+        }),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(dateCell);
     await tester.pumpAndSettle();
@@ -299,9 +315,22 @@ void main() {
     final requests = await _openPreviousMonthDashboard(tester);
     final month = _previousMonth();
     final date = _ymd(DateTime(month.year, month.month, 11));
-    final dateCell = find.bySemanticsLabel(RegExp(date));
+    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
     await tester.ensureVisible(dateCell);
     await tester.pumpAndSettle();
+
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionsScreen), findsNothing);
+    expect(
+      find.text(
+        trKey('featuresReportsHeatmapCellLabel', {
+          'date': date,
+          'amount': twd(0),
+        }),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(dateCell);
     await tester.pumpAndSettle();
@@ -314,6 +343,8 @@ void main() {
 
   testWidgets('首頁近期交易明細顯示實際帳戶名稱並返回首頁', (tester) async {
     await _openPreviousMonthDashboard(tester);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pumpAndSettle();
     final recentTransaction = find.widgetWithText(ListTile, '早餐');
     await tester.ensureVisible(recentTransaction);
     await tester.pumpAndSettle();
@@ -331,6 +362,8 @@ void main() {
 
   testWidgets('首頁查看全部使用目前導覽堆疊並可返回首頁', (tester) async {
     await _openPreviousMonthDashboard(tester);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pumpAndSettle();
     final viewAll = find.text(trKey('uxViewAllTransactions'));
     await tester.ensureVisible(viewAll);
     await tester.pumpAndSettle();

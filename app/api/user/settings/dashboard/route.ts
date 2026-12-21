@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../../lib/apiHelpers';
 import { dashboardLayoutCookieName } from '../../../../../lib/dashboardPreferenceCookies';
+import { readDashboardLayoutPreference } from '../../../../../lib/readDashboardLayoutPreference';
 import {
   normalizeDashboardLayout,
-  parseDashboardLayoutCookie,
   serializeDashboardLayoutCookie,
 } from '../../../../../lib/dashboardPreferences';
 
@@ -11,7 +11,8 @@ export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
   if (auth instanceof NextResponse) return auth;
 
-  const layout = parseDashboardLayoutCookie(
+  const layout = readDashboardLayoutPreference(
+    auth.userId,
     request.cookies.get(dashboardLayoutCookieName(auth.userId))?.value,
   );
   return NextResponse.json(

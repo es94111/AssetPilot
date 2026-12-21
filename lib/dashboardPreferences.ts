@@ -57,19 +57,40 @@ export function normalizeDashboardLayout(value: unknown): DashboardLayoutPrefere
 }
 
 export function parseDashboardLayout(raw: unknown): DashboardLayoutPreference {
-  if (typeof raw !== 'string' || !raw.trim()) return normalizeDashboardLayout(raw);
+  return parseDashboardLayoutOrNull(raw) ?? normalizeDashboardLayout(null);
+}
+
+function parseDashboardLayoutOrNull(raw: unknown): DashboardLayoutPreference | null {
+  let value = raw;
+  if (typeof raw === 'string') {
+    if (!raw.trim()) return null;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return normalizeDashboardLayout(value);
+}
+
+export function parseDashboardLayoutCookieOrNull(raw: unknown): DashboardLayoutPreference | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
   try {
-    return normalizeDashboardLayout(JSON.parse(raw));
+    return parseDashboardLayoutOrNull(decodeURIComponent(raw));
   } catch {
-    return normalizeDashboardLayout(null);
+    return null;
   }
 }
 
 export function parseDashboardLayoutCookie(raw: unknown): DashboardLayoutPreference {
-  if (typeof raw !== 'string' || !raw.trim()) return normalizeDashboardLayout(null);
-  try {
-    return parseDashboardLayout(decodeURIComponent(raw));
-  } catch {
-    return normalizeDashboardLayout(null);
-  }
+  return parseDashboardLayoutCookieOrNull(raw) ?? normalizeDashboardLayout(null);
+}
+
+export function resolveDashboardLayoutPreference(
+  localCookieValue: unknown,
+  legacyDatabaseValue: unknown,
+): DashboardLayoutPreference {
+  return parseDashboardLayoutCookieOrNull(localCookieValue)
+    ?? parseDashboardLayout(legacyDatabaseValue);
 }

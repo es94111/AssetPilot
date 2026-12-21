@@ -4,7 +4,9 @@ import {
   DASHBOARD_MODULE_IDS,
   normalizeDashboardLayout,
   parseDashboardLayoutCookie,
+  parseDashboardLayoutCookieOrNull,
   parseDashboardLayout,
+  resolveDashboardLayoutPreference,
   serializeDashboardLayoutCookie,
 } from '../../lib/dashboardPreferences.ts';
 import { dashboardLayoutCookieName } from '../../lib/dashboardPreferenceCookies.ts';
@@ -38,6 +40,56 @@ test('dashboard layout cookies are isolated per account and round-trip locally',
   assert.notEqual(dashboardLayoutCookieName('user-1'), dashboardLayoutCookieName('user-2'));
   assert.deepEqual(parseDashboardLayoutCookie(cookie), layout);
   assert.deepEqual(parseDashboardLayoutCookie('%'), normalizeDashboardLayout(null));
+});
+
+test('valid local dashboard preference wins over the legacy database preference', () => {
+  const local = normalizeDashboardLayout({
+    moduleOrder: ['recent', 'summary'],
+    hiddenModules: ['assets'],
+  });
+  const legacy = normalizeDashboardLayout({
+    moduleOrder: ['spending', 'heatmap'],
+    hiddenModules: ['recent'],
+  });
+
+  assert.deepEqual(
+    resolveDashboardLayoutPreference(
+      serializeDashboardLayoutCookie(local),
+      JSON.stringify(legacy),
+    ),
+    local,
+  );
+});
+
+test('an explicitly saved local default prevents the legacy preference from returning', () => {
+  const defaults = normalizeDashboardLayout(null);
+  const legacy = normalizeDashboardLayout({ moduleOrder: ['spending', 'heatmap'] });
+
+  assert.deepEqual(
+    resolveDashboardLayoutPreference(
+      serializeDashboardLayoutCookie(defaults),
+      JSON.stringify(legacy),
+    ),
+    defaults,
+  );
+});
+
+test('missing or invalid local dashboard cookie falls back to a valid legacy preference', () => {
+  const legacy = normalizeDashboardLayout({
+    moduleOrder: ['spending', 'heatmap'],
+    hiddenModules: ['recent'],
+  });
+
+  assert.equal(parseDashboardLayoutCookieOrNull(undefined), null);
+  assert.equal(parseDashboardLayoutCookieOrNull('%'), null);
+  assert.deepEqual(
+    resolveDashboardLayoutPreference('%', JSON.stringify(legacy)),
+    legacy,
+  );
+  assert.deepEqual(
+    resolveDashboardLayoutPreference(undefined, '{broken'),
+    normalizeDashboardLayout(null),
+  );
 });
 
 test('the default homepage prioritizes money, the spending heatmap, and category totals', () => {

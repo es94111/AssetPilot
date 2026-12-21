@@ -317,7 +317,9 @@ jobs:
       - name: Build Android (release, debug-signed)
         if: matrix.platform == 'Android'
         working-directory: mobile
-        run: flutter build apk --release --no-pub
+        # 不加 --no-pub：前面的 flutter test 產生的 plugin registrant 含 dev
+        # 依賴（integration_test），release 建置要重新產生才會排除它們。
+        run: flutter build apk --release
 
   workflow-lint:
     name: Workflow lint

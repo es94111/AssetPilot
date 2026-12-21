@@ -149,11 +149,15 @@ double _scrollOffset(WidgetTester tester, Type pageType) {
 }
 
 Future<List<http.Request>> _openPreviousMonthDashboard(
-  WidgetTester tester,
-) async {
+  WidgetTester tester, {
+  bool readOnly = false,
+}) async {
   await initializeDateFormatting(appIntlLocaleTag);
   SharedPreferences.setMockInitialValues({});
-  await ApiClient.instance.setActiveLedgerId('personal:widget-fixture');
+  await ApiClient.instance.setActiveLedgerId(
+    'personal:widget-fixture',
+    readOnly: readOnly,
+  );
   final day = DateTime(_previousMonth().year, _previousMonth().month, 12);
   final requests = <http.Request>[];
   _installFakeApi(day, requests);
@@ -334,6 +338,39 @@ void main() {
     expect(requests.last.url.queryParameters['dateFrom'], date);
     expect(requests.last.url.queryParameters['dateTo'], date);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+  });
+
+  testWidgets('唯讀帳本的首頁下鑽仍可查看交易明細且不提供編輯', (tester) async {
+    final requests = await _openPreviousMonthDashboard(tester, readOnly: true);
+    final month = _previousMonth();
+    final date = _ymd(DateTime(month.year, month.month, 12));
+    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
+    await tester.ensureVisible(dateCell);
+    await tester.pumpAndSettle();
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+
+    final target = find.text('假資料交易 12');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionDetailScreen), findsOneWidget);
+    expect(find.text('假資料交易 12'), findsOneWidget);
+    expect(find.byTooltip(trKey('commonEdit')), findsNothing);
+    expect(requests, hasLength(1));
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(DashboardScreen), findsOneWidget);

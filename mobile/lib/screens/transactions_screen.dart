@@ -862,12 +862,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     )
                                 ? null
                                 : () => _openInvoice(t, data),
-                            onTap: readOnly
+                            onTap: _isDashboardDrilldown
+                                ? () => _openDetails(t, data)
+                                : readOnly
                                 ? null
                                 : () {
-                                    if (_isDashboardDrilldown) {
-                                      _openDetails(t, data);
-                                    } else if (t.type == 'transfer') {
+                                    if (t.type == 'transfer') {
                                       toast(
                                         context,
                                         trKey(

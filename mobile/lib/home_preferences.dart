@@ -115,6 +115,29 @@ class HomePreferenceStore {
   }
 }
 
+dynamic legacyDashboardLayoutFromPreferenceResponse(dynamic response) {
+  if (response is! Map || response['layout'] is! Map) return null;
+  final layout = response['layout'];
+  final converted = HomeLayoutPreference.fromLegacyDashboardLayout(layout);
+  if (converted == null) return null;
+
+  final rawUpdatedAt = response['updatedAt'];
+  final updatedAt = rawUpdatedAt is num
+      ? rawUpdatedAt.toDouble()
+      : double.tryParse('$rawUpdatedAt') ?? 0;
+  if (updatedAt.isFinite && updatedAt > 0) return layout;
+
+  // The server normalizes a missing/invalid legacy row to the Web first-run
+  // defaults. That value is not a saved preference for Flutter; preserve the
+  // native defaults in that case. Other valid legacy layouts remain usable
+  // even when their historical version predates the timestamp column.
+  final noLegacyLayout = HomeLayoutPreference(
+    moduleOrder: homeModuleIds,
+    hiddenModules: const {'recent'},
+  );
+  return converted == noLegacyLayout ? null : layout;
+}
+
 List<String> _normalizedIds(
   dynamic value,
   List<String> allowed,

@@ -66,6 +66,73 @@ void main() {
   });
 
   test(
+    'server first-run fallback does not hide Flutter recent transactions',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      const store = HomePreferenceStore();
+      final response = {
+        'updatedAt': 0,
+        'layout': {
+          'moduleOrder': [
+            'summary',
+            'heatmap',
+            'spending',
+            'recent',
+            'assets',
+            'attention',
+            'whyChanged',
+            'cashOutlook',
+            'savingsScenario',
+            'goalReminders',
+            'portfolioHealth',
+            'incomeRecent',
+          ],
+          'hiddenModules': [
+            'attention',
+            'whyChanged',
+            'cashOutlook',
+            'savingsScenario',
+            'goalReminders',
+            'portfolioHealth',
+            'incomeRecent',
+          ],
+        },
+      };
+
+      final loaded = await store.loadHomeLayout(
+        userId: 'user-a',
+        loadLegacyLayout: () async =>
+            legacyDashboardLayoutFromPreferenceResponse(response),
+      );
+
+      expect(loaded, HomeLayoutPreference.defaults());
+      expect(loaded.isVisible('recent'), isTrue);
+    },
+  );
+
+  test('valid saved and pre-timestamp legacy layouts remain available', () {
+    final legacy = {
+      'moduleOrder': ['spending', 'summary', 'recent'],
+      'hiddenModules': ['assets'],
+    };
+
+    expect(
+      legacyDashboardLayoutFromPreferenceResponse({
+        'layout': legacy,
+        'updatedAt': 42,
+      }),
+      legacy,
+    );
+    expect(
+      legacyDashboardLayoutFromPreferenceResponse({
+        'layout': legacy,
+        'updatedAt': 0,
+      }),
+      legacy,
+    );
+  });
+
+  test(
     'invalid local dashboard layout falls back to the validated legacy layout',
     () async {
       SharedPreferences.setMockInitialValues({

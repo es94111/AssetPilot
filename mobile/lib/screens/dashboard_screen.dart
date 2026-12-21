@@ -55,7 +55,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       userId: userId,
       loadLegacyLayout: () async {
         final preference = await ApiClient.instance.dashboardLayoutPreference();
-        return preference['layout'];
+        return legacyDashboardLayoutFromPreferenceResponse(preference);
       },
     );
     if (mounted && widget.preferenceUserId == userId) {

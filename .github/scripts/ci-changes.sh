@@ -34,6 +34,12 @@ else
         web=true app=true mobile=true pipeline=true
         continue
         ;;
+      # Workflows that build the app with a pinned Flutter version: prove that
+      # version in the Flutter matrix (which also builds Android).
+      .github/workflows/android-apk.yml | .github/workflows/mobsf.yml | \
+        .github/workflows/ios-build.yml | .github/scripts/check-flutter-versions.sh)
+        mobile=true
+        ;;
       # Documentation, other workflows and repository settings: the
       # Workflow lint job, which always runs, is enough.
       *.md | docs/* | LICENSE | .github/ISSUE_TEMPLATE/* | .github/workflows/* | \

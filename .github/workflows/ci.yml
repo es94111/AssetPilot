@@ -6,7 +6,8 @@ name: CI
 #   改動範圍 ─┬─ Web：型別檢查＋單元／整合測試（真的 PostgreSQL）
 #             ├─ E2E：Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
 #             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試（同上）
-#             ├─ Flutter：analyze＋test＋shared i18n 產出同步
+#             ├─ Flutter：iOS 3.47.9／Android 3.50.3 各跑 analyze＋test；
+#             │           i18n 產出同步；Android 另建置 release APK
 #             └─ Workflow：actionlint＋zizmor
 #                         ↓
 #                      CI 結果
@@ -215,13 +216,17 @@ jobs:
           - platform: iOS
             flutter: 3.47.9
             i18n: true
+            enforce-lockfile: true
           # 與 android-apk.yml、mobsf.yml 同一版：Android 專案（AGP 9.5.3）
           # 需要 Flutter 3.50 起的 gradle plugin loader。
+          # pubspec.lock 是以 iOS 那一版產生；3.50.3 綁定的 SDK 套件版本不同
+          # （例如 test_api），所以和 android-apk.yml 一樣不強制 lockfile。
           - platform: Android
             flutter: 3.50.3
             i18n: false
+            enforce-lockfile: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -229,6 +234,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
+        if: matrix.i18n
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -250,7 +256,14 @@ jobs:
 
       - name: Install Flutter dependencies
         working-directory: mobile
-        run: flutter pub get --enforce-lockfile
+        env:
+          ENFORCE_LOCKFILE: ${{ matrix.enforce-lockfile }}
+        run: |
+          if [[ "$ENFORCE_LOCKFILE" == true ]]; then
+            flutter pub get --enforce-lockfile
+          else
+            flutter pub get
+          fi
 
       # 產出檔以 iOS 那一版的 gen-l10n 為準，只檢查一次。
       - name: Regenerate shared i18n outputs
@@ -278,12 +291,13 @@ jobs:
         working-directory: mobile
         run: flutter test
 
-      # 不需簽署的 debug 建置：Gradle／AGP／Flutter 版本不合時在 PR 就擋下，
-      # 不必等到 main 上的 MobSF 或發版時才發現。
-      - name: Build Android (debug)
+      # 與發版相同的 release 建置（含 R8／資源壓縮）。沒有 key.properties 時
+      # build.gradle.kts 改用 debug 簽署，不需任何 secret。Gradle／AGP／Flutter
+      # 版本不合時在 PR 就擋下，不必等到 main 上的 MobSF 或發版時才發現。
+      - name: Build Android (release, debug-signed)
         if: matrix.platform == 'Android'
         working-directory: mobile
-        run: flutter build apk --debug --no-pub
+        run: flutter build apk --release --no-pub
 
   workflow-lint:
     name: Workflow lint
@@ -308,6 +322,9 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           # runner 內建 shellcheck，run: 腳本也一起檢查。
           "$RUNNER_TEMP/actionlint" -color
+
+      - name: Flutter versions match the release workflows
+        run: bash .github/scripts/check-flutter-versions.sh
 
       - name: zizmor
         run: pipx run "zizmor==${ZIZMOR_VERSION}" --offline --format=github .github

@@ -10,7 +10,9 @@ import {
   KawaiiExpenseBerryIcon,
   KawaiiGoalStarIcon,
   KawaiiGridBentoIcon,
+  KawaiiLedgerBookIcon,
   KawaiiIncomeLeafIcon,
+  KawaiiNetCrownIcon,
   KawaiiPiggyBankIcon,
   KawaiiReportPieIcon,
   KawaiiSparkleIcon,
@@ -35,6 +37,9 @@ import {
 } from "@/lib/dashboardPreferences";
 
 const labelKeys: Record<DashboardModuleId, string> = {
+  summary: "dashboard.personalize.modules.summary",
+  heatmap: "dashboard.personalize.modules.heatmap",
+  recent: "dashboard.personalize.modules.recent",
   assets: "dashboard.personalize.modules.assets",
   attention: "dashboard.personalize.modules.attention",
   cashOutlook: "dashboard.personalize.modules.cashOutlook",
@@ -47,6 +52,9 @@ const labelKeys: Record<DashboardModuleId, string> = {
 };
 
 const moduleIcons: Record<DashboardModuleId, ComponentType<KawaiiIconProps>> = {
+  summary: KawaiiNetCrownIcon,
+  heatmap: KawaiiCalendarSakuraIcon,
+  recent: KawaiiLedgerBookIcon,
   assets: KawaiiBankBuildingIcon,
   attention: KawaiiBellIcon,
   cashOutlook: KawaiiCalendarSakuraIcon,
@@ -60,10 +68,10 @@ const moduleIcons: Record<DashboardModuleId, ComponentType<KawaiiIconProps>> = {
 
 export function DashboardPersonalization({
   initialLayout,
-  updatedAt,
+  initialUpdatedAt,
 }: {
   initialLayout: DashboardLayoutPreference;
-  updatedAt: number;
+  initialUpdatedAt: number;
 }) {
   const router = useRouter();
   const { t } = useT();
@@ -110,7 +118,7 @@ export function DashboardPersonalization({
       const response = await fetch("/api/user/settings/dashboard", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ layout, expectedUpdatedAt: updatedAt }),
+        body: JSON.stringify({ layout, expectedUpdatedAt: initialUpdatedAt }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));

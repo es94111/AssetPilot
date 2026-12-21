@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
 import 'brand.dart';
+import 'home_preferences.dart';
 import 'generated/l10n/app_localizations.dart';
 import 'offline/connectivity_service.dart';
 import 'offline/offline_draft_service.dart';
@@ -17,9 +18,12 @@ import 'offline/offline_draft_store.dart';
 import 'platform/deep_link_service.dart';
 import 'platform/notification_capture.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/accounts_screen.dart';
+import 'screens/budgets_screen.dart';
 import 'screens/ledger_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/reports_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/stocks_screen.dart';
 import 'screens/transaction_form_screen.dart';
@@ -196,14 +200,18 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
+  final _preferenceStore = const HomePreferenceStore();
+  String _preferenceUserId = '';
+  MobileNavigationPreference _navigation =
+      MobileNavigationPreference.defaults();
 
   /// 帳本切換時遞增，讓 IndexedStack 內的分頁全部重建（不保留舊帳本快取）。
   int _homeEpoch = 0;
   int _transactionsRevision = 0;
-  final _sectionNavigators = List.generate(
-    4,
-    (_) => GlobalKey<NavigatorState>(),
-  );
+  final Map<String, GlobalKey<NavigatorState>> _sectionNavigators = {
+    for (final id in [...mobileNavigationIds, 'more'])
+      id: GlobalKey<NavigatorState>(),
+  };
   final DeepLinkService _deepLinks = DeepLinkService.instance;
   StreamSubscription<Uri>? _linkSubscription;
   Timer? _notificationRetryTimer;
@@ -233,6 +241,107 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _restoreNavigationPreference(String userId) async {
+    final navigation = await _preferenceStore.loadNavigation(userId: userId);
+    if (mounted) {
+      setState(() {
+        _preferenceUserId = userId;
+        _navigation = navigation;
+      });
+    }
+  }
+
+  Future<void> _editNavigationPreference() async {
+    if (_preferenceUserId.trim().isEmpty) return;
+    final navigation = await showDialog<MobileNavigationPreference>(
+      context: context,
+      builder: (_) => _MobileNavigationEditor(initial: _navigation),
+    );
+    if (navigation == null) return;
+    await _preferenceStore.saveNavigation(
+      navigation,
+      userId: _preferenceUserId,
+    );
+    if (!mounted) return;
+    setState(() {
+      // Stay on the section the user was viewing (usually More) after the
+      // bottom bar is reordered; More always sits after the pinned entries.
+      final currentId = _sectionIdAt(_index);
+      _navigation = navigation;
+      _index = _sectionIndexOf(currentId);
+    });
+  }
+
+  List<String> get _sectionIds => [..._navigation.destinationIds, 'more'];
+
+  String _sectionIdAt(int index) {
+    final ids = _sectionIds;
+    return ids[index.clamp(0, ids.length - 1)];
+  }
+
+  int _sectionIndexOf(String id) {
+    final index = _sectionIds.indexOf(id);
+    return index >= 0 ? index : _navigation.destinationIds.length;
+  }
+
+  String _destinationLabel(String id) => switch (id) {
+    'home' => trKey('mobileLegacyHome'),
+    'transactions' => trKey('uxBookkeeping'),
+    'stocks' => trKey('featuresCommonStock'),
+    'budget' => trKey('mobileLegacyBudgets'),
+    'accounts' => trKey('navAccounts'),
+    'reports' => trKey('navReports'),
+    _ => trKey('mobileLegacyMore'),
+  };
+
+  ApIconName _destinationIcon(String id) => switch (id) {
+    'home' => ApIconName.home,
+    'transactions' => ApIconName.wallet,
+    'stocks' => ApIconName.stocks,
+    'budget' => ApIconName.budget,
+    'accounts' => ApIconName.bank,
+    'reports' => ApIconName.report,
+    _ => ApIconName.more,
+  };
+
+  Widget _destinationPage(String id) => switch (id) {
+    'home' => DashboardScreen(
+      key: ValueKey('dashboard-$_homeEpoch'),
+      transactionsRevision: _transactionsRevision,
+      preferenceUserId: _preferenceUserId,
+      onTransactionsChanged: _refreshTransactionViews,
+    ),
+    'transactions' => TransactionsScreen(
+      key: ValueKey('transactions-$_homeEpoch'),
+      transactionsRevision: _transactionsRevision,
+      onTransactionsChanged: _refreshTransactionViews,
+      onLedgerChanged: () => _reloadAll(keepDestination: 'transactions'),
+    ),
+    'stocks' => StocksScreen(key: ValueKey('stocks-$_homeEpoch')),
+    'budget' => BudgetsScreen(key: ValueKey('budget-$_homeEpoch')),
+    'accounts' => AccountsScreen(key: ValueKey('accounts-$_homeEpoch')),
+    'reports' => ReportsScreen(key: ValueKey('reports-$_homeEpoch')),
+    _ => MoreScreen(
+      key: ValueKey('more-$_homeEpoch'),
+      onLoggedOut: widget.onLoggedOut,
+      onLedgerChanged: () => _reloadAll(keepDestination: 'more'),
+      pinnedDestinationIds: _navigation.destinationIds,
+      onEditNavigation: _editNavigationPreference,
+      onNavigate: _openDestinationFromMore,
+    ),
+  };
+
+  void _openDestinationFromMore(String id) {
+    final index = _navigation.destinationIds.indexOf(id);
+    if (index >= 0) {
+      setState(() => _index = index);
+      return;
+    }
+    _sectionNavigators['more']!.currentState?.push<void>(
+      MaterialPageRoute(builder: (_) => _destinationPage(id)),
+    );
+  }
+
   Future<void> _restoreActiveLedger() async {
     final api = ApiClient.instance;
     final savedId = api.activeLedgerId;
@@ -252,6 +361,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final me = await ApiClient.instance.me();
       if (!mounted || !ApiClient.instance.isLoggedIn) return;
       final userId = '${me['id'] ?? ''}';
+      if (userId.isNotEmpty) await _restoreNavigationPreference(userId);
       await OfflineDraftService.instance.bind(
         userId: userId,
         ledgerId: ApiClient.instance.activeLedgerId,
@@ -261,6 +371,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
     } catch (_) {
       if (ApiClient.instance.isLoggedIn) {
+        final rememberedUserId = await OfflineDraftStore.readRememberedUserId();
+        if (rememberedUserId != null) {
+          await _restoreNavigationPreference(rememberedUserId);
+        }
         await OfflineDraftService.instance.restoreRememberedBinding(
           ledgerId: ApiClient.instance.activeLedgerId,
         );
@@ -391,9 +505,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       );
       if (changed == true && mounted) {
-        _backToSectionRoot(0);
+        _backToSectionRoot('home');
         setState(() {
-          _index = 0;
+          _index = _sectionIndexOf('home');
           _transactionsRevision++;
         });
       }
@@ -430,17 +544,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return (customScheme || verifiedWebLink) && token.isNotEmpty;
   }
 
-  void _backToSectionRoot(int section) {
-    _sectionNavigators[section].currentState?.popUntil(
+  void _backToSectionRoot(String section) {
+    _sectionNavigators[section]?.currentState?.popUntil(
       (route) => route.isFirst,
     );
   }
 
   /// 清除舊帳本的子頁與快取，並把離線草稿服務繫結到新帳本。
-  void _reloadAll({int? keepSection}) {
+  void _reloadAll({String? keepDestination}) {
     if (!mounted) return;
-    for (var section = 0; section < _sectionNavigators.length; section++) {
-      if (section != keepSection) _backToSectionRoot(section);
+    for (final section in _sectionNavigators.keys) {
+      if (section != keepDestination) _backToSectionRoot(section);
     }
     setState(() => _homeEpoch += 1);
     unawaited(
@@ -460,41 +574,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      DashboardScreen(
-        key: ValueKey('dashboard-$_homeEpoch'),
-        transactionsRevision: _transactionsRevision,
-        onTransactionsChanged: _refreshTransactionViews,
-        onShowTransactions: () {
-          _backToSectionRoot(1);
-          setState(() => _index = 1);
-        },
-      ),
-      TransactionsScreen(
-        key: ValueKey('transactions-$_homeEpoch'),
-        transactionsRevision: _transactionsRevision,
-        onTransactionsChanged: _refreshTransactionViews,
-        onLedgerChanged: () => _reloadAll(keepSection: 1),
-      ),
-      StocksScreen(key: ValueKey('stocks-$_homeEpoch')),
-      MoreScreen(
-        key: ValueKey('more-$_homeEpoch'),
-        onLoggedOut: widget.onLoggedOut,
-        onLedgerChanged: () => _reloadAll(keepSection: 3),
-      ),
-    ];
-    final labels = [
-      trKey('mobileLegacyHome'),
-      trKey('uxBookkeeping'),
-      trKey('featuresCommonStock'),
-      trKey('mobileLegacyMore'),
-    ];
-    const icons = [
-      ApIconName.home,
-      ApIconName.wallet,
-      ApIconName.stocks,
-      ApIconName.more,
-    ];
+    final sectionIds = _sectionIds;
+    final pages = sectionIds.map(_destinationPage).toList();
+    final labels = sectionIds.map(_destinationLabel).toList();
+    final icons = sectionIds.map(_destinationIcon).toList();
+    final activeIndex = _index.clamp(0, pages.length - 1);
     final size = MediaQuery.sizeOf(context);
     final phonePlatform =
         !kIsWeb &&
@@ -505,19 +589,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final extended = size.width >= 840;
     final content = Expanded(
       child: IndexedStack(
-        index: _index,
+        index: activeIndex,
         children: [
           for (var section = 0; section < pages.length; section++)
             NavigatorPopHandler<Object?>(
-              enabled: section == _index,
+              enabled: section == activeIndex,
               onPopWithResult: (_) {
-                if (section == _index) {
-                  _sectionNavigators[section].currentState?.maybePop();
+                if (section == activeIndex) {
+                  _sectionNavigators[sectionIds[section]]?.currentState
+                      ?.maybePop();
                 }
               },
               child: HeroControllerScope.none(
                 child: Navigator(
-                  key: _sectionNavigators[section],
+                  key: _sectionNavigators[sectionIds[section]],
                   pages: [MaterialPage<void>(child: pages[section])],
                   onDidRemovePage: (_) {},
                 ),
@@ -536,7 +621,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             : Row(
                 children: [
                   NavigationRail(
-                    selectedIndex: _index,
+                    selectedIndex: activeIndex,
                     onDestinationSelected: (i) => setState(() => _index = i),
                     extended: extended,
                     groupAlignment: -0.85,
@@ -569,7 +654,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: compact
           ? NavigationBar(
-              selectedIndex: _index,
+              selectedIndex: activeIndex,
               onDestinationSelected: (i) => setState(() => _index = i),
               destinations: [
                 for (var i = 0; i < labels.length; i++)
@@ -580,6 +665,156 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ],
             )
           : null,
+    );
+  }
+}
+
+class _MobileNavigationEditor extends StatefulWidget {
+  final MobileNavigationPreference initial;
+  const _MobileNavigationEditor({required this.initial});
+
+  @override
+  State<_MobileNavigationEditor> createState() =>
+      _MobileNavigationEditorState();
+}
+
+class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
+  late List<String> _draft = [...widget.initial.destinationIds];
+
+  String _label(String id) => switch (id) {
+    'home' => trKey('mobileLegacyHome'),
+    'transactions' => trKey('uxBookkeeping'),
+    'stocks' => trKey('featuresCommonStock'),
+    'budget' => trKey('mobileLegacyBudgets'),
+    'accounts' => trKey('navAccounts'),
+    'reports' => trKey('navReports'),
+    _ => id,
+  };
+
+  ApIconName _icon(String id) => switch (id) {
+    'home' => ApIconName.home,
+    'transactions' => ApIconName.wallet,
+    'stocks' => ApIconName.stocks,
+    'budget' => ApIconName.budget,
+    'accounts' => ApIconName.bank,
+    'reports' => ApIconName.report,
+    _ => ApIconName.more,
+  };
+
+  void _toggle(String id, bool enabled) {
+    setState(() {
+      if (enabled && _draft.length < 4 && !_draft.contains(id)) _draft.add(id);
+      if (!enabled && _draft.length > 1) _draft.remove(id);
+    });
+  }
+
+  void _move(String id, int delta) {
+    final next = [..._draft];
+    final index = next.indexOf(id);
+    final target = index + delta;
+    if (target < 0 || target >= next.length) return;
+    final value = next[index];
+    next[index] = next[target];
+    next[target] = value;
+    setState(() => _draft = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final available = mobileNavigationIds.where((id) => !_draft.contains(id));
+    return AlertDialog(
+      title: Text(trKey('uxEditPrimaryNavigation')),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(
+              trKey('uxPrimaryNavigationSelected', {'count': _draft.length}),
+            ),
+            const SizedBox(height: ApSpace.sm),
+            for (var index = 0; index < _draft.length; index++)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Checkbox(
+                  value: true,
+                  onChanged: (_) => _toggle(_draft[index], false),
+                ),
+                title: Row(
+                  children: [
+                    ApIcon(_icon(_draft[index]), size: 18),
+                    const SizedBox(width: ApSpace.sm),
+                    Expanded(child: Text(_label(_draft[index]))),
+                  ],
+                ),
+                trailing: SizedBox(
+                  width: 88,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: trKey('uxPrimaryNavigationMoveUp', {
+                          'name': _label(_draft[index]),
+                        }),
+                        onPressed: index == 0
+                            ? null
+                            : () => _move(_draft[index], -1),
+                        icon: const Icon(Icons.arrow_upward, size: 18),
+                      ),
+                      IconButton(
+                        tooltip: trKey('uxPrimaryNavigationMoveDown', {
+                          'name': _label(_draft[index]),
+                        }),
+                        onPressed: index == _draft.length - 1
+                            ? null
+                            : () => _move(_draft[index], 1),
+                        icon: const Icon(Icons.arrow_downward, size: 18),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (available.isNotEmpty) ...[
+              const Divider(),
+              Text(trKey('uxPrimaryNavigationAvailable')),
+              for (final id in available)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: false,
+                  onChanged: _draft.length >= 4
+                      ? null
+                      : (value) => _toggle(id, value == true),
+                  title: Row(
+                    children: [
+                      ApIcon(_icon(id), size: 18),
+                      const SizedBox(width: ApSpace.sm),
+                      Expanded(child: Text(_label(id))),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () =>
+              setState(() => _draft = [...defaultMobileNavigationIds]),
+          child: Text(trKey('dashboardPersonalizeReset')),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(trKey('commonCancel')),
+        ),
+        FilledButton(
+          onPressed: _draft.isNotEmpty
+              ? () => Navigator.pop(
+                  context,
+                  MobileNavigationPreference.fromIds(_draft),
+                )
+              : null,
+          child: Text(trKey('dashboardPersonalizeApply')),
+        ),
+      ],
     );
   }
 }

@@ -72,11 +72,24 @@ export async function createE2EStock(
 }
 
 export async function createE2EExpenseCategory(userId: string, name: string, parentId = ''): Promise<string> {
+  return createE2ECategory(userId, name, 'expense', parentId);
+}
+
+export async function createE2EIncomeCategory(userId: string, name: string, parentId = ''): Promise<string> {
+  return createE2ECategory(userId, name, 'income', parentId);
+}
+
+async function createE2ECategory(
+  userId: string,
+  name: string,
+  type: 'income' | 'expense',
+  parentId: string,
+): Promise<string> {
   await ensureDb();
   const id = uid();
   getDB().run(
     'INSERT INTO categories (id, user_id, name, type, color, parent_id) VALUES (?,?,?,?,?,?)',
-    [id, userId, name, 'expense', '#ef4444', parentId],
+    [id, userId, name, type, type === 'income' ? '#22c55e' : '#ef4444', parentId],
   );
   saveDB();
   return id;

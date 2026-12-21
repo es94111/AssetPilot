@@ -12,6 +12,7 @@ import '../platform/notification_capture.dart';
 import '../widgets.dart';
 import '../theme.dart';
 import 'transaction_form_screen.dart';
+import 'transaction_detail_screen.dart';
 import 'transaction_invoice_sheet.dart';
 import 'notification_capture_screens.dart';
 import 'offline_drafts_screen.dart';
@@ -21,6 +22,10 @@ enum CashFlowType { income, expense }
 
 class TransactionsScreen extends StatefulWidget {
   final ({DateTime month, CashFlowType type})? initialCashFlow;
+  final DateTime? initialDateFrom;
+  final DateTime? initialDateTo;
+  final String? initialCategoryId;
+  final bool categorySourceReport;
   final VoidCallback? onLedgerChanged;
   final VoidCallback? onTransactionsChanged;
   final int transactionsRevision;
@@ -28,6 +33,10 @@ class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({
     super.key,
     this.initialCashFlow,
+    this.initialDateFrom,
+    this.initialDateTo,
+    this.initialCategoryId,
+    this.categorySourceReport = false,
     this.onLedgerChanged,
     this.onTransactionsChanged,
     this.transactionsRevision = 0,
@@ -93,6 +102,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       _dateTo = DateTime(month.year, month.month + 1, 0);
       _includedInStats = true;
     }
+    if (widget.initialDateFrom != null || widget.initialDateTo != null) {
+      _dateFrom = widget.initialDateFrom;
+      _dateTo = widget.initialDateTo;
+      _filter = 'expense';
+      _includedInStats = true;
+    }
+    if (widget.initialCategoryId != null &&
+        widget.initialCategoryId!.isNotEmpty) {
+      _filterCategoryId = widget.initialCategoryId;
+      _filter = 'expense';
+      _includedInStats = true;
+    }
     _future = _load();
   }
 
@@ -128,9 +149,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (!mounted) return;
     final onChanged = widget.onTransactionsChanged;
     // A pushed detail route is outside HomeShell's revision-based tab rebuild.
-    if (onChanged == null || widget.initialCashFlow != null) _reload();
+    if (onChanged == null || _isDashboardDrilldown) _reload();
     onChanged?.call();
   }
+
+  bool get _isDashboardDrilldown =>
+      widget.initialCashFlow != null ||
+      widget.initialDateFrom != null ||
+      widget.initialDateTo != null ||
+      widget.initialCategoryId != null;
 
   Future<({List<Txn> items, int page, int pages})>
   _loadTransactionPage() async {
@@ -141,6 +168,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       dateTo: _dateTo != null ? _ymd(_dateTo!) : null,
       accountId: _filterAccountId,
       categoryId: _filterCategoryId,
+      categorySource: widget.categorySourceReport ? 'report' : null,
       keyword: _keyword,
       includedInStats: _includedInStats,
       includeLinkedInvoice: true,
@@ -338,6 +366,41 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       MaterialPageRoute(builder: (_) => TransactionFormScreen(existing: txn)),
     );
     if (changed == true) _transactionsChanged();
+  }
+
+  void _openDetails(Txn transaction, _TransactionsData data) {
+    final readOnly = ApiClient.instance.activeLedgerReadOnly;
+    final account = data.accounts.where(
+      (item) => item.id == transaction.accountId,
+    );
+    final transferAccount = data.accounts.where(
+      (item) => item.id == transaction.toAccountId,
+    );
+    final accountName = account.isEmpty
+        ? trKey('featuresCommonNotRecorded')
+        : account.first.name;
+    final transferAccountName = transferAccount.isEmpty
+        ? ''
+        : transferAccount.first.name;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionDetailScreen(
+          transaction: transaction,
+          categoryName:
+              data.catName[transaction.categoryId] ??
+              transaction.catName ??
+              trKey('dashboardUncategorized'),
+          accountName: accountName,
+          transferAccountName: transferAccountName,
+          onEdit: readOnly
+              ? null
+              : () async {
+                  Navigator.of(context).pop();
+                  await _openForm(transaction);
+                },
+        ),
+      ),
+    );
   }
 
   /// 刪除一筆交易（需確認）。回傳是否真的刪除成功，供滑動刪除判斷是否移除列項。
@@ -799,23 +862,29 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     )
                                 ? null
                                 : () => _openInvoice(t, data),
-                            onTap: readOnly
+                            onTap: _isDashboardDrilldown
+                                ? () => _openDetails(t, data)
+                                : readOnly
                                 ? null
-                                : () => t.type == 'transfer'
-                                      ? toast(
-                                          context,
-                                          trKey(
-                                            'mobileLegacyEditTransfersInTheWebApp',
-                                          ),
-                                        )
-                                      : t.isFxFee
-                                      ? toast(
-                                          context,
-                                          trKey(
-                                            'mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe',
-                                          ),
-                                        )
-                                      : _openForm(t),
+                                : () {
+                                    if (t.type == 'transfer') {
+                                      toast(
+                                        context,
+                                        trKey(
+                                          'mobileLegacyEditTransfersInTheWebApp',
+                                        ),
+                                      );
+                                    } else if (t.isFxFee) {
+                                      toast(
+                                        context,
+                                        trKey(
+                                          'mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe',
+                                        ),
+                                      );
+                                    } else {
+                                      _openForm(t);
+                                    }
+                                  },
                             onLongPress: readOnly ? null : () => _delete(t),
                             onDelete: readOnly ? null : () => _delete(t),
                             onRestoreCreated: !readOnly && t.aiCreated
@@ -913,6 +982,14 @@ class _TxnTile extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(t.date),
+            if (t.reportCategoryAmount != null &&
+                t.reportCategoryAmount != t.amount)
+              _TxnMeta(
+                icon: Icons.pie_chart_outline,
+                label: trKey('featuresTransactionsReportCategoryAmount', {
+                  'amount': twd(t.reportCategoryAmount!),
+                }),
+              ),
             if (t.note.isNotEmpty &&
                 (categoryName?.isNotEmpty == true ||
                     t.catName?.isNotEmpty == true))

@@ -267,6 +267,8 @@ class Txn {
   final bool noteAiModified; // 備註目前值是否由 AI 透過 MCP 最近一次寫入（005）
   final String repaymentSummaryId; // 006：所屬還款摘要 id；非還款交易為空字串
   final num updatedAt; // 樂觀鎖版本值（Unix ms），供還原備註端點帶回
+  // 以報表分類來源篩選時，這筆交易計入該分類的 TWD 金額（發票拆分後的份額）。
+  final num? reportCategoryAmount;
 
   Txn({
     required this.id,
@@ -291,6 +293,7 @@ class Txn {
     this.noteAiModified = false,
     this.repaymentSummaryId = '',
     this.updatedAt = 0,
+    this.reportCategoryAmount,
   });
 
   factory Txn.fromJson(Map<String, dynamic> j) {
@@ -325,6 +328,9 @@ class Txn {
         j['repaymentSummaryId'] ?? j['repayment_summary_id'],
       ),
       updatedAt: _asNum(j['updatedAt'] ?? j['updated_at']),
+      reportCategoryAmount: j['reportCategoryAmount'] == null
+          ? null
+          : _asNum(j['reportCategoryAmount']),
       catName:
           (j['cat_name'] ??
                   j['catName'] ??
@@ -349,6 +355,7 @@ class Txn {
 /// 儀表板分類彙總節點。API 回傳的是「子分類」層級的節點，每筆都帶有所屬
 /// 父分類的 parentId / parentName / parentColor，供前端依父分類彙總（與 Web 一致）。
 class CatNode {
+  final String categoryId;
   final String name;
   final String color;
   final num total;
@@ -356,6 +363,7 @@ class CatNode {
   final String parentName;
   final String parentColor;
   CatNode({
+    required this.categoryId,
     required this.name,
     required this.color,
     required this.total,
@@ -378,6 +386,7 @@ class CatNode {
         ? 'parent-$parentName'
         : _asStr(j['parentId']);
     return CatNode(
+      categoryId: _asStr(j['categoryId'] ?? j['category_id']),
       name: name,
       color: color,
       total: _asNum(j['total']),

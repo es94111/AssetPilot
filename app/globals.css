@@ -825,6 +825,38 @@ details[open] > summary .disclosure-chevron {
   min-width: 0;
 }
 
+.dashboard-heatmap-wrap { display: grid; gap: .5rem; }
+.dashboard-heatmap-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; }
+.dashboard-heatmap-weekdays { color: var(--text-muted); font-size: .7rem; text-align: center; }
+.dashboard-heatmap-day {
+  display: grid;
+  min-height: 2.6rem;
+  place-items: center;
+  gap: .1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: .72rem;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+.dashboard-heatmap-day:hover { transform: translateY(-1px); border-color: var(--primary); }
+.dashboard-heatmap-day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.dashboard-heatmap-date { font-variant-numeric: tabular-nums; line-height: 1; }
+.dashboard-heatmap-tile { width: .45rem; height: .22rem; border-radius: 999px; background: var(--expense-bg); }
+/* Levels derive from the theme's expense token so the busiest days stay the
+   most visible in both light and dark themes (same scale as ReportsHeatmap). */
+.dashboard-heatmap-day[data-level="1"] .dashboard-heatmap-tile,
+.dashboard-heatmap-legend i[data-level="1"] { background: color-mix(in srgb, var(--expense) 35%, var(--expense-bg)); }
+.dashboard-heatmap-day[data-level="2"] .dashboard-heatmap-tile,
+.dashboard-heatmap-legend i[data-level="2"] { background: color-mix(in srgb, var(--expense) 58%, var(--expense-bg)); }
+.dashboard-heatmap-day[data-level="3"] .dashboard-heatmap-tile,
+.dashboard-heatmap-legend i[data-level="3"] { background: color-mix(in srgb, var(--expense) 80%, var(--expense-bg)); }
+.dashboard-heatmap-day[data-level="4"] .dashboard-heatmap-tile,
+.dashboard-heatmap-legend i[data-level="4"] { background: var(--expense); }
+.dashboard-heatmap-touch-preview { min-height: 1.25rem; color: var(--text-secondary); font-size: .75rem; }
+.dashboard-heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; color: var(--text-muted); font-size: .68rem; }
+.dashboard-heatmap-legend i { width: .6rem; height: .6rem; border-radius: .2rem; background: var(--expense-bg); }
+
 @media (max-width: 639px) {
   .dashboard-signal-rail {
     grid-template-columns: 1fr;

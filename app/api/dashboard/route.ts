@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiHelpers';
 import { computeDashboardPayload } from '@/lib/dashboardHelpers';
+import { dashboardLayoutCookieName } from '@/lib/dashboardPreferenceCookies';
+import { readDashboardLayoutPreferenceState } from '@/lib/readDashboardLayoutPreference';
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -17,6 +19,10 @@ export async function GET(request: NextRequest) {
     userTimezone: auth.userTimezone,
     yearMonth: month,
   });
+  response.preferences = readDashboardLayoutPreferenceState(
+    auth.actorUserId,
+    request.cookies.get(dashboardLayoutCookieName(auth.actorUserId))?.value,
+  );
 
   return NextResponse.json(response);
 }

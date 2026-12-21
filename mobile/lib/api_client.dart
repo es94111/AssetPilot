@@ -779,6 +779,7 @@ class ApiClient {
     String? type,
     String? accountId,
     String? categoryId,
+    String? categorySource,
     String? keyword,
     int page = 1,
     int pageSize = 100,
@@ -794,6 +795,9 @@ class ApiClient {
     if (accountId != null && accountId.isNotEmpty) q['accountId'] = accountId;
     if (categoryId != null && categoryId.isNotEmpty) {
       q['categoryId'] = categoryId;
+    }
+    if (categorySource != null && categorySource.isNotEmpty) {
+      q['categorySource'] = categorySource;
     }
     if (keyword != null && keyword.trim().isNotEmpty) {
       q['keyword'] = keyword.trim();
@@ -961,6 +965,9 @@ class ApiClient {
 
   Future<Map<String, dynamic>> dashboard(String yearMonth) =>
       _getMap('/api/dashboard?yearMonth=$yearMonth');
+
+  Future<Map<String, dynamic>> dashboardLayoutPreference() =>
+      _getMap('/api/user/settings/dashboard');
 
   // ── 預算 ────────────────────────────────────────────────────
 

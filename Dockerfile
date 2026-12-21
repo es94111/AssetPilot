@@ -2,7 +2,7 @@
 
 # MUST-9：固定同時支援 AMD64 與 ARM64 的基底索引。
 FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node-build
-FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:92f18a7d6956f570a5ebe603c65a7d44ed936f25bed1e392456fbeb74a5ab53a AS node-runtime
+FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:b5a44dcc898ff8303843118ace1c0ff7be53b260915e3fae8a38112528de4c22 AS node-runtime
 
 # MUST-1、MUST-4、MUST-11：備份功能只攜帶 Restic、匯出與還原工具及必要函式庫。
 FROM node-build AS backup-tools
@@ -10,7 +10,7 @@ ARG TARGETARCH
 # MUST-3、MUST-13：工具及套件索引留在建置階段。
 RUN set -eu; \
     apt-get update; \
-    apt-get install -y --no-install-recommends bzip2 ca-certificates curl patchelf; \
+    apt-get install -y --no-install-recommends ca-certificates curl patchelf; \
     curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 60 \
       'https://www.postgresql.org/media/keys/ACCC4CF8.asc' -o /usr/share/keyrings/assetpilot-pgdg.asc; \
     printf '%s  %s\n' '0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76' \
@@ -21,17 +21,32 @@ RUN set -eu; \
     apt-get install -y --no-install-recommends postgresql-client-17 postgresql-client-19; \
     rm -rf /var/lib/apt/lists/*; \
     case "$TARGETARCH" in \
-      amd64) checksum=0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7 ;; \
-      arm64) checksum=1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef ;; \
+      amd64) go_checksum=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91 ;; \
+      arm64) go_checksum=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb ;; \
       *) exit 1 ;; \
     esac; \
     mkdir -p /backup-tools/bin /backup-tools/lib; \
     curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 \
-      "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_${TARGETARCH}.bz2" -o /tmp/restic.bz2; \
-    printf '%s  %s\n' "$checksum" /tmp/restic.bz2 | sha256sum --check; \
-    bzip2 -dc /tmp/restic.bz2 > /backup-tools/bin/restic; \
+      "https://go.dev/dl/go1.27.5.linux-${TARGETARCH}.tar.gz" -o /tmp/go.tar.gz; \
+    printf '%s  %s\n' "$go_checksum" /tmp/go.tar.gz | sha256sum --check; \
+    tar -C /usr/local -xzf /tmp/go.tar.gz; \
+    export PATH="/usr/local/go/bin:$PATH"; \
+    # Use the signed upstream Restic 0.20.0 source release and its release build script. \
+    curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 120 \
+      'https://github.com/restic/restic/releases/download/v0.20.0/restic-0.20.0.tar.gz' -o /tmp/restic-0.20.0.tar.gz; \
+    printf '%s  %s\n' '7def5bbe05e62640f7b030b865b6f304701fd876f7836f5a6a603b56e1f4e30a' /tmp/restic-0.20.0.tar.gz | sha256sum --check; \
+    mkdir -p /tmp/restic-source; \
+    tar -xzf /tmp/restic-0.20.0.tar.gz -C /tmp/restic-source --strip-components=1; \
+    cd /tmp/restic-source; \
+    go mod edit -require=golang.org/x/net@v0.64.0; \
+    GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPROXY=https://proxy.golang.org,direct go mod download golang.org/x/net@v0.64.0; \
+    GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPROXY=https://proxy.golang.org,direct GOFLAGS=-mod=mod \
+      go run build.go --goos linux --goarch "$TARGETARCH" --output /backup-tools/bin/restic; \
+    go version -m /backup-tools/bin/restic | grep -F 'go1.27.5'; \
+    go version -m /backup-tools/bin/restic | awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" { found = 1 } END { exit !found }'; \
     chmod 0755 /backup-tools/bin/restic; \
-    rm /tmp/restic.bz2; \
+    cd /; \
+    rm -rf /tmp/restic-source /tmp/restic-0.20.0.tar.gz /tmp/go.tar.gz /usr/local/go; \
     cp /usr/lib/postgresql/17/bin/pg_dump /usr/lib/postgresql/17/bin/pg_restore /backup-tools/bin/; \
     cp /usr/lib/postgresql/19/bin/pg_dump /backup-tools/bin/pg_dump-19; \
     cp /usr/lib/postgresql/19/bin/pg_restore /backup-tools/bin/pg_restore-19; \

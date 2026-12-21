@@ -21,6 +21,9 @@ import {
   type KawaiiIconProps,
 } from '@/components/icons/KawaiiIcons';
 import VersionInfoButton from '@/components/layout/VersionInfoButton';
+import MainNavigationPersonalization from '@/components/layout/MainNavigationPersonalization';
+import { PRIMARY_NAV_OPTIONS } from '@/components/layout/navigation';
+import { useMainNavigation } from '@/components/layout/useMainNavigation';
 import { useT } from '@/components/i18n/I18nProvider';
 import { ChevronRight, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -153,8 +156,9 @@ const sections: readonly MoreSection[] = [
   },
 ];
 
-export default function MoreDirectory() {
+export default function MoreDirectory({ userId }: { userId: string }) {
   const { t } = useT();
+  const { ids } = useMainNavigation(userId);
   const [query, setQuery] = useState('');
   const [largeText, setLargeText] = useState(false);
   const textScaleProbe = useRef<HTMLSpanElement>(null);
@@ -169,15 +173,37 @@ export default function MoreDirectory() {
   }, []);
   const term = query.trim().toLocaleLowerCase();
   const matches = (key: string) => t(key).toLocaleLowerCase().includes(term);
-  const groups = sections.map(({ label, links }) => ({
+  const selectedPaths = new Set<string>();
+  ids.forEach(id => {
+    const path = PRIMARY_NAV_OPTIONS.find(item => item.id === id)?.path;
+    if (path) selectedPaths.add(path);
+  });
+  const secondaryPrimaryLinks: MoreTile[] = PRIMARY_NAV_OPTIONS
+    .filter(item => !selectedPaths.has(item.path)
+      && !sections.some(section => section.links.some(link => link.path === item.path)))
+    .map(item => ({
+      path: item.path,
+      key: item.label,
+      icon: item.icon,
+      frameClass: 'border-amber-300/60 bg-amber-500/12 dark:border-amber-400/25',
+    }));
+  const allSections: MoreSection[] = [
+    ...(secondaryPrimaryLinks.length ? [{ label: 'ux.primaryDestinations', links: secondaryPrimaryLinks }] : []),
+    ...sections,
+  ];
+  const groups = allSections.map(({ label, links }) => ({
     label,
-    links: links.filter(link => matches(label) || matches(link.key) || link.searchKeys?.some(matches)),
+    links: links.filter(link => !selectedPaths.has(link.path)
+      && (matches(label) || matches(link.key) || link.searchKeys?.some(matches))),
     showVersion: label === 'ux.settingsAndHelp' && (matches(label) || matches('shell.versionInfo')),
   })).filter(group => group.links.length || group.showVersion);
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
-      <h1 className="page-title">{t('mobileLegacy.more')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">{t('mobileLegacy.more')}</h1>
+        <MainNavigationPersonalization userId={userId} />
+      </div>
       <label className="relative block">
         <span className="sr-only">{t('ux.findTool')}</span>
         <Search size={19} aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />

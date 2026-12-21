@@ -1,6 +1,6 @@
 import logger from '@/lib/logger';
 import Decimal from 'decimal.js';
-import { parseDashboardLayout, type DashboardLayoutPreference } from '@/lib/dashboardPreferences';
+import { resolveDashboardLayoutPreference, type DashboardLayoutPreference } from '@/lib/dashboardPreferences';
 import {
   getHoldingMarketContribution,
   buildDashboardChangeDrivers,
@@ -549,7 +549,10 @@ type AccountTransactionRow = AccountBalanceTransaction & {
   included_in_forecast: number;
 };
 type CountRow = { count: string | number | null };
-type SettingsRow = { dashboard_layout: string | null; dashboard_layout_updated_at: string | number | null };
+type SettingsRow = {
+  dashboard_layout?: string | null;
+  dashboard_layout_updated_at?: string | number | null;
+};
 type RecurringForecastRow = {
   id: string;
   type: string;
@@ -713,7 +716,7 @@ export function computeDashboardPayload({
   const stockStatus = getStockPortfolioStatus(actorUserId);
   const settings = queryOne(
     'SELECT dashboard_layout, dashboard_layout_updated_at FROM user_settings WHERE user_id = ?',
-    [actorUserId]
+    [actorUserId],
   ) as SettingsRow | null;
   const recurringForecastRows = queryAll(`
     SELECT r.id, r.type, r.amount, r.fx_fee, r.currency, r.fx_rate, r.frequency, r.start_date, r.last_generated,
@@ -812,7 +815,9 @@ export function computeDashboardPayload({
     },
     goalReminders,
     preferences: {
-      layout: parseDashboardLayout(settings?.dashboard_layout),
+      // Callers with the request cookie overlay the device preference; this
+      // default shares the same legacy fallback as every other reader.
+      layout: resolveDashboardLayoutPreference(null, settings?.dashboard_layout),
       updatedAt: Number(settings?.dashboard_layout_updated_at) || 0,
     },
     comparison: {

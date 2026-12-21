@@ -88,6 +88,8 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
   const exchangeRates = await import('../../app/api/exchange-rates/route.ts');
   const exchangeRate = await import('../../app/api/exchange-rates/[currency]/route.ts');
   const exchangeRateSettings = await import('../../app/api/exchange-rates/settings/route.ts');
+  const dashboard = await import('../../app/api/dashboard/route.ts');
+  const dashboardSettings = await import('../../app/api/user/settings/dashboard/route.ts');
   const { deleteUserCompletely, LedgerOwnershipTransferRequiredError } = await import('../../lib/userDeletion.ts');
   await initDB();
   const db = getDB();
@@ -144,6 +146,34 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
       assert.equal((await personalStocks.json()).stocks[0].id, privateStockId);
       const forged = await tx.GET(request(outsider, '/api/transactions'));
       assert.equal(forged.status, 404);
+    });
+
+    await t.test('dashboard preferences follow the signed-in account in a shared ledger', async () => {
+      const actorLayout = JSON.stringify({
+        moduleOrder: ['assets', 'incomeRecent', 'spending'],
+        hiddenModules: ['incomeRecent'],
+      });
+      const dataOwnerLayout = JSON.stringify({ moduleOrder: ['recent', 'summary'], hiddenModules: ['heatmap'] });
+      db.run(
+        'INSERT INTO user_settings (user_id, dashboard_layout, dashboard_layout_updated_at, updated_at) VALUES (?,?,?,?) ON CONFLICT (user_id) DO UPDATE SET dashboard_layout = EXCLUDED.dashboard_layout, dashboard_layout_updated_at = EXCLUDED.dashboard_layout_updated_at, updated_at = EXCLUDED.updated_at',
+        [owner, actorLayout, 101, Date.now()],
+      );
+      db.run(
+        'INSERT INTO user_settings (user_id, dashboard_layout, dashboard_layout_updated_at, updated_at) VALUES (?,?,?,?) ON CONFLICT (user_id) DO UPDATE SET dashboard_layout = EXCLUDED.dashboard_layout, dashboard_layout_updated_at = EXCLUDED.dashboard_layout_updated_at, updated_at = EXCLUDED.updated_at',
+        [dataOwner, dataOwnerLayout, 202, Date.now()],
+      );
+
+      const settings = await dashboardSettings.GET(request(owner, '/api/user/settings/dashboard'));
+      const dashboardResponse = await dashboard.GET(request(owner, '/api/dashboard?yearMonth=2026-11'));
+      assert.equal(settings.status, 200);
+      assert.equal(dashboardResponse.status, 200);
+      const settingsBody = await settings.json();
+      const dashboardBody = await dashboardResponse.json();
+      assert.deepEqual(settingsBody.layout.moduleOrder.slice(0, 4), [
+        'summary', 'assets', 'incomeRecent', 'recent',
+      ]);
+      assert.equal(settingsBody.layout.hiddenModules.includes('recent'), true);
+      assert.deepEqual(dashboardBody.preferences.layout, settingsBody.layout);
     });
 
     await t.test('email invitations are hashed, bound to recipient, one-time, and revocable', async () => {
@@ -580,7 +610,7 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
     });
   } finally {
     await new Promise((resolve) => setTimeout(resolve, 100));
-    for (const table of ['transactions', 'accounts', 'categories', 'budgets', 'recurring', 'stock_transactions', 'stock_dividends', 'stock_recurring', 'stocks', 'stock_settings', 'exchange_rates', 'exchange_rate_settings', 'deleted_defaults', 'credit_card_repayment_summaries', 'transaction_attachments', 'user_photo_keys']) {
+    for (const table of ['transactions', 'accounts', 'categories', 'budgets', 'recurring', 'stock_transactions', 'stock_dividends', 'stock_recurring', 'stocks', 'stock_settings', 'exchange_rates', 'exchange_rate_settings', 'deleted_defaults', 'credit_card_repayment_summaries', 'transaction_attachments', 'user_photo_keys', 'user_settings']) {
       for (const id of [dataOwner, secondaryDataOwner, ...people]) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
     }
     for (const id of [ledgerId, secondaryLedgerId]) {

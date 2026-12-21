@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.18.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-6.19.0-blue" alt="version">
   <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -55,7 +55,7 @@
 | 🧭 **URL-first SPA** | 任何頁面可直連、可書籤、可分享；F5 重整不掉頁；上一頁／下一頁完整還原。 |
 | 📦 **純伺服端 CSV** | 匯出含 UTF-8 BOM + Formula Injection 防護；匯入採 DB transaction 原子化，失敗整批回滾。 |
 | 🌗 **三模式主題** | system / light / dark 跨裝置同步；登入頁無 FOUC 樂觀渲染。 |
-| 📱 **響應式 + PWA + Android App** | 桌機側欄和手機底部導覽採用同一組四個入口；可安裝為 PWA、已載入交易畫面時可離線記帳，恢復連線後同步；另有 Android 原生 App，隨時隨地記帳。 |
+| 📱 **響應式 + PWA + Android App** | 桌機側欄和手機底部導覽各有四個可自訂常用入口與「更多」；偏好依登入帳號保存在裝置。可安裝為 PWA、已載入交易畫面時可離線記帳，恢復連線後同步；另有 Android 原生 App，隨時隨地記帳。 |
 
 ---
 

@@ -35,7 +35,7 @@ class TransactionDetailScreen extends StatelessWidget {
       (trKey('featuresCommonDate'), transaction.date),
       (trKey('featuresCommonType'), _typeLabel(transaction.type)),
       (trKey('featuresRecurringCategory'), categoryName),
-      (trKey('featuresCommonAccount'), accountName),
+      if (accountName.isNotEmpty) (trKey('featuresCommonAccount'), accountName),
       if (transferAccountName.isNotEmpty)
         (trKey('featuresTransactionsTransfer'), transferAccountName),
       (

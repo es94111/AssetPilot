@@ -61,7 +61,19 @@ void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
               'parentColor': '#AA4455',
             },
           ],
-          'recent': const [],
+          'recent': [
+            {
+              'id': 'home-recent',
+              'type': 'expense',
+              'date': _ymd(day),
+              'amount': 120,
+              'currency': 'TWD',
+              'categoryId': 'food-child',
+              'cat_name': '早餐',
+              'accountId': 'cash',
+              'note': '首頁最近交易',
+            },
+          ],
         });
       case '/api/reports':
         return _jsonResponse({
@@ -92,6 +104,10 @@ void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
           },
         ]);
       case '/api/accounts':
+        expect(
+          request.headers[ApiClient.ledgerHeader],
+          'personal:widget-fixture',
+        );
         return _jsonResponse([
           {
             'id': 'cash',
@@ -144,6 +160,7 @@ Future<void> _openAndReturnFromDetail(
   List<http.Request> requests, {
   required String expectedDate,
   required String? expectedCategoryId,
+  DateTime? expectedMonth,
 }) async {
   expect(requests, hasLength(1));
   final query = requests.single.url.queryParameters;
@@ -152,6 +169,15 @@ Future<void> _openAndReturnFromDetail(
   if (expectedDate.isNotEmpty) {
     expect(query['dateFrom'], expectedDate);
     expect(query['dateTo'], expectedDate);
+  } else if (expectedMonth != null) {
+    expect(
+      query['dateFrom'],
+      _ymd(DateTime(expectedMonth.year, expectedMonth.month)),
+    );
+    expect(
+      query['dateTo'],
+      _ymd(DateTime(expectedMonth.year, expectedMonth.month + 1, 0)),
+    );
   } else {
     expect(query.containsKey('dateFrom'), isFalse);
     expect(query.containsKey('dateTo'), isFalse);
@@ -229,6 +255,7 @@ void main() {
 
   testWidgets('分類金額到明細逐層返回，保留帳本、篩選與清單捲動', (tester) async {
     final requests = await _openPreviousMonthDashboard(tester);
+    final month = _previousMonth();
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
     final category = find.textContaining('餐飲');
@@ -254,6 +281,7 @@ void main() {
       requests,
       expectedDate: '',
       expectedCategoryId: 'food-parent',
+      expectedMonth: month,
     );
 
     expect(tester.getTopLeft(category).dy, closeTo(dashboardTop, 0.1));
@@ -261,10 +289,43 @@ void main() {
       _scrollOffset(tester, DashboardScreen),
       closeTo(dashboardOffset, 0.1),
     );
-    final month = _previousMonth();
     expect(
       find.text('${month.year}-${month.month.toString().padLeft(2, '0')}'),
       findsWidgets,
     );
+  });
+
+  testWidgets('熱力圖中的零消費日期仍可開啟當日交易清單', (tester) async {
+    final requests = await _openPreviousMonthDashboard(tester);
+    final month = _previousMonth();
+    final date = _ymd(DateTime(month.year, month.month, 11));
+    final dateCell = find.bySemanticsLabel(RegExp(date));
+    await tester.ensureVisible(dateCell);
+    await tester.pumpAndSettle();
+
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(requests, hasLength(1));
+    expect(requests.single.url.queryParameters['dateFrom'], date);
+    expect(requests.single.url.queryParameters['dateTo'], date);
+  });
+
+  testWidgets('首頁近期交易明細顯示實際帳戶名稱並返回首頁', (tester) async {
+    await _openPreviousMonthDashboard(tester);
+    final recentTransaction = find.widgetWithText(ListTile, '早餐');
+    await tester.ensureVisible(recentTransaction);
+    await tester.pumpAndSettle();
+
+    await tester.tap(recentTransaction);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionDetailScreen), findsOneWidget);
+    expect(find.text('現金'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
 }

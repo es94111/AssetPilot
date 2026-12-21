@@ -304,11 +304,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   };
 
   void _showTransactionsFromHome() {
-    final index = _navigation.destinationIds.indexOf('transactions');
-    if (index >= 0) {
-      setState(() => _index = index);
-      return;
-    }
     _sectionNavigators['home']!.currentState?.push<void>(
       MaterialPageRoute(
         builder: (_) => TransactionsScreen(

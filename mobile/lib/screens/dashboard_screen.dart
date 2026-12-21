@@ -191,8 +191,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => TransactionsScreen(
+          initialCashFlow: (month: _month, type: CashFlowType.expense),
           initialCategoryId: categoryId,
           onTransactionsChanged: widget.onTransactionsChanged ?? _reload,
+        ),
+      ),
+    );
+  }
+
+  void _openRecentTransaction(Txn transaction) {
+    unawaited(_pushRecentTransactionDetail(transaction));
+  }
+
+  Future<void> _pushRecentTransactionDetail(Txn transaction) async {
+    final accountNames = <String, String>{};
+    try {
+      for (final raw in await ApiClient.instance.accounts()) {
+        final account = Account.fromJson((raw as Map).cast<String, dynamic>());
+        accountNames[account.id] = account.name;
+      }
+    } catch (_) {
+      // The detail can still open if the optional account lookup is unavailable.
+    }
+    if (!mounted) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionDetailScreen(
+          transaction: transaction,
+          categoryName: transaction.catName ?? trKey('dashboardUncategorized'),
+          accountName: accountNames[transaction.accountId] ?? '',
+          transferAccountName: accountNames[transaction.toAccountId] ?? '',
         ),
       ),
     );
@@ -208,6 +236,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'recent' => _RecentTransactions(
       transactions: dashboard.recent,
       onShowAll: widget.onShowTransactions,
+      onOpen: _openRecentTransaction,
     ),
     'assets' => _AssetBalances(d: dashboard),
     _ => const SizedBox.shrink(),
@@ -626,7 +655,7 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
                     borderRadius: ApRadius.rSm,
                     child: InkWell(
                       borderRadius: ApRadius.rSm,
-                      onTap: amount <= 0 ? null : () => widget.onOpenDate(key),
+                      onTap: () => widget.onOpenDate(key),
                       child: Center(
                         child: Text(
                           '$day',
@@ -1067,9 +1096,11 @@ class _RecentTile extends StatelessWidget {
 class _RecentTransactions extends StatelessWidget {
   final List<Txn> transactions;
   final VoidCallback? onShowAll;
+  final ValueChanged<Txn> onOpen;
   const _RecentTransactions({
     required this.transactions,
     required this.onShowAll,
+    required this.onOpen,
   });
 
   @override
@@ -1109,20 +1140,8 @@ class _RecentTransactions extends StatelessWidget {
         ...transactions
             .take(10)
             .map(
-              (transaction) => _RecentTile(
-                t: transaction,
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => TransactionDetailScreen(
-                      transaction: transaction,
-                      categoryName:
-                          transaction.catName ??
-                          trKey('dashboardUncategorized'),
-                      accountName: trKey('featuresCommonNotRecorded'),
-                    ),
-                  ),
-                ),
-              ),
+              (transaction) =>
+                  _RecentTile(t: transaction, onTap: () => onOpen(transaction)),
             ),
         if (onShowAll != null)
           Align(

@@ -149,7 +149,10 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
     });
 
     await t.test('dashboard preferences follow the signed-in account in a shared ledger', async () => {
-      const actorLayout = JSON.stringify({ moduleOrder: ['spending', 'summary'], hiddenModules: ['assets'] });
+      const actorLayout = JSON.stringify({
+        moduleOrder: ['assets', 'incomeRecent', 'spending'],
+        hiddenModules: ['incomeRecent'],
+      });
       const dataOwnerLayout = JSON.stringify({ moduleOrder: ['recent', 'summary'], hiddenModules: ['heatmap'] });
       db.run(
         'INSERT INTO user_settings (user_id, dashboard_layout, dashboard_layout_updated_at, updated_at) VALUES (?,?,?,?) ON CONFLICT (user_id) DO UPDATE SET dashboard_layout = EXCLUDED.dashboard_layout, dashboard_layout_updated_at = EXCLUDED.dashboard_layout_updated_at, updated_at = EXCLUDED.updated_at',
@@ -164,8 +167,13 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
       const dashboardResponse = await dashboard.GET(request(owner, '/api/dashboard?yearMonth=2026-11'));
       assert.equal(settings.status, 200);
       assert.equal(dashboardResponse.status, 200);
-      assert.deepEqual((await settings.json()).layout.hiddenModules, ['assets']);
-      assert.deepEqual((await dashboardResponse.json()).preferences.layout.hiddenModules, ['assets']);
+      const settingsBody = await settings.json();
+      const dashboardBody = await dashboardResponse.json();
+      assert.deepEqual(settingsBody.layout.moduleOrder.slice(0, 4), [
+        'summary', 'assets', 'incomeRecent', 'recent',
+      ]);
+      assert.equal(settingsBody.layout.hiddenModules.includes('recent'), true);
+      assert.deepEqual(dashboardBody.preferences.layout, settingsBody.layout);
     });
 
     await t.test('email invitations are hashed, bound to recipient, one-time, and revocable', async () => {

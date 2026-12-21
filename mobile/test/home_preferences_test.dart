@@ -145,7 +145,7 @@ void main() {
     },
   );
 
-  test('navigation preference keeps four known destinations and fills missing defaults', () {
+  test('navigation preference keeps supported destinations in saved order', () {
     final preference = MobileNavigationPreference.fromJson([
       'accounts',
       'future',
@@ -153,26 +153,28 @@ void main() {
       'reports',
     ]);
 
-    expect(preference.destinationIds, [
-      'accounts',
-      'reports',
-      'home',
-      'transactions',
-    ]);
-    expect(preference.destinationIds.toSet().length, 4);
+    expect(preference.destinationIds, ['accounts', 'reports']);
+    expect(preference.destinationIds.toSet().length, 2);
     expect(
       preference.destinationIds.every(mobileNavigationIds.contains),
       isTrue,
     );
   });
 
-  test('default navigation retains the existing stock destination', () {
+  test('default navigation preserves the existing home, bookkeeping, and stock entries', () {
     expect(MobileNavigationPreference.defaults().destinationIds, [
       'home',
       'transactions',
       'stocks',
-      'budget',
     ]);
+  });
+
+  test('custom navigation keeps a shorter saved selection', () {
+    expect(
+      MobileNavigationPreference.fromJson(['home', 'stocks', 'reports'])
+          .destinationIds,
+      ['home', 'stocks', 'reports'],
+    );
   });
 
   test('preferences survive a new store instance on this device', () async {

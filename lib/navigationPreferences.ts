@@ -15,7 +15,6 @@ export const DEFAULT_PRIMARY_NAV_IDS: PrimaryNavId[] = [
   'home',
   'transactions',
   'stocks',
-  'budget',
 ];
 
 export function primaryNavigationStorageKey(userId: string): string {
@@ -25,7 +24,7 @@ export function primaryNavigationStorageKey(userId: string): string {
 
 const primaryNavIdSet = new Set<string>(PRIMARY_NAV_IDS);
 
-/** Keep four unique, supported destinations while retaining a user's saved order. */
+/** Keep a user's supported selection (up to four) and restore the defaults if none survive. */
 export function normalizePrimaryNavIds(value: unknown): PrimaryNavId[] {
   const candidate = Array.isArray(value)
     ? value
@@ -35,10 +34,7 @@ export function normalizePrimaryNavIds(value: unknown): PrimaryNavId[] {
   const unique = [...new Set(candidate.filter((id): id is PrimaryNavId =>
     typeof id === 'string' && primaryNavIdSet.has(id),
   ))].slice(0, 4);
-  return [
-    ...unique,
-    ...DEFAULT_PRIMARY_NAV_IDS.filter(id => !unique.includes(id)),
-  ].slice(0, 4);
+  return unique.length > 0 ? unique : [...DEFAULT_PRIMARY_NAV_IDS];
 }
 
 export function parsePrimaryNavIds(raw: unknown): PrimaryNavId[] {

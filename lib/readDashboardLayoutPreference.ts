@@ -1,7 +1,7 @@
 import { queryOne } from './db';
 import {
-  parseDashboardLayout,
   parseDashboardLayoutCookieStateOrNull,
+  resolveDashboardLayoutPreference,
   type DashboardLayoutPreferenceState,
   type DashboardLayoutPreference,
 } from './dashboardPreferences';
@@ -30,7 +30,7 @@ export function readDashboardLayoutPreferenceState(
     [userId],
   ) as LegacyDashboardSettingsRow | null;
   return {
-    layout: parseDashboardLayout(row?.dashboard_layout),
+    layout: resolveDashboardLayoutPreference(null, row?.dashboard_layout),
     updatedAt: Number(row?.dashboard_layout_updated_at) || 0,
   };
 }

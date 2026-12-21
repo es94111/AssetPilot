@@ -149,7 +149,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (!mounted) return;
     final onChanged = widget.onTransactionsChanged;
     // A pushed detail route is outside HomeShell's revision-based tab rebuild.
-    if (onChanged == null || widget.initialCashFlow != null) _reload();
+    final isFilteredDrilldown =
+        widget.initialCashFlow != null ||
+        widget.initialDateFrom != null ||
+        widget.initialDateTo != null ||
+        widget.initialCategoryId != null;
+    if (onChanged == null || isFilteredDrilldown) _reload();
     onChanged?.call();
   }
 

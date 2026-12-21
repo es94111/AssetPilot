@@ -25,7 +25,6 @@ const List<String> defaultMobileNavigationIds = [
   'home',
   'transactions',
   'stocks',
-  'budget',
 ];
 
 String? _preferenceKey(String key, String userId) {
@@ -241,11 +240,9 @@ class MobileNavigationPreference {
         }
       }
     }
-    for (final item in defaultMobileNavigationIds) {
-      if (result.length == 4) break;
-      if (!result.contains(item)) result.add(item);
-    }
-    return MobileNavigationPreference._(result);
+    return MobileNavigationPreference._(
+      result.isEmpty ? defaultMobileNavigationIds : result,
+    );
   }
 
   @override

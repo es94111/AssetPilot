@@ -41,6 +41,7 @@ List<Map<String, dynamic>> _transactions(DateTime day) => [
 ];
 
 void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
+  final transactionRows = _transactions(day);
   ApiClient.testClientFactory = () => MockClient((request) async {
     switch (request.url.path) {
       case '/api/dashboard':
@@ -87,7 +88,14 @@ void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
           request.headers[ApiClient.ledgerHeader],
           'personal:widget-fixture',
         );
-        return _jsonResponse({'data': _transactions(day), 'totalPages': 1});
+        return _jsonResponse({'data': transactionRows, 'totalPages': 1});
+      case '/api/transactions/fixture-12':
+        expect(request.method, 'PUT');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        transactionRows[11]['note'] = body['note'];
+        return _jsonResponse({'ok': true});
+      case '/api/transactions/fixture-12/attachments':
+        return _jsonResponse([]);
       case '/api/categories':
         return _jsonResponse([
           {
@@ -119,6 +127,8 @@ void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
             'currency': 'TWD',
           },
         ]);
+      case '/api/budgets':
+        return _jsonResponse([]);
       default:
         throw StateError('Unexpected fixture request ${request.url}');
     }
@@ -267,6 +277,44 @@ void main() {
       find.text('${month.year}-${month.month.toString().padLeft(2, '0')}'),
       findsWidgets,
     );
+  });
+
+  testWidgets('日期下鑽的交易明細編輯後重新載入相同篩選清單', (tester) async {
+    final requests = await _openPreviousMonthDashboard(tester);
+    final month = _previousMonth();
+    final date = _ymd(DateTime(month.year, month.month, 12));
+    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
+    await tester.ensureVisible(dateCell);
+    await tester.pumpAndSettle();
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+
+    final target = find.text('假資料交易 12');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(trKey('commonEdit')));
+    await tester.pumpAndSettle();
+
+    final noteField = find.bySemanticsLabel(trKey('mobileLegacyNoteOptional'));
+    await tester.enterText(noteField, '編輯後的交易');
+    await tester.tap(find.text(trKey('commonSave')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(find.text('編輯後的交易'), findsOneWidget);
+    expect(requests.length, greaterThan(1));
+    expect(requests.last.url.queryParameters['dateFrom'], date);
+    expect(requests.last.url.queryParameters['dateTo'], date);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
 
   testWidgets('分類金額到明細逐層返回，保留帳本、篩選與清單捲動', (tester) async {

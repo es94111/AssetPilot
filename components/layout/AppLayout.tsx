@@ -89,7 +89,9 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav pageTitle={title} />
         <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1560px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
-          {activeMainSection(pathname, ids) === 'more' && pathname !== '/more' && (
+          {activeMainSection(pathname, ids) === 'more'
+            && pathname !== '/more'
+            && pathname !== '/finance/transactions' && (
             <Link
               href="/more"
               className="mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-sm font-semibold text-[var(--primary-solid)] shadow-xs transition-colors hover:bg-[var(--primary-light-bg)] dark:text-[var(--primary)]"

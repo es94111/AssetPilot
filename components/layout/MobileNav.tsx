@@ -16,8 +16,9 @@ export default function MobileNav({ userId }: { userId: string }) {
   return (
     <nav
       aria-label={t('shell.mainNav')}
-      className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       style={{
+        gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
         background: 'var(--surface-glass)',
         borderColor: 'var(--glass-border)',
       }}

@@ -91,7 +91,7 @@ test('phone navigation groups related pages and reports retain the dashboard mon
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard?month=2026-02');
   const nav = page.getByRole('navigation');
-  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '帳戶管理', '更多']);
+  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '更多']);
   await expect(page.getByRole('link', { name: '記一筆', exact: true })).toHaveCount(1);
 
   await page.getByRole('link', { name: '查看報表', exact: true }).click();
@@ -116,32 +116,34 @@ test('phone navigation replaces a frequent destination and keeps the choice afte
   const editor = page.getByRole('dialog', { name: '編輯常用導覽' });
   await expect(editor.getByRole('checkbox', { name: /加入.*行事曆/ })).toBeVisible();
   await expect(editor.getByRole('checkbox', { name: /加入.*目標/ })).toBeVisible();
-  await editor.getByRole('checkbox', { name: /顯示.*帳戶管理/ }).click();
   await editor.getByRole('checkbox', { name: /加入.*行事曆/ }).click();
   await editor.getByRole('button', { name: '套用', exact: true }).click();
 
   const nav = page.getByRole('navigation', { name: '主導覽列' });
-  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '行事曆', '更多']);
+  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '行事曆', '更多']);
   await page.reload();
   await expect(page.getByRole('navigation', { name: '主導覽列' }).getByRole('link'))
-    .toHaveText(['首頁', '記帳', '預算管理', '行事曆', '更多']);
+    .toHaveText(['首頁', '記帳', '股票', '行事曆', '更多']);
 });
 
 test('desktop sidebar can replace and restore a frequent destination', async ({ authedPage: page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/dashboard');
   const sidebar = page.getByRole('navigation', { name: '主導覽列' });
-  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '帳戶管理', '更多']);
+  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '更多']);
   await page.getByRole('button', { name: '編輯常用導覽' }).first().click();
   const editor = page.getByRole('dialog', { name: '編輯常用導覽' });
-  await editor.getByRole('checkbox', { name: /顯示.*帳戶管理/ }).click();
   await editor.getByRole('checkbox', { name: /加入.*統計報表/ }).click();
   await editor.getByRole('button', { name: '套用', exact: true }).click();
-  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '統計報表', '更多']);
+  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '統計報表', '更多']);
 });
 
 test('dashboard date and category drilldowns return through transaction details with month and filters intact', async ({ authedPage: page, testUser }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(({ userId }) => {
+    const key = `assetpilot.primary-navigation.v1.${encodeURIComponent(userId)}`;
+    window.localStorage.setItem(key, JSON.stringify(['home', 'stocks', 'accounts', 'reports']));
+  }, { userId: testUser.id });
   const transactionDate = '2026-11-13';
   const categoryId = await createE2EExpenseCategory(testUser.id, 'E2E 熱力圖分類');
   await createE2ETransaction(testUser.id, {
@@ -162,6 +164,7 @@ test('dashboard date and category drilldowns return through transaction details 
       && url.searchParams.get('dateTo') === '2026-11-13'
       && url.searchParams.get('includedInStats') === '1',
   );
+  await expect(page.getByRole('main').getByRole('link', { name: '更多', exact: true })).toHaveCount(0);
   const dateRow = page.getByRole('listitem').filter({ hasText: 'E2E 逐層返回支出' });
   await expect(dateRow).toBeVisible();
   await dateRow.getByRole('button', { name: '查看交易明細' }).click();

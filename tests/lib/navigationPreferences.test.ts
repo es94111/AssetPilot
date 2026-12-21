@@ -32,3 +32,10 @@ test('primary navigation storage is separated by user', () => {
   assert.notEqual(primaryNavigationStorageKey('user-1'), primaryNavigationStorageKey('user-2'));
   assert.equal(primaryNavigationStorageKey(' user/1 '), 'assetpilot.primary-navigation.v1.user%2F1');
 });
+
+test('primary navigation can pin calendar and goals from the More directory', () => {
+  assert.deepEqual(
+    normalizePrimaryNavIds(['calendar', 'goals', 'reports', 'stocks']),
+    ['calendar', 'goals', 'reports', 'stocks'],
+  );
+});

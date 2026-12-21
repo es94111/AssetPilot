@@ -2,7 +2,7 @@
 // 以 tests/e2e/support/fixtures.ts 的 authedPage 注入可重現的已登入測試使用者，
 // 不依賴任何正式環境登入憑證（取代先前「暫時假定已登入狀態」的佔位測試）。
 import { test, expect } from './support/fixtures';
-import { createE2EExpenseCategory, createE2ETransaction } from './support/testUser';
+import { createE2EExpenseCategory, createE2EIncomeCategory, createE2ETransaction } from './support/testUser';
 
 test('dashboard loads and shows income/expense totals for seeded data', async ({ authedPage, testUser }) => {
   // 固定交易與查詢的月份，避免 CI 與帳本時區在跨月時取到不同資料。
@@ -40,6 +40,29 @@ test('dashboard loads and shows income/expense totals for seeded data', async ({
   await expect(type).toHaveValue('');
 });
 
+test('dashboard income category amounts open a month-filtered income list', async ({ authedPage: page, testUser }) => {
+  const month = '2026-02';
+  const categoryId = await createE2EIncomeCategory(testUser.id, 'E2E 薪資分類');
+  await createE2ETransaction(testUser.id, {
+    type: 'income', amount: 5000, date: `${month}-10`, note: 'E2E 分類收入', categoryId,
+  });
+
+  await page.goto(`/dashboard?month=${month}`);
+  const category = page.getByRole('link', { name: /E2E 薪資分類/ });
+  await expect(category).toBeVisible();
+  await category.click();
+
+  await expect(page).toHaveURL((url) =>
+    url.pathname === '/finance/transactions'
+      && url.searchParams.get('type') === 'income'
+      && url.searchParams.get('categoryId') === categoryId
+      && url.searchParams.get('dateFrom') === `${month}-01`
+      && url.searchParams.get('dateTo') === `${month}-28`
+      && url.searchParams.get('includedInStats') === '1',
+  );
+  await expect(page.getByRole('row').filter({ hasText: 'E2E 分類收入' })).toBeVisible();
+});
+
 test('phone navigation groups related pages and reports retain the dashboard month', async ({ authedPage: page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard?month=2026-02');
@@ -67,15 +90,17 @@ test('phone navigation replaces a frequent destination and keeps the choice afte
   await page.goto('/more');
   await page.getByRole('button', { name: '編輯常用導覽' }).click();
   const editor = page.getByRole('dialog', { name: '編輯常用導覽' });
+  await expect(editor.getByRole('checkbox', { name: /加入.*行事曆/ })).toBeVisible();
+  await expect(editor.getByRole('checkbox', { name: /加入.*目標/ })).toBeVisible();
   await editor.getByRole('checkbox', { name: /顯示.*帳戶管理/ }).click();
-  await editor.getByRole('checkbox', { name: /加入.*股票/ }).click();
+  await editor.getByRole('checkbox', { name: /加入.*行事曆/ }).click();
   await editor.getByRole('button', { name: '套用', exact: true }).click();
 
   const nav = page.getByRole('navigation', { name: '主導覽列' });
-  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '股票', '更多']);
+  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '行事曆', '更多']);
   await page.reload();
   await expect(page.getByRole('navigation', { name: '主導覽列' }).getByRole('link'))
-    .toHaveText(['首頁', '記帳', '預算管理', '股票', '更多']);
+    .toHaveText(['首頁', '記帳', '預算管理', '行事曆', '更多']);
 });
 
 test('desktop sidebar can replace and restore a frequent destination', async ({ authedPage: page }) => {

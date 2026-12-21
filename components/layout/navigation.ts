@@ -1,6 +1,8 @@
 import {
   KawaiiBankBuildingIcon,
   KawaiiBudgetJarIcon,
+  KawaiiCalendarSakuraIcon,
+  KawaiiGoalStarIcon,
   KawaiiGridBentoIcon,
   KawaiiHomeIcon,
   KawaiiReportPieIcon,
@@ -16,6 +18,8 @@ export const PRIMARY_NAV_OPTIONS = [
   { id: 'budget', path: '/finance/budget', label: 'nav.budget', icon: KawaiiBudgetJarIcon },
   { id: 'accounts', path: '/finance/accounts', label: 'nav.accounts', icon: KawaiiBankBuildingIcon },
   { id: 'reports', path: '/finance/reports', label: 'nav.reports', icon: KawaiiReportPieIcon },
+  { id: 'calendar', path: '/finance/calendar', label: 'nav.calendar', icon: KawaiiCalendarSakuraIcon },
+  { id: 'goals', path: '/finance/goals', label: 'nav.goals', icon: KawaiiGoalStarIcon },
 ] as const;
 
 export const MORE_NAV_ITEM = {

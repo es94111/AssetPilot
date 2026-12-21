@@ -834,7 +834,7 @@ details[open] > summary .disclosure-chevron {
   place-items: center;
   gap: .1rem;
   border: 1px solid var(--border);
-  border-radius: .8rem;
+  border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-size: .72rem;
   transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);

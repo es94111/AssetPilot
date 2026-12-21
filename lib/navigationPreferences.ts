@@ -5,6 +5,8 @@ export const PRIMARY_NAV_IDS = [
   'budget',
   'accounts',
   'reports',
+  'calendar',
+  'goals',
 ] as const;
 
 export type PrimaryNavId = (typeof PRIMARY_NAV_IDS)[number];

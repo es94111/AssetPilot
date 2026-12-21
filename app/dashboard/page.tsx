@@ -577,7 +577,18 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
           </div>
           {incomeRows.length === 0 ? <div className="empty-hint flex flex-col items-center py-8"><KawaiiEmptyState variant="bento" size={88} className="mb-2" aria-hidden="true" /><p>{t('dashboard.empty.noIncome')}</p></div> : (
             <div className="space-y-4">{incomeRows.map((row: any, index: number) => (
-              <div key={`${row.parentId}-${row.categoryId ?? index}`}>
+              <Link
+                key={`${row.parentId}-${row.categoryId ?? index}`}
+                href={transactionHref(data.yearMonth, {
+                  type: 'income',
+                  categoryId: String(row.categoryId || row.parentId || '__uncategorized__'),
+                })}
+                aria-label={t('dashboard.categoryTransactionsAriaLabel', {
+                  category: row.name,
+                  amount: fmtMoney(row.total, locale),
+                })}
+                className="block rounded-[var(--radius-sm)] p-2 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+              >
                 <div className="mb-2 flex items-center justify-between gap-4 text-sm">
                   <span className="flex min-w-0 items-center gap-2 font-medium" style={{ color: 'var(--text)' }}>
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--income-bg)' }} aria-hidden="true">
@@ -594,7 +605,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
                     background: row.color || row.parentColor || 'var(--text-muted)',
                   } as CSSProperties} />
                 </div>
-              </div>
+              </Link>
             ))}</div>
           )}
         </div>

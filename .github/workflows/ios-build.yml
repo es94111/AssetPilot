@@ -69,7 +69,7 @@ jobs:
 
       - name: Flutter analyze
         working-directory: mobile
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Flutter test
         working-directory: mobile

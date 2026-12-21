@@ -67,6 +67,8 @@ dependencies:
   # DSN 與過濾設定見 lib/sentry_config.dart。
   # 10.8.0 起 SDK 會回報 R8 map ID 衍生的 ProGuard UUID，與上傳腳本配對。
   sentry_flutter: ^10.8.0
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:

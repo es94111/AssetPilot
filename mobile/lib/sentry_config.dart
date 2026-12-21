@@ -1,7 +1,16 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart'
+    show
+        ButtonStyleButton,
+        IconButton,
+        InkWell,
+        MaterialButton,
+        PopupMenuButton,
+        PopupMenuItem;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// assetpilot-app 專案的 Sentry DSN。
@@ -11,8 +20,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 ///   flutter build appbundle --dart-define=SENTRY_DSN=https://...
 const String sentryDsn = String.fromEnvironment(
   'SENTRY_DSN',
-  defaultValue:
-      'https://23869632046d947149cd51a80aef46ce@o4511575169040384.ingest.de.sentry.io/4511578714931280',
+  defaultValue: 'https://23869632046d947149cd51a80aef46ce@o4511575169040384.ingest.de.sentry.io/4511578714931280',
 );
 
 /// 設定 Sentry SDK。在 `main.dart` 透過 `SentryFlutter.init` 套用。
@@ -77,6 +85,46 @@ void configureSentry(SentryFlutterOptions options) {
   // http.fragment，只保留路徑、方法、狀態碼與耗時（效能診斷所需、非個資）。
   options.beforeBreadcrumb = _scrubHttpBreadcrumb;
   options.beforeSendTransaction = _scrubHttpSpans;
+
+  _trackMaterialUiTaps(options);
+}
+
+/// 讓點擊麵包屑與 UI 互動追蹤認得 `material_ui`／`cupertino_ui` 的按鈕。
+///
+/// SentryWidget 內建只比對 `package:flutter/material.dart` 與
+/// `package:flutter/cupertino.dart` 的型別；App 改用拆出來的套件後，同名按鈕
+/// 是不同的類別，不登記就不會留下點擊紀錄。名稱與是否啟用的判斷沿用 SDK
+/// 內建規則；sendDefaultPii 關閉，所以不會讀取按鈕上的文字。
+void _trackMaterialUiTaps(SentryFlutterOptions options) {
+  options
+    ..addUserInteractionWidget<ButtonStyleButton>(
+      'ButtonStyleButton',
+      isEnabled: (widget) => widget.enabled,
+    )
+    ..addUserInteractionWidget<MaterialButton>(
+      'MaterialButton',
+      isEnabled: (widget) => widget.enabled,
+    )
+    ..addUserInteractionWidget<CupertinoButton>(
+      'CupertinoButton',
+      isEnabled: (widget) => widget.enabled,
+    )
+    ..addUserInteractionWidget<InkWell>(
+      'InkWell',
+      isEnabled: (widget) => widget.onTap != null,
+    )
+    ..addUserInteractionWidget<IconButton>(
+      'IconButton',
+      isEnabled: (widget) => widget.onPressed != null,
+    )
+    ..addUserInteractionWidget<PopupMenuButton<Object?>>(
+      'PopupMenuButton',
+      isEnabled: (widget) => widget.enabled,
+    )
+    ..addUserInteractionWidget<PopupMenuItem<Object?>>(
+      'PopupMenuItem',
+      isEnabled: (widget) => widget.enabled,
+    );
 }
 
 /// 移除事件中可能挾帶 JWT Cookie / 授權資訊的標頭，避免上傳到 Sentry。

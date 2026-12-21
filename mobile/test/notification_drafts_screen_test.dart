@@ -2,11 +2,11 @@ import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/platform/notification_capture.dart';
 import 'package:assetpilot/screens/notification_capture_screens.dart';
 import 'package:assetpilot/theme.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const channel = MethodChannel('assetpilot/notification_capture');

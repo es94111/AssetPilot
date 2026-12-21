@@ -217,7 +217,6 @@ jobs:
             flutter: 3.47.9
             i18n: true
             enforce-lockfile: true
-            fatal-infos: true
           # 與 android-apk.yml、mobsf.yml 同一版：Android 專案（AGP 9.5.3）
           # 需要 Flutter 3.50 起的 gradle plugin loader。
           # pubspec.lock 是以 iOS 那一版產生；3.50.3 綁定的 SDK 套件版本不同
@@ -226,11 +225,6 @@ jobs:
             flutter: 3.50.3
             i18n: false
             enforce-lockfile: false
-            # 3.50 把 Material／Cupertino 拆成 material_ui／cupertino_ui 套件，
-            # 舊匯入標記為 deprecated（info）。遷移要改 App 程式碼（37 個檔案），
-            # 另案處理；在那之前只放行這一類 info，其他 info、warning、error
-            # 仍然會讓這一版失敗。
-            fatal-infos: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -289,23 +283,11 @@ jobs:
         if: matrix.i18n
         run: node .github/scripts/check-flutter-trkeys.mjs
 
+      # 兩版都不放行任何 info：App 已改用 material_ui／cupertino_ui，
+      # 3.50 起 deprecated 的 package:flutter/material.dart 等匯入不能再出現。
       - name: Analyze
         working-directory: mobile
-        env:
-          FATAL_INFOS: ${{ matrix.fatal-infos }}
-        run: |
-          if [[ "$FATAL_INFOS" == true ]]; then
-            flutter analyze
-          else
-            report="$RUNNER_TEMP/flutter-analyze.txt"
-            flutter analyze --no-fatal-infos | tee "$report"
-            # 只放行指向 material_ui／cupertino_ui 的 deprecated_member_use。
-            if grep -E '^\s*info • ' "$report" |
-              grep -vE "Use [^•]*package:(material_ui|cupertino_ui)/[^•]* • .* • deprecated_member_use\s*$"; then
-              echo "::error::上面這些 info 不屬於 Material／Cupertino 拆套件的 deprecation"
-              exit 1
-            fi
-          fi
+        run: flutter analyze
 
       - name: Test
         working-directory: mobile

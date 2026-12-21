@@ -29,6 +29,7 @@ interface StatementLike {
 const RESULT_BUFFER_BYTES = Number(
   process.env.POSTGRES_SYNC_RESULT_BUFFER_BYTES || 64 * 1024 * 1024,
 );
+let resultBuffer: SharedArrayBuffer | null = null;
 
 let worker: RuntimeWorker | null = null;
 let lastRowsModified = 0;
@@ -161,9 +162,15 @@ function runPg(
   params: DbValue[] = [],
   transactionId: string | null = null,
 ): PgQueryResult {
-  const shared = new SharedArrayBuffer(8 + RESULT_BUFFER_BYTES);
+  // One buffer for the whole process: every call blocks until the worker has
+  // answered, so only one query is ever in flight. A fresh 64 MiB buffer per
+  // query left gigabytes of shared memory waiting for GC, until fork() for a
+  // child process failed with ENOMEM.
+  const shared = (resultBuffer ??= new SharedArrayBuffer(8 + RESULT_BUFFER_BYTES));
   const state = new Int32Array(shared, 0, 2);
   const bytes = new Uint8Array(shared, 8);
+  Atomics.store(state, 0, 0);
+  Atomics.store(state, 1, 0);
   getWorker().postMessage({ sql, params, transactionId, shared });
   Atomics.wait(state, 0, 0);
   const length = Atomics.load(state, 1);

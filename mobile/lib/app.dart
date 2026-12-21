@@ -201,6 +201,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   final _preferenceStore = const HomePreferenceStore();
+  String _preferenceUserId = '';
   MobileNavigationPreference _navigation =
       MobileNavigationPreference.defaults();
 
@@ -220,7 +221,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_restoreNavigationPreference());
     ApiClient.instance.activeLedgerReadOnlyChanges.addListener(
       _updateLedgerPermissions,
     );
@@ -241,9 +241,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _restoreNavigationPreference() async {
-    final navigation = await _preferenceStore.loadNavigation();
-    if (mounted) setState(() => _navigation = navigation);
+  Future<void> _restoreNavigationPreference(String userId) async {
+    final navigation = await _preferenceStore.loadNavigation(userId: userId);
+    if (mounted) {
+      setState(() {
+        _preferenceUserId = userId;
+        _navigation = navigation;
+      });
+    }
   }
 
   Future<void> _editNavigationPreference() async {
@@ -252,7 +257,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       builder: (_) => _MobileNavigationEditor(initial: _navigation),
     );
     if (navigation == null) return;
-    await _preferenceStore.saveNavigation(navigation);
+    await _preferenceStore.saveNavigation(
+      navigation,
+      userId: _preferenceUserId,
+    );
     if (mounted) setState(() => _navigation = navigation);
   }
 
@@ -280,8 +288,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     'home' => DashboardScreen(
       key: ValueKey('dashboard-$_homeEpoch'),
       transactionsRevision: _transactionsRevision,
+      preferenceUserId: _preferenceUserId,
       onTransactionsChanged: _refreshTransactionViews,
-      onShowTransactions: _showTransactionsFromHome,
     ),
     'transactions' => TransactionsScreen(
       key: ValueKey('transactions-$_homeEpoch'),
@@ -302,18 +310,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       onNavigate: _openDestinationFromMore,
     ),
   };
-
-  void _showTransactionsFromHome() {
-    _sectionNavigators['home']!.currentState?.push<void>(
-      MaterialPageRoute(
-        builder: (_) => TransactionsScreen(
-          transactionsRevision: _transactionsRevision,
-          onTransactionsChanged: _refreshTransactionViews,
-          onLedgerChanged: () => _reloadAll(keepDestination: 'home'),
-        ),
-      ),
-    );
-  }
 
   void _openDestinationFromMore(String id) {
     final index = _navigation.destinationIds.indexOf(id);
@@ -345,6 +341,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final me = await ApiClient.instance.me();
       if (!mounted || !ApiClient.instance.isLoggedIn) return;
       final userId = '${me['id'] ?? ''}';
+      if (userId.isNotEmpty) await _restoreNavigationPreference(userId);
       await OfflineDraftService.instance.bind(
         userId: userId,
         ledgerId: ApiClient.instance.activeLedgerId,
@@ -354,6 +351,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
     } catch (_) {
       if (ApiClient.instance.isLoggedIn) {
+        final rememberedUserId = await OfflineDraftStore.readRememberedUserId();
+        if (rememberedUserId != null) {
+          await _restoreNavigationPreference(rememberedUserId);
+        }
         await OfflineDraftService.instance.restoreRememberedBinding(
           ledgerId: ApiClient.instance.activeLedgerId,
         );
@@ -732,12 +733,18 @@ class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: trKey('uxPrimaryNavigationMoveUp', {
+                          'name': _label(_draft[index]),
+                        }),
                         onPressed: index == 0
                             ? null
                             : () => _move(_draft[index], -1),
                         icon: const Icon(Icons.arrow_upward, size: 18),
                       ),
                       IconButton(
+                        tooltip: trKey('uxPrimaryNavigationMoveDown', {
+                          'name': _label(_draft[index]),
+                        }),
                         onPressed: index == _draft.length - 1
                             ? null
                             : () => _move(_draft[index], 1),

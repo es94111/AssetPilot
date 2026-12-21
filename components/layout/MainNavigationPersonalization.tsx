@@ -17,9 +17,15 @@ import { DEFAULT_PRIMARY_NAV_IDS, type PrimaryNavId } from '@/lib/navigationPref
 import { PRIMARY_NAV_OPTIONS } from './navigation';
 import { useMainNavigation } from './useMainNavigation';
 
-export default function MainNavigationPersonalization({ compact = false }: { compact?: boolean }) {
+export default function MainNavigationPersonalization({
+  compact = false,
+  userId,
+}: {
+  compact?: boolean;
+  userId: string;
+}) {
   const { t } = useT();
-  const { ids, save } = useMainNavigation();
+  const { ids, save } = useMainNavigation(userId);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PrimaryNavId[]>(ids);
   const [error, setError] = useState('');
@@ -36,14 +42,14 @@ export default function MainNavigationPersonalization({ compact = false }: { com
     setError('');
     if (checked) {
       if (draft.length >= 4) {
-        setError('常用導覽最多四個，請先移除一項。');
+        setError(t('ux.primaryNavigationLimitError'));
         return;
       }
       setDraft(current => [...current, id]);
       return;
     }
     if (draft.length <= 1) {
-      setError('請至少保留一個常用目的地。');
+      setError(t('ux.primaryNavigationMinimumError'));
       return;
     }
     setDraft(current => current.filter(item => item !== id));
@@ -68,7 +74,7 @@ export default function MainNavigationPersonalization({ compact = false }: { com
         <Button
           type="button"
           variant="outline"
-          className={`w-full rounded-2xl ${compact ? 'justify-center px-0' : 'justify-start gap-2'}`}
+          className={`w-full rounded-[var(--radius-sm)] ${compact ? 'justify-center px-0' : 'justify-start gap-2'}`}
           aria-label={compact ? t('ux.editPrimaryNavigation') : undefined}
           title={compact ? t('ux.editPrimaryNavigation') : undefined}
         >

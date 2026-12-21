@@ -328,4 +328,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DashboardScreen), findsOneWidget);
   });
+
+  testWidgets('首頁查看全部使用目前導覽堆疊並可返回首頁', (tester) async {
+    await _openPreviousMonthDashboard(tester);
+    final viewAll = find.text(trKey('uxViewAllTransactions'));
+    await tester.ensureVisible(viewAll);
+    await tester.pumpAndSettle();
+
+    await tester.tap(viewAll);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+  });
 }

@@ -12,6 +12,7 @@ import { ActiveLedgerProvider, useActiveLedger } from '@/components/features/led
 import OfflineSyncStatus from '@/components/features/offline/OfflineSyncStatus';
 import PwaRegistrar from '@/components/features/pwa/PwaRegistrar';
 import { useT } from '@/components/i18n/I18nProvider';
+import { useMainNavigation } from './useMainNavigation';
 
 // 頁首標題對應的譯文鍵，於 render 時用 t() 解析。
 const PAGE_TITLE_KEYS: Record<string, string> = {
@@ -57,6 +58,7 @@ export default function AppLayout({ user, children }: { user: any; children: Rea
 
 function AppShell({ userId, children }: { userId: string; children: React.ReactNode }) {
   const { readOnly } = useActiveLedger();
+  const { ids } = useMainNavigation(userId);
   const pathname = usePathname();
   const { t } = useT();
   const titleKey = PAGE_TITLE_KEYS[pathname];
@@ -83,11 +85,11 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
       >
         {t('shell.skipToContent')}
       </a>
-      <Sidebar />
+      <Sidebar userId={userId} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav pageTitle={title} />
         <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1560px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
-          {activeMainSection(pathname) === 'more' && pathname !== '/more' && (
+          {activeMainSection(pathname, ids) === 'more' && pathname !== '/more' && (
             <Link
               href="/more"
               className="mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-sm font-semibold text-[var(--primary-solid)] shadow-xs transition-colors hover:bg-[var(--primary-light-bg)] dark:text-[var(--primary)]"
@@ -106,7 +108,7 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
           {children}
         </main>
       </div>
-      <MobileNav />
+      <MobileNav userId={userId} />
       <OfflineSyncStatus userId={userId} />
       <PwaRegistrar />
     </div>

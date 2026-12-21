@@ -10825,6 +10825,16 @@ abstract class AppLocalizations {
   /// **'{date}：{amount}'**
   String featuresReportsHeatmapCellLabel(Object date, Object amount);
 
+  /// Web path: features.reports.heatmap.cellActionLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date}：{amount}，{action}'**
+  String featuresReportsHeatmapCellActionLabel(
+    Object date,
+    Object amount,
+    Object action,
+  );
+
   /// Web path: features.reports.heatmap.chartLabel
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12727,6 +12737,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'加入 {name}'**
   String uxPrimaryNavigationAdd(Object name);
+
+  /// Web path: ux.primaryNavigationLimitError
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'常用導覽最多四個，請先移除一項。'**
+  String get uxPrimaryNavigationLimitError;
+
+  /// Web path: ux.primaryNavigationMinimumError
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請至少保留一個常用目的地。'**
+  String get uxPrimaryNavigationMinimumError;
+
+  /// Web path: dashboard.categoryTransactionsAriaLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{category}，{amount}，查看該分類交易'**
+  String dashboardCategoryTransactionsAriaLabel(Object category, Object amount);
 
   /// Web path: ux.primaryDestinations
   ///

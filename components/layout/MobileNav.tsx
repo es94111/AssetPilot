@@ -6,10 +6,10 @@ import { activeMainSection, getMainNavItems, MORE_NAV_ITEM } from './navigation'
 import { useT } from '@/components/i18n/I18nProvider';
 import { useMainNavigation } from './useMainNavigation';
 
-export default function MobileNav() {
+export default function MobileNav({ userId }: { userId: string }) {
   const pathname = usePathname();
   const { t } = useT();
-  const { ids } = useMainNavigation();
+  const { ids } = useMainNavigation(userId);
   const activeSection = activeMainSection(pathname, ids);
   const navItems = [...getMainNavItems(ids), MORE_NAV_ITEM];
 

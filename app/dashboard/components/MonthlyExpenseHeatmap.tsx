@@ -6,8 +6,7 @@ import { CalendarDays } from 'lucide-react';
 import { apiGet } from '@/lib/clientApi';
 import { formatLedgerAmount } from '@/lib/formatLedgerAmount';
 import { useT } from '@/components/i18n/I18nProvider';
-
-const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+import { localeTag } from '@/lib/i18n/localeTag';
 
 function monthBounds(yearMonth: string) {
   const [year, month] = yearMonth.split('-').map(Number);
@@ -32,6 +31,31 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
   const [dailyMap, setDailyMap] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(localeTag(locale), {
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }),
+    [locale],
+  );
+  const monthFormatter = useMemo(
+    () => new Intl.DateTimeFormat(localeTag(locale), {
+      year: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }),
+    [locale],
+  );
+  const weekdays = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(localeTag(locale), {
+      weekday: 'short',
+      timeZone: 'UTC',
+    });
+    return Array.from({ length: 7 }, (_, index) =>
+      formatter.format(new Date(Date.UTC(2024, 0, 1 + index, 12))),
+    );
+  }, [locale]);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +94,7 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
       includedInStats: '1',
     });
     const value = formatLedgerAmount(amount, locale);
+    const dateLabel = dateFormatter.format(new Date(`${date}T00:00:00.000Z`));
     return (
       <Link
         key={date}
@@ -77,8 +102,12 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
         data-date={date}
         data-level={heatLevel(amount, max)}
         className="dashboard-heatmap-day"
-        aria-label={`${t('features.reports.heatmap.cellLabel', { date: `${month} 月 ${day} 日`, amount: value })}，${t('ux.viewAllTransactions')}`}
-        title={`${month}/${day} · ${value}`}
+        aria-label={t('features.reports.heatmap.cellActionLabel', {
+          date: dateLabel,
+          amount: value,
+          action: t('ux.viewAllTransactions'),
+        })}
+        title={`${dateLabel} · ${value}`}
       >
         <span className="dashboard-heatmap-date">{day}</span>
         <span className="dashboard-heatmap-tile" aria-hidden="true" />
@@ -95,7 +124,7 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
           </span>
           <div className="min-w-0">
             <h2 className="section-card-title">{t('dashboard.personalize.modules.heatmap')}</h2>
-            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>{year} 年 {month} 月 · {t('features.reports.heatmap.hint')}</p>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>{monthFormatter.format(new Date(Date.UTC(year, month - 1, 1, 12)))} · {t('features.reports.heatmap.hint')}</p>
           </div>
         </div>
         <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--text-secondary)' }}>
@@ -104,7 +133,7 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
       </div>
       <div className="dashboard-heatmap-wrap" aria-busy={!loaded}>
         <div className="dashboard-heatmap-grid dashboard-heatmap-weekdays" aria-hidden="true">
-          {weekdays.map((weekday, index) => <span key={`${weekday}-${index}`}>週{weekday}</span>)}
+          {weekdays.map((weekday, index) => <span key={`${weekday}-${index}`}>{weekday}</span>)}
         </div>
         <div className="dashboard-heatmap-grid">
           {blanks}

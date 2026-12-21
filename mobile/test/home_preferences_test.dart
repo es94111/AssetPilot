@@ -67,10 +67,48 @@ void main() {
       'accounts',
     ]);
 
-    await store.saveHomeLayout(layout);
-    await store.saveNavigation(navigation);
+    await store.saveHomeLayout(layout, userId: 'user-a');
+    await store.saveNavigation(navigation, userId: 'user-a');
 
-    expect(await const HomePreferenceStore().loadHomeLayout(), layout);
-    expect(await const HomePreferenceStore().loadNavigation(), navigation);
+    expect(
+      await const HomePreferenceStore().loadHomeLayout(userId: 'user-a'),
+      layout,
+    );
+    expect(
+      await const HomePreferenceStore().loadNavigation(userId: 'user-a'),
+      navigation,
+    );
   });
+
+  test(
+    'different users have separate homepage and navigation preferences',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      const store = HomePreferenceStore();
+      final layout = HomeLayoutPreference.fromJson({
+        'moduleOrder': ['recent', 'summary', 'heatmap', 'categories', 'assets'],
+        'hiddenModules': ['assets'],
+      });
+      final navigation = MobileNavigationPreference.fromIds([
+        'reports',
+        'transactions',
+        'budget',
+        'accounts',
+      ]);
+
+      await store.saveHomeLayout(layout, userId: 'user-a');
+      await store.saveNavigation(navigation, userId: 'user-a');
+
+      expect(
+        await store.loadHomeLayout(userId: 'user-b'),
+        HomeLayoutPreference.defaults(),
+      );
+      expect(
+        await store.loadNavigation(userId: 'user-b'),
+        MobileNavigationPreference.defaults(),
+      );
+      expect(await store.loadHomeLayout(userId: 'user-a'), layout);
+      expect(await store.loadNavigation(userId: 'user-a'), navigation);
+    },
+  );
 }

@@ -16,6 +16,11 @@ export const DEFAULT_PRIMARY_NAV_IDS: PrimaryNavId[] = [
   'accounts',
 ];
 
+export function primaryNavigationStorageKey(userId: string): string {
+  const userScope = encodeURIComponent(userId.trim() || 'anonymous');
+  return `assetpilot.primary-navigation.v1.${userScope}`;
+}
+
 const primaryNavIdSet = new Set<string>(PRIMARY_NAV_IDS);
 
 /** Keep four unique, supported destinations while retaining a user's saved order. */

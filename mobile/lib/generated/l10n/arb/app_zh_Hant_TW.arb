@@ -9530,6 +9530,16 @@
       "amount": {}
     }
   },
+  "featuresReportsHeatmapCellActionLabel": "{date}：{amount}，{action}",
+  "@featuresReportsHeatmapCellActionLabel": {
+    "description": "Web path: features.reports.heatmap.cellActionLabel",
+    "x-webPath": "features.reports.heatmap.cellActionLabel",
+    "placeholders": {
+      "date": {},
+      "amount": {},
+      "action": {}
+    }
+  },
   "featuresReportsHeatmapChartLabel": "{title}，{from} 至 {to}",
   "@featuresReportsHeatmapChartLabel": {
     "description": "Web path: features.reports.heatmap.chartLabel",
@@ -11239,6 +11249,25 @@
     "x-webPath": "ux.primaryNavigationAdd",
     "placeholders": {
       "name": {}
+    }
+  },
+  "uxPrimaryNavigationLimitError": "常用導覽最多四個，請先移除一項。",
+  "@uxPrimaryNavigationLimitError": {
+    "description": "Web path: ux.primaryNavigationLimitError",
+    "x-webPath": "ux.primaryNavigationLimitError"
+  },
+  "uxPrimaryNavigationMinimumError": "請至少保留一個常用目的地。",
+  "@uxPrimaryNavigationMinimumError": {
+    "description": "Web path: ux.primaryNavigationMinimumError",
+    "x-webPath": "ux.primaryNavigationMinimumError"
+  },
+  "dashboardCategoryTransactionsAriaLabel": "{category}，{amount}，查看該分類交易",
+  "@dashboardCategoryTransactionsAriaLabel": {
+    "description": "Web path: dashboard.categoryTransactionsAriaLabel",
+    "x-webPath": "dashboard.categoryTransactionsAriaLabel",
+    "placeholders": {
+      "category": {},
+      "amount": {}
     }
   },
   "uxPrimaryDestinations": "其他常用目的地",

@@ -500,7 +500,10 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
             <Link
               key={group.parentId}
               href={transactionHref(data.yearMonth, { type: 'expense', categoryId: String(group.filterId) })}
-              aria-label={`${group.parentName} ${fmtMoney(group.total, locale)}，查看該分類交易`}
+              aria-label={t('dashboard.categoryTransactionsAriaLabel', {
+                category: group.parentName,
+                amount: fmtMoney(group.total, locale),
+              })}
               data-category-id={group.filterId}
               className="block rounded-2xl p-3 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
             >

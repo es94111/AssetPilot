@@ -703,6 +703,7 @@ export const zhTW = {
       overdue: "已存 {percent}%，尚缺 {amount}，已過目標日 {date}",
       manage: "管理目標儲蓄",
     },
+    categoryTransactionsAriaLabel: "{category}，{amount}，查看該分類交易",
   },
   public: {
     common: {
@@ -999,6 +1000,7 @@ export const zhTW = {
         more: "多",
         noRecord: "沒有紀錄",
         cellLabel: "{date}：{amount}",
+        cellActionLabel: "{date}：{amount}，{action}",
         chartLabel: "{title}，{from} 至 {to}",
         hint: "顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。",
         loadFailed: "熱力圖載入失敗，請稍後再試。",
@@ -2525,6 +2527,8 @@ export const zhTW = {
     primaryNavigationMoveDown: "{name} 下移",
     primaryNavigationAvailable: "更多目的地",
     primaryNavigationAdd: "加入 {name}",
+    primaryNavigationLimitError: "常用導覽最多四個，請先移除一項。",
+    primaryNavigationMinimumError: "請至少保留一個常用目的地。",
     primaryDestinations: "其他常用目的地",
     emptyLedgerHint: "點「記一筆」新增第一筆收支。",
     export: "匯出",

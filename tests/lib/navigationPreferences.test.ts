@@ -5,6 +5,7 @@ import {
   PRIMARY_NAV_IDS,
   normalizePrimaryNavIds,
   parsePrimaryNavIds,
+  primaryNavigationStorageKey,
 } from '../../lib/navigationPreferences.ts';
 
 test('primary navigation allows four distinct known destinations in saved order', () => {
@@ -25,4 +26,9 @@ test('primary navigation rejects duplicates and unknown destinations, then fills
 test('primary navigation parser safely falls back and can be restored to its default', () => {
   assert.deepEqual(parsePrimaryNavIds('{broken'), [...DEFAULT_PRIMARY_NAV_IDS]);
   assert.deepEqual(parsePrimaryNavIds(JSON.stringify(['stocks'])), ['stocks', 'home', 'transactions', 'budget']);
+});
+
+test('primary navigation storage is separated by user', () => {
+  assert.notEqual(primaryNavigationStorageKey('user-1'), primaryNavigationStorageKey('user-2'));
+  assert.equal(primaryNavigationStorageKey(' user/1 '), 'assetpilot.primary-navigation.v1.user%2F1');
 });

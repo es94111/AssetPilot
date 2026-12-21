@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5936,6 +5935,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String featuresReportsHeatmapCellActionLabel(
+    Object date,
+    Object amount,
+    Object action,
+  ) {
+    return '$date：$amount，$action';
+  }
+
+  @override
   String featuresReportsHeatmapChartLabel(
     Object title,
     Object from,
@@ -6995,6 +7003,20 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String uxPrimaryNavigationAdd(Object name) {
     return '加入 $name';
+  }
+
+  @override
+  String get uxPrimaryNavigationLimitError => '常用導覽最多四個，請先移除一項。';
+
+  @override
+  String get uxPrimaryNavigationMinimumError => '請至少保留一個常用目的地。';
+
+  @override
+  String dashboardCategoryTransactionsAriaLabel(
+    Object category,
+    Object amount,
+  ) {
+    return '$category，$amount，查看該分類交易';
   }
 
   @override
@@ -13274,6 +13296,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String featuresReportsHeatmapCellActionLabel(
+    Object date,
+    Object amount,
+    Object action,
+  ) {
+    return '$date：$amount，$action';
+  }
+
+  @override
   String featuresReportsHeatmapChartLabel(
     Object title,
     Object from,
@@ -14333,6 +14364,20 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String uxPrimaryNavigationAdd(Object name) {
     return '加入 $name';
+  }
+
+  @override
+  String get uxPrimaryNavigationLimitError => '常用導覽最多四個，請先移除一項。';
+
+  @override
+  String get uxPrimaryNavigationMinimumError => '請至少保留一個常用目的地。';
+
+  @override
+  String dashboardCategoryTransactionsAriaLabel(
+    Object category,
+    Object amount,
+  ) {
+    return '$category，$amount，查看該分類交易';
   }
 
   @override

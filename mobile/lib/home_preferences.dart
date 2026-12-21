@@ -28,15 +28,19 @@ const List<String> defaultMobileNavigationIds = [
   'accounts',
 ];
 
-const _homeLayoutKey = 'assetpilot.home-layout.v1';
-const _mobileNavigationKey = 'assetpilot.primary-navigation.v1';
+String _preferenceKey(String key, String userId) {
+  final normalizedId = userId.trim();
+  return '$key.${Uri.encodeComponent(normalizedId.isEmpty ? 'anonymous' : normalizedId)}';
+}
 
 class HomePreferenceStore {
   const HomePreferenceStore();
 
-  Future<HomeLayoutPreference> loadHomeLayout() async {
+  Future<HomeLayoutPreference> loadHomeLayout({String userId = ''}) async {
     final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(_homeLayoutKey);
+    final raw = preferences.getString(
+      _preferenceKey('assetpilot.home-layout.v1', userId),
+    );
     if (raw == null) return HomeLayoutPreference.defaults();
     try {
       return HomeLayoutPreference.fromJson(jsonDecode(raw));
@@ -45,17 +49,24 @@ class HomePreferenceStore {
     }
   }
 
-  Future<void> saveHomeLayout(HomeLayoutPreference preference) async {
+  Future<void> saveHomeLayout(
+    HomeLayoutPreference preference, {
+    String userId = '',
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
-      _homeLayoutKey,
+      _preferenceKey('assetpilot.home-layout.v1', userId),
       jsonEncode(preference.toJson()),
     );
   }
 
-  Future<MobileNavigationPreference> loadNavigation() async {
+  Future<MobileNavigationPreference> loadNavigation({
+    String userId = '',
+  }) async {
     final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(_mobileNavigationKey);
+    final raw = preferences.getString(
+      _preferenceKey('assetpilot.primary-navigation.v1', userId),
+    );
     if (raw == null) return MobileNavigationPreference.defaults();
     try {
       return MobileNavigationPreference.fromJson(jsonDecode(raw));
@@ -64,10 +75,13 @@ class HomePreferenceStore {
     }
   }
 
-  Future<void> saveNavigation(MobileNavigationPreference preference) async {
+  Future<void> saveNavigation(
+    MobileNavigationPreference preference, {
+    String userId = '',
+  }) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
-      _mobileNavigationKey,
+      _preferenceKey('assetpilot.primary-navigation.v1', userId),
       jsonEncode(preference.destinationIds),
     );
   }

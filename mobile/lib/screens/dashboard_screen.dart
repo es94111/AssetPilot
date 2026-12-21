@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../api_client.dart';
 import '../app_widget_sync.dart';
@@ -19,15 +20,15 @@ import 'transactions_screen.dart';
 import 'reports_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final VoidCallback? onShowTransactions;
   final VoidCallback? onTransactionsChanged;
   final int transactionsRevision;
+  final String preferenceUserId;
 
   const DashboardScreen({
     super.key,
-    this.onShowTransactions,
     this.onTransactionsChanged,
     this.transactionsRevision = 0,
+    this.preferenceUserId = '',
   });
 
   @override
@@ -46,12 +47,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final now = DateTime.now();
     _month = DateTime(now.year, now.month);
     _future = _load(_yearMonth(_month));
-    unawaited(_loadHomeLayout());
+    unawaited(_loadHomeLayout(widget.preferenceUserId));
   }
 
-  Future<void> _loadHomeLayout() async {
-    final layout = await _preferenceStore.loadHomeLayout();
-    if (mounted) setState(() => _homeLayout = layout);
+  Future<void> _loadHomeLayout(String userId) async {
+    final layout = await _preferenceStore.loadHomeLayout(userId: userId);
+    if (mounted && widget.preferenceUserId == userId) {
+      setState(() => _homeLayout = layout);
+    }
   }
 
   Future<void> _editHome() async {
@@ -60,7 +63,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       builder: (_) => _HomeLayoutEditor(initial: _homeLayout),
     );
     if (layout == null) return;
-    await _preferenceStore.saveHomeLayout(layout);
+    await _preferenceStore.saveHomeLayout(
+      layout,
+      userId: widget.preferenceUserId,
+    );
     if (mounted) setState(() => _homeLayout = layout);
   }
 
@@ -160,6 +166,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (widget.transactionsRevision != oldWidget.transactionsRevision) {
       _future = _load(_ym);
     }
+    if (widget.preferenceUserId != oldWidget.preferenceUserId) {
+      unawaited(_loadHomeLayout(widget.preferenceUserId));
+    }
   }
 
   void _openCashFlow(CashFlowType type) {
@@ -203,6 +212,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     unawaited(_pushRecentTransactionDetail(transaction));
   }
 
+  void _openAllTransactions() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionsScreen(
+          transactionsRevision: widget.transactionsRevision,
+          onTransactionsChanged: widget.onTransactionsChanged ?? _reload,
+        ),
+      ),
+    );
+  }
+
   Future<void> _pushRecentTransactionDetail(Txn transaction) async {
     final accountNames = <String, String>{};
     try {
@@ -235,7 +255,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ),
     'recent' => _RecentTransactions(
       transactions: dashboard.recent,
-      onShowAll: widget.onShowTransactions,
+      onShowAll: _openAllTransactions,
       onOpen: _openRecentTransaction,
     ),
     'assets' => _AssetBalances(d: dashboard),
@@ -616,8 +636,15 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
             const SizedBox(height: ApSpace.md),
             Row(
               children: [
-                for (final day in ['一', '二', '三', '四', '五', '六', '日'])
-                  Expanded(child: Center(child: Text(day))),
+                for (var weekday = 0; weekday < 7; weekday++)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        DateFormat.E(appIntlLocaleTag)
+                            .format(DateTime.utc(2024, 1, 1 + weekday)),
+                      ),
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: ApSpace.xs),

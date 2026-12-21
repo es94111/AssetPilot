@@ -5,19 +5,20 @@ import {
   DEFAULT_PRIMARY_NAV_IDS,
   normalizePrimaryNavIds,
   parsePrimaryNavIds,
+  primaryNavigationStorageKey,
   type PrimaryNavId,
 } from '@/lib/navigationPreferences';
 
-const STORAGE_KEY = 'assetpilot.primary-navigation.v1';
 const UPDATE_EVENT = 'assetpilot:primary-navigation-updated';
 
-export function useMainNavigation() {
+export function useMainNavigation(userId: string) {
+  const storageKey = primaryNavigationStorageKey(userId);
   const [ids, setIds] = useState<PrimaryNavId[]>([...DEFAULT_PRIMARY_NAV_IDS]);
 
   useEffect(() => {
     const load = () => {
       try {
-        setIds(parsePrimaryNavIds(window.localStorage.getItem(STORAGE_KEY)));
+        setIds(parsePrimaryNavIds(window.localStorage.getItem(storageKey)));
       } catch {
         setIds([...DEFAULT_PRIMARY_NAV_IDS]);
       }
@@ -29,18 +30,18 @@ export function useMainNavigation() {
       window.removeEventListener('storage', load);
       window.removeEventListener(UPDATE_EVENT, load);
     };
-  }, []);
+  }, [storageKey]);
 
   const save = useCallback((value: unknown) => {
     const next = normalizePrimaryNavIds(value);
     setIds(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
       window.dispatchEvent(new Event(UPDATE_EVENT));
     } catch {
       // Keep the choice for this page even if browser storage is unavailable.
     }
-  }, []);
+  }, [storageKey]);
 
   return { ids, save };
 }

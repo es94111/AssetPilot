@@ -34,14 +34,6 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
   const [touchPreviewDate, setTouchPreviewDate] = useState<string | null>(null);
   const touchPreviewDateRef = useRef<string | null>(null);
   const pendingTouchDateRef = useRef<string | null>(null);
-  const dateFormatter = useMemo(
-    () => new Intl.DateTimeFormat(localeTag(locale), {
-      month: 'long',
-      day: 'numeric',
-      timeZone: 'UTC',
-    }),
-    [locale],
-  );
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(localeTag(locale), {
       year: 'numeric',
@@ -100,7 +92,6 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
       includedInStats: '1',
     });
     const value = formatLedgerAmount(amount, locale);
-    const dateLabel = dateFormatter.format(new Date(`${date}T00:00:00.000Z`));
     return (
       <Link
         key={date}
@@ -127,11 +118,11 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
         data-level={heatLevel(amount, max)}
         className="dashboard-heatmap-day"
         aria-label={t('features.reports.heatmap.cellActionLabel', {
-          date: dateLabel,
+          date: `${day} (${date})`,
           amount: value,
           action: t('ux.viewAllTransactions'),
         })}
-        title={`${dateLabel} · ${value}`}
+        title={`${date} · ${value}`}
       >
         <span className="dashboard-heatmap-date">{day}</span>
         <span className="dashboard-heatmap-tile" aria-hidden="true" />
@@ -166,7 +157,7 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
         <p className="dashboard-heatmap-touch-preview" role="status" aria-live="polite" aria-atomic="true">
           {touchPreviewDate
             ? t('features.reports.heatmap.cellLabel', {
-                date: dateFormatter.format(new Date(`${touchPreviewDate}T00:00:00.000Z`)),
+                date: touchPreviewDate,
                 amount: formatLedgerAmount(dailyMap[touchPreviewDate] || 0, locale),
               })
             : ''}

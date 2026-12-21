@@ -173,6 +173,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const currentQuery = searchParams.toString();
   const [txs, setTxs] = useState<any[]>([]);
   const [detailTransaction, setDetailTransaction] = useState<any | null>(null);
+  const detailHistoryEntry = useRef(false);
   const [invoiceSelection, setInvoiceSelection] = useState<TransactionInvoiceSelection | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(() => readPageParam(searchParams));
@@ -208,6 +209,35 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const [formError, setFormError] = useState('');
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoStorageStatus, setPhotoStorageStatus] = useState<PhotoStorageStatus | null>(null);
+
+  const openTransactionDetails = (transaction: any) => {
+    if (!detailHistoryEntry.current) {
+      window.history.pushState(
+        { ...(window.history.state || {}), assetPilotTransactionDetail: true },
+        '',
+        window.location.href,
+      );
+      detailHistoryEntry.current = true;
+    }
+    setDetailTransaction(transaction);
+  };
+
+  const closeTransactionDetails = () => {
+    setDetailTransaction(null);
+    if (!detailHistoryEntry.current) return;
+    detailHistoryEntry.current = false;
+    window.history.back();
+  };
+
+  useEffect(() => {
+    const closeDetailsOnBack = () => {
+      if (!detailHistoryEntry.current) return;
+      detailHistoryEntry.current = false;
+      setDetailTransaction(null);
+    };
+    window.addEventListener('popstate', closeDetailsOnBack);
+    return () => window.removeEventListener('popstate', closeDetailsOnBack);
+  }, []);
   const [photoUploadWarning, setPhotoUploadWarning] = useState('');
   const [ocrState, setOcrState] = useState<OcrState | null>(null);
   const ocrRunning = !!ocrState?.running;
@@ -1377,7 +1407,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs" aria-label={t('ux.viewTransactionDetails')} onClick={() => setDetailTransaction(tx)}><Eye size={16} aria-hidden="true" />{t('ux.viewTransactionDetails')}</Button>
+                        <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs" aria-label={t('ux.viewTransactionDetails')} onClick={() => openTransactionDetails(tx)}><Eye size={16} aria-hidden="true" />{t('ux.viewTransactionDetails')}</Button>
                         {canWrite && <>
                         {!isTransfer && !tx.isFxFee && (
                           <Button type="button" variant="ghost" size="icon" aria-label={`${t('common.edit')}: ${transactionLabel}`} onClick={event => openEdit(tx, event.currentTarget)}><Pencil size={18} aria-hidden="true" /></Button>
@@ -1502,7 +1532,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                       )}
                     </td>
                     <td>
-                      <button type="button" className="btn-icon" title={t('ux.viewTransactionDetails')} aria-label={t('ux.viewTransactionDetails')} onClick={() => setDetailTransaction(tx)}><Eye size={15} strokeWidth={1.8} aria-hidden="true" /></button>
+                      <button type="button" className="btn-icon" title={t('ux.viewTransactionDetails')} aria-label={t('ux.viewTransactionDetails')} onClick={() => openTransactionDetails(tx)}><Eye size={15} strokeWidth={1.8} aria-hidden="true" /></button>
                       {canWrite && <>
                       {!isTransfer && !tx.isFxFee && <button className="btn-icon" title={t('common.edit')} aria-label={`${t('common.edit')}: ${getCatName(tx)} · ${tx.date}`} onClick={event => openEdit(tx, event.currentTarget)}><Pencil size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       {tx.aiCreated && <button className="btn-icon" title={t('features.transactions.restoreCreated')} aria-label={`${t('features.transactions.restoreCreated')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => setRestoreCreatedId(tx.id)}><RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
@@ -2008,7 +2038,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
         </DialogFooter>
       </Modal>
 
-      <Dialog open={!!detailTransaction} onOpenChange={(open) => { if (!open) setDetailTransaction(null); }}>
+      <Dialog open={!!detailTransaction} onOpenChange={(open) => { if (!open) closeTransactionDetails(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('ux.transactionDetailTitle')}</DialogTitle>

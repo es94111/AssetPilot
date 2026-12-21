@@ -7935,7 +7935,7 @@ abstract class AppLocalizations {
   /// Web path: dashboard.personalize.trigger
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'自訂首頁'**
+  /// **'編輯首頁'**
   String get dashboardPersonalizeTrigger;
 
   /// Web path: dashboard.personalize.title
@@ -7967,6 +7967,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'現金流為何變動'**
   String get dashboardPersonalizeModulesWhyChanged;
+
+  /// Web path: dashboard.personalize.modules.summary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月收支總覽'**
+  String get dashboardPersonalizeModulesSummary;
+
+  /// Web path: dashboard.personalize.modules.heatmap
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每日消費'**
+  String get dashboardPersonalizeModulesHeatmap;
+
+  /// Web path: dashboard.personalize.modules.recent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近期交易'**
+  String get dashboardPersonalizeModulesRecent;
 
   /// Web path: dashboard.personalize.modules.spending
   ///
@@ -12662,6 +12680,60 @@ abstract class AppLocalizations {
   /// **'財務分析'**
   String get uxDashboardDetails;
 
+  /// Web path: ux.editPrimaryNavigation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯常用導覽'**
+  String get uxEditPrimaryNavigation;
+
+  /// Web path: ux.editPrimaryNavigationDescription
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選出四個常用目的地並調整順序；其他目的地保留在「更多」。'**
+  String get uxEditPrimaryNavigationDescription;
+
+  /// Web path: ux.primaryNavigationSelected
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'常用項目：{count} / 4'**
+  String uxPrimaryNavigationSelected(Object count);
+
+  /// Web path: ux.primaryNavigationShown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示 {name}'**
+  String uxPrimaryNavigationShown(Object name);
+
+  /// Web path: ux.primaryNavigationMoveUp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 上移'**
+  String uxPrimaryNavigationMoveUp(Object name);
+
+  /// Web path: ux.primaryNavigationMoveDown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 下移'**
+  String uxPrimaryNavigationMoveDown(Object name);
+
+  /// Web path: ux.primaryNavigationAvailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更多目的地'**
+  String get uxPrimaryNavigationAvailable;
+
+  /// Web path: ux.primaryNavigationAdd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入 {name}'**
+  String uxPrimaryNavigationAdd(Object name);
+
+  /// Web path: ux.primaryDestinations
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'其他常用目的地'**
+  String get uxPrimaryDestinations;
+
   /// Web path: ux.emptyLedgerHint
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12761,26 +12833,44 @@ abstract class AppLocalizations {
   /// Web path: ux.periodSurplus
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個月的收入比支出多。'**
+  /// **'這個月收入多於支出，留下的餘裕也值得好好安排。'**
   String get uxPeriodSurplus;
 
   /// Web path: ux.periodDeficit
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個月的支出比收入多。'**
+  /// **'這個月支出比收入多，先看清每筆支出，不用急著責怪自己。'**
   String get uxPeriodDeficit;
 
   /// Web path: ux.periodEven
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個月的收入和支出剛好相抵。'**
+  /// **'收入和支出剛好相抵，帳目已經更清楚一些。'**
   String get uxPeriodEven;
 
   /// Web path: ux.periodEmpty
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有計入統計的收支。'**
+  /// **'這個月還沒有計入統計的收支，開始記錄後就能慢慢看見日常節奏。'**
   String get uxPeriodEmpty;
+
+  /// Web path: ux.viewTransactionDetails
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查看交易明細'**
+  String get uxViewTransactionDetails;
+
+  /// Web path: ux.transactionDetailTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易明細'**
+  String get uxTransactionDetailTitle;
+
+  /// Web path: ux.closeTransactionDetails
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關閉交易明細'**
+  String get uxCloseTransactionDetails;
 
   /// Web path: ux.findTool
   ///

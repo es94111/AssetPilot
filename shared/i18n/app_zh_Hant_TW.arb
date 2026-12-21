@@ -6989,7 +6989,7 @@
       "share": {}
     }
   },
-  "dashboardPersonalizeTrigger": "自訂首頁",
+  "dashboardPersonalizeTrigger": "編輯首頁",
   "@dashboardPersonalizeTrigger": {
     "description": "Web path: dashboard.personalize.trigger",
     "x-webPath": "dashboard.personalize.trigger"
@@ -7018,6 +7018,21 @@
   "@dashboardPersonalizeModulesWhyChanged": {
     "description": "Web path: dashboard.personalize.modules.whyChanged",
     "x-webPath": "dashboard.personalize.modules.whyChanged"
+  },
+  "dashboardPersonalizeModulesSummary": "每月收支總覽",
+  "@dashboardPersonalizeModulesSummary": {
+    "description": "Web path: dashboard.personalize.modules.summary",
+    "x-webPath": "dashboard.personalize.modules.summary"
+  },
+  "dashboardPersonalizeModulesHeatmap": "每日消費",
+  "@dashboardPersonalizeModulesHeatmap": {
+    "description": "Web path: dashboard.personalize.modules.heatmap",
+    "x-webPath": "dashboard.personalize.modules.heatmap"
+  },
+  "dashboardPersonalizeModulesRecent": "近期交易",
+  "@dashboardPersonalizeModulesRecent": {
+    "description": "Web path: dashboard.personalize.modules.recent",
+    "x-webPath": "dashboard.personalize.modules.recent"
   },
   "dashboardPersonalizeModulesSpending": "支出分類",
   "@dashboardPersonalizeModulesSpending": {
@@ -11171,6 +11186,56 @@
     "description": "Web path: ux.dashboardDetails",
     "x-webPath": "ux.dashboardDetails"
   },
+  "uxEditPrimaryNavigation": "編輯常用導覽",
+  "@uxEditPrimaryNavigation": {
+    "description": "Web path: ux.editPrimaryNavigation",
+    "x-webPath": "ux.editPrimaryNavigation"
+  },
+  "uxEditPrimaryNavigationDescription": "選出四個常用目的地並調整順序；其他目的地保留在「更多」。",
+  "@uxEditPrimaryNavigationDescription": {
+    "description": "Web path: ux.editPrimaryNavigationDescription",
+    "x-webPath": "ux.editPrimaryNavigationDescription"
+  },
+  "uxPrimaryNavigationSelected": "常用項目：{count} / 4",
+  "@uxPrimaryNavigationSelected": {
+    "description": "Web path: ux.primaryNavigationSelected",
+    "x-webPath": "ux.primaryNavigationSelected",
+    "placeholders": { "count": {} }
+  },
+  "uxPrimaryNavigationShown": "顯示 {name}",
+  "@uxPrimaryNavigationShown": {
+    "description": "Web path: ux.primaryNavigationShown",
+    "x-webPath": "ux.primaryNavigationShown",
+    "placeholders": { "name": {} }
+  },
+  "uxPrimaryNavigationMoveUp": "{name} 上移",
+  "@uxPrimaryNavigationMoveUp": {
+    "description": "Web path: ux.primaryNavigationMoveUp",
+    "x-webPath": "ux.primaryNavigationMoveUp",
+    "placeholders": { "name": {} }
+  },
+  "uxPrimaryNavigationMoveDown": "{name} 下移",
+  "@uxPrimaryNavigationMoveDown": {
+    "description": "Web path: ux.primaryNavigationMoveDown",
+    "x-webPath": "ux.primaryNavigationMoveDown",
+    "placeholders": { "name": {} }
+  },
+  "uxPrimaryNavigationAvailable": "更多目的地",
+  "@uxPrimaryNavigationAvailable": {
+    "description": "Web path: ux.primaryNavigationAvailable",
+    "x-webPath": "ux.primaryNavigationAvailable"
+  },
+  "uxPrimaryNavigationAdd": "加入 {name}",
+  "@uxPrimaryNavigationAdd": {
+    "description": "Web path: ux.primaryNavigationAdd",
+    "x-webPath": "ux.primaryNavigationAdd",
+    "placeholders": { "name": {} }
+  },
+  "uxPrimaryDestinations": "其他常用目的地",
+  "@uxPrimaryDestinations": {
+    "description": "Web path: ux.primaryDestinations",
+    "x-webPath": "ux.primaryDestinations"
+  },
   "uxEmptyLedgerHint": "點「記一筆」新增第一筆收支。",
   "@uxEmptyLedgerHint": {
     "description": "Web path: ux.emptyLedgerHint",
@@ -11251,25 +11316,40 @@
     "description": "Web path: ux.periodBalance",
     "x-webPath": "ux.periodBalance"
   },
-  "uxPeriodSurplus": "這個月的收入比支出多。",
+  "uxPeriodSurplus": "這個月收入多於支出，留下的餘裕也值得好好安排。",
   "@uxPeriodSurplus": {
     "description": "Web path: ux.periodSurplus",
     "x-webPath": "ux.periodSurplus"
   },
-  "uxPeriodDeficit": "這個月的支出比收入多。",
+  "uxPeriodDeficit": "這個月支出比收入多，先看清每筆支出，不用急著責怪自己。",
   "@uxPeriodDeficit": {
     "description": "Web path: ux.periodDeficit",
     "x-webPath": "ux.periodDeficit"
   },
-  "uxPeriodEven": "這個月的收入和支出剛好相抵。",
+  "uxPeriodEven": "收入和支出剛好相抵，帳目已經更清楚一些。",
   "@uxPeriodEven": {
     "description": "Web path: ux.periodEven",
     "x-webPath": "ux.periodEven"
   },
-  "uxPeriodEmpty": "這個月還沒有計入統計的收支。",
+  "uxPeriodEmpty": "這個月還沒有計入統計的收支，開始記錄後就能慢慢看見日常節奏。",
   "@uxPeriodEmpty": {
     "description": "Web path: ux.periodEmpty",
     "x-webPath": "ux.periodEmpty"
+  },
+  "uxViewTransactionDetails": "查看交易明細",
+  "@uxViewTransactionDetails": {
+    "description": "Web path: ux.viewTransactionDetails",
+    "x-webPath": "ux.viewTransactionDetails"
+  },
+  "uxTransactionDetailTitle": "交易明細",
+  "@uxTransactionDetailTitle": {
+    "description": "Web path: ux.transactionDetailTitle",
+    "x-webPath": "ux.transactionDetailTitle"
+  },
+  "uxCloseTransactionDetails": "關閉交易明細",
+  "@uxCloseTransactionDetails": {
+    "description": "Web path: ux.closeTransactionDetails",
+    "x-webPath": "ux.closeTransactionDetails"
   },
   "uxFindTool": "搜尋功能",
   "@uxFindTool": {

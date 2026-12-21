@@ -1,0 +1,270 @@
+import 'dart:convert';
+
+import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/l10n.dart';
+import 'package:assetpilot/screens/dashboard_screen.dart';
+import 'package:assetpilot/screens/transaction_detail_screen.dart';
+import 'package:assetpilot/screens/transactions_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+http.Response _jsonResponse(Object? body) => http.Response(
+  jsonEncode(body),
+  200,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+String _ymd(DateTime date) =>
+    '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+DateTime _previousMonth() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month - 1);
+}
+
+List<Map<String, dynamic>> _transactions(DateTime day) => [
+  for (var index = 1; index <= 20; index++)
+    {
+      'id': 'fixture-$index',
+      'type': 'expense',
+      'date': _ymd(day),
+      'amount': 100 + index,
+      'categoryId': 'food-child',
+      'accountId': 'cash',
+      'note': '假資料交易 $index',
+    },
+];
+
+void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
+  ApiClient.testClientFactory = () => MockClient((request) async {
+    switch (request.url.path) {
+      case '/api/dashboard':
+        return _jsonResponse({
+          'yearMonth': request.url.queryParameters['yearMonth'],
+          'income': 0,
+          'expense': 120,
+          'net': -120,
+          'todayExpense': 0,
+          'bankBalance': 10000,
+          'stockMarketValue': 0,
+          'catBreakdown': [
+            {
+              'categoryId': 'food-child',
+              'name': '早餐',
+              'color': '#AA4455',
+              'total': 120,
+              'parentId': 'food-parent',
+              'parentName': '餐飲',
+              'parentColor': '#AA4455',
+            },
+          ],
+          'recent': const [],
+        });
+      case '/api/reports':
+        return _jsonResponse({
+          'dailyMap': {_ymd(day): 120},
+        });
+      case '/api/transactions':
+        transactionRequests.add(request);
+        expect(
+          request.headers[ApiClient.ledgerHeader],
+          'personal:widget-fixture',
+        );
+        return _jsonResponse({'data': _transactions(day), 'totalPages': 1});
+      case '/api/categories':
+        return _jsonResponse([
+          {
+            'id': 'food-parent',
+            'name': '餐飲',
+            'type': 'expense',
+            'color': '#AA4455',
+            'parentId': '',
+          },
+          {
+            'id': 'food-child',
+            'name': '早餐',
+            'type': 'expense',
+            'color': '#AA4455',
+            'parentId': 'food-parent',
+          },
+        ]);
+      case '/api/accounts':
+        return _jsonResponse([
+          {
+            'id': 'cash',
+            'name': '現金',
+            'type': 'cash',
+            'balance': 10000,
+            'currency': 'TWD',
+          },
+        ]);
+      default:
+        throw StateError('Unexpected fixture request ${request.url}');
+    }
+  });
+}
+
+double _scrollOffset(WidgetTester tester, Type pageType) {
+  final page = find.byType(pageType, skipOffstage: false).last;
+  final scrollable = find
+      .descendant(
+        of: page,
+        matching: find.byType(Scrollable, skipOffstage: false),
+        skipOffstage: false,
+      )
+      .first;
+  return tester.state<ScrollableState>(scrollable).position.pixels;
+}
+
+Future<List<http.Request>> _openPreviousMonthDashboard(
+  WidgetTester tester,
+) async {
+  SharedPreferences.setMockInitialValues({});
+  await ApiClient.instance.setActiveLedgerId('personal:widget-fixture');
+  final day = DateTime(_previousMonth().year, _previousMonth().month, 12);
+  final requests = <http.Request>[];
+  _installFakeApi(day, requests);
+  addTearDown(() async {
+    ApiClient.testClientFactory = null;
+    await ApiClient.instance.clearActiveLedger();
+  });
+
+  await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip(trKey('dashboardFiltersPreviousMonth')));
+  await tester.pumpAndSettle();
+  return requests;
+}
+
+Future<void> _openAndReturnFromDetail(
+  WidgetTester tester,
+  List<http.Request> requests, {
+  required String expectedDate,
+  required String? expectedCategoryId,
+}) async {
+  expect(requests, hasLength(1));
+  final query = requests.single.url.queryParameters;
+  expect(query['type'], 'expense');
+  expect(query['includedInStats'], '1');
+  if (expectedDate.isNotEmpty) {
+    expect(query['dateFrom'], expectedDate);
+    expect(query['dateTo'], expectedDate);
+  } else {
+    expect(query.containsKey('dateFrom'), isFalse);
+    expect(query.containsKey('dateTo'), isFalse);
+  }
+  if (expectedCategoryId != null) {
+    expect(query['categoryId'], expectedCategoryId);
+  }
+
+  final target = find.text('假資料交易 12');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+  await tester.pumpAndSettle();
+  expect(target, findsOneWidget);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  final listTop = tester.getTopLeft(target).dy;
+  final listOffset = _scrollOffset(tester, TransactionsScreen);
+
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+  expect(find.byType(TransactionDetailScreen), findsOneWidget);
+  expect(find.text('假資料交易 12'), findsOneWidget);
+
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  expect(find.byType(TransactionsScreen), findsOneWidget);
+  expect(target, findsOneWidget);
+  if (expectedDate.isNotEmpty) {
+    expect(find.textContaining(expectedDate), findsWidgets);
+  }
+  if (expectedCategoryId != null) {
+    expect(find.textContaining('餐飲'), findsWidgets);
+  }
+  expect(tester.getTopLeft(target).dy, closeTo(listTop, 0.1));
+  expect(_scrollOffset(tester, TransactionsScreen), closeTo(listOffset, 0.1));
+  expect(requests, hasLength(1), reason: 'popping detail must keep list state');
+
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  expect(find.byType(DashboardScreen), findsOneWidget);
+}
+
+void main() {
+  testWidgets('日期熱力圖到明細逐層返回，保留月份、帳本與捲動狀態', (tester) async {
+    final requests = await _openPreviousMonthDashboard(tester);
+    final month = _previousMonth();
+    final day = DateTime(month.year, month.month, 12);
+    final date = _ymd(day);
+    final dateCell = find.bySemanticsLabel(RegExp(date));
+    await tester.ensureVisible(dateCell);
+    await tester.pumpAndSettle();
+    final dashboardTop = tester.getTopLeft(dateCell).dy;
+    final dashboardOffset = _scrollOffset(tester, DashboardScreen);
+
+    await tester.tap(dateCell);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(find.textContaining(date), findsWidgets);
+    await _openAndReturnFromDetail(
+      tester,
+      requests,
+      expectedDate: date,
+      expectedCategoryId: null,
+    );
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(tester.getTopLeft(dateCell).dy, closeTo(dashboardTop, 0.1));
+    expect(
+      _scrollOffset(tester, DashboardScreen),
+      closeTo(dashboardOffset, 0.1),
+    );
+    expect(
+      find.text('${month.year}-${month.month.toString().padLeft(2, '0')}'),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('分類金額到明細逐層返回，保留帳本、篩選與清單捲動', (tester) async {
+    final requests = await _openPreviousMonthDashboard(tester);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    final category = find.textContaining('餐飲');
+    expect(
+      category,
+      findsWidgets,
+      reason: tester
+          .widgetList<Text>(find.byType(Text))
+          .map((widget) => widget.data ?? '')
+          .join(' | '),
+    );
+    await tester.ensureVisible(category);
+    await tester.pumpAndSettle();
+    final dashboardTop = tester.getTopLeft(category).dy;
+    final dashboardOffset = _scrollOffset(tester, DashboardScreen);
+
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(find.textContaining('餐飲'), findsWidgets);
+    await _openAndReturnFromDetail(
+      tester,
+      requests,
+      expectedDate: '',
+      expectedCategoryId: 'food-parent',
+    );
+
+    expect(tester.getTopLeft(category).dy, closeTo(dashboardTop, 0.1));
+    expect(
+      _scrollOffset(tester, DashboardScreen),
+      closeTo(dashboardOffset, 0.1),
+    );
+    final month = _previousMonth();
+    expect(
+      find.text('${month.year}-${month.month.toString().padLeft(2, '0')}'),
+      findsWidgets,
+    );
+  });
+}

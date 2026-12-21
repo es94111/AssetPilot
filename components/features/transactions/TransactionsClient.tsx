@@ -15,7 +15,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { useToast } from '@/components/ui/Toast';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatLedgerAmount as fmt, formatLedgerEntry } from '@/lib/formatLedgerAmount';
-import { ArrowUpRight, CalendarDays, Image, Images, Pencil, RotateCcw, SlidersHorizontal, Tags, Trash2, Undo2 } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Eye, Image, Images, Pencil, RotateCcw, SlidersHorizontal, Tags, Trash2, Undo2 } from 'lucide-react';
 import {
   KawaiiCategoryIcon,
   KawaiiEmptyState,
@@ -172,6 +172,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
   const searchParams = useSearchParams();
   const currentQuery = searchParams.toString();
   const [txs, setTxs] = useState<any[]>([]);
+  const [detailTransaction, setDetailTransaction] = useState<any | null>(null);
   const [invoiceSelection, setInvoiceSelection] = useState<TransactionInvoiceSelection | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(() => readPageParam(searchParams));
@@ -1375,8 +1376,9 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                           )
                         )}
                       </div>
-                      {canWrite && (
                       <div className="flex shrink-0 items-center gap-1">
+                        <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs" aria-label={t('ux.viewTransactionDetails')} onClick={() => setDetailTransaction(tx)}><Eye size={16} aria-hidden="true" />{t('ux.viewTransactionDetails')}</Button>
+                        {canWrite && <>
                         {!isTransfer && !tx.isFxFee && (
                           <Button type="button" variant="ghost" size="icon" aria-label={`${t('common.edit')}: ${transactionLabel}`} onClick={event => openEdit(tx, event.currentTarget)}><Pencil size={18} aria-hidden="true" /></Button>
                         )}
@@ -1387,8 +1389,8 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                           <Button type="button" variant="ghost" size="icon" aria-label={`${t('features.transactions.restoreNote')}: ${transactionLabel}`} title={t('features.transactions.restoreNote')} onClick={() => openRestoreNote(tx)}><RotateCcw size={18} aria-hidden="true" /></Button>
                         )}
                         <Button type="button" variant="ghost" size="icon" className="text-destructive" aria-label={`${t('common.delete')}: ${transactionLabel}`} onClick={() => setDeleteId(tx.id)}><Trash2 size={18} aria-hidden="true" /></Button>
+                        </>}
                       </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1414,7 +1416,7 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                 <th>{t('features.common.account')}</th>
                 <th>{t('features.common.note')}</th>
                 <th className="!text-end">{t('features.common.amount')}</th>
-                {canWrite && <th>{t('features.common.actions')}</th>}
+                <th>{t('features.common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -1499,14 +1501,15 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
                         </div>
                       )}
                     </td>
-                    {canWrite && (
                     <td>
+                      <button type="button" className="btn-icon" title={t('ux.viewTransactionDetails')} aria-label={t('ux.viewTransactionDetails')} onClick={() => setDetailTransaction(tx)}><Eye size={15} strokeWidth={1.8} aria-hidden="true" /></button>
+                      {canWrite && <>
                       {!isTransfer && !tx.isFxFee && <button className="btn-icon" title={t('common.edit')} aria-label={`${t('common.edit')}: ${getCatName(tx)} · ${tx.date}`} onClick={event => openEdit(tx, event.currentTarget)}><Pencil size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       {tx.aiCreated && <button className="btn-icon" title={t('features.transactions.restoreCreated')} aria-label={`${t('features.transactions.restoreCreated')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => setRestoreCreatedId(tx.id)}><RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       {tx.noteAiModified && <button className="btn-icon" title={t('features.transactions.restoreNote')} aria-label={`${t('features.transactions.restoreNote')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => openRestoreNote(tx)}><Undo2 size={15} strokeWidth={1.8} aria-hidden="true" /></button>}
                       <button className="btn-icon danger" title={t('common.delete')} aria-label={`${t('common.delete')}: ${getCatName(tx)} · ${tx.date}`} onClick={() => setDeleteId(tx.id)}><Trash2 size={15} strokeWidth={1.8} aria-hidden="true" /></button>
+                      </>}
                     </td>
-                    )}
                   </tr>
                 );
               })}
@@ -2004,6 +2007,27 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
           <Button variant="destructive" onClick={handleRestoreNote}>{t('common.confirm')}</Button>
         </DialogFooter>
       </Modal>
+
+      <Dialog open={!!detailTransaction} onOpenChange={(open) => { if (!open) setDetailTransaction(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('ux.transactionDetailTitle')}</DialogTitle>
+            <DialogDescription>{detailTransaction ? `${labelForType(detailTransaction.type, t)} · ${detailTransaction.date}` : ''}</DialogDescription>
+          </DialogHeader>
+          {detailTransaction && (() => {
+            const incoming = detailTransaction.type === 'income' || detailTransaction.type === 'transfer_in';
+            const entry = formatLedgerEntry({ amount: detailTransaction.amount, originalAmount: detailTransaction.original_amount, currency: detailTransaction.currency, incoming, locale });
+            return <dl className="grid grid-cols-[minmax(5rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+              <dt className="text-[var(--text-muted)]">{t('features.recurring.category')}</dt><dd className="break-words">{getCatName(detailTransaction)}</dd>
+              <dt className="text-[var(--text-muted)]">{t('features.common.amount')}</dt><dd className="font-semibold tabular-nums">{entry.amount}{entry.original && <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">{entry.original}</span>}</dd>
+              <dt className="text-[var(--text-muted)]">{t('features.common.account')}</dt><dd className="break-words">{getAcctName(detailTransaction)}{detailTransaction.toAccountId ? ` → ${accounts.find((account: any) => account.id === detailTransaction.toAccountId)?.name || t('features.common.notRecorded')}` : ''}</dd>
+              <dt className="text-[var(--text-muted)]">{t('features.common.note')}</dt><dd className="break-words">{detailTransaction.note || t('features.common.notRecorded')}</dd>
+              {detailTransaction.excludeFromStats && <><dt className="text-[var(--text-muted)]">{t('features.common.excludeFromStats')}</dt><dd>✓</dd></>}
+            </dl>;
+          })()}
+          <DialogFooter><DialogClose asChild><Button variant="outline">{t('ux.closeTransactionDetails')}</Button></DialogClose></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!repaymentSummaryId} onOpenChange={(o) => { if (!o) { setRepaymentSummaryId(null); setRepaymentSummary(null); } }}>
         <DialogContent className="max-w-2xl">

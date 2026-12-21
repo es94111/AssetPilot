@@ -2,24 +2,27 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { activeMainSection, MAIN_NAV } from './navigation';
+import { activeMainSection, getMainNavItems, MORE_NAV_ITEM } from './navigation';
 import { useT } from '@/components/i18n/I18nProvider';
+import { useMainNavigation } from './useMainNavigation';
 
 export default function MobileNav() {
   const pathname = usePathname();
   const { t } = useT();
-  const activeSection = activeMainSection(pathname);
+  const { ids } = useMainNavigation();
+  const activeSection = activeMainSection(pathname, ids);
+  const navItems = [...getMainNavItems(ids), MORE_NAV_ITEM];
 
   return (
     <nav
       aria-label={t('shell.mainNav')}
-      className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       style={{
         background: 'var(--surface-glass)',
         borderColor: 'var(--glass-border)',
       }}
     >
-      {MAIN_NAV.map(({ id, path, label, icon: Icon }) => {
+      {navItems.map(({ id, path, label, icon: Icon }) => {
         const active = activeSection === id;
         return (
           <Link

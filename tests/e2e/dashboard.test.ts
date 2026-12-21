@@ -2,7 +2,7 @@
 // 以 tests/e2e/support/fixtures.ts 的 authedPage 注入可重現的已登入測試使用者，
 // 不依賴任何正式環境登入憑證（取代先前「暫時假定已登入狀態」的佔位測試）。
 import { test, expect } from './support/fixtures';
-import { createE2ETransaction } from './support/testUser';
+import { createE2EExpenseCategory, createE2ETransaction } from './support/testUser';
 
 test('dashboard loads and shows income/expense totals for seeded data', async ({ authedPage, testUser }) => {
   // 固定交易與查詢的月份，避免 CI 與帳本時區在跨月時取到不同資料。
@@ -44,7 +44,7 @@ test('phone navigation groups related pages and reports retain the dashboard mon
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard?month=2026-02');
   const nav = page.getByRole('navigation');
-  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '股票', '更多']);
+  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '帳戶管理', '更多']);
   await expect(page.getByRole('link', { name: '記一筆', exact: true })).toHaveCount(1);
 
   await page.getByRole('link', { name: '查看報表', exact: true }).click();
@@ -60,6 +60,124 @@ test('phone navigation groups related pages and reports retain the dashboard mon
   await invoice.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/finance\/invoices$/);
+});
+
+test('phone navigation replaces a frequent destination and keeps the choice after reload', async ({ authedPage: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/more');
+  await page.getByRole('button', { name: '編輯常用導覽' }).click();
+  const editor = page.getByRole('dialog', { name: '編輯常用導覽' });
+  await editor.getByRole('checkbox', { name: /顯示.*帳戶管理/ }).click();
+  await editor.getByRole('checkbox', { name: /加入.*股票/ }).click();
+  await editor.getByRole('button', { name: '套用', exact: true }).click();
+
+  const nav = page.getByRole('navigation', { name: '主導覽列' });
+  await expect(nav.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '股票', '更多']);
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: '主導覽列' }).getByRole('link'))
+    .toHaveText(['首頁', '記帳', '預算管理', '股票', '更多']);
+});
+
+test('desktop sidebar can replace and restore a frequent destination', async ({ authedPage: page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/dashboard');
+  const sidebar = page.getByRole('navigation', { name: '主導覽列' });
+  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '帳戶管理', '更多']);
+  await page.getByRole('button', { name: '編輯常用導覽' }).first().click();
+  const editor = page.getByRole('dialog', { name: '編輯常用導覽' });
+  await editor.getByRole('checkbox', { name: /顯示.*帳戶管理/ }).click();
+  await editor.getByRole('checkbox', { name: /加入.*統計報表/ }).click();
+  await editor.getByRole('button', { name: '套用', exact: true }).click();
+  await expect(sidebar.getByRole('link')).toHaveText(['首頁', '記帳', '預算管理', '統計報表', '更多']);
+});
+
+test('dashboard date and category drilldowns return through transaction details with month and filters intact', async ({ authedPage: page, testUser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const categoryId = await createE2EExpenseCategory(testUser.id, 'E2E 熱力圖分類');
+  await createE2ETransaction(testUser.id, {
+    type: 'expense', amount: 830, date: '2026-11-13', note: 'E2E 逐層返回支出', categoryId,
+  });
+
+  await page.goto('/dashboard?month=2026-11');
+  const heatmapDate = page.getByRole('region', { name: '每日消費' })
+    .getByRole('link', { name: /11 月 13 日/ });
+  await heatmapDate.scrollIntoViewIfNeeded();
+  const dashboardScroll = await page.evaluate(() => window.scrollY);
+  await heatmapDate.click();
+
+  await expect(page).toHaveURL((url) =>
+    url.pathname === '/finance/transactions'
+      && url.searchParams.get('type') === 'expense'
+      && url.searchParams.get('dateFrom') === '2026-11-13'
+      && url.searchParams.get('dateTo') === '2026-11-13'
+      && url.searchParams.get('includedInStats') === '1',
+  );
+  const dateRow = page.getByRole('listitem').filter({ hasText: 'E2E 逐層返回支出' });
+  await expect(dateRow).toBeVisible();
+  await dateRow.getByRole('button', { name: '查看交易明細' }).click();
+  const detail = page.getByRole('dialog', { name: '交易明細' });
+  await expect(detail.getByText('E2E 逐層返回支出')).toBeVisible();
+  await expect(detail.getByText('2026-11-13')).toBeVisible();
+  await detail.getByRole('button', { name: '關閉交易明細' }).click();
+  await expect(detail).toBeHidden();
+  await expect(page).toHaveURL(/dateFrom=2026-11-13/);
+  await page.goBack();
+  await expect(page).toHaveURL('/dashboard?month=2026-11');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(dashboardScroll, -2);
+  await expect(page.getByRole('heading', { name: '儀表板', level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(dashboardScroll, -2);
+
+  await page.getByRole('region', { name: '支出分類' })
+    .getByRole('link', { name: /E2E 熱力圖分類/ })
+    .click();
+  await expect(page).toHaveURL((url) =>
+    url.pathname === '/finance/transactions'
+      && url.searchParams.get('categoryId') === categoryId
+      && url.searchParams.get('type') === 'expense'
+      && url.searchParams.get('dateFrom') === '2026-11-01'
+      && url.searchParams.get('dateTo') === '2026-11-30'
+      && url.searchParams.get('includedInStats') === '1',
+  );
+  const categoryRow = page.getByRole('listitem').filter({ hasText: 'E2E 逐層返回支出' });
+  await expect(categoryRow).toBeVisible();
+  await categoryRow.getByRole('button', { name: '查看交易明細' }).click();
+  const categoryDetail = page.getByRole('dialog', { name: '交易明細' });
+  await expect(categoryDetail.getByText('E2E 逐層返回支出')).toBeVisible();
+  await categoryDetail.getByRole('button', { name: '關閉交易明細' }).click();
+  await expect(page).toHaveURL(/categoryId=/);
+  await expect(categoryRow).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/dashboard?month=2026-11');
+});
+
+test('dashboard personalization saves order and visibility across a fresh page load', async ({ authedPage: page }) => {
+  await page.goto('/dashboard?month=2026-11');
+  await page.getByRole('button', { name: '編輯首頁' }).click();
+  const editor = page.getByRole('dialog', { name: '自訂首頁' });
+  const heatmapToggle = editor.getByRole('checkbox', { name: '每日消費' });
+  await heatmapToggle.uncheck();
+  await editor.getByRole('button', { name: /支出分類.*上移/ }).click();
+  await editor.getByRole('button', { name: /支出分類.*上移/ }).click();
+  await editor.getByRole('button', { name: '套用', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByRole('region', { name: '每日消費' })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole('region', { name: '每日消費' })).toHaveCount(0);
+  const categories = page.getByRole('region', { name: '支出分類' });
+  const summary = page.getByRole('region', { name: '每月收支總覽' });
+  await expect(categories).toBeVisible();
+  await expect(summary).toBeVisible();
+  const moduleOrder = await page.locator('[data-dashboard-module]').evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('data-dashboard-module')),
+  );
+  expect(moduleOrder.indexOf('spending')).toBeLessThan(moduleOrder.indexOf('summary'));
+
+  await page.getByRole('button', { name: '編輯首頁' }).click();
+  const resetEditor = page.getByRole('dialog', { name: '自訂首頁' });
+  await resetEditor.getByRole('button', { name: '重設' }).click();
+  await resetEditor.getByRole('button', { name: '套用', exact: true }).click();
+  await expect(page.getByRole('region', { name: '每日消費' })).toBeVisible();
 });
 
 test('tool search finds invoices by their aliases and restores visible destinations', async ({ authedPage: page }) => {

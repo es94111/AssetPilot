@@ -8,11 +8,13 @@ import '../app_widget_sync.dart';
 import '../brand.dart';
 import '../format.dart';
 import '../models.dart';
+import '../home_preferences.dart';
 import '../platform/widget_snapshot_service.dart';
 import '../widgets.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import 'transaction_form_screen.dart';
+import 'transaction_detail_screen.dart';
 import 'transactions_screen.dart';
 import 'reports_screen.dart';
 
@@ -33,6 +35,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  final _preferenceStore = const HomePreferenceStore();
+  HomeLayoutPreference _homeLayout = HomeLayoutPreference.defaults();
   late DateTime _month;
   late Future<Dashboard> _future;
 
@@ -42,6 +46,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final now = DateTime.now();
     _month = DateTime(now.year, now.month);
     _future = _load(_yearMonth(_month));
+    unawaited(_loadHomeLayout());
+  }
+
+  Future<void> _loadHomeLayout() async {
+    final layout = await _preferenceStore.loadHomeLayout();
+    if (mounted) setState(() => _homeLayout = layout);
+  }
+
+  Future<void> _editHome() async {
+    final layout = await showDialog<HomeLayoutPreference>(
+      context: context,
+      builder: (_) => _HomeLayoutEditor(initial: _homeLayout),
+    );
+    if (layout == null) return;
+    await _preferenceStore.saveHomeLayout(layout);
+    if (mounted) setState(() => _homeLayout = layout);
   }
 
   static String _yearMonth(DateTime month) =>
@@ -154,6 +174,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _openDate(String date) {
+    final day = DateTime.parse(date);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionsScreen(
+          initialDateFrom: day,
+          initialDateTo: day,
+          onTransactionsChanged: widget.onTransactionsChanged ?? _reload,
+        ),
+      ),
+    );
+  }
+
+  void _openCategory(String categoryId) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionsScreen(
+          initialCategoryId: categoryId,
+          onTransactionsChanged: widget.onTransactionsChanged ?? _reload,
+        ),
+      ),
+    );
+  }
+
+  Widget _homeModule(String id, Dashboard dashboard) => switch (id) {
+    'summary' => _CashFlowSummary(d: dashboard, onOpen: _openCashFlow),
+    'heatmap' => _MonthlyExpenseHeatmap(month: _month, onOpenDate: _openDate),
+    'categories' => _CategoryPie(
+      nodes: dashboard.catBreakdown,
+      onOpenCategory: _openCategory,
+    ),
+    'recent' => _RecentTransactions(
+      transactions: dashboard.recent,
+      onShowAll: widget.onShowTransactions,
+    ),
+    'assets' => _AssetBalances(d: dashboard),
+    _ => const SizedBox.shrink(),
+  };
+
   void _openReports() {
     final month = _month;
     Navigator.of(context).push(
@@ -180,6 +239,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         title: Text(trKey('dashboardTitle')),
         actions: [
+          IconButton(
+            tooltip: trKey('dashboardPersonalizeTrigger'),
+            onPressed: _editHome,
+            icon: const Icon(Icons.dashboard_customize_outlined),
+          ),
           if (canRecord && inToolbar)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: ApSpace.lg),
@@ -238,9 +302,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     padding: const EdgeInsets.only(bottom: ApSpace.sm),
                     child: Text(trKey('ledgerReadOnlyNotice')),
                   ),
-                _CashFlowSummary(d: d, onOpen: _openCashFlow),
-                const SizedBox(height: ApSpace.md),
-                _AssetBalances(d: d),
+                for (final id in _homeLayout.moduleOrder)
+                  if (_homeLayout.isVisible(id)) ...[
+                    KeyedSubtree(
+                      key: ValueKey('home-$id'),
+                      child: _homeModule(id, d),
+                    ),
+                    const SizedBox(height: ApSpace.md),
+                  ],
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton.icon(
@@ -248,51 +317,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     icon: const ApIcon(ApIconName.report, size: 20),
                     label: Text(trKey('uxViewReports')),
                   ),
-                ),
-                const SizedBox(height: ApSpace.md),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    trKey('dashboardSectionsRecentTransactions'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(height: ApSpace.sm),
-                if (d.recent.isEmpty)
-                  LedgerCard(
-                    child: Row(
-                      children: [
-                        const ApIcon(ApIconName.empty, size: 58),
-                        const SizedBox(width: ApSpace.md),
-                        Expanded(
-                          child: Text(
-                            trKey(
-                              ApiClient.instance.activeLedgerReadOnly
-                                  ? 'ledgerReadOnlyNotice'
-                                  : 'uxEmptyLedgerHint',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  ...d.recent
-                      .take(10)
-                      .map((transaction) => _RecentTile(t: transaction)),
-                  if (widget.onShowTransactions != null)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton(
-                        onPressed: widget.onShowTransactions,
-                        child: Text(trKey('uxViewAllTransactions')),
-                      ),
-                    ),
-                ],
-                const SizedBox(height: ApSpace.lg),
-                OptionGroup(
-                  label: trKey('uxDashboardDetails'),
-                  children: [_CategoryPie(nodes: d.catBreakdown)],
                 ),
                 const SizedBox(height: 72),
               ],
@@ -377,6 +401,253 @@ class _MonthSelector extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HomeLayoutEditor extends StatefulWidget {
+  final HomeLayoutPreference initial;
+  const _HomeLayoutEditor({required this.initial});
+
+  @override
+  State<_HomeLayoutEditor> createState() => _HomeLayoutEditorState();
+}
+
+class _HomeLayoutEditorState extends State<_HomeLayoutEditor> {
+  late HomeLayoutPreference _draft = widget.initial;
+
+  String _label(String id) => switch (id) {
+    'summary' => trKey('dashboardPersonalizeModulesSummary'),
+    'heatmap' => trKey('dashboardPersonalizeModulesHeatmap'),
+    'categories' => trKey('dashboardPersonalizeModulesSpending'),
+    'recent' => trKey('dashboardPersonalizeModulesRecent'),
+    'assets' => trKey('dashboardPersonalizeModulesAssets'),
+    _ => id,
+  };
+
+  void _toggle(String id) => setState(() {
+    final hidden = {..._draft.hiddenModules};
+    if (!hidden.add(id)) hidden.remove(id);
+    _draft = HomeLayoutPreference(
+      moduleOrder: _draft.moduleOrder,
+      hiddenModules: hidden,
+    );
+  });
+
+  void _move(String id, int delta) => setState(() {
+    final order = [..._draft.moduleOrder];
+    final index = order.indexOf(id);
+    final target = index + delta;
+    if (target < 0 || target >= order.length) return;
+    final current = order[index];
+    order[index] = order[target];
+    order[target] = current;
+    _draft = HomeLayoutPreference(
+      moduleOrder: order,
+      hiddenModules: _draft.hiddenModules,
+    );
+  });
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(trKey('dashboardPersonalizeTitle')),
+    content: SizedBox(
+      width: double.maxFinite,
+      child: ListView.builder(
+        shrinkWrap: true,
+        itemCount: _draft.moduleOrder.length,
+        itemBuilder: (context, index) {
+          final id = _draft.moduleOrder[index];
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Checkbox(
+              value: _draft.isVisible(id),
+              onChanged: (_) => _toggle(id),
+            ),
+            title: Text(_label(id)),
+            trailing: SizedBox(
+              width: 88,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: trKey('uxPrimaryNavigationMoveUp', {
+                      'name': _label(id),
+                    }),
+                    onPressed: index == 0 ? null : () => _move(id, -1),
+                    icon: const Icon(Icons.arrow_upward, size: 18),
+                  ),
+                  IconButton(
+                    tooltip: trKey('uxPrimaryNavigationMoveDown', {
+                      'name': _label(id),
+                    }),
+                    onPressed: index == _draft.moduleOrder.length - 1
+                        ? null
+                        : () => _move(id, 1),
+                    icon: const Icon(Icons.arrow_downward, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () =>
+            setState(() => _draft = HomeLayoutPreference.defaults()),
+        child: Text(trKey('dashboardPersonalizeReset')),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(trKey('commonCancel')),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _draft),
+        child: Text(trKey('dashboardPersonalizeApply')),
+      ),
+    ],
+  );
+}
+
+class _MonthlyExpenseHeatmap extends StatefulWidget {
+  final DateTime month;
+  final ValueChanged<String> onOpenDate;
+  const _MonthlyExpenseHeatmap({required this.month, required this.onOpenDate});
+
+  @override
+  State<_MonthlyExpenseHeatmap> createState() => _MonthlyExpenseHeatmapState();
+}
+
+class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
+  late Future<Map<String, num>> _future = _load();
+
+  String _date(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  Future<Map<String, num>> _load() async {
+    final start = DateTime(widget.month.year, widget.month.month, 1);
+    final end = DateTime(widget.month.year, widget.month.month + 1, 0);
+    final response = await ApiClient.instance.reports(
+      type: 'expense',
+      from: _date(start),
+      to: _date(end),
+    );
+    final raw = response['dailyMap'];
+    if (raw is! Map) return const {};
+    return {
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is num)
+          entry.key as String: entry.value as num,
+    };
+  }
+
+  @override
+  void didUpdateWidget(covariant _MonthlyExpenseHeatmap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.month.year != widget.month.year ||
+        oldWidget.month.month != widget.month.month) {
+      _future = _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, num>>(
+    future: _future,
+    builder: (context, snapshot) {
+      final daily = snapshot.data ?? const <String, num>{};
+      final max = daily.values.fold<num>(
+        0,
+        (value, amount) => amount > value ? amount : value,
+      );
+      final start = DateTime(widget.month.year, widget.month.month, 1);
+      final days = DateTime(widget.month.year, widget.month.month + 1, 0).day;
+      final offset = (start.weekday + 6) % 7;
+      final count = offset + days;
+      final rows = (count / 7).ceil();
+      final scheme = Theme.of(context).colorScheme;
+      return LedgerCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const ApIcon(ApIconName.calendar, size: 20),
+                const SizedBox(width: ApSpace.sm),
+                Expanded(
+                  child: Text(
+                    trKey('featuresReportsHeatmapExpenseTitle'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                Text(
+                  '${widget.month.year}-${widget.month.month.toString().padLeft(2, '0')}',
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: ApSpace.md),
+            Row(
+              children: [
+                for (final day in ['一', '二', '三', '四', '五', '六', '日'])
+                  Expanded(child: Center(child: Text(day))),
+              ],
+            ),
+            const SizedBox(height: ApSpace.xs),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 7,
+                mainAxisSpacing: 3,
+                crossAxisSpacing: 3,
+              ),
+              itemCount: rows * 7,
+              itemBuilder: (context, index) {
+                final day = index - offset + 1;
+                if (day < 1 || day > days) return const SizedBox.shrink();
+                final date = DateTime(
+                  widget.month.year,
+                  widget.month.month,
+                  day,
+                );
+                final key = _date(date);
+                final amount = daily[key] ?? 0;
+                final level = amount <= 0 || max <= 0
+                    ? 0
+                    : (amount / max * 4).ceil().clamp(1, 4);
+                final alpha = level == 0 ? .06 : .12 + level * .14;
+                return Semantics(
+                  button: true,
+                  label: trKey('featuresReportsHeatmapCellLabel', {
+                    'date': key,
+                    'amount': twd(amount),
+                  }),
+                  child: Material(
+                    color: scheme.error.withValues(alpha: alpha),
+                    borderRadius: ApRadius.rSm,
+                    child: InkWell(
+                      borderRadius: ApRadius.rSm,
+                      onTap: amount <= 0 ? null : () => widget.onOpenDate(key),
+                      child: Center(
+                        child: Text(
+                          '$day',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (snapshot.hasError)
+              Padding(
+                padding: const EdgeInsets.only(top: ApSpace.sm),
+                child: Text(trKey('featuresReportsHeatmapLoadFailed')),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _AssetBalances extends StatelessWidget {
@@ -643,15 +914,18 @@ class _MiniStat extends StatelessWidget {
 
 /// 父分類彙總後的扇區（與 Web dashboard 的 groupCategoryRows 對應）。
 class _CatGroup {
+  final String id;
   final String name;
   final String color;
   num total;
-  _CatGroup({required this.name, required this.color}) : total = 0;
+  _CatGroup({required this.id, required this.name, required this.color})
+    : total = 0;
 }
 
 class _CategoryPie extends StatelessWidget {
   final List<CatNode> nodes;
-  const _CategoryPie({required this.nodes});
+  final ValueChanged<String> onOpenCategory;
+  const _CategoryPie({required this.nodes, required this.onOpenCategory});
 
   /// 與 Web 儀表板「支出分類」相同的邏輯：API 回傳的子分類節點依父分類彙總，
   /// 父分類金額為其子分類總和，再依金額由大到小排序。
@@ -660,7 +934,13 @@ class _CategoryPie extends StatelessWidget {
     for (final n in nodes) {
       final g = groups.putIfAbsent(
         n.parentId,
-        () => _CatGroup(name: n.parentName, color: n.parentColor),
+        () => _CatGroup(
+          id: n.parentId.startsWith('parent-')
+              ? (n.categoryId.isEmpty ? '__uncategorized__' : n.categoryId)
+              : n.parentId,
+          name: n.parentName,
+          color: n.parentColor,
+        ),
       );
       g.total += n.total;
     }
@@ -716,26 +996,22 @@ class _CategoryPie extends StatelessWidget {
             runSpacing: ApSpace.xs + 2,
             children: [
               for (final n in shown)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: parseColor(n.color),
-                        shape: BoxShape.circle,
-                      ),
+                TextButton.icon(
+                  onPressed: () => onOpenCategory(n.id),
+                  icon: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: parseColor(n.color),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(width: ApSpace.xs),
-                    Text(
-                      // 父分類佔總支出百分比，保留小數點第一位。
-                      total > 0
-                          ? '${n.name}　${twd(n.total)}　${(n.total / total * 100).toStringAsFixed(1)}%'
-                          : '${n.name}　${twd(n.total)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+                  ),
+                  label: Text(
+                    total > 0
+                        ? '${n.name}　${twd(n.total)}　${(n.total / total * 100).toStringAsFixed(1)}%'
+                        : '${n.name}　${twd(n.total)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
             ],
           ),
@@ -747,7 +1023,8 @@ class _CategoryPie extends StatelessWidget {
 
 class _RecentTile extends StatelessWidget {
   final Txn t;
-  const _RecentTile({required this.t});
+  final VoidCallback onTap;
+  const _RecentTile({required this.t, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -762,7 +1039,9 @@ class _RecentTile extends StatelessWidget {
     return LedgerCard(
       margin: const EdgeInsets.only(bottom: ApSpace.sm),
       padding: EdgeInsets.zero,
+      onTap: onTap,
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: ApSpace.md + 2,
           vertical: ApSpace.xs,
@@ -781,6 +1060,79 @@ class _RecentTile extends StatelessWidget {
         subtitle: Text(t.date),
         trailing: TransactionAmount(t, color: color),
       ),
+    );
+  }
+}
+
+class _RecentTransactions extends StatelessWidget {
+  final List<Txn> transactions;
+  final VoidCallback? onShowAll;
+  const _RecentTransactions({
+    required this.transactions,
+    required this.onShowAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (transactions.isEmpty) {
+      return LedgerCard(
+        child: Row(
+          children: [
+            const ApIcon(ApIconName.empty, size: 58),
+            const SizedBox(width: ApSpace.md),
+            Expanded(
+              child: Text(
+                trKey(
+                  ApiClient.instance.activeLedgerReadOnly
+                      ? 'ledgerReadOnlyNotice'
+                      : 'uxEmptyLedgerHint',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: ApSpace.xs,
+            bottom: ApSpace.sm,
+          ),
+          child: Text(
+            trKey('dashboardSectionsRecentTransactions'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        ...transactions
+            .take(10)
+            .map(
+              (transaction) => _RecentTile(
+                t: transaction,
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => TransactionDetailScreen(
+                      transaction: transaction,
+                      categoryName:
+                          transaction.catName ??
+                          trKey('dashboardUncategorized'),
+                      accountName: trKey('featuresCommonNotRecorded'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        if (onShowAll != null)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: onShowAll,
+              child: Text(trKey('uxViewAllTransactions')),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -20,11 +20,17 @@ import 'settings_screen.dart';
 class MoreScreen extends StatefulWidget {
   final VoidCallback onLoggedOut;
   final VoidCallback onLedgerChanged;
+  final List<String> pinnedDestinationIds;
+  final VoidCallback? onEditNavigation;
+  final ValueChanged<String>? onNavigate;
 
   const MoreScreen({
     super.key,
     required this.onLoggedOut,
     required this.onLedgerChanged,
+    this.pinnedDestinationIds = const [],
+    this.onEditNavigation,
+    this.onNavigate,
   });
 
   @override
@@ -120,6 +126,42 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
       ],
     };
+    final pinned = widget.pinnedDestinationIds.toSet();
+    final primaryShortcuts = <_Tool>[
+      if (!pinned.contains('home') && widget.onNavigate != null)
+        (
+          icon: const ApIcon(ApIconName.home),
+          key: 'mobileLegacyHome',
+          open: () => widget.onNavigate!('home'),
+        ),
+      if (!pinned.contains('transactions') && widget.onNavigate != null)
+        (
+          icon: const ApIcon(ApIconName.wallet),
+          key: 'uxBookkeeping',
+          open: () => widget.onNavigate!('transactions'),
+        ),
+      if (!pinned.contains('stocks') && widget.onNavigate != null)
+        (
+          icon: const ApIcon(ApIconName.stocks),
+          key: 'featuresCommonStock',
+          open: () => widget.onNavigate!('stocks'),
+        ),
+    ];
+    if (primaryShortcuts.isNotEmpty) {
+      groups['uxPrimaryDestinations'] = primaryShortcuts;
+    }
+    for (final entry in groups.entries.toList()) {
+      groups[entry.key] = entry.value
+          .where(
+            (item) => switch (item.key) {
+              'navAccounts' => !pinned.contains('accounts'),
+              'mobileLegacyBudgets' => !pinned.contains('budget'),
+              'navReports' => !pinned.contains('reports'),
+              _ => true,
+            },
+          )
+          .toList();
+    }
     final term = _query.trim().toLowerCase();
     bool matches(String key) => trKey(key).toLowerCase().contains(term);
     final results = [
@@ -142,7 +184,17 @@ class _MoreScreenState extends State<MoreScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacyMore'))),
+      appBar: AppBar(
+        title: Text(trKey('mobileLegacyMore')),
+        actions: [
+          if (widget.onEditNavigation != null)
+            IconButton(
+              tooltip: trKey('uxEditPrimaryNavigation'),
+              onPressed: widget.onEditNavigation,
+              icon: const Icon(Icons.tune),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(ApSpace.lg),
         children: [

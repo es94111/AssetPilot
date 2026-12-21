@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4364,7 +4365,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get dashboardPersonalizeTrigger => '自訂首頁';
+  String get dashboardPersonalizeTrigger => '編輯首頁';
 
   @override
   String get dashboardPersonalizeTitle => '自訂首頁';
@@ -4380,6 +4381,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dashboardPersonalizeModulesWhyChanged => '現金流為何變動';
+
+  @override
+  String get dashboardPersonalizeModulesSummary => '每月收支總覽';
+
+  @override
+  String get dashboardPersonalizeModulesHeatmap => '每日消費';
+
+  @override
+  String get dashboardPersonalizeModulesRecent => '近期交易';
 
   @override
   String get dashboardPersonalizeModulesSpending => '支出分類';
@@ -6953,6 +6963,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uxDashboardDetails => '財務分析';
 
   @override
+  String get uxEditPrimaryNavigation => '編輯常用導覽';
+
+  @override
+  String get uxEditPrimaryNavigationDescription =>
+      '選出四個常用目的地並調整順序；其他目的地保留在「更多」。';
+
+  @override
+  String uxPrimaryNavigationSelected(Object count) {
+    return '常用項目：$count / 4';
+  }
+
+  @override
+  String uxPrimaryNavigationShown(Object name) {
+    return '顯示 $name';
+  }
+
+  @override
+  String uxPrimaryNavigationMoveUp(Object name) {
+    return '$name 上移';
+  }
+
+  @override
+  String uxPrimaryNavigationMoveDown(Object name) {
+    return '$name 下移';
+  }
+
+  @override
+  String get uxPrimaryNavigationAvailable => '更多目的地';
+
+  @override
+  String uxPrimaryNavigationAdd(Object name) {
+    return '加入 $name';
+  }
+
+  @override
+  String get uxPrimaryDestinations => '其他常用目的地';
+
+  @override
   String get uxEmptyLedgerHint => '點「記一筆」新增第一筆收支。';
 
   @override
@@ -7004,16 +7052,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uxPeriodBalance => '本期結餘';
 
   @override
-  String get uxPeriodSurplus => '這個月的收入比支出多。';
+  String get uxPeriodSurplus => '這個月收入多於支出，留下的餘裕也值得好好安排。';
 
   @override
-  String get uxPeriodDeficit => '這個月的支出比收入多。';
+  String get uxPeriodDeficit => '這個月支出比收入多，先看清每筆支出，不用急著責怪自己。';
 
   @override
-  String get uxPeriodEven => '這個月的收入和支出剛好相抵。';
+  String get uxPeriodEven => '收入和支出剛好相抵，帳目已經更清楚一些。';
 
   @override
-  String get uxPeriodEmpty => '這個月還沒有計入統計的收支。';
+  String get uxPeriodEmpty => '這個月還沒有計入統計的收支，開始記錄後就能慢慢看見日常節奏。';
+
+  @override
+  String get uxViewTransactionDetails => '查看交易明細';
+
+  @override
+  String get uxTransactionDetailTitle => '交易明細';
+
+  @override
+  String get uxCloseTransactionDetails => '關閉交易明細';
 
   @override
   String get uxFindTool => '搜尋功能';
@@ -11646,7 +11703,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get dashboardPersonalizeTrigger => '自訂首頁';
+  String get dashboardPersonalizeTrigger => '編輯首頁';
 
   @override
   String get dashboardPersonalizeTitle => '自訂首頁';
@@ -11662,6 +11719,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get dashboardPersonalizeModulesWhyChanged => '現金流為何變動';
+
+  @override
+  String get dashboardPersonalizeModulesSummary => '每月收支總覽';
+
+  @override
+  String get dashboardPersonalizeModulesHeatmap => '每日消費';
+
+  @override
+  String get dashboardPersonalizeModulesRecent => '近期交易';
 
   @override
   String get dashboardPersonalizeModulesSpending => '支出分類';
@@ -14235,6 +14301,44 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uxDashboardDetails => '財務分析';
 
   @override
+  String get uxEditPrimaryNavigation => '編輯常用導覽';
+
+  @override
+  String get uxEditPrimaryNavigationDescription =>
+      '選出四個常用目的地並調整順序；其他目的地保留在「更多」。';
+
+  @override
+  String uxPrimaryNavigationSelected(Object count) {
+    return '常用項目：$count / 4';
+  }
+
+  @override
+  String uxPrimaryNavigationShown(Object name) {
+    return '顯示 $name';
+  }
+
+  @override
+  String uxPrimaryNavigationMoveUp(Object name) {
+    return '$name 上移';
+  }
+
+  @override
+  String uxPrimaryNavigationMoveDown(Object name) {
+    return '$name 下移';
+  }
+
+  @override
+  String get uxPrimaryNavigationAvailable => '更多目的地';
+
+  @override
+  String uxPrimaryNavigationAdd(Object name) {
+    return '加入 $name';
+  }
+
+  @override
+  String get uxPrimaryDestinations => '其他常用目的地';
+
+  @override
   String get uxEmptyLedgerHint => '點「記一筆」新增第一筆收支。';
 
   @override
@@ -14286,16 +14390,25 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uxPeriodBalance => '本期結餘';
 
   @override
-  String get uxPeriodSurplus => '這個月的收入比支出多。';
+  String get uxPeriodSurplus => '這個月收入多於支出，留下的餘裕也值得好好安排。';
 
   @override
-  String get uxPeriodDeficit => '這個月的支出比收入多。';
+  String get uxPeriodDeficit => '這個月支出比收入多，先看清每筆支出，不用急著責怪自己。';
 
   @override
-  String get uxPeriodEven => '這個月的收入和支出剛好相抵。';
+  String get uxPeriodEven => '收入和支出剛好相抵，帳目已經更清楚一些。';
 
   @override
-  String get uxPeriodEmpty => '這個月還沒有計入統計的收支。';
+  String get uxPeriodEmpty => '這個月還沒有計入統計的收支，開始記錄後就能慢慢看見日常節奏。';
+
+  @override
+  String get uxViewTransactionDetails => '查看交易明細';
+
+  @override
+  String get uxTransactionDetailTitle => '交易明細';
+
+  @override
+  String get uxCloseTransactionDetails => '關閉交易明細';
 
   @override
   String get uxFindTool => '搜尋功能';

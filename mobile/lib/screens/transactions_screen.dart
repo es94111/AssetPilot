@@ -12,6 +12,7 @@ import '../platform/notification_capture.dart';
 import '../widgets.dart';
 import '../theme.dart';
 import 'transaction_form_screen.dart';
+import 'transaction_detail_screen.dart';
 import 'transaction_invoice_sheet.dart';
 import 'notification_capture_screens.dart';
 import 'offline_drafts_screen.dart';
@@ -21,6 +22,9 @@ enum CashFlowType { income, expense }
 
 class TransactionsScreen extends StatefulWidget {
   final ({DateTime month, CashFlowType type})? initialCashFlow;
+  final DateTime? initialDateFrom;
+  final DateTime? initialDateTo;
+  final String? initialCategoryId;
   final VoidCallback? onLedgerChanged;
   final VoidCallback? onTransactionsChanged;
   final int transactionsRevision;
@@ -28,6 +32,9 @@ class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({
     super.key,
     this.initialCashFlow,
+    this.initialDateFrom,
+    this.initialDateTo,
+    this.initialCategoryId,
     this.onLedgerChanged,
     this.onTransactionsChanged,
     this.transactionsRevision = 0,
@@ -91,6 +98,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       _filter = cashFlow.type.name;
       _dateFrom = DateTime(month.year, month.month);
       _dateTo = DateTime(month.year, month.month + 1, 0);
+      _includedInStats = true;
+    }
+    if (widget.initialDateFrom != null || widget.initialDateTo != null) {
+      _dateFrom = widget.initialDateFrom;
+      _dateTo = widget.initialDateTo;
+      _filter = 'expense';
+      _includedInStats = true;
+    }
+    if (widget.initialCategoryId != null &&
+        widget.initialCategoryId!.isNotEmpty) {
+      _filterCategoryId = widget.initialCategoryId;
+      _filter = 'expense';
       _includedInStats = true;
     }
     _future = _load();
@@ -338,6 +357,41 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       MaterialPageRoute(builder: (_) => TransactionFormScreen(existing: txn)),
     );
     if (changed == true) _transactionsChanged();
+  }
+
+  void _openDetails(Txn transaction, _TransactionsData data) {
+    final readOnly = ApiClient.instance.activeLedgerReadOnly;
+    final account = data.accounts.where(
+      (item) => item.id == transaction.accountId,
+    );
+    final transferAccount = data.accounts.where(
+      (item) => item.id == transaction.toAccountId,
+    );
+    final accountName = account.isEmpty
+        ? trKey('featuresCommonNotRecorded')
+        : account.first.name;
+    final transferAccountName = transferAccount.isEmpty
+        ? ''
+        : transferAccount.first.name;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionDetailScreen(
+          transaction: transaction,
+          categoryName:
+              data.catName[transaction.categoryId] ??
+              transaction.catName ??
+              trKey('dashboardUncategorized'),
+          accountName: accountName,
+          transferAccountName: transferAccountName,
+          onEdit: readOnly
+              ? null
+              : () async {
+                  Navigator.of(context).pop();
+                  await _openForm(transaction);
+                },
+        ),
+      ),
+    );
   }
 
   /// 刪除一筆交易（需確認）。回傳是否真的刪除成功，供滑動刪除判斷是否移除列項。
@@ -799,23 +853,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     )
                                 ? null
                                 : () => _openInvoice(t, data),
-                            onTap: readOnly
-                                ? null
-                                : () => t.type == 'transfer'
-                                      ? toast(
-                                          context,
-                                          trKey(
-                                            'mobileLegacyEditTransfersInTheWebApp',
-                                          ),
-                                        )
-                                      : t.isFxFee
-                                      ? toast(
-                                          context,
-                                          trKey(
-                                            'mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe',
-                                          ),
-                                        )
-                                      : _openForm(t),
+                            onTap: () => _openDetails(t, data),
                             onLongPress: readOnly ? null : () => _delete(t),
                             onDelete: readOnly ? null : () => _delete(t),
                             onRestoreCreated: !readOnly && t.aiCreated

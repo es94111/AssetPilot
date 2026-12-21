@@ -1,0 +1,121 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { CalendarDays } from 'lucide-react';
+import { apiGet } from '@/lib/clientApi';
+import { formatLedgerAmount } from '@/lib/formatLedgerAmount';
+import { useT } from '@/components/i18n/I18nProvider';
+
+const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+
+function monthBounds(yearMonth: string) {
+  const [year, month] = yearMonth.split('-').map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  return {
+    year,
+    month,
+    lastDay,
+    from: `${yearMonth}-01`,
+    to: `${yearMonth}-${String(lastDay).padStart(2, '0')}`,
+  };
+}
+
+function heatLevel(amount: number, max: number): number {
+  if (amount <= 0 || max <= 0) return 0;
+  return Math.min(4, Math.max(1, Math.ceil((amount / max) * 4)));
+}
+
+export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth: string; locale: string }) {
+  const { t } = useT();
+  const { year, month, lastDay, from, to } = useMemo(() => monthBounds(yearMonth), [yearMonth]);
+  const [dailyMap, setDailyMap] = useState<Record<string, number>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoaded(false);
+    setFailed(false);
+    const query = new URLSearchParams({ type: 'expense', from, to });
+    void apiGet(`/api/reports?${query}`).then((response: { dailyMap?: Record<string, unknown> }) => {
+      if (!active) return;
+      const next: Record<string, number> = {};
+      for (const [date, raw] of Object.entries(response.dailyMap || {})) {
+        const amount = Number(raw);
+        if (date >= from && date <= to && Number.isFinite(amount) && amount >= 0) next[date] = amount;
+      }
+      setDailyMap(next);
+      setLoaded(true);
+    }).catch(() => {
+      if (!active) return;
+      setDailyMap({});
+      setLoaded(true);
+      setFailed(true);
+    });
+    return () => { active = false; };
+  }, [from, to]);
+
+  const max = Math.max(0, ...Object.values(dailyMap));
+  const offset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  const blanks = Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} aria-hidden="true" />);
+  const days = Array.from({ length: lastDay }, (_, index) => {
+    const day = index + 1;
+    const date = `${yearMonth}-${String(day).padStart(2, '0')}`;
+    const amount = dailyMap[date] || 0;
+    const query = new URLSearchParams({
+      type: 'expense',
+      dateFrom: date,
+      dateTo: date,
+      includedInStats: '1',
+    });
+    const value = formatLedgerAmount(amount, locale);
+    return (
+      <Link
+        key={date}
+        href={`/finance/transactions?${query}`}
+        data-date={date}
+        data-level={heatLevel(amount, max)}
+        className="dashboard-heatmap-day"
+        aria-label={`${t('features.reports.heatmap.cellLabel', { date: `${month} 月 ${day} 日`, amount: value })}，${t('ux.viewAllTransactions')}`}
+        title={`${month}/${day} · ${value}`}
+      >
+        <span className="dashboard-heatmap-date">{day}</span>
+        <span className="dashboard-heatmap-tile" aria-hidden="true" />
+      </Link>
+    );
+  });
+
+  return (
+    <section className="section-card dashboard-home-module" aria-label={t('dashboard.personalize.modules.heatmap')}>
+      <div className="section-card-header">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--expense-bg)', color: 'var(--expense)' }} aria-hidden="true">
+            <CalendarDays size={21} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="section-card-title">{t('dashboard.personalize.modules.heatmap')}</h2>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>{year} 年 {month} 月 · {t('features.reports.heatmap.hint')}</p>
+          </div>
+        </div>
+        <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+          {failed ? t('features.reports.heatmap.loadFailed') : loaded ? formatLedgerAmount(Object.values(dailyMap).reduce((sum, amount) => sum + amount, 0), locale) : '…'}
+        </span>
+      </div>
+      <div className="dashboard-heatmap-wrap" aria-busy={!loaded}>
+        <div className="dashboard-heatmap-grid dashboard-heatmap-weekdays" aria-hidden="true">
+          {weekdays.map((weekday, index) => <span key={`${weekday}-${index}`}>週{weekday}</span>)}
+        </div>
+        <div className="dashboard-heatmap-grid">
+          {blanks}
+          {days}
+        </div>
+        <div className="dashboard-heatmap-legend" aria-hidden="true">
+        <span>{t('features.reports.heatmap.less')}</span>
+          {[0, 1, 2, 3, 4].map(level => <i key={level} data-level={level} />)}
+          <span>{t('features.reports.heatmap.more')}</span>
+        </div>
+      </div>
+    </section>
+  );
+}

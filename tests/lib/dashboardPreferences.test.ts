@@ -24,3 +24,25 @@ test('dashboard layout safely falls back for invalid JSON and future fields', ()
     normalizeDashboardLayout({ moduleOrder: ['attention'] })
   );
 });
+
+test('the default homepage prioritizes money, the spending heatmap, and category totals', () => {
+  const layout = normalizeDashboardLayout(null);
+
+  assert.deepEqual(layout.moduleOrder.slice(0, 4), ['summary', 'heatmap', 'spending', 'recent']);
+  assert.deepEqual(layout.hiddenModules, []);
+});
+
+test('adding homepage modules preserves saved order and visibility', () => {
+  const layout = normalizeDashboardLayout({
+    version: 2,
+    moduleOrder: ['spending', 'assets', 'attention'],
+    hiddenModules: ['assets'],
+  });
+
+  assert.deepEqual(layout.moduleOrder.slice(0, 3), ['spending', 'assets', 'attention']);
+  assert.equal(new Set(layout.moduleOrder).size, DASHBOARD_MODULE_IDS.length);
+  assert(layout.moduleOrder.includes('summary'));
+  assert(layout.moduleOrder.includes('heatmap'));
+  assert(layout.moduleOrder.includes('recent'));
+  assert.deepEqual(layout.hiddenModules, ['assets']);
+});

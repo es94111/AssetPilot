@@ -1,11 +1,14 @@
 export const DASHBOARD_MODULE_IDS = [
+  'summary',
+  'heatmap',
+  'spending',
+  'recent',
   'assets',
   'attention',
   'whyChanged',
   'cashOutlook',
   'savingsScenario',
   'goalReminders',
-  'spending',
   'portfolioHealth',
   'incomeRecent',
 ] as const;
@@ -13,13 +16,13 @@ export const DASHBOARD_MODULE_IDS = [
 export type DashboardModuleId = (typeof DASHBOARD_MODULE_IDS)[number];
 
 export interface DashboardLayoutPreference {
-  version: 2;
+  version: 3;
   moduleOrder: DashboardModuleId[];
   hiddenModules: DashboardModuleId[];
 }
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayoutPreference = {
-  version: 2,
+  version: 3,
   moduleOrder: [...DASHBOARD_MODULE_IDS],
   hiddenModules: [],
 };
@@ -43,7 +46,7 @@ export function normalizeDashboardLayout(value: unknown): DashboardLayoutPrefere
     : [];
 
   return {
-    version: 2,
+    version: 3,
     moduleOrder,
     hiddenModules: [...new Set(requestedHidden)],
   };

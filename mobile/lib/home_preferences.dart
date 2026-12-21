@@ -1,0 +1,186 @@
+import 'package:flutter/foundation.dart';
+
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+const List<String> homeModuleIds = [
+  'summary',
+  'heatmap',
+  'categories',
+  'recent',
+  'assets',
+];
+
+const List<String> mobileNavigationIds = [
+  'home',
+  'transactions',
+  'stocks',
+  'budget',
+  'accounts',
+  'reports',
+];
+
+const List<String> defaultMobileNavigationIds = [
+  'home',
+  'transactions',
+  'budget',
+  'accounts',
+];
+
+const _homeLayoutKey = 'assetpilot.home-layout.v1';
+const _mobileNavigationKey = 'assetpilot.primary-navigation.v1';
+
+class HomePreferenceStore {
+  const HomePreferenceStore();
+
+  Future<HomeLayoutPreference> loadHomeLayout() async {
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_homeLayoutKey);
+    if (raw == null) return HomeLayoutPreference.defaults();
+    try {
+      return HomeLayoutPreference.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return HomeLayoutPreference.defaults();
+    }
+  }
+
+  Future<void> saveHomeLayout(HomeLayoutPreference preference) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _homeLayoutKey,
+      jsonEncode(preference.toJson()),
+    );
+  }
+
+  Future<MobileNavigationPreference> loadNavigation() async {
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_mobileNavigationKey);
+    if (raw == null) return MobileNavigationPreference.defaults();
+    try {
+      return MobileNavigationPreference.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return MobileNavigationPreference.defaults();
+    }
+  }
+
+  Future<void> saveNavigation(MobileNavigationPreference preference) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _mobileNavigationKey,
+      jsonEncode(preference.destinationIds),
+    );
+  }
+}
+
+List<String> _normalizedIds(
+  dynamic value,
+  List<String> allowed,
+  List<String> defaults,
+) {
+  final raw = value is List ? value : const [];
+  final result = <String>[];
+  for (final item in raw) {
+    if (item is String && allowed.contains(item) && !result.contains(item)) {
+      result.add(item);
+    }
+  }
+  for (final item in defaults) {
+    if (result.length == defaults.length) break;
+    if (!result.contains(item)) result.add(item);
+  }
+  for (final item in allowed) {
+    if (result.length == allowed.length) break;
+    if (!result.contains(item)) result.add(item);
+  }
+  return result;
+}
+
+class HomeLayoutPreference {
+  final List<String> moduleOrder;
+  final Set<String> hiddenModules;
+
+  HomeLayoutPreference({
+    required List<String> moduleOrder,
+    required Set<String> hiddenModules,
+  }) : moduleOrder = List.unmodifiable(moduleOrder),
+       hiddenModules = Set.unmodifiable(hiddenModules);
+
+  factory HomeLayoutPreference.defaults() =>
+      HomeLayoutPreference(moduleOrder: homeModuleIds, hiddenModules: const {});
+
+  factory HomeLayoutPreference.fromJson(dynamic json) {
+    final map = json is Map ? json : const {};
+    final order = _normalizedIds(
+      map['moduleOrder'],
+      homeModuleIds,
+      homeModuleIds,
+    );
+    final rawHidden = map['hiddenModules'] is List
+        ? map['hiddenModules'] as List
+        : const [];
+    final hidden = rawHidden
+        .whereType<String>()
+        .where(homeModuleIds.contains)
+        .toSet();
+    return HomeLayoutPreference(moduleOrder: order, hiddenModules: hidden);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'moduleOrder': moduleOrder,
+    'hiddenModules': hiddenModules.toList(),
+  };
+
+  bool isVisible(String id) => !hiddenModules.contains(id);
+
+  @override
+  bool operator ==(Object other) =>
+      other is HomeLayoutPreference &&
+      listEquals(other.moduleOrder, moduleOrder) &&
+      setEquals(other.hiddenModules, hiddenModules);
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(moduleOrder), Object.hashAll(hiddenModules));
+}
+
+class MobileNavigationPreference {
+  final List<String> destinationIds;
+
+  MobileNavigationPreference._(List<String> ids)
+    : destinationIds = List.unmodifiable(ids);
+
+  factory MobileNavigationPreference.defaults() =>
+      MobileNavigationPreference._(defaultMobileNavigationIds);
+
+  factory MobileNavigationPreference.fromIds(List<String> ids) =>
+      MobileNavigationPreference.fromJson(ids);
+
+  factory MobileNavigationPreference.fromJson(dynamic value) {
+    final allowed = mobileNavigationIds.toSet();
+    final result = <String>[];
+    if (value is List) {
+      for (final item in value) {
+        if (item is String &&
+            allowed.contains(item) &&
+            !result.contains(item) &&
+            result.length < 4) {
+          result.add(item);
+        }
+      }
+    }
+    for (final item in defaultMobileNavigationIds) {
+      if (result.length == 4) break;
+      if (!result.contains(item)) result.add(item);
+    }
+    return MobileNavigationPreference._(result);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MobileNavigationPreference &&
+      listEquals(other.destinationIds, destinationIds);
+
+  @override
+  int get hashCode => Object.hashAll(destinationIds);
+}

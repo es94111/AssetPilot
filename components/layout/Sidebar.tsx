@@ -6,15 +6,19 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import LedgerSwitcher from '@/components/features/ledgers/LedgerSwitcher';
-import { activeMainSection, MAIN_NAV } from './navigation';
+import MainNavigationPersonalization from './MainNavigationPersonalization';
+import { activeMainSection, getMainNavItems, MORE_NAV_ITEM } from './navigation';
+import { useMainNavigation } from './useMainNavigation';
 
 const SIDEBAR_COLLAPSED_KEY = 'sidebar-collapsed';
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useT();
+  const { ids } = useMainNavigation();
   const [collapsed, setCollapsed] = useState(false);
-  const activeSection = activeMainSection(pathname);
+  const activeSection = activeMainSection(pathname, ids);
+  const navItems = [...getMainNavItems(ids), MORE_NAV_ITEM];
 
   useEffect(() => {
     try {
@@ -51,7 +55,7 @@ export default function Sidebar() {
       </div>
       {pathname !== '/settings/ledgers' && <LedgerSwitcher compact={collapsed} />}
       <nav className="flex-1 space-y-1 px-3 py-4" aria-label={t('shell.mainNav')}>
-        {MAIN_NAV.map(({ id, path, label, icon: Icon }) => {
+        {navItems.map(({ id, path, label, icon: Icon }) => {
           return (
             <Link
               key={id}
@@ -67,7 +71,8 @@ export default function Sidebar() {
           );
         })}
       </nav>
-      <div className="border-t border-[var(--border)] p-3">
+      <div className="space-y-2 border-t border-[var(--border)] p-3">
+        <MainNavigationPersonalization compact={collapsed} />
         <button
           type="button"
           className={`nav-link min-h-11 w-full gap-2.5 rounded-2xl text-start ${collapsed ? 'justify-center px-0' : ''}`}

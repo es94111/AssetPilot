@@ -33,7 +33,6 @@ import {
 } from '@/components/icons/KawaiiIcons';
 import AppLayout from '@/components/layout/AppLayout';
 import DashboardRecordLink from '@/components/features/transactions/DashboardRecordLink';
-import Disclosure from '@/components/ui/Disclosure';
 import { getDashboardData } from '@/lib/dashboardHelpers';
 import {
   DEFAULT_DASHBOARD_LAYOUT,
@@ -47,6 +46,7 @@ import { requireServerAuth } from '@/lib/serverAuth';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';
 import { SavingsScenario } from './components/SavingsScenario';
+import MonthlyExpenseHeatmap from './components/MonthlyExpenseHeatmap';
 
 function fmtDate(value: string, locale: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
@@ -74,9 +74,12 @@ function dashboardMonthRange(yearMonth: string) {
   return { from: `${yearMonth}-01`, to: `${yearMonth}-${String(lastDay).padStart(2, '0')}` };
 }
 
-function transactionHref(yearMonth: string, filter: { type: 'income' | 'expense' } | { categoryId: string }) {
+function transactionHref(yearMonth: string, filter: { type?: 'income' | 'expense'; categoryId?: string }) {
   const { from, to } = dashboardMonthRange(yearMonth);
-  return `/finance/transactions?${new URLSearchParams({ ...filter, dateFrom: from, dateTo: to, includedInStats: '1' })}`;
+  const params = new URLSearchParams({ dateFrom: from, dateTo: to, includedInStats: '1' });
+  if (filter.type) params.set('type', filter.type);
+  if (filter.categoryId) params.set('categoryId', filter.categoryId);
+  return `/finance/transactions?${params}`;
 }
 
 function comparisonTransactionHref(
@@ -101,6 +104,7 @@ function groupCategoryRows(rows: any[], uncategorizedLabel: string) {
       groups.set(parentId, {
         parentId,
         parentName,
+        filterId: row.parentId || row.categoryId || '__uncategorized__',
         parentColor: row.parentColor || row.color || 'var(--text-muted)',
         total: 0,
         children: [],
@@ -207,6 +211,31 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   ];
 
   const modules: Record<DashboardModuleId, ReactNode> = {
+    summary: (
+      <section className="dashboard-hero" aria-label={t('dashboard.personalize.modules.summary')}>
+        <div className="min-w-0">
+          <p className="dashboard-hero-label">
+            <KawaiiNetCrownIcon size={18} aria-hidden="true" />{t('ux.periodBalance')}
+            <KawaiiPilotMascot size={40} className="ms-auto shrink-0 opacity-80" aria-hidden="true" />
+          </p>
+          <h2 className="dashboard-hero-value">{fmtMoney(net, locale)}</h2>
+          <p className="dashboard-hero-note">{t(recentRows.length === 0 ? 'ux.periodEmpty'
+            : net > 0 ? 'ux.periodSurplus' : net < 0 ? 'ux.periodDeficit' : 'ux.periodEven')}</p>
+        </div>
+        <div className="dashboard-totals">
+          {[
+            { label: t('dashboard.overview.income'), value: totalIncome, type: 'income' as const, Icon: KawaiiIncomeLeafIcon },
+            { label: t('dashboard.overview.expense'), value: totalExpense, type: 'expense' as const, Icon: KawaiiExpenseBerryIcon },
+          ].map(({ label, value, type, Icon }) => (
+            <Link key={type} href={transactionHref(data.yearMonth, { type })}>
+              <span><Icon size={18} aria-hidden="true" />{label}<ArrowUpRight size={15} aria-hidden="true" /></span>
+              <strong>{fmtMoney(value, locale)}</strong>
+            </Link>
+          ))}
+        </div>
+      </section>
+    ),
+    heatmap: <MonthlyExpenseHeatmap yearMonth={data.yearMonth} locale={locale} />,
     assets: (
       <section key="assets" className="dashboard-asset-grid grid gap-4 md:grid-cols-2 xl:col-span-2" aria-label={t('dashboard.personalize.modules.assets')}>
         {assetCards.map(({ label, value, href, icon: Icon, tone, surface }) => (
@@ -454,7 +483,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
       </section>
     ),
     spending: (
-      <section key="spending" className="section-card" aria-labelledby="dashboard-expense-title">
+      <section className="section-card" aria-label={t('dashboard.personalize.modules.spending')} aria-labelledby="dashboard-expense-title">
         <div className="section-card-header">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--expense-bg)' }} aria-hidden="true">
@@ -467,8 +496,14 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
         {expenseGroups.length === 0 ? (
           <div className="empty-hint flex flex-col items-center"><KawaiiEmptyState variant="bento" size={88} className="mb-2" aria-hidden="true" /><p>{t('dashboard.empty.noExpense')}</p></div>
         ) : (
-          <div className="space-y-5">{expenseGroups.map((group: any) => (
-            <div key={group.parentId}>
+          <div className="space-y-2">{expenseGroups.map((group: any) => (
+            <Link
+              key={group.parentId}
+              href={transactionHref(data.yearMonth, { type: 'expense', categoryId: String(group.filterId) })}
+              aria-label={`${group.parentName} ${fmtMoney(group.total, locale)}，查看該分類交易`}
+              data-category-id={group.filterId}
+              className="block rounded-2xl p-3 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+            >
               <div className="mb-2 flex items-center justify-between gap-4 text-sm">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--expense-bg)' }} aria-hidden="true">
@@ -485,7 +520,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
                   background: group.parentColor,
                 } as CSSProperties} />
               </div>
-            </div>
+            </Link>
           ))}</div>
         )}
       </section>
@@ -561,29 +596,27 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
           )}
         </div>
     ),
-  };
-
-  const recentTransactions = (
-    <section className="section-card" aria-labelledby="dashboard-recent-title">
-          <div className="section-card-header">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
-                <KawaiiLedgerBookIcon size={22} />
-              </span>
-              <div>
-                <h2 id="dashboard-recent-title" className="section-card-title">{t('dashboard.sections.recentTransactions')}</h2>
-                <p className="mt-0.5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('dashboard.sections.recentCount', { count: recentRows.length })}</p>
-              </div>
+    recent: (
+      <section className="section-card" aria-label={t('dashboard.personalize.modules.recent')}>
+        <div className="section-card-header">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+              <KawaiiLedgerBookIcon size={22} />
+            </span>
+            <div>
+              <h2 className="section-card-title">{t('dashboard.sections.recentTransactions')}</h2>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--text-muted)' }}>{t('dashboard.sections.recentCount', { count: recentRows.length })}</p>
             </div>
-            <Link href="/finance/transactions" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 text-sm font-semibold text-primary hover:bg-primary/10">{t('ux.viewAllTransactions')} <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
-          {recentRows.length === 0 ? <div className="empty-hint flex flex-col items-center py-8"><KawaiiEmptyState variant="bento" size={100} className="mb-2" aria-hidden="true" /><p>{t('dashboard.empty.noTransactions')}</p></div> : (
-            <ul className="space-y-2">{recentRows.map((row: any) => {
-              const incoming = row.type === 'income';
-              const entry = formatLedgerEntry({
-                amount: row.amount, originalAmount: row.original_amount, currency: row.currency, incoming, locale,
-              });
-              return (
+          <Link href="/finance/transactions" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 text-sm font-semibold text-primary hover:bg-primary/10">{t('ux.viewAllTransactions')} <ArrowRight size={15} aria-hidden="true" /></Link>
+        </div>
+        {recentRows.length === 0 ? <div className="empty-hint flex flex-col items-center py-8"><KawaiiEmptyState variant="bento" size={100} className="mb-2" aria-hidden="true" /><p>{t('dashboard.empty.noTransactions')}</p></div> : (
+          <ul className="space-y-2">{recentRows.map((row: any) => {
+            const incoming = row.type === 'income';
+            const entry = formatLedgerEntry({
+              amount: row.amount, originalAmount: row.original_amount, currency: row.currency, incoming, locale,
+            });
+            return (
               <li key={row.id} className="flex flex-wrap items-center gap-3 rounded-2xl border p-3 transition-colors hover:bg-primary/5 sm:flex-nowrap" style={{ borderColor: 'var(--border)' }}>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: row.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)', color: row.type === 'income' ? 'var(--income)' : 'var(--expense)' }} aria-hidden="true">
                   <KawaiiCategoryIcon category={row.cat_name} type={row.type} size={22} />
@@ -595,10 +628,11 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
                 </span>
               </li>
             );
-            })}</ul>
-          )}
-        </section>
-  );
+          })}</ul>
+        )}
+      </section>
+    ),
+  };
 
   const visibleModules = layout.moduleOrder.filter(id => !layout.hiddenModules.includes(id));
 
@@ -609,34 +643,14 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
           <div className="page-header">
             <h1>{t('dashboard.title')}</h1>
           </div>
-          <div className="flex justify-end"><DashboardRecordLink /></div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <DashboardPersonalization initialLayout={layout} updatedAt={data.preferences?.updatedAt || 0} />
+            <DashboardRecordLink />
+          </div>
           <div className="dashboard-period"><DashboardFilters selectedMonth={data.yearMonth} thisMonth={data.cashOutlook.today.slice(0, 7)} /></div>
         </header>
 
         <div className="space-y-3">
-          <section className="dashboard-hero" aria-labelledby="dashboard-overview-title">
-            <div className="min-w-0">
-              <p id="dashboard-overview-title" className="dashboard-hero-label">
-                <KawaiiNetCrownIcon size={18} aria-hidden="true" />{t('ux.periodBalance')}
-                <KawaiiPilotMascot size={40} className="ms-auto shrink-0 opacity-80" aria-hidden="true" />
-              </p>
-              <h2 className="dashboard-hero-value">{fmtMoney(net, locale)}</h2>
-              <p className="dashboard-hero-note">{t(recentRows.length === 0 ? 'ux.periodEmpty'
-                : net > 0 ? 'ux.periodSurplus' : net < 0 ? 'ux.periodDeficit' : 'ux.periodEven')}</p>
-            </div>
-            <div className="dashboard-totals">
-              {[
-                { label: t('dashboard.overview.income'), value: totalIncome, type: 'income' as const, Icon: KawaiiIncomeLeafIcon },
-                { label: t('dashboard.overview.expense'), value: totalExpense, type: 'expense' as const, Icon: KawaiiExpenseBerryIcon },
-              ].map(({ label, value, type, Icon }) => (
-                <Link key={type} href={transactionHref(data.yearMonth, { type })}>
-                  <span><Icon size={18} aria-hidden="true" />{label}<ArrowUpRight size={15} aria-hidden="true" /></span>
-                  <strong>{fmtMoney(value, locale)}</strong>
-                </Link>
-              ))}
-            </div>
-          </section>
-
           {firstAttention && (
             <Link href={firstAttention.href} className="flex min-h-12 items-center gap-3 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-2 text-sm text-[var(--today-text)] hover:underline">
               <KawaiiBellIcon size={20} aria-hidden="true" />
@@ -668,17 +682,14 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
           </div>
         </div>
 
-        {!layout.hiddenModules.includes('incomeRecent') && recentTransactions}
-
-        <Disclosure title={t('ux.dashboardDetails')}>
-          <div className="mb-4 flex flex-wrap justify-between gap-2">
-            <p className="self-center text-sm text-[var(--text-secondary)]">{t('dashboard.dataStatus.queriedAt', { time: generatedAtLabel })}</p>
-            <DashboardPersonalization initialLayout={layout} updatedAt={data.preferences?.updatedAt || 0} />
-          </div>
-          <div className="dashboard-module-grid grid gap-6 xl:grid-cols-2">
-            {visibleModules.map(id => modules[id])}
-          </div>
-        </Disclosure>
+        <p className="text-xs text-[var(--text-muted)]">{t('dashboard.dataStatus.queriedAt', { time: generatedAtLabel })}</p>
+        <div className="dashboard-module-grid grid gap-4 xl:grid-cols-2">
+          {visibleModules.map(id => (
+            <div key={id} data-dashboard-module={id} className={id === 'summary' || id === 'heatmap' || id === 'recent' ? 'xl:col-span-2' : undefined}>
+              {modules[id]}
+            </div>
+          ))}
+        </div>
       </div>
     </AppLayout>
   );

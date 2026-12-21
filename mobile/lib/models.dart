@@ -349,6 +349,7 @@ class Txn {
 /// 儀表板分類彙總節點。API 回傳的是「子分類」層級的節點，每筆都帶有所屬
 /// 父分類的 parentId / parentName / parentColor，供前端依父分類彙總（與 Web 一致）。
 class CatNode {
+  final String categoryId;
   final String name;
   final String color;
   final num total;
@@ -356,6 +357,7 @@ class CatNode {
   final String parentName;
   final String parentColor;
   CatNode({
+    required this.categoryId,
     required this.name,
     required this.color,
     required this.total,
@@ -378,6 +380,7 @@ class CatNode {
         ? 'parent-$parentName'
         : _asStr(j['parentId']);
     return CatNode(
+      categoryId: _asStr(j['categoryId'] ?? j['category_id']),
       name: name,
       color: color,
       total: _asNum(j['total']),

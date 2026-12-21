@@ -301,7 +301,7 @@ jobs:
             flutter analyze --no-fatal-infos | tee "$report"
             # 只放行指向 material_ui／cupertino_ui 的 deprecated_member_use。
             if grep -E '^\s*info • ' "$report" |
-              grep -vE "(material_ui|cupertino_ui).* • deprecated_member_use\s*$"; then
+              grep -vE "Use [^•]*package:(material_ui|cupertino_ui)/[^•]* • .* • deprecated_member_use\s*$"; then
               echo "::error::上面這些 info 不屬於 Material／Cupertino 拆套件的 deprecation"
               exit 1
             fi

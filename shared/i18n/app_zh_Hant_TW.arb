@@ -11251,11 +11251,11 @@
     "description": "Web path: ux.primaryNavigationMinimumError",
     "x-webPath": "ux.primaryNavigationMinimumError"
   },
-  "dashboardCategoryTransactionsAriaLabel": "{category}，{amount}，查看該分類交易",
+  "dashboardCategoryTransactionsAriaLabel": "{category}，{amount}{share}，查看該分類交易",
   "@dashboardCategoryTransactionsAriaLabel": {
     "description": "Web path: dashboard.categoryTransactionsAriaLabel",
     "x-webPath": "dashboard.categoryTransactionsAriaLabel",
-    "placeholders": { "category": {}, "amount": {} }
+    "placeholders": { "category": {}, "amount": {}, "share": {} }
   },
   "uxPrimaryDestinations": "其他常用目的地",
   "@uxPrimaryDestinations": {

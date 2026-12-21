@@ -12753,8 +12753,12 @@ abstract class AppLocalizations {
   /// Web path: dashboard.categoryTransactionsAriaLabel
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'{category}，{amount}，查看該分類交易'**
-  String dashboardCategoryTransactionsAriaLabel(Object category, Object amount);
+  /// **'{category}，{amount}{share}，查看該分類交易'**
+  String dashboardCategoryTransactionsAriaLabel(
+    Object category,
+    Object amount,
+    Object share,
+  );
 
   /// Web path: ux.primaryDestinations
   ///

@@ -703,7 +703,7 @@ export const zhTW = {
       overdue: "已存 {percent}%，尚缺 {amount}，已過目標日 {date}",
       manage: "管理目標儲蓄",
     },
-    categoryTransactionsAriaLabel: "{category}，{amount}，查看該分類交易",
+    categoryTransactionsAriaLabel: "{category}，{amount}{share}，查看該分類交易",
   },
   public: {
     common: {

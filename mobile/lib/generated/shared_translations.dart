@@ -2098,7 +2098,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uxPrimaryNavigationAdd': '加入 {name}',
     'uxPrimaryNavigationLimitError': '常用導覽最多四個，請先移除一項。',
     'uxPrimaryNavigationMinimumError': '請至少保留一個常用目的地。',
-    'dashboardCategoryTransactionsAriaLabel': '{category}，{amount}，查看該分類交易',
+    'dashboardCategoryTransactionsAriaLabel': '{category}，{amount}{share}，查看該分類交易',
     'uxPrimaryDestinations': '其他常用目的地',
     'uxEmptyLedgerHint': '點「記一筆」新增第一筆收支。',
     'uxExport': '匯出',

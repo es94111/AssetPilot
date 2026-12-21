@@ -7015,8 +7015,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String dashboardCategoryTransactionsAriaLabel(
     Object category,
     Object amount,
+    Object share,
   ) {
-    return '$category，$amount，查看該分類交易';
+    return '$category，$amount$share，查看該分類交易';
   }
 
   @override
@@ -14376,8 +14377,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String dashboardCategoryTransactionsAriaLabel(
     Object category,
     Object amount,
+    Object share,
   ) {
-    return '$category，$amount，查看該分類交易';
+    return '$category，$amount$share，查看該分類交易';
   }
 
   @override

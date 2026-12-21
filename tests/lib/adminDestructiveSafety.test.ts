@@ -284,6 +284,8 @@ if (!process.env.DATABASE_URL) {
       if (prevSslPath === undefined) delete process.env.SSL_PATH;
       else process.env.SSL_PATH = prevSslPath;
       fs.rmSync(sslBase, { recursive: true, force: true });
+      // 關閉 PostgreSQL 連線池，否則測試程序不會結束（比照 adminSafeUpdates）。
+      db.close();
     }
   });
 }

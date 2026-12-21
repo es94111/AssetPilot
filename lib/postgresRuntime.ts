@@ -53,6 +53,11 @@ function getWorker(): RuntimeWorker {
         pgPoolConfig: buildPgConnectionConfig(process.env.DATABASE_URL),
       },
     });
+    // Every query waits for the worker synchronously (Atomics.wait), so the
+    // worker never has to keep the process alive by itself. Without unref, a
+    // fire-and-forget query after close() (request maintenance) respawns the
+    // worker and scripts or test files never exit.
+    worker.unref();
   }
   return worker;
 }

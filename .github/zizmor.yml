@@ -1,0 +1,6 @@
+# zizmor（workflow 安全稽核）設定，由 ci.yml 的 Workflow lint job 執行。
+rules:
+  self-repository:
+    # 本 repo 的 reusable workflow 與 composite action 只給自己的 workflow 呼叫，
+    # 不會被其他 repo 引用，`./` 不會解析到別人的 repo。
+    disable: true

@@ -19,10 +19,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mobsf-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 與 ci.yml 及 Xcode Cloud 的 mobile/ios/ci_scripts/ci_post_clone.sh
+  # （codex/assetpilot-xcode-cloud-* 分支）保持同一版。
+  FLUTTER_VERSION: 3.47.9
+
 jobs:
   mobsf:
     name: Build & scan APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       # 固定的本機 API key（只在 job 內、對 localhost 的 MobSF 容器用，非機密）。
       MOBSF_API_KEY: ci-local-mobsf-key
@@ -42,6 +52,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - name: Build release APK with disposable signing key
         working-directory: mobile
@@ -69,7 +80,7 @@ jobs:
         run: |
           docker run -d --name mobsf -p 127.0.0.1:8000:8000 \
             -e MOBSF_API_KEY="$MOBSF_API_KEY" \
-            opensecurity/mobile-security-framework-mobsf:v4.6.9
+            opensecurity/mobile-security-framework-mobsf:v4.6.9@sha256:14646df326970ba21558c3c67e0a4ab9e9d92f7938ecb7b1a780c8cc536e16b0
           echo "Waiting for MobSF to come up..."
           for i in $(seq 1 60); do
             if curl -sf -o /dev/null http://localhost:8000/; then

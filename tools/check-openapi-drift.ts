@@ -24,11 +24,11 @@
 // 執行：node tools/check-openapi-drift.ts
 // npm 入口：npm run check:openapi
 // 接線（不改 workflow）：
-//   - check:i18n 指令鏈尾端執行本檢查：本機 npm test 與 i18n-check.yml
-//     的 PR CI（app/**、package.json 變更時觸發）快速回饋。
-//   - build 指令鏈在 next build 前執行本檢查：trivy.yml 對所有 PR
-//     （無 paths 篩選）建置 Docker image 時會跑到，只改
-//     asset_openapi.yaml 的 PR 也被擋下；漂移同時擋下 image 建置。
+//   - check:i18n 指令鏈尾端執行本檢查：本機 npm test 與 ci.yml 的
+//     「Web 型別與測試」job（動到 Web 程式的每個 PR）快速回饋。
+//   - build 指令鏈在 next build 前執行本檢查：ci.yml 的容器 job 建置
+//     Docker image 時也會跑到，只改 asset_openapi.yaml 的 PR 也被擋下；
+//     漂移同時擋下 image 建置。
 // 選項：--root <dir>（預設 repo 根目錄）、--api-dir <dir>、--openapi <file>
 
 'use strict';

@@ -1,32 +1,51 @@
-name: Build and verify candidate image
-description: Scan and smoke-test both platform manifests in a loopback-only OCI registry.
+name: Build and verify one platform candidate
+description: >-
+  Build one platform natively into a loopback-only OCI registry, scan its exact
+  manifest, smoke-test it, and optionally export it as an OCI archive for the
+  index assembly job.
 inputs:
+  platform:
+    description: linux/amd64 or linux/arm64. Must match the runner's native architecture.
+    required: true
   labels:
     description: Optional OCI labels for the candidate.
     required: false
     default: ''
+  archive:
+    description: When set, export the verified candidate to this OCI archive path.
+    required: false
+    default: ''
 outputs:
   image:
-    description: Verified index reference in the job's loopback registry.
-    value: ${{ steps.manifests.outputs.image }}
+    description: Verified platform manifest reference in the job's loopback registry.
+    value: ${{ steps.manifest.outputs.image }}
+  index-digest:
+    description: Digest of the single-platform index (image plus provenance attestation).
+    value: ${{ steps.manifest.outputs.index_digest }}
+  manifest-digest:
+    description: Digest of the scanned platform image manifest.
+    value: ${{ steps.manifest.outputs.manifest_digest }}
 runs:
   using: composite
   steps:
+    - name: Check the platform matches the runner
+      id: arch
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        case "$PLATFORM:$(uname -m)" in
+          linux/amd64:x86_64 | linux/arm64:aarch64) ;;
+          *)
+            echo "::error::$PLATFORM must be built on its native runner, not $(uname -m)"
+            exit 1
+            ;;
+        esac
+        printf 'arch=%s\n' "${PLATFORM#linux/}" >> "$GITHUB_OUTPUT"
+
     - name: Start a loopback-only registry
       shell: bash
-      run: |
-        docker run --detach --name assetpilot-candidate-registry --publish 127.0.0.1:5000:5000 \
-          registry:3@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
-        if ! curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
-          --max-time 3 http://localhost:5000/v2/; then
-          docker logs assetpilot-candidate-registry
-          exit 1
-        fi
-
-    - name: Set up QEMU
-      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-      with:
-        platforms: arm64
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/loopback-registry.sh"
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -36,14 +55,14 @@ runs:
           [registry."localhost:5000"]
             http = true
 
-    - name: Build the two-platform candidate
+    - name: Build the native candidate
       id: build
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
-        platforms: linux/amd64,linux/arm64
+        platforms: ${{ inputs.platform }}
         push: true
-        tags: localhost:5000/assetpilot:candidate
+        tags: localhost:5000/assetpilot:candidate-${{ steps.arch.outputs.arch }}
         labels: ${{ inputs.labels }}
         provenance: mode=max
         # Sentry（選用）：呼叫端以環境變數傳入；未設定時為空字串，
@@ -55,13 +74,15 @@ runs:
           SENTRY_RELEASE=${{ env.SENTRY_RELEASE }}
         secrets: |
           sentry_auth_token=${{ env.SENTRY_AUTH_TOKEN }}
-        cache-from: type=gha,scope=assetpilot-container
-        cache-to: type=gha,scope=assetpilot-container,mode=max
+        # 每個架構各自一份快取，互不覆蓋。
+        cache-from: type=gha,scope=assetpilot-container-${{ steps.arch.outputs.arch }}
+        cache-to: type=gha,scope=assetpilot-container-${{ steps.arch.outputs.arch }},mode=max
 
-    - name: Resolve the exact platform manifests
-      id: manifests
+    - name: Resolve the exact platform manifest
+      id: manifest
       shell: bash
       env:
+        CANDIDATE_ARCH: ${{ steps.arch.outputs.arch }}
         INDEX_DIGEST: ${{ steps.build.outputs.digest }}
       run: |
         [[ "$INDEX_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
@@ -70,49 +91,56 @@ runs:
           --header 'Accept: application/vnd.oci.image.index.v1+json' \
           "http://localhost:5000/v2/assetpilot/manifests/$INDEX_DIGEST" > "$index"
         test "sha256:$(sha256sum "$index" | cut -d ' ' -f 1)" = "$INDEX_DIGEST"
-        for arch in amd64 arm64; do
-          manifest="$(jq -er --arg arch "$arch" '
-            [.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)]
-            | if length == 1 then .[0].digest else error("expected one manifest for " + $arch) end
-          ' "$index")"
-          [[ "$manifest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          printf '%s=localhost:5000/assetpilot@%s\n' "$arch" "$manifest" >> "$GITHUB_OUTPUT"
-        done
-        printf 'image=localhost:5000/assetpilot@%s\n' "$INDEX_DIGEST" >> "$GITHUB_OUTPUT"
+        manifest="$(jq -er --arg arch "$CANDIDATE_ARCH" '
+          [.manifests[] | select(.platform.os == "linux")]
+          | if length == 1 and .[0].platform.architecture == $arch then .[0].digest
+            else error("expected exactly one linux/" + $arch + " manifest") end
+        ' "$index")"
+        [[ "$manifest" =~ ^sha256:[0-9a-f]{64}$ ]]
+        {
+          printf 'image=localhost:5000/assetpilot@%s\n' "$manifest"
+          printf 'index_digest=%s\n' "$INDEX_DIGEST"
+          printf 'manifest_digest=%s\n' "$manifest"
+        } >> "$GITHUB_OUTPUT"
 
     # MUST-10: each platform's exact manifest must pass before promotion.
-    - name: Scan the AMD64 manifest
+    - name: Scan the platform manifest
       uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
       env:
         TRIVY_IMAGE_SRC: remote
       with:
         version: v0.77.0
-        image-ref: ${{ steps.manifests.outputs.amd64 }}
+        image-ref: ${{ steps.manifest.outputs.image }}
         scanners: vuln
         severity: HIGH,CRITICAL
         ignore-unfixed: 'false'
         exit-code: '1'
 
-    - name: Scan the ARM64 manifest
-      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-      env:
-        TRIVY_IMAGE_SRC: remote
-      with:
-        skip-setup-trivy: 'true'
-        cache: 'false'
-        image-ref: ${{ steps.manifests.outputs.arm64 }}
-        scanners: vuln
-        severity: HIGH,CRITICAL
-        ignore-unfixed: 'false'
-        exit-code: '1'
-
-    - name: Smoke-test each verified platform
+    - name: Smoke-test the verified platform
       shell: bash
       env:
-        AMD64_IMAGE: ${{ steps.manifests.outputs.amd64 }}
-        ARM64_IMAGE: ${{ steps.manifests.outputs.arm64 }}
+        IMAGE: ${{ steps.manifest.outputs.image }}
+        PLATFORM: ${{ inputs.platform }}
       run: |
-        docker pull --platform linux/amd64 "$AMD64_IMAGE"
-        bash .github/scripts/container-smoke.sh "$AMD64_IMAGE" linux/amd64
-        docker pull --platform linux/arm64 "$ARM64_IMAGE"
-        bash .github/scripts/container-smoke.sh "$ARM64_IMAGE" linux/arm64
+        docker pull "$IMAGE"
+        bash "$GITHUB_ACTION_PATH/../../scripts/container-smoke.sh" "$IMAGE" "$PLATFORM"
+
+    - name: Export the verified candidate
+      if: inputs.archive != ''
+      shell: bash
+      env:
+        ARCHIVE: ${{ inputs.archive }}
+        CANDIDATE_ARCH: ${{ steps.arch.outputs.arch }}
+        INDEX_DIGEST: ${{ steps.manifest.outputs.index_digest }}
+        MANIFEST_DIGEST: ${{ steps.manifest.outputs.manifest_digest }}
+      run: |
+        command -v skopeo >/dev/null || {
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends skopeo
+        }
+        mkdir -p "$(dirname "$ARCHIVE")"
+        skopeo copy --all --preserve-digests --src-tls-verify=false \
+          "docker://localhost:5000/assetpilot@$INDEX_DIGEST" "oci-archive:$ARCHIVE"
+        # 組裝工作以這兩個值核對：索引裡的平台映像必須就是這裡掃描過的那一份。
+        jq -n --arg arch "$CANDIDATE_ARCH" --arg index "$INDEX_DIGEST" --arg manifest "$MANIFEST_DIGEST" \
+          '{arch: $arch, index: $index, manifest: $manifest}' > "${ARCHIVE%.tar}.json"

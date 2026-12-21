@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Decide which CI jobs a change needs. Reads the changed paths, one per line,
+# on stdin and writes web=, app=, mobile= and pipeline= (true/false) on stdout.
+#
+#   web       Typecheck and npm test. Some of those tests read files under
+#             mobile/ (universal links, i18n, device names), so Flutter
+#             changes run them too.
+#   app       What ships in the image: E2E and the container build and scan.
+#   mobile    Flutter analyze/test and the shared i18n generated-output check.
+#   pipeline  The container build and release path itself: also export both
+#             platforms and prove they assemble into the release index.
+#
+# Pass --all to run everything (pushes, manual runs, CI changes).
+# Feed it `git diff --no-renames`, so a moved file shows its old path too.
+set -euo pipefail
+
+web=false
+app=false
+mobile=false
+pipeline=false
+
+if [[ "${1:-}" == --all ]]; then
+  web=true
+  app=true
+  mobile=true
+  pipeline=true
+else
+  while IFS= read -r file; do
+    [[ -n "$file" ]] || continue
+    case "$file" in
+      # CI itself changed: run every job so the change proves itself.
+      .github/workflows/ci.yml | .github/workflows/container-candidate.yml | \
+        .github/actions/* | .github/scripts/ci-changes.sh)
+        web=true app=true mobile=true pipeline=true
+        continue
+        ;;
+      # Documentation, other workflows and repository settings: the
+      # Workflow lint job, which always runs, is enough.
+      *.md | docs/* | LICENSE | .github/ISSUE_TEMPLATE/* | .github/workflows/* | \
+        .github/zizmor.yml | .github/dependabot.yml)
+        ;;
+      .github/scripts/check-flutter-trkeys.mjs)
+        mobile=true
+        ;;
+      mobile/*)
+        mobile=true web=true
+        ;;
+      *)
+        web=true app=true
+        ;;
+    esac
+    case "$file" in
+      Dockerfile | .dockerignore | .github/workflows/docker-publish.yml | \
+        .github/scripts/container-* | .github/scripts/loopback-registry.sh | \
+        .github/scripts/assemble-candidate-index.sh | .github/scripts/publish-container.sh)
+        pipeline=true
+        ;;
+    esac
+    case "$file" in
+      shared/i18n/* | lib/i18n/* | tools/generate-shared-i18n.mjs | \
+        tools/check-i18n-parity.ts | package.json)
+        mobile=true
+        ;;
+    esac
+  done
+fi
+
+# The image ships the web app: a pipeline change must also build and test it.
+if [[ "$pipeline" == true ]]; then
+  web=true
+  app=true
+fi
+
+printf 'web=%s\napp=%s\nmobile=%s\npipeline=%s\n' "$web" "$app" "$mobile" "$pipeline"

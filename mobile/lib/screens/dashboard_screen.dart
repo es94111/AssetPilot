@@ -665,8 +665,8 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 7,
-                mainAxisSpacing: 3,
-                crossAxisSpacing: 3,
+                mainAxisSpacing: ApSpace.xs,
+                crossAxisSpacing: ApSpace.xs,
               ),
               itemCount: rows * 7,
               itemBuilder: (context, index) {

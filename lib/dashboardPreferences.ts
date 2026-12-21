@@ -27,6 +27,10 @@ export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayoutPreference = {
   hiddenModules: [],
 };
 
+export function serializeDashboardLayoutCookie(value: unknown): string {
+  return encodeURIComponent(JSON.stringify(normalizeDashboardLayout(value)));
+}
+
 const moduleIdSet = new Set<string>(DASHBOARD_MODULE_IDS);
 
 export function normalizeDashboardLayout(value: unknown): DashboardLayoutPreference {
@@ -56,6 +60,15 @@ export function parseDashboardLayout(raw: unknown): DashboardLayoutPreference {
   if (typeof raw !== 'string' || !raw.trim()) return normalizeDashboardLayout(raw);
   try {
     return normalizeDashboardLayout(JSON.parse(raw));
+  } catch {
+    return normalizeDashboardLayout(null);
+  }
+}
+
+export function parseDashboardLayoutCookie(raw: unknown): DashboardLayoutPreference {
+  if (typeof raw !== 'string' || !raw.trim()) return normalizeDashboardLayout(null);
+  try {
+    return parseDashboardLayout(decodeURIComponent(raw));
   } catch {
     return normalizeDashboardLayout(null);
   }

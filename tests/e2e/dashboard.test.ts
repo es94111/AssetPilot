@@ -63,6 +63,30 @@ test('dashboard income category amounts open a month-filtered income list', asyn
   await expect(page.getByRole('row').filter({ hasText: 'E2E 分類收入' })).toBeVisible();
 });
 
+test.describe('touch homepage heatmap', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('previews the amount before opening the tapped day', async ({ authedPage: page, testUser }) => {
+    const month = '2026-02';
+    const date = `${month}-10`;
+    await createE2ETransaction(testUser.id, { date, amount: 4321, note: 'E2E 熱力圖觸控預覽' });
+    await page.goto(`/dashboard?month=${month}`);
+
+    const heatmap = page.getByRole('region', { name: '每日消費' });
+    const day = heatmap.locator(`[data-date="${date}"]`);
+    await expect(heatmap.getByText('NT$ 4,321')).toBeVisible();
+    await day.tap();
+    await expect(heatmap.getByRole('status')).toContainText('NT$ 4,321');
+    await expect(page).toHaveURL(new RegExp(`/dashboard\\?month=${month}`));
+
+    await day.tap();
+    await expect(page).toHaveURL(/\/finance\/transactions\?/);
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+      type: 'expense', dateFrom: date, dateTo: date, includedInStats: '1',
+    });
+  });
+});
+
 test('phone navigation groups related pages and reports retain the dashboard month', async ({ authedPage: page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard?month=2026-02');
@@ -175,7 +199,7 @@ test('dashboard date and category drilldowns return through transaction details 
   await expect(page).toHaveURL('/dashboard?month=2026-11');
 });
 
-test('dashboard personalization saves order and visibility across a fresh page load', async ({ authedPage: page }) => {
+test('dashboard personalization saves order and visibility locally across a fresh page load', async ({ authedPage: page }) => {
   await page.goto('/dashboard?month=2026-11');
   await page.getByRole('button', { name: '編輯首頁' }).click();
   const editor = page.getByRole('dialog', { name: '自訂首頁' });

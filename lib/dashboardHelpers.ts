@@ -1,6 +1,5 @@
 import logger from '@/lib/logger';
 import Decimal from 'decimal.js';
-import { parseDashboardLayout, type DashboardLayoutPreference } from '@/lib/dashboardPreferences';
 import {
   getHoldingMarketContribution,
   buildDashboardChangeDrivers,
@@ -94,10 +93,6 @@ export interface DashboardResponse {
     uncategorizedAmount: number;
   };
   goalReminders: GoalReminder[];
-  preferences: {
-    layout: DashboardLayoutPreference;
-    updatedAt: number;
-  };
   comparison: {
     available: boolean;
     currentTransactionCount: number;
@@ -549,7 +544,6 @@ type AccountTransactionRow = AccountBalanceTransaction & {
   included_in_forecast: number;
 };
 type CountRow = { count: string | number | null };
-type SettingsRow = { dashboard_layout: string | null; dashboard_layout_updated_at: string | number | null };
 type RecurringForecastRow = {
   id: string;
   type: string;
@@ -711,10 +705,6 @@ export function computeDashboardPayload({
   const bankStatus = getBankStatusAsOf(userId, todayS);
   const bankBalance = bankStatus.displayBalanceTwd;
   const stockStatus = getStockPortfolioStatus(actorUserId);
-  const settings = queryOne(
-    'SELECT dashboard_layout, dashboard_layout_updated_at FROM user_settings WHERE user_id = ?',
-    [actorUserId]
-  ) as SettingsRow | null;
   const recurringForecastRows = queryAll(`
     SELECT r.id, r.type, r.amount, r.fx_fee, r.currency, r.fx_rate, r.frequency, r.start_date, r.last_generated,
            r.note, r.account_id, r.category_id, r.needs_attention,
@@ -811,10 +801,6 @@ export function computeDashboardPayload({
       uncategorizedAmount: totalFromRow(uncategorized),
     },
     goalReminders,
-    preferences: {
-      layout: parseDashboardLayout(settings?.dashboard_layout),
-      updatedAt: Number(settings?.dashboard_layout_updated_at) || 0,
-    },
     comparison: {
       available: (comparison?.previous.transactionCount ?? 0) > 0,
       currentTransactionCount: comparison?.current.transactionCount ?? 0,

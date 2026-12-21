@@ -68,10 +68,8 @@ const moduleIcons: Record<DashboardModuleId, ComponentType<KawaiiIconProps>> = {
 
 export function DashboardPersonalization({
   initialLayout,
-  updatedAt,
 }: {
   initialLayout: DashboardLayoutPreference;
-  updatedAt: number;
 }) {
   const router = useRouter();
   const { t } = useT();
@@ -118,7 +116,7 @@ export function DashboardPersonalization({
       const response = await fetch("/api/user/settings/dashboard", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ layout, expectedUpdatedAt: updatedAt }),
+        body: JSON.stringify({ layout }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));

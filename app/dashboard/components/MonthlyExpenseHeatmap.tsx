@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { apiGet } from '@/lib/clientApi';
 import { formatLedgerAmount } from '@/lib/formatLedgerAmount';
@@ -31,6 +31,9 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
   const [dailyMap, setDailyMap] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [touchPreviewDate, setTouchPreviewDate] = useState<string | null>(null);
+  const touchPreviewDateRef = useRef<string | null>(null);
+  const pendingTouchDateRef = useRef<string | null>(null);
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(localeTag(locale), {
       month: 'long',
@@ -61,6 +64,9 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
     let active = true;
     setLoaded(false);
     setFailed(false);
+    setTouchPreviewDate(null);
+    touchPreviewDateRef.current = null;
+    pendingTouchDateRef.current = null;
     const query = new URLSearchParams({ type: 'expense', from, to });
     void apiGet(`/api/reports?${query}`).then((response: { dailyMap?: Record<string, unknown> }) => {
       if (!active) return;
@@ -99,6 +105,24 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
       <Link
         key={date}
         href={`/finance/transactions?${query}`}
+        onPointerDown={event => {
+          if (event.pointerType === 'touch') pendingTouchDateRef.current = date;
+        }}
+        onPointerCancel={() => {
+          if (pendingTouchDateRef.current === date) pendingTouchDateRef.current = null;
+        }}
+        onClick={event => {
+          if (pendingTouchDateRef.current !== date) return;
+          pendingTouchDateRef.current = null;
+          if (touchPreviewDateRef.current === date) {
+            touchPreviewDateRef.current = null;
+            setTouchPreviewDate(null);
+            return;
+          }
+          event.preventDefault();
+          touchPreviewDateRef.current = date;
+          setTouchPreviewDate(date);
+        }}
         data-date={date}
         data-level={heatLevel(amount, max)}
         className="dashboard-heatmap-day"
@@ -139,6 +163,14 @@ export default function MonthlyExpenseHeatmap({ yearMonth, locale }: { yearMonth
           {blanks}
           {days}
         </div>
+        <p className="dashboard-heatmap-touch-preview" role="status" aria-live="polite" aria-atomic="true">
+          {touchPreviewDate
+            ? t('features.reports.heatmap.cellLabel', {
+                date: dateFormatter.format(new Date(`${touchPreviewDate}T00:00:00.000Z`)),
+                amount: formatLedgerAmount(dailyMap[touchPreviewDate] || 0, locale),
+              })
+            : ''}
+        </p>
         <div className="dashboard-heatmap-legend" aria-hidden="true">
         <span>{t('features.reports.heatmap.less')}</span>
           {[0, 1, 2, 3, 4].map(level => <i key={level} data-level={level} />)}

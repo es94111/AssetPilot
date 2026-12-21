@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE } from '@/lib/i18n/config';
+import { cookies } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -35,13 +36,13 @@ import AppLayout from '@/components/layout/AppLayout';
 import DashboardRecordLink from '@/components/features/transactions/DashboardRecordLink';
 import { getDashboardData } from '@/lib/dashboardHelpers';
 import {
-  DEFAULT_DASHBOARD_LAYOUT,
-  normalizeDashboardLayout,
+  parseDashboardLayoutCookie,
   type DashboardModuleId,
 } from '@/lib/dashboardPreferences';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatLedgerAmount as fmtMoney, formatLedgerEntry } from '@/lib/formatLedgerAmount';
+import { dashboardLayoutCookieName } from '@/lib/dashboardPreferenceCookies';
 import { requireServerAuth } from '@/lib/serverAuth';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';
@@ -130,6 +131,10 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   const locale = DEFAULT_LOCALE;
   const t = getTranslator();
   const data = await getDashboardData(user, searchParams.month);
+  const cookieStore = await cookies();
+  const layout = parseDashboardLayoutCookie(
+    cookieStore.get(dashboardLayoutCookieName(user.id))?.value,
+  );
   const reportsHref = `/finance/reports?${new URLSearchParams({ period: 'custom', ...dashboardMonthRange(data.yearMonth) })}`;
 
   const expenseRows = Array.isArray(data.catBreakdown) ? data.catBreakdown : [];
@@ -145,7 +150,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
     uncategorizedTransactionCount: 0,
     uncategorizedAmount: 0,
   };
-  const layout = normalizeDashboardLayout(data.preferences?.layout || DEFAULT_DASHBOARD_LAYOUT);
   const comparison = data.comparison;
   const portfolio = data.portfolioHealth;
   const cashOutlook = data.cashOutlook;
@@ -658,7 +662,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
             <h1>{t('dashboard.title')}</h1>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            <DashboardPersonalization initialLayout={layout} updatedAt={data.preferences?.updatedAt || 0} />
+            <DashboardPersonalization initialLayout={layout} />
             <DashboardRecordLink />
           </div>
           <div className="dashboard-period"><DashboardFilters selectedMonth={data.yearMonth} thisMonth={data.cashOutlook.today.slice(0, 7)} /></div>

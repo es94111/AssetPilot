@@ -3,8 +3,11 @@ import test from 'node:test';
 import {
   DASHBOARD_MODULE_IDS,
   normalizeDashboardLayout,
+  parseDashboardLayoutCookie,
   parseDashboardLayout,
+  serializeDashboardLayoutCookie,
 } from '../../lib/dashboardPreferences.ts';
+import { dashboardLayoutCookieName } from '../../lib/dashboardPreferenceCookies.ts';
 
 test('dashboard layout keeps a deterministic allowlisted order', () => {
   const layout = normalizeDashboardLayout({
@@ -23,6 +26,18 @@ test('dashboard layout safely falls back for invalid JSON and future fields', ()
     parseDashboardLayout(JSON.stringify({ version: 99, moduleOrder: ['attention'], extra: true })),
     normalizeDashboardLayout({ moduleOrder: ['attention'] })
   );
+});
+
+test('dashboard layout cookies are isolated per account and round-trip locally', () => {
+  const layout = normalizeDashboardLayout({
+    moduleOrder: ['spending', 'summary'],
+    hiddenModules: ['assets'],
+  });
+  const cookie = serializeDashboardLayoutCookie(layout);
+
+  assert.notEqual(dashboardLayoutCookieName('user-1'), dashboardLayoutCookieName('user-2'));
+  assert.deepEqual(parseDashboardLayoutCookie(cookie), layout);
+  assert.deepEqual(parseDashboardLayoutCookie('%'), normalizeDashboardLayout(null));
 });
 
 test('the default homepage prioritizes money, the spending heatmap, and category totals', () => {

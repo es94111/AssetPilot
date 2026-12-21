@@ -119,6 +119,15 @@ jobs:
       - name: Unit and integration tests
         run: npm test
 
+      # docker-publish 在 main 上才會用到這兩支腳本；先在 PR 跑一次，
+      # 壞掉的 changelog 或語法錯誤不會等到發版中途才出現。
+      - name: Release scripts dry run
+        run: |
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md" node .github/scripts/release-notes.mjs
+          test -s "$RUNNER_TEMP/release-notes.md"
+          version="$(jq -er '.currentVersion | strings | select(length > 0)' changelog.json)"
+          node .github/scripts/server-only-release.mjs "$version" | grep -Ex 'true|false'
+
   e2e:
     name: E2E / a11y / visual
     needs: changes
@@ -284,7 +293,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           # 改動範圍沒算出結果時，所有 job 都會被跳過；這不能算通過。
-          jq -e '.changes.outputs | (.web // "") != "" and (.app // "") != "" and (.mobile // "") != ""' <<< "$NEEDS" >/dev/null || {
+          jq -e '.changes.outputs | all(.web, .app, .mobile, .pipeline; (. // "") != "")' <<< "$NEEDS" >/dev/null || {
             echo "::error::改動範圍沒有產出結果"
             exit 1
           }

@@ -163,7 +163,9 @@ function runPg(
   transactionId: string | null = null,
 ): PgQueryResult {
   // One buffer for the whole process: every call blocks until the worker has
-  // answered, so only one query is ever in flight. A fresh 64 MiB buffer per
+  // answered (Atomics.wait without a timeout), so only one query is ever in
+  // flight. Adding a timeout here would need a fresh buffer per call again, or
+  // a late answer could land in the next query's result. A fresh 64 MiB buffer per
   // query left gigabytes of shared memory waiting for GC, until fork() for a
   // child process failed with ENOMEM.
   const shared = (resultBuffer ??= new SharedArrayBuffer(8 + RESULT_BUFFER_BYTES));

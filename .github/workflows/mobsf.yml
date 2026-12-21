@@ -80,7 +80,7 @@ jobs:
         run: |
           docker run -d --name mobsf -p 127.0.0.1:8000:8000 \
             -e MOBSF_API_KEY="$MOBSF_API_KEY" \
-            opensecurity/mobile-security-framework-mobsf:v4.6.9
+            opensecurity/mobile-security-framework-mobsf:v4.6.9@sha256:14646df326970ba21558c3c67e0a4ab9e9d92f7938ecb7b1a780c8cc536e16b0
           echo "Waiting for MobSF to come up..."
           for i in $(seq 1 60); do
             if curl -sf -o /dev/null http://localhost:8000/; then

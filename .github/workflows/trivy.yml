@@ -1,8 +1,8 @@
 name: Trivy (container scan)
 
+# PR 的容器掃描已併入 ci.yml。這裡每週用 main 的最新程式碼重建、重掃一次，
+# 抓出程式碼沒改、但新公布的映像 CVE。
 on:
-  pull_request:
-    branches: [main, dev]
   schedule:
     # 每週一 03:00 UTC = 11:00 Asia/Taipei
     - cron: "0 3 * * 1"
@@ -11,15 +11,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   scan:
     name: Build & scan image
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build and verify the candidate
-        uses: ./.github/actions/verify-container
+    permissions:
+      contents: read
+    uses: ./.github/workflows/container-candidate.yml

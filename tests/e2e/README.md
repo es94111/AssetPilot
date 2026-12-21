@@ -77,7 +77,7 @@ Secure cookie，故 `context.addCookies()` 注入已登入 session 的作法不�
 
 ## CI
 
-`.github/workflows/e2e.yml` 會在 `push`（main/dev）與相關路徑變更的
-`pull_request` 時，以獨立的 PostgreSQL service container 執行整套測試；
-失敗時會上傳 Playwright HTML report 與（trace／影片等）test-results 作為
-artifact 方便除錯。
+`.github/workflows/ci.yml` 的「E2E / a11y / visual」job 會在 `push`（main/dev）
+與動到 Web 程式的每個 `pull_request` 時，以獨立的 PostgreSQL service container
+執行整套測試，結果併入 main 分支保護的必要檢查「CI 結果」；失敗時會上傳
+Playwright HTML report 與（trace／影片等）test-results 作為 artifact 方便除錯。

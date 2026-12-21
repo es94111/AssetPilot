@@ -13,7 +13,7 @@
 //   視為 potentially trustworthy origin，仍會正常設置／送出 Secure cookie，
 //   故可照常以 context.addCookies() 注入已登入 session。
 // - DATABASE_URL / JWT_SECRET 預設對齊 docker-compose.yml 的本機 Postgres，
-//   CI（.github/workflows/e2e.yml）會覆寫為獨立的測試資料庫。
+//   CI（.github/workflows/ci.yml）會覆寫為獨立的測試資料庫。
 import { defineConfig, devices } from '@playwright/test';
 
 process.env.DATABASE_URL ||= 'postgres://assetpilot:assetpilot@localhost:5432/assetpilot';

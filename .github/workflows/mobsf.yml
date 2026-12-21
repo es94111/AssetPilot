@@ -19,10 +19,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mobsf-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 與 ci.yml、mobile/ios/ci_scripts/ci_post_clone.sh（Xcode Cloud）保持同一版。
+  FLUTTER_VERSION: 3.47.9
+
 jobs:
   mobsf:
     name: Build & scan APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       # 固定的本機 API key（只在 job 內、對 localhost 的 MobSF 容器用，非機密）。
       MOBSF_API_KEY: ci-local-mobsf-key
@@ -42,6 +51,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - name: Build release APK with disposable signing key
         working-directory: mobile

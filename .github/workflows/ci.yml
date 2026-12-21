@@ -217,6 +217,7 @@ jobs:
             flutter: 3.47.9
             i18n: true
             enforce-lockfile: true
+            fatal-infos: true
           # 與 android-apk.yml、mobsf.yml 同一版：Android 專案（AGP 9.5.3）
           # 需要 Flutter 3.50 起的 gradle plugin loader。
           # pubspec.lock 是以 iOS 那一版產生；3.50.3 綁定的 SDK 套件版本不同
@@ -225,6 +226,10 @@ jobs:
             flutter: 3.50.3
             i18n: false
             enforce-lockfile: false
+            # 3.50 把 Material 拆成 material_ui 套件並標記舊匯入為 deprecated
+            # （info）；3.47.9 還沒有新套件，兩版並存期間無法遷移。warning 與
+            # error 仍然會讓這一版失敗。
+            fatal-infos: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -285,7 +290,14 @@ jobs:
 
       - name: Analyze
         working-directory: mobile
-        run: flutter analyze
+        env:
+          FATAL_INFOS: ${{ matrix.fatal-infos }}
+        run: |
+          if [[ "$FATAL_INFOS" == true ]]; then
+            flutter analyze
+          else
+            flutter analyze --no-fatal-infos
+          fi
 
       - name: Test
         working-directory: mobile

@@ -58,7 +58,22 @@ test('dashboard income category amounts open a month-filtered income list', asyn
     type: 'income', amount: 5000, date: `${month}-10`, note: 'E2E 分類收入', categoryId,
   });
 
+  // Income categories are hidden on the first-run layout; show them the same
+  // way the personalization dialog does (account-scoped device preference).
+  const current = await page.request.get('/api/user/settings/dashboard');
+  expect(current.ok()).toBeTruthy();
+  const { layout, updatedAt } = await current.json();
+  const saved = await page.request.put('/api/user/settings/dashboard', {
+    headers: { Origin: new URL(current.url()).origin },
+    data: {
+      layout: { ...layout, hiddenModules: layout.hiddenModules.filter((id: string) => id !== 'incomeRecent') },
+      expectedUpdatedAt: updatedAt,
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+
   await page.goto(`/dashboard?month=${month}`);
+  await expect(page.locator('[data-dashboard-module="incomeRecent"]')).toBeVisible();
   const category = page.getByRole('link', { name: /E2E 薪資分類/ });
   await expect(category).toBeVisible();
   await category.click();

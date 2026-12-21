@@ -6,7 +6,8 @@ name: CI
 #   改動範圍 ─┬─ Web：型別檢查＋單元／整合測試（真的 PostgreSQL）
 #             ├─ E2E：Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
 #             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試（同上）
-#             ├─ Flutter：analyze＋test＋shared i18n 產出同步
+#             ├─ Flutter：iOS 3.47.9／Android 3.50.3 各跑 analyze＋test；
+#             │           i18n 產出同步；Android 另建置 release APK
 #             └─ Workflow：actionlint＋zizmor
 #                         ↓
 #                      CI 結果
@@ -32,9 +33,6 @@ defaults:
     shell: bash
 
 env:
-  # 與 Xcode Cloud 的 mobile/ios/ci_scripts/ci_post_clone.sh
-  # （codex/assetpilot-xcode-cloud-* 分支）保持同一版。
-  FLUTTER_VERSION: 3.47.9
   NODE_VERSION: 24
 
 jobs:
@@ -205,11 +203,36 @@ jobs:
       assemble: ${{ needs.changes.outputs.pipeline == 'true' }}
 
   flutter:
-    name: Flutter 分析、測試與 i18n
+    name: Flutter (${{ matrix.platform }} ${{ matrix.flutter }})
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
+    # 兩個平台用不同的 Flutter 版本出貨，兩版都要過。
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 與 Xcode Cloud 的 mobile/ios/ci_scripts/ci_post_clone.sh
+          # （codex/assetpilot-xcode-cloud-* 分支）及 ios-build.yml 同一版。
+          - platform: iOS
+            flutter: 3.47.9
+            i18n: true
+            enforce-lockfile: true
+            fatal-infos: true
+          # 與 android-apk.yml、mobsf.yml 同一版：Android 專案（AGP 9.5.3）
+          # 需要 Flutter 3.50 起的 gradle plugin loader。
+          # pubspec.lock 是以 iOS 那一版產生；3.50.3 綁定的 SDK 套件版本不同
+          # （例如 test_api），所以和 android-apk.yml 一樣不強制 lockfile。
+          - platform: Android
+            flutter: 3.50.3
+            i18n: false
+            enforce-lockfile: false
+            # 3.50 把 Material／Cupertino 拆成 material_ui／cupertino_ui 套件，
+            # 舊匯入標記為 deprecated（info）。遷移要改 App 程式碼（37 個檔案），
+            # 另案處理；在那之前只放行這一類 info，其他 info、warning、error
+            # 仍然會讓這一版失敗。
+            fatal-infos: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,25 +240,44 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
+        if: matrix.i18n
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Java 21
+        if: matrix.platform == 'Android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
 
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ matrix.flutter }}
           cache: true
 
       - name: Install Flutter dependencies
         working-directory: mobile
-        run: flutter pub get --enforce-lockfile
+        env:
+          ENFORCE_LOCKFILE: ${{ matrix.enforce-lockfile }}
+        run: |
+          if [[ "$ENFORCE_LOCKFILE" == true ]]; then
+            flutter pub get --enforce-lockfile
+          else
+            flutter pub get
+          fi
 
+      # 產出檔以 iOS 那一版的 gen-l10n 為準，只檢查一次。
       - name: Regenerate shared i18n outputs
+        if: matrix.i18n
         run: npm run i18n:generate
 
       - name: Check generated output drift
+        if: matrix.i18n
         run: |
           git diff --exit-code -- \
             lib/i18n/dictionaries \
@@ -244,15 +286,40 @@ jobs:
             mobile/lib/generated
 
       - name: Check Flutter trKey references
+        if: matrix.i18n
         run: node .github/scripts/check-flutter-trkeys.mjs
 
       - name: Analyze
         working-directory: mobile
-        run: flutter analyze
+        env:
+          FATAL_INFOS: ${{ matrix.fatal-infos }}
+        run: |
+          if [[ "$FATAL_INFOS" == true ]]; then
+            flutter analyze
+          else
+            report="$RUNNER_TEMP/flutter-analyze.txt"
+            flutter analyze --no-fatal-infos | tee "$report"
+            # 只放行指向 material_ui／cupertino_ui 的 deprecated_member_use。
+            if grep -E '^\s*info • ' "$report" |
+              grep -vE "Use [^•]*package:(material_ui|cupertino_ui)/[^•]* • .* • deprecated_member_use\s*$"; then
+              echo "::error::上面這些 info 不屬於 Material／Cupertino 拆套件的 deprecation"
+              exit 1
+            fi
+          fi
 
       - name: Test
         working-directory: mobile
         run: flutter test
+
+      # 與發版相同的 release 建置（含 R8／資源壓縮）。沒有 key.properties 時
+      # build.gradle.kts 改用 debug 簽署，不需任何 secret。Gradle／AGP／Flutter
+      # 版本不合時在 PR 就擋下，不必等到 main 上的 MobSF 或發版時才發現。
+      - name: Build Android (release, debug-signed)
+        if: matrix.platform == 'Android'
+        working-directory: mobile
+        # 不加 --no-pub：前面的 flutter test 產生的 plugin registrant 含 dev
+        # 依賴（integration_test），release 建置要重新產生才會排除它們。
+        run: flutter build apk --release
 
   workflow-lint:
     name: Workflow lint
@@ -277,6 +344,9 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           # runner 內建 shellcheck，run: 腳本也一起檢查。
           "$RUNNER_TEMP/actionlint" -color
+
+      - name: Flutter versions match the release workflows
+        run: bash .github/scripts/check-flutter-versions.sh
 
       - name: zizmor
         run: pipx run "zizmor==${ZIZMOR_VERSION}" --offline --format=github .github

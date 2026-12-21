@@ -48,7 +48,7 @@ void main() {
         return legacy;
       },
     );
-    expect(imported.moduleOrder.take(3), ['categories', 'summary', 'recent']);
+    expect(imported.moduleOrder.take(3), ['summary', 'categories', 'recent']);
     expect(imported.hiddenModules, {'assets'});
     expect(legacyReads, 1);
 
@@ -79,8 +79,69 @@ void main() {
         },
       );
 
-      expect(layout.moduleOrder.take(2), ['assets', 'categories']);
+      expect(layout.moduleOrder.take(3), ['summary', 'assets', 'categories']);
       expect(layout.hiddenModules, {'recent'});
+    },
+  );
+
+  test(
+    'legacy incomeRecent is mapped to the recent module and stays hidden',
+    () {
+      final layout = HomeLayoutPreference.fromLegacyDashboardLayout({
+        'moduleOrder': ['assets', 'incomeRecent', 'spending'],
+        'hiddenModules': ['incomeRecent'],
+      });
+
+      expect(layout, isNotNull);
+      final mapped = layout!;
+      expect(mapped.moduleOrder.take(4), [
+        'summary',
+        'assets',
+        'recent',
+        'categories',
+      ]);
+      expect(mapped.hiddenModules, {'recent'});
+    },
+  );
+
+  test(
+    'unknown account never reads or writes shared anonymous preferences',
+    () async {
+      const anonymousHomeKey = 'assetpilot.home-layout.v1.anonymous';
+      const anonymousNavigationKey =
+          'assetpilot.primary-navigation.v1.anonymous';
+      final previousLayout = jsonEncode({
+        'moduleOrder': ['assets'],
+        'hiddenModules': ['summary'],
+      });
+      final previousNavigation = jsonEncode(['accounts', 'reports']);
+      SharedPreferences.setMockInitialValues({
+        anonymousHomeKey: previousLayout,
+        anonymousNavigationKey: previousNavigation,
+      });
+
+      const store = HomePreferenceStore();
+      var legacyReads = 0;
+      final layout = await store.loadHomeLayout(
+        userId: '',
+        loadLegacyLayout: () async {
+          legacyReads++;
+          return {
+            'moduleOrder': ['spending'],
+            'hiddenModules': [],
+          };
+        },
+      );
+      final navigation = await store.loadNavigation(userId: '');
+      await store.saveHomeLayout(layout, userId: '');
+      await store.saveNavigation(navigation, userId: '');
+
+      final preferences = await SharedPreferences.getInstance();
+      expect(layout, HomeLayoutPreference.defaults());
+      expect(navigation, MobileNavigationPreference.defaults());
+      expect(legacyReads, 0);
+      expect(preferences.getString(anonymousHomeKey), previousLayout);
+      expect(preferences.getString(anonymousNavigationKey), previousNavigation);
     },
   );
 
@@ -103,6 +164,15 @@ void main() {
       preference.destinationIds.every(mobileNavigationIds.contains),
       isTrue,
     );
+  });
+
+  test('default navigation retains the existing stock destination', () {
+    expect(MobileNavigationPreference.defaults().destinationIds, [
+      'home',
+      'transactions',
+      'stocks',
+      'budget',
+    ]);
   });
 
   test('preferences survive a new store instance on this device', () async {

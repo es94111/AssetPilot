@@ -92,6 +92,24 @@ test('missing or invalid local dashboard cookie falls back to a valid legacy pre
   );
 });
 
+test('legacy dashboard preference keeps the amount summary first and maps hidden incomeRecent to recent', () => {
+  const legacy = {
+    moduleOrder: ['assets', 'incomeRecent', 'spending'],
+    hiddenModules: ['incomeRecent'],
+  };
+
+  const layout = resolveDashboardLayoutPreference(undefined, JSON.stringify(legacy));
+
+  assert.deepEqual(layout.moduleOrder.slice(0, 4), [
+    'summary',
+    'assets',
+    'incomeRecent',
+    'recent',
+  ]);
+  assert(layout.hiddenModules.includes('incomeRecent'));
+  assert(layout.hiddenModules.includes('recent'));
+});
+
 test('the default homepage prioritizes money, the spending heatmap, and category totals', () => {
   const layout = normalizeDashboardLayout(null);
 

@@ -15,6 +15,15 @@ test('primary navigation allows four distinct known destinations in saved order'
   );
 });
 
+test('default primary navigation retains the existing stock entry', () => {
+  assert.deepEqual(DEFAULT_PRIMARY_NAV_IDS, [
+    'home',
+    'transactions',
+    'stocks',
+    'budget',
+  ]);
+});
+
 test('primary navigation rejects duplicates and unknown destinations, then fills defaults', () => {
   const result = normalizePrimaryNavIds(['accounts', 'future', 'accounts', 'reports']);
 

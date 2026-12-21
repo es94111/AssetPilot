@@ -14,8 +14,8 @@ export type PrimaryNavId = (typeof PRIMARY_NAV_IDS)[number];
 export const DEFAULT_PRIMARY_NAV_IDS: PrimaryNavId[] = [
   'home',
   'transactions',
+  'stocks',
   'budget',
-  'accounts',
 ];
 
 export function primaryNavigationStorageKey(userId: string): string {

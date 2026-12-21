@@ -252,6 +252,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   Future<void> _editNavigationPreference() async {
+    if (_preferenceUserId.trim().isEmpty) return;
     final navigation = await showDialog<MobileNavigationPreference>(
       context: context,
       builder: (_) => _MobileNavigationEditor(initial: _navigation),
@@ -298,9 +299,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       onLedgerChanged: () => _reloadAll(keepDestination: 'transactions'),
     ),
     'stocks' => StocksScreen(key: ValueKey('stocks-$_homeEpoch')),
-    'budget' => const BudgetsScreen(),
-    'accounts' => const AccountsScreen(),
-    'reports' => ReportsScreen(),
+    'budget' => BudgetsScreen(key: ValueKey('budget-$_homeEpoch')),
+    'accounts' => AccountsScreen(key: ValueKey('accounts-$_homeEpoch')),
+    'reports' => ReportsScreen(key: ValueKey('reports-$_homeEpoch')),
     _ => MoreScreen(
       key: ValueKey('more-$_homeEpoch'),
       onLoggedOut: widget.onLoggedOut,

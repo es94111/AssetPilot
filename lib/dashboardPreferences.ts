@@ -70,6 +70,11 @@ export function parseDashboardLayout(raw: unknown): DashboardLayoutPreference {
 }
 
 function parseDashboardLayoutOrNull(raw: unknown): DashboardLayoutPreference | null {
+  const value = parseDashboardLayoutObjectOrNull(raw);
+  return value ? normalizeDashboardLayout(value) : null;
+}
+
+function parseDashboardLayoutObjectOrNull(raw: unknown): Record<string, unknown> | null {
   let value = raw;
   if (typeof raw === 'string') {
     if (!raw.trim()) return null;
@@ -80,7 +85,7 @@ function parseDashboardLayoutOrNull(raw: unknown): DashboardLayoutPreference | n
     }
   }
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  return normalizeDashboardLayout(value);
+  return value as Record<string, unknown>;
 }
 
 export function parseDashboardLayoutCookieOrNull(raw: unknown): DashboardLayoutPreference | null {
@@ -125,6 +130,40 @@ export function resolveDashboardLayoutPreference(
   localCookieValue: unknown,
   legacyDatabaseValue: unknown,
 ): DashboardLayoutPreference {
-  return parseDashboardLayoutCookieOrNull(localCookieValue)
-    ?? parseDashboardLayout(legacyDatabaseValue);
+  const local = parseDashboardLayoutCookieOrNull(localCookieValue);
+  if (local) return local;
+
+  const legacyValue = parseDashboardLayoutObjectOrNull(legacyDatabaseValue);
+  if (!legacyValue) return normalizeDashboardLayout(null);
+
+  const legacy = normalizeDashboardLayout(legacyValue);
+  const requestedOrder = Array.isArray(legacyValue.moduleOrder)
+    ? legacyValue.moduleOrder.filter((id): id is DashboardModuleId =>
+      typeof id === 'string' && moduleIdSet.has(id),
+    )
+    : [];
+  const uniqueRequestedOrder = [...new Set(requestedOrder)];
+  const hasCurrentModuleOrder = uniqueRequestedOrder.some(id =>
+    id === 'summary' || id === 'heatmap' || id === 'recent',
+  );
+  if (hasCurrentModuleOrder) return legacy;
+
+  const moduleOrder = [
+    'summary' as const,
+    ...uniqueRequestedOrder.flatMap(id => id === 'incomeRecent'
+      ? ['incomeRecent' as const, 'recent' as const]
+      : [id]),
+  ];
+  const orderedModuleIds = [...new Set(moduleOrder)];
+  const hiddenModules = new Set(legacy.hiddenModules);
+  if (hiddenModules.has('incomeRecent')) hiddenModules.add('recent');
+
+  return {
+    version: 3,
+    moduleOrder: [
+      ...orderedModuleIds,
+      ...DASHBOARD_MODULE_IDS.filter(id => !orderedModuleIds.includes(id)),
+    ],
+    hiddenModules: [...hiddenModules],
+  };
 }

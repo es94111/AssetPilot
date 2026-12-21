@@ -64,6 +64,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _editHome() async {
+    if (widget.preferenceUserId.trim().isEmpty) return;
     final layout = await showDialog<HomeLayoutPreference>(
       context: context,
       builder: (_) => _HomeLayoutEditor(initial: _homeLayout),
@@ -297,7 +298,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           IconButton(
             tooltip: trKey('dashboardPersonalizeTrigger'),
-            onPressed: _editHome,
+            onPressed: widget.preferenceUserId.trim().isEmpty
+                ? null
+                : _editHome,
             icon: const Icon(Icons.dashboard_customize_outlined),
           ),
           if (canRecord && inToolbar)
@@ -723,9 +726,8 @@ class _MonthlyExpenseHeatmapState extends State<_MonthlyExpenseHeatmap> {
                       'date': _previewedDate!,
                       'amount': twd(daily[_previewedDate] ?? 0),
                     }),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
               ),

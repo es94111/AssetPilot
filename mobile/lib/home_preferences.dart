@@ -24,13 +24,14 @@ const List<String> mobileNavigationIds = [
 const List<String> defaultMobileNavigationIds = [
   'home',
   'transactions',
+  'stocks',
   'budget',
-  'accounts',
 ];
 
-String _preferenceKey(String key, String userId) {
+String? _preferenceKey(String key, String userId) {
   final normalizedId = userId.trim();
-  return '$key.${Uri.encodeComponent(normalizedId.isEmpty ? 'anonymous' : normalizedId)}';
+  if (normalizedId.isEmpty) return null;
+  return '$key.${Uri.encodeComponent(normalizedId)}';
 }
 
 class HomePreferenceStore {
@@ -39,10 +40,10 @@ class HomePreferenceStore {
   Future<HomeLayoutPreference?> loadSavedHomeLayout({
     String userId = '',
   }) async {
+    final key = _preferenceKey('assetpilot.home-layout.v1', userId);
+    if (key == null) return null;
     final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(
-      _preferenceKey('assetpilot.home-layout.v1', userId),
-    );
+    final raw = preferences.getString(key);
     if (raw == null) return null;
     try {
       final decoded = jsonDecode(raw);
@@ -61,6 +62,9 @@ class HomePreferenceStore {
     String userId = '',
     Future<dynamic> Function()? loadLegacyLayout,
   }) async {
+    if (_preferenceKey('assetpilot.home-layout.v1', userId) == null) {
+      return HomeLayoutPreference.defaults();
+    }
     final saved = await loadSavedHomeLayout(userId: userId);
     if (saved != null) return saved;
     if (loadLegacyLayout != null) {
@@ -80,20 +84,19 @@ class HomePreferenceStore {
     HomeLayoutPreference preference, {
     String userId = '',
   }) async {
+    final key = _preferenceKey('assetpilot.home-layout.v1', userId);
+    if (key == null) return;
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(
-      _preferenceKey('assetpilot.home-layout.v1', userId),
-      jsonEncode(preference.toJson()),
-    );
+    await preferences.setString(key, jsonEncode(preference.toJson()));
   }
 
   Future<MobileNavigationPreference> loadNavigation({
     String userId = '',
   }) async {
+    final key = _preferenceKey('assetpilot.primary-navigation.v1', userId);
+    if (key == null) return MobileNavigationPreference.defaults();
     final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(
-      _preferenceKey('assetpilot.primary-navigation.v1', userId),
-    );
+    final raw = preferences.getString(key);
     if (raw == null) return MobileNavigationPreference.defaults();
     try {
       return MobileNavigationPreference.fromJson(jsonDecode(raw));
@@ -106,11 +109,10 @@ class HomePreferenceStore {
     MobileNavigationPreference preference, {
     String userId = '',
   }) async {
+    final key = _preferenceKey('assetpilot.primary-navigation.v1', userId);
+    if (key == null) return;
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(
-      _preferenceKey('assetpilot.primary-navigation.v1', userId),
-      jsonEncode(preference.destinationIds),
-    );
+    await preferences.setString(key, jsonEncode(preference.destinationIds));
   }
 }
 
@@ -175,12 +177,25 @@ class HomeLayoutPreference {
     }
     List<String> mapIds(dynamic value) => (value as List)
         .whereType<String>()
-        .map((id) => id == 'spending' ? 'categories' : id)
+        .map(
+          (id) => switch (id) {
+            'spending' => 'categories',
+            'incomeRecent' => 'recent',
+            _ => id,
+          },
+        )
         .toList();
-    return HomeLayoutPreference.fromJson({
+    final mapped = HomeLayoutPreference.fromJson({
       'moduleOrder': mapIds(json['moduleOrder']),
       'hiddenModules': mapIds(json['hiddenModules']),
     });
+    return HomeLayoutPreference(
+      moduleOrder: [
+        'summary',
+        ...mapped.moduleOrder.where((id) => id != 'summary'),
+      ],
+      hiddenModules: mapped.hiddenModules,
+    );
   }
 
   Map<String, dynamic> toJson() => {

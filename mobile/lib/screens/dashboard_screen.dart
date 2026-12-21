@@ -202,6 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         builder: (_) => TransactionsScreen(
           initialCashFlow: (month: _month, type: CashFlowType.expense),
           initialCategoryId: categoryId,
+          categorySourceReport: true,
           onTransactionsChanged: widget.onTransactionsChanged ?? _reload,
         ),
       ),

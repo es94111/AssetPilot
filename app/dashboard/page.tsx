@@ -42,7 +42,7 @@ import { getTranslator } from '@/lib/i18n/getDictionary';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatLedgerAmount as fmtMoney, formatLedgerEntry } from '@/lib/formatLedgerAmount';
 import { dashboardLayoutCookieName } from '@/lib/dashboardPreferenceCookies';
-import { readDashboardLayoutPreference } from '@/lib/readDashboardLayoutPreference';
+import { readDashboardLayoutPreferenceState } from '@/lib/readDashboardLayoutPreference';
 import { requireServerAuth } from '@/lib/serverAuth';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';
@@ -79,7 +79,10 @@ function transactionHref(yearMonth: string, filter: { type?: 'income' | 'expense
   const { from, to } = dashboardMonthRange(yearMonth);
   const params = new URLSearchParams({ dateFrom: from, dateTo: to, includedInStats: '1' });
   if (filter.type) params.set('type', filter.type);
-  if (filter.categoryId) params.set('categoryId', filter.categoryId);
+  if (filter.categoryId) {
+    params.set('categoryId', filter.categoryId);
+    if (filter.type === 'expense') params.set('categorySource', 'report');
+  }
   return `/finance/transactions?${params}`;
 }
 
@@ -132,10 +135,11 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
   const t = getTranslator();
   const data = await getDashboardData(user, searchParams.month);
   const cookieStore = await cookies();
-  const layout = readDashboardLayoutPreference(
+  const preference = readDashboardLayoutPreferenceState(
     user.id,
     cookieStore.get(dashboardLayoutCookieName(user.id))?.value,
   );
+  const layout = preference.layout;
   const reportsHref = `/finance/reports?${new URLSearchParams({ period: 'custom', ...dashboardMonthRange(data.yearMonth) })}`;
 
   const expenseRows = Array.isArray(data.catBreakdown) ? data.catBreakdown : [];
@@ -665,7 +669,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ mon
             <h1>{t('dashboard.title')}</h1>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            <DashboardPersonalization initialLayout={layout} />
+            <DashboardPersonalization initialLayout={layout} initialUpdatedAt={preference.updatedAt} />
             <DashboardRecordLink />
           </div>
           <div className="dashboard-period"><DashboardFilters selectedMonth={data.yearMonth} thisMonth={data.cashOutlook.today.slice(0, 7)} /></div>

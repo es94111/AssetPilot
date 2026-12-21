@@ -25,6 +25,7 @@ class TransactionsScreen extends StatefulWidget {
   final DateTime? initialDateFrom;
   final DateTime? initialDateTo;
   final String? initialCategoryId;
+  final bool categorySourceReport;
   final VoidCallback? onLedgerChanged;
   final VoidCallback? onTransactionsChanged;
   final int transactionsRevision;
@@ -35,6 +36,7 @@ class TransactionsScreen extends StatefulWidget {
     this.initialDateFrom,
     this.initialDateTo,
     this.initialCategoryId,
+    this.categorySourceReport = false,
     this.onLedgerChanged,
     this.onTransactionsChanged,
     this.transactionsRevision = 0,
@@ -160,6 +162,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       dateTo: _dateTo != null ? _ymd(_dateTo!) : null,
       accountId: _filterAccountId,
       categoryId: _filterCategoryId,
+      categorySource: widget.categorySourceReport ? 'report' : null,
       keyword: _keyword,
       includedInStats: _includedInStats,
       includeLinkedInvoice: true,

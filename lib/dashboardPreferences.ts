@@ -21,14 +21,23 @@ export interface DashboardLayoutPreference {
   hiddenModules: DashboardModuleId[];
 }
 
+export interface DashboardLayoutPreferenceState {
+  layout: DashboardLayoutPreference;
+  updatedAt: number;
+}
+
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayoutPreference = {
   version: 3,
   moduleOrder: [...DASHBOARD_MODULE_IDS],
   hiddenModules: [],
 };
 
-export function serializeDashboardLayoutCookie(value: unknown): string {
-  return encodeURIComponent(JSON.stringify(normalizeDashboardLayout(value)));
+export function serializeDashboardLayoutCookie(value: unknown, updatedAt = 0): string {
+  const timestamp = Number(updatedAt);
+  return encodeURIComponent(JSON.stringify({
+    layout: normalizeDashboardLayout(value),
+    updatedAt: Number.isFinite(timestamp) && timestamp >= 0 ? timestamp : 0,
+  }));
 }
 
 const moduleIdSet = new Set<string>(DASHBOARD_MODULE_IDS);
@@ -75,9 +84,34 @@ function parseDashboardLayoutOrNull(raw: unknown): DashboardLayoutPreference | n
 }
 
 export function parseDashboardLayoutCookieOrNull(raw: unknown): DashboardLayoutPreference | null {
+  return parseDashboardLayoutCookieStateOrNull(raw)?.layout ?? null;
+}
+
+export function parseDashboardLayoutCookieStateOrNull(
+  raw: unknown,
+): DashboardLayoutPreferenceState | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
   try {
-    return parseDashboardLayoutOrNull(decodeURIComponent(raw));
+    const decoded = decodeURIComponent(raw);
+    let value: unknown;
+    try {
+      value = JSON.parse(decoded);
+    } catch {
+      return null;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+
+    const candidate = value as { layout?: unknown; updatedAt?: unknown };
+    if (Object.prototype.hasOwnProperty.call(candidate, 'layout')) {
+      const layout = parseDashboardLayoutOrNull(candidate.layout);
+      const updatedAt = Number(candidate.updatedAt);
+      if (!layout || !Number.isFinite(updatedAt) || updatedAt < 0) return null;
+      return { layout, updatedAt };
+    }
+
+    // Accept layout-only cookies written by the earlier local preference format.
+    const layout = parseDashboardLayoutOrNull(value);
+    return layout ? { layout, updatedAt: 0 } : null;
   } catch {
     return null;
   }

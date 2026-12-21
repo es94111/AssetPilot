@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../../lib/apiHelpers';
 import { dashboardLayoutCookieName } from '../../../../../lib/dashboardPreferenceCookies';
-import { readDashboardLayoutPreference } from '../../../../../lib/readDashboardLayoutPreference';
+import { readDashboardLayoutPreferenceState } from '../../../../../lib/readDashboardLayoutPreference';
 import {
   normalizeDashboardLayout,
   serializeDashboardLayoutCookie,
@@ -11,12 +11,12 @@ export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
   if (auth instanceof NextResponse) return auth;
 
-  const layout = readDashboardLayoutPreference(
+  const preference = readDashboardLayoutPreferenceState(
     auth.userId,
     request.cookies.get(dashboardLayoutCookieName(auth.userId))?.value,
   );
   return NextResponse.json(
-    { layout },
+    preference,
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
 }
@@ -34,13 +34,37 @@ export async function PUT(request: NextRequest) {
   }
 
   const layout = normalizeDashboardLayout(body.layout);
+  const expected = body.expectedUpdatedAt ?? body.expected_updated_at;
+  if (!Number.isFinite(Number(expected)) || Number(expected) < 0) {
+    return NextResponse.json(
+      { error: 'ValidationError', field: 'expectedUpdatedAt', message: 'Dashboard version is required' },
+      { status: 400, headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
+  const preference = readDashboardLayoutPreferenceState(
+    auth.userId,
+    request.cookies.get(dashboardLayoutCookieName(auth.userId))?.value,
+  );
+  if (Number(expected) !== preference.updatedAt) {
+    return NextResponse.json(
+      {
+        error: 'OptimisticLockConflict',
+        serverUpdatedAt: preference.updatedAt,
+        message: 'This dashboard changed after you opened it. Refresh and try again.',
+      },
+      { status: 409, headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
+  const updatedAt = Math.max(Date.now(), Number(expected) + 1);
   const response = NextResponse.json(
-    { layout },
+    { layout, updatedAt },
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
   response.cookies.set(
     dashboardLayoutCookieName(auth.userId),
-    serializeDashboardLayoutCookie(layout),
+    serializeDashboardLayoutCookie(layout, updatedAt),
     {
       httpOnly: true,
       sameSite: 'lax',

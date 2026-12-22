@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { coverage, operations } from './coverage.mjs';
-import { requestsFor, scenarios, suites } from './scenarios.mjs';
+import { requestsFor, runsFor, scenarios, suites } from './scenarios.mjs';
 
 test('count the actual API operations and require four cases for every write', () => {
   const missing = coverage([]);
@@ -97,6 +97,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
   if (suite === 'recognition') known.add('revision');
+  if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
@@ -127,6 +128,16 @@ test('public API viewer must authenticate by token and fail specifically on the 
   ]) assert.throws(() => coverage([{ ...viewer, ...patch }]), /read-only member/);
 });
 
+test('setup partitions the empty and initialized instances without dropping a write', () => {
+  const [empty, initialized] = runsFor('setup');
+  assert.deepEqual([...empty, ...initialized], suites.get('setup'));
+  assert.equal(empty.length, 6);
+  assert.equal(initialized.length, 2);
+  assert.ok(initialized.every((c) => c.kind === 'viewer' && c.expectStatus === 404));
+  assert.ok(empty.every((c) => !c.headers.Cookie));
+  assert.equal(requestsFor(initialized)[1].path, '/api/account/passkey/challenge');
+});
+
 test('each Passkey ceremony uses a fresh challenge and its own member', () => {
   const cases = suites.get('passkeys');
   const requests = requestsFor(cases);
@@ -146,7 +157,7 @@ test('each dual-format export checks CSV and Excel cells without double counting
   const books = expanded.filter((c) => c.sheet === 'xlsx');
   assert.equal(books.length, 5);
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
-  assert.equal(challenges.length, 5);
+  assert.equal(challenges.length, 6);
   assert.equal(expanded.length, scenarios.length + books.length + challenges.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);

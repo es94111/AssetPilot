@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { coverage } from './coverage.mjs';
-import { requestsFor, scenarios, suites } from './scenarios.mjs';
+import { requestsFor, runsFor, scenarios, suites } from './scenarios.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const only = process.argv.slice(2).find((arg) => arg.startsWith('--only='))?.slice(7);
@@ -26,11 +26,13 @@ if (!existsSync(join(root, 'build/BUILD_ID'))) throw new Error('Run npm run buil
 
 const image = 'postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73';
 for (const name of only ? [only] : suites.keys()) {
-  console.log('Comparing suite', name, requestsFor(suites.get(name)).length, 'requests per station');
-  await runSuite(name);
+  for (const [index, cases] of runsFor(name).entries()) {
+    console.log('Comparing suite', name + (index ? '-initialized' : ''), requestsFor(cases).length, 'requests per station');
+    await runSuite(name, index);
+  }
 }
 
-async function runSuite(name) {
+async function runSuite(name, index) {
   const tmp = mkdtempSync(join(tmpdir(), 'assetpilot-parity-'));
   const password = randomBytes(24).toString('hex');
   const docker = (...args) => execFileSync('docker', args, {
@@ -57,7 +59,7 @@ async function runSuite(name) {
     ], {
       cwd: root, stdio: 'inherit',
       env: {
-        PARITY_SUITE: name, PATH: process.env.PATH, HOME: tmp, ENV_PATH: join(tmp, '.env'),
+        PARITY_SUITE: name, PARITY_RUN: String(index), PATH: process.env.PATH, HOME: tmp, ENV_PATH: join(tmp, '.env'),
         NEXT_TELEMETRY_DISABLED: '1', PARITY_PG_PORT: port, PARITY_PG_PASSWORD: password,
         ASSETPILOT_GO_JOBS: 'invoice-match,recurring,stock-recurring,stock-price,webhook,reports,restic,push,keyring,audit-prune',
       },

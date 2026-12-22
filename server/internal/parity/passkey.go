@@ -21,8 +21,12 @@ type testDevice struct {
 func (s *Side) passkeyRequest(c Case) ([]byte, error) {
 	role := c.Passkey
 	bad := errors.New("本機 Passkey 測試缺少有效的成員、來源或挑戰")
+	setup := c.Path == "/api/setup/passkey/register"
 	recovery := c.Path == "/api/auth/recovery/complete"
 	cookie := "authToken={{" + role + "Token}}"
+	if setup && role == "owner" {
+		cookie = ""
+	}
 	if recovery {
 		cookie += "; recoveryToken={{" + role + "Recovery}}"
 	}
@@ -36,7 +40,7 @@ func (s *Side) passkeyRequest(c Case) ([]byte, error) {
 	}
 	delete(s.vars, role+"ChallengeKey")
 	delete(s.vars, role+"Challenge")
-	register := recovery || c.Path == "/api/account/passkey/register"
+	register := setup || recovery || c.Path == "/api/account/passkey/register"
 	if !register && c.Path != "/api/auth/passkey/login" {
 		return nil, bad
 	}
@@ -104,5 +108,14 @@ func (s *Side) passkeyRequest(c Case) ([]byte, error) {
 		response["signature"] = encode(signature)
 		response["userHandle"] = encode([]byte(role))
 	}
-	return json.Marshal(map[string]any{"challengeKey": key, field: map[string]any{"id": dev.id, "type": "public-key", "response": response}})
+	body := map[string]any{"challengeKey": key, field: map[string]any{"id": dev.id, "type": "public-key", "response": response}}
+	if setup {
+		if s.Inputs["setupToken"] == "" {
+			return nil, bad
+		}
+		body["token"] = s.Inputs["setupToken"]
+		body["email"] = "first@example.test"
+		body["displayName"] = "初始測試"
+	}
+	return json.Marshal(body)
 }

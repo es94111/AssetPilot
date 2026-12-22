@@ -1,3 +1,4 @@
+import { setup } from './setup.mjs';
 import { recovery } from './recovery.mjs';
 import { passkeys, withChallenge } from './passkeys.mjs';
 import { recognition } from './recognition.mjs';
@@ -212,8 +213,16 @@ const devices = [];
 passkeys(devices);
 const recoveries = [];
 recovery(recoveries, addGroup.bind(null, recoveries));
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices], ['recovery', recoveries]]);
+const initial = [];
+setup(initial);
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices], ['recovery', recoveries], ['setup', initial]]);
 export const scenarios = [...suites.values()].flat();
+
+export function runsFor(name) {
+  const cases = suites.get(name);
+  if (name !== 'setup') return [cases];
+  return [cases.filter((c) => c.kind !== 'viewer'), cases.filter((c) => c.kind === 'viewer')];
+}
 
 export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {

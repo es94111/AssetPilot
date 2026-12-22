@@ -13,9 +13,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { matches, operations } from './coverage.mjs';
-import { requestsFor, suites } from './scenarios.mjs';
+import { requestsFor, runsFor } from './scenarios.mjs';
 
-const scenarios = suites.get(process.env.PARITY_SUITE);
+const scenarios = runsFor(process.env.PARITY_SUITE)[Number(process.env.PARITY_RUN)];
+const setupToken = process.env.PARITY_SUITE === 'setup' ? randomBytes(32).toString('hex') : '';
+const empty = setupToken && process.env.PARITY_RUN === '0';
 if (!scenarios?.length) throw new Error('Select a non-empty parity suite');
 
 const { PARITY_PG_PORT: port, PARITY_PG_PASSWORD: password, HOME: home } = process.env;
@@ -40,6 +42,8 @@ async function seed() {
     const { createAccount } = await import('../../../lib/accountWriteCore.ts');
     initializeKeyring();
     const inputs = {};
+    if (setupToken) inputs.setupToken = setupToken;
+    if (empty) return inputs;
     if (process.env.PARITY_SUITE === 'storage') inputs.backupPhrase = randomBytes(32).toString('hex');
     const phone = process.env.PARITY_SUITE === 'recognition';
     if (phone) await seedRecognition(inputs);
@@ -169,8 +173,9 @@ async function start(database) {
         ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
       } : {}),
       ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
-      ...(['oauth', 'identity', 'storage', 'passkeys', 'recovery'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
-      ...(['passkeys', 'recovery'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+      ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
+      ...(['oauth', 'identity', 'storage', 'passkeys', 'recovery', 'setup'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(['passkeys', 'recovery', 'setup'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
@@ -225,6 +230,15 @@ async function checkViewer(database) {
         WHERE action IN ('download_backup','restore_backup') AND result='success'`);
       assert.deepEqual(audit.rows, [{ action: 'restore_backup' }]);
       console.log(database, 'backup restored and Restic job still queued');
+    }
+    if (setupToken) {
+      const admins = await db.query('SELECT email FROM users WHERE is_admin = 1');
+      assert.deepEqual(admins.rows, [{ email: empty ? 'first@example.test' : 'admin@example.test' }]);
+      const first = await db.query('SELECT completed_at > 0 AS closed, consumed_at > 0 AS consumed FROM system_bootstrap');
+      assert.deepEqual(first.rows, [{ closed: true, consumed: Boolean(empty) }]);
+      const keys = await db.query('SELECT user_id FROM passkey_credentials');
+      assert.equal(keys.rowCount, empty ? 1 : 0);
+      console.log(database, empty ? 'initial setup completed' : 'viewer cannot repeat setup');
     }
     if (process.env.PARITY_SUITE === 'recovery') {
       for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {

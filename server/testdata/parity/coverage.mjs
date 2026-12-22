@@ -46,7 +46,7 @@ export function coverage(cases) {
     if (c.kind === 'success' && c.expectStatus >= 400 && !methodDisabled && c.expectStatus !== 410 && c.expectStatus !== 501) {
       throw new Error(key + ': success cannot be an ordinary error');
     }
-    const ceremony = ['registerPasskey', 'passkeyLogin', 'completeRecovery'].includes(c.operation) && ['viewer', 'success'].includes(c.kind);
+    const ceremony = ['registerPasskey', 'passkeyLogin', 'completeRecovery', 'createSetupPasskeyRegister'].includes(c.operation) && ['viewer', 'success'].includes(c.kind);
     if (c.passkey !== (ceremony ? (c.kind === 'viewer' ? 'viewer' : 'owner') : undefined)) throw new Error(key + ': wrong passkey member');
     if ([c.raw, c.form, c.body, c.replay, c.passkey].filter((v) => v !== undefined).length > 1) throw new Error(key + ': multiple request bodies');
     if (c.replay !== undefined) {

@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -25,7 +26,7 @@ type suite struct {
 	Cases       []parity.Case     `json:"cases"`
 }
 
-func run(r io.Reader) error {
+func run(r io.Reader, spec []byte) error {
 	var s suite
 	if err := json.UnmarshalRead(r, &s, json.RejectUnknownMembers(true)); err != nil {
 		return fmt.Errorf("讀取測試劇本失敗，請檢查 JSON 格式和欄位名稱")
@@ -52,6 +53,12 @@ func run(r io.Reader) error {
 	left, right := side(s.Left, s.LeftInputs), side(s.Right, s.RightInputs)
 	defer left.HTTP.CloseIdleConnections()
 	defer right.HTTP.CloseIdleConnections()
+	check, err := newContract(spec)
+	if err != nil {
+		return err
+	}
+	defer check.validator.Release()
+	left.Inspect, right.Inspect = check.inspect("A"), check.inspect("B")
 	diffs, err := parity.Run(left, right, s.Cases)
 	if err != nil {
 		return err
@@ -75,13 +82,24 @@ func run(r io.Reader) error {
 			return fmt.Errorf("無法傳送測試比對摘要")
 		}
 	}
-	fmt.Printf("%d requests per side, expected statuses matched, no HTTP differences\n", len(s.Cases))
+	if err := check.result(2 * len(s.Cases)); err != nil {
+		return err
+	}
+	fmt.Printf("%d requests per side, expected statuses matched, no HTTP differences, %d OpenAPI responses validated\n", len(s.Cases), check.total)
 	return nil
 }
 
 func main() {
-	if err := run(os.Stdin); err != nil {
+	spec, err := os.ReadFile("asset_openapi.yaml")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "請從專案根目錄執行，需讀取 asset_openapi.yaml")
+		os.Exit(1)
+	}
+	if err := run(os.Stdin, spec); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if errors.Is(err, errContract) {
+			os.Exit(3)
+		}
 		os.Exit(1)
 	}
 }

@@ -38,6 +38,8 @@ type Case struct {
 }
 
 type Side struct {
+	// Inspect the unmodified HTTP response before decoding files, masking fields or comparing sides.
+	Inspect  func(name string, req *http.Request, res *http.Response, body []byte)
 	Receipts []Receipt
 	Inputs   map[string]string // 測試環境提供的變數，不從回應中取代
 	Base     string
@@ -149,6 +151,9 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	if err != nil {
 		return result{}, err
+	}
+	if s.Inspect != nil {
+		s.Inspect(c.Name, req, res, b)
 	}
 	if c.ExpectStatus != 0 && res.StatusCode != c.ExpectStatus {
 		return result{}, fmt.Errorf("%s：預期 %d，收到 %d", c.Name, c.ExpectStatus, res.StatusCode)

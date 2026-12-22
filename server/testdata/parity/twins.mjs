@@ -313,7 +313,10 @@ try {
     rightInputs: { photoRoot: join(home, 'parity_b_test', 'photos') },
   }));
   const [[status], output] = await Promise.all([stopped, fingerprints]);
-  assert.equal(status, 0, 'HTTP comparison failed');
+  // Exit 3 means HTTP parity passed but the responses violated OpenAPI.
+  // Preserve the failure while collecting the database and remaining suite results.
+  if (status === 3) process.exitCode = 2;
+  else assert.equal(status, 0, 'HTTP comparison failed');
   if (process.env.PARITY_SUITE === 'storage') {
     const dir = join(home, 'backups');
     const snapshots = readdirSync(dir);

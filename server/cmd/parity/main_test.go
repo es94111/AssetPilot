@@ -19,7 +19,7 @@ func TestRejectUnsafeTargetAndIncompleteSuite(t *testing.T) {
 		`{"left":9999,"right":8888,"cases":[` + strings.Replace(valid, "/api/health", "//host", 1) + `]}`,
 		`{"left":9999,"right":8888,"cases":[` + strings.Replace(valid, "expectStatus", "status", 1) + `]}`,
 	} {
-		if err := run(strings.NewReader(data)); err == nil || strings.Contains(err.Error(), "dial tcp") {
+		if err := run(strings.NewReader(data), []byte(testSpec)); err == nil || strings.Contains(err.Error(), "dial tcp") {
 			t.Errorf("should stop before sending: %v", err)
 		}
 	}
@@ -39,12 +39,79 @@ func TestCompareRedirectWithoutFollowingOrPrintingCredentials(t *testing.T) {
 	}
 	left := server("/one?code=private")
 	compare := func(right int) error {
-		return run(strings.NewReader(fmt.Sprintf(`{"left":%d,"right":%d,"cases":[{"name":"test","method":"GET","path":"/api/test","expectStatus":302}]}`, left, right)))
+		return run(strings.NewReader(fmt.Sprintf(`{"left":%d,"right":%d,"cases":[{"name":"test","method":"GET","path":"/api/test","expectStatus":302}]}`, left, right)), []byte(testSpec))
 	}
 	if err := compare(server("/one?code=private")); err != nil {
 		t.Fatal(err)
 	}
 	if err := compare(server("/two?code=private")); err == nil || !strings.Contains(err.Error(), "Location") || strings.Contains(err.Error(), "private") {
 		t.Fatalf("unsafe difference: %v", err)
+	}
+}
+
+const testSpec = `openapi: 3.2.0
+info: {title: Example, version: "1"}
+paths:
+  /api/test:
+    get:
+      responses:
+        '302':
+          description: Continue
+  /api/items/{id}:
+    get:
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count: {type: integer}
+`
+
+func TestIdenticalResponsesMustBothMatchContract(t *testing.T) {
+	for _, tc := range []struct {
+		name, path, media, body string
+		status                  int
+		valid                   bool
+	}{
+		{"valid", "items/private", "application/json; charset=utf-8", `{"count":1}`, 200, true},
+		{"missing", "items/private", "application/json", `{"secret":"private"}`, 200, false},
+		{"type", "items/private", "application/json", `{"count":"private"}`, 200, false},
+		{"malformed", "items/private", "application/json", `{private`, 200, false},
+		{"empty", "items/private", "application/json", "", 200, false},
+		{"null", "items/private", "application/json", "null", 200, false},
+		{"trailing", "items/private", "application/json", `{"count":1}{}`, 200, false},
+		{"duplicate", "items/private", "application/json", `{"count":1,"count":2}`, 200, false},
+		{"status", "items/private", "application/json", `{"count":1}`, 201, false},
+		{"media", "items/private", "text/plain", `{"count":1}`, 200, false},
+		{"path", "private", "application/json", `{"count":1}`, 200, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := func() int {
+				s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Content-Type", tc.media)
+					w.WriteHeader(tc.status)
+					_, _ = w.Write([]byte(tc.body))
+				}))
+				t.Cleanup(s.Close)
+				return s.Listener.Addr().(*net.TCPAddr).Port
+			}
+			input := fmt.Sprintf(`{"left":%d,"right":%d,"cases":[{"name":"items/success","method":"GET","path":"/api/%s?code=private","expectStatus":%d}]}`, server(), server(), tc.path, tc.status)
+			err := run(strings.NewReader(input), []byte(testSpec))
+			if tc.valid {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), "OpenAPI 2/2") || strings.Contains(err.Error(), "private") {
+				t.Fatalf("expected two redacted contract failures, got %v", err)
+			}
+		})
 	}
 }

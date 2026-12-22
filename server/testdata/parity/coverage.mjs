@@ -52,8 +52,14 @@ export function coverage(cases) {
     }
     if (c.kind === 'viewer') {
       const ledger = c.path.startsWith('/api/ledgers/{{handoff}}/') ? '{{handoff}}' : '{{ledger}}';
-      if (headers.get('Cookie') !== 'authToken={{viewerToken}}' || headers.get('X-Ledger-Id') !== ledger ||
-          headers.has('Authorization') || (isLedgerDataPath(op.path) && c.expectStatus !== 403)) {
+      const api = op.path.startsWith('/api/v1/');
+      const viewer = api
+        ? headers.get('Authorization') === 'Bearer {{viewerApiToken}}' && !headers.has('Cookie')
+        : headers.get('Cookie') === 'authToken={{viewerToken}}' && !headers.has('Authorization');
+      const apiWrite = api && !op.path.startsWith('/api/v1/webhooks') && op.operationId !== 'getV1BankBackfillCategorySuggestions';
+      if (!viewer || headers.get('X-Ledger-Id') !== ledger ||
+          ((isLedgerDataPath(op.path) || apiWrite) && c.expectStatus !== 403) ||
+          (apiWrite && c.expect?.['/code'] !== 'Forbidden')) {
         throw new Error(key + ': require read-only member on the shared ledger');
       }
     }

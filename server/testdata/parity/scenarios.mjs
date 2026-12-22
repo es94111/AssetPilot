@@ -1,3 +1,4 @@
+import { publicApi } from './public-api.mjs';
 import { investments } from './investments.mjs';
 import { profile } from './profile.mjs';
 import { transactions } from './transactions.mjs';
@@ -14,9 +15,14 @@ function addGroup(cases, operation, method, path, options) {
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   function add(kind, role, expectStatus, variant = {}) {
     const headers = {};
-    if (role) headers.Cookie = variant.invalidSession ? 'authToken=invalid-test-session' : sessions[role];
-    if (write) headers.Origin = '{{base}}';
-    if (options.shared || role === 'viewer') headers['X-Ledger-Id'] = options.ledger ?? '{{ledger}}';
+    const api = path.startsWith('/api/v1/');
+    if (api && role) {
+      headers.Authorization = variant.invalidSession ? 'Bearer invalid-test-token' : 'Bearer {{' + role + 'ApiToken}}';
+    } else if (role) {
+      headers.Cookie = variant.invalidSession ? 'authToken=invalid-test-session' : sessions[role];
+    }
+    if (write && !api) headers.Origin = '{{base}}';
+    if (options.shared || role === 'viewer') headers['X-Ledger-Id'] = variant.ledger ?? options.ledger ?? '{{ledger}}';
     const c = { name: operation + '/' + kind, operation, kind, method,
       path: variant.path ?? path, headers, expectStatus };
     if (variant.body !== undefined || options.body !== undefined) c.body = variant.body ?? options.body;
@@ -27,6 +33,7 @@ function addGroup(cases, operation, method, path, options) {
     }
     if (kind === 'success' && options.expect) c.expect = options.expect;
     if (kind === 'success' && options.save) c.save = options.save;
+    if (kind === 'viewer' && api && expectStatus === 403) c.expect = { '/code': 'Forbidden' };
     if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
     if ((kind === 'success' || (kind === 'viewer' && expectStatus < 300)) && options.ignore) c.ignore = options.ignore;
     cases.push(c);
@@ -171,5 +178,7 @@ group('createCategoriesRestoreDefaults', 'POST', '/api/categories/restore-defaul
 
 const portfolio = [];
 investments(addGroup.bind(null, portfolio), read, write);
-export const suites = new Map([['core', core], ['investments', portfolio]]);
+const api = [];
+publicApi(addGroup.bind(null, api), read, write);
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api]]);
 export const scenarios = [...suites.values()].flat();

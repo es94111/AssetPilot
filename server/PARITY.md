@@ -18,3 +18,5 @@
 | 2026-12-22 | 個人定期報表 | 建立和修改均回傳排程時間 | 建立與更新指定 `/createdAt`、`/updatedAt`。驗證排程未啟用、每月最後一天及修改後的小時 | createUserReportSchedules、updateUserReportSchedulesId |
 | 2026-12-22 | 手動匯率 | 兩站各自寫入修改時間 | 更新與讀回各指定 `/updatedAt`，核對 USD、匯率、手動註記及時間型別。共用帳本停用自動同步 | updateExchangeRatesCurrency、getExchangeRatesCurrency |
 | 2026-12-22 | 刪除不存在的投資資料 | 股票交易與定期定額回 200，股利與持股回 404 | 各自依 Node 行為驗證 | investments.mjs 的四個刪除案例 |
+| 2026-12-22 | 公開 API 的授權 | 兩名成員的合成權杖有相同寫入範圍。帳本寫入需回 403 且代碼為 Forbidden，不接受範圍不足的錯誤 | 公開 API 使用帳本角色檢查，不經過工作階段的拒絕稽核。分類建議雖用 POST，僅讀取資料，唯讀成員可查詢 | public-api.mjs、coverage.test.mjs |
+| 2026-12-22 | 公開 API 的寫入時間 | 各站獨立新增與修改 | 帳戶新增、修改指定 `/account/updatedAt`。交易清單指定 `/transactions/0/updatedAt`，單筆讀取、修改與更新分類指定 `/transaction/updatedAt` | 同時核對金額、分類衝突、原帳戶及清單筆數 |

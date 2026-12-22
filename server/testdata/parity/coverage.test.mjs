@@ -52,6 +52,7 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent']) known.add(name);
   for (const c of cases) {
     for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
       assert.ok(known.has(name), c.name + ' missing variable ' + name);
@@ -63,4 +64,14 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
     }
   }
   if (suite === 'core') for (const name of ['budget', 'goal', 'plan', 'recurring']) assert.ok(known.has(name), name);
+});
+
+test('public API viewer must authenticate by token and fail specifically on the ledger role', () => {
+  const viewer = scenarios.find((c) => c.operation === 'createV1Account' && c.kind === 'viewer');
+  for (const patch of [
+    { headers: { ...viewer.headers, Authorization: 'Bearer {{ownerApiToken}}' } },
+    { headers: { ...viewer.headers, Cookie: 'authToken={{viewerToken}}' } },
+    { headers: { ...viewer.headers, 'X-Ledger-Id': 'other' } },
+    { expect: { '/code': 'InsufficientScope' } }, { expectStatus: 200 },
+  ]) assert.throws(() => coverage([{ ...viewer, ...patch }]), /read-only member/);
 });

@@ -85,6 +85,18 @@ async function seed() {
     });
     assert.ok(card.ok);
     inputs.card = card.account.id;
+    if (process.env.PARITY_SUITE === 'api') {
+      const { createApiToken } = await import('../../../lib/apiTokenAuth.ts');
+      const { API_TOKEN_SCOPES } = await import('../../../lib/apiTokenCore.ts');
+      const { createCategory } = await import('../../../lib/categoryWriteCore.ts');
+      // Give both tokens the same scopes. Only ledger membership should prevent the viewer writing.
+      for (const role of ['owner', 'viewer']) {
+        inputs[role + 'ApiToken'] = createApiToken(role, 'parity-' + role, API_TOKEN_SCOPES).token;
+      }
+      const parent = createCategory(ledger.dataOwnerId, { name: '測試交通', type: 'expense', color: '#112233' });
+      assert.ok(parent.ok);
+      inputs.parent = parent.category.id;
+    }
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
       db.run(`INSERT INTO stocks (id,user_id,symbol,market,name,currency,updated_at)

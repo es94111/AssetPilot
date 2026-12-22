@@ -39,7 +39,7 @@ export function coverage(cases) {
     if (!op || c.method !== op.method || !matches(op.path, c.path)) throw new Error(key + ': incorrect operation');
     if (!missing.delete(key)) throw new Error(key + ': duplicate or unexpected case');
     if (!Number.isInteger(c.expectStatus) || c.expectStatus < 200 || c.expectStatus > 599 ||
-        (c.expectStatus >= 500 && !(op.operationId === 'createSystemUpdateApp' && c.expectStatus === 501))) {
+        (c.expectStatus >= 500 && !(['createSystemUpdateApp', 'createAdminReportScheduleRunNow'].includes(op.operationId) && c.expectStatus === 501))) {
       throw new Error(key + ': bad expected status');
     }
     if (c.kind === 'success' && c.expectStatus >= 400 && c.expectStatus !== 410 && c.expectStatus !== 501) {

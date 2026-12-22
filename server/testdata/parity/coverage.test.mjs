@@ -24,7 +24,7 @@ test('bad route, duplicate, anonymous cookie, fake viewer and duplicate invalid 
   assert.throws(() => coverage([...group, ok]), /duplicate/);
   for (const [kind, patch] of [
     ['success', { operation: 'madeUp' }], ['success', { method: 'GET' }],
-    ['success', { path: '/api/health' }], ['success', { expectStatus: 500 }], ['success', { expectStatus: 401 }],
+    ['success', { expectStatus: 501 }], ['success', { path: '/api/health' }], ['success', { expectStatus: 500 }], ['success', { expectStatus: 401 }],
     ['anonymous', { headers: ok.headers }], ['viewer', { headers: ok.headers }],
     ['viewer', { expectStatus: 200 }], ['viewer', { body: {} }], ['invalid', { body: ok.body }],
   ]) {

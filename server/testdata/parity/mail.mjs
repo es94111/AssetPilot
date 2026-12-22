@@ -4,24 +4,24 @@ import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 
 export async function localMail() {
-  let messages = 0;
+  const messages = [];
   const server = createServer((socket) => {
     socket.setTimeout(10000, () => socket.destroy());
     const lines = createInterface({ input: socket, crlfDelay: Infinity });
     let data = false;
-    let recipient = false;
+    let recipient;
     socket.write('220 localhost ESMTP\r\n');
     lines.on('line', (line) => {
       if (data) {
         if (line !== '.') return;
         data = false;
-        recipient = false;
-        messages++;
+        messages.push(recipient);
+        recipient = undefined;
         socket.write('250 queued locally\r\n');
       } else if (/^(EHLO |HELO |MAIL FROM:)/i.test(line)) {
         socket.write('250 localhost\r\n');
-      } else if (/^RCPT TO:<invitee@example\.test>$/i.test(line)) {
-        recipient = true;
+      } else if (/^RCPT TO:<(invitee|admin)@example\.test>$/i.test(line)) {
+        recipient = line.slice(9, -1).toLowerCase();
         socket.write('250 OK\r\n');
       } else if (line === 'DATA' && recipient) {
         data = true;
@@ -40,7 +40,7 @@ export async function localMail() {
       EMAIL_PROVIDER_PRIMARY: 'smtp', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(server.address().port),
       SMTP_FROM: 'test@example.test', APP_URL: 'https://example.test',
     },
-    count: () => messages,
+    recipients: () => messages,
     close: () => server.close(),
   };
 }

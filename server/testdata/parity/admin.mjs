@@ -27,7 +27,48 @@ export function admin(group) {
     ...write, body: { retention_days: '180' }, invalid: bad({ retention_days: '3' }), expect: { '/ok': true },
   });
   group('getAdminDataAuditRetention', 'GET', retention, { ...read, expect: { '/retention_days': '180' } });
+  const purge = { confirm: 'PURGE_EXPIRED_AUDIT_LOGS' };
+  group('createAdminDataAuditPurge', 'POST', '/api/admin/data-audit/purge', {
+    ...write, body: purge, invalid: bad({}), expect: { '/deleted': 1, '/retention_days': '180' }, ignore: ['/cutoff'],
+  });
+  group('deleteAdminLoginAuditLogid', 'DELETE', '/api/admin/login-audit/single', {
+    ...write, invalid: { path: '/api/admin/login-audit/absent', status: 404 }, expect: { '/deleted': 1 },
+  });
+  const ids = ['one', 'one', 'two'];
+  group('createAdminLoginAuditBatchDelete', 'POST', '/api/admin/login-audit/batch-delete', {
+    ...write, body: { ids, confirm: 'DELETE_LOGIN_AUDIT_LOGS' }, invalid: bad({ ids }), expect: { '/deleted': 2 },
+  });
+  group('updateAdminSystemSettings', 'PUT', '/api/admin/system-settings', {
+    ...write, body: { stockAutoUpdateEnabled: false }, invalid: bad({ stockAutoUpdateEnabled: 'bad' }),
+    expect: { '/success': true, '/stockAutoUpdateEnabled': false },
+  });
+  group('createAdminTestEmail', 'POST', '/api/admin/test-email', {
+    ...write, body: {}, expect: { '/success': true, '/to': 'admin@example.test' },
+  });
+  group('createAdminStockPriceUpdateRunNow', 'POST', '/api/admin/stock-price-update/run-now', {
+    ...write, body: {}, expect: { '/status': 'completed', '/updatedRows': 0, '/failed': 0 },
+  });
+  for (const [operation, action] of [
+    ['createAdminTransactionPhotosCompress', 'compress'], ['createAdminTransactionPhotosEncrypt', 'encrypt'],
+  ]) group(operation, 'POST', '/api/admin/transaction-photos/' + action, {
+    ...write, body: {}, expect: { '/scanned': 0, '/failed': 0 },
+  });
+  const config = { endpoint: 'https://ai.example.test/v1/chat/completions', model: 'test', version: 0, enabled: false };
+  group('updateAdminNotificationAi', 'PUT', '/api/admin/notification-ai', {
+    ...write, body: config, invalid: { body: { ...config, version: 35 }, status: 409 },
+    expect: { '/enabled': false, '/version': 1, '/hasApiKey': false },
+  });
+  group('updateAdminUsersId', 'PUT', '/api/admin/users/discard', {
+    ...write, body: { isAdmin: false }, invalid: bad({ isAdmin: 'false' }),
+    expect: { '/isAdmin': false, '/id': 'discard' },
+  });
+  group('deleteAdminUsersId', 'DELETE', '/api/admin/users/discard', {
+    ...write, invalid: { path: '/api/admin/users/absent', status: 404 }, expect: { '/ok': true },
+  });
   const legacy = '/api/admin/report-schedule';
+  group('createAdminReportScheduleRunNow', 'POST', legacy + '/run-now', {
+    ...write, body: {}, status: 501, invalid: { body: { hour: -1 }, status: 501 },
+  });
   group('updateAdminReportSchedule', 'PUT', legacy, {
     ...write, body: { freq: 'off', hour: 8 }, invalid: bad({ hour: 28 }), expect: { '/success': true, '/freq': 'off' },
   });
@@ -48,6 +89,9 @@ export function admin(group) {
   group('getAdminReportSchedules', 'GET', base + '?userId=guest', {
     ...read, ignore: ['/0/createdAt', '/0/updatedAt'],
     expect: { '/0/id': '{{schedule}}', '/0/hour': 10, '/0/enabled': false },
+  });
+  group('createAdminReportSchedulesIdRunNow', 'POST', detail + '/run-now', {
+    ...write, body: {}, invalid: { path: base + '/missing/run-now', status: 404 }, expect: { '/status': 'disabled', '/sent': 0 },
   });
   group('deleteAdminReportSchedulesId', 'DELETE', detail, {
     ...write, status: 204, invalid: { path: base + '/missing', status: 404 },

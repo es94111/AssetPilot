@@ -102,6 +102,16 @@ async function seed() {
         twdAmount: 100, currency: 'TWD', originalAmount: 100, fxRate: 1, fxFee: 0, note: '發票候選支出',
       }).id;
     }
+    if (process.env.PARITY_SUITE === 'admin') {
+      db.run(`INSERT INTO users (id,email,password_hash,display_name,created_at)
+              VALUES ('discard','discard@example.test','disabled','合成測試',?)`, [new Date().toISOString()]);
+      for (const id of ['single', 'one', 'two']) {
+        db.run(`INSERT INTO login_attempt_logs (id,user_id,email,login_at,ip_address,login_method,is_admin_login,is_success,failure_reason,country,user_agent,device_id)
+                VALUES (?,'owner','owner@example.test',?,'127.0.0.1','passkey',0,1,'','TW','Test','')`, [id, now]);
+      }
+      db.run(`INSERT INTO data_operation_audit_log (id,user_id,role,action,ip_address,user_agent,timestamp,result,is_admin_operation,metadata)
+              VALUES ('old-log','owner','user','test.old','127.0.0.1','Test','2001-01-01T00:00:00.000Z','success',0,'{}')`);
+    }
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
       db.run(`INSERT INTO categories (id,user_id,name,type,color,sort_order)
@@ -132,6 +142,7 @@ async function start(database) {
   ], {
     stdio: 'ignore',
     env: {
+      ...(process.env.PARITY_SUITE === 'admin' ? { PHOTO_MASTER_KEY: randomBytes(32).toString('base64') } : {}),
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
       ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
@@ -200,8 +211,9 @@ try {
   for (const db of ['parity_a_test', 'parity_b_test']) {
     assert.deepEqual(readFileSync(join(home, db + '.calls'), 'utf8').trim().split('\n'), calls, db + ' provider calls');
   }
-  const invites = scenarios.filter((c) => c.operation === 'inviteLedgerMember' && c.kind === 'success').length;
-  assert.deepEqual(mail.map((smtp) => smtp.count()), [invites, invites], 'local invitation count per instance');
+  const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };
+  const expectedMail = scenarios.filter((c) => c.kind === 'success' && recipients[c.operation]).map((c) => recipients[c.operation]);
+  for (const smtp of mail) assert.deepEqual(smtp.recipients(), expectedMail, 'local mail recipients');
   await checkViewer('parity_a_test');
   await checkViewer('parity_b_test');
 } finally {

@@ -26,3 +26,5 @@
 | 2026-12-22 | 個人憑證時間 | 各站按請求時間建立 | 發行及撤銷 API 權杖指定 `/token/createdAt`、`/token/expiresAt`。新增及修改 MCP 憑證指定 `/credential/createdAt`。兩種 Webhook 新增與修改指定 `/subscription/createdAt`、`/subscription/updatedAt` | 核對擁有者可變更自己的測試帳戶，唯讀者無法變更他人帳戶的憑證 |
 | 2026-12-22 | 後台個人報表排程 | 各站獨立產生時間 | 新增與更新指定 `/createdAt`、`/updatedAt`。篩選後的清單指定 `/0/createdAt`、`/0/updatedAt`。核對相同 ID、更新小時與停用狀態 | admin.mjs |
 | 2026-12-22 | 管理員重設本機密碼 | 未登入在進入路由前即回 401。已登入的管理員與唯讀者均收到已停用的 410 | 依 HTTP 實測保留差異，確認錯誤代碼為 password_auth_disabled | updateAdminUsersIdPassword |
+| 2026-12-22 | 後台稽核清理 | 清理截止日依每站請求時間計算 | 只指定 `/cutoff` 並檢查時間格式，合成庫各刪除 1 筆過期資料，保留 180 日 | createAdminDataAuditPurge |
+| 2026-12-22 | 舊版報表手動執行 | 既有端點固定回 501，現行個別排程停用時回 disabled | 僅為此舊端點追加 501 狀態，另核對寄送筆數為零 | createAdminReportScheduleRunNow、createAdminReportSchedulesIdRunNow |

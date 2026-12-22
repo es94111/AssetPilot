@@ -4,6 +4,7 @@ import { bindReceipts } from './receipts.mjs';
 import { invitationDigest } from './mail.mjs';
 import assert from 'node:assert/strict';
 import { bindIDs, differences, snapshot } from './database.mjs';
+import { verifyPerformanceAudits } from './investments.mjs';
 
 function fixture() {
   return new Map([
@@ -41,6 +42,22 @@ test('compare empty tables and schema, including column types and key order', ()
     Object.assign(right.get('public.audit_log').columns[0], left.get('public.audit_log').columns[0], change);
     assert.deepEqual(differences(left, right), ['public.audit_log: schema', 'public.empty: schema']);
   }
+});
+
+test('each database must record both complete performance exports exactly once', () => {
+  const entry = (format, fields = {}) => ({
+    action: 'export_stock_performance', result: 'success',
+    metadata: JSON.stringify({ format, rows: 22, dateFrom: '2026-01-12', dateTo: '2026-01-15', ...fields }),
+  });
+  const csv = entry('csv', { byteSize: 1003 });
+  const xlsx = entry('xlsx', { filename: 'stock-performance-TW-20260115.xlsx' });
+  verifyPerformanceAudits([xlsx, { action: 'other' }, csv]);
+  for (const rows of [
+    [], [csv], [xlsx, xlsx], [csv, xlsx, csv], [csv, { ...xlsx, result: 'failed' }],
+    [csv, entry('xlsx', { rows: 21, filename: 'stock-performance-TW-20260115.xlsx' })],
+    [entry('csv', { byteSize: 1003, dateFrom: '2026-01-11' }), xlsx],
+    [entry('csv', { byteSize: 0 }), xlsx], [csv, entry('xlsx', { filename: 'other.xlsx' })],
+  ]) assert.throws(() => verifyPerformanceAudits(rows));
 });
 
 test('a missing audit record fails even when all HTTP responses match', () => {

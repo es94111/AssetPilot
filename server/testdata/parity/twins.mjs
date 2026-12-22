@@ -18,6 +18,7 @@ import { bindIDs, differences, snapshot } from './database.mjs';
 import { installImportFault, verifyTransactionImports } from './transaction-imports.mjs';
 import { verifyCSVImports } from './csv-imports.mjs';
 import { verifyOFXImports } from './ofx-imports.mjs';
+import { verifyPerformanceAudits } from './investments.mjs';
 import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { text } from 'node:stream/consumers';
@@ -400,6 +401,11 @@ try {
   await checkViewer('parity_a_test', inputs);
   await checkViewer('parity_b_test', inputs);
   const [afterA, afterB] = await readPair();
+  if (process.env.PARITY_SUITE === 'investments') {
+    for (const tables of [afterA, afterB]) {
+      verifyPerformanceAudits(tables.get('public.data_operation_audit_log').rows);
+    }
+  }
   const [a, b] = JSON.parse(output);
   const { decryptSecret } = await import('../../../lib/apiTokenCore.ts');
   const decrypt = (value) => decryptSecret(value, process.env.API_TOKEN_ENCRYPTION_KEY);

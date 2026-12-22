@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 // STK-04: the normal November purchase masks a temporary October shortfall.
 // The later batch-buy deletion must still succeed after the rejected batch.
 export function withStockDeletionChecks(request) {
@@ -16,6 +18,41 @@ export function withStockDeletionChecks(request) {
     { headers, name: 'batchDeleteStockTransactions/stk04-pair', method: 'POST', path: path + '/batch-delete',
       body: { ids: ['{{stk04Buy}}', '{{stk04Sell}}'] }, expectStatus: 200, expect: { '/deleted': 2 } },
   ];
+}
+
+// Ten shares held throughout the period. The last close before it starts is 40.
+export function withPerformanceExports(request) {
+  const expect = {
+    '/rows/0/0': '區段', '/rows/0/5': '數值',
+    '/rows/1/1': '開始日期', '/rows/1/2': '2026-01-12', '/rows/2/1': '結束日期', '/rows/2/2': '2026-01-15',
+    '/rows/4/6': 'TW', '/rows/5/6': 'TWD', '/rows/6/6': 'TWD',
+    '/rows/7/1': '期初市值', '/rows/7/5': '400', '/rows/8/1': '期末市值', '/rows/8/5': '440',
+    '/rows/12/1': '總損益', '/rows/12/5': '40', '/rows/19/1': 'Benchmark (0050)', '/rows/19/5': '0.03333333',
+  };
+  return [request, ...['csv', 'xlsx'].map((sheet) => ({
+    ...request, name: 'getStockPerformance/' + sheet, path: request.path + '&format=' + sheet, sheet,
+    expect: sheet === 'csv' ? expect : {
+      ...expect, '/types/1/2': 'text', '/types/7/5': 'number', '/types/8/5': 'number',
+      '/types/12/5': 'number', '/types/19/5': 'number',
+      '/display/7/5': '400.00', '/display/8/5': '440.00', '/display/12/5': '40.00', '/display/19/5': '0.03333333',
+    },
+  }))];
+}
+
+// Comparing snapshots alone cannot detect an audit missing on both sides.
+export function verifyPerformanceAudits(rows) {
+  const exports = rows.filter((row) => row.action === 'export_stock_performance');
+  const formats = exports.map(({ result, metadata }) => {
+    assert.equal(result, 'success');
+    const data = JSON.parse(metadata);
+    assert.equal(data.rows, 22); // Excludes the header.
+    assert.equal(data.dateFrom, '2026-01-12');
+    assert.equal(data.dateTo, '2026-01-15');
+    if (data.format === 'csv') assert.ok(Number.isSafeInteger(data.byteSize) && data.byteSize > 0);
+    if (data.format === 'xlsx') assert.match(data.filename, /^stock-performance-TW-\d{8}\.xlsx$/);
+    return data.format;
+  });
+  assert.deepEqual(formats.sort(), ['csv', 'xlsx']);
 }
 
 // No live quote provider. Process only after the synthetic recurring order is paused.
@@ -61,7 +98,10 @@ export function investments(group, read, write) {
   });
   group('getStockPerformance', 'GET', '/api/stock-performance?market=TW&' + range, {
     ...read, invalid: { path: '/api/stock-performance?format=bad', status: 400 },
-    expect: { '/market': 'TW', '/currency': 'TWD', '/missingPrices': [], '/benchmark/meta/symbol': '0050' },
+    expect: {
+      '/market': 'TW', '/currency': 'TWD', '/missingPrices': [], '/benchmark/meta/symbol': '0050',
+      '/summary/startValue': '400.00', '/summary/endValue': '440.00', '/summary/totalGain': '40.00',
+    },
   });
   group('updateStockSettings', 'PUT', '/api/stock-settings', {
     ...write, body: { feeDiscount: 0.6 }, invalid: bad({ feeDiscount: 2 }), expect: { '/feeDiscount': 0.6 },

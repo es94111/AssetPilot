@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -154,6 +154,93 @@ function writeRun(dir, index, events) {
   writeFileSync(join(dir, 'soak-' + index + '.log'), 'startup diagnostic\n' +
     events.map((event) => JSON.stringify(event)).join('\n') + '\n');
 }
+
+function writeTraceRun(dir, index, events) {
+  writeFileSync(join(dir, 'soak-' + index + '.log'), events.map((e) => JSON.stringify(e) + '\n').join(''));
+}
+
+test('paired runs never skip malformed lines on either side of a reading', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-pairs-'));
+  const prefix = run(1).slice(0, 6);
+  const rows = processPairs(run(1)).slice(0, 1);
+  for (const file of ['soak-1.log', 'soak-1/system.jsonl']) {
+    writeTraceRun(dir.path, 1, prefix);
+    writePairs(dir.path, 1, rows);
+    writeFileSync(join(dir.path, file), 'do-not-print\n', { flag: 'a' });
+    const result = checkLogs('--paired', dir.path);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /do-not-print/);
+  }
+});
+
+function processPairs(events) {
+  return controlPairs(events).map((row, i) => ({
+    ...row, after: { ...row.after, pageins: 2 * i }, idle: { ...row.idle, pageins: 2 * i + 1 },
+  }));
+}
+
+function writePairs(dir, index, pairs) {
+  const folder = join(dir, 'soak-' + index);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'system.jsonl'), pairs.map((p) => JSON.stringify(p) + '\n').join(''));
+}
+
+test('paired runs allow only the current minute to await an idle reading', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-pairs-'));
+  const events = run(1);
+  const rows = processPairs(events);
+  writeTraceRun(dir.path, 1, events.slice(0, 7));
+  for (const count of [1, 2]) {
+    writePairs(dir.path, 1, rows.slice(0, count));
+    const result = checkLogs('--paired', dir.path);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, new RegExp('2/121.*' + count + '/120'));
+  }
+  for (const invalid of [[], rows.slice(0, 3), [rows[1]], [{ ...rows[0], afterQueryKiB: 1 }],
+    [{ ...rows[0], gapSeconds: 36 }], [{ ...rows[0], idle: { ...rows[0].idle, pageins: -1 } }],
+    [rows[0], { ...rows[1], after: { ...rows[1].after, pageins: 0 } }],
+    [{ ...rows[0], idle: { ...rows[0].idle, extra: 'do-not-print' } }]]) {
+    writePairs(dir.path, 1, invalid);
+    const result = checkLogs('--paired', dir.path);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /do-not-print/);
+  }
+});
+
+test('paired runs check all three traces and preserve the original and new alerts separately', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-pairs-'));
+  for (const index of [1, 2, 3]) {
+    const events = run(index);
+    if (index === 2) for (const event of events.filter((e) => e.event === 'soak')) event.connections += event.minute;
+    writeTraceRun(dir.path, index, events);
+    writePairs(dir.path, index, processPairs(events));
+  }
+  const checked = checkLogs('--paired', dir.path);
+  assert.equal(checked.status, 3);
+  const report = JSON.parse(checked.stdout);
+  assert.deepEqual(report.review, [{ run: 2, metric: 'connections' }]);
+  assert.deepEqual(report.previous.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.equal(report.process.length, 3);
+  for (const summary of report.process) {
+    assert.equal(summary.allPairs.count, 120);
+    assert.equal(summary.pageins, 239);
+    assert.deepEqual(summary.windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+  }
+  writeTraceRun(dir.path, 2, run(2));
+  const stable = checkLogs('--paired', dir.path);
+  assert.equal(stable.status, 3); // previous review is still open
+  assert.deepEqual(JSON.parse(stable.stdout).review, []);
+  writePairs(dir.path, 1, processPairs(run(1)).slice(0, -1));
+  assert.equal(checkLogs('--paired', dir.path).status, 1);
+  writePairs(dir.path, 1, processPairs(run(3)));
+  assert.equal(checkLogs('--paired', dir.path).status, 1);
+  const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url)));
+  writeTraceRun(dir.path, 1, primary.runs[0]);
+  writePairs(dir.path, 1, processPairs(primary.runs[0]));
+  assert.equal(checkLogs('--paired', dir.path).status, 1);
+});
 
 test('check the revision, raw measurements and review flags of a stored reference', () => {
   const { revision, database } = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url)));

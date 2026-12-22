@@ -68,6 +68,26 @@ export function verifyReference(record) {
   return summary;
 }
 
+// Only the newer process counters contain cumulative page-ins. Validate
+// them in time order across both readings and across minute boundaries.
+function checkPairs(samples, pairs, withPageins) {
+  let prior = 0;
+  function valid(reading) {
+    if (!reading || Object.keys(reading).length !== (withPageins ? 3 : 2) ||
+        ![reading.residentKiB, reading.footprintKiB].every((n) => Number.isSafeInteger(n) && n > 0)) return false;
+    if (withPageins) {
+      if (!Number.isSafeInteger(reading.pageins) || reading.pageins < prior) return false;
+      prior = reading.pageins;
+    }
+    return true;
+  }
+  for (const [minute, p] of pairs.entries()) {
+    if (!p || Object.keys(p).length !== 5 || p.minute !== minute || p.afterQueryKiB !== samples[minute].rssKiB ||
+        !Number.isFinite(p.gapSeconds) || p.gapSeconds < 25 || p.gapSeconds > 35 ||
+        !valid(p.after) || !valid(p.idle)) throw new Error('Invalid control pair');
+  }
+}
+
 // A fourth run with independent OS observations can explain movement in RSS.
 // It must never replace a primary run or clear an existing warning.
 export function summarizeControl(runs, events, pairs) {
@@ -76,14 +96,8 @@ export function summarizeControl(runs, events, pairs) {
   const original = summarizeObserved(runs);
   const samples = checkRun(events, seen);
   const control = summarizeSoak(samples);
-  const valid = (p) => p && Object.keys(p).length === 2 &&
-    [p.residentKiB, p.footprintKiB].every((n) => Number.isSafeInteger(n) && n > 0);
   if (!Array.isArray(pairs) || pairs.length !== 120) throw new Error('Incomplete control pairs');
-  for (const [minute, p] of pairs.entries()) {
-    if (!p || Object.keys(p).length !== 5 || p.minute !== minute || p.afterQueryKiB !== samples[minute].rssKiB ||
-        !Number.isFinite(p.gapSeconds) || p.gapSeconds < 25 || p.gapSeconds > 35 ||
-        !valid(p.after) || !valid(p.idle)) throw new Error('Invalid control pair');
-  }
+  checkPairs(samples, pairs, false);
   // Queries cover 0..120. Paired readings stop at 119 because the process
   // exits immediately after the last query. Do not fabricate a final idle value.
   const windows = pairWindows(pairs, describePairs);
@@ -178,39 +192,76 @@ function summarizeObserved(runs) {
   return { ...report, review };
 }
 
-function readRun(directory, index) {
+function readRun(directory, index, strict) {
   const path = join(directory, 'soak-' + index + '.log');
   const file = lstatSync(path, { throwIfNoEntry: false });
   if (!file) return [];
   if (!file.isFile()) throw new Error('Expected a regular log file');
-  return readEvents(path);
+  return strict ? readTrace(path) : readEvents(path);
+}
+
+function readPairs(directory, index, events) {
+  const folder = join(directory, 'soak-' + index);
+  const file = join(folder, 'system.jsonl');
+  const parent = lstatSync(folder, { throwIfNoEntry: false });
+  if (parent && !parent.isDirectory()) throw new Error('Expected a process directory');
+  const trace = lstatSync(file, { throwIfNoEntry: false });
+  if (trace && !trace.isFile()) throw new Error('Expected a process file');
+  const pairs = trace ? readTrace(file) : [];
+  const samples = events.filter((e) => e.event === 'soak');
+  // Readings follow the query by about 30 s. Minute 120 has no idle partner.
+  const n = samples.length;
+  if (pairs.length < n - 1 || pairs.length > Math.min(120, n)) throw new Error('Unmatched process readings');
+  checkPairs(samples, pairs, true);
+  return pairs;
+}
+
+function summarizePairs(pairs) {
+  return {
+    allPairs: describePairs(pairs),
+    windows: pairWindows(pairs, describePairs),
+    pageins: pairs.at(-1).idle.pageins - pairs[0].after.pageins,
+  };
 }
 
 function printReport(report) {
   console.log(JSON.stringify(report, null, 2));
-  if (report.review.length) process.exitCode = 3;
+  if (report.review.length || report.previous?.review.length) process.exitCode = 3;
 }
 
-function checkDirectory(directory) {
+function checkDirectory(directory, paired = false) {
   let source = '';
   try {
     if (!lstatSync(directory).isDirectory()) {
       throw new Error('Expected the directory containing the three log files');
     }
     const seen = new Set();
+    let previous;
+    const traces = [];
+    if (paired) {
+      const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
+      previous = { revision: primary.revision, review: verifyReference(primary).review };
+      for (const run of primary.runs) checkRun(run, seen);
+    }
     const runs = [1, 2, 3].map((i) => {
       source = ' in soak-' + i + '.log';
-      const events = readRun(directory, i);
+      const events = readRun(directory, i, paired);
       checkRun(events, seen, true);
+      if (paired) {
+        source = ' in soak-' + i + '/system.jsonl';
+        traces.push(readPairs(directory, i, events));
+      }
       return events;
     });
     source = '';
     if (runs.some((run) => !run.some((e) => e.event === 'complete'))) {
       const counts = runs.map((run) => run.filter((e) => e.event === 'soak').length + '/121');
-      console.error('Incomplete observations: ' + counts.join(', '));
+      const progress = paired ? counts.map((count, i) => count + ' queries ' + traces[i].length + '/120 pairs') : counts;
+      console.error('Incomplete observations: ' + progress.join(', '));
       process.exitCode = 2;
     } else {
-      printReport(summarizeObserved(runs));
+      const report = summarizeObserved(runs);
+      printReport(paired ? { ...report, previous, process: traces.map(summarizePairs) } : report);
     }
   } catch {
     console.error('Invalid Node observations' + source);
@@ -226,7 +277,9 @@ export function readTrace(path) {
 }
 
 if (import.meta.main) {
-  if ([4, 5].includes(process.argv.length) && process.argv[2] === '--observe') {
+  if (process.argv.length === 4 && process.argv[2] === '--paired') {
+    checkDirectory(process.argv[3], true);
+  } else if ([4, 5].includes(process.argv.length) && process.argv[2] === '--observe') {
     try {
       const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
       verifyReference(primary);
@@ -243,7 +296,7 @@ if (import.meta.main) {
       process.exitCode = 1;
     }
   } else if (process.argv.length !== 3) {
-    console.error('Expected a directory, --reference, --control or --observe <file> [process.jsonl]');
+    console.error('Expected a directory, --paired <directory>, --reference, --control or --observe <file> [process.jsonl]');
     process.exitCode = 1;
   } else if (['--reference', '--control'].includes(process.argv[2])) {
     try {

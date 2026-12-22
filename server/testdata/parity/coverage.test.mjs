@@ -100,7 +100,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
   if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
-  if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
+  if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx', 'invoiceOther']) known.add(name);
   for (const c of cases) {
     for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
       assert.ok(known.has(name), c.name + ' missing variable ' + name);
@@ -183,7 +183,9 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(transactions.length, 4);
   const ofx = expanded.filter((c) => c.name.startsWith('createReconciliationImport/ofx-'));
   assert.equal(ofx.length, 6);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx];
+  const bindings = expanded.filter((c) => /\/inv0[12]-/.test(c.name));
+  assert.equal(bindings.length, 13);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
@@ -286,8 +288,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 62);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 86);
+  assert.equal(checked.length, 64);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 88);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 
@@ -298,6 +300,64 @@ test('the quote fixture distinguishes a missing symbol from an invalid symbol', 
   assert.equal(missing.path, '/api/twse/stock/0000');
   assert.deepEqual(missing.expect, { '/found': false });
   assert.deepEqual(missing.headers, quotes.find((c) => c.name.endsWith('/success')).headers);
+});
+
+test('INV-01 rejects a pair, preserves the partial binding, then replaces it with the other expense', () => {
+  const requests = requestsFor(suites.get('api'));
+  for (const op of ['getInvoiceCandidates', 'getV1InvoiceCandidates']) {
+    const { expect } = requests.find((r) => r.name === op + '/success');
+    assert.equal(expect['/candidates/0/id'], '{{invoiceTx}}');
+    assert.equal(expect['/candidates/1/id'], '{{invoiceOther}}');
+    assert.equal(expect['/candidates/0/amount'], 100);
+    assert.equal(expect['/candidates/1/amount'], 20);
+  }
+  const start = requests.findIndex((r) => r.name === 'patchV1Invoice/inv01-pair');
+  assert.ok(start > 0);
+  const [pair, stillLinked, replace, unlink] = requests.slice(start, start + 4);
+  assert.deepEqual(pair.body.transactionId, ['{{invoiceTx}}', '{{invoiceOther}}']);
+  assert.equal(pair.expectStatus, 400);
+  assert.equal(stillLinked.method, 'GET');
+  assert.equal(stillLinked.expect['/transactionId'], '{{invoiceTx}}');
+  assert.equal(stillLinked.expect['/paidAmount'], 100);
+  assert.equal(stillLinked.expect['/items/0/netAmount'], 100);
+  assert.equal(replace.body.transactionId, '{{invoiceOther}}');
+  assert.equal(replace.expect['/items/0/netAmount'], 20);
+  assert.equal(unlink.name, 'patchV1Invoice/success');
+  assert.equal(unlink.expect['/matchReason'], 'released');
+  for (const req of [pair, stillLinked, replace]) assert.deepEqual(req.headers, unlink.headers);
+});
+
+test('INV-02 changes the bound expense, reconfirms it, then checks both release paths', () => {
+  const requests = requestsFor(suites.get('api'));
+  const start = requests.findIndex((r) => r.name === 'patchV1Invoice/success');
+  assert.ok(start > 0);
+  const [bind, change, pending, confirm, income, invalidated, rebind, remove, deleted, candidates] =
+    requests.slice(start + 1, start + 11);
+  assert.equal(bind.name, 'patchV1Invoice/inv02-bind');
+  assert.equal(bind.body.transactionId, '{{invoiceOther}}');
+  assert.equal(bind.expect['/paidAmount'], 20);
+  assert.equal(change.path, '/api/v1/transactions/{{invoiceOther}}');
+  assert.equal(change.body.amount, 25);
+  assert.equal(pending.expect['/bindingStatus'], 'linked');
+  assert.equal(pending.expect['/allocationStatus'], 'pending');
+  assert.equal(pending.expect['/items/0/netAmount'], null);
+  assert.equal(confirm.body.transactionId, bind.body.transactionId);
+  assert.equal(confirm.expect['/items/0/netAmount'], 25);
+  assert.equal(income.body.type, 'income');
+  assert.equal(income.path, change.path);
+  assert.equal(rebind.body.transactionId, '{{invoiceTx}}');
+  assert.equal(remove.method, 'DELETE');
+  assert.equal(remove.path, '/api/v1/transactions/{{invoiceTx}}');
+  for (const req of [invalidated, deleted]) {
+    assert.equal(req.method, 'GET');
+    assert.equal(req.expect['/transactionId'], null);
+    assert.equal(req.expect['/matchReason'], 'released');
+  }
+  assert.deepEqual(candidates.expect['/candidates'], []);
+  for (const req of requests.slice(start + 1, start + 11)) {
+    assert.deepEqual(req.headers, requests[start].headers);
+    assert.equal(req.expectStatus, 200);
+  }
 });
 
 test('both invoice routes read up to 64 KiB and reject one extra byte before processing', () => {

@@ -9,10 +9,12 @@ import { otherEndpoint } from './push.mjs';
 import { localMail } from './mail.mjs';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
+import { bindIDs, differences, snapshot } from './database.mjs';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
 
@@ -27,6 +29,7 @@ if (!/^\d+$/.test(port) || !/^[0-9a-f]{48}$/.test(password) || process.env.DATAB
 const url = `postgresql://postgres:${password}@127.0.0.1:${port}/`;
 const admin = new pg.Client({ connectionString: url + 'postgres' });
 const children = [];
+const issued = [];
 const mail = [];
 const adminClock = Math.ceil(Date.now() / 1000) * 1000 + 10000;
 
@@ -164,7 +167,7 @@ async function start(database, providerEnv) {
   const child = spawn(process.execPath, [
     '--import', './server/testdata/parity/offline.mjs', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
   ], {
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
     env: {
       ...(process.env.PARITY_SUITE === 'admin' ? {
         PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
@@ -176,7 +179,7 @@ async function start(database, providerEnv) {
       ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
       ...providerEnv,
       ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
-      ...(['oauth', 'identity', 'storage', 'passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(process.env.PARITY_SUITE === 'admin' ? {} : { PARITY_ISSUANCE_NOW: String(adminClock) }),
       ...(['passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
@@ -186,6 +189,10 @@ async function start(database, providerEnv) {
       NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
     },
   });
+  const ids = [];
+  issued.push(ids);
+  const lines = createInterface({ input: child.stdio[3] });
+  lines.on('line', (id) => ids.push(id));
   children.push(child);
   for (let i = 0; i < 100 && child.exitCode === null; i++) {
     await delay(200);
@@ -286,6 +293,9 @@ try {
   await admin.query('CREATE DATABASE parity_a_test TEMPLATE parity_seed_test');
   await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
   const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders(inputs) : {};
+  const readPair = () => Promise.all(['parity_a_test', 'parity_b_test'].map((db) => snapshot(url + db)));
+  const [seedA, seedB] = await readPair();
+  assert.deepEqual(differences(seedA, seedB), [], 'Cloned databases must be identical before any requests');
   const left = await start('parity_a_test', providerEnv);
   const right = await start('parity_b_test', providerEnv);
   const cases = requestsFor(scenarios);
@@ -336,6 +346,11 @@ try {
   for (const smtp of mail) assert.deepEqual(smtp.recipients(), expectedMail, 'local mail recipients');
   await checkViewer('parity_a_test');
   await checkViewer('parity_b_test');
+  const [afterA, afterB] = await readPair();
+  const errors = differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1]));
+  for (const error of errors) console.error('DB-DIFF', process.env.PARITY_SUITE, error);
+  if (errors.length) process.exitCode = 2;
+  else console.log('DB-OK', process.env.PARITY_SUITE, afterA.size, 'tables');
 } finally {
   await Promise.all(children.map(async (child) => {
     if (child.exitCode !== null || child.signalCode !== null) return;

@@ -65,7 +65,9 @@ async function runSuite(name, index) {
       },
     });
     if (child.error) throw child.error;
-    if (child.status !== 0) throw new Error('Local HTTP comparison failed');
+    // Report differences for all suites. An infrastructure or HTTP failure stops immediately.
+    if (child.status === 2) process.exitCode = 1;
+    else if (child.status !== 0) throw new Error('Local HTTP comparison failed');
   } finally {
     try {
       if (id) docker('stop', '--time', '5', id);

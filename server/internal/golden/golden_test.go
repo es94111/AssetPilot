@@ -4,6 +4,7 @@ package golden
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"math"
@@ -85,13 +86,33 @@ func TestNumbers(t *testing.T) {
 }
 
 func TestToTWD(t *testing.T) {
-	for _, c := range load[struct {
-		A, F, Out int64
-		R         string
+	for i, c := range load[struct {
+		Scenario    string
+		A           jsontext.Value
+		R           *string
+		F           int64
+		Out         *int64
+		InvalidRate bool
 	}](t, "twd") {
-		got, err := money.ToTWD(apd.New(c.A, 0), dec(t, c.R), apd.New(c.F, 0))
-		if err != nil || got.Cmp(apd.New(c.Out, 0)) != 0 {
-			t.Errorf("%d × %s + %d = %v，應為 %d (%v)", c.A, c.R, c.F, got, c.Out, err)
+		// Node writes the exact decimal text passed to decimal.js, including cents.
+		amount := dec(t, string(c.A))
+		var rate *apd.Decimal
+		if c.R != nil {
+			var err error
+			rate, _, err = apd.NewFromString(*c.R)
+			if err != nil {
+				if !c.InvalidRate || c.Out != nil {
+					t.Fatalf("第 %d 組 %s 匯率解析失敗 %v", i, c.Scenario, err)
+				}
+				continue
+			}
+		}
+		if c.InvalidRate || c.Out == nil {
+			t.Fatalf("第 %d 組 %s 預期拒絕匯率或缺少換算結果", i, c.Scenario)
+		}
+		got, err := money.ToTWD(amount, rate, apd.New(c.F, 0))
+		if err != nil || got.Cmp(apd.New(*c.Out, 0)) != 0 {
+			t.Errorf("第 %d 組 %s %s × %v + %d = %v，應為 %d (%v)", i, c.Scenario, amount, rate, c.F, got, *c.Out, err)
 		}
 	}
 }

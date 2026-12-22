@@ -1,5 +1,6 @@
 // 用現行 Node 程式產生標準答案。用法：node gen.mjs <AssetPilot 路徑> <輸出資料夾>
 import fs from 'node:fs';
+import { twdCases } from './check-twd.mjs';
 import { fifoInputs, fifoReference } from './check-fifo.mjs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -88,7 +89,7 @@ save(
       r = (rnd() * 40).toFixed(int(0, 8)),
       f = int(0, 500);
     return { a, r, f, out: computeTwdAmount(a, r, f) };
-  }),
+  }).concat(twdCases(computeTwdAmount)),
 );
 save(
   'fifo',

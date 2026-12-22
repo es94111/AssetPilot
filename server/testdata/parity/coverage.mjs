@@ -42,6 +42,10 @@ export function coverage(cases) {
         (c.expectStatus >= 500 && !(['createSystemUpdateApp', 'createAdminReportScheduleRunNow'].includes(op.operationId) && c.expectStatus === 501))) {
       throw new Error(key + ': bad expected status');
     }
+    const emptyRevocation = c.operation === 'createOauthRevoke' && ['viewer', 'success'].includes(c.kind);
+    if (emptyRevocation && (c.expectStatus !== 200 || c.expectEmpty !== true)) {
+      throw new Error(key + ': revocation must return an empty 200 response');
+    }
     const methodDisabled = ['getMcp', 'deleteMcp'].includes(c.operation) && c.expectStatus === 405;
     if (c.kind === 'success' && c.expectStatus >= 400 && !methodDisabled && c.expectStatus !== 410 && c.expectStatus !== 501) {
       throw new Error(key + ': success cannot be an ordinary error');

@@ -11,6 +11,7 @@ import { checkInvoiceAllocations, checkRepayments } from './check-allocations.mj
 import { checkAnnualPerformance } from './check-performance.mjs';
 import { checkFeesAndTax } from './check-fees-tax.mjs';
 import { checkReports } from './check-reports.mjs';
+import { checkCollate } from './check-collate.mjs';
 
 const manifest = new URL('./reference.json', import.meta.url);
 const names = [
@@ -56,6 +57,7 @@ function summarize(dir) {
       if (name === 'performance') checkAnnualPerformance(data);
       if (name === 'fees-tax') checkFeesAndTax(data);
       if (['savings-goal', 'heatmap', 'dashboard'].includes(name)) checkReports(name, data);
+      if (name === 'collate') checkCollate(data);
       const stable = data.map((row) => {
         if (name === 'jwt') return [row.name, row.ok];
         if (name === 'passkey')

@@ -12,6 +12,7 @@ import { pacific, pacificInstants } from './check-user-time.mjs';
 import { invoiceInputs, repaymentInputs, invalidDebtInputs } from './check-allocations.mjs';
 import { tradeInputs } from './check-fees-tax.mjs';
 import { reportInputs } from './check-reports.mjs';
+import { collateInputs } from './check-collate.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -365,14 +366,21 @@ const names = [
   '🙂',
   '',
 ];
-save(
-  'collate',
-  cases((i) => {
+const { suggestCategories } = await lib('smartCategorySuggestions');
+function collate(locale, input) {
+  return { locale, input, out: input.toSorted((a, b) => a.localeCompare(b, locale)) };
+}
+save('collate', [
+  ...cases((i) => {
     const locale = cycle(['zh-Hant', 'zh-TW', 'zh-Hans', 'en-US'], i);
-    const input = names.map((name, j) => name + ((i * (j + 5)) % 997));
-    return { locale, input, out: input.toSorted((a, b) => a.localeCompare(b, locale)) };
+    return collate(locale, names.map((name, j) => name + ((i * (j + 5)) % 997)));
   }),
-);
+  ...collateInputs().map(({ scenario, locale, input, request }) => ({
+    scenario,
+    ...collate(locale, input),
+    suggestion: { request, ids: suggestCategories(request).map((row) => row.categoryId) },
+  })),
+]);
 
 // These synthetic keys exist only for testing Node ↔ Go interoperability.
 // Repeated runs compare the decrypted output, never the randomized nonce.

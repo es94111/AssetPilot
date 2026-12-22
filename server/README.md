@@ -66,7 +66,7 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 15 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 7 組待逐筆驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 17 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 5 組待逐筆驗證。
 
 ### 儲蓄目標、熱力圖與儀表板分類
 
@@ -134,7 +134,15 @@ go test -race -count=1 -v -run '^Test(StockTradeCosts|TradeCosts(Errors)?|Coerce
 - `invoice-allocation.json` 追加 12 筆。扣除明細折扣後的小計以四捨五入判斷是否足額。發票總額 10 元時，9.5 元足額，9.49999999999999999999 元仍不足。另驗證空白欄位、無品項、非正權重、極小權重和等餘數的分配順序。
 - `repayment.json` 追加 15 筆。沿用 [網頁與行動端共用的 10 組案例](../shared/repayment-allocation/cases.json)，逐張核對卡片順序及金額。另測最大安全整數付款、兩張卡的欠款僅差 1 元，以及零、負數、小數欠款都會遭拒。修改共用案例也會觸發伺服器 CI。
 
-同樣把 9,007,199,254,740,991 元分成兩份，兩個演算法處理多出的一元時順序不同。發票的兩個等權重品項由第一項多拿一元。兩張同額欠款的卡先各自四捨五入，再從第一張扣回多算的一元。Go 移植時須保留輸入順序，逐項比對結果。
+同樣把 9,007,199,254,740,991 元分成兩份，兩個演算法處理多出的一元時順序不同。發票的兩個等權重品項由第一項多拿一元。兩張同額欠款的卡先各自四捨五入，再從第一張扣回多算的一元。
+
+Go 的 `accounts.AllocateRepayment` 按呼叫端提供的卡片順序分配，用整數計算欠款總和、乘積及餘數。每卡保底一元後，按分配額由大到小穩定排序一次，依序扣回差額。`invoices.AllocateInvoiceAmounts` 用 48 位有效數字計算權重和餘額。無折扣時傳入 `"0"`，小計留白視為零。後續仍須驗證資料庫讀寫與發票配對。
+
+產生標準答案後，在 `server/` 執行以下指令。兩組合計 4,027 筆，包含 8 筆須拒絕且不可產生任何還款分配的輸入。
+
+```sh
+go test -race -count=1 -v -run 'Repayment|Invoice|ProportionalHalfUp' ./internal/accounts ./internal/invoices ./internal/money ./internal/golden
+```
 
 ### 美西時區和固定收支
 

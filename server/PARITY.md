@@ -2,6 +2,8 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | 信用卡還款分配 | 個別欠款在安全整數範圍內，乘積和總和仍可能超過 int64。先捨入再取整也會改變半元附近的分配 | 已修正。用大整數求商及餘數，逐卡核對順序、保底與總額。最大欠款同額時由第一張卡吸收取整差額 | TestRepaymentAllocation、TestRepaymentLargeDebtSum、TestRepaymentInputOrder、TestProportionalHalfUp |
+| 2026-12-23 | 發票比例分攤 | 小計留白可視為零，明確傳入空字串折扣時 Node 會拒絕。一般 20 位精度也會把第 32 位小數的差異當成平手 | 已修正。折扣與小計分別驗證，使用 48 位有效數字，餘數相同時依原始品項順序分配 | TestInvoiceAllocation、TestInvoicePrecision、TestInvoiceInvalidAmounts |
 | 2026-12-23 | 報表熱力圖 | 字串 `-0` 在 Go 可輸出負零，Node 的 JSON 輸出為 0 | 已修正。接受非負數後將負零統一成 0，保留第一級色階。日期區間外補格仍依 Node 截取 ISO 日期的前十個字元 | TestHeatmapZero、TestHeatmapPadding、TestHeatmap |
 | 2026-12-23 | 儀表板分類 | 兩個十進位金額轉成浮點數後可能相同，過早轉換會改變排序 | 已修正。以十進位加總、穩定排序後才轉成 JSON 數字。缺少 ID 的子分類輸出空字串，父分類直接支出輸出 null | TestCategoryDecimalOrder、TestDashboardCategories |
 | 2026-12-23 | 儲蓄目標預估日 | 目標 10 億元、兩天存 1 元時，日期超出 JavaScript 範圍，得到 `0NaN-NaN-NaN`。較短的期間也可能出現五位數年份 | Node 舊 bug（兩邊一起修）。超過 `9999-12-31` 回傳 `null`。原 2,014 筆只更動第 6 筆的預估日，另加三筆邊界案例 | savingsGoal.test.ts、TestGoalDateRange、TestSavingsGoalProgress。Go 路由尚未切換 |

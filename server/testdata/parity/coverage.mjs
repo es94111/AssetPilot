@@ -46,7 +46,7 @@ export function coverage(cases) {
     if (c.kind === 'success' && c.expectStatus >= 400 && !methodDisabled && c.expectStatus !== 410 && c.expectStatus !== 501) {
       throw new Error(key + ': success cannot be an ordinary error');
     }
-    const ceremony = ['registerPasskey', 'passkeyLogin'].includes(c.operation) && ['viewer', 'success'].includes(c.kind);
+    const ceremony = ['registerPasskey', 'passkeyLogin', 'completeRecovery'].includes(c.operation) && ['viewer', 'success'].includes(c.kind);
     if (c.passkey !== (ceremony ? (c.kind === 'viewer' ? 'viewer' : 'owner') : undefined)) throw new Error(key + ': wrong passkey member');
     if ([c.raw, c.form, c.body, c.replay, c.passkey].filter((v) => v !== undefined).length > 1) throw new Error(key + ': multiple request bodies');
     if (c.replay !== undefined) {
@@ -61,9 +61,11 @@ export function coverage(cases) {
       const ledger = c.path.startsWith('/api/ledgers/{{handoff}}/') ? '{{handoff}}' : '{{ledger}}';
       const api = op.path.startsWith('/api/v1/');
       const bearer = { '/api/mcp': 'Bearer {{viewerAccess}}', '/api/app/notification-capture/parse': 'Bearer {{viewerNotice}}' }[op.path];
+      const viewerCookie = c.operation === 'completeRecovery'
+        ? 'authToken={{viewerToken}}; recoveryToken={{viewerRecovery}}' : 'authToken={{viewerToken}}';
       const viewer = api
         ? headers.get('Authorization') === 'Bearer {{viewerApiToken}}' && !headers.has('Cookie')
-        : headers.get('Cookie') === 'authToken={{viewerToken}}' &&
+        : headers.get('Cookie') === viewerCookie &&
           (bearer ? headers.get('Authorization') === bearer : !headers.has('Authorization'));
       const apiWrite = api && !op.path.startsWith('/api/v1/webhooks') && op.operationId !== 'getV1BankBackfillCategorySuggestions';
       if (!viewer || headers.get('X-Ledger-Id') !== ledger ||

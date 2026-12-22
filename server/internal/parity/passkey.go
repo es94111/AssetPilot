@@ -21,8 +21,13 @@ type testDevice struct {
 func (s *Side) passkeyRequest(c Case) ([]byte, error) {
 	role := c.Passkey
 	bad := errors.New("本機 Passkey 測試缺少有效的成員、來源或挑戰")
+	recovery := c.Path == "/api/auth/recovery/complete"
+	cookie := "authToken={{" + role + "Token}}"
+	if recovery {
+		cookie += "; recoveryToken={{" + role + "Recovery}}"
+	}
 	if c.Method != "POST" || (role != "owner" && role != "viewer") || c.Headers["Origin"] != "https://example.test" ||
-		c.Headers["Cookie"] != "authToken={{"+role+"Token}}" || len(c.Body) > 0 || c.Raw != nil || c.Form != nil || c.Replay != "" {
+		c.Headers["Cookie"] != cookie || len(c.Body) > 0 || c.Raw != nil || c.Form != nil || c.Replay != "" {
 		return nil, bad
 	}
 	key, challenge := s.vars[role+"ChallengeKey"], s.vars[role+"Challenge"]
@@ -31,7 +36,7 @@ func (s *Side) passkeyRequest(c Case) ([]byte, error) {
 	}
 	delete(s.vars, role+"ChallengeKey")
 	delete(s.vars, role+"Challenge")
-	register := c.Path == "/api/account/passkey/register"
+	register := recovery || c.Path == "/api/account/passkey/register"
 	if !register && c.Path != "/api/auth/passkey/login" {
 		return nil, bad
 	}

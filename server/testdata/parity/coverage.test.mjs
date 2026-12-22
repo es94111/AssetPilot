@@ -57,6 +57,17 @@ test('recovery verification is bound to the right member and code', () => {
   }
 });
 
+test('the recovery challenge, cookies and new credential belong to the same member', () => {
+  const cases = suites.get('recovery');
+  const requests = requestsFor(cases);
+  const viewer = cases.find((c) => c.operation === 'completeRecovery' && c.kind === 'viewer');
+  const index = requests.findIndex((r) => r.name === viewer.name);
+  assert.equal(requests[index - 1].save.viewerChallenge, '/challenge');
+  assert.equal(requests[index - 1].headers.Cookie, viewer.headers.Cookie);
+  assert.throws(() => coverage(cases.map((c) => c !== viewer ? c : { ...c,
+    headers: { ...c.headers, Cookie: 'authToken={{viewerToken}}; recoveryToken={{ownerRecovery}}' } })), /read-only/);
+});
+
 test('only the local restore routes can receive the corresponding archive', () => {
   for (const op of ['createDatabaseImport', 'createAccountDataBundle']) {
     const group = scenarios.filter((c) => c.operation === op);
@@ -96,9 +107,9 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
     for (const name of Object.keys(c.save || {})) {
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
-      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions', 'generateRecoveryCodes', 'verifyRecoveryCode'].includes(c.operation);
+      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions'].includes(c.operation);
       const consent = suite === 'recognition' && c.kind === 'viewer' && c.operation === 'updateAppNotificationCapture';
-      assert.ok(c.kind === 'success' || (suite === 'passkeys' && c.kind === 'viewer') || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
+      assert.ok(c.kind === 'success' || (['passkeys', 'recovery'].includes(suite) && c.kind === 'viewer') || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);
     }
@@ -135,7 +146,7 @@ test('each dual-format export checks CSV and Excel cells without double counting
   const books = expanded.filter((c) => c.sheet === 'xlsx');
   assert.equal(books.length, 5);
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
-  assert.equal(challenges.length, 4);
+  assert.equal(challenges.length, 5);
   assert.equal(expanded.length, scenarios.length + books.length + challenges.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);

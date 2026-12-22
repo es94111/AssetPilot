@@ -23,6 +23,12 @@ export function passkeys(cases) {
 
 export function withChallenge(operation, request) {
   const role = request.passkey;
+  if (operation === 'completeRecovery') {
+    if (role === 'owner') return [request]; // getRecoveryChallenge/success
+    return [{ method: 'GET', path: '/api/auth/recovery/challenge', name: request.name + '/challenge', headers: request.headers,
+      expectStatus: 200, issued: 'challenge', expect: { '/user/id': role },
+      save: { viewerChallengeKey: '/key', viewerChallenge: '/challenge' } }, request];
+  }
   const path = operation === 'registerPasskey' ? '/api/account/passkey/challenge' : '/api/auth/passkey/challenge';
   return [{ method: 'GET', path, name: request.name + '/challenge', headers: request.headers, expectStatus: 200,
     issued: 'challenge', save: { [role + 'ChallengeKey']: '/key', [role + 'Challenge']: '/challenge' } }, request];

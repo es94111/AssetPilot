@@ -1,3 +1,4 @@
+import { recovery } from './recovery.mjs';
 import { passkeys, withChallenge } from './passkeys.mjs';
 import { recognition } from './recognition.mjs';
 import { storage } from './storage.mjs';
@@ -209,7 +210,9 @@ const notices = [];
 recognition(addGroup.bind(null, notices));
 const devices = [];
 passkeys(devices);
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices]]);
+const recoveries = [];
+recovery(recoveries, addGroup.bind(null, recoveries));
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices], ['recovery', recoveries]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {

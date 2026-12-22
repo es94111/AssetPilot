@@ -109,30 +109,45 @@ test('the event digest detects changed counters even if none of the medians move
   assert.equal(changed.rssAfterKiB.at(-1), memory.rssAfterKiB.at(-1) + 65536);
 });
 
-function verifySavedDiagnostic(kind, compute) {
-  const record = JSON.parse(readFileSync(new URL('./node-' + kind + '.json', import.meta.url)));
+function verifySavedDiagnostic(kind, compute, file = kind) {
+  const record = JSON.parse(readFileSync(new URL('./node-' + file + '.json', import.meta.url)));
   const { revision, database } = baseline;
   const { runs } = record;
   const summary = compute(runs, baseline.summary.fixture);
   assert.deepEqual(record, { revision, database, runs, summary });
   assert.equal(summary.sha256, createHash('sha256').update(JSON.stringify(runs)).digest('hex'));
+  function verifySeries(series, select) {
+    const read = (run, step) => select(run.find((e) => e.event === kind && e.step === step));
+    assert.deepEqual(series.change20To120Bytes, runs.map((r) => read(r, 120) - read(r, 20)));
+    if (kind === 'spaces') {
+      assert.deepEqual(series.change120To180Bytes, runs.map((r) => read(r, 180) - read(r, 120)));
+    }
+    assert.deepEqual(series.medianKiB, summary.steps.map((step) =>
+      Math.round(runs.map((r) => read(r, step)).sort((a, b) => a - b)[1] / 1024)));
+  }
   for (const thread of ['main', 'worker']) {
-    for (const [field, { medianKiB, change20To120Bytes, change120To180Bytes }] of Object.entries(summary[thread])) {
-      const read = (run, step) => run.find((e) => e.event === kind && e.step === step)[thread][field];
-      assert.deepEqual(change20To120Bytes, runs.map((r) => read(r, 120) - read(r, 20)));
-      if (kind === 'spaces') {
-        assert.deepEqual(change120To180Bytes, runs.map((r) => read(r, 180) - read(r, 120)));
-      }
-      assert.deepEqual(medianKiB, summary.steps.map((step) =>
-        Math.round(runs.map((r) => read(r, step)).sort((a, b) => a - b)[1] / 1024)));
+    for (const [field, series] of Object.entries(summary[thread])) {
+      verifySeries(series, (row) => row[thread][field]);
     }
   }
+  verifySeries(summary.rssAfter, (row) => row.rssAfter);
   assert.throws(() => verifySoak(runs));
   assert.throws(() => summarizeMemory(runs, baseline.summary.fixture));
+  return runs;
 }
 
 test('recompute both V8 threads and unrounded changes from the saved heap probes', () =>
   verifySavedDiagnostic('heap', summarizeHeap));
+test('replay six independent optimizer measurements without reusing the original reference', () => {
+  const defaults = verifySavedDiagnostic('heap', summarizeHeap, 'heap-default');
+  const controls = verifySavedDiagnostic('heap', summarizeHeapControl, 'heap-no-opt');
+  const original = JSON.parse(readFileSync(new URL('./node-heap.json', import.meta.url)));
+  // Ignore startup, mode labels and warmup timings when checking for reuse.
+  const traces = [...original.runs, ...defaults, ...controls].map((run) => run.filter((e) => e.event === 'heap'));
+  for (const [i, trace] of traces.entries()) {
+    for (const previous of traces.slice(0, i)) assert.notDeepEqual(trace, previous);
+  }
+});
 test('recompute both intervals from the extended space probes', () =>
   verifySavedDiagnostic('spaces', summarizeSpaces));
 

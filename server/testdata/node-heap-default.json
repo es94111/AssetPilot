@@ -1,0 +1,307 @@
+{
+  "revision": "d60ad41d38c07833a2f9cff0d36dd06ab9240347",
+  "database": "PostgreSQL 17",
+  "runs": [
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--heap","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":2657.0035830000015,"idleRssKiB":297392},
+      {"event":"warmup","name":"dashboard","ms":164.35108299999956},
+      {"event":"warmup","name":"transactions","ms":25.333957999999257},
+      {"event":"warmup","name":"reports","ms":41.628917},
+      {"event":"heap","step":0,"main":{"heapUsed":90934304,"heapPhysical":191774720,"oldSpace":55424952,"largeObjectSpace":24413168,"codeSpace":2776192,"codeAndMetadata":3010891,"bytecodeAndMetadata":5436088},"worker":{"heapUsed":10317016,"heapPhysical":47726592,"oldSpace":6900896,"largeObjectSpace":262160,"codeSpace":1047808,"codeAndMetadata":1174308,"bytecodeAndMetadata":1377496},"rssAfter":412516352},
+      {"event":"heap","step":20,"main":{"heapUsed":78212904,"heapPhysical":209240064,"oldSpace":47570432,"largeObjectSpace":23120600,"codeSpace":3994496,"codeAndMetadata":4387098,"bytecodeAndMetadata":1058368},"worker":{"heapUsed":8617088,"heapPhysical":80691200,"oldSpace":6227384,"largeObjectSpace":262160,"codeSpace":1155840,"codeAndMetadata":1355130,"bytecodeAndMetadata":250168},"rssAfter":476020736},
+      {"event":"heap","step":40,"main":{"heapUsed":78311248,"heapPhysical":208977920,"oldSpace":47589160,"largeObjectSpace":23120600,"codeSpace":4039744,"codeAndMetadata":4444869,"bytecodeAndMetadata":1058688},"worker":{"heapUsed":8621112,"heapPhysical":128106496,"oldSpace":6228504,"largeObjectSpace":262160,"codeSpace":1153024,"codeAndMetadata":1353451,"bytecodeAndMetadata":250512},"rssAfter":458833920},
+      {"event":"heap","step":60,"main":{"heapUsed":78575632,"heapPhysical":210026496,"oldSpace":47607672,"largeObjectSpace":23120600,"codeSpace":4166944,"codeAndMetadata":4627839,"bytecodeAndMetadata":1058752},"worker":{"heapUsed":8620256,"heapPhysical":128385024,"oldSpace":6231176,"largeObjectSpace":262160,"codeSpace":1153632,"codeAndMetadata":1352634,"bytecodeAndMetadata":250512},"rssAfter":484392960},
+      {"event":"heap","step":80,"main":{"heapUsed":78741240,"heapPhysical":209240064,"oldSpace":47629888,"largeObjectSpace":23120600,"codeSpace":4234560,"codeAndMetadata":4734999,"bytecodeAndMetadata":1058712},"worker":{"heapUsed":8622184,"heapPhysical":127860736,"oldSpace":6232792,"largeObjectSpace":262160,"codeSpace":1146240,"codeAndMetadata":1348521,"bytecodeAndMetadata":250512},"rssAfter":485113856},
+      {"event":"heap","step":100,"main":{"heapUsed":79053096,"heapPhysical":210288640,"oldSpace":47648320,"largeObjectSpace":23120600,"codeSpace":4376256,"codeAndMetadata":4951174,"bytecodeAndMetadata":1059072},"worker":{"heapUsed":8641272,"heapPhysical":128106496,"oldSpace":6235064,"largeObjectSpace":262160,"codeSpace":1155808,"codeAndMetadata":1360986,"bytecodeAndMetadata":252360},"rssAfter":487636992},
+      {"event":"heap","step":120,"main":{"heapUsed":79139208,"heapPhysical":210812928,"oldSpace":47644192,"largeObjectSpace":23120600,"codeSpace":4424224,"codeAndMetadata":5020279,"bytecodeAndMetadata":1058752},"worker":{"heapUsed":8636600,"heapPhysical":128106496,"oldSpace":6236792,"largeObjectSpace":262160,"codeSpace":1147840,"codeAndMetadata":1353650,"bytecodeAndMetadata":250512},"rssAfter":491077632},
+      {"event":"complete","mode":"--heap"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--heap","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":2591.575833000001,"idleRssKiB":259936},
+      {"event":"warmup","name":"dashboard","ms":218.00179200000093},
+      {"event":"warmup","name":"transactions","ms":39.61695900000268},
+      {"event":"warmup","name":"reports","ms":48.852208000000246},
+      {"event":"heap","step":0,"main":{"heapUsed":90898848,"heapPhysical":211189760,"oldSpace":55413232,"largeObjectSpace":24413168,"codeSpace":2761472,"codeAndMetadata":2987088,"bytecodeAndMetadata":5434000},"worker":{"heapUsed":10350192,"heapPhysical":45252608,"oldSpace":6898624,"largeObjectSpace":262160,"codeSpace":1063616,"codeAndMetadata":1200278,"bytecodeAndMetadata":1377496},"rssAfter":412106752},
+      {"event":"heap","step":20,"main":{"heapUsed":78191960,"heapPhysical":226590720,"oldSpace":47556720,"largeObjectSpace":23120600,"codeSpace":3992864,"codeAndMetadata":4384742,"bytecodeAndMetadata":1057816},"worker":{"heapUsed":8602488,"heapPhysical":128106496,"oldSpace":6226864,"largeObjectSpace":262160,"codeSpace":1146272,"codeAndMetadata":1342350,"bytecodeAndMetadata":252016},"rssAfter":536821760},
+      {"event":"heap","step":40,"main":{"heapUsed":78293960,"heapPhysical":225804288,"oldSpace":47577952,"largeObjectSpace":23120600,"codeSpace":4032288,"codeAndMetadata":4436871,"bytecodeAndMetadata":1059384},"worker":{"heapUsed":8628312,"heapPhysical":128368640,"oldSpace":6228872,"largeObjectSpace":262160,"codeSpace":1153312,"codeAndMetadata":1356039,"bytecodeAndMetadata":252360},"rssAfter":539328512},
+      {"event":"heap","step":60,"main":{"heapUsed":78580984,"heapPhysical":225804288,"oldSpace":47608816,"largeObjectSpace":23120600,"codeSpace":4169024,"codeAndMetadata":4631542,"bytecodeAndMetadata":1059072},"worker":{"heapUsed":8613672,"heapPhysical":128630784,"oldSpace":6231136,"largeObjectSpace":262160,"codeSpace":1146912,"codeAndMetadata":1344262,"bytecodeAndMetadata":252360},"rssAfter":544374784},
+      {"event":"heap","step":80,"main":{"heapUsed":78717144,"heapPhysical":226066432,"oldSpace":47606712,"largeObjectSpace":23120600,"codeSpace":4235296,"codeAndMetadata":4736650,"bytecodeAndMetadata":1058984},"worker":{"heapUsed":8626752,"heapPhysical":128368640,"oldSpace":6233880,"largeObjectSpace":262160,"codeSpace":1145920,"codeAndMetadata":1348973,"bytecodeAndMetadata":252360},"rssAfter":545079296},
+      {"event":"heap","step":100,"main":{"heapUsed":79027800,"heapPhysical":226852864,"oldSpace":47629296,"largeObjectSpace":23120600,"codeSpace":4372544,"codeAndMetadata":4946266,"bytecodeAndMetadata":1059384},"worker":{"heapUsed":8608832,"heapPhysical":128368640,"oldSpace":6234408,"largeObjectSpace":262160,"codeSpace":1141888,"codeAndMetadata":1338778,"bytecodeAndMetadata":250512},"rssAfter":546308096},
+      {"event":"heap","step":120,"main":{"heapUsed":79115216,"heapPhysical":226590720,"oldSpace":47638832,"largeObjectSpace":23120600,"codeSpace":4415488,"codeAndMetadata":5009096,"bytecodeAndMetadata":1058368},"worker":{"heapUsed":8628040,"heapPhysical":128368640,"oldSpace":6235744,"largeObjectSpace":262160,"codeSpace":1146528,"codeAndMetadata":1348866,"bytecodeAndMetadata":250512},"rssAfter":546553856},
+      {"event":"complete","mode":"--heap"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--heap","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":2212.600708,"idleRssKiB":283408},
+      {"event":"warmup","name":"dashboard","ms":199.19287500000064},
+      {"event":"warmup","name":"transactions","ms":37.71941700000025},
+      {"event":"warmup","name":"reports","ms":53.758749999999054},
+      {"event":"heap","step":0,"main":{"heapUsed":90786920,"heapPhysical":211435520,"oldSpace":55331968,"largeObjectSpace":24413168,"codeSpace":2740896,"codeAndMetadata":2969055,"bytecodeAndMetadata":5431040},"worker":{"heapUsed":10306112,"heapPhysical":47464448,"oldSpace":6903808,"largeObjectSpace":262160,"codeSpace":1039488,"codeAndMetadata":1162991,"bytecodeAndMetadata":1377496},"rssAfter":438452224},
+      {"event":"heap","step":20,"main":{"heapUsed":78092584,"heapPhysical":225280000,"oldSpace":47471288,"largeObjectSpace":23120600,"codeSpace":3979680,"codeAndMetadata":4371628,"bytecodeAndMetadata":1057192},"worker":{"heapUsed":8619856,"heapPhysical":86081536,"oldSpace":6229352,"largeObjectSpace":262160,"codeSpace":1156160,"codeAndMetadata":1355717,"bytecodeAndMetadata":250168},"rssAfter":505593856},
+      {"event":"heap","step":40,"main":{"heapUsed":78150184,"heapPhysical":225280000,"oldSpace":47484864,"largeObjectSpace":23120600,"codeSpace":4004672,"codeAndMetadata":4400372,"bytecodeAndMetadata":1057192},"worker":{"heapUsed":8628208,"heapPhysical":128106496,"oldSpace":6231640,"largeObjectSpace":262160,"codeSpace":1155456,"codeAndMetadata":1356670,"bytecodeAndMetadata":250512},"rssAfter":544604160},
+      {"event":"heap","step":60,"main":{"heapUsed":78436240,"heapPhysical":225542144,"oldSpace":47504976,"largeObjectSpace":23120600,"codeSpace":4143392,"codeAndMetadata":4600008,"bytecodeAndMetadata":1057192},"worker":{"heapUsed":8598960,"heapPhysical":128598016,"oldSpace":6234048,"largeObjectSpace":262160,"codeSpace":1138720,"codeAndMetadata":1331964,"bytecodeAndMetadata":252360},"rssAfter":499138560},
+      {"event":"heap","step":80,"main":{"heapUsed":78601336,"heapPhysical":225804288,"oldSpace":47516696,"largeObjectSpace":23120600,"codeSpace":4215488,"codeAndMetadata":4713717,"bytecodeAndMetadata":1057424},"worker":{"heapUsed":8627328,"heapPhysical":128598016,"oldSpace":6235240,"largeObjectSpace":262160,"codeSpace":1146368,"codeAndMetadata":1348649,"bytecodeAndMetadata":252360},"rssAfter":499269632},
+      {"event":"heap","step":100,"main":{"heapUsed":78916736,"heapPhysical":226328576,"oldSpace":47534872,"largeObjectSpace":23120600,"codeSpace":4359936,"codeAndMetadata":4933340,"bytecodeAndMetadata":1056808},"worker":{"heapUsed":8641904,"heapPhysical":128598016,"oldSpace":6237728,"largeObjectSpace":262160,"codeSpace":1155936,"codeAndMetadata":1361114,"bytecodeAndMetadata":250512},"rssAfter":498974720},
+      {"event":"heap","step":120,"main":{"heapUsed":79034616,"heapPhysical":226590720,"oldSpace":47550792,"largeObjectSpace":23120600,"codeSpace":4415936,"codeAndMetadata":5012015,"bytecodeAndMetadata":1056808},"worker":{"heapUsed":8643352,"heapPhysical":128598016,"oldSpace":6238416,"largeObjectSpace":262160,"codeSpace":1150848,"codeAndMetadata":1357809,"bytecodeAndMetadata":250512},"rssAfter":499351552},
+      {"event":"complete","mode":"--heap"}
+    ]
+  ],
+  "summary": {
+    "steps": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100,
+      120
+    ],
+    "main": {
+      "heapUsed": {
+        "medianKiB": [
+          88768,
+          76359,
+          76459,
+          76734,
+          76872,
+          77176,
+          77261
+        ],
+        "change20To120Bytes": [
+          926304,
+          923256,
+          942032
+        ]
+      },
+      "heapPhysical": {
+        "medianKiB": [
+          206240,
+          220000,
+          220000,
+          220256,
+          220512,
+          221024,
+          221280
+        ],
+        "change20To120Bytes": [
+          1572864,
+          0,
+          1310720
+        ]
+      },
+      "oldSpace": {
+        "medianKiB": [
+          54114,
+          46442,
+          46463,
+          46492,
+          46491,
+          46513,
+          46522
+        ],
+        "change20To120Bytes": [
+          73760,
+          82112,
+          79504
+        ]
+      },
+      "largeObjectSpace": {
+        "medianKiB": [
+          23841,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "codeSpace": {
+        "medianKiB": [
+          2697,
+          3899,
+          3938,
+          4069,
+          4135,
+          4270,
+          4312
+        ],
+        "change20To120Bytes": [
+          429728,
+          422624,
+          436256
+        ]
+      },
+      "codeAndMetadata": {
+        "medianKiB": [
+          2917,
+          4282,
+          4333,
+          4519,
+          4624,
+          4830,
+          4895
+        ],
+        "change20To120Bytes": [
+          633181,
+          624354,
+          640387
+        ]
+      },
+      "bytecodeAndMetadata": {
+        "medianKiB": [
+          5307,
+          1033,
+          1034,
+          1034,
+          1034,
+          1034,
+          1034
+        ],
+        "change20To120Bytes": [
+          384,
+          552,
+          -384
+        ]
+      }
+    },
+    "worker": {
+      "heapUsed": {
+        "medianKiB": [
+          10075,
+          8415,
+          8426,
+          8412,
+          8425,
+          8439,
+          8434
+        ],
+        "change20To120Bytes": [
+          19512,
+          25552,
+          23496
+        ]
+      },
+      "heapPhysical": {
+        "medianKiB": [
+          46352,
+          84064,
+          125104,
+          125584,
+          125360,
+          125360,
+          125360
+        ],
+        "change20To120Bytes": [
+          47415296,
+          262144,
+          42516480
+        ]
+      },
+      "oldSpace": {
+        "medianKiB": [
+          6739,
+          6081,
+          6083,
+          6085,
+          6088,
+          6089,
+          6091
+        ],
+        "change20To120Bytes": [
+          9408,
+          8880,
+          9064
+        ]
+      },
+      "largeObjectSpace": {
+        "medianKiB": [
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "codeSpace": {
+        "medianKiB": [
+          1023,
+          1129,
+          1126,
+          1120,
+          1119,
+          1129,
+          1121
+        ],
+        "change20To120Bytes": [
+          -8000,
+          256,
+          -5312
+        ]
+      },
+      "codeAndMetadata": {
+        "medianKiB": [
+          1147,
+          1323,
+          1324,
+          1313,
+          1317,
+          1329,
+          1322
+        ],
+        "change20To120Bytes": [
+          -1480,
+          6516,
+          2092
+        ]
+      },
+      "bytecodeAndMetadata": {
+        "medianKiB": [
+          1345,
+          244,
+          245,
+          246,
+          246,
+          245,
+          245
+        ],
+        "change20To120Bytes": [
+          344,
+          -1504,
+          344
+        ]
+      }
+    },
+    "rssAfter": {
+      "medianKiB": [
+        402848,
+        493744,
+        526688,
+        487440,
+        487568,
+        487280,
+        487648
+      ],
+      "change20To120Bytes": [
+        15056896,
+        9732096,
+        -6242304
+      ]
+    },
+    "sha256": "e678c3c7ebfd1b8da91631e8c0e64580d0105e2d10d9a2ac2384e60a70b38658"
+  }
+}

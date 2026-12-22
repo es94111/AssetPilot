@@ -392,6 +392,24 @@ node server/testdata/benchmark/summary.mjs --heap "$out/heap-1.log" "$out/heap-2
 
 [分項診斷紀錄](testdata/node-heap.json) 保存三次獨立測試的數值事件。下方的 `node-baseline.test.mjs` 會重算原始摘要、兩個執行緒各欄的中位數及每輪第 20 至 120 組的差值，並確認分項診斷不能混入兩小時長測。
 
+### 對照 V8 最佳化編譯器
+
+若要確認回收後的堆積變化是否受程式碼編譯影響，可以在同一份隔離建置各跑三輪。每輪使用新測試庫，執行 121 組查詢，按相同順序取樣 7 次。輪流使用預設設定與停用 Maglev、TurboFan 的設定，每輪都要核對完整的輸出。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --heap > "$out/default-$i.log" || exit 1
+  node server/testdata/benchmark/local.mjs --heap-no-opt > "$out/control-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --heap "$out/default-1.log" "$out/default-2.log" "$out/default-3.log"
+node server/testdata/benchmark/summary.mjs --heap-no-opt "$out/control-1.log" "$out/control-2.log" "$out/control-3.log"
+```
+
+只有 `--heap-no-opt` 的測試站會收到 `--no-maglev` 和 `--no-turbofan`。主執行緒與資料庫工作執行緒必須都能讀到這兩個旗標。兩種模式的計數欄位相同，重播時會驗證各輪的起始與結束模式，拒絕混用紀錄。
+
+逐輪檢查 `change20To120Bytes` 內的已用堆積、程式碼與中繼資料、老生代及大型物件的變化。停用這兩個編譯器也會影響執行速度與垃圾回收時機，對照只能幫助定位原因。這些診斷不能代替兩小時長測，也不會改變伺服器預設設定。
+
 ### 延長觀察各區的實體用量
 
 要判斷實體用量升高後是否持續增長，在同一份隔離建置執行下列指令。每輪從第 0 組跑到第 180 組，每組查詢三條路由。每 20 組回收並取樣，連起點共 10 筆。這項診斷按查詢組數計算，省略每分鐘的等待。原先試跑 241 組時超過每個 IP 每 15 分鐘 600 次的上限，收到 HTTP 429，該輪作廢。改用 181 組共 543 次查詢，預留啟動和暖身請求。每輪都必須完整跑完。

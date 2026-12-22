@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { distribution, median } from './benchmark/metrics.mjs';
 import { verifySoak } from './verify-soak.mjs';
-import { summarize, summarizeMemory, summarizeHeap, summarizeSpaces } from './benchmark/summary.mjs';
+import { summarize, summarizeMemory, summarizeHeap, summarizeHeapControl, summarizeSpaces } from './benchmark/summary.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url)));
 const memory = JSON.parse(readFileSync(new URL('./node-memory.json', import.meta.url)));
@@ -137,7 +137,7 @@ test('recompute both intervals from the extended space probes', () =>
   verifySavedDiagnostic('spaces', summarizeSpaces));
 
 // Synthetic counters only. Do not write these runs to a reference file.
-function heapRuns() {
+function heapRuns(mode = '--heap') {
   return [0, 1, 2].map((index) => {
     const counters = (step) => ({
       heapUsed: (1000 + step + index) * 1024, heapPhysical: 2048 * 1024,
@@ -146,17 +146,32 @@ function heapRuns() {
       bytecodeAndMetadata: 8192,
     });
     return [
-      { ...baseline.summary.fixture, mode: '--heap' },
+      { ...baseline.summary.fixture, mode },
       { event: 'ready', startupMs: index + 1, idleRssKiB: 4096 },
       ...['dashboard', 'transactions', 'reports'].map((name) => ({ event: 'warmup', name, ms: 10 })),
       ...[0, 20, 40, 60, 80, 100, 120].map((step) => ({
         event: 'heap', step, main: counters(step), worker: counters(120 - step),
         rssAfter: 8192 * 1024 + index * step,
       })),
-      { event: 'complete', mode: '--heap' },
+      { event: 'complete', mode },
     ];
   });
 }
+
+test('the optimizer control cannot substitute for a standard heap probe or a timed observation', () => {
+  const runs = heapRuns('--heap-no-opt');
+  const fixture = baseline.summary.fixture;
+  const report = summarizeHeapControl(runs, fixture);
+  assert.deepEqual(report.main.codeAndMetadata.change20To120Bytes, [100, 100, 100]);
+  assert.notEqual(report.sha256, summarizeHeap(heapRuns(), fixture).sha256);
+  assert.throws(() => summarizeHeap(runs, fixture));
+  assert.throws(() => summarizeHeapControl(heapRuns(), fixture));
+  assert.throws(() => summarizeHeapControl([runs[0], heapRuns()[1], runs[2]], fixture));
+  assert.throws(() => summarizeHeapControl([runs[0], runs[1], runs[0]], fixture));
+  assert.throws(() => verifySoak(runs));
+  runs[1].at(-1).mode = '--heap';
+  assert.throws(() => summarizeHeapControl(runs, fixture));
+});
 
 test('heap reports keep per-run changes in bytes and separate thread medians in KiB', () => {
   const runs = heapRuns();
@@ -219,6 +234,7 @@ for (const [mode, runs, compute] of [
   ['--spaces', spaceRuns(), summarizeSpaces],
   ['--memory', memory.runs, summarizeMemory],
   ['--heap', heapRuns(), summarizeHeap],
+  ['--heap-no-opt', heapRuns('--heap-no-opt'), summarizeHeapControl],
 ]) {
   test(mode + ' reports validated measurements and never echoes failed logs', () => {
     using dir = mkdtempDisposableSync(join(tmpdir(), 'memory-replay-'));

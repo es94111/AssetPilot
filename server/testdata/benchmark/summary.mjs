@@ -36,9 +36,8 @@ function checkDistinct(samples, label) {
   }
 }
 
-function diagnosticRuns(runs, fixture, event, validate) {
+function diagnosticRuns(runs, fixture, event, validate, mode = '--' + event) {
   assert.equal(runs.length, 3);
-  const mode = '--' + event;
   const steps = Array.from({ length: event === 'spaces' ? 10 : 7 }, (_, i) => i * 20);
   const samples = [];
   for (const events of runs) {
@@ -75,6 +74,10 @@ export function summarizeMemory(runs, fixture) {
 
 export function summarizeHeap(runs, fixture) {
   return counterSeries(diagnosticRuns(runs, fixture, 'heap', heapSample), heapFields);
+}
+
+export function summarizeHeapControl(runs, fixture) {
+  return counterSeries(diagnosticRuns(runs, fixture, 'heap', heapSample, '--heap-no-opt'), heapFields);
 }
 
 export function summarizeSpaces(runs, fixture) {
@@ -194,7 +197,8 @@ export function readEvents(path) {
 if (import.meta.main) {
   const mode = process.argv[2];
   const diagnostic = new Map([
-    ['--memory', summarizeMemory], ['--heap', summarizeHeap], ['--spaces', summarizeSpaces],
+    ['--memory', summarizeMemory], ['--heap', summarizeHeap],
+    ['--heap-no-opt', summarizeHeapControl], ['--spaces', summarizeSpaces],
   ]).get(mode);
   const soak = mode === '--soak';
   try {

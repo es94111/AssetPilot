@@ -7,6 +7,61 @@ async function photo(field) {
   return { contentType: upload.headers.get('content-type'), data: Buffer.from(await upload.arrayBuffer()).toString('base64') };
 }
 
+// TXN-01: the card charges 1.5% on the converted amount before whole-dollar rounding.
+// Read both rows after each change so matching bugs in two servers cannot cancel out.
+export function withForeignExpense(request) {
+  const { headers, path } = request;
+  const main = '{{fxMain}}';
+  const fee = '{{fxFee}}';
+  const newFee = '{{fxNewFee}}';
+  const expense = { type: 'expense', categoryId: '', accountId: '{{card}}', date: '2026-11-16', currency: 'USD',
+    amount: 12.34, originalAmount: 12.34, fxRate: 32.125, note: 'TXN-01' };
+  const edited = { ...expense, date: '2026-11-17', amount: 0.29, originalAmount: 0.29, fxRate: 50, fxFee: 3 };
+  const restored = { ...expense, amount: 1.67, originalAmount: 1.67, fxRate: 20 };
+  const update = (step, body, fxFee) => ({
+    name: 'updateTransaction/txn01-' + step, method: 'PUT', path: path + '/' + main, headers, body,
+    expectStatus: 200, expect: { '/ok': true, '/fxFee': fxFee }, timestamps: ['/updatedAt'],
+  });
+  const get = (step, id) => ({
+    name: 'getTransactionsTxid/txn01-' + step, method: 'GET', path: path + '/' + id, headers,
+  });
+  const readMain = (step, body, twd, linkedId) => ({
+    ...get(step, main), expectStatus: 200, timestamps: ['/createdAt', '/updatedAt'],
+    expect: { '/id': main, '/type': 'expense', '/accountId': '{{card}}', '/date': body.date,
+      '/currency': 'USD', '/originalAmount': body.originalAmount, '/fxRate': String(body.fxRate),
+      '/amount': twd, '/twdAmount': twd, '/fxFee': 0, '/isFxFee': false,
+      ...(linkedId === undefined ? {} : { '/linkedId': linkedId }) },
+  });
+  const readFee = (step, id, date, amount) => ({
+    ...get(step, id), expectStatus: 200, timestamps: ['/createdAt', '/updatedAt'],
+    expect: { '/id': id, '/type': 'expense', '/accountId': '{{card}}', '/date': date, '/linkedId': main,
+      '/currency': 'TWD', '/originalAmount': amount, '/fxRate': '1', '/amount': amount,
+      '/twdAmount': amount, '/fxFee': 0, '/isFxFee': true },
+  });
+  const missing = (step, id) => ({ ...get(step, id), expectStatus: 404, expect: { '/error': 'NotFound' } });
+  return [
+    request,
+    { ...request, name: 'createTransaction/txn01-auto', body: expense, save: { fxMain: '/id', fxFee: '/feeId' },
+      expect: { '/inserted': true, '/twdAmount': 396, '/fxFee': 6 } },
+    readMain('main', expense, 396, fee),
+    readFee('fee', fee, expense.date, 6),
+    update('manual', edited, 3),
+    readMain('edited', edited, 15, fee),
+    readFee('changed', fee, edited.date, 3),
+    update('clear', { ...expense, fxFee: 0 }, 0),
+    readMain('unlinked', expense, 396, ''),
+    missing('old-fee', fee),
+    // 33.40 × 1.5% rounds to 1. Rounding the principal to 33 first would give 0.
+    update('restore', restored, 1),
+    { ...readMain('relinked', restored, 33), save: { fxNewFee: '/linkedId' } },
+    readFee('replacement', newFee, restored.date, 1),
+    { name: 'deleteTransaction/txn01-cascade', method: 'DELETE', path: path + '/' + main, headers,
+      expectStatus: 200, expect: { '/ok': true } },
+    missing('deleted-main', main),
+    missing('deleted-fee', newFee),
+  ];
+}
+
 export async function transactions(group, read, write) {
   const base = '/api/transactions';
   const tx = base + '/{{tx}}';

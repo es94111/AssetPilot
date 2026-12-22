@@ -115,6 +115,7 @@ async function seed() {
       [inputs.noteTx]);
     const card = createAccount(ledger.dataOwnerId, {
       linkedBankId: inputs.bank,
+      overseasFeeRate: process.env.PARITY_SUITE === 'core' ? 1.5 : null,
       name: '信用卡測試', category: 'credit_card', currency: 'TWD', statementClosingDay: 25, initialBalance: -500,
     });
     assert.ok(card.ok);
@@ -248,6 +249,11 @@ async function checkViewer(database, inputs) {
       console.log(database, 'INV-01/02 verified released invoice, deleted expense and retained income');
     }
     if (process.env.PARITY_SUITE === 'core') {
+      const leftover = await db.query(
+        "SELECT count(*)::int AS n FROM transactions WHERE account_id=$1 AND (is_fx_fee=1 OR note='TXN-01')",
+        [inputs.card]);
+      assert.equal(leftover.rows[0].n, 0, 'TXN-01 left a main or fee row on the test card');
+      console.log(database, 'TXN-01 verified no remaining main or fee rows');
       await verifyTransactionImports(db);
       console.log(database, 'IMP-02/03 verified disconnect, retry, duplicate rows and replay');
     }

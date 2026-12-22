@@ -185,7 +185,9 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(ofx.length, 6);
   const bindings = expanded.filter((c) => /\/inv0[12]-/.test(c.name));
   assert.equal(bindings.length, 13);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings];
+  const foreign = expanded.filter((c) => c.name.includes('/txn01-'));
+  assert.equal(foreign.length, 15);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
@@ -260,6 +262,44 @@ test('IMP-02 retries the interrupted batch, IMP-03 resends duplicates and a bad 
   assert.equal(replay.expect['/imported'], 0);
 });
 
+test('TXN-01 follows both IDs through fee overrides, removal, recreation and cascade deletion', () => {
+  const cases = scenarios.filter((c) => c.operation === 'createTransaction');
+  const owner = cases.find((c) => c.kind === 'success');
+  const others = cases.filter((c) => c !== owner);
+  assert.equal(requestsFor(others).length, others.length);
+  const [original, ...steps] = requestsFor([owner]);
+  assert.deepEqual(original.save, { tx: '/id' });
+  assert.equal(steps.length, 15);
+  for (const step of steps) {
+    assert.ok(step.name.includes('/txn01-'));
+    assert.deepEqual(step.headers, owner.headers);
+  }
+  const [post, main, fee, edit, edited, changed, clear, bare, gone, restore, linked, replacement, remove, a, b] = steps;
+  assert.deepEqual(post.save, { fxMain: '/id', fxFee: '/feeId' });
+  assert.equal(post.body.fxFee, undefined);
+  assert.equal(main.expect['/linkedId'], '{{fxFee}}');
+  assert.equal(fee.expect['/linkedId'], '{{fxMain}}');
+  assert.deepEqual([main.expect['/twdAmount'], fee.expect['/amount']], [396, 6]);
+  assert.equal(edit.body.fxFee, 3);
+  assert.equal(changed.path, fee.path);
+  assert.deepEqual([edited.expect['/twdAmount'], changed.expect['/amount']], [15, 3]);
+  assert.equal(clear.body.fxFee, 0);
+  assert.equal(bare.expect['/linkedId'], '');
+  assert.equal(gone.path, fee.path);
+  assert.equal(restore.body.fxFee, undefined);
+  assert.deepEqual(linked.save, { fxNewFee: '/linkedId' });
+  assert.equal(replacement.expect['/linkedId'], '{{fxMain}}');
+  assert.equal(replacement.expect['/amount'], 1);
+  assert.equal(remove.method, 'DELETE');
+  assert.equal(remove.path, main.path);
+  assert.deepEqual([a.path, b.path], [main.path, '/api/transactions/{{fxNewFee}}']);
+  for (const missing of [gone, a, b]) {
+    assert.equal(missing.method, 'GET');
+    assert.equal(missing.expectStatus, 404);
+    assert.equal(missing.expect['/error'], 'NotFound');
+  }
+});
+
 test('STK-04 checks a temporary short position and a valid whole-batch delete', () => {
   const requests = requestsFor(suites.get('investments'));
   const [buy, sell, single, batch, pair] = requests.filter((c) => c.name.includes('/stk04-'));
@@ -288,8 +328,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 64);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 88);
+  assert.equal(checked.length, 75);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 106);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 

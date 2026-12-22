@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkAnnualPerformance } from './check-performance.mjs';
 
 const manifest = new URL('./reference.json', import.meta.url);
 const names = [
@@ -41,6 +42,7 @@ function summarize(dir) {
     names.map((name) => {
       const data = JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'));
       assert(Array.isArray(data) && data.length >= 2000, name + ' needs at least 2000 cases');
+      if (name === 'performance') checkAnnualPerformance(data);
       const stable = data.map((row) => {
         if (name === 'jwt') return [row.name, row.ok];
         if (name === 'passkey')

@@ -10,3 +10,7 @@
 | 2026-12-22 | 儀表板 `/dataStatus/generatedAt` | 組裝儀表板當下呼叫 Date.now() | 此欄位只核對毫秒格式與型別 | getDashboard/success |
 | 2026-12-22 | 預算、目標與還款計畫 | 兩站各自寫入建立與修改時間 | 預算讀取、目標新增讀取修改、還款計畫讀取修改各指定 `/createdAt` 和 `/updatedAt`。預算更新只指定 `/updatedAt`，新增還款計畫只指定 `/createdAt` | finance.mjs，各時間欄位須存在且格式與型別一致 |
 | 2026-12-22 | 固定收支刪除 | Node 刪除不存在的 ID 仍回 200 | 依目前合約保留冪等回應 | deleteRecurring/invalid |
+| 2026-12-22 | 交易寫入、讀取與批次更新 | 兩站獨立寫入交易 | createTransaction、getTransactionsTxid、updateTransaction、patchTransactionsTxid、restoreAiNote、batchUpdateTransactions 各指定 `/updatedAt`，交易讀取另指定 `/createdAt` | transactions.mjs，核對金額、標籤、筆數及還原的原文 |
+| 2026-12-22 | 照片路徑與時間 | 各站使用獨立的本機資料夾，避免共用照片 | 先比對 `/local/directory` 是否完全等於各站指定目錄，再以變數取代。附件清單只指定 `/attachments/0/createdAt` 為動態時間 | 上傳、列出、讀回二進位檔及刪除 |
+| 2026-12-22 | 轉帳與還款 | 兩邊各自決定寫入時間 | 兩個轉帳入口各指定 `/transferOut/updatedAt`、`/transferIn/updatedAt`，還款摘要指定 `/createdAt` | 驗證雙向 ID、還款金額和摘要有效性 |
+| 2026-12-22 | `/api/transfers` | 別名使用個人帳戶，不屬於共用帳本資料路由。唯讀者拿不到另一人的個人帳戶 | 依現行行為回 404。共用帳本入口 `/api/transactions/transfer` 則回 403 並寫入拒絕稽核 | createTransfers/viewer、createTransfer/viewer |

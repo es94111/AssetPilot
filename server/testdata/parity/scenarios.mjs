@@ -1,3 +1,4 @@
+import { transactions } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
@@ -17,6 +18,12 @@ function group(operation, method, path, options) {
     const c = { name: operation + '/' + kind, operation, kind, method,
       path: variant.path ?? path, headers, expectStatus };
     if (variant.body !== undefined || options.body !== undefined) c.body = variant.body ?? options.body;
+    const upload = variant.upload ?? options.upload;
+    if (upload) {
+      headers['Content-Type'] = upload.contentType;
+      c.raw = upload.data;
+    }
+    if (kind === 'success' && options.expect) c.expect = options.expect;
     if (kind === 'success' && options.save) c.save = options.save;
     if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
     if (kind === 'success' && options.ignore) c.ignore = options.ignore;
@@ -139,6 +146,8 @@ group('getAccountsIdCycles', 'GET', '/api/accounts/{{card}}/cycles?count=2', {
 });
 
 finance(group, read, write);
+
+await transactions(group, read, write);
 
 // These run after all scenarios that rely on the fixture IDs.
 group('deleteTagsId', 'DELETE', '/api/tags/{{tag}}', {

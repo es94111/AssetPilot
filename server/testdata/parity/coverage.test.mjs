@@ -38,7 +38,8 @@ test('the checked-in cases validate and use unambiguous method and path pairs', 
 });
 
 test('requests only use declared fixtures and IDs saved by earlier successful calls', () => {
-  const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken']);
+  const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
+    'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
   for (const c of scenarios) {
     for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
       assert.ok(known.has(name), c.name + ' missing variable ' + name);

@@ -1,7 +1,9 @@
 package parity
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -99,5 +101,43 @@ func TestTimeIgnoreRequiresRealTimestamps(t *testing.T) {
 		if !validTime(v) {
 			t.Errorf("valid timestamp %v", v)
 		}
+	}
+}
+
+func TestPointerAndFileResponse(t *testing.T) {
+	obj := map[string]any{"a/b": []any{map[string]any{"~x": "value"}}}
+	if got, ok := lookup(obj, "/a~1b/0/~0x"); !ok || got != "value" {
+		t.Fatalf("array pointer: %v %v", got, ok)
+	}
+	for _, bad := range []string{"a~1b", "/a~1b/-1", "/a~1b/1", "/a~1b/00", "/a~1b/+0", "/a~1b/-"} {
+		if _, ok := lookup(obj, bad); ok {
+			t.Errorf("accepted invalid pointer %q", bad)
+		}
+	}
+}
+
+func TestRawAndExpectedValues(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		buf, err := io.ReadAll(r.Body)
+		if err != nil || !bytes.Equal(buf, []byte{0, 1, 255}) || r.Header.Get("Content-Type") != "application/octet-stream" {
+			t.Error("changed upload")
+		}
+		if _, err := fmt.Fprint(w, `{"items":[{"count":1}]}`); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer s.Close()
+	side := &Side{Base: s.URL, HTTP: s.Client()}
+	c := Case{Name: "upload", Method: "POST", Path: "/api/file", Raw: []byte{0, 1, 255}, Headers: map[string]string{"Content-Type": "application/octet-stream"}, Expect: map[string]any{"/items/0/count": float64(1)}}
+	if _, err := side.send(c); err != nil {
+		t.Fatal(err)
+	}
+	c.Expect["/items/0/count"] = "1"
+	if _, err := side.send(c); err == nil {
+		t.Error("wrong type passed")
+	}
+	c.Body = []byte("{}")
+	if _, err := side.send(c); err == nil {
+		t.Error("ambiguous upload passed")
 	}
 }

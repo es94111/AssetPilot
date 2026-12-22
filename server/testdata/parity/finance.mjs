@@ -13,7 +13,7 @@ export function finance(group, read, write) {
     ['getReports', 'reports?type=expense&from=2026-11-01&to=2026-11-30', 'reports?baseCurrency=not-a-currency'],
     ['getTransactions', 'transactions?page=1&pageSize=15'],
     ['getTransactionCategorySuggestions', 'transactions/suggestions?type=expense&note=bus'],
-    ['getTransactionsAttachmentsStorage', 'transactions/attachments/storage'],
+
     ['getImportsProgress', 'imports/progress'],
     ['getReconciliationProfiles', 'reconciliation/profiles'],
     ['getReconciliationSessions', 'reconciliation/sessions?limit=5'],
@@ -29,6 +29,11 @@ export function finance(group, read, write) {
     group(op, 'GET', '/api/' + path, { ...read, invalid: { path: '/api/' + bad, status: 400 },
       ignore: op === 'getDashboard' ? ['/dataStatus/generatedAt'] : undefined });
   }
+
+  group('getTransactionsAttachmentsStorage', 'GET', '/api/transactions/attachments/storage', {
+    ...read, expect: { '/local/directory': '{{photoRoot}}' }, save: { checkedRoot: '/local/directory' },
+    invalid: { path: '/api/transactions/attachments/storage?ledgerId=other', status: 400 },
+  });
 
   for (const entry of [
     {

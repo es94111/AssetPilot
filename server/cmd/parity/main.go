@@ -6,6 +6,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"strconv"
@@ -16,10 +17,12 @@ import (
 )
 
 type suite struct {
-	Left   int               `json:"left"`
-	Right  int               `json:"right"`
-	Inputs map[string]string `json:"inputs"`
-	Cases  []parity.Case     `json:"cases"`
+	LeftInputs  map[string]string `json:"leftInputs"`
+	RightInputs map[string]string `json:"rightInputs"`
+	Left        int               `json:"left"`
+	Right       int               `json:"right"`
+	Inputs      map[string]string `json:"inputs"`
+	Cases       []parity.Case     `json:"cases"`
 }
 
 func run(r io.Reader) error {
@@ -35,15 +38,18 @@ func run(r io.Reader) error {
 			return fmt.Errorf("請求缺少名稱、方法、相對路徑或預期狀態碼")
 		}
 	}
-	side := func(port int) *parity.Side {
+	side := func(port int, local map[string]string) *parity.Side {
+		inputs := make(map[string]string)
+		maps.Copy(inputs, s.Inputs)
+		maps.Copy(inputs, local)
 		client := &http.Client{
 			Timeout:       15 * time.Second,
 			Transport:     &http.Transport{},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		}
-		return &parity.Side{Base: "http://127.0.0.1:" + strconv.Itoa(port), Inputs: s.Inputs, HTTP: client}
+		return &parity.Side{Base: "http://127.0.0.1:" + strconv.Itoa(port), Inputs: inputs, HTTP: client}
 	}
-	left, right := side(s.Left), side(s.Right)
+	left, right := side(s.Left, s.LeftInputs), side(s.Right, s.RightInputs)
 	defer left.HTTP.CloseIdleConnections()
 	defer right.HTTP.CloseIdleConnections()
 	diffs, err := parity.Run(left, right, s.Cases)

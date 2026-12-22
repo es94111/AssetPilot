@@ -45,6 +45,7 @@ export function coverage(cases) {
     if (c.kind === 'success' && c.expectStatus >= 400 && c.expectStatus !== 410 && c.expectStatus !== 501) {
       throw new Error(key + ': success cannot be an ordinary error');
     }
+    if (c.raw && c.body !== undefined) throw new Error(key + ': multiple request bodies');
     const headers = new Headers(c.headers);
     if (c.kind === 'anonymous' && (headers.has('Cookie') || headers.has('Authorization'))) {
       throw new Error(key + ': anonymous request contains credentials');
@@ -57,11 +58,11 @@ export function coverage(cases) {
       }
     }
     const ok = success.get(c.operation);
-    if (c.kind === 'viewer' && ok && (c.path !== ok.path || !isDeepStrictEqual(c.body, ok.body))) {
+    if (c.kind === 'viewer' && ok && (c.path !== ok.path || c.raw !== ok.raw || !isDeepStrictEqual(c.body, ok.body))) {
       throw new Error(key + ': viewer must attempt the same write');
     }
     if (c.kind === 'invalid' && ok && c.path === ok.path &&
-        isDeepStrictEqual(c.headers, ok.headers) && isDeepStrictEqual(c.body, ok.body)) {
+        isDeepStrictEqual(c.headers, ok.headers) && c.raw === ok.raw && isDeepStrictEqual(c.body, ok.body)) {
       throw new Error(key + ': duplicate valid input');
     }
   }

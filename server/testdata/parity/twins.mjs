@@ -56,7 +56,24 @@ async function seed() {
     const now = Date.now();
     db.run(`INSERT INTO ledger_invitations (id,ledger_id,email,role,token_hash,invited_by,created_at,expires_at)
             VALUES ('initial',?,'guest@example.test','viewer',?,'owner',?,?)`, [ledger.id, hash, now, now + 3600000]);
+    for (const [key, owner] of [['bank', ledger.dataOwnerId], ['personalFrom', 'owner'], ['personalTo', 'owner']]) {
+      const result = createAccount(owner, { name: key, category: 'bank', currency: 'TWD', initialBalance: 5000 });
+      assert.ok(result.ok);
+      inputs[key] = result.account.id;
+    }
+    const { insertIncomeExpenseTransaction } = await import('../../../lib/transactionWriteCore.ts');
+    for (const key of ['noteTx', 'aiTx', 'batchTx']) {
+      const tx = insertIncomeExpenseTransaction({
+        userId: ledger.dataOwnerId, type: 'expense', accountId: inputs.bank, date: '2026-11-15',
+        twdAmount: 100, currency: 'TWD', originalAmount: 100, fxRate: 1, fxFee: 0, note: key,
+        aiCreated: key === 'aiTx',
+      });
+      inputs[key] = tx.id;
+    }
+    db.run("UPDATE transactions SET note_ai_modified=1,pre_ai_note='原備註',updated_at=1795000000000 WHERE id=?",
+      [inputs.noteTx]);
     const card = createAccount(ledger.dataOwnerId, {
+      linkedBankId: inputs.bank,
       name: '信用卡測試', category: 'credit_card', currency: 'TWD', statementClosingDay: 25, initialBalance: -500,
     });
     assert.ok(card.ok);
@@ -80,6 +97,7 @@ async function start(database) {
   ], {
     stdio: 'ignore',
     env: {
+      TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
       ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
       NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
     },
@@ -133,7 +151,10 @@ try {
     stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000,
   });
   const stopped = once(runner, 'close');
-  runner.stdin.end(JSON.stringify({ left, right, inputs, cases }));
+  runner.stdin.end(JSON.stringify({ left, right, inputs, cases,
+    leftInputs: { photoRoot: join(home, 'parity_a_test', 'photos') },
+    rightInputs: { photoRoot: join(home, 'parity_b_test', 'photos') },
+  }));
   const [status] = await stopped;
   assert.equal(status, 0, 'HTTP comparison failed');
   assert.deepEqual(mail.map((smtp) => smtp.count()), [1, 1], 'one local invitation per instance');

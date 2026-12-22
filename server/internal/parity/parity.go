@@ -9,13 +9,17 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
 
 type Case struct {
+	Raw          []byte            `json:"raw,omitempty"`
+	Expect       map[string]any    `json:"expect,omitempty"`
 	ExpectStatus int               `json:"expectStatus,omitempty"`
 	Name         string            `json:"name"`
 	Method       string            `json:"method"`
@@ -61,7 +65,14 @@ func (s *Side) send(c Case) (result, error) {
 			return ""
 		})
 	}
-	req, err := http.NewRequest(c.Method, s.Base+fill(c.Path), strings.NewReader(fill(string(c.Body))))
+	var payload io.Reader = strings.NewReader(fill(string(c.Body)))
+	if c.Raw != nil {
+		if len(c.Body) != 0 {
+			return result{}, fmt.Errorf("%s：不可同時指定原始內容及 JSON", c.Name)
+		}
+		payload = bytes.NewReader(c.Raw)
+	}
+	req, err := http.NewRequest(c.Method, s.Base+fill(c.Path), payload)
 	if err != nil {
 		return result{}, fmt.Errorf("%s：請求格式錯誤", c.Name)
 	}
@@ -89,10 +100,19 @@ func (s *Side) send(c Case) (result, error) {
 	if c.ExpectStatus != 0 && res.StatusCode != c.ExpectStatus {
 		return result{}, fmt.Errorf("%s：預期 %d，收到 %d", c.Name, c.ExpectStatus, res.StatusCode)
 	}
-	if len(c.Ignore) > 0 {
+	if len(c.Ignore) > 0 || len(c.Expect) > 0 {
 		var obj any
 		if json.Unmarshal(b, &obj) != nil {
-			return result{}, fmt.Errorf("%s：無法檢查時間格式", c.Name)
+			return result{}, fmt.Errorf("%s：無法檢查 JSON 欄位", c.Name)
+		}
+		for ptr, want := range c.Expect {
+			if value, ok := want.(string); ok {
+				want = fill(value)
+			}
+			got, ok := lookup(obj, ptr)
+			if missingInput != "" || !ok || !reflect.DeepEqual(got, want) {
+				return result{}, fmt.Errorf("%s：欄位 %s 不符合預期", c.Name, ptr)
+			}
 		}
 		for _, ptr := range c.Ignore {
 			v, ok := lookup(obj, ptr)
@@ -201,11 +221,11 @@ func walk(p string, a, b any, diff func(string, any, any)) {
 				xv, xok := x[k]
 				yv, yok := y[k]
 				if !xok {
-					diff(p+"/"+k, missing{}, yv)
+					diff(p+"/"+escape(k), missing{}, yv)
 				} else if !yok {
-					diff(p+"/"+k, xv, missing{})
+					diff(p+"/"+escape(k), xv, missing{})
 				} else {
-					walk(p+"/"+k, xv, yv, diff)
+					walk(p+"/"+escape(k), xv, yv, diff)
 				}
 			}
 			return
@@ -246,13 +266,36 @@ func cookies(h http.Header) string {
 	return strings.Join(out, "; ")
 }
 
+func escape(k string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(k, "~", "~0"), "/", "~1")
+}
+
+// Resolve a JSON Pointer, including array indices and escaped keys.
 func lookup(v any, ptr string) (any, bool) {
-	for _, k := range strings.Split(strings.TrimPrefix(ptr, "/"), "/") {
-		m, ok := v.(map[string]any)
-		if !ok {
+	if ptr == "" {
+		return v, true
+	}
+	if !strings.HasPrefix(ptr, "/") {
+		return nil, false
+	}
+	for _, part := range strings.Split(ptr[1:], "/") {
+		k := strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")
+		if escape(k) != part {
 			return nil, false
 		}
-		if v, ok = m[k]; !ok {
+		switch parent := v.(type) {
+		case map[string]any:
+			var ok bool
+			if v, ok = parent[k]; !ok {
+				return nil, false
+			}
+		case []any:
+			i, err := strconv.Atoi(k)
+			if err != nil || i < 0 || i >= len(parent) || strconv.Itoa(i) != k {
+				return nil, false
+			}
+			v = parent[i]
+		default:
 			return nil, false
 		}
 	}

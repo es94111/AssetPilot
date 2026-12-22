@@ -5,6 +5,7 @@
 //      → 失敗依指數退避重試；達上限或遇永久性錯誤則標記 failed。
 // 觸發時機沿用 lib/requestMaintenance.ts 的慣例：只在已驗證的使用者請求中順帶執行，
 // 不建立常駐 timer（讓閒置服務不因背景工作而無法休眠）。
+import { nodeRunsJob } from './goJobs';
 import { getDB, queryOne, queryAll, saveDB } from './db';
 import { uid } from './userDefaults';
 import { toIsoUtc } from './userTime';
@@ -476,6 +477,7 @@ export async function attemptWebhookDelivery(
  * 租約到期後被重新拾起，不會永久卡住。
  */
 export async function runDueWebhookDeliveries(now: number = Date.now()): Promise<number> {
+  if (!nodeRunsJob('webhook')) return 0;
   const rows = queryAll(
     "SELECT id, attempts, next_retry_at FROM webhook_deliveries WHERE status = 'pending' AND attempts < ? AND (next_retry_at = 0 OR next_retry_at <= ?) ORDER BY created_at ASC LIMIT ?",
     [MAX_DELIVERY_ATTEMPTS, now, DELIVERY_BATCH_SIZE],

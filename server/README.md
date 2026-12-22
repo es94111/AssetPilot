@@ -30,3 +30,17 @@ CI 在原生 Linux amd64 與 arm64 執行，另跑 `golangci-lint` 與 `govulnch
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 21 MB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
 只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。現階段 Go 逐筆驗證原有十組，另十三組提供後續移植各模組時使用。
+
+## 背景工作交接
+
+目前 Go 尚未執行背景工作，請保持 `ASSETPILOT_GO_JOBS` 未設定。Node 會繼續依原設定處理全部工作。這個變數只讓 Node 跳過指定的自動工作，不會啟動 Go、切換手動 API 或停止寫入 Webhook 待送佇列。
+
+將來 Go 對應功能通過驗證後，先停止舊執行程序，再於同一次重啟切換路由和工作。各執行個體須使用相同清單。若要退回，先停用該項 Go 工作，再移除清單中的名稱並重啟 Node。過渡期間保持金鑰輪替暫停，包含手動輪替。
+
+| 觸發方式 | 可交接的名稱 |
+| --- | --- |
+| 啟動或定時 | `invoice-match`、`restic`、`keyring`（包含心跳） |
+| 已驗證請求或事件 | `recurring`、`stock-recurring`、`stock-price`、`webhook`、`audit-prune`、`reports` |
+| 兩者都有 | `push` |
+
+名稱以逗號分隔，忽略前後空白、空值和未知名稱，區分大小寫。可在儲存庫根目錄執行 `npm run test:go-jobs` 檢查選擇與還原行為。搭配專用測試資料庫執行 `npm run test:api-token-webhook` 與 `npm run test:admin-destructive-safety` 可驗證待送事件與稽核紀錄會保留。

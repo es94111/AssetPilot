@@ -193,6 +193,17 @@ if (!process.env.DATABASE_URL) {
       insertAudit(id + "-recent", new Date(now - 89 * DAY).toISOString());
       db.run("UPDATE system_settings SET audit_log_retention_days = '90' WHERE id = 1");
 
+      // 即使已過冷卻期，交接後的自動清理也不能碰到待處理的紀錄。
+      const previousJobs = process.env.ASSETPILOT_GO_JOBS;
+      try {
+        process.env.ASSETPILOT_GO_JOBS = "audit-prune";
+        runAuditPruneOnUserRequest(now + DAY + 1);
+        assert.equal(auditExists(id + "-old"), true);
+      } finally {
+        if (previousJobs === undefined) delete process.env.ASSETPILOT_GO_JOBS;
+        else process.env.ASSETPILOT_GO_JOBS = previousJobs;
+      }
+
       // 無 confirm：400 且紀錄不變
       const noConfirm = await purgeRoute.POST(request("/api/admin/data-audit/purge", "POST", {}));
       assert.equal(noConfirm.status, 400);

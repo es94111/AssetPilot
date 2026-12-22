@@ -10,6 +10,7 @@
 // 每種事件都收斂成 lib/webPushCore.ts 的 PushEvent，event_key 由事件本身決定
 // （帳單週期／預算年月／股利列 id），因此重複偵測不會重複推播。
 
+import { nodeRunsJob } from './goJobs';
 import { queryAll, queryOne, getDB, saveDB } from './db';
 import { creditCardStatementCycle, categoryFromAccountType, normalizeStatementClosingDay } from './accountHelpers';
 import { isValidIanaTimezone, partsInTz } from './userTime';
@@ -451,6 +452,7 @@ export async function runDuePushEventsForAllUsers(
  * is idempotent in web_push_send_log.
  */
 export function startWebPushScheduler(): void {
+  if (!nodeRunsJob('push')) return;
   if (scheduledPushScan) return;
 
   const run = () => {

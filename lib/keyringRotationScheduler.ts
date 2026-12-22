@@ -1,3 +1,4 @@
+import { nodeRunsJob } from './goJobs';
 import crypto from 'node:crypto';
 import { writeOperationAudit } from './auditHelpers';
 import { getDB, queryAll, queryOne } from './db';
@@ -378,6 +379,7 @@ let schedulerStarted = false;
 let schedulerRunning = false;
 
 export function startKeyringRotationScheduler(): void {
+  if (!nodeRunsJob('keyring')) return;
   if (schedulerStarted) return;
   schedulerStarted = true;
 

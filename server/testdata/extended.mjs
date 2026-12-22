@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { generateVAPIDKeys } from 'web-push';
 import { csvBoundaryCases, decodeStatement } from './csv-cases.mjs';
 import { ofxBoundaryCases } from './ofx-cases.mjs';
+import { pacific, pacificInstants } from './check-user-time.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -309,26 +310,27 @@ const times = [
   '2026-11-01T06:00:00Z',
   '2026-12-31T23:59:59Z',
 ];
-save(
-  'user-time',
-  cases((i) => {
-    const zone = cycle(zones, i),
-      ms =
-        Date.parse(cycle(times, Math.floor(i / zones.length))) +
-        (Math.floor(i / (zones.length * times.length)) - 1) * 60000;
-    time.__setNowMs(ms);
-    return {
-      zone,
-      ms,
-      out: {
-        today: time.todayInUserTz(zone),
-        month: time.monthInUserTz(zone),
-        parts: time.partsInTz(zone),
-      },
-    };
-  }),
-);
-time.__setNowMs(null);
+function calendarCase(zone, ms) {
+  time.__setNowMs(ms);
+  return {
+    zone, ms,
+    out: {
+      today: time.todayInUserTz(zone),
+      month: time.monthInUserTz(zone),
+      parts: time.partsInTz(zone),
+    },
+  };
+}
+try {
+  const original = cases((i) => {
+    const ms = Date.parse(cycle(times, Math.floor(i / zones.length))) +
+      (Math.floor(i / (zones.length * times.length)) - 1) * 60000;
+    return calendarCase(cycle(zones, i), ms);
+  });
+  save('user-time', original.concat(pacificInstants.map((ms) => calendarCase(pacific, ms))));
+} finally {
+  time.__setNowMs(null);
+}
 const names = [
   '一',
   '中',

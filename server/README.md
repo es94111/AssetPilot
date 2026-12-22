@@ -68,6 +68,20 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。現階段 Go 逐筆驗證原有十組，另十三組提供後續移植各模組時使用。
 
+### 美西時區和固定收支
+
+`user-time.json` 原有 2,000 筆、七個時區。另以 Node 的 `__setNowMs` 固定洛杉磯時間，為閏日結束、五月一日、元旦和兩次夏令時間切換各增加兩筆。每次比較切換前 1 毫秒與當下的日期、月份、星期及時分。重建摘要和一般比對都會先執行 `testdata/check-user-time.mjs`。
+
+建置後執行 `node server/testdata/parity/local.mjs --partial --only=core`。這組測試會在同一個臨時 PostgreSQL 17 容器另建 `parity_recurring_test`。它有自己的程式、測試帳號、時鐘與資料。啟動器只把本機測試庫傳給子程序，自動排程暫停，主動呼叫 Node 路由函式並查驗資料表。測試失敗會中止整組驗收。
+
+| 案例 | 資料庫和路由預期結果 |
+| --- | --- |
+| REC-02 | 2025-10-30 首次入帳後以 PATCH 停用。至隔年四月底仍只有一筆，重新啟用補登六筆。跨過二月後沿用每月 28 日。重跑新增零筆 |
+| REC-03 | 到期前透過 DELETE 移除其中一個測試帳戶，保留另一個。到期時連跑兩次沒有交易，`needs_attention` 為 1，`last_generated` 仍為空 |
+| REC-04 | 洛杉磯 2026-05-01 午夜前 1 毫秒、午夜及立即重跑，POST 回報新增筆數依序為 0、1、0。入帳日與排程日都是 5 月 1 日 |
+
+這三組是目前 Node 的參考行為，未計入雙站 HTTP 請求總數。Go 接手時區與固定收支時，須重跑相同時點、路由和資料庫檢查。
+
 ### IMP-01 銀行 CSV 對帳檔
 
 `csv.json` 保留原本 2,000 筆，另加 12 個具名案例。每筆包含原始位元組的 Base64、編碼與欄位設定。測試用指定編碼解碼，保留 UTF-8 BOM 交給現行 Node 解析器處理。結果來自 `parseReconciliationCsv`。整檔無法解析時保留錯誤文字，單列壞掉時則保留可用列與錯誤列號。比對和重建摘要都會執行 `testdata/check-csv.mjs`，涵蓋借貸分欄、空檔、略過全部資料、缺欄、錯誤設定及超過 20,000 筆上限。

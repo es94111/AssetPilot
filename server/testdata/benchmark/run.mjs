@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { setup } from './fixture.mjs';
-import { sample, distribution, diagnoseMemory } from './metrics.mjs';
+import { sample, distribution, diagnoseMemory, readLive } from './metrics.mjs';
 
 const mode = process.argv[2];
 const paths = {
@@ -55,11 +55,13 @@ async function measure(name, token) {
 }
 
 const start = performance.now();
+const observe = mode === '--observe' || mode === '--observe-smoke';
 const probe = ['--memory', '--heap', '--spaces'].includes(mode);
 const child = spawn(process.execPath, ['--import', './server/testdata/benchmark/offline.mjs',
+  ...(observe ? ['--import', './server/testdata/benchmark/memory-probe.mjs?live'] : []),
   ...(probe ? ['--expose-gc', '--import', './server/testdata/benchmark/memory-probe.mjs'] : []),
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-  stdio: probe ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
+  stdio: probe || observe ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
 });
 
 function rssKiB() {
@@ -83,7 +85,7 @@ try {
   for (const name of ['dashboard', 'transactions', 'reports']) {
     report('warmup', { name, ms: await measure(name, users[0]) });
   }
-  if (mode === '--soak') await soak();
+  if (mode === '--soak' || observe) await soak();
   else if (probe) await diagnoseMemory({ mode, users, measure, child, report });
   else {
     if (mode === '--latency') {
@@ -118,7 +120,8 @@ async function soak() {
   try {
     const start = performance.now();
     const interval = 60000;
-    for (let minute = 0; minute <= 120; minute++) {
+    const last = mode === '--observe-smoke' ? 1 : 120;
+    for (let minute = 0; minute <= last; minute++) {
       const due = start + minute * interval;
       while (performance.now() < due) await delay(Math.ceil(due - performance.now()));
       if (performance.now() - due > interval / 2) throw new Error('Missed a sampling window');
@@ -128,7 +131,24 @@ async function soak() {
       }
       const { rows } = await check.query(`SELECT count(*)::int AS n FROM pg_stat_activity
         WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'`);
-      report('soak', { minute, elapsedMs: performance.now() - start, rssKiB: rssKiB(), connections: rows[0].n, timings });
+      const reading = { minute, elapsedMs: performance.now() - start, rssKiB: rssKiB(), connections: rows[0].n, timings };
+      if (!observe) {
+        report('soak', reading);
+        continue;
+      }
+      // Independent control only. No --expose-gc, no forced collection, no extra HTTP requests.
+      const after = await readLive(child);
+      const sampled = performance.now();
+      if (sampled - start - reading.elapsedMs > 2000) throw new Error('Late heap observation');
+      report('observe', { ...reading, after });
+      if (minute === last) continue;
+      await delay(30000);
+      const idle = await readLive(child);
+      const gapMs = performance.now() - sampled;
+      if (gapMs < 29000 || gapMs > 35000 || performance.now() >= due + interval) {
+        throw new Error('Missed idle observation');
+      }
+      report('idle', { minute, gapMs, idle });
     }
   } finally {
     await check.end();

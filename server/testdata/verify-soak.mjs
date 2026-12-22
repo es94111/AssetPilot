@@ -5,15 +5,15 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { checkStart, readEvents, soakRuns, summarizeSoak } from './benchmark/summary.mjs';
-import { median } from './benchmark/metrics.mjs';
+import { liveFields, liveSample, median } from './benchmark/metrics.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8'));
 const expected = { ...baseline.summary.fixture, mode: '--soak' };
 const routes = ['dashboard', 'transactions', 'reports'];
 
-function checkSamples(points) {
+function checkSamples(points, event = 'soak') {
   for (const [minute, point] of points.entries()) {
-    if (minute > 120 || point.event !== 'soak' || Object.keys(point).length !== 6 ||
+    if (minute > 120 || point.event !== event || Object.keys(point).length !== (event === 'soak' ? 6 : 7) ||
         point.minute !== minute || !Number.isFinite(point.elapsedMs) ||
         Math.floor(point.elapsedMs / 60000) !== minute ||
         !Number.isSafeInteger(point.rssKiB) || point.rssKiB <= 0 ||
@@ -115,6 +115,64 @@ export function verifyControl(primary, record) {
   return summary;
 }
 
+// A passive control uses the normal minute cadence. Unlike a primary run it
+// reads both heaps and adds idle observations only for minutes 0 through 119.
+function observationRows(events, partial) {
+  const first = checkStart(events, { ...expected, mode: '--observe' });
+  const complete = isDeepStrictEqual(events.at(-1), { event: 'complete', mode: '--observe' });
+  const data = events.slice(first, complete ? -1 : undefined);
+  const queries = [];
+  const pairs = [];
+  function checkHeap(value) {
+    const measured = liveSample({ ...value, type: 'live-sample' });
+    if (!isDeepStrictEqual(value, measured)) throw new Error('Unexpected heap counters');
+  }
+  for (const [index, row] of data.entries()) {
+    const minute = Math.floor(index / 2);
+    if (index % 2 === 0) {
+      checkHeap(row.after);
+      queries.push(row);
+    } else {
+      const query = queries[minute];
+      if (minute >= 120 || row.event !== 'idle' || row.minute !== minute || Object.keys(row).length !== 4 ||
+          !Number.isFinite(row.gapMs) || row.gapMs < 29000 || row.gapMs > 35000 ||
+          query.elapsedMs + row.gapMs >= (minute + 1) * 60000) throw new Error('Invalid idle observation');
+      checkHeap(row.idle);
+      pairs.push({ after: query.after, idle: row.idle });
+    }
+  }
+  checkSamples(queries, 'observe');
+  if (!complete && !partial || complete && (queries.length !== 121 || pairs.length !== 120)) {
+    throw new Error('Incomplete passive observation');
+  }
+  return { complete, queries, pairs };
+}
+
+export function verifyObservation(runs, events, partial = false) {
+  const seen = new Set();
+  for (const run of runs) checkRun(run, seen);
+  const original = summarizeObserved(runs);
+  if (!events.length && partial) return { queries: 0, pairs: 0 };
+  const { complete, queries, pairs } = observationRows(events, partial);
+  const counts = { queries: queries.length, pairs: pairs.length };
+  if (!complete) return counts;
+  if (seen.has(JSON.stringify(queries.map((e) => e.elapsedMs)))) throw new Error('Duplicate observation');
+  const { rssKiB, connections } = summarizeSoak(queries);
+  const windows = Array.from({ length: 6 }, (_, i) => {
+    // Match the primary windows, excluding minute zero and the unpaired final minute.
+    const rows = pairs.slice(1 + i * 20, 21 + i * 20);
+    const phase = (key) => {
+      const thread = (name) => Object.fromEntries(liveFields.map((field) =>
+        [field, median(rows.map((p) => p[key][name][field]))]));
+      return { rssAfter: median(rows.map((p) => p[key].rssAfter)), main: thread('main'), worker: thread('worker') };
+    };
+    return { count: rows.length, after: phase('after'), idle: phase('idle') };
+  });
+  const sha256 = createHash('sha256').update(JSON.stringify(events)).digest('hex');
+  return { ...counts, sha256, rssKiB, connections, windows,
+    review: [...original.review, ...warnings({ rssKiB, connections }, 'observe')] };
+}
+
 function warnings(windows, run) {
   return ['rssKiB', 'connections'].filter((metric) => {
     const [a, b, c] = windows[metric].slice(-3);
@@ -170,8 +228,22 @@ function checkDirectory(directory) {
 }
 
 if (import.meta.main) {
-  if (process.argv.length !== 3) {
-    console.error('Expected a directory, --reference or --control');
+  if (process.argv.length === 4 && process.argv[2] === '--observe') {
+    try {
+      const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
+      verifyReference(primary);
+      const report = verifyObservation(primary.runs, readEvents(process.argv[3]), true);
+      if (report.review) printReport(report);
+      else {
+        console.error('Incomplete observation: ' + report.queries + '/121 queries, ' + report.pairs + '/120 pairs');
+        process.exitCode = 2;
+      }
+    } catch {
+      console.error('Invalid passive observation');
+      process.exitCode = 1;
+    }
+  } else if (process.argv.length !== 3) {
+    console.error('Expected a directory, --reference, --control or --observe <file>');
     process.exitCode = 1;
   } else if (['--reference', '--control'].includes(process.argv[2])) {
     try {

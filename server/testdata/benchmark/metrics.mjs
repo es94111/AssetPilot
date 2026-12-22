@@ -37,6 +37,16 @@ function counters(reply, kind, fields) {
 export const heapSample = (reply) => counters(reply, 'heap', heapFields);
 export const spaceSample = (reply) => counters(reply, 'spaces', spaceFields);
 
+export const liveFields = [...spaceFields, 'external', 'arrayBuffers'];
+export const liveSample = (reply) => counters(reply, 'live', liveFields);
+
+export async function readLive(child) {
+  const pending = once(child, 'message', { signal: AbortSignal.timeout(10000) });
+  child.send('sample-live');
+  const [reply] = await pending;
+  return liveSample(reply);
+}
+
 // Space diagnostics extend the series beyond step 120 to check for a plateau.
 // Collect only at the start and after each full rotation of twenty users.
 export async function diagnoseMemory({ mode, users, measure, child, report }) {

@@ -406,6 +406,23 @@ node server/testdata/benchmark/summary.mjs --spaces "$out/spaces-1.log" "$out/sp
 
 V8 的 `space_used_size` 表示已用空間，`physical_space_size` 表示實體用量。分開看新生代（new）、老生代（old）、大型物件（large）與程式碼（code）。這幾區只涵蓋部分堆積，不能相加當作整個行程的 RSS。每輪分開比較第 20 至 120 組及第 120 至 180 組，兩段查詢數不同。重播[延長診斷紀錄](testdata/node-spaces.json)時會驗證每個取樣點及兩段各自的差值。
 
+### 以正常回收機制觀察兩小時
+
+在同一份隔離建置上使用 `--observe-smoke` 先試跑一分鐘。確認兩個執行緒都能提供數值後，再以全新測試庫跑兩小時。請逐一執行，避免同時做大量建置。
+
+```sh
+out=$(mktemp -d)
+node server/testdata/benchmark/local.mjs --observe-smoke > "$out/smoke.log" || exit 1
+node server/testdata/benchmark/local.mjs --observe > "$out/events.log" || exit 1
+node server/testdata/verify-soak.mjs --observe "$out/events.log"
+```
+
+每分鐘依序讀取儀表板、交易和支出報表，記錄連線數與常駐記憶體，再讀主執行緒及 PostgreSQL 工作執行緒的 V8 用量。約 30 秒後讀取閒置時的用量。兩個執行緒都不開啟 `--expose-gc`，不主動回收，也不另外送 HTTP 請求。觀察程式本身會耗用少量資源，因此這份紀錄與原始三輪長測分開存放。
+
+- 連起點共 121 筆查詢與 120 組配對，最後一分鐘查詢後結束。重播時會拒絕短測、缺樣、時間不符或重複使用原始長測的紀錄。
+- `rssKiB` 和 `connections` 沿用原本六段各 20 分鐘的中位數。配對統計 `windows` 也排除第 0 分鐘，最後一段只含第 101 到 119 分鐘的 19 組。每段分別列出 `after` 和 `idle` 的中位數，單位為位元組。陣列緩衝區已計入外部記憶體，兩者不要相加。
+- 結束碼 2 代表觀察中，1 代表格式或量測有誤。完整紀錄會一併列出原始三輪與本次對照的警示。只要任一輪出現後段連升就回傳 3，即使對照結果平穩仍保留原始警示。
+
 ### 映像大小
 
 在儲存庫根目錄使用支援 OCI 輸出的本機 Docker Buildx。以下指令以 Node 基準版本 `d60ad41d` 連續建置三次，結果只透過管線交給 Go 量測工具。建置不加標籤，也不推送映像。
@@ -422,5 +439,5 @@ done
 工具核對單一 Linux 架構、檔案大小和 SHA-256，檢查 gzip 標頭與圖層類型，再加總映像清單中各層的壓縮位元組。索引、映像設定與未引用的內容不計入。更新版本時記下使用的提交，維持相同架構與壓縮方式。三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
 
 ```sh
-node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
+node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
 ```

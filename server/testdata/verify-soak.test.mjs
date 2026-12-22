@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { verifySoak, verifyReference, summarizeControl, verifyControl } from './verify-soak.mjs';
+import { verifySoak, verifyReference, summarizeControl, verifyControl, verifyObservation } from './verify-soak.mjs';
 import { createHash } from 'node:crypto';
 
 const fixture = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8')).summary.fixture;
@@ -126,8 +126,8 @@ test('reject copied runs, misaligned observations and nonnumeric or extra contro
   ]) assert.throws(() => summarizeControl(runs, events, bad), /control pair/);
 });
 
-function checkLogs(dir) {
-  return spawnSync(process.execPath, [fileURLToPath(new URL('./verify-soak.mjs', import.meta.url)), dir],
+function checkLogs(...args) {
+  return spawnSync(process.execPath, [fileURLToPath(new URL('./verify-soak.mjs', import.meta.url)), ...args],
     { encoding: 'utf8' });
 }
 
@@ -265,4 +265,81 @@ test('detect a copied completed run even while run three is still in progress', 
   const result = checkLogs(dir.path);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /soak-2\.log/);
+});
+
+// Synthetic pairs exercise clock, mode and completeness checks, never the saved measurements.
+function observation() {
+  const rows = run(4);
+  const usage = (n) => ({
+    heapUsed: n, heapPhysical: 100000, newUsed: 1, newPhysical: 2048,
+    oldUsed: n - 1, oldPhysical: 30000, largeUsed: 0, largePhysical: 0,
+    codePhysical: 4096, external: 256, arrayBuffers: 64,
+  });
+  const pair = (minute) => ({ main: usage((minute + 1) * 1024), worker: usage(8192), rssAfter: 900000 });
+  return [
+    { ...rows[0], mode: '--observe' }, ...rows.slice(1, 5),
+    ...rows.slice(5, -1).flatMap((row) => [
+      { ...row, event: 'observe', after: pair(row.minute) },
+      { event: 'idle', minute: row.minute, gapMs: 30001, idle: pair(0) },
+    ]).slice(0, -1),
+    { event: 'complete', mode: '--observe' },
+  ];
+}
+
+test('passive observation pairs only matching minutes and preserves earlier warnings', () => {
+  const events = observation();
+  const runs = [run(1), run(2), run(3)];
+  for (const point of runs[0].slice(5, -1)) point.rssKiB += point.minute;
+  const result = verifyObservation(runs, events);
+  assert.deepEqual(result.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.deepEqual(result.windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+  assert.equal(result.windows[0].after.main.heapUsed, 11.5 * 1024);
+  assert.equal(result.windows[5].after.main.heapUsed, 111 * 1024);
+  assert.equal(result.windows[5].idle.main.heapUsed, 1024);
+  assert.equal(result.windows[5].idle.worker.heapUsed, 8192);
+  assert.equal(result.pairs, 120);
+  assert.equal(result.queries, 121);
+  assert.equal(result.sha256, createHash('sha256').update(JSON.stringify(events)).digest('hex'));
+  assert.throws(() => verifySoak([runs[0], runs[1], events]));
+  for (const point of events.filter((e) => e.event === 'observe')) point.connections += point.minute;
+  assert.deepEqual(verifyObservation(runs, events).review.at(-1), { run: 'observe', metric: 'connections' });
+});
+
+test('a short control, bad clock, mixed probe, reused run or invalid pair cannot count', () => {
+  const events = observation();
+  const runs = [run(1), run(2), run(3)];
+  const after = events[5].after;
+  for (const bad of [
+    events.slice(0, -1), events.toSpliced(6, 1), events.toSpliced(-2, 1),
+    events.with(0, { ...events[0], mode: '--observe-smoke' }),
+    events.with(6, events[8]), events.with(5, { ...events[5], elapsedMs: 1 }),
+    events.with(5, { ...events[5], elapsedMs: 31000 }),
+    events.with(6, { ...events[6], gapMs: 1000 }), events.with(6, { ...events[6], gapMs: 35001 }),
+    events.with(6, { ...events[6], idle: { ...after, extra: 'unexpected' } }),
+    events.with(5, { ...events[5], after: { ...after, worker: { ...after.worker, external: -1 } } }),
+    events.with(7, { ...events[7], after: { ...after, main: { ...after.main, arrayBuffers: null } } }),
+    events.map((e) => e.event === 'observe' ? { ...e, elapsedMs: e.elapsedMs - 1 } : e),
+    events.toSpliced(-1, 0, { ...events[6], minute: 120 }),
+  ]) assert.throws(() => verifyObservation(runs, bad));
+});
+
+test('passive control CLI rejects a short run, reports progress and keeps the primary alert', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-live-'));
+  const file = join(dir.path, 'events.log');
+  const events = observation();
+  const check = (rows) => {
+    writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    return checkLogs('--observe', file);
+  };
+  assert.equal(check(events.slice(0, 6)).status, 2);
+  assert.equal(check(events.slice(0, 7)).status, 2);
+  assert.equal(check(events.slice(0, -1)).status, 2);
+  assert.equal(check(events.with(6, events[8])).status, 1);
+  assert.equal(check(events.toSpliced(7, 0, { event: 'complete', mode: '--observe' })).status, 1);
+  assert.equal(check(events.toSpliced(7, events.length - 8)).status, 1);
+  const complete = check(events);
+  assert.equal(complete.status, 3);
+  const report = JSON.parse(complete.stdout);
+  assert.equal(report.pairs, 120);
+  assert.deepEqual(report.review, [{ run: 1, metric: 'rssKiB' }]);
 });

@@ -329,6 +329,24 @@ node server/testdata/verify-soak.mjs "$out"
 
 最後三個區間的檢查用來提醒檢視後段成長。仍須逐輪檢查六段資料，三輪總中位數可能掩蓋單輪的成長。
 
+### 在 macOS 取樣測試站的程序記憶體
+
+要讓作業系統在每次查詢後及閒置約 30 秒時各讀一次記憶體，可用 [macOS 取樣工具](testdata/benchmark/sample_darwin.py) 執行同一套兩小時長測。三輪各自建立新的測試庫。只適用於乾淨的隔離工作樹、本機 Docker Unix socket、Python 3 與已建置好的 Next.js。原始的 `--soak` 不需要 Python。
+
+```sh
+# 在儲存庫根目錄執行，三輪都使用同一份 fa7d3099 應用程式建置
+out=$(mktemp -d)
+revision=$(git rev-parse --verify 'fa7d3099^{commit}') || exit 1
+for i in 1 2 3; do
+  python3 -I -B server/testdata/benchmark/sample_darwin.py "$out" "$revision" "$i" || exit 1
+done
+node server/testdata/verify-soak.mjs --paired "$out"
+```
+
+- 提交碼必須對應建置來源，與測試工作樹的差異限於 `server/` 和 CI 設定。取樣工具另核對建置識別碼摘要，若有變更便停止。每輪使用獨立輸出，拒絕覆寫。不要指向正在執行的量測目錄。
+- 只讀取本次啟動的 Next.js 子程序，並再次確認工作目錄與程序起始時間。記錄常駐記憶體、實體用量和累積讀頁次數。程序參數、連線設定、主機統計和原始診斷訊息都不會寫入紀錄。
+- `python3 -I -B server/testdata/benchmark/test_sample_darwin.py` 可離線驗證計時、資料格式和輸出保護，無須 Docker。Linux CI 使用暫存的合成事件，macOS 另實際啟動本機 Node 子程序核對計數。這些測試無法取代三輪長測。
+
 ### 同步檢查三輪查詢與系統讀值
 
 若另外從作業系統擷取三輪測試站的記憶體數值，可使用 `node server/testdata/verify-soak.mjs --paired "$out"`。這個指令只讀取檔案。一般 `--soak` 指令本身只會產生查詢日誌，沒有程序讀值的日誌請沿用上方的檢查方式。

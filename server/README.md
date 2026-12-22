@@ -44,3 +44,23 @@ CI 在原生 Linux amd64 與 arm64 執行，另跑 `golangci-lint` 與 `govulnch
 | 兩者都有 | `push` |
 
 名稱以逗號分隔，忽略前後空白、空值和未知名稱，區分大小寫。可在儲存庫根目錄執行 `npm run test:go-jobs` 檢查選擇與還原行為。搭配專用測試資料庫執行 `npm run test:api-token-webhook` 與 `npm run test:admin-destructive-safety` 可驗證待送事件與稽核紀錄會保留。
+
+## API 情境驗證（步驟 0.6 進行中）
+
+從儲存庫根目錄執行。覆蓋檢查會用實際路由和 OpenAPI 建立清單。每個操作都要測成功、未登入與錯誤輸入，另為每個寫入操作驗證同帳本唯讀者的結果。已退役路由依既有合約回 410。公開查詢忽略無效參數時保留原回應，系統更新由管理員呼叫時維持 501。
+
+```sh
+node --test server/testdata/parity/coverage.test.mjs
+node server/testdata/parity/coverage.mjs
+```
+
+清單有缺項就會列出操作與情境並以代碼 1 結束。開發中可用以下指令只跑已寫好的案例。需要本機 Docker、Go 和沒有正式環境設定的獨立工作樹。切勿載入真實憑證。先完成 `npm ci`，若原始碼有更動請重建 Next.js。
+
+```sh
+ENV_PATH="$(mktemp -d)/.env" npm run build
+node server/testdata/parity/local.mjs --partial
+```
+
+腳本建立一次性 PostgreSQL 17 容器，產生擁有者、唯讀成員、管理員與一個共用帳本，從同一份樣本複製兩份獨立資料庫。兩個 Next.js 實例只在本機監聽，自動背景工作暫停。Go 比對器從標準輸入接收測試工作階段，逐筆檢查預期狀態、標頭、Cookie 屬性與回應內容，另外核對唯讀拒絕的稽核紀錄。離開時停止測試站及其專用容器。
+
+完整驗收用 `node server/testdata/parity/local.mjs`。它會先檢查缺項。局部 HTTP 比對通過不能代替全量驗收，完整的各表資料比對及試算表儲存格檢查仍待實作。時間欄位例外記錄在 [PARITY.md](PARITY.md)。

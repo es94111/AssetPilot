@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { coverage, operations } from './coverage.mjs';
+import { scenarios } from './scenarios.mjs';
+
+test('count the actual API operations and require four cases for every write', () => {
+  const missing = coverage([]);
+  assert.equal(operations.length, 353);
+  assert.equal(missing.length, 1278);
+  assert.ok(missing.includes('createAccount/viewer'));
+  assert.ok(!missing.includes('getAccounts/viewer'));
+});
+
+test('an incomplete group reports each missing scenario by name', () => {
+  const sample = scenarios.filter((c) => c.operation === 'createCategory');
+  assert.equal(sample.length, 4);
+  const missing = coverage(sample.filter((c) => c.kind !== 'viewer'));
+  assert.deepEqual(missing.filter((s) => s.startsWith('createCategory/')), ['createCategory/viewer']);
+});
+
+test('bad route, duplicate, anonymous cookie, fake viewer and duplicate invalid input are rejected', () => {
+  const group = scenarios.filter((c) => c.operation === 'createCategory');
+  const ok = group.find((c) => c.kind === 'success');
+  assert.throws(() => coverage([...group, ok]), /duplicate/);
+  for (const [kind, patch] of [
+    ['success', { operation: 'madeUp' }], ['success', { method: 'GET' }],
+    ['success', { path: '/api/health' }], ['success', { expectStatus: 500 }], ['success', { expectStatus: 401 }],
+    ['anonymous', { headers: ok.headers }], ['viewer', { headers: ok.headers }],
+    ['viewer', { expectStatus: 200 }], ['viewer', { body: {} }], ['invalid', { body: ok.body }],
+  ]) {
+    assert.throws(() => coverage(group.map((c) => c.kind === kind ? { ...c, ...patch } : c)));
+  }
+});
+
+test('the checked-in cases validate and use unambiguous method and path pairs', () => {
+  assert.ok(scenarios.length > 0);
+  assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
+});

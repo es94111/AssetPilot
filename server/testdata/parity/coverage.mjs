@@ -1,0 +1,79 @@
+// Use the same operation scanner as the Next.js build, including re-exported handlers.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const require = createRequire(import.meta.url);
+const { isLedgerDataPath } = require('../../../lib/ledgerPolicy.ts');
+const { parseOpenApi, scanCodeOperations, compareOperations } = require('../../../tools/check-openapi-drift.ts');
+const spec = parseOpenApi(readFileSync(join(root, 'asset_openapi.yaml'), 'utf8'));
+const errors = compareOperations(scanCodeOperations(join(root, 'app/api'), root), spec);
+if (errors.length) throw new Error(errors.join('\n'));
+export const operations = spec.operations;
+const byID = new Map(operations.map((op) => [op.operationId, op]));
+
+function required(op) {
+  const kinds = ['success', 'anonymous', 'invalid'];
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(op.method)) kinds.push('viewer');
+  return kinds;
+}
+
+export function matches(template, path) {
+  if (!path.startsWith('/api/') || path.includes('#') || path.includes('\\')) return false;
+  const actual = path.split('?')[0].split('/');
+  if (actual.some((v) => v === '.' || v === '..')) return false;
+  const parts = template.split('/');
+  return actual.length === parts.length && parts.every((part, i) =>
+    part.startsWith('{') ? !!actual[i] && actual[i] !== part : actual[i] === part);
+}
+
+export function coverage(cases) {
+  const missing = new Set(operations.flatMap((op) => required(op).map((kind) => op.operationId + '/' + kind)));
+  const success = new Map(cases.filter((c) => c.kind === 'success').map((c) => [c.operation, c]));
+  for (const c of cases) {
+    const key = c.operation + '/' + c.kind;
+    const op = byID.get(c.operation);
+    if (!op || c.method !== op.method || !matches(op.path, c.path)) throw new Error(key + ': incorrect operation');
+    if (!missing.delete(key)) throw new Error(key + ': duplicate or unexpected case');
+    if (!Number.isInteger(c.expectStatus) || c.expectStatus < 200 || c.expectStatus > 599 ||
+        (c.expectStatus >= 500 && !(op.operationId === 'createSystemUpdateApp' && c.expectStatus === 501))) {
+      throw new Error(key + ': bad expected status');
+    }
+    if (c.kind === 'success' && c.expectStatus >= 400 && c.expectStatus !== 410 && c.expectStatus !== 501) {
+      throw new Error(key + ': success cannot be an ordinary error');
+    }
+    const headers = new Headers(c.headers);
+    if (c.kind === 'anonymous' && (headers.has('Cookie') || headers.has('Authorization'))) {
+      throw new Error(key + ': anonymous request contains credentials');
+    }
+    if (c.kind === 'viewer') {
+      if (headers.get('Cookie') !== 'authToken={{viewerToken}}' || headers.get('X-Ledger-Id') !== '{{ledger}}' ||
+          headers.has('Authorization') || (isLedgerDataPath(op.path) && c.expectStatus !== 403)) {
+        throw new Error(key + ': require read-only member on the shared ledger');
+      }
+    }
+    const ok = success.get(c.operation);
+    if (c.kind === 'viewer' && ok && (c.path !== ok.path || !isDeepStrictEqual(c.body, ok.body))) {
+      throw new Error(key + ': viewer must attempt the same write');
+    }
+    if (c.kind === 'invalid' && ok && c.path === ok.path &&
+        isDeepStrictEqual(c.headers, ok.headers) && isDeepStrictEqual(c.body, ok.body)) {
+      throw new Error(key + ': duplicate valid input');
+    }
+  }
+  return [...missing].sort();
+}
+
+if (import.meta.main) {
+  const { scenarios } = await import('./scenarios.mjs');
+  const missing = coverage(scenarios);
+  const groups = new Set(missing.map((key) => key.split('/')[0]));
+  console.log(`${operations.length - groups.size}/${operations.length} operations complete, ${scenarios.length} cases, ${missing.length} missing`);
+  if (missing.length) {
+    console.log(missing.join('\n'));
+    process.exitCode = 1;
+  }
+}

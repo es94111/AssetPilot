@@ -9,24 +9,28 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 type Case struct {
-	Name    string            `json:"name"`
-	Method  string            `json:"method"`
-	Path    string            `json:"path"`
-	Headers map[string]string `json:"headers,omitempty"`
-	Body    jsontext.Value    `json:"body,omitempty"`
-	Save    map[string]string `json:"save,omitempty"`   // 變數名 → 回應欄位，例如 {"acc": "/id"}
-	Ignore  []string          `json:"ignore,omitempty"` // 只忽略明確列出的欄位，例如 "/createdAt"
+	ExpectStatus int               `json:"expectStatus,omitempty"`
+	Name         string            `json:"name"`
+	Method       string            `json:"method"`
+	Path         string            `json:"path"`
+	Headers      map[string]string `json:"headers,omitempty"`
+	Body         jsontext.Value    `json:"body,omitempty"`
+	Save         map[string]string `json:"save,omitempty"`   // 變數名 → 回應欄位，例如 {"acc": "/id"}
+	Ignore       []string          `json:"ignore,omitempty"` // 只忽略明確列出的欄位，例如 "/createdAt"
 }
 
 type Side struct {
-	Base string
-	HTTP *http.Client
-	vars map[string]string // Node 與 Go 產生的 ID 不同，各自記住
+	Inputs map[string]string // 測試環境提供的變數，不從回應中取代
+	Base   string
+	HTTP   *http.Client
+	vars   map[string]string // Node 與 Go 產生的 ID 不同，各自記住
 }
 
 var compared = []string{"Content-Type", "Location", "Retry-After", "Cache-Control", "Content-Disposition", "Www-Authenticate", "Access-Control-Allow-Origin"}
@@ -37,16 +41,29 @@ type result struct {
 	body   []byte
 }
 
+var placeholder = regexp.MustCompile(`[{][{]([A-Za-z][A-Za-z0-9_]*)[}][}]`)
+
 func (s *Side) send(c Case) (result, error) {
+	var missingInput string
 	fill := func(x string) string {
-		for k, v := range s.vars {
-			x = strings.ReplaceAll(x, "{{"+k+"}}", v)
-		}
-		return x
+		return placeholder.ReplaceAllStringFunc(x, func(key string) string {
+			name := key[2 : len(key)-2]
+			if name == "base" {
+				return s.Base
+			}
+			if v, ok := s.vars[name]; ok {
+				return v
+			}
+			if v, ok := s.Inputs[name]; ok && v != "" {
+				return v
+			}
+			missingInput = name
+			return ""
+		})
 	}
 	req, err := http.NewRequest(c.Method, s.Base+fill(c.Path), strings.NewReader(fill(string(c.Body))))
 	if err != nil {
-		return result{}, err
+		return result{}, fmt.Errorf("%s：請求格式錯誤", c.Name)
 	}
 	if len(c.Body) > 0 {
 		req.Header.Set("Content-Type", "application/json")
@@ -54,9 +71,13 @@ func (s *Side) send(c Case) (result, error) {
 	for k, v := range c.Headers {
 		req.Header.Set(k, fill(v))
 	}
+	if missingInput != "" {
+		return result{}, fmt.Errorf("%s：缺少變數 %s", c.Name, missingInput)
+	}
 	res, err := s.HTTP.Do(req)
 	if err != nil {
-		return result{}, err
+		// The client error can contain an entire URL, including one-use codes.
+		return result{}, fmt.Errorf("%s：無法完成 HTTP 請求", c.Name)
 	}
 	b, err := io.ReadAll(res.Body)
 	if closeErr := res.Body.Close(); err == nil {
@@ -64,6 +85,21 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	if err != nil {
 		return result{}, err
+	}
+	if c.ExpectStatus != 0 && res.StatusCode != c.ExpectStatus {
+		return result{}, fmt.Errorf("%s：預期 %d，收到 %d", c.Name, c.ExpectStatus, res.StatusCode)
+	}
+	if len(c.Ignore) > 0 {
+		var obj any
+		if json.Unmarshal(b, &obj) != nil {
+			return result{}, fmt.Errorf("%s：無法檢查時間格式", c.Name)
+		}
+		for _, ptr := range c.Ignore {
+			v, ok := lookup(obj, ptr)
+			if !ok || !validTime(v) {
+				return result{}, fmt.Errorf("%s：%s 須為毫秒整數或 ISO 時間", c.Name, ptr)
+			}
+		}
 	}
 	for name, ptr := range c.Save {
 		var v any
@@ -77,9 +113,24 @@ func (s *Side) send(c Case) (result, error) {
 		if s.vars == nil {
 			s.vars = map[string]string{}
 		}
-		s.vars[name] = fmt.Sprint(got)
+		id, ok := got.(string)
+		if !ok || id == "" {
+			return result{}, fmt.Errorf("%s：%s 缺少有效 ID", c.Name, ptr)
+		}
+		s.vars[name] = id
 	}
 	return result{res.StatusCode, res.Header, b}, nil
+}
+
+func validTime(v any) bool {
+	switch x := v.(type) {
+	case float64:
+		return x >= 1e12 && x < 1e13 && x == float64(int64(x))
+	case string:
+		_, err := time.Parse(time.RFC3339Nano, x)
+		return err == nil
+	}
+	return false
 }
 
 // Run 回傳所有差異；空的代表完全相同。
@@ -117,7 +168,7 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			continue
 		}
 		walk("", va, vb, func(p string, x, y any) {
-			if !slices.Contains(c.Ignore, p) {
+			if !slices.Contains(c.Ignore, p) || fmt.Sprintf("%T", x) != fmt.Sprintf("%T", y) {
 				add(p, x, y)
 			}
 		})

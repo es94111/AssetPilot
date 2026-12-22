@@ -1,0 +1,127 @@
+// Internal child of local.mjs. Create both databases from one disconnected seed.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import pg from 'pg';
+import { matches, operations } from './coverage.mjs';
+import { scenarios } from './scenarios.mjs';
+
+const { PARITY_PG_PORT: port, PARITY_PG_PASSWORD: password, HOME: home } = process.env;
+if (!/^\d+$/.test(port) || !/^[0-9a-f]{48}$/.test(password) || process.env.DATABASE_URL ||
+    process.env.ENV_PATH !== join(home, '.env')) throw new Error('Use local.mjs in an isolated checkout.');
+const url = `postgresql://postgres:${password}@127.0.0.1:${port}/`;
+const admin = new pg.Client({ connectionString: url + 'postgres' });
+const children = [];
+
+async function seed() {
+  await admin.query('CREATE DATABASE parity_seed_test');
+  process.env.DATABASE_URL = url + 'parity_seed_test';
+  const { initDB, getDB } = await import('../../../lib/db.ts');
+  await initDB();
+  const db = getDB();
+  try {
+    const { initializeKeyring } = await import('../../../lib/keyring.ts');
+    const { createLoginSession } = await import('../../../lib/sessionHelpers.ts');
+    const { createSharedLedger } = await import('../../../lib/ledgerCore.ts');
+    const { createAccount } = await import('../../../lib/accountWriteCore.ts');
+    initializeKeyring();
+    const inputs = {};
+    for (const role of ['owner', 'viewer', 'admin']) {
+      db.run('INSERT INTO users (id,email,password_hash,display_name,is_admin,admin_role,created_at) VALUES (?,?,?,?,?,?,?)',
+        [role, role + '@example.test', 'disabled', role, role === 'admin' ? 1 : 0,
+          role === 'admin' ? 'super' : '', new Date().toISOString()]);
+      inputs[role + 'Token'] = createLoginSession(role, 0, {}).token;
+    }
+    const ledger = createSharedLedger('owner', '測試共用帳本');
+    inputs.ledger = ledger.id;
+    db.run("INSERT INTO ledger_members (ledger_id,user_id,role,joined_at) VALUES (?,?,'viewer',?)",
+      [inputs.ledger, 'viewer', Date.now()]);
+    const card = createAccount(ledger.dataOwnerId, {
+      name: '信用卡測試', category: 'credit_card', currency: 'TWD', statementClosingDay: 25, initialBalance: -500,
+    });
+    assert.ok(card.ok);
+    inputs.card = card.account.id;
+    return inputs;
+  } finally {
+    db.close();
+  }
+}
+
+async function start(database) {
+  const listener = createServer();
+  listener.listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const assigned = listener.address().port;
+  await new Promise((resolve) => listener.close(resolve));
+  const child = spawn(process.execPath, [
+    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
+  ], {
+    stdio: 'ignore',
+    env: {
+      PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
+      NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
+    },
+  });
+  children.push(child);
+  for (let i = 0; i < 100 && child.exitCode === null; i++) {
+    await delay(200);
+    try {
+      const health = await fetch(`http://127.0.0.1:${assigned}/api/health`, { signal: AbortSignal.timeout(500), redirect: 'error' });
+      if ((await health.json()).status === 'ok' && child.exitCode === null) return assigned;
+    } catch { /* Next.js is still starting. */ }
+  }
+  throw new Error('Local instance failed to start for ' + database);
+}
+
+async function checkViewer(database) {
+  const db = new pg.Client({ connectionString: url + database });
+  await db.connect();
+  try {
+    const { rows } = await db.query(
+      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only'");
+    const { isLedgerDataPath } = await import('../../../lib/ledgerPolicy.ts');
+    const expected = scenarios.filter((c) => c.kind === 'viewer' && isLedgerDataPath(c.path.split('?')[0]));
+    assert.equal(rows.length, expected.length, 'read-only member audit count');
+    const actions = rows.map(({ action }) => action);
+    for (const c of expected) {
+      const op = operations.find((entry) => entry.operationId === c.operation);
+      const index = actions.findIndex((action) => {
+        const [method, path] = action.split(' ');
+        return method === op.method && matches(op.path, path);
+      });
+      assert.notEqual(index, -1, 'missing read-only audit for ' + c.operation);
+      actions.splice(index, 1);
+    }
+    console.log(database, rows.length, 'read-only denials audited');
+  } finally {
+    await db.end();
+  }
+}
+
+try {
+  await admin.connect();
+  const inputs = await seed();
+  await admin.query('CREATE DATABASE parity_a_test TEMPLATE parity_seed_test');
+  await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
+  const left = await start('parity_a_test');
+  const right = await start('parity_b_test');
+  const cases = scenarios.map(({ operation, kind, ...request }) => request);
+  const result = spawnSync(join(home, 'parity'), [], {
+    input: JSON.stringify({ left, right, inputs, cases }), stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, 'HTTP comparison failed');
+  await checkViewer('parity_a_test');
+  await checkViewer('parity_b_test');
+} finally {
+  await Promise.all(children.map(async (child) => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const closed = once(child, 'close');
+    child.kill('SIGTERM');
+    await closed;
+  }));
+  await admin.end();
+}

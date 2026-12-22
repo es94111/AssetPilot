@@ -14,7 +14,7 @@ func fake(t *testing.T, id, list, cookie string) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Set-Cookie", cookie)
 		w.WriteHeader(201)
-		if _, err := fmt.Fprintf(w, `{"id":%q,"createdAt":%d}`, id, len(id)); err != nil {
+		if _, err := fmt.Fprintf(w, `{"id":%q,"createdAt":%d}`, id, 1700000000000+int64(len(id))); err != nil {
 			t.Error(err)
 		}
 	})
@@ -60,6 +60,44 @@ func TestRun(t *testing.T) {
 	} {
 		if d := run(c.list, c.cookie); !strings.Contains(d, c.want) {
 			t.Errorf("沒抓到 %s 的差異：%q", c.want, d)
+		}
+	}
+}
+
+func TestExpectedStatusAndInputs(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "authToken=fixture" {
+			t.Error("test session missing")
+		}
+		w.WriteHeader(401)
+	}))
+	defer s.Close()
+	side := func() *Side {
+		return &Side{Base: s.URL, HTTP: s.Client(), Inputs: map[string]string{"ownerToken": "fixture"}}
+	}
+	c := Case{Name: "both denied", Method: "GET", Path: "/api/accounts", Headers: map[string]string{"Cookie": "authToken={{ownerToken}}"}, ExpectStatus: 200}
+	if _, err := Run(side(), side(), []Case{c}); err == nil || !strings.Contains(err.Error(), "401") {
+		t.Fatalf("matching wrong responses passed: %v", err)
+	}
+	c.ExpectStatus = 401
+	if d, err := Run(side(), side(), []Case{c}); err != nil || len(d) > 0 {
+		t.Fatalf("valid denial did not match: %v %v", d, err)
+	}
+	c.Headers["Cookie"] = "authToken={{unknownToken}}"
+	if _, err := Run(side(), side(), []Case{c}); err == nil {
+		t.Fatal("missing input accepted")
+	}
+}
+
+func TestTimeIgnoreRequiresRealTimestamps(t *testing.T) {
+	for _, v := range []any{nil, "bad", true, 1.5, 1700000000.0, 1700000000000.5} {
+		if validTime(v) {
+			t.Errorf("invalid timestamp %v", v)
+		}
+	}
+	for _, v := range []any{1700000000000.0, "2026-01-01T01:30:00+08:00"} {
+		if !validTime(v) {
+			t.Errorf("valid timestamp %v", v)
 		}
 	}
 }

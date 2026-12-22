@@ -213,6 +213,8 @@ async function checkViewer(database) {
       assert.deepEqual(users.rows.map((r) => r.id), ['admin', 'owner', 'viewer']);
       const remaining = await db.query("SELECT credential_id FROM passkey_credentials WHERE user_id = 'owner'");
       assert.deepEqual(remaining.rows, [{ credential_id: 'local-key-3' }]);
+      const recovered = await db.query('SELECT user_id FROM account_recovery_sessions WHERE consumed_at = 0 ORDER BY user_id');
+      assert.deepEqual(recovered.rows.map((r) => r.user_id), ['owner', 'viewer']);
       const loggedOut = await db.query("SELECT user_id FROM login_sessions WHERE revoked_at > 0 ORDER BY user_id");
       assert.deepEqual(loggedOut.rows.map((r) => r.user_id), ['owner', 'viewer']);
       console.log(database, 'account removal and retained login method verified');

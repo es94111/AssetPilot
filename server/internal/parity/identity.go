@@ -8,6 +8,7 @@ import (
 )
 
 var challengeKey = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+var recoveryPattern = regexp.MustCompile(`^([0-9A-HJKMNP-TV-Z]{4}-){7}[0-9A-HJKMNP-TV-Z]{4}$`)
 var bindingPattern = regexp.MustCompile("^[0-9a-f]{48}$")
 
 // Validate the dynamic fields before comparing the rest of the response.
@@ -42,6 +43,33 @@ func identityResponse(res *http.Response, body []byte, kind string) ([]byte, str
 		}
 		obj["key"] = "[key]"
 		field, size = "challenge", 18
+	case "recovery-codes":
+		codes, _ := obj["codes"].([]any)
+		if len(codes) != 10 {
+			return nil, "", false
+		}
+		seen := map[string]bool{}
+		var first string
+		for i, item := range codes {
+			code, _ := item.(string)
+			if seen[code] || !recoveryPattern.MatchString(code) {
+				return nil, "", false
+			}
+			if i == 0 {
+				first = code
+			}
+			seen[code] = true
+			codes[i] = "[code]"
+		}
+		filtered, err := json.Marshal(obj)
+		return filtered, first, err == nil
+	case "recovery-session":
+		cookie, err := http.ParseSetCookie(res.Header.Get("Set-Cookie"))
+		if err != nil || cookie.Name != "recoveryToken" || !cookie.HttpOnly || cookie.Path != "/api/auth/recovery" ||
+			cookie.SameSite != http.SameSiteStrictMode || cookie.MaxAge != 600 || !opaqueSize(cookie.Value, 32) {
+			return nil, "", false
+		}
+		return body, cookie.Value, true
 	case "notice":
 		field, size = "token", 32
 	case "ticket":

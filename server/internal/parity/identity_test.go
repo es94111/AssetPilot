@@ -31,3 +31,42 @@ func TestIdentityReceipts(t *testing.T) {
 		}
 	}
 }
+
+func TestRecoveryReceipts(t *testing.T) {
+	res := &http.Response{Header: http.Header{}}
+	body := []byte(`{"success":true,"expiresInSeconds":600}`)
+	for _, tc := range []struct {
+		attrs string
+		ok    bool
+	}{
+		{"Path=/api/auth/recovery; Max-Age=600; HttpOnly; SameSite=Strict", true},
+		{"Path=/; Max-Age=600; HttpOnly; SameSite=Strict", false},
+		{"Path=/api/auth/recovery; Max-Age=600; SameSite=Strict", false},
+		{"Path=/api/auth/recovery; Max-Age=600; HttpOnly; SameSite=Lax", false},
+	} {
+		res.Header.Set("Set-Cookie", "recoveryToken="+strings.Repeat("A", 43)+"; "+tc.attrs)
+		if _, _, ok := identityResponse(res, body, "recovery-session"); ok != tc.ok {
+			t.Error("unexpected recovery cookie validation")
+		}
+	}
+	codes := make([]string, 10)
+	for i := range codes {
+		codes[i] = fmt.Sprintf(`"000%d-AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG"`, i)
+	}
+	receipt := func() ([]byte, string, bool) {
+		raw := []byte(`{"remaining":10,"codes":[` + strings.Join(codes, ",") + `]}`)
+		return identityResponse(res, raw, "recovery-codes")
+	}
+	filtered, first, ok := receipt()
+	if !ok || first == "" || strings.Contains(string(filtered), "AAAA") || !strings.Contains(string(filtered), `"remaining":10`) {
+		t.Fatal("invalid recovery response")
+	}
+	codes[1] = codes[0]
+	if _, _, ok := receipt(); ok {
+		t.Fatal("duplicate recovery code accepted")
+	}
+	codes = codes[1:]
+	if _, _, ok := receipt(); ok {
+		t.Fatal("missing recovery code accepted")
+	}
+}

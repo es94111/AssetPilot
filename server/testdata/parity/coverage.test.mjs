@@ -50,6 +50,13 @@ test('App exchange must use a ticket from the same member', () => {
   assert.throws(() => coverage(group.map((c) => c.kind === 'viewer' ? { ...c, body: owner.body } : c)), /viewer/);
 });
 
+test('recovery verification is bound to the right member and code', () => {
+  const cases = scenarios.filter((c) => c.operation === 'verifyRecoveryCode');
+  for (const patch of [{ email: 'owner@example.test' }, { code: '{{ownerCode}}' }]) {
+    assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, body: { ...c.body, ...patch } } : c)), /viewer/);
+  }
+});
+
 test('only the local restore routes can receive the corresponding archive', () => {
   for (const op of ['createDatabaseImport', 'createAccountDataBundle']) {
     const group = scenarios.filter((c) => c.operation === op);
@@ -89,7 +96,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
     for (const name of Object.keys(c.save || {})) {
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
-      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions'].includes(c.operation);
+      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions', 'generateRecoveryCodes', 'verifyRecoveryCode'].includes(c.operation);
       const consent = suite === 'recognition' && c.kind === 'viewer' && c.operation === 'updateAppNotificationCapture';
       assert.ok(c.kind === 'success' || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);

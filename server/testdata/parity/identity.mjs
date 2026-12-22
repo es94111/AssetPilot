@@ -39,6 +39,30 @@ export function identity(cases, group) {
         save: { [role + 'Login']: '/currentLogin/id' }, expect: { '/user/id': role, '/currentLogin/loginMethod': 'passkey' },
       } : {}) });
   }
+  group('generateRecoveryCodes', 'POST', '/api/account/recovery-codes', {
+    anonymous: 401, viewer: 200, invalid: { invalidSession: true, status: 401 }, status: 200,
+    issued: 'recovery-codes', save: { ownerCode: '/codes/0' }, viewerSave: { viewerCode: '/codes/0' },
+    expect: { '/remaining': 10, '/total': 10, '/generated': true },
+  });
+  for (const kind of ['anonymous', 'invalid', 'viewer', 'success']) {
+    const role = kind === 'viewer' ? 'viewer' : 'owner';
+    const valid = kind === 'success' || kind === 'viewer';
+    const headers = { Origin: 'https://example.test' };
+    if (kind !== 'anonymous') headers.Cookie = 'authToken={{' + role + 'Token}}';
+    if (kind === 'viewer') headers['X-Ledger-Id'] = '{{ledger}}';
+    cases.push({ name: 'verifyRecoveryCode/' + kind, operation: 'verifyRecoveryCode', method: 'POST', path: '/api/auth/recovery/verify',
+      kind, headers, expectStatus: valid ? 200 : 401,
+      body: valid ? { email: role + '@example.test', code: '{{' + role + 'Code}}' } : kind === 'anonymous' ? {} : { code: 'short' },
+      ...(valid ? { issued: 'recovery-session', save: { [role + 'Recovery']: '@recoveryToken' },
+        expect: { '/success': true, '/expiresInSeconds': 600 } } : {}) });
+  }
+  for (const kind of ['anonymous', 'invalid', 'success']) {
+    const valid = kind === 'success';
+    cases.push({ name: 'getRecoveryChallenge/' + kind, operation: 'getRecoveryChallenge', method: 'GET', path: '/api/auth/recovery/challenge',
+      kind, headers: kind === 'anonymous' ? {} : { Cookie: 'recoveryToken=' + (valid ? '{{ownerRecovery}}' : 'expired') },
+      expectStatus: valid ? 200 : 401, ...(valid ? { issued: 'challenge', expect: { '/user/id': 'owner' },
+        save: { recoveryKey: '/key', recoveryChallenge: '/challenge' } } : {}) });
+  }
   push(group);
   const success = { '/success': true };
   const remove = { anonymous: 401, viewer: 404, status: 200, expect: success };

@@ -306,6 +306,30 @@ node server/testdata/benchmark/summary.mjs "$out/run-1.log" "$out/run-2.log" "$o
 
 統計工具會檢查三輪的資料與執行環境是否一致，依序驗證啟動、暖身、六組各 40 筆的請求、匯出期間的儀表板查詢和結束紀錄。它會從每組原始讀值重算統計量並核對，拒絕重複使用整輪請求。下方的離線測試也會核對 [保存紀錄](testdata/node-baseline.json) 的事件摘要，能發現不影響中位數或第 95 百分位的改動。
 
+要確認 PostgreSQL 查詢交易時掃了多少筆，可在儲存庫根目錄重算[兩版各三輪的紀錄](testdata/node-plans.json)。第一行只讀檔，不啟動伺服器。
+
+```sh
+node server/testdata/benchmark/plan-summary.mjs
+node --test server/testdata/benchmark/plans.test.mjs
+```
+
+重新量測時，分別在兩個沒有環境檔的隔離工作樹建置舊版與新版。確認來源提交及各自的 `build/BUILD_ID`，兩邊使用同一份 `server/testdata/benchmark/` 測試工具。舊提交缺少工具時，在建置完成的隔離工作樹補入本版的 `local.mjs`、`run.mjs`、`metrics.mjs`、`fixture.mjs`、`offline.mjs`、`plans.mjs` 和 `plan-probe.mjs`。以下在本版儲存庫根目錄執行，先把 `PRIOR` 和 `CURRENT` 設為兩個隔離工作樹的絕對路徑。
+
+```sh
+out=$(mktemp -d) || exit 1
+for i in 1 2 3; do
+  (cd "${PRIOR:?}" && node server/testdata/benchmark/local.mjs --plans) > "$out/prior-$i.log" || exit 1
+  (cd "${CURRENT:?}" && node server/testdata/benchmark/local.mjs --plans) > "$out/current-$i.log" || exit 1
+done
+node server/testdata/benchmark/plan-summary.mjs \
+  "$out/prior-1.log" "$out/prior-2.log" "$out/prior-3.log" \
+  "$out/current-1.log" "$out/current-2.log" "$out/current-3.log"
+```
+
+`--plans` 只在診斷時載入觀測程式。三條路由暖機後，各讓第一位成員發出一次請求。資料庫工作執行緒保留該次請求讀取交易表的 SQL 和參數，收到回應後另開連線，在唯讀交易內對每句執行 `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON)`，每句限時 15 秒，最後回滾。紀錄只保存查詢指紋、時間與計數，不保存 SQL、參數、篩選條件或完整執行計畫。
+
+彙整時先給舊版三份日誌，再給新版三份。工具核對資料摘要、環境、暖機、路由順序與結束紀錄，拒絕重用相同的整輪計時。版本由執行者在建置時核對，日誌本身無法辨別提交。`sameReads` 表示六輪的查詢指紋與順序相同，`sameScans` 只比較交易表的掃描方式、每次迴圈筆數、迴圈次數及過濾筆數。請分開看[查詢診斷](PARITY.md#postgresql-交易查詢診斷)和完整 HTTP 延遲。
+
 長時間觀察每輪需連續兩小時。每分鐘換一個成員讀取三條路由，記錄伺服器 RSS 和該庫的用戶端連線數，排除觀測連線。每輪含起點共 121 筆。漏取樣或中斷時，該輪必須重測。保留起點並分別檢查六個二十分鐘區間的中位數，判斷後段是否持續上升。
 
 ```sh
@@ -531,5 +555,5 @@ done
 量測更新後的建置時，將上述提交換成實際建置來源，維持相同架構與壓縮方式，另存三次獨立結果。舊版三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
 
 ```sh
-node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
+node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
 ```

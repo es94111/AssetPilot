@@ -56,12 +56,14 @@ async function measure(name, token) {
 
 const start = performance.now();
 const observe = mode === '--observe' || mode === '--observe-smoke';
+const plans = mode === '--plans';
 const probe = probeOptions(mode);
 const child = spawn(process.execPath, ['--import', './server/testdata/benchmark/offline.mjs',
   ...(observe ? ['--import', './server/testdata/benchmark/memory-probe.mjs?live'] : []),
+  ...(plans ? ['--import', './server/testdata/benchmark/plan-probe.mjs'] : []),
   ...probe,
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-  stdio: probe.length || observe ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
+  stdio: probe.length || observe || plans ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
 });
 
 function rssKiB() {
@@ -86,7 +88,10 @@ try {
     report('warmup', { name, ms: await measure(name, users[0]) });
   }
   if (mode === '--soak' || observe) await soak();
-  else if (probe.length) {
+  else if (plans) {
+    const { diagnosePlans } = await import('./plans.mjs');
+    await diagnosePlans({ child, measure: (name) => measure(name, users[0]), report });
+  } else if (probe.length) {
     await diagnoseMemory({ mode: mode === '--heap-no-opt' ? '--heap' : mode, users, measure, child, report });
   } else {
     if (mode === '--latency') {

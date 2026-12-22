@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -46,6 +47,32 @@ func TestCompareRedirectWithoutFollowingOrPrintingCredentials(t *testing.T) {
 	}
 	if err := compare(server("/two?code=private")); err == nil || !strings.Contains(err.Error(), "Location") || strings.Contains(err.Error(), "private") {
 		t.Fatalf("unsafe difference: %v", err)
+	}
+}
+
+func TestRepositoryContract(t *testing.T) {
+	spec, err := os.ReadFile("../../../asset_openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check, err := newContract(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer check.validator.Release()
+	if ok, issues := check.validator.ValidateDocument(); !ok || len(issues) > 0 {
+		t.Fatalf("OpenAPI 3.2 document failed validation (%d issues)", len(issues))
+	}
+	req := httptest.NewRequest("GET", "/api/transactions/test", nil)
+	res := &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}}
+	inspect := check.inspect("A")
+	inspect("unclassified", req, res, []byte(`{"categoryId":null,"fxRate":"1"}`))
+	if err := check.result(1); err != nil {
+		t.Fatal(err)
+	}
+	inspect("wrong-type", req, res, []byte(`{"categoryId":false,"fxRate":"1"}`))
+	if err := check.result(2); err == nil {
+		t.Fatal("categoryId must be a string or null")
 	}
 }
 

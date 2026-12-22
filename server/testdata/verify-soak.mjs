@@ -219,7 +219,7 @@ function checkDirectory(directory) {
 }
 
 // Do not skip a malformed line in either half of a paired trace.
-function readTrace(path) {
+export function readTrace(path) {
   const lines = readFileSync(path, 'utf8').split(/\r?\n/);
   if (lines.at(-1) === '') lines.pop();
   return lines.map((line) => JSON.parse(line));

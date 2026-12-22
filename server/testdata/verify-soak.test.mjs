@@ -457,3 +457,91 @@ test('paired CLI preserves the warning and never exports host counters or malfor
     writeFileSync(file, contents);
   }
 });
+
+function archiveFiles(dir) {
+  const log = join(dir, 'events.log');
+  const trace = join(dir, 'system.jsonl');
+  const file = join(dir, 'observation.json');
+  const cli = (...args) => spawnSync(process.execPath,
+    [fileURLToPath(new URL('./observation.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
+  const save = (events, rows) => {
+    for (const [path, values] of [[log, events], [trace, rows]]) {
+      writeFileSync(path, values.map((v) => JSON.stringify(v)).join('\n') + '\n');
+    }
+    return cli('--save', log, trace, file);
+  };
+  return { file, save, replay: () => cli('--replay', file) };
+}
+
+test('save and replay keep every process sample and the original warning, excluding machine data', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'archive-'));
+  const { file, save, replay } = archiveFiles(dir.path);
+  const events = observation();
+  const readings = processRows(events);
+  const rows = structuredClone(readings);
+  for (const row of rows) row.os.vm = { private: 'host readings' };
+  const saved = save(events, rows);
+  assert.equal(saved.status, 3);
+  const source = readFileSync(file, 'utf8');
+  const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url)));
+  const summary = verifyObservation(primary.runs, events, false, readings);
+  assert.deepEqual(JSON.parse(source), { revision: primary.revision, database: primary.database,
+    primarySha256: primary.sha256, events, readings, summary });
+  assert.deepEqual(summary.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.deepEqual(JSON.parse(saved.stdout), summary);
+  const result = replay();
+  assert.equal(result.status, 3);
+  assert.equal(result.stdout, saved.stdout);
+  assert.equal(save(events, rows.slice().reverse()).status, 1);
+  assert.equal(save(observation(), readings).status, 1);
+  assert.equal(readFileSync(file, 'utf8'), source);
+});
+
+test('save refuses partial, mismatched, malformed and short observations without creating a file', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'archive-'));
+  const { file, save } = archiveFiles(dir.path);
+  const events = observation();
+  const readings = processRows(events);
+  for (const [log, trace, status] of [
+    [events.slice(0, 8), readings.slice(0, 3), 2],
+    [events.slice(0, -1), readings, 2],
+    [events, readings.slice(0, -1), 1],
+    [events.with(0, { ...events[0], mode: '--observe-smoke' }), readings, 1],
+    [events.with(5, { ...events[5], note: 'private detail' }), readings, 1],
+    [events, readings.with(1, { ...readings[1], note: 'private detail' }), 1],
+  ]) {
+    const result = save(log, trace);
+    assert.equal(result.status, status);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /private detail/);
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  }
+});
+
+test('replay checks the source, both digests, all fields, and recomputed warnings and windows', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'archive-'));
+  const { file, save, replay } = archiveFiles(dir.path);
+  const events = observation();
+  assert.equal(save(events, processRows(events)).status, 3);
+  const source = readFileSync(file, 'utf8');
+  for (const change of [
+    (r) => { r.primarySha256 = '0'.repeat(64); },
+    (r) => { r.revision = 'other'; },
+    (r) => { r.events[5].timings.dashboard++; },
+    (r) => { r.readings.at(-1).os.residentKiB++; },
+    (r) => { r.readings[0].os.vm = 'private detail'; },
+    (r) => { r.note = 'private detail'; },
+    (r) => { delete r.readings; },
+    (r) => { r.events.pop(); },
+    (r) => { r.summary.review = []; },
+    (r) => { r.summary.system.windows[1].medianDelta.mainHeapBytes++; },
+  ]) {
+    const record = JSON.parse(source);
+    change(record);
+    writeFileSync(file, JSON.stringify(record));
+    const bad = replay();
+    assert.equal(bad.status, 1);
+    assert.equal(bad.stdout, '');
+    assert.doesNotMatch(bad.stderr, /private detail/);
+  }
+});

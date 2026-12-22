@@ -438,6 +438,19 @@ node server/testdata/verify-soak.mjs --observe "$out/events.log" "$out/system.js
 - `residentDrops` 計算常駐記憶體下降的組數。其中 `dropsWithoutFootprintDrop` 表示程序實體用量未降，`dropsWithoutHeapDrop` 表示兩個執行緒合計的已用堆積未降，`dropsWithoutEitherDrop` 表示兩者都未降。這些組數可能重疊。`idlePageins` 只計入配對期間的增量，`system.pageins` 則涵蓋首個至最後一個讀值。
 - `system.sha256` 同時涵蓋 Node 事件摘要及篩選後的系統樣本。系統讀值只用於分析，原始三輪及本次對照的記憶體、連線數警示仍保留。
 
+### 保存與重播雙檔對照
+
+先確認兩小時的測試程序正常結束、兩份原始紀錄屬於同一個測試程序，再執行下列指令。請為每次量測選用新的檔名。若存檔時回傳 3，檔案已寫入並通過讀回檢查，仍須追查列出的警示。
+
+```sh
+node server/testdata/observation.mjs --save "$out/events.log" "$out/system.jsonl" "$out/observation.json"
+node server/testdata/observation.mjs --replay "$out/observation.json"
+```
+
+存檔會先核對三輪基準，保留完整的 Node 事件、241 筆程序讀值、基準版本、資料庫版本、摘要與警示。整機的 `os.vm` 不會寫入。兩份紀錄同步但未收齊時回傳 2，不建立檔案。無效資料或目的檔已存在會回傳 1，不覆寫舊檔。
+
+重播會重新核對基準與兩份樣本的摘要，逐一比較統計值及警示，拒絕缺樣、夾帶未列出的欄位或被修改的資料。重播能確認紀錄內部一致，程序身分與測試完成狀態仍要在量測時確認。原始長測的警示不會因對照結果而消失。
+
 ### 映像大小
 
 在儲存庫根目錄使用支援 OCI 輸出的本機 Docker Buildx。以下指令以 Node 基準版本 `d60ad41d` 連續建置三次，結果只透過管線交給 Go 量測工具。建置不加標籤，也不推送映像。

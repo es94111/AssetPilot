@@ -1,0 +1,7 @@
+# Only the Go build needs the server sources. Keep fixtures and local files out.
+**
+!server/go.mod
+!server/go.sum
+!server/cmd/assetpilot/**/*.go
+!server/internal/**/*.go
+**/*_test.go

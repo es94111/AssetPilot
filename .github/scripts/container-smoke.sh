@@ -116,7 +116,7 @@ docker exec "$app" node -e '
   for (const path of ["/app/data", "/app/data/SSL/Origin Certificates", "/app/build/cache", "/app/uploads"]) {
     fs.accessSync(path, fs.constants.W_OK);
   }
-  for (const path of ["/bin/sh", "/usr/bin/apt-get", "/usr/local/bin/npm", "/usr/local/bin/yarn", "/app/tools"]) {
+  for (const path of ["/bin/sh", "/usr/bin/apt-get", "/usr/local/bin/npm", "/usr/local/bin/yarn", "/app/tools", "/app/server", "/server"]) {
     assert.equal(fs.existsSync(path), false, path);
   }
   assert.ok(require("/app/changelog.json").currentVersion);

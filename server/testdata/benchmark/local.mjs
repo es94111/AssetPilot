@@ -10,13 +10,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const mode = process.argv[2];
-if (process.argv.length !== 3 || !['--smoke', '--plans', '--waits', '--latency', '--soak', '--memory', '--heap', '--heap-no-opt', '--spaces', '--observe', '--observe-smoke'].includes(mode)) {
-  throw new Error('Choose --smoke, --plans, --waits, --latency, --soak, --memory, --heap, --heap-no-opt, --spaces, --observe or --observe-smoke');
-}
+const modes = ['--smoke', '--plans', '--waits', '--worker-check', '--latency', '--soak',
+  '--memory', '--heap', '--heap-no-opt', '--spaces', '--observe', '--observe-smoke'];
+if (process.argv.length !== 3 || !modes.includes(mode)) throw new Error('Choose one of ' + modes.join(', '));
 for (const file of ['.env', '.env.local', '.env.production', '.env.production.local']) {
   if (existsSync(join(root, file))) throw new Error('Use a clean worktree without environment files');
 }
-if (!existsSync(join(root, 'build/BUILD_ID'))) throw new Error('Build Next.js first');
+const workerOnly = mode === '--worker-check';
+if (!workerOnly && !existsSync(join(root, 'build/BUILD_ID'))) throw new Error('Build Next.js first');
 const image = 'postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73';
 const password = randomBytes(24).toString('hex');
 const docker = (...args) => execFileSync('docker', args, {
@@ -39,7 +40,8 @@ try {
     }
   }
   const child = spawn(process.execPath, ['--experimental-transform-types', '--import', './tests/setup/register.mjs',
-    'server/testdata/benchmark/run.mjs', mode], {
+    workerOnly ? 'server/testdata/benchmark/worker-check.mjs' : 'server/testdata/benchmark/run.mjs', mode], {
+    ...(workerOnly ? { timeout: 90000 } : {}),
     cwd: root, stdio: ['ignore', 'inherit', 'inherit'],
     env: {
       PATH: process.env.PATH, HOME: temp.path, ENV_PATH: join(temp.path, '.env'),

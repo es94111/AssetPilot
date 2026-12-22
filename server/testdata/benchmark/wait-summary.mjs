@@ -42,8 +42,9 @@ export function compareWaits(previous, current, fixture) {
           !Array.isArray(row.requests) || row.requests.length !== 40) throw new Error('Invalid request batch');
       return row.requests.map(({ httpUs, ...counters }) => requestTimes(httpUs, counters));
     });
-    // Do not count repeated samples as fresh runs even if the startup or key order differs.
-    const series = JSON.stringify(rows);
+    if (!rows[0][0].firstWorkers || !rows[0][0].firstBuffers) throw new Error('Missing initial worker or buffer');
+    // Timing duplicates stay duplicates even when other counters change.
+    const series = JSON.stringify(rows.flat().map((r) => [r.httpUs, r.readUs, r.otherUs]));
     if (seen.has(series)) throw new Error('Duplicate worker timings');
     seen.add(series);
     return rows;
@@ -54,7 +55,15 @@ export function compareWaits(previous, current, fixture) {
     routes[name] = { previous: route(rows.slice(0, 3)), current: route(rows.slice(3)) };
   }
   const sha256 = createHash('sha256').update(JSON.stringify({ previous, current })).digest('hex');
-  return { routes, sha256 };
+  const counts = batches.map((batch) => {
+    const requests = batch.flat();
+    return {
+      workers: requests.reduce((sum, r) => sum + r.firstWorkers, 0),
+      buffers: requests.reduce((sum, r) => sum + r.firstBuffers, 0),
+      maxReplyBytes: Math.max(...requests.map((r) => r.maxReplyBytes)),
+    };
+  });
+  return { routes, transport: { previous: counts.slice(0, 3), current: counts.slice(3) }, sha256 };
 }
 
 const read = (name) => JSON.parse(readFileSync(new URL('../' + name, import.meta.url), 'utf8'));

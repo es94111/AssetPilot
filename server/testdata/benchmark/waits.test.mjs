@@ -18,6 +18,7 @@ test('measure only matching synchronous PostgreSQL round trips, including alread
     if (view[0]) return 'not-equal';
     clock += 7;
     view[0] = 1;
+    view[1] = 6;
     return 'ok';
   } };
   const post = worker.postMessage, wait = atomics.wait;
@@ -31,10 +32,31 @@ test('measure only matching synchronous PostgreSQL round trips, including alread
   worker.postMessage({ unrelated: true });
   atomics.wait(new Int32Array(new SharedArrayBuffer(8)), 0, 0);
   const report = finish();
-  assert.deepEqual(report, { reads: 1, readUs: 10, other: 1, otherUs: 3 });
+  assert.deepEqual(report, { reads: 1, readUs: 10, other: 1, otherUs: 3, firstWorkers: 1, firstBuffers: 1, maxReplyBytes: 6 });
   assert.equal(worker.postMessage, post);
   assert.equal(atomics.wait, wait);
   assert.doesNotMatch(JSON.stringify(report), /private|SELECT|params|user/);
+});
+
+test('count identities across requests and read only the shared reply length', () => {
+  const proto = { postMessage() {} };
+  const ops = { wait() { return 'not-equal'; } };
+  const worker = Object.create(proto);
+  const shared = new SharedArrayBuffer(24);
+  function measure(sender, buffer, length) {
+    const finish = trackWaits(proto, ops);
+    const state = new Int32Array(buffer, 0, 2);
+    state.set([1, length]);
+    sender.postMessage({ ...statement, shared: buffer });
+    ops.wait(state, 0, 0);
+    const { firstWorkers, firstBuffers, maxReplyBytes } = finish();
+    return [firstWorkers, firstBuffers, maxReplyBytes];
+  }
+  assert.deepEqual(measure(worker, shared, 16), [1, 1, 16]);
+  assert.deepEqual(measure(worker, shared, 5), [0, 0, 5]);
+  assert.deepEqual(measure(Object.create(proto), shared, 1), [1, 0, 1]);
+  assert.deepEqual(measure(worker, new SharedArrayBuffer(12), 4), [0, 1, 4]);
+  for (const length of [0, -1, 17]) assert.throws(() => measure(worker, shared, length), /Incomplete/);
 });
 
 test('restore the original functions and reject missed, overlapping or timed-out replies', () => {
@@ -49,6 +71,7 @@ test('restore the original functions and reject missed, overlapping or timed-out
     if (issue !== 'missing') {
       const state = new Int32Array(issue === 'wrong-buffer' ? new SharedArrayBuffer(16) : shared);
       state[0] = 1;
+      state[1] = 1;
       atomics.wait(state, 0, 0);
     }
     assert.throws(finish, /Incomplete/);
@@ -58,9 +81,11 @@ test('restore the original functions and reject missed, overlapping or timed-out
 });
 
 test('accept only numeric request totals that fit inside the HTTP measurement', () => {
-  const row = { reads: 2, readUs: 321, other: 3, otherUs: 83 };
+  const row = { reads: 2, readUs: 321, other: 3, otherUs: 83, firstWorkers: 1, firstBuffers: 1, maxReplyBytes: 42 };
   assert.deepEqual(requestTimes(480, row), { ...row, httpUs: 480 });
-  for (const value of [null, { ...row, reads: 0 }, { ...row, sql: 'private' },
+  for (const value of [{ ...row, firstBuffers: 6 }, { ...row, firstWorkers: -1 },
+    { ...row, maxReplyBytes: 0 }, { ...row, maxReplyBytes: 64 * 1024 * 1024 + 1 },
+    null, { ...row, reads: 0 }, { ...row, sql: 'private' },
     { ...row, otherUs: 200 }, { ...row, other: 0 }, { ...row, reads: 1.5 },
     { ...row, readUs: -1 }, { ...row, otherUs: Infinity }]) {
     assert.throws(() => requestTimes(480, value));
@@ -71,7 +96,7 @@ test('accept only numeric request totals that fit inside the HTTP measurement', 
 test('bracket each single-user request independently and reject unexpected IPC', async () => {
   const child = new EventEmitter();
   const log = [];
-  const counters = { reads: 2, readUs: 321, other: 3, otherUs: 83 };
+  const counters = { reads: 2, readUs: 321, other: 3, otherUs: 83, firstWorkers: 1, firstBuffers: 1, maxReplyBytes: 42 };
   const args = { child, measure: async () => { log.push('request'); return 0.4802; } };
   child.send = (command) => {
     log.push(command);
@@ -96,6 +121,8 @@ function runs(offset) {
     ...names.map((name) => ({ event: 'warmup', name, ms: 1 })),
     ...names.map((name) => ({ event: 'waits', name, requests: Array.from({ length: 40 }, (_, i) => ({
       reads: 1, readUs: [1, 10, 10, 100][i % 4], other: 1, otherUs: [100, 10, 10, 1][i % 4],
+      firstWorkers: name === 'dashboard' && !i ? 1 : 0, firstBuffers: name === 'dashboard' && !i ? 1 : 0,
+      maxReplyBytes: 10 + i + n,
       httpUs: [110, 25, 25, 110][i % 4] + offset + n,
     })) })),
     { event: 'complete', mode: '--waits' },
@@ -103,7 +130,10 @@ function runs(offset) {
 }
 
 test('calculate waits and residuals per request before taking within-run and across-run medians', () => {
-  const report = compareWaits(runs(0), runs(50), fixture);
+  const current = runs(50);
+  current[1][6].requests[17].firstWorkers = 1;
+  current[1][7].requests[3].firstBuffers = 2;
+  const report = compareWaits(runs(0), current, fixture);
   // Each batch has 20 waits of 20 us and 20 of 101 us. Median of totals
   // differs from the sum of the medians of the two categories.
   assert.deepEqual(report.routes.dashboard.previous, {
@@ -111,6 +141,11 @@ test('calculate waits and residuals per request before taking within-run and acr
     workerUs: 60.5, httpUs: 68.5, residualUs: 8,
   });
   assert.equal(report.routes.transactions.current.residualUs, 58);
+  assert.deepEqual(report.transport.current, [
+    { workers: 1, buffers: 1, maxReplyBytes: 49 },
+    { workers: 2, buffers: 3, maxReplyBytes: 50 },
+    { workers: 1, buffers: 1, maxReplyBytes: 51 },
+  ]);
   assert.equal(report.routes.reports.current.httpUs, 118.5);
 });
 
@@ -123,9 +158,12 @@ test('reject copied, malformed, mislabelled or incomplete request batches', () =
     (r) => { r[1][0].users--; },
     (r) => { r[1][5].name = 'reports'; },
     (r) => { r[1][6].requests[0].readUs = 200; },
+    (r) => { r[0][5].requests[0].firstWorkers = 0; },
+    (r) => { r[0][5].requests[0].firstBuffers = 0; },
+    (r) => { delete r[2][7].requests[10].maxReplyBytes; },
     (r) => { r[1][6].requests[0].values = 'private'; },
     (r) => { r[0][5].sql = 'private'; },
-    (r) => { r[2] = structuredClone(r[1]); r[2][1].startupMs++; },
+    (r) => { r[2] = structuredClone(r[1]); r[2][1].startupMs++; r[2][6].requests[3].maxReplyBytes++; },
     (r) => { r[1].splice(5, 3, ...runs(0)[1].slice(5, 8)); },
   ]) {
     const after = runs(50);
@@ -188,7 +226,7 @@ test('observe a real worker reply via shared memory without reading the result',
     const { parentPort } = require('node:worker_threads');
     parentPort.once('message', ({ shared }) => {
       const state = new Int32Array(shared);
-      state[1] = 42;
+      state[1] = 7;
       Atomics.store(state, 0, 1);
       Atomics.notify(state, 0);
     });
@@ -200,9 +238,10 @@ test('observe a real worker reply via shared memory without reading the result',
     const state = new Int32Array(shared);
     worker.postMessage({ ...statement, shared });
     assert.notEqual(ops.wait(state, 0, 0, 10000), 'timed-out');
-    assert.equal(state[1], 42);
+    assert.equal(state[1], 7);
     const counters = finish();
     assert.equal(counters.reads, 1);
+    assert.equal(counters.maxReplyBytes, 7);
     assert.ok(counters.readUs > 0);
     assert.equal(counters.other, 0);
   } finally {

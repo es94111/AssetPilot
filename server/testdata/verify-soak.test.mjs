@@ -210,6 +210,27 @@ test('paired runs allow only the current minute to await an idle reading', () =>
   }
 });
 
+test('idle readings must precede the next scheduled query in live and saved runs', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-pairs-'));
+  const events = run(1);
+  const rows = processPairs(events);
+  const query = events.find((row) => row.minute === 61);
+  query.elapsedMs = 62 * 60000 - 30001;
+  const partial = events.slice(0, events.indexOf(query) + 1);
+  writeTraceRun(dir.path, 1, partial);
+  writePairs(dir.path, 1, rows.slice(0, query.minute + 1));
+  assert.equal(checkLogs('--paired', dir.path).status, 2);
+  query.elapsedMs += 1;
+  writeTraceRun(dir.path, 1, partial);
+  assert.equal(checkLogs('--paired', dir.path).status, 1);
+
+  const { file, save } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path);
+  writeTraceRun(dir.path, 1, events);
+  assert.equal(save().status, 1);
+  assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+});
+
 test('paired runs check all three traces and preserve the original and new alerts separately', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-pairs-'));
   for (const index of [1, 2, 3]) {
@@ -241,6 +262,31 @@ test('paired runs check all three traces and preserve the original and new alert
   writeTraceRun(dir.path, 1, primary.runs[0]);
   writePairs(dir.path, 1, processPairs(primary.runs[0]));
   assert.equal(checkLogs('--paired', dir.path).status, 1);
+});
+
+test('pageins between pairs belong to the next minute, including at a window boundary', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { save, replay } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path);
+  const pairs = processPairs(run(1));
+  let count = 100; // Exclude pageins before the initial query sample.
+  for (const { minute, after, idle } of pairs) {
+    if (minute === 21) count += 7;
+    if (minute === 119) count += 11;
+    after.pageins = count;
+    if (minute === 0 || minute === 20 || minute === 119) count += 3;
+    idle.pageins = count;
+  }
+  writePairs(dir.path, 1, pairs);
+  const saved = save();
+  assert.equal(saved.status, 3);
+  assert.equal(replay().stdout, saved.stdout);
+  const { pageins, allPairs, windows } = JSON.parse(saved.stdout).process[0];
+  assert.equal(pageins, 27);
+  assert.equal(allPairs.idlePageins, 9);
+  assert.equal(allPairs.betweenPairsPageins, 18);
+  assert.deepEqual(windows.map((w) => w.idlePageins), [3, 0, 0, 0, 0, 3]);
+  assert.deepEqual(windows.map((w) => w.betweenPairsPageins), [0, 7, 0, 0, 0, 11]);
 });
 
 test('check the revision, raw measurements and review flags of a stored reference', () => {

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { checkStart, readEvents, soakRuns, summarizeSoak } from './benchmark/summary.mjs';
-import { describePairs, pairWindows, processReadings, summarizeProcess } from './benchmark/process.mjs';
+import { describePairs, pairWindows, processReadings, summarizePairs, summarizeProcess } from './benchmark/process.mjs';
 import { liveFields, liveSample, median } from './benchmark/metrics.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8'));
@@ -84,6 +84,7 @@ function checkPairs(samples, pairs, withPageins) {
   for (const [minute, p] of pairs.entries()) {
     if (!p || Object.keys(p).length !== 5 || p.minute !== minute || p.afterQueryKiB !== samples[minute].rssKiB ||
         !Number.isFinite(p.gapSeconds) || p.gapSeconds < 25 || p.gapSeconds > 35 ||
+        samples[minute].elapsedMs + p.gapSeconds * 1000 >= (minute + 1) * 60000 ||
         !valid(p.after) || !valid(p.idle)) throw new Error('Invalid control pair');
   }
 }
@@ -218,14 +219,6 @@ function checkTrace(events, pairs) {
     throw new Error('Unmatched process readings');
   }
   checkPairs(samples, pairs, true);
-}
-
-function summarizePairs(pairs) {
-  return {
-    allPairs: describePairs(pairs),
-    windows: pairWindows(pairs, describePairs),
-    pageins: pairs.at(-1).idle.pageins - pairs[0].after.pageins,
-  };
 }
 
 // A parser error can quote private input. Only expose a fixed relative name.

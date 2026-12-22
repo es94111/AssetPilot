@@ -108,7 +108,8 @@ def collect(lines, log, trace, connect, clock=time.monotonic, sleep=time.sleep):
         sleep(max(0, start + 30 - clock()))
         idle = snapshot()
         gap = clock() - start
-        if not 25 <= gap <= 35:
+        # Neither the measured nor the stored interval may reach the next query.
+        if not 25 <= gap <= 35 or event["elapsedMs"] + max(gap, round(gap, 3)) * 1000 >= minute * 60000:
             raise ValueError("Late observation")
         row = dict(minute=event["minute"], afterQueryKiB=event["rssKiB"], after=after, idle=idle,
                    gapSeconds=round(gap, 3))

@@ -19,6 +19,25 @@ export function describePairs(pairs) {
   };
 }
 
+// Counters start after query zero. Attribute each interval between two pairs
+// to its ending minute, even if the preceding idle reading is in another window.
+export function summarizePairs(pairs) {
+  function describe(rows) {
+    let idlePageins = 0;
+    let betweenPairsPageins = 0;
+    for (const { minute, after, idle } of rows) {
+      idlePageins += idle.pageins - after.pageins;
+      if (minute > 0) betweenPairsPageins += after.pageins - pairs[minute - 1].idle.pageins;
+    }
+    return { ...describePairs(rows), idlePageins, betweenPairsPageins };
+  }
+  return {
+    allPairs: describe(pairs),
+    windows: pairWindows(pairs, describe),
+    pageins: pairs.at(-1).idle.pageins - pairs[0].after.pageins,
+  };
+}
+
 // The OS sampler lives outside the measured process. Keep only process
 // counters. Machine-wide vm statistics are neither reported nor fingerprinted.
 export function processReadings(rows, count) {

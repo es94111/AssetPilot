@@ -396,8 +396,9 @@ node server/testdata/verify-soak.mjs --paired "$out"
 若另外從作業系統擷取三輪測試站的記憶體數值，可使用 `node server/testdata/verify-soak.mjs --paired "$out"`。這個指令只讀取檔案。一般 `--soak` 指令本身只會產生查詢日誌，沒有程序讀值的日誌請沿用上方的檢查方式。
 
 - 每輪的 `soak-N.log` 僅保留測試器的 JSON 事件，每行一筆。另在 `soak-N/system.jsonl` 保存同一輪的配對資料，N 為 1、2、3。兩個檔案都逐行解析，遇到無效行就停止。
-- 每組記錄 `minute`、查詢後的 `afterQueryKiB`、兩次讀值的 `gapSeconds`，以及 `after` 和 `idle`。兩次都要從同一測試程序取得 `residentKiB`、`footprintKiB` 及只能持平或增加的累積 `pageins`。配對須對應該分鐘的查詢後 RSS，兩次讀值相隔 25 至 35 秒。
+- 每組記錄 `minute`、查詢後的 `afterQueryKiB`、兩次讀值的 `gapSeconds`，以及 `after` 和 `idle`。兩次都要從同一測試程序取得 `residentKiB`、`footprintKiB` 及只能持平或增加的累積 `pageins`。配對須對應該分鐘的查詢後 RSS，兩次讀值相隔 25 至 35 秒。查詢完成時間加上實測間隔必須早於下一分鐘的預定查詢時間。若剛好碰到或超過界線，取樣與保存都會停止，避免將查詢中的讀值當成閒置資料。
 - 執行中最多只能缺當下那一分鐘的閒置讀值。第 120 分鐘查詢完就結束，因此每輪完整時有 121 筆查詢和 120 組配對。`process` 分輪列出配對統計。計算六段中位數時略過第 0 分鐘，最後一段有 19 組。
+- 每輪的 `pageins` 從第 0 分鐘查詢後算到第 119 分鐘閒置時。配對內的增量記為 `idlePageins`。前一分鐘閒置到本分鐘查詢後的增量記為 `betweenPairsPageins`，歸入本分鐘，包含等待和查詢時間。兩項在 `allPairs` 中相加等於全輪增量。六段加總另須補回第 0 分鐘配對內的增量。
 - 新版三輪不得重複使用已保存的舊版取樣時間序列。報告將新版警示放在 `review`，舊版另列於 `previous.review`。任一版本有警示就回傳 3。執行途中回傳 2 代表尚未收齊，並列出各輪的查詢與配對進度。
 
 ### 保存與重播更新後的三輪量測

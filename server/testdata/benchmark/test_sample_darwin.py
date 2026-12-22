@@ -55,6 +55,17 @@ class SamplerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.run_trace(invalid)
 
+    def test_idle_must_precede_next_query(self):
+        rows = list(events())
+        query = next(row for row in rows if row.get("minute") == 61)
+        query["elapsedMs"] = 62 * 60000 - 30001
+        self.run_trace(rows)
+        query["elapsedMs"] += 1
+        for gap in (30, 30.5, 29.9999):
+            with self.assertRaises(ValueError):
+                self.run_trace(rows, gap=gap)
+            self.assertEqual(len(self.pairs.getvalue().splitlines()), 61)
+
     def test_rejects_late_idle_and_reused_process(self):
         with self.assertRaises(ValueError):
             self.run_trace(events(), gap=36)

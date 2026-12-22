@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 
 	"github.com/jackc/pgx/v5"
-
-	"github.com/es94111/AssetPilot/server/internal/store"
 )
+
+type transactor interface {
+	InTx(context.Context, func(pgx.Tx) error) error
+}
 
 // GenerateOne 補齊一筆固定收支到 today 為止的交易，回傳新增筆數。
 //
@@ -17,7 +19,7 @@ import (
 // 並看到更新後的日期，自然不會再產生一次。
 //
 // 這是示範骨架：正式移植還要補外幣、手續費獨立交易與分類／帳戶檢查。
-func GenerateOne(ctx context.Context, s *store.Store, id, today string, nowMS int64) (int, error) {
+func GenerateOne(ctx context.Context, s transactor, id, today string, nowMS int64) (int, error) {
 	count := 0
 	err := s.InTx(ctx, func(tx pgx.Tx) error {
 		count = 0 // 整段可能重跑

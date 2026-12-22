@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -122,7 +124,7 @@ func warm(t *testing.T, s *store.Store) {
 }
 
 func setup(t *testing.T, s *store.Store) {
-
+	t.Helper()
 	exec(t, s, `CREATE TABLE recurring (id text PRIMARY KEY, user_id text, type text, amount numeric,
 		frequency text, start_date text, last_generated text, is_active bigint DEFAULT 1,
 		needs_attention bigint DEFAULT 0, updated_at bigint)`)
@@ -131,31 +133,112 @@ func setup(t *testing.T, s *store.Store) {
 	exec(t, s, `CREATE TABLE stock_transactions (id text PRIMARY KEY, user_id text, type text, shares numeric)`)
 }
 
+func lockCases(t *testing.T, run func(*testing.T, bool)) {
+	t.Helper()
+	t.Run("unlocked", func(t *testing.T) { run(t, false) })
+	t.Run("locked", func(t *testing.T) { run(t, true) })
+}
+
+// Both cases run the real transaction, including its writes and retries.
+// Only the control removes the row lock from the schedule read.
+type recurringStore struct {
+	*store.Store
+	lock bool
+}
+
+func (s recurringStore) InTx(ctx context.Context, fn func(pgx.Tx) error) error {
+	return s.Store.InTx(ctx, func(tx pgx.Tx) error {
+		return fn(recurringTx{tx, s.lock})
+	})
+}
+
+type recurringTx struct {
+	pgx.Tx
+	lock bool
+}
+
+func (tx recurringTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if !strings.Contains(sql, "FROM recurring") {
+		return tx.Tx.QueryRow(ctx, sql, args...)
+	}
+	if !tx.lock {
+		sql = strings.TrimSuffix(strings.TrimSpace(sql), "FOR UPDATE")
+	}
+	return delayedSchedule{tx.Tx.QueryRow(ctx, sql, args...)}
+}
+
+type delayedSchedule struct{ pgx.Row }
+
+func (r delayedSchedule) Scan(dest ...any) error {
+	if err := r.Row.Scan(dest...); err != nil {
+		return err
+	}
+	// Pause after reading last_generated and before the first insert.
+	time.Sleep(20 * time.Millisecond)
+	return nil
+}
+
 // CON-01：20 個請求同時觸發固定收支，每一期只能產生一筆。
 func TestRecurringGeneratedOnce(t *testing.T) {
+	lockCases(t, checkRecurring)
+}
+
+func checkRecurring(t *testing.T, lock bool) {
+	t.Helper()
 	s := open(t)
 	setup(t, s)
 	exec(t, s, `INSERT INTO recurring VALUES ('r1','u1','expense',100,'monthly','2026-01-31',NULL,1,0,0)`)
 	warm(t, s)
+	want := []string{
+		"2026-01-31", "2026-02-28", "2026-03-28", "2026-04-28", "2026-05-28", "2026-06-28",
+		"2026-07-28", "2026-08-28", "2026-09-28", "2026-10-28", "2026-11-28",
+	}
+	created := make(chan int, workers)
+	db := recurringStore{s, lock}
 	together(workers, func() {
-		if _, err := recurring.GenerateOne(t.Context(), s, "r1", "2026-12-22", 1); err != nil {
+		n, err := recurring.GenerateOne(t.Context(), db, "r1", "2026-12-22", 1)
+		if err != nil {
 			t.Error(err)
+			return
 		}
+		created <- n
 	})
-	var total, periods int
-	if err := s.Pool.QueryRow(t.Context(), `SELECT count(*), count(DISTINCT scheduled_date) FROM transactions`).Scan(&total, &periods); err != nil {
+	close(created)
+	if len(created) != workers {
+		t.Fatalf("完成 %d 個請求，應為 %d 個", len(created), workers)
+	}
+	var reported, writers int
+	for n := range created {
+		if n > 0 {
+			writers++
+		}
+		reported += n
+	}
+	var total int
+	var dates []string
+	if err := s.Pool.QueryRow(t.Context(), `SELECT count(*), array_agg(DISTINCT scheduled_date ORDER BY scheduled_date)
+		FROM transactions`).Scan(&total, &dates); err != nil {
 		t.Fatal(err)
 	}
-	if total != 11 || periods != 11 {
-		t.Fatalf("產生 %d 筆、%d 期，應為 11 筆 11 期", total, periods)
+	t.Logf("固定收支：%d 個寫入者，%d 筆，%d 期", writers, total, len(dates))
+	if !slices.Equal(dates, want) || reported != total {
+		t.Fatalf("排程日期 %v，請求回報 %d 筆，資料庫有 %d 筆", dates, reported, total)
+	}
+	if lock && (total != len(want) || writers != 1) {
+		t.Error("上鎖後應只有一個請求寫入，每期各一筆")
+	}
+	if !lock && (total <= len(want) || writers <= 1) {
+		t.Error("未上鎖的對照組沒有重現多個請求重複寫入")
+	}
+	if n, err := recurring.GenerateOne(t.Context(), s, "r1", "2026-12-22", 2); err != nil || n != 0 {
+		t.Fatalf("再次執行應不新增交易，得到 %d 筆 (%v)", n, err)
 	}
 }
 
 var errShort = errors.New("持股不足")
 
-func sell(s *store.Store, lock bool) error {
-	return s.InTx(context.Background(), func(tx pgx.Tx) error {
-		ctx := context.Background()
+func sell(ctx context.Context, s *store.Store, lock bool) error {
+	return s.InTx(ctx, func(tx pgx.Tx) error {
 		if lock {
 			if err := store.LockOwner(ctx, tx, "stocks", "u1"); err != nil {
 				return err
@@ -178,27 +261,36 @@ func sell(s *store.Store, lock bool) error {
 
 // CON-02：只有 1000 股，20 個請求同時各賣 1000 股，只能成功一筆。
 func TestNoOversell(t *testing.T) {
-	for _, lock := range []bool{false, true} {
+	lockCases(t, func(t *testing.T, lock bool) {
 		s := open(t)
 		setup(t, s)
 		exec(t, s, `INSERT INTO stock_transactions VALUES ('b1','u1','buy',1000)`)
 		warm(t, s)
 		var ok atomic.Int32
 		together(workers, func() {
-			if err := sell(s, lock); err == nil {
+			if err := sell(t.Context(), s, lock); err == nil {
 				ok.Add(1)
 			} else if !errors.Is(err, errShort) {
 				t.Error(err)
 			}
 		})
-		t.Logf("上鎖=%v：成功賣出 %d 筆", lock, ok.Load())
-		if lock && ok.Load() != 1 {
-			t.Fatalf("成功 %d 筆，應為 1 筆", ok.Load())
+		var sold, held int
+		if err := s.Pool.QueryRow(t.Context(), `SELECT count(*) FILTER (WHERE type = 'sell'),
+			sum(CASE type WHEN 'buy' THEN shares ELSE -shares END)
+			FROM stock_transactions WHERE user_id = 'u1'`).Scan(&sold, &held); err != nil {
+			t.Fatal(err)
 		}
-		if !lock && ok.Load() <= 1 {
+		t.Logf("上鎖=%v：成功賣出 %d 筆，剩餘 %d 股", lock, ok.Load(), held)
+		if sold != int(ok.Load()) || held != 1000-sold*1000 {
+			t.Fatalf("持股寫入與回報不符：成功 %d 筆，資料庫賣出 %d 筆，剩餘 %d 股", ok.Load(), sold, held)
+		}
+		if lock && (sold != 1 || held != 0) {
+			t.Error("上鎖後應只賣出 1 筆，剩餘 0 股")
+		}
+		if !lock && held >= 0 {
 			t.Error("對照組沒有重現超賣，這個測試抓不到問題")
 		}
-	}
+	})
 }
 
 func TestRowMap(t *testing.T) {

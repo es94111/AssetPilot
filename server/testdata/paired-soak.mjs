@@ -14,6 +14,21 @@ function readFile(path) {
   return readFileSync(path, 'utf8');
 }
 
+// The original three runs predate sample_darwin.py. Read only the BUILD_ID
+// entry from their local checksum manifest. Never follow paths from it.
+function measuredBuild(folder) {
+  const marker = join(folder, 'build.sha256');
+  const manifest = join(folder, 'audit.sha256');
+  const id = lstatSync(marker, { throwIfNoEntry: false }) ? readFile(marker).trim() : undefined;
+  if (!lstatSync(manifest, { throwIfNoEntry: false })) return id;
+  const suffix = '  build/BUILD_ID';
+  const matches = readFile(manifest).split(/\r?\n/).filter((line) => line.endsWith(suffix));
+  if (matches.length !== 1) throw new Error('Expected one BUILD_ID entry');
+  const legacy = matches[0].slice(0, -suffix.length);
+  if (id !== undefined && id !== legacy) throw new Error('Inconsistent build markers');
+  return legacy;
+}
+
 function reference() {
   const file = new URL('./node-latency-fa7d3099.json', import.meta.url);
   const { revision, database, runs, summary, sha256 } = JSON.parse(readFile(file));
@@ -24,16 +39,17 @@ function reference() {
   return { revision, database, latencySha256: sha256, fixture: { ...summary.fixture, mode: '--soak' } };
 }
 
-function record({ fixture, ...metadata }, runs, traces, summary) {
+function record({ fixture, ...metadata }, buildSha256, runs, traces, summary) {
   if (!isDeepStrictEqual(fixture, summary.fixture)) throw new Error('Different latency fixture');
-  return { ...metadata, sha256: digest({ runs, traces }), runs, traces, summary };
+  if (typeof buildSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(buildSha256)) throw new Error('Missing build ID digest');
+  return { ...metadata, buildSha256, sha256: digest({ buildSha256, runs, traces }), runs, traces, summary };
 }
 
 export function readPairedArchive(file) {
   const saved = JSON.parse(readFile(file));
-  const { runs, traces } = saved;
+  const { buildSha256, runs, traces } = saved;
   const { summary } = verifyPaired(runs, traces);
-  if (!isDeepStrictEqual(saved, record(reference(), runs, traces, summary))) throw new Error('Archive mismatch');
+  if (!isDeepStrictEqual(saved, record(reference(), buildSha256, runs, traces, summary))) throw new Error('Archive mismatch');
   return saved;
 }
 
@@ -91,7 +107,7 @@ function main(args) {
   if (readFile(join(input, 'app-revision.txt')).trim() !== ref.revision) throw new Error('Wrong build');
   if (progress) return printProgress(progress);
   checkIntervals(input, runs);
-  const snapshot = record(ref, runs, traces, summary);
+  const snapshot = record(ref, measuredBuild(input), runs, traces, summary);
   writeFileSync(output, encode(snapshot), { flag: 'wx', mode: 0o600 });
   printReport(readPairedArchive(output).summary);
 }

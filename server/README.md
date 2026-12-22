@@ -424,6 +424,8 @@ node server/testdata/verify-soak.mjs --paired "$out"
 
 `paired-soak.mjs` 對應 [fa7d3099 的延遲樣本](testdata/node-latency-fa7d3099.json)。量測目錄內的 `app-revision.txt` 必須記錄測試站實際建置的完整 Git 提交碼。每輪取樣器在啟動測試程序前寫入 `soak-N/started.txt`，核對 121 筆查詢、120 組配對及建置識別碼，並確認程序正常結束後才寫入 `soak-N/finished.txt`。兩個時間都以 UTC 記錄，精確到微秒。
 
+同一個 Git 提交可能建置多次。取樣器把 `build/BUILD_ID` 的 SHA-256 寫入 `build.sha256`。原始三輪使用的啟動器將它記在 `audit.sha256`，保存時只讀取其中唯一的 `build/BUILD_ID` 項目。兩份檔案若同時存在，摘要必須一致。保存檔的 `buildSha256` 連同三輪量測一起計算摘要。原始識別碼和本機清單不寫入保存檔。
+
 保存時會檢查三輪日期是否有效、時間是否重疊，以及每輪是否容得下啟動、三次暖機與計時查詢。前一輪結束時可立即開始下一輪。只要有一輪記錄開始時間，三輪都必須有。若三輪舊紀錄都只有結束時間，會用實測耗時回推最晚可能的開始時間，無法排除額外準備或清理時間的重疊。舊版未標時區的時間一律按 UTC 解讀。起訖時間只在本機保存前檢查，不寫入重播檔。
 
 ```sh
@@ -577,12 +579,14 @@ revision=$(git rev-parse --verify 'fa7d3099^{commit}') || exit 1
 control=$(mktemp -d) || exit 1
 printf '對照目錄 %s\n' "$control"
 python3 -I -B server/testdata/benchmark/sample_darwin.py "$control" "$revision" observe-smoke || exit 1
+node server/testdata/observation.mjs --paired "$primary" --check-smoke "$control" || exit 1
 python3 -I -B server/testdata/benchmark/sample_darwin.py "$control" "$revision" observe || exit 1
 node server/testdata/observation.mjs --paired "$primary" --save "$control" "$control/observation.json" || test "$?" = 3 || exit 1
 node server/testdata/observation.mjs --paired "$primary" --replay "$control/observation.json"
 ```
 
-- `observe-smoke` 先核對兩筆查詢及一筆閒置觀察。正式兩小時對照使用新的測試庫。兩次輸出分開，只有 `observe.log` 與 `observe/system.jsonl` 可進入保存檔。
+- `--check-smoke` 讀取一分鐘試跑的兩筆查詢、一次閒置觀察和三筆程序讀值。它核對起訖時間、完成事件、交易資料、Git 提交及三輪基準的建置識別碼摘要。成功時回傳 0，輸出 `{"mode":"--observe-smoke","queries":2,"pairs":1}`。這只代表試跑通過，原始警示仍保留。試跑失敗先檢查版本與取樣紀錄，再用新的輸出目錄重試。
+- 正式兩小時對照使用新的測試庫。保存時再次核對建置摘要，只收錄 `observe.log` 和 `observe/system.jsonl` 的量測。試跑和正式對照都會依 Node 與作業系統各自量得的間隔檢查閒置時間，任一間隔碰到下一分鐘的查詢起點就拒絕。
 - Node 負責查詢和閒置讀值的時間。macOS 取樣器收到每一筆就讀同一個測試子程序的計數，不再多等 30 秒。連最後一筆查詢共有 241 筆程序讀值。兩個執行緒的已用堆積和程序實體用量各自比較，勿直接相加。
 - 保存前會核對建置版本、開始和成功結束時間。儲存與重播都會核對三輪基準，拒絕重複使用已保存的舊版對照時間序列。`review` 列新版三輪和本次對照的警示，`previous.review` 保留舊版三輪警示。任一有警示都回傳 3。兩份紀錄同步但未完成時回傳 2，輸入錯誤或檔名已存在時回傳 1，均不建立新檔。
 

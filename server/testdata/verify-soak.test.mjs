@@ -617,6 +617,18 @@ test('process observations reject dropped, extra, invalid, reversed and unrelate
   ]) assert.throws(() => check(bad));
 });
 
+test('an OS idle sample must finish before the next query even when the heap interval fits', () => {
+  const events = observation();
+  events[5].elapsedMs = 25000;
+  const rows = processRows(events);
+  rows[1].gapSeconds = 35;
+  const runs = [run(1), run(2), run(3)];
+  assert.throws(() => verifyObservation(runs, events, false, rows));
+  assert.throws(() => verifyObservation(runs, events.slice(0, 7), true, rows.slice(0, 2)));
+  rows[1].gapSeconds = 34.999;
+  assert.equal(verifyObservation(runs, events, false, rows).pairs, 120);
+});
+
 test('paired CLI preserves the warning and never exports host counters or malformed diagnostic text', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-system-'));
   const trace = join(dir.path, 'system.jsonl');
@@ -757,10 +769,13 @@ test('replay checks the source, both digests, all fields, and recomputed warning
   }
 });
 
-function pairedArchive(dir) {
+const buildSha256 = createHash('sha256').update('synthetic Next.js build').digest('hex');
+
+function pairedArchive(dir, legacy = false) {
   const file = join(dir, 'paired.json');
   const revision = JSON.parse(readFileSync(new URL('./node-latency-fa7d3099.json', import.meta.url))).revision;
   writeFileSync(join(dir, 'app-revision.txt'), revision + '\n');
+  if (!legacy) writeFileSync(join(dir, 'build.sha256'), buildSha256 + '\n');
   const cli = (...args) => spawnSync(process.execPath,
     [fileURLToPath(new URL('./paired-soak.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
   return {
@@ -781,6 +796,39 @@ function writeCompletedTraces(dir, withStarts = true) {
     writeFileSync(join(folder, 'finished.txt'), '2026-12-23T0' + (i * 3 - 1) + ':01:00.000001\n');
   }
 }
+
+test('the original launcher must identify one build without archiving the local audit log', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, save, replay } = pairedArchive(dir.path, true);
+  writeCompletedTraces(dir.path);
+  assert.equal(save().status, 1);
+  const audit = join(dir.path, 'audit.sha256');
+  const entry = buildSha256 + '  build/BUILD_ID\n';
+  for (const bad of ['invalid  build/BUILD_ID\n', entry.repeat(2), entry.replace('build/', 'other/')]) {
+    writeFileSync(audit, bad);
+    assert.equal(save().status, 1);
+  }
+  writeFileSync(audit, entry + 'b'.repeat(64) + '  local-only\n');
+  assert.equal(save().status, 3);
+  const source = readFileSync(file, 'utf8');
+  assert.equal(JSON.parse(source).buildSha256, buildSha256);
+  assert.doesNotMatch(source, /local-only|BUILD_ID/);
+  assert.equal(replay().status, 3);
+});
+
+test('a conflicting or malformed build marker cannot fall back to another source', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, save } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path);
+  writeFileSync(join(dir.path, 'audit.sha256'), buildSha256 + '  build/BUILD_ID\n');
+  for (const value of ['', 'b'.repeat(64), buildSha256 + '\nprivate-detail']) {
+    writeFileSync(join(dir.path, 'build.sha256'), value);
+    const result = save();
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stderr, /private-detail/);
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  }
+});
 
 test('paired archive requires the correct build, all readings and three successful exits', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
@@ -893,6 +941,7 @@ test('paired archive detects raw changes even when medians and totals are unchan
   for (const change of [
     (r) => { r.revision = 'other'; },
     (r) => { r.latencySha256 = '0'.repeat(64); },
+    (r) => { r.buildSha256 = 'b'.repeat(64); },
     (r) => { r.runs[1][8].timings.dashboard++; },
     (r) => { r.traces[1][9].idle.footprintKiB++; },
     (r) => { r.summary.previous.review = []; },
@@ -940,6 +989,55 @@ function pairedControl(dir, stable = false) {
     replay: () => cli('--paired', base.file, '--replay', output) };
 }
 
+test('validate a one-minute smoke run against the measured build without saving it as a control', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'smoke-'));
+  const { base, cli, output } = pairedControl(dir.path);
+  const name = 'observe-smoke';
+  const folder = join(dir.path, name);
+  mkdirSync(folder);
+  const check = () => cli('--paired', base.file, '--check-smoke', dir.path);
+  const rows = observation().slice(0, 8);
+  rows[0].mode = '--observe-smoke';
+  rows.push({ event: 'complete', mode: '--observe-smoke' });
+  const log = join(dir.path, name + '.log');
+  const trace = join(folder, 'system.jsonl');
+  const lines = (values) => values.map((r) => JSON.stringify(r)).join('\n') + '\n';
+  const finish = (time) => writeFileSync(join(folder, 'finished.txt'), time);
+  writeFileSync(log, lines(rows));
+  writeFileSync(trace, lines(processRows(rows)));
+  writeFileSync(join(folder, 'started.txt'), '2026-12-23T12:00:00Z');
+  assert.equal(check().status, 1);
+  finish('2026-12-23T12:01:00Z');
+  assert.equal(check().status, 1);
+  finish('2026-12-23T12:01:30Z');
+  const result = check();
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { mode: '--observe-smoke', queries: 2, pairs: 1 });
+  assert.throws(() => readFileSync(output), { code: 'ENOENT' });
+  for (const bad of [rows.slice(0, -1), observation(), rows.with(5, { ...rows[5], minute: 1 }),
+    rows.with(0, { ...rows[0], fixture: 'private-detail' })]) {
+    writeFileSync(log, lines(bad));
+    const invalid = check();
+    assert.equal(invalid.status, 1);
+    assert.doesNotMatch(invalid.stderr, /private-detail/);
+  }
+  writeFileSync(log, lines(rows));
+  writeFileSync(trace, lines(processRows(rows).slice(0, 2)));
+  assert.equal(check().status, 1);
+  writeFileSync(trace, lines(processRows(rows)));
+  writeFileSync(join(dir.path, 'build.sha256'), 'b'.repeat(64));
+  assert.equal(check().status, 1);
+});
+
+test('reject a different Next.js build even when the Git revision is unchanged', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'observe-'));
+  const { output, finish, save } = pairedControl(dir.path);
+  finish();
+  writeFileSync(join(dir.path, 'build.sha256'), 'c'.repeat(64));
+  assert.equal(save().status, 1);
+  assert.throws(() => readFileSync(output), { code: 'ENOENT' });
+});
+
 test('a new passive control must bind to the verified paired archive and keep both alerts', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'observe-'));
   const { base, output, finish, save, replay, cli } = pairedControl(dir.path);
@@ -948,12 +1046,16 @@ test('a new passive control must bind to the verified paired archive and keep bo
   assert.equal(result.status, 3, result.stderr);
   const control = JSON.parse(readFileSync(output, 'utf8'));
   assert.equal(control.revision, base.revision);
+  assert.equal(control.buildSha256, buildSha256);
   assert.equal(control.primarySha256, JSON.parse(readFileSync(base.file)).sha256);
   assert.deepEqual(control.summary.review, [{ run: 3, metric: 'connections' }]);
   assert.deepEqual(control.summary.previous.review, [{ run: 1, metric: 'rssKiB' }]);
   assert.equal(replay().stdout, result.stdout);
   assert.equal(cli('--replay', output).status, 1);
   assert.equal(save().status, 1);
+  writeFileSync(output, JSON.stringify({ ...control, buildSha256: 'd'.repeat(64) }));
+  assert.equal(replay().status, 1);
+  writeFileSync(output, JSON.stringify(control));
   const altered = JSON.parse(readFileSync(base.file));
   altered.traces[1][0].after.footprintKiB++;
   writeFileSync(base.file, JSON.stringify(altered));

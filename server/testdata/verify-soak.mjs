@@ -120,9 +120,11 @@ export function verifyControl(primary, record) {
 
 // A passive control uses the normal minute cadence. Unlike a primary run it
 // reads both heaps and adds idle observations only for minutes 0 through 119.
-function observationRows(events, partial) {
-  const first = checkStart(events, { ...expected, mode: '--observe' });
-  const complete = isDeepStrictEqual(events.at(-1), { event: 'complete', mode: '--observe' });
+function observationRows(events, partial, system, smoke = false) {
+  const mode = smoke ? '--observe-smoke' : '--observe';
+  const last = smoke ? 1 : 120;
+  const first = checkStart(events, { ...expected, mode });
+  const complete = isDeepStrictEqual(events.at(-1), { event: 'complete', mode });
   const data = events.slice(first, complete ? -1 : undefined);
   const queries = [];
   const pairs = [];
@@ -137,7 +139,7 @@ function observationRows(events, partial) {
       queries.push(row);
     } else {
       const query = queries[minute];
-      if (minute >= 120 || row.event !== 'idle' || row.minute !== minute || Object.keys(row).length !== 4 ||
+      if (minute >= last || row.event !== 'idle' || row.minute !== minute || Object.keys(row).length !== 4 ||
           !Number.isFinite(row.gapMs) || row.gapMs < 29000 || row.gapMs > 35000 ||
           query.elapsedMs + row.gapMs >= (minute + 1) * 60000) throw new Error('Invalid idle observation');
       checkHeap(row.idle);
@@ -145,10 +147,22 @@ function observationRows(events, partial) {
     }
   }
   checkSamples(queries, 'observe');
-  if (!complete && !partial || complete && (queries.length !== 121 || pairs.length !== 120)) {
+  if (!complete && !partial || complete && (queries.length !== last + 1 || pairs.length !== last)) {
     throw new Error('Incomplete passive observation');
   }
-  return { complete, queries, pairs };
+  const readings = system === undefined ? null : processReadings(system, data.length);
+  // Node and the external sampler use different clocks. Both intervals must fit.
+  if (readings?.some((r) => r.event === 'idle' &&
+      queries[r.minute].elapsedMs + r.gapSeconds * 1000 >= (r.minute + 1) * 60000)) {
+    throw new Error('Late process observation');
+  }
+  return { complete, queries, pairs, readings };
+}
+
+export function verifyObservationSmoke(events, system) {
+  if (!Array.isArray(system)) throw new Error('Missing smoke readings');
+  const { queries, pairs } = observationRows(events, false, system, true);
+  return { mode: '--observe-smoke', queries: queries.length, pairs: pairs.length };
 }
 
 export function verifyObservation(runs, events, partial = false, system) {
@@ -159,9 +173,8 @@ export function verifyObservation(runs, events, partial = false, system) {
     if (system !== undefined) processReadings(system, 0);
     return { queries: 0, pairs: 0 };
   }
-  const { complete, queries, pairs } = observationRows(events, partial);
+  const { complete, queries, pairs, readings } = observationRows(events, partial, system);
   const counts = { queries: queries.length, pairs: pairs.length };
-  const readings = system === undefined ? null : processReadings(system, queries.length + pairs.length);
   if (!complete) return counts;
   if (seen.has(JSON.stringify(queries.map((e) => e.elapsedMs)))) throw new Error('Duplicate observation');
   const { rssKiB, connections } = summarizeSoak(queries);

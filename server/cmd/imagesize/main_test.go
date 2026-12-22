@@ -7,10 +7,16 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"fmt"
+	"strings"
 	"testing"
 )
 
 func sampleOCI(t *testing.T, changeLayer func([]byte) (string, []byte)) ([]byte, int64) {
+	t.Helper()
+	return sampleRoot(t, changeLayer, "layers", "app", "assets")
+}
+
+func sampleRoot(t *testing.T, changeLayer func([]byte) (string, []byte), kind string, contents ...string) ([]byte, int64) {
 	t.Helper()
 	var archive bytes.Buffer
 	tw := tar.NewWriter(&archive)
@@ -48,7 +54,12 @@ func sampleOCI(t *testing.T, changeLayer func([]byte) (string, []byte)) ([]byte,
 		want += int64(len(data))
 		return blob(kind, data)
 	}
-	config := blob("config.v1+json", []byte(`{"os":"linux","architecture":"arm64"}`))
+	var ids []string
+	for _, content := range contents {
+		ids = append(ids, fmt.Sprintf(`"sha256:%x"`, sha256.Sum256([]byte(content))))
+	}
+	config := blob("config.v1+json", fmt.Appendf(nil,
+		`{"os":"linux","architecture":"arm64","rootfs":{"type":%q,"diff_ids":[%s]}}`, kind, strings.Join(ids, ",")))
 	first, second := layer("app"), layer("assets")
 	blob("config.v1+json", []byte(`{"unused":"must not count"}`))
 	manifest := blob("manifest.v1+json", fmt.Appendf(nil, `{"schemaVersion":2,"config":%s,"layers":[%s,%s]}`, config, first, second))
@@ -143,5 +154,46 @@ func TestRestrictedOCILayer(t *testing.T) {
 	got, err := measure(bytes.NewReader(input), "arm64")
 	if err != nil || got.CompressedBytes != want {
 		t.Fatalf("got %+v and %v, expected %d compressed bytes", got, err, want)
+	}
+}
+
+func TestRejectMismatchedRootFS(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		kind     string
+		contents []string
+	}{
+		{"wrong order", "layers", []string{"assets", "app"}},
+		{"different content", "layers", []string{"app", "other"}},
+		{"missing layer", "layers", []string{"app"}},
+		{"extra layer", "layers", []string{"app", "assets", "other"}},
+		{"wrong root type", "other", []string{"app", "assets"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			archive, _ := sampleRoot(t, nil, tc.kind, tc.contents...)
+			var output bytes.Buffer
+			if err := run(bytes.NewReader(archive), &output, "arm64", sampleRevision, false); err == nil || output.Len() != 0 {
+				t.Fatal("reported an image whose layers do not match its root filesystem")
+			}
+		})
+	}
+}
+
+func TestRejectWrongIndexMetadata(t *testing.T) {
+	input, _ := sampleOCI(t, nil)
+	for _, tc := range [][2]string{
+		{`"schemaVersion":2`, `"schemaVersion":1`},
+		{"manifest.v1+json", "manifest.v2+json"},
+	} {
+		// Keep the tar entry size and the referenced blob digests unchanged.
+		data := bytes.Clone(input)
+		offset := bytes.LastIndex(data, []byte(tc[0]))
+		if offset < 0 {
+			t.Fatal("missing test descriptor")
+		}
+		copy(data[offset:], tc[1])
+		if _, err := measure(bytes.NewReader(data), "arm64"); err == nil {
+			t.Errorf("accepted %s", tc[1])
+		}
 	}
 }

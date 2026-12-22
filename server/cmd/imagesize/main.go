@@ -26,6 +26,11 @@ type descriptor struct {
 }
 
 type document struct {
+	SchemaVersion int `json:"schemaVersion"`
+	RootFS        struct {
+		Type    string   `json:"type"`
+		DiffIDs []string `json:"diff_ids"`
+	} `json:"rootfs"`
 	Manifests []descriptor `json:"manifests"`
 	Config    descriptor   `json:"config"`
 	Layers    []descriptor `json:"layers"`
@@ -42,16 +47,20 @@ type measurement struct {
 	LayerBytes      []int64 `json:"layerBytes,omitempty"`
 }
 
-// Reading through EOF verifies the gzip trailer, including the uncompressed
-// size and CRC. A matching OCI digest alone does not validate the gzip stream.
-func validGzip(r io.Reader) bool {
+// A manifest identifies the compressed blob. The config identifies the
+// uncompressed tar stream by DiffID, in filesystem order. Read through EOF
+// to verify the gzip trailer without storing or extracting any files.
+func layerDiffID(r io.Reader) string {
 	gz, err := gzip.NewReader(r)
 	if err != nil {
-		return false
+		return ""
 	}
-	_, readErr := io.Copy(io.Discard, gz)
-	closeErr := gz.Close()
-	return readErr == nil && closeErr == nil
+	digest := sha256.New()
+	_, readErr := io.Copy(digest, gz)
+	if closeErr := gz.Close(); readErr != nil || closeErr != nil {
+		return ""
+	}
+	return fmt.Sprintf("sha256:%x", digest.Sum(nil))
 }
 
 func gzipLayer(mediaType string) bool {
@@ -61,7 +70,7 @@ func gzipLayer(mediaType string) bool {
 
 func measure(input io.Reader, arch string) (measurement, error) {
 	files := map[string]int64{}
-	compressed := map[string]bool{}
+	diffIDs := map[string]string{}
 	metadata := map[string]document{}
 	tr := tar.NewReader(input)
 	for {
@@ -89,7 +98,7 @@ func measure(input io.Reader, arch string) (measurement, error) {
 		header, _ := reader.Peek(3)
 		// Stream each candidate layer once. Only retain the validation result.
 		if string(header) == "\x1f\x8b\x08" {
-			compressed[key] = validGzip(reader)
+			diffIDs[key] = layerDiffID(reader)
 		} else if h.Size <= 1<<20 {
 			var doc document
 			if json.UnmarshalRead(reader, &doc) == nil {
@@ -104,11 +113,15 @@ func measure(input io.Reader, arch string) (measurement, error) {
 		}
 	}
 	index := metadata["index.json"]
-	if len(index.Manifests) != 1 {
+	if index.SchemaVersion != 2 || len(index.Manifests) != 1 {
 		return measurement{}, errors.New("expected one OCI manifest")
 	}
 	manifest := index.Manifests[0]
 	image := metadata[manifest.Digest]
+	if manifest.MediaType != "application/vnd.oci.image.manifest.v1+json" || image.SchemaVersion != 2 ||
+		image.Config.MediaType != "application/vnd.oci.image.config.v1+json" {
+		return measurement{}, errors.New("expected OCI image manifest and config")
+	}
 	if manifest.Size != files[manifest.Digest] || image.Config.Size != files[image.Config.Digest] {
 		return measurement{}, errors.New("manifest or config size mismatch")
 	}
@@ -116,10 +129,16 @@ func measure(input io.Reader, arch string) (measurement, error) {
 	if config.OS != "linux" || config.Arch != arch || len(image.Layers) == 0 {
 		return measurement{}, errors.New("expected a Linux image for the requested architecture")
 	}
+	if config.RootFS.Type != "layers" || len(config.RootFS.DiffIDs) != len(image.Layers) {
+		return measurement{}, errors.New("root filesystem does not match the layer count")
+	}
 	result := measurement{OS: config.OS, Arch: config.Arch, Compression: "gzip", Layers: len(image.Layers)}
-	for _, layer := range image.Layers {
-		if !compressed[layer.Digest] || !gzipLayer(layer.MediaType) || files[layer.Digest] != layer.Size || layer.Size <= 0 {
+	for i, layer := range image.Layers {
+		if diffIDs[layer.Digest] == "" || !gzipLayer(layer.MediaType) || files[layer.Digest] != layer.Size || layer.Size <= 0 {
 			return measurement{}, errors.New("invalid gzip layer")
+		}
+		if diffIDs[layer.Digest] != config.RootFS.DiffIDs[i] {
+			return measurement{}, fmt.Errorf("root filesystem mismatch at layer %d", i+1)
 		}
 		result.LayerBytes = append(result.LayerBytes, layer.Size)
 		result.CompressedBytes += layer.Size

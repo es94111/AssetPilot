@@ -50,7 +50,7 @@ CI 在原生 Linux amd64 與 arm64 執行，另跑 `golangci-lint` 與 `govulnch
 從儲存庫根目錄執行。覆蓋檢查會用實際路由和 OpenAPI 建立清單。每個操作都要測成功、未登入與錯誤輸入，另為每個寫入操作驗證同帳本唯讀者的結果。已退役路由依既有合約回 410。公開查詢忽略無效參數時保留原回應，系統更新及舊版報表手動執行維持 501，無狀態 MCP 的 GET 和 DELETE 依現行合約回 405。Go CI 會執行情境單元測試及涵蓋率檢查。
 
 ```sh
-node --test server/testdata/parity/coverage.test.mjs
+node --test server/testdata/parity/coverage.test.mjs server/testdata/parity/database.test.mjs
 node server/testdata/parity/coverage.mjs
 ```
 
@@ -83,4 +83,16 @@ node server/testdata/parity/local.mjs --partial
 | `storage` | 每站只還原自己剛匯出的 ZIP 和 APB，檢查還原前副本與稽核紀錄。Restic 工作留在測試庫佇列，S3 由記憶體模擬 |
 | `recognition` | 測試裝置的同意版本、個別授權與通知解析。收據使用內嵌測試圖，核對傳給本機辨識服務的位元組 |
 
-完整驗收用 `node server/testdata/parity/local.mjs`。它會先檢查缺項。局部 HTTP 比對通過不能代替全量驗收，完整的各表資料比對仍待實作。時間欄位例外記錄在 [PARITY.md](PARITY.md)。
+## PostgreSQL 雙站比對（步驟 0.7）
+
+在上述獨立工作樹執行完整驗收，省略 `--partial` 與 `--only`。
+
+```sh
+node server/testdata/parity/local.mjs
+```
+
+每組都從同一份合成資料複製兩個 PostgreSQL 測試庫。啟動兩個 Node 站之前，先用唯讀交易確認原始內容完全一致。請求結束後，再讀一次所有使用者資料表，依主鍵比較欄位型別、資料筆數和每個值。複合主鍵依宣告順序排列。沒有主鍵的表按所有欄位排序，保留重複列。SQL NULL、空字串、精確小數和大整數分開比對。
+
+測試站共用固定時間，各自產生真實的 UUID，由測試程式在記憶體中建立對照。一次性資料必須能對回該站的登入 Cookie、HTTP 回應、測試驗證器或本機邀請信。對照方式見 [PARITY.md](PARITY.md)。
+
+每對測試庫都應有一行 `DB-OK`。任一組出現 `DB-DIFF` 時仍會收集後續各組差異，最後以非零狀態結束。診斷只列出表名、欄位及筆數，不列資料內容。HTTP 或環境失敗會立即中止。局部測試只用於定位問題。

@@ -15,6 +15,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { bindIDs, differences, snapshot } from './database.mjs';
+import { bindReceipts } from './receipts.mjs';
+import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
 
@@ -301,14 +303,16 @@ try {
   const cases = requestsFor(scenarios);
   // Keep the event loop available to the two local SMTP sinks.
   const runner = spawn(join(home, 'parity'), [], {
-    stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000,
+    stdio: ['pipe', 'inherit', 'inherit', 'pipe'], timeout: 180_000,
+    env: { ...process.env, PARITY_RECEIPTS: '1' },
   });
   const stopped = once(runner, 'close');
+  const fingerprints = text(runner.stdio[3]);
   runner.stdin.end(JSON.stringify({ left, right, inputs, cases,
     leftInputs: { photoRoot: join(home, 'parity_a_test', 'photos') },
     rightInputs: { photoRoot: join(home, 'parity_b_test', 'photos') },
   }));
-  const [status] = await stopped;
+  const [[status], output] = await Promise.all([stopped, fingerprints]);
   assert.equal(status, 0, 'HTTP comparison failed');
   if (process.env.PARITY_SUITE === 'storage') {
     const dir = join(home, 'backups');
@@ -347,7 +351,14 @@ try {
   await checkViewer('parity_a_test');
   await checkViewer('parity_b_test');
   const [afterA, afterB] = await readPair();
-  const errors = differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1]));
+  const [a, b] = JSON.parse(output);
+  const { decryptSecret } = await import('../../../lib/apiTokenCore.ts');
+  const decrypt = (value) => decryptSecret(value, process.env.API_TOKEN_ENCRYPTION_KEY);
+  const errors = [
+    ...bindReceipts(afterA, seedA, [...a, ...mail[0].invitations], decrypt),
+    ...bindReceipts(afterB, seedB, [...b, ...mail[1].invitations], decrypt),
+    ...differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1])),
+  ];
   for (const error of errors) console.error('DB-DIFF', process.env.PARITY_SUITE, error);
   if (errors.length) process.exitCode = 2;
   else console.log('DB-OK', process.env.PARITY_SUITE, afterA.size, 'tables');

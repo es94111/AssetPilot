@@ -1,4 +1,7 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
+import { bindReceipts } from './receipts.mjs';
+import { invitationDigest } from './mail.mjs';
 import assert from 'node:assert/strict';
 import { bindIDs, differences, snapshot } from './database.mjs';
 
@@ -78,4 +81,51 @@ test('only issued IDs bind, preserving references, composite order and UUID rend
   }
   assert.throws(() => bindIDs(raw, [idB, idB]), /duplicate/);
   assert.throws(() => bindIDs(raw, ['unknown']), /Invalid/);
+});
+
+test('only verified database hashes bind to their own HTTP response, including the prefix', () => {
+  const digest = (s) => createHash('sha256').update(s).digest('hex');
+  const initial = { id: 'seed', token_hash: 'existing', token_prefix: 'initial' };
+  const tables = (...rows) => new Map([['public.api_tokens', {
+    columns: [{ column_name: 'id', key_order: 0 }, { column_name: 'token_hash', key_order: null }, { column_name: 'token_prefix', key_order: null }],
+    rows: [initial, ...rows],
+  }]]);
+  const receipts = [{ kind: 'api', digest: digest('issued'), extra: digest('prefix') }];
+  const token = () => ({ id: 'new', token_hash: digest('issued'), token_prefix: 'prefix' });
+  const rows = tables(token());
+  assert.deepEqual(bindReceipts(rows, tables(), receipts), []);
+  assert.deepEqual(rows.get('public.api_tokens').rows[1].token_hash, { kind: 'api', index: 0, field: 'token_hash' });
+  assert.equal(initial.token_hash, 'existing');
+  for (const bad of [tables(token(), token()), tables({ ...token(), token_prefix: 'wrong' }),
+    tables({ ...token(), token_hash: digest('wrong') }), tables({ ...initial, id: 'other' })]) {
+    assert.deepEqual(bindReceipts(bad, tables(), receipts), ['api_tokens: unverified token_hash']);
+  }
+});
+
+test('verify synthetic invitation links in SMTP transport encodings without storing mail', () => {
+  const value = 'ab'.repeat(32);
+  const html = '<a href="https://example.test/settings/ledgers?invite=' + value + '">invite</a>';
+  const expected = createHash('sha256').update(value).digest('hex');
+  assert.equal(invitationDigest(['Content-Transfer-Encoding: base64', '', Buffer.from(html).toString('base64')]), expected);
+  assert.equal(invitationDigest(['Content-Transfer-Encoding: quoted-printable', '', ...html.replaceAll('=', '=3D').replace('invite=3D','invite=\n=3D').split('\n')]), expected);
+  assert.throws(() => invitationDigest(['', html.replace('example.test', 'other.test')]), /one local/);
+});
+
+test('an invalid webhook ciphertext fails without exposing it or the underlying error', () => {
+  const tables = new Map([['public.webhook_subscriptions', {
+    columns: [{ column_name: 'id', key_order: 0 }],
+    rows: [{ id: 'a', secret_encrypted: 'private fixture', secret_prefix: 'prefix' }],
+  }]]);
+  const errors = bindReceipts(tables, new Map(), [], () => { throw new Error('private failure'); });
+  assert.deepEqual(errors, ['webhook_subscriptions: unverified secret_encrypted']);
+});
+
+test('a Passkey credential cannot be paired with another device’s public key', () => {
+  const digest = (s) => createHash('sha256').update(s).digest('hex');
+  const receipts = ['a', 'b'].map((id) => ({ kind: 'passkey', digest: digest(id), extra: digest(id + '-key') }));
+  const tables = new Map([['public.passkey_credentials', {
+    columns: [{ column_name: 'credential_id', key_order: 0 }],
+    rows: [{ credential_id: 'a', public_key: 'b-key' }],
+  }]]);
+  assert.deepEqual(bindReceipts(tables, new Map(), receipts), ['passkey_credentials: unverified credential_id']);
 });

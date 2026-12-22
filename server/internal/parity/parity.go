@@ -38,13 +38,14 @@ type Case struct {
 }
 
 type Side struct {
-	Inputs  map[string]string // 測試環境提供的變數，不從回應中取代
-	Base    string
-	HTTP    *http.Client
-	devices map[string]testDevice
-	backup  []byte
-	bundle  []byte
-	vars    map[string]string // Node 與 Go 產生的 ID 不同，各自記住
+	Receipts []Receipt
+	Inputs   map[string]string // 測試環境提供的變數，不從回應中取代
+	Base     string
+	HTTP     *http.Client
+	devices  map[string]testDevice
+	backup   []byte
+	bundle   []byte
+	vars     map[string]string // Node 與 Go 產生的 ID 不同，各自記住
 }
 
 var compared = []string{"Content-Type", "Location", "Retry-After", "Cache-Control", "Content-Disposition", "Www-Authenticate", "Access-Control-Allow-Origin"}
@@ -163,6 +164,7 @@ func (s *Side) send(c Case) (result, error) {
 		}
 	}
 	var issued string
+	rawResponse := b
 	check := b
 	// MCP initialize has one JSON-RPC result in a server-sent event. Keep
 	// comparing the original event stream, including event names and framing.
@@ -263,6 +265,7 @@ func (s *Side) send(c Case) (result, error) {
 		}
 		s.vars[name] = id
 	}
+	s.recordReceipts(c, res, rawResponse, issued)
 	return result{issued: issued, status: res.StatusCode, header: res.Header, body: b}, nil
 }
 

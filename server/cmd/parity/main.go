@@ -65,6 +65,16 @@ func run(r io.Reader) error {
 		}
 		return fmt.Errorf("回應有 %d 處差異\n%s", len(diffs), strings.Join(fields, "\n"))
 	}
+	if os.Getenv("PARITY_RECEIPTS") == "1" {
+		pipe := os.NewFile(3, "parity-receipts")
+		if pipe == nil {
+			return fmt.Errorf("缺少測試驗證管道")
+		}
+		writeErr := json.MarshalWrite(pipe, [2][]parity.Receipt{left.Receipts, right.Receipts})
+		if closeErr := pipe.Close(); writeErr != nil || closeErr != nil {
+			return fmt.Errorf("無法傳送測試比對摘要")
+		}
+	}
 	fmt.Printf("%d requests per side, expected statuses matched, no HTTP differences\n", len(s.Cases))
 	return nil
 }

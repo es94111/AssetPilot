@@ -89,6 +89,7 @@ export function bindIDs(tables, ids) {
   }
   function encode(text) {
     if (text === null) return null;
+    if (typeof text === 'object') return JSON.stringify(text);
     const parts = [];
     let offset = 0;
     for (const match of text.matchAll(occurrence)) {

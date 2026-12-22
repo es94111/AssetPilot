@@ -231,6 +231,20 @@ export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
+    if (operation === 'getTwseStock' && kind === 'success') {
+      return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];
+    }
+    if (['patchInvoice', 'patchV1Invoice'].includes(operation) && kind === 'invalid') {
+      // The fixture mixes two incompatible edits. At the limit it reaches invoice
+      // validation. One byte over it must fail earlier, in the shared body reader.
+      const body = { ...request.body, padding: '' };
+      const available = 64 * 1024 - Buffer.byteLength(JSON.stringify(body));
+      const probe = (name, extra, expectStatus, code) => ({
+        ...request, name: operation + '/' + name, body: { ...body, padding: 'x'.repeat(available + extra) },
+        expectStatus, expect: { '/code': code },
+      });
+      return [request, probe('at-limit', 0, 400, 'ValidationError'), probe('too-large', 1, 413, 'PayloadTooLarge')];
+    }
     if (!workbook) return [request];
     if (kind !== 'success' || request.method !== 'GET' || request.sheet !== 'csv' || !request.path.endsWith('?format=csv')) {
       throw new Error('Expected a CSV export for ' + operation);

@@ -1084,8 +1084,58 @@ components:
         id:
           type: string
 
+    InvoiceProviderAuthorizationError:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, const: InvoiceProviderAuthorization }
+
+    InvoiceProviderFailure:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [InvoiceProviderUnavailable, InvoiceProviderFormat] }
+
+    InvoiceServiceUnavailable:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [InvoiceIntegrationNotConfigured, InvoiceProviderRateLimit] }
+
+    InvoiceBindingConflict:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [InvoiceFullyVoucherCovered, InvoiceAlreadyLinked, InvoiceItemsChanged] }
+
+    InvoiceSyncConflict:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [InvoiceSyncInProgress, InvoiceConnectionRequired, InvoiceConnectionChanged] }
+
+    InvoiceConnectionConflict:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, const: InvoiceConnectionChanged }
+
+    PayloadTooLarge:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string, const: PayloadTooLarge }
+
     ErrorResponse:
       type: object
+      required: [error]
       description: 統一錯誤格式；error 為人類可讀訊息，code／field／message 視端點而定。
       properties:
         error:
@@ -2258,7 +2308,7 @@ components:
           schema:
             $ref: "#/components/schemas/V1ErrorResponse"
     V1RateLimited:
-      description: 速率限制（code：RateLimited；per-IP 與 per-Token 雙層限制）
+      description: 全站限流只回傳 error，API Token 限流另附 RateLimited 錯誤碼與重試標頭
       headers:
         Retry-After:
           description: 建議重試等待秒數
@@ -2272,7 +2322,11 @@ components:
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/V1ErrorResponse"
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+              code: { type: string, const: RateLimited }
 
 # ─────────────────────────────────────────
 # 預設安全性（全域）
@@ -2329,7 +2383,9 @@ paths:
                   isShared: { type: boolean }
                   role: { type: string }
                   memberCount: { type: integer }
-        "400": { description: 帳本名稱無效 }
+        "400":
+          $ref: '#/components/responses/ValidationError'
+          description: 帳本名稱無效
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -2353,7 +2409,9 @@ paths:
                   members: { type: array, items: { $ref: '#/components/schemas/LedgerParticipant' } }
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "404": { description: 找不到帳本或非成員 }
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 找不到帳本或非成員
     post:
       operationId: inviteLedgerMember
       tags: [Ledgers]
@@ -2385,9 +2443,15 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 非 owner }
-        "409": { description: 已是成員 }
-        "503": { description: 寄信服務未設定或寄送失敗，邀請已撤銷 }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 已是成員
+        "503":
+          $ref: '#/components/responses/ServerError'
+          description: 寄信服務未設定或寄送失敗，邀請已撤銷
     patch:
       operationId: updateLedgerMemberRole
       tags: [Ledgers]
@@ -2408,8 +2472,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 非 owner }
-        "409": { description: owner 必須使用移交功能 }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: owner 必須使用移交功能
     delete:
       operationId: removeLedgerMember
       tags: [Ledgers]
@@ -2430,8 +2498,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 非 owner }
-        "409": { description: 不可移除 owner }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 不可移除 owner
 
   /api/ledgers/{ledgerId}/invitations:
     parameters:
@@ -2450,7 +2522,9 @@ paths:
                 items: { $ref: '#/components/schemas/LedgerInvitation' }
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 非 owner }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -2479,7 +2553,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        "404": { description: 找不到待處理邀請 }
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 找不到待處理邀請
 
   /api/ledgers/invitations/accept:
     post:
@@ -2509,9 +2585,15 @@ paths:
                   accepted: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 登入信箱不是受邀信箱 }
-        "404": { description: 邀請無效、到期、撤銷或已使用 }
-        "409": { description: 已是帳本成員 }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 登入信箱不是受邀信箱
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 邀請無效、到期、撤銷或已使用
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 已是帳本成員
 
   /api/ledgers/{ledgerId}/transfer:
     parameters:
@@ -2540,8 +2622,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 非 owner }
-        "404": { description: 目標不是有效帳本成員 }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 目標不是有效帳本成員
 
   /api/ledgers/{ledgerId}/leave:
     parameters:
@@ -2561,7 +2647,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-        "409": { description: owner 必須先移交擁有權 }
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: owner 必須先移交擁有權
 
   /api/ledgers/{ledgerId}/audit:
     parameters:
@@ -2584,7 +2672,9 @@ paths:
                 items: { $ref: '#/components/schemas/LedgerAuditEntry' }
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "403": { description: 非 owner }
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
 
   # ── 公開頁面 ──────────────────────────
         '404':
@@ -2658,6 +2748,7 @@ paths:
                   updateAvailable: { type: boolean }
                   availableReleases: { type: array, items: { $ref: '#/components/schemas/ChangelogRelease' } }
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 未登入
 
   # ── 認證 ──────────────────────────────
@@ -2691,6 +2782,7 @@ paths:
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 未認證
 
   /api/auth/google/state:
@@ -2739,6 +2831,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: Token 驗證失敗
 
   # ── Passkey (WebAuthn) 認證 ─────────────
@@ -2788,8 +2881,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginResult'
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: Challenge 過期或缺少資料
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: Passkey 驗證失敗
 
   # ── 帳號設定 ──────────────────────────
@@ -2830,6 +2925,7 @@ paths:
                         isAdminLogin:
                           type: boolean
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 未登入
 
   /api/account/theme:
@@ -3046,6 +3142,7 @@ paths:
                   success: { type: boolean }
                   id: { type: string }
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: Challenge 過期或驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -3095,8 +3192,26 @@ paths:
                   createdAt: { type: [integer, "null"] }
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "400":
+          description: 重新驗證的挑戰已過期或無效
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, reauthRequired]
+                properties:
+                  error: { type: string }
+                  reauthRequired: { type: boolean, const: true }
         "403":
-          description: 需要重新驗證（reauthRequired）
+          description: 需要重新驗證時附上 reauthRequired，來源檢查失敗時只回傳 error
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
+                  reauthRequired: { type: boolean, const: true }
 
   /api/auth/recovery/verify:
     post:
@@ -3127,8 +3242,10 @@ paths:
                   success: { type: boolean }
                   expiresInSeconds: { type: integer }
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 帳號或復原碼不正確（不洩漏帳號是否存在）
         "429":
+          $ref: '#/components/responses/RateLimited'
           description: 嘗試次數過多
 
   /api/auth/recovery/challenge:
@@ -3149,6 +3266,7 @@ paths:
                   challenge: { type: string }
                   user: { $ref: '#/components/schemas/RecoveryUser' }
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 復原工作階段無效或過期
 
   /api/auth/recovery/complete:
@@ -3189,6 +3307,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "409":
+          $ref: '#/components/responses/Conflict'
           description: 復原碼已被使用
 
   /api/account/passkey/{id}:
@@ -3212,6 +3331,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到此 Passkey
     put:
       operationId: renamePasskey
@@ -3245,6 +3365,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到此 Passkey
 
   # ── 分類 ──────────────────────────────
@@ -3375,6 +3496,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 分類不存在
     delete:
       operationId: deleteCategory
@@ -3828,13 +3950,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/RepaymentResponse"
         "400":
-          description: 參數錯誤（InvalidTotalAmount／TotalAmountTooSmall／
-            NoPayableCards）
+          $ref: '#/components/responses/ValidationError'
+          description: 參數錯誤（InvalidTotalAmount／TotalAmountTooSmall／ NoPayableCards）
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         "500":
+          $ref: '#/components/responses/ServerError'
           description: 寫入失敗，本次全部未寫入（已回滾）
 
   /api/accounts/{id}/repayment-cards:
@@ -3856,10 +3979,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/RepaymentCardsResponse"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 付款帳戶為信用卡（NotCreditCardPayer）
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 帳戶不存在或不屬於本人
 
   /api/credit-card-repayment-summaries/{id}:
@@ -3883,6 +4008,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 摘要不存在或不屬於本人
 
   # ── 交易記錄 ──────────────────────────
@@ -4273,9 +4399,18 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到此交易，或不屬於目前使用者
         "409":
           description: 此交易並非 AI／MCP 建立（NotRestorable），未變更任何資料
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, code]
+                properties:
+                  error: { type: string }
+                  code: { type: string, const: NotRestorable }
 
   /api/transactions/{txId}/restore-ai-note:
     get:
@@ -4305,6 +4440,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到此交易，或不屬於目前使用者
     post:
       operationId: restoreAiNote
@@ -4339,15 +4475,25 @@ paths:
                   note: { type: string }
                   updatedAt: { type: integer }
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 缺少或格式錯誤的 expectedUpdatedAt
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到此交易，或不屬於目前使用者
         "409":
           description: NoteChanged（樂觀鎖衝突）或 NotRestorable（無可還原快照），皆不變更任何資料
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, code]
+                properties:
+                  error: { type: string }
+                  code: { type: string, enum: [NoteChanged, NotRestorable] }
 
   /api/transactions/transfer:
     post:
@@ -4771,6 +4917,7 @@ paths:
                   - $ref: '#/components/schemas/SavingsGoalView'
                   - $ref: '#/components/schemas/SavedId'
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -4798,6 +4945,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 目標不存在或無權限
     put:
       operationId: updateSavingsGoal
@@ -4825,12 +4973,14 @@ paths:
                   - $ref: '#/components/schemas/SavingsGoalView'
                   - $ref: '#/components/schemas/SavedId'
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 目標不存在或無權限
     delete:
       operationId: deleteSavingsGoal
@@ -4854,6 +5004,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 目標不存在或無權限
 
   /api/repayment-plans:
@@ -4896,6 +5047,7 @@ paths:
                   id: { type: string }
                   createdAt: { type: integer }
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -4923,7 +5075,18 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 計畫不存在或無權限
+        "409":
+          description: 目前無法產生有效的攤還表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, code]
+                properties:
+                  error: { type: string }
+                  code: { type: string, const: InvalidRepaymentSchedule }
     put:
       operationId: updateRepaymentPlan
       tags: [Goals]
@@ -4950,12 +5113,14 @@ paths:
                   - $ref: '#/components/schemas/RepaymentPlanDetail'
                   - $ref: '#/components/schemas/PlanWriteReceipt'
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 計畫不存在或無權限
     delete:
       operationId: deleteRepaymentPlan
@@ -4979,6 +5144,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 計畫不存在或無權限
 
   # ── 固定收支 ──────────────────────────
@@ -5318,6 +5484,7 @@ paths:
                   dailyMap: { type: object, additionalProperties: { type: number } }
                   monthlyMap: { type: object, additionalProperties: { type: number } }
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 日期區間無效、基準幣別不在 ISO 4217 白名單或匯率不可用
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -5359,6 +5526,7 @@ paths:
               schema:
                 type: string
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 日期區間無效、基準幣別不在 ISO 4217 白名單或匯率不可用
 
   # ── TWSE 台股 API ─────────────────────
@@ -5377,7 +5545,7 @@ paths:
             type: string
       responses:
         "200":
-          description: 股票資料
+          description: 查到股票時回傳報價，查無代號時回傳 found 為 false
           content:
             application/json:
               schema:
@@ -5391,8 +5559,9 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        "404":
-          description: 股票不存在
+        "500":
+          $ref: '#/components/responses/ServerError'
+          description: 股價查詢失敗
 
   /api/twse/search:
     get:
@@ -5550,12 +5719,15 @@ paths:
                         price:
                           type: number
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 日期無效、查詢期間過長或不支援的市場
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 股票不存在或不屬於目前使用者
         "503":
+          $ref: '#/components/responses/ServerError'
           description: 歷史股價服務暫時無法回應
 
   /api/stocks/{id}:
@@ -6673,10 +6845,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoicePage"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
   /api/invoices/{id}:
     get:
@@ -6696,12 +6871,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceDetail"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到發票
     patch:
       operationId: patchInvoice
@@ -6748,15 +6927,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceDetail"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
+        "413":
+          description: JSON 請求超過 64 KiB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到發票或支出
         "409":
           description: 發票品項或支出綁定已變更
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceBindingConflict' }
   /api/invoices/{id}/candidates:
     get:
       operationId: getInvoiceCandidates
@@ -6790,12 +6981,16 @@ paths:
                           properties:
                             accountName: {type: string}
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
         "404":
+          $ref: '#/components/responses/NotFound'
           description: 找不到發票
   /api/invoices/settings:
     get:
@@ -6810,10 +7005,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSettings"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
     put:
       operationId: putInvoiceSettings
@@ -6833,17 +7031,39 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSettings"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
+        "409":
+          description: 驗證金鑰期間連線已變更
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceConnectionConflict' }
+        "413":
+          description: JSON 請求超過 64 KiB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "422":
           description: 發票存摺金鑰無效或已到期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderAuthorizationError' }
         "502":
           description: 發票存摺連線或資料格式錯誤
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderFailure' }
         "503":
           description: 發票整合未設定或上游暫時限速
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceServiceUnavailable' }
     delete:
       operationId: deleteInvoiceConnection
       tags: [Transactions]
@@ -6856,10 +7076,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSettings"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
   /api/invoices/sync:
     post:
@@ -6879,19 +7102,39 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSyncResult"
         "400":
+          $ref: '#/components/responses/ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/Unauthorized'
           description: 需要登入
         "403":
+          $ref: '#/components/responses/Forbidden'
           description: 發票功能需使用個人帳本
+        "413":
+          description: JSON 請求超過 64 KiB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "409":
           description: 尚未連線或同步執行中
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceSyncConflict' }
         "422":
           description: 發票存摺金鑰無效或已到期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderAuthorizationError' }
         "502":
           description: 發票存摺連線或資料格式錯誤
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderFailure' }
         "503":
           description: 發票整合未設定或上游暫時限速
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceServiceUnavailable' }
   /api/v1/invoices:
     get:
       operationId: getV1Invoices
@@ -6918,14 +7161,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoicePage"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
   /api/v1/invoices/{id}:
     get:
@@ -6948,14 +7196,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceDetail"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到發票或帳本
     patch:
       operationId: patchV1Invoice
@@ -6984,18 +7237,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceDetail"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 請求格式、分類或金額無效
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本、發票或支出
         "409":
           description: 品項已變更、支出已綁定其他發票，或發票全額以禮券折抵
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceBindingConflict' }
         "413":
           description: JSON 請求體超過 64KB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
   /api/v1/invoices/{id}/candidates:
     get:
@@ -7022,14 +7286,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceCandidates"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 日期格式錯誤
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本或發票
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
   /api/v1/invoices/settings:
     get:
@@ -7048,12 +7317,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSettings"
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
     put:
       operationId: putV1InvoiceSettings
@@ -7078,25 +7351,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSettings"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本
         "409":
           description: 驗證金鑰期間連線已變更
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceConnectionConflict' }
         "413":
           description: JSON 請求體超過 64KB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "422":
           description: 發票存摺金鑰無效或已到期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderAuthorizationError' }
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
         "502":
           description: 發票存摺連線或資料格式錯誤
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderFailure' }
         "503":
           description: 發票整合未設定或上游暫時限速
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceServiceUnavailable' }
     delete:
       operationId: deleteV1InvoiceSettings
       tags: [PublicApi]
@@ -7121,16 +7414,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSettings"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本
         "413":
           description: JSON 請求體超過 64KB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
   /api/v1/invoices/sync:
     post:
@@ -7154,25 +7455,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/InvoiceSyncResult"
         "400":
+          $ref: '#/components/responses/V1ValidationError'
           description: 請求格式錯誤
         "401":
+          $ref: '#/components/responses/V1Unauthorized'
           description: API Token 無效
         "403":
+          $ref: '#/components/responses/V1Forbidden'
           description: 權限不足或帳本為共享帳本
         "404":
+          $ref: '#/components/responses/V1NotFound'
           description: 找不到帳本
         "429":
+          $ref: '#/components/responses/V1RateLimited'
           description: 超過 API 速率限制
         "409":
           description: 尚未連線或同步執行中
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceSyncConflict' }
         "413":
           description: JSON 請求體超過 64KB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "422":
           description: 發票存摺金鑰無效或已到期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderAuthorizationError' }
         "502":
           description: 發票存摺連線或資料格式錯誤
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceProviderFailure' }
         "503":
           description: 發票整合未設定或上游暫時限速
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceServiceUnavailable' }
 
   /api/v1/transactions:
     get:
@@ -7609,6 +7930,9 @@ paths:
           $ref: "#/components/responses/V1NotFound"
         "413":
           description: 請求內容超過 64 KB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayloadTooLarge' }
         "429":
           $ref: "#/components/responses/V1RateLimited"
 
@@ -9388,10 +9712,69 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        "400":
+          description: 通知內容或格式無效
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                additionalProperties: false
+                properties:
+                  code: { type: string, const: invalid_notice }
+        "401":
+          description: 通知擷取授權無效
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                additionalProperties: false
+                properties:
+                  code: { type: string, const: capture_unauthorized }
+        "409":
+          description: 需重新同意通知辨識設定
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                additionalProperties: false
+                properties:
+                  code: { type: string, const: consent_required }
+        "413":
+          description: 通知請求過大
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                additionalProperties: false
+                properties:
+                  code: { type: string, const: invalid_notice }
+        "429":
+          description: 通知辨識或全站請求過於頻繁
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code: { type: string, const: limited }
+                  error: { type: string }
+                oneOf:
+                  - required: [code]
+                  - required: [error]
+        "503":
+          description: 通知辨識服務暫時無法使用
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                additionalProperties: false
+                properties:
+                  code: { type: string, const: provider_unavailable }
 
   /api/app/version:
     get:

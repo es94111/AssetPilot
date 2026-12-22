@@ -173,7 +173,9 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(challenges.length, 6);
   const states = expanded.filter((c) => c.name.endsWith('/state'));
   assert.equal(states.length, 6);
-  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length);
+  const probes = expanded.filter((c) => /\/(not-found|at-limit|too-large)$/.test(c.name));
+  assert.equal(probes.length, 5);
+  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length + probes.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
@@ -197,4 +199,33 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   assert.equal(checked.length, 62);
   assert.equal(checked.flatMap((c) => c.timestamps).length, 86);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
+});
+
+test('the quote fixture distinguishes a missing symbol from an invalid symbol', () => {
+  const quotes = requestsFor(scenarios.filter((c) => c.operation === 'getTwseStock'));
+  const missing = quotes.find((c) => c.name.endsWith('/not-found'));
+  assert.equal(missing?.expectStatus, 200);
+  assert.equal(missing.path, '/api/twse/stock/0000');
+  assert.deepEqual(missing.expect, { '/found': false });
+  assert.deepEqual(missing.headers, quotes.find((c) => c.name.endsWith('/success')).headers);
+});
+
+test('both invoice routes read up to 64 KiB and reject one extra byte before processing', () => {
+  for (const operation of ['patchInvoice', 'patchV1Invoice']) {
+    const cases = scenarios.filter((c) => c.operation === operation);
+    const invalid = cases.find((c) => c.kind === 'invalid');
+    const requests = requestsFor(cases);
+    for (const [suffix, size, status, code] of [
+      ['at-limit', 65536, 400, 'ValidationError'],
+      ['too-large', 65537, 413, 'PayloadTooLarge'],
+    ]) {
+      const probe = requests.find((c) => c.name === operation + '/' + suffix);
+      assert.equal(probe?.expectStatus, status);
+      assert.deepEqual(probe.headers, invalid.headers);
+      assert.equal(probe.path, invalid.path);
+      assert.equal(probe.method, 'PATCH');
+      assert.equal(Buffer.byteLength(JSON.stringify(probe.body)), size);
+      assert.equal(probe.expect['/code'], code);
+    }
+  }
 });

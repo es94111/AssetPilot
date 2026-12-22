@@ -91,9 +91,13 @@ node server/testdata/parity/local.mjs --partial
 
 Go CI 在兩個 Linux 架構上執行下方完整測試。比對器從專案根目錄讀取 `asset_openapi.yaml`。每次請求在比對動態欄位、遮蔽憑證及解析下載檔之前，先分別驗證兩站的原始回應。兩邊同樣回錯也會失敗。無效 JSON、空白 JSON、重複鍵與不符合型別的 `null` 都會被拒絕。
 
-每個有本文的 2xx 回應都要為每種媒體類型宣告 schema。`TestSuccessResponseSchemas` 會逐一檢查。204 與 OAuth 撤銷成功的 200 應無本文，兩站的撤銷劇本都要求零位元組。OAuth 授權回傳 HTML，股票交易與股利清單依查詢參數回傳陣列或分頁物件。邀請回應與復原碼狀態只允許指定欄位。
+每個有本文的 2xx、4xx、5xx 回應都要為每種媒體類型宣告 schema。`TestResponseSchemas` 會逐一檢查。204 與 OAuth 撤銷成功的 200 應無本文，兩站的撤銷劇本都要求零位元組。OAuth 授權回傳 HTML，股票交易與股利清單依查詢參數回傳陣列或分頁物件。邀請回應與復原碼狀態只允許指定欄位。
 
-`TestSuccessResponseVariants` 另測實際劇本未涵蓋的合法分支、遺漏欄位、型別錯誤和多餘的憑證欄位。在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。結構驗證僅檢查已宣告的規則。部分錯誤回應只列說明，仍由雙站比對及劇本的 `expect` 檢查。目前兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
+一般錯誤要求字串 `error`。公開 API 的錯誤通常另有 `code`，全站限流可能先回傳只有 `error` 的 429。App 通知辨識的路由錯誤只回傳 `code`。驗證器會區分通知辨識的 `limited` 與全站限流，並檢查復原碼重新驗證、發票服務與交易備註衝突的回應。
+
+在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。`TestResponseVariants` 涵蓋合法分支、遺漏欄位、型別錯誤和多餘憑證等反例。結構檢查只涵蓋規格列出的狀態和欄位，實際請求另由雙站比對及劇本的 `expect` 檢查。目前兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
+
+兩站各有 1,278 個基本情境。另送 5 次 Excel 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備及 5 次邊界請求，共 1,300 次。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。這些請求不增加基本情境的覆蓋數。
 
 每組通過時會列出 `OpenAPI responses validated`，筆數須為單站請求數的兩倍。發現違規時只列站別、情境、狀態碼和規格位置，不輸出 URL、請求或回應內容。比對器以代碼 3 通知測試程式，後者仍會完成資料庫和後續組別的檢查，整體以非零代碼結束。
 

@@ -34,6 +34,13 @@ func Read(r io.Reader, limit int64) Body {
 
 var decimalLiteral = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
 
+// Trim 對應 JavaScript 的 String.trim()。它會去除 U+FEFF，保留 U+0085。
+func Trim(s string) string {
+	return strings.TrimFunc(s, func(r rune) bool {
+		return strings.ContainsRune("\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff", r) || (r >= 0x2000 && r <= 0x200a)
+	})
+}
+
 // Number 對應 Number(v)。欄位不存在（undefined）請先用 _, ok := body[k] 判斷。
 func Number(v any) float64 {
 	switch x := v.(type) {
@@ -47,9 +54,7 @@ func Number(v any) float64 {
 	case float64:
 		return x
 	case string:
-		s := strings.TrimFunc(x, func(r rune) bool {
-			return strings.ContainsRune("\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff", r) || (r >= 0x2000 && r <= 0x200a)
-		})
+		s := Trim(x)
 		switch {
 		case s == "":
 			return 0

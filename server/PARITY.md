@@ -74,6 +74,7 @@
 | 2026-12-22 | INV-02 異動及刪除 | 改額後等候重新確認，改為收入或刪除交易會解除綁定。刪除後資料庫保留最後確認的金額 | 透過兩站更新支出、讀回分攤與解除原因，另查兩庫的外鍵、金額、自動配對旗標和剩餘交易 | withInvoiceBindings、verifyInvoiceBindings |
 | 2026-12-22 | 發票與還款分攤 | 奇數付款平分時，發票的等餘數依品項順序補足，還款的負殘差由並列最大欠款的第一張吸收 | 新增 12 筆發票與 15 筆還款。一般比對和更新摘要前都驗證輸入、順序、金額和錯誤 | check-allocations.mjs、shared/repayment-allocation/cases.json |
 | 2026-12-22 | STK-02 股票手續費及交易稅 | 預設 ETF、權證稅率相同，僅用預設值無法區分兩個欄位。先轉浮點數也可能使金額跨越取整門檻 | 新增 20 筆合成設定，逐筆驗證當沖日期、不同稅率、最低金額與原始字串精度 | check-fees-tax.mjs、extended.mjs |
+| 2026-12-23 | STK-02 Go 逐筆核對 | Go 的 TrimSpace 和 JavaScript 的 trim 對 U+FEFF 和 U+0085 的處理相反，會誤判美股市場 | 共用 jsin.Trim，保留原始十進位值，折扣後才向下取整。全部 2,020 筆各核對手續費和賣出交易稅，交易路由尚未切換 | TestStockTradeCosts、TestTradeCosts、TestTradeCostsErrors、TestCoerce |
 
 ## 2026-12-22　步驟 0.8 Node 效能基準
 

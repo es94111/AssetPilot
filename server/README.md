@@ -112,7 +112,13 @@ go test -race -count=1 -v -run '^TestFIFO(SaleDetails)?$' ./internal/golden ./in
 - 股數及單價保留原始字串。999 股和 1,000 股各用相同單價測最低手續費。零以下和空單價不套用最低金額，極小正數仍須套用。
 - 將最低稅額設為零時，單股價格 `666.6666666666666` 與 `666.6666666666667` 的模擬稅額分別為 0 和 1。手續費則用 `2999.9999999999999` 和 `3000` 驗證無條件捨去後的 2 和 3。
 
-`testdata/check-fees-tax.mjs` 在比對及更新摘要前逐筆檢查案例是否唯一、輸入與原始小數字串是否保留，以及兩種金額是否都符合手算值。Go 移植時應先把單價和股數讀成十進位數，避免在取整前失去精度。
+`testdata/check-fees-tax.mjs` 在比對及更新摘要前檢查 20 筆具名案例是否唯一、輸入和小數字串是否完整，以及兩種金額是否符合手算值。Go 的 `TestStockTradeCosts` 再將全部 2,020 筆的股數、單價、費率及折扣直接讀成十進位數，逐筆核對手續費與賣出稅額。即使答案為 0，缺少任一欄也會失敗。
+
+`stocks.CalcTradeCosts` 只計算金額。買進只採用手續費，交易流程仍須另外檢查庫存與當沖資格。產生標準答案後，在 `server` 目錄執行以下測試。
+
+```sh
+go test -race -count=1 -v -run '^Test(StockTradeCosts|TradeCosts(Errors)?|Coerce)$' ./internal/golden ./internal/stocks
+```
 
 ### 發票分攤與信用卡還款
 

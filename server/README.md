@@ -451,6 +451,8 @@ node server/testdata/observation.mjs --replay "$out/observation.json"
 
 重播會重新核對基準與兩份樣本的摘要，逐一比較統計值及警示，拒絕缺樣、夾帶未列出的欄位或被修改的資料。重播能確認紀錄內部一致，程序身分與測試完成狀態仍要在量測時確認。原始長測的警示不會因對照結果而消失。
 
+本次的[兩小時對照](testdata/node-observation.json)可在儲存庫根目錄離線重播。執行 `node server/testdata/observation.mjs --replay server/testdata/node-observation.json` 會保留第一輪 RSS 警示，結束碼為 3。分段數值見[長測紀錄](PARITY.md#以正常回收機制重測兩小時)。
+
 ### 映像大小
 
 在儲存庫根目錄使用支援 OCI 輸出的本機 Docker Buildx。以下指令以 Node 基準版本 `d60ad41d` 連續建置三次，結果只透過管線交給 Go 量測工具。建置不加標籤，也不推送映像。

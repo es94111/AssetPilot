@@ -458,6 +458,25 @@ test('paired CLI preserves the warning and never exports host counters or malfor
   }
 });
 
+test('replay the recorded two-hour observation and keep every primary warning', () => {
+  const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url)));
+  const file = fileURLToPath(new URL('./node-observation.json', import.meta.url));
+  const result = spawnSync(process.execPath,
+    [fileURLToPath(new URL('./observation.mjs', import.meta.url)), '--replay', file], { encoding: 'utf8' });
+  assert.equal(result.status, 3, result.stderr);
+  const { events, readings, summary } = JSON.parse(readFileSync(file, 'utf8'));
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report, summary);
+  assert.deepEqual(report.review.filter((p) => p.run !== 'observe'), primary.summary.review);
+  assert.deepEqual(report.windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+  assert.deepEqual(report.system.windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+  assert.equal(report.system.allPairs.count, 120);
+  assert.equal(events.filter((e) => e.event === 'observe').length, 121);
+  assert.equal(readings.length, 241);
+  assert.equal(readings.at(-1).minute, 120);
+  assert.ok(readings.every((row) => !Object.hasOwn(row.os, 'vm')));
+});
+
 function archiveFiles(dir) {
   const log = join(dir, 'events.log');
   const trace = join(dir, 'system.jsonl');

@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { storageEnv } from './storage.mjs';
 import { otherEndpoint } from './push.mjs';
 import { localMail } from './mail.mjs';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { matches, operations } from './coverage.mjs';
@@ -38,6 +39,7 @@ async function seed() {
     const { createAccount } = await import('../../../lib/accountWriteCore.ts');
     initializeKeyring();
     const inputs = {};
+    if (process.env.PARITY_SUITE === 'storage') inputs.backupPhrase = randomBytes(32).toString('hex');
     const roles = ['owner', 'viewer', 'admin', 'guest'];
     if (process.env.PARITY_SUITE === 'identity') roles.push('disposable');
     for (const role of roles) {
@@ -160,12 +162,13 @@ async function start(database) {
         PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
         SSL_PATH: join(home, database, 'certificates'),
       } : {}),
-      ...(['oauth', 'identity'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
+      ...(['oauth', 'identity', 'storage'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
       ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
-      ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
+      ...smtp.env, PATH: process.env.PARITY_SUITE === 'storage' ? home : process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
       NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
     },
   });
@@ -208,6 +211,14 @@ async function checkViewer(database) {
       assert.deepEqual(loggedOut.rows.map((r) => r.user_id), ['owner', 'viewer']);
       console.log(database, 'account removal and retained login method verified');
     }
+    if (process.env.PARITY_SUITE === 'storage') {
+      const jobs = await db.query('SELECT status FROM restic_backup_runs');
+      assert.deepEqual(jobs.rows, [{ status: 'queued' }]);
+      const audit = await db.query(`SELECT action FROM data_operation_audit_log
+        WHERE action IN ('download_backup','restore_backup') AND result='success'`);
+      assert.deepEqual(audit.rows, [{ action: 'restore_backup' }]);
+      console.log(database, 'backup restored and Restic job still queued');
+    }
     if (process.env.PARITY_SUITE === 'oauth') {
       const grants = await db.query(`SELECT user_id, revoked_at > 0 AS revoked
         FROM mcp_oauth_tokens WHERE token_type = 'access' ORDER BY user_id`);
@@ -239,9 +250,19 @@ try {
   }));
   const [status] = await stopped;
   assert.equal(status, 0, 'HTTP comparison failed');
+  if (process.env.PARITY_SUITE === 'storage') {
+    const dir = join(home, 'backups');
+    const snapshots = readdirSync(dir);
+    assert.equal(snapshots.length, 2);
+    for (const name of snapshots) {
+      assert.match(name, /^before-restore-\d{14}-[a-f0-9-]{36}\.apb$/);
+      assert.equal(readFileSync(join(dir, name)).subarray(0, 4).toString(), 'APB1');
+    }
+  }
   const calls = ['ready'];
   if (process.env.PARITY_SUITE === 'admin') calls.push('ntp');
   if (process.env.PARITY_SUITE === 'identity') calls.push('push');
+  if (process.env.PARITY_SUITE === 'storage') calls.push('manifest', 'manifest', 'archive');
   if (process.env.PARITY_SUITE === 'api') {
     for (let i = 0; i < 2; i++) calls.push('period', 'period', 'invoices');
   }

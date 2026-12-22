@@ -46,7 +46,11 @@ export function coverage(cases) {
     if (c.kind === 'success' && c.expectStatus >= 400 && !methodDisabled && c.expectStatus !== 410 && c.expectStatus !== 501) {
       throw new Error(key + ': success cannot be an ordinary error');
     }
-    if ([c.raw, c.form, c.body].filter((v) => v !== undefined).length > 1) throw new Error(key + ': multiple request bodies');
+    if ([c.raw, c.form, c.body, c.replay].filter((v) => v !== undefined).length > 1) throw new Error(key + ': multiple request bodies');
+    if (c.replay !== undefined) {
+      const expected = { createDatabaseImport: 'apb', createAccountDataBundle: 'bundle' }[c.operation];
+      if (c.replay !== expected || c.kind === 'invalid') throw new Error(key + ': invalid archive replay');
+    }
     const headers = new Headers(c.headers);
     if (c.kind === 'anonymous' && (headers.has('Cookie') || headers.has('Authorization'))) {
       throw new Error(key + ': anonymous request contains credentials');
@@ -73,11 +77,11 @@ export function coverage(cases) {
       if (!isDeepStrictEqual(c.form, form)) throw new Error(key + ': viewer must use its own grant');
     }
     const viewerBody = c.operation === 'createAppAuthTicketExchange' ? { ...ok?.body, ticket: '{{viewerTicket}}' } : ok?.body;
-    if (c.kind === 'viewer' && ok && (c.path !== ok.path || c.raw !== ok.raw || !isDeepStrictEqual(c.body, viewerBody))) {
+    if (c.kind === 'viewer' && ok && (c.path !== ok.path || c.raw !== ok.raw || c.replay !== ok.replay || !isDeepStrictEqual(c.body, viewerBody))) {
       throw new Error(key + ': viewer must attempt the same write');
     }
     if (c.kind === 'invalid' && ok && c.path === ok.path &&
-        isDeepStrictEqual(c.headers, ok.headers) && isDeepStrictEqual(c.form, ok.form) && c.raw === ok.raw && isDeepStrictEqual(c.body, ok.body)) {
+        isDeepStrictEqual(c.headers, ok.headers) && isDeepStrictEqual(c.form, ok.form) && c.raw === ok.raw && c.replay === ok.replay && isDeepStrictEqual(c.body, ok.body)) {
       throw new Error(key + ': duplicate valid input');
     }
   }

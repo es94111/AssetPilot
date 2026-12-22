@@ -30,10 +30,13 @@ if (isMainThread && process.env.PARITY_NOW) {
   const { installTestClock } = await import('./clock.mjs');
   installTestClock(Number(process.env.PARITY_NOW), record, reject);
 }
+const objectRequest = process.env.PARITY_STORAGE === '1'
+  ? (await import('./storage.mjs')).installStorage(record, reject) : null;
 const local = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.hostname === '127.0.0.1' || url.hostname === '[::1]') return local(input, init);
+  if (objectRequest) return objectRequest(url, init);
   if (process.env.PARITY_MARKET === '1') {
     const response = marketResponse(url, record);
     if (response) return response;

@@ -50,6 +50,14 @@ test('App exchange must use a ticket from the same member', () => {
   assert.throws(() => coverage(group.map((c) => c.kind === 'viewer' ? { ...c, body: owner.body } : c)), /viewer/);
 });
 
+test('only the local restore routes can receive the corresponding archive', () => {
+  for (const op of ['createDatabaseImport', 'createAccountDataBundle']) {
+    const group = scenarios.filter((c) => c.operation === op);
+    const replay = op === 'createDatabaseImport' ? 'bundle' : 'apb';
+    assert.throws(() => coverage(group.map((c) => c.kind === 'viewer' ? { ...c, replay } : c)), /archive/);
+  }
+});
+
 test('the checked-in cases validate and use unambiguous method and path pairs', () => {
   assert.ok(scenarios.length > 0);
   assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
@@ -70,6 +78,7 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
   for (const c of cases) {

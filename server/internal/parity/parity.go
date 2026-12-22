@@ -19,6 +19,7 @@ import (
 )
 
 type Case struct {
+	Replay       string            `json:"replay,omitempty"`
 	Form         map[string]string `json:"form,omitempty"`
 	Sheet        string            `json:"sheet,omitempty"`
 	Issued       string            `json:"issued,omitempty"`
@@ -38,6 +39,8 @@ type Side struct {
 	Inputs map[string]string // 測試環境提供的變數，不從回應中取代
 	Base   string
 	HTTP   *http.Client
+	backup []byte
+	bundle []byte
 	vars   map[string]string // Node 與 Go 產生的 ID 不同，各自記住
 }
 
@@ -87,6 +90,14 @@ func (s *Side) send(c Case) (result, error) {
 		}
 		payload = bytes.NewReader(c.Raw)
 	}
+	var replayType string
+	if c.Replay != "" {
+		buf, contentType, err := s.replayArchive(c)
+		if err != nil {
+			return result{}, err
+		}
+		payload, replayType = buf, contentType
+	}
 	req, err := http.NewRequest(c.Method, s.Base+fill(c.Path), payload)
 	if err != nil {
 		return result{}, fmt.Errorf("%s：請求格式錯誤", c.Name)
@@ -96,6 +107,12 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	if c.Form != nil {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	if c.Issued == "apb" {
+		req.Header.Set("Accept-Encoding", "identity")
+	}
+	if replayType != "" {
+		req.Header.Set("Content-Type", replayType)
 	}
 	for k, v := range c.Headers {
 		req.Header.Set(k, fill(v))
@@ -144,7 +161,18 @@ func (s *Side) send(c Case) (result, error) {
 		}
 		check = events[0]
 	}
-	if c.Issued == "oauth-code" {
+	if c.Method == "GET" && c.Path == "/api/account/data-bundle" && res.StatusCode == 200 {
+		if res.Header.Get("Content-Type") != "application/zip" || !bytes.HasPrefix(b, []byte("PK\x03\x04")) {
+			return result{}, fmt.Errorf("%s：缺少 ZIP 備份", c.Name)
+		}
+		s.bundle = b
+	}
+	if c.Issued == "apb" {
+		b, issued, err = s.captureBackup(c, res, b)
+		if err != nil {
+			return result{}, err
+		}
+	} else if c.Issued == "oauth-code" {
 		code, ok := callbackCode(b, c.Form)
 		if !ok {
 			return result{}, fmt.Errorf("%s：授權回傳網址或授權碼不符", c.Name)

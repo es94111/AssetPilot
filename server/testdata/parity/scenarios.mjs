@@ -1,3 +1,4 @@
+import { storage } from './storage.mjs';
 import { identity } from './identity.mjs';
 import { oauth } from './oauth.mjs';
 import { admin } from './admin.mjs';
@@ -31,6 +32,7 @@ function addGroup(cases, operation, method, path, options) {
     const c = { name: operation + '/' + kind, operation, kind, method,
       path: variant.path ?? path, headers, expectStatus };
     if (variant.body !== undefined || options.body !== undefined) c.body = variant.body ?? options.body;
+    if (kind !== 'invalid' && options.replay) c.replay = options.replay;
     const upload = variant.upload ?? options.upload;
     if (upload) {
       headers['Content-Type'] = upload.contentType;
@@ -198,7 +200,9 @@ const grants = [];
 oauth(grants);
 const accounts = [];
 identity(accounts, addGroup.bind(null, accounts));
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts]]);
+const backups = [];
+storage(addGroup.bind(null, backups));
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {

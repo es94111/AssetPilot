@@ -35,3 +35,5 @@
 | 2026-12-22 | 登入狀態、App 交接及 Passkey 挑戰 | 分別檢查隨機值的長度與編碼、挑戰 UUID、Apple 與 Google 綁定值與 HttpOnly Cookie 一致。登入時間固定，兩位成員各自兌換裝置綁定的憑證 | Apple state 與 App integrity nonce 在無 Cookie 時由代理層回 401。Google state 與登入挑戰為公開端點。依實際 HTTP 驗證 | identity.mjs、TestIdentityReceipts |
 | 2026-12-22 | 登出及帳號自助移除 | 兩個刪除路徑各使用不同的拋棄式帳號。唯讀者無法用別人的電子信箱確認刪除，也不能修改別人的 Passkey | 查兩站登入工作階段撤銷者、剩餘使用者及擁有者最後一組 Passkey | identity.mjs、twins.mjs |
 | 2026-12-22 | Web Push | 使用合成裝置，分別以唯讀者、擁有者登入同一裝置。確認裝置 ID 不變，前一位使用者試送回 409 | 在隔離程序以記憶體接收 HTTPS 請求，檢查加密格式、VAPID 標頭及內容長度，每站僅接收 1 次。再核對依 ID 及端點解除訂閱各刪除 1 筆 | push.mjs、offline.mjs、twins.mjs |
+| 2026-12-22 | 儲存設定、版本檔與加密上傳 | 僅使用暫存設定。S3 的 DNS、版本檔與加密物件上傳由本機記憶體處理，檢查簽署標頭、檔案長度及 APB1 格式。兩站各產生不同的備份檔名，核對物件路徑與檔名一致 | Restic 排程停用，僅驗證排入及讀回工作。還原後驗證工作維持 queued，未啟動備份程序 | storage.mjs、twins.mjs |
+| 2026-12-22 | 帳本 ZIP 與 PostgreSQL 備份還原 | 固定兩站匯出時間並比較整份 ZIP，將每站自己的檔案送回本站，兩個帳戶均略過。APB 使用不同的隨機鹽，檢查版本、大小、傳輸格式、檔名時間及 UUID，逐站實際還原 | 核對還原前暫存副本有兩份、還原成功紀錄存在、備份後才寫入的下載紀錄消失。每站的還原前路徑以獨立變數保留 | archive.go、TestArchiveRelay、storage.mjs |

@@ -78,6 +78,7 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'recognition') known.add('revision');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
@@ -89,7 +90,8 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
       const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions'].includes(c.operation);
-      assert.ok(c.kind === 'success' || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
+      const consent = suite === 'recognition' && c.kind === 'viewer' && c.operation === 'updateAppNotificationCapture';
+      assert.ok(c.kind === 'success' || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);
     }

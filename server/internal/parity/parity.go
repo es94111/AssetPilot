@@ -182,7 +182,7 @@ func (s *Side) send(c Case) (result, error) {
 		if err != nil {
 			return result{}, err
 		}
-	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "apple"}, c.Issued) {
+	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "apple", "notice"}, c.Issued) {
 		var ok bool
 		b, issued, ok = identityResponse(res, b, c.Issued)
 		if !ok {

@@ -58,10 +58,11 @@ export function coverage(cases) {
     if (c.kind === 'viewer') {
       const ledger = c.path.startsWith('/api/ledgers/{{handoff}}/') ? '{{handoff}}' : '{{ledger}}';
       const api = op.path.startsWith('/api/v1/');
+      const bearer = { '/api/mcp': 'Bearer {{viewerAccess}}', '/api/app/notification-capture/parse': 'Bearer {{viewerNotice}}' }[op.path];
       const viewer = api
         ? headers.get('Authorization') === 'Bearer {{viewerApiToken}}' && !headers.has('Cookie')
         : headers.get('Cookie') === 'authToken={{viewerToken}}' &&
-          (op.path === '/api/mcp' ? headers.get('Authorization') === 'Bearer {{viewerAccess}}' : !headers.has('Authorization'));
+          (bearer ? headers.get('Authorization') === bearer : !headers.has('Authorization'));
       const apiWrite = api && !op.path.startsWith('/api/v1/webhooks') && op.operationId !== 'getV1BankBackfillCategorySuggestions';
       if (!viewer || headers.get('X-Ledger-Id') !== ledger ||
           ((isLedgerDataPath(op.path) || apiWrite) && c.expectStatus !== 403) ||

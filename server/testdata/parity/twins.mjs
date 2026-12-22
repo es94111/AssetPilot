@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { device, seedRecognition, recognitionEnv } from './recognition.mjs';
 import { storageEnv } from './storage.mjs';
 import { otherEndpoint } from './push.mjs';
 import { localMail } from './mail.mjs';
@@ -40,13 +41,15 @@ async function seed() {
     initializeKeyring();
     const inputs = {};
     if (process.env.PARITY_SUITE === 'storage') inputs.backupPhrase = randomBytes(32).toString('hex');
+    const phone = process.env.PARITY_SUITE === 'recognition';
+    if (phone) await seedRecognition(inputs);
     const roles = ['owner', 'viewer', 'admin', 'guest'];
     if (process.env.PARITY_SUITE === 'identity') roles.push('disposable');
     for (const role of roles) {
       db.run('INSERT INTO users (id,email,password_hash,display_name,is_admin,admin_role,created_at) VALUES (?,?,?,?,?,?,?)',
         [role, role + '@example.test', 'disabled', role, role === 'admin' ? 1 : 0,
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
-      inputs[role + 'Token'] = createLoginSession(role, 0, {}).token;
+      inputs[role + 'Token'] = createLoginSession(role, 0, phone ? { 'x-assetpilot-device-id': device } : {}).token;
     }
     if (process.env.PARITY_SUITE === 'identity') {
       db.run(`INSERT INTO web_push_subscriptions (id,user_id,endpoint,p256dh,auth,user_agent,created_at,updated_at,last_success_at,failure_count,disabled_at)
@@ -162,6 +165,9 @@ async function start(database) {
         PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
         SSL_PATH: join(home, database, 'certificates'),
       } : {}),
+      ...(process.env.PARITY_SUITE === 'recognition' ? {
+        ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
+      } : {}),
       ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
       ...(['oauth', 'identity', 'storage'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
       ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
@@ -262,6 +268,7 @@ try {
   const calls = ['ready'];
   if (process.env.PARITY_SUITE === 'admin') calls.push('ntp');
   if (process.env.PARITY_SUITE === 'identity') calls.push('push');
+  if (process.env.PARITY_SUITE === 'recognition') calls.push('notice', 'notice', 'notice', 'receipt');
   if (process.env.PARITY_SUITE === 'storage') calls.push('manifest', 'manifest', 'archive');
   if (process.env.PARITY_SUITE === 'api') {
     for (let i = 0; i < 2; i++) calls.push('period', 'period', 'invoices');

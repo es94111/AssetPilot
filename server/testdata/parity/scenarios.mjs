@@ -1,3 +1,4 @@
+import { recognition } from './recognition.mjs';
 import { storage } from './storage.mjs';
 import { identity } from './identity.mjs';
 import { oauth } from './oauth.mjs';
@@ -20,7 +21,8 @@ const sessions = {
 function addGroup(cases, operation, method, path, options) {
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   function add(kind, role, expectStatus, variant = {}) {
-    const headers = {};
+    const headers = { ...options.headers };
+    if (operation === 'createAppNotificationCaptureParse' && role) headers.Authorization = 'Bearer {{' + role + 'Notice}}';
     const api = path.startsWith('/api/v1/');
     if (api && role) {
       headers.Authorization = variant.invalidSession ? 'Bearer invalid-test-token' : 'Bearer {{' + role + 'ApiToken}}';
@@ -202,7 +204,9 @@ const accounts = [];
 identity(accounts, addGroup.bind(null, accounts));
 const backups = [];
 storage(addGroup.bind(null, backups));
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups]]);
+const notices = [];
+recognition(addGroup.bind(null, notices));
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {

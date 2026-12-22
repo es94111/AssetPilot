@@ -42,6 +42,8 @@ func identityResponse(res *http.Response, body []byte, kind string) ([]byte, str
 		}
 		obj["key"] = "[key]"
 		field, size = "challenge", 18
+	case "notice":
+		field, size = "token", 32
 	case "ticket":
 		field, size = "ticket", 32
 	case "nonce":
@@ -49,7 +51,7 @@ func identityResponse(res *http.Response, body []byte, kind string) ([]byte, str
 		return nil, "", false
 	}
 	value, _ := obj[field].(string)
-	if !opaqueSize(value, size) {
+	if (kind == "notice" && !validOpaque(value, "ap_notice_")) || (kind != "notice" && !opaqueSize(value, size)) {
 		return nil, "", false
 	}
 	obj[field] = "[issued]"

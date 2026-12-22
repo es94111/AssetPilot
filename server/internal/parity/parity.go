@@ -19,6 +19,7 @@ import (
 )
 
 type Case struct {
+	Provider     string            `json:"provider,omitempty"`
 	Passkey      string            `json:"passkey,omitempty"`
 	Replay       string            `json:"replay,omitempty"`
 	Form         map[string]string `json:"form,omitempty"`
@@ -74,6 +75,13 @@ func (s *Side) send(c Case) (result, error) {
 			missingInput = name
 			return ""
 		})
+	}
+	if c.Provider != "" {
+		body, err := s.providerRequest(c)
+		if err != nil {
+			return result{}, err
+		}
+		c.Body = body
 	}
 	if c.Passkey != "" {
 		body, err := s.passkeyRequest(c)

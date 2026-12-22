@@ -1,3 +1,4 @@
+import { providers, withProviderState } from './providers.mjs';
 import { setup } from './setup.mjs';
 import { recovery } from './recovery.mjs';
 import { passkeys, withChallenge } from './passkeys.mjs';
@@ -215,7 +216,9 @@ const recoveries = [];
 recovery(recoveries, addGroup.bind(null, recoveries));
 const initial = [];
 setup(initial);
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices], ['recovery', recoveries], ['setup', initial]]);
+const federated = [];
+providers(federated);
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices], ['recovery', recoveries], ['setup', initial], ['providers', federated]]);
 export const scenarios = [...suites.values()].flat();
 
 export function runsFor(name) {
@@ -226,6 +229,7 @@ export function runsFor(name) {
 
 export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
+    if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
     if (!workbook) return [request];
     if (kind !== 'success' || request.method !== 'GET' || request.sheet !== 'csv' || !request.path.endsWith('?format=csv')) {

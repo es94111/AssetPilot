@@ -45,9 +45,9 @@ CI 在原生 Linux amd64 與 arm64 執行，另跑 `golangci-lint` 與 `govulnch
 
 名稱以逗號分隔，忽略前後空白、空值和未知名稱，區分大小寫。可在儲存庫根目錄執行 `npm run test:go-jobs` 檢查選擇與還原行為。搭配專用測試資料庫執行 `npm run test:api-token-webhook` 與 `npm run test:admin-destructive-safety` 可驗證待送事件與稽核紀錄會保留。
 
-## API 情境驗證（步驟 0.6 進行中）
+## API 情境驗證（步驟 0.6）
 
-從儲存庫根目錄執行。覆蓋檢查會用實際路由和 OpenAPI 建立清單。每個操作都要測成功、未登入與錯誤輸入，另為每個寫入操作驗證同帳本唯讀者的結果。已退役路由依既有合約回 410。公開查詢忽略無效參數時保留原回應，系統更新由管理員呼叫時維持 501。
+從儲存庫根目錄執行。覆蓋檢查會用實際路由和 OpenAPI 建立清單。每個操作都要測成功、未登入與錯誤輸入，另為每個寫入操作驗證同帳本唯讀者的結果。已退役路由依既有合約回 410。公開查詢忽略無效參數時保留原回應，系統更新及舊版報表手動執行維持 501，無狀態 MCP 的 GET 和 DELETE 依現行合約回 405。Go CI 會執行情境單元測試及涵蓋率檢查。
 
 ```sh
 node --test server/testdata/parity/coverage.test.mjs
@@ -74,6 +74,7 @@ node server/testdata/parity/local.mjs --partial
 | 組名 | 額外核對項目 |
 | --- | --- |
 | `admin` | 本機信件、暫存憑證、固定時間與模擬 NTP。只清理測試庫的過期稽核資料 |
+| `providers` | Google 和 Apple 的綁定與登入使用本機回應、一次性測試簽章與獨立的授權流程。另檢查兩名成員的登入紀錄 |
 | `oauth` | 擁有者與唯讀者使用各自的授權碼與權杖，檢查 MCP 初始化事件及撤銷紀錄 |
 | `identity` | 登入挑戰、裝置交接、推播與帳號移除。每個刪除路徑使用獨立測試帳號 |
 | `recovery` | 兩名成員以各自的復原碼、Cookie 和新 Passkey 完成復原，檢查舊登入失效與新工作階段 |

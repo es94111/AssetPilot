@@ -110,7 +110,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
       const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions'].includes(c.operation);
       const consent = suite === 'recognition' && c.kind === 'viewer' && c.operation === 'updateAppNotificationCapture';
-      assert.ok(c.kind === 'success' || (['passkeys', 'recovery'].includes(suite) && c.kind === 'viewer') || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
+      assert.ok(c.kind === 'success' || (['passkeys', 'recovery', 'providers'].includes(suite) && c.kind === 'viewer') || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);
     }
@@ -126,6 +126,19 @@ test('public API viewer must authenticate by token and fail specifically on the 
     { headers: { ...viewer.headers, 'X-Ledger-Id': 'other' } },
     { expect: { '/code': 'InsufficientScope' } }, { expectStatus: 200 },
   ]) assert.throws(() => coverage([{ ...viewer, ...patch }]), /read-only member/);
+});
+
+test('third-party bindings and logins require the correct member and independent states', () => {
+  const cases = suites.get('providers');
+  const expanded = requestsFor(cases);
+  for (const [i, c] of expanded.entries()) {
+    if (!c.provider || c.path === '/api/account/link-google') continue;
+    const state = expanded[i - 1];
+    assert.equal(state.name, c.name + '/state');
+    assert.equal(state.headers.Cookie, c.headers.Cookie);
+    assert.equal(state.path.endsWith('flow=link'), c.path === '/api/account/link-apple');
+  }
+  assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, provider: 'owner' } : c)), /provider member/);
 });
 
 test('setup partitions the empty and initialized instances without dropping a write', () => {
@@ -158,7 +171,9 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(books.length, 5);
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
   assert.equal(challenges.length, 6);
-  assert.equal(expanded.length, scenarios.length + books.length + challenges.length);
+  const states = expanded.filter((c) => c.name.endsWith('/state'));
+  assert.equal(states.length, 6);
+  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));

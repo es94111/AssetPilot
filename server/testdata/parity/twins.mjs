@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { createProviders } from './providers.mjs';
 import { device, seedRecognition, recognitionEnv } from './recognition.mjs';
 import { storageEnv } from './storage.mjs';
 import { otherEndpoint } from './push.mjs';
@@ -152,7 +153,7 @@ async function seed() {
   }
 }
 
-async function start(database) {
+async function start(database, providerEnv) {
   const listener = createServer();
   listener.listen(0, '127.0.0.1');
   await once(listener, 'listening');
@@ -173,9 +174,10 @@ async function start(database) {
         ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
       } : {}),
       ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
+      ...providerEnv,
       ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
-      ...(['oauth', 'identity', 'storage', 'passkeys', 'recovery', 'setup'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
-      ...(['passkeys', 'recovery', 'setup'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+      ...(['oauth', 'identity', 'storage', 'passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(['passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
@@ -240,6 +242,14 @@ async function checkViewer(database) {
       assert.equal(keys.rowCount, empty ? 1 : 0);
       console.log(database, empty ? 'initial setup completed' : 'viewer cannot repeat setup');
     }
+    if (process.env.PARITY_SUITE === 'providers') {
+      const users = await db.query("SELECT id, google_id, apple_id FROM users WHERE google_id <> '' OR apple_id <> '' ORDER BY id");
+      const members = ['owner', 'viewer'];
+      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id, apple_id: 'apple-' + id })));
+      const logins = await db.query("SELECT user_id, login_method FROM login_audit_logs ORDER BY user_id, login_method");
+      assert.deepEqual(logins.rows, members.flatMap((user_id) => ['apple', 'google'].map((login_method) => ({ user_id, login_method }))));
+      console.log(database, 'provider bindings and four successful logins verified');
+    }
     if (process.env.PARITY_SUITE === 'recovery') {
       for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {
         const result = await db.query(`SELECT
@@ -275,8 +285,9 @@ try {
   const inputs = await seed();
   await admin.query('CREATE DATABASE parity_a_test TEMPLATE parity_seed_test');
   await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
-  const left = await start('parity_a_test');
-  const right = await start('parity_b_test');
+  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders(inputs) : {};
+  const left = await start('parity_a_test', providerEnv);
+  const right = await start('parity_b_test', providerEnv);
   const cases = requestsFor(scenarios);
   // Keep the event loop available to the two local SMTP sinks.
   const runner = spawn(join(home, 'parity'), [], {
@@ -312,6 +323,12 @@ try {
       // Different Next.js route bundles can cache the same monthly response separately.
       const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx'].map((name) => 'market-' + name);
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
+    } else if (process.env.PARITY_SUITE === 'providers') {
+      // The two route bundles may share a cached copy of the issuer's public keys.
+      assert.deepEqual(recorded.filter((name) => name !== 'jwks'), ['ready', 'link-viewer', 'link-owner',
+        'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner',
+        'local-apple-viewer', 'local-apple-owner']);
+      assert.ok([1, 2].includes(recorded.filter((name) => name === 'jwks').length));
     } else assert.deepEqual(recorded, calls, db + ' provider calls');
   }
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };

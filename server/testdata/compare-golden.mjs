@@ -9,6 +9,7 @@ import { checkOFX } from './check-ofx.mjs';
 import { checkUserTime } from './check-user-time.mjs';
 import { checkInvoiceAllocations, checkRepayments } from './check-allocations.mjs';
 import { checkAnnualPerformance } from './check-performance.mjs';
+import { checkFeesAndTax } from './check-fees-tax.mjs';
 
 const manifest = new URL('./reference.json', import.meta.url);
 const names = [
@@ -52,6 +53,7 @@ function summarize(dir) {
       if (name === 'invoice-allocation') checkInvoiceAllocations(data);
       if (name === 'repayment') checkRepayments(data);
       if (name === 'performance') checkAnnualPerformance(data);
+      if (name === 'fees-tax') checkFeesAndTax(data);
       const stable = data.map((row) => {
         if (name === 'jwt') return [row.name, row.ok];
         if (name === 'passkey')

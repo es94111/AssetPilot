@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const mode = process.argv[2];
-if (process.argv.length !== 3 || !['--smoke', '--plans', '--latency', '--soak', '--memory', '--heap', '--heap-no-opt', '--spaces', '--observe', '--observe-smoke'].includes(mode)) {
-  throw new Error('Choose --smoke, --plans, --latency, --soak, --memory, --heap, --heap-no-opt, --spaces, --observe or --observe-smoke');
+if (process.argv.length !== 3 || !['--smoke', '--plans', '--waits', '--latency', '--soak', '--memory', '--heap', '--heap-no-opt', '--spaces', '--observe', '--observe-smoke'].includes(mode)) {
+  throw new Error('Choose --smoke, --plans, --waits, --latency, --soak, --memory, --heap, --heap-no-opt, --spaces, --observe or --observe-smoke');
 }
 for (const file of ['.env', '.env.local', '.env.production', '.env.production.local']) {
   if (existsSync(join(root, file))) throw new Error('Use a clean worktree without environment files');

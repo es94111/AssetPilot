@@ -17,7 +17,13 @@ const paths = {
 };
 const report = (event, fields) => console.log(JSON.stringify({ event, ...fields }));
 const { users, fixture, total, november } = await setup();
-report('fixture', { fixture, total, november, users: users.length, mode, platform: process.platform, arch: process.arch, node: process.version });
+const metadata = { fixture, total, november, users: users.length, mode, platform: process.platform, arch: process.arch, node: process.version };
+if (mode === '--waits') {
+  const { createHash } = await import('node:crypto');
+  const { readFileSync } = await import('node:fs');
+  metadata.workerSha256 = createHash('sha256').update(readFileSync('lib/pgSyncWorker.cjs')).digest('hex');
+}
+report('fixture', metadata);
 const socket = createServer();
 socket.listen(0, '127.0.0.1');
 await once(socket, 'listening');
@@ -57,13 +63,15 @@ async function measure(name, token) {
 const start = performance.now();
 const observe = mode === '--observe' || mode === '--observe-smoke';
 const plans = mode === '--plans';
+const waits = mode === '--waits';
 const probe = probeOptions(mode);
 const child = spawn(process.execPath, ['--import', './server/testdata/benchmark/offline.mjs',
   ...(observe ? ['--import', './server/testdata/benchmark/memory-probe.mjs?live'] : []),
   ...(plans ? ['--import', './server/testdata/benchmark/plan-probe.mjs'] : []),
+  ...(waits ? ['--import', './server/testdata/benchmark/wait-probe.mjs'] : []),
   ...probe,
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-  stdio: probe.length || observe || plans ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
+  stdio: probe.length || observe || plans || waits ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
 });
 
 function rssKiB() {
@@ -91,6 +99,15 @@ try {
   else if (plans) {
     const { diagnosePlans } = await import('./plans.mjs');
     await diagnosePlans({ child, measure: (name) => measure(name, users[0]), report });
+  } else if (waits) {
+    const { measureWaits } = await import('./waits.mjs');
+    for (const name of ['dashboard', 'transactions', 'reports']) {
+      const requests = [];
+      for (let i = 0; i < 40; i++) {
+        requests.push(await measureWaits({ child, measure: () => measure(name, users[0]) }));
+      }
+      report('waits', { name, requests });
+    }
   } else if (probe.length) {
     await diagnoseMemory({ mode: mode === '--heap-no-opt' ? '--heap' : mode, users, measure, child, report });
   } else {

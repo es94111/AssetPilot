@@ -330,6 +330,26 @@ node server/testdata/benchmark/plan-summary.mjs \
 
 彙整時先給舊版三份日誌，再給新版三份。工具核對資料摘要、環境、暖機、路由順序與結束紀錄，拒絕重用相同的整輪計時。版本由執行者在建置時核對，日誌本身無法辨別提交。`sameReads` 表示六輪的查詢指紋與順序相同，`sameScans` 只比較交易表的掃描方式、每次迴圈筆數、迴圈次數及過濾筆數。請分開看[查詢診斷](PARITY.md#postgresql-交易查詢診斷)和完整 HTTP 延遲。
 
+要區分完整請求裡有多少時間在等資料庫工作執行緒，可在同樣的兩個隔離工作樹執行 `--waits`。舊版需補入上面列出的測試工具，以及同版的 `waits.mjs` 和 `wait-probe.mjs`。只複製測試工具，保留各自的 `lib/pgSyncWorker.cjs`。先核對建置來源和 `build/BUILD_ID`。每輪都要讓測試命令正常結束，若測試機記憶體吃緊或已在跑長測，請錯開執行。
+
+```sh
+out=$(mktemp -d) || exit 1
+for i in 1 2 3; do
+  (cd "${PRIOR:?}" && node server/testdata/benchmark/local.mjs --waits) > "$out/old-$i.log" || exit 1
+  (cd "${CURRENT:?}" && node server/testdata/benchmark/local.mjs --waits) > "$out/new-$i.log" || exit 1
+done
+node server/testdata/benchmark/wait-summary.mjs --save "$out/worker.json" \
+  "$out/old-1.log" "$out/old-2.log" "$out/old-3.log" \
+  "$out/new-1.log" "$out/new-2.log" "$out/new-3.log" || exit 1
+node server/testdata/benchmark/wait-summary.mjs --replay "$out/worker.json"
+```
+
+每輪由第一位成員依序對三條路由各發出 40 次請求，避免把其他成員的查詢算進來。只有診斷子程序會在請求期間攔截 `Worker.postMessage` 和 `Atomics.wait`，依同一塊共享記憶體配對，從送出訊息前計時到等待回傳。若工作執行緒已先回覆，仍計入這段時間。結束後還原原函式。
+
+- `reads` 和 `other` 表示交易表讀取與其他操作次數，彙整時列出最少與最多次數。`readUs` 與 `otherUs` 是各自等待的微秒數，包含訊息傳送、資料庫處理、結果序列化和喚醒。
+- `workerUs` 是兩類等待時間總和，`httpUs` 量到完整收到 HTTP 回應。`residualUs` 逐筆用完整時間減去等待時間，包含結果解析、應用程式處理、計時工具額外開銷和本機傳輸。以上時間都先逐筆計算，再取各輪中位數，最後取三輪中位數。各欄中位數未必能相加。
+- `--save` 依序核對 `d60ad41d` 與 `fa7d3099` 的工作執行緒檔案摘要、資料摘要、暖機、720 筆請求和結束事件。檔案摘要只能辨別這兩版工作執行緒，仍需核對完整建置。資料缺漏、重複整輪、等待超過請求時間或目標檔已存在時停止。重播會重算所有讀值的摘要和統計。這批診斷與原始單人及 20 人延遲基準分開保存。
+
 長時間觀察每輪需連續兩小時。每分鐘換一個成員讀取三條路由，記錄伺服器 RSS 和該庫的用戶端連線數，排除觀測連線。每輪含起點共 121 筆。漏取樣或中斷時，該輪必須重測。保留起點並分別檢查六個二十分鐘區間的中位數，判斷後段是否持續上升。
 
 ```sh
@@ -555,5 +575,5 @@ done
 量測更新後的建置時，將上述提交換成實際建置來源，維持相同架構與壓縮方式，另存三次獨立結果。舊版三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
 
 ```sh
-node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
+node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/benchmark/waits.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
 ```

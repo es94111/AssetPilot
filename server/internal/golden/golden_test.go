@@ -1,0 +1,264 @@
+// Package golden 拿 Node 版產生的標準答案逐筆驗證 Go 版。
+package golden
+
+import (
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json/v2"
+	"errors"
+	"math"
+	"net/http"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/cockroachdb/apd/v3"
+
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/passkey"
+	"github.com/es94111/AssetPilot/server/internal/recurring"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/textx"
+)
+
+func load[T any](t *testing.T, name string) []T {
+	t.Helper()
+	b, err := os.ReadFile("../../testdata/golden/" + name + ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v []T
+	if err := json.Unmarshal(b, &v, json.MatchCaseInsensitiveNames(true)); err != nil {
+		t.Fatal(err)
+	}
+	if len(v) == 0 {
+		t.Fatalf("%s 是空的，不能當成通過", name)
+	}
+	t.Logf("%s：%d 筆", name, len(v))
+	return v
+}
+
+func dec(t *testing.T, s string) *apd.Decimal {
+	t.Helper()
+	d, _, err := apd.NewFromString(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestDuration(t *testing.T) {
+	for _, c := range load[struct {
+		In string   `json:"in"`
+		MS *float64 `json:"ms"`
+	}](t, "duration") {
+		d, err := config.ParseJSDuration(c.In)
+		if (err != nil) != (c.MS == nil) {
+			t.Errorf("%q：錯誤狀態不同 %v", c.In, err)
+		} else if err == nil && float64(d.Milliseconds()) != *c.MS {
+			t.Errorf("%q = %v，應為 %v ms", c.In, d, *c.MS)
+		}
+	}
+}
+
+func TestNumbers(t *testing.T) {
+	for _, c := range load[struct{ Bits, JSON, Round, Round2 string }](t, "numbers") {
+		b, _ := hex.DecodeString(c.Bits)
+		f := math.Float64frombits(binary.BigEndian.Uint64(b))
+		if got := string(store.JSNumber(f)); got != c.JSON {
+			t.Errorf("JSNumber(%v) = %s，應為 %s", f, got, c.JSON)
+		}
+		if got := string(store.JSNumber(money.JSRound(f))); got != c.Round {
+			t.Errorf("JSRound(%v) = %s，應為 %s", f, got, c.Round)
+		}
+		if got := string(store.JSNumber(money.Round2(f))); got != c.Round2 {
+			t.Errorf("Round2(%v) = %s，應為 %s", f, got, c.Round2)
+		}
+	}
+}
+
+func TestToTWD(t *testing.T) {
+	for _, c := range load[struct {
+		A, F, Out int64
+		R         string
+	}](t, "twd") {
+		got, err := money.ToTWD(apd.New(c.A, 0), dec(t, c.R), apd.New(c.F, 0))
+		if err != nil || got.Cmp(apd.New(c.Out, 0)) != 0 {
+			t.Errorf("%d × %s + %d = %v，應為 %d (%v)", c.A, c.R, c.F, got, c.Out, err)
+		}
+	}
+}
+
+func TestFIFO(t *testing.T) {
+	type tx struct {
+		Type                    string
+		Shares, Price, Fee, Tax float64
+	}
+	for i, c := range load[struct {
+		Txs                                []tx
+		TotalShares, TotalCost, RealizedPL string
+		Sells                              [][3]string
+	}](t, "fifo") {
+		var in []stocks.Trade
+		f := func(x float64) *apd.Decimal { return dec(t, string(store.JSNumber(x))) }
+		for _, x := range c.Txs {
+			in = append(in, stocks.Trade{Sell: x.Type == "sell", Shares: f(x.Shares), Price: f(x.Price), Fee: f(x.Fee), Tax: f(x.Tax)})
+		}
+		got, err := stocks.CalcFIFO(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		eq := func(name string, g *apd.Decimal, want string) {
+			if g.Cmp(dec(t, want)) != 0 {
+				t.Errorf("第 %d 組 %s = %s，應為 %s", i, name, g, want)
+			}
+		}
+		eq("股數", got.TotalShares, c.TotalShares)
+		eq("成本", got.TotalCost, c.TotalCost)
+		eq("損益", got.RealizedPL, c.RealizedPL)
+		if len(got.Sells) != len(c.Sells) {
+			t.Fatalf("第 %d 組賣出筆數不同", i)
+		}
+		for j, s := range c.Sells {
+			eq("賣出成本", got.Sells[j].TotalCost, s[0])
+			eq("每股成本", got.Sells[j].CostPerShare, s[1])
+			eq("報酬率", got.Sells[j].ReturnRate, s[2])
+		}
+	}
+}
+
+func TestRecurringDates(t *testing.T) {
+	for _, c := range load[struct {
+		D, F string
+		Out  *string
+	}](t, "recurring-dates") {
+		want := ""
+		if c.Out != nil {
+			want = *c.Out
+		}
+		if got := recurring.NextDate(c.D, c.F); got != want {
+			t.Errorf("NextDate(%s, %s) = %q，應為 %q", c.D, c.F, got, want)
+		}
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	for _, c := range load[struct {
+		XFF   string `json:"xff"`
+		Trust bool   `json:"trust"`
+		Out   string `json:"out"`
+	}](t, "client-ip") {
+		r := &http.Request{Header: http.Header{"X-Forwarded-For": {c.XFF}}, RemoteAddr: "10.0.0.1:1"}
+		if got := httpapi.ClientIP(r, c.Trust); got != c.Out {
+			t.Errorf("%q trust=%v → %q，應為 %q", c.XFF, c.Trust, got, c.Out)
+		}
+	}
+}
+
+func TestText(t *testing.T) {
+	for _, c := range load[struct {
+		In   string `json:"in"`
+		Len  int    `json:"len"`
+		NFKC string `json:"nfkc"`
+	}](t, "text") {
+		if textx.Len(c.In) != c.Len || textx.NFKC(c.In) != c.NFKC {
+			t.Errorf("%q：長度 %d／%q，應為 %d／%q", c.In, textx.Len(c.In), textx.NFKC(c.In), c.Len, c.NFKC)
+		}
+	}
+}
+
+type testKeys struct{}
+
+func (testKeys) Active() (string, []byte, bool) { return "", nil, false }
+func (testKeys) Legacy() ([]byte, error)        { return []byte("golden-only-secret-not-real"), nil }
+func (testKeys) ByID(kid string) ([]byte, error) {
+	if kid != "k_test" {
+		return nil, errors.New("沒有這把金鑰")
+	}
+	k := make([]byte, 32)
+	for i := range k {
+		k[i] = 7
+	}
+	return k, nil
+}
+
+func TestJWT(t *testing.T) {
+	for _, c := range load[struct {
+		Name  string `json:"name"`
+		Token string `json:"token"`
+		OK    bool   `json:"ok"`
+		Now   int64  `json:"now"`
+	}](t, "jwt") {
+		cl, err := auth.Verify(testKeys{}, c.Token, time.Unix(c.Now, 0))
+		if (err == nil) != c.OK {
+			t.Errorf("%s：通過=%v，應為 %v (%v)", c.Name, err == nil, c.OK, err)
+		}
+		if err == nil && (cl.UserID != "u1" || cl.TokenVersion != 3 || cl.SessionID != "s1") {
+			t.Errorf("%s：內容不同 %+v", c.Name, cl)
+		}
+	}
+	tok, err := auth.Sign(testKeys{}, auth.Claims{UserID: "u1", TokenVersion: 3, SessionID: "s1"}, 7*24*time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 交給 testdata/verify-go-jwt.cjs，讓 Node 反向驗證
+	cmd := exec.CommandContext(t.Context(), "node", "../../testdata/verify-go-jwt.cjs")
+	cmd.Stdin = strings.NewReader(tok)
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("Node 無法驗證 Go 的 JWT: %v", err)
+	}
+}
+
+func TestPasskey(t *testing.T) {
+	for _, c := range load[struct {
+		Name      string            `json:"name"`
+		Assertion passkey.Assertion `json:"assertion"`
+		PublicKey string            `json:"publicKey"`
+		Algorithm string            `json:"algorithm"`
+		Stored    uint32            `json:"stored"`
+		OK        bool              `json:"ok"`
+		Counter   uint32            `json:"counter"`
+	}](t, "passkey") {
+		n, err := passkey.Verify(c.Assertion, passkey.Credential{ID: "cred-1", PublicKey: c.PublicKey, Algorithm: c.Algorithm, Counter: c.Stored}, "chal-1", "https://asset.example.com")
+		if (err == nil) != c.OK || (err == nil && n != c.Counter) {
+			t.Errorf("%s：通過=%v 計數=%d，應為 %v／%d (%v)", c.Name, err == nil, n, c.OK, c.Counter, err)
+		}
+	}
+}
+
+func TestCoerce(t *testing.T) {
+	for _, c := range load[struct {
+		In     any    `json:"in"`
+		Number string `json:"number"`
+		String string `json:"string"`
+		Truthy bool   `json:"truthy"`
+	}](t, "coerce") {
+		n := jsin.Number(c.In)
+		got := string(store.JSNumber(n))
+		switch {
+		case math.IsNaN(n):
+			got = "NaN"
+		case math.IsInf(n, 1):
+			got = "Infinity"
+		case math.IsInf(n, -1):
+			got = "-Infinity"
+		}
+		if got != c.Number || jsin.String(c.In) != c.String || jsin.Truthy(c.In) != c.Truthy {
+			t.Errorf("%#v → %s／%q／%v，應為 %s／%q／%v", c.In, got, jsin.String(c.In), jsin.Truthy(c.In), c.Number, c.String, c.Truthy)
+		}
+	}
+	b := jsin.Read(strings.NewReader(`{"a":1,"a":"2","A":3,"s":"\ud800"}`), 1<<20)
+	if b["a"] != "2" || b["A"] != 3.0 || b["s"] != "\ufffd" {
+		t.Errorf("重複欄位或無效文字處理不同：%#v", b)
+	}
+	if b := jsin.Read(strings.NewReader(`{bad`), 1<<20); b == nil || len(b) != 0 {
+		t.Errorf("格式錯誤應得到空物件：%#v", b)
+	}
+}

@@ -131,6 +131,33 @@ function checkLogs(...args) {
     { encoding: 'utf8' });
 }
 
+test('replay the measured fa7d3099 runs with process readings and alerts for both builds', () => {
+  const path = fileURLToPath(new URL('./node-soak-fa7d3099.json', import.meta.url));
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL('./paired-soak.mjs', import.meta.url)), '--replay', path,
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 3, result.stderr);
+  const record = JSON.parse(readFileSync(path, 'utf8'));
+  const report = JSON.parse(result.stdout);
+  // Anchor the build and all raw samples, including timings that do not affect a median.
+  assert.equal(record.sha256, 'a25d99ae7c15864fa264cfcd00fa9f6eb820991218e9c733f588502d7bc9d1fa');
+  assert.deepEqual(report, record.summary);
+  assert.deepEqual(report.previous.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.deepEqual(report.review, [{ run: 1, metric: 'rssKiB' }]);
+  for (const [i, run] of record.runs.entries()) {
+    const queries = run.filter((e) => e.event === 'soak');
+    assert.equal(queries.length, 121);
+    assert.ok(queries.every((q) => q.connections === 1));
+    const { allPairs, windows, pageins } = report.process[i];
+    assert.deepEqual(windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+    assert.equal(allPairs.count, 120);
+    assert.equal(allPairs.idlePageins + allPairs.betweenPairsPageins, pageins);
+    const first = record.traces[i][0];
+    assert.equal(windows.reduce((sum, w) => sum + w.idlePageins + w.betweenPairsPageins,
+      first.idle.pageins - first.after.pageins), pageins);
+  }
+});
+
 test('replay an independent control without suppressing the recorded primary warning', () => {
   const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
   const primary = read('./node-soak.json');

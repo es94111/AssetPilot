@@ -451,6 +451,12 @@ node server/testdata/paired-soak.mjs --replay "$out/node-soak-fa7d3099.json"
 
 ### 重算已記錄的長測
 
+從專案根目錄可離線重播 [新版三輪數值](testdata/node-soak-fa7d3099.json)。程式核對建置與延遲資料摘要，逐筆檢查 363 次查詢和 360 組程序讀值，再重算 [三輪統計](PARITY.md)。目前新舊兩版第一輪都有 RSS 警示，命令會回傳 3。回傳 1 表示檔案或資料不符。
+
+```sh
+node server/testdata/paired-soak.mjs --replay server/testdata/node-soak-fa7d3099.json
+```
+
 [node-soak.json](testdata/node-soak.json) 只保存測試產生的數值事件與環境識別，沒有原始程序輸出。讀取已提交的紀錄不需啟動 Docker 或連線資料庫。
 
 ```sh

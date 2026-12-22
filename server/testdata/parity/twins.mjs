@@ -102,6 +102,13 @@ async function seed() {
       assert.ok(result.ok);
       inputs[key] = result.account.id;
     }
+    if (process.env.PARITY_SUITE === 'core') {
+      for (const [key, owner] of [['ledgerUsd', ledger.dataOwnerId], ['personalUsd', 'owner']]) {
+        const result = createAccount(owner, { name: key, category: 'bank', currency: 'USD', initialBalance: 0 });
+        assert.ok(result.ok);
+        inputs[key] = result.account.id;
+      }
+    }
     const { insertIncomeExpenseTransaction } = await import('../../../lib/transactionWriteCore.ts');
     for (const key of ['noteTx', 'aiTx', 'batchTx']) {
       const tx = insertIncomeExpenseTransaction({
@@ -254,6 +261,11 @@ async function checkViewer(database, inputs) {
         [inputs.card]);
       assert.equal(leftover.rows[0].n, 0, 'TXN-01 left a main or fee row on the test card');
       console.log(database, 'TXN-01 verified no remaining main or fee rows');
+      const transfers = await db.query(
+        "SELECT count(*)::int AS n FROM transactions WHERE note='TXN-02' OR account_id IN ($1,$2)",
+        [inputs.ledgerUsd, inputs.personalUsd]);
+      assert.equal(transfers.rows[0].n, 0, 'TXN-02 left a rejected, duplicate or unpaired transfer');
+      console.log(database, 'TXN-02 verified no mixed-currency or leftover transfers');
       await verifyTransactionImports(db);
       console.log(database, 'IMP-02/03 verified disconnect, retry, duplicate rows and replay');
     }

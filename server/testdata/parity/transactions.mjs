@@ -62,6 +62,45 @@ export function withForeignExpense(request) {
   ];
 }
 
+// TXN-02: keep the existing successful transfer for later balance checks.
+// Only the extra pair is deleted. The two aliases resolve different ledgers.
+export function withTransferChecks(operation, request) {
+  const { headers, path, body: { fromAccountId: fromId, toAccountId: toId } } = request;
+  const shared = operation === 'createTransfer';
+  const prefix = shared ? 'shared' : 'personal';
+  const out = '{{' + prefix + 'Out}}';
+  const incoming = '{{' + prefix + 'In}}';
+  const name = (op, step) => op + '/txn02-' + prefix + '-' + step;
+  const body = { fromId, toId, amount: 81, date: '2026-11-09', note: 'TXN-02' };
+  const pair = { method: 'POST', headers, path, expectStatus: 201,
+    body: { ...body, clientRef: (shared ? 'ab' : 'cd').repeat(16) }, timestamps: request.timestamps };
+  const get = (step, id) => ({
+    name: name('getTransactionsTxid', step), headers, method: 'GET', path: '/api/transactions/' + id,
+  });
+  const read = (side, id, linkedId, account, other) => ({
+    ...get(side, id), expectStatus: 200, timestamps: ['/createdAt', '/updatedAt'],
+    expect: { '/type': 'transfer_' + side, '/id': id, '/linkedId': linkedId, '/accountId': account,
+      '/toAccountId': other, '/amount': 81, '/twdAmount': 81, '/currency': 'TWD', '/date': body.date },
+  });
+  const missing = (step, id) => ({ ...get(step, id), expectStatus: 404, expect: { '/error': 'NotFound' } });
+  return [
+    request,
+    { name: name(operation, 'cross'), method: 'POST', headers, path, expectStatus: 422,
+      body: { ...body, toId: shared ? '{{ledgerUsd}}' : '{{personalUsd}}' },
+      expect: { '/error': 'CrossCurrencyTransfer', '/message': '跨幣別請分開記一筆支出 + 一筆收入' } },
+    { ...pair, name: name(operation, 'pair'), expect: { '/ok': true },
+      save: { [prefix + 'Out']: '/transferOut/id', [prefix + 'In']: '/transferIn/id' } },
+    { ...pair, name: name(operation, 'retry'), expect: { '/ok': true,
+      '/transferOut/id': out, '/transferIn/id': incoming, '/transferOut/linkedId': incoming, '/transferIn/linkedId': out } },
+    read('out', out, incoming, fromId, toId),
+    read('in', incoming, out, toId, fromId),
+    { name: name('deleteTransaction', 'delete'), headers, method: 'DELETE', expectStatus: 200,
+      path: '/api/transactions/' + (shared ? out : incoming), expect: { '/ok': true } },
+    missing('gone-out', out),
+    missing('gone-in', incoming),
+  ];
+}
+
 export async function transactions(group, read, write) {
   const base = '/api/transactions';
   const tx = base + '/{{tx}}';

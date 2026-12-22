@@ -15,7 +15,7 @@ import { withCSVImports } from './csv-imports.mjs';
 import { ofxRequests } from './ofx-imports.mjs';
 import { investments, withStockDeletionChecks } from './investments.mjs';
 import { profile } from './profile.mjs';
-import { transactions, withForeignExpense } from './transactions.mjs';
+import { transactions, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
@@ -235,6 +235,9 @@ export function requestsFor(cases) {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
     if (operation === 'createTransaction' && kind === 'success') return withForeignExpense(request);
+    if (kind === 'success' && (operation === 'createTransfer' || operation === 'createTransfers')) {
+      return withTransferChecks(operation, request);
+    }
     if (operation === 'importTransactions' && kind === 'success') return withTransactionImports(request);
     if (operation === 'createReconciliationImport' && kind === 'success') {
       return [...withCSVImports(request), ...ofxRequests(request)];

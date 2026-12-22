@@ -96,15 +96,24 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'core') for (const name of ['ledgerUsd', 'personalUsd']) known.add(name);
   if (suite === 'recognition') known.add('revision');
   if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx', 'invoiceOther']) known.add(name);
-  for (const c of cases) {
-    for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
-      assert.ok(known.has(name), c.name + ' missing variable ' + name);
+  // Check the actual wire order, including requests generated from a base case.
+  // Values captured in one database run are unavailable in the next.
+  for (const run of runsFor(suite)) {
+    const available = new Set(known);
+    for (const step of requestsFor(run)) {
+      for (const [, name] of JSON.stringify(step).matchAll(/\{\{(\w+)\}\}/g)) {
+        assert.ok(available.has(name), step.name + ' missing variable ' + name);
+      }
+      for (const name of Object.keys(step.save ?? {})) available.add(name);
     }
+  }
+  for (const c of cases) {
     for (const name of Object.keys(c.save || {})) {
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
@@ -165,8 +174,9 @@ test('each Passkey ceremony uses a fresh challenge and its own member', () => {
   assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, passkey: 'owner' } : c)), /passkey member/);
 });
 
-test('each dual-format export checks CSV and Excel cells without double counting coverage', () => {
+test('extra requests are unique and do not double count coverage, including dual-format exports', () => {
   const expanded = requestsFor(scenarios);
+  assert.equal(new Set(expanded.map((c) => c.name)).size, expanded.length);
   const books = expanded.filter((c) => c.sheet === 'xlsx');
   assert.equal(books.length, 5);
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
@@ -187,7 +197,9 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(bindings.length, 13);
   const foreign = expanded.filter((c) => c.name.includes('/txn01-'));
   assert.equal(foreign.length, 15);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign];
+  const transfers = expanded.filter((c) => c.name.includes('/txn02-'));
+  assert.equal(transfers.length, 16);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
@@ -300,6 +312,37 @@ test('TXN-01 follows both IDs through fee overrides, removal, recreation and cas
   }
 });
 
+test('TXN-02 rejects mixed currencies, replays a pair and deletes it from either direction', () => {
+  const steps = requestsFor(suites.get('core')).filter((c) => c.name.includes('/txn02-'));
+  assert.equal(new Set(steps.map((c) => c.name)).size, 16);
+  for (const [operation, foreign, side] of [
+    ['createTransfer', '{{ledgerUsd}}', 'out'],
+    ['createTransfers', '{{personalUsd}}', 'in'],
+  ]) {
+    const cases = scenarios.filter((c) => c.operation === operation);
+    const owner = cases.find((c) => c.kind === 'success');
+    const [base, cross, post, retry, out, incoming, remove, goneOut, goneIn] = requestsFor([owner]);
+    assert.deepEqual(base.save, owner.save);
+    assert.equal(cross.body.toId, foreign);
+    assert.equal(cross.expectStatus, 422);
+    assert.equal(cross.expect['/error'], 'CrossCurrencyTransfer');
+    assert.deepEqual(retry.body, post.body);
+    assert.match(post.body.clientRef, /^[a-f0-9]{32}$/);
+    assert.equal(retry.save, undefined);
+    assert.equal(retry.expect['/transferOut/id'], incoming.expect['/linkedId']);
+    assert.equal(retry.expect['/transferIn/id'], out.expect['/linkedId']);
+    assert.equal(out.expect['/accountId'], owner.body.fromAccountId);
+    assert.equal(incoming.expect['/accountId'], owner.body.toAccountId);
+    assert.equal(remove.method, 'DELETE');
+    assert.equal(remove.path, side === 'out' ? out.path : incoming.path);
+    assert.deepEqual([goneOut.path, goneIn.path], [out.path, incoming.path]);
+    assert.deepEqual([goneOut.expectStatus, goneIn.expectStatus], [404, 404]);
+    for (const step of [cross, post, retry, out, incoming, remove, goneOut, goneIn]) {
+      assert.deepEqual(step.headers, owner.headers);
+    }
+  }
+});
+
 test('STK-04 checks a temporary short position and a valid whole-batch delete', () => {
   const requests = requestsFor(suites.get('investments'));
   const [buy, sell, single, batch, pair] = requests.filter((c) => c.name.includes('/stk04-'));
@@ -328,8 +371,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 75);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 106);
+  assert.equal(checked.length, 83);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 122);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 

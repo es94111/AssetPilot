@@ -33,6 +33,8 @@ function addGroup(cases, operation, method, path, options) {
       headers['Content-Type'] = upload.contentType;
       c.raw = upload.data;
     }
+    if (kind === 'success' && options.sheet) c.sheet = options.sheet;
+    if (kind === 'success' && options.workbook) c.workbook = true;
     if (kind === 'success' && options.expect) c.expect = options.expect;
     if (kind === 'success' && options.save) c.save = options.save;
     if (kind === 'viewer' && api && expectStatus === 403) c.expect = { '/code': 'Forbidden' };
@@ -189,3 +191,13 @@ invoices(addGroup.bind(null, api));
 credentials(addGroup.bind(null, api));
 export const suites = new Map([['core', core], ['investments', portfolio], ['api', api]]);
 export const scenarios = [...suites.values()].flat();
+
+export function requestsFor(cases) {
+  return cases.flatMap(({ operation, kind, workbook, ...request }) => {
+    if (!workbook) return [request];
+    if (kind !== 'success' || request.method !== 'GET' || request.sheet !== 'csv' || !request.path.endsWith('?format=csv')) {
+      throw new Error('Expected a CSV export for ' + operation);
+    }
+    return [request, { ...request, name: operation + '/xlsx', sheet: 'xlsx', path: request.path.replace('format=csv', 'format=xlsx') }];
+  });
+}

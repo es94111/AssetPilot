@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { matches, operations } from './coverage.mjs';
-import { suites } from './scenarios.mjs';
+import { requestsFor, suites } from './scenarios.mjs';
 
 const scenarios = suites.get(process.env.PARITY_SUITE);
 if (!scenarios?.length) throw new Error('Select a non-empty parity suite');
@@ -104,6 +104,8 @@ async function seed() {
     }
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
+      db.run(`INSERT INTO categories (id,user_id,name,type,color,sort_order)
+              VALUES ('export-category',?,'匯出,測試','expense','#778899',-100)`, [ledger.dataOwnerId]);
       db.run(`INSERT INTO stocks (id,user_id,symbol,market,name,currency,updated_at)
               VALUES ('batch-stock',?,'2881','TW','批次測試','TWD',?)`, [ledger.dataOwnerId, now]);
       db.run(`INSERT INTO stock_transactions (id,user_id,stock_id,type,shares,price,fee,tax,date,note,created_at)
@@ -179,7 +181,7 @@ try {
   await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
   const left = await start('parity_a_test');
   const right = await start('parity_b_test');
-  const cases = scenarios.map(({ operation, kind, ...request }) => request);
+  const cases = requestsFor(scenarios);
   // Keep the event loop available to the two local SMTP sinks.
   const runner = spawn(join(home, 'parity'), [], {
     stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000,

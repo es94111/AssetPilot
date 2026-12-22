@@ -19,6 +19,7 @@ import (
 )
 
 type Case struct {
+	Sheet        string            `json:"sheet,omitempty"`
 	Issued       string            `json:"issued,omitempty"`
 	Raw          []byte            `json:"raw,omitempty"`
 	Expect       map[string]any    `json:"expect,omitempty"`
@@ -102,6 +103,16 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	if c.ExpectStatus != 0 && res.StatusCode != c.ExpectStatus {
 		return result{}, fmt.Errorf("%s：預期 %d，收到 %d", c.Name, c.ExpectStatus, res.StatusCode)
+	}
+	if c.Sheet != "" {
+		cells, err := readSheet(c.Sheet, res.Header.Get("Content-Type"), b)
+		if err != nil {
+			return result{}, fmt.Errorf("%s：無法讀取匯出檔", c.Name)
+		}
+		b, err = json.Marshal(cells)
+		if err != nil {
+			return result{}, fmt.Errorf("%s：無法比對儲存格", c.Name)
+		}
 	}
 	var issued string
 	if c.Issued != "" {

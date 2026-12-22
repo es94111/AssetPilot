@@ -2,6 +2,24 @@
 export function investments(group, read, write) {
   const bad = (body) => ({ body, status: 400 });
   const wrongLedger = (path) => ({ path: path + '?ledgerId=other', status: 400 });
+  // Export the cloned seed before mutations. CSV and Excel run as separate HTTP
+  // requests but represent one OpenAPI success case for the same operation.
+  for (const [operation, resource, expect] of [
+    ['getAccountsExport', 'accounts', { '/rows/0/0': '帳戶名稱', '/rows/1/4': 'TWD' }],
+    ['getCategoriesExport', 'categories', { '/rows/0/1': '分類名稱', '/rows/1/1': '匯出,測試' }],
+    ['getTransactionsExport', 'transactions', { '/rows/0/3': '金額', '/rows/1/3': '100', '/rows/3/4': 'TWD' }],
+    ['getStockTransactionsExport', 'stock-transactions', { '/rows/0/7': '股數', '/rows/1/7': '10' }],
+    ['getStockDividendsExport', 'stock-dividends', { '/rows/0/6': '現金股利', '/rows/1/6': '25' }],
+  ]) {
+    const path = '/api/' + resource + '/export';
+    group(operation, 'GET', path + '?format=csv', {
+      ...read, invalid: wrongLedger(path), sheet: 'csv', workbook: true, expect,
+    });
+  }
+  group('exportReportsCsv', 'GET', '/api/reports/export?from=2026-11-01&to=2026-11-30&type=expense', {
+    ...read, sheet: 'csv', expect: { '/rows/0/5': '金額', '/rows/1/5': '300', '/rows/1/6': 'TWD' },
+    invalid: { path: '/api/reports/export?baseCurrency=invalid', status: 400 },
+  });
   group('updateStockSettings', 'PUT', '/api/stock-settings', {
     ...write, body: { feeDiscount: 0.6 }, invalid: bad({ feeDiscount: 2 }), expect: { '/feeDiscount': 0.6 },
   });

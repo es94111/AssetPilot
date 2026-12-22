@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { coverage, operations } from './coverage.mjs';
-import { scenarios, suites } from './scenarios.mjs';
+import { requestsFor, scenarios, suites } from './scenarios.mjs';
 
 test('count the actual API operations and require four cases for every write', () => {
   const missing = coverage([]);
@@ -40,7 +40,7 @@ test('the checked-in cases validate and use unambiguous method and path pairs', 
 test('every operation belongs to one suite within the request limit', () => {
   const owners = new Map();
   for (const [name, cases] of suites) {
-    assert.ok(cases.length > 0 && cases.length <= 590, name);
+    assert.ok(cases.length > 0 && requestsFor(cases).length <= 590, name);
     for (const c of cases) {
       if (!owners.has(c.operation)) owners.set(c.operation, name);
       assert.equal(owners.get(c.operation), name, c.operation);
@@ -74,4 +74,15 @@ test('public API viewer must authenticate by token and fail specifically on the 
     { headers: { ...viewer.headers, 'X-Ledger-Id': 'other' } },
     { expect: { '/code': 'InsufficientScope' } }, { expectStatus: 200 },
   ]) assert.throws(() => coverage([{ ...viewer, ...patch }]), /read-only member/);
+});
+
+test('each dual-format export checks CSV and Excel cells without double counting coverage', () => {
+  const expanded = requestsFor(scenarios);
+  const books = expanded.filter((c) => c.sheet === 'xlsx');
+  assert.equal(books.length, 5);
+  assert.equal(expanded.length, scenarios.length + books.length);
+  for (const c of books) {
+    assert.match(c.path, /\/export\?format=xlsx$/);
+    assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
+  }
 });

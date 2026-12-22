@@ -46,6 +46,36 @@ function encode({ runs, traces, summary, ...metadata }) {
     '\n  ],\n  "summary": ' + JSON.stringify(summary, null, 2).replaceAll('\n', '\n  ') + '\n}\n';
 }
 
+// The original launcher wrote UTC without a suffix. Do not let the host
+// timezone, Date.parse rollover or millisecond truncation change these times.
+function timestamp(path) {
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?Z?$/.exec(readFile(path).trim());
+  if (!match) throw new Error('Invalid run timestamp');
+  const date = new Date(match[1] + 'Z');
+  if (date.toISOString().slice(0, 19) !== match[1]) throw new Error('Invalid UTC date');
+  return BigInt(date.getTime()) * 1000n + BigInt((match[2] ?? '').padEnd(6, '0'));
+}
+
+function checkIntervals(input, runs) {
+  const folders = runs.map((_, i) => join(input, 'soak-' + (i + 1)));
+  // Only a wholly legacy series can use the finish-only lower bound.
+  const timed = folders.some((dir) => lstatSync(join(dir, 'started.txt'), { throwIfNoEntry: false }));
+  const intervals = [];
+  for (const [i, events] of runs.entries()) {
+    const end = timestamp(join(folders[i], 'finished.txt'));
+    // Startup, warmup and the timed loop run serially. Setup and cleanup
+    // add more time, so this is a lower bound even for older finish-only logs.
+    const warmup = events.slice(2, 5).reduce((sum, e) => sum + e.ms, 0);
+    const duration = events[1].startupMs + warmup + events.at(-2).elapsedMs;
+    const latestStart = end - BigInt(Math.ceil(duration * 1000));
+    const start = timed ? timestamp(join(folders[i], 'started.txt')) : latestStart;
+    if (start > latestStart || intervals.some((r) => start < r.end && end > r.start)) {
+      throw new Error('Short or overlapping runs');
+    }
+    intervals.push({ start, end });
+  }
+}
+
 function main(args) {
   const ref = reference();
   const [mode, input, output] = args;
@@ -54,13 +84,7 @@ function main(args) {
   const { runs, traces, summary, progress } = readPairedDirectory(input);
   if (readFile(join(input, 'app-revision.txt')).trim() !== ref.revision) throw new Error('Wrong build');
   if (progress) return printProgress(progress);
-  // The final query precedes database cleanup and the launcher's exit check.
-  for (const i of [1, 2, 3]) {
-    const finished = readFile(join(input, 'soak-' + i, 'finished.txt')).trim();
-    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z?$/.test(finished) || !Number.isFinite(Date.parse(finished))) {
-      throw new Error('Unverified exit');
-    }
-  }
+  checkIntervals(input, runs);
   const snapshot = record(ref, runs, traces, summary);
   writeFileSync(output, encode(snapshot), { flag: 'wx', mode: 0o600 });
   printReport(replay(ref, output));

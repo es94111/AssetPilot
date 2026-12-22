@@ -108,6 +108,17 @@ class SamplerTest(unittest.TestCase):
                 self.run_trace(rows)
             self.assertNotIn("unwanted", self.log.getvalue())
 
+    def test_run_markers_bracket_the_launcher_in_utc(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = sampler["prepare"](Path(temp), "a" * 40, b"one", 1)
+            start = (folder / "started.txt").read_text().strip()
+            self.assertTrue(start.endswith("Z"))
+            self.assertFalse((folder / "finished.txt").exists())
+            sampler["finish"](folder, 0, b"one")
+            end = (folder / "finished.txt").read_text().strip()
+            self.assertTrue(end.endswith("Z"))
+            self.assertLessEqual(start, end)
+
     def test_failed_launcher_or_changed_build_never_gets_an_exit_marker(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)

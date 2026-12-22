@@ -712,13 +712,15 @@ function pairedArchive(dir) {
   };
 }
 
-function writeCompletedTraces(dir) {
+function writeCompletedTraces(dir, withStarts = true) {
   for (const i of [1, 2, 3]) {
     const events = run(i);
     if (i === 3) for (const point of events.filter((e) => e.event === 'soak')) point.connections += point.minute;
     writeTraceRun(dir, i, events);
     writePairs(dir, i, processPairs(events));
-    writeFileSync(join(dir, 'soak-' + i, 'finished.txt'), '2026-12-23T06:00:00\n');
+    const folder = join(dir, 'soak-' + i);
+    if (withStarts) writeFileSync(join(folder, 'started.txt'), '2026-12-23T0' + (i * 3 - 3) + ':00:00.000001Z\n');
+    writeFileSync(join(folder, 'finished.txt'), '2026-12-23T0' + (i * 3 - 1) + ':01:00.000001\n');
   }
 }
 
@@ -750,6 +752,56 @@ test('paired archive requires the correct build, all readings and three successf
     assert.doesNotMatch(result.stderr, /do-not-print/);
     assert.throws(() => readFileSync(file), { code: 'ENOENT' });
   }
+});
+
+test('reject impossible UTC dates, short runs and overlapping intervals before saving', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, save } = pairedArchive(dir.path);
+  for (const [name, time] of [
+    ['started', '2026-12-23T02:01:00.000000Z'], // One microsecond before the first exit.
+    ['started', '2026-12-23T03:00:58.618002Z'], // One microsecond short of 2h + 1200 + 30 + 152 ms.
+    ['started', '2026-12-23T06:00:00Z'],
+    ['finished', '2026-12-23T02:01:00.000001'],
+  ]) {
+    writeCompletedTraces(dir.path);
+    writeFileSync(join(dir.path, 'soak-2', name + '.txt'), time);
+    const result = save();
+    assert.equal(result.status, 1, time);
+    assert.equal(result.stdout, '');
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  }
+  // Normalizing either date would leave the last interval long enough and disjoint.
+  for (const time of ['2027-02-30T05:01:00', '2026-12-23T24:00:00Z']) {
+    writeCompletedTraces(dir.path);
+    writeFileSync(join(dir.path, 'soak-3', 'finished.txt'), time);
+    assert.equal(save().status, 1, time);
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  }
+  writeCompletedTraces(dir.path);
+  writeFileSync(join(dir.path, 'soak-2', 'started.txt'), '2026-12-23T02:01:00.000001Z');
+  assert.equal(save().status, 3);
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /2026-12-23T/);
+});
+
+test('a missing start in a timed series cannot fall back to finish-only verification', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, save } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path, false);
+  for (const [round, time] of [[1, '00:00:00'], [3, '06:00:00']]) {
+    writeFileSync(join(dir.path, 'soak-' + round, 'started.txt'), '2026-12-23T' + time);
+    assert.equal(save().status, 1);
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  }
+});
+
+test('older finish-only logs still require room for each complete measurement', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { save } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path, false);
+  writeFileSync(join(dir.path, 'soak-2', 'finished.txt'), '2026-12-23T04:01:00Z');
+  assert.equal(save().status, 1);
+  writeCompletedTraces(dir.path, false);
+  assert.equal(save().status, 3);
 });
 
 test('paired archive replays all readings, keeps both alerts and refuses overwrites', () => {

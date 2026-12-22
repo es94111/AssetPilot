@@ -410,7 +410,9 @@ node server/testdata/verify-soak.mjs --paired "$out"
 
 ### 保存與重播更新後的三輪量測
 
-`paired-soak.mjs` 對應 [fa7d3099 的延遲樣本](testdata/node-latency-fa7d3099.json)。量測目錄內的 `app-revision.txt` 必須記錄測試站實際建置的完整 Git 提交碼。每輪量測程式在子程序正常結束並核對 121 筆查詢、120 組配對後，才會在 `soak-N/finished.txt` 寫入 ISO 時間。三輪必須都完成才能保存。
+`paired-soak.mjs` 對應 [fa7d3099 的延遲樣本](testdata/node-latency-fa7d3099.json)。量測目錄內的 `app-revision.txt` 必須記錄測試站實際建置的完整 Git 提交碼。每輪取樣器在啟動測試程序前寫入 `soak-N/started.txt`，核對 121 筆查詢、120 組配對及建置識別碼，並確認程序正常結束後才寫入 `soak-N/finished.txt`。兩個時間都以 UTC 記錄，精確到微秒。
+
+保存時會檢查三輪日期是否有效、時間是否重疊，以及每輪是否容得下啟動、三次暖機與計時查詢。前一輪結束時可立即開始下一輪。只要有一輪記錄開始時間，三輪都必須有。若三輪舊紀錄都只有結束時間，會用實測耗時回推最晚可能的開始時間，無法排除額外準備或清理時間的重疊。舊版未標時區的時間一律按 UTC 解讀。起訖時間只在本機保存前檢查，不寫入重播檔。
 
 ```sh
 node server/testdata/paired-soak.mjs --save "$out" "$out/node-soak-fa7d3099.json"

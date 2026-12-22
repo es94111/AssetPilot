@@ -129,6 +129,11 @@ def require_local(endpoint):
         raise ValueError("Use a local Docker socket")
 
 
+def mark_time(folder, filename):
+    with (folder / filename).open("x") as marker:
+        print(datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z"), file=marker)
+
+
 def prepare(directory, revision, build_id, index):
     if index not in (1, 2, 3) or not re.fullmatch("[0-9a-f]{40}", revision) or not build_id:
         raise ValueError("Invalid build or run")
@@ -144,14 +149,14 @@ def prepare(directory, revision, build_id, index):
                 print(value, file=output)
     folder = directory / f"soak-{index}"
     folder.mkdir()
+    mark_time(folder, "started.txt")
     return folder
 
 
 def finish(folder, status, build_id):
     if status or (folder.parent / "build.sha256").read_text().strip() != hashlib.sha256(build_id).hexdigest():
         raise ValueError("Benchmark failed or build changed")
-    with (folder / "finished.txt").open("x") as marker:
-        print(datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), file=marker)
+    mark_time(folder, "finished.txt")
 
 
 def main():

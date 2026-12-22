@@ -559,20 +559,32 @@ node server/testdata/observation.mjs --replay "$out/observation.json"
 
 ### 映像大小
 
-在儲存庫根目錄使用支援 OCI 輸出的本機 Docker Buildx。以下指令以 Node 基準版本 `d60ad41d` 連續建置三次，結果只透過管線交給 Go 量測工具。建置不加標籤，也不推送映像。
+從儲存庫根目錄執行。舊版基準 `d60ad41d` 使用 Docker Desktop 的 `desktop-linux` 建置器。以下以同一台機器、建置器和 Linux arm64 平台，依序量測更新後的 `fa7d3099` 三次。請將大型建置與兩小時長測錯開。每次都從同一個 Git 提交匯出乾淨的建置內容，OCI 映像經管線直接交給 Go 工具，不加標籤、不推送，也不載入 Docker。
 
-```sh
-set -eo pipefail
+```bash
+set -euo pipefail
+revision=$(git rev-parse --verify 'fa7d3099^{commit}')
+out=$(mktemp -d)
+printf '量測目錄 %s\n' "$out"
+(cd server && go build -o "$out/imagesize" ./cmd/imagesize)
+test "$(docker context inspect desktop-linux --format '{{slice .Endpoints.docker.Host 0 8}}')" = 'unix:///'
 for i in 1 2 3; do
-  git archive --format=tar d60ad41d |
-    docker buildx build --platform linux/arm64 --provenance=false --output type=oci,dest=- - |
-    (cd server && go run ./cmd/imagesize -arch arm64)
+  git archive --format=tar "$revision" |
+    docker --context desktop-linux buildx build --builder desktop-linux --platform linux/arm64 \
+      --provenance=false --output type=oci,dest=- - 2>"$out/build-$i.log" |
+    "$out/imagesize" -arch arm64 -revision "$revision" > "$out/run-$i.json"
 done
+cat "$out/run-1.json" "$out/run-2.json" "$out/run-3.json" > "$out/images.jsonl"
+"$out/imagesize" -arch arm64 -revision "$revision" -summary < "$out/images.jsonl"
 ```
+
+最後一行可離線重跑。每份紀錄含呼叫端提供的完整提交編號、量測結束時間與各層壓縮位元組。工具不會從映像推測來源，請確認 `git archive` 與 `-revision` 使用同一個值。保留每次建置的日誌，任一條管線失敗都不採用該次輸出。未指定 `-revision` 時維持原本的單次量測格式。
+
+`-summary` 要求三行紀錄的提交、平台及壓縮方式一致，時間依序遞增。它核對每層大小、層數與總數，依建置順序列出三次結果，再取中位數。快取可能使三個數字完全相同。時間檢查能拒絕同一行重複出現，仍須用建置日誌確認三次實際執行。
 
 工具核對單一 Linux 架構、檔案大小和 SHA-256，確認圖層類型為 OCI 的 gzip 圖層。每層串流解壓到結尾以驗證校驗碼及解壓後長度，隨即丟棄解壓內容。只加總映像清單列出的壓縮位元組。索引、映像設定與未引用的內容不計入。即使摘要和檔案大小相符，gzip 被截斷、校驗失敗或媒體類型不是圖層，都會使量測失敗。可在 `server/` 執行 `go test -race -count=1 ./cmd/imagesize`，只使用合成 OCI 測試檔。
 
-量測更新後的建置時，將上述提交換成實際建置來源，維持相同架構與壓縮方式，另存三次獨立結果。舊版三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
+舊版三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
 
 ```sh
 node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/benchmark/waits.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs

@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"compress/gzip"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json/v2"
 	"errors"
 	"flag"
@@ -15,6 +16,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"time"
 )
 
 type descriptor struct {
@@ -32,11 +34,12 @@ type document struct {
 }
 
 type measurement struct {
-	OS              string `json:"os"`
-	Arch            string `json:"arch"`
-	Compression     string `json:"compression"`
-	Layers          int    `json:"layers"`
-	CompressedBytes int64  `json:"compressedBytes"`
+	OS              string  `json:"os"`
+	Arch            string  `json:"arch"`
+	Compression     string  `json:"compression"`
+	Layers          int     `json:"layers"`
+	CompressedBytes int64   `json:"compressedBytes"`
+	LayerBytes      []int64 `json:"layerBytes,omitempty"`
 }
 
 // Reading through EOF verifies the gzip trailer, including the uncompressed
@@ -118,22 +121,55 @@ func measure(input io.Reader, arch string) (measurement, error) {
 		if !compressed[layer.Digest] || !gzipLayer(layer.MediaType) || files[layer.Digest] != layer.Size || layer.Size <= 0 {
 			return measurement{}, errors.New("invalid gzip layer")
 		}
+		result.LayerBytes = append(result.LayerBytes, layer.Size)
 		result.CompressedBytes += layer.Size
 	}
 	return result, nil
 }
 
+func run(input io.Reader, output io.Writer, arch, revision string, replay bool) error {
+	if revision != "" || replay {
+		if _, err := hex.DecodeString(revision); len(revision) != 40 || err != nil || strings.ToLower(revision) != revision {
+			return errors.New("expected a full lowercase Git commit ID")
+		}
+	}
+	var report any
+	if replay {
+		result, err := summarize(input, arch, revision)
+		if err != nil {
+			return err
+		}
+		report = result
+	} else {
+		size, err := measure(input, arch)
+		if err != nil {
+			return err
+		}
+		if revision == "" {
+			size.LayerBytes = nil // Preserve the original single-image output.
+			report = size
+		} else {
+			report = observationRecord{Revision: revision, CompletedAt: time.Now().UTC(), Image: size}
+		}
+	}
+	if err := json.MarshalWrite(output, report); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintln(output)
+	return err
+}
+
 func main() {
 	arch := flag.String("arch", runtime.GOARCH, "expected Linux image architecture")
+	revision := flag.String("revision", "", "record the full source commit ID and compressed layer sizes")
+	replay := flag.Bool("summary", false, "verify three JSON lines for -revision instead of reading an OCI archive")
 	flag.Parse()
-	size, err := measure(os.Stdin, *arch)
-	if err != nil {
+	if flag.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "expected input on stdin")
+		os.Exit(2)
+	}
+	if err := run(os.Stdin, os.Stdout, *arch, *revision, *replay); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if err = json.MarshalWrite(os.Stdout, size); err != nil {
-		fmt.Fprintln(os.Stderr, "failed to write sizes")
-		os.Exit(1)
-	}
-	fmt.Println()
 }

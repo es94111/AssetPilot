@@ -38,6 +38,10 @@ async function seed() {
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
       inputs[role + 'Token'] = createLoginSession(role, 0, {}).token;
     }
+    const { getOrCreateUserCurrencySettings } = await import('../../../lib/userCurrencySettings.ts');
+    getOrCreateUserCurrencySettings('owner');
+    getOrCreateUserCurrencySettings('viewer');
+    inputs.extraSession = createLoginSession('owner', 0, { 'user-agent': 'Tablet Fixture' }).sessionId;
     const ledger = createSharedLedger('owner', '測試共用帳本');
     inputs.ledger = ledger.id;
     db.run("INSERT INTO ledger_members (ledger_id,user_id,role,joined_at) VALUES (?,?,'viewer',?)",

@@ -1,3 +1,4 @@
+import { profile } from './profile.mjs';
 import { transactions } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
@@ -12,7 +13,7 @@ function group(operation, method, path, options) {
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   function add(kind, role, expectStatus, variant = {}) {
     const headers = {};
-    if (role) headers.Cookie = sessions[role];
+    if (role) headers.Cookie = variant.invalidSession ? 'authToken=invalid-test-session' : sessions[role];
     if (write) headers.Origin = '{{base}}';
     if (options.shared || role === 'viewer') headers['X-Ledger-Id'] = options.ledger ?? '{{ledger}}';
     const c = { name: operation + '/' + kind, operation, kind, method,
@@ -26,7 +27,7 @@ function group(operation, method, path, options) {
     if (kind === 'success' && options.expect) c.expect = options.expect;
     if (kind === 'success' && options.save) c.save = options.save;
     if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
-    if (kind === 'success' && options.ignore) c.ignore = options.ignore;
+    if ((kind === 'success' || (kind === 'viewer' && expectStatus < 300)) && options.ignore) c.ignore = options.ignore;
     scenarios.push(c);
   }
   const role = options.role ?? 'owner';
@@ -79,6 +80,8 @@ for (const [operation, method, path, body] of [
   group(operation, method, path, { role: path.startsWith('/api/admin/') ? 'admin' : 'owner', body,
     status: 410, anonymous: 410, viewer: 410, invalid: { ...malformed, status: 410 } });
 }
+
+profile(group);
 
 ledgers(group);
 

@@ -14,3 +14,5 @@
 | 2026-12-22 | 照片路徑與時間 | 各站使用獨立的本機資料夾，避免共用照片 | 先比對 `/local/directory` 是否完全等於各站指定目錄，再以變數取代。附件清單只指定 `/attachments/0/createdAt` 為動態時間 | 上傳、列出、讀回二進位檔及刪除 |
 | 2026-12-22 | 轉帳與還款 | 兩邊各自決定寫入時間 | 兩個轉帳入口各指定 `/transferOut/updatedAt`、`/transferIn/updatedAt`，還款摘要指定 `/createdAt` | 驗證雙向 ID、還款金額和摘要有效性 |
 | 2026-12-22 | `/api/transfers` | 別名使用個人帳戶，不屬於共用帳本資料路由。唯讀者拿不到另一人的個人帳戶 | 依現行行為回 404。共用帳本入口 `/api/transactions/transfer` 則回 403 並寫入拒絕稽核 | createTransfers/viewer、createTransfer/viewer |
+| 2026-12-22 | 個人偏好時間 | 最後更新由各站獨立產生，唯讀帳本成員仍可改自己的偏好 | 時區只指定 `/updated_at`，儀表板、常用幣別、預設幣別只指定 `/updatedAt`，同時驗證每個成功回應的型別 | profile.mjs，含唯讀成員情境 |
+| 2026-12-22 | 個人定期報表 | 建立和修改均回傳排程時間 | 建立與更新指定 `/createdAt`、`/updatedAt`。驗證排程未啟用、每月最後一天及修改後的小時 | createUserReportSchedules、updateUserReportSchedulesId |

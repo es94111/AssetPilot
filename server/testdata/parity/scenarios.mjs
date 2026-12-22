@@ -1,3 +1,4 @@
+import { passkeys, withChallenge } from './passkeys.mjs';
 import { recognition } from './recognition.mjs';
 import { storage } from './storage.mjs';
 import { identity } from './identity.mjs';
@@ -206,11 +207,14 @@ const backups = [];
 storage(addGroup.bind(null, backups));
 const notices = [];
 recognition(addGroup.bind(null, notices));
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices]]);
+const devices = [];
+passkeys(devices);
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts], ['storage', backups], ['recognition', notices], ['passkeys', devices]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
+    if (request.passkey) return withChallenge(operation, request);
     if (!workbook) return [request];
     if (kind !== 'success' || request.method !== 'GET' || request.sheet !== 'csv' || !request.path.endsWith('?format=csv')) {
       throw new Error('Expected a CSV export for ' + operation);

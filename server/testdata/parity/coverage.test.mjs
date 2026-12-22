@@ -98,7 +98,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
       const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions', 'generateRecoveryCodes', 'verifyRecoveryCode'].includes(c.operation);
       const consent = suite === 'recognition' && c.kind === 'viewer' && c.operation === 'updateAppNotificationCapture';
-      assert.ok(c.kind === 'success' || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
+      assert.ok(c.kind === 'success' || (suite === 'passkeys' && c.kind === 'viewer') || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);
     }
@@ -116,11 +116,27 @@ test('public API viewer must authenticate by token and fail specifically on the 
   ]) assert.throws(() => coverage([{ ...viewer, ...patch }]), /read-only member/);
 });
 
+test('each Passkey ceremony uses a fresh challenge and its own member', () => {
+  const cases = suites.get('passkeys');
+  const requests = requestsFor(cases);
+  for (const [i, c] of requests.entries()) {
+    if (!c.passkey) continue;
+    const challenge = requests[i - 1];
+    assert.equal(challenge.name, c.name + '/challenge');
+    assert.equal(challenge.headers.Cookie, c.headers.Cookie);
+    assert.equal(challenge.save[c.passkey + 'Challenge'], '/challenge');
+    assert.equal(challenge.save[c.passkey + 'ChallengeKey'], '/key');
+  }
+  assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, passkey: 'owner' } : c)), /passkey member/);
+});
+
 test('each dual-format export checks CSV and Excel cells without double counting coverage', () => {
   const expanded = requestsFor(scenarios);
   const books = expanded.filter((c) => c.sheet === 'xlsx');
   assert.equal(books.length, 5);
-  assert.equal(expanded.length, scenarios.length + books.length);
+  const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
+  assert.equal(challenges.length, 4);
+  assert.equal(expanded.length, scenarios.length + books.length + challenges.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));

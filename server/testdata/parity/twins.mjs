@@ -169,7 +169,8 @@ async function start(database) {
         ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
       } : {}),
       ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
-      ...(['oauth', 'identity', 'storage'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(['oauth', 'identity', 'storage', 'passkeys'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(process.env.PARITY_SUITE === 'passkeys' ? { ALLOWED_ORIGINS: 'https://example.test' } : {}),
       ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
@@ -226,6 +227,11 @@ async function checkViewer(database) {
         WHERE action IN ('download_backup','restore_backup') AND result='success'`);
       assert.deepEqual(audit.rows, [{ action: 'restore_backup' }]);
       console.log(database, 'backup restored and Restic job still queued');
+    }
+    if (process.env.PARITY_SUITE === 'passkeys') {
+      const keys = await db.query('SELECT user_id, counter FROM passkey_credentials ORDER BY user_id');
+      assert.deepEqual(keys.rows.map((r) => [r.user_id, Number(r.counter)]), [['owner', 1], ['viewer', 1]]);
+      console.log(database, 'two signed logins verified');
     }
     if (process.env.PARITY_SUITE === 'oauth') {
       const grants = await db.query(`SELECT user_id, revoked_at > 0 AS revoked

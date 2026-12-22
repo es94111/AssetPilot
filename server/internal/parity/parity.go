@@ -19,6 +19,7 @@ import (
 )
 
 type Case struct {
+	Passkey      string            `json:"passkey,omitempty"`
 	Replay       string            `json:"replay,omitempty"`
 	Form         map[string]string `json:"form,omitempty"`
 	Sheet        string            `json:"sheet,omitempty"`
@@ -36,12 +37,13 @@ type Case struct {
 }
 
 type Side struct {
-	Inputs map[string]string // 測試環境提供的變數，不從回應中取代
-	Base   string
-	HTTP   *http.Client
-	backup []byte
-	bundle []byte
-	vars   map[string]string // Node 與 Go 產生的 ID 不同，各自記住
+	Inputs  map[string]string // 測試環境提供的變數，不從回應中取代
+	Base    string
+	HTTP    *http.Client
+	devices map[string]testDevice
+	backup  []byte
+	bundle  []byte
+	vars    map[string]string // Node 與 Go 產生的 ID 不同，各自記住
 }
 
 var compared = []string{"Content-Type", "Location", "Retry-After", "Cache-Control", "Content-Disposition", "Www-Authenticate", "Access-Control-Allow-Origin"}
@@ -72,6 +74,13 @@ func (s *Side) send(c Case) (result, error) {
 			missingInput = name
 			return ""
 		})
+	}
+	if c.Passkey != "" {
+		body, err := s.passkeyRequest(c)
+		if err != nil {
+			return result{}, err
+		}
+		c.Body = body
 	}
 	var payload io.Reader = strings.NewReader(fill(string(c.Body)))
 	if c.Form != nil {

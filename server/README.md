@@ -133,6 +133,12 @@ go test -race -count=1 -v -run '^Test(StockTradeCosts|TradeCosts(Errors)?|Coerce
 
 `user-time.json` 原有 2,000 筆、七個時區。另以 Node 的 `__setNowMs` 固定洛杉磯時間，為閏日結束、五月一日、元旦和兩次夏令時間切換各增加兩筆。每次比較切換前 1 毫秒與當下的日期、月份、星期及時分。重建摘要和一般比對都會先執行 `testdata/check-user-time.mjs`。
 
+Go 測試將每筆 UTC 毫秒轉到指定的 IANA 時區，核對 `todayInUserTz`、`monthInUserTz` 和 `partsInTz` 的結果。以時區和 UTC 毫秒檢查重複，保留夏令時間結束時兩個時刻顯示相同鐘點的情況。測試內含備用時區資料。產生標準答案後，可在 `server` 目錄指定另一個主機時區重跑。
+
+```sh
+TZ=Pacific/Honolulu go test -race -count=1 -v -run '^TestUserTime$' ./internal/golden
+```
+
 建置後執行 `node server/testdata/parity/local.mjs --partial --only=core`。這組測試會在同一個臨時 PostgreSQL 17 容器另建 `parity_recurring_test`。它有自己的程式、測試帳號、時鐘與資料。啟動器只把本機測試庫傳給子程序，自動排程暫停，主動呼叫 Node 路由函式並查驗資料表。測試失敗會中止整組驗收。
 
 | 案例 | 資料庫和路由預期結果 |

@@ -28,6 +28,22 @@ test('Node reference timings are reproducible from all 720 measurements', () => 
   assert.equal(median(baseline.image.sizes), baseline.image.medianBytes);
 });
 
+test('the new Node build has its own latency samples for the same workload', () => {
+  const record = JSON.parse(readFileSync(new URL('./node-latency-fa7d3099.json', import.meta.url)));
+  const { revision, runs } = record;
+  assert.equal(revision, 'fa7d3099d4bd0b91e44a1d2a811d6c83c28c3c03');
+  const summary = summarize(runs);
+  assert.deepEqual(summary.fixture, baseline.summary.fixture);
+  const sha256 = createHash('sha256').update(JSON.stringify(runs)).digest('hex');
+  assert.deepEqual(record, { revision, database: baseline.database, runs, summary, sha256 });
+  const measurements = (run) => run.filter((e) => e.event === 'latency').flatMap((e) => e.ms);
+  for (const run of runs) {
+    const samples = measurements(run);
+    assert.equal(samples.length, 240);
+    for (const prior of baseline.runs) assert.notDeepEqual(samples, measurements(prior));
+  }
+});
+
 test('latency requires independent request samples even with different startups and exports', () => {
   const [a, b, c] = baseline.runs;
   const copied = [...a.slice(0, 5), ...b.slice(5, -2), ...a.slice(-2)];

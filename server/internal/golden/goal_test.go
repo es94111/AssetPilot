@@ -1,9 +1,7 @@
 package golden
 
 import (
-	"bytes"
 	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/accounts"
@@ -31,20 +29,6 @@ func TestSavingsGoalProgress(t *testing.T) {
 		if err != nil {
 			t.Fatalf("第 %d 組 %s 計算失敗：%v", i, c.Scenario, err)
 		}
-		// 檢查所有欄位和值，包含 null 與缺少欄位的差異。忽略 JSON 欄位順序。
-		b, err := json.Marshal(got)
-		if err != nil {
-			t.Fatal(err)
-		}
-		actual := jsontext.Value(b)
-		if err := actual.Canonicalize(); err != nil {
-			t.Fatal(err)
-		}
-		if err := c.Out.Canonicalize(); err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(actual, c.Out) {
-			t.Fatalf("第 %d 組 %s 得到 %s，應為 %s", i, c.Scenario, actual, c.Out)
-		}
+		checkJSON(t, i, c.Scenario, got, c.Out)
 	}
 }

@@ -2,6 +2,7 @@
 package golden
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json/jsontext"
@@ -44,6 +45,25 @@ func load[T any](t *testing.T, name string) []T {
 	}
 	t.Logf("%s：%d 筆", name, len(v))
 	return v
+}
+
+// 忽略物件欄位順序。陣列順序、null、缺少欄位及所有值都必須一致。
+func checkJSON(t *testing.T, index int, scenario string, got any, want jsontext.Value) {
+	t.Helper()
+	b, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual := jsontext.Value(b)
+	if err := actual.Canonicalize(); err != nil {
+		t.Fatal(err)
+	}
+	if err := want.Canonicalize(); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(actual, want) {
+		t.Fatalf("第 %d 組 %s 得到 %s，應為 %s", index, scenario, actual, want)
+	}
 }
 
 func dec(t *testing.T, s string) *apd.Decimal {

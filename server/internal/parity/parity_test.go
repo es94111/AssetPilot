@@ -141,3 +141,50 @@ func TestRawAndExpectedValues(t *testing.T) {
 		t.Error("ambiguous upload passed")
 	}
 }
+
+func TestIssuedCredentials(t *testing.T) {
+	for _, tc := range []struct{ kind, prefix, field, object, short string }{
+		{"webhook", "whsec_", "secret", "subscription", "secretPrefix"},
+		{"api", "ap_api_", "secret", "token", "prefix"},
+		{"mcp", "ap_mcp_", "token", "credential", ""},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			start := func(fill string, wrong bool) *Side {
+				value := tc.prefix + strings.Repeat(fill, 43)
+				prefix := value[:14]
+				if tc.short == "" {
+					prefix = ""
+				}
+				if wrong {
+					prefix = "wrong"
+				}
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					if _, err := fmt.Fprintf(w, `{%q:%q,%q:{%q:%q}}`, tc.field, value, tc.object, tc.short, prefix); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				return &Side{Base: srv.URL, HTTP: srv.Client()}
+			}
+			c := Case{Name: "issue", Method: "POST", Path: "/api/test", Issued: tc.kind}
+			if tc.short != "" {
+				c.Save = map[string]string{"prefix": "/" + tc.object + "/" + tc.short}
+			}
+			a, b := start("A", false), start("E", false)
+			if diffs, err := Run(a, b, []Case{c}); err != nil || len(diffs) != 0 {
+				t.Fatalf("valid test values: %v %d", err, len(diffs))
+			}
+			if _, err := Run(a, a, []Case{c}); err == nil {
+				t.Fatal("same secret accepted")
+			}
+			if _, err := Run(a, start("!", false), []Case{c}); err == nil {
+				t.Fatal("malformed secret accepted")
+			}
+			if tc.short != "" {
+				if _, err := Run(a, start("E", true), []Case{c}); err == nil {
+					t.Fatal("wrong prefix accepted")
+				}
+			}
+		})
+	}
+}

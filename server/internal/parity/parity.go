@@ -3,6 +3,7 @@ package parity
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 )
 
 type Case struct {
+	Issued       string            `json:"issued,omitempty"`
 	Raw          []byte            `json:"raw,omitempty"`
 	Expect       map[string]any    `json:"expect,omitempty"`
 	ExpectStatus int               `json:"expectStatus,omitempty"`
@@ -40,6 +42,7 @@ type Side struct {
 var compared = []string{"Content-Type", "Location", "Retry-After", "Cache-Control", "Content-Disposition", "Www-Authenticate", "Access-Control-Allow-Origin"}
 
 type result struct {
+	issued string
 	status int
 	header http.Header
 	body   []byte
@@ -100,6 +103,14 @@ func (s *Side) send(c Case) (result, error) {
 	if c.ExpectStatus != 0 && res.StatusCode != c.ExpectStatus {
 		return result{}, fmt.Errorf("%s：預期 %d，收到 %d", c.Name, c.ExpectStatus, res.StatusCode)
 	}
+	var issued string
+	if c.Issued != "" {
+		var ok bool
+		b, issued, ok = redactIssued(b, c.Issued)
+		if !ok {
+			return result{}, fmt.Errorf("%s：新憑證格式或前綴不正確", c.Name)
+		}
+	}
 	if len(c.Ignore) > 0 || len(c.Expect) > 0 {
 		var obj any
 		if json.Unmarshal(b, &obj) != nil {
@@ -139,7 +150,44 @@ func (s *Side) send(c Case) (result, error) {
 		}
 		s.vars[name] = id
 	}
-	return result{res.StatusCode, res.Header, b}, nil
+	return result{issued: issued, status: res.StatusCode, header: res.Header, body: b}, nil
+}
+
+// Verify the generated value before replacing just its JSON field. Public prefixes
+// must match the returned value and are saved separately to check later responses.
+func redactIssued(body []byte, kind string) ([]byte, string, bool) {
+	field, prefix, short := "secret", "", ""
+	switch kind {
+	case "api":
+		prefix, short = "ap_api_", "/token/prefix"
+	case "webhook":
+		prefix, short = "whsec_", "/subscription/secretPrefix"
+	case "mcp":
+		field, prefix = "token", "ap_mcp_"
+	default:
+		return nil, "", false
+	}
+	var obj map[string]any
+	if json.Unmarshal(body, &obj) != nil {
+		return nil, "", false
+	}
+	value, _ := obj[field].(string)
+	raw, ok := strings.CutPrefix(value, prefix)
+	if !ok || len(raw) != 43 {
+		return nil, "", false
+	}
+	decoded, err := base64.RawURLEncoding.Strict().DecodeString(raw)
+	if err != nil || len(decoded) != 32 {
+		return nil, "", false
+	}
+	if short != "" {
+		if got, exists := lookup(obj, short); !exists || got != value[:14] {
+			return nil, "", false
+		}
+	}
+	obj[field] = "[redacted]"
+	filtered, err := json.Marshal(obj)
+	return filtered, value, err == nil
 }
 
 func validTime(v any) bool {
@@ -164,6 +212,9 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 		b, err := goSide.send(c)
 		if err != nil {
 			return diffs, fmt.Errorf("Go：%w", err)
+		}
+		if c.Issued != "" && a.issued == b.issued {
+			return diffs, fmt.Errorf("%s：兩個測試站產生了相同憑證", c.Name)
 		}
 		add := func(what string, x, y any) {
 			diffs = append(diffs, fmt.Sprintf("[%s] %s：Node=%v Go=%v", c.Name, what, x, y))

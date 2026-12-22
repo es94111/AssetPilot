@@ -1,3 +1,4 @@
+import { credentials } from './credentials.mjs';
 import { invoices } from './invoices.mjs';
 import { publicApi } from './public-api.mjs';
 import { investments } from './investments.mjs';
@@ -36,7 +37,10 @@ function addGroup(cases, operation, method, path, options) {
     if (kind === 'success' && options.save) c.save = options.save;
     if (kind === 'viewer' && api && expectStatus === 403) c.expect = { '/code': 'Forbidden' };
     if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
-    if ((kind === 'success' || (kind === 'viewer' && expectStatus < 300)) && options.ignore) c.ignore = options.ignore;
+    if (kind === 'success' || (kind === 'viewer' && expectStatus < 300)) {
+      if (options.ignore) c.ignore = options.ignore;
+      if (options.issued) c.issued = options.issued;
+    }
     cases.push(c);
   }
   const role = options.role ?? 'owner';
@@ -182,5 +186,6 @@ investments(addGroup.bind(null, portfolio), read, write);
 const api = [];
 publicApi(addGroup.bind(null, api), read, write);
 invoices(addGroup.bind(null, api));
+credentials(addGroup.bind(null, api));
 export const suites = new Map([['core', core], ['investments', portfolio], ['api', api]]);
 export const scenarios = [...suites.values()].flat();

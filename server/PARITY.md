@@ -22,3 +22,5 @@
 | 2026-12-22 | 公開 API 的寫入時間 | 各站獨立新增與修改 | 帳戶新增、修改指定 `/account/updatedAt`。交易清單指定 `/transactions/0/updatedAt`，單筆讀取、修改與更新分類指定 `/transaction/updatedAt` | 同時核對金額、分類衝突、原帳戶及清單筆數 |
 | 2026-12-22 | 銀行對帳 | 兩站分別建立匯入設定及對帳結果 | 只指定 `/profile/createdAt`、`/profile/updatedAt` 與 `/session/createdAt`。讀回對帳單獨有的差異、金額及對帳 ID | investments.mjs |
 | 2026-12-22 | 發票同步 | 獨立 Next.js 測試程序預載本機模擬回應。既有 MCP 用戶端照常解析發票，沒有傳送到外部服務 | 核對兩次同步與連線驗證的呼叫順序，首次匯入 1 張，再次匯入 0 張，並驗證個人支出綁定及解除 | offline.mjs、invoices.mjs |
+| 2026-12-22 | 個人 API、MCP 與 Webhook 測試憑證 | 各站獨立簽發，一次性值不會相同 | 先檢查類型、32 位元組的 Base64URL 編碼、公開前綴與本文一致，並要求兩站值不同。只替換已驗證的一次性值，前綴用 save 供後續核對。無對外投遞 | TestIssuedCredentials、credentials.mjs |
+| 2026-12-22 | 個人憑證時間 | 各站按請求時間建立 | 發行及撤銷 API 權杖指定 `/token/createdAt`、`/token/expiresAt`。新增及修改 MCP 憑證指定 `/credential/createdAt`。兩種 Webhook 新增與修改指定 `/subscription/createdAt`、`/subscription/updatedAt` | 核對擁有者可變更自己的測試帳戶，唯讀者無法變更他人帳戶的憑證 |

@@ -1,0 +1,190 @@
+// Validate the three Node observations against the independently recorded
+// latency fixture. Never print response data, connection strings or raw logs.
+import { lstatSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { checkStart, readEvents, soakRuns, summarizeSoak } from './benchmark/summary.mjs';
+import { median } from './benchmark/metrics.mjs';
+
+const baseline = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8'));
+const expected = { ...baseline.summary.fixture, mode: '--soak' };
+const routes = ['dashboard', 'transactions', 'reports'];
+
+function checkSamples(points) {
+  for (const [minute, point] of points.entries()) {
+    if (minute > 120 || point.event !== 'soak' || Object.keys(point).length !== 6 ||
+        point.minute !== minute || !Number.isFinite(point.elapsedMs) ||
+        Math.floor(point.elapsedMs / 60000) !== minute ||
+        !Number.isSafeInteger(point.rssKiB) || point.rssKiB <= 0 ||
+        !Number.isSafeInteger(point.connections) || point.connections < 0 ||
+        Object.keys(point.timings).length !== routes.length ||
+        !routes.every((k) => Number.isFinite(point.timings[k]) && point.timings[k] > 0)) {
+      throw new Error('Invalid sample');
+    }
+    // run.mjs awaits all three requests in order after the minute boundary.
+    const duration = routes.reduce((sum, name) => sum + point.timings[name], 0);
+    if (duration > point.elapsedMs - minute * 60000) throw new Error('Impossible request timings');
+  }
+}
+
+function checkRun(events, seen, allowPartial = false) {
+  if (allowPartial && !events.length) return;
+  const firstSample = checkStart(events, expected);
+  if (allowPartial && events.at(-1).event !== 'complete') {
+    // Never filter out an unexpected event or fill in a missing sample.
+    return checkSamples(events.slice(firstSample));
+  }
+  if (!isDeepStrictEqual(events.at(-1), { event: 'complete', mode: '--soak' })) {
+    throw new Error('Invalid or incomplete measurement sequence');
+  }
+  const samples = events.slice(firstSample, -1);
+  if (samples.length !== 121) throw new Error('Short run');
+  checkSamples(samples);
+  // Compare the samples, not file names or startup metadata.
+  const sequence = JSON.stringify(samples.map((e) => e.elapsedMs));
+  if (seen.has(sequence)) throw new Error('Duplicate run');
+  seen.add(sequence);
+  return samples;
+}
+
+export function verifySoak(runs) {
+  const seen = new Set();
+  for (const events of runs) checkRun(events, seen);
+  return summarizeObserved(runs);
+}
+
+// Recompute from every original measurement. Checking the digest as well as
+// the medians catches a changed timing that leaves every window unchanged.
+export function verifyReference(record) {
+  const { revision, database } = baseline;
+  const { runs } = record;
+  const summary = verifySoak(runs);
+  const sha256 = createHash('sha256').update(JSON.stringify(runs)).digest('hex');
+  if (!isDeepStrictEqual(record, { revision, database, runs, sha256, summary })) {
+    throw new Error('Recorded observations differ from their reference');
+  }
+  return summary;
+}
+
+function describePairs(pairs) {
+  const drops = pairs.filter((p) => p.idle.residentKiB < p.after.residentKiB);
+  return {
+    count: pairs.length,
+    afterResidentKiB: median(pairs.map((p) => p.after.residentKiB)),
+    idleResidentKiB: median(pairs.map((p) => p.idle.residentKiB)),
+    afterFootprintKiB: median(pairs.map((p) => p.after.footprintKiB)),
+    idleFootprintKiB: median(pairs.map((p) => p.idle.footprintKiB)),
+    residentDrops: drops.length,
+    dropsWithoutFootprintDrop: drops.filter((p) => p.idle.footprintKiB >= p.after.footprintKiB).length,
+  };
+}
+
+// A fourth run with independent OS observations can explain movement in RSS.
+// It must never replace a primary run or clear an existing warning.
+export function summarizeControl(runs, events, pairs) {
+  const seen = new Set();
+  for (const run of runs) checkRun(run, seen);
+  const original = summarizeObserved(runs);
+  const samples = checkRun(events, seen);
+  const control = summarizeSoak(samples);
+  const valid = (p) => p && Object.keys(p).length === 2 &&
+    [p.residentKiB, p.footprintKiB].every((n) => Number.isSafeInteger(n) && n > 0);
+  if (!Array.isArray(pairs) || pairs.length !== 120) throw new Error('Incomplete control pairs');
+  for (const [minute, p] of pairs.entries()) {
+    if (!p || Object.keys(p).length !== 5 || p.minute !== minute || p.afterQueryKiB !== samples[minute].rssKiB ||
+        !Number.isFinite(p.gapSeconds) || p.gapSeconds < 25 || p.gapSeconds > 35 ||
+        !valid(p.after) || !valid(p.idle)) throw new Error('Invalid control pair');
+  }
+  // Queries cover 0..120. Paired readings stop at 119 because the process
+  // exits immediately after the last query. Do not fabricate a final idle value.
+  const windows = Array.from({ length: 6 }, (_, i) => describePairs(pairs.slice(1 + i * 20, 21 + i * 20)));
+  const review = [...original.review, ...warnings(control, 'control')];
+  return { control, allPairs: describePairs(pairs), windows, review };
+}
+
+export function verifyControl(primary, record) {
+  verifyReference(primary);
+  const { revision, database } = baseline;
+  const { events, pairs } = record;
+  const summary = summarizeControl(primary.runs, events, pairs);
+  const sha256 = createHash('sha256').update(JSON.stringify({ events, pairs })).digest('hex');
+  if (!isDeepStrictEqual(record, { revision, database, events, pairs, sha256, summary })) {
+    throw new Error('Recorded control differs from its reference');
+  }
+  return summary;
+}
+
+function warnings(windows, run) {
+  return ['rssKiB', 'connections'].filter((metric) => {
+    const [a, b, c] = windows[metric].slice(-3);
+    return a < b && b < c;
+  }).map((metric) => ({ run, metric }));
+}
+
+function summarizeObserved(runs) {
+  const report = soakRuns(runs);
+  // A rising series merits review even when hidden by the three-run median.
+  const review = report.runs.flatMap((windows, index) => warnings(windows, index + 1));
+  return { ...report, review };
+}
+
+function readRun(directory, index) {
+  const path = join(directory, 'soak-' + index + '.log');
+  const file = lstatSync(path, { throwIfNoEntry: false });
+  if (!file) return [];
+  if (!file.isFile()) throw new Error('Expected a regular log file');
+  return readEvents(path);
+}
+
+function printReport(report) {
+  console.log(JSON.stringify(report, null, 2));
+  if (report.review.length) process.exitCode = 3;
+}
+
+function checkDirectory(directory) {
+  let source = '';
+  try {
+    if (!lstatSync(directory).isDirectory()) {
+      throw new Error('Expected the directory containing the three log files');
+    }
+    const seen = new Set();
+    const runs = [1, 2, 3].map((i) => {
+      source = ' in soak-' + i + '.log';
+      const events = readRun(directory, i);
+      checkRun(events, seen, true);
+      return events;
+    });
+    source = '';
+    if (runs.some((run) => !run.some((e) => e.event === 'complete'))) {
+      const counts = runs.map((run) => run.filter((e) => e.event === 'soak').length + '/121');
+      console.error('Incomplete observations: ' + counts.join(', '));
+      process.exitCode = 2;
+    } else {
+      printReport(summarizeObserved(runs));
+    }
+  } catch {
+    console.error('Invalid Node observations' + source);
+    process.exitCode = 1;
+  }
+}
+
+if (import.meta.main) {
+  if (process.argv.length !== 3) {
+    console.error('Expected a directory, --reference or --control');
+    process.exitCode = 1;
+  } else if (['--reference', '--control'].includes(process.argv[2])) {
+    try {
+      const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+      const primary = read('./node-soak.json');
+      printReport(process.argv[2] === '--control'
+        ? verifyControl(primary, read('./node-control.json'))
+        : verifyReference(primary));
+    } catch {
+      console.error('Invalid recorded Node observations');
+      process.exitCode = 1;
+    }
+  } else {
+    checkDirectory(process.argv[2]);
+  }
+}

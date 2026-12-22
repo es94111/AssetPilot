@@ -288,3 +288,139 @@ node server/testdata/parity/local.mjs
 測試站共用固定時間，各自產生真實的 UUID，由測試程式在記憶體中建立對照。一次性資料必須能對回該站的登入 Cookie、HTTP 回應、測試驗證器或本機邀請信。對照方式見 [PARITY.md](PARITY.md)。
 
 每對測試庫都應有一行 `DB-OK`。任一組出現 `DB-DIFF` 時仍會收集後續各組差異，最後以非零狀態結束。診斷只列出表名、欄位及筆數，不列資料內容。HTTP 或環境失敗會立即中止。局部測試只用於定位問題。
+
+## Node 效能基準（步驟 0.8）
+
+使用與雙站驗證相同的乾淨工作樹、Next.js 建置與本機 Docker。從儲存庫根目錄執行，每次都會開一個全新的 PostgreSQL 17 測試容器，建立 10 萬筆合成交易與 20 個獨立登入的帳本成員。測試站僅監聽本機，停用遙測與十項排程工作。不要提供任何真實環境設定。
+
+```sh
+node server/testdata/benchmark/local.mjs --smoke
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --latency > "$out/run-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs "$out/run-1.log" "$out/run-2.log" "$out/run-3.log"
+```
+
+每輪從啟動 Next.js 到健康檢查成功計時，三秒後讀取伺服器程序常駐記憶體（RSS）。三條路由各暖機一次，再分別以一人和二十人同時使用，每種情形各取 40 筆。計時至完整收到回應，檢查當月支出總額、交易總數與每頁筆數。另在匯出 CSV 開始約 25 毫秒後，讓另一位成員開啟儀表板，驗證匯出尚未完成且 CSV 有 10 萬筆。每輪各自計算中位數及第 95 百分位（依小至大取第 38 筆），最後對三輪的統計量分別取中位數。
+
+統計工具會檢查三輪的資料與執行環境是否一致，依序驗證啟動、暖身、六組各 40 筆的請求、匯出期間的儀表板查詢和結束紀錄。它會從每組原始讀值重算統計量並核對，拒絕重複使用整輪請求。下方的離線測試也會核對 [保存紀錄](testdata/node-baseline.json) 的事件摘要，能發現不影響中位數或第 95 百分位的改動。
+
+長時間觀察每輪需連續兩小時。每分鐘換一個成員讀取三條路由，記錄伺服器 RSS 和該庫的用戶端連線數，排除觀測連線。每輪含起點共 121 筆。漏取樣或中斷時，該輪必須重測。保留起點並分別檢查六個二十分鐘區間的中位數，判斷後段是否持續上升。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --soak > "$out/soak-$i.log" || exit 1
+done
+node server/testdata/verify-soak.mjs "$out"
+```
+
+最後一行可單獨重跑。它只讀取既有的 `soak-1.log`、`soak-2.log`、`soak-3.log`，核對三輪的時間序列、交易摘要、平台、架構和 Node 版本是否符合已記錄的延遲基準。輸出包含每輪及三輪合併的六段中位數，不含原始日誌。
+
+執行中也會依序檢查啟動時間、閒置記憶體、三次暖身與每分鐘的取樣。每分鐘開始後依序查詢儀表板、交易和報表，三者耗時總和不得超過該分鐘開始到取樣完成所經過的時間。漏掉中間步驟、出現多餘欄位或無效數值都會回報錯誤。只有順序及數值正確、尚未收齊的紀錄才回傳 2。
+
+| 結束碼 | 處理方式 |
+| --- | --- |
+| 0 | 三輪紀錄完整。檢視每輪六段趨勢後再記錄結論 |
+| 1 | 紀錄異常。檢查指出的輪次，找出問題後只重測無效的部分 |
+| 2 | 紀錄尚未齊全。顯示每輪已收到的取樣數，確認是否還在執行 |
+| 3 | 有一輪的最後三個區間中位數連續上升。依 `review` 的輪次與指標查明原因 |
+
+最後三個區間的檢查用來提醒檢視後段成長。仍須逐輪檢查六段資料，三輪總中位數可能掩蓋單輪的成長。
+
+### 重算已記錄的長測
+
+[node-soak.json](testdata/node-soak.json) 只保存測試產生的數值事件與環境識別，沒有原始程序輸出。讀取已提交的紀錄不需啟動 Docker 或連線資料庫。
+
+```sh
+node server/testdata/verify-soak.mjs --reference
+```
+
+此指令與讀取三份原始日誌使用相同的檢查與結束碼。先核對基準提交、資料庫、交易摘要和執行環境，再從 363 筆樣本重算每一輪及三輪合併的六段中位數、逐輪警示及原始事件摘要。即使改動沒有影響中位數，事件摘要仍會改變。測試驗證紀錄能否如實重播，遇到連升時指令仍會回傳 3。不得將重播測試通過記為記憶體驗收通過。
+
+### 比對查詢後和閒置時的記憶體
+
+執行 `node server/testdata/verify-soak.mjs --control` 會先核對上述三輪紀錄，再檢查 [獨立對照](testdata/node-control.json)。四輪的測試資料和執行環境必須相同，取樣時間序列不可重複。任何一輪出現警示都會回傳 3，對照結果不會取代原始紀錄。
+
+對照沿用每分鐘三次查詢的節奏，沒有主動回收記憶體。每組查詢結束後，另從 macOS 讀取同一個 Next.js 行程的常駐記憶體（resident）和系統歸計給該行程的實體記憶體用量（footprint），約 30 秒後再讀一次。檔案只保留測試事件、間隔和行程數值。每組必須對應到相同分鐘與查詢後的 RSS，間隔限 25 至 35 秒。兩次取得 RSS 的時間略有不同，配對變化只比較同一來源的兩次讀值。
+
+- `control` 沿用原本 121 筆查詢的分段規則。`allPairs` 包含第 0 至 119 分鐘，共 120 組。第 120 分鐘查詢後程序隨即結束。
+- `windows` 從第 1 分鐘開始，每段最多 20 組，最後一段只有 19 組。`residentDrops` 逐對計算常駐記憶體下降次數，`dropsWithoutFootprintDrop` 計算其中實體用量持平或上升的次數。兩欄中位數之差無法代替逐對比較。
+
+### 額外的記憶體診斷
+
+在已建置的隔離測試工作樹執行。每次都使用全新的合成資料庫。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --memory > "$out/memory-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --memory "$out/memory-1.log" "$out/memory-2.log" "$out/memory-3.log"
+```
+
+診斷依序呼叫相同的三條路由 121 次，每次輪換一名使用者。執行時省略一分鐘的等待，在起點及每輪換完 20 名使用者後，分別要求 PostgreSQL 工作執行緒與 Next.js 主執行緒回收記憶體。數字單位是位元組。整個行程的常駐記憶體看 `rssBefore` 和 `rssAfter`，兩個執行緒各自看 `heapUsed`、`external` 與 `arrayBuffers`。後兩者涵蓋的記憶體可能重疊，不能相加。
+
+這個模式可觀察哪些配置能被回收。它縮短了閒置時間且主動觸發回收，無法重現每分鐘的連線重建、系統記憶體壓力或當時的垃圾回收時機。`--soak` 和 `--latency` 不啟用診斷。兩小時驗證會拒絕診斷樣本。
+
+最後一行只讀取日誌，要求三輪都符合已記錄的交易摘要、平台、架構與 Node 版本。漏掉啟動或暖身、讀值無效、複製同一輪或出現程序錯誤都會回報失敗。輸出的七個位置依序對應第 0、20、40、60、80、100、120 組。`mainKiB` 和 `workerKiB` 分別記錄主執行緒與 PostgreSQL 工作執行緒回收後的 `heapUsed` 中位數。`retainedKiB` 先加總同一輪的兩個讀值，再取三輪中位數。每一列最後才換算為最接近的整數 KiB。`rssAfterKiB` 則直接取整個行程回收後的常駐記憶體中位數。事件摘要用於核對[已保存的原始讀值](testdata/node-memory.json)，每次新量測會有不同的摘要。
+
+### 分辨 V8 回收後的記憶體用量
+
+若回收後的用量仍逐次上升，用相同的隔離建置另跑三輪。這組診斷同樣省略每分鐘的等待，取樣時主動回收記憶體。只讀數值計數器，沒有建立記憶體快照或擷取物件內容。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --heap > "$out/heap-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --heap "$out/heap-1.log" "$out/heap-2.log" "$out/heap-3.log"
+```
+
+報告分開列出 Next.js 主執行緒（`main`）和 PostgreSQL 工作執行緒（`worker`）。`medianKiB` 是每個取樣點的三輪中位數。`change20To120Bytes` 保留各輪第 120 組減第 20 組的位元組差值，可檢查三輪的方向是否一致。
+
+| 欄位 | 觀察範圍 |
+| --- | --- |
+| `heapUsed`、`heapPhysical` | V8 堆積已用的空間，以及 V8 回報的實體用量 |
+| `oldSpace`、`largeObjectSpace` | V8 的老生代空間、大型物件空間 |
+| `codeSpace` | 一般與大型程式碼空間的用量合計 |
+| `codeAndMetadata`、`bytecodeAndMetadata` | 編譯後程式碼與位元組碼各自連同相關中繼資料的大小 |
+| `rssAfter` | 回收後整個行程的常駐記憶體 |
+
+程式碼統計與各空間用量有重疊。請逐欄比較變化，不能直接相加或相減來推算物件大小。這些數字有助定位增長來源，無法單獨證明記憶體洩漏。兩小時長測、一般回收診斷與這組資料分開驗證。
+
+[分項診斷紀錄](testdata/node-heap.json) 保存三次獨立測試的數值事件。下方的 `node-baseline.test.mjs` 會重算原始摘要、兩個執行緒各欄的中位數及每輪第 20 至 120 組的差值，並確認分項診斷不能混入兩小時長測。
+
+### 延長觀察各區的實體用量
+
+要判斷實體用量升高後是否持續增長，在同一份隔離建置執行下列指令。每輪從第 0 組跑到第 180 組，每組查詢三條路由。每 20 組回收並取樣，連起點共 10 筆。這項診斷按查詢組數計算，省略每分鐘的等待。原先試跑 241 組時超過每個 IP 每 15 分鐘 600 次的上限，收到 HTTP 429，該輪作廢。改用 181 組共 543 次查詢，預留啟動和暖身請求。每輪都必須完整跑完。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --spaces > "$out/spaces-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --spaces "$out/spaces-1.log" "$out/spaces-2.log" "$out/spaces-3.log"
+```
+
+V8 的 `space_used_size` 表示已用空間，`physical_space_size` 表示實體用量。分開看新生代（new）、老生代（old）、大型物件（large）與程式碼（code）。這幾區只涵蓋部分堆積，不能相加當作整個行程的 RSS。每輪分開比較第 20 至 120 組及第 120 至 180 組，兩段查詢數不同。重播[延長診斷紀錄](testdata/node-spaces.json)時會驗證每個取樣點及兩段各自的差值。
+
+### 映像大小
+
+在儲存庫根目錄使用支援 OCI 輸出的本機 Docker Buildx。以下指令以 Node 基準版本 `d60ad41d` 連續建置三次，結果只透過管線交給 Go 量測工具。建置不加標籤，也不推送映像。
+
+```sh
+set -eo pipefail
+for i in 1 2 3; do
+  git archive --format=tar d60ad41d |
+    docker buildx build --platform linux/arm64 --provenance=false --output type=oci,dest=- - |
+    (cd server && go run ./cmd/imagesize -arch arm64)
+done
+```
+
+工具核對單一 Linux 架構、檔案大小和 SHA-256，檢查 gzip 標頭與圖層類型，再加總映像清單中各層的壓縮位元組。索引、映像設定與未引用的內容不計入。更新版本時記下使用的提交，維持相同架構與壓縮方式。三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
+
+```sh
+node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
+```

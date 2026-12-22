@@ -116,10 +116,12 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
 
-      - name: Verify API scenario coverage
+      - name: Verify API scenario coverage and benchmark evidence
         working-directory: server
         run: |
-          node --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs
+          node --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs \
+            testdata/benchmark/metrics.test.mjs testdata/benchmark/heap.test.mjs \
+            testdata/node-baseline.test.mjs testdata/verify-soak.test.mjs
           node testdata/parity/coverage.mjs
 
       - name: Generate Node reference cases

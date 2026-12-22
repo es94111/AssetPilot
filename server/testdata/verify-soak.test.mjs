@@ -1,0 +1,268 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { verifySoak, verifyReference, summarizeControl, verifyControl } from './verify-soak.mjs';
+import { createHash } from 'node:crypto';
+
+const fixture = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8')).summary.fixture;
+
+// Synthetic measurements for validation tests only. They never enter the reference file.
+function run(index) {
+  return [
+    { ...fixture, mode: '--soak' },
+    { event: 'ready', startupMs: 1200, idleRssKiB: 24000 },
+    ...['dashboard', 'transactions', 'reports'].map((name) => ({ event: 'warmup', name, ms: 10 })),
+    ...Array.from({ length: 121 }, (_, minute) => ({
+      event: 'soak', minute, elapsedMs: minute * 60000 + 150 + index,
+      rssKiB: 10000 + index * 1000, connections: 1 + index,
+      timings: { dashboard: 60, transactions: 20, reports: 30 },
+    })),
+    { event: 'complete', mode: '--soak' },
+  ];
+}
+
+test('all three long runs must match the latency reference even when they agree with each other', () => {
+  for (const mismatch of [
+    { fixture: '0'.repeat(64) }, { platform: 'other' }, { arch: 'other' },
+    { node: 'other' }, { november: 1 }, { mode: '--memory' },
+  ]) {
+    const runs = [run(1), run(2), run(3)];
+    for (const events of runs) Object.assign(events[0], mismatch);
+    assert.throws(() => verifySoak(runs), /latency reference/);
+  }
+  const report = verifySoak([run(1), run(2), run(3)]);
+  assert.deepEqual(report.rssKiB, Array(6).fill(12000));
+  assert.deepEqual(report.connections, Array(6).fill(3));
+});
+
+test('three copies of one run cannot stand in for three independent measurements', () => {
+  const copy = structuredClone(run(1));
+  copy[1].startupMs += 100;
+  assert.throws(() => verifySoak([run(1), run(2), copy]), /Duplicate/);
+});
+
+test('truncated, reordered and incomplete records fail before acceptance', () => {
+  const a = run(1), b = run(2), c = run(3);
+  for (const bad of [c.slice(0, -1), c.slice(0, -2).concat(c.at(-1)), [c[0], c.at(-1), ...c.slice(1, -1)],
+    c.with(8, c[9]), c.with(10, { ...c[10], elapsedMs: String(c[10].elapsedMs) }),
+    c.with(11, { ...c[11], timings: { dashboard: 1, reports: 2 } }), c.filter((e) => e.event !== 'ready')]) {
+    assert.throws(() => verifySoak([a, b, bad]));
+  }
+  assert.throws(() => verifySoak([a, b]));
+});
+
+test('a complete run requires valid startup, warmup, sequential timings and completion metadata', () => {
+  const events = run(1);
+  const invalid = [
+    events.with(1, { event: 'ready', idleRssKiB: 24000 }),
+    events.with(1, { ...events[1], idleRssKiB: -1 }),
+    events.with(1, { ...events[1], private: 'diagnostic' }),
+    events.with(2, { event: 'warmup', name: 'dashboard' }),
+    events.with(3, { ...events[3], ms: 0 }),
+    events.with(4, { ...events[4], private: 'diagnostic' }),
+    events.with(-1, { ...events.at(-1), private: 'diagnostic' }),
+    // Each request fits individually but the three sequential requests do not.
+    events.with(6, { ...events[6], timings: { dashboard: 80, transactions: 40, reports: 40 } }),
+  ];
+  for (const bad of invalid) assert.throws(() => verifySoak([bad, run(2), run(3)]));
+});
+
+test('keep rising RSS or connections visible even if the other two runs are flat', () => {
+  for (const metric of ['rssKiB', 'connections']) {
+    const a = run(1);
+    for (const point of a.filter((e) => e.event === 'soak')) {
+      // The second half rises after a flat first hour.
+      point[metric] += Math.max(0, point.minute - 60);
+    }
+    const report = verifySoak([a, run(2), run(3)]);
+    assert.deepEqual(report.review, [{ run: 1, metric }]);
+  }
+  assert.deepEqual(verifySoak([run(1), run(2), run(3)]).review, []);
+});
+
+function controlPairs(events) {
+  return events.slice(5, -2).map(({ minute, rssKiB }) => ({
+    minute, afterQueryKiB: rssKiB, gapSeconds: 30,
+    after: { residentKiB: rssKiB, footprintKiB: 16000 },
+    idle: { residentKiB: rssKiB - 128, footprintKiB: 16000 },
+  }));
+}
+
+test('control keeps the original warning and pairs minute zero through 119 without filling minute 120', () => {
+  const runs = [run(1), run(2), run(3)];
+  const events = run(4);
+  for (const e of runs[0].slice(5, -1)) e.rssKiB += e.minute;
+  for (const e of events.slice(5, -1)) e.connections += e.minute;
+  const pairs = controlPairs(events);
+  pairs[0].idle.footprintKiB -= 1;
+  pairs[119].idle.residentKiB += 256;
+  const report = summarizeControl(runs, events, pairs);
+  assert.deepEqual(report.review, [{ run: 1, metric: 'rssKiB' }, { run: 'control', metric: 'connections' }]);
+  assert.equal(report.allPairs.count, 120);
+  assert.equal(report.allPairs.residentDrops, 119);
+  assert.equal(report.allPairs.dropsWithoutFootprintDrop, 118);
+  assert.deepEqual(report.windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+  assert.equal(report.windows[0].dropsWithoutFootprintDrop, 20);
+  assert.equal(report.windows.at(-1).residentDrops, 18);
+  assert.equal(report.windows.at(-1).idleFootprintKiB, 16000);
+  assert.deepEqual(verifySoak(runs).review, [{ run: 1, metric: 'rssKiB' }]);
+});
+
+test('reject copied runs, misaligned observations and nonnumeric or extra control data', () => {
+  const runs = [run(1), run(2), run(3)];
+  const events = run(4);
+  const pairs = controlPairs(events);
+  assert.throws(() => summarizeControl(runs, runs[2], controlPairs(runs[2])), /Duplicate/);
+  assert.throws(() => summarizeControl(runs.slice(1), events, pairs));
+  for (const bad of [pairs.slice(1), [...pairs, pairs[0]], pairs.with(2, pairs[1]),
+    ...[{ gapSeconds: 24.9 }, { gapSeconds: 35.1 }, { gapSeconds: '30' }, { gapSeconds: NaN },
+      { afterQueryKiB: 1 }, { after: { ...pairs[0].after, residentKiB: -1 } },
+      { idle: { ...pairs[0].idle, footprintKiB: 0 } }, { idle: { ...pairs[0].idle, vm: {} } },
+      { private: 'diagnostic' }].map((change) => pairs.with(0, { ...pairs[0], ...change })),
+  ]) assert.throws(() => summarizeControl(runs, events, bad), /control pair/);
+});
+
+function checkLogs(dir) {
+  return spawnSync(process.execPath, [fileURLToPath(new URL('./verify-soak.mjs', import.meta.url)), dir],
+    { encoding: 'utf8' });
+}
+
+test('replay an independent control without suppressing the recorded primary warning', () => {
+  const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
+  const primary = read('./node-soak.json');
+  const control = read('./node-control.json');
+  const report = verifyControl(primary, control);
+  const result = checkLogs('--control');
+  assert.equal(result.status, 3);
+  assert.deepEqual(JSON.parse(result.stdout), report);
+  assert.deepEqual(report.review.filter((p) => p.run !== 'control'), primary.summary.review);
+  assert.equal(report.allPairs.count, 120);
+  // Changing even an unreported interval must invalidate the digest.
+  const changed = structuredClone(control);
+  changed.pairs[10].gapSeconds += 0.001;
+  assert.throws(() => verifyControl(primary, changed), /differs/);
+  assert.throws(() => verifyControl(primary, { ...control, database: 'other' }));
+  assert.throws(() => verifyControl(primary, { ...control, summary: { ...report, review: [] } }));
+  assert.throws(() => verifyControl({ ...primary, revision: 'other' }, control));
+});
+
+function writeRun(dir, index, events) {
+  writeFileSync(join(dir, 'soak-' + index + '.log'), 'startup diagnostic\n' +
+    events.map((event) => JSON.stringify(event)).join('\n') + '\n');
+}
+
+test('check the revision, raw measurements and review flags of a stored reference', () => {
+  const { revision, database } = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url)));
+  const runs = [run(1), run(2), run(3)];
+  for (const point of runs[0].filter((event) => event.event === 'soak')) point.rssKiB += point.minute;
+  const sha256 = createHash('sha256').update(JSON.stringify(runs)).digest('hex');
+  const summary = verifySoak(runs);
+  const record = { revision, database, runs, sha256, summary };
+  assert.deepEqual(verifyReference(record), summary);
+  assert.throws(() => verifyReference({ ...record, revision: 'other' }));
+  assert.throws(() => verifyReference({ ...record, database: 'other' }));
+  assert.throws(() => verifyReference({ ...record, summary: { ...summary, review: [] } }));
+  assert.throws(() => verifyReference({ ...record, private: 'diagnostic' }));
+  // This change alone cannot move any twenty-minute median.
+  runs[1][10].timings.dashboard += 1;
+  assert.deepEqual(verifySoak(runs), summary);
+  assert.throws(() => verifyReference(record));
+});
+
+test('replay all 363 Node samples and surface the same warnings as the original run', () => {
+  const stored = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
+  const report = verifyReference(stored);
+  assert.equal(stored.runs.flat().filter((event) => event.event === 'soak').length, 363);
+  const replay = checkLogs('--reference');
+  assert.equal(replay.status, report.review.length ? 3 : 0);
+  assert.deepEqual(JSON.parse(replay.stdout), report);
+});
+
+test('the CLI distinguishes an active run from a finished three-run observation', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-soak-'));
+  writeRun(dir.path, 1, run(1).slice(0, 8));
+  const active = checkLogs(dir.path);
+  assert.equal(active.status, 2);
+  assert.equal(active.stdout, '');
+  assert.match(active.stderr, /3\/121, 0\/121, 0\/121/);
+  for (const i of [1, 2, 3]) writeRun(dir.path, i, run(i));
+  const done = checkLogs(dir.path);
+  assert.equal(done.status, 0);
+  assert.deepEqual(JSON.parse(done.stdout).rssKiB, Array(6).fill(12000));
+});
+
+test('partial runs accept only a prefix of the actual benchmark sequence', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-soak-'));
+  const events = run(1).slice(0, 8);
+  for (let length = 1; length <= events.length; length++) {
+    writeRun(dir.path, 1, events.slice(0, length));
+    assert.equal(checkLogs(dir.path).status, 2);
+  }
+  for (const invalid of [
+    events.toSpliced(1, 1), events.with(2, events[3]), events.toSpliced(6, 0, events[1]),
+    events.with(3, { ...events[3], ms: '10' }),
+    events.with(6, { ...events[6], elapsedMs: 60099 }),
+  ]) {
+    writeRun(dir.path, 1, invalid);
+    assert.equal(checkLogs(dir.path).status, 1);
+  }
+});
+
+test('a bad fixture, missing minute or failed child is an error even before the last run starts', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-soak-'));
+  const events = run(1).slice(0, 8);
+  for (const invalid of [
+    events.with(0, { ...events[0], node: 'different' }),
+    events.with(6, events[7]),
+    events.with(6, { ...events[6], elapsedMs: 10 }),
+    events.with(6, { ...events[6], timings: { reports: 1 } }),
+    [...events, { event: 'complete', mode: '--soak' }],
+  ]) {
+    writeRun(dir.path, 1, invalid);
+    assert.equal(checkLogs(dir.path).status, 1);
+  }
+  writeFileSync(join(dir.path, 'soak-1.log'), 'Error: Local benchmark failed\n');
+  assert.equal(checkLogs(dir.path).status, 1);
+});
+
+test('report flags a rising series without returning private data or success', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-soak-'));
+  for (const i of [1, 2, 3]) writeRun(dir.path, i, run(i));
+  const rising = run(2);
+  for (const point of rising.filter((event) => event.event === 'soak')) point.rssKiB += point.minute;
+  writeRun(dir.path, 2, rising);
+  const result = checkLogs(dir.path);
+  assert.equal(result.status, 3);
+  assert.deepEqual(JSON.parse(result.stdout).review, [{ run: 2, metric: 'rssKiB' }]);
+  const extra = run(2);
+  extra[5].private = 'private diagnostic';
+  writeRun(dir.path, 2, extra);
+  const unsafe = checkLogs(dir.path);
+  assert.equal(unsafe.status, 1);
+  assert.doesNotMatch(unsafe.stdout + unsafe.stderr, /private diagnostic/);
+});
+
+test('an invalid run is identified for retest without disclosing log contents', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-soak-'));
+  writeRun(dir.path, 1, run(1));
+  writeFileSync(join(dir.path, 'soak-2.log'), '{"event":broken private diagnostic');
+  const result = checkLogs(dir.path);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /soak-2\.log/);
+  assert.doesNotMatch(result.stderr, /private diagnostic/);
+});
+
+test('detect a copied completed run even while run three is still in progress', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-soak-'));
+  writeRun(dir.path, 1, run(1));
+  writeRun(dir.path, 2, run(1));
+  writeRun(dir.path, 3, run(3).slice(0, 9));
+  const result = checkLogs(dir.path);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /soak-2\.log/);
+});

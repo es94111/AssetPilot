@@ -30,3 +30,4 @@
 | 2026-12-22 | 舊版報表手動執行 | 既有端點固定回 501，現行個別排程停用時回 disabled | 僅為此舊端點追加 501 狀態，另核對寄送筆數為零 | createAdminReportScheduleRunNow、createAdminReportSchedulesIdRunNow |
 | 2026-12-22 | 校時與稽核匯出 | 回應含實際時間、程序運行秒數及精確到秒的檔名 | 只在 admin 子程序固定兩站的 Date 及 uptime，使用記憶體內 DNS 與 NTP 回應，逐欄比對 500 毫秒偏移與校正後的 2,000 毫秒偏移，以及完整的下載標頭 | clock.mjs、admin.mjs |
 | 2026-12-22 | 管理員憑證與金鑰排程 | 不得使用主機的實際憑證或啟動金鑰輪替 | 指定各自暫存 SSL_PATH，以 Node 內建公開憑證驗證指紋與移除功能，不含私鑰。測試庫只寫入停用排程與暫停狀態 | admin.mjs、twins.mjs |
+| 2026-12-22 | 投資行情與匯率 | 價格和股利來自同一組合成回應，兩站獨立記錄抓取時間 | 批次查價只指定 `/results/0/fetchedAt`，匯率更新只指定 `/updatedAt`。驗證個股與基準價格、股利匯入筆數及實際使用的資料來源 | market.mjs、investments.mjs |

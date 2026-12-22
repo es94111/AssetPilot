@@ -1,5 +1,6 @@
 // Loaded only into each temporary Next.js process with --import.
 // A fetch to any other external URL must fail, even if a route catches the exception.
+import { marketResponse } from './market.mjs';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMainThread } from 'node:worker_threads';
@@ -24,6 +25,10 @@ const local = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.hostname === '127.0.0.1' || url.hostname === '[::1]') return local(input, init);
+  if (process.env.PARITY_MARKET === '1') {
+    const response = marketResponse(url, record);
+    if (response) return response;
+  }
   if (url.href !== 'https://mdata-mcp.invos.com.tw/invoice/mcp') return reject();
   const request = new Request(input, init);
   if (request.headers.get('authorization') !== 'Bearer inv_fixture_token') return reject();

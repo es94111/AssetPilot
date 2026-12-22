@@ -20,6 +20,29 @@ export function investments(group, read, write) {
     ...read, sheet: 'csv', expect: { '/rows/0/5': '金額', '/rows/1/5': '300', '/rows/1/6': 'TWD' },
     invalid: { path: '/api/reports/export?baseCurrency=invalid', status: 400 },
   });
+  group('searchTwseStock', 'GET', '/api/twse/search?q=2881', {
+    ...read, invalid: { path: '/api/twse/search?q=123456789012345678901', status: 400 },
+    expect: { '/0/symbol': '2881', '/0/closingPrice': 42.75 },
+  });
+  group('getTwseStock', 'GET', '/api/twse/stock/9999', {
+    ...read, invalid: { path: '/api/twse/stock/!', status: 400 }, expect: { '/found': true, '/name': '合成櫃買', '/closingPrice': 80 },
+  });
+  group('getStocksQuote', 'GET', '/api/stocks/quote?market=TW&symbol=2881', {
+    ...read, invalid: { path: '/api/stocks/quote?symbol=!', status: 400 }, expect: { '/currentPrice': 43.25, '/status': 'ok' },
+  });
+  group('createStocksBatchFetch', 'POST', '/api/stocks/batch-fetch', {
+    ...write, body: { stockIds: ['batch-stock'] }, invalid: wrongLedger('/api/stocks/batch-fetch'),
+    expect: { '/results/0/stockId': 'batch-stock', '/results/0/currentPrice': 43.25 }, ignore: ['/results/0/fetchedAt'],
+  });
+  const range = 'from=2026-01-12&to=2026-01-15';
+  group('getStockPriceHistory', 'GET', '/api/stocks/batch-stock/history?' + range, {
+    ...read, invalid: { path: '/api/stocks/batch-stock/history?from=bad', status: 400 },
+    expect: { '/symbol': '2881', '/candles/0/date': '2026-01-12', '/candles/3/close': 44 },
+  });
+  group('getStockPerformance', 'GET', '/api/stock-performance?market=TW&' + range, {
+    ...read, invalid: { path: '/api/stock-performance?format=bad', status: 400 },
+    expect: { '/market': 'TW', '/currency': 'TWD', '/missingPrices': [], '/benchmark/meta/symbol': '0050' },
+  });
   group('updateStockSettings', 'PUT', '/api/stock-settings', {
     ...write, body: { feeDiscount: 0.6 }, invalid: bad({ feeDiscount: 2 }), expect: { '/feeDiscount': 0.6 },
   });
@@ -46,6 +69,10 @@ export function investments(group, read, write) {
   });
   group('deleteExchangeRatesCurrency', 'DELETE', fx + '/USD', {
     ...write, invalid: { path: fx + '/TWD', status: 400 }, expect: { '/ok': true },
+  });
+  group('refreshExchangeRates', 'POST', fx + '/refresh', {
+    ...write, body: { currencies: ['USD'] }, invalid: wrongLedger(fx + '/refresh'),
+    ignore: ['/updatedAt'], expect: { '/rates/1/currency': 'USD', '/rates/1/rateToTwd': 32 },
   });
   const profiles = '/api/reconciliation/profiles';
   const profile = { columns: { date: '日期', amount: '金額', description: '摘要' } };
@@ -141,4 +168,8 @@ export function investments(group, read, write) {
       expect: { '/imported': 1, '/skipped': 0 },
     });
   }
+  group('syncStockDividends', 'POST', '/api/stock-dividends/sync?year=2026', {
+    ...write, body: {}, invalid: { path: '/api/stock-dividends/sync?year=2000', status: 400 },
+    expect: { '/synced': 1, '/skipped': 0, '/errors': [] },
+  });
 }

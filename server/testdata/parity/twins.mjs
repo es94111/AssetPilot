@@ -147,6 +147,7 @@ async function start(database) {
         PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
         SSL_PATH: join(home, database, 'certificates'),
       } : {}),
+      PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
       ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
@@ -214,7 +215,12 @@ try {
     for (let i = 0; i < 2; i++) calls.push('period', 'period', 'invoices');
   }
   for (const db of ['parity_a_test', 'parity_b_test']) {
-    assert.deepEqual(readFileSync(join(home, db + '.calls'), 'utf8').trim().split('\n'), calls, db + ' provider calls');
+    const recorded = readFileSync(join(home, db + '.calls'), 'utf8').trim().split('\n');
+    if (process.env.PARITY_SUITE === 'investments') {
+      // Different Next.js route bundles can cache the same monthly response separately.
+      const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx'].map((name) => 'market-' + name);
+      assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
+    } else assert.deepEqual(recorded, calls, db + ' provider calls');
   }
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };
   const expectedMail = scenarios.filter((c) => c.kind === 'success' && recipients[c.operation]).map((c) => recipients[c.operation]);

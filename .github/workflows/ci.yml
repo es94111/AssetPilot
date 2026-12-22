@@ -88,7 +88,7 @@ jobs:
         ports:
           - "5432:5432"
         options: >-
-          --health-cmd "pg_isready -U assetpilot"
+          --health-cmd "psql -X -U assetpilot -d assetpilot_go_test -c 'SELECT 1'"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -167,7 +167,7 @@ jobs:
         ports:
           - "5432:5432"
         options: >-
-          --health-cmd "pg_isready -U assetpilot"
+          --health-cmd "psql -X -U assetpilot -d assetpilot_test -c 'SELECT 1'"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -227,7 +227,7 @@ jobs:
         ports:
           - "5432:5432"
         options: >-
-          --health-cmd "pg_isready -U assetpilot"
+          --health-cmd "psql -X -U assetpilot -d assetpilot_e2e -c 'SELECT 1'"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10

@@ -16,6 +16,10 @@ import (
 type Store struct{ Pool *pgxpool.Pool }
 
 func Open(ctx context.Context, rawURL string, maxConns int32) (*Store, error) {
+	return open(ctx, rawURL, maxConns, 5*time.Second)
+}
+
+func open(ctx context.Context, rawURL string, maxConns int32, connectTimeout time.Duration) (*Store, error) {
 	dsn, txPooler, err := NormalizeURL(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("DATABASE_URL 格式錯誤") // 不把連線字串印出來，裡面有密碼
@@ -29,7 +33,7 @@ func Open(ctx context.Context, rawURL string, maxConns int32) (*Store, error) {
 		cfg.MaxConns = maxConns
 	}
 	cfg.MaxConnIdleTime = 10 * time.Second // 讓 Railway 閒置時能休眠
-	cfg.ConnConfig.ConnectTimeout = 5 * time.Second
+	cfg.ConnConfig.ConnectTimeout = connectTimeout
 	if txPooler {
 		// Supabase 的 6543 埠不保留 prepared statement。
 		cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec

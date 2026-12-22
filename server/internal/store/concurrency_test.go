@@ -13,12 +13,31 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/es94111/AssetPilot/server/internal/recurring"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
+const workers = 20
+
 var testDatabase = regexp.MustCompile(`^/[a-zA-Z0-9_]+_(test|e2e)$`)
+
+func TestPoolDeadlines(t *testing.T) {
+	// Opening a pool is lazy. Do not dial the placeholder address.
+	plain, err := store.Open(t.Context(), "postgres://127.0.0.1:1/unused_test", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(plain.Pool.Close)
+	if got := plain.Pool.Config().ConnConfig.ConnectTimeout; got != 5*time.Second {
+		t.Fatalf("application connect timeout = %v, want 5s", got)
+	}
+	s := open(t)
+	if got := s.Pool.Config().ConnConfig.ConnectTimeout; got != 30*time.Second {
+		t.Fatalf("test connect timeout = %v, want 30s", got)
+	}
+}
 
 func open(t *testing.T) *store.Store {
 	t.Helper()
@@ -31,7 +50,7 @@ func open(t *testing.T) *store.Store {
 	q := u.Query()
 	q.Set("search_path", schema)
 	u.RawQuery = q.Encode()
-	s, err := store.Open(t.Context(), u.String(), 20)
+	s, err := store.OpenWithTimeout(t.Context(), u.String(), workers, 30*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,14 +94,31 @@ func together(n int, fn func()) {
 	done.Wait()
 }
 
-// warm 先開好 20 條連線。少了這步，連線會一條一條建立，請求等於在排隊。
+// Hold every connection until the last acquisition returns. A short SELECT
+// alone can finish early and serve multiple workers on the same connection.
 func warm(t *testing.T, s *store.Store) {
 	t.Helper()
-	together(20, func() {
-		if _, err := s.Pool.Exec(t.Context(), "SELECT pg_sleep(0.05)"); err != nil {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	held := make(chan *pgxpool.Conn, workers)
+	together(workers, func() {
+		conn, err := s.Pool.Acquire(ctx)
+		if err != nil {
 			t.Error(err)
+			return
 		}
+		held <- conn
 	})
+	close(held)
+	backends := make(map[uint32]bool)
+	for conn := range held {
+		backends[conn.Conn().PgConn().PID()] = true
+		conn.Release()
+	}
+	if len(backends) != workers || s.Pool.Stat().IdleConns() != workers {
+		t.Fatalf("ready backends = %d, idle connections = %d, want %d", len(backends), s.Pool.Stat().IdleConns(), workers)
+	}
+	t.Logf("ready: %d PostgreSQL backends", len(backends))
 }
 
 func setup(t *testing.T, s *store.Store) {
@@ -101,8 +137,8 @@ func TestRecurringGeneratedOnce(t *testing.T) {
 	setup(t, s)
 	exec(t, s, `INSERT INTO recurring VALUES ('r1','u1','expense',100,'monthly','2026-01-31',NULL,1,0,0)`)
 	warm(t, s)
-	together(20, func() {
-		if _, err := recurring.GenerateOne(context.Background(), s, "r1", "2026-12-22", 1); err != nil {
+	together(workers, func() {
+		if _, err := recurring.GenerateOne(t.Context(), s, "r1", "2026-12-22", 1); err != nil {
 			t.Error(err)
 		}
 	})
@@ -148,7 +184,7 @@ func TestNoOversell(t *testing.T) {
 		exec(t, s, `INSERT INTO stock_transactions VALUES ('b1','u1','buy',1000)`)
 		warm(t, s)
 		var ok atomic.Int32
-		together(20, func() {
+		together(workers, func() {
 			if err := sell(s, lock); err == nil {
 				ok.Add(1)
 			} else if !errors.Is(err, errShort) {

@@ -155,6 +155,701 @@ components:
         type: string
 
   schemas:
+
+    # ── 共用寫入結果 ──
+    OperationOK:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    OperationSuccess:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+    CreatedId:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+    UpdatedResult:
+      type: object
+      required: [ok, updatedAt]
+      properties:
+        ok: { type: boolean }
+        updatedAt: { type: integer }
+    SavedId:
+      type: object
+      required: [ok, id]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
+    ActiveResult:
+      type: object
+      required: [isActive]
+      properties:
+        isActive: { type: boolean }
+    DeletedCount:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: integer }
+
+    # ── 帳本、成員與稽核 ──
+    LedgerParticipant:
+      type: object
+      required: [id, email, displayName, role, joinedAt]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        displayName: { type: [string, "null"] }
+        role: { type: string }
+        joinedAt: { type: integer }
+    LedgerAuditEntry:
+      type: object
+      required: [id, actorUserId, actorEmail, actorRole, action, resourceType, resourceId, result,
+                 ipAddress, userAgent, metadata, createdAt]
+      properties:
+        id: { type: string }
+        actorUserId: { type: [string, "null"] }
+        actorEmail: { type: [string, "null"] }
+        actorRole: { type: [string, "null"] }
+        action: { type: string }
+        resourceType: { type: string }
+        resourceId: { type: [string, "null"] }
+        result: { type: string }
+        ipAddress: { type: [string, "null"] }
+        userAgent: { type: [string, "null"] }
+        metadata: { type: string }
+        createdAt: { type: integer }
+    LedgerInvitation:
+      type: object
+      required: [id, email, role, createdAt, expiresAt]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        role: { type: string }
+        createdAt: { type: integer }
+        expiresAt: { type: integer }
+    LedgerAccess:
+      type: object
+      required: [id, name, isShared, role]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        isShared: { type: boolean }
+        role: { type: string }
+
+    # ── 登入與帳號 ──
+    SessionUser:
+      type: object
+      required: [id, email, displayName, isAdmin, adminRole, isSuperAdmin, themeMode, hasPassword,
+                 googleLinked, appleLinked, avatarUrl]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        displayName: { type: [string, "null"] }
+        isAdmin: { type: boolean }
+        adminRole: { type: string }
+        isSuperAdmin: { type: boolean }
+        themeMode: { type: string }
+        hasPassword: { type: boolean }
+        googleLinked: { type: boolean }
+        appleLinked: { type: boolean }
+        avatarUrl: { type: string }
+        defaultCurrency: { type: string }
+    LoginAudit:
+      type: object
+      required: [id, loginAt, ipAddress, loginMethod, isAdminLogin]
+      properties:
+        id: { type: string }
+        loginAt: { type: integer }
+        ipAddress: { type: string }
+        loginMethod: { type: string }
+        isAdminLogin: { type: boolean }
+    LoginResult:
+      type: object
+      required: [user, currentLogin]
+      properties:
+        user: { $ref: '#/components/schemas/SessionUser' }
+        currentLogin: { $ref: '#/components/schemas/LoginAudit' }
+    RecoveryStatus:
+      type: object
+      additionalProperties: false
+      required: [generated, remaining, total, createdAt]
+      properties:
+        generated: { type: boolean }
+        remaining: { type: integer }
+        total: { type: integer }
+        createdAt: { type: [integer, "null"] }
+    RecoveryUser:
+      type: object
+      required: [id, name, displayName]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        displayName: { type: string }
+
+    # ── 版本紀錄 ──
+    ChangelogRelease:
+      type: object
+      required: [version]
+      properties:
+        version: { type: string }
+        date: { type: string }
+        title: { type: string }
+        type: { type: string }
+        changes: { type: array, items: { $ref: '#/components/schemas/ChangelogChange' } }
+    ChangelogChange:
+      type: object
+      required: [tag, text]
+      properties:
+        tag: { type: string }
+        text: { type: string }
+
+    # ── 帳戶、分類與交易 ──
+    CategorySummary:
+      type: object
+      required: [id, name, type, color, isDefault, sortOrder, parentId]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        color: { type: string }
+        isDefault: { type: boolean }
+        sortOrder: { type: integer }
+        parentId: { type: string }
+    RateSettings:
+      type: object
+      required: [autoUpdate, lastSyncedAt]
+      properties:
+        autoUpdate: { type: boolean }
+        lastSyncedAt: { type: integer }
+        sharedLedger: { type: boolean }
+    RateList:
+      type: object
+      required: [rates, settings]
+      properties:
+        rates: { type: array, items: { $ref: '#/components/schemas/ExchangeRateItem' } }
+        settings: { $ref: '#/components/schemas/RateSettings' }
+    AccountSummary:
+      type: object
+      required: [id, name, category, icon, initialBalance, currency, balance, twdAccumulated,
+                 linkedBankId, overseasFeeRate, statementClosingDay, cycleSpending, cycleStart, cycleEnd,
+                 lastCycleStart, lastCycleEnd, lastCycleSpending, lastCyclePayment, excludeFromTotal,
+                 isActive, updatedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        icon: { type: string }
+        initialBalance: { type: number }
+        currency: { type: string }
+        balance: { type: number }
+        twdAccumulated: { type: number }
+        linkedBankId: { type: [string, "null"] }
+        overseasFeeRate: { type: [number, "null"] }
+        statementClosingDay: { type: [integer, "null"] }
+        cycleSpending: { type: [number, "null"] }
+        cycleStart: { type: [string, "null"] }
+        cycleEnd: { type: [string, "null"] }
+        lastCycleStart: { type: [string, "null"] }
+        lastCycleEnd: { type: [string, "null"] }
+        lastCycleSpending: { type: [number, "null"] }
+        lastCyclePayment: { type: [number, "null"] }
+        excludeFromTotal: { type: boolean }
+        isActive: { type: boolean }
+        updatedAt: { type: integer }
+    TransactionTag:
+      type: object
+      required: [id, name, color, isActive]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        color: { type: string }
+        isActive: { type: boolean }
+    TransactionSummary:
+      type: object
+      required: [id, accountId, toAccountId, type, amount, currency, originalAmount, fxRate, fxFee,
+                 twdAmount, date, categoryId, note, excludeFromStats, isFxFee, linkedId,
+                 sourceRecurringId, sourceRecurringName, scheduledDate, tags, attachmentCount,
+                 firstAttachmentId, createdAt, updatedAt, aiCreated, noteAiModified, repaymentSummaryId]
+      properties:
+        id: { type: string }
+        accountId: { type: [string, "null"] }
+        toAccountId: { type: [string, "null"] }
+        type: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        originalAmount: { type: number }
+        fxRate: { type: string }
+        fxFee: { type: number }
+        twdAmount: { type: number }
+        date: { type: string }
+        categoryId: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        excludeFromStats: { type: boolean }
+        isFxFee: { type: boolean }
+        linkedId: { type: string }
+        sourceRecurringId: { type: [string, "null"] }
+        sourceRecurringName: { type: [string, "null"] }
+        scheduledDate: { type: [string, "null"] }
+        tags: { type: array, items: { $ref: '#/components/schemas/TransactionTag' } }
+        attachmentCount: { type: integer }
+        firstAttachmentId: { type: [string, "null"] }
+        createdAt: { type: [integer, string, "null"] }
+        updatedAt: { type: [integer, string, "null"] }
+        aiCreated: { type: boolean }
+        noteAiModified: { type: boolean }
+        repaymentSummaryId: { type: string }
+        reportCategoryAmount: { type: number }
+    ImportProblem:
+      type: object
+      required: [row, reason]
+      properties:
+        row: { type: integer }
+        reason: { type: string }
+    ImportWarning:
+      type: object
+      required: [row, reason, type]
+      properties:
+        row: { type: integer }
+        reason: { type: string }
+        type: { type: string }
+    ImportCreated:
+      type: object
+      required: [accounts, categories]
+      properties:
+        accounts: { type: array, items: { type: string } }
+        categories: { type: array, items: { type: string } }
+
+    # ── 預算、目標與還款計畫 ──
+    BudgetSummary:
+      type: object
+      required: [id, categoryId, yearMonth, amount, used, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        categoryId: { type: [string, "null"] }
+        yearMonth: { type: string }
+        amount: { type: number }
+        used: { type: number }
+        createdAt: { type: [integer, string, "null"] }
+        updatedAt: { type: [integer, string, "null"] }
+    SavingsGoalView:
+      type: object
+      required: [id, name, accountId, categoryId, startDate, targetDate, targetAmount, contributedAmount,
+                 remainingAmount, progressPercent, expectedAmount, shortfallAmount, behind, achieved,
+                 overdue, daysRemaining, requiredDailyAmount, projectedCompletionDate, createdAt,
+                 updatedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        accountId: { type: [string, "null"] }
+        categoryId: { type: [string, "null"] }
+        startDate: { type: string }
+        targetDate: { type: string }
+        targetAmount: { type: number }
+        contributedAmount: { type: number }
+        remainingAmount: { type: number }
+        progressPercent: { type: number }
+        expectedAmount: { type: number }
+        shortfallAmount: { type: number }
+        behind: { type: boolean }
+        achieved: { type: boolean }
+        overdue: { type: boolean }
+        daysRemaining: { type: integer }
+        requiredDailyAmount: { type: number }
+        projectedCompletionDate: { type: [string, "null"] }
+        createdAt: { type: integer }
+        updatedAt: { type: integer }
+    RepaymentPlanView:
+      type: object
+      required: [id, name, accountId, startDate, principal, annualRatePercent, periods, monthlyPayment,
+                 totalPayment, totalInterest, scheduleValid, scheduleError, elapsedPeriods,
+                 remainingPeriods, elapsedPrincipal, remainingBalance, elapsedInterest, remainingInterest,
+                 nextDueDate, nextPaymentAmount, finalDueDate, scheduleComplete, progressPercent,
+                 createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        accountId: { type: [string, "null"] }
+        startDate: { type: string }
+        principal: { type: number }
+        annualRatePercent: { type: number }
+        periods: { type: integer }
+        monthlyPayment: { type: number }
+        totalPayment: { type: number }
+        totalInterest: { type: number }
+        scheduleValid: { type: boolean }
+        scheduleError: { type: [string, "null"] }
+        elapsedPeriods: { type: integer }
+        remainingPeriods: { type: integer }
+        elapsedPrincipal: { type: number }
+        remainingBalance: { type: number }
+        elapsedInterest: { type: number }
+        remainingInterest: { type: number }
+        nextDueDate: { type: [string, "null"] }
+        nextPaymentAmount: { type: number }
+        finalDueDate: { type: string }
+        scheduleComplete: { type: boolean }
+        progressPercent: { type: number }
+        createdAt: { type: integer }
+        updatedAt: { type: integer }
+    AmortizationPayment:
+      type: object
+      required: [period, payment, principal, interest, remainingBalance]
+      properties:
+        period: { type: integer }
+        payment: { type: number }
+        principal: { type: number }
+        interest: { type: number }
+        remainingBalance: { type: number }
+    AmortizationSchedule:
+      type: object
+      required: [principal, periods, annualRatePercent, monthlyPayment, totalPayment, totalInterest,
+                 payments]
+      properties:
+        principal: { type: number }
+        periods: { type: integer }
+        annualRatePercent: { type: number }
+        monthlyPayment: { type: number }
+        totalPayment: { type: number }
+        totalInterest: { type: number }
+        payments: { type: array, items: { $ref: '#/components/schemas/AmortizationPayment' } }
+    RepaymentPlanDetail:
+      allOf:
+        - $ref: '#/components/schemas/RepaymentPlanView'
+        - type: object
+          required: [schedule]
+          properties:
+            schedule: { $ref: '#/components/schemas/AmortizationSchedule' }
+    PlanWriteReceipt:
+      type: object
+      required: [ok, id, updatedAt]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
+        updatedAt: { type: integer }
+    RecurringSummary:
+      type: object
+      required: [id, type, amount, categoryId, accountId, frequency, startDate, note, isActive,
+                 lastGenerated, currency, fxRate, fxFee, excludeFromStats, includeInStats, needsAttention,
+                 nextDate, updatedAt]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        amount: { type: number }
+        categoryId: { type: [string, "null"] }
+        accountId: { type: [string, "null"] }
+        frequency: { type: string }
+        startDate: { type: string }
+        note: { type: string }
+        isActive: { type: boolean }
+        lastGenerated: { type: [string, "null"] }
+        currency: { type: string }
+        fxRate: { type: string }
+        fxFee: { type: number }
+        excludeFromStats: { type: boolean }
+        includeInStats: { type: boolean }
+        needsAttention: { type: boolean }
+        nextDate: { type: [string, "null"] }
+        updatedAt: { type: [integer, string, "null"] }
+
+    # ── 報表及儀表板 ──
+    CategoryBreakdownItem:
+      type: object
+      required: [categoryId, name, color, parentId, parentName, parentColor, total, isOtherGroup]
+      properties:
+        categoryId: { type: [string, "null"] }
+        name: { type: string }
+        color: { type: string }
+        parentId: { type: [string, "null"] }
+        parentName: { type: [string, "null"] }
+        parentColor: { type: [string, "null"] }
+        total: { type: number }
+        isOtherGroup: { type: boolean }
+    DashboardStatus:
+      type: object
+      required: [generatedAt, unpricedHoldingCount]
+      properties:
+        generatedAt: { type: integer }
+        unpricedHoldingCount: { type: integer }
+    DashboardAttention:
+      type: object
+      required: [recurringNeedsAttentionCount, uncategorizedAmount, uncategorizedTransactionCount]
+      properties:
+        recurringNeedsAttentionCount: { type: integer }
+        uncategorizedAmount: { type: number }
+        uncategorizedTransactionCount: { type: integer }
+    DashboardRecent:
+      type: object
+      required: [id, user_id, type, amount, date]
+      properties:
+        id: { type: string }
+        user_id: { type: string }
+        type: { type: string }
+        amount: { type: number }
+        date: { type: string }
+        currency: { type: [string, "null"] }
+        category_id: { type: [string, "null"] }
+        account_id: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        created_at: { type: [integer, string, "null"] }
+        updated_at: { type: [integer, string, "null"] }
+    DashboardGoalReminder:
+      type: object
+      required: [id, name, progressPercent, shortfallAmount, daysRemaining, targetDate, overdue]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        progressPercent: { type: number }
+        shortfallAmount: { type: number }
+        daysRemaining: { type: integer }
+        targetDate: { type: string }
+        overdue: { type: boolean }
+    DashboardPreferences:
+      type: object
+      required: [layout, updatedAt]
+      properties:
+        layout: { $ref: '#/components/schemas/DashboardLayout' }
+        updatedAt: { type: integer }
+    DashboardLayout:
+      type: object
+      required: [version, hiddenModules, moduleOrder]
+      properties:
+        version: { type: integer }
+        hiddenModules: { type: array, items: { type: string } }
+        moduleOrder: { type: array, items: { type: string } }
+    DashboardCashOutlook:
+      type: object
+      required: [available, unavailableReason, today, windowStart, windowEnd, windowDays, startingBalance,
+                 scheduledIncome, scheduledExpense, projectedClosingBalance, lowestProjectedBalance,
+                 lowestBalanceDate, firstShortfallDate, firstShortfallBalance, activeScheduleCount,
+                 includedScheduleCount, uncoveredScheduleCount, occurrenceCount, upcomingEvents]
+      properties:
+        available: { type: boolean }
+        unavailableReason: { type: [string, "null"] }
+        today: { type: string }
+        windowStart: { type: [string, "null"] }
+        windowEnd: { type: [string, "null"] }
+        windowDays: { type: integer }
+        startingBalance: { type: number }
+        scheduledIncome: { type: number }
+        scheduledExpense: { type: number }
+        projectedClosingBalance: { type: number }
+        lowestProjectedBalance: { type: number }
+        lowestBalanceDate: { type: [string, "null"] }
+        firstShortfallDate: { type: [string, "null"] }
+        firstShortfallBalance: { type: [number, "null"] }
+        activeScheduleCount: { type: integer }
+        includedScheduleCount: { type: integer }
+        uncoveredScheduleCount: { type: integer }
+        occurrenceCount: { type: integer }
+        upcomingEvents: { type: array, items: { type: object } }
+    DashboardComparison:
+      type: object
+      required: [available, currentTransactionCount, previousTransactionCount, window, current, previous,
+                 delta, drivers]
+      properties:
+        available: { type: boolean }
+        currentTransactionCount: { type: integer }
+        previousTransactionCount: { type: integer }
+        window: { type: [object, "null"] }
+        current: { $ref: '#/components/schemas/DashboardTotals' }
+        previous: { type: [object, "null"] }
+        delta: { type: [object, "null"] }
+        drivers: { type: array, items: { type: object } }
+    DashboardTotals:
+      type: object
+      required: [income, expense, net]
+      properties:
+        income: { type: number }
+        expense: { type: number }
+        net: { type: number }
+    PortfolioHealth:
+      type: object
+      required: [available, unavailableReason, currency, marketValue, totalCost, unrealizedGrossPL,
+                 costReturnRate, pricedHoldingCount, holdingCount, largestHolding]
+      properties:
+        available: { type: boolean }
+        unavailableReason: { type: [string, "null"] }
+        currency: { type: [string, "null"] }
+        marketValue: { type: number }
+        totalCost: { type: number }
+        unrealizedGrossPL: { type: number }
+        costReturnRate: { type: [number, "null"] }
+        pricedHoldingCount: { type: integer }
+        holdingCount: { type: integer }
+        largestHolding: { type: [object, "null"] }
+
+    # ── 投資 ──
+    StockSearchItem:
+      type: object
+      required: [symbol, name, closingPrice]
+      properties:
+        symbol: { type: string }
+        name: { type: string }
+        closingPrice: { type: number }
+    StockQuote:
+      type: object
+      required: [found, symbol, name, closingPrice]
+      properties:
+        found: { type: boolean, const: true }
+        symbol: { type: string }
+        name: { type: string }
+        closingPrice: { type: number }
+        openingPrice: { type: number }
+        highestPrice: { type: number }
+        lowestPrice: { type: number }
+        change: { type: number }
+        volume: { type: number }
+        isRealtime: { type: boolean }
+        priceType: { type: string }
+        dataDate: { type: string }
+        dataTime: { type: string }
+    StockHolding:
+      type: object
+      required: [id, symbol, name, market, currency, fxRateToTwd, totalShares, avgCost, totalCost,
+                 totalCostTwd, marketValue, marketValueTwd, estimatedProfit, estimatedProfitTwd,
+                 totalDividend, totalDividendTwd, dividendMonths, currentPrice, delisted, updatedAt,
+                 priceSource]
+      properties:
+        id: { type: string }
+        symbol: { type: string }
+        name: { type: string }
+        market: { type: string }
+        currency: { type: string }
+        fxRateToTwd: { type: number }
+        totalShares: { type: number }
+        avgCost: { type: number }
+        totalCost: { type: number }
+        totalCostTwd: { type: number }
+        marketValue: { type: number }
+        marketValueTwd: { type: number }
+        estimatedProfit: { type: number }
+        estimatedProfitTwd: { type: number }
+        totalDividend: { type: number }
+        totalDividendTwd: { type: number }
+        dividendMonths: { type: array, items: { type: integer } }
+        currentPrice: { type: [number, "null"] }
+        delisted: { type: boolean }
+        updatedAt: { type: [integer, string, "null"] }
+        priceSource: { type: [string, "null"] }
+    PortfolioSummary:
+      type: object
+      required: [totalCost, totalDividendTwd, totalMarketValue, totalPL, totalReturnRate]
+      properties:
+        totalCost: { type: number }
+        totalDividendTwd: { type: number }
+        totalMarketValue: { type: number }
+        totalPL: { type: number }
+        totalReturnRate: { type: [number, "null"] }
+    StockTransactionRow:
+      type: object
+      required: [id, stock_id, type, shares, price, date, fee, tax, symbol, stock_name, market, currency]
+      properties:
+        id: { type: string }
+        stock_id: { type: string }
+        type: { type: string }
+        shares: { type: number }
+        price: { type: number }
+        date: { type: string }
+        fee: { type: [number, "null"] }
+        tax: { type: [number, "null"] }
+        symbol: { type: [string, "null"] }
+        stock_name: { type: [string, "null"] }
+        market: { type: [string, "null"] }
+        currency: { type: [string, "null"] }
+    StockDividendRow:
+      type: object
+      required: [id, stock_id, amount, shares, date, symbol, stock_name, market, currency]
+      properties:
+        id: { type: string }
+        stock_id: { type: string }
+        amount: { type: number }
+        shares: { type: [number, "null"] }
+        date: { type: string }
+        symbol: { type: [string, "null"] }
+        stock_name: { type: [string, "null"] }
+        market: { type: [string, "null"] }
+        currency: { type: [string, "null"] }
+    StockTransactionPage:
+      type: object
+      required: [data, page, total, totalPages]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/StockTransactionRow' } }
+        page: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+    StockDividendPage:
+      type: object
+      required: [data, page, total, totalPages]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/StockDividendRow' } }
+        page: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+    StockRealization:
+      type: object
+      required: [id, date, stockId, symbol, name, currency, market, shares, sellPrice, fee, tax,
+                 sellRevenue, costPerShare, totalCost, realizedPL, returnRate, realizedPLTwd]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        stockId: { type: string }
+        symbol: { type: string }
+        name: { type: string }
+        currency: { type: string }
+        market: { type: string }
+        shares: { type: number }
+        sellPrice: { type: number }
+        fee: { type: number }
+        tax: { type: number }
+        sellRevenue: { type: number }
+        costPerShare: { type: number }
+        totalCost: { type: number }
+        realizedPL: { type: number }
+        returnRate: { type: number }
+        realizedPLTwd: { type: number }
+    StockSettings:
+      type: object
+      required: [feeDiscount, feeMinLot, feeMinOdd, feeRate, sellTaxMin, sellTaxRateEtf, sellTaxRateStock,
+                 sellTaxRateWarrant]
+      properties:
+        feeDiscount: { type: number }
+        feeMinLot: { type: number }
+        feeMinOdd: { type: number }
+        feeRate: { type: number }
+        sellTaxMin: { type: number }
+        sellTaxRateEtf: { type: number }
+        sellTaxRateStock: { type: number }
+        sellTaxRateWarrant: { type: number }
+    StockRecurringSummary:
+      type: object
+      required: [id, stockId, accountId, market, currency, stockName, amount, frequency, startDate,
+                 isActive, lastGenerated]
+      properties:
+        id: { type: string }
+        stockId: { type: string }
+        accountId: { type: [string, "null"] }
+        market: { type: string }
+        currency: { type: string }
+        stockName: { type: [string, "null"] }
+        amount: { type: number }
+        frequency: { type: string }
+        startDate: { type: [string, "null"] }
+        isActive: { type: boolean }
+        lastGenerated: { type: [string, "null"] }
+    StockImportResult:
+      type: object
+      required: [imported, skipped, errors, warnings]
+      properties:
+        imported: { type: integer }
+        skipped: { type: integer }
+        errors: { type: array, items: { $ref: '#/components/schemas/ImportProblem' } }
+        warnings: { type: array, items: { $ref: '#/components/schemas/ImportWarning' } }
+
+    # ── 發票 ──
     InvoiceSummary:
       type: object
       required: [id, invoiceNumber, issueDate, invoiceTotal, currency, bindingStatus, allocationMethod]
@@ -1621,7 +2316,19 @@ paths:
               properties:
                 name: { type: string, minLength: 1, maxLength: 80 }
       responses:
-        "201": { description: 已建立帳本，建立者為 owner }
+        "201":
+          description: 已建立帳本，建立者為 owner
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, isShared, role, memberCount]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  isShared: { type: boolean }
+                  role: { type: string }
+                  memberCount: { type: integer }
         "400": { description: 帳本名稱無效 }
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -1634,7 +2341,16 @@ paths:
       tags: [Ledgers]
       summary: 成員可讀取此帳本成員與角色
       responses:
-        "200": { description: 帳本資訊與成員清單 }
+        "200":
+          description: 帳本資訊與成員清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ledger, members]
+                properties:
+                  ledger: { $ref: '#/components/schemas/LedgerAccess' }
+                  members: { type: array, items: { $ref: '#/components/schemas/LedgerParticipant' } }
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404": { description: 找不到帳本或非成員 }
@@ -1653,7 +2369,18 @@ paths:
                 email: { type: string, format: email }
                 role: { type: string, enum: [editor, viewer] }
       responses:
-        "201": { description: 已寄送 7 天有效的單次邀請，不回傳原始 token }
+        "201":
+          description: 已寄送 7 天有效的單次邀請，不回傳原始 token
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, email, role]
+                properties:
+                  id: { type: string }
+                  email: { type: string }
+                  role: { type: string }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1671,7 +2398,12 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/LedgerMemberRole" }
       responses:
-        "200": { description: 已更新角色 }
+        "200":
+          description: 已更新角色
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1688,7 +2420,12 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/LedgerMemberTarget" }
       responses:
-        "200": { description: 已移除，新請求立即失去存取權 }
+        "200":
+          description: 已移除，新請求立即失去存取權
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1704,7 +2441,13 @@ paths:
       tags: [Ledgers]
       summary: owner 列出尚未接受且未到期的邀請（不含 token 雜湊）
       responses:
-        "200": { description: 待處理邀請清單 }
+        "200":
+          description: 待處理邀請清單
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LedgerInvitation' }
         '401':
           $ref: '#/components/responses/Unauthorized'
         "403": { description: 非 owner }
@@ -1724,7 +2467,12 @@ paths:
               properties:
                 invitationId: { type: string }
       responses:
-        "200": { description: 已撤銷 }
+        "200":
+          description: 已撤銷
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1748,7 +2496,17 @@ paths:
               properties:
                 token: { type: string, pattern: "^[a-fA-F0-9]{64}$" }
       responses:
-        "200": { description: 已加入帳本，回傳 ledgerId 與角色 }
+        "200":
+          description: 已加入帳本，回傳 ledgerId 與角色
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ledgerId, role, accepted]
+                properties:
+                  ledgerId: { type: string }
+                  role: { type: string }
+                  accepted: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
         "403": { description: 登入信箱不是受邀信箱 }
@@ -1768,7 +2526,16 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/LedgerMemberTarget" }
       responses:
-        "200": { description: 已原子移交擁有權，財務列的歸屬不變 }
+        "200":
+          description: 已原子移交擁有權，財務列的歸屬不變
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, newOwnerId]
+                properties:
+                  ok: { type: boolean }
+                  newOwnerId: { type: string }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1784,7 +2551,12 @@ paths:
       tags: [Ledgers]
       summary: editor 或 viewer 離開帳本，資料仍屬帳本
       responses:
-        "200": { description: 已離開 }
+        "200":
+          description: 已離開
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -1803,7 +2575,13 @@ paths:
           name: limit
           schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
       responses:
-        "200": { description: 最新稽核清單 }
+        "200":
+          description: 最新稽核清單
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LedgerAuditEntry' }
         '401':
           $ref: '#/components/responses/Unauthorized'
         "403": { description: 非 owner }
@@ -1820,6 +2598,25 @@ paths:
       responses:
         "200":
           description: 設定物件
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [googleClientId, googleCodeFlow, turnstileSiteKey, turnstileEnabled,
+                           turnstileVerificationEnabled, appleClientId, appleEnabled, registrationEnabled,
+                           oauthRegistrationEnabled, publicRegistration, allowlistEnabled]
+                properties:
+                  googleClientId: { type: [string, "null"] }
+                  googleCodeFlow: { type: boolean }
+                  turnstileSiteKey: { type: [string, "null"] }
+                  turnstileEnabled: { type: boolean }
+                  turnstileVerificationEnabled: { type: boolean }
+                  appleClientId: { type: [string, "null"] }
+                  appleEnabled: { type: boolean }
+                  registrationEnabled: { type: boolean }
+                  oauthRegistrationEnabled: { type: boolean }
+                  publicRegistration: { type: boolean }
+                  allowlistEnabled: { type: boolean }
 
   /api/sentry-config:
     get:
@@ -1830,6 +2627,15 @@ paths:
       responses:
         "200":
           description: Sentry 瀏覽器設定物件
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dsn, environment, tracesSampleRate]
+                properties:
+                  dsn: { type: [string, "null"] }
+                  environment: { type: string }
+                  tracesSampleRate: { type: number }
 
   /api/changelog:
     get:
@@ -1839,6 +2645,18 @@ paths:
       responses:
         "200":
           description: 版本更新紀錄 JSON
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currentVersion, releases]
+                properties:
+                  currentVersion: { type: string }
+                  releases: { type: array, items: { $ref: '#/components/schemas/ChangelogRelease' } }
+                  localCurrentVersion: { type: string }
+                  latestVersion: { type: string }
+                  updateAvailable: { type: boolean }
+                  availableReleases: { type: array, items: { $ref: '#/components/schemas/ChangelogRelease' } }
         "401":
           description: 未登入
 
@@ -1852,6 +2670,10 @@ paths:
       responses:
         "200":
           description: 登出成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
 
   /api/auth/me:
     get:
@@ -1861,6 +2683,13 @@ paths:
       responses:
         "200":
           description: 使用者資訊
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
         "401":
           description: 未認證
 
@@ -1873,6 +2702,14 @@ paths:
       responses:
         "200":
           description: State token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, bindingToken]
+                properties:
+                  state: { type: string }
+                  bindingToken: { type: string }
 
   /api/auth/google:
     post:
@@ -1895,6 +2732,10 @@ paths:
       responses:
         "200":
           description: SSO 登入成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
         '400':
           $ref: '#/components/responses/ValidationError'
         "401":
@@ -1942,6 +2783,10 @@ paths:
       responses:
         "200":
           description: 登入成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
         "400":
           description: Challenge 過期或缺少資料
         "401":
@@ -2005,6 +2850,14 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, themeMode]
+                properties:
+                  success: { type: boolean }
+                  themeMode: { type: string }
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -2025,6 +2878,14 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, displayName]
+                properties:
+                  success: { type: boolean }
+                  displayName: { type: string }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2048,6 +2909,15 @@ paths:
       responses:
         "200":
           description: 綁定成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, avatarUrl]
+                properties:
+                  success: { type: boolean }
+                  googleEmail: { type: string }
+                  avatarUrl: { type: string }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2061,6 +2931,10 @@ paths:
       responses:
         "200":
           description: 解除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationSuccess'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2085,6 +2959,10 @@ paths:
       responses:
         "200":
           description: 帳號已刪除
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationSuccess'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2098,6 +2976,14 @@ paths:
       responses:
         "200":
           description: 回傳 challenge 與 key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, challenge]
+                properties:
+                  key: { type: string }
+                  challenge: { type: string }
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -2151,6 +3037,14 @@ paths:
       responses:
         "200":
           description: 註冊成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, id]
+                properties:
+                  success: { type: boolean }
+                  id: { type: string }
         "400":
           description: Challenge 過期或驗證失敗
         '401':
@@ -2164,6 +3058,10 @@ paths:
       responses:
         "200":
           description: 是否已產生與剩餘可用數量
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryStatus'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -2184,6 +3082,17 @@ paths:
       responses:
         "200":
           description: 回傳 codes（僅此一次）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [codes, generated, remaining, total, createdAt]
+                properties:
+                  codes: { type: array, items: { type: string } }
+                  generated: { type: boolean }
+                  remaining: { type: integer }
+                  total: { type: integer }
+                  createdAt: { type: [integer, "null"] }
         '401':
           $ref: '#/components/responses/Unauthorized'
         "403":
@@ -2209,6 +3118,14 @@ paths:
       responses:
         "200":
           description: 設定 httpOnly recoveryToken Cookie（10 分鐘）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, expiresInSeconds]
+                properties:
+                  success: { type: boolean }
+                  expiresInSeconds: { type: integer }
         "401":
           description: 帳號或復原碼不正確（不洩漏帳號是否存在）
         "429":
@@ -2222,6 +3139,15 @@ paths:
       responses:
         "200":
           description: key、challenge 與 user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, challenge, user]
+                properties:
+                  key: { type: string }
+                  challenge: { type: string }
+                  user: { $ref: '#/components/schemas/RecoveryUser' }
         "401":
           description: 復原工作階段無效或過期
 
@@ -2249,6 +3175,15 @@ paths:
       responses:
         "200":
           description: 完成並登入
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, currentLogin, removedPasskeys]
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+                  currentLogin: { $ref: '#/components/schemas/LoginAudit' }
+                  removedPasskeys: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2270,6 +3205,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationSuccess'
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
@@ -2297,6 +3236,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationSuccess'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2339,6 +3282,13 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: { type: boolean }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2352,6 +3302,11 @@ paths:
       responses:
         "200":
           description: 分類陣列
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CategorySummary' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2369,6 +3324,10 @@ paths:
       responses:
         "200":
           description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedId'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2405,6 +3364,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2426,6 +3389,14 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, deletedIds]
+                properties:
+                  ok: { type: boolean }
+                  deletedIds: { type: array, items: { type: string } }
 
   # ── 匯率 ──────────────────────────────
         '401':
@@ -2471,6 +3442,10 @@ paths:
       responses:
         "200":
           description: 匯率清單與設定
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateList'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2494,6 +3469,10 @@ paths:
       responses:
         "200":
           description: 儲存成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateList'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2519,6 +3498,14 @@ paths:
       responses:
         "200":
           description: 設定已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, settings]
+                properties:
+                  success: { type: boolean }
+                  settings: { $ref: '#/components/schemas/RateSettings' }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2543,6 +3530,16 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rates, settings, updatedAt, message]
+                properties:
+                  rates: { type: array, items: { $ref: '#/components/schemas/ExchangeRateItem' } }
+                  settings: { $ref: '#/components/schemas/RateSettings' }
+                  updatedAt: { type: integer }
+                  message: { type: string }
 
   # ── 帳戶管理 ──────────────────────────
         '400':
@@ -2559,6 +3556,11 @@ paths:
       responses:
         "200":
           description: 帳戶陣列
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AccountSummary' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2637,6 +3639,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatedResult'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2656,6 +3662,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2946,6 +3956,19 @@ paths:
             使用支出報表分類明細時，另回傳 reportCategoryAmount，代表該筆交易在所選分類計入的金額。
             指定 includeLinkedInvoice=1 時，每筆帶有 linkedInvoice（id、invoiceNumber、sellerName）。
             摘要限本人個人帳本的已綁定支出，其他交易的 linkedInvoice 為 null。
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, items, page, pageSize, total, totalPages, sort]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TransactionSummary' } }
+                  items: { type: array, items: { $ref: '#/components/schemas/TransactionSummary' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  total: { type: integer }
+                  totalPages: { type: integer }
+                  sort: { type: string }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3024,6 +4047,15 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, fxFee, updatedAt]
+                properties:
+                  ok: { type: boolean }
+                  fxFee: { type: number }
+                  updatedAt: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3043,6 +4075,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3224,6 +4260,14 @@ paths:
       responses:
         "200":
           description: 已還原（交易與其連動對象皆已移除）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, removedIds]
+                properties:
+                  ok: { type: boolean }
+                  removedIds: { type: array, items: { type: string } }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3247,6 +4291,17 @@ paths:
       responses:
         "200":
           description: 預覽內容
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, restorable, preAiNote, currentNote, updatedAt]
+                properties:
+                  ok: { type: boolean }
+                  restorable: { type: boolean }
+                  preAiNote: { type: [string, "null"] }
+                  currentNote: { type: string }
+                  updatedAt: { type: integer }
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
@@ -3274,6 +4329,15 @@ paths:
       responses:
         "200":
           description: 已還原
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, note, updatedAt]
+                properties:
+                  ok: { type: boolean }
+                  note: { type: string }
+                  updatedAt: { type: integer }
         "400":
           description: 缺少或格式錯誤的 expectedUpdatedAt
         '401':
@@ -3395,6 +4459,15 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [affectedIds, affectedCount, deleted]
+                properties:
+                  affectedIds: { type: array, items: { type: string } }
+                  affectedCount: { type: integer }
+                  deleted: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3431,6 +4504,16 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [affectedIds, affectedCount, updated, updatedAt]
+                properties:
+                  affectedIds: { type: array, items: { type: string } }
+                  affectedCount: { type: integer }
+                  updated: { type: integer }
+                  updatedAt: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3471,6 +4554,18 @@ paths:
       responses:
         "200":
           description: 匯入成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imported, skipped, errors, warnings, created, unknownColumns]
+                properties:
+                  imported: { type: integer }
+                  skipped: { type: integer }
+                  errors: { type: array, items: { $ref: '#/components/schemas/ImportProblem' } }
+                  warnings: { type: array, items: { $ref: '#/components/schemas/ImportWarning' } }
+                  created: { $ref: '#/components/schemas/ImportCreated' }
+                  unknownColumns: { type: array, items: { type: string } }
 
   # ── 預算 ──────────────────────────────
         '400':
@@ -3492,6 +4587,11 @@ paths:
       responses:
         "200":
           description: 預算清單
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BudgetSummary' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3509,6 +4609,10 @@ paths:
       responses:
         "200":
           description: 儲存成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3530,6 +4634,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
 
   # ── 目標儲蓄與還款計畫（issue #260）──────────
         '401':
@@ -3634,6 +4742,11 @@ paths:
       responses:
         "200":
           description: 儲蓄目標陣列
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SavingsGoalView' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3651,6 +4764,12 @@ paths:
       responses:
         "201":
           description: 建立成功，回傳含進度的目標
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SavingsGoalView'
+                  - $ref: '#/components/schemas/SavedId'
         "400":
           description: 驗證失敗
         '401':
@@ -3672,6 +4791,10 @@ paths:
       responses:
         "200":
           description: 目標詳細資料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsGoalView'
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
@@ -3695,6 +4818,12 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SavingsGoalView'
+                  - $ref: '#/components/schemas/SavedId'
         "400":
           description: 驗證失敗
         '401':
@@ -3716,6 +4845,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3731,6 +4864,11 @@ paths:
       responses:
         "200":
           description: 還款計畫陣列
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RepaymentPlanView' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3748,6 +4886,15 @@ paths:
       responses:
         "201":
           description: 建立成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id, createdAt]
+                properties:
+                  ok: { type: boolean }
+                  id: { type: string }
+                  createdAt: { type: integer }
         "400":
           description: 驗證失敗
         '401':
@@ -3769,6 +4916,10 @@ paths:
       responses:
         "200":
           description: 還款計畫與攤還表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepaymentPlanDetail'
         '401':
           $ref: '#/components/responses/Unauthorized'
         "404":
@@ -3792,6 +4943,12 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/RepaymentPlanDetail'
+                  - $ref: '#/components/schemas/PlanWriteReceipt'
         "400":
           description: 驗證失敗
         '401':
@@ -3813,6 +4970,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3829,6 +4990,11 @@ paths:
       responses:
         "200":
           description: 固定收支陣列
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RecurringSummary' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3846,6 +5012,10 @@ paths:
       responses:
         "200":
           description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedId'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3894,6 +5064,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3913,6 +5087,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3932,6 +5110,10 @@ paths:
       responses:
         "200":
           description: 狀態已切換
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveResult'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3947,6 +5129,13 @@ paths:
       responses:
         "200":
           description: 執行結果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generated]
+                properties:
+                  generated: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4031,6 +5220,13 @@ paths:
       responses:
         "200":
           description: 已記錄忽略
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [dismissed]
+                properties:
+                  dismissed: { type: boolean }
 
   # ── 儀表板 / 報表 ─────────────────────
         '400':
@@ -4047,6 +5243,31 @@ paths:
       responses:
         "200":
           description: 儀表板統計資料
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [yearMonth, income, expense, net, bankBalance, stockMarketValue, todayExpense, recent,
+                           catBreakdown, incomeCatBreakdown, goalReminders, preferences, dataStatus, attention,
+                           cashOutlook, comparison, portfolioHealth]
+                properties:
+                  yearMonth: { type: string }
+                  income: { type: number }
+                  expense: { type: number }
+                  net: { type: number }
+                  bankBalance: { type: number }
+                  stockMarketValue: { type: number }
+                  todayExpense: { type: number }
+                  recent: { type: array, items: { $ref: '#/components/schemas/DashboardRecent' } }
+                  catBreakdown: { type: array, items: { $ref: '#/components/schemas/CategoryBreakdownItem' } }
+                  incomeCatBreakdown: { type: array, items: { $ref: '#/components/schemas/CategoryBreakdownItem' } }
+                  goalReminders: { type: array, items: { $ref: '#/components/schemas/DashboardGoalReminder' } }
+                  preferences: { $ref: '#/components/schemas/DashboardPreferences' }
+                  dataStatus: { $ref: '#/components/schemas/DashboardStatus' }
+                  attention: { $ref: '#/components/schemas/DashboardAttention' }
+                  cashOutlook: { $ref: '#/components/schemas/DashboardCashOutlook' }
+                  comparison: { $ref: '#/components/schemas/DashboardComparison' }
+                  portfolioHealth: { $ref: '#/components/schemas/PortfolioHealth' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4083,6 +5304,19 @@ paths:
       responses:
         "200":
           description: 報表資料；指定非 TWD 基準時另含匯率來源、ISO 8601 UTC 時間戳與可用幣別
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, periodStart, periodEnd, categoryBreakdown, catMap, dailyMap, monthlyMap]
+                properties:
+                  total: { type: number }
+                  periodStart: { type: string }
+                  periodEnd: { type: string }
+                  categoryBreakdown: { type: array, items: { $ref: '#/components/schemas/CategoryBreakdownItem' } }
+                  catMap: { type: object }
+                  dailyMap: { type: object, additionalProperties: { type: number } }
+                  monthlyMap: { type: object, additionalProperties: { type: number } }
         "400":
           description: 日期區間無效、基準幣別不在 ISO 4217 白名單或匯率不可用
         '401':
@@ -4144,6 +5378,15 @@ paths:
       responses:
         "200":
           description: 股票資料
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/StockQuote'
+                  - type: object
+                    required: [found]
+                    properties:
+                      found: { type: boolean, const: false }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4165,6 +5408,11 @@ paths:
       responses:
         "200":
           description: 搜尋結果清單
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StockSearchItem' }
 
   # ── 股票清單 ──────────────────────────
         '400':
@@ -4179,6 +5427,14 @@ paths:
       responses:
         "200":
           description: 股票陣列
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stocks, portfolioSummary]
+                properties:
+                  stocks: { type: array, items: { $ref: '#/components/schemas/StockHolding' } }
+                  portfolioSummary: { $ref: '#/components/schemas/PortfolioSummary' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4330,6 +5586,14 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, recalculated]
+                properties:
+                  ok: { type: boolean }
+                  recalculated: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4349,6 +5613,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4376,6 +5644,14 @@ paths:
       responses:
         "200":
           description: 更新結果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, updated]
+                properties:
+                  ok: { type: boolean }
+                  updated: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4391,6 +5667,10 @@ paths:
       responses:
         "200":
           description: 清除結果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedCount'
 
   # ── 股票交易紀錄 ──────────────────────
         '400':
@@ -4437,6 +5717,13 @@ paths:
       responses:
         "200":
           description: 交易紀錄清單
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: '#/components/schemas/StockTransactionRow' }
+                  - $ref: '#/components/schemas/StockTransactionPage'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4511,6 +5798,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4530,6 +5821,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4549,6 +5844,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedCount'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4597,6 +5896,10 @@ paths:
       responses:
         "200":
           description: 匯入成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockImportResult'
 
   # ── 股利紀錄 ──────────────────────────
         '400':
@@ -4626,6 +5929,13 @@ paths:
       responses:
         "200":
           description: 股利清單
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: '#/components/schemas/StockDividendRow' }
+                  - $ref: '#/components/schemas/StockDividendPage'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4701,6 +6011,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4720,6 +6034,15 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, linkedTransactionDeleted, dripTransactionDeleted]
+                properties:
+                  ok: { type: boolean }
+                  linkedTransactionDeleted: { type: boolean }
+                  dripTransactionDeleted: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4741,6 +6064,14 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, linkedDeleted]
+                properties:
+                  deleted: { type: integer }
+                  linkedDeleted: { type: integer }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4781,6 +6112,10 @@ paths:
       responses:
         "200":
           description: 匯入成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockImportResult'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4796,6 +6131,16 @@ paths:
       responses:
         "200":
           description: 同步結果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [synced, skipped, errors]
+                properties:
+                  synced: { type: integer }
+                  skipped: { type: integer }
+                  errors: { type: array, items: { type: string } }
+                  message: { type: string }
 
   # ── 實現損益 ──────────────────────────
         '400':
@@ -4825,6 +6170,11 @@ paths:
       responses:
         "200":
           description: 損益清單與彙總
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StockRealization' }
 
   # ── 股票設定 ──────────────────────────
         '400':
@@ -4839,6 +6189,10 @@ paths:
       responses:
         "200":
           description: 設定物件
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSettings'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4873,6 +6227,10 @@ paths:
       responses:
         "200":
           description: 設定已更新
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSettings'
 
   # ── 股票固定扣款 ──────────────────────
         '400':
@@ -4889,6 +6247,11 @@ paths:
       responses:
         "200":
           description: 定期定額清單
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StockRecurringSummary' }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4921,6 +6284,10 @@ paths:
       responses:
         "200":
           description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedId'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4959,6 +6326,10 @@ paths:
       responses:
         "200":
           description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4978,6 +6349,10 @@ paths:
       responses:
         "200":
           description: 刪除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4997,6 +6372,10 @@ paths:
       responses:
         "200":
           description: 狀態已切換
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveResult'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -5012,6 +6391,15 @@ paths:
       responses:
         "200":
           description: 執行結果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generated, skipped, postponed]
+                properties:
+                  generated: { type: integer }
+                  skipped: { type: integer }
+                  postponed: { type: integer }
 
   # ── MCP 寫入權限（新增資料／更新備註，003-mcp-write-no-delete ＋
   # 004-mcp-update-notes-only） ─────────────────────────────────────────────
@@ -8818,6 +10206,11 @@ paths:
       responses:
         '200':
           description: 授權結果頁或重新導向至 redirect_uri（附 code 或 error）
+          content:
+            text/html:
+              schema:
+                type: string
+                minLength: 1
         '400':
           $ref: '#/components/responses/OAuthError'
         '401':

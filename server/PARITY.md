@@ -47,3 +47,4 @@
 | 2026-12-22 | 邀請與安全憑證 | 每站各自簽發，資料庫只保存摘要或密文 | 從本機信件、API、MCP、OAuth、通知授權、復原流程和登入 Cookie 各自核對儲存的摘要。API 與 Webhook 同查前綴，Webhook 用臨時測試金鑰實際解密。Passkey 對應本次軟體驗證器的識別碼及公鑰。已驗證的欄位以該次簽發的順序與種類配對，保留擁有者、期限及撤銷狀態 | TestReceipts、database.test.mjs、local.mjs |
 | 2026-12-22 | OpenAPI 狀態碼 | 兩個 Node 站回傳相同結果時，單純比對無法找出文件落差。每站有 297 筆狀態碼不符 | 已修正 145 個操作的 286 組狀態碼，含六個建立操作的 201 及其回傳欄位。未使用概括所有回應的 default | local.mjs、check:openapi |
 | 2026-12-22 | OpenAPI 內容 | 舊版 nullable 寫法使部分結構無法編譯，另有推播偏好、匯率、未分類交易、附件及撤銷授權的描述不符 | 已依程式及測試結果修正規格，保留 Next.js 行為。在動態欄位比對前驗證每站原始回應。只列說明的狀態碼沒有欄位約束 | TestRepositoryContract、TestIdenticalResponsesMustBothMatchContract、雙站共 2,590 筆 |
+| 2026-12-22 | 成功回應的本文 | 105 個 200 或 201 回應僅有說明，兩站回傳相同錯誤仍可能通過 | 已依路由與合成回應補上 103 個 JSON 及 1 個 HTML 的結構。OAuth 撤銷維持空本文，若回應多出任何位元組就失敗。邀請與復原碼狀態不得夾帶其他欄位 | TestSuccessResponseSchemas、TestSuccessResponseVariants、TestEmptyResponse |

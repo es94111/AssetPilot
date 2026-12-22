@@ -423,6 +423,21 @@ node server/testdata/verify-soak.mjs --observe "$out/events.log"
 - `rssKiB` 和 `connections` 沿用原本六段各 20 分鐘的中位數。配對統計 `windows` 也排除第 0 分鐘，最後一段只含第 101 到 119 分鐘的 19 組。每段分別列出 `after` 和 `idle` 的中位數，單位為位元組。陣列緩衝區已計入外部記憶體，兩者不要相加。
 - 結束碼 2 代表觀察中，1 代表格式或量測有誤。完整紀錄會一併列出原始三輪與本次對照的警示。只要任一輪出現後段連升就回傳 3，即使對照結果平穩仍保留原始警示。
 
+### 核對同一程序的系統讀值
+
+若在測試時另外記下同一個 Node 程序的 macOS `proc_pid_rusage` 讀值，可以離線比對。上方的 `--observe` 只產生 Node 事件。系統取樣端需在收到每個 `observe` 或 `idle` 事件時，核對測試子程序的 PID 和啟動時間，再讀取該程序的數值。兩份檔案都只放逐行 JSON。若取樣時沒有記錄系統讀值，只執行單檔重播，不補造第二份資料。
+
+```sh
+node server/testdata/verify-soak.mjs --observe "$out/events.log" "$out/system.jsonl"
+```
+
+系統紀錄從第 0 分鐘交替記錄 `observe` 和 `idle`，直到第 120 分鐘的最後一次 `observe`，共 241 行。每行需要 `event`、`minute` 與 `os`。其中 `os.residentKiB` 是常駐記憶體，`os.footprintKiB` 是系統歸計給該程序的實體用量，兩者都用 KiB。`os.pageins` 是該程序累計載入頁面的次數，不能倒退。`idle` 還要提供從本分鐘查詢後到閒置讀值的實測間隔 `gapSeconds`，介於 25 至 35 秒。若另有整機的 `os.vm` 統計，重播時會丟棄，不納入報告或摘要。
+
+- 工具逐行檢查階段與分鐘。兩份紀錄同樣未收齊時只回報進度。不同步、缺行、錯序、異常欄位或無效數值都會回報錯誤。重播只能核對檔案內的資料，程序身分要在量測時確認。
+- `system.allPairs` 涵蓋第 0 至 119 分鐘，`system.windows` 與 V8 的六段配對使用相同範圍。`medianDelta` 先逐對算閒置減查詢後的差，再取中位數。常駐記憶體與程序實體用量用 KiB，兩個執行緒的已用堆積各用位元組。
+- `residentDrops` 計算常駐記憶體下降的組數。其中 `dropsWithoutFootprintDrop` 表示程序實體用量未降，`dropsWithoutHeapDrop` 表示兩個執行緒合計的已用堆積未降，`dropsWithoutEitherDrop` 表示兩者都未降。這些組數可能重疊。`idlePageins` 只計入配對期間的增量，`system.pageins` 則涵蓋首個至最後一個讀值。
+- `system.sha256` 同時涵蓋 Node 事件摘要及篩選後的系統樣本。系統讀值只用於分析，原始三輪及本次對照的記憶體、連線數警示仍保留。
+
 ### 映像大小
 
 在儲存庫根目錄使用支援 OCI 輸出的本機 Docker Buildx。以下指令以 Node 基準版本 `d60ad41d` 連續建置三次，結果只透過管線交給 Go 量測工具。建置不加標籤，也不推送映像。

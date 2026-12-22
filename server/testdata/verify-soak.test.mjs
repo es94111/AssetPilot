@@ -343,3 +343,117 @@ test('passive control CLI rejects a short run, reports progress and keeps the pr
   assert.equal(report.pairs, 120);
   assert.deepEqual(report.review, [{ run: 1, metric: 'rssKiB' }]);
 });
+
+function processRows(events) {
+  return events.filter((r) => ['observe', 'idle'].includes(r.event)).map(({ event, minute }, i) => {
+    const idle = event === 'idle';
+    return { event, minute, ...(idle ? { gapSeconds: 30 } : {}),
+      os: { residentKiB: (idle ? 900 : 1000) + minute, footprintKiB: 750 + minute, pageins: 100 + i } };
+  });
+}
+
+test('both single and paired APIs accept only matched prefixes without publishing partial statistics', () => {
+  const runs = [run(1), run(2), run(3)];
+  const events = observation();
+  const rows = processRows(events);
+  for (const size of [0, 1, 2, 3, 120, 239, 240, 241]) {
+    const prefix = events.slice(0, 5 + size);
+    const counts = { queries: Math.ceil(size / 2), pairs: Math.floor(size / 2) };
+    assert.deepEqual(verifyObservation(runs, prefix, true), counts);
+    assert.deepEqual(verifyObservation(runs, prefix, true, rows.slice(0, size)), counts);
+    assert.throws(() => verifyObservation(runs, prefix, true, rows.slice(0, size === 0 ? 1 : size - 1)));
+  }
+  assert.deepEqual(verifyObservation(runs, [], true, []), { queries: 0, pairs: 0 });
+  assert.throws(() => verifyObservation(runs, [], true, rows));
+});
+
+test('process counters are matched to V8 before grouping, including the last unpaired query', () => {
+  const events = observation();
+  // Leave both heaps unchanged in the first two pairs, despite RSS dropping.
+  events[8].idle = structuredClone(events[7].after);
+  const rows = processRows(events);
+  rows[2].os.footprintKiB += 10;
+  const runs = [run(1), run(2), run(3)];
+  const plain = verifyObservation(runs, events);
+  const { system, ...report } = verifyObservation(runs, events, false, rows);
+  assert.deepEqual(report, plain);
+  assert.equal(system.pageins, 240);
+  assert.deepEqual(system.windows.map((w) => w.count), [20, 20, 20, 20, 20, 19]);
+  assert.equal(system.windows[0].afterResidentKiB, 1010.5);
+  assert.equal(system.windows[5].idleResidentKiB, 1010);
+  assert.equal(system.allPairs.residentDrops, 120);
+  assert.equal(system.allPairs.dropsWithoutFootprintDrop, 119);
+  assert.equal(system.allPairs.dropsWithoutHeapDrop, 2);
+  assert.equal(system.allPairs.dropsWithoutEitherDrop, 1);
+  assert.equal(system.windows[0].dropsWithoutHeapDrop, 1);
+  assert.equal(system.windows[0].dropsWithoutEitherDrop, 0);
+  assert.equal(system.allPairs.idlePageins, 120);
+  assert.equal(system.allPairs.medianDelta.residentKiB, -100);
+  assert.equal(system.allPairs.medianDelta.footprintKiB, 0);
+  // There is no idle sample at minute 120, but its counters must still be checked.
+  const changed = structuredClone(rows);
+  changed.at(-1).os.residentKiB++;
+  const again = verifyObservation(runs, events, false, changed).system;
+  assert.deepEqual(again.windows, system.windows);
+  assert.notEqual(again.sha256, system.sha256);
+});
+
+test('a median of within-pair changes differs from a difference of unpaired medians', () => {
+  const events = observation();
+  const rows = processRows(events);
+  for (let i = 0; i < 120; i++) {
+    rows[2 * i].os.residentKiB = [100, 400, 500][i % 3];
+    rows[2 * i + 1].os.residentKiB = [200, 300, 600][i % 3];
+  }
+  const { allPairs } = verifyObservation([run(1), run(2), run(3)], events, false, rows).system;
+  assert.equal(allPairs.idleResidentKiB - allPairs.afterResidentKiB, -100);
+  assert.equal(allPairs.medianDelta.residentKiB, 100);
+});
+
+test('process observations reject dropped, extra, invalid, reversed and unrelated rows', () => {
+  const events = observation();
+  const rows = processRows(events);
+  const check = (input) => verifyObservation([run(1), run(2), run(3)], events, false, input);
+  const idle = rows[1];
+  for (const bad of [
+    null, [], rows.slice(0, -1), rows.toSpliced(2, 1), rows.concat(idle),
+    rows.with(0, rows[2]), rows.with(4, rows[5]), rows.with(0, { ...rows[0], gapSeconds: 30 }),
+    rows.with(1, { ...idle, gapSeconds: 24 }), rows.with(1, { ...idle, gapSeconds: 36 }),
+    rows.with(1, { ...idle, extra: 'unexpected' }),
+    ...[{ residentKiB: 0 }, { footprintKiB: -1 }, { pageins: 99 }, { pageins: 1.5 },
+      { pageins: '101' }, { other: 'unexpected' }].map((patch) => rows.with(1, { ...idle, os: { ...idle.os, ...patch } })),
+  ]) assert.throws(() => check(bad));
+});
+
+test('paired CLI preserves the warning and never exports host counters or malformed diagnostic text', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'verify-system-'));
+  const trace = join(dir.path, 'system.jsonl');
+  const log = join(dir.path, 'events.log');
+  const events = observation();
+  const rows = processRows(events);
+  const lines = (list) => list.map((r) => JSON.stringify(r)).join('\n') + '\n';
+  const check = () => checkLogs('--observe', log, trace);
+  writeFileSync(log, lines(events.slice(0, 8)));
+  writeFileSync(trace, lines(rows.slice(0, 3)));
+  const partial = check();
+  assert.equal(partial.status, 2);
+  assert.equal(partial.stdout, '');
+  writeFileSync(log, lines(events));
+  assert.equal(check().status, 1);
+  writeFileSync(trace, lines(rows));
+  const first = check();
+  assert.equal(first.status, 3);
+  assert.deepEqual(JSON.parse(first.stdout).review, [{ run: 1, metric: 'rssKiB' }]);
+  for (const row of rows) row.os.vm = { Swapins: 1234567 };
+  writeFileSync(trace, lines(rows));
+  assert.equal(check().stdout, first.stdout);
+  for (const file of [trace, log]) {
+    const contents = readFileSync(file, 'utf8');
+    writeFileSync(file, contents + 'not an event, sensitive detail\n');
+    const bad = check();
+    assert.equal(bad.status, 1);
+    assert.equal(bad.stdout, '');
+    assert.doesNotMatch(bad.stderr, /sensitive detail/);
+    writeFileSync(file, contents);
+  }
+});

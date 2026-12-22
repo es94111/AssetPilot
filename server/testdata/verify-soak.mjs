@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { checkStart, readEvents, soakRuns, summarizeSoak } from './benchmark/summary.mjs';
+import { describePairs, pairWindows, processReadings, summarizeProcess } from './benchmark/process.mjs';
 import { liveFields, liveSample, median } from './benchmark/metrics.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8'));
@@ -67,19 +68,6 @@ export function verifyReference(record) {
   return summary;
 }
 
-function describePairs(pairs) {
-  const drops = pairs.filter((p) => p.idle.residentKiB < p.after.residentKiB);
-  return {
-    count: pairs.length,
-    afterResidentKiB: median(pairs.map((p) => p.after.residentKiB)),
-    idleResidentKiB: median(pairs.map((p) => p.idle.residentKiB)),
-    afterFootprintKiB: median(pairs.map((p) => p.after.footprintKiB)),
-    idleFootprintKiB: median(pairs.map((p) => p.idle.footprintKiB)),
-    residentDrops: drops.length,
-    dropsWithoutFootprintDrop: drops.filter((p) => p.idle.footprintKiB >= p.after.footprintKiB).length,
-  };
-}
-
 // A fourth run with independent OS observations can explain movement in RSS.
 // It must never replace a primary run or clear an existing warning.
 export function summarizeControl(runs, events, pairs) {
@@ -98,7 +86,7 @@ export function summarizeControl(runs, events, pairs) {
   }
   // Queries cover 0..120. Paired readings stop at 119 because the process
   // exits immediately after the last query. Do not fabricate a final idle value.
-  const windows = Array.from({ length: 6 }, (_, i) => describePairs(pairs.slice(1 + i * 20, 21 + i * 20)));
+  const windows = pairWindows(pairs, describePairs);
   const review = [...original.review, ...warnings(control, 'control')];
   return { control, allPairs: describePairs(pairs), windows, review };
 }
@@ -148,19 +136,21 @@ function observationRows(events, partial) {
   return { complete, queries, pairs };
 }
 
-export function verifyObservation(runs, events, partial = false) {
+export function verifyObservation(runs, events, partial = false, system) {
   const seen = new Set();
   for (const run of runs) checkRun(run, seen);
   const original = summarizeObserved(runs);
-  if (!events.length && partial) return { queries: 0, pairs: 0 };
+  if (!events.length && partial) {
+    if (system !== undefined) processReadings(system, 0);
+    return { queries: 0, pairs: 0 };
+  }
   const { complete, queries, pairs } = observationRows(events, partial);
   const counts = { queries: queries.length, pairs: pairs.length };
+  const readings = system === undefined ? null : processReadings(system, queries.length + pairs.length);
   if (!complete) return counts;
   if (seen.has(JSON.stringify(queries.map((e) => e.elapsedMs)))) throw new Error('Duplicate observation');
   const { rssKiB, connections } = summarizeSoak(queries);
-  const windows = Array.from({ length: 6 }, (_, i) => {
-    // Match the primary windows, excluding minute zero and the unpaired final minute.
-    const rows = pairs.slice(1 + i * 20, 21 + i * 20);
+  const windows = pairWindows(pairs, (rows) => {
     const phase = (key) => {
       const thread = (name) => Object.fromEntries(liveFields.map((field) =>
         [field, median(rows.map((p) => p[key][name][field]))]));
@@ -170,6 +160,7 @@ export function verifyObservation(runs, events, partial = false) {
   });
   const sha256 = createHash('sha256').update(JSON.stringify(events)).digest('hex');
   return { ...counts, sha256, rssKiB, connections, windows,
+    ...(readings ? { system: summarizeProcess(sha256, pairs, readings) } : {}),
     review: [...original.review, ...warnings({ rssKiB, connections }, 'observe')] };
 }
 
@@ -227,12 +218,21 @@ function checkDirectory(directory) {
   }
 }
 
+// Do not skip a malformed line in either half of a paired trace.
+function readTrace(path) {
+  const lines = readFileSync(path, 'utf8').split(/\r?\n/);
+  if (lines.at(-1) === '') lines.pop();
+  return lines.map((line) => JSON.parse(line));
+}
+
 if (import.meta.main) {
-  if (process.argv.length === 4 && process.argv[2] === '--observe') {
+  if ([4, 5].includes(process.argv.length) && process.argv[2] === '--observe') {
     try {
       const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
       verifyReference(primary);
-      const report = verifyObservation(primary.runs, readEvents(process.argv[3]), true);
+      const report = process.argv.length === 5
+        ? verifyObservation(primary.runs, readTrace(process.argv[3]), true, readTrace(process.argv[4]))
+        : verifyObservation(primary.runs, readEvents(process.argv[3]), true);
       if (report.review) printReport(report);
       else {
         console.error('Incomplete observation: ' + report.queries + '/121 queries, ' + report.pairs + '/120 pairs');
@@ -243,7 +243,7 @@ if (import.meta.main) {
       process.exitCode = 1;
     }
   } else if (process.argv.length !== 3) {
-    console.error('Expected a directory, --reference, --control or --observe <file>');
+    console.error('Expected a directory, --reference, --control or --observe <file> [process.jsonl]');
     process.exitCode = 1;
   } else if (['--reference', '--control'].includes(process.argv[2])) {
     try {

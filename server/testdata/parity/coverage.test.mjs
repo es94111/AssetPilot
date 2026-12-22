@@ -175,11 +175,27 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(states.length, 6);
   const probes = expanded.filter((c) => /\/(not-found|at-limit|too-large)$/.test(c.name));
   assert.equal(probes.length, 5);
-  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length + probes.length);
+  const deletions = expanded.filter((c) => c.name.includes('/stk04-'));
+  assert.equal(deletions.length, 5);
+  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length + probes.length + deletions.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
   }
+});
+
+test('STK-04 checks a temporary short position and a valid whole-batch delete', () => {
+  const requests = requestsFor(suites.get('investments'));
+  const [buy, sell, single, batch, pair] = requests.filter((c) => c.name.includes('/stk04-'));
+  const later = requests.find((c) => c.name === 'createStockTransaction/success');
+  assert.ok(buy.body.date < sell.body.date && sell.body.date < later.body.date);
+  assert.equal(buy.body.stockId, later.body.stockId);
+  assert.equal(sell.body.stockId, later.body.stockId);
+  assert.deepEqual([single.expectStatus, batch.expectStatus, pair.expectStatus], [400, 400, 200]);
+  assert.equal(single.path, '/api/stock-transactions/{{stk04Buy}}');
+  assert.deepEqual(batch.body.ids, ['batch-buy', '{{stk04Buy}}']);
+  assert.deepEqual(pair.body.ids, ['{{stk04Buy}}', '{{stk04Sell}}']);
+  assert.deepEqual(pair.expect, { '/deleted': 2 });
 });
 
 test('successful token revocations must assert a zero-length body on both stations', () => {

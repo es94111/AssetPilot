@@ -1,3 +1,23 @@
+// STK-04: the normal November purchase masks a temporary October shortfall.
+// The later batch-buy deletion must still succeed after the rejected batch.
+export function withStockDeletionChecks(request) {
+  const { headers, path } = request;
+  const trade = { ...request.body, shares: 100 };
+  const conflict = { headers, expectStatus: 400, expect: { '/error': '刪除會造成 2026-10-13 持有量為負' } };
+  return [
+    request,
+    { ...request, name: 'createStockTransaction/stk04-buy', body: { ...trade, date: '2026-10-12' },
+      save: { stk04Buy: '/id' } },
+    { ...request, name: 'createStockTransaction/stk04-sell', body: { ...trade, type: 'sell', date: '2026-10-13' },
+      save: { stk04Sell: '/id' } },
+    { ...conflict, name: 'deleteStockTransaction/stk04-single', method: 'DELETE', path: path + '/{{stk04Buy}}' },
+    { ...conflict, name: 'batchDeleteStockTransactions/stk04-mixed', method: 'POST', path: path + '/batch-delete',
+      body: { ids: ['batch-buy', '{{stk04Buy}}'] } },
+    { headers, name: 'batchDeleteStockTransactions/stk04-pair', method: 'POST', path: path + '/batch-delete',
+      body: { ids: ['{{stk04Buy}}', '{{stk04Sell}}'] }, expectStatus: 200, expect: { '/deleted': 2 } },
+  ];
+}
+
 // No live quote provider. Process only after the synthetic recurring order is paused.
 export function investments(group, read, write) {
   const bad = (body) => ({ body, status: 400 });

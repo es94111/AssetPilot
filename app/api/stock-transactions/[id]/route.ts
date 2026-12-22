@@ -3,6 +3,7 @@ import { withLedgerWriteAudit } from "../../../../lib/ledgerContext";
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryOne, saveDB } from "../../../../lib/db";
+import { deleteStockTransactions } from "../../../../lib/stockTransactionDeletion";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import {
   getStockSettings,
@@ -243,32 +244,8 @@ async function handleDELETE(request, { params }) {
   if (auth instanceof NextResponse) return auth;
 
   const { id } = await params;
-  const existing = queryOne(
-    "SELECT * FROM stock_transactions WHERE id = ? AND user_id = ?",
-    [id, auth.userId],
-  );
-  if (existing && isProtectedSyntheticTransaction(existing.note)) {
-    return NextResponse.json(
-      { error: "股利合成交易必須透過刪除對應股利紀錄連動處理，請至「股利紀錄」頁刪除" },
-      { status: 400 },
-    );
-  }
-  if (
-    existing &&
-    !hasValidDayTradeCoverageAfterChanges(auth.userId, [], [String(id)])
-  ) {
-    return NextResponse.json(
-      { error: "不可刪除此交易，因為它是現股當沖賣出的必要同日買進數量" },
-      { status: 400 },
-    );
-  }
-  const db = getDB();
-  db.run("DELETE FROM stock_transactions WHERE id = ? AND user_id = ?", [
-    id,
-    auth.userId,
-  ]);
-  saveDB();
-
+  const result = deleteStockTransactions(auth.userId, [id], "single");
+  if ("error" in result) return NextResponse.json(result, { status: 400 });
   return NextResponse.json({ ok: true });
 }
 

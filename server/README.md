@@ -31,22 +31,36 @@ CI 分別在 Go、網頁與 E2E 指定的測試庫執行 `SELECT 1`。只檢查 
 
 應用程式的 `store.Open` 建立連線時限維持 5 秒。隔離測試庫可以等 30 秒，仍要核對實際資料庫名稱才會建立測試資料。固定收支和持股測試會同時借出並持有 20 條連線，核對 20 個不同的 PostgreSQL 後端程序，再歸還所有連線。未備妥 20 條就讓該案例失敗，不執行後續的併發請求。
 
-在 `server/` 執行下列指令可單獨重跑兩個案例。CI 的 `go test -race` 也會執行這些測試。
+在 `server/` 執行下列指令可單獨重跑三個併發案例。CI 的 `go test -race` 也會執行這些測試。
 
 ```sh
-go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell)$' ./internal/store
+go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell|ConcurrentStockDeletion)$' ./internal/store
 ```
 
-每個案例在兩個獨立的測試 schema 分別跑 `unlocked` 和 `locked`，各用 20 個請求，在讀取狀態與寫入之間等 20 毫秒。若未上鎖的對照組沒有重現重複寫入或超賣，案例會失敗。實際重複筆數受排程影響。
+每個案例在兩個獨立的測試 schema 分別跑 `unlocked` 和 `locked`，各用 20 個請求，在讀取狀態與寫入之間等 20 毫秒。若未上鎖的對照組沒有重現重複寫入、超賣或刪除後持股為負，對應案例會失敗。實際重複筆數受排程影響。
 
 | 案例 | 未上鎖的對照組 | 上鎖後 |
 | --- | --- | --- |
 | `TestRecurringGeneratedOnce` | 多個請求寫入，總筆數超過 11 筆 | 只有 1 個請求寫入，1 月 31 日及 2 至 11 月各月 28 日各一筆 |
 | `TestNoOversell` | 成功賣出的總股數超過原有的 1,000 股 | 只賣出 1 筆 1,000 股，庫存為 0 |
+| `TestConcurrentStockDeletion` | 已買 20 股、賣 19 股，同時刪除不同買進紀錄後持股為負 | 只刪除 1 筆 1 股的買進，剩餘 19 股買進與 19 股賣出，持股為 0 |
 
 固定收支兩組都呼叫 `GenerateOne`。只有測試用的交易包裝會在對照組移除排程查詢末尾的 `FOR UPDATE`，兩組都核對 11 個日期、請求回報和資料庫筆數，再以一般連線池執行一次，必須新增 0 筆。持股測試另核對資料庫賣出筆數和剩餘股數。這些案例使用簡化資料表，完整 API 移植時仍須驗證實際路由。
 
 要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`。在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestRecurringGeneratedOnce$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends`，再通過 11 期各一筆的檢查。只在拋棄式測試容器使用這個延遲參數。
+
+### STK-04 股票交易刪除
+
+單筆和批次刪除共用同一規則。在交易內鎖定帳本擁有者，取出屬於該擁有者的目標紀錄，先保護合成交易和必要的當沖買進。排除整批目標後，讓 PostgreSQL 以 `NUMERIC` 逐檔、逐日加總買賣，再按日期累計。當日內的買賣可相抵，往後的補買不能抵銷先前的短缺。只要有一天持股為負，整批回 400，指出最早發生的日期，所有紀錄保留。一起刪除相互抵銷的買賣，若剩餘持股合法就會成功。
+
+在隔離的 PostgreSQL 測試庫設定好 `DATABASE_URL` 與 `TEST_DATABASE_URL` 後，於專案根目錄執行下列指令。
+
+```sh
+npm run test:tw-stock-drip-day-trade
+(cd server && go test -race -count=1 -v -run StockDeletion ./internal/store)
+```
+
+Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利合成交易保護對應 `TestStockDeletionProtections`。Go 的 `stocks.DeleteTransactions` 已通過 PostgreSQL 測試。正式 HTTP 仍由 Node 處理，階段 3 接上 Go 路由時，需把 `NegativeHoldingError` 對應到 400 與相同錯誤文字，再重跑雙站比對。其他寫入路徑接手時也須使用相同的股票擁有者鎖。
 
 ## 標準答案的版本管理
 
@@ -131,7 +145,7 @@ Go CI 在兩個 Linux 架構上執行下方完整測試。比對器從專案根�
 
 在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。`TestResponseVariants` 涵蓋合法分支、遺漏欄位、型別錯誤和多餘憑證等反例。結構檢查只涵蓋規格列出的狀態和欄位，實際請求另由雙站比對及劇本的 `expect` 檢查。目前兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
 
-兩站各有 1,278 個基本情境。另送 5 次 Excel 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備及 5 次邊界請求，共 1,300 次。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。這些請求不增加基本情境的覆蓋數。
+兩站各有 1,278 個基本情境。另送 5 次 Excel 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求和 5 次 STK-04 請求，共 1,305 次。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
 
 每組通過時會列出 `OpenAPI responses validated`，筆數須為單站請求數的兩倍。發現違規時只列站別、情境、狀態碼和規格位置，不輸出 URL、請求或回應內容。比對器以代碼 3 通知測試程式，後者仍會完成資料庫和後續組別的檢查，整體以非零代碼結束。
 

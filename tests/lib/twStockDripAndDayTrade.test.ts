@@ -118,6 +118,69 @@ if (!DB_URL) {
   seedUser();
   const accountId = seedAccount();
 
+  // STK-04: compare daily closing positions after removing the entire set.
+  const deleteOne = (id: string) => txIdRoute.DELETE(
+    authedRequest('DELETE', 'http://localhost/api/stock-transactions/' + id),
+    { params: Promise.resolve({ id }) },
+  );
+  const deleteBatch = (ids: string[]) => txBatchDeleteRoute.POST(
+    authedRequest('POST', 'http://localhost/api/stock-transactions/batch-delete', { ids }),
+  );
+  const tradeIds = (stockId: string) => queryAll(
+    'SELECT id FROM stock_transactions WHERE user_id = ? AND stock_id = ? ORDER BY date, id',
+    [userId, stockId],
+  ).map((row) => row.id);
+
+  test('STK-04. 單筆刪除不可使中間一天負持股，即使期末已補足', async () => {
+    const stockId = seedStock('6111');
+    const buy = seedTx(stockId, { type: 'buy', shares: 100, price: 50, date: '2026-01-05' });
+    const sell = seedTx(stockId, { type: 'sell', shares: 100, price: 55, date: '2026-01-06' });
+    const later = seedTx(stockId, { type: 'buy', shares: 100, price: 60, date: '2026-01-07' });
+    const response = await deleteOne(buy);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: '刪除會造成 2026-01-06 持有量為負' });
+    assert.deepEqual(tradeIds(stockId), [buy, sell, later]);
+    assert.equal((await deleteOne(sell)).status, 200);
+    assert.deepEqual(tradeIds(stockId), [buy, later]);
+    assert.equal((await deleteOne(sell)).status, 200);
+  });
+
+  test('STK-04. 批次合併計算，逐檔檢查，任一檔不足則整批不刪', async () => {
+    const stockId = seedStock('6112');
+    const other = seedStock('6113');
+    const buy = { type: 'buy', shares: 100, price: 50, date: '2026-01-05' };
+    const first = seedTx(stockId, buy);
+    const second = seedTx(stockId, { ...buy, date: '2026-01-06' });
+    const sell = seedTx(stockId, { ...buy, type: 'sell', date: '2026-01-07' });
+    const safe = seedTx(other, buy);
+    const keep = seedTx(other, { ...buy, date: '2026-01-06' });
+    const invalid = await deleteBatch([safe, second, first]);
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(await invalid.json(), { error: '刪除會造成 2026-01-07 持有量為負' });
+    assert.deepEqual(tradeIds(stockId), [first, second, sell]);
+    assert.deepEqual(tradeIds(other), [safe, keep]);
+    const valid = await deleteBatch([first, second, first, sell, safe, 'missing']);
+    assert.equal(valid.status, 200);
+    assert.deepEqual(await valid.json(), { deleted: 4 });
+    assert.deepEqual(tradeIds(stockId), []);
+    assert.deepEqual(tradeIds(other), [keep]);
+  });
+
+  test('STK-04. 同日先賣後買以日終股數判斷，精確保留美股小數', async () => {
+    const stockId = seedStock('USDA', 'stock', 'US');
+    const buy = { type: 'buy', shares: 1, price: 50, date: '2026-01-05' };
+    const first = seedTx(stockId, buy);
+    const day = { ...buy, date: '2026-01-06' };
+    const sell = seedTx(stockId, { ...day, type: 'sell', shares: 0.3 });
+    getDB().run('UPDATE stock_transactions SET created_at = 1 WHERE id = ?', [sell]);
+    const small = seedTx(stockId, { ...day, shares: 0.1 });
+    seedTx(stockId, { ...day, shares: 0.2 });
+    assert.equal((await deleteOne(first)).status, 200);
+    assert.equal((await deleteBatch([small])).status, 400);
+    assert.equal(tradeIds(stockId).length, 3);
+  });
+
+
   // ── A. 稅率規則（集中管理 + 法規依據）────────────────────────
   test('A0. Migration：既有 DB 升級後可查詢所有 issue #263 欄位', () => {
     assert.deepEqual(queryAll('SELECT day_trade, linked_dividend_id FROM stock_transactions LIMIT 0'), []);

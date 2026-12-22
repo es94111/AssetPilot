@@ -5984,6 +5984,7 @@ paths:
       operationId: deleteStockTransaction
       tags: [StockTransactions]
       summary: 刪除股票交易
+      description: 不可直接刪除股利合成交易、當沖必要買進，或使該股票任一日的日終持股為負。
       parameters:
         - name: id
           in: path
@@ -5997,6 +5998,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OperationOK'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -6007,6 +6010,7 @@ paths:
       operationId: batchDeleteStockTransactions
       tags: [StockTransactions]
       summary: 批次刪除股票交易
+      description: 以整批刪除後的交易逐檔計算每日持股。任一日持股為負、當沖缺少必要買進或含股利合成交易時，整批拒絕。
       requestBody:
         required: true
         content:

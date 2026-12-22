@@ -44,6 +44,12 @@ test('viewer OAuth and MCP requests must use the viewer grant', () => {
   }
 });
 
+test('App exchange must use a ticket from the same member', () => {
+  const group = scenarios.filter((c) => c.operation === 'createAppAuthTicketExchange');
+  const owner = group.find((c) => c.kind === 'success');
+  assert.throws(() => coverage(group.map((c) => c.kind === 'viewer' ? { ...c, body: owner.body } : c)), /viewer/);
+});
+
 test('the checked-in cases validate and use unambiguous method and path pairs', () => {
   assert.ok(scenarios.length > 0);
   assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
@@ -64,6 +70,7 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'identity') known.add('disposableToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
   for (const c of cases) {
     for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
@@ -72,7 +79,8 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
     for (const name of Object.keys(c.save || {})) {
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
-      assert.ok(c.kind === 'success' || grant || (c.kind === 'viewer' && c.expectStatus === 201));
+      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange'].includes(c.operation);
+      assert.ok(c.kind === 'success' || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);
     }

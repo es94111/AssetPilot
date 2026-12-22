@@ -1,3 +1,4 @@
+import { identity } from './identity.mjs';
 import { oauth } from './oauth.mjs';
 import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
@@ -12,7 +13,7 @@ import { finance } from './finance.mjs';
 const core = [];
 const sessions = {
   owner: 'authToken={{ownerToken}}', admin: 'authToken={{adminToken}}', viewer: 'authToken={{viewerToken}}',
-  guest: 'authToken={{guestToken}}',
+  guest: 'authToken={{guestToken}}', disposable: 'authToken={{disposableToken}}',
 };
 
 function addGroup(cases, operation, method, path, options) {
@@ -195,7 +196,9 @@ const management = [];
 admin(addGroup.bind(null, management));
 const grants = [];
 oauth(grants);
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants]]);
+const accounts = [];
+identity(accounts, addGroup.bind(null, accounts));
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants], ['identity', accounts]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {

@@ -17,10 +17,10 @@ function reject() {
   throw new Error('Unexpected external request in parity test');
 }
 
-if (isMainThread && process.env.PARITY_OAUTH_NOW) {
-  // The registration contract exposes a whole-second issuance time.
+if (isMainThread && process.env.PARITY_ISSUANCE_NOW) {
+  // Compare exact issuance times in local registration and login receipts.
   const { mock } = await import('node:test');
-  mock.timers.enable({ apis: ['Date'], now: Number(process.env.PARITY_OAUTH_NOW) });
+  mock.timers.enable({ apis: ['Date'], now: Number(process.env.PARITY_ISSUANCE_NOW) });
 }
 if (isMainThread && process.env.PARITY_NOW) {
   const { installTestClock } = await import('./clock.mjs');

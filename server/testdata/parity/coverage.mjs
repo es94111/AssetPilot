@@ -72,7 +72,8 @@ export function coverage(cases) {
       if (c.operation === 'createOauthRevoke') form.token = '{{viewerAccess}}';
       if (!isDeepStrictEqual(c.form, form)) throw new Error(key + ': viewer must use its own grant');
     }
-    if (c.kind === 'viewer' && ok && (c.path !== ok.path || c.raw !== ok.raw || !isDeepStrictEqual(c.body, ok.body))) {
+    const viewerBody = c.operation === 'createAppAuthTicketExchange' ? { ...ok?.body, ticket: '{{viewerTicket}}' } : ok?.body;
+    if (c.kind === 'viewer' && ok && (c.path !== ok.path || c.raw !== ok.raw || !isDeepStrictEqual(c.body, viewerBody))) {
       throw new Error(key + ': viewer must attempt the same write');
     }
     if (c.kind === 'invalid' && ok && c.path === ok.path &&

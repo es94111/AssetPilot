@@ -37,11 +37,21 @@ async function seed() {
     const { createAccount } = await import('../../../lib/accountWriteCore.ts');
     initializeKeyring();
     const inputs = {};
-    for (const role of ['owner', 'viewer', 'admin', 'guest']) {
+    const roles = ['owner', 'viewer', 'admin', 'guest'];
+    if (process.env.PARITY_SUITE === 'identity') roles.push('disposable');
+    for (const role of roles) {
       db.run('INSERT INTO users (id,email,password_hash,display_name,is_admin,admin_role,created_at) VALUES (?,?,?,?,?,?,?)',
         [role, role + '@example.test', 'disabled', role, role === 'admin' ? 1 : 0,
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
       inputs[role + 'Token'] = createLoginSession(role, 0, {}).token;
+    }
+    if (process.env.PARITY_SUITE === 'identity') {
+      db.run("UPDATE users SET google_id = 'local-' || id WHERE id IN ('owner','guest')");
+      db.run("UPDATE users SET apple_id = 'local-apple' WHERE id = 'owner'");
+      for (const [id, role] of [[1, 'owner'], [2, 'owner'], [3, 'owner'], [4, 'guest']]) {
+        db.run(`INSERT INTO passkey_credentials (credential_id,user_id,public_key,algorithm,created_at)
+                VALUES (?,?,'unused','ES256',?)`, ['local-key-' + id, role, new Date().toISOString()]);
+      }
     }
     const { getOrCreateUserCurrencySettings } = await import('../../../lib/userCurrencySettings.ts');
     getOrCreateUserCurrencySettings('owner');
@@ -147,7 +157,8 @@ async function start(database) {
         PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
         SSL_PATH: join(home, database, 'certificates'),
       } : {}),
-      ...(process.env.PARITY_SUITE === 'oauth' ? { PARITY_OAUTH_NOW: String(adminClock) } : {}),
+      ...(['oauth', 'identity'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
+      ...(process.env.PARITY_SUITE === 'identity' ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
@@ -184,6 +195,15 @@ async function checkViewer(database) {
       });
       assert.notEqual(index, -1, 'missing read-only audit for ' + c.operation);
       actions.splice(index, 1);
+    }
+    if (process.env.PARITY_SUITE === 'identity') {
+      const users = await db.query("SELECT id FROM users WHERE id IN ('guest','disposable','owner','viewer','admin') ORDER BY id");
+      assert.deepEqual(users.rows.map((r) => r.id), ['admin', 'owner', 'viewer']);
+      const remaining = await db.query("SELECT credential_id FROM passkey_credentials WHERE user_id = 'owner'");
+      assert.deepEqual(remaining.rows, [{ credential_id: 'local-key-3' }]);
+      const loggedOut = await db.query("SELECT user_id FROM login_sessions WHERE revoked_at > 0 ORDER BY user_id");
+      assert.deepEqual(loggedOut.rows.map((r) => r.user_id), ['owner', 'viewer']);
+      console.log(database, 'account removal and retained login method verified');
     }
     if (process.env.PARITY_SUITE === 'oauth') {
       const grants = await db.query(`SELECT user_id, revoked_at > 0 AS revoked

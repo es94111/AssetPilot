@@ -1,7 +1,6 @@
 package parity
 
 import (
-	"encoding/base64"
 	"html"
 	"net/url"
 	"regexp"
@@ -34,9 +33,5 @@ func callbackCode(body []byte, form map[string]string) (string, bool) {
 
 func validOpaque(value, prefix string) bool {
 	raw, ok := strings.CutPrefix(value, prefix)
-	if !ok || len(raw) != 43 {
-		return false
-	}
-	buf, err := base64.RawURLEncoding.Strict().DecodeString(raw)
-	return err == nil && len(buf) == 32
+	return ok && opaqueSize(raw, 32)
 }

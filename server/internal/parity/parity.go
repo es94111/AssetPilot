@@ -154,6 +154,12 @@ func (s *Side) send(c Case) (result, error) {
 		if err != nil {
 			return result{}, err
 		}
+	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "apple"}, c.Issued) {
+		var ok bool
+		b, issued, ok = identityResponse(res, b, c.Issued)
+		if !ok {
+			return result{}, fmt.Errorf("%s：一次性驗證資料或綁定 Cookie 格式錯誤", c.Name)
+		}
 	} else if c.Issued == "oauth-access" {
 		var token struct {
 			Access string `json:"access_token"`

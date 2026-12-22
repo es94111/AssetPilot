@@ -12,6 +12,7 @@ import { invoices } from './invoices.mjs';
 import { publicApi } from './public-api.mjs';
 import { withTransactionImports } from './transaction-imports.mjs';
 import { withCSVImports } from './csv-imports.mjs';
+import { ofxRequests } from './ofx-imports.mjs';
 import { investments, withStockDeletionChecks } from './investments.mjs';
 import { profile } from './profile.mjs';
 import { transactions } from './transactions.mjs';
@@ -234,7 +235,9 @@ export function requestsFor(cases) {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
     if (operation === 'importTransactions' && kind === 'success') return withTransactionImports(request);
-    if (operation === 'createReconciliationImport' && kind === 'success') return withCSVImports(request);
+    if (operation === 'createReconciliationImport' && kind === 'success') {
+      return [...withCSVImports(request), ...ofxRequests(request)];
+    }
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
     if (operation === 'getTwseStock' && kind === 'success') {
       return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];

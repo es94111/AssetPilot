@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkCSV } from './check-csv.mjs';
+import { checkOFX } from './check-ofx.mjs';
 import { checkAnnualPerformance } from './check-performance.mjs';
 
 const manifest = new URL('./reference.json', import.meta.url);
@@ -44,6 +45,7 @@ function summarize(dir) {
       const data = JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'));
       assert(Array.isArray(data) && data.length >= 2000, name + ' needs at least 2000 cases');
       if (name === 'csv') checkCSV(data);
+      if (name === 'ofx') checkOFX(data);
       if (name === 'performance') checkAnnualPerformance(data);
       const stable = data.map((row) => {
         if (name === 'jwt') return [row.name, row.ok];

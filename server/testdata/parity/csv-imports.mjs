@@ -32,7 +32,8 @@ export function withCSVImports(request) {
 // Matching HTTP responses and identical snapshots could both hide dropped rows.
 // Check each station against the synthetic source independently.
 export async function verifyCSVImports(db) {
-  const sessions = await db.query('SELECT filename, statement_total::text FROM reconciliation_sessions ORDER BY filename');
+  const sessions = await db.query(`SELECT filename, statement_total::text FROM reconciliation_sessions
+    WHERE source_format IS DISTINCT FROM 'ofx' ORDER BY filename`);
   assert.deepEqual(sessions.rows, [
     { filename: 'big5.csv', statement_total: '2' },
     { filename: 'bom-10000.csv', statement_total: '10000' },

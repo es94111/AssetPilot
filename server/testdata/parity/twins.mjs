@@ -266,6 +266,11 @@ async function checkViewer(database, inputs) {
         [inputs.ledgerUsd, inputs.personalUsd]);
       assert.equal(transfers.rows[0].n, 0, 'TXN-02 left a rejected, duplicate or unpaired transfer');
       console.log(database, 'TXN-02 verified no mixed-currency or leftover transfers');
+      const boundaries = await db.query(
+        "SELECT count(*)::int AS n FROM transactions WHERE account_id=$1 AND (note='TXN-03' OR note LIKE 'TXN-04%')",
+        [inputs.bank]);
+      assert.equal(boundaries.rows[0].n, 0, 'TXN-03/04 left an invalid amount or a note transaction');
+      console.log(database, 'TXN-03/04 verified no remaining boundary transactions');
       await verifyTransactionImports(db);
       console.log(database, 'IMP-02/03 verified disconnect, retry, duplicate rows and replay');
     }

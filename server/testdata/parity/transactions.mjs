@@ -101,6 +101,60 @@ export function withTransferChecks(operation, request) {
   ];
 }
 
+// TXN-03/04 exercise the existing Node routes, including values a browser form
+// would not normally submit. Keep these rows separate from the main transaction.
+export function transactionBoundaries({ headers, path }) {
+  const post = (name, amount, note) => ({
+    name: 'createTransaction/' + name, method: 'POST', headers, path,
+    body: { type: 'expense', categoryId: '', accountId: '{{bank}}', date: '2026-11-16', currency: 'TWD', amount, note },
+  });
+  function lifecycle(prefix, key, amount, note, twd, changes) {
+    const id = '{{' + key + '}}';
+    const item = path + '/' + id;
+    const start = post(prefix + '-create', amount, note);
+    const get = (step) => ({
+      name: 'getTransactionsTxid/' + prefix + '-' + step, method: 'GET', headers, path: item,
+    });
+    const check = (step, original, value, text) => ({
+      ...get(step), expectStatus: 200, timestamps: ['/createdAt', '/updatedAt'],
+      expect: { '/id': id, '/accountId': '{{bank}}', '/currency': 'TWD', '/originalAmount': original,
+        '/amount': value, '/twdAmount': value, '/note': text },
+    });
+    return [
+      { ...start, expectStatus: 201, save: { [key]: '/id' }, timestamps: ['/updatedAt'],
+        expect: { '/inserted': true, '/twdAmount': twd, '/fxFee': 0 } },
+      check('initial', twd, twd, note),
+      ...changes.flatMap(({ method, patch, original, value }) => {
+        const op = method === 'PUT' ? 'updateTransaction' : 'patchTransactionsTxid';
+        const body = { ...start.body, ...patch };
+        return [
+          { name: op + '/' + prefix + '-edit', path: item, method, headers, body, expectStatus: 200,
+            timestamps: ['/updatedAt'], expect: { '/ok': true, '/fxFee': 0 } },
+          check('after-' + method.toLowerCase(), original, value, body.note),
+        ];
+      }),
+      { name: 'deleteTransaction/' + prefix + '-delete', method: 'DELETE', headers, path: item,
+        expectStatus: 200, expect: { '/ok': true } },
+      { ...get('deleted'), expectStatus: 404, expect: { '/error': 'NotFound' } },
+    ];
+  }
+  const limit = 'TXN-04' + '字'.repeat(192) + '🌕';
+  return [
+    ...[['zero', 0], ['negative', -1], ['text', '文字']].map(([step, amount]) => ({
+      ...post('txn03-' + step, amount, 'TXN-03'), expectStatus: 400,
+      expect: { '/error': '金額必須大於 0', '/code': 'ValidationError', '/field': 'amount' },
+    })),
+    // Node converts the string to a Number before rounding the TWD amount.
+    ...lifecycle('txn03', 'amountTx', '100', 'TXN-03', 100, [
+      { method: 'PUT', patch: { amount: '12.49' + '9'.repeat(60) }, original: 12.5, value: 13 },
+    ]),
+    ...lifecycle('txn04', 'noteLimitTx', 25, limit, 25, [
+      { method: 'PATCH', patch: { note: limit + '字' }, original: 25, value: 25 },
+      { method: 'PUT', patch: { note: limit }, original: 25, value: 25 },
+    ]),
+  ];
+}
+
 export async function transactions(group, read, write) {
   const base = '/api/transactions';
   const tx = base + '/{{tx}}';

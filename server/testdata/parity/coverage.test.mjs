@@ -199,7 +199,9 @@ test('extra requests are unique and do not double count coverage, including dual
   assert.equal(foreign.length, 15);
   const transfers = expanded.filter((c) => c.name.includes('/txn02-'));
   assert.equal(transfers.length, 16);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers];
+  const boundaries = expanded.filter((c) => /\/txn0[34]-/.test(c.name));
+  assert.equal(boundaries.length, 17);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
@@ -279,7 +281,8 @@ test('TXN-01 follows both IDs through fee overrides, removal, recreation and cas
   const owner = cases.find((c) => c.kind === 'success');
   const others = cases.filter((c) => c !== owner);
   assert.equal(requestsFor(others).length, others.length);
-  const [original, ...steps] = requestsFor([owner]);
+  const [original, ...extra] = requestsFor([owner]);
+  const steps = extra.filter((c) => c.name.includes('/txn01-'));
   assert.deepEqual(original.save, { tx: '/id' });
   assert.equal(steps.length, 15);
   for (const step of steps) {
@@ -310,6 +313,47 @@ test('TXN-01 follows both IDs through fee overrides, removal, recreation and cas
     assert.equal(missing.expectStatus, 404);
     assert.equal(missing.expect['/error'], 'NotFound');
   }
+});
+
+test('TXN-03 rejects invalid amounts and reads back the coerced amount and rounded TWD value', () => {
+  const steps = requestsFor(suites.get('core')).filter((c) => c.name.includes('/txn03-'));
+  assert.deepEqual(steps.map((c) => c.expectStatus), [400, 400, 400, 201, 200, 200, 200, 200, 404]);
+  assert.deepEqual(steps.slice(0, 4).map((c) => c.body.amount), [0, -1, '文字', '100']);
+  for (const bad of steps.slice(0, 3)) {
+    assert.equal(bad.method, 'POST');
+    assert.equal(bad.save, undefined);
+    assert.equal(bad.timestamps, undefined);
+    assert.deepEqual(bad.expect, { '/error': '金額必須大於 0', '/code': 'ValidationError', '/field': 'amount' });
+  }
+  const [post, first, put, second, del, gone] = steps.slice(3);
+  assert.deepEqual(post.save, { amountTx: '/id' });
+  assert.equal(first.expect['/originalAmount'], 100);
+  assert.equal(first.expect['/twdAmount'], 100);
+  assert.equal(put.method, 'PUT');
+  assert.match(put.body.amount, /^12\.49{61}$/);
+  assert.equal(second.expect['/originalAmount'], 12.5);
+  assert.equal(second.expect['/twdAmount'], 13);
+  assert.equal(del.method, 'DELETE');
+  for (const c of [first, put, second, del, gone]) assert.equal(c.path, '/api/transactions/{{amountTx}}');
+  assert.equal(gone.expect['/error'], 'NotFound');
+});
+
+test('TXN-04 keeps the complete emoji note on both sides of the 200 UTF-16 unit boundary', () => {
+  const steps = requestsFor(suites.get('core')).filter((c) => c.name.includes('/txn04-'));
+  assert.deepEqual(steps.map((c) => c.method), ['POST', 'GET', 'PATCH', 'GET', 'PUT', 'GET', 'DELETE', 'GET']);
+  assert.deepEqual(steps.map((c) => c.expectStatus), [201, 200, 200, 200, 200, 200, 200, 404]);
+  assert.deepEqual(steps[0].save, { noteLimitTx: '/id' });
+  const atLimit = steps[0].body.note;
+  assert.equal(atLimit.length, 200);
+  assert.equal([...atLimit].length, 199);
+  assert.ok(atLimit.endsWith('🌕'));
+  for (const [i, expected] of [[0, atLimit], [2, atLimit + '字'], [4, atLimit]]) {
+    assert.equal(steps[i].body.note, expected);
+    assert.equal(steps[i + 1].expect['/note'], expected);
+    assert.equal(steps[i + 1].expect['/id'], '{{noteLimitTx}}');
+  }
+  for (const c of steps.slice(1)) assert.equal(c.path, '/api/transactions/{{noteLimitTx}}');
+  assert.equal(steps.at(-1).expect['/error'], 'NotFound');
 });
 
 test('TXN-02 rejects mixed currencies, replays a pair and deletes it from either direction', () => {
@@ -371,8 +415,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 83);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 122);
+  assert.equal(checked.length, 93);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 137);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 

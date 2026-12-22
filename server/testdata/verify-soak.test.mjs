@@ -264,6 +264,64 @@ test('paired runs check all three traces and preserve the original and new alert
   assert.equal(checkLogs('--paired', dir.path).status, 1);
 });
 
+test('match the same users across the last three rotations without filling the last idle sample', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { save, replay } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path);
+  const events = run(1);
+  const samples = events.filter((e) => e.event === 'soak');
+  // Nineteen descending series and one rising series ending at minute 120.
+  // The median of the individual differences is not the difference of medians.
+  for (let i = 0; i < 19; i++) {
+    samples[61 + i].rssKiB = 2000 + i * 10;
+    samples[81 + i].rssKiB = 1999 + i * 10;
+    samples[101 + i].rssKiB = 1998 + i * 10;
+  }
+  samples[80].rssKiB = 1000;
+  samples[100].rssKiB = 2000;
+  samples[120].rssKiB = 3000;
+  const pairs = processPairs(events);
+  pairs[81].idle.footprintKiB++;
+  pairs[101].idle.footprintKiB += 2;
+  pairs[119].idle.footprintKiB++; // Ended higher but tied on the first step.
+  writeTraceRun(dir.path, 1, events);
+  writePairs(dir.path, 1, pairs);
+  const result = save();
+  assert.equal(result.status, 3);
+  assert.equal(replay().stdout, result.stdout);
+  const { matched, previous, review } = JSON.parse(result.stdout);
+  assert.deepEqual(matched.current[0], {
+    rssKiB: { count: 20, rising: 1, higher: 1, medianChange: -2 },
+    idleResidentKiB: { count: 19, rising: 0, higher: 0, medianChange: -2 },
+    idleFootprintKiB: { count: 19, rising: 1, higher: 2, medianChange: 0 },
+    rssAndIdleFootprintRising: 0,
+  });
+  assert.deepEqual(matched.previous[0], {
+    rssKiB: { count: 20, rising: 5, higher: 12, medianChange: 44224 },
+  });
+  assert.deepEqual(previous.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.deepEqual(review, [{ run: 3, metric: 'connections' }]);
+});
+
+test('a same-user rise is counted jointly only if both metrics rise for that user', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  writeCompletedTraces(dir.path);
+  const events = run(1);
+  for (const row of events.filter((e) => e.event === 'soak')) row.rssKiB += row.minute;
+  const pairs = processPairs(events);
+  pairs[99].idle.footprintKiB++;
+  pairs[119].idle.footprintKiB += 2;
+  writeTraceRun(dir.path, 1, events);
+  writePairs(dir.path, 1, pairs);
+  const result = checkLogs('--paired', dir.path);
+  assert.equal(result.status, 3);
+  const { matched, review } = JSON.parse(result.stdout);
+  assert.deepEqual(matched.current[0].rssKiB, { count: 20, rising: 20, higher: 20, medianChange: 40 });
+  assert.equal(matched.current[0].rssAndIdleFootprintRising, 1);
+  assert.equal(matched.current[1].rssAndIdleFootprintRising, 0);
+  assert.deepEqual(review, [{ run: 1, metric: 'rssKiB' }, { run: 3, metric: 'connections' }]);
+});
+
 test('pageins between pairs belong to the next minute, including at a window boundary', () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
   const { save, replay } = pairedArchive(dir.path);
@@ -840,6 +898,8 @@ test('paired archive detects raw changes even when medians and totals are unchan
     (r) => { r.summary.previous.review = []; },
     (r) => { r.summary.review = []; },
     (r) => { r.summary.process[2].windows[1].idleResidentKiB++; },
+    (r) => { r.summary.matched.current[0].rssAndIdleFootprintRising++; },
+    (r) => { r.summary.matched.previous[1].rssKiB.medianChange++; },
     (r) => { r.traces[0].pop(); },
     (r) => { r.runs[0].pop(); },
     (r) => { r.traces.pop(); },

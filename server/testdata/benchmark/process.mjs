@@ -61,10 +61,47 @@ export function processReadings(rows, count) {
   });
 }
 
-// Durations and sizes are nonnegative, but a within-minute change can be negative.
-function medianDelta(pairs, read) {
-  const values = pairs.map((p) => read(p.idle) - read(p.after)).sort((a, b) => a - b);
+// Durations and sizes are nonnegative, but their differences can be negative.
+function signedMedian(changes) {
+  const values = changes.toSorted((a, b) => a - b);
   return (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2;
+}
+
+function medianDelta(pairs, read) {
+  return signedMedian(pairs.map((p) => read(p.idle) - read(p.after)));
+}
+
+// run.mjs rotates through 20 users. Compare the same position in each of
+// the three windows used by the alert, without changing the alert itself.
+export function matchedMemory(events, pairs) {
+  const samples = events.filter((e) => e.event === 'soak');
+  if (events[0].users !== 20 || samples.length !== 121 || (pairs && pairs.length !== 120)) {
+    throw new Error('Expected three complete user rotations');
+  }
+  function byUser(rows, read) {
+    // The final query has no idle sample, so only 19 users have three idle readings.
+    return rows.slice(101).map((last, i) => {
+      const a = read(rows[61 + i]), b = read(rows[81 + i]), c = read(last);
+      return { rising: a < b && b < c, change: c - a };
+    });
+  }
+  function summarize(users) {
+    return {
+      count: users.length,
+      rising: users.filter((u) => u.rising).length,
+      higher: users.filter((u) => u.change > 0).length,
+      medianChange: signedMedian(users.map((u) => u.change)),
+    };
+  }
+  const rss = byUser(samples, (r) => r.rssKiB);
+  if (!pairs) return { rssKiB: summarize(rss) };
+  const footprint = byUser(pairs, (p) => p.idle.footprintKiB);
+  return {
+    rssKiB: summarize(rss),
+    idleResidentKiB: summarize(byUser(pairs, (p) => p.idle.residentKiB)),
+    idleFootprintKiB: summarize(footprint),
+    rssAndIdleFootprintRising: footprint.filter((u, i) => u.rising && rss[i].rising).length,
+  };
 }
 
 export function describeProcessPairs(pairs) {

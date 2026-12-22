@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { checkStart, readEvents, soakRuns, summarizeSoak } from './benchmark/summary.mjs';
-import { describePairs, pairWindows, processReadings, summarizePairs, summarizeProcess } from './benchmark/process.mjs';
+import { describePairs, matchedMemory, pairWindows, processReadings, summarizePairs, summarizeProcess } from './benchmark/process.mjs';
 import { liveFields, liveSample, median } from './benchmark/metrics.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./node-baseline.json', import.meta.url), 'utf8'));
@@ -250,7 +250,11 @@ export function verifyPaired(runs, traces, allowPartial = false) {
     return { progress: runs.map((run, i) =>
       run.filter((e) => e.event === 'soak').length + '/121 queries ' + traces[i].length + '/120 pairs') };
   }
-  return { summary: { ...summarizeObserved(runs), previous, process: traces.map(summarizePairs) } };
+  const matched = {
+    previous: primary.runs.map((events) => matchedMemory(events)),
+    current: runs.map((events, i) => matchedMemory(events, traces[i])),
+  };
+  return { summary: { ...summarizeObserved(runs), previous, process: traces.map(summarizePairs), matched } };
 }
 
 export function readPairedDirectory(directory) {

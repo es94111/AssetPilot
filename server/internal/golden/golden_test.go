@@ -101,11 +101,20 @@ func TestFIFO(t *testing.T) {
 		Type                    string
 		Shares, Price, Fee, Tax float64
 	}
+	type lot struct{ Shares, Price, Fee string }
+	type sellEntry struct {
+		TradeIndex                                                   int
+		SellRevenue, TotalCost, RealizedPL, CostPerShare, ReturnRate string
+	}
 	for i, c := range load[struct {
-		Txs                                []tx
-		TotalShares, TotalCost, RealizedPL string
-		Sells                              [][3]string
+		Scenario, TotalShares, TotalCost, RealizedPL string
+		Txs                                          []tx
+		Lots                                         []lot
+		Sells                                        []sellEntry
 	}](t, "fifo") {
+		if c.Lots == nil || c.Sells == nil {
+			t.Fatalf("第 %d 組缺少剩餘批次或賣出明細", i)
+		}
 		var in []stocks.Trade
 		f := func(x float64) *apd.Decimal { return dec(t, string(store.JSNumber(x))) }
 		for _, x := range c.Txs {
@@ -116,20 +125,31 @@ func TestFIFO(t *testing.T) {
 			t.Fatal(err)
 		}
 		eq := func(name string, g *apd.Decimal, want string) {
-			if g.Cmp(dec(t, want)) != 0 {
-				t.Errorf("第 %d 組 %s = %s，應為 %s", i, name, g, want)
+			if g == nil || g.Cmp(dec(t, want)) != 0 {
+				t.Errorf("第 %d 組 %s %s = %v，應為 %s", i, c.Scenario, name, g, want)
 			}
 		}
 		eq("股數", got.TotalShares, c.TotalShares)
 		eq("成本", got.TotalCost, c.TotalCost)
 		eq("損益", got.RealizedPL, c.RealizedPL)
-		if len(got.Sells) != len(c.Sells) {
-			t.Fatalf("第 %d 組賣出筆數不同", i)
+		if len(got.Lots) != len(c.Lots) || len(got.Sells) != len(c.Sells) {
+			t.Fatalf("第 %d 組 %s 剩餘批次或賣出筆數不同", i, c.Scenario)
+		}
+		for j, l := range c.Lots {
+			eq("批次股數", got.Lots[j].Shares, l.Shares)
+			eq("批次單價", got.Lots[j].Price, l.Price)
+			eq("未分攤手續費", got.Lots[j].Fee, l.Fee)
 		}
 		for j, s := range c.Sells {
-			eq("賣出成本", got.Sells[j].TotalCost, s[0])
-			eq("每股成本", got.Sells[j].CostPerShare, s[1])
-			eq("報酬率", got.Sells[j].ReturnRate, s[2])
+			sale := got.Sells[j]
+			if sale.TradeIndex != s.TradeIndex {
+				t.Errorf("第 %d 組賣出 %d 的交易位置 = %d，應為 %d", i, j, sale.TradeIndex, s.TradeIndex)
+			}
+			eq("賣出淨收入", sale.SellRevenue, s.SellRevenue)
+			eq("賣出成本", sale.TotalCost, s.TotalCost)
+			eq("已實現損益", sale.RealizedPL, s.RealizedPL)
+			eq("每股成本", sale.CostPerShare, s.CostPerShare)
+			eq("報酬率", sale.ReturnRate, s.ReturnRate)
 		}
 	}
 }

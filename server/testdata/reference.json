@@ -32,8 +32,8 @@
     "sha256": "140bfeef691fd3cf4939261ceb978885d2b723e3db73684e2a625ac28551519b"
   },
   "fifo": {
-    "count": 2000,
-    "sha256": "a19e0c3963c25d42de4a4cf435daa656fd49abbfe015e98dea20ec90f9589886"
+    "count": 2016,
+    "sha256": "9ddf4fdb62ab78c0da58cc077e1d7945dfcba6eda529ccf97ce529b427f68372"
   },
   "heatmap": {
     "count": 2009,

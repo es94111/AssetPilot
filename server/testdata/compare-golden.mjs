@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkFIFO } from './check-fifo.mjs';
 import { checkCSV } from './check-csv.mjs';
 import { checkOFX } from './check-ofx.mjs';
 import { checkUserTime } from './check-user-time.mjs';
@@ -49,6 +50,7 @@ function summarize(dir) {
     names.map((name) => {
       const data = JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'));
       assert(Array.isArray(data) && data.length >= 2000, name + ' needs at least 2000 cases');
+      if (name === 'fifo') checkFIFO(data);
       if (name === 'csv') checkCSV(data);
       if (name === 'ofx') checkOFX(data);
       if (name === 'user-time') checkUserTime(data);

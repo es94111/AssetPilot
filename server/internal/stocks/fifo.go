@@ -12,11 +12,18 @@ type Trade struct {
 	Shares, Price, Fee, Tax *apd.Decimal
 }
 
-type lot struct{ shares, price, fee *apd.Decimal }
+// Lot 保存尚未賣出的股數、原始單價與未分攤的買入手續費。
+type Lot struct{ Shares, Price, Fee *apd.Decimal }
 
-type SellEntry struct{ TotalCost, CostPerShare, ReturnRate *apd.Decimal }
+type SellEntry struct {
+	// TradeIndex 是原始交易的位置，對應 Node 的 sellEntries[].tx。
+	TradeIndex int
+
+	SellRevenue, TotalCost, RealizedPL, CostPerShare, ReturnRate *apd.Decimal
+}
 
 type FIFO struct {
+	Lots                               []Lot
 	TotalShares, TotalCost, RealizedPL *apd.Decimal
 	Sells                              []SellEntry
 }
@@ -40,30 +47,34 @@ func CalcFIFO(trades []Trade) (FIFO, error) {
 	var c calc
 	zero, hundred := apd.New(0, 0), apd.New(100, 0)
 	r := FIFO{TotalShares: zero, TotalCost: zero, RealizedPL: zero}
-	var lots []*lot
-	for _, t := range trades {
+	for i, t := range trades {
 		if !t.Sell {
-			lots = append(lots, &lot{t.Shares, t.Price, t.Fee})
+			r.Lots = append(r.Lots, Lot{
+				Shares: new(apd.Decimal).Set(t.Shares),
+				Price:  new(apd.Decimal).Set(t.Price),
+				Fee:    new(apd.Decimal).Set(t.Fee),
+			})
 			r.TotalShares = c.add(r.TotalShares, t.Shares)
 			continue
 		}
 		revenue := c.sub(c.sub(c.mul(t.Shares, t.Price), t.Fee), t.Tax)
 		cost, remaining := zero, t.Shares
-		for remaining.Sign() > 0 && len(lots) > 0 {
-			l := lots[0]
+		for remaining.Sign() > 0 && len(r.Lots) > 0 {
+			l := &r.Lots[0]
 			used := remaining
-			if l.shares.Cmp(used) < 0 {
-				used = l.shares
+			if l.Shares.Cmp(used) < 0 {
+				used = l.Shares
 			}
 			fee := zero
-			if l.shares.Sign() > 0 {
-				fee = c.div(c.mul(l.fee, used), l.shares)
+			if l.Shares.Sign() > 0 {
+				fee = c.div(c.mul(l.Fee, used), l.Shares)
 			}
-			cost = c.add(c.add(cost, c.mul(used, l.price)), fee)
-			l.fee, l.shares = c.sub(l.fee, fee), c.sub(l.shares, used)
+			cost = c.add(c.add(cost, c.mul(used, l.Price)), fee)
+			l.Fee, l.Shares = c.sub(l.Fee, fee), c.sub(l.Shares, used)
 			remaining = c.sub(remaining, used)
-			if l.shares.Sign() <= 0 {
-				lots = lots[1:]
+			if l.Shares.Sign() <= 0 {
+				*l = Lot{} // 不在回傳切片的底層陣列保留已售批次。
+				r.Lots = r.Lots[1:]
 			}
 			if c.err != nil {
 				return FIFO{}, c.err
@@ -72,7 +83,10 @@ func CalcFIFO(trades []Trade) (FIFO, error) {
 		pl := c.sub(revenue, cost)
 		r.RealizedPL = c.add(r.RealizedPL, pl)
 		r.TotalShares = c.sub(r.TotalShares, t.Shares)
-		e := SellEntry{TotalCost: cost, CostPerShare: zero, ReturnRate: zero}
+		e := SellEntry{
+			TradeIndex: i, SellRevenue: revenue, TotalCost: cost, RealizedPL: pl,
+			CostPerShare: zero, ReturnRate: zero,
+		}
 		if t.Shares.Sign() > 0 {
 			e.CostPerShare = c.div(cost, t.Shares)
 		}
@@ -81,8 +95,8 @@ func CalcFIFO(trades []Trade) (FIFO, error) {
 		}
 		r.Sells = append(r.Sells, e)
 	}
-	for _, l := range lots {
-		r.TotalCost = c.add(c.add(r.TotalCost, c.mul(l.shares, l.price)), l.fee)
+	for _, l := range r.Lots {
+		r.TotalCost = c.add(c.add(r.TotalCost, c.mul(l.Shares, l.Price)), l.Fee)
 	}
 	return r, c.err
 }

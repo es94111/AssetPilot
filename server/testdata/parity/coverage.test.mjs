@@ -177,11 +177,36 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(probes.length, 5);
   const deletions = expanded.filter((c) => c.name.includes('/stk04-'));
   assert.equal(deletions.length, 5);
-  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length + probes.length + deletions.length);
+  const imports = expanded.filter((c) => c.name.includes('/imp01-'));
+  assert.equal(imports.length, 4);
+  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length + probes.length + deletions.length + imports.length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
   }
+});
+
+test('IMP-01 exercises decoded statements, a missing header and a bad final row', () => {
+  const requests = requestsFor(suites.get('investments')).filter((c) => c.name.includes('/imp01-'));
+  assert.equal(requests.length, 4);
+  const [bulk, short, missing, big5] = requests;
+  for (const req of requests) {
+    assert.equal(req.path, '/api/reconciliation/import');
+    assert.equal(req.method, 'POST');
+    assert.equal(req.body.profileId, undefined);
+    assert.ok(req.body.profile.columns.date);
+  }
+  assert.deepEqual(requests.map((c) => c.expectStatus), [200, 400, 400, 200]);
+  assert.equal(bulk.body.content.charCodeAt(0), 0xfeff);
+  assert.equal(bulk.body.content.split('\r\n').length, 10001);
+  assert.equal(bulk.expect['/counts/statement_only'], 10000);
+  assert.equal(short.body.content, bulk.body.content + '\r\n2026/09/21');
+  assert.equal(short.expect['/errors/0/line'], 10002);
+  assert.equal(missing.body.content.split('\r\n')[0], '日期');
+  assert.equal(missing.expect['/failedAt'], 'parsing');
+  assert.match(big5.body.content, /中文\r\n2026\/09\/21,.5,中文$/);
+  assert.equal(big5.expect['/statementTotal'], 2);
+  assert.equal(new Set(requests.map((c) => c.name)).size, 4);
 });
 
 test('STK-04 checks a temporary short position and a valid whole-batch delete', () => {

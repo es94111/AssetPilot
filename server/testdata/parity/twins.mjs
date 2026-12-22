@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { bindIDs, differences, snapshot } from './database.mjs';
+import { verifyCSVImports } from './csv-imports.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
@@ -233,6 +234,10 @@ async function checkViewer(database) {
       const loggedOut = await db.query("SELECT user_id FROM login_sessions WHERE revoked_at > 0 ORDER BY user_id");
       assert.deepEqual(loggedOut.rows.map((r) => r.user_id), ['owner', 'viewer']);
       console.log(database, 'account removal and retained login method verified');
+    }
+    if (process.env.PARITY_SUITE === 'investments') {
+      await verifyCSVImports(db);
+      console.log(database, 'IMP-01 verified 10002 rows and no rejected sessions');
     }
     if (process.env.PARITY_SUITE === 'storage') {
       const jobs = await db.query('SELECT status FROM restic_backup_runs');

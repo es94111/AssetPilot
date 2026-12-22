@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { generateVAPIDKeys } from 'web-push';
+import { csvBoundaryCases, decodeStatement } from './csv-cases.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -235,6 +236,16 @@ const parsed = (fn) => {
     return { error: err.message };
   }
 };
+function csvReference({ scenario, encoding, bytes, profile }) {
+  const text = decodeStatement({ encoding, bytes });
+  return {
+    scenario,
+    encoding,
+    bytes: bytes.toString('base64'),
+    profile,
+    ...parsed(() => parseReconciliationCsv(text, profile)),
+  };
+}
 save(
   'csv',
   cases((i) => {
@@ -256,14 +267,8 @@ save(
       encoding === 'big5'
         ? Buffer.concat([Buffer.from(head), Buffer.from('a4a4a4e5', 'hex')])
         : Buffer.from(head + cycle(['=1+1', '"旅遊,餐飲"', '@test', '中文'], i));
-    const text = new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes);
-    return {
-      encoding,
-      bytes: bytes.toString('base64'),
-      profile,
-      ...parsed(() => parseReconciliationCsv(text, profile)),
-    };
-  }),
+    return csvReference({ encoding, bytes, profile });
+  }).concat(csvBoundaryCases().map(csvReference)),
 );
 save(
   'ofx',

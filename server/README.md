@@ -526,7 +526,9 @@ for i in 1 2 3; do
 done
 ```
 
-工具核對單一 Linux 架構、檔案大小和 SHA-256，檢查 gzip 標頭與圖層類型，再加總映像清單中各層的壓縮位元組。索引、映像設定與未引用的內容不計入。更新版本時記下使用的提交，維持相同架構與壓縮方式。三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
+工具核對單一 Linux 架構、檔案大小和 SHA-256，確認圖層類型為 OCI 的 gzip 圖層。每層串流解壓到結尾以驗證校驗碼及解壓後長度，隨即丟棄解壓內容。只加總映像清單列出的壓縮位元組。索引、映像設定與未引用的內容不計入。即使摘要和檔案大小相符，gzip 被截斷、校驗失敗或媒體類型不是圖層，都會使量測失敗。可在 `server/` 執行 `go test -race -count=1 ./cmd/imagesize`，只使用合成 OCI 測試檔。
+
+量測更新後的建置時，將上述提交換成實際建置來源，維持相同架構與壓縮方式，另存三次獨立結果。舊版三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
 
 ```sh
 node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs

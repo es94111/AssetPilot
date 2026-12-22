@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func sampleOCI(t *testing.T, badLayer bool) ([]byte, int64) {
+func sampleOCI(t *testing.T, changeLayer func([]byte) (string, []byte)) ([]byte, int64) {
 	t.Helper()
 	var archive bytes.Buffer
 	tw := tar.NewWriter(&archive)
@@ -32,9 +32,6 @@ func sampleOCI(t *testing.T, badLayer bool) ([]byte, int64) {
 	var want int64
 	layer := func(content string) string {
 		t.Helper()
-		if badLayer {
-			return blob("layer.v1.tar+gzip", []byte(content))
-		}
 		var buf bytes.Buffer
 		gz := gzip.NewWriter(&buf)
 		if _, err := gz.Write([]byte(content)); err != nil {
@@ -43,8 +40,13 @@ func sampleOCI(t *testing.T, badLayer bool) ([]byte, int64) {
 		if err := gz.Close(); err != nil {
 			t.Fatal(err)
 		}
-		want += int64(buf.Len())
-		return blob("layer.v1.tar+gzip", buf.Bytes())
+		kind, data := "layer.v1.tar+gzip", buf.Bytes()
+		// Compute the descriptor after mutation so digest and size are both valid.
+		if changeLayer != nil {
+			kind, data = changeLayer(data)
+		}
+		want += int64(len(data))
+		return blob(kind, data)
 	}
 	config := blob("config.v1+json", []byte(`{"os":"linux","architecture":"arm64"}`))
 	first, second := layer("app"), layer("assets")
@@ -58,7 +60,7 @@ func sampleOCI(t *testing.T, badLayer bool) ([]byte, int64) {
 }
 
 func TestCompressedLayers(t *testing.T) {
-	input, want := sampleOCI(t, false)
+	input, want := sampleOCI(t, nil)
 	got, err := measure(bytes.NewReader(input), "arm64")
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +71,7 @@ func TestCompressedLayers(t *testing.T) {
 }
 
 func TestRejectIncorrectOrCorruptImage(t *testing.T) {
-	input, _ := sampleOCI(t, false)
+	input, _ := sampleOCI(t, nil)
 	if _, err := measure(bytes.NewReader(input), "amd64"); err == nil {
 		t.Fatal("measured a different platform")
 	}
@@ -88,14 +90,16 @@ func TestRejectIncorrectOrCorruptImage(t *testing.T) {
 }
 
 func TestRejectUncompressedLayerWithGzipLabel(t *testing.T) {
-	input, _ := sampleOCI(t, true)
+	input, _ := sampleOCI(t, func(data []byte) (string, []byte) {
+		return "layer.v1.tar+gzip", fmt.Appendf(nil, "plain text %x", data)
+	})
 	if _, err := measure(bytes.NewReader(input), "arm64"); err == nil {
 		t.Fatal("counted uncompressed layer as gzip")
 	}
 }
 
 func TestRejectWrongManifestSize(t *testing.T) {
-	input, _ := sampleOCI(t, false)
+	input, _ := sampleOCI(t, nil)
 	// Only change the index, not the manifest or its digest.
 	size := bytes.LastIndex(input, []byte(`"size":`))
 	if size < 0 {
@@ -104,5 +108,40 @@ func TestRejectWrongManifestSize(t *testing.T) {
 	input[size+len(`"size":`)] = '9'
 	if _, err := measure(bytes.NewReader(input), "arm64"); err == nil {
 		t.Fatal("accepted inconsistent manifest size")
+	}
+}
+
+func TestRejectInvalidCompressedLayersWithMatchingDescriptors(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func([]byte) (string, []byte)
+	}{
+		{"truncated", func(data []byte) (string, []byte) {
+			return "layer.v1.tar+gzip", data[:len(data)-1]
+		}},
+		{"bad checksum", func(data []byte) (string, []byte) {
+			data[len(data)-8] ^= 1
+			return "layer.v1.tar+gzip", data
+		}},
+		{"not a layer", func(data []byte) (string, []byte) {
+			return "other.v1+gzip", data
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input, _ := sampleOCI(t, tc.change)
+			if _, err := measure(bytes.NewReader(input), "arm64"); err == nil {
+				t.Fatal("counted an invalid gzip layer with a matching descriptor")
+			}
+		})
+	}
+}
+
+func TestRestrictedOCILayer(t *testing.T) {
+	input, want := sampleOCI(t, func(data []byte) (string, []byte) {
+		return "layer.nondistributable.v1.tar+gzip", data
+	})
+	got, err := measure(bytes.NewReader(input), "arm64")
+	if err != nil || got.CompressedBytes != want {
+		t.Fatalf("got %+v and %v, expected %d compressed bytes", got, err, want)
 	}
 }

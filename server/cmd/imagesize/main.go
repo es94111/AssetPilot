@@ -5,6 +5,7 @@ package main
 import (
 	"archive/tar"
 	"bufio"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/json/v2"
 	"errors"
@@ -38,6 +39,23 @@ type measurement struct {
 	CompressedBytes int64  `json:"compressedBytes"`
 }
 
+// Reading through EOF verifies the gzip trailer, including the uncompressed
+// size and CRC. A matching OCI digest alone does not validate the gzip stream.
+func validGzip(r io.Reader) bool {
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		return false
+	}
+	_, readErr := io.Copy(io.Discard, gz)
+	closeErr := gz.Close()
+	return readErr == nil && closeErr == nil
+}
+
+func gzipLayer(mediaType string) bool {
+	return mediaType == "application/vnd.oci.image.layer.v1.tar+gzip" ||
+		mediaType == "application/vnd.oci.image.layer.nondistributable.v1.tar+gzip"
+}
+
 func measure(input io.Reader, arch string) (measurement, error) {
 	files := map[string]int64{}
 	compressed := map[string]bool{}
@@ -66,9 +84,10 @@ func measure(input io.Reader, arch string) (measurement, error) {
 		digest := sha256.New()
 		reader := bufio.NewReader(io.TeeReader(tr, digest))
 		header, _ := reader.Peek(3)
-		compressed[key] = string(header) == "\x1f\x8b\x08"
-		// Store only decoded manifest/config fields, never entire layers.
-		if !compressed[key] && h.Size <= 1<<20 {
+		// Stream each candidate layer once. Only retain the validation result.
+		if string(header) == "\x1f\x8b\x08" {
+			compressed[key] = validGzip(reader)
+		} else if h.Size <= 1<<20 {
 			var doc document
 			if json.UnmarshalRead(reader, &doc) == nil {
 				metadata[key] = doc
@@ -96,7 +115,7 @@ func measure(input io.Reader, arch string) (measurement, error) {
 	}
 	result := measurement{OS: config.OS, Arch: config.Arch, Compression: "gzip", Layers: len(image.Layers)}
 	for _, layer := range image.Layers {
-		if !compressed[layer.Digest] || !strings.HasSuffix(layer.MediaType, "+gzip") || files[layer.Digest] != layer.Size || layer.Size <= 0 {
+		if !compressed[layer.Digest] || !gzipLayer(layer.MediaType) || files[layer.Digest] != layer.Size || layer.Size <= 0 {
 			return measurement{}, errors.New("invalid gzip layer")
 		}
 		result.CompressedBytes += layer.Size

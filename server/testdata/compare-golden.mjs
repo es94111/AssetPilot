@@ -10,6 +10,7 @@ import { checkUserTime } from './check-user-time.mjs';
 import { checkInvoiceAllocations, checkRepayments } from './check-allocations.mjs';
 import { checkAnnualPerformance } from './check-performance.mjs';
 import { checkFeesAndTax } from './check-fees-tax.mjs';
+import { checkReports } from './check-reports.mjs';
 
 const manifest = new URL('./reference.json', import.meta.url);
 const names = [
@@ -54,6 +55,7 @@ function summarize(dir) {
       if (name === 'repayment') checkRepayments(data);
       if (name === 'performance') checkAnnualPerformance(data);
       if (name === 'fees-tax') checkFeesAndTax(data);
+      if (['savings-goal', 'heatmap', 'dashboard'].includes(name)) checkReports(name, data);
       const stable = data.map((row) => {
         if (name === 'jwt') return [row.name, row.ok];
         if (name === 'passkey')

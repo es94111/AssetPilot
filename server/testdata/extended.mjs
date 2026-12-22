@@ -11,6 +11,7 @@ import { ofxBoundaryCases } from './ofx-cases.mjs';
 import { pacific, pacificInstants } from './check-user-time.mjs';
 import { invoiceInputs, repaymentInputs, invalidDebtInputs } from './check-allocations.mjs';
 import { tradeInputs } from './check-fees-tax.mjs';
+import { reportInputs } from './check-reports.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -210,7 +211,9 @@ save(
       contributedAmount: amount(i),
     };
     return { input, out: computeGoalProgress(input) };
-  }),
+  }).concat(reportInputs['savings-goal'].map(({ scenario, input }) => ({
+    scenario, input, out: computeGoalProgress(input),
+  }))),
 );
 const { buildHeatmap } = await lib('reportHeatmap');
 save(
@@ -220,7 +223,9 @@ save(
     const from = dates[0],
       to = dates.at(-1);
     return { daily, from, to, out: buildHeatmap(daily, from, to) };
-  }),
+  }).concat(reportInputs.heatmap.map(({ scenario, daily, from, to }) => ({
+    scenario, daily, from, to, out: buildHeatmap(daily, from, to),
+  }))),
 );
 const { buildCategoryAggregateNodes } = await lib('dashboardHelpers');
 save(
@@ -234,7 +239,9 @@ save(
       amount: amount(i + j),
     }));
     return { rows, out: buildCategoryAggregateNodes(rows) };
-  }),
+  }).concat(reportInputs.dashboard.map(({ scenario, rows }) => ({
+    scenario, rows, out: buildCategoryAggregateNodes(rows),
+  }))),
 );
 
 const { parseReconciliationCsv } = await lib('csvReconciliationParser');

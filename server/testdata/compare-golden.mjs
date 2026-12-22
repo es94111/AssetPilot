@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { checkCSV } from './check-csv.mjs';
 import { checkOFX } from './check-ofx.mjs';
 import { checkUserTime } from './check-user-time.mjs';
+import { checkInvoiceAllocations, checkRepayments } from './check-allocations.mjs';
 import { checkAnnualPerformance } from './check-performance.mjs';
 
 const manifest = new URL('./reference.json', import.meta.url);
@@ -48,6 +49,8 @@ function summarize(dir) {
       if (name === 'csv') checkCSV(data);
       if (name === 'ofx') checkOFX(data);
       if (name === 'user-time') checkUserTime(data);
+      if (name === 'invoice-allocation') checkInvoiceAllocations(data);
+      if (name === 'repayment') checkRepayments(data);
       if (name === 'performance') checkAnnualPerformance(data);
       const stable = data.map((row) => {
         if (name === 'jwt') return [row.name, row.ok];

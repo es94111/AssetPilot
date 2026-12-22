@@ -9,6 +9,7 @@ import { generateVAPIDKeys } from 'web-push';
 import { csvBoundaryCases, decodeStatement } from './csv-cases.mjs';
 import { ofxBoundaryCases } from './ofx-cases.mjs';
 import { pacific, pacificInstants } from './check-user-time.mjs';
+import { invoiceInputs, repaymentInputs, invalidDebtInputs } from './check-allocations.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -173,7 +174,13 @@ save(
       return { paid, cards, error: true };
     }
     return { paid, cards, out: allocateRepayment(paid, cards) };
-  }),
+  }).concat(
+    repaymentInputs.map((input) => ({ ...input, out: allocateRepayment(input.paid, input.cards) })),
+    invalidDebtInputs.map((input) => {
+      assert.throws(() => allocateRepayment(input.paid, input.cards), /debt/);
+      return { ...input, error: true };
+    }),
+  ),
 );
 const { allocateInvoiceAmounts } = await lib('invoiceCore');
 save(
@@ -187,7 +194,10 @@ save(
       total = i % 9 ? items.reduce((n, x) => n + Number(x.subtotal), 0) : 1e8;
     const discount = String(i % 3);
     return { items, paid, total, discount, out: allocateInvoiceAmounts(items, paid, total, discount) };
-  }),
+  }).concat(invoiceInputs.map((input) => ({
+    ...input,
+    out: allocateInvoiceAmounts(input.items, input.paid, input.total, input.discount),
+  }))),
 );
 const { computeGoalProgress } = await lib('savingsGoal');
 save(

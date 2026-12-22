@@ -63,3 +63,4 @@
 | 2026-12-22 | 發票請求大小 | 一般登入與 API Token 共用 64 KiB 限制，大小及欄位錯誤會在不同階段被拒絕 | 使用互斥的綁定與分攤欄位，在上限應收到 400 ValidationError，多一個位元組應收到 413 PayloadTooLarge | patchInvoice、patchV1Invoice 的 at-limit 與 too-large |
 | 2026-12-22 | INV-01 部分金額及多筆候選 | 同日有 100 元及 20 元兩筆支出，總額 120 元的發票一次只接受一筆交易 | 核對兩種登入的候選順序、綁定 100 元、拒絕陣列且保留原綁定、改綁 20 元和解除 | invoices.mjs、coverage.test.mjs |
 | 2026-12-22 | INV-02 異動及刪除 | 改額後等候重新確認，改為收入或刪除交易會解除綁定。刪除後資料庫保留最後確認的金額 | 透過兩站更新支出、讀回分攤與解除原因，另查兩庫的外鍵、金額、自動配對旗標和剩餘交易 | withInvoiceBindings、verifyInvoiceBindings |
+| 2026-12-22 | 發票與還款分攤 | 奇數付款平分時，發票的等餘數依品項順序補足，還款的負殘差由並列最大欠款的第一張吸收 | 新增 12 筆發票與 15 筆還款。一般比對和更新摘要前都驗證輸入、順序、金額和錯誤 | check-allocations.mjs、shared/repayment-allocation/cases.json |

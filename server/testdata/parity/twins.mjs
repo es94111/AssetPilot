@@ -1,6 +1,8 @@
 // Internal child of local.mjs. Create both databases from one disconnected seed.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { localMail } from './mail.mjs';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
@@ -15,6 +17,7 @@ if (!/^\d+$/.test(port) || !/^[0-9a-f]{48}$/.test(password) || process.env.DATAB
 const url = `postgresql://postgres:${password}@127.0.0.1:${port}/`;
 const admin = new pg.Client({ connectionString: url + 'postgres' });
 const children = [];
+const mail = [];
 
 async function seed() {
   await admin.query('CREATE DATABASE parity_seed_test');
@@ -29,7 +32,7 @@ async function seed() {
     const { createAccount } = await import('../../../lib/accountWriteCore.ts');
     initializeKeyring();
     const inputs = {};
-    for (const role of ['owner', 'viewer', 'admin']) {
+    for (const role of ['owner', 'viewer', 'admin', 'guest']) {
       db.run('INSERT INTO users (id,email,password_hash,display_name,is_admin,admin_role,created_at) VALUES (?,?,?,?,?,?,?)',
         [role, role + '@example.test', 'disabled', role, role === 'admin' ? 1 : 0,
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
@@ -39,6 +42,20 @@ async function seed() {
     inputs.ledger = ledger.id;
     db.run("INSERT INTO ledger_members (ledger_id,user_id,role,joined_at) VALUES (?,?,'viewer',?)",
       [inputs.ledger, 'viewer', Date.now()]);
+    const { ensurePersonalLedger, writeLedgerAudit } = await import('../../../lib/ledgerContext.ts');
+    ensurePersonalLedger('owner');
+    writeLedgerAudit({ ledgerId: ledger.id, actorUserId: 'owner', actorRole: 'owner',
+      action: 'ledger.created', resourceType: 'ledgers', resourceId: ledger.id, result: 'success' });
+    inputs.handoff = createSharedLedger('owner', '移交測試').id;
+    for (const [id, role] of [['admin', 'editor'], ['viewer', 'viewer']]) {
+      db.run('INSERT INTO ledger_members (ledger_id,user_id,role,joined_at) VALUES (?,?,?,?)',
+        [inputs.handoff, id, role, Date.now()]);
+    }
+    inputs.invitationToken = randomBytes(32).toString('hex');
+    const hash = createHash('sha256').update(inputs.invitationToken).digest('hex');
+    const now = Date.now();
+    db.run(`INSERT INTO ledger_invitations (id,ledger_id,email,role,token_hash,invited_by,created_at,expires_at)
+            VALUES ('initial',?,'guest@example.test','viewer',?,'owner',?,?)`, [ledger.id, hash, now, now + 3600000]);
     const card = createAccount(ledger.dataOwnerId, {
       name: '信用卡測試', category: 'credit_card', currency: 'TWD', statementClosingDay: 25, initialBalance: -500,
     });
@@ -56,12 +73,14 @@ async function start(database) {
   await once(listener, 'listening');
   const assigned = listener.address().port;
   await new Promise((resolve) => listener.close(resolve));
+  const smtp = await localMail();
+  mail.push(smtp);
   const child = spawn(process.execPath, [
     'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
   ], {
     stdio: 'ignore',
     env: {
-      PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
+      ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
       NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
     },
   });
@@ -109,11 +128,15 @@ try {
   const left = await start('parity_a_test');
   const right = await start('parity_b_test');
   const cases = scenarios.map(({ operation, kind, ...request }) => request);
-  const result = spawnSync(join(home, 'parity'), [], {
-    input: JSON.stringify({ left, right, inputs, cases }), stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000,
+  // Keep the event loop available to the two local SMTP sinks.
+  const runner = spawn(join(home, 'parity'), [], {
+    stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000,
   });
-  if (result.error) throw result.error;
-  assert.equal(result.status, 0, 'HTTP comparison failed');
+  const stopped = once(runner, 'close');
+  runner.stdin.end(JSON.stringify({ left, right, inputs, cases }));
+  const [status] = await stopped;
+  assert.equal(status, 0, 'HTTP comparison failed');
+  assert.deepEqual(mail.map((smtp) => smtp.count()), [1, 1], 'one local invitation per instance');
   await checkViewer('parity_a_test');
   await checkViewer('parity_b_test');
 } finally {
@@ -123,5 +146,6 @@ try {
     child.kill('SIGTERM');
     await closed;
   }));
+  for (const smtp of mail) smtp.close();
   await admin.end();
 }

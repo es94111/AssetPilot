@@ -50,7 +50,8 @@ export function coverage(cases) {
       throw new Error(key + ': anonymous request contains credentials');
     }
     if (c.kind === 'viewer') {
-      if (headers.get('Cookie') !== 'authToken={{viewerToken}}' || headers.get('X-Ledger-Id') !== '{{ledger}}' ||
+      const ledger = c.path.startsWith('/api/ledgers/{{handoff}}/') ? '{{handoff}}' : '{{ledger}}';
+      if (headers.get('Cookie') !== 'authToken={{viewerToken}}' || headers.get('X-Ledger-Id') !== ledger ||
           headers.has('Authorization') || (isLedgerDataPath(op.path) && c.expectStatus !== 403)) {
         throw new Error(key + ': require read-only member on the shared ledger');
       }

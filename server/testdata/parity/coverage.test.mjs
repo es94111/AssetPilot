@@ -36,3 +36,18 @@ test('the checked-in cases validate and use unambiguous method and path pairs', 
   assert.ok(scenarios.length > 0);
   assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
 });
+
+test('requests only use declared fixtures and IDs saved by earlier successful calls', () => {
+  const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken']);
+  for (const c of scenarios) {
+    for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
+      assert.ok(known.has(name), c.name + ' missing variable ' + name);
+    }
+    for (const name of Object.keys(c.save || {})) {
+      assert.ok(c.kind === 'success' || (c.kind === 'viewer' && c.expectStatus === 201));
+      assert.ok(!known.has(name), 'duplicate variable ' + name);
+      known.add(name);
+    }
+  }
+  for (const name of ['budget', 'goal', 'plan', 'recurring']) assert.ok(known.has(name), name);
+});

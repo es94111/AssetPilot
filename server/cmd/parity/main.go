@@ -52,8 +52,12 @@ func run(r io.Reader) error {
 	}
 	if len(diffs) != 0 {
 		// Avoid printing response bodies, which may contain private user data or test credentials.
-		field, _, _ := strings.Cut(diffs[0], "：")
-		return fmt.Errorf("回應有 %d 處差異，第一處在 %s", len(diffs), field)
+		fields := make([]string, 0, min(len(diffs), 12))
+		for _, diff := range diffs[:cap(fields)] {
+			field, _, _ := strings.Cut(diff, "：")
+			fields = append(fields, field)
+		}
+		return fmt.Errorf("回應有 %d 處差異\n%s", len(diffs), strings.Join(fields, "\n"))
 	}
 	fmt.Printf("%d requests per side, expected statuses matched, no HTTP differences\n", len(s.Cases))
 	return nil

@@ -1,7 +1,10 @@
+import { ledgers } from './ledgers.mjs';
+import { finance } from './finance.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
 export const scenarios = [];
 const sessions = {
   owner: 'authToken={{ownerToken}}', admin: 'authToken={{adminToken}}', viewer: 'authToken={{viewerToken}}',
+  guest: 'authToken={{guestToken}}',
 };
 
 function group(operation, method, path, options) {
@@ -10,11 +13,12 @@ function group(operation, method, path, options) {
     const headers = {};
     if (role) headers.Cookie = sessions[role];
     if (write) headers.Origin = '{{base}}';
-    if (options.shared || role === 'viewer') headers['X-Ledger-Id'] = '{{ledger}}';
+    if (options.shared || role === 'viewer') headers['X-Ledger-Id'] = options.ledger ?? '{{ledger}}';
     const c = { name: operation + '/' + kind, operation, kind, method,
       path: variant.path ?? path, headers, expectStatus };
     if (variant.body !== undefined || options.body !== undefined) c.body = variant.body ?? options.body;
     if (kind === 'success' && options.save) c.save = options.save;
+    if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
     if (kind === 'success' && options.ignore) c.ignore = options.ignore;
     scenarios.push(c);
   }
@@ -68,6 +72,8 @@ for (const [operation, method, path, body] of [
   group(operation, method, path, { role: path.startsWith('/api/admin/') ? 'admin' : 'owner', body,
     status: 410, anonymous: 410, viewer: 410, invalid: { ...malformed, status: 410 } });
 }
+
+ledgers(group);
 
 // Read the shared ledger before any mutations. Conflicting ledger selectors must be rejected.
 for (const [operation, path] of [
@@ -131,6 +137,8 @@ group('getRepaymentCards', 'GET', '/api/accounts/{{account}}/repayment-cards', {
 group('getAccountsIdCycles', 'GET', '/api/accounts/{{card}}/cycles?count=2', {
   ...read, invalid: { path: '/api/accounts/{{account}}/cycles?count=2', status: 400 },
 });
+
+finance(group, read, write);
 
 // These run after all scenarios that rely on the fixture IDs.
 group('deleteTagsId', 'DELETE', '/api/tags/{{tag}}', {

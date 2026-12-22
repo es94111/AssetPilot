@@ -29,12 +29,12 @@ function record({ fixture, ...metadata }, runs, traces, summary) {
   return { ...metadata, sha256: digest({ runs, traces }), runs, traces, summary };
 }
 
-function replay(ref, file) {
+export function readPairedArchive(file) {
   const saved = JSON.parse(readFile(file));
   const { runs, traces } = saved;
   const { summary } = verifyPaired(runs, traces);
-  if (!isDeepStrictEqual(saved, record(ref, runs, traces, summary))) throw new Error('Archive mismatch');
-  return summary;
+  if (!isDeepStrictEqual(saved, record(reference(), runs, traces, summary))) throw new Error('Archive mismatch');
+  return saved;
 }
 
 // Keep each reading on a separate line, as in the original two-hour runs.
@@ -56,43 +56,51 @@ function timestamp(path) {
   return BigInt(date.getTime()) * 1000n + BigInt((match[2] ?? '').padEnd(6, '0'));
 }
 
+export function runInterval(folder, events, timed = true) {
+  const end = timestamp(join(folder, 'finished.txt'));
+  // Startup, warmup and the timed loop run serially. Setup and cleanup
+  // add more time, so this is a lower bound even for older finish-only logs.
+  const warmup = events.slice(2, 5).reduce((sum, e) => sum + e.ms, 0);
+  const duration = events[1].startupMs + warmup + events.at(-2).elapsedMs;
+  const latestStart = end - BigInt(Math.ceil(duration * 1000));
+  const start = timed ? timestamp(join(folder, 'started.txt')) : latestStart;
+  if (start > latestStart) throw new Error('Short run');
+  return { start, end };
+}
+
 function checkIntervals(input, runs) {
   const folders = runs.map((_, i) => join(input, 'soak-' + (i + 1)));
   // Only a wholly legacy series can use the finish-only lower bound.
   const timed = folders.some((dir) => lstatSync(join(dir, 'started.txt'), { throwIfNoEntry: false }));
   const intervals = [];
   for (const [i, events] of runs.entries()) {
-    const end = timestamp(join(folders[i], 'finished.txt'));
-    // Startup, warmup and the timed loop run serially. Setup and cleanup
-    // add more time, so this is a lower bound even for older finish-only logs.
-    const warmup = events.slice(2, 5).reduce((sum, e) => sum + e.ms, 0);
-    const duration = events[1].startupMs + warmup + events.at(-2).elapsedMs;
-    const latestStart = end - BigInt(Math.ceil(duration * 1000));
-    const start = timed ? timestamp(join(folders[i], 'started.txt')) : latestStart;
-    if (start > latestStart || intervals.some((r) => start < r.end && end > r.start)) {
-      throw new Error('Short or overlapping runs');
+    const { start, end } = runInterval(folders[i], events, timed);
+    if (intervals.some((r) => start < r.end && end > r.start)) {
+      throw new Error('Overlapping runs');
     }
     intervals.push({ start, end });
   }
 }
 
 function main(args) {
-  const ref = reference();
   const [mode, input, output] = args;
-  if (mode === '--replay' && args.length === 2) return printReport(replay(ref, input));
+  if (mode === '--replay' && args.length === 2) return printReport(readPairedArchive(input).summary);
   if (mode !== '--save' || args.length !== 3) throw new Error('Invalid arguments');
+  const ref = reference();
   const { runs, traces, summary, progress } = readPairedDirectory(input);
   if (readFile(join(input, 'app-revision.txt')).trim() !== ref.revision) throw new Error('Wrong build');
   if (progress) return printProgress(progress);
   checkIntervals(input, runs);
   const snapshot = record(ref, runs, traces, summary);
   writeFileSync(output, encode(snapshot), { flag: 'wx', mode: 0o600 });
-  printReport(replay(ref, output));
+  printReport(readPairedArchive(output).summary);
 }
 
-try {
-  main(process.argv.slice(2));
-} catch {
-  console.error('Invalid paired measurements or file error. Use --save <directory> <new-file> or --replay <file>');
-  process.exitCode = 1;
+if (import.meta.main) {
+  try {
+    main(process.argv.slice(2));
+  } catch {
+    console.error('Invalid paired measurements or file error. Use --save <directory> <new-file> or --replay <file>');
+    process.exitCode = 1;
+  }
 }

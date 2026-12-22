@@ -914,3 +914,88 @@ test('paired archive detects raw changes even when medians and totals are unchan
     assert.doesNotMatch(result.stderr, /do-not-print/);
   }
 });
+
+function pairedControl(dir, stable = false) {
+  const base = pairedArchive(dir);
+  writeCompletedTraces(dir);
+  if (stable) writeTraceRun(dir, 3, run(3));
+  assert.equal(base.save().status, 3);
+  const folder = join(dir, 'observe');
+  mkdirSync(folder);
+  const output = join(dir, 'control.json');
+  const log = join(dir, 'observe.log');
+  const trace = join(folder, 'system.jsonl');
+  const write = (events, rows = processRows(events)) => {
+    for (const [file, data] of [[log, events], [trace, rows]]) {
+      writeFileSync(file, data.map((row) => JSON.stringify(row)).join('\n') + '\n');
+    }
+  };
+  write(observation());
+  writeFileSync(join(folder, 'started.txt'), '2026-12-24T00:00:00Z');
+  const cli = (...args) => spawnSync(process.execPath,
+    [fileURLToPath(new URL('./observation.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
+  return { base, output, write, log, trace, cli,
+    finish: (time = '2026-12-24T02:00:30Z') => writeFileSync(join(folder, 'finished.txt'), time),
+    save: () => cli('--paired', base.file, '--save', dir, output),
+    replay: () => cli('--paired', base.file, '--replay', output) };
+}
+
+test('a new passive control must bind to the verified paired archive and keep both alerts', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'observe-'));
+  const { base, output, finish, save, replay, cli } = pairedControl(dir.path);
+  finish();
+  const result = save();
+  assert.equal(result.status, 3, result.stderr);
+  const control = JSON.parse(readFileSync(output, 'utf8'));
+  assert.equal(control.revision, base.revision);
+  assert.equal(control.primarySha256, JSON.parse(readFileSync(base.file)).sha256);
+  assert.deepEqual(control.summary.review, [{ run: 3, metric: 'connections' }]);
+  assert.deepEqual(control.summary.previous.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.equal(replay().stdout, result.stdout);
+  assert.equal(cli('--replay', output).status, 1);
+  assert.equal(save().status, 1);
+  const altered = JSON.parse(readFileSync(base.file));
+  altered.traces[1][0].after.footprintKiB++;
+  writeFileSync(base.file, JSON.stringify(altered));
+  assert.equal(replay().status, 1);
+});
+
+test('the legacy save path refuses measurements marked with the new revision', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'observe-'));
+  const { log, trace, output, finish, cli } = pairedControl(dir.path);
+  finish();
+  assert.equal(cli('--save', log, trace, output).status, 1);
+  assert.throws(() => readFileSync(output), { code: 'ENOENT' });
+});
+
+test('reject unfinished, mislabeled and previously recorded passive controls', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'observe-'));
+  const { output, finish, save, write } = pairedControl(dir.path);
+  assert.equal(save().status, 1);
+  finish('2026-12-24T01:59:59Z');
+  assert.equal(save().status, 1);
+  finish();
+  const legacy = JSON.parse(readFileSync(new URL('./node-observation.json', import.meta.url)));
+  write(legacy.events, legacy.readings);
+  assert.equal(save().status, 1);
+  write(observation());
+  writeFileSync(join(dir.path, 'app-revision.txt'), legacy.revision);
+  assert.equal(save().status, 1);
+  assert.throws(() => readFileSync(output), { code: 'ENOENT' });
+});
+
+test('a stable new build and control cannot clear an earlier alert or archive partial observations', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'observe-'));
+  const { output, write, finish, save, replay } = pairedControl(dir.path, true);
+  const events = observation();
+  write(events.slice(0, 8));
+  assert.equal(save().status, 2);
+  assert.throws(() => readFileSync(output), { code: 'ENOENT' });
+  write(events);
+  finish();
+  const result = save();
+  assert.equal(result.status, 3);
+  assert.deepEqual(JSON.parse(result.stdout).review, []);
+  assert.deepEqual(JSON.parse(result.stdout).previous.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.equal(replay().status, 3);
+});

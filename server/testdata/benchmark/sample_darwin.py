@@ -61,7 +61,17 @@ def attach(launcher):
     return lambda: counters(usage(), started)
 
 
-def valid_event(event, kind):
+def valid_heap(sample):
+    fields = {"heapUsed", "heapPhysical", "newUsed", "newPhysical", "oldUsed", "oldPhysical",
+              "largeUsed", "largePhysical", "codePhysical", "external", "arrayBuffers"}
+    return (set(sample) == {"main", "worker", "rssAfter"}
+            and type(sample["rssAfter"]) is int and 0 < sample["rssAfter"] < 2**53
+            and all(set(heap) == fields and heap["heapUsed"] > 0 and heap["heapPhysical"] > 0
+                    and all(type(v) is int and 0 <= v < 2**53 for v in heap.values())
+                    for heap in (sample["main"], sample["worker"])))
+
+
+def valid_event(event, kind, mode):
     # Never copy unexpected fields, text or whole diagnostic lines to disk.
     def positive(number):
         return type(number) in (int, float) and math.isfinite(number) and number > 0
@@ -69,37 +79,61 @@ def valid_event(event, kind):
     if kind == "fixture":
         reference = Path(__file__).resolve().parents[1] / "node-baseline.json"
         fixture = json.loads(reference.read_text())["summary"]["fixture"]
-        return event == {**fixture, "mode": "--soak"}
+        return event == {**fixture, "mode": mode}
     if kind == "ready":
         return len(event) == 3 and positive(event["startupMs"]) and positive(event["idleRssKiB"])
     if kind == "warmup":
         return len(event) == 3 and event["name"] in ("dashboard", "transactions", "reports") and positive(event["ms"])
-    if kind == "soak":
+    if kind == "idle":
+        return (len(event) == 4 and type(event["minute"]) is int and positive(event["gapMs"])
+                and 29000 <= event["gapMs"] <= 35000 and valid_heap(event["idle"]))
+    if kind in ("soak", "observe"):
         timings = event["timings"]
-        return (len(event) == 6 and type(event["minute"]) is int and positive(event["elapsedMs"])
+        return (len(event) == (6 if kind == "soak" else 7) and type(event["minute"]) is int
+                and (kind == "soak" or valid_heap(event["after"])) and positive(event["elapsedMs"])
                 and type(event["connections"]) is int and event["connections"] >= 0 and positive(event["rssKiB"])
                 and set(timings) == {"dashboard", "transactions", "reports"} and all(map(positive, timings.values())))
-    return event == {"event": "complete", "mode": "--soak"}
+    return event == {"event": "complete", "mode": mode}
 
 
-def collect(lines, log, trace, connect, clock=time.monotonic, sleep=time.sleep):
+def collect(lines, log, trace, connect, clock=time.monotonic, sleep=time.sleep, *, mode="--soak"):
     # Keep ordinary database startup diagnostics out of both numeric logs.
-    expected = iter(["fixture", "ready"] + ["warmup"] * 3 + ["soak"] * 121 + ["complete"])
+    if mode not in ("--soak", "--observe", "--observe-smoke"):
+        raise ValueError("Unknown mode")
+    last = 1 if mode == "--observe-smoke" else 120
+    sequence = ["soak"] * 121 if mode == "--soak" else ["observe", "idle"] * last + ["observe"]
+    expected = iter(["fixture", "ready"] + ["warmup"] * 3 + sequence + ["complete"])
     minute = 0
     for line in lines:
         if not line.startswith('{"event":'):
             continue
         event = json.loads(line)
         kind = event["event"]
-        if kind != next(expected, None) or not valid_event(event, kind):
+        if kind != next(expected, None) or not valid_event(event, kind, mode):
             raise ValueError("Unexpected event")
         if kind == "ready":
             snapshot = connect()
+        if kind in ("soak", "observe", "idle") and event["minute"] != minute:
+            raise ValueError("Out of order")
+        if kind in ("observe", "idle"):
+            # In passive mode Node schedules both reads. Sample immediately
+            # on receipt, including the final query before the server exits.
+            now = clock()
+            row = dict(event=kind, minute=minute, os=snapshot())
+            if kind == "observe":
+                start = now
+                elapsed = event["elapsedMs"]
+            else:
+                gap = now - start
+                if (not 25 <= gap <= 35 or
+                        elapsed + max(gap * 1000, round(gap, 3) * 1000, event["gapMs"]) >= (minute + 1) * 60000):
+                    raise ValueError("Late passive observation")
+                row["gapSeconds"] = round(gap, 3)
+                minute += 1
+            print(json.dumps(row, separators=(",", ":")), file=trace, flush=True)
         print(json.dumps(event, separators=(",", ":")), file=log, flush=True)
         if kind != "soak":
             continue
-        if event["minute"] != minute:
-            raise ValueError("Out of order")
         minute += 1
         if minute == 121:  # The server exits immediately after query 120.
             continue
@@ -135,7 +169,7 @@ def mark_time(folder, filename):
 
 
 def prepare(directory, revision, build_id, index):
-    if index not in (1, 2, 3) or not re.fullmatch("[0-9a-f]{40}", revision) or not build_id:
+    if index not in (1, 2, 3, "observe", "observe-smoke") or not re.fullmatch("[0-9a-f]{40}", revision) or not build_id:
         raise ValueError("Invalid build or run")
     for name, value in (("app-revision.txt", revision), ("build.sha256", hashlib.sha256(build_id).hexdigest())):
         path = directory / name
@@ -147,7 +181,7 @@ def prepare(directory, revision, build_id, index):
         else:
             with path.open("x") as output:
                 print(value, file=output)
-    folder = directory / f"soak-{index}"
+    folder = directory / (f"soak-{index}" if isinstance(index, int) else index)
     folder.mkdir()
     mark_time(folder, "started.txt")
     return folder
@@ -163,7 +197,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("revision", help="full Git revision used for the Next.js build")
-    parser.add_argument("index", type=int, choices=(1, 2, 3))
+    parser.add_argument("index", choices=("1", "2", "3", "observe", "observe-smoke"))
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     directory = args.directory.resolve(strict=True)
@@ -181,12 +215,14 @@ def main():
     endpoint = subprocess.check_output(
         ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], env=env, text=True)
     require_local(endpoint.strip())
-    folder = prepare(directory, args.revision, (root / "build/BUILD_ID").read_bytes(), args.index)
-    with (directory / f"soak-{args.index}.log").open("x") as log, (folder / "system.jsonl").open("x") as pairs:
-        with subprocess.Popen(["node", "server/testdata/benchmark/local.mjs", "--soak"], env=env,
+    index = int(args.index) if args.index.isdigit() else args.index
+    mode = "--soak" if isinstance(index, int) else "--" + index
+    folder = prepare(directory, args.revision, (root / "build/BUILD_ID").read_bytes(), index)
+    with folder.with_suffix(".log").open("x") as log, (folder / "system.jsonl").open("x") as pairs:
+        with subprocess.Popen(["node", "server/testdata/benchmark/local.mjs", mode], env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as proc:
             try:
-                collect(proc.stdout, log, pairs, lambda: attach(proc.pid))
+                collect(proc.stdout, log, pairs, lambda: attach(proc.pid), mode=mode)
             finally:
                 # Keep draining the pipe so local.mjs gets to stop its own test container.
                 for _ in proc.stdout:
@@ -197,5 +233,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, ValueError, OSError, subprocess.SubprocessError):
+    except (KeyError, TypeError, ValueError, OverflowError, OSError, subprocess.SubprocessError):
         sys.exit("Invalid isolated build, Docker context or measurement. Check the benchmark instructions.")

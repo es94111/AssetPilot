@@ -562,7 +562,31 @@ node server/testdata/verify-soak.mjs --observe "$out/events.log" "$out/system.js
 - `residentDrops` 計算常駐記憶體下降的組數。其中 `dropsWithoutFootprintDrop` 表示程序實體用量未降，`dropsWithoutHeapDrop` 表示兩個執行緒合計的已用堆積未降，`dropsWithoutEitherDrop` 表示兩者都未降。這些組數可能重疊。`idlePageins` 只計入配對期間的增量，`system.pageins` 則涵蓋首個至最後一個讀值。
 - `system.sha256` 同時涵蓋 Node 事件摘要及篩選後的系統樣本。系統讀值只用於分析，原始三輪及本次對照的記憶體、連線數警示仍保留。
 
-### 保存與重播雙檔對照
+### 新版建置的堆積與程序對照
+
+`fa7d3099` 的三輪長測與 `d60ad41d` 使用相同的交易資料。務必使用 `--paired` 指向已驗證的新版三輪保存檔，讓對照紀錄連到正確的建置與量測摘要。新版三輪結束、同機負載穩定後，再從同一個隔離建置執行。避開映像建置、其他測試站和大量測試。
+
+以下的 `$out` 是上方「保存與重播更新後的三輪量測」的輸出目錄。先重播確認三輪完整，若回傳 3，仍有警示要查。新的 `$control` 只用於這次對照。
+
+```sh
+primary="${out:?請先指定三輪量測的輸出目錄}/node-soak-fa7d3099.json"
+node server/testdata/paired-soak.mjs --replay "$primary" || test "$?" = 3 || exit 1
+revision=$(git rev-parse --verify 'fa7d3099^{commit}') || exit 1
+control=$(mktemp -d) || exit 1
+printf '對照目錄 %s\n' "$control"
+python3 -I -B server/testdata/benchmark/sample_darwin.py "$control" "$revision" observe-smoke || exit 1
+python3 -I -B server/testdata/benchmark/sample_darwin.py "$control" "$revision" observe || exit 1
+node server/testdata/observation.mjs --paired "$primary" --save "$control" "$control/observation.json" || test "$?" = 3 || exit 1
+node server/testdata/observation.mjs --paired "$primary" --replay "$control/observation.json"
+```
+
+- `observe-smoke` 先核對兩筆查詢及一筆閒置觀察。正式兩小時對照使用新的測試庫。兩次輸出分開，只有 `observe.log` 與 `observe/system.jsonl` 可進入保存檔。
+- Node 負責查詢和閒置讀值的時間。macOS 取樣器收到每一筆就讀同一個測試子程序的計數，不再多等 30 秒。連最後一筆查詢共有 241 筆程序讀值。兩個執行緒的已用堆積和程序實體用量各自比較，勿直接相加。
+- 保存前會核對建置版本、開始和成功結束時間。儲存與重播都會核對三輪基準，拒絕重複使用已保存的舊版對照時間序列。`review` 列新版三輪和本次對照的警示，`previous.review` 保留舊版三輪警示。任一有警示都回傳 3。兩份紀錄同步但未完成時回傳 2，輸入錯誤或檔名已存在時回傳 1，均不建立新檔。
+
+### 舊版建置的雙檔對照
+
+以下指令只適用於 `d60ad41d`。沒有版本標記的舊紀錄沿用這個建置。若事件檔同目錄有其他建置的 `app-revision.txt`，存檔會拒絕。
 
 先確認兩小時的測試程序正常結束、兩份原始紀錄屬於同一個測試程序，再執行下列指令。請為每次量測選用新的檔名。若存檔時回傳 3，檔案已寫入並通過讀回檢查，仍須追查列出的警示。
 

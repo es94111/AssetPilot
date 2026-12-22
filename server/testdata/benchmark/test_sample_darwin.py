@@ -36,6 +36,40 @@ class SamplerTest(unittest.TestCase):
         clock = Mock(side_effect=[0, 0, gap] * 120)
         sampler["collect"](lines, self.log, self.pairs, self.attach, clock, self.sleep)
 
+    def passive(self, rows, mode="--observe", gap=30):
+        log, trace = io.StringIO(), io.StringIO()
+        snapshot = Mock(return_value={"residentKiB": 1024, "footprintKiB": 950, "pageins": 2})
+        clock = Mock(side_effect=[value for n in range(121) for value in (60*n, 60*n+gap)])
+        sampler["collect"]((json.dumps(r) for r in rows), log, trace, lambda: snapshot, clock,
+                           Mock(side_effect=AssertionError("Unexpected sleep")), mode=mode)
+        self.assertEqual(list(map(json.loads, log.getvalue().splitlines())), rows)
+        return list(map(json.loads, trace.getvalue().splitlines()))
+
+    def test_passive_sampler_matches_recorded_events_without_extra_sleeps(self):
+        reference = Path(__file__).resolve().parents[1] / "node-observation.json"
+        rows = json.loads(reference.read_text())["events"]
+        result = self.passive(rows)
+        self.assertEqual(len(result), 241)
+        self.assertEqual([r["event"] for r in result], ["observe", "idle"] * 120 + ["observe"])
+        self.assertEqual([r["minute"] for r in result], [n//2 for n in range(241)])
+        self.assertEqual(result[1]["gapSeconds"], 30)
+        self.assertNotIn("gapSeconds", result[-1])
+        smoke = [dict(rows[0], mode="--observe-smoke"), *rows[1:8], dict(rows[-1], mode="--observe-smoke")]
+        self.assertEqual(len(self.passive(smoke, mode="--observe-smoke")), 3)
+
+    def test_passive_sampler_rejects_bad_heap_events_gaps_and_modes(self):
+        reference = Path(__file__).resolve().parents[1] / "node-observation.json"
+        rows = json.loads(reference.read_text())["events"]
+        extra = dict(rows[5]["after"]["main"], note="unwanted")
+        bad = dict(rows[5], after=dict(rows[5]["after"], main=extra))
+        for data in (rows[:5]+[bad]+rows[6:], rows[:6]+rows[7:], rows[:-1],
+                     rows[:6]+[dict(rows[6], minute=2)]+rows[7:], rows[:5]+[dict(rows[5], minute=False)]+rows[6:],
+                     rows[:6]+[dict(rows[6], gapMs=60001)]+rows[7:], list(events())):
+            with self.assertRaises(ValueError):
+                self.passive(data)
+        with self.assertRaises(ValueError):
+            self.passive(rows, gap=36)
+
     def test_only_pairs_real_minutes_and_never_collects_after_the_final_query(self):
         self.run_trace(events())
         self.attach.assert_called_once_with()

@@ -55,6 +55,21 @@ func dec(t *testing.T, s string) *apd.Decimal {
 	return d
 }
 
+// Node 接受數字或原始小數字串。費稅與儲蓄目標都將空字串視為 0。
+func fixtureDecimal(t *testing.T, raw jsontext.Value) *apd.Decimal {
+	t.Helper()
+	s := string(raw)
+	if raw.Kind() == '"' {
+		if err := json.Unmarshal(raw, &s); err != nil {
+			t.Fatal(err)
+		}
+		if s == "" {
+			s = "0"
+		}
+	}
+	return dec(t, s)
+}
+
 func TestDuration(t *testing.T) {
 	for _, c := range load[struct {
 		In string   `json:"in"`

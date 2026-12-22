@@ -36,6 +36,15 @@ func FloorInt64(d *apd.Decimal) (int64, error) {
 	return whole.Int64()
 }
 
+// CeilInt64 對應 decimal.js 的 ceil()。預估達標的剩餘天數不足一天時算一天。
+func CeilInt64(d *apd.Decimal) (int64, error) {
+	var whole apd.Decimal
+	if _, err := Default.Ceil(&whole, d); err != nil {
+		return 0, err
+	}
+	return whole.Int64()
+}
+
 // JSRound 對應 Math.round：剛好一半時往正無限大進位（-2.5 變 -2）。
 // Go 的 math.Round 會得到 -3，不能直接用。
 func JSRound(x float64) float64 {

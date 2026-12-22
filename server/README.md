@@ -66,13 +66,13 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證原有十組，在 `internal/store` 驗證排序。其餘十二組留給後續移植時驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 13 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 9 組待逐筆驗證。
 
 ### 儲蓄目標、熱力圖與儀表板分類
 
 這三組各保留原有的 2,000 筆資料。新增案例由現有 TypeScript 函式產生，執行比對與更新摘要時都會先跑 [邊界檢查](testdata/check-reports.mjs)。
 
-- `savings-goal.json` 增加 14 筆。目標 100 元、已存 99.999 元時，顯示進度為 100%，但原始金額仍低於目標，`achieved` 為 `false`。另測跨年、閏日、到期當天、逾期、負餘額及預計達成日。
+- `savings-goal.json` 增加 17 筆。目標 100 元、已存 99.999 元時，顯示進度為 100%，但原始金額仍低於目標，`achieved` 為 `false`。另測跨年、閏日、到期當天、逾期、負餘額及預計達成日。預估日最晚可到 `9999-12-31`，超過時回傳 `null`，仍計算缺口和每天所需金額。Go 的 `TestSavingsGoalProgress` 逐筆比對 13 個欄位，含日期為 `null` 的情況。
 - `heatmap.json` 增加 9 筆。整個閏年的每個日期都要正確對應星期，週日為第一欄。零元紀錄的色階為 1，無紀錄為 0。最高額相同時保留較早日期，月份標籤要避開過近的前一個標籤。
 - `dashboard.json` 增加 11 筆。相同分類的 0.1 與 0.2 合計為 0.3。父分類依合計金額排序，子分類金額相同時保留首次出現的順序，直接記在父分類的支出排在該組最後。另測空白分類、同名不同 ID，以及數字與字串 ID 的合併。
 

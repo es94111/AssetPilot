@@ -127,6 +127,26 @@ test('computeGoalProgress 以目前速度外推預估達成日', () => {
   assert.equal(progress.projectedCompletionDate, '2026-01-31');
 });
 
+test('computeGoalProgress 保留四位數年份的最後一天，超出時不顯示日期', () => {
+  const input = {
+    startDate: '9999-12-28', today: '9999-12-29', targetDate: '9999-12-31',
+    contributedAmount: 1, targetAmount: 3,
+  };
+  assert.equal(computeGoalProgress(input).projectedCompletionDate, '9999-12-31');
+  assert.equal(computeGoalProgress({ ...input, targetAmount: 4 }).projectedCompletionDate, null);
+});
+
+test('computeGoalProgress 速度太慢超出 Date 範圍時仍保留進度與缺口', () => {
+  const progress = computeGoalProgress({
+    startDate: '2026-12-30', today: '2027-01-01', targetDate: '2027-01-03',
+    contributedAmount: 1, targetAmount: 1_000_000_000,
+  });
+  assert.equal(progress.projectedCompletionDate, null);
+  assert.equal(progress.behind, true);
+  assert.equal(progress.shortfallAmount, 499_999_999);
+  assert.equal(progress.requiredDailyAmount, 499_999_999.5);
+});
+
 test('computeGoalProgress 在零進度時無法預估達成日', () => {
   const progress = computeGoalProgress({
     targetAmount: 30_000,

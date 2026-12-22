@@ -2,6 +2,7 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | 儲蓄目標預估日 | 目標 10 億元、兩天存 1 元時，日期超出 JavaScript 範圍，得到 `0NaN-NaN-NaN`。較短的期間也可能出現五位數年份 | Node 舊 bug（兩邊一起修）。超過 `9999-12-31` 回傳 `null`。原 2,014 筆只更動第 6 筆的預估日，另加三筆邊界案例 | savingsGoal.test.ts、TestGoalDateRange、TestSavingsGoalProgress。Go 路由尚未切換 |
 | 2026-12-23 | 股票績效匯出 | 原案例只驗 JSON。Excel 的日期序號和一般數字可能有相同原始值與型別 | 追加 CSV、Excel，逐格比原始值、型別與格式化後的顯示值。每庫單獨核對兩筆成功稽核 | TestWorkbookNumberFormats、investments.mjs、coverage.test.mjs、database.test.mjs。已用合成資料離線驗證 Node 匯出與 Go 比對器，雙站整合待重跑 |
 | 2026-12-22 | money.Round2 | arm64 可能合併浮點運算，改變捨入結果 | 已修正，乘法後顯式轉成 float64 | TestNumbers |
 | 2026-12-22 | TXN-04 備註長度 | 交易編輯 API 接受超出 MCP 上限一個 UTF-16 單位的備註 | 保留 Node 行為，含 emoji 的 200、201、200 單位備註各自保存原文 | core 組 8 次請求，核對新增、PATCH、PUT、讀回及刪除。Go 路由待階段 2 |

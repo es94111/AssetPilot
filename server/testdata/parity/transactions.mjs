@@ -13,12 +13,12 @@ export async function transactions(group, read, write) {
   const updated = ['/updatedAt'];
   const item = { type: 'expense', date: '2026-11-18', currency: 'TWD', amount: 135, accountId: '{{account}}', note: '午餐' };
   group('createTransaction', 'POST', base, {
-    ...write, status: 201, body: item, save: { tx: '/id' }, ignore: updated,
+    ...write, status: 201, body: item, save: { tx: '/id' }, timestamps: updated,
     invalid: { body: { ...item, categoryId: '{{category}}' }, status: 400 },
     expect: { '/inserted': true, '/twdAmount': 135 },
   });
   group('getTransactionsTxid', 'GET', tx, {
-    ...read, ignore: ['/createdAt', '/updatedAt'], expect: { '/note': '午餐', '/type': 'expense', '/categoryId': null, '/fxRate': '1' },
+    ...read, timestamps: ['/createdAt', '/updatedAt'], expect: { '/note': '午餐', '/type': 'expense', '/categoryId': null, '/fxRate': '1' },
     invalid: { path: base + '/missing', status: 404 },
   });
   for (const [id, method, amount, bad] of [
@@ -26,7 +26,7 @@ export async function transactions(group, read, write) {
     ['patchTransactionsTxid', 'PATCH', 175, { note: [] }],
   ]) {
     group(id, method, tx, {
-      ...write, body: { ...item, amount }, ignore: updated, expect: { '/ok': true },
+      ...write, body: { ...item, amount }, timestamps: updated, expect: { '/ok': true },
       invalid: { body: { ...item, ...bad }, status: 400 },
     });
   }
@@ -37,7 +37,7 @@ export async function transactions(group, read, write) {
   });
   group('getTransactionsTxidAttachments', 'GET', attachments, {
     ...read, invalid: { path: base + '/missing/attachments', status: 404 },
-    ignore: ['/attachments/0/createdAt'], expect: { '/attachments/0/filename': 'receipt.png' },
+    timestamps: ['/attachments/0/createdAt'], expect: { '/attachments/0/filename': 'receipt.png' },
   });
   group('getTransactionsTxidAttachmentsAttachmentidFile', 'GET', attachments + '/{{attachment}}/file', {
     ...read, invalid: { path: attachments + '/missing/file', status: 404 },
@@ -52,7 +52,7 @@ export async function transactions(group, read, write) {
     invalid: { body: { ids, action: 'bad' }, status: 400 },
   });
   group('batchUpdateTransactions', 'POST', base + '/batch-update', {
-    ...write, body: { ids, patch: { date: '2026-11-20' } }, ignore: updated, expect: { '/updated': 2 },
+    ...write, body: { ids, patch: { date: '2026-11-20' } }, timestamps: updated, expect: { '/updated': 2 },
     invalid: { body: { ids, patch: { date: 'bad' } }, status: 400 },
   });
   const note = base + '/{{noteTx}}/restore-ai-note';
@@ -61,7 +61,7 @@ export async function transactions(group, read, write) {
     expect: { '/restorable': true, '/preAiNote': '原備註' },
   });
   group('restoreAiNote', 'POST', note, {
-    ...write, body: { expectedUpdatedAt: 1795000000000 }, ignore: updated, expect: { '/note': '原備註' },
+    ...write, body: { expectedUpdatedAt: 1795000000000 }, timestamps: updated, expect: { '/note': '原備註' },
     invalid: { body: { expectedUpdatedAt: 1795000000001 }, status: 409 },
   });
   group('restoreAiCreatedTransaction', 'POST', base + '/{{aiTx}}/restore-ai-created', {
@@ -85,7 +85,7 @@ export async function transactions(group, read, write) {
       ...write, shared, viewer: shared ? 403 : 404, status: 201, body,
       invalid: { body: { ...body, toAccountId: from }, status: 400 },
       save: { [op + 'Out']: '/transferOut/id', [op + 'In']: '/transferIn/id' },
-      ignore: ['/transferOut/updatedAt', '/transferIn/updatedAt'], expect: { '/ok': true },
+      timestamps: ['/transferOut/updatedAt', '/transferIn/updatedAt'], expect: { '/ok': true },
     });
   }
   group('creditCardRepayment', 'POST', '/api/accounts/credit-card-repayment', {
@@ -95,7 +95,7 @@ export async function transactions(group, read, write) {
   });
   group('getCreditCardRepaymentSummary', 'GET', '/api/credit-card-repayment-summaries/{{summary}}', {
     ...read, invalid: { path: '/api/credit-card-repayment-summaries/missing', status: 404 },
-    ignore: ['/createdAt'], expect: { '/totalAmount': 120, '/stale': false },
+    timestamps: ['/createdAt'], expect: { '/totalAmount': 120, '/stale': false },
   });
 
   for (const [op, resource, rows] of [

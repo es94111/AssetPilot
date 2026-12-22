@@ -15,7 +15,7 @@ var bindingPattern = regexp.MustCompile("^[0-9a-f]{48}$")
 // The original JSON remains available for subsequent local requests.
 func identityResponse(res *http.Response, body []byte, kind string) ([]byte, string, bool) {
 	var obj map[string]any
-	if json.Unmarshal(body, &obj) != nil {
+	if json.Unmarshal(body, &obj, ExactNumbers) != nil {
 		return nil, "", false
 	}
 	field := "nonce"

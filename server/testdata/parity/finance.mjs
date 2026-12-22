@@ -27,7 +27,7 @@ export function finance(group, read, write) {
   ]) {
     const bad = invalid ?? path + (path.includes('?') ? '&' : '?') + 'ledgerId=other';
     group(op, 'GET', '/api/' + path, { ...read, invalid: { path: '/api/' + bad, status: 400 },
-      ignore: op === 'getDashboard' ? ['/dataStatus/generatedAt'] : undefined });
+      timestamps: op === 'getDashboard' ? ['/dataStatus/generatedAt'] : undefined });
   }
 
   group('getTransactionsAttachmentsStorage', 'GET', '/api/transactions/attachments/storage', {
@@ -62,12 +62,12 @@ export function finance(group, read, write) {
     const detail = base + '/{{' + entry.id + '}}';
     const missing = { path: base + '/missing', status: 404 };
     group(create, 'POST', base, {
-      ...write, status: entry.status, save: { [entry.id]: '/id' }, ignore: entry.createDates,
+      ...write, status: entry.status, save: { [entry.id]: '/id' }, timestamps: entry.createDates,
       body: entry.create, invalid: { body: { ...entry.create, ...entry.badCreate }, status: 400 },
     });
-    group(get, 'GET', detail, { ...read, ignore: dates, invalid: missing });
+    group(get, 'GET', detail, { ...read, timestamps: dates, invalid: missing });
     group(update, 'PUT', detail, {
-      ...write, body: { ...entry.create, ...entry.change }, ignore: entry.updateDates,
+      ...write, body: { ...entry.create, ...entry.change }, timestamps: entry.updateDates,
       invalid: { body: { ...entry.create, ...entry.badChange }, status: 400 },
     });
     group(remove, 'DELETE', detail, { ...write, invalid: missing });

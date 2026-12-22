@@ -56,19 +56,19 @@ export function profile(group) {
     ...own, body: { locale: 'en' }, invalid: { body: { locale: 0 }, status: 400 }, expect: { '/ok': true },
   });
   group('patchUsersMeTimezone', 'PATCH', '/api/users/me/timezone', {
-    ...own, body: { timezone: 'Asia/Tokyo', source: 'manual' }, ignore: ['/updated_at'],
+    ...own, body: { timezone: 'Asia/Tokyo', source: 'manual' }, timestamps: ['/updated_at'],
     invalid: { body: { timezone: 'Invalid/Zone' }, status: 400 }, expect: { '/timezone': 'Asia/Tokyo' },
   });
   group('updateUserSettingsDashboard', 'PUT', '/api/user/settings/dashboard', {
-    ...own, body: { layout: {}, expectedUpdatedAt: 0 }, ignore: ['/updatedAt'],
+    ...own, body: { layout: {}, expectedUpdatedAt: 0 }, timestamps: ['/updatedAt'],
     invalid: { body: { layout: {} }, status: 400 },
   });
   group('updateUserSettingsPinnedCurrencies', 'PUT', '/api/user/settings/pinned-currencies', {
-    ...own, body: { pinnedCurrencies: ['TWD', 'JPY'] }, ignore: ['/updatedAt'],
+    ...own, body: { pinnedCurrencies: ['TWD', 'JPY'] }, timestamps: ['/updatedAt'],
     invalid: { body: { pinnedCurrencies: [] }, status: 400 }, expect: { '/pinnedCurrencies/1': 'JPY' },
   });
   group('updateUserSettingsDefaultCurrency', 'PUT', '/api/user/settings/default-currency', {
-    ...own, body: { defaultCurrency: 'TWD' }, ignore: ['/updatedAt'],
+    ...own, body: { defaultCurrency: 'TWD' }, timestamps: ['/updatedAt'],
     invalid: { body: { defaultCurrency: '??' }, status: 400 }, expect: { '/defaultCurrency': 'TWD' },
   });
   group('updateSmartAssistSettings', 'PUT', '/api/user/settings/smart-assist', {
@@ -83,13 +83,13 @@ export function profile(group) {
   const schedules = '/api/user/report-schedules';
   const timestamps = ['/createdAt', '/updatedAt'];
   group('createUserReportSchedules', 'POST', schedules, {
-    status: 201, anonymous: 401, viewer: 403, save: { schedule: '/id' }, ignore: timestamps,
+    status: 201, anonymous: 401, viewer: 403, save: { schedule: '/id' }, timestamps,
     body: { freq: 'monthly', dayOfMonth: 0, enabled: false, ledgerId: '{{ledger}}' },
     invalid: { body: { freq: 'bad' }, status: 400 }, expect: { '/enabled': false, '/dayOfMonth': 0 },
   });
   group('updateUserReportSchedulesId', 'PUT', schedules + '/{{schedule}}', {
     ...own, viewer: 404, body: { hour: 14 }, invalid: { body: {}, status: 400 },
-    ignore: timestamps, expect: { '/hour': 14, '/enabled': false },
+    timestamps, expect: { '/hour': 14, '/enabled': false },
   });
   group('deleteUserReportSchedulesId', 'DELETE', schedules + '/{{schedule}}', {
     status: 204, anonymous: 401, viewer: 404, invalid: { path: schedules + '/missing', status: 404 },

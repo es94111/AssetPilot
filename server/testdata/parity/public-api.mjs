@@ -24,11 +24,11 @@ export function publicApi(group, read, write) {
   const accounts = '/api/v1/accounts';
   const account = { name: '測試現金', currency: 'TWD', category: 'cash', initialBalance: 500 };
   group('createV1Account', 'POST', accounts, {
-    ...write, body: account, status: 201, save: { account: '/account/id' }, ignore: ['/account/updatedAt'],
+    ...write, body: account, status: 201, save: { account: '/account/id' }, timestamps: ['/account/updatedAt'],
     invalid: bad({ ...account, initialBalance: 'bad' }), expect: { '/account/name': account.name },
   });
   group('updateV1Account', 'PATCH', accounts + '/{{account}}', {
-    ...write, body: { name: '隨身現金' }, invalid: bad({ name: '' }), ignore: ['/account/updatedAt'],
+    ...write, body: { name: '隨身現金' }, invalid: bad({ name: '' }), timestamps: ['/account/updatedAt'],
     expect: { '/account/name': '隨身現金', '/account/id': '{{account}}' },
   });
   const categories = '/api/v1/categories';
@@ -55,20 +55,20 @@ export function publicApi(group, read, write) {
     expect: { '/transaction/amount': 35, '/transaction/accountId': '{{account}}' },
   });
   group('getV1Transactions', 'GET', tx + '?dateFrom=2026-11-18&dateTo=2026-11-18', {
-    ...read, invalid: { path: tx + '?dateFrom=bad', status: 400 }, ignore: ['/transactions/0/updatedAt'],
+    ...read, invalid: { path: tx + '?dateFrom=bad', status: 400 }, timestamps: ['/transactions/0/updatedAt'],
     expect: { '/total': 1, '/transactions/0/id': '{{tx}}' },
   });
   group('getV1Transaction', 'GET', detail, {
-    ...read, invalid: missing(tx), ignore: ['/transaction/updatedAt'], expect: { '/transaction/note': '交通' },
+    ...read, invalid: missing(tx), timestamps: ['/transaction/updatedAt'], expect: { '/transaction/note': '交通' },
   });
   group('updateV1Transaction', 'PATCH', detail, {
     ...write, body: { ...item, amount: 40, tagIds: ['{{tag}}'] }, invalid: bad({ ...item, tagIds: 'bad' }),
-    ignore: ['/transaction/updatedAt'], expect: { '/transaction/amount': 40 },
+    timestamps: ['/transaction/updatedAt'], expect: { '/transaction/amount': 40 },
   });
   group('updateV1ExpenseCategory', 'PATCH', detail + '/category', {
     ...write, body: { categoryId: '{{category}}', expectedCategoryId: null },
     invalid: { body: { categoryId: '{{category}}', expectedCategoryId: 'stale' }, status: 409 },
-    ignore: ['/transaction/updatedAt'], expect: { '/transaction/categoryId': '{{category}}' },
+    timestamps: ['/transaction/updatedAt'], expect: { '/transaction/categoryId': '{{category}}' },
   });
   // POST accepts a batch for suggestions but only reads transaction history.
   group('getV1BankBackfillCategorySuggestions', 'POST', tx + '/category-suggestions', {

@@ -51,7 +51,7 @@ function addGroup(cases, operation, method, path, options) {
     if (kind === 'viewer' && api && expectStatus === 403) c.expect = { '/code': 'Forbidden' };
     if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
     if (kind === 'success' || (kind === 'viewer' && expectStatus < 300)) {
-      if (options.ignore) c.ignore = options.ignore;
+      if (options.timestamps) c.timestamps = options.timestamps;
       if (options.issued) c.issued = options.issued;
     }
     cases.push(c);
@@ -131,7 +131,7 @@ group('createTags', 'POST', '/api/tags', {
   invalid: { body: { name: '公車測試', color: 'invalid' }, status: 400 },
 });
 group('createAccount', 'POST', '/api/accounts', {
-  shared: true, status: 201, anonymous: 401, viewer: 403, save: { account: '/id' }, ignore: ['/updatedAt'],
+  shared: true, status: 201, anonymous: 401, viewer: 403, save: { account: '/id' }, timestamps: ['/updatedAt'],
   body: { name: '現金測試', category: 'cash', currency: 'TWD', initialBalance: '1000' },
   invalid: { body: { name: '現金測試', currency: 'TWD', initialBalance: 'invalid' }, status: 400 },
 });
@@ -159,18 +159,18 @@ group('updateTagsId', 'PUT', '/api/tags/{{tag}}', {
   ...write, body: { name: '通勤', color: '#336655' }, invalid: { body: { name: '' }, status: 400 },
 });
 group('getAccountsId', 'GET', '/api/accounts/{{account}}', {
-  ...read, ignore: ['/updatedAt'], invalid: { path: '/api/accounts/missing', status: 404 },
+  ...read, timestamps: ['/updatedAt'], invalid: { path: '/api/accounts/missing', status: 404 },
 });
 group('updateAccount', 'PUT', '/api/accounts/{{account}}', {
-  ...write, body: { name: '零用金', initialBalance: 1234 }, ignore: ['/updatedAt'],
+  ...write, body: { name: '零用金', initialBalance: 1234 }, timestamps: ['/updatedAt'],
   invalid: { body: { name: '' }, status: 400 },
 });
 group('patchAccountsId', 'PATCH', '/api/accounts/{{account}}', {
-  ...write, body: { excludeFromTotal: true }, ignore: ['/updatedAt'],
+  ...write, body: { excludeFromTotal: true }, timestamps: ['/updatedAt'],
   invalid: { body: { name: '  ' }, status: 400 },
 });
 group('getRepaymentCards', 'GET', '/api/accounts/{{account}}/repayment-cards', {
-  ...read, ignore: ['/snapshotAt'], invalid: { path: '/api/accounts/missing/repayment-cards', status: 404 },
+  ...read, timestamps: ['/snapshotAt'], invalid: { path: '/api/accounts/missing/repayment-cards', status: 404 },
 });
 group('getAccountsIdCycles', 'GET', '/api/accounts/{{card}}/cycles?count=2', {
   ...read, invalid: { path: '/api/accounts/{{account}}/cycles?count=2', status: 400 },

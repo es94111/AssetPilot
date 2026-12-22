@@ -35,7 +35,7 @@ export function admin(group) {
   });
   const purge = { confirm: 'PURGE_EXPIRED_AUDIT_LOGS' };
   group('createAdminDataAuditPurge', 'POST', '/api/admin/data-audit/purge', {
-    ...write, body: purge, invalid: bad({}), expect: { '/deleted': 1, '/retention_days': '180' }, ignore: ['/cutoff'],
+    ...write, body: purge, invalid: bad({}), expect: { '/deleted': 1, '/retention_days': '180' }, timestamps: ['/cutoff'],
   });
   group('deleteAdminLoginAuditLogid', 'DELETE', '/api/admin/login-audit/single', {
     ...write, invalid: { path: '/api/admin/login-audit/absent', status: 404 }, expect: { '/deleted': 1 },
@@ -121,17 +121,17 @@ export function admin(group) {
   });
   const base = '/api/admin/report-schedules';
   const detail = base + '/{{schedule}}';
-  const ignore = ['/createdAt', '/updatedAt'];
+  const timestamps = ['/createdAt', '/updatedAt'];
   const body = { userId: 'guest', freq: 'weekly', weekday: 2, hour: 13, enabled: false };
   group('createAdminReportSchedules', 'POST', base, {
-    ...write, body, invalid: bad({ ...body, freq: 'invalid' }), status: 201, ignore,
+    ...write, body, invalid: bad({ ...body, freq: 'invalid' }), status: 201, timestamps,
     save: { schedule: '/id' }, expect: { '/enabled': false, '/weekday': 2 },
   });
   group('updateAdminReportSchedulesId', 'PUT', detail, {
-    ...write, body: { hour: 10 }, invalid: bad({}), ignore, expect: { '/hour': 10, '/enabled': false },
+    ...write, body: { hour: 10 }, invalid: bad({}), timestamps, expect: { '/hour': 10, '/enabled': false },
   });
   group('getAdminReportSchedules', 'GET', base + '?userId=guest', {
-    ...read, ignore: ['/0/createdAt', '/0/updatedAt'],
+    ...read, timestamps: ['/0/createdAt', '/0/updatedAt'],
     expect: { '/0/id': '{{schedule}}', '/0/hour': 10, '/0/enabled': false },
   });
   group('createAdminReportSchedulesIdRunNow', 'POST', detail + '/run-now', {

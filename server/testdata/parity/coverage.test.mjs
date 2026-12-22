@@ -189,3 +189,12 @@ test('successful token revocations must assert a zero-length body on both statio
       /revocation must return an empty 200/);
   }
 });
+
+test('fixed-clock timestamps must be validated and included in the comparison', () => {
+  const requests = requestsFor(scenarios);
+  assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
+  const checked = requests.filter((c) => c.timestamps);
+  assert.equal(checked.length, 62);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 86);
+  assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
+});

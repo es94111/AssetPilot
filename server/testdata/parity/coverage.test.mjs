@@ -79,7 +79,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
     for (const name of Object.keys(c.save || {})) {
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
-      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange'].includes(c.operation);
+      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions'].includes(c.operation);
       assert.ok(c.kind === 'success' || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);

@@ -1,3 +1,5 @@
+import { push } from './push.mjs';
+
 // All changes affect synthetic accounts in this suite's two disposable databases.
 export function identity(cases, group) {
   for (const [operation, path, issued] of [
@@ -37,6 +39,7 @@ export function identity(cases, group) {
         save: { [role + 'Login']: '/currentLogin/id' }, expect: { '/user/id': role, '/currentLogin/loginMethod': 'passkey' },
       } : {}) });
   }
+  push(group);
   const success = { '/success': true };
   const remove = { anonymous: 401, viewer: 404, status: 200, expect: success };
   group('renamePasskey', 'PUT', '/api/account/passkey/local-key-1', {

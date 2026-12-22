@@ -17,6 +17,10 @@ function reject() {
   throw new Error('Unexpected external request in parity test');
 }
 
+if (process.env.PARITY_PUSH === '1') {
+  const { installPushSink } = await import('./push.mjs');
+  installPushSink(record, reject);
+}
 if (isMainThread && process.env.PARITY_ISSUANCE_NOW) {
   // Compare exact issuance times in local registration and login receipts.
   const { mock } = await import('node:test');

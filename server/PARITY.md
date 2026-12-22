@@ -34,3 +34,4 @@
 | 2026-12-22 | OAuth 授權與 MCP | 兩站固定同一秒簽發不同的測試用戶端密鑰、授權碼與存取權杖。驗證長度及編碼，逐一檢查回傳網址、state 與簽發來源，不連線至回傳網址 | 兩位成員分別以 PKCE 換取唯讀權杖、初始化 MCP、比對完整事件與協定版本，再查兩個測試庫各有兩筆撤銷紀錄。已驗證身分的 MCP GET、DELETE 依既有無狀態模式要求 405 | oauth.mjs、TestLocalOAuthGrant、twins.mjs |
 | 2026-12-22 | 登入狀態、App 交接及 Passkey 挑戰 | 分別檢查隨機值的長度與編碼、挑戰 UUID、Apple 與 Google 綁定值與 HttpOnly Cookie 一致。登入時間固定，兩位成員各自兌換裝置綁定的憑證 | Apple state 與 App integrity nonce 在無 Cookie 時由代理層回 401。Google state 與登入挑戰為公開端點。依實際 HTTP 驗證 | identity.mjs、TestIdentityReceipts |
 | 2026-12-22 | 登出及帳號自助移除 | 兩個刪除路徑各使用不同的拋棄式帳號。唯讀者無法用別人的電子信箱確認刪除，也不能修改別人的 Passkey | 查兩站登入工作階段撤銷者、剩餘使用者及擁有者最後一組 Passkey | identity.mjs、twins.mjs |
+| 2026-12-22 | Web Push | 使用合成裝置，分別以唯讀者、擁有者登入同一裝置。確認裝置 ID 不變，前一位使用者試送回 409 | 在隔離程序以記憶體接收 HTTPS 請求，檢查加密格式、VAPID 標頭及內容長度，每站僅接收 1 次。再核對依 ID 及端點解除訂閱各刪除 1 筆 | push.mjs、offline.mjs、twins.mjs |

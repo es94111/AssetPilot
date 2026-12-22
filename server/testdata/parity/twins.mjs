@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { otherEndpoint } from './push.mjs';
 import { localMail } from './mail.mjs';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
@@ -46,6 +47,8 @@ async function seed() {
       inputs[role + 'Token'] = createLoginSession(role, 0, {}).token;
     }
     if (process.env.PARITY_SUITE === 'identity') {
+      db.run(`INSERT INTO web_push_subscriptions (id,user_id,endpoint,p256dh,auth,user_agent,created_at,updated_at,last_success_at,failure_count,disabled_at)
+              VALUES ('other-device','guest',?,'unused','unused','local',1,1,0,0,0)`, [otherEndpoint]);
       db.run("UPDATE users SET google_id = 'local-' || id WHERE id IN ('owner','guest')");
       db.run("UPDATE users SET apple_id = 'local-apple' WHERE id = 'owner'");
       for (const [id, role] of [[1, 'owner'], [2, 'owner'], [3, 'owner'], [4, 'guest']]) {
@@ -158,7 +161,7 @@ async function start(database) {
         SSL_PATH: join(home, database, 'certificates'),
       } : {}),
       ...(['oauth', 'identity'].includes(process.env.PARITY_SUITE) ? { PARITY_ISSUANCE_NOW: String(adminClock) } : {}),
-      ...(process.env.PARITY_SUITE === 'identity' ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+      ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
@@ -238,6 +241,7 @@ try {
   assert.equal(status, 0, 'HTTP comparison failed');
   const calls = ['ready'];
   if (process.env.PARITY_SUITE === 'admin') calls.push('ntp');
+  if (process.env.PARITY_SUITE === 'identity') calls.push('push');
   if (process.env.PARITY_SUITE === 'api') {
     for (let i = 0; i < 2; i++) calls.push('period', 'period', 'invoices');
   }

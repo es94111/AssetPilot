@@ -6,6 +6,7 @@ import { localMail } from './mail.mjs';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { matches, operations } from './coverage.mjs';
@@ -96,6 +97,10 @@ async function seed() {
       const parent = createCategory(ledger.dataOwnerId, { name: '測試交通', type: 'expense', color: '#112233' });
       assert.ok(parent.ok);
       inputs.parent = parent.category.id;
+      inputs.invoiceTx = insertIncomeExpenseTransaction({
+        userId: 'owner', type: 'expense', accountId: inputs.personalFrom, date: '2026-11-05',
+        twdAmount: 100, currency: 'TWD', originalAmount: 100, fxRate: 1, fxFee: 0, note: '發票候選支出',
+      }).id;
     }
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
@@ -121,10 +126,11 @@ async function start(database) {
   const smtp = await localMail();
   mail.push(smtp);
   const child = spawn(process.execPath, [
-    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
+    '--import', './server/testdata/parity/offline.mjs', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
   ], {
     stdio: 'ignore',
     env: {
+      PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
       ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
       NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
@@ -185,6 +191,13 @@ try {
   }));
   const [status] = await stopped;
   assert.equal(status, 0, 'HTTP comparison failed');
+  const calls = ['ready'];
+  if (process.env.PARITY_SUITE === 'api') {
+    for (let i = 0; i < 2; i++) calls.push('period', 'period', 'invoices');
+  }
+  for (const db of ['parity_a_test', 'parity_b_test']) {
+    assert.deepEqual(readFileSync(join(home, db + '.calls'), 'utf8').trim().split('\n'), calls, db + ' provider calls');
+  }
   const invites = scenarios.filter((c) => c.operation === 'inviteLedgerMember' && c.kind === 'success').length;
   assert.deepEqual(mail.map((smtp) => smtp.count()), [invites, invites], 'local invitation count per instance');
   await checkViewer('parity_a_test');

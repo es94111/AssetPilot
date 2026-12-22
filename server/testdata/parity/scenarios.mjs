@@ -1,3 +1,4 @@
+import { invoices } from './invoices.mjs';
 import { publicApi } from './public-api.mjs';
 import { investments } from './investments.mjs';
 import { profile } from './profile.mjs';
@@ -180,5 +181,6 @@ const portfolio = [];
 investments(addGroup.bind(null, portfolio), read, write);
 const api = [];
 publicApi(addGroup.bind(null, api), read, write);
+invoices(addGroup.bind(null, api));
 export const suites = new Map([['core', core], ['investments', portfolio], ['api', api]]);
 export const scenarios = [...suites.values()].flat();

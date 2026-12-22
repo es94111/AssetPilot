@@ -52,7 +52,7 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
-  if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent']) known.add(name);
+  if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
   for (const c of cases) {
     for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
       assert.ok(known.has(name), c.name + ' missing variable ' + name);

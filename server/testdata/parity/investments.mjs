@@ -29,6 +29,26 @@ export function investments(group, read, write) {
   group('deleteExchangeRatesCurrency', 'DELETE', fx + '/USD', {
     ...write, invalid: { path: fx + '/TWD', status: 400 }, expect: { '/ok': true },
   });
+  const profiles = '/api/reconciliation/profiles';
+  const profile = { columns: { date: '日期', amount: '金額', description: '摘要' } };
+  group('createReconciliationProfiles', 'POST', profiles, {
+    ...write, body: { name: '銀行對帳', profile }, status: 201, invalid: bad({ name: '銀行對帳' }),
+    save: { mapping: '/profile/id' }, ignore: ['/profile/createdAt', '/profile/updatedAt'],
+  });
+  const statement = { format: 'csv', accountId: '{{bank}}', profileId: '{{mapping}}', filename: 'statement.csv',
+    content: '日期,金額,摘要\n2026/09/21,-125,交通費', dateWindowDays: 0 };
+  group('createReconciliationImport', 'POST', '/api/reconciliation/import', {
+    ...write, body: statement, invalid: bad({ ...statement, content: statement.content + '\n2026/09/21,bad,錯誤' }),
+    save: { statement: '/sessionId' }, expect: { '/statementTotal': 1, '/ledgerTotal': 0, '/counts/statement_only': 1 },
+  });
+  group('getReconciliationSessionsSessionid', 'GET', '/api/reconciliation/sessions/{{statement}}', {
+    ...read, invalid: { path: '/api/reconciliation/sessions/missing', status: 404 },
+    ignore: ['/session/createdAt'], save: { difference: '/items/0/id' },
+    expect: { '/session/id': '{{statement}}', '/items/0/kind': 'statement_only', '/items/0/statementAmount': 125 },
+  });
+  group('deleteReconciliationProfiles', 'DELETE', profiles + '?id={{mapping}}', {
+    ...write, invalid: { path: profiles + '?id=missing', status: 404 }, expect: { '/ok': true },
+  });
   const stock = { market: 'TW', symbol: '2330', name: '合成持股', stockType: 'stock' };
   group('createStock', 'POST', '/api/stocks', {
     ...write, body: stock, invalid: bad({ ...stock, symbol: '***' }), status: 201, save: { stock: '/id' },

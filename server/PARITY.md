@@ -20,3 +20,5 @@
 | 2026-12-22 | 刪除不存在的投資資料 | 股票交易與定期定額回 200，股利與持股回 404 | 各自依 Node 行為驗證 | investments.mjs 的四個刪除案例 |
 | 2026-12-22 | 公開 API 的授權 | 兩名成員的合成權杖有相同寫入範圍。帳本寫入需回 403 且代碼為 Forbidden，不接受範圍不足的錯誤 | 公開 API 使用帳本角色檢查，不經過工作階段的拒絕稽核。分類建議雖用 POST，僅讀取資料，唯讀成員可查詢 | public-api.mjs、coverage.test.mjs |
 | 2026-12-22 | 公開 API 的寫入時間 | 各站獨立新增與修改 | 帳戶新增、修改指定 `/account/updatedAt`。交易清單指定 `/transactions/0/updatedAt`，單筆讀取、修改與更新分類指定 `/transaction/updatedAt` | 同時核對金額、分類衝突、原帳戶及清單筆數 |
+| 2026-12-22 | 銀行對帳 | 兩站分別建立匯入設定及對帳結果 | 只指定 `/profile/createdAt`、`/profile/updatedAt` 與 `/session/createdAt`。讀回對帳單獨有的差異、金額及對帳 ID | investments.mjs |
+| 2026-12-22 | 發票同步 | 獨立 Next.js 測試程序預載本機模擬回應。既有 MCP 用戶端照常解析發票，沒有傳送到外部服務 | 核對兩次同步與連線驗證的呼叫順序，首次匯入 1 張，再次匯入 0 張，並驗證個人支出綁定及解除 | offline.mjs、invoices.mjs |

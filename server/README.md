@@ -338,6 +338,19 @@ node server/testdata/verify-soak.mjs "$out"
 - 執行中最多只能缺當下那一分鐘的閒置讀值。第 120 分鐘查詢完就結束，因此每輪完整時有 121 筆查詢和 120 組配對。`process` 分輪列出配對統計。計算六段中位數時略過第 0 分鐘，最後一段有 19 組。
 - 新版三輪不得重複使用已保存的舊版取樣時間序列。報告將新版警示放在 `review`，舊版另列於 `previous.review`。任一版本有警示就回傳 3。執行途中回傳 2 代表尚未收齊，並列出各輪的查詢與配對進度。
 
+### 保存與重播更新後的三輪量測
+
+`paired-soak.mjs` 對應 [fa7d3099 的延遲樣本](testdata/node-latency-fa7d3099.json)。量測目錄內的 `app-revision.txt` 必須記錄測試站實際建置的完整 Git 提交碼。每輪量測程式在子程序正常結束並核對 121 筆查詢、120 組配對後，才會在 `soak-N/finished.txt` 寫入 ISO 時間。三輪必須都完成才能保存。
+
+```sh
+node server/testdata/paired-soak.mjs --save "$out" "$out/node-soak-fa7d3099.json"
+node server/testdata/paired-soak.mjs --replay "$out/node-soak-fa7d3099.json"
+```
+
+保存時會建立新檔並立即讀回，不會覆寫既有檔案。重播只需要保存檔與專案內的參考紀錄，會從原始數值重新計算各輪中位數、配對統計和警示。原始查詢時間或程序數值即使只改一筆，未影響統計值，仍可透過摘要核對出差異。程式不收錄絕對路徑、系統診斷訊息或其他程序的資訊。
+
+資料未齊時回傳 2 且不建立檔案。輸入錯誤、版本不符、結束紀錄缺失或檔名已存在時回傳 1。保存後仍有新舊任一版本的警示就回傳 3，此時須檢查 `review` 和 `previous.review`，不能視為長測通過。
+
 ### 重算已記錄的長測
 
 [node-soak.json](testdata/node-soak.json) 只保存測試產生的數值事件與環境識別，沒有原始程序輸出。讀取已提交的紀錄不需啟動 Docker 或連線資料庫。

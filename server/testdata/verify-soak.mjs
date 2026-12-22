@@ -200,20 +200,24 @@ function readRun(directory, index, strict) {
   return strict ? readTrace(path) : readEvents(path);
 }
 
-function readPairs(directory, index, events) {
+function readPairs(directory, index) {
   const folder = join(directory, 'soak-' + index);
   const file = join(folder, 'system.jsonl');
   const parent = lstatSync(folder, { throwIfNoEntry: false });
   if (parent && !parent.isDirectory()) throw new Error('Expected a process directory');
   const trace = lstatSync(file, { throwIfNoEntry: false });
   if (trace && !trace.isFile()) throw new Error('Expected a process file');
-  const pairs = trace ? readTrace(file) : [];
+  return trace ? readTrace(file) : [];
+}
+
+function checkTrace(events, pairs) {
   const samples = events.filter((e) => e.event === 'soak');
   // Readings follow the query by about 30 s. Minute 120 has no idle partner.
   const n = samples.length;
-  if (pairs.length < n - 1 || pairs.length > Math.min(120, n)) throw new Error('Unmatched process readings');
+  if (!Array.isArray(pairs) || pairs.length < n - 1 || pairs.length > Math.min(120, n)) {
+    throw new Error('Unmatched process readings');
+  }
   checkPairs(samples, pairs, true);
-  return pairs;
 }
 
 function summarizePairs(pairs) {
@@ -224,46 +228,81 @@ function summarizePairs(pairs) {
   };
 }
 
-function printReport(report) {
+// A parser error can quote private input. Only expose a fixed relative name.
+class PairedInputError extends Error {}
+
+function pairedInput(index, suffix, read) {
+  try {
+    return read();
+  } catch {
+    throw new PairedInputError(' in soak-' + index + suffix);
+  }
+}
+
+// Live logs and saved records must follow exactly the same pairing rules.
+export function verifyPaired(runs, traces, allowPartial = false) {
+  if (!Array.isArray(runs) || runs.length !== 3 || !Array.isArray(traces) || traces.length !== 3) {
+    throw new Error('Expected three paired runs');
+  }
+  const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
+  const previous = { revision: primary.revision, sha256: primary.sha256, review: verifyReference(primary).review };
+  const seen = new Set();
+  for (const run of primary.runs) checkRun(run, seen);
+  for (const [index, run] of runs.entries()) {
+    if (!Array.isArray(run)) throw new Error('Expected an event sequence');
+    pairedInput(index + 1, '.log', () => checkRun(run, seen, allowPartial));
+    pairedInput(index + 1, '/system.jsonl', () => checkTrace(run, traces[index]));
+  }
+  if (runs.some((run) => run.at(-1)?.event !== 'complete')) {
+    return { progress: runs.map((run, i) =>
+      run.filter((e) => e.event === 'soak').length + '/121 queries ' + traces[i].length + '/120 pairs') };
+  }
+  return { summary: { ...summarizeObserved(runs), previous, process: traces.map(summarizePairs) } };
+}
+
+export function readPairedDirectory(directory) {
+  if (!lstatSync(directory).isDirectory()) throw new Error('Expected a directory');
+  const indices = [1, 2, 3];
+  const runs = indices.map((i) => pairedInput(i, '.log', () => readRun(directory, i, true)));
+  const traces = indices.map((i) => pairedInput(i, '/system.jsonl', () => readPairs(directory, i)));
+  return { runs, traces, ...verifyPaired(runs, traces, true) };
+}
+
+export function printReport(report) {
   console.log(JSON.stringify(report, null, 2));
   if (report.review.length || report.previous?.review.length) process.exitCode = 3;
+}
+
+export function printProgress(progress) {
+  console.error('Incomplete observations: ' + progress.join(', '));
+  process.exitCode = 2;
 }
 
 function checkDirectory(directory, paired = false) {
   let source = '';
   try {
+    if (paired) {
+      const result = readPairedDirectory(directory);
+      return result.progress ? printProgress(result.progress) : printReport(result.summary);
+    }
     if (!lstatSync(directory).isDirectory()) {
       throw new Error('Expected the directory containing the three log files');
     }
     const seen = new Set();
-    let previous;
-    const traces = [];
-    if (paired) {
-      const primary = JSON.parse(readFileSync(new URL('./node-soak.json', import.meta.url), 'utf8'));
-      previous = { revision: primary.revision, review: verifyReference(primary).review };
-      for (const run of primary.runs) checkRun(run, seen);
-    }
     const runs = [1, 2, 3].map((i) => {
       source = ' in soak-' + i + '.log';
-      const events = readRun(directory, i, paired);
+      const events = readRun(directory, i, false);
       checkRun(events, seen, true);
-      if (paired) {
-        source = ' in soak-' + i + '/system.jsonl';
-        traces.push(readPairs(directory, i, events));
-      }
       return events;
     });
     source = '';
-    if (runs.some((run) => !run.some((e) => e.event === 'complete'))) {
-      const counts = runs.map((run) => run.filter((e) => e.event === 'soak').length + '/121');
-      const progress = paired ? counts.map((count, i) => count + ' queries ' + traces[i].length + '/120 pairs') : counts;
-      console.error('Incomplete observations: ' + progress.join(', '));
-      process.exitCode = 2;
+    if (runs.some((run) => run.at(-1)?.event !== 'complete')) {
+      printProgress(runs.map((run) => run.filter((e) => e.event === 'soak').length + '/121'));
     } else {
-      const report = summarizeObserved(runs);
-      printReport(paired ? { ...report, previous, process: traces.map(summarizePairs) } : report);
+      printReport(summarizeObserved(runs));
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof PairedInputError) source = error.message;
     console.error('Invalid Node observations' + source);
     process.exitCode = 1;
   }

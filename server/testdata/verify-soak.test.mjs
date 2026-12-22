@@ -169,6 +169,7 @@ test('paired runs never skip malformed lines on either side of a reading', () =>
     writeFileSync(join(dir.path, file), 'do-not-print\n', { flag: 'a' });
     const result = checkLogs('--paired', dir.path);
     assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(file));
     assert.equal(result.stdout, '');
     assert.doesNotMatch(result.stderr, /do-not-print/);
   }
@@ -649,5 +650,109 @@ test('replay checks the source, both digests, all fields, and recomputed warning
     assert.equal(bad.status, 1);
     assert.equal(bad.stdout, '');
     assert.doesNotMatch(bad.stderr, /private detail/);
+  }
+});
+
+function pairedArchive(dir) {
+  const file = join(dir, 'paired.json');
+  const revision = JSON.parse(readFileSync(new URL('./node-latency-fa7d3099.json', import.meta.url))).revision;
+  writeFileSync(join(dir, 'app-revision.txt'), revision + '\n');
+  const cli = (...args) => spawnSync(process.execPath,
+    [fileURLToPath(new URL('./paired-soak.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
+  return {
+    file, revision,
+    save: () => cli('--save', dir, file),
+    replay: () => cli('--replay', file),
+  };
+}
+
+function writeCompletedTraces(dir) {
+  for (const i of [1, 2, 3]) {
+    const events = run(i);
+    if (i === 3) for (const point of events.filter((e) => e.event === 'soak')) point.connections += point.minute;
+    writeTraceRun(dir, i, events);
+    writePairs(dir, i, processPairs(events));
+    writeFileSync(join(dir, 'soak-' + i, 'finished.txt'), '2026-12-23T06:00:00\n');
+  }
+}
+
+test('paired archive requires the correct build, all readings and three successful exits', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, save } = pairedArchive(dir.path);
+  writeTraceRun(dir.path, 1, run(1).slice(0, 7));
+  writePairs(dir.path, 1, processPairs(run(1)).slice(0, 1));
+  const partial = save();
+  assert.equal(partial.status, 2);
+  assert.equal(partial.stdout, '');
+  assert.match(partial.stderr, /2\/121.*1\/120/);
+  assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  writeCompletedTraces(dir.path);
+  const rows = processPairs(run(1));
+  for (const change of [
+    () => writeFileSync(join(dir.path, 'app-revision.txt'), '0'.repeat(40)),
+    () => writeFileSync(join(dir.path, 'soak-1', 'finished.txt'), ''),
+    () => writeFileSync(join(dir.path, 'soak-1', 'finished.txt'), '7'),
+    () => writePairs(dir.path, 1, rows.slice(1)),
+    () => writePairs(dir.path, 1, rows.with(1, { ...rows[1], path: 'do-not-print' })),
+  ]) {
+    pairedArchive(dir.path);
+    writeCompletedTraces(dir.path);
+    change();
+    const result = save();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /do-not-print/);
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
+  }
+});
+
+test('paired archive replays all readings, keeps both alerts and refuses overwrites', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, revision, save, replay } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path);
+  const result = save();
+  assert.equal(result.status, 3, result.stderr);
+  const source = readFileSync(file, 'utf8');
+  assert.ok(!source.includes(dir.path));
+  const record = JSON.parse(source);
+  assert.equal(record.revision, revision);
+  assert.equal(record.runs.flat().filter((e) => e.event === 'soak').length, 363);
+  assert.equal(record.traces.flat().length, 360);
+  assert.deepEqual(record.summary.previous.review, [{ run: 1, metric: 'rssKiB' }]);
+  assert.deepEqual(record.summary.review, [{ run: 3, metric: 'connections' }]);
+  assert.deepEqual(record.summary, JSON.parse(checkLogs('--paired', dir.path).stdout));
+  const second = replay();
+  assert.equal(second.status, 3);
+  assert.equal(second.stdout, result.stdout);
+  assert.equal(save().status, 1);
+  assert.equal(readFileSync(file, 'utf8'), source);
+});
+
+test('paired archive detects raw changes even when medians and totals are unchanged', () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), 'paired-'));
+  const { file, save, replay } = pairedArchive(dir.path);
+  writeCompletedTraces(dir.path);
+  assert.equal(save().status, 3);
+  const source = readFileSync(file, 'utf8');
+  for (const change of [
+    (r) => { r.revision = 'other'; },
+    (r) => { r.latencySha256 = '0'.repeat(64); },
+    (r) => { r.runs[1][8].timings.dashboard++; },
+    (r) => { r.traces[1][9].idle.footprintKiB++; },
+    (r) => { r.summary.previous.review = []; },
+    (r) => { r.summary.review = []; },
+    (r) => { r.summary.process[2].windows[1].idleResidentKiB++; },
+    (r) => { r.traces[0].pop(); },
+    (r) => { r.runs[0].pop(); },
+    (r) => { r.traces.pop(); },
+    (r) => { r.note = 'do-not-print'; },
+  ]) {
+    const record = JSON.parse(source);
+    change(record);
+    writeFileSync(file, JSON.stringify(record));
+    const result = replay();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /do-not-print/);
   }
 });

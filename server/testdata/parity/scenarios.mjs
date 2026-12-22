@@ -1,3 +1,4 @@
+import { oauth } from './oauth.mjs';
 import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
 import { invoices } from './invoices.mjs';
@@ -192,7 +193,9 @@ invoices(addGroup.bind(null, api));
 credentials(addGroup.bind(null, api));
 const management = [];
 admin(addGroup.bind(null, management));
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management]]);
+const grants = [];
+oauth(grants);
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management], ['oauth', grants]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {

@@ -32,6 +32,18 @@ test('bad route, duplicate, anonymous cookie, fake viewer and duplicate invalid 
   }
 });
 
+test('viewer OAuth and MCP requests must use the viewer grant', () => {
+  for (const [operation, slot, key, value] of [
+    ['createOauthToken', 'form', 'code', '{{ownerCode}}'],
+    ['createOauthRevoke', 'form', 'token', '{{ownerAccess}}'],
+    ['createMcp', 'headers', 'Authorization', 'Bearer {{ownerAccess}}'],
+  ]) {
+    const group = scenarios.filter((c) => c.operation === operation);
+    assert.throws(() => coverage(group.map((c) => c.kind === 'viewer'
+      ? { ...c, [slot]: { ...c[slot], [key]: value } } : c)), /viewer/);
+  }
+});
+
 test('the checked-in cases validate and use unambiguous method and path pairs', () => {
   assert.ok(scenarios.length > 0);
   assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
@@ -58,7 +70,9 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
       assert.ok(known.has(name), c.name + ' missing variable ' + name);
     }
     for (const name of Object.keys(c.save || {})) {
-      assert.ok(c.kind === 'success' || (c.kind === 'viewer' && c.expectStatus === 201));
+      const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
+        (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
+      assert.ok(c.kind === 'success' || grant || (c.kind === 'viewer' && c.expectStatus === 201));
       assert.ok(!known.has(name), 'duplicate variable ' + name);
       known.add(name);
     }

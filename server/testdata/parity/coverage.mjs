@@ -42,10 +42,11 @@ export function coverage(cases) {
         (c.expectStatus >= 500 && !(['createSystemUpdateApp', 'createAdminReportScheduleRunNow'].includes(op.operationId) && c.expectStatus === 501))) {
       throw new Error(key + ': bad expected status');
     }
-    if (c.kind === 'success' && c.expectStatus >= 400 && c.expectStatus !== 410 && c.expectStatus !== 501) {
+    const methodDisabled = ['getMcp', 'deleteMcp'].includes(c.operation) && c.expectStatus === 405;
+    if (c.kind === 'success' && c.expectStatus >= 400 && !methodDisabled && c.expectStatus !== 410 && c.expectStatus !== 501) {
       throw new Error(key + ': success cannot be an ordinary error');
     }
-    if (c.raw && c.body !== undefined) throw new Error(key + ': multiple request bodies');
+    if ([c.raw, c.form, c.body].filter((v) => v !== undefined).length > 1) throw new Error(key + ': multiple request bodies');
     const headers = new Headers(c.headers);
     if (c.kind === 'anonymous' && (headers.has('Cookie') || headers.has('Authorization'))) {
       throw new Error(key + ': anonymous request contains credentials');
@@ -55,7 +56,8 @@ export function coverage(cases) {
       const api = op.path.startsWith('/api/v1/');
       const viewer = api
         ? headers.get('Authorization') === 'Bearer {{viewerApiToken}}' && !headers.has('Cookie')
-        : headers.get('Cookie') === 'authToken={{viewerToken}}' && !headers.has('Authorization');
+        : headers.get('Cookie') === 'authToken={{viewerToken}}' &&
+          (op.path === '/api/mcp' ? headers.get('Authorization') === 'Bearer {{viewerAccess}}' : !headers.has('Authorization'));
       const apiWrite = api && !op.path.startsWith('/api/v1/webhooks') && op.operationId !== 'getV1BankBackfillCategorySuggestions';
       if (!viewer || headers.get('X-Ledger-Id') !== ledger ||
           ((isLedgerDataPath(op.path) || apiWrite) && c.expectStatus !== 403) ||
@@ -64,11 +66,17 @@ export function coverage(cases) {
       }
     }
     const ok = success.get(c.operation);
+    if (c.kind === 'viewer' && ok) {
+      const form = ok.form && { ...ok.form };
+      if (c.operation === 'createOauthToken') form.code = '{{viewerCode}}';
+      if (c.operation === 'createOauthRevoke') form.token = '{{viewerAccess}}';
+      if (!isDeepStrictEqual(c.form, form)) throw new Error(key + ': viewer must use its own grant');
+    }
     if (c.kind === 'viewer' && ok && (c.path !== ok.path || c.raw !== ok.raw || !isDeepStrictEqual(c.body, ok.body))) {
       throw new Error(key + ': viewer must attempt the same write');
     }
     if (c.kind === 'invalid' && ok && c.path === ok.path &&
-        isDeepStrictEqual(c.headers, ok.headers) && c.raw === ok.raw && isDeepStrictEqual(c.body, ok.body)) {
+        isDeepStrictEqual(c.headers, ok.headers) && isDeepStrictEqual(c.form, ok.form) && c.raw === ok.raw && isDeepStrictEqual(c.body, ok.body)) {
       throw new Error(key + ': duplicate valid input');
     }
   }

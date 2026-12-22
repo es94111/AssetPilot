@@ -3,13 +3,13 @@ package parity
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"reflect"
 	"regexp"
 	"slices"
@@ -19,6 +19,7 @@ import (
 )
 
 type Case struct {
+	Form         map[string]string `json:"form,omitempty"`
 	Sheet        string            `json:"sheet,omitempty"`
 	Issued       string            `json:"issued,omitempty"`
 	Raw          []byte            `json:"raw,omitempty"`
@@ -70,6 +71,16 @@ func (s *Side) send(c Case) (result, error) {
 		})
 	}
 	var payload io.Reader = strings.NewReader(fill(string(c.Body)))
+	if c.Form != nil {
+		if c.Raw != nil || len(c.Body) > 0 {
+			return result{}, fmt.Errorf("%s：表單不可與其他內容併用", c.Name)
+		}
+		values := url.Values{}
+		for name, value := range c.Form {
+			values.Set(name, fill(value))
+		}
+		payload = strings.NewReader(values.Encode())
+	}
 	if c.Raw != nil {
 		if len(c.Body) != 0 {
 			return result{}, fmt.Errorf("%s：不可同時指定原始內容及 JSON", c.Name)
@@ -82,6 +93,9 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	if len(c.Body) > 0 {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.Form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	for k, v := range c.Headers {
 		req.Header.Set(k, fill(v))
@@ -115,16 +129,50 @@ func (s *Side) send(c Case) (result, error) {
 		}
 	}
 	var issued string
-	if c.Issued != "" {
+	check := b
+	// MCP initialize has one JSON-RPC result in a server-sent event. Keep
+	// comparing the original event stream, including event names and framing.
+	if strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") && len(c.Expect) > 0 {
+		var events [][]byte
+		for line := range bytes.SplitSeq(b, []byte("\n")) {
+			if data, ok := bytes.CutPrefix(line, []byte("data:")); ok {
+				events = append(events, bytes.TrimSpace(data))
+			}
+		}
+		if len(events) != 1 {
+			return result{}, fmt.Errorf("%s：預期單筆 MCP 事件", c.Name)
+		}
+		check = events[0]
+	}
+	if c.Issued == "oauth-code" {
+		code, ok := callbackCode(b, c.Form)
+		if !ok {
+			return result{}, fmt.Errorf("%s：授權回傳網址或授權碼不符", c.Name)
+		}
+		issued = code
+		check, err = json.Marshal(map[string]string{"code": code})
+		if err != nil {
+			return result{}, err
+		}
+	} else if c.Issued == "oauth-access" {
+		var token struct {
+			Access string `json:"access_token"`
+		}
+		if json.Unmarshal(b, &token) != nil || !validOpaque(token.Access, "ap_mcp_oauth_access_") {
+			return result{}, fmt.Errorf("%s：授權權杖格式錯誤", c.Name)
+		}
+		issued = token.Access
+	} else if c.Issued != "" {
 		var ok bool
 		b, issued, ok = redactIssued(b, c.Issued)
 		if !ok {
 			return result{}, fmt.Errorf("%s：新憑證格式或前綴不正確", c.Name)
 		}
+		check = b
 	}
 	if len(c.Ignore) > 0 || len(c.Expect) > 0 {
 		var obj any
-		if json.Unmarshal(b, &obj) != nil {
+		if json.Unmarshal(check, &obj) != nil {
 			return result{}, fmt.Errorf("%s：無法檢查 JSON 欄位", c.Name)
 		}
 		for ptr, want := range c.Expect {
@@ -145,7 +193,7 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	for name, ptr := range c.Save {
 		var v any
-		if json.Unmarshal(b, &v) != nil {
+		if json.Unmarshal(check, &v) != nil {
 			return result{}, fmt.Errorf("%s：回應不是 JSON，無法取出 %s", c.Name, ptr)
 		}
 		got, ok := lookup(v, ptr)
@@ -173,6 +221,8 @@ func redactIssued(body []byte, kind string) ([]byte, string, bool) {
 		prefix, short = "ap_api_", "/token/prefix"
 	case "webhook":
 		prefix, short = "whsec_", "/subscription/secretPrefix"
+	case "oauth-client":
+		field, prefix = "client_secret", "ap_mcp_client_secret_"
 	case "mcp":
 		field, prefix = "token", "ap_mcp_"
 	default:
@@ -183,12 +233,7 @@ func redactIssued(body []byte, kind string) ([]byte, string, bool) {
 		return nil, "", false
 	}
 	value, _ := obj[field].(string)
-	raw, ok := strings.CutPrefix(value, prefix)
-	if !ok || len(raw) != 43 {
-		return nil, "", false
-	}
-	decoded, err := base64.RawURLEncoding.Strict().DecodeString(raw)
-	if err != nil || len(decoded) != 32 {
+	if !validOpaque(value, prefix) {
 		return nil, "", false
 	}
 	if short != "" {

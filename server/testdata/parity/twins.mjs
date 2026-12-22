@@ -147,6 +147,7 @@ async function start(database) {
         PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
         SSL_PATH: join(home, database, 'certificates'),
       } : {}),
+      ...(process.env.PARITY_SUITE === 'oauth' ? { PARITY_OAUTH_NOW: String(adminClock) } : {}),
       PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
@@ -183,6 +184,12 @@ async function checkViewer(database) {
       });
       assert.notEqual(index, -1, 'missing read-only audit for ' + c.operation);
       actions.splice(index, 1);
+    }
+    if (process.env.PARITY_SUITE === 'oauth') {
+      const grants = await db.query(`SELECT user_id, revoked_at > 0 AS revoked
+        FROM mcp_oauth_tokens WHERE token_type = 'access' ORDER BY user_id`);
+      assert.deepEqual(grants.rows, ['owner', 'viewer'].map((user_id) => ({ user_id, revoked: true })));
+      console.log(database, 'both OAuth grants revoked');
     }
     console.log(database, rows.length, 'read-only denials audited');
   } finally {

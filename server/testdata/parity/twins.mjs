@@ -22,6 +22,7 @@ const url = `postgresql://postgres:${password}@127.0.0.1:${port}/`;
 const admin = new pg.Client({ connectionString: url + 'postgres' });
 const children = [];
 const mail = [];
+const adminClock = Math.ceil(Date.now() / 1000) * 1000 + 10000;
 
 async function seed() {
   await admin.query('CREATE DATABASE parity_seed_test');
@@ -142,7 +143,10 @@ async function start(database) {
   ], {
     stdio: 'ignore',
     env: {
-      ...(process.env.PARITY_SUITE === 'admin' ? { PHOTO_MASTER_KEY: randomBytes(32).toString('base64') } : {}),
+      ...(process.env.PARITY_SUITE === 'admin' ? {
+        PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
+        SSL_PATH: join(home, database, 'certificates'),
+      } : {}),
       PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
       ...smtp.env, PATH: process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
@@ -205,6 +209,7 @@ try {
   const [status] = await stopped;
   assert.equal(status, 0, 'HTTP comparison failed');
   const calls = ['ready'];
+  if (process.env.PARITY_SUITE === 'admin') calls.push('ntp');
   if (process.env.PARITY_SUITE === 'api') {
     for (let i = 0; i < 2; i++) calls.push('period', 'period', 'invoices');
   }

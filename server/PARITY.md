@@ -28,3 +28,5 @@
 | 2026-12-22 | 管理員重設本機密碼 | 未登入在進入路由前即回 401。已登入的管理員與唯讀者均收到已停用的 410 | 依 HTTP 實測保留差異，確認錯誤代碼為 password_auth_disabled | updateAdminUsersIdPassword |
 | 2026-12-22 | 後台稽核清理 | 清理截止日依每站請求時間計算 | 只指定 `/cutoff` 並檢查時間格式，合成庫各刪除 1 筆過期資料，保留 180 日 | createAdminDataAuditPurge |
 | 2026-12-22 | 舊版報表手動執行 | 既有端點固定回 501，現行個別排程停用時回 disabled | 僅為此舊端點追加 501 狀態，另核對寄送筆數為零 | createAdminReportScheduleRunNow、createAdminReportSchedulesIdRunNow |
+| 2026-12-22 | 校時與稽核匯出 | 回應含實際時間、程序運行秒數及精確到秒的檔名 | 只在 admin 子程序固定兩站的 Date 及 uptime，使用記憶體內 DNS 與 NTP 回應，逐欄比對 500 毫秒偏移與校正後的 2,000 毫秒偏移，以及完整的下載標頭 | clock.mjs、admin.mjs |
+| 2026-12-22 | 管理員憑證與金鑰排程 | 不得使用主機的實際憑證或啟動金鑰輪替 | 指定各自暫存 SSL_PATH，以 Node 內建公開憑證驗證指紋與移除功能，不含私鑰。測試庫只寫入停用排程與暫停狀態 | admin.mjs、twins.mjs |

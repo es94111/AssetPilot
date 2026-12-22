@@ -16,6 +16,10 @@ function reject() {
   throw new Error('Unexpected external request in parity test');
 }
 
+if (isMainThread && process.env.PARITY_NOW) {
+  const { installTestClock } = await import('./clock.mjs');
+  installTestClock(Number(process.env.PARITY_NOW), record, reject);
+}
 const local = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);

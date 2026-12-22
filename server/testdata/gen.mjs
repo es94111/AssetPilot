@@ -1,9 +1,10 @@
 // 用現行 Node 程式產生標準答案。用法：node gen.mjs <AssetPilot 路徑> <輸出資料夾>
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const [repo, out] = process.argv.slice(2).map((p) => path.resolve(p));
 if (!repo || !out) throw new Error('Usage: node gen.mjs <repo> <output>');
 fs.mkdirSync(out, { recursive: true });
@@ -23,7 +24,7 @@ const rnd = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
-const pick = (a) => a[int(0, a.length - 1)];
+const series = (size, fn) => Array.from({ length: size }, (_, i) => fn(i));
 const bits = (f) => {
   const b = Buffer.alloc(8);
   b.writeDoubleBE(f);
@@ -50,6 +51,7 @@ save(
     '',
     '7 d ',
     '-1d',
+    ...series(2000, (i) => String(i - 1000) + ['ms', 's', 'min', 'h', 'day', 'weeks', 'msec'][i % 7]),
   ].map((x) => {
     let v;
     try {
@@ -63,7 +65,9 @@ const nums = [
   0, -0, 0.1, 1e21, 1e-7, 1.5e-7, 123456789012345680000, 5e-324, 1.7976931348623157e308, -2.5, 2.5,
   0.49999999999999994, 1e-6, 9.99e-7, 1e20,
 ];
-for (let i = 0; i < 20000; i++) nums.push((rnd() - 0.5) * 10 ** int(-9, 23));
+// Exponentiation can round 10 ** 23 differently across V8 builds.
+// Parsing decimal notation gives each runtime the same input bits.
+for (let i = 0; i < 20000; i++) nums.push((rnd() - 0.5) * Number('1e' + int(-9, 23)));
 for (let i = 0; i < 5000; i++) nums.push(int(-2000000, 2000000) / 2, int(-1e6, 1e6) / 200);
 save(
   'numbers',
@@ -140,6 +144,7 @@ const xffs = [
   ' , 203.0.113.7 , ',
   '2001:DB8::1',
   'a,b,c',
+  ...series(1000, (i) => '::ffff:192.0.2.' + (i % 255) + ', 2001:DB8::' + i.toString(16)),
 ];
 save(
   'client-ip',
@@ -153,7 +158,16 @@ save(
 
 save(
   'text',
-  ['abc', '記帳', '👨‍👩‍👧 家庭', 'ｆｕｌｌ１２３', '㈱①', 'é', '🇹🇼'].map((x) => ({
+  [
+    'abc',
+    '記帳',
+    '👨‍👩‍👧 家庭',
+    'ｆｕｌｌ１２３',
+    '㈱①',
+    'é',
+    '🇹🇼',
+    ...series(2000, (i) => String.fromCodePoint(0x3000 + i) + 'e\u0301'),
+  ].map((x) => ({
     in: x,
     len: x.length,
     nfkc: x.normalize('NFKC'),
@@ -196,6 +210,11 @@ const inputs = [
   '0x',
   '--1',
   '９',
+  ...series(
+    2000,
+    (i) =>
+      ['  ' + i + ' ', '0x' + i.toString(16), String(-i) + '.5', '1e-' + (i % 350), i + 'abc'][i % 5],
+  ),
 ];
 save(
   'coerce',
@@ -211,7 +230,8 @@ const jwt = require('jsonwebtoken');
 const sec = 'golden-only-secret-not-real',
   ring = Buffer.alloc(32, 7);
 const p = { userId: 'u1', tokenVersion: 3, sessionId: 's1' };
-const now = Math.floor(Date.now() / 1000) + 60;
+const observed = Math.floor(Date.now() / 1000);
+const now = observed + 60;
 const valid = jwt.sign(p, sec, { algorithm: 'HS256' });
 const split = valid.lastIndexOf('.') + 1;
 const tampered = valid.slice(0, split) + (valid[split] === 'A' ? 'B' : 'A') + valid.slice(split + 1);
@@ -233,6 +253,16 @@ save(
       ok: false,
     },
     { name: 'tampered', token: tampered, ok: false },
+    ...series(2000, (i) => {
+      const token = jwt.sign({ ...p, iat: observed }, sec, { expiresIn: i - 940, algorithm: 'HS256' });
+      let ok = true;
+      try {
+        jwt.verify(token, sec, { algorithms: ['HS256'], clockTimestamp: now });
+      } catch {
+        ok = false;
+      }
+      return { name: 'expiry ' + (i - 1000), token, ok };
+    }),
   ].map((c) => ({ ...c, now })),
 );
 
@@ -297,7 +327,7 @@ for (const alg of ['ES256', 'RS256']) {
       counter,
     });
   };
-  for (let i = 0; i < 40; i++) await mk('valid ' + i, { count: i + 1 });
+  for (let i = 0; i < 1000; i++) await mk('valid ' + i, { count: i + 1 });
   await mk('counter 0/0', { count: 0 });
   await mk('counter same', { count: 9, stored: 9 });
   await mk('counter back', { count: 3, stored: 9 });
@@ -315,3 +345,18 @@ for (const alg of ['ES256', 'RS256']) {
   await mk('wrong rp', { rp: 'evil.example' });
 }
 save('passkey', cases);
+
+// Load the TypeScript import hooks only in a child with synthetic settings.
+// Do not inherit deployment secrets or any database URL from the shell.
+execFileSync(
+  process.execPath,
+  [
+    '--experimental-transform-types',
+    '--import',
+    pathToFileURL(path.join(repo, 'tests/setup/register.mjs')).href,
+    fileURLToPath(new URL('./extended.mjs', import.meta.url)),
+    repo,
+    out,
+  ],
+  { stdio: 'inherit', env: { NODE_ENV: 'test', TZ: 'UTC', LANG: 'en_US.UTF-8' } },
+);

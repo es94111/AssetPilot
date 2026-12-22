@@ -2,7 +2,7 @@
 
 # MUST-9：固定同時支援 AMD64 與 ARM64 的基底索引。
 FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node-build
-FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:b5a44dcc898ff8303843118ace1c0ff7be53b260915e3fae8a38112528de4c22 AS node-runtime
+FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:8d154854285799e1f29d173513103a977f92d5445dd67477cda6d81c63f6042d AS node-runtime
 
 # MUST-1、MUST-4、MUST-11：備份功能只攜帶 Restic、匯出與還原工具及必要函式庫。
 FROM node-build AS backup-tools

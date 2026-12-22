@@ -1,0 +1,106 @@
+// No live quote provider. Process only after the synthetic recurring order is paused.
+export function investments(group, read, write) {
+  const bad = (body) => ({ body, status: 400 });
+  const wrongLedger = (path) => ({ path: path + '?ledgerId=other', status: 400 });
+  group('updateStockSettings', 'PUT', '/api/stock-settings', {
+    ...write, body: { feeDiscount: 0.6 }, invalid: bad({ feeDiscount: 2 }), expect: { '/feeDiscount': 0.6 },
+  });
+  // Updating personal preferences is unsupported on the shared ledger. All rate data stays shared.
+  group('updateExchangeRateSettings', 'PUT', '/api/exchange-rates/settings', {
+    ...write, shared: false, body: { autoUpdate: false }, expect: { '/settings/autoUpdate': false },
+    invalid: { invalidSession: true, status: 401 },
+  });
+  const fx = '/api/exchange-rates';
+  const usd = { currency: 'USD', rateToTwd: 32.5 };
+  group('setExchangeRates', 'PUT', fx, {
+    ...write, body: { rates: [usd] }, invalid: bad({ rates: [usd, usd] }),
+    expect: { '/rates/0/currency': 'TWD', '/rates/1/rateToTwd': 32.5 },
+  });
+  group('getExchangeRates', 'GET', fx, {
+    ...read, invalid: wrongLedger(fx), expect: { '/settings/sharedLedger': true, '/rates/1/currency': 'USD' },
+  });
+  const rate = { '/currency': 'USD', '/rateToTwd': 31.25, '/isManual': true };
+  group('updateExchangeRatesCurrency', 'PUT', fx + '/USD', {
+    ...write, body: { rateToTwd: 31.25 }, invalid: bad({ rateToTwd: -1 }), expect: rate, ignore: ['/updatedAt'],
+  });
+  group('getExchangeRatesCurrency', 'GET', fx + '/USD', {
+    ...read, invalid: { path: fx + '/JPY', status: 404 }, expect: rate, ignore: ['/updatedAt'],
+  });
+  group('deleteExchangeRatesCurrency', 'DELETE', fx + '/USD', {
+    ...write, invalid: { path: fx + '/TWD', status: 400 }, expect: { '/ok': true },
+  });
+  const stock = { market: 'TW', symbol: '2330', name: '合成持股', stockType: 'stock' };
+  group('createStock', 'POST', '/api/stocks', {
+    ...write, body: stock, invalid: bad({ ...stock, symbol: '***' }), status: 201, save: { stock: '/id' },
+    expect: { '/market': 'TW', '/currency': 'TWD', '/stockType': 'stock' },
+  });
+  group('updateStock', 'PUT', '/api/stocks/{{stock}}', {
+    ...write, body: { name: '持股改名', currentPrice: 88 }, invalid: bad({ currentPrice: -1 }), expect: { '/ok': true },
+  });
+  const stockId = '{{stock}}';
+  group('batchUpdateStockPrice', 'POST', '/api/stocks/batch-price', {
+    ...write, body: { updates: [{ stockId, currentPrice: 92 }] }, invalid: bad({ updates: 'bad' }), expect: { '/updated': 1 },
+  });
+  const buy = { stockId, type: 'buy', shares: 100, price: 91, fee: 20, tax: 0, date: '2026-11-10' };
+  group('createStockTransaction', 'POST', '/api/stock-transactions', {
+    ...write, body: buy, invalid: bad({ ...buy, shares: 0 }), status: 201, save: { buy: '/id' },
+  });
+  group('updateStockTransaction', 'PUT', '/api/stock-transactions/{{buy}}', {
+    ...write, body: { ...buy, shares: 120 }, invalid: bad({ ...buy, date: 'bad' }), expect: { '/ok': true },
+  });
+  const dividend = { stockId, date: '2026-11-15', cashDividend: 100, accountId: '{{bank}}', stockDividendShares: 0 };
+  group('createStockDividend', 'POST', '/api/stock-dividends', {
+    ...write, body: dividend, invalid: bad({ ...dividend, cashDividend: -1 }), status: 201, save: { dividend: '/id' },
+  });
+  group('updateStockDividend', 'PUT', '/api/stock-dividends/{{dividend}}', {
+    ...write, body: { ...dividend, cashDividend: 120 }, invalid: bad({ ...dividend, date: 'bad' }),
+  });
+  group('deleteStockDividend', 'DELETE', '/api/stock-dividends/{{dividend}}', {
+    ...write, invalid: { path: '/api/stock-dividends/missing', status: 404 }, expect: { '/ok': true },
+  });
+  group('deleteStockTransaction', 'DELETE', '/api/stock-transactions/{{buy}}', {
+    ...write, invalid: { path: '/api/stock-transactions/missing', status: 200 }, expect: { '/ok': true },
+  });
+  const recurring = { stockId, frequency: 'monthly', amount: 3000, startDate: '2030-01-31' };
+  group('createStockRecurring', 'POST', '/api/stock-recurring', {
+    ...write, body: recurring, invalid: bad({ ...recurring, frequency: 'never' }), save: { order: '/id' },
+  });
+  group('updateStockRecurring', 'PUT', '/api/stock-recurring/{{order}}', {
+    ...write, body: { ...recurring, amount: 3500 }, invalid: bad({ ...recurring, amount: 0 }), expect: { '/ok': true },
+  });
+  group('toggleStockRecurring', 'PATCH', '/api/stock-recurring/{{order}}/toggle', {
+    ...write, invalid: { path: '/api/stock-recurring/missing/toggle', status: 404 }, expect: { '/isActive': false },
+  });
+  group('processStockRecurring', 'POST', '/api/stock-recurring/process', {
+    ...write, body: {}, invalid: wrongLedger('/api/stock-recurring/process'),
+    expect: { '/generated': 0, '/skipped': 0, '/postponed': 0 },
+  });
+  group('deleteStockRecurring', 'DELETE', '/api/stock-recurring/{{order}}', {
+    ...write, invalid: { path: '/api/stock-recurring/missing', status: 200 }, expect: { '/ok': true },
+  });
+  group('deleteStock', 'DELETE', '/api/stocks/{{stock}}', {
+    ...write, invalid: { path: '/api/stocks/missing', status: 404 }, expect: { '/ok': true },
+  });
+  for (const [operation, path, id] of [
+    ['batchDeleteStockDividends', '/api/stock-dividends/batch-delete', 'batch-dividend'],
+    ['batchDeleteStockTransactions', '/api/stock-transactions/batch-delete', 'batch-buy'],
+  ]) {
+    group(operation, 'POST', path, {
+      ...write, body: { ids: [id] }, invalid: bad({ ids: [] }), expect: { '/deleted': 1 },
+    });
+  }
+  group('cleanupStocks', 'POST', '/api/stocks/cleanup', {
+    ...write, body: {}, invalid: wrongLedger('/api/stocks/cleanup'), expect: { '/deleted': 1 },
+  });
+  for (const [operation, path, row] of [
+    ['importStockTransactions', '/api/stock-transactions/import',
+      { date: '2026-03-20', type: 'buy', shares: '50', price: '70', fee: '1', tax: '0' }],
+    ['importStockDividends', '/api/stock-dividends/import',
+      { date: '2026-06-11', cashDividend: '12', stockDividend: '0', accountName: 'bank' }],
+  ]) {
+    group(operation, 'POST', path, {
+      ...write, body: { rows: [{ ...stock, ...row }] }, invalid: bad({ rows: [] }),
+      expect: { '/imported': 1, '/skipped': 0 },
+    });
+  }
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { coverage, operations } from './coverage.mjs';
-import { scenarios } from './scenarios.mjs';
+import { scenarios, suites } from './scenarios.mjs';
 
 test('count the actual API operations and require four cases for every write', () => {
   const missing = coverage([]);
@@ -37,10 +37,22 @@ test('the checked-in cases validate and use unambiguous method and path pairs', 
   assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
 });
 
-test('requests only use declared fixtures and IDs saved by earlier successful calls', () => {
+test('every operation belongs to one suite within the request limit', () => {
+  const owners = new Map();
+  for (const [name, cases] of suites) {
+    assert.ok(cases.length > 0 && cases.length <= 590, name);
+    for (const c of cases) {
+      if (!owners.has(c.operation)) owners.set(c.operation, name);
+      assert.equal(owners.get(c.operation), name, c.operation);
+    }
+  }
+  assert.deepEqual([...suites.values()].flat(), scenarios);
+});
+
+for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
-  for (const c of scenarios) {
+  for (const c of cases) {
     for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
       assert.ok(known.has(name), c.name + ' missing variable ' + name);
     }
@@ -50,5 +62,5 @@ test('requests only use declared fixtures and IDs saved by earlier successful ca
       known.add(name);
     }
   }
-  for (const name of ['budget', 'goal', 'plan', 'recurring']) assert.ok(known.has(name), name);
+  if (suite === 'core') for (const name of ['budget', 'goal', 'plan', 'recurring']) assert.ok(known.has(name), name);
 });

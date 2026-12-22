@@ -9,7 +9,10 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { matches, operations } from './coverage.mjs';
-import { scenarios } from './scenarios.mjs';
+import { suites } from './scenarios.mjs';
+
+const scenarios = suites.get(process.env.PARITY_SUITE);
+if (!scenarios?.length) throw new Error('Select a non-empty parity suite');
 
 const { PARITY_PG_PORT: port, PARITY_PG_PASSWORD: password, HOME: home } = process.env;
 if (!/^\d+$/.test(port) || !/^[0-9a-f]{48}$/.test(password) || process.env.DATABASE_URL ||
@@ -82,6 +85,15 @@ async function seed() {
     });
     assert.ok(card.ok);
     inputs.card = card.account.id;
+    if (process.env.PARITY_SUITE === 'investments') {
+      db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
+      db.run(`INSERT INTO stocks (id,user_id,symbol,market,name,currency,updated_at)
+              VALUES ('batch-stock',?,'2881','TW','批次測試','TWD',?)`, [ledger.dataOwnerId, now]);
+      db.run(`INSERT INTO stock_transactions (id,user_id,stock_id,type,shares,price,fee,tax,date,note,created_at)
+              VALUES ('batch-buy',?,'batch-stock','buy',10,40,1,0,'2026-01-10','批次買進',?)`, [ledger.dataOwnerId, now]);
+      db.run(`INSERT INTO stock_dividends (id,user_id,stock_id,date,cash_dividend,stock_dividend_shares,account_id,note,created_at)
+              VALUES ('batch-dividend',?,'batch-stock','2026-02-10',25,0,?,'批次配息',?)`, [ledger.dataOwnerId, inputs.bank, now]);
+    }
     return inputs;
   } finally {
     db.close();
@@ -161,7 +173,8 @@ try {
   }));
   const [status] = await stopped;
   assert.equal(status, 0, 'HTTP comparison failed');
-  assert.deepEqual(mail.map((smtp) => smtp.count()), [1, 1], 'one local invitation per instance');
+  const invites = scenarios.filter((c) => c.operation === 'inviteLedgerMember' && c.kind === 'success').length;
+  assert.deepEqual(mail.map((smtp) => smtp.count()), [invites, invites], 'local invitation count per instance');
   await checkViewer('parity_a_test');
   await checkViewer('parity_b_test');
 } finally {

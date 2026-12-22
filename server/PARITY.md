@@ -16,3 +16,5 @@
 | 2026-12-22 | `/api/transfers` | 別名使用個人帳戶，不屬於共用帳本資料路由。唯讀者拿不到另一人的個人帳戶 | 依現行行為回 404。共用帳本入口 `/api/transactions/transfer` 則回 403 並寫入拒絕稽核 | createTransfers/viewer、createTransfer/viewer |
 | 2026-12-22 | 個人偏好時間 | 最後更新由各站獨立產生，唯讀帳本成員仍可改自己的偏好 | 時區只指定 `/updated_at`，儀表板、常用幣別、預設幣別只指定 `/updatedAt`，同時驗證每個成功回應的型別 | profile.mjs，含唯讀成員情境 |
 | 2026-12-22 | 個人定期報表 | 建立和修改均回傳排程時間 | 建立與更新指定 `/createdAt`、`/updatedAt`。驗證排程未啟用、每月最後一天及修改後的小時 | createUserReportSchedules、updateUserReportSchedulesId |
+| 2026-12-22 | 手動匯率 | 兩站各自寫入修改時間 | 更新與讀回各指定 `/updatedAt`，核對 USD、匯率、手動註記及時間型別。共用帳本停用自動同步 | updateExchangeRatesCurrency、getExchangeRatesCurrency |
+| 2026-12-22 | 刪除不存在的投資資料 | 股票交易與定期定額回 200，股利與持股回 404 | 各自依 Node 行為驗證 | investments.mjs 的四個刪除案例 |

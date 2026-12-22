@@ -1,15 +1,16 @@
+import { investments } from './investments.mjs';
 import { profile } from './profile.mjs';
 import { transactions } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
-export const scenarios = [];
+const core = [];
 const sessions = {
   owner: 'authToken={{ownerToken}}', admin: 'authToken={{adminToken}}', viewer: 'authToken={{viewerToken}}',
   guest: 'authToken={{guestToken}}',
 };
 
-function group(operation, method, path, options) {
+function addGroup(cases, operation, method, path, options) {
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   function add(kind, role, expectStatus, variant = {}) {
     const headers = {};
@@ -28,7 +29,7 @@ function group(operation, method, path, options) {
     if (kind === 'success' && options.save) c.save = options.save;
     if (kind === 'viewer' && options.viewerSave) c.save = options.viewerSave;
     if ((kind === 'success' || (kind === 'viewer' && expectStatus < 300)) && options.ignore) c.ignore = options.ignore;
-    scenarios.push(c);
+    cases.push(c);
   }
   const role = options.role ?? 'owner';
   // Test authorization and invalid input while the target still exists.
@@ -37,6 +38,8 @@ function group(operation, method, path, options) {
   add('invalid', role, options.invalid.status, options.invalid);
   add('success', role, options.status);
 }
+
+const group = addGroup.bind(null, core);
 
 // Public GET routes deliberately ignore malformed optional query values.
 for (const [operation, path] of [
@@ -165,3 +168,8 @@ group('deleteAccountEntry', 'DELETE', '/api/accounts/{{account}}', {
 group('createCategoriesRestoreDefaults', 'POST', '/api/categories/restore-defaults', {
   ...write, invalid: { path: '/api/categories/restore-defaults?ledgerId=other', status: 400 },
 });
+
+const portfolio = [];
+investments(addGroup.bind(null, portfolio), read, write);
+export const suites = new Map([['core', core], ['investments', portfolio]]);
+export const scenarios = [...suites.values()].flat();

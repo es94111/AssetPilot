@@ -61,6 +61,8 @@ ENV_PATH="$(mktemp -d)/.env" npm run build
 node server/testdata/parity/local.mjs --partial
 ```
 
-腳本建立一次性 PostgreSQL 17 容器，產生擁有者、唯讀成員、管理員與一個共用帳本，從同一份樣本複製兩份獨立資料庫。兩個 Next.js 實例只在本機監聽，自動背景工作暫停。Go 比對器從標準輸入接收測試工作階段，逐筆檢查預期狀態、標頭、Cookie 屬性與回應內容，另外核對唯讀拒絕的稽核紀錄。離開時停止測試站及其專用容器。
+每組情境使用獨立的測試站與資料庫，避免跨組依賴或觸發限流。開發時可用 `node server/testdata/parity/local.mjs --partial --only=investments` 單獨重跑投資組。指定單組必須加 `--partial`，完整驗收會逐組執行。
+
+腳本為每組建立一次性 PostgreSQL 17 容器，產生擁有者、唯讀成員、管理員與一個共用帳本，從同一份樣本複製兩份獨立資料庫。兩個 Next.js 實例只在本機監聽，自動背景工作暫停。Go 比對器從標準輸入接收測試工作階段，逐筆檢查預期狀態、標頭、Cookie 屬性與回應內容，另外核對唯讀拒絕的稽核紀錄。離開時停止測試站及其專用容器。
 
 完整驗收用 `node server/testdata/parity/local.mjs`。它會先檢查缺項。局部 HTTP 比對通過不能代替全量驗收，完整的各表資料比對及試算表儲存格檢查仍待實作。時間欄位例外記錄在 [PARITY.md](PARITY.md)。

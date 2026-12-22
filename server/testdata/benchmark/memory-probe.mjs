@@ -5,7 +5,11 @@ import { checkFixture } from './fixture.mjs';
 
 checkFixture(process.env);
 // The long observation must never force collection, including on the DB worker.
-const live = new URL(import.meta.url).search === '?live';
+const variant = new URL(import.meta.url).search;
+const live = variant === '?live';
+if (variant === '?no-opt' && !['--no-maglev', '--no-turbofan'].every((flag) => process.execArgv.includes(flag))) {
+  throw new Error('Optimizer control flags missing');
+}
 if (live === (typeof globalThis.gc === 'function')) throw new Error('Unexpected GC configuration');
 
 function usage() {

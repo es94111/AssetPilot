@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { setup } from './fixture.mjs';
-import { sample, distribution, diagnoseMemory, readLive } from './metrics.mjs';
+import { sample, distribution, diagnoseMemory, probeOptions, readLive } from './metrics.mjs';
 
 const mode = process.argv[2];
 const paths = {
@@ -56,12 +56,12 @@ async function measure(name, token) {
 
 const start = performance.now();
 const observe = mode === '--observe' || mode === '--observe-smoke';
-const probe = ['--memory', '--heap', '--spaces'].includes(mode);
+const probe = probeOptions(mode);
 const child = spawn(process.execPath, ['--import', './server/testdata/benchmark/offline.mjs',
   ...(observe ? ['--import', './server/testdata/benchmark/memory-probe.mjs?live'] : []),
-  ...(probe ? ['--expose-gc', '--import', './server/testdata/benchmark/memory-probe.mjs'] : []),
+  ...probe,
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-  stdio: probe || observe ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
+  stdio: probe.length || observe ? ['ignore', 'ignore', 'ignore', 'ipc'] : 'ignore', env: { ...process.env, PORT: String(port) },
 });
 
 function rssKiB() {
@@ -86,8 +86,9 @@ try {
     report('warmup', { name, ms: await measure(name, users[0]) });
   }
   if (mode === '--soak' || observe) await soak();
-  else if (probe) await diagnoseMemory({ mode, users, measure, child, report });
-  else {
+  else if (probe.length) {
+    await diagnoseMemory({ mode: mode === '--heap-no-opt' ? '--heap' : mode, users, measure, child, report });
+  } else {
     if (mode === '--latency') {
       for (const name of ['dashboard', 'transactions', 'reports']) {
         for (const n of [1, 20]) {

@@ -1,5 +1,16 @@
 import { once } from 'node:events';
 
+// Never change the runtime flags of the primary measurements. The separate
+// control uses the same heap counters with the two optimizing compilers off.
+export function probeOptions(mode) {
+  if (!['--heap', '--heap-no-opt', '--spaces', '--memory'].includes(mode)) return [];
+  const control = mode === '--heap-no-opt';
+  return [
+    ...(control ? ['--no-maglev', '--no-turbofan'] : []),
+    '--expose-gc', '--import', './server/testdata/benchmark/memory-probe.mjs' + (control ? '?no-opt' : ''),
+  ];
+}
+
 // The diagnostic preload reports bytes for two separate V8 heaps.
 // Never serialize arbitrary IPC payloads to the fixture log.
 export function memorySample(reply) {

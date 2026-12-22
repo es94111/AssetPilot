@@ -7,6 +7,18 @@ import { join } from 'node:path';
 import test from 'node:test';
 import * as metrics from './metrics.mjs';
 
+test('only the isolated optimizer control changes V8 flags and its preload', () => {
+  for (const mode of ['--smoke', '--latency', '--soak', '--observe', '--observe-smoke']) {
+    assert.deepEqual(metrics.probeOptions(mode), []);
+  }
+  for (const mode of ['--heap', '--spaces', '--memory']) {
+    assert.deepEqual(metrics.probeOptions(mode), ['--expose-gc', '--import', './server/testdata/benchmark/memory-probe.mjs']);
+  }
+  assert.deepEqual(metrics.probeOptions('--heap-no-opt'), [
+    '--no-maglev', '--no-turbofan', '--expose-gc', '--import', './server/testdata/benchmark/memory-probe.mjs?no-opt',
+  ]);
+});
+
 test('heap diagnostics require complete numeric counters from both threads', () => {
   const heap = { heapUsed: 1000, heapPhysical: 1600, oldSpace: 650, largeObjectSpace: 100,
     codeSpace: 120, codeAndMetadata: 150, bytecodeAndMetadata: 90 };
@@ -37,7 +49,10 @@ test('space samples separate capacity from live bytes and reject mixed modes', (
   assert.throws(() => metrics.memorySample(reply));
 });
 
-test('probe locates a retained array in the worker and keeps memory diagnostics separate', async () => {
+test('probe locates a retained array in the worker and keeps memory diagnostics separate', () => exerciseProbe('--heap'));
+test('the optimizer control collects both heaps on the same schedule', () => exerciseProbe('--heap-no-opt'));
+
+async function exerciseProbe(variant) {
   // Run the same preload on a child and a worker. No database connection or server is needed.
   using home = mkdtempDisposableSync(join(tmpdir(), 'bench-'));
   // Match the real server's file-backed worker so Node runs its --import preload.
@@ -56,8 +71,9 @@ test('probe locates a retained array in the worker and keeps memory diagnostics 
     w.on('message', m => process.send(m));
     process.on('message', m => { if (typeof m === 'boolean') w.postMessage(m); });
   `);
-  const child = spawn(process.execPath, ['--expose-gc', '--import',
-    new URL('./memory-probe.mjs', import.meta.url).href, main], {
+  const args = metrics.probeOptions(variant);
+  args[args.length - 1] = new URL(args.at(-1), new URL('../../../', import.meta.url)).href;
+  const child = spawn(process.execPath, [...args, main], {
     env: { HOME: home.path, ENV_PATH: join(home.path, '.env'),
       DATABASE_URL: 'postgresql://postgres:' + 'a'.repeat(48) + '@127.0.0.1:55000/assetpilot_bench_test' },
     stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
@@ -122,4 +138,4 @@ test('probe locates a retained array in the worker and keeps memory diagnostics 
     child.kill('SIGTERM');
     await closed;
   }
-});
+}

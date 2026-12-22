@@ -1,0 +1,55 @@
+// All mutations here are isolated in the disposable admin database. No task runs.
+export function admin(group) {
+  const read = { role: 'admin', status: 200, anonymous: 401, invalid: { invalidSession: true, status: 401 } };
+  const write = { ...read, viewer: 403 };
+  const bad = (body) => ({ body, status: 400 });
+  group('getAdminDataAudit', 'GET', '/api/admin/data-audit?page=1', {
+    ...read, invalid: { path: '/api/admin/data-audit?page=-1', status: 200 }, expect: { '/page': 1 },
+  });
+  for (const [operation, path] of [
+    ['getAdminUsers', 'users'], ['getAdminLoginAudit', 'login-audit?scope=all'],
+    ['getAdminNotificationAi', 'notification-ai'], ['getAdminSystemSettings', 'system-settings'],
+    ['getAdminKeyringRotation', 'keyring-rotation'],
+  ]) group(operation, 'GET', '/api/admin/' + path, read);
+  group('getAdminEmailProviders', 'GET', '/api/admin/email-providers', {
+    ...read, expect: { '/primary': 'smtp', '/configured/smtp': true },
+  });
+  group('createAdminUsers', 'POST', '/api/admin/users', {
+    ...write, body: { email: 'disabled@example.test' }, invalid: { body: [], status: 410 },
+    status: 410, expect: { '/code': 'password_auth_disabled' },
+  });
+  group('updateAdminUsersIdPassword', 'PUT', '/api/admin/users/guest/password', {
+    ...write, body: {}, invalid: { body: [], status: 410 }, status: 410, viewer: 410, anonymous: 401,
+    expect: { '/code': 'password_auth_disabled' },
+  });
+  const retention = '/api/admin/data-audit/retention';
+  group('updateAdminDataAuditRetention', 'PUT', retention, {
+    ...write, body: { retention_days: '180' }, invalid: bad({ retention_days: '3' }), expect: { '/ok': true },
+  });
+  group('getAdminDataAuditRetention', 'GET', retention, { ...read, expect: { '/retention_days': '180' } });
+  const legacy = '/api/admin/report-schedule';
+  group('updateAdminReportSchedule', 'PUT', legacy, {
+    ...write, body: { freq: 'off', hour: 8 }, invalid: bad({ hour: 28 }), expect: { '/success': true, '/freq': 'off' },
+  });
+  group('getAdminReportSchedule', 'GET', legacy, {
+    ...read, expect: { '/deprecated': true, '/hour': 8, '/freq': 'off' },
+  });
+  const base = '/api/admin/report-schedules';
+  const detail = base + '/{{schedule}}';
+  const ignore = ['/createdAt', '/updatedAt'];
+  const body = { userId: 'guest', freq: 'weekly', weekday: 2, hour: 13, enabled: false };
+  group('createAdminReportSchedules', 'POST', base, {
+    ...write, body, invalid: bad({ ...body, freq: 'invalid' }), status: 201, ignore,
+    save: { schedule: '/id' }, expect: { '/enabled': false, '/weekday': 2 },
+  });
+  group('updateAdminReportSchedulesId', 'PUT', detail, {
+    ...write, body: { hour: 10 }, invalid: bad({}), ignore, expect: { '/hour': 10, '/enabled': false },
+  });
+  group('getAdminReportSchedules', 'GET', base + '?userId=guest', {
+    ...read, ignore: ['/0/createdAt', '/0/updatedAt'],
+    expect: { '/0/id': '{{schedule}}', '/0/hour': 10, '/0/enabled': false },
+  });
+  group('deleteAdminReportSchedulesId', 'DELETE', detail, {
+    ...write, status: 204, invalid: { path: base + '/missing', status: 404 },
+  });
+}

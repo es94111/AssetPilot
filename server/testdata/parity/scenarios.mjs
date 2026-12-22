@@ -1,3 +1,4 @@
+import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
 import { invoices } from './invoices.mjs';
 import { publicApi } from './public-api.mjs';
@@ -189,7 +190,9 @@ const api = [];
 publicApi(addGroup.bind(null, api), read, write);
 invoices(addGroup.bind(null, api));
 credentials(addGroup.bind(null, api));
-export const suites = new Map([['core', core], ['investments', portfolio], ['api', api]]);
+const management = [];
+admin(addGroup.bind(null, management));
+export const suites = new Map([['core', core], ['investments', portfolio], ['api', api], ['admin', management]]);
 export const scenarios = [...suites.values()].flat();
 
 export function requestsFor(cases) {

@@ -24,3 +24,5 @@
 | 2026-12-22 | 發票同步 | 獨立 Next.js 測試程序預載本機模擬回應。既有 MCP 用戶端照常解析發票，沒有傳送到外部服務 | 核對兩次同步與連線驗證的呼叫順序，首次匯入 1 張，再次匯入 0 張，並驗證個人支出綁定及解除 | offline.mjs、invoices.mjs |
 | 2026-12-22 | 個人 API、MCP 與 Webhook 測試憑證 | 各站獨立簽發，一次性值不會相同 | 先檢查類型、32 位元組的 Base64URL 編碼、公開前綴與本文一致，並要求兩站值不同。只替換已驗證的一次性值，前綴用 save 供後續核對。無對外投遞 | TestIssuedCredentials、credentials.mjs |
 | 2026-12-22 | 個人憑證時間 | 各站按請求時間建立 | 發行及撤銷 API 權杖指定 `/token/createdAt`、`/token/expiresAt`。新增及修改 MCP 憑證指定 `/credential/createdAt`。兩種 Webhook 新增與修改指定 `/subscription/createdAt`、`/subscription/updatedAt` | 核對擁有者可變更自己的測試帳戶，唯讀者無法變更他人帳戶的憑證 |
+| 2026-12-22 | 後台個人報表排程 | 各站獨立產生時間 | 新增與更新指定 `/createdAt`、`/updatedAt`。篩選後的清單指定 `/0/createdAt`、`/0/updatedAt`。核對相同 ID、更新小時與停用狀態 | admin.mjs |
+| 2026-12-22 | 管理員重設本機密碼 | 未登入在進入路由前即回 401。已登入的管理員與唯讀者均收到已停用的 410 | 依 HTTP 實測保留差異，確認錯誤代碼為 password_auth_disabled | updateAdminUsersIdPassword |

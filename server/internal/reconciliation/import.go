@@ -50,7 +50,7 @@ func (e *refusal) Error() string { return e.message }
 type fileError struct{ error }
 
 // errInvalidDate 對應日期超出 JavaScript 的範圍時 toISOString 拋出的 RangeError。
-var errInvalidDate = errors.New("Invalid time value")
+var errInvalidDate = errors.New("日期超出可用範圍")
 
 // statement 是解析後的對帳檔。
 type statement struct {
@@ -213,7 +213,7 @@ func (j *job) failure(err error) (int, any, failureAudit) {
 // failureMessage 和其他匯入相同：資料庫的錯誤只取主要訊息，其他錯誤可能帶有連線位置，不直接送出。
 func failureMessage(err error) string {
 	if errors.Is(err, errInvalidDate) {
-		return errInvalidDate.Error()
+		return "Invalid time value" // JavaScript 的原文會出現在回應裡
 	}
 	if pg, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return pg.Message

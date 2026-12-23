@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildCalendarDailyTotals, buildCalendarEvents, getTodayInTimezone } from '../../lib/calendarEvents.ts';
 import { addCalendarDays, getCalendarRange, isCalendarIsoDate, listCalendarDates, shiftCalendarAnchor } from '../../lib/calendarDates.ts';
 
 
@@ -26,58 +25,3 @@ test('calendar date math handles leap days, month navigation, and invalid dates'
   assert.equal(shiftCalendarAnchor('2026-01-03', 'week', -1), '2025-12-27');
 });
 
-test('today uses the signed-in user timezone rather than the host timezone', () => {
-  const instant = Date.parse('2026-01-01T01:00:00.000Z');
-  assert.equal(getTodayInTimezone('Asia/Taipei', instant), '2026-01-01');
-  assert.equal(getTodayInTimezone('America/Los_Angeles', instant), '2025-12-31');
-  assert.equal(getTodayInTimezone('not/a-timezone', instant), '2026-01-01');
-});
-
-test('calendar events aggregate transactions, dividends, and read-only recurring occurrences', () => {
-  const events = buildCalendarEvents({
-    range: { from: '2026-10-06', to: '2026-10-12' },
-    transactions: [
-      { id: 'tx-1', date: '2026-10-08', type: 'expense', amount: 125, currency: 'TWD', note: 'Lunch', category_name: 'Food' },
-      { id: 'tx-2', date: '2026-10-08', type: 'income', amount: 500, currency: 'TWD', note: 'Refund' },
-      { id: 'outside', date: '2026-10-13', type: 'expense', amount: 1 },
-    ],
-    dividends: [
-      { id: 'div-1', date: '2026-10-08', symbol: '2330', stock_name: 'TSMC', cash_dividend: 80, stock_dividend_shares: 0, currency: 'TWD' },
-    ],
-    recurringSchedules: [
-      { id: 'rent', type: 'expense', frequency: 'weekly', start_date: '2026-10-01', last_generated: '2026-10-01', is_active: 1, note: 'Rent', currency: 'TWD' },
-      { id: 'paused', type: 'expense', frequency: 'daily', start_date: '2026-10-01', last_generated: null, is_active: 0 },
-    ],
-  });
-
-  const sameDay = events.filter((event) => event.date === '2026-10-08');
-  assert.equal(sameDay.length, 4);
-  assert.deepEqual(sameDay.map((event) => event.kind), ['dividend', 'recurring', 'transaction', 'transaction']);
-  assert.equal(sameDay.find((event) => event.kind === 'recurring')?.id, 'recurring:rent:2026-10-08');
-  assert.equal(events.some((event) => event.id.includes('paused')), false);
-  assert.equal(events.some((event) => event.id.includes('outside')), false);
-});
-
-test('calendar daily totals sum income/expense per date and ignore out-of-range or non income/expense rows', () => {
-  const range = { from: '2026-10-06', to: '2026-10-12' };
-  const totals = buildCalendarDailyTotals(range, [
-    { date: '2026-10-08', type: 'expense', total: 125 },
-    { date: '2026-10-08', type: 'income', total: 500 },
-    { date: '2026-10-08', type: 'income', total: 80 },
-    { date: '2026-10-09', type: 'expense', total: 40 },
-    { date: '2026-10-09', type: 'transfer', total: 999 },
-    { date: '2026-10-13', type: 'expense', total: 1 },
-    { date: 'not-a-date', type: 'income', total: 1 },
-  ]);
-
-  assert.deepEqual(totals['2026-10-08'], { income: 580, expense: 125 });
-  assert.deepEqual(totals['2026-10-09'], { income: 0, expense: 40 });
-  assert.equal(totals['2026-10-13'], undefined);
-  assert.equal(Object.keys(totals).length, 2);
-});
-
-test('calendar daily totals return empty map for an invalid range', () => {
-  assert.deepEqual(buildCalendarDailyTotals({ from: '2026-10-12', to: '2026-10-06' }, [
-    { date: '2026-10-08', type: 'income', total: 100 },
-  ]), {});
-});

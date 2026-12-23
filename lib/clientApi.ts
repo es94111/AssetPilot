@@ -6,8 +6,11 @@ export const ACTIVE_LEDGER_STORAGE_KEY = 'assetpilot.active-ledger-id';
 export const LEDGER_CHANGED_EVENT = 'assetpilot:ledger-changed';
 
 export class ApiResponseError extends Error {
-  constructor(public readonly status: number, message: string) {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 

@@ -1,9 +1,8 @@
 // 逐頁比對現在的 Next.js 站和「Go＋靜態檔」：狀態碼、Location、所有標頭與畫面的 HTML。
 //
-// 兩邊使用同一個測試資料庫與同一個登入。先執行 npm run build 與
-//   npm run build:web -- --out .next/web-dist
-// 再執行
-//   node --experimental-transform-types --import ./tests/setup/register.mjs server/testdata/pages/compare.mjs
+// 兩邊使用同一個測試資料庫與同一個登入。先執行 node tools/node-reference.mjs --build 與 npm run build，
+// 再用 Node 24 執行
+//   node server/testdata/pages/compare.mjs
 // 加上 --verbose 會列出每一個請求。有預期以外的差異時結束代碼是 1。
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';

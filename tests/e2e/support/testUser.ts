@@ -5,7 +5,10 @@
 // 再由 Playwright 以 context.addCookies() 注入瀏覽器，等效於「已登入」狀態。
 // 全程不呼叫任何第三方 OAuth provider，亦不需要任何正式環境密鑰。
 import { execFile } from 'node:child_process';
-import { testkitBinary } from '../../../tools/e2e-paths.mjs';
+import path from 'node:path';
+
+// tools/e2e-server.mjs 啟動伺服器前編譯好的執行檔，位置和 tools/go-server.mjs 相同。
+const TESTKIT = path.resolve('.next', 'go', process.platform === 'win32' ? 'testkit.exe' : 'testkit');
 
 export interface E2ETestUser {
   id: string;
@@ -17,7 +20,7 @@ export interface E2ETestUser {
 
 function testkit<Result>(args: string[], input?: unknown): Promise<Result> {
   return new Promise((resolve, reject) => {
-    const child = execFile(testkitBinary, args, {
+    const child = execFile(TESTKIT, args, {
       env: { ...process.env, TEST_DATABASE_URL: process.env.DATABASE_URL },
     }, (error, stdout, stderr) => {
       if (error) reject(new Error(`testkit ${args[0]} 失敗：${stderr || error.message}`));

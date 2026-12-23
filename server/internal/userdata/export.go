@@ -1,11 +1,13 @@
 package userdata
 
 import (
+	"bufio"
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strconv"
@@ -16,6 +18,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
@@ -31,14 +34,19 @@ type tableCount struct {
 }
 
 type bundle struct {
-	body     []byte
+	file     *os.File // 用完要關閉
+	size     int64
 	filename string
 	rows     int
-	scope    ledger.Scope
 }
 
 // exportBundle 對應 GET /api/account/data-bundle。
 func (h handlers) exportBundle(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	done, err := core.Shared(h.d, newTurns).take(r.Context(), id.ActorID) // 每個人最多一份進行中的暫存檔
+	if err != nil {
+		return nil, err
+	}
+	defer done()
 	b, err := h.buildBundle(r.Context(), id, apitoken.RequestedLedgerID(r, nil))
 	var denied bundleError
 	if errors.As(err, &denied) {
@@ -52,24 +60,42 @@ func (h handlers) exportBundle(r *http.Request, id auth.Identity) (*httpapi.Resp
 		return nil, err
 	}
 	h.writeAudit(r, id, "export_data_bundle", "success", struct {
-		ByteSize int    `json:"byteSize"`
+		ByteSize int64  `json:"byteSize"`
 		Filename string `json:"filename"`
 		Rows     int    `json:"rows"`
-	}{len(b.body), b.filename, b.rows})
-	resp := httpapi.Bytes(http.StatusOK, "application/zip", b.body)
-	resp.Header.Set("Content-Disposition", `attachment; filename="`+b.filename+`"`)
-	resp.Header.Set("Content-Length", strconv.Itoa(len(b.body)))
-	return resp, nil
+	}{b.size, b.filename, b.rows})
+	return &httpapi.Response{
+		Status: http.StatusOK,
+		Header: http.Header{
+			"Content-Type":        {"application/zip"},
+			"Content-Disposition": {`attachment; filename="` + b.filename + `"`},
+			"Content-Length":      {strconv.FormatInt(b.size, 10)},
+		},
+		Stream: func(w http.ResponseWriter) error {
+			defer func() { _ = b.file.Close() }()
+			_, err := io.Copy(w, b.file)
+			return err
+		},
+	}, nil
 }
 
 // buildBundle 對應 exportUserBundle。
-func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID string) (bundle, error) {
+func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID string) (out bundle, err error) {
 	scope, err := bundleScope(ctx, h.d, id, ledgerID)
 	if err != nil {
 		return bundle{}, err
 	}
 	now := h.d.Now()
-	w := newBundleWriter(now)
+	w, err := newBundleWriter(now)
+	if err != nil {
+		return bundle{}, err
+	}
+	defer func() {
+		_ = w.scratch.Close()
+		if err != nil {
+			_ = w.out.Close()
+		}
+	}()
 	var counts []tableCount
 	var photos []attachments.Row
 	err = h.d.Store.ReadSnapshot(ctx, func(tx pgx.Tx) error {
@@ -84,14 +110,14 @@ func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID st
 			}
 		}
 		for _, t := range append(tables, bundleTable{name: attachmentsTable}) {
-			body, rows, err := tableJSON(ctx, tx, t.name, scope.OwnerID)
-			if err != nil {
+			rows := 0
+			if err := w.add(dataFile(t.name), func(out io.Writer) (err error) {
+				rows, err = writeTable(ctx, tx, out, t.name, scope.OwnerID)
+				return err
+			}); err != nil {
 				return err
 			}
 			counts = append(counts, tableCount{t.name, rows})
-			if err := w.add("data/"+t.name+".json", body); err != nil {
-				return err
-			}
 		}
 		photos, err = attachments.ForUser(ctx, tx, scope.OwnerID)
 		return err
@@ -109,7 +135,7 @@ func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID st
 		if err != nil {
 			continue // 照片檔不見了或儲存空間連不上時只保留資料列，不讓整份備份失敗
 		}
-		if err := w.add("attachments/"+row.ID, photo.Body); err != nil {
+		if err := w.addBytes(photoFolder+row.ID, photo.Body); err != nil {
 			return bundle{}, err
 		}
 		files++
@@ -120,15 +146,15 @@ func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID st
 	if err != nil {
 		return bundle{}, err
 	}
-	if err := w.add("manifest.json", manifest); err != nil {
+	if err := w.addBytes("manifest.json", manifest); err != nil {
 		return bundle{}, err
 	}
-	out := bundle{scope: scope}
+	out.file = w.out
 	for _, c := range counts {
 		out.rows += c.rows
 	}
 	out.filename = fmt.Sprintf("assetpilot-backup-%s-%s.zip", textx.Slice(scope.OwnerID, 8), now.UTC().Format("20060102150405"))
-	out.body, err = w.finish()
+	out.size, err = w.finish()
 	return out, err
 }
 
@@ -163,42 +189,47 @@ func appVersion() string {
 	return v.Current
 }
 
-// tableJSON 把一張表裡屬於這個人的資料轉成 JSON 陣列，欄位順序與數字格式和 Node 相同。
-func tableJSON(ctx context.Context, tx pgx.Tx, table, ownerID string) ([]byte, int, error) {
+// writeTable 把一張表裡屬於這個人的資料逐列寫成 JSON 陣列，欄位順序與數字格式和 Node 相同。
+func writeTable(ctx context.Context, tx pgx.Tx, w io.Writer, table, ownerID string) (int, error) {
 	rows, err := tx.Query(ctx, "SELECT * FROM "+pgx.Identifier{table}.Sanitize()+" WHERE user_id = $1", ownerID)
 	if err != nil {
-		return nil, 0, err
+		return 0, err
 	}
 	defer rows.Close()
 	var names [][]byte
 	for _, f := range rows.FieldDescriptions() {
 		name, err := jsontext.AppendQuote(nil, f.Name)
 		if err != nil {
-			return nil, 0, err
+			return 0, err
 		}
 		names = append(names, append(name, ':'))
 	}
-	out, n := []byte{'['}, 0
+	out := bufio.NewWriterSize(w, 64<<10)
+	_ = out.WriteByte('[') // bufio 會記住寫入錯誤，最後由 Flush 回傳
+	n := 0
+	var line []byte
 	for ; rows.Next(); n++ {
 		values, err := rows.Values()
 		if err != nil {
-			return nil, 0, err
+			return 0, err
 		}
+		line = line[:0]
 		if n > 0 {
-			out = append(out, ',')
+			line = append(line, ',')
 		}
-		out = append(out, '{')
+		line = append(line, '{')
 		for i, v := range values {
 			if i > 0 {
-				out = append(out, ',')
+				line = append(line, ',')
 			}
-			if out, err = appendValue(append(out, names[i]...), v); err != nil {
-				return nil, 0, fmt.Errorf("%s 的 %s 無法匯出: %w", table, names[i], err)
+			if line, err = appendValue(append(line, names[i]...), v); err != nil {
+				return 0, fmt.Errorf("%s 的 %s 無法匯出: %w", table, names[i], err)
 			}
 		}
-		out = append(out, '}')
+		_, _ = out.Write(append(line, '}'))
 	}
-	return append(out, ']'), n, rows.Err()
+	_ = out.WriteByte(']')
+	return n, errors.Join(rows.Err(), out.Flush())
 }
 
 // appendValue 對應 Node 讀取資料庫後再 JSON.stringify：BIGINT 與 NUMERIC 都是 JavaScript 數字。

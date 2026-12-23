@@ -35,9 +35,21 @@ func (s *Service) ResticWake() <-chan struct{} { return s.wake }
 
 // ResticTick 對應 runResticBackupTick，做一輪檢查，到時間或有人要求才備份。
 //
-// 由排程器每 30 秒呼叫一次，另外在 ResticWake 收到通知時立刻呼叫。同時呼叫時只有一個會執行。
-// 一次備份可能超過一小時，請傳入關機時會取消的 ctx，被中斷的備份下一輪會接續處理。
-// 備份本身失敗會記在執行紀錄，不會回傳錯誤。
+// 排程器的寫法，只有 config.GoRuns(env, config.JobRestic) 且 ResticConfigured 時才啟動：
+//
+//	s, ticker := backup.From(d), time.NewTicker(30*time.Second)
+//	for {
+//		if err := s.ResticTick(ctx); err != nil { 寫進紀錄 }
+//		select {
+//		case <-ctx.Done(): return
+//		case <-ticker.C:
+//		case <-s.ResticWake(): // 管理員按了立即備份
+//		}
+//	}
+//
+// ctx 要在一收到停止訊號時就取消，不能用 tasks.Group 的 ctx，那個要等期限到了才取消。取消後最多
+// 15 秒會結束子程序並清掉暫存檔，被中斷的備份保持「執行中」，下次啟動會接續。
+// 備份本身失敗會記在執行紀錄，不會回傳錯誤。同時呼叫時只有一個會執行，其他立刻返回。
 func (s *Service) ResticTick(ctx context.Context) error {
 	if !s.ticking.TryLock() {
 		return nil

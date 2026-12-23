@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -111,12 +110,16 @@ func (h handlers) export(r *http.Request, id auth.Identity) (*httpapi.Response, 
 			"Cache-Control":       {"no-store"},
 			"Content-Type":        {"application/octet-stream"},
 			"Content-Disposition": {`attachment; filename="` + name + `"`},
-			"Content-Length":      {strconv.FormatInt(size, 10)},
 		},
+		// 和 Next.js 一樣用分段傳輸，不帶 Content-Length。所以沒送完時一定要中斷連線，
+		// 正常結束的話，瀏覽器會把不完整的備份當成下載成功。
 		Stream: func(w http.ResponseWriter) error {
 			defer func() { _ = f.Close() }()
-			_, err := io.Copy(w, f)
-			return err
+			if _, err := io.Copy(w, f); err != nil {
+				h.d.Log.Warn("備份檔沒有完整送出", "event", "database_backup_download_interrupted", "err", err)
+				panic(http.ErrAbortHandler)
+			}
+			return nil
 		},
 	}, nil
 }

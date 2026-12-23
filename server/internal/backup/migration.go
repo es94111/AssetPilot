@@ -204,8 +204,7 @@ func UnpackMigrationArchive(src io.ReaderAt, size int64, key []byte) (*Migration
 		return nil, fmt.Errorf("不支援的搬遷包版本：%v", m.FormatVersion)
 	}
 	// Node 對解析後的內容重新產生 JSON，搬遷包裡本來就是同一種寫法，直接用原文計算。
-	sum.Write([]byte{0})
-	sum.Write(fields.Secrets)
+	_, _ = sum.Write(append([]byte{0}, fields.Secrets...)) // 雜湊不會失敗
 	if hex.EncodeToString(sum.Sum(nil)) != m.Checksum {
 		return nil, errors.New("搬遷包 checksum 驗證失敗")
 	}

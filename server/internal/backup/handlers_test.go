@@ -147,7 +147,7 @@ func TestExportAndRestoreRoutes(t *testing.T) {
 		t.Helper()
 		w := h.json("super", "POST", "/api/database/export", phraseBody)
 		if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Content-Type") != "application/octet-stream" ||
-			w.Header().Get("Content-Length") != fmt.Sprint(w.Body.Len()) ||
+			w.Header().Get("Content-Length") != "" ||
 			!regexp.MustCompile(`^attachment; filename="assetpilot-postgres-backup-20261223040000-[a-f0-9-]{36}\.apb"$`).MatchString(w.Header().Get("Content-Disposition")) {
 			t.Fatal(w.Code, w.Header())
 		}
@@ -190,6 +190,25 @@ func TestExportAndRestoreRoutes(t *testing.T) {
 		t.Error("稽核內容：", audits)
 	}
 }
+
+// 下載途中出錯時要中斷連線，使用者才知道檔案不完整。
+func TestInterruptedDownloadAborts(t *testing.T) {
+	t.Parallel()
+	h := newSite(t, testdb.New(t), nil)
+	r := httptest.NewRequestWithContext(t.Context(), "POST", "/api/database/export", strings.NewReader(phraseBody))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("X-Test-User", "super")
+	defer func() {
+		if p := recover(); p != http.ErrAbortHandler { //nolint:errorlint // recover 得到的是 any
+			t.Error("應中斷連線，得到", p)
+		}
+	}()
+	h.ServeHTTP(brokenWriter{httptest.NewRecorder()}, r)
+}
+
+type brokenWriter struct{ http.ResponseWriter }
+
+func (brokenWriter) Write([]byte) (int, error) { return 0, errDisk }
 
 func TestRejectedUploadsChangeNothing(t *testing.T) {
 	t.Parallel()

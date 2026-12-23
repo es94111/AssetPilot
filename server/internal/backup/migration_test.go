@@ -106,7 +106,12 @@ func TestMigrationWithNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if readAll(t, payload.SQL) != sql || readAll(t, payload.SQL) != sql || payload.SQLBytes != int64(len(sql)) || !reflect.DeepEqual(payload.Secrets, migrationSecrets) {
+	for range 2 { // 檢查和執行各讀一次
+		if readAll(t, payload.SQL) != sql {
+			t.Error("Go 讀到的 SQL 不同")
+		}
+	}
+	if payload.SQLBytes != int64(len(sql)) || !reflect.DeepEqual(payload.Secrets, migrationSecrets) {
 		t.Error("Go 讀到的內容不同")
 	}
 	r, err := payload.SQL()

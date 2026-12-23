@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"path/filepath"
+	"slices"
+	"testing"
+)
 
 func TestEnv(t *testing.T) {
 	t.Setenv("ASSETPILOT_ENV_TEST", "os")
@@ -21,5 +25,18 @@ func TestEnv(t *testing.T) {
 	}
 	if (Env{}).Get("ANY") != "" {
 		t.Error("零值應視為沒有任何變數")
+	}
+}
+
+// 備份要保存全部的設定，環境變數和 ENV_PATH 檔案的名稱都要列出來。
+func TestEnvNames(t *testing.T) {
+	t.Setenv("ASSETPILOT_TEST_NAME", "")
+	if !slices.Contains(FromOS().Names(), "ASSETPILOT_TEST_NAME") {
+		t.Error("少了環境變數")
+	}
+	path := filepath.Join(t.TempDir(), ".env")
+	env := fromFile(FromMap(map[string]string{"B": "1", "A": "2"}), path, "A=3\nC=4\n")
+	if got := env.Names(); !slices.Equal(got, []string{"A", "B", "C"}) {
+		t.Errorf("得到 %v", got)
 	}
 }

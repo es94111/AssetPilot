@@ -551,3 +551,36 @@ func TestResticRepositorySettings(t *testing.T) {
 		}
 	}
 }
+
+// 檢查憑證卻沒有指定信任哪一份時，要替 pg_dump 準備系統憑證加上自訂的憑證。
+func TestSystemCAs(t *testing.T) {
+	t.Parallel()
+	for want, list := range map[bool][][]string{
+		true:  {{"PGSSLMODE=verify-full"}},
+		false: {{"PGSSLMODE=disable"}, {"PGSSLMODE=require"}, {"PGSSLMODE=verify-full", "PGSSLROOTCERT=/x"}},
+	} {
+		for _, variables := range list {
+			if got := needsSystemCAs(variables); got != want {
+				t.Errorf("%v：得到 %t", variables, got)
+			}
+		}
+	}
+	dir := t.TempDir()
+	file := func(name, content string) string {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return filepath.Join(dir, name)
+	}
+	env := map[string]string{"SSL_CERT_FILE": file("system", "SYSTEM"), "NODE_EXTRA_CA_CERTS": file("extra", "EXTRA")}
+	target := filepath.Join(dir, "roots")
+	if err := writeSystemCAs(config.FromMap(env), target); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(target); err != nil || string(b) != "SYSTEM\nEXTRA" {
+		t.Errorf("%q %v", b, err)
+	}
+	if err := writeSystemCAs(config.FromMap(map[string]string{"SSL_CERT_FILE": filepath.Join(dir, "missing")}), target); err == nil {
+		t.Error("找不到系統憑證時不能產生空的檔案")
+	}
+}

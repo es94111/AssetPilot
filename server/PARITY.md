@@ -4,6 +4,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-22 | money.Round2 | arm64 可能合併浮點運算，改變捨入結果 | 已修正，乘法後顯式轉成 float64 | TestNumbers |
 | 2026-12-22 | 固定收支與持股 | 併發寫入可能重複產生交易或超賣 | 簡化資料表已驗證鎖定，完整路由待移植 | TestRecurringGeneratedOnce、TestNoOversell |
+| 2026-12-22 | PostgreSQL 測試就緒 | Linux amd64 在第一次連線驗證 5 秒後逾時。短查詢無法保證 20 條連線都已備妥。健康檢查預設連到不存在的同名庫 | CI 對各指定測試庫實際查詢。測試連線時限為 30 秒，應用程式仍為 5 秒。併發前核對 20 個不同的後端程序與 20 條已歸還連線 | TestPoolDeadlines、TestRecurringGeneratedOnce、TestNoOversell、隔離測試庫延遲 6 秒及錯誤庫名對照 |
 | 2026-12-22 | 刪除買進交易 | 待確認刪除是否可能造成負持股 | 尚未驗證，移植時先重現，再確認處理方式 | STK-04 |
 | 2026-12-22 | 帳戶建立、讀取、PUT、PATCH 的 `/updatedAt` | 回應為現行請求或前次寫入的時間 | 兩站共用時鐘，四個案例都核對時間值、欄位與型別 | TestTimestampFormats、雙 Node 逐筆比對 |
 | 2026-12-22 | 還款清單的 `/snapshotAt` | 兩次讀取時各取即時快照 | 核對快照時間的值、格式與型別 | getRepaymentCards/success |

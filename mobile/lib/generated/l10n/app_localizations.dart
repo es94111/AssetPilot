@@ -1280,7 +1280,7 @@ abstract class AppLocalizations {
   /// Web path: settings.account.reauth.loginHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。'**
+  /// **'為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。'**
   String get settingsAccountReauthLoginHint;
 
   /// Web path: settings.account.reauth.relogin
@@ -1904,19 +1904,19 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.apiCredits
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 11 月 30 日'**
+  /// **'2026 年 12 月 24 日'**
   String get publicCommonDatesApiCredits;
 
   /// Web path: public.common.dates.privacy
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 12 月 14 日'**
+  /// **'2026 年 12 月 24 日'**
   String get publicCommonDatesPrivacy;
 
   /// Web path: public.common.dates.terms
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 11 月 30 日'**
+  /// **'2026 年 12 月 24 日'**
   String get publicCommonDatesTerms;
 
   /// Web path: public.home.tagline
@@ -2198,7 +2198,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.security.items.two
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Passkey、Google 登入，iOS 可選用 Apple 登入'**
+  /// **'Passkey 與 Google 登入'**
   String get publicHomePillarsSecurityItemsTwo;
 
   /// Web path: public.home.pillars.security.items.three
@@ -2402,7 +2402,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.usageNotes.login.text
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。'**
+  /// **'登入或綁定帳號時會與 Google 交換驗證資料。'**
   String get publicApiCreditsPageUsageNotesLoginText;
 
   /// Web path: public.apiCreditsPage.usageNotes.backup.title
@@ -12095,12 +12095,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'操作失敗，請重試'**
   String get settingsAccountRecoveryFailed;
-
-  /// Web path: settings.account.recovery.reauthFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'重新驗證失敗'**
-  String get settingsAccountRecoveryReauthFailed;
 
   /// Web path: setup.title
   ///

@@ -624,7 +624,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
 
   @override
-  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。';
+  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。';
 
   @override
   String get settingsAccountReauthRelogin => '重新登入';
@@ -1096,8 +1096,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicHomePillarsSecurityItemsOne => '提供加密備份及搬遷，照片加密可由部署者啟用';
 
   @override
-  String get publicHomePillarsSecurityItemsTwo =>
-      'Passkey 與 Google 登入';
+  String get publicHomePillarsSecurityItemsTwo => 'Passkey 與 Google 登入';
 
   @override
   String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
@@ -6677,9 +6676,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAccountRecoveryFailed => '操作失敗，請重試';
-
-  @override
-  String get settingsAccountRecoveryReauthFailed => '重新驗證失敗';
 
   @override
   String get setupTitle => '初始化 AssetPilot';
@@ -8138,7 +8134,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
 
   @override
-  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。';
+  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。';
 
   @override
   String get settingsAccountReauthRelogin => '重新登入';
@@ -8610,8 +8606,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicHomePillarsSecurityItemsOne => '提供加密備份及搬遷，照片加密可由部署者啟用';
 
   @override
-  String get publicHomePillarsSecurityItemsTwo =>
-      'Passkey 與 Google 登入';
+  String get publicHomePillarsSecurityItemsTwo => 'Passkey 與 Google 登入';
 
   @override
   String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
@@ -14191,9 +14186,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsAccountRecoveryFailed => '操作失敗，請重試';
-
-  @override
-  String get settingsAccountRecoveryReauthFailed => '重新驗證失敗';
 
   @override
   String get setupTitle => '初始化 AssetPilot';

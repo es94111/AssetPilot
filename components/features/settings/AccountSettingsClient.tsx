@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, ChevronRight, LogOut, Smartphone, User } from "lucide-react";
 import GoogleLinkSettings from "./GoogleLinkSettings";
 import PasskeySettings from "./PasskeySettings";
+import { StepUpError } from "./Reauth";
 import Disclosure from "@/components/ui/Disclosure";
 import {
   KawaiiCoinBadge,
@@ -17,8 +18,8 @@ import {
   KawaiiSunCloudIcon,
 } from "@/components/icons/KawaiiIcons";
 import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
-import { client as webauthnClient } from "@passwordless-id/webauthn";
-import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
+import { apiGet, apiPut, apiDelete } from "@/lib/clientApi";
+import { ReauthNeeded, withStepUp } from "@/lib/reauthClient";
 import { LoadErrorState, PageSkeleton } from "@/components/ui/AsyncState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/Input";
@@ -59,14 +60,14 @@ export default function AccountSettingsClient() {
   } | null>(null);
   const [rcCodes, setRcCodes] = useState<string[]>([]);
   const [rcBusy, setRcBusy] = useState(false);
-  const [rcError, setRcError] = useState("");
+  const [rcError, setRcError] = useState<string | ReauthNeeded>("");
 
   const [loginAudit, setLoginAudit] = useState<any[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionsMsg, setSessionsMsg] = useState("");
-  const [deleteMsg, setDeleteMsg] = useState("");
+  const [deleteMsg, setDeleteMsg] = useState<string | ReauthNeeded>("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -225,38 +226,18 @@ export default function AccountSettingsClient() {
       return;
     setRcBusy(true);
     try {
-      let res: { codes: string[] };
-      const first = await fetch("/api/account/recovery-codes", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      const firstData = await first.json().catch(() => ({}));
-      if (first.ok) {
-        res = firstData as { codes: string[] };
-      } else if (first.status === 403 && firstData.reauthRequired) {
-        // 登入已逾近期窗口時，改以 Passkey（UV）重新驗證後再試。
-        if (!webauthnClient.isAvailable()) throw new Error(ta("recovery.reauthFailed"));
-        const { key, challenge } = (await apiGet(
-          "/api/account/passkey/challenge",
-        )) as { key: string; challenge: string };
-        const authentication = await webauthnClient.authenticate({
-          challenge,
-          userVerification: "required",
-          timeout: 60000,
-        });
-        res = (await apiPost("/api/account/recovery-codes", {
-          authentication,
-          challengeKey: key,
-        })) as { codes: string[] };
-      } else {
-        throw new Error(firstData.error || ta("recovery.failed"));
-      }
+      const res: { codes: string[] } = await withStepUp((proof) =>
+        fetch("/api/account/recovery-codes", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(proof),
+        }),
+      );
       setRcCodes(res.codes);
       await loadRecoveryStatus();
     } catch (e: any) {
-      setRcError(e.message || ta("recovery.failed"));
+      setRcError(e instanceof ReauthNeeded ? e : e.message || ta("recovery.failed"));
     } finally {
       setRcBusy(false);
     }
@@ -300,42 +281,18 @@ export default function AccountSettingsClient() {
     }
     setDeleting(true);
     try {
-      let res = await fetch("/api/account/settings/delete", {
-        method: "DELETE",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmEmail: deleteConfirmEmail.trim() }),
-      });
-      let data = await res.json().catch(() => ({}));
-      if (res.status === 403 && data.reauthRequired) {
-        // 登入已逾近期窗口時，改以 Passkey（UV）重新驗證後再試（後端強制）。
-        if (!webauthnClient.isAvailable())
-          throw new Error(ta("recovery.reauthFailed"));
-        const { key, challenge } = (await apiGet(
-          "/api/account/passkey/challenge",
-        )) as { key: string; challenge: string };
-        const authentication = await webauthnClient.authenticate({
-          challenge,
-          userVerification: "required",
-          timeout: 60000,
-        });
-        res = await fetch("/api/account/settings/delete", {
+      await withStepUp((proof) =>
+        fetch("/api/account/settings/delete", {
           method: "DELETE",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            confirmEmail: deleteConfirmEmail.trim(),
-            authentication,
-            challengeKey: key,
-          }),
-        });
-        data = await res.json().catch(() => ({}));
-      }
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          body: JSON.stringify({ confirmEmail: deleteConfirmEmail.trim(), ...proof }),
+        }),
+      );
       setDeleteOpen(false);
       window.location.href = "/";
     } catch (e: any) {
-      setDeleteMsg(e.message || ta("messages.deleteFailed"));
+      setDeleteMsg(e instanceof ReauthNeeded ? e : e.message || ta("messages.deleteFailed"));
     }
     setDeleting(false);
   }
@@ -495,7 +452,7 @@ export default function AccountSettingsClient() {
           {ta("recovery.title")}
         </h3>
         <p className="text-sm text-slate-500 mb-4">{ta("recovery.desc")}</p>
-        {rcError && <div className="text-red-500 text-sm mb-4">{rcError}</div>}
+        <StepUpError error={rcError} />
         <p className="text-sm mb-4">
           {rcStatus?.generated
             ? ta("recovery.remaining", { count: rcStatus.remaining })
@@ -712,7 +669,7 @@ export default function AccountSettingsClient() {
             autoComplete="off"
             autoFocus
           />
-          {deleteMsg && <p className="text-sm text-red-500">{deleteMsg}</p>}
+          <StepUpError error={deleteMsg} />
           <div className="flex justify-end gap-3 pt-2">
             <Button
               variant="outline"

@@ -86,9 +86,9 @@ test('linking Google also asks for the passkey before opening the Google window'
   await expect.poll(() => page.evaluate(() => (window as any).opened)).toBe(true);
 });
 
-test('someone with only Google signs in again and comes back to finish', async ({ authedPage: page, testUser, baseURL }) => {
-  await addAuthenticator(page);
-  await ageE2ELogins(testUser.id);
+/** 只有 Google 的人。按下重新登入時，Google 的部分由測試代替，回來就是新的登入。 */
+async function googleOnly(page: Page, userId: string) {
+  await ageE2ELogins(userId);
   await page.route('**/api/config', route => route.fulfill({ json: { googleClientId: 'e2e-client', googleCodeFlow: true, turnstileSiteKey: null } }));
   await page.route('https://accounts.google.com/**', route => route.fulfill({
     contentType: 'text/javascript',
@@ -101,19 +101,63 @@ test('someone with only Google signs in again and comes back to finish', async (
   });
   await page.route('**/api/auth/google', async route => route.fulfill({
     json: { user: {}, currentLogin: null },
-    headers: { 'set-cookie': `authToken=${await createE2ELogin(testUser.id)}; Path=/; HttpOnly` },
+    headers: { 'set-cookie': `authToken=${await createE2ELogin(userId)}; Path=/; HttpOnly` },
   }));
+}
 
-  await openSecuritySettings(page);
-  await add(page).click();
-  await expect(page.getByText('請重新登入，五分鐘內再新增', { exact: false })).toBeVisible();
+async function signInAgain(page: Page, baseURL?: string) {
+  await expect(page.getByText('請重新登入，五分鐘內再操作一次', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '重新登入' }).click();
   await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === '/settings/account?open=security');
   await page.unroute('**/api/account/passkey/challenge');
   await page.getByRole('button', { name: /Google/ }).click();
+  await expect(page).toHaveURL(`${baseURL}/settings/account?open=security`);
+}
+
+test('someone with only Google signs in again and comes back to finish', async ({ authedPage: page, testUser, baseURL }) => {
+  await addAuthenticator(page);
+  await googleOnly(page, testUser.id);
+  await openSecuritySettings(page);
+  await add(page).click();
+  await signInAgain(page, baseURL);
 
   // 回來時已經展開剛才的區塊，直接再按一次就完成。
-  await expect(page).toHaveURL(`${baseURL}/settings/account?open=security`);
   await add(page).click();
   await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
+});
+
+test('recovery codes and account deletion offer to sign in again when there is no passkey', async ({ authedPage: page, testUser, baseURL }) => {
+  await googleOnly(page, testUser.id);
+  await openSecuritySettings(page);
+  await page.getByRole('button', { name: '刪除我的帳號' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').fill(testUser.email);
+  await dialog.getByRole('button', { name: '永久刪除帳號' }).click();
+  await expect(dialog.getByText('請重新登入，五分鐘內再操作一次', { exact: false })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '重新登入' })).toBeEnabled();
+  await dialog.getByRole('button', { name: '取消' }).click();
+
+  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await signInAgain(page, baseURL);
+  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await expect(page.getByText('請立即妥善保存', { exact: false })).toBeVisible();
+});
+
+test('recovery codes are confirmed with a passkey in the same click', async ({ authedPage: page, testUser }) => {
+  const { cdp, authenticatorId } = await addAuthenticator(page);
+  await openSecuritySettings(page);
+  await add(page).click();
+  await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
+  await ageE2ELogins(testUser.id);
+
+  // 取消或沒有通過時，說明原因並提供重新登入，不顯示瀏覽器的英文訊息。
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false });
+  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: '沒有完成確認' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重新登入' })).toBeEnabled();
+
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true });
+  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await expect(page.getByText('請立即妥善保存', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重新登入' })).toHaveCount(0);
 });

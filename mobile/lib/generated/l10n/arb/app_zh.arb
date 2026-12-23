@@ -994,7 +994,7 @@
     "description": "Web path: settings.account.reauth.createPasskey",
     "x-webPath": "settings.account.reauth.createPasskey"
   },
-  "settingsAccountReauthLoginHint": "為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。",
+  "settingsAccountReauthLoginHint": "為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。",
   "@settingsAccountReauthLoginHint": {
     "description": "Web path: settings.account.reauth.loginHint",
     "x-webPath": "settings.account.reauth.loginHint"
@@ -10712,11 +10712,6 @@
   "@settingsAccountRecoveryFailed": {
     "description": "Web path: settings.account.recovery.failed",
     "x-webPath": "settings.account.recovery.failed"
-  },
-  "settingsAccountRecoveryReauthFailed": "重新驗證失敗",
-  "@settingsAccountRecoveryReauthFailed": {
-    "description": "Web path: settings.account.recovery.reauthFailed",
-    "x-webPath": "settings.account.recovery.reauthFailed"
   },
   "setupTitle": "初始化 AssetPilot",
   "@setupTitle": {

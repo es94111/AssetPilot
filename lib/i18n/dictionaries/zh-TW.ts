@@ -278,7 +278,7 @@ export const zhTW = {
         confirm: "用 Passkey 確認",
         confirmed: "已確認是你本人，請在五分鐘內按下面的按鈕繼續。",
         createPasskey: "建立新的 Passkey",
-        loginHint: "為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。",
+        loginHint: "為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。",
         relogin: "重新登入",
         failed: "沒有完成確認，請再試一次，或改用重新登入。",
       },
@@ -363,7 +363,6 @@ export const zhTW = {
         copied: "已複製",
         done: "我已保存",
         failed: "操作失敗，請重試",
-        reauthFailed: "重新驗證失敗",
       },
     },
     mcp: {

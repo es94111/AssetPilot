@@ -75,15 +75,19 @@ func all[T any](ctx context.Context, db store.Querier, q query[T]) iter.Seq2[T, 
 			yield(none, err)
 			return
 		}
-		list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[T])
-		if err != nil {
-			yield(none, err)
-			return
-		}
-		for _, row := range list {
+		defer rows.Close()
+		for rows.Next() { // 逐列轉換，10 萬筆交易不必同時留在記憶體裡
+			row, err := pgx.RowToStructByPos[T](rows)
+			if err != nil {
+				yield(none, err)
+				return
+			}
 			if !yield(row, nil) {
 				return
 			}
+		}
+		if err := rows.Err(); err != nil {
+			yield(none, err)
 		}
 	}
 }

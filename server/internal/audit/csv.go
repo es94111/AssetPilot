@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"reflect"
@@ -14,26 +15,43 @@ import (
 // BuildCSV 對應 buildCsv：開頭有 BOM，每列以 CRLF 結尾。
 // 儲存格接受字串、布林、數字，以及它們的指標；nil 是空白。
 func BuildCSV(headers []string, rows [][]any) string {
-	var b strings.Builder
-	b.WriteString("\ufeff")
+	b := NewCSV(headers)
+	for _, row := range rows {
+		b.Row(row)
+	}
+	return b.text.String()
+}
+
+// CSV 一列一列寫出和 BuildCSV 相同的內容。資料很多時不必先把每一列都留在記憶體裡。
+type CSV struct{ text bytes.Buffer }
+
+// NewCSV 寫好 BOM 與標題列。
+func NewCSV(headers []string) *CSV {
+	b := &CSV{}
+	b.text.WriteString("\ufeff")
 	for i, h := range headers {
 		if i > 0 {
-			b.WriteByte(',')
+			b.text.WriteByte(',')
 		}
-		b.WriteString(csvCell(h))
+		b.text.WriteString(csvCell(h))
 	}
-	b.WriteString("\r\n")
-	for _, row := range rows {
-		for i, v := range row {
-			if i > 0 {
-				b.WriteByte(',')
-			}
-			b.WriteString(csvCell(v))
-		}
-		b.WriteString("\r\n")
-	}
-	return b.String()
+	b.text.WriteString("\r\n")
+	return b
 }
+
+// Row 加上一列。
+func (b *CSV) Row(row []any) {
+	for i, v := range row {
+		if i > 0 {
+			b.text.WriteByte(',')
+		}
+		b.text.WriteString(csvCell(v))
+	}
+	b.text.WriteString("\r\n")
+}
+
+// Bytes 回傳目前的內容，之後不能再呼叫 Row。
+func (b *CSV) Bytes() []byte { return b.text.Bytes() }
 
 // plainNumber 是一般的數字。負數不是公式，加上單引號會讓試算表當成文字，不能加總，也匯不回來。
 var plainNumber = regexp.MustCompile(`^-?\d+(?:\.\d+)?(?:e[+-]\d+)?$`)

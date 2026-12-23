@@ -94,19 +94,20 @@ func Respond(r *http.Request, d *core.Deps, id auth.Identity, f File) (*httpapi.
 	header := http.Header{"Content-Disposition": {`attachment; filename="` + name + `"`}}
 
 	if !excel {
-		var rows [][]any
-		for row, err := range f.Rows {
-			if err != nil {
-				return nil, err
-			}
-			rows = append(rows, row)
-		}
 		titles := make([]string, len(f.Columns))
 		for i, c := range f.Columns {
 			titles[i] = c.Header
 		}
-		body := []byte(audit.BuildCSV(titles, rows))
-		meta.Rows, meta.ByteSize = len(rows), new(len(body))
+		csv, n := audit.NewCSV(titles), 0
+		for row, err := range f.Rows {
+			if err != nil {
+				return nil, err
+			}
+			csv.Row(row)
+			n++
+		}
+		body := csv.Bytes()
+		meta.Rows, meta.ByteSize = n, new(len(body))
 		record("success")
 		header.Set("Content-Type", "text/csv; charset=utf-8")
 		return &httpapi.Response{Status: http.StatusOK, Header: header, Body: body}, nil

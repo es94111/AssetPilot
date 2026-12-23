@@ -58,18 +58,21 @@ func TestSync(t *testing.T) {
 		t.Helper()
 		status, text := do(body)
 		var got struct {
-			Success, DryRun        bool
-			Host, ResolvedIP       string
-			NTPTime, OffsetMS      int64
-			EffectiveNow, RealNow  int64
-			RoundTripDelayMS       *int64
-			Stratum                int
-			NTPTimeISO, RealNowISO string
+			Success          bool   `json:"success"`
+			DryRun           bool   `json:"dryRun"`
+			Host             string `json:"host"`
+			ResolvedIP       string `json:"resolvedIp"`
+			NTPTime          int64  `json:"ntpTime"`
+			OffsetMS         int64  `json:"offsetMs"`
+			EffectiveNow     int64  `json:"effectiveNow"`
+			RealNow          int64  `json:"realNow"`
+			RoundTripDelayMS *int64 `json:"roundTripDelayMs"`
+			Stratum          int    `json:"stratum"`
 		}
 		if err := json.Unmarshal([]byte(text), &got); err != nil || status != 200 {
 			t.Fatalf("%d %s", status, text)
 		}
-		if !got.Success || got.DryRun != dryRun || got.ResolvedIP != "8.8.4.4" || got.NTPTime != now.UnixMilli()+2000 || got.OffsetMS != shown ||
+		if !got.Success || got.DryRun != dryRun || got.Host != "clock.example.test" || got.ResolvedIP != "8.8.4.4" || got.NTPTime != now.UnixMilli()+2000 || got.OffsetMS != shown ||
 			got.EffectiveNow != got.RealNow+shown || got.RoundTripDelayMS == nil || got.Stratum != 2 {
 			t.Errorf("%s 得到 %s", body, text)
 		}

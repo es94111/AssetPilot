@@ -2,23 +2,10 @@
 //
 // 登入超過五分鐘的三種人各走一次：有 Passkey、只有 Google、完全沒有登入方式。
 // Passkey 用 Chromium 的虛擬驗證器，伺服器會真的檢查簽章。
-import type { CDPSession, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
-import { ageE2ELogins, countE2EPasskeys, createE2ELogin } from './support/testUser';
-
-async function addAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenticatorId: string }> {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-  });
-  return { cdp, authenticatorId };
-}
-
-async function openSecuritySettings(page: Page) {
-  await page.goto('/settings/account');
-  await page.getByText('帳號與安全', { exact: true }).click();
-}
+import { addAuthenticator, googleOnly, openSecuritySettings, signInAgain } from './support/reauth';
+import { ageE2ELogins, countE2EPasskeys } from './support/testUser';
 
 const add = (page: Page) => page.getByRole('button', { name: '+ 新增 Passkey' });
 
@@ -86,39 +73,12 @@ test('linking Google also asks for the passkey before opening the Google window'
   await expect.poll(() => page.evaluate(() => (window as any).opened)).toBe(true);
 });
 
-/** 只有 Google 的人。按下重新登入時，Google 的部分由測試代替，回來就是新的登入。 */
-async function googleOnly(page: Page, userId: string) {
-  await ageE2ELogins(userId);
-  await page.route('**/api/config', route => route.fulfill({ json: { googleClientId: 'e2e-client', googleCodeFlow: true, turnstileSiteKey: null } }));
-  await page.route('https://accounts.google.com/**', route => route.fulfill({
-    contentType: 'text/javascript',
-    body: `window.google = { accounts: { oauth2: { initCodeClient: (options) => ({ requestCode: () => options.callback({ code: 'e2e-code' }) }) } } };`,
-  }));
-  // 測試伺服器沒有設定 Google，不會把它當成有效的登入方式，所以只替換這個欄位。伺服器的判斷由 Go 測試覆蓋。
-  await page.route('**/api/account/passkey/challenge', async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), reauth: 'login' } });
-  });
-  await page.route('**/api/auth/google', async route => route.fulfill({
-    json: { user: {}, currentLogin: null },
-    headers: { 'set-cookie': `authToken=${await createE2ELogin(userId)}; Path=/; HttpOnly` },
-  }));
-}
-
-async function signInAgain(page: Page, baseURL?: string) {
-  await expect(page.getByText('請重新登入，五分鐘內再操作一次', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '重新登入' }).click();
-  await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === '/settings/account?open=security');
-  await page.unroute('**/api/account/passkey/challenge');
-  await page.getByRole('button', { name: /Google/ }).click();
-  await expect(page).toHaveURL(`${baseURL}/settings/account?open=security`);
-}
-
 test('someone with only Google signs in again and comes back to finish', async ({ authedPage: page, testUser, baseURL }) => {
   await addAuthenticator(page);
   await googleOnly(page, testUser.id);
   await openSecuritySettings(page);
   await add(page).click();
+  await expect(page.getByText('請重新登入，五分鐘內再操作一次', { exact: false })).toBeVisible();
   await signInAgain(page, baseURL);
 
   // 回來時已經展開剛才的區塊，直接再按一次就完成。
@@ -138,6 +98,7 @@ test('recovery codes and account deletion offer to sign in again when there is n
   await dialog.getByRole('button', { name: '取消' }).click();
 
   await page.getByRole('button', { name: '產生復原碼' }).click();
+  await expect(page.getByText('請重新登入，五分鐘內再操作一次', { exact: false })).toBeVisible();
   await signInAgain(page, baseURL);
   await page.getByRole('button', { name: '產生復原碼' }).click();
   await expect(page.getByText('請立即妥善保存', { exact: false })).toBeVisible();

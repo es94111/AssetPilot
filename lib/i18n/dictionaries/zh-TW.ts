@@ -1170,6 +1170,7 @@ export const zhTW = {
       database: {
         title: "資料庫加密備份／還原",
         description: "整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。",
+        signInAgain: "為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。",
         download: "下載加密備份",
         downloading: "下載中...",
         restore: "選擇備份還原",
@@ -2461,6 +2462,15 @@ export const zhTW = {
     adminNoUsers: "尚無使用者",
     adminRemoveAdmin: "取消管理員",
     adminMakeAdmin: "設為管理員",
+    roleChange: {
+      title: "調整使用者角色",
+      question: "確定將「{email}」設為{role}？",
+      user: "一般使用者",
+      readonly: "一般管理員",
+      super: "超級管理員",
+      lastAdmin: "無法撤銷：這是系統最後一位管理員。",
+      lastSuperAdmin: "無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。",
+    },
     adminPasswordTooShort: "密碼至少 8 個字元",
     adminNoLoginAudit: "尚無登入紀錄",
     adminLoginSuccess: "成功",

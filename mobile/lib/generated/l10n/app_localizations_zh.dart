@@ -1901,6 +1901,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。';
 
   @override
+  String get featuresDataTransferDatabaseSignInAgain =>
+      '為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。';
+
+  @override
   String get featuresDataTransferDatabaseDownload => '下載加密備份';
 
   @override
@@ -4995,6 +4999,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get adminMakeAdmin => '設為管理員';
+
+  @override
+  String get adminRoleChangeTitle => '調整使用者角色';
+
+  @override
+  String adminRoleChangeQuestion(Object email, Object role) {
+    return '確定將「$email」設為$role？';
+  }
+
+  @override
+  String get adminRoleChangeUser => '一般使用者';
+
+  @override
+  String get adminRoleChangeReadonly => '一般管理員';
+
+  @override
+  String get adminRoleChangeSuper => '超級管理員';
+
+  @override
+  String get adminRoleChangeLastAdmin => '無法撤銷：這是系統最後一位管理員。';
+
+  @override
+  String get adminRoleChangeLastSuperAdmin =>
+      '無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。';
 
   @override
   String get adminPasswordTooShort => '密碼至少 8 個字元';
@@ -9411,6 +9439,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。';
 
   @override
+  String get featuresDataTransferDatabaseSignInAgain =>
+      '為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。';
+
+  @override
   String get featuresDataTransferDatabaseDownload => '下載加密備份';
 
   @override
@@ -12505,6 +12537,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get adminMakeAdmin => '設為管理員';
+
+  @override
+  String get adminRoleChangeTitle => '調整使用者角色';
+
+  @override
+  String adminRoleChangeQuestion(Object email, Object role) {
+    return '確定將「$email」設為$role？';
+  }
+
+  @override
+  String get adminRoleChangeUser => '一般使用者';
+
+  @override
+  String get adminRoleChangeReadonly => '一般管理員';
+
+  @override
+  String get adminRoleChangeSuper => '超級管理員';
+
+  @override
+  String get adminRoleChangeLastAdmin => '無法撤銷：這是系統最後一位管理員。';
+
+  @override
+  String get adminRoleChangeLastSuperAdmin =>
+      '無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。';
 
   @override
   String get adminPasswordTooShort => '密碼至少 8 個字元';

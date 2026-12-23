@@ -5,6 +5,7 @@ import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
 import { Button } from "@/components/ui/button";
 import KeyringRotationPanel from "@/components/features/admin/KeyringRotationPanel";
 import NotificationAiSettings from "@/components/features/admin/NotificationAiSettings";
+import RoleChangeDialog, { type Role, type RoleChange } from "@/components/features/admin/RoleChangeDialog";
 import { Input } from "@/components/ui/Input";
 import {
   Table,
@@ -228,8 +229,11 @@ export default function AdminClient(
 ) {
   // 一般（唯讀）管理員：isSuperAdmin === false。預設視為超級管理員（向後相容）。
   const canWrite = props.isSuperAdmin !== false;
-  const [activeTab, setActiveTab] = useState("system");
+  // 從使用者分頁離開重新登入的人，回來時停在同一個分頁。
+  const [activeTab, setActiveTab] = useState(() =>
+    new URLSearchParams(window.location.search).get("tab") === "users" ? "users" : "system");
   const [users, setUsers] = useState<any[]>([]);
+  const [roleChange, setRoleChange] = useState<RoleChange | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
@@ -516,38 +520,16 @@ export default function AdminClient(
   }
 
   // 設定使用者角色：'user'（一般使用者）、'readonly'（一般／唯讀管理員）、'super'（超級管理員）。
-  async function handleSetUserRole(
-    userId: string,
-    role: "user" | "readonly" | "super",
-  ) {
+  function handleSetUserRole(userId: string, role: Role) {
     const target = users.find((u) => u.id === userId);
     if (!target) return;
-    const currentRole: "user" | "readonly" | "super" = !target.isAdmin
+    const currentRole: Role = !target.isAdmin
       ? "user"
       : target.adminRole === "readonly" || target.isSuperAdmin === false
         ? "readonly"
         : "super";
     if (role === currentRole) return;
-    const labels: Record<string, string> = {
-      user: "一般使用者",
-      readonly: "一般管理員",
-      super: "超級管理員",
-    };
-    if (!confirm(`確定將「${target.email}」設為${labels[role]}？`)) return;
-    try {
-      await apiPut(`/api/admin/users/${userId}`, {
-        isAdmin: role !== "user",
-        adminRole: role === "readonly" ? "readonly" : "super",
-      });
-      await load();
-    } catch (e: any) {
-      const map: Record<string, string> = {
-        last_admin_protected: "無法撤銷：這是系統最後一位管理員。",
-        last_super_admin_protected:
-          "無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。",
-      };
-      alert(map[e.message] || e.message);
-    }
+    setRoleChange({ userId, email: target.email, from: currentRole, to: role });
   }
 
   async function handleDeleteUser(userId: string) {
@@ -1275,6 +1257,14 @@ export default function AdminClient(
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {roleChange && (
+        <RoleChangeDialog
+          change={roleChange}
+          onClose={() => setRoleChange(null)}
+          onSaved={() => { setRoleChange(null); void load(); }}
+        />
       )}
 
       {activeTab === "schedules" && (

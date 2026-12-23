@@ -3653,6 +3653,12 @@ abstract class AppLocalizations {
   /// **'整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。'**
   String get featuresDataTransferDatabaseDescription;
 
+  /// Web path: features.dataTransfer.database.signInAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。'**
+  String get featuresDataTransferDatabaseSignInAgain;
+
   /// Web path: features.dataTransfer.database.download
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -9070,6 +9076,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'設為管理員'**
   String get adminMakeAdmin;
+
+  /// Web path: admin.roleChange.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'調整使用者角色'**
+  String get adminRoleChangeTitle;
+
+  /// Web path: admin.roleChange.question
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確定將「{email}」設為{role}？'**
+  String adminRoleChangeQuestion(Object email, Object role);
+
+  /// Web path: admin.roleChange.user
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一般使用者'**
+  String get adminRoleChangeUser;
+
+  /// Web path: admin.roleChange.readonly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一般管理員'**
+  String get adminRoleChangeReadonly;
+
+  /// Web path: admin.roleChange.super
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超級管理員'**
+  String get adminRoleChangeSuper;
+
+  /// Web path: admin.roleChange.lastAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法撤銷：這是系統最後一位管理員。'**
+  String get adminRoleChangeLastAdmin;
+
+  /// Web path: admin.roleChange.lastSuperAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。'**
+  String get adminRoleChangeLastSuperAdmin;
 
   /// Web path: admin.adminPasswordTooShort
   ///

@@ -14,6 +14,8 @@ import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPass
 import { parseCsv } from '@/lib/csvRows';
 import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
 import ResticBackupPanel from './ResticBackupPanel';
+import { Relogin, StepUpError } from '@/components/features/settings/Reauth';
+import { ReauthNeeded, confirmIdentity, mustSignInAgain } from '@/lib/reauthClient';
 import {
   KawaiiCoinBadge,
   KawaiiDividendCoinIcon,
@@ -168,12 +170,15 @@ export default function DataTransferClient() {
   const [backupAction, setBackupAction] = useState<BackupAction | null>(null);
   const [backupPassphrase, setBackupPassphrase] = useState('');
   const [backupConfirmation, setBackupConfirmation] = useState('');
-  const [backupError, setBackupError] = useState('');
+  const [backupError, setBackupError] = useState<string | ReauthNeeded>('');
   const [backupSubmitting, setBackupSubmitting] = useState(false);
   const [bundleStatus, setBundleStatus] = useState('');
   const [bundleError, setBundleError] = useState(false);
   const [megaS4Status, setMegaS4Status] = useState<MegaS4Status | null>(null);
   const [megaS4Message, setMegaS4Message] = useState('');
+  // 要先重新登入才能繼續的地方。離開頁面會失去選好的檔案和填好的欄位，所以在開始以前就說明。
+  const [signInAgain, setSignInAgain] = useState(false);
+  const [stepUp, setStepUp] = useState<{ place: 'database' | 'mega'; error: ReauthNeeded } | null>(null);
   const [showMegaS4Form, setShowMegaS4Form] = useState(false);
   const [megaS4Saving, setMegaS4Saving] = useState(false);
   const [megaS4FormData, setMegaS4FormData] = useState({
@@ -204,6 +209,18 @@ export default function DataTransferClient() {
       cancelled = true;
     };
   }, [user?.isAdmin]);
+
+  useEffect(() => {
+    if (user?.isSuperAdmin) mustSignInAgain().then(setSignInAgain, () => {});
+  }, [user?.isSuperAdmin]);
+
+  /** 開始填寫或選檔以前先確認不必離開頁面重新登入。讀不到時照常繼續，送出時還會再檢查。 */
+  async function mayStart(place: 'database' | 'mega') {
+    setStepUp(null);
+    if (!(await mustSignInAgain().catch(() => false))) return true;
+    setStepUp({ place, error: new ReauthNeeded('login') });
+    return false;
+  }
 
   async function handleCsvExport(url: string, key: string) {
     setBusyKey(key);
@@ -307,6 +324,7 @@ export default function DataTransferClient() {
 
   async function selectRestoreFile(file: File) {
     try {
+      if (!(await mayStart('database'))) return;
       const prefix = await file.slice(0, BACKUP_ARCHIVE_PREFIX.length).text();
       openBackupDialog({ kind: 'restore', file, encrypted: prefix === BACKUP_ARCHIVE_PREFIX });
     } catch {
@@ -381,6 +399,15 @@ export default function DataTransferClient() {
     const passphrase = backupPassphrase;
     setBackupSubmitting(true);
     setBackupError('');
+    if (action.kind !== 'cloud') {
+      try {
+        await confirmIdentity();
+      } catch (error) {
+        setBackupError(error instanceof ReauthNeeded ? error : (error as Error).message);
+        setBackupSubmitting(false);
+        return;
+      }
+    }
     setBackupPassphrase('');
     setBackupConfirmation('');
     const jsonRequest: RequestInit = {
@@ -441,6 +468,7 @@ export default function DataTransferClient() {
     e.preventDefault();
     setMegaS4Saving(true);
     setMegaS4Message('');
+    setStepUp(null);
     try {
       const payload: Record<string, string> = {};
       if (megaS4FormData.bucket)          payload.bucket          = megaS4FormData.bucket;
@@ -450,6 +478,9 @@ export default function DataTransferClient() {
       if (megaS4FormData.accessKeyId)     payload.accessKeyId     = megaS4FormData.accessKeyId;
       if (megaS4FormData.secretAccessKey) payload.secretAccessKey = megaS4FormData.secretAccessKey;
       if (Object.keys(payload).length === 0) { setMegaS4Message(t('features.dataTransfer.messages.requireOneField')); setMegaS4Saving(false); return; }
+      // 備份會送到別的地方時要先確認身分，只改前綴不用。伺服器用相同的規則檢查。
+      const moved = (['bucket', 'region', 'endpoint'] as const).some((field) => payload[field] && payload[field].trim() !== megaS4Status?.[field]);
+      if (moved || payload.accessKeyId || payload.secretAccessKey) await confirmIdentity();
       const res = await fetch('/api/database/mega-s4', {
         method: 'PUT', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -462,7 +493,8 @@ export default function DataTransferClient() {
       setMegaS4FormData(prev => ({ ...prev, accessKeyId: '', secretAccessKey: '' }));
       setMegaS4Message(t('features.dataTransfer.messages.saved'));
     } catch (e: any) {
-      setMegaS4Message(e.message || t('features.dataTransfer.messages.saveFailed'));
+      if (e instanceof ReauthNeeded) setStepUp({ place: 'mega', error: e });
+      else setMegaS4Message(e.message || t('features.dataTransfer.messages.saveFailed'));
     }
     setMegaS4Saving(false);
   }
@@ -626,8 +658,16 @@ export default function DataTransferClient() {
             <p className="text-sm text-[var(--text-secondary)] mt-1">{t('features.dataTransfer.database.description')}</p>
           </div>
 
+          {signInAgain && !stepUp && (
+            <div className="space-y-3">
+              <p role="status" className="text-sm text-[var(--text-secondary)]">{t('features.dataTransfer.database.signInAgain')}</p>
+              <Relogin variant="outline" returnTo="/settings/export" />
+            </div>
+          )}
+          {stepUp?.place === 'database' && <StepUpError error={stepUp.error} returnTo="/settings/export" />}
+
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => openBackupDialog({ kind: 'download' })} className="gap-1.5">
+            <Button onClick={async () => { if (await mayStart('database')) openBackupDialog({ kind: 'download' }); }} className="gap-1.5">
               <Download size={15} aria-hidden="true" />
               {t('features.dataTransfer.database.download')}
             </Button>
@@ -689,6 +729,8 @@ export default function DataTransferClient() {
             <Button
               variant="outline"
               onClick={() => {
+                // 只改前綴不用確認，所以說明之後仍然打開表單。
+                if (!showMegaS4Form) void mayStart('mega');
                 if (!showMegaS4Form && megaS4Status) {
                   setMegaS4FormData(prev => ({
                     ...prev,
@@ -743,6 +785,7 @@ export default function DataTransferClient() {
             </form>
           )}
 
+          {stepUp?.place === 'mega' && <StepUpError error={stepUp.error} returnTo="/settings/export" />}
           {megaS4Message && <div role="status" className="break-all rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">{megaS4Message}</div>}
         </section>
       )}
@@ -782,7 +825,7 @@ export default function DataTransferClient() {
                 disabled={backupSubmitting}
               />
             )}
-            {backupError && <p role="alert" className="text-sm text-destructive">{backupError}</p>}
+            <StepUpError error={backupError} returnTo="/settings/export" />
             <div className="flex justify-end gap-3 pt-1">
               <Button type="button" variant="outline" onClick={closeBackupDialog} disabled={backupSubmitting}>
                 {t('common.cancel')}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
-import { RELOGIN_URL, ReauthNeeded, confirmWithPasskey, type PasskeyChallenge, type Reauth } from "@/lib/reauthClient";
+import { ReauthNeeded, reloginUrl, confirmWithPasskey, type PasskeyChallenge, type Reauth } from "@/lib/reauthClient";
 
 /**
  * 新增登入方式前的身分確認。Safari 的每一次 Passkey 提示和彈出視窗都要由使用者按下按鈕觸發，
@@ -66,13 +66,20 @@ export function ReauthGate({ reauth, children }: { reauth: ReturnType<typeof use
   );
 }
 
-function Relogin(props: { variant: "default" | "outline"; disabled?: boolean }) {
+/** 重新登入之後回到帳號設定，並展開「帳號與安全」。 */
+const ACCOUNT_SECURITY = "/settings/account?open=security";
+
+export function Relogin({ returnTo = ACCOUNT_SECURITY, ...props }: { variant: "default" | "outline"; disabled?: boolean; returnTo?: string }) {
   const { t } = useT();
-  return <Button {...props} onClick={() => window.location.assign(RELOGIN_URL)}>{t("settings.account.reauth.relogin")}</Button>;
+  return (
+    <Button type="button" {...props} onClick={() => window.location.assign(reloginUrl(returnTo))}>
+      {t("settings.account.reauth.relogin")}
+    </Button>
+  );
 }
 
-/** 更換復原碼或刪除帳號失敗的原因。沒有通過身分驗證時，另外提供重新登入的按鈕。 */
-export function StepUpError({ error }: { error: string | ReauthNeeded }) {
+/** 需要確認身分的操作失敗的原因。沒有通過確認時，另外提供重新登入的按鈕，登入後回到 returnTo。 */
+export function StepUpError({ error, returnTo }: { error: string | ReauthNeeded | null; returnTo?: string }) {
   const { t } = useT();
   if (!error) return null;
   if (typeof error === "string") return <p role="alert" className="mb-4 text-sm text-[var(--danger)]">{error}</p>;
@@ -81,7 +88,7 @@ export function StepUpError({ error }: { error: string | ReauthNeeded }) {
       <p role="alert" className="mb-3 text-sm text-[var(--text-secondary)]">
         {t(`settings.account.reauth.${error.kind === "login" ? "loginHint" : "failed"}`)}
       </p>
-      <Relogin variant="outline" />
+      <Relogin variant="outline" returnTo={returnTo} />
     </div>
   );
 }

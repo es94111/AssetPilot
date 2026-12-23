@@ -1,4 +1,4 @@
-// lib/reauthClient.ts — 新增登入方式、更換復原碼與刪除帳號前，重新驗證身分的瀏覽器端流程。
+// lib/reauthClient.ts — 新增登入方式、更換復原碼、刪除帳號與超級管理員的危險操作前，重新驗證身分的瀏覽器端流程。
 import { client as webauthnClient } from "@passwordless-id/webauthn";
 import { apiGet, apiPost } from "@/lib/clientApi";
 
@@ -46,5 +46,25 @@ export async function withStepUp(send: (proof: object) => Promise<Response>): Pr
   return data;
 }
 
-/** 重新登入之後回到帳號設定，並展開「帳號與安全」。 */
-export const RELOGIN_URL = `/login?returnTo=${encodeURIComponent("/settings/account?open=security")}`;
+/**
+ * 超級管理員的危險操作前先確認身分，確認一次之後五分鐘內不必再確認。先確認再送出，大檔案才不會上傳到最後才被拒絕。
+ * 要在按下按鈕時直接呼叫，Safari 才會顯示 Passkey 提示。要重新登入或沒有通過時丟出 ReauthNeeded。
+ */
+export async function confirmIdentity(): Promise<void> {
+  const issued = await passkeyChallenge();
+  if (issued.reauth === "none") return;
+  if (issued.reauth === "login" || !webauthnClient.isAvailable()) throw new ReauthNeeded("login");
+  await confirmWithPasskey(issued).catch(() => { throw new ReauthNeeded("passkey"); });
+}
+
+/**
+ * 這個人要不要重新登入才能繼續。離開頁面會失去選好的檔案和填好的欄位，所以在開始填寫以前先問。
+ * 有 Passkey 的人不必離開，到送出時再確認。
+ */
+export async function mustSignInAgain(): Promise<boolean> {
+  const { reauth } = await passkeyChallenge();
+  return reauth === "login" || (reauth === "passkey" && !webauthnClient.isAvailable());
+}
+
+/** 重新登入之後回到 returnTo，路徑要在 lib/loginReturn.ts 的清單內。 */
+export const reloginUrl = (returnTo: string) => `/login?returnTo=${encodeURIComponent(returnTo)}`;

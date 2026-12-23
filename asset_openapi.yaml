@@ -4691,7 +4691,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BatchIdsInput"
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  description: 最多 500 筆。手續費與原交易、轉帳的兩筆會一起刪除。
+                  items:
+                    type: string
+                expected_updated_at:
+                  type: object
+                  description: 每一筆看到的 updatedAt，以交易 ID 為鍵。版本不同時整批都不執行。沒有列出的不檢查。
+                  additionalProperties: { type: integer }
       responses:
         "200":
           description: 刪除成功
@@ -4710,12 +4721,17 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/transactions/batch-update:
     post:
       operationId: batchUpdateTransactions
       tags: [Transactions]
       summary: 批次更新交易（分類 / 帳戶 / 日期）
+      description: 國外刷卡手續費跟著原交易一起改，只選手續費時回 422。轉帳的另一筆日期一起改，兩筆不能在同一個帳戶，幣別也要相同。
       requestBody:
         required: true
         content:
@@ -4737,6 +4753,10 @@ paths:
                       type: string
                     date:
                       type: string
+                expected_updated_at:
+                  type: object
+                  description: 每一筆看到的 updatedAt，以交易 ID 為鍵。版本不同時整批都不執行。沒有列出的不檢查。
+                  additionalProperties: { type: integer }
       responses:
         "200":
           description: 更新成功
@@ -4756,6 +4776,15 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: 分類或帳戶不屬於這個帳本、只選了手續費，或轉帳的兩個帳戶幣別不同
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
 
   /api/transactions/import:
     post:

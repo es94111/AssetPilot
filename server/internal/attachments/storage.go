@@ -4,12 +4,12 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -111,7 +111,7 @@ func within(root string, segments ...string) (string, error) {
 	return target, nil
 }
 
-// fileError 讓讀檔失敗的文字和 Node 相同，原因仍可用 errors.Is 判斷。
+// fileError 是讀寫照片檔案失敗的原因。文字會給使用者看，所以不含路徑；完整的原因在 cause，只寫進伺服器的紀錄。
 type fileError struct {
 	message string
 	cause   error
@@ -120,24 +120,29 @@ type fileError struct {
 func (e *fileError) Error() string { return e.message }
 func (e *fileError) Unwrap() error { return e.cause }
 
-func openError(err error, path string) error {
+func hidePath(err error) error {
+	message := "讀寫照片的檔案失敗"
 	switch {
+	case err == nil:
+		return nil
 	case errors.Is(err, fs.ErrNotExist):
-		return &fileError{fmt.Sprintf("ENOENT: no such file or directory, open '%s'", path), err}
+		message = "找不到照片的檔案"
 	case errors.Is(err, fs.ErrPermission):
-		return &fileError{fmt.Sprintf("EACCES: permission denied, open '%s'", path), err}
+		message = "沒有權限存取照片的檔案"
+	case errors.Is(err, syscall.ENOSPC):
+		message = "伺服器的磁碟空間不足"
 	}
-	return err
+	return &fileError{message, err}
 }
 
 // writeLocal 先寫到暫存檔再換名，中途失敗或當機都不會留下寫到一半的照片。
 func writeLocal(target string, body []byte) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
+		return hidePath(err)
 	}
 	f, err := os.CreateTemp(filepath.Dir(target), ".upload-*")
 	if err != nil {
-		return openError(err, target)
+		return hidePath(err)
 	}
 	_, err = f.Write(body)
 	// CreateTemp 只給擁有者讀取，改回 Node 寫檔的權限，備份程式用其他帳號執行時才讀得到。
@@ -145,7 +150,7 @@ func writeLocal(target string, body []byte) error {
 		err = os.Rename(f.Name(), target)
 	}
 	if err != nil {
-		return errors.Join(err, os.Remove(f.Name()))
+		return hidePath(errors.Join(err, os.Remove(f.Name())))
 	}
 	return nil
 }
@@ -416,11 +421,11 @@ func (s *Service) readLocal(row Row, verifySource bool) ([]byte, error) {
 	if verifySource {
 		realRoot, err := filepath.EvalSymlinks(root)
 		if err != nil {
-			return nil, openError(err, root)
+			return nil, hidePath(err)
 		}
 		source, err := filepath.EvalSymlinks(target)
 		if err != nil {
-			return nil, openError(err, target)
+			return nil, hidePath(err)
 		}
 		if target, err = within(realRoot, source); err != nil {
 			return nil, err
@@ -428,7 +433,7 @@ func (s *Service) readLocal(row Row, verifySource bool) ([]byte, error) {
 	}
 	body, err := os.ReadFile(target)
 	if err != nil {
-		return nil, openError(err, target)
+		return nil, hidePath(err)
 	}
 	return body, nil
 }

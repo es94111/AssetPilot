@@ -175,13 +175,16 @@ func TestReadFailures(t *testing.T) {
 	add("sealed", "s3", "", "sealed")
 	st.bucket.objects["sealed"] = []byte("APX1" + strings.Repeat("x", 60))
 	for id, want := range map[string]string{
-		"missing": "ENOENT: no such file or directory, open '" + st.dir + "/u1/none.png'",
+		"missing": "找不到照片的檔案", // 不能帶出伺服器上的路徑，完整的原因在紀錄裡
 		"escape":  "路徑超出允許範圍", "absolute": "路徑超出允許範圍", "root": "路徑超出允許範圍",
 		"object": "S3 讀取失敗（HTTP 404）：", "unknown": "照片儲存位置無效", "sealed": "找不到使用者照片金鑰，無法解密",
 	} {
 		if w := read(id); w.Code != 500 || w.Body.String() != `{"error":"`+want+`"}` {
 			t.Errorf("%s：%d %s", id, w.Code, w.Body)
 		}
+	}
+	if !strings.Contains(st.log.String(), st.dir+"/u1/none.png") {
+		t.Error("紀錄裡應該有完整的路徑，管理員才查得到")
 	}
 	if _, err := st.service().EncryptPhoto(t.Context(), "u1", nil); err != nil {
 		t.Fatal(err)

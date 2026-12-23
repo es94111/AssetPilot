@@ -891,6 +891,17 @@ func (q *Queries) RotationTryLock(ctx context.Context, name string) (bool, error
 	return pg_try_advisory_xact_lock, err
 }
 
+const rotationWebhook = `-- name: RotationWebhook :one
+SELECT secret_encrypted FROM webhook_subscriptions WHERE id = $1
+`
+
+func (q *Queries) RotationWebhook(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, rotationWebhook, id)
+	var secret_encrypted string
+	err := row.Scan(&secret_encrypted)
+	return secret_encrypted, err
+}
+
 const rotationWebhooks = `-- name: RotationWebhooks :many
 SELECT id, secret_encrypted, secret_prefix FROM webhook_subscriptions WHERE id > $1 ORDER BY id LIMIT $2
 `

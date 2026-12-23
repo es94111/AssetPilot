@@ -164,3 +164,6 @@ WHERE status IN ('active', 'previous', 'pending') AND purpose IN ('jwt', 'api-to
 
 -- name: RotationListJobs :many
 SELECT * FROM keyring_rotations WHERE purpose IN ('jwt', 'api-token', 'photo') ORDER BY updated_at DESC LIMIT 20;
+
+-- name: RotationWebhook :one
+SELECT secret_encrypted FROM webhook_subscriptions WHERE id = $1;

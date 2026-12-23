@@ -317,3 +317,37 @@ func TestClientTrustsExtraCertificates(t *testing.T) {
 		}
 	}
 }
+
+// 自動工作在啟動檢查通過後才開始，停止訊號一到就結束，不會拖到期限。
+func TestJobsRunUntilStopped(t *testing.T) {
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	values := settings(t, "http://127.0.0.1:1")
+	s, err := store.Open(t.Context(), values["DATABASE_URL"], 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Pool.Close()
+	ready, stopped := make(chan net.Addr, 1), make(chan error, 1)
+	go func() { stopped <- run(ctx, config.FromMap(values), slog.New(slog.DiscardHandler), ready) }()
+	<-ready
+	beats := 0
+	for range 500 {
+		if beats = testdb.One[int](t, s, "SELECT count(*) FROM keyring_rotation_instances"); beats > 0 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if beats != 1 {
+		t.Fatalf("心跳有 %d 筆", beats)
+	}
+	stop()
+	select {
+	case err := <-stopped:
+		if err != nil {
+			t.Errorf("正常停止不應回報錯誤：%v", err)
+		}
+	case <-time.After(shutdownTimeout / 2):
+		t.Error("停止訊號沒有取消自動工作")
+	}
+}

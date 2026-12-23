@@ -1,7 +1,8 @@
 // 由 internal/keyrotation 的測試呼叫，用現行 Node 程式操作同一個測試資料庫的金鑰輪替。
 // 標準輸入是步驟清單，最後一行輸出每一步的結果。內容都是合成資料，不輸出金鑰。
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { getDB, initDB, queryAll, queryOne } from '../../lib/db.ts';
+import { exportMigration, importMigration } from '../../lib/keyMigration.ts';
 import { initializeKeyring } from '../../lib/keyring.ts';
 import {
   activatePreparedRotation, getRotationProgress, prepareKeyRotation, rollbackKeyRotation, runKeyRotation,
@@ -48,6 +49,12 @@ const actions = {
     });
   },
   progress: ({ id }) => getRotationProgress(id),
+  export({ path, key }) {
+    const { archive, stats } = exportMigration(Buffer.from(key, 'base64'));
+    writeFileSync(path, archive);
+    return stats;
+  },
+  import: ({ path, key, dir }) => importMigration(readFileSync(path), Buffer.from(key, 'base64'), { backupDir: dir }),
   status: () => getKeyringRotationAdminStatus(),
   // 啟動真正的排程器，等第一輪做完。輪替每批之間只讓出一次事件迴圈。
   async tick() {

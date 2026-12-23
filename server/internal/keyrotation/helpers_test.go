@@ -223,6 +223,14 @@ func (e edit) Exec(ctx context.Context, sql string, args ...any) (pgconn.Command
 	return e.DBTX.Exec(ctx, sql, args...)
 }
 
+func (e edit) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if strings.Contains(sql, e.old) {
+		e.used.Add(1)
+		sql = strings.Replace(sql, e.old, e.new, 1)
+	}
+	return e.DBTX.QueryRow(ctx, sql, args...)
+}
+
 // without 拿掉 SQL 裡的 text，測試結束時確認真的有用到。
 func (r *replica) without(text, replacement string) {
 	var used atomic.Int64

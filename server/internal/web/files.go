@@ -145,6 +145,9 @@ func kindOf(f *file) string {
 	if f.page != "" && strings.HasSuffix(f.name, ".txt") {
 		return "text/x-component" // React 的頁面資料
 	}
+	if f.name == ".well-known/apple-app-site-association" {
+		return "application/json" // Apple 規定的檔名，沒有副檔名
+	}
 	if kind := kinds[path.Ext(f.name)]; kind != "" {
 		return kind
 	}

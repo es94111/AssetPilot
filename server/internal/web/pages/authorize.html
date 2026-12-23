@@ -9,8 +9,8 @@
 {{- if .Loopback}}<p class="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">這是本機 callback；請確認是你剛啟動的 MCP client，避免其他本機程式接收授權結果。</p>{{end -}}
 <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">此連線無法新增、修改或刪除任何財務紀錄。</p></div>
 {{- /**/ -}}
-<form action="/api/oauth/authorize" method="post" class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+<form class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end" action="/api/oauth/authorize" method="post">
 {{- range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}"/>{{end -}}
-<button type="submit" name="decision" value="deny" class="login-btn-google">取消</button><button type="submit" name="decision" value="allow" class="login-btn-primary">允許連線</button></form>
+<button type="submit" value="deny" class="login-btn-google" name="decision">取消</button><button type="submit" value="allow" class="login-btn-primary" name="decision">允許連線</button></form>
 {{- end -}}
 </div></main>

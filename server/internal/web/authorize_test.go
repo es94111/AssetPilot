@@ -34,7 +34,7 @@ func TestAuthorizePage(t *testing.T) {
 	}
 	for _, want := range []string{
 		"<html><head><title>外框</title>", "允許 MCP 讀取財務資料？", "AI &#34;工具&#34;", "&lt;i&gt;王小明&lt;/i&gt;", "完成後返回：client.example",
-		`<form action="/api/oauth/authorize" method="post"`, `name="decision" value="deny"`, `name="decision" value="allow"`,
+		`action="/api/oauth/authorize" method="post"`, `value="deny" class="login-btn-google" name="decision"`, `value="allow" class="login-btn-primary" name="decision"`,
 		`name="redirect_uri" value="https://client.example/callback"`,
 	} {
 		if !strings.Contains(body, want) {

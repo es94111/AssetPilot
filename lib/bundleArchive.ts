@@ -3,6 +3,7 @@
 // 幾十 KB 的 ZIP 可以解壓縮成好幾 GB，JSON 解析成物件後又會再放大好幾倍。
 // 所以解壓縮前先看宣告的大小，解壓縮時以宣告的大小為硬上限，解析前再檢查列數。
 // 規則與錯誤文字和 server/internal/userdata 相同，上限依 Node 能承受的量設定得比較小。
+import crypto from "node:crypto";
 import zlib from "node:zlib";
 import JSZip from "jszip";
 
@@ -10,18 +11,24 @@ export class BundleError extends Error {}
 
 const MB = 1024 * 1024;
 
+/**
+ * 以 --max-old-space-size=512 實測：10 萬筆交易（JSON 53 MB）還原約 1 分鐘，堆積最高 206 MiB。
+ * 資料庫呼叫是同步的，還原期間整個網站都會停住，所以列數主要是由時間決定，不是記憶體。
+ */
 export const BUNDLE_LIMITS = {
   files: 20_000,
   photoBytes: 50 * MB,
   photosBytes: 512 * MB,
   manifestBytes: 64 * 1024,
-  dataBytes: 128 * MB,
-  tableBytes: 64 * MB,
+  dataBytes: 128 * MB, // data/*.json 解開後的總量
+  tableBytes: 64 * MB, // 單一資料表
   manyRows: 100_000,
   rows: 50_000,
-  values: 4_000_000,
+  totalRows: 150_000,
+  values: 4_000_000, // 欄位總數，10 萬筆交易約 270 萬
   rowBytes: 1 * MB,
   depth: 16,
+  names: 200, // 不同的欄位名稱，最多的資料表有 27 個
 };
 
 /** 筆數會隨交易增加的表，上限是 manyRows。 */
@@ -132,6 +139,9 @@ export function readJson(zip: JSZip, name: string): unknown {
 const malformed = (name: string) =>
   new BundleError(`${name} 格式錯誤，備份檔可能已損毀`);
 
+// 每次啟動都不同，才不能事先做出雜湊相同的一批名稱來躲過檢查。
+const HASH_SEED = crypto.randomInt(2 ** 30) * 2 + 1;
+
 /**
  * 解析前先看過一遍，避免很小的內容解析成大量物件。`{},` 只有 3 個位元組，解析後約 60 個位元組。
  * 這裡只計算數量，不檢查格式。
@@ -148,6 +158,8 @@ function assertParsable(name: string, body: Buffer): void {
   let values = 0;
   let start = 0; // 目前這一列的開頭
   let quoted = false;
+  let hash = 0; // 最近一個字串的雜湊，後面接冒號時就是欄位名稱
+  const names = new Set<number>();
   for (let i = 0; i <= body.length; i += 1) {
     const c = body[i];
     if (i - start > BUNDLE_LIMITS.rowBytes)
@@ -155,10 +167,22 @@ function assertParsable(name: string, body: Buffer): void {
         `${name} 有一列超過 ${BUNDLE_LIMITS.rowBytes / MB} MB，無法還原`,
       );
     if (quoted) {
-      if (c === 0x5c) i += 1;
-      else if (c === 0x22) quoted = false;
+      if (c === 0x22) quoted = false;
+      else hash = Math.imul(hash ^ c, HASH_SEED);
+      if (c === 0x5c) {
+        i += 1;
+        hash = Math.imul(hash ^ body[i], HASH_SEED);
+      }
     } else if (c === 0x22) {
       quoted = true;
+      hash = 0;
+    } else if (c === 0x3a) {
+      // 欄位名稱都不同時，JSON.parse 每 10 萬列要跑 40 秒以上，期間整個網站都會停住。
+      names.add(hash);
+      if (names.size > BUNDLE_LIMITS.names)
+        throw new BundleError(
+          `${name} 有超過 ${BUNDLE_LIMITS.names} 種欄位名稱，無法還原`,
+        );
     } else if (c === 0x7b || c === 0x5b) {
       depth += 1;
       // 最外層的陣列與每一列各占一層。

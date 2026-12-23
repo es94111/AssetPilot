@@ -8,7 +8,7 @@
 //       lib/bundleReferences.ts 核對屬於同一個擁有者。
 import JSZip from "jszip";
 import { getDB, saveDB, queryAll, queryOne, readPostgresSnapshot } from "./db";
-import { BundleError, openBundle, readJson, readPhoto } from "./bundleArchive";
+import { BUNDLE_LIMITS, BundleError, openBundle, readJson, readPhoto } from "./bundleArchive";
 import {
   BUNDLE_RESTORE_ORDER,
   clearLooseReferences,
@@ -204,7 +204,7 @@ function insertRow(
   table: string,
   row: Row,
 ): void {
-  const cols = Object.keys(row); // 只有 tableColumns 裡的名稱，見 ownRows
+  const cols = Object.keys(row); // 只有 tableColumns 裡的名稱，見 ownBatches
   const placeholders = cols.map(() => "?").join(", ");
   db.run(
     `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`,
@@ -222,13 +222,13 @@ function tableRows(zip: JSZip, table: string): unknown[] {
  * 並核對指向的資料。前一批寫入後才會核對下一批。
  * 資料庫不分大小寫，若接受 TRANSACTION_ID，只看 transaction_id 的檢查就會漏掉。
  */
-function* ownRows(
+function* ownBatches(
   zip: JSZip,
   table: string,
   ownerId: string,
   tagIdMap: Map<string, string>,
   summary: { skipped: number },
-): Generator<Row> {
+): Generator<Row[]> {
   const source = tableRows(zip, table);
   const columns = source.length > 0 ? tableColumns(table) : new Set<string>();
   for (let start = 0; start < source.length; start += RESTORE_BATCH) {
@@ -243,7 +243,52 @@ function* ownRows(
     }
     const kept = keepOwnReferences(table, batch, ownerId);
     summary.skipped += batch.length - kept.length;
-    yield* kept;
+    yield kept;
+  }
+}
+
+/** 這幾張表的檢查會用到前一列寫入的結果，要一列一列寫。其他的表整批新增。 */
+const ROW_BY_ROW = new Set(["expense_invoices", "expense_invoice_items", "transaction_tags"]);
+
+/**
+ * 整批新增還沒有的資料列。資料庫呼叫是同步的，期間整個網站都會停住，逐列查重再新增要慢好幾倍。
+ * 主鍵已經存在就略過，不論是資料庫裡的，還是備份裡前面出現過的。
+ */
+function insertMissing(
+  db: ReturnType<typeof getDB>,
+  table: string,
+  keys: string[],
+  rows: Row[],
+  summary: { inserted: number; skipped: number },
+): void {
+  if (rows.length === 0) return;
+  const keyOf = (row: Row) => JSON.stringify(keys.map((k) => String(row[k] ?? "")));
+  const seen = new Set(
+    queryAll(
+      `SELECT ${keys.join(", ")} FROM ${table} WHERE (${keys.join(", ")}) IN (${rows.map(() => `(${keys.map(() => "?").join(",")})`).join(",")})`,
+      rows.flatMap((row) => keys.map((k) => String(row[k] ?? ""))),
+    ).map(keyOf),
+  );
+  const groups = new Map<string, Row[]>(); // 較舊的備份可能有些列缺少欄位，欄位相同的才能一起新增
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (seen.has(key)) {
+      summary.skipped += 1;
+      continue;
+    }
+    seen.add(key);
+    const columns = Object.keys(row).join(", ");
+    const group = groups.get(columns);
+    if (group) group.push(row);
+    else groups.set(columns, [row]);
+  }
+  for (const [columns, group] of groups) {
+    const values = group.map((row) => `(${Object.keys(row).map(() => "?").join(",")})`);
+    db.run(
+      `INSERT INTO ${table} (${columns}) VALUES ${values.join(",")}`,
+      group.flatMap((row) => Object.values(row) as never[]),
+    );
+    summary.inserted += group.length;
   }
 }
 
@@ -313,9 +358,12 @@ async function restoreBundle(
   perTable[ATTACHMENTS_TABLE] = { inserted: 0, skipped: 0 };
 
   // 先確認每一份 JSON 都讀得懂，再開始寫入。讀完就放掉，記憶體裡一次只有一張表。
-  tableRows(zip, ATTACHMENTS_TABLE);
+  let totalRows = tableRows(zip, ATTACHMENTS_TABLE).length;
   for (const table of BUNDLE_RESTORE_ORDER) {
     const rows = tableRows(zip, table);
+    totalRows += rows.length;
+    if (totalRows > BUNDLE_LIMITS.totalRows)
+      throw new BundleError(`備份檔的資料超過 ${BUNDLE_LIMITS.totalRows} 列，無法還原`);
     if (rows.length > 0 && LEGACY_DATA_TABLES.some((t) => t.table === table) && !hasDatabaseTable(table)) {
       throw new BundleError(
         `備份包含舊版雲端發票資料（${table}），但目前資料庫沒有相容資料表；已停止還原以避免遺失資料。請使用仍支援舊資料表的版本還原後再備份。`,
@@ -332,7 +380,12 @@ async function restoreBundle(
     for (const table of BUNDLE_RESTORE_ORDER) {
       const keys = keysOf.get(table)!;
       perTable[table] = { inserted: 0, skipped: 0 };
-      for (const row of ownRows(zip, table, targetUserId, tagIdMap, perTable[table])) {
+      for (const batch of ownBatches(zip, table, targetUserId, tagIdMap, perTable[table])) {
+      if (!ROW_BY_ROW.has(table)) {
+        insertMissing(db, table, keys, batch, perTable[table]);
+        continue;
+      }
+      for (const row of batch) {
         if (table === "expense_invoices") {
           const discount = row.details_discount_total;
           if (typeof discount !== "string" || !/^\d{1,24}(\.\d{1,16})?$/.test(discount)) {
@@ -399,6 +452,7 @@ async function restoreBundle(
         }
         insertRow(db, table, row);
         perTable[table].inserted += 1;
+      }
       }
       if (perTable[table].inserted > 0) clearLooseReferences(table, targetUserId);
     }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { server as webauthnServer } from '@passwordless-id/webauthn';
-import { getDB, queryOne, saveDB } from '@/lib/db';
+import { getDB, queryOne } from '@/lib/db';
 import { consumePasskeyChallenge } from '@/lib/passkeyChallenge';
 import { resolvePasskeyExpectedOrigin } from '@/lib/originPolicy';
 import { formatUser, setAuthCookie } from '@/lib/apiHelpers';
@@ -61,8 +61,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '此 Passkey 已註冊過' }, { status: 400, headers: NO_STORE });
   }
 
+  // 登記 Passkey、用掉復原碼與撤銷要一起成功或一起還原。中間不能有 await，復原碼並發重放時只有一個成功。
+  const db = getDB();
+  let revoked: ReturnType<typeof revokeExternalAccess>;
+  let removed = 0;
+  db.run('BEGIN');
   try {
-    getDB().run(
+    queryOne('SELECT id FROM users WHERE id = ? FOR UPDATE', [session.userId]);
+    db.run(
       'INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, transports, counter, device_name, created_at) VALUES (?,?,?,?,?,?,?,?)',
       [
         credential.id,
@@ -75,32 +81,32 @@ export async function POST(request: NextRequest) {
         new Date().toISOString().slice(0, 10),
       ],
     );
+    if (!consumeRecoveryCode(session)) {
+      db.run('ROLLBACK');
+      auditRecovery(request.headers, session.userId, 'recovery_complete', 'failure');
+      return NextResponse.json({ error: '復原碼已被使用或失效' }, { status: 409, headers: NO_STORE });
+    }
+    revokeAllLoginSessions(session.userId);
+    revoked = revokeExternalAccess(session.userId);
+    if (removeOtherPasskeys) removed = removePasskeysExcept(session.userId, credential.id);
+    db.run('COMMIT');
   } catch (e) {
-    console.error('[recovery] passkey insert failed', e instanceof Error ? e.message : 'unknown');
+    db.run('ROLLBACK');
+    console.error('[recovery] complete failed', e instanceof Error ? e.message : 'unknown');
     return NextResponse.json({ error: '註冊失敗，請重試' }, { status: 500, headers: NO_STORE });
   }
-
-  // Passkey 寫入成功後才原子消耗復原碼（並發重放只有一個成功）；失敗則撤回剛註冊的 Passkey，復原碼維持原狀。
-  if (!consumeRecoveryCode(session)) {
-    getDB().run('DELETE FROM passkey_credentials WHERE credential_id = ? AND user_id = ?', [credential.id, session.userId]);
-    saveDB();
-    auditRecovery(request.headers, session.userId, 'recovery_complete', 'failure');
-    return NextResponse.json({ error: '復原碼已被使用或失效' }, { status: 409, headers: NO_STORE });
-  }
-
-  // 先登出所有裝置，之後就沒有人能再建立新的憑證，再撤銷既有的。
-  revokeAllLoginSessions(session.userId);
-  const revoked = revokeExternalAccess(session.userId);
-  const removed = removeOtherPasskeys ? removePasskeysExcept(session.userId, credential.id) : 0;
 
   const user = queryOne('SELECT * FROM users WHERE id = ?', [session.userId]);
   if (!user) return NextResponse.json({ error: '使用者不存在' }, { status: 401, headers: NO_STORE });
   const loginUser = { id: String(user.id), email: String(user.email || ''), is_admin: Number(user.is_admin) || 0 };
 
   auditRecovery(request.headers, session.userId, 'recovery_complete', 'success', {
+    disabled_webhook_count: revoked.webhooks,
     removed_passkey_count: removed,
+    removed_push_subscription_count: revoked.pushes,
     revoked_ai_connection_count: revoked.aiConnections,
     revoked_api_token_count: revoked.apiTokens,
+    unlinked_google: revoked.google,
   });
   const currentLogin = recordLoginAudit(loginUser, request.headers, 'passkey');
   recordLoginAttempt({ user: loginUser, email: loginUser.email, headers: request.headers, method: 'passkey', isSuccess: true });
@@ -109,6 +115,7 @@ export async function POST(request: NextRequest) {
   const response = NextResponse.json({
     user: formatUser(user), currentLogin, removedPasskeys: removed,
     revokedApiTokens: revoked.apiTokens, revokedAiConnections: revoked.aiConnections,
+    unlinkedGoogle: revoked.google, disabledWebhooks: revoked.webhooks, removedPushSubscriptions: revoked.pushes,
   }, { headers: NO_STORE });
   return clearRecoveryCookie(setAuthCookie(response, token));
 }

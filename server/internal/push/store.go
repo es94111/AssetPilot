@@ -72,11 +72,15 @@ func (s *Service) setPreferences(ctx context.Context, userID string, changes map
 // save 對應 savePushSubscription：新增訂閱，同一個端點重送時改為更新。
 //
 // 端點原本屬於別人時改綁到目前的使用者，前一位使用者的通知才不會繼續送到這台裝置。
-func (s *Service) save(ctx context.Context, userID string, sub subscription, userAgent string) (id string, created bool, err error) {
+// hold 再確認一次登入仍有效，見 auth.HoldLogin。
+func (s *Service) save(ctx context.Context, hold func(context.Context, pgx.Tx) error, userID string, sub subscription, userAgent string) (id string, created bool, err error) {
 	userAgent = textx.Slice(userAgent, 300)
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		q, now := dbq.New(tx), s.d.NowMS()
 		if err := q.PushLockSubscriptions(ctx, userID); err != nil {
+			return err
+		}
+		if err := hold(ctx, tx); err != nil {
 			return err
 		}
 		// 鎖是每人一把，兩個人仍可能同時登記同一個端點。後到的會等前一個提交，再回頭改用更新。
@@ -112,6 +116,11 @@ func (s *Service) save(ctx context.Context, userID string, sub subscription, use
 		return errors.New("推播端點一直被其他請求變更")
 	})
 	return id, created, err
+}
+
+// RemoveAll 刪除一個人所有裝置的推播訂閱，回傳筆數。呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。
+func RemoveAll(ctx context.Context, tx pgx.Tx, userID string) (int64, error) {
+	return dbq.New(tx).PushRemoveAll(ctx, userID)
 }
 
 type device struct {

@@ -169,7 +169,7 @@ func TestSubscriptionLimit(t *testing.T) {
 	fill(t, db, "u1", maxSubscriptions)
 	refused := func(name string, sub subscription) {
 		t.Helper()
-		_, _, err := s.save(t.Context(), "u1", sub, "")
+		_, _, err := s.save(t.Context(), always, "u1", sub, "")
 		var reject *httpapi.RejectError
 		if !errors.As(err, &reject) || !strings.Contains(string(reject.Response.Body), "訂閱裝置數已達上限（20）") {
 			t.Errorf("%s應拒絕，得到 %v", name, err)
@@ -201,7 +201,7 @@ func TestSharesLockWithNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { _, _, err := s.save(t.Context(), "u1", device1("a"), ""); done <- err }()
+	go func() { _, _, err := s.save(t.Context(), always, "u1", device1("a"), ""); done <- err }()
 	for testdb.One[int](t, db, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") == 0 {
 		select {
 		case err := <-done:

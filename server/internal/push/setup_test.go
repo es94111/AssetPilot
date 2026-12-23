@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -27,6 +29,9 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
+
+// always 代替登入檢查，給直接呼叫內部函式的測試使用。
+func always(context.Context, pgx.Tx) error { return nil }
 
 // 測試專用的固定金鑰，由 config.NewVAPIDKeys 產生。
 var testKeys = func() vapid {
@@ -93,7 +98,7 @@ func deps(s *store.Store, env map[string]string) *core.Deps {
 	log := slog.New(slog.DiscardHandler)
 	return &core.Deps{
 		Env: config.FromMap(values), Store: s, Log: log, Now: func() time.Time { return noon },
-		Tasks: tasks.New(log), Access: &access.Guard{Auth: people{}, Ledgers: people{}},
+		Tasks: tasks.New(log), Access: &access.Guard{Auth: people{db: s}, Ledgers: people{}},
 	}
 }
 
@@ -117,15 +122,20 @@ func setup(t *testing.T) (*Service, *service, *store.Store) {
 	return replica(s, to, nil), to, s
 }
 
-// people 是登入檢查的替身，Cookie 的值就是登入的人。
-type people struct{ access.Ledgers }
+// people 是登入檢查的替身，Cookie 的值就是登入的人。登記推播會再確認一次登入，所以補上登入紀錄。
+type people struct {
+	access.Ledgers
+	db *store.Store
+}
 
-func (people) Authenticate(r *http.Request) (auth.Identity, error) {
+func (p people) Authenticate(r *http.Request) (auth.Identity, error) {
 	id := httpapi.CookieValue(r.Header, "authToken")
 	if id == "" {
 		return auth.Identity{}, httpapi.Reject(http.StatusUnauthorized, "請先登入")
 	}
-	return auth.Identity{OwnerID: id, ActorID: id}, nil
+	_, err := p.db.Pool.Exec(r.Context(), `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, login_at, revoked_at)
+		SELECT 'session-' || id, id, '', '', '', 1, 0 FROM users WHERE id = $1 ON CONFLICT DO NOTHING`, id)
+	return auth.Identity{OwnerID: id, ActorID: id, SessionID: "session-" + id}, err
 }
 func (people) CheckAdmin(*http.Request, auth.Identity, bool) error {
 	return errors.New("推播沒有管理員端點")
@@ -142,7 +152,7 @@ func device1(name string) subscription { return subscription{service1 + name, va
 
 func subscribe(t *testing.T, s *Service, user string, sub subscription) string {
 	t.Helper()
-	id, _, err := s.save(t.Context(), user, sub, "")
+	id, _, err := s.save(t.Context(), always, user, sub, "")
 	if err != nil {
 		t.Fatal(err)
 	}

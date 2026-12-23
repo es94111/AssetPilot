@@ -241,6 +241,23 @@ export function updateWebhookSubscription(
   return getWebhookSubscription(userId, id);
 }
 
+/**
+ * 停用一個人所有的 Webhook，並取消還沒送出的投遞（包含等待重試的）。回傳原本啟用中的筆數。
+ * 設定都留著，使用者確認網址後可以自己開啟。
+ */
+export function disableAllWebhooks(userId: string, now: number = Date.now()): number {
+  const db = getDB();
+  db.run('SELECT id FROM webhook_subscriptions WHERE user_id = ? ORDER BY id FOR UPDATE', [userId]);
+  db.run('UPDATE webhook_subscriptions SET active = 0, updated_at = ? WHERE user_id = ? AND active = 1', [now, userId]);
+  const disabled = db.getRowsModified();
+  db.run(
+    "UPDATE webhook_deliveries SET status = 'failed', last_error = ?, updated_at = ?, next_retry_at = 0 WHERE user_id = ? AND status = 'pending'",
+    ['帳號復原時已停用這個 Webhook', now, userId],
+  );
+  saveDB();
+  return disabled;
+}
+
 export function deleteWebhookSubscription(userId: string, id: string): boolean {
   const db = getDB();
   db.run('DELETE FROM webhook_deliveries WHERE subscription_id = ? AND user_id = ?', [id, userId]);
@@ -379,6 +396,7 @@ export async function attemptWebhookDelivery(
     [deliveryId],
   ) as DeliveryRow | null;
   if (!delivery) return 'failed';
+  if (delivery.status !== 'pending') return String(delivery.status) as WebhookDeliveryStatus;
 
   const sub = queryOne(
     'SELECT * FROM webhook_subscriptions WHERE id = ?',
@@ -388,6 +406,15 @@ export async function attemptWebhookDelivery(
     getDB().run(
       'UPDATE webhook_deliveries SET status = ?, last_error = ?, updated_at = ? WHERE id = ?',
       ['failed', '訂閱已不存在', now, deliveryId],
+    );
+    saveDB();
+    return 'failed';
+  }
+
+  if (Number(sub.active) !== 1) {
+    getDB().run(
+      "UPDATE webhook_deliveries SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ? AND status = 'pending'",
+      ['這個 Webhook 已停用', now, deliveryId],
     );
     saveDB();
     return 'failed';
@@ -428,10 +455,11 @@ export async function attemptWebhookDelivery(
     };
   }
 
+  // 送出期間可能已經停用並取消，只有仍在等待的才寫入結果，也才能排定重試。
   const db = getDB();
   if (outcome.ok) {
     db.run(
-      'UPDATE webhook_deliveries SET status = ?, attempts = ?, last_status_code = ?, last_error = ?, response_body = ?, updated_at = ?, next_retry_at = 0, delivered_at = ? WHERE id = ?',
+      "UPDATE webhook_deliveries SET status = ?, attempts = ?, last_status_code = ?, last_error = ?, response_body = ?, updated_at = ?, next_retry_at = 0, delivered_at = ? WHERE id = ? AND status = 'pending'",
       ['success', attempts, outcome.statusCode, '', outcome.responseBody, now, now, deliveryId],
     );
     db.run('UPDATE webhook_subscriptions SET last_success_at = ?, updated_at = ? WHERE id = ?', [
@@ -447,7 +475,7 @@ export async function attemptWebhookDelivery(
     outcome.retryable && isRetryableStatus(outcome.statusCode) ? nextRetryAt(attempts, now) : null;
   if (retryAt == null) {
     db.run(
-      'UPDATE webhook_deliveries SET status = ?, attempts = ?, last_status_code = ?, last_error = ?, response_body = ?, updated_at = ?, next_retry_at = 0 WHERE id = ?',
+      "UPDATE webhook_deliveries SET status = ?, attempts = ?, last_status_code = ?, last_error = ?, response_body = ?, updated_at = ?, next_retry_at = 0 WHERE id = ? AND status = 'pending'",
       ['failed', attempts, outcome.statusCode, outcome.error, outcome.responseBody, now, deliveryId],
     );
     db.run('UPDATE webhook_subscriptions SET last_failure_at = ?, updated_at = ? WHERE id = ?', [
@@ -460,9 +488,10 @@ export async function attemptWebhookDelivery(
   }
 
   db.run(
-    'UPDATE webhook_deliveries SET status = ?, attempts = ?, last_status_code = ?, last_error = ?, response_body = ?, updated_at = ?, next_retry_at = ? WHERE id = ?',
+    "UPDATE webhook_deliveries SET status = ?, attempts = ?, last_status_code = ?, last_error = ?, response_body = ?, updated_at = ?, next_retry_at = ? WHERE id = ? AND status = 'pending'",
     ['pending', attempts, outcome.statusCode, outcome.error, outcome.responseBody, now, retryAt, deliveryId],
   );
+  if (db.getRowsModified() === 0) return 'failed';
   saveDB();
   return 'pending';
 }

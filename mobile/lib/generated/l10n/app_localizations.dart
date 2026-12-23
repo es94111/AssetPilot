@@ -11835,7 +11835,7 @@ abstract class AppLocalizations {
   /// Web path: auth.recovery.registerHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。'**
+  /// **'完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。'**
   String get authRecoveryRegisterHint;
 
   /// Web path: auth.recovery.deviceName
@@ -11910,6 +11910,24 @@ abstract class AppLocalizations {
   /// **'已撤銷 {tokens} 個 API Token、{connections} 個 AI 工具連線'**
   String authRecoveryRevokedBoth(Object tokens, Object connections);
 
+  /// Web path: auth.recovery.unlinkedGoogle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。'**
+  String get authRecoveryUnlinkedGoogle;
+
+  /// Web path: auth.recovery.disabledWebhooks
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已停用 {webhooks} 個 Webhook，請確認網址後再開啟。'**
+  String authRecoveryDisabledWebhooks(Object webhooks);
+
+  /// Web path: auth.recovery.removedPushes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已關閉 {pushes} 個裝置的推播通知，需要時請重新開啟。'**
+  String authRecoveryRemovedPushes(Object pushes);
+
   /// Web path: auth.recovery.goHome
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -11921,6 +11939,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'重新建立'**
   String get authRecoveryRecreate;
+
+  /// Web path: auth.recovery.openSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前往設定'**
+  String get authRecoveryOpenSettings;
 
   /// Web path: settings.account.recovery.title
   ///

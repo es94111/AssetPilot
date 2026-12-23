@@ -351,6 +351,15 @@ export function removePushSubscription(userId: string, endpoint: unknown): numbe
   return removed;
 }
 
+/** 刪除一個人所有裝置的訂閱，回傳筆數。 */
+export function removeAllPushSubscriptions(userId: string): number {
+  const db = getDB();
+  db.run('DELETE FROM web_push_subscriptions WHERE user_id = ?', [userId]);
+  const removed = db.getRowsModified();
+  saveDB();
+  return removed;
+}
+
 /** 以列 id 解除訂閱（設定頁刪除其他裝置用；仍限制只能刪除自己的列）。 */
 export function removePushSubscriptionById(userId: string, id: unknown): number {
   const value = String(id ?? '').trim();

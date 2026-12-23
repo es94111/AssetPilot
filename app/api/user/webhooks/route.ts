@@ -1,7 +1,7 @@
 // app/api/user/webhooks/route.ts — Webhook 訂閱：列出 / 建立（issue #258）
 // 建立時回傳簽章密鑰一次；之後僅能透過 secretPrefix 辨識，無法再取回明文。
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../lib/apiHelpers';
 import { auditSensitiveAction } from '../../../../lib/auditHelpers';
 import {
   createWebhookSubscription,
@@ -24,6 +24,8 @@ export async function POST(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   const body = (await request.json().catch(() => ({}))) as { url?: unknown; events?: unknown };
+  const revoked = rejectRevokedLogin(auth);
+  if (revoked) return revoked;
   try {
     const created = createWebhookSubscription(auth.userId, body?.url, body?.events);
     auditSensitiveAction(request, auth, {

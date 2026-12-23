@@ -6,7 +6,7 @@
 // 刪除訂閱走 DELETE /api/push/unsubscribe（需帶完整 endpoint）或
 // DELETE /api/push/subscriptions/[id]（以列 id 刪除）。
 import { NextResponse } from 'next/server';
-import { requireAuth } from '../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../lib/apiHelpers';
 import {
   MAX_PUSH_SUBSCRIPTIONS,
   PushSubscriptionError,
@@ -35,6 +35,8 @@ export async function POST(request: Request) {
   if (auth instanceof NextResponse) return auth;
 
   const body = await request.json().catch(() => ({}));
+  const revoked = rejectRevokedLogin(auth);
+  if (revoked) return revoked;
   try {
     const result = savePushSubscription(
       auth.userId,

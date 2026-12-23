@@ -10,6 +10,7 @@ import {
   ApiTokenError,
 } from '../../../../../lib/webhookHelpers';
 import {
+  rejectRevokedToken,
   requireApiToken,
   jsonNoStore,
   readJsonBody,
@@ -27,6 +28,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (!parsed.ok) return parsed.response;
 
   const { id } = await params;
+  const revoked = rejectRevokedToken(auth);
+  if (revoked) return revoked;
   try {
     const updated = updateWebhookSubscription(auth.userId, id, parsed.body || {});
     if (!updated) {

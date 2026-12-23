@@ -7,8 +7,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
@@ -26,6 +29,19 @@ type Token struct {
 // 與 Node 相同，不帶管理員身分。
 func (t Token) Identity() auth.Identity { return auth.Identity{OwnerID: t.UserID, ActorID: t.UserID} }
 
+// Hold 在寫入的交易裡鎖住使用者，再確認一次權杖還沒撤銷，用途和 auth.HoldLogin 相同。
+// 會新增長期設定（例如 Webhook）的端點要呼叫，復原前送出的請求才不會在復原後又加回來。
+func (t Token) Hold(ctx context.Context, tx pgx.Tx) error {
+	if err := auth.HoldUser(ctx, tx, t.UserID); err != nil {
+		return err
+	}
+	live, err := dbq.New(tx).ApiTokenLive(ctx, t.ID)
+	if err == nil && !live {
+		return unauthorized(msgInvalidToken)
+	}
+	return err
+}
+
 // Handler 是通過權杖檢查的處理函式。
 type Handler func(*http.Request, Token) (*httpapi.Response, error)
 
@@ -39,6 +55,9 @@ type Service struct {
 	drain    atomic.Pointer[func(context.Context) error]
 	cooldown *httpapi.Cooldown
 }
+
+// 不說明是不存在、已撤銷、已過期還是帳號停用。
+const msgInvalidToken = "API Token 無效、已過期或已撤銷"
 
 // drainCooldown 對應 DRAIN_COOLDOWN_MS。
 const drainCooldown = 15 * time.Second
@@ -119,8 +138,7 @@ func (s *Service) Require(r *http.Request, scopes ...Scope) (Token, error) {
 		return Token{}, err
 	}
 	if !ok {
-		// 不說明是不存在、已撤銷、已過期還是帳號停用。
-		return Token{}, unauthorized("API Token 無效、已過期或已撤銷")
+		return Token{}, unauthorized(msgInvalidToken)
 	}
 	for _, scope := range scopes {
 		if !HasScope(token.Scopes, scope) {

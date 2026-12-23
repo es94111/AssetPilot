@@ -501,6 +501,18 @@ func (q *Queries) PushReleaseLease(ctx context.Context, lockOwner string) error 
 	return err
 }
 
+const pushRemoveAll = `-- name: PushRemoveAll :execrows
+DELETE FROM web_push_subscriptions WHERE user_id = $1
+`
+
+func (q *Queries) PushRemoveAll(ctx context.Context, userID string) (int64, error) {
+	result, err := q.db.Exec(ctx, pushRemoveAll, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const pushRemoveEndpoint = `-- name: PushRemoveEndpoint :execrows
 DELETE FROM web_push_subscriptions WHERE user_id = $1 AND endpoint = $2
 `

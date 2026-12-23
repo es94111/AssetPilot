@@ -6,7 +6,7 @@
 //
 // 回應一律帶 `Cache-Control: no-store`，避免共享快取把使用者資料外洩給其他權杖持有者。
 import { NextResponse } from 'next/server';
-import { verifyApiToken, type VerifyApiTokenResult } from './apiTokenAuth';
+import { isApiTokenLive, verifyApiToken, type VerifyApiTokenResult } from './apiTokenAuth';
 import { hasScope, type ApiTokenScope } from './apiTokenCore';
 import { apiRateLimitHeaders, checkIpRateLimit, checkTokenRateLimit, isWriteScope } from './apiRateLimit';
 import { getClientIpFromHeaders } from './requestIp';
@@ -38,6 +38,8 @@ function drainDeliveriesOnce(): void {
 export function _resetApiTokenDrainCooldown(): void {
   lastDrainAt = 0;
 }
+
+const INVALID_TOKEN = 'API Token 無效、已過期或已撤銷';
 
 function unauthorized(message: string): NextResponse {
   // WWW-Authenticate 讓用戶端知道應改用 Bearer 權杖（RFC 6750）。
@@ -155,7 +157,7 @@ export function requireApiToken(
   const verified = verifyApiToken(token);
   if (!verified) {
     // 不區分「不存在／已撤銷／已過期／帳號停用」，避免洩漏權杖狀態。
-    return unauthorized('API Token 無效、已過期或已撤銷');
+    return unauthorized(INVALID_TOKEN);
   }
 
   const requiredScopes = typeof requiredScope === 'string' ? [requiredScope] : requiredScope ?? [];
@@ -177,6 +179,14 @@ export function requireApiToken(
   drainDeliveriesOnce();
 
   return verified;
+}
+
+/**
+ * 寫入前再確認權杖還沒撤銷，用途和 apiHelpers 的 rejectRevokedLogin 相同。
+ * 呼叫之後到寫入之前不能再有 await。
+ */
+export function rejectRevokedToken(token: VerifyApiTokenResult): NextResponse | null {
+  return isApiTokenLive(token.tokenId) ? null : unauthorized(INVALID_TOKEN);
 }
 
 /** 供端點統一加上 no-store，避免快取外洩。 */

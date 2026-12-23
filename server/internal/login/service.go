@@ -127,6 +127,9 @@ type loginResponse struct {
 	Removed            *int64 `json:"removedPasskeys,omitzero"`
 	RevokedTokens      *int64 `json:"revokedApiTokens,omitzero"`
 	RevokedConnections *int64 `json:"revokedAiConnections,omitzero"`
+	UnlinkedGoogle     *bool  `json:"unlinkedGoogle,omitzero"`
+	DisabledWebhooks   *int64 `json:"disabledWebhooks,omitzero"`
+	RemovedPushes      *int64 `json:"removedPushSubscriptions,omitzero"`
 }
 
 func loginUser(u dbq.User) auth.LoginUser {
@@ -147,6 +150,7 @@ func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session,
 	body := loginResponse{User: auth.FormatUser(user), CurrentLogin: current}
 	if recovery != nil {
 		body.Removed, body.RevokedTokens, body.RevokedConnections = &recovery.passkeys, &recovery.tokens, &recovery.connections
+		body.UnlinkedGoogle, body.DisabledWebhooks, body.RemovedPushes = &recovery.google, &recovery.webhooks, &recovery.pushes
 	}
 	resp, err := httpapi.JSON(http.StatusOK, body)
 	if err != nil {

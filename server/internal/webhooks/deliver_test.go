@@ -22,6 +22,9 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
+// always 代替登入檢查，給直接呼叫內部函式的測試使用。
+func always(context.Context, pgx.Tx) error { return nil }
+
 const (
 	testMaster = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
 	hookURL    = "https://example.com/hooks"
@@ -55,7 +58,7 @@ func setup(t *testing.T, db *store.Store, receive http.HandlerFunc) *fixture {
 
 func (f *fixture) subscribe(user string, events ...any) string {
 	f.t.Helper()
-	created, _, err := f.create(f.t.Context(), user, hookURL, events)
+	created, _, err := f.create(f.t.Context(), always, user, hookURL, events)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -114,7 +117,7 @@ func TestEmitQueuesOnlyMatchingSubscriptions(t *testing.T) {
 	f.subscribe("u1", "transaction.deleted")
 	paused := f.subscribe("u1", "transaction.created")
 	f.subscribe("u2", "transaction.created")
-	if _, ok, err := f.update(t.Context(), "u1", paused, jsin.Body{"active": false}); err != nil || !ok {
+	if _, ok, err := f.update(t.Context(), always, "u1", paused, jsin.Body{"active": false}); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
 	if n := f.emit("u1", "tx1"); n != 1 {
@@ -151,7 +154,7 @@ func TestDeliverySucceeds(t *testing.T) {
 		body, signature = string(b), r.Header.Get("X-AssetPilot-Signature")
 		_, _ = io.WriteString(w, "ok")
 	})
-	created, secret, err := f.create(t.Context(), "u1", hookURL, nil)
+	created, secret, err := f.create(t.Context(), always, "u1", hookURL, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

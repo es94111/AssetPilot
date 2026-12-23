@@ -11,6 +11,7 @@ import {
   ApiTokenError,
 } from '../../../../lib/webhookHelpers';
 import {
+  rejectRevokedToken,
   requireApiToken,
   jsonNoStore,
   readJsonBody,
@@ -31,6 +32,8 @@ export async function POST(request: NextRequest) {
 
   const parsed = await readJsonBody<{ url?: unknown; events?: unknown }>(request);
   if (!parsed.ok) return parsed.response;
+  const revoked = rejectRevokedToken(auth);
+  if (revoked) return revoked;
 
   try {
     const created = createWebhookSubscription(auth.userId, parsed.body.url, parsed.body.events);

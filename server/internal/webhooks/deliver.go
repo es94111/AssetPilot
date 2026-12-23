@@ -67,13 +67,16 @@ func (s *Service) attempt(ctx, prepare context.Context, id string, now, until in
 	q := dbq.New(s.d.Store.Pool)
 	d, err := q.WebhooksClaimed(prepare, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil // 剛被刪除
+		return nil // 剛被刪除或取消
 	}
 	if err != nil {
 		return err
 	}
 	if d.Url == nil || d.SecretEncrypted == nil {
-		return q.WebhooksOrphaned(ctx, dbq.WebhooksOrphanedParams{ID: id, LastError: "訂閱已不存在", NowMs: now})
+		return q.WebhooksDrop(ctx, dbq.WebhooksDropParams{ID: id, LastError: "訂閱已不存在", NowMs: now})
+	}
+	if value(d.Active) != 1 {
+		return q.WebhooksDrop(ctx, dbq.WebhooksDropParams{ID: id, LastError: errDisabled, NowMs: now})
 	}
 	end := dbq.WebhooksFinishParams{ID: id, Status: "failed", Attempts: d.Attempts + 1, NowMs: now, ClaimedUntil: until}
 	secret, err := DecryptSecret(prepare, s.d, *d.SecretEncrypted)

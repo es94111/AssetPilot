@@ -16,6 +16,8 @@ import { writeOperationAudit } from './auditHelpers';
 import { revokeAllApiTokens } from './apiTokenAuth';
 import { revokeAllMcpCredentials } from './mcpAuth';
 import { revokeAllMcpOAuthConnections } from './mcpOAuth';
+import { disableAllWebhooks } from './webhookHelpers';
+import { removeAllPushSubscriptions } from './webPush';
 import { getRequestIpFromHeaders, getUserAgentFromHeaders } from './loginHelpers';
 
 export const RECOVERY_CODE_COUNT = 10;
@@ -238,14 +240,17 @@ export function removePasskeysExcept(userId: string, keepCredentialId: string): 
 }
 
 /**
- * 復原後一併撤銷 API Token 與 AI 工具連線，不讓先前拿到帳號的人繼續存取。只計算原本有效的筆數。
- * 要在復原碼確定用掉之後呼叫，復原失敗時不能撤銷任何東西。
+ * 復原後一併撤銷 API Token 與 AI 工具連線、解除 Google 連結、停用 Webhook、刪除推播訂閱。
+ * 先前拿到帳號的人可能已經換成自己的 Google 帳號、網址和裝置。只計算原本有效的筆數。
+ * 要在復原碼確定用掉之後呼叫，復原失敗時不能動到任何東西。
  */
-export function revokeExternalAccess(userId: string, now = Date.now()): { apiTokens: number; aiConnections: number } {
-  return {
-    apiTokens: revokeAllApiTokens(userId, now),
-    aiConnections: revokeAllMcpCredentials(userId, now) + revokeAllMcpOAuthConnections(userId, now),
-  };
+export function revokeExternalAccess(userId: string, now = Date.now()) {
+  const db = getDB();
+  const apiTokens = revokeAllApiTokens(userId, now);
+  const aiConnections = revokeAllMcpCredentials(userId, now) + revokeAllMcpOAuthConnections(userId, now);
+  db.run("UPDATE users SET google_id = '' WHERE id = ? AND google_id <> ''", [userId]);
+  const google = db.getRowsModified() > 0;
+  return { apiTokens, aiConnections, google, webhooks: disableAllWebhooks(userId, now), pushes: removeAllPushSubscriptions(userId) };
 }
 
 /** 復原流程的信任來源檢查：Origin 必須存在且符合伺服器信任清單。 */

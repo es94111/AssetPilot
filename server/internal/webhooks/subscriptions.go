@@ -64,8 +64,11 @@ func (s *Service) list(ctx context.Context, userID string) ([]subscription, erro
 	return out, nil
 }
 
+// hold 在寫入的交易裡再確認一次登入或 API Token 仍有效，見 auth.HoldLogin。
+type hold func(context.Context, pgx.Tx) error
+
 // create 對應 createWebhookSubscription。secret 只能放進這一次的回應，不能寫入紀錄。
-func (s *Service) create(ctx context.Context, userID string, url, events any) (created subscription, secret string, err error) {
+func (s *Service) create(ctx context.Context, hold hold, userID string, url, events any) (created subscription, secret string, err error) {
 	target, err := ValidateURL(url)
 	if err != nil {
 		return created, "", err
@@ -79,6 +82,9 @@ func (s *Service) create(ctx context.Context, userID string, url, events any) (c
 	encrypted, encryptErr := EncryptSecret(ctx, s.d, secret)
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		if err := store.LockOwner(ctx, tx, lockDomain, userID); err != nil {
+			return err
+		}
+		if err := hold(ctx, tx); err != nil {
 			return err
 		}
 		q := dbq.New(tx)
@@ -106,7 +112,7 @@ func (s *Service) create(ctx context.Context, userID string, url, events any) (c
 }
 
 // update 對應 updateWebhookSubscription，找不到時 ok 是 false。
-func (s *Service) update(ctx context.Context, userID, id string, patch jsin.Body) (updated subscription, ok bool, err error) {
+func (s *Service) update(ctx context.Context, hold hold, userID, id string, patch jsin.Body) (updated subscription, ok bool, err error) {
 	in := dbq.WebhooksUpdateParams{ID: id, UserID: userID, NowMs: s.d.NowMS()}
 	if raw, sent := patch["url"]; sent {
 		target, err := ValidateURL(raw)
@@ -137,7 +143,15 @@ func (s *Service) update(ctx context.Context, userID, id string, patch jsin.Body
 	if in.Url == nil && in.Events == nil && in.Active == nil {
 		return updated, false, apitoken.Invalid("必須提供 url、events 或 active 其中之一")
 	}
-	row, err := dbq.New(s.d.Store.Pool).WebhooksUpdate(ctx, in)
+	var row dbq.WebhookSubscription
+	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		if err := hold(ctx, tx); err != nil {
+			return err
+		}
+		var err error
+		row, err = dbq.New(tx).WebhooksUpdate(ctx, in)
+		return err
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return updated, false, nil
 	}
@@ -161,6 +175,27 @@ func (s *Service) remove(ctx context.Context, userID, id string) (found bool, er
 	})
 	return found, err
 }
+
+// DisableAll 停用一個人所有的 Webhook，並取消還沒送出的投遞，包含等待重試的。回傳原本啟用中的筆數。
+// 設定都留著，使用者確認網址後可以自己開啟。呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。
+func DisableAll(ctx context.Context, tx pgx.Tx, userID string, now int64) (int64, error) {
+	q := dbq.New(tx)
+	// 先鎖住訂閱，等正在寫入的事件提交，後面才取消得到它們。
+	if err := q.WebhooksLockAll(ctx, userID); err != nil {
+		return 0, err
+	}
+	n, err := q.WebhooksDisableAll(ctx, dbq.WebhooksDisableAllParams{UserID: userID, NowMs: now})
+	if err != nil {
+		return 0, err
+	}
+	return n, q.WebhooksCancelPending(ctx, dbq.WebhooksCancelPendingParams{UserID: userID, NowMs: now, LastError: errRecovered})
+}
+
+// 停止投遞的原因，會顯示在投遞紀錄。
+const (
+	errRecovered = "帳號復原時已停用這個 Webhook"
+	errDisabled  = "這個 Webhook 已停用"
+)
 
 // delivery 對應 serializeWebhookDelivery。
 type delivery struct {

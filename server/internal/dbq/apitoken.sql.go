@@ -134,6 +134,17 @@ func (q *Queries) ApiTokenList(ctx context.Context, userID string) ([]ApiTokenLi
 	return items, nil
 }
 
+const apiTokenLive = `-- name: ApiTokenLive :one
+SELECT EXISTS (SELECT FROM api_tokens WHERE id = $1 AND COALESCE(revoked_at, 0) = 0)
+`
+
+func (q *Queries) ApiTokenLive(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, apiTokenLive, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const apiTokenRevoke = `-- name: ApiTokenRevoke :one
 UPDATE api_tokens SET revoked_at = $1::bigint
  WHERE id = $2 AND user_id = $3 AND revoked_at = 0

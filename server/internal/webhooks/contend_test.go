@@ -68,7 +68,7 @@ func TestSubscriptionLimitUnderContention(t *testing.T) {
 		f := setup(t, s, nil)
 		var refused atomic.Int32
 		testdb.Race(t, s, func(int) {
-			if _, _, err := f.create(t.Context(), "u1", hookURL, nil); rejected(err) == (rejection{"Webhook 訂閱已達上限（10 組），請先刪除既有訂閱", "SubscriptionLimitReached", 400}) {
+			if _, _, err := f.create(t.Context(), always, "u1", hookURL, nil); rejected(err) == (rejection{"Webhook 訂閱已達上限（10 組），請先刪除既有訂閱", "SubscriptionLimitReached", 400}) {
 				refused.Add(1)
 			} else if err != nil {
 				t.Error(err)
@@ -140,7 +140,7 @@ func TestConcurrentUpdatesKeepBothFields(t *testing.T) {
 	testdb.Warm(t, db, testdb.Workers)
 	patches := []jsin.Body{{"url": "https://example.com/new"}, {"events": "transaction.deleted"}, {"active": false}}
 	testdb.Together(testdb.Workers, func(i int) {
-		if _, ok, err := f.update(t.Context(), "u1", id, patches[i%3]); err != nil || !ok {
+		if _, ok, err := f.update(t.Context(), always, "u1", id, patches[i%3]); err != nil || !ok {
 			t.Error(ok, err)
 		}
 	})

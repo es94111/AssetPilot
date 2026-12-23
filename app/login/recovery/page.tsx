@@ -39,7 +39,7 @@ export default function RecoveryPage() {
   const [removeOthers, setRemoveOthers] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [revoked, setRevoked] = useState({ tokens: 0, connections: 0 });
+  const [revoked, setRevoked] = useState({ tokens: 0, connections: 0, webhooks: 0, pushes: 0, google: false });
   const [config, setConfig] = useState<any>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -156,10 +156,15 @@ export default function RecoveryPage() {
       notifyOfflineQueueLogout();
       // 已經登入成功，讀不到筆數時照常進首頁。
       const result = await res.json().catch(() => ({}));
-      const tokens = Number(result.revokedApiTokens) || 0;
-      const connections = Number(result.revokedAiConnections) || 0;
-      if (tokens + connections === 0) return leave("/dashboard");
-      setRevoked({ tokens, connections });
+      const changed = {
+        tokens: Number(result.revokedApiTokens) || 0,
+        connections: Number(result.revokedAiConnections) || 0,
+        webhooks: Number(result.disabledWebhooks) || 0,
+        pushes: Number(result.removedPushSubscriptions) || 0,
+        google: result.unlinkedGoogle === true,
+      };
+      if (!Object.values(changed).some(Boolean)) return leave("/dashboard");
+      setRevoked(changed);
       setStep("done");
     } catch {
       setError(t("auth.recovery.failed"));
@@ -167,6 +172,13 @@ export default function RecoveryPage() {
       setBusy(false);
     }
   }
+
+  // 有多種要重新設定時到帳號設定，那裡有各項的入口。
+  const settings = [
+    ...(revoked.tokens || revoked.webhooks ? ["/settings/api-integration"] : []),
+    ...(revoked.connections ? ["/settings/mcp"] : []),
+    ...(revoked.pushes ? ["/settings/notifications"] : []),
+  ];
 
   return (
     <main className="login-bg overflow-hidden">
@@ -246,35 +258,35 @@ export default function RecoveryPage() {
         ) : step === "done" ? (
           <div className="login-form">
             <h2 className="login-subtitle text-center font-semibold">{t("auth.recovery.doneTitle")}</h2>
-            <p className="login-subtitle text-center" role="status">
-              {t(
-                revoked.connections === 0
-                  ? "auth.recovery.revokedTokens"
-                  : revoked.tokens === 0
-                    ? "auth.recovery.revokedConnections"
-                    : "auth.recovery.revokedBoth",
-                revoked,
+            <div className="login-subtitle flex flex-col gap-2 text-center" role="status">
+              {revoked.tokens + revoked.connections > 0 && (
+                <p>
+                  {t(
+                    revoked.connections === 0
+                      ? "auth.recovery.revokedTokens"
+                      : revoked.tokens === 0
+                        ? "auth.recovery.revokedConnections"
+                        : "auth.recovery.revokedBoth",
+                    { tokens: revoked.tokens, connections: revoked.connections },
+                  )}
+                </p>
               )}
-            </p>
+              {revoked.google && <p>{t("auth.recovery.unlinkedGoogle")}</p>}
+              {revoked.webhooks > 0 && <p>{t("auth.recovery.disabledWebhooks", { webhooks: revoked.webhooks })}</p>}
+              {revoked.pushes > 0 && <p>{t("auth.recovery.removedPushes", { pushes: revoked.pushes })}</p>}
+            </div>
             <button type="button" className="login-btn-primary rounded-2xl" onClick={() => leave("/dashboard")}>
               {t("auth.recovery.goHome")}
             </button>
-            {/* 兩種都有時到帳號設定，那裡有兩邊的入口。 */}
-            <button
-              type="button"
-              className="login-btn-google rounded-2xl"
-              onClick={() =>
-                leave(
-                  revoked.connections === 0
-                    ? "/settings/api-integration"
-                    : revoked.tokens === 0
-                      ? "/settings/mcp"
-                      : "/settings/account",
-                )
-              }
-            >
-              {t("auth.recovery.recreate")}
-            </button>
+            {settings.length > 0 && (
+              <button
+                type="button"
+                className="login-btn-google rounded-2xl"
+                onClick={() => leave(settings.length === 1 ? settings[0] : "/settings/account")}
+              >
+                {t(revoked.tokens + revoked.connections > 0 ? "auth.recovery.recreate" : "auth.recovery.openSettings")}
+              </button>
+            )}
           </div>
         ) : (
           <form className="login-form" onSubmit={handleRegister}>

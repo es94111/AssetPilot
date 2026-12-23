@@ -233,7 +233,7 @@ func TestRecoveryFlow(t *testing.T) {
 	}
 	wantError(t, "同一次復原不能再用", f.do(t, "GET", recoverPath, recovery, nil), 401, msgNoRecovery)
 	wantError(t, "復原碼不能再用", f.do(t, "POST", verifyPath, "", fields{"email": "u1@example.test", "code": code}), 401, msgWrongCode)
-	if got := actions(t, f.db); got != `recovery_codes_generate:success:{"recovery_code_count":10} recovery_complete:failure:{} recovery_complete:success:{"removed_passkey_count":1,"revoked_ai_connection_count":0,"revoked_api_token_count":0} recovery_session_start:success:{}` {
+	if got := actions(t, f.db); got != `recovery_codes_generate:success:{"recovery_code_count":10} recovery_complete:failure:{} recovery_complete:success:{"disabled_webhook_count":0,"removed_passkey_count":1,"removed_push_subscription_count":0,"revoked_ai_connection_count":0,"revoked_api_token_count":0,"unlinked_google":false} recovery_session_start:success:{}` {
 		t.Errorf("稽核 %s", got)
 	}
 }

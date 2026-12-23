@@ -28,6 +28,9 @@ UPDATE api_tokens SET revoked_at = @now_ms::bigint
  WHERE id = @id AND user_id = @user_id AND revoked_at = 0
 RETURNING id, name, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at;
 
+-- name: ApiTokenLive :one
+SELECT EXISTS (SELECT FROM api_tokens WHERE id = @id AND COALESCE(revoked_at, 0) = 0);
+
 -- name: ApiTokenRevokeAll :execrows
 -- 只動仍然有效的，回傳的筆數才是使用者失去的權杖數。剛好到期的那一毫秒仍有效。
 UPDATE api_tokens SET revoked_at = @now_ms::bigint

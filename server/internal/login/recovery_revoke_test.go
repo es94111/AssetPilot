@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -32,7 +33,11 @@ func grantsOf(t *testing.T, db *store.Store, user string) string {
 		(SELECT string_agg('mcp' || id || ':' || revoked_at, ',' ORDER BY id) FROM mcp_credentials WHERE user_id = $1),
 		(SELECT string_agg('oauth' || token_hash || ':' || revoked_at, ',' ORDER BY token_hash) FROM mcp_oauth_tokens WHERE user_id = $1),
 		(SELECT string_agg('code' || code_hash || ':' || consumed_at, ',' ORDER BY code_hash) FROM mcp_oauth_authorization_codes WHERE user_id = $1),
-		(SELECT string_agg('link' || client_id, ',' ORDER BY client_id) FROM mcp_oauth_connections WHERE user_id = $1))`, user)
+		(SELECT string_agg('link' || client_id, ',' ORDER BY client_id) FROM mcp_oauth_connections WHERE user_id = $1),
+		(SELECT 'google:' || google_id FROM users WHERE id = $1 AND google_id <> ''),
+		(SELECT string_agg('hook' || id || ':' || active, ',' ORDER BY id) FROM webhook_subscriptions WHERE user_id = $1),
+		(SELECT string_agg('send' || id || ':' || status || ':' || next_retry_at, ',' ORDER BY id) FROM webhook_deliveries WHERE user_id = $1),
+		(SELECT string_agg('push' || id, ',' ORDER BY id) FROM web_push_subscriptions WHERE user_id = $1))`, user)
 }
 
 // grant 給一個人各種狀態的憑證：有效、剛好到期、已過期、已撤銷。
@@ -50,6 +55,15 @@ func grant(t *testing.T, db *store.Store, user string, now int64) {
 	testdb.Exec(t, db, `INSERT INTO mcp_oauth_authorization_codes (code_hash, user_id, client_id, client_name, redirect_uri, code_challenge, resource, scope, created_at, expires_at, consumed_at)
 		SELECT $1 || n, $1, 'e', 'e', 'r', 'c', 'r', 'mcp:read', 1, $2::bigint + 9, u FROM (VALUES ('1', 0), ('2', 7)) v(n, u)`, user, now)
 	testdb.Exec(t, db, `INSERT INTO mcp_oauth_connections (user_id, client_id, client_name, first_connected_at, last_used_at) SELECT $1, c, c, 1, 1 FROM unnest(ARRAY['a', 'b', 'c', 'd']) c`, user)
+	testdb.Exec(t, db, "UPDATE users SET google_id = $1 || '-google' WHERE id = $1", user)
+	// 1 和 2 啟用中，3 早就停用。投遞分別是還沒送、等待重試、已送達，以及停用前留下來的。
+	testdb.Exec(t, db, `INSERT INTO webhook_subscriptions (id, user_id, url, secret_encrypted, secret_prefix, events, active, created_at, updated_at)
+		SELECT $1 || n, $1, 'https://hook.example/' || n, 'x', 'x', 'transaction.created', a, 1, 1 FROM (VALUES ('1', 1), ('2', 1), ('3', 0)) v(n, a)`, user)
+	testdb.Exec(t, db, `INSERT INTO webhook_deliveries (id, subscription_id, user_id, event_type, payload, status, attempts, last_status_code, created_at, updated_at, next_retry_at)
+		SELECT $1 || n, $1 || h, $1, 'transaction.created', '{}', s, 0, 0, 1, 1, r FROM (VALUES
+		('1', '1', 'pending', 0), ('2', '2', 'pending', $2::bigint + 30000), ('3', '1', 'success', 0), ('4', '3', 'pending', 0)) v(n, h, s, r)`, user, now)
+	testdb.Exec(t, db, `INSERT INTO web_push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, updated_at, disabled_at)
+		SELECT $1 || n, $1, 'https://fcm.googleapis.com/' || $1 || n, 'x', 'x', 1, 1, d FROM (VALUES ('1', 0), ('2', 7)) v(n, d)`, user)
 }
 
 // 復原成功時，API Token 和 AI 工具連線一併撤銷，筆數只算原本有效的。別人的，包括同一本共用帳本的成員，都不受影響。
@@ -81,19 +95,32 @@ func TestRecoveryRevokesGrants(t *testing.T) {
 
 	recovery = f.beginRecovery(t, "u1@example.test", codes[1])
 	w := f.do(t, "POST", completePath, recovery, f.completeBody(t, recovery, newDevice(t)))
-	if out := decode(t, w); out["revokedApiTokens"] != 2.0 || out["revokedAiConnections"] != 3.0 || out["removedPasskeys"] != 0.0 {
+	out := decode(t, w)
+	if out["revokedApiTokens"] != 2.0 || out["revokedAiConnections"] != 3.0 || out["removedPasskeys"] != 0.0 ||
+		out["unlinkedGoogle"] != true || out["disabledWebhooks"] != 2.0 || out["removedPushSubscriptions"] != 2.0 {
 		t.Errorf("得到 %s", w.Body)
 	}
+	if user := out["user"].(fields); user["googleLinked"] != false {
+		t.Errorf("回應的使用者仍顯示連結 Google：%v", user)
+	}
 	want := fmt.Sprintf("apiu11:%[1]d,apiu12:%[1]d,apiu13:0,apiu14:7 mcpu11:%[1]d,mcpu12:0,mcpu13:7 "+
-		"oauthu11:%[1]d,oauthu12:%[1]d,oauthu13:%[1]d,oauthu14:%[1]d,oauthu15:7,oauthu16:0 codeu11:%[1]d,codeu12:7", now)
+		"oauthu11:%[1]d,oauthu12:%[1]d,oauthu13:%[1]d,oauthu14:%[1]d,oauthu15:7,oauthu16:0 codeu11:%[1]d,codeu12:7 "+
+		"hooku11:0,hooku12:0,hooku13:0 sendu11:failed:0,sendu12:failed:0,sendu13:success:0,sendu14:failed:0", now)
 	if got := grantsOf(t, f.db, "u1"); got != want {
 		t.Errorf("撤銷後是\n%s\n應為\n%s", got, want)
 	}
 	if got := grantsOf(t, f.db, "u2"); got != others {
 		t.Errorf("動到別人的憑證：\n%s\n%s", others, got)
 	}
-	if got := actions(t, f.db); !strings.Contains(got, `recovery_complete:success:{"removed_passkey_count":0,"revoked_ai_connection_count":3,"revoked_api_token_count":2}`) {
+	if got := actions(t, f.db); !strings.Contains(got, `recovery_complete:success:{"disabled_webhook_count":2,"removed_passkey_count":0,"removed_push_subscription_count":2,"revoked_ai_connection_count":3,"revoked_api_token_count":2,"unlinked_google":true}`) {
 		t.Errorf("稽核 %s", got)
+	}
+
+	// 再復原一次時已經沒有東西可以處理。
+	recovery = f.beginRecovery(t, "u1@example.test", f.codes(t, f.session(t, "u1"))[0])
+	w = f.do(t, "POST", completePath, recovery, f.completeBody(t, recovery, newDevice(t)))
+	if out := decode(t, w); out["revokedApiTokens"] != 0.0 || out["unlinkedGoogle"] != false || out["disabledWebhooks"] != 0.0 || out["removedPushSubscriptions"] != 0.0 {
+		t.Errorf("第二次得到 %s", w.Body)
 	}
 }
 
@@ -154,7 +181,7 @@ type issuer struct {
 	path string
 	// prepare 在復原開始前準備第 i 個請求。
 	prepare func(t *testing.T, f *fixture, cookie, client string, i int) *http.Request
-	// 成功與被擋下的狀態碼。
+	// 成功與被擋下的狀態碼。Webhook 有數量上限，復原前送出的可能有一部分回 400。
 	ok, denied int
 	// live 是復原後不該存在的資料，keep 是復原本身留下的筆數。
 	live string
@@ -186,10 +213,46 @@ var issuers = map[string]issuer{
 		ticket := decode(t, f.do(t, "POST", ticketPath+"?deviceNonce=d", cookie, nil))["ticket"]
 		return newRequest(t.Context(), "POST", ticketPath+"/exchange", "", fields{"ticket": ticket, "deviceNonce": "d"})
 	}, 200, 401, "login_sessions WHERE revoked_at = 0", 1},
+	"新增 Webhook": jsonIssuer(hooksPath, 201, "webhook_subscriptions WHERE active = 1", 0, fields{"url": "https://hook.example/a", "events": []string{"transaction.created"}}),
+	"重新啟用 Webhook": {hooksPath, func(t *testing.T, f *fixture, cookie, _ string, i int) *http.Request {
+		return newRequest(t.Context(), "PATCH", hooksPath+"/"+f.disabledHook(t, i), cookie, fields{"active": true})
+	}, 200, 401, "webhook_subscriptions WHERE active = 1", 0},
+	"用 API Token 新增 Webhook": {hooksPath, func(t *testing.T, f *fixture, _, _ string, i int) *http.Request {
+		return f.withToken(t, newRequest(t.Context(), "POST", "/api/v1/webhooks", "", fields{"url": "https://hook.example/a", "events": []string{"transaction.created"}}), i)
+	}, 201, 401, "webhook_subscriptions WHERE active = 1", 0},
+	"用 API Token 啟用 Webhook": {hooksPath, func(t *testing.T, f *fixture, _, _ string, i int) *http.Request {
+		return f.withToken(t, newRequest(t.Context(), "PATCH", "/api/v1/webhooks/"+f.disabledHook(t, i), "", fields{"active": true}), i)
+	}, 200, 401, "webhook_subscriptions WHERE active = 1", 0},
+	"登記推播": {"/api/push/subscriptions", func(t *testing.T, _ *fixture, cookie, _ string, i int) *http.Request {
+		return newRequest(t.Context(), "POST", "/api/push/subscriptions", cookie, fields{
+			"endpoint": fmt.Sprint("https://fcm.googleapis.com/fcm/send/", i), "keys": fields{"p256dh": strings.Repeat("A", 87), "auth": strings.Repeat("B", 22)}})
+	}, 200, 401, "web_push_subscriptions", 0},
+	"連結 Google": jsonIssuer("/api/account/link-google", 200, "users WHERE google_id <> ''", 0, fields{"credential": "local"}),
 	"登記 Passkey": {registerPath, func(t *testing.T, f *fixture, cookie, _ string, _ int) *http.Request {
 		key, value := f.challenge(t, accountChallengePath, cookie)
 		return newRequest(t.Context(), "POST", registerPath, cookie, fields{"challengeKey": key, "registration": newDevice(t).registration(value, site)})
 	}, 200, 401, "passkey_credentials", 1},
+}
+
+const hooksPath = "/api/user/webhooks"
+
+// disabledHook 新增一個停用的 Webhook，回傳編號。
+func (f *fixture) disabledHook(t *testing.T, i int) string {
+	t.Helper()
+	id := fmt.Sprint("hook", i)
+	testdb.Exec(t, f.db, `INSERT INTO webhook_subscriptions (id, user_id, url, secret_encrypted, secret_prefix, events, active, created_at, updated_at)
+		VALUES ($1, 'u1', 'https://hook.example/b', 'x', 'x', 'transaction.created', 0, 1, 1)`, id)
+	return id
+}
+
+// withToken 讓請求改用一個新的 API Token。
+func (f *fixture) withToken(t *testing.T, r *http.Request, i int) *http.Request {
+	t.Helper()
+	secret := fmt.Sprint("ap_api_late", i)
+	testdb.Exec(t, f.db, `INSERT INTO api_tokens (id, user_id, name, token_hash, scopes, created_at, expires_at, revoked_at)
+		VALUES ($1, 'u1', 'x', encode(sha256($1::text::bytea), 'hex'), 'webhooks:manage', 1, 0, 0)`, secret)
+	r.Header.Set("Authorization", "Bearer "+secret)
+	return r
 }
 
 // lateAttempt 是一次復原加上 Workers-1 個用舊登入取得憑證的請求。
@@ -261,7 +324,7 @@ func TestRecoveryBeatsLateGrants(t *testing.T) {
 				<-finished
 				got := testdb.Statuses(late)
 				t.Logf("復原 %d，其餘 %v", recovered.Code, got)
-				if recovered.Code != 200 || got[by.ok]+got[by.denied] != len(late) || recoveryFirst && got[by.ok] != 0 || !recoveryFirst && got[by.ok] == 0 {
+				if recovered.Code != 200 || got[by.ok]+got[by.denied]+limited(by, late) != len(late) || recoveryFirst && got[by.ok] != 0 || !recoveryFirst && got[by.ok] == 0 {
 					t.Errorf("復原 %d %s，其餘 %v，例如 %s", recovered.Code, recovered.Body, got, late[0].Body)
 				}
 				if live := count(t, s, by.live); live != by.keep {
@@ -270,6 +333,16 @@ func TestRecoveryBeatsLateGrants(t *testing.T) {
 			})
 		}
 	}
+}
+
+// limited 是因為 Webhook 數量上限而失敗的請求數。
+func limited(by issuer, late []*httptest.ResponseRecorder) (n int) {
+	for _, w := range late {
+		if by.path == hooksPath && strings.Contains(w.Body.String(), "SubscriptionLimitReached") {
+			n++
+		}
+	}
+	return n
 }
 
 // 上一個測試的對照組：通過登入檢查之後不再確認就寫入，復原後會留下有效的權杖。
@@ -303,12 +376,16 @@ func TestGrantWithoutRecheckSurvivesRecovery(t *testing.T) {
 	}
 }
 
-// DeleteUser 是正式的刪除帳號，由 delete_user_test.go 設定。
-var DeleteUser func(ctx context.Context, d *core.Deps, userID string) error
+// DeleteUser 是正式的刪除帳號，RegisterGoogle 是正式的 Google 連結，由 delete_user_test.go 設定。
+var (
+	DeleteUser     func(ctx context.Context, d *core.Deps, userID string) error
+	RegisterGoogle func(rt *httpapi.Router, d *core.Deps)
+)
 
 // 復原、刪除帳號，以及取得憑證的請求同時進行，三邊的上鎖順序不能互相等待，帳號刪除後也不能留下任何憑證。
 func TestRecoveryAndDeletionDoNotDeadlock(t *testing.T) {
-	for _, name := range []string{"API Token", "MCP 憑證", "授權碼", "兌換授權碼", "換發權杖", "App 登入票券"} {
+	for _, name := range []string{"API Token", "MCP 憑證", "授權碼", "兌換授權碼", "換發權杖", "App 登入票券",
+		"新增 Webhook", "重新啟用 Webhook", "用 API Token 新增 Webhook", "登記推播", "連結 Google"} {
 		t.Run(name, func(t *testing.T) {
 			s := testdb.NewSize(t, testdb.Workers+2)
 			a := newLateAttempt(t, s, issuers[name])

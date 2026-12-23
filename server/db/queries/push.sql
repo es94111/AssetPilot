@@ -42,6 +42,9 @@ DELETE FROM web_push_subscriptions WHERE user_id = @user_id AND endpoint = @endp
 -- name: PushRemoveID :execrows
 DELETE FROM web_push_subscriptions WHERE user_id = @user_id AND id = @id;
 
+-- name: PushRemoveAll :execrows
+DELETE FROM web_push_subscriptions WHERE user_id = @user_id;
+
 -- name: PushList :many
 SELECT id, endpoint, user_agent, created_at, last_success_at, failure_count, disabled_at
 FROM web_push_subscriptions WHERE user_id = @user_id ORDER BY created_at DESC;

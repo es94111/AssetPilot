@@ -18,7 +18,9 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
 	"github.com/es94111/AssetPilot/server/internal/passkey"
+	"github.com/es94111/AssetPilot/server/internal/push"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 // 通過復原碼後只會拿到 recoveryToken，不是登入憑證，除了復原流程以外都不能用。
@@ -215,6 +217,7 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 	}
 	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{
 		"removed_passkey_count": done.passkeys, "revoked_api_token_count": done.tokens, "revoked_ai_connection_count": done.connections,
+		"unlinked_google": done.google, "disabled_webhook_count": done.webhooks, "removed_push_subscription_count": done.pushes,
 	})
 	resp, err := s.signedIn(r, done.user, done.session, &done)
 	if err != nil {
@@ -231,11 +234,14 @@ type recovered struct {
 	session auth.Session
 	// 移除的 Passkey、撤銷的 API Token 與 AI 工具連線筆數，只算原本有效的。
 	passkeys, tokens, connections int64
+	google                        bool // 原本有連結 Google
+	webhooks, pushes              int64
 }
 
 var errCodeUsed = errors.New("復原碼已被使用")
 
-// finishRecovery 在同一個交易裡登記新的 Passkey、用掉復原碼，再撤銷原本所有的登入與對外憑證。
+// finishRecovery 在同一個交易裡登記新的 Passkey、用掉復原碼，再撤銷原本所有的登入與對外憑證，
+// 並解除 Google 連結、停用 Webhook、刪除推播訂閱。先前拿到帳號的人可能已經換成自己的 Google 帳號、網址和裝置。
 // 任何一步失敗都全部還原，復原碼可以再試。
 //
 // 一開始就鎖住使用者，發出憑證的端點會用 auth.HoldUser 等這把鎖，不會有新的憑證逃過撤銷。
@@ -279,6 +285,19 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 		return out, err
 	}
 	if out.connections, err = mcpauth.RevokeAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
+	}
+	if id := out.user.GoogleID; id != nil && *id != "" {
+		out.google = true
+		if err := q.LoginUnlinkGoogle(ctx, session.UserID); err != nil {
+			return out, err
+		}
+		out.user.GoogleID = nil // 回應要顯示解除後的狀態
+	}
+	if out.webhooks, err = webhooks.DisableAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
+	}
+	if out.pushes, err = push.RemoveAll(ctx, tx, session.UserID); err != nil {
 		return out, err
 	}
 	return out, s.d.Auth.RevokeAllSessions(ctx, tx, session.UserID)

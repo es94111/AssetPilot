@@ -94,6 +94,11 @@ function deriveStatus(row: ApiTokenRow, now: number): ApiTokenStatus {
   return 'active';
 }
 
+/** 權杖是否還沒撤銷。 */
+export function isApiTokenLive(tokenId: string): boolean {
+  return !!queryOne('SELECT id FROM api_tokens WHERE id = ? AND COALESCE(revoked_at, 0) = 0', [tokenId]);
+}
+
 export function createApiToken(
   userId: string,
   name: string,

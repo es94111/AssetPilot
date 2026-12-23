@@ -1,6 +1,6 @@
 // app/api/user/webhooks/[id]/route.ts — Webhook 訂閱：更新（網址／事件／啟用狀態）與刪除（issue #258）
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '../../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../../lib/apiHelpers';
 import { auditSensitiveAction } from '../../../../../lib/auditHelpers';
 import {
   updateWebhookSubscription,
@@ -15,6 +15,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { url?: unknown; events?: unknown; active?: unknown };
+  const revoked = rejectRevokedLogin(auth);
+  if (revoked) return revoked;
   try {
     const updated = updateWebhookSubscription(auth.userId, id, body || {});
     if (!updated) {

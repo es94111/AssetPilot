@@ -6531,7 +6531,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authRecoveryRegisterHint =>
-      '完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。';
+      '完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。';
 
   @override
   String get authRecoveryDeviceName => '裝置名稱';
@@ -6576,10 +6576,27 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get authRecoveryUnlinkedGoogle =>
+      '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
+
+  @override
+  String authRecoveryDisabledWebhooks(Object webhooks) {
+    return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
+  }
+
+  @override
+  String authRecoveryRemovedPushes(Object pushes) {
+    return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
+  }
+
+  @override
   String get authRecoveryGoHome => '前往首頁';
 
   @override
   String get authRecoveryRecreate => '重新建立';
+
+  @override
+  String get authRecoveryOpenSettings => '前往設定';
 
   @override
   String get settingsAccountRecoveryTitle => '帳號復原碼';
@@ -13991,7 +14008,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authRecoveryRegisterHint =>
-      '完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。';
+      '完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。';
 
   @override
   String get authRecoveryDeviceName => '裝置名稱';
@@ -14036,10 +14053,27 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get authRecoveryUnlinkedGoogle =>
+      '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
+
+  @override
+  String authRecoveryDisabledWebhooks(Object webhooks) {
+    return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
+  }
+
+  @override
+  String authRecoveryRemovedPushes(Object pushes) {
+    return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
+  }
+
+  @override
   String get authRecoveryGoHome => '前往首頁';
 
   @override
   String get authRecoveryRecreate => '重新建立';
+
+  @override
+  String get authRecoveryOpenSettings => '前往設定';
 
   @override
   String get settingsAccountRecoveryTitle => '帳號復原碼';

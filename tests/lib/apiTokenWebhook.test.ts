@@ -35,6 +35,7 @@ if (!DB_URL) {
     enqueueWebhookEvent,
     listWebhookDeliveries,
     attemptWebhookDelivery,
+    disableAllWebhooks,
     runDueWebhookDeliveries,
     serializeWebhookDelivery,
     serializeWebhookSubscription,
@@ -581,6 +582,48 @@ if (!DB_URL) {
       getDB().run('UPDATE webhook_deliveries SET next_retry_at = ? WHERE id = ?', [Date.now() + 60_000, pendingId]);
       assert.equal(await runDueWebhookDeliveries(), 0);
       assert.equal(hitCount, 1);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      harness.restore();
+      cleanupUser(userId);
+    }
+  });
+
+  test('停用後不再投遞，送到一半時停用也不再重試', async () => {
+    const { installWebhookNetHarness, startTestHttpsServer, TEST_HOSTNAME } =
+      await import('../support/webhookNetHarness.ts');
+    let hitCount = 0;
+    const userId = 'test_webhook_' + uid();
+    const harness = installWebhookNetHarness();
+    const { server } = await startTestHttpsServer((_req, res) => {
+      hitCount += 1;
+      if (hitCount === 2) disableAllWebhooks(userId);
+      res.writeHead(503); res.end();
+    });
+    createTestUser(userId);
+    try {
+      const { subscription } = createWebhookSubscription(userId, 'https://example.com/replaced', ['transaction.created']);
+      getDB().run('UPDATE webhook_subscriptions SET url = ? WHERE id = ?', [harness.publicUrl(TEST_HOSTNAME, server, '/hooks'), subscription.id]);
+      const queue = (id: string) => {
+        enqueueWebhookEvent(userId, 'transaction.created', { id });
+        return String(queryOne("SELECT id FROM webhook_deliveries WHERE user_id = ? AND payload LIKE ?", [userId, `%"${id}"%`])?.id);
+      };
+      const read = (id: string) => queryOne('SELECT status, last_error, next_retry_at FROM webhook_deliveries WHERE id = ?', [id]);
+
+      const retrying = queue('tx1');
+      assert.equal(await attemptWebhookDelivery(retrying), 'pending');
+      updateWebhookSubscription(userId, subscription.id, { active: false });
+      assert.equal(await attemptWebhookDelivery(retrying), 'failed');
+      assert.equal(read(retrying)?.last_error, '這個 Webhook 已停用');
+      updateWebhookSubscription(userId, subscription.id, { active: true });
+      assert.equal(await attemptWebhookDelivery(retrying), 'failed');
+      assert.equal(hitCount, 1);
+
+      const sending = queue('tx2');
+      assert.equal(await attemptWebhookDelivery(sending), 'failed');
+      assert.deepEqual({ ...read(sending) }, { status: 'failed', last_error: '帳號復原時已停用這個 Webhook', next_retry_at: 0 });
+      assert.equal(hitCount, 2);
+      assert.equal(getWebhookSubscription(userId, subscription.id)?.active, false);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       harness.restore();

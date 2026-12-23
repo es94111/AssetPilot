@@ -27,6 +27,17 @@ DELETE FROM webhook_deliveries WHERE subscription_id = @subscription_id AND user
 -- name: WebhooksDelete :execrows
 DELETE FROM webhook_subscriptions WHERE id = @id AND user_id = @user_id;
 
+-- name: WebhooksLockAll :exec
+SELECT id FROM webhook_subscriptions WHERE user_id = @user_id ORDER BY id FOR UPDATE;
+
+-- name: WebhooksDisableAll :execrows
+UPDATE webhook_subscriptions SET active = 0, updated_at = @now_ms::bigint WHERE user_id = @user_id AND active = 1;
+
+-- name: WebhooksCancelPending :exec
+-- 清掉 next_retry_at 之後，正在投遞的程式也會因為租約不同而不再排定重試。
+UPDATE webhook_deliveries SET status = 'failed', last_error = @last_error::text, updated_at = @now_ms::bigint, next_retry_at = 0
+ WHERE user_id = @user_id AND status = 'pending';
+
 -- name: WebhooksDeliveries :many
 SELECT id, subscription_id, event_type, status, attempts, last_status_code, last_error, created_at, updated_at, delivered_at
   FROM webhook_deliveries
@@ -35,7 +46,8 @@ SELECT id, subscription_id, event_type, status, attempts, last_status_code, last
 
 -- name: WebhooksActive :many
 -- 刪除訂閱會等這個交易結束，才不會留下沒有訂閱的待投遞紀錄。
-SELECT id, events FROM webhook_subscriptions WHERE user_id = @user_id AND active = 1 FOR KEY SHARE;
+-- 依 id 上鎖，和 WebhooksLockAll 順序相同才不會互相等待。
+SELECT id, events FROM webhook_subscriptions WHERE user_id = @user_id AND active = 1 ORDER BY id FOR KEY SHARE;
 
 -- name: WebhooksSubscribed :one
 SELECT EXISTS (SELECT 1 FROM webhook_subscriptions WHERE user_id = @user_id AND active = 1);
@@ -57,12 +69,14 @@ UPDATE webhook_deliveries SET next_retry_at = @claimed_until::bigint
  WHERE id = @id AND status = 'pending' AND next_retry_at = @seen::bigint;
 
 -- name: WebhooksClaimed :one
-SELECT d.event_type, d.payload, d.attempts, d.subscription_id, s.url, s.secret_encrypted
+SELECT d.event_type, d.payload, d.attempts, d.subscription_id, s.url, s.secret_encrypted, s.active
   FROM webhook_deliveries d LEFT JOIN webhook_subscriptions s ON s.id = d.subscription_id
- WHERE d.id = @id;
+ WHERE d.id = @id AND d.status = 'pending';
 
--- name: WebhooksOrphaned :exec
-UPDATE webhook_deliveries SET status = 'failed', last_error = @last_error::text, updated_at = @now_ms::bigint WHERE id = @id;
+-- name: WebhooksDrop :exec
+-- 訂閱已刪除或停用，不再投遞。
+UPDATE webhook_deliveries SET status = 'failed', last_error = @last_error::text, updated_at = @now_ms::bigint
+ WHERE id = @id AND status = 'pending';
 
 -- name: WebhooksFinish :execrows
 -- 租約已經換人時不寫入，才不會蓋掉另一個程式的結果。

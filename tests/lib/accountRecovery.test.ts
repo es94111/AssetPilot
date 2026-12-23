@@ -105,13 +105,13 @@ if (!process.env.DATABASE_URL) {
     db.run('INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES (?,?,?,?,?)', [id, `${id}@example.test`, 'x', 'x', '2026-12-24']);
     t.after(() => {
       for (const table of ['api_tokens', 'mcp_credentials', 'mcp_oauth_tokens', 'mcp_oauth_authorization_codes', 'mcp_oauth_connections', 'passkey_credentials',
-        'login_sessions', 'account_recovery_codes']) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
+        'webhook_deliveries', 'webhook_subscriptions', 'web_push_subscriptions', 'login_sessions', 'account_recovery_codes']) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
       db.run('DELETE FROM users WHERE id = ?', [id]);
     });
     return id;
   };
 
-  test('復原後撤銷 API Token 與 AI 工具連線，筆數只算原本有效的，別人的不受影響', (t) => {
+  test('復原後撤銷 API Token 與 AI 工具連線、解除 Google、停用 Webhook、刪除推播，筆數只算原本有效的，別人的不受影響', (t) => {
     const db = getDB();
     const now = Date.now();
     const users = [newUser(t), newUser(t)];
@@ -128,6 +128,16 @@ if (!process.env.DATABASE_URL) {
       }
       db.run(`INSERT INTO mcp_oauth_authorization_codes (code_hash, user_id, client_id, client_name, redirect_uri, code_challenge, resource, scope, created_at, expires_at)
         VALUES (?,?,'e','x','r','c','r','mcp:read',1,?)`, [user, user, now + 1e6]);
+      db.run("UPDATE users SET google_id = ? WHERE id = ?", [user + '-google', user]);
+      for (const [n, active] of [['1', 1], ['2', 1], ['3', 0]]) {
+        db.run("INSERT INTO webhook_subscriptions (id, user_id, url, secret_encrypted, events, active, created_at, updated_at) VALUES (?,?,'https://hook.example/x','x','transaction.created',?,1,1)", [user + n, user, active]);
+      }
+      for (const [n, hook, status, retry] of [['1', '1', 'pending', 0], ['2', '2', 'pending', now + 30_000], ['3', '1', 'success', 0], ['4', '3', 'pending', 0]]) {
+        db.run("INSERT INTO webhook_deliveries (id, subscription_id, user_id, event_type, payload, status, created_at, updated_at, next_retry_at) VALUES (?,?,?,'transaction.created','{}',?,1,1,?)", [user + n, user + hook, user, status, retry]);
+      }
+      for (const [n, disabled] of [['1', 0], ['2', 7]]) {
+        db.run("INSERT INTO web_push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, updated_at, disabled_at) VALUES (?,?,?,'x','x',1,1,?)", [user + n, user, 'https://fcm.googleapis.com/' + user + n, disabled]);
+      }
       db.run("INSERT INTO mcp_oauth_connections (user_id, client_id, client_name, first_connected_at, last_used_at) VALUES (?,'a','x',1,1)", [user]);
     }
     const state = (user: string) => queryOne(`SELECT
@@ -135,13 +145,17 @@ if (!process.env.DATABASE_URL) {
       (SELECT COUNT(*) FROM mcp_credentials WHERE user_id = ? AND revoked_at > 7) AS credentials,
       (SELECT COUNT(*) FROM mcp_oauth_tokens WHERE user_id = ? AND revoked_at > 7) AS oauth,
       (SELECT COUNT(*) FROM mcp_oauth_authorization_codes WHERE user_id = ? AND consumed_at = 0) AS codes,
-      (SELECT COUNT(*) FROM mcp_oauth_connections WHERE user_id = ?) AS connections`, Array(5).fill(user));
+      (SELECT COUNT(*) FROM mcp_oauth_connections WHERE user_id = ?) AS connections,
+      (SELECT COUNT(*) FROM users WHERE id = ? AND google_id <> '') AS google,
+      (SELECT COUNT(*) FROM webhook_subscriptions WHERE user_id = ? AND active = 1) AS webhooks,
+      (SELECT COUNT(*) FROM webhook_deliveries WHERE user_id = ? AND (status = 'pending' OR next_retry_at > 0)) AS waiting,
+      (SELECT COUNT(*) FROM web_push_subscriptions WHERE user_id = ?) AS pushes`, Array(9).fill(user));
     const numbers = (row: ReturnType<typeof state>) => Object.values(row || {}).map(Number);
 
-    assert.deepEqual(mod.revokeExternalAccess(users[0]), { apiTokens: 2, aiConnections: 3 });
-    assert.deepEqual(numbers(state(users[0])), [2, 1, 3, 0, 0]);
-    assert.deepEqual(numbers(state(users[1])), [0, 0, 0, 1, 1]);
-    assert.deepEqual(mod.revokeExternalAccess(users[0]), { apiTokens: 0, aiConnections: 0 });
+    assert.deepEqual(mod.revokeExternalAccess(users[0]), { apiTokens: 2, aiConnections: 3, google: true, webhooks: 2, pushes: 2 });
+    assert.deepEqual(numbers(state(users[0])), [2, 1, 3, 0, 0, 0, 0, 0, 0]);
+    assert.deepEqual(numbers(state(users[1])), [0, 0, 0, 1, 1, 1, 2, 3, 2]);
+    assert.deepEqual(mod.revokeExternalAccess(users[0]), { apiTokens: 0, aiConnections: 0, google: false, webhooks: 0, pushes: 0 });
   });
 
   // 請求送到一半時帳號剛好復原：登入檢查已經通過，內容還沒讀完。
@@ -179,6 +193,48 @@ if (!process.env.DATABASE_URL) {
       assert.equal(saved(), 0, path);
       assert.ok((await send(false)).ok, `${path} 平常可以使用`);
       assert.ok(saved() > 0, path);
+    }
+  });
+
+  test('讀取內容期間登入或 API Token 被撤銷時，不能新增或啟用 Webhook，也不能登記推播', async (t) => {
+    const user = newUser(t);
+    const db = getDB();
+    process.env.API_TOKEN_ENCRYPTION_KEY = 'ab'.repeat(32);
+    db.run("INSERT INTO webhook_subscriptions (id, user_id, url, secret_encrypted, events, active, created_at, updated_at) VALUES (?,?,'https://hook.example/x','x','transaction.created',0,1,1)", [user, user]);
+    const hook = { url: 'https://example.com/x', events: ['transaction.created'] };
+    const push = { endpoint: 'https://fcm.googleapis.com/fcm/send/' + user, keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } };
+    const cases = [
+      ['user/webhooks', 'POST', hook], ['user/webhooks/[id]', 'PATCH', { active: true }], ['push/subscriptions', 'POST', push],
+      ['v1/webhooks', 'POST', hook], ['v1/webhooks/[id]', 'PATCH', { active: true }],
+    ] as const;
+    for (const [path, method, body] of cases) {
+      const handler = (await import(`../../app/api/${path}/route.ts`))[method];
+      const live = () => Number(queryOne(`SELECT (SELECT COUNT(*) FROM webhook_subscriptions WHERE user_id = ? AND active = 1)
+        + (SELECT COUNT(*) FROM web_push_subscriptions WHERE user_id = ?) AS n`, [user, user])?.n);
+      const send = (revoke: boolean) => {
+        const secret = 'ap_api_' + crypto.randomUUID();
+        db.run("INSERT INTO api_tokens (id, user_id, name, token_hash, scopes, created_at, expires_at, revoked_at) VALUES (?,?,'x',?,'webhooks:manage',1,0,0)",
+          [secret, user, crypto.createHash('sha256').update(secret).digest('hex')]);
+        return handler(new NextRequest(`${origin}/api/${path}`, {
+          method, duplex: 'half',
+          headers: { origin, 'content-type': 'application/json',
+            ...(path.startsWith('v1/') ? { authorization: 'Bearer ' + secret } : { cookie: `authToken=${createLoginSession(user, 0, {}).token}` }) },
+          body: new ReadableStream({
+            pull(stream) {
+              if (revoke) {
+                revokeAllLoginSessions(user);
+                mod.revokeExternalAccess(user);
+              }
+              stream.enqueue(new TextEncoder().encode(JSON.stringify(body)));
+              stream.close();
+            },
+          }, { highWaterMark: 0 }),
+        } as ConstructorParameters<typeof NextRequest>[1]), { params: Promise.resolve({ id: user }) });
+      };
+      assert.equal((await send(true)).status, 401, path);
+      assert.equal(live(), 0, path);
+      assert.ok((await send(false)).ok, `${path} 平常可以使用`);
+      assert.equal(live(), 1, path);
     }
   });
 

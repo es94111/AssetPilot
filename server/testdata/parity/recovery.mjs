@@ -5,6 +5,16 @@ const grants = { owner: { tokens: 2, connections: 3 }, viewer: { tokens: 1, conn
 
 export function seedGrants(db) {
   const later = Date.now() + 86400000;
+  // owner 三種都有，viewer 都沒有；已停用的 Webhook 不能算進去。
+  db.run("UPDATE users SET google_id = 'other-person' WHERE id = 'owner'");
+  for (const [id, active] of [['a', 1], ['b', 0]]) {
+    db.run(`INSERT INTO webhook_subscriptions (id,user_id,url,secret_encrypted,secret_prefix,events,active,created_at,updated_at,last_success_at,last_failure_at)
+            VALUES (?,'owner','https://hook.example.test/','local','local','transaction.created',?,1,1,0,0)`, ['hook-' + id, active]);
+    db.run(`INSERT INTO webhook_deliveries (id,subscription_id,user_id,event_type,payload,status,attempts,last_status_code,last_error,response_body,created_at,updated_at,next_retry_at,delivered_at)
+            VALUES (?,?,'owner','transaction.created','{}','pending',1,503,'','',1,1,?,0)`, ['delivery-' + id, 'hook-' + id, later]);
+  }
+  db.run(`INSERT INTO web_push_subscriptions (id,user_id,endpoint,p256dh,auth,user_agent,created_at,updated_at,last_success_at,failure_count,disabled_at)
+          VALUES ('recovery-push','owner','https://fcm.googleapis.com/fcm/send/recovery','unused','unused','local',1,1,0,0,0)`);
   for (const [role, { tokens, connections }] of Object.entries(grants)) {
     const token = (id, expires, revoked) => db.run(
       `INSERT INTO api_tokens (id,user_id,name,token_hash,created_at,expires_at,revoked_at) VALUES (?,?,'復原測試',?,1,?,?)`,
@@ -31,6 +41,13 @@ export function seedGrants(db) {
 }
 
 export async function verifyRecovery(db) {
+  const left = await db.query(`SELECT
+    (SELECT count(*) FROM users WHERE id IN ('owner','viewer') AND google_id <> '') AS google,
+    (SELECT count(*) FROM webhook_subscriptions) AS webhooks,
+    (SELECT count(*) FROM webhook_subscriptions WHERE active = 1) AS active,
+    (SELECT count(*) FROM webhook_deliveries WHERE status = 'failed' AND next_retry_at = 0) AS cancelled,
+    (SELECT count(*) FROM web_push_subscriptions) AS pushes`);
+  assert.deepEqual(left.rows, [{ google: '0', webhooks: '2', active: '0', cancelled: '2', pushes: '0' }]);
   for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {
     const result = await db.query(`SELECT
       (SELECT count(*) FROM account_recovery_sessions WHERE user_id=$1 AND consumed_at > 0) AS consumed,
@@ -87,6 +104,8 @@ export function recovery(cases, group) {
       method: 'POST', path: '/api/auth/recovery/complete', expectStatus: valid ? 200 : kind === 'anonymous' ? 401 : 400,
       ...(valid ? { passkey: role, save: { [role + 'Login']: '/currentLogin/id' },
         expect: { '/user/id': role, '/currentLogin/loginMethod': 'passkey', '/removedPasskeys': 0,
-          '/revokedApiTokens': grants[role].tokens, '/revokedAiConnections': grants[role].connections } } : { body: {} }) });
+          '/revokedApiTokens': grants[role].tokens, '/revokedAiConnections': grants[role].connections,
+          '/unlinkedGoogle': role === 'owner', '/disabledWebhooks': role === 'owner' ? 1 : 0, '/removedPushSubscriptions': role === 'owner' ? 1 : 0,
+          '/user/googleLinked': false } } : { body: {} }) });
   }
 }

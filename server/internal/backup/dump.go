@@ -27,7 +27,7 @@ func (s *Service) CreateSQL(ctx context.Context, w io.Writer, o SQLOptions) (tab
 func dump(ctx context.Context, tx pgx.Tx, w io.Writer, now time.Time, o SQLOptions) ([]string, error) {
 	// 一張表用一個查詢讀完，時間比平常的查詢長得多。
 	// 強制套用資料列安全性時，查詢會默默少掉看不到的列。關掉之後改成直接失敗，和 pg_dump 相同。
-	for _, setting := range []string{"statement_timeout = 0", "row_security = off"} {
+	for _, setting := range []string{"statement_timeout = 0", "row_security = off", "search_path = public, pg_temp"} {
 		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
 			return nil, err
 		}
@@ -259,7 +259,7 @@ func (t *table) writeRows(ctx context.Context, tx pgx.Tx, w *bufio.Writer, trans
 	columns := idents(names)
 	prefix := "INSERT INTO " + ident(t.name) + " (" + columns + ") VALUES ("
 	// 簡易查詢協定的結果都是文字，而且逐列從連線讀取，不會先收完整張表。
-	rows, err := tx.Query(ctx, "SELECT "+columns+" FROM "+ident(t.name), pgx.QueryExecModeSimpleProtocol)
+	rows, err := tx.Query(ctx, "SELECT "+columns+" FROM public."+ident(t.name), pgx.QueryExecModeSimpleProtocol)
 	if err != nil {
 		return err
 	}

@@ -21,8 +21,9 @@ const (
 )
 
 type token struct {
-	kind tokenKind
-	text []byte
+	kind  tokenKind
+	text  []byte
+	start int // 在陳述式裡的位置
 }
 
 // is 比對符號，或不分大小寫比對關鍵字。
@@ -72,7 +73,7 @@ func (l *lexer) next() (token, error) {
 		return token{}, nil
 	}
 	start, c := l.pos, l.b[l.pos]
-	take := func(kind tokenKind) (token, error) { return token{kind, l.b[start:l.pos]}, nil }
+	take := func(kind tokenKind) (token, error) { return token{kind, l.b[start:l.pos], start}, nil }
 	switch {
 	case c == '\'' || c == '"':
 		for l.pos++; ; l.pos++ {
@@ -143,9 +144,17 @@ func (l *lexer) number() {
 
 // parser 在 lexer 上多看一個詞。
 type parser struct {
-	lex  lexer
-	peek token
-	err  error
+	lex   lexer
+	peek  token
+	err   error
+	names []unqualified
+}
+
+// unqualified 是沒有寫 schema 的名稱。執行時要補上，否則 PostgreSQL 會先找 pg_catalog，
+// 寫入 "pg_proc" 就會寫進系統目錄。opclass 是索引運算子類別的名稱，資料表是空字串。
+type unqualified struct {
+	at      int
+	opclass string
 }
 
 func newParser(statement []byte) *parser {
@@ -210,8 +219,25 @@ func (p *parser) name() string {
 	return p.advance().name()
 }
 
-// names 讀「(名稱, 名稱)」。
-func (p *parser) names(one func() string) (names []string) {
+// table 讀一個有雙引號、沒有寫 schema 的資料表名稱。
+//
+// pg_ 開頭的是系統目錄，assetpilot_migration_ 開頭的是這個資料庫自己的版本紀錄，備份都不能碰。
+func (p *parser) table() string {
+	at := p.peek.start
+	name := p.quoted()
+	if !backupTable(name) {
+		p.fail()
+	}
+	p.names = append(p.names, unqualified{at: at})
+	return name
+}
+
+func backupTable(name string) bool {
+	return name != "" && !strings.HasPrefix(name, "pg_") && !strings.HasPrefix(name, "assetpilot_migration_")
+}
+
+// list 讀「(名稱, 名稱)」。
+func (p *parser) list(one func() string) (names []string) {
 	p.expect("(")
 	for p.err == nil {
 		names = append(names, one())
@@ -232,14 +258,15 @@ func (p *parser) done() error {
 }
 
 // parseInsert 只接受匯出程式寫出的一列資料：值只能是 NULL、TRUE、FALSE、數字或一般字串。
-// 回傳那一列的左括號在哪裡，前面是資料表與欄位名稱。
-func parseInsert(statement []byte) (row int, err error) {
-	p := newParser(statement)
+// 只能寫入這份備份自己建立的資料表。
+func (s *schemaRules) insert(p *parser, st *statement) {
 	p.expect("INSERT", "INTO")
-	p.quoted()
-	columns := len(p.names(p.quoted))
+	if s.columns[p.table()] == nil {
+		p.fail()
+	}
+	columns := len(p.list(p.quoted))
 	p.expect("VALUES")
-	row = p.lex.pos - len(p.peek.text)
+	st.row = p.peek.start
 	p.expect("(")
 	values := 0
 	for p.err == nil {
@@ -253,7 +280,6 @@ func parseInsert(statement []byte) (row int, err error) {
 	if columns != values {
 		p.fail()
 	}
-	return row, p.done()
 }
 
 func (p *parser) value() {

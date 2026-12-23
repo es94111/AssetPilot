@@ -126,10 +126,12 @@ func router(s *Service) http.Handler {
 	return rt
 }
 
-// contents 讀出每張表的筆數與內容摘要。
-func contents(t testing.TB, s *store.Store) map[string]string {
+// contents 讀出 public 每張表的筆數與內容摘要。
+func contents(t testing.TB, s *store.Store) map[string]string { return contentsOf(t, s, "public") }
+
+func contentsOf(t testing.TB, s *store.Store, schema string) map[string]string {
 	t.Helper()
-	rows, err := s.Pool.Query(t.Context(), "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'")
+	rows, err := s.Pool.Query(t.Context(), "SELECT tablename::text FROM pg_tables WHERE schemaname = $1", schema)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +141,7 @@ func contents(t testing.TB, s *store.Store) map[string]string {
 	}
 	out := map[string]string{}
 	for _, name := range tables {
-		out[name] = testdb.One[string](t, s, `SELECT count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM `+ident(name)+" x")
+		out[name] = testdb.One[string](t, s, `SELECT count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM `+ident(schema)+"."+ident(name)+" x")
 	}
 	return out
 }

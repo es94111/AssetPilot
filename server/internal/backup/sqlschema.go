@@ -23,16 +23,19 @@ var (
 	expressionWords = words(`and or not is null true false any all array in like ilike collate case when then else end at time zone
 		current_timestamp current_date current_time localtimestamp unknown isnull notnull`)
 	safeOperators = words(`= <> != < > <= >= + - * / % || ~ ~* !~ !~* ~~ !~~ ~~* !~~* @> <@ && -> ->> #> #>> ? ?| ?& & | # ^`)
-	safeTypes     = words(`bigint integer smallint int2 int4 int8 numeric decimal real float4 float8 boolean bool text varchar char bpchar name
-		uuid json jsonb bytea date timestamptz timetz interval inet cidr macaddr tsvector xml money bit varbit oid
+	// 輸入時只解析文字的型別。regclass 會查詢名稱，aclitem 會查詢角色，xml 會處理外部實體，都不在內。
+	safeTypes = words(`bigint integer smallint int2 int4 int8 numeric decimal real float4 float8 boolean bool text varchar char bpchar name
+		uuid json jsonb bytea date timestamptz timetz interval inet cidr macaddr tsvector money bit varbit oid
 		int4range int8range numrange tsrange tstzrange daterange point`)
 	indexMethods = words("btree hash gin gist brin spgist")
 )
 
-// schemaRules 檢查結構定義，並記住這份備份建立了哪些資料表和欄位。
+// schemaRules 檢查陳述式，並記住這份備份建立了哪些資料表和欄位。
 type schemaRules struct {
 	created []string
 	columns map[string]map[string]bool
+	// needed 是刪除過或外部鍵指向的資料表。結束時都要由這份備份建立，不能動到備份以外的資料表。
+	needed map[string]bool
 }
 
 // kind 是陳述式的種類。
@@ -45,36 +48,80 @@ const (
 	kindOther
 )
 
-func (s *schemaRules) check(statement []byte) (kind, error) {
-	p := newParser(statement)
-	result := kindOther
+// statement 是檢查過的一句。
+type statement struct {
+	kind  kind
+	text  []byte
+	names []unqualified
+	row   int // 資料列的左括號在哪裡，只有 kindInsert 才有
+}
+
+// qualified 補上所有名稱的 schema。運算子類別可能來自裝在 public 的擴充功能，publicOps 是它們的名稱。
+func (st statement) qualified(publicOps map[string]bool) []byte {
+	out, last := make([]byte, 0, len(st.text)+len(st.names)*len("public.")), 0
+	for _, n := range st.names {
+		if n.opclass != "" && !publicOps[n.opclass] {
+			continue
+		}
+		out = append(append(out, st.text[last:n.at]...), "public."...)
+		last = n.at
+	}
+	return append(out, st.text[last:]...)
+}
+
+func (s *schemaRules) check(text []byte) (statement, error) {
+	p, st := newParser(text), statement{kind: kindOther, text: text}
 	switch {
+	case p.peek.is("INSERT"):
+		st.kind = kindInsert
+		s.insert(p, &st)
 	case p.accept("DROP", "TABLE", "IF", "EXISTS"):
-		p.quoted()
+		s.need(p.table())
 		p.expect("CASCADE")
 	case p.accept("ALTER", "TABLE"):
-		table := p.quoted()
+		columns := s.columns[p.table()]
+		if columns == nil {
+			p.fail()
+		}
 		p.expect("ADD", "CONSTRAINT")
 		p.quoted()
 		if p.peek.is("FOREIGN") {
-			result = kindForeignKey
+			st.kind = kindForeignKey
 		}
-		p.constraint(s.columns[table])
+		s.constraint(p, columns)
 	case p.accept("CREATE"):
 		if !p.accept("TABLE") {
 			p.accept("UNIQUE")
 			p.index(s.columns)
 			break
 		}
-		result = kindTable
-		table := p.quoted()
-		if columns := p.table(); p.done() == nil {
+		st.kind = kindTable
+		table := p.table()
+		if columns := p.columns(); p.done() == nil {
 			s.add(table, columns)
 		}
 	default:
 		p.fail()
 	}
-	return result, p.done()
+	st.names = p.names
+	return st, p.done()
+}
+
+func (s *schemaRules) need(table string) {
+	if s.needed == nil {
+		s.needed = map[string]bool{}
+	}
+	s.needed[table] = true
+}
+
+// outside 回答有沒有用到這份備份沒有建立的資料表。
+func (s *schemaRules) outside() bool {
+	for table := range s.needed {
+		if s.columns[table] == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *schemaRules) add(table string, columns map[string]bool) {
@@ -87,13 +134,13 @@ func (s *schemaRules) add(table string, columns map[string]bool) {
 	s.columns[table] = columns
 }
 
-// table 讀 CREATE TABLE 的欄位與主鍵。
-func (p *parser) table() map[string]bool {
+// columns 讀 CREATE TABLE 的欄位與主鍵。
+func (p *parser) columns() map[string]bool {
 	columns := map[string]bool{}
 	p.expect("(")
 	for p.err == nil {
 		if p.accept("PRIMARY", "KEY") {
-			p.names(p.quoted)
+			p.list(p.quoted)
 		} else {
 			columns[p.quoted()] = true
 			p.typeName()
@@ -146,22 +193,22 @@ func (p *parser) typeName() {
 }
 
 // constraint 讀 ADD CONSTRAINT 名稱後面的定義，格式和 pg_get_constraintdef 相同。
-func (p *parser) constraint(columns map[string]bool) {
+func (s *schemaRules) constraint(p *parser, columns map[string]bool) {
 	switch {
 	case p.accept("CHECK"):
 		p.parenthesized(columns)
 		p.accept("NO", "INHERIT")
 	case p.accept("UNIQUE"):
 		p.accept("NULLS", "NOT", "DISTINCT")
-		p.names(p.name)
+		p.list(p.name)
 		if p.accept("INCLUDE") {
-			p.names(p.name)
+			p.list(p.name)
 		}
 	case p.accept("FOREIGN", "KEY"):
-		p.names(p.name)
+		p.list(p.name)
 		p.expect("REFERENCES")
-		p.relation()
-		p.names(p.name)
+		s.need(p.relation())
+		p.list(p.name)
 		p.accept("MATCH", "FULL")
 		for p.accept("ON") {
 			if !p.accept("UPDATE") {
@@ -174,7 +221,7 @@ func (p *parser) constraint(columns map[string]bool) {
 					p.expect("DEFAULT")
 				}
 				if p.peek.is("(") {
-					p.names(p.name)
+					p.list(p.name)
 				}
 			default:
 				p.fail()
@@ -193,12 +240,18 @@ func (p *parser) constraint(columns map[string]bool) {
 
 // relation 讀 public 裡的資料表名稱。
 func (p *parser) relation() string {
+	at := p.peek.start
 	name := p.name()
 	if p.accept(".") {
 		if name != "public" {
 			p.fail()
 		}
 		name = p.name()
+	} else {
+		p.names = append(p.names, unqualified{at: at})
+	}
+	if !backupTable(name) {
+		p.fail()
 	}
 	return name
 }
@@ -209,6 +262,9 @@ func (p *parser) index(tables map[string]map[string]bool) {
 	p.name()
 	p.expect("ON")
 	columns := tables[p.relation()]
+	if columns == nil {
+		p.fail()
+	}
 	p.expect("USING")
 	if !indexMethods[p.name()] {
 		p.fail()
@@ -222,7 +278,7 @@ func (p *parser) index(tables map[string]map[string]bool) {
 	}
 	p.expect(")")
 	if p.accept("INCLUDE") {
-		p.names(p.name)
+		p.list(p.name)
 	}
 	p.accept("NULLS", "NOT", "DISTINCT")
 	if p.accept("WITH", "(") { // 例如 fillfactor='70'
@@ -262,6 +318,7 @@ func (p *parser) indexColumn(columns map[string]bool) {
 		p.collation()
 	}
 	if p.peek.kind == tokenWord && strings.HasSuffix(p.peek.name(), "_ops") {
+		p.names = append(p.names, unqualified{p.peek.start, p.peek.name()})
 		p.advance()
 	}
 	if !p.accept("DESC") {
@@ -272,8 +329,12 @@ func (p *parser) indexColumn(columns map[string]bool) {
 	}
 }
 
+// collation 讀定序名稱，只能是系統內建的。
 func (p *parser) collation() {
-	if p.name(); p.accept(".") {
+	if first := p.name(); p.accept(".") {
+		if first != "pg_catalog" {
+			p.fail()
+		}
 		p.name()
 	}
 }

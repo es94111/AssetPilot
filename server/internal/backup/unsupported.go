@@ -27,6 +27,7 @@ func findUnsupported(ctx context.Context, tx pgx.Tx) (reasons map[string][]strin
 		  AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'))
 		SELECT relname::text, '分割的資料表' FROM t WHERE relkind = 'p' OR relispartition
 		UNION SELECT relname::text, '外部資料表' FROM t WHERE relkind = 'f'
+		UNION SELECT relname::text, '名稱以 pg_ 開頭' FROM t WHERE starts_with(relname, 'pg_')
 		UNION SELECT relname::text, '繼承' FROM t WHERE relkind = 'r' AND NOT relispartition AND EXISTS (SELECT 1 FROM pg_inherits i WHERE t.oid IN (i.inhrelid, i.inhparent))
 		UNION SELECT relname::text, '沒有欄位' FROM t WHERE NOT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = t.oid AND a.attnum > 0 AND NOT a.attisdropped)
 		UNION SELECT relname::text, '規則' FROM t WHERE EXISTS (SELECT 1 FROM pg_rewrite r WHERE r.ev_class = t.oid)

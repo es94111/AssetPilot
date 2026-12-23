@@ -333,6 +333,7 @@ func TestLostCommitReplaysSnapshot(t *testing.T) {
 	sql := backupHeader + `
 BEGIN;
 DROP TABLE IF EXISTS "fixture" CASCADE;
+CREATE TABLE "fixture" ("note" text);
 CREATE TABLE "introduced" ("note" TEXT NOT NULL);
 COMMIT;`
 	cut.armed.Store(true)

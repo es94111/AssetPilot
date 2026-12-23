@@ -126,8 +126,8 @@ type grammar struct {
 	count        int
 	begun, ended bool
 	schemaRules
-	// body 收到交易裡的每一句，nil 代表只檢查。row 是資料列的左括號在哪裡，其他種類是 0。
-	body func(kind kind, statement []byte, row int) error
+	// body 收到交易裡的每一句，內容只在這次呼叫內有效。nil 代表只檢查。
+	body func(statement) error
 }
 
 func (g *grammar) statement(raw []byte) error {
@@ -151,24 +151,24 @@ func (g *grammar) statement(raw []byte) error {
 		g.ended = true
 		return nil
 	}
-	kind, row, err := kindInsert, 0, error(nil)
-	if first := newParser(stmt[:min(len(stmt), 7)]); first.peek.is("INSERT") {
-		row, err = parseInsert(stmt)
-	} else {
-		kind, err = g.check(stmt)
-	}
+	st, err := g.check(stmt)
 	if err != nil {
-		return &ValidationError{"備份檔包含不符合預期格式的 SQL 陳述式，已拒絕還原"}
+		return errUnexpected
 	}
 	if g.body != nil {
-		return g.body(kind, stmt, row)
+		return g.body(st)
 	}
 	return nil
 }
 
+var errUnexpected = &ValidationError{"備份檔包含不符合預期格式的 SQL 陳述式，已拒絕還原"}
+
 func (g *grammar) finish() error {
 	if !g.begun || !g.ended {
 		return &ValidationError{"備份檔缺少完整的 SQL 交易"}
+	}
+	if g.outside() {
+		return errUnexpected
 	}
 	return nil
 }
@@ -180,7 +180,7 @@ type checker struct {
 	bytes int64
 }
 
-func newChecker(body func(kind, []byte, int) error) *checker {
+func newChecker(body func(statement) error) *checker {
 	c := &checker{grammar: grammar{body: body}}
 	c.scan.emit = c.statement
 	return c

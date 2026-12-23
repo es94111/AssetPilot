@@ -111,6 +111,11 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 			return err
 		}
 	}
+	// 執行備份時，沒有寫 schema 的函式、型別與運算子只會找到系統內建的，資料表則逐一補上 public。
+	// 每一段都明確設定：部署者可能改過 search_path，也可能有和登入帳號同名的 schema。
+	if err := searchPath(ctx, tx, "pg_catalog"); err != nil {
+		return undone(err)
+	}
 	access, err := readAccess(ctx, tx)
 	if err != nil {
 		return undone(err)
@@ -122,7 +127,13 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	if err := apply(ctx, tx, src, created, o.DropIntroducedTables); err != nil {
 		return undone(err)
 	}
+	if err := searchPath(ctx, tx, "pg_catalog"); err != nil { // 和讀取政策時相同
+		return undone(err)
+	}
 	if err := restoreAccess(ctx, tx, access); err != nil {
+		return undone(err)
+	}
+	if err := searchPath(ctx, tx, "public"); err != nil {
 		return undone(err)
 	}
 	adopt, err := s.verifyResult(ctx, tx, attached, created)
@@ -206,6 +217,20 @@ func (s *Service) verifyResult(ctx context.Context, tx pgx.Tx, attached []depend
 	return adopt, err
 }
 
+func publicTables(names []string) string {
+	list := make([]string, len(names))
+	for i, name := range names {
+		list[i] = "public." + ident(name)
+	}
+	return strings.Join(list, ", ")
+}
+
+// searchPath 換掉這個交易的搜尋路徑。pg_temp 放在最後，暫存資料表才不會排在前面。
+func searchPath(ctx context.Context, tx pgx.Tx, schema string) error {
+	_, err := tx.Exec(ctx, "SET LOCAL search_path = "+schema+", pg_temp")
+	return err
+}
+
 func lockTables(ctx context.Context, tx pgx.Tx, wait time.Duration) error {
 	tables, err := backupTables(ctx, tx)
 	if err != nil || len(tables) == 0 {
@@ -214,7 +239,7 @@ func lockTables(ctx context.Context, tx pgx.Tx, wait time.Duration) error {
 	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL lock_timeout = %d", wait.Milliseconds())); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, "LOCK TABLE "+idents(tables)+" IN ACCESS EXCLUSIVE MODE"); err != nil {
+	if _, err := tx.Exec(ctx, "LOCK TABLE "+publicTables(tables)+" IN ACCESS EXCLUSIVE MODE"); err != nil {
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) {
 			switch pg.Code {
@@ -296,6 +321,9 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 	if err := run(ctx, tx, src); err != nil {
 		return err
 	}
+	if err := searchPath(ctx, tx, "public"); err != nil {
+		return err
+	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.columns
 		WHERE table_schema = current_schema() AND table_name = 'report_schedules' AND column_name = 'notify_email')`).Scan(&exists); err != nil {
@@ -329,19 +357,22 @@ type statementBatch struct {
 	batch pgconn.Batch
 	size  int
 	rows  []byte // 還沒送出的資料列，已經併成一句
-	head  int    // rows 裡資料表與欄位名稱的長度
+	head  []byte // 備份裡這些資料列共同的開頭，也就是資料表與欄位名稱
+	ops   map[string]bool
 }
 
 // addRow 把同一張表連續的資料列併成一句，減少往返。內容都逐字檢查過，每一列就是一組括號。
-func (b *statementBatch) addRow(ctx context.Context, statement []byte, row int) error {
-	if len(b.rows) > 0 && len(b.rows) < rowBatch && bytes.Equal(b.rows[:b.head], statement[:row]) {
-		b.rows = append(append(b.rows, ",\n"...), statement[row:]...)
+func (b *statementBatch) addRow(ctx context.Context, st statement) error {
+	head, row := st.text[:st.row], st.text[st.row:]
+	if len(b.rows) > 0 && len(b.rows) < rowBatch && bytes.Equal(b.head, head) {
+		b.rows = append(append(b.rows, ",\n"...), row...)
 		return nil
 	}
 	if err := b.endRows(ctx); err != nil {
 		return err
 	}
-	b.rows, b.head = append(b.rows, statement...), row
+	b.head = append(b.head[:0], head...)
+	b.rows = append(append(b.rows, statement{text: head, names: st.names}.qualified(nil)...), row...)
 	return nil
 }
 
@@ -354,16 +385,16 @@ func (b *statementBatch) endRows(ctx context.Context) error {
 	return b.send(ctx, rows)
 }
 
-func (b *statementBatch) add(ctx context.Context, statement []byte) error {
+func (b *statementBatch) add(ctx context.Context, sql []byte) error {
 	if err := b.endRows(ctx); err != nil {
 		return err
 	}
-	return b.send(ctx, statement)
+	return b.send(ctx, sql)
 }
 
-func (b *statementBatch) send(ctx context.Context, statement []byte) error {
-	b.batch.ExecParams(string(statement), nil, nil, nil, nil)
-	if b.size += len(statement); b.size < applyBatch {
+func (b *statementBatch) send(ctx context.Context, sql []byte) error {
+	b.batch.ExecParams(string(sql), nil, nil, nil, nil)
+	if b.size += len(sql); b.size < applyBatch {
 		return nil
 	}
 	return b.exec(ctx)
@@ -391,17 +422,25 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 		return err
 	}
 	defer func() { _ = r.Close() }()
-	batch := &statementBatch{conn: tx.Conn().PgConn()}
+	ops, err := strs(ctx, tx, `SELECT o.opcname::text FROM pg_opclass o WHERE o.opcnamespace = 'public'::regnamespace
+		AND NOT EXISTS (SELECT 1 FROM pg_opclass c WHERE c.opcname = o.opcname AND c.opcnamespace = 'pg_catalog'::regnamespace)`)
+	if err != nil {
+		return err
+	}
+	batch := &statementBatch{conn: tx.Conn().PgConn(), ops: map[string]bool{}}
+	for _, name := range ops {
+		batch.ops[name] = true
+	}
 	var foreignKeys [][]byte
-	check := newChecker(func(k kind, statement []byte, row int) error {
-		switch k {
+	check := newChecker(func(st statement) error {
+		switch st.kind {
 		case kindInsert:
-			return batch.addRow(ctx, statement, row)
+			return batch.addRow(ctx, st)
 		case kindForeignKey:
-			foreignKeys = append(foreignKeys, bytes.Clone(statement))
+			foreignKeys = append(foreignKeys, st.qualified(nil))
 			return nil
 		}
-		return batch.add(ctx, statement)
+		return batch.add(ctx, st.qualified(batch.ops))
 	})
 	if _, err := io.Copy(check, r); err != nil {
 		return err
@@ -409,8 +448,8 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 	if err := check.finish(); err != nil {
 		return err
 	}
-	for _, statement := range foreignKeys {
-		if err := batch.add(ctx, statement); err != nil {
+	for _, sql := range foreignKeys {
+		if err := batch.add(ctx, sql); err != nil {
 			return err
 		}
 	}

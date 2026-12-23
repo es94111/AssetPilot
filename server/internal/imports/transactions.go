@@ -73,6 +73,11 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	if err != nil {
 		return result{}, err
 	}
+	if slices.ContainsFunc(rows, func(t transactionRow) bool { return t.feeOf != "" }) {
+		if err := existing.loadFees(ctx, q, j.ownerID); err != nil {
+			return result{}, err
+		}
+	}
 	rows, skipped := existing.drop(rows)
 	bad.skipped += skipped
 	j.run.Update(0, PhasePairing)
@@ -82,6 +87,9 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	links := newLinker(ctx, q, j.ownerID, rows)
 	warnings, err := links.transfers()
 	if err != nil {
+		return result{}, err
+	}
+	if err := links.fees(); err != nil {
 		return result{}, err
 	}
 	for i := range rows {
@@ -196,6 +204,7 @@ func writeTransactions(ctx context.Context, tx pgx.Tx, j *job, rows []transactio
 			TransferToAccountIds: column(part, func(t transactionRow) string { return t.toAccount }),
 			Tags:                 column(part, func(t transactionRow) string { return t.tags }),
 			Excluded:             column(part, func(t transactionRow) int64 { return t.excluded }),
+			IsFee:                column(part, func(t transactionRow) int64 { return t.isFee }),
 		}); err != nil {
 			return err
 		}

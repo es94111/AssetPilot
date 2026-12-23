@@ -108,6 +108,52 @@ func (q *Queries) ImportsCategoryMaxOrder(ctx context.Context, userID string) (i
 	return column_1, err
 }
 
+const importsFees = `-- name: ImportsFees :many
+SELECT f.date, COALESCE(f.category_id, '')::text AS category_id, f.amount, COALESCE(f.account_id, '')::text AS account_id, COALESCE(f.note, '')::text AS note,
+       COALESCE(m.currency, 'TWD')::text AS currency, COALESCE(NULLIF(m.original_amount, 0), m.amount)::numeric AS original_amount
+FROM transactions f JOIN transactions m ON m.id = f.linked_id AND m.user_id = f.user_id
+WHERE f.user_id = $1 AND f.is_fx_fee = 1 AND f.type = 'expense'
+`
+
+type ImportsFeesRow struct {
+	Date           string
+	CategoryID     string
+	Amount         float64
+	AccountID      string
+	Note           string
+	Currency       string
+	OriginalAmount float64
+}
+
+// 帳本裡的手續費，加上原交易的幣別與原幣金額。
+func (q *Queries) ImportsFees(ctx context.Context, userID string) ([]ImportsFeesRow, error) {
+	rows, err := q.db.Query(ctx, importsFees, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ImportsFeesRow{}
+	for rows.Next() {
+		var i ImportsFeesRow
+		if err := rows.Scan(
+			&i.Date,
+			&i.CategoryID,
+			&i.Amount,
+			&i.AccountID,
+			&i.Note,
+			&i.Currency,
+			&i.OriginalAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const importsInsertAccounts = `-- name: ImportsInsertAccounts :exec
 INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total,
                       linked_bank_id, overseas_fee_rate, note, created_at, updated_at,
@@ -224,7 +270,7 @@ SELECT unnest($1::text[]), $2::text, unnest($3::text[]), unnest($4::text[])::num
        unnest($8::text[])::numeric, unnest($9::text[])::numeric, unnest($10::text[]),
        unnest($11::text[]), unnest($12::text[]), unnest($13::text[]),
        unnest($14::text[]), unnest($15::text[]), unnest($16::text[]),
-       unnest($17::bigint[]), $18::bigint, $18::bigint, '', '', 0, 0, 0, '', '', ''
+       unnest($17::bigint[]), $18::bigint, $18::bigint, '', '', unnest($19::bigint[]), 0, 0, '', '', ''
 `
 
 type ImportsInsertTransactionsParams struct {
@@ -246,6 +292,7 @@ type ImportsInsertTransactionsParams struct {
 	Tags                 []string
 	Excluded             []int64
 	NowMs                int64
+	IsFee                []int64
 }
 
 func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInsertTransactionsParams) error {
@@ -268,6 +315,7 @@ func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInse
 		arg.Tags,
 		arg.Excluded,
 		arg.NowMs,
+		arg.IsFee,
 	)
 	return err
 }
@@ -293,6 +341,56 @@ func (q *Queries) ImportsLink(ctx context.Context, arg ImportsLinkParams) error 
 		arg.LinkedIds,
 	)
 	return err
+}
+
+const importsPurchases = `-- name: ImportsPurchases :many
+SELECT id, date, COALESCE(account_id, '')::text AS account_id, COALESCE(currency, 'TWD')::text AS currency,
+       COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
+FROM transactions
+WHERE user_id = $1 AND date = ANY($2::text[]) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
+ORDER BY created_at, id
+`
+
+type ImportsPurchasesParams struct {
+	UserID string
+	Dates  []string
+}
+
+type ImportsPurchasesRow struct {
+	ID             string
+	Date           string
+	AccountID      string
+	Currency       string
+	OriginalAmount float64
+	FxFee          float64
+}
+
+// 帳本裡還沒有手續費的支出，這次的檔案可能只有它的手續費是新的。
+func (q *Queries) ImportsPurchases(ctx context.Context, arg ImportsPurchasesParams) ([]ImportsPurchasesRow, error) {
+	rows, err := q.db.Query(ctx, importsPurchases, arg.UserID, arg.Dates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ImportsPurchasesRow{}
+	for rows.Next() {
+		var i ImportsPurchasesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Date,
+			&i.AccountID,
+			&i.Currency,
+			&i.OriginalAmount,
+			&i.FxFee,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const importsTransactionKeys = `-- name: ImportsTransactionKeys :many

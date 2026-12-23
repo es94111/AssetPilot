@@ -119,10 +119,10 @@ func TestTransactions(t *testing.T) {
 	} {
 		testdb.Exec(t, s.db, sql)
 	}
-	const path, title = "/api/transactions/export", "日期,類型,分類,金額,幣別,原始金額,匯率,台幣金額,匯兌手續費,帳戶,轉入帳戶,排除統計,標籤,備註"
-	const second = `2026-08-15,轉出,飲食,5,TWD,5,1,5,0,銀行,現金,否,"[""舊""]","含""引號,和逗號"`
-	const first = `2026-08-14,支出,飲食 > 午餐,1234.56,USD,40,30.864,1234.56,5,銀行,,是,A|乙,'=cmd|' /c calc'!A0`
-	const third = "2026-08-01,收入,,7,TWD,7,1,7,0,,,否,[],"
+	const path, title = "/api/transactions/export", "日期,類型,分類,金額,幣別,原始金額,匯率,台幣金額,匯兌手續費,帳戶,轉入帳戶,排除統計,標籤,備註,手續費原交易"
+	const second = `2026-08-15,轉出,飲食,5,TWD,5,1,5,0,銀行,現金,否,"[""舊""]","含""引號,和逗號",`
+	const first = `2026-08-14,支出,飲食 > 午餐,1234.56,USD,40,30.864,1234.56,5,銀行,,是,A|乙,'=cmd|' /c calc'!A0,`
+	const third = "2026-08-01,收入,,7,TWD,7,1,7,0,,,否,[],,"
 	s.want("CSV", s.csv(path, "transactions"), strings.Join([]string{title, second, first, third}, "\n"))
 	s.want("日期範圍", s.csv(path+"?dateFrom=2026-08-14&dateTo=2026-08-14&format=other", "transactions"), title+"\n"+first)
 	s.want("忽略看不懂的日期", s.csv(path+"?dateFrom=2026/08/14&dateTo=2026-08-01", "transactions"), title+"\n"+third)

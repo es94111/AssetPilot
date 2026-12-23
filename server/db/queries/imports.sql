@@ -53,7 +53,7 @@ SELECT unnest(@ids::text[]), @user_id::text, unnest(@types::text[]), unnest(@amo
        unnest(@fx_fees::text[])::numeric, unnest(@twd_amounts::text[])::numeric, unnest(@dates::text[]),
        unnest(@category_ids::text[]), unnest(@account_ids::text[]), unnest(@notes::text[]),
        unnest(@linked_ids::text[]), unnest(@transfer_to_account_ids::text[]), unnest(@tags::text[]),
-       unnest(@excluded::bigint[]), @now_ms::bigint, @now_ms::bigint, '', '', 0, 0, 0, '', '', '';
+       unnest(@excluded::bigint[]), @now_ms::bigint, @now_ms::bigint, '', '', unnest(@is_fee::bigint[]), 0, 0, '', '', '';
 
 -- name: ImportsInsertTagLinks :exec
 INSERT INTO transaction_tag_links (transaction_id, tag_id, user_id, created_at)
@@ -65,6 +65,21 @@ SELECT id, type, date, amount, COALESCE(account_id, '')::text AS account_id, COA
 FROM transactions
 WHERE user_id = @user_id AND date = ANY(@dates::text[]) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
 ORDER BY created_at, id;
+
+-- name: ImportsPurchases :many
+-- 帳本裡還沒有手續費的支出，這次的檔案可能只有它的手續費是新的。
+SELECT id, date, COALESCE(account_id, '')::text AS account_id, COALESCE(currency, 'TWD')::text AS currency,
+       COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
+FROM transactions
+WHERE user_id = @user_id AND date = ANY(@dates::text[]) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
+ORDER BY created_at, id;
+
+-- name: ImportsFees :many
+-- 帳本裡的手續費，加上原交易的幣別與原幣金額。
+SELECT f.date, COALESCE(f.category_id, '')::text AS category_id, f.amount, COALESCE(f.account_id, '')::text AS account_id, COALESCE(f.note, '')::text AS note,
+       COALESCE(m.currency, 'TWD')::text AS currency, COALESCE(NULLIF(m.original_amount, 0), m.amount)::numeric AS original_amount
+FROM transactions f JOIN transactions m ON m.id = f.linked_id AND m.user_id = f.user_id
+WHERE f.user_id = @user_id AND f.is_fx_fee = 1 AND f.type = 'expense';
 
 -- name: ImportsLink :exec
 UPDATE transactions t SET linked_id = v.linked_id, updated_at = @now_ms::bigint

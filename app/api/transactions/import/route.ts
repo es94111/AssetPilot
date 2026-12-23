@@ -7,6 +7,7 @@ import { normalizeDate } from "../../../../lib/accountHelpers";
 import { CategoryNames } from "../../../../lib/transactionImportCategories";
 import { contentKey, ImportDuplicates } from "../../../../lib/transactionImportDuplicates";
 import { linkTransfers, type Half } from "../../../../lib/transactionImportLinks";
+import { feeOf, linkFees, purchaseKey } from "../../../../lib/transactionImportFees";
 import { importedTwdAmount } from "../../../../lib/transactionImportAmount";
 import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
@@ -95,6 +96,8 @@ interface ParsedTransactionImportRow {
   tags: string;
   tagNames: string[];
   excludeFromStats: 0 | 1;
+  /** 「手續費原交易」，不是手續費時是空字串。 */
+  feeOf: string;
 }
 
 function asRows<T>(rows: Array<Record<string, string | number | null>>): T[] {
@@ -438,9 +441,18 @@ async function handlePOST(request: NextRequest) {
         tags,
         tagNames: parseTagCell(tags).slice(0, TAG_MAX_PER_TRANSACTION),
         excludeFromStats: excludeFromStats ? 1 : 0,
+        feeOf: feeOf(cell(row, "feeOf", "fee_of", "手續費原交易")),
       });
     });
 
+    if (readable.some((p) => p.feeOf)) {
+      existing.addFees(queryAll(
+        `SELECT f.date, f.category_id, f.amount, f.account_id, f.note, m.currency, m.original_amount, m.amount AS main_amount
+         FROM transactions f JOIN transactions m ON m.id = f.linked_id AND m.user_id = f.user_id
+         WHERE f.user_id = ? AND f.is_fx_fee = 1 AND f.type = 'expense'`,
+        [auth.userId],
+      ), purchaseKey);
+    }
     const parsedRows = existing.drop(readable);
     skipped += readable.length - parsedRows.length;
 
@@ -461,11 +473,26 @@ async function handlePOST(request: NextRequest) {
       })));
     unpaired.forEach(({ half, reason }) => warnings.push({ row: lineOf.get(half)!, type: "unpaired_transfer", reason }));
 
+    const fees = parsedRows.flatMap((p, i) => (p.feeOf ? [{ half: halves[i], feeOf: p.feeOf }] : []));
+    const purchases = fees.length === 0 ? [] : parsedRows.flatMap((p, i) =>
+      p.dbType === "expense" && !p.feeOf ? [{ half: halves[i], currency: p.currency, original: p.originalAmount, fee: p.fxFee }] : []);
+    const feeLinks = linkFees(fees, purchases, (dates) =>
+      queryAll(
+        `SELECT id, date, account_id, currency, original_amount, amount, fx_fee FROM transactions
+         WHERE user_id = ? AND date IN (SELECT jsonb_array_elements_text(?::jsonb)) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
+         ORDER BY created_at, id`,
+        [auth.userId, JSON.stringify(dates)],
+      ).map((t) => ({
+        half: { id: String(t.id), kind: "expense", date: String(t.date), amount: 0, from: String(t.account_id || ""), to: "", linkedId: "" },
+        currency: String(t.currency || "TWD"), original: Number(t.original_amount) || Number(t.amount), fee: Number(t.fx_fee) || 0,
+      })));
+
     updateProgress(0, "writing");
     parsedRows.forEach((p, i) => {
       const { id: txId, linkedId: linked } = halves[i];
+      const isFee = feeLinks.linked.has(halves[i]);
       db.run(
-        "INSERT INTO transactions (id,user_id,type,amount,currency,original_amount,fx_rate,fx_fee,twd_amount,date,category_id,account_id,note,linked_id,transfer_to_account_id,tags,exclude_from_stats,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO transactions (id,user_id,type,amount,currency,original_amount,fx_rate,fx_fee,twd_amount,date,category_id,account_id,note,linked_id,transfer_to_account_id,tags,exclude_from_stats,is_fx_fee,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [
           txId,
           auth.userId,
@@ -484,11 +511,12 @@ async function handlePOST(request: NextRequest) {
           p.transferToAccountId,
           p.tags,
           p.excludeFromStats,
+          isFee ? 1 : 0,
           now,
           now,
         ],
       );
-      if (p.tagNames.length > 0 && TAGGABLE_TYPES.has(p.dbType)) {
+      if (p.tagNames.length > 0 && TAGGABLE_TYPES.has(p.dbType) && !isFee) { // 手續費不能加標籤
         const ids: string[] = [];
         for (const raw of p.tagNames) {
           const v = validateTagName(raw);
@@ -506,7 +534,7 @@ async function handlePOST(request: NextRequest) {
       if ((i + 1) % 500 === 0) updateProgress(i + 1, "writing");
     });
 
-    old.forEach((h) => db.run("UPDATE transactions SET linked_id = ?, updated_at = ? WHERE id = ? AND user_id = ?", [h.linkedId, now, h.id, auth.userId]));
+    [...old, ...feeLinks.old].forEach((h) => db.run("UPDATE transactions SET linked_id = ?, updated_at = ? WHERE id = ? AND user_id = ?", [h.linkedId, now, h.id, auth.userId]));
 
     failureStage = "finalizing";
     updateProgress(parsedRows.length, "finalizing");

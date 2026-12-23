@@ -16,12 +16,15 @@ export interface ImportedContent {
   accId: string;
   note: string;
   transferToAccountId: string;
+  /** 「手續費原交易」，不是手續費時是空字串。 */
+  feeOf: string;
 }
 
 /** 不看備註前後的空白與換行的寫法，網頁讀取檔案時會去掉。 */
 export const contentKey = (date: string, type: string, categoryId: string, amount: number | string, accountId: string, note: string) =>
   makeTxHash(date, type, categoryId, amount, accountId, note.replace(/\r\n?/g, "\n").trim());
-const exactKey = (content: string, toAccount: string) => content + "\x01" + toAccount;
+/** detail 是轉入帳戶，或手續費的原交易。 */
+const exactKey = (content: string, detail: string) => content + "\x01" + detail;
 
 /**
  * 記下帳本裡每種內容各有幾筆。內容相同的交易可以有好幾筆，例如同一天買了兩杯一樣的咖啡，
@@ -29,16 +32,25 @@ const exactKey = (content: string, toAccount: string) => content + "\x01" + toAc
  */
 export class ImportDuplicates {
   private readonly count = new Map<string, number>();
-  /** 另外比對轉帳的另一個帳戶。只有內容相同的轉帳有好幾筆時才需要，用來決定略過哪一筆。 */
+  /** 另外比對轉帳的另一個帳戶、手續費的原交易。只有內容相同的有好幾筆時才需要，用來決定略過哪一筆。 */
   private readonly exact = new Map<string, number>();
 
   /** 帳本的分類與帳戶換成匯入時會找到的那一個，同名的才不會當成不同。已經不在的在匯出檔裡是空白。 */
-  constructor(transactions: Row[], categories: CategoryNames, accountOf: (id: string) => string) {
+  constructor(transactions: Row[], private readonly categories: CategoryNames, private readonly accountOf: (id: string) => string) {
     for (const t of transactions) {
       const key = contentKey(String(t.date), String(t.type), categories.canonical(String(t.category_id || "")), t.amount ?? "",
         accountOf(String(t.account_id || "")), String(t.note || ""));
       add(this.count, key, 1);
       if (t.transfer_to_account_id) add(this.exact, exactKey(key, accountOf(String(t.transfer_to_account_id))), 1);
+    }
+  }
+
+  /** 帳本裡的手續費與它們的原交易。檔案裡有手續費時才需要。 */
+  addFees(fees: Row[], purchaseKey: (currency: string, original: number) => string): void {
+    for (const t of fees) {
+      const key = contentKey(String(t.date), "expense", this.categories.canonical(String(t.category_id || "")), t.amount ?? "",
+        this.accountOf(String(t.account_id || "")), String(t.note || ""));
+      add(this.exact, exactKey(key, purchaseKey(String(t.currency || "TWD"), Number(t.original_amount) || Number(t.main_amount))), 1);
     }
   }
 
@@ -56,10 +68,11 @@ export class ImportDuplicates {
     });
     const found = new Set<T>();
     rows.forEach((row, i) => {
-      if (!row.transferToAccountId) return;
-      const key = contents[i].find((k) => this.has(k) && (this.exact.get(exactKey(k, row.transferToAccountId)) || 0) > 0);
+      const detail = row.transferToAccountId || row.feeOf;
+      if (!detail) return;
+      const key = contents[i].find((k) => this.has(k) && (this.exact.get(exactKey(k, detail)) || 0) > 0);
       if (key === undefined) return;
-      add(this.exact, exactKey(key, row.transferToAccountId), -1);
+      add(this.exact, exactKey(key, detail), -1);
       add(this.count, key, -1);
       found.add(row);
     });

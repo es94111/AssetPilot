@@ -1,6 +1,7 @@
 package imports
 
 import (
+	"cmp"
 	"context"
 	"strings"
 
@@ -13,8 +14,9 @@ import (
 // 所以用次數扣，不能只看有沒有。
 type duplicates struct {
 	count map[string]int
-	// exact 另外比對轉帳的另一個帳戶。只有內容相同的轉帳有好幾筆時才需要，用來決定略過哪一筆。
+	// exact 另外比對轉帳的另一個帳戶、手續費的原交易。只有內容相同的有好幾筆時才需要，用來決定略過哪一筆。
 	exact map[string]int
+	same  map[string]string // 帳本的分類與帳戶對應匯入時會找到的那一個
 }
 
 // loadDuplicates 把帳本的分類與帳戶換成匯入時會找到的那一個，同名的才不會當成不同。
@@ -38,7 +40,7 @@ func loadDuplicates(ctx context.Context, q *dbq.Queries, ownerID string, categor
 	for _, a := range accounts {
 		same[a.ID] = known.accounts[a.Name]
 	}
-	d := duplicates{make(map[string]int, len(rows)), map[string]int{}}
+	d := duplicates{make(map[string]int, len(rows)), map[string]int{}, same}
 	for _, t := range rows {
 		k := contentKey(t.Date, t.Type, same[t.CategoryID], t.Amount, same[t.AccountID], t.Note)
 		d.count[k]++
@@ -57,7 +59,18 @@ func contentKey(date, kind, categoryID string, amount float64, accountID, note s
 	return audit.TxHash(date, kind, categoryID, amount, accountID, jsin.Trim(note))
 }
 
-func exactKey(content, toAccount string) string { return content + "\x01" + toAccount }
+// loadFees 讀取帳本裡的手續費與它們的原交易。檔案裡有手續費時才需要。
+func (d duplicates) loadFees(ctx context.Context, q *dbq.Queries, ownerID string) error {
+	fees, err := q.ImportsFees(ctx, ownerID)
+	for _, t := range fees {
+		k := contentKey(t.Date, "expense", d.same[t.CategoryID], t.Amount, d.same[t.AccountID], t.Note)
+		d.exact[exactKey(k, purchaseKey(t.Currency, t.OriginalAmount))]++
+	}
+	return err
+}
+
+// exactKey 的 detail 是轉入帳戶，或手續費的原交易。
+func exactKey(content, detail string) string { return content + "\x01" + detail }
 
 // contents 列出這一列在帳本裡可能的寫法。
 func (t *transactionRow) contents() []string {
@@ -77,11 +90,12 @@ func (d duplicates) drop(rows []transactionRow) (fresh []transactionRow, skipped
 	contents, found := make([][]string, len(rows)), make([]bool, len(rows))
 	for i := range rows {
 		contents[i] = rows[i].contents()
-		if rows[i].toAccount == "" {
+		detail := cmp.Or(rows[i].toAccount, rows[i].feeOf)
+		if detail == "" {
 			continue
 		}
 		for _, k := range contents[i] {
-			if e := exactKey(k, rows[i].toAccount); d.exact[e] > 0 && d.count[k] > 0 {
+			if e := exactKey(k, detail); d.exact[e] > 0 && d.count[k] > 0 {
 				d.exact[e]--
 				d.count[k]--
 				found[i] = true

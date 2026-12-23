@@ -70,7 +70,7 @@ const CSV_MODULES = [
     labelKey: 'features.dataTransfer.modules.transactions',
     exportUrl: '/api/transactions/export',
     importUrl: '/api/transactions/import',
-    columns: ['date', 'type', 'category', 'amount', 'currency', 'originalAmount', 'fxRate', 'twdAmount', 'fxFee', 'account', 'transferToAccount', 'excludeFromStats', 'tags', 'note'],
+    columns: ['date', 'type', 'category', 'amount', 'currency', 'originalAmount', 'fxRate', 'twdAmount', 'fxFee', 'account', 'transferToAccount', 'excludeFromStats', 'tags', 'note', 'feeOf'],
   },
   {
     key: 'categories',

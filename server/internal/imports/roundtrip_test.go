@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
+	"github.com/es94111/AssetPilot/server/internal/transactions"
 )
 
 // 這個檔案把資料匯出成 CSV，再照網頁的方式匯入空帳本，內容要和原本相同。
@@ -244,6 +246,91 @@ func TestTransferPairs(t *testing.T) {
 			pairs := testdb.One[string](t, d.Store, `SELECT COALESCE(string_agg(o.note || '→' || i.note, ', ' ORDER BY o.note), '') FROM transactions o JOIN transactions i ON i.id = o.linked_id AND i.linked_id = o.id WHERE o.user_id = $1 AND o.type = 'transfer_out'`, user)
 			if pairs != c.want || len(warnings) != c.unpaired {
 				t.Errorf("配對成 %q、%d 筆沒有配對，應為 %q、%d 筆", pairs, len(warnings), c.want, c.unpaired)
+			}
+		})
+	}
+}
+
+// 國外刷卡手續費匯入後仍然和原交易連結，否則改日期、刪除原交易時手續費會留下，標籤統計也會把它算進去。
+func TestFeeLinkSurvives(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, fourAccounts, `INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, currency, fx_rate, date, category_id, account_id, linked_id, is_fx_fee, note, created_at) VALUES
+		('m', 'from', 'expense', 3200, 3200, 100, 'USD', '32', '2026-01-01', '', 'a', 'f', 0, '書', 1), ('f', 'from', 'expense', 48, 48, 48, 'TWD', '1', '2026-01-01', '', 'a', 'm', 1, '國外刷卡手續費', 2)`)
+	v.move("from", "to", "accounts", "transactions")
+	v.same("金額", countAndSum)
+	v.same("手續費", `SELECT string_agg(concat_ws('|', trim_scale(t.amount), t.is_fx_fee, trim_scale(o.amount)), ', ' ORDER BY t.amount) FROM transactions t LEFT JOIN transactions o ON o.id = t.linked_id WHERE t.user_id = $1`)
+	if got := v.move("from", "to", "transactions"); got[0].Body["imported"] != 0.0 {
+		t.Errorf("再匯入一次得到 %v", got[0].Body)
+	}
+}
+
+// 匯入之後修改原交易，手續費跟著改，不會變成兩筆。刪除原交易時手續費也一起刪除。
+func TestImportedFeeFollowsPurchase(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, fourAccounts, `UPDATE accounts SET category = 'credit_card', account_type = '信用卡', overseas_fee_rate = 1.5 WHERE id = 'a'`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, currency, fx_rate, date, category_id, account_id, linked_id, is_fx_fee, note, created_at) VALUES
+		('m', 'from', 'expense', 3200, 3200, 100, 'USD', '32', '2026-01-01', '', 'a', 'f', 0, '書', 1), ('f', 'from', 'expense', 48, 48, 48, 'TWD', '1', '2026-01-01', '', 'a', 'm', 1, '國外刷卡手續費', 2)`)
+	v.move("from", "to", "accounts", "transactions")
+	id := testdb.One[string](t, v.s, "SELECT id FROM transactions WHERE user_id = 'to' AND note = '書'")
+	card := testdb.One[string](t, v.s, "SELECT id FROM accounts WHERE user_id = 'to' AND name = '甲'")
+	a := testapi.New(t, v.s, transactions.Register)
+	updated := testdb.One[int64](t, v.s, "SELECT updated_at FROM transactions WHERE id = $1", id)
+	body := fmt.Sprintf(`{"type":"expense","accountId":%q,"currency":"USD","amount":200,"fxRate":32,"fxFee":96,"date":"2026-01-02","note":"書","expectedUpdatedAt":%d}`, card, updated)
+	if w := a.Do("to", "PUT", "/api/transactions/"+id, body); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	const all = `SELECT COALESCE(string_agg(concat_ws(' ', date, trim_scale(amount), is_fx_fee), ', ' ORDER BY is_fx_fee), '') FROM transactions WHERE user_id = 'to'`
+	if got := testdb.One[string](t, v.s, all); got != "2026-01-02 6400 0, 2026-01-02 96 1" {
+		t.Errorf("修改後是 %s", got)
+	}
+	if w := a.Do("to", "DELETE", "/api/transactions/"+id, ""); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if got := testdb.One[string](t, v.s, all); got != "" {
+		t.Errorf("刪除後還留下 %s", got)
+	}
+}
+
+// 手續費接回哪一筆。接不上的照舊當成一般支出，金額不變。
+func TestFeeMatching(t *testing.T) {
+	d := newDeps(testdb.New(t))
+	const buy = `{"date":"2026-01-01","type":"支出","amount":%d,"currency":"USD","originalAmount":%d,"fxRate":"32","account":"卡","note":"%s"%s}`
+	const fee = `{"date":"%s","type":"支出","amount":%d,"account":"%s","note":"手續費%d","手續費原交易":"%s","標籤":"旅行"}`
+	for i, c := range []struct {
+		name string
+		rows []string
+		want string // 手續費→原交易
+	}{
+		{"依原幣金額", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(buy, 640, 20, "乙", ""), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "usd 20.00")}, "手續費1→乙"},
+		{"只寫是，而且只有一筆國外消費", []string{fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "是"), fmt.Sprintf(buy, 320, 10, "甲", "")}, "手續費1→甲"},
+		{"只寫是，有兩筆就不猜", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(buy, 640, 20, "乙", ""), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "是")}, ""},
+		{"只寫是，匯兌手續費相符", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(buy, 640, 20, "乙", `,"fxFee":5`), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "是")}, "手續費1→乙"},
+		{"金額不符", []string{fmt.Sprintf(buy, 320, 10, "甲", `,"fxFee":6`), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "USD 10")}, ""},
+		{"日期不同", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(fee, "2026-01-02", 5, "卡", 1, "USD 10")}, ""},
+		{"帳戶不同", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(fee, "2026-01-01", 5, "錢包", 1, "USD 10")}, ""},
+		{"看不懂的內容", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "亂寫 abc")}, ""},
+		{"一筆消費只能有一筆手續費", []string{fmt.Sprintf(buy, 320, 10, "甲", ""), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 1, "USD 10"), fmt.Sprintf(fee, "2026-01-01", 5, "卡", 2, "USD 10")}, "手續費1→甲"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			// 分兩次匯入時，原交易已經在帳本裡，結果要相同。
+			for _, parts := range [][]string{{strings.Join(c.rows, ",")}, c.rows} {
+				user := fmt.Sprint("u", i, "-", len(parts))
+				testdb.User(t, d.Store, user)
+				if len(parts) > 1 && strings.Contains(parts[0], "手續費") {
+					parts = []string{parts[1], parts[0]}
+				}
+				for _, rows := range parts {
+					if got := send(t, d, "transactions", user, `{"autoCreate":true,"rows":[`+rows+`]}`); got.Body["imported"] == 0.0 {
+						t.Fatal(got)
+					}
+				}
+				got := testdb.One[string](t, d.Store, `SELECT COALESCE(string_agg(f.note || '→' || m.note, ', ' ORDER BY f.note), '') FROM transactions f JOIN transactions m ON m.id = f.linked_id AND m.linked_id = f.id WHERE f.user_id = $1 AND f.is_fx_fee = 1`, user)
+				if got != c.want {
+					t.Errorf("分 %d 次匯入，接成 %q，應為 %q", len(parts), got, c.want)
+				}
+				if n := testdb.One[int](t, d.Store, "SELECT count(*) FROM transactions f JOIN transaction_tag_links l ON l.transaction_id = f.id WHERE f.user_id = $1 AND f.is_fx_fee = 1", user); n != 0 {
+					t.Error("手續費不能有標籤")
+				}
 			}
 		})
 	}

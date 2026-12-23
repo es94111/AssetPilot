@@ -24,7 +24,8 @@ type transactionRow struct {
 	written                          float64 // 檔案裡的金額，還沒換算成台幣
 	tagNames                         []string
 	linkedID                         string
-	excluded                         int64
+	excluded, isFee                  int64
+	feeOf                            string // 「手續費原交易」，不是手續費時是空字串
 }
 
 func (t transactionRow) transfer() bool { return t.kind == "transfer_out" || t.kind == "transfer_in" }
@@ -111,6 +112,7 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 	t.accountID, t.toAccount = ids.accounts[jsin.Text(account)], ids.accounts[jsin.Text(toAccount)]
 	t.accountName, t.toAccountName = accountText(account), accountText(toAccount)
 	t.note = textOr(cell(row, "note", "備註"), "")
+	t.feeOf = feeOf(cell(row, "feeOf", "fee_of", "手續費原交易"))
 	t.tags = textOr(cell(row, "tags", "標籤"), "[]")
 	t.excluded = parseBool(cell(row, "excludeFromStats", "exclude_from_stats", "排除統計"))
 	if tags.Taggable(t.kind) {

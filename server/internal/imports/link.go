@@ -70,7 +70,10 @@ type linker struct {
 	rows   []transactionRow
 	halves []half // 和 rows 相同順序
 	old    []*half
-	load   func(dates []string) ([]*half, error) // 讀取帳本裡還沒連結的交易
+
+	// 讀取帳本裡這些日期還沒連結的轉帳，以及還沒有手續費的支出。
+	load          func(dates []string) ([]*half, error)
+	loadPurchases func(dates []string) ([]purchase, error)
 }
 
 func newLinker(ctx context.Context, q *dbq.Queries, ownerID string, rows []transactionRow) *linker {
@@ -88,6 +91,13 @@ func newLinker(ctx context.Context, q *dbq.Queries, ownerID string, rows []trans
 		list, err := q.ImportsUnlinked(ctx, dbq.ImportsUnlinkedParams{UserID: ownerID, Dates: dates})
 		for _, t := range list {
 			out = append(out, &half{id: t.ID, kind: t.Type, date: t.Date, amount: t.Amount, from: t.AccountID, to: t.TransferToAccountID})
+		}
+		return out, err
+	}
+	l.loadPurchases = func(dates []string) (out []purchase, _ error) {
+		list, err := q.ImportsPurchases(ctx, dbq.ImportsPurchasesParams{UserID: ownerID, Dates: dates})
+		for _, t := range list {
+			out = append(out, purchase{&half{id: t.ID, date: t.Date, from: t.AccountID}, t.Currency, t.OriginalAmount, t.FxFee})
 		}
 		return out, err
 	}

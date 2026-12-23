@@ -32,6 +32,10 @@ interface TransactionExportRow {
   parent_cat_name: string | null;
   account_name: string | null;
   transfer_to_account_name: string | null;
+  is_fx_fee: number | string | null;
+  fee_currency: string | null;
+  fee_original: number | string | null;
+  fee_twd: number | string | null;
 }
 
 type CsvCell = string | number | null;
@@ -48,6 +52,13 @@ function txTypeToChinese(t: string | null) {
   return t || '';
 }
 
+/** 手續費列記下原交易的幣別與原幣金額，匯入時才接得回去，見 lib/transactionImportLinks.ts。 */
+function feeCell(r: TransactionExportRow): string {
+  if (Number(r.is_fx_fee) !== 1) return '';
+  const amount = Number(r.fee_original) || Number(r.fee_twd) || 0;
+  return amount > 0 ? `${r.fee_currency || 'TWD'} ${amount}` : '是'; // 是：原交易已經不在
+}
+
 function transactionExportCells(r: TransactionExportRow): CsvCell[] {
   let category = '';
   if (r.cat_name) {
@@ -58,7 +69,7 @@ function transactionExportCells(r: TransactionExportRow): CsvCell[] {
     r.currency || 'TWD', r.original_amount || r.amount || '', r.fx_rate || '1',
     // 舊版匯入的 twd_amount 可能是 0，和畫面一樣改用金額。
     Number(r.twd_amount) || r.amount, r.fx_fee || 0, r.account_name || '', r.transfer_to_account_name || '',
-    Number(r.exclude_from_stats) ? '是' : '否', r.tag_names || r.tags || '[]', r.note || '',
+    Number(r.exclude_from_stats) ? '是' : '否', r.tag_names || r.tags || '[]', r.note || '', feeCell(r),
   ];
 }
 
@@ -85,16 +96,19 @@ export async function GET(request: NextRequest) {
       pc.name AS parent_cat_name,
       a.name AS account_name,
       ta.name AS transfer_to_account_name,
+      COALESCE(t.is_fx_fee, 0) AS is_fx_fee, main.currency AS fee_currency, main.original_amount AS fee_original, main.amount AS fee_twd,
       COALESCE(t.created_at, 0) AS export_cursor_created_at, t.id AS export_cursor_id
       FROM transactions t
       LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
       LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
       LEFT JOIN accounts a ON t.account_id = a.id AND a.user_id = t.user_id
       LEFT JOIN accounts ta ON t.transfer_to_account_id = ta.id AND ta.user_id = t.user_id
+      LEFT JOIN transactions main ON t.is_fx_fee = 1 AND main.id = t.linked_id AND main.user_id = t.user_id
       ${where}`;
     const orderBy = 't.date DESC, COALESCE(t.created_at, 0) DESC, t.id DESC';
     const sql = `${baseSql} ORDER BY t.date DESC, t.created_at DESC`;
-    const headers = ['日期', '類型', '分類', '金額', '幣別', '原始金額', '匯率', '台幣金額', '匯兌手續費', '帳戶', '轉入帳戶', '排除統計', '標籤', '備註'];
+    // 新欄位只能加在最後面，舊版讀到會忽略。
+    const headers = ['日期', '類型', '分類', '金額', '幣別', '原始金額', '匯率', '台幣金額', '匯兌手續費', '帳戶', '轉入帳戶', '排除統計', '標籤', '備註', '手續費原交易'];
 
     const userRow = queryOne('SELECT is_admin FROM users WHERE id = ?', [auth.actorUserId]);
     const ipAddress = getRequestIpFromHeaders(request.headers);
@@ -117,6 +131,7 @@ export async function GET(request: NextRequest) {
         { header: '排除統計', type: 'text' },
         { header: '標籤', type: 'text' },
         { header: '備註', type: 'text' },
+        { header: '手續費原交易', type: 'text' },
       ];
       return createXlsxExportResponse({
         columns,

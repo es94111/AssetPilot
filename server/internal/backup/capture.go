@@ -144,7 +144,8 @@ func (s *Service) captureDatabase(ctx context.Context, conn *pgx.Conn, watch fun
 func (s *Service) pgDump(ctx context.Context, cfg *pgx.ConnConfig, dir, snapshot string, version int) (err error) {
 	env := s.d.Env
 	name := "pg_dump"
-	if version >= 190000 {
+	// pg_dump 不能匯出比自己新的伺服器，映像裡只有 17 與 19 版，所以 PostgreSQL 18 也用 19 版。
+	if version >= 180000 {
 		name = orDefault(env.Get("ASSETPILOT_PG_DUMP_19"), name)
 	}
 	// 密碼只經由環境變數傳遞。HOME 換成暫存資料夾，pg_dump 才不會讀到家目錄的連線設定。

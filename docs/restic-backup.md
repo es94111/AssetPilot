@@ -5,7 +5,7 @@ AssetPilot 在原本的容器內執行 Restic。超級管理員可在「設定 �
 ## 首次設定
 
 1. 在 MEGA S4 建立專用私有桶與受它限制的金鑰，確認可列出、讀取、寫入、刪除 Restic 物件。保留政策由 Restic 管理。整桶或前綴的到期清除規則會破壞快照共用的物件。
-2. 將 `.env.example` 的 `ASSETPILOT_RESTIC_*` 變數放入 Coolify 的執行期設定。備份庫的密語、端點、簽名區域和存取金鑰另存到密碼管理器。Supabase 的 `DIRECT_URL` 使用 Session pooler 或直連，並沿用正式環境的 TLS 驗證設定。資料庫備份涵蓋 AssetPilot 使用的 `public` schema。Docker 映像提供 PostgreSQL 17 與 19 的匯出工具，連到 PostgreSQL 19 時使用 `pg_dump-19`。若直接以 Node.js 部署，請在 `PATH` 提供與資料庫相符的 `pg_dump`，或以 `ASSETPILOT_PG_DUMP_19` 指定 PostgreSQL 19 匯出工具路徑。資料目錄預設為 `/app/data`，可用 `ASSETPILOT_RESTIC_DATA_DIR` 指定掛載位置。`ENV_PATH` 是應用環境檔的位置。
+2. 將 `.env.example` 的 `ASSETPILOT_RESTIC_*` 變數放入 Coolify 的執行期設定。備份庫的密語、端點、簽名區域和存取金鑰另存到密碼管理器。Supabase 的 `DIRECT_URL` 使用 Session pooler 或直連，並沿用正式環境的 TLS 驗證設定。資料庫備份涵蓋 AssetPilot 使用的 `public` schema。Docker 映像提供 PostgreSQL 17 與 19 的匯出工具，連到 PostgreSQL 18 以上時使用 `pg_dump-19`。若直接以 Node.js 部署，請在 `PATH` 提供與資料庫相符的 `pg_dump`，或以 `ASSETPILOT_PG_DUMP_19` 指定 PostgreSQL 19 匯出工具路徑。資料目錄預設為 `/app/data`，可用 `ASSETPILOT_RESTIC_DATA_DIR` 指定掛載位置。`ENV_PATH` 是應用環境檔的位置。
 3. 在可信的維運終端，以相同的 S4 憑證設定 `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`、`AWS_DEFAULT_REGION` 和 `RESTIC_PASSWORD`。令 `RESTIC_REPOSITORY` 指向 `s3:https://<端點>/<私有桶>/assetpilot`，執行 `restic -o s3.bucket-lookup=path init`。既有備份庫以 `snapshots` 確認，沿用原密語。
 4. 按「立即備份」，讀回成功的快照並完成一次隔離還原，再啟用自動備份。歷來確認找不到原檔或金鑰的附件，可用 `ASSETPILOT_RESTIC_KNOWN_GAPS` 記下附件 ID 與 `missing_file` 或 `decrypt_failed`。只涵蓋逐筆查明的舊缺件，備份清單會保留缺件紀錄。新的缺件或讀取錯誤會讓該次備份失敗，上一份成功快照仍可用。
 
@@ -19,7 +19,7 @@ AssetPilot 在原本的容器內執行 Restic。超級管理員可在「設定 �
 在已設定隔離資料庫 libpq 連線變數的終端執行下列匯入步驟。
 
 ```sh
-PG_RESTORE=pg_restore # 在 AssetPilot 映像還原 PostgreSQL 19 時改用 pg_restore-19
+PG_RESTORE=pg_restore # 在 AssetPilot 映像還原由 PostgreSQL 18 以上匯出的備份時改用 pg_restore-19
 "$PG_RESTORE" --list database.dump > backup.toc &&
   awk '!/^[0-9]+; [0-9]+ [0-9]+ SCHEMA - public( |$)/' backup.toc > restore.list &&
   "$PG_RESTORE" --dbname "$PGDATABASE" --no-owner --no-privileges --exit-on-error --single-transaction --use-list restore.list database.dump

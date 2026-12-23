@@ -1,0 +1,157 @@
+package dividends
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
+)
+
+// ruleCase 是 testdata/rules/dividend-sync.json 的一個案例，Node 的 tests/lib/stockDividendSync.test.ts 也用同一份。
+type ruleCase struct {
+	Name     string                 `json:"name"`
+	Market   string                 `json:"market"` // 沒填是 TW
+	Trades   [][2]any               `json:"trades"` // 日期、股數，負數是賣出
+	Recorded [][4]any               `json:"recorded"`
+	Events   [][3]any               `json:"events"`  // 日期、息或權、每股金額
+	Details  map[string]*[2]float64 `json:"details"` // 沒有的日期代表查不到
+	Want     []string               `json:"want"`    // 新增的「日期 現金 配股」
+	Skipped  int                    `json:"skipped"`
+	Errors   []string               `json:"errors"`
+}
+
+func ruleCases(t *testing.T) (out []ruleCase) {
+	t.Helper()
+	b, err := os.ReadFile("../../testdata/rules/dividend-sync.json")
+	if err == nil {
+		err = json.Unmarshal(b, &out)
+	}
+	if err != nil || len(out) == 0 {
+		t.Fatalf("讀不到共用案例：%v", err)
+	}
+	for i := range out {
+		if out[i].Market == "" {
+			out[i].Market = stocks.TW
+		}
+	}
+	return out
+}
+
+func TestSyncRules(t *testing.T) {
+	for _, c := range ruleCases(t) {
+		t.Run(c.Name, func(t *testing.T) {
+			h := &holding{stockID: "s", market: c.Market, symbol: "2330"}
+			for _, v := range c.Trades {
+				trade := dbq.StockTradesHistoryRow{Date: v[0].(string), Type: "buy", Shares: v[1].(float64)}
+				if trade.Shares < 0 {
+					trade.Type, trade.Shares = "sell", -trade.Shares
+				}
+				h.trades = append(h.trades, trade)
+			}
+			held := &holdings{byKey: map[string]*holding{stocks.MarketKey(c.Market, "2330"): h}, recorded: map[string][]record{}}
+			for _, v := range c.Recorded {
+				held.recorded["s"] = append(held.recorded["s"], record{v[0].(string), v[3].(string)})
+			}
+			var events []event
+			for _, v := range c.Events {
+				events = append(events, event{market: c.Market, symbol: "2330", date: v[0].(string), kind: v[1].(string), perShare: v[2].(float64)})
+			}
+			got := []string{}
+			out, err := held.plan(events, func(e event) (*detail, error) {
+				if d := c.Details[e.date]; d != nil {
+					return &detail{d[0], d[1]}, nil
+				}
+				return nil, nil
+			}, func(r Record) error {
+				got = append(got, r.Date+" "+jsin.Text(r.Cash)+" "+jsin.Text(r.StockShares))
+				return nil
+			})
+			if err != nil || !slices.Equal(got, c.Want) || out.Skipped != c.Skipped || !slices.Equal(out.Errors, c.Errors) {
+				t.Errorf("得到 %q，略過 %d，錯誤 %q，%v\n應為 %q，略過 %d，錯誤 %q", got, out.Skipped, out.Errors, err, c.Want, c.Skipped, c.Errors)
+			}
+		})
+	}
+}
+
+// 所有共用案例放進同一個帳號，每個案例一檔股票，Go 與 Node 各從 API 同步一次。
+func TestSyncRulesMatchNode(t *testing.T) {
+	cases := ruleCases(t)
+	goDB, nodeDB := testdb.New(t), testdb.New(t)
+	replies := map[string]any{}
+	var list [][]any
+	want := map[string][]string{}
+	for i, c := range cases {
+		id := fmt.Sprintf("r%03d", i)
+		symbol := strings.ToUpper(id)
+		paid := map[string]float64{}
+		for _, v := range c.Events {
+			date := v[0].(string)
+			if c.Market == stocks.US {
+				paid[date] = v[2].(float64)
+				continue
+			}
+			var y, m, d int
+			_, _ = fmt.Sscanf(date, "%d-%d-%d", &y, &m, &d)
+			list = append(list, exRight(fmt.Sprintf("%d年%02d月%02d日", y-1911, m, d), symbol, jsin.Text(v[2]), v[1].(string)))
+			if detail := c.Details[date]; detail != nil {
+				replies[twseDetail+"response=json&STK_NO="+symbol+"&T1="+strings.ReplaceAll(date, "-", "")] = detailOf(jsin.Text(detail[0]), jsin.Text(detail[1]))
+			}
+		}
+		if c.Market == stocks.US {
+			replies["chart/"+symbol] = yahooDividends(paid)
+		}
+		for _, v := range c.Recorded {
+			want[id] = append(want[id], fmt.Sprint(v[0], " ", jsin.Text(v[1]), " ", jsin.Text(v[2])))
+		}
+		want[id] = append(want[id], c.Want...)
+		slices.Sort(want[id])
+	}
+	replies[twseList] = listOf(list...)
+	for _, s := range []*store.Store{goDB, nodeDB} {
+		testdb.User(t, s, "u")
+		for i, c := range cases {
+			id := fmt.Sprintf("r%03d", i)
+			testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market) VALUES ($1, 'u', $2, '', $3)`, id, strings.ToUpper(id), c.Market)
+			for k, v := range c.Trades {
+				addTrades(t, s, trade{id: fmt.Sprint(id, "-", k), stock: id, date: v[0].(string), shares: v[1].(float64), price: 5, created: k})
+			}
+			for k, v := range c.Recorded {
+				testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares, note) VALUES ($1, 'u', $2, $3, $4, $5, $6)`,
+					fmt.Sprint(id, "-", k), id, v[0], v[1], v[2], v[3])
+			}
+		}
+	}
+	w := (&market{replies: replies}).api(t, goDB).Do("u", "POST", api+"/sync", "")
+	node := runNode(t, nodeDB, []nodeRequest{{"POST", api + "/sync", ""}}, replies)[0]
+	var body any
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.Marshal(body)
+	answer, _ := json.Marshal(node.Body)
+	if w.Code != 200 || node.Status != 200 || string(got) != string(answer) {
+		t.Errorf("回應不同\nGo   %d %s\nNode %d %s", w.Code, got, node.Status, answer)
+	}
+	rowsOf := func(s *store.Store, stock string) string {
+		return testdb.One[string](t, s, `SELECT COALESCE(string_agg(concat_ws(' ', date, trim_scale(cash_dividend), trim_scale(stock_dividend_shares)), ', ' ORDER BY date, cash_dividend), '')
+			FROM stock_dividends WHERE stock_id = $1`, stock)
+	}
+	for i, c := range cases {
+		id := fmt.Sprintf("r%03d", i)
+		expected := strings.Join(want[id], ", ")
+		if g, n := rowsOf(goDB, id), rowsOf(nodeDB, id); g != expected || n != expected {
+			t.Errorf("%s\nGo   %s\nNode %s\n應為 %s", c.Name, g, n, expected)
+		}
+	}
+	if g, n := dividends(t, goDB), dividends(t, nodeDB); g != n {
+		t.Errorf("備註或帳戶不同\nGo\n%s\nNode\n%s", g, n)
+	}
+}

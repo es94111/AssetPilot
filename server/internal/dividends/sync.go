@@ -156,15 +156,12 @@ func periods(trades []dbq.StockTradesHistoryRow) (out []period) {
 	return out
 }
 
-func (h *holding) heldDuring(date string) bool {
-	return slices.ContainsFunc(h.periods, func(p period) bool { return date >= p.start && (p.end == "" || date <= p.end) })
-}
-
-// sharesOn 對應 calcSharesOnDate。只看同步開始前的交易，同一次同步剛加入的配股不算在內，和 Node 相同。
-func (h *holding) sharesOn(date string) float64 {
+// sharesBefore 對應 calcSharesBefore。最後買進日是除權息日的前一個交易日，
+// 所以除權息日當天的買賣都不影響這次領多少。
+func (h *holding) sharesBefore(exDate string) float64 {
 	shares := 0.0
 	for _, t := range h.trades {
-		if t.Date > date {
+		if t.Date >= exDate {
 			break
 		}
 		if t.Type == "buy" {
@@ -306,12 +303,12 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 	added := map[string][]record{}
 	for _, e := range events {
 		h := held.byKey[stocks.MarketKey(e.market, e.symbol)]
-		if h == nil || !h.heldDuring(e.date) || e.recordedIn(held.recorded[h.stockID]) || e.recordedIn(added[h.stockID]) {
+		if h == nil {
 			out.Skipped++
 			continue
 		}
-		shares := h.sharesOn(e.date)
-		if shares <= 0 {
+		shares := h.sharesBefore(e.date)
+		if shares <= 0 || e.recordedIn(held.recorded[h.stockID]) || e.recordedIn(added[h.stockID]) {
 			out.Skipped++
 			continue
 		}

@@ -38,7 +38,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     SENTRY_PROJECT=$SENTRY_PROJECT \
     SENTRY_RELEASE=$SENTRY_RELEASE
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
-    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build:web -- --out /web && chmod -R u=rwX,go=rX /web'
+    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build:web -- --out /web && find /web -type d -exec chmod 755 {} + && find /web -type f -exec chmod 644 {} +'
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS go-build
 ENV GOTOOLCHAIN=local \

@@ -136,7 +136,9 @@ func TestSameAsNode(t *testing.T) {
 	reads(tale)
 	writes(tale)
 	access(tale)
-	tables := []string{"transactions", "mcp_transaction_idempotency", "credit_card_repayment_summaries", "data_operation_audit_log", "mcp_credentials", "webhook_deliveries", "ledger_audit_log"}
+	tables := []string{"transactions", "mcp_transaction_idempotency", "credit_card_repayment_summaries", "data_operation_audit_log", "mcp_credentials", "ledger_audit_log",
+		// Node 會立刻嘗試送出，這裡沒有啟動投遞，所以不比較投遞進度。
+		"(SELECT id, subscription_id, user_id, event_type, payload, created_at FROM webhook_deliveries)"}
 	want := runNode(t, left, tale.steps, tables)
 
 	node, mine := aliases{}, aliases{}

@@ -140,9 +140,11 @@ func (c *caller) repay(ctx context.Context, args arguments) (outcome, error) {
 			return receipt{}, err
 		}
 		order.FromAccountName, order.FromCurrency = from.Name, currency
-		// 看不懂的日期會存成空字串，是 Node 既有的行為，見回報。
 		if order.Date, err = c.date(args, scope.Timezone); err != nil {
 			return receipt{}, err
+		}
+		if !usertime.ValidDate(order.Date) { // Node 會存成空白，之後查不到這筆還款
+			return receipt{}, refused("日期格式無效")
 		}
 		if _, order.Details, err = allocate(ctx, tx, order.OwnerID, order.FromAccountID, currency, total); err != nil {
 			return receipt{}, err

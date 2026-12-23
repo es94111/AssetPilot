@@ -26,6 +26,8 @@ import {
   insertIncomeExpenseTransaction,
   insertTransferPair,
 } from "./transactionWriteCore";
+import { budgetUsed } from "./budgetQuery";
+import { emitTransactionEvent } from "./transactionWebhooks";
 import { uid } from "./userDefaults";
 import type { VerifyMcpTokenResult } from "./mcpAuth";
 import { listAuthorizedLedgers, resolveLedgerScope, type LedgerScope } from "./ledgerScope";
@@ -43,6 +45,11 @@ import {
 const MAX_PAGE_SIZE = 200;
 const DEFAULT_PAGE_SIZE = 20;
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+// 過期的紀錄仍占用這個鍵，所以換成新的結果，否則會新增交易卻回傳過期的那一筆。還沒過期時不寫入。
+const REPLACE_EXPIRED_KEY = `ON CONFLICT (credential_id, ledger_id, idempotency_key) DO UPDATE
+             SET user_id = EXCLUDED.user_id, transaction_id = EXCLUDED.transaction_id, linked_transaction_id = EXCLUDED.linked_transaction_id,
+                 response_json = EXCLUDED.response_json, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at
+             WHERE mcp_transaction_idempotency.expires_at <= EXCLUDED.created_at`;
 const TRANSACTION_TYPE_LABELS: Record<string, string> = {
   income: "收入",
   expense: "支出",
@@ -466,26 +473,13 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           `SELECT * FROM budgets WHERE ${where} ORDER BY year_month DESC LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
-        const items = rows.map((b) => {
-          let usedSql =
-            "SELECT COALESCE(SUM(twd_amount),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
-          const usedParams: Array<string | number | null> = [
-            scope.dataOwnerId,
-            `${b.year_month}%`,
-          ];
-          if (b.category_id) {
-            usedSql += " AND category_id = ?";
-            usedParams.push(b.category_id as string);
-          }
-          const used = Number(queryOne(usedSql, usedParams)?.used) || 0;
-          return {
-            id: b.id,
-            categoryId: b.category_id || null,
-            yearMonth: b.year_month,
-            amount: Number(b.amount) || 0,
-            used,
-          };
-        });
+        const items = rows.map((b) => ({
+          id: b.id,
+          categoryId: b.category_id || null,
+          yearMonth: b.year_month,
+          amount: Number(b.amount) || 0,
+          used: budgetUsed(scope.dataOwnerId, String(b.year_month), b.category_id as string | null),
+        }));
         return toolResult({
           items,
           total,
@@ -1274,6 +1268,16 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           };
           transactionIdForAudit = created.id;
           summary = `${TRANSACTION_TYPE_LABELS[type]} ${converted.originalAmount} 元`;
+          emitTransactionEvent(scope.dataOwnerId, "transaction.created", {
+            id: created.id,
+            type,
+            amount: twdAmountInt,
+            currency: converted.currency,
+            date,
+            account_id: resolvedAccountId,
+            category_id: resolvedCategoryId,
+            note: note || "",
+          });
         }
 
         if (idempotencyKey) {
@@ -1282,7 +1286,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             `INSERT INTO mcp_transaction_idempotency
              (id, credential_id, ledger_id, user_id, idempotency_key, transaction_id, linked_transaction_id, response_json, created_at, expires_at)
              VALUES (?,?,?,?,?,?,?,?,?,?)
-             ON CONFLICT (credential_id, ledger_id, idempotency_key) DO NOTHING`,
+             ${REPLACE_EXPIRED_KEY}`,
             [
               uid(),
               credential.credentialId,
@@ -1400,6 +1404,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         } else {
           date = normalizeDate(rawDate);
         }
+        if (!isValidIsoDate(date)) throw new Error("日期格式無效");
 
         const fromCurrency = normalizeCurrency(
           fromAccount.currency as string | null,
@@ -1455,7 +1460,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             `INSERT INTO mcp_transaction_idempotency
              (id, credential_id, ledger_id, user_id, idempotency_key, transaction_id, linked_transaction_id, response_json, created_at, expires_at)
              VALUES (?,?,?,?,?,?,?,?,?,?)
-             ON CONFLICT (credential_id, ledger_id, idempotency_key) DO NOTHING`,
+             ${REPLACE_EXPIRED_KEY}`,
             [
               uid(),
               credential.credentialId,
@@ -1565,6 +1570,11 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           updated as Record<string, string | number | null>,
         );
         const response = { ok: true, transaction };
+        emitTransactionEvent(scope.dataOwnerId, "transaction.updated", {
+          ...transaction,
+          account_id: transaction.accountId,
+          category_id: transaction.categoryId,
+        });
 
         // 處理順序第 6 步：寫入稽核（僅成功時，FR-012）。metadata 只放 transaction_id——刻意不加
         // transaction_summary（本功能不變更金額，違反 FR-012 保守揭露原則），更絕對不得放備註內容。

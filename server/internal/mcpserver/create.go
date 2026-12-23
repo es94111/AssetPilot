@@ -18,6 +18,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/transactions"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 const errAccount = refused("帳戶不存在或無權限")
@@ -42,7 +43,9 @@ type entry struct {
 	date   string
 }
 
-// createTransaction 對應 create_transaction。和 Node 一樣不發出 Webhook。
+// createTransaction 對應 create_transaction。
+//
+// 收入與支出會送出 transaction.created，和網頁、公開 API 相同。Node 不會送，串接的程式會漏掉 AI 記的帳。
 func (c *caller) createTransaction(ctx context.Context, args arguments) (outcome, error) {
 	scope, err := c.scope(ctx, args, true)
 	if err != nil {
@@ -132,7 +135,7 @@ func (c *caller) transfer(ctx context.Context, tx pgx.Tx, scope ledger.Scope, e 
 		TWD: converted.TWD, OriginalAmount: converted.OriginalAmount, FXRate: converted.FxRate, Date: e.date,
 		Note: cmp.Or(args.text("note"), "轉帳"), AICreated: true,
 	})
-	return receipt{pair, pair.Out.ID, pair.In.ID}, err
+	return receipt{data: pair, id: pair.Out.ID, linkedID: pair.In.ID}, err
 }
 
 func findAccount(ctx context.Context, tx pgx.Tx, ownerID, id string) (dbq.TransactionsAccountRow, error) {
@@ -183,9 +186,13 @@ func (c *caller) incomeOrExpense(ctx context.Context, tx pgx.Tx, scope ledger.Sc
 	if err != nil {
 		return receipt{}, err
 	}
+	queued, err := webhooks.EmitTransactionEvent(ctx, tx, in.OwnerID, webhooks.TransactionCreated, webhooks.TransactionEventRow{
+		ID: created.ID, Type: in.Type, Amount: in.TWD, Currency: &in.Currency, Date: in.Date,
+		AccountID: &in.AccountID, CategoryID: orNull(in.CategoryID), Note: in.Note,
+	}, c.d.NowMS())
 	return receipt{data: createdTransaction{
 		created.ID, e.kind, in.OriginalAmount, in.Currency, e.date, orNull(in.CategoryID), in.AccountID, in.Note, usertime.ISOMillis(created.UpdatedAt),
-	}, id: created.ID}, nil
+	}, id: created.ID, queued: queued}, err
 }
 
 // price 換算台幣金額並計算國外刷卡手續費。
@@ -232,6 +239,7 @@ func (c *caller) updateNote(ctx context.Context, args arguments) (outcome, error
 		return outcome{}, refused("備註長度不可超過 200 字")
 	}
 	var updated dbq.MCPTransactionRow
+	queued := 0
 	err = c.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		if err := transactions.Lock(ctx, tx, scope.OwnerID); err != nil {
 			return err
@@ -251,10 +259,20 @@ func (c *caller) updateNote(ctx context.Context, args arguments) (outcome, error
 			return err
 		}
 		updated, err = q.MCPTransaction(ctx, dbq.MCPTransactionParams{ID: id, UserID: scope.OwnerID})
+		if err != nil {
+			return err
+		}
+		queued, err = webhooks.EmitTransactionEvent(ctx, tx, scope.OwnerID, webhooks.TransactionUpdated, webhooks.TransactionEventRow{
+			ID: updated.ID, Type: updated.Type, Amount: updated.Amount, Currency: &updated.Currency, Date: updated.Date,
+			AccountID: orNull(updated.AccountID), CategoryID: orNull(updated.CategoryID), Note: updated.Note,
+		}, c.d.NowMS())
 		return err
 	})
 	if err != nil {
 		return outcome{}, err
+	}
+	if queued > 0 {
+		webhooks.From(c.d).TriggerDelivery()
 	}
 	return outcome{struct {
 		OK          bool            `json:"ok"`

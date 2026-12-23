@@ -31,39 +31,40 @@ export function listBudgets(userId: string, yearMonth = ''): BudgetSummary[] {
   }
   const rows = queryAll(sql, params) as unknown as BudgetRow[];
 
-  return rows.map((b) => {
-    const month = b.year_month;
-    let usedSql =
-      "SELECT COALESCE(SUM(twd_amount),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
-    const usedParams: Array<string | number | null> = [userId, month + '%'];
-    if (b.category_id) {
-      const cat = queryOne(
-        'SELECT parent_id FROM categories WHERE id = ? AND user_id = ?',
-        [b.category_id, userId],
-      ) as { parent_id: string | null } | null;
-      const isParent = !cat?.parent_id || cat.parent_id === '';
-      if (isParent) {
-        const children = queryAll(
-          'SELECT id FROM categories WHERE parent_id = ? AND user_id = ?',
-          [b.category_id, userId],
-        ) as unknown as Array<{ id: string }>;
-        const allIds = [b.category_id, ...children.map((c) => c.id)];
-        usedSql += ` AND category_id IN (${allIds.map(() => '?').join(',')})`;
-        usedParams.push(...allIds);
-      } else {
-        usedSql += ' AND category_id = ?';
-        usedParams.push(b.category_id);
-      }
+  return rows.map((b) => ({
+    id: b.id,
+    categoryId: b.category_id,
+    yearMonth: b.year_month,
+    amount: b.amount,
+    used: budgetUsed(userId, b.year_month, b.category_id),
+    createdAt: b.created_at,
+    updatedAt: b.updated_at,
+  }));
+}
+
+/** 預算已用的金額。網頁、公開 API 與 AI 工具共用，三處的數字才會相同。 */
+export function budgetUsed(userId: string, month: string, categoryId: string | null): number {
+  let sql =
+    "SELECT COALESCE(SUM(twd_amount),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
+  const params: Array<string | number | null> = [userId, month + '%'];
+  if (categoryId) {
+    const cat = queryOne(
+      'SELECT parent_id FROM categories WHERE id = ? AND user_id = ?',
+      [categoryId, userId],
+    ) as { parent_id: string | null } | null;
+    const isParent = !cat?.parent_id || cat.parent_id === '';
+    if (isParent) {
+      const children = queryAll(
+        'SELECT id FROM categories WHERE parent_id = ? AND user_id = ?',
+        [categoryId, userId],
+      ) as unknown as Array<{ id: string }>;
+      const allIds = [categoryId, ...children.map((c) => c.id)];
+      sql += ` AND category_id IN (${allIds.map(() => '?').join(',')})`;
+      params.push(...allIds);
+    } else {
+      sql += ' AND category_id = ?';
+      params.push(categoryId);
     }
-    const used = Number(queryOne(usedSql, usedParams)?.used) || 0;
-    return {
-      id: b.id,
-      categoryId: b.category_id,
-      yearMonth: b.year_month,
-      amount: b.amount,
-      used,
-      createdAt: b.created_at,
-      updatedAt: b.updated_at,
-    };
-  });
+  }
+  return Number(queryOne(sql, params)?.used) || 0;
 }

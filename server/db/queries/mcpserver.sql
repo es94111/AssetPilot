@@ -62,12 +62,19 @@ SELECT id, name, type, color, COALESCE(parent_id, '')::text AS parent_id
 SELECT COUNT(*) FROM categories WHERE user_id = @user_id;
 
 -- name: MCPBudgets :many
--- 只計算分類本身的支出，不含子分類。這和預算頁不同，是 Node 既有的行為。
+-- 計算範圍和預算頁（BudgetsList）相同：父分類包含子分類。Node 只算分類本身，AI 說的數字會和畫面不同。
 SELECT b.id, COALESCE(b.category_id, '')::text AS category_id, b.year_month, b.amount,
        (SELECT COALESCE(SUM(t.twd_amount), 0)
           FROM transactions t
          WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE COALESCE(b.year_month, 'null') || '%'
-           AND t.exclude_from_stats = 0 AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id))::numeric AS used
+           AND t.exclude_from_stats = 0
+           AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id
+                OR t.category_id IN (
+                     SELECT child.id FROM categories child
+                      WHERE child.user_id = b.user_id AND child.parent_id = b.category_id
+                        AND NOT EXISTS (SELECT 1 FROM categories own
+                                         WHERE own.id = b.category_id AND own.user_id = b.user_id
+                                           AND COALESCE(own.parent_id, '') <> ''))))::numeric AS used
   FROM budgets b WHERE b.user_id = @user_id AND (@year_month::text = '' OR b.year_month = @year_month)
  ORDER BY b.year_month DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
 
@@ -141,7 +148,11 @@ SELECT response_json, expires_at FROM mcp_transaction_idempotency
  WHERE credential_id = @credential_id AND ledger_id = @ledger_id AND idempotency_key = @idempotency_key;
 
 -- name: MCPStoreResponse :execrows
+-- 過期的紀錄不會被清掉，仍占用這個鍵，所以直接換成新的結果。還沒過期時不寫入，回傳 0 列。
 INSERT INTO mcp_transaction_idempotency
   (id, credential_id, ledger_id, user_id, idempotency_key, transaction_id, linked_transaction_id, response_json, created_at, expires_at)
 VALUES (@id, @credential_id, @ledger_id, @user_id, @idempotency_key, @transaction_id, @linked_transaction_id::text, @response_json, @created_at, @expires_at)
-ON CONFLICT (credential_id, ledger_id, idempotency_key) DO NOTHING;
+ON CONFLICT (credential_id, ledger_id, idempotency_key) DO UPDATE
+   SET user_id = EXCLUDED.user_id, transaction_id = EXCLUDED.transaction_id, linked_transaction_id = EXCLUDED.linked_transaction_id,
+       response_json = EXCLUDED.response_json, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at
+ WHERE mcp_transaction_idempotency.expires_at <= EXCLUDED.created_at;

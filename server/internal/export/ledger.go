@@ -247,14 +247,14 @@ func (t transactionRow) cells() []any {
 func (h handlers) transactions(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	q := query[transactionRow]{
 		base: `SELECT t.date, t.type, t.amount, t.currency, t.original_amount, t.fx_rate, t.twd_amount, t.fx_fee, t.exclude_from_stats, t.tags, t.note,
-			(SELECT string_agg(tg.name, '|' ORDER BY tg.name) FROM transaction_tag_links l JOIN transaction_tags tg ON tg.id = l.tag_id
+			(SELECT string_agg(tg.name, '|' ORDER BY tg.name) FROM transaction_tag_links l JOIN transaction_tags tg ON tg.id = l.tag_id AND tg.user_id = l.user_id
 				WHERE l.transaction_id = t.id AND l.user_id = t.user_id),
 			c.name, pc.name, a.name, ta.name, COALESCE(t.created_at, 0), t.id
 			FROM transactions t
-			LEFT JOIN categories c ON t.category_id = c.id
-			LEFT JOIN categories pc ON c.parent_id = pc.id
-			LEFT JOIN accounts a ON t.account_id = a.id
-			LEFT JOIN accounts ta ON t.transfer_to_account_id = ta.id
+			LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+			LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
+			LEFT JOIN accounts a ON t.account_id = a.id AND a.user_id = t.user_id
+			LEFT JOIN accounts ta ON t.transfer_to_account_id = ta.id AND ta.user_id = t.user_id
 			WHERE t.user_id = $1`,
 		args: []any{id.OwnerID}, csv: "t.date DESC, t.created_at DESC",
 		columns: []string{"t.date", "COALESCE(t.created_at, 0)", "t.id"}, desc: true,

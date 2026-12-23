@@ -423,7 +423,7 @@ func (q *Queries) StatsReportMonthFailed(ctx context.Context, arg StatsReportMon
 const statsReportRecent = `-- name: StatsReportRecent :many
 SELECT t.type, t.amount, t.date, COALESCE(t.note, '')::text AS note, COALESCE(c.name, '')::text AS category
   FROM transactions t
-  LEFT JOIN categories c ON t.category_id = c.id
+  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
  WHERE t.user_id = $1 AND t.date >= $2::text AND t.date <= $3::text AND t.exclude_from_stats = 0
  ORDER BY t.date DESC, t.created_at DESC
  LIMIT 8
@@ -681,8 +681,8 @@ SELECT COALESCE(pc.name, c.name, '未分類')::text AS name,
        COALESCE(pc.color, c.color, '#94a3b8')::text AS color,
        COALESCE(SUM(t.amount), 0)::numeric AS total
   FROM transactions t
-  LEFT JOIN categories c ON t.category_id = c.id
-  LEFT JOIN categories pc ON c.parent_id = pc.id
+  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+  LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
  WHERE t.user_id = $1 AND t.type = 'expense' AND t.exclude_from_stats = 0
    AND CASE WHEN $2::text <> '' THEN t.date LIKE $2::text
             ELSE t.date >= $3::text AND t.date <= $4::text END

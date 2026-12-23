@@ -72,7 +72,7 @@ func (h tradeHandlers) list(r *http.Request, id auth.Identity) (*httpapi.Respons
 		direction = "ASC"
 	}
 	sql := `SELECT st.*, s.symbol, s.name AS stock_name, s.market, s.currency
-		FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id ` + where +
+		FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id ` + where +
 		" ORDER BY " + cmp.Or(tradeSorts[query.Get("sortBy")], "st.date") + " " + direction + ", st.created_at DESC"
 
 	collect := func(sql string, args ...any) ([]map[string]any, error) {

@@ -56,6 +56,7 @@ var review47Cases = map[string]review47Case{
 	"PUT /api/tags/{id}":                                           {path: []string{"<transaction_tags-id>"}, body: `{"name":"n"}`},
 	"PATCH /api/tags/{id}":                                         {path: []string{"<transaction_tags-id>"}, body: `{"name":"n"}`},
 	"DELETE /api/tags/{id}":                                        review47Path("<transaction_tags-id>"),
+	"GET /api/reports/export":                                      {query: "type=expense&from=2026-12-01&to=2026-12-31"},
 	"GET /api/transactions":                                        {query: "accountId=<accounts-id>&categoryId=<categories-id>&tagIds=<transaction_tags-id>"},
 	"GET /api/transactions/{txId}":                                 review47Path("<transactions-id>"),
 	"POST /api/transactions":                                       {body: `{` + review47Tx + `,"categoryId":"<categories-id>","accountId":"<accounts-id>","tagIds":["<transaction_tags-id>"]}`},

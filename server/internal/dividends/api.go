@@ -96,7 +96,7 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	}
 	// Node 沒有第二個排序條件，同一天的先後由資料庫決定。
 	sql := `SELECT sd.*, s.symbol, s.name AS stock_name, s.market, s.currency
-		FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id ` + where +
+		FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id ` + where +
 		" ORDER BY " + cmp.Or(sorts[params.Get("sortBy")], "sd.date") + " " + direction
 
 	collect := func(sql string, args ...any) ([]jsontext.Value, error) {

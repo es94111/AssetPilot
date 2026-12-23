@@ -39,7 +39,7 @@ func review47Target(op string) string {
 
 // 沒有登入、登入已撤銷、帳號停用、token_version 改變、登入過期之後，每一個操作都要立刻失效。
 // API Token 撤銷、過期或帳號停用之後，/api/v1 也一樣。
-func TestReview47EveryOperationNeedsLogin(t *testing.T) {
+func TestEveryOperationNeedsLogin(t *testing.T) {
 	t.Parallel()
 	for name, statements := range map[string][]string{
 		"沒有登入":  nil,
@@ -81,7 +81,7 @@ func TestReview47EveryOperationNeedsLogin(t *testing.T) {
 }
 
 // 換一種網址寫法不能避開登入檢查。
-func TestReview47OddPaths(t *testing.T) {
+func TestOddPaths(t *testing.T) {
 	t.Parallel()
 	v := review47New(t)
 	n := 0
@@ -112,7 +112,7 @@ func TestReview47OddPaths(t *testing.T) {
 }
 
 // 後台的每個操作：一般使用者 403；唯讀管理員不能寫入，也不能匯出稽核或看備份設定。
-func TestReview47AdminOnly(t *testing.T) {
+func TestAdminOnly(t *testing.T) {
 	t.Parallel()
 	v := review47New(t)
 	testapp.User(t, v.s, "reader", "readonly")

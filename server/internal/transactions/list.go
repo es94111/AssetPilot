@@ -93,9 +93,9 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		from := "transactions t"
 		switch field {
 		case "account":
-			from += " LEFT JOIN accounts acc ON acc.id = t.account_id"
+			from += " LEFT JOIN accounts acc ON acc.id = t.account_id AND acc.user_id = t.user_id"
 		case "category":
-			from += " LEFT JOIN categories cat ON cat.id = t.category_id"
+			from += " LEFT JOIN categories cat ON cat.id = t.category_id AND cat.user_id = t.user_id"
 		}
 		from += " LEFT JOIN recurring r ON r.id = t.source_recurring_id AND r.user_id = t.user_id"
 		if err := tx.QueryRow(r.Context(), "SELECT COUNT(*) FROM "+from+" WHERE "+f.where, f.args...).Scan(&out.Total); err != nil {

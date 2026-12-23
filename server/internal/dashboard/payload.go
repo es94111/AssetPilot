@@ -135,7 +135,7 @@ func load(ctx context.Context, tx pgx.Tx, now time.Time, id auth.Identity, month
 // recent 列出這個月最近的 5 筆收支。Node 直接輸出資料庫整列，所以不用固定欄位的查詢。
 func recent(ctx context.Context, db dbq.DBTX, ownerID, month string) ([]map[string]any, error) {
 	rows, err := db.Query(ctx, `SELECT t.*, c.name AS cat_name, c.color AS cat_color
-		FROM transactions t LEFT JOIN categories c ON t.category_id = c.id
+		FROM transactions t LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
 		WHERE t.user_id = $1 AND t.type IN ('income','expense') AND t.exclude_from_stats = 0 AND t.date LIKE $2::text || '%'
 		ORDER BY t.date DESC, t.created_at DESC LIMIT 5`, ownerID, month)
 	if err != nil {

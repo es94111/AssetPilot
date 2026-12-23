@@ -132,7 +132,7 @@ func review47Find(op string) (c review47Case, owner string, ok bool) {
 
 // 對照組：乙用自己的登入送出同樣的請求必須成功，而且回應或資料庫真的有變化。
 // 沒有這一組，攻擊組全部得到 400 也會顯示通過。
-func TestReview47IsolationControl(t *testing.T) {
+func TestIsolationControl(t *testing.T) {
 	t.Parallel()
 	// 這些操作在測試環境不可能成功，但拒絕的原因證明已經通過擁有權檢查。
 	expected := map[string]int{
@@ -200,7 +200,7 @@ func (v *review47Site) ids() []string {
 }
 
 // LED-06：甲用自己的登入，對乙的識別碼送出每一個操作。
-func TestReview47Isolation(t *testing.T) {
+func TestIsolation(t *testing.T) {
 	t.Parallel()
 	const shards = 10
 	ops := review47Operations(t)

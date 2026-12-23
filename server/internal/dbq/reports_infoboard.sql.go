@@ -60,8 +60,8 @@ const reportsBoardCategories = `-- name: ReportsBoardCategories :many
 SELECT t.date, t.amount, c.name AS cat_name, c.sort_order AS cat_sort_order,
        p.name AS cat_parent_name, p.sort_order AS cat_parent_sort_order
   FROM transactions t
-  LEFT JOIN categories c ON t.category_id = c.id
-  LEFT JOIN categories p ON c.parent_id = p.id
+  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+  LEFT JOIN categories p ON c.parent_id = p.id AND p.user_id = t.user_id
  WHERE t.user_id = $1 AND t.type = $2 AND t.date >= $3 AND t.date <= $4
    AND COALESCE(t.exclude_from_stats, 0) = 0
  ORDER BY COALESCE(p.sort_order, c.sort_order, 9999), COALESCE(c.sort_order, 9999), c.name

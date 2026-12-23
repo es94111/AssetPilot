@@ -11,7 +11,7 @@ import (
 
 // 甲是乙共用帳本的檢視者：看得到內容，但任何寫入都不能改到帳本的資料。
 // 被移除之後，同樣的請求全部當成外人。
-func TestReview47Viewer(t *testing.T) {
+func TestViewerCannotWrite(t *testing.T) {
 	t.Parallel()
 	v := review47New(t)
 	testdb.Exec(t, v.s, "INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ('ledger-yishared', 'jia', 'viewer', 1)")

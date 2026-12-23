@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
@@ -14,8 +13,6 @@ import (
 )
 
 // 這個檔案是第 47 號審查找到的問題。每個測試描述「應該怎樣」，修正之前會失敗。
-
-type review47Rows map[string]any
 
 // review47Bundle 自製一份完整備份檔，任何登入的人都能上傳。
 func review47Bundle(t testing.TB, tables map[string]any) []byte {
@@ -46,70 +43,6 @@ func review47Bundle(t testing.TB, tables map[string]any) []byte {
 		t.Fatal(err)
 	}
 	return out.Bytes()
-}
-
-const review47Restore = "/api/account/data-bundle"
-
-// 還原只檢查發票與標籤，其他資料列可以指向別人的帳戶、分類與股票。
-// 交易、股票與匯出的查詢用識別碼接上名稱時沒有核對擁有者，所以讀得到別人目前的名稱。
-func TestReview47BundleReadsOtherNames(t *testing.T) {
-	t.Parallel()
-	v := review47New(t)
-	before := review47Victim(t, v.s)
-	w := v.Do("jia", "POST", review47Restore, review47Bundle(t, map[string]any{
-		"transactions": []review47Rows{{"id": "r47-tx", "type": "expense", "amount": 1, "twd_amount": 1, "currency": "TWD", "date": "2026-12-21", "created_at": 1,
-			"exclude_from_stats": 0, "is_fx_fee": 0, "category_id": "categories-id-yi", "account_id": "accounts-id-yi", "transfer_to_account_id": "accounts-broker-yi"}},
-		"stock_transactions": []review47Rows{{"id": "r47-trade", "stock_id": "stocks-id-yi", "type": "buy", "shares": 1, "price": 1, "date": "2026-12-21"}},
-		"stock_dividends":    []review47Rows{{"id": "r47-dividend", "stock_id": "stocks-id-yi", "date": "2026-12-21", "cash_dividend": 1}},
-		"stock_recurring":    []review47Rows{{"id": "r47-plan", "stock_id": "stocks-id-yi", "frequency": "monthly", "start_date": "2026-12-31"}},
-	}))
-	if w.Code != 200 {
-		t.Fatalf("還原沒有成功：%d %s", w.Code, w.Body)
-	}
-	leaked := 0
-	for _, op := range review47Operations(t) {
-		_, path, _ := strings.Cut(op, " ")
-		if !strings.HasPrefix(op, "GET ") || strings.Contains(path, "{") {
-			continue
-		}
-		body := v.send("jia", op, path, "").Body.String()
-		// 自己放進去的識別碼會原樣回來，只看其他欄位。
-		names := slices.DeleteFunc(review47Leaks(body, ""), func(s string) bool { return strings.Contains(s, "-id-") || strings.Contains(s, "-broker-") })
-		if len(names) > 0 {
-			leaked++
-			t.Errorf("%s 讓甲看到乙的 %q", op, names)
-		}
-	}
-	if gone, added := review47Diff(before, review47Victim(t, v.s)); len(gone)+len(added) > 0 {
-		t.Errorf("乙的資料改變：%q %q", gone, added)
-	}
-	t.Logf("%d 個讀取操作外洩", leaked)
-}
-
-// 欄位名稱不分大小寫，檢查卻只看小寫的 transaction_id。寫成 TRANSACTION_ID 就能把自己的發票
-// 綁到別人的交易。transaction_id 有唯一限制，乙之後就不能替自己的交易綁定發票。
-func TestReview47BundleTakesOtherTransaction(t *testing.T) {
-	t.Parallel()
-	for _, name := range []string{"transaction_id", "TRANSACTION_ID"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			v := review47New(t)
-			w := v.Do("jia", "POST", review47Restore, review47Bundle(t, map[string]any{"expense_invoices": []review47Rows{{
-				"id": "r47-invoice", "invoice_number": "AB12345678", "issue_date": "2026-12-01", "issued_at": "2026-12-01", "period": "11512", "seller_name": "s",
-				"seller_id": "1", "invoice_total": 1, "allocation_method": "proportional", name: "transactions-free-yi",
-			}}}))
-			if w.Code != 200 {
-				t.Fatalf("還原沒有成功：%d %s", w.Code, w.Body)
-			}
-			if n := testdb.One[int](t, v.s, "SELECT count(*) FROM expense_invoices WHERE user_id = 'jia' AND transaction_id = 'transactions-free-yi'"); n != 0 {
-				t.Error("甲的發票綁到了乙的交易")
-			}
-			w = v.Do("yi", "PATCH", "/api/invoices/expense_invoices-id-yi", []byte(`{"transactionId":"transactions-free-yi"}`))
-			if w.Code != 200 {
-				t.Errorf("乙不能替自己的交易綁定發票：%d %s", w.Code, w.Body)
-			}
-		})
-	}
 }
 
 // 沒有登入的人要能走完 Apple 登入。入口的公開清單只有 Google，Apple 一律被擋成「請先登入」。

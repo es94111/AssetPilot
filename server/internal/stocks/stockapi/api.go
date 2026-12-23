@@ -98,7 +98,7 @@ func (h handlers) saveSettings(r *http.Request, id auth.Identity) (*httpapi.Resp
 
 func (h handlers) plans(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	rows, err := h.d.Store.Pool.Query(r.Context(), `SELECT sr.*, s.symbol, s.name AS stock_name, s.market, s.currency
-		FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id
+		FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
 		WHERE sr.user_id = $1 ORDER BY sr.start_date DESC, sr.created_at DESC`, id.OwnerID)
 	if err != nil {
 		return nil, err

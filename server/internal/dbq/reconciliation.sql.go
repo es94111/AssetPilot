@@ -232,7 +232,7 @@ func (q *Queries) ReconciliationItems(ctx context.Context, arg ReconciliationIte
 
 const reconciliationLedger = `-- name: ReconciliationLedger :many
 SELECT t.id, t.date, t.type, t.twd_amount, t.amount, t.note, c.name AS category
-FROM transactions t LEFT JOIN categories c ON t.category_id = c.id
+FROM transactions t LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
 WHERE t.user_id = $1 AND t.is_fx_fee = 0 AND t.date >= $2 AND t.date <= $3
   AND ($4::text = '' OR t.account_id = $4::text)
 `

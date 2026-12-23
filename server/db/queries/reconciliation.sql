@@ -24,7 +24,7 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE id = @id AND user_id = @user_id);
 -- name: ReconciliationLedger :many
 -- 對應 loadLedgerEntries。外幣手續費在對帳單上和主交易合併成一筆，所以排除。
 SELECT t.id, t.date, t.type, t.twd_amount, t.amount, t.note, c.name AS category
-FROM transactions t LEFT JOIN categories c ON t.category_id = c.id
+FROM transactions t LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
 WHERE t.user_id = @user_id AND t.is_fx_fee = 0 AND t.date >= @date_from AND t.date <= @date_to
   AND (@account_id::text = '' OR t.account_id = @account_id::text);
 

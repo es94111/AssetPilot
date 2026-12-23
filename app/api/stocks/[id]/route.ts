@@ -3,7 +3,7 @@ import { withLedgerWriteAudit } from "../../../../lib/ledgerContext";
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryAll, queryOne, saveDB } from "../../../../lib/db";
-import { getStockSettings, calcStockTax } from "../../../../lib/stockHelpers";
+import { getStockSettings, calcStockTaxForTrade, normalizeDayTradeFlag } from "../../../../lib/stockHelpers";
 import { normalizeStockMarket } from "../../../../lib/stockMarket";
 
 async function handlePUT(request, { params }) {
@@ -53,12 +53,13 @@ async function handlePUT(request, { params }) {
   if (typeChanged) {
     const settings = getStockSettings(auth.userId);
     const historicalSells = queryAll(
-      "SELECT id, date, shares, price FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1",
+      "SELECT id, date, shares, price, day_trade FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1",
       [auth.userId, id],
     );
     historicalSells.forEach((t) => {
-      const amount = Number(t.shares) * Number(t.price);
-      const newTax = calcStockTax(amount, type, settings, market, false, t.date, s.symbol);
+      const newTax = calcStockTaxForTrade(
+        t.shares, t.price, type, settings, market, normalizeDayTradeFlag(t.day_trade), t.date, s.symbol,
+      );
       db.run("UPDATE stock_transactions SET tax = ? WHERE id = ?", [
         newTax,
         t.id,

@@ -31,7 +31,7 @@ func (q *Queries) StockAPIAdvancePlan(ctx context.Context, arg StockAPIAdvancePl
 }
 
 const stockAPIAutoTaxedSales = `-- name: StockAPIAutoTaxedSales :many
-SELECT id, date, shares, price FROM stock_transactions
+SELECT id, date, shares, price, day_trade FROM stock_transactions
 WHERE user_id = $1 AND stock_id = $2 AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1 ORDER BY id
 `
 
@@ -41,10 +41,11 @@ type StockAPIAutoTaxedSalesParams struct {
 }
 
 type StockAPIAutoTaxedSalesRow struct {
-	ID     string
-	Date   string
-	Shares float64
-	Price  float64
+	ID       string
+	Date     string
+	Shares   float64
+	Price    float64
+	DayTrade *int64
 }
 
 func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTaxedSalesParams) ([]StockAPIAutoTaxedSalesRow, error) {
@@ -61,6 +62,7 @@ func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTa
 			&i.Date,
 			&i.Shares,
 			&i.Price,
+			&i.DayTrade,
 		); err != nil {
 			return nil, err
 		}

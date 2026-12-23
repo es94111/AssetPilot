@@ -61,7 +61,7 @@ UPDATE stocks SET name = COALESCE(NULLIF(@name::text, ''), name), current_price 
 WHERE id = @id AND user_id = @user_id;
 
 -- name: StockAPIAutoTaxedSales :many
-SELECT id, date, shares, price FROM stock_transactions
+SELECT id, date, shares, price, day_trade FROM stock_transactions
 WHERE user_id = $1 AND stock_id = $2 AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1 ORDER BY id;
 
 -- name: StockAPISetTaxes :exec

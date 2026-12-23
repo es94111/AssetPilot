@@ -271,7 +271,7 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 
 // retax 依新的類型重算自動計算的賣出稅，手動填過的不動，回傳重算的筆數。要在上鎖後呼叫。
 //
-// 和 Node 一樣不看當沖標記，所以當沖賣出也會改用一般稅率。
+// 已經標記當沖的賣出維持當沖稅率。改成 ETF 或權證時當沖優惠不適用，改回股票後會再套用。
 func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, symbol, kind, market string) (int, error) {
 	settings, err := stocks.LoadSettings(ctx, tx, ownerID)
 	if err != nil {
@@ -285,7 +285,11 @@ func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, symbol, kind, marke
 	arg := dbq.StockAPISetTaxesParams{UserID: ownerID}
 	for _, t := range sales {
 		arg.Ids = append(arg.Ids, t.ID)
-		arg.Taxes = append(arg.Taxes, stocks.CalcTax(finite(t.Shares)*finite(t.Price), kind, settings, market, false, t.Date, symbol))
+		tax, err := stocks.CalcTaxForTrade(finite(t.Shares), finite(t.Price), kind, settings, market, stocks.Flag(t.DayTrade), t.Date, symbol)
+		if err != nil {
+			return 0, err
+		}
+		arg.Taxes = append(arg.Taxes, tax)
 	}
 	return len(sales), q.StockAPISetTaxes(ctx, arg)
 }

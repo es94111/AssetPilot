@@ -65,6 +65,7 @@ func TestSaleTaxMatchesNode(t *testing.T) {
 
 // 債券 ETF（代號結尾是 B）在停徵期間賣出不課證交稅，其他 ETF 仍是 0.1%。
 func TestBondETFSaleHasNoTax(t *testing.T) {
+	t.Parallel()
 	seed := func(s *store.Store) {
 		for _, symbol := range []string{"00679B", "0050"} {
 			addStock(t, s, "u", symbol, "TW", "etf")

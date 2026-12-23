@@ -1,13 +1,26 @@
 // Loaded only into each temporary Next.js process with --import.
 // A fetch to any other external URL must fail, even if a route catches the exception.
 import { marketResponse } from './market.mjs';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeSync } from 'node:fs';
+import crypto from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { isMainThread } from 'node:worker_threads';
 
 const { HOME, ENV_PATH, PARITY_LOG } = process.env;
 if (!HOME || ENV_PATH !== join(HOME, '.env') || !['parity_a_test', 'parity_b_test'].includes(PARITY_LOG)) {
   throw new Error('Run with the parity test launcher');
+}
+// Observe the real issuer, including IDs never returned over HTTP (e.g.
+// audit records). Only the test parent sees this pipe. Do not replace RNG.
+if (isMainThread) {
+  const issue = crypto.randomUUID;
+  crypto.randomUUID = (...args) => {
+    const id = issue(...args);
+    writeSync(3, id + '\n');
+    return id;
+  };
+  syncBuiltinESMExports();
 }
 function record(event) {
   appendFileSync(join(HOME, PARITY_LOG + '.calls'), event + '\n');

@@ -87,6 +87,7 @@ func (s *Side) passkeyRequest(c Case) ([]byte, error) {
 		attestation := append([]byte("\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData\x58"), byte(len(data)))
 		response["attestationObject"] = encode(append(attestation, data...))
 		response["publicKey"] = encode(der)
+		s.Receipts = append(s.Receipts, Receipt{Kind: "passkey", Digest: fingerprint(dev.id), Extra: fingerprint(encode(der))})
 		response["publicKeyAlgorithm"] = -7
 		response["transports"] = []string{"internal"}
 	} else if dev.key == nil || dev.id != s.vars[role+"Credential"] {

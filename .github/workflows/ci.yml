@@ -119,7 +119,7 @@ jobs:
       - name: Verify API scenario coverage
         working-directory: server
         run: |
-          node --test testdata/parity/coverage.test.mjs
+          node --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs
           node testdata/parity/coverage.mjs
 
       - name: Generate Node reference cases

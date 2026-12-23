@@ -1,19 +1,42 @@
-// Loopback SMTP sink. Only acknowledge the synthetic recipient. Never relay or store mail.
+// Loopback SMTP sink. Never relay mail. Keep only the synthetic recipient
+// and the fingerprint of the single invitation in the local test.
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 
+export function invitationDigest(lines) {
+  const split = lines.indexOf('');
+  if (split < 0) throw new Error('Invalid fixture mail');
+  const headers = lines.slice(0, split).join('\n');
+  let body = lines.slice(split + 1).join('\n');
+  if (/^Content-Transfer-Encoding: base64$/im.test(headers)) body = Buffer.from(body, 'base64').toString('utf8');
+  if (/^Content-Transfer-Encoding: quoted-printable$/im.test(headers)) body = body.replaceAll('=\n', '').replaceAll('=3D', '=');
+  const links = [...body.matchAll(/https:\/\/example\.test\/settings\/ledgers\?invite=([0-9a-f]{64})"/g)];
+  if (links.length !== 1) throw new Error('Expected one local invitation link');
+  return createHash('sha256').update(links[0][1]).digest('hex');
+}
+
 export async function localMail() {
   const messages = [];
+  const invitations = [];
   const server = createServer((socket) => {
     socket.setTimeout(10000, () => socket.destroy());
     const lines = createInterface({ input: socket, crlfDelay: Infinity });
     let data = false;
+    const invitation = [];
     let recipient;
     socket.write('220 localhost ESMTP\r\n');
     lines.on('line', (line) => {
       if (data) {
-        if (line !== '.') return;
+        if (line !== '.') {
+          if (recipient === 'invitee@example.test') invitation.push(line);
+          return;
+        }
+        if (invitation.length) {
+          invitations.push({ kind: 'invitation', digest: invitationDigest(invitation) });
+          invitation.length = 0;
+        }
         data = false;
         messages.push(recipient);
         recipient = undefined;
@@ -41,6 +64,7 @@ export async function localMail() {
       SMTP_FROM: 'test@example.test', APP_URL: 'https://example.test',
     },
     recipients: () => messages,
+    invitations,
     close: () => server.close(),
   };
 }

@@ -21,7 +21,7 @@
 
 ## 不依賴正式環境憑證
 
-正式登入僅支援 Google／Apple／Passkey（密碼登入已停用，見
+正式登入僅支援 Google／Passkey（密碼登入已停用，見
 `app/api/auth/login/route.ts`），無法在自動化測試中以真實第三方憑證重現。
 `tests/e2e/support/testUser.ts` 改為直接對 PostgreSQL 寫入測試使用者，並用
 `lib/sessionHelpers.createLoginSession()` 產生合法的 `authToken` JWT，再由

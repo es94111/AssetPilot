@@ -96,7 +96,7 @@ group('createSystemUpdateApp', 'POST', '/api/system/update-app', {
   invalid: { body: { version: [] }, status: 501 },
 });
 
-// Keep retired login and LINE checks with identity. They do not need the core
+// Keep retired login, Apple and LINE checks with identity. They do not need the core
 // ledger fixtures. Both suites must stay below the per-IP request budget.
 const accounts = [];
 const authGroup = addGroup.bind(null, accounts);
@@ -106,6 +106,9 @@ for (const [operation, method, path, body] of [
   ['createAuthLine', 'POST', '/api/auth/line', { code: 'fixture', state: 'fixture' }],
   ['getAuthLineAuthorize', 'GET', '/api/auth/line/authorize'],
   ['getAuthLineState', 'GET', '/api/auth/line/state'],
+  ['createAuthApple', 'POST', '/api/auth/apple', { identityToken: 'fixture', state: 'fixture' }],
+  ['getAuthAppleState', 'GET', '/api/auth/apple/state'],
+  ['createAccountLinkApple', 'POST', '/api/account/link-apple', { identityToken: 'fixture', state: 'fixture' }],
   ['createAuthLogin', 'POST', '/api/auth/login', { email: 'fixture@example.test', password: 'test-only' }],
   ['createAuthRegister', 'POST', '/api/auth/register', { email: 'fixture@example.test', password: 'test-only' }],
   ['createLineWebhook', 'POST', '/api/line/webhook', { events: [] }],

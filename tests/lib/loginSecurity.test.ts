@@ -1,4 +1,4 @@
-// 登入相關的資安檢查：Apple 登入的公開路徑與次數限制、Google 信箱驗證、設定檔不能夾帶換行。
+// 登入相關的資安檢查：Apple 登入停用、登入次數限制、Google 信箱驗證、設定檔不能夾帶換行。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NextRequest } from "next/server";
@@ -7,25 +7,63 @@ import { proxy } from "../../proxy";
 const forwarded = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
   proxy(new NextRequest("http://localhost" + path, init)).headers.get("x-middleware-next") === "1";
 
-test("沒有登入也能走完 Apple 登入，其他路徑仍要登入", () => {
-  for (const path of ["/api/auth/apple/state", "/api/app/integrity/nonce"]) assert.ok(forwarded(path), path);
-  assert.ok(forwarded("/api/auth/apple", { method: "POST" }));
-  for (const path of ["/api/auth/apple/other", "/api/auth/applesauce", "/api/account/link-apple"]) {
+test("Apple 登入已停用，沒有登入也得到 410，其他路徑仍要登入", async () => {
+  for (const path of ["/api/auth/apple", "/api/auth/apple/state", "/api/account/link-apple", "/api/app/integrity/nonce"]) {
+    assert.ok(forwarded(path), path);
+  }
+  for (const path of ["/api/auth/apple/other", "/api/auth/applesauce", "/api/account/unlink-apple"]) {
     assert.equal(proxy(new NextRequest("http://localhost" + path)).status, 401, path);
+  }
+  const handlers = [
+    (await import("../../app/api/auth/apple/route")).POST,
+    (await import("../../app/api/auth/apple/state/route")).GET,
+    (await import("../../app/api/account/link-apple/route")).POST,
+  ] as Array<() => Response>;
+  for (const handler of handlers) {
+    const res = handler();
+    assert.equal(res.status, 410);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await res.json(), { error: "Apple 登入已停止提供，請改用 Google 或 Passkey", code: "apple_login_retired" });
   }
 });
 
-test("Apple 和 Google 共用登入次數限制，帶著假的 Cookie 也一樣", () => {
+test("登入次數限制帶著假的 Cookie 也一樣，已停用的 Apple 不佔用額度", () => {
   const send = (path: string) => proxy(new NextRequest("http://localhost" + path, {
     method: "POST", headers: { "x-forwarded-for": "198.51.100.9", cookie: "authToken=x" },
   })).status;
-  const statuses = Array.from({ length: 25 }, (_, i) => send(i % 2 ? "/api/auth/apple" : "/api/auth/google"));
+  for (let i = 0; i < 25; i++) assert.equal(send("/api/auth/apple"), 200);
+  const statuses = Array.from({ length: 25 }, () => send("/api/auth/google"));
   assert.equal(statuses.filter((status) => status === 429).length, 5);
 });
 
 if (!process.env.DATABASE_URL) {
   test("需要 PostgreSQL 的登入資安測試", { skip: "未設定 DATABASE_URL" }, () => {});
 } else {
+  test("Apple 設定留著也不生效，Apple 綁定不算登入方式", async () => {
+    process.env.APPLE_CLIENT_ID = "com.example.test";
+    process.env.GOOGLE_CLIENT_ID = "test-id";
+    process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+    const { initDB, getDB, queryOne } = await import("../../lib/db");
+    await initDB();
+    const config = await (await (await import("../../app/api/config/route")).GET()).json();
+    assert.equal(config.appleClientId, null);
+    assert.equal(config.appleEnabled, false);
+
+    const { removeAccountLoginMethod } = await import("../../lib/accountLoginMethods");
+    const db = getDB();
+    const id = "apple-retired-" + crypto.randomUUID();
+    db.run("INSERT INTO users (id, email, password_hash, display_name, google_id, apple_id) VALUES (?, ?, 'x', '測試', 'g', 'a')", [id, id + "@example.test"]);
+    try {
+      assert.equal(removeAccountLoginMethod(id, { provider: "google" }), "last_method");
+      db.run("UPDATE users SET google_id = '' WHERE id = ?", [id]);
+      assert.equal(removeAccountLoginMethod(id, { provider: "apple" }), "removed");
+      assert.equal(queryOne("SELECT apple_id FROM users WHERE id = ?", [id])?.apple_id, "");
+      assert.equal(removeAccountLoginMethod(id, { provider: "apple" }), "missing");
+    } finally {
+      db.run("DELETE FROM users WHERE id = ?", [id]);
+    }
+  });
+
   test("Google 沒有驗證的信箱不能登入、綁定或註冊", async () => {
     process.env.APP_URL = "https://app.example.test";
     process.env.GOOGLE_CLIENT_ID = "test-id";

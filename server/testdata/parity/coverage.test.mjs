@@ -145,7 +145,6 @@ test('third-party bindings and logins require the correct member and independent
     const state = expanded[i - 1];
     assert.equal(state.name, c.name + '/state');
     assert.equal(state.headers.Cookie, c.headers.Cookie);
-    assert.equal(state.path.endsWith('flow=link'), c.path === '/api/account/link-apple');
   }
   assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, provider: 'owner' } : c)), /provider member/);
 });
@@ -212,7 +211,7 @@ test('extra requests are unique and do not double count coverage, including mult
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
   assert.equal(challenges.length, 6);
   const states = expanded.filter((c) => c.name.endsWith('/state'));
-  assert.equal(states.length, 6);
+  assert.equal(states.length, 2);
   const probes = expanded.filter((c) => /\/(not-found|at-limit|too-large)$/.test(c.name));
   assert.equal(probes.length, 5);
   const deletions = expanded.filter((c) => c.name.includes('/stk04-'));

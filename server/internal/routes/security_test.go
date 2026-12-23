@@ -12,34 +12,44 @@ import (
 
 // 登入撤銷、錯誤訊息與伺服器路徑的外洩檢查。
 
-// 沒有登入的人要能走完 Apple 登入。入口的公開清單只有 Google，Apple 一律被擋成「請先登入」。
-func TestAppleLoginIsPublic(t *testing.T) {
+// Apple 登入已停用。沒有登入、內容無效或已登入的人都得到同樣的 410，不會先被擋成「請先登入」。
+func TestAppleLoginRetired(t *testing.T) {
 	t.Parallel()
 	v := isoNew(t)
-	if w := v.Do("", "GET", "/api/auth/google/state", nil); w.Code != 200 {
-		t.Errorf("Google（對照）得到 %d %s", w.Code, w.Body)
-	}
-	for _, op := range [][2]string{{"GET", "/api/auth/apple/state"}, {"POST", "/api/auth/apple"}, {"GET", "/api/app/integrity/nonce"}} {
-		if w := v.Do("", op[0], op[1], nil); w.Code == http.StatusUnauthorized {
-			t.Errorf("%s %s 沒有登入時得到 %d %s", op[0], op[1], w.Code, w.Body)
+	const gone = `{"error":"Apple 登入已停止提供，請改用 Google 或 Passkey","code":"apple_login_retired"}`
+	for _, op := range [][2]string{{"POST", "/api/auth/apple"}, {"GET", "/api/auth/apple/state"}, {"GET", "/api/auth/apple/state?flow=link"}, {"POST", "/api/account/link-apple"}} {
+		for _, user := range []string{"", "jia"} {
+			w := v.Do(user, op[0], op[1], []byte(`{`))
+			if w.Code != http.StatusGone || w.Body.String() != gone || w.Header().Get("Cache-Control") != "no-store" || len(w.Header().Values("Set-Cookie")) > 0 {
+				t.Errorf("%s %s（%q）得到 %d %s %v", op[0], op[1], user, w.Code, w.Body, w.Header())
+			}
 		}
+	}
+	if w := v.Do("", "GET", "/api/app/integrity/nonce", nil); w.Code == http.StatusUnauthorized {
+		t.Errorf("App 登入前要用的端點得到 %d %s", w.Code, w.Body)
 	}
 }
 
-// 登入端點每個來源 15 分鐘 20 次。Apple 不在清單內，隨便帶一個 Cookie 就能一直試到全站的 600 次。
-func TestAppleLoginLimit(t *testing.T) {
+// 登入端點每個來源 15 分鐘 20 次。已停用的 Apple 不佔用這個額度，舊版 App 一直重試也不會害人登不進去。
+func TestLoginLimit(t *testing.T) {
 	t.Parallel()
 	v := isoNew(t)
-	for path, ip := range map[string]string{"/api/auth/google": "198.51.100.9", "/api/auth/apple": "198.51.100.10"} { // 登入端點共用同一個來源的額度
-		limited := 0
-		for range 25 {
-			if v.Do("", "POST", path, []byte(`{}`), "Cookie", "authToken=x", "X-Forwarded-For", ip).Code == http.StatusTooManyRequests {
-				limited++
-			}
+	send := func(path string) int {
+		return v.Do("", "POST", path, []byte(`{}`), "Cookie", "authToken=x", "X-Forwarded-For", "198.51.100.9").Code
+	}
+	for range 25 {
+		if code := send("/api/auth/apple"); code != http.StatusGone {
+			t.Fatalf("Apple 得到 %d", code)
 		}
-		if limited != 5 {
-			t.Errorf("%s 送 25 次，被限流 %d 次，應為 5 次", path, limited)
+	}
+	limited := 0
+	for range 25 {
+		if send("/api/auth/google") == http.StatusTooManyRequests {
+			limited++
 		}
+	}
+	if limited != 5 {
+		t.Errorf("送 25 次，被限流 %d 次，應為 5 次", limited)
 	}
 }
 

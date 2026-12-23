@@ -924,13 +924,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 12 月 14 日';
+  String get publicCommonDatesPrivacy => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesTerms => '2026 年 11 月 30 日';
+  String get publicCommonDatesTerms => '2026 年 12 月 24 日';
 
   @override
   String get publicHomeTagline => '個人資產管理';
@@ -1072,7 +1072,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicHomePillarsSecurityItemsTwo =>
-      'Passkey、Google 登入，iOS 可選用 Apple 登入';
+      'Passkey 與 Google 登入';
 
   @override
   String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
@@ -1182,7 +1182,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicApiCreditsPageUsageNotesLoginText =>
-      '登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。';
+      '登入或綁定帳號時會與 Google 交換驗證資料。';
 
   @override
   String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
@@ -8360,13 +8360,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 12 月 14 日';
+  String get publicCommonDatesPrivacy => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesTerms => '2026 年 11 月 30 日';
+  String get publicCommonDatesTerms => '2026 年 12 月 24 日';
 
   @override
   String get publicHomeTagline => '個人資產管理';
@@ -8508,7 +8508,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get publicHomePillarsSecurityItemsTwo =>
-      'Passkey、Google 登入，iOS 可選用 Apple 登入';
+      'Passkey 與 Google 登入';
 
   @override
   String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
@@ -8618,7 +8618,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get publicApiCreditsPageUsageNotesLoginText =>
-      '登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。';
+      '登入或綁定帳號時會與 Google 交換驗證資料。';
 
   @override
   String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';

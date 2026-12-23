@@ -716,9 +716,9 @@ export const zhTW = {
       metadataTitle: "AssetPilot - 個人財務指揮中心",
       metadataDescription: "自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。",
       dates: {
-        apiCredits: "2026 年 11 月 30 日",
-        privacy: "2026 年 12 月 14 日",
-        terms: "2026 年 11 月 30 日",
+        apiCredits: "2026 年 12 月 24 日",
+        privacy: "2026 年 12 月 24 日",
+        terms: "2026 年 12 月 24 日",
       },
     },
     home: {
@@ -791,7 +791,7 @@ export const zhTW = {
           tag: "治理能力",
           items: {
             one: "提供加密備份及搬遷，照片加密可由部署者啟用",
-            two: "Passkey、Google 登入，iOS 可選用 Apple 登入",
+            two: "Passkey 與 Google 登入",
             three: "匯出匯入、備份還原與稽核日誌",
             four: "請求速率限制、內容安全政策與匯出防護",
           },
@@ -855,7 +855,7 @@ export const zhTW = {
         },
         login: {
           title: "第三方登入",
-          text: "登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。",
+          text: "登入或綁定帳號時會與 Google 交換驗證資料。",
         },
         backup: {
           title: "雲端備份",

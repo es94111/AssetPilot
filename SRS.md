@@ -49,7 +49,7 @@
 | 前端     | Next.js 16、React、TypeScript、Tailwind CSS、Chart.js                                              |
 | 後端     | Node.js 24+、Next.js API Routes                                                                   |
 | 資料庫   | PostgreSQL                                                                                         |
-| 驗證     | JWT（httpOnly Cookie）、Google OAuth、Sign in with Apple、Passkey（WebAuthn）；不提供本機 Email／密碼登入註冊 |
+| 驗證     | JWT（httpOnly Cookie）、Google OAuth、Passkey（WebAuthn）；不提供本機 Email／密碼登入註冊 |
 | 外部 API | TWSE OpenAPI、exchangerate-api.com、ipinfo.io、Google Identity Services、SMTP（Nodemailer）、Resend、MEGA S4 Object Storage |
 | 部署     | 原生 Node.js 或 Docker；CI 自動從 `changelog.json.currentVersion` 推導 Docker tag 與 git tag      |
 
@@ -112,7 +112,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 
 #### 註冊與首次登入
 
-使用者不得以電子郵件與密碼建立帳號或登入；註冊與登入僅透過已設定的外部身份服務。Google SSO 採 OAuth Authorization Code Flow，Apple 登入由後端驗證身分令牌。前端先取得一次性 state，回呼時由後端驗證後才建立登入狀態。未設定或未啟用的外部服務按鈕會隱藏，不影響其他可用方式。
+使用者不得以電子郵件與密碼建立帳號或登入；註冊與登入僅透過已設定的外部身份服務。Google SSO 採 OAuth Authorization Code Flow。前端先取得一次性 state，回呼時由後端驗證後才建立登入狀態。未設定或未啟用的外部服務按鈕會隱藏，不影響其他可用方式。
 
 首次透過外部服務登入時，系統依註冊政策建立帳號、預設分類與預設帳戶，依各供應商流程處理既有帳號綁定。Passkey 僅供既有帳號註冊與登入使用。資料庫保留舊密碼欄位作相容用途，但應用程式不再接受、設定或驗證本機密碼。
 
@@ -146,7 +146,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 
 #### 安全基線
 
-- Google／Apple／Passkey 外部登入與相容停用端點套用速率限制（每 IP 每 15 分鐘 20 次）
+- Google／Passkey 外部登入與相容停用端點套用速率限制（每 IP 每 15 分鐘 20 次）
 - 本機密碼登入、註冊、修改與重設流程均不建立或驗證密碼
 - `/privacy`、`/terms` 亦套用速率限制
 - 所有使用者輸入經 `escHtml()` 跳脫後插入 DOM；分類顏色僅允許 `#RRGGBB` 格式（雙端驗證）
@@ -156,7 +156,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 
 #### 不做什麼
 
-- 不提供本機電子郵件密碼登入、註冊、修改或重設；外部身份服務僅支援已設定的 Google、Apple 與 Passkey
+- 不提供本機電子郵件密碼登入、註冊、修改或重設；外部身份服務僅支援已設定的 Google 與 Passkey
 - 不做雙因素認證（2FA）；Passkey 已取代此需求
 - 不做帳號鎖定策略（連續失敗 N 次鎖定 M 分鐘），僅靠速率限制
 

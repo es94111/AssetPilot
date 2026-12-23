@@ -16,6 +16,7 @@ var isoPublic = map[string]string{
 	"POST /api/i18n/locale": "切換語言", "POST /monitoring": "前端錯誤轉送",
 	"POST /api/auth/logout": "登出", "GET /api/auth/google/state": "登入", "POST /api/auth/google": "登入",
 	"GET /api/auth/passkey/challenge": "登入", "POST /api/auth/passkey/login": "登入", "POST /api/app/auth-ticket/exchange": "登入",
+	"GET /api/app/integrity/nonce":   "App 登入前的完整性檢查",
 	"POST /api/auth/recovery/verify": "復原", "GET /api/auth/recovery/challenge": "復原", "POST /api/auth/recovery/complete": "復原",
 	"GET /api/setup/status": "首次設定", "POST /api/setup/passkey/challenge": "首次設定", "POST /api/setup/passkey/register": "首次設定",
 	"GET /api/app/integrity/nonce": "登入前的 App 檢查", "GET /api/auth/apple/state": "登入", "POST /api/auth/apple": "登入",

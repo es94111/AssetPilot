@@ -54,15 +54,6 @@
     "category": "auth"
   },
   {
-    "name": "使用 Apple 登入",
-    "category": "auth",
-    "description": "管理員啟用後，可在支援的 iOS App 登入或綁定 Apple 帳號。",
-    "url": "https://developer.apple.com/sign-in-with-apple/",
-    "attribution": null,
-    "supportsFree": false,
-    "supportsPaid": true
-  },
-  {
     "name": "SMTP（Nodemailer）",
     "description": "使用部署者設定的 SMTP 伺服器寄送邀請、報表及測試信。",
     "url": "https://nodemailer.com",

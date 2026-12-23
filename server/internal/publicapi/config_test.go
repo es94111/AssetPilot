@@ -42,7 +42,7 @@ func TestConfig(t *testing.T) {
 		"CLOUDFLARE_TURNSTILE_SITE_KEY": "k", "CLOUDFLARE_TURNSTILE_SECRET_KEY": "s",
 	}), map[string]any{
 		"googleClientId": "g", "googleCodeFlow": true, "turnstileSiteKey": "k", "turnstileEnabled": true,
-		"turnstileVerificationEnabled": true, "appleClientId": "a", "appleEnabled": true,
+		"turnstileVerificationEnabled": true, "appleClientId": nil, "appleEnabled": false, // Apple 登入已停用，設定留著也不生效
 	})
 	check("只設定一半", get(map[string]string{"GOOGLE_CLIENT_ID": "g", "CLOUDFLARE_TURNSTILE_SITE_KEY": "k"}), map[string]any{
 		"googleCodeFlow": false, "turnstileEnabled": true, "turnstileVerificationEnabled": false,

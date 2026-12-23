@@ -110,7 +110,7 @@ func lockRegistration(ctx context.Context, tx pgx.Tx) error {
 	return store.LockOwner(ctx, tx, "registration", "oauth")
 }
 
-type newUser struct{ email, name, googleID, appleID, avatar string }
+type newUser struct{ email, name, googleID, avatar string }
 
 // create 建立帳號與預設資料，不允許註冊時回傳 refusal。先呼叫 lockRegistration。
 func (s *Service) create(ctx context.Context, tx pgx.Tx, u newUser) (dbq.User, *refusal, error) {
@@ -137,7 +137,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, u newUser) (dbq.User, *
 	user, err := dbq.New(tx).OauthloginInsertUser(ctx, dbq.OauthloginInsertUserParams{
 		ID: ids.New(), Email: u.email, PasswordHash: "disabled:" + ids.New(), DisplayName: u.name,
 		CreatedAt: new(userdefaults.Today(now)), IsAdmin: &admin, AdminRole: &role,
-		GoogleID: u.googleID, AppleID: u.appleID, AvatarUrl: u.avatar,
+		GoogleID: u.googleID, AvatarUrl: u.avatar,
 	})
 	if err != nil {
 		return dbq.User{}, nil, err

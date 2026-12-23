@@ -233,7 +233,7 @@ func (s *Side) send(c Case) (result, error) {
 		if err != nil {
 			return result{}, err
 		}
-	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "apple", "notice", "recovery-codes", "recovery-session"}, c.Issued) {
+	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "notice", "recovery-codes", "recovery-session"}, c.Issued) {
 		var ok bool
 		b, issued, ok = identityResponse(res, b, c.Issued)
 		if !ok {

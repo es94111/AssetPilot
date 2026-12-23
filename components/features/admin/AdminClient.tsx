@@ -912,7 +912,7 @@ export default function AdminClient(
                   }
                   className="w-4 h-4"
                 />
-                開放第三方服務註冊（Google／Apple）
+                開放第三方服務註冊（Google）
               </label>
               <div>
                 <label htmlFor="admin-allowed-emails" className="block text-sm font-medium text-slate-700 mb-1">

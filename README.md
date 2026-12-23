@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/version-6.19.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
-  <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
+  <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
   <img src="https://img.shields.io/badge/openapi-3.2.0-6BA539" alt="openapi">
   <img src="https://img.shields.io/badge/docker-ready-2496ED" alt="docker">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="license">
@@ -49,7 +49,7 @@
 | 🐳 **Docker Compose 部署** | 啟動應用程式與 PostgreSQL，並從設定頁建立管理員 Passkey。 |
 | 📊 **台股深度整合** | 串接 TWSE 與櫃買中心查詢股價及同步除權息、FIFO **全精度逐筆損益**（decimal.js）、定期定額自動順延休市日、下市凍結處理。 |
 | 💱 **多幣別支援** | 串接 exchangerate-api.com 查詢匯率，ISO 4217 白名單驗證，台股／美股／外幣一體管理。 |
-| 🔐 **無密碼登入** | 支援 Passkey（WebAuthn）與選用的 Google 登入。支援的 iOS App 可在管理員啟用後使用 Apple 登入。 |
+| 🔐 **無密碼登入** | 支援 Passkey（WebAuthn）與選用的 Google 登入。 |
 | 🛡️ **安全可審計** | CSP、CORS 來源控制、記憶體內速率限制、路徑遊走偵測、Formula Injection 防護；匯出匯入、備份還原、登入嘗試全部留下稽核軌跡。 |
 | 🤖 **AI 助理整合** | 支援 **MCP OAuth 2.1**，可將 ChatGPT、Claude 等 AI 工具直接連到你的帳本，讓 AI 幫你記帳；PAT 相容模式與逐憑證寫入權限控制。 |
 | 🧭 **URL-first SPA** | 任何頁面可直連、可書籤、可分享；F5 重整不掉頁；上一頁／下一頁完整還原。 |
@@ -458,11 +458,11 @@ Keyring 啟用後，可在「管理員設定 → 系統設定 → 金鑰自動�
 
 ## 認證機制
 
-Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。支援的 iOS App 也可使用已啟用的 Apple 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
+Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
 
 ### 首次部署初始化
 
-全新實例（使用者數為 0 且尚未初始化）不需設定 Google／Apple OAuth 即可完成首次部署：
+全新實例（使用者數為 0 且尚未初始化）不需設定 Google OAuth 即可完成首次部署：
 
 1. 啟動服務後，於啟動日誌取得一次性初始化憑證（或以 `SETUP_BOOTSTRAP_TOKEN` 指定，至少 32 字元；僅儲存雜湊與到期時間，預設 24 小時有效）。
 2. 開啟 `/setup`（未登入時 `/login` 會自動導向），輸入憑證、管理員 Email 與顯示名稱後註冊 Passkey（需使用者驗證）。
@@ -675,13 +675,13 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 | 機制 | 說明 |
 | ---- | ---- |
 | 整庫備份加密 | AES-256-GCM，使用 scrypt 從備份密語衍生金鑰 |
-| 登入 | Passkey、Google 及支援平台的 Apple 登入 |
+| 登入 | Passkey 與 Google 登入 |
 | 內容輸出 | Web 介面使用 React 文字轉義，匯出與寄信各自處理輸出格式 |
 | 安全標頭 | HSTS、X-Content-Type-Options、Referrer-Policy |
 | CSP | 限制 inline script 與外部資源來源；`worker-src 'self'`／`manifest-src 'self'` 供 PWA 使用 |
 | Service Worker | 僅快取公開靜態資源；不快取 API 回應與已登入頁面 |
 | 速率限制 | 登入、Passkey 與部分公開 API 依端點設定請求上限 |
-| OAuth 防 CSRF | Google／Apple 使用一次性 state 與交易綁定 |
+| OAuth 防 CSRF | Google 使用一次性 state 與交易綁定 |
 | MCP OAuth 2.1 | PKCE S256、精確 redirect URI、short-lived token、refresh rotation、token 僅存 SHA-256 |
 | API Token | 明文僅回傳一次、僅存 SHA-256 雜湊、逐 Token scope、停用帳號立即失效 |
 | Webhook | 僅接受公開 HTTPS 目標（防 SSRF）、HMAC-SHA256 簽章附時間戳、密鑰 AES-256-GCM 加密儲存、指數退避重試 |
@@ -700,7 +700,7 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 | TWSE OpenAPI、TPEx | 臺股股價及相關公開市場資料 |
 | Yahoo Finance | 美股報價及股利資料 |
 | exchangerate-api.com | 公開匯率 |
-| Google Identity Services、Apple 登入 | 已啟用的第三方登入與帳號綁定 |
+| Google Identity Services | 已啟用的第三方登入與帳號綁定 |
 | IPinfo | 使用登入來源 IP 查詢國家或地區 |
 | SMTP | 排程信件／系統通知 |
 | Resend | 排程信件／系統通知 |

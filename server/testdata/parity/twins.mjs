@@ -330,12 +330,12 @@ async function checkViewer(database, inputs) {
       console.log(database, empty ? 'initial setup completed' : 'viewer cannot repeat setup');
     }
     if (process.env.PARITY_SUITE === 'providers') {
-      const users = await db.query("SELECT id, google_id, apple_id FROM users WHERE google_id <> '' OR apple_id <> '' ORDER BY id");
+      const users = await db.query("SELECT id, google_id FROM users WHERE google_id <> '' ORDER BY id");
       const members = ['owner', 'viewer'];
-      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id, apple_id: 'apple-' + id })));
+      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id })));
       const logins = await db.query("SELECT user_id, login_method FROM login_audit_logs ORDER BY user_id, login_method");
-      assert.deepEqual(logins.rows, members.flatMap((user_id) => ['apple', 'google'].map((login_method) => ({ user_id, login_method }))));
-      console.log(database, 'provider bindings and four successful logins verified');
+      assert.deepEqual(logins.rows, members.map((user_id) => ({ user_id, login_method: 'google' })));
+      console.log(database, 'provider bindings and two successful logins verified');
     }
     if (process.env.PARITY_SUITE === 'recovery') {
       for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {
@@ -372,7 +372,7 @@ try {
   const inputs = await seed();
   await admin.query('CREATE DATABASE parity_a_test TEMPLATE parity_seed_test');
   await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
-  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders(inputs) : {};
+  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders() : {};
   const readPair = () => Promise.all(['parity_a_test', 'parity_b_test'].map((db) => snapshot(url + db)));
   const [seedA, seedB] = await readPair();
   assert.deepEqual(differences(seedA, seedB), [], 'Cloned databases must be identical before any requests');
@@ -420,11 +420,8 @@ try {
       const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx', 'holidays', 'recurring'].map((name) => 'market-' + name);
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
     } else if (process.env.PARITY_SUITE === 'providers') {
-      // The two route bundles may share a cached copy of the issuer's public keys.
-      assert.deepEqual(recorded.filter((name) => name !== 'jwks'), ['ready', 'link-viewer', 'link-owner',
-        'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner',
-        'local-apple-viewer', 'local-apple-owner']);
-      assert.ok([1, 2].includes(recorded.filter((name) => name === 'jwks').length));
+      assert.deepEqual(recorded, ['ready', 'link-viewer', 'link-owner',
+        'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner']);
     } else assert.deepEqual(recorded, calls, db + ' provider calls');
   }
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };

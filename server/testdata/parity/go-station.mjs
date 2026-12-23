@@ -14,7 +14,6 @@ const probe = 'parity-probe';
 // 自我檢查用的網址：已列入模擬、可以直接 GET 的才放。其他組只檢查會不會擋下未列入的網址。
 const listed = {
   investments: 'https://v6.exchangerate-api.com/v6/free/latest/TWD',
-  providers: 'https://identity.example.test/keys',
 };
 
 export function checkGroups(value) {

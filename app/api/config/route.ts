@@ -5,8 +5,6 @@ import { getSystemSettings, getUserCount } from "../../../lib/loginHelpers";
 import { isTurnstileConfigured } from "../../../lib/turnstile";
 import { getWebLoginConfig } from "../../../lib/webLoginConfig";
 
-const APPLE_CLIENT_ID = process.env.APPLE_CLIENT_ID || "";
-
 export async function GET() {
   try {
     const settings = getSystemSettings();
@@ -22,8 +20,9 @@ export async function GET() {
       ...webLoginConfig,
       turnstileEnabled: Boolean(webLoginConfig.turnstileSiteKey),
       turnstileVerificationEnabled: isTurnstileConfigured(),
-      appleClientId: APPLE_CLIENT_ID || null,
-      appleEnabled: !!APPLE_CLIENT_ID,
+      // Apple 登入已停用，欄位保留給舊版 App 隱藏按鈕。
+      appleClientId: null,
+      appleEnabled: false,
       registrationEnabled: false,
       oauthRegistrationEnabled,
       publicRegistration: settings.publicRegistration,

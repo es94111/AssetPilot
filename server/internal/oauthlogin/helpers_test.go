@@ -3,16 +3,10 @@ package oauthlogin
 import (
 	"bytes"
 	"context"
-	"crypto"
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"maps"
-	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -36,7 +30,6 @@ import (
 const (
 	site     = "https://asset.example.com"
 	callback = site + "/app/google-callback"
-	clientID = "com.example.test"
 )
 
 // begin 是整秒，登入 Cookie 的秒數才不會因執行快慢差一秒。
@@ -44,20 +37,11 @@ var begin = time.Date(2026, 12, 23, 7, 0, 0, 0, time.UTC)
 
 type fields = map[string]any
 
-var signer = sync.OnceValue(func() *rsa.PrivateKey {
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		panic(err)
-	}
-	return key
-})
-
-// provider 是假的 Google、Apple 與 Cloudflare。沒有列出的網址一律失敗。
+// provider 是假的 Google 與 Cloudflare。沒有列出的網址一律失敗。
 type provider struct {
 	mu       sync.Mutex
 	profiles map[string]fields // 授權碼 → userinfo
 	tokens   map[string]fields // ID token → tokeninfo
-	kids     []string
 	calls    map[string]int
 	reply    func(*http.Request) (int, string, bool) // 蓋過預設的回應
 	forms    []string
@@ -94,12 +78,6 @@ func (p *provider) RoundTrip(r *http.Request) (*http.Response, error) {
 		if body = p.tokens[r.URL.Query().Get("id_token")]; body.(fields) == nil {
 			status, body = 400, fields{"error": "invalid_token"}
 		}
-	case "appleid.apple.com/auth/keys":
-		keys := []fields{}
-		for _, kid := range p.kids {
-			keys = append(keys, fields{"kid": kid, "kty": "RSA", "n": b64(signer().N.Bytes()), "e": b64(big.NewInt(int64(signer().E)).Bytes())})
-		}
-		body = fields{"keys": keys}
 	case "challenges.cloudflare.com/turnstile/v0/siteverify":
 		if err := r.ParseForm(); err != nil {
 			return nil, err
@@ -145,10 +123,10 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 	env := map[string]string{
 		"JWT_SECRET": "oauth-tests-only-secret-not-real", "NODE_ENV": "production", "APP_URL": site, "ALLOWED_ORIGINS": site,
 		"GOOGLE_CLIENT_ID": "google-client", "GOOGLE_CLIENT_SECRET": "google-secret-not-real",
-		"APPLE_CLIENT_ID": clientID, "CLOUDFLARE_TURNSTILE_SECRET_KEY": "turnstile-not-real",
+		"CLOUDFLARE_TURNSTILE_SECRET_KEY": "turnstile-not-real",
 	}
 	maps.Copy(env, extra)
-	f := &fixture{db: db, provider: &provider{profiles: map[string]fields{}, tokens: map[string]fields{}, kids: []string{"k1"}, calls: map[string]int{}}}
+	f := &fixture{db: db, provider: &provider{profiles: map[string]fields{}, tokens: map[string]fields{}, calls: map[string]int{}}}
 	f.now.Store(begin.UnixMilli())
 	now := func() time.Time { return time.UnixMilli(f.now.Load()) }
 	e, log := config.FromMap(env), slog.New(slog.NewTextHandler(&f.log, nil))
@@ -210,50 +188,13 @@ func (f *fixture) do(t *testing.T, method, path, cookie string, body any) *httpt
 
 // googleBody 取得新的 state，組出一次 Google 登入。
 func (f *fixture) googleBody(code string) fields {
-	key, entry := f.google.issue("")
+	key, entry := f.google.issue()
 	return fields{"code": code, "redirect_uri": callback, "state": key, "bindingToken": entry.binding}
 }
 
 func (f *fixture) googleSignIn(t *testing.T, code string) *httptest.ResponseRecorder {
 	t.Helper()
 	return f.do(t, "POST", "/api/auth/google", "", f.googleBody(code))
-}
-
-// appleBody 取得新的 state 並簽出身分令牌。claims 蓋過預設內容，值是 nil 時移除該欄位。
-func (f *fixture) appleBody(linkFor string, claims fields) fields {
-	key, entry := f.apple.issue(linkFor)
-	return fields{"identityToken": token(fields{"alg": "RS256", "kid": "k1"}, f.claims(entry.nonce, claims)),
-		"state": key, "bindingToken": entry.binding, "turnstileToken": "human"}
-}
-
-func (f *fixture) claims(nonce string, change fields) fields {
-	now := f.now.Load() / 1000
-	out := fields{"iss": appleIssuer, "aud": clientID, "exp": now + 300, "iat": now, "nonce": nonce,
-		"sub": "apple-1", "email": "Person@Example.test", "email_verified": true}
-	maps.Copy(out, change)
-	maps.DeleteFunc(out, func(_ string, v any) bool { return v == nil })
-	return out
-}
-
-func b64(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
-
-func unsigned(header, claims any) string {
-	h, err1 := json.Marshal(header)
-	c, err2 := json.Marshal(claims)
-	if err1 != nil || err2 != nil {
-		panic("無法產生測試令牌")
-	}
-	return b64(h) + "." + b64(c)
-}
-
-func token(header, claims any) string {
-	text := unsigned(header, claims)
-	sum := sha256.Sum256([]byte(text))
-	sig, err := rsa.SignPKCS1v15(rand.Reader, signer(), crypto.SHA256, sum[:])
-	if err != nil {
-		panic(err)
-	}
-	return text + "." + b64(sig)
 }
 
 func wantError(t *testing.T, name string, w *httptest.ResponseRecorder, status int, message string) {

@@ -1,7 +1,8 @@
 // tests/setup/resolve-hooks.mjs — Node ESM 自訂解析 hook，僅供 DB 整合測試使用
-// 補齊 Next.js（webpack）建置時才會處理的兩種解析：
+// 補齊 Next.js（webpack）建置時才會處理的三種解析：
 //   1. tsconfig.json 的 "@/*" 路徑別名
 //   2. 省略副檔名的相對匯入（webpack 預設支援，Node 原生 ESM 解析器不支援）
+//   3. server-only 標記，伺服器端的內容是空的
 // 不修改任何production程式碼；僅在 `node --import tests/setup/register.mjs` 測試執行時生效。
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -24,6 +25,8 @@ export async function resolve(specifier, context, nextResolve) {
   if (['next/server', 'next/headers', 'next/navigation'].includes(specifier)) {
     return nextResolve(`${specifier}.js`, context);
   }
+
+  if (specifier === 'server-only') return { url: 'data:text/javascript,', shortCircuit: true };
 
   if (specifier.startsWith('@/')) {
     const abs = resolveWithExtension(path.join(rootDir, specifier.slice(2)));

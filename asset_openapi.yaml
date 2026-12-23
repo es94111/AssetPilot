@@ -2763,8 +2763,8 @@ paths:
                   turnstileSiteKey: { type: [string, "null"] }
                   turnstileEnabled: { type: boolean }
                   turnstileVerificationEnabled: { type: boolean }
-                  appleClientId: { type: [string, "null"] }
-                  appleEnabled: { type: boolean }
+                  appleClientId: { type: "null", description: Apple 登入已停用，固定為 null }
+                  appleEnabled: { type: boolean, enum: [false], description: Apple 登入已停用，固定為 false }
                   registrationEnabled: { type: boolean }
                   oauthRegistrationEnabled: { type: boolean }
                   publicRegistration: { type: boolean }
@@ -9005,51 +9005,13 @@ paths:
       operationId: createAccountLinkApple
       tags:
       - Account
-      summary: 綁定 Apple 帳號
-      security:
-      - cookieAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bindingToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                identityToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                state:
-                  type: string
-            example:
-              bindingToken: example
-              identityToken: example
-              state: example
+      summary: 綁定 Apple 帳號（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
       responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  appleEmail:
-                    type: string
-                  appleId:
-                    type: string
-                  success:
-                    type: boolean
-                additionalProperties: true
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Gone'
 
   /api/account/link-line:
     post:
@@ -9363,6 +9325,7 @@ paths:
       tags:
       - Account
       summary: 解除 Apple 帳號綁定
+      description: Apple 登入已停用，這裡只用來解除先前的綁定，不檢查剩餘的登入方式。
       security:
       - cookieAuth: []
       responses:
@@ -9904,91 +9867,26 @@ paths:
       operationId: createAuthApple
       tags:
       - Auth
-      summary: 以 Apple 身分登入
-      security:
-      - cookieAuth: []
-      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bindingToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                fullName:
-                  type: string
-                identityToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                state:
-                  type: string
-                turnstileToken:
-                  type: string
-            example:
-              bindingToken: example
-              fullName: example
-              identityToken: example
-              state: example
+      summary: 以 Apple 身分登入（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
       responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  currentLogin:
-                    type: object
-                    additionalProperties: true
-                  user:
-                    type: object
-                    additionalProperties: true
-                additionalProperties: true
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        '410':
+          $ref: '#/components/responses/Gone'
 
   /api/auth/apple/state:
     get:
       operationId: getAuthAppleState
       tags:
       - Auth
-      summary: 查詢Apple 登入 state
-      security:
-      - cookieAuth: []
-      parameters:
-      - name: flow
-        in: query
-        required: false
-        schema:
-          type: string
+      summary: 查詢 Apple 登入 state（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
       responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  bindingToken:
-                    type: string
-                  nonce:
-                    type: string
-                  state:
-                    type: string
-                additionalProperties: true
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '410':
+          $ref: '#/components/responses/Gone'
 
   /api/auth/line:
     post:

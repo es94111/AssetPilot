@@ -193,6 +193,9 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 	return p, nil
 }
 
+// verified 讀取 Google 的驗證旗標，有的端點送布林值，有的送文字。
+func verified(flag any) bool { return strings.ToLower(jsin.String(flag)) == "true" }
+
 // googleUser 找出、更新或建立 Google 登入的帳號。
 func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *refusal, error) {
 	if err := store.LockOwner(ctx, tx, "google-login", p.id); err != nil {

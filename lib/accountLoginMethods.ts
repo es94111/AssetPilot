@@ -29,9 +29,7 @@ function removeLockedMethod(
   const google = Boolean(user.google_id);
   const apple = Boolean(user.apple_id);
   const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-  const appleEnabled = Boolean(process.env.APPLE_CLIENT_ID);
   const remaining = Number(google && googleEnabled && method.provider !== "google")
-    + Number(apple && appleEnabled && method.provider !== "apple")
     + passkeys - Number(method.provider === "passkey");
 
   if (method.provider === "passkey") {
@@ -43,11 +41,12 @@ function removeLockedMethod(
     getDB().run("DELETE FROM passkey_credentials WHERE credential_id = ? AND user_id = ?", credential);
   } else {
     if (method.provider === "google" ? !google : !apple) return "missing";
-    if (remaining === 0) return "last_method";
+    // Apple 登入已停用，解除綁定不會少掉一種登入方式。
+    if (method.provider === "google" && remaining === 0) return "last_method";
     const column = method.provider === "google" ? "google_id" : "apple_id";
     getDB().run(`UPDATE users SET ${column} = '' WHERE id = ?`, params);
   }
   return "removed";
 }
 
-export const LAST_LOGIN_METHOD_ERROR = "至少保留一種有效的 Google、Apple 或 Passkey 登入方式";
+export const LAST_LOGIN_METHOD_ERROR = "至少保留一種有效的 Google 或 Passkey 登入方式";

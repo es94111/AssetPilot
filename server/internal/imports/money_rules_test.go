@@ -47,7 +47,9 @@ func TestImportWithoutTWDColumn(t *testing.T) {
 	a := testapi.New(t, s, budgets.Register, tags.Register, reports.Register)
 	for _, user := range users {
 		report := testapi.Read[struct{ Total float64 }](t, a.Do(user, "GET", "/api/reports?type=expense&from=2026-12-01&to=2026-12-31", ""), 200)
-		var rows []struct{ Used float64 }
+		var rows []struct {
+			Used float64 `json:"used"`
+		}
 		list := testapi.Read[json.RawMessage](t, a.Do(user, "GET", "/api/budgets?yearMonth=2026-12", ""), 200)
 		if err := json.Unmarshal(list, &rows); err != nil || len(rows) != 1 {
 			t.Fatalf("預算：%s（%v）", list, err)
@@ -90,7 +92,10 @@ func TestImportForeignAmounts(t *testing.T) {
 			t.Errorf("第 %d 次匯入兩邊不同\nGo   %v\nNode %v", i+1, got, node[i])
 		}
 		b, _ := json.Marshal(got.Body)
-		var result struct{ Imported, Skipped int }
+		var result struct {
+			Imported int `json:"imported"`
+			Skipped  int `json:"skipped"`
+		}
 		if err := json.Unmarshal(b, &result); err != nil || fmt.Sprint(result.Imported, result.Skipped) != counts {
 			t.Errorf("第 %d 次匯入得到 %s，應為新增與略過 %s", i+1, b, counts)
 		}

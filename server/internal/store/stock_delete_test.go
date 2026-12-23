@@ -57,13 +57,13 @@ func TestStockDeletion(t *testing.T) {
 
 func TestStockDeletionProtections(t *testing.T) {
 	s := stockLedger(t)
-	exec(t, s, `INSERT INTO stock_transactions (id,user_id,stock_id,date,type,shares,account_id,day_trade,note) VALUES
-        ('cash','u','A','2026-01-05','buy',10,'bank',0,''),
-        ('other','u','A','2026-01-05','buy',10,'other',0,''),
-        ('sell','u','A','2026-01-05','sell',10,'bank',1,''),
-        ('drip','u','A','2026-01-05','buy',10,'bank',0,'  [DRIP] 股利再投資'),
-        ('linked','u','A','2026-01-05','buy',10,'bank',0,'[SYNTH] 股票股利配發'),
-        ('legacy','u','A','2026-01-05','buy',10,'bank',0,'股票股利配發')`)
+	exec(t, s, `INSERT INTO stock_transactions (id,user_id,stock_id,date,type,shares,account_id,day_trade,note,price,linked_dividend_id) VALUES
+        ('cash','u','A','2026-01-05','buy',10,'bank',0,'',50,''),
+        ('other','u','A','2026-01-05','buy',10,'other',0,'',50,''),
+        ('sell','u','A','2026-01-05','sell',10,'bank',1,'',50,''),
+        ('drip','u','A','2026-01-05','buy',10,'bank',0,'  [DRIP] 股利再投資',50,'d1'),
+        ('linked','u','A','2026-01-05','buy',10,'bank',0,'[SYNTH] 股票股利配發',0,'d2'),
+        ('legacy','u','A','2026-01-05','buy',10,'bank',0,'股票股利配發',0,NULL)`)
 	for _, id := range []string{"drip", "linked", "legacy"} {
 		if n, err := stocks.DeleteTransactions(t.Context(), s, "u", []string{"other", id}); n != 0 || !errors.Is(err, stocks.ErrSyntheticTrade) {
 			t.Fatalf("protected %s: count=%d error=%v", id, n, err)

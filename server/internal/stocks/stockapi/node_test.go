@@ -34,16 +34,16 @@ type nodeResponse struct {
 	ID     any    `json:"id"`
 }
 
-// runNode 讓現行 Node 路由在另一個內容相同的測試庫執行同一批請求。
-func runNode(t *testing.T, s *store.Store, requests []nodeRequest) (out []nodeResponse) {
+// runNode 讓現行 Node 路由在另一個內容相同的測試庫執行同一批請求，時間與行情由呼叫端決定。
+func runNode(t *testing.T, s *store.Store, now time.Time, answer func(address string) (int, string), requests []nodeRequest) (out []nodeResponse) {
 	t.Helper()
 	market := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		status, body := scattered(r.URL.Query().Get("url"))
+		status, body := answer(r.URL.Query().Get("url"))
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
 	}))
 	defer market.Close()
-	in, err := json.Marshal(map[string]any{"user": "u", "now": testapi.Start.UnixMilli(), "market": market.URL, "requests": requests})
+	in, err := json.Marshal(map[string]any{"user": "u", "now": now.UnixMilli(), "market": market.URL, "requests": requests})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func matchNode(t *testing.T, seed uint64) {
 	seedRandom(t, goDB, rand.New(rand.NewPCG(seed, 1)))
 	seedRandom(t, nodeDB, rand.New(rand.NewPCG(seed, 1)))
 	requests := randomRequests(rand.New(rand.NewPCG(seed, 2)))
-	responses := runNode(t, nodeDB, requests)
+	responses := runNode(t, nodeDB, testapi.Start, scattered, requests)
 	if len(responses) != len(requests) {
 		t.Fatalf("Node 只回覆 %d 筆", len(responses))
 	}

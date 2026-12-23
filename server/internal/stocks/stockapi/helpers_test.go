@@ -5,6 +5,7 @@ import (
 	"hash/fnv"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -52,17 +53,29 @@ func (h *site) want(method, target, body string, status int, want string) {
 // flat 是每天收盤價都相同的市場：台股 price 元，沒有休市日。
 func flat(price string) roundTrip {
 	return func(r *http.Request) (*http.Response, error) {
-		switch {
-		case r.URL.String() == holidayURL:
+		if r.URL.String() == holidayURL {
 			return reply(200, "[]"), nil
-		case r.URL.Host == "www.twse.com.tw":
-			return reply(200, `{"stat":"OK","data":[["115/12/01","","","1","1","1","`+price+`"]]}`), nil
+		}
+		if m := twseQuery.FindStringSubmatch(r.URL.String()); m != nil {
+			return reply(200, `{"stat":"OK","data":`+monthRows(m[1], func(string) string { return price })+`}`), nil
 		}
 		return reply(404, ""), nil
 	}
 }
 
-// offline 完全連不上，查不到股價時改用股票目前的價格。
+// monthRows 是證交所與櫃買某個月（YYYYMM）的每日成交資料，price 回傳空字串的日子沒有開市。
+func monthRows(month string, price func(day string) string) string {
+	rows := []string{}
+	first, _ := time.Parse("200601", month)
+	for d := first; d.Month() == first.Month(); d = d.AddDate(0, 0, 1) {
+		if p := price(d.Format(time.DateOnly)); p != "" {
+			rows = append(rows, fmt.Sprintf(`["%d/%s","1","1","1","1","1","%s"]`, d.Year()-1911, d.Format("01/02"), p))
+		}
+	}
+	return "[" + strings.Join(rows, ",") + "]"
+}
+
+// offline 完全連不上，所有股價都查不到。
 var offline = roundTrip(func(*http.Request) (*http.Response, error) { return nil, fmt.Errorf("斷線") })
 
 func addStock(t testing.TB, s *store.Store, owner, id, market string, price float64) {
@@ -129,48 +142,62 @@ func gated(t *testing.T, s *store.Store, table string, n int, run func(i int)) {
 }
 
 var (
-	twseQuery  = regexp.MustCompile(`date=(\d+)&stockNo=(\w+)`)
-	tpexQuery  = regexp.MustCompile(`d=(\d+)%2F(\d+)%2F(\d+)&stkno=(\w+)`)
-	yahooQuery = regexp.MustCompile(`chart/([\w.-]+)\?period1=(\d+)`)
+	twseQuery  = regexp.MustCompile(`STOCK_DAY\?response=json&date=(\d{6})01&stockNo=(\w+)`)
+	tpexQuery  = regexp.MustCompile(`tradingStock\?code=(\w+)&date=(\d{4})%2F(\d\d)%2F01`)
+	yahooQuery = regexp.MustCompile(`chart/([\w.-]+)\?period1=(\d+)&period2=(\d+)`)
 )
 
-// scattered 依代號與日期決定股價，其中一部分連線失敗或查不到。Go 與 Node 問同一個問題會得到同一個答案。
+// scattered 依代號與日期決定股價，其中一部分連線失敗、查不到或沒有開市。Go 與 Node 問同一個問題會得到同一個答案。
 func scattered(address string) (status int, body string) {
-	pick := func(parts ...string) (kind, price uint32) {
+	pick := func(n uint32, parts ...string) uint32 {
 		h := fnv.New32a()
 		_, _ = h.Write([]byte(strings.Join(parts, " ")))
-		return h.Sum32() / 7 % 6, h.Sum32() / 101 % 900
+		return h.Sum32() / 101 % n
+	}
+	price := func(symbol, day string) string { // 四天有一天沒有開市
+		if pick(4, "開市", symbol, day) == 0 {
+			return ""
+		}
+		return fmt.Sprintf("%d.35", pick(900, symbol, day)+1)
 	}
 	if address == holidayURL {
 		return 200, `[{"Date":"1151225","Name":"行憲紀念日"},{"Date":"1151102","Name":"補假"},{"Date":"1151231","Name":"最後交易日"}]`
 	}
 	if m := twseQuery.FindStringSubmatch(address); m != nil {
-		kind, price := pick(m...)
-		switch kind {
+		switch pick(20, m...) { // 失敗的要等三次重試，不能太多
 		case 0:
 			return 500, ""
-		case 1:
+		case 1, 2, 3, 4, 5:
 			return 200, `{"stat":"很抱歉，沒有符合條件的資料!"}`
-		case 2:
+		case 6:
 			return 200, `{"stat":"OK","data":[["115/11/02","","","--","--","--","--"]]}`
 		}
-		return 200, fmt.Sprintf(`{"stat":"OK","data":[["115/11/02","","","1","1","1","%d.35"]]}`, price+1)
+		return 200, `{"stat":"OK","data":` + monthRows(m[1], func(day string) string { return price(m[2], day) }) + `}`
 	}
 	if m := tpexQuery.FindStringSubmatch(address); m != nil {
-		if kind, price := pick(m...); kind < 3 {
-			return 200, fmt.Sprintf(`{"aaData":[["115/11/02","","","1","1","1","%d"]]}`, price+1)
+		rows := "[]"
+		if pick(2, m...) == 0 {
+			rows = monthRows(m[2]+m[3], func(day string) string { return price(m[1], day) })
 		}
-		return 200, `{"aaData":[]}`
+		return 200, `{"stat":"ok","tables":[{"data":` + rows + `}]}`
 	}
 	if m := yahooQuery.FindStringSubmatch(address); m != nil {
-		kind, price := pick(m...)
-		switch kind {
+		switch pick(6, m...) {
 		case 0:
 			return 503, ""
 		case 1:
 			return 200, `{"chart":{"result":[]}}`
 		}
-		return 200, fmt.Sprintf(`{"chart":{"result":[{"meta":{"gmtoffset":0},"timestamp":[%s],"indicators":{"quote":[{"close":[%d.123]}]}}]}}`, m[2], price+1)
+		from, _ := strconv.ParseInt(m[2], 10, 64)
+		to, _ := strconv.ParseInt(m[3], 10, 64)
+		var times, closes []string
+		for at := from; at <= to; at += 24 * 60 * 60 {
+			if p := price(m[1], strconv.FormatInt(at, 10)); p != "" {
+				times, closes = append(times, strconv.FormatInt(at, 10)), append(closes, p)
+			}
+		}
+		return 200, fmt.Sprintf(`{"chart":{"result":[{"meta":{"gmtoffset":0},"timestamp":[%s],"indicators":{"quote":[{"close":[%s]}]}}]}}`,
+			strings.Join(times, ","), strings.Join(closes, ","))
 	}
 	return 404, ""
 }

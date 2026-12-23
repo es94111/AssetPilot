@@ -18,7 +18,7 @@ func lockCases(t *testing.T, run func(t *testing.T, h *site, locked bool)) {
 	for _, locked := range []bool{false, true} {
 		t.Run(fmt.Sprintf("上鎖=%v", locked), func(t *testing.T) {
 			s := testdb.NewSize(t, testdb.Workers+2)
-			fixture(t, s, 100)
+			fixture(t, s)
 			h := newSite(t, s, flat("100"))
 			h.Do("u", "GET", "/api/stocks", "") // 先建立個人帳本，免得請求在那裡互相等待
 			if !locked {
@@ -118,7 +118,7 @@ func TestEditKeepsProgress(t *testing.T) {
 func TestRenameKeepsPrice(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 100)
+	fixture(t, s)
 	h := newSite(t, s, offline)
 	tx, err := s.Pool.Begin(t.Context())
 	if err != nil {

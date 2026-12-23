@@ -89,6 +89,30 @@ func monthRange(from, to string) []string {
 	return months
 }
 
+// firstCloseMonths 是 FirstClose 最多往後查幾個月。長期停牌時不必一直往後查。
+const firstCloseMonths = 3
+
+// FirstClose 對應 fetchFirstStockClose：台股從 from 到 to（YYYY-MM-DD，包含頭尾）第一個有成交的日子與收盤價。
+// 颱風休市與停牌的日子會自動跳過，沒有成交時 ok 是 false。任何一個月查詢失敗都回傳錯誤，不能把連不上當成沒開市。
+func (s *Service) FirstClose(ctx context.Context, symbol, from, to string) (first ClosePoint, ok bool, err error) {
+	months := monthRange(from, to)
+	for _, month := range months[:min(len(months), firstCloseMonths)] {
+		candles, err := s.month(ctx, symbol, month)
+		if err != nil {
+			return ClosePoint{}, false, err
+		}
+		for _, c := range candles {
+			if c.Date >= from && c.Date <= to && (!ok || c.Date < first.Date) {
+				first, ok = ClosePoint{c.Date, c.Close}, true
+			}
+		}
+		if ok {
+			break
+		}
+	}
+	return first, ok, nil
+}
+
 // month 對應 fetchMonth 的快取。過去的月份不會再變，可以留比較久。
 func (s *Service) month(ctx context.Context, symbol, month string) ([]Candle, error) {
 	return s.months.Load(ctx, textx.Upper(symbol)+":"+month, func(ctx context.Context) ([]Candle, time.Time, error) {

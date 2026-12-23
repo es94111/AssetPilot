@@ -23,11 +23,12 @@ const (
 	process = "/api/stock-recurring/process"
 )
 
-func fixture(t *testing.T, s *store.Store, price float64) {
+// fixture 的股票目前價格是 999，定期定額不能用。
+func fixture(t *testing.T, s *store.Store) {
 	t.Helper()
 	testdb.User(t, s, "u")
 	addAccount(t, s, "u", "sec")
-	addStock(t, s, "u", "2330", "TW", price)
+	addStock(t, s, "u", "2330", "TW", 999)
 	addPlan(t, s, "u", "p", "2330", "daily", "2026-12-21", 3000, "sec")
 }
 
@@ -35,35 +36,35 @@ func fixture(t *testing.T, s *store.Store, price float64) {
 func TestStopsWithoutPriceSkipsWithoutShares(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 0)
-	h := newSite(t, s, offline)
+	fixture(t, s)
+	market := offline
+	h := newSite(t, s, roundTrip(func(r *http.Request) (*http.Response, error) { return market(r) }))
 	for range 2 {
 		h.want("POST", process, "", 200, `{"generated":0,"skipped":1,"postponed":0}`)
 		if got := progress(t, s, "p"); got != "無" {
 			t.Fatalf("查不到股價時不能前進，得到 %s", got)
 		}
 	}
-	h.want("PUT", "/api/stocks/2330", `{"currentPrice":3000.5}`, 200, `{"ok":true,"recalculated":0}`)
+	market = flat("3000.5")
 	h.want("POST", process, "", 200, `{"generated":0,"skipped":3,"postponed":0}`)
 	if got := progress(t, s, "p"); got != today || bought(t, s, "u") != "" {
 		t.Fatalf("不足一股應略過三期，得到 %s\n%s", got, bought(t, s, "u"))
 	}
 	// 改了起始日就重新排。這次買得起，之前略過的期數會補上。
-	h.want("PUT", "/api/stocks/2330", `{"currentPrice":1000}`, 200, `{"ok":true,"recalculated":0}`)
-	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":3000,"frequency":"daily","startDate":"2026-12-19","accountId":"sec","note":"存股"}`, 200, `{"ok":true}`)
+	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":9100,"frequency":"daily","startDate":"2026-12-19","accountId":"sec","note":"存股"}`, 200, `{"ok":true}`)
 	h.want("POST", process, "", 200, `{"generated":5,"skipped":0,"postponed":2}`)
 	want := strings.Join([]string{
-		"p 2026-12-19 2026-12-21 3 1000 4 sec 存股 | 定期定額自動 | 原排程 2026-12-19 順延",
-		"p 2026-12-20 2026-12-21 3 1000 4 sec 存股 | 定期定額自動 | 原排程 2026-12-20 順延",
-		"p 2026-12-21 2026-12-21 3 1000 4 sec 存股 | 定期定額自動",
-		"p 2026-12-22 2026-12-22 3 1000 4 sec 存股 | 定期定額自動",
-		"p 2026-12-23 2026-12-23 3 1000 4 sec 存股 | 定期定額自動",
+		"p 2026-12-19 2026-12-21 3 3000.5 12 sec 存股 | 定期定額自動 | 原排程 2026-12-19 順延",
+		"p 2026-12-20 2026-12-21 3 3000.5 12 sec 存股 | 定期定額自動 | 原排程 2026-12-20 順延",
+		"p 2026-12-21 2026-12-21 3 3000.5 12 sec 存股 | 定期定額自動",
+		"p 2026-12-22 2026-12-22 3 3000.5 12 sec 存股 | 定期定額自動",
+		"p 2026-12-23 2026-12-23 3 3000.5 12 sec 存股 | 定期定額自動",
 	}, "\n")
 	if got := bought(t, s, "u"); got != want {
 		t.Errorf("得到\n%s\n應為\n%s", got, want)
 	}
 	// 再改一次起始日，已經入帳的期數由唯一索引擋下，只補沒有入帳的那一天。
-	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":3000,"frequency":"daily","startDate":"2026-12-18"}`, 200, `{"ok":true}`)
+	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":9100,"frequency":"daily","startDate":"2026-12-18"}`, 200, `{"ok":true}`)
 	h.want("POST", process, "", 200, `{"generated":1,"skipped":5,"postponed":2}`)
 	h.want("POST", process, "", 200, `{"generated":0,"skipped":0,"postponed":0}`)
 }
@@ -72,11 +73,11 @@ func TestStopsWithoutPriceSkipsWithoutShares(t *testing.T) {
 func TestLegacyPlans(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 100)
+	fixture(t, s)
 	testdb.Exec(t, s, `ALTER TABLE stock_recurring DROP CONSTRAINT stock_recurring_frequency_check`)
 	testdb.Exec(t, s, `UPDATE stock_recurring SET amount = NULL, shares = 5, price = 90, frequency = '', freq = 'weekly', start_date = NULL, next_date = '2026-12-16', account_id = NULL, note = NULL`)
 	addPlan(t, s, "u", "q", "2330", "yearly", "2024-02-29", 3000, "deleted")
-	h := newSite(t, s, offline)
+	h := newSite(t, s, flat("100"))
 	if due, err := h.jobs.DuePlans(t.Context(), "u", ""); err != nil || strings.Join(due, " ") != "p q" {
 		t.Fatalf("到期的計畫是 %v %v", due, err)
 	}
@@ -99,7 +100,7 @@ func TestLegacyPlans(t *testing.T) {
 func TestCancelled(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 100)
+	fixture(t, s)
 	ctx, cancel := context.WithCancel(t.Context())
 	h := newSite(t, s, roundTrip(func(r *http.Request) (*http.Response, error) {
 		if r.URL.String() != holidayURL {
@@ -139,7 +140,7 @@ func TestProcessOnce(t *testing.T) {
 	const workers, conns = testdb.Workers, testdb.Workers + 2
 	setup := func(t *testing.T) *site {
 		s := testdb.NewSize(t, conns)
-		fixture(t, s, 100)
+		fixture(t, s)
 		testdb.Exec(t, s, `DROP INDEX idx_stock_tx_recurring_period`)
 		h := newSite(t, s, flat("100"))
 		h.want("GET", "/api/stock-settings", "", 200, `{"feeRate":0.001425,"feeDiscount":1,"feeMinLot":20,"feeMinOdd":1,"sellTaxRateStock":0.003,"sellTaxRateEtf":0.001,"sellTaxRateWarrant":0.001,"sellTaxMin":1}`)
@@ -204,7 +205,7 @@ func TestChangesDuringLookup(t *testing.T) {
 		setup := func(t *testing.T, transport http.RoundTripper) *site {
 			t.Parallel()
 			s := testdb.New(t)
-			fixture(t, s, 1)
+			fixture(t, s)
 			addStock(t, s, "u", "0050", "TW", 1)
 			testdb.Exec(t, s, `UPDATE stock_recurring SET frequency = 'yearly', start_date = $1`, today)
 			// 外鍵也會擋下已刪除的股票。拿掉之後才看得出程式自己有沒有檢查。

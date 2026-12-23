@@ -3,13 +3,13 @@ import { getDB, queryAll, queryOne, saveDB } from "./db";
 import { uid } from "./userDefaults";
 import { todayInUserTz } from "./userTime";
 import { getStockSettings, calcStockFee } from "./stockHelpers";
-import { fetchTwseStockDay, fetchTpexStockDay } from "./twseFetchNext";
+import { fetchFirstStockClose, isValidStockHistoryDate } from "./stockHistory";
 import {
   calculateStockSharesForAmount,
   isValidStockShareQuantity,
   normalizeStockMarket,
 } from "./stockMarket";
-import { fetchUsStockCloseOnDate } from "./usStockFetch";
+import { fetchUsStockCloseRange } from "./usStockFetch";
 
 export interface StockRecurringResult {
   generated: number;
@@ -227,35 +227,29 @@ function nextTwseTradingDay(dateStr: string, holidaySet: Set<string>): string {
   return cur;
 }
 
+// 美股的休市日推算不含臨時休市，所以多看幾天。
+const US_CLOSE_WINDOW_DAYS = 10;
+
+/**
+ * from 起第一個交易日的日期與收盤價，還沒有收盤價時回傳 null，查詢失敗丟出錯誤。
+ * 不能改用股票目前的價格，那是別天的價格。
+ */
 async function resolveStockPrice(
-  userId: string,
-  stockId: string,
-  actualDate: string,
-): Promise<number> {
-  const stockRow = queryOne(
-    "SELECT id, symbol, market, current_price FROM stocks WHERE id = ? AND user_id = ?",
-    [stockId, userId],
+  symbol: string,
+  market: string,
+  from: string,
+  today: string,
+  utcToday: string,
+): Promise<{ date: string; close: number } | null> {
+  if (!isValidStockHistoryDate(from)) return null; // 舊版留下的 2026-02-31
+  if (market !== "US") return fetchFirstStockClose(symbol, from, today);
+  const until = new Date(
+    Date.parse(`${from}T00:00:00Z`) + US_CLOSE_WINDOW_DAYS * 864e5,
   );
-  if (!stockRow?.symbol) return 0;
-
-  if (normalizeStockMarket(stockRow.market) === "US") {
-    const historicalPrice = await fetchUsStockCloseOnDate(
-      String(stockRow.symbol),
-      actualDate,
-    );
-    return historicalPrice > 0
-      ? historicalPrice
-      : Number(stockRow.current_price || 0);
-  }
-
-  const ymd = String(actualDate).replace(/-/g, "");
-  let info = await fetchTwseStockDay(stockRow.symbol, ymd);
-  if (!info?.found || !(info.closingPrice > 0)) {
-    info = await fetchTpexStockDay(stockRow.symbol, ymd);
-  }
-  return info?.found && info.closingPrice > 0
-    ? Number(info.closingPrice)
-    : Number(stockRow.current_price || 0);
+  const to = until.toISOString().slice(0, 10);
+  const closes = await fetchUsStockCloseRange(symbol, from, to < today ? to : today);
+  // 盤中也查得到當天的價格，但還不是收盤價。
+  return closes.find((c) => c.date >= from && c.date <= today && c.date < utcToday) ?? null;
 }
 
 export async function processStockRecurringForUser(
@@ -281,6 +275,8 @@ export async function processStockRecurringForUser(
   const holidaySet = await fetchTwseHolidaySet();
   const db = getDB();
   const now = Date.now();
+  // UTC 換日時紐約已經收盤，早於這一天的美股才有收盤價。
+  const utcToday = new Date(now).toISOString().slice(0, 10);
   let generated = 0;
   let skipped = 0;
   let postponed = 0;
@@ -299,7 +295,7 @@ export async function processStockRecurringForUser(
 
     while (scheduledDate && scheduledDate <= todayS) {
       const stock = queryOne(
-        "SELECT market FROM stocks WHERE id = ? AND user_id = ?",
+        "SELECT symbol, market FROM stocks WHERE id = ? AND user_id = ?",
         [r.stock_id, userId],
       );
       const market = normalizeStockMarket(stock?.market);
@@ -317,17 +313,26 @@ export async function processStockRecurringForUser(
         scheduledDate = getNextStockRecurringDate(scheduledDate, frequency);
         continue;
       }
-      const actualDate =
+      const symbol = String(stock?.symbol || "");
+      let actualDate =
         market === "US"
           ? nextUsTradingDay(scheduledDate)
           : nextTwseTradingDay(scheduledDate, holidaySet);
       if (actualDate > todayS) break;
-      if (actualDate !== scheduledDate) postponed++;
+      if (symbol && market === "US" && actualDate >= utcToday) break;
 
       let price = 0;
+      let failed = !symbol;
       try {
-        price = await resolveStockPrice(userId, r.stock_id, actualDate);
+        const found = symbol
+          ? await resolveStockPrice(symbol, market, actualDate, todayS, utcToday)
+          : null;
+        if (found) {
+          actualDate = found.date;
+          price = found.close;
+        }
       } catch (e) {
+        failed = true;
         console.warn("[stock-recurring] price query failed", {
           recurringId: r.id,
           actualDate,
@@ -335,6 +340,9 @@ export async function processStockRecurringForUser(
         });
       }
 
+      // 當天的收盤價還沒公布，等下次檢查，不算略過。
+      if (!(price > 0) && !failed && actualDate === todayS) break;
+      if (actualDate !== scheduledDate) postponed++;
       if (!(price > 0)) {
         skipped++;
         break;

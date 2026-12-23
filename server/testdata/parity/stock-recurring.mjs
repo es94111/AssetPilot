@@ -7,21 +7,27 @@ const year = now.getUTCMonth() >= 10 ? now.getUTCFullYear() : now.getUTCFullYear
 export const first = year + '-10-31';
 export const second = year + '-11-01';
 
-/** 台股 2882 有收盤價，其他代號查不到，會改用股票目前的價格。美股沒有當天的資料。 */
+const twse = { 2882: '61.5', 2330: '600' };
+
+/** 有收盤價的股票每天價格都相同。2883 查不到，會停在那一期。 */
 export function recurringMarket(url, respond) {
   switch (url.origin + url.pathname) {
     case 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule':
       return respond('holidays', [{ Date: '1150101', Name: '中華民國開國紀念日' }]);
     case 'https://www.twse.com.tw/exchangeReport/STOCK_DAY': {
       const symbol = url.searchParams.get('stockNo');
-      if (symbol === '2882') return respond('recurring', { stat: 'OK', data: [['115/11/02', '1', '1', '60', '62', '59', '61.5']] });
-      if (symbol === '2883' || symbol === '2330') return respond('recurring', { stat: '很抱歉，沒有符合條件的資料!' });
+      const month = url.searchParams.get('date') ?? '';
+      if (twse[symbol]) {
+        return respond('recurring', { stat: 'OK', data: Array.from({ length: 28 }, (_, day) =>
+          [Number(month.slice(0, 4)) - 1911 + '/' + month.slice(4, 6) + '/' + String(day + 1).padStart(2, '0'), '1', '1', '60', '62', '59', twse[symbol]]) });
+      }
+      if (symbol === '2883') return respond('recurring', { stat: '很抱歉，沒有符合條件的資料!' });
       return;
     }
-    case 'https://www.tpex.org.tw/web/stock/aftertrading/daily_trading_info/st43_result.php':
-      return respond('recurring', { aaData: [] });
+    case 'https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock':
+      return respond('recurring', { stat: 'ok', tables: [{ data: [] }] });
     case 'https://query1.finance.yahoo.com/v8/finance/chart/BRK-B':
-      return respond('recurring', { chart: { result: [] } });
+      return respond('recurring', { chart: { result: [{ meta: { gmtoffset: 0 }, timestamp: [Number(url.searchParams.get('period1'))], indicators: { quote: [{ close: [480.25] }] } }] } });
   }
 }
 
@@ -44,7 +50,7 @@ export function withRecurringTrades(request) {
     stock('dcaUs', { market: 'US', symbol: 'brk.b' }, 'stock'),
     stock('dcaNone', { symbol: '2883', stockType: 'etf' }, 'etf'),
     step('duplicate', 'POST', stocks, { symbol: '2882' }, { '/error': '此股票代號已存在' }, { expectStatus: 400 }),
-    step('us-price', 'PUT', stocks + '/{{dcaUs}}', { currentPrice: '480.25' }, { '/ok': true, '/recalculated': 0 }),
+    step('us-price', 'PUT', stocks + '/{{dcaUs}}', { currentPrice: '999' }, { '/ok': true, '/recalculated': 0 }),
     add('planTw', 'dcaTw', 3000),
     // 時鐘固定不動，起始日也相同的計畫在清單裡沒有固定的先後，所以每個計畫的日期都不同。
     add('planUs', 'dcaUs', 1000, '-10-30'),

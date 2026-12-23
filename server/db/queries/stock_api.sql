@@ -10,7 +10,7 @@ SELECT r.stock_id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS freque
   COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date, COALESCE(r.last_generated, '')::text AS last_generated,
   COALESCE(r.amount, 0)::numeric AS amount, COALESCE(r.shares, 0)::numeric AS shares, COALESCE(r.price, 0)::numeric AS price,
   COALESCE(r.account_id, '')::text AS account_id, COALESCE(r.note, '')::text AS note,
-  COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.market, '')::text AS market, COALESCE(s.current_price, 0)::numeric AS current_price,
+  COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.market, '')::text AS market,
   (btrim(COALESCE(r.account_id, ''), E' \t\n\r\f\v') <> '' AND NOT EXISTS (
     SELECT 1 FROM accounts a WHERE a.id = btrim(r.account_id, E' \t\n\r\f\v') AND a.user_id = r.user_id))::boolean AS account_missing
 FROM stock_recurring r LEFT JOIN stocks s ON s.id = r.stock_id AND s.user_id = r.user_id

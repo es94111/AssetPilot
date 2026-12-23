@@ -266,6 +266,27 @@ export async function fetchStockHistory(
   return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// 長期停牌時不必一直往後查。
+const FIRST_CLOSE_MONTHS = 3;
+
+/**
+ * from 到 to 之間第一個有成交的日子，颱風休市與停牌的日子會自動跳過。沒有成交回傳 null，
+ * 任何一個月查詢失敗都丟出錯誤，不能把連不上當成沒開市。
+ */
+export async function fetchFirstStockClose(
+  symbol: string,
+  from: string,
+  to: string,
+): Promise<{ date: string; close: number } | null> {
+  for (const month of monthRange(from, to).slice(0, FIRST_CLOSE_MONTHS)) {
+    const [first] = (await fetchMonth(symbol, month))
+      .filter((candle) => candle.date >= from && candle.date <= to)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (first) return { date: first.date, close: first.close };
+  }
+  return null;
+}
+
 export type StockHistoryInterval = "day" | "week" | "month";
 
 export function getStockHistoryBucketKey(date: string, interval: StockHistoryInterval): string {

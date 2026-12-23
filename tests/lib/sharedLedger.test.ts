@@ -368,8 +368,10 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
             await gate.wait;
           }
           const date = String(url.searchParams.get('date') || '');
-          const rocDate = `${Number(date.slice(0, 4)) - 1911}/${date.slice(4, 6)}/${date.slice(6, 8)}`;
-          return Response.json({ stat: 'OK', data: [[rocDate, '', '0', '10', '10', '10', '10']] });
+          const month = `${Number(date.slice(0, 4)) - 1911}/${date.slice(4, 6)}`;
+          const data = Array.from({ length: new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(4, 6)), 0)).getUTCDate() },
+            (_, day) => [`${month}/${String(day + 1).padStart(2, '0')}`, '', '0', '10', '10', '10', '10']);
+          return Response.json({ stat: 'OK', data });
         }
         return new Response(null, { status: 404 });
       }) as typeof fetch;

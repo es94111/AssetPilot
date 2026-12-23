@@ -9,6 +9,7 @@ import (
 	"errors"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -117,7 +118,7 @@ type run struct {
 // plan 讀取計畫、股票與帳戶現在的內容。計畫已停用或刪除時是 pgx.ErrNoRows。
 func (r *run) plan(ctx context.Context, db dbq.DBTX, id string) (dbq.StockAPIPlanRow, error) {
 	p, err := dbq.New(db).StockAPIPlan(ctx, dbq.StockAPIPlanParams{ID: id, UserID: r.ownerID})
-	for _, n := range []*float64{&p.Amount, &p.Shares, &p.Price, &p.CurrentPrice} {
+	for _, n := range []*float64{&p.Amount, &p.Shares, &p.Price} {
 		*n = finite(*n) // NaN 和自己不相等，會讓前後兩次的比較永遠不同
 	}
 	return p, err
@@ -154,7 +155,8 @@ func (r *run) period(ctx context.Context, id string) (more bool, err error) {
 	return true, nil
 }
 
-// prepare 找出下一期並查價，不上鎖。計畫已停用、刪除，或還沒到交易日時回傳 nil。
+// prepare 找出下一期並查價，不上鎖。計畫已停用、刪除、還沒到交易日，或當天的收盤價還沒公布時回傳 nil，
+// 這些都不算略過，等下次檢查。查不到股價時 price 是 0。
 func (r *run) prepare(ctx context.Context, id string) (*entry, error) {
 	plan, err := r.plan(ctx, r.d.Store.Pool, id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -179,9 +181,26 @@ func (r *run) prepare(ctx context.Context, id string) (*entry, error) {
 	if e.actual > r.today {
 		return nil, nil
 	}
-	e.price = r.price(ctx, e, market)
-	if err := ctx.Err(); err != nil {
-		return nil, err // 被中斷不等於查不到股價
+	if plan.Symbol == "" { // 股票已經刪除
+		return &e, nil
+	}
+	if market == stocks.US && e.actual >= r.utcToday() {
+		return nil, nil
+	}
+	first, ok, err := r.closing(ctx, plan.Symbol, market, e.actual)
+	if ctx.Err() != nil {
+		return nil, ctx.Err() // 被中斷不等於查不到股價
+	}
+	switch {
+	case err != nil: // 不用目前的價格代替，留到下次再試
+		r.d.Log.Warn("定期定額的股價查詢失敗", "recurringId", id, "date", e.actual, "err", err)
+		return &e, nil
+	case ok:
+		e.actual, e.price = first.Date, first.Close
+	case e.actual == r.today:
+		return nil, nil
+	default:
+		return &e, nil
 	}
 	amount := plan.Amount
 	if !(amount > 0) { // 舊版的計畫存股數與單價
@@ -260,33 +279,30 @@ func (r *run) count(generated, postponed bool) {
 	}
 }
 
-// price 對應 resolveStockPrice，查不到時是 0。
-//
-// 當天沒有收盤價時改用股票目前的價格。美股連線失敗則不用目前的價格，留到下次再試，和 Node 相同。
-func (r *run) price(ctx context.Context, e entry, market string) float64 {
-	plan := e.plan
-	if plan.Symbol == "" {
-		return 0
+// usCloseDays 是美股往後查幾天的收盤價。休市日的推算不含臨時休市，所以多看幾天。
+const usCloseDays = 10
+
+// closing 對應 resolveStockPrice：from 起第一個交易日的日期與收盤價，還沒有收盤價時 ok 是 false。
+// 不能改用股票目前的價格，那是別天的價格。
+func (r *run) closing(ctx context.Context, symbol, market, from string) (first quotes.ClosePoint, ok bool, err error) {
+	if market != stocks.US {
+		return r.quotes.FirstClose(ctx, symbol, from, r.today)
 	}
-	if market == stocks.US {
-		closing, err := r.quotes.USCloseOnDate(ctx, plan.Symbol, e.actual)
-		if err != nil {
-			r.d.Log.Warn("定期定額的股價查詢失敗", "recurringId", e.planID, "date", e.actual, "err", err)
-			return 0
-		}
-		if closing > 0 {
-			return closing
-		}
-		return plan.CurrentPrice
+	day, err := time.Parse(time.DateOnly, from)
+	if err != nil {
+		return first, false, nil // 舊版留下的 2026-02-31
 	}
-	ymd := strings.ReplaceAll(e.actual, "-", "")
-	for _, fetch := range []func(context.Context, string, string) *quotes.Quote{r.quotes.TWSEStockDay, r.quotes.TPExStockDay} {
-		if q := fetch(ctx, plan.Symbol, ymd); q != nil && q.Price > 0 {
-			return q.Price
+	points, err := r.quotes.USCloseRange(ctx, symbol, from, min(day.AddDate(0, 0, usCloseDays).Format(time.DateOnly), r.today))
+	for _, p := range points {
+		if p.Date >= from && p.Date <= r.today && p.Date < r.utcToday() { // 盤中也查得到當天的價格，但還不是收盤價
+			return p, true, nil
 		}
 	}
-	return plan.CurrentPrice
+	return first, false, err
 }
+
+// utcToday 是現在的 UTC 日期。UTC 換日時紐約已經收盤，早於這一天的美股才有收盤價。
+func (r *run) utcToday() string { return time.UnixMilli(r.now).UTC().Format(time.DateOnly) }
 
 func finite(x float64) float64 {
 	if math.IsNaN(x) || math.IsInf(x, 0) {

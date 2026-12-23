@@ -10,8 +10,12 @@ import (
 
 var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
-// NextDate 對應 getNextRecurringDate；格式錯誤時回傳空字串。
-// 每月與每年的日子以 start 為準，1/31 開始的過了 2/28 之後是 3/31。start 無效時沿用 prev 的日子。
+// NextDate 對應 getNextRecurringDate，是 prev 那一期的下一期；格式錯誤時回傳空字串。
+// 日子以 start 為準，1/31 開始的過了 2/28 之後是 3/31。start 無效時沿用 prev 的日子。
+//
+// prev 是實際處理到的日期，改過起始日或週期也不會改寫：它所在的那一天、那一週、那個月或那一年都算處理過，
+// 新的日子從下一期開始，也不會早於 start。所以改錯再改回來，不會重複入帳，也不會漏記。
+//
 // 不能用 AddDate(0, 1, 0)：Go 會把 1/31 加一個月算成 3/3，現行規則是 2/28。
 func NextDate(prev, freq, start string) string {
 	if !isoDate.MatchString(prev) {
@@ -21,50 +25,28 @@ func NextDate(prev, freq, start string) string {
 	if err != nil {
 		return ""
 	}
-	y, m, day := d.Date()
-	anchorMonth := m
+	anchor, anchored := d, false
 	if from, err := time.Parse(time.DateOnly, start); err == nil && usertime.ValidDate(start) {
-		_, anchorMonth, day = from.Date()
-	}
-	switch freq {
-	case "daily":
-		return d.AddDate(0, 0, 1).Format(time.DateOnly)
-	case "weekly":
-		return d.AddDate(0, 0, 7).Format(time.DateOnly)
-	case "monthly":
-		return clampDay(y, m+1, day)
-	case "yearly":
-		return clampDay(y+1, anchorMonth, day)
-	}
-	return ""
-}
-
-// reschedule 對應 rescheduleLastGenerated，是修改起始日或週期之後的 last_generated，空字串代表從 start 開始。
-//
-// last 所在的那一天、那一週、那個月或那一年都算入帳過，換算成同一期裡新的日子，下一期才會照新的日子。
-func reschedule(last, freq, start string) string {
-	at, err := time.Parse(time.DateOnly, last)
-	if err != nil {
-		return ""
-	}
-	from, err := time.Parse(time.DateOnly, start)
-	if err != nil {
-		return last
+		anchor, anchored = from, true
 	}
 	fromMonday := func(d time.Time) int { return int(d.Weekday()+6) % 7 }
-	moved := last
+	var next string
 	switch freq {
+	case "daily":
+		next = d.AddDate(0, 0, 1).Format(time.DateOnly)
 	case "weekly":
-		moved = at.AddDate(0, 0, fromMonday(from)-fromMonday(at)).Format(time.DateOnly)
+		next = d.AddDate(0, 0, 7-fromMonday(d)+fromMonday(anchor)).Format(time.DateOnly)
 	case "monthly":
-		moved = clampDay(at.Year(), at.Month(), from.Day())
+		next = clampDay(d.Year(), d.Month()+1, anchor.Day())
 	case "yearly":
-		moved = clampDay(at.Year(), from.Month(), from.Day())
-	}
-	if moved < start {
+		next = clampDay(d.Year()+1, anchor.Month(), anchor.Day())
+	default:
 		return ""
 	}
-	return moved
+	if anchored {
+		return max(next, start)
+	}
+	return next
 }
 
 // SkipBefore 對應 skipPeriodsBefore，恢復暫停的計畫時，today 以前的期數都算跳過。

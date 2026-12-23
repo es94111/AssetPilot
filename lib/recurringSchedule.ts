@@ -1,57 +1,29 @@
 export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
-/** 每月與每年的日子以起始日為準，1/31 開始的過了 2/28 之後是 3/31。沒有起始日時沿用 prevIsoDate 的日子。 */
-export function getNextRecurringDate(prevIsoDate: string, freq: string, startDate = ''): string | null {
-  const match = String(prevIsoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  if (
-    parsed.getUTCFullYear() !== year
-    || parsed.getUTCMonth() !== month - 1
-    || parsed.getUTCDate() !== day
-  ) return null;
-
-  if (freq === 'daily' || freq === 'weekly') {
-    const date = new Date(Date.UTC(year, month - 1, day));
-    date.setUTCDate(date.getUTCDate() + (freq === 'daily' ? 1 : 7));
-    return date.toISOString().slice(0, 10);
-  }
-  if (freq !== 'monthly' && freq !== 'yearly') return null;
-  const [, anchorMonth, anchorDay] = addDaysToIsoDate(startDate, 0)
-    ? startDate.split('-').map(Number)
-    : [year, month, day];
-  const [nextYear, nextMonth] = freq === 'yearly' ? [year + 1, anchorMonth]
-    : month === 12 ? [year + 1, 1] : [year, month + 1];
-  const lastDay = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate();
-  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(Math.min(anchorDay, lastDay)).padStart(2, '0')}`;
-}
-
 /**
- * 修改起始日或週期之後的 last_generated。last 所在的那一天、那一週、那個月或那一年都算入帳過，
- * 換算成同一期裡新的日子，下一期才會照新的日子。新的起始日在更後面的期間時回傳 null，從起始日開始。
+ * prevIsoDate 那一期的下一期。日子以起始日為準，1/31 開始的過了 2/28 之後是 3/31。
+ *
+ * prevIsoDate 是實際處理到的日期，改過起始日或週期也不會改寫：它所在的那一天、那一週、那個月或那一年都算處理過，
+ * 新的日子從下一期開始，也不會早於起始日。所以改錯再改回來，不會重複入帳，也不會漏記。
+ * 沒有起始日時沿用 prevIsoDate 的日子。定期定額的 getNextStockRecurringDate 是同一規則。
  */
-export function rescheduleLastGenerated(
-  last: string | null | undefined,
-  freq: string,
-  startDate: string,
-): string | null {
-  if (!last || !addDaysToIsoDate(last, 0)) return null;
-  if (!addDaysToIsoDate(startDate, 0)) return last;
-  const [year, month] = last.split('-').map(Number);
-  const [, startMonth, startDay] = startDate.split('-').map(Number);
+export function getNextRecurringDate(prevIsoDate: string, freq: string, startDate = ''): string | null {
+  if (!addDaysToIsoDate(prevIsoDate, 0)) return null;
+  const [year, month] = prevIsoDate.split('-').map(Number);
+  const anchored = Boolean(addDaysToIsoDate(startDate, 0));
+  const anchor = anchored ? startDate : prevIsoDate;
+  const [, anchorMonth, anchorDay] = anchor.split('-').map(Number);
   const fromMonday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const fit = (mo: number) => {
-    const lastDay = new Date(Date.UTC(year, mo, 0)).getUTCDate();
-    return `${last.slice(0, 4)}-${String(mo).padStart(2, '0')}-${String(Math.min(startDay, lastDay)).padStart(2, '0')}`;
+  const fit = (y: number, mo: number) => {
+    const lastDay = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    return `${y}-${String(mo).padStart(2, '0')}-${String(Math.min(anchorDay, lastDay)).padStart(2, '0')}`;
   };
-  let moved: string | null = last;
-  if (freq === 'weekly') moved = addDaysToIsoDate(last, fromMonday(startDate) - fromMonday(last));
-  else if (freq === 'monthly') moved = fit(month);
-  else if (freq === 'yearly') moved = fit(startMonth);
-  return moved && moved >= startDate ? moved : null;
+  let next: string | null = null;
+  if (freq === 'daily') next = addDaysToIsoDate(prevIsoDate, 1);
+  else if (freq === 'weekly') next = addDaysToIsoDate(prevIsoDate, 7 - fromMonday(prevIsoDate) + fromMonday(anchor));
+  else if (freq === 'monthly') next = month === 12 ? fit(year + 1, 1) : fit(year, month + 1);
+  else if (freq === 'yearly') next = fit(year + 1, anchorMonth);
+  return next && anchored && next < startDate ? startDate : next;
 }
 
 /** 恢復暫停的計畫時，今天以前的期數都算跳過。回傳跳過之後的進度，scheduled 是目前的下一期。 */

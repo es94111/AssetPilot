@@ -114,13 +114,13 @@ func TestCreateUpdateList(t *testing.T) {
 	st.rule("u", "new", "daily", "2030-01-01", "category_id = 'gone', account_id = '', currency = 'USD', fx_rate = '32.5', fx_fee = 3, amount = 10.5, note = '備註', updated_at = NULL")
 	st.want("u", "GET", api, "", 200, `[{"id":"new","type":"expense","amount":10.5,"categoryId":"gone","accountId":null,"frequency":"daily","startDate":"2030-01-01","note":"備註","isActive":true,"lastGenerated":null,"currency":"USD","fxRate":"32.5","fxFee":3,"excludeFromStats":false,"includeInStats":true,"needsAttention":false,"nextDate":"2030-01-01","updatedAt":null},`+
 		`{"id":"r","type":"expense","amount":70,"categoryId":null,"accountId":null,"frequency":"monthly","startDate":"2026-01-31","note":"","isActive":false,"lastGenerated":"2026-01-31","currency":"TWD","fxRate":"1","fxFee":0,"excludeFromStats":true,"includeInStats":false,"needsAttention":true,"nextDate":"2026-02-28","updatedAt":5}]`)
-	// 改了起始日，1/31 所在的那一週也算入帳過，換算成同一週的新日子。沒送統計欄位時沿用原值，停用狀態不變。
+	// 改了起始日或週期仍保留實際入帳到 1/31，下一期才依新的日子推算。沒送統計欄位時沿用原值，停用狀態不變。
 	st.want("u", "PUT", api+"/r", `{"type":"expense","frequency":"weekly","startDate":"20260131","amount":80}`, 200, `{"ok":true}`)
 	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-01-31||0|2026-01-31|0|1|null" {
 		t.Error(got)
 	}
 	st.want("u", "PUT", api+"/r", `{"frequency":"weekly","startDate":"2026-02-01","amount":80,"includeInStats":true}`, 200, `{"ok":true}`)
-	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-02-01||0|2026-02-01|0|0|null" {
+	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-02-01||0|2026-01-31|0|0|null" {
 		t.Error(got)
 	}
 	if got := testdb.One[int64](t, st.s, "SELECT updated_at FROM recurring WHERE id = 'r'"); got != st.now().UnixMilli() {

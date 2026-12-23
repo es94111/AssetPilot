@@ -25,14 +25,14 @@ save('recurring-original', series(3000, (i) => {
   return { twd, currency, rate, out };
 }));
 
-// 修改起始日或週期之後的進度。月底、閏年與看不懂的日期都要有。
-const { rescheduleLastGenerated } = await lib('recurringSchedule');
+// 修改起始日或週期之後的下一期。月底、閏年與看不懂的日期都要有。
+const { getNextRecurringDate } = await lib('recurringSchedule');
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 const edges = ['2024-02-29', '2025-02-28', '2026-01-31', '2026-02-28', '2026-12-31', '2027-01-01', '2026-12-20', '2026-12-21', '2026-02-31', '2026-1-5', 'bad'];
-save('recurring-reschedule', series(4000, (i) => {
+save('recurring-next-anchored', series(4000, (i) => {
   const start = i % 5 === 0 ? pick(edges) : day(Date.UTC(2020, 0, int(1, 3000)));
   const near = Date.parse(start) + int(-500, 900) * 864e5;
-  const last = i % 7 === 0 || Number.isNaN(near) ? pick([...edges, '', null]) : day(near);
+  const last = i % 7 === 0 || Number.isNaN(near) ? pick([...edges, '']) : day(near);
   const frequency = pick(['daily', 'weekly', 'monthly', 'yearly', 'hourly']);
-  return { last, frequency, start, out: rescheduleLastGenerated(last, frequency, start) };
+  return { last, frequency, start, out: getNextRecurringDate(last, frequency, start) };
 }));

@@ -6,7 +6,7 @@ import { insertFeeTransaction } from './overseasFee';
 import { isDisabledCreditCard } from './transactionWriteCore';
 import { uid } from './userDefaults';
 import * as userTime from './userTime';
-import { getNextRecurringDate, rescheduleLastGenerated, skipPeriodsBefore } from './recurringSchedule';
+import { getNextRecurringDate, skipPeriodsBefore } from './recurringSchedule';
 
 export { getNextRecurringDate } from './recurringSchedule';
 
@@ -21,8 +21,7 @@ export function getLastPostedPeriod(userId: string, recurringId: string): string
 
 /** 已經入帳到哪一期。舊版在修改起始日時會清空 last_generated，改用已經入帳的期數，才不會再入帳一次。 */
 function getProgress(r: Record<string, unknown>, userId: string): string | null {
-  return (r.last_generated as string | null)
-    || rescheduleLastGenerated(getLastPostedPeriod(userId, r.id as string), r.frequency as string, String(r.start_date || ''));
+  return (r.last_generated as string | null) || getLastPostedPeriod(userId, r.id as string) || null;
 }
 
 /** 恢復暫停的固定收支時的 last_generated，暫停期間不補記，今天這一期照常。 */

@@ -14,6 +14,11 @@ import (
 
 // testdata/rules/recurring.json 的欄位說明在 Node 的 tests/lib/recurringRules.test.ts，兩邊用同一份。
 func TestRecurringRules(t *testing.T) {
+	type edit struct {
+		Frequency string `json:"frequency"`
+		Start     string `json:"start"`
+		Today     string `json:"today"`
+	}
 	var cases []struct {
 		Name      string   `json:"name"`
 		Today     string   `json:"today"`
@@ -22,12 +27,9 @@ func TestRecurringRules(t *testing.T) {
 		Last      string   `json:"last"`
 		Paused    bool     `json:"paused"`
 		Posted    []string `json:"posted"`
-		Edit      *struct {
-			Frequency string `json:"frequency"`
-			Start     string `json:"start"`
-			Today     string `json:"today"`
-		} `json:"edit"`
-		Want []string `json:"want"`
+		Edit      *edit    `json:"edit"`
+		Edits     []edit   `json:"edits"`
+		Want      []string `json:"want"`
 	}
 	b, err := os.ReadFile("../../testdata/rules/recurring.json")
 	if err == nil {
@@ -65,9 +67,12 @@ func TestRecurringRules(t *testing.T) {
 			}
 			post()
 			if c.Edit != nil {
+				c.Edits = append(c.Edits, *c.Edit)
+			}
+			for _, e := range c.Edits {
 				st.want(u, "PUT", api+"/"+u, fmt.Sprintf(`{"frequency":%q,"startDate":%q,"amount":70,"note":"改過"}`,
-					cmp.Or(c.Edit.Frequency, c.Frequency), c.Edit.Start), 200, `{"ok":true}`)
-				today = cmp.Or(c.Edit.Today, today)
+					cmp.Or(e.Frequency, c.Frequency), e.Start), 200, `{"ok":true}`)
+				today = cmp.Or(e.Today, today)
 				post()
 			}
 			post() // 再執行一次也不會多
@@ -76,13 +81,13 @@ func TestRecurringRules(t *testing.T) {
 	}
 }
 
-func TestRescheduleMatchesNode(t *testing.T) {
+func TestNextDateMatchesNode(t *testing.T) {
 	for _, c := range golden.Load[struct {
 		Last, Frequency, Start string
 		Out                    string // Node 的 null 也讀成空字串
-	}](t, "recurring-reschedule") {
-		if got := recurring.Reschedule(c.Last, c.Frequency, c.Start); got != c.Out {
-			t.Errorf("%q %s 改成 %q 得到 %q，應為 %q", c.Last, c.Frequency, c.Start, got, c.Out)
+	}](t, "recurring-next-anchored") {
+		if got := recurring.NextDate(c.Last, c.Frequency, c.Start); got != c.Out {
+			t.Errorf("%q %s（起始日 %q）的下一期是 %q，應為 %q", c.Last, c.Frequency, c.Start, got, c.Out)
 		}
 	}
 }

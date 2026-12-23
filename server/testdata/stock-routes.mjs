@@ -1,5 +1,5 @@
 // 在拋棄式測試庫依序執行任何一支 Node 路由，讓 Go 測試和 Node 比對。
-// 標準輸入是 { now, market, requests: [{ user, method, path, body }], mail: [使用者] }，輸出每個回應的狀態與文字。
+// 標準輸入是 { now, market, requests: [{ user, method, path, body, now? }], mail: [使用者] }，輸出每個回應的狀態與文字。
 // 對外連線一律轉給 market，由 Go 測試回答。路由依網址到 app/api 尋找，[id] 這類資料夾會對應到網址的那一段。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -44,7 +44,8 @@ async function find(pathname) {
 const tokens = new Map();
 const responses = [];
 console.error = console.warn = () => {};
-for (const { user, method, path, body } of requests) {
+for (const { user, method, path, body, now: at } of requests) {
+  if (at && at !== clock) { clock = at; __setNowMs(at); tokens.clear(); } // 時間可能跳很遠，重新登入
   if (!tokens.has(user)) tokens.set(user, createLoginSession(user, 0, {}).token);
   const url = new URL(path, 'http://localhost');
   const headers = { Cookie: 'authToken=' + tokens.get(user), Origin: url.origin, 'Content-Type': 'application/json' };

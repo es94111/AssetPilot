@@ -148,7 +148,7 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 	start, last := deref(r.StartDate), deref(r.LastGenerated)
 	next := start
 	if last == "" {
-		if last, err = postedProgress(ctx, q, ownerID, id, r.Frequency, start); err != nil {
+		if last, err = postedProgress(ctx, q, ownerID, id); err != nil {
 			return 0, err
 		}
 	}

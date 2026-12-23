@@ -213,7 +213,8 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 			if err != nil {
 				return err
 			}
-			last = presence(new(reschedule(max(deref(old.LastGenerated), posted), p.frequency, p.start)))
+			// 保留實際入帳到哪一天，下一期依新的日子與週期推算，見 NextDate。
+			last = presence(new(max(deref(old.LastGenerated), posted)))
 		}
 		return q.RecurringUpdate(ctx, dbq.RecurringUpdateParams{
 			ID: old.ID, UserID: id.OwnerID, Amount: p.amount, Currency: p.converted.Currency, FxRate: p.converted.FxRate,
@@ -269,7 +270,7 @@ func (h handlers) resume(ctx context.Context, q *dbq.Queries, r dbq.Recurring, i
 	}
 	next, last := deref(r.StartDate), deref(r.LastGenerated)
 	if last == "" {
-		if last, err = postedProgress(ctx, q, id.OwnerID, r.ID, r.Frequency, next); err != nil {
+		if last, err = postedProgress(ctx, q, id.OwnerID, r.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -282,9 +283,8 @@ func (h handlers) resume(ctx context.Context, q *dbq.Queries, r dbq.Recurring, i
 
 // postedProgress 是 last_generated 空白時的進度。舊版在修改起始日時會清空它，
 // 改用已經入帳的期數，才不會再入帳一次。
-func postedProgress(ctx context.Context, q *dbq.Queries, ownerID, id, frequency, start string) (string, error) {
-	posted, err := q.RecurringLastPosted(ctx, dbq.RecurringLastPostedParams{UserID: ownerID, ID: id})
-	return reschedule(posted, frequency, start), err
+func postedProgress(ctx context.Context, q *dbq.Queries, ownerID, id string) (string, error) {
+	return q.RecurringLastPosted(ctx, dbq.RecurringLastPostedParams{UserID: ownerID, ID: id})
 }
 
 // process 立即補記全部到期項目，做完才回應。不受 ASSETPILOT_GO_JOBS 影響。

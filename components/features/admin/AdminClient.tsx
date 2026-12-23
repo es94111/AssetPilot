@@ -552,10 +552,15 @@ export default function AdminClient(
   async function handleDeleteUser(userId: string) {
     if (!confirm("確定要刪除此使用者嗎？其所有資料將一併刪除。")) return;
     try {
-      await apiDelete(`/api/admin/users/${userId}`);
+      const result = await apiDelete(`/api/admin/users/${userId}`);
       await load();
+      if (result?.warning) alert(result.warning); // 照片沒有刪乾淨時，要請管理員自己處理
     } catch (e: any) {
-      alert(e.message);
+      const map: Record<string, string> = {
+        last_admin_protected: "無法刪除：這是系統最後一位管理員。",
+        last_super_admin_protected: "無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。",
+      };
+      alert(map[e.message] || e.message);
     }
   }
 

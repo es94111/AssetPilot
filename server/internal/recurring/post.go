@@ -145,8 +145,15 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 	if err != nil {
 		return 0, err
 	}
-	next := deref(r.StartDate)
-	if last := deref(r.LastGenerated); last != "" {
+	next, last := deref(r.StartDate), deref(r.LastGenerated)
+	if last == "" { // 舊版在修改起始日時會清空進度，改用已經入帳的期數，才不會再入帳一次
+		posted, err := q.RecurringLastPosted(ctx, dbq.RecurringLastPostedParams{UserID: ownerID, ID: id})
+		if err != nil {
+			return 0, err
+		}
+		last = reschedule(posted, r.Frequency, next)
+	}
+	if last != "" {
 		next = NextDate(last, r.Frequency)
 	}
 	if next == "" || next > today {
@@ -168,7 +175,7 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 	if deref(r.ExcludeFromStats) != 0 {
 		excluded = 1
 	}
-	count, last := 0, ""
+	count := 0
 	for ; next != "" && next <= today; next = NextDate(next, r.Frequency) {
 		last = next
 		if slices.Contains(posted, next) {

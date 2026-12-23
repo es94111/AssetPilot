@@ -15,4 +15,7 @@ func Post(ctx context.Context, tx pgx.Tx, d *core.Deps, ownerID, id, timezone st
 	return handlers{d: d}.post(ctx, tx, ownerID, id, timezone)
 }
 
-var OriginalAmount = originalAmount
+var (
+	OriginalAmount = originalAmount
+	Reschedule     = reschedule
+)

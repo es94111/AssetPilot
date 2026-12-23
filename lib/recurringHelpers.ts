@@ -6,9 +6,18 @@ import { insertFeeTransaction } from './overseasFee';
 import { isDisabledCreditCard } from './transactionWriteCore';
 import { uid } from './userDefaults';
 import * as userTime from './userTime';
-import { getNextRecurringDate } from './recurringSchedule';
+import { getNextRecurringDate, rescheduleLastGenerated } from './recurringSchedule';
 
 export { getNextRecurringDate } from './recurringSchedule';
+
+/** 已經入帳的最後一期，沒有入帳過是空字串。 */
+export function getLastPostedPeriod(userId: string, recurringId: string): string {
+  return String(queryOne(
+    `SELECT COALESCE(MAX(scheduled_date), '') AS last FROM transactions
+      WHERE user_id = ? AND source_recurring_id = ? AND is_fx_fee = 0`,
+    [userId, recurringId]
+  )?.last || '');
+}
 
 export function processOneRecurring(
   r: Record<string, unknown>,
@@ -33,7 +42,9 @@ export function processOneRecurring(
   }
 
   const todayS = userTime.todayInUserTz(userTimezone || 'Asia/Taipei');
-  let lastGenerated = r.last_generated as string | null;
+  // 舊版在修改起始日時會清空 last_generated，改用已經入帳的期數，才不會再入帳一次。
+  let lastGenerated = (r.last_generated as string | null)
+    || rescheduleLastGenerated(getLastPostedPeriod(userId, r.id as string), r.frequency as string, String(r.start_date || ''));
   let scheduledDate: string | null = lastGenerated
     ? getNextRecurringDate(lastGenerated, r.frequency as string)
     : r.start_date as string;

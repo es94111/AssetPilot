@@ -215,6 +215,24 @@ func (q *Queries) RecurringInsert(ctx context.Context, arg RecurringInsertParams
 	return err
 }
 
+const recurringLastPosted = `-- name: RecurringLastPosted :one
+SELECT COALESCE(max(scheduled_date), '')::text FROM transactions
+ WHERE user_id = $1 AND source_recurring_id = $2::text AND is_fx_fee = 0
+`
+
+type RecurringLastPostedParams struct {
+	UserID string
+	ID     string
+}
+
+// 已經入帳的最後一期，沒有入帳過是空字串。
+func (q *Queries) RecurringLastPosted(ctx context.Context, arg RecurringLastPostedParams) (string, error) {
+	row := q.db.QueryRow(ctx, recurringLastPosted, arg.UserID, arg.ID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const recurringList = `-- name: RecurringList :many
 SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, created_at, fx_fee, exclude_from_stats FROM recurring WHERE user_id = $1 ORDER BY start_date DESC
 `

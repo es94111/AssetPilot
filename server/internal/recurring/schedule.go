@@ -32,6 +32,34 @@ func NextDate(prev, freq string) string {
 	return ""
 }
 
+// reschedule 對應 rescheduleLastGenerated，是修改起始日或週期之後的 last_generated，空字串代表從 start 開始。
+//
+// last 所在的那一天、那一週、那個月或那一年都算入帳過，換算成同一期裡新的日子，下一期才會照新的日子。
+func reschedule(last, freq, start string) string {
+	at, err := time.Parse(time.DateOnly, last)
+	if err != nil {
+		return ""
+	}
+	from, err := time.Parse(time.DateOnly, start)
+	if err != nil {
+		return last
+	}
+	fromMonday := func(d time.Time) int { return int(d.Weekday()+6) % 7 }
+	moved := last
+	switch freq {
+	case "weekly":
+		moved = at.AddDate(0, 0, fromMonday(from)-fromMonday(at)).Format(time.DateOnly)
+	case "monthly":
+		moved = clampDay(at.Year(), at.Month(), from.Day())
+	case "yearly":
+		moved = clampDay(at.Year(), from.Month(), from.Day())
+	}
+	if moved < start {
+		return ""
+	}
+	return moved
+}
+
 func clampDay(y int, m time.Month, day int) string {
 	last := time.Date(y, m+1, 0, 0, 0, 0, 0, time.UTC)
 	return time.Date(last.Year(), last.Month(), min(day, last.Day()), 0, 0, 0, 0, time.UTC).Format(time.DateOnly)

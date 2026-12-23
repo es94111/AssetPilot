@@ -209,7 +209,9 @@ func TestPostingTimes(t *testing.T) {
 	for _, id := range []string{"a", "b"} {
 		st.want("u", "PUT", "/api/recurring/"+id, `{"type":"expense","amount":70,"frequency":"daily","startDate":"2026-12-22"}`, 200, `{"ok":true}`)
 	}
-	st.process("u", "4")
+	st.process("u", "0")
+	st.set("2026-12-24T04:00:00Z")
+	st.process("u", "2")
 }
 
 // 舊資料庫沒有檢查條件。不能入帳的那一筆略過並留下紀錄，其餘照常，兩種帳本都一樣。

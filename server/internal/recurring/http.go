@@ -207,8 +207,12 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 			return err
 		}
 		last := old.LastGenerated
-		if old.StartDate == nil || p.start != *old.StartDate {
-			last = nil // 改了起始日就從新的日期重新入帳
+		if p.start != deref(old.StartDate) || p.frequency != old.Frequency {
+			posted, err := q.RecurringLastPosted(ctx, dbq.RecurringLastPostedParams{UserID: id.OwnerID, ID: old.ID})
+			if err != nil {
+				return err
+			}
+			last = presence(new(reschedule(max(deref(old.LastGenerated), posted), p.frequency, p.start)))
 		}
 		return q.RecurringUpdate(ctx, dbq.RecurringUpdateParams{
 			ID: old.ID, UserID: id.OwnerID, Amount: p.amount, Currency: p.converted.Currency, FxRate: p.converted.FxRate,

@@ -1,0 +1,77 @@
+package recurring_test
+
+import (
+	"cmp"
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/es94111/AssetPilot/server/internal/golden"
+	"github.com/es94111/AssetPilot/server/internal/recurring"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
+)
+
+// testdata/rules/recurring.json 的欄位說明在 Node 的 tests/lib/recurringRules.test.ts，兩邊用同一份。
+func TestRecurringRules(t *testing.T) {
+	var cases []struct {
+		Name      string   `json:"name"`
+		Today     string   `json:"today"`
+		Frequency string   `json:"frequency"`
+		Start     string   `json:"start"`
+		Posted    []string `json:"posted"`
+		Edit      *struct {
+			Frequency string `json:"frequency"`
+			Start     string `json:"start"`
+			Today     string `json:"today"`
+		} `json:"edit"`
+		Want []string `json:"want"`
+	}
+	b, err := os.ReadFile("../../testdata/rules/recurring.json")
+	if err == nil {
+		err = json.Unmarshal(b, &cases)
+	}
+	if err != nil || len(cases) == 0 {
+		t.Fatalf("讀不到共用案例：%v", err)
+	}
+	st := start(t, testdb.New(t), "")
+	for i, c := range cases {
+		u := fmt.Sprintf("r%02d", i)
+		t.Run(c.Name, func(t *testing.T) {
+			st.t = t
+			today := cmp.Or(c.Today, "2026-12-23")
+			post := func() {
+				st.set(today + "T04:00:00Z")
+				if w := st.send(u, "POST", api+"/process", ""); w.Code != 200 {
+					t.Fatalf("%d %s", w.Code, w.Body)
+				}
+			}
+			st.person(u, "Asia/Taipei")
+			st.rule(u, u, c.Frequency, c.Start, "")
+			for _, day := range c.Posted {
+				st.exec(`INSERT INTO transactions (id, user_id, type, amount, date, source_recurring_id, scheduled_date, created_at)
+					VALUES ($1 || $2, $1, 'expense', 70, $2, $1, $2, 0)`, u, day)
+			}
+			post()
+			if c.Edit != nil {
+				st.want(u, "PUT", api+"/"+u, fmt.Sprintf(`{"frequency":%q,"startDate":%q,"amount":70,"note":"改過"}`,
+					cmp.Or(c.Edit.Frequency, c.Frequency), c.Edit.Start), 200, `{"ok":true}`)
+				today = cmp.Or(c.Edit.Today, today)
+				post()
+			}
+			post() // 再執行一次也不會多
+			st.wantDates(u, c.Want...)
+		})
+	}
+}
+
+func TestRescheduleMatchesNode(t *testing.T) {
+	for _, c := range golden.Load[struct {
+		Last, Frequency, Start string
+		Out                    string // Node 的 null 也讀成空字串
+	}](t, "recurring-reschedule") {
+		if got := recurring.Reschedule(c.Last, c.Frequency, c.Start); got != c.Out {
+			t.Errorf("%q %s 改成 %q 得到 %q，應為 %q", c.Last, c.Frequency, c.Start, got, c.Out)
+		}
+	}
+}

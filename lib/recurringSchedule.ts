@@ -35,6 +35,31 @@ export function getNextRecurringDate(prevIsoDate: string, freq: string): string 
   return null;
 }
 
+/**
+ * 修改起始日或週期之後的 last_generated。last 所在的那一天、那一週、那個月或那一年都算入帳過，
+ * 換算成同一期裡新的日子，下一期才會照新的日子。新的起始日在更後面的期間時回傳 null，從起始日開始。
+ */
+export function rescheduleLastGenerated(
+  last: string | null | undefined,
+  freq: string,
+  startDate: string,
+): string | null {
+  if (!last || !addDaysToIsoDate(last, 0)) return null;
+  if (!addDaysToIsoDate(startDate, 0)) return last;
+  const [year, month] = last.split('-').map(Number);
+  const [, startMonth, startDay] = startDate.split('-').map(Number);
+  const fromMonday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const fit = (mo: number) => {
+    const lastDay = new Date(Date.UTC(year, mo, 0)).getUTCDate();
+    return `${last.slice(0, 4)}-${String(mo).padStart(2, '0')}-${String(Math.min(startDay, lastDay)).padStart(2, '0')}`;
+  };
+  let moved: string | null = last;
+  if (freq === 'weekly') moved = addDaysToIsoDate(last, fromMonday(startDate) - fromMonday(last));
+  else if (freq === 'monthly') moved = fit(month);
+  else if (freq === 'yearly') moved = fit(startMonth);
+  return moved && moved >= startDate ? moved : null;
+}
+
 export function addDaysToIsoDate(isoDate: string, days: number): string | null {
   const match = String(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match || !Number.isInteger(days)) return null;

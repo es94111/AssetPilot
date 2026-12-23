@@ -5,6 +5,8 @@ import { requireAuth } from '../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../lib/db';
 import { normalizeCurrency, convertToTwd, normalizeDate, resolveOverseasFee } from '../../../../lib/accountHelpers';
 import { isValidIsoDate } from '../../../../lib/userTime';
+import { getLastPostedPeriod } from '../../../../lib/recurringHelpers';
+import { rescheduleLastGenerated } from '../../../../lib/recurringSchedule';
 
 const VALID_RECURRING_FREQ = new Set(['daily', 'weekly', 'monthly', 'yearly']);
 
@@ -63,7 +65,12 @@ async function handlePUT(request, { params }) {
     return NextResponse.json({ error: '金額必須為正整數（本幣）', code: 'ValidationError', field: 'amount' }, { status: 400 });
   }
 
-  const newLastGenerated = (normalizedStart !== old.start_date) ? null : old.last_generated;
+  let newLastGenerated = old.last_generated;
+  if (normalizedStart !== old.start_date || frequency !== old.frequency) {
+    const posted = getLastPostedPeriod(auth.userId, id);
+    const last = posted > (old.last_generated || '') ? posted : old.last_generated;
+    newLastGenerated = rescheduleLastGenerated(last, frequency, normalizedStart);
+  }
 
   const fxFee = resolveOverseasFee({
     userId: auth.userId,

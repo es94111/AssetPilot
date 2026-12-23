@@ -118,7 +118,9 @@ jobs:
 
       - name: Generate Node reference cases
         working-directory: server
-        run: node testdata/gen.mjs .. testdata/golden
+        run: |
+          node testdata/gen.mjs .. testdata/golden
+          node testdata/compare-golden.mjs testdata/golden
 
       - name: Check dependencies and run Go tests
         working-directory: server

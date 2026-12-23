@@ -1,0 +1,18 @@
+{
+  "stock-recurring-next": {
+    "count": 4622,
+    "sha256": "eb5f2c6d87b071b97efdffa4d682271ae75f54a1d3920689e49e3787b72a3d4c"
+  },
+  "stock-tw-days": {
+    "count": 4000,
+    "sha256": "be571af3ee9bae54a843d6fb54bba634a72e6ae5b6b0d44948f70279dfcd382a"
+  },
+  "stock-tw-holidays": {
+    "count": 2000,
+    "sha256": "60f75a705e90a8d24a5b420791958c3d7cb89de87a76c81766b3c8fc364716e2"
+  },
+  "stock-us-days": {
+    "count": 2032,
+    "sha256": "d98b771b7e436d6c0f49e1d17fddf29165e9906f1928631478239e73885252ad"
+  }
+}

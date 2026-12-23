@@ -9,6 +9,404 @@ import (
 	"context"
 )
 
+const invoicesAllocationMethod = `-- name: InvoicesAllocationMethod :one
+SELECT invoice_allocation_method FROM user_settings WHERE user_id = $1
+`
+
+func (q *Queries) InvoicesAllocationMethod(ctx context.Context, userID string) (string, error) {
+	row := q.db.QueryRow(ctx, invoicesAllocationMethod, userID)
+	var invoice_allocation_method string
+	err := row.Scan(&invoice_allocation_method)
+	return invoice_allocation_method, err
+}
+
+const invoicesBind = `-- name: InvoicesBind :exec
+UPDATE expense_invoices SET transaction_id = $1, bound_amount = $2, auto_match_blocked = TRUE, retry_match_at = NULL
+WHERE id = $3 AND user_id = $4
+`
+
+type InvoicesBindParams struct {
+	TransactionID *string
+	BoundAmount   *int64
+	InvoiceID     string
+	UserID        string
+}
+
+func (q *Queries) InvoicesBind(ctx context.Context, arg InvoicesBindParams) error {
+	_, err := q.db.Exec(ctx, invoicesBind,
+		arg.TransactionID,
+		arg.BoundAmount,
+		arg.InvoiceID,
+		arg.UserID,
+	)
+	return err
+}
+
+const invoicesCandidates = `-- name: InvoicesCandidates :many
+SELECT t.id, t.date, t.amount, t.note, a.name AS account_name
+FROM transactions t
+LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
+WHERE t.user_id = $1 AND t.type = 'expense' AND t.currency = 'TWD'
+  AND COALESCE(t.is_fx_fee, 0) = 0 AND t.date = $2
+  AND t.amount > 0 AND t.amount <= 9007199254740991 AND t.amount = TRUNC(t.amount)
+  AND NOT EXISTS (SELECT 1 FROM expense_invoices linked WHERE linked.transaction_id = t.id AND linked.id <> $3)
+ORDER BY (t.amount = $4::bigint) DESC, t.created_at DESC, t.id DESC
+`
+
+type InvoicesCandidatesParams struct {
+	UserID       string
+	Date         string
+	InvoiceID    string
+	InvoiceTotal int64
+}
+
+type InvoicesCandidatesRow struct {
+	ID          string
+	Date        string
+	Amount      float64
+	Note        *string
+	AccountName *string
+}
+
+func (q *Queries) InvoicesCandidates(ctx context.Context, arg InvoicesCandidatesParams) ([]InvoicesCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, invoicesCandidates,
+		arg.UserID,
+		arg.Date,
+		arg.InvoiceID,
+		arg.InvoiceTotal,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InvoicesCandidatesRow{}
+	for rows.Next() {
+		var i InvoicesCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Date,
+			&i.Amount,
+			&i.Note,
+			&i.AccountName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const invoicesCategoryShares = `-- name: InvoicesCategoryShares :many
+SELECT i.transaction_id::text AS transaction_id, i.bound_amount, i.allocation_method, i.invoice_total, i.details_discount_total,
+  t.amount AS paid_amount, item.subtotal, item.adjusted_subtotal, item.manual_amount, c.id AS category_id
+FROM expense_invoices i
+JOIN transactions t ON t.id = i.transaction_id AND t.user_id = i.user_id
+JOIN expense_invoice_items item ON item.invoice_id = i.id AND item.user_id = i.user_id
+LEFT JOIN categories c ON c.id = item.category_id AND c.user_id = i.user_id AND c.type = 'expense'
+WHERE i.user_id = $1 AND t.type = 'expense' AND t.currency = 'TWD'
+  AND COALESCE(t.is_fx_fee, 0) = 0 AND t.exclude_from_stats = 0
+  AND ($2::text = '' OR t.date >= $2::text) AND ($3::text = '' OR t.date <= $3::text)
+  AND i.bound_amount = t.amount
+ORDER BY i.id, item.position
+`
+
+type InvoicesCategorySharesParams struct {
+	UserID   string
+	FromDate string
+	ToDate   string
+}
+
+type InvoicesCategorySharesRow struct {
+	TransactionID        string
+	BoundAmount          *int64
+	AllocationMethod     string
+	InvoiceTotal         int64
+	DetailsDiscountTotal string
+	PaidAmount           float64
+	Subtotal             string
+	AdjustedSubtotal     string
+	ManualAmount         *int64
+	CategoryID           *string
+}
+
+func (q *Queries) InvoicesCategoryShares(ctx context.Context, arg InvoicesCategorySharesParams) ([]InvoicesCategorySharesRow, error) {
+	rows, err := q.db.Query(ctx, invoicesCategoryShares, arg.UserID, arg.FromDate, arg.ToDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InvoicesCategorySharesRow{}
+	for rows.Next() {
+		var i InvoicesCategorySharesRow
+		if err := rows.Scan(
+			&i.TransactionID,
+			&i.BoundAmount,
+			&i.AllocationMethod,
+			&i.InvoiceTotal,
+			&i.DetailsDiscountTotal,
+			&i.PaidAmount,
+			&i.Subtotal,
+			&i.AdjustedSubtotal,
+			&i.ManualAmount,
+			&i.CategoryID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const invoicesConnection = `-- name: InvoicesConnection :one
+SELECT token_ciphertext, revision FROM invos_connections WHERE user_id = $1
+`
+
+type InvoicesConnectionRow struct {
+	TokenCiphertext string
+	Revision        string
+}
+
+func (q *Queries) InvoicesConnection(ctx context.Context, userID string) (InvoicesConnectionRow, error) {
+	row := q.db.QueryRow(ctx, invoicesConnection, userID)
+	var i InvoicesConnectionRow
+	err := row.Scan(&i.TokenCiphertext, &i.Revision)
+	return i, err
+}
+
+const invoicesCounts = `-- name: InvoicesCounts :one
+SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE transaction_id IS NULL) AS unlinked
+FROM expense_invoices WHERE user_id = $1
+`
+
+type InvoicesCountsRow struct {
+	Total    int64
+	Unlinked int64
+}
+
+func (q *Queries) InvoicesCounts(ctx context.Context, userID string) (InvoicesCountsRow, error) {
+	row := q.db.QueryRow(ctx, invoicesCounts, userID)
+	var i InvoicesCountsRow
+	err := row.Scan(&i.Total, &i.Unlinked)
+	return i, err
+}
+
+const invoicesDeleteConnection = `-- name: InvoicesDeleteConnection :exec
+DELETE FROM invos_connections WHERE user_id = $1
+`
+
+func (q *Queries) InvoicesDeleteConnection(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, invoicesDeleteConnection, userID)
+	return err
+}
+
+const invoicesExpenseCategories = `-- name: InvoicesExpenseCategories :one
+SELECT COUNT(*) FROM categories WHERE user_id = $1 AND type = 'expense' AND id = ANY($2::text[])
+`
+
+type InvoicesExpenseCategoriesParams struct {
+	UserID string
+	Ids    []string
+}
+
+func (q *Queries) InvoicesExpenseCategories(ctx context.Context, arg InvoicesExpenseCategoriesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, invoicesExpenseCategories, arg.UserID, arg.Ids)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const invoicesFillItem = `-- name: InvoicesFillItem :exec
+UPDATE expense_invoice_items SET quantity = $1, unit_price = $2, subtotal = $3, adjusted_subtotal = $4
+WHERE user_id = $5 AND id = $6
+`
+
+type InvoicesFillItemParams struct {
+	Quantity         *string
+	UnitPrice        *string
+	Subtotal         string
+	AdjustedSubtotal string
+	UserID           string
+	ItemID           string
+}
+
+func (q *Queries) InvoicesFillItem(ctx context.Context, arg InvoicesFillItemParams) error {
+	_, err := q.db.Exec(ctx, invoicesFillItem,
+		arg.Quantity,
+		arg.UnitPrice,
+		arg.Subtotal,
+		arg.AdjustedSubtotal,
+		arg.UserID,
+		arg.ItemID,
+	)
+	return err
+}
+
+const invoicesImported = `-- name: InvoicesImported :one
+SELECT id, details_discount_total FROM expense_invoices
+WHERE user_id = $1 AND invoice_number = $2 AND issue_date = $3 AND invoice_total = $4
+`
+
+type InvoicesImportedParams struct {
+	UserID        string
+	InvoiceNumber string
+	IssueDate     string
+	InvoiceTotal  int64
+}
+
+type InvoicesImportedRow struct {
+	ID                   string
+	DetailsDiscountTotal string
+}
+
+func (q *Queries) InvoicesImported(ctx context.Context, arg InvoicesImportedParams) (InvoicesImportedRow, error) {
+	row := q.db.QueryRow(ctx, invoicesImported,
+		arg.UserID,
+		arg.InvoiceNumber,
+		arg.IssueDate,
+		arg.InvoiceTotal,
+	)
+	var i InvoicesImportedRow
+	err := row.Scan(&i.ID, &i.DetailsDiscountTotal)
+	return i, err
+}
+
+const invoicesInsert = `-- name: InvoicesInsert :execrows
+INSERT INTO expense_invoices
+  (id, user_id, invoice_number, issue_date, issued_at, period, seller_name, seller_id, invoice_total, allocation_method,
+   details_discount_total, auto_match_blocked, fully_voucher_covered)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+   '0', FALSE, FALSE)
+ON CONFLICT (user_id, invoice_number, issue_date) DO NOTHING
+`
+
+type InvoicesInsertParams struct {
+	ID               string
+	UserID           string
+	InvoiceNumber    string
+	IssueDate        string
+	IssuedAt         string
+	Period           string
+	SellerName       string
+	SellerID         string
+	InvoiceTotal     int64
+	AllocationMethod string
+}
+
+func (q *Queries) InvoicesInsert(ctx context.Context, arg InvoicesInsertParams) (int64, error) {
+	result, err := q.db.Exec(ctx, invoicesInsert,
+		arg.ID,
+		arg.UserID,
+		arg.InvoiceNumber,
+		arg.IssueDate,
+		arg.IssuedAt,
+		arg.Period,
+		arg.SellerName,
+		arg.SellerID,
+		arg.InvoiceTotal,
+		arg.AllocationMethod,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const invoicesInsertItem = `-- name: InvoicesInsertItem :exec
+INSERT INTO expense_invoice_items
+  (id, user_id, invoice_id, position, name, quantity, unit_price, subtotal, adjusted_subtotal)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+`
+
+type InvoicesInsertItemParams struct {
+	ID               string
+	UserID           string
+	InvoiceID        string
+	Position         int64
+	Name             string
+	Quantity         *string
+	UnitPrice        *string
+	Subtotal         string
+	AdjustedSubtotal string
+}
+
+func (q *Queries) InvoicesInsertItem(ctx context.Context, arg InvoicesInsertItemParams) error {
+	_, err := q.db.Exec(ctx, invoicesInsertItem,
+		arg.ID,
+		arg.UserID,
+		arg.InvoiceID,
+		arg.Position,
+		arg.Name,
+		arg.Quantity,
+		arg.UnitPrice,
+		arg.Subtotal,
+		arg.AdjustedSubtotal,
+	)
+	return err
+}
+
+const invoicesItems = `-- name: InvoicesItems :many
+SELECT id, user_id, invoice_id, position, name, quantity, unit_price, subtotal, adjusted_subtotal, category_id, manual_amount FROM expense_invoice_items WHERE user_id = $1 AND invoice_id = $2 ORDER BY position
+`
+
+type InvoicesItemsParams struct {
+	UserID    string
+	InvoiceID string
+}
+
+func (q *Queries) InvoicesItems(ctx context.Context, arg InvoicesItemsParams) ([]ExpenseInvoiceItem, error) {
+	rows, err := q.db.Query(ctx, invoicesItems, arg.UserID, arg.InvoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExpenseInvoiceItem{}
+	for rows.Next() {
+		var i ExpenseInvoiceItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.InvoiceID,
+			&i.Position,
+			&i.Name,
+			&i.Quantity,
+			&i.UnitPrice,
+			&i.Subtotal,
+			&i.AdjustedSubtotal,
+			&i.CategoryID,
+			&i.ManualAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const invoicesLinkedElsewhere = `-- name: InvoicesLinkedElsewhere :one
+SELECT EXISTS (SELECT 1 FROM expense_invoices WHERE transaction_id = $1::text AND id <> $2)
+`
+
+type InvoicesLinkedElsewhereParams struct {
+	TransactionID string
+	InvoiceID     string
+}
+
+func (q *Queries) InvoicesLinkedElsewhere(ctx context.Context, arg InvoicesLinkedElsewhereParams) (bool, error) {
+	row := q.db.QueryRow(ctx, invoicesLinkedElsewhere, arg.TransactionID, arg.InvoiceID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const invoicesLockAllTransactions = `-- name: InvoicesLockAllTransactions :exec
 SELECT id FROM transactions WHERE user_id = $1 ORDER BY id FOR UPDATE
 `
@@ -29,5 +427,384 @@ type InvoicesLockTransactionsParams struct {
 
 func (q *Queries) InvoicesLockTransactions(ctx context.Context, arg InvoicesLockTransactionsParams) error {
 	_, err := q.db.Exec(ctx, invoicesLockTransactions, arg.UserID, arg.Ids)
+	return err
+}
+
+const invoicesMatch = `-- name: InvoicesMatch :one
+SELECT match_expense_invoices($1)::integer AS matched
+`
+
+func (q *Queries) InvoicesMatch(ctx context.Context, userID string) (int32, error) {
+	row := q.db.QueryRow(ctx, invoicesMatch, userID)
+	var matched int32
+	err := row.Scan(&matched)
+	return matched, err
+}
+
+const invoicesMatchDay = `-- name: InvoicesMatchDay :one
+SELECT match_expense_invoices($1, $2, $3::bigint)::integer AS matched
+`
+
+type InvoicesMatchDayParams struct {
+	UserID       string
+	IssueDate    string
+	InvoiceTotal int64
+}
+
+func (q *Queries) InvoicesMatchDay(ctx context.Context, arg InvoicesMatchDayParams) (int32, error) {
+	row := q.db.QueryRow(ctx, invoicesMatchDay, arg.UserID, arg.IssueDate, arg.InvoiceTotal)
+	var matched int32
+	err := row.Scan(&matched)
+	return matched, err
+}
+
+const invoicesOne = `-- name: InvoicesOne :one
+SELECT i.id, i.user_id, i.invoice_number, i.issue_date, i.issued_at, i.period, i.seller_name, i.seller_id, i.invoice_total, i.details_discount_total, i.transaction_id, i.bound_amount, i.auto_match_blocked, i.voucher_amount, i.fully_voucher_covered, i.retry_match_at, i.allocation_method, t.amount AS paid_amount,
+  (CASE WHEN i.transaction_id IS NULL AND NOT i.auto_match_blocked AND NOT i.fully_voucher_covered THEN (
+    SELECT COUNT(*) FROM transactions e
+    WHERE e.user_id = i.user_id AND e.type = 'expense' AND e.currency = 'TWD'
+      AND COALESCE(e.is_fx_fee, 0) = 0 AND e.amount > 0
+      AND e.date = i.issue_date AND e.amount = i.invoice_total
+      AND NOT EXISTS (SELECT 1 FROM expense_invoices used WHERE used.transaction_id = e.id)
+  ) ELSE 0 END)::bigint AS expense_count,
+  (CASE WHEN i.transaction_id IS NULL AND NOT i.auto_match_blocked AND NOT i.fully_voucher_covered THEN (
+    SELECT COUNT(*) FROM expense_invoices peer
+    WHERE peer.user_id = i.user_id AND peer.transaction_id IS NULL
+      AND NOT peer.fully_voucher_covered AND peer.issue_date = i.issue_date AND peer.invoice_total = i.invoice_total
+  ) ELSE 0 END)::bigint AS invoice_count
+FROM expense_invoices i
+LEFT JOIN transactions t ON t.id = i.transaction_id AND t.user_id = i.user_id
+  AND t.type = 'expense' AND t.currency = 'TWD' AND COALESCE(t.is_fx_fee, 0) = 0
+WHERE i.user_id = $1 AND i.id = $2
+`
+
+type InvoicesOneParams struct {
+	UserID    string
+	InvoiceID string
+}
+
+type InvoicesOneRow struct {
+	ID                   string
+	UserID               string
+	InvoiceNumber        string
+	IssueDate            string
+	IssuedAt             string
+	Period               string
+	SellerName           string
+	SellerID             string
+	InvoiceTotal         int64
+	DetailsDiscountTotal string
+	TransactionID        *string
+	BoundAmount          *int64
+	AutoMatchBlocked     bool
+	VoucherAmount        *int64
+	FullyVoucherCovered  bool
+	RetryMatchAt         *int64
+	AllocationMethod     string
+	PaidAmount           *float64
+	ExpenseCount         int64
+	InvoiceCount         int64
+}
+
+// InvoicesOne 與 InvoicesPage 的欄位必須相同，service.go 會互相轉型。
+func (q *Queries) InvoicesOne(ctx context.Context, arg InvoicesOneParams) (InvoicesOneRow, error) {
+	row := q.db.QueryRow(ctx, invoicesOne, arg.UserID, arg.InvoiceID)
+	var i InvoicesOneRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.InvoiceNumber,
+		&i.IssueDate,
+		&i.IssuedAt,
+		&i.Period,
+		&i.SellerName,
+		&i.SellerID,
+		&i.InvoiceTotal,
+		&i.DetailsDiscountTotal,
+		&i.TransactionID,
+		&i.BoundAmount,
+		&i.AutoMatchBlocked,
+		&i.VoucherAmount,
+		&i.FullyVoucherCovered,
+		&i.RetryMatchAt,
+		&i.AllocationMethod,
+		&i.PaidAmount,
+		&i.ExpenseCount,
+		&i.InvoiceCount,
+	)
+	return i, err
+}
+
+const invoicesPage = `-- name: InvoicesPage :many
+SELECT i.id, i.user_id, i.invoice_number, i.issue_date, i.issued_at, i.period, i.seller_name, i.seller_id, i.invoice_total, i.details_discount_total, i.transaction_id, i.bound_amount, i.auto_match_blocked, i.voucher_amount, i.fully_voucher_covered, i.retry_match_at, i.allocation_method, t.amount AS paid_amount,
+  (CASE WHEN i.transaction_id IS NULL AND NOT i.auto_match_blocked AND NOT i.fully_voucher_covered THEN (
+    SELECT COUNT(*) FROM transactions e
+    WHERE e.user_id = i.user_id AND e.type = 'expense' AND e.currency = 'TWD'
+      AND COALESCE(e.is_fx_fee, 0) = 0 AND e.amount > 0
+      AND e.date = i.issue_date AND e.amount = i.invoice_total
+      AND NOT EXISTS (SELECT 1 FROM expense_invoices used WHERE used.transaction_id = e.id)
+  ) ELSE 0 END)::bigint AS expense_count,
+  (CASE WHEN i.transaction_id IS NULL AND NOT i.auto_match_blocked AND NOT i.fully_voucher_covered THEN (
+    SELECT COUNT(*) FROM expense_invoices peer
+    WHERE peer.user_id = i.user_id AND peer.transaction_id IS NULL
+      AND NOT peer.fully_voucher_covered AND peer.issue_date = i.issue_date AND peer.invoice_total = i.invoice_total
+  ) ELSE 0 END)::bigint AS invoice_count
+FROM expense_invoices i
+LEFT JOIN transactions t ON t.id = i.transaction_id AND t.user_id = i.user_id
+  AND t.type = 'expense' AND t.currency = 'TWD' AND COALESCE(t.is_fx_fee, 0) = 0
+WHERE i.user_id = $1
+  AND ($2::text = '' OR (i.transaction_id IS NOT NULL) = ($2::text = 'linked'))
+ORDER BY i.issue_date DESC, i.issued_at DESC, i.id DESC LIMIT $4 OFFSET $3
+`
+
+type InvoicesPageParams struct {
+	UserID     string
+	Status     string
+	PageOffset int32
+	PageLimit  int32
+}
+
+type InvoicesPageRow struct {
+	ID                   string
+	UserID               string
+	InvoiceNumber        string
+	IssueDate            string
+	IssuedAt             string
+	Period               string
+	SellerName           string
+	SellerID             string
+	InvoiceTotal         int64
+	DetailsDiscountTotal string
+	TransactionID        *string
+	BoundAmount          *int64
+	AutoMatchBlocked     bool
+	VoucherAmount        *int64
+	FullyVoucherCovered  bool
+	RetryMatchAt         *int64
+	AllocationMethod     string
+	PaidAmount           *float64
+	ExpenseCount         int64
+	InvoiceCount         int64
+}
+
+func (q *Queries) InvoicesPage(ctx context.Context, arg InvoicesPageParams) ([]InvoicesPageRow, error) {
+	rows, err := q.db.Query(ctx, invoicesPage,
+		arg.UserID,
+		arg.Status,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InvoicesPageRow{}
+	for rows.Next() {
+		var i InvoicesPageRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.InvoiceNumber,
+			&i.IssueDate,
+			&i.IssuedAt,
+			&i.Period,
+			&i.SellerName,
+			&i.SellerID,
+			&i.InvoiceTotal,
+			&i.DetailsDiscountTotal,
+			&i.TransactionID,
+			&i.BoundAmount,
+			&i.AutoMatchBlocked,
+			&i.VoucherAmount,
+			&i.FullyVoucherCovered,
+			&i.RetryMatchAt,
+			&i.AllocationMethod,
+			&i.PaidAmount,
+			&i.ExpenseCount,
+			&i.InvoiceCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const invoicesPayment = `-- name: InvoicesPayment :one
+SELECT amount FROM transactions
+WHERE user_id = $1 AND id = $2 AND type = 'expense' AND currency = 'TWD' AND COALESCE(is_fx_fee, 0) = 0
+FOR UPDATE SKIP LOCKED
+`
+
+type InvoicesPaymentParams struct {
+	UserID        string
+	TransactionID string
+}
+
+// InvoicesPayment 跳過正被別人修改的交易，不等待，所以不會和先鎖交易、再拿發票鎖的寫入互等。
+func (q *Queries) InvoicesPayment(ctx context.Context, arg InvoicesPaymentParams) (float64, error) {
+	row := q.db.QueryRow(ctx, invoicesPayment, arg.UserID, arg.TransactionID)
+	var amount float64
+	err := row.Scan(&amount)
+	return amount, err
+}
+
+const invoicesRetryOwners = `-- name: InvoicesRetryOwners :many
+SELECT user_id FROM expense_invoices WHERE retry_match_at IS NOT NULL AND transaction_id IS NULL
+GROUP BY user_id ORDER BY MIN(retry_match_at), user_id LIMIT 25
+`
+
+// InvoicesRetryOwners 列出有配對待補做的帳本。資料庫略過被鎖住的交易時會記下 retry_match_at。
+func (q *Queries) InvoicesRetryOwners(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, invoicesRetryOwners)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var user_id string
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const invoicesSaveConnection = `-- name: InvoicesSaveConnection :exec
+INSERT INTO invos_connections (user_id, token_ciphertext, revision) VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE SET token_ciphertext = EXCLUDED.token_ciphertext, revision = EXCLUDED.revision
+`
+
+type InvoicesSaveConnectionParams struct {
+	UserID          string
+	TokenCiphertext string
+	Revision        string
+}
+
+func (q *Queries) InvoicesSaveConnection(ctx context.Context, arg InvoicesSaveConnectionParams) error {
+	_, err := q.db.Exec(ctx, invoicesSaveConnection, arg.UserID, arg.TokenCiphertext, arg.Revision)
+	return err
+}
+
+const invoicesSetAllocationMethod = `-- name: InvoicesSetAllocationMethod :exec
+INSERT INTO user_settings (user_id, invoice_allocation_method, updated_at) VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE SET invoice_allocation_method = EXCLUDED.invoice_allocation_method, updated_at = EXCLUDED.updated_at
+`
+
+type InvoicesSetAllocationMethodParams struct {
+	UserID    string
+	Method    string
+	UpdatedAt *int64
+}
+
+func (q *Queries) InvoicesSetAllocationMethod(ctx context.Context, arg InvoicesSetAllocationMethodParams) error {
+	_, err := q.db.Exec(ctx, invoicesSetAllocationMethod, arg.UserID, arg.Method, arg.UpdatedAt)
+	return err
+}
+
+const invoicesSetDiscount = `-- name: InvoicesSetDiscount :exec
+UPDATE expense_invoices SET details_discount_total = $1 WHERE user_id = $2 AND id = $3
+`
+
+type InvoicesSetDiscountParams struct {
+	DetailsDiscountTotal string
+	UserID               string
+	InvoiceID            string
+}
+
+func (q *Queries) InvoicesSetDiscount(ctx context.Context, arg InvoicesSetDiscountParams) error {
+	_, err := q.db.Exec(ctx, invoicesSetDiscount, arg.DetailsDiscountTotal, arg.UserID, arg.InvoiceID)
+	return err
+}
+
+const invoicesTryLock = `-- name: InvoicesTryLock :one
+SELECT pg_try_advisory_xact_lock(hashtextextended('assetpilot:expense-invoices:' || $1::text, 0))
+`
+
+func (q *Queries) InvoicesTryLock(ctx context.Context, userID string) (bool, error) {
+	row := q.db.QueryRow(ctx, invoicesTryLock, userID)
+	var pg_try_advisory_xact_lock bool
+	err := row.Scan(&pg_try_advisory_xact_lock)
+	return pg_try_advisory_xact_lock, err
+}
+
+const invoicesUpdateAllocation = `-- name: InvoicesUpdateAllocation :exec
+UPDATE expense_invoices SET allocation_method = $1, voucher_amount = $2,
+  bound_amount = $3, fully_voucher_covered = $4
+WHERE id = $5 AND user_id = $6
+`
+
+type InvoicesUpdateAllocationParams struct {
+	AllocationMethod    string
+	VoucherAmount       *int64
+	BoundAmount         *int64
+	FullyVoucherCovered bool
+	InvoiceID           string
+	UserID              string
+}
+
+func (q *Queries) InvoicesUpdateAllocation(ctx context.Context, arg InvoicesUpdateAllocationParams) error {
+	_, err := q.db.Exec(ctx, invoicesUpdateAllocation,
+		arg.AllocationMethod,
+		arg.VoucherAmount,
+		arg.BoundAmount,
+		arg.FullyVoucherCovered,
+		arg.InvoiceID,
+		arg.UserID,
+	)
+	return err
+}
+
+const invoicesUpdateItem = `-- name: InvoicesUpdateItem :exec
+UPDATE expense_invoice_items SET category_id = $1, manual_amount = $2
+WHERE id = $3 AND user_id = $4 AND invoice_id = $5
+`
+
+type InvoicesUpdateItemParams struct {
+	CategoryID   *string
+	ManualAmount *int64
+	ItemID       string
+	UserID       string
+	InvoiceID    string
+}
+
+func (q *Queries) InvoicesUpdateItem(ctx context.Context, arg InvoicesUpdateItemParams) error {
+	_, err := q.db.Exec(ctx, invoicesUpdateItem,
+		arg.CategoryID,
+		arg.ManualAmount,
+		arg.ItemID,
+		arg.UserID,
+		arg.InvoiceID,
+	)
+	return err
+}
+
+const invoicesUpdateItemCategory = `-- name: InvoicesUpdateItemCategory :exec
+UPDATE expense_invoice_items SET category_id = $1
+WHERE id = $2 AND user_id = $3 AND invoice_id = $4
+`
+
+type InvoicesUpdateItemCategoryParams struct {
+	CategoryID *string
+	ItemID     string
+	UserID     string
+	InvoiceID  string
+}
+
+func (q *Queries) InvoicesUpdateItemCategory(ctx context.Context, arg InvoicesUpdateItemCategoryParams) error {
+	_, err := q.db.Exec(ctx, invoicesUpdateItemCategory,
+		arg.CategoryID,
+		arg.ItemID,
+		arg.UserID,
+		arg.InvoiceID,
+	)
 	return err
 }

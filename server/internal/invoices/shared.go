@@ -2,7 +2,6 @@ package invoices
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 
@@ -65,5 +64,34 @@ type CategoryShare struct {
 // 只包含計入統計、而且分攤已完成的交易，每筆的合計等於交易金額。from 與 to 是
 // YYYY-MM-DD，包含當天，空字串代表不限。要和交易清單對得起來，請在同一個 ReadSnapshot 裡查詢。
 func CategoryShares(ctx context.Context, db dbq.DBTX, ownerID, from, to string) (map[string][]CategoryShare, error) {
-	return nil, errors.New("尚未完成")
+	rows, err := dbq.New(db).InvoicesCategoryShares(ctx, dbq.InvoicesCategorySharesParams{UserID: ownerID, FromDate: from, ToDate: to})
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]CategoryShare{}
+	for len(rows) > 0 {
+		// 查詢依發票排序，一張發票最多綁一筆交易，所以同一筆交易的品項一定相鄰。
+		first, n := rows[0], 1
+		for n < len(rows) && rows[n].TransactionID == first.TransactionID {
+			n++
+		}
+		items := make([]dbq.ExpenseInvoiceItem, n)
+		for i, r := range rows[:n] {
+			items[i] = dbq.ExpenseInvoiceItem{Subtotal: r.Subtotal, AdjustedSubtotal: r.AdjustedSubtotal, ManualAmount: r.ManualAmount}
+		}
+		p := payment{true, &first.PaidAmount, first.BoundAmount, first.AllocationMethod, first.InvoiceTotal, first.DetailsDiscountTotal}
+		status, split, err := p.status(items)
+		if err != nil {
+			return nil, err
+		}
+		if status == "ready" {
+			shares := make([]CategoryShare, n)
+			for i, r := range rows[:n] {
+				shares[i] = CategoryShare{r.CategoryID, split.ItemAmounts[i]}
+			}
+			out[first.TransactionID] = shares
+		}
+		rows = rows[n:]
+	}
+	return out, nil
 }

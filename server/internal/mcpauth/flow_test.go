@@ -220,14 +220,14 @@ func TestCredentialManagement(t *testing.T) {
 		want string
 	}{
 		{"{", "名稱必須為 1~100 字元"}, {object{"name": " \u3000"}, "名稱必須為 1~100 字元"}, {object{"name": strings.Repeat("🌕", 51)}, "名稱必須為 1~100 字元"},
-		{object{"name": "a", "expiresAt": "abc"}, "到期時間格式無效"}, {object{"name": "a", "expiresAt": "2020-01-01T00:00:00Z"}, "到期時間必須為未來時間"},
+		{object{"name": "a", "expiresAt": "abc"}, "到期時間格式無效"}, {object{"name": "a", "expiresAt": "2026-12-23T06:07:18Z"}, "到期時間必須為未來時間"},
 		{object{"name": "a", "expiresAt": 5}, "到期時間必須為未來時間"},
 	} {
 		if status, body, _ := s.send(t, newRequest("POST", path, "u1", c.body)); status != 400 || body["error"] != c.want {
 			t.Errorf("%v 得到 %d %v", c.body, status, body)
 		}
 	}
-	expiry := time.Now().Add(time.Hour).UTC().Format("2006-01-02T15:04:05.000Z")
+	expiry := start.Add(time.Hour).Format("2006-01-02T15:04:05.000Z")
 	status, body, _ := s.send(t, newRequest("POST", path, "u1", object{"name": " 我的工具 ", "expiresAt": expiry}))
 	credential, _ := body["credential"].(object)
 	if status != 201 || credential["name"] != "我的工具" || credential["expiresAt"] != expiry || credential["lastUsedAt"] != nil || credential["status"] != "active" ||

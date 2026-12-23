@@ -52,17 +52,21 @@ type site struct {
 	http.Handler
 	db    *store.Store
 	log   *bytes.Buffer
-	shift atomic.Int64 // 把時鐘往前撥的毫秒數
+	clock atomic.Int64 // 毫秒，固定不動，用 forward 往前撥
 }
 
-func (s *site) forward(d time.Duration) { s.shift.Add(d.Milliseconds()) }
+// start 是測試的時間。和 Node 共用資料庫的測試要改用現在的時間，因為 Node 看的是系統時鐘。
+var start = time.Date(2026, 12, 23, 6, 7, 18, 0, time.UTC)
+
+func (s *site) forward(d time.Duration) { s.clock.Add(d.Milliseconds()) }
 
 func newSite(t testing.TB, db *store.Store) *site {
 	t.Helper()
 	s := &site{db: db, log: &bytes.Buffer{}}
+	s.clock.Store(start.UnixMilli())
 	d := &core.Deps{
 		Env: config.FromMap(map[string]string{"APP_URL": appURL, "NODE_ENV": "production"}), Store: db, Log: slog.New(slog.NewTextHandler(s.log, nil)),
-		Now:    func() time.Time { return time.Now().Add(time.Duration(s.shift.Load()) * time.Millisecond) },
+		Now:    func() time.Time { return time.UnixMilli(s.clock.Load()) },
 		Access: &access.Guard{Auth: people{}, Ledgers: people{}},
 	}
 	s.Service = From(d)

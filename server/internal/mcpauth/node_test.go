@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -22,6 +23,7 @@ func TestCredentialsWorkAcrossNodeAndGo(t *testing.T) {
 	t.Parallel()
 	db := testdb.New(t)
 	s := newSite(t, db)
+	s.clock.Store(time.Now().Truncate(time.Second).UnixMilli())
 	newUsers(t, db, "u1")
 	grant := func(client object) object {
 		return object{"redirect_uris": []string{callback}, "token_endpoint_auth_method": client["method"], "client_name": "Node 工具"}
@@ -119,6 +121,7 @@ func TestResponsesMatchNode(t *testing.T) {
 	t.Parallel()
 	db := testdb.New(t)
 	s := newSite(t, db)
+	s.clock.Store(time.Now().Truncate(time.Second).UnixMilli())
 	newUsers(t, db, "u1")
 	public := s.newClient(t, nil)
 	confidential := s.newClient(t, object{"token_endpoint_auth_method": "client_secret_basic", "grant_types": []string{"authorization_code"}})

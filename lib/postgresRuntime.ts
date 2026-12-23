@@ -174,7 +174,10 @@ function runPg(
   Atomics.store(state, 0, 0);
   Atomics.store(state, 1, 0);
   getWorker().postMessage({ sql, params, transactionId, shared });
-  Atomics.wait(state, 0, 0);
+  // The worker stores its answer before it notifies. If the previous call saw
+  // that answer without sleeping, the notification can still arrive now, so
+  // waking up does not mean this query has been answered.
+  while (Atomics.load(state, 0) === 0) Atomics.wait(state, 0, 0);
   const length = Atomics.load(state, 1);
   const json = Buffer.from(bytes.subarray(0, length)).toString("utf8");
   let decoded: unknown;

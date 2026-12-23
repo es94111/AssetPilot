@@ -102,17 +102,7 @@ func (s *Service) add(ctx context.Context, userID, txID, storage string, maxByte
 		ID: ids.New(), UserID: userID, TransactionID: txID, Storage: storage, Filename: in.filename,
 		MimeType: mimeType, ByteSize: &size, CreatedAt: s.d.NowMS(),
 	}
-	err = s.store(ctx, row, in.body, func(tx pgx.Tx) error {
-		// 寫檔案要花時間，這段期間交易可能被刪除。上鎖後再確認一次，才不會留下孤兒附件。
-		if err := store.LockOwner(ctx, tx, "transactions", userID); err != nil {
-			return err
-		}
-		exists, err := dbq.New(tx).AttachmentsTransactionExists(ctx, dbq.AttachmentsTransactionExistsParams{ID: txID, UserID: userID})
-		if err == nil && !exists {
-			err = errGone
-		}
-		return err
-	})
+	err = s.store(ctx, row, in.body)
 	return uploaded{ID: row.ID, Storage: storage, Filename: row.Filename, MimeType: mimeType, ByteSize: size}, err
 }
 
@@ -144,19 +134,27 @@ func (s *Service) RestoreFromBundle(ctx context.Context, userID string, row Row,
 		ID: row.ID, UserID: userID, TransactionID: row.TransactionID, Storage: storage, Filename: cmp.Or(row.Filename, "photo.jpg"),
 		MimeType: mimeType, ByteSize: &size, CreatedAt: cmp.Or(row.CreatedAt, s.d.NowMS()),
 	}
-	// 完整備份先還原附件，再還原交易，所以這裡不檢查交易是否存在。
-	return s.store(ctx, restored, body, func(pgx.Tx) error { return nil })
+	return s.store(ctx, restored, body)
 }
 
-// store 寫好檔案後新增資料列，失敗時把檔案清掉。check 在同一個交易裡先執行。
-func (s *Service) store(ctx context.Context, row Row, body []byte, check func(pgx.Tx) error) error {
+// store 寫好檔案後新增資料列，失敗時把檔案清掉。
+func (s *Service) store(ctx context.Context, row Row, body []byte) error {
 	err := s.save(ctx, &row, body)
 	if err == nil {
 		err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
-			if err := check(tx); err != nil {
+			// 寫檔案要花時間，這段期間交易可能被刪除。上鎖後再確認一次，才不會留下孤兒附件。
+			if err := store.LockOwner(ctx, tx, "transactions", row.UserID); err != nil {
 				return err
 			}
-			return dbq.New(tx).AttachmentsInsert(ctx, dbq.AttachmentsInsertParams(row))
+			q := dbq.New(tx)
+			exists, err := q.AttachmentsTransactionExists(ctx, dbq.AttachmentsTransactionExistsParams{ID: row.TransactionID, UserID: row.UserID})
+			if err != nil {
+				return err
+			}
+			if !exists {
+				return errGone
+			}
+			return q.AttachmentsInsert(ctx, dbq.AttachmentsInsertParams(row))
 		})
 	}
 	if err != nil {

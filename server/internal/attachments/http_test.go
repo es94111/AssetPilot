@@ -1,6 +1,7 @@
 package attachments
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -195,5 +196,15 @@ func TestReadFailures(t *testing.T) {
 	testdb.Exec(t, st.Store, "ALTER TABLE user_photo_keys RENAME TO gone")
 	if w := read("sealed"); w.Code != 500 || strings.Contains(w.Body.String(), "user_photo_keys") {
 		t.Error("帶出了資料庫錯誤", w.Body)
+	}
+}
+
+// 還原照片時交易剛好被刪除，或使用者在另一個分頁刪除帳號，不能留下沒有主人的檔案與資料列，之後沒有功能會清掉它。
+func TestRestoredPhotoNeedsItsTransaction(t *testing.T) {
+	st := setup(t, testdb.New(t), nil)
+	id := strings.Repeat("a", 32)
+	err := st.service().RestoreFromBundle(t.Context(), "deleted-user", Row{ID: id, TransactionID: strings.Repeat("b", 32), Filename: "a.png"}, pngPhoto(t))
+	if n := st.count("transaction_attachments WHERE id = $1", id); !errors.Is(err, errGone) || n != 0 || len(st.files()) != 0 {
+		t.Errorf("留下 %d 列與檔案 %v（%v）", n, st.files(), err)
 	}
 }

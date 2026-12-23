@@ -120,6 +120,7 @@ func TestRestoreFromBundle(t *testing.T) {
 	if err := service.RestoreFromBundle(t.Context(), "u1", row, []byte("<svg/>")); err == nil {
 		t.Error("內容不是圖片應該拒絕")
 	}
+	testdb.Exec(t, st.Store, "INSERT INTO transactions (id, user_id, type, amount, date) VALUES ($1, 'u1', 'expense', 1, '2026-01-01')", row.TransactionID)
 	// 20 個請求同時還原同一份備份，輸的一方不能刪掉贏家的檔案。
 	var failed [testdb.Workers]error
 	testdb.Together(testdb.Workers, func(i int) { failed[i] = service.RestoreFromBundle(t.Context(), "u1", row, []byte(png1x1)) })

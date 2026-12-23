@@ -30,95 +30,6 @@ func (q *Queries) StockTradesAccount(ctx context.Context, arg StockTradesAccount
 	return i, err
 }
 
-const stockTradesAfter = `-- name: StockTradesAfter :many
-SELECT date, type, shares FROM stock_transactions
-WHERE user_id = $1 AND stock_id = $2 AND date > $3 AND id <> $4::text
-ORDER BY date, created_at, id
-`
-
-type StockTradesAfterParams struct {
-	UserID    string
-	StockID   string
-	Date      string
-	ExcludeID string
-}
-
-type StockTradesAfterRow struct {
-	Date   string
-	Type   string
-	Shares float64
-}
-
-func (q *Queries) StockTradesAfter(ctx context.Context, arg StockTradesAfterParams) ([]StockTradesAfterRow, error) {
-	rows, err := q.db.Query(ctx, stockTradesAfter,
-		arg.UserID,
-		arg.StockID,
-		arg.Date,
-		arg.ExcludeID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []StockTradesAfterRow{}
-	for rows.Next() {
-		var i StockTradesAfterRow
-		if err := rows.Scan(&i.Date, &i.Type, &i.Shares); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const stockTradesChain = `-- name: StockTradesChain :many
-SELECT id, date, type, shares, created_at FROM stock_transactions
-WHERE user_id = $1 AND stock_id = $2 AND NOT (id = ANY($3::text[]))
-`
-
-type StockTradesChainParams struct {
-	UserID  string
-	StockID string
-	Removed []string
-}
-
-type StockTradesChainRow struct {
-	ID        string
-	Date      string
-	Type      string
-	Shares    float64
-	CreatedAt *int64
-}
-
-func (q *Queries) StockTradesChain(ctx context.Context, arg StockTradesChainParams) ([]StockTradesChainRow, error) {
-	rows, err := q.db.Query(ctx, stockTradesChain, arg.UserID, arg.StockID, arg.Removed)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []StockTradesChainRow{}
-	for rows.Next() {
-		var i StockTradesChainRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Date,
-			&i.Type,
-			&i.Shares,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const stockTradesDays = `-- name: StockTradesDays :many
 SELECT DISTINCT stock_id, date, COALESCE(account_id, '')::text AS account_id FROM stock_transactions
 WHERE user_id = $1 AND id = ANY($2::text[])
@@ -413,23 +324,17 @@ func (q *Queries) StockTradesSettings(ctx context.Context, userID string) (Stock
 const stockTradesSharesAt = `-- name: StockTradesSharesAt :one
 SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::numeric AS shares
 FROM stock_transactions
-WHERE user_id = $1 AND stock_id = $2 AND date <= $3 AND id <> $4::text
+WHERE user_id = $1 AND stock_id = $2 AND date <= $3
 `
 
 type StockTradesSharesAtParams struct {
-	UserID    string
-	StockID   string
-	Date      string
-	ExcludeID string
+	UserID  string
+	StockID string
+	Date    string
 }
 
 func (q *Queries) StockTradesSharesAt(ctx context.Context, arg StockTradesSharesAtParams) (float64, error) {
-	row := q.db.QueryRow(ctx, stockTradesSharesAt,
-		arg.UserID,
-		arg.StockID,
-		arg.Date,
-		arg.ExcludeID,
-	)
+	row := q.db.QueryRow(ctx, stockTradesSharesAt, arg.UserID, arg.StockID, arg.Date)
 	var shares float64
 	err := row.Scan(&shares)
 	return shares, err

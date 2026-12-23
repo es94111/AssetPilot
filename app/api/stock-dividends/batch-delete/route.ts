@@ -6,8 +6,8 @@ import { getDB, queryAll, queryOne, saveDB } from '../../../../lib/db';
 import {
   hasAmbiguousLegacyStockDividendTransactions,
   hasUnmatchedLegacyStockDividendTransactions,
-  validateStockTransactionChainChanges,
 } from '../../../../lib/stockHelpers';
+import { findWorsenedHolding } from '../../../../lib/stockHoldings';
 
 async function handlePOST(request) {
   const auth = await requireAuth(request);
@@ -127,15 +127,11 @@ async function handlePOST(request) {
       removedByStock.set(String(old.stock_id), removeIds);
     }
     for (const [stockId, removeIds] of removedByStock) {
-      const chain = validateStockTransactionChainChanges(
-        auth.userId,
-        stockId,
-        removeIds,
-      );
-      if (!chain.ok) {
+      const conflict = findWorsenedHolding(auth.userId, [stockId], removeIds);
+      if (conflict) {
         db.run("ROLLBACK");
         return NextResponse.json(
-          { error: `批次刪除會造成 ${chain.conflictDate} 持有量為負 (預期 ${chain.expectedShares} 股)` },
+          { error: `批次刪除會造成 ${conflict.date} 持有量為負 (預期 ${conflict.shares} 股)` },
           { status: 409 },
         );
       }

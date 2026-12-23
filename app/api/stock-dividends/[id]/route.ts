@@ -11,8 +11,8 @@ import {
   hasUnmatchedLegacyStockDividendTransactions,
   isProtectedSyntheticTransaction,
   validateDripInput,
-  validateStockTransactionChainChanges,
 } from "../../../../lib/stockHelpers";
+import { findWorsenedHolding } from "../../../../lib/stockHoldings";
 
 /** Find only synthetic transactions explicitly linked to this dividend record. */
 function findDividendSyntheticTransactions(userId: string, dividendId: string) {
@@ -219,22 +219,17 @@ async function handlePUT(request, { params }) {
     if (legacyStockDividendTxId) removedIds.push(legacyStockDividendTxId);
     const added = [
       ...(stockShares > 0
-        ? [{ id: stockDividendTxId, date, type: "buy" as const, shares: stockShares, createdAt: stockDividendTxCreatedAt }]
+        ? [{ stockId: String(d.stock_id), date, type: "buy", shares: stockShares }]
         : []),
       ...(drip.reinvest
-        ? [{ id: dripTxId, date, type: "buy" as const, shares: drip.reinvestShares, createdAt: dripTxCreatedAt }]
+        ? [{ stockId: String(d.stock_id), date, type: "buy", shares: drip.reinvestShares }]
         : []),
     ];
-    const chain = validateStockTransactionChainChanges(
-      auth.userId,
-      String(d.stock_id),
-      removedIds,
-      added,
-    );
-    if (!chain.ok) {
+    const conflict = findWorsenedHolding(auth.userId, [String(d.stock_id)], removedIds, added);
+    if (conflict) {
       db.run("ROLLBACK");
       return NextResponse.json(
-        { error: `此股利變更會造成 ${chain.conflictDate} 持有量為負 (預期 ${chain.expectedShares} 股)` },
+        { error: `此股利變更會造成 ${conflict.date} 持有量為負 (預期 ${conflict.shares} 股)` },
         { status: 400 },
       );
     }
@@ -392,15 +387,11 @@ async function handleDELETE(request, { params }) {
     const linked = findDividendSyntheticTransactions(auth.userId, String(id));
     const removedIds = linked.map((tx) => String(tx.id));
     if (legacyStockDividendTxId) removedIds.push(legacyStockDividendTxId);
-    const chain = validateStockTransactionChainChanges(
-      auth.userId,
-      String(old.stock_id),
-      removedIds,
-    );
-    if (!chain.ok) {
+    const conflict = findWorsenedHolding(auth.userId, [String(old.stock_id)], removedIds);
+    if (conflict) {
       db.run("ROLLBACK");
       return NextResponse.json(
-        { error: `刪除此股利會造成 ${chain.conflictDate} 持有量為負 (預期 ${chain.expectedShares} 股)` },
+        { error: `刪除此股利會造成 ${conflict.date} 持有量為負 (預期 ${conflict.shares} 股)` },
         { status: 409 },
       );
     }

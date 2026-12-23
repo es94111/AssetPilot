@@ -14,8 +14,8 @@ import {
   hasValidDayTradeCoverageAfterChanges,
   normalizeDayTradeFlag,
   getSharesAtDate,
-  validateChainConstraint,
 } from "../../../lib/stockHelpers";
+import { findWorsenedHolding } from "../../../lib/stockHoldings";
 import { isValidStockShareQuantity } from "../../../lib/stockMarket";
 
 function hasManualCharge(value) {
@@ -187,18 +187,12 @@ async function handlePOST(request) {
         { status: 400 },
       );
     }
-    const chain = validateChainConstraint(
-      auth.userId,
-      stockId,
-      date,
-      "sell",
-      shareNum,
-    );
-    if (!chain.ok) {
+    const conflict = findWorsenedHolding(auth.userId, [String(stockId)], [], [
+      { stockId: String(stockId), date, type, shares: shareNum },
+    ]);
+    if (conflict) {
       return NextResponse.json(
-        {
-          error: `此交易會造成 ${chain.conflictDate} 持有量為負 (預期 ${chain.expectedShares} 股)`,
-        },
+        { error: `此交易會造成 ${conflict.date} 持有量為負 (預期 ${conflict.shares} 股)` },
         { status: 400 },
       );
     }

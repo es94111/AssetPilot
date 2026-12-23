@@ -12,12 +12,7 @@ SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2;
 -- name: StockTradesSharesAt :one
 SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::numeric AS shares
 FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND date <= @date AND id <> @exclude_id::text;
-
--- name: StockTradesAfter :many
-SELECT date, type, shares FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND date > @date AND id <> @exclude_id::text
-ORDER BY date, created_at, id;
+WHERE user_id = @user_id AND stock_id = @stock_id AND date <= @date;
 
 -- name: StockTradesOnDay :many
 SELECT id, type, shares, day_trade, price, linked_dividend_id FROM stock_transactions
@@ -26,10 +21,6 @@ WHERE user_id = @user_id AND stock_id = @stock_id AND date = @date AND account_i
 -- name: StockTradesDays :many
 SELECT DISTINCT stock_id, date, COALESCE(account_id, '')::text AS account_id FROM stock_transactions
 WHERE user_id = @user_id AND id = ANY(@ids::text[]);
-
--- name: StockTradesChain :many
-SELECT id, date, type, shares, created_at FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND NOT (id = ANY(@removed::text[]));
 
 -- name: StockTradesLegacyBuys :many
 SELECT date, shares FROM stock_transactions

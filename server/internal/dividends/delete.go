@@ -58,11 +58,11 @@ func (h handlers) remove(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	return httpapi.JSON(http.StatusOK, out)
 }
 
-// checkRemoval 確認拿掉這些合成買進後，之後的賣出不會變成賣超。
+// checkRemoval 確認拿掉這些合成買進後，沒有一天的收盤持股變成負數或更負。
 func checkRemoval(ctx context.Context, tx pgx.Tx, ownerID, stockID string, buys []string, action string) error {
-	chain, err := stocks.ValidateChainChanges(ctx, tx, ownerID, stockID, buys, nil)
-	if err == nil && !chain.OK {
-		err = conflict(chain.Message(action))
+	worse, err := stocks.FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, buys, nil)
+	if err == nil && worse != nil {
+		err = conflict(worse.Message(action))
 	}
 	return err
 }

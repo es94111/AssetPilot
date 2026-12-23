@@ -152,13 +152,6 @@ func seedRandom(t *testing.T, s *store.Store, r *rand.Rand) (trades int) {
 // plain 把 Go 的結果轉成和 Node 的 JSON 相同的形狀。
 func plain(t *testing.T, v any) any {
 	t.Helper()
-	if c, ok := v.(Chain); ok {
-		m := map[string]any{"ok": c.OK}
-		if !c.OK {
-			m["conflictDate"], m["expectedShares"] = c.ConflictDate, c.ExpectedShares
-		}
-		v = m
-	}
 	b, err := json.Marshal(v)
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +179,7 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 	for n := range 60 {
 		i := r.IntN(nodeStocks)
 		stock, date, shares, exclude := stockID(i), pick(r, tradeDays...), quantity(r, isUS(i)), pick(r, "", anyID())
-		kind, account := pick(r, "buy", "sell"), pick(r, "", "sec1", "sec1", "sec2")
+		account := pick(r, "", "sec1", "sec1", "sec2")
 		if n < nodeStocks {
 			stock = stockID(n)
 			add(func(ctx context.Context, tx pgx.Tx) (any, error) {
@@ -200,9 +193,6 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 				"getStockRealizedPl", map[string]string{"dateFrom": o.DateFrom, "dateTo": o.DateTo, "stockId": o.StockID})
 		}
 		add(func(ctx context.Context, tx pgx.Tx) (any, error) { return SharesAtDate(ctx, tx, "u", stock, date) }, "getSharesAtDate", stock, date)
-		add(func(ctx context.Context, tx pgx.Tx) (any, error) {
-			return ValidateTrade(ctx, tx, "u", stock, date, kind, shares, exclude)
-		}, "validateChainConstraint", stock, date, kind, shares, exclude)
 		add(func(ctx context.Context, tx pgx.Tx) (any, error) {
 			return HasQualifyingDayTradePurchase(ctx, tx, "u", stock, date, shares, account, exclude)
 		}, "hasQualifyingDayTradePurchase", stock, date, shares, account, exclude)
@@ -224,15 +214,16 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 			return HasValidDayTradeCoverage(ctx, tx, "u", changes, deleted)
 		}, "hasValidDayTradeCoverageAfterChanges", sent, deleted)
 
-		added, entries := []ChainEntry{}, []map[string]any{}
-		for k := range r.IntN(3) {
-			e := ChainEntry{ID: fmt.Sprintf("n%d", k), Date: pick(r, tradeDays...), Type: "buy", Shares: quantity(r, isUS(i)), CreatedAt: pick(r, nil, new(int64(1)))}
+		added, entries := []HoldingChange{}, []map[string]any{}
+		for range r.IntN(3) {
+			e := HoldingChange{StockID: stock, Date: pick(r, tradeDays...), Type: pick(r, "buy", "sell"), Shares: quantity(r, isUS(i))}
 			added = append(added, e)
-			entries = append(entries, map[string]any{"id": e.ID, "date": e.Date, "type": e.Type, "shares": e.Shares, "createdAt": e.CreatedAt})
+			entries = append(entries, map[string]any{"stockId": e.StockID, "date": e.Date, "type": e.Type, "shares": e.Shares})
 		}
+		both := []string{stock, stockID((i + 1) % nodeStocks)}
 		add(func(ctx context.Context, tx pgx.Tx) (any, error) {
-			return ValidateChainChanges(ctx, tx, "u", stock, deleted, added)
-		}, "validateStockTransactionChainChanges", stock, deleted, entries)
+			return FindWorsenedHolding(ctx, tx, "u", both, deleted, added)
+		}, "findWorsenedHolding", both, deleted, entries)
 	}
 	return calls
 }
@@ -328,8 +319,8 @@ func TestTradesMatchNode(t *testing.T) {
 		}
 		if ok, isBool := got.(bool); isBool {
 			seen[fmt.Sprintf("%v %v", c.args[0], ok)]++
-		} else if chain, isChain := got.(Chain); isChain {
-			seen[fmt.Sprintf("%v %v", c.args[0], chain.OK)]++
+		} else if worse, ok := got.(*WorsenedHolding); ok {
+			seen[fmt.Sprintf("%v %v", c.args[0], worse == nil)]++
 		}
 	}
 

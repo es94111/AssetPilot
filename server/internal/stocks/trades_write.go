@@ -112,12 +112,12 @@ func (f *tradeForm) checkHoldings(ctx context.Context, tx pgx.Tx, ownerID, stock
 	if held < f.shares {
 		return badRequest("賣出股數不可超過 " + f.date + " 當下持有 (" + jsText(held) + " 股)")
 	}
-	chain, err := ValidateTrade(ctx, tx, ownerID, stockID, f.date, f.kind, f.shares, "")
+	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, nil, []HoldingChange{{stockID, f.date, f.kind, f.shares}})
 	if err != nil {
 		return err
 	}
-	if !chain.OK {
-		return badRequest(chain.Message("此交易"))
+	if conflict != nil {
+		return badRequest(conflict.Message("此交易"))
 	}
 	return nil
 }

@@ -334,3 +334,34 @@ func TestUntouchedTradeCanAlwaysBeSaved(t *testing.T) {
 		{put("day", "2026-01-05", "sell", `"shares":101,"accountId":"sec1","dayTrade":true`), `400 {"error":"現股當沖需有同帳戶`},
 	})
 }
+
+// 新增、修改、刪除用同一個規則：之後有一天先賣後買，收盤不是負的就可以存，真的賣超仍然拒絕。
+func TestAddingSaleAgreesWithEditing(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "old", stock: "2330", date: "2024-03-01", kind: "sell", shares: 5, price: 500, created: 1}, // 舊帳留下的 -5
+			row{id: "a", stock: "2330", date: "2026-01-02", kind: "buy", shares: 1005, price: 500, created: 2},
+			row{id: "z", stock: "2330", date: "2026-01-06", kind: "sell", shares: 100, price: 505, created: 3},
+			row{id: "x-sell", stock: "2330", date: "2026-02-02", kind: "sell", shares: 1000, price: 520, created: 4},
+			row{id: "y-buy", stock: "2330", date: "2026-02-02", kind: "buy", shares: 1000, price: 510, created: 5})
+	}
+	put := func(shares int) nodeRequest {
+		return nodeRequest{"PUT", tradesAPI + "/z", fmt.Sprintf(`{"date":"2026-01-06","type":"sell","shares":%d,"price":505}`, shares)}
+	}
+	sell := func(date string, shares int) nodeRequest {
+		return nodeRequest{"POST", tradesAPI, fmt.Sprintf(`{"stockId":"2330","date":"%s","type":"sell","shares":%d,"price":505}`, date, shares)}
+	}
+	wantAll(t, seed, []struct {
+		request nodeRequest
+		want    string
+	}{
+		{put(600), "200"}, {put(100), "200"},
+		{sell("2026-01-06", 500), "201"}, // 剩 400 股，2/2 先賣 1,000 再買 1,000
+		{sell("2026-01-06", 401), `400 {"error":"賣出股數不可超過 2026-01-06 當下持有 (400 股)"}`},
+		{sell("2026-01-03", 401), `400 {"error":"此交易會造成 2026-01-06 持有量為負 (預期 -1 股)"}`},
+		{put(501), `400 {"error":"修改會造成 2026-01-06 持有量為負"}`},
+		{sell("2024-03-02", 1), `400 {"error":"賣出股數不可超過 2024-03-02 當下持有 (-5 股)"}`},
+		{sell("2026-01-06", 400), "201"},
+	})
+}

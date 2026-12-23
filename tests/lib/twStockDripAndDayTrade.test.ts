@@ -36,8 +36,8 @@ if (!DB_URL) {
     DRIP_SYNTH_NOTE_PREFIX,
     getStockSettings,
     getStockRealizedPl,
-    validateStockTransactionChainChanges,
   } = await import('../../lib/stockHelpers.ts');
+  const { findWorsenedHolding } = await import('../../lib/stockHoldings.ts');
   const {
     TW_STOCK_SELL_TAX_RATE,
     TW_DAY_TRADE_SELL_TAX_RATE,
@@ -250,7 +250,7 @@ if (!DB_URL) {
     assert.equal(canMarkDayTrade('stock', 'US', '2026-01-01'), false);
   });
 
-  test('A6. chain simulation puts NULL created_at rows last like PostgreSQL FIFO reads', () => {
+  test('A6. 持股檢查看每天收盤，同一天的先後與沒有建立時間的舊資料不影響', () => {
     const stockId = seedStock('6689');
     const date = '2026-01-05';
     const rows = [
@@ -265,10 +265,9 @@ if (!DB_URL) {
         [row.id, userId, stockId, date, row.type, row.shares, row.price, 0, 0, row.note, row.createdAt, row.dividendId ?? ''],
       );
     });
-    const chain = validateStockTransactionChainChanges(userId, stockId, [rows[1].id]);
-    assert.equal(chain.ok, false);
-    assert.equal(chain.conflictDate, date);
-    assert.equal(chain.expectedShares, -50);
+    // 當天買 200 股、賣 150 股。少 50 股收盤剛好是 0，少 100 股才是負的。
+    assert.equal(findWorsenedHolding(userId, [stockId], [rows[1].id]), null);
+    assert.deepEqual(findWorsenedHolding(userId, [stockId], [rows[0].id]), { date, shares: -50 });
   });
 
   // ── B. DRIP 驗證 ──────────────────────────────────────────────

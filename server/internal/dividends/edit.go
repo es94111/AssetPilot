@@ -243,20 +243,20 @@ func (f *form) replace(ctx context.Context, tx pgx.Tx, ownerID, id string, clock
 		}
 	}
 	stockBuy, dripBuy := record.buys(clock)
-	var added []stocks.ChainEntry
+	var added []stocks.HoldingChange
 	if stockBuy != nil {
-		added = append(added, stocks.ChainEntry{ID: stockBuy.ID, Date: f.date, Type: "buy", Shares: f.shares, CreatedAt: stockBuy.CreatedAt})
+		added = append(added, stocks.HoldingChange{StockID: old.StockID, Date: f.date, Type: "buy", Shares: f.shares})
 	}
 	if dripBuy != nil {
-		added = append(added, stocks.ChainEntry{ID: dripBuy.ID, Date: f.date, Type: "buy", Shares: drip.ReinvestShares, CreatedAt: dripBuy.CreatedAt})
+		added = append(added, stocks.HoldingChange{StockID: old.StockID, Date: f.date, Type: "buy", Shares: drip.ReinvestShares})
 	}
 	removed := attached.ids()
-	chain, err := stocks.ValidateChainChanges(ctx, tx, ownerID, old.StockID, removed, added)
+	conflict, err := stocks.FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, removed, added)
 	if err != nil {
 		return err
 	}
-	if !chain.OK {
-		return badRequest(chain.Message("此股利變更"))
+	if conflict != nil {
+		return badRequest(conflict.Message("此股利變更"))
 	}
 	err = q.DividendsUpdate(ctx, dbq.DividendsUpdateParams{
 		ID: id, UserID: ownerID, Date: f.date, CashDividend: &f.cash, StockDividendShares: &f.shares, AccountID: &f.accountID, Note: &f.note,

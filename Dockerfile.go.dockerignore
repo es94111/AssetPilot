@@ -1,7 +1,48 @@
-# Only the Go build needs the server sources. Keep fixtures and local files out.
+# 先全部排除，只放行 Dockerfile.go 用到的檔案。
 **
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!postcss.config.mjs
+!tailwind.config.ts
+!instrumentation-client.ts
+!changelog.json
+!app/**
+!components/**
+!hooks/**
+!lib/**
+!public/**
+!shared/**
+!types/**
+!tools/**
 !server/go.mod
 !server/go.sum
-!server/cmd/assetpilot/**/*.go
-!server/internal/**/*.go
+!server/cmd/assetpilot/**
+!server/db/**
+!server/internal/**
+
+# 測試與測試資料
 **/*_test.go
+**/testdata
+server/internal/testapi
+server/internal/testapp
+server/internal/testdb
+
+# 本機產生或含有機密的檔案
+**/node_modules
+**/.env
+**/.env.*
+**/.envrc*
+**/.npmrc
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.apb
+**/*.db
+**/*.log
+**/.DS_Store
+**/__pycache__

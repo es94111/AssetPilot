@@ -37,7 +37,7 @@ export function stockFileSteps(request) {
   // 錯誤依寫入的順序列出：先日期，再買進優先，最後是排序時間。
   const bad = [
     { row: 6, reason: '成交價必須為有限且正數' }, { row: 9, reason: '股利合成買進請透過股利 CSV 匯入，以保留與股利紀錄的連結' },
-    { row: 8, reason: '現股當沖需指定證券帳戶' }, { row: 5, reason: '股數必須為正整數（3008）' }, { row: 7, reason: '日期格式必須為 YYYY-MM-DD' },
+    { row: 8, reason: '現股當沖需指定證券帳戶' }, { row: 5, reason: '股數必須為正整數（3008）' }, { row: 7, reason: '日期不存在，或格式不是 YYYY-MM-DD' },
   ];
   step('importStockTransactions', 'mixed', 'POST', trades + '/import', { rows: file }, done(5, 6, bad));
   step('importStockTransactions', 'replay', 'POST', trades + '/import', { rows: file }, done(0, 11, bad));

@@ -91,7 +91,7 @@ func (v *dividendImport) add(row any) (reason string, err error) {
 	}
 	day := date(rawDate)
 	if day == "" {
-		return "日期格式必須為 YYYY-MM-DD", nil
+		return "日期不存在，或格式不是 YYYY-MM-DD", nil
 	}
 	amount := func(keys ...string) float64 {
 		raw := cell(row, keys...)

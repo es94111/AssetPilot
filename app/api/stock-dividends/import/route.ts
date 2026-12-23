@@ -7,7 +7,6 @@ import { uid } from "../../../../lib/userDefaults";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import {
   writeOperationAudit,
-  isValidIso8601Date,
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import {
@@ -165,11 +164,9 @@ async function handlePOST(request) {
         skipped++;
         return;
       }
-      const date = isValidIso8601Date(rawDate)
-        ? rawDate
-        : normalizeDate(rawDate);
-      if (!date || !isValidIso8601Date(date)) {
-        errors.push({ row: idx + 2, reason: "日期格式必須為 YYYY-MM-DD" });
+      const date = normalizeDate(rawDate);
+      if (!date) {
+        errors.push({ row: idx + 2, reason: "日期不存在，或格式不是 YYYY-MM-DD" });
         skipped++;
         return;
       }

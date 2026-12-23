@@ -192,7 +192,7 @@ func (t *tradeImport) add(idx int, row any) error {
 	}
 	v := tradeRow{kind: tradeType(kind), date: date(rawDate), shares: number(rawShares), price: number(rawPrice)}
 	if v.date == "" {
-		t.reject(idx, "日期格式必須為 YYYY-MM-DD")
+		t.reject(idx, "日期不存在，或格式不是 YYYY-MM-DD")
 		return nil
 	}
 	if !stocks.ValidShares(v.shares, s.market) {

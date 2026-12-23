@@ -140,6 +140,14 @@ jobs:
           go vet ./...
           go test -race -count=1 -v ./...
 
+      # db/schema.sql 由 Node 的 initDB() 匯出；Node 改了結構而沒有重新匯出，在這裡擋下。
+      - name: Check schema files against Node and generated queries
+        working-directory: server
+        run: |
+          go run ./cmd/schema drift
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          sqlc diff
+
       - name: Lint and check reachable vulnerabilities
         working-directory: server
         run: |

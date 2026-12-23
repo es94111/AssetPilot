@@ -1,0 +1,50 @@
+# 從舊版升級上來的資料庫，和全新資料庫之間已知的差異。VerifySchema 只放行這裡列出的項目。
+# 每行是種類、名稱和舊資料庫的定義，- 表示舊資料庫沒有這項。
+#
+# Node 的升級不會補建或修改這些項目。清單來自實測：用 2026-06-11（4c6a78f0）之後每一版的
+# initDB() 建立資料庫（0c02b608 本身無法啟動，略過），再執行 9ced89cd 的 initDB()；
+# 另外逐版連續升級一次，得到相同的清單。
+#
+# 欄位預設值不同的項目，新增資料時要明確寫入，不能依賴預設值。
+column	stock_dividends.amount	numeric NOT NULL
+column	stock_recurring.freq	text
+column	stock_recurring.frequency	text DEFAULT 'monthly'::text
+column	stock_recurring.shares	numeric
+column	stock_recurring.start_date	text DEFAULT ''::text
+column	users.has_password	bigint DEFAULT 1
+constraint	accounts.accounts_initial_balance_check	-
+constraint	budgets.budgets_amount_check	-
+constraint	credit_card_repayment_summaries.credit_card_repayment_summaries_total_amount_check	-
+constraint	keyring_keys.keyring_keys_purpose_check	CHECK ((purpose = ANY (ARRAY['jwt'::text, 'api-token'::text, 'einvoice'::text, 'photo'::text])))
+constraint	keyring_rotation_readiness.keyring_rotation_readiness_purpose_check	CHECK ((purpose = ANY (ARRAY['jwt'::text, 'api-token'::text, 'einvoice'::text, 'photo'::text])))
+constraint	keyring_rotation_schedules.keyring_rotation_schedules_purpose_check	CHECK ((purpose = ANY (ARRAY['jwt'::text, 'api-token'::text, 'einvoice'::text, 'photo'::text])))
+constraint	keyring_rotations.keyring_rotations_purpose_check	CHECK ((purpose = ANY (ARRAY['jwt'::text, 'api-token'::text, 'einvoice'::text, 'photo'::text])))
+constraint	recurring.recurring_amount_check	-
+constraint	recurring.recurring_frequency_check	-
+constraint	recurring.recurring_is_active_check	-
+constraint	recurring.recurring_needs_attention_check	-
+constraint	recurring.recurring_type_check	-
+constraint	stock_dividends.stock_dividends_amount_check	-
+constraint	stock_dividends.stock_dividends_reinvest_check	-
+constraint	stock_dividends.stock_dividends_reinvest_price_check	-
+constraint	stock_dividends.stock_dividends_reinvest_shares_check	-
+constraint	stock_dividends.stock_dividends_shares_check	-
+constraint	stock_dividends.stock_dividends_stock_fk	FOREIGN KEY (stock_id) REFERENCES public.stocks(id) ON DELETE CASCADE NOT VALID
+constraint	stock_month_close_prices.stock_month_close_prices_close_price_check	-
+constraint	stock_recurring.stock_recurring_amount_check	-
+constraint	stock_recurring.stock_recurring_frequency_check	-
+constraint	stock_recurring.stock_recurring_is_active_check	-
+constraint	stock_recurring.stock_recurring_price_check	-
+constraint	stock_recurring.stock_recurring_shares_check	-
+constraint	stock_recurring.stock_recurring_stock_fk	FOREIGN KEY (stock_id) REFERENCES public.stocks(id) ON DELETE CASCADE NOT VALID
+constraint	stock_transactions.stock_transactions_day_trade_check	-
+constraint	stock_transactions.stock_transactions_fee_check	-
+constraint	stock_transactions.stock_transactions_price_check	-
+constraint	stock_transactions.stock_transactions_shares_check	-
+constraint	stock_transactions.stock_transactions_stock_fk	FOREIGN KEY (stock_id) REFERENCES public.stocks(id) ON DELETE CASCADE NOT VALID
+constraint	stock_transactions.stock_transactions_tax_check	-
+constraint	stock_transactions.stock_transactions_type_check	-
+constraint	stocks.stocks_avg_cost_check	-
+constraint	stocks.stocks_shares_check	-
+constraint	transactions.transactions_amount_check	-
+constraint	transactions.transactions_original_amount_check	-

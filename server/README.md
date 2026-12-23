@@ -108,6 +108,22 @@ func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 併發測試用 `testdb.NewSize(t, testdb.Workers)` 建立資料庫，先呼叫 `testdb.Warm` 開滿 20 條連線，再用 `testdb.Together` 同時送出。仍要保留不上鎖就會出錯的對照組。
 
 `db/schema.sql` 與 `db/seed.sql` 由 Node 的 `initDB()` 在空的 PostgreSQL 17 建立後匯出，不要手改。新增查詢時寫在 `db/queries/<群組>.sql`，查詢名稱以群組開頭，再執行 `sqlc generate`（v1.31.1）。`NUMERIC` 欄位讀成 `float64`，和 Node 相同。需要精確小數時在 SQL 轉成 `text`，再用 `money` 計算。
+
+### 資料庫連線與結構檢查
+
+正式程式用 `store.Connect` 開連線池，需要專用連線的備份和長時間的鎖用 `store.OpenDirect`。資料庫連不上、連線中斷或等不到可用連線時，`store.IsUnavailable` 為真，`httpapi.Settle` 會回 503 `DATABASE_UNAVAILABLE`。
+
+`(*Store).VerifySchema` 在執行時拿資料庫和 `db/schema.fingerprint` 比對，只讀不改。從舊版升級上來的資料庫和全新的有 42 項固定差異，列在 `db/schema.upgraded`，其他不同都會回報名稱。
+
+Node 的 `initDB()` 改了結構時，先重新匯出 `db/schema.sql` 與 `db/seed.sql`，再於 `server/` 執行下列指令。兩者都只用 `TEST_DATABASE_URL` 指定的測試伺服器，會自行建立並刪除拋棄式資料庫。
+
+```sh
+go run ./cmd/schema fingerprint > db/schema.fingerprint
+go run ./cmd/schema drift
+```
+
+`drift` 執行現行 Node 的 `initDB()`，逐項比對資料表、欄位與順序、索引、限制、觸發器、函式及預設資料，有差異就失敗。CI 會執行 `drift` 和 `sqlc diff`，`TestFingerprintIsCurrent` 則檢查指紋有沒有跟上 `schema.sql`。
+
 ## 標準答案的版本管理
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。

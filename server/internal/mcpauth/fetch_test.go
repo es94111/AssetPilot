@@ -100,7 +100,7 @@ func TestFetchRefusals(t *testing.T) {
 		label + " endpoint must return JSON":  {reply(200, "text/html", "{}"), "1.1.1.1"},
 		label + " is too large":               {reply(200, "application/json", `"`+strings.Repeat("x", 99)+`"`), "1.1.1.1"},
 		label + " is not valid JSON":          {reply(200, "application/x+json", "{"), "1.1.1.1"},
-		label + " endpoint returned HTTP 302": {func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "http://127.0.0.1/", 302) }, "1.1.1.1"},
+		label + " endpoint returned HTTP 302": {func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "http://127.0.0.1/", http.StatusFound) }, "1.1.1.1"},
 	} {
 		p := newProvider(t, s, c.h, c.address)
 		if _, _, err := s.out.fetch(t.Context(), "https://example.com/c.json", label, 100, "application/json"); err == nil || err.Error() != want {

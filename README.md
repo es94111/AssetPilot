@@ -166,9 +166,9 @@ docker run --rm assetpilot:maintenance npm run check:iso
 
 本機要匯出映像交付時，可先安裝 Trivy，再執行 `bash build-docker.sh`。通過高風險及嚴重漏洞掃描後會產生 `asset-manager.tar`。
 
-### 自行建置
+### 使用 Node.js 建置
 
-需要 Node.js 26（只用來建置網頁）與 `server/go.mod` 指定的 Go。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
+需使用 Node.js 24.x。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
 
 ```bash
 npm ci

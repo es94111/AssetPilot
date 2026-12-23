@@ -1,9 +1,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import RecurringClient from "@/components/features/recurring/RecurringClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function RecurringPage() {
-  await requireServerAuth();
+export default function RecurringPage() {
   return (
     <AppLayout>
       <RecurringClient />

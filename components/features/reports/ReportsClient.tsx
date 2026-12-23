@@ -15,7 +15,7 @@ import Chart from 'chart.js/auto';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
-import type { DashboardCategoryNode } from '@/lib/dashboardHelpers';
+import type { DashboardCategoryNode } from '@/types/api';
 import {
   REPORT_BASE_CURRENCY_DEFAULT,
   formatReportMoney,

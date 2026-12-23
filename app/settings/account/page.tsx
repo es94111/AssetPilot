@@ -1,9 +1,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import AccountSettingsClient from "@/components/features/settings/AccountSettingsClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function AccountSettingsPage() {
-  await requireServerAuth();
+export default function AccountSettingsPage() {
   return (
     <AppLayout>
       <AccountSettingsClient />

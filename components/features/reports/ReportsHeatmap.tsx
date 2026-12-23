@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { formatReportMoney, reportCurrencyFractionDigits } from '@/lib/reportCurrency';
-import type { ReportRateInfo } from '@/lib/reportCurrencyRate';
+import type { ReportRateInfo } from '@/types/api';
 import { todayInTimezone } from '@/lib/savingsGoal';
 import {
   addDays,

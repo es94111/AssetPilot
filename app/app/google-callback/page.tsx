@@ -1,7 +1,7 @@
 import { getTranslator } from '@/lib/i18n/getDictionary';
 import { AppCallbackStatus } from '@/components/public/AppCallbackStatus';
 
-export default async function MobileGoogleCallbackPage() {
+export default function MobileGoogleCallbackPage() {
   const t = getTranslator();
 
   return (

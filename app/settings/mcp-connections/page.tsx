@@ -1,9 +1,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import McpConnectionsClient from "@/components/features/settings/McpConnectionsClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function McpConnectionsPage() {
-  await requireServerAuth();
+export default function McpConnectionsPage() {
   return (
     <AppLayout>
       <McpConnectionsClient />

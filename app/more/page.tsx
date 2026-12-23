@@ -1,8 +1,6 @@
 import AppLayout from '@/components/layout/AppLayout';
-import { requireServerAuth } from '@/lib/serverAuth';
 import MoreDirectory from './MoreDirectory';
 
-export default async function MorePage() {
-  await requireServerAuth('/more');
+export default function MorePage() {
   return <AppLayout><MoreDirectory /></AppLayout>;
 }

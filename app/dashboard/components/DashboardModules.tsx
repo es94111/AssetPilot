@@ -23,7 +23,7 @@ import {
   KawaiiStockSproutIcon,
   KawaiiTagRibbonIcon,
 } from '@/components/icons/KawaiiIcons';
-import type { DashboardResponse } from '@/lib/dashboardHelpers';
+import type { DashboardResponse } from '@/types/api';
 import type { DashboardModuleId } from '@/lib/dashboardPreferences';
 import { formatLedgerAmount as fmtMoney, formatLedgerEntry } from '@/lib/formatLedgerAmount';
 import { localeTag } from '@/lib/i18n/localeTag';

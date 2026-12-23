@@ -14,7 +14,7 @@ import {
   KawaiiSparkleIcon,
   KawaiiStockSproutIcon,
 } from '@/components/icons/KawaiiIcons';
-import type { DashboardResponse } from '@/lib/dashboardHelpers';
+import type { DashboardResponse } from '@/types/api';
 import { formatLedgerAmount as fmtMoney } from '@/lib/formatLedgerAmount';
 import type { TranslateFn } from '@/lib/i18n/translate';
 import {

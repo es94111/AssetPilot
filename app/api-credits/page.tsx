@@ -10,8 +10,6 @@ type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | stri
 import externalApisData from '../../lib/external-apis.json';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 
-export const dynamic = 'force-dynamic';
-
 // 資料端以 kebab 名稱字串描述圖示，於此解析為 lucide 元件。
 const API_CREDIT_ICONS: Record<string, LucideIcon> = {
   'arrow-left': ArrowLeft,
@@ -65,7 +63,7 @@ const SERVICE_KINDS = [
   { id: 'backup', icon: 'cloud-upload' },
 ] as const;
 
-export default async function ApiCreditsPage() {
+export default function ApiCreditsPage() {
   const t = getTranslator();
   const usageNotes = getUsageNotes(t);
   const attributionServices = externalApisData.filter((api) => api.attribution).length;

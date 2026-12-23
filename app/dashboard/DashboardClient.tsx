@@ -7,7 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { LoadErrorState } from '@/components/ui/AsyncState';
 import { useApiData } from '@/hooks/useApiData';
 import { apiGet } from '@/lib/clientApi';
-import type { DashboardResponse } from '@/lib/dashboardHelpers';
+import type { DashboardResponse } from '@/types/api';
 import { DashboardBody } from './components/DashboardBody';
 import { DashboardFilters } from './components/DashboardFilters';
 import { DashboardPersonalization } from './components/DashboardPersonalization';

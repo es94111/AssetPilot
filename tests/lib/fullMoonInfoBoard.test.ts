@@ -25,12 +25,6 @@ assert.deepEqual(
 assert.equal(isFutureMonthIndex(6, 6), false);
 assert.equal(isFutureMonthIndex(7, 6), true);
 
-const infoBoardSource = readRepoFile('lib/fullMoonInfoBoard.ts');
-assert.doesNotMatch(infoBoardSource, /monthEnd\(year,\s*11\)/);
-assert.doesNotMatch(infoBoardSource, /`\$\{year\}-12-31`/);
-assert.match(infoBoardSource, /monthEnd\(year,\s*visibleThroughMonthIndex\)/);
-assert.match(infoBoardSource, /blankMonthsAfter\(/);
-
 const pageSource = readRepoFile('components/features/info-board/InfoBoardClient.tsx');
 assert.match(pageSource, /isFutureMonthIndex/);
 assert.match(pageSource, /board\.visibleThroughMonthIndex/);

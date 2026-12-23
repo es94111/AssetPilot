@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ComponentType } from "react";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown } from "lucide-react";
-import { redirect } from "next/navigation";
 import {
   KawaiiLedgerBookIcon,
   KawaiiLockHeartIcon,
@@ -10,7 +9,6 @@ import {
   type KawaiiIconProps,
 } from "@/components/icons/KawaiiIcons";
 import LedgerPreview from "@/components/public/LedgerPreview";
-import { getSession } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/getDictionary";
 
 type T = ReturnType<typeof getTranslator>;
@@ -63,10 +61,8 @@ const STACK = [
   "JWT + WebAuthn", "OpenAPI 3.2.0", "Chart.js", "Docker multi-arch",
 ];
 
-export default async function Home() {
-  const session = await getSession();
+export default function Home() {
   const t = getTranslator();
-  if (session) redirect("/dashboard");
 
   return (
     <main className="public-home">

@@ -1,10 +1,8 @@
 import { Suspense } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
-import { requireServerAuth } from '@/lib/serverAuth';
 import DashboardClient, { DashboardSkeleton } from './DashboardClient';
 
-export default async function DashboardPage() {
-  await requireServerAuth();
+export default function DashboardPage() {
   return (
     <AppLayout>
       <Suspense fallback={<DashboardSkeleton />}>

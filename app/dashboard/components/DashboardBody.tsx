@@ -9,7 +9,7 @@ import {
   KawaiiReportPieIcon,
   KawaiiWalletIcon,
 } from '@/components/icons/KawaiiIcons';
-import type { DashboardResponse } from '@/lib/dashboardHelpers';
+import type { DashboardResponse } from '@/types/api';
 import type { TranslateFn } from '@/lib/i18n/translate';
 import { buildDashboardModules } from './DashboardModules';
 

@@ -1,9 +1,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import AdminPageClient from "@/components/features/admin/AdminPageClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function AdminPage() {
-  await requireServerAuth();
+export default function AdminPage() {
   return (
     <AppLayout>
       <AdminPageClient />

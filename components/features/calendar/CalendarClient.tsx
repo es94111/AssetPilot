@@ -21,7 +21,7 @@ import { LoadErrorState, PageSkeleton } from '@/components/ui/AsyncState';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { getCalendarRange, listCalendarDates, shiftCalendarAnchor, type CalendarRange, type CalendarView } from '@/lib/calendarDates';
-import type { CalendarEvent } from '@/lib/calendarEvents';
+import type { CalendarEvent } from '@/types/api';
 import { todayInUserTz } from '@/lib/userTime';
 
 interface CalendarDailyTotal {

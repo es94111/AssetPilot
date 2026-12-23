@@ -7,7 +7,7 @@ import { LoadErrorState } from '@/components/ui/AsyncState';
 import { TableScrollArea } from '@/components/ui/table';
 import { useApiData } from '@/hooks/useApiData';
 import { apiGetPersonal } from '@/lib/clientApi';
-import type { BoardRow, BoardSection, BoardTone, FullMoonInfoBoardData } from '@/lib/fullMoonInfoBoard';
+import type { BoardRow, BoardSection, BoardTone, FullMoonInfoBoardData } from '@/types/api';
 import { FULL_MOON_MONTHS, isFutureMonthIndex } from '@/lib/fullMoonInfoBoardCutoff';
 import { localeTag } from '@/lib/i18n/localeTag';
 

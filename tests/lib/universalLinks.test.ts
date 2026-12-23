@@ -29,7 +29,6 @@ const ENTITLEMENTS_PATH = join(
   'Runner',
   'Runner.entitlements',
 );
-const NEXT_CONFIG_PATH = join(ROOT, 'next.config.ts');
 
 type AasaDetail = {
   appIDs?: string[];
@@ -89,22 +88,3 @@ test('entitlements 宣告的網域與 AASA 檔案相符', () => {
   );
 });
 
-test('以 application/json 提供且不快取', () => {
-  // 這兩項由 next.config.ts 的 headers() 設定。Apple 的要求：
-  // - Content-Type 必須是 application/json（此檔沒有副檔名，不會被自動推導）。
-  // - 不得轉址（headers source 用 exact path 直接命中靜態檔）。
-  // - 不可長期快取，否則內容變更後 Apple 仍會使用舊的關聯資料。
-  const config = readFileSync(NEXT_CONFIG_PATH, 'utf8');
-  assert.ok(
-    config.includes('/.well-known/apple-app-site-association'),
-    'next.config.ts 必須為 AASA 設定 headers',
-  );
-  assert.ok(
-    config.includes("value: 'application/json'"),
-    'AASA 必須以 application/json 提供',
-  );
-  assert.ok(
-    config.includes('must-revalidate'),
-    'AASA 不可長期快取',
-  );
-});

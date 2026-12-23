@@ -1,9 +1,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import ApiIntegrationSettingsClient from "@/components/features/settings/ApiIntegrationSettingsClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function ApiIntegrationSettingsPage() {
-  await requireServerAuth();
+export default function ApiIntegrationSettingsPage() {
   return (
     <AppLayout>
       <ApiIntegrationSettingsClient />

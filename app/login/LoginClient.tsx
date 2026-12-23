@@ -14,7 +14,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { useApiData } from "@/hooks/useApiData";
 import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOfflineQueue";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
-import type { WebLoginConfig } from "@/lib/webLoginConfig";
+import type { WebLoginConfig } from '@/types/api';
 
 declare global {
   interface Window {

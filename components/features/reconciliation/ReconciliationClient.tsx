@@ -24,7 +24,7 @@ import {
   validateReconciliationProfile,
   type ReconciliationDiffRow,
 } from '@/lib/reconciliationUi';
-import type { ReconciliationCsvProfile, ReconciliationDateFormat } from '@/lib/csvReconciliationParser';
+import type { ReconciliationCsvProfile, ReconciliationDateFormat } from '@/types/api';
 import { FileSpreadsheet, History, UploadCloud } from 'lucide-react';
 import {
   KawaiiEmptyState,

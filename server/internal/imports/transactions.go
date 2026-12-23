@@ -2,7 +2,7 @@ package imports
 
 import (
 	"context"
-	"errors"
+	"maps"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -244,36 +244,17 @@ func writeTransactions(ctx context.Context, tx pgx.Tx, j *job, rows []transactio
 }
 
 // resolveTags 找出或建立檔案裡的標籤，回傳 NameKey 對應的 ID。已停用的標籤不會加到交易上，也不在結果裡。
-//
-// Node 每筆交易呼叫一次 setTransactionTags。這裡的交易都是剛新增的收入或支出，
-// 只需要逐個名稱查一次標籤，關聯再整批寫入。
 func resolveTags(ctx context.Context, tx pgx.Tx, j *job, rows []transactionRow) (map[string]string, error) {
-	found, seen := map[string]string{}, map[string]bool{}
+	var names []string
 	for _, t := range rows {
-		for _, name := range t.tagNames {
-			key := tags.NameKey(name)
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			tag, err := findOrCreateTag(ctx, tx, j, name)
-			if err != nil {
-				return nil, err
-			}
-			if tag.IsActive {
-				found[key] = tag.ID
-			}
-		}
+		names = append(names, t.tagNames...)
 	}
-	if len(found) == 0 {
-		return found, nil
+	found, err := tags.FindOrCreate(ctx, tx, j.ownerID, names, j.now.UnixMilli())
+	if err != nil || len(found) == 0 {
+		return nil, err
 	}
 	// 鎖住標籤列，擋住同時進行的刪除與停用，直到關聯寫完。
-	all := make([]string, 0, len(found))
-	for _, id := range found {
-		all = append(all, id)
-	}
-	locked, err := dbq.New(tx).TagsLockState(ctx, dbq.TagsLockStateParams{UserID: j.ownerID, Ids: all})
+	locked, err := dbq.New(tx).TagsLockState(ctx, dbq.TagsLockStateParams{UserID: j.ownerID, Ids: slices.Collect(maps.Values(found))})
 	if err != nil {
 		return nil, err
 	}
@@ -281,28 +262,6 @@ func resolveTags(ctx context.Context, tx pgx.Tx, j *job, rows []transactionRow) 
 	for _, t := range locked {
 		usable[t.ID] = t.IsActive != 0
 	}
-	for key, id := range found {
-		if !usable[id] {
-			delete(found, key)
-		}
-	}
+	maps.DeleteFunc(found, func(_, id string) bool { return !usable[id] })
 	return found, nil
-}
-
-func findOrCreateTag(ctx context.Context, tx pgx.Tx, j *job, name string) (tags.Tag, error) {
-	for {
-		found, err := tags.FindByName(ctx, tx, j.ownerID, name)
-		if err != nil {
-			return tags.Tag{}, err
-		}
-		if found != nil {
-			return *found, nil
-		}
-		tag, err := tags.Create(ctx, tx, j.ownerID, name, tags.DefaultColor, j.now.UnixMilli())
-		var refused *tags.Error
-		if !errors.As(err, &refused) {
-			return tag, err
-		}
-		// 剛好有人建立了同名標籤，再查一次就找得到。
-	}
 }

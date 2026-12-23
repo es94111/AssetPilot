@@ -12,6 +12,15 @@ SELECT id, name, color, is_active FROM transaction_tags WHERE user_id = @user_id
 INSERT INTO transaction_tags (id, user_id, name, name_key, color, is_active, created_at, updated_at)
 VALUES (@id, @user_id, @name, @name_key, @color, 1, @now_ms, @now_ms) ON CONFLICT DO NOTHING;
 
+-- name: TagsInsertMany :exec
+-- 已經有同名的就略過，見 TagsInsert。
+INSERT INTO transaction_tags (id, user_id, name, name_key, color, is_active, created_at, updated_at)
+SELECT unnest(@ids::text[]), @user_id::text, unnest(@names::text[]), unnest(@name_keys::text[]), @color::text, 1, @now_ms::bigint, @now_ms::bigint
+ON CONFLICT DO NOTHING;
+
+-- name: TagsByNameKeys :many
+SELECT id, name_key FROM transaction_tags WHERE user_id = @user_id AND name_key = ANY(@name_keys::text[]);
+
 -- name: TagsUpdate :one
 UPDATE transaction_tags SET name = COALESCE(sqlc.narg(name), name), name_key = COALESCE(sqlc.narg(name_key), name_key),
        color = COALESCE(sqlc.narg(color), color), is_active = COALESCE(sqlc.narg(is_active), is_active), updated_at = @now_ms

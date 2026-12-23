@@ -109,15 +109,27 @@ func TestRunAllReadsEveryPage(t *testing.T) {
 	}
 }
 
+// 過渡期只有 ASSETPILOT_GO_JOBS 列出 push 時才由 Go 自動發送。使用者自己按的測試通知不受影響。
 func TestOnlyRunsWhenHandedOver(t *testing.T) {
 	t.Parallel()
 	_, to, db := setup(t)
-	s := replica(db, to, map[string]string{"ASSETPILOT_GO_JOBS": "webhook"})
-	payday(t, s, db)
-	s.RunDue("u1", "Asia/Taipei")
-	s.d.Tasks.Wait()
-	if n := runAll(t, s); n != 0 || to.count() != 0 {
-		t.Errorf("沒有交給 Go 時不應發送，掃描 %d 人，送出 %d 則", n, to.count())
+	payday(t, New(deps(db, nil)), db)
+	sweep := func(jobs string) (scanned int) {
+		s := replica(db, to, map[string]string{"ASSETPILOT_GO_JOBS": jobs})
+		s.RunDue("u1", "Asia/Taipei")
+		s.d.Tasks.Wait()
+		return runAll(t, s)
+	}
+	for _, jobs := range []string{"", "webhook,reports", "PUSH", "pushes"} {
+		if n := sweep(jobs); n != 0 || to.count() != 0 || recorded(t, db, dividendEvent("d1")) != 0 {
+			t.Errorf("%q 沒有交給 Go，不應發送：掃描 %d 人，送出 %d 則", jobs, n, to.count())
+		}
+	}
+	if out, err := replica(db, to, map[string]string{"ASSETPILOT_GO_JOBS": ""}).test(t.Context(), "u1"); err != nil || out.status != statusCompleted {
+		t.Errorf("測試通知得到 %+v：%v", out, err)
+	}
+	if n := sweep("webhook, push"); n != 1 || to.count() != 2 {
+		t.Errorf("交給 Go 之後掃描 %d 人，送出 %d 則", n, to.count())
 	}
 }
 
@@ -181,11 +193,7 @@ func TestRunAllStopsOnShutdown(t *testing.T) {
 func TestSharesLeaseWithNode(t *testing.T) {
 	t.Parallel()
 	s, to, db := setup(t)
-	s.d.Now = time.Now
 	payday(t, s, db)
-	today := time.Now().UTC().Format(time.DateOnly)
-	testdb.Exec(t, db, "UPDATE stock_dividends SET date = $1", today)
-	testdb.Exec(t, db, "UPDATE users SET timezone = 'UTC'")
 	cmd, stderr := node(t, db, "lease", "node-replica")
 	in, err := cmd.StdinPipe()
 	if err != nil {
@@ -216,6 +224,31 @@ func TestSharesLeaseWithNode(t *testing.T) {
 	}
 	if n := runAll(t, s); n != 1 || to.count() != 1 {
 		t.Errorf("Node 釋放後 Go 應接手，掃描 %d 人，送出 %d 則", n, to.count())
+	}
+}
+
+// 換成 Go 之後沿用 Node 的金鑰與訂閱，裝置不用重新訂閱。
+func TestKeepsNodeKeyAndSubscriptions(t *testing.T) {
+	t.Parallel()
+	s, to, db := setup(t)
+	before := nodeResult[struct{ PublicKey, ID string }](t, db, "subscribe", "u1", `{"endpoint":"`+device1("a").endpoint+`","keys":{"p256dh":"`+validKey+`","auth":"`+validAuth+`"}}`)
+	registered := testdb.One[string](t, db, "SELECT to_jsonb(k)::text FROM web_push_vapid_config k")
+	if before.PublicKey != testKeys.public || !strings.Contains(registered, before.PublicKey) {
+		t.Fatalf("Node 登記的是 %s，%s", before.PublicKey, registered)
+	}
+	c := tester{t, site(s.d, to)}
+	c.want("GET", "public-key", "u1", "", 200, `{"enabled":true,"publicKey":"`+before.PublicKey+`"}`)
+	if out := send(t, s, "u1", dividendEvent("d1")); out.status != statusCompleted {
+		t.Fatalf("得到 %+v", out)
+	}
+	if sent := to.sent[0]; sent.url != device1("a").endpoint || !strings.HasSuffix(sent.authorization, ", k="+before.PublicKey) {
+		t.Errorf("應以同一把金鑰送到原本的裝置，得到 %s %s", sent.url, sent.authorization)
+	}
+	if id := testdb.One[string](t, db, "SELECT id FROM web_push_subscriptions WHERE disabled_at = 0"); id != before.ID {
+		t.Errorf("訂閱從 %s 變成 %s", before.ID, id)
+	}
+	if got := testdb.One[string](t, db, "SELECT to_jsonb(k)::text FROM web_push_vapid_config k"); got != registered {
+		t.Errorf("登記的公鑰變成 %s", got)
 	}
 }
 

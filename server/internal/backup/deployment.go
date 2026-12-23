@@ -275,7 +275,7 @@ func parseDotenv(input string) map[string]string {
 		key := strings.Trim(content[:equal], space)
 		content = content[equal+1:]
 		if key == "" {
-			break
+			continue
 		}
 		key = strings.TrimPrefix(key, "export ")
 		if content == "" || content[0] == '\n' {

@@ -1,0 +1,257 @@
+package backup
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"maps"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/audit"
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
+)
+
+var fixedNow = time.Date(2026, 12, 23, 4, 0, 0, 0, time.UTC)
+
+func databaseURL(s *store.Store) string {
+	c := s.Pool.Config().ConnConfig
+	return fmt.Sprintf("postgres://%s:%s@%s:%d/%s", c.User, c.Password, c.Host, c.Port, c.Database)
+}
+
+// newService 建立只給一個測試使用的 Service。env 會蓋掉預設值。
+func newService(t testing.TB, s *store.Store, env map[string]string) *Service {
+	t.Helper()
+	values := map[string]string{"DATABASE_URL": databaseURL(s), "ENV_PATH": filepath.Join(t.TempDir(), "data", ".env"), "NODE_ENV": "test"}
+	maps.Copy(values, env)
+	return serviceWith(t, s, config.FromMap(values))
+}
+
+func serviceWith(t testing.TB, s *store.Store, env config.Env) *Service {
+	log := slog.New(slog.NewTextHandler(t.Output(), nil))
+	now := func() time.Time { return fixedNow }
+	d := &core.Deps{
+		Env: env, Store: s, Log: log, Now: now, HTTP: &http.Client{Transport: noNetwork{}},
+		Audit: audit.New(audit.Options{Store: s, Env: env, Now: now, Log: log}),
+	}
+	d.Access = &access.Guard{Auth: signedIn{}, Ledgers: noLedger{}}
+	return From(d)
+}
+
+type noNetwork struct{}
+
+func (noNetwork) RoundTrip(r *http.Request) (*http.Response, error) {
+	return nil, fmt.Errorf("測試不能連到 %s", r.URL.Host)
+}
+
+// signedIn 用 X-Test-User 決定身分：super、admin、readonly、user，沒有就是未登入。
+type signedIn struct{}
+
+func (signedIn) Authenticate(r *http.Request) (auth.Identity, error) {
+	user := r.Header.Get("X-Test-User")
+	if user == "" {
+		return auth.Identity{}, httpapi.Reject(401, "請先登入")
+	}
+	return auth.Identity{OwnerID: user, ActorID: user, IsAdmin: user != "user", IsSuperAdmin: user == "super"}, nil
+}
+
+func (signedIn) CheckAdmin(r *http.Request, id auth.Identity, super bool) error {
+	if !id.IsAdmin || super && !id.IsSuperAdmin || id.ActorID == "readonly" && r.Method != http.MethodGet {
+		return httpapi.Reject(403, "需要管理員權限")
+	}
+	return nil
+}
+
+type noLedger struct{ access.Ledgers }
+
+func (noLedger) IsDataPath(string) bool { return false }
+
+// router 只登記這個套件的路由。
+func router(s *Service) http.Handler {
+	rt := httpapi.NewRouter("all", http.NotFoundHandler())
+	Register(rt, s.d)
+	return rt
+}
+
+// contents 讀出每張表的筆數與內容摘要。
+func contents(t testing.TB, s *store.Store) map[string]string {
+	t.Helper()
+	rows, err := s.Pool.Query(t.Context(), "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, name := range tables {
+		out[name] = testdb.One[string](t, s, `SELECT count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM `+ident(name)+" x")
+	}
+	return out
+}
+
+func diff(t testing.TB, what string, got, want map[string]string) {
+	t.Helper()
+	for _, name := range slices.Sorted(maps.Keys(want)) {
+		if got[name] != want[name] {
+			t.Errorf("%s：%s 的內容不同，得到 %q，應為 %q", what, name, got[name], want[name])
+		}
+	}
+	for name := range got {
+		if _, ok := want[name]; !ok {
+			t.Errorf("%s：多了資料表 %s", what, name)
+		}
+	}
+}
+
+func structure(t testing.TB, s *store.Store) string {
+	t.Helper()
+	objects, err := store.SchemaObjects(t.Context(), s.Pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store.SchemaFingerprint(objects)
+}
+
+const awkward = "引號 ' \" 分號 ; $1 $$ -- 註解 /* 區塊 */ 反斜線 \\' \\n\n換行\t🙂 é COMMIT; ') VALUES (' ' "
+
+var allowedValues = regexp.MustCompile(`'([^']*)'::text|\((\d+)\)::bigint`)
+
+type columnInfo struct {
+	Name, Type        string
+	NotNull           bool
+	Check             string
+	Parent, ParentKey *string
+}
+
+func columnsOf(t testing.TB, s *store.Store) map[string][]columnInfo {
+	t.Helper()
+	rows, err := s.Pool.Query(t.Context(), `
+		SELECT c.relname::text, a.attname::text, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+		  coalesce((SELECT string_agg(pg_get_constraintdef(k.oid), ' ') FROM pg_constraint k
+		    WHERE k.conrelid = c.oid AND k.contype = 'c' AND a.attnum = ANY (k.conkey) AND cardinality(k.conkey) = 1), ''),
+		  f.confrelid::regclass::text, (SELECT p.attname::text FROM pg_attribute p WHERE p.attrelid = f.confrelid AND p.attnum = f.confkey[1])
+		FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+		LEFT JOIN pg_constraint f ON f.conrelid = c.oid AND f.contype = 'f' AND f.conkey = ARRAY[a.attnum]
+		WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY c.relname, a.attnum`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := map[string][]columnInfo{}
+	for rows.Next() {
+		var table string
+		var c columnInfo
+		if err := rows.Scan(&table, &c.Name, &c.Type, &c.NotNull, &c.Check, &c.Parent, &c.ParentKey); err != nil {
+			t.Fatal(err)
+		}
+		tables[table] = append(tables[table], c)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return tables
+}
+
+// value 產生一欄的內容。需要用參數傳入的文字放在 text。
+func (c columnInfo) value(i int, bigint string) (sql string, text bool) {
+	switch {
+	case c.Parent != nil:
+		return fmt.Sprintf("(SELECT %s FROM %s ORDER BY 1 LIMIT 1 OFFSET %d)", ident(*c.ParentKey), *c.Parent, i), false
+	case strings.Contains(c.Check, "= ANY"):
+		allowed := allowedValues.FindAllStringSubmatch(c.Check, -1)
+		return "'" + allowed[i%len(allowed)][1] + allowed[i%len(allowed)][2] + "'", false
+	case strings.Contains(c.Check, "= 1"): // 只能有一列的設定
+		return "1", false
+	case i == 2 && !c.NotNull:
+		return "NULL", false
+	case c.Type == "bigint" && c.NotNull && i < 2:
+		return fmt.Sprintf("%s::bigint - %d", bigint, i), false
+	case c.Type == "bigint":
+		return fmt.Sprint(i + 8), false
+	case c.Name == "overseas_fee_rate":
+		return "1.50", false
+	case c.Type == "numeric":
+		return []string{"123456789012345678901.123456789012345", "0.10", "0.000000000000000001"}[i], false
+	case c.Type == "boolean":
+		return fmt.Sprint(i%2 == 0), false
+	}
+	return "", true
+}
+
+// fill 在每張空的表放最多三列難處理的內容。欄位的限制和外部鍵都從資料庫讀，新增資料表時不必改測試。
+func fill(t testing.TB, s *store.Store, bigint string) {
+	t.Helper()
+	tables := columnsOf(t, s)
+	insert := func(table string, i int) error {
+		var names, values []string
+		var args []any
+		for _, c := range tables[table] {
+			value, text := c.value(i, bigint)
+			if text {
+				args = append(args, fmt.Sprintf("%s%s-%s-%d", awkward, table, c.Name, i))
+				value = fmt.Sprintf("$%d", len(args))
+			}
+			names, values = append(names, ident(c.Name)), append(values, value)
+		}
+		_, err := s.Pool.Exec(t.Context(), "INSERT INTO "+ident(table)+" ("+strings.Join(names, ", ")+") VALUES ("+strings.Join(values, ", ")+")", args...)
+		return err
+	}
+	empty := func(table string) bool { return testdb.One[int](t, s, "SELECT count(*) FROM "+ident(table)) == 0 }
+	// 外部鍵指向的表要先有資料，所以失敗的留到下一輪。
+	for pending := slices.Sorted(maps.Keys(tables)); len(pending) > 0; {
+		var failed []string
+		var reasons error
+		for _, table := range pending {
+			if !empty(table) {
+				continue
+			}
+			for i := range 3 {
+				if err := insert(table, i); err != nil && i == 0 {
+					failed, reasons = append(failed, table), errors.Join(reasons, fmt.Errorf("%s: %w", table, err))
+					break
+				}
+			}
+		}
+		if len(failed) == len(pending) {
+			t.Fatal("無法準備測試資料：", reasons)
+		}
+		pending = failed
+	}
+}
+
+// node 讓現行 Node 程式匯出或還原一份加密備份。
+func node(t testing.TB, s *store.Store, action, file string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
+		"server/testdata/backup-roundtrip.mjs", action, file)
+	cmd.Dir = "../../.." // Node 從目前目錄尋找 lib/pgSyncWorker.cjs，找不到時會一直等待
+	cmd.Env = []string{
+		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=Asia/Taipei", "DATABASE_URL=" + databaseURL(s), "BACKUP_PASSPHRASE=" + testPhrase,
+		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=synthetic-only",
+	}
+	var output bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &output
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("Node 無法執行 %s：%v\n%s", action, err, output.String())
+	}
+}

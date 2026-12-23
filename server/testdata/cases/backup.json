@@ -1,0 +1,18 @@
+{
+  "backup-sql": {
+    "count": 3550,
+    "sha256": "fbc3f4565eaa5bc1729d18a98145eff6f3f27b312bc42f0f16fa87e39a272f11"
+  },
+  "dotenv": {
+    "count": 4000,
+    "sha256": "1bd51723b0270b6bf926ac53e8eaa2901396f70f04db3d45b78e3a02f7aeb227"
+  },
+  "restic-settings": {
+    "count": 4000,
+    "sha256": "cfe7ff6cce3a5230d90c36eb7643ea85c387f3a4b8cf5d7c93d0c3b9cd6f7b45"
+  },
+  "restic-window": {
+    "count": 4000,
+    "sha256": "5f20200ab1d0ee7bffc62f744964ec87fab888f1a4c1544162eb8d6cbd8343c3"
+  }
+}

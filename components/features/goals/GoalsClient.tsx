@@ -174,13 +174,14 @@ export default function GoalsClient() {
 
   const accountName = useCallback((id: string | null) => {
     if (!id) return '';
-    return accounts.find(account => account.id === id)?.name || '';
-  }, [accounts]);
+    // 帳戶刪除後目標仍保留連結，要讓使用者看得出來。
+    return accounts.find(account => account.id === id)?.name || t('features.common.notRecorded');
+  }, [accounts, t]);
 
   const categoryName = useCallback((id: string | null) => {
     if (!id) return '';
-    return categories.find(category => category.id === id)?.name || '';
-  }, [categories]);
+    return categories.find(category => category.id === id)?.name || t('features.common.notRecorded');
+  }, [categories, t]);
 
   const linkLabel = useCallback((accountId: string | null, categoryId: string | null) => {
     if (accountId) return t('features.goals.linkAccount', { name: accountName(accountId) });

@@ -17,7 +17,7 @@ import (
 
 const (
 	stateTTL = 10 * time.Minute
-	// 正常使用不會同時有這麼多筆。Node 沒有上限，這裡滿了會先移除最舊的。
+	// 每種用途各自的上限。正常使用不會同時有這麼多筆。Node 沒有上限，這裡滿了會先移除最舊的。
 	maxStates = 10_000
 
 	googleCookie = "google_oauth_txn"
@@ -35,12 +35,14 @@ type state struct {
 	fresh                      bool
 }
 
+// states 把登入用和綁定用的分開計算上限。登入用的不必登入就能索取，大量索取時只會擠掉登入用的，
+// 不會讓正在綁定的人失敗。Passkey 的挑戰碼也是這樣做。
 type states struct {
-	m *httpapi.TTLMap[string, state]
+	login, link *httpapi.TTLMap[string, state]
 }
 
 func newStates(now func() time.Time) *states {
-	return &states{httpapi.NewTTLMap[string, state](stateTTL, maxStates, now)}
+	return &states{httpapi.NewTTLMap[string, state](stateTTL, maxStates, now), httpapi.NewTTLMap[string, state](stateTTL, maxStates, now)}
 }
 
 // issue 對應 issueGoogleOAuthState，發出登入用的 state。
@@ -48,18 +50,25 @@ func (s *states) issue() (key string, entry state) { return s.add(state{}) }
 
 func (s *states) add(entry state) (key string, added state) {
 	key, entry.binding = base64.RawURLEncoding.EncodeToString(random()), hex.EncodeToString(random())
-	s.m.Set(key, entry)
+	if entry.userID == "" {
+		s.login.Set(key, entry)
+	} else {
+		s.link.Set(key, entry)
+	}
 	return key, entry
 }
 
-// take 對應 consumeGoogleOAuthStateEntry。取出後立即作廢，
-// 後面的檢查不通過也不能再用一次。
+// take 對應 consumeGoogleOAuthStateEntry。取出後立即作廢，後面的檢查不通過也不能再用一次。
+// 用途由 boundTo 和 linksFor 檢查，拿到另一種用途的也一樣作廢。
 func (s *states) take(v any) (state, bool) {
 	key, _ := v.(string)
 	if n := textx.Len(key); n < 20 || n > 200 {
 		return state{}, false
 	}
-	return s.m.Take(key)
+	if entry, ok := s.login.Take(key); ok {
+		return entry, true
+	}
+	return s.link.Take(key)
 }
 
 // boundTo 只給登入使用，綁定用的 state 一律不通過。

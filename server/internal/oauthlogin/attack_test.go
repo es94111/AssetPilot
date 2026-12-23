@@ -158,3 +158,25 @@ func TestReauthBeforeLinkingGoogle(t *testing.T) {
 		t.Errorf("登入用的 state 不需要 reauth：%v", out)
 	}
 }
+
+// 沒有登入的人大量索取 Google 的 state 時，不能讓已登入的人綁定到一半失敗。
+func TestAnonymousStatesDoNotEvictLinking(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "u1")
+	cookie := f.session(t, "u1")
+	f.provider.profiles["mine"] = person("g-mine", "u1@example.test", true)
+	body := f.linkBody(t, cookie, "mine")
+	f.now.Add(1)
+	refused := 0
+	for range maxStates {
+		if w := f.do(t, "GET", "/api/auth/google/state", "", nil); w.Code != 200 {
+			refused++
+		}
+	}
+	w := f.do(t, "POST", linkPath, cookie, body)
+	t.Logf("匿名索取 %d 次，被拒絕 %d 次，之後綁定得到 %d %s", maxStates, refused, w.Code, w.Body)
+	if w.Code != 200 {
+		t.Error("別人大量索取 state，讓正在綁定的人失敗")
+	}
+}

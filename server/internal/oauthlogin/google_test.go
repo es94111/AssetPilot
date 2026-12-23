@@ -61,7 +61,7 @@ func TestStateSingleUse(t *testing.T) {
 	for range maxStates + 5 {
 		s.issue()
 	}
-	if n := s.m.Len(); n != maxStates {
+	if n := s.login.Len(); n != maxStates {
 		t.Errorf("state 應有數量上限，現在有 %d 筆", n)
 	}
 	if (state{}).boundTo("") {

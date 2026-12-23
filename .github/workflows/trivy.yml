@@ -21,3 +21,11 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/container-candidate.yml
+
+  scan-go:
+    name: Build & scan the v7 image
+    permissions:
+      contents: read
+    uses: ./.github/workflows/container-candidate.yml
+    with:
+      dockerfile: Dockerfile.go

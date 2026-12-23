@@ -7,6 +7,7 @@ name: CI
 #             ├─ Go：兩種 Linux 架構比對 Node 標準答案，使用隔離的 PostgreSQL
 #             ├─ E2E：Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
 #             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試（同上）
+#             ├─ Go 容器：v7 的映像，同樣的建置與掃描，另測升級、退回與真正的備份還原
 #             ├─ Flutter：iOS 3.47.9／Android 3.50.3 各跑 analyze＋test；
 #             │           i18n 產出同步；Android 另建置 release APK
 #             └─ Workflow：actionlint＋zizmor
@@ -300,6 +301,17 @@ jobs:
       archive: ${{ needs.changes.outputs.pipeline == 'true' }}
       assemble: ${{ needs.changes.outputs.pipeline == 'true' }}
 
+  # v7 的映像只驗證，不匯出也不發布。
+  container-go:
+    name: Go 容器
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.app == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/container-candidate.yml
+    with:
+      dockerfile: Dockerfile.go
+
   flutter:
     name: Flutter (${{ matrix.platform }} ${{ matrix.flutter }})
     needs: changes
@@ -434,7 +446,7 @@ jobs:
   result:
     name: CI 結果
     if: always()
-    needs: [changes, server, web, e2e, container, flutter, workflow-lint]
+    needs: [changes, server, web, e2e, container, container-go, flutter, workflow-lint]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

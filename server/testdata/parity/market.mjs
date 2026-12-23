@@ -17,10 +17,10 @@ export function marketResponse(url, record) {
       const symbol = url.searchParams.get('stockNo');
       if (!['2881', '0050'].includes(symbol) || !url.searchParams.get('date')?.startsWith('202601')) return recurringMarket(url, respond);
       const date = url.searchParams.get('date') ?? '';
-      // 資訊看板會查 0050 今年每個已結束月份的收盤價。
-      if (symbol === '0050' && /^\d{8}$/.test(date) && !date.startsWith('202601')) {
+      // 資訊看板用月底的日期查 0050 今年每個已結束月份的收盤價，歷史股價則用每月 1 日。
+      if (symbol === '0050' && /^\d{6}(28|29|30|31)$/.test(date)) {
         const day = `${Number(date.slice(0, 4)) - 1911}/${date.slice(4, 6)}/${date.slice(6)}`;
-        return respond(symbol, { stat: 'OK', data: [[day, '10,000', '100000', 120, 126, 119, 120 + Number(date.slice(4, 6))]] });
+        return respond(symbol, { stat: 'OK', data: [[day, '10,000', '100,000', '120', '126', '119', '1,0' + date.slice(4, 6) + '.5']] });
       }
       if (!['2881', '0050'].includes(symbol) || !url.searchParams.get('date')?.startsWith('202601')) return;
       const base = symbol === '2881' ? 40 : 120;

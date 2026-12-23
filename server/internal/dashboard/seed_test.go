@@ -85,7 +85,7 @@ const categoryCount = 26
 
 func (p planter) categories() {
 	for n := range categoryCount {
-		var parent any = pick[any](p.r, nil, "")
+		parent := pick[any](p.r, nil, "")
 		kind := "expense"
 		if n%5 == 4 {
 			kind = "income"

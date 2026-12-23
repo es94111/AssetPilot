@@ -211,6 +211,8 @@ func TestOwnNoteDoesNotLockTrade(t *testing.T) {
 			row{id: "own", stock: "2330", date: "2026-01-02", kind: "buy", shares: 1000, price: 500, note: "[DRIP] 股利再投資的錢買的", account: "sec1", created: 1},
 			row{id: "legacy", stock: "2330", date: "2026-01-02", kind: "buy", shares: 10, price: 0, note: "舊版配股", created: 2},
 			row{id: "linked", stock: "2330", date: "2026-01-02", kind: "buy", shares: 5, price: 480, note: "改過的備註", linked: "d1", account: "sec1", created: 3})
+		testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares) VALUES
+			('d1', 'u', '2330', '2026-01-02', 5000, 0), ('d2', 'u', '2330', '2026-01-02', 0, 10)`)
 	}
 	const buy = `{"stockId":"2330","type":"buy","date":"2026-01-05","shares":1000,"price":500,"note":"股票股利配發前先買","accountId":"sec1"}`
 	const edit = `"date":"2026-01-02","type":"buy","shares":1000,"price":500}`
@@ -387,4 +389,39 @@ func TestAddingSaleAgreesWithEditing(t *testing.T) {
 		{sell("2024-03-02", 1), `400 {"error":"賣出股數不可超過 2024-03-02 當下持有 (-5 股)"}`},
 		{sell("2026-01-06", 400), "201"},
 	})
+}
+
+// 單價 0 的買進只有對得到股利紀錄時才鎖住。贈股、抽獎，以及股利紀錄已經不在的，都可以修改與刪除。
+func TestGiftedSharesAreNotLocked(t *testing.T) {
+	t.Parallel()
+	const day = "2023-05-02"
+	free := func(id string, shares float64, linked string) row {
+		return row{id: id, stock: "2330", date: day, kind: "buy", shares: shares, note: "[SYNTH] 股票股利配發", linked: linked, created: 1}
+	}
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u", free("gift", 10, ""), free("gift2", 11, ""), free("orphan", 12, "deleted"),
+			free("legacy", 20, ""), free("linked", 30, "d30"), free("same", 30, ""), row{id: "paid", stock: "2330", date: day, kind: "buy", shares: 1, price: 5, created: 2})
+		// d20 是舊版配股，買進沒有連結。d30 已經連結 linked，同一天股數相同的 same 就不是配股。別檔與別天的不算。
+		testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares) VALUES
+			('d20', 'u', '2330', '2023-05-02', 0, 20), ('d30', 'u', '2330', '2023-05-02', 0, 30), ('d10', 'u', '2330', '2023-05-03', 0, 10), ('d11', 'u', 'AAPL', '2023-05-02', 0, 11)`)
+	}
+	put := func(id, price string, shares int) nodeRequest {
+		return nodeRequest{"PUT", tradesAPI + "/" + id, fmt.Sprintf(`{"date":"%s","type":"buy","shares":%d,"price":%s,"note":"公司尾牙抽中"}`, day, shares, price)}
+	}
+	remove := func(id string) nodeRequest { return nodeRequest{"DELETE", tradesAPI + "/" + id, ""} }
+	const locked, price = `400 {"error":"股利合成交易必須透過`, `400 {"error":"價格必須為正數"}`
+	s := wantAll(t, seed, []struct {
+		request nodeRequest
+		want    string
+	}{
+		{put("gift", "0", 10), "200"}, {put("gift", `"0.0"`, 9), "200"}, {put("gift", `""`, 9), price}, {put("gift", "null", 9), price}, {put("gift", "-1", 9), price},
+		{put("paid", "0", 1), price}, {put("missing", "0", 1), price},
+		{nodeRequest{"PUT", tradesAPI + "/gift", `{"date":"2023-05-02","type":"sell","shares":1,"price":0}`}, price},
+		{put("legacy", "0", 20), locked}, {put("linked", "0", 30), locked}, {remove("legacy"), locked}, {remove("linked"), locked},
+		{nodeRequest{"POST", tradesAPI + "/batch-delete", `{"ids":["gift2","legacy"]}`}, `400 {"error":"股票股利／股利再投資`},
+		{put("gift2", "50", 11), "200"}, {remove("gift"), "200"}, {remove("gift2"), "200"}, {remove("orphan"), "200"}, {remove("same"), "200"},
+	})
+	if left := testdb.One[string](t, s, "SELECT string_agg(id, ' ' ORDER BY id) FROM stock_transactions"); left != "legacy linked paid" {
+		t.Errorf("應剩下兩筆配股與一般買進，得到 %s", left)
+	}
 }

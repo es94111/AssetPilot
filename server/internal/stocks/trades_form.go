@@ -26,6 +26,7 @@ type tradeForm struct {
 	shares, price float64
 	fee, tax      *float64 // 使用者自己填的金額，nil 代表要自動計算
 	note          string
+	zeroPrice     bool // 正在修改的買進原本單價就是 0（贈股），可以維持 0
 }
 
 func readTrade(r *http.Request) *tradeForm {
@@ -47,7 +48,7 @@ func (f *tradeForm) readNumbers() error {
 	if f.shares, ok = positive("shares"); !ok {
 		return badRequest("股數必須為正數")
 	}
-	if f.price, ok = positive("price"); !ok {
+	if f.price, ok = positive("price"); !ok && !(f.zeroPrice && f.price == 0) {
 		return badRequest("價格必須為正數")
 	}
 	manual := func(name, label string) (*float64, error) {

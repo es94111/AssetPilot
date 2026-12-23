@@ -117,6 +117,7 @@ func TestHoldingsStayPositive(t *testing.T) {
 		row{id: "sell", stock: "tw", date: "2026-01-06", kind: "sell", shares: 60, price: 1},
 		row{id: "later", stock: "tw", date: "2026-01-07", kind: "buy", shares: 500, price: 1},
 		row{id: "drip", stock: "us", date: "2026-01-02", kind: "buy", shares: 0.3, price: 1, note: "[DRIP] 股利再投資", linked: "dividend"})
+	testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend) VALUES ('dividend', 'u', 'us', '2026-01-02', 1)`)
 	expect(t, send(t, h, "POST", trades, body("tw", "sell", day, 101, "")), 400, "賣出股數不可超過 2026-01-05 當下持有 (100 股)")
 	expect(t, send(t, h, "POST", trades, body("tw", "sell", day, 50, "")), 400, "此交易會造成 2026-01-06 持有量為負 (預期 -10 股)")
 	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-02", 10, "")), 400, "修改會造成 2026-01-06 持有量為負")

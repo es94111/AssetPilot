@@ -10,7 +10,7 @@ import {
   getStockSettings,
   calcStockFeeForTrade,
   calcStockTaxForTrade,
-  isDividendGeneratedTrade,
+  FROM_DIVIDEND_SQL,
   canMarkDayTrade,
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
@@ -47,7 +47,13 @@ async function handlePUT(request, { params }) {
   const priceNum = Number(price);
   if (!Number.isFinite(shareNum) || !(shareNum > 0))
     return NextResponse.json({ error: "股數必須為正數" }, { status: 400 });
-  if (!Number.isFinite(priceNum) || !(priceNum > 0))
+  // 贈股原本的單價就是 0，修改備註或股數時可以維持 0。
+  const keepsZeroPrice =
+    priceNum === 0 &&
+    (typeof price === "number" || (typeof price === "string" && price.trim() !== "")) &&
+    type === "buy" &&
+    !!queryOne("SELECT id FROM stock_transactions WHERE id = ? AND user_id = ? AND type = 'buy' AND price = 0", [id, auth.userId]);
+  if (!Number.isFinite(priceNum) || !(priceNum > 0 || keepsZeroPrice))
     return NextResponse.json({ error: "價格必須為正數" }, { status: 400 });
   const feeProvided = hasManualCharge(fee);
   const taxProvided = hasManualCharge(tax);
@@ -61,7 +67,7 @@ async function handlePUT(request, { params }) {
   }
 
   const t = queryOne(
-    "SELECT * FROM stock_transactions WHERE id = ? AND user_id = ?",
+    `SELECT st.*, ${FROM_DIVIDEND_SQL} AS from_dividend FROM stock_transactions st WHERE id = ? AND user_id = ?`,
     [id, auth.userId],
   );
   if (!t)
@@ -96,7 +102,7 @@ async function handlePUT(request, { params }) {
         { status: 400 },
       );
   }
-  if (isDividendGeneratedTrade(t)) {
+  if (t.from_dividend) {
     return NextResponse.json(
       { error: "股利合成交易必須透過編輯或刪除對應股利紀錄處理" },
       { status: 400 },

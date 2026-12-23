@@ -48,8 +48,17 @@ WHERE user_id = @user_id AND (@stock_id::text = '' OR stock_id = @stock_id::text
 ORDER BY date, created_at, id;
 
 -- name: StockTradesOne :one
-SELECT stock_id, account_id, date, type, shares, price, day_trade, linked_dividend_id FROM stock_transactions
-WHERE id = $1 AND user_id = $2 FOR UPDATE;
+-- from_dividend 和 stocks.FromDividend 是同一段條件，要一起改。
+SELECT st.stock_id, st.account_id, st.date, st.type, st.shares, st.price, st.day_trade, st.linked_dividend_id,
+(st.type = 'buy' AND EXISTS (
+  SELECT 1 FROM stock_dividends sd WHERE sd.user_id = st.user_id AND (sd.id = st.linked_dividend_id
+    OR (COALESCE(st.linked_dividend_id, '') = '' AND COALESCE(st.price, 0) = 0
+      AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
+      AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))::boolean AS from_dividend
+FROM stock_transactions st WHERE st.id = $1 AND st.user_id = $2 FOR UPDATE;
+
+-- name: StockTradesZeroPriceBuy :one
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE id = $1 AND user_id = $2 AND type = 'buy' AND price = 0);
 
 -- name: StockTradesInsert :exec
 INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, tax, account_id, note, created_at,

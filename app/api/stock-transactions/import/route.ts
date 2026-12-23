@@ -11,6 +11,7 @@ import {
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import {
+  FROM_DIVIDEND_SQL,
   calcStockFeeForTrade,
   calcStockTaxForTrade,
   canMarkDayTrade,
@@ -114,12 +115,7 @@ async function handlePOST(request) {
     const existing = queryAll(
       `SELECT st.id, st.date, st.type, st.shares, st.price, st.account_id, s.symbol, s.market
        FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
-       WHERE st.user_id = ? AND NOT (
-         st.type = 'buy' AND (
-           COALESCE(st.linked_dividend_id, '') != ''
-           OR COALESCE(st.price, 0) = 0
-         )
-       )`,
+       WHERE st.user_id = ? AND NOT ${FROM_DIVIDEND_SQL}`,
       [auth.userId],
     );
     const fileIds = rows

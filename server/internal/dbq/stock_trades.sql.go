@@ -252,8 +252,13 @@ func (q *Queries) StockTradesOnDay(ctx context.Context, arg StockTradesOnDayPara
 }
 
 const stockTradesOne = `-- name: StockTradesOne :one
-SELECT stock_id, account_id, date, type, shares, price, day_trade, linked_dividend_id FROM stock_transactions
-WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT st.stock_id, st.account_id, st.date, st.type, st.shares, st.price, st.day_trade, st.linked_dividend_id,
+(st.type = 'buy' AND EXISTS (
+  SELECT 1 FROM stock_dividends sd WHERE sd.user_id = st.user_id AND (sd.id = st.linked_dividend_id
+    OR (COALESCE(st.linked_dividend_id, '') = '' AND COALESCE(st.price, 0) = 0
+      AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
+      AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))::boolean AS from_dividend
+FROM stock_transactions st WHERE st.id = $1 AND st.user_id = $2 FOR UPDATE
 `
 
 type StockTradesOneParams struct {
@@ -270,8 +275,10 @@ type StockTradesOneRow struct {
 	Price            float64
 	DayTrade         *int64
 	LinkedDividendID *string
+	FromDividend     bool
 }
 
+// from_dividend 和 stocks.FromDividend 是同一段條件，要一起改。
 func (q *Queries) StockTradesOne(ctx context.Context, arg StockTradesOneParams) (StockTradesOneRow, error) {
 	row := q.db.QueryRow(ctx, stockTradesOne, arg.ID, arg.UserID)
 	var i StockTradesOneRow
@@ -284,6 +291,7 @@ func (q *Queries) StockTradesOne(ctx context.Context, arg StockTradesOneParams) 
 		&i.Price,
 		&i.DayTrade,
 		&i.LinkedDividendID,
+		&i.FromDividend,
 	)
 	return i, err
 }
@@ -478,4 +486,20 @@ func (q *Queries) StockTradesUpdate(ctx context.Context, arg StockTradesUpdatePa
 		arg.DayTrade,
 	)
 	return err
+}
+
+const stockTradesZeroPriceBuy = `-- name: StockTradesZeroPriceBuy :one
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE id = $1 AND user_id = $2 AND type = 'buy' AND price = 0)
+`
+
+type StockTradesZeroPriceBuyParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) StockTradesZeroPriceBuy(ctx context.Context, arg StockTradesZeroPriceBuyParams) (bool, error) {
+	row := q.db.QueryRow(ctx, stockTradesZeroPriceBuy, arg.ID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

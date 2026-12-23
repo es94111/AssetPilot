@@ -18,6 +18,7 @@ func stockLedger(t *testing.T) *store.Store {
         id text PRIMARY KEY, user_id text NOT NULL, stock_id text NOT NULL, date text NOT NULL,
         type text NOT NULL, shares numeric NOT NULL, price numeric NOT NULL DEFAULT 50,
         note text, linked_dividend_id text, account_id text DEFAULT '', day_trade bigint DEFAULT 0)`)
+	exec(t, s, `CREATE TABLE stock_dividends (id text PRIMARY KEY, user_id text, stock_id text, date text, stock_dividend_shares numeric)`)
 	return s
 }
 
@@ -63,7 +64,9 @@ func TestStockDeletionProtections(t *testing.T) {
         ('sell','u','A','2026-01-05','sell',10,'bank',1,'',50,''),
         ('drip','u','A','2026-01-05','buy',10,'bank',0,'  [DRIP] 股利再投資',50,'d1'),
         ('linked','u','A','2026-01-05','buy',10,'bank',0,'[SYNTH] 股票股利配發',0,'d2'),
-        ('legacy','u','A','2026-01-05','buy',10,'bank',0,'股票股利配發',0,NULL)`)
+        ('legacy','u','A','2026-01-05','buy',9,'bank',0,'股票股利配發',0,NULL),
+        ('gift','u','A','2026-01-05','buy',8,'bank',0,'尾牙抽中',0,NULL)`)
+	exec(t, s, `INSERT INTO stock_dividends VALUES ('d1','u','A','2026-01-05',0), ('d2','u','A','2026-01-05',10), ('d3','u','A','2026-01-05',9)`)
 	for _, id := range []string{"drip", "linked", "legacy"} {
 		if n, err := stocks.DeleteTransactions(t.Context(), s, "u", []string{"other", id}); n != 0 || !errors.Is(err, stocks.ErrSyntheticTrade) {
 			t.Fatalf("protected %s: count=%d error=%v", id, n, err)
@@ -71,6 +74,9 @@ func TestStockDeletionProtections(t *testing.T) {
 	}
 	if n, err := stocks.DeleteTransactions(t.Context(), s, "u", []string{"cash"}); n != 0 || !errors.Is(err, stocks.ErrDayTradeCoverage) {
 		t.Fatalf("day trade: count=%d error=%v", n, err)
+	}
+	if n, err := stocks.DeleteTransactions(t.Context(), s, "u", []string{"gift"}); n != 1 || err != nil {
+		t.Fatalf("gift: count=%d error=%v", n, err)
 	}
 	if n, err := stocks.DeleteTransactions(t.Context(), s, "u", []string{"cash", "other", "sell"}); n != 3 || err != nil {
 		t.Fatalf("whole set: count=%d error=%v", n, err)

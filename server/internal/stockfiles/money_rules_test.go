@@ -3,6 +3,7 @@ package stockfiles
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -239,4 +240,22 @@ func TestOwnNoteSurvivesRoundTrip(t *testing.T) {
 	}
 	importEach(t, []any{object{"date": "2026-05-04", "type": "buy", "symbol": "2330", "shares": 1000, "price": 500, "note": "股票股利配發前先買"}},
 		[]any{object{"date": "2026-05-04", "type": "buy", "symbol": "2330", "shares": 1000, "price": 500, "note": "[DRIP] 股利再投資 | 每股 $500"}})
+}
+
+// 贈股不屬於任何股利紀錄，要留在交易的匯出檔裡，才不會兩份檔案都沒有。配股仍由股利匯出負責。
+func TestGiftedSharesAreExported(t *testing.T) {
+	t.Parallel()
+	goDB, nodeDB := testdb.New(t), testdb.New(t)
+	for _, s := range []*store.Store{goDB, nodeDB} {
+		seed(t, s, "u")
+		testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, note, created_at) VALUES
+			('gift', 'u', 'u-tw', '2023-05-02', 'buy', 10, 0, '抽中', 1), ('legacy', 'u', 'u-tw', '2023-05-03', 'buy', 20, 0, '股票股利配發', 2)`)
+		testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, stock_dividend_shares) VALUES ('d', 'u', 'u-tw', '2023-05-03', 20)`)
+	}
+	node := runNode(t, nodeDB, []nodeRequest{{"u", "GET", tradesPath + "/export", ""}})[0]
+	for side, cells := range map[string][][]string{"Go": exportCSV(t, newAPI(t, goDB), "u", tradesPath), "Node": table(t, node.Type, node.Body)} {
+		if len(cells) != 2 || !slices.Contains(cells[1], "抽中") {
+			t.Errorf("%s 應只匯出贈股，得到 %q", side, cells)
+		}
+	}
 }

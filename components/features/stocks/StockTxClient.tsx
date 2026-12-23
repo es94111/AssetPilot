@@ -205,7 +205,11 @@ export default function StockTxClient(_props: { user?: any } = {}) {
       setFormError(t("features.stocks.transactions.messages.sharesRequired"));
       return;
     }
-    if (!form.price || Number(form.price) <= 0) {
+    // 贈股原本的單價就是 0，修改時可以維持 0。
+    const edited = editId ? txs.find((tx) => tx.id === editId) : null;
+    const keepsZeroPrice =
+      form.type === "buy" && edited?.type === "buy" && Number(edited.price) === 0 && Number(form.price) === 0;
+    if (!form.price || (Number(form.price) <= 0 && !keepsZeroPrice)) {
       setFormError(t("features.stocks.transactions.messages.priceRequired"));
       return;
     }

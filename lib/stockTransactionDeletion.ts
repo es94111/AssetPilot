@@ -1,5 +1,5 @@
 import { getDB, queryAll, queryOne } from "./db";
-import { hasValidDayTradeCoverageAfterChanges, isDividendGeneratedTrade } from "./stockHelpers";
+import { FROM_DIVIDEND_SQL, hasValidDayTradeCoverageAfterChanges } from "./stockHelpers";
 import { findWorsenedHolding } from "./stockHoldings";
 
 type DeletionResult = { deleted: number } | { error: string };
@@ -25,13 +25,13 @@ export function deleteStockTransactions(
 
 function deleteLocked(userId: string, ids: string[], mode: "single" | "batch"): DeletionResult {
   const targets = queryAll(
-    `SELECT id, stock_id, type, price, linked_dividend_id FROM stock_transactions
+    `SELECT id, stock_id, ${FROM_DIVIDEND_SQL} AS from_dividend FROM stock_transactions st
      WHERE user_id = ? AND id IN (SELECT jsonb_array_elements_text(?::jsonb))
      ORDER BY id FOR UPDATE`,
     [userId, JSON.stringify(ids)],
   );
   if (!targets.length) return { deleted: 0 };
-  if (targets.some(isDividendGeneratedTrade)) {
+  if (targets.some((row) => row.from_dividend)) {
     return { error: mode === "single"
       ? "股利合成交易必須透過刪除對應股利紀錄連動處理，請至「股利紀錄」頁刪除"
       : "股票股利／股利再投資的合成交易必須透過刪除對應股利紀錄連動處理，請至「股利紀錄」頁刪除" };

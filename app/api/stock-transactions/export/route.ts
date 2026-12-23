@@ -9,6 +9,7 @@ import {
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import {
+  FROM_DIVIDEND_SQL,
   hasAmbiguousLegacyStockDividendTransactions,
   hasUnmatchedLegacyStockDividendTransactions,
 } from "../../../../lib/stockHelpers";
@@ -50,10 +51,7 @@ export async function GET(request) {
     // when that module is imported; exporting them here would duplicate DRIP
     // and stock-dividend lots when users restore both transaction and dividend data.
     let where = `WHERE st.user_id = ?
-      AND NOT (st.type = 'buy' AND (
-        COALESCE(st.linked_dividend_id, '') != ''
-        OR COALESCE(st.price, 0) = 0
-      ))`;
+      AND NOT ${FROM_DIVIDEND_SQL}`;
     const params = [auth.userId];
     if (dateFrom && isValidIso8601Date(dateFrom)) {
       where += " AND st.date >= ?";

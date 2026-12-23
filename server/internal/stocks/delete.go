@@ -20,9 +20,6 @@ func (e *NegativeHoldingError) Error() string {
 	return "刪除會造成 " + e.Date + " 持有量為負"
 }
 
-// dividendTrade 是 FromDividend 的 SQL 寫法：由股利產生的買進不能直接刪除，也不能當成當沖的現款買進。
-const dividendTrade = `(COALESCE(linked_dividend_id,'')<>'' OR (type='buy' AND COALESCE(price,0)=0))`
-
 type transactor interface {
 	InTx(context.Context, func(pgx.Tx) error) error
 }
@@ -46,8 +43,8 @@ func DeleteTransactions(ctx context.Context, s transactor, ownerID string, ids [
 }
 
 func deleteLocked(ctx context.Context, tx pgx.Tx, owner string, ids []string) (int64, error) {
-	rows, err := tx.Query(ctx, `SELECT id, stock_id, `+dividendTrade+`
-        FROM stock_transactions WHERE user_id=$1 AND id=ANY($2::text[]) ORDER BY id FOR UPDATE`, owner, ids)
+	rows, err := tx.Query(ctx, `SELECT id, stock_id, `+FromDividend+`
+        FROM stock_transactions st WHERE user_id=$1 AND id=ANY($2::text[]) ORDER BY id FOR UPDATE`, owner, ids)
 	if err != nil {
 		return 0, err
 	}
@@ -78,7 +75,7 @@ func deleteLocked(ctx context.Context, tx pgx.Tx, owner string, ids []string) (i
         GROUP BY stock_id,date,account_id
         HAVING bool_or(type='sell' AND day_trade=1)
            AND SUM(CASE WHEN type='sell' THEN -shares
-                        WHEN type='buy' AND NOT `+dividendTrade+` THEN shares ELSE 0 END) < 0
+                        WHEN type='buy' AND price>0 AND COALESCE(linked_dividend_id,'')='' THEN shares ELSE 0 END) < 0
     )`, owner, owned).Scan(&uncovered)
 	if err != nil {
 		return 0, err

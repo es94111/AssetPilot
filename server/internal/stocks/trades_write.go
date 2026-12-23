@@ -127,6 +127,12 @@ func (h tradeHandlers) update(r *http.Request, id auth.Identity) (*httpapi.Respo
 	if f.date == "" {
 		return nil, badRequest("日期格式無效")
 	}
+	if f.kind == "buy" && writtenZero(f.body["price"]) {
+		var err error
+		if f.zeroPrice, err = dbq.New(h.d.Store.Pool).StockTradesZeroPriceBuy(r.Context(), dbq.StockTradesZeroPriceBuyParams{ID: r.PathValue("id"), UserID: id.OwnerID}); err != nil {
+			return nil, err
+		}
+	}
 	if err := f.readNumbers(); err != nil {
 		return nil, err
 	}
@@ -140,6 +146,17 @@ func (h tradeHandlers) update(r *http.Request, id auth.Identity) (*httpapi.Respo
 		return nil, err
 	}
 	return httpapi.JSON(http.StatusOK, tradeOK{true})
+}
+
+// writtenZero 回答是不是明確寫了 0，留白不算。
+func writtenZero(v any) bool {
+	switch x := v.(type) {
+	case float64:
+		return x == 0
+	case string:
+		return jsin.Trim(x) != "" && jsin.Number(x) == 0
+	}
+	return false
 }
 
 // replace 要在取得 stocks 鎖之後呼叫。檢查順序和新增不同，兩者都照 Node。
@@ -171,7 +188,10 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 			return err
 		}
 	}
-	if FromDividend(old.Type, old.Price, value(old.LinkedDividendID)) {
+	if f.price == 0 && !(old.Type == "buy" && old.Price == 0) { // 等鎖的時候被別人改過
+		return badRequest("價格必須為正數")
+	}
+	if old.FromDividend {
 		return badRequest("股利合成交易必須透過編輯或刪除對應股利紀錄處理")
 	}
 	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, []string{id}, []HoldingChange{{old.StockID, f.date, f.kind, f.shares}})

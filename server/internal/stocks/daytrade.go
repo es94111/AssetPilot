@@ -19,9 +19,9 @@ type TradeChange struct {
 	LinkedDividendID string
 }
 
-// cashBuy 是當沖可以抵用的現款買進，不含配股、股利再投資與其他合成交易。
+// cashBuy 是當沖可以抵用的現款買進：有付錢，而且不是股利再投資。
 func (t TradeChange) cashBuy() bool {
-	return t.Type == "buy" && !FromDividend(t.Type, t.Price, t.LinkedDividendID)
+	return t.Type == "buy" && t.Price > 0 && t.LinkedDividendID == ""
 }
 
 type tradeDay struct{ stockID, date, accountID string }

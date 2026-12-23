@@ -38,6 +38,9 @@ func compressible(contentType string) bool {
 	return strings.HasPrefix(kind, "text/") || kind == "application/json" || strings.HasSuffix(kind, "+json") || kind == "application/xml"
 }
 
+// AcceptsGzip 回答瀏覽器能不能收 gzip，給自己壓縮內容的 web 套件使用。
+func AcceptsGzip(r *http.Request) bool { return acceptsGzip(Header(r.Header, "Accept-Encoding")) }
+
 // acceptsGzip 以明確寫出的 gzip 為準，沒寫才看 *。
 func acceptsGzip(accept string) bool {
 	other := false

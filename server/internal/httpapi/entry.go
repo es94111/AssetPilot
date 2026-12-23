@@ -154,11 +154,14 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+const ledgersPage = "/settings/ledgers"
+
 // loginURL 讓共用帳本的邀請連結在登入後回到原頁，其他頁面不帶 returnTo。
 func loginURL(path, rawQuery string) string {
-	if path != "/settings/ledgers" {
+	if page, _, _ := strings.Cut(path, "/__next."); strings.TrimSuffix(page, ".txt") != ledgersPage {
 		return "/login"
 	}
+	path = ledgersPage // 靜態匯出後，站內切換頁面抓的是 .txt 與 __next.*.txt
 	q := parseQuery(rawQuery)
 	// _rsc 是 Next.js 站內切換頁面時自己加的參數。
 	q.names = slices.DeleteFunc(q.names, func(name string) bool { return name == "_rsc" })

@@ -6,6 +6,7 @@ import { recognition } from './recognition.mjs';
 import { storage } from './storage.mjs';
 import { identity } from './identity.mjs';
 import { oauth } from './oauth.mjs';
+import { withMCPTools } from './mcp.mjs';
 import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
 import { invoices, withInvoiceBindings } from './invoices.mjs';
@@ -280,6 +281,7 @@ export function requestsFor(cases) {
     if (operation === 'deleteStockRecurring' && kind === 'success') return withRecurringTrades(request);
     if (operation === 'syncStockDividends' && kind === 'success') return withDividendBuys(request);
     if (operation === 'updateV1ExpenseCategory' && kind === 'success') return withPublicApiChecks(request);
+    if (operation === 'createMcp' && kind === 'success') return withMCPTools(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
     if (operation === 'getReports' && kind === 'success') {
       // The board always covers the signed-in user, even with the shared ledger selected.

@@ -234,3 +234,13 @@ func TestEmptyResponse(t *testing.T) {
 		t.Fatalf("unexpected response content should fail without echoing it: %v", err)
 	}
 }
+
+// MCP 工具的結果是包在文字裡的 JSON，新增的識別碼要從裡面取出。
+func TestLookupText(t *testing.T) {
+	v := map[string]any{"text": `{"a":{"id":"x"}}`, "plain": "不是 JSON", "id": "y"}
+	for ptr, want := range map[string]any{"/id": "y", "/text|/a/id": "x", "/text|/b": nil, "/text|/id": nil, "/plain|/id": nil, "/none|/id": nil} {
+		if got, ok := lookupText(v, ptr); got != want || ok != (want != nil) {
+			t.Errorf("%s 得到 %v %v", ptr, got, ok)
+		}
+	}
+}

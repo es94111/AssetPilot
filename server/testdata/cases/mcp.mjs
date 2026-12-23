@@ -3,8 +3,16 @@
 //
 // 每一筆都是送給端點的完整請求與回應。這裡沒有資料庫，參數通過檢查、真的開始查詢的呼叫
 // 以 DB 代替結果，那一部分由雙站比對與 Go 的資料庫測試負責。
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { int, lib, pick, rnd, save, series } from '../cases-kit.mjs';
+
+// 載入 lib/mcpServer.ts 時會自動產生金鑰並寫進設定檔。指到暫存資料夾，不要在專案裡留下 .env。
+const settings = mkdtempSync(join(tmpdir(), 'mcp-cases-'));
+process.env.ENV_PATH = join(settings, '.env');
+process.on('exit', () => rmSync(settings, { recursive: true, force: true }));
 
 const { buildMcpServer } = await lib('mcpServer');
 const { OpenAiCompatibleMcpTransport } = await lib('mcpOpenAiCompatibility');

@@ -46,7 +46,7 @@ type Case struct {
 	Path         string            `json:"path"`
 	Headers      map[string]string `json:"headers,omitempty"`
 	Body         jsontext.Value    `json:"body,omitempty"`
-	Save         map[string]string `json:"save,omitempty"`       // 變數名 → 回應欄位，例如 {"acc": "/id"}
+	Save         map[string]string `json:"save,omitempty"`       // 變數名 → 回應欄位，例如 {"acc": "/id"}，寫法見 lookupText
 	Timestamps   []string          `json:"timestamps,omitempty"` // 格式檢查與逐欄比對都要通過
 }
 
@@ -288,7 +288,7 @@ func (s *Side) send(c Case) (result, error) {
 		if json.Unmarshal(check, &v, ExactNumbers) != nil {
 			return result{}, fmt.Errorf("%s：回應不是 JSON，無法取出 %s", c.Name, ptr)
 		}
-		got, ok := lookup(v, ptr)
+		got, ok := lookupText(v, ptr)
 		if c.Issued == "recovery-session" && ptr == "@recoveryToken" {
 			got, ok = issued, true
 		}
@@ -399,6 +399,22 @@ func cookies(h http.Header) ([]string, bool) {
 
 func escape(k string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(k, "~", "~0"), "/", "~1")
+}
+
+// lookupText 的 ptr 可以用 | 接第二個位置，代表第一個位置是一段 JSON 文字，要再往裡面找。
+// MCP 工具的結果是這種格式，例如 /result/content/0/text|/id。
+func lookupText(v any, ptr string) (any, bool) {
+	outer, inner, nested := strings.Cut(ptr, "|")
+	got, ok := lookup(v, outer)
+	if !nested || !ok {
+		return got, ok
+	}
+	text, _ := got.(string)
+	var content any // 不能重複使用 v，json/v2 會把新內容併進原本的物件
+	if json.Unmarshal([]byte(text), &content, ExactNumbers) != nil {
+		return nil, false
+	}
+	return lookup(content, inner)
 }
 
 // Resolve a JSON Pointer, including array indices and escaped keys.

@@ -243,7 +243,9 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(reports.length, 57);
   const api = expanded.filter((c) => c.name.includes('/api01-'));
   assert.equal(api.length, 32);
-  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api];
+  const mcp = expanded.filter((c) => c.name.includes('/mcp01-'));
+  assert.equal(mcp.length, 81);
+  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);

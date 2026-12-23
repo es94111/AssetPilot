@@ -66,7 +66,19 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 19 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 3 組待逐筆驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 20 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 2 組待逐筆驗證。
+
+### Passkey 註冊與登入
+
+`passkey-register.json` 由 Node 的 `verifyPasskeyRegistration` 產生 2,000 筆。Go 核對一般註冊 224 筆與同步裝置 222 筆，逐筆驗證識別碼、公鑰原文、演算法、傳輸方式及初始計數器。其餘 1,554 筆分成七種拒絕原因，涵蓋缺少使用者驗證、網站識別碼不同、來源不同、跨站、操作類型錯誤、挑戰碼不同與未知演算法。拒絕時不可回傳憑證。
+
+在 `server` 執行下列指令。同時檢查 2,030 筆登入資料與本機模擬裝置。模擬裝置完成 ES256 註冊後，以另一組挑戰碼登入，驗證剛登記的公鑰和計數器由 0 增至 1。
+
+```sh
+go test -race -count=1 -v -run 'Passkey|Registration' ./internal/passkey ./internal/golden ./internal/parity
+```
+
+註冊沿用瀏覽器回傳的 SPKI 公鑰。樣本涵蓋 ES256、RS256 與 EdDSA，現行前端與登入測試只使用前兩者。這組測試不驗證裝置憑證鏈。接入路由前仍須從伺服器設定取得信任來源，驗證一次性挑戰碼、雙站資料庫寫入與真機登入。
 
 ### 儲蓄目標、熱力圖與儀表板分類
 

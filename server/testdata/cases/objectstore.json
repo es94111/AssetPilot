@@ -1,0 +1,18 @@
+{
+  "image-mime": {
+    "count": 3000,
+    "sha256": "214fce101344d21b8bb78dfc36944925b1fb4d3d63282bd2bf3bbca5a25cbacf"
+  },
+  "s3-config": {
+    "count": 3000,
+    "sha256": "4442273794ca2080646d07646488d1eb3fa58f9fbe0e7fe8c21f64dbe2c237e5"
+  },
+  "s3-endpoint": {
+    "count": 6000,
+    "sha256": "fbcc7e207fa45e96faa33aa8ac4abbfa332c25199dc4787262caaae783987618"
+  },
+  "s3-request": {
+    "count": 3000,
+    "sha256": "9359f673427be7893b8ffff93e8e4f691a07af9fd27cc1ccbef60d825d65c89e"
+  }
+}

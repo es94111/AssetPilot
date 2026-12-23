@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../lib/apiHelpers';
 import { queryOne } from '../../../../lib/db';
-import { writeOperationAudit } from '../../../../lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../lib/loginHelpers';
 import {
   getReceiptOcrConfig,
@@ -113,14 +113,13 @@ export async function POST(request: NextRequest) {
 
   // 稽核：僅記錄供應商、狀態與欄位是否辨識成功，不記錄影像內容或金額。
   writeOperationAudit({
-    userId: auth.userId,
+    ...auditActor(auth),
     role: auth.isAdmin ? 'admin' : 'user',
     action: 'receipt_ocr',
     result: outcome.status === 'ok' ? 'success' : 'failed',
     isAdminOperation: false,
     ...requestMeta(request),
     metadata: {
-      ledger_id: (auth as { ledgerId?: string }).ledgerId || '',
       provider: outcome.provider,
       status: outcome.status,
       source: transactionId ? 'attachment' : 'upload',

@@ -2,7 +2,7 @@ import { withLedgerWriteAudit } from "../../../../lib/ledgerContext";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryOne } from "../../../../lib/db";
-import { writeOperationAudit } from "../../../../lib/auditHelpers";
+import { auditActor, writeOperationAudit } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import { importLocks, importProgress } from "@/lib/transactionImportState";
 import { parseOfx, OfxParseError } from "../../../../lib/ofxParser";
@@ -126,7 +126,7 @@ async function handlePOST(request: NextRequest) {
     metadata: Record<string, unknown> = {},
   ) => {
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_reconciliation",
       ipAddress,
@@ -305,7 +305,7 @@ async function handlePOST(request: NextRequest) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_reconciliation",
       ipAddress,
@@ -364,7 +364,7 @@ async function handlePOST(request: NextRequest) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_reconciliation",
       ipAddress,

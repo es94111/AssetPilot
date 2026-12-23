@@ -9,7 +9,7 @@ import {
   accountTypeFromCategory,
 } from "../../../../lib/accountHelpers";
 import { uid, todayStr } from "../../../../lib/userDefaults";
-import { writeOperationAudit } from "../../../../lib/auditHelpers";
+import { auditActor, writeOperationAudit } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import { importLocks, importProgress } from "@/lib/transactionImportState";
 
@@ -281,7 +281,7 @@ async function handlePOST(request: NextRequest) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_accounts",
       ipAddress,
@@ -319,7 +319,7 @@ async function handlePOST(request: NextRequest) {
     });
     setTimeout(() => importProgress.delete(auth.userId), 5000);
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_accounts",
       ipAddress,

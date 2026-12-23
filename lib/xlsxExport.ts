@@ -187,6 +187,7 @@ export interface XlsxExportArgs {
   filenamePrefix: string;
   audit: {
     userId: string;
+    ledgerId?: string;
     role: string;
     action: string;
     ipAddress: string;
@@ -215,6 +216,7 @@ export function createXlsxExportResponse(args: XlsxExportArgs): Response {
     auditWritten = true;
     writeOperationAudit({
       userId: args.audit.userId,
+      ledgerId: args.audit.ledgerId,
       role: args.audit.role,
       action: args.audit.action,
       ipAddress: args.audit.ipAddress,

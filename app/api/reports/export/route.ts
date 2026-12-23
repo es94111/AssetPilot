@@ -6,7 +6,7 @@ import {
   convertTransactionsSummaryToBaseCurrency,
   InvalidDateRangeError,
 } from '../../../../lib/dashboardHelpers';
-import { buildCsv, isValidIso8601Date, writeOperationAudit } from '../../../../lib/auditHelpers';
+import { buildCsv, isValidIso8601Date, auditActor, writeOperationAudit } from '../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../lib/loginHelpers';
 import { resolveReportBaseCurrency, reportRateSourceLabel } from '../../../../lib/reportCurrency';
 import { getReportCurrencyContext } from '../../../../lib/reportCurrencyContext';
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
 
     const userRow = queryOne('SELECT is_admin FROM users WHERE id = ?', [auth.actorUserId]);
     writeOperationAudit({
-      userId: auth.actorUserId,
+      ...auditActor(auth),
       role: userRow?.is_admin ? 'admin' : 'user',
       action: 'export_reports',
       ipAddress: getRequestIpFromHeaders(request.headers),

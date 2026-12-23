@@ -103,7 +103,7 @@ func (h handlers) writeAudit(r *http.Request, id auth.Identity, action, result s
 	}
 	ip, _ := h.d.Audit.Client(r)
 	h.d.Audit.WriteOperation(r.Context(), audit.Entry{
-		UserID: id.OwnerID, Role: role, Action: action, IPAddress: ip, UserAgent: httpapi.Header(r.Header, "User-Agent"),
+		UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: role, Action: action, IPAddress: ip, UserAgent: httpapi.Header(r.Header, "User-Agent"),
 		Result: result, Metadata: metadata,
 	})
 }

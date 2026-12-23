@@ -84,7 +84,7 @@ func Respond(r *http.Request, d *core.Deps, id auth.Identity, f File) (*httpapi.
 		meta.DateFrom, meta.DateTo = &f.Range[0], &f.Range[1]
 	}
 	record := func(result string) {
-		e := audit.Entry{UserID: id.OwnerID, Role: "user", Action: f.Action, Result: result, Metadata: meta}
+		e := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: f.Action, Result: result, Metadata: meta}
 		if id.IsAdmin {
 			e.Role = "admin"
 		}

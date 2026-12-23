@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../../lib/apiHelpers';
 import { queryOne, saveDB } from '../../../../../lib/db';
 import { ledgerFileUrl } from '../../../../../lib/ledgerPolicy';
-import { writeOperationAudit } from '../../../../../lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '../../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../../lib/loginHelpers';
 import { getDefaultTransactionPhotoStorage, listTransactionAttachments, saveTransactionPhoto } from '../../../../../lib/transactionAttachments';
 
@@ -66,7 +66,7 @@ async function handlePOST(request: NextRequest, { params }: RouteContext) {
     }
     saveDB();
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: auth.isAdmin ? 'admin' : 'user',
       action: 'upload_transaction_photo',
       result: 'success',
@@ -82,7 +82,7 @@ async function handlePOST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ attachments: uploaded }, { status: 201 });
   } catch (e) {
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: auth.isAdmin ? 'admin' : 'user',
       action: 'upload_transaction_photo',
       result: 'failed',

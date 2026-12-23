@@ -9,6 +9,7 @@ import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
 import { tagNameKey, parseTagCell, validateTagName, TAGGABLE_TYPES, TAG_DEFAULT_COLOR, TAG_MAX_PER_TRANSACTION } from "../../../../lib/transactionTagRules";
 import {
+  auditActor,
   writeOperationAudit,
   makeTxHash,
 } from "../../../../lib/auditHelpers";
@@ -571,7 +572,7 @@ async function handlePOST(request: NextRequest) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_transactions",
       ipAddress,
@@ -614,7 +615,7 @@ async function handlePOST(request: NextRequest) {
     });
     setTimeout(() => importProgress.delete(auth.userId), 5000);
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: userRole,
       action: "import_transactions",
       ipAddress,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../lib/apiHelpers';
-import { writeOperationAudit } from '../../../../lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../lib/loginHelpers';
 import { queryOne } from '../../../../lib/db';
 import { importLocks } from '@/lib/transactionImportState';
@@ -103,7 +103,7 @@ export async function DELETE(request: NextRequest) {
 
   const userRow = queryOne('SELECT is_admin FROM users WHERE id = ?', [auth.actorUserId]);
   writeOperationAudit({
-    userId: auth.userId,
+    ...auditActor(auth),
     role: userRow?.is_admin ? 'admin' : 'user',
     action: 'delete_reconciliation_profile',
     ipAddress: getRequestIpFromHeaders(request.headers),

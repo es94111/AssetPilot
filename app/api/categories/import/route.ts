@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../lib/apiHelpers';
 import { getDB, queryAll, queryOne, saveDB } from '../../../../lib/db';
 import { uid } from '../../../../lib/userDefaults';
-import { writeOperationAudit } from '../../../../lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../lib/loginHelpers';
 import { importLocks, importProgress } from '@/lib/transactionImportState';
 
@@ -171,7 +171,7 @@ async function handlePOST(request: NextRequest) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId, role: userRole, action: 'import_categories',
+      ...auditActor(auth), role: userRole, action: 'import_categories',
       ipAddress, userAgent, result: 'success', isAdminOperation: false,
       metadata: { rows: rows.length, imported, skipped, errors: errors.length, warnings: 0 },
     });
@@ -182,7 +182,7 @@ async function handlePOST(request: NextRequest) {
     importProgress.set(auth.userId, { processed: 0, total: rows.length, phase: 'finalizing', startedAt: Date.now(), completedAt: Date.now() });
     setTimeout(() => importProgress.delete(auth.userId), 5000);
     writeOperationAudit({
-      userId: auth.userId, role: userRole, action: 'import_categories',
+      ...auditActor(auth), role: userRole, action: 'import_categories',
       ipAddress, userAgent, result: 'failed', isAdminOperation: false,
       metadata: { rows: rows.length, failure_stage: failureStage || 'unknown', failure_reason: String(e instanceof Error ? e.message : e).slice(0, 200) },
     });

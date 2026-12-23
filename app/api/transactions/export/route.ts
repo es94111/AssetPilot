@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../lib/apiHelpers';
 import { queryAll, queryAllInKeysetPages, queryOne } from '../../../../lib/db';
-import { buildCsv, writeOperationAudit, isValidIso8601Date } from '../../../../lib/auditHelpers';
+import { buildCsv, auditActor, writeOperationAudit, isValidIso8601Date } from '../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../lib/loginHelpers';
 import {
   createXlsxExportResponse,
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
           transactionExportCells,
         ),
         filenamePrefix: 'transactions',
-        audit: { userId: auth.userId, role, action: 'export_transactions', ipAddress, userAgent, dateFrom, dateTo },
+        audit: { ...auditActor(auth), role, action: 'export_transactions', ipAddress, userAgent, dateFrom, dateTo },
       });
     }
 
@@ -144,7 +144,7 @@ export async function GET(request: NextRequest) {
     const filename = `transactions-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.csv`;
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role,
       action: 'export_transactions',
       ipAddress,

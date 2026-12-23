@@ -6,6 +6,7 @@ import { getDB, queryAll, queryOne, saveDB } from "../../../../lib/db";
 import { uid } from "../../../../lib/userDefaults";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import {
+  auditActor,
   writeOperationAudit,
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
@@ -405,7 +406,7 @@ async function handlePOST(request) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: "user",
       action: "import_stock_dividends",
       ipAddress: getRequestIpFromHeaders(request.headers) || "",
@@ -445,7 +446,7 @@ async function handlePOST(request) {
     setTimeout(() => importProgress.delete(auth.userId), 5000);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: "user",
       action: "import_stock_dividends",
       ipAddress: getRequestIpFromHeaders(request.headers) || "",

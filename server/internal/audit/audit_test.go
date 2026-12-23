@@ -124,8 +124,8 @@ func TestOperationsMatchNode(t *testing.T) {
 			Metadata                                           jsontext.Value
 			Headers                                            map[string]string
 			Auth                                               struct {
-				UserID                string
-				IsAdmin, IsSuperAdmin bool
+				UserID, ActorUserID, LedgerID         string
+				IsAdmin, IsSuperAdmin, IsSharedLedger bool
 			}
 		}](t, c.In)
 		want := read[struct {
@@ -150,7 +150,10 @@ func TestOperationsMatchNode(t *testing.T) {
 				}
 				r.Header.Set(name, string(raw))
 			}
-			id := auth.Identity{OwnerID: in.Auth.UserID, ActorID: "someone", IsAdmin: in.Auth.IsAdmin, IsSuperAdmin: in.Auth.IsSuperAdmin}
+			id := auth.Identity{
+				OwnerID: in.Auth.UserID, ActorID: in.Auth.ActorUserID, IsAdmin: in.Auth.IsAdmin, IsSuperAdmin: in.Auth.IsSuperAdmin,
+				Ledger: &auth.LedgerAccess{ID: in.Auth.LedgerID, Shared: in.Auth.IsSharedLedger},
+			}
 			w.SensitiveAction(r, id, in.Action, in.Result, metadata)
 		}
 		admin := "0"
@@ -165,7 +168,7 @@ func TestOperationsMatchNode(t *testing.T) {
 	if log.Len() > 0 {
 		t.Errorf("不應有失敗紀錄：%s", &log)
 	}
-	if n := len(allowedMetadata); n != 78 {
+	if n := len(allowedMetadata); n != 87 {
 		t.Errorf("允許的欄位有 %d 個", n)
 	}
 }
@@ -196,7 +199,7 @@ func TestFailuresAreOnlyLogged(t *testing.T) {
 	r := httptest.NewRequestWithContext(ctx, http.MethodPost, "/", nil)
 	r.Header.Set("User-Agent", "bad\xff")
 	r.Header.Set("X-Forwarded-For", "\xfe")
-	w.SensitiveAction(r, auth.Identity{OwnerID: "u"}, "x", "", nil)
+	w.SensitiveAction(r, auth.Identity{ActorID: "u"}, "x", "", nil)
 	if got := saved(t, s); len(got) != 1 || got[0][3] != "þ" || got[0][4] != "badÿ" {
 		t.Fatalf("得到 %q，紀錄 %s", got, &log)
 	}

@@ -30,7 +30,7 @@ async function handlePOST(request: NextRequest, { params }: RouteContext) {
 
   const removedIds = await deleteTransactionCascade(auth.userId, txId, row.linked_id || '');
 
-  auditSensitiveAction(request, { userId: auth.userId }, {
+  auditSensitiveAction(request, { ...auth, isAdmin: false, isSuperAdmin: false }, {
     action: 'restore_ai_created_transaction',
     metadata: { transaction_id: txId, linked_transaction_id: row.linked_id || '' },
   });

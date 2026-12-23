@@ -90,8 +90,9 @@ func (s *service) saveSettings(r *http.Request, _ auth.Identity) (*httpapi.Respo
 	if err != nil {
 		return nil, err
 	}
-	s.d.Audit.SensitiveAction(r, id, "admin.notification_ai.update", "success", nil)
-	return apitoken.JSON(http.StatusOK, s.view(saved))
+	view := s.view(saved)
+	s.d.Audit.SensitiveAction(r, id, "admin.notification_ai.update", "success", map[string]bool{"enabled": view.Enabled})
+	return apitoken.JSON(http.StatusOK, view)
 }
 
 func sizeStatus(err error) int {

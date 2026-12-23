@@ -97,7 +97,7 @@ func TestScan(t *testing.T) {
 		t.Errorf("送出 %v %v %q", s.sent.URL, s.sent.Header, s.body)
 	}
 	got := testdb.One[string](t, db, "SELECT role || ' ' || result || ' ' || metadata FROM data_operation_audit_log WHERE action = 'receipt_ocr' AND user_id = 'u1'")
-	if want := `user success {"warnings":[]}`; got != want {
+	if want := `user success {"provider":"http","status":"ok","source":"upload","fields":{"amount":true,"date":true,"merchant":true},"warnings":[]}`; got != want {
 		t.Errorf("稽核得到 %s，應為 %s", got, want)
 	}
 

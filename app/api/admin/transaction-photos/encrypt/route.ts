@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/apiHelpers';
-import { writeOperationAudit } from '@/lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '@/lib/auditHelpers';
 import { getRequestIpFromHeaders } from '@/lib/loginHelpers';
 import { encryptExistingPhotos } from '@/lib/transactionAttachments';
 import { withDatabaseRestoreLock } from '@/lib/databaseBackups';
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       );
     }
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: 'admin',
       action: 'encrypt_transaction_photos',
       result: 'success',
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '資料庫備份、還原或照片維護中，請稍後再試。' }, { status: 409 });
     }
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: 'admin',
       action: 'encrypt_transaction_photos',
       result: 'failed',

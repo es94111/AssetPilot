@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiHelpers';
-import { writeOperationAudit } from '@/lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '@/lib/auditHelpers';
 import { getRequestIpFromHeaders } from '@/lib/loginHelpers';
 import { exportUserBundle, restoreUserBundle, BundleBusyError, BundleError } from '@/lib/userDataBundle';
 
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     );
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: auth.isAdmin ? 'admin' : 'user',
       action: 'export_data_bundle',
       ipAddress: getRequestIpFromHeaders(request.headers),
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     const totalSkipped = Object.values(summary.perTable).reduce((a, t) => a + t.skipped, 0);
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: auth.isAdmin ? 'admin' : 'user',
       action: 'restore_data_bundle',
       ipAddress: ip,
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     }
     const isBundleError = e instanceof BundleError;
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: auth.isAdmin ? 'admin' : 'user',
       action: 'restore_data_bundle',
       ipAddress: ip,

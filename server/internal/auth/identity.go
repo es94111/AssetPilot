@@ -35,6 +35,14 @@ type Identity struct {
 	Ledger *LedgerAccess
 }
 
+// SharedLedgerID 是這次選到的共用帳本，個人帳本時是空字串。
+func (id Identity) SharedLedgerID() string {
+	if id.Ledger == nil || !id.Ledger.Shared {
+		return ""
+	}
+	return id.Ledger.ID
+}
+
 // LedgerAccess 是這次請求選到的帳本，以及操作者在帳本裡的角色。
 type LedgerAccess struct {
 	ID     string

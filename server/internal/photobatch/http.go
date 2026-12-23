@@ -78,7 +78,7 @@ func (h handlers) exclusive(r *http.Request, run func(context.Context) error) er
 func (h handlers) audit(r *http.Request, id auth.Identity, action, result string, metadata any) {
 	ip, agent := h.d.Audit.Client(r)
 	h.d.Audit.WriteOperation(r.Context(), audit.Entry{
-		UserID: id.OwnerID, Role: "admin", Action: action, IPAddress: ip, UserAgent: agent, Result: result, Admin: true, Metadata: metadata,
+		UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "admin", Action: action, IPAddress: ip, UserAgent: agent, Result: result, Admin: true, Metadata: metadata,
 	})
 }
 

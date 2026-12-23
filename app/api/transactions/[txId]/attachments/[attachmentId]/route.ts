@@ -2,7 +2,7 @@ import { withLedgerWriteAudit } from '../../../../../../lib/ledgerContext';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../../../lib/apiHelpers';
 import { queryOne, saveDB } from '../../../../../../lib/db';
-import { writeOperationAudit } from '../../../../../../lib/auditHelpers';
+import { auditActor, writeOperationAudit } from '../../../../../../lib/auditHelpers';
 import { getRequestIpFromHeaders } from '../../../../../../lib/loginHelpers';
 import { deleteTransactionAttachment } from '../../../../../../lib/transactionAttachments';
 
@@ -28,7 +28,7 @@ async function handleDELETE(request: NextRequest, { params }: RouteContext) {
   if (!deleted) return NextResponse.json({ error: 'NotFound' }, { status: 404 });
   saveDB();
   writeOperationAudit({
-    userId: auth.userId,
+    ...auditActor(auth),
     role: auth.isAdmin ? 'admin' : 'user',
     action: 'delete_transaction_photo',
     result: 'success',

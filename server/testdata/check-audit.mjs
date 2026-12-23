@@ -180,7 +180,10 @@ export async function auditCases(lib) {
       'x-forwarded-for': cycle(['203.0.113.7', '1.1.1.1, ::FFFF:203.0.113.8', '2001:DB8::1', 'é'], i),
       'user-agent': cycle(['Mozilla/5.0', '', 'é\u00ff', 'a'.repeat(450)], i >> 1), 'x-assetpilot-device-id': cycle(['', 'dev<1>', 'd'.repeat(80)], i),
     };
-    const auth = { userId: 'owner-' + i, isAdmin: i % 3 > 0, isSuperAdmin: i % 3 === 2 };
+    const auth = {
+      userId: 'owner-' + i, actorUserId: 'actor-' + i, isSharedLedger: i % 4 === 1, ledgerId: 'ledger "<' + i,
+      isAdmin: i % 3 > 0, isSuperAdmin: i % 3 === 2,
+    };
     const args = { action: 'sensitive-' + i, result: cycle([undefined, 'failed'], i), metadata: cycle(metadata, i) };
     record({ headers, auth, ...args }, () => audit.auditSensitiveAction({ headers: new Headers(headers) }, auth, args));
   }

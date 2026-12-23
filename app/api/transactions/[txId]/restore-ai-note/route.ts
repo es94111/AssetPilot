@@ -78,7 +78,7 @@ async function handlePOST(request: NextRequest, { params }: RouteContext) {
   );
   saveDB();
 
-  auditSensitiveAction(request, { userId: auth.userId }, {
+  auditSensitiveAction(request, { ...auth, isAdmin: false, isSuperAdmin: false }, {
     action: 'restore_ai_modified_note',
     metadata: { transaction_id: txId },
   });

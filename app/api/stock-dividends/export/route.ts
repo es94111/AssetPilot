@@ -4,6 +4,7 @@ import { requireAuth } from "../../../../lib/apiHelpers";
 import { queryAll, queryAllInKeysetPages } from "../../../../lib/db";
 import {
   buildCsv,
+  auditActor,
   writeOperationAudit,
   isValidIso8601Date,
 } from "../../../../lib/auditHelpers";
@@ -197,7 +198,7 @@ export async function GET(request) {
           exportRow,
         ),
         filenamePrefix: "stock-dividends",
-        audit: { userId: auth.userId, role: "user", action: "export_stock_dividends", ipAddress, userAgent, dateFrom, dateTo },
+        audit: { ...auditActor(auth), role: "user", action: "export_stock_dividends", ipAddress, userAgent, dateFrom, dateTo },
       });
     }
 
@@ -207,7 +208,7 @@ export async function GET(request) {
     const filename = `stock-dividends-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}.csv`;
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: "user",
       action: "export_stock_dividends",
       ipAddress,

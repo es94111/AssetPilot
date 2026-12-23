@@ -165,7 +165,7 @@ func (h handlers) importRows(action string, work func(context.Context, pgx.Tx, *
 			err = h.d.Store.InTx(ctx, run)
 		}
 
-		entry := audit.Entry{UserID: id.OwnerID, Role: "user", Action: action} // 管理員也記為 user，和 Node 相同
+		entry := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: action} // 管理員也記為 user，和 Node 相同
 		entry.IPAddress, entry.UserAgent = h.d.Audit.Client(r)
 		if err != nil {
 			stage := imports.PhaseValidating

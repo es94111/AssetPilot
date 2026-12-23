@@ -236,7 +236,7 @@ func (h handlers) deleteProfile(r *http.Request, id auth.Identity) (*httpapi.Res
 }
 
 func (h handlers) auditEntry(r *http.Request, id auth.Identity, action string) audit.Entry {
-	entry := audit.Entry{UserID: id.OwnerID, Role: "user", Action: action}
+	entry := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: action}
 	if id.IsAdmin {
 		entry.Role = "admin"
 	}

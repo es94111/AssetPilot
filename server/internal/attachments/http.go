@@ -83,7 +83,7 @@ func (h handlers) audit(r *http.Request, id auth.Identity, action, result string
 		role = "admin"
 	}
 	h.d.Audit.WriteOperation(r.Context(), audit.Entry{
-		UserID: id.OwnerID, Role: role, Action: action, Result: result, Metadata: metadata,
+		UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: role, Action: action, Result: result, Metadata: metadata,
 		// 這裡和 Node 一樣存標頭原文，不附上裝置識別碼。
 		IPAddress: h.d.ClientIP(r), UserAgent: httpapi.Header(r.Header, "User-Agent"),
 	})

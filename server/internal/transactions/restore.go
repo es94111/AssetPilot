@@ -59,7 +59,7 @@ func (h handlers) restoreCreated(r *http.Request, id auth.Identity) (*httpapi.Re
 
 // audit 記錄還原操作。Node 只傳使用者編號，所以管理員也記成一般使用者。
 func (h handlers) audit(r *http.Request, id auth.Identity, action string, metadata any) {
-	h.d.Audit.SensitiveAction(r, auth.Identity{OwnerID: id.OwnerID}, action, "success", metadata)
+	h.d.Audit.SensitiveAction(r, auth.Identity{ActorID: id.ActorID, Ledger: id.Ledger}, action, "success", metadata)
 }
 
 // previewNote 顯示 AI 修改備註之前的內容，讓使用者決定要不要還原。

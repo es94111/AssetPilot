@@ -4,6 +4,7 @@ import { requireAuth } from "../../../lib/apiHelpers";
 import { queryAll } from "../../../lib/db";
 import {
   buildCsv,
+  auditActor,
   writeOperationAudit,
 } from "../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../lib/loginHelpers";
@@ -400,7 +401,7 @@ export async function GET(request: Request) {
         rows: xlsxRows,
         filenamePrefix,
         audit: {
-          userId: auth.userId,
+          ...auditActor(auth),
           role: "user",
           action: "export_stock_performance",
           ipAddress,
@@ -426,7 +427,7 @@ export async function GET(request: Request) {
     const filename = `${filenamePrefix}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}.csv`;
 
     writeOperationAudit({
-      userId: auth.userId,
+      ...auditActor(auth),
       role: "user",
       action: "export_stock_performance",
       ipAddress,

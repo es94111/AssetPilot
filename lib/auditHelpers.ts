@@ -43,10 +43,21 @@ const AUDIT_METADATA_ALLOWED_KEYS = new Set([
   'recovery_code_count', 'removed_passkey_count', 'revoked_session_count', 'revoked_api_token_count', 'revoked_ai_connection_count',
   // Keyring rotation scheduler audit metadata (identifiers and sanitized error codes only).
   'purpose', 'rotation_id', 'error_code',
+  // 收據與通知辨識：供應商、狀態、辨識出哪些欄位，不含影像與金額。
+  'provider', 'status', 'source', 'fields', 'enabled',
+  // 完整備份的設定與執行編號。
+  'intervalHours', 'retentionDays', 'minimumSnapshots', 'runId',
 ]);
+
+/** 稽核要記的人與帳本。在共用帳本 auth.userId 是帳本的資料擁有者，不是真正操作的人。 */
+export function auditActor(auth: { actorUserId: string; isSharedLedger?: boolean; ledgerId?: string }) {
+  return { userId: auth.actorUserId, ledgerId: auth.isSharedLedger ? auth.ledgerId : undefined };
+}
 
 export interface WriteAuditArgs {
   userId?: string;
+  /** 共用帳本的編號，會寫進 metadata 的 ledger_id。 */
+  ledgerId?: string;
   role?: string;
   action: string;
   ipAddress?: string;
@@ -56,7 +67,7 @@ export interface WriteAuditArgs {
   metadata?: Record<string, unknown>;
 }
 
-export function writeOperationAudit({ userId, role, action, ipAddress, userAgent, result, isAdminOperation, metadata }: WriteAuditArgs): void {
+export function writeOperationAudit({ userId, ledgerId, role, action, ipAddress, userAgent, result, isAdminOperation, metadata }: WriteAuditArgs): void {
   try {
     const id = uid();
     const timestamp = new Date().toISOString();
@@ -66,6 +77,7 @@ export function writeOperationAudit({ userId, role, action, ipAddress, userAgent
         if (AUDIT_METADATA_ALLOWED_KEYS.has(k)) safeMetadata[k] = metadata[k];
       });
     }
+    if (ledgerId) safeMetadata.ledger_id = ledgerId;
     const ua = (userAgent || '').slice(0, 500);
     getDB().run(
       'INSERT INTO data_operation_audit_log (id, user_id, role, action, ip_address, user_agent, timestamp, result, is_admin_operation, metadata) VALUES (?,?,?,?,?,?,?,?,?,?)',
@@ -85,13 +97,14 @@ export function writeOperationAudit({ userId, role, action, ipAddress, userAgent
  */
 export function auditSensitiveAction(
   request: { headers?: unknown } | null | undefined,
-  auth: { userId?: string; isAdmin?: boolean; isSuperAdmin?: boolean } | null | undefined,
+  auth: { userId?: string; actorUserId?: string; isSharedLedger?: boolean; ledgerId?: string; isAdmin?: boolean; isSuperAdmin?: boolean } | null | undefined,
   args: { action: string; result?: string; metadata?: Record<string, unknown> }
 ): void {
   const headers = (request?.headers || {}) as Parameters<typeof getRequestIpFromHeaders>[0];
   const role = auth?.isSuperAdmin ? 'super_admin' : (auth?.isAdmin ? 'admin' : 'user');
   writeOperationAudit({
-    userId: auth?.userId || '',
+    userId: auth?.actorUserId || auth?.userId || '',
+    ledgerId: auth?.isSharedLedger ? auth.ledgerId : undefined,
     role,
     action: args.action,
     ipAddress: getRequestIpFromHeaders(headers),

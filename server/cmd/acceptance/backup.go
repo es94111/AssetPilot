@@ -128,11 +128,11 @@ func (st *station) leftovers() string {
 // watchCommands 收集備份期間出現過的命令列，確認沒有任何密碼或金鑰。
 func (st *station) watchCommands(until func() bool) []string {
 	seen := map[string]bool{}
-	id := regexp.MustCompile(`^\s*\d+\s+`)
+	id := regexp.MustCompile(`^\d+\s+`)
 	st.l.eventually(3*time.Minute, "備份結束", func() bool {
 		for line := range strings.Lines(st.processes()) {
-			if line = id.ReplaceAllString(strings.TrimSpace(line), ""); line != "" {
-				seen[line] = true
+			if line = strings.TrimSpace(line); id.MatchString(line) { // 略過標題
+				seen[id.ReplaceAllString(line, "")] = true
 			}
 		}
 		return until()
@@ -183,6 +183,10 @@ func checkBackup(l *lab, image, major string) {
 		restored.checkPhoto(path, want)
 	}
 	restored.addTransaction("還原後新增的交易")
+	// 匯出資料庫時這次備份還在執行，還原後會接續它，找到已經核對過的快照就直接記為成功。
+	again := restored.finished(id, time.Minute)
+	l.check(again.Status == "success" && again.SnapshotID == list[0].ID, "還原的環境接續原本的備份後得到 %+v", again)
+	restored.settled()
 	restored.backup()
 	st.s3.checkRepository(2)
 	l.say("還原的環境可以用原本的登入與 Passkey 開啟 %d 張照片（本機與 S3），並完成一次新的備份", len(st.photos))

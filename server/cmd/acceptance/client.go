@@ -32,6 +32,8 @@ type app struct {
 	*container
 	db     *database
 	cookie string
+	header http.Header // 每個請求都附上的標頭
+	base   string      // 請求送到哪裡，空字串代表容器的 3000 埠
 }
 
 // startApp 啟動映像。extra 是額外的 docker run 參數。
@@ -46,9 +48,16 @@ func (l *lab) startApp(name, image string, db *database, extra ...string) *app {
 }
 
 func (a *app) request(method, path, contentType string, body io.Reader) (*http.Request, error) {
-	r, err := http.NewRequestWithContext(a.l.ctx, method, "http://"+a.ip+":3000"+path, body)
+	base := a.base
+	if base == "" {
+		base = "http://" + a.ip + ":3000"
+	}
+	r, err := http.NewRequestWithContext(a.l.ctx, method, base+path, body)
 	if err != nil {
 		return nil, err
+	}
+	for name, values := range a.header {
+		r.Header[name] = values
 	}
 	r.Host = "localhost:3000"
 	r.Header.Set("Origin", origin)

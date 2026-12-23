@@ -22,7 +22,7 @@ var (
 	}
 	library = regexp.MustCompile(`^/usr/(local/)?lib/(.+/)?[^/]+\.so(\.[0-9.]+)?$`)
 	// 基底留下的一小段設定程式，沒有 shell 不會執行。
-	inert = regexp.MustCompile(`^/etc/apk/commit_hooks\.d/`)
+	inert = regexp.MustCompile(`^/etc/(apk/commit_hooks|profile)\.d/`)
 	// 原始碼、套件資訊與設定檔。
 	source = regexp.MustCompile(`(^|/)(node_modules|package(-lock)?\.json|go\.(mod|sum)|\.git|\.npmrc|\.env[^/]*)(/|$)|\.(go|tsx?|jsx|mjs|cjs|map|sh)$`)
 	owned  = map[string]string{"/app/data": "1001:1001", "/app/data/SSL": "1001:1001", "/app/data/SSL/Origin Certificates": "1001:1001", "/app/uploads": "1001:1001"}
@@ -103,7 +103,7 @@ func (l *lab) readImage() (version string) {
 				unexpected = append(unexpected, name)
 			}
 		}
-		if source.MatchString(name) {
+		if source.MatchString(name) && !inert.MatchString(name) {
 			unexpected = append(unexpected, name)
 		}
 	}

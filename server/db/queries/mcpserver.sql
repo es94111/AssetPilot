@@ -36,8 +36,9 @@ SELECT t.id, t.type, t.amount, COALESCE(NULLIF(t.currency, ''), 'TWD')::text AS 
 SELECT is_fx_fee FROM transactions WHERE id = @id AND user_id = @user_id;
 
 -- name: MCPUpdateNote :exec
--- 舊備註在同一個敘述裡保存，不先讀出來再寫回去。
-UPDATE transactions SET note = @note::text, pre_ai_note = COALESCE(note, ''), note_ai_modified = 1, updated_at = @now_ms::bigint
+-- 舊備註在同一個敘述裡保存，不先讀出來再寫回去。版本只增不減，理由見 httpapi.NextVersion。
+UPDATE transactions SET note = @note::text, pre_ai_note = COALESCE(note, ''), note_ai_modified = 1,
+       updated_at = GREATEST(@now_ms::bigint, COALESCE(updated_at, 0) + 1)
  WHERE id = @id AND user_id = @user_id;
 
 -- name: MCPAccounts :many

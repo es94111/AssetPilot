@@ -905,7 +905,8 @@ func (q *Queries) MCPTransactions(ctx context.Context, arg MCPTransactionsParams
 }
 
 const mCPUpdateNote = `-- name: MCPUpdateNote :exec
-UPDATE transactions SET note = $1::text, pre_ai_note = COALESCE(note, ''), note_ai_modified = 1, updated_at = $2::bigint
+UPDATE transactions SET note = $1::text, pre_ai_note = COALESCE(note, ''), note_ai_modified = 1,
+       updated_at = GREATEST($2::bigint, COALESCE(updated_at, 0) + 1)
  WHERE id = $3 AND user_id = $4
 `
 
@@ -916,7 +917,7 @@ type MCPUpdateNoteParams struct {
 	UserID string
 }
 
-// 舊備註在同一個敘述裡保存，不先讀出來再寫回去。
+// 舊備註在同一個敘述裡保存，不先讀出來再寫回去。版本只增不減，理由見 httpapi.NextVersion。
 func (q *Queries) MCPUpdateNote(ctx context.Context, arg MCPUpdateNoteParams) error {
 	_, err := q.db.Exec(ctx, mCPUpdateNote,
 		arg.Note,

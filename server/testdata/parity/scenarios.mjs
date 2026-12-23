@@ -194,7 +194,8 @@ await transactions(group, read, write);
 const recSteps = [];
 {
   const headers = { Cookie: sessions.owner, Origin: '{{base}}' };
-  const day = (n) => new Date(Date.now() + 8 * 3600000 - n * 86400000).toISOString().slice(0, 10);
+  // 前面的步驟已經把使用者的時區改成東京。用台北的日期，每晚 11 點到 12 點之間會差一天。
+  const day = (n) => new Date(Date.now() + 9 * 3600000 - n * 86400000).toISOString().slice(0, 10);
   let n = 0;
   const send = (operation, method, path, body, more = {}) => recSteps.push({
     name: operation + '/post-' + ++n, method, path, headers, ...(body ? { body } : {}), expectStatus: 200, ...more });

@@ -19,6 +19,7 @@ test.describe('accessibility — public pages', () => {
       await forceTheme(page, theme);
       await page.goto('/login');
       await expect(page.getByRole('heading', { name: 'AssetPilot', exact: true })).toBeVisible();
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       await assertNoSeriousA11yViolations(page, testInfo, `login-${theme}`);
     });
   }
@@ -43,6 +44,7 @@ test.describe('accessibility — authenticated pages', () => {
         // 等待頁面主要內容（標題）渲染完成，避免掃到載入骨架畫面。
         // AppLayout 可能補一個與可見標題文字相同的 sr-only <h1>，取第一個即可。
         await expect(authedPage.getByRole('heading', { name: heading }).first()).toBeVisible();
+        await expect(authedPage.locator('#main-content [aria-busy="true"]')).toHaveCount(0);
         await assertNoSeriousA11yViolations(authedPage, testInfo, `${label}-${theme}`);
       });
     }

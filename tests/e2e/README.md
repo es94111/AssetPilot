@@ -15,6 +15,8 @@
 | `reports.test.ts` | 統計報表本期合計、幣別與 CSV、分類明細、熱力圖鍵盤開啟零元交易及觸控預覽，核對排除統計交易 |
 | `export.test.ts` | 交易記錄 CSV 匯出 |
 | `accessibility.test.ts` | 以 [axe-core](https://github.com/dequelabs/axe-core) 掃描主要頁面（含淺色／深色主題），`critical`/`serious` 違規視為失敗 |
+| `pages-from-api.test.ts` | 由瀏覽器取資料的頁面：載入中、成功、API 失敗後重試、登入過期、沒有權限，以及切換帳本後不留下前一個帳本的內容 |
+| `session-switch.test.ts` | 登出與換人登入：離線記帳不會送到別人的帳號，按上一頁看不到前一位的資料 |
 | `visual.test.ts` | 登入頁與儀表板 hero 區塊的截圖比對（淺色／深色主題） |
 
 ## 不依賴正式環境憑證

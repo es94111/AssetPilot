@@ -16,20 +16,23 @@ test.describe('login', () => {
   });
 
   test('login page renders available sign-in methods at request time', async ({ page, testUser }) => {
-    const response = await page.goto('/login');
-    // Docker supplies the Google and Turnstile settings after the build.
-    expect(response?.headers()['cache-control']).toContain('no-store');
+    // Docker supplies the Google and Turnstile settings after the build, so the page
+    // asks the running server on every visit instead of baking them into the HTML.
+    const config = page.waitForResponse(response => new URL(response.url()).pathname === '/api/config');
+    await page.goto('/login');
+    expect((await config).status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'AssetPilot' })).toBeVisible();
     await expect(page.getByText('歡迎回來，請登入您的帳號')).toBeVisible();
     // Passkey 登入在未設定 Google 的測試環境下必定渲染。
     await expect(page.getByRole('button', { name: '使用 Passkey 登入' })).toBeVisible();
   });
 
-  test('a fresh visit can open login and start Passkey without requesting public configuration', async ({ page, testUser }) => {
-    const configRequests: string[] = [];
-    page.on('request', request => {
-      if (new URL(request.url()).pathname === '/api/config') configRequests.push(request.url());
-    });
+  test('Passkey still works when the login settings cannot be loaded', async ({ page, testUser }) => {
+    let configAvailable = false;
+    await page.route('**/api/config', route => configAvailable
+      ? route.fulfill({ json: { googleClientId: 'e2e-client', googleCodeFlow: true, turnstileSiteKey: null } })
+      : route.fulfill({ status: 503, json: {} }));
+    await page.route('https://accounts.google.com/**', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
     const challengeError = '測試用的 Passkey 驗證回應';
     await page.route('**/api/auth/passkey/challenge', route => route.fulfill({
       status: 503,
@@ -39,10 +42,16 @@ test.describe('login', () => {
     await page.goto('/');
     await page.getByRole('link', { name: '開始使用', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
+    const failure = page.getByRole('alert').filter({ hasText: '無法載入登入設定' });
+    await expect(failure).toBeVisible();
     await page.getByRole('button', { name: '使用 Passkey 登入' }).click();
     await expect(page.getByRole('alert').filter({ hasText: challengeError })).toBeVisible();
-    expect(configRequests).toHaveLength(0);
     await expect(page.locator('.splash-overlay')).toHaveCount(0);
+
+    configAvailable = true;
+    await failure.getByRole('button', { name: '重試' }).click();
+    await expect(failure).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Google/ })).toBeVisible();
   });
 });
 

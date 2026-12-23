@@ -199,11 +199,17 @@ COMMIT;`);
       });
 
       await t.test("Google Web and App return URLs derive from APP_URL and still require OAuth state", async () => {
+        // 來源要和 APP_URL 相同，見 isSignInOriginAllowed。
+        const fromSite = (body: unknown) => {
+          const sent = request("/api/auth/google", "POST", body);
+          sent.headers.set("origin", "https://app.example.test");
+          return sent;
+        };
         for (const redirect of ["https://app.example.test/", "https://app.example.test/app/google-callback"]) {
-          const response = await googleRoute.POST(request("/api/auth/google", "POST", { redirect_uri: redirect, code: "unused" }));
+          const response = await googleRoute.POST(fromSite({ redirect_uri: redirect, code: "unused" }));
           assert.equal((await response.json()).error, "state_mismatch");
         }
-        const response = await googleRoute.POST(request("/api/auth/google", "POST", { redirect_uri: "https://other.example.test/", code: "unused" }));
+        const response = await googleRoute.POST(fromSite({ redirect_uri: "https://other.example.test/", code: "unused" }));
         assert.equal((await response.json()).error, "invalid_redirect_uri");
       });
     } finally {

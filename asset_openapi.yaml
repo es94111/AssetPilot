@@ -3250,6 +3250,9 @@ paths:
               schema:
                 type: object
                 required: [success]
+                anyOf:
+                  - required: [id]
+                  - required: [reauthenticated]
                 properties:
                   success: { type: boolean }
                   id: { type: string, description: 新的 Passkey，只驗證身分時沒有 }
@@ -3313,7 +3316,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [error]
+                required: [error, reauthRequired]
                 properties:
                   error: { type: string }
                   reauthRequired: { type: boolean, const: true }

@@ -32,8 +32,7 @@ func TestResponseSchemas(t *testing.T) {
 					continue
 				}
 				// Token revocation returns 200 with an empty body, including for unknown tokens.
-				// 只有通知的 MCP 請求回 202，沒有內容。
-				if status == "204" || (op.OperationId == "createOauthRevoke" && status == "200") || (op.OperationId == "createMcp" && status == "202") {
+				if status == "204" || (op.OperationId == "createOauthRevoke" && status == "200") {
 					if orderedmap.Len(response.Content) != 0 {
 						t.Errorf("%s %s should have no body", op.OperationId, status)
 					}
@@ -63,13 +62,6 @@ func TestResponseSchemas(t *testing.T) {
 							key = "code"
 						}
 						field := schema.Properties.GetOrZero(key).Schema()
-						// MCP 傳輸層的錯誤照 JSON-RPC 的格式，error 是含 code 與 message 的物件。
-						if op.OperationId == "createMcp" && schema.Properties.GetOrZero("jsonrpc") != nil {
-							if field == nil || !slices.Contains(schema.Required, key) || !slices.Equal(field.Required, []string{"code", "message"}) {
-								t.Errorf("%s %s must require a JSON-RPC error", op.OperationId, status)
-							}
-							continue
-						}
 						if !slices.Contains(schema.Required, key) || field == nil || !slices.Equal(field.Type, []string{"string"}) {
 							t.Errorf("%s %s must require a string %s", op.OperationId, status, key)
 						}

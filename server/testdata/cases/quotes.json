@@ -1,0 +1,34 @@
+{
+  "fx-inverse": {
+    "count": 3000,
+    "sha256": "4a2aad6e20e5f8510e69a6cd3ceb10540c5a5d5503c5a5dc4a47252d031bb9df"
+  },
+  "quotes-daily": {
+    "count": 3000,
+    "sha256": "ed261afa4d06f234ff5dd34e91383c333ac00d7ed65965d3d8287f13ec4fc7c1"
+  },
+  "quotes-history": {
+    "count": 3000,
+    "sha256": "06aaa5702a77e7904b3e7d6b2e61aa2e2448c9e7e9fdea8dfc7b6d54ae5d4027"
+  },
+  "quotes-realtime": {
+    "count": 2500,
+    "sha256": "e5cc8af17d031f68df04999a7b8e99ebdc18238bb958fa36c1674e6f4b45cdd3"
+  },
+  "quotes-type": {
+    "count": 3000,
+    "sha256": "dbb089106696eb02cf4fe166ebd0167cd163d2a2a42785446a8f60c6c7331c70"
+  },
+  "quotes-yahoo-chart": {
+    "count": 3000,
+    "sha256": "2eb99e75e7c685b715ce9aad78c71807244669100300df67108fecaaaab839f0"
+  },
+  "quotes-yahoo-search": {
+    "count": 2500,
+    "sha256": "001d87f395186de3f71ef5a4122ddfc368112dd881733d6e03beb0f2d3ec35e1"
+  },
+  "upstream-errors": {
+    "count": 2000,
+    "sha256": "3153a1576b60c9fd89a9df8311f3600ab1aad3b8b82da391158141a60fecf0c1"
+  }
+}

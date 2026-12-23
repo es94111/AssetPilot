@@ -9,23 +9,64 @@ package quotes
 
 import (
 	"context"
-	"errors"
+	"fmt"
+	"regexp"
+	"sync"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/upstream"
 )
 
-var errTodo = errors.New("尚未完成")
+const (
+	realtimeTTL = 10 * time.Second
+	stockDayTTL = 5 * time.Minute
+	usQuoteTTL  = time.Minute
+	dividendTTL = 30 * time.Minute
+	historyTTL  = 6 * time.Hour
+
+	maxQuotes = 5000 // 每一種報價快取的筆數上限，Node 沒有上限
+	maxMonths = 5000 // 每筆是一檔股票一個月的股價，約 1.5 KB
+)
 
 // Service 保存報價快取。整個程式共用一份，用 From 取得。
-type Service struct{ d *core.Deps }
+type Service struct {
+	d *core.Deps
+
+	realtime  *upstream.Cache[*Quote]
+	stockDay  *upstream.Cache[*Quote] // 鍵值以 twse: 或 tpex: 開頭
+	usQuotes  *upstream.Cache[USQuote]
+	dividends *upstream.Cache[[]Dividend]
+	months    *upstream.Cache[[]Candle]
+
+	listCalls upstream.Once[[]Listing]
+
+	historySlots chan struct{} // 歷史股價同時最多 4 個連線
+
+	mu         sync.Mutex // 保護下面兩份清單
+	all, tpex  []Listing  // 過期後仍保留，抓取失敗時沿用
+	allAt      time.Time
+	tpexListAt time.Time
+}
 
 // From 取得共用的報價服務。
-func From(d *core.Deps) *Service {
-	return core.Shared(d, func(d *core.Deps) *Service { return &Service{d: d} })
+func From(d *core.Deps) *Service { return core.Shared(d, newService) }
+
+func newService(d *core.Deps) *Service {
+	return &Service{
+		d:            d,
+		realtime:     upstream.NewCache[*Quote](realtimeTTL, maxQuotes, d.Now),
+		stockDay:     upstream.NewCache[*Quote](stockDayTTL, maxQuotes, d.Now),
+		usQuotes:     upstream.NewCache[USQuote](usQuoteTTL, maxQuotes, d.Now),
+		dividends:    upstream.NewCache[[]Dividend](dividendTTL, maxQuotes, d.Now),
+		months:       upstream.NewCache[[]Candle](historyTTL, maxMonths, d.Now),
+		historySlots: make(chan struct{}, historyConnections),
+	}
 }
 
 // Quote 對應 StockInfo。查不到時各函式回傳 nil，所以沒有 found 欄位。
-// 查到了但沒有成交價時 Price 是 0，呼叫端要自己檢查 Price > 0。
+// 查到了但沒有成交價時 Price 是 0，呼叫端要自己檢查 Price > 0。內容共用快取，不要修改。
 type Quote struct {
 	Symbol   string
 	Name     string
@@ -38,57 +79,31 @@ type Quote struct {
 	Source   string // priceSource：realtime、t+1 或 close
 	Date     string // dataDate，YYYY/MM/DD
 	Time     string // dataTime，HH:MM
+
+	name, realtime any   // 給 JSON 用的原始值，欄位不存在時是 missing
+	timestamp      int64 // 只有即時報價有
 }
 
-// TWSEStockDay 對應 fetchTwseStockDay：上市股票在 ymd（YYYYMMDD）的收盤價，
-// 當天沒有資料時是該月最後一個交易日。查不到或連線失敗都回傳 nil。
-func (s *Service) TWSEStockDay(ctx context.Context, symbol, ymd string) *Quote { return nil }
-
-// TPExStockDay 對應 fetchTpexStockDay：上櫃股票在 ymd 那個月最後一個交易日的收盤價。
-// 查不到或連線失敗都回傳 nil。
-func (s *Service) TPExStockDay(ctx context.Context, symbol, ymd string) *Quote { return nil }
-
-// ClosePoint 對應 UsClosePoint。Date 是交易所當地的 YYYY-MM-DD。
-type ClosePoint struct {
-	Date  string  `json:"date"`
-	Close float64 `json:"close"`
+// JSON 對應 NextResponse.json(info)，用於直接回傳整筆報價的 API。
+func (q *Quote) JSON() map[string]any {
+	out := map[string]any{
+		"found": true, "symbol": q.Symbol, "closingPrice": q.Price, "priceType": q.Type,
+		"priceSource": q.Source, "dataDate": q.Date, "dataTime": q.Time,
+	}
+	if q.timestamp != 0 {
+		out["timestamp"] = q.timestamp
+	} else {
+		out["openingPrice"], out["highestPrice"], out["lowestPrice"] = q.Open, q.High, q.Low
+	}
+	put(out, "name", q.name)
+	put(out, "isRealtime", q.realtime)
+	return out
 }
 
-// USCloseOnDate 對應 fetchUsStockCloseOnDate，date 是 YYYY-MM-DD，沒有收盤價時是 0。
-func (s *Service) USCloseOnDate(ctx context.Context, symbol, date string) (float64, error) {
-	return 0, errTodo
-}
-
-// USCloseRange 對應 fetchUsStockCloseRange，依日期排序，包含頭尾兩天。
-func (s *Service) USCloseRange(ctx context.Context, symbol, from, to string) ([]ClosePoint, error) {
-	return nil, errTodo
-}
-
-// Dividend 對應 UsDividendEvent。
-type Dividend struct {
-	Date           string  `json:"date"`
-	AmountPerShare float64 `json:"amountPerShare"`
-}
-
-// USDividends 對應 fetchUsDividends，依日期排序。結果共用快取，不要修改。
-func (s *Service) USDividends(ctx context.Context, symbol, from, to string) ([]Dividend, error) {
-	return nil, errTodo
-}
-
-// Candle 對應 StockHistoryCandle。
-type Candle struct {
-	Date   string  `json:"date"`
-	Open   float64 `json:"open"`
-	High   float64 `json:"high"`
-	Low    float64 `json:"low"`
-	Close  float64 `json:"close"`
-	Volume float64 `json:"volume"`
-}
-
-// History 對應 fetchStockHistory：台股從 from 到 to（YYYY-MM-DD，包含頭尾）的每日股價，依日期排序。
-// 部分月份失敗時回傳其他月份，全部失敗才回傳錯誤。
-func (s *Service) History(ctx context.Context, symbol, from, to string) ([]Candle, error) {
-	return nil, errTodo
+func put(out map[string]any, key string, value any) {
+	if value != (missing{}) {
+		out[key] = value
+	}
 }
 
 // DefaultLimit 是 FetchAll 平常使用的同時查詢數。
@@ -102,14 +117,46 @@ type Result[T, R any] struct {
 }
 
 // FetchAll 對應 lib/twseFetchNext.ts 的 fetchAllWithLimit：每批最多 limit 個同時執行，
-// 結果依 items 的順序排列，個別失敗不影響其他項目。
+// 結果依 items 的順序排列，個別失敗（包括 panic）不影響其他項目。
+// ctx 取消後不再開始新的一批，剩下的項目都是 ctx 的錯誤。
 func FetchAll[T, R any](ctx context.Context, items []T, limit int, fetch func(context.Context, T) (R, error)) []Result[T, R] {
 	out := make([]Result[T, R], len(items))
-	for i, item := range items {
-		out[i] = Result[T, R]{Item: item, Err: errTodo}
+	limit = max(1, limit)
+	for start := 0; start < len(items); start += limit {
+		var wg sync.WaitGroup
+		for i := start; i < min(start+limit, len(items)); i++ {
+			out[i].Item = items[i]
+			if out[i].Err = ctx.Err(); out[i].Err != nil {
+				continue
+			}
+			wg.Go(func() {
+				defer func() {
+					if p := recover(); p != nil {
+						out[i].Err = fmt.Errorf("查詢異常中止: %v", p)
+					}
+				}()
+				out[i].Value, out[i].Err = fetch(ctx, items[i])
+			})
+		}
+		wg.Wait()
 	}
 	return out
 }
 
+var (
+	etfSymbol     = regexp.MustCompile(`^00\d{2,4}[A-Z]?$`)
+	warrantSymbol = regexp.MustCompile(`^[A-Z0-9]{7,8}$`)
+)
+
 // InferStockType 對應 lib/twseFetchNext.ts 的 inferStockType，回傳 etf、warrant 或 stock。
-func InferStockType(symbol string) string { return "stock" }
+// lib/twseFetch.ts 有同名但規則不同的函式，沒有程式使用，不移植。
+func InferStockType(symbol string) string {
+	symbol = textx.Trim(symbol)
+	switch {
+	case etfSymbol.MatchString(symbol):
+		return "etf"
+	case warrantSymbol.MatchString(symbol):
+		return "warrant"
+	}
+	return "stock"
+}

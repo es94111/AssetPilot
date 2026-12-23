@@ -64,6 +64,7 @@ func serveProviders() error {
 // providers 啟動替身，回傳應用程式要加的參數，以及簽發 Apple 身分令牌的函式。
 func (l *lab) providers() (args []string, apple func(nonce, subject, email string) string) {
 	certs := l.tempDir()
+	// nosemgrep: go.lang.security.audit.crypto.use_of_weak_rsa_key.use-of-weak-rsa-key -- 只在測試時冒充登入服務，每次重新產生，用完就丟
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	l.must(err, "產生 Apple 的測試金鑰")
 	encode := base64.RawURLEncoding.EncodeToString

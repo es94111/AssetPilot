@@ -2,6 +2,8 @@ package imports
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
@@ -40,6 +42,9 @@ type transfers struct{ outs, ins []*half }
 
 // pair 先連結帳戶與備註都對得上的，再來是帳戶完全對得上的，最後依先後連結沒有寫清楚帳戶的。
 func (g transfers) pair() {
+	if len(g.outs) == 0 || len(g.ins) == 0 {
+		return
+	}
 	for _, note := range []func(*half) string{func(h *half) string { return h.note }, func(*half) string { return "" }} {
 		exact := map[[3]string][]*half{}
 		for _, i := range g.ins {
@@ -128,15 +133,15 @@ func (l *linker) transfers() ([]importWarning, error) {
 		line[h] = l.rows[i].idx + 2
 		g.add(h)
 	}
-	var dates []string
+	dates := map[string]bool{}
 	for _, g := range order {
 		g.pair()
 		if rest := g.rest(); len(rest) > 0 {
-			dates = append(dates, rest[0].date)
+			dates[rest[0].date] = true
 		}
 	}
 	if len(dates) > 0 {
-		old, err := l.load(dates)
+		old, err := l.load(slices.Collect(maps.Keys(dates)))
 		if err != nil {
 			return nil, err
 		}

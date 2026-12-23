@@ -30,6 +30,7 @@ const routeOf = (...parts: string[]) => JSON.stringify(parts);
 
 /** 同一天、同金額的轉帳。先連結帳戶與備註都對得上的，再來是帳戶完全對得上的，最後依先後連結沒有寫清楚帳戶的。 */
 function pair(outs: Half[], ins: Half[]): void {
+  if (outs.length === 0 || ins.length === 0) return;
   for (const noteOf of [(h: Half) => h.note, () => ""]) {
     const exact = new Map<string, Half[]>();
     for (const i of ins) {
@@ -73,12 +74,12 @@ export function linkTransfers(halves: Half[], load: (dates: string[]) => Half[])
     if (list) list.push(h);
     else groups.set(keyOf(h), [h]);
   }
-  const dates: string[] = [];
+  const dates = new Set<string>();
   for (const list of groups.values()) {
     pair(list.filter(isOut), list.filter((h) => !isOut(h)));
-    if (list.some(isFree)) dates.push(list[0].date);
+    if (list.some(isFree)) dates.add(list[0].date);
   }
-  const known = dates.length > 0 ? load(dates) : [];
+  const known = dates.size > 0 ? load([...dates]) : [];
   const waiting = new Map<string, Half[]>();
   for (const h of known) {
     if (!groups.has(keyOf(h))) continue;

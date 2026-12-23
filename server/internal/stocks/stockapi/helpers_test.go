@@ -10,14 +10,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// site 是登記了這個套件的伺服器，股價由 transport 回答。
+// site 是登記了這個套件的伺服器，股價由 transport 回答。自動工作已經交給 Go，但要自己掛上 Hooks。
 type site struct {
 	*testapi.API
 	d    *core.Deps
@@ -29,7 +32,11 @@ func newSite(t testing.TB, s *store.Store, transport http.RoundTripper) *site {
 	t.Helper()
 	out := &site{s: s}
 	out.API = testapi.New(t, s, func(rt *httpapi.Router, d *core.Deps) {
-		d.HTTP = &http.Client{Transport: transport}
+		d.HTTP, d.Tasks = &http.Client{Transport: transport}, tasks.New(d.Log)
+		t.Cleanup(d.Tasks.Wait)
+		env := config.FromMap(map[string]string{"ASSETPILOT_GO_JOBS": "stock-recurring"})
+		d.Ledger = ledger.New(ledger.Options{Store: s, Env: env, Now: d.Now, Log: d.Log, Tasks: d.Tasks, Hooks: &d.Access.Hooks})
+		d.Access.Ledgers = d.Ledger
 		out.d = d
 		Register(rt, d)
 		out.jobs = Recurring(d)

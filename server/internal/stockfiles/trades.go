@@ -226,7 +226,8 @@ func (t *tradeImport) add(idx int, row any) error {
 	}
 	note := cell(row, "note", "備註")
 	v.note = text(note)
-	if _, isText := note.(string); isText && v.kind == "buy" && stocks.IsProtectedTransaction(v.note) {
+	// 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。配股的單價是 0，前面已經拒絕。
+	if _, isText := note.(string); isText && v.kind == "buy" && stocks.IsDripTransaction(v.note) {
 		t.reject(idx, "股利合成買進請透過股利 CSV 匯入，以保留與股利紀錄的連結")
 		return nil
 	}
@@ -316,7 +317,7 @@ func (t *tradeImport) checkDayTrade(idx int, v tradeRow, stock *dbq.StockFilesSt
 	}
 	ok, err := stocks.HasValidDayTradeCoverage(t.ctx, t.tx, t.ownerID, []stocks.TradeChange{{
 		ID: "csv-row-" + strconv.Itoa(idx), StockID: stock.ID, Date: v.date, Type: v.kind, Shares: v.shares, Price: v.price,
-		AccountID: v.accountID, DayTrade: dayTrade, Note: v.note,
+		AccountID: v.accountID, DayTrade: dayTrade,
 	}}, nil)
 	if err != nil || !ok {
 		return "此賣出會使同日現股當沖賣出超出現款買進股數", err

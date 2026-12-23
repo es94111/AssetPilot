@@ -211,12 +211,12 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 		for k := range r.IntN(3) {
 			c := TradeChange{ // 同一次變更不會有重複的識別碼
 				ID: pick(r, fmt.Sprintf("new%d", k), fmt.Sprintf("t%04d", 1+(r.IntN(trades/2)*2+k)%trades)), StockID: stock, Date: pick(r, date, tradeDays[2]), Type: pick(r, "buy", "sell"), Shares: quantity(r, isUS(i)),
-				Price: pick(r, 0.0, 10), AccountID: account, DayTrade: r.IntN(2) == 0, Note: pick(r, tradeNotes...), LinkedDividendID: pick(r, "", "", "d1"),
+				Price: pick(r, 0.0, 10), AccountID: account, DayTrade: r.IntN(2) == 0, LinkedDividendID: pick(r, "", "", "d1"),
 			}
 			changes = append(changes, c)
 			sent = append(sent, map[string]any{
 				"id": c.ID, "stockId": c.StockID, "date": c.Date, "type": c.Type, "shares": c.Shares, "price": c.Price,
-				"accountId": c.AccountID, "dayTrade": c.DayTrade, "note": c.Note, "linkedDividendId": c.LinkedDividendID,
+				"accountId": c.AccountID, "dayTrade": c.DayTrade, "linkedDividendId": c.LinkedDividendID,
 			})
 		}
 		deleted := someIDs()

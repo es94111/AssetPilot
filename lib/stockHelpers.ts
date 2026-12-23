@@ -200,19 +200,14 @@ export function hasQualifyingDayTradePurchase(
 ): boolean {
   if (!accountId) return false;
   const rows = queryAll(
-    "SELECT id, type, shares, day_trade, price, note, linked_dividend_id FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND date = ? AND account_id = ?",
+    "SELECT id, type, shares, day_trade, price, linked_dividend_id FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND date = ? AND account_id = ?",
     [userId, stockId, date, accountId],
   );
   let purchased = new Decimal(0);
   let alreadySold = new Decimal(0);
   for (const row of rows) {
     const quantity = new Decimal(String(row.shares || 0));
-    if (
-      row.type === "buy" &&
-      new Decimal(String(row.price || 0)).gt(0) &&
-      !row.linked_dividend_id &&
-      !isProtectedSyntheticTransaction(row.note)
-    ) {
+    if (row.type === "buy" && !isDividendGeneratedTrade(row)) {
       purchased = purchased.plus(quantity);
     } else if (row.type === "sell" && String(row.id) !== excludeTransactionId) {
       alreadySold = alreadySold.plus(quantity);
@@ -230,7 +225,6 @@ export interface DayTradeTransactionChange {
   price: Decimal.Value;
   accountId: string;
   dayTrade: boolean;
-  note?: string | null;
   linkedDividendId?: string | null;
 }
 
@@ -260,7 +254,7 @@ export function hasValidDayTradeCoverageAfterChanges(
 
   for (const group of groups.values()) {
     const rows = queryAll(
-      "SELECT id, type, shares, day_trade, price, note, linked_dividend_id FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND date = ? AND account_id = ?",
+      "SELECT id, type, shares, day_trade, price, linked_dividend_id FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND date = ? AND account_id = ?",
       [userId, group.stockId, group.date, group.accountId],
     ).filter((row) => !replacedIds.has(String(row.id)));
     const projected = [
@@ -278,12 +272,10 @@ export function hasValidDayTradeCoverageAfterChanges(
     for (const row of projected) {
       const legacyFields = row as Record<string, unknown>;
       const quantity = new Decimal(String(row.shares || 0));
+      const linkedDividendId = legacyFields.linked_dividend_id || legacyFields.linkedDividendId;
       if (
         row.type === "buy" &&
-        new Decimal(String(row.price || 0)).gt(0) &&
-        !legacyFields.linked_dividend_id &&
-        !legacyFields.linkedDividendId &&
-        !isProtectedSyntheticTransaction(row.note)
+        !isDividendGeneratedTrade({ type: row.type, price: row.price, linked_dividend_id: linkedDividendId })
       ) {
         purchases = purchases.plus(quantity);
       } else if (row.type === "sell") {
@@ -423,7 +415,22 @@ export function isStockDividendSyntheticTransaction(note: unknown): boolean {
   );
 }
 
-/** 任一類合成交易（股利配發／DRIP 再投資）皆不可由交易頁直接刪除。 */
+/**
+ * 由股利紀錄產生的買進（配股、股利再投資）：只能從股利紀錄修改或刪除，也不能當成當沖的現款買進。
+ *
+ * 只看資料庫的關聯欄位，不看備註，使用者自己寫的備註才不會讓交易被鎖住。
+ * 關聯欄位（#263）推出以前的配股沒有關聯，但單價一定是 0，而手動新增與匯入都不接受單價 0。
+ * 股利再投資和關聯欄位同時推出，一定有關聯。
+ */
+export function isDividendGeneratedTrade(trade: {
+  type?: unknown;
+  price?: unknown;
+  linked_dividend_id?: unknown;
+}): boolean {
+  return Boolean(trade.linked_dividend_id) || (trade.type === "buy" && Number(trade.price || 0) === 0);
+}
+
+/** 依備註判斷股利合成交易。交易的修改、刪除與當沖檢查改用 isDividendGeneratedTrade。 */
 export function isProtectedSyntheticTransaction(note: unknown): boolean {
   return (
     isStockDividendSyntheticTransaction(note) ||

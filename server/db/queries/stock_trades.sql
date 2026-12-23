@@ -20,7 +20,7 @@ WHERE user_id = @user_id AND stock_id = @stock_id AND date > @date AND id <> @ex
 ORDER BY date, created_at, id;
 
 -- name: StockTradesOnDay :many
-SELECT id, type, shares, day_trade, price, note, linked_dividend_id FROM stock_transactions
+SELECT id, type, shares, day_trade, price, linked_dividend_id FROM stock_transactions
 WHERE user_id = @user_id AND stock_id = @stock_id AND date = @date AND account_id = @account_id::text;
 
 -- name: StockTradesDays :many
@@ -57,7 +57,7 @@ WHERE user_id = @user_id AND (@stock_id::text = '' OR stock_id = @stock_id::text
 ORDER BY date, created_at, id;
 
 -- name: StockTradesOne :one
-SELECT stock_id, account_id, note, day_trade, linked_dividend_id FROM stock_transactions
+SELECT stock_id, account_id, type, price, day_trade, linked_dividend_id FROM stock_transactions
 WHERE id = $1 AND user_id = $2 FOR UPDATE;
 
 -- name: StockTradesInsert :exec

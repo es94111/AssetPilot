@@ -255,14 +255,14 @@ if (!DB_URL) {
     const date = '2026-01-05';
     const rows = [
       { id: uid(), type: 'buy', shares: 100, price: 100, createdAt: 100, note: 'first buy' },
-      { id: uid(), type: 'buy', shares: 50, price: 100, createdAt: 150, note: '[DRIP] 股利再投資' },
+      { id: uid(), type: 'buy', shares: 50, price: 100, createdAt: 150, note: '[DRIP] 股利再投資', dividendId: uid() },
       { id: uid(), type: 'sell', shares: 150, price: 120, createdAt: 200, note: 'sell' },
       { id: uid(), type: 'buy', shares: 50, price: 100, createdAt: null, note: 'legacy null timestamp buy' },
     ];
     rows.forEach((row) => {
       getDB().run(
-        'INSERT INTO stock_transactions (id,user_id,stock_id,date,type,shares,price,fee,tax,note,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        [row.id, userId, stockId, date, row.type, row.shares, row.price, 0, 0, row.note, row.createdAt],
+        'INSERT INTO stock_transactions (id,user_id,stock_id,date,type,shares,price,fee,tax,note,created_at,linked_dividend_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+        [row.id, userId, stockId, date, row.type, row.shares, row.price, 0, 0, row.note, row.createdAt, row.dividendId ?? ''],
       );
     });
     const chain = validateStockTransactionChainChanges(userId, stockId, [rows[1].id]);

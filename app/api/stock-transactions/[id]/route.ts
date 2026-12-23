@@ -9,7 +9,7 @@ import {
   getStockSettings,
   calcStockFeeForTrade,
   calcStockTaxForTrade,
-  isProtectedSyntheticTransaction,
+  isDividendGeneratedTrade,
   canMarkDayTrade,
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
@@ -79,7 +79,7 @@ async function handlePUT(request, { params }) {
         { status: 400 },
       );
   }
-  if (isProtectedSyntheticTransaction(t.note)) {
+  if (isDividendGeneratedTrade(t)) {
     return NextResponse.json(
       { error: "股利合成交易必須透過編輯或刪除對應股利紀錄處理" },
       { status: 400 },
@@ -154,7 +154,6 @@ async function handlePUT(request, { params }) {
         price: priceNum,
         accountId: effectiveAccountId,
         dayTrade,
-        note: note || "",
         linkedDividendId: t.linked_dividend_id || "",
       },
     ])

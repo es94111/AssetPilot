@@ -20,10 +20,8 @@ func (e *NegativeHoldingError) Error() string {
 	return "刪除會造成 " + e.Date + " 持有量為負"
 }
 
-// Match isProtectedSyntheticTransaction, including JavaScript trimStart whitespace.
-// A dividend lot neither permits a direct deletion nor covers a day trade.
-const syntheticTrade = `ltrim(COALESCE(note, ''), U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')
-    LIKE ANY (ARRAY['[DRIP] 股利再投資%', '[SYNTH] 股票股利%', '股票股利配發%'])`
+// dividendTrade 是 FromDividend 的 SQL 寫法：由股利產生的買進不能直接刪除，也不能當成當沖的現款買進。
+const dividendTrade = `(COALESCE(linked_dividend_id,'')<>'' OR (type='buy' AND COALESCE(price,0)=0))`
 
 type transactor interface {
 	InTx(context.Context, func(pgx.Tx) error) error
@@ -48,7 +46,7 @@ func DeleteTransactions(ctx context.Context, s transactor, ownerID string, ids [
 }
 
 func deleteLocked(ctx context.Context, tx pgx.Tx, owner string, ids []string) (int64, error) {
-	rows, err := tx.Query(ctx, `SELECT id, stock_id, `+syntheticTrade+`
+	rows, err := tx.Query(ctx, `SELECT id, stock_id, `+dividendTrade+`
         FROM stock_transactions WHERE user_id=$1 AND id=ANY($2::text[]) ORDER BY id FOR UPDATE`, owner, ids)
 	if err != nil {
 		return 0, err
@@ -80,8 +78,7 @@ func deleteLocked(ctx context.Context, tx pgx.Tx, owner string, ids []string) (i
         GROUP BY stock_id,date,account_id
         HAVING bool_or(type='sell' AND day_trade=1)
            AND SUM(CASE WHEN type='sell' THEN -shares
-                        WHEN type='buy' AND price>0 AND COALESCE(linked_dividend_id,'')=''
-                          AND NOT (`+syntheticTrade+`) THEN shares ELSE 0 END) < 0
+                        WHEN type='buy' AND NOT `+dividendTrade+` THEN shares ELSE 0 END) < 0
     )`, owner, owned).Scan(&uncovered)
 	if err != nil {
 		return 0, err

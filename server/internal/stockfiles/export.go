@@ -159,10 +159,7 @@ func (h handlers) exportTrades(r *http.Request, id auth.Identity) (*httpapi.Resp
 			JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
 			LEFT JOIN accounts a ON st.account_id = a.id AND a.user_id = st.user_id
 			WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
-				COALESCE(st.linked_dividend_id, '') <> ''
-				OR COALESCE(st.note, '') LIKE '[SYNTH] 股票股利%'
-				OR COALESCE(st.note, '') LIKE '股票股利配發%'
-				OR COALESCE(st.note, '') LIKE '[DRIP] 股利再投資%'))`,
+				COALESCE(st.linked_dividend_id, '') <> '' OR COALESCE(st.price, 0) = 0))`,
 		cursor: func(v tradeExport) []any { return []any{v.Date, v.Cursor, v.ID} },
 		cells:  tradeExport.cells,
 		file: export.File{Name: "stock-transactions", Action: "export_stock_transactions", Columns: []export.Column{

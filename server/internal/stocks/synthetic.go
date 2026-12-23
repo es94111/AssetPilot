@@ -25,8 +25,18 @@ func IsStockDividendTransaction(note string) bool {
 	return strings.HasPrefix(note, "[SYNTH] 股票股利") || strings.HasPrefix(note, "股票股利配發")
 }
 
-// IsProtectedTransaction 對應 isProtectedSyntheticTransaction：由股利產生的買進，只能從股利紀錄修改或刪除。
-// delete.go 的 syntheticTrade 是同一規則的 SQL 寫法，要一起改。
+// FromDividend 對應 isDividendGeneratedTrade。由股利紀錄產生的買進（配股、股利再投資）只能從股利紀錄修改或刪除，
+// 也不能當成當沖的現款買進。delete.go 的 dividendTrade 是同一規則的 SQL 寫法，要一起改。
+//
+// 只看資料庫的關聯欄位，不看備註，使用者自己寫的備註才不會讓交易被鎖住。
+// 關聯欄位（#263）推出以前的配股沒有關聯，但單價一定是 0，而手動新增與匯入都不接受單價 0。
+// 股利再投資和關聯欄位同時推出，一定有關聯。
+func FromDividend(tradeType string, price float64, linkedDividendID string) bool {
+	return linkedDividendID != "" || tradeType == "buy" && price == 0
+}
+
+// IsProtectedTransaction 對應 isProtectedSyntheticTransaction，依備註判斷。
+// 交易的修改、刪除與當沖檢查改用 FromDividend。
 func IsProtectedTransaction(note string) bool {
 	return IsStockDividendTransaction(note) || IsDripTransaction(note)
 }

@@ -179,3 +179,32 @@ func TestMovingBuyAfterSaleIsRejected(t *testing.T) {
 		}
 	}
 }
+
+// 使用者自己寫的備註和系統的開頭文字相同時，交易照樣可以修改、刪除、當沖。真正由股利產生的買進仍然不行。
+func TestOwnNoteDoesNotLockTrade(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "own", stock: "2330", date: "2026-01-02", kind: "buy", shares: 1000, price: 500, note: "[DRIP] 股利再投資的錢買的", account: "sec1", created: 1},
+			row{id: "legacy", stock: "2330", date: "2026-01-02", kind: "buy", shares: 10, price: 0, note: "舊版配股", created: 2},
+			row{id: "linked", stock: "2330", date: "2026-01-02", kind: "buy", shares: 5, price: 480, note: "改過的備註", linked: "d1", account: "sec1", created: 3})
+	}
+	const buy = `{"stockId":"2330","type":"buy","date":"2026-01-05","shares":1000,"price":500,"note":"股票股利配發前先買","accountId":"sec1"}`
+	const edit = `"date":"2026-01-02","type":"buy","shares":1000,"price":500}`
+	got, _ := sendBoth(t, seed,
+		nodeRequest{"POST", tradesAPI, buy},
+		nodeRequest{"POST", tradesAPI, `{"stockId":"2330","type":"sell","date":"2026-01-05","shares":1000,"price":510,"accountId":"sec1","dayTrade":true}`},
+		nodeRequest{"DELETE", tradesAPI + "/{{1}}", ""},
+		nodeRequest{"PUT", tradesAPI + "/{{0}}", `{"note":"股票股利配發前先買",` + edit},
+		nodeRequest{"DELETE", tradesAPI + "/{{0}}", ""},
+		nodeRequest{"PUT", tradesAPI + "/own", `{"note":"改備註",` + edit},
+		nodeRequest{"DELETE", tradesAPI + "/own", ""},
+		nodeRequest{"DELETE", tradesAPI + "/legacy", ""},
+		nodeRequest{"DELETE", tradesAPI + "/linked", ""},
+		nodeRequest{"PUT", tradesAPI + "/linked", "{" + edit})
+	for i, want := range []string{"201", "201", "200", "200", "200", "200", "200", "400", "400", "400"} {
+		if !strings.HasPrefix(got[i], want) {
+			t.Errorf("第 %d 個請求得到 %s，應為 %s", i, got[i], want)
+		}
+	}
+}

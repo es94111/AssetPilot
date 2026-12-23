@@ -219,3 +219,24 @@ func TestBlankFeeIsCalculated(t *testing.T) {
 		t.Errorf("美股不自動計算手續費：%+v", last)
 	}
 }
+
+// 自己寫的備註和系統的配股文字開頭相同時，匯出與匯入都不能漏掉這筆交易。
+func TestOwnNoteSurvivesRoundTrip(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	seed(t, s, "u")
+	h := newAPI(t, s)
+	if w := h.Do("u", "POST", tradesPath, `{"stockId":"u-tw","type":"buy","date":"2026-05-04","shares":1000,"price":500,"note":"股票股利配發前先買"}`); w.Code != 201 {
+		t.Fatal(w.Code, w.Body)
+	}
+	file := exportCSV(t, h, "u", tradesPath)
+	if len(file) != 2 {
+		t.Fatalf("匯出檔應有 1 筆交易，得到 %d 筆", len(file)-1)
+	}
+	testdb.Exec(t, s, "DELETE FROM stock_transactions")
+	if got := importFile(t, h, "u", tradesPath, file); got.Imported != 1 {
+		t.Errorf("匯入得到 %+v", got)
+	}
+	importEach(t, []any{object{"date": "2026-05-04", "type": "buy", "symbol": "2330", "shares": 1000, "price": 500, "note": "股票股利配發前先買"}},
+		[]any{object{"date": "2026-05-04", "type": "buy", "symbol": "2330", "shares": 1000, "price": 500, "note": "[DRIP] 股利再投資 | 每股 $500"}})
+}

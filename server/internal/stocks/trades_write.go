@@ -88,7 +88,7 @@ func (f *tradeForm) insert(ctx context.Context, tx pgx.Tx, ownerID, id string, n
 	if f.kind == "sell" {
 		covered, err := HasValidDayTradeCoverage(ctx, tx, ownerID, []TradeChange{{
 			ID: id, StockID: stockID, Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price,
-			AccountID: accountID, DayTrade: dayTrade, Note: f.note,
+			AccountID: accountID, DayTrade: dayTrade,
 		}}, nil)
 		if err != nil {
 			return err
@@ -162,7 +162,7 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 			return err
 		}
 	}
-	if IsProtectedTransaction(value(old.Note)) {
+	if FromDividend(old.Type, old.Price, value(old.LinkedDividendID)) {
 		return badRequest("股利合成交易必須透過編輯或刪除對應股利紀錄處理")
 	}
 	// 和刪除買進用同一個規則：修改後任一天收盤的持股為負就拒絕，包含原本日期到新日期之間的每一天。
@@ -197,7 +197,7 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 	}
 	covered, err := HasValidDayTradeCoverage(ctx, tx, ownerID, []TradeChange{{
 		ID: id, StockID: old.StockID, Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price,
-		AccountID: accountID, DayTrade: dayTrade, Note: f.note, LinkedDividendID: value(old.LinkedDividendID),
+		AccountID: accountID, DayTrade: dayTrade, LinkedDividendID: value(old.LinkedDividendID),
 	}}, nil)
 	if err != nil {
 		return err

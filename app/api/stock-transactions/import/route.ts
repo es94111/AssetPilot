@@ -17,7 +17,7 @@ import {
   getStockSettings,
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
-  isProtectedSyntheticTransaction,
+  isDripSyntheticTransaction,
   makeStockTxHash,
 } from "../../../../lib/stockHelpers";
 import {
@@ -117,9 +117,7 @@ async function handlePOST(request) {
        WHERE st.user_id = ? AND NOT (
          st.type = 'buy' AND (
            COALESCE(st.linked_dividend_id, '') != ''
-           OR COALESCE(st.note, '') LIKE '[SYNTH] 股票股利%'
-           OR COALESCE(st.note, '') LIKE '股票股利配發%'
-           OR COALESCE(st.note, '') LIKE '[DRIP] 股利再投資%'
+           OR COALESCE(st.price, 0) = 0
          )
        )`,
       [auth.userId],
@@ -281,7 +279,8 @@ async function handlePOST(request) {
         skipped++;
         return;
       }
-      if (txType === "buy" && isProtectedSyntheticTransaction(note)) {
+      // 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。配股的單價是 0，前面已經拒絕。
+      if (txType === "buy" && isDripSyntheticTransaction(note)) {
         errors.push({
           row: idx + 2,
           reason: "股利合成買進請透過股利 CSV 匯入，以保留與股利紀錄的連結",
@@ -371,7 +370,6 @@ async function handlePOST(request) {
             price: priceNum,
             accountId,
             dayTrade,
-            note: note || "",
           },
         ])
       ) {

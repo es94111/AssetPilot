@@ -245,7 +245,6 @@ async function handlePOST(request) {
         price: priceNum,
         accountId: String(accountId || ""),
         dayTrade,
-        note: note || "",
       },
     ])
   ) {

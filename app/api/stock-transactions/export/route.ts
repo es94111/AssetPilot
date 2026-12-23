@@ -52,9 +52,7 @@ export async function GET(request) {
     let where = `WHERE st.user_id = ?
       AND NOT (st.type = 'buy' AND (
         COALESCE(st.linked_dividend_id, '') != ''
-        OR COALESCE(st.note, '') LIKE '[SYNTH] 股票股利%'
-        OR COALESCE(st.note, '') LIKE '股票股利配發%'
-        OR COALESCE(st.note, '') LIKE '[DRIP] 股利再投資%'
+        OR COALESCE(st.price, 0) = 0
       ))`;
     const params = [auth.userId];
     if (dateFrom && isValidIso8601Date(dateFrom)) {

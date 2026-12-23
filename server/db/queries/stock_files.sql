@@ -6,10 +6,7 @@
 SELECT st.id, st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
 FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
 WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
-  COALESCE(st.linked_dividend_id, '') <> ''
-  OR COALESCE(st.note, '') LIKE '[SYNTH] 股票股利%'
-  OR COALESCE(st.note, '') LIKE '股票股利配發%'
-  OR COALESCE(st.note, '') LIKE '[DRIP] 股利再投資%'));
+  COALESCE(st.linked_dividend_id, '') <> '' OR COALESCE(st.price, 0) = 0));
 
 -- name: StockFilesDividendKeys :many
 SELECT sd.date, COALESCE(sd.cash_dividend, 0)::numeric AS cash_dividend, COALESCE(sd.stock_dividend_shares, 0)::numeric AS stock_dividend_shares,

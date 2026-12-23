@@ -31,6 +31,11 @@ type upload struct {
 	body     []byte
 }
 
+// badPhoto 是使用者選的檔案不能用，回 400。
+type badPhoto string
+
+func (e badPhoto) Error() string { return string(e) }
+
 // uploaded 對應 AttachmentUploadResult。
 type uploaded struct {
 	ID       string `json:"id"`
@@ -45,13 +50,13 @@ func checkImage(size, maxBytes int64, declared string) error {
 	declared = strings.ToLower(declared)
 	switch {
 	case size <= 0:
-		return errors.New("照片檔案無效")
+		return badPhoto("照片檔案無效")
 	case size > maxBytes:
-		return fmt.Errorf("照片不可超過 %.0f MB", money.JSRound(float64(maxBytes)/1024/1024))
+		return badPhoto(fmt.Sprintf("照片不可超過 %.0f MB", money.JSRound(float64(maxBytes)/1024/1024)))
 	case !strings.HasPrefix(declared, "image/"):
-		return errors.New("只支援圖片檔案")
+		return badPhoto("只支援圖片檔案")
 	case declared == "image/svg+xml": // SVG 可以夾帶程式
-		return errors.New("不支援 SVG 檔案")
+		return badPhoto("不支援 SVG 檔案")
 	}
 	return nil
 }
@@ -76,16 +81,20 @@ func detectImage(b []byte) (string, error) {
 	case at(4, "ftypheic"), at(4, "ftypheix"), at(4, "ftyphevc"), at(4, "ftyphevx"):
 		return "image/heic", nil
 	}
-	return "", errors.New("照片內容無法辨識為點陣圖（不支援 SVG 或其他檔案格式）")
+	return "", badPhoto("照片內容無法辨識為點陣圖（不支援 SVG 或其他檔案格式）")
+}
+
+func checkUpload(in upload, maxBytes int64) (mimeType string, err error) {
+	if err := checkImage(int64(len(in.body)), maxBytes, in.mimeType); err != nil {
+		return "", err
+	}
+	return detectImage(in.body)
 }
 
 // add 對應 saveTransactionPhoto：先寫檔案，再新增資料列。
 func (s *Service) add(ctx context.Context, userID, txID, storage string, maxBytes int64, in upload) (uploaded, error) {
 	size := int64(len(in.body))
-	if err := checkImage(size, maxBytes, in.mimeType); err != nil {
-		return uploaded{}, err
-	}
-	mimeType, err := detectImage(in.body)
+	mimeType, err := checkUpload(in, maxBytes)
 	if err != nil {
 		return uploaded{}, err
 	}

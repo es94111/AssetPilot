@@ -98,10 +98,10 @@ func TestUploadRejects(t *testing.T) {
 		"一般表單":  {"application/x-www-form-urlencoded", "photos=a", nil, 400, "請選擇照片"},
 		"其他欄位":  {"", "", []photo{{field: "other", name: "a", body: png1x1}}, 400, "請選擇照片"},
 		"六張":    {"", "", six, 400, "單筆交易最多上傳 5 張照片"},
-		"不是圖片":  {"", "", []photo{{name: "a", mimeType: "text/plain", body: png1x1}}, 500, "只支援圖片檔案"},
-		"SVG":   {"", "", []photo{{name: "a", mimeType: "Image/SVG+xml", body: "<svg/>"}}, 500, "不支援 SVG 檔案"},
-		"假的PNG": {"", "", []photo{{name: "a", body: "<svg/>"}}, 500, "照片內容無法辨識為點陣圖（不支援 SVG 或其他檔案格式）"},
-		"太大":    {"", "", []photo{{name: "a", body: png1x1 + strings.Repeat("x", 1572864)}}, 500, "照片不可超過 2 MB"},
+		"不是圖片":  {"", "", []photo{{name: "a", mimeType: "text/plain", body: png1x1}}, 400, "只支援圖片檔案"},
+		"SVG":   {"", "", []photo{{name: "a", mimeType: "Image/SVG+xml", body: "<svg/>"}}, 400, "不支援 SVG 檔案"},
+		"假的PNG": {"", "", []photo{{name: "a", body: "<svg/>"}}, 400, "照片內容無法辨識為點陣圖（不支援 SVG 或其他檔案格式）"},
+		"太大":    {"", "", []photo{{name: "a", body: png1x1 + strings.Repeat("x", 1572864)}}, 400, "照片不可超過 2 MB"},
 	} {
 		if c.photos != nil {
 			contentType, b := form(c.photos...)
@@ -118,8 +118,8 @@ func TestUploadRejects(t *testing.T) {
 	if n := st.count(operations, "upload_transaction_photo", "failed", `{"transaction_id":"tx","storage":"local","failure_reason":"不支援 SVG 檔案"}`); n != 1 {
 		t.Error("失敗的稽核", n)
 	}
-	// 前面成功的照片會保留，和 Node 相同。
-	if w := st.upload(photo{name: "a", body: png1x1}, photo{name: "b", body: "壞的"}, photo{name: "c", body: png1x1}); w.Code != 500 || st.count("transaction_attachments") != 1 || len(st.files()) != 1 {
+	// 其中一張不能用就全部不存，改好後重新上傳才不會重複。
+	if w := st.upload(photo{name: "a", body: png1x1}, photo{name: "b", body: "壞的"}, photo{name: "c", body: png1x1}); w.Code != 400 || st.count("transaction_attachments") != 0 || len(st.files()) != 0 {
 		t.Error(w.Code, st.files())
 	}
 }

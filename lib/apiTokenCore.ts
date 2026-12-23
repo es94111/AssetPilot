@@ -98,10 +98,10 @@ export function generateWebhookSecret(): string {
 // ── Scope 驗證 ──
 
 export function parseApiTokenScopes(raw: unknown): ApiTokenScope[] {
-  if (raw == null) return [];
+  // 沒有送權限時也要拒絕，否則會建立一個什麼都不能做的 Token。
   const list = Array.isArray(raw)
     ? raw
-    : String(raw).split(/[\s,]+/).filter(Boolean);
+    : String(raw ?? '').split(/[\s,]+/).filter(Boolean);
   const scopes = [...new Set(list.map((s) => String(s).trim()).filter(Boolean))];
   if (scopes.length === 0) {
     throw new ApiTokenError('至少需要一個權限範圍（scope）');

@@ -56,10 +56,10 @@ func HasScope(granted []Scope, required Scope) bool { return slices.Contains(gra
 //
 // 沒有送 scopes 或送 null 時 Node 回傳空清單，不算錯誤，會建立沒有任何權限的權杖。
 func ParseScopes(raw any) ([]Scope, error) {
-	if raw == nil {
-		return []Scope{}, nil
+	list := []string{} // 沒有送權限時也要拒絕，否則會建立一個什麼都不能做的 Token
+	if raw != nil {
+		list = ParseList(raw)
 	}
-	list := ParseList(raw)
 	if len(list) == 0 {
 		return nil, Invalid("至少需要一個權限範圍（scope）")
 	}

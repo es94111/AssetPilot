@@ -73,6 +73,7 @@ test('parseApiTokenScopes 接受陣列與空白分隔字串並去除重複', () 
 test('parseApiTokenScopes 對空值與未知 scope 拋出 ApiTokenError', () => {
   assert.throws(() => parseApiTokenScopes([]), ApiTokenError);
   assert.throws(() => parseApiTokenScopes(''), ApiTokenError);
+  assert.throws(() => parseApiTokenScopes(undefined), ApiTokenError);
   assert.throws(() => parseApiTokenScopes(['admin:all']), (e: unknown) => {
     assert.ok(e instanceof ApiTokenError);
     assert.equal(e.code, 'InvalidScope');

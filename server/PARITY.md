@@ -7,7 +7,7 @@
 | 2026-12-22 | 固定收支 | 只驗筆數會漏掉錯誤日期，單獨測上鎖也無法確認測試能重現重複寫入 | 同一套程式用 20 條連線、讀取後停 20 毫秒。對照組須重現多個請求重複寫入，上鎖後 11 個日期各一筆，重跑新增 0 筆。簡化資料表，完整路由待移植 | TestRecurringGeneratedOnce/unlocked、TestRecurringGeneratedOnce/locked |
 | 2026-12-22 | 持股 | 只驗成功次數時，應賣 1,000 股卻只寫 999 股仍可通過 | 對照組須賣到負庫存，上鎖後只賣出一筆且剩餘 0 股。回報筆數、成交筆數與股數均須一致。簡化資料表，完整路由待移植 | TestNoOversell/unlocked、TestNoOversell/locked |
 | 2026-12-22 | PostgreSQL 測試就緒 | Linux amd64 在第一次連線驗證 5 秒後逾時。短查詢無法保證 20 條連線都已備妥。健康檢查預設連到不存在的同名庫 | CI 對各指定測試庫實際查詢。測試連線時限為 30 秒，應用程式仍為 5 秒。併發前核對 20 個不同的後端程序與 20 條已歸還連線 | TestPoolDeadlines、TestRecurringGeneratedOnce、TestNoOversell、隔離測試庫延遲 6 秒及錯誤庫名對照 |
-| 2026-12-22 | 刪除買進交易 | 待確認刪除是否可能造成負持股 | 尚未驗證，移植時先重現，再確認處理方式 | STK-04 |
+| 2026-12-22 | 刪除買進交易 | 一般買進 100 股、隔日全數賣出，單筆與批次刪掉買進都曾回 200，剩 −100 股 | Node 舊 bug（兩邊一起修）。排除整批目標後逐檔累計日終股數。任一天為負則整批拒絕，合法成對刪除保留。Go 已實作資料庫操作，路由待階段 3 接入 | STK-04、TestStockDeletion、TestStockDeletionProtections、TestConcurrentStockDeletion、investments.mjs |
 | 2026-12-22 | 帳戶建立、讀取、PUT、PATCH 的 `/updatedAt` | 回應為現行請求或前次寫入的時間 | 兩站共用時鐘，四個案例都核對時間值、欄位與型別 | TestTimestampFormats、雙 Node 逐筆比對 |
 | 2026-12-22 | 還款清單的 `/snapshotAt` | 兩次讀取時各取即時快照 | 核對快照時間的值、格式與型別 | getRepaymentCards/success |
 | 2026-12-22 | 儀表板 `/dataStatus/generatedAt` | 組裝儀表板當下呼叫 Date.now() | 核對毫秒值、格式與型別 | getDashboard/success |

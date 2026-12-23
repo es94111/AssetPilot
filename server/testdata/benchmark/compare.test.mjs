@@ -28,6 +28,9 @@ test('彙整每一輪並列出範圍，紀錄中斷或失敗時拒絕', () => {
   assert.deepEqual(summary.latency[0].node, { mid: 105, low: 100, high: 110, rounds: 2 });
   assert.equal(summary.during.find((r) => r.metric === 'ms').verdict, '看不出差異');
   assert.match(tables(summary), /Go 快 2\.5 倍/);
+  assert.match(tables(summary), /\| idleRssKiB→MiB \|.*\| Go 少 87% \|/);
+  const old = legs().map((r) => r.kind === 'node' ? { ...r, kind: 'old' } : r);
+  assert.match(tables(summarize([{ event: 'begin', order: ['old', 'go'] }, ...old])), /修改前（毫秒）[^]*修改後 快 2\.5 倍/);
   assert.throws(() => summarize(legs().slice(0, -1)), /不完整/);
   assert.throws(() => summarize([{ event: 'failed' }, ...legs()]), /不完整/);
 });

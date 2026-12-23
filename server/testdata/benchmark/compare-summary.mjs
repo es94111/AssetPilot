@@ -9,7 +9,9 @@ import { median } from './metrics.mjs';
 export function spread(values) { return { mid: median(values), low: Math.min(...values), high: Math.max(...values), rounds: values.length }; }
 
 // verdict 只有在兩站各輪的範圍完全分開時才說誰比較快。
-export function verdict(node, go) {
+export function verdict(node, go, memory = false) {
+  if (memory && go.high < node.low) return `Go 少 ${Math.round(100 * (1 - go.mid / node.mid))}%`;
+  if (memory && node.high < go.low) return `Node 少 ${Math.round(100 * (1 - node.mid / go.mid))}%`;
   if (go.high < node.low) return `Go 快 ${(node.mid / go.mid).toFixed(1)} 倍`;
   if (node.high < go.low) return `Node 快 ${(go.mid / node.mid).toFixed(1)} 倍`;
   return '看不出差異';
@@ -20,10 +22,11 @@ const pick = (rows, kind, test, value) => rows.filter((r) => r.kind === kind && 
 export function summarize(rows) {
   const last = rows.at(-1);
   if (last?.event !== 'complete' || rows.some((r) => r.event === 'failed')) throw new Error('紀錄不完整或有失敗的輪次');
-  const out = { latency: [], during: [], start: [], load: rows.filter((r) => r.load).map((r) => r.load.busyPercent) };
+  const out = { old: rows[0].order?.includes('old') ?? false, latency: [], during: [], start: [], load: rows.filter((r) => r.load).map((r) => r.load.busyPercent) };
+  const pair = [rows[0].order?.includes('old') ? 'old' : 'node', 'go']; // old 是修改前的 Go，放在 node 欄位
   const add = (list, label, test, value) => {
-    const [node, go] = ['node', 'go'].map((kind) => pick(rows, kind, test, value));
-    if (node.length && go.length) list.push({ ...label, node: spread(node), go: spread(go), verdict: verdict(spread(node), spread(go)) });
+    const [node, go] = pair.map((kind) => pick(rows, kind, test, value));
+    if (node.length && go.length) list.push({ ...label, node: spread(node), go: spread(go), verdict: verdict(spread(node), spread(go), label.metric.endsWith('KiB')) });
   };
   const names = (event) => [...new Set(rows.filter((r) => r.event === event).map((r) => r.name))];
   for (const name of names('latency')) for (const clients of [1, 20]) for (const metric of ['median', 'p95']) {
@@ -32,6 +35,7 @@ export function summarize(rows) {
   for (const name of names('during')) for (const metric of ['ms', 'idleMedian', 'waitFirst', 'waitMedian', 'waitMax', 'peakRssKiB']) {
     add(out.during, { name, metric }, (r) => r.event === 'during' && r.name === name, (r) => r[metric]);
   }
+  out.broken = Object.entries(Object.groupBy(rows.filter((r) => r.broken?.length), (r) => `${r.kind} ${r.name}`)).map(([key, list]) => [key, list.reduce((n, r) => n + r.broken.length, 0), list.length]);
   for (const [metric, value] of [['healthMs', (r) => r.healthMs], ['usableMs', (r) => r.usableMs], ['idleRssKiB', (r) => r.idle.rssKiB], ['idleAnonKiB', (r) => r.idle.anonKiB]]) {
     add(out.start, { metric }, (r) => r.event === 'start', value);
   }
@@ -44,7 +48,8 @@ const cell = (s, scale = 1) => `${round(s.mid / scale)}（${round(s.low / scale)
 
 export function tables(summary) {
   const lines = [];
-  const table = (head, rows) => lines.push('| ' + head.join(' | ') + ' |', '|' + ' --- |'.repeat(head.length), ...rows.map((r) => '| ' + r.join(' | ') + ' |'), '');
+  const label = (text) => summary.old ? text.replace('Node', '修改前').replace('Go', '修改後') : text;
+  const table = (head, rows) => lines.push('| ' + head.map(label).join(' | ') + ' |', '|' + ' --- |'.repeat(head.length), ...rows.map((r) => '| ' + [...r.slice(0, -1), label(r.at(-1))].join(' | ') + ' |'), '');
   if (summary.latency.length) table(['項目', '人數', '統計', 'Node（毫秒）', 'Go（毫秒）', '結果'],
     summary.latency.map((r) => [r.name, r.clients, r.metric, cell(r.node), cell(r.go), r.verdict]));
   if (summary.during.length) table(['操作', '指標', 'Node', 'Go', '結果'], summary.during.map((r) => {
@@ -55,6 +60,7 @@ export function tables(summary) {
     const scale = r.metric.endsWith('KiB') ? 1024 : 1;
     return [r.metric + (scale > 1 ? '→MiB' : ''), cell(r.node, scale), cell(r.go, scale), r.verdict];
   }));
+  for (const [key, count, legs] of summary.broken) lines.push(`${key}：${legs} 輪中，其他人的儀表板共有 ${count} 次請求被斷線。`);
   const busy = spread(summary.load);
   lines.push(`量測前電腦的處理器忙碌程度：中位數 ${busy.mid}%，範圍 ${busy.low}～${busy.high}%。`);
   return lines.join('\n');

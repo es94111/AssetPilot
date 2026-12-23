@@ -133,8 +133,8 @@ export class Station {
     const args = ['run', '-d', '--name', this.name, '--network', network, '--user', '1000:1000', '-v', this.data + ':/data',
       '-v', join(state, 'certs') + ':/certs:ro', ...(memory ? ['--memory', memory, '--memory-swap', memory] : []),
       ...Object.entries(env).flatMap(([k, v]) => ['-e', k + '=' + v]), ...extra];
-    if (this.kind === 'go') {
-      args.push('-v', join(state, 'assetpilot') + ':/usr/local/bin/assetpilot:ro', '-v', join(this.data, 'uploads') + ':/app/uploads', goImage);
+    if (this.kind !== 'node') { // old 是修改前的版本，見 compare.mjs 的 --pair
+      args.push('-v', join(state, this.kind === 'old' ? 'assetpilot-old' : 'assetpilot') + ':/usr/local/bin/assetpilot:ro', '-v', join(this.data, 'uploads') + ':/app/uploads', goImage);
     } else {
       args.push('-v', root + ':/app', '-w', '/app', nodeImage, 'node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '0.0.0.0', '--port', '3000');
     }

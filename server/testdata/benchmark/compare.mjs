@@ -1,9 +1,10 @@
 // Node 與 Go 交錯量測。用法（先執行 prepare.mjs up）：
-//   node server/testdata/benchmark/compare.mjs core|heavy [--smoke] [--only=go|node]
+//   node server/testdata/benchmark/compare.mjs core|heavy [--smoke] [--only=go|node] [--pair=old,go] [--ops=csv,import]
 // 順序是 A、B、B、A 重複兩次，每站各 4 輪。每一輪都從資料庫範本複製一份新的，並重新啟動站台。
+// --pair 換成別的兩站，old 是另存在 ~/bench-ap49/assetpilot-old 的舊版 Go，用來比較修改前後。--ops 只跑部分重操作。
 // 結果逐行寫到 ~/bench-ap49/results/<模式>-<時間>.jsonl，中斷時看得出跑到哪裡。
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Worker } from 'node:worker_threads';
@@ -12,7 +13,10 @@ import { distribution, median } from './metrics.mjs';
 
 const mode = process.argv[2];
 const smoke = process.argv.includes('--smoke');
-const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const only = option('only');
+const ops = option('ops')?.split(',');
+const [first, second] = (option('pair') ?? 'node,go').split(',');
 assert.ok(['core', 'heavy'].includes(mode), '用法：compare.mjs core|heavy');
 const { base, heavy } = saved();
 mkdirSync(join(state, 'results'), { recursive: true });
@@ -47,10 +51,10 @@ async function open(station, name, user) {
   return ms;
 }
 
-// calm 等電腦閒下來才開始一輪，最多等 15 分鐘。其他人的測試常把處理器用滿，那時量到的是搶處理器，不是程式的快慢。
-async function calm() {
+// calm 等電腦閒下來才開始，每一輪最多等 15 分鐘，每個項目最多再等 90 秒。其他人的測試常把處理器用滿，那時量到的是搶處理器，不是程式的快慢。
+async function calm(limit = 900000) {
   const start = performance.now();
-  for (let quiet = 0; quiet < 3 && performance.now() - start < (smoke ? 5000 : 900000);) {
+  for (let quiet = 0; quiet < 3 && performance.now() - start < (smoke ? 5000 : limit);) {
     quiet = (await machine(1000)).busyPercent < 35 ? quiet + 1 : 0;
   }
   return Math.round((performance.now() - start) / 1000);
@@ -59,13 +63,14 @@ async function calm() {
 async function latency(station, leg) {
   for (const name of Object.keys(paths)) {
     for (const clients of [1, 20]) {
+      await calm(90000);
       const load = await machine(300);
       const ms = [];
       const waves = clients === 1 ? (smoke ? 20 : 60) : (smoke ? 1 : 6);
       for (let i = 0; i < waves; i++) {
         ms.push(...await Promise.all(Array.from({ length: clients }, (_, u) => open(station, name, clients === 1 ? i % 20 : u))));
       }
-      report('latency', { ...leg, name, clients, load, ...distribution(ms), ms: ms.map((v) => Math.round(v * 100) / 100) });
+      report('latency', { ...leg, name, clients, load, loadAfter: await machine(300), ...distribution(ms), ms: ms.map((v) => Math.round(v * 100) / 100) });
     }
   }
 }
@@ -82,6 +87,8 @@ function send(station, { path, token, user, ledger, headers, method, body, bodyF
 // during 送出重操作，25 毫秒後讓另一個人開始不斷重新整理儀表板，直到重操作完成。
 // waits 只算重操作結束前送出的請求。第一筆就是「匯出中剛好有人打開網站」要等多久。
 async function during(station, leg, op) {
+  if (ops && !ops.includes(op.name)) return null;
+  await calm(90000);
   const idle = [];
   for (let i = 0; i < 8; i++) idle.push(await open(station, 'dashboard', 1 + i));
   const load = await machine(300);
@@ -92,15 +99,21 @@ async function during(station, leg, op) {
   const heavyDone = send(station, op).finally(() => { running = false; });
   await delay(25);
   const waits = [];
+  const broken = []; // 卡太久時站台會直接斷線，使用者看到的是錯誤頁。等待時間照算到斷線為止
   for (let i = 0; running && i < 2000; i++) {
-    waits.push(await open(station, 'dashboard', 1 + (i % 18)));
+    const asked = performance.now();
+    try { waits.push(await open(station, 'dashboard', 1 + (i % 18))); } catch (err) {
+      if (!(err instanceof TypeError)) throw err;
+      waits.push(performance.now() - asked);
+      broken.push(String(err.cause?.code ?? err.cause ?? err));
+    }
     await delay(50);
   }
   const result = await heavyDone;
   await watch;
   assert.equal(result.status, op.status ?? 200, op.name + ' ' + result.status + ' ' + result.text);
   op.check?.(result);
-  report('during', { ...leg, name: op.name, load, ms: result.ms, firstByteMs: result.firstByteMs, bytes: result.bytes, idle, waits,
+  report('during', { ...leg, name: op.name, load, loadAfter: await machine(300), ms: result.ms, firstByteMs: result.firstByteMs, bytes: result.bytes, idle, waits, broken,
     idleMedian: median(idle), waitFirst: waits[0], waitMedian: median(waits), waitMax: Math.max(...waits), beforeRssKiB: before, peakRssKiB: peak });
   return result;
 }
@@ -127,17 +140,32 @@ async function heavyOperations(station, leg, database) {
     headers: { 'Content-Type': 'application/json' }, check: (r) => assert.equal(JSON.parse(r.text).imported, 10000, r.text) });
   await during(station, leg, { name: 'backup', path: '/api/database/export', method: 'POST', body: JSON.stringify({ passphrase: 'benchmark-passphrase-0001' }),
     ...reader, ledger: '', headers: { 'Content-Type': 'application/json' }, check: (r) => assert.ok(r.bytes > 1e6) });
-  const bundle = await during(station, leg, { name: 'bundle-export', path: '/api/account/data-bundle', ...own('heavy', 33), keep: true, check: (r) => assert.ok(r.bytes > 1e6) });
-  const file = join(state, station.kind + '-bundle.zip');
-  writeFileSync(file, bundle.content);
+  await during(station, leg, { name: 'bundle-export', path: '/api/account/data-bundle', ...own('heavy', 33), check: (r) => assert.ok(r.bytes > 1e6) });
+  if (ops && !ops.includes('bundle-restore')) return;
   const client = await admin(database);
   await client.query("DELETE FROM transactions WHERE user_id='heavy'");
+  // 發票配對的查詢計畫會隨統計資訊改變，固定成剛整理過的狀態，每一輪才量到同一種情況。
+  await client.query('VACUUM ANALYZE transactions');
   await client.end();
-  await during(station, leg, { name: 'bundle-restore', path: '/api/account/data-bundle', method: 'POST', bodyFile: file, ...own('heavy', 33),
+  await during(station, leg, { name: 'bundle-restore', path: '/api/account/data-bundle', method: 'POST', bodyFile: bundleFile, ...own('heavy', 33),
     headers: { 'Content-Type': 'application/zip' }, check: (r) => assert.equal(JSON.parse(r.text).perTable.transactions.inserted, 100000, r.text) });
 }
 
-const order = smoke ? ['go', 'node'] : ['node', 'go', 'go', 'node', 'node', 'go', 'go', 'node'];
+// 兩站還原同一個檔案。Node 匯出的 ZIP 不壓縮，10 萬筆交易約 53 MB，超過 Next.js 預設只收 10 MB 的限制，
+// Node 沒辦法還原自己匯出的檔案，所以都用 Go 匯出、內容相同但有壓縮的檔案（約 2.5 MB）。
+const bundleFile = join(state, 'bundle.zip');
+if (mode === 'heavy' && !existsSync(bundleFile)) {
+  await copyDatabase('run_bundle', 'bench_heavy');
+  const station = new Station('go');
+  try {
+    await station.start('run_bundle', { token: base.users[0] });
+    const { status, content } = await send(station, { path: '/api/account/data-bundle', token: heavy.heavy, user: 33, ledger: '', keep: true });
+    assert.equal(status, 200);
+    writeFileSync(bundleFile, content);
+  } finally { station.stop(); }
+}
+
+const order = smoke ? [second, first] : [first, second, second, first, first, second, second, first];
 report('begin', { mode, order, fixture: base.fixture, total: base.total, node: process.version });
 const rounds = {};
 for (const kind of order.filter((k) => !only || k === only)) {
@@ -159,7 +187,7 @@ for (const kind of order.filter((k) => !only || k === only)) {
     await delay(3000);
     report('after', { ...leg, memory: station.memory(), errors: station.logs().split('\n').filter((l) => /"level":"ERROR"|Error:/.test(l)).slice(0, 5) });
   } catch (err) {
-    report('failed', { ...leg, message: String(err.stack), logs: station.logs().slice(-3000) });
+    report('failed', { ...leg, message: String(err.stack), cause: String(err.cause ?? ''), logs: station.logs().slice(-3000) });
     process.exitCode = 1;
     break;
   } finally { station.stop(); }

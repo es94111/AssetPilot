@@ -51,5 +51,5 @@ SELECT id, status, snapshot_id FROM restic_backup_runs WHERE status IN ('success
 SELECT (pg_try_advisory_xact_lock(hashtextextended(@backup::text, 0))
   AND pg_try_advisory_xact_lock(hashtextextended(@restore::text, 0)))::boolean;
 
--- name: BackupAttachmentExists :one
-SELECT EXISTS (SELECT 1 FROM transaction_attachments WHERE id = $1);
+-- name: BackupAttachment :one
+SELECT * FROM transaction_attachments WHERE id = $1;

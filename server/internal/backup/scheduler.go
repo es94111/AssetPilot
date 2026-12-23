@@ -268,15 +268,25 @@ func (s *Service) snapshot(ctx context.Context, repo *resticRepo, run *dbq.Resti
 	if err != nil || saved != nil {
 		return saved, err
 	}
-	if err := os.Mkdir(stage, 0o700); err != nil {
-		return nil, err
-	}
 	defer func() {
 		if err := os.RemoveAll(stage); err != nil {
 			s.d.Log.Warn("無法清除備份的暫存資料夾", "event", "restic_staging_cleanup_failed", "err", err)
 		}
 	}()
-	manifest, err := s.capture(ctx, conn, watch, stage, run.ID)
+	var manifest []byte
+	for attempt := 1; ; attempt++ {
+		if err := errors.Join(os.RemoveAll(stage), os.Mkdir(stage, 0o700)); err != nil {
+			return nil, err
+		}
+		manifest, err = s.capture(ctx, conn, watch, stage, run.ID)
+		if !errors.Is(err, errAttachmentMoved) {
+			break
+		}
+		if attempt == 2 {
+			return nil, resticError("attachment_size_changed")
+		}
+		s.d.Log.Info("附件在備份途中改變，重新開始備份", "event", "restic_backup_restarted", "runId", run.ID)
+	}
 	if err != nil {
 		return nil, err
 	}

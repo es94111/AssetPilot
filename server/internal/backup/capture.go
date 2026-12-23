@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -195,13 +196,7 @@ func (s *Service) captureAttachment(ctx context.Context, row attachments.Row, di
 			saved.Gap = gapMissing
 			return saved, nil
 		case missing:
-			// 刪除附件時先刪資料庫再刪檔案，所以這時一定查不到。
-			exists, err := s.queries().BackupAttachmentExists(ctx, row.ID)
-			if err == nil && !exists {
-				saved.Gap = gapDeleted
-				return saved, nil
-			}
-			return saved, resticError("attachment_missing")
+			return s.recheck(ctx, row, saved, resticError("attachment_missing"))
 		}
 		return saved, resticError("attachment_read_failed")
 	}
@@ -212,7 +207,7 @@ func (s *Service) captureAttachment(ctx context.Context, row attachments.Row, di
 	case err != nil:
 		saved.Gap = gapDecrypt
 	case row.ByteSize != nil && *row.ByteSize > 0 && int64(len(plain)) != *row.ByteSize:
-		return saved, resticError("attachment_size_changed")
+		return s.recheck(ctx, row, saved, resticError("attachment_size_changed"))
 	}
 	if stored.Location != nil {
 		saved.Bucket, saved.Endpoint = &stored.Location.Bucket, &stored.Location.Endpoint
@@ -220,6 +215,27 @@ func (s *Service) captureAttachment(ctx context.Context, row attachments.Row, di
 	size := len(stored.Body)
 	saved.File, saved.Bytes, saved.SHA256 = "attachments/"+hexSum([]byte(row.ID)), &size, hexSum(stored.Body)
 	return saved, os.WriteFile(filepath.Join(dir, saved.File), stored.Body, 0o600)
+}
+
+// errAttachmentMoved 表示附件在匯出資料庫之後換了位置或內容，例如重新壓縮。
+//
+// 這份資料庫匯出檔記的是舊的位置、大小與格式，只換上新的檔案，還原後就對不起來，所以整次備份要重新開始。
+var errAttachmentMoved = errors.New("附件在備份途中改變")
+
+// recheck 在找不到檔案或大小不符時重新讀一次資料庫。已經刪除就略過，和匯出時相同才是真的有問題。
+// 刪除與壓縮都是先更新資料庫再刪檔案，所以這時一定看得到。
+func (s *Service) recheck(ctx context.Context, row attachments.Row, saved manifestAttachment, problem error) (manifestAttachment, error) {
+	now, err := optional(s.queries().BackupAttachment(ctx, row.ID))
+	switch {
+	case err != nil:
+		return saved, err
+	case now == nil:
+		saved.Gap = gapDeleted
+		return saved, nil
+	case !reflect.DeepEqual(attachments.Row(*now), row):
+		return saved, errAttachmentMoved
+	}
+	return saved, problem
 }
 
 func removeIfExists(file string) error {

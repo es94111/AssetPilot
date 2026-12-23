@@ -328,19 +328,10 @@ func TestLostCommitReplaysSnapshot(t *testing.T) {
 	fill(t, real, goBigint)
 	prepareNote(t, real)
 	before, shape := contents(t, real), structure(t, real)
-	c := real.Pool.Config().ConnConfig
-	cut := cutAfterCommit(t, net.JoinHostPort(c.Host, fmt.Sprint(c.Port)))
-	through, err := store.OpenTimeout(t.Context(), fmt.Sprintf("postgres://%s:%s@%s/%s", c.User, c.Password, cut.addr, c.Database), 5, 10*time.Second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(through.Pool.Close)
-	// 這份備份不完整，沒有 Node 時會在提交前就被拒絕，所以用過渡期的設定。
-	h := newSite(t, through, map[string]string{"DATABASE_URL": databaseURL(real), "LEGACY_URL": "http://127.0.0.1:1"})
+	h, cut := throughCutter(t, real)
 	sql := backupHeader + `
 BEGIN;
 DROP TABLE IF EXISTS "fixture" CASCADE;
-DROP TABLE IF EXISTS "users" CASCADE;
 CREATE TABLE "introduced" ("note" TEXT NOT NULL);
 COMMIT;`
 	cut.armed.Store(true)

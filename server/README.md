@@ -66,7 +66,7 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 21 組，在 `internal/store` 用 PostgreSQL 驗證排序。剩下投資績效待逐筆驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 22 組，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
 
 ### 金鑰環、照片與備份
 
@@ -246,7 +246,13 @@ Node 的 PostgreSQL 背景執行緒分別處理連線和連線池的錯誤事件
 
 `performance.json` 保留原本 2,000 筆跨閏日的四天案例，另加 12 筆有 `scenario` 名稱的年度案例。全部由現行 Node 的 `buildPerformanceReport` 和 `valuePortfolioAt` 計算。期初持股以前一年的最後一天收盤價估值，`daily[0]` 是 1 月 1 日，`trend[0]` 是期初，其餘 12 筆是月底。賣出案例的 `realizedPl` 由呼叫端傳入，持股成本計算另由 FIFO 案例驗證。
 
-比對與重建摘要都會執行 `testdata/check-performance.mjs`，檢查下列情境。Go 的績效計算待移植。
+比對與重建摘要都會執行 `testdata/check-performance.mjs`，檢查下列情境。Go 的 `internal/stocks/performance` 核對 12,391 筆逐日估值、6,156 個趨勢點及每份報表的摘要、TWR、XIRR、缺價和匯率欄位。這組測試範圍限於標準答案中的欄位，指數比較、完整路由與匯出留待投資模組接手時再驗。
+
+在 `server` 目錄執行下列指令。運算保留 34 位有效數字，顯示金額與報酬率時各取兩位與八位小數，恰好一半時取偶數。年化報酬率沿用 Node 的 365 天基準，連求解次數也要一致。
+
+```sh
+go test -race -count=1 -v -run 'Performance|Valuation|CashFlows|XIRR|MissingPrices' ./internal/stocks/performance ./internal/golden
+```
 
 - 平年和閏年同樣上漲 10% 時，依實際天數計算的年化報酬率（XIRR）分別為 `0.10000000` 和 `0.09971359`。另驗證虧損與持平。
 - 部分賣出和清倉都扣除當期手續費與稅。賣出淨額為零時沒有資金進出，淨額為負時差額列為投入。

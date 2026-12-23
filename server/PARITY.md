@@ -2,6 +2,7 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | 投資績效 | 直接用 34 位運算精度格式化 10³⁴ 會報錯，按位元組排序同日缺價代號也會改變英文字母及標點的先後 | 已修正。顯示時額外保留補零空間，運算精度不變。報表依 en-US 排序，逐日清單保留持股順序 | TestValuationDecimalPlaces、TestMissingPricesOrder、TestPerformance。2,012 份報表逐欄一致，8 份異常副本均遭拒絕 |
 | 2026-12-23 | 金鑰、照片與備份相容性 | Go 的 GCM 輸出把標籤放在密文後，既有 APX1、APB1 格式放在密文前。APB1 的驗證範圍還包含檔頭 | 已修正。維持舊格式與既有 scrypt 參數，逐筆核對 2,000 份合成資料，反向以 Node 讀回 Go 的輸出 | TestCrypto、TestCryptoGoToNode、TestPurposeKey、TestPhotoRoundTrip、TestArchiveRoundTrip、TestValidPassphrase。資料庫還原及金鑰來源未切換 |
 | 2026-12-23 | Passkey 註冊 | 原 Go 只驗登入，未逐筆核對註冊結果與資料庫初始計數器 | 已修正。沿用 SPKI，註冊計數從 0 開始。Node 與 Go 均接受 446 份、拒絕 1,554 份。註冊涵蓋 EdDSA，登入範圍仍為 ES256、RS256 | TestPasskeyRegistration、TestPasskey、TestLocalPasskeyCeremonies。未接管路由，裝置憑證鏈和真機不在本輪測試範圍 |
 | 2026-12-23 | OFX 對帳欄位長度 | Node 在交易類型、帳號、券商代碼、交易識別碼、摘要與原文的長度上限可能留下半個字元 | Node 舊 bug（兩邊一起修）。與 CSV 共用截字規則，保留完整字元。原 2,011 份答案不變，另加一份券商邊界檔 | reconciliationParser.test.ts、check-ofx.mjs、TestOFXFieldLimits、TestOFX |

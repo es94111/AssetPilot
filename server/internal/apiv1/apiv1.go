@@ -34,7 +34,7 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	on := func(pattern string, handler httpapi.Handler) { rt.API("v1", pattern, handler) }
 
 	on("GET /api/v1/accounts", t.LedgerGuard(h.accounts, apitoken.AccountsRead))
-	on("POST /api/v1/accounts", t.LedgerGuard(h.createAccount, apitoken.AccountsWrite))
+	on("POST /api/v1/accounts", h.write(h.createAccount, apitoken.AccountsWrite))
 	on("PATCH /api/v1/accounts/{id}", h.write(h.updateAccount, apitoken.AccountsWrite))
 	on("DELETE /api/v1/accounts/{id}", h.write(h.deleteAccount, apitoken.AccountsWrite))
 	on("GET /api/v1/categories", t.LedgerGuard(h.categories, apitoken.CategoriesRead))

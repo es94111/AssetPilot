@@ -49,10 +49,10 @@ func TestAccountWrites(t *testing.T) {
 	if n := e.count("accounts"); n != 2 {
 		t.Errorf("被拒絕的請求寫入了資料，共 %d 個帳戶", n)
 	}
-	// 新增帳戶不看本文的 ledgerId，其他寫入的路由都會看。
+	// 帳本可以放在本文或網址，和其他寫入的路由相同。
 	e.read(201, "u", "POST", "/accounts", `{"name":"本文","ledgerId":"shared"}`)
 	e.read(201, "u", "POST", "/accounts?ledgerId=shared", `{"name":"網址"}`)
-	if e.count("accounts WHERE name = '本文' AND user_id = 'u'") != 1 || e.count("accounts WHERE name = '網址' AND user_id = 'home'") != 1 {
+	if e.count("accounts WHERE name IN ('本文', '網址') AND user_id = 'home'") != 2 {
 		t.Error("帳戶建立在錯誤的帳本")
 	}
 

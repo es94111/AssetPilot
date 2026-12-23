@@ -101,16 +101,16 @@ export async function POST(request: NextRequest) {
   const auth = requireApiToken(request, 'accounts:write');
   if (auth instanceof NextResponse) return auth;
 
+  // 嚴格 body 解析：64KB 上限、必須為 JSON 物件（見 readJsonBody）。
+  const parsed = await readJsonBody<CreateAccountRequest & { ledgerId?: unknown }>(request);
+  if (!parsed.ok) return parsed.response;
+
   const scope = resolveLedgerScope({
     userId: auth.userId,
-    ledgerId: readRequestedLedgerId(request),
+    ledgerId: readRequestedLedgerId(request, parsed.body),
     write: true,
   });
   if (!scope.ok) return ledgerScopeError(scope.reason);
-
-  // 嚴格 body 解析：64KB 上限、必須為 JSON 物件（見 readJsonBody）。
-  const parsed = await readJsonBody<CreateAccountRequest>(request);
-  if (!parsed.ok) return parsed.response;
 
   // 與站內 POST /api/accounts 共用相同驗證核心（lib/accountWriteCore.ts）。
   const result = createAccount(scope.dataOwnerId, parsed.body);

@@ -2,6 +2,20 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | 階段 2～5 第一批 | 整合分類、帳戶、交易、附件、發票、匯入、智慧輔助、共享帳本、API Token、Webhook、MCP 授權、Passkey 與帳號設定。正式請求仍全部由 Node 處理 | Go 共登記 163 個操作，其餘轉送給 Next.js | 13 組雙站比對零差異，Go 處理 507 個請求、轉送 601 個 |
+| 2026-12-23 | 交易 | Node 分開寫入交易、標籤與 Webhook 事件，刪除時先刪照片檔案再刪資料庫。中途失敗會只成功一半 | 刻意不同，待維護者同意。Go 在同一個資料庫交易寫入，提交之後才刪檔案、送出 Webhook | TestEventRollsBackWithTransaction、TestInsertFailureLeavesNothing、TestDeleteCascade |
+| 2026-12-23 | 修改轉帳 | 直接呼叫 API 修改轉帳時，Node 會清掉兩筆之間的連結，之後只會刪到其中一筆。網頁不提供編輯轉帳 | Node 舊 bug，Go 暫時照原樣保留，待維護者決定兩邊是否一起修 | 對照原始碼 |
+| 2026-12-23 | 手續費時間 | 修改交易時才新增的手續費，Node 用當下時間。Go 原本用原交易遞增後的版本，差 1 毫秒 | 已修正 | core 雙站比對 |
+| 2026-12-23 | 發票同步 | Go 的 MCP 套件把數字解成 json.Number，和標準答案使用的解碼方式不同。分頁資訊因此全部被當成格式錯誤，同步一律失敗 | 已修正。重新解碼成一般數字，另補上從連線到匯入的完整流程測試 | TestSyncImportsEveryPage、TestProviderFailures |
+| 2026-12-23 | 發票存摺連線 | Go 的 MCP 套件預設宣告支援 roots，Node 沒有宣告任何能力 | 已修正。Go 也不宣告 | 對照原始碼 |
+| 2026-12-23 | 固定路徑 | 還在 Next.js 的 `/api/accounts/export` 等固定路徑，會被 Go 的 `{id}` 樣式當成編號接走 | 已修正。先轉給 Next.js，並自動檢查 API 文件內的每個操作 | TestNodeOperationsAreNotShadowed |
+| 2026-12-23 | 信用卡還款 | Node 先計算欠款才寫入，同時送出兩次可能超額還款 | 刻意不同，待維護者同意。Go 上鎖後才計算 | TestRepaymentCannotOverpay |
+| 2026-12-23 | 照片附件 | Node 先刪檔案再刪資料庫。上傳途中交易被刪除時會留下沒有主人的檔案 | 刻意不同，待維護者同意。Go 先刪資料庫，上傳後發現交易不在就回 404 並清掉檔案。壓縮時 AVIF、動畫 WebP 與 CMYK 照片維持原檔 | TestUploadWhileDeleting、TestDatabaseFailure、TestCompressMatchesSharp |
+| 2026-12-23 | 匯入 | 匯入失敗時，Node 會把資料庫的錯誤訊息回給使用者 | 刻意不同，待維護者同意。連線類的錯誤只回通用訊息 | TestFailureMessageHidesDetails |
+| 2026-12-23 | 共享帳本邀請 | 每小時 20 封的上限在 Node 同時送出時會超過。收件人可以含換行 | 刻意不同，待維護者同意。跨帳本同時送出也會算準，含控制字元的收件人直接拒絕 | TestInvitationLimitAcrossLedgers、TestSMTPHeaderInjection |
+| 2026-12-23 | API Token 與 MCP 憑證 | 到期時間 Node 接受 `2027/1/2` 這類非標準寫法。最近使用時間每次都等待寫入 | 刻意不同，待維護者同意。只接受 ISO 格式，資料列正被寫入時略過這次的最近使用時間 | TestExpiryLocalTime、TestLastUsedDoesNotWait、TestParseDate |
+| 2026-12-23 | MCP 用戶端 | Node 接受少於 2,048 位元的 RSA 公鑰 | 刻意不同，待維護者同意。Go 拒絕 | TestWeakSigningKeyIsRejected |
+| 2026-12-23 | 比對用的假郵件伺服器 | 沒有移除 SMTP 在行首多送的句點，信件剛好有一行以句點開頭時會讀錯 | 已修正測試工具，正式程式不受影響 | identity 雙站比對 |
 | 2026-12-23 | 階段 1 關卡 | Go 處理 `public`、`retired` 兩個群組，其餘轉送給 Next.js | 通過。21 個操作中 20 個由雙站比對涵蓋，`POST /monitoring` 不在 API 文件內，另有單元測試 | 13 組雙站比對零差異，Go 處理 69 個請求。瀏覽器測試 69 項全過。獨立審查找到 7 個問題，已修正並轉成測試 |
 | 2026-12-23 | 登入檢查 | 資料庫離線、查詢逾時或金鑰讀取失敗時，Node 回 401 並清掉登入 Cookie，使用者得重新登入 | 刻意不同，待維護者同意。Go 回 503 或 500，保留登入。憑證本身無效時仍與 Node 相同 | TestOutageKeepsPeopleSignedIn、TestQueryTimeoutKeepsPeopleSignedIn、TestBrokenKeyring |
 | 2026-12-23 | 登入檢查 | 登入後返回的網址，Node 有些含反斜線、控制字元或 `/x/../` 的寫法會放行。使用者中途斷線時，Node 可能不留登入失敗紀錄 | 刻意不同，待維護者同意。Go 一律拒絕這些寫法，也一定寫完紀錄 | internal/auth 測試 |

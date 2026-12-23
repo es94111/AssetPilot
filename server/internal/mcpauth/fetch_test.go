@@ -213,3 +213,14 @@ func TestMetadataClientWithPrivateKey(t *testing.T) {
 		t.Errorf("得到 %+v %v", got, err)
 	}
 }
+
+// 公鑰少於 2,048 位元就拒絕，剛好 2,048 位元可以用。
+func TestWeakSigningKeyIsRejected(t *testing.T) {
+	for bits, accepted := range map[uint]bool{1024: false, 2047: false, 2048: true} {
+		n := new(big.Int).Lsh(big.NewInt(1), bits-1) // 最高位是 1，長度剛好是 bits
+		jwk := map[string]any{"kid": "k", "kty": "RSA", "e": "AQAB", "n": base64.RawURLEncoding.EncodeToString(n.Bytes())}
+		if _, err := signingKey([]any{jwk}, "k"); (err == nil) != accepted {
+			t.Errorf("%d 位元得到 %v", bits, err)
+		}
+	}
+}

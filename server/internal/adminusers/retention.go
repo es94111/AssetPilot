@@ -3,7 +3,6 @@ package adminusers
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -71,9 +70,4 @@ func PurgeExpiredAudit(ctx context.Context, tx pgx.Tx, now time.Time) (Purged, e
 	}
 	deleted, err := q.AdminPurgeAudit(ctx, *keep.Cutoff)
 	return Purged{Deleted: deleted, Retention: keep}, err
-}
-
-// validRetention 對應 AUDIT_RETENTION_VALUES。
-func validRetention(value string) bool {
-	return slices.Contains([]string{"30", "90", "180", "365", forever}, value)
 }

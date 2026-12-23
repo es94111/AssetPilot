@@ -1,0 +1,58 @@
+-- name: UserDataLockTransactions :exec
+SELECT id FROM transactions WHERE user_id = $1 ORDER BY id FOR UPDATE;
+
+-- name: UserDataLockUser :exec
+SELECT id FROM users WHERE id = $1 FOR UPDATE;
+
+-- name: UserDataOwnsSharedLedger :one
+SELECT EXISTS (SELECT 1 FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 1);
+
+-- name: UserDataAnonymizeAttempts :exec
+UPDATE login_attempt_logs SET user_id = '', email = sqlc.arg(hashed_email)::text
+WHERE user_id = sqlc.arg(user_id)::text AND is_success IS DISTINCT FROM 1;
+
+-- name: UserDataDeleteAttempts :exec
+DELETE FROM login_attempt_logs WHERE user_id = sqlc.arg(user_id)::text;
+
+-- name: UserDataReportTargets :one
+SELECT report_schedule_user_ids FROM system_settings WHERE id = 1 FOR UPDATE;
+
+-- name: UserDataSetReportTargets :exec
+UPDATE system_settings SET report_schedule_user_ids = sqlc.arg(targets)::text WHERE id = 1;
+
+-- name: UserDataDeleteLedgers :exec
+DELETE FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 0;
+
+-- name: UserDataDeleteUser :exec
+DELETE FROM users WHERE id = $1;
+
+-- name: UserDataTableExists :one
+SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = sqlc.arg(name)::text);
+
+-- name: UserDataInvoiceDuplicate :one
+SELECT EXISTS (SELECT 1 FROM expense_invoices WHERE user_id = $1 AND invoice_number = $2 AND issue_date = $3);
+
+-- name: UserDataLinkableExpense :one
+-- 還沒有對應發票的台幣支出才能連結。別的交易正在使用這一列時略過，不等待。
+SELECT t.id FROM transactions t
+WHERE t.user_id = $1 AND t.id = $2 AND t.type = 'expense' AND t.currency = 'TWD' AND COALESCE(t.is_fx_fee, 0) = 0
+  AND NOT EXISTS (SELECT 1 FROM expense_invoices i WHERE i.transaction_id = t.id)
+FOR KEY SHARE OF t SKIP LOCKED;
+
+-- name: UserDataInvoiceExists :one
+SELECT EXISTS (SELECT 1 FROM expense_invoices WHERE user_id = $1 AND id = $2);
+
+-- name: UserDataInvoicePositionTaken :one
+SELECT EXISTS (SELECT 1 FROM expense_invoice_items WHERE invoice_id = $1 AND position = $2);
+
+-- name: UserDataExpenseCategoryExists :one
+SELECT EXISTS (SELECT 1 FROM categories WHERE user_id = $1 AND id = $2 AND type = 'expense');
+
+-- name: UserDataTagByNameKey :one
+SELECT id FROM transaction_tags WHERE user_id = $1 AND name_key = $2;
+
+-- name: UserDataTagExists :one
+SELECT EXISTS (SELECT 1 FROM transaction_tags WHERE id = $1 AND user_id = $2);
+
+-- name: UserDataAttachmentExists :one
+SELECT EXISTS (SELECT 1 FROM transaction_attachments WHERE id = $1);

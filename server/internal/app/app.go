@@ -26,6 +26,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/scheduler"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
+	"github.com/es94111/AssetPilot/server/internal/web"
 )
 
 type Options struct {
@@ -35,6 +36,8 @@ type Options struct {
 	HTTP *http.Client
 	// Legacy 處理還沒搬到 Go 的路徑。過渡期是轉送給 Next.js。
 	Legacy http.Handler
+	// Web 是匯出的靜態網頁。沒有 Node 時由它取代 Legacy。
+	Web *web.Files
 	// Jobs 只有雙站比對的測試版才需要設定。
 	Jobs scheduler.Options
 }
@@ -82,7 +85,11 @@ func New(ctx context.Context, o Options) (*App, error) {
 		Audit:    audit.New(audit.Options{Store: st, Env: o.Env, Now: o.Now, Log: o.Log}),
 		ClientIP: clientIP, Pause: a.pause,
 	}
-	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), o.Legacy)
+	pages := o.Legacy
+	if o.Web != nil {
+		pages = web.New(o.Web, a.Deps)
+	}
+	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), pages)
 	a.Router.Log, a.Router.Final = o.Log, !config.NodeBehind(o.Env)
 	routes.Register(a.Router, a.Deps)
 	scheduler.Attach(a.Deps) // 要在登記路由之後，見 Attach

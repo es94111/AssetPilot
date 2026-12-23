@@ -110,6 +110,31 @@ func TestBatchUpdate(t *testing.T) {
 	e.wantRow("a", map[string]any{"category_id": nil, "account_id": "", "date": "2026-02-03"})
 }
 
+// 手續費要和原交易留在同一個帳戶、分類與日期。轉帳的另一筆在別的帳戶，不能跟著改。
+func TestBatchUpdateMovesFee(t *testing.T) {
+	e := setup(t).batch()
+	e.seed("a", "linked_id = 'fee', account_id = 'card'")
+	e.seed("fee", "is_fx_fee = 1, linked_id = 'a', account_id = 'card', amount = 3, updated_at = 9")
+	e.seed("out", "type = 'transfer_out', linked_id = 'in', category_id = ''")
+	e.seed("in", "type = 'transfer_in', linked_id = 'out', category_id = '', account_id = 'cash'")
+	got := testapi.Read[struct {
+		AffectedIDs []string `json:"affectedIds"`
+		UpdatedAt   int      `json:"updatedAt"`
+	}](t, e.Do("u", "POST", path+"/batch-update",
+		`{"ids":["a","out"],"patch":{"date":"2026-02-03","categoryId":"dinner","accountId":"usd"}}`), 200)
+	if fmt.Sprint(got.AffectedIDs) != "[a out]" {
+		t.Errorf("回應只列出使用者選取的交易：%v", got.AffectedIDs)
+	}
+	for _, id := range []string{"a", "fee", "out"} {
+		e.wantRow(id, map[string]any{"date": "2026-02-03", "category_id": "dinner", "account_id": "usd", "updated_at": got.UpdatedAt})
+	}
+	e.wantRow("fee", map[string]any{"amount": 3, "linked_id": "a"})
+	e.wantRow("in", map[string]any{"date": "2026-01-01", "category_id": "", "account_id": "cash", "updated_at": 5})
+
+	e.Do("u", "POST", path+"/batch-update", `{"ids":["a"],"patch":{"date":"2026-03-04"}}`)
+	e.wantRow("fee", map[string]any{"date": "2026-03-04", "category_id": "dinner", "account_id": "usd"})
+}
+
 func TestBatchTags(t *testing.T) {
 	e := setup(t).batch()
 	e.seed("a", "")

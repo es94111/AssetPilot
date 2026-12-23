@@ -40,7 +40,7 @@ UPDATE transactions
        account_id = CASE WHEN $3::boolean THEN $4::text ELSE account_id END,
        date = CASE WHEN $5::boolean THEN $6::text ELSE date END,
        updated_at = $7::bigint
- WHERE user_id = $8 AND id = ANY($9::text[])
+ WHERE user_id = $8 AND (id = ANY($9::text[]) OR is_fx_fee = 1 AND id = ANY($10::text[]))
 `
 
 type TransactionsBatchUpdateParams struct {
@@ -53,8 +53,10 @@ type TransactionsBatchUpdateParams struct {
 	NowMs       int64
 	UserID      string
 	Ids         []string
+	LinkedIds   []string
 }
 
+// linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。
 func (q *Queries) TransactionsBatchUpdate(ctx context.Context, arg TransactionsBatchUpdateParams) error {
 	_, err := q.db.Exec(ctx, transactionsBatchUpdate,
 		arg.SetCategory,
@@ -66,6 +68,7 @@ func (q *Queries) TransactionsBatchUpdate(ctx context.Context, arg TransactionsB
 		arg.NowMs,
 		arg.UserID,
 		arg.Ids,
+		arg.LinkedIds,
 	)
 	return err
 }

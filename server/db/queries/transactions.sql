@@ -88,12 +88,13 @@ SELECT t.id, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.updated_at
  ORDER BY t.id FOR UPDATE;
 
 -- name: TransactionsBatchUpdate :exec
+-- linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。
 UPDATE transactions
    SET category_id = CASE WHEN @set_category::boolean THEN sqlc.narg(category_id)::text ELSE category_id END,
        account_id = CASE WHEN @set_account::boolean THEN sqlc.narg(account_id)::text ELSE account_id END,
        date = CASE WHEN @set_date::boolean THEN @date::text ELSE date END,
        updated_at = @now_ms::bigint
- WHERE user_id = @user_id AND id = ANY(@ids::text[]);
+ WHERE user_id = @user_id AND (id = ANY(@ids::text[]) OR is_fx_fee = 1 AND id = ANY(@linked_ids::text[]));
 
 -- name: TransactionsRestoreNote :exec
 UPDATE transactions SET note = @note::text, note_ai_modified = 0, pre_ai_note = '', updated_at = @now_ms::bigint

@@ -59,8 +59,11 @@ func Update(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput) (Updat
 	if err != nil {
 		return Updated{}, err
 	}
-	if err := syncFee(ctx, tx, d, in, deText(old.LinkedID), next, now); err != nil {
-		return Updated{}, err
+	// 轉帳的 linked_id 指向另一筆轉帳，不是手續費。Node 會清掉它，之後刪除時只會刪到其中一筆。
+	if !isTransfer(old.Type) {
+		if err := syncFee(ctx, tx, d, in, deText(old.LinkedID), next, now); err != nil {
+			return Updated{}, err
+		}
 	}
 	if !tags.Taggable(next.kind) {
 		err = tags.DeleteLinks(ctx, tx, in.OwnerID, []string{in.TxID})
@@ -250,8 +253,6 @@ func changedTags(ctx context.Context, tx pgx.Tx, in UpdateInput, kind string) ([
 }
 
 // syncFee 讓手續費交易跟著原交易新增、修改或刪除。
-//
-// 轉帳的 linked_id 指向另一筆轉帳。這裡和 Node 一樣會清掉它，但只會動到 is_fx_fee = 1 的列。
 func syncFee(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, feeID string, c change, nowMS int64) error {
 	q := dbq.New(tx)
 	if c.kind == "expense" && c.fee > 0 {

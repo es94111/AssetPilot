@@ -69,7 +69,7 @@ func (s selection) lock(ctx context.Context, tx pgx.Tx, ownerID string) (linked 
 	}
 	found := make(map[string]dbq.TransactionsLockManyRow, len(rows))
 	for _, row := range rows {
-		found[row.ID] = row
+		found[row.ID], newest = row, max(newest, row.UpdatedAt)
 	}
 	for i, id := range s.ids {
 		row, ok := found[id]
@@ -87,7 +87,7 @@ func (s selection) lock(ctx context.Context, tx pgx.Tx, ownerID string) (linked 
 				Message         string `json:"message"`
 			}{"OptimisticLockConflict", s.raw[i], row.UpdatedAt, "此筆已被其他裝置修改，請重新整理後再操作"})
 		}
-		linked, newest = append(linked, row.LinkedID), max(newest, row.UpdatedAt)
+		linked = append(linked, row.LinkedID)
 	}
 	return linked, newest, nil
 }
@@ -128,7 +128,8 @@ func (h handlers) batchDelete(r *http.Request, id auth.Identity) (*httpapi.Respo
 	}{deleted.IDs, len(deleted.IDs), len(deleted.IDs)})
 }
 
-// batchUpdate 只改分類、帳戶和日期。和 Node 一樣不會同步手續費那一筆，也可以指定父分類。
+// batchUpdate 只改分類、帳戶和日期，連同各自的手續費。和 Node 一樣可以指定父分類。
+// Node 不會改手續費那一筆，換帳戶之後手續費還留在原本的帳戶。
 func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	ctx, body := r.Context(), jsin.Read(r.Body, bodyLimit)
 	chosen, err := readSelection(body)
@@ -168,10 +169,11 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 				return httpapi.Reject(http.StatusBadRequest, "日期格式無效")
 			}
 		}
-		_, newest, err := chosen.lock(ctx, tx, id.OwnerID)
+		linked, newest, err := chosen.lock(ctx, tx, id.OwnerID)
 		if err != nil {
 			return err
 		}
+		change.LinkedIds = linked
 		if !change.SetCategory && !change.SetAccount && !change.SetDate {
 			return httpapi.Reject(http.StatusBadRequest, "無有效更新欄位")
 		}

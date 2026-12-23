@@ -244,6 +244,11 @@ func TestTransfer(t *testing.T) {
 		t.Errorf("\n%+v\n%+v", first, second)
 	}
 	e.wantRow(first.TransferIn.ID, map[string]any{"note": "轉帳", "amount": 81, "client_ref": ""})
+	// 修改其中一筆之後仍然連著，刪除時才會兩筆一起刪。
+	if w := e.Do("u", "PUT", path+"/"+first.TransferOut.ID, `{"type":"transfer_out","amount":81,"date":"2026-12-22","accountId":"bank","note":"改過"}`); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	e.wantRow(first.TransferOut.ID, map[string]any{"note": "改過", "linked_id": first.TransferIn.ID})
 	e.Want("u", "DELETE", path+"/"+first.TransferIn.ID, "", 200, `{"ok":true}`)
 	if e.count("true") != 0 {
 		t.Error("轉帳兩筆應一起刪除")

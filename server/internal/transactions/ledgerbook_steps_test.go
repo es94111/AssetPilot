@@ -83,7 +83,13 @@ func (b *book) step() {
 // transfer 從銀行或現金繳信用卡。
 func (b *book) transfer() {
 	from, amount, date := b.pick("bank", "cash"), int64(1+b.r.IntN(900)), b.date()
-	var p struct{ TransferOut, TransferIn struct{ ID string } }
+	type leg struct {
+		ID string `json:"id"`
+	}
+	var p struct {
+		TransferOut leg `json:"transferOut"`
+		TransferIn  leg `json:"transferIn"`
+	}
 	b.e.must(json.Unmarshal([]byte(b.send("POST", path+"/transfer",
 		fmt.Sprintf(`{"fromId":%q,"toId":"card","amount":%d,"date":%q}`, from, amount, date))), &p))
 	out, in := p.TransferOut.ID, p.TransferIn.ID

@@ -59,6 +59,7 @@ func start() error {
 	}
 	log = obs.NewLogger(env, os.Stdout) // LOG_LEVEL 可能寫在 ENV_PATH 檔案裡
 	slog.SetDefault(log)
+	limitMemory(log, "/")
 	if obs.InitSentry(env, log) {
 		defer sentry.Flush(time.Second)
 	}

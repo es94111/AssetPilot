@@ -98,8 +98,14 @@ func cleanURL(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		// 瀏覽器規格不編碼 |，但標準庫認為它不合法，會改用解碼後的路徑重新編碼。
+		raw := strings.ReplaceAll(t.path, "|", "%7C")
 		clean := *r
-		clean.URL = &url.URL{Path: decoded, RawPath: t.path, RawQuery: t.query}
+		clean.URL = &url.URL{Path: decoded, RawPath: raw, RawQuery: t.query}
+		if clean.URL.EscapedPath() != raw {
+			w.WriteHeader(http.StatusBadRequest) // 後面的檢查和路由必須看到同一個路徑
+			return
+		}
 		next.ServeHTTP(w, &clean)
 	})
 }

@@ -209,7 +209,7 @@ func TestBrokenKeyring(t *testing.T) {
 		return setup(t, db, nil, func(o *auth.Options) { o.Keys = brokenRing{err: err} })
 	}
 	f := broken(errors.New("解不開"))
-	want(t, "金鑰環壞掉", f.authenticate(request("GET", s.Token, nil)), 401, "登入已失效", true)
+	want(t, "金鑰環壞掉時不登出", f.authenticate(request("GET", s.Token, nil)), 500, "伺服器發生錯誤，請稍後再試", false)
 	if _, err := f.CreateSession(t.Context(), request("POST", "", nil), "u1", 0); err == nil {
 		t.Error("取不到金鑰時不能改用 JWT_SECRET 簽發")
 	}

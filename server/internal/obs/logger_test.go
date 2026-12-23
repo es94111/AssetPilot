@@ -55,6 +55,9 @@ func TestScrub(t *testing.T) {
 		"跳脫的 JSON":      `body "{\"client_secret\":\"` + hush + `\"}"`,
 		"環境變數":          "JWT_SECRET=" + hush + " API_TOKEN_ENCRYPTION_KEY=" + hush,
 		"查詢字串":          "/callback?code=" + hush + "&state=" + hush,
+		"邀請連結":          "/settings/ledgers?invite=" + hush,
+		"編碼過的網址":        "next=%2Fx%3Ftoken%3D" + hush + "%26page%3D2",
+		"編碼過的邀請":        "returnTo=%2Fsettings%2Fledgers%3Finvite%3D" + hush,
 		"中文冒號":          "token：" + hush,
 	} {
 		assertClean(t, name, Scrub(text))

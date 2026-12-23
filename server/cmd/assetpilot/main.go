@@ -30,8 +30,11 @@ import (
 // 標準庫會在設定值之外多給 4 KiB。
 const maxHeaderBytes = 12 << 10
 
-// shutdownTimeout 是收到停止訊號後，等進行中的請求與背景工作做完的時間。
-const shutdownTimeout = 25 * time.Second
+// 停止的期限，兩段加起來要少於 Docker 的 30 秒。測試會改短。
+var (
+	shutdownTimeout = 25 * time.Second // 收到停止訊號後，等進行中的請求與背景工作做完的時間
+	abortTimeout    = 3 * time.Second  // 取消沒做完的請求後，最後收尾的時間
+)
 
 func main() {
 	if err := start(); err != nil {
@@ -109,7 +112,13 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 	grace, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 	// 先等請求做完，再等它們留下的背景工作，最後關閉資料庫。
-	return errors.Join(failed, srv.Shutdown(grace), a.Close(grace))
+	err = srv.Shutdown(grace)
+	if err != nil {
+		_ = srv.Close() // 取消還沒做完的請求，它們占用的資料庫連線才會歸還
+		grace, cancel = context.WithTimeout(context.WithoutCancel(ctx), abortTimeout)
+		defer cancel()
+	}
+	return errors.Join(failed, err, a.Close(grace))
 }
 
 // newServer 沒有設定讀寫本文的期限，大檔下載與較慢的上傳才不會被中斷。

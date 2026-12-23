@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -188,6 +189,106 @@ func TestDisconnectIsNotLoggedAsBadGateway(t *testing.T) {
 		}
 	}()
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/login", nil).WithContext(ctx))
+}
+
+// 寫法不標準的查詢參數不能消失，否則 OAuth 的 state 會不見，篩選條件也會失效。
+func TestQueryIsKeptIntact(t *testing.T) {
+	var forwarded, owned string
+	base, _ := serveThrough(t, func(_ http.ResponseWriter, r *http.Request) { forwarded = r.URL.RawQuery }, func(rt *Router) {
+		rt.API("test", "GET /owned", func(r *http.Request) (*Response, error) {
+			owned = r.URL.Query().Encode()
+			return Empty(http.StatusNoContent), nil
+		})
+	})
+	send := func(path string) {
+		conn, err := net.Dial("tcp", strings.TrimPrefix(base, "http://"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.WriteString(conn, "GET "+path+" HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n")
+		_, _ = io.ReadAll(conn)
+		_ = conn.Close()
+	}
+	for query, parsed := range map[string]string{
+		"a=1&b=2": "a=1&b=2", "b=2&a=1": "a=1&b=2", "search=100%&page=2": "page=2&search=100%25",
+		"state=a;b&client_id=x": "client_id=x&state=a%3Bb", "ledgerId=shared%&x=1": "ledgerId=shared%25&x=1",
+		"q=%zz": "q=%25zz", "q=%E4%B8%AD+%20x": "q=%E4%B8%AD++x", "a=1&a=2&b": "a=1&a=2&b=",
+	} {
+		forwarded, owned = "沒有送到", "沒有送到"
+		send("/login?" + query)
+		send("/owned?" + query)
+		if forwarded != query {
+			t.Errorf("送出 %q，Next.js 收到 %q", query, forwarded)
+		}
+		if owned != parsed {
+			t.Errorf("送出 %q，Go 讀到 %q，應為 %q", query, owned, parsed)
+		}
+	}
+}
+
+// 轉給 Next.js 的內部連線不能經過 HTTP_PROXY，否則登入 Cookie 會送給代理。
+// 標準庫只讀一次環境變數，所以另開程序執行。
+func TestForwardingIgnoresHTTPProxy(t *testing.T) {
+	const child = "ASSETPILOT_TEST_PROXY"
+	if os.Getenv(child) == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestForwardingIgnoresHTTPProxy$")
+		cmd.Env = append(os.Environ(), child+"=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Errorf("%v\n%s", err, out)
+		}
+		return
+	}
+	seen := make(chan string, 1)
+	proxy := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { seen <- r.Header.Get("Cookie") }))
+	defer proxy.Close()
+	t.Setenv("HTTP_PROXY", proxy.URL)
+	target, _ := url.Parse("http://next.invalid:3001")
+	r := httptest.NewRequest("GET", "/dashboard", nil)
+	r.Header.Set("Cookie", "authToken=secret")
+	LegacyProxy(target).ServeHTTP(httptest.NewRecorder(), r)
+	select {
+	case got := <-seen:
+		t.Errorf("代理收到 %s", got)
+	default:
+	}
+}
+
+// 只送標頭不送內容的連線要在期限後關閉，不能一直留著。
+func TestStalledBodyIsClosed(t *testing.T) {
+	original := bodyTimeout
+	bodyTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { bodyTimeout = original }) // 伺服器在這之前就會關閉
+	base, _ := serveThrough(t, http.NotFound, func(rt *Router) {
+		rt.API("test", "POST /owned", func(r *http.Request) (*Response, error) {
+			b, err := io.ReadAll(r.Body)
+			time.Sleep(300 * time.Millisecond) // 收完內容後，處理時間不受期限影響
+			return Bytes(http.StatusOK, "text/plain", b), err
+		})
+	})
+	send := func(text string) string {
+		conn, err := net.Dial("tcp", strings.TrimPrefix(base, "http://"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = conn.Close() }()
+		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+		_, _ = io.WriteString(conn, text)
+		b, err := io.ReadAll(conn)
+		if err != nil {
+			t.Errorf("連線沒有關閉：%v", err)
+		}
+		return string(b)
+	}
+	if got := send("POST /owned HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\nabc"); !strings.HasPrefix(got, "HTTP/1.1 408 ") {
+		t.Errorf("得到 %q", got)
+	}
+	if got := send("POST /owned HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc"); !strings.HasPrefix(got, "HTTP/1.1 200 ") || !strings.HasSuffix(got, "abc") {
+		t.Errorf("得到 %q", got)
+	}
+	// 沒有登入，由入口直接拒絕。
+	if got := send("POST /api/accounts HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\n"); got != "" && !strings.HasPrefix(got, "HTTP/1.1 401 ") {
+		t.Errorf("得到 %q", got)
+	}
 }
 
 func TestStreamsAreNotBuffered(t *testing.T) {

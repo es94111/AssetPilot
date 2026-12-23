@@ -79,3 +79,16 @@ func TestEntryCannotBeBypassed(t *testing.T) {
 		}
 	}
 }
+
+// 入口檢查和路由要看到同一個路徑。編碼過的 .. 和 / 不能在中途被還原。
+func TestPathIsNotReencoded(t *testing.T) {
+	e := newEntry(t, nil)
+	for target, want := range map[string]string{
+		"/api/v1/..%2Faccounts/a|b": "/api/v1/..%2Faccounts/a%7Cb", "/x%2F..%2Fapi/a|b": "/x%2F..%2Fapi/a%7Cb",
+		"/things/a%2Fb|c": "/things/a%2Fb%7Cc", "/things/a!$&'()*+,;=:@[]b": "/things/a!$&'()*+,;=:@[]b",
+	} {
+		if w := e.do("GET", target, "Cookie", "authToken=x"); w.Body.String() != "pass "+want {
+			t.Errorf("%s 進到內層時是 %d %s", target, w.Code, w.Body)
+		}
+	}
+}

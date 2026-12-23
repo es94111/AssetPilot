@@ -117,8 +117,15 @@ func (a *App) Check(ctx context.Context) error {
 }
 
 // Close 等背景工作做完再關閉資料庫。要在 HTTP 伺服器停止之後呼叫。
+// 期限到了就回傳錯誤，不再等還占著連線的查詢。
 func (a *App) Close(ctx context.Context) error {
 	err := a.Deps.Tasks.Close(ctx)
-	a.Deps.Store.Pool.Close()
-	return err
+	closed := make(chan struct{})
+	go func() { a.Deps.Store.Pool.Close(); close(closed) }()
+	select {
+	case <-closed:
+		return err
+	case <-ctx.Done():
+		return errors.Join(err, errors.New("還有資料庫連線沒有歸還"))
+	}
 }

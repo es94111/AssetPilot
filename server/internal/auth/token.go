@@ -30,8 +30,16 @@ type ringKeys struct {
 
 func (ringKeys) Active() (string, []byte, bool) { return "", nil, false } // 只用來驗證，不簽發
 
+// keyError 代表查金鑰的過程出錯，例如資料庫逾時。這和憑證無效不同，不能把人登出。
+type keyError struct{ error }
+
+func (e keyError) Unwrap() error { return e.error }
+
 func (k ringKeys) ByID(kid string) ([]byte, error) {
 	key, err := k.s.Keys.ByID(k.ctx, keyring.PurposeJWT, kid)
+	if err != nil && !errors.Is(err, keyring.ErrUnknownKey) {
+		return nil, keyError{err}
+	}
 	return key.Secret, err
 }
 
@@ -39,16 +47,14 @@ func (k ringKeys) ByID(kid string) ([]byte, error) {
 func (k ringKeys) Legacy() ([]byte, error) {
 	enabled, err := k.s.Keys.Enabled(k.ctx)
 	if err != nil {
-		k.s.Log.Error("無法讀取金鑰環，登入檢查不通過", "err", err)
-		return nil, err
+		return nil, keyError{err}
 	}
 	if !enabled {
 		return []byte(k.s.Env.Get("JWT_SECRET")), nil
 	}
 	keys, err := k.s.Keys.Legacy(k.ctx, keyring.PurposeJWT)
 	if err != nil {
-		k.s.Log.Error("無法讀取舊憑證的金鑰，登入檢查不通過", "err", err)
-		return nil, err
+		return nil, keyError{err}
 	}
 	if len(keys) != 1 {
 		return nil, fmt.Errorf("舊憑證的金鑰應有一把，現在有 %d 把", len(keys))

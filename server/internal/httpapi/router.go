@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Router 決定每個操作由 Go 還是舊的 Next.js 處理。
@@ -62,7 +63,7 @@ func (rt *Router) Owned() []string { return slices.Sorted(slices.Values(rt.owned
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if rt.owns(r, r.Method) {
 		if limitBody(w, r) {
-			rt.mux.ServeHTTP(w, r) // 經由 mux 才會填好 PathValue
+			rt.mux.ServeHTTP(w, browserQuery(r)) // 經由 mux 才會填好 PathValue
 		}
 		return
 	}
@@ -100,6 +101,18 @@ func literalMatch(pattern, path string) bool {
 	return len(wanted) == len(got)
 }
 
+// browserQuery 把查詢字串改寫成標準庫看得懂的等值寫法，處理函式才能直接用 r.URL.Query()。
+// 標準庫會默默丟掉含有分號或錯誤 % 的參數，Node 則會保留。
+func browserQuery(r *http.Request) *http.Request {
+	if !strings.ContainsAny(r.URL.RawQuery, ";%") {
+		return r
+	}
+	clean, u := *r, *r.URL
+	u.RawQuery = parseQuery(u.RawQuery).encode(formEscape)
+	clean.URL = &u
+	return &clean
+}
+
 var routeMethods = []string{
 	http.MethodDelete, http.MethodGet, http.MethodHead, http.MethodOptions,
 	http.MethodPatch, http.MethodPost, http.MethodPut,
@@ -134,9 +147,16 @@ func (rt *Router) answerMethod(w http.ResponseWriter, r *http.Request) bool {
 func LegacyProxy(target *url.URL) http.Handler {
 	proxy := httputil.ReverseProxy{
 		FlushInterval: -1, // 串流回應不緩衝
+		Transport: &http.Transport{
+			Proxy:               nil, // 這是內部連線，經過 HTTP_PROXY 會把登入 Cookie 送給代理
+			MaxIdleConnsPerHost: 64,
+			// Node 閒置 5 秒就關閉連線。比它早放掉，才不會剛好用到正在關閉的連線。
+			IdleConnTimeout: 4 * time.Second,
+		},
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
-			pr.Out.Host = pr.In.Host // CSRF 檢查會用到原本的網域
+			pr.Out.URL.RawQuery = pr.In.URL.RawQuery // 標準庫會先刪掉寫法不標準的參數，要放回原文
+			pr.Out.Host = pr.In.Host                 // CSRF 檢查會用到原本的網域
 			// Rewrite 模式預設會拿掉這些標頭，必須原樣放回去。
 			for _, name := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto"} {
 				if v, ok := pr.In.Header[name]; ok {

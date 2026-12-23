@@ -21,6 +21,10 @@ type Key struct {
 	Secret []byte
 }
 
+// ErrUnknownKey 代表沒有這把金鑰、它已經退役，或金鑰環沒有啟用。
+// 用 errors.Is 判斷。其他錯誤是資料庫或金鑰環本身有問題，不能當成憑證無效。
+var ErrUnknownKey = errors.New("找不到金鑰")
+
 // Ring 對應 lib/keyring.ts 的對外函式。
 //
 // 正式版每次都會查資料庫，所以要在開始資料庫交易「之前」取得金鑰。
@@ -30,7 +34,7 @@ type Ring interface {
 	Enabled(ctx context.Context) (bool, error)
 	// Active 對應 getActiveKey。金鑰環未啟用，或沒有設定照片金鑰時，ok 為 false。
 	Active(ctx context.Context, p Purpose) (key Key, ok bool, err error)
-	// ByID 對應 getKeyById，只找使用中與前一把金鑰。
+	// ByID 對應 getKeyById，只找使用中與前一把金鑰。找不到時是 ErrUnknownKey。
 	ByID(ctx context.Context, p Purpose, kid string) (Key, error)
 	// Pending 對應 getPendingKeyById，輪替進行中才有。
 	Pending(ctx context.Context, p Purpose, kid string) (Key, error)
@@ -59,7 +63,7 @@ func (s Static) ByID(_ context.Context, p Purpose, kid string) (Key, error) {
 			return copyKey(k), nil
 		}
 	}
-	return Key{}, errors.New("找不到金鑰")
+	return Key{}, ErrUnknownKey
 }
 
 func (s Static) Pending(context.Context, Purpose, string) (Key, error) {

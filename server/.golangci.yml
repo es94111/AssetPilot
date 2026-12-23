@@ -23,6 +23,6 @@ linters:
       - linters: [forbidigo]
         path: (_test\.go|^cmd/|^internal/(config|testdb|parity)/)
       - linters: [forbidigo] # 計時器與連線設定本來就使用真實時間和環境變數
-        path: ^internal/(httpapi/ratelimit|store/connstr)\.go$
+        path: ^internal/(httpapi/(ratelimit|body)|store/connstr)\.go$
       - linters: [bodyclose] # 比對工具的回應本文已在別處讀完並關閉，這裡只是傳遞 http.Response
         path: ^cmd/parity/

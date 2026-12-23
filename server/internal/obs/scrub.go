@@ -25,7 +25,9 @@ var rules = []struct {
 	{regexp.MustCompile(`\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?`), redacted},
 	{regexp.MustCompile(`\bap_[a-z]+_[\w-]{16,}`), redacted},
 	{regexp.MustCompile(`(?i)([\w.-]*(?:` + secretWords + `)[\w-]*\\?["']?\s*[:=：]\s*)(?:\\?"[^"\n]*"?|'[^'\n]*'?|[^\s"'&,;})\]\\]+)`), "$1" + redacted},
-	{regexp.MustCompile(`(?i)([?&](?:code|state|ticket|key|sig|signature)=)[^\s&#"']+`), "$1" + redacted},
+	{regexp.MustCompile(`(?i)([?&](?:code|state|ticket|invite|key|sig|signature)=)[^\s&#"']+`), "$1" + redacted},
+	// 網址放在另一個網址的參數裡時，= 會編碼成 %3D。
+	{regexp.MustCompile(`(?i)([\w.-]*(?:` + secretWords + `|code|state|ticket|invite)[\w-]*%3D)[^\s&"'<>]+`), "$1" + redacted},
 }
 
 const secretWords = `passw(?:or)?d|passwd|passphrase|secret|token|jwt|credential|dsn|api[_-]?key|private[_-]?key|encryption[_-]?key|master[_-]?key|root[_-]?kek|database[_-]?url|direct[_-]?url|connection[_-]?string`

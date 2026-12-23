@@ -261,6 +261,34 @@ func TestShutdownFinishesActiveRequest(t *testing.T) {
 	}
 }
 
+// 有人停在上傳途中時，期限到了就取消它，不能卡到被強制終止。
+func TestShutdownCancelsStalledRequest(t *testing.T) {
+	limit, abort := shutdownTimeout, abortTimeout
+	shutdownTimeout, abortTimeout = 300*time.Millisecond, time.Second
+	defer func() { shutdownTimeout, abortTimeout = limit, abort }()
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	ready, stopped := make(chan net.Addr, 1), make(chan error, 1)
+	env := config.FromMap(settings(t, "http://127.0.0.1:1"))
+	go func() { stopped <- run(ctx, env, slog.New(slog.DiscardHandler), ready) }()
+	conn, err := net.Dial("tcp", (<-ready).String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	_, _ = io.WriteString(conn, "POST /api/accounts HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\n")
+	time.Sleep(200 * time.Millisecond) // 等伺服器開始讀取內容
+	stop()
+	select {
+	case err := <-stopped:
+		if err == nil {
+			t.Error("沒有等到所有請求做完，應回報錯誤")
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("期限過了仍沒有停止")
+	}
+}
+
 // 金鑰解不開時要停止，不能帶著錯誤的金鑰繼續服務。
 func TestRunStopsWhenKeyringIsUnusable(t *testing.T) {
 	env := settings(t, "http://127.0.0.1:1")

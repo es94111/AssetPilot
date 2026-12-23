@@ -1,7 +1,9 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -125,6 +127,56 @@ func TestOutageKeepsPeopleSignedIn(t *testing.T) {
 			t.Fatalf("恢復後 %d %s", w.Code, w.Body)
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// 查詢逾時和斷線一樣，不能把人登出。金鑰環的資料表也包含在內。
+func TestQueryTimeoutKeepsPeopleSignedIn(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u1")
+	c := s.Pool.Config().ConnConfig
+	a := start(t, "", s, map[string]string{
+		"DATABASE_URL":             fmt.Sprintf("postgres://%s:%s@%s:%d/%s?statement_timeout=300", c.User, c.Password, c.Host, c.Port, c.Database),
+		"KEYRING_ENABLE":           "true",
+		"KEYRING_ROOT_KEK":         base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)),
+		"API_TOKEN_ENCRYPTION_KEY": "test-api-key-not-for-production",
+	})
+	if err := a.Check(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	token := signIn(t, a, "u1")
+	for _, table := range []string{"users", "login_sessions", "keyring_control", "keyring_keys"} {
+		tx, err := s.Pool.Begin(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(t.Context(), "LOCK TABLE "+table+" IN ACCESS EXCLUSIVE MODE"); err != nil {
+			t.Fatal(err)
+		}
+		w := get(a, "/api/accounts", token)
+		_ = tx.Rollback(t.Context())
+		if w.Code < 500 || w.Header().Get("Set-Cookie") != "" {
+			t.Errorf("%s 逾時得到 %d %s Set-Cookie=%q", table, w.Code, w.Body, w.Header().Get("Set-Cookie"))
+		}
+	}
+	if w := get(a, "/api/accounts", token); w.Code != 200 {
+		t.Errorf("恢復後 %d %s", w.Code, w.Body)
+	}
+}
+
+// 關機期限到了，就算還有查詢占著連線也要結束。
+func TestCloseReturnsAtDeadline(t *testing.T) {
+	a := start(t, "", testdb.New(t), nil)
+	held, err := a.Deps.Store.Pool.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Release()
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	begin := time.Now()
+	if err := a.Close(ctx); err == nil || time.Since(begin) > 3*time.Second {
+		t.Errorf("花了 %v，得到 %v", time.Since(begin), err)
 	}
 }
 

@@ -35,6 +35,15 @@ func configError(format string, args ...any) error {
 	return ConfigurationError(fmt.Sprintf(format, args...))
 }
 
+// unknownKeyError 的文字和其他設定錯誤相同，另外可以用 ErrUnknownKey 判斷。
+type unknownKeyError struct{ error }
+
+func (e unknownKeyError) Unwrap() []error { return []error{e.error, ErrUnknownKey} }
+
+func unknownKey(format string, args ...any) error {
+	return unknownKeyError{configError(format, args...)}
+}
+
 // Options 的每一項都必填，由主程式從 core.Deps 的同名欄位帶入。
 type Options struct {
 	Store *store.Store

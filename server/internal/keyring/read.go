@@ -95,7 +95,7 @@ func (d *DB) find(ctx context.Context, p Purpose, kid, missing string, query fun
 		return Key{}, err
 	}
 	if !enabled {
-		return Key{}, configError("Keyring is not enabled")
+		return Key{}, unknownKey("Keyring is not enabled")
 	}
 	root, err := d.requireRootKEK()
 	if err != nil {
@@ -103,7 +103,7 @@ func (d *DB) find(ctx context.Context, p Purpose, kid, missing string, query fun
 	}
 	row, err := query()
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Key{}, configError(missing, p, kid)
+		return Key{}, unknownKey(missing, p, kid)
 	}
 	if err != nil {
 		return Key{}, err

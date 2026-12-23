@@ -1,8 +1,11 @@
 package imports
 
 import (
+	"strings"
+
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
 )
 
 // nameKey 是一個收支類型底下的分類名稱。
@@ -66,8 +69,21 @@ func (n *newCategories) add(kind, name, shown, parentID string) string {
 	return c.id
 }
 
-// create 建立檔案裡的分類並加進 l。
+// create 建立檔案裡的分類並加進 l。「餐飲 > 午餐」會建立兩層，已經有的父分類直接沿用。
+//
+// 新建的子分類只能用完整的寫法找到。同一份檔案另外寫的「午餐」是父分類，不能掛到這個子分類。
 func (n *newCategories) create(l lookup, kind, text string) {
-	id := n.add(kind, text, text, "")
-	l.parents[nameKey{kind, text}], l.categories[nameKey{kind, text}] = id, id
+	parent, name, _ := strings.Cut(text, categorySeparator)
+	parent, name = jsin.Trim(parent), jsin.Trim(name)
+	if parent == "" || name == "" {
+		id := n.add(kind, text, text, "")
+		l.parents[nameKey{kind, text}], l.categories[nameKey{kind, text}] = id, id
+		return
+	}
+	top := nameKey{kind, parent}
+	if l.parents[top] == "" {
+		id := n.add(kind, parent, parent, "")
+		l.parents[top], l.categories[top] = id, id
+	}
+	l.categories[nameKey{kind, text}] = n.add(kind, name, text, l.parents[top])
 }

@@ -108,3 +108,12 @@ func TestMismatchedCategoryIsNotImportedAgain(t *testing.T) {
 		t.Errorf("得到 %v", got[0].Body)
 	}
 }
+
+// 只匯入交易時，「餐飲 > 午餐」要建立兩層。只建立一層的話，之後編輯這筆交易會因為不能直接掛在父分類底下而存不了。
+func TestAutoCreatedCategoryLevels(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO categories (id, user_id, name, type, color, parent_id) VALUES ('p', 'from', '餐飲', 'expense', '#111111', ''), ('c', 'from', '午餐', 'expense', '#111111', 'p')`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, note) VALUES ('a', 'from', 'expense', 1, 1, 1, '2026-01-01', 'c', '', '')`)
+	v.move("from", "to", "transactions")
+	v.same("分類", categoryTree)
+}

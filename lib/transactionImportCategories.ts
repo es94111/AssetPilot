@@ -44,10 +44,26 @@ export class CategoryNames {
     };
   }
 
-  /** 建立檔案裡的分類。 */
+  /**
+   * 建立檔案裡的分類。「餐飲 > 午餐」會建立兩層，已經有的父分類直接沿用。
+   *
+   * 新建的子分類只能用完整的寫法找到。同一份檔案另外寫的「午餐」是父分類，不能掛到這個子分類。
+   */
   create(kind: Kind, text: string, insert: Insert): void {
-    const id = insert(text, text, "");
-    this.parents.set(keyOf(kind, text), id);
-    this.ids.set(keyOf(kind, text), id);
+    const at = text.indexOf(SEPARATOR);
+    const parent = at < 0 ? "" : text.slice(0, at).trim();
+    const name = at < 0 ? "" : text.slice(at + SEPARATOR.length).trim();
+    const addParent = (parentName: string) => {
+      const id = insert(parentName, parentName, "");
+      this.parents.set(keyOf(kind, parentName), id);
+      this.ids.set(keyOf(kind, parentName), id);
+      return id;
+    };
+    if (!parent || !name) {
+      addParent(text);
+      return;
+    }
+    const parentId = this.parents.get(keyOf(kind, parent)) || addParent(parent);
+    this.ids.set(keyOf(kind, text), insert(name, text, parentId));
   }
 }

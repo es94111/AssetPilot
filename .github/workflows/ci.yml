@@ -6,8 +6,8 @@ name: CI
 #   改動範圍 ─┬─ Web：型別檢查＋瀏覽器端程式的單元測試
 #             ├─ Go：兩種 Linux 架構的測試，並和固定的 Node 參考版本比對
 #             ├─ E2E：Go 送出靜態網頁，跑 Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
-#             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試（同上）
-#             ├─ Go 容器：v7 的映像，同樣的建置與掃描，另測升級、退回與真正的備份還原
+#             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋容器測試，含升級、退回與
+#             │        真正的備份還原（同上，main／dev 的 push 由 docker-publish.yml 執行）
 #             ├─ Flutter：iOS 3.47.9／Android 3.50.3 各跑 analyze＋test；
 #             │           i18n 產出同步；Android 另建置 release APK
 #             └─ Workflow：actionlint＋zizmor

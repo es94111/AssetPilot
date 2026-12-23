@@ -230,6 +230,23 @@ test('OFX 券商對帳單：買進為支出、股利為收入，並計數略過�
   assert.equal(fee.amount, 30);
 });
 
+test('OFX 不在 UTF-16 代理對中間截斷字串，剛好放得下時保留完整字元', () => {
+  const edge = (n: number) => '文'.repeat(n - 1) + '😀';
+  const result = parseOfx([
+    '<OFX><STMTRS><BANKACCTFROM><ACCTID>', edge(64), '</ACCTID></BANKACCTFROM><BANKTRANLIST>',
+    '<STMTTRN><DTPOSTED>20240229<TRNAMT>-1<TRNTYPE>', edge(32), '<FITID>', edge(128),
+    '<NAME>', edge(500), '</STMTTRN>',
+    '<STMTTRN><DTPOSTED>20240229<TRNAMT>2<NAME>', edge(499), '</STMTTRN>',
+    '</BANKTRANLIST></STMTRS></OFX>',
+  ].join(''));
+  assert.deepEqual(result.accounts, ['文'.repeat(63)]);
+  const [first, second] = result.transactions;
+  assert.equal(first.fitid, '文'.repeat(127));
+  assert.equal(first.typeCode, '文'.repeat(31));
+  assert.equal(first.description, '文'.repeat(499));
+  assert.equal(second.description, edge(499));
+});
+
 test('OFX 解析錯誤：非 OFX 內容與缺少帳戶聲明皆須拋出可讀錯誤', () => {
   assert.throws(() => parseOfx('date,amount\n2026-01-01,100'), OfxParseError);
   assert.throws(() => parseOfx('<OFX>\n<SIGNONMSGSRSV1></SIGNONMSGSRSV1>\n</OFX>'), OfxParseError);
@@ -350,6 +367,23 @@ test('CSV Formula Injection：還原自家匯出的單引號前綴並移除其�
   });
   assert.equal(result.rows[0].description.startsWith('='), false);
   assert.equal(result.rows[0].description, 'cmd|\' /c calc\'!A0');
+});
+
+test('CSV 長度上限保留完整的 UTF-16 字元，包含推導的 FITID', () => {
+  const result = parseReconciliationCsv([
+    'date,amount,memo,id,account',
+    ['2026-09-21', '-1', '文'.repeat(499) + '😀', 'x'.repeat(127) + '😀', '戶'.repeat(63) + '😀'].join(','),
+    ['2026-09-21', '-1', '文'.repeat(101) + '😀', '', '戶'.repeat(62) + '😀'].join(','),
+  ].join('\n'), {
+    columns: { date: 'date', amount: 'amount', description: 'memo', fitid: 'id', account: 'account' },
+  });
+  assert.deepEqual(result.errors, []);
+  const [first, next] = result.rows;
+  assert.equal(first.description, '文'.repeat(499));
+  assert.equal(first.fitid, 'x'.repeat(127));
+  assert.equal(first.account, '戶'.repeat(63));
+  assert.equal(next.fitid, 'csv|2026-09-21|debit|1.00|' + '文'.repeat(101));
+  assert.equal(next.account, '戶'.repeat(62) + '😀');
 });
 
 test('CSV 解析錯誤：缺少欄位、金額欄衝突、逐列錯誤會被收集而不中斷', () => {

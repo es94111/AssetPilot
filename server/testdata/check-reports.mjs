@@ -35,6 +35,12 @@ const goals = [
     { startDate: '2024-02-28', today: '2024-02-29', targetDate: '2024-03-01' }),
   goal('upper-limit', 500000000, { expectedAmount: 500000000, requiredDailyAmount: 250000000, behind: false },
     { targetAmount: 1000000000 }),
+  goal('last-projectable-day', 1, { projectedCompletionDate: '9999-12-31' },
+    { startDate: '9999-12-28', today: '9999-12-29', targetDate: '9999-12-31', targetAmount: 3 }),
+  goal('five-digit-year', 1, { projectedCompletionDate: null },
+    { startDate: '9999-12-28', today: '9999-12-29', targetDate: '9999-12-31', targetAmount: 4 }),
+  goal('overflow-with-one-unit', 1, { projectedCompletionDate: null, shortfallAmount: 499999999,
+    requiredDailyAmount: 499999999.5 }, { targetAmount: 1000000000 }),
 ];
 
 function heat(scenario, from, to, daily, expected, levels = {}) {
@@ -98,6 +104,13 @@ export const reportInputs = Object.fromEntries(Object.entries(groups).map(([name
 
 export function checkReports(name, rows) {
   const cases = groups[name];
+  if (name === 'savings-goal') {
+    for (const { out } of rows) {
+      if (out.projectedCompletionDate !== null) {
+        assert.match(out.projectedCompletionDate, /^\d{4}-\d{2}-\d{2}$/, 'projectedCompletionDate');
+      }
+    }
+  }
   const named = rows.filter((row) => Object.hasOwn(row, 'scenario'));
   assert.deepEqual(named.map(({ out, ...fields }) => fields), reportInputs[name], name + ' boundary inputs');
   assert.ok(rows.length - named.length >= 2000, name + ' needs 2000 generated cases before boundary examples');

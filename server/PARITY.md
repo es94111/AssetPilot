@@ -2,6 +2,18 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | 投資績效 | 直接用 34 位運算精度格式化 10³⁴ 會報錯，按位元組排序同日缺價代號也會改變英文字母及標點的先後 | 已修正。顯示時額外保留補零空間，運算精度不變。報表依 en-US 排序，逐日清單保留持股順序 | TestValuationDecimalPlaces、TestMissingPricesOrder、TestPerformance。2,012 份報表逐欄一致，8 份異常副本均遭拒絕 |
+| 2026-12-23 | 金鑰、照片與備份相容性 | Go 的 GCM 輸出把標籤放在密文後，既有 APX1、APB1 格式放在密文前。APB1 的驗證範圍還包含檔頭 | 已修正。維持舊格式與既有 scrypt 參數，逐筆核對 2,000 份合成資料，反向以 Node 讀回 Go 的輸出 | TestCrypto、TestCryptoGoToNode、TestPurposeKey、TestPhotoRoundTrip、TestArchiveRoundTrip、TestValidPassphrase。資料庫還原及金鑰來源未切換 |
+| 2026-12-23 | Passkey 註冊 | 原 Go 只驗登入，未逐筆核對註冊結果與資料庫初始計數器 | 已修正。沿用 SPKI，註冊計數從 0 開始。Node 與 Go 均接受 446 份、拒絕 1,554 份。註冊涵蓋 EdDSA，登入範圍仍為 ES256、RS256 | TestPasskeyRegistration、TestPasskey、TestLocalPasskeyCeremonies。未接管路由，裝置憑證鏈和真機不在本輪測試範圍 |
+| 2026-12-23 | OFX 對帳欄位長度 | Node 在交易類型、帳號、券商代碼、交易識別碼、摘要與原文的長度上限可能留下半個字元 | Node 舊 bug（兩邊一起修）。與 CSV 共用截字規則，保留完整字元。原 2,011 份答案不變，另加一份券商邊界檔 | reconciliationParser.test.ts、check-ofx.mjs、TestOFXFieldLimits、TestOFX |
+| 2026-12-23 | OFX 數字實體 | XML 中相鄰的高低代理碼在 Node 組成一個字元，Go 逐碼轉換會產生兩個替代字元。多個無效碼應回報第一個 | 已修正。將連續數字實體依 UTF-16 合併，保留第一個超出範圍的錯誤 | TestOFXNumericEntities、TestOFXEntitiesAndFallback。Go 尚未接管匯入路由 |
+| 2026-12-23 | IMP-01 對帳欄位長度 | Node 直接切字串可能留下半個表情符號，摘要、帳號、原始及推導的交易識別碼均受影響 | Node 舊 bug（兩邊一起修）。上限仍為 500、64、128 個 UTF-16 單位，保留完整字元。原 2,012 筆不變，另加一份邊界檔 | reconciliationParser.test.ts、TestCSVLengthLimits、TestReconciliationCSV |
+| 2026-12-23 | IMP-01 Go 解析 | 直接用 Go 格式化 0.125 會得到 0.12，與 Node 交易識別碼中的 0.13 不同。用 map 列出缺欄也可能改變先後 | 已修正。以二進位數值的精確分數實作 toFixed(2)，依 JSON 欄位順序報錯。逐筆核對含 Big5 的 2,013 份檔案，尚未切換匯入路由 | TestCSVDerivedID、TestCSVColumnsAndNoHeader、TestStatementDecoding、TestReconciliationCSV |
+| 2026-12-23 | 信用卡還款分配 | 個別欠款在安全整數範圍內，乘積和總和仍可能超過 int64。先捨入再取整也會改變半元附近的分配 | 已修正。用大整數求商及餘數，逐卡核對順序、保底與總額。最大欠款同額時由第一張卡吸收取整差額 | TestRepaymentAllocation、TestRepaymentLargeDebtSum、TestRepaymentInputOrder、TestProportionalHalfUp |
+| 2026-12-23 | 發票比例分攤 | 小計留白可視為零，明確傳入空字串折扣時 Node 會拒絕。一般 20 位精度也會把第 32 位小數的差異當成平手 | 已修正。折扣與小計分別驗證，使用 48 位有效數字，餘數相同時依原始品項順序分配 | TestInvoiceAllocation、TestInvoicePrecision、TestInvoiceInvalidAmounts |
+| 2026-12-23 | 報表熱力圖 | 字串 `-0` 在 Go 可輸出負零，Node 的 JSON 輸出為 0 | 已修正。接受非負數後將負零統一成 0，保留第一級色階。日期區間外補格仍依 Node 截取 ISO 日期的前十個字元 | TestHeatmapZero、TestHeatmapPadding、TestHeatmap |
+| 2026-12-23 | 儀表板分類 | 兩個十進位金額轉成浮點數後可能相同，過早轉換會改變排序 | 已修正。以十進位加總、穩定排序後才轉成 JSON 數字。缺少 ID 的子分類輸出空字串，父分類直接支出輸出 null | TestCategoryDecimalOrder、TestDashboardCategories |
+| 2026-12-23 | 儲蓄目標預估日 | 目標 10 億元、兩天存 1 元時，日期超出 JavaScript 範圍，得到 `0NaN-NaN-NaN`。較短的期間也可能出現五位數年份 | Node 舊 bug（兩邊一起修）。超過 `9999-12-31` 回傳 `null`。原 2,014 筆只更動第 6 筆的預估日，另加三筆邊界案例 | savingsGoal.test.ts、TestGoalDateRange、TestSavingsGoalProgress。Go 路由尚未切換 |
 | 2026-12-23 | 股票績效匯出 | 原案例只驗 JSON。Excel 的日期序號和一般數字可能有相同原始值與型別 | 追加 CSV、Excel，逐格比原始值、型別與格式化後的顯示值。每庫單獨核對兩筆成功稽核 | TestWorkbookNumberFormats、investments.mjs、coverage.test.mjs、database.test.mjs。已用合成資料離線驗證 Node 匯出與 Go 比對器，雙站整合待重跑 |
 | 2026-12-22 | money.Round2 | arm64 可能合併浮點運算，改變捨入結果 | 已修正，乘法後顯式轉成 float64 | TestNumbers |
 | 2026-12-22 | TXN-04 備註長度 | 交易編輯 API 接受超出 MCP 上限一個 UTF-16 單位的備註 | 保留 Node 行為，含 emoji 的 200、201、200 單位備註各自保存原文 | core 組 8 次請求，核對新增、PATCH、PUT、讀回及刪除。Go 路由待階段 2 |

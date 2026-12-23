@@ -2,6 +2,7 @@
 package golden
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json/jsontext"
@@ -46,6 +47,32 @@ func load[T any](t *testing.T, name string) []T {
 	return v
 }
 
+// 忽略物件欄位順序。陣列順序、null、缺少欄位及所有值都必須一致。
+func checkJSON(t *testing.T, index int, scenario string, got any, want jsontext.Value) {
+	t.Helper()
+	b, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual := jsontext.Value(b)
+	if err := actual.Canonicalize(); err != nil {
+		t.Fatal(err)
+	}
+	if err := want.Canonicalize(); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(actual, want) {
+		// 萬筆對帳檔只列出首個差異附近的內容，避免測試日誌印出整份檔案。
+		pos := 0
+		for pos < min(len(actual), len(want)) && actual[pos] == want[pos] {
+			pos++
+		}
+		start := max(0, pos-60)
+		t.Fatalf("第 %d 組 %s 得到 %q，應為 %q（第 %d 位元組開始不同）", index, scenario,
+			actual[start:min(pos+80, len(actual))], want[start:min(pos+80, len(want))], pos+1)
+	}
+}
+
 func dec(t *testing.T, s string) *apd.Decimal {
 	t.Helper()
 	d, _, err := apd.NewFromString(s)
@@ -53,6 +80,21 @@ func dec(t *testing.T, s string) *apd.Decimal {
 		t.Fatal(err)
 	}
 	return d
+}
+
+// Node 接受數字或原始小數字串。費稅與儲蓄目標都將空字串視為 0。
+func fixtureDecimal(t *testing.T, raw jsontext.Value) *apd.Decimal {
+	t.Helper()
+	s := string(raw)
+	if raw.Kind() == '"' {
+		if err := json.Unmarshal(raw, &s); err != nil {
+			t.Fatal(err)
+		}
+		if s == "" {
+			s = "0"
+		}
+	}
+	return dec(t, s)
 }
 
 func TestDuration(t *testing.T) {

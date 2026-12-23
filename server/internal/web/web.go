@@ -22,6 +22,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	p := path.Clean("/" + r.URL.Path)
 	if to, ok := s.Redirects[p]; ok {
+		// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- to 取自伺服器內固定的舊網址表，不是請求內容
 		http.Redirect(w, r, to, http.StatusTemporaryRedirect)
 		return
 	}
@@ -39,6 +40,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusNotFound)
 		if err == nil {
+			// nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- b 是建置產生的 404.html，不含請求內容
 			_, _ = w.Write(b)
 		}
 		return

@@ -12,6 +12,8 @@
 //
 // 本模組為純函式：不觸碰 DB、不寫稽核、不做授權判斷（呼叫端負責）。
 
+import { limitField } from './reconciliationText';
+
 /** 日期格式；`auto` 依序嘗試所有支援格式。 */
 export type ReconciliationDateFormat =
   | 'auto'
@@ -249,9 +251,7 @@ export function parseReconciliationAmount(raw: string): number {
 
 /** 以內容推導缺少 FITID 時的穩定識別碼（同日同金額同摘要可去重）。 */
 function deriveFitid(row: { date: string; amount: number; direction: string; description: string }): string {
-  return ['csv', row.date, row.direction, row.amount.toFixed(2), row.description]
-    .join('|')
-    .slice(0, 128);
+  return limitField(['csv', row.date, row.direction, row.amount.toFixed(2), row.description].join('|'), 128);
 }
 
 function resolveProfile(
@@ -357,17 +357,17 @@ export function parseReconciliationCsv(
       resolved.amountSign === 'credit_card'
         ? (signed < 0 ? 'credit' : 'debit')
         : (signed < 0 ? 'debit' : 'credit');
-    const description = pick(indexOfDescription).slice(0, 500);
+    const description = limitField(pick(indexOfDescription), 500);
     const amount = Math.abs(signed);
 
     rows.push({
       line,
-      fitid: pick(indexOfFitid).slice(0, 128) || deriveFitid({ date, amount, direction, description }),
+      fitid: limitField(pick(indexOfFitid), 128) || deriveFitid({ date, amount, direction, description }),
       date,
       amount,
       direction,
       description,
-      account: pick(indexOfAccount).slice(0, 64),
+      account: limitField(pick(indexOfAccount), 64),
     });
   }
 

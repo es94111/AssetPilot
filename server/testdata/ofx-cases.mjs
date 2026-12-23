@@ -81,6 +81,13 @@ export function ofxImports() {
 
 export function ofxBoundaryCases() {
   const full = Array.from({ length: 20000 }, (_, i) => row(i + 1)).join('');
+  const edge = (n) => '文'.repeat(n - 1) + '😀';
+  const widths = xml(
+    '<INVSTMTRS><INVACCTFROM><ACCTID>' + edge(64) + '</ACCTID></INVACCTFROM><INVTRANLIST>' +
+    '<BUYSTOCK><INVBUY><INVTRAN><FITID>' + edge(128) + '</FITID><DTTRADE>20240229</DTTRADE>' +
+    '<MEMO>' + edge(500) + '</MEMO></INVTRAN><SECID><UNIQUEID>' + edge(64) + '</UNIQUEID></SECID>' +
+    '<TOTAL>-1</TOTAL></INVBUY></BUYSTOCK></INVTRANLIST></INVSTMTRS>',
+  );
   return [
     ...ofxImports(),
     { scenario: 'extremes', content: bank(row('0.000001') + row('1000000000000')) },
@@ -88,5 +95,6 @@ export function ofxBoundaryCases() {
     { scenario: 'missing-root', content: '<STMTRS></STMTRS>' },
     { scenario: 'at-limit', content: bank(full) },
     { scenario: 'over-limit', content: bank(full + row(20001)) },
+    { scenario: 'utf16-limits', content: widths },
   ];
 }

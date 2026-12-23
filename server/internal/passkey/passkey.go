@@ -1,4 +1,4 @@
-// Package passkey 驗證 WebAuthn 登入，規則逐條對應 Node 版使用的函式庫。
+// Package passkey 核對 WebAuthn 註冊資料與登入簽章。
 package passkey
 
 import (
@@ -27,10 +27,11 @@ type Assertion struct {
 }
 
 type Credential struct {
-	ID        string // passkey_credentials.credential_id
-	PublicKey string // base64url 編碼的 SPKI，不是 COSE
-	Algorithm string // "ES256" 或 "RS256"
-	Counter   uint32
+	ID         string // passkey_credentials.credential_id
+	PublicKey  string // base64url 編碼的 SPKI，不是 COSE
+	Algorithm  string // 登入支援 ES256、RS256。註冊另有 EdDSA 合成案例。
+	Transports []string
+	Counter    uint32
 }
 
 type clientData struct {
@@ -75,36 +76,47 @@ func Verify(a Assertion, c Credential, challenge, origin string) (uint32, error)
 		return 0, errors.New("簽章不符")
 	}
 
-	var cd clientData
-	if err := json.Unmarshal(cdj, &cd); err != nil {
+	if err := verifyClient(cdj, auth, "webauthn.get", challenge, origin); err != nil {
 		return 0, err
-	}
-	switch {
-	case cd.Type != "webauthn.get":
-		return 0, errors.New("type 不符")
-	case cd.Origin != origin:
-		return 0, errors.New("origin 不符")
-	case cd.CrossOrigin:
-		return 0, errors.New("不接受跨網站登入")
-	case subtle.ConstantTimeCompare([]byte(cd.Challenge), []byte(challenge)) != 1:
-		return 0, errors.New("challenge 不符")
-	}
-	u, err := url.Parse(cd.Origin)
-	if err != nil {
-		return 0, err
-	}
-	rp := sha256.Sum256([]byte(u.Hostname()))
-	if subtle.ConstantTimeCompare(auth[:32], rp[:]) != 1 {
-		return 0, errors.New("rpId 不符")
-	}
-	if auth[32]&flagUserPresent == 0 || auth[32]&flagUserVerified == 0 {
-		return 0, errors.New("缺少使用者驗證")
 	}
 	count := binary.BigEndian.Uint32(auth[33:37])
 	if c.Counter > 0 && count <= c.Counter {
 		return 0, errors.New("計數器沒有增加")
 	}
 	return count, nil
+}
+
+// 呼叫端已檢查 authenticatorData 至少有 37 個位元組。
+func verifyClient(cdj, auth []byte, ceremony, challenge, origin string) error {
+	if challenge == "" || origin == "" {
+		return errors.New("缺少伺服器端挑戰碼或來源")
+	}
+	var cd clientData
+	if err := json.Unmarshal(cdj, &cd); err != nil {
+		return err
+	}
+	switch {
+	case cd.Type != ceremony:
+		return errors.New("type 不符")
+	case cd.Origin != origin:
+		return errors.New("origin 不符")
+	case cd.CrossOrigin:
+		return errors.New("不接受跨網站請求")
+	case subtle.ConstantTimeCompare([]byte(cd.Challenge), []byte(challenge)) != 1:
+		return errors.New("challenge 不符")
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return errors.New("伺服器來源無效")
+	}
+	rp := sha256.Sum256([]byte(strings.ToLower(u.Hostname())))
+	if subtle.ConstantTimeCompare(auth[:32], rp[:]) != 1 {
+		return errors.New("rpId 不符")
+	}
+	if auth[32]&flagUserPresent == 0 || auth[32]&flagUserVerified == 0 {
+		return errors.New("缺少使用者驗證")
+	}
+	return nil
 }
 
 func verifySignature(alg string, pub any, digest, sig []byte) bool {

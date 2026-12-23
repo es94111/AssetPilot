@@ -56,6 +56,7 @@ func layerDiffID(r io.Reader) string {
 		return ""
 	}
 	digest := sha256.New()
+	// nosemgrep: go.lang.security.decompression_bomb.potential-dos-via-decompression-bomb -- 本機量測工具，只讀自己建置的映像，邊讀邊算雜湊，不保留內容
 	_, readErr := io.Copy(digest, gz)
 	if closeErr := gz.Close(); readErr != nil || closeErr != nil {
 		return ""
@@ -105,6 +106,7 @@ func measure(input io.Reader, arch string) (measurement, error) {
 				metadata[key] = doc
 			}
 		}
+		// nosemgrep: go.lang.security.decompression_bomb.potential-dos-via-decompression-bomb -- 讀的是未解壓的封存內容，直接丟棄，不佔記憶體
 		if _, err := io.Copy(io.Discard, reader); err != nil {
 			return measurement{}, err
 		}

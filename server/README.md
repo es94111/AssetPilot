@@ -66,15 +66,45 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證原有十組，在 `internal/store` 驗證排序。其餘十二組留給後續移植時驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 22 組，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+
+### 金鑰環、照片與備份
+
+`crypto.json` 只含合成資料。用途金鑰、照片、備份檔和密語規則各 500 筆。Go 逐筆讀取 Node 的輸出，核對解開後的位元組、文字或判定，並驗證每一筆用途金鑰換成其他識別碼後都被拒絕。反向測試由 Go 產生一組測資，透過標準輸入交給 `testdata/verify-go-archive.mjs`，讓現行 Node 函式讀回。請從完整的專案工作樹執行，這項測試會載入根目錄的 `lib` 及 `tests/setup`。
+
+```sh
+cd server
+go test -race -count=1 -v -run 'Crypto|Archive|Snapshot|Passphrase|PurposeKey|Photo' ./internal/keyring ./internal/backup ./internal/golden
+```
+
+照片保留 APX1 格式。APB1 備份以整個檔頭作附加驗證資料。同一次 `withNewBackupArchive` 產生的 500 份備份使用相同的 salt，每份各自驗證。Go 只在這次呼叫內共用衍生金鑰。任一份截斷或混入不同快照就整批失敗。密語按 Unicode 碼點計算最少 16 個字元，UTF-8 最多 1,024 個位元組。測試不執行 SQL，不接觸正式金鑰或備份。
+
+### Passkey 註冊與登入
+
+`passkey-register.json` 由 Node 的 `verifyPasskeyRegistration` 產生 2,000 筆。Go 核對一般註冊 224 筆與同步裝置 222 筆，逐筆驗證識別碼、公鑰原文、演算法、傳輸方式及初始計數器。其餘 1,554 筆分成七種拒絕原因，涵蓋缺少使用者驗證、網站識別碼不同、來源不同、跨站、操作類型錯誤、挑戰碼不同與未知演算法。拒絕時不可回傳憑證。
+
+在 `server` 執行下列指令。同時檢查 2,030 筆登入資料與本機模擬裝置。模擬裝置完成 ES256 註冊後，以另一組挑戰碼登入，驗證剛登記的公鑰和計數器由 0 增至 1。
+
+```sh
+go test -race -count=1 -v -run 'Passkey|Registration' ./internal/passkey ./internal/golden ./internal/parity
+```
+
+註冊沿用瀏覽器回傳的 SPKI 公鑰。樣本涵蓋 ES256、RS256 與 EdDSA，現行前端與登入測試只使用前兩者。這組測試不驗證裝置憑證鏈。接入路由前仍須從伺服器設定取得信任來源，驗證一次性挑戰碼、雙站資料庫寫入與真機登入。
 
 ### 儲蓄目標、熱力圖與儀表板分類
 
 這三組各保留原有的 2,000 筆資料。新增案例由現有 TypeScript 函式產生，執行比對與更新摘要時都會先跑 [邊界檢查](testdata/check-reports.mjs)。
 
-- `savings-goal.json` 增加 14 筆。目標 100 元、已存 99.999 元時，顯示進度為 100%，但原始金額仍低於目標，`achieved` 為 `false`。另測跨年、閏日、到期當天、逾期、負餘額及預計達成日。
+- `savings-goal.json` 增加 17 筆。目標 100 元、已存 99.999 元時，顯示進度為 100%，但原始金額仍低於目標，`achieved` 為 `false`。另測跨年、閏日、到期當天、逾期、負餘額及預計達成日。預估日最晚可到 `9999-12-31`，超過時回傳 `null`，仍計算缺口和每天所需金額。Go 的 `TestSavingsGoalProgress` 逐筆比對 13 個欄位，含日期為 `null` 的情況。
 - `heatmap.json` 增加 9 筆。整個閏年的每個日期都要正確對應星期，週日為第一欄。零元紀錄的色階為 1，無紀錄為 0。最高額相同時保留較早日期，月份標籤要避開過近的前一個標籤。
 - `dashboard.json` 增加 11 筆。相同分類的 0.1 與 0.2 合計為 0.3。父分類依合計金額排序，子分類金額相同時保留首次出現的順序，直接記在父分類的支出排在該組最後。另測空白分類、同名不同 ID，以及數字與字串 ID 的合併。
+
+產生標準答案後，在 `server/` 執行以下指令，核對這三組共 6,037 筆。比對時忽略 JSON 物件欄位順序，保留每一格的內容、陣列順序和欄位型別。這些測試驗證純計算，未涵蓋路由或資料庫查詢。
+
+```bash
+go test -race -count=1 ./internal/accounts ./internal/reports
+go test -race -count=1 -v -run '^Test(SavingsGoalProgress|Heatmap|DashboardCategories)$' ./internal/golden
+```
 
 ### 中文名稱及同分分類建議
 
@@ -127,7 +157,15 @@ go test -race -count=1 -v -run '^Test(StockTradeCosts|TradeCosts(Errors)?|Coerce
 - `invoice-allocation.json` 追加 12 筆。扣除明細折扣後的小計以四捨五入判斷是否足額。發票總額 10 元時，9.5 元足額，9.49999999999999999999 元仍不足。另驗證空白欄位、無品項、非正權重、極小權重和等餘數的分配順序。
 - `repayment.json` 追加 15 筆。沿用 [網頁與行動端共用的 10 組案例](../shared/repayment-allocation/cases.json)，逐張核對卡片順序及金額。另測最大安全整數付款、兩張卡的欠款僅差 1 元，以及零、負數、小數欠款都會遭拒。修改共用案例也會觸發伺服器 CI。
 
-同樣把 9,007,199,254,740,991 元分成兩份，兩個演算法處理多出的一元時順序不同。發票的兩個等權重品項由第一項多拿一元。兩張同額欠款的卡先各自四捨五入，再從第一張扣回多算的一元。Go 移植時須保留輸入順序，逐項比對結果。
+同樣把 9,007,199,254,740,991 元分成兩份，兩個演算法處理多出的一元時順序不同。發票的兩個等權重品項由第一項多拿一元。兩張同額欠款的卡先各自四捨五入，再從第一張扣回多算的一元。
+
+Go 的 `accounts.AllocateRepayment` 按呼叫端提供的卡片順序分配，用整數計算欠款總和、乘積及餘數。每卡保底一元後，按分配額由大到小穩定排序一次，依序扣回差額。`invoices.AllocateInvoiceAmounts` 用 48 位有效數字計算權重和餘額。無折扣時傳入 `"0"`，小計留白視為零。後續仍須驗證資料庫讀寫與發票配對。
+
+產生標準答案後，在 `server/` 執行以下指令。兩組合計 4,027 筆，包含 8 筆須拒絕且不可產生任何還款分配的輸入。
+
+```sh
+go test -race -count=1 -v -run 'Repayment|Invoice|ProportionalHalfUp' ./internal/accounts ./internal/invoices ./internal/money ./internal/golden
+```
 
 ### 美西時區和固定收支
 
@@ -151,7 +189,15 @@ TZ=Pacific/Honolulu go test -race -count=1 -v -run '^TestUserTime$' ./internal/g
 
 ### IMP-01 銀行 CSV 對帳檔
 
-`csv.json` 保留原本 2,000 筆，另加 12 個具名案例。每筆包含原始位元組的 Base64、編碼與欄位設定。測試用指定編碼解碼，保留 UTF-8 BOM 交給現行 Node 解析器處理。結果來自 `parseReconciliationCsv`。整檔無法解析時保留錯誤文字，單列壞掉時則保留可用列與錯誤列號。比對和重建摘要都會執行 `testdata/check-csv.mjs`，涵蓋借貸分欄、空檔、略過全部資料、缺欄、錯誤設定及超過 20,000 筆上限。
+`csv.json` 保留原本 2,000 筆，另加 13 個具名案例。每筆包含原始位元組的 Base64、編碼與欄位設定。測試用指定編碼解碼，保留 UTF-8 BOM 交給現行 Node 解析器處理。結果來自 `parseReconciliationCsv`。整檔無法解析時保留錯誤文字，單列壞掉時則保留可用列與錯誤列號。比對和重建摘要都會執行 `testdata/check-csv.mjs`，涵蓋借貸分欄、空檔、略過全部資料、缺欄、錯誤設定及超過 20,000 筆上限。
+
+Go 的 `imports.ParseReconciliationCSV` 回傳欄位設定、標題、交易、錯誤列和缺少欄位。沒有來源識別碼時，依 Node 的 `toFixed(2)` 產生識別碼，其中 0.125 顯示為 0.13，1.005 顯示為 1.00。摘要、帳號、來源或推導的交易識別碼分別限制在 500、64、128 個 UTF-16 單位。若上限落在一對代理字元中間，整個字元都不納入。
+
+產生標準答案後，在 `server/` 執行以下測試。檔案解碼屬於測試步驟，API 仍接收文字。資料庫寫入和整批拒絕須另跑雙站測試。
+
+```sh
+go test -race -count=1 -v -run 'CSV|StatementDecoding' ./internal/imports ./internal/golden
+```
 
 `investments` 測試組沿用其中四份檔案。和目前的對帳 API 一樣，請求的 `content` 是解碼後的文字。Big5 位元組在送出 JSON 前轉為中文。兩個站各自核對回應，再查詢各自的 PostgreSQL 測試庫。
 
@@ -166,7 +212,13 @@ TZ=Pacific/Honolulu go test -race -count=1 -v -run '^TestUserTime$' ./internal/g
 
 ### OFX 銀行、信用卡和投資對帳檔
 
-`ofx.json` 沿用原本 2,000 筆並追加 11 筆具名案例。標準答案都由現行的 `parseOfx` 計算。Big5 案例保留原始位元組與解碼後文字，對帳 API 收到的是文字。比對及重建摘要前，`testdata/check-ofx.mjs` 會檢查下列六種對帳檔，另驗證極小與極大金額、空檔、缺少根節點、20,000 筆全收與 20,001 筆拒絕。
+`ofx.json` 沿用原本 2,000 筆並追加 12 筆具名案例。標準答案都由現行的 `parseOfx` 計算。Big5 案例保留原始位元組與解碼後文字，對帳 API 收到的是文字。比對及重建摘要前，`testdata/check-ofx.mjs` 會檢查下列六種對帳檔，另驗證極小與極大金額、空檔、缺少根節點、20,000 筆全收、20,001 筆拒絕及 UTF-16 截字邊界。
+
+在 `server` 目錄執行下列指令。Go 的 `ParseOFX` 先解析 1.x 省略結尾的標籤或 2.x XML，再按銀行、信用卡、券商分組。比對器核對帳戶順序、所有交易欄位、略過的投資類型與錯誤文字。預期 158 份拒絕，其餘共 20,941 筆交易。無效日期與金額逐列略過，超過兩萬筆有效交易則整份拒絕。
+
+```sh
+go test -race -count=1 -v -run 'OFX|CSV|StatementDecoding' ./internal/imports ./internal/golden
+```
 
 | `investments` 中的 OFX 檔案 | 現行 Node 預期結果 |
 | --- | --- |
@@ -194,7 +246,13 @@ Node 的 PostgreSQL 背景執行緒分別處理連線和連線池的錯誤事件
 
 `performance.json` 保留原本 2,000 筆跨閏日的四天案例，另加 12 筆有 `scenario` 名稱的年度案例。全部由現行 Node 的 `buildPerformanceReport` 和 `valuePortfolioAt` 計算。期初持股以前一年的最後一天收盤價估值，`daily[0]` 是 1 月 1 日，`trend[0]` 是期初，其餘 12 筆是月底。賣出案例的 `realizedPl` 由呼叫端傳入，持股成本計算另由 FIFO 案例驗證。
 
-比對與重建摘要都會執行 `testdata/check-performance.mjs`，檢查下列情境。Go 的績效計算待移植。
+比對與重建摘要都會執行 `testdata/check-performance.mjs`，檢查下列情境。Go 的 `internal/stocks/performance` 核對 12,391 筆逐日估值、6,156 個趨勢點及每份報表的摘要、TWR、XIRR、缺價和匯率欄位。這組測試範圍限於標準答案中的欄位，指數比較、完整路由與匯出留待投資模組接手時再驗。
+
+在 `server` 目錄執行下列指令。運算保留 34 位有效數字，顯示金額與報酬率時各取兩位與八位小數，恰好一半時取偶數。年化報酬率沿用 Node 的 365 天基準，連求解次數也要一致。
+
+```sh
+go test -race -count=1 -v -run 'Performance|Valuation|CashFlows|XIRR|MissingPrices' ./internal/stocks/performance ./internal/golden
+```
 
 - 平年和閏年同樣上漲 10% 時，依實際天數計算的年化報酬率（XIRR）分別為 `0.10000000` 和 `0.09971359`。另驗證虧損與持平。
 - 部分賣出和清倉都扣除當期手續費與稅。賣出淨額為零時沒有資金進出，淨額為負時差額列為投入。

@@ -2,7 +2,10 @@
 package money
 
 import (
+	"errors"
 	"math"
+	"math/big"
+	"strconv"
 
 	"github.com/cockroachdb/apd/v3"
 )
@@ -27,10 +30,35 @@ func RoundPlaces(d *apd.Decimal, places int32) (*apd.Decimal, error) {
 	return out, err
 }
 
+// ProportionalHalfUp 將 total × part ÷ sum 四捨五入到整數。與 Node 的 BigInt
+// 一樣，中間的乘積和欠款總和可超過 int64，且不先捨入成有限位數的小數。
+func ProportionalHalfUp(total, part int64, sum *big.Int) (int64, error) {
+	if total < 0 || part < 0 || sum == nil || sum.Sign() <= 0 || sum.Cmp(big.NewInt(part)) < 0 {
+		return 0, errors.New("invalid allocation ratio")
+	}
+	var product, quotient, remainder big.Int
+	product.Mul(big.NewInt(total), big.NewInt(part))
+	quotient.QuoRem(&product, sum, &remainder)
+	if remainder.Lsh(&remainder, 1).Cmp(sum) >= 0 {
+		quotient.Add(&quotient, big.NewInt(1))
+	}
+	// 0 <= part <= sum，結果不會超過 total。
+	return quotient.Int64(), nil
+}
+
 // FloorInt64 對應 decimal.js 的 floor()。超過整數範圍時回傳錯誤。
 func FloorInt64(d *apd.Decimal) (int64, error) {
 	var whole apd.Decimal
 	if _, err := Default.Floor(&whole, d); err != nil {
+		return 0, err
+	}
+	return whole.Int64()
+}
+
+// CeilInt64 對應 decimal.js 的 ceil()。預估達標的剩餘天數不足一天時算一天。
+func CeilInt64(d *apd.Decimal) (int64, error) {
+	var whole apd.Decimal
+	if _, err := Default.Ceil(&whole, d); err != nil {
 		return 0, err
 	}
 	return whole.Int64()
@@ -44,6 +72,15 @@ func JSRound(x float64) float64 {
 		return f + 1
 	}
 	return f
+}
+
+// Fixed2 對應有限非負金額的 Number.toFixed(2)。從二進位實值取最近值，
+// 剛好一半時向上。因此 0.125 得到 0.13，1.005 得到 1.00。
+func Fixed2(x float64) string {
+	if x >= 1e21 {
+		return strconv.FormatFloat(x, 'e', -1, 64)
+	}
+	return new(big.Rat).SetFloat64(x).FloatString(2)
 }
 
 // Round2 對應程式裡常見的 Math.round(x * 100) / 100。

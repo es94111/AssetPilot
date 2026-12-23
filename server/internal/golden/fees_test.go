@@ -2,28 +2,10 @@ package golden
 
 import (
 	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"testing"
-
-	"github.com/cockroachdb/apd/v3"
 
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 )
-
-// Node 接受數字或原始小數字串。空字串在 stockHelpers 以 0 計算。
-func tradeDecimal(t *testing.T, raw jsontext.Value) *apd.Decimal {
-	t.Helper()
-	s := string(raw)
-	if raw.Kind() == '"' {
-		if err := json.Unmarshal(raw, &s); err != nil {
-			t.Fatal(err)
-		}
-		if s == "" {
-			s = "0"
-		}
-	}
-	return dec(t, s)
-}
 
 func TestStockTradeCosts(t *testing.T) {
 	cases := load[struct {
@@ -46,14 +28,14 @@ func TestStockTradeCosts(t *testing.T) {
 		}
 		s := c.Settings
 		got, err := stocks.CalcTradeCosts(stocks.TradeInput{
-			Shares: tradeDecimal(t, c.Shares), Price: tradeDecimal(t, c.Price),
+			Shares: fixtureDecimal(t, c.Shares), Price: fixtureDecimal(t, c.Price),
 			Type: c.Type, Market: c.Market, DayTrade: c.DayTrade, Date: c.Date,
 		}, stocks.CostSettings{
-			FeeRate: tradeDecimal(t, s.FeeRate), FeeDiscount: tradeDecimal(t, s.FeeDiscount),
+			FeeRate: fixtureDecimal(t, s.FeeRate), FeeDiscount: fixtureDecimal(t, s.FeeDiscount),
 			FeeMinLot: s.FeeMinLot, FeeMinOdd: s.FeeMinOdd, SellTaxMin: s.SellTaxMin,
-			SellTaxRateStock:   tradeDecimal(t, s.SellTaxRateStock),
-			SellTaxRateETF:     tradeDecimal(t, s.SellTaxRateEtf),
-			SellTaxRateWarrant: tradeDecimal(t, s.SellTaxRateWarrant),
+			SellTaxRateStock:   fixtureDecimal(t, s.SellTaxRateStock),
+			SellTaxRateETF:     fixtureDecimal(t, s.SellTaxRateEtf),
+			SellTaxRateWarrant: fixtureDecimal(t, s.SellTaxRateWarrant),
 		})
 		want := stocks.TradeCosts{Fee: *c.Out.Fee, Tax: *c.Out.Tax}
 		if err != nil || got != want {

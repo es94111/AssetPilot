@@ -44,5 +44,10 @@ export function csvBoundaryCases() {
     utf8('no-amount', header, { columns: { date: '日期' } }),
     utf8('mixed-amount', header, { columns: { date: '日期', amount: '金額', debit: '借' } }),
     utf8('too-many', header + '2024/02/29,1,x\n'.repeat(20001)),
+    utf8('utf16-limits', [
+      '日期,金額,摘要,帳戶,識別碼',
+      ['2026/09/21', '-1', '文'.repeat(499) + '😀', '戶'.repeat(63) + '😀', 'x'.repeat(127) + '😀'].join(','),
+      ['2026/09/21', '-1', '文'.repeat(101) + '😀', '戶'.repeat(62) + '😀', ''].join(','),
+    ].join('\n'), { columns: { ...profile.columns, account: '帳戶', fitid: '識別碼' } }),
   ];
 }

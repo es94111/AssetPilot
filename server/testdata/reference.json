@@ -16,8 +16,8 @@
     "sha256": "2d03b60877fb3a0a374ad5b0768bd1b863da5585f9a0909b852955a43576e2d1"
   },
   "csv": {
-    "count": 2012,
-    "sha256": "1edb609c2cafa28079a13a14f3a335cf35989855f18e2f4e8d1c8e1af19eebd3"
+    "count": 2013,
+    "sha256": "cbb7469ff55bf09f11e0802450327593022f9c7a7cb834ba449cb97a9d8ef5fa"
   },
   "dashboard": {
     "count": 2011,
@@ -52,8 +52,8 @@
     "sha256": "8874bcc73915fb7296f66dacc933a3f163b6910b0a3a7d6b8d0d56c7f1f6a589"
   },
   "ofx": {
-    "count": 2011,
-    "sha256": "79e3df8efa43764f449abac3e25efae34038b43d44f30968f9818524e2e654e9"
+    "count": 2012,
+    "sha256": "25532542035860cfc331784fca4252441b76f5395ad858cab42e23661897a7c2"
   },
   "passkey": {
     "count": 2030,
@@ -76,8 +76,8 @@
     "sha256": "723fb491b35b5d7f06c0901706a6a4c464b446be0974381ef2df083d329d7415"
   },
   "savings-goal": {
-    "count": 2014,
-    "sha256": "6874fa5c1534ef7d57ccacd389217663c4df053b7e87f0dd3cc5611e5739cc37"
+    "count": 2017,
+    "sha256": "452a2a706de1ead47b831a2adf017c0bf594119eb866da83c53d2ecfb7dc28fb"
   },
   "text": {
     "count": 2007,

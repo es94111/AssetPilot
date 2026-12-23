@@ -206,7 +206,7 @@ export interface SavingsGoalProgress {
   daysRemaining: number;
   /** 剩餘所需日均金額（剩餘期間為 0 天時為 0） */
   requiredDailyAmount: number;
-  /** 依目前平均速度的預估達成日；無法預估（速度為 0）時為 null */
+  /** 依目前平均速度的預估達成日。無法預估或超出 YYYY-MM-DD 範圍時為 null。 */
   projectedCompletionDate: string | null;
 }
 
@@ -236,7 +236,8 @@ export function computeGoalProgress(input: SavingsGoalProgressInput): SavingsGoa
     const pace = contributed.div(elapsedDays);
     if (pace.gt(0)) {
       const daysToFinish = remaining.div(pace).ceil().toNumber();
-      projectedCompletionDate = fromDayMs(toDayMs(input.today) + daysToFinish * DAY_MS);
+      const date = fromDayMs(toDayMs(input.today) + daysToFinish * DAY_MS);
+      if (isValidGoalDate(date)) projectedCompletionDate = date;
     }
   }
 

@@ -610,12 +610,13 @@ func (q *Queries) StatsReportSetSummary(ctx context.Context, arg StatsReportSetS
 }
 
 const statsReportStockTrades = `-- name: StatsReportStockTrades :many
-SELECT stock_id, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax
+SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax
   FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type StatsReportStockTradesRow struct {
 	StockID string
+	Date    string
 	Type    string
 	Shares  float64
 	Price   float64
@@ -634,6 +635,7 @@ func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]
 		var i StatsReportStockTradesRow
 		if err := rows.Scan(
 			&i.StockID,
+			&i.Date,
 			&i.Type,
 			&i.Shares,
 			&i.Price,
@@ -651,11 +653,12 @@ func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]
 }
 
 const statsReportStocks = `-- name: StatsReportStocks :many
-SELECT id, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = $1
+SELECT id, COALESCE(market, '')::text AS market, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = $1
 `
 
 type StatsReportStocksRow struct {
 	ID           string
+	Market       string
 	CurrentPrice float64
 }
 
@@ -668,7 +671,7 @@ func (q *Queries) StatsReportStocks(ctx context.Context, userID string) ([]Stats
 	items := []StatsReportStocksRow{}
 	for rows.Next() {
 		var i StatsReportStocksRow
-		if err := rows.Scan(&i.ID, &i.CurrentPrice); err != nil {
+		if err := rows.Scan(&i.ID, &i.Market, &i.CurrentPrice); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -1,7 +1,10 @@
 // @ts-nocheck
 
+import { getExchangeRateToTwd } from './accountHelpers';
 import { queryAll, queryOne } from './db';
 import { getTranslator } from './i18n/getDictionary';
+import { settleSameDayBuysFirst } from './moneyDecimal';
+import { stockCurrency } from './stockMarket';
 import * as userTime from './userTime';
 
 function escapeHtml(value) {
@@ -99,10 +102,10 @@ function buildStockSummary(userId) {
   let stalestPriceAsOf = null;
 
   for (const stock of stocks) {
-    const txs = queryAll(
+    const txs = settleSameDayBuysFirst(queryAll(
       'SELECT * FROM stock_transactions WHERE user_id = ? AND stock_id = ? ORDER BY date, created_at, id',
       [userId, stock.id]
-    );
+    ));
     let shares = 0;
     let cost = 0;
     for (const tx of txs) {
@@ -119,8 +122,10 @@ function buildStockSummary(userId) {
     }
     if (shares <= 0) continue;
     stockHoldings += 1;
-    stockCostTwd += cost;
-    stockMarketValueTwd += shares * (Number(stock.current_price) || 0);
+    // 美股的金額是美元，換算成台幣才能加總。匯率來源和儀表板、持股頁相同。
+    const rate = getExchangeRateToTwd(userId, stockCurrency(stock.market));
+    stockCostTwd += cost * rate;
+    stockMarketValueTwd += shares * (Number(stock.current_price) || 0) * rate;
     if (stock.updated_at && (!stalestPriceAsOf || String(stock.updated_at) < String(stalestPriceAsOf))) {
       stalestPriceAsOf = stock.updated_at;
     }

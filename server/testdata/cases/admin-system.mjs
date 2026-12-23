@@ -9,9 +9,10 @@ import { attempt, cross, int, lib, pick, rnd, save, series } from '../cases-kit.
 // ── 統計信：統計程式的查詢改由每一筆案例的資料回答 ──
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === './db' && context.parentURL?.endsWith('/statsEmailReport.ts')) {
+    if (specifier === './db' && /\/(statsEmailReport|accountHelpers)\.ts$/.test(context.parentURL)) {
       return { shortCircuit: true, format: 'module', url: 'data:text/javascript,' + encodeURIComponent(
-        'export const queryAll = (...a) => globalThis.answerAll(...a); export const queryOne = (...a) => globalThis.answerOne(...a);') };
+        'export const queryAll = (...a) => globalThis.answerAll(...a); export const queryOne = (...a) => globalThis.answerOne(...a);\n' +
+        'export const getDB = () => { throw new Error("不應該寫入"); }; export const saveDB = getDB;') };
     }
     return next(specifier, context);
   },
@@ -23,6 +24,9 @@ const moment = () => Date.parse('2024-01-01T00:00:00Z') + Math.floor(rnd() * 4 *
 const text = () => pick(['早餐', '<b>粗體</b>', 'A&B "引號" \'單\'', '', '{date} {month} {sendDate}', '{start}~{end}{weekday}', '$& $1', '🍜 拉麵', '&amp;', '一般備註\n換行']);
 const money = () => pick([0, 0, 0.4, 0.5, 1.5, 999.5, 1000, 1234567.891, int(1, 100000), int(1, 1e7) / 100, rnd() * 1e6, 1e15, 1e21]);
 const signed = () => pick([-0.4, -0.5, -1, -1234.5, -1e6, 0, money(), money()]);
+// 後來才加的欄位用自己的亂數，不動到共用的亂數，其他群組的案例才不會跟著改變。
+let extra = 46;
+const more = (list) => list[(extra = (extra * 48271) % 2147483647) % list.length];
 save('stats-email', series(2200, (i) => {
   const freq = ['daily', 'weekly', 'monthly'][i % 3];
   const [now, tz] = [moment(), pick(zones)];
@@ -32,16 +36,18 @@ save('stats-email', series(2200, (i) => {
     accounts: series(pick([0, 1, 3, 6]), (n) => ({ id: 'a' + n, initialBalance: signed(), currency: pick(['TWD', 'USD', 'JPY', '', '<i>']), excludeFromTotal: pick([0, 0, 0, 1]) })),
     changes: [], categories: series(pick([0, 1, 5]), () => ({ name: text() || '未分類', color: pick(['#ff0000', '#ABC', 'red', '#12345678', '#123456789', '"><script>', '']), total: money() })).sort((a, b) => b.total - a.total),
     recent: series(pick([0, 1, 8]), () => ({ type: pick(['income', 'expense']), amount: money(), date: '2026-0' + int(1, 9) + '-11', note: text(), category: text() })),
-    days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [],
+    days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, market: more(['TW', 'TW', 'US', '']), currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [],
+    rates: { TWD: 1, USD: more([30, 31.1234, 0.5]) },
   };
   c.changes = c.accounts.filter(() => rnd() < 0.7).map(({ id }) => ({ accountId: id, total: signed() }));
   for (const { id } of c.stocks) {
-    c.trades.push(...series(int(0, 6), () => ({ stockId: id, type: rnd() < 0.65 ? 'buy' : 'sell', shares: pick([1, 10, 1000, 0.5, rnd() * 100]), price: pick([0, 10, 33.3, rnd() * 900]), fee: pick([0, 20, 1.5]), tax: pick([0, 3]) })));
+    c.trades.push(...series(int(0, 6), () => ({ stockId: id, date: '2026-0' + more([1, 1, 2]) + '-05', type: rnd() < 0.65 ? 'buy' : 'sell', shares: pick([1, 10, 1000, 0.5, rnd() * 100]), price: pick([0, 10, 33.3, rnd() * 900]), fee: pick([0, 20, 1.5]), tax: pick([0, 3]) })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
   }
   const sums = ['monthIncome', 'monthExpense', 'compareIncome', 'compareExpense', 'periodIncome', 'periodExpense'].map((k) => c.totals[k]);
   const ranges = [];
   let categoryCalls = 0;
   globalThis.answerOne = (sql, params) => {
+    if (sql.includes('FROM exchange_rates')) return { rate_to_twd: String(c.rates[params[1]]) };
     if (sql.includes('account_id = ?')) return { total: c.changes.find((v) => v.accountId === params[1])?.total ?? 0 };
     ranges.push(params.slice(1).join(' '));
     return { total: sums[ranges.length - 1] };
@@ -58,7 +64,7 @@ save('stats-email', series(2200, (i) => {
       return c.days;
     }
     if (sql.includes('FROM stock_transactions')) return c.trades.filter((t) => t.stockId === params[1]);
-    if (sql.includes('FROM stocks')) return c.stocks.map((s) => ({ id: s.id, current_price: s.currentPrice }));
+    if (sql.includes('FROM stocks')) return c.stocks.map((s) => ({ id: s.id, market: s.market, current_price: s.currentPrice }));
     throw new Error('沒有準備這個查詢的答案：' + sql);
   };
   Date.now = () => now;

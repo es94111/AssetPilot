@@ -3,12 +3,16 @@ package statsreport
 import (
 	"context"
 	"math"
+	"slices"
 	"time"
 
+	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/rates"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
 )
 
 // figures 是一份報表需要的資料庫內容。
@@ -21,6 +25,7 @@ type figures struct {
 	days       []dbq.StatsReportDailyRow // 只有週報需要
 	stocks     []dbq.StatsReportStocksRow
 	trades     []dbq.StatsReportStockTradesRow
+	rates      rates.Map // 用到的幣別換成台幣的匯率
 }
 
 type balance struct {
@@ -58,16 +63,20 @@ func (s *Service) Build(ctx context.Context, ownerID, freq, timezone, name, addr
 	}
 	var f figures
 	if err := s.d.Store.ReadSnapshot(ctx, func(tx pgx.Tx) (err error) {
-		f, err = load(ctx, dbq.New(tx), ownerID, c)
+		f, err = load(ctx, tx, ownerID, c)
 		return err
 	}); err != nil {
 		return Email{}, err
 	}
-	r := assemble(c, f)
+	r, err := assemble(c, f)
+	if err != nil {
+		return Email{}, err
+	}
 	return Email{Subject: r.subject(), HTML: r.html(name, address)}, nil
 }
 
-func load(ctx context.Context, q *dbq.Queries, owner string, c calendar) (f figures, err error) {
+func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, err error) {
+	q := dbq.New(tx)
 	month := c.month + "%"
 	if f.totals, err = q.StatsReportTotals(ctx, dbq.StatsReportTotalsParams{
 		UserID: owner, MonthPattern: month, CompareStart: c.compare.start, CompareEnd: c.compare.end,
@@ -105,19 +114,38 @@ func load(ctx context.Context, q *dbq.Queries, owner string, c calendar) (f figu
 	if f.stocks, err = q.StatsReportStocks(ctx, owner); err != nil {
 		return f, err
 	}
-	f.trades, err = q.StatsReportStockTrades(ctx, owner)
-	return f, err
+	if f.trades, err = q.StatsReportStockTrades(ctx, owner); err != nil {
+		return f, err
+	}
+	f.rates = rates.Map{}
+	for _, currency := range f.currencies() {
+		if f.rates[currency], err = rates.ToTWD(ctx, tx, owner, currency); err != nil {
+			return f, err
+		}
+	}
+	return f, nil
 }
 
-func assemble(c calendar, f figures) report {
+// currencies 列出需要換算匯率的幣別。
+func (f figures) currencies() (out []string) {
+	for _, s := range f.stocks {
+		out = append(out, stocks.Currency(s.Market))
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func assemble(c calendar, f figures) (r report, err error) {
 	t := f.totals
-	r := report{calendar: c, figures: f, net: t.MonthIncome - t.MonthExpense, periodNet: t.PeriodIncome - t.PeriodExpense}
+	r = report{calendar: c, figures: f, net: t.MonthIncome - t.MonthExpense, periodNet: t.PeriodIncome - t.PeriodExpense}
 	r.incomeChange = change(t.PeriodIncome, t.CompareIncome)
 	r.expenseChange = change(t.PeriodExpense, t.CompareExpense)
 	r.netDiff = change(r.periodNet, t.CompareIncome-t.CompareExpense)
 	r.balances = sumBalances(f.accounts, f.changes)
-	r.stock = summarize(f.stocks, f.trades)
-	return r
+	if r.stock, err = summarize(f.stocks, f.trades, f.rates); err != nil {
+		return report{}, err
+	}
+	return r, nil
 }
 
 // change 對應 pctChange。
@@ -160,19 +188,26 @@ func sumBalances(accounts []dbq.StatsReportAccountsRow, changes []dbq.StatsRepor
 	return out
 }
 
-// summarize 對應 buildStockSummary，用平均成本計算目前持股。美股的金額沒有換算成台幣，與 Node 相同。
+// summarize 對應 buildStockSummary，用平均成本計算目前持股，美股換算成台幣後再加總。
+// 同一天持股不足時先算買進，和先進先出相同，見 stocks.SettleOrder。
 //
 // float64(...) 不能省略，否則 arm64 會把乘法與加法合併成一次運算，結果和 Node 不同。
-func summarize(stocks []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow) holdings {
+func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow, fx rates.Map) (holdings, error) {
 	byStock := map[string][]dbq.StatsReportStockTradesRow{}
 	for _, t := range trades {
 		byStock[t.StockID] = append(byStock[t.StockID], t)
 	}
 	var h holdings
 	var cost, value float64
-	for _, stock := range stocks {
+	for _, stock := range list {
 		var shares, spent float64
-		for _, t := range byStock[stock.ID] {
+		history := byStock[stock.ID]
+		order, err := settleOrder(history)
+		if err != nil {
+			return holdings{}, err
+		}
+		for _, i := range order {
+			t := history[i]
 			switch {
 			case t.Type == "buy":
 				shares += t.Shares
@@ -186,8 +221,9 @@ func summarize(stocks []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockT
 			continue
 		}
 		h.count++
-		cost += spent
-		value += float64(shares * stock.CurrentPrice)
+		rate := fx[stocks.Currency(stock.Market)]
+		cost += float64(spent * rate)
+		value += float64(float64(shares*stock.CurrentPrice) * rate)
 	}
 	gain := value - cost
 	h.cost, h.value, h.unrealized = money.JSRound(cost), money.JSRound(value), money.JSRound(gain)
@@ -195,5 +231,17 @@ func summarize(stocks []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockT
 		pct := gain / cost * 100
 		h.returnPct = &pct
 	}
-	return h
+	return h, nil
+}
+
+func settleOrder(history []dbq.StatsReportStockTradesRow) ([]int, error) {
+	trades := make([]stocks.Trade, len(history))
+	for i, t := range history {
+		shares, err := new(apd.Decimal).SetFloat64(t.Shares)
+		if err != nil {
+			return nil, err
+		}
+		trades[i] = stocks.Trade{Date: t.Date, Sell: t.Type == "sell", Shares: shares}
+	}
+	return stocks.SettleOrder(trades)
 }

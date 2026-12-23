@@ -7,6 +7,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/golden"
+	"github.com/es94111/AssetPilot/server/internal/rates"
 )
 
 // 日期範圍、金額、標題與整份 HTML 都逐字核對 buildUserStatsReport 加 renderStatsEmailHtml 的結果。
@@ -24,6 +25,7 @@ func TestEmailMatchesNode(t *testing.T) {
 		Days          []dbq.StatsReportDailyRow
 		Stocks        []dbq.StatsReportStocksRow
 		Trades        []dbq.StatsReportStockTradesRow
+		Rates         rates.Map
 		Ranges        []string
 		Subject, HTML string
 	}](t, "stats-email") {
@@ -35,10 +37,13 @@ func TestEmailMatchesNode(t *testing.T) {
 		if got, want := strings.Join([]string{month, month, compare, compare, period, period}, "|"), strings.Join(c.Ranges, "|"); got != want {
 			t.Errorf("第 %d 筆 %s %s 查詢的日期是 %s，應為 %s", i, c.Freq, c.TZ, got, want)
 		}
-		r := assemble(cal, figures{
+		r, err := assemble(cal, figures{
 			totals: c.Totals, accounts: c.Accounts, changes: c.Changes, categories: c.Categories,
-			recent: c.Recent, days: c.Days, stocks: c.Stocks, trades: c.Trades,
+			recent: c.Recent, days: c.Days, stocks: c.Stocks, trades: c.Trades, rates: c.Rates,
 		})
+		if err != nil {
+			t.Fatal(err)
+		}
 		if got := r.subject(); got != c.Subject {
 			t.Errorf("第 %d 筆標題 %q，應為 %q", i, got, c.Subject)
 		}

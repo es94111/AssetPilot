@@ -65,6 +65,11 @@ else
         tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
         server=true
         ;;
+      # TestAppCallsAreServed: every API the app calls must exist on the server.
+      mobile/test/* | mobile/integration_test/*) ;;
+      mobile/*.dart | mobile/*.kt | mobile/*.swift)
+        server=true
+        ;;
     esac
     case "$file" in
       Dockerfile | .dockerignore | .github/workflows/docker-publish.yml | \

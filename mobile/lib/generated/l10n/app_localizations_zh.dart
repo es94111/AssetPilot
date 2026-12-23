@@ -6611,6 +6611,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
 
   @override
+  String get authRecoveryGoogleOtherEmail => 'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。';
+
+  @override
   String authRecoveryDisabledWebhooks(Object webhooks) {
     return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
   }
@@ -6619,6 +6622,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String authRecoveryRemovedPushes(Object pushes) {
     return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
   }
+
+  @override
+  String get authRecoveryAdminCheck => '你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。';
 
   @override
   String get authRecoveryGoHome => '前往首頁';
@@ -14119,6 +14125,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
 
   @override
+  String get authRecoveryGoogleOtherEmail => 'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。';
+
+  @override
   String authRecoveryDisabledWebhooks(Object webhooks) {
     return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
   }
@@ -14127,6 +14136,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String authRecoveryRemovedPushes(Object pushes) {
     return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
   }
+
+  @override
+  String get authRecoveryAdminCheck => '你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。';
 
   @override
   String get authRecoveryGoHome => '前往首頁';

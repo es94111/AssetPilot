@@ -39,7 +39,7 @@ export default function RecoveryPage() {
   const [removeOthers, setRemoveOthers] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [revoked, setRevoked] = useState({ tokens: 0, connections: 0, webhooks: 0, pushes: 0, google: false });
+  const [revoked, setRevoked] = useState({ tokens: 0, connections: 0, webhooks: 0, pushes: 0, google: false, admin: false });
   const [config, setConfig] = useState<any>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -171,6 +171,7 @@ export default function RecoveryPage() {
         webhooks: Number(result.disabledWebhooks) || 0,
         pushes: Number(result.removedPushSubscriptions) || 0,
         google: result.unlinkedGoogle === true,
+        admin: result.user?.isSuperAdmin === true,
       };
       if (!Object.values(changed).some(Boolean)) return leave("/dashboard");
       setRevoked(changed);
@@ -188,6 +189,8 @@ export default function RecoveryPage() {
     ...(revoked.tokens || revoked.webhooks ? ["/settings/api-integration"] : []),
     ...(revoked.connections ? ["/settings/mcp"] : []),
     ...(revoked.pushes ? ["/settings/notifications"] : []),
+    ...(revoked.google ? ["/settings/account"] : []),
+    ...(revoked.admin ? ["/settings/admin"] : []),
   ];
 
   return (
@@ -281,9 +284,16 @@ export default function RecoveryPage() {
                   )}
                 </p>
               )}
-              {revoked.google && <p>{t("auth.recovery.unlinkedGoogle")}</p>}
+              {revoked.google && (
+                <p>
+                  {t("auth.recovery.unlinkedGoogle")}
+                  {t("auth.recovery.googleOtherEmail")}
+                </p>
+              )}
               {revoked.webhooks > 0 && <p>{t("auth.recovery.disabledWebhooks", { webhooks: revoked.webhooks })}</p>}
               {revoked.pushes > 0 && <p>{t("auth.recovery.removedPushes", { pushes: revoked.pushes })}</p>}
+              {/* 先前拿到帳號的人可能改過這些全站設定，復原不會自動還原。 */}
+              {revoked.admin && <p>{t("auth.recovery.adminCheck")}</p>}
             </div>
             <button type="button" className="login-btn-primary rounded-2xl" onClick={() => leave("/dashboard")}>
               {t("auth.recovery.goHome")}

@@ -10604,6 +10604,11 @@
     "description": "Web path: auth.recovery.unlinkedGoogle",
     "x-webPath": "auth.recovery.unlinkedGoogle"
   },
+  "authRecoveryGoogleOtherEmail": "Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。",
+  "@authRecoveryGoogleOtherEmail": {
+    "description": "Web path: auth.recovery.googleOtherEmail",
+    "x-webPath": "auth.recovery.googleOtherEmail"
+  },
   "authRecoveryDisabledWebhooks": "已停用 {webhooks} 個 Webhook，請確認網址後再開啟。",
   "@authRecoveryDisabledWebhooks": {
     "description": "Web path: auth.recovery.disabledWebhooks",
@@ -10619,6 +10624,11 @@
     "placeholders": {
       "pushes": {}
     }
+  },
+  "authRecoveryAdminCheck": "你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。",
+  "@authRecoveryAdminCheck": {
+    "description": "Web path: auth.recovery.adminCheck",
+    "x-webPath": "auth.recovery.adminCheck"
   },
   "authRecoveryGoHome": "前往首頁",
   "@authRecoveryGoHome": {

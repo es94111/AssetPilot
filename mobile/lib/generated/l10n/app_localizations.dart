@@ -11976,6 +11976,12 @@ abstract class AppLocalizations {
   /// **'已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。'**
   String get authRecoveryUnlinkedGoogle;
 
+  /// Web path: auth.recovery.googleOtherEmail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。'**
+  String get authRecoveryGoogleOtherEmail;
+
   /// Web path: auth.recovery.disabledWebhooks
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -11987,6 +11993,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'已關閉 {pushes} 個裝置的推播通知，需要時請重新開啟。'**
   String authRecoveryRemovedPushes(Object pushes);
+
+  /// Web path: auth.recovery.adminCheck
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。'**
+  String get authRecoveryAdminCheck;
 
   /// Web path: auth.recovery.goHome
   ///

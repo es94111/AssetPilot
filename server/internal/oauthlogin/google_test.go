@@ -219,11 +219,8 @@ func TestGoogleEmailMatch(t *testing.T) {
 			w := f.googleSignIn(t, "code")
 			googleID := testdb.One[string](t, f.db, "SELECT google_id FROM users")
 			if !c.allowed {
-				want := `{"error":"此 Email 已存在其他登入方式的帳號。請改用原登入方式，或以原帳號身分登入後再綁定 Google 登入。","code":"email_already_registered"}`
-				if w.Code != 409 || w.Body.String() != want || w.Header().Get("Set-Cookie") != "" {
-					t.Errorf("得到 %d %s", w.Code, w.Body)
-				}
-				if got := lastFailure(t, f.db); got != "google owner@example.test email_already_registered" {
+				wantError(t, "信箱沒有驗證", w, 403, msgUnverified)
+				if got := lastFailure(t, f.db); got != "google owner@example.test email_unverified" {
 					t.Errorf("失敗紀錄 %q", got)
 				}
 				if googleID != "" || count(t, f.db, "login_sessions") != 0 {
@@ -283,11 +280,9 @@ func TestGoogleMismatch(t *testing.T) {
 		count(t, f.db, "login_sessions") != 0 || count(t, f.db, "login_audit_logs") != 0 {
 		t.Errorf("被拒絕時不能改資料或登入：%s", got)
 	}
-	// 信箱沒有驗證時維持原本的回應，不透露帳號連結了什麼。
+	// 信箱沒有驗證時不透露帳號連結了什麼。
 	f.provider.profiles["unverified"] = person("g2", "owner@example.test", false)
-	if w := f.googleSignIn(t, "unverified"); w.Code != 409 || !strings.Contains(w.Body.String(), "email_already_registered") {
-		t.Errorf("得到 %d %s", w.Code, w.Body)
-	}
+	wantError(t, "信箱沒有驗證", f.googleSignIn(t, "unverified"), 403, msgUnverified)
 
 	if w := f.do(t, "DELETE", "/api/account/settings/google", f.session(t, "owner"), nil); w.Code != 200 {
 		t.Fatalf("解除綁定得到 %d %s", w.Code, w.Body)

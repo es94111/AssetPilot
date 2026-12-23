@@ -68,3 +68,16 @@ func TestLookalikeEmail(t *testing.T) {
 		}
 	}
 }
+
+// 用沒有驗證的信箱試探時，不能分辨這個信箱有沒有註冊。兩種情況的回應完全相同。已經連結的人不受影響，見 TestGoogleLinkedUser。
+func TestUnverifiedEmailRevealsNothing(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "u1")
+	f.provider.profiles["known"] = person("g1", "u1@example.test", false)
+	f.provider.profiles["unknown"] = person("g2", "nobody@example.test", false)
+	known, unknown := f.googleSignIn(t, "known"), f.googleSignIn(t, "unknown")
+	if known.Code != unknown.Code || known.Body.String() != unknown.Body.String() {
+		t.Errorf("有註冊 %d %s\n沒註冊 %d %s", known.Code, known.Body, unknown.Code, unknown.Body)
+	}
+}

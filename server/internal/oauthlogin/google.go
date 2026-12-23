@@ -227,9 +227,6 @@ func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (d
 			return dbq.User{}, nil, err
 		}
 		user, refused, err = findGoogle(ctx, tx, p)
-		if errors.Is(err, pgx.ErrNoRows) && !p.verified {
-			return dbq.User{}, nil, httpapi.Reject(http.StatusForbidden, msgUnverified)
-		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return s.create(ctx, tx, newUser{email: p.email, name: p.name, googleID: p.id, avatar: p.picture})
 		}
@@ -261,6 +258,7 @@ func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (d
 // findGoogle 先找綁定的帳號，再用信箱找。
 //
 // 任何人都能用別人的信箱註冊 Google 帳號而不完成驗證，所以沒驗證的信箱只能拒絕，否則會直接登入別人的帳號。
+// 這時還沒有用信箱查詢，有沒有註冊的回應完全相同，不能拿來試探別人有沒有帳號。
 // 信箱換手後，新的主人也會有同一個信箱但不同的 Google 帳號，所以已連結別的 Google 帳號時也要拒絕。
 //
 // google-login 的鎖依 Google 帳號區分，兩個 Google 帳號以同一個信箱同時登入時各拿各的鎖。
@@ -271,13 +269,13 @@ func findGoogle(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *ref
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return user, nil, err
 	}
+	if !p.verified {
+		return dbq.User{}, &refusal{p.email, "email_unverified", httpapi.Reject(http.StatusForbidden, msgUnverified)}, nil
+	}
 	user, err = q.OauthloginUserByEmail(ctx, p.email)
 	switch {
 	case err != nil:
 		return dbq.User{}, nil, err
-	case !p.verified:
-		return dbq.User{}, conflict(p.email, "email_already_registered",
-			"此 Email 已存在其他登入方式的帳號。請改用原登入方式，或以原帳號身分登入後再綁定 Google 登入。"), nil
 	case value(user.GoogleID) != "":
 		return dbq.User{}, conflict(p.email, "google_account_mismatch",
 			"這個信箱的帳號已連結另一個 Google 帳號，請用原本的 Google 帳號或 Passkey 登入，再到「帳號設定」更換。"), nil

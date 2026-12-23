@@ -115,9 +115,14 @@ func parseAccounts(rows []any, existing map[string]string, bad *rejected) ([]acc
 		if accountType == "" {
 			accountType = accounts.TypeFromCategory(category)
 		}
-		balance := numberOr(cell(row, "initialBalance", "initial_balance", "初始餘額"), 0)
+		var n numbers
+		balance := n.or(cell(row, "initialBalance", "initial_balance", "初始餘額"), 0)
 		feeCell := cell(row, "overseasFeeRate", "overseas_fee_rate", "海外手續費率")
-		fee := numberOr(feeCell, 0)
+		fee := n.or(feeCell, 0)
+		if n.problem != "" {
+			bad.add(i, n.problem)
+			continue
+		}
 		if !finite(balance) || !finite(fee) || fee < 0 || fee > 100 {
 			bad.add(i, "初始餘額與海外手續費率必須為有限且在允許範圍內的數值")
 			continue

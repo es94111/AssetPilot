@@ -160,3 +160,17 @@ func TestCrossCurrencyRepaymentStaysLinked(t *testing.T) {
 		t.Errorf("還款的兩筆沒有連結：%v", w)
 	}
 }
+
+// 匯出 Excel 之後另存成 CSV，金額會照儲存格格式寫成「1,234.00」，負數以外不滿一千的沒有逗號。
+// 認得千分位，或整份檔案都說明原因。目前只有滿一千的金額被拒絕，其餘照樣匯入，帳本只剩一部分。
+func TestThousandsSeparatorInFile(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	testdb.User(t, v.s, "to")
+	row := func(amount string) map[string]string {
+		return map[string]string{"日期": "2026/1/2", "類型": "支出", "金額": amount, "原始金額": amount, "匯率": "1.000000", "台幣金額": amount, "匯兌手續費": "0.00"}
+	}
+	got := send(t, newDeps(v.s), "transactions", "to", fileBody(t, row("999.00"), row("1,234.00")))
+	if got.Body["imported"] != 2.0 {
+		t.Errorf("匯入 %v 筆，錯誤 %v", got.Body["imported"], got.Body["errors"])
+	}
+}

@@ -32,9 +32,6 @@ type transactionRow struct {
 
 func (t transactionRow) transfer() bool { return t.kind == "transfer_out" || t.kind == "transfer_in" }
 
-// parseNumber 讀出一個數字。
-func parseNumber(v any) (float64, bool) { return number(v), true }
-
 func transactionKind(v any) (string, bool) {
 	switch v {
 	case "收入":
@@ -71,11 +68,16 @@ func parseTransactions(rows []any, ids lookup, bad *rejected) ([]transactionRow,
 func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 	rawDate, rawKind := cell(row, "date", "日期"), cell(row, "type", "類型")
 	twdCell := cell(row, "twdAmount", "twd_amount", "台幣金額")
-	t.amount = number(cell(row, "amount", "金額"))
-	t.original = numberOr(cell(row, "originalAmount", "original_amount", "原始金額"), t.amount)
-	t.twd = numberOr(twdCell, 0)
-	t.fee = numberOr(cell(row, "fxFee", "fx_fee", "匯兌手續費"), 0)
+	var n numbers
+	t.amount = n.read(cell(row, "amount", "金額"))
+	t.original = n.or(cell(row, "originalAmount", "original_amount", "原始金額"), t.amount)
+	t.twd = n.or(twdCell, 0)
+	t.fee = n.or(cell(row, "fxFee", "fx_fee", "匯兌手續費"), 0)
 	t.fxRate = textOr(cell(row, "fxRate", "fx_rate", "匯率"), "1")
+	rate := n.read(t.fxRate)
+	if strings.Contains(t.fxRate, ",") {
+		t.fxRate = numeric(rate) // 存成一般數字，其他地方才讀得懂
+	}
 	t.currency = jsin.Trim(textOr(cell(row, "currency", "幣別"), ""))
 	if t.currencyWritten = t.currency != ""; !t.currencyWritten {
 		t.currency = "TWD"
@@ -83,10 +85,11 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 
 	t.date = usertime.NormalizeDate(textOr(rawDate, ""))
 	kind, known := transactionKind(rawKind)
-	rate := jsin.Number(t.fxRate)
 	switch {
 	case t.date == "":
 		return t, "日期不存在，或格式不是 YYYY-MM-DD"
+	case n.problem != "":
+		return t, n.problem
 	case !finite(t.amount) || t.amount <= 0:
 		return t, "金額無效"
 	case !finite(t.original) || t.original < 0 || !finite(t.twd) || t.twd < 0 || !finite(t.fee) || t.fee < 0:

@@ -4,7 +4,9 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"io"
+	"math"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 // maxImportBody 和入口的上限相同，超過的請求在入口就回 413。
@@ -165,12 +168,39 @@ func number(v any) float64 {
 	return jsin.Number(v)
 }
 
-// numberOr 沒有填寫時回傳 fallback。
-func numberOr(v any, fallback float64) float64 {
+// grouped 是每三位一個逗號的寫法。試算表把匯出檔另存成 CSV 時，金額會變成「1,234.00」。
+var grouped = regexp.MustCompile(`^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?$`)
+
+// parseNumber 讀出一個數字，可以有千分位逗號。逗號位置不對時 ok 是 false，不能猜使用者的意思：
+// 「1,23」可能是少打一個數字，也可能是把逗號當成小數點。
+func parseNumber(v any) (n float64, ok bool) {
+	s, isText := v.(string)
+	if !isText || !strings.Contains(s, ",") {
+		return number(v), true
+	}
+	if s = jsin.Trim(s); !grouped.MatchString(s) {
+		return math.NaN(), false
+	}
+	return jsin.Number(strings.ReplaceAll(s, ",", "")), true
+}
+
+// numbers 讀出一列的數字，記下第一個逗號位置不對的。
+type numbers struct{ problem string }
+
+func (n *numbers) read(v any) float64 {
+	f, ok := parseNumber(v)
+	if !ok && n.problem == "" {
+		n.problem = "「" + textx.Slice(jsin.Text(v), 40) + "」不是有效的數字，千分位逗號要每三位一個"
+	}
+	return f
+}
+
+// or 沒有填寫時回傳 fallback。
+func (n *numbers) or(v any, fallback float64) float64 {
 	if v == "" {
 		return fallback
 	}
-	return number(v)
+	return n.read(v)
 }
 
 func parseBool(v any) int64 {

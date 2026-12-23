@@ -40,6 +40,9 @@ func (s *Station) Transport() http.RoundTripper {
 
 type transport struct{ bridge, local http.RoundTripper }
 
+// SimulatesNetwork 讓 objectstore 知道這是替身。它不會真的連到外部，所以不查網域。
+func (*transport) SimulatesNetwork() {}
+
 func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if ip := net.ParseIP(r.URL.Hostname()); ip != nil && ip.IsLoopback() {
 		return t.local.RoundTrip(r)

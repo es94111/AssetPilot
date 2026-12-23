@@ -6,7 +6,7 @@
 // 以 lib/sessionHelpers.createLoginSession() 產生合法的 authToken JWT，
 // 再由 Playwright 以 context.addCookies() 注入瀏覽器，等效於「已登入」狀態。
 // 全程不呼叫任何第三方 OAuth provider，亦不需要任何正式環境密鑰。
-import { initDB, getDB, saveDB } from '../../../lib/db';
+import { initDB, getDB, queryOne, saveDB } from '../../../lib/db';
 import { createDefaultsForUser, uid } from '../../../lib/userDefaults';
 import { createLoginSession } from '../../../lib/sessionHelpers';
 
@@ -137,6 +137,26 @@ export async function createE2ETransaction(
   return id;
 }
 
+/** 替測試使用者再登入一次，回傳新的 authToken。 */
+export async function createE2ELogin(userId: string): Promise<string> {
+  await ensureDb();
+  const { token } = createLoginSession(userId, 0, {});
+  saveDB();
+  return token;
+}
+
+/** 讓所有登入看起來是十分鐘以前，用來測試需要重新驗證身分的流程。 */
+export async function ageE2ELogins(userId: string): Promise<void> {
+  await ensureDb();
+  getDB().run('UPDATE login_sessions SET login_at = login_at - 600000 WHERE user_id = ?', [userId]);
+  saveDB();
+}
+
+export async function countE2EPasskeys(userId: string): Promise<number> {
+  await ensureDb();
+  return Number(queryOne('SELECT COUNT(*) AS n FROM passkey_credentials WHERE user_id = ?', [userId])?.n);
+}
+
 /** 刪除測試使用者與其所有關聯資料（best-effort；每個 table 失敗不影響其他 table）。 */
 export async function deleteE2ETestUser(userId: string): Promise<void> {
   await ensureDb();
@@ -152,6 +172,7 @@ export async function deleteE2ETestUser(userId: string): Promise<void> {
     'accounts',
     'categories',
     'login_sessions',
+    'passkey_credentials',
     'deleted_defaults',
     'user_settings',
     'exchange_rates',

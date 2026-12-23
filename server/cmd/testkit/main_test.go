@@ -279,3 +279,25 @@ func TestRejectsBadInput(t *testing.T) {
 		t.Errorf("失敗後留下 %d 筆資料", n)
 	}
 }
+
+// 重新驗證身分的瀏覽器測試會用到：再登入一次、讓登入變舊、計算 Passkey。
+func TestLogins(t *testing.T) {
+	s := testdb.New(t)
+	user := testkit[testUser](t, s, "", "create-user")
+	again := testkit[session](t, s, "", "login", "-user", user.ID)
+	if again.Token == user.Token || testdb.One[int](t, s, "SELECT count(*) FROM login_sessions WHERE token_hash = $1", auth.HashToken(again.Token)) != 1 {
+		t.Error("沒有建立新的登入")
+	}
+	newest := testdb.One[int64](t, s, "SELECT max(login_at) FROM login_sessions")
+	if n := testkit[counted](t, s, "", "age-logins", "-user", user.ID); n.Count != 2 || newest-testdb.One[int64](t, s, "SELECT max(login_at) FROM login_sessions") != 600_000 {
+		t.Errorf("改了 %d 筆", n.Count)
+	}
+	testdb.Exec(t, s, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm) VALUES ('c', $1, 'k', 'ES256')", user.ID)
+	if n := testkit[counted](t, s, "", "count-passkeys", "-user", user.ID); n.Count != 1 {
+		t.Errorf("有 %d 把 Passkey", n.Count)
+	}
+	testkit[cleaned](t, s, "", "cleanup", "-user", user.ID)
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM users") + testdb.One[int](t, s, "SELECT count(*) FROM passkey_credentials"); n != 0 {
+		t.Errorf("清除後還有 %d 列", n)
+	}
+}

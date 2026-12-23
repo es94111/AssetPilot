@@ -3,12 +3,8 @@
 // 登入超過五分鐘的三種人各走一次：有 Passkey、只有 Google、完全沒有登入方式。
 // Passkey 用 Chromium 的虛擬驗證器，伺服器會真的檢查簽章。
 import type { CDPSession, Page } from '@playwright/test';
-import { getDB, queryOne } from '../../lib/db';
-import { createLoginSession } from '../../lib/sessionHelpers';
 import { test, expect } from './support/fixtures';
-
-const passkeys = (userId: string) => Number(queryOne('SELECT COUNT(*) AS n FROM passkey_credentials WHERE user_id = ?', [userId])?.n);
-const signedInLongAgo = (userId: string) => getDB().run('UPDATE login_sessions SET login_at = login_at - 600000 WHERE user_id = ?', [userId]);
+import { ageE2ELogins, countE2EPasskeys, createE2ELogin } from './support/testUser';
 
 async function addAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenticatorId: string }> {
   const cdp = await page.context().newCDPSession(page);
@@ -26,16 +22,12 @@ async function openSecuritySettings(page: Page) {
 
 const add = (page: Page) => page.getByRole('button', { name: '+ 新增 Passkey' });
 
-test.afterEach(({ testUser }) => {
-  getDB().run('DELETE FROM passkey_credentials WHERE user_id = ?', [testUser.id]);
-});
-
 test('someone without any sign-in method adds a passkey in one step', async ({ authedPage: page, testUser }) => {
   await addAuthenticator(page);
-  signedInLongAgo(testUser.id);
+  await ageE2ELogins(testUser.id);
   await openSecuritySettings(page);
   await add(page).click();
-  await expect.poll(() => passkeys(testUser.id)).toBe(1);
+  await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
   await expect(page.getByText('尚未註冊任何 Passkey')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '用 Passkey 確認' })).toHaveCount(0);
 });
@@ -44,9 +36,9 @@ test('someone with a passkey confirms it before creating another', async ({ auth
   const { cdp, authenticatorId } = await addAuthenticator(page);
   await openSecuritySettings(page);
   await add(page).click();
-  await expect.poll(() => passkeys(testUser.id)).toBe(1);
+  await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
 
-  signedInLongAgo(testUser.id);
+  await ageE2ELogins(testUser.id);
   const prompts: string[] = [];
   await cdp.send('WebAuthn.enable');
   cdp.on('WebAuthn.credentialAsserted', () => prompts.push('confirm'));
@@ -64,11 +56,11 @@ test('someone with a passkey confirms it before creating another', async ({ auth
   await page.getByRole('button', { name: '用 Passkey 確認' }).click();
   await expect(page.getByText('已確認是你本人', { exact: false })).toBeVisible();
   expect(prompts).toEqual(['confirm']);
-  expect(passkeys(testUser.id)).toBe(1);
+  expect(await countE2EPasskeys(testUser.id)).toBe(1);
 
   // 第二次系統提示由另一次按下按鈕觸發，Safari 才不會擋下。
   await page.getByRole('button', { name: '建立新的 Passkey' }).click();
-  await expect.poll(() => passkeys(testUser.id)).toBe(2);
+  await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(2);
   expect(prompts).toEqual(['confirm', 'create']);
   await expect(add(page)).toBeEnabled();
 });
@@ -82,8 +74,8 @@ test('linking Google also asks for the passkey before opening the Google window'
   }));
   await openSecuritySettings(page);
   await add(page).click();
-  await expect.poll(() => passkeys(testUser.id)).toBe(1);
-  signedInLongAgo(testUser.id);
+  await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
+  await ageE2ELogins(testUser.id);
 
   const link = page.getByRole('button', { name: '綁定 Google 帳號' });
   await link.click();
@@ -96,7 +88,7 @@ test('linking Google also asks for the passkey before opening the Google window'
 
 test('someone with only Google signs in again and comes back to finish', async ({ authedPage: page, testUser, baseURL }) => {
   await addAuthenticator(page);
-  signedInLongAgo(testUser.id);
+  await ageE2ELogins(testUser.id);
   await page.route('**/api/config', route => route.fulfill({ json: { googleClientId: 'e2e-client', googleCodeFlow: true, turnstileSiteKey: null } }));
   await page.route('https://accounts.google.com/**', route => route.fulfill({
     contentType: 'text/javascript',
@@ -107,9 +99,9 @@ test('someone with only Google signs in again and comes back to finish', async (
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), reauth: 'login' } });
   });
-  await page.route('**/api/auth/google', route => route.fulfill({
+  await page.route('**/api/auth/google', async route => route.fulfill({
     json: { user: {}, currentLogin: null },
-    headers: { 'set-cookie': `authToken=${createLoginSession(testUser.id, 0, {}).token}; Path=/; HttpOnly` },
+    headers: { 'set-cookie': `authToken=${await createE2ELogin(testUser.id)}; Path=/; HttpOnly` },
   }));
 
   await openSecuritySettings(page);
@@ -123,5 +115,5 @@ test('someone with only Google signs in again and comes back to finish', async (
   // 回來時已經展開剛才的區塊，直接再按一次就完成。
   await expect(page).toHaveURL(`${baseURL}/settings/account?open=security`);
   await add(page).click();
-  await expect.poll(() => passkeys(testUser.id)).toBe(1);
+  await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
 });

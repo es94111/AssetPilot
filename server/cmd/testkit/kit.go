@@ -32,23 +32,14 @@ type testUser struct {
 
 // createUser 對應 createE2ETestUser。
 func (k *kit) createUser(ctx context.Context, displayName string) (*testUser, error) {
-	keys, err := k.signingKey(ctx)
-	if err != nil {
-		return nil, err
-	}
-	ttl, err := config.ParseJSDuration(cmp.Or(k.env.Get("JWT_EXPIRES"), "7d"))
-	if err != nil {
-		return nil, fmt.Errorf("JWT_EXPIRES: %w", err)
-	}
 	u := &testUser{ID: "e2e_" + ids.New(), DisplayName: cmp.Or(displayName, "E2E Test User")}
 	u.Email = u.ID + "@e2e.assetpilot.test"
 	now := k.now()
-	session := ids.New()
-	if u.Token, err = auth.Sign(keys, auth.Claims{UserID: u.ID, SessionID: session}, ttl, now); err != nil {
+	s, err := k.newSession(ctx, u.ID, now)
+	if err != nil {
 		return nil, err
 	}
-	// 和 getTokenExpiresAt 相同：以憑證裡的整秒為準。
-	expires := time.Unix(now.Unix(), 0).Add(ttl).Unix() * 1000
+	u.Token = s.Token
 	return u, k.store.InTx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES ($1,$2,'e2e-no-password-login',$3,$4)`,
 			u.ID, u.Email, u.DisplayName, now.UTC().Format("2006-01-02T15:04:05.000Z")); err != nil {
@@ -57,11 +48,60 @@ func (k *kit) createUser(ctx context.Context, displayName string) (*testUser, er
 		if err := userdefaults.Create(ctx, tx, u.ID, now); err != nil {
 			return err
 		}
-		// 對應 createLoginSession(id, 0, {})：沒有標頭時的裝置名稱與來源。
-		_, err := tx.Exec(ctx, `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, user_agent, device_id, login_at, last_seen_at, expires_at, revoked_at)
-			VALUES ($1,$2,$3,'未知裝置','unknown','','',$4,$4,$5,0)`, session, u.ID, auth.HashToken(u.Token), now.UnixMilli(), expires)
-		return err
+		return s.save(ctx, tx)
 	})
+}
+
+type session struct {
+	Token string `json:"token"`
+
+	id, userID   string
+	now, expires int64
+}
+
+func (k *kit) newSession(ctx context.Context, userID string, now time.Time) (*session, error) {
+	keys, err := k.signingKey(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ttl, err := config.ParseJSDuration(cmp.Or(k.env.Get("JWT_EXPIRES"), "7d"))
+	if err != nil {
+		return nil, fmt.Errorf("JWT_EXPIRES: %w", err)
+	}
+	// 期限和 getTokenExpiresAt 相同：以憑證裡的整秒為準。
+	s := &session{id: ids.New(), userID: userID, now: now.UnixMilli(), expires: time.Unix(now.Unix(), 0).Add(ttl).Unix() * 1000}
+	s.Token, err = auth.Sign(keys, auth.Claims{UserID: userID, SessionID: s.id}, ttl, now)
+	return s, err
+}
+
+// save 對應 createLoginSession(id, 0, {})：沒有標頭時的裝置名稱與來源。
+func (s *session) save(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, user_agent, device_id, login_at, last_seen_at, expires_at, revoked_at)
+		VALUES ($1,$2,$3,'未知裝置','unknown','','',$4,$4,$5,0)`, s.id, s.userID, auth.HashToken(s.Token), s.now, s.expires)
+	return err
+}
+
+func (k *kit) login(ctx context.Context, user string) (*session, error) {
+	s, err := k.newSession(ctx, user, k.now())
+	if err != nil {
+		return nil, err
+	}
+	return s, k.store.InTx(ctx, func(tx pgx.Tx) error { return s.save(ctx, tx) })
+}
+
+type counted struct {
+	Count int64 `json:"count"`
+}
+
+// ageLogins 讓所有登入看起來是十分鐘以前，超過重新驗證身分的五分鐘期限。
+func (k *kit) ageLogins(ctx context.Context, user string) (counted, error) {
+	tag, err := k.store.Pool.Exec(ctx, "UPDATE login_sessions SET login_at = login_at - 600000 WHERE user_id = $1", user)
+	return counted{tag.RowsAffected()}, err
+}
+
+func (k *kit) countPasskeys(ctx context.Context, user string) (out counted, err error) {
+	err = k.store.Pool.QueryRow(ctx, "SELECT count(*) FROM passkey_credentials WHERE user_id = $1", user).Scan(&out.Count)
+	return out, err
 }
 
 // secret 是沒有啟用金鑰環時的簽章金鑰，對應 process.env.JWT_SECRET。
@@ -181,7 +221,7 @@ func (k *kit) cleanup(ctx context.Context, user string) (*cleaned, error) {
 	out := &cleaned{ID: user}
 	for _, table := range []string{
 		"transactions", "budgets", "stocks", "stock_transactions", "stock_dividends", "stock_recurring", "recurring",
-		"accounts", "categories", "login_sessions", "deleted_defaults", "user_settings", "exchange_rates",
+		"accounts", "categories", "login_sessions", "passkey_credentials", "deleted_defaults", "user_settings", "exchange_rates",
 		"exchange_rate_settings", "stock_settings", "data_operation_audit_log", "login_audit_logs", "users",
 	} {
 		column := "user_id"

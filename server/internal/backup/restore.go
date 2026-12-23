@@ -92,7 +92,8 @@ func (s *Service) restore(parent context.Context, src SQLSource, created []strin
 		}
 		return &TransactionError{RolledBack: true, Err: err}
 	}
-	tx, err := s.d.Store.Pool.Begin(ctx)
+	// 拿到資料表的鎖之後才能決定看到哪個時間點的資料，否則還原前的副本會少掉等鎖時寫入的內容。
+	tx, err := s.d.Store.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return undone(err)
 	}
@@ -102,14 +103,11 @@ func (s *Service) restore(parent context.Context, src SQLSource, created []strin
 		defer cancel()
 		_ = tx.Rollback(ctx)
 	}()
-	for _, setting := range []string{
-		// 資料庫設成 off 時，字串裡的反斜線有特殊意義，檢查時看到的和實際執行的就不一樣。
-		"standard_conforming_strings = on",
-		"idle_in_transaction_session_timeout = 0",
-	} {
-		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
-			return undone(err)
-		}
+	if err := pin(ctx, tx); err != nil {
+		return undone(err)
+	}
+	if err := writable(ctx, tx); err != nil {
+		return undone(err)
 	}
 	if err := noticeDisconnect(ctx, tx); err != nil {
 		return undone(err)
@@ -356,7 +354,7 @@ func (s *Service) WithRestoreLock(ctx context.Context, run func(context.Context)
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, "SET LOCAL idle_in_transaction_session_timeout = 0"); err != nil {
+	if err := pin(ctx, tx); err != nil {
 		return err
 	}
 	var locked bool

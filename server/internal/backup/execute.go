@@ -40,6 +40,19 @@ func limitStatement(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
+// writable 確認資料庫可以寫入。唯讀可能是部署者刻意設定，也可能是雲端資料庫的空間用完了，
+// 所以不代為改成可以寫入，在動手以前就說明。
+func writable(ctx context.Context, tx pgx.Tx) error {
+	var readOnly bool
+	if err := tx.QueryRow(ctx, "SELECT current_setting('transaction_read_only')::boolean").Scan(&readOnly); err != nil {
+		return err
+	}
+	if readOnly {
+		return &InputError{Code: "database_read_only"}
+	}
+	return nil
+}
+
 // noticeDisconnect 讓資料庫每 5 秒確認一次連線還在。程式被強制結束時，資料庫才會放棄還沒算完的那一句，
 // 放開所有資料表。PostgreSQL 13 以前和少數平台不支援，略過即可。
 func noticeDisconnect(ctx context.Context, tx pgx.Tx) error {

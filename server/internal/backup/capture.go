@@ -118,6 +118,9 @@ func (s *Service) capture(ctx context.Context, conn *pgx.Conn, watch func() (sto
 // captureDatabase 用同一個快照讀附件清單與執行 pg_dump，兩者才不會對不起來。
 func (s *Service) captureDatabase(ctx context.Context, conn *pgx.Conn, watch func() (stop func()), dir string) (rows []attachments.Row, sum string, err error) {
 	err = pgx.BeginTxFunc(ctx, conn, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		if err := pin(ctx, tx); err != nil { // 等 pg_dump 時這個交易是閒置的，中斷的話快照就失效
+			return err
+		}
 		var snapshot string
 		var version int
 		if err := tx.QueryRow(ctx, "SELECT pg_export_snapshot(), current_setting('server_version_num')::int").Scan(&snapshot, &version); err != nil {

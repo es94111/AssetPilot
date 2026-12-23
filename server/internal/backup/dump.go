@@ -25,12 +25,15 @@ func (s *Service) CreateSQL(ctx context.Context, w io.Writer, o SQLOptions) (tab
 
 // dump 對應 buildPostgresBackupSql。所有查詢要看到同一個時間點，由呼叫端用快照交易或資料表鎖保證。
 func dump(ctx context.Context, tx pgx.Tx, w io.Writer, now time.Time, o SQLOptions) ([]string, error) {
-	// 一張表用一個查詢讀完，時間比平常的查詢長得多。
+	if err := pin(ctx, tx); err != nil {
+		return nil, err
+	}
 	// 強制套用資料列安全性時，查詢會默默少掉看不到的列。關掉之後改成直接失敗，和 pg_dump 相同。
-	for _, setting := range []string{"statement_timeout = 0", "row_security = off", "search_path = public, pg_temp"} {
-		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
-			return nil, err
-		}
+	if _, err := tx.Exec(ctx, "SET LOCAL row_security = off"); err != nil {
+		return nil, err
+	}
+	if err := searchPath(ctx, tx, "public"); err != nil {
+		return nil, err
 	}
 	tables, err := backupTables(ctx, tx)
 	if err != nil {

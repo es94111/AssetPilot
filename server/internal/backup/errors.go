@@ -31,6 +31,7 @@ var inputErrors = map[string]struct {
 	"database_too_large":  {422, "目前資料庫超過備份的 SQL 大小或陳述式數量上限。"},
 	"too_many_statements": {422, "備份超過 50 萬條 SQL 陳述式的上限。"},
 	"unsupported_tables":  {422, "有些資料表用了備份不支援的功能。"},
+	"database_read_only":  {503, "資料庫目前是唯讀，無法還原。資料沒有改變。請確認資料庫的空間與 default_transaction_read_only 設定，恢復成可以寫入後再試。"},
 	"database_busy":       {503, "資料庫還有其他工作沒有結束，等了 30 秒仍無法開始還原。資料沒有改變，請稍後再試。"},
 }
 

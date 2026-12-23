@@ -1,12 +1,9 @@
 package testapp
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -17,8 +14,7 @@ type Send func(h http.Handler, request func(i int) *http.Request) []*httptest.Re
 
 // LockCases 用同一段測試跑兩組：不上鎖的對照組與正常上鎖，用途和 testdb.LockCases 相同。
 //
-// 這裡不靠停幾毫秒。先擋住 table 的寫入，等每個請求都已完成或卡在鎖上才放行，
-// 所以對照組的請求一定都已經讀完、還沒寫入，不管電腦多忙都會重現錯誤。
+// 這裡不靠停幾毫秒，用 testdb.Held 等每個請求都讀完、還沒寫入 table 才放行。
 func LockCases(t *testing.T, table string, run func(t *testing.T, s *store.Store, locked bool, send Send)) {
 	t.Helper()
 	for _, locked := range []bool{false, true} {
@@ -47,42 +43,9 @@ func race(t *testing.T, s *store.Store, table string, h http.Handler, request fu
 	for i := range requests {
 		requests[i], responses[i] = request(i), httptest.NewRecorder()
 	}
-	gate, err := s.Pool.Begin(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = gate.Rollback(context.WithoutCancel(t.Context())) }()
-	if _, err := gate.Exec(t.Context(), "LOCK TABLE "+table+" IN SHARE MODE"); err != nil {
-		t.Fatal(err)
-	}
-	var done atomic.Int64
-	finished := make(chan struct{})
-	go func() {
-		defer close(finished)
-		testdb.Together(testdb.Workers, func(i int) {
-			defer done.Add(1)
-			h.ServeHTTP(responses[i], requests[i])
-		})
-	}()
-	ready := false
-	for range 2000 {
-		if ready = int(done.Load())+Waiting(t, s) >= testdb.Workers; ready {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if err := gate.Commit(t.Context()); err != nil {
-		t.Error(err)
-	}
-	<-finished
-	if !ready {
-		t.Error("不是每個請求都走到寫入前")
-	}
+	testdb.Held(t, s, table, func(i int) { h.ServeHTTP(responses[i], requests[i]) })
 	return responses
 }
 
 // Waiting 是卡在資料庫鎖的連線數。
-func Waiting(t testing.TB, s *store.Store) int {
-	t.Helper()
-	return testdb.One[int](t, s, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
-}
+func Waiting(t testing.TB, s *store.Store) int { return testdb.Waiting(t, s) }

@@ -199,6 +199,11 @@ func TestMatchesTestUser(t *testing.T) {
 		t.Errorf("使用者欄位不同：%v", slices.Sorted(maps.Keys(want)))
 	}
 
+	// Node 啟動時，沒有管理員就把最早建立的使用者升為管理員。兩位幾乎同時建立，
+	// 時鐘稍微往回調就會換人，所以明確指定先後。
+	testdb.Exec(t, left, "UPDATE users SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = $1", want["id"])
+	testdb.Exec(t, right, "UPDATE users SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = $1", owner.ID)
+
 	// 登入狀態互相通用：Node 驗證 testkit 的，Go 驗證 testUser.ts 的。
 	checked, ok := node(t, right, step{"action": "verify", "token": owner.Token})[0].(map[string]any)
 	if !ok || checked["userId"] != owner.ID || checked["session"] != true || checked["tokenVersion"] != 0.0 {

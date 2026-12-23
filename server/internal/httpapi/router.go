@@ -202,8 +202,9 @@ func LegacyProxy(target *url.URL) http.Handler {
 		p := proxy
 		p.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 			slow := body != nil && body.expired.Load() // 讀取逾時也會取消請求，不能當成使用者已離開
-			if !slow && errors.Is(err, context.Canceled) {
+			if !slow && (errors.Is(err, context.Canceled) || errors.Is(r.Context().Err(), context.Canceled)) {
 				// 使用者已離開，轉送中的請求也跟著取消。中斷連線，不要記成 502。
+				// 離開的同時剛好也連不上，得到的會是連線錯誤，所以另外看請求本身。
 				panic(http.ErrAbortHandler)
 			}
 			clear(w.Header())

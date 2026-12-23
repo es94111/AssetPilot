@@ -185,7 +185,7 @@ func TestDisconnectIsNotLoggedAsBadGateway(t *testing.T) {
 		if p := recover(); p != http.ErrAbortHandler { //nolint:errorlint // recover 得到的是 any
 			t.Errorf("應中斷連線，得到 %v", p)
 		}
-		if got := log.String(); strings.Contains(got, "502") || !strings.Contains(got, "連線中斷") {
+		if got := log.String(); strings.Contains(got, `"status":502`) || !strings.Contains(got, "連線中斷") {
 			t.Errorf("紀錄：%s", got)
 		}
 	}()

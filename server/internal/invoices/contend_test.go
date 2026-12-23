@@ -43,7 +43,7 @@ func TestOnePaymentBindsOneInvoice(t *testing.T) {
 
 // 兩個程式同時補上同一張發票的品項，不能重複，也不能有人失敗。
 func TestResyncUnderContention(t *testing.T) {
-	testdb.LockCases(t, []string{"expense_invoice_items"}, func(t *testing.T, db *store.Store, locked bool) {
+	testdb.LockCases(t, nil, func(t *testing.T, db *store.Store, locked bool) {
 		testdb.User(t, db, "u1")
 		first := open(t, db, nil)
 		first.expense("u1", "pay", "2026-11-08", 120)
@@ -58,7 +58,7 @@ func TestResyncUnderContention(t *testing.T) {
 		}
 		failed := 0
 		var mu sync.Mutex
-		testdb.Together(testdb.Workers, func(i int) {
+		testdb.Held(t, db, "expense_invoice_items", func(i int) {
 			if w := sites[i].Do("u1", "POST", "/api/invoices/sync", "{}"); w.Code != 200 {
 				mu.Lock()
 				failed++

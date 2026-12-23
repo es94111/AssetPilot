@@ -1,9 +1,12 @@
 package testdb
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,7 +31,7 @@ func LockCases(t *testing.T, tables []string, run func(t *testing.T, s *store.St
 			name = "上鎖"
 		}
 		t.Run(name, func(t *testing.T) {
-			s := NewSize(t, Workers)
+			s := NewSize(t, Workers+2) // 另外兩條給 Held 用
 			if !locked {
 				DisableLocks(t, s)
 			}
@@ -56,6 +59,55 @@ func Contend(t testing.TB, s *store.Store, h http.Handler, request func(i int) *
 		h.ServeHTTP(responses[i], requests[i])
 	})
 	return responses
+}
+
+// Held 同時執行 Workers 個 fn。先擋住 table 的寫入，等每一個都做完或卡在鎖上才放行，
+// 所以對照組的每一個都已經讀完、還沒寫入，不管電腦多忙都會重現錯誤。
+//
+// 測試的錯誤來自「讀完之後才寫入」時優先用這個。SlowWrites 只停 20 毫秒，電腦很忙時可能不夠。
+// 連線池要有 Workers+2 條，另外兩條用來擋住寫入和查看等待中的連線。LockCases 已經準備好。
+func Held(t testing.TB, s *store.Store, table string, fn func(i int)) {
+	t.Helper()
+	if n := s.Pool.Config().MaxConns; n < Workers+2 {
+		t.Fatalf("連線池只有 %d 條，請用 NewSize(t, Workers+2)", n)
+	}
+	gate, err := s.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(context.WithoutCancel(t.Context())) }()
+	if _, err := gate.Exec(t.Context(), "LOCK TABLE "+pgx.Identifier{table}.Sanitize()+" IN SHARE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	var done atomic.Int64
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		Together(Workers, func(i int) {
+			defer done.Add(1)
+			fn(i)
+		})
+	}()
+	ready := false
+	for range 6000 { // 條件成立就結束，上限只在電腦非常忙的時候有差
+		if ready = int(done.Load())+Waiting(t, s) >= Workers; ready {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := gate.Commit(t.Context()); err != nil {
+		t.Error(err)
+	}
+	<-finished
+	if !ready {
+		t.Error("不是每一個都走到寫入前")
+	}
+}
+
+// Waiting 是卡在資料庫鎖的連線數。
+func Waiting(t testing.TB, s *store.Store) int {
+	t.Helper()
+	return One[int](t, s, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
 }
 
 // Statuses 統計各狀態碼的次數。

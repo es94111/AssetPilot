@@ -19,6 +19,7 @@ func instrument(o *app.Options) error {
 		return err
 	}
 	o.Now = s.Now
+	o.Jobs.NoHeartbeat = true // 左站是單獨的 Node，右站多一個執行個體會讓後台的清單對不上
 	ids.Observe = s.Issued
 	o.HTTP.Transport = s.Transport()
 	// 套件自己開的連線同樣不能離開這台電腦。保留 *http.Transport 型別，

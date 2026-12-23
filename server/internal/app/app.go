@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/routes"
+	"github.com/es94111/AssetPilot/server/internal/scheduler"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 )
@@ -30,6 +32,8 @@ type Options struct {
 	HTTP *http.Client
 	// Legacy 處理還沒搬到 Go 的路徑。過渡期是轉送給 Next.js。
 	Legacy http.Handler
+	// Jobs 只有雙站比對的測試版才需要設定。
+	Jobs scheduler.Options
 }
 
 type App struct {
@@ -42,6 +46,10 @@ type App struct {
 	checked atomic.Bool
 	retry   time.Duration
 	life    context.Context // New 收到的 ctx，程式停止時取消
+
+	jobs     *scheduler.Scheduler
+	stopJobs context.CancelFunc
+	running  sync.WaitGroup // 固定時間執行的工作
 }
 
 // New 建立所有元件並登記路由。設定錯誤會回傳錯誤，資料庫暫時離線不會。
@@ -70,6 +78,8 @@ func New(ctx context.Context, o Options) (*App, error) {
 	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), o.Legacy)
 	a.Router.Log = o.Log
 	routes.Register(a.Router, a.Deps)
+	scheduler.Attach(a.Deps) // 要在登記路由之後，見 Attach
+	a.jobs, a.stopJobs = scheduler.New(a.Deps, o.Jobs), func() {}
 	a.Handler = httpapi.Entry(httpapi.EntryOptions{Env: o.Env, Now: o.Now, Log: o.Log, ClientIP: clientIP})(a.Router)
 	return a, nil
 }
@@ -158,10 +168,27 @@ func (a *App) Check(ctx context.Context) error {
 	}
 }
 
+// StartJobs 開始固定時間執行的工作，在 Check 通過後呼叫一次。
+//
+// ctx 要在一收到停止訊號就取消，備份等工作才有時間收尾。Close 會等它們停下來。
+func (a *App) StartJobs(ctx context.Context) {
+	ctx, a.stopJobs = context.WithCancel(ctx)
+	a.running.Go(func() { a.jobs.Run(ctx) })
+}
+
 // Close 等背景工作做完再關閉資料庫。要在 HTTP 伺服器停止之後呼叫。
 // 期限到了就回傳錯誤，不再等還占著連線的查詢。
 func (a *App) Close(ctx context.Context) error {
-	err := a.Deps.Tasks.Close(ctx)
+	a.stopJobs()
+	stopped := make(chan struct{})
+	go func() { a.running.Wait(); close(stopped) }()
+	var stuck error
+	select {
+	case <-stopped:
+	case <-ctx.Done():
+		stuck = errors.New("自動工作沒有在期限內停止")
+	}
+	err := errors.Join(stuck, a.Deps.Tasks.Close(ctx))
 	closed := make(chan struct{})
 	go func() { a.Deps.Store.Pool.Close(); close(closed) }()
 	select {

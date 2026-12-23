@@ -15,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/push"
 	"github.com/es94111/AssetPilot/server/internal/quotes/quoteapi"
 	"github.com/es94111/AssetPilot/server/internal/statsreport"
+	"github.com/es94111/AssetPilot/server/internal/stocks/stockapi"
 )
 
 const (
@@ -29,6 +30,10 @@ const (
 // 冷卻時間由各自的服務計算，大量請求也只會查詢一次。
 func Attach(d *core.Deps) {
 	p := pruner{d: d, cooldown: httpapi.NewCooldown(pruneInterval, 1)}
+	// 個人帳本與共用帳本的定期定額，是否由 Go 執行由 ledger 判斷。
+	plans := stockapi.Recurring(d)
+	d.Access.Hooks.PersonalStockRecurring, d.Access.Hooks.LedgerStockRecurring = plans.Personal, plans.Ledger
+
 	next := d.Access.Hooks.Maintenance // webhooks 也掛在這裡，不能蓋掉
 	d.Access.Hooks.Maintenance = func(ctx context.Context, actorID, timezone string) {
 		if next != nil {

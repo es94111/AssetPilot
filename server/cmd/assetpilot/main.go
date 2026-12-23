@@ -103,6 +103,9 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 			if err != nil && ctx.Err() == nil {
 				failed, running = fmt.Errorf("啟動檢查沒有通過: %w", err), false
 			}
+			if err == nil {
+				a.StartJobs(ctx) // 收到停止訊號時立刻取消，不等請求做完
+			}
 			checked = nil
 		case <-ctx.Done():
 			running = false

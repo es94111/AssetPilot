@@ -158,9 +158,10 @@ export async function deleteUserCompletely(userId: string): Promise<void> {
       db.run(statement, [userId]);
     }
     // 登入嘗試：成功的刪除；失敗的保留但去識別化（風控需要）。
+    // 停用的帳號、第三方登入失敗時只記下信箱，沒有使用者編號，也要一起處理。
     db.run(
-      "UPDATE login_attempt_logs SET user_id = '', email = ? WHERE user_id = ? AND is_success = 0",
-      [hashedEmail, userId],
+      "UPDATE login_attempt_logs SET user_id = '', email = ? WHERE is_success = 0 AND (user_id = ? OR (COALESCE(user_id, '') = '' AND email = ? AND email <> ''))",
+      [hashedEmail, userId, String(user?.email || "").trim().toLowerCase()],
     );
     db.run(
       "DELETE FROM login_attempt_logs WHERE user_id = ? AND is_success = 1",

@@ -127,9 +127,10 @@ func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow) ([]attach
 		return nil, err
 	}
 	// 失敗的登入嘗試保留給風險控管，改成不能辨識本人的雜湊。
-	sum := sha256.Sum256([]byte(auth.NormalizeEmail(user.Email)))
+	email := auth.NormalizeEmail(user.Email)
+	sum := sha256.Sum256([]byte(email))
 	hashed := hex.EncodeToString(sum[:])
-	if err := q.UserDataAnonymizeAttempts(ctx, dbq.UserDataAnonymizeAttemptsParams{HashedEmail: hashed, UserID: user.ID}); err != nil {
+	if err := q.UserDataAnonymizeAttempts(ctx, dbq.UserDataAnonymizeAttemptsParams{HashedEmail: hashed, UserID: user.ID, Email: email}); err != nil {
 		return nil, err
 	}
 	if err := q.UserDataDeleteAttempts(ctx, user.ID); err != nil {

@@ -5,8 +5,10 @@ SELECT id FROM users WHERE id = $1 FOR UPDATE;
 SELECT EXISTS (SELECT 1 FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 1);
 
 -- name: UserDataAnonymizeAttempts :exec
+-- 停用的帳號、第三方登入失敗時只記下信箱，沒有使用者編號，也要一起處理。
 UPDATE login_attempt_logs SET user_id = '', email = sqlc.arg(hashed_email)::text
-WHERE user_id = sqlc.arg(user_id)::text AND is_success IS DISTINCT FROM 1;
+WHERE is_success IS DISTINCT FROM 1
+  AND (user_id = sqlc.arg(user_id)::text OR COALESCE(user_id, '') = '' AND email = sqlc.arg(email)::text AND email <> '');
 
 -- name: UserDataDeleteAttempts :exec
 DELETE FROM login_attempt_logs WHERE user_id = sqlc.arg(user_id)::text;

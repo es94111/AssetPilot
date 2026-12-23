@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { settleDividendBuys } from './dividends.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const databases = ['parity_a_test', 'parity_b_test'];
@@ -66,6 +67,7 @@ export function goStation(value, home, suite) {
     },
 
     compare(left, right, cases) {
+      settleDividendBuys(right);
       const [a, b] = databases.map((name) => readIssued(readFileSync(files[name], 'utf8')));
       settleFees(right);
       return compareIssued(left, right, a, b, (index) => index < 0 ? '啟動時' : cases[index].name);

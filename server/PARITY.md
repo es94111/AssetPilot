@@ -2,6 +2,16 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | 階段 1 關卡 | Go 處理 `public`、`retired` 兩個群組，其餘轉送給 Next.js | 通過。21 個操作中 20 個由雙站比對涵蓋，`POST /monitoring` 不在 API 文件內，另有單元測試 | 13 組雙站比對零差異，Go 處理 69 個請求。瀏覽器測試 69 項全過。獨立審查找到 7 個問題，已修正並轉成測試 |
+| 2026-12-23 | 登入檢查 | 資料庫離線、查詢逾時或金鑰讀取失敗時，Node 回 401 並清掉登入 Cookie，使用者得重新登入 | 刻意不同，待維護者同意。Go 回 503 或 500，保留登入。憑證本身無效時仍與 Node 相同 | TestOutageKeepsPeopleSignedIn、TestQueryTimeoutKeepsPeopleSignedIn、TestBrokenKeyring |
+| 2026-12-23 | 登入檢查 | 登入後返回的網址，Node 有些含反斜線、控制字元或 `/x/../` 的寫法會放行。使用者中途斷線時，Node 可能不留登入失敗紀錄 | 刻意不同，待維護者同意。Go 一律拒絕這些寫法，也一定寫完紀錄 | internal/auth 測試 |
+| 2026-12-23 | 帳本 | 同時建立個人帳本時，Node 漏了兩個唯一索引，偶爾出錯。自動入帳出錯時有一種情況會讓使用者的請求回 500。網址改用 `%61` 這類編碼時會略過帳本檢查 | 刻意不同，待維護者同意。Go 三種情況都不會發生 | internal/ledger 併發測試 |
+| 2026-12-23 | 資料庫連線 | 斷線或等不到連線時，Node 多半回 500 | 依計畫書 1.2 改為 503 `DATABASE_UNAVAILABLE`，恢復後不必重啟。連線字串格式錯誤時拒絕啟動，不支援 `socket:` 寫法 | internal/store 斷線與連線池測試 |
+| 2026-12-23 | 啟動檢查 | Go 會核對資料表結構並開啟金鑰環，通過以前需要登入的 API 回 503。Node 沒有這一步 | 新增。缺少或定義不同才擋，部署者多加的限制和觸發器只寫警告。改用 OpenBao 但找不到包裝過的根金鑰時停止啟動，不自動建立新的 | TestCheckWaitsForNodeToCreateTables、TestVerifySchemaAllowsExtras、internal/keyring |
+| 2026-12-23 | 請求入口 | Next.js 會把超過 10 MiB 的內容截斷後交給路由。編碼錯誤的網址可能回 404、401、308 或 500 | 刻意不同，待維護者同意。Go 處理的請求超過上限回 413，編碼錯誤一律 400。轉送的請求不受影響 | TestBodyLimit、TestCleanURLNormalizes |
+| 2026-12-23 | 設定與紀錄 | 沒有設定 `NODE_ENV` 時 Node 有些地方當成開發環境。`APP_URL` 可以用中文網域。紀錄格式是 pino | 刻意不同，待維護者同意。Go 視為正式環境，中文網域要寫成 `xn--`，紀錄改用 slog 的 JSON 並遮蔽密碼與權杖 | internal/config、internal/obs |
+| 2026-12-23 | 台幣換算 | 換算結果超過 JavaScript 數字上限時，Node 得到 Infinity，寫入時才出錯 | Go 直接回「換算後金額超出可接受範圍」。其餘 5,000 多組金額與匯率逐筆相同，含看不懂的輸入與錯誤文字 | TestConvertTWD、TestStoredRates |
+| 2026-12-23 | Node 資料庫查詢 | 背景程式先寫好答案才送出通知。前一筆的通知晚到時，會提早叫醒下一筆查詢，讀到空白而回 500 | Node 舊 bug，已修正。改成確認真的有答案才繼續。Go 沒有這個機制 | 程式審查，瀏覽器測試中曾遇到一次 |
 | 2026-12-23 | 投資績效 | 直接用 34 位運算精度格式化 10³⁴ 會報錯，按位元組排序同日缺價代號也會改變英文字母及標點的先後 | 已修正。顯示時額外保留補零空間，運算精度不變。報表依 en-US 排序，逐日清單保留持股順序 | TestValuationDecimalPlaces、TestMissingPricesOrder、TestPerformance。2,012 份報表逐欄一致，8 份異常副本均遭拒絕 |
 | 2026-12-23 | 金鑰、照片與備份相容性 | Go 的 GCM 輸出把標籤放在密文後，既有 APX1、APB1 格式放在密文前。APB1 的驗證範圍還包含檔頭 | 已修正。維持舊格式與既有 scrypt 參數，逐筆核對 2,000 份合成資料，反向以 Node 讀回 Go 的輸出 | TestCrypto、TestCryptoGoToNode、TestPurposeKey、TestPhotoRoundTrip、TestArchiveRoundTrip、TestValidPassphrase。資料庫還原及金鑰來源未切換 |
 | 2026-12-23 | Passkey 註冊 | 原 Go 只驗登入，未逐筆核對註冊結果與資料庫初始計數器 | 已修正。沿用 SPKI，註冊計數從 0 開始。Node 與 Go 均接受 446 份、拒絕 1,554 份。註冊涵蓋 EdDSA，登入範圍仍為 ES256、RS256 | TestPasskeyRegistration、TestPasskey、TestLocalPasskeyCeremonies。未接管路由，裝置憑證鏈和真機不在本輪測試範圍 |

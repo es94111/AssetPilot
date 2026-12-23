@@ -1,6 +1,7 @@
 package stockapi
 
 import (
+	"cmp"
 	"context"
 	"time"
 
@@ -12,14 +13,17 @@ import (
 // 讀取清單時用進度和買進紀錄推算，不連外。空的 reason 代表沒有問題。
 type stop struct {
 	// account：扣款帳戶已經刪除。waiting：停在 since，還沒取得股價。amount：金額不足一股。
-	// skipped：since 那一期沒有買進，當天沒有成交或計畫暫停過。noPrice：同上，而且超過 30 天。
+	// skipped：since 那一期沒有買進，當天沒有成交或計畫暫停過。noPrice：同上，而且連續兩期以上、超過 30 天。
 	reason string
 	since  string // 從哪一期開始，扣款帳戶刪除後還沒遇到任何一期時是空字串
 }
 
 const (
-	waitingDays = 3 // 週末與時差會讓一期晚幾天才處理
-	noPriceDays = 30
+	waitingDays    = 3 // 週末與時差會讓一期晚幾天才處理
+	noPriceDays    = 30
+	noPricePeriods = 2 // 每月或每年一期的計畫，只錯過一期不能說是可能下市
+	// 這天以前的買進沒有記是哪個計畫（v5.0.0 才開始記），認不出來的不能說沒有買。
+	untrackedUntil = "2026-05-05"
 )
 
 // stopOf 對應 getStockRecurringStop。
@@ -32,7 +36,7 @@ func stopOf(p dbq.StockAPIPlanStopsRow, today string) stop {
 	daysAgo := func(n int) string { return at.AddDate(0, 0, -n).Format(time.DateOnly) }
 	// 順延到同一個交易日的幾期只買一次，不算沒有買進。
 	since := scheduled(p.BoughtPeriod, p.Frequency, p.StartDate)
-	for since != "" && since <= p.BoughtDate {
+	for since != "" && since <= cmp.Or(p.BoughtDate, untrackedUntil) {
 		since = next(since)
 	}
 	if since > p.LastPeriod {
@@ -54,7 +58,11 @@ func stopOf(p dbq.StockAPIPlanStopsRow, today string) stop {
 	if price > 0 && !stocks.ValidShares(stocks.SharesForAmount(amount, price, market), market) {
 		return stop{"amount", since}
 	}
-	if since < daysAgo(noPriceDays) {
+	periods := 0
+	for day := since; day != "" && day <= p.LastPeriod && periods < noPricePeriods; day = next(day) {
+		periods++
+	}
+	if periods >= noPricePeriods && since < daysAgo(noPriceDays) {
 		return stop{"noPrice", since}
 	}
 	return stop{"skipped", since}

@@ -114,3 +114,20 @@ func TestManualDividendIsNotDoubled(t *testing.T) {
 		return ""
 	})
 }
+
+// v5.0.0 以前的定期定額買進沒有記計畫編號。每年一期的計畫其實買過，不能說它沒有買進、可能下市。
+func TestEarlyPurchaseIsNotReportedAsStopped(t *testing.T) {
+	both(t, exchange(), func(s *store.Store) {
+		testdb.Exec(t, s, `INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, account_id, note, is_active, last_generated, created_at, updated_at) VALUES ('p', 'u', 'tw', 5000, 'yearly', '2026-04-10', 'sec', '', 1, '2026-04-10', 1, 1)`)
+		trade(t, s, "a", "tw", "2026-04-10", "buy", 10, 500)
+		testdb.Exec(t, s, `UPDATE stock_transactions SET note = '定期定額自動'`)
+	}, []request{{"u", "GET", "/api/stock-recurring", ""}}, func(_ *store.Store, answers []response) string {
+		var list []struct {
+			Reason *string `json:"stopReason"`
+		}
+		if err := json.Unmarshal([]byte(answers[0].Text), &list); err != nil || len(list) != 1 || list[0].Reason != nil {
+			return "有買進卻顯示停住：" + answers[0].Text
+		}
+		return ""
+	})
+}

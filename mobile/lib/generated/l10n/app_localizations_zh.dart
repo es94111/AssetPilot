@@ -3074,7 +3074,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String featuresStocksSettingsStopReasonsNoPrice(Object date) {
-    return '從 $date 這一期起超過 30 天沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。計畫仍在啟用中。';
+    return '從 $date 這一期起連續幾期都沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。恢復交易後會自動繼續；不想繼續請按暫停。';
   }
 
   @override
@@ -10554,7 +10554,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String featuresStocksSettingsStopReasonsNoPrice(Object date) {
-    return '從 $date 這一期起超過 30 天沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。計畫仍在啟用中。';
+    return '從 $date 這一期起連續幾期都沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。恢復交易後會自動繼續；不想繼續請按暫停。';
   }
 
   @override

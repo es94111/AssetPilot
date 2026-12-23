@@ -37,9 +37,10 @@ func SchemaObjects(ctx context.Context, conn beginner) (objects []SchemaObject, 
 	return objects, err
 }
 
-// readObjects 會改變 tx 的 search_path，直到 tx 結束。
+// readObjects 會改變 tx 的 search_path 與 quote_all_identifiers，直到 tx 結束。
+// 比對的是 PostgreSQL 印出來的定義，部署者替資料庫設定的參數會改變印出來的樣子。
 func readObjects(ctx context.Context, tx pgx.Tx) ([]SchemaObject, error) {
-	if _, err := tx.Exec(ctx, "SELECT set_config('search_path', '', true)"); err != nil {
+	if _, err := tx.Exec(ctx, "SELECT set_config('search_path', '', true), set_config('quote_all_identifiers', 'off', true)"); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, catalogSQL)

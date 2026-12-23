@@ -181,3 +181,51 @@ func TestConcurrentStartupLeavesSchemaAlone(t *testing.T) {
 		t.Errorf("檢查不應建立任何結構：%s", got)
 	}
 }
+
+// 部署者可以替資料庫設定任何參數，啟動檢查比的是 PostgreSQL 印出來的定義，
+// 印出來的樣子會跟著參數變。結構沒有不同就不能擋下啟動。
+func TestDatabaseSettingsDoNotBlockStartup(t *testing.T) {
+	t.Parallel()
+	for _, setting := range []string{
+		"TimeZone = 'America/New_York'", "DateStyle = 'SQL, DMY'", "IntervalStyle = 'sql_standard'", "bytea_output = 'escape'", "extra_float_digits = 0",
+		"standard_conforming_strings = off", "search_path = 'extra, public'", "quote_all_identifiers = on", "lc_numeric = 'C'", "array_nulls = off",
+		"default_transaction_isolation = 'serializable'", "row_security = off",
+	} {
+		t.Run(setting, func(t *testing.T) {
+			t.Parallel()
+			s := testdb.New(t)
+			name := testdb.One[string](t, s, "SELECT quote_ident(current_database())")
+			testdb.Exec(t, s, "CREATE SCHEMA extra")
+			testdb.Exec(t, s, "ALTER DATABASE "+name+" SET "+setting)
+			s.Pool.Reset()
+			if _, err := s.VerifySchema(t.Context()); err != nil {
+				t.Errorf("%.300v", err)
+			}
+		})
+	}
+}
+
+// 部署者自己加的東西不能擋下啟動。
+func TestExtrasDoNotBlockStartup(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	for _, sql := range []string{
+		"CREATE VIEW monthly AS SELECT date, sum(amount) FROM transactions GROUP BY date",
+		"CREATE MATERIALIZED VIEW cached AS SELECT count(*) FROM users",
+		"CREATE INDEX extra_index ON transactions (note)",
+		"CREATE STATISTICS extra_stats ON user_id, date FROM transactions",
+		"CREATE FUNCTION touch() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'",
+		"CREATE TRIGGER extra_trigger BEFORE INSERT ON accounts FOR EACH ROW EXECUTE FUNCTION touch()",
+		"ALTER TABLE accounts ADD CONSTRAINT extra_check CHECK (name <> 'x')",
+		"ALTER TABLE accounts ADD COLUMN extra_column text",
+		"ALTER TABLE accounts ENABLE ROW LEVEL SECURITY",
+		"CREATE SCHEMA other", "CREATE TABLE other.users (id int)", "CREATE TABLE extra_table (id serial PRIMARY KEY)",
+		"CREATE TYPE mood AS ENUM ('a')", "COMMENT ON TABLE accounts IS '註解'", "ALTER TABLE accounts SET (fillfactor = 70)",
+		"CREATE PUBLICATION extra_publication FOR TABLE accounts",
+	} {
+		testdb.Exec(t, s, sql)
+		if _, err := s.VerifySchema(t.Context()); err != nil {
+			t.Fatalf("%s：%v", sql, err)
+		}
+	}
+}

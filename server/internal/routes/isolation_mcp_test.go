@@ -74,8 +74,10 @@ func TestMCPStaysInsideOwnLedger(t *testing.T) {
 	data, _, _ := strings.Cut(strings.TrimPrefix(w.Body.String(), "event: message\ndata: "), "\n")
 	var list struct {
 		Result struct {
-			Tools []struct{ Name string }
-		}
+			Tools []struct {
+				Name string `json:"name"`
+			} `json:"tools"`
+		} `json:"result"`
 	}
 	if err := json.Unmarshal([]byte(data), &list); err != nil || len(list.Result.Tools) != 17 {
 		t.Fatalf("工具清單 %d 個 %v", len(list.Result.Tools), err)

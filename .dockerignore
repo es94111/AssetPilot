@@ -38,6 +38,7 @@ build/
 pull-backups/
 docs/
 mobile/
+server/
 
 # 建置只用公開 npm，憑證及本機認證檔留在建置情境外
 **/.npmrc

@@ -186,6 +186,25 @@ export function processDueRecurringForLedger(
   }
 }
 
+/** 計畫停住時每小時都會再試，和上一筆失敗相同而且計畫沒有變動時不重複記錄。 */
+function isRepeatedStockRecurringFailure(ledgerId: string, dataOwnerId: string, metadata: Record<string, unknown>): boolean {
+  const last = queryOne(
+    `SELECT result, metadata, created_at FROM ledger_audit_log
+      WHERE ledger_id = ? AND action = 'stock_recurring.generated' ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [ledgerId],
+  );
+  if (last?.result !== "failed") return false;
+  const changed = queryOne("SELECT COALESCE(MAX(updated_at), 0) AS at FROM stock_recurring WHERE user_id = ?", [dataOwnerId]);
+  if (Number(changed?.at) > Number(last.created_at)) return false;
+  let before: Record<string, unknown> = {};
+  try {
+    before = JSON.parse(String(last.metadata));
+  } catch {
+    return false;
+  }
+  return ["generated", "skipped", "postponed", "error"].every((key) => before[key] === metadata[key]);
+}
+
 function startStockRecurringRun(
   dataOwnerId: string,
   timezone: string,
@@ -201,7 +220,9 @@ function startStockRecurringRun(
       return processStockRecurringForUser(dataOwnerId, { userTimezone: ledgerTimezone });
     })
     .then((result) => {
-      if (result.generated > 0 || result.skipped > 0 || result.postponed > 0) {
+      const counts = { generated: result.generated, skipped: result.skipped, postponed: result.postponed };
+      if (result.generated > 0
+        || ((result.skipped > 0 || result.postponed > 0) && !isRepeatedStockRecurringFailure(ledgerId, dataOwnerId, counts))) {
         writeLedgerAudit({
           ledgerId,
           actorUserId: context.actorUserId,
@@ -210,21 +231,16 @@ function startStockRecurringRun(
           action: "stock_recurring.generated",
           resourceType: "stock_transactions",
           result: result.generated > 0 ? "success" : "failed",
-          metadata: {
-            generated: result.generated,
-            skipped: result.skipped,
-            postponed: result.postponed,
-            timezone: ledgerTimezone,
-            asOfDate: today,
-          },
+          metadata: { ...counts, timezone: ledgerTimezone, asOfDate: today },
         });
       }
       return result;
     })
     .catch((error) => {
       stockRecurringChecks.delete(ledgerId);
+      const message = String(error?.message || error).slice(0, 200);
       try {
-        writeLedgerAudit({
+        if (!isRepeatedStockRecurringFailure(ledgerId, dataOwnerId, { error: message })) writeLedgerAudit({
           ledgerId,
           actorUserId: context.actorUserId,
           actorEmail: context.actorEmail,
@@ -232,7 +248,7 @@ function startStockRecurringRun(
           action: "stock_recurring.generated",
           resourceType: "stock_transactions",
           result: "failed",
-          metadata: { timezone: ledgerTimezone, asOfDate: today, error: String(error?.message || error).slice(0, 200) },
+          metadata: { timezone: ledgerTimezone, asOfDate: today, error: message },
         });
       } catch (auditError) {
         console.error("[ledger] Failed to audit shared-ledger stock recurring failure", auditError);

@@ -659,6 +659,32 @@ func (q *Queries) LedgerSetRole(ctx context.Context, arg LedgerSetRoleParams) er
 	return err
 }
 
+const ledgerStockRecurringLastAudit = `-- name: LedgerStockRecurringLastAudit :one
+SELECT a.result, a.metadata, (a.created_at >= COALESCE((SELECT max(r.updated_at) FROM stock_recurring r WHERE r.user_id = $1), 0))::boolean AS unchanged
+  FROM ledger_audit_log a
+ WHERE a.ledger_id = $2 AND a.action = 'stock_recurring.generated'
+ ORDER BY a.created_at DESC, a.id DESC LIMIT 1
+`
+
+type LedgerStockRecurringLastAuditParams struct {
+	OwnerID  string
+	LedgerID string
+}
+
+type LedgerStockRecurringLastAuditRow struct {
+	Result    string
+	Metadata  string
+	Unchanged bool
+}
+
+// unchanged 代表這筆稽核之後，計畫沒有任何進度或修改。
+func (q *Queries) LedgerStockRecurringLastAudit(ctx context.Context, arg LedgerStockRecurringLastAuditParams) (LedgerStockRecurringLastAuditRow, error) {
+	row := q.db.QueryRow(ctx, ledgerStockRecurringLastAudit, arg.OwnerID, arg.LedgerID)
+	var i LedgerStockRecurringLastAuditRow
+	err := row.Scan(&i.Result, &i.Metadata, &i.Unchanged)
+	return i, err
+}
+
 const ledgerStockRecurringVersion = `-- name: LedgerStockRecurringVersion :one
 SELECT COUNT(*) AS plans,
        COALESCE(MAX(COALESCE(updated_at, created_at, 0)), 0)::bigint AS updated_at,

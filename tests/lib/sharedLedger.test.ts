@@ -56,6 +56,7 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
   const { createLoginSession } = await import('../../lib/sessionHelpers.ts');
   const { requireAuth } = await import('../../lib/apiHelpers.ts');
   const { todayInUserTz } = await import('../../lib/userTime.ts');
+  const { processStockRecurringForLedger } = await import('../../lib/ledgerContext.ts');
   const { NextRequest } = await import('next/server');
   const ledgers = await import('../../app/api/ledgers/route.ts');
   const members = await import('../../app/api/ledgers/[ledgerId]/members/route.ts');
@@ -359,10 +360,11 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
           marketDataRequests++;
           return Response.json([]);
         }
-        if (url.pathname.endsWith('/exchangeReport/STOCK_DAY')) {
-          marketDataRequests++;
+        const market = url.pathname.endsWith('/exchangeReport/FMTQIK');
+        if (market || url.pathname.endsWith('/exchangeReport/STOCK_DAY')) {
+          if (!market) marketDataRequests++;
           const gate = stockDayGate;
-          if (gate) {
+          if (gate && !market) {
             stockDayGate = null;
             gate.started();
             await gate.wait;
@@ -512,6 +514,24 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
           ? JSON.parse(secondLedgerRun.auditEntry.metadata)
           : secondLedgerRun.auditEntry.metadata;
         assert.equal(secondMetadata.timezone, ledgerTimezone);
+
+        // 計畫停住時每小時都會再試，狀態沒有變就不重複記錄。
+        globalThis.fetch = (async () => new Response(null, { status: 503 })) as typeof fetch;
+        db.run("UPDATE stocks SET symbol = '0053' WHERE id = ?", [secondaryStockId]);
+        const context = { ledgerId: secondaryLedgerId, actorUserId: editor, actorEmail: '', role: 'editor' as const };
+        const failures = () => Number(queryOne(
+          "SELECT COUNT(*) AS count FROM ledger_audit_log WHERE ledger_id = ? AND action = 'stock_recurring.generated' AND result = 'failed'",
+          [secondaryLedgerId],
+        )?.count);
+        const attempt = () => processStockRecurringForLedger(secondaryDataOwner, ledgerTimezone, context);
+        db.run("UPDATE stock_recurring SET frequency = 'daily', start_date = '2020-01-02', last_generated = NULL WHERE id = ?", [secondaryPlanId]);
+        db.run('DELETE FROM stock_transactions WHERE recurring_plan_id = ?', [secondaryPlanId]);
+        assert.equal((await attempt()).skipped, 1);
+        assert.equal((await attempt()).skipped, 1);
+        assert.equal(failures(), 1, 'the same failure is audited once');
+        db.run('UPDATE stock_recurring SET amount = 200, updated_at = ? WHERE id = ?', [Date.now() + 1, secondaryPlanId]);
+        await attempt();
+        assert.equal(failures(), 2, 'a changed plan is audited again');
       } finally {
         globalThis.fetch = originalFetch;
         if (originalLedgerTimezone) db.run('UPDATE financial_ledgers SET timezone = ? WHERE id = ?', [originalLedgerTimezone, ledgerId]);

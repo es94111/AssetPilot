@@ -47,6 +47,13 @@ SELECT COUNT(*) AS plans,
        COALESCE(MAX(COALESCE(last_generated, '')), '')::text AS last_generated
   FROM stock_recurring WHERE user_id = @owner_id;
 
+-- name: LedgerStockRecurringLastAudit :one
+-- unchanged 代表這筆稽核之後，計畫沒有任何進度或修改。
+SELECT a.result, a.metadata, (a.created_at >= COALESCE((SELECT max(r.updated_at) FROM stock_recurring r WHERE r.user_id = @owner_id), 0))::boolean AS unchanged
+  FROM ledger_audit_log a
+ WHERE a.ledger_id = @ledger_id AND a.action = 'stock_recurring.generated'
+ ORDER BY a.created_at DESC, a.id DESC LIMIT 1;
+
 -- name: LedgerList :many
 SELECT l.id, l.name, l.is_shared, l.owner_user_id, l.created_at, l.timezone, m.role,
        (SELECT COUNT(*) FROM ledger_members members WHERE members.ledger_id = l.id) AS member_count

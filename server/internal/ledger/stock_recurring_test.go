@@ -173,6 +173,49 @@ func TestStockRecurringAudit(t *testing.T) {
 	}
 }
 
+// 計畫停住時每小時都會再試，狀態沒有變就不重複記錄。
+func TestStockRecurringAuditOnlyChanges(t *testing.T) {
+	t.Parallel()
+	s, svc := household(t)
+	m := &market{}
+	jobs := svc.StockRecurring(m.process, m.plans)
+	stuck, broken := StockResult{Skipped: 1}, errors.New("資料庫忙碌")
+	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name) VALUES ('s', 'data-A', '2330', '')`)
+	testdb.Exec(t, s, `INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, updated_at) VALUES ('p', 'data-A', 's', 1000, 'monthly', '2026-12-01', 1)`)
+	rows := 0
+	for _, c := range []struct {
+		name   string
+		result StockResult
+		err    error
+		change string
+		added  int
+	}{
+		{"第一次停住", stuck, nil, "", 1},
+		{"還是停住", stuck, nil, "", 0},
+		{"隔天還是停住", stuck, nil, "", 0},
+		{"多一個計畫停住", StockResult{Skipped: 2}, nil, "", 1},
+		{"恢復買進", StockResult{Generated: 1}, nil, "", 1},
+		{"又買進", StockResult{Generated: 1}, nil, "", 1},
+		{"再次停住", stuck, nil, "", 1},
+		{"跳過一期，計畫有進度", stuck, nil, "last_generated = '2026-12-01'", 1},
+		{"執行失敗", StockResult{}, broken, "", 1},
+		{"同樣的失敗", StockResult{}, broken, "", 0},
+		{"不同的失敗", StockResult{}, errors.New("連線中斷"), "", 1},
+	} {
+		svc.clock.set(svc.now().Add(24 * time.Hour))
+		if c.change != "" {
+			testdb.Exec(t, s, "UPDATE stock_recurring SET "+c.change+", updated_at = $1", svc.now().UnixMilli())
+		}
+		m.set(c.result, c.err, false)
+		_, _ = jobs.ProcessLedger(t.Context(), "data-A", "Asia/Taipei", jiaInA)
+		rows += c.added
+		if got := len(auditRows(t, s)); got != rows {
+			t.Errorf("%s：共 %d 筆稽核，應為 %d 筆", c.name, got, rows)
+			rows = got
+		}
+	}
+}
+
 // 手動執行時，加入進行中的那一次；期間有新計畫到期就再跑一次。
 func TestProcessLedgerJoinsRunningJob(t *testing.T) {
 	t.Parallel()

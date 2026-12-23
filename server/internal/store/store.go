@@ -12,42 +12,24 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/es94111/AssetPilot/server/internal/config"
 )
 
 type Store struct{ Pool *pgxpool.Pool }
 
-// ErrUnavailable 表示資料庫目前連不上，HTTP 層會回 503 DATABASE_UNAVAILABLE。
-var ErrUnavailable = errors.New("資料庫目前無法連線")
-
+// Open 用指定的連線字串建立連線池，不會等到連上才回傳。正式程式用 Connect。
 func Open(ctx context.Context, rawURL string, maxConns int32) (*Store, error) {
-	return OpenTimeout(ctx, rawURL, maxConns, 5*time.Second)
+	return OpenTimeout(ctx, rawURL, maxConns, connectTimeout)
 }
 
-// OpenTimeout 可以指定建立連線的期限。正式程式用 Open，較慢的測試庫才放寬。
-func OpenTimeout(ctx context.Context, rawURL string, maxConns int32, connectTimeout time.Duration) (*Store, error) {
-	dsn, txPooler, err := NormalizeURL(rawURL)
+// OpenTimeout 可以指定建立連線與等待連線的期限，較慢的測試庫才放寬。
+func OpenTimeout(ctx context.Context, rawURL string, maxConns int32, timeout time.Duration) (*Store, error) {
+	s, err := open(ctx, rawURL, config.FromOS(), maxConns, timeout)
 	if err != nil {
-		return nil, fmt.Errorf("DATABASE_URL 格式錯誤") // 不把連線字串印出來，裡面有密碼
+		return nil, fmt.Errorf("DATABASE_URL: %w", err)
 	}
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		return nil, fmt.Errorf("DATABASE_URL 格式錯誤")
-	}
-	cfg.MaxConns = 10 // node-postgres 的預設值
-	if maxConns > 0 {
-		cfg.MaxConns = maxConns
-	}
-	cfg.MaxConnIdleTime = 10 * time.Second // 讓 Railway 閒置時能休眠
-	cfg.ConnConfig.ConnectTimeout = connectTimeout
-	if txPooler {
-		// Supabase 的 6543 埠不保留 prepared statement。
-		cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
-	}
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		return nil, err
-	}
-	return &Store{Pool: pool}, nil
+	return s, nil
 }
 
 // InTx 在一個交易裡執行 fn；遇到死結或序列化失敗時整段重跑，最多 3 次。
@@ -66,6 +48,12 @@ func (s *Store) InTx(ctx context.Context, fn func(pgx.Tx) error) error {
 		case <-time.After(time.Duration(20+rand.IntN(60)) * time.Millisecond):
 		}
 	}
+}
+
+// ReadSnapshot 對應 readPostgresSnapshot：fn 內的查詢都看到同一個時間點的資料，
+// 而且不能寫入。
+func (s *Store) ReadSnapshot(ctx context.Context, fn func(pgx.Tx) error) error {
+	return pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, fn)
 }
 
 // LockOwner 讓同一個資料擁有者（個人或共用帳本）的寫入排隊，交易結束自動放開。

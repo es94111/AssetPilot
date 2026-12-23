@@ -50,7 +50,7 @@ func open(t *testing.T) *store.Store {
 	// 每次使用獨立 schema，所有連線只在其中建立測試表。
 	schema := "parity_" + recurring.NewID()
 	q := u.Query()
-	q.Set("search_path", schema)
+	q.Set("options", "-c search_path="+schema) // node-postgres 不認得 search_path 參數，這裡也一樣
 	u.RawQuery = q.Encode()
 	s, err := store.OpenTimeout(t.Context(), u.String(), workers, 30*time.Second)
 	if err != nil {

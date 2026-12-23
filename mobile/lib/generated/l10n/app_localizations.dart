@@ -5730,6 +5730,42 @@ abstract class AppLocalizations {
   /// **'上次產生'**
   String get featuresStocksSettingsLastGenerated;
 
+  /// Web path: features.stocks.settings.lastBought
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次買進'**
+  String get featuresStocksSettingsLastBought;
+
+  /// Web path: features.stocks.settings.stopReasons.account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。'**
+  String get featuresStocksSettingsStopReasonsAccount;
+
+  /// Web path: features.stocks.settings.stopReasons.waiting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'停在 {date} 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。'**
+  String featuresStocksSettingsStopReasonsWaiting(Object date);
+
+  /// Web path: features.stocks.settings.stopReasons.amount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從 {date} 這一期起沒有買進：每期金額不夠買一股。請提高金額。'**
+  String featuresStocksSettingsStopReasonsAmount(Object date);
+
+  /// Web path: features.stocks.settings.stopReasons.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。'**
+  String featuresStocksSettingsStopReasonsSkipped(Object date);
+
+  /// Web path: features.stocks.settings.stopReasons.noPrice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從 {date} 這一期起超過 30 天沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。計畫仍在啟用中。'**
+  String featuresStocksSettingsStopReasonsNoPrice(Object date);
+
   /// Web path: features.stocks.settings.active
   ///
   /// In zh_Hant_TW, this message translates to:

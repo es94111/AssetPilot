@@ -18,7 +18,7 @@ export interface StockHistoryTrade {
 }
 
 interface CachedMonth {
-  candles: StockHistoryCandle[];
+  value: unknown;
   expiresAt: number;
 }
 
@@ -26,7 +26,7 @@ const TPEX_TRADING_LOT_SIZE = 1000;
 const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
 const CURRENT_MONTH_TTL_MS = 5 * 60 * 1000;
 const monthCache = new Map<string, CachedMonth>();
-const inFlightMonths = new Map<string, Promise<StockHistoryCandle[]>>();
+const inFlightMonths = new Map<string, Promise<unknown>>();
 
 function toNumber(value: unknown): number {
   const parsed = Number.parseFloat(String(value ?? "").replace(/,/g, ""));
@@ -171,15 +171,43 @@ async function fetchMonthFromTpex(symbol: string, month: string): Promise<StockH
   });
 }
 
-async function fetchMonth(symbol: string, month: string): Promise<StockHistoryCandle[]> {
-  const cacheKey = `${symbol.toUpperCase()}:${month}`;
-  const now = Date.now();
+async function cachedMonth<T>(cacheKey: string, month: string, load: () => Promise<T>): Promise<T> {
   const cached = monthCache.get(cacheKey);
-  if (cached && cached.expiresAt > now) return cached.candles;
+  if (cached && cached.expiresAt > Date.now()) return cached.value as T;
   const pending = inFlightMonths.get(cacheKey);
-  if (pending) return pending;
+  if (pending) return pending as Promise<T>;
 
-  const request = (async () => {
+  const request = load();
+  inFlightMonths.set(cacheKey, request);
+  try {
+    const value = await request;
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const ttl = month === currentMonth ? CURRENT_MONTH_TTL_MS : HISTORY_TTL_MS;
+    monthCache.set(cacheKey, { value, expiresAt: Date.now() + ttl });
+    return value;
+  } finally {
+    inFlightMonths.delete(cacheKey);
+  }
+}
+
+/** 台股大盤某個月有開市的日子。颱風休市的日子不在裡面，個股停牌不影響。 */
+async function fetchOpenDays(month: string): Promise<string[]> {
+  return cachedMonth(`大盤:${month}`, month, () => withRetry(async () => {
+    const url = `https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=${month.replace("-", "")}01`;
+    const payload = await getJson(url, "https://www.twse.com.tw/") as { stat?: unknown; data?: unknown } | null;
+    const stat = payload?.stat;
+    if (typeof stat === "string" && isTwseNoDataStat(stat)) return [];
+    const days = stat === "OK" && Array.isArray(payload?.data)
+      ? payload.data.flatMap((row: unknown) => (Array.isArray(row) && parseRocDate(row[0])) || [])
+      : [];
+    // 格式改變時不能當成整個月沒有開市。
+    if (days.length === 0) throw new Error(`Unexpected TWSE market response: ${String(stat ?? "invalid payload")}`);
+    return days.sort();
+  }));
+}
+
+async function fetchMonth(symbol: string, month: string): Promise<StockHistoryCandle[]> {
+  return cachedMonth(`${symbol.toUpperCase()}:${month}`, month, async () => {
     let twseError: unknown;
     try {
       const twseRows = await fetchMonthFromTwse(symbol, month);
@@ -202,18 +230,7 @@ async function fetchMonth(symbol: string, month: string): Promise<StockHistoryCa
     // TPEx being empty is only trustworthy when TWSE gave a definitive "no data".
     if (tpexRows.length === 0 && twseError) throw twseError;
     return tpexRows;
-  })();
-
-  inFlightMonths.set(cacheKey, request);
-  try {
-    const candles = await request;
-    const currentMonth = new Date().toISOString().slice(0, 7);
-    const ttl = month === currentMonth ? CURRENT_MONTH_TTL_MS : HISTORY_TTL_MS;
-    monthCache.set(cacheKey, { candles, expiresAt: Date.now() + ttl });
-    return candles;
-  } finally {
-    inFlightMonths.delete(cacheKey);
-  }
+  });
 }
 
 function monthRange(from: string, to: string): string[] {
@@ -266,23 +283,21 @@ export async function fetchStockHistory(
   return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// 長期停牌時不必一直往後查。
-const FIRST_CLOSE_MONTHS = 3;
-
 /**
- * from 到 to 之間第一個有成交的日子，颱風休市與停牌的日子會自動跳過。沒有成交回傳 null，
- * 任何一個月查詢失敗都丟出錯誤，不能把連不上當成沒開市。
+ * from 到 to 之間台股第一個開市的日子與這檔股票的收盤價，還沒有開市回傳 null。
+ * 大盤有開市、這檔卻沒有成交（停牌、下市、還沒上市）時 close 是 0。
+ * 查詢失敗會丟出錯誤，不能把連不上當成沒開市或停牌。
  */
-export async function fetchFirstStockClose(
+export async function fetchFirstTradingDay(
   symbol: string,
   from: string,
   to: string,
 ): Promise<{ date: string; close: number } | null> {
-  for (const month of monthRange(from, to).slice(0, FIRST_CLOSE_MONTHS)) {
-    const [first] = (await fetchMonth(symbol, month))
-      .filter((candle) => candle.date >= from && candle.date <= to)
-      .sort((a, b) => a.date.localeCompare(b.date));
-    if (first) return { date: first.date, close: first.close };
+  for (const month of monthRange(from, to)) {
+    const date = (await fetchOpenDays(month)).find((day) => day >= from && day <= to);
+    if (!date) continue;
+    const candle = (await fetchMonth(symbol, month)).find((c) => c.date === date);
+    return { date, close: candle?.close ?? 0 };
   }
   return null;
 }

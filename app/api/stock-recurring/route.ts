@@ -5,6 +5,8 @@ import crypto from "crypto";
 import { requireAuth } from "../../../lib/apiHelpers";
 import { getDB, queryOne, queryAll, saveDB } from "../../../lib/db";
 import { normalizeDate } from "../../../lib/accountHelpers";
+import { listStockRecurringStops } from "../../../lib/stockRecurringStop";
+import { todayInUserTz } from "../../../lib/userTime";
 
 function uid() {
   return crypto.randomUUID().replace(/-/g, "");
@@ -22,6 +24,7 @@ export async function GET(request) {
      ORDER BY sr.start_date DESC, sr.created_at DESC`,
     [auth.userId],
   );
+  const stops = listStockRecurringStops(auth.userId, todayInUserTz(auth.userTimezone));
   return NextResponse.json(
     rows.map((r) => ({
       ...r,
@@ -33,6 +36,9 @@ export async function GET(request) {
       isActive: !!r.is_active,
       lastGenerated: r.last_generated,
       stockName: r.stock_name,
+      lastBoughtDate: stops.get(r.id)?.lastBoughtDate ?? null,
+      stopReason: stops.get(r.id)?.stop?.reason ?? null,
+      stopSince: stops.get(r.id)?.stop?.since ?? null,
     })),
   );
 }

@@ -43,6 +43,10 @@ SELECT 1 FROM stock_recurring WHERE id = $1 AND user_id = $2 FOR UPDATE;
 -- name: StockAPIAdvancePlan :exec
 UPDATE stock_recurring SET last_generated = @last_generated, updated_at = @updated_at WHERE id = @id AND user_id = @user_id;
 
+-- name: StockAPIBoughtOn :one
+-- 這個計畫在這個交易日是不是已經買過。
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE recurring_plan_id = @plan_id AND user_id = @user_id AND date = @date);
+
 -- name: StockAPIInsertPeriod :execrows
 -- 同一個計畫的同一期已經入帳時不新增，例如把起始日改掉再改回來。
 INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, tax, account_id, note, created_at,
@@ -131,8 +135,6 @@ DELETE FROM stock_recurring WHERE id = $1 AND user_id = $2;
 -- name: StockAPIPlanActive :one
 SELECT is_active FROM stock_recurring WHERE id = $1 AND user_id = $2;
 
--- name: StockAPISetPlanActive :exec
-UPDATE stock_recurring SET is_active = @is_active, last_generated = sqlc.narg(last_generated), updated_at = @updated_at WHERE id = @id AND user_id = @user_id;
 -- name: StockAPIPlanProgress :one
 -- last_generated 是原本的進度，last_period 另外看已經入帳的最後一期。
 SELECT COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency, COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
@@ -140,3 +142,5 @@ SELECT COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency, COALESC
     WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_period
 FROM stock_recurring r WHERE r.id = $1 AND r.user_id = $2;
 
+-- name: StockAPISetPlanActive :exec
+UPDATE stock_recurring SET is_active = @is_active, last_generated = sqlc.narg(last_generated), updated_at = @updated_at WHERE id = @id AND user_id = @user_id;

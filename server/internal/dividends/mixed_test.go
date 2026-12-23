@@ -27,9 +27,10 @@ func TestMixedWrites(t *testing.T) {
 			VALUES ('p', 'u', 'tw2', 5000, 'monthly', '2026-10-05', 'sec', '', 1, 1, 1, '', 0, 0)`)
 		// 只靠鎖，不靠唯一索引。
 		testdb.Exec(t, s, `DROP INDEX idx_stock_tx_recurring_period`)
+		opened := [][]any{{"115/10/05"}, {"115/11/05"}, {"115/12/07"}}
 		m := &market{replies: map[string]any{
 			twseList:   listOf(exRight("115年07月15日", "2330", "5", "權息"), exRight("115年09月15日", "2330", "5", "息")),
-			twseDetail: detailOf("1", "100"), "holidaySchedule": "[]",
+			twseDetail: detailOf("1", "100"), "holidaySchedule": "[]", "FMTQIK": object{"stat": "OK", "data": opened},
 			"STOCK_DAY": object{"stat": "OK", "data": [][]any{
 				{"115/10/05", "1", "1", "1", "1", "1", "50"}, {"115/11/05", "1", "1", "1", "1", "1", "50"}, {"115/12/07", "1", "1", "1", "1", "1", "50"},
 			}},

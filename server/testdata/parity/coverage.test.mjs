@@ -455,10 +455,10 @@ test('recurring investments book real trades and stay clear of the shared reques
   const at = (name) => requests.findIndex((c) => c.name === name);
   assert.equal(requests[at('deleteStockRecurring/success') + 1], steps[0]);
   assert.ok(at(steps.at(-1).name) < at('deleteStock/success'));
-  // One run books a whole-share and a fractional trade, one skips and one waits for a price.
+  // One run books a whole-share and a fractional trade, one cannot afford a share and one has no trades.
   const run = (name) => steps.find((c) => c.name.endsWith('/' + name)).expect;
   assert.deepEqual(run('first'), { '/generated': 2, '/skipped': 2 });
-  assert.deepEqual(run('restored'), { '/generated': 0, '/skipped': 1 });
+  assert.deepEqual(run('restored'), { '/generated': 0, '/skipped': 0 });
   assert.equal(new Set(steps.map((c) => c.headers['X-Ledger-Id'])).size, 1);
 });
 

@@ -530,7 +530,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
               <TableHead>{t("features.common.amount")}</TableHead>
               <TableHead>{t("features.stocks.settings.frequency")}</TableHead>
               <TableHead>
-                {t("features.stocks.settings.lastGenerated")}
+                {t("features.stocks.settings.lastBought")}
               </TableHead>
               <TableHead>{t("features.common.status")}</TableHead>
               <TableHead>{t("features.common.actions")}</TableHead>
@@ -556,6 +556,13 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                     {stockInfo
                       ? `${String(stockInfo.market || "TW").toUpperCase() === "US" ? t("features.stocks.common.marketUs") : t("features.stocks.common.marketTaiwan")} · ${stockInfo.symbol} ${stockInfo.name}`
                       : r.symbol || "—"}
+                    {r.stopReason && (
+                      <p className="mt-1.5 w-56 whitespace-normal break-words rounded-[var(--radius-sm)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--today-text)] sm:w-72">
+                        {t(`features.stocks.settings.stopReasons.${r.stopReason}`, {
+                          date: r.stopSince || "",
+                        })}
+                      </p>
+                    )}
                   </TableCell>
                   <TableCell className="tabular-nums">
                     {fmtCurrency(
@@ -570,9 +577,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                     ) || r.frequency}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {r.lastGenerated ||
-                      r.last_generated ||
-                      t("features.common.notRecorded")}
+                    {r.lastBoughtDate || t("features.common.notRecorded")}
                   </TableCell>
                   <TableCell>
                     <span

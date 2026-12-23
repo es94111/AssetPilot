@@ -135,7 +135,8 @@ async function fetchJson(url: string): Promise<unknown> {
     },
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error(`Yahoo Finance HTTP ${response.status}`);
+  if (!response.ok)
+    throw Object.assign(new Error(`Yahoo Finance HTTP ${response.status}`), { status: response.status });
   return response.json();
 }
 

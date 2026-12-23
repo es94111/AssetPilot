@@ -8,9 +8,11 @@ interface RuleCase {
   name: string;
   now?: string; // 沒填是台北 12 月 23 日中午，還沒收盤
   market?: string;
-  venue?: "otc" | "none"; // 沒填是上市
+  venue?: "otc" | "none" | "gone"; // 沒填是上市，gone 是 Yahoo 回 404 的下市股票
   down?: boolean; // 所有行情網站都連不上
   closed?: string[]; // 不在休市日清單上的休市日，也可以是一整個月
+  halted?: string[]; // 只有這檔股票停牌，大盤照常開市
+  resume?: boolean; // 開始前是暫停的，先恢復再執行
   frequency?: string;
   start: string;
   last?: string; // 開始前的 last_generated
@@ -19,6 +21,7 @@ interface RuleCase {
   want: string[]; // 新增的排程日、交易日、單價
   skipped?: number;
   postponed?: number;
+  progress?: string; // 最後的 last_generated，沒填是最後買進的那一期
 }
 
 const cases: RuleCase[] = JSON.parse(
@@ -29,13 +32,13 @@ const DAY = 864e5;
 const RealDate = Date;
 const isoDay = (ms: number) => new RealDate(ms).toISOString().slice(0, 10);
 
-/** 平日的價格都是 100 加上日期。only 是目前為止有資料的日子。 */
-function prices(c: RuleCase, first: number, last: number, only: (day: string) => boolean): [string, number][] {
+/** 平日的價格都是 100 加上日期。closed 是沒有資料的日子，only 是目前為止有資料的日子。 */
+function prices(closed: string[], first: number, last: number, only: (day: string) => boolean): [string, number][] {
   const out: [string, number][] = [];
   for (let at = first; at <= last; at += DAY) {
     const day = isoDay(at);
     const weekday = new RealDate(at).getUTCDay();
-    if (weekday === 0 || weekday === 6 || !only(day) || c.closed?.some((prefix) => day.startsWith(prefix))) continue;
+    if (weekday === 0 || weekday === 6 || !only(day) || closed.some((prefix) => day.startsWith(prefix))) continue;
     out.push([day, 100 + Number(day.slice(8))]);
   }
   return out;
@@ -48,17 +51,20 @@ function reply(c: RuleCase, address: string): Response {
   if (c.down) return new Response("", { status: 503 });
   const now = RealDate.parse(c.now ?? NOON);
   if (url.hostname.includes("yahoo")) {
-    if (c.venue === "none") return Response.json({ chart: { result: [] } });
+    const market = url.pathname.endsWith("/SPY");
+    if (!market && c.venue === "none") return Response.json({ chart: { result: [] } });
+    if (!market && c.venue === "gone") return Response.json({ chart: { result: null } }, { status: 404 });
     const [from, to] = ["period1", "period2"].map((name) => Number(url.searchParams.get(name)) * 1000);
-    const rows = prices(c, from, to, (day) => RealDate.parse(day) + 14.5 * 36e5 <= now);
+    const rows = prices([...(c.closed ?? []), ...(market ? [] : c.halted ?? [])], from, to, (day) => RealDate.parse(day) + 14.5 * 36e5 <= now);
     const timestamp = rows.map(([day]) => RealDate.parse(day) / 1000);
     return Response.json({ chart: { result: [{ meta: { gmtoffset: 0 }, timestamp, indicators: { quote: [{ close: rows.map((row) => row[1]) }] } }] } });
   }
   const twse = url.hostname.includes("twse");
+  const market = url.pathname.endsWith("/FMTQIK");
   const month = (url.searchParams.get("date") ?? "").replaceAll("/", "").slice(0, 6);
   const [year, number] = [Number(month.slice(0, 4)), Number(month.slice(4))];
-  const rows = (c.venue ?? "twse") === (twse ? "twse" : "otc")
-    ? prices(c, RealDate.UTC(year, number - 1, 1), RealDate.UTC(year, number, 0), (day) => RealDate.parse(day) + 6 * 36e5 <= now)
+  const rows = market || (c.venue ?? "twse") === (twse ? "twse" : "otc")
+    ? prices([...(c.closed ?? []), ...(market ? [] : c.halted ?? [])], RealDate.UTC(year, number - 1, 1), RealDate.UTC(year, number, 0), (day) => RealDate.parse(day) + 6 * 36e5 <= now)
     : [];
   const data = rows.map(([day, price]) => [
     `${year - 1911}/${day.slice(5, 7)}/${day.slice(8)}`, "1", "1", "1", "1", "1", `${price}.00`,
@@ -71,7 +77,8 @@ if (!process.env.DATABASE_URL) {
   test("定期定額的日期與價格（略過：未設定 DATABASE_URL）", () => {});
 } else {
   const { initDB, getDB, queryAll, queryOne } = await import("../../lib/db.ts");
-  const { processStockRecurringForUser } = await import("../../lib/stockRecurringHelpers.ts");
+  const { processStockRecurringForUser, resumeStockRecurring } = await import("../../lib/stockRecurringHelpers.ts");
+  const { clearStockHistoryCache } = await import("../../lib/stockHistory.ts");
   await initDB();
   const db = getDB();
   const network = globalThis.fetch;
@@ -119,6 +126,10 @@ if (!process.env.DATABASE_URL) {
         for (const period of c.bought ?? []) {
           db.run("INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, note, recurring_plan_id, period_start_date, created_at) VALUES (?, ?, ?, ?, 'buy', 1, 1, '舊', ?, ?, 1)", [`${id}-${period}`, id, id, period, id, period]);
         }
+        clearStockHistoryCache(); // 每個案例的大盤休市日不同
+        if (c.resume) {
+          db.run("UPDATE stock_recurring SET last_generated = ? WHERE id = ?", [resumeStockRecurring(id, id, (c.now ?? NOON).slice(0, 10)), id]);
+        }
         const result = await run();
         if (c.edit) {
           db.run("UPDATE stock_recurring SET start_date = ?, frequency = ? WHERE id = ?", [c.edit.start, c.edit.frequency ?? c.frequency ?? "yearly", id]);
@@ -127,7 +138,7 @@ if (!process.env.DATABASE_URL) {
         }
         assert.deepEqual(bought(), c.want);
         assert.deepEqual(result, { generated: c.want.length, skipped: c.skipped ?? 0, postponed: c.postponed ?? 0 });
-        const last = c.want.at(-1)?.slice(0, 10) ?? c.last ?? null;
+        const last = c.progress ?? c.want.at(-1)?.slice(0, 10) ?? c.last ?? null;
         assert.equal(queryOne("SELECT last_generated FROM stock_recurring WHERE id = ?", [id])?.last_generated ?? null, last);
       } finally {
         for (const table of ["stock_transactions", "stock_recurring", "stocks", "stock_settings"]) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
@@ -136,4 +147,17 @@ if (!process.env.DATABASE_URL) {
     });
   });
   after(() => db.close());
+
+  const { getStockRecurringStop } = await import("../../lib/stockRecurringStop.ts");
+  const stops = JSON.parse(readFileSync(new URL("../../server/testdata/rules/stock-recurring-stop.json", import.meta.url), "utf8"));
+  for (const c of stops) {
+    test(`停住的原因：${c.name}`, () => {
+      const [boughtPeriod, boughtDate] = c.bought ?? ["", ""];
+      const stop = getStockRecurringStop({
+        active: !c.inactive, accountMissing: Boolean(c.accountMissing), frequency: c.frequency, start: c.start,
+        lastPeriod: c.last ?? "", boughtPeriod, boughtDate, amount: 1000, price: c.price ?? 100, market: c.market ?? "TW",
+      }, c.today ?? "2026-12-23");
+      assert.deepEqual(stop && [stop.reason, stop.since], c.want);
+    });
+  }
 }

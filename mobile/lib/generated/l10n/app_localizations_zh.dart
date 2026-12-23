@@ -3048,6 +3048,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresStocksSettingsLastGenerated => '上次產生';
 
   @override
+  String get featuresStocksSettingsLastBought => '上次買進';
+
+  @override
+  String get featuresStocksSettingsStopReasonsAccount =>
+      '扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。';
+
+  @override
+  String featuresStocksSettingsStopReasonsWaiting(Object date) {
+    return '停在 $date 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsAmount(Object date) {
+    return '從 $date 這一期起沒有買進：每期金額不夠買一股。請提高金額。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsSkipped(Object date) {
+    return '$date 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsNoPrice(Object date) {
+    return '從 $date 這一期起超過 30 天沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。計畫仍在啟用中。';
+  }
+
+  @override
   String get featuresStocksSettingsActive => '啟用中';
 
   @override
@@ -10455,6 +10482,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresStocksSettingsLastGenerated => '上次產生';
+
+  @override
+  String get featuresStocksSettingsLastBought => '上次買進';
+
+  @override
+  String get featuresStocksSettingsStopReasonsAccount =>
+      '扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。';
+
+  @override
+  String featuresStocksSettingsStopReasonsWaiting(Object date) {
+    return '停在 $date 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsAmount(Object date) {
+    return '從 $date 這一期起沒有買進：每期金額不夠買一股。請提高金額。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsSkipped(Object date) {
+    return '$date 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsNoPrice(Object date) {
+    return '從 $date 這一期起超過 30 天沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。計畫仍在啟用中。';
+  }
 
   @override
   String get featuresStocksSettingsActive => '啟用中';

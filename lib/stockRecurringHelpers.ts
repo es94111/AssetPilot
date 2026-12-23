@@ -3,14 +3,14 @@ import { getDB, queryAll, queryOne, saveDB } from "./db";
 import { uid } from "./userDefaults";
 import { todayInUserTz } from "./userTime";
 import { getStockSettings, calcStockFee } from "./stockHelpers";
-import { fetchFirstStockClose, isValidStockHistoryDate } from "./stockHistory";
+import { fetchFirstTradingDay, isValidStockHistoryDate } from "./stockHistory";
 import { skipPeriodsBefore } from "./recurringSchedule";
 import {
   calculateStockSharesForAmount,
   isValidStockShareQuantity,
   normalizeStockMarket,
 } from "./stockMarket";
-import { fetchUsStockCloseRange } from "./usStockFetch";
+import { fetchUsStockCloseRange, type UsClosePoint } from "./usStockFetch";
 
 export interface StockRecurringResult {
   generated: number;
@@ -246,12 +246,30 @@ function nextTwseTradingDay(dateStr: string, holidaySet: Set<string>): string {
   return cur;
 }
 
-// 美股的休市日推算不含臨時休市，所以多看幾天。
-const US_CLOSE_WINDOW_DAYS = 10;
+const US_MARKET_SYMBOL = "SPY"; // 每個交易日都有成交，用來判斷美股有沒有開市
+const US_CLOSED_DAYS_LIMIT = 10; // 美股沒有連續休市這麼久，超過就是大盤資料不完整
+
+/** 一次處理共用的美股走勢，補很多期時不必每期重查。 */
+function createUsCloses(today: string) {
+  const loaded = new Map<string, { from: string; closes: UsClosePoint[] }>();
+  return async (symbol: string, from: string): Promise<UsClosePoint[]> => {
+    const hit = loaded.get(symbol);
+    if (hit && hit.from <= from) return hit.closes;
+    let closes: UsClosePoint[] = [];
+    try {
+      closes = await fetchUsStockCloseRange(symbol, from, today);
+    } catch (e) {
+      // 下市或不存在的代號會回 404。Yahoo 本身有問題時，大盤也查不到，一樣會停下來。
+      if (e?.status !== 404 || symbol === US_MARKET_SYMBOL) throw e;
+    }
+    loaded.set(symbol, { from, closes });
+    return closes;
+  };
+}
 
 /**
- * from 起第一個交易日的日期與收盤價，還沒有收盤價時回傳 null，查詢失敗丟出錯誤。
- * 不能改用股票目前的價格，那是別天的價格。
+ * from 起第一個開市的日子與這檔股票的收盤價。還沒開市、或收盤價還沒公布時回傳 null，查詢失敗丟出錯誤。
+ * 大盤有開市、這檔卻沒有成交時 close 是 0，代表停牌、下市或代號不對，這一期要跳過，不能用別天的價格補買。
  */
 async function resolveStockPrice(
   symbol: string,
@@ -259,16 +277,24 @@ async function resolveStockPrice(
   from: string,
   today: string,
   utcToday: string,
+  usCloses: ReturnType<typeof createUsCloses>,
 ): Promise<{ date: string; close: number } | null> {
-  if (!isValidStockHistoryDate(from)) return null; // 舊版留下的 2026-02-31
-  if (market !== "US") return fetchFirstStockClose(symbol, from, today);
-  const until = new Date(
-    Date.parse(`${from}T00:00:00Z`) + US_CLOSE_WINDOW_DAYS * 864e5,
-  );
-  const to = until.toISOString().slice(0, 10);
-  const closes = await fetchUsStockCloseRange(symbol, from, to < today ? to : today);
+  if (!isValidStockHistoryDate(from)) return { date: from, close: 0 }; // 舊版留下的 2026-02-31
+  if (market !== "US") {
+    const found = await fetchFirstTradingDay(symbol, from, today);
+    // 大盤和個股的資料不是同時公布，當天還不能說是停牌。
+    return found && !(found.close > 0) && found.date === today ? null : found;
+  }
+  const daysAfter = (day: string) => (Date.parse(utcToday) - Date.parse(day)) / 864e5;
   // 盤中也查得到當天的價格，但還不是收盤價。
-  return closes.find((c) => c.date >= from && c.date <= today && c.date < utcToday) ?? null;
+  const date = (await usCloses(US_MARKET_SYMBOL, from)).find((c) => c.date >= from && c.date < utcToday)?.date;
+  if (!date) {
+    if (daysAfter(from) > US_CLOSED_DAYS_LIMIT) throw new Error("美股大盤資料不完整");
+    return null;
+  }
+  const close = (await usCloses(symbol, from)).find((c) => c.date === date)?.close ?? 0;
+  // Yahoo 的個股資料偶爾晚一天才補上。
+  return !(close > 0) && daysAfter(date) < 2 ? null : { date, close };
 }
 
 export async function processStockRecurringForUser(
@@ -285,6 +311,7 @@ export async function processStockRecurringForUser(
   const now = Date.now();
   // UTC 換日時紐約已經收盤，早於這一天的美股才有收盤價。
   const utcToday = new Date(now).toISOString().slice(0, 10);
+  const usCloses = createUsCloses(todayS);
   let generated = 0;
   let skipped = 0;
   let postponed = 0;
@@ -327,16 +354,11 @@ export async function processStockRecurringForUser(
       if (actualDate > todayS) break;
       if (symbol && market === "US" && actualDate >= utcToday) break;
 
-      let price = 0;
+      let found = null;
       let failed = !symbol;
       try {
-        const found = symbol
-          ? await resolveStockPrice(symbol, market, actualDate, todayS, utcToday)
-          : null;
-        if (found) {
-          actualDate = found.date;
-          price = found.close;
-        }
+        if (symbol)
+          found = await resolveStockPrice(symbol, market, actualDate, todayS, utcToday, usCloses);
       } catch (e) {
         failed = true;
         console.warn("[stock-recurring] price query failed", {
@@ -346,20 +368,22 @@ export async function processStockRecurringForUser(
         });
       }
 
-      // 當天的收盤價還沒公布，等下次檢查，不算略過。
-      if (!(price > 0) && !failed && actualDate === todayS) break;
-      if (actualDate !== scheduledDate) postponed++;
-      if (!(price > 0)) {
-        skipped++;
-        break;
-      }
+      if (failed) skipped++; // 停在這一期，下次再試
+      if (!found) break; // 還沒開市或收盤價還沒公布時等下次檢查，不算略過
+      actualDate = found.date;
+      const price = found.close;
 
-      const shares = calculateStockSharesForAmount(
-        recurringAmount,
-        price,
-        market,
-      );
-      if (!isValidStockShareQuantity(shares, market)) {
+      const shares = price > 0
+        ? calculateStockSharesForAmount(recurringAmount, price, market)
+        : 0;
+      // 停牌、不足一股，或同一個交易日已經買過（例如六、日的兩期都順延到星期一）都跳過，不補買。
+      if (
+        !isValidStockShareQuantity(shares, market) ||
+        queryOne(
+          "SELECT 1 AS found FROM stock_transactions WHERE recurring_plan_id = ? AND user_id = ? AND date = ?",
+          [r.id, userId, actualDate],
+        )
+      ) {
         db.run(
           "UPDATE stock_recurring SET last_generated = ?, updated_at = ? WHERE id = ?",
           [scheduledDate, now, r.id],
@@ -396,8 +420,10 @@ export async function processStockRecurringForUser(
             scheduledDate,
           ],
         );
-        if (db.getRowsModified() > 0) generated++;
-        else skipped++;
+        if (db.getRowsModified() > 0) {
+          generated++;
+          if (actualDate !== scheduledDate) postponed++;
+        } else skipped++;
       } catch (e) {
         console.warn(
           "[stock-recurring] INSERT failed:",

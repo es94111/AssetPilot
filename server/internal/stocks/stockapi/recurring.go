@@ -8,6 +8,8 @@ import (
 	"context"
 	"errors"
 	"math"
+	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +22,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/quotes"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/upstream"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
@@ -84,7 +87,7 @@ func scheduled(last, frequency, start string) string {
 // 會對外查詢股價，不能在交易裡呼叫。每一期各用一個交易，中途失敗時已經入帳的期數會保留，
 // 下次從停下的那一期繼續。同時執行好幾次，每一期也只會入帳一次。
 func (j *Jobs) Process(ctx context.Context, ownerID, timezone string) (ledger.StockResult, error) {
-	r := run{Jobs: j, ownerID: ownerID, now: j.d.NowMS()}
+	r := run{Jobs: j, ownerID: ownerID, now: j.d.NowMS(), us: map[string]usHistory{}}
 	var err error
 	if r.today, err = usertime.Today(j.d.Now(), cmp.Or(timezone, usertime.Taipei)); err != nil {
 		return r.result, err
@@ -112,6 +115,7 @@ type run struct {
 	ownerID, today string
 	now            int64
 	closed         map[string]bool // 台股休市日
+	us             map[string]usHistory
 	result         ledger.StockResult
 }
 
@@ -129,7 +133,8 @@ type entry struct {
 	planID        string
 	plan          dbq.StockAPIPlanRow
 	day, actual   string  // 排程日與實際的交易日
-	price, shares float64 // 帳戶已經刪除時都是 0，只跳過這一期
+	price, shares float64 // 帳戶已經刪除、停牌或不足一股時股數是 0，只跳過這一期，不補買
+	stopped       bool    // 查不到股價，停在這一期，下次再試
 }
 
 // period 處理計畫的下一期，回傳 true 代表還要繼續看下一期。
@@ -141,8 +146,8 @@ func (r *run) period(ctx context.Context, id string) (more bool, err error) {
 	if err != nil || e == nil {
 		return false, err
 	}
-	if !e.plan.AccountMissing && !(e.price > 0) { // 停在這一期，下次再試
-		r.count(false, e.actual != e.day)
+	if e.stopped {
+		r.count(false, false)
 		return false, nil
 	}
 	generated, changed, err := r.save(ctx, *e)
@@ -156,7 +161,7 @@ func (r *run) period(ctx context.Context, id string) (more bool, err error) {
 }
 
 // prepare 找出下一期並查價，不上鎖。計畫已停用、刪除、還沒到交易日，或當天的收盤價還沒公布時回傳 nil，
-// 這些都不算略過，等下次檢查。查不到股價時 price 是 0。
+// 這些都不算略過，等下次檢查。
 func (r *run) prepare(ctx context.Context, id string) (*entry, error) {
 	plan, err := r.plan(ctx, r.d.Store.Pool, id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -182,6 +187,7 @@ func (r *run) prepare(ctx context.Context, id string) (*entry, error) {
 		return nil, nil
 	}
 	if plan.Symbol == "" { // 股票已經刪除
+		e.stopped = true
 		return &e, nil
 	}
 	if market == stocks.US && e.actual >= r.utcToday() {
@@ -191,15 +197,15 @@ func (r *run) prepare(ctx context.Context, id string) (*entry, error) {
 	if ctx.Err() != nil {
 		return nil, ctx.Err() // 被中斷不等於查不到股價
 	}
-	switch {
-	case err != nil: // 不用目前的價格代替，留到下次再試
+	if err != nil { // 不用目前的價格代替，留到下次再試
 		r.d.Log.Warn("定期定額的股價查詢失敗", "recurringId", id, "date", e.actual, "err", err)
+		e.stopped = true
 		return &e, nil
-	case ok:
-		e.actual, e.price = first.Date, first.Close
-	case e.actual == r.today:
+	}
+	if !ok {
 		return nil, nil
-	default:
+	}
+	if e.actual, e.price = first.Date, first.Close; !(e.price > 0) { // 停牌
 		return &e, nil
 	}
 	amount := plan.Amount
@@ -237,7 +243,12 @@ func (r *run) save(ctx context.Context, e entry) (generated, changed bool, err e
 // write 新增買進並把計畫推進到這一期。只能由 save 在上鎖並確認後呼叫。
 func (r *run) write(ctx context.Context, tx pgx.Tx, e entry, trade string) (generated bool, err error) {
 	q, market := dbq.New(tx), stocks.NormalizeMarket(e.plan.Market)
-	if stocks.ValidShares(e.shares, market) { // 不足一股時不入帳，但這一期算處理過了
+	taken, err := q.StockAPIBoughtOn(ctx, dbq.StockAPIBoughtOnParams{UserID: r.ownerID, PlanID: &e.planID, Date: e.actual})
+	if err != nil {
+		return false, err
+	}
+	// 停牌、不足一股，或同一個交易日已經買過（例如六、日的兩期都順延到星期一）時不入帳，但這一期算處理過了。
+	if stocks.ValidShares(e.shares, market) && !taken {
 		settings, err := stocks.LoadSettings(ctx, tx, r.ownerID)
 		if err != nil {
 			return false, err
@@ -269,36 +280,81 @@ func (e entry) note() string {
 }
 
 func (r *run) count(generated, postponed bool) {
-	if generated {
-		r.result.Generated++
-	} else {
+	switch {
+	case !generated:
 		r.result.Skipped++
-	}
-	if postponed {
+	case postponed:
 		r.result.Postponed++
+		fallthrough
+	default:
+		r.result.Generated++
 	}
 }
 
-// usCloseDays 是美股往後查幾天的收盤價。休市日的推算不含臨時休市，所以多看幾天。
-const usCloseDays = 10
+const (
+	usMarketSymbol = "SPY" // 每個交易日都有成交，用來判斷美股有沒有開市
+	usClosedDays   = 10    // 美股沒有連續休市這麼久，超過就是大盤資料不完整
+)
 
-// closing 對應 resolveStockPrice：from 起第一個交易日的日期與收盤價，還沒有收盤價時 ok 是 false。
-// 不能改用股票目前的價格，那是別天的價格。
+// usHistory 是一次處理共用的美股走勢，補很多期時不必每期重查。
+type usHistory struct {
+	from   string
+	closes []quotes.ClosePoint
+}
+
+func (r *run) usCloses(ctx context.Context, symbol, from string) ([]quotes.ClosePoint, error) {
+	if hit, ok := r.us[symbol]; ok && hit.from <= from {
+		return hit.closes, nil
+	}
+	closes, err := r.quotes.USCloseRange(ctx, symbol, from, r.today)
+	var status upstream.StatusError
+	if errors.As(err, &status) && status == http.StatusNotFound && symbol != usMarketSymbol {
+		// 下市或不存在的代號會回 404。Yahoo 本身有問題時，大盤也查不到，一樣會停下來。
+		closes, err = nil, nil
+	}
+	if err == nil {
+		r.us[symbol] = usHistory{from, closes}
+	}
+	return closes, err
+}
+
+// closing 對應 resolveStockPrice：from 起第一個開市的日子與這檔股票的收盤價。還沒開市、或收盤價還沒公布時 ok 是 false。
+// 大盤有開市、這檔卻沒有成交時 Close 是 0，代表停牌、下市或代號不對，這一期要跳過，不能用別天的價格補買。
 func (r *run) closing(ctx context.Context, symbol, market, from string) (first quotes.ClosePoint, ok bool, err error) {
+	if !usertime.ValidDate(from) {
+		return quotes.ClosePoint{Date: from}, true, nil // 舊版留下的 2026-02-31
+	}
 	if market != stocks.US {
-		return r.quotes.FirstClose(ctx, symbol, from, r.today)
+		first, ok, err = r.quotes.FirstTradingDay(ctx, symbol, from, r.today)
+		// 大盤和個股的資料不是同時公布，當天還不能說是停牌。
+		return first, ok && (first.Close > 0 || first.Date != r.today), err
 	}
-	day, err := time.Parse(time.DateOnly, from)
+	today := r.utcToday()
+	daysAgo := func(n int) string { return time.UnixMilli(r.now).UTC().AddDate(0, 0, -n).Format(time.DateOnly) }
+	trading, err := r.usCloses(ctx, usMarketSymbol, from)
 	if err != nil {
-		return first, false, nil // 舊版留下的 2026-02-31
+		return first, false, err
 	}
-	points, err := r.quotes.USCloseRange(ctx, symbol, from, min(day.AddDate(0, 0, usCloseDays).Format(time.DateOnly), r.today))
-	for _, p := range points {
-		if p.Date >= from && p.Date <= r.today && p.Date < r.utcToday() { // 盤中也查得到當天的價格，但還不是收盤價
-			return p, true, nil
+	// 盤中也查得到當天的價格，但還不是收盤價。
+	i := slices.IndexFunc(trading, func(p quotes.ClosePoint) bool { return p.Date >= from && p.Date < today })
+	if i < 0 {
+		if from < daysAgo(usClosedDays) {
+			err = errors.New("美股大盤資料不完整")
+		}
+		return first, false, err
+	}
+	first.Date = trading[i].Date
+	closes, err := r.usCloses(ctx, symbol, from)
+	if err != nil {
+		return first, false, err
+	}
+	for _, p := range closes {
+		if p.Date == first.Date {
+			first.Close = p.Close
 		}
 	}
-	return first, false, err
+	// Yahoo 的個股資料偶爾晚一天才補上。
+	return first, first.Close > 0 || first.Date <= daysAgo(2), nil
 }
 
 // utcToday 是現在的 UTC 日期。UTC 換日時紐約已經收盤，早於這一天的美股才有收盤價。

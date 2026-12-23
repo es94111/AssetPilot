@@ -74,6 +74,24 @@ func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTa
 	return items, nil
 }
 
+const stockAPIBoughtOn = `-- name: StockAPIBoughtOn :one
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE recurring_plan_id = $1 AND user_id = $2 AND date = $3)
+`
+
+type StockAPIBoughtOnParams struct {
+	PlanID *string
+	UserID string
+	Date   string
+}
+
+// 這個計畫在這個交易日是不是已經買過。
+func (q *Queries) StockAPIBoughtOn(ctx context.Context, arg StockAPIBoughtOnParams) (bool, error) {
+	row := q.db.QueryRow(ctx, stockAPIBoughtOn, arg.PlanID, arg.UserID, arg.Date)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const stockAPIDelete = `-- name: StockAPIDelete :execrows
 DELETE FROM stocks WHERE id = $1 AND user_id = $2
 `
@@ -446,24 +464,6 @@ func (q *Queries) StockAPIPlanActive(ctx context.Context, arg StockAPIPlanActive
 	return is_active, err
 }
 
-const stockAPIPlanTargets = `-- name: StockAPIPlanTargets :one
-SELECT EXISTS (SELECT 1 FROM stocks s WHERE s.id = $1::text AND s.user_id = $2) AS stock,
-  ($3::text = '' OR EXISTS (SELECT 1 FROM accounts a WHERE a.id = $3::text AND a.user_id = $2))::boolean AS account
-`
-
-type StockAPIPlanTargetsParams struct {
-	StockID   string
-	UserID    string
-	AccountID string
-}
-
-type StockAPIPlanTargetsRow struct {
-	Stock   bool
-	Account bool
-}
-
-func (q *Queries) StockAPIPlanTargets(ctx context.Context, arg StockAPIPlanTargetsParams) (StockAPIPlanTargetsRow, error) {
-	row := q.db.QueryRow(ctx, stockAPIPlanTargets, arg.StockID, arg.UserID, arg.AccountID)
 const stockAPIPlanProgress = `-- name: StockAPIPlanProgress :one
 SELECT COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency, COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
   r.last_generated, GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
@@ -562,6 +562,24 @@ func (q *Queries) StockAPIPlanStops(ctx context.Context, userID string) ([]Stock
 	return items, nil
 }
 
+const stockAPIPlanTargets = `-- name: StockAPIPlanTargets :one
+SELECT EXISTS (SELECT 1 FROM stocks s WHERE s.id = $1::text AND s.user_id = $2) AS stock,
+  ($3::text = '' OR EXISTS (SELECT 1 FROM accounts a WHERE a.id = $3::text AND a.user_id = $2))::boolean AS account
+`
+
+type StockAPIPlanTargetsParams struct {
+	StockID   string
+	UserID    string
+	AccountID string
+}
+
+type StockAPIPlanTargetsRow struct {
+	Stock   bool
+	Account bool
+}
+
+func (q *Queries) StockAPIPlanTargets(ctx context.Context, arg StockAPIPlanTargetsParams) (StockAPIPlanTargetsRow, error) {
+	row := q.db.QueryRow(ctx, stockAPIPlanTargets, arg.StockID, arg.UserID, arg.AccountID)
 	var i StockAPIPlanTargetsRow
 	err := row.Scan(&i.Stock, &i.Account)
 	return i, err
@@ -621,6 +639,7 @@ type StockAPISetPlanActiveParams struct {
 func (q *Queries) StockAPISetPlanActive(ctx context.Context, arg StockAPISetPlanActiveParams) error {
 	_, err := q.db.Exec(ctx, stockAPISetPlanActive,
 		arg.IsActive,
+		arg.LastGenerated,
 		arg.UpdatedAt,
 		arg.ID,
 		arg.UserID,
@@ -639,7 +658,6 @@ type StockAPISetTaxesParams struct {
 	Ids    []string
 	Taxes  []float64
 }
-		arg.LastGenerated,
 
 func (q *Queries) StockAPISetTaxes(ctx context.Context, arg StockAPISetTaxesParams) error {
 	_, err := q.db.Exec(ctx, stockAPISetTaxes, arg.UserID, arg.Ids, arg.Taxes)

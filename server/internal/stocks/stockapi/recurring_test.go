@@ -297,8 +297,13 @@ func TestClockChanges(t *testing.T) {
 			t.Errorf("%s %s 處理到 %s，應為 %s", c.now, c.zone, got, c.last)
 		}
 	}
-	const days = 437 // 2026-12-21 到 2028-03-01
-	if got := testdb.One[string](t, s, "SELECT count(*) || ' ' || count(DISTINCT period_start_date) FROM stock_transactions"); got != fmt.Sprintf("%d %d", days, days) {
-		t.Errorf("應有 %d 期各一筆，得到 %s", days, got)
+	days := 0 // 每個平日買一次，週末的期數順延到星期一，和星期一合併
+	for d := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC); d.Before(time.Date(2028, 3, 2, 0, 0, 0, 0, time.UTC)); d = d.AddDate(0, 0, 1) {
+		if d.Weekday() != time.Saturday && d.Weekday() != time.Sunday {
+			days++
+		}
+	}
+	if got := testdb.One[string](t, s, "SELECT count(*) || ' ' || count(DISTINCT date) FROM stock_transactions"); got != fmt.Sprintf("%d %d", days, days) {
+		t.Errorf("應有 %d 個交易日各一筆，得到 %s", days, got)
 	}
 }

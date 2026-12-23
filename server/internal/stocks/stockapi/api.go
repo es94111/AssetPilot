@@ -98,6 +98,10 @@ func (h handlers) saveSettings(r *http.Request, id auth.Identity) (*httpapi.Resp
 }
 
 func (h handlers) plans(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	today, err := usertime.Today(h.d.Now(), id.Timezone)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := h.d.Store.Pool.Query(r.Context(), `SELECT sr.*, s.symbol, s.name AS stock_name, s.market, s.currency
 		FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
 		WHERE sr.user_id = $1 ORDER BY sr.start_date DESC, sr.created_at DESC`, id.OwnerID)
@@ -121,6 +125,9 @@ func (h handlers) plans(r *http.Request, id auth.Identity) (*httpapi.Response, e
 		p.set("isActive", number(p.values["is_active"]) != 0)
 		p.set("lastGenerated", p.values["last_generated"])
 		p.set("stockName", p.values["stock_name"])
+	}
+	if err := addStops(r.Context(), h.d.Store.Pool, id.OwnerID, today, out); err != nil {
+		return nil, err
 	}
 	return httpapi.JSON(http.StatusOK, out)
 }
@@ -179,13 +186,6 @@ func (h handlers) togglePlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 		now, next, progress := h.d.NowMS(), int64(0), p.LastGenerated
 		if active {
 			next = 1
-		}
-		return q.StockAPISetPlanActive(ctx, dbq.StockAPISetPlanActiveParams{ID: planID, UserID: id.OwnerID, IsActive: &next, LastGenerated: progress, UpdatedAt: &now})
-	})
-	if err != nil {
-		return nil, err
-	}
-	return httpapi.JSON(http.StatusOK, struct {
 			today, err := usertime.Today(h.d.Now(), id.Timezone)
 			if err != nil {
 				return err
@@ -196,6 +196,13 @@ func (h handlers) togglePlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 			if skipped != "" {
 				progress = &skipped
 			}
+		}
+		return q.StockAPISetPlanActive(ctx, dbq.StockAPISetPlanActiveParams{ID: planID, UserID: id.OwnerID, IsActive: &next, LastGenerated: progress, UpdatedAt: &now})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.JSON(http.StatusOK, struct {
 		IsActive bool `json:"isActive"`
 	}{active})
 }

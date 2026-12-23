@@ -39,6 +39,7 @@ type Service struct {
 	usQuotes  *upstream.Cache[USQuote]
 	dividends *upstream.Cache[[]Dividend]
 	months    *upstream.Cache[[]Candle]
+	markets   *upstream.Cache[[]string]
 
 	listCalls upstream.Once[[]Listing]
 
@@ -61,6 +62,7 @@ func newService(d *core.Deps) *Service {
 		usQuotes:     upstream.NewCache[USQuote](usQuoteTTL, maxQuotes, d.Now),
 		dividends:    upstream.NewCache[[]Dividend](dividendTTL, maxQuotes, d.Now),
 		months:       upstream.NewCache[[]Candle](historyTTL, maxMonths, d.Now),
+		markets:      upstream.NewCache[[]string](historyTTL, maxMonths, d.Now),
 		historySlots: make(chan struct{}, historyConnections),
 	}
 }

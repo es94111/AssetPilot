@@ -9,11 +9,16 @@ export const second = year + '-11-01';
 
 const twse = { 2882: '61.5', 2330: '600' };
 
-/** 有收盤價的股票每天價格都相同。2883 查不到，會停在那一期。 */
+/** 大盤每天開市，有收盤價的股票每天價格都相同。2883 沒有成交，那一期會跳過。 */
 export function recurringMarket(url, respond) {
   switch (url.origin + url.pathname) {
     case 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule':
       return respond('holidays', [{ Date: '1150101', Name: '中華民國開國紀念日' }]);
+    case 'https://www.twse.com.tw/exchangeReport/FMTQIK': {
+      const month = url.searchParams.get('date') ?? '';
+      return respond('recurring', { stat: 'OK', data: Array.from({ length: 28 }, (_, day) =>
+        [Number(month.slice(0, 4)) - 1911 + '/' + month.slice(4, 6) + '/' + String(day + 1).padStart(2, '0')]) });
+    }
     case 'https://www.twse.com.tw/exchangeReport/STOCK_DAY': {
       const symbol = url.searchParams.get('stockNo');
       const month = url.searchParams.get('date') ?? '';
@@ -26,6 +31,7 @@ export function recurringMarket(url, respond) {
     }
     case 'https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock':
       return respond('recurring', { stat: 'ok', tables: [{ data: [] }] });
+    case 'https://query1.finance.yahoo.com/v8/finance/chart/SPY':
     case 'https://query1.finance.yahoo.com/v8/finance/chart/BRK-B':
       return respond('recurring', { chart: { result: [{ meta: { gmtoffset: 0 }, timestamp: [Number(url.searchParams.get('period1'))], indicators: { quote: [{ close: [480.25] }] } }] } });
   }
@@ -57,9 +63,9 @@ export function withRecurringTrades(request) {
     add('planSmall', 'stock', 50, '-10-29'),
     add('planNone', 'dcaNone', 3000, '-10-28'),
     step('unknown-account', 'POST', plans, { ...plan('dcaTw', 3000), accountId: 'missing' }, { '/error': '帳戶不存在或無權限' }, { expectStatus: 400 }),
-    // 台股整股與美股零股各入帳一筆。買不起一股的略過，查不到股價的停在原地。
+    // 台股整股與美股零股各入帳一筆。買不起一股與沒有成交的都跳過。
     run('first', 2, 2),
-    run('retry', 0, 1),
+    run('retry', 0, 0),
     step('plans', 'GET', plans),
     // 同一天入帳的兩筆沒有固定的先後，所以分開查詢。
     step('trade-tw', 'GET', trades + '?stockId={{dcaTw}}', undefined, { '/0/shares': 48, '/0/price': 61.5 }, { save: { buyTw: '/0/id' } }),
@@ -67,9 +73,9 @@ export function withRecurringTrades(request) {
     step('holdings', 'GET', stocks),
     // 今年已經買過，改了起始日也不會再買，新的日子從明年開始。
     step('move', 'PUT', plans + '/{{planTw}}', plan('dcaTw', 3000, second), { '/ok': true }),
-    run('moved', 0, 1),
+    run('moved', 0, 0),
     step('restore', 'PUT', plans + '/{{planTw}}', plan('dcaTw', 3000), { '/ok': true }),
-    run('restored', 0, 1),
+    run('restored', 0, 0),
     step('pause', 'PATCH', plans + '/{{planNone}}/toggle', undefined, { '/isActive': false }),
     run('paused', 0, 0),
     // 改變類型時只重算自動計算的稅，手動填的 7 元不變。

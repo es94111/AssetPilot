@@ -56,7 +56,11 @@ func flat(price string) roundTrip {
 		if r.URL.String() == holidayURL {
 			return reply(200, "[]"), nil
 		}
-		if m := twseQuery.FindStringSubmatch(r.URL.String()); m != nil {
+		m := twseQuery.FindStringSubmatch(r.URL.String())
+		if m == nil {
+			m = marketQuery.FindStringSubmatch(r.URL.String())
+		}
+		if m != nil {
 			return reply(200, `{"stat":"OK","data":`+monthRows(m[1], func(string) string { return price })+`}`), nil
 		}
 		return reply(404, ""), nil
@@ -142,9 +146,10 @@ func gated(t *testing.T, s *store.Store, table string, n int, run func(i int)) {
 }
 
 var (
-	twseQuery  = regexp.MustCompile(`STOCK_DAY\?response=json&date=(\d{6})01&stockNo=(\w+)`)
-	tpexQuery  = regexp.MustCompile(`tradingStock\?code=(\w+)&date=(\d{4})%2F(\d\d)%2F01`)
-	yahooQuery = regexp.MustCompile(`chart/([\w.-]+)\?period1=(\d+)&period2=(\d+)`)
+	marketQuery = regexp.MustCompile(`FMTQIK\?response=json&date=(\d{6})01`)
+	twseQuery   = regexp.MustCompile(`STOCK_DAY\?response=json&date=(\d{6})01&stockNo=(\w+)`)
+	tpexQuery   = regexp.MustCompile(`tradingStock\?code=(\w+)&date=(\d{4})%2F(\d\d)%2F01`)
+	yahooQuery  = regexp.MustCompile(`chart/([\w.-]+)\?period1=(\d+)&period2=(\d+)`)
 )
 
 // scattered 依代號與日期決定股價，其中一部分連線失敗、查不到或沒有開市。Go 與 Node 問同一個問題會得到同一個答案。
@@ -162,6 +167,14 @@ func scattered(address string) (status int, body string) {
 	}
 	if address == holidayURL {
 		return 200, `[{"Date":"1151225","Name":"行憲紀念日"},{"Date":"1151102","Name":"補假"},{"Date":"1151231","Name":"最後交易日"}]`
+	}
+	if m := marketQuery.FindStringSubmatch(address); m != nil {
+		if pick(12, m...) == 0 {
+			return 500, ""
+		}
+		return 200, `{"stat":"OK","data":` + monthRows(m[1], func(day string) string { // 十天有一天臨時休市
+			return strings.Repeat("1", int(min(1, pick(10, "大盤", day))))
+		}) + `}`
 	}
 	if m := twseQuery.FindStringSubmatch(address); m != nil {
 		switch pick(20, m...) { // 失敗的要等三次重試，不能太多
@@ -182,11 +195,17 @@ func scattered(address string) (status int, body string) {
 		return 200, `{"stat":"ok","tables":[{"data":` + rows + `}]}`
 	}
 	if m := yahooQuery.FindStringSubmatch(address); m != nil {
-		switch pick(6, m...) {
+		n := pick(6, m[1])
+		if m[1] == "SPY" {
+			n = 5 // 大盤查得到，只有部分日子休市
+		}
+		switch n {
 		case 0:
 			return 503, ""
 		case 1:
 			return 200, `{"chart":{"result":[]}}`
+		case 2:
+			return 404, ""
 		}
 		from, _ := strconv.ParseInt(m[2], 10, 64)
 		to, _ := strconv.ParseInt(m[3], 10, 64)

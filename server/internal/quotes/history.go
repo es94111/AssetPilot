@@ -89,40 +89,76 @@ func monthRange(from, to string) []string {
 	return months
 }
 
-// firstCloseMonths 是 FirstClose 最多往後查幾個月。長期停牌時不必一直往後查。
-const firstCloseMonths = 3
-
-// FirstClose 對應 fetchFirstStockClose：台股從 from 到 to（YYYY-MM-DD，包含頭尾）第一個有成交的日子與收盤價。
-// 颱風休市與停牌的日子會自動跳過，沒有成交時 ok 是 false。任何一個月查詢失敗都回傳錯誤，不能把連不上當成沒開市。
-func (s *Service) FirstClose(ctx context.Context, symbol, from, to string) (first ClosePoint, ok bool, err error) {
-	months := monthRange(from, to)
-	for _, month := range months[:min(len(months), firstCloseMonths)] {
+// FirstTradingDay 對應 fetchFirstTradingDay：台股從 from 到 to（YYYY-MM-DD，包含頭尾）第一個開市的日子與這檔股票的收盤價。
+// 還沒有開市時 ok 是 false。大盤有開市、這檔卻沒有成交（停牌、下市、還沒上市）時 Close 是 0。
+// 查詢失敗會回傳錯誤，不能把連不上當成沒開市或停牌。
+func (s *Service) FirstTradingDay(ctx context.Context, symbol, from, to string) (first ClosePoint, ok bool, err error) {
+	for _, month := range monthRange(from, to) {
+		days, err := s.openDays(ctx, month)
+		if err != nil {
+			return ClosePoint{}, false, err
+		}
+		i := slices.IndexFunc(days, func(day string) bool { return day >= from && day <= to })
+		if i < 0 {
+			continue
+		}
 		candles, err := s.month(ctx, symbol, month)
 		if err != nil {
 			return ClosePoint{}, false, err
 		}
+		first.Date = days[i]
 		for _, c := range candles {
-			if c.Date >= from && c.Date <= to && (!ok || c.Date < first.Date) {
-				first, ok = ClosePoint{c.Date, c.Close}, true
+			if c.Date == first.Date {
+				first.Close = c.Close
 			}
 		}
-		if ok {
-			break
-		}
+		return first, true, nil
 	}
-	return first, ok, nil
+	return ClosePoint{}, false, nil
 }
 
-// month 對應 fetchMonth 的快取。過去的月份不會再變，可以留比較久。
+// openDays 對應 fetchOpenDays：台股大盤某個月有開市的日子。颱風休市的日子不在裡面，個股停牌不影響。
+func (s *Service) openDays(ctx context.Context, month string) ([]string, error) {
+	return s.markets.Load(ctx, month, func(ctx context.Context) ([]string, time.Time, error) {
+		var days []string
+		_, err := s.historyJSON(ctx, twseHeaders, "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date="+strings.ReplaceAll(month, "-", "")+"01",
+			func(payload any) error {
+				stat, _ := at(payload, "stat").(string)
+				if noData.MatchString(stat) {
+					return nil
+				}
+				if stat == "OK" {
+					for _, row := range list(at(payload, "data")) {
+						if day := rocDate(at(row, 0)); day != "" {
+							days = append(days, day)
+						}
+					}
+				}
+				if len(days) == 0 { // 格式改變時不能當成整個月沒有開市
+					return fmt.Errorf("Unexpected TWSE market response: %s", statText(at(payload, "stat"))) //nolint:staticcheck // 文字和 Node 相同
+				}
+				return nil
+			})
+		slices.Sort(days)
+		return days, s.monthExpiry(month), err
+	})
+}
+
+// month 對應 fetchMonth 的快取。
 func (s *Service) month(ctx context.Context, symbol, month string) ([]Candle, error) {
 	return s.months.Load(ctx, textx.Upper(symbol)+":"+month, func(ctx context.Context) ([]Candle, time.Time, error) {
 		candles, err := s.fetchMonth(ctx, symbol, month)
-		now, ttl := s.d.Now(), historyTTL
-		if month == now.UTC().Format("2006-01") {
-			ttl = currentMonthTTL
-		}
-		return candles, now.Add(ttl), err
+		return candles, s.monthExpiry(month), err
 	})
+}
+
+// monthExpiry 是某個月的資料可以留到什麼時候。過去的月份不會再變，可以留比較久。
+func (s *Service) monthExpiry(month string) time.Time {
+	now, ttl := s.d.Now(), historyTTL
+	if month == now.UTC().Format("2006-01") {
+		ttl = currentMonthTTL
+	}
+	return now.Add(ttl)
 }
 
 // fetchMonth 先查證交所，沒有資料再查櫃買。

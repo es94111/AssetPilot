@@ -827,7 +827,7 @@ components:
     StockRecurringSummary:
       type: object
       required: [id, stockId, accountId, market, currency, stockName, amount, frequency, startDate,
-                 isActive, lastGenerated]
+                 isActive, lastGenerated, lastBoughtDate, stopReason, stopSince]
       properties:
         id: { type: string }
         stockId: { type: string }
@@ -839,7 +839,15 @@ components:
         frequency: { type: string }
         startDate: { type: [string, "null"] }
         isActive: { type: boolean }
-        lastGenerated: { type: [string, "null"] }
+        lastGenerated: { type: [string, "null"], description: 已經處理到哪一期，包含跳過的期數 }
+        lastBoughtDate: { type: [string, "null"], description: 上次買進的成交日 }
+        stopReason:
+          type: [string, "null"]
+          enum: [account, waiting, amount, skipped, noPrice, null]
+          description: |
+            啟用中卻沒有買進的原因。account 扣款帳戶已刪除；waiting 還沒取得股價，會自動再試；
+            amount 金額不足一股；skipped 當天沒有成交或計畫暫停過，不補買；noPrice 同 skipped 且超過 30 天。
+        stopSince: { type: [string, "null"], description: 從哪一期開始沒有買進 }
     StockImportResult:
       type: object
       required: [imported, skipped, errors, warnings]

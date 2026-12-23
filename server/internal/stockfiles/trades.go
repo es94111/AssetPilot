@@ -125,8 +125,7 @@ func tradeOrder(rows []any) []int {
 		if k.date == "" {
 			k.date = text(raw)
 		}
-		kind := cell(row, "type", "類型")
-		k.sell = kind != "買進" && kind != "buy"
+		k.sell = tradeType(cell(row, "type", "類型")) != "buy"
 		created, ok := safeInteger(cell(row, tradeTimeKeys...))
 		if k.untimed = !ok || cell(row, tradeTimeKeys...) == ""; !k.untimed {
 			k.created = created
@@ -184,10 +183,7 @@ func (t *tradeImport) add(idx int, row any) error {
 		t.reject(idx, s.incomplete())
 		return nil
 	}
-	v := tradeRow{kind: "sell", date: date(rawDate), shares: number(rawShares), price: number(rawPrice)}
-	if kind == "買進" || kind == "buy" {
-		v.kind = "buy"
-	}
+	v := tradeRow{kind: tradeType(kind), date: date(rawDate), shares: number(rawShares), price: number(rawPrice)}
 	if v.date == "" {
 		t.reject(idx, "日期格式必須為 YYYY-MM-DD")
 		return nil
@@ -217,6 +213,10 @@ func (t *tradeImport) add(idx int, row any) error {
 	v.realized, _ = amount("realizedPl", "realized_pl", "已實現損益")
 	if !finite(v.fee, v.tax, v.realized) || v.fee < 0 || v.tax < 0 {
 		t.reject(idx, "手續費、交易稅與已實現損益必須為有限數值，手續費與交易稅不可為負")
+		return nil
+	}
+	if v.kind == "" {
+		t.reject(idx, "未知類型「"+jsin.Text(kind)+"」，請填「買進」或「賣出」")
 		return nil
 	}
 	note := cell(row, "note", "備註")

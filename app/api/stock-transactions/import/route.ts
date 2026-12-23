@@ -19,6 +19,7 @@ import {
   isProtectedSyntheticTransaction,
   makeStockTxHash,
 } from "../../../../lib/stockHelpers";
+import { parseImportedTradeType } from "../../../../lib/stockTradeImport";
 import { inferStockType } from "../../../../lib/twseFetchNext";
 import {
   allowsFractionalShares,
@@ -155,8 +156,7 @@ async function handlePOST(request) {
         };
         const dateOrder = dateKey(a.row).localeCompare(dateKey(b.row));
         if (dateOrder !== 0) return dateOrder;
-        const typeKey = (row) => cell(row, "type", "類型");
-        const isBuy = (row) => ["買進", "buy"].includes(typeKey(row));
+        const isBuy = (row) => parseImportedTradeType(cell(row, "type", "類型")) === "buy";
         const typeOrder = Number(!isBuy(a.row)) - Number(!isBuy(b.row));
         if (typeOrder !== 0) return typeOrder;
         const createdAtKey = (row) => {
@@ -275,7 +275,12 @@ async function handlePOST(request) {
         return;
       }
 
-      const txType = type === "買進" || type === "buy" ? "buy" : "sell";
+      const txType = parseImportedTradeType(type);
+      if (!txType) {
+        errors.push({ row: idx + 2, reason: `未知類型「${type}」，請填「買進」或「賣出」` });
+        skipped++;
+        return;
+      }
       if (txType === "buy" && isProtectedSyntheticTransaction(note)) {
         errors.push({
           row: idx + 2,

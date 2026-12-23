@@ -15,9 +15,8 @@
 package mcpauth
 
 import (
-	"context"
-	"errors"
-	"net/http"
+	"sync"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/core"
 )
@@ -52,31 +51,14 @@ type URLs struct {
 }
 
 // Service 整個程式共用一份，請用 From 取得。
-type Service struct{ d *core.Deps }
+type Service struct {
+	d   *core.Deps
+	out *outbound
+
+	mu       sync.Mutex
+	prunedAt time.Time // 上次清理過期資料的時間
+}
 
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
 
-func New(d *core.Deps) *Service { return &Service{d: d} }
-
-var errPending = errors.New("尚未完成")
-
-// VerifyToken 對應 verifyMcpToken，並更新最後使用時間。
-// 憑證不存在、已撤銷、已到期或帳號停用時回傳 nil, nil；error 只代表資料庫出錯。
-func (s *Service) VerifyToken(ctx context.Context, plaintext string) (*Credential, error) {
-	return nil, errPending
-}
-
-// VerifyOAuthAccessToken 對應 verifyMcpOAuthAccessToken，回傳方式與 VerifyToken 相同。
-// resource 是 URLs 的 Resource，發給其他網址的權杖不能用。
-func (s *Service) VerifyOAuthAccessToken(ctx context.Context, token, resource string) (*Credential, error) {
-	return nil, errPending
-}
-
-// URLs 對應 getMcpOAuthUrls({ headers, requestOrigin })。
-// 正式環境沒有設定 https 的 APP_URL 時回傳錯誤。
-func (s *Service) URLs(r *http.Request) (URLs, error) { return URLs{}, errPending }
-
-// OriginAllowed 對應 app/api/mcp/route.ts 的 invalidOrigin 檢查，已包含 isMcpHttpOriginAllowed：
-// 沒有 Origin 標頭的原生用戶端放行，瀏覽器只接受同源或 ALLOWED_ORIGINS 列出的來源。
-// 沒有設定 APP_URL 時改用伺服器自己的位址比對。
-func (s *Service) OriginAllowed(r *http.Request) bool { return false }
+func New(d *core.Deps) *Service { return &Service{d: d, out: newOutbound(d.Env, d.Now)} }

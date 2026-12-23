@@ -1,0 +1,26 @@
+{
+  "mcp-checks": {
+    "count": 5000,
+    "sha256": "6af6452afc297c0359be1d5ad96b37f6321ffb77e8ee4a48d35d5cf077be3184"
+  },
+  "mcp-client-assertion": {
+    "count": 2500,
+    "sha256": "b4cfe2a88097e81eb8bc9ab41f29d0c682203f6bb0e18ba2c78995a4af8f2308"
+  },
+  "mcp-client-credentials": {
+    "count": 4000,
+    "sha256": "71deb7b2515c53f56b232bbf1d4d89f43dbcd16ed5c346edee6df5047ab68e46"
+  },
+  "mcp-client-metadata": {
+    "count": 8006,
+    "sha256": "6ac76dc2e4e5a35efca4ab7ea5546608b7528f2530949d002ad13c1c1da7d59a"
+  },
+  "mcp-origin": {
+    "count": 6048,
+    "sha256": "6186d2c424e91c2d4f987d1067a31739756a1f3efaab9a30e460d68ffc441f2e"
+  },
+  "mcp-redirect-uri": {
+    "count": 14111,
+    "sha256": "817b1ae9130ef50262818e8a88ea543e28dcae33c83b13ef2a07a614cab6ecde"
+  }
+}

@@ -148,7 +148,7 @@ func TestAccounts(t *testing.T) {
 			('bank', 'u1', '銀行', 'bank', '銀行', -1000.5, NULL, NULL, 0, '', NULL, NULL, '2026-08-14T01:02:03.000Z', 0, 1), ('x', 'u2', '別人的', '', '', 1, 'TWD', '', 0, '', 0, '', '', 0, 0)`)
 	const path = "/api/accounts/export"
 	s.want("CSV", s.csv(path, "accounts"), `帳戶名稱,類別,帳戶類型,初始餘額,幣別,圖示,排除總資產,連結銀行帳戶,海外手續費率,備註,建立時間,更新時間
-銀行,bank,銀行,'-1000.5,TWD,fa-wallet,否,,,,2026-08-14T01:02:03.000Z,
+銀行,bank,銀行,-1000.5,TWD,fa-wallet,否,,,,2026-08-14T01:02:03.000Z,
 信用卡,credit_card,信用卡,0,TWD,fa-card,是,銀行,1.5,'@備註,2026-08-14,1786797296000`)
 	s.want("Excel", s.excel(path+"?format=xlsx", "accounts"), `帳戶名稱|類別|帳戶類型|初始餘額|幣別|圖示|排除總資產|連結銀行帳戶|海外手續費率|備註|建立時間|更新時間
 銀行|bank|銀行|#-1,000.50|TWD|fa-wallet|否

@@ -120,7 +120,8 @@ function parseCsvLine(line: string) {
   }
 
   cells.push(current);
-  return cells.map((cell) => cell.trim());
+  // 匯出時加在 = + - @ 前面的單引號要拿掉，匯出的檔案才能原樣匯入。
+  return cells.map((cell) => cell.trim().replace(/^'(?=[=+\-@])/, ''));
 }
 
 function parseCsv(text: string) {

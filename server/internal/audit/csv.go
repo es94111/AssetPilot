@@ -35,11 +35,13 @@ func BuildCSV(headers []string, rows [][]any) string {
 	return b.String()
 }
 
+// plainNumber 是一般的數字。負數不是公式，加上單引號會讓試算表當成文字，不能加總，也匯不回來。
+var plainNumber = regexp.MustCompile(`^-?\d+(?:\.\d+)?(?:e[+-]\d+)?$`)
+
 // csvCell 在 = + - @ 開頭的內容前加上單引號，試算表才不會當成公式執行。
-// 負數也會加上，這是 Node 現在的行為。
 func csvCell(v any) string {
 	s := jsText(v)
-	if s != "" && strings.IndexByte("=+-@", s[0]) >= 0 {
+	if s != "" && strings.IndexByte("=+-@", s[0]) >= 0 && !plainNumber.MatchString(s) {
 		s = "'" + s
 	}
 	if strings.ContainsAny(s, "\",\n\r") {

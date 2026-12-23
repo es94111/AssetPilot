@@ -102,8 +102,11 @@ export function auditSensitiveAction(
   });
 }
 
+// 負數不是公式，加上單引號會讓試算表當成文字，不能加總，也匯不回來。
+const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?(?:e[+-]\d+)?$/;
+
 function formulaInjectionEscape(value: string): string {
-  if (typeof value !== 'string') return value;
+  if (typeof value !== 'string' || PLAIN_NUMBER.test(value)) return value;
   if (/^[=+\-@]/.test(value)) return "'" + value;
   return value;
 }

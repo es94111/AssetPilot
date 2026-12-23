@@ -7,6 +7,7 @@ import {
   normalizeAccountIcon,
   categoryFromAccountType,
   accountTypeFromCategory,
+  normalizeStatementClosingDay,
 } from "../../../../lib/accountHelpers";
 import { uid, todayStr } from "../../../../lib/userDefaults";
 import { auditActor, writeOperationAudit } from "../../../../lib/auditHelpers";
@@ -52,6 +53,8 @@ interface ParsedAccountImportRow {
   linkedBankName: string;
   overseasFeeRate: number | null;
   note: string;
+  active: 0 | 1;
+  closingDay: number | null;
 }
 
 function asRows<T>(rows: Array<Record<string, string | number | null>>): T[] {
@@ -203,6 +206,13 @@ async function handlePOST(request: NextRequest) {
         skipped++;
         return;
       }
+      const closingRaw = cell(row, "statementClosingDay", "statement_closing_day", "結帳日");
+      const closingDay = normalizeStatementClosingDay(closingRaw);
+      if (closingRaw !== "" && closingDay === null) {
+        errors.push({ row: idx + 2, reason: "結帳日須為 1~31" });
+        skipped++;
+        return;
+      }
       namesInFile.add(name);
       parsed.push({
         idx,
@@ -224,6 +234,8 @@ async function handlePOST(request: NextRequest) {
         ).trim(),
         overseasFeeRate,
         note: String(cell(row, "note", "備註") || ""),
+        active: parseBool(cell(row, "inactive", "停用")) ? 0 : 1, // 舊檔案沒有這一欄，當成啟用
+        closingDay,
       });
     });
 
@@ -239,7 +251,7 @@ async function handlePOST(request: NextRequest) {
       const linked = a.linkedBankName && a.linkedBankName !== a.name ? byName.get(a.linkedBankName) : null;
       const nowMs = Date.now();
       db.run(
-        "INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at, is_active, statement_closing_day) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [
           ids[i],
           auth.userId,
@@ -255,6 +267,8 @@ async function handlePOST(request: NextRequest) {
           a.note,
           todayStr(),
           nowMs,
+          a.active,
+          a.closingDay,
         ],
       );
       imported++;

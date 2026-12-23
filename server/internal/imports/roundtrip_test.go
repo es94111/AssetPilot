@@ -48,3 +48,25 @@ func TestLinkedBankSurvives(t *testing.T) {
 	v.same("帳戶", `SELECT string_agg(concat_ws('|', a.name, a.category, trim_scale(a.initial_balance), trim_scale(a.overseas_fee_rate), '連結', b.name), ', ' ORDER BY a.name)
 		FROM accounts a LEFT JOIN accounts b ON b.id = a.linked_bank_id WHERE a.user_id = $1`)
 }
+
+// 停用的帳戶仍然停用，結帳日不變。
+func TestAccountStateSurvives(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO accounts (id, user_id, name, category, account_type, currency, is_active, statement_closing_day, created_at) VALUES
+		('c', 'from', '舊卡', 'credit_card', '信用卡', 'TWD', 0, 15, '2026-01-01')`)
+	v.move("from", "to", "accounts")
+	v.same("啟用與結帳日", "SELECT string_agg(concat_ws('|', name, is_active, statement_closing_day), ', ') FROM accounts WHERE user_id = $1")
+}
+
+// 舊檔案沒有「停用」與「結帳日」，照樣匯入。看不懂的結帳日算錯誤。
+func TestAccountColumnsAreOptional(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	got := send(t, newDeps(s), "accounts", "u", `{"rows":[{"帳戶名稱":"舊檔案"},{"帳戶名稱":"卡","停用":"是","結帳日":"31"},{"帳戶名稱":"壞","結帳日":"32"},{"name":"英文","inactive":"否","statementClosingDay":5}]}`)
+	if want := `[{"reason":"結帳日須為 1~31","row":4}]`; text(got.Body["errors"]) != want {
+		t.Errorf("錯誤是 %s，應為 %s", text(got.Body["errors"]), want)
+	}
+	if rows := testdb.One[string](t, s, "SELECT string_agg(concat_ws(' ', name, is_active, statement_closing_day), ', ' ORDER BY name COLLATE \"C\") FROM accounts"); rows != "卡 0 31, 舊檔案 1, 英文 1 5" {
+		t.Errorf("帳戶是 %s", rows)
+	}
+}

@@ -63,7 +63,7 @@ const CSV_MODULES = [
     labelKey: 'features.dataTransfer.modules.accounts',
     exportUrl: '/api/accounts/export',
     importUrl: '/api/accounts/import',
-    columns: ['name', 'category', 'accountType', 'initialBalance', 'currency', 'icon', 'excludeFromTotal', 'linkedBankName', 'overseasFeeRate', 'note'],
+    columns: ['name', 'category', 'accountType', 'initialBalance', 'currency', 'icon', 'excludeFromTotal', 'linkedBankName', 'overseasFeeRate', 'note', 'inactive', 'statementClosingDay'],
   },
   {
     key: 'transactions',

@@ -24,7 +24,8 @@ SELECT unnest(@ids::text[]), @user_id::text, unnest(@names::text[]), unnest(@cat
        unnest(@account_types::text[]), unnest(@initial_balances::text[])::numeric, unnest(@currencies::text[]),
        unnest(@icons::text[]), unnest(@excluded::bigint[]), unnest(@linked_bank_ids::text[]),
        NULLIF(unnest(@overseas_fee_rates::text[]), '')::numeric, unnest(@notes::text[]),
-       @created_at::text, @updated_at::bigint, 'checking', 0, '#6366f1', 0, 1, NULL;
+       @created_at::text, @updated_at::bigint, 'checking', 0, '#6366f1', 0,
+       unnest(@active::bigint[]), NULLIF(unnest(@closing_days::text[]), '')::bigint;
 
 -- name: ImportsAutoCreateAccounts :exec
 -- 匯入交易時自動建立的帳戶。Node 只填名稱、餘額、圖示與幣別，其餘照資料表預設值，

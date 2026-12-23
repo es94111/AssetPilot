@@ -116,7 +116,8 @@ SELECT unnest($1::text[]), $2::text, unnest($3::text[]), unnest($4::text[]),
        unnest($5::text[]), unnest($6::text[])::numeric, unnest($7::text[]),
        unnest($8::text[]), unnest($9::bigint[]), unnest($10::text[]),
        NULLIF(unnest($11::text[]), '')::numeric, unnest($12::text[]),
-       $13::text, $14::bigint, 'checking', 0, '#6366f1', 0, 1, NULL
+       $13::text, $14::bigint, 'checking', 0, '#6366f1', 0,
+       unnest($15::bigint[]), NULLIF(unnest($16::text[]), '')::bigint
 `
 
 type ImportsInsertAccountsParams struct {
@@ -134,6 +135,8 @@ type ImportsInsertAccountsParams struct {
 	Notes            []string
 	CreatedAt        string
 	UpdatedAt        int64
+	Active           []int64
+	ClosingDays      []string
 }
 
 // 各陣列長度相同，依陣列順序寫入。金額用文字傳入，和 Node 一樣由 PostgreSQL 轉成 NUMERIC；空字串是 NULL。
@@ -153,6 +156,8 @@ func (q *Queries) ImportsInsertAccounts(ctx context.Context, arg ImportsInsertAc
 		arg.Notes,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.Active,
+		arg.ClosingDays,
 	)
 	return err
 }

@@ -9,6 +9,7 @@ import {
   resolveExportFormat,
   type XlsxColumn,
 } from '../../../../lib/xlsxExport';
+import { normalizeStatementClosingDay } from '../../../../lib/accountHelpers';
 
 export const runtime = 'nodejs';
 
@@ -26,6 +27,8 @@ interface AccountExportRow {
   note: string | null;
   created_at: string | number | null;
   updated_at: string | number | null;
+  is_active: number | string | null;
+  statement_closing_day: number | string | null;
 }
 
 type CsvCell = string | number;
@@ -39,6 +42,7 @@ function accountExportCells(r: AccountExportRow): CsvCell[] {
     r.name || '', r.category || '', r.account_type || '', r.initial_balance || 0,
     r.currency || 'TWD', r.icon || 'fa-wallet', Number(r.exclude_from_total) ? '是' : '否',
     r.linked_bank_name || '', r.overseas_fee_rate ?? '', r.note || '', r.created_at || '', r.updated_at || '',
+    r.is_active != null && Number(r.is_active) === 0 ? '是' : '否', normalizeStatementClosingDay(r.statement_closing_day) ?? '',
   ];
 }
 
@@ -52,7 +56,7 @@ export async function GET(request: NextRequest) {
   try {
     const baseSql = `SELECT a.name, a.category, a.account_type, a.initial_balance, a.currency, a.icon,
       a.exclude_from_total, a.linked_bank_id, linked.name AS linked_bank_name,
-      a.overseas_fee_rate, a.note, a.created_at, a.updated_at,
+      a.overseas_fee_rate, a.note, a.created_at, a.updated_at, a.is_active, a.statement_closing_day,
       COALESCE(a.sort_order, 0) AS export_cursor_sort_order,
       COALESCE(a.created_at, '') AS export_cursor_created_at, a.id AS export_cursor_id
       FROM accounts a
@@ -61,7 +65,8 @@ export async function GET(request: NextRequest) {
     const sql = `${baseSql} ORDER BY a.sort_order ASC, a.created_at ASC, a.name ASC`;
     const params = [auth.userId];
 
-    const headers = ['帳戶名稱', '類別', '帳戶類型', '初始餘額', '幣別', '圖示', '排除總資產', '連結銀行帳戶', '海外手續費率', '備註', '建立時間', '更新時間'];
+    // 新欄位只能加在最後面，舊版讀到會忽略。
+    const headers = ['帳戶名稱', '類別', '帳戶類型', '初始餘額', '幣別', '圖示', '排除總資產', '連結銀行帳戶', '海外手續費率', '備註', '建立時間', '更新時間', '停用', '結帳日'];
     const userRow = queryOne('SELECT is_admin FROM users WHERE id = ?', [auth.actorUserId]);
     const ipAddress = getRequestIpFromHeaders(request.headers);
     const userAgent = request.headers.get('user-agent') || '';
@@ -81,6 +86,8 @@ export async function GET(request: NextRequest) {
         { header: '備註', type: 'text' },
         { header: '建立時間', type: 'date' },
         { header: '更新時間', type: 'datetime' },
+        { header: '停用', type: 'text' },
+        { header: '結帳日', type: 'number', format: '0' },
       ];
       return createXlsxExportResponse({
         columns,

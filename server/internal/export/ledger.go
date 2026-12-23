@@ -124,6 +124,7 @@ type accountRow struct {
 	FeeRate              *float64
 	Note, CreatedAt      *string
 	UpdatedAt            *int64
+	Active, ClosingDay   *int64
 	Sort                 int64
 	CursorCreated, ID    string
 }
@@ -131,7 +132,7 @@ type accountRow struct {
 func (h handlers) accounts(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	q := query[accountRow]{
 		base: `SELECT a.name, a.category, a.account_type, a.initial_balance, a.currency, a.icon, a.exclude_from_total,
-			linked.name, a.overseas_fee_rate, a.note, a.created_at, a.updated_at,
+			linked.name, a.overseas_fee_rate, a.note, a.created_at, a.updated_at, a.is_active, a.statement_closing_day,
 			COALESCE(a.sort_order, 0), COALESCE(a.created_at, ''), a.id
 			FROM accounts a LEFT JOIN accounts linked ON linked.id = a.linked_bank_id AND linked.user_id = a.user_id
 			WHERE a.user_id = $1`,
@@ -143,9 +144,16 @@ func (h handlers) accounts(r *http.Request, id auth.Identity) (*httpapi.Response
 			if a.FeeRate != nil {
 				rate = *a.FeeRate
 			}
+			inactive, day := "否", any("")
+			if a.Active != nil && *a.Active == 0 {
+				inactive = "是"
+			}
+			if d := a.ClosingDay; d != nil && *d >= 1 && *d <= 31 { // 其他數字匯不回來，畫面也當成沒有填
+				day = *d
+			}
 			return []any{
 				text(a.Name), text(a.Category), text(a.Kind), or(a.Initial, 0), or(a.Currency, "TWD"), or(a.Icon, "fa-wallet"),
-				yesNo(a.Excluded), text(a.Bank), rate, text(a.Note), text(a.CreatedAt), or(a.UpdatedAt, ""),
+				yesNo(a.Excluded), text(a.Bank), rate, text(a.Note), text(a.CreatedAt), or(a.UpdatedAt, ""), inactive, day,
 			}
 		},
 	}
@@ -155,6 +163,8 @@ func (h handlers) accounts(r *http.Request, id auth.Identity) (*httpapi.Response
 			{Header: "帳戶名稱"}, {Header: "類別"}, {Header: "帳戶類型"}, {Header: "初始餘額", Kind: Number}, {Header: "幣別"}, {Header: "圖示"},
 			{Header: "排除總資產"}, {Header: "連結銀行帳戶"}, {Header: "海外手續費率", Kind: Number, Format: "0.0000"}, {Header: "備註"},
 			{Header: "建立時間", Kind: Date}, {Header: "更新時間", Kind: DateTime},
+			// 新欄位只能加在最後面，舊版讀到會忽略。
+			{Header: "停用"}, {Header: "結帳日", Kind: Number, Format: "0"},
 		},
 	})
 }

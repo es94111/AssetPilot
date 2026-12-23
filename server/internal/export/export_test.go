@@ -143,16 +143,16 @@ func TestTransactions(t *testing.T) {
 
 func TestAccounts(t *testing.T) {
 	s := newSite(t)
-	testdb.Exec(t, s.db, `INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at, sort_order)
-		VALUES ('card', 'u1', '信用卡', 'credit_card', '信用卡', 0, 'TWD', 'fa-card', 1, 'bank', 1.5, '@備註', '2026-08-14', 1786797296000, 2),
-			('bank', 'u1', '銀行', 'bank', '銀行', -1000.5, NULL, NULL, 0, '', NULL, NULL, '2026-08-14T01:02:03.000Z', 0, 1), ('x', 'u2', '別人的', '', '', 1, 'TWD', '', 0, '', 0, '', '', 0, 0)`)
+	testdb.Exec(t, s.db, `INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at, sort_order, is_active, statement_closing_day)
+		VALUES ('card', 'u1', '信用卡', 'credit_card', '信用卡', 0, 'TWD', 'fa-card', 1, 'bank', 1.5, '@備註', '2026-08-14', 1786797296000, 2, 0, 15),
+			('bank', 'u1', '銀行', 'bank', '銀行', -1000.5, NULL, NULL, 0, '', NULL, NULL, '2026-08-14T01:02:03.000Z', 0, 1, NULL, 40), ('x', 'u2', '別人的', '', '', 1, 'TWD', '', 0, '', 0, '', '', 0, 0, 1, NULL)`)
 	const path = "/api/accounts/export"
-	s.want("CSV", s.csv(path, "accounts"), `帳戶名稱,類別,帳戶類型,初始餘額,幣別,圖示,排除總資產,連結銀行帳戶,海外手續費率,備註,建立時間,更新時間
-銀行,bank,銀行,-1000.5,TWD,fa-wallet,否,,,,2026-08-14T01:02:03.000Z,
-信用卡,credit_card,信用卡,0,TWD,fa-card,是,銀行,1.5,'@備註,2026-08-14,1786797296000`)
-	s.want("Excel", s.excel(path+"?format=xlsx", "accounts"), `帳戶名稱|類別|帳戶類型|初始餘額|幣別|圖示|排除總資產|連結銀行帳戶|海外手續費率|備註|建立時間|更新時間
-銀行|bank|銀行|#-1,000.50|TWD|fa-wallet|否
-信用卡|credit_card|信用卡|#0.00|TWD|fa-card|是|銀行|#1.5000|'@備註|#2026-08-14|#2026-08-15 12:34:56`)
+	s.want("CSV", s.csv(path, "accounts"), `帳戶名稱,類別,帳戶類型,初始餘額,幣別,圖示,排除總資產,連結銀行帳戶,海外手續費率,備註,建立時間,更新時間,停用,結帳日
+銀行,bank,銀行,-1000.5,TWD,fa-wallet,否,,,,2026-08-14T01:02:03.000Z,,否,
+信用卡,credit_card,信用卡,0,TWD,fa-card,是,銀行,1.5,'@備註,2026-08-14,1786797296000,是,15`)
+	s.want("Excel", s.excel(path+"?format=xlsx", "accounts"), `帳戶名稱|類別|帳戶類型|初始餘額|幣別|圖示|排除總資產|連結銀行帳戶|海外手續費率|備註|建立時間|更新時間|停用|結帳日
+銀行|bank|銀行|#-1,000.50|TWD|fa-wallet|否||||||否
+信用卡|credit_card|信用卡|#0.00|TWD|fa-card|是|銀行|#1.5000|'@備註|#2026-08-14|#2026-08-15 12:34:56|是|#15`)
 	if got := s.audits("export_accounts"); !strings.Contains(got, `"format":"csv"}`) || !strings.HasSuffix(got, `success {"rows":2,"filename":"accounts-20261223.xlsx","format":"xlsx"}`) {
 		t.Errorf("稽核 %s", got)
 	}

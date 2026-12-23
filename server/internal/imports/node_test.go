@@ -178,6 +178,7 @@ var randomCells = map[string]map[string][]string{
 		"category": {`"bank"`, `"銀行"`, `"虛擬"`, `"xx"`, `""`}, "accountType": {`"信用卡"`, `"自訂"`, `""`},
 		"initialBalance": {`"1,000"`, `"1e3"`, `0.1`, `"-5"`, `"Infinity"`, `" 12 "`, `""`}, "overseas_fee_rate": {`"1.5"`, `100`, `"100.01"`, `"x"`, `""`},
 		"linkedBankName": {`"甲"`, `"主要銀行"`, `"丁"`, `"無"`}, "currency": {`"jpy"`, `"US"`, `null`}, "excludeFromTotal": {`"true"`, `0`, `"Y"`, `true`},
+		"停用": {`"是"`, `"否"`, `""`, `1`}, "結帳日": {`"15"`, `31`, `"0"`, `"2.5"`, `"x"`, `""`, `""`},
 	},
 	"categories": {
 		"type": {`"收入"`, `"支出"`, `"income"`, `"expense"`, `"expense"`, `"x"`}, "name": {`"甲"`, `"乙"`, `"丙"`, `"丁"`, `"餐飲"`, `"其他"`, `" "`, `3`},

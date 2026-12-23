@@ -3,6 +3,7 @@ package imports
 import (
 	"context"
 	"math"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -34,7 +35,8 @@ func simpleResult(rows, imported int, bad *rejected) result {
 type accountRow struct {
 	id, name, category, accountType, currency, icon, note string
 	balance, overseasFee                                  string // NUMERIC 的文字，overseasFee 空白是 NULL
-	excluded                                              int64
+	excluded, active                                      int64
+	closingDay                                            string // 空白是 NULL
 	linkedName, linkedID                                  string
 }
 
@@ -84,6 +86,8 @@ func importAccounts(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 			LinkedBankIds:    column(part, func(a accountRow) string { return a.linkedID }),
 			OverseasFeeRates: column(part, func(a accountRow) string { return a.overseasFee }),
 			Notes:            column(part, func(a accountRow) string { return a.note }),
+			Active:           column(part, func(a accountRow) int64 { return a.active }),
+			ClosingDays:      column(part, func(a accountRow) string { return a.closingDay }),
 		})
 	})
 	return simpleResult(len(j.rows), len(rows), &bad), err
@@ -118,6 +122,12 @@ func parseAccounts(rows []any, existing map[string]string, bad *rejected) ([]acc
 			bad.add(i, "初始餘額與海外手續費率必須為有限且在允許範圍內的數值")
 			continue
 		}
+		dayCell := cell(row, "statementClosingDay", "statement_closing_day", "結帳日")
+		day := accounts.ParseClosingDay(dayCell)
+		if dayCell != "" && day == nil {
+			bad.add(i, "結帳日須為 1~31")
+			continue
+		}
 		a := accountRow{
 			name: name, category: category, accountType: accountType, balance: numeric(balance),
 			currency:   money.NormalizeCurrency(textOr(cell(row, "currency", "幣別"), "TWD")),
@@ -125,6 +135,10 @@ func parseAccounts(rows []any, existing map[string]string, bad *rejected) ([]acc
 			excluded:   parseBool(cell(row, "excludeFromTotal", "exclude_from_total", "排除總資產")),
 			linkedName: jsin.Trim(jsin.Text(cell(row, "linkedBankName", "linked_bank_name", "連結銀行帳戶"))),
 			note:       textOr(cell(row, "note", "備註"), ""),
+			active:     1 - parseBool(cell(row, "inactive", "停用")), // 舊檔案沒有這一欄，當成啟用
+		}
+		if day != nil {
+			a.closingDay = strconv.FormatInt(*day, 10)
 		}
 		if feeCell != "" {
 			a.overseasFee = numeric(fee)

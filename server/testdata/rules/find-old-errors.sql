@@ -59,6 +59,17 @@ WITH people AS (
          floor(GREATEST(held, 0) * per_1000 / 1000) AS right_given,
          CASE WHEN held > 0 AND held * per_1000 % 1000 > 0 THEN GREATEST(10, COALESCE(current_price, 0)) ELSE 0 END AS rest_cash
     FROM paid WHERE auto AND per_share IS NOT NULL
+), doubled AS (
+  -- 金額或配股相近的手動紀錄，條件和 lib/stockDividendSync.ts 的 similar 相同：台股可能扣過匯費與補充保費，美股可能扣過預扣稅。
+  -- 每季配一樣多時會對到好幾次，所以手動的只對前面最近的那一次，自動的也只對後面第一筆。
+  SELECT m.*, a.id AS auto_id, a.date AS auto_date, row_number() OVER (PARTITION BY m.user_id, m.id ORDER BY a.date DESC, a.id) AS nearest,
+         row_number() OVER (PARTITION BY a.user_id, a.id ORDER BY m.date, m.id) AS first
+    FROM paid a JOIN paid m ON m.user_id = a.user_id AND m.stock_id = a.stock_id AND NOT COALESCE(m.auto, false)
+     AND m.date BETWEEN a.date AND to_char(to_date(a.date, 'YYYY-MM-DD') + 120, 'YYYY-MM-DD')
+     AND (a.cash > 0 AND CASE WHEN a.us THEN m.cash BETWEEN a.cash * 0.7 - 0.01 AND a.cash + 0.01
+                              ELSE m.cash BETWEEN GREATEST(a.cash - 30 - a.cash * 0.0211, a.cash / 2) AND a.cash + 1 END
+          OR a.given > 0 AND floor(m.given) = a.given)
+   WHERE a.auto
 ), closing AS (
   SELECT user_id, stock_id, symbol, date, SUM(SUM(delta)) OVER (PARTITION BY user_id, stock_id ORDER BY date) AS held
     FROM (SELECT user_id, stock_id, symbol, date, delta FROM trades
@@ -95,11 +106,10 @@ WITH people AS (
   SELECT 4, '可能把權值當成現金股利', '待確認', user_id, symbol, date, id, '每股 ' || trim_scale(per_share), '低於股價的 8%'
     FROM paid WHERE auto AND NOT us AND given = 0 AND current_price > 0 AND per_share > current_price * 0.08
 
-  UNION ALL -- 5. 同一次股利可能記了兩次：自動同步一筆，90 天內又有金額相同的手動紀錄。升級後重新同步也可能造成。
-  SELECT 5, '可能重複的股利', '待確認', a.user_id, a.symbol, m.date, m.id, trim_scale(m.cash)::text, '和 ' || a.date || ' 的 ' || a.id || ' 只留一筆'
-    FROM paid a JOIN paid m ON m.user_id = a.user_id AND m.stock_id = a.stock_id AND NOT COALESCE(m.auto, false) AND abs(m.cash - a.cash) <= 1
-         AND m.date >= a.date AND m.date <= to_char(to_date(a.date, 'YYYY-MM-DD') + 90, 'YYYY-MM-DD')
-   WHERE a.auto AND a.cash > 0
+  UNION ALL -- 5. 同一次股利可能記了兩次：自動同步一筆，120 天內又有手動的一筆。升級後重新同步也可能造成。
+  SELECT 5, '可能重複的股利', '待確認', user_id, symbol, date, id,
+         concat_ws('、', CASE WHEN cash > 0 THEN '現金 ' || trim_scale(cash) END, CASE WHEN given > 0 THEN '配股 ' || trim_scale(given) END), '和 ' || auto_date || ' 的 ' || auto_id || ' 只留一筆'
+    FROM doubled WHERE nearest = 1 AND first = 1
 
   UNION ALL -- 6. 同一個計畫在同一週、同一月或同一年買了不只一次。舊版修改起始日後會重買。
   SELECT 6, '定期定額同一期買兩次', '待確認', user_id, max(symbol), max(date), string_agg(id, ' ' ORDER BY period_start_date),

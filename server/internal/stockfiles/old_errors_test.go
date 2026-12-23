@@ -130,6 +130,66 @@ func TestFindOldErrors(t *testing.T) {
 	}
 }
 
+// 自動同步與手動各記一次的股利要找得出來，手動那筆可能扣過費用、照入帳日記。條件和同步時的「可能已經手動記過」相同。
+// 金額與日期各測界線的兩邊：台股 50,000 元最多扣匯費 30 元與補充保費 1,055 元，美股最多扣三成。
+func TestFindDoubledDividends(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	n := 0
+	var want []string
+	for _, c := range []struct {
+		market     string
+		cash, mine float64
+		date       string // 自動同步的是 2026-03-17
+		found      bool
+	}{
+		{"TW", 50000, 50000, "2026-04-10", true}, {"TW", 50000, 49990, "2026-04-10", true}, {"TW", 50000, 48935, "2026-04-10", true},
+		{"TW", 50000, 48915, "2026-04-10", true}, {"TW", 50000, 48914, "2026-04-10", false}, {"TW", 50000, 50001, "2026-04-10", true}, {"TW", 50000, 50002, "2026-04-10", false},
+		{"TW", 40, 20, "2026-04-10", true}, {"TW", 40, 19, "2026-04-10", false}, // 金額很小時，至少要有一半
+		{"TW", 50000, 50000, "2026-03-17", true}, {"TW", 50000, 50000, "2026-03-16", false},
+		{"TW", 50000, 50000, "2026-07-15", true}, {"TW", 50000, 50000, "2026-07-16", false}, // 120 天與 121 天
+		{"US", 100, 70, "2026-04-02", true}, {"US", 100, 69.98, "2026-04-02", false}, {"US", 100, 85, "2026-04-02", true},
+		{"US", 100, 100.01, "2026-04-02", true}, {"US", 100, 100.02, "2026-04-02", false}, {"US", 100, 100, "2026-07-15", true},
+	} {
+		n++
+		stock := fmt.Sprintf("D%02d", n)
+		testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market, stock_type) VALUES ($1, 'u', $1, '', $2, 'stock')`, stock, c.market)
+		testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, note) VALUES ($1, 'u', $1, '2025-01-02', 'buy', $2, 5, 20, '')`, stock, c.cash)
+		testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, note) VALUES ($1 || '-a', 'u', $1, '2026-03-17', $2, '自動同步（每股$1）'), ($1 || '-m', 'u', $1, $3, $4, NULL)`,
+			stock, c.cash, c.date, c.mine)
+		if c.found {
+			want = append(want, stock)
+		}
+	}
+	// 每季配一樣多：第一、二季自動同步，各有一筆手動的重複紀錄。每筆手動的只列一次，對到前面最近的那一次。
+	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market, stock_type) VALUES ('Q', 'u', 'Q', '', 'TW', 'stock'), ('G', 'u', 'G', '', 'TW', 'stock')`)
+	testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, note) VALUES ('q', 'u', 'Q', '2025-01-02', 'buy', 1000, 5, 20, ''), ('g', 'u', 'G', '2025-01-02', 'buy', 1000, 5, 20, '')`)
+	testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares, note) VALUES
+		('Q-1', 'u', 'Q', '2026-03-17', 5000, 0, 'TWSE自動同步（每股$5）'), ('Q-1m', 'u', 'Q', '2026-04-10', 4990, 0, ''),
+		('Q-2', 'u', 'Q', '2026-06-11', 5000, 0, 'TWSE自動同步（每股$5）'), ('Q-2m', 'u', 'Q', '2026-07-09', 4990, 0, ''),
+		('G-a', 'u', 'G', '2026-08-01', 0, 50, 'TWSE自動同步（每股$0, 每千股配50股）'), ('G-m', 'u', 'G', '2026-09-20', 0, 50.4, '除權')`)
+	testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, note, linked_dividend_id) VALUES
+		('ga', 'u', 'G', '2026-08-01', 'buy', 50, 0, '[SYNTH] 股票股利配發', 'G-a'), ('gm', 'u', 'G', '2026-09-20', 'buy', 50.4, 0, '[SYNTH] 股票股利配發', 'G-m')`)
+	want = append(want, "G G-m G-a", "Q Q-1m Q-1", "Q Q-2m Q-2")
+	var got []string
+	for _, line := range testdb.OldErrors(t, s) {
+		if rest, ok := strings.CutPrefix(line, "可能重複的股利 待確認 u "); ok {
+			f := strings.Fields(rest) // 代號 日期 識別碼 金額… 和 日期 的 識別碼 只留一筆
+			if f[0] == "Q" || f[0] == "G" {
+				f[0] += " " + f[2] + " " + f[len(f)-2]
+			}
+			got = append(got, f[0])
+		} else {
+			t.Errorf("多列了 %s", line)
+		}
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("找到 %v\n應為 %v", got, want)
+	}
+}
+
 // 查詢算出的「沒有買進的配股」要和程式相同。
 func TestOldErrorsFindUnbookedDividends(t *testing.T) {
 	s := testdb.New(t)

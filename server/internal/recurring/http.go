@@ -45,6 +45,7 @@ func Register(rt *httpapi.Router, d *core.Deps, suggestion SuggestionActive) {
 	rt.API(group, "PUT "+one, d.Access.LedgerWrite(h.update))
 	rt.API(group, "DELETE "+one, d.Access.LedgerWrite(h.remove))
 	rt.API(group, "PATCH "+one+"/toggle", d.Access.LedgerWrite(h.toggle))
+	rt.API(group, "POST "+one+"/toggle", d.Access.LedgerWrite(h.toggle)) // 已經上架的 App 用 POST 切換
 	rt.API(group, "POST /api/recurring/process", d.Access.LedgerWrite(h.process))
 	if d.Access != nil { // 只核對路由清單的測試沒有權限入口
 		// 是否由 Go 執行由 ledger 用 config.GoRuns 判斷。

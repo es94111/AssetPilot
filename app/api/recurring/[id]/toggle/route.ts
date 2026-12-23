@@ -21,3 +21,5 @@ async function handlePATCH(request, { params }) {
 }
 
 export const PATCH = withLedgerWriteAudit(handlePATCH);
+// 已經上架的 App 用 POST 切換，兩種都要接受。
+export const POST = PATCH;

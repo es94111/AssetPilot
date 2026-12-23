@@ -5,8 +5,8 @@ import { requestsFor, runsFor, scenarios, suites } from './scenarios.mjs';
 
 test('count the actual API operations and require four cases for every write', () => {
   const missing = coverage([]);
-  assert.equal(operations.length, 353);
-  assert.equal(missing.length, 1278);
+  assert.equal(operations.length, 354);
+  assert.equal(missing.length, 1282);
   assert.ok(missing.includes('createAccount/viewer'));
   assert.ok(!missing.includes('getAccounts/viewer'));
 });

@@ -85,6 +85,9 @@ export function finance(group, read, write) {
   group('toggleRecurring', 'PATCH', '/api/recurring/{{recurring}}/toggle', {
     ...write, invalid: { path: '/api/recurring/missing/toggle', status: 404 },
   });
+  group('toggleRecurringFromApp', 'POST', '/api/recurring/{{recurring}}/toggle', {
+    ...write, invalid: { path: '/api/recurring/missing/toggle', status: 404 },
+  });
   group('processRecurring', 'POST', '/api/recurring/process', {
     ...write, invalid: { path: '/api/recurring/process?ledgerId=other', status: 400 },
   });

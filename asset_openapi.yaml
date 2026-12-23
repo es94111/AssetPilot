@@ -5364,6 +5364,29 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    post:
+      operationId: toggleRecurringFromApp
+      tags: [Recurring]
+      summary: 啟用 / 停用固定收支（已上架的 App 使用，和 PATCH 相同）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 狀態已切換
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/recurring/process:
     post:

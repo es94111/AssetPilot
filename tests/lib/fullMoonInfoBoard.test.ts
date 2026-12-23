@@ -31,7 +31,7 @@ assert.doesNotMatch(infoBoardSource, /`\$\{year\}-12-31`/);
 assert.match(infoBoardSource, /monthEnd\(year,\s*visibleThroughMonthIndex\)/);
 assert.match(infoBoardSource, /blankMonthsAfter\(/);
 
-const pageSource = readRepoFile('app/finance/info-board/page.tsx');
+const pageSource = readRepoFile('components/features/info-board/InfoBoardClient.tsx');
 assert.match(pageSource, /isFutureMonthIndex/);
 assert.match(pageSource, /board\.visibleThroughMonthIndex/);
 assert.match(pageSource, /rowTotal\(row,\s*section,\s*board\.visibleThroughMonthIndex\)/);

@@ -126,9 +126,22 @@ go run ./cmd/schema drift
 
 ## 標準答案的版本管理
 
-`testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
+`testdata/reference.json` 記錄 32 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 40 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 22 組，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 30 組，在 `internal/obs` 驗證 Sentry 遮蔽，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+
+### 設定、時區、金額與紀錄
+
+`testdata/foundation.mjs` 產生九組：`time-zone`、`calendar`、`iso-time`、`currency`、`ledger-amount`、`origin`、`go-jobs`、`sentry-config`、`sentry-scrub`。
+
+- `config.Load(log)` 依序讀取環境變數、`ENV_PATH` 檔案與 `<ENV_PATH>.generated-secrets`，只讀不寫。缺少必要金鑰時最多等 Node 30 秒。階段 7 移除 Node 後，改用 `config.LoadWith(log, config.Options{GenerateSecrets: true})` 自行產生。
+- `usertime` 的函式都要傳入目前時間。時區資料以主機為優先，沒有時才用 Go 內嵌的版本。各國會修改規則，內嵌版本可能較舊，映像仍應包含最新的 `tzdata`。Go 升級後若時區名稱有增減，`TestZoneListMatchesGo` 會失敗，請更新 `internal/usertime/zones.txt`。
+- `obs.NewLogger(env, w)` 會遮蔽每個欄位與錯誤訊息。一次性初始化憑證這類必須讓人看到的內容，不能經由它輸出。
+- `userdefaults` 的測試在同一個測試庫執行現行 Node 程式，再逐欄比較兩邊寫入的資料。
+
+```sh
+go test -race -count=1 ./internal/config ./internal/usertime ./internal/money ./internal/obs ./internal/userdefaults ./internal/golden
+```
 
 ### 金鑰環、照片與備份
 

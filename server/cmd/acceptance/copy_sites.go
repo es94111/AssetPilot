@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -22,6 +23,7 @@ type site struct {
 	label string
 	db    string // 使用哪一份副本
 	files []string
+	sent  atomic.Int64
 }
 
 // startSite 啟動映像。files 是空的時候建立新的資料與照片磁碟區。
@@ -142,6 +144,8 @@ func (s *site) call(method, path, contentType string, body io.Reader, headers ma
 	}
 	req.Host = home.Host
 	req.Header.Set("Origin", s.r.origin)
+	n := s.sent.Add(1) / 100 // 同一個來源 5 分鐘內有次數上限，每 100 個請求換一個
+	req.Header.Set("X-Forwarded-For", fmt.Sprintf("10.%d.%d.%d", 1+n>>16&127, n>>8&255, n&255))
 	req.Header.Set("X-Forwarded-Proto", cmp.Or(home.Scheme, "http"))
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)

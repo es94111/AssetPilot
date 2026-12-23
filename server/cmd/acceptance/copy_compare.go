@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -120,7 +121,11 @@ func (r *copyRun) details(l ledgerRef) []question {
 
 // comparePeople 以每位使用者的身分讀取每一個帳本，比較兩個版本的回應。
 func (r *copyRun) comparePeople() {
-	if spec, err := os.ReadFile("../asset_openapi.yaml"); err == nil {
+	spec, err := os.ReadFile("../asset_openapi.yaml") // 在 server 底下執行
+	if err != nil {
+		spec, err = os.ReadFile("asset_openapi.yaml")
+	}
+	if err == nil {
 		learnFields(spec)
 	} else {
 		r.report.note("找不到 asset_openapi.yaml，無法判斷哪些欄位名稱是固定的")
@@ -207,8 +212,9 @@ func (r *copyRun) differ(x, y *site, p *person, ledger string, q question) (foun
 	if a.status != b.status {
 		return nil, fmt.Sprintf("狀態碼 %d → %d", a.status, b.status)
 	}
-	if a.status >= 500 {
-		r.report.note("%s在兩個版本都回 %d", q.label, a.status)
+	r.check(a.status != 429, "讀取次數超過上限，結果不能相信")
+	if a.status != 200 && p.active {
+		r.report.refuse(q, a.status) // 兩邊都拒絕，沒有比到內容
 	}
 	if media(a) != media(b) {
 		return nil, "內容類型不同"
@@ -225,7 +231,12 @@ func (r *copyRun) differ(x, y *site, p *person, ledger string, q question) (foun
 	if err1 != nil || err2 != nil {
 		return nil, "內容無法解析"
 	}
-	return differences("", left, right), ""
+	return slices.DeleteFunc(differences("", left, right), momentary), ""
+}
+
+// momentary 是回應裡記錄當下時間的欄位。
+func momentary(d delta) bool {
+	return d.field == "/dataStatus/generatedAt" || d.field == "/snapshotAt" && d.what == "文字不同"
 }
 
 func media(r reply) string {
@@ -238,6 +249,8 @@ var deliberates = []struct {
 	path, field *regexp.Regexp
 	what, why   string
 }{
+	{regexp.MustCompile(`^/api/ledgers$`), regexp.MustCompile(`^\[\d+\]/timezone$`), "v7 多了這個欄位", "刻意的差異：帳本清單多附上時區，網頁改由 API 取得（7.1）"},
+	{regexp.MustCompile(`^/api/stock-(dividends|transactions)\?`), regexp.MustCompile(`^/data$`), "同一天的順序不同", "不是差異：v6 對同一天的紀錄本來就沒有固定的先後，內容都相同"},
 	{regexp.MustCompile(`^/api/budgets`), regexp.MustCompile(`(amount|percentage)$`), "型別不同（空值 → 數字）", "刻意的差異：無法計算的預算金額顯示 0，v6 是空白（17 號）"},
 }
 

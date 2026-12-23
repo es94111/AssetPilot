@@ -31,6 +31,9 @@ const (
 	image600 = "es94111/assetpilot@sha256:da79f3e730d1c616f8877b767f91ca12bfb8402e216a3edf1858881b34e1891c"
 )
 
+// sampleSite 是合成網站平常的網址。建立資料時用測試網址登入，驗收時改用這個。
+const sampleSite = "https://assetpilot.sample.test"
+
 func sampleMain(args []string) int {
 	set := flag.NewFlagSet("sample", flag.ExitOnError)
 	out := set.String("out", "", "輸出的資料夾，必須是空的或不存在")
@@ -55,10 +58,13 @@ func (l *lab) sample(out string) {
 	l.must(err, "產生推播金鑰")
 	env := map[string]string{
 		"JWT_SECRET": random(32), "API_TOKEN_ENCRYPTION_KEY": random(32), "PHOTO_MASTER_KEY": secret(), "NOTIFICATION_AI_SETTINGS_KEY": random(32),
-		"INVOS_CONNECTION_ENCRYPTION_KEY": secret(), "VAPID_PUBLIC_KEY": public, "VAPID_PRIVATE_KEY": private, "APP_URL": origin,
+		"INVOS_CONNECTION_ENCRYPTION_KEY": secret(), "VAPID_PUBLIC_KEY": public, "VAPID_PRIVATE_KEY": private,
 	}
 	pg := l.postgres("postgres", postgres17)
-	mounts := []string{"--volume", l.volume("data") + ":/app/data", "--volume", l.volume("uploads") + ":/app/uploads"}
+	data, uploads := l.volume("data"), l.volume("uploads")
+	mounts := []string{"--volume", data + ":/app/data", "--volume", uploads + ":/app/uploads"}
+	// 舊版映像沒有準備照片資料夾的權限。
+	l.docker("run", "--rm", "--network", "none", "--volume", data+":/data", "--volume", uploads+":/uploads", "--entrypoint", "chown", postgres17, "1001:1001", "/data", "/uploads")
 	version := func(name, image string) *app {
 		args := mounts
 		for key, value := range env { // 全部是這一次產生的測試金鑰
@@ -84,11 +90,12 @@ func (l *lab) sample(out string) {
 	second.stop()
 
 	env["KEYRING_ROOT_KEK"], env["KEYRING_ENABLE"] = secret(), "true"
-	l.connect(pg, env) // 啟用金鑰環以前就有的連線
+	l.connect(pg, env, false) // 啟用金鑰環以前建立的 Webhook
 	third := version("app-v6", l.v6)
 	third.cookie = second.cookie
 	third.waitReady(2 * time.Minute)
 	l.use(third, "新")
+	l.connect(pg, env, true)
 	third.login(key) // 用真正的登入流程留下一個有效的登入
 	l.say("升級到目前的 v6，資料庫 %s", pg.query("assetpilot", "SELECT pg_size_pretty(pg_database_size('assetpilot'))"))
 
@@ -104,7 +111,7 @@ func (l *lab) sample(out string) {
 	for name, value := range env {
 		fmt.Fprintf(&keys, "%s=%s\n", name, value)
 	}
-	keys.WriteString("SMTP_HOST=smtp.example.com\nSMTP_USER=sample\nSMTP_PASSWORD=\"sample-password\"\nSENTRY_DSN=https://sample@sentry.example.com/1\nRESEND_API_KEY=sample-resend\n")
+	keys.WriteString("APP_URL=" + sampleSite + "\nSMTP_HOST=smtp.example.com\nSMTP_USER=sample\nSMTP_PASSWORD=\"sample-password\"\nSENTRY_DSN=https://sample@sentry.example.com/1\nRESEND_API_KEY=sample-resend\n")
 	write := func(name string, content []byte) {
 		l.must(os.WriteFile(filepath.Join(out, name), content, 0o600), "寫入 "+name)
 	}
@@ -163,7 +170,7 @@ func (l *lab) use(a *app, name string) {
 }
 
 // connect 放入要由外部服務建立的連線：Webhook、AI 服務、發票存摺與 AI 工具的授權。
-func (l *lab) connect(pg *database, env map[string]string) {
+func (l *lab) connect(pg *database, env map[string]string, upgraded bool) {
 	s, err := store.Open(l.ctx, "postgresql://assetpilot:"+l.password+"@"+pg.ip+":5432/assetpilot", 2)
 	l.must(err, "連到資料庫")
 	defer s.Pool.Close()
@@ -177,12 +184,15 @@ func (l *lab) connect(pg *database, env map[string]string) {
 		return text
 	}
 	now := time.Now().UnixMilli()
-	for i := range 3 {
+	for i := range map[bool]int{false: 3}[upgraded] {
 		plain, id := "whsec_"+random(20), fmt.Sprintf("wh-%d", i+1)
 		run(`INSERT INTO webhook_subscriptions (id, user_id, url, secret_encrypted, secret_prefix, events, active, created_at, updated_at)
 			VALUES ($1, 'sample-2', 'https://hooks.example.com/sample', $2, $3, 'transaction.created', 1, $4, $4)`, id, seal(plain, env["API_TOKEN_ENCRYPTION_KEY"]), plain[:14], now)
 		run(`INSERT INTO webhook_deliveries (id, subscription_id, user_id, event_type, payload, status, created_at, updated_at)
 			VALUES ('wd-' || $1::text, $1, 'sample-2', 'transaction.created', '{}', 'pending', $2, $2)`, id, now)
+	}
+	if !upgraded {
+		return
 	}
 	run("INSERT INTO notification_ai_settings (id, endpoint, model, key_encrypted, enabled, revision) VALUES (1, 'https://ai.example.com/v1', 'sample', $1, 1, 'r1')",
 		seal("sk-sample", strings.ToLower(env["NOTIFICATION_AI_SETTINGS_KEY"])))
@@ -195,6 +205,6 @@ func (l *lab) connect(pg *database, env map[string]string) {
 		VALUES ('client-1', 1, '["https://ai.example.com/callback"]', '合成 AI', $1, 'client_secret_post', $2)`, auth.HashToken("sample"), now)
 	for _, kind := range []string{"access", "refresh"} {
 		run(`INSERT INTO mcp_oauth_tokens (token_hash, token_type, family_id, user_id, client_id, client_name, resource, scope, issued_at, expires_at)
-			VALUES ($1, $2, 'f1', 'sample-3', 'client-1', '合成 AI', $3, 'mcp:read', $4, $5)`, auth.HashToken(random(8)), kind, origin+"/api/mcp", now, now+30*24*3600*1000)
+			VALUES ($1, $2, 'f1', 'sample-3', 'client-1', '合成 AI', $3, 'mcp:read', $4, $5)`, auth.HashToken(random(8)), kind, sampleSite+"/api/mcp", now, now+30*24*3600*1000)
 	}
 }

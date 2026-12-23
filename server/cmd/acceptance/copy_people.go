@@ -143,9 +143,9 @@ func (r *copyRun) jwtKeys(ctx context.Context) []jwtKey {
 // standIn 是替身權杖。資料庫只存權杖的雜湊，原本的權杖沒有人知道，所以在副本裡把雜湊換成測試用權杖的，
 // 其他欄位（權限、期限、擁有者）都不動，再確認兩個版本都接受。替身在正式環境無效。
 type standIn struct {
-	user                 int
-	token                string
-	client, secret, auth string // MCP OAuth 換發權杖時使用
+	user                           int
+	token                          string
+	client, secret, auth, resource string // MCP OAuth 換發權杖時使用
 }
 
 func randomToken(prefix string) string {
@@ -176,6 +176,8 @@ func (r *copyRun) issueStandIns() {
 		r.exec(dbOld, `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, user_agent, login_at, last_seen_at, expires_at, revoked_at, device_id)
 			VALUES ($1, $2, $3, 'acceptance', '', '', $4, $4, $5, 0, '')`, id, p.id, auth.HashToken(token), now.UnixMilli(), now.Add(day).UnixMilli())
 	}
+	// 沒有個人設定的使用者第一次讀取時，兩個版本都會補上，先補好才能比較。
+	r.exec(dbOld, "INSERT INTO user_settings (user_id, updated_at) SELECT id, $1 FROM users WHERE id NOT IN (SELECT user_id FROM user_settings)", now.UnixMilli())
 	const usable = "coalesce(t.revoked_at, 0) = 0 AND (coalesce(t.expires_at, 0) = 0 OR t.expires_at > $1) AND coalesce(u.is_active, 1) = 1"
 	r.replaceTokens("API Token", "ap_api_", "api_tokens", usable, now)
 	r.replaceTokens("MCP 憑證", "ap_mcp_", "mcp_credentials", usable, now)
@@ -195,11 +197,11 @@ func (r *copyRun) replaceTokens(kind, prefix, table, where string, now time.Time
 // replaceRefresh 處理長期有效的換發權杖。備份裡的存取權杖通常已經過期，AI 工具會用這個換新的。
 func (r *copyRun) replaceRefresh(usable string, now time.Time) {
 	secrets := map[string]string{}
-	type row struct{ Hash, User, Client, Auth string }
-	for _, t := range collect[row](r, dbOld, `SELECT t.token_hash, t.user_id, t.client_id, coalesce(c.token_endpoint_auth_method, '')
+	type row struct{ Hash, User, Client, Auth, Resource string }
+	for _, t := range collect[row](r, dbOld, `SELECT t.token_hash, t.user_id, t.client_id, coalesce(c.token_endpoint_auth_method, ''), t.resource
 		FROM mcp_oauth_tokens t JOIN users u ON u.id = t.user_id LEFT JOIN mcp_oauth_clients c ON c.client_id = t.client_id
 		WHERE `+usable+" AND t.token_type = 'refresh'", now.UnixMilli()) {
-		s := standIn{user: r.number(t.User), token: randomToken("ap_mcp_oauth_refresh_"), client: t.Client, auth: t.Auth}
+		s := standIn{user: r.number(t.User), token: randomToken("ap_mcp_oauth_refresh_"), client: t.Client, auth: t.Auth, resource: t.Resource}
 		if t.Auth == "client_secret_post" || t.Auth == "client_secret_basic" {
 			if secrets[t.Client] == "" {
 				secrets[t.Client] = randomToken("ap_mcp_client_secret_")
@@ -286,7 +288,7 @@ func (r *copyRun) checkStandIns() {
 		{"MCP 憑證", "", mcp},
 		{"MCP 授權", "", mcp},
 		{"MCP 換發", "狀態 200", func(at *site, s standIn) string {
-			form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {s.token}, "client_id": {s.client}}
+			form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {s.token}, "client_id": {s.client}, "resource": {s.resource}}
 			headers := map[string]string{"Origin": ""}
 			if s.auth == "client_secret_basic" {
 				form.Del("client_id")

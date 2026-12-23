@@ -198,9 +198,21 @@ func listDifferences(field string, x, y []any) []delta {
 		}
 	}
 	if !slices.Equal(before, after) {
-		out = append(out, delta{field: field, what: "順序不同"})
+		what := "同一天的順序不同"
+		for i := range before {
+			if dateOf(left[before[i]]) == "" || dateOf(left[before[i]]) != dateOf(right[after[i]]) {
+				what = "順序不同"
+			}
+		}
+		out = append(out, delta{field: field, what: what})
 	}
 	return out
+}
+
+func dateOf(item any) string {
+	m, _ := item.(map[string]any)
+	date, _ := m["date"].(string)
+	return date
 }
 
 func idOf(item any) string {

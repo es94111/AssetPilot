@@ -23,6 +23,7 @@ type report struct {
 	counts   map[string]*[2]int // 每個項目的讀取次數，以及完全相同的次數
 	order    []string
 	shaky    map[string]int
+	refused  map[string]map[string]bool // 兩個版本都拒絕的讀取，依狀態碼與名稱
 }
 
 type line struct{ topic, text string }
@@ -37,7 +38,7 @@ type finding struct {
 }
 
 func newReport(hide bool) *report {
-	return &report{hide: hide, counts: map[string]*[2]int{}, shaky: map[string]int{}}
+	return &report{hide: hide, counts: map[string]*[2]int{}, shaky: map[string]int{}, refused: map[string]map[string]bool{}}
 }
 
 func (r *report) pass(topic, text string) { r.add(&r.passed, line{topic, text}) }
@@ -77,6 +78,16 @@ func (r *report) unstable(q question) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.shaky[q.section]++
+}
+
+func (r *report) refuse(q question, status int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	key := fmt.Sprintf("%s：兩個版本都回 %d，沒有比到內容", q.section, status)
+	if r.refused[key] == nil {
+		r.refused[key] = map[string]bool{}
+	}
+	r.refused[key][q.label] = true
 }
 
 func (r *report) difference(f finding) {
@@ -145,10 +156,14 @@ func (r *report) text(err error) string {
 	for _, l := range r.passed {
 		say("- %s：%s", l.topic, l.text)
 	}
-	if len(r.notes) > 0 || len(r.shaky) > 0 {
+	if len(r.notes) > 0 || len(r.shaky) > 0 || len(r.refused) > 0 {
 		say("\n## 沒有檢查到，或需要知道的事\n")
 		for _, text := range r.notes {
 			say("- %s", text)
+		}
+		for _, key := range sortedKeys(r.refused, cmp.Compare[string]) {
+			labels := sortedKeys(r.refused[key], cmp.Compare[string])
+			say("- %s（%s 等 %d 種）", key, labels[0], len(labels))
 		}
 		for _, name := range r.order {
 			if n := r.shaky[name]; n > 0 {

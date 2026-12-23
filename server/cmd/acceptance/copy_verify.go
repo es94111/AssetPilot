@@ -80,8 +80,8 @@ func (r *copyRun) checkRoundTrip() {
 	tables, rows := 0, 0
 	var different []string
 	for _, table := range slices.Sorted(maps.Keys(want)) {
-		if slices.Contains([]string{"data_operation_audit_log", "login_sessions", "keyring_rotation_instances"}, table) {
-			continue // 匯出與還原本身會留下稽核，其餘是最近使用時間
+		if slices.Contains([]string{"data_operation_audit_log", "login_sessions", "keyring_rotation_instances"}, table) || strings.HasPrefix(table, "assetpilot_migration_") {
+			continue // 匯出與還原本身會留下稽核。升級程式的紀錄不屬於資料，備份不包含它
 		}
 		if got[table] != want[table] {
 			different = append(different, table)

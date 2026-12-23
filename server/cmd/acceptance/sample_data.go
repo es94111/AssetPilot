@@ -52,7 +52,7 @@ SELECT 't{k}-' || n, '{u}', CASE WHEN income THEN 'income' ELSE 'expense' END, t
 FROM (SELECT n, income, ccy, rate, original, account, CASE WHEN ccy = 'TWD' THEN original ELSE round(original * rate, 2) END twd FROM (
  SELECT n, n % 11 = 0 income, CASE n % 13 WHEN 0 THEN 'USD' WHEN 1 THEN 'JPY' ELSE 'TWD' END ccy, CASE n % 13 WHEN 0 THEN 31.4275 WHEN 1 THEN 0.2136 ELSE 1 END rate,
   CASE WHEN n % 11 = 0 THEN 20000 + n % 900 ELSE 15 + (n * 7919) % 2300 + CASE WHEN n % 17 = 0 THEN 0.55 ELSE 0 END END::numeric original,
-  CASE n % 13 WHEN 0 THEN 'a{k}-3' WHEN 1 THEN 'a{k}-4' ELSE 'a{k}-' || (ARRAY[1, 2, 5, 6, 2, 5])[1 + n % 6] END account FROM generate_series(1, {n}) n) x) y;
+  CASE n % 13 WHEN 0 THEN 'a{k}-3' WHEN 1 THEN 'a{k}-4' ELSE 'a{k}-' || CASE WHEN n % 11 = 0 THEN 2 ELSE (ARRAY[1, 2, 5, 6, 2, 5])[1 + n % 6] END END account FROM generate_series(1, {n}) n) x) y;
 
 INSERT INTO budgets (id, user_id, category_id, amount, period, year, month, created_at, updated_at, year_month)
 SELECT 'b{k}-' || m || '-' || c, '{u}', CASE WHEN c = 0 THEN NULL ELSE 'c{k}-' || c END, 9000 + 500 * c, 'monthly', extract(year FROM d)::int, extract(month FROM d)::int, 1, 1, to_char(d, 'YYYY-MM')

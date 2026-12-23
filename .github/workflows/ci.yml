@@ -146,6 +146,23 @@ jobs:
           node testdata/gen.mjs ../.node-reference testdata/golden
           node testdata/compare-golden.mjs testdata/golden
 
+      # 各套件同時測試，還有 20 條連線的併發案例，預設上限 100 條會不夠。
+      # 資料用完就丟，不必等它寫入磁碟。
+      - name: Tune the disposable PostgreSQL
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          query() { docker exec "$CONTAINER" psql -X -h 127.0.0.1 -U assetpilot -d assetpilot_go_test "$@"; }
+          query -c 'ALTER SYSTEM SET max_connections = 300' -c 'ALTER SYSTEM SET fsync = off' \
+            -c 'ALTER SYSTEM SET synchronous_commit = off' -c 'ALTER SYSTEM SET full_page_writes = off'
+          docker restart "$CONTAINER"
+          for _ in {1..60}; do
+            if [[ "$(query -Atc 'SHOW max_connections' 2>/dev/null)" == 300 ]]; then exit 0; fi
+            sleep 0.5
+          done
+          docker logs --tail 50 "$CONTAINER"
+          exit 1
+
       - name: Check dependencies and run Go tests
         working-directory: server
         run: |

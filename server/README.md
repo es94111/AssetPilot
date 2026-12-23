@@ -87,7 +87,9 @@ node server/testdata/parity/local.mjs --partial
 
 Go CI 在兩個 Linux 架構上執行下方完整測試。比對器從專案根目錄讀取 `asset_openapi.yaml`。每次請求在比對動態欄位、遮蔽憑證及解析下載檔之前，先分別驗證兩站的原始回應。兩邊同樣回錯也會失敗。無效 JSON、空白 JSON、重複鍵與不符合型別的 `null` 都會被拒絕。
 
-驗證範圍依各操作宣告的狀態碼、媒體類型、標頭和 schema 而定。只寫了說明的回應沒有欄位規格，仍由雙站比對及劇本的 `expect` 檢查。目前階段兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
+每個有本文的 2xx 回應都要為每種媒體類型宣告 schema。`TestSuccessResponseSchemas` 會逐一檢查。204 與 OAuth 撤銷成功的 200 應無本文，兩站的撤銷劇本都要求零位元組。OAuth 授權回傳 HTML，股票交易與股利清單依查詢參數回傳陣列或分頁物件。邀請回應與復原碼狀態只允許指定欄位。
+
+`TestSuccessResponseVariants` 另測實際劇本未涵蓋的合法分支、遺漏欄位、型別錯誤和多餘的憑證欄位。在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。結構驗證僅檢查已宣告的規則。部分錯誤回應只列說明，仍由雙站比對及劇本的 `expect` 檢查。目前兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
 
 每組通過時會列出 `OpenAPI responses validated`，筆數須為單站請求數的兩倍。發現違規時只列站別、情境、狀態碼和規格位置，不輸出 URL、請求或回應內容。比對器以代碼 3 通知測試程式，後者仍會完成資料庫和後續組別的檢查，整體以非零代碼結束。
 

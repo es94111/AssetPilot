@@ -188,3 +188,23 @@ func TestIssuedCredentials(t *testing.T) {
 		})
 	}
 }
+
+func TestEmptyResponse(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/empty" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		_, _ = w.Write([]byte("private"))
+	}))
+	defer s.Close()
+	side := &Side{Base: s.URL, HTTP: s.Client()}
+	c := Case{Name: "empty", Method: "POST", Path: "/empty", ExpectStatus: 200, ExpectEmpty: true}
+	if _, err := side.send(c); err != nil {
+		t.Fatal(err)
+	}
+	c.Path = "/unexpected"
+	if _, err := side.send(c); err == nil || strings.Contains(err.Error(), "private") {
+		t.Fatalf("unexpected response content should fail without echoing it: %v", err)
+	}
+}

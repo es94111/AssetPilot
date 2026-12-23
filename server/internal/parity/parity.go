@@ -26,6 +26,7 @@ type Case struct {
 	Sheet        string            `json:"sheet,omitempty"`
 	Issued       string            `json:"issued,omitempty"`
 	Raw          []byte            `json:"raw,omitempty"`
+	ExpectEmpty  bool              `json:"expectEmpty,omitempty"`
 	Expect       map[string]any    `json:"expect,omitempty"`
 	ExpectStatus int               `json:"expectStatus,omitempty"`
 	Name         string            `json:"name"`
@@ -157,6 +158,9 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	if c.ExpectStatus != 0 && res.StatusCode != c.ExpectStatus {
 		return result{}, fmt.Errorf("%s：預期 %d，收到 %d", c.Name, c.ExpectStatus, res.StatusCode)
+	}
+	if c.ExpectEmpty && len(b) != 0 {
+		return result{}, fmt.Errorf("%s：預期回應本文為空", c.Name)
 	}
 	if c.Sheet != "" {
 		cells, err := readSheet(c.Sheet, res.Header.Get("Content-Type"), b)

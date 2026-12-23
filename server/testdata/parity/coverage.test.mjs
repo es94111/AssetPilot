@@ -179,3 +179,13 @@ test('each dual-format export checks CSV and Excel cells without double counting
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
   }
 });
+
+test('successful token revocations must assert a zero-length body on both stations', () => {
+  const group = scenarios.filter((c) => c.operation === 'createOauthRevoke');
+  for (const kind of ['viewer', 'success']) {
+    const request = requestsFor(group.filter((c) => c.kind === kind))[0];
+    assert.equal(request.expectEmpty, true);
+    assert.throws(() => coverage(group.map((c) => c.kind === kind ? { ...c, expectEmpty: false } : c)),
+      /revocation must return an empty 200/);
+  }
+});

@@ -75,7 +75,7 @@ export function oauth(cases) {
     anonymous: { body: init, headers: { Origin: origin }, expectStatus: 401 }, invalid: { ...denied, body: init },
     viewer: initialize('viewer'), success: initialize('owner'),
   });
-  const revoke = (role) => ({ expectStatus: 200, form: { client_id: '{{client}}', token: '{{' + role + 'Access}}' } });
+  const revoke = (role) => ({ expectStatus: 200, expectEmpty: true, form: { client_id: '{{client}}', token: '{{' + role + 'Access}}' } });
   route('createOauthRevoke', 'POST', '/api/oauth/revoke', {
     anonymous: { form: { client_id: '{{client}}' }, expectStatus: 400 },
     invalid: { form: { token: 'invalid', client_id: 'unregistered' }, expectStatus: 401 },

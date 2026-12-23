@@ -19,6 +19,9 @@ export function withReportChecks(request) {
   const get = (name, path, expect = {}, expectStatus = 200, headers = cookie) => ({
     name: 'reports/' + name, method: 'GET', path: '/api/' + path, headers, expectStatus, expect,
   });
+  const csv = (name, query, expect, headers = cookie) => ({
+    name: 'reports/export-' + name, method: 'GET', path: '/api/reports/export' + query, headers, expectStatus: 200, sheet: 'csv', expect,
+  });
   const category = (key, name, type, extra = {}) =>
     post('category-' + key, 'categories', { name, type, color: '#336699', ...extra }, 'rep_' + key, 200);
   const account = (key, body) => post('account-' + key, 'accounts', { initialBalance: 0, currency: 'TWD', ...body }, 'rep_' + key);
@@ -92,6 +95,12 @@ export function withReportChecks(request) {
     // 第一次向證交所的替身補抓月結收盤價，第二次使用快取。選了共用帳本仍是登入者自己的資料。
     get('board', 'reports?include=infoBoard', { '/infoBoard/hasRecordedData': true, '/infoBoard/sections/0/title': '資產市值', '/total': 45 }),
     get('board-cached', 'reports?include=infoBoard&baseCurrency=USD', { '/infoBoard/sections/2/rows/0/item': '比對信用卡' }, 200, request.headers),
+    csv('previous', `?from=${monthsAgo(1, '01')}&to=${monthsAgo(1)}`, { '/rows/1/4': '比對午餐', '/rows/1/5': '759', '/rows/5/4': '合計', '/rows/5/5': '1134' }),
+    csv('income-usd', `?type=income&baseCurrency=usd&from=${monthsAgo(1, '01')}`, { '/rows/1/2': '收入', '/rows/1/6': 'USD' }),
+    csv('odd', '?type=transfer_in&from=abc&to=%E6%97%A5', { '/rows/1/2': '支出', '/rows/1/5': '45' }),
+    csv('shared', '', { '/rows/0/0': '期間起始' }, request.headers),
+    get('export-reversed', 'reports/export?from=2026-02-02&to=2026-02-01', { '/error': '起始日不可晚於結束日' }, 400),
+    get('export-unavailable', 'reports/export?baseCurrency=ZMW', { '/code': 'RateUnavailable', '/baseCurrency': 'ZMW' }, 400),
     // Go 的手續費刻意比主要交易晚一毫秒，讀完就連同手續費一起刪除，資料庫才能逐列比對。
     { name: 'reports/remove-foreign', method: 'DELETE', path: '/api/transactions/{{rep_transaction_foreign}}', headers: { ...cookie, Origin: '{{base}}' }, expectStatus: 200, expect: { '/ok': true } },
   ];

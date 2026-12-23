@@ -240,7 +240,7 @@ test('extra requests are unique and do not double count coverage, including mult
   const dividends = expanded.filter((c) => c.name.includes('/div-'));
   assert.equal(dividends.length, 14);
   const reports = expanded.filter((c) => c.name.startsWith('reports/'));
-  assert.equal(reports.length, 51);
+  assert.equal(reports.length, 57);
   const api = expanded.filter((c) => c.name.includes('/api01-'));
   assert.equal(api.length, 32);
   const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api];
@@ -447,7 +447,7 @@ test('recurring investments book real trades and stay clear of the shared reques
   const requests = requestsFor(suites.get('investments'));
   const steps = requests.filter((c) => c.name.startsWith('processStockRecurring/') && !/\/(anonymous|viewer|invalid|success)$/.test(c.name));
   assert.equal(steps.length, 30);
-  assert.equal(requests.length, 284);
+  assert.equal(requests.length, 290);
   const at = (name) => requests.findIndex((c) => c.name === name);
   assert.equal(requests[at('deleteStockRecurring/success') + 1], steps[0]);
   assert.ok(at(steps.at(-1).name) < at('deleteStock/success'));

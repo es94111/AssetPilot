@@ -37,6 +37,7 @@ func newSite(t *testing.T) *site {
 		RegisterAccounts(rt, d)
 		RegisterCategories(rt, d)
 		RegisterTransactions(rt, d)
+		RegisterReports(rt, d)
 	})
 	return &site{api, t, db}
 }
@@ -166,6 +167,40 @@ func TestCategories(t *testing.T) {
 	const path = "/api/categories/export"
 	s.want("CSV", s.csv(path, "categories"), want)
 	s.want("Excel", s.excel(path+"?format=xlsx", "categories"), strings.TrimRight(strings.ReplaceAll(want, ",", "|"), "|"))
+}
+
+// 報表只列出有金額的分類，由大到小，最後一列是合計。金額要和畫面上選的幣別一致。
+func TestReports(t *testing.T) {
+	s := newSite(t)
+	testdb.Exec(t, s.db, `INSERT INTO categories (id, user_id, name, type, parent_id) VALUES ('food', 'u1', '飲食', 'expense', ''),
+		('lunch', 'u1', '午餐, 外帶', 'expense', 'food'), ('bus', 'u1', '=公車', 'expense', ''), ('pay', 'u1', '薪資', 'income', '')`)
+	testdb.Exec(t, s.db, `INSERT INTO transactions (id, user_id, type, amount, date, category_id, exclude_from_stats) VALUES
+		('a', 'u1', 'expense', 320, '2026-12-01', 'lunch', 0), ('b', 'u1', 'expense', 960, '2026-12-20', 'bus', 0), ('c', 'u1', 'expense', 50, '2026-12-21', NULL, 0),
+		('hidden', 'u1', 'expense', 7, '2026-12-21', 'bus', 1), ('d', 'u1', 'income', 1000, '2026-12-05', 'pay', 0),
+		('theirs', 'u2', 'expense', 1, '2026-12-05', NULL, 0), ('old', 'u1', 'expense', 8, '2026-11-30', 'bus', 0)`)
+	testdb.Exec(t, s.db, "INSERT INTO exchange_rates (user_id, currency, rate_to_twd, is_manual, updated_at) VALUES ('u1', 'USD', 32, 1, 1767225600000)")
+	const path, head = "/api/reports/export", "期間起始,期間結束,類型,上層分類,分類,金額,幣別,匯率來源,匯率時間\n"
+	table := func(period, tail string, rows ...string) string {
+		return head + period + "," + strings.Join(rows, ","+tail+"\n"+period+",") + "," + tail
+	}
+	s.want("本月支出", s.csv(path, "reports"), table("2026-12-01,2026-12-31,支出", "TWD,TWD（既有基準）,無須換算",
+		"'=公車,（其他）,960", `飲食,"午餐, 外帶",320`, "未分類,（其他）,50", ",合計,1330"))
+	s.want("美元收入", s.csv(path+"?type=income&baseCurrency=usd&from=2026-12-01&to=2026-12-23", "reports"),
+		table("2026-12-01,2026-12-23,收入", "USD,手動輸入匯率,2026-01-01T00:00:00.000Z", "薪資,（其他）,31.25", ",合計,31.25"))
+	s.want("看不懂的條件", s.csv(path+"?type=transfer_in&from=2026/11/01&to=x", "reports"), s.csv(path, "reports"))
+	s.want("沒有資料", s.csv(path+"?to=2020-02-29", "reports"), table("2020-02-01,2020-02-29,支出", "TWD,TWD（既有基準）,無須換算", ",合計,0"))
+	for query, want := range map[string]string{
+		"?baseCurrency=x":                `{"error":"不是有效的 ISO 4217 幣別代碼","code":"InvalidCurrency"}`,
+		"?baseCurrency=ZMW":              `{"error":"無法取得 ZMW 匯率，請先於匯率設定新增","code":"RateUnavailable","baseCurrency":"ZMW"}`,
+		"?from=2026-12-02&to=2026-12-01": `{"error":"起始日不可晚於結束日"}`,
+	} {
+		if w := s.Do("u1", "GET", path+query, ""); w.Code != 400 || w.Body.String() != want {
+			t.Errorf("%s 得到 %d %s", query, w.Code, w.Body)
+		}
+	}
+	size := len("\ufeff") + len(strings.ReplaceAll(s.csv(path+"?baseCurrency=USD", "reports")+"\n", "\n", "\r\n"))
+	audits := strings.Split(s.audits("export_reports"), "\n")
+	s.want("稽核", audits[len(audits)-1], fmt.Sprintf(`success {"rows":4,"byteSize":%d,"dateFrom":"2026-12-01","dateTo":"2026-12-31","filename":"reports-20261223.csv","scope":"personal","filterParams":{"type":"expense","baseCurrency":"USD","rateSource":"手動輸入匯率"}}`, size))
 }
 
 // 超過一頁的資料要完整，而且稽核記錄實際的列數。取消下載時不能記成成功。

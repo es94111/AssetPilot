@@ -81,12 +81,13 @@ func TestBackupCannotCarryCommands(t *testing.T) {
 		"索引的表格空間":     index(`(note) TABLESPACE x`),
 		"沒有這張表的索引":    `CREATE INDEX i ON public.users USING btree (id);`,
 
-		"其他 ALTER": `ALTER TABLE "users" DISABLE TRIGGER ALL;`,
-		"改擁有者":     `ALTER TABLE "users" OWNER TO x;`,
-		"刪除多張表":    `DROP TABLE IF EXISTS "a" CASCADE, "b";`,
-		"COPY":     `COPY "users" FROM PROGRAM 'id';`,
-		"DO":       `DO 'BEGIN END';`,
-		"SET":      `SET standard_conforming_strings = off;`,
+		"其他 ALTER":  `ALTER TABLE "users" DISABLE TRIGGER ALL;`,
+		"改擁有者":      `ALTER TABLE "users" OWNER TO x;`,
+		"刪除多張表":     `DROP TABLE IF EXISTS "a" CASCADE, "b";`,
+		"註解用 CR 結束": carrier + "\n-- 註解\rDROP TABLE users;",
+		"COPY":      `COPY "users" FROM PROGRAM 'id';`,
+		"DO":        `DO 'BEGIN END';`,
+		"SET":       `SET standard_conforming_strings = off;`,
 	} {
 		_, err := inspect(SQLText(backupOf(sql)))
 		var invalid *ValidationError

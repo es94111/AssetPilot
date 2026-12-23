@@ -48,7 +48,7 @@ func (s *scanner) Write(p []byte) (int, error) {
 			p, s.state = p[end+1:], afterQuote
 			continue
 		case inComment:
-			end := bytes.IndexByte(p, '\n')
+			end := bytes.IndexAny(p, "\r\n") // PostgreSQL 的註解遇到 \r 也結束
 			if end < 0 {
 				return n, nil
 			}

@@ -138,8 +138,10 @@ const stockAPIDeleteUnused = `-- name: StockAPIDeleteUnused :execrows
 DELETE FROM stocks s WHERE s.user_id = $1
   AND NOT EXISTS (SELECT 1 FROM stock_transactions t WHERE t.stock_id = s.id AND t.user_id = s.user_id)
   AND NOT EXISTS (SELECT 1 FROM stock_dividends d WHERE d.stock_id = s.id AND d.user_id = s.user_id)
+  AND NOT EXISTS (SELECT 1 FROM stock_recurring r WHERE r.stock_id = s.id AND r.user_id = s.user_id AND r.is_active = 1)
 `
 
+// 剛設定好、還沒到第一期的定期定額沒有交易，刪掉股票會連同計畫一起刪除，所以啟用中的要保留。
 func (q *Queries) StockAPIDeleteUnused(ctx context.Context, userID string) (int64, error) {
 	result, err := q.db.Exec(ctx, stockAPIDeleteUnused, userID)
 	if err != nil {

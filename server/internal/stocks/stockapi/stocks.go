@@ -144,7 +144,7 @@ func (h handlers) remove(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	return httpapi.JSON(http.StatusOK, done{true})
 }
 
-// cleanup 刪除沒有交易也沒有股利的股票。只有定期定額、還沒入帳的股票也會刪除，連同它的計畫，和 Node 相同。
+// cleanup 刪除沒有交易、沒有股利，也沒有啟用中定期定額的股票。已停用的計畫會跟著股票一起刪除。
 func (h handlers) cleanup(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	var deleted int64
 	err := h.locked(r.Context(), id, func(_ pgx.Tx, q *dbq.Queries) (err error) {

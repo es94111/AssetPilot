@@ -21,7 +21,12 @@ async function handlePOST(request) {
       'SELECT id FROM stock_dividends WHERE stock_id = ? AND user_id = ? LIMIT 1',
       [s.id, auth.userId]
     );
-    if (!hasTx && !hasDiv) {
+    // 剛設定好、還沒到第一期的定期定額沒有交易，刪掉股票會連同計畫一起刪除。
+    const hasPlan = queryOne(
+      'SELECT id FROM stock_recurring WHERE stock_id = ? AND user_id = ? AND is_active = 1 LIMIT 1',
+      [s.id, auth.userId]
+    );
+    if (!hasTx && !hasDiv && !hasPlan) {
       db.run('DELETE FROM stocks WHERE id = ? AND user_id = ?', [s.id, auth.userId]);
       deleted++;
     }

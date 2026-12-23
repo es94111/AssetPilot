@@ -80,3 +80,20 @@ func TestRetaxUsesDecimalAmount(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// 清理時保留有啟用中定期定額的股票，即使還沒開始買。已停用計畫的股票照樣刪除。
+func TestCleanupKeepsActivePlans(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		testdb.Exec(t, s, `UPDATE stock_recurring SET start_date = '2027-01-05'`)
+		addStock(t, s, "u", "0050", "TW", 100)
+		addPlan(t, s, "u", "stopped", "0050", "daily", "2027-01-05", 3000, "")
+		testdb.Exec(t, s, `UPDATE stock_recurring SET is_active = 0 WHERE id = 'stopped'`)
+		addStock(t, s, "u", "2317", "TW", 100)
+	}
+	got := bothSites(t, seed, []nodeRequest{{"POST", "/api/stocks/cleanup", ""}},
+		`SELECT (SELECT string_agg(id, ' ') FROM stocks) || ' / ' || (SELECT string_agg(id, ' ') FROM stock_recurring)`)
+	if got != "2330 / p" {
+		t.Errorf("應只留下 2330 與它的計畫，得到 %s", got)
+	}
+}

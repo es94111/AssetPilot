@@ -80,9 +80,11 @@ DELETE FROM stock_dividends WHERE stock_id = $1 AND user_id = $2;
 DELETE FROM stocks WHERE id = $1 AND user_id = $2;
 
 -- name: StockAPIDeleteUnused :execrows
+-- 剛設定好、還沒到第一期的定期定額沒有交易，刪掉股票會連同計畫一起刪除，所以啟用中的要保留。
 DELETE FROM stocks s WHERE s.user_id = $1
   AND NOT EXISTS (SELECT 1 FROM stock_transactions t WHERE t.stock_id = s.id AND t.user_id = s.user_id)
-  AND NOT EXISTS (SELECT 1 FROM stock_dividends d WHERE d.stock_id = s.id AND d.user_id = s.user_id);
+  AND NOT EXISTS (SELECT 1 FROM stock_dividends d WHERE d.stock_id = s.id AND d.user_id = s.user_id)
+  AND NOT EXISTS (SELECT 1 FROM stock_recurring r WHERE r.stock_id = s.id AND r.user_id = s.user_id AND r.is_active = 1);
 
 -- name: StockAPISaveSettings :exec
 INSERT INTO stock_settings (user_id, fee_rate, fee_discount, fee_min_lot, fee_min_odd, sell_tax_rate_stock, sell_tax_rate_etf,

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Decide which CI jobs a change needs. Reads the changed paths, one per line,
-# on stdin and writes web=, app=, mobile= and pipeline= (true/false) on stdout.
+# on stdin and writes web=, app=, mobile=, server= and pipeline= (true/false) on stdout.
 #
 #   web       Typecheck and npm test. Some of those tests read files under
 #             mobile/ (universal links, i18n, device names), so Flutter
 #             changes run them too.
 #   app       What ships in the image: E2E and the container build and scan.
 #   mobile    Flutter analyze/test and the shared i18n generated-output check.
+#   server    Go checks against the Node reference implementation.
 #   pipeline  The container build and release path itself: also export both
 #             platforms and prove they assemble into the release index.
 #
@@ -18,12 +19,14 @@ web=false
 app=false
 mobile=false
 pipeline=false
+server=false
 
 if [[ "${1:-}" == --all ]]; then
   web=true
   app=true
   mobile=true
   pipeline=true
+  server=true
 else
   while IFS= read -r file; do
     [[ -n "$file" ]] || continue
@@ -31,7 +34,7 @@ else
       # CI itself changed: run every job so the change proves itself.
       .github/workflows/ci.yml | .github/workflows/container-candidate.yml | \
         .github/actions/* | .github/scripts/ci-changes.sh)
-        web=true app=true mobile=true pipeline=true
+        web=true app=true mobile=true pipeline=true server=true
         continue
         ;;
       # Workflows that build the app with a pinned Flutter version: prove that
@@ -53,6 +56,12 @@ else
         ;;
       *)
         web=true app=true
+        ;;
+    esac
+    case "$file" in
+      server/* | Dockerfile.go | Dockerfile.go.dockerignore | lib/* | app/* | proxy.ts | \
+        package.json | package-lock.json | tests/setup/* | asset_openapi.yaml)
+        server=true
         ;;
     esac
     case "$file" in
@@ -78,3 +87,4 @@ if [[ "$pipeline" == true ]]; then
 fi
 
 printf 'web=%s\napp=%s\nmobile=%s\npipeline=%s\n' "$web" "$app" "$mobile" "$pipeline"
+printf 'server=%s\n' "$server"

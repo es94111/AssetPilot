@@ -186,3 +186,7 @@ release.jks.base64.txt
 release.jks
 data_safety_sample.csv
 .codex/config.toml
+
+# Generated locally from Node, including one-use test credentials.
+/server/testdata/golden/
+/server/assetpilot

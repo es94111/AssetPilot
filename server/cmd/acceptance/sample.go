@@ -234,6 +234,7 @@ func (l *lab) connect(pg *database, env map[string]string, upgraded bool) {
 	if !upgraded {
 		return
 	}
+	run("INSERT INTO account_recovery_codes (id, user_id, code_hash, hash_version, created_at) VALUES ('rc-1', 'sample-3', 'sample', 2, $1)", now)
 	run("INSERT INTO notification_ai_settings (id, endpoint, model, key_encrypted, enabled, revision) VALUES (1, 'https://ai.example.com/v1', 'sample', $1, 1, 'r1')",
 		seal("sk-sample", strings.ToLower(env["NOTIFICATION_AI_SETTINGS_KEY"])))
 	master, err := base64.StdEncoding.DecodeString(env["INVOS_CONNECTION_ENCRYPTION_KEY"])

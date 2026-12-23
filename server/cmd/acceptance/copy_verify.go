@@ -115,37 +115,57 @@ func (r *copyRun) checkSwitch() {
 		s.mustSend("GET", "/api/transactions/"+id, who, 200, nil)
 		s.mustSend("DELETE", "/api/transactions/"+id, who, 200, nil)
 	}
-	same := func(s *site, when string) {
-		bad := 0
+	checks := []question{ask("換版", "帳戶清單", "/api/accounts"), ask("換版", "持股清單", "/api/stocks"), ask("換版", "交易清單", "/api/transactions?limit=100")}
+	each := func(do func(p *person, l ledgerRef, q question)) {
 		for _, p := range r.people {
-			if !p.active {
-				continue
-			}
 			for _, l := range p.ledgers {
-				for _, q := range []question{ask("換版", "帳戶清單", "/api/accounts"), ask("換版", "持股清單", "/api/stocks"), ask("換版", "交易清單", "/api/transactions?limit=100")} {
-					if found, unsure := r.differ(r.old, s, p, l.id, q); len(found) > 0 || unsure != "" {
-						bad++
-						r.report.note("%s，使用者 %d %s的%s和 v6 不同", when, p.n, l.label(), q.label)
+				for _, q := range checks {
+					if p.active {
+						do(p, l, q)
 					}
 				}
 			}
 		}
-		if bad > 0 && r.fault == "" && r.ref == nil {
-			r.report.problem("換版", fmt.Sprintf("%s，有 %d 個讀取和一直使用 v6 的副本不同", when, bad))
+	}
+	// answers 記下換版以前看到的內容，換回來之後要完全相同。
+	answers := func(s *site) map[string]any {
+		out := map[string]any{}
+		each(func(p *person, l ledgerRef, q question) {
+			resp, err := s.get(q.path, p, l.id)
+			r.must(err, "讀取"+q.label)
+			r.check(resp.status == 200, "%s 讀取%s得到 %d", s.label, q.label, resp.status)
+			value, err := decode("json", resp.body)
+			r.must(err, "解析"+q.label)
+			out[fmt.Sprintf("使用者 %d %s的%s", p.n, l.label(), q.label)] = value
+		})
+		return out
+	}
+	same := func(when string, want, got map[string]any) {
+		var bad []string
+		for _, name := range sortedKeys(want, strings.Compare) {
+			if len(differences("", want[name], got[name])) > 0 {
+				bad = append(bad, name)
+			}
+		}
+		if len(bad) > 0 {
+			r.report.problem("換版", fmt.Sprintf("%s，這些內容和原本的不同：%s", when, strings.Join(bad, "、")))
 		}
 	}
+	before := answers(r.new)
 	first := add(r.new, 101)
 	r.new.stop()
 	back := r.startSite("app-back", r.v6, dbNew, r.new.files)
 	back.ready()
 	remove(back, first)
-	same(back, "換回 v6 之後")
+	if r.fault == "" { // 演練放進去的錯誤還在，和一直使用 v6 的副本一定不同
+		same("換回 v6 之後", answers(r.old), answers(back))
+	}
 	second := add(back, 102)
 	back.stop()
 	r.new.start()
 	r.new.ready()
 	remove(r.new, second)
-	same(r.new, "再換回 v7 之後")
+	same("再換回 v7 之後", before, answers(r.new))
 	r.report.pass("換版", "v7 用過的資料庫換回 v6 可以讀取、新增與刪除，再換回 v7 也一樣。兩邊新增的交易對方都看得到")
 }
 

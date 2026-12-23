@@ -33,6 +33,7 @@ const copyPrefix = "assetpilot-copy-"
 type copyOptions struct {
 	backup, keys, passphraseFile, photos string
 	fixed                                string // 已套用已知修正的 Node 映像
+	oldErrors                            string // 找出舊規則寫錯的紀錄的 SQL
 	major                                string
 	out                                  string
 	hideAmounts                          bool
@@ -123,6 +124,7 @@ func copyFlags(set *flag.FlagSet, o *options, c *copyOptions) {
 	set.StringVar(&c.passphraseFile, "passphrase-file", "", "只有一行備份密語的檔案，.apb 才需要")
 	set.StringVar(&c.photos, "photos", "", "本機照片的資料夾，也就是 uploads/transaction-photos 的副本。沒有提供時只檢查照片金鑰")
 	set.StringVar(&c.fixed, "v6-fixed", "", "已套用金額修正的 Node 映像。v7 和它相同的差異會列為「已知的修正」")
+	set.StringVar(&c.oldErrors, "old-errors", "", "find-old-errors.sql 的位置。只統計舊規則可能寫錯的紀錄有幾筆")
 	set.StringVar(&c.major, "postgres", "", "資料庫主版本 17 或 19，預設由備份檔判斷")
 	set.StringVar(&c.out, "out", "", "報告要另外存成哪個檔案")
 	set.BoolVar(&c.hideAmounts, "hide-amounts", false, "報告不顯示金額")
@@ -162,8 +164,11 @@ func (r *copyRun) run() {
 	r.checkRootKey()
 	r.step("由 v6 升級到最後的結構")
 	r.upgrade()
-	r.step("放入測試用的登入與權杖")
 	r.people = r.loadPeople()
+	r.checkSignIn()
+	r.checkPhotoStorage()
+	r.countOldErrors()
+	r.step("放入測試用的登入與權杖")
 	r.issueStandIns()
 	r.step("啟動 v6 與 v7")
 	r.startSites()

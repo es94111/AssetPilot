@@ -19,6 +19,7 @@ type report struct {
 	passed   []line
 	problems []line
 	notes    []string
+	before   []string // 升級前要先處理的事
 	findings []finding
 	counts   map[string]*[2]int // 每個項目的讀取次數，以及完全相同的次數
 	order    []string
@@ -49,6 +50,13 @@ func (r *report) add(to *[]line, l line) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	*to = append(*to, l)
+}
+
+// prepare 記下升級前要先處理的事。這不代表 v7 有錯，但沒有處理就升級會出事。
+func (r *report) prepare(format string, args ...any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.before = append(r.before, fmt.Sprintf(format, args...))
 }
 
 func (r *report) note(format string, args ...any) {
@@ -133,6 +141,13 @@ func (r *report) text(err error) string {
 		say("**結果：通過。** v7 和 v6 對 %d 位使用者的結果相同。%s\n", r.people, extra)
 	}
 	say("使用者用編號代替，依建立帳號的先後排列，和後台使用者清單依建立時間排序的順序相同。\n")
+	if len(r.before) > 0 {
+		say("## 升級前要先處理的事（%d 件）\n", len(r.before))
+		for _, text := range r.before {
+			say("- %s", text)
+		}
+		say("")
+	}
 	if len(r.problems) > 0 {
 		say("## 要處理的問題\n")
 		for _, l := range r.problems {

@@ -7,6 +7,7 @@ import {
 } from '../../../lib/dashboardHelpers';
 import { resolveReportBaseCurrency } from '../../../lib/reportCurrency';
 import { getReportCurrencyContext } from '../../../lib/reportCurrencyContext';
+import { getFullMoonInfoBoardData } from '../../../lib/fullMoonInfoBoard';
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -28,9 +29,15 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // 資訊看板一律是登入者本人的個人資料，不隨目前帳本改變。計算可能需要向證交所補抓
+  // 月結收盤價，所以只有明確要求時才產生。
+  const infoBoard = searchParams.get('include') === 'infoBoard'
+    ? { infoBoard: await getFullMoonInfoBoardData(auth.actorUserId) }
+    : {};
+
   try {
     const summary = getTransactionsSummary(auth.userId, { type, from, to }, auth.userTimezone);
-    if (rawBaseCurrency === null) return NextResponse.json(summary);
+    if (rawBaseCurrency === null) return NextResponse.json({ ...summary, ...infoBoard });
 
     const context = getReportCurrencyContext(auth.userId, baseCurrency);
     if (!context) {
@@ -44,6 +51,7 @@ export async function GET(request: NextRequest) {
       ...convertTransactionsSummaryToBaseCurrency(summary, context.rate.rateToBase, baseCurrency),
       currency: context.rate,
       availableCurrencies: context.availableCurrencies,
+      ...infoBoard,
     });
   } catch (e) {
     if (e instanceof InvalidDateRangeError) {

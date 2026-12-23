@@ -5,27 +5,13 @@ import {
   normalizeCurrency,
 } from "./accountHelpers";
 import {
+  FULL_MOON_MONTHS,
   blankMonthsAfter,
   visibleThroughMonthIndexForToday,
 } from "./fullMoonInfoBoardCutoff";
 import { queryAll, queryOne } from "./db";
 import { getMonthClosePrices, priceCacheKey } from "./stockMonthClosePrice";
 import { todayInUserTz } from "./userTime";
-
-export const FULL_MOON_MONTHS = [
-  "1月",
-  "2月",
-  "3月",
-  "4月",
-  "5月",
-  "6月",
-  "7月",
-  "8月",
-  "9月",
-  "10月",
-  "11月",
-  "12月",
-];
 
 export type BoardTone = "asset" | "income" | "debt" | "investment" | "expense";
 

@@ -249,6 +249,11 @@ export function requestsFor(cases) {
     if (operation === 'getStockPerformance' && kind === 'success') return withPerformanceExports(request);
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
+    if (operation === 'getReports' && kind === 'success') {
+      // The board always covers the signed-in user, even with the shared ledger selected.
+      return [request, { ...request, name: operation + '/info-board', path: '/api/reports?include=infoBoard',
+        expect: { '/infoBoard/hasRecordedData': true } }];
+    }
     if (operation === 'getTwseStock' && kind === 'success') {
       return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];
     }

@@ -1046,6 +1046,34 @@ components:
         role: { type: string, enum: [owner, editor, viewer] }
         memberCount: { type: integer }
         createdAt: { type: integer }
+        timezone:
+          type: string
+          description: 此帳本計算日期所用的 IANA 時區。共享帳本為帳本時區，個人帳本為使用者時區
+    InfoBoardRow:
+      type: object
+      required: [group, item, values]
+      properties:
+        group: { type: string }
+        item: { type: string }
+        values: { type: array, minItems: 12, maxItems: 12, items: { type: number } }
+        tone: { type: string, enum: [asset, income, debt, investment, expense] }
+    InfoBoardSection:
+      type: object
+      required: [title, totalLabel, totalMode, tone, rows]
+      properties:
+        title: { type: string }
+        totalLabel: { type: string }
+        totalMode: { type: string, enum: [change, sum] }
+        tone: { type: string, enum: [asset, income, debt, investment, expense] }
+        rows: { type: array, items: { $ref: '#/components/schemas/InfoBoardRow' } }
+    InfoBoard:
+      type: object
+      required: [year, visibleThroughMonthIndex, sections, hasRecordedData]
+      properties:
+        year: { type: integer }
+        visibleThroughMonthIndex: { type: integer, minimum: 0, maximum: 11 }
+        sections: { type: array, items: { $ref: '#/components/schemas/InfoBoardSection' } }
+        hasRecordedData: { type: boolean }
     LedgerMemberRole:
       type: object
       required: [userId, role]
@@ -5486,6 +5514,12 @@ paths:
             type: string
             pattern: '^[A-Za-z]{3}$'
             default: TWD
+        - name: include
+          in: query
+          description: 帶 infoBoard 時，回應另含登入者本人的資訊看板年度月表，不隨目前帳本改變
+          schema:
+            type: string
+            enum: [infoBoard]
       responses:
         "200":
           description: 報表資料；指定非 TWD 基準時另含匯率來源、ISO 8601 UTC 時間戳與可用幣別
@@ -5502,6 +5536,9 @@ paths:
                   catMap: { type: object }
                   dailyMap: { type: object, additionalProperties: { type: number } }
                   monthlyMap: { type: object, additionalProperties: { type: number } }
+                  infoBoard:
+                    $ref: '#/components/schemas/InfoBoard'
+                    description: 只有 include=infoBoard 時才有
         "400":
           $ref: '#/components/responses/ValidationError'
           description: 日期區間無效、基準幣別不在 ISO 4217 白名單或匯率不可用

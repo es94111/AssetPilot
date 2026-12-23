@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/apiHelpers";
 import { queryAll } from "../../../lib/db";
 import { createSharedLedger } from "../../../lib/ledgerCore";
-import { ensurePersonalLedger, writeLedgerAudit } from "../../../lib/ledgerContext";
+import { ensurePersonalLedger, ledgerTimezoneForUser, writeLedgerAudit } from "../../../lib/ledgerContext";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   ensurePersonalLedger(auth.actorUserId);
 
   const rows = queryAll(
-    `SELECT l.id, l.name, l.is_shared, l.owner_user_id, l.created_at, m.role,
+    `SELECT l.id, l.name, l.is_shared, l.owner_user_id, l.created_at, l.timezone, m.role,
             (SELECT COUNT(*) FROM ledger_members members WHERE members.ledger_id = l.id) AS member_count
      FROM financial_ledgers l
      JOIN ledger_members m ON m.ledger_id = l.id
@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
       ownerUserId: row.owner_user_id,
       memberCount: Number(row.member_count) || 0,
       createdAt: Number(row.created_at) || 0,
+      timezone: ledgerTimezoneForUser(row, auth.userTimezone),
     })),
   );
 }

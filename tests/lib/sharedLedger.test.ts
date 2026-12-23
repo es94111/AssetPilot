@@ -563,6 +563,32 @@ test('shared ledgers: real authenticated routes, invitations and ownership bound
       assert.equal((await tx.GET(request(viewer, `/api/transactions?ledgerId=${ledgerId}`, 'GET', undefined, `personal:${viewer}`))).status, 400);
     });
 
+    await t.test('ledger list reports the timezone each ledger uses for its dates', async () => {
+      db.run("UPDATE users SET timezone = 'America/Los_Angeles' WHERE id = ?", [viewer]);
+      db.run("UPDATE financial_ledgers SET timezone = 'Asia/Tokyo' WHERE id = ?", [ledgerId]);
+      try {
+        const rows = await (await ledgers.GET(request(viewer, '/api/ledgers', 'GET', undefined, ''))).json();
+        const timezones = Object.fromEntries(rows.map((row: { id: string; timezone: string }) => [row.id, row.timezone]));
+        assert.deepEqual(timezones, { [ledgerId]: 'Asia/Tokyo', [`personal:${viewer}`]: 'America/Los_Angeles' });
+      } finally {
+        db.run("UPDATE users SET timezone = 'Asia/Taipei' WHERE id = ?", [viewer]);
+        db.run("UPDATE financial_ledgers SET timezone = 'Asia/Taipei' WHERE id = ?", [ledgerId]);
+      }
+    });
+
+    await t.test('reports add the info board only on request, always for the signed-in user', async () => {
+      const holdings = async (person: string) => {
+        const { infoBoard } = await (await reports.GET(request(person, '/api/reports?include=infoBoard'))).json();
+        assert.equal(infoBoard.sections.length, 4);
+        return infoBoard.sections[0].rows.map((row: { item: string }) => row.item);
+      };
+      // 選的是共享帳本，仍只看得到自己的個人持股。
+      assert.ok((await holdings(owner)).includes('PRIVATE Private holding'));
+      assert.ok(!(await holdings(viewer)).includes('PRIVATE Private holding'));
+      const plain = await (await reports.GET(request(owner, '/api/reports'))).json();
+      assert.equal('infoBoard' in plain, false);
+    });
+
     await t.test('personal preferences stay private; viewers do not generate shared recurring writes', async () => {
       const sharedInvestmentAuth = await requireAuth(request(viewer, '/api/stocks'));
       assert.ok(!(sharedInvestmentAuth instanceof Response));

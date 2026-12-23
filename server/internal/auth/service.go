@@ -108,7 +108,7 @@ func (s *Service) expired(reason string) error {
 func (s *Service) login(ctx context.Context, token string, rejectDisabled bool) (user dbq.AuthUserRow, claims *Claims, reason string, err error) {
 	claims, err = s.VerifyToken(ctx, token)
 	if err != nil {
-		if errors.Is(err, store.ErrUnavailable) || ctx.Err() != nil {
+		if store.IsUnavailable(err) || ctx.Err() != nil {
 			return user, nil, "", err // 資料庫暫時連不上時，不能把使用者登出
 		}
 		return user, nil, msgBadToken, nil

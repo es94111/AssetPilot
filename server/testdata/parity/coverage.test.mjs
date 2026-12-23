@@ -451,7 +451,7 @@ test('recurring investments book real trades and stay clear of the shared reques
   const requests = requestsFor(suites.get('investments'));
   const steps = requests.filter((c) => c.name.startsWith('processStockRecurring/') && !/\/(anonymous|viewer|invalid|success)$/.test(c.name));
   assert.equal(steps.length, 30);
-  assert.equal(requests.length, 295);
+  assert.equal(requests.length, 301);
   const at = (name) => requests.findIndex((c) => c.name === name);
   assert.equal(requests[at('deleteStockRecurring/success') + 1], steps[0]);
   assert.ok(at(steps.at(-1).name) < at('deleteStock/success'));

@@ -62,7 +62,7 @@ func setup(t *testing.T, s *store.Store, rules ...httpapi.APIRules) *fixture {
 	}
 	f.d.Ledger = ledger.New(ledger.Options{Store: s, Env: env, Now: now, Log: log, Tasks: group, Hooks: &f.d.Access.Hooks})
 	for _, r := range rules {
-		core.Shared(f.d, func(*core.Deps) *httpapi.APILimits { return httpapi.NewAPILimits(r) })
+		sharedLimits(f.d, r)
 	}
 	return f
 }

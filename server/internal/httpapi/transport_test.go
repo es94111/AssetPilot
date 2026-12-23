@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -258,7 +259,22 @@ func TestStalledBodyIsClosed(t *testing.T) {
 	original := bodyTimeout
 	bodyTimeout = 200 * time.Millisecond
 	t.Cleanup(func() { bodyTimeout = original }) // 伺服器在這之前就會關閉
-	base, _ := serveThrough(t, http.NotFound, func(rt *Router) {
+	base, _ := serveThrough(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery == "early" { // Node 自己的期限先到，不等剩下的內容就回應並關閉
+			_, _ = io.ReadFull(r.Body, make([]byte, 3)) // 已經送到的要先讀走，否則關閉時會變成強制中斷
+			conn, _, err := http.NewResponseController(w).Hijack()
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			_, _ = io.WriteString(conn, "HTTP/1.1 408 Request Timeout\r\nConnection: close\r\n\r\n")
+			_ = conn.Close()
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		time.Sleep(300 * time.Millisecond)
+		_, _ = w.Write(b)
+	}, func(rt *Router) {
 		rt.API("test", "POST /owned", func(r *http.Request) (*Response, error) {
 			b, err := io.ReadAll(r.Body)
 			time.Sleep(300 * time.Millisecond) // 收完內容後，處理時間不受期限影響
@@ -279,15 +295,24 @@ func TestStalledBodyIsClosed(t *testing.T) {
 		}
 		return string(b)
 	}
-	if got := send("POST /owned HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\nabc"); !strings.HasPrefix(got, "HTTP/1.1 408 ") {
-		t.Errorf("得到 %q", got)
+	const forwarded = "/api/auth/passkey/login"
+	for _, path := range []string{"/owned", forwarded, forwarded + "?early"} {
+		if got := send("POST " + path + " HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\nabc"); !strings.HasPrefix(got, "HTTP/1.1 408 ") {
+			t.Errorf("%s 得到 %q", path, got)
+		}
 	}
-	if got := send("POST /owned HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc"); !strings.HasPrefix(got, "HTTP/1.1 200 ") || !strings.HasSuffix(got, "abc") {
-		t.Errorf("得到 %q", got)
+	for _, path := range []string{"/owned", forwarded} {
+		if got := send("POST " + path + " HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc"); !strings.HasPrefix(got, "HTTP/1.1 200 ") || !strings.HasSuffix(got, "abc") {
+			t.Errorf("%s 得到 %q", path, got)
+		}
 	}
 	// 沒有登入，由入口直接拒絕。
-	if got := send("POST /api/accounts HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\n"); got != "" && !strings.HasPrefix(got, "HTTP/1.1 401 ") {
-		t.Errorf("得到 %q", got)
+	// 內容太長時只讀掉前 30 MiB，剩下的不送也要關閉。
+	huge := "Content-Length: " + strconv.Itoa(3*maxBody+100) + "\r\n\r\n" + strings.Repeat("x", 3*maxBody)
+	for _, rest := range []string{"Content-Length: 100\r\n\r\n", huge} {
+		if got := send("POST /api/accounts HTTP/1.1\r\nHost: a\r\n" + rest); got != "" && !strings.HasPrefix(got, "HTTP/1.1 401 ") {
+			t.Errorf("得到 %q", got)
+		}
 	}
 }
 

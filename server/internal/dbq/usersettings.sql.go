@@ -146,19 +146,30 @@ func (q *Queries) UsersettingsProfile(ctx context.Context, id string) (Usersetti
 	return i, err
 }
 
-const usersettingsRepairDefaultCurrency = `-- name: UsersettingsRepairDefaultCurrency :exec
-UPDATE user_settings SET default_currency = $1, updated_at = $2 WHERE user_id = $3
+const usersettingsRepairDefaultCurrency = `-- name: UsersettingsRepairDefaultCurrency :execrows
+UPDATE user_settings SET default_currency = $1, updated_at = $2
+WHERE user_id = $3 AND default_currency IS NOT DISTINCT FROM $4
 `
 
 type UsersettingsRepairDefaultCurrencyParams struct {
 	DefaultCurrency *string
 	UpdatedAt       *int64
 	UserID          string
+	Previous        *string
 }
 
-func (q *Queries) UsersettingsRepairDefaultCurrency(ctx context.Context, arg UsersettingsRepairDefaultCurrencyParams) error {
-	_, err := q.db.Exec(ctx, usersettingsRepairDefaultCurrency, arg.DefaultCurrency, arg.UpdatedAt, arg.UserID)
-	return err
+// 只在值沒有被別人改過時才修正。
+func (q *Queries) UsersettingsRepairDefaultCurrency(ctx context.Context, arg UsersettingsRepairDefaultCurrencyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, usersettingsRepairDefaultCurrency,
+		arg.DefaultCurrency,
+		arg.UpdatedAt,
+		arg.UserID,
+		arg.Previous,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const usersettingsSetDefaultCurrency = `-- name: UsersettingsSetDefaultCurrency :exec

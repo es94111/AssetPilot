@@ -51,8 +51,12 @@ func From(d *core.Deps) *Service {
 }
 
 // Limits 回傳整個程式共用的 /api/v1 額度。Guard 已經會計算額度，不要重複呼叫 Check。
-func Limits(d *core.Deps) *httpapi.APILimits {
-	return core.Shared(d, func(*core.Deps) *httpapi.APILimits { return httpapi.NewAPILimits(httpapi.DefaultAPIRules()) })
+func Limits(d *core.Deps) *httpapi.APILimits { return sharedLimits(d, httpapi.DefaultAPIRules()) }
+
+type limits struct{ *httpapi.APILimits }
+
+func sharedLimits(d *core.Deps, rules httpapi.APIRules) *httpapi.APILimits {
+	return core.Shared(d, func(*core.Deps) *limits { return &limits{httpapi.NewAPILimits(rules)} }).APILimits
 }
 
 // OnRequest 掛上 Webhook 投遞，對應 drainDeliveriesOnce。通過檢查的請求每 15 秒最多觸發一次，

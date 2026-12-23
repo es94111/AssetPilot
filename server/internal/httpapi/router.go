@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -69,6 +70,9 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if rt.Final && rt.answerMethod(w, r) {
 		return
+	}
+	if r.ContentLength != 0 {
+		timeBody(w, r)
 	}
 	rt.legacy.ServeHTTP(w, r)
 }
@@ -148,7 +152,8 @@ func LegacyProxy(target *url.URL) http.Handler {
 	proxy := httputil.ReverseProxy{
 		FlushInterval: -1, // 串流回應不緩衝
 		Transport: &http.Transport{
-			Proxy:               nil, // 這是內部連線，經過 HTTP_PROXY 會把登入 Cookie 送給代理
+			Proxy:               nil,                                                  // 這是內部連線，經過 HTTP_PROXY 會把登入 Cookie 送給代理
+			DialContext:         (&net.Dialer{Timeout: 30 * time.Second}).DialContext, // 自訂 Transport 沒有預設的連線期限
 			MaxIdleConnsPerHost: 64,
 			// Node 閒置 5 秒就關閉連線。比它早放掉，才不會剛好用到正在關閉的連線。
 			IdleConnTimeout: 4 * time.Second,
@@ -174,15 +179,21 @@ func LegacyProxy(target *url.URL) http.Handler {
 		// 連不上 Next.js 時是由 Go 回應，再放回去。
 		ours := maps.Clone(w.Header())
 		clear(w.Header())
+		body, _ := r.Body.(*timedBody)
 		p := proxy
 		p.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-			if errors.Is(err, context.Canceled) {
+			slow := body != nil && body.expired.Load() // 讀取逾時也會取消請求，不能當成使用者已離開
+			if !slow && errors.Is(err, context.Canceled) {
 				// 使用者已離開，轉送中的請求也跟著取消。中斷連線，不要記成 502。
 				panic(http.ErrAbortHandler)
 			}
-			slog.Error("無法轉送給 Next.js", "method", r.Method, "path", r.URL.Path, "err", err)
 			clear(w.Header())
 			maps.Copy(w.Header(), ours)
+			if slow {
+				slowBody(w)
+				return
+			}
+			slog.Error("無法轉送給 Next.js", "method", r.Method, "path", r.URL.Path, "err", err)
 			_ = failure(http.StatusBadGateway, `{"error":"伺服器發生錯誤，請稍後再試"}`).send(w)
 		}
 		p.ServeHTTP(w, r)

@@ -28,6 +28,7 @@ func compress(r *http.Request, resp *Response) *Response {
 	_ = zw.Close()
 	out.Body = b.Bytes()
 	out.Header.Set("Content-Encoding", "gzip")
+	out.Header.Del("Content-Length") // 處理函式寫的是壓縮前的長度
 	return &out
 }
 
@@ -37,14 +38,19 @@ func compressible(contentType string) bool {
 	return strings.HasPrefix(kind, "text/") || kind == "application/json" || strings.HasSuffix(kind, "+json") || kind == "application/xml"
 }
 
+// acceptsGzip 以明確寫出的 gzip 為準，沒寫才看 *。
 func acceptsGzip(accept string) bool {
+	other := false
 	for item := range strings.SplitSeq(accept, ",") {
 		name, params, _ := strings.Cut(item, ";")
-		if name = strings.ToLower(strings.TrimSpace(name)); name != "gzip" && name != "*" {
-			continue
-		}
 		q := strings.ReplaceAll(strings.ToLower(params), " ", "")
-		return q != "q=0" && q != "q=0.0" && q != "q=0.00" && q != "q=0.000"
+		ok := q != "q=0" && q != "q=0.0" && q != "q=0.00" && q != "q=0.000"
+		switch strings.ToLower(strings.TrimSpace(name)) {
+		case "gzip":
+			return ok
+		case "*":
+			other = ok
+		}
 	}
-	return false
+	return other
 }

@@ -101,6 +101,9 @@ func (d *DB) find(ctx context.Context, p Purpose, kid, missing string, query fun
 	if err != nil {
 		return Key{}, err
 	}
+	if !keyID.MatchString(kid) { // 由使用者的憑證提供，含有 \0 時資料庫會回錯誤，不能當成伺服器故障
+		return Key{}, unknownKey(missing, p, kid)
+	}
 	row, err := query()
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Key{}, unknownKey(missing, p, kid)

@@ -219,6 +219,14 @@ func TestReadStates(t *testing.T) {
 	}
 	byID := func(kid string) (Key, error) { return d.ByID(t.Context(), PurposeJWT, kid) }
 	pending := func(kid string) (Key, error) { return d.Pending(t.Context(), PurposeJWT, kid) }
+	for _, kid := range []string{"k_unknown0", "k_unknown\x00", "x", ""} { // 編號由使用者提供，看不懂不是資料庫故障
+		if _, err := byID(kid); !errors.Is(err, ErrUnknownKey) {
+			t.Errorf("ByID(%q)：%v", kid, err)
+		}
+		if _, err := pending(kid); !errors.Is(err, ErrUnknownKey) {
+			t.Errorf("Pending(%q)：%v", kid, err)
+		}
+	}
 
 	key, err := pending(testKID)
 	expect("輪替中的新金鑰", key, err, next)

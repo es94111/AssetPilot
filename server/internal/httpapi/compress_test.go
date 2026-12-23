@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -21,6 +22,8 @@ func TestCompress(t *testing.T) {
 		{"任何方式", "*", "application/problem+json", long, true, true},
 		{"用戶端不接受", "", "application/json", long, false, true},
 		{"明確拒絕", "gzip;q=0", "application/json", long, false, true},
+		{"接受其他方式但拒絕 gzip", "*, gzip;q=0", "application/json", long, false, true},
+		{"拒絕其他方式但接受 gzip", "*;q=0, gzip", "application/json", long, true, true},
 		{"太短", "gzip", "application/json", "{}", false, false},
 		{"圖片", "gzip", "image/png", long, false, false},
 	} {
@@ -28,12 +31,16 @@ func TestCompress(t *testing.T) {
 		r := httptest.NewRequest("GET", "/", nil)
 		r.Header.Set("Accept-Encoding", c.accept)
 		original := Bytes(200, c.kind, []byte(c.body))
+		original.Header.Set("Content-Length", strconv.Itoa(len(c.body)))
 		Serve(slog.New(slog.DiscardHandler), func(*http.Request) (*Response, error) { return original, nil })(w, r)
 		if got := w.Header().Get("Content-Encoding") == "gzip"; got != c.gzip {
 			t.Errorf("%s：有壓縮 = %v", c.name, got)
 		}
 		if got := w.Header().Get("Vary") == "Accept-Encoding"; got != c.vary {
 			t.Errorf("%s：Vary = %q", c.name, w.Header().Get("Vary"))
+		}
+		if got := w.Header().Get("Content-Length"); (got == "") != c.gzip {
+			t.Errorf("%s：Content-Length = %q，壓縮後要拿掉原本的長度", c.name, got)
 		}
 		var body io.Reader = w.Body
 		if c.gzip {

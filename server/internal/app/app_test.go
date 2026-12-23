@@ -145,6 +145,11 @@ func TestQueryTimeoutKeepsPeopleSignedIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := signIn(t, a, "u1")
+	encode := base64.RawURLEncoding.EncodeToString
+	odd := encode([]byte(`{"alg":"HS256","kid":"\u0000"}`)) + "." + encode([]byte(`{"userId":"u1"}`)) + ".AAAA"
+	if w := get(a, "/api/accounts", odd); w.Code != 401 {
+		t.Errorf("金鑰編號看不懂是憑證無效，不是伺服器錯誤，得到 %d %s", w.Code, w.Body)
+	}
 	for _, table := range []string{"users", "login_sessions", "keyring_control", "keyring_keys"} {
 		tx, err := s.Pool.Begin(t.Context())
 		if err != nil {

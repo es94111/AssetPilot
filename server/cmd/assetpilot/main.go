@@ -30,10 +30,10 @@ import (
 // 標準庫會在設定值之外多給 4 KiB。
 const maxHeaderBytes = 12 << 10
 
-// 停止的期限，兩段加起來要少於 Docker 的 30 秒。測試會改短。
+// 停止的期限。兩段再加上最後送出錯誤回報的 1 秒，要少於 Docker 的 30 秒。測試會改短。
 var (
 	shutdownTimeout = 25 * time.Second // 收到停止訊號後，等進行中的請求與背景工作做完的時間
-	abortTimeout    = 3 * time.Second  // 取消沒做完的請求後，最後收尾的時間
+	abortTimeout    = 2 * time.Second  // 取消沒做完的請求後，最後收尾的時間
 )
 
 func main() {
@@ -52,7 +52,7 @@ func start() error {
 	log = obs.NewLogger(env, os.Stdout) // LOG_LEVEL 可能寫在 ENV_PATH 檔案裡
 	slog.SetDefault(log)
 	if obs.InitSentry(env, log) {
-		defer sentry.Flush(2 * time.Second)
+		defer sentry.Flush(time.Second)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

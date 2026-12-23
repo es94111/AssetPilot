@@ -30,12 +30,20 @@ var (
 	radixInteger = regexp.MustCompile(`(?i)^(0x[0-9a-f]+|0b[01]+|0o[0-7]+)$`)
 )
 
+// maxDecimalText 是數字的長度上限。解析時間隨長度的平方成長，400 萬位要 19 秒，
+// 登入的人送幾個請求就能拖慢全站。正常的金額與匯率遠低於這個長度。
+const maxDecimalText = 1000
+
 // ParseDecimal 對應 new Decimal(字串)，接受的寫法與錯誤文字和 decimal.js 相同，
 // 因為 Node 會把這段文字直接回給使用者。前後有空白視為無效。
+// 超過 maxDecimalText 也視為無效，decimal.js 沒有這個限制。
 //
 // 結果可能是無限大或 NaN，請用 Form 判斷。帶小數或指數的十六進位寫法 decimal.js 收得下，
 // 這裡當成無效。
 func ParseDecimal(s string) (*apd.Decimal, error) {
+	if len(s) > maxDecimalText {
+		return nil, errors.New("[DecimalError] Invalid argument: 數字過長")
+	}
 	negative := strings.HasPrefix(s, "-")
 	body := s
 	if negative || strings.HasPrefix(s, "+") {

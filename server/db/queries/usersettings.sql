@@ -5,8 +5,10 @@ SELECT pinned_currencies, default_currency, updated_at FROM user_settings WHERE 
 INSERT INTO user_settings (user_id, pinned_currencies, default_currency, updated_at)
 VALUES (@user_id, '["TWD"]', 'TWD', @updated_at) ON CONFLICT DO NOTHING;
 
--- name: UsersettingsRepairDefaultCurrency :exec
-UPDATE user_settings SET default_currency = @default_currency, updated_at = @updated_at WHERE user_id = @user_id;
+-- name: UsersettingsRepairDefaultCurrency :execrows
+-- 只在值沒有被別人改過時才修正。
+UPDATE user_settings SET default_currency = @default_currency, updated_at = @updated_at
+WHERE user_id = @user_id AND default_currency IS NOT DISTINCT FROM sqlc.narg(previous);
 
 -- name: UsersettingsDashboard :one
 SELECT dashboard_layout, dashboard_layout_updated_at FROM user_settings WHERE user_id = $1;

@@ -30,6 +30,8 @@ func NormalizeDefaultCurrency(code string) string {
 }
 
 // LoadCurrency 對應 getOrCreateUserCurrencySettings。沒有設定時建立一筆，預設幣別無效時順便修正。
+//
+// 因為可能寫入，不能在 store.ReadSnapshot 裡呼叫。報表要在開始快照之前先取得。
 func LoadCurrency(ctx context.Context, db dbq.DBTX, userID string, nowMS int64) (Currency, error) {
 	q := dbq.New(db)
 	row, err := q.UsersettingsCurrency(ctx, userID)
@@ -53,11 +55,18 @@ func LoadCurrency(ctx context.Context, db dbq.DBTX, userID string, nowMS int64) 
 	if row.DefaultCurrency != nil {
 		current = *row.DefaultCurrency
 	}
-	if out.Default = NormalizeDefaultCurrency(current); out.Default != current {
-		out.UpdatedAt = nowMS
-		err = q.UsersettingsRepairDefaultCurrency(ctx, dbq.UsersettingsRepairDefaultCurrencyParams{
-			DefaultCurrency: &out.Default, UpdatedAt: &nowMS, UserID: userID,
-		})
+	if out.Default = NormalizeDefaultCurrency(current); out.Default == current {
+		return out, nil
 	}
-	return out, err
+	out.UpdatedAt = nowMS
+	n, err := q.UsersettingsRepairDefaultCurrency(ctx, dbq.UsersettingsRepairDefaultCurrencyParams{
+		DefaultCurrency: &out.Default, UpdatedAt: &nowMS, UserID: userID, Previous: row.DefaultCurrency,
+	})
+	if err != nil {
+		return Currency{}, err
+	}
+	if n == 0 { // 使用者剛好存了新的設定，以他的為準
+		return LoadCurrency(ctx, db, userID, nowMS)
+	}
+	return out, nil
 }

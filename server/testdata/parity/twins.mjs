@@ -21,6 +21,7 @@ import { verifyOFXImports } from './ofx-imports.mjs';
 import { verifyPerformanceAudits } from './investments.mjs';
 import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
+import { goStation } from './go-station.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
@@ -38,6 +39,8 @@ const admin = new pg.Client({ connectionString: url + 'postgres' });
 const children = [];
 const issued = [];
 const mail = [];
+// --go 模式才有值：右站改成 Go 在前、Next.js 在後，左站仍是 Node。
+const go = process.env.PARITY_GO ? goStation(process.env.PARITY_GO, home, process.env.PARITY_SUITE) : null;
 const adminClock = Math.ceil(Date.now() / 1000) * 1000 + 10000;
 
 async function seed() {
@@ -176,52 +179,72 @@ async function seed() {
   }
 }
 
-async function start(database, providerEnv) {
+async function freePort() {
   const listener = createServer();
   listener.listen(0, '127.0.0.1');
   await once(listener, 'listening');
-  const assigned = listener.address().port;
+  const { port: assigned } = listener.address();
   await new Promise((resolve) => listener.close(resolve));
+  return assigned;
+}
+
+async function start(database, providerEnv) {
+  const assigned = await freePort();
+  // 比對器連到 assigned。有 Go 站時由它接收，Next.js 改用另一個連接埠。
+  const behindGo = go && database === 'parity_b_test';
+  const nextPort = behindGo ? await freePort() : assigned;
   const smtp = await localMail();
   mail.push(smtp);
+  const env = {
+    ...(process.env.PARITY_SUITE === 'admin' ? {
+      PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
+      SSL_PATH: join(home, database, 'certificates'),
+    } : {}),
+    ...(process.env.PARITY_SUITE === 'recognition' ? {
+      ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
+    } : {}),
+    ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
+    ...providerEnv,
+    ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
+    ...(process.env.PARITY_SUITE === 'admin' ? {} : { PARITY_ISSUANCE_NOW: String(adminClock) }),
+    ...(['passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+    ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+    PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
+    PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
+    ...smtp.env, PATH: process.env.PARITY_SUITE === 'storage' ? home : process.env.PATH, HOME: home, PORT: String(nextPort), ENV_PATH: process.env.ENV_PATH,
+    NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
+    ...(behindGo ? go.bridgeEnv : {}),
+  };
   const child = spawn(process.execPath, [
-    '--import', './server/testdata/parity/offline.mjs', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
-  ], {
-    stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
-    env: {
-      ...(process.env.PARITY_SUITE === 'admin' ? {
-        PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
-        SSL_PATH: join(home, database, 'certificates'),
-      } : {}),
-      ...(process.env.PARITY_SUITE === 'recognition' ? {
-        ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
-      } : {}),
-      ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
-      ...providerEnv,
-      ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
-      ...(process.env.PARITY_SUITE === 'admin' ? {} : { PARITY_ISSUANCE_NOW: String(adminClock) }),
-      ...(['passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
-      ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
-      PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
-      PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
-      TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
-      ...smtp.env, PATH: process.env.PARITY_SUITE === 'storage' ? home : process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
-      NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
-    },
-  });
-  const ids = [];
-  issued.push(ids);
-  const lines = createInterface({ input: child.stdio[3] });
-  lines.on('line', (id) => ids.push(id));
+    '--import', './server/testdata/parity/offline.mjs', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(nextPort),
+  ], { stdio: ['ignore', 'ignore', 'ignore', go ? go.ids(database) : 'pipe'], env });
+  if (!go) {
+    const ids = [];
+    issued.push(ids);
+    const lines = createInterface({ input: child.stdio[3] });
+    lines.on('line', (id) => ids.push(id));
+  }
   children.push(child);
+  await ready(child, nextPort, database);
+  if (behindGo) {
+    const front = go.launch(env, assigned, nextPort);
+    children.push(front);
+    await ready(front, assigned, 'Go');
+    await go.selfCheck(assigned, adminClock);
+  }
+  return assigned;
+}
+
+async function ready(child, assigned, name) {
   for (let i = 0; i < 100 && child.exitCode === null; i++) {
     await delay(200);
     try {
       const health = await fetch(`http://127.0.0.1:${assigned}/api/health`, { signal: AbortSignal.timeout(500), redirect: 'error' });
-      if ((await health.json()).status === 'ok' && child.exitCode === null) return assigned;
-    } catch { /* Next.js is still starting. */ }
+      if ((await health.json()).status === 'ok' && child.exitCode === null) return;
+    } catch { /* The server is still starting. */ }
   }
-  throw new Error('Local instance failed to start for ' + database);
+  throw new Error('Local instance failed to start for ' + name);
 }
 
 async function checkViewer(database, inputs) {
@@ -350,17 +373,18 @@ try {
   const cases = requestsFor(scenarios);
   // Keep the event loop available to the two local SMTP sinks.
   const runner = spawn(join(home, 'parity'), [], {
-    stdio: ['pipe', 'inherit', 'inherit', 'pipe'], timeout: 180_000,
+    stdio: ['pipe', 'inherit', 'inherit', 'pipe', ...(go ? [go.ids('parity_a_test'), go.ids('parity_b_test')] : [])], timeout: 180_000,
     env: { ...process.env, PARITY_RECEIPTS: '1' },
   });
   const stopped = once(runner, 'close');
   const fingerprints = text(runner.stdio[3]);
-  runner.stdin.end(JSON.stringify({ left, right, inputs, cases,
+  runner.stdin.end(JSON.stringify({ left, right, inputs, cases, ...(go ? { goRoutes: go.groups } : {}),
     leftInputs: { photoRoot: join(home, 'parity_a_test', 'photos') },
     rightInputs: { photoRoot: join(home, 'parity_b_test', 'photos') },
   }));
   const [[status], output] = await Promise.all([stopped, fingerprints]);
   // Exit 3 means HTTP parity passed but the responses violated OpenAPI.
+  // --go 模式的回應差異也是 3，請求都已送完，繼續比對資料庫。
   // Preserve the failure while collecting the database and remaining suite results.
   if (status === 3) process.exitCode = 2;
   else assert.equal(status, 0, 'HTTP comparison failed');
@@ -406,17 +430,24 @@ try {
       verifyPerformanceAudits(tables.get('public.data_operation_audit_log').rows);
     }
   }
-  const [a, b] = JSON.parse(output);
+  const [a, b, routed] = JSON.parse(output);
   const { decryptSecret } = await import('../../../lib/apiTokenCore.ts');
   const decrypt = (value) => decryptSecret(value, process.env.API_TOKEN_ENCRYPTION_KEY);
   const errors = [
     ...bindReceipts(afterA, seedA, [...a, ...mail[0].invitations], decrypt),
     ...bindReceipts(afterB, seedB, [...b, ...mail[1].invitations], decrypt),
-    ...differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1])),
+    ...(go ? go.compare(afterA, afterB, cases) : differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1]))),
   ];
+  go?.save(routed);
   for (const error of errors) console.error('DB-DIFF', process.env.PARITY_SUITE, error);
   if (errors.length) process.exitCode = 2;
   else console.log('DB-OK', process.env.PARITY_SUITE, afterA.size, 'tables');
+} catch (error) {
+  if (!go) throw error;
+  // 檢查沒過時只留下原因。其他錯誤保留堆疊，那是工具本身的問題。
+  const expected = error.code === 'ERR_ASSERTION' || error.code === 'GO_STATION';
+  console.error('雙站比對中止：' + (expected ? error.message : error.stack));
+  process.exitCode = 1;
 } finally {
   await Promise.all(children.map(async (child) => {
     if (child.exitCode !== null || child.signalCode !== null) return;
@@ -425,5 +456,6 @@ try {
     await closed;
   }));
   for (const smtp of mail) smtp.close();
+  go?.close();
   await admin.end();
 }

@@ -22,9 +22,14 @@ type suite struct {
 	RightInputs map[string]string `json:"rightInputs"`
 	Left        int               `json:"left"`
 	Right       int               `json:"right"`
-	Inputs      map[string]string `json:"inputs"`
-	Cases       []parity.Case     `json:"cases"`
+	// GoRoutes 是右站由 Go 處理的群組。空的表示兩站都是 Node。
+	GoRoutes string            `json:"goRoutes,omitempty"`
+	Inputs   map[string]string `json:"inputs"`
+	Cases    []parity.Case     `json:"cases"`
 }
+
+// errDifferent 只用於 --go 模式：請求全部送完，但回應有差異。
+var errDifferent = errors.New("")
 
 func run(r io.Reader, spec []byte) error {
 	var s suite
@@ -59,30 +64,49 @@ func run(r io.Reader, spec []byte) error {
 	}
 	defer check.validator.Release()
 	left.Inspect, right.Inspect = check.inspect("A"), check.inspect("B")
+	left.Name, right.Name = "A 站（Node）", "B 站（Node）"
+	if s.GoRoutes != "" {
+		left.Name, right.Name = "Node", "Go"
+		left.Mark, right.Mark = marker(4), marker(5)
+	}
 	diffs, err := parity.Run(left, right, s.Cases)
-	if err != nil {
-		return err
+	var routed tally
+	var different error
+	if s.GoRoutes != "" {
+		routed = count(right.Served)
+		fmt.Println(routed)
 	}
 	if len(diffs) != 0 {
-		// Avoid printing response bodies, which may contain private user data or test credentials.
-		fields := make([]string, 0, min(len(diffs), 12))
-		for _, diff := range diffs[:cap(fields)] {
-			field, _, _ := strings.Cut(diff, "：")
-			fields = append(fields, field)
+		// parity 的訊息只有欄位和型別，不含可能帶有個人資料或測試憑證的內容。
+		shown := diffs[:min(len(diffs), 20)]
+		text := fmt.Sprintf("回應有 %d 處差異\n%s", len(diffs), strings.Join(shown, "\n"))
+		if len(shown) < len(diffs) {
+			text += fmt.Sprintf("\n（只列出前 %d 處）", len(shown))
 		}
-		return fmt.Errorf("回應有 %d 處差異\n%s", len(diffs), strings.Join(fields, "\n"))
+		if s.GoRoutes == "" || err != nil {
+			return errors.Join(errors.New(text), err)
+		}
+		// 請求都送完了，接著還能比對資料庫，一次看到所有差異。
+		different = fmt.Errorf("%w%s", errDifferent, text)
+	}
+	if err != nil {
+		return err
 	}
 	if os.Getenv("PARITY_RECEIPTS") == "1" {
 		pipe := os.NewFile(3, "parity-receipts")
 		if pipe == nil {
 			return fmt.Errorf("缺少測試驗證管道")
 		}
-		writeErr := json.MarshalWrite(pipe, [2][]parity.Receipt{left.Receipts, right.Receipts})
+		output := []any{left.Receipts, right.Receipts}
+		if s.GoRoutes != "" {
+			output = append(output, routed)
+		}
+		writeErr := json.MarshalWrite(pipe, output)
 		if closeErr := pipe.Close(); writeErr != nil || closeErr != nil {
 			return fmt.Errorf("無法傳送測試比對摘要")
 		}
 	}
-	if err := check.result(2 * len(s.Cases)); err != nil {
+	if err := errors.Join(different, check.result(2*len(s.Cases))); err != nil {
 		return err
 	}
 	fmt.Printf("%d requests per side, expected statuses matched, no HTTP differences, %d OpenAPI responses validated\n", len(s.Cases), check.total)
@@ -97,7 +121,7 @@ func main() {
 	}
 	if err := run(os.Stdin, spec); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		if errors.Is(err, errContract) {
+		if errors.Is(err, errContract) || errors.Is(err, errDifferent) {
 			os.Exit(3)
 		}
 		os.Exit(1)

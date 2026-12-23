@@ -85,5 +85,9 @@ globalThis.fetch = async (input, init) => {
   } else return reject();
   return Response.json({ jsonrpc: '2.0', id, result });
 };
+// Go 站與這個 Next.js 共用同一套替身，見 bridge.mjs。
+if (isMainThread && process.env.PARITY_BRIDGE) {
+  await (await import('./bridge.mjs')).installBridge(process.env.PARITY_BRIDGE, globalThis.fetch, record);
+}
 // PostgreSQL workers inherit --import. Only the server should signal readiness.
 if (isMainThread) record('ready');

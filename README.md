@@ -241,7 +241,7 @@ v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金
 其他改變：
 
 - 修正了股利、定期定額、先進先出與債券 ETF 證交稅等計算規則，升級後部分損益、預算與報表的數字會改變。舊紀錄不會自動改寫，可以用唯讀的 [find-old-errors.sql](server/testdata/rules/find-old-errors.sql) 列出可能算錯的紀錄。
-- 用復原碼救回帳號時，會一併撤銷 API Token 與 AI 工具連線，需要時重新建立即可。
+- 用復原碼救回帳號時，會一併撤銷 API Token 與 AI 工具連線、解除 Google 連結、停用 Webhook 並關閉推播。需要時重新建立或開啟即可，用相同信箱的 Google 帳號登入會自動連回。
 - `npm run` 的維運指令改成上面的[容器維運指令](#容器維運指令)，不再需要另外建置 `maintenance` 映像。
 - `NODE_OPTIONS`、`NEXT_TELEMETRY_DISABLED` 與 `POSTGRES_SYNC_RESULT_BUFFER_BYTES` 不再有作用，可以刪除。`NODE_EXTRA_CA_CERTS` 仍然有效。
 - MCP 授權頁需要 https 的 `APP_URL`，和 v6 相同。

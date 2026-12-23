@@ -11,6 +11,7 @@ import Modal from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPassphrase';
+import { parseCsv } from '@/lib/csvRows';
 import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
 import ResticBackupPanel from './ResticBackupPanel';
 import {
@@ -93,76 +94,6 @@ const CSV_MODULES = [
     columns: ['date', 'symbol', 'name', 'cashDividend', 'stockDividend', 'accountName', 'note'],
   },
 ] as const;
-
-function parseCsvLine(line: string) {
-  const cells: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i += 1) {
-    const char = line[i];
-    const next = line[i + 1];
-    if (char === '"') {
-      if (inQuotes && next === '"') {
-        current += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-    if (char === ',' && !inQuotes) {
-      cells.push(current);
-      current = '';
-      continue;
-    }
-    current += char;
-  }
-
-  cells.push(current);
-  // 匯出時加在 = + - @ 前面的單引號要拿掉，匯出的檔案才能原樣匯入。
-  return cells.map((cell) => cell.trim().replace(/^'(?=[=+\-@])/, ''));
-}
-
-function parseCsv(text: string) {
-  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const rows: string[][] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < normalized.length; i += 1) {
-    const char = normalized[i];
-    const next = normalized[i + 1];
-    if (char === '"') {
-      if (inQuotes && next === '"') {
-        current += '""';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-        current += char;
-      }
-      continue;
-    }
-    if (char === '\n' && !inQuotes) {
-      if (current.trim()) rows.push(parseCsvLine(current));
-      current = '';
-      continue;
-    }
-    current += char;
-  }
-
-  if (current.trim()) rows.push(parseCsvLine(current));
-  if (rows.length === 0) return [];
-
-  const headers = rows[0];
-  return rows.slice(1).map((cells) => {
-    const row: Record<string, string> = {};
-    headers.forEach((header, index) => {
-      row[header] = cells[index] ?? '';
-    });
-    return row;
-  });
-}
 
 type SaveFilePickerWindow = Window & {
   showSaveFilePicker?: (options?: { suggestedName?: string; types?: Array<{ description: string; accept: Record<string, string[]> }> }) => Promise<{

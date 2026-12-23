@@ -178,6 +178,7 @@ test('escapeFormulaText：與 CSV 版一致，只針對公式開頭字元前置�
   assert.equal(escapeFormulaText('+1'), "'+1");
   assert.equal(escapeFormulaText('-1'), "'-1");
   assert.equal(escapeFormulaText('@x'), "'@x");
+  assert.equal(escapeFormulaText("'=1"), "''=1");
   assert.equal(escapeFormulaText('一般文字'), '一般文字');
   assert.equal(escapeFormulaText('金額 100'), '金額 100');
 });

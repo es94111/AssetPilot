@@ -57,9 +57,16 @@ func (b *CSV) Bytes() []byte { return b.text.Bytes() }
 var plainNumber = regexp.MustCompile(`^-?\d+(?:\.\d+)?(?:e[+-]\d+)?$`)
 
 // csvCell 在 = + - @ 開頭的內容前加上單引號，試算表才不會當成公式執行。
+// Formula 判斷試算表會不會把這段文字當成公式，要的話匯出時在前面加一個單引號。
+// 本來就是單引號接公式符號的也要加，匯入時拿掉一個才會和原本相同。
+func Formula(s string) bool {
+	s = strings.TrimLeft(s, "'")
+	return s != "" && strings.IndexByte("=+-@", s[0]) >= 0
+}
+
 func csvCell(v any) string {
 	s := jsText(v)
-	if s != "" && strings.IndexByte("=+-@", s[0]) >= 0 && !plainNumber.MatchString(s) {
+	if Formula(s) && !plainNumber.MatchString(s) {
 		s = "'" + s
 	}
 	if strings.ContainsAny(s, "\",\n\r") {

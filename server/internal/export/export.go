@@ -156,7 +156,7 @@ func value(v any, kind Kind) any {
 	if text == "" {
 		return nil
 	}
-	if strings.IndexByte("=+-@", text[0]) >= 0 {
+	if audit.Formula(text) {
 		text = "'" + text // 開啟檔案時不會當成公式執行，和 CSV 相同
 	}
 	return text

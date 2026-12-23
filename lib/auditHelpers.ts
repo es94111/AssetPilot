@@ -121,7 +121,8 @@ const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?(?:e[+-]\d+)?$/;
 
 function formulaInjectionEscape(value: string): string {
   if (typeof value !== 'string' || PLAIN_NUMBER.test(value)) return value;
-  if (/^[=+\-@]/.test(value)) return "'" + value;
+  // 內容本來就是單引號接公式符號時也要加，匯入才分得出哪一個是匯出時加的。
+  if (/^'*[=+\-@]/.test(value)) return "'" + value;
   return value;
 }
 

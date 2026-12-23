@@ -68,8 +68,8 @@ func TestCSVMatchesNode(t *testing.T) {
 
 func TestCSVValues(t *testing.T) {
 	text, n, f, missing := "=x", int64(-3), 1e21, (*string)(nil)
-	got := BuildCSV([]string{"h"}, [][]any{{nil, missing, &text, &n, &f, 7, int64(8), true, math.NaN(), math.Inf(-1)}, {-1e21, -0.5, "-1000.50", "-1+1", "-2 元", "-", "-1\n", "+3"}})
-	if want := "\ufeffh\r\n,,'=x,-3,1e+21,7,8,true,NaN,'-Infinity\r\n-1e+21,-0.5,-1000.50,'-1+1,'-2 元,'-,\"'-1\n\",'+3\r\n"; got != want {
+	got := BuildCSV([]string{"h"}, [][]any{{nil, missing, &text, &n, &f, 7, int64(8), true, math.NaN(), math.Inf(-1)}, {-1e21, -0.5, "-1000.50", "-1+1", "-2 元", "-", "-1\n", "+3", "'=1", "''-5", "'70s"}})
+	if want := "\ufeffh\r\n,,'=x,-3,1e+21,7,8,true,NaN,'-Infinity\r\n-1e+21,-0.5,-1000.50,'-1+1,'-2 元,'-,\"'-1\n\",'+3,''=1,'''-5,'70s\r\n"; got != want {
 		t.Errorf("得到 %q，應為 %q", got, want)
 	}
 }

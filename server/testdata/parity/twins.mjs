@@ -267,7 +267,8 @@ async function checkViewer(database, inputs) {
   await db.connect();
   try {
     const { rows } = await db.query(
-      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only'");
+      // 只核對網頁的請求。API Token 與 AI 工具的紀錄由整個資料庫的比對核對。
+      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only' AND action !~ '/api/v1/|^MCP '");
     const { isLedgerDataPath } = await import('../../../lib/ledgerPolicy.ts');
     const expected = scenarios.filter((c) => c.kind === 'viewer' && isLedgerDataPath(c.path.split('?')[0]));
     assert.equal(rows.length, expected.length, 'read-only member audit count');

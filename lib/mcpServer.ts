@@ -31,7 +31,7 @@ import { emitTransactionEvent } from "./transactionWebhooks";
 import { uid } from "./userDefaults";
 import type { VerifyMcpTokenResult } from "./mcpAuth";
 import { writeLedgerAudit } from "./ledgerContext";
-import { listAuthorizedLedgers, resolveLedgerScope, type LedgerScope } from "./ledgerScope";
+import { listAuthorizedLedgers, resolveLedgerScope, withToolLedgerAudit, type LedgerScope } from "./ledgerScope";
 import {
   TRANSACTION_NOTE_MAX_LENGTH,
   findTransactionEditBlock,
@@ -193,6 +193,12 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
     }
     return resolved;
   }
+
+  // 寫入失敗或被拒絕也要留下帳本稽核，擁有者才看得到誰一直在嘗試。
+  const audited =
+    <Args, Result>(tool: string, resourceType: string, handler: (args: Args) => Promise<Result>) =>
+    (args: Args): Promise<Result> =>
+      withToolLedgerAudit(tool, resourceType, () => handler(args));
 
   const ledgerIdShape = {
     ledgerId: z
@@ -1112,7 +1118,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           ...ledgerIdShape,
         },
       },
-      async ({
+      audited("create_transaction", "transactions", async ({
         type,
         amount,
         currency,
@@ -1341,7 +1347,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           },
           { scope, tool: "create_transaction" },
         );
-      },
+      }),
     );
 
     // create_credit_card_repayment：以一個總金額代使用者送出信用卡還款（007-mcp-credit-card-repayment）。
@@ -1381,7 +1387,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           ...ledgerIdShape,
         },
       },
-      async ({
+      audited("create_credit_card_repayment", "credit_card_repayments", async ({
         fromAccountId,
         totalAmount,
         date: rawDate,
@@ -1518,7 +1524,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           },
           { scope, tool: "create_credit_card_repayment" },
         );
-      },
+      }),
     );
   }
 
@@ -1550,7 +1556,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           ...ledgerIdShape,
         },
       },
-      async ({ transactionId, note, ledgerId }) => {
+      audited("update_transaction_note", "transactions", async ({ transactionId, note, ledgerId }) => {
         // 處理順序第 1-3 步：前置檢查，順序不可調換，任一失敗皆不變更任何資料、不寫入稽核。
         // 先解析帳本授權，viewer 一律不得寫入（issue #281）。
         const scope = scopeFor(ledgerId, true);
@@ -1609,7 +1615,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           { transaction_id: transactionId },
           { scope, tool: "update_transaction_note" },
         );
-      },
+      }),
     );
   }
 

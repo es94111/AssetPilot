@@ -69,9 +69,6 @@ export function resolveLedgerScope(input: {
   if (!row || !isLedgerRole(row.role)) {
     return { ok: false, reason: "not-a-member" };
   }
-  if (input.write && !canWriteLedger(row.role)) {
-    return { ok: false, reason: "read-only" };
-  }
   const scope: LedgerScope = {
     ledgerId: String(row.id),
     dataOwnerId: String(row.data_owner_id || userId),
@@ -80,46 +77,75 @@ export function resolveLedgerScope(input: {
     ledgerName: String(row.name || ""),
     timezone: String(row.timezone || "Asia/Taipei"),
   };
-  const request = tokenRequests.getStore();
-  if (request && input.write) request.written = { scope, userId };
+  const readOnly = Boolean(input.write) && !canWriteLedger(row.role);
+  const attempts = writeAttempts.getStore();
+  if (attempts && input.write) attempts.written = { scope, userId, readOnly };
+  if (readOnly) return { ok: false, reason: "read-only" };
   return { ok: true, ...scope };
 }
 
-const tokenRequests = new AsyncLocalStorage<{ written?: { scope: LedgerScope; userId: string } }>();
+/** 這次請求要寫入的帳本。readOnly 代表唯讀成員，已經拒絕。 */
+interface WriteAttempt { scope: LedgerScope; userId: string; readOnly: boolean }
+
+const writeAttempts = new AsyncLocalStorage<{ written?: WriteAttempt }>();
 
 /** 包住 /api/v1 的寫入路由：寫入共用帳本時留下帳本稽核，和站內的 withLedgerWriteAudit 相同。 */
 export function withTokenLedgerAudit<Args extends unknown[]>(
   handler: (request: NextRequest, ...args: Args) => Response | Promise<Response>,
 ): (request: NextRequest, ...args: Args) => Promise<Response> {
   return (request, ...args) => {
-    const state: { written?: { scope: LedgerScope; userId: string } } = {};
-    return tokenRequests.run(state, async () => {
+    const state: { written?: WriteAttempt } = {};
+    return writeAttempts.run(state, async () => {
       let result = "failed";
       try {
         const response = await handler(request, ...args);
         if (response.status < 400) result = "success";
         return response;
       } finally {
-        if (state.written?.scope.isShared) auditTokenWrite(request, state.written, result);
+        if (state.written) auditTokenWrite(request, state.written, result);
       }
     });
   };
 }
 
-function auditTokenWrite(request: NextRequest, written: { scope: LedgerScope; userId: string }, result: string): void {
+function auditTokenWrite(request: NextRequest, written: WriteAttempt, result: string): void {
   const path = request.nextUrl.pathname;
   const [resourceType = "", resourceId = ""] = path.replace(/^\/api\/v1/, "").split("/").filter(Boolean);
-  writeLedgerAudit({
-    ledgerId: written.scope.ledgerId,
-    actorUserId: written.userId,
-    actorEmail: String(queryOne("SELECT email FROM users WHERE id = ?", [written.userId])?.email || ""),
-    actorRole: written.scope.role,
+  auditWrite(written, {
     action: `${request.method.toUpperCase()} ${path}`,
     resourceType,
     resourceId,
     result,
     ipAddress: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     userAgent: request.headers.get("user-agent") || "",
+  });
+}
+
+/** 包住 MCP 的寫入工具：寫入共用帳本失敗或被拒絕時留下帳本稽核。成功的由 lib/mcpServer.ts 記。 */
+export function withToolLedgerAudit<Result>(tool: string, resourceType: string, run: () => Promise<Result>): Promise<Result> {
+  const state: { written?: WriteAttempt } = {};
+  return writeAttempts.run(state, async () => {
+    try {
+      return await run();
+    } catch (error) {
+      if (state.written) auditWrite(state.written, { action: `MCP ${tool}`, resourceType, result: "failed" });
+      throw error;
+    }
+  });
+}
+
+function auditWrite(
+  written: WriteAttempt,
+  entry: { action: string; resourceType: string; result: string; resourceId?: string; ipAddress?: string; userAgent?: string },
+): void {
+  if (!written.scope.isShared) return;
+  writeLedgerAudit({
+    ...entry,
+    ledgerId: written.scope.ledgerId,
+    actorUserId: written.userId,
+    actorEmail: String(queryOne("SELECT email FROM users WHERE id = ?", [written.userId])?.email || ""),
+    actorRole: written.scope.role,
+    result: written.readOnly ? "denied_read_only" : entry.result,
   });
 }
 

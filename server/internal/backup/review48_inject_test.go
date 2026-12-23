@@ -25,10 +25,10 @@ func TestReview48BackupCarriesCommands(t *testing.T) {
 	t.Parallel()
 	for name, statements := range map[string][]string{
 		// E'\'' 對 PostgreSQL 是一個引號，檢查程式卻以為字串還沒結束，後面整段都被當成資料。
-		"E 字串後面接其他指令": {review48Table, `INSERT INTO "carrier" ("note") VALUES (E'\'');CREATE FUNCTION review48() RETURNS int LANGUAGE sql AS 'SELECT 48';--');`},
+		"E 字串後面接其他指令":  {review48Table, `INSERT INTO "carrier" ("note") VALUES (E'\'');CREATE FUNCTION review48() RETURNS int LANGUAGE sql AS 'SELECT 48';--');`},
 		"VALUES 裡的函式":  {review48Table, `INSERT INTO "carrier" ("note") VALUES (pg_read_file('PG_VERSION'));`},
 		"VALUES 裡的子查詢": {review48Table, `INSERT INTO "carrier" ("note") VALUES ((SELECT string_agg(usename, ',') FROM pg_user));`},
-		"建表時查詢":         {`CREATE TABLE "carrier" ("note") AS (SELECT pg_ls_tmpdir()::text UNION ALL SELECT version());`},
+		"建表時查詢":        {`CREATE TABLE "carrier" ("note") AS (SELECT pg_ls_tmpdir()::text UNION ALL SELECT version());`},
 		"約束裡用跳脫的函式名稱": {
 			`CREATE TABLE "carrier" ("note" text);`, `INSERT INTO "carrier" ("note") VALUES ('PG_VERSION');`,
 			`ALTER TABLE "carrier" ADD CONSTRAINT "c" CHECK (U&"pg\005fread\005ffile"("note") IS NOT NULL);`,

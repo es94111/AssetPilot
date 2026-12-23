@@ -18,7 +18,7 @@ type IntegrityCheck struct {
 	ExpectedNonce string
 	// InvalidNonce 代表代碼不是伺服器發的、已過期或用過，一律不通過，不能略過比對。
 	InvalidNonce bool
-	Context       string // 呼叫的登入方式，例如 google，會寫進登入失敗紀錄
+	Context      string // 呼叫的登入方式，例如 google，會寫進登入失敗紀錄
 	// Request 用來記下不通過的來源。nil 代表不留登入失敗紀錄。
 	Request *http.Request
 	User    *auth.LoginUser // 還不知道是誰時為 nil

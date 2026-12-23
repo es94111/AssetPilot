@@ -4692,7 +4692,7 @@
       "skipped": {}
     }
   },
-  "featuresStocksDividendsSyncResultWithFailed": "新增 {synced} 筆，跳過 {skipped} 筆，{failed} 筆失敗。",
+  "featuresStocksDividendsSyncResultWithFailed": "新增 {synced} 筆，跳過 {skipped} 筆，有 {failed} 項需要你確認。",
   "@featuresStocksDividendsSyncResultWithFailed": {
     "description": "Web path: features.stocks.dividends.syncResultWithFailed",
     "x-webPath": "features.stocks.dividends.syncResultWithFailed",
@@ -4701,6 +4701,24 @@
       "skipped": {},
       "failed": {}
     }
+  },
+  "featuresStocksDividendsSyncIssuesTitle": "需要確認的項目",
+  "@featuresStocksDividendsSyncIssuesTitle": {
+    "description": "Web path: features.stocks.dividends.syncIssuesTitle",
+    "x-webPath": "features.stocks.dividends.syncIssuesTitle"
+  },
+  "featuresStocksDividendsSyncIssuesExpand": "顯示全部 {count} 項",
+  "@featuresStocksDividendsSyncIssuesExpand": {
+    "description": "Web path: features.stocks.dividends.syncIssuesExpand",
+    "x-webPath": "features.stocks.dividends.syncIssuesExpand",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresStocksDividendsSyncIssuesCollapse": "收合",
+  "@featuresStocksDividendsSyncIssuesCollapse": {
+    "description": "Web path: features.stocks.dividends.syncIssuesCollapse",
+    "x-webPath": "features.stocks.dividends.syncIssuesCollapse"
   },
   "featuresStocksDividendsCashDividendLabel": "現金股利 (NT$)",
   "@featuresStocksDividendsCashDividendLabel": {

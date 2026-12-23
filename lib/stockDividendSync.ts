@@ -192,7 +192,7 @@ export function planDividendSync<H extends DividendHolding>(
       // 清單上的金額含有權值，沒有明細就不知道現金和配股各多少，留給下次同步。
       if (!detail) {
         plan.skipped++;
-        plan.errors.push(`${event.symbol} ${event.date} 無法取得除權明細`);
+        plan.errors.push(`${event.symbol} ${event.date} 無法取得除權明細，請稍後再同步，或手動新增這次的股利`);
         unknown.set(holding, event.date);
         continue;
       }
@@ -200,7 +200,7 @@ export function planDividendSync<H extends DividendHolding>(
       stockPer1000 = detail.stockDividendPer1000;
     } else if (cashPerShare <= 0) {
       plan.skipped++;
-      plan.errors.push(`${event.symbol} ${event.date} 的每股股利無法辨識`);
+      plan.errors.push(`${event.symbol} ${event.date} 的每股股利無法辨識，請手動新增這次的股利`);
       continue;
     }
 

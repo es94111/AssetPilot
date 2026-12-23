@@ -38,6 +38,7 @@ function fmtCurrency(n: number | string, currency: string, locale: string) {
   return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+const SYNC_ISSUES_SHOWN = 5; // 超過時先收合
 const EMPTY_FORM = {
   stockId: "",
   date: "",
@@ -102,6 +103,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
     skipped: number;
     errors: string[];
   } | null>(null);
+  const [showAllIssues, setShowAllIssues] = useState(false);
 
   const load = useCallback(
     async (p = page) => {
@@ -236,6 +238,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
   async function handleSync() {
     setSyncing(true);
     setSyncResult(null);
+    setShowAllIssues(false);
     try {
       const res = await apiPost("/api/stock-dividends/sync", {});
       setSyncResult({
@@ -491,8 +494,8 @@ export default function DividendsClient(_props: { user?: any } = {}) {
               {t("features.stocks.dividends.syncDescription")}
             </p>
             {syncResult && (
-              <div className="text-sm p-3 rounded bg-green-50 text-green-800">
-                <p>
+              <div className="space-y-3 text-sm" role="status">
+                <p className="rounded-[var(--radius-sm)] bg-[var(--success-bg)] p-3 text-[var(--success)]">
                   {t(
                     syncResult.errors.length > 0
                       ? "features.stocks.dividends.syncResultWithFailed"
@@ -504,6 +507,29 @@ export default function DividendsClient(_props: { user?: any } = {}) {
                     },
                   )}
                 </p>
+                {syncResult.errors.length > 0 && (
+                  <div className="rounded-[var(--radius-sm)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-[var(--today-text)]">
+                    <p className="font-semibold">{t("features.stocks.dividends.syncIssuesTitle")}</p>
+                    <ul className="mt-2 list-disc space-y-1.5 break-words pl-5">
+                      {(showAllIssues ? syncResult.errors : syncResult.errors.slice(0, SYNC_ISSUES_SHOWN)).map((issue, i) => (
+                        <li key={i}>{issue}</li>
+                      ))}
+                    </ul>
+                    {syncResult.errors.length > SYNC_ISSUES_SHOWN && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        aria-expanded={showAllIssues}
+                        onClick={() => setShowAllIssues((shown) => !shown)}
+                      >
+                        {showAllIssues
+                          ? t("features.stocks.dividends.syncIssuesCollapse")
+                          : t("features.stocks.dividends.syncIssuesExpand", { count: syncResult.errors.length })}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             <div className="flex gap-2">

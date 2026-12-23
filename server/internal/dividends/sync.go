@@ -71,7 +71,6 @@ func (h handlers) sync(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		return nil, err
 	}
 	out.Errors = append(failed, out.Errors...)
-	out.Errors = out.Errors[:min(10, len(out.Errors))]
 	return httpapi.JSON(http.StatusOK, out)
 }
 
@@ -333,14 +332,14 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			}
 			if d == nil { // 清單上的金額含有權值，沒有明細就不知道現金和配股各多少，留給下次同步
 				out.Skipped++
-				out.Errors = append(out.Errors, e.symbol+" "+e.date+" 無法取得除權明細")
+				out.Errors = append(out.Errors, e.symbol+" "+e.date+" 無法取得除權明細，請稍後再同步，或手動新增這次的股利")
 				unknown[h.stockID] = e.date
 				continue
 			}
 			cash, per1000 = d.cashPerShare, d.sharesPer1000
 		} else if cash <= 0 {
 			out.Skipped++
-			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 的每股股利無法辨識")
+			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 的每股股利無法辨識，請手動新增這次的股利")
 			continue
 		}
 		r, hasRest, err := e.record(h.stockID, shares, cash, per1000)

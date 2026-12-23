@@ -265,7 +265,7 @@ func TestSyncSourceFailures(t *testing.T) {
 	refused := errors.New("連線失敗")
 	good := listOf(exRight("115年07月15日", "2330", "5", "權息"), exRight("115年08月15日", "2881", "5", "權"), exRight("115年09月15日", "2881", "5", "息"))
 	const usOnly, noList = `{"synced":1,"skipped":0,"errors":[]}`, `{"synced":1,"skipped":0,"errors":["台股 2026 年的除權息清單查詢失敗，請稍後再同步"]}`
-	const noDetail = `{"synced":1,"skipped":3,"errors":["2330 2026-07-15 無法取得除權明細","2881 2026-08-15 無法取得除權明細",` +
+	const noDetail = `{"synced":1,"skipped":3,"errors":["2330 2026-07-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利","2881 2026-08-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利",` +
 		`"2881 2026-09-15 要等 2026-08-15 的除權入帳才能計算，請稍後再同步，或手動新增 2026-08-15 的股利"]}`
 	for _, c := range []struct {
 		name                string
@@ -304,8 +304,8 @@ func TestSyncSourceFailures(t *testing.T) {
 	}
 }
 
-// 錯誤最多列出十筆，略過的筆數仍是全部。
-func TestSyncListsTenErrors(t *testing.T) {
+// 沒有寫入的原因要全部列出，網頁才能讓使用者逐筆處理。
+func TestSyncListsEveryError(t *testing.T) {
 	s := testdb.New(t)
 	seed(t, s)
 	addTrades(t, s, trade{id: "a", date: "2026-01-02", shares: 100, price: 5})
@@ -315,7 +315,7 @@ func TestSyncListsTenErrors(t *testing.T) {
 	}
 	m := &market{replies: map[string]any{twseList: listOf(list...)}}
 	got := testapi.Read[syncBody](t, m.api(t, s).Do("u", "POST", api+"/sync", ""), 200)
-	if got.Skipped != 12 || len(got.Errors) != 10 || got.Errors[0] != "2330 2026-01-09 無法取得除權明細" {
+	if got.Skipped != 12 || len(got.Errors) != 12 || got.Errors[0] != "2330 2026-01-09 無法取得除權明細，請稍後再同步，或手動新增這次的股利" {
 		t.Errorf("得到 %+v", got)
 	}
 }

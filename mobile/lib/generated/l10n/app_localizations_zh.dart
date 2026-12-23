@@ -2921,8 +2921,19 @@ class AppLocalizationsZh extends AppLocalizations {
     Object skipped,
     Object failed,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，$failed 筆失敗。';
+    return '新增 $synced 筆，跳過 $skipped 筆，有 $failed 項需要你確認。';
   }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesTitle => '需要確認的項目';
+
+  @override
+  String featuresStocksDividendsSyncIssuesExpand(Object count) {
+    return '顯示全部 $count 項';
+  }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesCollapse => '收合';
 
   @override
   String get featuresStocksDividendsCashDividendLabel => '現金股利 (NT\$)';
@@ -10319,8 +10330,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
     Object skipped,
     Object failed,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，$failed 筆失敗。';
+    return '新增 $synced 筆，跳過 $skipped 筆，有 $failed 項需要你確認。';
   }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesTitle => '需要確認的項目';
+
+  @override
+  String featuresStocksDividendsSyncIssuesExpand(Object count) {
+    return '顯示全部 $count 項';
+  }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesCollapse => '收合';
 
   @override
   String get featuresStocksDividendsCashDividendLabel => '現金股利 (NT\$)';

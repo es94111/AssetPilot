@@ -344,7 +344,7 @@ async function handlePOST(request) {
     return NextResponse.json({
       synced: plan.records.length,
       skipped: plan.skipped,
-      errors: [...listErrors, ...plan.errors].slice(0, 10),
+      errors: [...listErrors, ...plan.errors],
     });
   } catch (e) {
     console.error("股利同步失敗:", e.message);

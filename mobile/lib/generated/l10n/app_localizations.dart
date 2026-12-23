@@ -5483,12 +5483,30 @@ abstract class AppLocalizations {
   /// Web path: features.stocks.dividends.syncResultWithFailed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'新增 {synced} 筆，跳過 {skipped} 筆，{failed} 筆失敗。'**
+  /// **'新增 {synced} 筆，跳過 {skipped} 筆，有 {failed} 項需要你確認。'**
   String featuresStocksDividendsSyncResultWithFailed(
     Object synced,
     Object skipped,
     Object failed,
   );
+
+  /// Web path: features.stocks.dividends.syncIssuesTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'需要確認的項目'**
+  String get featuresStocksDividendsSyncIssuesTitle;
+
+  /// Web path: features.stocks.dividends.syncIssuesExpand
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示全部 {count} 項'**
+  String featuresStocksDividendsSyncIssuesExpand(Object count);
+
+  /// Web path: features.stocks.dividends.syncIssuesCollapse
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收合'**
+  String get featuresStocksDividendsSyncIssuesCollapse;
 
   /// Web path: features.stocks.dividends.cashDividendLabel
   ///

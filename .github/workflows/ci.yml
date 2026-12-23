@@ -144,6 +144,13 @@ jobs:
           golangci-lint run ./...
           govulncheck ./...
 
+      - name: Check real responses against OpenAPI and compare both test databases
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          ENV_PATH="$(mktemp -d)/.env" npm run build
+          node server/testdata/parity/local.mjs
+
   web:
     name: Web 型別與測試
     needs: changes

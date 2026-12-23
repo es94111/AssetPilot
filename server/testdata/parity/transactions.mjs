@@ -18,7 +18,7 @@ export async function transactions(group, read, write) {
     expect: { '/inserted': true, '/twdAmount': 135 },
   });
   group('getTransactionsTxid', 'GET', tx, {
-    ...read, ignore: ['/createdAt', '/updatedAt'], expect: { '/note': '午餐', '/type': 'expense' },
+    ...read, ignore: ['/createdAt', '/updatedAt'], expect: { '/note': '午餐', '/type': 'expense', '/categoryId': null, '/fxRate': '1' },
     invalid: { path: base + '/missing', status: 404 },
   });
   for (const [id, method, amount, bad] of [

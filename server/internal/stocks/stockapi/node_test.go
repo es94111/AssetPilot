@@ -258,6 +258,28 @@ func matchNode(t *testing.T, seed uint64) {
 	same := func(text string, ids []string) string {
 		return newMillis.ReplaceAllString(strings.NewReplacer(ids...).Replace(text), `"$1":"新"`)
 	}
+	// 持股清單只依代號排序，台股和美股代號相同時先後不固定。先列出代號的順序，相同代號的再依內容排。
+	settle := func(text string) string {
+		var body struct {
+			Stocks  []json.RawMessage `json:"stocks"`
+			Summary json.RawMessage   `json:"portfolioSummary"`
+		}
+		if json.Unmarshal([]byte(text), &body) != nil || body.Summary == nil {
+			return text
+		}
+		var symbols, rows []string
+		for _, row := range body.Stocks {
+			var stock struct {
+				Symbol string `json:"symbol"`
+			}
+			if err := json.Unmarshal(row, &stock); err != nil {
+				t.Fatal(err)
+			}
+			symbols, rows = append(symbols, stock.Symbol), append(rows, stock.Symbol+" "+string(row))
+		}
+		slices.Sort(rows)
+		return strings.Join(symbols, " ") + "\n" + strings.Join(rows, "\n") + "\n" + string(body.Summary)
+	}
 	seen := map[string]int{}
 	for i, q := range requests {
 		w := h.Do("u", q.Method, fill(q.Path), fill(q.Body))
@@ -266,7 +288,7 @@ func matchNode(t *testing.T, seed uint64) {
 			created[i] = testapi.Read[struct{ ID string }](t, w, want.Status).ID
 			goIDs, nodeIDs = append(goIDs, created[i], fmt.Sprintf("新%d", i)), append(nodeIDs, id, fmt.Sprintf("新%d", i))
 		}
-		got, expected := same(w.Body.String(), goIDs), same(want.Text, nodeIDs)
+		got, expected := settle(same(w.Body.String(), goIDs)), settle(same(want.Text, nodeIDs))
 		if w.Code != want.Status || w.Code != 500 && got != expected {
 			at := 0
 			for at < min(len(got), len(expected)) && got[at] == expected[at] {

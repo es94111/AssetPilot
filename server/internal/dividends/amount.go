@@ -2,11 +2,9 @@ package dividends
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/cockroachdb/apd/v3"
 
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
@@ -23,43 +21,16 @@ func decimal(x float64) *apd.Decimal {
 // sharesBefore 對應 sharesBeforeExDate：除權息日前一天收盤後的持股，算法和持股頁相同。
 // 最後買進日是除權息日的前一個交易日，所以除權息日當天的買賣都不影響這次領多少。
 // given 是這次同步剛配到、還不在 trades 裡的股票。
-func (held *holdings) sharesBefore(h *holding, exDate string, given []dbq.StockTradesHistoryRow) (*apd.Decimal, error) {
+func (h *holding) sharesBefore(exDate string, given []stocks.TradeShares) (*apd.Decimal, error) {
 	var trades []stocks.Trade
-	var booked []stocks.TradeShares
-	for i, t := range slices.Concat(h.trades, given) {
-		if t.Date >= exDate || t.Type != "buy" && t.Type != "sell" {
-			continue
-		}
-		trades = append(trades, stocks.Trade{
-			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price), Fee: new(apd.Decimal), Tax: new(apd.Decimal),
-		})
-		if i < len(h.trades) {
-			booked = append(booked, stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: value(t.Note), DividendID: value(t.LinkedDividendID)})
-		}
-	}
-	slices.SortStableFunc(trades, func(a, b stocks.Trade) int { return strings.Compare(a.Date, b.Date) })
-	var recorded []stocks.DividendShares
-	for _, r := range held.recorded[h.stockID] {
-		if r.date < exDate {
-			recorded = append(recorded, stocks.DividendShares{Date: r.date, Shares: r.shares})
+	for _, t := range slices.Concat(h.trades, given) {
+		if t.Date < exDate && (t.Type == "buy" || t.Type == "sell") {
+			trades = append(trades, stocks.Trade{
+				Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: new(apd.Decimal), Fee: new(apd.Decimal), Tax: new(apd.Decimal)})
 		}
 	}
 	fifo, err := stocks.CalcFIFO(trades)
-	if err != nil {
-		return nil, err
-	}
-	missing, err := stocks.UnbookedDividends(booked, recorded)
-	if err != nil {
-		return nil, err
-	}
-	shares := new(apd.Decimal)
-	for _, d := range missing {
-		if _, err := money.Default.Add(shares, shares, decimal(d.Shares)); err != nil {
-			return nil, err
-		}
-	}
-	_, err = money.Default.Add(shares, shares, fifo.TotalShares)
-	return shares, err
+	return fifo.TotalShares, err
 }
 
 // record 對應 entitlement，算出一次除權息的金額、股數與備註。

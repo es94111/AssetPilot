@@ -100,7 +100,7 @@ func node(t testing.TB, s *store.Store, market answer, requests []request, mail 
 // payout 是一次除權息。shown 是清單上的金額，除權時和現金股利不同。
 type payout struct{ symbol, date, kind, cash, per1000, shown string }
 
-// exchange 是只有這些除權息的證交所與 Yahoo。AAPL 是美股，其他是台股。
+// exchange 是只有這些除權息的證交所與 Yahoo。AAPL 是美股，其他是台股。per1000 空白代表查不到除權明細。
 func exchange(list ...payout) answer {
 	reply := func(v any) (int, string) { b, _ := json.Marshal(v); return 200, string(b) }
 	return func(address string) (int, string) {
@@ -113,7 +113,7 @@ func exchange(list ...payout) answer {
 			case strings.Contains(address, "startDate="+e.date[:4]):
 				day := fmt.Sprintf("%d年%s月%s日", at.Year()-1911, e.date[5:7], e.date[8:])
 				rows = append(rows, []any{day, e.symbol, "名稱", "1", "1", e.shown, e.kind, "", "", "", "", e.symbol + "," + e.date})
-			case strings.Contains(address, "TWT49UDetail?response=json&STK_NO="+e.symbol+"&T1="+strings.ReplaceAll(e.date, "-", "")):
+			case e.per1000 != "" && strings.Contains(address, "TWT49UDetail?response=json&STK_NO="+e.symbol+"&T1="+strings.ReplaceAll(e.date, "-", "")):
 				return reply(object{"stat": "ok", "data": [][]any{{e.symbol, "名稱", e.cash, "", e.per1000}}})
 			}
 		}

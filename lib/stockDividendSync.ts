@@ -2,7 +2,7 @@
 // 案例寫在 server/testdata/rules/dividend-sync.json，Go 的 internal/dividends 也用同一份。
 
 import Decimal from "decimal.js";
-import { calcFifoLots, missingDividendShares, roundHalfCeil } from "./moneyDecimal.ts";
+import { calcFifoLots, roundHalfCeil } from "./moneyDecimal.ts";
 import { addDaysToIsoDate } from "./recurringSchedule.ts";
 
 export interface DividendEvent {
@@ -29,8 +29,8 @@ export interface RecordedDividend {
 }
 
 export interface DividendHolding {
-  /** 依日期排序。price 與 note 用來認出配股產生的買進。 */
-  txs: { date: string; type: string; shares: number; price?: number; note?: string | null }[];
+  /** lib/stockHoldings.ts 的 listStockTrades，已經包含只有股利紀錄、沒有買進的配股。 */
+  txs: { date: string; type: string; shares: number }[];
   /** 已經有的股利，依日期排序。 */
   recorded: RecordedDividend[];
 }
@@ -58,11 +58,7 @@ const sourceOf = (event: DividendEvent) => (event.market === "US" ? "Yahoo Finan
  * 最後買進日是除權息日的前一個交易日，所以除權息日當天的買賣都不影響這次領多少。
  */
 function sharesBeforeExDate(holding: DividendHolding, given: DividendHolding["txs"], exDate: string): Decimal {
-  const before = (list: { date: string }[]) =>
-    list.filter((row) => row.date < exDate) as unknown as Record<string, unknown>[];
-  const txs = [...holding.txs, ...given].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  return calcFifoLots(before(txs)).totalShares
-    .plus(missingDividendShares(before(holding.txs), before(holding.recorded)));
+  return calcFifoLots([...holding.txs, ...given].filter((t) => t.date < exDate)).totalShares;
 }
 
 /** 一次除權息的金額、股數與備註。 */

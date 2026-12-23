@@ -176,15 +176,6 @@ export function withUnbookedStockDividends<T extends Record<string, unknown>>(
   return buys.length === 0 ? transactions : [...transactions, ...buys].sort(byDate);
 }
 
-/** 只有股利紀錄、沒有買進的配股共有幾股。 */
-export function missingDividendShares(
-  transactions: Array<Record<string, unknown>>,
-  dividends: Array<Record<string, unknown>>,
-): Decimal {
-  return unbookedStockDividendBuys(transactions, dividends)
-    .reduce((sum, t) => sum.plus(t.shares as number), new Decimal(0));
-}
-
 // 006-stock-investments T030：FIFO 計算（decimal.js 全精度）
 // 輸入：transactions 陣列（依 date / created_at 升序），每筆 { date, type: 'buy'|'sell', shares, price, fee, tax, ... 其他自由欄位 }
 // 同一天持股不足時先算買進，見 settleSameDayBuysFirst。

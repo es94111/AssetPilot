@@ -74,14 +74,11 @@ func (h handlers) sync(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	return httpapi.JSON(http.StatusOK, out)
 }
 
-type (
-	period  struct{ start, end string } // end 是空字串代表還持有
-	holding struct {
-		stockID, market, symbol string
-		trades                  []dbq.StockTradesHistoryRow
-		periods                 []period
-	}
-)
+type holding struct {
+	stockID, market, symbol string
+	trades                  []stocks.TradeShares // 和持股頁相同，包含只有股利紀錄、沒有買進的配股
+	since                   string               // 第一次取得的日期
+}
 
 // holdings 是同步要用到的所有資料。
 type holdings struct {
@@ -106,20 +103,30 @@ func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, er
 	if err != nil {
 		return nil, err
 	}
-	byStock := map[string][]dbq.StockTradesHistoryRow{}
+	given, err := stocks.LoadDividendShares(ctx, tx, ownerID, "")
+	if err != nil {
+		return nil, err
+	}
+	byStock := map[string][]stocks.TradeShares{}
 	for _, t := range trades {
-		byStock[t.StockID] = append(byStock[t.StockID], t)
+		byStock[t.StockID] = append(byStock[t.StockID], stocks.TradeShares{
+			Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: value(t.Note), DividendID: value(t.LinkedDividendID)})
 	}
 	out := &holdings{stocks: len(list), byKey: map[string]*holding{}, recorded: map[string][]record{}}
 	for _, d := range dividends {
 		out.recorded[d.StockID] = append(out.recorded[d.StockID], record{d.Date, value(d.Note), value(d.CashDividend), value(d.StockDividendShares)})
 	}
 	for _, s := range list {
-		h := &holding{stockID: s.ID, market: stocks.NormalizeMarket(value(s.Market)), symbol: s.Symbol, trades: byStock[s.ID]}
+		h := &holding{stockID: s.ID, market: stocks.NormalizeMarket(value(s.Market)), symbol: s.Symbol}
 		out.hasTaiwan = out.hasTaiwan || h.market == stocks.TW
-		if h.periods = periods(h.trades); len(h.periods) == 0 {
+		if h.trades, err = withGifts(byStock[s.ID], given[s.ID]); err != nil {
+			return nil, err
+		}
+		first := slices.IndexFunc(h.trades, func(t stocks.TradeShares) bool { return t.Type == "buy" })
+		if first < 0 {
 			continue
 		}
+		h.since = h.trades[first].Date
 		key := stocks.MarketKey(h.market, h.symbol)
 		if out.byKey[key] == nil {
 			out.keys = append(out.keys, key)
@@ -129,28 +136,12 @@ func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, er
 	return out, nil
 }
 
-// periods 找出曾經持有的期間。股數和 Node 一樣用浮點數累計。
-func periods(trades []dbq.StockTradesHistoryRow) (out []period) {
-	shares, start := 0.0, ""
-	for _, t := range trades {
-		if t.Type == "buy" {
-			if shares == 0 {
-				start = t.Date
-			}
-			shares += t.Shares
-			continue
-		}
-		if shares -= t.Shares; shares <= 0 {
-			if start != "" {
-				out = append(out, period{start, t.Date})
-			}
-			shares, start = 0, ""
-		}
-	}
-	if shares > 0 && start != "" {
-		out = append(out, period{start, ""})
-	}
-	return out
+// withGifts 在交易清單加上只有股利紀錄、沒有買進的配股，和持股頁用同一個規則。
+func withGifts(trades []stocks.TradeShares, dividends []stocks.DividendShares) ([]stocks.TradeShares, error) {
+	return stocks.WithUnbooked(trades, dividends, func(t stocks.TradeShares) stocks.TradeShares { return t },
+		func(d stocks.DividendShares) stocks.TradeShares {
+			return stocks.TradeShares{Date: d.Date, Type: "buy", Shares: d.Shares}
+		})
 }
 
 // events 向證交所與 Yahoo 查詢這些股票的除權息，並去除重複。year 是 0 時從第一次買進的年度開始。
@@ -162,10 +153,9 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) (_ []eve
 	if year == 0 {
 		first, last = thisYear, thisYear
 		for _, key := range held.keys {
-			for _, p := range held.byKey[key].periods {
-				if n := parseInt(p.start[:min(4, len(p.start))]); held.byKey[key].market == stocks.TW && n < float64(first) {
-					first = int(n)
-				}
+			since := held.byKey[key].since
+			if n := parseInt(since[:min(4, len(since))]); held.byKey[key].market == stocks.TW && n < float64(first) {
+				first = int(n)
 			}
 		}
 	}
@@ -199,7 +189,7 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) (_ []eve
 		if h.market != stocks.US {
 			continue
 		}
-		from, to := h.periods[0].start, today
+		from, to := h.since, today
 		if year != 0 {
 			from = strconv.Itoa(year) + "-01-01"
 			if year != thisYear {
@@ -291,8 +281,8 @@ func (s *Service) save(ctx context.Context, ownerID string, held *holdings, even
 func (held *holdings) plan(events []event, detailOf func(event) (*detail, error), write func(Record) error) (syncBody, error) {
 	out := syncBody{Errors: []string{}}
 	matchers := map[string]*matcher{}
-	given := map[string][]dbq.StockTradesHistoryRow{} // 這次剛配到的股票，後面的除權息也要計入
-	unknown := map[string]string{}                    // 查不到除權明細的日期，之後的持股算不出來
+	given := map[string][]stocks.TradeShares{} // 這次剛配到的股票，後面的除權息也要計入
+	unknown := map[string]string{}             // 查不到除權明細的日期，之後的持股算不出來
 	events = slices.Clone(events)
 	slices.SortStableFunc(events, func(a, b event) int { return strings.Compare(a.date, b.date) })
 	for _, e := range events {
@@ -311,7 +301,7 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			out.Skipped++
 			continue
 		}
-		shares, err := held.sharesBefore(h, e.date, given[h.stockID])
+		shares, err := h.sharesBefore(e.date, given[h.stockID])
 		if err != nil {
 			return syncBody{}, err
 		}
@@ -361,7 +351,7 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 		}
 		matchers[h.stockID].add(record{r.Date, r.Note, r.Cash, r.StockShares})
 		if r.StockShares > 0 {
-			given[h.stockID] = append(given[h.stockID], dbq.StockTradesHistoryRow{Date: r.Date, Type: "buy", Shares: r.StockShares})
+			given[h.stockID] = append(given[h.stockID], stocks.TradeShares{Date: r.Date, Type: "buy", Shares: r.StockShares})
 		}
 		out.Synced++
 	}

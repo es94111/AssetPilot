@@ -9,6 +9,7 @@ import {
   stockMarketKey,
 } from "../../../../lib/stockMarket";
 import { fetchUsDividends } from "../../../../lib/usStockFetch";
+import { listStockTrades } from "../../../../lib/stockHoldings";
 import { planDividendSync } from "../../../../lib/stockDividendSync";
 
 const DIVIDEND_CACHE_TTL = 30 * 60 * 1000;
@@ -89,43 +90,22 @@ async function fetchTwseDividendDetail(symbol, dateStr8) {
   }
 }
 
-// 讀取曾經持有的股票，包含交易、持有期間與已經有的股利。
+// 讀取曾經持有的股票。txs 和持股頁用同一份清單，包含只有股利紀錄、沒有買進的配股；since 是第一次取得的日期。
 function loadHoldings(userId) {
   const holdings = {};
   queryAll("SELECT * FROM stocks WHERE user_id = ?", [userId]).forEach((s) => {
-    const txs = queryAll(
-      "SELECT * FROM stock_transactions WHERE stock_id = ? AND user_id = ? ORDER BY date, created_at, id",
-      [s.id, userId],
-    );
-    if (txs.length === 0) return;
-    const periods = [];
-    let shares = 0,
-      periodStart = null;
-    txs.forEach((t) => {
-      if (t.type === "buy") {
-        if (shares === 0) periodStart = t.date;
-        shares += t.shares;
-      } else {
-        shares -= t.shares;
-        if (shares <= 0) {
-          if (periodStart) periods.push({ start: periodStart, end: t.date });
-          shares = 0;
-          periodStart = null;
-        }
-      }
-    });
-    if (shares > 0 && periodStart)
-      periods.push({ start: periodStart, end: null });
-    if (periods.length > 0)
-      holdings[stockMarketKey(s.market, s.symbol)] = {
-        stock: s,
-        txs,
-        periods,
-        recorded: queryAll(
-          "SELECT date, note, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = ? AND stock_id = ? ORDER BY date, id",
-          [userId, s.id],
-        ),
-      };
+    const txs = listStockTrades(userId, s.id);
+    const since = txs.find((t) => t.type === "buy")?.date;
+    if (!since) return;
+    holdings[stockMarketKey(s.market, s.symbol)] = {
+      stock: s,
+      txs,
+      since,
+      recorded: queryAll(
+        "SELECT date, note, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = ? AND stock_id = ? ORDER BY date, id",
+        [userId, s.id],
+      ),
+    };
   });
   return holdings;
 }
@@ -216,9 +196,9 @@ async function handlePOST(request) {
         .filter((s) => normalizeStockMarket(s.market) === "TW")
         .map((s) => s.symbol),
     );
-    const stockHoldingPeriods = loadHoldings(auth.userId);
+    let holdings = loadHoldings(auth.userId);
 
-    if (Object.keys(stockHoldingPeriods).length === 0) {
+    if (Object.keys(holdings).length === 0) {
       return NextResponse.json({
         synced: 0,
         skipped: 0,
@@ -228,26 +208,14 @@ async function handlePOST(request) {
     }
 
     const today = todayStr();
-    let minYear, maxYear;
-    if (yearParam !== null) {
-      minYear = yearParam;
-      maxYear = yearParam;
-    } else {
-      minYear = parseInt(today.slice(0, 4));
-      maxYear = minYear;
-      Object.values(stockHoldingPeriods)
+    const maxYear = yearParam ?? parseInt(today.slice(0, 4));
+    let minYear = maxYear;
+    if (yearParam === null) {
+      Object.values(holdings)
         .filter(({ stock }) => normalizeStockMarket(stock.market) === "TW")
-        .forEach(({ periods }) => {
-          periods.forEach((p) => {
-            const sy = parseInt(p.start.slice(0, 4));
-            if (sy < minYear) minYear = sy;
-            if (p.end) {
-              const ey = parseInt(p.end.slice(0, 4));
-              if (ey > maxYear) maxYear = ey;
-            }
-          });
+        .forEach(({ since }) => {
+          minYear = Math.min(minYear, parseInt(since.slice(0, 4)) || minYear);
         });
-      maxYear = Math.min(maxYear, parseInt(today.slice(0, 4)));
     }
 
     let allDividends = [];
@@ -271,14 +239,9 @@ async function handlePOST(request) {
       }
     }
 
-    for (const holding of Object.values(stockHoldingPeriods)) {
+    for (const holding of Object.values(holdings)) {
       if (normalizeStockMarket(holding.stock.market) !== "US") continue;
-      const starts = holding.periods
-        .map((p) => p.start)
-        .filter(Boolean)
-        .sort();
-      if (starts.length === 0) continue;
-      const usStart = yearParam === null ? starts[0] : `${yearParam}-01-01`;
+      const usStart = yearParam === null ? holding.since : `${yearParam}-01-01`;
       const usEnd =
         yearParam === null || yearParam === Number(today.slice(0, 4))
           ? today
@@ -301,7 +264,7 @@ async function handlePOST(request) {
     }
 
     const relevantDivs = allDividends.filter(
-      (d) => stockHoldingPeriods[stockMarketKey(d.market, d.symbol)],
+      (d) => holdings[stockMarketKey(d.market, d.symbol)],
     );
     const seenKeys = new Set();
     const uniqueDivs = relevantDivs.filter((d) => {
@@ -314,7 +277,6 @@ async function handlePOST(request) {
     // 明細要連外，先查好；寫入前再讀一次資料並重新判斷，中間不等待，
     // 查詢期間的修改或另一次同步才不會造成重複。
     const details = new Map();
-    let holdings = stockHoldingPeriods;
     const makePlan = () =>
       planDividendSync(
         uniqueDivs,

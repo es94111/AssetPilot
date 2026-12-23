@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { withUnbookedStockDividends } from "../../lib/moneyDecimal.ts";
 import { planDividendSync, type DividendDetail } from "../../lib/stockDividendSync.ts";
 
 interface RuleCase {
   name: string;
   market?: string;
-  trades: [string, number, "配股"?][];
+  trades: [string, number, ("配股" | "已連結")?][]; // 已連結的是第一筆股利產生的買進，備註被改過
   recorded?: [string, number, number, string][];
   events: [string, string, number][];
   details?: Record<string, [number, number] | null>;
@@ -25,19 +26,23 @@ const cases: RuleCase[] = JSON.parse(
 for (const c of cases) {
   test(c.name, () => {
     const market = c.market ?? "TW";
+    const recorded = (c.recorded ?? []).map(([date, cash, shares, note], i) => ({
+      id: String(i),
+      date,
+      note,
+      cash_dividend: cash,
+      stock_dividend_shares: shares,
+    }));
+    const trades = c.trades.map(([date, shares, kind]) => ({
+      date,
+      type: shares > 0 ? "buy" : "sell",
+      shares: Math.abs(shares),
+      price: kind ? 0 : 5,
+      ...(kind === "配股" ? { note: "[SYNTH] 股票股利配發" } : kind ? { note: "贈股", linked_dividend_id: "0" } : {}),
+    }));
     const holding = {
-      txs: c.trades.map(([date, shares, kind]) => ({
-        date,
-        type: shares > 0 ? "buy" : "sell",
-        shares: Math.abs(shares),
-        ...(kind ? { price: 0, note: "[SYNTH] 股票股利配發" } : { price: 5 }),
-      })),
-      recorded: (c.recorded ?? []).map(([date, cash, shares, note]) => ({
-        date,
-        note,
-        cash_dividend: cash,
-        stock_dividend_shares: shares,
-      })),
+      txs: withUnbookedStockDividends(trades, recorded) as { date: string; type: string; shares: number }[],
+      recorded,
     };
     const events = c.events.map(([date, type, valuePerShare]) => ({ market, symbol: "2330", date, type, valuePerShare }));
     const detailOf = (event: { date: string }): DividendDetail | null => {

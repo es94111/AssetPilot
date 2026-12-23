@@ -6,10 +6,10 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -20,7 +20,7 @@ import (
 type ruleCase struct {
 	Name     string                 `json:"name"`
 	Market   string                 `json:"market"` // 沒填是 TW
-	Trades   [][]any                `json:"trades"` // 日期、股數，負數是賣出。第三欄有「配股」時是配股產生的買進
+	Trades   [][]any                `json:"trades"` // 日期、股數，負數是賣出。第三欄是配股產生的買進：「配股」有系統備註，「已連結」連到第一筆股利、備註被改過
 	Recorded [][4]any               `json:"recorded"`
 	Events   [][3]any               `json:"events"`  // 日期、息或權、每股金額
 	Details  map[string]*[2]float64 `json:"details"` // 沒有的日期代表查不到
@@ -51,19 +51,29 @@ func TestSyncRules(t *testing.T) {
 	for _, c := range ruleCases(t) {
 		t.Run(c.Name, func(t *testing.T) {
 			h := &holding{stockID: "s", market: c.Market, symbol: "2330"}
+			var trades []stocks.TradeShares
 			for _, v := range c.Trades {
-				trade := dbq.StockTradesHistoryRow{Date: v[0].(string), Type: "buy", Shares: v[1].(float64), Price: 5}
+				trade := stocks.TradeShares{Date: v[0].(string), Type: "buy", Shares: v[1].(float64), Price: 5}
 				if len(v) > 2 {
-					trade.Price, trade.Note = 0, new(StockNotePrefix)
+					trade.Price, trade.Note = 0, StockNotePrefix
+					if v[2] == "已連結" {
+						trade.Note, trade.DividendID = "贈股", "0"
+					}
 				}
 				if trade.Shares < 0 {
 					trade.Type, trade.Shares = "sell", -trade.Shares
 				}
-				h.trades = append(h.trades, trade)
+				trades = append(trades, trade)
 			}
 			held := &holdings{byKey: map[string]*holding{stocks.MarketKey(c.Market, "2330"): h}, recorded: map[string][]record{}}
-			for _, v := range c.Recorded {
+			var given []stocks.DividendShares
+			for i, v := range c.Recorded {
+				given = append(given, stocks.DividendShares{ID: strconv.Itoa(i), Date: v[0].(string), Shares: v[2].(float64)})
 				held.recorded["s"] = append(held.recorded["s"], record{v[0].(string), v[3].(string), v[1].(float64), v[2].(float64)})
+			}
+			var err error
+			if h.trades, err = withGifts(trades, given); err != nil {
+				t.Fatal(err)
 			}
 			var events []event
 			for _, v := range c.Events {
@@ -133,6 +143,9 @@ func TestSyncRulesMatchNode(t *testing.T) {
 				row := trade{id: fmt.Sprint(id, "-", k), stock: id, date: v[0].(string), shares: v[1].(float64), price: 5, created: k}
 				if len(v) > 2 {
 					row.price, row.note = 0, StockNotePrefix
+					if v[2] == "已連結" {
+						row.note, row.linked = "贈股", id+"-0"
+					}
 				}
 				addTrades(t, s, row)
 			}

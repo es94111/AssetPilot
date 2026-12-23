@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -142,10 +143,18 @@ func (a *App) pause() (resume func(context.Context)) {
 // Check 檢查資料庫結構並開啟金鑰環，通過才回傳 nil。回傳錯誤時必須停止伺服器。
 //
 // 資料庫離線時會重試。過渡期由 Node 建立與升級資料表，Go 可能比它早啟動，
-// 所以結構還不完整時也重試，不直接停止。
+// 所以結構還不完整時也重試，不直接停止。沒有 Node 時由 Go 建立，結構不符就停止，不會自己修改。
 func (a *App) Check(ctx context.Context) error {
+	standalone, migrated := !config.NodeBehind(a.Deps.Env), false
 	for logged := ""; ; {
-		err := a.verify(ctx)
+		var err error
+		if standalone && !migrated {
+			err = a.Deps.Store.Migrate(ctx, a.Deps.Env)
+			migrated = err == nil
+		}
+		if err == nil {
+			err = a.verify(ctx)
+		}
 		var schema *store.SchemaError
 		switch {
 		case err == nil:
@@ -153,6 +162,8 @@ func (a *App) Check(ctx context.Context) error {
 			return nil
 		case ctx.Err() != nil:
 			return ctx.Err()
+		case standalone && errors.As(err, &schema):
+			return fmt.Errorf("%w。請先換回 v6 的最後一版啟動一次，讓它把資料庫升級完，再使用這個版本", err)
 		case !store.IsUnavailable(err) && !errors.As(err, &schema):
 			return err
 		}

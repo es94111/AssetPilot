@@ -31,16 +31,22 @@ type beginner interface {
 // SchemaObjects 用唯讀交易讀出 public 的資料表、欄位、索引、限制、觸發器與函式。
 func SchemaObjects(ctx context.Context, conn beginner) (objects []SchemaObject, err error) {
 	err = pgx.BeginTxFunc(ctx, conn, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT set_config('search_path', '', true)"); err != nil {
-			return err
-		}
-		rows, err := tx.Query(ctx, catalogSQL)
-		if err != nil {
-			return err
-		}
-		objects, err = pgx.CollectRows(rows, pgx.RowToStructByPos[SchemaObject])
+		objects, err = readObjects(ctx, tx)
 		return err
 	})
+	return objects, err
+}
+
+// readObjects 會改變 tx 的 search_path，直到 tx 結束。
+func readObjects(ctx context.Context, tx pgx.Tx) ([]SchemaObject, error) {
+	if _, err := tx.Exec(ctx, "SELECT set_config('search_path', '', true)"); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, catalogSQL)
+	if err != nil {
+		return nil, err
+	}
+	objects, err := pgx.CollectRows(rows, pgx.RowToStructByPos[SchemaObject])
 	// 不用資料庫的排序，結果才不受定序影響。
 	slices.SortFunc(objects, func(a, b SchemaObject) int {
 		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Name, b.Name))
@@ -92,6 +98,27 @@ func (s *Store) VerifySchema(ctx context.Context) (extra []string, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("讀取資料庫結構: %w", err)
 	}
+	return checkSchema(objects)
+}
+
+// VerifySchemaIn 和 VerifySchema 相同，但檢查的是 tx 裡還沒提交的樣子。tx 之後可以繼續使用。
+func VerifySchemaIn(ctx context.Context, tx pgx.Tx) error {
+	inner, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	objects, err := readObjects(ctx, inner)
+	if undo := inner.Rollback(ctx); err == nil { // 還原 search_path
+		err = undo
+	}
+	if err != nil {
+		return fmt.Errorf("讀取資料庫結構: %w", err)
+	}
+	_, err = checkSchema(objects)
+	return err
+}
+
+func checkSchema(objects []SchemaObject) (extra []string, err error) {
 	expected, upgraded := schemaLines(db.Fingerprint), schemaLines(db.Upgraded)
 	actual := schemaLines(SchemaFingerprint(objects))
 	e := &SchemaError{}

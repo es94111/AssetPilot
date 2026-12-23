@@ -35,7 +35,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/store"
-	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 const (
@@ -82,7 +81,7 @@ func (s *Service) pool() *dbq.Queries { return s.queries(s.d.Store.Pool) }
 
 // silentNode 回答後面是不是還有不回報心跳的 Node。見套件註解。
 func (s *Service) silentNode() bool {
-	return textx.Trim(s.d.Env.Get("LEGACY_URL")) != "" && config.GoRuns(s.d.Env, config.JobKeyring)
+	return config.NodeBehind(s.d.Env) && config.GoRuns(s.d.Env, config.JobKeyring)
 }
 
 // Error 對應 KeyRotationError。Message 會直接顯示給管理員，不含任何金鑰內容。

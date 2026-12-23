@@ -190,7 +190,7 @@ func TestCheckWaitsForNodeToCreateTables(t *testing.T) {
 	s := testdb.New(t)
 	testdb.Exec(t, s, "DROP SCHEMA public CASCADE")
 	testdb.Exec(t, s, "CREATE SCHEMA public")
-	a := start(t, "", s, nil)
+	a := start(t, "", s, map[string]string{"LEGACY_URL": "http://127.0.0.1:1"})
 	done := make(chan error, 1)
 	go func() { done <- a.Check(t.Context()) }()
 	select {
@@ -214,6 +214,27 @@ func TestCheckWaitsForNodeToCreateTables(t *testing.T) {
 	}
 	if err := <-done; err != nil || a.ready() != nil {
 		t.Errorf("資料表建好後應通過：%v", err)
+	}
+}
+
+// 沒有 Node 時，空的資料庫由 Go 建立。結構不符就停止並說明怎麼辦，不改資料庫。
+func TestCheckOwnsTheSchemaWithoutNode(t *testing.T) {
+	s := testdb.New(t)
+	testdb.Exec(t, s, "DROP SCHEMA public CASCADE")
+	testdb.Exec(t, s, "CREATE SCHEMA public")
+	a := start(t, "", s, nil)
+	if err := a.Check(t.Context()); err != nil || a.ready() != nil {
+		t.Fatalf("空的資料庫應該建好就通過：%v", err)
+	}
+	testdb.User(t, s, "u1")
+	if w := get(a, "/api/accounts/app-test", signIn(t, a, "u1")); w.Code != 200 {
+		t.Errorf("建好後不能登入：%d %s", w.Code, w.Body)
+	}
+
+	testdb.Exec(t, s, "ALTER TABLE users DROP COLUMN timezone")
+	a = start(t, "", s, nil)
+	if err := a.Check(t.Context()); err == nil || !strings.Contains(err.Error(), "欄位 users.timezone") || !strings.Contains(err.Error(), "v6") {
+		t.Errorf("結構不符應停止，得到 %v", err)
 	}
 }
 

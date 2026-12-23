@@ -1,7 +1,7 @@
 // Internal child of local.mjs. Create both databases from one disconnected seed.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { createProviders } from './providers.mjs';
 import { device, seedRecognition, recognitionEnv } from './recognition.mjs';
 import { storageEnv } from './storage.mjs';
@@ -179,13 +179,21 @@ async function seed() {
   }
 }
 
+// 不用系統配發的連接埠：那個範圍也給所有對外連線使用，伺服器還沒啟動完就可能被別人占走。
 async function freePort() {
-  const listener = createServer();
-  listener.listen(0, '127.0.0.1');
-  await once(listener, 'listening');
-  const { port: assigned } = listener.address();
-  await new Promise((resolve) => listener.close(resolve));
-  return assigned;
+  for (;;) {
+    const candidate = randomInt(20000, 32000);
+    const listener = createServer();
+    listener.listen(candidate, '127.0.0.1');
+    try {
+      await once(listener, 'listening');
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+      continue;
+    }
+    await new Promise((resolve) => listener.close(resolve));
+    return candidate;
+  }
 }
 
 async function start(database, providerEnv) {

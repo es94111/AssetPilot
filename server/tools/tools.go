@@ -8,7 +8,6 @@ import (
 	_ "github.com/SherClockHolmes/webpush-go"
 	_ "github.com/getsentry/sentry-go"
 	_ "github.com/modelcontextprotocol/go-sdk/mcp"
-	_ "github.com/pressly/goose/v3"
 	_ "github.com/resend/resend-go/v3"
 	_ "github.com/wneessen/go-mail"
 	_ "golang.org/x/image/draw"

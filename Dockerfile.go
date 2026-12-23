@@ -144,7 +144,8 @@ COPY --from=backup-tools /backup-tools/bin/ /usr/local/bin/
 COPY --from=backup-tools /backup-tools/lib/ /usr/local/lib/assetpilot-backup/
 COPY --from=restic /out/restic /usr/local/bin/restic
 COPY --from=web /web ./web
-COPY changelog.json ./changelog.json
+# 在 Windows 的資料夾建置時，檔案權限會是 777，所以直接指定。
+COPY --chmod=0644 changelog.json ./changelog.json
 COPY --from=server /out/assetpilot /usr/local/bin/assetpilot
 COPY --from=runtime-files --chown=1001:1001 /image-files/data ./data
 COPY --from=runtime-files --chown=1001:1001 /image-files/uploads ./uploads

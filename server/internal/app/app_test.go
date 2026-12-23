@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/db"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -134,9 +136,7 @@ func TestOutageKeepsPeopleSignedIn(t *testing.T) {
 func TestQueryTimeoutKeepsPeopleSignedIn(t *testing.T) {
 	s := testdb.New(t)
 	testdb.User(t, s, "u1")
-	c := s.Pool.Config().ConnConfig
 	a := start(t, "", s, map[string]string{
-		"DATABASE_URL":             fmt.Sprintf("postgres://%s:%s@%s:%d/%s?statement_timeout=300", c.User, c.Password, c.Host, c.Port, c.Database),
 		"KEYRING_ENABLE":           "true",
 		"KEYRING_ROOT_KEK":         base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)),
 		"API_TOKEN_ENCRYPTION_KEY": "test-api-key-not-for-production",
@@ -144,6 +144,9 @@ func TestQueryTimeoutKeepsPeopleSignedIn(t *testing.T) {
 	if err := a.Check(t.Context()); err != nil {
 		t.Fatal(err)
 	}
+	// 啟動檢查完才縮短查詢期限。檢查要讀取整個資料庫結構，電腦忙的時候會超過這個期限。
+	testdb.Exec(t, s, "ALTER DATABASE "+pgx.Identifier{s.Pool.Config().ConnConfig.Database}.Sanitize()+" SET statement_timeout = '1s'")
+	a.Deps.Store.Pool.Reset()
 	token := signIn(t, a, "u1")
 	encode := base64.RawURLEncoding.EncodeToString
 	odd := encode([]byte(`{"alg":"HS256","kid":"\u0000"}`)) + "." + encode([]byte(`{"userId":"u1"}`)) + ".AAAA"

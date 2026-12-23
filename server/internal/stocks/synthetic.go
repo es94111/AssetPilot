@@ -1,0 +1,123 @@
+package stocks
+
+import (
+	"math"
+	"strings"
+
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/textx"
+)
+
+// DripNotePrefix 對應 DRIP_SYNTH_NOTE_PREFIX，是股利再投資合成買進的備註開頭。
+const DripNotePrefix = "[DRIP] 股利再投資"
+
+func trimStart(s string) string { return strings.TrimLeftFunc(s, textx.IsSpace) }
+
+// IsDripTransaction 對應 isDripSyntheticTransaction。
+func IsDripTransaction(note string) bool {
+	return strings.HasPrefix(trimStart(note), DripNotePrefix)
+}
+
+// IsStockDividendTransaction 對應 isStockDividendSyntheticTransaction。
+func IsStockDividendTransaction(note string) bool {
+	note = trimStart(note)
+	return strings.HasPrefix(note, "[SYNTH] 股票股利") || strings.HasPrefix(note, "股票股利配發")
+}
+
+// IsProtectedTransaction 對應 isProtectedSyntheticTransaction：由股利產生的買進，只能從股利紀錄修改或刪除。
+// delete.go 的 syntheticTrade 是同一規則的 SQL 寫法，要一起改。
+func IsProtectedTransaction(note string) bool {
+	return IsStockDividendTransaction(note) || IsDripTransaction(note)
+}
+
+// Flag 對應 normalizeDayTradeFlag：只有明確的真值才算，文字 "false" 不會被當成真。
+// 資料庫讀出的 0／1 也可以直接傳入。
+func Flag(v any) bool {
+	switch x := v.(type) {
+	case bool:
+		return x
+	case float64:
+		return x == 1
+	case int64:
+		return x == 1
+	case *int64:
+		return x != nil && *x == 1
+	case string:
+		switch strings.ToLower(textx.Trim(x)) {
+		case "1", "true", "yes", "y", "是":
+			return true
+		}
+	}
+	return false
+}
+
+// DripInput 對應 DripValidationInput。數字欄位沒填請傳 0，Node 的 API 也會先轉成數字。
+type DripInput struct {
+	Reinvest       any // 請求內容、CSV 或資料庫的原始值，用 Flag 判斷
+	CashDividend   float64
+	ReinvestShares float64
+	ReinvestPrice  float64
+	Market         string
+}
+
+// Drip 對應 DripValidationResult。沒有再投資時，股數與價格都是 0。
+type Drip struct {
+	Reinvest       bool
+	ReinvestShares float64
+	ReinvestPrice  float64
+	CashDividend   float64
+}
+
+// ValidateDrip 對應 validateDripInput，不成立時回傳 InputError。
+func ValidateDrip(in DripInput) (Drip, error) {
+	cash := finite(in.CashDividend)
+	if !Flag(in.Reinvest) {
+		return Drip{CashDividend: cash}, nil
+	}
+	d := Drip{true, finite(in.ReinvestShares), finite(in.ReinvestPrice), cash}
+	switch {
+	case !(d.ReinvestShares > 0) || !(d.ReinvestPrice > 0):
+		return Drip{}, InputError("股利再投資需填寫正數的再投資股數與每股價格")
+	case !ValidShares(d.ReinvestShares, in.Market):
+		return Drip{}, InputError("台股再投資股數必須為整數")
+	case !(cash > 0):
+		return Drip{}, InputError("股利再投資僅適用於含現金股利的紀錄")
+	}
+	var c calc
+	cost := c.mul(decimal(d.ReinvestShares), decimal(d.ReinvestPrice))
+	if c.err != nil {
+		return Drip{}, c.err
+	}
+	if cost.Cmp(decimal(cash)) > 0 {
+		return Drip{}, InputError("再投資金額不可超過現金股利")
+	}
+	return d, nil
+}
+
+func finite(x float64) float64 {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return 0
+	}
+	return x
+}
+
+// 舊資料已經用這個格式判斷重複匯入，分隔符號、欄位順序與數字寫法都不能改。
+const hashSeparator = "\x01"
+
+// TransactionHash 對應 makeStockTxHash。股數或單價是 0 時和 Node 一樣視為空白。
+func TransactionHash(date, symbol, tradeType string, shares, price float64, accountID, market string) string {
+	return strings.Join([]string{
+		NormalizeMarket(market), date, symbol, tradeType, jsin.String(shares), jsin.String(price), accountID,
+	}, hashSeparator)
+}
+
+// DividendHash 對應 makeDividendHash。
+func DividendHash(date, symbol string, cashDividend, stockDividend float64, market string) string {
+	return strings.Join([]string{
+		NormalizeMarket(market), date, symbol, jsin.String(cashDividend), jsin.String(stockDividend),
+	}, hashSeparator)
+}
+
+// jsText 對應 `${數字}`。
+func jsText(x float64) string { return string(store.JSNumber(x)) }

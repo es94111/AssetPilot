@@ -1,0 +1,119 @@
+package stocks
+
+import (
+	"cmp"
+	"context"
+	"slices"
+
+	"github.com/cockroachdb/apd/v3"
+
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+)
+
+// 這個檔案的檢查都接受呼叫端的 pgx.Tx。檢查後還要寫入時，必須先在同一個交易裡
+// 呼叫 store.LockOwner(ctx, tx, "stocks", ownerID)，否則兩個請求會看到同一批還沒賣出的股票。
+
+// SharesAtDate 對應 getSharesAtDate：到 date 當天結束為止的持股。
+func SharesAtDate(ctx context.Context, db dbq.DBTX, ownerID, stockID, date string) (float64, error) {
+	return dbq.New(db).StockTradesSharesAt(ctx, dbq.StockTradesSharesAtParams{UserID: ownerID, StockID: stockID, Date: date})
+}
+
+// Chain 是持股檢查的結果。OK 為 false 時，ConflictDate 是第一個變成負數的日期。
+type Chain struct {
+	OK             bool
+	ConflictDate   string
+	ExpectedShares float64
+}
+
+// Message 組出 Node 的錯誤文字。action 是開頭，例如「此修改」得到
+// 「此修改會造成 2026-01-06 持有量為負 (預期 -100 股)」。
+func (c Chain) Message(action string) string {
+	return action + "會造成 " + c.ConflictDate + " 持有量為負 (預期 " + jsText(c.ExpectedShares) + " 股)"
+}
+
+// ValidateTrade 對應 validateChainConstraint：新增或改成這筆交易後，之後每一筆交易的持股都不可為負。
+// 修改時 excludeID 傳原本的交易，新增時留空。
+//
+// 這裡和 Node 一樣用浮點數累計。美股零股的顯示值與判斷才會相同。
+func ValidateTrade(ctx context.Context, db dbq.DBTX, ownerID, stockID, date, tradeType string, shares float64, excludeID string) (Chain, error) {
+	q := dbq.New(db)
+	held, err := q.StockTradesSharesAt(ctx, dbq.StockTradesSharesAtParams{UserID: ownerID, StockID: stockID, Date: date, ExcludeID: excludeID})
+	if err != nil {
+		return Chain{}, err
+	}
+	signed := func(tradeType string, shares float64) float64 {
+		if tradeType == "buy" {
+			return shares
+		}
+		return -shares
+	}
+	if held += signed(tradeType, shares); held < 0 {
+		return Chain{ConflictDate: date, ExpectedShares: held}, nil
+	}
+	later, err := q.StockTradesAfter(ctx, dbq.StockTradesAfterParams{UserID: ownerID, StockID: stockID, Date: date, ExcludeID: excludeID})
+	if err != nil {
+		return Chain{}, err
+	}
+	for _, t := range later {
+		if held += signed(t.Type, finite(t.Shares)); held < 0 {
+			return Chain{ConflictDate: t.Date, ExpectedShares: held}, nil
+		}
+	}
+	return Chain{OK: true}, nil
+}
+
+// ChainEntry 對應 StockTransactionChainEntry。CreatedAt 是 nil 時排在同日的最後，和資料庫的排序相同。
+type ChainEntry struct {
+	ID        string
+	Date      string
+	Type      string // buy 或 sell
+	Shares    float64
+	CreatedAt *int64
+}
+
+// ValidateChainChanges 對應 validateStockTransactionChainChanges：
+// 拿掉 removedIDs、加入 added 之後，依序逐筆檢查持股。股利的合成買進被修改或刪除時使用。
+func ValidateChainChanges(ctx context.Context, db dbq.DBTX, ownerID, stockID string, removedIDs []string, added []ChainEntry) (Chain, error) {
+	rows, err := dbq.New(db).StockTradesChain(ctx, dbq.StockTradesChainParams{
+		UserID: ownerID, StockID: stockID, Removed: append([]string{}, removedIDs...), // nil 會變成 NULL，查不到任何資料
+	})
+	if err != nil {
+		return Chain{}, err
+	}
+	entries := make([]ChainEntry, 0, len(rows)+len(added))
+	for _, r := range rows {
+		entries = append(entries, ChainEntry(r))
+	}
+	entries = append(entries, added...)
+	slices.SortStableFunc(entries, func(a, b ChainEntry) int {
+		return cmp.Or(cmp.Compare(a.Date, b.Date), compareCreated(a.CreatedAt, b.CreatedAt), cmp.Compare(a.ID, b.ID))
+	})
+	var c calc
+	held := new(apd.Decimal)
+	for _, e := range entries {
+		if e.Type == "buy" {
+			held = c.add(held, decimal(e.Shares))
+		} else {
+			held = c.sub(held, decimal(e.Shares))
+		}
+		if c.err != nil {
+			return Chain{}, c.err
+		}
+		if held.Sign() < 0 {
+			return Chain{ConflictDate: e.Date, ExpectedShares: number(held)}, nil
+		}
+	}
+	return Chain{OK: true}, nil
+}
+
+func compareCreated(a, b *int64) int {
+	switch {
+	case a == nil && b == nil:
+		return 0
+	case a == nil:
+		return 1
+	case b == nil:
+		return -1
+	}
+	return cmp.Compare(*a, *b)
+}

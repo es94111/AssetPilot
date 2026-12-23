@@ -27,6 +27,7 @@ func add(name string, r Registrar) { groups[name] = append(groups[name], r) }
 var pending = []string{
 	"GET /api/accounts/export",
 	"GET /api/categories/export",
+	"GET /api/transactions/export",
 }
 
 // Register 登記所有群組。GO_ROUTES 沒有開啟的群組仍會轉給 Next.js。

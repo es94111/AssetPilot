@@ -3,7 +3,9 @@
 import { getActiveLedgerHeaders } from '@/lib/clientApi';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
+import { useSessionRole } from '@/hooks/useSessionRole';
 import { Input } from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
@@ -21,8 +23,6 @@ import {
   KawaiiSunCloudIcon,
   KawaiiWalletIcon,
 } from '@/components/icons/KawaiiIcons';
-
-type UserLike = { isAdmin?: boolean; isSuperAdmin?: boolean };
 
 type BackupAction =
   | { kind: 'download' }
@@ -222,8 +222,9 @@ async function downloadFromUrl(url: string, options: {
   return true;
 }
 
-export default function DataTransferClient({ user }: { user: UserLike }) {
+export default function DataTransferClient() {
   const { t } = useT();
+  const { data: user, error: roleError, reload: reloadRole } = useSessionRole();
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [exportFormat, setExportFormat] = useState<'csv' | 'xlsx'>('csv');
@@ -679,6 +680,8 @@ export default function DataTransferClient({ user }: { user: UserLike }) {
         )}
       </section>
 
+      {/* 個人的匯入匯出不受影響，只有管理員區塊要等權限確認。 */}
+      {!!roleError && <LoadErrorState error={roleError} onRetry={reloadRole} />}
       {user?.isSuperAdmin && (
         <section className="kawaii-sticker p-5 space-y-4">
           <div>

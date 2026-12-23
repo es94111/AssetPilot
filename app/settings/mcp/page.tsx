@@ -3,9 +3,9 @@ import McpSettingsClient from "@/components/features/settings/McpSettingsClient"
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function McpSettingsPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <McpSettingsClient />
     </AppLayout>
   );

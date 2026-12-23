@@ -28,7 +28,8 @@ function isBrowserOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-export default function OfflineSyncStatus({ userId }: { userId: string }) {
+/** `userId` 在伺服器確認登入者之前是 null，這段期間只顯示離線提示，不綁定也不送出佇列。 */
+export default function OfflineSyncStatus({ userId }: { userId: string | null }) {
   const { t } = useT();
   const showToast = useToast();
   const [summary, setSummary] = useState<QueueSummary>({ pending: 0, failed: 0, total: 0 });
@@ -36,6 +37,7 @@ export default function OfflineSyncStatus({ userId }: { userId: string }) {
   const [offline, setOffline] = useState(isBrowserOffline);
 
   useEffect(() => {
+    if (!userId) return;
     // 身分切換／清理必須先於自動同步，否則子元件的 effect 可能在 AppLayout
     // 綁定 userId 前先以舊／未綁定的 key 讀取並送出佇列。
     setOfflineQueueUser(userId);
@@ -47,6 +49,7 @@ export default function OfflineSyncStatus({ userId }: { userId: string }) {
   }, [userId]);
 
   useEffect(() => {
+    if (!userId) return;
     const onStorage = (event: StorageEvent) => {
       if (event.key !== OFFLINE_QUEUE_AUTH_SIGNAL || !event.newValue) return;
       try {
@@ -66,7 +69,7 @@ export default function OfflineSyncStatus({ userId }: { userId: string }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     const goOnline = () => setOffline(false);

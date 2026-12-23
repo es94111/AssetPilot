@@ -3,9 +3,9 @@ import ApiIntegrationSettingsClient from "@/components/features/settings/ApiInte
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function ApiIntegrationSettingsPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <ApiIntegrationSettingsClient />
     </AppLayout>
   );

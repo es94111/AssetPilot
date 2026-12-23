@@ -4,9 +4,9 @@ import ReconciliationClient from '../../../components/features/reconciliation/Re
 import { requireServerAuth } from '../../../lib/serverAuth';
 
 export default async function ReconciliationPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <ReconciliationClient />
     </AppLayout>
   );

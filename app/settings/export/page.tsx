@@ -4,10 +4,10 @@ import DataTransferClient from '../../../components/features/data-transfer/DataT
 import { requireServerAuth } from '../../../lib/serverAuth';
 
 export default async function DataTransferPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
-      <DataTransferClient user={user} />
+    <AppLayout>
+      <DataTransferClient />
     </AppLayout>
   );
 }

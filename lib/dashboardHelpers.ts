@@ -30,7 +30,6 @@ import {
 } from '@/lib/accountHelpers';
 import { isPostgresResultTooLarge } from '@/lib/postgresRuntime';
 import { convertReportSummaryToBase, toReportDecimal } from '@/lib/reportCurrencyConversion';
-import type { ServerUser } from '@/lib/serverAuth';
 import { monthInUserTz, todayInUserTz, isValidIsoDate } from '@/lib/userTime';
 
 export interface DashboardCategoryAggregateRow {
@@ -850,65 +849,4 @@ export function computeDashboardPayload({
     incomeCatBreakdown,
     recent,
   };
-}
-
-export async function getDashboardData(user: ServerUser, month?: string): Promise<DashboardResponse> {
-  const { cookies } = await import('next/headers');
-  const cookieStore = await cookies();
-  const { id: actorId, timezone: userTimezone, email: actorEmail } = user;
-
-  const selectedLedger = cookieStore.get('activeLedgerId')?.value || '';
-  let userId = actorId;
-  let ledgerTimezone = userTimezone;
-
-  if (selectedLedger) {
-    const ledger = queryOne(
-      `SELECT l.id, l.data_owner_id, l.is_shared, l.timezone, m.role
-       FROM financial_ledgers l
-       JOIN ledger_members m ON m.ledger_id = l.id AND m.user_id = ?
-       WHERE l.id = ?`,
-      [actorId, selectedLedger]
-    ) as { id?: string; data_owner_id?: string; is_shared?: number; timezone?: string; role?: string } | null;
-    if (ledger) {
-      userId = String(ledger.data_owner_id || actorId);
-      if (Number(ledger.is_shared) === 1 && ledger.timezone) {
-        ledgerTimezone = String(ledger.timezone);
-      }
-      if (userId === actorId) {
-        try {
-          const { processDueRecurringOncePerDay } = await import('@/lib/apiHelpers');
-          processDueRecurringOncePerDay(userId, ledgerTimezone);
-        } catch {
-          // Non-fatal if apiHelpers recurring fails
-        }
-      } else if (ledger.role && ledger.role !== 'viewer') {
-        try {
-          const { processDueRecurringForLedger } = await import('@/lib/ledgerContext');
-          processDueRecurringForLedger(userId, ledgerTimezone, {
-            ledgerId: String(ledger.id || selectedLedger),
-            actorUserId: actorId,
-            actorEmail,
-            role: ledger.role as any,
-          });
-        } catch {
-          // Non-fatal if ledgerContext recurring fails
-        }
-      }
-    }
-  } else {
-    try {
-      const { processDueRecurringOncePerDay } = await import('@/lib/apiHelpers');
-      processDueRecurringOncePerDay(userId, ledgerTimezone);
-    } catch {
-      // Non-fatal if apiHelpers recurring fails
-    }
-  }
-
-  const validYm = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : null;
-  return computeDashboardPayload({
-    userId,
-    actorUserId: actorId,
-    userTimezone: ledgerTimezone,
-    yearMonth: validYm,
-  });
 }

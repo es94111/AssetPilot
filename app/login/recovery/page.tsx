@@ -12,6 +12,7 @@ import {
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
+import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
 
 type Step = "verify" | "register";
 
@@ -146,6 +147,7 @@ export default function RecoveryPage() {
         }),
       });
       if (!res.ok) throw new Error("complete");
+      notifyOfflineQueueLogout();
       router.replace("/dashboard");
       router.refresh();
     } catch {

@@ -13389,6 +13389,78 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'已儲存'**
   String get featuresInvoicesSaved;
+
+  /// Web path: asyncState.failedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時無法載入'**
+  String get asyncStateFailedTitle;
+
+  /// Web path: asyncState.failedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請確認網路連線後重試。'**
+  String get asyncStateFailedHint;
+
+  /// Web path: asyncState.expiredTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入已過期'**
+  String get asyncStateExpiredTitle;
+
+  /// Web path: asyncState.expiredHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在前往登入頁。若沒有自動跳轉，請按下方按鈕。'**
+  String get asyncStateExpiredHint;
+
+  /// Web path: asyncState.goToLogin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前往登入'**
+  String get asyncStateGoToLogin;
+
+  /// Web path: asyncState.forbiddenTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有權限'**
+  String get asyncStateForbiddenTitle;
+
+  /// Web path: asyncState.forbiddenHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個帳號無法查看此頁內容。'**
+  String get asyncStateForbiddenHint;
+
+  /// Web path: asyncState.backHome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回到首頁'**
+  String get asyncStateBackHome;
+
+  /// Web path: asyncState.retry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重試'**
+  String get asyncStateRetry;
+
+  /// Web path: asyncState.identityFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法確認登入身分，離線記帳暫停同步。'**
+  String get asyncStateIdentityFailed;
+
+  /// Web path: asyncState.ledgersFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法載入帳本清單，目前不能新增或修改資料。'**
+  String get asyncStateLedgersFailed;
+
+  /// Web path: auth.configFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法載入登入設定，部分登入方式可能沒有顯示。'**
+  String get authConfigFailed;
 }
 
 class _AppLocalizationsDelegate

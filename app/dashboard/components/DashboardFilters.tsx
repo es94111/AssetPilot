@@ -20,14 +20,15 @@ function displayMonth(value: string, locale: string) {
   }).format(new Date(year, month - 1, 1));
 }
 
-export function DashboardFilters({ selectedMonth, thisMonth }: { selectedMonth: string; thisMonth: string }) {
+/** `thisMonth` 由伺服器依帳本時區決定，資料載入前不知道，此時回到本月就是拿掉網址的月份。 */
+export function DashboardFilters({ selectedMonth, thisMonth = "" }: { selectedMonth: string; thisMonth?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale, t } = useT();
 
   function navigateToMonth(month: string) {
     const params = new URLSearchParams(searchParams);
-    if (month === thisMonth) {
+    if (!month || month === thisMonth) {
       params.delete("month");
     } else {
       params.set("month", month);

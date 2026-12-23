@@ -1,5 +1,6 @@
 // lib/clientApi.ts — 前端 API 呼叫工具（client-side only）
 import { isLedgerDataPath, ledgerFileUrl } from './ledgerPolicy';
+import { safeOAuthReturnTo } from './loginReturn';
 
 export const ACTIVE_LEDGER_STORAGE_KEY = 'assetpilot.active-ledger-id';
 export const LEDGER_CHANGED_EVENT = 'assetpilot:ledger-changed';
@@ -8,6 +9,12 @@ export class ApiResponseError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
   }
+}
+
+/** 登入頁網址。帳本邀請與 OAuth 授權頁會帶上原網址，登入後才能接著完成。 */
+export function loginUrl(): string {
+  const returnTo = safeOAuthReturnTo(window.location.pathname + window.location.search);
+  return returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : '/login';
 }
 
 export function setActiveLedgerId(ledgerId: string): void {
@@ -49,7 +56,7 @@ export async function apiFetch(
     credentials: fetchOptions.credentials || 'include',
     headers,
   });
-  if (res.status === 401) { window.location.href = '/login'; throw new Error('請先登入'); }
+  if (res.status === 401) { window.location.href = loginUrl(); throw new ApiResponseError(401, '請先登入'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiResponseError(res.status, data.error || `HTTP ${res.status}`);
   return data;

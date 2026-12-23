@@ -17,6 +17,7 @@ import {
   KawaiiSparkleIcon,
 } from '@/components/icons/KawaiiIcons';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/clientApi';
+import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -111,14 +112,16 @@ function dayLabel(date: string, locale: string) {
   }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))));
 }
 
-export default function GoalsClient({ userTimezone }: { userTimezone: string }) {
+export default function GoalsClient() {
   const { t, locale } = useT();
-  const { canWrite } = useActiveLedger();
+  // 新增按鈕在帳本載入後才出現，開啟表單時一定已有帳本時區。
+  const { canWrite, timezone: userTimezone } = useActiveLedger();
   const [goals, setGoals] = useState<GoalView[]>([]);
   const [plans, setPlans] = useState<RepaymentPlanView[]>([]);
   const [accounts, setAccounts] = useState<Option[]>([]);
   const [categories, setCategories] = useState<Option[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
   const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const [goalForm, setGoalForm] = useState(EMPTY_GOAL_FORM);
@@ -138,6 +141,7 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [goalData, planData] = await Promise.all([
         apiGet('/api/goals'),
@@ -145,8 +149,8 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
       ]);
       setGoals(Array.isArray(goalData) ? goalData : []);
       setPlans(Array.isArray(planData) ? planData : []);
-    } catch (_) {
-      /* 載入失敗時維持目前畫面，錯誤由各自的表單提示 */
+    } catch (error) {
+      setLoadError(error);
     }
     setLoading(false);
   }, []);
@@ -313,6 +317,8 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
 
   const linkOptions = goalForm.linkType === 'category' ? categories : accounts;
 
+  if (loadError) return <LoadErrorState error={loadError} onRetry={load} />;
+
   return (
     <div className="space-y-6">
       <section className="space-y-4" aria-labelledby="goals-savings-title">
@@ -329,7 +335,7 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
         </div>
 
         {loading ? (
-          <p className="empty-hint py-10">{t('common.loading')}</p>
+          <div className="ui-skeleton h-56 w-full rounded-2xl" aria-busy="true" aria-label={t('common.loading')} role="status" />
         ) : goals.length === 0 ? (
           <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
             <KawaiiEmptyState variant="pilot" size={104} aria-hidden="true" />
@@ -420,7 +426,7 @@ export default function GoalsClient({ userTimezone }: { userTimezone: string }) 
         </div>
 
         {loading ? (
-          <p className="empty-hint py-10">{t('common.loading')}</p>
+          <div className="ui-skeleton h-56 w-full rounded-2xl" aria-busy="true" aria-label={t('common.loading')} role="status" />
         ) : plans.length === 0 ? (
           <div className="empty-state rounded-2xl border border-dashed" style={{ borderColor: 'var(--border-strong)', background: 'var(--surface)' }}>
             <KawaiiEmptyState variant="cat" size={104} aria-hidden="true" />

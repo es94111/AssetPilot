@@ -503,18 +503,15 @@ function seriesModel(series: HeatmapSeries, from: string, to: string): HeatmapMo
 export default function ReportsHeatmap({
   baseCurrency,
   userTimezone,
-  initialToday,
   onMeta,
 }: {
   baseCurrency: string;
   /** 與伺服器彙總相同的時區（帳本／使用者設定），決定「今天」是哪一天。 */
   userTimezone: string;
-  /** 伺服器算好的今天，讓伺服器與瀏覽器第一次畫面一致，避免跨日時 hydration 不符。 */
-  initialToday?: string;
   onMeta?: (meta: ReportsHeatmapMeta | null) => void;
 }) {
   const { t } = useT();
-  const [today, setToday] = useState(() => initialToday || todayInTimezone(userTimezone));
+  const [today, setToday] = useState(() => todayInTimezone(userTimezone));
   const todayRef = useRef(today);
   useEffect(() => { todayRef.current = today; }, [today]);
   /** 重新計算今天；日期有變時回傳 true（範圍會跟著變，由載入的 effect 負責重新查詢）。 */

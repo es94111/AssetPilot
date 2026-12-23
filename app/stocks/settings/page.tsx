@@ -3,9 +3,9 @@ import StockSettingsClient from "@/components/features/stocks/StockSettingsClien
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function StockSettingsPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <StockSettingsClient />
     </AppLayout>
   );

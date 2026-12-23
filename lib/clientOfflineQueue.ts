@@ -108,6 +108,19 @@ export function setOfflineQueueUser(
   if (broadcast) publishAuthSignal(next);
 }
 
+/**
+ * 這個瀏覽器最近一次驗證過的使用者，登出後為空字串。
+ * 只能用來先套用導覽偏好這類不敏感的設定；同步離線資料必須等伺服器確認身分。
+ */
+export function lastVerifiedUserId(): string {
+  try {
+    const signal = JSON.parse(window.localStorage.getItem(OFFLINE_QUEUE_AUTH_SIGNAL) || '{}');
+    return typeof signal?.userId === 'string' ? signal.userId : '';
+  } catch {
+    return '';
+  }
+}
+
 /** 登出時先停用本頁佇列並通知其他分頁，防止共用 cookie 切換身分後仍送出舊資料。 */
 export function notifyOfflineQueueLogout(): void {
   setOfflineQueueUser(null);

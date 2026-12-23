@@ -3,9 +3,9 @@ import CategoriesClient from "@/components/features/categories/CategoriesClient"
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function CategoriesPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <CategoriesClient />
     </AppLayout>
   );

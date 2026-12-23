@@ -3,9 +3,9 @@ import PortfolioClient from "@/components/features/stocks/PortfolioClient";
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function PortfolioPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <PortfolioClient />
     </AppLayout>
   );

@@ -3,9 +3,9 @@ import NotificationsSettingsClient from '@/components/features/settings/Notifica
 import { requireServerAuth } from '@/lib/serverAuth';
 
 export default async function NotificationsSettingsPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <NotificationsSettingsClient />
     </AppLayout>
   );

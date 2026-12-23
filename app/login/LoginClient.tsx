@@ -11,6 +11,8 @@ import {
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
+import { useApiData } from "@/hooks/useApiData";
+import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOfflineQueue";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
 import type { WebLoginConfig } from "@/lib/webLoginConfig";
 
@@ -36,7 +38,14 @@ declare global {
   }
 }
 
-export default function LoginClient({ config }: { config: WebLoginConfig }) {
+// 自架 Docker 容器啟動時才會收到 Google 與 Turnstile 設定，所以每次開頁都要向伺服器讀取。
+async function loadLoginConfig(): Promise<WebLoginConfig> {
+  const response = await fetch("/api/config", { cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+export default function LoginClient() {
   const router = useRouter();
   const { t, locale } = useT();
   const [error, setError] = useState("");
@@ -48,8 +57,18 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const turnstileWidgetId = useRef<string | null>(null);
-  const { googleClientId, googleCodeFlow, turnstileSiteKey } = config;
+  const { data: config, error: configError, loading: configLoading, reload: reloadConfig } = useApiData(loadLoginConfig);
+  const googleClientId = config?.googleClientId ?? null;
+  const googleCodeFlow = config?.googleCodeFlow ?? false;
+  const turnstileSiteKey = config?.turnstileSiteKey ?? null;
   const turnstileEnabled = Boolean(turnstileSiteKey);
+
+  function enterApp() {
+    // 其他分頁可能還綁著前一位使用者，先通知停用，再由新頁面確認身分後重新綁定。
+    notifyOfflineQueueLogout();
+    router.push(loginDestination());
+    router.refresh();
+  }
 
   function loginDestination() {
     return (
@@ -58,6 +77,9 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
       ) || "/dashboard"
     );
   }
+
+  // 站內轉到登入頁時不會重新載入網頁，前一位使用者的離線佇列仍綁在記憶體裡。
+  useEffect(() => setOfflineQueueUser(null, { broadcast: false }), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -166,8 +188,7 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
             const data = await res.json().catch(() => ({}));
             if (!res.ok)
               throw new Error(data.error || t("auth.errors.googleFailed"));
-            router.push(loginDestination());
-            router.refresh();
+            enterApp();
           } catch (e: any) {
             setError(e.message || t("auth.errors.googleFailed"));
           } finally {
@@ -229,8 +250,7 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok)
         throw new Error(data.error || t("auth.errors.passkeyFailed"));
-      router.push(loginDestination());
-      router.refresh();
+      enterApp();
     } catch (e: any) {
       setError(e.message || t("auth.errors.passkeyFailed"));
     } finally {
@@ -309,7 +329,7 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
             type="button"
             className="login-btn-primary flex items-center justify-center gap-2 rounded-2xl"
             onClick={handlePasskeyLogin}
-            disabled={!interactive || passkeyLoading}
+            disabled={!interactive || configLoading || passkeyLoading}
           >
             <KawaiiShieldCheckIcon size={20} aria-hidden="true" />
             <span>
@@ -318,6 +338,17 @@ export default function LoginClient({ config }: { config: WebLoginConfig }) {
                 : t("auth.passkeyButton")}
             </span>
           </button>
+          {configLoading && !config && (
+            <div className="ui-skeleton h-[46px] w-full rounded-2xl" role="status" aria-busy="true" aria-label={t("common.loading")} />
+          )}
+          {!!configError && (
+            <div className="login-error flex flex-wrap items-center justify-between gap-2" role="alert">
+              <span className="min-w-0 flex-1">{t("auth.configFailed")}</span>
+              <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={reloadConfig}>
+                {t("asyncState.retry")}
+              </button>
+            </div>
+          )}
           {googleEnabled && (
             <button
               type="button"

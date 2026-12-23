@@ -163,7 +163,7 @@ function labelForType(type: string, t: (path: string) => string) {
   return type;
 }
 
-export default function TransactionsClient(_props: { user?: any } = {}) {
+export default function TransactionsClient() {
   const { t, locale } = useT();
   const showToast = useToast();
   const { activeId, canWrite } = useActiveLedger();

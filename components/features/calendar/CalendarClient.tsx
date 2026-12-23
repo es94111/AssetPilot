@@ -16,10 +16,13 @@ import {
 } from '@/components/icons/KawaiiIcons';
 import { apiGet } from '@/lib/clientApi';
 import { useT } from '@/components/i18n/I18nProvider';
+import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
+import { LoadErrorState, PageSkeleton } from '@/components/ui/AsyncState';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { getCalendarRange, listCalendarDates, shiftCalendarAnchor, type CalendarRange, type CalendarView } from '@/lib/calendarDates';
 import type { CalendarEvent } from '@/lib/calendarEvents';
+import { todayInUserTz } from '@/lib/userTime';
 
 interface CalendarDailyTotal {
   income: number;
@@ -60,7 +63,14 @@ function currencyAmount(amount: number, currency: string, locale: string): strin
   }
 }
 
-export default function CalendarClient({ initialDate }: { initialDate: string }) {
+/** 開啟時停在使用者時區的今天，所以要先知道登入者是誰。 */
+export default function CalendarClient() {
+  const { user, error, retry } = useCurrentUser();
+  if (user) return <CalendarView initialDate={todayInUserTz(user.timezone)} />;
+  return error ? <LoadErrorState error={error} onRetry={retry} /> : <PageSkeleton />;
+}
+
+function CalendarView({ initialDate }: { initialDate: string }) {
   const labelPrefix = useId();
   const { t, locale } = useT();
   const { canWrite } = useActiveLedger();
@@ -69,13 +79,14 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
   const [view, setView] = useState<CalendarView>('month');
   const [payload, setPayload] = useState<CalendarPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
   const [selectedDate, setSelectedDate] = useState(initialDate);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setError('');
+    setError(null);
     setPayload(null);
     apiGet(`/api/calendar?date=${encodeURIComponent(anchor)}&view=${view}`)
       .then((data: CalendarPayload) => {
@@ -83,14 +94,14 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
         setPayload(data);
         setSelectedDate((current) => current >= data.range.from && current <= data.range.to ? current : anchor);
       })
-      .catch(() => {
-        if (active) setError(t('features.calendar.loadFailed'));
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError);
       })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [anchor, view, t]);
+  }, [anchor, view, attempt]);
 
   const dates = useMemo(() => payload ? listCalendarDates(payload.range) : listCalendarDates(getCalendarRange(anchor, view) || { from: anchor, to: anchor }), [anchor, payload, view]);
   const eventsByDate = useMemo(() => {
@@ -213,125 +224,129 @@ export default function CalendarClient({ initialDate }: { initialDate: string })
           </div>
         </div>
 
-        {error && <p role="alert" className="m-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</p>}
-
-        <div className="grid grid-cols-7 border-b" style={{ borderColor: 'var(--border)', background: 'var(--surface-subtle)' }}>
-          {weekdays.map((day, index) => (
-            <div key={`${day}-${index}`} className="py-2 text-center text-xs font-semibold sm:py-3 sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{day}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7">
-          {dates.map((date) => {
-            const isCurrentMonth = view === 'week' || date.slice(0, 7) === anchor.slice(0, 7);
-            const isSelected = date === selectedDate;
-            const dateSummary = summaryForDate(date);
-            const dayTotal = totalForDate(date);
-            const hasEvents = dateSummary.length > 0;
-            const dayNumber = Number(date.slice(8, 10));
-            const income = dayTotal.income > 0 ? '+' + currencyAmount(dayTotal.income, 'TWD', locale) : '';
-            const expense = dayTotal.expense > 0 ? '\u2212' + currencyAmount(dayTotal.expense, 'TWD', locale) : '';
-            const fullDateLabel = [labelPrefix, date].join('-');
-            return (
-              <button
-                key={date}
-                type="button"
-                aria-pressed={isSelected}
-                aria-describedby={fullDateLabel}
-                onClick={() => setSelectedDate(date)}
-                className="flex min-h-[5.7rem] min-w-0 flex-col items-start border-b border-e p-1.5 text-start transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary sm:min-h-28 sm:p-2.5"
-                style={{ borderColor: 'var(--border)', background: isSelected ? 'var(--primary-light-bg)' : 'transparent', color: isCurrentMonth ? 'var(--text)' : 'var(--text-muted)' }}
-              >
-                <div className="flex w-full items-center justify-between gap-1">
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold sm:text-sm ${date === today ? 'bg-[var(--primary-solid)] text-white shadow-xs' : ''}`}>
-                    {dayNumber}
-                  </span>
-                  {hasEvents && <KawaiiSparkleIcon size={11} style={{ color: 'var(--primary)' }} aria-hidden="true" />}
-                </div>
-                {hasEvents && (
-                  <span className="mt-1 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] leading-tight sm:text-[11px]">
-                    {dateSummary.map((summary) => <span key={summary} className="truncate rounded-md px-1 py-0.5" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>{summary}</span>)}
-                  </span>
-                )}
-                {(dayTotal.income > 0 || dayTotal.expense > 0) && (
-                  <span className="mt-0.5 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] font-semibold leading-tight tabular-nums sm:text-[11px]">
-                    {dayTotal.income > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--income)' }}><KawaiiIncomeLeafIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{income}</span>}
-                    {dayTotal.expense > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--expense)' }}><KawaiiExpenseBerryIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{expense}</span>}
-                  </span>
-                )}
-                <span id={fullDateLabel} hidden>{formatIsoDate(date, locale, { dateStyle: 'full' })}</span>
-              </button>
-            );
-          })}
-        </div>
+        {error ? <LoadErrorState error={error} onRetry={() => setAttempt(value => value + 1)} /> : (
+          <>
+            <div className="grid grid-cols-7 border-b" style={{ borderColor: 'var(--border)', background: 'var(--surface-subtle)' }}>
+              {weekdays.map((day, index) => (
+                <div key={`${day}-${index}`} className="py-2 text-center text-xs font-semibold sm:py-3 sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{day}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7">
+              {dates.map((date) => {
+                const isCurrentMonth = view === 'week' || date.slice(0, 7) === anchor.slice(0, 7);
+                const isSelected = date === selectedDate;
+                const dateSummary = summaryForDate(date);
+                const dayTotal = totalForDate(date);
+                const hasEvents = dateSummary.length > 0;
+                const dayNumber = Number(date.slice(8, 10));
+                const income = dayTotal.income > 0 ? '+' + currencyAmount(dayTotal.income, 'TWD', locale) : '';
+                const expense = dayTotal.expense > 0 ? '\u2212' + currencyAmount(dayTotal.expense, 'TWD', locale) : '';
+                const fullDateLabel = [labelPrefix, date].join('-');
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-describedby={fullDateLabel}
+                    onClick={() => setSelectedDate(date)}
+                    className="flex min-h-[5.7rem] min-w-0 flex-col items-start border-b border-e p-1.5 text-start transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary sm:min-h-28 sm:p-2.5"
+                    style={{ borderColor: 'var(--border)', background: isSelected ? 'var(--primary-light-bg)' : 'transparent', color: isCurrentMonth ? 'var(--text)' : 'var(--text-muted)' }}
+                  >
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold sm:text-sm ${date === today ? 'bg-[var(--primary-solid)] text-white shadow-xs' : ''}`}>
+                        {dayNumber}
+                      </span>
+                      {hasEvents && <KawaiiSparkleIcon size={11} style={{ color: 'var(--primary)' }} aria-hidden="true" />}
+                    </div>
+                    {hasEvents && (
+                      <span className="mt-1 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] leading-tight sm:text-[11px]">
+                        {dateSummary.map((summary) => <span key={summary} className="truncate rounded-md px-1 py-0.5" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>{summary}</span>)}
+                      </span>
+                    )}
+                    {(dayTotal.income > 0 || dayTotal.expense > 0) && (
+                      <span className="mt-0.5 flex w-full flex-col gap-0.5 overflow-hidden text-[9px] font-semibold leading-tight tabular-nums sm:text-[11px]">
+                        {dayTotal.income > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--income)' }}><KawaiiIncomeLeafIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{income}</span>}
+                        {dayTotal.expense > 0 && <span className="inline-flex items-center gap-0.5 truncate" style={{ color: 'var(--expense)' }}><KawaiiExpenseBerryIcon size={10} className="hidden shrink-0 sm:inline" aria-hidden="true" />{expense}</span>}
+                      </span>
+                    )}
+                    <span id={fullDateLabel} hidden>{formatIsoDate(date, locale, { dateStyle: 'full' })}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
 
-      <section className="rounded-2xl border p-4 sm:p-5" aria-labelledby="calendar-day-heading" style={{ background: 'var(--surface-glass)', borderColor: 'var(--glass-border)', boxShadow: 'var(--shadow)' }}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
-              <KawaiiCalendarSakuraIcon size={20} />
-            </span>
-            <div>
-              <h3 id="calendar-day-heading" className="text-lg font-bold" style={{ color: 'var(--text)' }}>{formatIsoDate(selectedDate, locale, { dateStyle: 'full' })}</h3>
-              <p className="mt-0.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                {selectedEvents.length ? t('features.calendar.eventCount', { count: selectedEvents.length }) : t('features.calendar.noEvents')}
-              </p>
+      {!error && (
+        <section className="rounded-2xl border p-4 sm:p-5" aria-labelledby="calendar-day-heading" style={{ background: 'var(--surface-glass)', borderColor: 'var(--glass-border)', boxShadow: 'var(--shadow)' }}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: 'var(--primary-light-bg)' }} aria-hidden="true">
+                <KawaiiCalendarSakuraIcon size={20} />
+              </span>
+              <div>
+                <h3 id="calendar-day-heading" className="text-lg font-bold" style={{ color: 'var(--text)' }}>{formatIsoDate(selectedDate, locale, { dateStyle: 'full' })}</h3>
+                <p className="mt-0.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  {selectedEvents.length ? t('features.calendar.eventCount', { count: selectedEvents.length }) : t('features.calendar.noEvents')}
+                </p>
+              </div>
             </div>
+            {canWrite && <button type="button" onClick={addTransaction} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--primary-solid)] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <KawaiiPlusHeartIcon size={17} aria-hidden="true" />{t('features.calendar.addTransaction')}
+            </button>}
           </div>
-          {canWrite && <button type="button" onClick={addTransaction} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--primary-solid)] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <KawaiiPlusHeartIcon size={17} aria-hidden="true" />{t('features.calendar.addTransaction')}
-          </button>}
-        </div>
 
-        {selectedEvents.length > 0 ? (
-          <div className="space-y-2">
-            {KIND_ORDER.flatMap((kind) => selectedEvents.filter((event) => event.kind === kind)).map((event) => (
-              <article key={event.id} className="flex flex-col gap-2 rounded-2xl border px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
-                    style={{
-                      background: event.kind === 'dividend' ? 'var(--net-bg)' : event.kind === 'recurring' ? 'var(--primary-light-bg)' : event.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)',
-                    }}
-                    aria-hidden="true"
-                  >
-                    {event.kind === 'dividend'
-                      ? <KawaiiDividendCoinIcon size={20} />
-                      : event.kind === 'recurring'
-                        ? <KawaiiRecurringLoopIcon size={20} />
-                        : <KawaiiCategoryIcon category={event.categoryName} type={event.type} size={20} />}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{eventTitle(event)}</span>
-                      <span className="rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>
-                        {event.kind === 'transaction' ? t('features.calendar.transaction') : event.kind === 'dividend' ? t('features.calendar.dividend') : t('features.calendar.readOnlySchedule')}
-                      </span>
+          {selectedEvents.length > 0 ? (
+            <div className="space-y-2">
+              {KIND_ORDER.flatMap((kind) => selectedEvents.filter((event) => event.kind === kind)).map((event) => (
+                <article key={event.id} className="flex flex-col gap-2 rounded-2xl border px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                      style={{
+                        background: event.kind === 'dividend' ? 'var(--net-bg)' : event.kind === 'recurring' ? 'var(--primary-light-bg)' : event.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)',
+                      }}
+                      aria-hidden="true"
+                    >
+                      {event.kind === 'dividend'
+                        ? <KawaiiDividendCoinIcon size={20} />
+                        : event.kind === 'recurring'
+                          ? <KawaiiRecurringLoopIcon size={20} />
+                          : <KawaiiCategoryIcon category={event.categoryName} type={event.type} size={20} />}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{eventTitle(event)}</span>
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--surface-hover)', color: 'var(--text-secondary)' }}>
+                          {event.kind === 'transaction' ? t('features.calendar.transaction') : event.kind === 'dividend' ? t('features.calendar.dividend') : t('features.calendar.readOnlySchedule')}
+                        </span>
+                      </div>
+                      {eventDescription(event) && <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-secondary)' }}>{eventDescription(event)}</p>}
                     </div>
-                    {eventDescription(event) && <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-secondary)' }}>{eventDescription(event)}</p>}
                   </div>
-                </div>
-                {(event.kind === 'transaction' || event.kind === 'recurring') && event.amount != null && (
-                  <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: event.type === 'expense' ? 'var(--danger)' : 'var(--income)' }}>
-                    {currencyAmount(event.amount, event.currency || 'TWD', locale)}
-                  </span>
-                )}
-                {event.kind === 'dividend' && (Number(event.cashDividend) > 0 || Number(event.stockDividendShares) > 0) && (
-                  <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--net)' }}>
-                    {Number(event.cashDividend) > 0 ? currencyAmount(Number(event.cashDividend), event.currency || 'TWD', locale) : ''}
-                    {Number(event.stockDividendShares) > 0 ? ` ${Number(event.stockDividendShares).toLocaleString(localeTag(locale))} ${t('features.calendar.shares')}` : ''}
-                  </span>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center rounded-2xl border border-dashed p-6 text-center" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>
-            <KawaiiEmptyState variant="cat" size={88} className="mb-2" aria-hidden="true" />
-            <p className="text-sm">{t('features.calendar.noEvents')}</p>
-          </div>
-        )}
-      </section>
+                  {(event.kind === 'transaction' || event.kind === 'recurring') && event.amount != null && (
+                    <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: event.type === 'expense' ? 'var(--danger)' : 'var(--income)' }}>
+                      {currencyAmount(event.amount, event.currency || 'TWD', locale)}
+                    </span>
+                  )}
+                  {event.kind === 'dividend' && (Number(event.cashDividend) > 0 || Number(event.stockDividendShares) > 0) && (
+                    <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--net)' }}>
+                      {Number(event.cashDividend) > 0 ? currencyAmount(Number(event.cashDividend), event.currency || 'TWD', locale) : ''}
+                      {Number(event.stockDividendShares) > 0 ? ` ${Number(event.stockDividendShares).toLocaleString(localeTag(locale))} ${t('features.calendar.shares')}` : ''}
+                    </span>
+                  )}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center rounded-2xl border border-dashed p-6 text-center" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>
+              <KawaiiEmptyState variant="cat" size={88} className="mb-2" aria-hidden="true" />
+              <p className="text-sm">{t('features.calendar.noEvents')}</p>
+            </div>
+          )}
+        </section>
+      )}
     </section>
   );
 }

@@ -1,11 +1,12 @@
 'use client';
 
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { KawaiiLedgerBookIcon } from '@/components/icons/KawaiiIcons';
 import { useT } from '@/components/i18n/I18nProvider';
 import {
   ACTIVE_LEDGER_STORAGE_KEY, LEDGER_CHANGED_EVENT, apiGet, getActiveLedgerId, setActiveLedgerId,
 } from '@/lib/clientApi';
+import { isValidIanaTimezone } from '@/lib/userTime';
 
 type LedgerOption = {
   id: string;
@@ -13,18 +14,25 @@ type LedgerOption = {
   isShared: boolean;
   isPersonal: boolean;
   role: 'owner' | 'editor' | 'viewer';
+  /** 此帳本計算日期所用的時區：共享帳本用帳本設定，個人帳本用使用者設定。 */
+  timezone: string;
 };
 
 type ActiveLedgerContextValue = {
   ledgers: LedgerOption[];
   activeId: string;
+  /** 帳本清單載入前是空字串。 */
+  timezone: string;
+  /** 清單從未載入成功時的錯誤；已有清單後的重新載入失敗會沿用舊清單。 */
+  error: unknown;
+  retry: () => void;
   canWrite: boolean;
   readOnly: boolean;
   selectLedger: (id: string) => void;
 };
 
 const ActiveLedgerContext = createContext<ActiveLedgerContextValue>({
-  ledgers: [], activeId: '', canWrite: false, readOnly: false, selectLedger: () => {},
+  ledgers: [], activeId: '', timezone: '', error: null, retry: () => {}, canWrite: false, readOnly: false, selectLedger: () => {},
 });
 
 export function useActiveLedger() {
@@ -34,6 +42,9 @@ export function useActiveLedger() {
 export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
   const [ledgers, setLedgers] = useState<LedgerOption[]>([]);
   const [activeId, setActiveId] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
 
   useEffect(() => {
     let mounted = true;
@@ -42,6 +53,7 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
 
     async function load() {
       const current = ++request;
+      setError(null);
       try {
         const rows = await apiGet('/api/ledgers') as LedgerOption[];
         if (!mounted || current !== request || !Array.isArray(rows)) return;
@@ -58,14 +70,14 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
         restoringSelection = true;
         try {
           setActiveLedgerId(selected.id);
-          if ((stored && stored !== selected.id) || (window.location.pathname === '/dashboard' && (selected.isShared || currentCookie))) {
-            window.location.reload();
-          }
+          // 原本選的帳本已失效，各頁剛才是用它查詢，要重新載入。
+          if (stored && stored !== selected.id) window.location.reload();
         } finally {
           restoringSelection = false;
         }
-      } catch {
+      } catch (loadError) {
         // Retain the already loaded ledger when the connection drops.
+        if (mounted && current === request) setError(loadError);
       }
     }
 
@@ -88,7 +100,7 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('online', onLedgerChange);
     };
-  }, []);
+  }, [attempt]);
 
   const active = ledgers.find(ledger => ledger.id === activeId);
   function selectLedger(id: string) {
@@ -103,7 +115,10 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
 
   return (
     <ActiveLedgerContext.Provider value={{
-      ledgers, activeId, selectLedger, canWrite: !!active && active.role !== 'viewer', readOnly: active?.role === 'viewer',
+      ledgers, activeId, selectLedger, retry,
+      timezone: isValidIanaTimezone(active?.timezone ?? '') ? active!.timezone : active ? 'Asia/Taipei' : '',
+      error: ledgers.length === 0 ? error : null,
+      canWrite: !!active && active.role !== 'viewer', readOnly: active?.role === 'viewer',
     }}>
       {children}
     </ActiveLedgerContext.Provider>

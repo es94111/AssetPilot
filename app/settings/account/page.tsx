@@ -3,10 +3,10 @@ import AccountSettingsClient from "@/components/features/settings/AccountSetting
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function AccountSettingsPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
-      <AccountSettingsClient user={user} />
+    <AppLayout>
+      <AccountSettingsClient />
     </AppLayout>
   );
 }

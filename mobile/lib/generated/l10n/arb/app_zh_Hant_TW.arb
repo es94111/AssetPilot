@@ -11837,5 +11837,65 @@
   "@featuresInvoicesSaved": {
     "description": "Web path: features.invoices.saved",
     "x-webPath": "features.invoices.saved"
+  },
+  "asyncStateFailedTitle": "暫時無法載入",
+  "@asyncStateFailedTitle": {
+    "description": "Web path: asyncState.failedTitle",
+    "x-webPath": "asyncState.failedTitle"
+  },
+  "asyncStateFailedHint": "請確認網路連線後重試。",
+  "@asyncStateFailedHint": {
+    "description": "Web path: asyncState.failedHint",
+    "x-webPath": "asyncState.failedHint"
+  },
+  "asyncStateExpiredTitle": "登入已過期",
+  "@asyncStateExpiredTitle": {
+    "description": "Web path: asyncState.expiredTitle",
+    "x-webPath": "asyncState.expiredTitle"
+  },
+  "asyncStateExpiredHint": "正在前往登入頁。若沒有自動跳轉，請按下方按鈕。",
+  "@asyncStateExpiredHint": {
+    "description": "Web path: asyncState.expiredHint",
+    "x-webPath": "asyncState.expiredHint"
+  },
+  "asyncStateGoToLogin": "前往登入",
+  "@asyncStateGoToLogin": {
+    "description": "Web path: asyncState.goToLogin",
+    "x-webPath": "asyncState.goToLogin"
+  },
+  "asyncStateForbiddenTitle": "沒有權限",
+  "@asyncStateForbiddenTitle": {
+    "description": "Web path: asyncState.forbiddenTitle",
+    "x-webPath": "asyncState.forbiddenTitle"
+  },
+  "asyncStateForbiddenHint": "這個帳號無法查看此頁內容。",
+  "@asyncStateForbiddenHint": {
+    "description": "Web path: asyncState.forbiddenHint",
+    "x-webPath": "asyncState.forbiddenHint"
+  },
+  "asyncStateBackHome": "回到首頁",
+  "@asyncStateBackHome": {
+    "description": "Web path: asyncState.backHome",
+    "x-webPath": "asyncState.backHome"
+  },
+  "asyncStateRetry": "重試",
+  "@asyncStateRetry": {
+    "description": "Web path: asyncState.retry",
+    "x-webPath": "asyncState.retry"
+  },
+  "asyncStateIdentityFailed": "無法確認登入身分，離線記帳暫停同步。",
+  "@asyncStateIdentityFailed": {
+    "description": "Web path: asyncState.identityFailed",
+    "x-webPath": "asyncState.identityFailed"
+  },
+  "asyncStateLedgersFailed": "無法載入帳本清單，目前不能新增或修改資料。",
+  "@asyncStateLedgersFailed": {
+    "description": "Web path: asyncState.ledgersFailed",
+    "x-webPath": "asyncState.ledgersFailed"
+  },
+  "authConfigFailed": "無法載入登入設定，部分登入方式可能沒有顯示。",
+  "@authConfigFailed": {
+    "description": "Web path: auth.configFailed",
+    "x-webPath": "auth.configFailed"
   }
 }

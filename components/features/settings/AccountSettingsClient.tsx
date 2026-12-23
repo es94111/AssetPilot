@@ -18,6 +18,7 @@ import {
 import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
 import { client as webauthnClient } from "@passwordless-id/webauthn";
 import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
+import { LoadErrorState, PageSkeleton } from "@/components/ui/AsyncState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
@@ -30,17 +31,14 @@ function isMessageError(message: string) {
   );
 }
 
-export default function AccountSettingsClient({
-  user: initialUser,
-}: {
-  user: any;
-}) {
+export default function AccountSettingsClient() {
   const { locale, t } = useT();
   const dateLocale = localeTag(locale);
   const ta = (key: string, vars?: Record<string, string | number>) =>
     t(`settings.account.${key}`, vars);
-  const [profile, setProfile] = useState<any>(initialUser || null);
+  const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
   // Display name
   const [displayName, setDisplayName] = useState("");
@@ -84,6 +82,7 @@ export default function AccountSettingsClient({
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await apiGet("/api/auth/me");
       const u = res.user || res;
@@ -93,7 +92,9 @@ export default function AccountSettingsClient({
       setDefaultCurrency(
         String(u.defaultCurrency || u.default_currency || "TWD").toUpperCase(),
       );
-    } catch (_) {}
+    } catch (error) {
+      setLoadError(error);
+    }
     setLoading(false);
   }, []);
 
@@ -447,7 +448,8 @@ export default function AccountSettingsClient({
   }
 
   if (loading)
-    return <div className="p-8 text-slate-500">{t("common.loading")}</div>;
+    return <PageSkeleton />;
+  if (loadError) return <LoadErrorState error={loadError} onRetry={load} />;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -832,7 +834,7 @@ export default function AccountSettingsClient({
       <Disclosure name="account-settings" title={t('ux.dataAndAdmin')}>
         <SettingsLinks links={[
           ['/settings/export', t('nav.exportImport')],
-          ...(initialUser?.isAdmin ? [['/settings/admin', t('nav.admin')] as const] : []),
+          ...(profile?.isAdmin ? [['/settings/admin', t('nav.admin')] as const] : []),
         ]} icon={<KawaiiExportTrayIcon size={16} aria-hidden="true" />} />
       </Disclosure>
 

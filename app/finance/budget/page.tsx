@@ -3,9 +3,9 @@ import BudgetClient from "@/components/features/budget/BudgetClient";
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function BudgetPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <BudgetClient />
     </AppLayout>
   );

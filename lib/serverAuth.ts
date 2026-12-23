@@ -76,12 +76,3 @@ export async function requireServerAuth(returnTo?: string): Promise<ServerUser> 
     timezone: user.timezone || 'Asia/Taipei',
   };
 }
-
-/**
- * Validate admin user, redirecting non-admins to /dashboard.
- */
-export async function requireServerAdmin(): Promise<ServerUser> {
-  const user = await requireServerAuth();
-  if (!user.isAdmin) redirect('/dashboard');
-  return user;
-}

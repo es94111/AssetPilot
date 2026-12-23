@@ -2204,6 +2204,18 @@ const kSharedTranslations = <String, Map<String, String>>{
     'featuresInvoicesUnallocatedAmount': '有 {amount} 尚未分攤，這筆支出暫按原交易分類計入。',
     'featuresInvoicesSaveAllocation': '儲存分攤',
     'featuresInvoicesSaved': '已儲存',
+    'asyncStateFailedTitle': '暫時無法載入',
+    'asyncStateFailedHint': '請確認網路連線後重試。',
+    'asyncStateExpiredTitle': '登入已過期',
+    'asyncStateExpiredHint': '正在前往登入頁。若沒有自動跳轉，請按下方按鈕。',
+    'asyncStateGoToLogin': '前往登入',
+    'asyncStateForbiddenTitle': '沒有權限',
+    'asyncStateForbiddenHint': '這個帳號無法查看此頁內容。',
+    'asyncStateBackHome': '回到首頁',
+    'asyncStateRetry': '重試',
+    'asyncStateIdentityFailed': '無法確認登入身分，離線記帳暫停同步。',
+    'asyncStateLedgersFailed': '無法載入帳本清單，目前不能新增或修改資料。',
+    'authConfigFailed': '無法載入登入設定，部分登入方式可能沒有顯示。',
   },
 };
 

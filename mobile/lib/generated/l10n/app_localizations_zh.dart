@@ -7364,6 +7364,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresInvoicesSaved => '已儲存';
+
+  @override
+  String get asyncStateFailedTitle => '暫時無法載入';
+
+  @override
+  String get asyncStateFailedHint => '請確認網路連線後重試。';
+
+  @override
+  String get asyncStateExpiredTitle => '登入已過期';
+
+  @override
+  String get asyncStateExpiredHint => '正在前往登入頁。若沒有自動跳轉，請按下方按鈕。';
+
+  @override
+  String get asyncStateGoToLogin => '前往登入';
+
+  @override
+  String get asyncStateForbiddenTitle => '沒有權限';
+
+  @override
+  String get asyncStateForbiddenHint => '這個帳號無法查看此頁內容。';
+
+  @override
+  String get asyncStateBackHome => '回到首頁';
+
+  @override
+  String get asyncStateRetry => '重試';
+
+  @override
+  String get asyncStateIdentityFailed => '無法確認登入身分，離線記帳暫停同步。';
+
+  @override
+  String get asyncStateLedgersFailed => '無法載入帳本清單，目前不能新增或修改資料。';
+
+  @override
+  String get authConfigFailed => '無法載入登入設定，部分登入方式可能沒有顯示。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -14726,4 +14762,40 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresInvoicesSaved => '已儲存';
+
+  @override
+  String get asyncStateFailedTitle => '暫時無法載入';
+
+  @override
+  String get asyncStateFailedHint => '請確認網路連線後重試。';
+
+  @override
+  String get asyncStateExpiredTitle => '登入已過期';
+
+  @override
+  String get asyncStateExpiredHint => '正在前往登入頁。若沒有自動跳轉，請按下方按鈕。';
+
+  @override
+  String get asyncStateGoToLogin => '前往登入';
+
+  @override
+  String get asyncStateForbiddenTitle => '沒有權限';
+
+  @override
+  String get asyncStateForbiddenHint => '這個帳號無法查看此頁內容。';
+
+  @override
+  String get asyncStateBackHome => '回到首頁';
+
+  @override
+  String get asyncStateRetry => '重試';
+
+  @override
+  String get asyncStateIdentityFailed => '無法確認登入身分，離線記帳暫停同步。';
+
+  @override
+  String get asyncStateLedgersFailed => '無法載入帳本清單，目前不能新增或修改資料。';
+
+  @override
+  String get authConfigFailed => '無法載入登入設定，部分登入方式可能沒有顯示。';
 }

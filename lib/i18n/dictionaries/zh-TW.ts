@@ -196,6 +196,7 @@ export const zhTW = {
       unsupported: "此瀏覽器不支援 Passkey",
       back: "返回登入",
     },
+    configFailed: "無法載入登入設定，部分登入方式可能沒有顯示。",
   },
   offlineDrafts: {
     title: "離線草稿",
@@ -2544,6 +2545,19 @@ export const zhTW = {
     noToolMatches: "找不到符合的功能，換個關鍵字試試。",
     toolMatches: "找到 {count} 個功能",
     transactionLoadFailed: "交易記錄載入失敗，請再試一次。",
+  },
+  asyncState: {
+    failedTitle: "暫時無法載入",
+    failedHint: "請確認網路連線後重試。",
+    expiredTitle: "登入已過期",
+    expiredHint: "正在前往登入頁。若沒有自動跳轉，請按下方按鈕。",
+    goToLogin: "前往登入",
+    forbiddenTitle: "沒有權限",
+    forbiddenHint: "這個帳號無法查看此頁內容。",
+    backHome: "回到首頁",
+    retry: "重試",
+    identityFailed: "無法確認登入身分，離線記帳暫停同步。",
+    ledgersFailed: "無法載入帳本清單，目前不能新增或修改資料。",
   },
 };
 

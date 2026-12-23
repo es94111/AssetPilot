@@ -3,9 +3,9 @@ import RecurringClient from "@/components/features/recurring/RecurringClient";
 import { requireServerAuth } from "@/lib/serverAuth";
 
 export default async function RecurringPage() {
-  const user = await requireServerAuth();
+  await requireServerAuth();
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <RecurringClient />
     </AppLayout>
   );

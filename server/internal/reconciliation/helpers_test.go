@@ -168,6 +168,8 @@ func snapshot(t *testing.T, s *store.Store, user string) []string {
 func seed(t *testing.T, s *store.Store, user string) {
 	t.Helper()
 	testdb.User(t, s, user)
+	// 舊版升級的資料庫沒有這個檢查條件，舊交易的台幣金額可能是負數。
+	testdb.Exec(t, s, "ALTER TABLE transactions DROP CONSTRAINT IF EXISTS transactions_twd_amount_nonnegative")
 	for _, sql := range []string{
 		`INSERT INTO accounts (id, user_id, name) VALUES ($1 || 'bank', $1, '銀行'), ($1 || 'cash', $1, '現金')`,
 		`INSERT INTO categories (id, user_id, name, type) VALUES ($1 || 'food', $1, '餐飲', 'expense')`,

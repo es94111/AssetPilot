@@ -99,13 +99,20 @@ func utcDays(date string) float64 {
 type side[T any] struct {
 	entry T
 	day   float64
+	order int  // 排序後的位置
 	done  bool // 已經配對，不能再用
 }
 
-type candidate struct {
-	day, amount float64
-	from        *side[LedgerEntry]
+// key 是方向加上金額分組或日期。
+type key struct {
+	direction string
+	value     float64
 }
+
+var undated = math.Inf(1) // 日期看不懂的交易在 byDay 的鍵，NaN 不能當成 map 的鍵
+
+// amountGroup 每 0.02 元一組，相差不到 0.01 的金額一定在同一組或相鄰的組。
+func amountGroup(amount float64) float64 { return math.Floor(amount * 50) }
 
 func sides[T any](entries []T, date func(T) string, compare func(a, b T) int) []side[T] {
 	out := make([]side[T], len(entries))
@@ -115,6 +122,9 @@ func sides[T any](entries []T, date func(T) string, compare func(a, b T) int) []
 	slices.SortStableFunc(out, func(a, b side[T]) int {
 		return cmp.Or(cmp.Compare(date(a.entry), date(b.entry)), compare(a.entry, b.entry))
 	})
+	for i := range out {
+		out[i].order = i
+	}
 	return out
 }
 
@@ -125,7 +135,7 @@ func sides[T any](entries []T, date func(T) string, compare func(a, b T) int) []
 //  3. 同一天、同方向，取金額最接近的，列為金額不符。
 //  4. 其餘是帳本獨有或對帳單獨有。
 //
-// Node 的 amountMismatchWindowDays 沒有任何呼叫端使用，第 3 步固定為同一天。
+// 對帳單的日期由解析器保證有效。Node 的 amountMismatchWindowDays 沒有任何呼叫端使用，第 3 步固定為同一天。
 func Match(ledgerEntries []LedgerEntry, statementEntries []StatementEntry, windowDays float64) MatchResult {
 	ledger := sides(ledgerEntries, func(e LedgerEntry) string { return e.Date },
 		func(a, b LedgerEntry) int { return cmp.Compare(a.ID, b.ID) })
@@ -154,30 +164,12 @@ func Match(ledgerEntries []LedgerEntry, statementEntries []StatementEntry, windo
 		}
 	}
 
-	// 剩下的帳本交易依方向分開，只留比對用的欄位，兩萬筆對兩萬筆才不會太慢。
-	open := map[string][]candidate{}
+	// 剩下的帳本交易先依金額分組，再依日期分組，兩萬筆對兩萬筆才不必逐一比較。
+	byAmount := map[key][]*side[LedgerEntry]{}
 	for i := range ledger {
 		if l := &ledger[i]; !l.done {
-			open[l.entry.Direction] = append(open[l.entry.Direction], candidate{l.day, l.entry.Amount, l})
-		}
-	}
-	take := func(s *side[StatementEntry], j int) *LedgerEntry {
-		l := open[s.entry.Direction][j].from
-		l.done, s.done = true, true
-		open[s.entry.Direction] = slices.Delete(open[s.entry.Direction], j, j+1)
-		return &l.entry
-	}
-	for i := range statement {
-		s := &statement[i]
-		if s.done {
-			continue
-		}
-		for j, l := range open[s.entry.Direction] {
-			if amountsEqual(l.amount, s.entry.Amount) && math.Abs(l.day-s.day) <= windowDays {
-				take(s, j)
-				out.MatchedCount++
-				break
-			}
+			k := key{l.entry.Direction, amountGroup(l.entry.Amount)}
+			byAmount[k] = append(byAmount[k], l)
 		}
 	}
 	for i := range statement {
@@ -185,20 +177,52 @@ func Match(ledgerEntries []LedgerEntry, statementEntries []StatementEntry, windo
 		if s.done {
 			continue
 		}
-		best, gap := -1, math.Inf(1)
-		list := open[s.entry.Direction]
-		for j, l := range list {
-			// 日期看不懂時相差是 NaN，不大於 0，所以和 Node 一樣仍是候選。
-			if math.Abs(l.day-s.day) > 0 {
-				continue
-			}
-			g := math.Abs(l.amount - s.entry.Amount)
-			if g < gap || g == gap && best >= 0 && l.from.entry.ID < list[best].from.entry.ID {
-				best, gap = j, g
+		var best *side[LedgerEntry]
+		for group := amountGroup(s.entry.Amount) - 1; group <= amountGroup(s.entry.Amount)+1; group++ {
+			for _, l := range byAmount[key{s.entry.Direction, group}] {
+				if !l.done && amountsEqual(l.entry.Amount, s.entry.Amount) && math.Abs(l.day-s.day) <= windowDays {
+					if best == nil || l.order < best.order {
+						best = l
+					}
+					break // 組內照帳本順序，第一筆就是最早的
+				}
 			}
 		}
-		if best >= 0 {
-			out.add(KindAmountMismatch, confidenceFuzzy, take(s, best), &s.entry)
+		if best != nil {
+			best.done, s.done = true, true
+			out.MatchedCount++
+		}
+	}
+
+	byDay := map[key][]*side[LedgerEntry]{}
+	for i := range ledger {
+		if l := &ledger[i]; !l.done {
+			k := key{l.entry.Direction, l.day}
+			if math.IsNaN(l.day) {
+				k.value = undated
+			}
+			byDay[k] = append(byDay[k], l)
+		}
+	}
+	for i := range statement {
+		s := &statement[i]
+		if s.done {
+			continue
+		}
+		var best *side[LedgerEntry]
+		gap := math.Inf(1)
+		// 日期看不懂的帳本交易相差是 NaN，在 Node 不會被排除，所以每一天都是候選。
+		for _, day := range []float64{s.day, undated} {
+			for _, l := range byDay[key{s.entry.Direction, day}] {
+				g := math.Abs(l.entry.Amount - s.entry.Amount)
+				if !l.done && (g < gap || g == gap && best != nil && l.entry.ID < best.entry.ID) {
+					best, gap = l, g
+				}
+			}
+		}
+		if best != nil {
+			best.done, s.done = true, true
+			out.add(KindAmountMismatch, confidenceFuzzy, &best.entry, &s.entry)
 		}
 	}
 

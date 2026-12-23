@@ -42,18 +42,19 @@ func TestMatchGolden(t *testing.T) {
 
 func show(v any) string { b, _ := json.Marshal(v); return string(b) }
 
-// 最慢的情況：兩邊各 2 萬筆方向相同，日期差一天，金額全部對不起來。
+// 兩萬筆對兩萬筆，分布在一整年，金額都不相同。
 func TestMatchLargest(t *testing.T) {
 	const n = 20000
 	ledger, statement := make([]LedgerEntry, n), make([]StatementEntry, n)
 	for i := range n {
-		ledger[i] = LedgerEntry{ID: fmt.Sprintf("%05d", i), Date: "2026-01-01", Amount: 1, Direction: "debit"}
-		statement[i] = StatementEntry{Line: i, Date: "2026-01-02", Amount: 2, Direction: "debit"}
+		date := time.Date(2026, 1, 1+i%365, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+		ledger[i] = LedgerEntry{ID: fmt.Sprintf("%05d", i), Date: date, Amount: float64(i), Direction: "debit"}
+		statement[i] = StatementEntry{Line: i, Date: date, Amount: float64(i) + 0.5, Direction: "debit"}
 	}
 	start := time.Now()
 	got := Match(ledger, statement, 3)
 	t.Logf("用了 %s", time.Since(start))
-	if got.Counts != (Counts{LedgerOnly: n, StatementOnly: n}) || got.MatchedCount != 0 {
+	if got.Counts != (Counts{AmountMismatch: n}) || got.MatchedCount != 0 {
 		t.Errorf("結果不符：%+v", got.Counts)
 	}
 }

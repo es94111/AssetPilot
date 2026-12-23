@@ -216,9 +216,9 @@ WEB_DIR=web-dist ALLOWED_ORIGINS=http://localhost:3000 ./server/assetpilot
 
 v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金鑰都不變，沿用同一個資料庫與資料磁碟區。API 維持相容，少數行為的改變列在[差異紀錄](server/PARITY.md)。
 
-1. 先更新到 v6 的最後一版並啟動一次，讓它把資料庫升級完。資料庫結構不符時，v7 會停止並說明原因，不會自行修改。
+1. 先確認已經是 v6.19.0，並啟動過一次。更舊的版本要先更新到 v6.19.0，由它把資料庫升級完。資料庫結構不符時，v7 會停止並說明原因，不會自行修改。
 2. 確認 `DIRECT_URL` 可以連線。沒有使用連線池代理時請留空。v6 只在備份與還原時使用它，v7 啟動時也會用到，連不上時網站會一直回 503。
-3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。
+3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。Android App 有設定 `PLAY_INTEGRITY_ENFORCE=true` 時請先改成 `false`：v6 的 App 在登入前拿不到檢查碼，這項檢查在 v7 才會第一次真正執行。觀察幾天，登入稽核沒有 `integrity_` 開頭的失敗之後再打開。
 4. 下載一份加密的整庫備份，並保留到確認新版正常為止。
 5. 交易照片存在本機時，先把照片移到磁碟區。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會消失。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
 
@@ -251,7 +251,7 @@ v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金
 
 v7 不修改既有的資料表，換回 v6 的映像就能繼續使用，v7 期間新增的資料都會保留，不必還原備份。
 
-1. 在 `docker-compose.yml` 將映像改成 `es94111/assetpilot:6.19.0`，並刪除 `read_only: true`。v6 需要寫入自己的快取。照片的磁碟區要保留。
+1. 在 `docker-compose.yml` 將映像改成 `es94111/assetpilot:6.19.0`，並刪除 `read_only: true`。v6 需要寫入自己的快取。照片的磁碟區（`assetpilot-uploads`）要保留，拿掉的話照片會看起來全部不見。
 2. 執行 `docker compose up -d`，再登入確認。
 
 修正問題後，可以用同樣的方式再換回 v7。

@@ -164,10 +164,12 @@ func TestFailures(t *testing.T) {
 	if _, err := client.Get(t.Context(), cfg, "large"); err == nil {
 		t.Error("宣告超過 1 GiB 應該拒絕")
 	}
-	client.dial = func(context.Context, string, string) (net.Conn, error) {
+	// 另開一個用戶端，前面逾時的請求可能還在背景連線。
+	lookup := client.lookup
+	client = newClient(client.d)
+	client.lookup, client.dial = lookup, func(context.Context, string, string) (net.Conn, error) {
 		return nil, errors.New("connect 8.8.8.8 refused")
 	}
-	client.http = client.build // 不沿用先前的連線
 	_, err := client.Get(t.Context(), cfg, "k")
 	if err == nil || err.Error() != "fetch failed" || errors.Unwrap(err) == nil {
 		t.Errorf("連不上時不能顯示位址，但要保留原因：%v", err)

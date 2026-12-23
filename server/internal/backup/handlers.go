@@ -151,25 +151,29 @@ func (h handlers) restoreUpload(r *http.Request, id auth.Identity) (*httpapi.Res
 }
 
 func (h handlers) restoreFile(r *http.Request, id auth.Identity) (resp *httpapi.Response, err error) {
-	file, phrase, err := readRestore(r)
-	if err != nil {
+	if err := checkRestore(r); err != nil {
 		return nil, err
 	}
-	source, encrypted, err := uploaded(file, phrase)
-	if err != nil {
-		return nil, err
-	}
-	key, err := newArchiveKey(phrase)
-	if err != nil {
-		return nil, err
-	}
-	format := "sql"
-	if encrypted {
-		format = "apb"
-	}
-	// 從這裡開始，使用者關掉頁面也要做完，並留下結果的稽核。
+	// 檔案收完之後，使用者關掉頁面也要做完，並留下結果的稽核。
 	r = r.WithContext(context.WithoutCancel(r.Context()))
-	err = h.WithRestoreLock(r.Context(), func(ctx context.Context) (err error) {
+	// 先取得鎖再收檔案，同時送出好幾份時，記憶體裡最多只有一份。
+	err = h.WithRestoreLock(r.Context(), func(ctx context.Context) error {
+		file, phrase, err := h.receive(ctx, r)
+		if err != nil {
+			return err
+		}
+		source, encrypted, err := uploaded(file, phrase)
+		if err != nil {
+			return err
+		}
+		key, err := newArchiveKey(phrase)
+		if err != nil {
+			return err
+		}
+		format := "sql"
+		if encrypted {
+			format = "apb"
+		}
 		resp, err = h.replaceDatabase(ctx, r, id, source, key, restoreAudit{Format: format, ByteSize: len(file)})
 		return err
 	})

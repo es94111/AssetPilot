@@ -18,13 +18,13 @@ type Service struct {
 	d       *core.Deps
 	wake    chan struct{}
 	ticking sync.Mutex
-	// 這三個只有測試會改短。
-	lockWait, confirmWait, restoreLimit time.Duration
+	// 這些只有測試會改短。
+	lockWait, confirmWait, restoreLimit, uploadLimit, uploadIdle time.Duration
 }
 
 func From(d *core.Deps) *Service {
 	return core.Shared(d, func(d *core.Deps) *Service {
-		return &Service{d: d, wake: make(chan struct{}, 1), lockWait: tableLockWait, confirmWait: confirmWait, restoreLimit: restoreLimit}
+		return &Service{d: d, wake: make(chan struct{}, 1), lockWait: tableLockWait, confirmWait: confirmWait, restoreLimit: restoreLimit, uploadLimit: uploadLimit, uploadIdle: uploadIdle}
 	})
 }
 

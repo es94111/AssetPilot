@@ -69,7 +69,8 @@ export async function GET(request) {
   };
   const dir = sortDir === "asc" ? "ASC" : "DESC";
   const sortCol = validSortCols[sortBy] || "st.date";
-  const orderSql = ` ORDER BY ${sortCol} ${dir}, st.created_at DESC`;
+  // 最後用 id 決定順序，換頁時才不會重複或漏掉。
+  const orderSql = ` ORDER BY ${sortCol} ${dir}, st.created_at DESC, st.id DESC`;
 
   if (page && pageSize) {
     const p = Math.max(1, parseInt(page));

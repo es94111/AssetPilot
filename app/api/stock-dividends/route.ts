@@ -45,7 +45,8 @@ export async function GET(request) {
   };
   const dir = sortDir === "asc" ? "ASC" : "DESC";
   const sortCol = validSortCols[sortBy] || "sd.date";
-  const orderSql = ` ORDER BY ${sortCol} ${dir}`;
+  // 同一天常有好幾檔除息，要有固定的順序，換頁時才不會重複或漏掉。
+  const orderSql = ` ORDER BY ${sortCol} ${dir}, sd.created_at DESC, sd.id DESC`;
 
   if (page && pageSize) {
     const p = Math.max(1, parseInt(page));

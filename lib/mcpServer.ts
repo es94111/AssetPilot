@@ -296,7 +296,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
            FROM transactions t
            LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
            LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
-           WHERE ${where} ORDER BY t.date DESC, t.created_at DESC LIMIT ${ps} OFFSET ${offset}`,
+           WHERE ${where} ORDER BY t.date DESC, t.created_at DESC, t.id DESC LIMIT ${ps} OFFSET ${offset}`,
           params,
         );
         const items = rows.map(mapTransactionRowForMcp);
@@ -362,7 +362,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             ])?.cnt,
           ) || 0;
         const rows = queryAll(
-          "SELECT * FROM accounts WHERE user_id = ? ORDER BY created_at LIMIT ? OFFSET ?",
+          "SELECT * FROM accounts WHERE user_id = ? ORDER BY created_at, id LIMIT ? OFFSET ?",
           [scope.dataOwnerId, ps, offset],
         );
         const items = rows.map((r) => ({
@@ -412,7 +412,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             )?.cnt,
           ) || 0;
         const rows = queryAll(
-          "SELECT id, name, type, color, parent_id FROM categories WHERE user_id = ? ORDER BY sort_order LIMIT ? OFFSET ?",
+          "SELECT id, name, type, color, parent_id FROM categories WHERE user_id = ? ORDER BY sort_order, id LIMIT ? OFFSET ?",
           [scope.dataOwnerId, ps, offset],
         );
         const items = rows.map((r) => ({
@@ -470,7 +470,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             )?.cnt,
           ) || 0;
         const rows = queryAll(
-          `SELECT * FROM budgets WHERE ${where} ORDER BY year_month DESC LIMIT ? OFFSET ?`,
+          `SELECT * FROM budgets WHERE ${where} ORDER BY year_month DESC, id LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
         const items = rows.map((b) => ({
@@ -518,7 +518,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             )?.cnt,
           ) || 0;
         const rows = queryAll(
-          "SELECT * FROM recurring WHERE user_id = ? ORDER BY start_date DESC LIMIT ? OFFSET ?",
+          "SELECT * FROM recurring WHERE user_id = ? ORDER BY start_date DESC, id LIMIT ? OFFSET ?",
           [scope.dataOwnerId, ps, offset],
         );
         const items = rows.map((r) => ({
@@ -623,7 +623,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         const rows = queryAll(
           `SELECT st.*, s.symbol, s.market, s.currency, s.name AS stock_name
            FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
-           WHERE ${where} ORDER BY st.date DESC, st.created_at DESC LIMIT ? OFFSET ?`,
+           WHERE ${where} ORDER BY st.date DESC, st.created_at DESC, st.id DESC LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
         const items = rows.map((r) => ({
@@ -703,7 +703,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         const rows = queryAll(
           `SELECT sd.*, s.symbol, s.market, s.currency, s.name AS stock_name
            FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id
-           WHERE ${where} ORDER BY sd.date DESC LIMIT ? OFFSET ?`,
+           WHERE ${where} ORDER BY sd.date DESC, sd.created_at DESC, sd.id DESC LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
         const items = rows.map((r) => ({
@@ -761,7 +761,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         const rows = queryAll(
           `SELECT sr.*, s.symbol, s.market, s.currency, s.name AS stock_name
            FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
-           WHERE sr.user_id = ? ORDER BY sr.start_date DESC LIMIT ? OFFSET ?`,
+           WHERE sr.user_id = ? ORDER BY sr.start_date DESC, sr.id LIMIT ? OFFSET ?`,
           [scope.dataOwnerId, ps, offset],
         );
         const items = rows.map((r) => ({
@@ -983,7 +983,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         const rows = queryAll(
           `SELECT id, date, from_account_id, from_account_name, from_currency, total_amount, input_mode, allocations, created_at
          FROM credit_card_repayment_summaries WHERE ${where}
-         ORDER BY date DESC, created_at DESC LIMIT ? OFFSET ?`,
+         ORDER BY date DESC, created_at DESC, id DESC LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
 

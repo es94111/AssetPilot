@@ -13,7 +13,7 @@ SELECT t.id, t.type, t.amount, COALESCE(NULLIF(t.currency, ''), 'TWD')::text AS 
    AND (@type::text = '' OR t.type = @type) AND (NOT @exclude_transfer::boolean OR t.type NOT IN ('transfer_in', 'transfer_out'))
    AND (@category_id::text = '' OR t.category_id = @category_id) AND (@account_id::text = '' OR t.account_id = @account_id)
    AND (@keyword::text = '' OR LOWER(t.note) LIKE LOWER('%' || @keyword || '%'))
- ORDER BY t.date DESC, t.created_at DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+ ORDER BY t.date DESC, t.created_at DESC, t.id DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountTransactions :one
 SELECT COUNT(*) FROM transactions t
@@ -45,7 +45,7 @@ UPDATE transactions SET note = @note::text, pre_ai_note = COALESCE(note, ''), no
 SELECT id, name, COALESCE(category, '')::text AS category, COALESCE(account_type, '')::text AS account_type,
        COALESCE(NULLIF(currency, ''), 'TWD')::text AS currency, COALESCE(initial_balance, 0)::numeric AS initial_balance,
        (exclude_from_total IS NOT DISTINCT FROM 1)::boolean AS exclude_from_total
-  FROM accounts WHERE user_id = @user_id ORDER BY created_at LIMIT @page_size::bigint OFFSET @skip::bigint;
+  FROM accounts WHERE user_id = @user_id ORDER BY created_at, id LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountAccounts :one
 SELECT COUNT(*) FROM accounts WHERE user_id = @user_id;
@@ -56,7 +56,7 @@ SELECT id FROM accounts WHERE user_id = @user_id LIMIT 2;
 
 -- name: MCPCategories :many
 SELECT id, name, type, color, COALESCE(parent_id, '')::text AS parent_id
-  FROM categories WHERE user_id = @user_id ORDER BY sort_order LIMIT @page_size::bigint OFFSET @skip::bigint;
+  FROM categories WHERE user_id = @user_id ORDER BY sort_order, id LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountCategories :one
 SELECT COUNT(*) FROM categories WHERE user_id = @user_id;
@@ -76,7 +76,7 @@ SELECT b.id, COALESCE(b.category_id, '')::text AS category_id, b.year_month, b.a
                                          WHERE own.id = b.category_id AND own.user_id = b.user_id
                                            AND COALESCE(own.parent_id, '') <> ''))))::numeric AS used
   FROM budgets b WHERE b.user_id = @user_id AND (@year_month::text = '' OR b.year_month = @year_month)
- ORDER BY b.year_month DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+ ORDER BY b.year_month DESC, b.id LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountBudgets :one
 SELECT COUNT(*) FROM budgets WHERE user_id = @user_id AND (@year_month::text = '' OR year_month = @year_month);
@@ -85,7 +85,7 @@ SELECT COUNT(*) FROM budgets WHERE user_id = @user_id AND (@year_month::text = '
 SELECT id, type, amount, COALESCE(NULLIF(currency, ''), 'TWD')::text AS currency, COALESCE(category_id, '')::text AS category_id,
        COALESCE(account_id, '')::text AS account_id, frequency, start_date, COALESCE(note, '')::text AS note,
        (is_active IS NOT DISTINCT FROM 1)::boolean AS is_active
-  FROM recurring WHERE user_id = @user_id ORDER BY start_date DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+  FROM recurring WHERE user_id = @user_id ORDER BY start_date DESC, id LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountRecurring :one
 SELECT COUNT(*) FROM recurring WHERE user_id = @user_id;
@@ -99,7 +99,7 @@ SELECT st.id, st.stock_id, COALESCE(NULLIF(s.market, ''), 'TW')::text AS market,
  WHERE st.user_id = @user_id AND (@stock_id::text = '' OR st.stock_id = @stock_id)
    AND (@date_from::text = '' OR st.date >= @date_from) AND (@date_to::text = '' OR st.date <= @date_to)
    AND (@type::text = '' OR st.type = @type)
- ORDER BY st.date DESC, st.created_at DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+ ORDER BY st.date DESC, st.created_at DESC, st.id DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountStockTransactions :one
 SELECT COUNT(*) FROM stock_transactions st
@@ -116,7 +116,7 @@ SELECT sd.id, sd.stock_id, COALESCE(NULLIF(s.market, ''), 'TW')::text AS market,
   FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id
  WHERE sd.user_id = @user_id AND (@stock_id::text = '' OR sd.stock_id = @stock_id)
    AND (@date_from::text = '' OR sd.date >= @date_from) AND (@date_to::text = '' OR sd.date <= @date_to)
- ORDER BY sd.date DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+ ORDER BY sd.date DESC, sd.created_at DESC, sd.id DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountStockDividends :one
 SELECT COUNT(*) FROM stock_dividends sd
@@ -128,7 +128,7 @@ SELECT sr.id, sr.stock_id, COALESCE(NULLIF(s.market, ''), 'TW')::text AS market,
        COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.name, '')::text AS name, COALESCE(sr.amount, 0)::numeric AS amount,
        sr.frequency, sr.start_date, (sr.is_active IS NOT DISTINCT FROM 1)::boolean AS is_active, COALESCE(sr.note, '')::text AS note
   FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
- WHERE sr.user_id = @user_id ORDER BY sr.start_date DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+ WHERE sr.user_id = @user_id ORDER BY sr.start_date DESC, sr.id LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountStockRecurring :one
 SELECT COUNT(*) FROM stock_recurring WHERE user_id = @user_id;
@@ -137,7 +137,7 @@ SELECT COUNT(*) FROM stock_recurring WHERE user_id = @user_id;
 SELECT id, date, from_account_id, from_account_name, from_currency, total_amount, input_mode, allocations, created_at
   FROM credit_card_repayment_summaries
  WHERE user_id = @user_id AND (@date_from::text = '' OR date >= @date_from) AND (@date_to::text = '' OR date <= @date_to)
- ORDER BY date DESC, created_at DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
+ ORDER BY date DESC, created_at DESC, id DESC LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountRepayments :one
 SELECT COUNT(*) FROM credit_card_repayment_summaries

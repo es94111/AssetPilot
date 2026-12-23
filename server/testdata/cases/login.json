@@ -1,0 +1,18 @@
+{
+  "passkey-login-errors": {
+    "count": 2000,
+    "sha256": "2cb7b0ec24d83e76cef65f75892f2a08bac5ab0bfd00ba5c73ebfd1b25aaeb3b"
+  },
+  "passkey-register-errors": {
+    "count": 2000,
+    "sha256": "49553bcd2e7b1fd9d1acc8be3549ea64994814ef08f0aaa8241d592bf7ea600b"
+  },
+  "recovery-code": {
+    "count": 2500,
+    "sha256": "1a32536cb62201173dc35f4ad337ddc0caf9b7396531cdb8bb586c97a86aa866"
+  },
+  "setup-input": {
+    "count": 2000,
+    "sha256": "c3d9f23ad9b1d3d12bdf4a3506f4b718a217c0ad948e24d08bb32e2b294d1620"
+  }
+}

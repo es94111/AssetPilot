@@ -70,10 +70,11 @@ func LoadWith(log *slog.Logger, o Options) (Env, error) {
 func waitForSecrets(log *slog.Logger, o Options, path string) (Env, error) {
 	start, announced := time.Now(), false
 	for {
-		env := fromFile(o.Base, path, readEnvFile(path))
+		content, unreadable := readEnvFile(path)
+		env := fromFile(o.Base, path, content)
 		need := missing(env)
-		if !need.any() {
-			return env, nil
+		if !need.any() || unreadable != nil {
+			return env, readable(log, need, unreadable)
 		}
 		generated, err := readGenerated(path)
 		if err == nil && generated != nil {
@@ -106,11 +107,11 @@ func waitForSecrets(log *slog.Logger, o Options, path string) (Env, error) {
 
 // generateMissing 對應 ensureEnvSecretsLocked，呼叫前必須已取得 ENV_PATH 的鎖。
 func generateMissing(log *slog.Logger, base Env, path string) (Env, error) {
-	content := readEnvFile(path)
+	content, unreadable := readEnvFile(path)
 	env := fromFile(base, path, content)
 	need := missing(env)
-	if !need.any() {
-		return env, nil
+	if !need.any() || unreadable != nil {
+		return env, readable(log, need, unreadable)
 	}
 	required := need.jwt || need.api
 	secrets, err := getOrCreateGenerated(path)
@@ -133,6 +134,19 @@ func generateMissing(log *slog.Logger, base Env, path string) (Env, error) {
 	}
 	env.apply(updates)
 	return env, nil
+}
+
+// readable 處理讀不到設定檔的情況。金鑰都由環境變數提供時照常啟動，
+// 缺少金鑰時停止，不能產生新的：檔案裡可能已經有一組，換掉之後舊資料會解不開。
+func readable(log *slog.Logger, need needs, err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case need.jwt || need.api:
+		return err
+	}
+	log.Warn("讀不到設定檔，只使用環境變數。請確認 ENV_PATH 的檔案權限", "push_disabled", need.vapid, "err", err)
+	return nil
 }
 
 // fromFile 對應 hydrateProcessEnv：環境變數沒有設定或是空字串時才採用檔案的值。

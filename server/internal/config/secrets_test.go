@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -342,9 +344,9 @@ func TestWriteEnvVarsConcurrent(t *testing.T) {
 				if locked {
 					return key, WriteEnvVars(env, map[string]string{key: "v"})
 				}
-				content := readEnvFile(path)
+				content, err := readEnvFile(path)
 				time.Sleep(20 * time.Millisecond)
-				return key, replaceFile(path, updateEnvFile(content, []pair{{key, "v"}}))
+				return key, errors.Join(err, replaceFile(path, updateEnvFile(content, []pair{{key, "v"}})))
 			})
 			kept := strings.Count(read(t, path), "CONCURRENT_KEY_")
 			if !locked {
@@ -360,6 +362,45 @@ func TestWriteEnvVarsConcurrent(t *testing.T) {
 	}
 	if err := WriteEnvVars(FromMap(nil), map[string]string{"A": "1"}); err == nil {
 		t.Error("沒有對應檔案的設定應拒絕寫入")
+	}
+}
+
+// 讀不到的設定檔裡可能已經有金鑰，不能當成空白整份換掉。用資料夾代替檔案，root 執行測試時一樣讀不到。
+func TestUnreadableEnvFile(t *testing.T) {
+	s := testSecrets(t)
+	complete := map[string]string{}
+	for _, p := range s.pairs() {
+		complete[p.key] = p.value
+	}
+	for _, generate := range []bool{false, true} {
+		t.Run(fmt.Sprintf("generate=%v", generate), func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), ".env")
+			if err := os.Mkdir(path, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			load := func(vars map[string]string) (Env, error) {
+				base := maps.Clone(vars)
+				base["ENV_PATH"] = path
+				return LoadWith(quiet, Options{Base: FromMap(base), GenerateSecrets: generate, wait: time.Second, waitPush: time.Second})
+			}
+			env, err := load(complete)
+			if err != nil || env.Get("JWT_SECRET") != s.jwt {
+				t.Fatalf("金鑰都由環境變數提供時應照常啟動：%v", err)
+			}
+			if err := WriteEnvVars(env, map[string]string{"SMTP_HOST": "x"}); err == nil || env.Get("SMTP_HOST") != "" {
+				t.Errorf("寫不進檔案時不應回報成功：%v", err)
+			}
+			if _, err := load(map[string]string{}); err == nil || !strings.Contains(err.Error(), "讀不到設定檔") {
+				t.Errorf("缺少金鑰時應停止啟動並說明原因：%v", err)
+			}
+			noPush := map[string]string{"JWT_SECRET": s.jwt, "API_TOKEN_ENCRYPTION_KEY": s.api}
+			if env, err := load(noPush); err != nil || env.Get("VAPID_PUBLIC_KEY") != "" {
+				t.Errorf("只缺推播金鑰時應照常啟動，而且不產生新的：%v", err)
+			}
+			if entries, err := os.ReadDir(filepath.Dir(path)); err != nil || len(entries) != 1 {
+				t.Errorf("不應留下其他檔案：%v %v", entries, err)
+			}
+		})
 	}
 }
 

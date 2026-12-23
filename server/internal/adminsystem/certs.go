@@ -123,12 +123,22 @@ func looksLikeCert(pem string) bool {
 }
 
 // putOrigin 部署來源憑證和私鑰，兩者可以只送一個。
-//
-// 照 Node 的順序逐項檢查並寫入：憑證正確而私鑰格式錯誤時，憑證已經換好，仍回 400。
+// 全部檢查完才寫入。Node 逐項寫入，私鑰格式錯誤時憑證已經換掉，重新啟動後兩者配不起來。
 func (h handlers) putOrigin(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	body := jsin.Read(r.Body, maxBody)
 	cert, hasCert := body["cert"].(string)
 	key, hasKey := body["key"].(string)
+	if hasCert {
+		if !looksLikeCert(cert) {
+			return nil, badRequest("憑證格式錯誤")
+		}
+		if _, err := describe(cert); err != nil {
+			return nil, badRequest("憑證解析失敗：" + err.Error())
+		}
+	}
+	if hasKey && (!strings.Contains(key, "-----BEGIN") || !strings.Contains(key, "PRIVATE KEY-----")) {
+		return nil, badRequest("私鑰格式錯誤")
+	}
 	root, err := h.folder(hasCert || hasKey)
 	if err != nil {
 		return nil, err
@@ -138,21 +148,12 @@ func (h handlers) putOrigin(r *http.Request, id auth.Identity) (*httpapi.Respons
 	}
 	var kinds []string
 	if hasCert {
-		if !looksLikeCert(cert) {
-			return nil, badRequest("憑證格式錯誤")
-		}
-		if _, err := describe(cert); err != nil {
-			return nil, badRequest("憑證解析失敗：" + err.Error())
-		}
 		if err := writeFile(root, certFile, cert); err != nil {
 			return nil, err
 		}
 		kinds = append(kinds, "cert")
 	}
 	if hasKey {
-		if !strings.Contains(key, "-----BEGIN") || !strings.Contains(key, "PRIVATE KEY-----") {
-			return nil, badRequest("私鑰格式錯誤")
-		}
 		if err := writeFile(root, keyFile, key); err != nil {
 			return nil, err
 		}
@@ -186,15 +187,17 @@ func (h handlers) putCA(r *http.Request, id auth.Identity) (*httpapi.Response, e
 	return httpapi.JSON(http.StatusOK, deployed{OK: true, Cert: readCert(root, caFile), RequiresRestart: true})
 }
 
-// removeFile 刪除一個檔案。Node 刪除失敗時仍回報成功，這裡照做，但在伺服器紀錄留下原因。
-func (h handlers) removeFile(name string) {
+// removeFile 刪除一個檔案，已經不在時也算成功。Node 刪除失敗時仍回報成功，管理員會以為私鑰已經刪掉。
+func (h handlers) removeFile(name string) error {
 	root, err := h.folder(false)
-	if err == nil && root != nil {
-		err = errors.Join(root.Remove(name), root.Close())
+	if err != nil || root == nil {
+		return err
 	}
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		h.d.Log.Error("憑證檔案刪除失敗", "file", name, "err", err)
+	defer func() { _ = root.Close() }()
+	if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
+	return nil
 }
 
 type removed struct {
@@ -226,13 +229,17 @@ func (h handlers) deleteOrigin(r *http.Request, id auth.Identity) (*httpapi.Resp
 	if target == "key" {
 		name, kind = keyFile, "origin_key"
 	}
-	h.removeFile(name)
+	if err := h.removeFile(name); err != nil {
+		return nil, err
+	}
 	h.d.Audit.SensitiveAction(r, id, "admin.cert.delete", "success", certAudit{kind})
 	return httpapi.JSON(http.StatusOK, removed{true, target, true})
 }
 
 func (h handlers) deleteCA(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	h.removeFile(caFile)
+	if err := h.removeFile(caFile); err != nil {
+		return nil, err
+	}
 	h.d.Audit.SensitiveAction(r, id, "admin.cert.delete", "success", certAudit{"origin_ca"})
 	return httpapi.JSON(http.StatusOK, removed{OK: true, RequiresRestart: true})
 }

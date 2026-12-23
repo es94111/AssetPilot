@@ -91,10 +91,10 @@ func TestCertificates(t *testing.T) {
 	if s.file("server.pem") != first || s.file("server.key") != key+"\n" || s.file("cloudflare-origin-ca.pem") != ca {
 		t.Error("檢查沒過的內容不應改到現有檔案")
 	}
-	// 照 Node：憑證先寫入，私鑰格式錯誤時仍回 400。
+	// 其中一個不對就都不寫入。Node 會先換掉憑證，和原本的私鑰配不起來。
 	s.want("root", "POST", origins, jsonBody(map[string]string{"cert": second, "key": "x"}), 400, fail("私鑰格式錯誤"))
-	if s.file("server.pem") != second || s.file("server.key") != key+"\n" {
-		t.Error("應只換掉憑證")
+	if s.file("server.pem") != first || s.file("server.key") != key+"\n" {
+		t.Error("私鑰格式錯誤時不應換掉憑證")
 	}
 	if got := s.audits(); got != "" {
 		t.Errorf("被拒絕的請求不應留下稽核：%s", got)
@@ -167,7 +167,10 @@ func TestCertificatesStayInFolder(t *testing.T) {
 	if w := s.do("root", "POST", origins, jsonBody(map[string]string{"cert": certificate(t, "x"), "key": key})); w.Code != 500 || strings.Contains(w.Body.String(), "MUST-NOT") {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
-	s.do("root", "DELETE", origins+"?target=key&confirm=DELETE_ORIGIN_KEY", "")
+	// 刪不掉時不能回報成功，否則管理員會以為私鑰已經不在。
+	if w := s.do("root", "DELETE", origins+"?target=key&confirm=DELETE_ORIGIN_KEY", ""); w.Code != 500 || s.audits() != "" {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
 	entries, err := os.ReadDir(outside)
 	if b, readErr := os.ReadFile(filepath.Join(outside, "server.key")); err != nil || len(entries) != 1 || readErr != nil || string(b) != "外面的檔案" {
 		t.Errorf("動到了 SSL_PATH 外面的檔案：%v %v %s", entries, err, b)

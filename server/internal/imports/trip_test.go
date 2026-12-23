@@ -16,7 +16,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-var webQuote = regexp.MustCompile(`^'('*[=+\-@])`)
+var webQuote = regexp.MustCompile(`^'('*[\t\r\n]*[=+\-@])`)
 
 // webRows 照 lib/csvRows.ts 的 parseCsv 解析，得到網頁匯入時送出的內容。
 func webRows(text string) []map[string]string {

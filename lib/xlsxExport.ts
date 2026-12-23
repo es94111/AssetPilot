@@ -27,7 +27,7 @@ const DEFAULT_FORMATS: Record<XlsxColumnType, string> = {
 };
 
 const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const FORMULA_PREFIX_RE = /^'*[=+\-@]/; // 和 auditHelpers 的 formulaInjectionEscape 相同
+const FORMULA_PREFIX_RE = /^'*[\t\r\n]*[=+\-@]/; // 和 auditHelpers 的 formulaInjectionEscape 相同
 
 /** 以 `=`, `+`, `-`, `@` 開頭的文字前置撇號，與既有 CSV 防護一致。 */
 export function escapeFormulaText(value: string): string {

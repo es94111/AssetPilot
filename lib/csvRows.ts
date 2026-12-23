@@ -27,7 +27,7 @@ function parseCsvLine(line: string) {
 
   cells.push(current);
   // 匯出時加在 = + - @ 前面的單引號要拿掉一個，匯出的檔案才能原樣匯入。內容本來就有的單引號會留下。
-  return cells.map((cell) => cell.trim().replace(/^'(?='*[=+\-@])/, ''));
+  return cells.map((cell) => cell.trim().replace(/^'(?='*[\t\r\n]*[=+\-@])/, ''));
 }
 
 /** 第一列是標題，其餘每一列轉成「標題 → 內容」。內容前後的空白會去掉。 */

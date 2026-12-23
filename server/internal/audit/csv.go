@@ -60,7 +60,7 @@ var plainNumber = regexp.MustCompile(`^-?\d+(?:\.\d+)?(?:e[+-]\d+)?$`)
 // Formula 判斷試算表會不會把這段文字當成公式，要的話匯出時在前面加一個單引號。
 // 本來就是單引號接公式符號的也要加，匯入時拿掉一個才會和原本相同。
 func Formula(s string) bool {
-	s = strings.TrimLeft(s, "'")
+	s = strings.TrimLeft(strings.TrimLeft(s, "'"), "\t\r\n") // 有些試算表會先去掉開頭的 Tab 與換行再判斷
 	return s != "" && strings.IndexByte("=+-@", s[0]) >= 0
 }
 

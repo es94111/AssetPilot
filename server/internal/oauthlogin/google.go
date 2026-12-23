@@ -1,0 +1,248 @@
+package oauthlogin
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/appauth"
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/store"
+)
+
+const (
+	googleTokenURL     = "https://oauth2.googleapis.com/token"
+	googleUserinfoURL  = "https://www.googleapis.com/oauth2/v3/userinfo"
+	googleTokeninfoURL = "https://oauth2.googleapis.com/tokeninfo"
+)
+
+type googleProfile struct {
+	id, email, name, picture string
+	verified                 bool
+}
+
+// allowedRedirect 對應 isAllowedGoogleRedirectUri，結尾有沒有斜線都算相同。
+func allowedRedirect(env config.Env, uri string) bool {
+	if uri == "" {
+		return false
+	}
+	var allowed []string
+	if origin := config.AppOrigin(env); origin != "" {
+		allowed = append(allowed, origin, origin+"/", origin+"/app/google-callback")
+	}
+	if !env.Production() {
+		port := env.Get("PORT")
+		if port == "" {
+			port = "3000"
+		}
+		allowed = append(allowed, "http://localhost:"+port, "http://localhost:"+port+"/")
+	}
+	for item := range strings.SplitSeq(env.Get("GOOGLE_OAUTH_REDIRECT_URIS"), ",") {
+		if item = jsin.Trim(item); item != "" {
+			allowed = append(allowed, item)
+		}
+	}
+	stripped := strings.TrimSuffix(uri, "/")
+	return slices.ContainsFunc(allowed, func(item string) bool {
+		return item == uri || item == stripped || item == stripped+"/"
+	})
+}
+
+func (s *Service) googleLogin(r *http.Request) (*httpapi.Response, error) {
+	ctx, body := r.Context(), jsin.Read(r.Body, maxBody)
+	if !jsin.Truthy(body["code"]) {
+		return nil, httpapi.Reject(http.StatusBadRequest, "invalid_code")
+	}
+	redirect := jsin.Trim(jsin.String(body["redirect_uri"]))
+	if !allowedRedirect(s.d.Env, redirect) {
+		return nil, s.fail(r, "google", "", "invalid_redirect_uri", httpapi.Reject(http.StatusBadRequest, "invalid_redirect_uri"))
+	}
+	if s.turnstile.SiteKey != "" {
+		if reason := s.turnstile.Verify(ctx, turnstileToken(body), s.d.ClientIP(r), "login"); reason != "" {
+			return nil, s.fail(r, "google", "", "turnstile_failed", httpapi.Reject(http.StatusForbidden, reason))
+		}
+	}
+	entry, ok := s.google.take(body["state"])
+	if !ok {
+		return nil, httpapi.Reject(http.StatusBadRequest, "state_mismatch")
+	}
+	binding := httpapi.CookieValue(r.Header, googleCookie)
+	if v := body["bindingToken"]; jsin.Truthy(v) { // App 沒有 Cookie，從本文送來
+		binding = jsin.String(v)
+	}
+	if !entry.boundTo(binding) {
+		return nil, s.fail(r, "google", "", "binding_mismatch", httpapi.Reject(http.StatusBadRequest, "state_mismatch"))
+	}
+	if s.d.Env.Get("GOOGLE_CLIENT_ID") == "" {
+		return nil, httpapi.Reject(http.StatusBadRequest, "Google SSO 未設定")
+	}
+	if s.d.Env.Get("GOOGLE_CLIENT_SECRET") == "" {
+		return nil, httpapi.Reject(http.StatusBadRequest, "Google SSO 需設定 GOOGLE_CLIENT_SECRET")
+	}
+	if err := s.checkIntegrity(r, body); err != nil {
+		return nil, err
+	}
+	profile, err := s.exchange(ctx, jsin.String(body["code"]), redirect)
+	if err != nil {
+		if errors.Is(err, errFetch) || errors.Is(err, errReply) {
+			err = httpapi.Reject(http.StatusInternalServerError, "Google 登入失敗："+err.Error())
+		}
+		return nil, err
+	}
+	resp, err := s.signIn(r, "google", func(ctx context.Context, tx pgx.Tx) (dbq.User, *refusal, error) {
+		return s.googleUser(ctx, tx, profile)
+	})
+	if err != nil {
+		return nil, err
+	}
+	// Next.js 的 cookies.delete 只送 Path 和過去的 Expires。
+	expired := &http.Cookie{Name: googleCookie, Path: "/", Expires: epoch}
+	resp.Cookies = slices.Insert(resp.Cookies, 0, expired)
+	return resp, nil
+}
+
+// checkIntegrity 在 App 帶有 Play Integrity 的 token 時檢查，預設只記錄不擋。
+func (s *Service) checkIntegrity(r *http.Request, body jsin.Body) error {
+	integrity, token := appauth.From(s.d), jsin.String(body["integrityToken"])
+	if token == "" || !integrity.Configured() {
+		return nil
+	}
+	check := appauth.IntegrityCheck{Token: token, Context: "google", Request: r}
+	if nonce := jsin.String(body["integrityNonce"]); integrity.ConsumeNonce(nonce) {
+		check.ExpectedNonce = nonce
+	}
+	if !integrity.Verify(r.Context(), check).OK && integrity.Enforced() {
+		return httpapi.Reject(http.StatusForbidden, "裝置完整性驗證未通過，請於 Google Play 安裝的官方 App 重試")
+	}
+	return nil
+}
+
+// exchange 用授權碼換取使用者資料。網頁送來的 redirect_uri 結尾斜線可能和 Google 後台登記的不同，
+// 所以兩種寫法各試一次。
+func (s *Service) exchange(ctx context.Context, code, redirect string) (googleProfile, error) {
+	other := redirect + "/"
+	if v, ok := strings.CutSuffix(redirect, "/"); ok {
+		other = v
+	}
+	var token map[string]any
+	ok := false
+	for _, uri := range []string{redirect, other} {
+		form := url.Values{
+			"code": {code}, "client_id": {s.d.Env.Get("GOOGLE_CLIENT_ID")}, "client_secret": {s.d.Env.Get("GOOGLE_CLIENT_SECRET")},
+			"redirect_uri": {uri}, "grant_type": {"authorization_code"},
+		}
+		req, err := http.NewRequest(http.MethodPost, googleTokenURL, strings.NewReader(form.Encode()))
+		if err != nil {
+			return googleProfile{}, err
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		status, reply, err := s.callJSON(ctx, req)
+		if err != nil {
+			return googleProfile{}, err
+		}
+		token = reply
+		if ok = succeeded(status) && jsin.Truthy(reply["id_token"]); ok {
+			break
+		}
+	}
+	if !ok {
+		reason := jsin.String(token["error_description"])
+		if reason == "" {
+			reason = jsin.String(token["error"])
+		}
+		if reason == "" {
+			reason = "未知錯誤"
+		}
+		return googleProfile{}, httpapi.Reject(http.StatusUnauthorized, "Google 授權碼交換失敗："+reason)
+	}
+	req, err := http.NewRequest(http.MethodGet, googleUserinfoURL, nil)
+	if err != nil {
+		return googleProfile{}, err
+	}
+	req.Header.Set("Authorization", "Bearer "+jsin.String(token["access_token"]))
+	_, info, err := s.callJSON(ctx, req)
+	if err != nil {
+		return googleProfile{}, err
+	}
+	p := googleProfile{
+		id: jsin.String(info["sub"]), email: auth.NormalizeEmail(jsin.String(info["email"])),
+		name: jsin.String(info["name"]), picture: jsin.String(info["picture"]), verified: verified(info["email_verified"]),
+	}
+	// 沒有 sub 時不能繼續：沒綁定 Google 的帳號，google_id 就是空字串。
+	if p.email == "" || p.id == "" {
+		return googleProfile{}, httpapi.Reject(http.StatusBadRequest, "無法取得 Google 帳號 Email")
+	}
+	if p.name == "" {
+		p.name = localPart(p.email)
+	}
+	if p.name == "" {
+		p.name = "Google User"
+	}
+	return p, nil
+}
+
+// googleUser 找出、更新或建立 Google 登入的帳號。
+func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *refusal, error) {
+	if err := store.LockOwner(ctx, tx, "google-login", p.id); err != nil {
+		return dbq.User{}, nil, err
+	}
+	user, refused, err := findGoogle(ctx, tx, p)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if err := lockRegistration(ctx, tx); err != nil {
+			return dbq.User{}, nil, err
+		}
+		user, refused, err = findGoogle(ctx, tx, p)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return s.create(ctx, tx, newUser{email: p.email, name: p.name, googleID: p.id, avatar: p.picture})
+		}
+	}
+	if err != nil || refused != nil {
+		return dbq.User{}, refused, err
+	}
+	changed := false
+	if value(user.GoogleID) == "" {
+		user.GoogleID, changed = &p.id, true
+	}
+	if value(user.HasPassword) != 0 { // 密碼登入已停用
+		user.HasPassword, changed = new(int64), true
+	}
+	if p.picture != "" && p.picture != value(user.AvatarUrl) {
+		user.AvatarUrl, changed = &p.picture, true
+	}
+	if defaultName(user) && p.name != user.DisplayName {
+		user.DisplayName, changed = p.name, true
+	}
+	if changed {
+		err = dbq.New(tx).OauthloginUpdateGoogleUser(ctx, dbq.OauthloginUpdateGoogleUserParams{
+			GoogleID: user.GoogleID, HasPassword: user.HasPassword, AvatarUrl: user.AvatarUrl, DisplayName: user.DisplayName, ID: user.ID,
+		})
+	}
+	return user, nil, err
+}
+
+// findGoogle 先找綁定的帳號，再用信箱找。
+//
+// Node 沒有檢查 email_verified。任何人都能用別人的信箱註冊 Google 帳號而不完成驗證，
+// 所以沒驗證的信箱只能拒絕，否則會直接登入別人的帳號。
+func findGoogle(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *refusal, error) {
+	q := dbq.New(tx)
+	user, err := q.OauthloginUserByGoogle(ctx, p.id)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return user, nil, err
+	}
+	user, err = q.OauthloginUserByEmail(ctx, p.email)
+	if err == nil && !p.verified {
+		return dbq.User{}, emailTaken(p.email,
+			"此 Email 已存在其他登入方式的帳號。請改用原登入方式，或以原帳號身分登入後再綁定 Google 登入。"), nil
+	}
+	return user, nil, err
+}

@@ -4,6 +4,7 @@ import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryAll, queryOne, saveDB } from "../../../../lib/db";
 import { lockInvoiceChanges } from "../../../../lib/invoiceStore";
 import { normalizeDate } from "../../../../lib/accountHelpers";
+import { importedTwdAmount } from "../../../../lib/transactionImportAmount";
 import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
 import { tagNameKey, parseTagCell, validateTagName, TAGGABLE_TYPES, TAG_DEFAULT_COLOR, TAG_MAX_PER_TRANSACTION } from "../../../../lib/transactionTagRules";
@@ -390,16 +391,16 @@ async function handlePOST(request: NextRequest) {
         typeof rawDate === "string" && isValidIso8601Date(rawDate)
           ? rawDate
           : normalizeDate(String(rawDate || ""));
-      const amt = Number(amount);
-      const originalAmount = originalRaw === "" ? amt : Number(originalRaw);
-      const twdAmount = twdAmountRaw === "" ? 0 : Number(twdAmountRaw);
+      const fileAmount = Number(amount);
+      const originalAmount = originalRaw === "" ? fileAmount : Number(originalRaw);
+      const fileTwdAmount = twdAmountRaw === "" ? null : Number(twdAmountRaw);
       const fxFee = fxFeeRaw === "" ? 0 : Number(fxFeeRaw);
       if (!date || !isValidIso8601Date(date)) {
         errors.push({ row: idx + 2, reason: "日期格式必須為 YYYY-MM-DD" });
         skipped++;
         return;
       }
-      if (!Number.isFinite(amt) || amt <= 0) {
+      if (!Number.isFinite(fileAmount) || fileAmount <= 0) {
         errors.push({ row: idx + 2, reason: "金額無效" });
         skipped++;
         return;
@@ -407,8 +408,7 @@ async function handlePOST(request: NextRequest) {
       if (
         !Number.isFinite(originalAmount) ||
         originalAmount < 0 ||
-        !Number.isFinite(twdAmount) ||
-        twdAmount < 0 ||
+        (fileTwdAmount !== null && (!Number.isFinite(fileTwdAmount) || fileTwdAmount < 0)) ||
         !Number.isFinite(fxFee) ||
         fxFee < 0
       ) {
@@ -419,7 +419,7 @@ async function handlePOST(request: NextRequest) {
         skipped++;
         return;
       }
-      if (twdAmountRaw !== "" && Math.abs(twdAmount - amt) > 0.001) {
+      if (fileTwdAmount !== null && Math.abs(fileTwdAmount - fileAmount) > 0.001) {
         errors.push({ row: idx + 2, reason: "台幣金額必須與交易金額一致" });
         skipped++;
         return;
@@ -430,6 +430,16 @@ async function handlePOST(request: NextRequest) {
         skipped++;
         return;
       }
+      const amt =
+        fileTwdAmount === null
+          ? importedTwdAmount({ amount: fileAmount, originalAmount, currency, fxRate: fxRateNumber })
+          : fileAmount;
+      if (!(amt > 0)) {
+        errors.push({ row: idx + 2, reason: "金額無效" });
+        skipped++;
+        return;
+      }
+      const twdAmount = fileTwdAmount ?? amt;
       let dbType: TransactionType = "expense";
       if (type === "收入") dbType = "income";
       else if (type === "轉出") dbType = "transfer_out";
@@ -450,7 +460,9 @@ async function handlePOST(request: NextRequest) {
       if (acc) accId = acc.id;
       const noteStr = String(note || "");
       const h = makeTxHash(date, dbType, catId, amt, accId, noteStr);
-      if (existingHashes.has(h) || batchHashes.has(h)) {
+      // 修正前匯入的外幣交易，amount 存的是檔案裡的原幣金額，也要認得。
+      const oldHash = makeTxHash(date, dbType, catId, fileAmount, accId, noteStr);
+      if (existingHashes.has(h) || existingHashes.has(oldHash) || batchHashes.has(h)) {
         skipped++;
         return;
       }

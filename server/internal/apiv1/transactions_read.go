@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -67,12 +68,12 @@ type transaction struct {
 
 // serialize 對應 serializeV1Transaction。
 func (r record) serialize() transaction {
-	amount := r.TWDAmount
-	if amount == nil {
-		amount = r.Amount
-	}
-	if amount == nil {
-		amount = new(float64)
+	amount := new(float64)
+	for _, p := range []*float64{r.TWDAmount, r.Amount} { // 舊版匯入的 twd_amount 可能是 0
+		if p != nil && *p != 0 && !math.IsNaN(*p) {
+			amount = p
+			break
+		}
 	}
 	return transaction{
 		ID: r.ID, Type: r.Type, Amount: finite(amount), OriginalAmount: finite(r.OriginalAmount),

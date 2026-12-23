@@ -4,10 +4,14 @@ import (
 	"math"
 	"strings"
 
+	"github.com/cockroachdb/apd/v3"
+
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/tags"
+	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
@@ -42,6 +46,7 @@ type transactionRow struct {
 	categoryID, accountID, toAccount string
 	note, currency, fxRate, tags     string
 	amount, original, twd, fee       float64
+	written                          float64 // 檔案裡的金額，還沒換算成台幣
 	tagNames                         []string
 	linkedID                         string
 	excluded                         int64
@@ -63,9 +68,10 @@ func transactionKind(v any) (string, bool) {
 	return "", false
 }
 
-// parseTransactions 檢查每一列。seen 是帳本裡已有交易的雜湊，重複的列直接略過，不算錯誤。
-func parseTransactions(rows []any, ids lookup, seen map[string]bool, bad *rejected) ([]transactionRow, error) {
+// parseTransactions 檢查每一列。existing 是帳本裡已有交易的雜湊，重複的列直接略過，不算錯誤。
+func parseTransactions(rows []any, ids lookup, existing map[string]bool, bad *rejected) ([]transactionRow, error) {
 	var out []transactionRow
+	seen := map[string]bool{} // 檔案裡已經出現過的
 	for i, row := range rows {
 		if row == nil {
 			return nil, nullRowError{"date"}
@@ -76,7 +82,9 @@ func parseTransactions(rows []any, ids lookup, seen map[string]bool, bad *reject
 			continue
 		}
 		hash := audit.TxHash(t.date, t.kind, t.categoryID, t.amount, t.accountID, t.note)
-		if seen[hash] {
+		// 修正前匯入的外幣交易，amount 存的是檔案裡的原幣金額，也要認得。
+		old := audit.TxHash(t.date, t.kind, t.categoryID, t.written, t.accountID, t.note)
+		if existing[hash] || existing[old] || seen[hash] {
 			bad.skipped++
 			continue
 		}
@@ -122,6 +130,13 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 	case !known:
 		return t, "未知類型「" + jsin.Text(rawKind) + "」"
 	}
+	if t.written = t.amount; twdCell == "" {
+		t.amount = twdAmount(t.amount, t.original, t.currency, rate)
+		t.twd = t.amount
+		if !(t.amount > 0) {
+			return t, "金額無效"
+		}
+	}
 	t.kind = kind
 	if !t.transfer() {
 		t.categoryID = ids.categories[jsin.Text(cell(row, "category", "分類"))]
@@ -135,6 +150,30 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 		t.tagNames = tags.ParseCell(t.tags)
 	}
 	return t, ""
+}
+
+// twdAmount 對應 lib/transactionImportAmount.ts 的 importedTwdAmount：檔案沒有填台幣金額時，算出這筆交易的台幣金額。
+//
+// 交易的 amount 與 twd_amount 都是台幣，原幣金額另外存在 original_amount。所以檔案的「金額」通常已經是台幣。
+// 例外是外幣交易只寫了原幣金額（沒有原始金額，或原始金額和金額相同），這時要乘上匯率。
+// 匯率是 1（包括沒有填）時無法換算，照原金額。
+func twdAmount(amount, original float64, currency string, rate float64) float64 {
+	if textx.Upper(currency) == "TWD" || original != amount || rate == 1 {
+		return amount
+	}
+	var x, r apd.Decimal
+	if _, err := x.SetFloat64(amount); err != nil {
+		return 0
+	}
+	if _, err := r.SetFloat64(rate); err != nil {
+		return 0
+	}
+	twd, err := money.ToTWD(&x, &r, new(apd.Decimal))
+	if err != nil {
+		return 0
+	}
+	out, _ := twd.Float64()
+	return out
 }
 
 type importWarning struct {

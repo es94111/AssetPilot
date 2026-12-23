@@ -60,6 +60,9 @@ func (h handlers) get(r *http.Request, id auth.Identity) (*httpapi.Response, err
 			LinkedID: deText(t.LinkedID), SourceRecurringID: optional(deText(t.SourceRecurringID)),
 			ScheduledDate: optional(deText(t.ScheduledDate)), CreatedAt: t.CreatedAt, UpdatedAt: deInt(t.UpdatedAt),
 		}
+		if t.TwdAmount == nil || *t.TwdAmount == 0 {
+			out.TWDAmount = &t.Amount // 舊版匯入的 twd_amount 可能是 0
+		}
 		if out.SourceRecurringID != nil {
 			name, err := q.TransactionsRecurringName(ctx, dbq.TransactionsRecurringNameParams{ID: *out.SourceRecurringID, UserID: id.OwnerID})
 			if err == nil {

@@ -64,7 +64,7 @@ SELECT COUNT(*) FROM categories WHERE user_id = @user_id;
 -- name: MCPBudgets :many
 -- 計算範圍和預算頁（BudgetsList）相同：父分類包含子分類。Node 只算分類本身，AI 說的數字會和畫面不同。
 SELECT b.id, COALESCE(b.category_id, '')::text AS category_id, b.year_month, b.amount,
-       (SELECT COALESCE(SUM(t.twd_amount), 0)
+       (SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)
           FROM transactions t
          WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE COALESCE(b.year_month, 'null') || '%'
            AND t.exclude_from_stats = 0

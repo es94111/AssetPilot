@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   if (dateFrom) { where += ' AND t.date >= ?'; params.push(dateFrom); }
   if (dateTo) { where += ' AND t.date <= ?'; params.push(dateTo); }
   const rows = queryAll(
-    `SELECT t.id AS tx_id, l.tag_id, t.type, COALESCE(t.twd_amount, t.amount) AS amount, SUBSTR(t.date,1,7) AS month, t.category_id
+    `SELECT t.id AS tx_id, l.tag_id, t.type, COALESCE(NULLIF(t.twd_amount, 0), t.amount) AS amount, SUBSTR(t.date,1,7) AS month, t.category_id
      FROM transaction_tag_links l JOIN transactions t ON t.id = l.transaction_id WHERE ${where}`,
     params,
   );

@@ -13,7 +13,7 @@ SELECT type, amount, COALESCE(currency, '')::text AS currency, COALESCE(original
 
 -- name: AccountsGoalCategorySpent :one
 -- 分類不存在時為 0。綁定父分類時包含子分類。
-SELECT COALESCE(SUM(t.twd_amount), 0)::numeric AS total
+SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)::numeric AS total
   FROM transactions t
   JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
   JOIN categories bound ON bound.id = @category_id AND bound.user_id = t.user_id

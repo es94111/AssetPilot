@@ -45,7 +45,7 @@ export function listBudgets(userId: string, yearMonth = ''): BudgetSummary[] {
 /** 預算已用的金額。網頁、公開 API 與 AI 工具共用，三處的數字才會相同。 */
 export function budgetUsed(userId: string, month: string, categoryId: string | null): number {
   let sql =
-    "SELECT COALESCE(SUM(twd_amount),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
+    "SELECT COALESCE(SUM(COALESCE(NULLIF(twd_amount, 0), amount)),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
   const params: Array<string | number | null> = [userId, month + '%'];
   if (categoryId) {
     const cat = queryOne(

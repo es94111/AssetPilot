@@ -156,7 +156,7 @@ function loadBudgetCandidates(userId: string, yearMonth: string): BudgetCandidat
   const rows = budgets.map((budget) => {
     const categoryId = text(budget.category_id);
     let sql =
-      "SELECT COALESCE(SUM(twd_amount),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
+      "SELECT COALESCE(SUM(COALESCE(NULLIF(twd_amount, 0), amount)),0) AS used FROM transactions WHERE user_id = ? AND type='expense' AND date LIKE ? AND exclude_from_stats = 0";
     const params: Array<string | number | null> = [userId, month];
     let categoryName = '';
     if (categoryId) {

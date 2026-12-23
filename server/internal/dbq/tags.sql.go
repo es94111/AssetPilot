@@ -358,7 +358,7 @@ func (q *Queries) TagsRemoveLinks(ctx context.Context, arg TagsRemoveLinksParams
 }
 
 const tagsStatLinks = `-- name: TagsStatLinks :many
-SELECT t.id AS tx_id, l.tag_id, t.type, COALESCE(t.twd_amount, t.amount)::numeric AS amount,
+SELECT t.id AS tx_id, l.tag_id, t.type, COALESCE(NULLIF(t.twd_amount, 0), t.amount)::numeric AS amount,
        SUBSTR(t.date, 1, 7)::text AS month, COALESCE(t.category_id, '')::text AS category_id
 FROM transaction_tag_links l JOIN transactions t ON t.id = l.transaction_id
 WHERE l.user_id = $1 AND t.user_id = l.user_id AND t.type IN ('income', 'expense')

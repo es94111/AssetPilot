@@ -118,7 +118,7 @@ export function getGoalContributedAmount(userId: string, goal: SavingsGoalRow, t
     const categoryIds = resolveCategoryIds(userId, goal.category_id);
     if (categoryIds.length === 0) return 0;
     const row = queryOne(
-      `SELECT COALESCE(SUM(twd_amount), 0) AS total FROM transactions
+      `SELECT COALESCE(SUM(COALESCE(NULLIF(twd_amount, 0), amount)), 0) AS total FROM transactions
        WHERE user_id = ? AND type = 'expense' AND exclude_from_stats = 0
          AND date >= ? AND date <= ? AND category_id IN (${categoryIds.map(() => '?').join(',')})`,
       [userId, goal.start_date, today, ...categoryIds],

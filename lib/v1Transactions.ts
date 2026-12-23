@@ -26,7 +26,7 @@ export function serializeV1Transaction(row: V1TransactionRow) {
   return {
     id: String(row.id),
     type: String(row.type),
-    amount: Number(row.twd_amount ?? row.amount ?? 0),
+    amount: Number(row.twd_amount) || Number(row.amount) || 0, // 舊版匯入的 twd_amount 可能是 0
     originalAmount: row.original_amount == null ? null : Number(row.original_amount),
     currency: String(row.currency || 'TWD'),
     date: String(row.date || ''),

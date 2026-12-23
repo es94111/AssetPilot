@@ -87,7 +87,7 @@ func (q *Queries) MCPAccounts(ctx context.Context, arg MCPAccountsParams) ([]MCP
 
 const mCPBudgets = `-- name: MCPBudgets :many
 SELECT b.id, COALESCE(b.category_id, '')::text AS category_id, b.year_month, b.amount,
-       (SELECT COALESCE(SUM(t.twd_amount), 0)
+       (SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)
           FROM transactions t
          WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE COALESCE(b.year_month, 'null') || '%'
            AND t.exclude_from_stats = 0

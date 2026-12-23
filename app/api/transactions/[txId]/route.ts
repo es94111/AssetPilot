@@ -51,7 +51,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     originalAmount: t.original_amount,
     fxRate: t.fx_rate,
     fxFee: t.fx_fee,
-    twdAmount: t.twd_amount,
+    twdAmount: Number(t.twd_amount) || t.amount, // 舊版匯入的 twd_amount 可能是 0
     date: t.date,
     categoryId: t.category_id,
     note: t.note || '',

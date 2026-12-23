@@ -1,7 +1,10 @@
 package httpapi
 
 import (
+	"context"
+	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -14,7 +17,10 @@ import (
 // 只有「已登記，而且所屬群組已開啟」的操作才走 Go；其餘一律轉給 Next。
 // 要退回時，把群組從 GO_ROUTES 拿掉再重啟即可，不必改程式。
 type Router struct {
-	Log     *slog.Logger // 沒設定時使用 slog.Default()
+	Log *slog.Logger // 沒設定時使用 slog.Default()
+	// Final 表示所有 API 都已搬到 Go（階段 7）。已登記的路徑收到不支援的方法時，
+	// 由 Go 直接回應。過渡期保持 false，因為同一路徑的其他方法可能還在 Next.js。
+	Final   bool
 	enabled map[string]bool
 	mux     *http.ServeMux
 	legacy  http.Handler
@@ -54,16 +60,79 @@ func (rt *Router) API(group, pattern string, h Handler) {
 func (rt *Router) Owned() []string { return slices.Sorted(slices.Values(rt.owned)) }
 
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if _, pattern := rt.mux.Handler(r); pattern != "" {
-		rt.mux.ServeHTTP(w, r) // 經由 mux 才會填好 PathValue
+	if rt.owns(r, r.Method) {
+		if limitBody(w, r) {
+			rt.mux.ServeHTTP(w, r) // 經由 mux 才會填好 PathValue
+		}
+		return
+	}
+	if rt.Final && rt.answerMethod(w, r) {
 		return
 	}
 	rt.legacy.ServeHTTP(w, r)
 }
 
+func (rt *Router) owns(r *http.Request, method string) bool {
+	asked := *r
+	asked.Method = method
+	_, pattern := rt.mux.Handler(&asked)
+	return pattern != "" && literalMatch(pattern, r.URL.EscapedPath())
+}
+
+// literalMatch 要求固定的路徑片段逐字相同。
+//
+// 標準庫會先解碼再比對，/api/%68ealth 會被當成 /api/health，Next.js 則回 404。
+// 入口檢查看的是未解碼的路徑，兩邊看法不同就可能繞過登入限流。
+// 路徑需要整理時 ServeMux 會回傳轉址，也因為片段不同而在這裡排除。
+func literalMatch(pattern, path string) bool {
+	_, want, _ := strings.Cut(pattern, " ")
+	wanted, got := strings.Split(want, "/"), strings.Split(path, "/")
+	for i, segment := range wanted {
+		switch {
+		case segment == "" && i == len(wanted)-1, strings.HasSuffix(segment, "...}"):
+			return true
+		case i >= len(got):
+			return false
+		case !strings.HasPrefix(segment, "{") && segment != got[i]:
+			return false
+		}
+	}
+	return len(wanted) == len(got)
+}
+
+var routeMethods = []string{
+	http.MethodDelete, http.MethodGet, http.MethodHead, http.MethodOptions,
+	http.MethodPatch, http.MethodPost, http.MethodPut,
+}
+
+// answerMethod 對應 Next.js 的 autoImplementMethods。OPTIONS 回 204 與 Allow；
+// 其他不支援的方法回 405，但沒有 Allow；不認得的方法回 400。
+func (rt *Router) answerMethod(w http.ResponseWriter, r *http.Request) bool {
+	var allow []string
+	for _, method := range routeMethods {
+		if rt.owns(r, method) {
+			allow = append(allow, method)
+		}
+	}
+	switch {
+	case len(allow) == 0:
+		return false
+	case r.Method == http.MethodOptions:
+		allow = append(allow, http.MethodOptions)
+		slices.Sort(allow)
+		w.Header().Set("Allow", strings.Join(allow, ", "))
+		w.WriteHeader(http.StatusNoContent)
+	case slices.Contains(routeMethods, r.Method):
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	default:
+		w.WriteHeader(http.StatusBadRequest)
+	}
+	return true
+}
+
 // LegacyProxy 把請求原樣轉給 Next.js。
 func LegacyProxy(target *url.URL) http.Handler {
-	return &httputil.ReverseProxy{
+	proxy := httputil.ReverseProxy{
 		FlushInterval: -1, // 串流回應不緩衝
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
@@ -80,4 +149,20 @@ func LegacyProxy(target *url.URL) http.Handler {
 			}
 		},
 	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Next.js 的回應已經有完整的標頭，先拿掉 Go 準備的那一份才不會重複。
+		// 連不上 Next.js 時是由 Go 回應，再放回去。
+		ours := maps.Clone(w.Header())
+		clear(w.Header())
+		p := proxy
+		p.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+			if !errors.Is(err, context.Canceled) { // 使用者離開時，轉送中的請求會跟著取消
+				slog.Error("無法轉送給 Next.js", "method", r.Method, "path", r.URL.Path, "err", err)
+			}
+			clear(w.Header())
+			maps.Copy(w.Header(), ours)
+			_ = failure(http.StatusBadGateway, `{"error":"伺服器發生錯誤，請稍後再試"}`).send(w)
+		}
+		p.ServeHTTP(w, r)
+	})
 }

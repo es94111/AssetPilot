@@ -1,0 +1,178 @@
+package httpapi
+
+import (
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/config"
+)
+
+// 以下清單對應 proxy.ts 的同名常數，改動時兩邊要一起改。
+var (
+	publicPaths = set(
+		"/login", "/login/recovery", "/setup", "/mcp", "/privacy", "/terms",
+		"/api/auth/login", "/api/auth/logout", "/api/auth/register",
+		"/api/auth/google", "/api/auth/google/state", "/api/app/auth-ticket/exchange",
+		"/api/config", "/api/sentry-config",
+		// 已退役，不必登入就回 410。
+		"/api/auth/line", "/api/auth/line/authorize", "/api/auth/line/state",
+		"/api/line/webhook", "/api/account/link-line", "/api/account/settings/line",
+		"/api/admin/line-expense-reminders",
+		"/api/health", "/api/i18n/locale", "/api/mcp", "/offline",
+		// 由路由自己檢查 Bearer 憑證。
+		"/api/app/notification-capture/parse",
+	)
+	publicPrefixes = []string{
+		"/api/auth/passkey/", "/api/auth/recovery/", "/api/setup/", "/api/oauth/",
+		"/api/admin/line-expense-reminders/",
+		"/api/v1/", // 由路由自己檢查 API Token
+	}
+	staticPaths    = set("/sw.js", "/manifest.webmanifest")
+	staticPrefixes = []string{"/_next/", "/favicon.", "/logo.", "/icons/"}
+	// unproxiedPrefixes 對應 config.matcher，這些路徑完全不經過 proxy.ts。
+	unproxiedPrefixes = []string{"/monitoring", "/_next/static", "/_next/image", "/favicon.ico"}
+	protectedPrefixes = []string{
+		"/dashboard", "/accounts", "/transactions", "/categories", "/budgets",
+		"/reports", "/stocks", "/settings", "/admin", "/api/",
+	}
+
+	authLimitedPaths = set(
+		"/api/auth/recovery/verify", "/api/auth/recovery/complete",
+		"/api/setup/passkey/challenge", "/api/setup/passkey/register",
+		"/api/auth/login", "/api/auth/register", "/api/auth/google",
+		"/api/auth/passkey/challenge", "/api/auth/passkey/login",
+	)
+	oauthLimitedPaths = set("/api/oauth/authorize", "/api/oauth/token", "/api/oauth/revoke")
+	authorizePage     = set("/oauth/authorize")
+	registerPath      = set("/api/oauth/register")
+)
+
+func set(values ...string) map[string]bool {
+	m := make(map[string]bool, len(values))
+	for _, v := range values {
+		m[v] = true
+	}
+	return m
+}
+
+func hasAnyPrefix(path string, prefixes []string) bool {
+	return slices.ContainsFunc(prefixes, func(p string) bool { return strings.HasPrefix(path, p) })
+}
+
+// unproxied 回答這個路徑是否不受 proxy.ts 與它的本文大小限制。
+func unproxied(path string) bool { return hasAnyPrefix(path, unproxiedPrefixes) }
+
+// EntryOptions 是入口檢查需要的相依物件。Now 必填，用 core.Deps.Now。
+type EntryOptions struct {
+	Env      config.Env
+	Now      func() time.Time
+	Log      *slog.Logger
+	ClientIP func(*http.Request) string // 見 ClientIPFunc
+}
+
+// Entry 是所有請求的入口，包在 Router 外層，對應 proxy.ts 與 next.config.ts。
+//
+// 由外到內：存取紀錄與異常攔截 → 整理網址 → 安全標頭 → 限流、CSRF、有沒有 Cookie。
+// 只檢查 Cookie 存不存在，內容是否有效由 access.Guard 負責。
+func Entry(o EntryOptions) func(http.Handler) http.Handler {
+	if o.Log == nil {
+		o.Log = slog.Default()
+	}
+	if o.ClientIP == nil {
+		o.ClientIP = ClientIPFunc(o.Env)
+	}
+	return func(next http.Handler) http.Handler {
+		return accessLog(o.Log, o.Now, cleanURL(configHeaders(o.Env, newGate(o, next))))
+	}
+}
+
+// pathLimit 是一組共用額度的路徑，超過時回 429。
+type pathLimit struct {
+	applies func(path string) bool
+	limiter *Limiter
+	body    string
+}
+
+type gate struct {
+	limits   []pathLimit
+	origins  originRules
+	clientIP func(*http.Request) string
+	next     http.Handler
+}
+
+func newGate(o EntryOptions, next http.Handler) *gate {
+	const quarter = 15 * time.Minute
+	limit := func(applies func(string) bool, max int, window time.Duration, body string) pathLimit {
+		l := NewLimiter(max, window)
+		l.now = o.Now
+		return pathLimit{applies, l, body}
+	}
+	in := func(paths map[string]bool) func(string) bool { return func(p string) bool { return paths[p] } }
+	return &gate{
+		origins: newOriginRules(o.Env), clientIP: o.ClientIP, next: next,
+		// 順序與 proxy.ts 相同：被前一項擋下的請求不會消耗後面的額度。
+		limits: []pathLimit{
+			limit(in(authLimitedPaths), 20, quarter, `{"error":"登入嘗試次數過多，請 15 分鐘後再試"}`),
+			limit(in(oauthLimitedPaths), 100, quarter, `{"error":"too_many_requests","error_description":"OAuth 請求過於頻繁，請稍後再試"}`),
+			limit(in(authorizePage), 30, quarter, `{"error":"too_many_requests","error_description":"OAuth 授權請求過於頻繁，請稍後再試"}`),
+			limit(in(registerPath), 20, time.Hour, `{"error":"too_many_requests","error_description":"MCP client 註冊請求過於頻繁，請稍後再試"}`),
+			limit(under("/api/"), 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`),
+		},
+	}
+}
+
+func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.EscapedPath()
+	if unproxied(path) || staticPaths[path] || hasAnyPrefix(path, staticPrefixes) {
+		g.next.ServeHTTP(w, r)
+		return
+	}
+	ip := g.clientIP(r)
+	for _, l := range g.limits {
+		if l.applies(path) && !l.limiter.Allow(ip) {
+			reject(w, r, failure(http.StatusTooManyRequests, l.body))
+			return
+		}
+	}
+	api := strings.HasPrefix(path, "/api/")
+	public := publicPaths[path] || hasAnyPrefix(path, publicPrefixes)
+	signedIn := CookieValue(r.Header, "authToken") != ""
+	usesCookie := signedIn && !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if api && !public && usesCookie && !safeMethod(r.Method) && !g.origins.allows(r) {
+		reject(w, r, failure(http.StatusForbidden, `{"error":"請求來源不被允許（CSRF 防護）"}`))
+		return
+	}
+	switch {
+	case public || signedIn || !hasAnyPrefix(path, protectedPrefixes):
+		g.next.ServeHTTP(w, r)
+	case api:
+		reject(w, r, failure(http.StatusUnauthorized, `{"error":"請先登入"}`))
+	default:
+		reject(w, r, redirect(http.StatusTemporaryRedirect, loginURL(path, r.URL.RawQuery)))
+	}
+}
+
+func safeMethod(method string) bool {
+	switch strings.ToUpper(method) {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	return false
+}
+
+// loginURL 讓共用帳本的邀請連結在登入後回到原頁，其他頁面不帶 returnTo。
+func loginURL(path, rawQuery string) string {
+	if path != "/settings/ledgers" {
+		return "/login"
+	}
+	q := parseQuery(rawQuery)
+	// _rsc 是 Next.js 站內切換頁面時自己加的參數。
+	q.names = slices.DeleteFunc(q.names, func(name string) bool { return name == "_rsc" })
+	if search := q.encode(formEscape); search != "" {
+		path += "?" + search
+	}
+	return "/login?returnTo=" + formEscape(path)
+}

@@ -102,8 +102,11 @@ async function handlePOST(request: NextRequest) {
   try {
     failureStage = 'validating';
     const existing = asRows<CategoryLookupRow>(queryAll('SELECT * FROM categories WHERE user_id = ?', [auth.userId]));
-    const existingByKey = new Map<string, CategoryLookupRow>();
-    existing.forEach(c => existingByKey.set(`${c.type}|${c.name}`, c));
+    // 不同父分類底下可以有同名的子分類。上層已經不在的，匯出時也沒有上層。
+    const known = new Set(existing.map(c => c.id));
+    const keyOf = (type: string, parentId: string, name: string) => JSON.stringify([type, parentId, name]);
+    const existingByKey = new Map<string, string>();
+    existing.forEach(c => existingByKey.set(keyOf(c.type, c.parent_id && known.has(c.parent_id) ? c.parent_id : '', c.name), c.id));
 
     const parentRows: ParsedCategoryImportRow[] = [];
     const childRows: ParsedCategoryImportRow[] = [];
@@ -130,13 +133,13 @@ async function handlePOST(request: NextRequest) {
     let orderCounter = maxOrder;
 
     parentRows.forEach((p, i) => {
-      const key = `${p.type}|${p.name}`;
+      const key = keyOf(p.type, '', p.name);
       if (existingByKey.has(key)) { skipped++; return; }
       const id = uid();
       orderCounter++;
       db.run('INSERT INTO categories (id, user_id, name, type, color, is_default, sort_order) VALUES (?,?,?,?,?,0,?)',
         [id, auth.userId, p.name, p.type, p.color, orderCounter]);
-      existingByKey.set(key, { id, name: p.name, type: p.type, color: p.color });
+      existingByKey.set(key, id);
       imported++;
       if ((i + 1) % 500 === 0) {
         const cur = importProgress.get(auth.userId);
@@ -145,20 +148,19 @@ async function handlePOST(request: NextRequest) {
     });
 
     childRows.forEach(c => {
-      const key = `${c.type}|${c.name}`;
-      if (existingByKey.has(key)) { skipped++; return; }
-      const parentKey = `${c.type}|${c.parent}`;
-      const parent = existingByKey.get(parentKey);
-      if (!parent) {
+      const parentId = existingByKey.get(keyOf(c.type, '', c.parent));
+      if (!parentId) {
         errors.push({ row: c.idx + 2, reason: `找不到上層分類「${c.parent}」` });
         skipped++;
         return;
       }
+      const key = keyOf(c.type, parentId, c.name);
+      if (existingByKey.has(key)) { skipped++; return; }
       const id = uid();
       orderCounter++;
       db.run('INSERT INTO categories (id, user_id, name, type, color, parent_id, is_default, sort_order) VALUES (?,?,?,?,?,?,0,?)',
-        [id, auth.userId, c.name, c.type, c.color, parent.id, orderCounter]);
-      existingByKey.set(key, { id, name: c.name, type: c.type, color: c.color });
+        [id, auth.userId, c.name, c.type, c.color, parentId, orderCounter]);
+      existingByKey.set(key, id);
       imported++;
     });
 

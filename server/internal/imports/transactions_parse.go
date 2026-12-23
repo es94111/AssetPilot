@@ -7,7 +7,6 @@ import (
 	"github.com/cockroachdb/apd/v3"
 
 	"github.com/es94111/AssetPilot/server/internal/audit"
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/tags"
@@ -15,35 +14,11 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
-// lookup 用檔案裡的名稱找出分類與帳戶的 ID。
-type lookup struct{ categories, accounts map[string]string }
-
-// newLookup 對應 catMap 與 accMap。子分類另外以「上層 > 名稱」查找；
-// 只寫名稱時取第一個同名分類，不看收支類型。同名帳戶取最後一個。
-func newLookup(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAccountsRow) lookup {
-	l := lookup{map[string]string{}, map[string]string{}}
-	names := make(map[string]string, len(categories))
-	for _, c := range categories {
-		names[c.ID] = c.Name
-	}
-	for _, c := range categories {
-		if parent, ok := names[c.ParentID]; ok {
-			l.categories[parent+" > "+c.Name] = c.ID
-		}
-		if l.categories[c.Name] == "" {
-			l.categories[c.Name] = c.ID
-		}
-	}
-	for _, a := range accounts {
-		l.accounts[a.Name] = a.ID
-	}
-	return l
-}
-
 type transactionRow struct {
 	idx                              int
 	id, kind, date                   string
 	categoryID, accountID, toAccount string
+	otherCategoryID                  string // 另一種收支類型的同名分類，只用來判斷重複
 	note, currency, fxRate, tags     string
 	amount, original, twd, fee       float64
 	written                          float64 // 檔案裡的金額，還沒換算成台幣
@@ -84,7 +59,9 @@ func parseTransactions(rows []any, ids lookup, existing map[string]bool, bad *re
 		hash := audit.TxHash(t.date, t.kind, t.categoryID, t.amount, t.accountID, t.note)
 		// 修正前匯入的外幣交易，amount 存的是檔案裡的原幣金額，也要認得。
 		old := audit.TxHash(t.date, t.kind, t.categoryID, t.written, t.accountID, t.note)
-		if existing[hash] || existing[old] || seen[hash] {
+		// 舊版匯入時不看收支類型，帳本裡同一筆交易可能掛在另一種類型的同名分類。
+		other := t.otherCategoryID != "" && existing[audit.TxHash(t.date, t.kind, t.otherCategoryID, t.amount, t.accountID, t.note)]
+		if existing[hash] || existing[old] || other || seen[hash] {
 			bad.skipped++
 			continue
 		}
@@ -136,7 +113,10 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 	}
 	t.kind = kind
 	if !t.transfer() {
-		t.categoryID = ids.categories[jsin.Text(cell(row, "category", "分類"))]
+		t.categoryID, t.otherCategoryID = ids.category(kind, jsin.Text(cell(row, "category", "分類")))
+		if t.categoryID == "" {
+			t.categoryID, t.otherCategoryID = t.otherCategoryID, ""
+		}
 	}
 	t.accountID = ids.accounts[jsin.Text(cell(row, "account", "帳戶"))]
 	t.toAccount = ids.accounts[jsin.Text(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶"))]

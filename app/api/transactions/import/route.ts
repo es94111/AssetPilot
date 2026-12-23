@@ -4,6 +4,7 @@ import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryAll, queryOne, saveDB } from "../../../../lib/db";
 import { lockInvoiceChanges } from "../../../../lib/invoiceStore";
 import { normalizeDate } from "../../../../lib/accountHelpers";
+import { CategoryNames } from "../../../../lib/transactionImportCategories";
 import { importedTwdAmount } from "../../../../lib/transactionImportAmount";
 import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
@@ -284,14 +285,7 @@ async function handlePOST(request: NextRequest) {
     const accounts = asRows<AccountLookupRow>(
       queryAll("SELECT * FROM accounts WHERE user_id = ?", [auth.userId]),
     );
-    const catMap: Record<string, CategoryLookupRow> = {};
-    categories.forEach((c) => {
-      if (c.parent_id) {
-        const parent = categories.find((p) => p.id === c.parent_id);
-        if (parent) catMap[String(parent.name) + " > " + String(c.name)] = c;
-      }
-      if (!catMap[String(c.name)]) catMap[String(c.name)] = c;
-    });
+    const categoryNames = new CategoryNames(categories);
     const accMap: Record<string, AccountLookupRow> = {};
     accounts.forEach((a) => {
       accMap[String(a.name)] = a;
@@ -348,8 +342,8 @@ async function handlePOST(request: NextRequest) {
       let colorIdx = 0;
       rows.forEach((row) => {
         // 不會匯入的列不建立分類與帳戶，否則會留下空的分類與帳戶。
-        if (readRow(row).problem) return;
-        const type = cell(row, "type", "類型");
+        const parsed = readRow(row);
+        if (parsed.problem) return;
         const category = cell(row, "category", "分類");
         const account = cell(row, "account", "帳戶");
         const transferToAccount = cell(
@@ -358,26 +352,23 @@ async function handlePOST(request: NextRequest) {
           "transfer_to_account",
           "轉入帳戶",
         );
-        let dbType: "income" | "expense" | null = "expense";
-        if (type === "收入") dbType = "income";
-        else if (type === "轉出" || type === "轉入") dbType = null;
-        else if (type === "支出") dbType = "expense";
-        const categoryName = String(category);
-        if (dbType && category && !catMap[categoryName]) {
-          const catId = uid();
-          orderCounter++;
-          const color = defaultColors[colorIdx % defaultColors.length];
-          colorIdx++;
-          db.run(
-            "INSERT INTO categories (id, user_id, name, type, color, is_default, sort_order) VALUES (?,?,?,?,?,0,?)",
-            [catId, auth.userId, categoryName, dbType, color, orderCounter],
-          );
-          catMap[categoryName] = {
-            id: catId,
-            name: categoryName,
-            type: dbType,
-          };
-          createdCats.push(categoryName);
+        const kind = parsed.dbType;
+        if ((kind === "income" || kind === "expense") && category) {
+          // 收支類型不同的同名分類不能共用。例外是帳本裡已經有這筆交易、而且就掛在那個分類。
+          const found = categoryNames.find(kind, String(category));
+          const other = found.other && existingHashes.has(makeTxHash(
+            parsed.date, kind, found.other, parsed.amt, accMap[String(account)]?.id || "", String(cell(row, "note", "備註") || "")));
+          if (!found.id && !other) categoryNames.create(kind, String(category), (name, shown, parentId) => {
+            const id = uid();
+            orderCounter++;
+            db.run(
+              "INSERT INTO categories (id, user_id, name, type, color, parent_id, is_default, sort_order) VALUES (?,?,?,?,?,?,0,?)",
+              [id, auth.userId, name, kind, defaultColors[colorIdx % defaultColors.length], parentId, orderCounter],
+            );
+            colorIdx++;
+            createdCats.push(shown);
+            return id;
+          });
         }
         const accountName = String(account);
         if (account && !accMap[accountName]) {
@@ -434,9 +425,10 @@ async function handlePOST(request: NextRequest) {
         cell(row, "excludeFromStats", "exclude_from_stats", "排除統計"),
       );
       let catId = "";
-      if (dbType !== "transfer_out" && dbType !== "transfer_in") {
-        const cat = catMap[String(category)];
-        if (cat) catId = cat.id;
+      let otherCatId = ""; // 另一種收支類型的同名分類，只用來判斷重複
+      if (dbType === "income" || dbType === "expense") {
+        const found = categoryNames.find(dbType, String(category));
+        [catId, otherCatId] = found.id ? [found.id, found.other] : [found.other, ""];
       }
       let accId = "";
       const acc = accMap[String(account)];
@@ -445,7 +437,9 @@ async function handlePOST(request: NextRequest) {
       const h = makeTxHash(date, dbType, catId, amt, accId, noteStr);
       // 修正前匯入的外幣交易，amount 存的是檔案裡的原幣金額，也要認得。
       const oldHash = makeTxHash(date, dbType, catId, fileAmount, accId, noteStr);
-      if (existingHashes.has(h) || existingHashes.has(oldHash) || batchHashes.has(h)) {
+      // 舊版匯入時不看收支類型，帳本裡同一筆交易可能掛在另一種類型的同名分類。
+      const other = otherCatId !== "" && existingHashes.has(makeTxHash(date, dbType, otherCatId, amt, accId, noteStr));
+      if (existingHashes.has(h) || existingHashes.has(oldHash) || other || batchHashes.has(h)) {
         skipped++;
         return;
       }

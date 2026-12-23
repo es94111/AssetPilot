@@ -62,7 +62,7 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	j.stage = PhaseAutoCreate
 	made := created{}
 	if j.autoCreate {
-		if made, err = autoCreate(ctx, q, j, known); err != nil {
+		if made, err = autoCreate(ctx, q, j, known, seen); err != nil {
 			return result{}, err
 		}
 	}
@@ -110,13 +110,15 @@ var autoColors = []string{"#6366f1", "#f59e0b", "#10b981", "#ef4444", "#3b82f6",
 
 // autoCreate 建立檔案裡提到、帳本裡還沒有的分類與帳戶，並加進 known。
 // 不會匯入的列不建立，否則會留下空的分類與帳戶。轉帳不建立分類。
-func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup) (created, error) {
+//
+// 收支類型不同的同名分類不能共用。例外是帳本裡已經有這筆交易、而且就掛在那個分類，這時不需要新的分類。
+func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, existing map[string]bool) (created, error) {
 	order, err := q.ImportsCategoryMaxOrder(ctx, j.ownerID)
 	if err != nil {
 		return created{}, err
 	}
 	var made created
-	var categories []categoryRow
+	categories := newCategories{order: order}
 	var accountIDs []string
 	addAccount := func(v any) {
 		name := jsin.Text(v)
@@ -136,16 +138,17 @@ func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup) (crea
 			continue
 		}
 		category := cell(row, "category", "分類")
-		if name := jsin.Text(category); tags.Taggable(t.kind) && jsin.Truthy(category) && known.categories[name] == "" {
-			order++
-			c := categoryRow{id: ids.New(), name: name, kind: t.kind, sortOrder: order, color: autoColors[len(categories)%len(autoColors)]}
-			known.categories[name] = c.id
-			categories, made.Categories = append(categories, c), append(made.Categories, name)
+		if name := jsin.Text(category); tags.Taggable(t.kind) && jsin.Truthy(category) {
+			same, other := known.category(t.kind, name)
+			if same == "" && (other == "" || !existing[audit.TxHash(t.date, t.kind, other, t.amount, t.accountID, t.note)]) {
+				categories.create(known, t.kind, name)
+			}
 		}
 		addAccount(cell(row, "account", "帳戶"))
 		addAccount(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶"))
 	}
-	for part := range slices.Chunk(categories, batchSize) {
+	made.Categories = categories.names
+	for part := range slices.Chunk(categories.rows, batchSize) {
 		if err := insertCategories(ctx, q, j.ownerID, part); err != nil {
 			return created{}, err
 		}

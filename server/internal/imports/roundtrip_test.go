@@ -70,3 +70,41 @@ func TestAccountColumnsAreOptional(t *testing.T) {
 		t.Errorf("帳戶是 %s", rows)
 	}
 }
+
+const categoryTree = `SELECT string_agg(concat_ws('>', c.type, p.name, c.name), ', ' ORDER BY c.type, COALESCE(p.name, ''), c.name) FROM categories c LEFT JOIN categories p ON p.id = c.parent_id WHERE c.user_id = $1`
+
+// 不同父分類底下可以有同名的子分類，子分類也可以和父分類同名。交易要掛回原本的那一個。
+func TestSameNameCategoriesSurvive(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO categories (id, user_id, name, type, color, parent_id, sort_order) VALUES
+		('p1', 'from', '餐飲', 'expense', '#111111', '', 1), ('p2', 'from', '交通', 'expense', '#222222', '', 2),
+		('c1', 'from', '其他', 'expense', '#333333', 'p1', 3), ('c2', 'from', '其他', 'expense', '#444444', 'p2', 4), ('c3', 'from', '餐飲', 'expense', '#555555', 'p1', 5)`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, note) VALUES
+		('a', 'from', 'expense', 1, 1, 1, '2026-01-01', 'c1', '', ''), ('b', 'from', 'expense', 2, 2, 2, '2026-01-01', 'c2', '', ''), ('c', 'from', 'expense', 3, 3, 3, '2026-01-01', 'c3', '', '')`)
+	v.move("from", "to", "categories")
+	v.same("只匯入分類", categoryTree)
+	v.move("from", "to", "transactions")
+	v.same("交易的分類", `SELECT string_agg(concat_ws('|', trim_scale(t.amount), p.name, c.name), ', ' ORDER BY t.amount) FROM transactions t LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN categories p ON p.id = c.parent_id WHERE t.user_id = $1`)
+}
+
+// 收入與支出可以有同名的父分類與子分類，交易只能掛在類型相同的分類。
+func TestCategoryTypeIsRespected(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO categories (id, user_id, name, type, color, parent_id, sort_order) VALUES
+		('p1', 'from', '其他', 'expense', '#111111', '', 1), ('c1', 'from', '雜項', 'expense', '#111111', 'p1', 2),
+		('p2', 'from', '其他', 'income', '#111111', '', 3), ('c2', 'from', '雜項', 'income', '#111111', 'p2', 4)`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, note) VALUES
+		('e', 'from', 'expense', 1, 1, 1, '2026-01-01', 'c1', '', ''), ('i', 'from', 'income', 2, 2, 2, '2026-01-01', 'c2', '', '')`)
+	v.move("from", "to", "categories", "transactions")
+	v.same("交易與分類的類型", `SELECT string_agg(concat_ws('|', t.type, c.type, c.name), ', ' ORDER BY t.amount) FROM transactions t LEFT JOIN categories c ON c.id = t.category_id WHERE t.user_id = $1`)
+}
+
+// 舊版匯入不看收支類型，帳本裡可能有收入掛在支出的分類。匯入原本的帳本時仍要認得，不能再寫一次，也不多建立分類。
+func TestMismatchedCategoryIsNotImportedAgain(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO categories (id, user_id, name, type, color, parent_id) VALUES ('c', 'from', '其他', 'expense', '#111111', '')`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, note) VALUES ('i', 'from', 'income', 2, 2, 2, '2026-01-01', 'c', '', '')`)
+	if got := v.move("from", "from", "transactions"); got[0].Body["imported"] != 0.0 || text(got[0].Body["created"]) != `{"accounts":[],"categories":[]}` {
+		t.Errorf("得到 %v", got[0].Body)
+	}
+}

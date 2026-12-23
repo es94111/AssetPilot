@@ -1,0 +1,231 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/es94111/AssetPilot/server/db"
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
+)
+
+const offline = `{"error":"資料庫目前無法連線，請稍後再試","code":"DATABASE_UNAVAILABLE"}`
+
+func start(t *testing.T, addr string, s *store.Store, extra map[string]string) *App {
+	t.Helper()
+	c := s.Pool.Config().ConnConfig
+	if addr == "" {
+		addr = net.JoinHostPort(c.Host, fmt.Sprint(c.Port))
+	}
+	env := map[string]string{
+		"DATABASE_URL": fmt.Sprintf("postgres://%s:%s@%s/%s", c.User, c.Password, addr, c.Database),
+		"JWT_SECRET":   "test-jwt-secret-not-for-production", "NODE_ENV": "test", "GO_ROUTES": "accounts",
+		"POSTGRES_CONNECTION_TIMEOUT_MS": "500",
+	}
+	for k, v := range extra {
+		env[k] = v
+	}
+	a, err := New(t.Context(), Options{
+		Env: config.FromMap(env), Log: slog.New(slog.DiscardHandler), Now: time.Now, HTTP: &http.Client{Timeout: time.Second},
+		Legacy: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "next") }),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.retry = 20 * time.Millisecond
+	t.Cleanup(func() { _ = a.Close(context.Background()) })
+	a.Router.API("accounts", "GET /api/accounts", a.Deps.Access.User(func(_ *http.Request, id auth.Identity) (*httpapi.Response, error) {
+		return httpapi.JSON(200, map[string]string{"owner": id.OwnerID, "ledger": id.Ledger.ID})
+	}))
+	return a
+}
+
+func get(a *App, path, token string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest("GET", path, nil)
+	if token != "" {
+		r.Header.Set("Cookie", auth.CookieName+"="+token)
+	}
+	w := httptest.NewRecorder()
+	a.Router.ServeHTTP(w, r)
+	return w
+}
+
+func signIn(t *testing.T, a *App, user string) string {
+	t.Helper()
+	s, err := a.Deps.Auth.CreateSession(t.Context(), httptest.NewRequest("POST", "/", nil), user, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s.Token
+}
+
+func TestLoginThroughEveryLayer(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u1")
+	a := start(t, "", s, nil)
+	token := signIn(t, a, "u1")
+	if w := get(a, "/api/accounts", token); w.Code != 503 || w.Body.String() != offline || w.Header().Get("Set-Cookie") != "" {
+		t.Errorf("啟動檢查通過以前應回 503 且不登出：%d %s %v", w.Code, w.Body, w.Header())
+	}
+	if err := a.Check(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if w := get(a, "/api/accounts", token); w.Code != 200 || w.Body.String() != `{"ledger":"personal:u1","owner":"u1"}` {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if w := get(a, "/api/accounts", ""); w.Code != 401 || w.Body.String() != `{"error":"未登入"}` {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if w := get(a, "/api/budgets", token); w.Body.String() != "next" {
+		t.Errorf("沒有開啟的群組應轉給 Next.js，得到 %s", w.Body)
+	}
+}
+
+// 資料庫斷線時回 503，不能清掉使用者的登入。恢復後不必重啟、也不必重新登入。
+func TestOutageKeepsPeopleSignedIn(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u1")
+	c := s.Pool.Config().ConnConfig
+	relay := newRelay(t, net.JoinHostPort(c.Host, fmt.Sprint(c.Port)))
+	a := start(t, relay.addr, s, nil)
+	if err := a.Check(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	token := signIn(t, a, "u1")
+	if w := get(a, "/api/accounts", token); w.Code != 200 {
+		t.Fatalf("斷線前 %d %s", w.Code, w.Body)
+	}
+	relay.set(false)
+	for range 3 {
+		if w := get(a, "/api/accounts", token); w.Code != 503 || w.Body.String() != offline || w.Header().Get("Set-Cookie") != "" {
+			t.Fatalf("斷線中 %d %s Set-Cookie=%q", w.Code, w.Body, w.Header().Get("Set-Cookie"))
+		}
+	}
+	relay.set(true)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		w := get(a, "/api/accounts", token)
+		if w.Code == 200 {
+			return
+		}
+		if w.Code != 503 || time.Now().After(deadline) {
+			t.Fatalf("恢復後 %d %s", w.Code, w.Body)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// 過渡期由 Node 建立資料表。Go 先啟動時要等，不能停止也不能放行。
+func TestCheckWaitsForNodeToCreateTables(t *testing.T) {
+	s := testdb.New(t)
+	testdb.Exec(t, s, "DROP SCHEMA public CASCADE")
+	testdb.Exec(t, s, "CREATE SCHEMA public")
+	a := start(t, "", s, nil)
+	done := make(chan error, 1)
+	go func() { done <- a.Check(t.Context()) }()
+	select {
+	case err := <-done:
+		t.Fatalf("資料表還沒建立就結束檢查：%v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	if a.ready() == nil {
+		t.Error("資料表還沒建立就放行")
+	}
+	conn, err := s.Pool.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = conn.Conn().PgConn().Exec(t.Context(), db.Schema+db.Seed).ReadAll()
+	// schema.sql 會改變連線設定，關掉這條連線，不要還給連線池。
+	err = errors.Join(err, conn.Conn().Close(t.Context()))
+	conn.Release()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil || a.ready() != nil {
+		t.Errorf("資料表建好後應通過：%v", err)
+	}
+}
+
+func TestCheckStopsOnKeyringProblem(t *testing.T) {
+	a := start(t, "", testdb.New(t), map[string]string{"KEYRING_ENABLE": "true"})
+	if err := a.Check(t.Context()); err == nil || !strings.Contains(err.Error(), "KEYRING_ROOT_KEK") {
+		t.Errorf("金鑰設定錯誤應停止啟動，得到 %v", err)
+	}
+	if a.ready() == nil {
+		t.Error("檢查失敗仍放行")
+	}
+}
+
+// relay 站在程式和資料庫中間，可以隨時切斷。
+type relay struct {
+	addr, target string
+
+	mu    sync.Mutex
+	up    bool
+	conns []net.Conn
+}
+
+func newRelay(t *testing.T, target string) *relay {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &relay{addr: l.Addr().String(), target: target, up: true}
+	t.Cleanup(func() { _ = l.Close(); r.set(false) })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go r.serve(c)
+		}
+	}()
+	return r
+}
+
+func (r *relay) serve(client net.Conn) {
+	server, err := net.Dial("tcp", r.target)
+	if err != nil {
+		_ = client.Close()
+		return
+	}
+	r.mu.Lock()
+	r.conns = append(r.conns, client, server)
+	up := r.up
+	r.mu.Unlock()
+	if !up {
+		_, _ = client.Close(), server.Close()
+		return
+	}
+	go func() { _, _ = io.Copy(server, client); _ = server.Close() }()
+	_, _ = io.Copy(client, server)
+	_ = client.Close()
+}
+
+func (r *relay) set(up bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.up = up
+	if !up {
+		for _, c := range r.conns {
+			_ = c.Close()
+		}
+		r.conns = nil
+	}
+}

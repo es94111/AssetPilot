@@ -1,0 +1,118 @@
+// Package app 依設定組裝伺服器：資料庫、金鑰環、登入、帳本與路由。
+// 主程式、整合測試與雙站比對使用同一套組裝。
+package app
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"sync/atomic"
+	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/audit"
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/ledger"
+	"github.com/es94111/AssetPilot/server/internal/routes"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/tasks"
+)
+
+type Options struct {
+	Env  config.Env
+	Log  *slog.Logger
+	Now  func() time.Time
+	HTTP *http.Client
+	// Legacy 處理還沒搬到 Go 的路徑。過渡期是轉送給 Next.js。
+	Legacy http.Handler
+}
+
+type App struct {
+	Deps   *core.Deps
+	Router *httpapi.Router
+
+	keys    *keyring.DB
+	checked atomic.Bool
+	retry   time.Duration
+}
+
+// New 建立所有元件並登記路由。設定錯誤會回傳錯誤，資料庫暫時離線不會。
+// 接著要呼叫 Check，通過以前需要登入的 API 一律回 503。
+func New(ctx context.Context, o Options) (*App, error) {
+	st, err := store.Connect(ctx, o.Env, o.Log)
+	if err != nil {
+		return nil, err
+	}
+	a := &App{retry: time.Second}
+	a.keys = keyring.NewDB(keyring.Options{Store: st, Env: o.Env, Now: o.Now, HTTP: o.HTTP, Log: o.Log})
+	background := tasks.New(o.Log)
+	clientIP := httpapi.ClientIPFunc(o.Env)
+	guard := &access.Guard{Ready: a.ready}
+	login := auth.New(auth.Options{
+		Store: st, Env: o.Env, Keys: a.keys, Now: o.Now, Log: o.Log, HTTP: o.HTTP, Tasks: background, ClientIP: clientIP,
+	})
+	ledgers := ledger.New(ledger.Options{Store: st, Env: o.Env, Now: o.Now, Log: o.Log, Tasks: background, Hooks: &guard.Hooks})
+	guard.Auth, guard.Ledgers = login, ledgers
+	a.Deps = &core.Deps{
+		Env: o.Env, Store: st, Log: o.Log, Now: o.Now, HTTP: o.HTTP, Keys: a.keys, Tasks: background,
+		Access: guard, Auth: login, Ledger: ledgers,
+		Audit:    audit.New(audit.Options{Store: st, Env: o.Env, Now: o.Now, Log: o.Log}),
+		ClientIP: clientIP,
+	}
+	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), o.Legacy)
+	a.Router.Log = o.Log
+	routes.Register(a.Router, a.Deps)
+	return a, nil
+}
+
+func (a *App) ready() error {
+	if a.checked.Load() {
+		return nil
+	}
+	return store.ErrUnavailable
+}
+
+// Check 檢查資料庫結構並開啟金鑰環，通過才回傳 nil。回傳錯誤時必須停止伺服器。
+//
+// 資料庫離線時會重試。過渡期由 Node 建立與升級資料表，Go 可能比它早啟動，
+// 所以結構還不完整時也重試，不直接停止。
+func (a *App) Check(ctx context.Context) error {
+	for logged := ""; ; {
+		err := a.Deps.Store.VerifySchema(ctx)
+		if err == nil {
+			_, err = a.keys.Initialize(ctx)
+		}
+		var schema *store.SchemaError
+		switch {
+		case err == nil:
+			a.checked.Store(true)
+			a.Deps.Log.Info("啟動檢查通過")
+			return nil
+		case ctx.Err() != nil:
+			return ctx.Err()
+		case !store.IsUnavailable(err) && !errors.As(err, &schema):
+			return err
+		}
+		if logged != err.Error() { // 同樣的原因只記一次
+			logged = err.Error()
+			a.Deps.Log.Warn("啟動檢查還沒通過，會繼續重試", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(a.retry):
+		}
+	}
+}
+
+// Close 等背景工作做完再關閉資料庫。要在 HTTP 伺服器停止之後呼叫。
+func (a *App) Close(ctx context.Context) error {
+	err := a.Deps.Tasks.Close(ctx)
+	a.Deps.Store.Pool.Close()
+	return err
+}

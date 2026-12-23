@@ -7,8 +7,11 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/audit"
+	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 )
@@ -18,14 +21,21 @@ import (
 // 時間、環境變數和對外連線都從這裡取得，不直接用 time.Now、os.Getenv 或
 // http.DefaultClient，測試與雙站比對才能換成固定的值。
 type Deps struct {
-	Env    config.Env
-	Store  *store.Store
-	Log    *slog.Logger
-	Now    func() time.Time
-	HTTP   *http.Client
-	Keys   keyring.Ring
+	Env   config.Env
+	Store *store.Store
+	Log   *slog.Logger
+	Now   func() time.Time
+	HTTP  *http.Client
+	Keys  keyring.Ring
+	Tasks *tasks.Group
+
+	// Access 包裝需要登入的處理函式。Auth、Ledger 和 Audit 給處理函式內部使用。
 	Access *access.Guard
-	Tasks  *tasks.Group
+	Auth   *auth.Service
+	Ledger *ledger.Service
+	Audit  *audit.Writer
+	// ClientIP 是整個程式共用的來源判斷，不要自己讀 X-Forwarded-For。
+	ClientIP func(*http.Request) string
 }
 
 // NowMS 對應 Date.now()。

@@ -64,6 +64,8 @@ type Guard struct {
 	Auth    Authenticator
 	Ledgers Ledgers
 	Hooks   Hooks
+	// Ready 在啟動檢查通過以前回傳錯誤。nil 代表不需要檢查。
+	Ready func() error
 }
 
 type options struct{ automatic bool }
@@ -79,6 +81,11 @@ func (g *Guard) Require(r *http.Request, opts ...Option) (auth.Identity, error) 
 	o := options{automatic: true}
 	for _, set := range opts {
 		set(&o)
+	}
+	if g.Ready != nil {
+		if err := g.Ready(); err != nil {
+			return auth.Identity{}, err
+		}
 	}
 	id, err := g.Auth.Authenticate(r)
 	if err != nil {

@@ -16,11 +16,15 @@ import (
 
 type Store struct{ Pool *pgxpool.Pool }
 
+// ErrUnavailable 表示資料庫目前連不上，HTTP 層會回 503 DATABASE_UNAVAILABLE。
+var ErrUnavailable = errors.New("資料庫目前無法連線")
+
 func Open(ctx context.Context, rawURL string, maxConns int32) (*Store, error) {
-	return open(ctx, rawURL, maxConns, 5*time.Second)
+	return OpenTimeout(ctx, rawURL, maxConns, 5*time.Second)
 }
 
-func open(ctx context.Context, rawURL string, maxConns int32, connectTimeout time.Duration) (*Store, error) {
+// OpenTimeout 可以指定建立連線的期限。正式程式用 Open，較慢的測試庫才放寬。
+func OpenTimeout(ctx context.Context, rawURL string, maxConns int32, connectTimeout time.Duration) (*Store, error) {
 	dsn, txPooler, err := NormalizeURL(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("DATABASE_URL 格式錯誤") // 不把連線字串印出來，裡面有密碼

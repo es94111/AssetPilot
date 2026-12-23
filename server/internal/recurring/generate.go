@@ -2,10 +2,10 @@ package recurring
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/ids"
 )
 
 type transactor interface {
@@ -60,9 +60,4 @@ func GenerateOne(ctx context.Context, s transactor, id, today string, nowMS int6
 }
 
 // NewID 對應 uid()：去掉連字號的 UUID v4，全小寫。
-func NewID() string {
-	var b [16]byte
-	rand.Read(b[:])
-	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80
-	return hex.EncodeToString(b[:])
-}
+func NewID() string { return ids.New() }

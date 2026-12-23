@@ -1,0 +1,24 @@
+# 由 db/queries/*.sql 產生 internal/dbq。改完查詢後在 server/ 執行 sqlc generate，
+# 產生的程式要一起提交。每個群組用自己的查詢檔，查詢名稱以群組開頭避免重複。
+version: "2"
+sql:
+  - engine: postgresql
+    schema: db/schema.sql
+    queries: db/queries
+    gen:
+      go:
+        package: dbq
+        out: internal/dbq
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        overrides:
+          # Node 把 NUMERIC 讀成 JavaScript 數字，Go 用 float64 才會得到相同結果。
+          # 需要精確小數時在 SQL 轉成 text，再用 money 套件計算。
+          - db_type: pg_catalog.numeric
+            go_type: float64
+          - db_type: pg_catalog.numeric
+            nullable: true
+            go_type:
+              type: float64
+              pointer: true

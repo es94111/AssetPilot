@@ -62,6 +62,52 @@ npm run test:tw-stock-drip-day-trade
 
 Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利合成交易保護對應 `TestStockDeletionProtections`。Go 的 `stocks.DeleteTransactions` 已通過 PostgreSQL 測試。正式 HTTP 仍由 Node 處理，階段 3 接上 Go 路由時，需把 `NegativeHoldingError` 對應到 400 與相同錯誤文字，再重跑雙站比對。其他寫入路徑接手時也須使用相同的股票擁有者鎖。
 
+## 共用基礎
+
+所有 API 都建立在下列套件上。領域套件不自己檢查登入、不直接寫回應，也不直接讀環境變數或系統時間。
+
+| 套件 | 用途 |
+| --- | --- |
+| `core` | `Deps` 放資料庫、時間、環境變數、對外連線、金鑰環、權限入口與背景工作 |
+| `access` | `User`、`LedgerWrite`、`Admin`、`SuperAdmin` 四種入口，對應 Node 的 `requireAuth`、`withLedgerWriteAudit`、`requireAdmin`、`requireSuperAdmin` |
+| `httpapi` | 處理函式回傳 `Response`。要拒絕請求時回傳 `Reject(狀態碼, 文字)` |
+| `store`、`dbq` | 交易、鎖，以及由 `db/queries/*.sql` 產生的查詢 |
+| `routes` | 每個群組用自己的檔案登記路由 |
+| `tasks` | 回應送出後才做的工作，關機時會等它們完成 |
+| `testdb` | 每個測試複製一個獨立資料庫，結構與 Node 的 `initDB()` 相同 |
+
+身分有兩個 ID。`OwnerID` 是資料擁有者，查詢、寫入和上鎖都用它。`ActorID` 是實際登入的人，稽核與通知用它。共用帳本裡兩者不同，用錯會讀到別人的資料，或把稽核記到帳本上。
+
+```go
+func Register(rt *httpapi.Router, d *core.Deps) {
+	h := handlers{d}
+	rt.API("accounts", "POST /api/accounts", d.Access.LedgerWrite(h.create))
+}
+
+func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	body := jsin.Read(r.Body, maxBody) // 照 Node 原本的順序檢查輸入
+	var account Account
+	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
+		if err := store.LockOwner(r.Context(), tx, "accounts", id.OwnerID); err != nil {
+			return err
+		}
+		// 上鎖後才讀資料。不符條件就回傳 Reject，交易會先還原，再送出原本的狀態碼與文字。
+		var err error
+		account, err = createAccount(r.Context(), tx, id.OwnerID, body, h.d.NowMS())
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.JSON(http.StatusCreated, account)
+}
+```
+
+`LedgerWrite` 會先寫完帳本稽核再送出回應。狀態碼小於 400 記為成功，其餘記為失敗。
+
+併發測試用 `testdb.NewSize(t, testdb.Workers)` 建立資料庫，先呼叫 `testdb.Warm` 開滿 20 條連線，再用 `testdb.Together` 同時送出。仍要保留不上鎖就會出錯的對照組。
+
+`db/schema.sql` 與 `db/seed.sql` 由 Node 的 `initDB()` 在空的 PostgreSQL 17 建立後匯出，不要手改。新增查詢時寫在 `db/queries/<群組>.sql`，查詢名稱以群組開頭，再執行 `sqlc generate`（v1.31.1）。`NUMERIC` 欄位讀成 `float64`，和 Node 相同。需要精確小數時在 SQL 轉成 `text`，再用 `money` 計算。
 ## 標準答案的版本管理
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。

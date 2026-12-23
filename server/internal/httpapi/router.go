@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 // 只有「已登記，而且所屬群組已開啟」的操作才走 Go；其餘一律轉給 Next。
 // 要退回時，把群組從 GO_ROUTES 拿掉再重啟即可，不必改程式。
 type Router struct {
+	Log     *slog.Logger // 沒設定時使用 slog.Default()
 	enabled map[string]bool
 	mux     *http.ServeMux
 	legacy  http.Handler
@@ -35,6 +37,17 @@ func (rt *Router) Handle(group, pattern string, h http.HandlerFunc) {
 		rt.mux.HandleFunc(pattern, h)
 		rt.owned = append(rt.owned, pattern)
 	}
+}
+
+// API 登記一個回傳 Response 的處理函式。領域套件都用這個，例如
+//
+//	rt.API("accounts", "POST /api/accounts", d.Access.LedgerWrite(create))
+func (rt *Router) API(group, pattern string, h Handler) {
+	log := rt.Log
+	if log == nil {
+		log = slog.Default()
+	}
+	rt.Handle(group, pattern, Serve(log, h))
 }
 
 // Owned 供測試核對「哪些操作已經由 Go 處理」。

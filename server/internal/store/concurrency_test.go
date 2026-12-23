@@ -52,7 +52,7 @@ func open(t *testing.T) *store.Store {
 	q := u.Query()
 	q.Set("search_path", schema)
 	u.RawQuery = q.Encode()
-	s, err := store.OpenWithTimeout(t.Context(), u.String(), workers, 30*time.Second)
+	s, err := store.OpenTimeout(t.Context(), u.String(), workers, 30*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

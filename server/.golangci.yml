@@ -1,0 +1,28 @@
+# CI 和本機都用 golangci-lint v2.16.0。
+version: "2"
+linters:
+  enable:
+    - bodyclose     # 對外請求的回應要關閉
+    - errorlint     # 用 errors.Is／As，包過的錯誤才判斷得到
+    - forbidigo
+    - musttag       # JSON 欄位漏寫標籤時，值會默默變成 0
+    - rowserrcheck
+    - sqlclosecheck
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          msg: 改用 core.Deps.Env，測試與雙站比對才能換成固定值
+        - pattern: ^time\.Now$
+          msg: 改用 core.Deps.Now，測試與雙站比對才能換成固定時間
+        - pattern: ^http\.(DefaultClient|Get|Head|Post|PostForm)$
+          msg: 改用 core.Deps.HTTP，測試才不會連到外網
+  exclusions:
+    rules:
+      - linters: [forbidigo]
+        path: (_test\.go|^cmd/|^internal/(config|testdb|parity)/)
+      - linters: [forbidigo] # 計時器與連線設定本來就使用真實時間和環境變數
+        path: ^internal/(httpapi/ratelimit|store/connstr)\.go$
+      - linters: [bodyclose] # 比對工具的回應本文已在別處讀完並關閉，這裡只是傳遞 http.Response
+        path: ^cmd/parity/

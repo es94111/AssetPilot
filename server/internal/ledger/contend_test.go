@@ -8,10 +8,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -21,42 +23,77 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// unlockedTx 拿掉 FOR UPDATE，只給不上鎖的對照組使用。
-type unlockedTx struct{ pgx.Tx }
+// racingTx 在第一次寫入前呼叫 pause。對照組另外拿掉 FOR UPDATE。
+type racingTx struct {
+	pgx.Tx
+	locked bool
+	pause  func()
+}
 
-func (tx unlockedTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
-	return tx.Tx.QueryRow(ctx, strings.ReplaceAll(sql, "FOR UPDATE", ""), args...)
+func (tx *racingTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if !tx.locked {
+		sql = strings.ReplaceAll(sql, "FOR UPDATE", "")
+	}
+	return tx.Tx.QueryRow(ctx, sql, args...)
+}
+
+func (tx *racingTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if tx.pause != nil && !strings.Contains(sql, "pg_advisory_xact_lock") {
+		tx.pause()
+		tx.pause = nil
+	}
+	return tx.Tx.Exec(ctx, sql, args...)
+}
+
+// patience 是等其他交易的上限。上鎖時其他交易進不來，一定會等滿。
+const patience = 500 * time.Millisecond
+
+func waitFor(c <-chan struct{}) {
+	select {
+	case <-c:
+	case <-time.After(patience):
+	}
+}
+
+// meeting 回傳一個會合點，n 個都到了才一起繼續。
+func meeting(n int) func() {
+	var arrived atomic.Int32
+	all := make(chan struct{})
+	return func() {
+		if arrived.Add(1) == int32(n) {
+			close(all)
+		}
+		waitFor(all)
+	}
 }
 
 // race 同時執行 20 個成員異動，回傳各狀態碼的次數。
+// 每個交易檢查完、寫入前都先會合，對照組才會每次都重現錯誤，不受電腦忙碌影響。
 func race(t *testing.T, s *store.Store, locked bool, change func(tx pgx.Tx, i int) error) map[int]int {
 	t.Helper()
+	meet := meeting(testdb.Workers)
 	statuses := make([]int, testdb.Workers)
-	testdb.Together(testdb.Workers, func(i int) {
-		err := s.InTx(t.Context(), func(tx pgx.Tx) error {
-			if !locked {
-				tx = unlockedTx{tx}
-			}
-			return change(tx, i)
-		})
-		var rejected *httpapi.RejectError
-		switch {
-		case err == nil:
-			statuses[i] = 200
-		case errors.As(err, &rejected):
-			statuses[i] = rejected.Response.Status
-		default:
-			statuses[i] = 500
-			if locked {
-				t.Error(err)
-			}
-		}
-	})
+	testdb.Together(testdb.Workers, func(i int) { statuses[i] = attempt(t, s, locked, meet, func(tx pgx.Tx) error { return change(tx, i) }) })
 	out := map[int]int{}
 	for _, status := range statuses {
 		out[status]++
 	}
 	return out
+}
+
+func attempt(t *testing.T, s *store.Store, locked bool, pause func(), change func(tx pgx.Tx) error) int {
+	t.Helper()
+	err := s.InTx(t.Context(), func(tx pgx.Tx) error { return change(&racingTx{tx, locked, pause}) })
+	var rejected *httpapi.RejectError
+	switch {
+	case err == nil:
+		return 200
+	case errors.As(err, &rejected):
+		return rejected.Response.Status
+	case locked:
+		t.Error(err)
+	}
+	return 500
 }
 
 // crowd 建立乙擁有的 A、B 兩本帳本，甲和 m0 到 m19 都是 A 的編輯者。
@@ -202,16 +239,24 @@ func TestRemoveOnce(t *testing.T) {
 func TestRoleChangeWhileTransferring(t *testing.T) {
 	testdb.LockCases(t, []string{"financial_ledgers", "ledger_members"}, func(t *testing.T, s *store.Store, locked bool) {
 		svc := crowd(t, s)
-		got := race(t, s, locked, func(tx pgx.Tx, i int) error {
+		// 對照組的順序：變更角色先檢查完，轉移整個做完，才輪到變更角色寫入。
+		checked, handedOver := meeting(testdb.Workers), make(chan struct{})
+		var transferred int
+		testdb.Together(testdb.Workers, func(i int) {
 			if i == 0 {
-				return svc.handOver(t.Context(), tx, user("yi", "UTC"), "A", "jia")
+				transferred = attempt(t, s, locked, checked, func(tx pgx.Tx) error {
+					return svc.handOver(t.Context(), tx, user("yi", "UTC"), "A", "jia")
+				})
+				close(handedOver)
+				return
 			}
-			time.Sleep(time.Duration(i) * 4 * time.Millisecond) // 分散在轉移的每個步驟之間
-			return svc.setRole(t.Context(), tx, user("yi", "UTC"), "A", "jia", auth.RoleViewer)
+			attempt(t, s, locked, func() { checked(); waitFor(handedOver) }, func(tx pgx.Tx) error {
+				return svc.setRole(t.Context(), tx, user("yi", "UTC"), "A", "jia", auth.RoleViewer)
+			})
 		})
-		t.Log(got, consistent(t, s))
-		if locked && !consistent(t, s) {
-			t.Errorf("結果 %v，成員 %s", got, roles(t, s, "A"))
+		t.Log(transferred, consistent(t, s))
+		if locked && (transferred != 200 || !consistent(t, s)) {
+			t.Errorf("轉移結果 %d，成員 %s", transferred, roles(t, s, "A"))
 		}
 		if !locked && consistent(t, s) {
 			t.Error("對照組沒有重現擁有者被降級")

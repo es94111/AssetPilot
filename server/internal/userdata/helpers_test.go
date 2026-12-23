@@ -133,7 +133,7 @@ var fixed = map[string]string{
 	"web_push_send_log.category": "dividend",
 }
 
-// personal 是會記錄使用者的資料表以外、和任何人都無關的資料表。
+// impersonal 是沒有個人資料的資料表。
 // 新增資料表時要決定它有沒有個人資料：沒有就加進來，有就要能被刪除帳號清掉。
 var impersonal = []string{
 	"keyring_control", "keyring_keys", "keyring_rotation_instances", "keyring_rotation_readiness", "keyring_rotation_schedules",

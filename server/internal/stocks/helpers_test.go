@@ -1,54 +1,17 @@
 package stocks
 
 import (
-	"log/slog"
-	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
-	"time"
 
-	"github.com/es94111/AssetPilot/server/internal/access"
-	"github.com/es94111/AssetPilot/server/internal/auth"
-	"github.com/es94111/AssetPilot/server/internal/core"
-	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// people 是登入檢查的替身：Cookie 的值就是資料擁有者，沒有 Cookie 是未登入。
-type people struct{ access.Ledgers }
-
-func (people) Authenticate(r *http.Request) (auth.Identity, error) {
-	id := httpapi.CookieValue(r.Header, "authToken")
-	if id == "" {
-		return auth.Identity{}, httpapi.Reject(http.StatusUnauthorized, "請先登入")
-	}
-	return auth.Identity{OwnerID: id, ActorID: id}, nil
-}
-func (people) CheckAdmin(*http.Request, auth.Identity, bool) error { return nil }
-func (people) IsDataPath(string) bool                              { return false }
-
-func site(s *store.Store, now func() time.Time) http.Handler {
-	d := &core.Deps{Store: s, Log: slog.New(slog.DiscardHandler), Now: now, Access: &access.Guard{Auth: people{}, Ledgers: people{}}}
-	rt := httpapi.NewRouter("stocks", http.NotFoundHandler())
-	rt.Log = d.Log
-	RegisterTrades(rt, d)
-	return rt
-}
-
-func request(t testing.TB, user, method, target, body string) *http.Request {
-	r := httptest.NewRequestWithContext(t.Context(), method, target, strings.NewReader(body))
-	if user != "" {
-		r.Header.Set("Cookie", "authToken="+user)
-	}
-	return r
-}
-
-func send(t testing.TB, h http.Handler, method, target, body string) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, request(t, "u", method, target, body))
-	return w
+func send(t testing.TB, h *testapi.API, method, target, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	return h.Do("u", method, target, body)
 }
 
 func addStock(t testing.TB, s *store.Store, owner, id, market, kind string) {

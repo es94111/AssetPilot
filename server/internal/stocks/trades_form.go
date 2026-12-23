@@ -89,7 +89,7 @@ func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID, stockType, 
 }
 
 // securitiesAccount 確認帳戶屬於擁有者，並回答能不能用於當沖。
-// 查詢會用共享鎖留住這一列，帳戶不會在寫入前被刪除或改掉類型。
+// 刪除帳戶和改掉證券類型都會先拿 stocks 鎖，所以要在上鎖之後才呼叫。
 func securitiesAccount(ctx context.Context, tx pgx.Tx, ownerID, accountID string) (bool, error) {
 	a, err := dbq.New(tx).StockTradesAccount(ctx, dbq.StockTradesAccountParams{ID: accountID, UserID: ownerID})
 	if errors.Is(err, pgx.ErrNoRows) {

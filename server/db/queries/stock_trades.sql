@@ -7,7 +7,7 @@ FROM stock_settings WHERE user_id = $1;
 SELECT stock_type, market FROM stocks WHERE id = $1 AND user_id = $2;
 
 -- name: StockTradesAccount :one
-SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2 FOR SHARE;
+SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2;
 
 -- name: StockTradesSharesAt :one
 SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::numeric AS shares

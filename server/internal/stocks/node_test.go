@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -45,7 +46,7 @@ func runNode(t *testing.T, s *store.Store, calls []nodeCall, requests []nodeRequ
 	for i, c := range calls {
 		args[i] = c.args
 	}
-	in, err := json.Marshal(map[string]any{"user": "u", "calls": args, "requests": requests})
+	in, err := json.Marshal(map[string]any{"user": "u", "now": testapi.Start.UnixMilli(), "calls": args, "requests": requests})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +55,7 @@ func runNode(t *testing.T, s *store.Store, calls []nodeCall, requests []nodeRequ
 	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/stock-trades.mjs")
 	cmd.Dir = "../../.." // Node 從目前目錄尋找 lib/pgSyncWorker.cjs，找不到時會一直等待
 	cmd.Env = []string{
-		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=" + time.Local.String(), "DATABASE_URL=" + s.Pool.Config().ConnString(),
+		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=UTC", "DATABASE_URL=" + s.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=synthetic-only",
 	}
 	var stderr bytes.Buffer
@@ -169,7 +170,7 @@ func plain(t *testing.T, v any) any {
 	return out
 }
 
-func randomCalls(r *rand.Rand, trades int, now func() time.Time) (calls []nodeCall) {
+func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 	add := func(run func(context.Context, pgx.Tx) (any, error), args ...any) {
 		calls = append(calls, nodeCall{args, run})
 	}
@@ -195,7 +196,7 @@ func randomCalls(r *rand.Rand, trades int, now func() time.Time) (calls []nodeCa
 				return HasUnmatchedLegacyDividends(ctx, tx, "u", stock)
 			}, "hasUnmatchedLegacyStockDividendTransactions", stock)
 			o := RealizedOptions{pick(r, "", "2026-01-01"), pick(r, "", "2026-01-06"), pick(r, "", stock)}
-			add(func(ctx context.Context, tx pgx.Tx) (any, error) { return LoadRealized(ctx, tx, now(), "u", o) },
+			add(func(ctx context.Context, tx pgx.Tx) (any, error) { return LoadRealized(ctx, tx, testapi.Start, "u", o) },
 				"getStockRealizedPl", map[string]string{"dateFrom": o.DateFrom, "dateTo": o.DateTo, "stockId": o.StockID})
 		}
 		add(func(ctx context.Context, tx pgx.Tx) (any, error) { return SharesAtDate(ctx, tx, "u", stock, date) }, "getSharesAtDate", stock, date)
@@ -306,9 +307,7 @@ func TestTradesMatchNode(t *testing.T) {
 	trades := seedRandom(t, goDB, rand.New(rand.NewPCG(seed, 1)))
 	seedRandom(t, nodeDB, rand.New(rand.NewPCG(seed, 1)))
 	r := rand.New(rand.NewPCG(seed, 2))
-	clock := time.Now()
-	now := func() time.Time { clock = clock.Add(time.Millisecond); return clock }
-	calls, requests := randomCalls(r, trades, now), randomRequests(r, trades)
+	calls, requests := randomCalls(r, trades), randomRequests(r, trades)
 	answers, responses := runNode(t, nodeDB, calls, requests)
 	if len(answers) != len(calls) || len(responses) != len(requests) {
 		t.Fatalf("Node 只回覆 %d／%d 筆", len(answers), len(responses))
@@ -338,7 +337,7 @@ func TestTradesMatchNode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := site(goDB, now)
+	h := testapi.New(t, goDB, RegisterTrades)
 	var goIDs, nodeIDs []string // 成對的「識別碼、代號」，把兩邊新增的交易換成同一個代號
 	created := make([]string, len(requests))
 	fill := func(text string) string {

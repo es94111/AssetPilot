@@ -3,7 +3,6 @@ package stocks
 import (
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -12,12 +11,13 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
 const day = "2026-01-05"
 
-func ledgerWith(t *testing.T, s *store.Store) http.Handler {
+func ledgerWith(t *testing.T, s *store.Store) *testapi.API {
 	t.Helper()
 	testdb.User(t, s, "u")
 	testdb.User(t, s, "other")
@@ -28,7 +28,7 @@ func ledgerWith(t *testing.T, s *store.Store) http.Handler {
 	addAccount(t, s, "u", "sec", "securities", "證券帳戶")
 	addAccount(t, s, "u", "bank", "bank", "銀行")
 	addAccount(t, s, "other", "theirs", "securities", "證券帳戶")
-	return site(s, time.Now)
+	return testapi.New(t, s, RegisterTrades)
 }
 
 func body(stock, kind, date string, shares any, extra string) string {
@@ -117,7 +117,6 @@ func TestHoldingsStayPositive(t *testing.T) {
 	expect(t, send(t, h, "POST", trades, body("tw", "sell", day, 50, "")), 400, "此交易會造成 2026-01-06 持有量為負 (預期 -10 股)")
 	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-02", 10, "")), 400, "此修改會造成 2026-01-06 持有量為負 (預期 -50 股)")
 	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "sell", "2026-01-02", 10, "")), 400, "此修改會造成 2026-01-02 持有量為負 (預期 -10 股)")
-	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-07", 100, "")), 400, "此修改會造成 2026-01-06 持有量為負 (預期 -60 股)")
 	expect(t, send(t, h, "DELETE", trades+"/buy", ""), 400, "刪除會造成 2026-01-06 持有量為負")
 	expect(t, send(t, h, "POST", trades+"/batch-delete", `{"ids":["later","buy"]}`), 400, "刪除會造成 2026-01-06 持有量為負")
 
@@ -137,6 +136,20 @@ func TestHoldingsStayPositive(t *testing.T) {
 	if w := send(t, h, "POST", trades+"/batch-delete", `{"ids":["buy","sell","later","buy","missing",null,7]}`); w.Code != 200 || w.Body.String() != `{"deleted":3}` {
 		t.Errorf("合法的整批刪除得到 %d %s", w.Code, w.Body)
 	}
+}
+
+// 把買進改到更晚的日期時，Node 只檢查新日期之後的持股，中間那幾天變成負數仍會放行。
+// 這是 Node 原有的問題，先維持相同行為。兩邊一起修正時要改這個測試。
+func TestMovingBuyLaterFollowsNode(t *testing.T) {
+	s := testdb.New(t)
+	h := ledgerWith(t, s)
+	addTrades(t, s, "u",
+		row{id: "buy", stock: "tw", date: "2026-01-02", kind: "buy", shares: 100, price: 1},
+		row{id: "sell", stock: "tw", date: "2026-01-06", kind: "sell", shares: 60, price: 1})
+	if w := send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-07", 100, "")); w.Code != 200 {
+		t.Errorf("得到 %d %s", w.Code, w.Body)
+	}
+	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-07", 59, "")), 400, "此修改會造成 2026-01-07 持有量為負 (預期 -1 股)")
 }
 
 // 多個欄位都錯時只回報第一個，順序和 Node 相同。
@@ -171,9 +184,7 @@ func TestTradeInputOrder(t *testing.T) {
 		expect(t, send(t, h, "POST", trades+"/batch-delete", body), 400, "請選擇要刪除的紀錄")
 	}
 	for _, q := range [][2]string{{"GET", trades}, {"POST", trades}, {"PUT", trades + "/mine"}, {"DELETE", trades + "/mine"}, {"POST", trades + "/batch-delete"}, {"GET", "/api/stock-realized"}, {"GET", "/api/stock-realized-pl"}} {
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, request(t, "", q[0], q[1], "{}"))
-		expect(t, w, 401, "請先登入")
+		expect(t, h.Do("", q[0], q[1], "{}"), 401, "未登入")
 	}
 	if n := testdb.One[int](t, s, "SELECT count(*) FROM stock_transactions"); n != 2 {
 		t.Errorf("拒絕的請求不可留下資料，現在有 %d 筆", n)

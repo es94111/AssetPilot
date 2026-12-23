@@ -10,7 +10,7 @@ import (
 )
 
 const stockTradesAccount = `-- name: StockTradesAccount :one
-SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2 FOR SHARE
+SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2
 `
 
 type StockTradesAccountParams struct {

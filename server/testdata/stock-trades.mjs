@@ -1,5 +1,5 @@
 // 由 internal/stocks 的測試呼叫，在拋棄式測試庫用現行 Node 程式執行同一批函式與請求。
-// 標準輸入是 { user, calls: [[函式名稱, ...參數]], requests: [{ method, path, body }] }。
+// 標準輸入是 { user, now, calls: [[函式名稱, ...參數]], requests: [{ method, path, body }] }。
 import { readFileSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { getDB, initDB } from '../../lib/db.ts';
@@ -12,18 +12,22 @@ import * as trade from '../../app/api/stock-transactions/[id]/route.ts';
 import * as batch from '../../app/api/stock-transactions/batch-delete/route.ts';
 
 if (!/_(test|e2e)$/.test(new URL(process.env.DATABASE_URL).pathname)) throw new Error('只能連到測試資料庫');
-const { user, calls, requests } = JSON.parse(readFileSync(0, 'utf8'));
+const { user, now, calls, requests } = JSON.parse(readFileSync(0, 'utf8'));
 await initDB();
 getDB().run('UPDATE system_settings SET stock_auto_update_enabled = 0 WHERE id = 1');
+// 時鐘從 now 開始，每次讀取都往後一毫秒。清單的先後與「今年」才不受執行當下影響。
+const RealDate = Date;
+let clock = now;
+globalThis.Date = class extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [++clock])); }
+  static now() { return ++clock; }
+};
 const attempt = (fn) => { try { return fn(); } catch (e) { return { thrown: e.message }; } };
 const answers = calls.map(([name, ...args]) => attempt(() => stocks[name](user, ...args)));
 
 const routes = { '/api/stock-realized': realized, '/api/stock-realized-pl': realizedPL, '/api/stock-transactions': trades, '/api/stock-transactions/batch-delete': batch };
 const { token } = createLoginSession(user, 0, {});
 const responses = [];
-// WSL 的時鐘偶爾會往回跳。讓每次讀到的時間都比前一次晚，清單的先後才會固定。
-let clock = Date.now();
-Date.now = () => ++clock;
 console.error = () => {};
 for (const { method, path, body } of requests) {
   // {{3}} 換成第 3 個請求新增的識別碼，兩邊各用自己的。

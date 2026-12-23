@@ -86,11 +86,14 @@ func (h handlers) insert(ctx context.Context, tx pgx.Tx, id auth.Identity, body 
 		return none, nil, httpapi.Reject(http.StatusBadRequest, "日期格式無效")
 	}
 	in.Type, _ = body["type"].(string)
-	if !validType(in.Type) {
+	switch {
+	case isTransfer(in.Type): // 只有一半的轉帳會讓總資產憑空增減
+		return none, nil, httpapi.Reject(http.StatusBadRequest, "轉帳請用轉帳功能新增，才會同時記下轉出與轉入")
+	case !tags.Taggable(in.Type):
 		return none, nil, httpapi.Reject(http.StatusBadRequest, "交易類型無效")
 	}
 	plain := func(message string) error { return httpapi.Reject(http.StatusBadRequest, message) }
-	err = checkPlaces(ctx, tx, id.OwnerID, in.Type, in.CategoryID, in.AccountID, false, func(_, message string) error { return plain(message) })
+	err = checkPlaces(ctx, tx, id.OwnerID, in.Type, in.CategoryID, in.AccountID, "", false, func(_, message string) error { return plain(message) })
 	if err != nil {
 		return none, nil, err
 	}
@@ -103,9 +106,6 @@ func (h handlers) insert(ctx context.Context, tx pgx.Tx, id auth.Identity, body 
 
 	tagIDs := tags.DedupeIDs(body["tagIds"])
 	if len(tagIDs) > 0 {
-		if !tags.Taggable(in.Type) {
-			return none, nil, errTagType()
-		}
 		if err := tags.AssertUsable(ctx, tx, id.OwnerID, tagIDs, true); err != nil {
 			return none, nil, err
 		}

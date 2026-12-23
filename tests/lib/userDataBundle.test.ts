@@ -193,10 +193,10 @@ test("還原與讀取都不能碰到別人的資料", { skip: !process.env.DATAB
       accounts: '[{"id":"#a1","name":"x","linked_bank_id":"#ya"},{"id":"#a2","name":"卡","linked_bank_id":"#a3"},{"id":"#a3","name":"銀行"}]',
       credit_card_repayment_summaries: `[{"id":"#r1","date":"2026-01-01","from_account_id":"#ya","from_account_name":"x","from_currency":"TWD","total_amount":1,"created_at":1,"updated_at":1},
         {"id":"#r2","date":"2026-01-01","from_account_id":"gone","from_account_name":"已刪除","from_currency":"TWD","total_amount":1,"created_at":1,"updated_at":1}]`,
-      recurring: '[{"id":"#p1","type":"expense","amount":1,"frequency":"monthly","category_id":"#yc","account_id":"#ya"}]',
+      recurring: '[{"id":"#p1","type":"expense","amount":1,"frequency":"monthly","category_id":"#yc","account_id":"#ya"},{"id":"#p2","type":"expense","amount":1,"frequency":"monthly","category_id":"gone","account_id":"gone-too"}]',
       transactions: `[
         {"id":"#t1","type":"expense","amount":1,"date":"2026-01-01","category_id":"#yc","account_id":"#ya","transfer_to_account_id":"#ya","linked_id":"#yt","source_recurring_id":"#yp","repayment_summary_id":"#r1"},
-        {"id":"#t2","type":"transfer_out","amount":1,"date":"2026-01-01","category_id":"#c1","account_id":"#a1","transfer_to_account_id":"#a2","linked_id":"#t3","source_recurring_id":"#p1","repayment_summary_id":"#r2"},
+        {"id":"#t2","type":"transfer_out","amount":1,"date":"2026-01-01","category_id":"#c1","account_id":"#a1","transfer_to_account_id":"#a2","linked_id":"#t3","source_recurring_id":"#p2","repayment_summary_id":"#r2"},
         {"id":"#t3","type":"transfer_in","amount":1,"date":"2026-01-01","account_id":"#a2","linked_id":"#t2","CATEGORY_ID":"#yc","unknown":[[1]],"note) VALUES ('1'); --":1},
         {"id":"#yt","type":"income","amount":999,"date":"2026-01-01"}]`,
       expense_invoices: '[{"id":"#i1","invoice_number":"AB1","issue_date":"2026-01-01","issued_at":"","period":"","seller_name":"","seller_id":"","invoice_total":5,"allocation_method":"manual","TRANSACTION_ID":"#yt","bound_amount":1}]',
@@ -205,7 +205,7 @@ test("還原與讀取都不能碰到別人的資料", { skip: !process.env.DATAB
       budgets: '[{"id":"#b1","amount":1,"category_id":"#yc"},{"id":"#b2","amount":1,"category_id":null},{"id":"#b3","amount":1,"category_id":"#c1"}]',
       stocks: '[{"id":"#s1","symbol":"1","name":"x","account_id":"#ya"}]',
       stock_dividends: '[{"id":"#d1","stock_id":"#ys","date":"2026-01-01"},{"id":"#d2","stock_id":"#s1","date":"2026-01-01","account_id":"#ya"},{"id":"#d3","date":"2026-01-01"}]',
-      stock_recurring: '[{"id":"#q1","stock_id":"#ys","frequency":"monthly"},{"id":"#q2","stock_id":"#s1","frequency":"monthly","account_id":"#ya"}]',
+      stock_recurring: '[{"id":"#q1","stock_id":"#ys","frequency":"monthly"},{"id":"#q2","stock_id":"#s1","frequency":"monthly","account_id":"gone"},{"id":"#q3","stock_id":"#s1","frequency":"monthly","account_id":"#ya"}]',
       stock_transactions: `[{"id":"#k1","stock_id":"#ys","type":"buy","shares":1,"price":1,"date":"2026-01-01"},
         {"id":"#k2","stock_id":"#s1","type":"buy","shares":1,"price":1,"date":"2026-01-01","account_id":"#ya","linked_dividend_id":"#yd","recurring_plan_id":"#yq"},
         {"id":"#k3","stock_id":"#s1","type":"buy","shares":1,"price":1,"date":"2026-01-01","account_id":"#a1","linked_dividend_id":"#d2","recurring_plan_id":"#q2"}]`,
@@ -218,22 +218,22 @@ test("還原與讀取都不能碰到別人的資料", { skip: !process.env.DATAB
       [`SELECT string_agg(id || '=' || parent_id, ' ' ORDER BY id) v FROM categories ${mineOnly}`, "c1= c2=c3 c3="],
       [`SELECT string_agg(id || '=' || linked_bank_id, ' ' ORDER BY id) v FROM accounts ${mineOnly}`, "a1= a2=a3 a3="],
       [`SELECT string_agg(id || '=' || from_account_id, ' ' ORDER BY id) v FROM credit_card_repayment_summaries ${mineOnly}`, "r2=gone"],
-      [`SELECT string_agg(id || COALESCE(category_id, '-') || COALESCE(account_id, '-'), ' ') v FROM recurring ${mineOnly}`, "p1--"],
+      [`SELECT string_agg(id || COALESCE(category_id, '-') || COALESCE(account_id, '-'), ' ') v FROM recurring ${mineOnly}`, "p2gonegone-too"],
       [`SELECT string_agg(concat_ws(',', id, COALESCE(category_id, '-'), COALESCE(account_id, '-'), transfer_to_account_id, linked_id, source_recurring_id, repayment_summary_id), ' ' ORDER BY id) v FROM transactions ${mineOnly}`,
-        "t1,-,-,,,, t2,c1,a1,a2,t3,p1,r2 t3,-,a2,,t2,,"],
+        "t1,-,-,,,, t2,c1,a1,a2,t3,p2,r2 t3,-,a2,,t2,,"],
       [`SELECT id || COALESCE(transaction_id, '-') v FROM expense_invoices ${mineOnly}`, "i1-"],
       [`SELECT string_agg(transaction_id || tag_id, ' ') v FROM transaction_tag_links ${mineOnly}`, "t1g1"],
       [`SELECT string_agg(id || COALESCE(category_id, '-'), ' ' ORDER BY id) v FROM budgets ${mineOnly}`, "b2- b3c1"],
       [`SELECT string_agg(id || account_id, ' ') v FROM stocks ${mineOnly}`, "s1"],
       [`SELECT string_agg(id || account_id, ' ') v FROM stock_dividends ${mineOnly}`, "d2"],
-      [`SELECT string_agg(id || account_id, ' ') v FROM stock_recurring ${mineOnly}`, "q2"],
+      [`SELECT string_agg(id || account_id, ' ') v FROM stock_recurring ${mineOnly}`, "q2gone"],
       [`SELECT string_agg(concat_ws(',', id, account_id, linked_dividend_id, recurring_plan_id), ' ' ORDER BY id) v FROM stock_transactions ${mineOnly}`, "k2,,, k3,a1,d2,q2"],
       [`SELECT count(*) v FROM transaction_attachments ${mineOnly}`, "0"],
     ]) assert.equal(one(sql), want, sql);
     const skipped = Object.fromEntries(Object.entries(result.perTable).filter(([, v]) => v.skipped).map(([name, v]) => [name, v.skipped]));
     assert.deepEqual(skipped, {
       credit_card_repayment_summaries: 1, transactions: 1, transaction_tag_links: 2, budgets: 1,
-      stock_dividends: 2, stock_recurring: 1, stock_transactions: 1, transaction_attachments: 2,
+      recurring: 1, stock_dividends: 2, stock_recurring: 2, stock_transactions: 1, transaction_attachments: 2,
     });
   });
 

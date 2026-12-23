@@ -97,7 +97,7 @@ func (b *book) transfer() {
 	b.items[in] = &item{"transfer_in", "TWD", date, "", "card", amount, amount * 100, false, false, out}
 }
 
-// batch 批次修改。手續費跟著原交易，轉帳的另一筆只有日期跟著改。
+// batch 批次修改。手續費跟著原交易，轉帳的另一筆只有日期跟著改，轉帳沒有分類。
 func (b *book) batch(ids []string) {
 	patch, changes := map[string]string{}, []func(*item){}
 	if b.r.IntN(2) == 0 {
@@ -113,9 +113,17 @@ func (b *book) batch(ids []string) {
 	if len(patch) == 0 || b.r.IntN(3) == 0 {
 		category := b.pick("lunch", "dinner")
 		patch["categoryId"] = category
-		changes = append(changes, func(v *item) { v.category = category })
+		changes = append(changes, func(v *item) {
+			if !v.transfer() {
+				v.category = category
+			}
+		})
 	}
 	body := fmt.Sprintf(`{"ids":%s,"patch":%s}`, b.json(ids), b.json(patch))
+	if len(patch) == 1 && patch["categoryId"] != "" && !slices.ContainsFunc(ids, func(id string) bool { return !b.items[id].transfer() }) {
+		b.refused("POST", path+"/batch-update", body)
+		return
+	}
 	for _, id := range ids { // 轉帳的兩筆不能在同一個帳戶，幣別也要相同
 		if v, to := b.items[id], patch["accountId"]; to != "" && v.transfer() {
 			if from := b.items[v.linked].account; from == to || to == "usd" || slices.Contains(ids, v.linked) {

@@ -95,6 +95,18 @@ func (l locked) mains(ids []string) (out []string) {
 	return out
 }
 
+// withoutTransfers 把選取的交易分成一般收支與轉帳。
+func (l locked) withoutTransfers(ids []string) (rest, transfers []string) {
+	for _, id := range ids {
+		if isTransfer(l[id].Type) {
+			transfers = append(transfers, id)
+		} else {
+			rest = append(rest, id)
+		}
+	}
+	return rest, transfers
+}
+
 // peers 是轉帳的另一筆。舊版曾經清掉連結，找不到時略過。
 func (l locked) peers(ids []string) (out []string) {
 	for _, id := range ids {
@@ -182,6 +194,7 @@ func (h handlers) batchDelete(r *http.Request, id auth.Identity) (*httpapi.Respo
 }
 
 // batchUpdate 只改分類、帳戶和日期，連同各自的手續費與另一筆轉帳。和 Node 一樣可以指定父分類。
+// 轉帳沒有分類，全選再改分類時略過轉帳，回應的 skippedIds 會列出來。
 // Node 只改選取的那一筆：換帳戶之後手續費還留在原本的帳戶，轉帳兩筆的日期會不同，中間幾天的餘額是錯的。
 func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	ctx, body := r.Context(), jsin.Read(r.Body, bodyLimit)
@@ -211,6 +224,7 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 	change.SetDate = setDate
 
 	var notify func()
+	var skipped []string
 	err = h.inLock(ctx, id.OwnerID, func(tx pgx.Tx) error {
 		if err := checkOwned(ctx, tx, id.OwnerID, truthy(fields["categoryId"]), truthy(fields["accountId"])); err != nil {
 			return err
@@ -233,12 +247,19 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 		if len(found.mains(chosen.ids)) > 0 {
 			return reject(http.StatusUnprocessableEntity, "FxFeeImmutable", "選取的交易包含國外刷卡手續費，它會跟著原交易一起修改，請改選原交易")
 		}
+		skipped = nil
+		if change.SetCategory && !change.SetAccount && !change.SetDate {
+			change.Ids, skipped = found.withoutTransfers(chosen.ids)
+			if len(change.Ids) == 0 {
+				return httpapi.Reject(http.StatusBadRequest, "轉帳沒有分類，請改選收入或支出")
+			}
+		}
 		if change.SetAccount {
 			if err := checkMove(ctx, tx, id.OwnerID, truthy(fields["accountId"]), chosen.ids, found); err != nil {
 				return err
 			}
 		}
-		change.LinkedIds, change.NowMs = found.linked(chosen.ids), httpapi.NextVersion(h.d.NowMS(), found.newest())
+		change.LinkedIds, change.NowMs = found.linked(change.Ids), httpapi.NextVersion(h.d.NowMS(), found.newest())
 		q := dbq.New(tx)
 		if err := q.TransactionsBatchUpdate(ctx, change); err != nil {
 			return err
@@ -255,7 +276,7 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 				return err
 			}
 		}
-		rows, err := eventRows(ctx, tx, id.OwnerID, tags.DedupeIDs(slices.Concat(chosen.ids, peers)))
+		rows, err := eventRows(ctx, tx, id.OwnerID, tags.DedupeIDs(slices.Concat(change.Ids, peers)))
 		if err != nil {
 			return err
 		}
@@ -266,18 +287,31 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 		return nil, err
 	}
 	notify()
+	affected := chosen.raw
+	if len(skipped) > 0 {
+		affected = nil
+		for i, raw := range chosen.raw {
+			if !slices.Contains(skipped, chosen.ids[i]) {
+				affected = append(affected, raw)
+			}
+		}
+	}
 	return httpapi.JSON(http.StatusOK, struct {
-		AffectedIDs   []any `json:"affectedIds"`
-		AffectedCount int   `json:"affectedCount"`
-		Updated       int   `json:"updated"`
-		UpdatedAt     int64 `json:"updatedAt"`
-	}{chosen.raw, len(chosen.raw), len(chosen.raw), change.NowMs})
+		AffectedIDs   []any    `json:"affectedIds"`
+		AffectedCount int      `json:"affectedCount"`
+		Updated       int      `json:"updated"`
+		UpdatedAt     int64    `json:"updatedAt"`
+		SkippedIDs    []string `json:"skippedIds,omitempty"`
+	}{affected, len(affected), len(affected), change.NowMs, skipped})
 }
 
 // checkMove 檢查選取的交易能不能換到這個帳戶，規則和單筆修改、新增轉帳相同。
 func checkMove(ctx context.Context, tx pgx.Tx, ownerID, accountID string, chosen []string, found locked) error {
+	if accountID == "" && slices.ContainsFunc(chosen, func(id string) bool { return isTransfer(found[id].Type) && found[id].AccountID != "" }) {
+		return invalid("accountId", msgTransferAccount)
+	}
 	for _, id := range chosen {
-		if t := found[id]; t.Type == "expense" {
+		if t := found[id]; t.Type == "expense" && t.AccountID != accountID {
 			if disabled, err := DisabledCreditCard(ctx, tx, ownerID, accountID); err != nil {
 				return err
 			} else if disabled {

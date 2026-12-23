@@ -6,7 +6,6 @@ import (
 	"errors"
 	"math"
 
-	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/accounts"
@@ -214,20 +213,8 @@ func price(ctx context.Context, tx pgx.Tx, in *transactions.IncomeExpenseInput, 
 	if err != nil {
 		return err
 	}
-	amount, err := new(apd.Decimal).SetFloat64(money.Round2(converted.OriginalAmount))
-	if err != nil {
-		return err
-	}
-	fx, err := money.ParseDecimal(converted.FxRate)
-	if err != nil {
-		return err
-	}
-	total, err := money.ToTWD(amount, fx, new(apd.Decimal))
-	if err != nil {
-		return err
-	}
 	in.Currency, in.OriginalAmount, in.FXRate = converted.Currency, converted.OriginalAmount, converted.FxRate
-	in.TWD, err = total.Float64()
+	in.TWD, err = money.TWD(money.Round2(converted.OriginalAmount), converted.FxRate)
 	return err
 }
 

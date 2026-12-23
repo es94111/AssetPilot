@@ -125,8 +125,8 @@ func TestBatchUpdateMovesFee(t *testing.T) {
 	if fmt.Sprint(got.AffectedIDs) != "[a out]" {
 		t.Errorf("回應只列出使用者選取的交易：%v", got.AffectedIDs)
 	}
-	for _, id := range []string{"a", "fee", "out"} {
-		e.wantRow(id, map[string]any{"date": "2026-02-03", "category_id": "dinner", "account_id": "card", "updated_at": got.UpdatedAt})
+	for id, category := range map[string]string{"a": "dinner", "fee": "dinner", "out": ""} { // 轉帳沒有分類
+		e.wantRow(id, map[string]any{"date": "2026-02-03", "category_id": category, "account_id": "card", "updated_at": got.UpdatedAt})
 	}
 	e.wantRow("fee", map[string]any{"amount": 3, "linked_id": "a"})
 	e.wantRow("in", map[string]any{"date": "2026-02-03", "category_id": "", "account_id": "cash", "transfer_to_account_id": "card", "updated_at": got.UpdatedAt})

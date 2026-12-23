@@ -3,6 +3,7 @@ package money
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"math/big"
 	"strconv"
@@ -105,6 +106,42 @@ func Fixed2(x float64) string {
 // float64(...) 不能省略：Go 在 arm64 會把相鄰的乘法與減法合併成一次運算，
 // 中間結果少捨入一次，算出來會和 Node、也和 amd64 不同。
 func Round2(x float64) float64 { return JSRound(float64(x*100)) / 100 }
+
+// TWD 把原幣金額換成台幣，四捨五入到整數，和 ToTWD 相同。
+func TWD(original float64, rate string) (float64, error) {
+	amount, err := new(apd.Decimal).SetFloat64(original)
+	if err != nil {
+		return 0, err
+	}
+	parsed, err := ParseDecimal(rate)
+	if err != nil {
+		return 0, err
+	}
+	total, err := ToTWD(amount, parsed, new(apd.Decimal))
+	if err != nil {
+		return 0, err
+	}
+	return total.Float64()
+}
+
+// FromTWD 用這筆交易自己的匯率，把台幣金額換回原幣，四捨五入到小數第 2 位。
+func FromTWD(twd float64, rate string) (float64, error) {
+	divisor, err := ParseDecimal(rate)
+	if err != nil {
+		return 0, err
+	}
+	amount, err := new(apd.Decimal).SetFloat64(twd)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := Default.Quo(amount, amount, divisor); err != nil {
+		return 0, fmt.Errorf("匯率 %s 無法換算: %w", rate, err)
+	}
+	if amount, err = RoundPlaces(amount, 2); err != nil {
+		return 0, err
+	}
+	return amount.Float64()
+}
 
 // ToTWD 對應 computeTwdAmount：原幣 × 匯率 ＋ 手續費，四捨五入到整數。
 func ToTWD(amount, rate, fee *apd.Decimal) (*apd.Decimal, error) {

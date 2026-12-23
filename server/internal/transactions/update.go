@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/accounts"
@@ -35,7 +34,7 @@ func Update(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput) (Updat
 	if err := editable(old, in); err != nil {
 		return Updated{}, err
 	}
-	next, err := parseChange(ctx, tx, in)
+	next, err := parseChange(ctx, tx, in, old)
 	if err != nil {
 		return Updated{}, err
 	}
@@ -111,8 +110,12 @@ func editable(old *dbq.Transaction, in UpdateInput) error {
 			return err
 		}
 	}
-	if kind := in.Body["type"]; isTransfer(old.Type) && kind != nil && kind != old.Type {
+	kind, _ := in.Body["type"].(string)
+	switch {
+	case isTransfer(old.Type) && in.Body["type"] != nil && kind != old.Type:
 		return reject(http.StatusUnprocessableEntity, "TransferImmutable", "轉帳交易僅能整對刪除，無法逐筆變更類型（請改用刪除後重建）")
+	case !in.IncomeExpenseOnly && !isTransfer(old.Type) && isTransfer(kind): // 只有一半的轉帳會讓總資產憑空增減
+		return reject(http.StatusUnprocessableEntity, "TransferImmutable", "收入與支出不能直接改成轉帳，請刪除後改用轉帳功能新增")
 	}
 	return nil
 }
@@ -125,7 +128,7 @@ type change struct {
 	twd, fee                                float64
 }
 
-func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput) (change, error) {
+func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput, old *dbq.Transaction) (change, error) {
 	body := in.Body
 	for _, field := range []string{"categoryId", "accountId", "note"} {
 		if v := body[field]; v != nil {
@@ -148,7 +151,17 @@ func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput) (change, error)
 	if !validType(c.kind) {
 		return change{}, invalid("type", "交易類型無效")
 	}
-	if err := checkPlaces(ctx, tx, in.OwnerID, c.kind, c.categoryID, c.accountID, in.IncomeExpenseOnly, invalid); err != nil {
+	if isTransfer(c.kind) {
+		c.categoryID = "" // 轉帳沒有分類。舊版的批次修改會寫入，匯出再匯入時會對不上
+		if c.accountID == "" && deText(old.AccountID) != "" {
+			return change{}, invalid("accountId", msgTransferAccount)
+		}
+	}
+	current := "" // 信用卡停用之後，原本就在那張卡的消費仍然可以改
+	if old.Type == "expense" {
+		current = deText(old.AccountID)
+	}
+	if err := checkPlaces(ctx, tx, in.OwnerID, c.kind, c.categoryID, c.accountID, current, in.IncomeExpenseOnly, invalid); err != nil {
 		return change{}, err
 	}
 	var err error
@@ -156,8 +169,11 @@ func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput) (change, error)
 	return c, err
 }
 
+const msgTransferAccount = "轉帳的兩筆都要有帳戶，請選擇帳戶"
+
 // checkPlaces 檢查分類與帳戶。新增和修改的檢查相同，只有錯誤的格式不同，由 bad 決定。
-func checkPlaces(ctx context.Context, tx pgx.Tx, ownerID, kind, categoryID, accountID string, sameType bool, bad func(field, message string) error) error {
+// current 是這筆支出目前的帳戶，留在原地時不檢查信用卡是否停用。
+func checkPlaces(ctx context.Context, tx pgx.Tx, ownerID, kind, categoryID, accountID, current string, sameType bool, bad func(field, message string) error) error {
 	q := dbq.New(tx)
 	if categoryID != "" {
 		category, err := q.TransactionsCategory(ctx, dbq.TransactionsCategoryParams{ID: categoryID, UserID: ownerID})
@@ -179,7 +195,7 @@ func checkPlaces(ctx context.Context, tx pgx.Tx, ownerID, kind, categoryID, acco
 			return bad("accountId", "帳戶不存在或無權限")
 		case err != nil:
 			return err
-		case kind == "expense" && account.IsCard && account.Disabled:
+		case kind == "expense" && account.IsCard && account.Disabled && accountID != current:
 			return reject(http.StatusConflict, "CreditCardDisabled", ErrCardDisabled.Error())
 		}
 	}
@@ -209,19 +225,7 @@ func price(ctx context.Context, tx pgx.Tx, ownerID, accountID string, body jsin.
 	if err != nil {
 		return c, 0, 0, err
 	}
-	amount, err := new(apd.Decimal).SetFloat64(money.Round2(c.OriginalAmount))
-	if err != nil {
-		return c, 0, 0, err
-	}
-	parsed, err := money.ParseDecimal(c.FxRate)
-	if err != nil {
-		return c, 0, 0, err
-	}
-	total, err := money.ToTWD(amount, parsed, new(apd.Decimal))
-	if err != nil {
-		return c, 0, 0, err
-	}
-	twd, err = total.Float64()
+	twd, err = money.TWD(money.Round2(c.OriginalAmount), c.FxRate)
 	return c, twd, fee, err
 }
 
@@ -272,8 +276,12 @@ func syncPeer(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, old 
 			return nil, err
 		}
 	}
+	paid, twd, err := peerMoney(ctx, tx, old, peer, c)
+	if err != nil {
+		return nil, err
+	}
 	if err := q.TransactionsSyncPeer(ctx, dbq.TransactionsSyncPeerParams{
-		TwdAmount: c.twd, Currency: c.money.Currency, OriginalAmount: c.money.OriginalAmount, FxRate: c.money.FxRate,
+		TwdAmount: twd, Currency: paid.Currency, OriginalAmount: paid.OriginalAmount, FxRate: paid.FxRate,
 		Date: c.date, AccountID: c.accountID, NowMs: httpapi.NextVersion(nowMS, deInt(peer.UpdatedAt)), ID: peer.ID, UserID: in.OwnerID,
 	}); err != nil {
 		return nil, err
@@ -284,6 +292,31 @@ func syncPeer(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, old 
 	}
 	notify, err := emitAll(ctx, tx, d, in.OwnerID, webhooks.TransactionUpdated, rows)
 	return []func(){notify}, err
+}
+
+// peerMoney 是轉帳另一筆跟著改的金額，幣別相同時兩筆一樣。
+// 還款可以從台幣帳戶還美元卡，另一筆要保留自己的幣別與匯率，台幣金額真的改變時才換算。
+func peerMoney(ctx context.Context, tx pgx.Tx, old *dbq.Transaction, peer dbq.Transaction, c change) (rates.Conversion, float64, error) {
+	own := money.NormalizeCurrency(deText(peer.Currency))
+	if own == c.money.Currency || own == money.NormalizeCurrency(deText(old.Currency)) {
+		return c.money, c.twd, nil
+	}
+	kept := rates.Conversion{Currency: own, FxRate: cmp.Or(deText(peer.FxRate), "1")}
+	if math.Abs(c.twd-old.Amount) < 0.005 {
+		if kept.OriginalAmount = peer.Amount; peer.OriginalAmount != nil {
+			kept.OriginalAmount = *peer.OriginalAmount
+		}
+		return kept, peer.Amount, nil
+	}
+	original, err := money.FromTWD(c.twd, kept.FxRate)
+	if err != nil {
+		return kept, 0, err
+	}
+	kept, err = rates.Convert(ctx, tx, old.UserID, original, own, kept.FxRate) // 和建立還款時相同，台幣留兩位小數
+	if bad, ok := errors.AsType[rates.InputError](err); ok {
+		err = invalid("amount", bad.Error())
+	}
+	return kept, kept.TWD, err
 }
 
 // checkTransferAccounts 檢查轉帳的兩個帳戶，規則和新增轉帳相同。沒有指定或已經刪除的不檢查。

@@ -86,9 +86,9 @@ SELECT t.id, t.type, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.ac
  ORDER BY t.id FOR UPDATE;
 
 -- name: TransactionsBatchUpdate :exec
--- linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。
+-- linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。轉帳沒有分類。
 UPDATE transactions
-   SET category_id = CASE WHEN @set_category::boolean THEN sqlc.narg(category_id)::text ELSE category_id END,
+   SET category_id = CASE WHEN @set_category::boolean AND type NOT IN ('transfer_in', 'transfer_out') THEN sqlc.narg(category_id)::text ELSE category_id END,
        account_id = CASE WHEN @set_account::boolean THEN sqlc.narg(account_id)::text ELSE account_id END,
        date = CASE WHEN @set_date::boolean THEN @date::text ELSE date END,
        updated_at = @now_ms::bigint

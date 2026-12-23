@@ -68,7 +68,7 @@ func (q *Queries) TransactionsBatchPeers(ctx context.Context, arg TransactionsBa
 
 const transactionsBatchUpdate = `-- name: TransactionsBatchUpdate :exec
 UPDATE transactions
-   SET category_id = CASE WHEN $1::boolean THEN $2::text ELSE category_id END,
+   SET category_id = CASE WHEN $1::boolean AND type NOT IN ('transfer_in', 'transfer_out') THEN $2::text ELSE category_id END,
        account_id = CASE WHEN $3::boolean THEN $4::text ELSE account_id END,
        date = CASE WHEN $5::boolean THEN $6::text ELSE date END,
        updated_at = $7::bigint
@@ -88,7 +88,7 @@ type TransactionsBatchUpdateParams struct {
 	LinkedIds   []string
 }
 
-// linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。
+// linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。轉帳沒有分類。
 func (q *Queries) TransactionsBatchUpdate(ctx context.Context, arg TransactionsBatchUpdateParams) error {
 	_, err := q.db.Exec(ctx, transactionsBatchUpdate,
 		arg.SetCategory,

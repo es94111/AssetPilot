@@ -8,7 +8,6 @@ import (
 	"math"
 	"slices"
 
-	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -214,21 +213,8 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 func originalAmount(twd float64, currency, rate string) (float64, error) {
 	original := twd
 	if currency != "TWD" {
-		divisor, err := money.ParseDecimal(rate)
-		if err != nil {
-			return 0, err
-		}
-		amount, err := new(apd.Decimal).SetFloat64(twd)
-		if err != nil {
-			return 0, err
-		}
-		if _, err := money.Default.Quo(amount, amount, divisor); err != nil {
-			return 0, fmt.Errorf("匯率 %s 無法換算: %w", rate, err)
-		}
-		if amount, err = money.RoundPlaces(amount, 2); err != nil {
-			return 0, err
-		}
-		if original, err = amount.Float64(); err != nil {
+		var err error
+		if original, err = money.FromTWD(twd, rate); err != nil {
 			return 0, err
 		}
 	}

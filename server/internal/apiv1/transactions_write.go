@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -126,20 +125,8 @@ func (h handlers) price(ctx context.Context, tx pgx.Tx, in *transactions.IncomeE
 	if err != nil {
 		return err
 	}
-	amount, err := new(apd.Decimal).SetFloat64(money.Round2(c.OriginalAmount))
-	if err != nil {
-		return err
-	}
-	parsed, err := money.ParseDecimal(c.FxRate)
-	if err != nil {
-		return err
-	}
-	total, err := money.ToTWD(amount, parsed, new(apd.Decimal))
-	if err != nil {
-		return err
-	}
 	in.Currency, in.FXRate = c.Currency, c.FxRate
-	in.TWD, err = total.Float64()
+	in.TWD, err = money.TWD(money.Round2(c.OriginalAmount), c.FxRate)
 	return err
 }
 

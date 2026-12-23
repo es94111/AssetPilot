@@ -20,7 +20,8 @@ export const BUNDLE_REFERENCES: Record<string, Reference[]> = {
   accounts: [["linked_bank_id", "accounts", "empty"]],
   // 付款帳戶可能早就刪除，摘要另外存有當時的名稱。
   credit_card_repayment_summaries: [["from_account_id", "accounts", "keepDeleted"]],
-  recurring: [["category_id", "categories", "null"], ["account_id", "accounts", "null"]],
+  // 分類或帳戶刪除後，固定收支與定期定額到期時會停下，請使用者重新選擇。清空的話會照常入帳。
+  recurring: [["category_id", "categories", "keepDeleted"], ["account_id", "accounts", "keepDeleted"]],
   transactions: [
     ["category_id", "categories", "null"],
     ["account_id", "accounts", "null"],
@@ -34,7 +35,7 @@ export const BUNDLE_REFERENCES: Record<string, Reference[]> = {
   budgets: [["category_id", "categories", "keepDeleted"]],
   stocks: [["account_id", "accounts", "empty"]],
   stock_dividends: [["stock_id", "stocks", "required"], ["account_id", "accounts", "empty"]],
-  stock_recurring: [["stock_id", "stocks", "required"], ["account_id", "accounts", "empty"]],
+  stock_recurring: [["stock_id", "stocks", "required"], ["account_id", "accounts", "keepDeleted"]],
   stock_transactions: [
     ["stock_id", "stocks", "required"],
     ["account_id", "accounts", "empty"],

@@ -941,9 +941,10 @@ export default function TransactionsClient() {
       ? { categoryId: batchCategoryId || null }
       : { date: batchDate };
     try {
-      await apiPost('/api/transactions/batch-update', { ids, patch });
+      const result = await apiPost('/api/transactions/batch-update', { ids, patch });
       setBatchModal(null);
       setSelected(new Set());
+      if (result?.skippedIds?.length) showToast(t('features.tags.batchResult', { changed: result.updated, skipped: result.skippedIds.length }));
       await load(page);
       notifyDataChanged('transactions');
     } catch (e: any) {

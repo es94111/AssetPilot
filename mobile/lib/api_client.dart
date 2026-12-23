@@ -444,7 +444,9 @@ class ApiClient {
   String _errorMessage(http.Response res) {
     try {
       final body = jsonDecode(utf8.decode(res.bodyBytes));
-      if (body is Map && body['error'] != null) return '${body['error']}';
+      // 有些回應的 error 是英文代碼，給人看的說明放在 message。
+      final text = body is Map ? body['message'] ?? body['error'] : null;
+      if (text != null) return '$text';
     } catch (_) {}
     return '請求失敗（HTTP ${res.statusCode}）';
   }

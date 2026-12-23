@@ -238,6 +238,27 @@ func TestCheckOwnsTheSchemaWithoutNode(t *testing.T) {
 	}
 }
 
+// 首次設定憑證只在後面沒有 Node、也還沒有使用者時印出。
+func TestAnnounceSetup(t *testing.T) {
+	s := testdb.New(t)
+	var out bytes.Buffer
+	start(t, "", s, map[string]string{"LEGACY_URL": "http://127.0.0.1:1"}).AnnounceSetup(t.Context(), &out)
+	if out.Len() > 0 {
+		t.Error("過渡期由 Node 印出，Go 再建立一次會讓它失效")
+	}
+	a := start(t, "", s, nil)
+	a.AnnounceSetup(t.Context(), &out)
+	if !strings.Contains(out.String(), "[setup] token: ap-setup-") {
+		t.Errorf("得到 %q", out.String())
+	}
+	testdb.User(t, s, "u1")
+	out.Reset()
+	a.AnnounceSetup(t.Context(), &out)
+	if out.Len() > 0 {
+		t.Errorf("已經有使用者仍印出 %q", out.String())
+	}
+}
+
 func TestCheckStopsOnKeyringProblem(t *testing.T) {
 	a := start(t, "", testdb.New(t), map[string]string{"KEYRING_ENABLE": "true"})
 	if err := a.Check(t.Context()); err == nil || !strings.Contains(err.Error(), "KEYRING_ROOT_KEK") {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -20,6 +21,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
+	"github.com/es94111/AssetPilot/server/internal/login"
 	"github.com/es94111/AssetPilot/server/internal/routes"
 	"github.com/es94111/AssetPilot/server/internal/scheduler"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -77,7 +79,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 		ClientIP: clientIP, Pause: a.pause,
 	}
 	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), o.Legacy)
-	a.Router.Log = o.Log
+	a.Router.Log, a.Router.Final = o.Log, !config.NodeBehind(o.Env)
 	routes.Register(a.Router, a.Deps)
 	scheduler.Attach(a.Deps) // 要在登記路由之後，見 Attach
 	a.jobs, a.stopJobs = scheduler.New(a.Deps, o.Jobs), func() {}
@@ -176,6 +178,21 @@ func (a *App) Check(ctx context.Context) error {
 			return ctx.Err()
 		case <-time.After(a.retry):
 		}
+	}
+}
+
+// AnnounceSetup 在還沒有管理員時建立首次設定的一次性憑證，印到 w。Check 通過後呼叫一次。
+// 後面還有 Node 時不做事，由 Node 建立並印出。
+func (a *App) AnnounceSetup(ctx context.Context, w io.Writer) {
+	if config.NodeBehind(a.Deps.Env) {
+		return
+	}
+	token, err := login.From(a.Deps).EnsureSetupBootstrapToken(ctx)
+	if err == nil && token != nil {
+		err = token.Print(w)
+	}
+	if err != nil {
+		a.Deps.Log.Error("無法建立首次設定憑證", "err", err)
 	}
 }
 

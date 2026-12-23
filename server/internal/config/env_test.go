@@ -28,6 +28,15 @@ func TestEnv(t *testing.T) {
 	}
 }
 
+// With 指定的值最優先，也不影響原本的 Env。
+func TestEnvWith(t *testing.T) {
+	env := fromFile(FromMap(map[string]string{"A": "1", "B": "1"}), filepath.Join(t.TempDir(), ".env"), "A=2\n")
+	over := env.With(map[string]string{"A": "3"}).With(map[string]string{"C": "4"})
+	if over.Get("A") != "3" || over.Get("B") != "1" || over.Get("C") != "4" || env.Get("A") != "1" || env.Get("C") != "" {
+		t.Errorf("得到 %q %q %q，原本是 %q %q", over.Get("A"), over.Get("B"), over.Get("C"), env.Get("A"), env.Get("C"))
+	}
+}
+
 // 備份要保存全部的設定，環境變數和 ENV_PATH 檔案的名稱都要列出來。
 func TestEnvNames(t *testing.T) {
 	t.Setenv("ASSETPILOT_TEST_NAME", "")

@@ -14,7 +14,8 @@ import (
 type Env struct {
 	lookup func(string) (string, bool)
 	names  func() []string
-	file   *fileVars // 只有 Load 取得的 Env 才有
+	file   *fileVars         // 只有 Load 取得的 Env 才有
+	fixed  map[string]string // With 指定的值
 }
 
 // fileVars 是從 ENV_PATH 補上的值，優先於環境變數。WriteEnvVars 會在執行中更新它，
@@ -56,6 +57,18 @@ func (f *fileVars) refresh() {
 	f.seen, f.modified, f.size = current, info.ModTime(), info.Size()
 }
 
+// With 回傳指定了幾個值的 Env，優先於環境變數與檔案，不會寫回檔案。
+func (e Env) With(values map[string]string) Env {
+	fixed := maps.Clone(values)
+	for name, value := range e.fixed {
+		if _, ok := fixed[name]; !ok {
+			fixed[name] = value
+		}
+	}
+	e.fixed = fixed
+	return e
+}
+
 func FromOS() Env {
 	return Env{lookup: os.LookupEnv, names: func() []string {
 		var names []string
@@ -92,6 +105,9 @@ func (e Env) Names() []string {
 }
 
 func (e Env) Lookup(name string) (string, bool) {
+	if v, ok := e.fixed[name]; ok {
+		return v, true
+	}
 	if e.file != nil {
 		if runtimeKeys[name] {
 			e.file.refresh()

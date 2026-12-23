@@ -211,8 +211,8 @@ func TestServerLimitsHeaders(t *testing.T) {
 	}
 }
 
-func TestRunRequiresLegacyURL(t *testing.T) {
-	for _, value := range []string{"", "127.0.0.1:3001", "ftp://127.0.0.1", "http://"} {
+func TestRunRejectsBadLegacyURL(t *testing.T) {
+	for _, value := range []string{"127.0.0.1:3001", "ftp://127.0.0.1", "http://"} {
 		if err := run(t.Context(), config.FromMap(map[string]string{"LEGACY_URL": value}), slog.New(slog.DiscardHandler), nil); err == nil {
 			t.Errorf("LEGACY_URL=%q 應拒絕啟動", value)
 		}
@@ -315,6 +315,52 @@ func TestClientTrustsExtraCertificates(t *testing.T) {
 		if (err == nil) != trusted {
 			t.Errorf("NODE_EXTRA_CA_CERTS=%q 得到 %v", value, err)
 		}
+	}
+}
+
+// 沒有 Node 的全新安裝：建立資料表，全部的 API 都由 Go 回應，不必設定 GO_ROUTES。
+func TestStandaloneFreshInstall(t *testing.T) {
+	values := settings(t, "")
+	values["GO_ROUTES"], values["SETUP_BOOTSTRAP_TOKEN"] = "public", strings.Repeat("s", 40)
+	s, err := store.Open(t.Context(), values["DATABASE_URL"], 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Pool.Close()
+	testdb.Exec(t, s, "DROP SCHEMA public CASCADE")
+	testdb.Exec(t, s, "CREATE SCHEMA public")
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	ready, stopped := make(chan net.Addr, 1), make(chan error, 1)
+	go func() { stopped <- run(ctx, config.FromMap(values), slog.New(slog.DiscardHandler), ready) }()
+	base := "http://" + (<-ready).String()
+	get := func(path string) (int, string) {
+		res, err := http.Get(base + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		body, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(body)
+	}
+	for range 500 { // 等啟動檢查通過
+		if n := testdb.One[int](t, s, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'system_bootstrap'"); n == 1 &&
+			testdb.One[int](t, s, "SELECT count(*) FROM system_bootstrap WHERE token_hash <> ''") == 1 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM system_bootstrap WHERE token_hash <> ''"); n != 1 {
+		t.Error("沒有建立首次設定憑證")
+	}
+	for path, want := range map[string]int{"/api/health": 200, "/api/accounts": 401, "/api/not-a-route": 401} {
+		if code, body := get(path); code != want {
+			t.Errorf("%s 得到 %d %s，應為 %d", path, code, body, want)
+		}
+	}
+	stop()
+	if err := <-stopped; err != nil {
+		t.Error(err)
 	}
 }
 

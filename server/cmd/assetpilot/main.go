@@ -1,7 +1,7 @@
 // Command assetpilot 是 Go 伺服器的進入點。
 //
-// 過渡期放在 Next.js 前面接收所有請求：GO_ROUTES 列出的群組由 Go 處理，
-// 其餘原樣轉給 LEGACY_URL。
+// 過渡期放在 Next.js 前面接收所有請求：GO_ROUTES 列出的群組由 Go 處理，其餘原樣轉給 LEGACY_URL。
+// 沒有設定 LEGACY_URL 代表已經沒有 Node，全部的 API、自動工作與資料表都由 Go 負責。
 package main
 
 import (
@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -44,7 +45,8 @@ func main() {
 
 func start() error {
 	log := obs.NewLogger(config.FromOS(), os.Stdout)
-	env, err := config.Load(log)
+	// 過渡期的金鑰由 Node 產生，Go 只等它寫好。
+	env, err := config.LoadWith(log, config.Options{GenerateSecrets: !config.NodeBehind(config.FromOS())})
 	if err != nil {
 		log.Error("讀不到設定", "err", err)
 		return err
@@ -65,11 +67,11 @@ func start() error {
 
 // run 啟動伺服器，直到 ctx 取消或啟動檢查失敗。ready 會收到實際監聽的位址，給測試使用。
 func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net.Addr) error {
-	target, err := url.Parse(env.Get("LEGACY_URL"))
-	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
-		return errors.New("LEGACY_URL 要填 Next.js 的內部網址，例如 http://127.0.0.1:3001")
+	env, legacy, err := behind(env)
+	if err != nil {
+		return err
 	}
-	o := app.Options{Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: httpapi.LegacyProxy(target)}
+	o := app.Options{Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: legacy}
 	if err := instrument(&o); err != nil {
 		return err
 	}
@@ -104,6 +106,7 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 				failed, running = fmt.Errorf("啟動檢查沒有通過: %w", err), false
 			}
 			if err == nil {
+				a.AnnounceSetup(ctx, os.Stderr)
 				a.StartJobs(ctx) // 收到停止訊號時立刻取消，不等請求做完
 			}
 			checked = nil
@@ -122,6 +125,18 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 		defer cancel()
 	}
 	return errors.Join(failed, err, a.Close(grace))
+}
+
+// behind 決定不屬於 Go 的請求由誰回應。
+func behind(env config.Env) (config.Env, http.Handler, error) {
+	if !config.NodeBehind(env) {
+		return env.With(map[string]string{"GO_ROUTES": "all", "ASSETPILOT_GO_JOBS": strings.Join(config.Jobs(), ",")}), http.NotFoundHandler(), nil
+	}
+	target, err := url.Parse(env.Get("LEGACY_URL"))
+	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
+		return env, nil, errors.New("LEGACY_URL 要填 Next.js 的內部網址，例如 http://127.0.0.1:3001")
+	}
+	return env, httpapi.LegacyProxy(target), nil
 }
 
 // newServer 沒有設定讀寫本文的期限，大檔下載與較慢的上傳才不會被中斷。

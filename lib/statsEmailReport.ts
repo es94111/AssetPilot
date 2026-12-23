@@ -3,7 +3,7 @@
 import { calcBalance, getExchangeRateToTwd, normalizeCurrency } from './accountHelpers';
 import { queryAll, queryOne } from './db';
 import { getTranslator } from './i18n/getDictionary';
-import { settleSameDayBuysFirst } from './moneyDecimal';
+import { calcFifoLots, roundHalfCeil } from './moneyDecimal';
 import { listStockTrades } from './stockHoldings';
 import { stockCurrency } from './stockMarket';
 import * as userTime from './userTime';
@@ -103,27 +103,14 @@ function buildStockSummary(userId) {
   let stalestPriceAsOf = null;
 
   for (const stock of stocks) {
-    const txs = settleSameDayBuysFirst(listStockTrades(userId, stock.id));
-    let shares = 0;
-    let cost = 0;
-    for (const tx of txs) {
-      const txShares = Number(tx.shares) || 0;
-      const gross = txShares * (Number(tx.price) || 0);
-      if (tx.type === 'buy') {
-        shares += txShares;
-        cost += gross + (Number(tx.fee) || 0) + (Number(tx.tax) || 0);
-      } else if (tx.type === 'sell' && shares > 0) {
-        const ratio = Math.min(1, txShares / shares);
-        cost -= cost * ratio;
-        shares -= txShares;
-      }
-    }
-    if (shares <= 0) continue;
+    // 股數、成本與取整都和持股頁相同，信裡的數字才對得起來。
+    const { totalShares, totalCost } = calcFifoLots(listStockTrades(userId, stock.id));
+    if (totalShares.lte(0)) continue;
     stockHoldings += 1;
     // 美股的金額是美元，換算成台幣才能加總。匯率來源和儀表板、持股頁相同。
     const rate = getExchangeRateToTwd(userId, stockCurrency(stock.market));
-    stockCostTwd += cost * rate;
-    stockMarketValueTwd += shares * (Number(stock.current_price) || 0) * rate;
+    stockCostTwd += roundHalfCeil(totalCost.times(rate));
+    stockMarketValueTwd += roundHalfCeil(totalShares.times(Number(stock.current_price) || 0).times(rate));
     if (stock.updated_at && (!stalestPriceAsOf || String(stock.updated_at) < String(stalestPriceAsOf))) {
       stalestPriceAsOf = stock.updated_at;
     }
@@ -132,9 +119,9 @@ function buildStockSummary(userId) {
   const stockUnrealizedPL = stockMarketValueTwd - stockCostTwd;
   return {
     stockHoldings,
-    stockCostTwd: Math.round(stockCostTwd),
-    stockMarketValueTwd: Math.round(stockMarketValueTwd),
-    stockUnrealizedPL: Math.round(stockUnrealizedPL),
+    stockCostTwd,
+    stockMarketValueTwd,
+    stockUnrealizedPL,
     stockReturnPct: stockCostTwd > 0 ? (stockUnrealizedPL / stockCostTwd) * 100 : null,
     stalestPriceAsOf,
   };

@@ -13,6 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
+	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 )
 
@@ -191,19 +192,14 @@ func sumBalances(list []dbq.StatsReportAccountsRow, rows []dbq.AccountsOwnerEntr
 	return out
 }
 
-// summarize 對應 buildStockSummary，用平均成本計算目前持股，美股換算成台幣後再加總。
-// 同一天持股不足時先算買進，和先進先出相同，見 stocks.SettleOrder。
-//
-// float64(...) 不能省略，否則 arm64 會把乘法與加法合併成一次運算，結果和 Node 不同。
+// summarize 對應 buildStockSummary。股數、成本與取整都和持股頁相同，美股換算成台幣後再加總。
 func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow, dividends map[string][]stocks.DividendShares, fx rates.Map) (holdings, error) {
 	byStock := map[string][]dbq.StatsReportStockTradesRow{}
 	for _, t := range trades {
 		byStock[t.StockID] = append(byStock[t.StockID], t)
 	}
 	var h holdings
-	var cost, value float64
 	for _, stock := range list {
-		var shares, spent float64
 		history, err := stocks.WithUnbooked(byStock[stock.ID], dividends[stock.ID],
 			func(t dbq.StatsReportStockTradesRow) stocks.TradeShares {
 				return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: t.Note, DividendID: t.LinkedDividendID}
@@ -214,46 +210,36 @@ func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTra
 		if err != nil {
 			return holdings{}, err
 		}
-		order, err := settleOrder(history)
+		var list []stocks.Trade
+		for _, t := range history {
+			if t.Type == "buy" || t.Type == "sell" {
+				list = append(list, stocks.Trade{Date: t.Date, Sell: t.Type == "sell", Shares: reports.Decimal(t.Shares), Price: reports.Decimal(t.Price),
+					Fee: reports.Decimal(t.Fee), Tax: reports.Decimal(t.Tax)})
+			}
+		}
+		fifo, err := stocks.CalcFIFO(list)
 		if err != nil {
 			return holdings{}, err
 		}
-		for _, i := range order {
-			t := history[i]
-			switch {
-			case t.Type == "buy":
-				shares += t.Shares
-				spent += float64(t.Shares*t.Price) + t.Fee + t.Tax
-			case t.Type == "sell" && shares > 0:
-				spent -= float64(spent * min(1, t.Shares/shares))
-				shares -= t.Shares
-			}
-		}
-		if shares <= 0 {
+		if fifo.TotalShares.Sign() <= 0 {
 			continue
 		}
+		rate := reports.Decimal(fx[stocks.Currency(stock.Market)])
+		c := apd.MakeErrDecimal(money.Default)
+		var cost, value apd.Decimal
+		c.Mul(&cost, fifo.TotalCost, rate)
+		c.Mul(&value, c.Mul(&value, fifo.TotalShares, reports.Decimal(stock.CurrentPrice)), rate)
+		if err := c.Err(); err != nil {
+			return holdings{}, err
+		}
 		h.count++
-		rate := fx[stocks.Currency(stock.Market)]
-		cost += float64(spent * rate)
-		value += float64(float64(shares*stock.CurrentPrice) * rate)
+		h.cost += stocks.RoundPlaces(&cost, 0)
+		h.value += stocks.RoundPlaces(&value, 0)
 	}
-	gain := value - cost
-	h.cost, h.value, h.unrealized = money.JSRound(cost), money.JSRound(value), money.JSRound(gain)
-	if cost > 0 {
-		pct := gain / cost * 100
+	h.unrealized = h.value - h.cost
+	if h.cost > 0 {
+		pct := h.unrealized / h.cost * 100
 		h.returnPct = &pct
 	}
 	return h, nil
-}
-
-func settleOrder(history []dbq.StatsReportStockTradesRow) ([]int, error) {
-	trades := make([]stocks.Trade, len(history))
-	for i, t := range history {
-		shares, err := new(apd.Decimal).SetFloat64(t.Shares)
-		if err != nil {
-			return nil, err
-		}
-		trades[i] = stocks.Trade{Date: t.Date, Sell: t.Type == "sell", Shares: shares}
-	}
-	return stocks.SettleOrder(trades)
 }

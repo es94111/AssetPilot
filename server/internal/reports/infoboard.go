@@ -8,12 +8,14 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
@@ -151,24 +153,27 @@ func (b *board) build(closes map[monthClose]float64) InfoBoard {
 	assets := b.assets
 	for _, s := range b.stocks {
 		row := BoardRow{Group: "投資", Item: textx.Trim(s.Symbol + " " + s.Name)}
+		// 用十進位計算，和持股頁相同。
+		c, next := apd.MakeErrDecimal(money.Default), 0
+		var shares apd.Decimal
 		for m := range b.visible + 1 {
-			shares, end := 0.0, LastDate(b.months[m])
-			for _, t := range s.trades {
-				if t.Date > end {
-					continue
-				}
-				switch t.Type {
+			for end := LastDate(b.months[m]); next < len(s.trades) && s.trades[next].Date <= end; next++ {
+				switch t := s.trades[next]; t.Type {
 				case "buy":
-					shares += t.Shares
+					c.Add(&shares, &shares, Decimal(t.Shares))
 				case "sell":
-					shares -= t.Shares
+					c.Sub(&shares, &shares, Decimal(t.Shares))
 				}
 			}
 			price := max(0, deref(s.CurrentPrice))
 			if locked, ok := closes[monthClose{s.Symbol, b.months[m]}]; ok && s.taiwan() && m < b.visible {
 				price = locked
 			}
-			row.Values[m] = money.JSRound(float64(float64(max(0, shares)*price) * s.rate))
+			if shares.Sign() > 0 {
+				var value apd.Decimal
+				c.Mul(&value, c.Mul(&value, &shares, Decimal(price)), Decimal(s.rate))
+				row.Values[m] = stocks.RoundPlaces(&value, 0)
+			}
 		}
 		if row.Values != (monthValues{}) { // 今年都沒有持股就不列出
 			assets = append(assets, row)

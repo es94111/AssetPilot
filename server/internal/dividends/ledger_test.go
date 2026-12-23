@@ -174,8 +174,10 @@ func oldGiftsAgree(t *testing.T, kinds []string) {
 }
 
 // 每一頁對同一份舊帳要算出相同的市值，包含曾經賣超、後來又買回來的。股價一律是 10 元。
-//   - 現在：持股頁、儀表板、資訊看板的本月、績效頁的期末
+//   - 現在：持股頁、儀表板、報表信、資訊看板的本月、績效頁的期末
 //   - 7 月 14 日：賣出檢查顯示的持股、績效頁的期末、資訊看板的 7 月
+//
+// 報表信只問 Node，Go 的報表信由共用案例 stats-email 和 Node 逐字比對。
 func TestOldGiftsAgreeOnEveryPage(t *testing.T) {
 	const count, day = 40, "2026-07-14"
 	r := rand.New(rand.NewPCG(54, 21))
@@ -275,6 +277,15 @@ func TestOldGiftsAgreeOnEveryPage(t *testing.T) {
 		if july.Summary.Value != fmt.Sprintf("%.2f", held*10) || months[6] != held*10 {
 			t.Errorf("%s 七月：賣出檢查 %v 股，績效頁 %s 元，資訊看板 %v 元", name, held, july.Summary.Value, months[6])
 		}
+		if len(answers) > fixed+count {
+			var mail struct {
+				Value float64 `json:"stockMarketValueTwd"`
+				Cost  float64 `json:"stockCostTwd"`
+			}
+			if err := json.Unmarshal([]byte(answers[fixed+count].Text), &mail); err != nil || mail.Value != want || mail.Cost != page.Summary.Cost {
+				t.Errorf("報表信的市值 %v、成本 %v，持股頁是 %v、%v（%v）", mail.Value, mail.Cost, want, page.Summary.Cost, err)
+			}
+		}
 	}
 	site := goSite(t, goDB, market)
 	var answers []response
@@ -283,5 +294,5 @@ func TestOldGiftsAgreeOnEveryPage(t *testing.T) {
 		answers = append(answers, response{w.Code, w.Body.String()})
 	}
 	check("Go", answers)
-	check("Node", node(t, nodeDB, market, requests))
+	check("Node", node(t, nodeDB, market, requests, "u"))
 }

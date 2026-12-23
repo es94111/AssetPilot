@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import {
   categoryFromAccountType,
   convertFromTwd,
@@ -10,6 +11,7 @@ import {
   visibleThroughMonthIndexForToday,
 } from "./fullMoonInfoBoardCutoff";
 import { queryAll, queryOne } from "./db";
+import { roundHalfCeil } from "./moneyDecimal";
 import { listStockTrades } from "./stockHoldings";
 import { getMonthClosePrices, priceCacheKey } from "./stockMonthClosePrice";
 import { todayInUserTz } from "./userTime";
@@ -199,6 +201,9 @@ function monthlyAccountBalances(
     ),
   );
 
+  // 用十進位計算，和持股頁相同。
+  let shares = new Decimal(0);
+  let next = 0;
   return FULL_MOON_MONTHS.map((_, index) => {
     if (index > visibleThroughMonthIndex) return 0;
     const endDate = monthEnd(year, index);
@@ -355,16 +360,17 @@ function monthlyStockValues(
     Number(stock.current_price) > 0 ? Number(stock.current_price) : 0;
   const rate = getExchangeRateToTwd(userId, normalizeCurrency(stock.currency));
 
+  // 用十進位計算，和持股頁相同。
+  let shares = new Decimal(0);
+  let next = 0;
   return FULL_MOON_MONTHS.map((_, index) => {
     if (index > visibleThroughMonthIndex) return 0;
     const endDate = monthEnd(year, index);
-    const shares = txs
-      .filter((tx) => tx.date <= endDate)
-      .reduce((current, tx) => {
-        if (tx.type === "buy") return current + (Number(tx.shares) || 0);
-        if (tx.type === "sell") return current - (Number(tx.shares) || 0);
-        return current;
-      }, 0);
+    for (; next < txs.length && txs[next].date <= endDate; next += 1) {
+      const amount = Number(txs[next].shares) || 0;
+      if (txs[next].type === "buy") shares = shares.plus(amount);
+      if (txs[next].type === "sell") shares = shares.minus(amount);
+    }
     // 已結束月份鎖定當月最後交易日收盤價；當月（尚未結束）才用目前股價，抓不到收盤價時才 fallback 回目前股價
     const lockedPrice =
       String(stock.market || "TW").toUpperCase() === "TW" &&
@@ -372,7 +378,7 @@ function monthlyStockValues(
         ? monthClosePrices.get(priceCacheKey(stock.symbol, year, index))
         : undefined;
     const price = lockedPrice !== undefined ? lockedPrice : currentPrice;
-    return roundTwd(Math.max(0, shares) * price * rate);
+    return shares.gt(0) ? roundHalfCeil(shares.times(price).times(rate)) : 0;
   });
 }
 

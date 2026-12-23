@@ -131,7 +131,7 @@ func (q *Queries) PushCards(ctx context.Context, userID string) ([]PushCardsRow,
 const pushClaim = `-- name: PushClaim :execrows
 INSERT INTO web_push_send_log (id, user_id, category, event_key, sent_at_utc, send_status, delivered, error_message)
 VALUES ($1, $2, $3, $4, $5, 'success', 0, '')
-ON CONFLICT (user_id, category, event_key) DO NOTHING
+ON CONFLICT DO NOTHING
 `
 
 type PushClaimParams struct {

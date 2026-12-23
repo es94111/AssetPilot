@@ -3,6 +3,7 @@ package push
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -106,8 +107,12 @@ func newClient(base *http.Client, lookup resolver) (*http.Client, error) {
 			dial = new(net.Dialer).DialContext
 		}
 		t = t.Clone()
-		t.Proxy = nil // 經過代理伺服器時檢查到的會是代理的位址
+		// 經過代理伺服器或其他撥號函式就檢查不到真正的位址。
+		t.Proxy, t.DialTLSContext = nil, nil
 		t.DialContext = guard(lookup, dial)
+		// web-push 只用 HTTP/1.1，照樣才不會遇到沒驗證過的推播服務行為。
+		t.ForceAttemptHTTP2, t.Protocols = false, nil
+		t.TLSNextProto = map[string]func(string, *tls.Conn) http.RoundTripper{}
 		out.Transport = t
 	default:
 		return nil, fmt.Errorf("推播不支援這種對外連線：%T", base.Transport)

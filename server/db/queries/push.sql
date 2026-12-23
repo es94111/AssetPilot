@@ -69,7 +69,7 @@ WHERE id = @id AND user_id = @user_id AND endpoint = @endpoint AND p256dh = @p25
 -- 同一則通知只有第一個寫入的人負責發送，Node 與 Go 共用這個唯一條件。
 INSERT INTO web_push_send_log (id, user_id, category, event_key, sent_at_utc, send_status, delivered, error_message)
 VALUES (@id, @user_id, @category, @event_key, @sent_at, 'success', 0, '')
-ON CONFLICT (user_id, category, event_key) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- name: PushFinish :exec
 UPDATE web_push_send_log SET send_status = @send_status, delivered = @delivered, error_message = @error_message WHERE id = @id;

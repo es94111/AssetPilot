@@ -85,9 +85,6 @@ func served() func(call string) bool {
 	return func(call string) bool { return owned[call] }
 }
 
-// brokenInApp 是 App 本來就送錯的請求，v6 與 v7 都回 405。
-var brokenInApp = []string{"POST /api/recurring/{}/toggle"}
-
 func appCallsMain(args []string) int {
 	exists := served()
 	users := map[string][]string{} // 操作 → 用到它的版本
@@ -121,11 +118,7 @@ func appCallsMain(args []string) int {
 		}
 		if !exists(call) {
 			state = "**沒有**"
-			if slices.Contains(brokenInApp, call) {
-				state = "v6 也沒有"
-			} else {
-				missing++
-			}
+			missing++
 		}
 		fmt.Printf("| `%s` | %s | %s |\n", call, who, state)
 	}

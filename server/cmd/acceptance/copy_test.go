@@ -197,7 +197,7 @@ func TestAppCallsAreServed(t *testing.T) {
 	}
 	exists := served()
 	for _, call := range calls {
-		if !exists(call) && !slices.Contains(brokenInApp, call) {
+		if !exists(call) {
 			t.Errorf("App 會呼叫 %s，伺服器沒有這個操作", call)
 		}
 	}

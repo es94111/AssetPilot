@@ -29,7 +29,7 @@ type PeriodCategory struct {
 
 // LoadPeriod 對應 summarizeComparisonPeriod，日期包含頭尾兩天。db 請傳 Store.ReadSnapshot 的交易。
 func LoadPeriod(ctx context.Context, db dbq.DBTX, ownerID, from, to string) (Period, error) {
-	rows, err := dbq.New(db).ReportsIncomeExpense(ctx, dbq.ReportsIncomeExpenseParams{UserID: ownerID, FromDate: from, ToDate: to})
+	rows, err := dbq.New(NodePlan(db)).ReportsIncomeExpense(ctx, dbq.ReportsIncomeExpenseParams{UserID: ownerID, FromDate: from, ToDate: to})
 	if err != nil {
 		return Period{}, err
 	}

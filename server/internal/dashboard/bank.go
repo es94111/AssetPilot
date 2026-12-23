@@ -7,6 +7,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
+	"github.com/es94111/AssetPilot/server/internal/reports"
 )
 
 // bankAccount 是計入總資產的銀行帳戶。
@@ -28,7 +29,7 @@ type bankStatus struct {
 // 這裡一次讀出所有帳戶需要的欄位，沒有大小限制，所以不需要第二種寫法。
 func loadBankStatus(ctx context.Context, db dbq.DBTX, ownerID, today string) (bankStatus, error) {
 	status := bankStatus{accounts: map[string]bankAccount{}}
-	q := dbq.New(db)
+	q := dbq.New(reports.NodePlan(db))
 	rows, err := q.DashboardBankAccounts(ctx, ownerID)
 	if err != nil || len(rows) == 0 {
 		return status, err

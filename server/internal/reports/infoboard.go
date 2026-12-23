@@ -92,7 +92,7 @@ type boardStock struct {
 func (s boardStock) taiwan() bool { return textx.Upper(cmp.Or(deref(s.Market), "TW")) == "TW" }
 
 func readBoard(ctx context.Context, tx pgx.Tx, d *core.Deps, userID string) (board, error) {
-	q := dbq.New(tx)
+	q := dbq.New(NodePlan(tx))
 	timezone, err := q.ReportsTimezone(ctx, userID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return board{}, err

@@ -89,7 +89,7 @@ func load(ctx context.Context, tx pgx.Tx, now time.Time, id auth.Identity, month
 	out.Income, out.Expense, out.Net = totals.Income.Total, totals.Expense.Total, totals.NetTotal
 	out.IncomeCatBreakdown, out.CatBreakdown = totals.Income.CategoryBreakdown, totals.Expense.CategoryBreakdown
 
-	q := dbq.New(tx)
+	q := dbq.New(reports.NodePlan(tx))
 	if out.TodayExpense, err = q.DashboardTodayExpense(ctx, dbq.DashboardTodayExpenseParams{UserID: id.OwnerID, Today: today}); err != nil {
 		return payload{}, err
 	}
@@ -128,7 +128,7 @@ func load(ctx context.Context, tx pgx.Tx, now time.Time, id auth.Identity, month
 		return payload{}, err
 	}
 	out.Attention = attention{needAttention, uncategorized.Count, uncategorized.Total}
-	out.Recent, err = recent(ctx, tx, id.OwnerID, month)
+	out.Recent, err = recent(ctx, reports.NodePlan(tx), id.OwnerID, month)
 	return out, err
 }
 

@@ -64,7 +64,7 @@ type Portfolio struct {
 
 // LoadPortfolio 對應 getStockPortfolioStatus，只讀資料庫裡的現價，不會對外連線。
 func LoadPortfolio(ctx context.Context, db dbq.DBTX, ownerID string) (Portfolio, error) {
-	q := dbq.New(db)
+	q := dbq.New(reports.NodePlan(db))
 	rows, err := q.DashboardStocks(ctx, ownerID)
 	if err != nil {
 		return Portfolio{}, err
@@ -213,7 +213,6 @@ func summarizePortfolio(positions []position) Portfolio {
 
 // tenths 把比例換成百分比，取一位小數。
 func tenths(ratio float64) float64 { return money.JSRound(float64(ratio*1000)) / 10 }
-
 
 func deref[T any](p *T) T {
 	if p == nil {

@@ -1,0 +1,18 @@
+{
+  "dashboard-drivers": {
+    "count": 2500,
+    "sha256": "6f1fcfe07e42d9068f1f3b023d904e3c7ec0cd2d1408bd249e01c9e6c43c4918"
+  },
+  "dashboard-impact": {
+    "count": 3000,
+    "sha256": "73af6017fc08bcd2a5b40a0ff7c1bb7f076d6d72266e6ca273960a28e9f3256b"
+  },
+  "dashboard-outlook": {
+    "count": 2500,
+    "sha256": "ee179212171c0d75b7a539e5309bcb55e0801e6d2cc8ce68c64ff4f7756b4664"
+  },
+  "dashboard-window": {
+    "count": 2362,
+    "sha256": "c3ed052c7f122e57c59eaf9bcb908177d6e21335658e07f77d7a7fd7e528ada2"
+  }
+}

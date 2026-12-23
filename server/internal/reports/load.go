@@ -113,7 +113,7 @@ func (o *SummaryOptions) fill(now time.Time, timezone string) error {
 
 // summarize 對應 summarizeTransactions，另外回傳還沒轉成浮點數的總計。
 func summarize(ctx context.Context, db dbq.DBTX, now time.Time, ownerID string, o SummaryOptions, timezone string) (Summary, *apd.Decimal, error) {
-	q := dbq.New(db)
+	q := dbq.New(NodePlan(db))
 	if timezone == "" {
 		saved, err := q.ReportsTimezone(ctx, ownerID)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {

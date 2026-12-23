@@ -303,6 +303,7 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 	out := syncBody{Errors: []string{}}
 	added := map[string][]record{}
 	given := map[string][]dbq.StockTradesHistoryRow{} // 這次剛配到的股票，後面的除權息也要計入
+	unknown := map[string]string{} // 查不到除權明細的日期，之後的持股算不出來
 	events = slices.Clone(events)
 	slices.SortStableFunc(events, func(a, b event) int { return strings.Compare(a.date, b.date) })
 	for _, e := range events {
@@ -316,20 +317,24 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			out.Skipped++
 			continue
 		}
+		if day := unknown[h.stockID]; day != "" {
+			out.Skipped++
+			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 要等 "+day+" 的除權入帳才能計算，請稍後再同步，或手動新增 "+day+" 的股利")
+			continue
+		}
 		cash, per1000 := e.perShare, 0.0
 		if e.market == stocks.TW && e.kind != "息" {
 			d, err := detailOf(e)
 			if err != nil {
 				return syncBody{}, err
 			}
-			switch {
-			case d != nil:
-				cash, per1000 = d.cashPerShare, d.sharesPer1000
-			case e.kind == "權":
+			if d == nil { // 清單上的金額含有權值，沒有明細就不知道現金和配股各多少，留給下次同步
 				out.Skipped++
 				out.Errors = append(out.Errors, e.symbol+" "+e.date+" 無法取得除權明細")
+				unknown[h.stockID] = e.date
 				continue
 			}
+			cash, per1000 = d.cashPerShare, d.sharesPer1000
 		}
 		r := e.record(h.stockID, shares, cash, per1000)
 		if r.Cash == 0 && r.StockShares == 0 {

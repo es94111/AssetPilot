@@ -72,6 +72,7 @@ export function planDividendSync<H extends DividendHolding>(
   const plan: DividendSyncPlan<H> = { records: [], skipped: 0, errors: [] };
   const added = new Map<H, DividendHolding["recorded"]>();
   const given = new Map<H, DividendHolding["txs"]>(); // 這次剛配到的股票，後面的除權息也要計入
+  const unknown = new Map<H, string>(); // 查不到除權明細的日期，之後的持股算不出來
   const ordered = [...events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   for (const event of ordered) {
     const holding = holdingOf(event);
@@ -81,19 +82,27 @@ export function planDividendSync<H extends DividendHolding>(
       continue;
     }
 
+    const waiting = unknown.get(holding);
+    if (waiting) {
+      plan.skipped++;
+      plan.errors.push(`${event.symbol} ${event.date} 要等 ${waiting} 的除權入帳才能計算，請稍後再同步，或手動新增 ${waiting} 的股利`);
+      continue;
+    }
+
     let cashPerShare = Number(event.valuePerShare) || 0;
     let stockPer1000 = 0;
     if (event.market !== "US" && event.type !== "息") {
       const detail = detailOf(event);
       if (detail === undefined) return { ...plan, missing: event };
-      if (detail) {
-        cashPerShare = detail.cashDividendPerShare;
-        stockPer1000 = detail.stockDividendPer1000;
-      } else if (event.type === "權") {
+      // 清單上的金額含有權值，沒有明細就不知道現金和配股各多少，留給下次同步。
+      if (!detail) {
         plan.skipped++;
         plan.errors.push(`${event.symbol} ${event.date} 無法取得除權明細`);
+        unknown.set(holding, event.date);
         continue;
       }
+      cashPerShare = detail.cashDividendPerShare;
+      stockPer1000 = detail.stockDividendPer1000;
     }
 
     const cashPrecision = event.market === "US" ? 100 : 1;

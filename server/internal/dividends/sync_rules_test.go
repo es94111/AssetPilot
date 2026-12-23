@@ -155,3 +155,18 @@ func TestSyncRulesMatchNode(t *testing.T) {
 		t.Errorf("備註或帳戶不同\nGo\n%s\nNode\n%s", g, n)
 	}
 }
+
+// 明細暫時查不到的那次什麼都不寫，服務恢復後再同步就寫入正確的現金與配股。
+func TestSyncRetriesAfterDetailFailure(t *testing.T) {
+	s := testdb.New(t)
+	seed(t, s)
+	addTrades(t, s, trade{id: "a", stock: "tw2", date: "2026-01-02", shares: 1000, price: 80, account: "sec", created: 1})
+	m := &market{replies: map[string]any{twseList: listOf(exRight("115年07月15日", "2881", "9.9", "權息")), twseDetail: 503}}
+	h := m.api(t, s)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":1,"errors":["2881 2026-07-15 無法取得除權明細"]}`)
+	m.set(twseDetail, detailOf("1.5", "100"), 0)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":1,"skipped":0,"errors":[]}`)
+	if got, want := dividends(t, s), "tw2 2026-07-15 1500 100 sec TWSE自動同步（每股$1.5, 每千股配100股）"; got != want {
+		t.Errorf("得到 %s，應為 %s", got, want)
+	}
+}

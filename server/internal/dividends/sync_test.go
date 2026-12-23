@@ -259,10 +259,13 @@ func TestSyncCache(t *testing.T) {
 }
 
 // 證交所的清單或明細失敗時，其他來源照樣同步；Yahoo 失敗則整次失敗，什麼都不寫入。
+// 明細失敗時，權息和權都要略過並列出，不能把清單上的「權值加息值」當成現金股利。
 func TestSyncSourceFailures(t *testing.T) {
 	refused := errors.New("連線失敗")
 	good := listOf(exRight("115年07月15日", "2330", "5", "權息"), exRight("115年08月15日", "2881", "5", "權"), exRight("115年09月15日", "2881", "5", "息"))
-	const usOnly, noDetail = `{"synced":1,"skipped":0,"errors":[]}`, `{"synced":3,"skipped":1,"errors":["2881 2026-08-15 無法取得除權明細"]}`
+	const usOnly = `{"synced":1,"skipped":0,"errors":[]}`
+	const noDetail = `{"synced":1,"skipped":3,"errors":["2330 2026-07-15 無法取得除權明細","2881 2026-08-15 無法取得除權明細",` +
+		`"2881 2026-09-15 要等 2026-08-15 的除權入帳才能計算，請稍後再同步，或手動新增 2026-08-15 的股利"]}`
 	for _, c := range []struct {
 		name                string
 		list, detail, yahoo any
@@ -273,8 +276,8 @@ func TestSyncSourceFailures(t *testing.T) {
 		{"清單不是 JSON", "<html>", 404, nil, 200, usOnly, "1 3"},
 		{"清單的狀態不對", object{"stat": "很抱歉，沒有符合條件的資料!"}, 404, nil, 200, usOnly, "1 3"},
 		{"清單的內容不對", object{"stat": "OK", "data": []any{5}}, 404, nil, 200, usOnly, "1 3"},
-		{"明細連不上", good, refused, nil, 200, noDetail, "3 3"},
-		{"明細沒有資料", good, object{"stat": "ok", "data": []any{}}, nil, 200, noDetail, "3 3"},
+		{"明細連不上", good, refused, nil, 200, noDetail, "1 3"},
+		{"明細沒有資料", good, object{"stat": "ok", "data": []any{}}, nil, 200, noDetail, "1 3"},
 		{"Yahoo 失敗", good, detailOf("1", "10"), 502, 500, `{"error":"同步失敗：Yahoo Finance HTTP 502"}`, "0 3"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

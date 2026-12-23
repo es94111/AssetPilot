@@ -32,12 +32,12 @@ type jwk struct {
 
 func (k jwk) publicKey() (*rsa.PublicKey, error) {
 	if k.N == "" || k.E == "" {
-		return nil, errors.New("Apple JWK missing modulus/exponent")
+		return nil, invalidToken("Apple JWK missing modulus/exponent")
 	}
 	n, err1 := base64.RawURLEncoding.DecodeString(k.N)
 	e, err2 := base64.RawURLEncoding.DecodeString(k.E)
 	if err1 != nil || err2 != nil || len(e) > 4 {
-		return nil, errors.New("Invalid JWK")
+		return nil, invalidToken("Invalid JWK")
 	}
 	return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}, nil
 }
@@ -119,7 +119,7 @@ func (s *Service) fetchAppleKeys(ctx context.Context) ([]jwk, error) {
 		return nil, err
 	}
 	if !succeeded(status) {
-		return nil, fmt.Errorf("Apple JWKS fetch failed: %d", status)
+		return nil, invalidToken(fmt.Sprintf("Apple JWKS fetch failed: %d", status))
 	}
 	var reply struct {
 		Keys []jwk `json:"keys"`

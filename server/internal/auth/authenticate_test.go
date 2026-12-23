@@ -315,6 +315,7 @@ func TestCheckAdmin(t *testing.T) {
 	run("環境變數允許", super, "GET", "198.51.100.7", false, "")
 	run("IP 不在清單，先於唯讀", reader, "POST", "192.0.2.1", true, badIP)
 	run("偽造前段 IP", super, "GET", "198.51.100.7, 192.0.2.1", false, badIP)
+	run("最後一段才是真實 IP", super, "GET", "192.0.2.1, 198.51.100.7", false, "")
 	testdb.Exec(t, f.db, "UPDATE system_settings SET admin_ip_allowlist = E'192.0.2.1\\n2001:DB8::1' WHERE id = 1")
 	run("資料庫允許", super, "GET", "192.0.2.1", false, "")
 	run("IPv6 不分大小寫", super, "GET", "2001:db8::1", false, "")

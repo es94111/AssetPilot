@@ -14,10 +14,10 @@
 
 ## OAuth 與登入供應商
 
-適用 Google、Apple Sign in 等登入整合。
+適用 Google 登入。Passkey 不需要輪換憑證。
 
-1. 在供應商後台建立替代 client secret／signing key，核對 client ID、team/key ID、允許的 origin 與 callback URI。
-2. 更新部署 Secret Manager 中對應設定（例如 `GOOGLE_CLIENT_SECRET`；Apple 的 key material 依目前部署設定管理），確認 redirect URI 與 `APP_URL` 一致。
+1. 在 Google Cloud Console 建立替代的 client secret，核對 client ID、允許的 origin 與 callback URI。
+2. 更新部署 Secret Manager 中對應設定（`GOOGLE_CLIENT_SECRET`），確認 redirect URI 與 `APP_URL` 一致。
 3. 部署所有副本後，分別測試新登入、既有帳號登入與帳號連結回呼；確認 callback state／nonce 驗證正常且沒有 redirect mismatch。
 4. 觀察登入錯誤及供應商事件記錄。只有供應商允許並行且測試成功時才保留雙憑證窗口；否則執行已排程的單次切換。確認穩定後撤銷舊憑證。
 
@@ -46,7 +46,7 @@
 3. 還原前會在 `ENV_PATH` 同層的 `backups/` 寫入加密回復副本，Docker 預設在 `/app/data/backups/`。還原加密檔時，回復副本沿用本次輸入的密語。還原失敗時先由 PostgreSQL 回滾交易。交易結果無法確認時，系統會嘗試從加密副本回復。完成後登入並核對資料。
 4. 換機復原時，同時準備原環境使用的應用金鑰，例如原 Root KEK 或 OpenBao Transit key、仍使用的舊照片／Webhook 金鑰，以及已設定的通知辨識金鑰。交易照片的檔案本體需另外復原。需要更換原有應用金鑰時，請走下方的 `.apm` 搬遷流程。
 
-SQL 內容上限是 200 MiB 或 50 萬條陳述式。產生備份時會分批讀取資料表。若單筆資料超過 PostgreSQL worker 的讀取緩衝區，請核對 `POSTGRES_SYNC_RESULT_BUFFER_BYTES`（預設 64 MiB）。實際上傳也受 Next.js Proxy 和前置代理限制。Next.js 預設只緩衝 10 MiB，Nginx 預設允許 1 MiB。在需要還原較大備份的環境，請依記憶體容量設定 `experimental.proxyClientMaxBodySize`，並針對 `/api/database/import` 調整前置代理請求上限，兩處都要預留 48 bytes 檔案封裝和最多 64 KiB multipart 開銷。設為 201 MiB 可涵蓋完整的 SQL 上限。若代理會把請求內文暫存到磁碟，可針對此路徑關閉請求緩衝並停用內文記錄。PostgreSQL 的陳述式日誌也可能包含解密後的 SQL，請核對資料庫角色的日誌設定與存取權限。
+SQL 內容上限是 200 MiB 或 50 萬條陳述式。產生備份時會分批讀取資料表。實際上傳也受前置代理限制，Nginx 預設只允許 1 MiB。請針對 `/api/database/import` 放寬上限，並預留 48 bytes 檔案封裝和最多 64 KiB multipart 開銷，設為 201 MiB 可涵蓋完整的 SQL 上限。若代理會把請求內文暫存到磁碟，可針對此路徑關閉請求緩衝並停用內文記錄。PostgreSQL 的陳述式日誌也可能包含解密後的 SQL，請核對資料庫角色的日誌設定與存取權限。
 
 自動化呼叫使用 `POST /api/database/export` 或 `POST /api/database/mega-s4`，JSON 欄位為 `passphrase`。還原使用 `POST /api/database/import`，以 multipart 欄位 `file` 及 `passphrase` 傳送。
 
@@ -83,7 +83,7 @@ VAPID 不做固定週期輪換；私鑰外洩或供應商要求時才執行。�
 
 本節僅適用於自行架設並維運 [OpenBao](https://openbao.org)（Vault API 相容）的部署。預設 `KEYRING_ROOT_KEK_PROVIDER=env` 不受影響；一般自架者可忽略本節。
 
-**此整合的範圍**：OpenBao 只保護「root KEK 這個 32-byte 值本身」被一個 Transit 具名金鑰包裝後的**單一密文**；它從不包裝個別用途金鑰（`jwt`／`api-token`／`photo`），也從不出現在任何請求的熱路徑上。啟動時 AssetPilot 以 Transit `decrypt` 還原出同一個明文 root KEK，寫入該程序的 `process.env.KEYRING_ROOT_KEK` 後，`lib/keyring.ts`／`lib/keyringCore.ts` 的本地 AES-256-GCM 包裝/解包邏輯完全不變。
+**此整合的範圍**：OpenBao 只保護「root KEK 這個 32-byte 值本身」被一個 Transit 具名金鑰包裝後的**單一密文**；它從不包裝個別用途金鑰（`jwt`／`api-token`／`photo`），也從不出現在任何請求的熱路徑上。啟動時 AssetPilot 以 Transit `decrypt` 還原出同一個明文 root KEK，只留在程序的記憶體，`server/internal/keyring` 的本地 AES-256-GCM 包裝/解包邏輯完全不變。
 
 **OpenBao 設定（一次性）**
 

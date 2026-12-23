@@ -1,5 +1,7 @@
 # iOS 發佈檢查表（TestFlight → App Store）
 
+> **2026-12-24 更新：** 伺服器從 v7 起只提供 Google 與 Passkey 登入，本文件中關於 Apple 登入與帳號連結的項目不再適用。App Store 審查規定 4.8 要求有 Google 登入時提供等同的登入方式，送審前要再決定做法。伺服器改用 Go 之後，`app/api/`、伺服器用的 `lib/` 路徑與相關的 `npm run test:*` 指令也不再存在。
+
 配合 `docs/ios-app-development-plan.md` 第 6 節的 M8／M9 里程碑使用。
 每個項目都要有**可查核的證據**（截圖、建置號、審核回覆編號），不能只打勾。
 

@@ -1,5 +1,7 @@
 # M0：Android 功能矩陣（iOS 移植基準）
 
+> **2026-12-24 更新：** 伺服器從 v7 起只提供 Google 與 Passkey 登入，本文件中關於 Apple 登入與帳號連結的項目不再適用。App Store 審查規定 4.8 要求有 Google 登入時提供等同的登入方式，送審前要再決定做法。伺服器改用 Go 之後，`app/api/`、伺服器用的 `lib/` 路徑與相關的 `npm run test:*` 指令也不再存在。
+
 這份文件是 `docs/ios-app-development-plan.md` 第 4.1 節要求的「逐頁功能矩陣」，
 用來界定 iOS 首版的對齊基準，也用來對照實作成果。
 

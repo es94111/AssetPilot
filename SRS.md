@@ -40,18 +40,18 @@
 
 ### 1.2 系統概觀
 
-本系統為獨立的網頁應用程式，使用者透過瀏覽器即可使用。採前後端一體化架構，前端使用 Next.js App Router、React、TypeScript 與 Tailwind CSS，後端以 Node.js + Next.js API Routes 提供頁面與 API，資料持久化使用 PostgreSQL。支援桌面與行動裝置瀏覽，單一部署單位即可自帶介面運作。
+本系統為獨立的網頁應用程式，使用者透過瀏覽器即可使用。前端使用 Next.js App Router、React、TypeScript 與 Tailwind CSS，建置時匯出成靜態檔。後端是一個 Go 程式，提供 API 並送出網頁，正式環境不需要 Node.js。資料持久化使用 PostgreSQL。支援桌面與行動裝置瀏覽，單一部署單位即可自帶介面運作。
 
 ### 1.3 技術棧
 
 | 層級     | 技術                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------- |
 | 前端     | Next.js 16、React、TypeScript、Tailwind CSS、Chart.js                                              |
-| 後端     | Node.js 24+、Next.js API Routes                                                                   |
+| 後端     | Go 1.27（`server/`）                                                                               |
 | 資料庫   | PostgreSQL                                                                                         |
 | 驗證     | JWT（httpOnly Cookie）、Google OAuth、Passkey（WebAuthn）；不提供本機 Email／密碼登入註冊 |
-| 外部 API | TWSE OpenAPI、exchangerate-api.com、ipinfo.io、Google Identity Services、SMTP（Nodemailer）、Resend、MEGA S4 Object Storage |
-| 部署     | 原生 Node.js 或 Docker；CI 自動從 `changelog.json.currentVersion` 推導 Docker tag 與 git tag      |
+| 外部 API | TWSE OpenAPI、exchangerate-api.com、ipinfo.io、Google Identity Services、SMTP、Resend、MEGA S4 Object Storage |
+| 部署     | Docker，或直接執行編譯好的 Go 程式；CI 自動從 `changelog.json.currentVersion` 推導 Docker tag 與 git tag      |
 
 ### 1.4 使用者角色
 
@@ -92,7 +92,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 ### 1.6 作業環境
 
 - **前端：** 現代瀏覽器（Chrome、Firefox、Safari、Edge 最新版本）
-- **後端：** Node.js 24+
+- **後端：** Go 1.27。Node.js 26 只用來建置網頁
 - **部署：** 本地伺服器或雲端容器；預設 port 3000；支援 Docker（AMD64 + ARM64）
 
 ### 1.7 系統邊界
@@ -257,7 +257,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 
 新增交易 Modal 在輸入備註（至少 2 個字元）後，依同類型歷史交易顯示 Top-3 子分類建議，附信心度與支持筆數。建議僅為提示，不會自動套用；使用者點選建議或自行選擇分類後，才會寫入表單，未儲存前不改動資料。
 
-建議採本地可解釋啟發式統計（`lib/smartCategorySuggestions.ts`），不引入外部 AI 服務：CJK、Hangul 文字以單字與相鄰二字切詞，拉丁字母／數字片段轉小寫；以 Dice 係數計算摘要重疊度，近期歷史依 180 天半衰期加權，並用支持筆數調節信心度。只採用同類型、有效 leaf 分類、非空備註的最近 500 筆交易。沒有詞彙交集或低於 0.2 信心度時不顯示建議，不猜測。
+建議採本地可解釋啟發式統計（`server/internal/smartassist`），不引入外部 AI 服務：CJK、Hangul 文字以單字與相鄰二字切詞，拉丁字母／數字片段轉小寫；以 Dice 係數計算摘要重疊度，近期歷史依 180 天半衰期加權，並用支持筆數調節信心度。只採用同類型、有效 leaf 分類、非空備註的最近 500 筆交易。沒有詞彙交集或低於 0.2 信心度時不顯示建議，不猜測。
 
 查詢以帳本資料擁有者的 `user_id` 範圍計算；共享帳本成員只會使用該帳本的歷史交易，不跨帳本洩漏。
 
@@ -308,7 +308,7 @@ Email 邀請使用高熵單次 token，資料庫只存 SHA-256 雜湊，7 天到
 
 進度判定以**時間比例**為準（已過天數 ÷ 總天數 × 目標金額 = 此刻應達金額），未達者視為落後；儀表板「目標進度提醒」卡片列出落後目標（逾期者優先、缺口大者在前，最多 3 筆），全部正常時顯示「所有儲蓄目標進度正常」。此卡片可於儀表板個人化設定中排序／隱藏。
 
-金額計算一律以 `decimal.js`（`lib/savingsGoal.ts`），避免浮點誤差；本檔同時被伺服器路由與用戶端元件 import，兩端數值不可能分歧。
+金額計算一律用十進位，避免浮點誤差。伺服器在 `server/internal/accounts`，網頁的試算在 `lib/savingsGoal.ts`，兩邊用同一份標準答案核對。
 
 #### 不做什麼
 
@@ -353,7 +353,7 @@ Web 版「收支熱力圖」分開呈現消費與收入，共用基準幣別。�
 - 每週：Mon-Sun 每日彙總，多顯示「區間收入／支出／淨額」三欄總覽卡，週末日期紫色標示
 - 每月：上月每天彙總
 
-「股票投資」區塊顯示 4 列：成本、市值、未實現損益、報酬率（含彩色 ± 符號）。寄信通道一律由環境變數設定，支援 SMTP（Nodemailer）與 Resend。`EMAIL_PROVIDER_PRIMARY` 與 `EMAIL_PROVIDER_FALLBACK` 可指定 `smtp`、`resend` 或留空。主要通道無有效設定或寄送失敗時，會使用已設定且不同於主要通道的備援。寄送失敗後不重試、不補寄。兩個通道皆無有效設定時回 503（沿用 005 FR-021）。寄件人顯示名稱可透過 `EMAIL_SENDER_NAME` 為兩個通道統一指定，採 RFC 5322 quoted-string 包裝為 `"<name>" <email>`；若各通道 FROM 變數已是 `Name <email>` 格式則不覆寫，保留 per-provider override 能力。排程檢查以台灣時間（UTC+8，無 DST）為基準，使用 `twParts()` 輔助函式確保部署在 UTC 主機上仍能正確觸發。
+「股票投資」區塊顯示 4 列：成本、市值、未實現損益、報酬率（含彩色 ± 符號）。寄信通道一律由環境變數設定，支援 SMTP 與 Resend。`EMAIL_PROVIDER_PRIMARY` 與 `EMAIL_PROVIDER_FALLBACK` 可指定 `smtp`、`resend` 或留空。主要通道無有效設定或寄送失敗時，會使用已設定且不同於主要通道的備援。寄送失敗後不重試、不補寄。兩個通道皆無有效設定時回 503（沿用 005 FR-021）。寄件人顯示名稱可透過 `EMAIL_SENDER_NAME` 為兩個通道統一指定，採 RFC 5322 quoted-string 包裝為 `"<name>" <email>`；若各通道 FROM 變數已是 `Name <email>` 格式則不覆寫，保留 per-provider override 能力。排程檢查以台灣時間（UTC+8，無 DST）為基準，使用 `twParts()` 輔助函式確保部署在 UTC 主機上仍能正確觸發。
 
 #### 方案 B 首頁與導覽客製化
 
@@ -377,7 +377,7 @@ Web 版「收支熱力圖」分開呈現消費與收入，共用基準幣別。�
 
 投資組合總覽卡顯示總市值、總成本、總損益、整體報酬率（金額加權公式：`totalPL / totalCost × 100`；`totalCost = 0` 時顯示「—」）；個股卡片顯示代號與名稱、持有股數、平均成本、目前股價、市值、損益與報酬率，並補「最後查價時間」標記（> 24 小時以橘色 ⚠ 警示）、價格來源（即時／收盤／T+1／凍結）、已下市 badge。三段式損益顯色：獲利綠色（▲）／損益 0 灰色／虧損紅色（▼）。
 
-`GET /api/stocks` response 為 `{ stocks: [...], portfolioSummary: { totalMarketValue, totalCost, totalPL, totalReturnRate } }`；FIFO 計算改用 `lib/moneyDecimal.js` 內共用 `calcFifoLots()` helper（decimal.js 全精度，僅最終 response 階段取整以滿足 SC-004 ≤ 1 元誤差）。
+`GET /api/stocks` response 為 `{ stocks: [...], portfolioSummary: { totalMarketValue, totalCost, totalPL, totalReturnRate } }`；FIFO 計算共用 `server/internal/stocks` 的 `CalcFIFO`（十進位全精度，僅最終 response 階段取整以滿足 SC-004 ≤ 1 元誤差）。
 
 `stocks.delisted INTEGER DEFAULT 0` 欄位記錄使用者於批次更新股價 Modal 手動標記的下市旗標；下市股票凍結價格、跳過 TWSE 查價、priceSource 固定為 `'frozen'`。
 
@@ -440,7 +440,7 @@ Web 版「收支熱力圖」分開呈現消費與收入，共用基準幣別。�
 
 #### 現股當沖證交稅減半
 
-股票交易賣出可標記「現股當沖」。稅率與適用規則集中於 `lib/twStockTaxRules.ts`（單一真實來源，附法規依據註解）：
+股票交易賣出可標記「現股當沖」。稅率與適用規則集中於 `server/internal/stocks`，網頁的試算使用 `lib/twStockTaxRules.ts`（附法規依據註解），兩邊用同一份標準答案核對：
 
 | 規則 | 稅率 | 法規依據 |
 | --- | --- | --- |
@@ -525,7 +525,7 @@ CSV 內容經過 Formula Injection 防護處理（以 `=`、`+`、`-`、`@` 開�
 
 #### Excel（.xlsx）匯出
 
-匯出頁可選擇 CSV 或 Excel（.xlsx），兩者並存、欄位一致，適用於帳戶、交易、分類、股票交易與股利紀錄五個模組。XLSX 以純伺服器端串流方式產生（`lib/xlsxExport.ts`），資料庫結果使用穩定 keyset pagination 分頁讀取、每頁至多 1,000 列並逐列寫入 ZIP，不先把完整資料集或 XLSX 檔案累積於記憶體。支援 File System Access API 的瀏覽器將回應串流寫入使用者選定的檔案；其他瀏覽器保留既有 Blob 下載相容路徑。
+匯出頁可選擇 CSV 或 Excel（.xlsx），兩者並存、欄位一致，適用於帳戶、交易、分類、股票交易與股利紀錄五個模組。XLSX 由伺服器產生（`server/internal/export`），資料庫結果使用穩定 keyset pagination 分頁讀取、每頁至多 1,000 列並逐列寫入 ZIP，不先把完整資料集或 XLSX 檔案累積於記憶體。支援 File System Access API 的瀏覽器將回應串流寫入使用者選定的檔案；其他瀏覽器保留既有 Blob 下載相容路徑。
 
 XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序列值（`yyyy-mm-dd` 格式），金額、股數與匯率為真正的數值欄位（非字串），並套用千分位／小數格式。Formula Injection 防護沿用既有策略：以 `=`、`+`、`-`、`@` 開頭的文字儲存格前置 `'`，並將儲存格標記為文字格式（`@`），雙重確保 Excel 不會把內容當成公式執行。匯出操作於串流完整產生後寫入成功稽核；串流失敗或用戶取消會分別記錄失敗／取消結果。
 
@@ -560,7 +560,7 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 - IPinfo：`https://ipinfo.io/lite`（授權標示 `IP address data is powered by IPinfo`）
 - TWSE：`https://openapi.twse.com.tw/`、`https://www.twse.com.tw/`
 - Google Identity Services
-- 寄信服務：SMTP（Nodemailer）、Resend
+- 寄信服務：SMTP、Resend
 - MEGA S4 Object Storage：`https://mega.io/zh-hant/objectstorage`（超級管理員手動上傳加密 PostgreSQL 備份時使用；S3 相容端點預設 `https://s3.<region>.s4.mega.io`）
 
 #### 交易照片附件
@@ -722,11 +722,11 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 | API 回應時間 | 單筆 CRUD 操作 ≤ 500ms      |
 | 大量匯入     | 支援 20000 筆 / 10 MiB 一次匯入 |
 | JSON body    | 預設上限 10 MiB，公開 API 64 KiB，還原備份約 200 MiB |
-| DB 寫入      | 非阻塞（in-flight + pending 合併 + tmp/rename 原子寫） |
+| DB 寫入      | 每個操作在一個 PostgreSQL 交易內完成，同時送出時依序處理 |
 
 #### 安全
 
-- 密碼 bcryptjs 加密；強密碼規則統一（大寫、小寫、數字、特殊符號、≥ 8 字元）
+- 不提供密碼登入，只接受 Google 與 Passkey
 - JWT Token 存 httpOnly + `SameSite=Strict` Cookie（瀏覽器）或裝置端加密儲存（行動 App），有效期分別由 `JWT_EXPIRES`（預設 7 天）／`APP_JWT_EXPIRES`（預設 90 天）控制
 - `token_version` 欄位支援 Token 撤銷
 - 所有 API 端點（除 auth 相關與 `/api/config`）套用 authMiddleware

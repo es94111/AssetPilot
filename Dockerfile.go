@@ -38,7 +38,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     SENTRY_PROJECT=$SENTRY_PROJECT \
     SENTRY_RELEASE=$SENTRY_RELEASE
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
-    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build:web -- --out /web'
+    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build:web -- --out /web && chmod -R u=rwX,go=rX /web'
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS go-build
 ENV GOTOOLCHAIN=local \
@@ -144,7 +144,7 @@ COPY --from=backup-tools /backup-tools/bin/ /usr/local/bin/
 COPY --from=backup-tools /backup-tools/lib/ /usr/local/lib/assetpilot-backup/
 COPY --from=restic /out/restic /usr/local/bin/restic
 COPY --from=web /web ./web
-# 在 Windows 的資料夾建置時，檔案權限會是 777，所以直接指定。
+# 在 Windows 的資料夾建置時，原始檔的權限會是 777，所以直接指定，網頁也一樣。
 COPY --chmod=0644 changelog.json ./changelog.json
 COPY --from=server /out/assetpilot /usr/local/bin/assetpilot
 COPY --from=runtime-files --chown=1001:1001 /image-files/data ./data

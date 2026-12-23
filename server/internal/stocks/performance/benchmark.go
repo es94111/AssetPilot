@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"time"
+
+	"github.com/cockroachdb/apd/v3"
 )
 
 // Flow 對應 PerformanceFlow，是一筆進出投資組合的現金。Amount 是正數。
@@ -95,6 +97,13 @@ func CompareBenchmark(meta BenchmarkMeta, series []Quote, failed bool, from, to 
 	}
 	c := newCalc()
 	one := dec("1")
+	if meta.Source == "TWSE" { // Yahoo 的收盤價已經依拆股還原
+		factor := c.splitFactor(series, startDate, endDate)
+		if factor == nil {
+			return unavailable("unknown-split")
+		}
+		start = c.div(start, factor)
+	}
 	gain := c.fixed(c.sub(c.div(end, start), one), 8)
 	b := Benchmark{Available: true, Meta: meta, StartDate: &startDate, EndDate: &endDate,
 		StartClose: decimalText(start), EndClose: decimalText(end), Return: &gain}
@@ -103,4 +112,50 @@ func CompareBenchmark(meta BenchmarkMeta, series []Quote, failed bool, from, to 
 		b.Difference = &difference
 	}
 	return b, cmp.Or(c.Err(), c.format.Err())
+}
+
+const maxSplitRatio = 100
+
+// splitFactor 對應同名的 Node 函式：期初的收盤價要除以多少，才能和期末比較。
+//
+// 證交所的收盤價沒有還原，0050 在 2025-06 一拆四之後從 188.65 變成 47.57。台股一天最多漲跌 10%，
+// 超過就當成拆股或反分割，找出讓漲跌回到 10% 以內的整數倍數。找不到或不只一個時回傳 nil，不猜。
+func (c *calc) splitFactor(series []Quote, startDate, endDate string) *apd.Decimal {
+	low, high := dec("0.9"), dec("1.1")
+	inLimit := func(change *apd.Decimal) bool { return change.Cmp(low) >= 0 && change.Cmp(high) <= 0 }
+	factor := apd.New(1, 0)
+	var previous *apd.Decimal
+	for _, q := range series {
+		price := dec(q.Close)
+		if q.Date < startDate || q.Date > endDate || price.Sign() <= 0 {
+			continue
+		}
+		before := previous
+		previous = price
+		if before == nil {
+			continue
+		}
+		change := c.div(price, before)
+		if inLimit(change) {
+			continue
+		}
+		apply := c.mul // 拆股後股價變低，要乘回來
+		if change.Cmp(high) > 0 {
+			apply = c.div
+		}
+		var ratio *apd.Decimal
+		for n := int64(2); n <= maxSplitRatio; n++ {
+			if r := apd.New(n, 0); inLimit(apply(change, r)) {
+				if ratio != nil {
+					return nil
+				}
+				ratio = r
+			}
+		}
+		if ratio == nil {
+			return nil
+		}
+		factor = apply(factor, ratio)
+	}
+	return factor
 }

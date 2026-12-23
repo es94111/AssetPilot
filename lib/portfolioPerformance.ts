@@ -596,6 +596,34 @@ export function computeTwr(params: {
 // ---------------------------------------------------------------------------
 // Benchmark
 
+const MAX_SPLIT_RATIO = 100;
+
+/**
+ * 期初的收盤價要除以多少，才能和期末比較。證交所的收盤價沒有還原，0050 在 2025-06 一拆四之後
+ * 從 188.65 變成 47.57。台股一天最多漲跌 10%，超過就當成拆股或反分割，找出讓漲跌回到 10% 以內的整數倍數。
+ * 找不到或不只一個時回傳 null，不猜。
+ */
+function splitFactor(series: PricePoint[], startDate: string, endDate: string): D | null {
+  const inLimit = (change: D) => change.gte('0.9') && change.lte('1.1');
+  let factor = new PerfDecimal(1);
+  let previous: D | null = null;
+  for (const point of series) {
+    const close = dec(point.close);
+    if (point.date < startDate || point.date > endDate || close.lte(0)) continue;
+    const change: D | null = previous && close.div(previous);
+    previous = close;
+    if (!change || inLimit(change)) continue;
+    const split = change.lt(1);
+    const ratios: number[] = [];
+    for (let n = 2; n <= MAX_SPLIT_RATIO; n++) {
+      if (inLimit(split ? change.times(n) : change.div(n))) ratios.push(n);
+    }
+    if (ratios.length !== 1) return null;
+    factor = split ? factor.times(ratios[0]) : factor.div(ratios[0]);
+  }
+  return factor;
+}
+
 export function computeBenchmarkReturn(
   benchmark: BenchmarkInput | null | undefined,
   startDate: string,
@@ -619,15 +647,21 @@ export function computeBenchmarkReturn(
   if (!start || !end) {
     return { available: false, meta: benchmark.meta, reason: 'missing-price', ...empty };
   }
+  // Yahoo 的收盤價已經依拆股還原。
+  const factor = benchmark.meta.source === 'TWSE' ? splitFactor(series, start.date, end.date) : new PerfDecimal(1);
+  if (!factor) {
+    return { available: false, meta: benchmark.meta, reason: 'unknown-split', ...empty };
+  }
+  const startClose = start.close.div(factor);
   return {
     available: true,
     meta: benchmark.meta,
     reason: null,
     startDate: start.date,
     endDate: end.date,
-    startClose: start.close.toString(),
+    startClose: startClose.toString(),
     endClose: end.close.toString(),
-    return: rate(end.close.div(start.close).minus(1)),
+    return: rate(end.close.div(startClose).minus(1)),
   };
 }
 

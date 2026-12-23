@@ -1,6 +1,7 @@
 // tests/lib/portfolioPerformance.test.ts — issue #310 投資組合績效分析純邏輯測試。
 // 數值容差 1e-6（報酬率以 8 位小數字串輸出，比較時轉為 number）。
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -280,6 +281,30 @@ test("Benchmark：價格報酬、差異與不可用狀態", () => {
   assert.equal(stale.available, false);
   assert.equal(stale.reason, "missing-price");
 });
+
+// 案例與 Go 的 internal/stocks/performance 共用。沒有 return 代表不能比較。
+const splitCases: { name: string; source?: string; from: string; to: string; series: [string, number][]; return?: string; startClose?: string }[] = JSON.parse(
+  readFileSync(new URL("../../server/testdata/rules/benchmark-split.json", import.meta.url), "utf8"),
+);
+for (const c of splitCases) {
+  test(`Benchmark 跨過拆股：${c.name}`, () => {
+    const report = buildPerformanceReport(
+      baseInput({
+        from: c.from,
+        to: c.to,
+        benchmark: {
+          meta: { type: "price", symbol: "0050", source: c.source ?? "TWSE", dividendsReinvested: false, currency: "TWD", feesIncluded: false },
+          series: series(c.series),
+        },
+      }),
+    );
+    assert.equal(report.benchmark.available, c.return !== undefined);
+    assert.equal(report.benchmark.reason, c.return === undefined ? "unknown-split" : null);
+    assert.equal(report.benchmark.startClose, c.startClose ?? null);
+    if (c.return === undefined) assert.equal(report.benchmark.return, null);
+    else assert.equal(Number(report.benchmark.return), Number(c.return));
+  });
+}
 
 test("趨勢：期初、每月月底、期末，缺價點以 null 呈現", () => {
   const report = buildPerformanceReport(

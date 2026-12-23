@@ -39,6 +39,7 @@ const route = "/api/stock-performance"
 // market 是假的證交所、櫃買與 Yahoo。股價由代號與日期決定，兩邊查到的都相同。
 //
 // 9001 一律查詢失敗，0050 在 2026 年 11 月失敗，2027 年起沒有資料。代號以 7 結尾的每個月 10 日以後停牌，會出現超過 7 天沒有股價的日子。
+// 0050 在 2026-06-10 一拆四。
 type market struct {
 	mu    sync.Mutex
 	calls []string
@@ -52,6 +53,9 @@ func price(symbol string, day time.Time) (float64, bool) {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(symbol))
 	base := float64(h.Sum32()%400) + 20
+	if symbol == "0050" && day.Before(time.Date(2026, 6, 10, 0, 0, 0, 0, time.UTC)) {
+		base *= 4
+	}
 	return math.Round((base+10*math.Sin(float64(day.Unix()/86400)/9))*100) / 100, true
 }
 

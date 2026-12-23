@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -237,5 +238,40 @@ func TestTestNotification(t *testing.T) {
 	}
 	if n := testdb.One[int](t, db, "SELECT count(*) FROM web_push_send_log"); n != 0 {
 		t.Errorf("測試通知不留紀錄，得到 %d 筆", n)
+	}
+}
+
+// 關機剛好發生在登記的時候，這一則仍要送出，不能只留下紀錄。
+func TestCancelWhileClaiming(t *testing.T) {
+	t.Parallel()
+	s, to, db := setup(t)
+	subscribe(t, s, "u1", device1("a"))
+	gate, err := db.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(context.WithoutCancel(t.Context())) }()
+	if _, err := gate.Exec(t.Context(), "LOCK TABLE web_push_send_log IN SHARE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan result, 1)
+	go func() {
+		out, err := s.dispatch(ctx, testKeys, "u1", dividendEvent("d1"))
+		if err != nil {
+			t.Error(err)
+		}
+		done <- out
+	}()
+	for testdb.One[int](t, db, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == 0 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	if err := gate.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if out := <-done; out.status != statusCompleted || to.count() != 1 {
+		t.Errorf("得到 %+v，送出 %d 則", out, to.count())
 	}
 }

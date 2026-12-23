@@ -74,6 +74,11 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	if err != nil {
 		return result{}, err
 	}
+	if err := ctx.Err(); err != nil {
+		return result{}, err
+	}
+	// 從登記開始就不隨關機取消，否則可能留下紀錄卻沒有送出，這一則就再也收不到。
+	ctx = context.WithoutCancel(ctx)
 	id := ids.New()
 	claimed, err := q.PushClaim(ctx, dbq.PushClaimParams{
 		ID: id, UserID: userID, Category: event.Category, EventKey: event.Key, SentAt: usertime.ISO(s.d.Now()),
@@ -85,8 +90,7 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 		return result{status: statusDuplicate}, nil
 	}
 	out, err := s.deliver(ctx, keys, payload, subscriptions)
-	// 已經送出的結果一定要記下來，關機時也一樣。
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 	if err != nil {
 		return out, joinFinish(err, q.PushFinish(ctx, dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Slice(err.Error(), 500)}))

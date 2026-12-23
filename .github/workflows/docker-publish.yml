@@ -27,6 +27,7 @@ jobs:
       version: ${{ steps.ver.outputs.version }}
       server_only: ${{ steps.ver.outputs.server_only }}
       publish_version: ${{ steps.ver.outputs.publish_version }}
+      latest: ${{ steps.ver.outputs.latest }}
       labels: ${{ steps.meta.outputs.labels }}
     steps:
       - name: Checkout
@@ -53,6 +54,10 @@ jobs:
             fi
           fi
           printf 'publish_version=%s\n' "$publish_version" >> "$GITHUB_OUTPUT"
+          # 試用版（例如 7.0.0-rc.1）合併到 main 時不更新 latest，否則所有人都會換成試用版。
+          latest=false
+          if [[ "$GITHUB_REF" == 'refs/heads/main' && "$version" != *-* ]]; then latest=true; fi
+          printf 'latest=%s\n' "$latest" >> "$GITHUB_OUTPUT"
 
       # 映像 labels 不含 registry 名稱，兩個 registry 共用同一份。
       - name: Image labels
@@ -61,7 +66,7 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ steps.ver.outputs.latest == 'true' }}
             type=raw,value=${{ steps.ver.outputs.version }},enable=${{ steps.ver.outputs.publish_version == 'true' }}
             type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
             type=raw,value=dev.${{ steps.ver.outputs.version }},enable=${{ github.ref == 'refs/heads/dev' }}
@@ -107,7 +112,7 @@ jobs:
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ needs.version.outputs.latest == 'true' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.publish_version == 'true' }}
             type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
             type=raw,value=dev.${{ needs.version.outputs.version }},enable=${{ github.ref == 'refs/heads/dev' }}
@@ -122,7 +127,7 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ needs.version.outputs.latest == 'true' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.publish_version == 'true' }}
             type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
             type=raw,value=dev.${{ needs.version.outputs.version }},enable=${{ github.ref == 'refs/heads/dev' }}
@@ -261,8 +266,11 @@ jobs:
           fi
 
       # GITHUB_TOKEN 建立的 tag 不會觸發 push workflow。重跑發版可補派送未建立的 Android 任務。
+      # 試用版不上架，和 android-apk.yml 排除 v*-* 標籤的規則相同。
       - name: Trigger Android build and Play upload if missing
-        if: needs.version.outputs.publish_version == 'true' && needs.version.outputs.server_only == 'false'
+        if: >-
+          needs.version.outputs.publish_version == 'true' && needs.version.outputs.server_only == 'false'
+          && !contains(needs.version.outputs.version, '-')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}

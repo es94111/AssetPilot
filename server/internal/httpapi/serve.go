@@ -63,7 +63,8 @@ func Settle(log *slog.Logger, r *http.Request, resp *Response, err error) *Respo
 		return resp
 	case errors.As(err, &reject):
 		return reject.Response
-	case errors.Is(err, store.ErrUnavailable):
+	case r.Context().Err() == nil && store.IsUnavailable(err):
+		log.Warn("資料庫無法連線", "method", r.Method, "path", r.URL.Path, "err", err)
 		return failure(http.StatusServiceUnavailable, `{"error":"資料庫目前無法連線，請稍後再試","code":"DATABASE_UNAVAILABLE"}`)
 	case r.Context().Err() != nil:
 		log.Debug("使用者已離開，請求中止", "method", r.Method, "path", r.URL.Path)

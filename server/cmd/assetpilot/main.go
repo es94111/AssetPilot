@@ -24,11 +24,16 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 )
 
+// maxHeaderBytes 讓網址加上所有標頭的上限等於 Node 的 16 KiB，超過回 431。
+// 標準庫會在設定值之外多給 4 KiB。
+const maxHeaderBytes = 12 << 10
+
 // shutdownTimeout 是收到停止訊號後，等進行中的請求與背景工作做完的時間。
 const shutdownTimeout = 25 * time.Second
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, config.FromOS(), log, nil); err != nil {
@@ -60,10 +65,11 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: rt, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
+	entry := httpapi.Entry(httpapi.EntryOptions{Env: env, Now: d.Now, Log: log, ClientIP: httpapi.ClientIPFunc(env)})
+	srv := newServer(entry(rt))
 	served := make(chan error, 1)
 	go func() { served <- srv.Serve(listener) }()
-	log.Info("伺服器已啟動", "addr", listener.Addr().String(), "go_routes", env.Get("GO_ROUTES"))
+	log.Info("伺服器已啟動", "addr", listener.Addr().String(), "go_routes", env.Get("GO_ROUTES"), "go_operations", len(rt.Owned()))
 	if ready != nil {
 		ready <- listener.Addr()
 	}
@@ -81,4 +87,12 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 		return fmt.Errorf("沒有在期限內停止: %w", err)
 	}
 	return nil
+}
+
+// newServer 沒有設定讀寫本文的期限，大檔下載與較慢的上傳才不會被中斷。
+func newServer(h http.Handler) *http.Server {
+	return &http.Server{
+		Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second,
+		MaxHeaderBytes: maxHeaderBytes, ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+	}
 }

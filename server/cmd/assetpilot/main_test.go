@@ -1,16 +1,194 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"strings"
+	"syscall"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
+
+// helperEnv 讓測試程式自己扮演正式程式，才能實際送出作業系統的停止訊號。
+const helperEnv = "ASSETPILOT_TEST_HELPER"
+
+func TestMain(m *testing.M) {
+	switch os.Getenv(helperEnv) {
+	case "serve":
+		main()
+	case "write":
+		writeForever()
+	default:
+		os.Exit(m.Run())
+	}
+}
+
+// helper 啟動另一個程序，並等到它印出含有 marker 的那一行。
+func helper(t *testing.T, mode, marker string, env ...string) (cmd *exec.Cmd, line string) {
+	t.Helper()
+	cmd = exec.Command(os.Args[0])
+	cmd.Env = append(os.Environ(), append(env, helperEnv+"="+mode)...)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cmd.Process.Kill() })
+	lines := bufio.NewScanner(out)
+	for lines.Scan() {
+		if strings.Contains(lines.Text(), marker) {
+			line = lines.Text()
+			go func() { // 繼續讀，對方才不會卡在寫紀錄
+				for lines.Scan() {
+				}
+			}()
+			return cmd, line
+		}
+	}
+	t.Fatalf("程序沒有印出 %s", marker)
+	return nil, ""
+}
+
+// FAIL-02：Go 處理到一半時收到 SIGTERM，該請求要做完，結束代碼是 0。
+func TestSIGTERMFinishesActiveWrite(t *testing.T) {
+	cmd, line := helper(t, "serve", "伺服器已啟動", "LEGACY_URL=http://127.0.0.1:1", "GO_ROUTES=public,retired", "HOSTNAME=127.0.0.1", "PORT=0")
+	var started struct {
+		Addr string `json:"addr"`
+	}
+	if err := json.Unmarshal([]byte(line), &started); err != nil {
+		t.Fatal(err)
+	}
+	conn, err := net.Dial("tcp", started.Addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	const body = `{"locale":"en"}`
+	_, _ = fmt.Fprintf(conn, "POST /api/i18n/locale HTTP/1.1\r\nHost: a\r\nContent-Length: %d\r\n\r\n%s", len(body), body[:5])
+	time.Sleep(200 * time.Millisecond) // 等伺服器開始處理
+	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	for range 100 { // 等到不再接受新連線，確定已經開始關機
+		c, err := net.Dial("tcp", started.Addr)
+		if err != nil {
+			break
+		}
+		_ = c.Close()
+		time.Sleep(20 * time.Millisecond)
+	}
+	_, _ = io.WriteString(conn, body[5:])
+	res, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		t.Fatal("進行中的請求被中斷：", err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK || len(res.Cookies()) != 1 {
+		t.Errorf("得到 %d %v", res.StatusCode, res.Header)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Errorf("正常停止的結束代碼應為 0：%v", err)
+	}
+}
+
+// writeForever 在交易裡寫入一位使用者，然後停在還沒提交的地方。
+func writeForever() {
+	ctx := context.Background()
+	s, err := store.Open(ctx, os.Getenv("HELPER_DSN"), 1)
+	if err != nil {
+		panic(err)
+	}
+	_ = s.InTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "INSERT INTO users (id, email, password_hash, display_name) VALUES ('half', 'half@example.test', 'disabled', 'half')"); err != nil {
+			panic(err)
+		}
+		fmt.Println("已寫入一半")
+		select {}
+	})
+}
+
+// FAIL-03：寫入途中被強制終止，資料庫不能留下寫一半的資料。
+func TestSIGKILLLeavesNoPartialWrite(t *testing.T) {
+	s := testdb.New(t)
+	cmd, _ := helper(t, "write", "已寫入一半", "HELPER_DSN="+s.Pool.Config().ConnString())
+	const writing = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_xid IS NOT NULL"
+	if testdb.One[int](t, s, writing) != 1 {
+		t.Fatal("終止之前應有一筆寫入中的交易")
+	}
+	if err := cmd.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	_ = cmd.Wait()
+	for range 100 {
+		if testdb.One[int](t, s, writing) == 0 {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if testdb.One[int](t, s, writing) != 0 || testdb.One[int](t, s, "SELECT count(*) FROM users") != 0 {
+		t.Error("留下了寫一半的資料")
+	}
+}
+
+// SEC-09：標頭傳得很慢或太大時中斷，不會一直占用連線。
+func TestServerLimitsHeaders(t *testing.T) {
+	srv := newServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	if srv.ReadHeaderTimeout != 10*time.Second || srv.IdleTimeout == 0 {
+		t.Errorf("期限 %v %v", srv.ReadHeaderTimeout, srv.IdleTimeout)
+	}
+	srv.ReadHeaderTimeout = 200 * time.Millisecond
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(listener) }()
+	defer func() { _ = srv.Close() }()
+	send := func(text string) string {
+		conn, err := net.Dial("tcp", listener.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = conn.Close() }()
+		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+		_, _ = io.WriteString(conn, text)
+		b, err := io.ReadAll(conn)
+		if err != nil {
+			t.Errorf("連線沒有在期限內關閉：%v", err)
+		}
+		status, _, _ := strings.Cut(string(b), "\r\n")
+		return status
+	}
+	if got := send("GET / HTTP/1.1\r\nHost: a\r\nX-Slow: "); strings.Contains(got, "204") {
+		t.Errorf("標頭沒有傳完，得到 %q", got)
+	}
+	header := func(n int) string {
+		return "GET / HTTP/1.1\r\nHost: a\r\nConnection: close\r\nX-Big: " + strings.Repeat("a", n) + "\r\n\r\n"
+	}
+	if got := send(header(15_000)); !strings.Contains(got, "204") {
+		t.Errorf("15,000 位元組的標頭應通過，得到 %q", got)
+	}
+	if got := send(header(17_000)); !strings.Contains(got, "431") {
+		t.Errorf("17,000 位元組的標頭得到 %q，Node 也是 431", got)
+	}
+}
 
 func TestRunRequiresLegacyURL(t *testing.T) {
 	for _, value := range []string{"", "127.0.0.1:3001", "ftp://127.0.0.1", "http://"} {

@@ -145,6 +145,8 @@ type column struct {
 	Length, Precision, Scale *int32
 	Nullable                 string
 	Default                  *string
+	// Limited 是帶有長度或精確度的完整寫法，例如 bit(3)、time(3) without time zone。沒有限制時是 nil。
+	Limited *string
 }
 
 type table struct {
@@ -154,13 +156,14 @@ type table struct {
 }
 
 func describe(ctx context.Context, tx pgx.Tx, name string) (*table, error) {
-	t := &table{name: name}
+	t, relation := &table{name: name}, "public."+ident(name)
 	rows, err := tx.Query(ctx, `
 		SELECT column_name::text, coalesce(data_type::text, ''), coalesce(udt_name::text, ''), character_maximum_length::int4,
-		       numeric_precision::int4, numeric_scale::int4, is_nullable::text, column_default::text
+		       numeric_precision::int4, numeric_scale::int4, is_nullable::text, column_default::text,
+		       (SELECT format_type(a.atttypid, a.atttypmod) FROM pg_attribute a WHERE a.attrelid = to_regclass($2::text) AND a.attname = column_name AND a.atttypmod <> -1)
 		FROM information_schema.columns
 		WHERE table_schema = 'public' AND table_name = $1
-		ORDER BY ordinal_position`, name)
+		ORDER BY ordinal_position`, name, relation)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +179,6 @@ func describe(ctx context.Context, tx pgx.Tx, name string) (*table, error) {
 		ORDER BY kcu.ordinal_position`, name); err != nil {
 		return nil, err
 	}
-	relation := "public." + ident(name)
 	add := `SELECT 'ADD CONSTRAINT "' || replace(conname, '"', '""') || '" ' || pg_get_constraintdef(c.oid) || ';'
 		FROM pg_constraint c WHERE c.conrelid = to_regclass($1::text) AND c.contype = ANY ($2::text::"char"[]) ORDER BY conname`
 	// PostgreSQL 18 起 NOT NULL 也算限制，已經寫在欄位上。
@@ -240,8 +242,12 @@ func (c column) sqlType() string {
 		return "varchar(" + strconv.Itoa(int(*c.Length)) + ")"
 	case c.DataType == "character" && positive(c.Length):
 		return "char(" + strconv.Itoa(int(*c.Length)) + ")"
+	case c.DataType == "character": // 沒有限制長度。寫成 character 會變成只有一個字元
+		return "bpchar"
 	case c.DataType == "numeric" && positive(c.Precision) && c.Scale != nil:
 		return "numeric(" + strconv.Itoa(int(*c.Precision)) + "," + strconv.Itoa(int(*c.Scale)) + ")"
+	case c.Limited != nil && !strings.Contains(c.DataType+c.UDTName, "interval"): // INTERVAL 的限制寫法很多，維持不寫
+		return *c.Limited
 	case c.DataType == "ARRAY":
 		return strings.TrimPrefix(c.UDTName, "_") + "[]"
 	case c.DataType != "":

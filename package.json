@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "npm run typecheck && npm run check:openapi && next build --webpack",
+    "build:web": "node tools/build-web.mjs",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit --pretty false",
     "start": "next start",
     "test:tz": "node tests/lib/userTime.test.ts",

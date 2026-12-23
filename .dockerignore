@@ -35,6 +35,7 @@ test-results/
 playwright-report/
 blob-report/
 build/
+web-dist/
 pull-backups/
 docs/
 mobile/

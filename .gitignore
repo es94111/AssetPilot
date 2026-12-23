@@ -190,3 +190,6 @@ data_safety_sample.csv
 # Generated locally from Node, including one-use test credentials.
 /server/testdata/golden/
 /server/assetpilot
+
+# npm run build:web 的輸出
+/web-dist/

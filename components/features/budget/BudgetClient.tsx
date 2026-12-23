@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
@@ -38,11 +38,14 @@ function pct(spent: number, budget: number) {
   return Math.min(100, Math.round((spent / budget) * 100));
 }
 
+const subscribeNothing = () => () => {};
+
 export default function BudgetClient(_props: { user?: any } = {}) {
   const { t, locale } = useT();
   const { canWrite } = useActiveLedger();
   const [budgets, setBudgets] = useState<any[]>([]);
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const isBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState<any[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -117,7 +120,8 @@ export default function BudgetClient(_props: { user?: any } = {}) {
         <Button variant="outline" size="icon" className="rounded-2xl" aria-label={t('dashboard.filters.previousMonth')} onClick={() => changeMonth(-1)}><ChevronLeft /></Button>
         <span className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)] tabular-nums">
           <KawaiiCalendarSakuraIcon size={17} aria-hidden="true" />
-          <span>{formatMonthLabel(month, locale, t)}</span>
+          {/* 靜態頁在建置時就產生，那時的月份不能留在畫面上。 */}
+          <span>{isBrowser ? formatMonthLabel(month, locale, t) : ' '}</span>
         </span>
         <Button variant="outline" size="icon" className="rounded-2xl" aria-label={t('dashboard.filters.nextMonth')} onClick={() => changeMonth(1)}><ChevronRight /></Button>
       </div>

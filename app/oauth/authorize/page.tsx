@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getMcpOAuthClient, validateAuthorizationRequest } from '@/lib/mcpOAuth';
@@ -27,7 +26,7 @@ function ErrorCard({ message, returnTo }: { message: string; returnTo?: string }
       <div className="login-card max-w-lg">
         <div className="login-brand">
           <div className="login-logo-ring">
-            <Image src="/favicon.svg" alt="AssetPilot" width={32} height={32} />
+            <img src="/favicon.svg" alt="AssetPilot" width={32} height={32} loading="lazy" decoding="async" />
           </div>
           <h1 className="login-title">無法授權 MCP 連線</h1>
           <p className="login-subtitle">{message}</p>
@@ -94,7 +93,7 @@ export default async function McpOAuthAuthorizePage({ searchParams }: { searchPa
       <div className="login-card max-w-lg">
         <div className="login-brand">
           <div className="login-logo-ring">
-            <Image src="/favicon.svg" alt="AssetPilot" width={32} height={32} />
+            <img src="/favicon.svg" alt="AssetPilot" width={32} height={32} loading="lazy" decoding="async" />
           </div>
           <h1 className="login-title">允許 MCP 讀取財務資料？</h1>
           <p className="login-subtitle">

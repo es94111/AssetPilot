@@ -1,5 +1,3 @@
-import Image from 'next/image';
-
 export function AppCallbackStatus({
   title,
   message,
@@ -13,7 +11,7 @@ export function AppCallbackStatus({
     <main className="app-callback-page">
       <section className="app-callback-card" aria-labelledby="app-callback-title">
         <div className="app-callback-brand">
-          <Image src="/favicon.svg" alt="" width={40} height={40} />
+          <img src="/favicon.svg" alt="" width={40} height={40} loading="lazy" decoding="async" />
           <span>AssetPilot</span>
         </div>
         <h1 id="app-callback-title">{title}</h1>

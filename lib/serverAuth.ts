@@ -38,6 +38,19 @@ function asUserRow(row: Record<string, string | number | null> | null): UserRow 
 }
 
 /**
+ * 共用帳本管理頁：未登入時記住邀請代碼，登入後才能回到同一份邀請。
+ * 邀請內容由瀏覽器端的元件自己從網址讀取。
+ */
+export async function requireLedgerSettingsAuth(
+  searchParams: Promise<{ invite?: string | string[] }>,
+): Promise<ServerUser> {
+  const { invite } = await searchParams;
+  const requested = Array.isArray(invite) ? invite[0] : invite;
+  const token = requested && /^[a-f0-9]{64}$/i.test(requested) ? requested.toLowerCase() : '';
+  return requireServerAuth(token ? `/settings/ledgers?invite=${token}` : '/settings/ledgers');
+}
+
+/**
  * Validate authToken cookie, redirecting to /login on failure.
  */
 export async function requireServerAuth(returnTo?: string): Promise<ServerUser> {

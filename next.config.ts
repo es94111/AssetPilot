@@ -32,8 +32,12 @@ const sentryUploadEnabled = Boolean(
     process.env.SENTRY_PROJECT,
 );
 
+// 由 tools/build-web.mjs 設定：輸出給 Go 直接送出的靜態網頁。
+// 標頭與轉址改由 Go 處理，靜態匯出不支援 headers()。
+const isWebExport = process.env.ASSETPILOT_WEB_EXPORT === '1';
+
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  output: isWebExport ? 'export' : 'standalone',
   env: {
     // 瀏覽器端 release 與伺服器端／source map 上傳使用同一名稱。
     NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease,
@@ -188,6 +192,8 @@ const nextConfig: NextConfig = {
     ];
   },
 };
+
+if (isWebExport) delete nextConfig.headers;
 
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,

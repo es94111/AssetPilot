@@ -219,7 +219,7 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 		"removed_passkey_count": done.passkeys, "revoked_api_token_count": done.tokens, "revoked_ai_connection_count": done.connections,
 		"unlinked_google": done.google, "disabled_webhook_count": done.webhooks, "removed_push_subscription_count": done.pushes,
 	})
-	resp, err := s.signedIn(r, done.user, done.session, &done)
+	resp, err := s.signedInAnyway(r, done.user, done.session, &done)
 	if err != nil {
 		return nil, err
 	}

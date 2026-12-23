@@ -10519,6 +10519,11 @@
     "description": "Web path: auth.recovery.failed",
     "x-webPath": "auth.recovery.failed"
   },
+  "authRecoveryCompleteFailed": "復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。",
+  "@authRecoveryCompleteFailed": {
+    "description": "Web path: auth.recovery.completeFailed",
+    "x-webPath": "auth.recovery.completeFailed"
+  },
   "authRecoveryUnsupported": "此瀏覽器不支援 Passkey",
   "@authRecoveryUnsupported": {
     "description": "Web path: auth.recovery.unsupported",

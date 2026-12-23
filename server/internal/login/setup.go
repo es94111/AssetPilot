@@ -147,7 +147,7 @@ func (s *Service) setupRegister(r *http.Request) (*httpapi.Response, error) {
 		return nil, s.setupFailed(r, action, "internal_error", http.StatusInternalServerError, "初始化失敗，請重試")
 	}
 	s.auditSetup(r, action, "success", user.ID, nil)
-	return s.signedIn(r, user, session, nil)
+	return s.signedInAnyway(r, user, session, nil)
 }
 
 // setupError 對應 SetupError。

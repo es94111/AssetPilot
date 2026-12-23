@@ -138,15 +138,34 @@ func loginUser(u dbq.User) auth.LoginUser {
 
 // signedIn 寫入登入紀錄並回應登入成功。工作階段的交易要先提交。
 // 紀錄寫不進去就不送出 Cookie，和 Node 相同，不讓沒有紀錄的登入成立。
-func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session, recovery *recovered) (*httpapi.Response, error) {
+func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session) (*httpapi.Response, error) {
+	current, err := s.recordSignIn(r, user)
+	if err != nil {
+		return nil, err
+	}
+	return s.welcome(user, session, current, nil)
+}
+
+// signedInAnyway 用在不能重來的操作：復原碼或首次設定的憑證已經用掉，新的 Passkey 也能登入了。
+// 這時回報失敗只會讓人以為要重新開始，所以紀錄寫不進去時照樣回成功，只寫進伺服器紀錄。
+func (s *Service) signedInAnyway(r *http.Request, user dbq.User, session auth.Session, recovery *recovered) (*httpapi.Response, error) {
+	current, err := s.recordSignIn(r, user)
+	if err != nil {
+		s.d.Log.Error("登入已經生效，但登入紀錄寫不進去", "userId", user.ID, "err", err)
+	}
+	return s.welcome(user, session, current, recovery)
+}
+
+func (s *Service) recordSignIn(r *http.Request, user dbq.User) (*auth.LoginRecord, error) {
 	who := loginUser(user)
 	current, err := s.d.Auth.RecordLogin(r.Context(), r, who, "passkey")
 	if err != nil {
 		return nil, err
 	}
-	if err := s.d.Auth.RecordLoginAttempt(r.Context(), r, auth.LoginAttempt{User: &who, Method: "passkey", Success: true}); err != nil {
-		return nil, err
-	}
+	return current, s.d.Auth.RecordLoginAttempt(r.Context(), r, auth.LoginAttempt{User: &who, Method: "passkey", Success: true})
+}
+
+func (s *Service) welcome(user dbq.User, session auth.Session, current *auth.LoginRecord, recovery *recovered) (*httpapi.Response, error) {
 	body := loginResponse{User: auth.FormatUser(user), CurrentLogin: current}
 	if recovery != nil {
 		body.Removed, body.RevokedTokens, body.RevokedConnections = &recovery.passkeys, &recovery.tokens, &recovery.connections

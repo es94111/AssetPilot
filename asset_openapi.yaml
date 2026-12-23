@@ -3389,7 +3389,11 @@ paths:
                 required: [user, currentLogin, removedPasskeys, revokedApiTokens, revokedAiConnections, unlinkedGoogle, disabledWebhooks, removedPushSubscriptions]
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
-                  currentLogin: { $ref: '#/components/schemas/LoginAudit' }
+                  currentLogin:
+                    description: 復原已經生效但登入紀錄寫不進去時是 null
+                    anyOf:
+                      - $ref: '#/components/schemas/LoginAudit'
+                      - { type: "null" }
                   removedPasskeys: { type: integer }
                   revokedApiTokens: { type: integer, description: 一併撤銷的 API Token 數，只算原本有效的 }
                   revokedAiConnections: { type: integer, description: 一併撤銷的 AI 工具連線數，只算原本有效的 }

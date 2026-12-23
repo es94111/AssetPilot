@@ -123,7 +123,7 @@ func (s *Service) passkeyLogin(r *http.Request) (*httpapi.Response, error) {
 	case !auth.IsActive(user.IsActive):
 		return s.loginDisabled(r, user)
 	}
-	return s.signedIn(r, user, session, nil)
+	return s.signedIn(r, user, session)
 }
 
 // backfill 補回缺少的預設分類。失敗時只還原這一段並記錄，不影響登入，和 Node 相同。

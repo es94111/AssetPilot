@@ -11886,6 +11886,12 @@ abstract class AppLocalizations {
   /// **'復原失敗，請重新開始'**
   String get authRecoveryFailed;
 
+  /// Web path: auth.recovery.completeFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。'**
+  String get authRecoveryCompleteFailed;
+
   /// Web path: auth.recovery.unsupported
   ///
   /// In zh_Hant_TW, this message translates to:

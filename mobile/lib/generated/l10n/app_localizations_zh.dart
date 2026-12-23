@@ -6558,6 +6558,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authRecoveryFailed => '復原失敗，請重新開始';
 
   @override
+  String get authRecoveryCompleteFailed => '復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。';
+
+  @override
   String get authRecoveryUnsupported => '此瀏覽器不支援 Passkey';
 
   @override
@@ -14039,6 +14042,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authRecoveryFailed => '復原失敗，請重新開始';
+
+  @override
+  String get authRecoveryCompleteFailed => '復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。';
 
   @override
   String get authRecoveryUnsupported => '此瀏覽器不支援 Passkey';

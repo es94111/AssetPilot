@@ -135,6 +135,7 @@ export default function RecoveryPage() {
       return;
     }
     setBusy(true);
+    let sent = false;
     try {
       const chRes = await fetch("/api/auth/recovery/challenge");
       if (!chRes.ok) throw new Error("challenge");
@@ -146,6 +147,7 @@ export default function RecoveryPage() {
         discoverable: "preferred",
         timeout: 60000,
       });
+      sent = true;
       const res = await fetch("/api/auth/recovery/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -156,7 +158,10 @@ export default function RecoveryPage() {
           removeOtherPasskeys: removeOthers,
         }),
       });
-      if (!res.ok) throw new Error("complete");
+      if (!res.ok) {
+        sent = res.status >= 500;
+        throw new Error("complete");
+      }
       notifyOfflineQueueLogout();
       // 已經登入成功，讀不到筆數時照常進首頁。
       const result = await res.json().catch(() => ({}));
@@ -171,7 +176,8 @@ export default function RecoveryPage() {
       setRevoked(changed);
       setStep("done");
     } catch {
-      setError(t("auth.recovery.failed"));
+      // 送出之後斷線或伺服器出錯時，復原可能已經生效。
+      setError(t(sent ? "auth.recovery.completeFailed" : "auth.recovery.failed"));
     } finally {
       setBusy(false);
     }

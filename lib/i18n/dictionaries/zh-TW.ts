@@ -194,6 +194,7 @@ export const zhTW = {
       invalid: "帳號或復原碼不正確",
       tryLater: "目前無法驗證，請稍後再試",
       failed: "復原失敗，請重新開始",
+      completeFailed: "復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。",
       unsupported: "此瀏覽器不支援 Passkey",
       back: "返回登入",
       doneTitle: "復原完成",

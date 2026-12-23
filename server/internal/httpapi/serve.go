@@ -67,6 +67,8 @@ func Settle(log *slog.Logger, r *http.Request, resp *Response, err error) *Respo
 	case r.Context().Err() == nil && store.IsUnavailable(err):
 		log.Warn("資料庫無法連線", "method", r.Method, "path", r.URL.Path, "err", err)
 		return failure(http.StatusServiceUnavailable, `{"error":"資料庫目前無法連線，請稍後再試","code":"DATABASE_UNAVAILABLE"}`)
+	case store.IsBadText(err): // 正常的輸入不會有空字元，不必當成伺服器錯誤。Node 會回 500
+		return failure(http.StatusBadRequest, `{"error":"內容含有無法儲存的字元"}`)
 	case r.Context().Err() != nil:
 		log.Debug("使用者已離開，請求中止", "method", r.Method, "path", r.URL.Path)
 	default:

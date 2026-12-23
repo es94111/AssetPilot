@@ -70,3 +70,9 @@ func IsUnique(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "23505"
 }
+
+// IsBadText 代表內容有資料庫存不下的字元，也就是空字元（網址的 %00、JSON 的 \u0000）。
+func IsBadText(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "22021"
+}

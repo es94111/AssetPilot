@@ -150,7 +150,7 @@ func TestReorder(t *testing.T) {
 	fail(400, `{"scope":"children:lunch","items":[{"id":"lunch"}]}`, "scope 對應的父分類不合法")
 	fail(400, `{"scope":"parents:expense","items":[{"id":"lunch"}]}`, "所有分類必須屬於同一 scope（不可跨層）")
 	fail(400, `{"scope":"parents:expense","items":[{"id":"pay"}]}`, "所有分類必須屬於同一 type")
-	fail(500, `{"scope":"parents:expense","items":[{"id":"food","sortOrder":1.5}]}`, "重排失敗")
+	fail(400, `{"scope":"parents:expense","items":[{"id":"food","sortOrder":1.5}]}`, "sortOrder 必須為整數")
 	a.Want("u", "POST", "/api/categories/reorder", `{"scope":"children:food","items":[{"id":"lunch","sortOrder":"9"},{"id":"dinner","sortOrder":"x"}]}`, 200, `{"ok":true,"updated":2}`)
 	a.Want("u", "POST", "/api/categories/reorder", `{"scope":"parents:income","items":[{"id":"pay","sortOrder":-2}]}`, 200, `{"ok":true,"updated":1}`)
 	if got := testdb.One[string](t, s, "SELECT string_agg(id || sort_order, ',' ORDER BY id) FROM categories"); got != "dinner0,food1,lunch9,pay-2" {

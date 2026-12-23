@@ -151,8 +151,8 @@ func (h handlers) reorder(r *http.Request, id auth.Identity) (*httpapi.Response,
 		if err := checkScope(r, tx, id.OwnerID, scope, order.Ids); err != nil {
 			return err
 		}
-		if !valid { // 小數或過大的數字存不進整數欄位，Node 要到寫入時才發現
-			return httpapi.Reject(http.StatusInternalServerError, "重排失敗")
+		if !valid { // 小數或過大的數字存不進整數欄位，Node 要到寫入時才發現而回 500
+			return httpapi.Reject(http.StatusBadRequest, "sortOrder 必須為整數")
 		}
 		return dbq.New(tx).CategoriesSetOrder(r.Context(), order)
 	})

@@ -495,7 +495,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
             </p>
             {syncResult && (
               <div className="space-y-3 text-sm" role="status">
-                <p className="rounded-[var(--radius-sm)] bg-[var(--success-bg)] p-3 text-[var(--success)]">
+                <p className="rounded-[var(--radius-sm)] bg-[var(--income-bg)] p-3 text-[var(--income)]">
                   {t(
                     syncResult.errors.length > 0
                       ? "features.stocks.dividends.syncResultWithFailed"

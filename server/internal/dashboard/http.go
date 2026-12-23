@@ -1,0 +1,43 @@
+package dashboard
+
+import (
+	"net/http"
+	"regexp"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/usersettings"
+)
+
+type handlers struct{ d *core.Deps }
+
+// Register 登記 GET /api/dashboard，屬於 reports 群組。
+func Register(rt *httpapi.Router, d *core.Deps) {
+	rt.API("reports", "GET /api/dashboard", d.Access.User(handlers{d}.show))
+}
+
+var yearMonth = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
+
+func (h handlers) show(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	month := r.URL.Query().Get("yearMonth")
+	if !yearMonth.MatchString(month) { // 看不懂的月份當成沒有指定
+		month = ""
+	}
+	now := h.d.Now()
+	var out payload
+	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) error {
+		var err error
+		if out, err = load(r.Context(), tx, now, id, month); err != nil {
+			return err
+		}
+		out.Preferences, err = usersettings.LoadDashboard(r, tx, id.ActorID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.JSON(http.StatusOK, out)
+}

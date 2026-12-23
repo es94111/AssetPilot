@@ -31,7 +31,22 @@ CI 分別在 Go、網頁與 E2E 指定的測試庫執行 `SELECT 1`。只檢查 
 
 應用程式的 `store.Open` 建立連線時限維持 5 秒。隔離測試庫可以等 30 秒，仍要核對實際資料庫名稱才會建立測試資料。固定收支和持股測試會同時借出並持有 20 條連線，核對 20 個不同的 PostgreSQL 後端程序，再歸還所有連線。未備妥 20 條就讓該案例失敗，不執行後續的併發請求。
 
-要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`。在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestRecurringGeneratedOnce$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends`，再通過 11 期各一筆的檢查。只在拋棄式測試容器使用這個延遲參數。
+在 `server/` 執行下列指令可單獨重跑兩個案例。CI 的 `go test -race` 也會執行這些測試。
+
+```sh
+go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell)$' ./internal/store
+```
+
+每個案例在兩個獨立的測試 schema 分別跑 `unlocked` 和 `locked`，各用 20 個請求，在讀取狀態與寫入之間等 20 毫秒。若未上鎖的對照組沒有重現重複寫入或超賣，案例會失敗。實際重複筆數受排程影響。
+
+| 案例 | 未上鎖的對照組 | 上鎖後 |
+| --- | --- | --- |
+| `TestRecurringGeneratedOnce` | 多個請求寫入，總筆數超過 11 筆 | 只有 1 個請求寫入，1 月 31 日及 2 至 11 月各月 28 日各一筆 |
+| `TestNoOversell` | 成功賣出的總股數超過原有的 1,000 股 | 只賣出 1 筆 1,000 股，庫存為 0 |
+
+固定收支兩組都呼叫 `GenerateOne`。只有測試用的交易包裝會在對照組移除排程查詢末尾的 `FOR UPDATE`，兩組都核對 11 個日期、請求回報和資料庫筆數，再以一般連線池執行一次，必須新增 0 筆。持股測試另核對資料庫賣出筆數和剩餘股數。這些案例使用簡化資料表，完整 API 移植時仍須驗證實際路由。
+
+要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`。在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestRecurringGeneratedOnce$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends`，再通過 11 期各一筆的檢查。只在拋棄式測試容器使用這個延遲參數。
 
 ## 標準答案的版本管理
 

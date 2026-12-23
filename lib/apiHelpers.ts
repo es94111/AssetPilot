@@ -79,7 +79,7 @@ export function processDueRecurringOncePerDay(userId: string, userTimezone: stri
   }
 }
 
-function processDueStockRecurringOncePerDay(
+function processDueStockRecurringHourly(
   userId: string,
   userTimezone: string,
 ) {
@@ -89,7 +89,9 @@ function processDueStockRecurringOncePerDay(
     "SELECT COUNT(*) AS cnt, COALESCE(MAX(COALESCE(updated_at, created_at, 0)), 0) AS updated_at, COALESCE(MAX(COALESCE(last_generated, '')), '') AS last_generated FROM stock_recurring WHERE user_id = ?",
     [userId],
   );
-  const cacheKey = `${today}:${version?.cnt || 0}:${version?.updated_at || 0}:${version?.last_generated || ""}`;
+  // 收盤價要等到下午才公布，所以每小時再看一次。
+  const hour = new Date().getUTCHours();
+  const cacheKey = `${today}:${hour}:${version?.cnt || 0}:${version?.updated_at || 0}:${version?.last_generated || ""}`;
   if (
     stockRecurringChecks.get(userId) === cacheKey ||
     stockRecurringInflight.has(userId)
@@ -99,12 +101,9 @@ function processDueStockRecurringOncePerDay(
   stockRecurringInflight.add(userId);
 
   import("./stockRecurringHelpers")
-    .then(async ({ processStockRecurringForUser }) => {
-      const result = await processStockRecurringForUser(userId, {
-        userTimezone,
-      });
-      if (result.skipped > 0) stockRecurringChecks.delete(userId);
-    })
+    .then(({ processStockRecurringForUser }) =>
+      processStockRecurringForUser(userId, { userTimezone }),
+    )
     .catch((e) => {
       stockRecurringChecks.delete(userId);
       logger.error(
@@ -287,7 +286,7 @@ export async function requireAuth(
     if (!options.skipAutomaticProcessing) {
       if (processPersonalRecurring) {
         processDueRecurringOncePerDay(authResult.userId, authResult.userTimezone);
-        processDueStockRecurringOncePerDay(
+        processDueStockRecurringHourly(
           authResult.userId,
           authResult.userTimezone,
         );

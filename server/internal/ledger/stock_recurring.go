@@ -60,13 +60,16 @@ func (s *Service) StockRecurring(process StockRecurringFunc, due DueStockPlansFu
 	}
 }
 
+// state 是上次檢查時的狀態，相同就不再檢查。收盤價要等到下午才公布，所以每小時再看一次。
+// 查不到股價時也一樣，免得每個請求都留下一筆失敗的稽核。
 func (j *StockRecurring) state(ctx context.Context, ownerID, timezone string) (string, error) {
-	today, err := usertime.Today(j.s.now(), timezone)
+	now := j.s.now()
+	today, err := usertime.Today(now, timezone)
 	if err != nil {
 		return "", err
 	}
 	v, err := j.s.queries().LedgerStockRecurringVersion(ctx, ownerID)
-	return fmt.Sprintf("%s:%s:%d:%d:%s", timezone, today, v.Plans, v.UpdatedAt, v.LastGenerated), err
+	return fmt.Sprintf("%s:%s:%d:%d:%d:%s", timezone, today, now.UTC().Hour(), v.Plans, v.UpdatedAt, v.LastGenerated), err
 }
 
 func (j *StockRecurring) forget(c checks, key string) {
@@ -75,7 +78,7 @@ func (j *StockRecurring) forget(c checks, key string) {
 	delete(c, key)
 }
 
-// Personal 對應 processDueStockRecurringOncePerDay。
+// Personal 對應 processDueStockRecurringHourly。
 func (j *StockRecurring) Personal(ctx context.Context, userID, timezone string) {
 	if !config.GoRuns(j.s.env, config.JobStockRecurring) {
 		return
@@ -101,15 +104,14 @@ func (j *StockRecurring) Personal(ctx context.Context, userID, timezone string) 
 	finish := func(retry bool) {
 		j.mu.Lock()
 		defer j.mu.Unlock()
-		if retry { // 有計畫沒處理成功，下次請求再試
+		if retry { // 處理失敗，下次請求再試
 			delete(j.personal, userID)
 		}
 		delete(j.busy, userID)
 	}
 	started := j.s.tasks.Go("stock-recurring", func(ctx context.Context) error {
-		var result StockResult
-		err := guarded(func() (err error) { result, err = j.process(ctx, userID, timezone); return err })
-		finish(err != nil || result.Skipped > 0)
+		err := guarded(func() error { _, err := j.process(ctx, userID, timezone); return err })
+		finish(err != nil)
 		if err != nil {
 			j.s.log.Error("個人帳本的定期定額處理失敗", "userId", userID, "err", err)
 		}
@@ -254,9 +256,6 @@ func (j *StockRecurring) execute(ctx context.Context, run *stockRun, ownerID, ti
 		}
 		if run.result, err = j.process(ctx, ownerID, timezone); err != nil {
 			return err
-		}
-		if run.result.Skipped > 0 {
-			j.forget(j.shared, by.LedgerID)
 		}
 		if run.result == (StockResult{}) {
 			return nil

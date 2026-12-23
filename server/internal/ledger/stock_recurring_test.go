@@ -56,7 +56,7 @@ func (m *market) count() int {
 	return m.calls
 }
 
-func TestStockRecurringOncePerDay(t *testing.T) {
+func TestStockRecurringOncePerHour(t *testing.T) {
 	t.Parallel()
 	_, svc := household(t)
 	m := &market{}
@@ -79,11 +79,14 @@ func TestStockRecurringOncePerDay(t *testing.T) {
 		}
 		m.set(StockResult{}, nil, false)
 		check("第一次", 1)
-		check("同一天", 0)
+		check("同一個小時", 0)
 		svc.clock.set(svc.clock.now().Add(24 * time.Hour))
 		m.set(StockResult{Skipped: 1}, nil, false)
 		check("換日後", 1)
-		check("上次有計畫略過", 1)
+		check("上次有計畫略過", 0)
+		svc.clock.set(svc.clock.now().Add(time.Hour))
+		check("略過之後過了一小時", 1)
+		svc.clock.set(svc.clock.now().Add(time.Hour))
 		m.set(StockResult{}, errors.New("查價失敗"), false)
 		check("失敗", 1)
 		check("失敗後重試", 1)

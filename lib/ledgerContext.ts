@@ -201,7 +201,6 @@ function startStockRecurringRun(
       return processStockRecurringForUser(dataOwnerId, { userTimezone: ledgerTimezone });
     })
     .then((result) => {
-      if (result.skipped > 0) stockRecurringChecks.delete(ledgerId);
       if (result.generated > 0 || result.skipped > 0 || result.postponed > 0) {
         writeLedgerAudit({
           ledgerId,
@@ -286,7 +285,9 @@ function processDueStockRecurringForLedger(
     [dataOwnerId],
   );
   const ledgerId = context.ledgerId;
-  const cacheKey = `${ledgerTimezone}:${today}:${version?.cnt || 0}:${version?.updated_at || 0}:${version?.last_generated || ""}`;
+  // 收盤價要等到下午才公布，所以每小時再看一次。查不到股價時也一樣，免得每個請求都留下一筆失敗的稽核。
+  const hour = new Date().getUTCHours();
+  const cacheKey = `${ledgerTimezone}:${today}:${hour}:${version?.cnt || 0}:${version?.updated_at || 0}:${version?.last_generated || ""}`;
   if (stockRecurringChecks.get(ledgerId) === cacheKey) return;
 
   stockRecurringChecks.set(ledgerId, cacheKey);

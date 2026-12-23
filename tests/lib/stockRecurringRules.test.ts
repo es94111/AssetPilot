@@ -13,7 +13,10 @@ interface RuleCase {
   closed?: string[]; // 不在休市日清單上的休市日，也可以是一整個月
   frequency?: string;
   start: string;
-  want: string[]; // 排程日、交易日、單價
+  last?: string; // 開始前的 last_generated
+  bought?: string[]; // 開始前已經入帳的期數
+  edit?: { frequency?: string; start: string }; // 執行一次之後修改，再執行一次
+  want: string[]; // 新增的排程日、交易日、單價
   skipped?: number;
   postponed?: number;
 }
@@ -105,18 +108,26 @@ if (!process.env.DATABASE_URL) {
       };
       const bought = () =>
         queryAll(
-          "SELECT period_start_date, date, price FROM stock_transactions WHERE user_id = ? ORDER BY period_start_date",
+          "SELECT period_start_date, date, price FROM stock_transactions WHERE user_id = ? AND note <> '舊' ORDER BY period_start_date",
           [id],
         ).map((row) => `${row.period_start_date} ${row.date} ${Number(row.price)}`);
       try {
         db.run("INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES (?, ?, 'disabled', ?, ?)", [id, `${id}@example.test`, id, NOON]);
         // 代號各不相同，行情的快取才不會互相影響。目前的價格是 999，不能拿來入帳。
         db.run("INSERT INTO stocks (id, user_id, symbol, name, market, current_price, updated_at) VALUES (?, ?, ?, '', ?, 999, 1)", [id, id, `R${i}`, c.market ?? "TW"]);
-        db.run("INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, account_id, note, is_active, created_at, updated_at) VALUES (?, ?, ?, 100000, ?, ?, '', '', 1, 1, 1)", [id, id, id, c.frequency ?? "yearly", c.start]);
+        db.run("INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, last_generated, account_id, note, is_active, created_at, updated_at) VALUES (?, ?, ?, 100000, ?, ?, ?, '', '', 1, 1, 1)", [id, id, id, c.frequency ?? "yearly", c.start, c.last ?? null]);
+        for (const period of c.bought ?? []) {
+          db.run("INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, note, recurring_plan_id, period_start_date, created_at) VALUES (?, ?, ?, ?, 'buy', 1, 1, '舊', ?, ?, 1)", [`${id}-${period}`, id, id, period, id, period]);
+        }
         const result = await run();
+        if (c.edit) {
+          db.run("UPDATE stock_recurring SET start_date = ?, frequency = ? WHERE id = ?", [c.edit.start, c.edit.frequency ?? c.frequency ?? "yearly", id]);
+          const again = await run();
+          for (const key of ["generated", "skipped", "postponed"] as const) result[key] += again[key];
+        }
         assert.deepEqual(bought(), c.want);
         assert.deepEqual(result, { generated: c.want.length, skipped: c.skipped ?? 0, postponed: c.postponed ?? 0 });
-        const last = c.want.at(-1)?.slice(0, 10) ?? null;
+        const last = c.want.at(-1)?.slice(0, 10) ?? c.last ?? null;
         assert.equal(queryOne("SELECT last_generated FROM stock_recurring WHERE id = ?", [id])?.last_generated ?? null, last);
       } finally {
         for (const table of ["stock_transactions", "stock_recurring", "stocks", "stock_settings"]) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);

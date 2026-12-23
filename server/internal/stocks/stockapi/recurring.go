@@ -71,12 +71,12 @@ func (j *Jobs) duePlans(ctx context.Context, ownerID, today string) ([]string, e
 	return due, nil
 }
 
-// scheduled 是計畫的下一期，還沒處理過時就是起始日。
+// scheduled 對應 getScheduledDate：計畫的下一期，還沒處理過時就是起始日。
 func scheduled(last, frequency, start string) string {
 	if last == "" {
 		return start
 	}
-	return nextDate(last, frequency)
+	return nextDate(last, frequency, start)
 }
 
 // Process 對應 processStockRecurringForUser：把 ownerID 到期的計畫逐期補到今天，型別是 ledger.StockRecurringFunc。

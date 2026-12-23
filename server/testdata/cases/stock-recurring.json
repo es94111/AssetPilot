@@ -1,7 +1,11 @@
 {
+  "stock-recurring-anchored": {
+    "count": 4000,
+    "sha256": "7a7f8d39e6884795c93107616a152011850739b589624c843d3beb9eac02a67a"
+  },
   "stock-recurring-next": {
     "count": 4622,
-    "sha256": "eb5f2c6d87b071b97efdffa4d682271ae75f54a1d3920689e49e3787b72a3d4c"
+    "sha256": "fd7dca050c9970e2baa45d4cfe05249eef75d424b83c09f98e9fe3a32b2d11ca"
   },
   "stock-tw-days": {
     "count": 4000,

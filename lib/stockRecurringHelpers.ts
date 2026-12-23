@@ -21,64 +21,70 @@ export interface StockRecurringOptions {
   userTimezone?: string;
 }
 
+/**
+ * prev 那一期的下一期，看不懂的日期或週期回傳 null。日子以起始日為準，1/31 開始的計畫過了 2/28 之後是 3/31。
+ * 改過起始日或週期時，prev 所在的那一天、那一週、那個月或那一年都算執行過，新的日子從下一期開始。
+ */
 export function getNextStockRecurringDate(
-  prevIsoDate: string,
+  prev: string,
   freq: string,
+  startDate = "",
 ): string | null {
-  const m = String(prevIsoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const m = String(prev).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
-  const y = parseInt(m[1], 10);
-  const mo = parseInt(m[2], 10);
-  const d = parseInt(m[3], 10);
+  const [year, month, day] = m.slice(1).map(Number);
+  const anchored = isValidStockHistoryDate(startDate);
+  // 舊版計畫的起始日可能看不懂，沿用上一期的日子。
+  const [, anchorMonth, anchorDay] = anchored
+    ? startDate.split("-").map(Number)
+    : [year, month, day];
+  // 短的月份改用最後一天，2/29 在平年是 2/28。
+  const fit = (y: number, mo: number) =>
+    isoDate(y, mo, Math.min(anchorDay, new Date(Date.UTC(y, mo, 0)).getUTCDate()));
+  let next: string;
   if (freq === "daily") {
-    const dt = new Date(Date.UTC(y, mo - 1, d));
-    dt.setUTCDate(dt.getUTCDate() + 1);
-    return dt.toISOString().slice(0, 10);
+    next = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  } else if (freq === "weekly") {
+    const fromMonday = (date: Date) => (date.getUTCDay() + 6) % 7;
+    const last = new Date(Date.UTC(year, month - 1, day));
+    const weekday = anchored ? fromMonday(new Date(`${startDate}T00:00:00Z`)) : fromMonday(last);
+    last.setUTCDate(last.getUTCDate() - fromMonday(last) + 7 + weekday);
+    next = last.toISOString().slice(0, 10);
+  } else if (freq === "monthly") {
+    next = month >= 12 ? fit(year + 1, 1) : fit(year, month + 1);
+  } else if (freq === "yearly") {
+    next = fit(year + 1, anchorMonth);
+  } else {
+    return null;
   }
-  if (freq === "weekly") {
-    const dt = new Date(Date.UTC(y, mo - 1, d));
-    dt.setUTCDate(dt.getUTCDate() + 7);
-    return dt.toISOString().slice(0, 10);
-  }
-  if (freq === "monthly") {
-    let nm = mo + 1;
-    let ny = y;
-    if (nm > 12) {
-      nm = 1;
-      ny++;
-    }
-    const lastDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
-    const day = Math.min(d, lastDay);
-    return `${ny}-${String(nm).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  }
-  if (freq === "yearly") {
-    const ny = y + 1;
-    if (mo === 2 && d === 29) {
-      const isLeap = (ny % 4 === 0 && ny % 100 !== 0) || ny % 400 === 0;
-      return `${ny}-02-${isLeap ? "29" : "28"}`;
-    }
-    return `${ny}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  }
-  return null;
+  return anchored && next < startDate ? startDate : next;
+}
+
+// 舊版在修改起始日時會清空 last_generated，所以也要看已經入帳的最後一期。
+const PLANS_SQL = `SELECT r.*, GREATEST(COALESCE(r.last_generated, ''), COALESCE((
+    SELECT MAX(t.period_start_date) FROM stock_transactions t
+     WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), '')) AS last_period
+  FROM stock_recurring r WHERE r.user_id = ? AND r.is_active = 1`;
+
+/** 計畫的下一期，還沒處理過時是起始日。舊版的計畫把週期和起始日存在 freq 與 next_date。 */
+function getScheduledDate(plan: Record<string, unknown>): string | null {
+  const start = String(plan.start_date || plan.next_date || "");
+  if (!plan.last_period) return start;
+  return getNextStockRecurringDate(String(plan.last_period), String(plan.frequency || plan.freq || ""), start);
+}
+
+function getDueStockRecurringPlans(userId: string, today: string) {
+  return queryAll(PLANS_SQL, [userId]).filter((plan) => {
+    const scheduledDate = getScheduledDate(plan);
+    return Boolean(scheduledDate && scheduledDate <= today);
+  });
 }
 
 export function getDueStockRecurringPlanIds(
   userId: string,
   userTimezone = "Asia/Taipei",
 ): string[] {
-  const today = todayInUserTz(userTimezone || "Asia/Taipei");
-  return queryAll(
-    "SELECT id, frequency, freq, start_date, next_date, last_generated FROM stock_recurring WHERE user_id = ? AND is_active = 1",
-    [userId],
-  )
-    .filter((plan) => {
-      const frequency = String(plan.frequency || plan.freq || "");
-      const startDate = String(plan.start_date || plan.next_date || "");
-      const scheduledDate = plan.last_generated
-        ? getNextStockRecurringDate(String(plan.last_generated), frequency)
-        : startDate;
-      return Boolean(scheduledDate && scheduledDate <= today);
-    })
+  return getDueStockRecurringPlans(userId, todayInUserTz(userTimezone || "Asia/Taipei"))
     .map((plan) => String(plan.id));
 }
 
@@ -256,19 +262,8 @@ export async function processStockRecurringForUser(
   userId: string,
   opts: StockRecurringOptions = {},
 ): Promise<StockRecurringResult> {
-  const recs = queryAll(
-    "SELECT * FROM stock_recurring WHERE user_id = ? AND is_active = 1",
-    [userId],
-  );
   const todayS = todayInUserTz(opts.userTimezone || "Asia/Taipei");
-  const dueRecs = recs.filter((r) => {
-    const frequency = String(r.frequency || r.freq || "");
-    const startDate = String(r.start_date || r.next_date || "");
-    const scheduledDate = r.last_generated
-      ? getNextStockRecurringDate(r.last_generated, frequency)
-      : startDate;
-    return Boolean(scheduledDate && scheduledDate <= todayS);
-  });
+  const dueRecs = getDueStockRecurringPlans(userId, todayS);
   if (dueRecs.length === 0) return { generated: 0, skipped: 0, postponed: 0 };
 
   const settings = getStockSettings(userId);
@@ -289,9 +284,7 @@ export async function processStockRecurringForUser(
       Number(r.amount) > 0
         ? Number(r.amount)
         : Number(r.shares || 0) * Number(r.price || 0);
-    let scheduledDate = r.last_generated
-      ? getNextStockRecurringDate(r.last_generated, frequency)
-      : startDate;
+    let scheduledDate = getScheduledDate(r);
 
     while (scheduledDate && scheduledDate <= todayS) {
       const stock = queryOne(
@@ -310,7 +303,7 @@ export async function processStockRecurringForUser(
         );
         touched = true;
         skipped++;
-        scheduledDate = getNextStockRecurringDate(scheduledDate, frequency);
+        scheduledDate = getNextStockRecurringDate(scheduledDate, frequency, startDate);
         continue;
       }
       const symbol = String(stock?.symbol || "");
@@ -360,7 +353,7 @@ export async function processStockRecurringForUser(
         );
         touched = true;
         skipped++;
-        scheduledDate = getNextStockRecurringDate(scheduledDate, frequency);
+        scheduledDate = getNextStockRecurringDate(scheduledDate, frequency, startDate);
         continue;
       }
 
@@ -405,7 +398,7 @@ export async function processStockRecurringForUser(
         [scheduledDate, now, r.id],
       );
       touched = true;
-      scheduledDate = getNextStockRecurringDate(scheduledDate, frequency);
+      scheduledDate = getNextStockRecurringDate(scheduledDate, frequency, startDate);
     }
   }
 

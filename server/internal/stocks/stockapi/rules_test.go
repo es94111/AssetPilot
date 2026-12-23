@@ -1,6 +1,7 @@
 package stockapi
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -28,6 +29,12 @@ type ruleCase struct {
 	Closed    []string `json:"closed"`
 	Frequency string   `json:"frequency"`
 	Start     string   `json:"start"`
+	Last      string   `json:"last"`
+	Bought    []string `json:"bought"`
+	Edit      *struct {
+		Frequency string `json:"frequency"`
+		Start     string `json:"start"`
+	} `json:"edit"`
 	Want      []string `json:"want"`
 	Skipped   int      `json:"skipped"`
 	Postponed int      `json:"postponed"`
@@ -117,12 +124,17 @@ func (c ruleCase) answer(address string) (int, string) {
 
 var ruleSymbol = regexp.MustCompile(`R(\d{3})`)
 
-// 時間相同的案例放進同一個帳號，每個案例一檔股票與一個計畫，Go 與 Node 各處理一次。
+// 時間相同的案例放進同一個帳號，每個案例一檔股票與一個計畫，Go 與 Node 各從 API 處理一次。
+// 有 edit 的案例另外放，處理一次之後修改，再處理一次。
 func TestRecurringRules(t *testing.T) {
 	groups := map[string][]ruleCase{}
 	all := ruleCases(t)
 	for _, c := range all {
-		groups[c.Now] = append(groups[c.Now], c)
+		name := c.Now
+		if c.Edit != nil {
+			name += " 修改後再處理"
+		}
+		groups[name] = append(groups[name], c)
 	}
 	answer := func(address string) (int, string) {
 		if address == holidayURL {
@@ -134,17 +146,32 @@ func TestRecurringRules(t *testing.T) {
 		}
 		return 404, ""
 	}
-	for now, cases := range groups {
-		t.Run(now, func(t *testing.T) {
+	for name, cases := range groups {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			goDB, nodeDB := testdb.New(t), testdb.New(t)
 			var want ledger.StockResult
+			requests := []nodeRequest{{"POST", process, ""}}
+			for _, c := range cases {
+				if c.Edit != nil {
+					requests = append(requests, nodeRequest{"PUT", "/api/stock-recurring/" + c.id, fmt.Sprintf(`{"stockId":%q,"amount":100000,"frequency":%q,"startDate":%q}`,
+						c.id, cmp.Or(c.Edit.Frequency, c.Frequency), c.Edit.Start)})
+				}
+			}
+			if len(requests) > 1 {
+				requests = append(requests, requests[0])
+			}
 			for _, s := range []*store.Store{goDB, nodeDB} {
 				testdb.User(t, s, "u")
 				want = ledger.StockResult{}
 				for _, c := range cases {
 					addStock(t, s, "u", c.id, c.Market, 999)
 					addPlan(t, s, "u", c.id, c.id, c.Frequency, c.Start, 100000, "")
+					testdb.Exec(t, s, "UPDATE stock_recurring SET last_generated = NULLIF($2, '') WHERE id = $1", c.id, c.Last)
+					for _, period := range c.Bought {
+						testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, note, recurring_plan_id, period_start_date, created_at)
+							VALUES ($1 || $2, 'u', $1, $2, 'buy', 1, 1, '舊', $1, $2, 1)`, c.id, period)
+					}
 					want.Generated += len(c.Want)
 					want.Skipped += c.Skipped
 					want.Postponed += c.Postponed
@@ -153,19 +180,31 @@ func TestRecurringRules(t *testing.T) {
 			h := newSite(t, goDB, roundTrip(func(r *http.Request) (*http.Response, error) { return reply(answer(r.URL.String())), nil }))
 			at := cases[0].at(t)
 			h.d.Now = func() time.Time { return at }
-			got, err := h.jobs.Process(t.Context(), "u", "Asia/Taipei")
-			if err != nil || got != want {
-				t.Errorf("Go 得到 %+v，應為 %+v（%v）", got, want, err)
+			var got, node ledger.StockResult
+			sum := func(total *ledger.StockResult, i, status int, text string) {
+				var one ledger.StockResult
+				if err := json.Unmarshal([]byte(text), &one); err != nil || status != 200 {
+					t.Errorf("%v 得到 %d %s", requests[i], status, text)
+				}
+				total.Generated += one.Generated
+				total.Skipped += one.Skipped
+				total.Postponed += one.Postponed
 			}
-			node := runNode(t, nodeDB, at, answer, []nodeRequest{{"POST", process, ""}})[0]
-			if text, _ := json.Marshal(want); node.Text != string(text) {
-				t.Errorf("Node 得到 %s，應為 %s", node.Text, text)
+			for i, q := range requests {
+				w := h.Do("u", q.Method, q.Path, q.Body)
+				sum(&got, i, w.Code, w.Body.String())
+			}
+			for i, r := range runNode(t, nodeDB, at, answer, requests) {
+				sum(&node, i, r.Status, r.Text)
+			}
+			if got != want || node != want {
+				t.Errorf("Go 得到 %+v，Node 得到 %+v，應為 %+v", got, node, want)
 			}
 			for name, s := range map[string]*store.Store{"Go": goDB, "Node": nodeDB} {
 				for _, c := range cases {
 					rows := testdb.One[string](t, s, `SELECT COALESCE(string_agg(concat_ws(' ', period_start_date, date, trim_scale(price)), ', ' ORDER BY period_start_date), '')
-						FROM stock_transactions WHERE recurring_plan_id = $1`, c.id)
-					last := "無"
+						FROM stock_transactions WHERE recurring_plan_id = $1 AND note <> '舊'`, c.id)
+					last := cmp.Or(c.Last, "無")
 					if n := len(c.Want); n > 0 {
 						last = c.Want[n-1][:10]
 					}

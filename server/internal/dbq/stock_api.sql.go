@@ -177,9 +177,11 @@ func (q *Queries) StockAPIDividends(ctx context.Context, userID string) ([]Stock
 }
 
 const stockAPIDuePlans = `-- name: StockAPIDuePlans :many
-SELECT id, COALESCE(NULLIF(frequency, ''), freq, '')::text AS frequency,
-  COALESCE(NULLIF(start_date, ''), next_date, '')::text AS start_date, COALESCE(last_generated, '')::text AS last_generated
-FROM stock_recurring WHERE user_id = $1 AND is_active = 1 ORDER BY created_at, id
+SELECT r.id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_generated
+FROM stock_recurring r WHERE r.user_id = $1 AND r.is_active = 1 ORDER BY r.created_at, r.id
 `
 
 type StockAPIDuePlansRow struct {
@@ -190,6 +192,7 @@ type StockAPIDuePlansRow struct {
 }
 
 // 啟用中的計畫。舊版的計畫把週期和起始日存在 freq 與 next_date。Node 沒有指定順序，這裡依建立先後。
+// 舊版在修改起始日時會清空 last_generated，所以也要看已經入帳的最後一期。
 func (q *Queries) StockAPIDuePlans(ctx context.Context, userID string) ([]StockAPIDuePlansRow, error) {
 	rows, err := q.db.Query(ctx, stockAPIDuePlans, userID)
 	if err != nil {
@@ -363,7 +366,9 @@ func (q *Queries) StockAPILockPlan(ctx context.Context, arg StockAPILockPlanPara
 
 const stockAPIPlan = `-- name: StockAPIPlan :one
 SELECT r.stock_id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
-  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date, COALESCE(r.last_generated, '')::text AS last_generated,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_generated,
   COALESCE(r.amount, 0)::numeric AS amount, COALESCE(r.shares, 0)::numeric AS shares, COALESCE(r.price, 0)::numeric AS price,
   COALESCE(r.account_id, '')::text AS account_id, COALESCE(r.note, '')::text AS note,
   COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.market, '')::text AS market,
@@ -428,27 +433,6 @@ func (q *Queries) StockAPIPlanActive(ctx context.Context, arg StockAPIPlanActive
 	var is_active *int64
 	err := row.Scan(&is_active)
 	return is_active, err
-}
-
-const stockAPIPlanDates = `-- name: StockAPIPlanDates :one
-SELECT start_date, last_generated FROM stock_recurring WHERE id = $1 AND user_id = $2
-`
-
-type StockAPIPlanDatesParams struct {
-	ID     string
-	UserID string
-}
-
-type StockAPIPlanDatesRow struct {
-	StartDate     *string
-	LastGenerated *string
-}
-
-func (q *Queries) StockAPIPlanDates(ctx context.Context, arg StockAPIPlanDatesParams) (StockAPIPlanDatesRow, error) {
-	row := q.db.QueryRow(ctx, stockAPIPlanDates, arg.ID, arg.UserID)
-	var i StockAPIPlanDatesRow
-	err := row.Scan(&i.StartDate, &i.LastGenerated)
-	return i, err
 }
 
 const stockAPIPlanTargets = `-- name: StockAPIPlanTargets :one
@@ -640,23 +624,23 @@ func (q *Queries) StockAPIUpdate(ctx context.Context, arg StockAPIUpdateParams) 
 
 const stockAPIUpdatePlan = `-- name: StockAPIUpdatePlan :exec
 UPDATE stock_recurring SET stock_id = $1, amount = $2, frequency = $3, start_date = $4,
-  account_id = $5, note = $6, last_generated = $7, updated_at = $8
-WHERE id = $9 AND user_id = $10
+  account_id = $5, note = $6, updated_at = $7
+WHERE id = $8 AND user_id = $9
 `
 
 type StockAPIUpdatePlanParams struct {
-	StockID       string
-	Amount        *float64
-	Frequency     string
-	StartDate     *string
-	AccountID     *string
-	Note          *string
-	LastGenerated *string
-	UpdatedAt     *int64
-	ID            string
-	UserID        string
+	StockID   string
+	Amount    *float64
+	Frequency string
+	StartDate *string
+	AccountID *string
+	Note      *string
+	UpdatedAt *int64
+	ID        string
+	UserID    string
 }
 
+// 不清空 last_generated，已經執行過的期數才不會再買一次。
 func (q *Queries) StockAPIUpdatePlan(ctx context.Context, arg StockAPIUpdatePlanParams) error {
 	_, err := q.db.Exec(ctx, stockAPIUpdatePlan,
 		arg.StockID,
@@ -665,7 +649,6 @@ func (q *Queries) StockAPIUpdatePlan(ctx context.Context, arg StockAPIUpdatePlan
 		arg.StartDate,
 		arg.AccountID,
 		arg.Note,
-		arg.LastGenerated,
 		arg.UpdatedAt,
 		arg.ID,
 		arg.UserID,

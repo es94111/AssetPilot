@@ -85,7 +85,7 @@ func TestSettingsTogether(t *testing.T) {
 	})
 }
 
-// 修改計畫時剛好入帳：修改會沿用讀到的進度，讀到舊的就會把剛完成的進度蓋掉。
+// 修改計畫時剛好入帳：修改不寫進度，不管有沒有上鎖都不能把剛完成的進度蓋掉。
 func TestEditKeepsProgress(t *testing.T) {
 	lockCases(t, func(t *testing.T, h *site, locked bool) {
 		tx, err := h.s.Pool.Begin(t.Context()) // 代替已經寫入、還沒提交的入帳
@@ -108,8 +108,8 @@ func TestEditKeepsProgress(t *testing.T) {
 			t.Fatal(err)
 		}
 		<-finished
-		if got := progress(t, h.s, "p"); (got == today) != locked {
-			t.Errorf("進度是 %s", got)
+		if got := progress(t, h.s, "p"); got != today {
+			t.Errorf("上鎖=%v：進度是 %s", locked, got)
 		}
 	})
 }

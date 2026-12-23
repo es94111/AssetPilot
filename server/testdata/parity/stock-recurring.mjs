@@ -65,11 +65,11 @@ export function withRecurringTrades(request) {
     step('trade-tw', 'GET', trades + '?stockId={{dcaTw}}', undefined, { '/0/shares': 48, '/0/price': 61.5 }, { save: { buyTw: '/0/id' } }),
     step('trade-us', 'GET', trades + '?stockId={{dcaUs}}', undefined, { '/0/price': 480.25, '/0/fee': 0 }, { save: { buyUs: '/0/id' } }),
     step('holdings', 'GET', stocks),
-    // 起始日往後一天是另一期。改回原來的日期時，已經入帳的那一期不會重複。
+    // 今年已經買過，改了起始日也不會再買，新的日子從明年開始。
     step('move', 'PUT', plans + '/{{planTw}}', plan('dcaTw', 3000, second), { '/ok': true }),
-    run('moved', 1, 1),
+    run('moved', 0, 1),
     step('restore', 'PUT', plans + '/{{planTw}}', plan('dcaTw', 3000), { '/ok': true }),
-    run('restored', 0, 2),
+    run('restored', 0, 1),
     step('pause', 'PATCH', plans + '/{{planNone}}/toggle', undefined, { '/isActive': false }),
     run('paused', 0, 0),
     // 改變類型時只重算自動計算的稅，手動填的 7 元不變。

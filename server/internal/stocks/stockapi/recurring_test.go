@@ -3,6 +3,7 @@ package stockapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -38,6 +40,19 @@ func TestStopsWithoutPriceSkipsWithoutShares(t *testing.T) {
 	s := testdb.New(t)
 	fixture(t, s)
 	market := offline
+	// 12 月 23 日以前買不起一股，之後買得起。
+	prices := roundTrip(func(r *http.Request) (*http.Response, error) {
+		m := twseQuery.FindStringSubmatch(r.URL.String())
+		if m == nil {
+			return flat("1000")(r)
+		}
+		return reply(200, `{"stat":"OK","data":`+monthRows(m[1], func(day string) string {
+			if day <= today {
+				return "3000.5"
+			}
+			return "1000"
+		})+`}`), nil
+	})
 	h := newSite(t, s, roundTrip(func(r *http.Request) (*http.Response, error) { return market(r) }))
 	for range 2 {
 		h.want("POST", process, "", 200, `{"generated":0,"skipped":1,"postponed":0}`)
@@ -45,28 +60,31 @@ func TestStopsWithoutPriceSkipsWithoutShares(t *testing.T) {
 			t.Fatalf("查不到股價時不能前進，得到 %s", got)
 		}
 	}
-	market = flat("3000.5")
+	market = prices
 	h.want("POST", process, "", 200, `{"generated":0,"skipped":3,"postponed":0}`)
 	if got := progress(t, s, "p"); got != today || bought(t, s, "u") != "" {
 		t.Fatalf("不足一股應略過三期，得到 %s\n%s", got, bought(t, s, "u"))
 	}
-	// 改了起始日就重新排。這次買得起，之前略過的期數會補上。
-	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":9100,"frequency":"daily","startDate":"2026-12-19","accountId":"sec","note":"存股"}`, 200, `{"ok":true}`)
-	h.want("POST", process, "", 200, `{"generated":5,"skipped":0,"postponed":2}`)
-	want := strings.Join([]string{
-		"p 2026-12-19 2026-12-21 3 3000.5 12 sec 存股 | 定期定額自動 | 原排程 2026-12-19 順延",
-		"p 2026-12-20 2026-12-21 3 3000.5 12 sec 存股 | 定期定額自動 | 原排程 2026-12-20 順延",
-		"p 2026-12-21 2026-12-21 3 3000.5 12 sec 存股 | 定期定額自動",
-		"p 2026-12-22 2026-12-22 3 3000.5 12 sec 存股 | 定期定額自動",
-		"p 2026-12-23 2026-12-23 3 3000.5 12 sec 存股 | 定期定額自動",
-	}, "\n")
+	// 略過的期數也算執行過，改了起始日不會再補。
+	edit := func(start string) {
+		t.Helper()
+		h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":3000,"frequency":"daily","startDate":"`+start+`","accountId":"sec","note":"存股"}`, 200, `{"ok":true}`)
+	}
+	edit("2026-12-19")
+	h.want("POST", process, "", 200, `{"generated":0,"skipped":0,"postponed":0}`)
+	h.d.Now = func() time.Time { return testapi.Start.Add(4 * 24 * time.Hour) } // 12 月 27 日，星期日
+	h.want("POST", process, "", 200, `{"generated":2,"skipped":0,"postponed":0}`)
+	want := "p 2026-12-24 2026-12-24 3 1000 4 sec 存股 | 定期定額自動\np 2026-12-25 2026-12-25 3 1000 4 sec 存股 | 定期定額自動"
 	if got := bought(t, s, "u"); got != want {
 		t.Errorf("得到\n%s\n應為\n%s", got, want)
 	}
-	// 再改一次起始日，已經入帳的期數由唯一索引擋下，只補沒有入帳的那一天。
-	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":9100,"frequency":"daily","startDate":"2026-12-18"}`, 200, `{"ok":true}`)
-	h.want("POST", process, "", 200, `{"generated":1,"skipped":5,"postponed":2}`)
-	h.want("POST", process, "", 200, `{"generated":0,"skipped":0,"postponed":0}`)
+	// 往後改就從新的起始日開始，中間不買。
+	edit("2026-12-29")
+	h.d.Now = func() time.Time { return testapi.Start.Add(7 * 24 * time.Hour) }
+	h.want("POST", process, "", 200, `{"generated":2,"skipped":0,"postponed":0}`)
+	if got := bought(t, s, "u"); !strings.HasPrefix(got, want+"\np 2026-12-29 2026-12-29 ") || progress(t, s, "p") != "2026-12-30" {
+		t.Errorf("得到\n%s", got)
+	}
 }
 
 // 舊版的計畫沒有金額與起始日，改用股數乘單價和 next_date。帳戶已刪除的期數全部略過。
@@ -250,5 +268,37 @@ func TestChangesDuringLookup(t *testing.T) {
 				t.Errorf("得到 %q，應為 %q", got, c.want)
 			}
 		})
+	}
+}
+
+// 主機時間往回校、使用者換時區、停機幾天後再執行，都不能重複買或漏買。
+func TestClockChanges(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	fixture(t, s)
+	h := newSite(t, s, flat("100"))
+	for _, c := range []struct{ now, zone, last string }{
+		{"2026-12-22T15:59:59Z", "Asia/Taipei", "2026-12-22"},
+		{"2026-12-22T16:00:00Z", "America/Los_Angeles", "2026-12-22"}, // 台北已經是 23 日
+		{"2026-12-22T16:00:00Z", "Asia/Taipei", "2026-12-23"},
+		{"2026-12-20T00:00:00Z", "Asia/Taipei", "2026-12-23"}, // 往回校
+		{"2027-01-04T01:00:00Z", "Asia/Taipei", "2027-01-04"}, // 停機跨年
+		{"2028-03-01T00:00:00Z", "Asia/Taipei", "2028-03-01"}, // 閏年
+	} {
+		at, err := time.Parse(time.RFC3339, c.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.d.Now = func() time.Time { return at }
+		if _, err := h.jobs.Process(t.Context(), "u", c.zone); err != nil {
+			t.Fatal(err)
+		}
+		if got := progress(t, s, "p"); got != c.last {
+			t.Errorf("%s %s 處理到 %s，應為 %s", c.now, c.zone, got, c.last)
+		}
+	}
+	const days = 437 // 2026-12-21 到 2028-03-01
+	if got := testdb.One[string](t, s, "SELECT count(*) || ' ' || count(DISTINCT period_start_date) FROM stock_transactions"); got != fmt.Sprintf("%d %d", days, days) {
+		t.Errorf("應有 %d 期各一筆，得到 %s", days, got)
 	}
 }

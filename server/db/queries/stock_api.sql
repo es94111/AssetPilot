@@ -1,13 +1,18 @@
 -- name: StockAPIDuePlans :many
 -- 啟用中的計畫。舊版的計畫把週期和起始日存在 freq 與 next_date。Node 沒有指定順序，這裡依建立先後。
-SELECT id, COALESCE(NULLIF(frequency, ''), freq, '')::text AS frequency,
-  COALESCE(NULLIF(start_date, ''), next_date, '')::text AS start_date, COALESCE(last_generated, '')::text AS last_generated
-FROM stock_recurring WHERE user_id = $1 AND is_active = 1 ORDER BY created_at, id;
+-- 舊版在修改起始日時會清空 last_generated，所以也要看已經入帳的最後一期。
+SELECT r.id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_generated
+FROM stock_recurring r WHERE r.user_id = $1 AND r.is_active = 1 ORDER BY r.created_at, r.id;
 
 -- name: StockAPIPlan :one
 -- 處理一期需要的全部資料。查價前後各讀一次，兩次相同才可以入帳，所以每欄都不是 NULL。
 SELECT r.stock_id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
-  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date, COALESCE(r.last_generated, '')::text AS last_generated,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_generated,
   COALESCE(r.amount, 0)::numeric AS amount, COALESCE(r.shares, 0)::numeric AS shares, COALESCE(r.price, 0)::numeric AS price,
   COALESCE(r.account_id, '')::text AS account_id, COALESCE(r.note, '')::text AS note,
   COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.market, '')::text AS market,
@@ -92,17 +97,15 @@ ON CONFLICT (user_id) DO UPDATE SET fee_rate = excluded.fee_rate, fee_discount =
 SELECT EXISTS (SELECT 1 FROM stocks s WHERE s.id = @stock_id::text AND s.user_id = @user_id) AS stock,
   (@account_id::text = '' OR EXISTS (SELECT 1 FROM accounts a WHERE a.id = @account_id::text AND a.user_id = @user_id))::boolean AS account;
 
--- name: StockAPIPlanDates :one
-SELECT start_date, last_generated FROM stock_recurring WHERE id = $1 AND user_id = $2;
-
 -- name: StockAPIInsertPlan :exec
 INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, account_id, note, is_active, last_generated,
   created_at, updated_at, freq, shares, price, next_date)
 VALUES (@id, @user_id, @stock_id, @amount, @frequency, @start_date, @account_id, @note, 1, NULL, @created_at, @created_at, '', 0, 0, NULL);
 
 -- name: StockAPIUpdatePlan :exec
+-- 不清空 last_generated，已經執行過的期數才不會再買一次。
 UPDATE stock_recurring SET stock_id = @stock_id, amount = @amount, frequency = @frequency, start_date = @start_date,
-  account_id = @account_id, note = @note, last_generated = @last_generated, updated_at = @updated_at
+  account_id = @account_id, note = @note, updated_at = @updated_at
 WHERE id = @id AND user_id = @user_id;
 
 -- name: StockAPIDeletePlan :exec

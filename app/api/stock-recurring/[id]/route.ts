@@ -11,7 +11,7 @@ async function handlePUT(request, { params }) {
 
   const { id } = await params;
   const current = queryOne(
-    "SELECT id, start_date, last_generated FROM stock_recurring WHERE id = ? AND user_id = ?",
+    "SELECT id FROM stock_recurring WHERE id = ? AND user_id = ?",
     [id, auth.userId],
   );
   if (!current)
@@ -56,10 +56,9 @@ async function handlePUT(request, { params }) {
       );
   }
 
-  const newLastGenerated =
-    startDate !== current.start_date ? null : current.last_generated;
+  // 不清空 last_generated，已經執行過的期數才不會再買一次。
   getDB().run(
-    "UPDATE stock_recurring SET stock_id = ?, amount = ?, frequency = ?, start_date = ?, account_id = ?, note = ?, last_generated = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+    "UPDATE stock_recurring SET stock_id = ?, amount = ?, frequency = ?, start_date = ?, account_id = ?, note = ?, updated_at = ? WHERE id = ? AND user_id = ?",
     [
       stockId,
       nAmount,
@@ -67,7 +66,6 @@ async function handlePUT(request, { params }) {
       startDate,
       accountId || "",
       note || "",
-      newLastGenerated,
       Date.now(),
       id,
       auth.userId,

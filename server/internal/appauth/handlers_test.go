@@ -21,6 +21,9 @@ import (
 
 const origin = "https://asset.example.com"
 
+// fixed 是整秒的固定時間，登入 Cookie 的秒數才不會因執行快慢差一秒。
+var fixed = time.Date(2026, 12, 23, 7, 0, 0, 0, time.UTC)
+
 type offline struct{}
 
 func (offline) RoundTrip(*http.Request) (*http.Response, error) { return nil, io.ErrUnexpectedEOF }
@@ -33,7 +36,7 @@ func open(t *testing.T, db *store.Store) *app.App {
 			"DATABASE_URL": fmt.Sprintf("postgres://%s:%s@%s/%s", c.User, c.Password, net.JoinHostPort(c.Host, fmt.Sprint(c.Port)), c.Database),
 			"JWT_SECRET":   "test-jwt-secret-not-for-production", "ALLOWED_ORIGINS": origin, "GO_ROUTES": "login",
 		}),
-		Log: slog.New(slog.DiscardHandler), Now: time.Now, HTTP: &http.Client{Transport: offline{}}, Legacy: http.NotFoundHandler(),
+		Log: slog.New(slog.DiscardHandler), Now: func() time.Time { return fixed }, HTTP: &http.Client{Transport: offline{}}, Legacy: http.NotFoundHandler(),
 	})
 	if err != nil {
 		t.Fatal(err)

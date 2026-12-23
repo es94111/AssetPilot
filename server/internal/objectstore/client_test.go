@@ -2,6 +2,7 @@ package objectstore
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"io"
 	"net"
@@ -130,6 +131,30 @@ func TestTransportKeepsChecks(t *testing.T) {
 	wrapped := struct{ http.RoundTripper }{http.DefaultTransport}
 	if _, err := newClient(&core.Deps{HTTP: &http.Client{Transport: wrapped}}).http(); err == nil {
 		t.Error("認不得的 Transport 應該拒絕")
+	}
+}
+
+// 正式的共用用戶端會使用 HTTP/2，複製出來的憑證設定也帶著 h2。這裡只會 HTTP/1.1，
+// 不能告訴對方自己支援，否則連到支援 HTTP/2 的儲存服務時，照片全部上傳失敗。
+func TestHTTP2Server(t *testing.T) {
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ProtoMajor != 1 {
+			t.Errorf("用了 %s", r.Proto)
+		}
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	roots := srv.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs
+	shared := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}, ForceAttemptHTTP2: true}}
+	client := newClient(&core.Deps{HTTP: shared, Now: time.Now})
+	client.lookup = func(context.Context, string) ([]netip.Addr, error) { return []netip.Addr{public}, nil }
+	client.dial = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, network, srv.Listener.Addr().String())
+	}
+	cfg := Config{AccessKeyID: "id", SecretAccessKey: "secret", Endpoint: "https://example.com", Region: "eu-central-1", Bucket: "photos"}
+	if _, err := client.Put(t.Context(), cfg, "a.jpg", []byte("body"), "image/jpeg"); err != nil {
+		t.Fatalf("%v：%v", err, errors.Unwrap(err))
 	}
 }
 

@@ -122,6 +122,10 @@ func (c *Client) build() (*http.Client, error) {
 	// Node 的 fetch 只用 HTTP/1.1，錯誤說明的文字才會相同。
 	t.ForceAttemptHTTP2, t.Protocols = false, nil
 	t.TLSNextProto = map[string]func(string, *tls.Conn) http.RoundTripper{}
+	if t.TLSClientConfig == nil {
+		t.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+	}
+	t.TLSClientConfig.NextProtos = []string{"http/1.1"} // 複製來的設定帶著 h2，對方會改用這裡不支援的 HTTP/2
 	client.Transport = t
 	return client, nil
 }

@@ -69,7 +69,7 @@ func (a *app) request(method, path, contentType string, body io.Reader) (*http.R
 }
 
 var client = &http.Client{
-	Timeout:       time.Minute,
+	Timeout:       5 * time.Minute,
 	Transport:     &http.Transport{DisableKeepAlives: true},
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }

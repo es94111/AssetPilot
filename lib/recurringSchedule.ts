@@ -54,6 +54,20 @@ export function rescheduleLastGenerated(
   return moved && moved >= startDate ? moved : null;
 }
 
+/** 恢復暫停的計畫時，今天以前的期數都算跳過。回傳跳過之後的進度，scheduled 是目前的下一期。 */
+export function skipPeriodsBefore(
+  today: string,
+  progress: string | null,
+  scheduled: string | null,
+  next: (period: string) => string | null,
+): string | null {
+  while (scheduled && scheduled < today) {
+    progress = scheduled;
+    scheduled = next(scheduled);
+  }
+  return progress;
+}
+
 export function addDaysToIsoDate(isoDate: string, days: number): string | null {
   const match = String(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match || !Number.isInteger(days)) return null;

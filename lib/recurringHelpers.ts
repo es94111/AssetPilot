@@ -6,7 +6,7 @@ import { insertFeeTransaction } from './overseasFee';
 import { isDisabledCreditCard } from './transactionWriteCore';
 import { uid } from './userDefaults';
 import * as userTime from './userTime';
-import { getNextRecurringDate, rescheduleLastGenerated } from './recurringSchedule';
+import { getNextRecurringDate, rescheduleLastGenerated, skipPeriodsBefore } from './recurringSchedule';
 
 export { getNextRecurringDate } from './recurringSchedule';
 
@@ -17,6 +17,19 @@ export function getLastPostedPeriod(userId: string, recurringId: string): string
       WHERE user_id = ? AND source_recurring_id = ? AND is_fx_fee = 0`,
     [userId, recurringId]
   )?.last || '');
+}
+
+/** 已經入帳到哪一期。舊版在修改起始日時會清空 last_generated，改用已經入帳的期數，才不會再入帳一次。 */
+function getProgress(r: Record<string, unknown>, userId: string): string | null {
+  return (r.last_generated as string | null)
+    || rescheduleLastGenerated(getLastPostedPeriod(userId, r.id as string), r.frequency as string, String(r.start_date || ''));
+}
+
+/** 恢復暫停的固定收支時的 last_generated，暫停期間不補記，今天這一期照常。 */
+export function resumeRecurring(r: Record<string, unknown>, userId: string, today: string): string | null {
+  const next = (period: string) => getNextRecurringDate(period, r.frequency as string, String(r.start_date || ''));
+  const progress = getProgress(r, userId);
+  return skipPeriodsBefore(today, progress, progress ? next(progress) : (r.start_date as string), next);
 }
 
 export function processOneRecurring(
@@ -42,10 +55,8 @@ export function processOneRecurring(
   }
 
   const todayS = userTime.todayInUserTz(userTimezone || 'Asia/Taipei');
-  // 舊版在修改起始日時會清空 last_generated，改用已經入帳的期數，才不會再入帳一次。
   const startDate = String(r.start_date || '');
-  let lastGenerated = (r.last_generated as string | null)
-    || rescheduleLastGenerated(getLastPostedPeriod(userId, r.id as string), r.frequency as string, startDate);
+  let lastGenerated = getProgress(r, userId);
   let scheduledDate: string | null = lastGenerated
     ? getNextRecurringDate(lastGenerated, r.frequency as string, startDate)
     : r.start_date as string;

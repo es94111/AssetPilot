@@ -53,7 +53,7 @@ UPDATE recurring
  WHERE id = @id AND user_id = @user_id;
 
 -- name: RecurringSetActive :exec
-UPDATE recurring SET is_active = @is_active::bigint, updated_at = @now_ms::bigint WHERE id = @id AND user_id = @user_id;
+UPDATE recurring SET is_active = @is_active::bigint, last_generated = sqlc.narg(last_generated), updated_at = @now_ms::bigint WHERE id = @id AND user_id = @user_id;
 
 -- name: RecurringDelete :exec
 DELETE FROM recurring WHERE id = @id AND user_id = @user_id;

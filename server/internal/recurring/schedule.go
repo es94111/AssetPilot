@@ -67,6 +67,15 @@ func reschedule(last, freq, start string) string {
 	return moved
 }
 
+// SkipBefore 對應 skipPeriodsBefore，恢復暫停的計畫時，today 以前的期數都算跳過。
+// next 是目前的下一期，回傳最後跳過的那一期，沒有跳過時是空字串。
+func SkipBefore(today, next string, after func(period string) string) (skipped string) {
+	for next != "" && next < today {
+		skipped, next = next, after(next)
+	}
+	return skipped
+}
+
 func clampDay(y int, m time.Month, day int) string {
 	last := time.Date(y, m+1, 0, 0, 0, 0, 0, time.UTC)
 	return time.Date(last.Year(), last.Month(), min(day, last.Day()), 0, 0, 0, 0, time.UTC).Format(time.DateOnly)

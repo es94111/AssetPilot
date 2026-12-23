@@ -243,7 +243,14 @@ func (h handlers) toggle(r *http.Request, id auth.Identity) (*httpapi.Response, 
 			return err
 		}
 		active = deref(old.IsActive) == 0
-		return q.RecurringSetActive(r.Context(), dbq.RecurringSetActiveParams{ID: old.ID, UserID: id.OwnerID, IsActive: flag(active), NowMs: h.d.NowMS()})
+		progress := old.LastGenerated
+		if active {
+			if progress, err = h.resume(r.Context(), q, old, id); err != nil {
+				return err
+			}
+		}
+		return q.RecurringSetActive(r.Context(), dbq.RecurringSetActiveParams{
+			ID: old.ID, UserID: id.OwnerID, IsActive: flag(active), LastGenerated: progress, NowMs: h.d.NowMS()})
 	})
 	if err != nil {
 		return nil, err
@@ -251,6 +258,32 @@ func (h handlers) toggle(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	return httpapi.JSON(http.StatusOK, struct {
 		IsActive bool `json:"isActive"`
 	}{active})
+}
+
+// resume 對應 resumeRecurring：恢復暫停的固定收支時的 last_generated，暫停期間不補記，今天這一期照常。
+func (h handlers) resume(ctx context.Context, q *dbq.Queries, r dbq.Recurring, id auth.Identity) (*string, error) {
+	today, err := usertime.Today(h.d.Now(), id.Timezone)
+	if err != nil {
+		return nil, err
+	}
+	next, last := deref(r.StartDate), deref(r.LastGenerated)
+	if last == "" {
+		if last, err = postedProgress(ctx, q, id.OwnerID, r.ID, r.Frequency, next); err != nil {
+			return nil, err
+		}
+	}
+	after := func(period string) string { return NextDate(period, r.Frequency, deref(r.StartDate)) }
+	if last != "" {
+		next = after(last)
+	}
+	return presence(new(cmp.Or(SkipBefore(today, next, after), last))), nil
+}
+
+// postedProgress 是 last_generated 空白時的進度。舊版在修改起始日時會清空它，
+// 改用已經入帳的期數，才不會再入帳一次。
+func postedProgress(ctx context.Context, q *dbq.Queries, ownerID, id, frequency, start string) (string, error) {
+	posted, err := q.RecurringLastPosted(ctx, dbq.RecurringLastPostedParams{UserID: ownerID, ID: id})
+	return reschedule(posted, frequency, start), err
 }
 
 // process 立即補記全部到期項目，做完才回應。不受 ASSETPILOT_GO_JOBS 影響。

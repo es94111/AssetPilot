@@ -31,19 +31,21 @@ func TestOriginalAmount(t *testing.T) {
 }
 
 // 時點與結果和 server/testdata/parity/recurring.mjs 用 Node 路由驗證的相同。
-func TestResumeAfterHalfYear(t *testing.T) { // REC-02
+// 伺服器停機半年要補記，使用者自己暫停半年則不補記。
+func TestCatchUpAfterHalfYear(t *testing.T) { // REC-02
 	t.Parallel()
 	st := start(t, testdb.New(t), "")
 	st.person("rec02", pacific)
 	st.rule("rec02", "r", "monthly", "2025-10-30", "")
 	st.set("2025-10-30T12:00:00Z")
-	st.process("rec02", "1")
-	st.want("rec02", "PATCH", "/api/recurring/r/toggle", "", 200, `{"isActive":false}`)
+	st.rule("rec02", "paused", "monthly", "2025-10-30", "")
+	st.process("rec02", "2")
+	st.want("rec02", "PATCH", "/api/recurring/paused/toggle", "", 200, `{"isActive":false}`)
 	st.set("2026-05-01T06:59:59.999Z")
-	st.process("rec02", "0")
-	st.wantDates("r", "2025-10-30")
-	st.want("rec02", "PATCH", "/api/recurring/r/toggle", "", 200, `{"isActive":true}`)
 	st.process("rec02", "6")
+	st.want("rec02", "PATCH", "/api/recurring/paused/toggle", "", 200, `{"isActive":true}`)
+	st.process("rec02", "1")
+	st.wantDates("paused", "2025-10-30", "2026-04-30")
 	st.process("rec02", "0")
 	st.wantDates("r", "2025-10-30", "2025-11-30", "2025-12-30", "2026-01-30", "2026-02-28", "2026-03-30", "2026-04-30")
 	if got := st.state("r"); got != "2026-04-30/0" {

@@ -4,6 +4,7 @@ import { uid } from "./userDefaults";
 import { todayInUserTz } from "./userTime";
 import { getStockSettings, calcStockFee } from "./stockHelpers";
 import { fetchFirstStockClose, isValidStockHistoryDate } from "./stockHistory";
+import { skipPeriodsBefore } from "./recurringSchedule";
 import {
   calculateStockSharesForAmount,
   isValidStockShareQuantity,
@@ -61,9 +62,10 @@ export function getNextStockRecurringDate(
 }
 
 // 舊版在修改起始日時會清空 last_generated，所以也要看已經入帳的最後一期。
-const PLANS_SQL = `SELECT r.*, GREATEST(COALESCE(r.last_generated, ''), COALESCE((
+export const LAST_PERIOD_SQL = `GREATEST(COALESCE(r.last_generated, ''), COALESCE((
     SELECT MAX(t.period_start_date) FROM stock_transactions t
-     WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), '')) AS last_period
+     WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))`;
+const PLANS_SQL = `SELECT r.*, ${LAST_PERIOD_SQL} AS last_period
   FROM stock_recurring r WHERE r.user_id = ? AND r.is_active = 1`;
 
 /** 計畫的下一期，還沒處理過時是起始日。舊版的計畫把週期和起始日存在 freq 與 next_date。 */
@@ -71,6 +73,16 @@ function getScheduledDate(plan: Record<string, unknown>): string | null {
   const start = String(plan.start_date || plan.next_date || "");
   if (!plan.last_period) return start;
   return getNextStockRecurringDate(String(plan.last_period), String(plan.frequency || plan.freq || ""), start);
+}
+
+/** 恢復暫停的計畫時的 last_generated，暫停期間不補買，今天這一期照常。 */
+export function resumeStockRecurring(planId: string, userId: string, today: string): string | null {
+  const plan = queryOne(
+    `SELECT r.*, ${LAST_PERIOD_SQL} AS last_period FROM stock_recurring r WHERE r.id = ? AND r.user_id = ?`,
+    [planId, userId],
+  );
+  return skipPeriodsBefore(today, (plan.last_generated as string) || null, getScheduledDate(plan), (period) =>
+    getScheduledDate({ ...plan, last_period: period }));
 }
 
 function getDueStockRecurringPlans(userId: string, today: string) {

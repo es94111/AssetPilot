@@ -20,6 +20,7 @@ func TestRecurringRules(t *testing.T) {
 		Frequency string   `json:"frequency"`
 		Start     string   `json:"start"`
 		Last      string   `json:"last"`
+		Paused    bool     `json:"paused"`
 		Posted    []string `json:"posted"`
 		Edit      *struct {
 			Frequency string `json:"frequency"`
@@ -56,6 +57,11 @@ func TestRecurringRules(t *testing.T) {
 			for _, day := range c.Posted {
 				st.exec(`INSERT INTO transactions (id, user_id, type, amount, date, source_recurring_id, scheduled_date, created_at)
 					VALUES ($1 || $2, $1, 'expense', 70, $2, $1, $2, 0)`, u, day)
+			}
+			if c.Paused {
+				st.exec("UPDATE recurring SET is_active = 0 WHERE id = $1", u)
+				st.set(today + "T04:00:00Z")
+				st.want(u, "PATCH", api+"/"+u+"/toggle", "", 200, `{"isActive":true}`)
 			}
 			post()
 			if c.Edit != nil {

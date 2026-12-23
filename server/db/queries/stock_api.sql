@@ -21,6 +21,21 @@ SELECT r.stock_id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS freque
 FROM stock_recurring r LEFT JOIN stocks s ON s.id = r.stock_id AND s.user_id = r.user_id
 WHERE r.id = @id AND r.user_id = @user_id AND r.is_active = 1;
 
+-- name: StockAPIPlanStops :many
+-- 判斷每個計畫為什麼沒有買進。
+SELECT r.id, (COALESCE(r.is_active, 0) <> 0)::boolean AS active, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE(b.period, ''))::text AS last_period,
+  COALESCE(b.period, '')::text AS bought_period, COALESCE(b.day, '')::text AS bought_date,
+  COALESCE(r.amount, 0)::numeric AS amount, COALESCE(r.shares, 0)::numeric AS shares, COALESCE(r.price, 0)::numeric AS price,
+  COALESCE(s.current_price, 0)::numeric AS current_price, COALESCE(s.market, '')::text AS market,
+  (btrim(COALESCE(r.account_id, '')) <> '' AND NOT EXISTS (
+    SELECT 1 FROM accounts a WHERE a.id = btrim(r.account_id) AND a.user_id = r.user_id))::boolean AS account_missing
+FROM stock_recurring r LEFT JOIN stocks s ON s.id = r.stock_id AND s.user_id = r.user_id
+LEFT JOIN LATERAL (SELECT max(t.period_start_date) AS period, max(t.date) AS day FROM stock_transactions t
+  WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id) b ON TRUE
+WHERE r.user_id = $1;
+
 -- name: StockAPILockPlan :exec
 -- Node 不使用 stocks 鎖。過渡期另外鎖住這一列，Node 同時停用或修改計畫時會等這一期寫完。
 SELECT 1 FROM stock_recurring WHERE id = $1 AND user_id = $2 FOR UPDATE;
@@ -117,4 +132,11 @@ DELETE FROM stock_recurring WHERE id = $1 AND user_id = $2;
 SELECT is_active FROM stock_recurring WHERE id = $1 AND user_id = $2;
 
 -- name: StockAPISetPlanActive :exec
-UPDATE stock_recurring SET is_active = @is_active, updated_at = @updated_at WHERE id = @id AND user_id = @user_id;
+UPDATE stock_recurring SET is_active = @is_active, last_generated = sqlc.narg(last_generated), updated_at = @updated_at WHERE id = @id AND user_id = @user_id;
+-- name: StockAPIPlanProgress :one
+-- last_generated 是原本的進度，last_period 另外看已經入帳的最後一期。
+SELECT COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency, COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  r.last_generated, GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_period
+FROM stock_recurring r WHERE r.id = $1 AND r.user_id = $2;
+

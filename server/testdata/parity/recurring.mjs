@@ -63,19 +63,23 @@ try {
   const midnight = Date.parse('2026-05-01T07:00:00Z');
   clock.__setNowMs(Date.parse('2025-10-30T12:00:00Z'));
   const monthly = fixture('rec02', 'monthly', '2025-10-30');
+  const paused = fixture('rec02-paused', 'monthly', '2025-10-30');
   assert.equal(await monthly.run(), 1);
-  assert.equal(await monthly.toggle(), false);
+  assert.equal(await paused.run(), 1);
+  assert.equal(await paused.toggle(), false);
   clock.__setNowMs(midnight - 1);
-  assert.equal(await monthly.run(), 0);
-  assert.deepEqual(monthly.dates(), ['2025-10-30']);
-  assert.equal(await monthly.toggle(), true);
+  assert.equal(await paused.run(), 0);
+  // 使用者自己暫停的期間不補記，伺服器停機的期間要補記。
+  assert.equal(await paused.toggle(), true);
+  assert.equal(await paused.run(), 1);
+  assert.deepEqual(paused.dates(), ['2025-10-30', '2026-04-30']);
   assert.equal(await monthly.run(), 6);
   assert.equal(await monthly.run(), 0);
   assert.deepEqual(monthly.dates(), [
     '2025-10-30', '2025-11-30', '2025-12-30', '2026-01-30', '2026-02-28', '2026-03-30', '2026-04-30',
   ]);
   assert.equal(monthly.state().last_generated, '2026-04-30');
-  console.log('REC-02 verified initial entry, six catch-up dates and replay');
+  console.log('REC-02 verified initial entry, six catch-up dates, replay and no catch-up after a pause');
 
   const orphan = fixture('rec03', 'monthly', '2026-05-01');
   function bank(name) {

@@ -10,6 +10,7 @@ interface RuleCase {
   frequency: string;
   start: string;
   last?: string; // 已經存的 last_generated
+  paused?: boolean; // 開始前是暫停的，先恢復再入帳
   posted?: string[]; // 已經入帳的期數。沒有 last 時是舊規則清空了進度
   edit?: { frequency?: string; start: string; today?: string }; // 入帳一次之後修改，到了 today 再入帳一次
   want: string[]; // 最後全部的入帳日
@@ -29,6 +30,7 @@ if (!process.env.DATABASE_URL) {
   const { processRecurringForUser } = await import("../../lib/recurringHelpers.ts");
   const { __setNowMs } = await import("../../lib/userTime.ts");
   const { PUT } = await import("../../app/api/recurring/[id]/route.ts");
+  const { PATCH } = await import("../../app/api/recurring/[id]/toggle/route.ts");
   await initDB();
   initializeKeyring();
   const db = getDB();
@@ -50,6 +52,18 @@ if (!process.env.DATABASE_URL) {
         db.run("INSERT INTO recurring (id, user_id, type, amount, frequency, start_date, last_generated) VALUES (?, ?, 'expense', 70, ?, ?, ?)", [id, id, c.frequency, c.start, c.last ?? null]);
         for (const day of c.posted ?? []) {
           db.run("INSERT INTO transactions (id, user_id, type, amount, date, source_recurring_id, scheduled_date, created_at) VALUES (?, ?, 'expense', 70, ?, ?, ?, 0)", [`${id}-${day}`, id, day, id, day]);
+        }
+        if (c.paused) {
+          __setNowMs(Date.parse(`${today}T04:00:00Z`));
+          db.run("UPDATE recurring SET is_active = 0 WHERE id = ?", [id]);
+          const origin = "http://localhost";
+          const response = await PATCH(
+            new NextRequest(`${origin}/api/recurring/${id}/toggle`, {
+              method: "PATCH", headers: { Cookie: `authToken=${createLoginSession(id, 0, {}).token}`, Origin: origin },
+            }),
+            { params: Promise.resolve({ id }) },
+          );
+          assert.deepEqual(await response.json(), { isActive: true });
         }
         post(today);
         if (c.edit) {

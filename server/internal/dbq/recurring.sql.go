@@ -316,19 +316,21 @@ func (q *Queries) RecurringPosted(ctx context.Context, arg RecurringPostedParams
 }
 
 const recurringSetActive = `-- name: RecurringSetActive :exec
-UPDATE recurring SET is_active = $1::bigint, updated_at = $2::bigint WHERE id = $3 AND user_id = $4
+UPDATE recurring SET is_active = $1::bigint, last_generated = $2, updated_at = $3::bigint WHERE id = $4 AND user_id = $5
 `
 
 type RecurringSetActiveParams struct {
-	IsActive int64
-	NowMs    int64
-	ID       string
-	UserID   string
+	IsActive      int64
+	LastGenerated *string
+	NowMs         int64
+	ID            string
+	UserID        string
 }
 
 func (q *Queries) RecurringSetActive(ctx context.Context, arg RecurringSetActiveParams) error {
 	_, err := q.db.Exec(ctx, recurringSetActive,
 		arg.IsActive,
+		arg.LastGenerated,
 		arg.NowMs,
 		arg.ID,
 		arg.UserID,

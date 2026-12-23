@@ -147,12 +147,10 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 	}
 	start, last := deref(r.StartDate), deref(r.LastGenerated)
 	next := start
-	if last == "" { // 舊版在修改起始日時會清空進度，改用已經入帳的期數，才不會再入帳一次
-		posted, err := q.RecurringLastPosted(ctx, dbq.RecurringLastPostedParams{UserID: ownerID, ID: id})
-		if err != nil {
+	if last == "" {
+		if last, err = postedProgress(ctx, q, ownerID, id, r.Frequency, start); err != nil {
 			return 0, err
 		}
-		last = reschedule(posted, r.Frequency, start)
 	}
 	if last != "" {
 		next = NextDate(last, r.Frequency, start)

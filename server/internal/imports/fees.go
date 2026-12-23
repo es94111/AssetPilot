@@ -4,119 +4,102 @@ import (
 	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 // 國外刷卡手續費是獨立的一筆支出，和原交易互相連結。匯出檔用「手續費原交易」欄位記下原交易的幣別與原幣金額，
 // 例如「USD 100」，匯入時才接得回去。自己填「是」也可以，但同一天同帳戶有好幾筆國外消費時就分不出來。
 
-// feeOf 整理「手續費原交易」。不是手續費時是空字串。
-func feeOf(v any) string {
+// feeOf 整理「手續費原交易」。不是手續費時 isFee 是 false，只寫「是」時 purchase 是空字串。
+func feeOf(v any) (purchase string, isFee bool) {
 	text := jsin.Trim(textOr(v, ""))
 	if parseBool(text) == 1 {
-		return "是"
+		return "", true
 	}
 	at := strings.LastIndexByte(text, ' ')
 	if at < 0 {
-		return ""
+		return "", false
 	}
-	if amount := jsin.Number(text[at+1:]); finite(amount) && amount > 0 {
-		return purchaseKey(jsin.Trim(text[:at]), amount)
+	if amount, ok := parseNumber(text[at+1:]); ok && finite(amount) && amount > 0 {
+		return purchaseKey(currencyOf(text[:at]), amount), true
 	}
-	return ""
+	return "", false
 }
 
-func purchaseKey(currency string, original float64) string {
-	return textx.Upper(currency) + " " + numeric(original)
+func purchaseKey(currency string, original float64) string { return currency + " " + numeric(original) }
+
+// feeKey 是手續費與原交易共同的條件。category 是 anything 時不看分類，purchase 是空字串時不看是哪一筆消費。
+type feeKey struct {
+	date, account, purchase, category string
+	fee                               float64
 }
 
-// purchase 是可能有手續費的一筆支出。
-type purchase struct {
-	*half
-	currency      string
-	original, fee float64 // fee 是檔案裡的匯兌手續費，沒有寫是 0
-}
-
-// fees 把手續費接回同一天、同帳戶的原交易。接不上的當成一般支出。
-func (l *linker) fees() error {
-	var waiting []int
-	for i := range l.rows {
-		if l.rows[i].feeOf != "" {
-			waiting = append(waiting, i)
+// attachFees 把手續費接到同一天、同帳戶的消費，回傳接不上的。
+//
+// sameCategory 是 true 時只接分類相同的。檔案有寫匯兌手續費的，金額要相符。
+func attachFees(fees, purchases []*half, sameCategory bool) (rest []*half) {
+	if len(fees) == 0 || len(purchases) == 0 {
+		return fees
+	}
+	byKey := map[feeKey][]*half{}
+	left := map[feeKey]int{} // 還沒有手續費的消費有幾筆，只寫「是」的手續費要剛好一筆才接
+	keys := func(p *half) (out []feeKey) {
+		names := []string{purchaseKey(p.currency, p.original), ""}
+		if !p.foreign() {
+			names = names[:1]
 		}
-	}
-	if len(waiting) == 0 {
-		return nil
-	}
-	var list []purchase
-	for i := range l.rows {
-		if t := &l.rows[i]; t.kind == "expense" && t.feeOf == "" {
-			list = append(list, purchase{&l.halves[i], t.currency, t.original, t.fee})
-		}
-	}
-	if waiting = l.attach(waiting, list); len(waiting) == 0 {
-		return nil
-	}
-	dates := make([]string, len(waiting))
-	for n, i := range waiting {
-		dates[n] = l.rows[i].date
-	}
-	old, err := l.loadPurchases(dates)
-	if err != nil {
-		return err
-	}
-	l.attach(waiting, old)
-	for _, p := range old {
-		if p.linkedID != "" {
-			l.old = append(l.old, p.half)
-		}
-	}
-	return nil
-}
-
-// attach 回傳還接不上的手續費。
-func (l *linker) attach(waiting []int, list []purchase) (rest []int) {
-	byDay, byPurchase := map[string][]purchase{}, map[string][]purchase{}
-	for _, p := range list {
-		day := p.date + "\n" + p.from
-		byPurchase[day+"\n"+purchaseKey(p.currency, p.original)] = append(byPurchase[day+"\n"+purchaseKey(p.currency, p.original)], p)
-		if textx.Upper(p.currency) != "TWD" {
-			byDay[day] = append(byDay[day], p)
-		}
-	}
-	for _, i := range waiting {
-		t, h := &l.rows[i], &l.halves[i]
-		day := h.date + "\n" + h.from
-		var found, other []purchase
-		if t.feeOf == "是" {
-			found, other = pickFee(byDay[day], t.amount)
-			if len(found) == 0 && len(other) == 1 { // 只有一筆國外消費，不會弄錯
-				found = other
+		for _, name := range names {
+			k := feeKey{p.date, p.from, name, p.category, p.fee}
+			if !sameCategory {
+				k.category = anything
 			}
-		} else {
-			found, other = pickFee(byPurchase[day+"\n"+t.feeOf], t.amount)
-			found = append(found, other...)
+			out = append(out, k)
 		}
-		if t.kind != "expense" || len(found) == 0 {
-			rest = append(rest, i)
+		return out
+	}
+	for _, p := range purchases {
+		if p.linkedID != "" {
 			continue
 		}
-		link(h, found[0].half)
-		t.isFee, t.tagNames = 1, nil // 手續費不能加標籤
-	}
-	return rest
-}
-
-// pickFee 找出還沒有手續費的，分成匯兌手續費剛好相同的，以及沒有寫的。
-func pickFee(list []purchase, fee float64) (same, unknown []purchase) {
-	for _, p := range list {
-		switch {
-		case p.linkedID != "":
-		case p.fee == fee:
-			same = append(same, p)
-		case p.fee == 0:
-			unknown = append(unknown, p)
+		for _, k := range keys(p) {
+			byKey[k] = append(byKey[k], p)
+			left[k]++
 		}
 	}
-	return same, unknown
+	take := func(f *half, fee float64) bool {
+		k := feeKey{f.date, f.from, f.detail, f.category, fee}
+		if !sameCategory {
+			k.category = anything
+		}
+		if fee == 0 && f.anyPurchase && left[k] != 1 {
+			return false
+		}
+		list := byKey[k]
+		for len(list) > 0 && list[0].linkedID != "" {
+			list = list[1:]
+		}
+		if len(list) == 0 {
+			return false
+		}
+		link(f, list[0])
+		for _, k := range keys(list[0]) {
+			left[k]--
+		}
+		byKey[k] = list[1:]
+		return true
+	}
+	rest = fees
+	for _, sameFee := range []bool{true, false} {
+		var next []*half
+		for _, f := range rest {
+			fee := 0.0
+			if sameFee {
+				fee = f.amount
+			}
+			if f.kind != "expense" || !take(f, fee) {
+				next = append(next, f)
+			}
+		}
+		rest = next
+	}
+	return rest
 }

@@ -1,12 +1,9 @@
 package imports
 
 import (
-	"context"
-	"maps"
+	"cmp"
+	"math"
 	"slices"
-
-	"github.com/es94111/AssetPilot/server/internal/dbq"
-	"github.com/es94111/AssetPilot/server/internal/jsin"
 )
 
 type importWarning struct {
@@ -15,212 +12,282 @@ type importWarning struct {
 	Reason string `json:"reason"`
 }
 
-// half 是還沒有連結的一筆交易，在檔案裡或已經在帳本裡。
-type half struct {
-	id, kind, date string
-	amount         float64
-	from, to       string // 帳戶與轉入帳戶。看不懂的帳戶用名稱，空白代表不知道
-	note           string
-	linkedID       string
+// route 是一次轉帳的條件。用不到的欄位留空白。
+type route struct {
+	date, from, to, note string
+	amount               float64
 }
 
-type sameMoney struct {
-	date   string
-	amount float64
-}
-
-// matches 判斷轉出 o 與轉入 i 是不是同一次轉帳。兩邊都寫了帳戶就要相同，舊檔案沒有寫的不比對。
-func (o *half) matches(i *half) bool {
-	agree := func(a, b string) bool { return a == "" || b == "" || a == b }
-	return agree(o.from, i.to) && agree(o.to, i.from)
-}
-
-func link(a, b *half) { a.linkedID, b.linkedID = b.id, a.id }
-
-// transfers 是同一天、同金額的轉帳，依檔案的先後。
-type transfers struct{ outs, ins []*half }
-
-// pair 先連結帳戶與備註都對得上的，再來是帳戶完全對得上的，最後依先後連結沒有寫清楚帳戶的。
-func (g transfers) pair() {
-	if len(g.outs) == 0 || len(g.ins) == 0 {
+// pairTransfers 連結轉出與轉入，兩份清單都是還沒連結的。先配條件最完整的，後面的才不會搶走唯一的對象：
+//
+//  1. 日期、金額、兩邊的帳戶與備註都相同。
+//  2. 同上，但不看備註。
+//  3. 兩邊的帳戶都寫明、幣別不同，金額只差換算的捨入，見 pairAcrossCurrency。
+//  4. 日期與金額相同，帳戶沒有寫清楚的，見 pairVague。
+func pairTransfers(outs, ins []*half) {
+	if len(outs) == 0 || len(ins) == 0 {
 		return
 	}
-	for _, note := range []func(*half) string{func(h *half) string { return h.note }, func(*half) string { return "" }} {
-		exact := map[[3]string][]*half{}
-		for _, i := range g.ins {
-			if i.from != "" && i.to != "" && i.linkedID == "" {
-				k := [3]string{i.to, i.from, note(i)}
+	noNote := func(*half) string { return "" }
+	for _, note := range []func(*half) string{func(h *half) string { return h.note }, noNote} {
+		exact := map[route][]*half{}
+		for _, i := range ins {
+			if routed(i) {
+				k := route{i.date, i.to, i.from, note(i), i.amount}
 				exact[k] = append(exact[k], i)
 			}
 		}
-		for _, o := range g.outs {
-			k := [3]string{o.from, o.to, note(o)}
-			if list := exact[k]; o.linkedID == "" && len(list) > 0 {
+		for _, o := range outs {
+			k := route{o.date, o.from, o.to, note(o), o.amount}
+			if list := exact[k]; routed(o) && len(list) > 0 {
 				link(o, list[0])
 				exact[k] = list[1:]
 			}
 		}
 	}
-	first := 0 // 這之前的轉入都已經連結
-	for _, o := range g.outs {
-		for first < len(g.ins) && g.ins[first].linkedID != "" {
-			first++
-		}
-		for _, i := range g.ins[first:] {
-			if o.linkedID == "" && i.linkedID == "" && o.matches(i) {
-				link(o, i)
-				break
+	for _, note := range []func(*half) string{func(h *half) string { return h.note }, noNote} {
+		pairAcrossCurrency(outs, ins, note)
+	}
+	days := map[route]*vague{}
+	var order []*vague
+	for _, list := range [][]*half{outs, ins} {
+		for _, h := range list {
+			if h.linkedID != "" {
+				continue
 			}
+			k := route{date: h.date, amount: h.amount}
+			if days[k] == nil {
+				days[k] = &vague{}
+				order = append(order, days[k])
+			}
+			days[k].add(h)
 		}
+	}
+	for _, v := range order {
+		v.pair()
 	}
 }
 
-// linker 連結一次匯入的交易。old 是帳本裡被連結到的交易，要另外更新。
-type linker struct {
-	rows   []transactionRow
-	halves []half // 和 rows 相同順序
-	old    []*half
+// routed 代表還沒連結，而且兩邊的帳戶都寫明、不是同一個。
+func routed(h *half) bool { return h.linkedID == "" && h.from != "" && h.to != "" && h.from != h.to }
 
-	// 讀取帳本裡這些日期還沒連結的轉帳，以及還沒有手續費的支出。
-	load          func(dates []string) ([]*half, error)
-	loadPurchases func(dates []string) ([]purchase, error)
-}
-
-func newLinker(ctx context.Context, q *dbq.Queries, ownerID string, rows []transactionRow) *linker {
-	l := &linker{rows: rows, halves: make([]half, len(rows))}
-	for i, t := range rows {
-		l.halves[i] = half{id: t.id, kind: t.kind, date: t.date, amount: t.amount, from: t.accountID, to: t.toAccount, note: t.note}
-		if t.accountID == "" {
-			l.halves[i].from = t.accountName
+// pairAcrossCurrency 連結幣別不同的兩筆，例如台幣銀行還美元信用卡。
+//
+// 還款時先把台幣換成外幣並捨入到小數第 2 位，再乘回匯率（見 accounts.ComputeRepayment 與 rates.Convert），
+// 所以外幣最多差 0.005，換成台幣最多差 0.005 × 匯率，台幣本身捨入再差 0.005。超過就不是同一次轉帳。
+func pairAcrossCurrency(outs, ins []*half, note func(*half) string) {
+	type sides struct{ outs, ins []*half }
+	routes := map[route]*sides{}
+	at := func(k route) *sides {
+		if routes[k] == nil {
+			routes[k] = &sides{}
 		}
-		if t.toAccount == "" {
-			l.halves[i].to = t.toAccountName
+		return routes[k]
+	}
+	for _, o := range outs {
+		if routed(o) {
+			s := at(route{o.date, o.from, o.to, note(o), 0})
+			s.outs = append(s.outs, o)
 		}
 	}
-	l.load = func(dates []string) (out []*half, _ error) {
-		list, err := q.ImportsUnlinked(ctx, dbq.ImportsUnlinkedParams{UserID: ownerID, Dates: dates})
-		for _, t := range list {
-			out = append(out, &half{id: t.ID, kind: t.Type, date: t.Date, amount: t.Amount, from: t.AccountID, to: t.TransferToAccountID, note: t.Note})
+	for _, i := range ins {
+		if routed(i) {
+			s := at(route{i.date, i.to, i.from, note(i), 0})
+			s.ins = append(s.ins, i)
 		}
-		return out, err
 	}
-	l.loadPurchases = func(dates []string) (out []purchase, _ error) {
-		list, err := q.ImportsPurchases(ctx, dbq.ImportsPurchasesParams{UserID: ownerID, Dates: dates})
-		for _, t := range list {
-			out = append(out, purchase{&half{id: t.ID, date: t.Date, from: t.AccountID}, t.Currency, t.OriginalAmount, t.FxFee})
-		}
-		return out, err
-	}
-	return l
-}
-
-// transfers 連結轉出與轉入，配不到的列出警告。另一半已經在帳本裡時接上那一筆。
-func (l *linker) transfers() ([]importWarning, error) {
-	groups := map[sameMoney]*transfers{}
-	var order []*transfers
-	line := map[*half]int{}
-	for i := range l.halves {
-		h := &l.halves[i]
-		if h.kind != "transfer_out" && h.kind != "transfer_in" {
+	byAmount := func(a, b *half) int { return cmp.Compare(a.amount, b.amount) }
+	for _, s := range routes {
+		if len(s.outs) == 0 || len(s.ins) == 0 {
 			continue
 		}
-		k := sameMoney{h.date, h.amount}
-		g := groups[k]
-		if g == nil {
-			g = &transfers{}
-			groups[k], order = g, append(order, g)
-		}
-		line[h] = l.rows[i].idx + 2
-		g.add(h)
-	}
-	dates := map[string]bool{}
-	for _, g := range order {
-		g.pair()
-		if rest := g.rest(); len(rest) > 0 {
-			dates[rest[0].date] = true
-		}
-	}
-	if len(dates) > 0 {
-		old, err := l.load(slices.Collect(maps.Keys(dates)))
-		if err != nil {
-			return nil, err
-		}
-		waiting := map[sameMoney]*transfers{}
-		for _, h := range old {
-			if k := (sameMoney{h.date, h.amount}); groups[k] != nil {
-				if waiting[k] == nil {
-					waiting[k] = &transfers{}
-					for _, r := range groups[k].rest() {
-						waiting[k].add(r)
-					}
-				}
-				waiting[k].add(h)
+		slices.SortStableFunc(s.outs, byAmount)
+		slices.SortStableFunc(s.ins, byAmount)
+		for o, i := 0, 0; o < len(s.outs) && i < len(s.ins); {
+			a, b := s.outs[o], s.ins[i]
+			switch limit := 0.005*max(rateOf(a), rateOf(b)) + 0.005 + 1e-6; {
+			case a.currency != b.currency && math.Abs(a.amount-b.amount) <= limit:
+				link(a, b)
+				o, i = o+1, i+1
+			case a.amount < b.amount:
+				o++
+			default:
+				i++
 			}
 		}
-		for _, g := range waiting {
-			g.pairAcross(line)
-		}
-		for _, h := range old {
-			if h.linkedID != "" {
-				l.old = append(l.old, h)
-			}
-		}
-	}
-	var warnings []importWarning
-	for _, g := range order {
-		for _, h := range g.rest() {
-			reason := "未找到對應轉入"
-			if h.kind == "transfer_in" {
-				reason = "未找到對應轉出"
-			}
-			warnings = append(warnings, importWarning{line[h], "unpaired_transfer", reason})
-		}
-	}
-	return warnings, nil
-}
-
-func (g *transfers) add(h *half) {
-	if h.kind == "transfer_out" {
-		g.outs = append(g.outs, h)
-	} else {
-		g.ins = append(g.ins, h)
 	}
 }
 
-// rest 列出還沒連結的，轉出在前。
-func (g transfers) rest() (out []*half) {
-	for _, list := range [][]*half{g.outs, g.ins} {
-		for _, h := range list {
-			if h.linkedID == "" {
-				out = append(out, h)
+// rateOf 是這一筆的匯率，由台幣與原幣金額算出來。台幣是 1。
+func rateOf(h *half) float64 {
+	if !h.foreign() || !(h.original > 0) {
+		return 1
+	}
+	return h.amount / h.original
+}
+
+// kin 是帳戶寫法相同的幾筆，它們能配的對象也相同。
+type kin struct {
+	from, to string
+	list     []*half // 依檔案的先後
+	options  int     // 一開始有幾個對象可以配
+	order    int     // 出現的先後
+}
+
+func (k *kin) empty() bool {
+	for len(k.list) > 0 && k.list[0].linkedID != "" {
+		k.list = k.list[1:]
+	}
+	return len(k.list) == 0
+}
+
+// side 是同一天、同金額的轉出或轉入。轉入的 from、to 先對調，兩邊就能直接比對。
+type side struct {
+	kins   map[[2]string]*kin
+	count  map[[2]string]int // 每種帳戶有幾筆，anything 代表不限
+	byFrom map[string][]*kin
+	byTo   map[string][]*kin
+	all    []*kin
+}
+
+// vague 連結同一天、同金額，但帳戶沒有寫清楚的。舊檔案沒有「轉入帳戶」，甚至沒有「帳戶」。
+//
+// 兩邊都寫了的帳戶要相同，而且轉出與轉入不能是同一個帳戶。先處理可以選的對象最少的，
+// 沒有寫清楚的一列才不會搶走別列唯一的對象。帳戶寫法相同的合成一組計算，2 萬列都在同一天也不會變成兩兩比對。
+type vague struct{ outs, ins side }
+
+func (v *vague) add(h *half) {
+	s, from, to := &v.outs, h.from, h.to
+	if h.kind == "transfer_in" {
+		s, from, to = &v.ins, h.to, h.from
+	}
+	if s.kins == nil {
+		*s = side{map[[2]string]*kin{}, map[[2]string]int{}, map[string][]*kin{}, map[string][]*kin{}, nil}
+	}
+	k := s.kins[[2]string{from, to}]
+	if k == nil {
+		k = &kin{from: from, to: to, order: len(s.all)}
+		s.kins[[2]string{from, to}] = k
+		s.all = append(s.all, k)
+	}
+	k.list = append(k.list, h)
+	for _, a := range []string{from, anything} {
+		for _, b := range []string{to, anything} {
+			s.count[[2]string{a, b}]++
+		}
+	}
+}
+
+// options 算出 k 在 s 裡有幾個對象，不必逐一比對。
+func (s *side) options(k *kin) (n int) {
+	from, to := []string{k.from, ""}, []string{k.to, ""}
+	if k.from == "" {
+		from = []string{anything}
+	}
+	if k.to == "" {
+		to = []string{anything}
+	}
+	for _, a := range from {
+		for _, b := range to {
+			n += s.count[[2]string{a, b}]
+		}
+	}
+	// 對象的另一個帳戶和自己相同的不能配，見 fits。
+	if k.from == "" && k.to != "" {
+		n -= s.count[[2]string{k.to, k.to}] + s.count[[2]string{k.to, ""}]
+	}
+	if k.to == "" && k.from != "" {
+		n -= s.count[[2]string{k.from, k.from}] + s.count[[2]string{"", k.from}]
+	}
+	return n
+}
+
+// fits 判斷兩種寫法可不可能是同一次轉帳。
+func (k *kin) fits(o *kin) bool {
+	agree := func(a, b string) bool { return a == "" || b == "" || a == b }
+	from, to := cmp.Or(k.from, o.from), cmp.Or(k.to, o.to)
+	return agree(k.from, o.from) && agree(k.to, o.to) && (from == "" || from != to)
+}
+
+func (v *vague) pair() {
+	if len(v.outs.all) == 0 || len(v.ins.all) == 0 {
+		return
+	}
+	fewest := func(a, b *kin) int { return cmp.Or(cmp.Compare(a.options, b.options), cmp.Compare(a.order, b.order)) }
+	for _, s := range [][2]*side{{&v.outs, &v.ins}, {&v.ins, &v.outs}} {
+		for _, k := range s[0].all {
+			k.options = s[1].options(k)
+		}
+		slices.SortStableFunc(s[0].all, fewest)
+		for _, k := range s[0].all {
+			s[0].byFrom[k.from] = append(s[0].byFrom[k.from], k)
+			s[0].byTo[k.to] = append(s[0].byTo[k.to], k)
+		}
+	}
+	// 兩邊輪流取對象較少的。choose 會縮短 all，所以另外留一份。
+	outs, ins := v.outs.all, v.ins.all
+	for o, i := 0, 0; o < len(outs) && i < len(ins); {
+		k, other := outs[o], &v.ins
+		if ins[i].options < k.options {
+			k, other = ins[i], &v.outs
+			i++
+		} else {
+			o++
+		}
+		for !k.empty() {
+			partner := other.choose(k)
+			if partner == nil {
+				break
+			}
+			link(k.list[0], partner.list[0])
+		}
+	}
+}
+
+// choose 找出 k 可以配、而且自己的對象最少的一組。
+func (s *side) choose(k *kin) (best *kin) {
+	consider := func(o *kin) {
+		if o != nil && !o.empty() && k.fits(o) && (best == nil || cmp.Or(cmp.Compare(o.options, best.options), cmp.Compare(o.order, best.order)) < 0) {
+			best = o
+		}
+	}
+	first := func(lists map[string][]*kin, account string) {
+		list := lists[account]
+		for len(list) > 0 && list[0].empty() {
+			list = list[1:]
+		}
+		if len(lists[account]) > 0 {
+			lists[account] = list
+		}
+		for _, o := range list { // 已經依對象多寡排序，最多跳過同一個帳戶的那幾組
+			if !o.empty() && k.fits(o) {
+				consider(o)
+				return
 			}
 		}
 	}
-	return out
-}
-
-// pairAcross 只連結檔案（在 file 裡）與帳本之間的，不動帳本裡原本就沒有連結的兩筆。
-func (g transfers) pairAcross(file map[*half]int) {
-	split := func(list []*half) (fresh, old []*half) {
-		for _, h := range list {
-			if _, ok := file[h]; ok {
-				fresh = append(fresh, h)
-			} else {
-				old = append(old, h)
+	switch {
+	case k.from != "" && k.to != "":
+		for _, a := range []string{k.from, ""} {
+			for _, b := range []string{k.to, ""} {
+				consider(s.kins[[2]string{a, b}])
 			}
 		}
-		return fresh, old
+	case k.from != "":
+		first(s.byFrom, k.from)
+		first(s.byFrom, "")
+	case k.to != "":
+		first(s.byTo, k.to)
+		first(s.byTo, "")
+	default:
+		for len(s.all) > 0 && s.all[0].empty() {
+			s.all = s.all[1:]
+		}
+		for _, o := range s.all {
+			if !o.empty() && k.fits(o) {
+				return o
+			}
+		}
 	}
-	outs, oldOuts := split(g.outs)
-	ins, oldIns := split(g.ins)
-	transfers{outs, oldIns}.pair()
-	transfers{oldOuts, ins}.pair()
-}
-
-// accountText 是檔案裡看不懂的帳戶名稱，加上記號才不會和識別碼相同。
-func accountText(v any) string {
-	if name := jsin.Text(v); name != "" {
-		return "?" + name
-	}
-	return ""
+	return best
 }

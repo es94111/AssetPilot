@@ -9,12 +9,13 @@ SELECT id, name, type, COALESCE(parent_id, '')::text AS parent_id FROM categorie
 -- name: ImportsCategoryMaxOrder :one
 SELECT COALESCE(MAX(sort_order), 0)::bigint FROM categories WHERE user_id = @user_id;
 
--- name: ImportsTransactionKeys :many
--- 判斷重複交易用的欄位。
-SELECT date, type, COALESCE(category_id, '')::text AS category_id, amount,
-       COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note,
-       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
-FROM transactions WHERE user_id = @user_id;
+-- name: ImportsLedger :many
+-- 和檔案同一天的交易，用來判斷重複與配對。同時匯入的建立時間相同，再用備註排序，結果才不會每次不同。
+SELECT id, type, date, amount, COALESCE(category_id, '')::text AS category_id, COALESCE(account_id, '')::text AS account_id,
+       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id, COALESCE(note, '')::text AS note, COALESCE(linked_id, '')::text AS linked_id,
+       COALESCE(is_fx_fee, 0)::bigint AS is_fx_fee, COALESCE(currency, '')::text AS currency,
+       COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
+FROM transactions WHERE user_id = @user_id AND date = ANY(@dates::text[]) ORDER BY created_at, note COLLATE "C", id;
 
 -- name: ImportsInsertAccounts :exec
 -- 各陣列長度相同，依陣列順序寫入。金額用文字傳入，和 Node 一樣由 PostgreSQL 轉成 NUMERIC；空字串是 NULL。
@@ -58,31 +59,6 @@ SELECT unnest(@ids::text[]), @user_id::text, unnest(@types::text[]), unnest(@amo
 -- name: ImportsInsertTagLinks :exec
 INSERT INTO transaction_tag_links (transaction_id, tag_id, user_id, created_at)
 SELECT unnest(@transaction_ids::text[]), unnest(@tag_ids::text[]), @user_id::text, @now_ms::bigint ON CONFLICT DO NOTHING;
-
--- name: ImportsUnlinked :many
--- 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。同時匯入的建立時間相同，用內容排序，結果才不會隨識別碼改變。
-SELECT t.id, t.type, t.date, t.amount, COALESCE(t.account_id, '')::text AS account_id, COALESCE(t.transfer_to_account_id, '')::text AS transfer_to_account_id,
-       COALESCE(t.note, '')::text AS note
-FROM transactions t
-LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
-LEFT JOIN accounts b ON b.id = t.transfer_to_account_id AND b.user_id = t.user_id
-WHERE t.user_id = @user_id AND t.date = ANY(@dates::text[]) AND COALESCE(t.linked_id, '') = '' AND t.type IN ('transfer_out', 'transfer_in')
-ORDER BY t.created_at, t.note COLLATE "C", a.name COLLATE "C", b.name COLLATE "C", t.id;
-
--- name: ImportsPurchases :many
--- 帳本裡還沒有手續費的支出，這次的檔案可能只有它的手續費是新的。
-SELECT id, date, COALESCE(account_id, '')::text AS account_id, COALESCE(currency, 'TWD')::text AS currency,
-       COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
-FROM transactions
-WHERE user_id = @user_id AND date = ANY(@dates::text[]) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
-ORDER BY created_at, note COLLATE "C", id;
-
--- name: ImportsFees :many
--- 帳本裡的手續費，加上原交易的幣別與原幣金額。
-SELECT f.date, COALESCE(f.category_id, '')::text AS category_id, f.amount, COALESCE(f.account_id, '')::text AS account_id, COALESCE(f.note, '')::text AS note,
-       COALESCE(m.currency, 'TWD')::text AS currency, COALESCE(NULLIF(m.original_amount, 0), m.amount)::numeric AS original_amount
-FROM transactions f JOIN transactions m ON m.id = f.linked_id AND m.user_id = f.user_id
-WHERE f.user_id = @user_id AND f.is_fx_fee = 1 AND f.type = 'expense';
 
 -- name: ImportsLink :exec
 UPDATE transactions t SET linked_id = v.linked_id, updated_at = @now_ms::bigint

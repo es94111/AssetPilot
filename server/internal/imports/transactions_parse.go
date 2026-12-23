@@ -17,18 +17,23 @@ type transactionRow struct {
 	idx                              int
 	id, kind, date                   string
 	categoryID, accountID, toAccount string
-	accountName, toAccountName       string // 找不到的帳戶，見 accountText
+	accountName, toAccountName       string // 檔案裡的帳戶名稱
 	otherCategoryID                  string // 另一種收支類型的同名分類，只用來判斷重複
 	note, currency, fxRate, tags     string
 	amount, original, twd, fee       float64
 	written                          float64 // 檔案裡的金額，還沒換算成台幣
 	tagNames                         []string
 	linkedID                         string
-	excluded, isFee                  int64
-	feeOf                            string // 「手續費原交易」，不是手續費時是空字串
+	excluded                         int64
+	currencyWritten                  bool   // 檔案有寫幣別
+	isFee                            bool   // 有「手續費原交易」。接不上原交易時改回 false
+	purchase                         string // 原交易的幣別與原幣金額，只寫「是」時是空字串
 }
 
 func (t transactionRow) transfer() bool { return t.kind == "transfer_out" || t.kind == "transfer_in" }
+
+// parseNumber 讀出一個數字。
+func parseNumber(v any) (float64, bool) { return number(v), true }
 
 func transactionKind(v any) (string, bool) {
 	switch v {
@@ -71,7 +76,8 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 	t.twd = numberOr(twdCell, 0)
 	t.fee = numberOr(cell(row, "fxFee", "fx_fee", "匯兌手續費"), 0)
 	t.fxRate = textOr(cell(row, "fxRate", "fx_rate", "匯率"), "1")
-	if t.currency = jsin.Trim(textOr(cell(row, "currency", "幣別"), "TWD")); t.currency == "" {
+	t.currency = jsin.Trim(textOr(cell(row, "currency", "幣別"), ""))
+	if t.currencyWritten = t.currency != ""; !t.currencyWritten {
 		t.currency = "TWD"
 	}
 
@@ -108,11 +114,11 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 			t.categoryID, t.otherCategoryID = t.otherCategoryID, ""
 		}
 	}
-	account, toAccount := cell(row, "account", "帳戶"), cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶")
-	t.accountID, t.toAccount = ids.accounts[jsin.Text(account)], ids.accounts[jsin.Text(toAccount)]
-	t.accountName, t.toAccountName = accountText(account), accountText(toAccount)
+	t.accountName = jsin.Text(cell(row, "account", "帳戶"))
+	t.toAccountName = jsin.Text(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶"))
+	t.accountID, t.toAccount = ids.accounts[t.accountName], ids.accounts[t.toAccountName]
 	t.note = textOr(cell(row, "note", "備註"), "")
-	t.feeOf = feeOf(cell(row, "feeOf", "fee_of", "手續費原交易"))
+	t.purchase, t.isFee = feeOf(cell(row, "feeOf", "fee_of", "手續費原交易"))
 	t.tags = textOr(cell(row, "tags", "標籤"), "[]")
 	t.excluded = parseBool(cell(row, "excludeFromStats", "exclude_from_stats", "排除統計"))
 	if tags.Taggable(t.kind) {

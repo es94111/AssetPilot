@@ -45,6 +45,25 @@ func newLookup(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAcco
 	return l
 }
 
+// canonical 列出帳本的每個分類與帳戶對應匯入時會找到的那一個，同名的會是同一個。
+func (l lookup) canonical(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAccountsRow) map[string]string {
+	names, same := make(map[string]string, len(categories)), make(map[string]string, len(categories)+len(accounts))
+	for _, c := range categories {
+		names[c.ID] = c.Name
+	}
+	for _, c := range categories {
+		name := c.Name
+		if parent, child := names[c.ParentID]; child {
+			name = parent + categorySeparator + name
+		}
+		same[c.ID] = l.categories[nameKey{c.Type, name}]
+	}
+	for _, a := range accounts {
+		same[a.ID] = l.accounts[a.Name]
+	}
+	return same
+}
+
 // category 找出收支類型相同的分類。other 是另一種類型的同名分類，舊資料可能掛在那裡。
 func (l lookup) category(kind, name string) (id, other string) {
 	if kind == "income" {

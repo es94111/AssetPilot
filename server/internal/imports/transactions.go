@@ -53,7 +53,7 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 		return result{}, err
 	}
 	known := newLookup(categories, accounts)
-	existing, err := loadDuplicates(ctx, q, j.ownerID, categories, accounts, known)
+	ledger, err := loadLedger(ctx, q, j, categories, accounts, known)
 	if err != nil {
 		return result{}, err
 	}
@@ -61,7 +61,7 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	j.stage = PhaseAutoCreate
 	made := created{}
 	if j.autoCreate {
-		if made, err = autoCreate(ctx, q, j, known, existing); err != nil {
+		if made, err = autoCreate(ctx, q, j, known, ledger); err != nil {
 			return result{}, err
 		}
 	}
@@ -73,37 +73,42 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	if err != nil {
 		return result{}, err
 	}
-	if slices.ContainsFunc(rows, func(t transactionRow) bool { return t.feeOf != "" }) {
-		if err := existing.loadFees(ctx, q, j.ownerID); err != nil {
-			return result{}, err
-		}
-	}
-	rows, skipped := existing.drop(rows)
-	bad.skipped += skipped
 	j.run.Update(0, PhasePairing)
+	file := make([]*half, len(rows))
 	for i := range rows {
 		rows[i].id = ids.New()
+		file[i] = rows[i].half()
+		file[i].id = rows[i].id
 	}
-	links := newLinker(ctx, q, j.ownerID, rows)
-	warnings, err := links.transfers()
-	if err != nil {
-		return result{}, err
+	matcher{file, ledger}.run()
+	fresh := rows[:0]
+	warnings := []importWarning{}
+	for i, h := range file {
+		if h.done {
+			bad.skipped++
+			continue
+		}
+		t := rows[i]
+		if t.linkedID, t.isFee = h.linkedID, h.isFee; h.isFee {
+			t.tagNames = nil // 手續費不能加標籤
+		}
+		if h.transfer() && h.linkedID == "" {
+			reason := map[string]string{"transfer_out": "未找到對應轉入", "transfer_in": "未找到對應轉出"}[h.kind]
+			warnings = append(warnings, importWarning{t.idx + 2, "unpaired_transfer", reason})
+		}
+		fresh = append(fresh, t)
 	}
-	if err := links.fees(); err != nil {
-		return result{}, err
-	}
-	for i := range rows {
-		rows[i].linkedID = links.halves[i].linkedID
-	}
+	rows = fresh
 	j.run.Update(0, PhaseWriting)
 	if err := writeTransactions(ctx, tx, j, rows); err != nil {
 		return result{}, err
 	}
-	if len(links.old) > 0 {
+	ledger = slices.DeleteFunc(ledger, func(h *half) bool { return !h.changed })
+	if len(ledger) > 0 {
 		if err := q.ImportsLink(ctx, dbq.ImportsLinkParams{
 			UserID: j.ownerID, NowMs: j.now.UnixMilli(),
-			Ids:       column(links.old, func(h *half) string { return h.id }),
-			LinkedIds: column(links.old, func(h *half) string { return h.linkedID }),
+			Ids:       column(ledger, func(h *half) string { return h.id }),
+			LinkedIds: column(ledger, func(h *half) string { return h.linkedID }),
 		}); err != nil {
 			return result{}, err
 		}
@@ -119,16 +124,27 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	}, nil
 }
 
+func bit(b bool) int64 {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 var autoColors = []string{"#6366f1", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6"}
 
 // autoCreate 建立檔案裡提到、帳本裡還沒有的分類與帳戶，並加進 known。
 // 不會匯入的列不建立，否則會留下空的分類與帳戶。轉帳不建立分類。
 //
 // 收支類型不同的同名分類不能共用。例外是帳本裡已經有這筆交易、而且就掛在那個分類，這時不需要新的分類。
-func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, existing duplicates) (created, error) {
+func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, ledger []*half) (created, error) {
 	order, err := q.ImportsCategoryMaxOrder(ctx, j.ownerID)
 	if err != nil {
 		return created{}, err
+	}
+	existing := map[string]bool{}
+	for _, h := range ledger {
+		existing[h.contents[0]] = true
 	}
 	var made created
 	categories := newCategories{order: order}
@@ -153,7 +169,7 @@ func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, exist
 		category := cell(row, "category", "分類")
 		if name := jsin.Text(category); tags.Taggable(t.kind) && jsin.Truthy(category) {
 			same, other := known.category(t.kind, name)
-			if same == "" && (other == "" || existing.count[contentKey(t.date, t.kind, other, t.amount, t.accountID, t.note)] == 0) {
+			if same == "" && (other == "" || !existing[contentKey(t.date, t.kind, other, t.amount, t.accountID, t.note)]) {
 				categories.create(known, t.kind, name)
 			}
 		}
@@ -204,7 +220,7 @@ func writeTransactions(ctx context.Context, tx pgx.Tx, j *job, rows []transactio
 			TransferToAccountIds: column(part, func(t transactionRow) string { return t.toAccount }),
 			Tags:                 column(part, func(t transactionRow) string { return t.tags }),
 			Excluded:             column(part, func(t transactionRow) int64 { return t.excluded }),
-			IsFee:                column(part, func(t transactionRow) int64 { return t.isFee }),
+			IsFee:                column(part, func(t transactionRow) int64 { return bit(t.isFee) }),
 		}); err != nil {
 			return err
 		}

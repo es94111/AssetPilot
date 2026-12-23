@@ -9,8 +9,11 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/upstream"
 )
 
 const (
@@ -46,69 +49,60 @@ func (k jwk) publicKey() (*rsa.PublicKey, error) {
 type jwks struct {
 	now   func() time.Time
 	fetch func(context.Context) ([]jwk, error)
+	once  upstream.Once[struct{}]
 
 	mu        sync.Mutex
 	keys      []jwk
 	fetchedAt time.Time // 上次成功
 	triedAt   time.Time // 上次開始連線，不論成功與否
-	flight    *flight
-}
-
-type flight struct {
-	done chan struct{}
-	err  error
 }
 
 // find 找出 kid 對應的金鑰，找不到時回傳 false。
 func (c *jwks) find(ctx context.Context, kid string) (jwk, bool, error) {
-	for waited := false; ; waited = true {
-		c.mu.Lock()
-		now := c.now()
-		if !c.fetchedAt.IsZero() && now.Sub(c.fetchedAt) < jwksTTL {
-			for _, k := range c.keys {
-				if k.KID == kid {
-					c.mu.Unlock()
-					return k, true, nil
-				}
-			}
-			if waited || now.Sub(c.triedAt) < jwksRefetch {
-				c.mu.Unlock()
-				return jwk{}, false, nil
-			}
-		}
-		f, mine := c.flight, false
-		if f == nil {
-			f, mine = &flight{done: make(chan struct{}), err: errFetch}, true
-			c.flight, c.triedAt = f, now
-		}
-		c.mu.Unlock()
-		if mine {
-			// 其他請求也在等這次的結果，發起的人離開時不能中斷。
-			c.refresh(context.WithoutCancel(ctx), f)
-		}
-		select {
-		case <-f.done:
-		case <-ctx.Done():
-			return jwk{}, false, ctx.Err()
-		}
-		if f.err != nil {
-			return jwk{}, false, f.err
-		}
+	key, found, stale := c.lookup(kid)
+	if found || !stale {
+		return key, found, nil
 	}
+	_, err := c.once.Do(ctx, "", func(ctx context.Context) (struct{}, error) {
+		// 上一次連線可能剛好在查詢之後完成，再看一次才不會重複連線。
+		if _, found, stale := c.lookup(kid); found || !stale {
+			return struct{}{}, nil
+		}
+		return struct{}{}, c.refresh(ctx)
+	})
+	if err != nil {
+		return jwk{}, false, err
+	}
+	key, found, _ = c.lookup(kid)
+	return key, found, nil
 }
 
-func (c *jwks) refresh(ctx context.Context, f *flight) {
-	var keys []jwk
-	defer func() { // 發生 panic 時也要放行等待的請求
-		c.mu.Lock()
-		if f.err == nil {
-			c.keys, c.fetchedAt = keys, c.now()
-		}
-		c.flight = nil
-		c.mu.Unlock()
-		close(f.done)
-	}()
-	keys, f.err = c.fetch(ctx)
+// lookup 只看快取。stale 為 true 時才可以重抓。
+func (c *jwks) lookup(kid string) (key jwk, found, stale bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := c.now()
+	if c.fetchedAt.IsZero() || now.Sub(c.fetchedAt) >= jwksTTL {
+		return jwk{}, false, true
+	}
+	if i := slices.IndexFunc(c.keys, func(k jwk) bool { return k.KID == kid }); i >= 0 {
+		return c.keys[i], true, false
+	}
+	return jwk{}, false, now.Sub(c.triedAt) >= jwksRefetch
+}
+
+func (c *jwks) refresh(ctx context.Context) error {
+	c.mu.Lock()
+	c.triedAt = c.now()
+	c.mu.Unlock()
+	keys, err := c.fetch(ctx)
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.keys, c.fetchedAt = keys, c.now()
+	return nil
 }
 
 func (s *Service) fetchAppleKeys(ctx context.Context) ([]jwk, error) {

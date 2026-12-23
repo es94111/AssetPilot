@@ -71,7 +71,7 @@ func TestStateSingleUse(t *testing.T) {
 
 func TestAllowedRedirect(t *testing.T) {
 	prod := config.FromMap(map[string]string{"NODE_ENV": "production", "APP_URL": site, "GOOGLE_OAUTH_REDIRECT_URIS": " https://other.example/cb , "})
-	dev := config.FromMap(map[string]string{"PORT": "4000"})
+	dev := config.FromMap(map[string]string{"NODE_ENV": "development", "PORT": "4000"})
 	for _, c := range []struct {
 		env  config.Env
 		uri  string

@@ -143,7 +143,7 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 		db = testdb.New(t)
 	}
 	env := map[string]string{
-		"JWT_SECRET": "oauth-tests-only-secret-not-real", "NODE_ENV": "production", "APP_URL": site,
+		"JWT_SECRET": "oauth-tests-only-secret-not-real", "NODE_ENV": "production", "APP_URL": site, "ALLOWED_ORIGINS": site,
 		"GOOGLE_CLIENT_ID": "google-client", "GOOGLE_CLIENT_SECRET": "google-secret-not-real",
 		"APPLE_CLIENT_ID": clientID, "CLOUDFLARE_TURNSTILE_SECRET_KEY": "turnstile-not-real",
 	}

@@ -253,3 +253,72 @@ func TestLinkApple(t *testing.T) {
 		t.Errorf("綁定結果 %q", got)
 	}
 }
+
+// Apple 換新公開金鑰後，不必等快取到期就能登入。
+func TestAppleKeyRotation(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	decode(t, f.appleSignIn(t, nil, nil))
+	f.provider.kids = []string{"k1", "k2"}
+	f.now.Add(jwksRefetch.Milliseconds())
+	key, entry := f.apple.issue("")
+	w := f.do(t, "POST", "/api/auth/apple", "", fields{
+		"identityToken": token(fields{"alg": "RS256", "kid": "k2"}, f.claims(entry.nonce, nil)),
+		"state":         key, "bindingToken": entry.binding, "turnstileToken": "human",
+	})
+	if w.Code != 200 {
+		t.Errorf("得到 %d %s", w.Code, w.Body)
+	}
+	for range 5 { // 假的 kid 不能讓伺服器一直連外
+		key, entry = f.apple.issue("")
+		wantError(t, "假的 kid", f.do(t, "POST", "/api/auth/apple", "", fields{
+			"identityToken": token(fields{"alg": "RS256", "kid": "fake"}, f.claims(entry.nonce, nil)),
+			"state":         key, "bindingToken": entry.binding, "turnstileToken": "human",
+		}), 401, "找不到對應的 Apple 簽署金鑰")
+	}
+	if n := f.provider.count("appleid.apple.com/auth/keys"); n != 2 {
+		t.Errorf("應只取得兩次公開金鑰，實際 %d 次", n)
+	}
+}
+
+// 成功、被拒絕、連線失敗與資料庫錯誤的紀錄，都不能出現權杖、授權碼、密鑰或信箱。
+func TestLogsHaveNoSecrets(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "u1")
+	const code, credential = "code-very-secret", "credential-very-secret"
+	f.provider.profiles[code] = person("g1", "private@example.test", true)
+	f.provider.tokens[credential] = fields{"aud": "google-client", "sub": "g1"}
+	cookie, tokens := f.session(t, "u1"), []string{}
+	run := func() {
+		google, apple, link := f.googleBody(code), f.appleBody("", fields{"email": "private@example.test"}), f.appleBody("u1", nil)
+		for _, body := range []fields{google, apple, link} {
+			for _, name := range []string{"identityToken", "bindingToken", "state"} {
+				if v, ok := body[name].(string); ok {
+					tokens = append(tokens, v)
+				}
+			}
+		}
+		f.do(t, "POST", "/api/auth/google", "", google)
+		f.do(t, "POST", "/api/auth/apple", "", apple)
+		f.do(t, "POST", "/api/account/link-apple", cookie, link)
+		f.do(t, "POST", "/api/account/link-google", cookie, fields{"credential": credential})
+	}
+	run()
+	f.provider.answer(func(*http.Request) (int, string, bool) { return 0, "", true })
+	run()
+	f.provider.answer(func(*http.Request) (int, string, bool) { return 200, "<html>" + code, true })
+	run()
+	f.provider.answer(nil)
+	testdb.Exec(t, f.db, "ALTER TABLE users ADD CONSTRAINT broken CHECK (google_id = '' AND apple_id = '') NOT VALID")
+	run()
+	log := f.log.String()
+	if !strings.Contains(log, "第三方登入服務連線失敗") || !strings.Contains(log, "broken") {
+		t.Fatal("測試沒有走到會寫紀錄的地方：" + log)
+	}
+	for _, secret := range append(tokens, code, credential, "at-"+code, "private@example.test", "secret-not-real", "turnstile-not-real") {
+		if strings.Contains(log, secret) {
+			t.Errorf("紀錄出現不該有的內容：%.20s…", secret)
+		}
+	}
+}

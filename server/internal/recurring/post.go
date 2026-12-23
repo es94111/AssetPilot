@@ -37,7 +37,7 @@ func (h handlers) catchUp(ctx context.Context, ownerID, timezone string, limit i
 	if err != nil {
 		return 0, err
 	}
-	total := 0
+	total, latest := 0, int64(0)
 	for _, id := range active {
 		if limit > 0 && total >= limit {
 			h.d.Tasks.Go("recurring", func(ctx context.Context) error {
@@ -51,7 +51,7 @@ func (h handlers) catchUp(ctx context.Context, ownerID, timezone string, limit i
 			if err := lock(ctx, tx, ownerID); err != nil {
 				return err
 			}
-			n, err = h.post(ctx, tx, ownerID, id, timezone)
+			n, err = h.post(ctx, tx, ownerID, id, timezone, &latest)
 			return err
 		})
 		switch {
@@ -76,11 +76,11 @@ func (h handlers) inTx(ctx context.Context, tx pgx.Tx, ownerID, timezone string)
 	if err != nil {
 		return 0, err
 	}
-	total := 0
+	total, latest := 0, int64(0)
 	for _, id := range active {
 		var n int
 		err := pgx.BeginFunc(ctx, tx, func(tx pgx.Tx) (err error) {
-			n, err = h.post(ctx, tx, ownerID, id, timezone)
+			n, err = h.post(ctx, tx, ownerID, id, timezone, &latest)
 			return err
 		})
 		switch {
@@ -117,7 +117,11 @@ func lock(ctx context.Context, tx pgx.Tx, ownerID string) error {
 // transactions 沒有唯一索引可以擋重複。Go 之間靠擁有者鎖，和 Node 之間靠鎖住 recurring 那一列，
 // 再加上 RecurringHalfPosted 略過 Node 寫到一半的那一期。Node 讀完之後才輪到 Go 入帳時仍會重複，
 // 所以 ASSETPILOT_GO_JOBS 和路由必須在同一次重啟切換。
-func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone string) (int, error) {
+//
+// latest 是上一筆固定收支用到的最晚時間，由呼叫端保存。清單依建立時間排序，同一毫秒的兩筆順序不固定。
+// Node 每寫一筆要好幾毫秒，時間自然會遞增。Go 常在一毫秒內寫完，所以同一天的交易要自己錯開。
+// 只錯開必要的一毫秒：時間超前太多時，使用者接著修改規則，RecurringHalfPosted 會把它們當成 Node 寫到一半。
+func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone string, latest *int64) (int, error) {
 	q := dbq.New(tx)
 	r, err := q.RecurringForPosting(ctx, dbq.RecurringForPostingParams{ID: id, UserID: ownerID})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -169,22 +173,24 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 		excluded = 1
 	}
 	count, last := 0, ""
+	earliest := *latest + 1
 	for ; next != "" && next <= today; next = NextDate(next, r.Frequency) {
 		last = next
 		if slices.Contains(posted, next) {
 			continue
 		}
-		mainID := ids.New()
+		mainID, at := ids.New(), max(h.d.NowMS(), earliest)
+		*latest = max(*latest, at)
 		if err := q.TransactionsInsert(ctx, dbq.TransactionsInsertParams{
 			ID: mainID, UserID: ownerID, Type: r.Type, TwdAmount: r.Amount, OriginalAmount: original, Currency: currency, FxRate: rate,
 			Date: next, CategoryID: presence(r.CategoryID), AccountID: presence(r.AccountID), Note: deref(r.Note) + " (自動)",
-			ExcludeFromStats: excluded, SourceRecurringID: id, ScheduledDate: &next, NowMs: h.d.NowMS(),
+			ExcludeFromStats: excluded, SourceRecurringID: id, ScheduledDate: &next, NowMs: at,
 		}); err != nil {
 			return 0, err
 		}
 		if r.Type == "expense" && fee > 0 {
-			// 每次都重新取時間。清單依建立時間排序，和主交易同一毫秒時會變成依隨機的識別碼排列。
-			feeID, err := transactions.InsertFee(ctx, tx, h.d.NowMS(), transactions.FeeInput{
+			*latest = max(*latest, at+1)
+			feeID, err := transactions.InsertFee(ctx, tx, at+1, transactions.FeeInput{
 				OwnerID: ownerID, MainID: mainID, Amount: fee, Date: next, CategoryID: categoryID, AccountID: accountID,
 				ExcludeFromStats: excluded != 0, RecurringID: id, ScheduledDate: next,
 				Note: deref(r.Note) + " 國外刷卡手續費 (自動)",
@@ -198,7 +204,8 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 		}
 		count++
 	}
-	return count, q.RecurringPosted(ctx, dbq.RecurringPostedParams{ID: id, LastGenerated: last, NowMs: h.d.NowMS()})
+	// 規則的更新時間不能早於交易，否則會被當成 Node 寫到一半。
+	return count, q.RecurringPosted(ctx, dbq.RecurringPostedParams{ID: id, LastGenerated: last, NowMs: max(h.d.NowMS(), *latest)})
 }
 
 // originalAmount 把固定收支的台幣金額換回原幣，四捨五入到小數第 2 位。

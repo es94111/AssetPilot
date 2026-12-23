@@ -156,7 +156,8 @@ func InsertIncomeExpense(ctx context.Context, tx pgx.Tx, nowMS int64, in IncomeE
 		if err != nil || in.Type != "expense" || !(in.FXFee > 0) {
 			return err
 		}
-		feeID, err := InsertFee(ctx, tx, nowMS, FeeInput{
+		// 清單依建立時間排序，同一毫秒的兩筆順序不固定，所以手續費固定晚一毫秒。Node 是寫入時再取一次時間。
+		feeID, err := InsertFee(ctx, tx, nowMS+1, FeeInput{
 			OwnerID: in.OwnerID, MainID: out.ID, Amount: in.FXFee, Date: in.Date, CategoryID: in.CategoryID,
 			AccountID: in.AccountID, ExcludeFromStats: in.ExcludeFromStats, AICreated: in.AICreated,
 		})

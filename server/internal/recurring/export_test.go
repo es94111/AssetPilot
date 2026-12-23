@@ -12,7 +12,7 @@ import (
 var Lock = lock
 
 func Post(ctx context.Context, tx pgx.Tx, d *core.Deps, ownerID, id, timezone string) (int, error) {
-	return handlers{d: d}.post(ctx, tx, ownerID, id, timezone)
+	return handlers{d: d}.post(ctx, tx, ownerID, id, timezone, new(int64))
 }
 
 var OriginalAmount = originalAmount

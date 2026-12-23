@@ -68,6 +68,7 @@ func TestInsertWritesEveryColumn(t *testing.T) {
 	fee := map[string]any{
 		"id": *got.FeeID, "amount": 5, "original_amount": 5, "twd_amount": 5, "currency": "TWD", "fx_rate": "1",
 		"note": transactions.FXFeeNote, "linked_id": got.ID, "is_fx_fee": 1, "scheduled_date": nil, "client_ref": "",
+		"created_at": now + 1, "updated_at": now + 1, // 比主交易晚，清單的順序才會固定
 	}
 	for k, v := range main {
 		if _, ok := fee[k]; !ok {

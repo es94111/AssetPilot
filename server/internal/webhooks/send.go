@@ -116,7 +116,7 @@ func (s *Service) request(ctx context.Context, target endpoint, m message) (*htt
 	if err != nil {
 		return nil, err
 	}
-	setPath(req.URL, target.path)
+	SetPath(req.URL, target.path)
 	seconds := s.d.Now().Unix()
 	// 標頭名稱照原本的大小寫直接寫入，Header.Set 會改成 X-Assetpilot-Event。
 	req.Header = http.Header{
@@ -130,9 +130,9 @@ func (s *Service) request(ctx context.Context, target endpoint, m message) (*htt
 	return req, nil
 }
 
-// setPath 讓送出的路徑和 Node 一字不差。標準庫會改寫它認為需要跳脫的字元，
+// SetPath 讓送出的路徑和 Node 一字不差。標準庫會改寫它認為需要跳脫的字元，
 // 這時改放在 Opaque。雙斜線開頭的 Opaque 會被當成主機，只能維持標準庫的寫法。
-func setPath(u *url.URL, path string) {
+func SetPath(u *url.URL, path string) {
 	raw, query, hasQuery := strings.Cut(path, "?")
 	u.RawPath, u.RawQuery = raw, query
 	u.ForceQuery = hasQuery && query == ""

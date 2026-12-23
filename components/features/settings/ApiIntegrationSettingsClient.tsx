@@ -101,7 +101,9 @@ export default function ApiIntegrationSettingsClient() {
   const [tokensMsg, setTokensMsg] = useState('');
 
   const [tokenName, setTokenName] = useState('');
-  const [tokenExpiresAt, setTokenExpiresAt] = useState(() => defaultTokenExpiresAtInputValue());
+  const [tokenExpiresAt, setTokenExpiresAt] = useState('');
+  // 靜態頁在建置時就產生，預設期限要從使用者打開頁面的時間起算。
+  useEffect(() => { setTokenExpiresAt(defaultTokenExpiresAtInputValue()); }, []);
   const [tokenScopes, setTokenScopes] = useState<ApiTokenScope[]>(defaultApiTokenScopes);
   const [tokenCreating, setTokenCreating] = useState(false);
   const [tokenError, setTokenError] = useState('');

@@ -20,6 +20,7 @@ import { profile } from './profile.mjs';
 import { transactions, transactionBoundaries, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
+import { withReportChecks } from './reports.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
 const core = [];
 const sessions = {
@@ -284,6 +285,7 @@ export function requestsFor(cases) {
       return [request, { ...request, name: operation + '/info-board', path: '/api/reports?include=infoBoard',
         expect: { '/infoBoard/hasRecordedData': true } }];
     }
+    if (operation === 'exportReportsCsv' && kind === 'success') return withReportChecks(request);
     if (operation === 'getTwseStock' && kind === 'success') {
       return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];
     }

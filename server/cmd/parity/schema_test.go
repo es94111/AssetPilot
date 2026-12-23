@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/pb33f/libopenapi"
@@ -11,7 +12,7 @@ import (
 )
 
 // An operation that only describes a status code never checks the response fields.
-func TestSuccessResponseSchemas(t *testing.T) {
+func TestResponseSchemas(t *testing.T) {
 	spec, err := os.ReadFile("../../../asset_openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +28,7 @@ func TestSuccessResponseSchemas(t *testing.T) {
 	for _, path := range model.Model.Paths.PathItems.FromOldest() {
 		for _, op := range path.GetOperations().FromOldest() {
 			for status, response := range op.Responses.Codes.FromOldest() {
-				if status[0] != '2' {
+				if status[0] != '2' && status[0] != '4' && status[0] != '5' {
 					continue
 				}
 				// Token revocation returns 200 with an empty body, including for unknown tokens.
@@ -44,6 +45,26 @@ func TestSuccessResponseSchemas(t *testing.T) {
 				for media, content := range response.Content.FromOldest() {
 					if content.Schema == nil {
 						t.Errorf("%s %s %s missing schema", op.OperationId, status, media)
+						continue
+					}
+					if status[0] == '4' || status[0] == '5' {
+						schema := content.Schema.Schema()
+						if media != "application/json" || schema == nil || orderedmap.Len(schema.Properties) == 0 {
+							t.Errorf("%s %s missing JSON error schema", op.OperationId, status)
+							continue
+						}
+						key := "error"
+						if op.OperationId == "createAppNotificationCaptureParse" {
+							// A 429 can also come from the global limiter. Test both variants below.
+							if status == "429" && len(schema.OneOf) == 2 {
+								continue
+							}
+							key = "code"
+						}
+						field := schema.Properties.GetOrZero(key).Schema()
+						if !slices.Contains(schema.Required, key) || field == nil || !slices.Equal(field.Type, []string{"string"}) {
+							t.Errorf("%s %s must require a string %s", op.OperationId, status, key)
+						}
 					}
 				}
 			}
@@ -51,8 +72,8 @@ func TestSuccessResponseSchemas(t *testing.T) {
 	}
 }
 
-// Exercise response variants that cannot be inferred from a single successful request.
-func TestSuccessResponseVariants(t *testing.T) {
+// Exercise response variants that cannot be inferred from a single request.
+func TestResponseVariants(t *testing.T) {
 	spec, err := os.ReadFile("../../../asset_openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +89,42 @@ func TestSuccessResponseVariants(t *testing.T) {
 		status             int
 		valid              bool
 	}{
+		{"GET", "/api/auth/me", `{}`, 401, false},
+		{"POST", "/api/ledgers", `{"error":12}`, 400, false},
+		{"POST", "/api/ledgers", `{"error":"invalid name"}`, 400, true},
+		{"POST", "/api/account/recovery-codes", `{"error":"challenge expired","reauthRequired":true}`, 400, true},
+		{"POST", "/api/account/recovery-codes", `{"error":"challenge expired"}`, 400, false},
+		{"POST", "/api/account/recovery-codes", `{"error":"origin"}`, 403, true},
+		{"POST", "/api/account/recovery-codes", `{"error":"expired","reauthRequired":false}`, 403, false},
+		{"GET", "/api/repayment-plans/test", `{"error":"invalid schedule","code":"InvalidRepaymentSchedule"}`, 409, true},
+		{"GET", "/api/repayment-plans/test", `{"error":"invalid schedule"}`, 409, false},
+		{"POST", "/api/transactions/test/restore-ai-note", `{"error":"conflict","code":"NotRestorable"}`, 409, true},
+		{"POST", "/api/transactions/test/restore-ai-note", `{"error":"conflict","code":"NoteChanged"}`, 409, true},
+		{"POST", "/api/transactions/test/restore-ai-note", `{"error":"conflict","code":"other"}`, 409, false},
+		{"GET", "/api/twse/stock/0000", `{"error":"not found"}`, 404, false},
+		{"GET", "/api/twse/stock/0000", `{"error":"upstream unavailable"}`, 500, true},
+		{"GET", "/api/stocks/test/history", `{"error":false}`, 503, false},
+		{"GET", "/api/v1/invoices", `{"error":"missing"}`, 401, false},
+		{"GET", "/api/v1/invoices", `{"error":"auth","code":"Unauthorized"}`, 401, true},
+		{"GET", "/api/v1/invoices", `{"error":"slow down","code":"RateLimited"}`, 429, true},
+		{"GET", "/api/v1/invoices", `{"error":"slow down"}`, 429, true},
+		{"GET", "/api/v1/invoices", `{"error":"slow down","code":"not a rate limit"}`, 429, false},
+		{"PATCH", "/api/invoices/test", `{"error":"too large","code":"PayloadTooLarge"}`, 413, true},
+		{"PATCH", "/api/v1/invoices/test", `{"error":"too large","code":"ValidationError"}`, 413, false},
+		{"PUT", "/api/v1/invoices/settings", `{"error":"upstream unavailable"}`, 502, false},
+		{"PUT", "/api/invoices/settings", `{"error":"upstream unavailable","code":"ProviderUnavailable"}`, 502, false},
+		{"PUT", "/api/invoices/settings", `{"error":"upstream unavailable","code":"InvoiceProviderUnavailable"}`, 502, true},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"invalid_notice"}`, 400, true},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"capture_unauthorized"}`, 401, true},
+		{"POST", "/api/app/notification-capture/parse", `{"error":"denied"}`, 401, false},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"invalid_notice"}`, 401, false},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"consent_required"}`, 409, true},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"invalid_notice"}`, 413, true},
+		{"POST", "/api/app/notification-capture/parse", `{"error":"global limit"}`, 429, true},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"limited"}`, 429, true},
+		{"POST", "/api/app/notification-capture/parse", `{}`, 429, false},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"limited","error":"unexpected"}`, 429, false},
+		{"POST", "/api/app/notification-capture/parse", `{"code":"provider_unavailable"}`, 503, true},
 		{"GET", "/api/config", "{}", 200, false},
 		{"GET", "/api/sentry-config", `{"dsn":null,"environment":"test","tracesSampleRate":0}`, 200, true},
 		{"GET", "/api/sentry-config", `{"dsn":null,"environment":"test","tracesSampleRate":"0"}`, 200, false},

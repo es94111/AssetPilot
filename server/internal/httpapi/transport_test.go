@@ -172,6 +172,24 @@ func TestClientDisconnectCancelsRequest(t *testing.T) {
 	}
 }
 
+// 使用者自己離開不是伺服器錯誤，紀錄不能出現 502。
+func TestDisconnectIsNotLoggedAsBadGateway(t *testing.T) {
+	target, _ := url.Parse("http://127.0.0.1:1")
+	var log bytes.Buffer
+	h := Entry(EntryOptions{Now: time.Now, Log: slog.New(slog.NewJSONHandler(&log, nil))})(NewRouter("", LegacyProxy(target)))
+	ctx, leave := context.WithCancel(t.Context())
+	leave()
+	defer func() {
+		if p := recover(); p != http.ErrAbortHandler { //nolint:errorlint // recover 得到的是 any
+			t.Errorf("應中斷連線，得到 %v", p)
+		}
+		if got := log.String(); strings.Contains(got, "502") || !strings.Contains(got, "連線中斷") {
+			t.Errorf("紀錄：%s", got)
+		}
+	}()
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/login", nil).WithContext(ctx))
+}
+
 func TestStreamsAreNotBuffered(t *testing.T) {
 	release := make(chan struct{})
 	base, _ := serveThrough(t, func(w http.ResponseWriter, _ *http.Request) {

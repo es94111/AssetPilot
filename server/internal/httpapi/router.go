@@ -156,9 +156,11 @@ func LegacyProxy(target *url.URL) http.Handler {
 		clear(w.Header())
 		p := proxy
 		p.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-			if !errors.Is(err, context.Canceled) { // 使用者離開時，轉送中的請求會跟著取消
-				slog.Error("無法轉送給 Next.js", "method", r.Method, "path", r.URL.Path, "err", err)
+			if errors.Is(err, context.Canceled) {
+				// 使用者已離開，轉送中的請求也跟著取消。中斷連線，不要記成 502。
+				panic(http.ErrAbortHandler)
 			}
+			slog.Error("無法轉送給 Next.js", "method", r.Method, "path", r.URL.Path, "err", err)
 			clear(w.Header())
 			maps.Copy(w.Header(), ours)
 			_ = failure(http.StatusBadGateway, `{"error":"伺服器發生錯誤，請稍後再試"}`).send(w)

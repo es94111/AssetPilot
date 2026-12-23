@@ -61,3 +61,5 @@
 | 2026-12-22 | OpenAPI 錯誤回應 | 59 個操作有 148 個狀態只列說明，另有共用錯誤結構會接受空物件 | 依路由和合成資料補齊結構。一般錯誤要求 error，通知辨識改按狀態驗證 code。區分全站與權杖或通知服務的限流回應 | TestResponseSchemas、TestResponseVariants |
 | 2026-12-22 | 台股代號 | 舊文件將查無代號列為 404 | 查無代號應為 200 且 found 為 false。無效格式回 400，股價查詢失敗可回 500 | getTwseStock/not-found、TestResponseVariants |
 | 2026-12-22 | 發票請求大小 | 一般登入與 API Token 共用 64 KiB 限制，大小及欄位錯誤會在不同階段被拒絕 | 使用互斥的綁定與分攤欄位，在上限應收到 400 ValidationError，多一個位元組應收到 413 PayloadTooLarge | patchInvoice、patchV1Invoice 的 at-limit 與 too-large |
+| 2026-12-22 | INV-01 部分金額及多筆候選 | 同日有 100 元及 20 元兩筆支出，總額 120 元的發票一次只接受一筆交易 | 核對兩種登入的候選順序、綁定 100 元、拒絕陣列且保留原綁定、改綁 20 元和解除 | invoices.mjs、coverage.test.mjs |
+| 2026-12-22 | INV-02 異動及刪除 | 改額後等候重新確認，改為收入或刪除交易會解除綁定。刪除後資料庫保留最後確認的金額 | 透過兩站更新支出、讀回分攤與解除原因，另查兩庫的外鍵、金額、自動配對旗標和剩餘交易 | withInvoiceBindings、verifyInvoiceBindings |

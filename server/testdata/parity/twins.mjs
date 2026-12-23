@@ -18,6 +18,7 @@ import { bindIDs, differences, snapshot } from './database.mjs';
 import { installImportFault, verifyTransactionImports } from './transaction-imports.mjs';
 import { verifyCSVImports } from './csv-imports.mjs';
 import { verifyOFXImports } from './ofx-imports.mjs';
+import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
@@ -129,10 +130,14 @@ async function seed() {
       const parent = createCategory(ledger.dataOwnerId, { name: '測試交通', type: 'expense', color: '#112233' });
       assert.ok(parent.ok);
       inputs.parent = parent.category.id;
-      inputs.invoiceTx = insertIncomeExpenseTransaction({
-        userId: 'owner', type: 'expense', accountId: inputs.personalFrom, date: '2026-11-05',
-        twdAmount: 100, currency: 'TWD', originalAmount: 100, fxRate: 1, fxFee: 0, note: '發票候選支出',
-      }).id;
+      // Candidates sort by creation time, then random ID. Give the two partial payments distinct times.
+      for (const [key, amount, created] of [['invoiceTx', 100, now], ['invoiceOther', 20, now - 1000]]) {
+        inputs[key] = insertIncomeExpenseTransaction({
+          userId: 'owner', type: 'expense', accountId: inputs.personalFrom, date: '2026-11-05',
+          twdAmount: amount, currency: 'TWD', originalAmount: amount, fxRate: 1, fxFee: 0, note: '發票候選支出',
+        }).id;
+        db.run('UPDATE transactions SET created_at=? WHERE id=?', [created, inputs[key]]);
+      }
     }
     if (process.env.PARITY_SUITE === 'admin') {
       db.run(`INSERT INTO users (id,email,password_hash,display_name,created_at)
@@ -210,7 +215,7 @@ async function start(database, providerEnv) {
   throw new Error('Local instance failed to start for ' + database);
 }
 
-async function checkViewer(database) {
+async function checkViewer(database, inputs) {
   const db = new pg.Client({ connectionString: url + database });
   await db.connect();
   try {
@@ -237,6 +242,10 @@ async function checkViewer(database) {
       const loggedOut = await db.query("SELECT user_id FROM login_sessions WHERE revoked_at > 0 ORDER BY user_id");
       assert.deepEqual(loggedOut.rows.map((r) => r.user_id), ['owner', 'viewer']);
       console.log(database, 'account removal and retained login method verified');
+    }
+    if (process.env.PARITY_SUITE === 'api') {
+      await verifyInvoiceBindings(db, inputs);
+      console.log(database, 'INV-01/02 verified released invoice, deleted expense and retained income');
     }
     if (process.env.PARITY_SUITE === 'core') {
       await verifyTransactionImports(db);
@@ -365,8 +374,8 @@ try {
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };
   const expectedMail = scenarios.filter((c) => c.kind === 'success' && recipients[c.operation]).map((c) => recipients[c.operation]);
   for (const smtp of mail) assert.deepEqual(smtp.recipients(), expectedMail, 'local mail recipients');
-  await checkViewer('parity_a_test');
-  await checkViewer('parity_b_test');
+  await checkViewer('parity_a_test', inputs);
+  await checkViewer('parity_b_test', inputs);
   const [afterA, afterB] = await readPair();
   const [a, b] = JSON.parse(output);
   const { decryptSecret } = await import('../../../lib/apiTokenCore.ts');

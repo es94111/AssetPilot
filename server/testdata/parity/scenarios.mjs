@@ -8,7 +8,7 @@ import { identity } from './identity.mjs';
 import { oauth } from './oauth.mjs';
 import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
-import { invoices } from './invoices.mjs';
+import { invoices, withInvoiceBindings } from './invoices.mjs';
 import { publicApi } from './public-api.mjs';
 import { withTransactionImports } from './transaction-imports.mjs';
 import { withCSVImports } from './csv-imports.mjs';
@@ -239,6 +239,7 @@ export function requestsFor(cases) {
       return [...withCSVImports(request), ...ofxRequests(request)];
     }
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
+    if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
     if (operation === 'getTwseStock' && kind === 'success') {
       return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];
     }

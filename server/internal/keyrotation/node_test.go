@@ -134,18 +134,20 @@ func TestEitherSideContinues(t *testing.T) {
 	})
 }
 
-// 由 Node 執行輪替時，靠 Go 的心跳知道 Go 也在使用金鑰。Go 還沒回報之前不能啟用，
-// 後面還有 Node 時 Go 會回報還沒準備好。
+// 由 Node 執行輪替時，靠 Go 的心跳知道 Go 也在使用金鑰，Go 還沒回報之前不能啟用。
+// 過渡期輪替留給 Node 時照常進行；已經交給 Go 的話，後面那個 Node 不會回報，Go 要替它擋下來。
 func TestNodeWaitsForGo(t *testing.T) {
 	const p = keyring.PurposePhoto
-	for _, c := range []struct{ name, legacy, status string }{
-		{"Go 讀得到新金鑰", "", completed}, {"過渡期", "http://127.0.0.1:3001", prepared},
+	const legacy = "http://127.0.0.1:3001"
+	for _, c := range []struct{ name, legacy, jobs, status string }{
+		{"後面沒有 Node", "", "", completed}, {"過渡期由 Node 執行輪替", legacy, "", completed}, {"過渡期已經交給 Go", legacy, "push, keyring", prepared},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			s, env := testdb.New(t), newVars()
-			env["LEGACY_URL"] = c.legacy
-			r := live(t, s, env)
+			front := maps.Clone(env)
+			front["LEGACY_URL"], front["ASSETPILOT_GO_JOBS"] = c.legacy, c.jobs
+			r := live(t, s, front)
 			want := r.fill(6)
 			ok(t, r.Heartbeat(t.Context())) // 輪替還沒開始，只有心跳
 			r.enable(p, 1)

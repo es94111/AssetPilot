@@ -14,9 +14,9 @@
 //
 // # 過渡期不啟用新金鑰
 //
-// Node 把 keyring 交給 Go 之後就不再回報心跳，Go 無法得知它讀不讀得到新金鑰。所以只要設定了 LEGACY_URL，
-// 也就是後面還有 Node，就不建立也不啟用新金鑰，並回報自己還沒準備好，由 Node 執行的輪替也會因此停在啟用之前。
-// 已經啟用、正在重新加密的輪替可以繼續，因為新金鑰在啟用時已經確認過。
+// 設定了 LEGACY_URL 代表後面還有 Node。輪替由 Node 執行時，Node 和 Go 各自回報心跳，兩邊都讀得到才會啟用，
+// 和平常一樣。Node 把 keyring 交給 Go 之後就不再回報，Go 無法得知它讀不讀得到，所以這時不建立也不啟用
+// 新金鑰，並替它回報還沒準備好。已經啟用、正在重新加密的輪替可以繼續，因為啟用時已經確認過。
 package keyrotation
 
 import (
@@ -29,6 +29,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
@@ -79,8 +80,10 @@ func New(d *core.Deps) *Service {
 
 func (s *Service) pool() *dbq.Queries { return s.queries(s.d.Store.Pool) }
 
-// nodeBehind 回答後面是不是還有 Node。見套件註解。
-func (s *Service) nodeBehind() bool { return textx.Trim(s.d.Env.Get("LEGACY_URL")) != "" }
+// silentNode 回答後面是不是還有不回報心跳的 Node。見套件註解。
+func (s *Service) silentNode() bool {
+	return textx.Trim(s.d.Env.Get("LEGACY_URL")) != "" && config.GoRuns(s.d.Env, config.JobKeyring)
+}
 
 // Error 對應 KeyRotationError。Message 會直接顯示給管理員，不含任何金鑰內容。
 type Error struct {

@@ -134,11 +134,11 @@ func TestActivationWaitsForEveryReplica(t *testing.T) {
 	})
 }
 
-// 後面還有 Node 時，不管輪替由誰執行都不能啟用新金鑰。拿掉 LEGACY_URL 後自動繼續。
+// 輪替交給 Go 之後，後面的 Node 不再回報心跳，所以不能啟用新金鑰。拿掉 LEGACY_URL 後自動繼續。
 func TestNoNewKeyWhileNodeIsBehind(t *testing.T) {
 	s := testdb.New(t)
 	env := newVars()
-	env["LEGACY_URL"] = "http://127.0.0.1:3001"
+	env["LEGACY_URL"], env["ASSETPILOT_GO_JOBS"] = "http://127.0.0.1:3001", "keyring"
 	front := start(t, s, env)
 	want := front.fill(130)
 	front.enable(photo, 1)
@@ -147,7 +147,7 @@ func TestNoNewKeyWhileNodeIsBehind(t *testing.T) {
 		t.Fatalf("過渡期不能建立新金鑰：%s", rotations(t, s))
 	}
 
-	// 輪替由另一個執行個體（例如 Node）執行，看到 Go 回報還沒準備好就會停下來。
+	// 輪替由另一個執行個體執行，看到這裡回報還沒準備好就會停下來。
 	delete(env, "LEGACY_URL")
 	other := start(t, s, env)
 	id := must(other.Prepare(t.Context(), photo))(t)

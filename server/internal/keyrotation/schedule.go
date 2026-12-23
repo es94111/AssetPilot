@@ -69,7 +69,7 @@ func (s *Service) Heartbeat(ctx context.Context) error {
 
 // canRead 對應 selfTestPendingKey，準備好時回傳空字串，否則是原因。
 func (s *Service) canRead(ctx context.Context, job dbq.KeyringRotation) string {
-	if s.nodeBehind() {
+	if s.silentNode() {
 		return "NODE_STILL_RUNNING" // 不知道後面的 Node 讀不讀得到，見套件註解
 	}
 	purpose := keyring.Purpose(job.Purpose)
@@ -167,7 +167,7 @@ func (s *Service) runPurpose(ctx context.Context, p keyring.Purpose) error {
 	if job == nil && schedule.NextRunAt > now {
 		return nil
 	}
-	if s.nodeBehind() && (job == nil || job.Status == prepared) {
+	if s.silentNode() && (job == nil || job.Status == prepared) {
 		s.warnOnce.Do(func() {
 			s.d.Log.Warn("後面還有 Node 在執行，暫不輪替金鑰。移除 LEGACY_URL 後會自動繼續", "event", "keyring_rotation_blocked", "purpose", p)
 		})

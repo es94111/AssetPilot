@@ -329,6 +329,7 @@ func TestLostCommitReplaysSnapshot(t *testing.T) {
 	prepareNote(t, real)
 	before, shape := contents(t, real), structure(t, real)
 	h, cut := throughCutter(t, real)
+	h.s.confirmWait = 0 // 資料庫一直連不上，問不到結果
 	sql := backupHeader + `
 BEGIN;
 DROP TABLE IF EXISTS "fixture" CASCADE;

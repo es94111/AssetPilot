@@ -129,14 +129,47 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	if err != nil {
 		return undone(err)
 	}
+	var xid string
+	if err := tx.QueryRow(ctx, "SELECT pg_current_xact_id()::text").Scan(&xid); err != nil {
+		return undone(err)
+	}
 	if err := tx.Commit(ctx); err != nil {
-		// 資料庫明確拒絕才確定沒有寫入。連線中斷時可能已經完成，結果不明。
+		// 資料庫明確拒絕才確定沒有寫入。連線中斷時可能已經完成，要再問一次。
 		var refused *pgconn.PgError
 		rolledBack := errors.Is(err, pgx.ErrTxCommitRollback) || errors.As(err, &refused) && !store.IsUnavailable(err)
+		if !rolledBack {
+			committed, known := s.outcome(ctx, xid)
+			if committed {
+				adopt()
+				return nil
+			}
+			rolledBack = known
+		}
 		return &TransactionError{RolledBack: rolledBack, Err: err}
 	}
 	adopt()
 	return nil
+}
+
+// confirmWait 是 COMMIT 的回覆遺失時，等資料庫恢復連線來確認結果的上限。
+const confirmWait = 30 * time.Second
+
+// outcome 問資料庫一筆交易有沒有成功。連不上時 known 是 false，結果仍然不明。
+func (s *Service) outcome(ctx context.Context, xid string) (committed, known bool) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.confirmWait)
+	defer cancel()
+	for ctx.Err() == nil {
+		var status *string
+		err := s.d.Store.Pool.QueryRow(ctx, "SELECT pg_xact_status($1::xid8)", xid).Scan(&status)
+		if err == nil && status != nil && *status != "in progress" {
+			return *status == "committed", true
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return false, false
 }
 
 // verifyResult 在提交之前確認還原後的網站能用。還原完才發現不行，需要登入的功能就全部停用，

@@ -40,6 +40,7 @@ func TestServiceStaysPausedUntilRecovered(t *testing.T) {
 	real := testdb.New(t)
 	testdb.User(t, real, "u1")
 	h, cut := throughCutter(t, real)
+	h.s.confirmWait = 0 // 資料庫一直連不上，問不到結果
 	sql := dumpText(t, h.s, SQLOptions{})
 	var events []string
 	h.s.d.Pause = func() func(context.Context) {
@@ -56,6 +57,27 @@ func TestServiceStaysPausedUntilRecovered(t *testing.T) {
 	}
 	if testdb.One[int](t, real, "SELECT count(*) FROM accounts WHERE id = 'after'") != 1 {
 		t.Error("恢復服務後存檔成功的帳戶不見了")
+	}
+}
+
+// COMMIT 已經完成、只是回覆遺失時，問資料庫就知道結果，不必用回復副本再還原一次。
+func TestLostCommitIsConfirmed(t *testing.T) {
+	t.Parallel()
+	real := testdb.New(t)
+	prepareNote(t, real)
+	h, cut := throughCutter(t, real)
+	sql := dumpText(t, h.s, SQLOptions{})
+	saved := testdb.One[string](t, real, "SELECT note FROM fixture")
+	testdb.Exec(t, real, "UPDATE fixture SET note = '還原前'")
+	pauses := 0
+	h.s.d.Pause = func() func(context.Context) { pauses++; return func(context.Context) {} }
+	cut.armed.Store(true)
+	want(t, "COMMIT 的回覆遺失", h.do(upload(t, []byte(sql), testPhrase), "super"), 200, "")
+	if got := testdb.One[string](t, real, "SELECT note FROM fixture"); !cut.committed.Load() || got != saved || pauses != 1 {
+		t.Errorf("COMMIT 已完成=%t，內容 %q，應為 %q，暫停 %d 次", cut.committed.Load(), got, saved, pauses)
+	}
+	if n := testdb.One[int](t, real, "SELECT count(*) FROM data_operation_audit_log WHERE action = 'restore_failed'"); n != 0 {
+		t.Error("還原成功卻記成失敗")
 	}
 }
 

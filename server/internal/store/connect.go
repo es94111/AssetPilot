@@ -2,11 +2,9 @@ package store
 
 import (
 	"context"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"strings"
 	"time"
 
@@ -149,27 +147,9 @@ func poolConfig(raw string, env config.Env, timeout time.Duration) (*pgxpool.Con
 		// Supabase 的 6543 埠不保留 prepared statement。
 		conn.DefaultQueryExecMode = pgx.QueryExecModeExec
 	}
-	if err := trustExtraCAs(conn, env.Get("NODE_EXTRA_CA_CERTS")); err != nil {
-		return nil, err
+	// 連線字串自己指定 sslrootcert 時，和 Node 一樣只信任那個檔案。
+	if t := conn.TLSConfig; t != nil && t.RootCAs == nil && !t.InsecureSkipVerify {
+		t.RootCAs, _ = config.ExtraCAs(env)
 	}
 	return cfg, nil
-}
-
-// trustExtraCAs 讓自簽憑證的資料庫沿用 NODE_EXTRA_CA_CERTS，Go 不認得這個變數。
-// 連線字串自己指定 sslrootcert 時，和 Node 一樣只信任那個檔案。
-func trustExtraCAs(conn *pgx.ConnConfig, file string) error {
-	if file == "" || conn.TLSConfig == nil || conn.TLSConfig.RootCAs != nil || conn.TLSConfig.InsecureSkipVerify {
-		return nil
-	}
-	pem, err := os.ReadFile(file)
-	if err != nil {
-		return nil // Node 讀不到時只警告，連線仍會照一般憑證檢查
-	}
-	roots, err := x509.SystemCertPool()
-	if err != nil {
-		return fmt.Errorf("讀取系統憑證: %w", err)
-	}
-	roots.AppendCertsFromPEM(pem)
-	conn.TLSConfig.RootCAs = roots
-	return nil
 }

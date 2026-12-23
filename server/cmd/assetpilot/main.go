@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,11 +18,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/getsentry/sentry-go"
+
+	"github.com/es94111/AssetPilot/server/internal/app"
 	"github.com/es94111/AssetPilot/server/internal/config"
-	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/routes"
-	"github.com/es94111/AssetPilot/server/internal/tasks"
+	"github.com/es94111/AssetPilot/server/internal/obs"
 )
 
 // maxHeaderBytes 讓網址加上所有標頭的上限等於 Node 的 16 KiB，超過回 431。
@@ -32,61 +34,80 @@ const maxHeaderBytes = 12 << 10
 const shutdownTimeout = 25 * time.Second
 
 func main() {
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(log)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := run(ctx, config.FromOS(), log, nil); err != nil {
-		log.Error("伺服器停止", "err", err)
+	if err := start(); err != nil {
 		os.Exit(1)
 	}
 }
 
-// run 啟動伺服器，直到 ctx 取消。ready 會收到實際監聽的位址，給測試使用。
+func start() error {
+	log := obs.NewLogger(config.FromOS(), os.Stdout)
+	env, err := config.Load(log)
+	if err != nil {
+		log.Error("讀不到設定", "err", err)
+		return err
+	}
+	log = obs.NewLogger(env, os.Stdout) // LOG_LEVEL 可能寫在 ENV_PATH 檔案裡
+	slog.SetDefault(log)
+	if obs.InitSentry(env, log) {
+		defer sentry.Flush(2 * time.Second)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, env, log, nil); err != nil {
+		log.Error("伺服器停止", "err", err)
+		return err
+	}
+	return nil
+}
+
+// run 啟動伺服器，直到 ctx 取消或啟動檢查失敗。ready 會收到實際監聽的位址，給測試使用。
 func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net.Addr) error {
 	target, err := url.Parse(env.Get("LEGACY_URL"))
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
 		return errors.New("LEGACY_URL 要填 Next.js 的內部網址，例如 http://127.0.0.1:3001")
 	}
-	d := &core.Deps{
-		Env: env, Log: log, Now: time.Now,
-		HTTP:  &http.Client{Timeout: 30 * time.Second},
-		Tasks: tasks.New(log),
+	a, err := app.New(ctx, app.Options{
+		Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: httpapi.LegacyProxy(target),
+	})
+	if err != nil {
+		return err
 	}
-	rt := httpapi.NewRouter(env.Get("GO_ROUTES"), httpapi.LegacyProxy(target))
-	rt.Log = log
-	routes.Register(rt, d)
-
 	port := env.Get("PORT")
 	if port == "" {
 		port = "3000"
 	}
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(env.Get("HOSTNAME"), port))
 	if err != nil {
-		return err
+		return errors.Join(err, a.Close(ctx))
 	}
-	entry := httpapi.Entry(httpapi.EntryOptions{Env: env, Now: d.Now, Log: log, ClientIP: httpapi.ClientIPFunc(env)})
-	srv := newServer(entry(rt))
-	served := make(chan error, 1)
+	srv := newServer(a.Handler)
+	served, checked := make(chan error, 1), make(chan error, 1)
 	go func() { served <- srv.Serve(listener) }()
-	log.Info("伺服器已啟動", "addr", listener.Addr().String(), "go_routes", env.Get("GO_ROUTES"), "go_operations", len(rt.Owned()))
+	go func() { checked <- a.Check(ctx) }()
+	log.Info("伺服器已啟動", "addr", listener.Addr().String(), "go_routes", env.Get("GO_ROUTES"), "go_operations", len(a.Router.Owned()))
 	if ready != nil {
 		ready <- listener.Addr()
 	}
 
-	select {
-	case err := <-served:
-		return err
-	case <-ctx.Done():
+	var failed error
+	for running := true; running; {
+		select {
+		case failed = <-served:
+			running = false
+		case err := <-checked:
+			if err != nil && ctx.Err() == nil {
+				failed, running = fmt.Errorf("啟動檢查沒有通過: %w", err), false
+			}
+			checked = nil
+		case <-ctx.Done():
+			running = false
+		}
 	}
 	log.Info("停止接受新請求")
 	grace, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
-	// 先等請求做完，再等它們留下的背景工作。
-	if err := errors.Join(srv.Shutdown(grace), d.Tasks.Close(grace)); err != nil {
-		return fmt.Errorf("沒有在期限內停止: %w", err)
-	}
-	return nil
+	// 先等請求做完，再等它們留下的背景工作，最後關閉資料庫。
+	return errors.Join(failed, srv.Shutdown(grace), a.Close(grace))
 }
 
 // newServer 沒有設定讀寫本文的期限，大檔下載與較慢的上傳才不會被中斷。
@@ -95,4 +116,20 @@ func newServer(h http.Handler) *http.Server {
 		Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second,
 		MaxHeaderBytes: maxHeaderBytes, ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
+}
+
+// newClient 是所有對外連線共用的用戶端，另外信任 NODE_EXTRA_CA_CERTS 的憑證。
+func newClient(env config.Env, log *slog.Logger) *http.Client {
+	roots, err := config.ExtraCAs(env)
+	if err != nil {
+		log.Warn("讀不到額外的憑證，只信任系統憑證", "err", err)
+	}
+	return &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{
+		// 沒有設定 Proxy：Node 的 fetch 也不使用 HTTP_PROXY。
+		TLSClientConfig:     &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12},
+		ForceAttemptHTTP2:   true,
+		MaxIdleConns:        100,
+		IdleConnTimeout:     90 * time.Second,
+		TLSHandshakeTimeout: 10 * time.Second,
+	}}
 }

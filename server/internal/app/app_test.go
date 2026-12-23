@@ -59,7 +59,7 @@ func get(a *App, path, token string) *httptest.ResponseRecorder {
 		r.Header.Set("Cookie", auth.CookieName+"="+token)
 	}
 	w := httptest.NewRecorder()
-	a.Router.ServeHTTP(w, r)
+	a.Handler.ServeHTTP(w, r)
 	return w
 }
 
@@ -86,7 +86,7 @@ func TestLoginThroughEveryLayer(t *testing.T) {
 	if w := get(a, "/api/accounts", token); w.Code != 200 || w.Body.String() != `{"ledger":"personal:u1","owner":"u1"}` {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
-	if w := get(a, "/api/accounts", ""); w.Code != 401 || w.Body.String() != `{"error":"未登入"}` {
+	if w := get(a, "/api/accounts", ""); w.Code != 401 || w.Body.String() != `{"error":"請先登入"}` {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
 	if w := get(a, "/api/budgets", token); w.Body.String() != "next" {

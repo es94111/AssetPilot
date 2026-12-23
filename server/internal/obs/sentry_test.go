@@ -124,6 +124,22 @@ func TestSentryEventIsScrubbed(t *testing.T) {
 	}
 }
 
+// 請求裡只有方法與路徑可以送出。
+func TestCaptureLeavesOutRequestDetails(t *testing.T) {
+	hub, transport := fakeClient(t, map[string]string{"SENTRY_DSN": testDSN})
+	r := httptest.NewRequest("POST", "/api/accounts?token="+hush, bytes.NewBufferString(hush))
+	r.Header.Set("Cookie", "authToken="+hush)
+	capture(hub.Clone(), r, errors.New("查詢失敗 password="+hush))
+	events := transport.Events()
+	if len(events) != 1 {
+		t.Fatalf("應送出 1 個事件，得到 %d 個", len(events))
+	}
+	assertClean(t, "事件", payload(t, events[0]))
+	if got := events[0].Contexts["request"]; got["method"] != "POST" || got["path"] != "/api/accounts" || events[0].Request != nil {
+		t.Errorf("得到 %v %v", got, events[0].Request)
+	}
+}
+
 func TestSentryTransactionIsScrubbed(t *testing.T) {
 	hub, transport := fakeClient(t, map[string]string{"SENTRY_DSN": testDSN, "SENTRY_TRACES_SAMPLE_RATE": "1"})
 	ctx := sentry.SetHubOnContext(context.Background(), hub)

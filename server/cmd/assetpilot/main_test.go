@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"log/slog"
@@ -12,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
@@ -67,9 +69,28 @@ func helper(t *testing.T, mode, marker string, env ...string) (cmd *exec.Cmd, li
 	return nil, ""
 }
 
+// settings 是能啟動伺服器的最少設定，資料庫是這個測試專用的。
+func settings(t *testing.T, legacy string) map[string]string {
+	t.Helper()
+	public, private, err := config.NewVAPIDKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return map[string]string{
+		"DATABASE_URL": testdb.New(t).Pool.Config().ConnString(), "LEGACY_URL": legacy,
+		"ENV_PATH": filepath.Join(t.TempDir(), ".env"), "HOSTNAME": "127.0.0.1", "PORT": "0",
+		"JWT_SECRET": "test-jwt-secret-not-for-production", "API_TOKEN_ENCRYPTION_KEY": strings.Repeat("0", 64),
+		"VAPID_PUBLIC_KEY": public, "VAPID_PRIVATE_KEY": private,
+	}
+}
+
 // FAIL-02：Go 處理到一半時收到 SIGTERM，該請求要做完，結束代碼是 0。
 func TestSIGTERMFinishesActiveWrite(t *testing.T) {
-	cmd, line := helper(t, "serve", "伺服器已啟動", "LEGACY_URL=http://127.0.0.1:1", "GO_ROUTES=public,retired", "HOSTNAME=127.0.0.1", "PORT=0")
+	env := []string{"GO_ROUTES=public,retired"}
+	for name, value := range settings(t, "http://127.0.0.1:1") {
+		env = append(env, name+"="+value)
+	}
+	cmd, line := helper(t, "serve", "伺服器已啟動", env...)
 	var started struct {
 		Addr string `json:"addr"`
 	}
@@ -210,7 +231,7 @@ func TestShutdownFinishesActiveRequest(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
 	ready, stopped := make(chan net.Addr, 1), make(chan error, 1)
-	env := config.FromMap(map[string]string{"LEGACY_URL": legacy.URL, "PORT": "0", "HOSTNAME": "127.0.0.1"})
+	env := config.FromMap(settings(t, legacy.URL))
 	go func() { stopped <- run(ctx, env, slog.New(slog.DiscardHandler), ready) }()
 	base := "http://" + (<-ready).String()
 
@@ -237,5 +258,34 @@ func TestShutdownFinishesActiveRequest(t *testing.T) {
 	if res, err := http.Get(base + "/new"); err == nil {
 		_ = res.Body.Close()
 		t.Error("停止後仍接受新連線")
+	}
+}
+
+// 金鑰解不開時要停止，不能帶著錯誤的金鑰繼續服務。
+func TestRunStopsWhenKeyringIsUnusable(t *testing.T) {
+	env := settings(t, "http://127.0.0.1:1")
+	env["KEYRING_ENABLE"] = "true"
+	err := run(t.Context(), config.FromMap(env), slog.New(slog.DiscardHandler), nil)
+	if err == nil || !strings.Contains(err.Error(), "啟動檢查沒有通過") {
+		t.Errorf("得到 %v", err)
+	}
+}
+
+func TestClientTrustsExtraCertificates(t *testing.T) {
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	defer server.Close()
+	file := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(file, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for value, trusted := range map[string]bool{"": false, file + ".missing": false, file: true} {
+		client := newClient(config.FromMap(map[string]string{"NODE_EXTRA_CA_CERTS": value}), slog.New(slog.DiscardHandler))
+		res, err := client.Get(server.URL)
+		if err == nil {
+			_ = res.Body.Close()
+		}
+		if (err == nil) != trusted {
+			t.Errorf("NODE_EXTRA_CA_CERTS=%q 得到 %v", value, err)
+		}
 	}
 }

@@ -35,6 +35,8 @@ type Options struct {
 type App struct {
 	Deps   *core.Deps
 	Router *httpapi.Router
+	// Handler 是完整的請求路徑：入口檢查在外，路由在內。
+	Handler http.Handler
 
 	keys    *keyring.DB
 	checked atomic.Bool
@@ -67,6 +69,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), o.Legacy)
 	a.Router.Log = o.Log
 	routes.Register(a.Router, a.Deps)
+	a.Handler = httpapi.Entry(httpapi.EntryOptions{Env: o.Env, Now: o.Now, Log: o.Log, ClientIP: clientIP})(a.Router)
 	return a, nil
 }
 

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"runtime/debug"
 
+	"github.com/es94111/AssetPilot/server/internal/obs"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
@@ -70,6 +71,7 @@ func Settle(log *slog.Logger, r *http.Request, resp *Response, err error) *Respo
 		log.Debug("使用者已離開，請求中止", "method", r.Method, "path", r.URL.Path)
 	default:
 		log.Error("請求處理失敗", "method", r.Method, "path", r.URL.Path, "err", err)
+		obs.Capture(r, err)
 	}
 	return failure(http.StatusInternalServerError, `{"error":"伺服器發生錯誤，請稍後再試"}`)
 }

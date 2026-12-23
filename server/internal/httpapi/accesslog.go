@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/obs"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
@@ -67,6 +68,7 @@ func accessLog(log *slog.Logger, now func() time.Time, next http.Handler) http.H
 				_ = failure(http.StatusInternalServerError, `{"error":"伺服器發生錯誤，請稍後再試"}`).send(w)
 			}
 			done(slog.LevelError, "請求處理異常", "panic", fmt.Sprint(p), "stack", string(debug.Stack()))
+			obs.Capture(r, fmt.Errorf("請求處理異常: %v", p))
 			if sent {
 				panic(http.ErrAbortHandler) // 已送出一半，只能中斷連線，讓對方知道內容不完整
 			}

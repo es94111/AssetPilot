@@ -250,12 +250,20 @@ func (r *copyRun) settleRecurring(table string) int {
 		if len(f) != 4 {
 			continue
 		}
+		// v6 過了 2 月會把 31 日變成 28 日，v7 回到月底。取比較早的那一天，兩邊才都不會入帳。
+		after := func(day string) string {
+			v7, v6 := recurring.NextDate(day, f[1], f[3]), recurring.NextDate(day, f[1], "")
+			if v7 == "" || v6 != "" && v6 < v7 {
+				return v6
+			}
+			return v7
+		}
 		last, next := "", f[3]
 		if f[2] != "" {
-			last, next = f[2], recurring.NextDate(f[2], f[1])
+			last, next = f[2], after(f[2])
 		}
 		for next != "" && next <= until {
-			last, next = next, recurring.NextDate(next, f[1])
+			last, next = next, after(next)
 		}
 		if last != "" && last != f[2] {
 			r.pg.query(dbOld, fmt.Sprintf("UPDATE %s SET last_generated = '%s' WHERE id = '%s'", table, last, strings.ReplaceAll(f[0], "'", "''")))

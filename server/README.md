@@ -66,7 +66,18 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 20 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 2 組待逐筆驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 21 組，在 `internal/store` 用 PostgreSQL 驗證排序。剩下投資績效待逐筆驗證。
+
+### 金鑰環、照片與備份
+
+`crypto.json` 只含合成資料。用途金鑰、照片、備份檔和密語規則各 500 筆。Go 逐筆讀取 Node 的輸出，核對解開後的位元組、文字或判定，並驗證每一筆用途金鑰換成其他識別碼後都被拒絕。反向測試由 Go 產生一組測資，透過標準輸入交給 `testdata/verify-go-archive.mjs`，讓現行 Node 函式讀回。請從完整的專案工作樹執行，這項測試會載入根目錄的 `lib` 及 `tests/setup`。
+
+```sh
+cd server
+go test -race -count=1 -v -run 'Crypto|Archive|Snapshot|Passphrase|PurposeKey|Photo' ./internal/keyring ./internal/backup ./internal/golden
+```
+
+照片保留 APX1 格式。APB1 備份以整個檔頭作附加驗證資料。同一次 `withNewBackupArchive` 產生的 500 份備份使用相同的 salt，每份各自驗證。Go 只在這次呼叫內共用衍生金鑰。任一份截斷或混入不同快照就整批失敗。密語按 Unicode 碼點計算最少 16 個字元，UTF-8 最多 1,024 個位元組。測試不執行 SQL，不接觸正式金鑰或備份。
 
 ### Passkey 註冊與登入
 

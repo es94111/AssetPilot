@@ -32,6 +32,9 @@ func writeArchive(t testing.TB, s *Service) string {
 		t.Fatal(err)
 	}
 	defer func() { _ = f.Close() }()
+	if _, err := os.Stat(f.Name()); !errors.Is(err, os.ErrNotExist) {
+		t.Error("暫存檔要立刻移除名稱：", err)
+	}
 	name := filepath.Join(t.TempDir(), "backup.apb")
 	b, err := io.ReadAll(f)
 	if err != nil || int64(len(b)) != size {

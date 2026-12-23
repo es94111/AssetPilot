@@ -207,8 +207,8 @@ func (t *tradeImport) add(idx int, row any) error {
 		}
 		return number(raw), true
 	}
-	var taxed bool
-	v.fee, _ = amount("fee", "手續費")
+	var charged, taxed bool
+	v.fee, charged = amount("fee", "手續費")
 	v.tax, taxed = amount("tax", "交易稅")
 	v.realized, _ = amount("realizedPl", "realized_pl", "已實現損益")
 	if !finite(v.fee, v.tax, v.realized) || v.fee < 0 || v.tax < 0 {
@@ -255,6 +255,12 @@ func (t *tradeImport) add(idx int, row any) error {
 		}
 	}
 
+	if !charged { // 留白和手動新增一樣自動計算，明確填 0 才是 0
+		var err error
+		if v.fee, err = stocks.CalcFeeForTrade(v.shares, v.price, t.settings, s.market); err != nil {
+			return err
+		}
+	}
 	autoTax := parseBool(cell(row, "taxAutoCalculated", "tax_auto_calculated", "稅額自動計算"), true)
 	if v.kind == "sell" && !taxed && autoTax {
 		var err error

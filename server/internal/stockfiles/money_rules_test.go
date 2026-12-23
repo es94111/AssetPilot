@@ -88,3 +88,25 @@ func TestUnknownTypeIsNotSell(t *testing.T) {
 		}
 	}
 }
+
+// 手續費留白時和手動新增一樣自動計算，明確填 0 才是 0。
+func TestBlankFeeIsCalculated(t *testing.T) {
+	fees := []struct {
+		in   any
+		want string
+	}{{nil, "712"}, {"", "712"}, {" ", "712"}, {"0", "0"}, {0, "0"}, {"35", "35"}}
+	var cases [][]any
+	for _, fee := range fees {
+		cases = append(cases, []any{object{"date": "2026-05-04", "type": "buy", "symbol": "2330", "shares": 1000, "price": 500, "fee": fee.in}})
+	}
+	us := object{"date": "2026-05-04", "type": "buy", "symbol": "AAPL", "market": "US", "shares": 10, "price": 200}
+	got := importEach(t, append(cases, []any{us})...)
+	for i, fee := range fees {
+		if !strings.HasSuffix(got[i].trades, "手續費 "+fee.want+" 稅 0") {
+			t.Errorf("手續費填 %#v 應是 %s：%+v", fee.in, fee.want, got[i])
+		}
+	}
+	if last := got[len(got)-1]; !strings.HasSuffix(last.trades, "手續費 0 稅 0") {
+		t.Errorf("美股不自動計算手續費：%+v", last)
+	}
+}

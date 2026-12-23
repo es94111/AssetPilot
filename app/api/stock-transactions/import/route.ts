@@ -11,6 +11,7 @@ import {
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import {
+  calcStockFeeForTrade,
   calcStockTaxForTrade,
   canMarkDayTrade,
   getStockSettings,
@@ -247,7 +248,8 @@ async function handlePOST(request) {
               importedCreatedAt >= 0
             ? importedCreatedAt
             : Date.now();
-      const feeNum = fee == null || String(fee).trim() === "" ? 0 : Number(fee);
+      const feeWasProvided = fee != null && String(fee).trim() !== "";
+      const feeNum = feeWasProvided ? Number(fee) : 0;
       const taxWasProvided = tax != null && String(tax).trim() !== "";
       const taxNum = taxWasProvided ? Number(tax) : 0;
       const realizedPlNum =
@@ -382,6 +384,10 @@ async function handlePOST(request) {
         skipped++;
         return;
       }
+      // 留白和手動新增一樣自動計算，明確填 0 才是 0。
+      const finalFeeNum = feeWasProvided
+        ? feeNum
+        : calcStockFeeForTrade(shareNum, priceNum, stockSettings, market);
       const taxAutoCalc = parseBool(taxAutoCalculated, true);
       const finalTaxNum =
         txType === "sell" && !taxWasProvided && taxAutoCalc
@@ -434,7 +440,7 @@ async function handlePOST(request) {
           date,
           shareNum,
           priceNum,
-          feeNum,
+          finalFeeNum,
           finalTaxNum,
           accountId,
           note || "",

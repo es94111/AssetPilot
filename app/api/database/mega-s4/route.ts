@@ -8,6 +8,7 @@ import { createEncryptedDatabaseBackup } from '../../../../lib/databaseBackups';
 import { getMegaS4ConfigStatus, uploadMegaS4Backup } from '../../../../lib/megaS4';
 import { assertSafeS3Endpoint } from '../../../../lib/s3Storage';
 import { writeEnvVars } from '../../../../lib/envSecrets';
+import { rejectWithoutReauth } from '../../../../lib/reauth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,6 +73,17 @@ export async function POST(request) {
   }
 }
 
+/**
+ * 備份會不會送到別的地方：換成自己的儲存桶再按備份，等於整庫匯出，所以要先確認身分。
+ * 只改前綴，或位置和現在相同時不用。憑證不比較內容，有送就要確認，才不會變成猜測憑證的方法。
+ */
+function movesBackups(updates) {
+  if ('MEGA_S4_ACCESS_KEY_ID' in updates || 'MEGA_S4_SECRET_ACCESS_KEY' in updates) return true;
+  const now = getMegaS4ConfigStatus();
+  return Object.entries({ MEGA_S4_BUCKET: now.bucket, MEGA_S4_REGION: now.region, MEGA_S4_ENDPOINT: now.endpoint })
+    .some(([name, used]) => name in updates && updates[name] !== String(process.env[name] || '').trim() && updates[name] !== used);
+}
+
 export async function PUT(request) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
@@ -102,6 +114,11 @@ export async function PUT(request) {
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: '未提供任何欄位' }, { status: 400 });
+  }
+
+  if (movesBackups(updates)) {
+    const denied = await rejectWithoutReauth(auth, {}, request.headers);
+    if (denied) return denied;
   }
 
   if (updates['MEGA_S4_ENDPOINT']) {

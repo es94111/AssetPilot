@@ -15390,7 +15390,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -15455,7 +15455,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -15506,7 +15506,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '422':
           description: 內容無法處理
           content:
@@ -15633,7 +15633,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
 
   /api/database/restic:
     get:

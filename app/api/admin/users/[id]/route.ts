@@ -7,6 +7,7 @@ import {
   LedgerOwnershipTransferRequiredError,
 } from "../../../../../lib/userDeletion";
 import { auditSensitiveAction } from "../../../../../lib/auditHelpers";
+import { rejectWithoutReauth } from "../../../../../lib/reauth";
 import {
   resolveAdminRoleUpdate,
   displayAdminRole,
@@ -57,6 +58,13 @@ export async function PUT(request, { params }) {
     : String(user.admin_role || "super").toLowerCase() === "readonly"
       ? "readonly"
       : "super";
+
+  // 偷到舊登入的人若能直接升自己的帳號，本人撤銷登入也沒有用，所以權限提高時要先確認身分。
+  const rank = { user: 0, readonly: 1, super: 2 };
+  if (rank[nextIsAdmin ? nextAdminRole : "user"] > rank[oldRole]) {
+    const denied = await rejectWithoutReauth(auth, {}, request.headers);
+    if (denied) return denied;
+  }
 
   // 撤銷最後一位管理員會讓系統失去管理者，比照 DELETE 的保護。
   if (user.is_admin && !nextIsAdmin) {

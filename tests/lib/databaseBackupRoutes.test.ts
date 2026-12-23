@@ -115,6 +115,26 @@ if (!fixtureUrl) {
       }
     });
 
+    await t.test('an old super admin login must confirm identity before the whole database moves', async () => {
+      const old = session('backup-old-admin', true, 'super');
+      db.run("UPDATE login_sessions SET login_at = login_at - 300001 WHERE user_id = 'backup-old-admin'");
+      db.run("INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES ('old', 'backup-old-admin', 'k', 'ES256', '2026-12-24')");
+      const put = (body: object) => cloud.PUT(new NextRequest(`${process.env.APP_URL}/api/database/mega-s4`, {
+        method: 'PUT', body: JSON.stringify(body), headers: { cookie: `authToken=${old}`, origin: process.env.APP_URL!, 'content-type': 'application/json' },
+      }));
+      for (const [response, cache] of [
+        [await download.POST(jsonPost('/api/database/export', { passphrase }, old)), 'no-store'],
+        [await restore.POST(jsonPost('/api/database/import', {}, old)), 'no-store'],
+        [await put({ bucket: 'somewhere-else' }), null], [await put({ prefix: 'x', secretAccessKey: 'x' }), null],
+      ] as const) {
+        const body = await response.json();
+        assert.deepEqual([response.status, body.reauthRequired, body.reauth, response.headers.get('cache-control')], [403, true, 'passkey', cache]);
+      }
+      db.run("DELETE FROM passkey_credentials WHERE user_id = 'backup-old-admin'");
+      db.run("DELETE FROM login_sessions WHERE user_id = 'backup-old-admin'");
+      db.run("DELETE FROM users WHERE id = 'backup-old-admin'");
+    });
+
     let downloaded: Buffer;
     let legacy: Buffer;
     await t.test('download and the MEGA S4 request contain restorable APB1 ciphertext', async (subtest) => {

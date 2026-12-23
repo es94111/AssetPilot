@@ -100,6 +100,17 @@ func (s *Service) bucket() *bucket { return s.d.HTTP.Transport.(*bucket) }
 // signedIn 用 X-Test-User 決定身分：super、admin、readonly、user，沒有就是未登入。
 type signedIn struct{}
 
+// 這些身分沒有資料列，也沒有登入時間，所以略過身分確認。確認的規則用真正的登入測試，見 confirm_test.go。
+func init() {
+	real := confirm
+	confirm = func(d *core.Deps, r *http.Request, id auth.Identity) error {
+		if r.Header.Get("X-Test-User") != "" {
+			return nil
+		}
+		return real(d, r, id)
+	}
+}
+
 func (signedIn) Authenticate(r *http.Request) (auth.Identity, error) {
 	user := r.Header.Get("X-Test-User")
 	if user == "" {

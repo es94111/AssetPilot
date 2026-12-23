@@ -4,7 +4,7 @@
 //
 //	login.From(d).RemoveAccountLoginMethod(ctx, userID, login.Google) // 解除綁定，至少留一種登入方式
 //	login.From(d).VerifyStepUpReauth(r, id, body)                     // 敏感操作前重新驗證身分
-//	login.From(d).RequireReauth(r, id, body)                          // 新增登入方式前重新驗證身分
+//	login.From(d).RequireReauth(r, id, body)                          // 新增登入方式、超級管理員的危險操作前重新驗證身分
 //	login.From(d).EnsureSetupBootstrapToken(ctx)                      // 啟動時建立首次設定憑證
 package login
 
@@ -27,7 +27,7 @@ type Service struct {
 	d          *core.Deps
 	turnstile  *httpapi.Turnstile
 	challenges challenges
-	verified   *httpapi.TTLMap[string, int64] // 為了新增登入方式，剛用 Passkey 重新驗證過的登入
+	verified   *httpapi.TTLMap[string, int64] // 剛用 Passkey 重新驗證過的登入與時間，見 RequireReauth
 	recovery   recoveryLimits
 	setup      setupLimits
 }

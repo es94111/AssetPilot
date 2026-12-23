@@ -4,12 +4,15 @@ import { auditSensitiveAction } from '../../../../lib/auditHelpers';
 import { makeBackupArchiveFilename } from '../../../../lib/backupArchive';
 import { BACKUP_NO_STORE, BackupInputError, noStoreBackupResponse, readBackupPassphrase } from '../../../../lib/backupRequests';
 import { createEncryptedDatabaseBackup } from '../../../../lib/databaseBackups';
+import { rejectWithoutReauth } from '../../../../lib/reauth';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   const auth = await requireSuperAdmin(request);
   if (auth instanceof NextResponse) return noStoreBackupResponse(auth);
+  const denied = await rejectWithoutReauth(auth, {}, request.headers);
+  if (denied) return noStoreBackupResponse(denied);
 
   try {
     const passphrase = await readBackupPassphrase(request);

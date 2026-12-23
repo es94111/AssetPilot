@@ -267,10 +267,23 @@ export function runsFor(name) {
   return [cases.filter((c) => c.kind !== 'viewer'), cases.filter((c) => c.kind === 'viewer')];
 }
 
+// 超級管理員登入超過五分鐘時，這些操作要先確認身分。降級和只改前綴不用。
+const staleAdmin = {
+  updateAdminUsersId: [['promote', '/api/admin/users/guest', { isAdmin: true, adminRole: 'super' }], ['readonly', '/api/admin/users/guest', { isAdmin: true }]],
+  updateDatabaseMegaS4: [['bucket', '/api/database/mega-s4', { bucket: 'other' }]],
+  createDatabaseExport: [['export', '/api/database/export', { passphrase: '{{backupPhrase}}' }], ['restore', '/api/database/import', {}]],
+};
+
 export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
+    if (kind === 'success' && staleAdmin[operation]) {
+      return [request, ...staleAdmin[operation].map(([name, path, body]) => ({
+        name: operation + '/stale-' + name, method: request.method, path, body, expectStatus: 403,
+        headers: { Origin: '{{base}}', Cookie: 'authToken={{staleToken}}' }, expect: { '/reauthRequired': true, '/reauth': 'passkey' },
+      }))];
+    }
     if (operation === 'createTransaction' && kind === 'success') {
       return [...withForeignExpense(request), ...transactionBoundaries(request)];
     }

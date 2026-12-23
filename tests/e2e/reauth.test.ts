@@ -161,3 +161,20 @@ test('recovery codes are confirmed with a passkey in the same click', async ({ a
   await expect(page.getByText('請立即妥善保存', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: '重新登入' })).toHaveCount(0);
 });
+
+// 沒有 Google 也沒有 Passkey 的人，登入頁沒有他能用的方式，不能請他重新登入。
+for (const action of ['產生復原碼', '刪除我的帳號']) {
+  test(`someone without any sign-in method is asked to add a passkey first: ${action}`, async ({ authedPage: page, testUser }) => {
+    await addAuthenticator(page);
+    await ageE2ELogins(testUser.id);
+    await openSecuritySettings(page);
+    await page.getByRole('button', { name: action }).click();
+    if (action === '刪除我的帳號') {
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('textbox').fill(testUser.email);
+      await dialog.getByRole('button', { name: '永久刪除帳號' }).click();
+    }
+    await expect(page.locator('main, [role=dialog]').getByRole('alert').first()).toContainText('請先在帳號設定新增 Passkey');
+    await expect(page.getByRole('button', { name: '重新登入' })).toHaveCount(0);
+  });
+}

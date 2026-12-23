@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/auth"
 )
 
 // touched 是讀取資料時本來就會更新的資料表：最近使用時間、稽核，以及執行個體的回報時間。
@@ -56,6 +58,8 @@ func (r *copyRun) checkRoundTrip() {
 	phrase := "acceptance-" + random(12)
 	body, err := json.Marshal(fields{"passphrase": phrase})
 	r.must(err, "產生請求")
+	// 演練到這裡通常已經超過五分鐘，匯出前要像剛登入一樣，否則會先被要求確認身分。
+	r.exec(dbNew, "UPDATE login_sessions SET login_at = $1 WHERE token_hash = $2", time.Now().UnixMilli(), auth.HashToken(r.people[i].session))
 	want := r.pg.contents(dbNew)
 	archive := r.new.mustSend("POST", "/api/database/export", r.people[i], 200, body)
 	r.check(bytes.HasPrefix(archive, []byte("APB1")), "v7 匯出的備份格式不對")

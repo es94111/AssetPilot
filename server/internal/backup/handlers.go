@@ -13,6 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/login"
 )
 
 type handlers struct{ *Service }
@@ -21,14 +22,29 @@ type handlers struct{ *Service }
 func Register(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{From(d)}
 	super := func(next access.Handler) httpapi.Handler { return neverCached(d.Access.SuperAdmin(next)) }
-	rt.API("admin", "POST /api/database/export", super(h.export))
-	rt.API("admin", "POST /api/database/import", super(h.restoreUpload))
+	// 匯出會帶走所有人的資料，還原能換掉所有帳號，所以登入太久時要先確認身分。
+	// 在讀取內容以前就檢查，很大的備份檔不必上傳完才知道被拒絕。
+	confirmed := func(next access.Handler) access.Handler {
+		return func(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+			if err := confirm(d, r, id); err != nil {
+				return nil, err
+			}
+			return next(r, id)
+		}
+	}
+	rt.API("admin", "POST /api/database/export", super(confirmed(h.export)))
+	rt.API("admin", "POST /api/database/import", super(confirmed(h.restoreUpload)))
 	rt.API("admin", "GET /api/database/mega-s4", d.Access.Admin(h.megaStatus))
 	rt.API("admin", "POST /api/database/mega-s4", super(h.megaBackup))
 	rt.API("admin", "PUT /api/database/mega-s4", d.Access.Admin(h.megaSettings))
 	rt.API("admin", "GET /api/database/restic", super(h.resticStatus))
 	rt.API("admin", "PUT /api/database/restic", super(h.resticSettings))
 	rt.API("admin", "POST /api/database/restic", super(h.resticRequest))
+}
+
+// confirm 要求登入太久的人先確認身分。只有測試的替身登入會換掉它。
+var confirm = func(d *core.Deps, r *http.Request, id auth.Identity) error {
+	return login.From(d).RequireReauth(r, id, nil)
 }
 
 // neverCached 對應 noStoreBackupResponse：登入或權限不足的回應也不能快取。

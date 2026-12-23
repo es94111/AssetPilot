@@ -255,6 +255,26 @@ if (!process.env.DATABASE_URL) {
         assert.equal(roleOf(targetPlain)?.is_admin, 0);
       });
 
+      await t.test("登入超過五分鐘時，權限提高要先確認身分，降級不用", async () => {
+        const old = createLoginSession(superActor, 0, {});
+        db.run("UPDATE login_sessions SET login_at = login_at - 300001 WHERE id = ?", [old.sessionId]);
+        db.run("INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES (?, ?, 'k', 'ES256', '2026-12-24')", [superActor, superActor]);
+        try {
+          for (const [id, body] of [
+            [otherUser, { isAdmin: true }], [otherUser, { isAdmin: true, adminRole: "super" }], [targetReadonly, { isAdmin: true, adminRole: "super" }],
+          ] as const) {
+            const before = roleOf(id);
+            const res = await putUser(old.token, id, body);
+            assert.deepEqual([res.status, (await res.json()).reauth], [403, "passkey"]);
+            assert.deepEqual(roleOf(id), before);
+          }
+          assert.equal((await putUser(old.token, targetReadonly, { isAdmin: true, adminRole: "readonly" })).status, 200);
+          assert.equal((await putUser(old.token, otherUser, { isAdmin: false })).status, 200);
+        } finally {
+          db.run("DELETE FROM passkey_credentials WHERE user_id = ?", [superActor]);
+        }
+      });
+
       await t.test("省略 adminRole 不提升權限", async () => {
         // 既有 readonly 目標省略 adminRole 仍 readonly。
         let res = await putUser(superSession.token, targetReadonly, { isAdmin: true });

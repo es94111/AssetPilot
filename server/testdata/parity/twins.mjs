@@ -70,8 +70,12 @@ async function seed() {
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
       inputs[role + 'Token'] = createLoginSession(role, 0, phone ? { 'x-assetpilot-device-id': device } : {}).token;
     }
-    if (process.env.PARITY_SUITE === 'passkeys') {
-      const stale = createLoginSession('owner', 0, {});
+    if (['passkeys', 'admin', 'storage'].includes(process.env.PARITY_SUITE)) {
+      const role = process.env.PARITY_SUITE === 'passkeys' ? 'owner' : 'admin';
+      if (role === 'admin') {
+        db.run("INSERT INTO passkey_credentials (credential_id,user_id,public_key,algorithm,created_at) VALUES ('stale-admin','admin','unused','ES256','2026-01-01')");
+      }
+      const stale = createLoginSession(role, 0, {});
       db.run('UPDATE login_sessions SET login_at = login_at - 600000 WHERE id = ?', [stale.sessionId]);
       inputs.staleToken = stale.token;
     }

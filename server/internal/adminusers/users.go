@@ -12,6 +12,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/login"
 	"github.com/es94111/AssetPilot/server/internal/userdata"
 )
 
@@ -118,6 +119,16 @@ func recheckActor(ctx context.Context, tx pgx.Tx, actorID string) error {
 	return httpapi.Reject(http.StatusForbidden, "需要管理員權限")
 }
 
+// promotes 表示這次修改會提高權限。降級、停用管理員和維持原狀都不算。
+func promotes(before dbq.AdminUserRow, isAdmin bool, role string) bool {
+	rank := map[string]int{"user": 0, "readonly": 1, "super": 2}
+	next := "user"
+	if isAdmin {
+		next = role
+	}
+	return rank[next] > rank[roleName(before, "user")]
+}
+
 func (h handlers) updateUser(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	ctx, target := r.Context(), r.PathValue("id")
 	body := jsin.Read(r.Body, maxBody)
@@ -126,6 +137,16 @@ func (h handlers) updateUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 		return nil, httpapi.Reject(http.StatusBadRequest, "缺少 isAdmin（需為布林值）")
 	}
 	given, provided := body["adminRole"]
+
+	// 偷到舊登入的人若能直接升自己的帳號，本人撤銷登入也沒有用，所以權限提高時要先確認身分。
+	// 要不要拒絕到鎖內才知道，但確認身分會查資料庫，不能放在交易裡。
+	var unconfirmed error
+	if isAdmin {
+		unconfirmed = login.From(h.d).RequireReauth(r, id, nil)
+		if _, refused := errors.AsType[*httpapi.RejectError](unconfirmed); unconfirmed != nil && !refused {
+			return nil, unconfirmed
+		}
+	}
 
 	var before, after dbq.AdminUserRow
 	err := h.d.Store.InTx(ctx, func(tx pgx.Tx) error {
@@ -156,6 +177,8 @@ func (h handlers) updateUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 			return httpapi.Reject(http.StatusBadRequest, "last_admin_protected")
 		case lastSuper && role != "super":
 			return httpapi.Reject(http.StatusBadRequest, "last_super_admin_protected")
+		case unconfirmed != nil && promotes(before, isAdmin, role):
+			return unconfirmed
 		}
 		var flag int64
 		if isAdmin {

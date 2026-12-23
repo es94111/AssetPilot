@@ -34,7 +34,7 @@ func stepUpDenied(status int, message string) (StepUpReauthResult, error) {
 	return StepUpReauthResult{Status: status, Error: message, ReauthRequired: true}, nil
 }
 
-// Reauth 是新增登入方式之前要求的驗證，會原樣送給網頁。
+// Reauth 是新增登入方式與超級管理員的危險操作之前要求的驗證，會原樣送給網頁。
 type Reauth string
 
 const (
@@ -50,7 +50,7 @@ const (
 )
 
 // AddMethodReauth 回答新增 Passkey 或綁定 Google 之前要怎麼驗證。偷到舊登入的人若能直接新增，
-// 就能換掉復原碼、刪掉本人的 Passkey，本人再也進不來。
+// 就能換掉復原碼、刪掉本人的 Passkey，本人再也進不來。超級管理員的危險操作用同一套規則。
 //
 // 完全沒有有效登入方式的人沒有東西可以驗證，擋下來就再也登入不了，所以放行。
 // 已連結但伺服器沒有啟用的 Google 不算有效，和 RemoveAccountLoginMethod 相同。
@@ -81,8 +81,9 @@ func (s *Service) usableMethod(ctx context.Context, q *dbq.Queries, userID strin
 	return ReauthNone, nil
 }
 
-// RequireReauth 在新增登入方式的端點呼叫，不通過時拒絕。body 可以附上 VerifyStepUpReauth 需要的內容，
-// 驗證通過後，同一次登入五分鐘內可以新增登入方式。更換復原碼和刪除帳號不適用，仍要各自驗證。
+// RequireReauth 在需要確認身分的端點呼叫，不通過時拒絕。body 可以附上 VerifyStepUpReauth 需要的內容，
+// 驗證通過後，同一次登入五分鐘內不必再確認。內容很大的端點要在讀取之前呼叫，body 傳 nil。更換復原碼和刪除帳號不適用，仍要各自驗證。
+// 會寫資料庫，不要在交易裡呼叫。
 func (s *Service) RequireReauth(r *http.Request, id auth.Identity, body jsin.Body) error {
 	need, err := s.AddMethodReauth(r.Context(), id)
 	if err != nil || need == ReauthNone {

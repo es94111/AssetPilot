@@ -1,4 +1,4 @@
-// lib/reauth.ts — 新增登入方式（Passkey、Google）之前重新驗證身分。
+// lib/reauth.ts — 新增登入方式（Passkey、Google）與超級管理員的危險操作之前重新驗證身分。
 //
 // 偷到舊登入的人若能直接新增，就能換掉復原碼、刪掉本人的 Passkey，本人再也進不來。
 import { NextResponse } from 'next/server';
@@ -9,7 +9,7 @@ import { queryOne } from './db';
 /** none 不必驗證；passkey 用既有的 Passkey 驗證；login 只有 Google，要重新登入。 */
 export type Reauth = 'none' | 'passkey' | 'login';
 
-/** 剛用 Passkey 重新驗證過的登入，只用在新增登入方式。 */
+/** 剛用 Passkey 重新驗證過的登入。更換復原碼與刪除帳號不適用，仍要各自驗證。 */
 const verifiedSessions = new Map<string, number>();
 
 type Actor = Pick<ApiAuthResult, 'actorUserId' | 'sessionId'>;

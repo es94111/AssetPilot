@@ -63,6 +63,7 @@ func checkNginx(l *lab) {
 		return string(content)
 	}
 	size("/api/transactions", 11, 413)
+	a.login(key) // 整庫還原在登入超過五分鐘時會先要求確認身分
 	for _, path := range []string{"/api/database/import", "/api/account/data-bundle"} {
 		answer := size(path, 150, 400)
 		l.check(strings.HasPrefix(answer, `{"`), "%s 的回應不是來自程式：%s", path, answer)

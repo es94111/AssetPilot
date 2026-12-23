@@ -5,6 +5,7 @@ import { auditSensitiveAction } from '../../../../lib/auditHelpers';
 import { BackupArchiveError, decryptBackupArchive, isBackupArchive, withNewBackupArchive } from '../../../../lib/backupArchive';
 import { BACKUP_NO_STORE, BackupInputError, noStoreBackupResponse, readBackupRestore } from '../../../../lib/backupRequests';
 import { createRestorableDatabaseBackup, pruneRestoreSnapshots, withDatabaseRestoreLock, writeRestoreSnapshot } from '../../../../lib/databaseBackups';
+import { rejectWithoutReauth } from '../../../../lib/reauth';
 import { isAssetPilotPostgresBackup, MAX_RESTORE_SQL_BYTES, restorePostgresBackupSql, RestoreLimitError, RestoreTransactionError, RestoreValidationError } from '../../../../lib/postgresBackup';
 
 export const runtime = 'nodejs';
@@ -24,6 +25,9 @@ function readLegacySql(file: Buffer): string {
 export async function POST(request: Request) {
   const auth = await requireSuperAdmin(request);
   if (auth instanceof NextResponse) return noStoreBackupResponse(auth);
+  // 在讀取內容以前就檢查，很大的備份檔不必處理完才知道被拒絕。
+  const denied = await rejectWithoutReauth(auth, {}, request.headers);
+  if (denied) return noStoreBackupResponse(denied);
 
   try {
     const { file, passphrase } = await readBackupRestore(request);

@@ -153,6 +153,33 @@ func TestImportsIgnoreColumnDefaults(t *testing.T) {
 }
 
 // 唯讀成員不能匯入，但可以匯出。共用帳本的資料歸帳本所有，不是操作的人。
+// 配股沒有指定帳戶時，沿用最近一次買進的帳戶。同一天有好幾筆時是最後輸入的那一筆，和資料的實體順序無關。
+func TestStockDividendUsesLastBuyAccount(t *testing.T) {
+	t.Parallel()
+	for name, order := range map[string][2]string{"先寫入較早的": {"early", "late"}, "先寫入較晚的": {"late", "early"}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := testdb.New(t)
+			seed(t, s, "u")
+			for _, id := range order {
+				account, created := "u-sec", 1
+				if id == "late" {
+					account, created = "u-bank", 2
+				}
+				testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, account_id, created_at)
+					VALUES ($1, 'u', 'u-tw', '2026-06-01', 'buy', 1000, 500, $2, $3)`, id, account, created)
+			}
+			w := newAPI(t, s).Do("u", "POST", dividendsPath+"/import", rowsBody(t, object{"date": "2026-07-01", "symbol": "2330", "cashDividend": 0, "stockDividendShares": 5}))
+			if w.Code != 200 || !strings.Contains(w.Body.String(), `"imported":1`) {
+				t.Fatal(w.Code, w.Body)
+			}
+			if got := testdb.One[string](t, s, "SELECT account_id FROM stock_transactions WHERE date = '2026-07-01'"); got != "u-bank" {
+				t.Errorf("用了 %s，應為最後輸入的 u-bank", got)
+			}
+		})
+	}
+}
+
 func TestSharedLedger(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)

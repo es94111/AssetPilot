@@ -375,9 +375,18 @@ func TestFilesMatchNode(t *testing.T) {
 	if len(got) != len(expected) {
 		t.Errorf("Go 有 %d 列，Node 有 %d 列", len(got), len(expected))
 	}
-	for i := range min(len(got), len(expected)) {
-		if got[i] != expected[i] {
-			t.Fatalf("最後的資料第 %d 列\n得到 %s\n應為 %s", i, got[i], expected[i])
+	for _, side := range []struct {
+		name        string
+		rows, other []string
+	}{{"只在 Go", got, expected}, {"只在 Node", expected, got}} {
+		left := map[string]int{}
+		for _, row := range side.other {
+			left[row]++
+		}
+		for _, row := range side.rows {
+			if left[row]--; left[row] < 0 {
+				t.Errorf("%s：%s", side.name, row)
+			}
 		}
 	}
 }

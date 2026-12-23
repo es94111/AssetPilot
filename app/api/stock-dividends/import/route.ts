@@ -262,7 +262,7 @@ async function handlePOST(request) {
                JOIN accounts a ON a.id = st.account_id AND a.user_id = st.user_id
                WHERE st.user_id = ? AND st.stock_id = ? AND st.type = 'buy'
                  AND st.account_id IS NOT NULL AND st.account_id != ''
-               ORDER BY st.date DESC LIMIT 1`,
+               ORDER BY st.date DESC, st.created_at DESC NULLS LAST, st.id DESC LIMIT 1`,
               [auth.userId, stock.id],
             )
           : null;

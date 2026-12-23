@@ -55,8 +55,9 @@ WHERE sd.user_id = @user_id AND sd.stock_id = @stock_id AND sd.date = @date
   );
 
 -- name: DividendsLastBuyAccount :one
+-- 同一天有好幾筆買進時選最後輸入的那一筆。只依日期排序的話，選到哪個帳戶會看運氣。
 SELECT st.account_id::text AS account_id FROM stock_transactions st
 JOIN accounts a ON a.id = st.account_id AND a.user_id = st.user_id
 WHERE st.user_id = $1 AND st.stock_id = $2 AND st.type = 'buy'
   AND st.account_id IS NOT NULL AND st.account_id != ''
-ORDER BY st.date DESC LIMIT 1;
+ORDER BY st.date DESC, st.created_at DESC NULLS LAST, st.id DESC LIMIT 1;

@@ -193,7 +193,7 @@ func TestLargeAccount(t *testing.T) {
 	if code != 200 || dump() != before {
 		t.Fatalf("還原後內容不同：%d %.300s", code, answer)
 	}
-	if used > 96 {
+	if used > 160 { // 平常約 75 到 90。電腦忙碌時垃圾回收較慢，會再高一些；整份放進記憶體則要一千多
 		t.Errorf("還原時記憶體增加 %d MiB", used)
 	}
 }

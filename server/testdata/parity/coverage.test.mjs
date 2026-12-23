@@ -96,15 +96,24 @@ test('every operation belongs to one suite within the request limit', () => {
 for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
   const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
     'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'core') for (const name of ['ledgerUsd', 'personalUsd']) known.add(name);
   if (suite === 'recognition') known.add('revision');
   if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx', 'invoiceOther']) known.add(name);
-  for (const c of cases) {
-    for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
-      assert.ok(known.has(name), c.name + ' missing variable ' + name);
+  // Check the actual wire order, including requests generated from a base case.
+  // Values captured in one database run are unavailable in the next.
+  for (const run of runsFor(suite)) {
+    const available = new Set(known);
+    for (const step of requestsFor(run)) {
+      for (const [, name] of JSON.stringify(step).matchAll(/\{\{(\w+)\}\}/g)) {
+        assert.ok(available.has(name), step.name + ' missing variable ' + name);
+      }
+      for (const name of Object.keys(step.save ?? {})) available.add(name);
     }
+  }
+  for (const c of cases) {
     for (const name of Object.keys(c.save || {})) {
       const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
         (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
@@ -165,8 +174,9 @@ test('each Passkey ceremony uses a fresh challenge and its own member', () => {
   assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, passkey: 'owner' } : c)), /passkey member/);
 });
 
-test('each dual-format export checks CSV and Excel cells without double counting coverage', () => {
+test('extra requests are unique and do not double count coverage, including dual-format exports', () => {
   const expanded = requestsFor(scenarios);
+  assert.equal(new Set(expanded.map((c) => c.name)).size, expanded.length);
   const books = expanded.filter((c) => c.sheet === 'xlsx');
   assert.equal(books.length, 5);
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
@@ -185,7 +195,13 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(ofx.length, 6);
   const bindings = expanded.filter((c) => /\/inv0[12]-/.test(c.name));
   assert.equal(bindings.length, 13);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings];
+  const foreign = expanded.filter((c) => c.name.includes('/txn01-'));
+  assert.equal(foreign.length, 15);
+  const transfers = expanded.filter((c) => c.name.includes('/txn02-'));
+  assert.equal(transfers.length, 16);
+  const boundaries = expanded.filter((c) => /\/txn0[34]-/.test(c.name));
+  assert.equal(boundaries.length, 17);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
@@ -260,6 +276,117 @@ test('IMP-02 retries the interrupted batch, IMP-03 resends duplicates and a bad 
   assert.equal(replay.expect['/imported'], 0);
 });
 
+test('TXN-01 follows both IDs through fee overrides, removal, recreation and cascade deletion', () => {
+  const cases = scenarios.filter((c) => c.operation === 'createTransaction');
+  const owner = cases.find((c) => c.kind === 'success');
+  const others = cases.filter((c) => c !== owner);
+  assert.equal(requestsFor(others).length, others.length);
+  const [original, ...extra] = requestsFor([owner]);
+  const steps = extra.filter((c) => c.name.includes('/txn01-'));
+  assert.deepEqual(original.save, { tx: '/id' });
+  assert.equal(steps.length, 15);
+  for (const step of steps) {
+    assert.ok(step.name.includes('/txn01-'));
+    assert.deepEqual(step.headers, owner.headers);
+  }
+  const [post, main, fee, edit, edited, changed, clear, bare, gone, restore, linked, replacement, remove, a, b] = steps;
+  assert.deepEqual(post.save, { fxMain: '/id', fxFee: '/feeId' });
+  assert.equal(post.body.fxFee, undefined);
+  assert.equal(main.expect['/linkedId'], '{{fxFee}}');
+  assert.equal(fee.expect['/linkedId'], '{{fxMain}}');
+  assert.deepEqual([main.expect['/twdAmount'], fee.expect['/amount']], [396, 6]);
+  assert.equal(edit.body.fxFee, 3);
+  assert.equal(changed.path, fee.path);
+  assert.deepEqual([edited.expect['/twdAmount'], changed.expect['/amount']], [15, 3]);
+  assert.equal(clear.body.fxFee, 0);
+  assert.equal(bare.expect['/linkedId'], '');
+  assert.equal(gone.path, fee.path);
+  assert.equal(restore.body.fxFee, undefined);
+  assert.deepEqual(linked.save, { fxNewFee: '/linkedId' });
+  assert.equal(replacement.expect['/linkedId'], '{{fxMain}}');
+  assert.equal(replacement.expect['/amount'], 1);
+  assert.equal(remove.method, 'DELETE');
+  assert.equal(remove.path, main.path);
+  assert.deepEqual([a.path, b.path], [main.path, '/api/transactions/{{fxNewFee}}']);
+  for (const missing of [gone, a, b]) {
+    assert.equal(missing.method, 'GET');
+    assert.equal(missing.expectStatus, 404);
+    assert.equal(missing.expect['/error'], 'NotFound');
+  }
+});
+
+test('TXN-03 rejects invalid amounts and reads back the coerced amount and rounded TWD value', () => {
+  const steps = requestsFor(suites.get('core')).filter((c) => c.name.includes('/txn03-'));
+  assert.deepEqual(steps.map((c) => c.expectStatus), [400, 400, 400, 201, 200, 200, 200, 200, 404]);
+  assert.deepEqual(steps.slice(0, 4).map((c) => c.body.amount), [0, -1, '文字', '100']);
+  for (const bad of steps.slice(0, 3)) {
+    assert.equal(bad.method, 'POST');
+    assert.equal(bad.save, undefined);
+    assert.equal(bad.timestamps, undefined);
+    assert.deepEqual(bad.expect, { '/error': '金額必須大於 0', '/code': 'ValidationError', '/field': 'amount' });
+  }
+  const [post, first, put, second, del, gone] = steps.slice(3);
+  assert.deepEqual(post.save, { amountTx: '/id' });
+  assert.equal(first.expect['/originalAmount'], 100);
+  assert.equal(first.expect['/twdAmount'], 100);
+  assert.equal(put.method, 'PUT');
+  assert.match(put.body.amount, /^12\.49{61}$/);
+  assert.equal(second.expect['/originalAmount'], 12.5);
+  assert.equal(second.expect['/twdAmount'], 13);
+  assert.equal(del.method, 'DELETE');
+  for (const c of [first, put, second, del, gone]) assert.equal(c.path, '/api/transactions/{{amountTx}}');
+  assert.equal(gone.expect['/error'], 'NotFound');
+});
+
+test('TXN-04 keeps the complete emoji note on both sides of the 200 UTF-16 unit boundary', () => {
+  const steps = requestsFor(suites.get('core')).filter((c) => c.name.includes('/txn04-'));
+  assert.deepEqual(steps.map((c) => c.method), ['POST', 'GET', 'PATCH', 'GET', 'PUT', 'GET', 'DELETE', 'GET']);
+  assert.deepEqual(steps.map((c) => c.expectStatus), [201, 200, 200, 200, 200, 200, 200, 404]);
+  assert.deepEqual(steps[0].save, { noteLimitTx: '/id' });
+  const atLimit = steps[0].body.note;
+  assert.equal(atLimit.length, 200);
+  assert.equal([...atLimit].length, 199);
+  assert.ok(atLimit.endsWith('🌕'));
+  for (const [i, expected] of [[0, atLimit], [2, atLimit + '字'], [4, atLimit]]) {
+    assert.equal(steps[i].body.note, expected);
+    assert.equal(steps[i + 1].expect['/note'], expected);
+    assert.equal(steps[i + 1].expect['/id'], '{{noteLimitTx}}');
+  }
+  for (const c of steps.slice(1)) assert.equal(c.path, '/api/transactions/{{noteLimitTx}}');
+  assert.equal(steps.at(-1).expect['/error'], 'NotFound');
+});
+
+test('TXN-02 rejects mixed currencies, replays a pair and deletes it from either direction', () => {
+  const steps = requestsFor(suites.get('core')).filter((c) => c.name.includes('/txn02-'));
+  assert.equal(new Set(steps.map((c) => c.name)).size, 16);
+  for (const [operation, foreign, side] of [
+    ['createTransfer', '{{ledgerUsd}}', 'out'],
+    ['createTransfers', '{{personalUsd}}', 'in'],
+  ]) {
+    const cases = scenarios.filter((c) => c.operation === operation);
+    const owner = cases.find((c) => c.kind === 'success');
+    const [base, cross, post, retry, out, incoming, remove, goneOut, goneIn] = requestsFor([owner]);
+    assert.deepEqual(base.save, owner.save);
+    assert.equal(cross.body.toId, foreign);
+    assert.equal(cross.expectStatus, 422);
+    assert.equal(cross.expect['/error'], 'CrossCurrencyTransfer');
+    assert.deepEqual(retry.body, post.body);
+    assert.match(post.body.clientRef, /^[a-f0-9]{32}$/);
+    assert.equal(retry.save, undefined);
+    assert.equal(retry.expect['/transferOut/id'], incoming.expect['/linkedId']);
+    assert.equal(retry.expect['/transferIn/id'], out.expect['/linkedId']);
+    assert.equal(out.expect['/accountId'], owner.body.fromAccountId);
+    assert.equal(incoming.expect['/accountId'], owner.body.toAccountId);
+    assert.equal(remove.method, 'DELETE');
+    assert.equal(remove.path, side === 'out' ? out.path : incoming.path);
+    assert.deepEqual([goneOut.path, goneIn.path], [out.path, incoming.path]);
+    assert.deepEqual([goneOut.expectStatus, goneIn.expectStatus], [404, 404]);
+    for (const step of [cross, post, retry, out, incoming, remove, goneOut, goneIn]) {
+      assert.deepEqual(step.headers, owner.headers);
+    }
+  }
+});
+
 test('STK-04 checks a temporary short position and a valid whole-batch delete', () => {
   const requests = requestsFor(suites.get('investments'));
   const [buy, sell, single, batch, pair] = requests.filter((c) => c.name.includes('/stk04-'));
@@ -288,8 +415,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 64);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 88);
+  assert.equal(checked.length, 93);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 137);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 

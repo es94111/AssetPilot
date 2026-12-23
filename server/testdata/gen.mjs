@@ -1,5 +1,7 @@
 // 用現行 Node 程式產生標準答案。用法：node gen.mjs <AssetPilot 路徑> <輸出資料夾>
 import fs from 'node:fs';
+import { twdCases } from './check-twd.mjs';
+import { fifoInputs, fifoReference } from './check-fifo.mjs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -87,7 +89,7 @@ save(
       r = (rnd() * 40).toFixed(int(0, 8)),
       f = int(0, 500);
     return { a, r, f, out: computeTwdAmount(a, r, f) };
-  }),
+  }).concat(twdCases(computeTwdAmount)),
 );
 save(
   'fifo',
@@ -106,19 +108,8 @@ save(
         tax: sell ? int(0, 900) : 0,
       });
     }
-    const r = calcFifoLots(txs);
-    return {
-      txs,
-      totalShares: String(r.totalShares),
-      totalCost: String(r.totalCost),
-      realizedPL: String(r.realizedPL),
-      sells: r.sellEntries.map((e) => [
-        String(e.totalCost),
-        String(e.costPerShare),
-        String(e.returnRate),
-      ]),
-    };
-  }),
+    return fifoReference(calcFifoLots, txs);
+  }).concat(fifoInputs.map(({ scenario, txs }) => ({ scenario, ...fifoReference(calcFifoLots, txs) }))),
 );
 
 const { getNextRecurringDate } = await load('lib/recurringSchedule.ts');

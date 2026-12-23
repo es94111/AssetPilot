@@ -44,6 +44,10 @@ func Round2(x float64) float64 { return JSRound(float64(x*100)) / 100 }
 
 // ToTWD 對應 computeTwdAmount：原幣 × 匯率 ＋ 手續費，四捨五入到整數。
 func ToTWD(amount, rate, fee *apd.Decimal) (*apd.Decimal, error) {
+	// Node 在缺少匯率時使用 1，明確給定的 0 仍是 0。
+	if rate == nil {
+		rate = apd.New(1, 0)
+	}
 	var product, sum apd.Decimal
 	if _, err := Default.Mul(&product, amount, rate); err != nil {
 		return nil, err

@@ -2241,6 +2241,16 @@ components:
             properties:
               error: { type: string }
               error_description: { type: string }
+    CrossCurrencyTransfer:
+      description: 轉出與轉入帳戶的幣別不同，須分開記錄支出和收入
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, message]
+            properties:
+              error: { type: string, enum: [CrossCurrencyTransfer] }
+              message: { type: string }
     ValidationError:
       description: 請求參數驗證失敗
       content:
@@ -4542,6 +4552,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/CrossCurrencyTransfer'
 
   /api/transactions/suggestions:
     get:
@@ -12448,11 +12460,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          description: 內容無法處理
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: '#/components/responses/CrossCurrencyTransfer'
         '500':
           $ref: '#/components/responses/ServerError'
 

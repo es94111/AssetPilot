@@ -102,6 +102,13 @@ async function seed() {
       assert.ok(result.ok);
       inputs[key] = result.account.id;
     }
+    if (process.env.PARITY_SUITE === 'core') {
+      for (const [key, owner] of [['ledgerUsd', ledger.dataOwnerId], ['personalUsd', 'owner']]) {
+        const result = createAccount(owner, { name: key, category: 'bank', currency: 'USD', initialBalance: 0 });
+        assert.ok(result.ok);
+        inputs[key] = result.account.id;
+      }
+    }
     const { insertIncomeExpenseTransaction } = await import('../../../lib/transactionWriteCore.ts');
     for (const key of ['noteTx', 'aiTx', 'batchTx']) {
       const tx = insertIncomeExpenseTransaction({
@@ -115,6 +122,7 @@ async function seed() {
       [inputs.noteTx]);
     const card = createAccount(ledger.dataOwnerId, {
       linkedBankId: inputs.bank,
+      overseasFeeRate: process.env.PARITY_SUITE === 'core' ? 1.5 : null,
       name: '信用卡測試', category: 'credit_card', currency: 'TWD', statementClosingDay: 25, initialBalance: -500,
     });
     assert.ok(card.ok);
@@ -248,6 +256,21 @@ async function checkViewer(database, inputs) {
       console.log(database, 'INV-01/02 verified released invoice, deleted expense and retained income');
     }
     if (process.env.PARITY_SUITE === 'core') {
+      const leftover = await db.query(
+        "SELECT count(*)::int AS n FROM transactions WHERE account_id=$1 AND (is_fx_fee=1 OR note='TXN-01')",
+        [inputs.card]);
+      assert.equal(leftover.rows[0].n, 0, 'TXN-01 left a main or fee row on the test card');
+      console.log(database, 'TXN-01 verified no remaining main or fee rows');
+      const transfers = await db.query(
+        "SELECT count(*)::int AS n FROM transactions WHERE note='TXN-02' OR account_id IN ($1,$2)",
+        [inputs.ledgerUsd, inputs.personalUsd]);
+      assert.equal(transfers.rows[0].n, 0, 'TXN-02 left a rejected, duplicate or unpaired transfer');
+      console.log(database, 'TXN-02 verified no mixed-currency or leftover transfers');
+      const boundaries = await db.query(
+        "SELECT count(*)::int AS n FROM transactions WHERE account_id=$1 AND (note='TXN-03' OR note LIKE 'TXN-04%')",
+        [inputs.bank]);
+      assert.equal(boundaries.rows[0].n, 0, 'TXN-03/04 left an invalid amount or a note transaction');
+      console.log(database, 'TXN-03/04 verified no remaining boundary transactions');
       await verifyTransactionImports(db);
       console.log(database, 'IMP-02/03 verified disconnect, retry, duplicate rows and replay');
     }

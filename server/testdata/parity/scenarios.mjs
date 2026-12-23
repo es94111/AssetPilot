@@ -15,7 +15,7 @@ import { withCSVImports } from './csv-imports.mjs';
 import { ofxRequests } from './ofx-imports.mjs';
 import { investments, withStockDeletionChecks } from './investments.mjs';
 import { profile } from './profile.mjs';
-import { transactions } from './transactions.mjs';
+import { transactions, transactionBoundaries, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
@@ -91,7 +91,10 @@ group('createSystemUpdateApp', 'POST', '/api/system/update-app', {
   invalid: { body: { version: [] }, status: 501 },
 });
 
-// These routes were retired. Even formerly valid inputs must still return Gone.
+// Keep retired login and LINE checks with identity. They do not need the core
+// ledger fixtures. Both suites must stay below the per-IP request budget.
+const accounts = [];
+const authGroup = addGroup.bind(null, accounts);
 for (const [operation, method, path, body] of [
   ['createAccountLinkLine', 'POST', '/api/account/link-line', { code: 'fixture' }],
   ['deleteAccountSettingsLine', 'DELETE', '/api/account/settings/line'],
@@ -108,7 +111,7 @@ for (const [operation, method, path, body] of [
   ['createAdminLineExpenseRemindersIdRunNow', 'POST', '/api/admin/line-expense-reminders/fixture/run-now'],
 ]) {
   const malformed = method === 'GET' ? { path: path + '?state=%00' } : { body: ['invalid'] };
-  group(operation, method, path, { role: path.startsWith('/api/admin/') ? 'admin' : 'owner', body,
+  authGroup(operation, method, path, { role: path.startsWith('/api/admin/') ? 'admin' : 'owner', body,
     status: 410, anonymous: 410, viewer: 410, invalid: { ...malformed, status: 410 } });
 }
 
@@ -207,8 +210,7 @@ const management = [];
 admin(addGroup.bind(null, management));
 const grants = [];
 oauth(grants);
-const accounts = [];
-identity(accounts, addGroup.bind(null, accounts));
+identity(accounts, authGroup);
 const backups = [];
 storage(addGroup.bind(null, backups));
 const notices = [];
@@ -234,6 +236,12 @@ export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
+    if (operation === 'createTransaction' && kind === 'success') {
+      return [...withForeignExpense(request), ...transactionBoundaries(request)];
+    }
+    if (kind === 'success' && (operation === 'createTransfer' || operation === 'createTransfers')) {
+      return withTransferChecks(operation, request);
+    }
     if (operation === 'importTransactions' && kind === 'success') return withTransactionImports(request);
     if (operation === 'createReconciliationImport' && kind === 'success') {
       return [...withCSVImports(request), ...ofxRequests(request)];

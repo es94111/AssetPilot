@@ -44,7 +44,7 @@ test('多差一毫秒、順序不對或沒有分開都要留著，才會算成�
 test('匯入匯出的步驟接在股利之後，匯出只查自己的月份', () => {
   const requests = requestsFor(suites.get('investments'));
   const steps = requests.filter((c) => c.name.includes('/file-'));
-  assert.equal(steps.length, 10);
+  assert.equal(steps.length, 11);
   assert.deepEqual(requests.slice(-steps.length), steps);
   for (const c of steps.filter((c) => c.sheet)) assert.match(c.path, /&dateFrom=2025-03-01&dateTo=2025-03-31$/);
   assert.equal(new Set(steps.map((c) => c.headers['X-Ledger-Id'])).size, 1);

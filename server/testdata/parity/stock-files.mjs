@@ -52,11 +52,13 @@ export function stockFileSteps(request) {
   ];
   step('importStockDividends', 'untimed', 'POST', dividends + '/import', { rows: untimed }, done(3, 3, errors));
   step('importStockDividends', 'replay', 'POST', dividends + '/import', { rows: untimed }, done(0, 6, errors));
+  // 有排序時間的兩筆分開匯入，股利本身的建立時間才會和 Node 相同。
   const restored = [
     { ...given, 備註: '還原', '股票股利 FIFO 排序時間': at(5), '股票股利 FIFO 排序識別碼': id(5), '再投資 FIFO 排序時間': at(6), '再投資 FIFO 排序識別碼': id(6) },
     { ...given, 日期: '2025-03-06', 市場: 'US', 股票代號: 'TSLA', 股票名稱: '特斯拉', 現金股利: '100', 股票股利: '0', 再投資股數: '0.4', 再投資價格: '203', '再投資 FIFO 排序時間': '', '再投資 FIFO 排序識別碼': id(7) },
   ];
-  step('importStockDividends', 'timed', 'POST', dividends + '/import', { rows: restored }, done(2, 0));
+  step('importStockDividends', 'timed', 'POST', dividends + '/import', { rows: restored.slice(0, 1) }, done(1, 0));
+  step('importStockDividends', 'us', 'POST', dividends + '/import', { rows: restored.slice(1) }, done(1, 0));
 
   const month = '&dateFrom=2025-03-01&dateTo=2025-03-31';
   for (const sheet of ['csv', 'xlsx']) {

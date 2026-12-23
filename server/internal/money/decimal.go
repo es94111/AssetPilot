@@ -15,12 +15,18 @@ import (
 // ParseCurrency 對應 parseCurrencyCode：去除空白並轉大寫，不是三個英文字母時回傳空字串。
 // 不檢查幣別是否存在，要檢查時用 ValidCurrency。
 func ParseCurrency(code string) string {
+	// 資料庫裡的幣別幾乎都已經整理過，直接沿用。帳戶餘額會對每一筆交易呼叫一次，轉大寫每次都要配置記憶體。
+	if len(code) == 3 && isUpper(code[0]) && isUpper(code[1]) && isUpper(code[2]) {
+		return code
+	}
 	code = textx.Upper(textx.Trim(code))
 	if !currencyCode.MatchString(code) {
 		return ""
 	}
 	return code
 }
+
+func isUpper(c byte) bool { return 'A' <= c && c <= 'Z' }
 
 // NormalizeCurrency 對應 normalizeCurrency：看不懂的代碼一律當成 TWD。
 func NormalizeCurrency(code string) string { return cmp.Or(ParseCurrency(code), "TWD") }

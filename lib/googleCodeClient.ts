@@ -1,6 +1,8 @@
 // lib/googleCodeClient.ts — 開啟 Google 授權視窗，登入頁與帳號設定共用。先用 next/script 載入 GOOGLE_SCRIPT。
 export const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
 
+import { ReauthNeeded } from "@/lib/reauthClient";
+
 declare global {
   interface Window {
     google?: {
@@ -21,7 +23,10 @@ export interface GoogleCode {
   redirect_uri: string;
 }
 
-/** 使用者同意後回傳授權碼。link 為 true 時取得綁定用的 state，只有目前這次登入能用。 */
+/**
+ * 使用者同意後回傳授權碼。link 為 true 時取得綁定用的 state，只有目前這次登入能用；
+ * 要先驗證身分時丟出 ReauthNeeded，不會開啟視窗。
+ */
 export async function requestGoogleCode(
   clientId: string,
   t: (key: string) => string,
@@ -30,8 +35,9 @@ export async function requestGoogleCode(
   const oauth2 = window.google?.accounts?.oauth2;
   if (!oauth2?.initCodeClient) throw new Error(t("auth.errors.googleComponentNotLoaded"));
   const response = await fetch("/api/auth/google/state" + (link ? "?purpose=link" : ""), { cache: "no-store" });
-  const { state } = await response.json().catch(() => ({}));
+  const { state, reauth = "none" } = await response.json().catch(() => ({}));
   if (!state) throw new Error(t("auth.errors.googleStateFailed"));
+  if (link && reauth !== "none") throw new ReauthNeeded(reauth);
   const redirect_uri = window.location.origin;
   return new Promise((resolve, reject) => {
     oauth2

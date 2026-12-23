@@ -28,6 +28,7 @@ type challengeResponse struct {
 	Key       string         `json:"key"`
 	Challenge string         `json:"challenge"`
 	User      *challengeUser `json:"user,omitzero"`
+	Reauth    Reauth         `json:"reauth,omitzero"`
 }
 
 // challengeUser 是瀏覽器建立 Passkey 時顯示的帳號。

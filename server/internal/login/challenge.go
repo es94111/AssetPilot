@@ -25,7 +25,11 @@ const (
 	maxChallenges = 10_000 // 每種用途各自計算，大量索取登入挑戰碼不會擠掉其他用途
 )
 
-type challenge struct{ value, userID, binding string }
+type challenge struct {
+	value, userID, binding string
+	// fresh 表示發出時已經確認過是本人，用它登記 Passkey 不必再驗證，中途超過五分鐘也能完成。
+	fresh bool
+}
 
 type challenges [purposes]*httpapi.TTLMap[string, challenge]
 
@@ -38,10 +42,15 @@ func newChallenges(now func() time.Time) (c challenges) {
 
 // issue 對應 issuePasskeyChallenge。
 func (c *challenges) issue(p purpose, userID, binding string) (key, value string) {
+	return c.add(p, challenge{userID: userID, binding: binding})
+}
+
+func (c *challenges) add(p purpose, entry challenge) (key, value string) {
 	var b [18]byte
 	rand.Read(b[:])
 	key, value = ids.UUID(), base64.RawURLEncoding.EncodeToString(b[:])
-	c[p].Set(key, challenge{value, userID, binding})
+	entry.value = value
+	c[p].Set(key, entry)
 	return key, value
 }
 

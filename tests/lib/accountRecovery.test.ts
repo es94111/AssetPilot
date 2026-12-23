@@ -238,6 +238,40 @@ if (!process.env.DATABASE_URL) {
     }
   });
 
+  // 偷到舊登入的人若能直接新增 Passkey 或 Google，就能換掉復原碼、刪掉本人的 Passkey。
+  test('登入超過五分鐘時，新增登入方式前要重新驗證，沒有任何登入方式的人放行', async (t) => {
+    const { addMethodReauth } = await import('../../lib/reauth.ts');
+    const { GET } = await import('../../app/api/account/passkey/challenge/route.ts');
+    const { POST } = await import('../../app/api/account/passkey/register/route.ts');
+    const { POST: link } = await import('../../app/api/account/link-google/route.ts');
+    const db = getDB();
+    const user = newUser(t);
+    process.env.GOOGLE_CLIENT_ID = 'test-id';
+    process.env.GOOGLE_CLIENT_SECRET = 'test-secret';
+    const { token, sessionId } = createLoginSession(user, 0, {});
+    const auth = { actorUserId: user, sessionId };
+    const request = (body?: unknown) => new NextRequest(`${origin}/api/account`, {
+      method: body ? 'POST' : 'GET', headers: { origin, 'content-type': 'application/json', cookie: `authToken=${token}` }, body: body ? JSON.stringify(body) : undefined,
+    });
+    const register = async () => {
+      const { key, reauth } = await (await GET(request())).json();
+      const res = await POST(request({ challengeKey: key, registration: { id: 'x' } }));
+      return [reauth, res.status, (await res.json()).reauth];
+    };
+    assert.equal(addMethodReauth(auth), 'none');
+    db.run('UPDATE login_sessions SET login_at = login_at - 300001 WHERE id = ?', [sessionId]);
+    assert.deepEqual(await register(), ['none', 400, undefined]); // 放行之後才檢查登記內容
+    db.run("UPDATE users SET google_id = ? WHERE id = ?", [user, user]);
+    assert.deepEqual(await register(), ['login', 403, 'login']);
+    delete process.env.GOOGLE_CLIENT_SECRET;
+    assert.equal(addMethodReauth(auth), 'none');
+    process.env.GOOGLE_CLIENT_SECRET = 'test-secret';
+    db.run("INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES (?, ?, 'k', 'ES256', '2026-12-24')", [user, user]);
+    assert.deepEqual(await register(), ['passkey', 403, 'passkey']);
+    const res = await link(request({ credential: 'x' }));
+    assert.deepEqual([res.status, (await res.json()).reauth], [403, 'passkey']);
+  });
+
   test('發出 App 登入票券的登入被撤銷後，票券也失效', async (t) => {
     const user = newUser(t);
     const { POST } = await import('../../app/api/app/auth-ticket/exchange/route.ts');

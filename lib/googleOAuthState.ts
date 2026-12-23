@@ -12,7 +12,8 @@ type GoogleOAuthStateEntry = {
   bindingToken: string;
   // 有值時只能用來綁定，而且要由同一個人的同一次登入送出。綁定用的 state 若能互換，
   // 受害者會被誘導綁定攻擊者的 Google 帳號，攻擊者之後就能登入受害者的帳號。
-  link?: { userId: string; sessionId: string };
+  // fresh 表示發出時已經確認過是本人，在 Google 的視窗停留超過五分鐘也能完成綁定。
+  link?: { userId: string; sessionId: string; fresh: boolean };
 };
 
 const googleOAuthStates = new Map<string, GoogleOAuthStateEntry>();

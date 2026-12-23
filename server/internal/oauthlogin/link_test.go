@@ -70,6 +70,7 @@ func TestLinkGoogleByCode(t *testing.T) {
 		t.Errorf("過期的 state：得到 %d %s", w.Code, w.Body)
 	}
 
+	u1, u2 = f.session(t, "u1"), f.session(t, "u2") // 登入太久要重新驗證，見 TestReauthBeforeLinkingGoogle
 	// 信箱可以和帳號不同。用過的 state 不能再用。
 	body := f.linkBody(t, u1, "mine")
 	if w := f.do(t, "POST", linkPath, u1, body); w.Code != 200 || w.Body.String() != `{"success":true,"googleEmail":"other@example.test","avatarUrl":"https://img.example/p.png"}` {

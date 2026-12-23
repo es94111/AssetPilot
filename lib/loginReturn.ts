@@ -4,7 +4,7 @@ export function safeOAuthReturnTo(value: unknown): string {
     const parsed = new URL(value, 'https://assetpilot.invalid');
     if (
       parsed.origin !== 'https://assetpilot.invalid' ||
-      !['/oauth/authorize', '/settings/ledgers'].includes(parsed.pathname)
+      !['/oauth/authorize', '/settings/account', '/settings/ledgers'].includes(parsed.pathname)
     ) return '';
     return `${parsed.pathname}${parsed.search}`;
   } catch {

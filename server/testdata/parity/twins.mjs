@@ -70,6 +70,11 @@ async function seed() {
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
       inputs[role + 'Token'] = createLoginSession(role, 0, phone ? { 'x-assetpilot-device-id': device } : {}).token;
     }
+    if (process.env.PARITY_SUITE === 'passkeys') {
+      const stale = createLoginSession('owner', 0, {});
+      db.run('UPDATE login_sessions SET login_at = login_at - 600000 WHERE id = ?', [stale.sessionId]);
+      inputs.staleToken = stale.token;
+    }
     if (process.env.PARITY_SUITE === 'identity') {
       db.run(`INSERT INTO web_push_subscriptions (id,user_id,endpoint,p256dh,auth,user_agent,created_at,updated_at,last_success_at,failure_count,disabled_at)
               VALUES ('other-device','guest',?,'unused','unused','local',1,1,0,0,0)`, [otherEndpoint]);

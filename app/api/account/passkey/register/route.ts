@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { rejectRevokedLogin, requireAuth } from '../../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../../lib/db';
 import { consumePasskeyChallenge } from '@/lib/passkeyChallenge';
+import { rejectWithoutReauth } from '@/lib/reauth';
 import { INSERT_PASSKEY_SQL, PasskeyOriginUnavailableError, passkeyInsertParams, verifyPasskeyRegistration } from '@/lib/passkeyRegistration';
 
 export async function POST(request: Request) {
@@ -10,12 +11,20 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => ({}));
   const { registration, challengeKey, deviceName } = body;
+  // 只送 authentication 時是用既有的 Passkey 重新驗證身分，通過之後這次登入五分鐘內可以新增登入方式。
+  if (!registration && body.authentication) {
+    return (await rejectWithoutReauth(auth, body, request.headers)) ?? NextResponse.json({ success: true, reauthenticated: true });
+  }
   if (!registration || !challengeKey) return NextResponse.json({ error: '缺少註冊資料' }, { status: 400 });
 
   const entry = consumePasskeyChallenge(challengeKey);
   if (!entry) return NextResponse.json({ error: 'Challenge 已過期或無效，請重試' }, { status: 400 });
   if (entry.userId !== null && entry.userId !== auth.userId) {
     return NextResponse.json({ error: 'Challenge 不匹配' }, { status: 400 });
+  }
+  if (!entry.fresh) {
+    const denied = await rejectWithoutReauth(auth, {}, request.headers);
+    if (denied) return denied;
   }
 
   try {

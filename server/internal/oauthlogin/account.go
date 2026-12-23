@@ -64,9 +64,9 @@ func (s *Service) linkGoogle(r *http.Request, id auth.Identity) (*httpapi.Respon
 		err error
 	)
 	if byCredential {
-		p, err = s.credentialProfile(ctx, jsin.String(body["credential"]))
+		p, err = s.credentialProfile(r, body, id)
 	} else {
-		p, err = s.codeProfile(ctx, body, id)
+		p, err = s.codeProfile(r, body, id)
 	}
 	switch {
 	case errors.Is(err, errFetch) || errors.Is(err, errReply):
@@ -94,7 +94,7 @@ func (s *Service) linkGoogle(r *http.Request, id auth.Identity) (*httpapi.Respon
 }
 
 // codeProfile 用網頁授權視窗拿到的授權碼換取 Google 帳號資料。state 要由同一次登入為了綁定而取得。
-func (s *Service) codeProfile(ctx context.Context, body jsin.Body, id auth.Identity) (googleProfile, error) {
+func (s *Service) codeProfile(r *http.Request, body jsin.Body, id auth.Identity) (googleProfile, error) {
 	if s.d.Env.Get("GOOGLE_CLIENT_SECRET") == "" {
 		return googleProfile{}, httpapi.Reject(http.StatusBadRequest, "Google SSO 需設定 GOOGLE_CLIENT_SECRET")
 	}
@@ -102,10 +102,16 @@ func (s *Service) codeProfile(ctx context.Context, body jsin.Body, id auth.Ident
 	if !allowedRedirect(s.d.Env, redirect) {
 		return googleProfile{}, coded(http.StatusBadRequest, "invalid_redirect_uri", "這個網址不能用來綁定 Google，請聯絡管理員")
 	}
-	if entry, ok := s.google.take(body["state"]); !ok || !entry.linksFor(id) {
+	entry, ok := s.google.take(body["state"])
+	if !ok || !entry.linksFor(id) {
 		return googleProfile{}, coded(http.StatusBadRequest, "state_mismatch", "Google 授權已失效，請重新操作")
 	}
-	p, err := s.exchange(ctx, jsin.String(body["code"]), redirect)
+	if !entry.fresh {
+		if err := login.From(s.d).RequireReauth(r, id, body); err != nil {
+			return googleProfile{}, err
+		}
+	}
+	p, err := s.exchange(r.Context(), jsin.String(body["code"]), redirect)
 	// 網頁收到 401 會當成登入失效而離開頁面，這裡只是 Google 不接受授權碼。
 	if rejected, ok := errors.AsType[*httpapi.RejectError](err); ok && rejected.Response.Status == http.StatusUnauthorized {
 		rejected.Response.Status = http.StatusBadRequest
@@ -114,7 +120,11 @@ func (s *Service) codeProfile(ctx context.Context, body jsin.Body, id auth.Ident
 }
 
 // credentialProfile 查證 ID token。簽章由 Google 的 tokeninfo 檢查，不通過時回 400。
-func (s *Service) credentialProfile(ctx context.Context, credential string) (googleProfile, error) {
+func (s *Service) credentialProfile(r *http.Request, body jsin.Body, id auth.Identity) (googleProfile, error) {
+	if err := login.From(s.d).RequireReauth(r, id, body); err != nil {
+		return googleProfile{}, err
+	}
+	ctx, credential := r.Context(), jsin.String(body["credential"])
 	req, err := http.NewRequest(http.MethodGet, googleTokeninfoURL+"?id_token="+url.QueryEscape(credential), nil)
 	if err != nil {
 		return googleProfile{}, err

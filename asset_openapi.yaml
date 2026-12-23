@@ -2313,6 +2313,17 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ReauthRequired:
+      description: 登入太久，需要重新驗證身分
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+              reauthRequired: { type: boolean }
+              reauth: { type: string, enum: [passkey, login] }
     Forbidden:
       description: 權限不足、帳本唯讀或請求來源不被允許（CSRF）
       content:
@@ -2869,6 +2880,10 @@ paths:
                 properties:
                   state: { type: string }
                   bindingToken: { type: string }
+                  reauth:
+                    type: string
+                    enum: [none, passkey, login]
+                    description: 只有 purpose=link 時才有，意思和 getPasskeyRegisterChallenge 相同
         "401":
           $ref: '#/components/responses/Unauthorized'
           description: purpose=link 但沒有登入
@@ -3101,7 +3116,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
-          description: Google 信箱還沒有驗證
+          description: Google 信箱還沒有驗證，或登入太久需要重新驗證身分（reauthRequired 為 true，reauth 是驗證方式）
         "409":
           $ref: '#/components/responses/Conflict'
           description: 已綁定另一個 Google 帳號，要先解除（code 為 google_already_linked）
@@ -3163,10 +3178,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [key, challenge]
+                required: [key, challenge, reauth]
                 properties:
                   key: { type: string }
                   challenge: { type: string }
+                  reauth:
+                    type: string
+                    enum: [none, passkey, login]
+                    description: 新增登入方式前要怎麼驗證身分。none 不必；passkey 用既有的 Passkey（見 registerPasskey 的 authentication）；login 要重新登入
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -3208,11 +3227,17 @@ paths:
           application/json:
             schema:
               type: object
-              required: [registration, challengeKey]
+              required: [challengeKey]
+              description: |
+                送 registration 新增一把 Passkey。只送 authentication 時是用既有的 Passkey 重新驗證身分，
+                通過之後同一次登入五分鐘內可以新增登入方式。
               properties:
                 registration:
                   type: object
                   description: WebAuthn registration response
+                authentication:
+                  type: object
+                  description: WebAuthn authentication response
                 challengeKey:
                   type: string
                 deviceName:
@@ -3224,15 +3249,18 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [success, id]
+                required: [success]
                 properties:
                   success: { type: boolean }
-                  id: { type: string }
+                  id: { type: string, description: 新的 Passkey，只驗證身分時沒有 }
+                  reauthenticated: { type: boolean, description: 只驗證身分時是 true }
         "400":
           $ref: '#/components/responses/ValidationError'
           description: Challenge 過期或驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/ReauthRequired'
 
   /api/account/recovery-codes:
     get:
@@ -3285,7 +3313,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [error, reauthRequired]
+                required: [error]
                 properties:
                   error: { type: string }
                   reauthRequired: { type: boolean, const: true }

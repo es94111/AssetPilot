@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
 import { apiDelete, apiGet, apiPost } from "@/lib/clientApi";
 import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
+import { ReauthNeeded } from "@/lib/reauthClient";
 import type { WebLoginConfig } from "@/lib/webLoginConfig";
+import { ReauthGate, useReauth } from "./Reauth";
 
 const loadConfig = (): Promise<WebLoginConfig> => apiGet("/api/config");
 
@@ -16,6 +18,7 @@ export default function GoogleLinkSettings({ linked, onChange }: { linked: boole
   const { t } = useT();
   const ta = (key: string) => t(`settings.account.${key}`);
   const [busy, setBusy] = useState(false);
+  const reauth = useReauth();
   const [message, setMessage] = useState({ text: "", error: false });
   const { data: config, error: configError } = useApiData(loadConfig);
   const clientId = config?.googleCodeFlow ? config.googleClientId : null;
@@ -26,8 +29,10 @@ export default function GoogleLinkSettings({ linked, onChange }: { linked: boole
     try {
       await action();
       setMessage({ text: ta(done), error: false });
+      reauth.start("none");
       onChange(!linked);
     } catch (error) {
+      if (error instanceof ReauthNeeded) return reauth.start(error.kind);
       setMessage({ text: (error instanceof Error && error.message) || ta(failed), error: true });
     } finally {
       setBusy(false);
@@ -67,9 +72,11 @@ export default function GoogleLinkSettings({ linked, onChange }: { linked: boole
           </Button>
         </>
       ) : clientId ? (
-        <Button onClick={() => link(clientId)} disabled={busy}>
-          {ta("linkGoogle")}
-        </Button>
+        <ReauthGate reauth={reauth}>
+          <Button onClick={() => link(clientId)} disabled={busy}>
+            {ta("linkGoogle")}
+          </Button>
+        </ReauthGate>
       ) : (
         Boolean(config || configError) && (
           <p className="text-sm text-slate-500">

@@ -3,6 +3,7 @@ import { rejectRevokedLogin, requireAuth, type ApiAuthResult } from '../../../..
 import { getDB, queryOne, saveDB } from '../../../../lib/db';
 import { GOOGLE_EMAIL_UNVERIFIED, exchangeGoogleCode, isAllowedGoogleRedirectUri } from '../../../../lib/googleOAuth';
 import { consumeGoogleOAuthStateEntry } from '../../../../lib/googleOAuthState';
+import { rejectWithoutReauth } from '../../../../lib/reauth';
 
 type Body = { credential?: unknown; code?: unknown; state?: unknown; redirect_uri?: unknown };
 type Account = { googleId: string; email?: string; picture: string; emailVerified: boolean };
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   if (!process.env.GOOGLE_CLIENT_ID) return reject(400, 'Google SSO 未設定');
 
   try {
-    const account = body.credential ? await fromCredential(String(body.credential)) : await fromCode(body, auth);
+    const account = body.credential ? await fromCredential(body, auth, request.headers) : await fromCode(body, auth, request.headers);
     if (account instanceof NextResponse) return account;
     if (!account.emailVerified) return reject(403, GOOGLE_EMAIL_UNVERIFIED);
 
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   }
 }
 
-async function fromCode(body: Body, auth: ApiAuthResult): Promise<Account | NextResponse> {
+async function fromCode(body: Body, auth: ApiAuthResult, headers: Headers): Promise<Account | NextResponse> {
   if (!process.env.GOOGLE_CLIENT_SECRET) return reject(400, 'Google SSO 需設定 GOOGLE_CLIENT_SECRET');
   const redirectUri = String(body.redirect_uri || '').trim();
   if (!isAllowedGoogleRedirectUri(redirectUri)) {
@@ -52,13 +53,19 @@ async function fromCode(body: Body, auth: ApiAuthResult): Promise<Account | Next
   if (!link || link.userId !== auth.actorUserId || link.sessionId !== auth.sessionId) {
     return reject(400, 'Google 授權已失效，請重新操作', 'state_mismatch');
   }
+  if (!link.fresh) {
+    const denied = await rejectWithoutReauth(auth, body, headers);
+    if (denied) return denied;
+  }
   const result = await exchangeGoogleCode(String(body.code), redirectUri);
   // 網頁收到 401 會當成登入失效而離開頁面，這裡只是 Google 不接受授權碼。
   return 'profile' in result ? result.profile : reject(400, result.error);
 }
 
-async function fromCredential(credential: string): Promise<Account | NextResponse> {
-  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+async function fromCredential(body: Body, auth: ApiAuthResult, headers: Headers): Promise<Account | NextResponse> {
+  const denied = await rejectWithoutReauth(auth, body, headers);
+  if (denied) return denied;
+  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(String(body.credential))}`);
   if (!response.ok) return reject(401, 'Google 憑證驗證失敗');
   const payload = await response.json();
   if (payload.aud !== process.env.GOOGLE_CLIENT_ID) return reject(401, 'Google 憑證 audience 不符');

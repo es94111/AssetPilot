@@ -54,15 +54,20 @@ func (s *Service) RemoveAccountLoginMethod(ctx context.Context, userID string, m
 	return result, nil
 }
 
+func linked(v *string) bool { return v != nil && *v != "" }
+
+// googleUsable 表示這個人能用 Google 登入。已綁定但伺服器沒有啟用時不能算數，否則使用者會登入不了。
+func (s *Service) googleUsable(user dbq.User) bool {
+	return linked(user.GoogleID) && s.d.Env.Get("GOOGLE_CLIENT_ID") != "" && s.d.Env.Get("GOOGLE_CLIENT_SECRET") != ""
+}
+
 func (s *Service) removeLocked(ctx context.Context, q *dbq.Queries, user dbq.User, m Method) (Removal, error) {
 	remaining, err := q.LoginCountPasskeys(ctx, user.ID)
 	if err != nil {
 		return Missing, err
 	}
-	linked := func(v *string) bool { return v != nil && *v != "" }
 	google := linked(user.GoogleID)
-	// 已綁定但伺服器沒有啟用的登入方式不能算數，否則使用者會登入不了。
-	if google && m != Google && s.d.Env.Get("GOOGLE_CLIENT_ID") != "" && s.d.Env.Get("GOOGLE_CLIENT_SECRET") != "" {
+	if m != Google && s.googleUsable(user) {
 		remaining++
 	}
 

@@ -10,13 +10,15 @@ export interface PasskeyChallengeEntry {
   purpose?: string;
   /** 綁定的外部 id（例如復原工作階段 id） */
   bindingId?: string;
+  /** 發出時已經確認過是本人，用它登記 Passkey 不必再驗證，中途超過五分鐘也能完成。 */
+  fresh?: boolean;
 }
 
 export const passkeyChallenge = new Map<string, PasskeyChallengeEntry>();
 
 export function issuePasskeyChallenge(
   userId?: string | null,
-  options: { purpose?: string; bindingId?: string } = {},
+  options: { purpose?: string; bindingId?: string; fresh?: boolean } = {},
 ): { key: string; challenge: string } {
   const challenge = webauthnServer.randomChallenge();
   const key = crypto.randomUUID();
@@ -26,6 +28,7 @@ export function issuePasskeyChallenge(
     expiresAt: Date.now() + 5 * 60 * 1000,
     ...(options.purpose ? { purpose: options.purpose } : {}),
     ...(options.bindingId ? { bindingId: options.bindingId } : {}),
+    ...(options.fresh ? { fresh: true } : {}),
   });
   for (const [k, v] of passkeyChallenge) {
     if (v.expiresAt < Date.now()) passkeyChallenge.delete(k);

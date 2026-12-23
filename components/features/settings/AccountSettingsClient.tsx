@@ -4,12 +4,12 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, LogOut, Smartphone, User } from "lucide-react";
 import GoogleLinkSettings from "./GoogleLinkSettings";
+import PasskeySettings from "./PasskeySettings";
 import Disclosure from "@/components/ui/Disclosure";
 import {
   KawaiiCoinBadge,
   KawaiiExportTrayIcon,
   KawaiiInfoBoardIcon,
-  KawaiiLockHeartIcon,
   KawaiiMoonCloudIcon,
   KawaiiSettingsFlowerIcon,
   KawaiiShieldCheckIcon,
@@ -53,10 +53,6 @@ export default function AccountSettingsClient() {
   const [currencySaving, setCurrencySaving] = useState(false);
   const [currencyMsg, setCurrencyMsg] = useState("");
 
-  // Passkeys
-  const [passkeys, setPasskeys] = useState<any[]>([]);
-  const [pkLoading, setPkLoading] = useState(false);
-  const [pkError, setPkError] = useState("");
   const [rcStatus, setRcStatus] = useState<{
     generated: boolean;
     remaining: number;
@@ -116,15 +112,6 @@ export default function AccountSettingsClient() {
     setSmartAssistSaving(false);
   }
 
-  const loadPasskeys = useCallback(async () => {
-    setPkLoading(true);
-    try {
-      const res = await apiGet("/api/account/passkeys");
-      setPasskeys(res.passkeys || []);
-    } catch (_) {}
-    setPkLoading(false);
-  }, []);
-
   const loadLoginAudit = useCallback(async () => {
     setAuditLoading(true);
     try {
@@ -145,11 +132,10 @@ export default function AccountSettingsClient() {
 
   useEffect(() => {
     load();
-    loadPasskeys();
     loadSessions();
     loadLoginAudit();
     loadSmartAssist();
-  }, [load, loadPasskeys, loadSessions, loadLoginAudit, loadSmartAssist]);
+  }, [load, loadSessions, loadLoginAudit, loadSmartAssist]);
 
   async function handleDisplayName(e: React.FormEvent) {
     e.preventDefault();
@@ -178,16 +164,6 @@ export default function AccountSettingsClient() {
       await apiPut("/api/account/theme", { themeMode: mode });
     } catch (_) {}
     setThemeSaving(false);
-  }
-
-  async function handleDeletePasskey(credId: string) {
-    if (!confirm(ta("messages.deletePasskeyConfirm"))) return;
-    try {
-      await apiDelete(`/api/account/passkey/${encodeURIComponent(credId)}`);
-      await loadPasskeys();
-    } catch (e: any) {
-      alert(e.message);
-    }
   }
 
   async function handleDefaultCurrency(e: React.FormEvent) {
@@ -305,51 +281,6 @@ export default function AccountSettingsClient() {
     }
   }
 
-  async function handleRegisterPasskey() {
-    setPkError("");
-    if (!webauthnClient.isAvailable()) {
-      setPkError(ta("messages.passkeyUnsupported"));
-      return;
-    }
-    try {
-      const { key, challenge } = (await apiGet(
-        "/api/account/passkey/challenge",
-      )) as { key: string; challenge: string };
-      const deviceName =
-        navigator.userAgent.includes("iPhone") ||
-        navigator.userAgent.includes("iPad")
-          ? "iPhone/iPad"
-          : navigator.userAgent.includes("Android")
-            ? ta("messages.androidDevice")
-            : ta("messages.computerDevice");
-
-      const registration = await webauthnClient.register({
-        challenge,
-        user: {
-          id: profile?.id || key,
-          name: profile?.email || "user",
-          displayName:
-            profile?.displayName ||
-            profile?.display_name ||
-            profile?.email ||
-            "user",
-        },
-        userVerification: "required",
-        discoverable: "preferred",
-        timeout: 60000,
-      });
-
-      await apiPost("/api/account/passkey/register", {
-        registration,
-        deviceName,
-        challengeKey: key,
-      });
-      await loadPasskeys();
-    } catch (e: any) {
-      setPkError(e.message || ta("messages.passkeyRegisterFailed"));
-    }
-  }
-
   function openDeleteModal() {
     setDeleteMsg("");
     setDeleteConfirmEmail("");
@@ -426,6 +357,8 @@ export default function AccountSettingsClient() {
   if (loading)
     return <PageSkeleton />;
   if (loadError) return <LoadErrorState error={loadError} onRetry={load} />;
+  // 為了重新驗證身分而登入之後，直接展開剛才的區塊。
+  const openSecurity = new URLSearchParams(window.location.search).get("open") === "security";
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -551,43 +484,9 @@ export default function AccountSettingsClient() {
         </div>
       </Disclosure>
 
-      <Disclosure name="account-settings" title={t('ux.security')}>
+      <Disclosure name="account-settings" title={t('ux.security')} open={openSecurity}>
         <div className="divide-y divide-[var(--border)]">
-      {/* Passkeys */}
-      <div className="py-4">
-        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
-          <KawaiiLockHeartIcon size={18} aria-hidden="true" />
-          {ta("passkeyTitle")}
-        </h3>
-        {pkError && <div className="text-red-500 text-sm mb-4">{pkError}</div>}
-        {pkLoading && <p className="text-slate-500">{t("common.loading")}</p>}
-        {!pkLoading && passkeys.length === 0 && (
-          <p className="text-[var(--text-secondary)] text-sm">{ta("noPasskeys")}</p>
-        )}
-        <div className="space-y-2">
-          {passkeys.map((pk: any) => (
-            <div
-              key={pk.id}
-              className="flex items-center justify-between p-3 border border-[var(--border)] bg-[var(--surface)] rounded-xl"
-            >
-              <span className="font-medium text-sm">
-                {pk.deviceName || "Passkey"}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => handleDeletePasskey(pk.credId || pk.id)}
-                className="text-red-500 hover:text-red-700"
-              >
-                ✕
-              </Button>
-            </div>
-          ))}
-        </div>
-        <Button className="mt-4" onClick={handleRegisterPasskey}>
-          {ta("addPasskey")}
-        </Button>
-      </div>
+      <PasskeySettings profile={profile} />
 
       {/* Recovery codes */}
       <div className="py-4">

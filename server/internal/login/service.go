@@ -4,6 +4,7 @@
 //
 //	login.From(d).RemoveAccountLoginMethod(ctx, userID, login.Google) // 解除綁定，至少留一種登入方式
 //	login.From(d).VerifyStepUpReauth(r, id, body)                     // 敏感操作前重新驗證身分
+//	login.From(d).RequireReauth(r, id, body)                          // 新增登入方式前重新驗證身分
 //	login.From(d).EnsureSetupBootstrapToken(ctx)                      // 啟動時建立首次設定憑證
 package login
 
@@ -26,6 +27,7 @@ type Service struct {
 	d          *core.Deps
 	turnstile  *httpapi.Turnstile
 	challenges challenges
+	verified   *httpapi.TTLMap[string, struct{}] // 為了新增登入方式，剛用 Passkey 重新驗證過的登入
 	recovery   recoveryLimits
 	setup      setupLimits
 }
@@ -36,6 +38,7 @@ func From(d *core.Deps) *Service { return core.Shared(d, newService) }
 func newService(d *core.Deps) *Service {
 	return &Service{
 		d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), challenges: newChallenges(d.Now),
+		verified: httpapi.NewTTLMap[string, struct{}](reauthWindow, maxChallenges, d.Now),
 		recovery: newRecoveryLimits(), setup: newSetupLimits(),
 	}
 }

@@ -6,8 +6,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/login"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -79,5 +82,79 @@ func TestUnverifiedEmailRevealsNothing(t *testing.T) {
 	known, unknown := f.googleSignIn(t, "known"), f.googleSignIn(t, "unknown")
 	if known.Code != unknown.Code || known.Body.String() != unknown.Body.String() {
 		t.Errorf("有註冊 %d %s\n沒註冊 %d %s", known.Code, known.Body, unknown.Code, unknown.Body)
+	}
+}
+
+// 偷到舊的登入時，不能先綁定自己的 Google，再用它重新登入來通過「重新驗證身分」。
+// Passkey 的情況見 login 套件的 TestStolenSessionCannotReplaceRecoveryCodes。
+func TestStolenSessionCannotUseOwnGoogle(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	f.d.Audit = audit.New(audit.Options{Store: f.db, Env: f.d.Env, Now: f.d.Now, Log: f.d.Log})
+	login.RegisterAccount(f.http.(*httpapi.Router), f.d)
+	testdb.User(t, f.db, "u1")
+	testdb.Exec(t, f.db, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES ('p', 'u1', 'k', 'ES256', '2026-12-24')")
+	stolen := f.session(t, "u1")
+	f.now.Add((6 * time.Minute).Milliseconds())
+	const codes = "/api/account/recovery-codes"
+	if w := f.do(t, "POST", codes, stolen, nil); w.Code != 403 {
+		t.Fatalf("前提不成立：%d %s", w.Code, w.Body)
+	}
+	f.provider.profiles["evil"] = person("g-evil", "evil@example.test", true)
+	linked := f.do(t, "POST", linkPath, stolen, f.linkBody(t, stolen, "evil"))
+	if want := `{"error":"需要重新驗證身分","reauthRequired":true,"reauth":"passkey"}`; linked.Code != 403 || linked.Body.String() != want {
+		t.Errorf("綁定得到 %d %s", linked.Code, linked.Body)
+	}
+	f.provider.tokens["evil"] = fields{"aud": "google-client", "sub": "g-evil", "email_verified": "true"}
+	if w := f.do(t, "POST", linkPath, stolen, fields{"credential": "evil"}); w.Code != 403 {
+		t.Errorf("App 的寫法得到 %d %s", w.Code, w.Body)
+	}
+	signed := f.googleSignIn(t, "evil")
+	fresh := ""
+	for _, c := range signed.Result().Cookies() {
+		if c.Name == "authToken" {
+			fresh = "authToken=" + c.Value
+		}
+	}
+	w := f.do(t, "POST", codes, fresh, nil)
+	t.Logf("綁定 %d，登入 %d，更換復原碼 %d", linked.Code, signed.Code, w.Code)
+	if n := count(t, f.db, "account_recovery_codes WHERE user_id = 'u1'"); n != 0 {
+		t.Errorf("攻擊者用自己的 Google 換掉了復原碼（%d 組）", n)
+	}
+}
+
+// 綁定 Google 前要不要重新驗證。取得 state 時已經確認過的，在 Google 視窗停留超過五分鐘也能完成。
+func TestReauthBeforeLinkingGoogle(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "u1")
+	cookie := f.session(t, "u1")
+	f.provider.profiles["mine"] = person("g1", "u1@example.test", true)
+	state := func(want string) fields {
+		t.Helper()
+		out := decode(t, f.do(t, "GET", "/api/auth/google/state?purpose=link", cookie, nil))
+		if out["reauth"] != want {
+			t.Errorf("reauth 是 %v，應為 %s", out["reauth"], want)
+		}
+		return fields{"code": "mine", "redirect_uri": callback, "state": out["state"]}
+	}
+	link := func(name string, body fields, want int) {
+		t.Helper()
+		if w := f.do(t, "POST", linkPath, cookie, body); w.Code != want {
+			t.Errorf("%s：得到 %d %s", name, w.Code, w.Body)
+		}
+	}
+	confirmed := state("none")
+	f.now.Add((9 * time.Minute).Milliseconds())
+	testdb.Exec(t, f.db, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES ('p', 'u1', 'k', 'ES256', '2026-12-24')")
+	link("登入太久", state("passkey"), 403)
+	link("取得 state 時已經確認過", confirmed, 200)
+
+	// 完全沒有有效的登入方式時直接放行，否則他沒有辦法重新驗證。
+	testdb.Exec(t, f.db, "UPDATE users SET google_id = ''")
+	testdb.Exec(t, f.db, "DELETE FROM passkey_credentials")
+	link("沒有登入方式", state("none"), 200)
+	if out := decode(t, f.do(t, "GET", "/api/auth/google/state", "", nil)); len(out) != 2 {
+		t.Errorf("登入用的 state 不需要 reauth：%v", out)
 	}
 }

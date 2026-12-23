@@ -101,6 +101,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
   if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
+  if (suite === 'passkeys') known.add('staleToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx', 'invoiceOther']) known.add(name);
   // Check the actual wire order, including requests generated from a base case.
   // Values captured in one database run are unavailable in the next.
@@ -248,7 +249,9 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(mcp.length, 81);
   const mismatch = expanded.filter((c) => /\/(mismatch|login-state|already-linked)$/.test(c.name));
   assert.equal(mismatch.length, 3);
-  const extras = [mismatch, books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp, files];
+  const stale = expanded.filter((c) => c.name.includes('/stale-'));
+  assert.equal(stale.length, 4);
+  const extras = [stale, mismatch, books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp, files];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);

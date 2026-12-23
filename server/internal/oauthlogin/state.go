@@ -11,6 +11,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/login"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
@@ -27,7 +28,12 @@ const (
 //
 // userID 不是空白時只能用來綁定，而且要由同一個人的同一次登入送出。綁定用的 state 若能互換，
 // 受害者會被誘導綁定攻擊者的 Google 帳號，攻擊者之後就能登入受害者的帳號。
-type state struct{ binding, userID, sessionID string }
+//
+// fresh 表示發出時已經確認過是本人，在 Google 的視窗停留超過五分鐘也能完成綁定。
+type state struct {
+	binding, userID, sessionID string
+	fresh                      bool
+}
 
 type states struct {
 	m *httpapi.TTLMap[string, state]
@@ -38,11 +44,10 @@ func newStates(now func() time.Time) *states {
 }
 
 // issue 對應 issueGoogleOAuthState，發出登入用的 state。
-func (s *states) issue() (key string, entry state) { return s.issueLink("", "") }
+func (s *states) issue() (key string, entry state) { return s.add(state{}) }
 
-// issueLink 發出綁定用的 state。
-func (s *states) issueLink(userID, sessionID string) (key string, entry state) {
-	key, entry = base64.RawURLEncoding.EncodeToString(random()), state{hex.EncodeToString(random()), userID, sessionID}
+func (s *states) add(entry state) (key string, added state) {
+	key, entry.binding = base64.RawURLEncoding.EncodeToString(random()), hex.EncodeToString(random())
 	s.m.Set(key, entry)
 	return key, entry
 }
@@ -72,23 +77,28 @@ func random() []byte {
 	return b
 }
 
-// googleState 發出登入用的 state，加上 ?purpose=link 時發出綁定用的，要先登入。
+// googleState 發出登入用的 state，加上 ?purpose=link 時發出綁定用的，要先登入，並回答要不要重新驗證身分。
 //
 // 同時用 Cookie 和 JSON 送出 binding。App 的連線和系統瀏覽器不共用 Cookie，只能從 JSON 讀。
 func (s *Service) googleState(r *http.Request) (*httpapi.Response, error) {
-	var userID, sessionID string
+	var link state
+	var need login.Reauth
 	if r.URL.Query().Get("purpose") == "link" {
 		id, err := s.d.Auth.Authenticate(r)
 		if err != nil {
 			return nil, err
 		}
-		userID, sessionID = id.ActorID, id.SessionID
+		if need, err = login.From(s.d).AddMethodReauth(r.Context(), id); err != nil {
+			return nil, err
+		}
+		link = state{userID: id.ActorID, sessionID: id.SessionID, fresh: need == login.ReauthNone}
 	}
-	key, entry := s.google.issueLink(userID, sessionID)
+	key, entry := s.google.add(link)
 	resp, err := httpapi.JSON(http.StatusOK, struct {
-		State        string `json:"state"`
-		BindingToken string `json:"bindingToken"`
-	}{key, entry.binding})
+		State        string       `json:"state"`
+		BindingToken string       `json:"bindingToken"`
+		Reauth       login.Reauth `json:"reauth,omitzero"`
+	}{key, entry.binding, need})
 	if err != nil {
 		return nil, err
 	}

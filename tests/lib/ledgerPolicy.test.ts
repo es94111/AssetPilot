@@ -60,6 +60,7 @@ test("bookkeeping and investment APIs use the selected ledger context", () => {
 
 test('invitation login redirects and file links retain ledger context without allowing external redirects', () => {
   assert.equal(safeOAuthReturnTo('/settings/ledgers?invite=abc'), '/settings/ledgers?invite=abc');
+  assert.equal(safeOAuthReturnTo('/settings/account?open=security'), '/settings/account?open=security');
   assert.equal(safeOAuthReturnTo('//evil.test/settings/ledgers'), '');
   assert.equal(safeOAuthReturnTo('https://evil.test/settings/ledgers'), '');
   assert.equal(safeOAuthReturnTo('/settings/ledgers/extra'), '');

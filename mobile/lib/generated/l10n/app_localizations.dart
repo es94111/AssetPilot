@@ -1253,6 +1253,48 @@ abstract class AppLocalizations {
   /// **'+ 新增 Passkey'**
   String get settingsAccountAddPasskey;
 
+  /// Web path: settings.account.reauth.passkeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。'**
+  String get settingsAccountReauthPasskeyHint;
+
+  /// Web path: settings.account.reauth.confirm
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Passkey 確認'**
+  String get settingsAccountReauthConfirm;
+
+  /// Web path: settings.account.reauth.confirmed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已確認是你本人，請在五分鐘內按下面的按鈕繼續。'**
+  String get settingsAccountReauthConfirmed;
+
+  /// Web path: settings.account.reauth.createPasskey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立新的 Passkey'**
+  String get settingsAccountReauthCreatePasskey;
+
+  /// Web path: settings.account.reauth.loginHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。'**
+  String get settingsAccountReauthLoginHint;
+
+  /// Web path: settings.account.reauth.relogin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新登入'**
+  String get settingsAccountReauthRelogin;
+
+  /// Web path: settings.account.reauth.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有完成確認，請再試一次，或改用重新登入。'**
+  String get settingsAccountReauthFailed;
+
   /// Web path: settings.account.googleTitle
   ///
   /// In zh_Hant_TW, this message translates to:

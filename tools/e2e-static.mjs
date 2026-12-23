@@ -87,7 +87,8 @@ function containers(image, env) {
       '--env', 'POSTGRES_DB=assetpilot_e2e', '--env', 'POSTGRES_USER=assetpilot', '--env', 'POSTGRES_PASSWORD=assetpilot', POSTGRES);
     docker('run', '--detach', '--name', app, '--network', id, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
       '--volume', '/tmp', '--volume', '/app/data', '--volume', '/app/uploads', '--env', 'DATABASE_URL=postgres://assetpilot:assetpilot@postgres:5432/assetpilot_e2e',
-      '--env', `JWT_SECRET=${env.JWT_SECRET}`, '--env', `API_TOKEN_ENCRYPTION_KEY=${env.API_TOKEN_ENCRYPTION_KEY}`, image);
+      '--env', `JWT_SECRET=${env.JWT_SECRET}`, '--env', `API_TOKEN_ENCRYPTION_KEY=${env.API_TOKEN_ENCRYPTION_KEY}`,
+      '--env', `ALLOWED_ORIGINS=${env.ALLOWED_ORIGINS}`, image);
     return { pg: address(db), web: address(app), logs: () => docker('logs', app), stop };
   } catch (error) {
     stop();
@@ -117,7 +118,10 @@ function report(log) {
   for (const line of errors.slice(0, 5)) console.log(line);
 }
 
-const SECRETS = { JWT_SECRET: 'e2e-ci-jwt-secret-not-for-production-use-0123456789', API_TOKEN_ENCRYPTION_KEY: '0'.repeat(64) };
+const SECRETS = {
+  JWT_SECRET: 'e2e-ci-jwt-secret-not-for-production-use-0123456789', API_TOKEN_ENCRYPTION_KEY: '0'.repeat(64),
+  ALLOWED_ORIGINS: `http://localhost:${PORT}`, // 檢查 Passkey 的簽章需要知道網站的來源
+};
 
 async function outsideImage(image, args) {
   const run = mkdtempSync(path.join(tmpdir(), 'e2e-static-'));

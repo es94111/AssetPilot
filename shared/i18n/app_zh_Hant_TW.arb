@@ -974,6 +974,41 @@
     "description": "Web path: settings.account.addPasskey",
     "x-webPath": "settings.account.addPasskey"
   },
+  "settingsAccountReauthPasskeyHint": "為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。",
+  "@settingsAccountReauthPasskeyHint": {
+    "description": "Web path: settings.account.reauth.passkeyHint",
+    "x-webPath": "settings.account.reauth.passkeyHint"
+  },
+  "settingsAccountReauthConfirm": "用 Passkey 確認",
+  "@settingsAccountReauthConfirm": {
+    "description": "Web path: settings.account.reauth.confirm",
+    "x-webPath": "settings.account.reauth.confirm"
+  },
+  "settingsAccountReauthConfirmed": "已確認是你本人，請在五分鐘內按下面的按鈕繼續。",
+  "@settingsAccountReauthConfirmed": {
+    "description": "Web path: settings.account.reauth.confirmed",
+    "x-webPath": "settings.account.reauth.confirmed"
+  },
+  "settingsAccountReauthCreatePasskey": "建立新的 Passkey",
+  "@settingsAccountReauthCreatePasskey": {
+    "description": "Web path: settings.account.reauth.createPasskey",
+    "x-webPath": "settings.account.reauth.createPasskey"
+  },
+  "settingsAccountReauthLoginHint": "為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。",
+  "@settingsAccountReauthLoginHint": {
+    "description": "Web path: settings.account.reauth.loginHint",
+    "x-webPath": "settings.account.reauth.loginHint"
+  },
+  "settingsAccountReauthRelogin": "重新登入",
+  "@settingsAccountReauthRelogin": {
+    "description": "Web path: settings.account.reauth.relogin",
+    "x-webPath": "settings.account.reauth.relogin"
+  },
+  "settingsAccountReauthFailed": "沒有完成確認，請再試一次，或改用重新登入。",
+  "@settingsAccountReauthFailed": {
+    "description": "Web path: settings.account.reauth.failed",
+    "x-webPath": "settings.account.reauth.failed"
+  },
   "settingsAccountGoogleTitle": "Google 綁定",
   "@settingsAccountGoogleTitle": {
     "description": "Web path: settings.account.googleTitle",

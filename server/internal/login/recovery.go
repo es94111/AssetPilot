@@ -168,7 +168,7 @@ func (s *Service) recoveryChallenge(r *http.Request) (*httpapi.Response, error) 
 		return nil, err
 	}
 	key, value := s.challenges.issue(forRecovery, session.UserID, session.ID)
-	return httpapi.JSON(http.StatusOK, challengeResponse{key, value, &challengeUser{user.ID, user.Email, user.Email}})
+	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value, User: &challengeUser{user.ID, user.Email, user.Email}})
 }
 
 func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {

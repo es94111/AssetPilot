@@ -611,6 +611,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccountAddPasskey => '+ 新增 Passkey';
 
   @override
+  String get settingsAccountReauthPasskeyHint =>
+      '為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。';
+
+  @override
+  String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
+  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
+
+  @override
+  String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
+
+  @override
+  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。';
+
+  @override
+  String get settingsAccountReauthRelogin => '重新登入';
+
+  @override
+  String get settingsAccountReauthFailed => '沒有完成確認，請再試一次，或改用重新登入。';
+
+  @override
   String get settingsAccountGoogleTitle => 'Google 綁定';
 
   @override
@@ -8095,6 +8117,28 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsAccountAddPasskey => '+ 新增 Passkey';
+
+  @override
+  String get settingsAccountReauthPasskeyHint =>
+      '為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。';
+
+  @override
+  String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
+  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
+
+  @override
+  String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
+
+  @override
+  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再新增。登入後會回到這裡。';
+
+  @override
+  String get settingsAccountReauthRelogin => '重新登入';
+
+  @override
+  String get settingsAccountReauthFailed => '沒有完成確認，請再試一次，或改用重新登入。';
 
   @override
   String get settingsAccountGoogleTitle => 'Google 綁定';

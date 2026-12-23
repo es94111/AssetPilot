@@ -31,6 +31,19 @@ export function withChallenge(operation, request) {
       save: { viewerChallengeKey: '/key', viewerChallenge: '/challenge' } }, request];
   }
   const path = operation !== 'passkeyLogin' ? '/api/account/passkey/challenge' : '/api/auth/passkey/challenge';
+  // owner 登記之後就有 Passkey，登入超過五分鐘的那一次要先重新驗證。
+  const headers = { Origin: 'https://example.test', Cookie: 'authToken={{staleToken}}' };
+  const refused = { '/reauthRequired': true, '/reauth': 'passkey' };
+  const stale = operation !== 'registerPasskey' || role !== 'owner' ? [] : [
+    { method: 'GET', path, name: operation + '/stale-challenge', headers, expectStatus: 200, issued: 'challenge',
+      expect: { '/reauth': 'passkey' }, save: { staleKey: '/key' } },
+    { method: 'POST', path: request.path, name: operation + '/stale-register', headers, expectStatus: 403, expect: refused,
+      body: { registration: { id: 'x' }, challengeKey: '{{staleKey}}' } },
+    { method: 'POST', path: request.path, name: operation + '/stale-confirm', headers, expectStatus: 400, expect: refused,
+      body: { authentication: { id: 'x' }, challengeKey: 'unknown' } },
+    { method: 'GET', path: '/api/auth/google/state?purpose=link', name: operation + '/stale-google', headers, expectStatus: 200,
+      issued: 'google', expect: { '/reauth': 'passkey' } },
+  ];
   return [{ method: 'GET', path, name: request.name + '/challenge', headers: request.headers, expectStatus: 200,
-    issued: 'challenge', save: { [role + 'ChallengeKey']: '/key', [role + 'Challenge']: '/challenge' } }, request];
+    issued: 'challenge', save: { [role + 'ChallengeKey']: '/key', [role + 'Challenge']: '/challenge' } }, request, ...stale];
 }

@@ -89,7 +89,7 @@ func (s *Service) setupChallenge(r *http.Request) (*httpapi.Response, error) {
 	}
 	userID := ids.New()
 	key, value := s.challenges.issue(forSetup, userID, tokenHash)
-	return httpapi.JSON(http.StatusOK, challengeResponse{key, value, &challengeUser{userID, who.email, who.displayName}})
+	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value, User: &challengeUser{userID, who.email, who.displayName}})
 }
 
 func (s *Service) setupRegister(r *http.Request) (*httpapi.Response, error) {

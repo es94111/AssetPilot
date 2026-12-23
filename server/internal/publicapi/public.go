@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json/v2"
 	"net/http"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/auth"
@@ -16,11 +17,12 @@ type handlers struct {
 	d         *core.Deps
 	turnstile *httpapi.Turnstile
 	changelog *changelog
+	tunnels   *httpapi.Limiter
 }
 
 // RegisterPublic 登記公開的小端點，群組名稱 public。
 func RegisterPublic(rt *httpapi.Router, d *core.Deps) {
-	h := handlers{d, httpapi.NewTurnstile(d.Env, d.HTTP), newChangelog(d, "changelog.json")}
+	h := handlers{d, httpapi.NewTurnstile(d.Env, d.HTTP), newChangelog(d, "changelog.json"), httpapi.NewLimiter(tunnelPerMinute, time.Minute)}
 	rt.API("public", "GET /api/health", health)
 	rt.API("public", "GET /api/config", h.config)
 	rt.API("public", "GET /api/external-apis", externalAPIs)

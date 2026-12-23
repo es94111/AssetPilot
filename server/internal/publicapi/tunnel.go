@@ -1,9 +1,11 @@
 package publicapi
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -16,8 +18,10 @@ import (
 )
 
 const (
-	tunnelMaxBytes = 20 << 20
-	tunnelTimeout  = 30 * time.Second
+	tunnelMaxBytes   = 20 << 20
+	tunnelHeaderSize = 64 << 10 // 第一行最長 65,536 個位元組
+	tunnelTimeout    = 30 * time.Second
+	tunnelPerMinute  = 120 // 每個來源。瀏覽器收到 429 會自己停一段時間再送
 )
 
 // forwardedHints 刻意不含任何 IP 標頭、Cookie、Authorization 與 Referer。
@@ -27,6 +31,8 @@ var forwardedHints = []string{
 
 // tunnel 對應 app/monitoring/route.ts：把瀏覽器的 Sentry 事件轉給部署者自己的專案。
 // 事件的 DSN 必須與 SENTRY_DSN 完全相同，否則會變成任何人都能用的轉送站。
+//
+// 這裡不必登入，所以先核對第一行，其餘內容直接轉過去。Node 會把最多 20 MiB 的內容全部放進記憶體。
 func (h handlers) tunnel(r *http.Request) (*httpapi.Response, error) {
 	dsn := obs.SentryDSN(h.d.Env)
 	if dsn == "" || r.ContentLength > tunnelMaxBytes {
@@ -40,38 +46,46 @@ func (h handlers) tunnel(r *http.Request) (*httpapi.Response, error) {
 	case r.ContentLength > tunnelMaxBytes:
 		return plain(http.StatusRequestEntityTooLarge, "Payload too large"), nil
 	}
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
+	if !h.tunnels.Allow(h.d.ClientIP(r)) {
+		resp := plain(http.StatusTooManyRequests, "Too many requests")
+		resp.Header.Set("Retry-After", "60")
+		return resp, nil
+	}
+	body := bufio.NewReaderSize(r.Body, tunnelHeaderSize+1)
+	line, err := body.ReadSlice('\n')
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, bufio.ErrBufferFull) {
 		return nil, err
 	}
-	if envelopeDSN(body) != dsn {
+	if envelopeDSN(line) != dsn {
 		return plain(http.StatusForbidden, "DSN not allowed"), nil
 	}
+	line = bytes.Clone(line) // 下一次讀取會覆蓋原本的內容
 	target := ingestURL(dsn)
 	if target == "" {
 		return plain(http.StatusInternalServerError, "Tunnel not configured"), nil
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), tunnelTimeout)
 	defer cancel()
-	resp, err := h.forward(ctx, target, r.Header, body)
+	resp, err := h.forward(ctx, target, r.Header, io.MultiReader(bytes.NewReader(line), body), r.ContentLength)
 	if err != nil {
 		return plain(http.StatusBadGateway, "Failed to forward envelope"), nil
 	}
 	return resp, nil
 }
 
-func (h handlers) forward(ctx context.Context, target string, from http.Header, body []byte) (*httpapi.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
+func (h handlers) forward(ctx context.Context, target string, from http.Header, body io.Reader, size int64) (*httpapi.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, body)
 	if err != nil {
 		return nil, err
 	}
+	req.ContentLength = size
 	req.Header = forwardHeaders(from)
 	res, err := h.d.HTTP.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = res.Body.Close() }()
-	b, err := io.ReadAll(io.LimitReader(res.Body, tunnelMaxBytes))
+	b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20)) // Sentry 只回一小段 JSON
 	if err != nil {
 		return nil, err
 	}
@@ -101,9 +115,9 @@ func plain(status int, text string) *httpapi.Response {
 }
 
 // envelopeDSN 對應 parseSentryEnvelopeDsn：第一行是 JSON，格式不符時回傳空字串。
-func envelopeDSN(body []byte) string {
-	line, _, _ := bytes.Cut(body, []byte("\n"))
-	if len(line) == 0 || len(line) > 65536 {
+func envelopeDSN(line []byte) string {
+	line = bytes.TrimSuffix(line, []byte("\n"))
+	if len(line) == 0 || len(line) > tunnelHeaderSize {
 		return ""
 	}
 	var header any

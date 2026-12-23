@@ -53,6 +53,7 @@ func deps(env map[string]string, s *store.Store) *core.Deps {
 		HTTP:   &http.Client{Transport: offline{}},
 		Access: &access.Guard{Auth: people{}, Ledgers: people{}},
 	}
+	d.ClientIP = httpapi.ClientIPFunc(d.Env)
 	d.Auth = auth.New(auth.Options{Store: s, Env: d.Env, Now: d.Now, Log: d.Log, HTTP: d.HTTP})
 	return d
 }

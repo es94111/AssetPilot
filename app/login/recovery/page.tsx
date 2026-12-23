@@ -99,9 +99,13 @@ export default function RecoveryPage() {
       });
       if (!res.ok) {
         setError(
-          res.status === 403
-            ? t("auth.errors.turnstileRequired")
-            : t("auth.recovery.invalid"),
+          t(
+            res.status === 403
+              ? "auth.errors.turnstileRequired"
+              : res.status === 429 || res.status >= 500
+                ? "auth.recovery.tryLater"
+                : "auth.recovery.invalid",
+          ),
         );
         if (turnstileEnabled && widgetId.current) {
           window.turnstile?.reset(widgetId.current);

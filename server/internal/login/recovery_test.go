@@ -85,7 +85,7 @@ func TestLegacyPepper(t *testing.T) {
 
 func TestRecoveryThrottle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		try := func(l recoveryLimits, n int, args func(i int) (ip, email, code string)) (allowed []bool) {
+		try := func(l recoveryLimits, n int, args func(i int) (ip, code string)) (allowed []bool) {
 			for i := range n {
 				allowed = append(allowed, l.allow(args(i)))
 			}
@@ -94,21 +94,18 @@ func TestRecoveryThrottle(t *testing.T) {
 		repeat := func(ok int) []bool { return append(slices.Repeat([]bool{true}, ok), false) }
 		id := func(kind string, i int) string { return fmt.Sprint(kind, i) }
 		code := newRecoveryLimits()
-		if got := try(code, 4, func(i int) (string, string, string) { return id("ip", i), id("mail", i), "SAME" }); !slices.Equal(got, repeat(3)) {
+		if got := try(code, 4, func(i int) (string, string) { return id("ip", i), "SAME" }); !slices.Equal(got, repeat(3)) {
 			t.Errorf("同一個復原碼 %v", got)
 		}
-		if got := try(newRecoveryLimits(), 6, func(i int) (string, string, string) { return id("ip", i), "same", id("code", i) }); !slices.Equal(got, repeat(5)) {
-			t.Errorf("同一個帳號 %v", got)
-		}
-		if got := try(newRecoveryLimits(), 11, func(i int) (string, string, string) { return "same", id("mail", i), id("code", i) }); !slices.Equal(got, repeat(10)) {
+		if got := try(newRecoveryLimits(), 11, func(i int) (string, string) { return "same", id("code", i) }); !slices.Equal(got, repeat(10)) {
 			t.Errorf("同一個來源 %v", got)
 		}
 		time.Sleep(throttleWindow)
-		if code.allow("x", "x", "SAME") {
+		if code.allow("x", "SAME") {
 			t.Error("剛好 15 分鐘仍應限制")
 		}
 		time.Sleep(time.Millisecond)
-		if !code.allow("x", "x", "SAME") {
+		if !code.allow("x", "SAME") {
 			t.Error("超過 15 分鐘應恢復")
 		}
 	})
@@ -262,7 +259,9 @@ func TestRecoveryVerifyRejections(t *testing.T) {
 		try("錯誤的復原碼", wrong, 401, msgWrongCode)
 	}
 	try("猜太多次", wrong, 429, msgTooMany)
-	try("帳號還有一次", fields{"email": "u1@example.test", "code": strings.Repeat("Y", 32)}, 401, msgWrongCode)
+	for i := range 4 { // 同一個來源總共十次
+		try("換一個錯誤的復原碼", fields{"email": "u1@example.test", "code": strings.Repeat(fmt.Sprint(i), 32)}, 401, msgWrongCode)
+	}
 	try("正確的也要等", fields{"email": "U1@example.test", "code": code}, 429, msgTooMany)
 	if count(t, f.db, "account_recovery_sessions") != 0 || strings.Contains(actions(t, f.db), "recovery_session") {
 		t.Error("失敗時不應開始復原")

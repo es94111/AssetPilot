@@ -192,6 +192,7 @@ export const zhTW = {
       register: "註冊 Passkey 並完成復原",
       registering: "處理中…",
       invalid: "帳號或復原碼不正確",
+      tryLater: "目前無法驗證，請稍後再試",
       failed: "復原失敗，請重新開始",
       unsupported: "此瀏覽器不支援 Passkey",
       back: "返回登入",

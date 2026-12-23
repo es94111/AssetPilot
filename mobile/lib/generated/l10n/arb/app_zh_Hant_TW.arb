@@ -10509,6 +10509,11 @@
     "description": "Web path: auth.recovery.invalid",
     "x-webPath": "auth.recovery.invalid"
   },
+  "authRecoveryTryLater": "目前無法驗證，請稍後再試",
+  "@authRecoveryTryLater": {
+    "description": "Web path: auth.recovery.tryLater",
+    "x-webPath": "auth.recovery.tryLater"
+  },
   "authRecoveryFailed": "復原失敗，請重新開始",
   "@authRecoveryFailed": {
     "description": "Web path: auth.recovery.failed",

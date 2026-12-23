@@ -50,7 +50,7 @@ func (s *Service) recoveryVerify(r *http.Request) (*httpapi.Response, error) {
 		return reject(http.StatusForbidden, reason)
 	}
 	ip := s.d.ClientIP(r)
-	if !s.recovery.allow(ip, email, code) {
+	if !s.recovery.allow(ip, code) {
 		return reject(http.StatusTooManyRequests, msgTooMany)
 	}
 	userID, codeID, err := s.findCode(r.Context(), email, code)

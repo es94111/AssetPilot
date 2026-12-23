@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   }
 
   const ip = getRequestIpFromHeaders(request.headers);
-  if (!checkRecoveryThrottle(ip, email, code)) {
+  if (!checkRecoveryThrottle(ip, code)) {
     return NextResponse.json({ error: '嘗試次數過多，請稍後再試' }, { status: 429, headers: NO_STORE });
   }
 

@@ -6552,6 +6552,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authRecoveryInvalid => '帳號或復原碼不正確';
 
   @override
+  String get authRecoveryTryLater => '目前無法驗證，請稍後再試';
+
+  @override
   String get authRecoveryFailed => '復原失敗，請重新開始';
 
   @override
@@ -14030,6 +14033,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authRecoveryInvalid => '帳號或復原碼不正確';
+
+  @override
+  String get authRecoveryTryLater => '目前無法驗證，請稍後再試';
 
   @override
   String get authRecoveryFailed => '復原失敗，請重新開始';

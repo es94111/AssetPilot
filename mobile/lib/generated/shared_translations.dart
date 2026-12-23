@@ -1952,6 +1952,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'authRecoveryRegister': '註冊 Passkey 並完成復原',
     'authRecoveryRegistering': '處理中…',
     'authRecoveryInvalid': '帳號或復原碼不正確',
+    'authRecoveryTryLater': '目前無法驗證，請稍後再試',
     'authRecoveryFailed': '復原失敗，請重新開始',
     'authRecoveryUnsupported': '此瀏覽器不支援 Passkey',
     'authRecoveryBack': '返回登入',

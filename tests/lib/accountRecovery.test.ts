@@ -57,16 +57,16 @@ test('new recovery hashes are JWT-independent and legacy v1 hashes use their ret
   }
 });
 
-test('throttle blocks repeated attempts on the same credential', () => {
+test('throttle counts the source and the code, never the account a stranger can name', () => {
   mod.resetRecoveryThrottleForTests();
   const code = mod.normalizeRecoveryCode(mod.generateRecoveryCode());
-  const results = [1, 2, 3, 4].map((i) => mod.checkRecoveryThrottle(`1.1.1.${i}`, `u${i}@x.com`, code, 1000));
+  const results = [1, 2, 3, 4].map((i) => mod.checkRecoveryThrottle(`1.1.1.${i}`, code, 1000));
   assert.deepEqual(results, [true, true, true, false]);
   mod.resetRecoveryThrottleForTests();
-  const byAccount = Array.from({ length: 6 }, (_, i) =>
-    mod.checkRecoveryThrottle(`2.2.2.${i}`, 'same@x.com', mod.normalizeRecoveryCode(mod.generateRecoveryCode()), 1000),
+  const bySource = Array.from({ length: 11 }, () =>
+    mod.checkRecoveryThrottle('2.2.2.2', mod.normalizeRecoveryCode(mod.generateRecoveryCode()), 1000),
   );
-  assert.equal(byAccount[5], false);
+  assert.deepEqual(bySource, [...Array(10).fill(true), false]);
   mod.resetRecoveryThrottleForTests();
 });
 

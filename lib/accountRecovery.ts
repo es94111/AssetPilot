@@ -129,27 +129,24 @@ export function regenerateRecoveryCodes(userId: string): string[] {
   return codes;
 }
 
-// ── 節流（IP / 帳號 / 憑證）──
+// ── 節流（IP / 憑證）──
+// 不以信箱計次：信箱不是秘密，那樣任何人都能擋住別人復原。復原碼是 160 位元的亂數，限制來源 IP 就夠。
 const ipLimits = new Map<string, RateLimitEntry>();
-const accountLimits = new Map<string, RateLimitEntry>();
 const credentialLimits = new Map<string, RateLimitEntry>();
 const WINDOW_MS = 15 * 60 * 1000;
 const IP_MAX = 10;
-const ACCOUNT_MAX = 5;
 const CREDENTIAL_MAX = 3;
 
 export function resetRecoveryThrottleForTests(): void {
   ipLimits.clear();
-  accountLimits.clear();
   credentialLimits.clear();
 }
 
 /** @returns false 代表已被節流 */
-export function checkRecoveryThrottle(ip: string, email: string, normalizedCode: string, now = Date.now()): boolean {
+export function checkRecoveryThrottle(ip: string, normalizedCode: string, now = Date.now()): boolean {
   const ipOk = checkRateLimit(ipLimits, ip || 'unknown', IP_MAX, WINDOW_MS, now);
-  const accountOk = checkRateLimit(accountLimits, email, ACCOUNT_MAX, WINDOW_MS, now);
   const credentialOk = checkRateLimit(credentialLimits, hashRecoveryCode(normalizedCode), CREDENTIAL_MAX, WINDOW_MS, now);
-  return ipOk && accountOk && credentialOk;
+  return ipOk && credentialOk;
 }
 
 const DUMMY_HASH = hashRecoveryCode('DUMMY');

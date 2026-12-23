@@ -11874,6 +11874,12 @@ abstract class AppLocalizations {
   /// **'帳號或復原碼不正確'**
   String get authRecoveryInvalid;
 
+  /// Web path: auth.recovery.tryLater
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前無法驗證，請稍後再試'**
+  String get authRecoveryTryLater;
+
   /// Web path: auth.recovery.failed
   ///
   /// In zh_Hant_TW, this message translates to:

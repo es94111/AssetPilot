@@ -31,8 +31,9 @@ export function finance(group, read, write) {
   }
 
   group('getTransactionsAttachmentsStorage', 'GET', '/api/transactions/attachments/storage', {
-    ...read, expect: { '/local/directory': '{{photoRoot}}' }, save: { checkedRoot: '/local/directory' },
-    invalid: { path: '/api/transactions/attachments/storage?ledgerId=other', status: 400 },
+    // Go 只給管理員看伺服器的路徑，所以用管理員的個人帳本比對。
+    ...read, shared: false, role: 'admin', expect: { '/local/directory': '{{photoRoot}}' }, save: { checkedRoot: '/local/directory' },
+    invalid: { path: '/api/transactions/attachments/storage?ledgerId=other', status: 404 },
   });
 
   for (const entry of [

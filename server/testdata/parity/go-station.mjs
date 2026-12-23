@@ -29,6 +29,7 @@ export function goStation(value, home, suite) {
   const groups = checkGroups(value);
   const files = Object.fromEntries(databases.map((name) => [name, join(home, name + '.ids')]));
   // 附加模式：Next.js、Go 與比對器寫進同一個檔案，順序就是實際發生的順序。
+  let fixed; // 固定不動的時鐘，selfCheck 核對後才有值
   const handles = Object.fromEntries(databases.map((name) => [name, openSync(files[name], 'a', 0o600)]));
   const log = join(home, 'go-station.log');
   const calls = join(home, 'parity_b_test.calls');
@@ -55,6 +56,7 @@ export function goStation(value, home, suite) {
       assert.equal(response.status, 200, 'Go 站自我檢查沒有回應');
       const { now: clock, id, calls: results, owned } = await response.json();
       assert.equal(clock, now, 'Go 站的時鐘沒有固定');
+      fixed = now;
       assert.ok(readIssued(readFileSync(files.parity_b_test, 'utf8')).has(id.replaceAll('-', '')), 'Go 站沒有回報新識別碼');
       assert.deepEqual(results, [0, ...(listed[suite] ? [200] : [])], 'Go 站的對外連線沒有接到模擬服務');
       const recorded = readFileSync(calls, 'utf8').trim().split('\n');
@@ -70,6 +72,7 @@ export function goStation(value, home, suite) {
       settleDividendBuys(right);
       const [a, b] = databases.map((name) => readIssued(readFileSync(files[name], 'utf8')));
       settleFees(right);
+      settleVersions([left, right], fixed);
       return compareIssued(left, right, a, b, (index) => index < 0 ? '啟動時' : cases[index].name);
     },
 
@@ -93,6 +96,19 @@ export function settleFees(tables) {
     if (!main || BigInt(row.created_at) !== BigInt(main.created_at) + 1n) continue;
     if (row.updated_at === row.created_at) row.updated_at = main.created_at;
     row.created_at = main.created_at;
+  }
+}
+
+// 同一毫秒內再改一次，Go 的版本會加 1，Node 有些地方不變（見 httpapi.NextVersion）。
+// 時鐘固定不動，所以比固定時間晚不到 50 毫秒的 updated_at 都是這樣來的，兩邊都還原成固定時間。
+// 只處理有版本檢查的資料表。回應的部分在 internal/parity 的 laterVersion，會核對兩邊的先後。
+export function settleVersions(sides, now) {
+  for (const tables of sides) {
+    for (const name of ['accounts', 'transactions', 'user_settings']) {
+      for (const row of tables.get('public.' + name)?.rows ?? []) {
+        if (Number(row.updated_at) > now && Number(row.updated_at) <= now + 50) row.updated_at = String(now);
+      }
+    }
   }
 }
 

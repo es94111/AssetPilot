@@ -130,7 +130,7 @@ func walk(p string, a, b any, diff func(string, any, any)) {
 					diff(p+"/"+escape(k), missing{}, yv)
 				} else if !yok {
 					diff(p+"/"+escape(k), xv, missing{})
-				} else if !feeDelay(x, y, k) {
+				} else if !feeDelay(x, y, k) && !laterVersion(x, y, k) {
 					walk(p+"/"+escape(k), xv, yv, diff)
 				}
 			}
@@ -153,19 +153,33 @@ func walk(p string, a, b any, diff func(string, any, any)) {
 	}
 }
 
-// feeDelay 是唯一放行的時間差：Go 的手續費固定比主交易晚一毫秒，清單的順序才不會隨機
-// （見 transactions.InsertIncomeExpense）。比對時的時鐘固定不動，Node 的兩筆會相同。
-// 資料庫的部分在 go-station.mjs 的 settleFees。
+// 比對時的時鐘固定不動，所以只放行下面兩種時間差，其他都算差異。
+
+// feeDelay 放行 Go 的手續費比主交易晚一毫秒，清單的順序才不會隨機（見 transactions.InsertIncomeExpense）。
+// Node 的兩筆會相同。資料庫的部分在 go-station.mjs 的 settleFees。
 func feeDelay(node, goSide map[string]any, field string) bool {
-	if !slices.Contains([]string{"createdAt", "updatedAt", "created_at", "updated_at"}, field) || node["isFxFee"] != true || goSide["isFxFee"] != true {
-		return false
-	}
-	x, xok := node[field].(jsontext.Value)
-	y, yok := goSide[field].(jsontext.Value)
-	if !xok || !yok {
-		return false
-	}
+	return slices.Contains([]string{"createdAt", "updatedAt", "created_at", "updated_at"}, field) &&
+		node["isFxFee"] == true && goSide["isFxFee"] == true && delay(node, goSide, field) == 1
+}
+
+// maxVersions 是一份劇本裡同一列最多修改幾次。
+const maxVersions = 50
+
+// laterVersion 放行 Go 的版本比 Node 多前進幾毫秒。同一毫秒內再改一次，Go 的版本會加 1，Node 有些地方不變
+// （見 httpapi.NextVersion）。資料庫的部分在 go-station.mjs 的 settleVersions。
+func laterVersion(node, goSide map[string]any, field string) bool {
+	ms := delay(node, goSide, field)
+	return slices.Contains([]string{"updatedAt", "updated_at", "serverUpdatedAt"}, field) && ms > 0 && ms <= maxVersions
+}
+
+// delay 是 Go 比 Node 晚幾毫秒，不是整數時回傳 0。
+func delay(node, goSide map[string]any, field string) int64 {
+	x, _ := node[field].(jsontext.Value)
+	y, _ := goSide[field].(jsontext.Value)
 	before, err1 := strconv.ParseInt(string(x), 10, 64)
 	after, err2 := strconv.ParseInt(string(y), 10, 64)
-	return err1 == nil && err2 == nil && after == before+1
+	if err1 != nil || err2 != nil {
+		return 0
+	}
+	return after - before
 }

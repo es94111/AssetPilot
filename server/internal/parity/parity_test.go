@@ -69,10 +69,14 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// 只放行手續費晚一毫秒，其他時間差、其他欄位和一般交易都要算差異。
-func TestFeeDelay(t *testing.T) {
+// 只放行手續費晚一毫秒和版本多前進幾毫秒，其他時間差、其他欄位和一般交易都要算差異。
+func TestAllowedDelays(t *testing.T) {
 	const node = `{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":5}`
 	for body, want := range map[string]string{
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1050,"amount":5}`:   "",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1051,"amount":5}`:   "/updatedAt",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":7}`:   "/amount",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1000.5,"amount":5}`: "/updatedAt",
 		`{"isFxFee":true,"createdAt":1001,"updatedAt":1001,"amount":5}`:   "",
 		`{"isFxFee":true,"createdAt":1002,"updatedAt":1000,"amount":5}`:   "/createdAt",
 		`{"isFxFee":true,"createdAt":1000,"updatedAt":999,"amount":5}`:    "/updatedAt",

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkGroups, failures, settleFees, summarize } from './go-station.mjs';
+import { checkGroups, failures, settleFees, settleVersions, summarize } from './go-station.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const uuid = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -91,6 +91,18 @@ test('只還原手續費比主交易晚的那一毫秒', () => {
     assert.deepEqual(settle(...kept), ['1000/1000', `${kept[0]}/${kept[0]}`, `${kept[0]}/5000`]);
   }
   settleFees(new Map());
+});
+
+test('版本只多前進幾毫秒時還原，其他時間差仍算差異', () => {
+  const settle = (name, updated) => {
+    const rows = [{ updated_at: updated }];
+    settleVersions([new Map([['public.' + name, { rows }]]), new Map()], 1000);
+    return rows[0].updated_at;
+  };
+  for (const name of ['accounts', 'transactions', 'user_settings']) {
+    assert.deepEqual(['1000', '1001', '1050', '1051', '999', null].map((v) => settle(name, v)), ['1000', '1000', '1000', '1051', '999', null]);
+  }
+  assert.equal(settle('stocks', '1001'), '1001');
 });
 
 test('資料表結構不同要指出來', () => {

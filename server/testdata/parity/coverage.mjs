@@ -1,16 +1,18 @@
-// Use the same operation scanner as the Next.js build, including re-exported handlers.
+// 文件用現在的 asset_openapi.yaml，路由清單取自參考版本的 app/api。
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { referenceDir } from '../reference.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
+const reference = referenceDir();
 const require = createRequire(import.meta.url);
-const { isLedgerDataPath } = require('../../../lib/ledgerPolicy.ts');
-const { parseOpenApi, scanCodeOperations, compareOperations } = require('../../../tools/check-openapi-drift.ts');
+const { isLedgerDataPath } = require(join(reference, 'lib/ledgerPolicy.ts'));
+const { parseOpenApi, scanCodeOperations, compareOperations } = require(join(reference, 'tools/check-openapi-drift.ts'));
 const spec = parseOpenApi(readFileSync(join(root, 'asset_openapi.yaml'), 'utf8'));
-const errors = compareOperations(scanCodeOperations(join(root, 'app/api'), root), spec);
+const errors = compareOperations(scanCodeOperations(join(reference, 'app/api'), reference), spec);
 if (errors.length) throw new Error(errors.join('\n'));
 export const operations = spec.operations;
 const byID = new Map(operations.map((op) => [op.operationId, op]));

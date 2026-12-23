@@ -16,12 +16,14 @@ export function runScript(script, repo, out) {
     [
       '--experimental-transform-types',
       '--import',
+      new URL('./reference-hooks.mjs', import.meta.url).href,
+      '--import',
       pathToFileURL(join(repo, 'tests/setup/register.mjs')).href,
       fileURLToPath(new URL(script, import.meta.url)),
       repo,
       out,
     ],
-    { stdio: 'inherit', env: { NODE_ENV: 'test', TZ: 'UTC', LANG: 'en_US.UTF-8' } },
+    { stdio: 'inherit', env: { NODE_ENV: 'test', TZ: 'UTC', LANG: 'en_US.UTF-8', NODE_REFERENCE_DIR: repo } },
   );
 }
 

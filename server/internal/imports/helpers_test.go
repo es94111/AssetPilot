@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,6 +22,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -85,9 +85,7 @@ func nodeImports(t *testing.T, s *store.Store, requests []nodeRequest) []respons
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
-		"server/testdata/import-routes.mjs")
-	cmd.Dir = "../../.." // Node 從目前目錄尋找 lib/pgSyncWorker.cjs，找不到時會一直等待
+	cmd := noderef.Command(t, ctx, "import-routes.mjs")
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "DATABASE_URL=" + s.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=synthetic-only",

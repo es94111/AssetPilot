@@ -10,7 +10,6 @@ import (
 	"maps"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -30,6 +29,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -318,9 +318,7 @@ func node(t testing.TB, s *store.Store, action, file string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
-		"server/testdata/backup-roundtrip.mjs", action, file)
-	cmd.Dir = "../../.." // Node 從目前目錄尋找 lib/pgSyncWorker.cjs，找不到時會一直等待
+	cmd := noderef.Command(t, ctx, "backup-roundtrip.mjs", action, file)
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=Asia/Taipei", "DATABASE_URL=" + databaseURL(s), "BACKUP_PASSPHRASE=" + testPhrase,
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=synthetic-only",

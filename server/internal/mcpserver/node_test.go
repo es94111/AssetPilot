@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -43,8 +43,7 @@ func runNode(t *testing.T, db *store.Store, steps []step, tables []string) nodeA
 	}
 	dir := t.TempDir()
 	out := filepath.Join(dir, "out.json")
-	cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/mcpserver-node.mjs", out)
-	cmd.Dir = "../../.." // Node 的資料庫執行緒從專案根目錄載入
+	cmd := noderef.Command(t, t.Context(), "mcpserver-node.mjs", out)
 	cmd.Stdin = bytes.NewReader(payload)
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TZ=UTC", "NODE_ENV=production", "APP_URL=" + appURL, "ENV_PATH=" + filepath.Join(dir, ".env"),
 		"DATABASE_URL=" + db.Pool.Config().ConnString(), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=" + strings.Repeat("0", 64)}

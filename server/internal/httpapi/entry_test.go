@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 )
 
 type entryTest struct {
@@ -275,9 +276,9 @@ func TestEntryLimitIsExactUnderConcurrency(t *testing.T) {
 	}
 }
 
-// 清單要和 proxy.ts 相同，Node 那邊改了就會失敗。
+// 清單要和參考版本的 proxy.ts 相同。
 func TestEntryListsMatchProxy(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "..", "proxy.ts"))
+	b, err := os.ReadFile(filepath.Join(noderef.Dir(t), "proxy.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}

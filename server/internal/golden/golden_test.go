@@ -10,7 +10,6 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +21,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/passkey"
 	"github.com/es94111/AssetPilot/server/internal/recurring"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
@@ -276,7 +276,7 @@ func TestJWT(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 交給 testdata/verify-go-jwt.cjs，讓 Node 反向驗證
-	cmd := exec.CommandContext(t.Context(), "node", "../../testdata/verify-go-jwt.cjs")
+	cmd := noderef.Command(t, t.Context(), "verify-go-jwt.cjs")
 	cmd.Stdin = strings.NewReader(tok)
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("Node 無法驗證 Go 的 JWT: %v", err)

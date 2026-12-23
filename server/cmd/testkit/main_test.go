@@ -6,7 +6,6 @@ import (
 	"encoding/json/v2"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -19,6 +18,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -57,8 +57,7 @@ func node(t *testing.T, s *store.Store, steps ...step) []any {
 	home := t.TempDir()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/testkit.mjs")
-	cmd.Dir = filepath.Join("..", "..", "..") // 資料庫工作執行緒依工作目錄找檔案，不在根目錄會一直等待
+	cmd := noderef.Command(t, ctx, "testkit.mjs")
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "ENV_PATH=" + filepath.Join(home, ".env"),
 		"JWT_SECRET=" + jwtSecret, "DATABASE_URL=" + address(s), "NODE_NO_WARNINGS=1", "TZ=" + os.Getenv("TZ")}
 	cmd.Stdin = bytes.NewReader(input)

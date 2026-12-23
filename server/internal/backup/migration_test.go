@@ -10,12 +10,12 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -64,8 +64,7 @@ func TestMigrationWithNode(t *testing.T) {
 	dir := t.TempDir()
 	run := func(action, archive, content string) {
 		t.Helper()
-		cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/migration-roundtrip.mjs", action, archive, content)
-		cmd.Dir = "../../.."
+		cmd := noderef.Command(t, t.Context(), "migration-roundtrip.mjs", action, archive, content)
 		cmd.Env = append(os.Environ(), "MIGRATION_KEY="+raw)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("Node 無法執行 %s：%v\n%s", action, err, out)

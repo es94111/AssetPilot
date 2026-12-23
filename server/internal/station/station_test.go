@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 )
 
 const clock = 1_798_000_000_000
@@ -84,9 +84,7 @@ func simulate(t *testing.T, extra map[string]string) (client *http.Client, calls
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "node", "--import", "./testdata/parity/offline.mjs",
-		"--eval", "setInterval(() => {}, 1000); console.log('ready')")
-	cmd.Dir = filepath.Join("..", "..")
+	cmd := noderef.Command(t, t.Context(), "parity/offline-idle.mjs")
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
 	for name, value := range env {
 		cmd.Env = append(cmd.Env, name+"="+value)
@@ -244,8 +242,7 @@ func TestDirectConnections(t *testing.T) {
 
 // issued.mjs 與 go-station.mjs 的測試由這裡啟動，ap check 和 CI 才會一起執行。
 func TestHarnessScripts(t *testing.T) {
-	cmd := exec.CommandContext(t.Context(), "node", "--test", "testdata/parity/go-station.test.mjs")
-	cmd.Dir = filepath.Join("..", "..")
+	cmd := noderef.Command(t, t.Context(), "parity/go-station.test.mjs")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

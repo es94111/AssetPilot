@@ -193,3 +193,6 @@ data_safety_sample.csv
 
 # npm run build:web 的輸出
 /web-dist/
+
+# tools/node-reference.mjs 取出的 Node 參考版本
+/.node-reference/

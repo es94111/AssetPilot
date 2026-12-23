@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -21,6 +20,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -205,8 +205,7 @@ func runNode(t *testing.T, db *store.Store, steps ...object) []json.RawMessage {
 	}
 	dir := t.TempDir()
 	result := filepath.Join(dir, "out.json")
-	cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/mcpauth-reference.mjs", result)
-	cmd.Dir = "../../.." // Node 的資料庫執行緒從專案根目錄載入
+	cmd := noderef.Command(t, t.Context(), "mcpauth-reference.mjs", result)
 	cmd.Stdin = bytes.NewReader(payload)
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TZ=UTC", "NODE_ENV=production", "APP_URL=" + appURL, "ENV_PATH=" + filepath.Join(dir, ".env"),
 		"DATABASE_URL=" + db.Pool.Config().ConnString(), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=" + strings.Repeat("0", 64)}

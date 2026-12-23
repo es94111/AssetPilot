@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -19,6 +18,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -90,8 +90,7 @@ func runNode(t *testing.T, db *store.Store, env map[string]string, in nodeInput)
 	}
 	dir := t.TempDir()
 	result := filepath.Join(dir, "out.json")
-	cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/auth-reference.mjs", result)
-	cmd.Dir = "../../.." // Node 的資料庫執行緒從專案根目錄載入
+	cmd := noderef.Command(t, t.Context(), "auth-reference.mjs", result)
 	cmd.Stdin = bytes.NewReader(payload)
 	var output bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &output, &output

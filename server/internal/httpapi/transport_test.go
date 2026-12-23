@@ -22,11 +22,12 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 )
 
-// SEC-06：標頭內容與 next.config.ts 相同，Node 那邊改了就會失敗。
+// SEC-06：標頭內容與參考版本的 next.config.ts 相同。
 func TestHeadersMatchNextConfig(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "..", "next.config.ts"))
+	b, err := os.ReadFile(filepath.Join(noderef.Dir(t), "next.config.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}

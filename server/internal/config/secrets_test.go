@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 )
 
 var quiet = slog.New(slog.DiscardHandler)
@@ -218,8 +220,7 @@ func TestSecretsGeneratedOnceAcrossProcesses(t *testing.T) {
 		var cmd *exec.Cmd
 		env := []string{"PATH=" + os.Getenv("PATH"), "ENV_PATH=" + path}
 		if i < 4 {
-			cmd = exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "tests/helpers/envSecretsWorker.ts")
-			cmd.Dir = "../../.."
+			cmd = noderef.Command(t, ctx, "env-secrets.mjs")
 			env = append(env, fmt.Sprintf("ENV_SECRETS_TEST_START_AT=%d", start.UnixMilli()))
 		} else {
 			cmd = exec.CommandContext(ctx, exe)

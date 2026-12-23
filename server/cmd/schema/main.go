@@ -1,7 +1,7 @@
 // Command schema 檢查 db/ 的結構檔沒有和 Node 脫節，不放進映像。
 //
 //	go run ./cmd/schema fingerprint > db/schema.fingerprint   由 schema.sql 重新產生指紋
-//	go run ./cmd/schema drift                                 和現行 Node 的 initDB() 逐項比對
+//	go run ./cmd/schema drift                                 和參考版本的 initDB() 逐項比對
 //
 // 只使用 TEST_DATABASE_URL 指定的測試伺服器，在上面建立拋棄式資料庫，結束就刪除。
 package main
@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -23,6 +22,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/db"
 	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
@@ -91,12 +91,10 @@ func initNode(ctx context.Context, databaseURL string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	root, err := repositoryRoot()
+	cmd, err := noderef.New(ctx, "init-db.mjs")
 	if err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/init-db.mjs")
-	cmd.Dir = root
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "ENV_PATH=" + filepath.Join(dir, ".env"),
 		"DATABASE_URL=" + databaseURL, "NODE_NO_WARNINGS=1",
@@ -105,23 +103,6 @@ func initNode(ctx context.Context, databaseURL string) error {
 		return fmt.Errorf("node 的 initDB() 執行失敗: %w\n%s", err, output)
 	}
 	return nil
-}
-
-func repositoryRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "server", "testdata", "init-db.mjs")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", errors.New("請在 AssetPilot 的工作樹內執行")
-		}
-		dir = parent
-	}
 }
 
 func withDatabase(ctx context.Context, base *url.URL, fn func(conn *pgx.Conn, databaseURL string) error) (err error) {

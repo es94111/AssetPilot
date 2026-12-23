@@ -23,6 +23,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -166,9 +167,7 @@ func recorded(t *testing.T, s *store.Store, event Event) int {
 // node 執行 testdata/push-node.mjs。關閉回傳的 stdin 之後程式才會結束。
 func node(t *testing.T, s *store.Store, args ...string) (cmd *exec.Cmd, stderr *bytes.Buffer) {
 	t.Helper()
-	cmd = exec.CommandContext(t.Context(), "node", append([]string{"--experimental-transform-types", "--import", "./tests/setup/register.mjs",
-		"server/testdata/push-node.mjs"}, args...)...)
-	cmd.Dir = "../../.." // Node 從目前目錄尋找 lib/pgSyncWorker.cjs
+	cmd = noderef.Command(t, t.Context(), "push-node.mjs", args...)
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=UTC", "DATABASE_URL=" + s.Pool.Config().ConnString(), "ENV_PATH=" + filepath.Join(t.TempDir(), ".env"),
 		"JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=synthetic-only", publicKeyEnv + "=" + testKeys.public, privateKeyEnv + "=" + testKeys.private,

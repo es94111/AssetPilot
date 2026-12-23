@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -29,6 +28,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -249,9 +249,7 @@ func node(t *testing.T, st *site, env vars, job nodeJob) nodeResult {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import",
-		"./tests/setup/register.mjs", "server/testdata/verify-go-attachments.mjs")
-	cmd.Dir = "../../.." // Node 從目前資料夾尋找 lib/pgSyncWorker.cjs
+	cmd := noderef.Command(t, ctx, "verify-go-attachments.mjs")
 	cmd.Stdin = bytes.NewReader(in)
 	cmd.Env = []string{"NODE_ENV=test", "TZ=UTC", "NODE_NO_WARNINGS=1", "DATABASE_URL=" + st.Store.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "TRANSACTION_PHOTO_LOCAL_DIR=" + st.dir,

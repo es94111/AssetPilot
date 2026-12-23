@@ -2,6 +2,8 @@
 // 資料庫換成只記錄參數的替身，不連線。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { referenceDir } from './reference.mjs';
 
 const cycle = (arr, i) => arr[i % arr.length];
 
@@ -78,7 +80,7 @@ export async function ledgerCases(lib) {
   const rows = [];
   const add = (kind, input, out) => rows.push({ kind, in: input, out });
 
-  const policy = readFileSync(new URL('../../lib/ledgerPolicy.ts', import.meta.url), 'utf8');
+  const policy = readFileSync(join(referenceDir(), 'lib/ledgerPolicy.ts'), 'utf8');
   const prefixes = policy.match(/"\/api\/[^"]+"/g).map((s) => s.slice(1, -1));
   assert(prefixes.length > 20);
   const others = ['/api/ledgers', '/api/user/settings/default-currency', '/api/v1/transactions', '/api/admin/users', '/', ''];
@@ -153,7 +155,7 @@ export async function auditCases(lib) {
   for (const date of dates) add('date', date, audit.isValidIso8601Date(date));
 
   // 把原始碼出現的每個英文單字都當成欄位送進去，留下來的就是允許清單。
-  const source = readFileSync(new URL('../../lib/auditHelpers.ts', import.meta.url), 'utf8');
+  const source = readFileSync(join(referenceDir(), 'lib/auditHelpers.ts'), 'utf8');
   const words = [...new Set(source.match(/[A-Za-z_]+/g))].sort();
   const record = (args, call) => {
     call();

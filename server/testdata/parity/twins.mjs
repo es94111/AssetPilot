@@ -22,6 +22,7 @@ import { verifyPerformanceAudits } from './investments.mjs';
 import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { goStation } from './go-station.mjs';
+import { repository } from '../reference.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
@@ -225,7 +226,7 @@ async function start(database, providerEnv) {
     ...(behindGo ? go.bridgeEnv : {}),
   };
   const child = spawn(process.execPath, [
-    '--import', './server/testdata/parity/offline.mjs', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(nextPort),
+    '--import', new URL('../reference-hooks.mjs', import.meta.url).href, '--import', new URL('./offline.mjs', import.meta.url).href, 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(nextPort),
   ], { stdio: ['ignore', 'ignore', 'ignore', go ? go.ids(database) : 'pipe'], env });
   if (!go) {
     const ids = [];
@@ -381,6 +382,7 @@ try {
   const cases = requestsFor(scenarios);
   // Keep the event loop available to the two local SMTP sinks.
   const runner = spawn(join(home, 'parity'), [], {
+    cwd: repository, // 讀取現在的 asset_openapi.yaml
     stdio: ['pipe', 'inherit', 'inherit', 'pipe', ...(go ? [go.ids('parity_a_test'), go.ids('parity_b_test')] : [])], timeout: 180_000,
     env: { ...process.env, PARITY_RECEIPTS: '1' },
   });

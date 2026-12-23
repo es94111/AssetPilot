@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -82,8 +82,7 @@ func TestEveryVersionConnects(t *testing.T) {
 // 大部分 AI 工具用的是官方 Node 用戶端，直接拿它來連。
 func TestNodeClientConnects(t *testing.T) {
 	_, url := serve(t)
-	cmd := exec.CommandContext(t.Context(), "node", "server/testdata/mcpserver-client.mjs", url, "ap_mcp_u")
-	cmd.Dir = "../../.."
+	cmd := noderef.Command(t, t.Context(), "mcpserver-client.mjs", url, "ap_mcp_u")
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)

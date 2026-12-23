@@ -5,11 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapp"
 )
@@ -28,9 +28,7 @@ func askNode(t *testing.T, s *store.Store, user string, paths []string) []nodeAn
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
-		"server/testdata/admin-queries.mjs", user)
-	cmd.Dir = "../../.."
+	cmd := noderef.Command(t, ctx, "admin-queries.mjs", user)
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=UTC", "DATABASE_URL=" + s.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=" + testapp.JWTSecret, "API_TOKEN_ENCRYPTION_KEY=synthetic-only",

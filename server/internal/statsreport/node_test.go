@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/statsreport"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -85,8 +85,7 @@ func TestQueriesMatchNode(t *testing.T) {
 	}
 	dir := t.TempDir()
 	result := filepath.Join(dir, "out.json")
-	cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs", "server/testdata/stats-reference.mjs", result)
-	cmd.Dir = "../../.."
+	cmd := noderef.Command(t, t.Context(), "stats-reference.mjs", result)
 	cmd.Stdin = bytes.NewReader(input)
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TZ=UTC", "ENV_PATH=" + filepath.Join(dir, ".env"), "DATABASE_URL=" + db.Pool.Config().ConnString(),
 		"ASSETPILOT_GO_JOBS=recurring,invoice-match,stock-recurring,stock-price,webhook,push,audit-prune,reports,restic,keyring"}

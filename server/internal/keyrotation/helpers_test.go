@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -26,6 +25,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -250,9 +250,7 @@ func node(t *testing.T, s *store.Store, env vars, steps ...step) []json2 {
 	in := must(json.Marshal(steps))(t)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import",
-		"./tests/setup/register.mjs", "server/testdata/keyrotation-node.mjs")
-	cmd.Dir = "../../.." // Node 從目前資料夾尋找 lib/pgSyncWorker.cjs，找錯會一直等待而不報錯
+	cmd := noderef.Command(t, ctx, "keyrotation-node.mjs")
 	cmd.Stdin = bytes.NewReader(in)
 	cmd.Env = []string{"NODE_ENV=test", "TZ=UTC", "NODE_NO_WARNINGS=1", "DATABASE_URL=" + s.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env")}

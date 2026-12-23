@@ -6,13 +6,13 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -44,9 +44,7 @@ func TestSameDatabaseAsNode(t *testing.T) {
 	now := time.Date(2026, 12, 21, 7, 0, 0, 0, time.UTC) // 洛杉磯還是 12 月 20 日
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", append([]string{"--experimental-transform-types", "--import", "./tests/setup/register.mjs",
-		"server/testdata/smart-assist.mjs", fmt.Sprint(now.UnixMilli()), "早餐"}, owners...)...)
-	cmd.Dir = "../../.." // Node 從目前目錄尋找 lib/pgSyncWorker.cjs，找不到時會一直等待
+	cmd := noderef.Command(t, ctx, "smart-assist.mjs", append([]string{fmt.Sprint(now.UnixMilli()), "早餐"}, owners...)...)
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=UTC", "DATABASE_URL=" + s.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=synthetic-only", "API_TOKEN_ENCRYPTION_KEY=synthetic-only",

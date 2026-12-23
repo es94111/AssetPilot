@@ -18,6 +18,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/app"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 	"github.com/es94111/AssetPilot/server/internal/web"
@@ -125,12 +126,12 @@ func threeFiles(page string) []string {
 	return []string{page, page + ".txt", page + "/__next._tree.txt"}
 }
 
-// nodePages 讀出 Next.js 原始碼裡的每一頁。
+// nodePages 讀出參考版本裡的每一頁。
 func nodePages(t *testing.T) (protected, public []string, moved map[string]string) {
 	t.Helper()
 	moved = map[string]string{}
 	target := regexp.MustCompile(`redirect\(['"]([^'"]+)['"]\)`)
-	root := filepath.Join(repo, "app")
+	root := filepath.Join(noderef.Dir(t), "app")
 	err := filepath.WalkDir(root, func(name string, _ fs.DirEntry, err error) error {
 		if err != nil || filepath.Base(name) != "page.tsx" {
 			return err

@@ -134,9 +134,11 @@ func withDatabase(ctx context.Context, base *url.URL, fn func(conn *pgx.Conn, da
 		// 逾時或中斷後仍要清掉資料庫。
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
+		// nosemgrep: go.lang.security.audit.sqli.pgx-sqli.pgx-sqli -- 名稱由程式產生並經過 Sanitize，只用在測試
 		_, dropErr := admin.Exec(cleanup, "DROP DATABASE IF EXISTS "+name.Sanitize()+" WITH (FORCE)")
 		err = errors.Join(err, dropErr, admin.Close(cleanup))
 	}()
+	// nosemgrep: go.lang.security.audit.sqli.pgx-sqli.pgx-sqli -- 名稱由程式產生並經過 Sanitize，只用在測試
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name.Sanitize()+" TEMPLATE template0"); err != nil {
 		return err
 	}

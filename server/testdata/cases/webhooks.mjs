@@ -48,6 +48,7 @@ const ports = ['', '', '', ':', ':443', ':0443', ':80', ':8443', ':0', ':65535',
 const auths = ['', '', '', '', '', '', '@', ':@', 'user@', 'user:pass@', ':pass@', 'a@b@', 'us%40er@'];
 const paths = ['', '/', '/hooks', '/hooks?tenant=a', '/a/../b', '/a/./b/.', '/a/b/..', '/../../x', '/%2e%2E/x', '/a/%2e/', '\\win\\path', '/a b', '/台灣?名=值#段落', '/a?b=c d\'"<>`{}|^\\', '/p^q`r{s}t|u"v<w>x\'y~z', '/%zz%4', '//x', '/a//b', '?q', '?', '#', '#a b`<>"', '?a#b?c', '/a%2Fb;c=1:2@3',
   '/\u007f\u0001', '/🌕/', '/tab\there', '/line\nbreak', '/*!$&()+,=~[]', '/x?[]{}|~^'];
+// nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket -- 測試資料，確認這種網址會被拒絕
 const schemes = ['https://', 'https://', 'https://', 'https://', 'https://', 'https://', 'https://', 'https://', 'HTTPS://', 'https:', 'https:/', 'https:///', 'https:\\\\', 'http://', 'ws://', 'ftp://', 'foo://', 'file://', 'foo:', 'mailto:', 'javascript:', '//', '', 'https//', '1https://', 'ht tps://', ' https://', 'h\nttps://'];
 const raws = [null, 0, 1, true, false, [], ['https://example.com'], {}, '', '   ', '\ufeff', 'https://example.com/' + 'a'.repeat(2028), 'https://example.com/' + 'a'.repeat(2029), 'https://example.com/' + '🌕'.repeat(1014), 'https://example.com/' + '🌕'.repeat(1015),
   '\u0000https://example.com', 'https://example.com\u0000', 'not-a-url', 'https://', 'https:example.com', 'https://example.com:443?x', '\u3000https://example.com/\u3000'];

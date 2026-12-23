@@ -105,6 +105,7 @@ func (s *Service) googleLogin(r *http.Request) (*httpapi.Response, error) {
 		return nil, err
 	}
 	// Next.js 的 cookies.delete 只送 Path 和過去的 Expires。
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-httponly.cookie-missing-httponly, go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- 這是清除 Cookie，沒有內容，屬性和 Next.js 相同
 	expired := &http.Cookie{Name: googleCookie, Path: "/", Expires: epoch}
 	resp.Cookies = slices.Insert(resp.Cookies, 0, expired)
 	return resp, nil

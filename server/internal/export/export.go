@@ -120,6 +120,7 @@ func Respond(r *http.Request, d *core.Deps, id auth.Identity, f File) (*httpapi.
 	meta.Rows, meta.Filename, meta.Format = count, name, "xlsx"
 	header.Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	return &httpapi.Response{Status: http.StatusOK, Header: header, Stream: func(w http.ResponseWriter) error {
+		// nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- 內容是 Excel 檔，類型固定
 		if _, err := w.Write(file.Bytes()); err != nil {
 			record("cancelled")
 			return err

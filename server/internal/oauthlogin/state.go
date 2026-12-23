@@ -100,6 +100,7 @@ func (s *Service) stateResponse(cookie, binding string, body any) (*httpapi.Resp
 		return nil, err
 	}
 	resp.Header.Set("Cache-Control", "no-store")
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- Secure 依 NODE_ENV 決定，正式環境一定是 true
 	resp.Cookies = append(resp.Cookies, &http.Cookie{
 		Name: cookie, Value: binding, Path: "/", HttpOnly: true, Secure: s.d.Env.Production(),
 		SameSite: http.SameSiteLaxMode, MaxAge: int(stateTTL / time.Second), Expires: s.d.Now().Add(stateTTL),

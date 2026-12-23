@@ -30,6 +30,7 @@ func (e *endpoint) answer(r *http.Request, messages []message) []answer {
 		}
 	}()
 	for i, m := range messages {
+		// nosemgrep: trailofbits.go.invalid-usage-of-modified-variable.invalid-usage-of-modified-variable -- connect 失敗時 s 是 nil，下面會先檢查
 		a, call := e.prepare(m)
 		if call != nil {
 			if s == nil {

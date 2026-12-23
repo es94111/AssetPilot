@@ -65,6 +65,7 @@ func describe(ctx context.Context, conn *pgx.Conn) (map[string]string, error) {
 
 // seedRows 把執行當下的毫秒時間換成固定文字，其餘的值都要相同。
 func seedRows(ctx context.Context, conn *pgx.Conn, table string) (string, error) {
+	// nosemgrep: go.lang.security.audit.sqli.pgx-sqli.pgx-sqli -- 資料表名稱經過 Sanitize 加上引號，來源是測試資料庫的系統表
 	rows, err := conn.Query(ctx, "SELECT to_jsonb(t)::text FROM "+pgx.Identifier{"public", table}.Sanitize()+" t")
 	if err != nil {
 		return "", err

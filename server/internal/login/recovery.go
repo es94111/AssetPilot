@@ -70,6 +70,7 @@ func (s *Service) recoveryVerify(r *http.Request) (*httpapi.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- Secure 依 NODE_ENV 決定，正式環境一定是 true
 	resp.Cookies = append(resp.Cookies, &http.Cookie{
 		Name: recoveryCookie, Value: token, Path: recoveryPath, MaxAge: int(recoveryTTL / time.Second), Expires: s.d.Now().Add(recoveryTTL),
 		HttpOnly: true, Secure: s.d.Env.Production(), SameSite: http.SameSiteStrictMode,
@@ -216,6 +217,7 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 		return nil, err
 	}
 	// 對應 clearRecoveryCookie。標準庫用負數表示 Max-Age=0。
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-httponly.cookie-missing-httponly, go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- 這是清除 Cookie，沒有內容
 	resp.Cookies = append(resp.Cookies, &http.Cookie{Name: recoveryCookie, Path: recoveryPath, MaxAge: -1})
 	return resp, nil
 }

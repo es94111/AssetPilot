@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	// nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- 只用來打散測試的重試時間
 	"math/rand/v2"
 	"net/url"
 	"os"

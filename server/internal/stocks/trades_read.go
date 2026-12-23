@@ -71,6 +71,7 @@ func (h tradeHandlers) list(r *http.Request, id auth.Identity) (*httpapi.Respons
 	if query.Get("sortDir") == "asc" {
 		direction = "ASC"
 	}
+	// nosemgrep: go.lang.security.injection.tainted-sql-string.tainted-sql-string -- 排序欄位來自固定清單，條件的值都用參數傳入
 	sql := `SELECT st.*, s.symbol, s.name AS stock_name, s.market, s.currency
 		FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id ` + where +
 		" ORDER BY " + cmp.Or(tradeSorts[query.Get("sortBy")], "st.date") + " " + direction + ", st.created_at DESC"

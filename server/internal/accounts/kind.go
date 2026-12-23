@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
+
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
@@ -28,8 +31,10 @@ var categories = []string{Bank, CreditCard, Cash, VirtualWallet, Securities}
 var iconName = regexp.MustCompile(`^fa-[a-z0-9-]{1,40}$`)
 
 // NormalizeIcon 對應 normalizeAccountIcon，看不懂的圖示一律用 fa-wallet。
+//
+// 不用 strings.ToLower：它把土耳其文的 İ 變成 i，JavaScript 則保留多出來的點，圖示因此無效。
 func NormalizeIcon(icon string) string {
-	if icon = strings.ToLower(textx.Trim(icon)); iconName.MatchString(icon) {
+	if icon = cases.Lower(language.Und).String(textx.Trim(icon)); iconName.MatchString(icon) {
 		return icon
 	}
 	return "fa-wallet"

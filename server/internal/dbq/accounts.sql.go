@@ -316,6 +316,51 @@ func (q *Queries) AccountsIsBank(ctx context.Context, arg AccountsIsBankParams) 
 	return exists, err
 }
 
+const accountsList = `-- name: AccountsList :many
+SELECT id, user_id, name, initial_balance, currency, icon, created_at, type, balance, color, sort_order, is_active, updated_at, note, category, exclude_from_total, linked_bank_id, overseas_fee_rate, account_type, statement_closing_day FROM accounts WHERE user_id = $1
+`
+
+func (q *Queries) AccountsList(ctx context.Context, userID string) ([]Account, error) {
+	rows, err := q.db.Query(ctx, accountsList, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Account{}
+	for rows.Next() {
+		var i Account
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.InitialBalance,
+			&i.Currency,
+			&i.Icon,
+			&i.CreatedAt,
+			&i.Type,
+			&i.Balance,
+			&i.Color,
+			&i.SortOrder,
+			&i.IsActive,
+			&i.UpdatedAt,
+			&i.Note,
+			&i.Category,
+			&i.ExcludeFromTotal,
+			&i.LinkedBankID,
+			&i.OverseasFeeRate,
+			&i.AccountType,
+			&i.StatementClosingDay,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const accountsOwnerEntries = `-- name: AccountsOwnerEntries :many
 SELECT account_id::text AS account_id, type, amount, COALESCE(currency, '')::text AS currency,
        COALESCE(original_amount, 0)::numeric AS original_amount

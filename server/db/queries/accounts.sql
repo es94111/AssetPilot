@@ -98,3 +98,6 @@ SELECT id, date, COALESCE(account_id, '')::text AS account_id,
 
 -- name: AccountsFee :one
 SELECT category, account_type, overseas_fee_rate FROM accounts WHERE id = @id AND user_id = @user_id;
+
+-- name: AccountsList :many
+SELECT * FROM accounts WHERE user_id = @user_id;

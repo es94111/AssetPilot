@@ -1,0 +1,45 @@
+//go:build !parity
+
+// 量測專用，由 lab.mjs 的 buildGo 用 go build -overlay 取代 station_off.go，正式程式不會包含這一段。
+// 在另一個埠提供 pprof 與執行階段的數字，不經過正式的路由。
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	_ "net/http/pprof"
+	"os"
+	"runtime"
+	"runtime/debug"
+	"runtime/metrics"
+
+	"github.com/es94111/AssetPilot/server/internal/app"
+)
+
+func instrument(*app.Options) error {
+	addr := os.Getenv("BENCH_METRICS")
+	if addr == "" {
+		return nil
+	}
+	names := map[string]string{
+		"objects": "/memory/classes/heap/objects:bytes", "unused": "/memory/classes/heap/unused:bytes",
+		"free": "/memory/classes/heap/free:bytes", "released": "/memory/classes/heap/released:bytes",
+		"stacks": "/memory/classes/heap/stacks:bytes", "total": "/memory/classes/total:bytes",
+		"live": "/gc/heap/live:bytes", "goal": "/gc/heap/goal:bytes", "cycles": "/gc/cycles/total:gc-cycles",
+		"allocated": "/gc/heap/allocs:bytes", "goroutines": "/sched/goroutines:goroutines",
+	}
+	http.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("gc") != "" {
+			runtime.GC()
+		}
+		out := map[string]int64{"limit": debug.SetMemoryLimit(-1), "procs": int64(runtime.GOMAXPROCS(0))}
+		for key, name := range names {
+			s := []metrics.Sample{{Name: name}}
+			metrics.Read(s)
+			out[key] = int64(s[0].Value.Uint64())
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	go func() { _ = http.ListenAndServe(addr, nil) }()
+	return nil
+}

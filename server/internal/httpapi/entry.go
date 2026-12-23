@@ -16,10 +16,10 @@ var (
 		"/login", "/login/recovery", "/setup", "/mcp", "/privacy", "/terms",
 		"/api/auth/login", "/api/auth/logout", "/api/auth/register",
 		"/api/auth/google", "/api/auth/google/state", "/api/app/auth-ticket/exchange",
-		"/api/auth/apple", "/api/auth/apple/state", // flow=link 由路由自己檢查登入
 		"/api/app/integrity/nonce",
 		"/api/config", "/api/sentry-config",
 		// 已退役，不必登入就回 410。
+		"/api/auth/apple", "/api/auth/apple/state", "/api/account/link-apple",
 		"/api/auth/line", "/api/auth/line/authorize", "/api/auth/line/state",
 		"/api/line/webhook", "/api/account/link-line", "/api/account/settings/line",
 		"/api/admin/line-expense-reminders",
@@ -44,7 +44,7 @@ var (
 	authLimitedPaths = set(
 		"/api/auth/recovery/verify", "/api/auth/recovery/complete",
 		"/api/setup/passkey/challenge", "/api/setup/passkey/register",
-		"/api/auth/login", "/api/auth/register", "/api/auth/google", "/api/auth/apple",
+		"/api/auth/login", "/api/auth/register", "/api/auth/google",
 		"/api/auth/passkey/challenge", "/api/auth/passkey/login",
 	)
 	oauthLimitedPaths = set("/api/oauth/authorize", "/api/oauth/token", "/api/oauth/revoke")

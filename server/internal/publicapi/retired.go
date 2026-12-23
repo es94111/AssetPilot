@@ -8,8 +8,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 )
 
-// retired 是退役端點的回應，欄位順序與 Node 相同。
-type retired struct {
+// coded 是帶有代碼的錯誤，欄位順序與 Node 相同。
+type coded struct {
 	Error string `json:"error"`
 	Code  string `json:"code"`
 }
@@ -38,12 +38,12 @@ func RegisterRetired(rt *httpapi.Router, _ *core.Deps) {
 
 // lineRetired 對應 lib/lineRetirement.ts。
 func lineRetired(*http.Request) (*httpapi.Response, error) {
-	return noStore(httpapi.JSON(http.StatusGone, retired{"LINE 整合已停止提供", "line_integration_retired"}))
+	return noStore(httpapi.JSON(http.StatusGone, coded{"LINE 整合已停止提供", "line_integration_retired"}))
 }
 
 // passwordDisabled 對應 lib/authPolicy.ts，密碼登入與註冊都已停用。
 func passwordDisabled(*http.Request) (*httpapi.Response, error) {
-	return httpapi.JSON(http.StatusGone, retired{"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊", "password_auth_disabled"})
+	return httpapi.JSON(http.StatusGone, coded{"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊", "password_auth_disabled"})
 }
 
 func noStore(resp *httpapi.Response, err error) (*httpapi.Response, error) {

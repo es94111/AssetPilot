@@ -2,10 +2,7 @@ package auth
 
 import (
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 )
@@ -14,28 +11,7 @@ import (
 const CookieName = "authToken"
 
 // CookieToken 對應 request.cookies.get("authToken")?.value，沒有時是空字串。
-//
-// 不用 r.Cookie：同名 Cookie 有好幾個時，Next.js 取最後一個，標準庫取第一個。
-// 內容會先做網址解碼，解不開的略過。
-func CookieToken(r *http.Request) string {
-	token := ""
-	for i, pair := range strings.Split(strings.Join(r.Header["Cookie"], "; "), ";") {
-		if i > 0 {
-			pair = strings.TrimLeft(pair, " ")
-		}
-		name, value, hasValue := strings.Cut(pair, "=")
-		if name != CookieName {
-			continue
-		}
-		if !hasValue {
-			value = "true"
-		}
-		if v, err := url.PathUnescape(value); err == nil && utf8.ValidString(v) {
-			token = v
-		}
-	}
-	return token
-}
+func CookieToken(r *http.Request) string { return httpapi.CookieValue(r.Header, CookieName) }
 
 // SetCookie 對應 setAuthCookie，效期跟著憑證實際的到期時間。
 func (s *Service) SetCookie(resp *httpapi.Response, token string) {

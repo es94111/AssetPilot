@@ -98,7 +98,7 @@ type pathLimit struct {
 
 type gate struct {
 	limits   []pathLimit
-	origins  originRules
+	origins  OriginRules
 	clientIP func(*http.Request) string
 	next     http.Handler
 }
@@ -112,7 +112,7 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 	}
 	in := func(paths map[string]bool) func(string) bool { return func(p string) bool { return paths[p] } }
 	return &gate{
-		origins: newOriginRules(o.Env), clientIP: o.ClientIP, next: next,
+		origins: NewOriginRules(o.Env), clientIP: o.ClientIP, next: next,
 		// 順序與 proxy.ts 相同：被前一項擋下的請求不會消耗後面的額度。
 		limits: []pathLimit{
 			limit(in(authLimitedPaths), 20, quarter, `{"error":"登入嘗試次數過多，請 15 分鐘後再試"}`),
@@ -140,8 +140,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	api := strings.HasPrefix(path, "/api/")
 	public := publicPaths[path] || hasAnyPrefix(path, publicPrefixes)
 	signedIn := CookieValue(r.Header, "authToken") != ""
-	usesCookie := signedIn && !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if api && !public && usesCookie && !safeMethod(r.Method) && !g.origins.allows(r) {
+	if api && !public && signedIn && g.origins.Blocks(r) {
 		reject(w, r, failure(http.StatusForbidden, `{"error":"請求來源不被允許（CSRF 防護）"}`))
 		return
 	}
@@ -153,14 +152,6 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		reject(w, r, redirect(http.StatusTemporaryRedirect, loginURL(path, r.URL.RawQuery)))
 	}
-}
-
-func safeMethod(method string) bool {
-	switch strings.ToUpper(method) {
-	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		return true
-	}
-	return false
 }
 
 // loginURL 讓共用帳本的邀請連結在登入後回到原頁，其他頁面不帶 returnTo。

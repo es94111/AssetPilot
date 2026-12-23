@@ -18,7 +18,7 @@ var firstOnly = map[string]bool{
 // Header 對應 request.headers.get(name) || ""，要判斷權限或存進資料庫的標頭都從這裡讀。
 //
 // 標準庫的 Get 只取第一個值，會放行夾帶兩個值的請求。原始位元組照 Node 以 Latin-1 解讀，
-// 結果一定是合法的 UTF-8，PostgreSQL 不會拒絕。Host 在 r.Host，Cookie 用 auth.CookieToken。
+// 結果一定是合法的 UTF-8，PostgreSQL 不會拒絕。Host 在 r.Host，Cookie 用 CookieValue。
 func Header(h http.Header, name string) string {
 	values := h.Values(name)
 	if len(values) > 1 && firstOnly[http.CanonicalHeaderKey(name)] {

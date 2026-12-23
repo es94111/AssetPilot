@@ -47,12 +47,14 @@ type offline struct{}
 func (offline) RoundTrip(*http.Request) (*http.Response, error) { return nil, io.ErrUnexpectedEOF }
 
 func deps(env map[string]string, s *store.Store) *core.Deps {
-	return &core.Deps{
+	d := &core.Deps{
 		Env: config.FromMap(env), Store: s, Log: slog.New(slog.DiscardHandler),
 		Now:    func() time.Time { return time.Date(2026, 12, 23, 6, 7, 18, 0, time.UTC) },
 		HTTP:   &http.Client{Transport: offline{}},
 		Access: &access.Guard{Auth: people{}, Ledgers: people{}},
 	}
+	d.Auth = auth.New(auth.Options{Store: s, Env: d.Env, Now: d.Now, Log: d.Log, HTTP: d.HTTP})
+	return d
 }
 
 // site 是完整的請求路徑：入口、Router 與這個套件的 19 個檔案。
@@ -139,19 +141,12 @@ func TestMethodsMatchNext(t *testing.T) {
 	}
 }
 
-// 19 個檔案共 21 個操作都要登記；資料庫和登入還沒組裝時，需要它們的三個留給 Next.js。
 func TestRegisteredOperations(t *testing.T) {
-	count := func(d *core.Deps) int {
-		rt := httpapi.NewRouter("public,retired", http.NotFoundHandler())
-		RegisterPublic(rt, d)
-		RegisterRetired(rt, d)
-		return len(rt.Owned())
-	}
-	if got := count(&core.Deps{Store: &store.Store{}, Access: &access.Guard{}}); got != 21 {
-		t.Errorf("登記了 %d 個操作，應為 21 個", got)
-	}
-	if got := count(&core.Deps{}); got != 18 {
-		t.Errorf("缺少資料庫與登入檢查時登記了 %d 個，應為 18 個", got)
+	rt := httpapi.NewRouter("public,retired", http.NotFoundHandler())
+	RegisterPublic(rt, &core.Deps{})
+	RegisterRetired(rt, &core.Deps{})
+	if got := len(rt.Owned()); got != 21 {
+		t.Errorf("登記了 %d 個操作，19 個路由檔案共應有 21 個", got)
 	}
 }
 

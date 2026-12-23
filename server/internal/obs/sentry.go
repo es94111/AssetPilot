@@ -3,6 +3,7 @@ package obs
 import (
 	"log/slog"
 	"math"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -28,6 +29,17 @@ func InitSentry(env config.Env, log *slog.Logger) bool {
 		return false
 	}
 	return true
+}
+
+// Capture 把處理請求時非預期的錯誤送到 Sentry，對應 instrumentation.ts 的 onRequestError。
+// 只附上方法與路徑，沒有啟用時不做任何事。
+func Capture(r *http.Request, err error) { capture(sentry.CurrentHub(), r, err) }
+
+func capture(hub *sentry.Hub, r *http.Request, err error) {
+	hub.WithScope(func(scope *sentry.Scope) {
+		scope.SetContext("request", sentry.Context{"method": r.Method, "path": r.URL.Path})
+		hub.CaptureException(err)
+	})
 }
 
 // sentryOptions 在停用時回傳 false。不能把空的 DSN 交給 SDK，它會自己再讀一次環境變數。
@@ -73,8 +85,10 @@ func SentryDSN(env config.Env) string {
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return dsn
 	}
-	if u.User != nil {
-		u.User = url.User(u.User.Username())
+	if name := u.User.Username(); name != "" {
+		u.User = url.User(name)
+	} else {
+		u.User = nil
 	}
 	u.Host = strings.ToLower(u.Host)
 	if port := u.Port(); (u.Scheme == "https" && port == "443") || (u.Scheme == "http" && port == "80") {

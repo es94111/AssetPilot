@@ -2,7 +2,6 @@ package publicapi
 
 import (
 	_ "embed"
-	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"net/http"
 
@@ -10,6 +9,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/obs"
 )
 
 type handlers struct {
@@ -19,22 +19,16 @@ type handlers struct {
 }
 
 // RegisterPublic 登記公開的小端點，群組名稱 public。
-//
-// 資料庫或登入檢查還沒組裝時，需要它們的端點先不登記，繼續由 Next.js 處理。
 func RegisterPublic(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d, httpapi.NewTurnstile(d.Env, d.HTTP), newChangelog(d, "changelog.json")}
 	rt.API("public", "GET /api/health", health)
+	rt.API("public", "GET /api/config", h.config)
 	rt.API("public", "GET /api/external-apis", externalAPIs)
 	rt.API("public", "GET /api/sentry-config", h.sentryConfig)
 	rt.API("public", "POST /api/i18n/locale", h.locale)
 	rt.API("public", "POST /monitoring", h.tunnel)
-	if d.Store != nil {
-		rt.API("public", "GET /api/config", h.config)
-	}
-	if d.Access != nil {
-		rt.API("public", "GET /api/changelog", d.Access.User(h.changelog.get, access.SkipAutomatic()))
-		rt.API("public", "POST /api/system/update-app", d.Access.Admin(updateApp))
-	}
+	rt.API("public", "GET /api/changelog", d.Access.User(h.changelog.get, access.SkipAutomatic()))
+	rt.API("public", "POST /api/system/update-app", d.Access.Admin(updateApp))
 }
 
 func health(*http.Request) (*httpapi.Response, error) {
@@ -77,20 +71,5 @@ func updateApp(*http.Request, auth.Identity) (*httpapi.Response, error) {
 }
 
 func (h handlers) sentryConfig(*http.Request) (*httpapi.Response, error) {
-	var dsn *string
-	if s := sentryDSN(h.d.Env); s != "" {
-		dsn = &s
-	}
-	environment := h.d.Env.Get("SENTRY_ENVIRONMENT")
-	if environment == "" {
-		environment = h.d.Env.Get("NODE_ENV")
-	}
-	if environment == "" {
-		environment = "production"
-	}
-	return noStore(httpapi.JSON(http.StatusOK, struct {
-		DSN         *string        `json:"dsn"`
-		Environment string         `json:"environment"`
-		SampleRate  jsontext.Value `json:"tracesSampleRate"`
-	}{dsn, environment, sampleRate(h.d.Env)}))
+	return noStore(httpapi.JSON(http.StatusOK, obs.SentryBrowserConfig(h.d.Env)))
 }

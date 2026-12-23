@@ -128,7 +128,7 @@ go run ./cmd/schema drift
 
 `testdata/reference.json` 記錄 34 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 40 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 30 組，在 `internal/obs` 驗證 Sentry 遮蔽，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 30 組，在 `internal/obs` 驗證 Sentry 遮蔽，在 `internal/ledger` 與 `internal/audit` 驗證帳本權限和稽核，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
 
 ### 設定、時區、金額與紀錄
 

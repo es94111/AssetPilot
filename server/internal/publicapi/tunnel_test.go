@@ -7,8 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/es94111/AssetPilot/server/internal/config"
 )
 
 // 對應 tests/lib/sentryPrivacy.test.ts 的通道部分，狀態碼取自 Next.js 的實際回應。
@@ -131,14 +129,12 @@ func TestSentryConfig(t *testing.T) {
 		{map[string]string{"SENTRY_DSN": "nonsense", "NODE_ENV": "test", "SENTRY_TRACES_SAMPLE_RATE": "abc"}, `{"dsn":"nonsense","environment":"test","tracesSampleRate":0.1}`},
 		{map[string]string{"SENTRY_DSN": "  ", "SENTRY_TRACES_SAMPLE_RATE": " 0.25 "}, `{"dsn":null,"environment":"production","tracesSampleRate":0.25}`},
 		{map[string]string{"SENTRY_DSN": "HTTPS://K@Sentry.Example:443", "SENTRY_TRACES_SAMPLE_RATE": "-1"}, `{"dsn":"https://K@sentry.example/","environment":"production","tracesSampleRate":0}`},
+		{map[string]string{"SENTRY_DSN": "https://:s@h.example/1"}, `{"dsn":"https://h.example/1","environment":"production","tracesSampleRate":0.1}`},
 		{map[string]string{"SENTRY_TRACES_SAMPLE_RATE": "Infinity"}, `{"dsn":null,"environment":"production","tracesSampleRate":0.1}`},
 	} {
 		w := do(site(deps(c.env, nil)), "GET", "/api/sentry-config", "", "")
 		if w.Body.String() != c.want {
 			t.Errorf("%v\n得到 %s\n應為 %s", c.env, w.Body, c.want)
 		}
-	}
-	if got := sentryDSN(config.Env{}); got != "" {
-		t.Errorf("%q", got)
 	}
 }

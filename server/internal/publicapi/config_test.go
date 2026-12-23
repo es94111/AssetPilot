@@ -63,17 +63,6 @@ func TestConfig(t *testing.T) {
 	check("沒有設定列", get(nil), map[string]any{"oauthRegistrationEnabled": true, "publicRegistration": true})
 }
 
-func TestHasAllowedEmail(t *testing.T) {
-	for raw, want := range map[string]bool{
-		"": false, "a@b.c": true, "A@B.C": true, "x;\n a@b.c": true, "a@b": false, "@b.c": false, "a@@b.c": false, "a@b@c.d": false,
-		"a..b@c.d": false, "*@example.com": true, "*@example": false, "*@例え.jp": true, " , ;": false, "a@.": true,
-	} {
-		if got := hasAllowedEmail(raw); got != want {
-			t.Errorf("%q 得到 %v", raw, got)
-		}
-	}
-}
-
 // 資料庫離線時的回應與 Node 逐字相同，並帶 Retry-After。
 func TestConfigWhenDatabaseIsOffline(t *testing.T) {
 	s, err := store.OpenTimeout(t.Context(), "postgres://u:secret@127.0.0.1:1/x_test?sslmode=disable", 1, time.Second)

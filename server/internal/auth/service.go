@@ -35,6 +35,7 @@ type Options struct {
 type Service struct {
 	Options
 	adminIPs []string // ADMIN_IP_ALLOWLIST
+	origins  httpapi.OriginRules
 
 	countryMu sync.Mutex
 	countries map[string]cachedCountry
@@ -44,6 +45,7 @@ func New(o Options) *Service {
 	return &Service{
 		Options:   o,
 		adminIPs:  ParseIPAllowlist(o.Env.Get("ADMIN_IP_ALLOWLIST")),
+		origins:   httpapi.NewOriginRules(o.Env),
 		countries: map[string]cachedCountry{},
 	}
 }
@@ -65,9 +67,7 @@ func (s *Service) Authenticate(r *http.Request) (Identity, error) {
 	if token == "" {
 		return Identity{}, httpapi.Reject(http.StatusUnauthorized, msgNoCookie)
 	}
-	// 沿用 Node：帶 Bearer 標頭就不檢查來源。瀏覽器的跨站請求無法自行加上這個標頭。
-	bearer := strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !bearer && !safeMethod(r.Method) && !s.originAllowed(r) {
+	if s.origins.Blocks(r) { // 入口也檢查一次，與 Node 相同
 		return Identity{}, httpapi.Reject(http.StatusForbidden, "請求來源不被允許（CSRF 防護）")
 	}
 	user, claims, reason, err := s.login(r.Context(), token, true)

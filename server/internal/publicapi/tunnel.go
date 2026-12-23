@@ -4,19 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"encoding/json/jsontext"
 	"io"
-	"math"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"time"
 
-	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/obs"
 )
 
 const (
@@ -32,7 +28,7 @@ var forwardedHints = []string{
 // tunnel 對應 app/monitoring/route.ts：把瀏覽器的 Sentry 事件轉給部署者自己的專案。
 // 事件的 DSN 必須與 SENTRY_DSN 完全相同，否則會變成任何人都能用的轉送站。
 func (h handlers) tunnel(r *http.Request) (*httpapi.Response, error) {
-	dsn := sentryDSN(h.d.Env)
+	dsn := obs.SentryDSN(h.d.Env)
 	if dsn == "" || r.ContentLength > tunnelMaxBytes {
 		_, _ = io.CopyN(io.Discard, r.Body, 2*tunnelMaxBytes) // 讀完再拒絕，瀏覽器才收得到狀態碼
 	}
@@ -137,41 +133,4 @@ func ingestURL(dsn string) string {
 	}
 	return u.Scheme + "://" + u.Host + path + "?sentry_key=" + url.QueryEscape(u.User.String()) +
 		"&sentry_version=7&sentry_client=assetpilot-tunnel"
-}
-
-// sentryDSN 對應 getSentryDsn：拿掉舊格式 DSN 的密碼，不送到瀏覽器。沒設定時回傳空字串。
-func sentryDSN(env config.Env) string {
-	raw := jsin.Trim(env.Get("SENTRY_DSN"))
-	u, err := url.Parse(raw)
-	if raw == "" || err != nil || u.Scheme == "" || u.Host == "" {
-		return raw
-	}
-	if u.User != nil {
-		if name := u.User.Username(); name != "" {
-			u.User = url.User(name)
-		} else {
-			u.User = nil
-		}
-	}
-	u.Host = strings.ToLower(u.Host)
-	switch u.Scheme {
-	case "https":
-		u.Host = strings.TrimSuffix(u.Host, ":443")
-	case "http":
-		u.Host = strings.TrimSuffix(u.Host, ":80")
-	}
-	if u.Path == "" {
-		u.Path = "/"
-	}
-	return u.String()
-}
-
-// sampleRate 對應 parseSentryTracesSampleRate，限制在 0 到 1，看不懂時用 0.1。
-func sampleRate(env config.Env) jsontext.Value {
-	raw := env.Get("SENTRY_TRACES_SAMPLE_RATE")
-	n := jsin.Number(raw)
-	if jsin.Trim(raw) == "" || math.IsNaN(n) || math.IsInf(n, 0) {
-		n = 0.1
-	}
-	return store.JSNumber(min(1, max(0, n)))
 }

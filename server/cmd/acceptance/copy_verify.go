@@ -23,8 +23,8 @@ func (r *copyRun) checkQuiet() {
 		r.check(s.running(), "%s 在比較期間自己停止了", s.label)
 		now := r.pg.contents(s.db)
 		var changed []string
-		for _, table := range slices.Sorted(maps.Keys(r.base)) {
-			if !slices.Contains(touched, table) && now[table] != r.base[table] {
+		for _, table := range slices.Sorted(maps.Keys(r.base[s.db])) {
+			if !slices.Contains(touched, table) && now[table] != r.base[s.db][table] {
 				changed = append(changed, table)
 			}
 		}
@@ -155,7 +155,7 @@ func (r *copyRun) injectFault() {
 	sql := map[string]string{
 		"amount": "UPDATE transactions SET amount = amount + 1 WHERE id = " + pick,
 		"row":    "DELETE FROM transactions WHERE id = " + pick,
-		"shares": "UPDATE stock_transactions SET shares = shares + 1 WHERE id = (SELECT id FROM stock_transactions WHERE type = 'buy' ORDER BY id LIMIT 1)",
+		"shares": "UPDATE stock_transactions SET shares = shares + 1 WHERE id = (SELECT id FROM stock_transactions WHERE type = 'buy' ORDER BY date, id LIMIT 1)",
 	}[r.fault]
 	if sql != "" {
 		r.pg.query(dbNew, sql)

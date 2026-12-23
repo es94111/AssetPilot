@@ -22,6 +22,7 @@ type drill struct {
 	keys       map[string]string // 換掉的金鑰
 	dump       bool              // 改用 pg_dump 檔
 	secrets    bool              // 只做到加密資料的檢查
+	plain      bool              // 改用沒有啟用金鑰環的資料
 	want       []string          // 報告必須出現的內容
 }
 
@@ -30,15 +31,16 @@ func drills() []drill {
 	return []drill{
 		{name: "clean", what: "正確的 .apb 副本要通過", want: []string{"結果：通過"}},
 		{name: "dump", what: "正確的 pg_dump 副本要通過", dump: true, secrets: true, want: []string{"加密檢查都通過"}},
-		{name: "amount", what: "一筆交易的金額多 1 元", fault: "amount", want: []string{"結果：不通過", "帳戶與餘額", "月報表", "交易 CSV", "數字不同"}},
-		{name: "row", what: "少一筆交易", fault: "row", want: []string{"結果：不通過", "v7 少了這一筆", "筆數不同"}},
-		{name: "shares", what: "一筆股票交易多 1 股", fault: "shares", want: []string{"結果：不通過", "持股與成本"}},
-		{name: "key-photo", what: "換掉照片金鑰", keys: map[string]string{"PHOTO_MASTER_KEY": other}, secrets: true, want: []string{"PHOTO_MASTER_KEY"}},
-		{name: "key-webhook", what: "換掉 Webhook 金鑰", keys: map[string]string{"API_TOKEN_ENCRYPTION_KEY": random(32)}, secrets: true, want: []string{"API_TOKEN_ENCRYPTION_KEY"}},
+		{name: "amount", what: "一筆交易的金額多 1 元", fault: "amount", want: []string{"結果：不通過", "個人帳本的月報表：", "個人帳本的總資產：", "個人帳本的匯出檔：", "交易 CSV，欄位", "數字不同"}},
+		{name: "row", what: "少一筆交易", fault: "row", want: []string{"結果：不通過", "個人帳本的帳戶與餘額：", "個人帳本的月報表：", "v7 少了這一筆", "筆數不同"}},
+		{name: "shares", what: "一筆股票交易多 1 股", fault: "shares", want: []string{"結果：不通過", "個人帳本的持股與成本：", "個人帳本的已實現與未實現損益："}},
+		{name: "key-photo", what: "換掉照片金鑰", keys: map[string]string{"PHOTO_MASTER_KEY": other}, secrets: true, plain: true, want: []string{"照片金鑰：1 筆中有 1 筆解不開（使用者 1）", "PHOTO_MASTER_KEY"}},
+		{name: "key-webhook", what: "換掉 Webhook 金鑰", keys: map[string]string{"API_TOKEN_ENCRYPTION_KEY": random(32)}, secrets: true, plain: true, want: []string{"3 筆中有 3 筆解不開（使用者 2）", "API_TOKEN_ENCRYPTION_KEY"}},
 		{name: "key-ai", what: "換掉 AI 服務金鑰", keys: map[string]string{"NOTIFICATION_AI_SETTINGS_KEY": random(32)}, secrets: true, want: []string{"NOTIFICATION_AI_SETTINGS_KEY"}},
 		{name: "key-invoice", what: "換掉發票金鑰", keys: map[string]string{"INVOS_CONNECTION_ENCRYPTION_KEY": other}, secrets: true, want: []string{"INVOS_CONNECTION_ENCRYPTION_KEY"}},
 		{name: "key-push", what: "少了推播金鑰", keys: map[string]string{"VAPID_PRIVATE_KEY": ""}, secrets: true, want: []string{"VAPID_PUBLIC_KEY"}},
-		{name: "key-root", what: "換掉根金鑰", keys: map[string]string{"KEYRING_ROOT_KEK": other}, secrets: true, want: []string{"沒有完成", "金鑰"}},
+		{name: "key-root", what: "換掉根金鑰", keys: map[string]string{"KEYRING_ROOT_KEK": other}, secrets: true, want: []string{"沒有完成", "KEYRING_ROOT_KEK"}},
+		{name: "key-login", what: "換掉登入金鑰", keys: map[string]string{"JWT_SECRET": random(32)}, secrets: true, plain: true, want: []string{"**登入金鑰**", "JWT_SECRET"}},
 		{name: "open-network", what: "網路可以對外連線", fault: "open-network", want: []string{"沒有完成", "可以對外連線"}},
 		{name: "passphrase", what: "備份密語錯誤", fault: "passphrase", want: []string{"沒有完成", "備份密語不對"}},
 	}
@@ -48,7 +50,7 @@ func rehearseMain(args []string) int {
 	set := flag.NewFlagSet("rehearse", flag.ExitOnError)
 	o, c := options{}, copyOptions{}
 	copyFlags(set, &o, &c)
-	sample := set.String("sample", "", "sample 產生的資料夾，沒有提供時現場產生")
+	sample := set.String("sample", "", "sample 產生的資料夾，沒有提供時現場產生。沒有啟用金鑰環的那一份放在同名加上 -plain 的資料夾")
 	only := set.String("run", "", "只執行列出的項目，用逗號分隔")
 	_ = set.Parse(args)
 	if o.image == "" {
@@ -64,13 +66,9 @@ func rehearseMain(args []string) int {
 	defer func() { _ = os.RemoveAll(work) }()
 	if *sample == "" {
 		*sample = filepath.Join(work, "sample")
-		if sampleMain([]string{"-out", *sample, "-v6", o.v6}) != 0 {
+		if sampleMain([]string{"-out", *sample, "-v6", o.v6}) != 0 || sampleMain([]string{"-out", *sample + "-plain", "-v6", o.v6, "-keyring=false"}) != 0 {
 			return 1
 		}
-	}
-	keys, err := os.ReadFile(filepath.Join(*sample, "keys.env"))
-	if err != nil {
-		return exitCode(err)
 	}
 	var lines []string
 	bad := 0
@@ -79,7 +77,7 @@ func rehearseMain(args []string) int {
 			continue
 		}
 		started := time.Now()
-		text, err := d.play(ctx, o, c, *sample, work, string(keys))
+		text, err := d.play(ctx, o, c, *sample, work)
 		result := "OK  "
 		if err != nil {
 			result, bad = "FAIL", bad+1
@@ -97,7 +95,15 @@ func rehearseMain(args []string) int {
 }
 
 // play 執行一次演練，核對報告的內容，並確認報告沒有任何金鑰或個人資料。
-func (d drill) play(ctx context.Context, o options, c copyOptions, sample, work, keys string) (string, error) {
+func (d drill) play(ctx context.Context, o options, c copyOptions, sample, work string) (string, error) {
+	if d.plain {
+		sample += "-plain"
+	}
+	b, err := os.ReadFile(filepath.Join(sample, "keys.env"))
+	if err != nil {
+		return "", err
+	}
+	keys := string(b)
 	c.backup, c.passphraseFile, c.photos = filepath.Join(sample, "backup.apb"), filepath.Join(sample, "passphrase.txt"), filepath.Join(sample, "photos")
 	if d.dump {
 		c.backup = filepath.Join(sample, "backup.dump")

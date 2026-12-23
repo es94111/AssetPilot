@@ -251,6 +251,7 @@ var deliberates = []struct {
 }{
 	{regexp.MustCompile(`^/api/ledgers$`), regexp.MustCompile(`^\[\d+\]/timezone$`), "v7 多了這個欄位", "刻意的差異：帳本清單多附上時區，網頁改由 API 取得（7.1）"},
 	{regexp.MustCompile(`^/api/stock-(dividends|transactions)\?`), regexp.MustCompile(`^/data$`), "同一天的順序不同", "不是差異：v6 對同一天的紀錄本來就沒有固定的先後，內容都相同"},
+	{regexp.MustCompile(`^/api/account/data-bundle`), regexp.MustCompile(`^/data/[a-z_]+\.json$`), "順序不同", "不是差異：資料包裡的資料列本來就沒有固定的先後，內容都相同"},
 	{regexp.MustCompile(`^/api/budgets`), regexp.MustCompile(`(amount|percentage)$`), "型別不同（空值 → 數字）", "刻意的差異：無法計算的預算金額顯示 0，v6 是空白（17 號）"},
 }
 

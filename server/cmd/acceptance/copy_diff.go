@@ -167,6 +167,9 @@ func objectDifferences(field string, x, y map[string]any) []delta {
 func listDifferences(field string, x, y []any) []delta {
 	left, right := byID(x), byID(y)
 	if left == nil || right == nil {
+		if out, ok := rowDifferences(field, x, y); ok {
+			return out
+		}
 		if len(x) != len(y) {
 			return []delta{{field: field, what: "筆數不同", old: fmt.Sprint(len(x)), new: fmt.Sprint(len(y))}}
 		}
@@ -207,6 +210,89 @@ func listDifferences(field string, x, y []any) []delta {
 		out = append(out, delta{field: field, what: what})
 	}
 	return out
+}
+
+// row 是 CSV 或 Excel 的一列。
+type row = map[string]any
+
+// rowDifferences 比較沒有識別碼的列。先配對完全相同的列，剩下的再依相同格數最多的配對，
+// 改了一個數字才不會因為排序移動而讓很多列看起來都不同。
+func rowDifferences(field string, x, y []any) ([]delta, bool) {
+	key := func(item any) (string, bool) {
+		cells, ok := item.(row)
+		if !ok {
+			return "", false
+		}
+		var b strings.Builder
+		for _, name := range slices.Sorted(maps.Keys(cells)) {
+			text, ok := cells[name].(string)
+			if !ok {
+				return "", false
+			}
+			fmt.Fprintf(&b, "%q%q", name, text)
+		}
+		return b.String(), true
+	}
+	at := map[string][]int{} // 每一種內容在 y 的位置
+	for i, item := range y {
+		k, ok := key(item)
+		if !ok {
+			return nil, false
+		}
+		at[k] = append(at[k], i)
+	}
+	var lost, extra []int
+	moved, used := false, make([]bool, len(y))
+	previous := -1
+	for i, item := range x {
+		k, ok := key(item)
+		if !ok {
+			return nil, false
+		}
+		if len(at[k]) == 0 {
+			lost = append(lost, i)
+			continue
+		}
+		moved = moved || at[k][0] < previous
+		previous = at[k][0]
+		used[previous], at[k] = true, at[k][1:]
+	}
+	for i := range y {
+		if !used[i] {
+			extra = append(extra, i)
+		}
+	}
+	var out []delta
+	if len(x) != len(y) {
+		out = append(out, delta{field: field, what: "筆數不同", old: fmt.Sprint(len(x)), new: fmt.Sprint(len(y))})
+	}
+	for _, i := range lost {
+		best, score := -1, 0
+		for n, j := range extra {
+			same := 0
+			for name, value := range x[i].(row) {
+				if y[j].(row)[name] == value {
+					same++
+				}
+			}
+			if same > score {
+				best, score = n, same
+			}
+		}
+		if best < 0 {
+			out = append(out, delta{field: fmt.Sprintf("%s[%d]", field, i+1), what: "v7 少了這一筆"})
+			continue
+		}
+		out = append(out, differences(fmt.Sprintf("%s[%d]", field, i+1), x[i], y[extra[best]])...)
+		extra = slices.Delete(extra, best, best+1)
+	}
+	for _, i := range extra {
+		out = append(out, delta{field: fmt.Sprintf("%s[%d]", field, i+1), what: "v7 多了這一筆"})
+	}
+	if len(out) == 0 && moved {
+		out = append(out, delta{field: field, what: "順序不同"})
+	}
+	return out, true
 }
 
 func dateOf(item any) string {

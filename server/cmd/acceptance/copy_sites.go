@@ -94,13 +94,13 @@ func (r *copyRun) photoFolder() string {
 
 // startSites 複製資料庫，再啟動 v6、v7，以及選用的已修正版本。
 func (r *copyRun) startSites() {
-	r.base = r.pg.contents(dbOld)
 	r.drop(dbOld)
 	r.pg.query("postgres", "CREATE DATABASE "+dbNew+" TEMPLATE "+dbOld)
 	if r.fixed != "" {
 		r.pg.query("postgres", "CREATE DATABASE "+dbRef+" TEMPLATE "+dbOld)
 	}
 	r.injectFault()
+	r.base = map[string]map[string]string{dbOld: r.pg.contents(dbOld), dbNew: r.pg.contents(dbNew)}
 	r.old = r.startSite("app-v6", r.v6, dbOld, nil)
 	r.new = r.startSite("app-v7", r.image, dbNew, nil)
 	sites := []*site{r.old, r.new}

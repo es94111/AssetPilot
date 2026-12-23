@@ -38,6 +38,7 @@ func sampleMain(args []string) int {
 	set := flag.NewFlagSet("sample", flag.ExitOnError)
 	out := set.String("out", "", "輸出的資料夾，必須是空的或不存在")
 	v6 := set.String("v6", v6Image, "目前的 v6 映像")
+	ring := set.Bool("keyring", true, "升級後啟用金鑰環。沒有啟用時，照片與 Webhook 直接用設定檔的金鑰加密")
 	_ = set.Parse(args)
 	if *out == "" {
 		set.Usage()
@@ -46,10 +47,10 @@ func sampleMain(args []string) int {
 	ctx, stop := interruptible()
 	defer stop()
 	l := &lab{ctx: ctx, options: options{v6: *v6}, name: "sample"}
-	return exitCode(l.do(func(l *lab) { l.sample(*out) }))
+	return exitCode(l.do(func(l *lab) { l.sample(*out, *ring) }))
 }
 
-func (l *lab) sample(out string) {
+func (l *lab) sample(out string, ring bool) {
 	l.must(os.MkdirAll(out, 0o700), "建立輸出資料夾")
 	entries, err := os.ReadDir(out)
 	l.check(err == nil && len(entries) == 0, "輸出的資料夾不是空的")
@@ -89,7 +90,9 @@ func (l *lab) sample(out string) {
 	l.use(second, "舊")
 	second.stop()
 
-	env["KEYRING_ROOT_KEK"], env["KEYRING_ENABLE"] = secret(), "true"
+	if ring {
+		env["KEYRING_ROOT_KEK"], env["KEYRING_ENABLE"] = secret(), "true"
+	}
 	l.connect(pg, env, false) // 啟用金鑰環以前建立的 Webhook
 	third := version("app-v6", l.v6)
 	third.cookie = second.cookie

@@ -88,6 +88,18 @@ func owners(numbers []int) string {
 	return "（" + strings.Join(names, "、") + "）"
 }
 
+// checkRootKey 在啟動任何版本以前先確認根金鑰。根金鑰不對時兩個版本都無法啟動，其他檢查沒有意義。
+func (r *copyRun) checkRootKey() {
+	if r.pg.query(dbOld, "SELECT to_regclass('public.keyring_control') IS NOT NULL AND to_regclass('public.keyring_keys') IS NOT NULL") != "t" ||
+		r.pg.query(dbOld, "SELECT count(*) FROM keyring_control WHERE enabled = 1") == "0" {
+		return
+	}
+	for _, purpose := range keyring.Purposes {
+		_, _, err := r.ring().Active(r.ctx, purpose)
+		r.check(err == nil, "資料庫的金鑰環解不開。請確認金鑰設定檔的 KEYRING_ROOT_KEK 是正式環境的那一把")
+	}
+}
+
 // checkKeyring 解開金鑰環裡每一把仍在使用的金鑰。
 func (r *copyRun) checkKeyring(ring *keyring.DB) {
 	enabled, err := ring.Enabled(r.ctx)

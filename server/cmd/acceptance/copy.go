@@ -59,7 +59,7 @@ type copyRun struct {
 	old, new   *site // v6 與 v7
 	ref        *site // 已套用已知修正的 Node，沒有提供時是 nil
 	replaced   map[string][]standIn
-	base       map[string]string // 複製以前每張資料表的內容摘要
+	base       map[string]map[string]string // 比較以前每張資料表的內容摘要
 }
 
 // 三個資料庫。v7 與 ref 都由 v6 升級完成的那一份複製，起點完全相同。
@@ -159,6 +159,7 @@ func (r *copyRun) run() {
 	r.readKeys()
 	r.checkIsolation()
 	r.restoreBackup()
+	r.checkRootKey()
 	r.step("由 v6 升級到最後的結構")
 	r.upgrade()
 	r.step("放入測試用的登入與權杖")

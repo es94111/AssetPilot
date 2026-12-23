@@ -197,6 +197,9 @@ func TestPagesMatchNode(t *testing.T) {
 	if w := s.do("GET", "/notes.json", ""); w.Code != 307 {
 		t.Errorf("沒有列為公開的檔案得到 %d", w.Code)
 	}
+	if w := s.do("GET", "/notes.json", token); w.Code != 200 || w.Header().Get("Cache-Control") != private {
+		t.Errorf("登入後讀取沒有列為公開的檔案得到 %d %v", w.Code, w.Header())
+	}
 	for from, to := range moved {
 		if w := s.do("GET", from+"?a=1", ""); w.Code != 307 || w.Header().Get("Location") != "/login" {
 			t.Errorf("沒有登入時 %s 得到 %d %s", from, w.Code, w.Header().Get("Location"))

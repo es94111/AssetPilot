@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -116,17 +117,8 @@ func (s *Site) signedIn(r *http.Request, returnTo string) (auth.PageUser, error)
 }
 
 func isPublicFile(path string) bool {
-	for _, name := range publicFiles {
-		if path == name {
-			return true
-		}
-	}
-	for _, prefix := range publicPrefixes {
-		if strings.HasPrefix(path, prefix) {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(publicFiles, path) ||
+		slices.ContainsFunc(publicPrefixes, func(prefix string) bool { return strings.HasPrefix(path, prefix) })
 }
 
 var inviteToken = regexp.MustCompile(`^[A-Fa-f0-9]{64}$`)
@@ -209,7 +201,10 @@ func setDefault(h http.Header, name, value string) {
 }
 
 func assetCache(name string) string {
-	if name == "favicon.ico" {
+	switch {
+	case !isPublicFile("/" + name): // 沒有列為公開的檔案要登入才看得到，不能留在共用的快取
+		return private
+	case name == "favicon.ico":
 		return "public, max-age=0, must-revalidate"
 	}
 	return "public, max-age=0"

@@ -45,6 +45,8 @@ node tools/node-reference.mjs --build    # 另外建置 Next.js，雙站比對�
 
 在沒有正式 `.env` 的工作目錄安裝 Node 24、Go 1.27.5 和 PostgreSQL 17，並準備好上面的參考版本。使用獨立的測試資料庫與限於該庫的帳號。測試只讀取 `TEST_DATABASE_URL`，拒絕未設定、帶有查詢參數或名稱不以 `_test`、`_e2e` 結尾的連線。每個案例使用自己的 schema，結束時只清除自己建立的 schema。
 
+PostgreSQL 的 `max_connections` 至少要 300，預設的 100 會讓平行執行的套件用光連線。CI 的設定在 `.github/scripts/tune-test-postgres.sh`。
+
 在儲存庫根目錄執行下列指令。範例使用本機測試用的帳號與連接埠。
 
 ```sh

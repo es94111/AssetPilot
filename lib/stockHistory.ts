@@ -1,3 +1,5 @@
+import { dayColumns } from "./stockDayColumns.ts";
+
 export interface StockHistoryCandle {
   date: string;
   open: number;
@@ -48,31 +50,32 @@ function parseRocDate(value: unknown): string | null {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function parseRows(rows: unknown, volumeMultiplier = 1): StockHistoryCandle[] {
-  if (!Array.isArray(rows)) return [];
+function parseRows(fields: unknown, rows: unknown, volumeMultiplier = 1): StockHistoryCandle[] {
+  const at = dayColumns(fields);
+  if (!at || !Array.isArray(rows)) return [];
   return rows.flatMap((row: unknown) => {
     if (!Array.isArray(row) || row.length < 7) return [];
-    const date = parseRocDate(row[0]);
-    const open = toNumber(row[3]);
-    const high = toNumber(row[4]);
-    const low = toNumber(row[5]);
-    const close = toNumber(row[6]);
+    const date = parseRocDate(row[at.date]);
+    const open = toNumber(row[at.open]);
+    const high = toNumber(row[at.high]);
+    const low = toNumber(row[at.low]);
+    const close = toNumber(row[at.close]);
     if (!date || open <= 0 || high <= 0 || low <= 0 || close <= 0) return [];
-    return [{ date, open, high, low, close, volume: toNumber(row[1]) * volumeMultiplier }];
+    return [{ date, open, high, low, close, volume: toNumber(row[at.volume]) * volumeMultiplier }];
   });
 }
 
 export function parseTwseHistoryResponse(payload: unknown): StockHistoryCandle[] {
   if (!payload || typeof payload !== "object") return [];
-  const body = payload as { stat?: string; data?: unknown };
-  return body.stat === "OK" ? parseRows(body.data) : [];
+  const body = payload as { stat?: string; fields?: unknown; data?: unknown };
+  return body.stat === "OK" ? parseRows(body.fields, body.data) : [];
 }
 
 export function parseTpexHistoryResponse(payload: unknown): StockHistoryCandle[] {
   if (!payload || typeof payload !== "object") return [];
-  const body = payload as { stat?: string; tables?: Array<{ data?: unknown }> };
+  const body = payload as { stat?: string; tables?: Array<{ fields?: unknown; data?: unknown }> };
   if (body.stat !== "ok" || !Array.isArray(body.tables)) return [];
-  return body.tables.flatMap((table) => parseRows(table?.data, TPEX_TRADING_LOT_SIZE));
+  return body.tables.flatMap((table) => parseRows(table?.fields, table?.data, TPEX_TRADING_LOT_SIZE));
 }
 
 export function isValidStockHistoryDate(value: string): boolean {

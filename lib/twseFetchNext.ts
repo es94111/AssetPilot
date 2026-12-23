@@ -1,4 +1,5 @@
 // lib/twseFetchNext.ts — TWSE/TPEx fetch helpers for Next.js API routes.
+import { dayColumns } from './stockDayColumns.ts';
 
 const TWSE_REALTIME_CACHE_TTL = 10 * 1000; // 10s
 const STOCK_DAY_CACHE_TTL = 5 * 60 * 1000; // 5 min
@@ -69,7 +70,7 @@ export async function fetchTwseRealtime(symbol: string): Promise<(StockInfo & { 
       const info = data.msgArray[0];
       if (!info.c || info.c !== symbol) continue;
       const isRealtime = info.z && info.z !== '-';
-      const price = isRealtime ? parseFloat(info.z) : parseFloat(info.y || '0');
+      const price = parseFloat(String(isRealtime ? info.z : info.y || '0').replace(/,/g, ''));
       const rawDate = info.d || '';
       const dataDate = formatTwseDate(rawDate);
       const dataTime = (isRealtime && info.t) ? info.t.slice(0, 5) : '';
@@ -102,15 +103,17 @@ export async function fetchTwseStockDay(symbol: string, dateStr: string): Promis
     if (!res.ok) return null;
     const json = await res.json();
     if (json.stat !== 'OK' || !json.data || json.data.length === 0) return null;
+    const at = dayColumns(json.fields);
+    if (!at) return null;
 
     const rocYear = parseInt(dateStr.slice(0, 4)) - 1911;
     const rocMonth = dateStr.slice(4, 6);
     const rocDay = dateStr.slice(6, 8);
     const targetRoc = `${rocYear}/${rocMonth}/${rocDay}`;
-    let row = json.data.find((r: string[]) => r[0] === targetRoc);
+    let row = json.data.find((r: string[]) => r[at.date] === targetRoc);
     if (!row) row = json.data[json.data.length - 1];
 
-    const parts = row[0].split('/');
+    const parts = row[at.date].split('/');
     const adYear = parseInt(parts[0]) + 1911;
     const rowDate = `${adYear}/${parts[1]}/${parts[2]}`;
     const toN = (s: string) => parseFloat((s || '0').replace(/,/g, '')) || 0;
@@ -128,8 +131,8 @@ export async function fetchTwseStockDay(symbol: string, dateStr: string): Promis
 
     const result: StockInfo = {
       found: true, symbol, name: stockName,
-      closingPrice: toN(row[6]), openingPrice: toN(row[3]),
-      highestPrice: toN(row[4]), lowestPrice: toN(row[5]),
+      closingPrice: toN(row[at.close]), openingPrice: toN(row[at.open]),
+      highestPrice: toN(row[at.high]), lowestPrice: toN(row[at.low]),
       isRealtime: false, priceType: '收盤價', priceSource: 'close',
       dataDate: rowDate, dataTime: '',
     };

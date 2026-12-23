@@ -122,7 +122,7 @@ func TestRealtimeSharesOneFetch(t *testing.T) {
 		var wg sync.WaitGroup
 		for range 20 {
 			wg.Go(func() {
-				if q := s.Realtime(t.Context(), "2330"); q == nil || q.Price != 1 || q.Time != "09:01" { // parseFloat 遇到逗號就停
+				if q := s.Realtime(t.Context(), "2330"); q == nil || q.Price != 1050 || q.Time != "09:01" {
 					t.Errorf("得到 %+v", q)
 				}
 			})

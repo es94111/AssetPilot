@@ -4,16 +4,16 @@
     "sha256": "4a2aad6e20e5f8510e69a6cd3ceb10540c5a5d5503c5a5dc4a47252d031bb9df"
   },
   "quotes-daily": {
-    "count": 3000,
-    "sha256": "ed261afa4d06f234ff5dd34e91383c333ac00d7ed65965d3d8287f13ec4fc7c1"
+    "count": 3600,
+    "sha256": "2c82fb9e57e1bd136c5019e812e9ba84ddec8c39aaa2d4733f679a0cb2b96a51"
   },
   "quotes-history": {
-    "count": 3000,
-    "sha256": "06aaa5702a77e7904b3e7d6b2e61aa2e2448c9e7e9fdea8dfc7b6d54ae5d4027"
+    "count": 3031,
+    "sha256": "a8564f75a36967f5caf90304cae30e6470af35321d5ee2793b41f3b93896ba1a"
   },
   "quotes-realtime": {
     "count": 2500,
-    "sha256": "e5cc8af17d031f68df04999a7b8e99ebdc18238bb958fa36c1674e6f4b45cdd3"
+    "sha256": "19a1d94094804b273ee5a01928dda1373b68fc3087065b07c214d3fb3954b2cc"
   },
   "quotes-type": {
     "count": 3000,

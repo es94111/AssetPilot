@@ -13,6 +13,20 @@ const damage = (value, chance = 0.12) => (rnd() < chance ? pick(odd) : value);
 const money = () => pick([(rnd() * 2000).toFixed(2), int(1, 5000).toLocaleString('en-US') + '.00', String(int(1, 99)), '--', '0.00']);
 const two = (n) => String(n).padStart(2, '0');
 
+/** 幫日成交資訊加上欄位名稱，並改變欄位順序。不用亂數，其他案例才不會跟著改變。 */
+const withFields = (table, names, i) => {
+  const rows = (change) => (Array.isArray(table.data) ? table.data.map((row) => (Array.isArray(row) ? change(row) : row)) : table.data);
+  return [
+    () => ({ ...table, fields: names }),
+    () => ({ ...table, fields: ['序號', ...names], data: rows((row) => ['1', ...row]) }),
+    () => ({ ...table, fields: [...names].reverse(), data: rows((row) => names.map((_, n) => row[n]).reverse()) }),
+    () => ({ ...table, fields: names.filter((name) => !name.startsWith('收盤')) }),
+    () => ({ ...table, fields: [null, {}, 'x', []][i % 4] }),
+  ][i % 5]();
+};
+const twseFields = ['日期', '成交股數', '成交金額', '開盤價', '最高價', '最低價', '收盤價', '漲跌價差', '成交筆數'];
+const tpexFields = ['日 期', '成交張數', '成交仟元', '開盤', '最高', '最低', '收盤', '漲跌', '筆數'];
+
 const twse = await lib('twseFetchNext');
 const realtime = [];
 for (let i = 0; i < 2500; i++) {
@@ -48,6 +62,12 @@ for (let i = 0; i < 3000; i++) {
   replies = [payload];
   daily.push({ market, symbol, ymd, payload, out: await (market === 'twse' ? twse.fetchTwseStockDay : twse.fetchTpexStockDay)(symbol, ymd) });
 }
+for (const [i, c] of daily.filter((c) => c.market === 'twse' && c.payload?.data).slice(0, 600).entries()) {
+  now += 600_000;
+  const payload = withFields(c.payload, twseFields, i);
+  replies = [payload];
+  daily.push({ ...c, symbol: 'F' + i, payload, out: await twse.fetchTwseStockDay('F' + i, c.ymd) });
+}
 save('quotes-daily', daily);
 
 save('quotes-type', series(3000, () => {
@@ -58,7 +78,8 @@ save('quotes-type', series(3000, () => {
 }));
 
 const history = await lib('stockHistory');
-save('quotes-history', series(3000, () => {
+const parseHistory = (market, payload) => (market === 'twse' ? history.parseTwseHistoryResponse(payload) : history.parseTpexHistoryResponse(payload));
+const months = series(3000, () => {
   const row = () => {
     const [y, m, d] = [pick([99, 114, 115, 113, 5]), int(0, 13), int(0, 31)];
     const cells = [
@@ -72,8 +93,12 @@ save('quotes-history', series(3000, () => {
   const payload = market === 'twse'
     ? pick([{ stat: 'OK', data: rows() }, { stat: 'OK', data: rows() }, { stat: 'NO DATA', data: rows() }, { data: rows() }, null, 'x', []])
     : pick([{ stat: 'ok', tables: [{ data: rows() }, { data: rows() }] }, { stat: 'ok', tables: [{ data: rows() }] }, { stat: 'OK', tables: [] }, { stat: 'ok', tables: {} }, { stat: 'ok', tables: [null, {}] }, null]);
-  return { market, payload, out: market === 'twse' ? history.parseTwseHistoryResponse(payload) : history.parseTpexHistoryResponse(payload) };
-}));
+  return { market, payload, out: parseHistory(market, payload) };
+});
+save('quotes-history', months.concat(months.filter((c) => c.out.length > 0).slice(0, 800).map(({ market, payload }, i) => {
+  const changed = market === 'twse' ? withFields(payload, twseFields, i) : { ...payload, tables: payload.tables.map((table) => withFields(table, tpexFields, i)) };
+  return { market, payload: changed, out: parseHistory(market, changed) };
+})));
 
 const yahoo = await lib('usStockFetch');
 const usSymbols = ['AAPL', 'BRK.B', 'brk-b', ' msft ', 'VOO', '', 'aß'];

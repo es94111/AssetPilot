@@ -183,7 +183,7 @@ func parseTWSEHistory(payload any) []Candle {
 	if at(payload, "stat") != "OK" {
 		return []Candle{}
 	}
-	return parseCandles(at(payload, "data"), 1)
+	return parseCandles(payload, 1)
 }
 
 // parseTPExHistory 對應 parseTpexHistoryResponse。
@@ -191,22 +191,26 @@ func parseTPExHistory(payload any) []Candle {
 	candles := []Candle{}
 	if at(payload, "stat") == "ok" {
 		for _, table := range list(at(payload, "tables")) {
-			candles = append(candles, parseCandles(at(table, "data"), tpexLot)...)
+			candles = append(candles, parseCandles(table, tpexLot)...)
 		}
 	}
 	return candles
 }
 
 // parseCandles 略過停牌（價格是 "--"）與格式不正確的日期。
-func parseCandles(rows any, lot float64) []Candle {
+func parseCandles(table any, lot float64) []Candle {
 	candles := []Candle{}
-	for _, row := range list(rows) {
+	columns, ok := dayColumns(at(table, "fields"))
+	if !ok {
+		return candles
+	}
+	for _, row := range list(at(table, "data")) {
 		if len(list(row)) < 7 {
 			continue
 		}
 		c := Candle{
-			Date: rocDate(at(row, 0)), Open: number(at(row, 3)), High: number(at(row, 4)),
-			Low: number(at(row, 5)), Close: number(at(row, 6)), Volume: number(at(row, 1)) * lot,
+			Date: rocDate(at(row, columns.date)), Open: number(at(row, columns.open)), High: number(at(row, columns.high)),
+			Low: number(at(row, columns.low)), Close: number(at(row, columns.close)), Volume: number(at(row, columns.volume)) * lot,
 		}
 		if c.Date != "" && c.Open > 0 && c.High > 0 && c.Low > 0 && c.Close > 0 {
 			candles = append(candles, c)

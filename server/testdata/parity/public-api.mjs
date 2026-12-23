@@ -84,12 +84,13 @@ export function publicApi(group, read, write) {
 }
 
 // 接在改分類之後，這時帳戶、子分類、標籤與第一筆交易都在。最後刪掉自己建立的交易，
-// 後面才刪得掉帳戶與分類。兩站的識別碼不同，同一天的先後無法比較，所以每筆的日期都不同。
+// 後面才刪得掉帳戶與分類。兩站的識別碼不同，同一天的先後無法比較，所以每筆的日期都不同，
+// 也避開固定資料已經用掉的 11 月。
 export function withPublicApiChecks(request) {
   const { headers } = request;
   const { 'X-Ledger-Id': ledger, ...personal } = headers;
   const tx = '/api/v1/transactions';
-  const range = tx + '?dateFrom=2026-11-15&dateTo=2026-11-18';
+  const range = tx + '?dateFrom=2026-08-15&dateTo=2026-08-17';
   const step = (operation, name, method, path, expectStatus, more = {}) => ({
     name: operation + '/api01-' + name, method, path, headers, expectStatus, ...more,
   });
@@ -100,10 +101,10 @@ export function withPublicApiChecks(request) {
     expect: { '/code': 'ValidationError', '/field': field },
   });
   const create = (name, body, more = {}) => step('createV1Transaction', name, 'POST', tx, 201, { body, ...more });
-  const badCreate = (name, body, status, code) => create(name, { type: 'expense', amount: 1, date: '2026-11-15', ...body }, {
+  const badCreate = (name, body, status, code) => create(name, { type: 'expense', amount: 1, date: '2026-08-15', ...body }, {
     expectStatus: status, expect: { '/code': code },
   });
-  const foreign = { type: 'expense', amount: 1, originalAmount: '12.34', currency: 'usd', fxRate: 32.125, fxFee: '3.4', date: '2026-11-17',
+  const foreign = { type: 'expense', amount: 1, originalAmount: '12.34', currency: 'usd', fxRate: 32.125, fxFee: '3.4', date: '2026-08-17',
     categoryId: '{{category}}', accountId: '{{account}}', note: 'Coffee 100%_\\', excludeFromStats: 1 };
   const remove = (name, id, more = {}) => step('deleteV1Transaction', name, 'DELETE', tx + '/{{' + id + '}}', 200, { expect: { '/ok': true }, ...more });
   return [
@@ -113,8 +114,8 @@ export function withPublicApiChecks(request) {
       expectStatus: 400, timestamps: undefined, expect: { '/field': 'categoryId' } },
     create('foreign', foreign, { save: { apiForeign: '/transaction/id' },
       expect: { '/transaction/amount': 396, '/transaction/currency': 'USD', '/transaction/excludeFromStats': true } }),
-    create('income', { type: 'income', amount: '99.5', date: ' 2026-11-16 ' }, { save: { apiIncome: '/transaction/id' }, expect: { '/transaction/amount': 100 } }),
-    create('plain', { type: 'expense', amount: 7, date: '2026-11-15', note: 'coffee' }, { save: { apiPlain: '/transaction/id' } }),
+    create('income', { type: 'income', amount: '99.5', date: ' 2026-08-16 ' }, { save: { apiIncome: '/transaction/id' }, expect: { '/transaction/amount': 100 } }),
+    create('plain', { type: 'expense', amount: 7, date: '2026-08-15', note: 'coffee' }, { save: { apiPlain: '/transaction/id' } }),
     // 個人帳本沒有填日期時，用帳本時區的今天。
     create('today', { type: 'income', amount: 1 }, { headers: personal, save: { apiToday: '/transaction/id' } }),
     remove('today', 'apiToday', { headers: personal }),
@@ -123,17 +124,17 @@ export function withPublicApiChecks(request) {
     badCreate('missing-account', { accountId: 'missing' }, 400, 'ValidationError'),
     badCreate('bad-rate', { currency: 'USD', fxRate: 0 }, 400, 'ValidationError'),
     badCreate('nul-note', { note: 'a\0b' }, 400, 'WriteFailed'),
-    list('page-1', range + '&limit=3', { save: { apiCursor: '/nextCursor' }, expect: { '/total': 4, '/transactions/2/id': '{{apiIncome}}' } }),
-    list('page-2', range + '&limit=3&cursor={{apiCursor}}', { expect: { '/total': 4, '/nextCursor': null, '/transactions/0/id': '{{apiPlain}}' } }),
+    list('page-1', range + '&limit=2', { save: { apiCursor: '/nextCursor' }, expect: { '/total': 3, '/transactions/1/id': '{{apiIncome}}' } }),
+    list('page-2', range + '&limit=2&cursor={{apiCursor}}', { expect: { '/total': 3, '/nextCursor': null, '/transactions/0/id': '{{apiPlain}}' } }),
     list('wildcard', tx + '?q=%25_%5C', { expect: { '/total': 1, '/transactions/0/id': '{{apiForeign}}' } }),
     list('keyword', tx + '?q=COFFEE&limit=500', { expect: { '/total': 2 } }),
-    list('children', range + '&categoryId={{parent}}', { expect: { '/total': 2 } }),
+    list('children', range + '&categoryId={{parent}}', { expect: { '/total': 1, '/transactions/0/id': '{{apiForeign}}' } }),
     list('uncategorized', range + '&uncategorized=true&type=income', { expect: { '/total': 1 } }),
     badList('bad-cursor', 'cursor=e30', 'cursor'),
     badList('repeated', 'type=income&type=expense', 'type'),
     badList('bad-limit', 'limit=1e2', 'limit'),
     step('updateV1Transaction', 'stale', 'PATCH', tx + '/{{apiPlain}}', 409, {
-      body: { type: 'expense', amount: 1, date: '2026-11-15', expectedUpdatedAt: 1 }, expect: { '/code': 'OptimisticLockConflict' } }),
+      body: { type: 'expense', amount: 1, date: '2026-08-15', expectedUpdatedAt: 1 }, expect: { '/code': 'OptimisticLockConflict' } }),
     step('deleteV1Transaction', 'no-version', 'DELETE', tx + '/{{apiPlain}}?expectedUpdatedAt=', 400, { expect: { '/code': 'MissingExpectedUpdatedAt' } }),
     step('deleteV1Account', 'in-use', 'DELETE', '/api/v1/accounts/{{account}}', 422, { expect: { '/code': 'AccountInUse', '/referenceCount': 3 } }),
     step('createV1Tag', 'duplicate', 'POST', '/api/v1/tags', 409, { body: { name: '日常通勤' }, expect: { '/code': 'TagNameDuplicate' } }),

@@ -62,7 +62,14 @@ func checkJSON(t *testing.T, index int, scenario string, got any, want jsontext.
 		t.Fatal(err)
 	}
 	if !bytes.Equal(actual, want) {
-		t.Fatalf("第 %d 組 %s 得到 %s，應為 %s", index, scenario, actual, want)
+		// 萬筆對帳檔只列出首個差異附近的內容，避免測試日誌印出整份檔案。
+		pos := 0
+		for pos < min(len(actual), len(want)) && actual[pos] == want[pos] {
+			pos++
+		}
+		start := max(0, pos-60)
+		t.Fatalf("第 %d 組 %s 得到 %q，應為 %q（第 %d 位元組開始不同）", index, scenario,
+			actual[start:min(pos+80, len(actual))], want[start:min(pos+80, len(want))], pos+1)
 	}
 }
 

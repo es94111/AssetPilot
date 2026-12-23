@@ -2,6 +2,8 @@
 
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | IMP-01 對帳欄位長度 | Node 直接切字串可能留下半個表情符號，摘要、帳號、原始及推導的交易識別碼均受影響 | Node 舊 bug（兩邊一起修）。上限仍為 500、64、128 個 UTF-16 單位，保留完整字元。原 2,012 筆不變，另加一份邊界檔 | reconciliationParser.test.ts、TestCSVLengthLimits、TestReconciliationCSV |
+| 2026-12-23 | IMP-01 Go 解析 | 直接用 Go 格式化 0.125 會得到 0.12，與 Node 交易識別碼中的 0.13 不同。用 map 列出缺欄也可能改變先後 | 已修正。以二進位數值的精確分數實作 toFixed(2)，依 JSON 欄位順序報錯。逐筆核對含 Big5 的 2,013 份檔案，尚未切換匯入路由 | TestCSVDerivedID、TestCSVColumnsAndNoHeader、TestStatementDecoding、TestReconciliationCSV |
 | 2026-12-23 | 信用卡還款分配 | 個別欠款在安全整數範圍內，乘積和總和仍可能超過 int64。先捨入再取整也會改變半元附近的分配 | 已修正。用大整數求商及餘數，逐卡核對順序、保底與總額。最大欠款同額時由第一張卡吸收取整差額 | TestRepaymentAllocation、TestRepaymentLargeDebtSum、TestRepaymentInputOrder、TestProportionalHalfUp |
 | 2026-12-23 | 發票比例分攤 | 小計留白可視為零，明確傳入空字串折扣時 Node 會拒絕。一般 20 位精度也會把第 32 位小數的差異當成平手 | 已修正。折扣與小計分別驗證，使用 48 位有效數字，餘數相同時依原始品項順序分配 | TestInvoiceAllocation、TestInvoicePrecision、TestInvoiceInvalidAmounts |
 | 2026-12-23 | 報表熱力圖 | 字串 `-0` 在 Go 可輸出負零，Node 的 JSON 輸出為 0 | 已修正。接受非負數後將負零統一成 0，保留第一級色階。日期區間外補格仍依 Node 截取 ISO 日期的前十個字元 | TestHeatmapZero、TestHeatmapPadding、TestHeatmap |

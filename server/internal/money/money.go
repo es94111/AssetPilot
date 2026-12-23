@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"strconv"
 
 	"github.com/cockroachdb/apd/v3"
 )
@@ -71,6 +72,15 @@ func JSRound(x float64) float64 {
 		return f + 1
 	}
 	return f
+}
+
+// Fixed2 對應有限非負金額的 Number.toFixed(2)。從二進位實值取最近值，
+// 剛好一半時向上。因此 0.125 得到 0.13，1.005 得到 1.00。
+func Fixed2(x float64) string {
+	if x >= 1e21 {
+		return strconv.FormatFloat(x, 'e', -1, 64)
+	}
+	return new(big.Rat).SetFloat64(x).FloatString(2)
 }
 
 // Round2 對應程式裡常見的 Math.round(x * 100) / 100。

@@ -352,6 +352,23 @@ test('CSV Formula Injection：還原自家匯出的單引號前綴並移除其�
   assert.equal(result.rows[0].description, 'cmd|\' /c calc\'!A0');
 });
 
+test('CSV 長度上限保留完整的 UTF-16 字元，包含推導的 FITID', () => {
+  const result = parseReconciliationCsv([
+    'date,amount,memo,id,account',
+    ['2026-09-21', '-1', '文'.repeat(499) + '😀', 'x'.repeat(127) + '😀', '戶'.repeat(63) + '😀'].join(','),
+    ['2026-09-21', '-1', '文'.repeat(101) + '😀', '', '戶'.repeat(62) + '😀'].join(','),
+  ].join('\n'), {
+    columns: { date: 'date', amount: 'amount', description: 'memo', fitid: 'id', account: 'account' },
+  });
+  assert.deepEqual(result.errors, []);
+  const [first, next] = result.rows;
+  assert.equal(first.description, '文'.repeat(499));
+  assert.equal(first.fitid, 'x'.repeat(127));
+  assert.equal(first.account, '戶'.repeat(63));
+  assert.equal(next.fitid, 'csv|2026-09-21|debit|1.00|' + '文'.repeat(101));
+  assert.equal(next.account, '戶'.repeat(62) + '😀');
+});
+
 test('CSV 解析錯誤：缺少欄位、金額欄衝突、逐列錯誤會被收集而不中斷', () => {
   assert.throws(
     () => parseReconciliationCsv('a,b\n1,2', { columns: { date: 'a' } as never }),

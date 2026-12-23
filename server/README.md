@@ -66,7 +66,7 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 17 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 5 組待逐筆驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 18 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 4 組待逐筆驗證。
 
 ### 儲蓄目標、熱力圖與儀表板分類
 
@@ -166,7 +166,15 @@ TZ=Pacific/Honolulu go test -race -count=1 -v -run '^TestUserTime$' ./internal/g
 
 ### IMP-01 銀行 CSV 對帳檔
 
-`csv.json` 保留原本 2,000 筆，另加 12 個具名案例。每筆包含原始位元組的 Base64、編碼與欄位設定。測試用指定編碼解碼，保留 UTF-8 BOM 交給現行 Node 解析器處理。結果來自 `parseReconciliationCsv`。整檔無法解析時保留錯誤文字，單列壞掉時則保留可用列與錯誤列號。比對和重建摘要都會執行 `testdata/check-csv.mjs`，涵蓋借貸分欄、空檔、略過全部資料、缺欄、錯誤設定及超過 20,000 筆上限。
+`csv.json` 保留原本 2,000 筆，另加 13 個具名案例。每筆包含原始位元組的 Base64、編碼與欄位設定。測試用指定編碼解碼，保留 UTF-8 BOM 交給現行 Node 解析器處理。結果來自 `parseReconciliationCsv`。整檔無法解析時保留錯誤文字，單列壞掉時則保留可用列與錯誤列號。比對和重建摘要都會執行 `testdata/check-csv.mjs`，涵蓋借貸分欄、空檔、略過全部資料、缺欄、錯誤設定及超過 20,000 筆上限。
+
+Go 的 `imports.ParseReconciliationCSV` 回傳欄位設定、標題、交易、錯誤列和缺少欄位。沒有來源識別碼時，依 Node 的 `toFixed(2)` 產生識別碼，其中 0.125 顯示為 0.13，1.005 顯示為 1.00。摘要、帳號、來源或推導的交易識別碼分別限制在 500、64、128 個 UTF-16 單位。若上限落在一對代理字元中間，整個字元都不納入。
+
+產生標準答案後，在 `server/` 執行以下測試。檔案解碼屬於測試步驟，API 仍接收文字。資料庫寫入和整批拒絕須另跑雙站測試。
+
+```sh
+go test -race -count=1 -v -run 'CSV|StatementDecoding' ./internal/imports ./internal/golden
+```
 
 `investments` 測試組沿用其中四份檔案。和目前的對帳 API 一樣，請求的 `content` 是解碼後的文字。Big5 位元組在送出 JSON 前轉為中文。兩個站各自核對回應，再查詢各自的 PostgreSQL 測試庫。
 

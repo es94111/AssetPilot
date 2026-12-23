@@ -247,11 +247,18 @@ export function parseReconciliationAmount(raw: string): number {
   return parsed;
 }
 
+/** 依原本的 UTF-16 長度限制截取，避免在代理對中間切斷字元。 */
+function limitField(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const left = value.charCodeAt(max - 1);
+  const right = value.charCodeAt(max);
+  const splitsPair = left >= 0xd800 && left <= 0xdbff && right >= 0xdc00 && right <= 0xdfff;
+  return value.slice(0, splitsPair ? max - 1 : max);
+}
+
 /** 以內容推導缺少 FITID 時的穩定識別碼（同日同金額同摘要可去重）。 */
 function deriveFitid(row: { date: string; amount: number; direction: string; description: string }): string {
-  return ['csv', row.date, row.direction, row.amount.toFixed(2), row.description]
-    .join('|')
-    .slice(0, 128);
+  return limitField(['csv', row.date, row.direction, row.amount.toFixed(2), row.description].join('|'), 128);
 }
 
 function resolveProfile(
@@ -357,17 +364,17 @@ export function parseReconciliationCsv(
       resolved.amountSign === 'credit_card'
         ? (signed < 0 ? 'credit' : 'debit')
         : (signed < 0 ? 'debit' : 'credit');
-    const description = pick(indexOfDescription).slice(0, 500);
+    const description = limitField(pick(indexOfDescription), 500);
     const amount = Math.abs(signed);
 
     rows.push({
       line,
-      fitid: pick(indexOfFitid).slice(0, 128) || deriveFitid({ date, amount, direction, description }),
+      fitid: limitField(pick(indexOfFitid), 128) || deriveFitid({ date, amount, direction, description }),
       date,
       amount,
       direction,
       description,
-      account: pick(indexOfAccount).slice(0, 64),
+      account: limitField(pick(indexOfAccount), 64),
     });
   }
 

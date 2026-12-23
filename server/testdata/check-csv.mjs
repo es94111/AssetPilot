@@ -34,6 +34,13 @@ export function checkCSV(cases) {
     [3, 0.5, 'credit', '中文'],
   ]);
 
+  const limits = sample('utf16-limits').out;
+  assert.deepEqual(limits.errors, []);
+  assert.deepEqual(limits.rows.map((r) => [r.description, r.account, r.fitid]), [
+    ['文'.repeat(499), '戶'.repeat(63), 'x'.repeat(127)],
+    ['文'.repeat(101) + '😀', '戶'.repeat(62) + '😀', 'csv|2026-09-21|debit|1.00|' + '文'.repeat(101)],
+  ]);
+
   const split = sample('split').out;
   assert.deepEqual(split.rows.map((r) => [r.line, r.direction, r.amount, r.description]), [
     [3, 'debit', 12, '餐飲'],

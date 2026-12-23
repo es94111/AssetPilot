@@ -30,6 +30,7 @@ import { budgetUsed } from "./budgetQuery";
 import { emitTransactionEvent } from "./transactionWebhooks";
 import { uid } from "./userDefaults";
 import type { VerifyMcpTokenResult } from "./mcpAuth";
+import { writeLedgerAudit } from "./ledgerContext";
 import { listAuthorizedLedgers, resolveLedgerScope, type LedgerScope } from "./ledgerScope";
 import {
   TRANSACTION_NOTE_MAX_LENGTH,
@@ -106,10 +107,14 @@ function withAudit<T>(
   fn: () => T,
   action = "mcp_query",
   extraMetadata?: Record<string, unknown>,
+  // 寫入的帳本與工具名稱。共用帳本另外留下帳本稽核，擁有者在帳本管理頁才看得到。
+  written?: { scope: LedgerScope; tool: string },
 ): T {
   const result = fn();
+  const shared = written?.scope.isShared ? written.scope : null;
   writeOperationAudit({
     userId: credential.userId,
+    ledgerId: shared?.ledgerId,
     role: "user",
     action,
     result: "success",
@@ -120,6 +125,18 @@ function withAudit<T>(
       ...extraMetadata,
     },
   });
+  if (shared && written) {
+    writeLedgerAudit({
+      ledgerId: shared.ledgerId,
+      actorUserId: credential.userId,
+      actorEmail: String(queryOne("SELECT email FROM users WHERE id = ?", [credential.userId])?.email || ""),
+      actorRole: shared.role,
+      action: `MCP ${written.tool}`,
+      resourceType: "transactions",
+      resourceId: String(extraMetadata?.transaction_id || extraMetadata?.repayment_summary_id || ""),
+      result: "success",
+    });
+  }
   return result;
 }
 
@@ -1064,7 +1081,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             .string()
             .optional()
             .describe(
-              "分類 id（僅 income/expense 有意義；找不到本人所屬分類時視為未分類，不拒絕建立）",
+              "分類 id，要用子分類，不能用父分類（僅 income/expense 有意義；找不到本人所屬分類時視為未分類，不拒絕建立）",
             ),
           accountId: z
             .string()
@@ -1215,9 +1232,13 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           let resolvedCategoryId: string | null = null;
           if (categoryId) {
             const owned = queryOne(
-              "SELECT id FROM categories WHERE id = ? AND user_id = ?",
+              "SELECT id, parent_id FROM categories WHERE id = ? AND user_id = ?",
               [categoryId, scope.dataOwnerId],
             );
+            // 網頁與公開 API 都不接受父分類，之後在網頁編輯會存不了。
+            if (owned && !owned.parent_id) {
+              throw new Error("交易必須指派至子分類，不能直接掛在父分類底下");
+            }
             resolvedCategoryId = owned ? categoryId : null;
           }
 
@@ -1318,6 +1339,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             transaction_id: transactionIdForAudit,
             transaction_summary: summary,
           },
+          { scope, tool: "create_transaction" },
         );
       },
     );
@@ -1494,6 +1516,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
             repayment_summary_id: summaryId,
             transaction_summary: `信用卡還款 ${numTotal} 元`,
           },
+          { scope, tool: "create_credit_card_repayment" },
         );
       },
     );
@@ -1584,6 +1607,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           () => toolResult(response),
           "mcp_update_transaction_note",
           { transaction_id: transactionId },
+          { scope, tool: "update_transaction_note" },
         );
       },
     );

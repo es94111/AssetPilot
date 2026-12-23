@@ -929,6 +929,7 @@ type MCPUpdateNoteParams struct {
 }
 
 // 舊備註在同一個敘述裡保存，不先讀出來再寫回去。版本只增不減，理由見 httpapi.NextVersion。
+// 連續修改只保留前一版，這是規格 005 的決定，見 TestUpdateNote。
 func (q *Queries) MCPUpdateNote(ctx context.Context, arg MCPUpdateNoteParams) error {
 	_, err := q.db.Exec(ctx, mCPUpdateNote,
 		arg.Note,

@@ -89,15 +89,31 @@ func (s *Service) drainOnce() {
 }
 
 // Guard 對應 requireApiToken：通過所有檢查才執行 h。沒有指定 scopes 代表任一有效權杖都可以。
+//
+// 寫入共用帳本時留下帳本稽核，和網頁的 access.Guard.LedgerWrite 相同。
 func (s *Service) Guard(h Handler, scopes ...Scope) httpapi.Handler {
 	return func(r *http.Request) (*httpapi.Response, error) {
 		token, err := s.Require(r, scopes...)
 		if err != nil {
 			return nil, err
 		}
-		return h(r, token)
+		var written ledger.Scope
+		r = r.WithContext(context.WithValue(r.Context(), writtenKey{}, &written))
+		resp, err := httpapi.Call(func(r *http.Request) (*httpapi.Response, error) { return h(r, token) }, r)
+		if written.Shared {
+			entry := ledger.AuditEntry{ActorID: token.UserID, Result: "failed"}
+			entry.Action, entry.ResourceType, entry.ResourceID = ledger.Describe(r)
+			if err == nil && resp != nil && resp.Status < http.StatusBadRequest {
+				entry.Result = "success"
+			}
+			s.d.Ledger.AuditClient(r, written, entry)
+		}
+		return resp, err
 	}
 }
+
+// writtenKey 是這次請求要寫入的帳本，由 Ledger 填，Guard 寫稽核時使用。
+type writtenKey struct{}
 
 // LedgerGuard 接著用標頭或網址選定帳本，再執行 h。scopes 含寫入權限時，唯讀成員會被拒絕。
 // 帳本要從本文決定，或選帳本之前還有其他檢查時，改用 Guard 加 Ledger。
@@ -114,6 +130,9 @@ func (s *Service) LedgerGuard(h LedgerHandler, scopes ...Scope) httpapi.Handler 
 // Ledger 選定這次請求的帳本並檢查角色，錯誤可以直接傳回。body 沒有讀取時傳 nil。
 func (s *Service) Ledger(r *http.Request, token Token, body jsin.Body, write bool) (ledger.Scope, error) {
 	scope, err := s.d.Ledger.ResolveScope(r.Context(), token.UserID, RequestedLedgerID(r, body), write)
+	if written, ok := r.Context().Value(writtenKey{}).(*ledger.Scope); ok && write && err == nil {
+		*written = scope
+	}
 	return scope, LedgerError(err)
 }
 

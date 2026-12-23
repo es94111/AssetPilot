@@ -176,7 +176,7 @@ var catalog = []*tool{
 			param{name: "currency", description: "ISO 4217 幣別碼，預設 'TWD'"},
 			param{name: "fxRate", kind: number, description: "手動指定匯率；未提供時自動查匯率；type=transfer 時忽略"},
 			param{name: "date", description: "交易日期 YYYY-MM-DD；未提供時為使用者所屬時區的今天"},
-			param{name: "categoryId", description: "分類 id（僅 income/expense 有意義；找不到本人所屬分類時視為未分類，不拒絕建立）"},
+			param{name: "categoryId", description: "分類 id，要用子分類，不能用父分類（僅 income/expense 有意義；找不到本人所屬分類時視為未分類，不拒絕建立）"},
 			param{name: "accountId", description: "帳戶 id（income/expense 用；使用者僅一個帳戶時可省略，自動代入）"},
 			param{name: "fromAccountId", description: "轉出帳戶 id（type=transfer 時必填，須為本人所有）"},
 			param{name: "toAccountId", description: "轉入帳戶 id（type=transfer 時必填，須為本人所有，不可與 fromAccountId 相同）"},

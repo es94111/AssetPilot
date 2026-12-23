@@ -157,7 +157,7 @@ func (c *caller) repay(ctx context.Context, args arguments) (outcome, error) {
 	}
 	return outcome{data, &auditEntry{"mcp_create_credit_card_repayment", auditMetadata{
 		RepaymentID: id, Summary: "信用卡還款 " + jsText(total) + " 元",
-	}}}, nil
+	}, scope}}, nil
 }
 
 type repaymentItem struct {

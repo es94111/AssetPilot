@@ -141,3 +141,6 @@ SELECT id, actor_user_id, actor_email, actor_role, action, resource_type,
  WHERE ledger_id = @ledger_id
  ORDER BY created_at DESC, id DESC
  LIMIT @max_rows;
+
+-- name: LedgerUserEmail :one
+SELECT COALESCE(email, '')::text FROM users WHERE id = @id;

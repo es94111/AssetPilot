@@ -25,6 +25,7 @@ if (!DB_URL) {
   const accountId2 = uid();
   const creditCardId = uid();
   const categoryId = uid();
+  const parentCategoryId = uid();
   const credential = { credentialId: 'test_mcpcreate_cred_' + uid(), userId, name: '測試憑證', allowCreate: true };
 
   before(() => {
@@ -48,7 +49,11 @@ if (!DB_URL) {
     );
     db.run(
       'INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
-      [categoryId, userId, '測試分類', 'expense', '']
+      [categoryId, userId, '測試分類', 'expense', parentCategoryId]
+    );
+    db.run(
+      'INSERT INTO categories (id, user_id, name, type, parent_id) VALUES (?,?,?,?,?)',
+      [parentCategoryId, userId, '測試父分類', 'expense', '']
     );
   });
 

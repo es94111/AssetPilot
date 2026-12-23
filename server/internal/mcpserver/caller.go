@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"cmp"
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -45,6 +46,8 @@ type outcome struct {
 type auditEntry struct {
 	action   string
 	metadata auditMetadata
+	// written 是寫入的帳本，查詢時留空。共用帳本另外留下帳本稽核。
+	written ledger.Scope
 }
 
 // auditMetadata 不放金額明細與備註內容。欄位順序和 Node 相同。
@@ -59,7 +62,7 @@ type auditMetadata struct {
 
 // queried 是查詢工具的結果，scope 說明查了哪一類資料。
 func queried(scope string, data any) outcome {
-	return outcome{data, &auditEntry{"mcp_query", auditMetadata{Scope: scope}}}
+	return outcome{data, &auditEntry{action: "mcp_query", metadata: auditMetadata{Scope: scope}}}
 }
 
 // caller 以憑證的身分執行工具。
@@ -89,7 +92,15 @@ func (c *caller) run(r *http.Request, t *tool, args arguments) (text string, fai
 	}
 	if a := result.audit; a != nil {
 		a.metadata.CredentialID, a.metadata.CredentialName = c.who.ID, c.who.Name
-		c.d.Audit.WriteOperation(r.Context(), audit.Entry{UserID: c.who.UserID, Action: a.action, Metadata: a.metadata})
+		entry := audit.Entry{UserID: c.who.UserID, Action: a.action, Metadata: a.metadata}
+		if a.written.Shared {
+			entry.LedgerID = a.written.LedgerID
+		}
+		c.d.Audit.WriteOperation(r.Context(), entry)
+		c.d.Ledger.AuditClient(r, a.written, ledger.AuditEntry{
+			ActorID: c.who.UserID, Action: "MCP " + t.name, ResourceType: "transactions",
+			ResourceID: cmp.Or(a.metadata.TransactionID, a.metadata.RepaymentID), Result: "success",
+		})
 	}
 	return text, false
 }

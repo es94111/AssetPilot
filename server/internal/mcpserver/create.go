@@ -74,7 +74,7 @@ func (c *caller) createTransaction(ctx context.Context, args arguments) (outcome
 	if err != nil || replayed { // 重送沒有新增資料，不再寫稽核
 		return outcome{data: data}, err
 	}
-	return outcome{data, &auditEntry{"mcp_create_transaction", auditMetadata{TransactionID: id, Summary: summary}}}, nil
+	return outcome{data, &auditEntry{"mcp_create_transaction", auditMetadata{TransactionID: id, Summary: summary}, scope}}, nil
 }
 
 // parseEntry 依 Node 的順序檢查類型、金額、日期。
@@ -172,11 +172,14 @@ func (c *caller) incomeOrExpense(ctx context.Context, tx pgx.Tx, scope ledger.Sc
 		return receipt{}, refused(transactions.ErrCardDisabled.Error())
 	}
 	if in.CategoryID != "" {
-		_, err := q.TransactionsCategory(ctx, dbq.TransactionsCategoryParams{ID: in.CategoryID, UserID: scope.OwnerID})
-		if errors.Is(err, pgx.ErrNoRows) { // 找不到的分類視為未分類，不拒絕
+		category, err := q.TransactionsCategory(ctx, dbq.TransactionsCategoryParams{ID: in.CategoryID, UserID: scope.OwnerID})
+		switch {
+		case errors.Is(err, pgx.ErrNoRows): // 找不到的分類視為未分類，不拒絕
 			in.CategoryID = ""
-		} else if err != nil {
+		case err != nil:
 			return receipt{}, err
+		case category.ParentID == "": // 網頁與公開 API 都不接受，之後在網頁編輯會存不了
+			return receipt{}, refused("交易必須指派至子分類，不能直接掛在父分類底下")
 		}
 	}
 	if err := price(ctx, tx, &in, e.amount, args); err != nil {
@@ -277,5 +280,5 @@ func (c *caller) updateNote(ctx context.Context, args arguments) (outcome, error
 	return outcome{struct {
 		OK          bool            `json:"ok"`
 		Transaction transactionItem `json:"transaction"`
-	}{true, viewTransaction(updated)}, &auditEntry{"mcp_update_transaction_note", auditMetadata{TransactionID: id}}}, nil
+	}{true, viewTransaction(updated)}, &auditEntry{"mcp_update_transaction_note", auditMetadata{TransactionID: id}, scope}}, nil
 }

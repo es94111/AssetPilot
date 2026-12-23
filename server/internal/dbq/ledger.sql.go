@@ -705,6 +705,17 @@ func (q *Queries) LedgerStockRecurringVersion(ctx context.Context, ownerID strin
 	return i, err
 }
 
+const ledgerUserEmail = `-- name: LedgerUserEmail :one
+SELECT COALESCE(email, '')::text FROM users WHERE id = $1
+`
+
+func (q *Queries) LedgerUserEmail(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, ledgerUserEmail, id)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const ledgersOfMember = `-- name: LedgersOfMember :many
 SELECT l.id, l.name, l.is_shared, m.role
   FROM financial_ledgers l

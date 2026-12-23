@@ -144,7 +144,7 @@ func fromFile(base Env, path, content string) Env {
 			delete(values, key)
 		}
 	}
-	return Env{lookup: base.lookup, file: &fileVars{path: path, values: values, seen: seen}}
+	return Env{lookup: base.lookup, names: base.names, file: &fileVars{path: path, values: values, seen: seen}}
 }
 
 func (e Env) apply(updates []pair) {

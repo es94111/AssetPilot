@@ -1,7 +1,10 @@
 package config
 
 import (
+	"maps"
 	"os"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -10,6 +13,7 @@ import (
 // 測試與雙站比對才能換成固定的值。
 type Env struct {
 	lookup func(string) (string, bool)
+	names  func() []string
 	file   *fileVars // 只有 Load 取得的 Env 才有
 }
 
@@ -52,11 +56,39 @@ func (f *fileVars) refresh() {
 	f.seen, f.modified, f.size = current, info.ModTime(), info.Size()
 }
 
-func FromOS() Env { return Env{lookup: os.LookupEnv} }
+func FromOS() Env {
+	return Env{lookup: os.LookupEnv, names: func() []string {
+		var names []string
+		for _, entry := range os.Environ() {
+			name, _, _ := strings.Cut(entry, "=")
+			names = append(names, name)
+		}
+		return names
+	}}
+}
 
 // FromMap 給測試用，不會讀到執行環境的變數。
 func FromMap(values map[string]string) Env {
-	return Env{lookup: func(name string) (string, bool) { v, ok := values[name]; return v, ok }}
+	return Env{
+		lookup: func(name string) (string, bool) { v, ok := values[name]; return v, ok },
+		names:  func() []string { return slices.Collect(maps.Keys(values)) },
+	}
+}
+
+// Names 對應 Object.keys(process.env)，依名稱排序。只有要整批保存設定的備份才需要，
+// 其他地方直接用 Get。
+func (e Env) Names() []string {
+	var names []string
+	if e.names != nil {
+		names = e.names()
+	}
+	if e.file != nil {
+		e.file.mu.RLock()
+		names = slices.AppendSeq(names, maps.Keys(e.file.values))
+		e.file.mu.RUnlock()
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 func (e Env) Lookup(name string) (string, bool) {

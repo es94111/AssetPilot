@@ -146,12 +146,17 @@ func liveTokens(t *testing.T, db *store.Store) int {
 
 // 用戶端總數有上限。只剩 1 個名額時同時註冊 20 個，只能成功 1 個。
 func TestClientCapUnderContention(t *testing.T) {
-	testdb.LockCases(t, []string{"mcp_oauth_clients"}, func(t *testing.T, db *store.Store, locked bool) {
+	testdb.LockCases(t, nil, func(t *testing.T, db *store.Store, locked bool) {
 		s := newSite(t, db)
 		testdb.Exec(t, db, `INSERT INTO mcp_oauth_clients (client_id, client_id_issued_at, redirect_uris, client_name, created_at)
 			SELECT 'fill-' || i, 0, '[]', 'x', $1 FROM generate_series(1, $2) i`, s.d.NowMS(), maxClients-1)
-		responses := testdb.Contend(t, db, s, func(int) *http.Request {
-			return newRequest("POST", "/api/oauth/register", "", object{"redirect_uris": []string{callback}})
+		// 註冊會先刪除過期的用戶端再讀取總數。擋住整張表的寫入會停在刪除，所以只擋新增。
+		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_insert() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_advisory_xact_lock_shared(20261224); RETURN NEW; END'`)
+		testdb.Exec(t, db, `CREATE TRIGGER test_hold_insert BEFORE INSERT ON mcp_oauth_clients FOR EACH ROW EXECUTE FUNCTION public.test_hold_insert()`)
+		responses := make([]*httptest.ResponseRecorder, testdb.Workers)
+		testdb.HeldBy(t, db, "SELECT pg_catalog.pg_advisory_xact_lock(20261224)", func(i int) {
+			responses[i] = httptest.NewRecorder()
+			s.ServeHTTP(responses[i], newRequest("POST", "/api/oauth/register", "", object{"redirect_uris": []string{callback}}))
 		})
 		got := testdb.Statuses(responses)
 		if locked && (got[201] != 1 || got[429] != testdb.Workers-1) {

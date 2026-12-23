@@ -1,6 +1,8 @@
 // Node 與 Go 交錯量測。用法（先執行 prepare.mjs up）：
 //   node server/testdata/benchmark/compare.mjs core|heavy [--smoke] [--only=go|node] [--pair=old,go] [--ops=csv,import]
-// 順序是 A、B、B、A 重複兩次，每站各 4 輪。每一輪都從資料庫範本複製一份新的，並重新啟動站台。
+// 共 4 輪，每輪兩站都從資料庫範本複製一份新的並重新啟動，然後同時開著，每個項目緊接著各量一次。
+// 誰先量依 A、B、B、A 輪替。這台電腦多人共用，相鄰的兩次量測遇到的忙碌程度最接近，輪內比較才公平。
+// 沒有輪到的那一站是閒置的。兩站共用一個 PostgreSQL，各用自己的資料庫。
 // --pair 換成別的兩站，old 是另存在 ~/bench-ap49/assetpilot-old 的舊版 Go，用來比較修改前後。--ops 只跑部分重操作。
 // 結果逐行寫到 ~/bench-ap49/results/<模式>-<時間>.jsonl，中斷時看得出跑到哪裡。
 import assert from 'node:assert/strict';
@@ -51,8 +53,8 @@ async function open(station, name, user) {
   return ms;
 }
 
-// calm 等電腦閒下來才開始，每一輪最多等 15 分鐘，每個項目最多再等 90 秒。其他人的測試常把處理器用滿，那時量到的是搶處理器，不是程式的快慢。
-async function calm(limit = 900000) {
+// calm 等電腦閒下來才開始，每一輪最多等 5 分鐘，每個項目最多再等 30 秒。其他人的測試常把處理器用滿，那時量到的是搶處理器，不是程式的快慢。
+async function calm(limit = 300000) {
   const start = performance.now();
   for (let quiet = 0; quiet < 3 && performance.now() - start < (smoke ? 5000 : limit);) {
     quiet = (await machine(1000)).busyPercent < 35 ? quiet + 1 : 0;
@@ -60,19 +62,14 @@ async function calm(limit = 900000) {
   return Math.round((performance.now() - start) / 1000);
 }
 
-async function latency(station, leg) {
-  for (const name of Object.keys(paths)) {
-    for (const clients of [1, 20]) {
-      await calm(90000);
-      const load = await machine(300);
-      const ms = [];
-      const waves = clients === 1 ? (smoke ? 20 : 60) : (smoke ? 1 : 6);
-      for (let i = 0; i < waves; i++) {
-        ms.push(...await Promise.all(Array.from({ length: clients }, (_, u) => open(station, name, clients === 1 ? i % 20 : u))));
-      }
-      report('latency', { ...leg, name, clients, load, loadAfter: await machine(300), ...distribution(ms), ms: ms.map((v) => Math.round(v * 100) / 100) });
-    }
+async function latency(station, leg, name, clients) {
+  const load = await machine(300);
+  const ms = [];
+  const waves = clients === 1 ? (smoke ? 20 : 60) : (smoke ? 1 : 6);
+  for (let i = 0; i < waves; i++) {
+    ms.push(...await Promise.all(Array.from({ length: clients }, (_, u) => open(station, name, clients === 1 ? i % 20 : u))));
   }
+  report('latency', { ...leg, name, clients, load, loadAfter: await machine(300), ...distribution(ms), ms: ms.map((v) => Math.round(v * 100) / 100) });
 }
 
 function send(station, { path, token, user, ledger, headers, method, body, bodyFile, keep }) {
@@ -87,8 +84,6 @@ function send(station, { path, token, user, ledger, headers, method, body, bodyF
 // during 送出重操作，25 毫秒後讓另一個人開始不斷重新整理儀表板，直到重操作完成。
 // waits 只算重操作結束前送出的請求。第一筆就是「匯出中剛好有人打開網站」要等多久。
 async function during(station, leg, op) {
-  if (ops && !ops.includes(op.name)) return null;
-  await calm(90000);
   const idle = [];
   for (let i = 0; i < 8; i++) idle.push(await open(station, 'dashboard', 1 + i));
   const load = await machine(300);
@@ -128,28 +123,29 @@ function importBody() {
   return JSON.stringify({ rows, autoCreate: false });
 }
 
-async function heavyOperations(station, leg, database) {
-  const reader = { token: base.users[0], user: 30 };
-  const own = (id, user) => ({ token: heavy[id], user, ledger: '' });
-  await during(station, leg, { ...csv, ...reader });
-  await during(station, leg, { name: 'xlsx-year', path: '/api/transactions/export?format=xlsx&dateFrom=2026-01-01&dateTo=2026-12-31', ...reader });
-  await during(station, leg, { name: 'performance', path: '/api/stock-performance?market=US&from=2023-12-24&to=2026-12-22', ...own('investor', 31),
-    check: (r) => assert.ok(r.bytes > 10000) });
-  await during(station, leg, { name: 'performance-xlsx', path: '/api/stock-performance?market=US&from=2023-12-24&to=2026-12-22&format=xlsx', ...own('investor', 31) });
-  await during(station, leg, { name: 'import', path: '/api/transactions/import', method: 'POST', body: importBody(), ...own('importer', 32),
-    headers: { 'Content-Type': 'application/json' }, check: (r) => assert.equal(JSON.parse(r.text).imported, 10000, r.text) });
-  await during(station, leg, { name: 'backup', path: '/api/database/export', method: 'POST', body: JSON.stringify({ passphrase: 'benchmark-passphrase-0001' }),
-    ...reader, ledger: '', headers: { 'Content-Type': 'application/json' }, check: (r) => assert.ok(r.bytes > 1e6) });
-  await during(station, leg, { name: 'bundle-export', path: '/api/account/data-bundle', ...own('heavy', 33), check: (r) => assert.ok(r.bytes > 1e6) });
-  if (ops && !ops.includes('bundle-restore')) return;
-  const client = await admin(database);
-  await client.query("DELETE FROM transactions WHERE user_id='heavy'");
-  // 發票配對的查詢計畫會隨統計資訊改變，固定成剛整理過的狀態，每一輪才量到同一種情況。
-  await client.query('VACUUM ANALYZE transactions');
-  await client.end();
-  await during(station, leg, { name: 'bundle-restore', path: '/api/account/data-bundle', method: 'POST', bodyFile: bundleFile, ...own('heavy', 33),
-    headers: { 'Content-Type': 'application/zip' }, check: (r) => assert.equal(JSON.parse(r.text).perTable.transactions.inserted, 100000, r.text) });
-}
+const reader = { token: base.users[0], user: 30 };
+const own = (id, user) => ({ token: heavy[id], user, ledger: '' });
+const json = { 'Content-Type': 'application/json' };
+const heavyOperations = [
+  { ...csv, ...reader },
+  { name: 'xlsx-year', path: '/api/transactions/export?format=xlsx&dateFrom=2026-01-01&dateTo=2026-12-31', ...reader },
+  { name: 'performance', path: '/api/stock-performance?market=US&from=2023-12-24&to=2026-12-22', ...own('investor', 31), check: (r) => assert.ok(r.bytes > 10000) },
+  { name: 'performance-xlsx', path: '/api/stock-performance?market=US&from=2023-12-24&to=2026-12-22&format=xlsx', ...own('investor', 31) },
+  { name: 'import', path: '/api/transactions/import', method: 'POST', body: importBody(), ...own('importer', 32), headers: json,
+    check: (r) => assert.equal(JSON.parse(r.text).imported, 10000, r.text) },
+  { name: 'backup', path: '/api/database/export', method: 'POST', body: JSON.stringify({ passphrase: 'benchmark-passphrase-0001' }), ...reader, ledger: '',
+    headers: json, check: (r) => assert.ok(r.bytes > 1e6) },
+  { name: 'bundle-export', path: '/api/account/data-bundle', ...own('heavy', 33), check: (r) => assert.ok(r.bytes > 1e6) },
+  { name: 'bundle-restore', path: '/api/account/data-bundle', method: 'POST', ...own('heavy', 33), headers: { 'Content-Type': 'application/zip' },
+    check: (r) => assert.equal(JSON.parse(r.text).perTable.transactions.inserted, 100000, r.text),
+    async before(database) {
+      const client = await admin(database);
+      await client.query("DELETE FROM transactions WHERE user_id='heavy'");
+      // 發票配對的查詢計畫會隨統計資訊改變，固定成剛整理過的狀態，每一輪才量到同一種情況。
+      await client.query('VACUUM ANALYZE transactions');
+      await client.end();
+    } },
+];
 
 // 兩站還原同一個檔案。Node 匯出的 ZIP 不壓縮，10 萬筆交易約 53 MB，超過 Next.js 預設只收 10 MB 的限制，
 // Node 沒辦法還原自己匯出的檔案，所以都用 Go 匯出、內容相同但有壓縮的檔案（約 2.5 MB）。
@@ -165,32 +161,48 @@ if (mode === 'heavy' && !existsSync(bundleFile)) {
   } finally { station.stop(); }
 }
 
-const order = smoke ? [second, first] : [first, second, second, first, first, second, second, first];
-report('begin', { mode, order, fixture: base.fixture, total: base.total, node: process.version });
-const rounds = {};
-for (const kind of order.filter((k) => !only || k === only)) {
-  const leg = { kind, round: rounds[kind] = (rounds[kind] ?? 0) + 1 };
-  const database = 'run_' + kind;
-  await copyDatabase(database, 'bench_' + mode);
-  const station = new Station(kind);
-  try {
+heavyOperations.at(-1).bodyFile = bundleFile;
+
+const items = mode === 'core'
+  ? [...Object.keys(paths).flatMap((name) => [1, 20].map((clients) => (station, leg) => latency(station, leg, name, clients))),
+    ...Array.from({ length: smoke ? 1 : 3 }, () => (station, leg) => during(station, leg, { ...csv, ...reader }))]
+  : heavyOperations.filter((op) => !ops || ops.includes(op.name)).map((op) => async (station, leg) => {
+    await op.before?.(station.database);
+    await during(station, leg, op);
+  });
+const pair = [first, second].filter((k) => !only || k === only);
+report('begin', { mode, pair, rounds: smoke ? 1 : 4, fixture: base.fixture, total: base.total, node: process.version });
+let stations = [];
+try {
+  for (let round = 1; round <= (smoke ? 1 : 4); round++) {
+    const order = round % 4 === 1 || round % 4 === 0 ? pair : pair.toReversed();
     const waitedSeconds = await calm();
-    const load = await machine();
-    const started = await station.start(database, { token: base.users[0] });
+    stations = order.map((kind) => new Station(kind));
+    for (const station of stations) {
+      station.database = 'run_' + station.kind;
+      await copyDatabase(station.database, 'bench_' + mode);
+    }
+    for (const station of stations) {
+      const load = await machine();
+      const started = await station.start(station.database, { token: base.users[0] });
+      await delay(3000);
+      report('start', { kind: station.kind, round, waitedSeconds, load, ...started, idle: station.memory() });
+    }
+    for (const station of stations) for (let i = 0; i < 5; i++) for (const name of Object.keys(paths)) await open(station, name, i);
+    for (const [i, item] of items.entries()) {
+      await calm(30000);
+      for (const station of i % 2 ? stations.toReversed() : stations) await item(station, { kind: station.kind, round });
+    }
     await delay(3000);
-    report('start', { ...leg, waitedSeconds, load, ...started, idle: station.memory() });
-    for (let i = 0; i < 5; i++) for (const name of Object.keys(paths)) await open(station, name, i);
-    if (mode === 'core') {
-      await latency(station, leg);
-      for (let i = 0; i < (smoke ? 1 : 3); i++) await during(station, leg, { ...csv, token: base.users[0], user: 30 });
-    } else await heavyOperations(station, leg, database);
-    await delay(3000);
-    report('after', { ...leg, memory: station.memory(), errors: station.logs().split('\n').filter((l) => /"level":"ERROR"|Error:/.test(l)).slice(0, 5) });
-  } catch (err) {
-    report('failed', { ...leg, message: String(err.stack), cause: String(err.cause ?? ''), logs: station.logs().slice(-3000) });
-    process.exitCode = 1;
-    break;
-  } finally { station.stop(); }
+    for (const station of stations) {
+      report('after', { kind: station.kind, round, memory: station.memory(), errors: station.logs().split('\n').filter((l) => /"level":"ERROR"|Error:/.test(l)).slice(0, 5) });
+      station.stop();
+    }
+  }
+} catch (err) {
+  report('failed', { message: String(err.stack), cause: String(err.cause ?? ''), logs: stations.map((s) => s.kind + '\n' + s.logs().slice(-2000)) });
+  process.exitCode = 1;
+  for (const station of stations) station.stop();
 }
 report('complete', { output });
 process.exit();

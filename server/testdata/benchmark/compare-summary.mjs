@@ -1,32 +1,34 @@
 // 彙整 compare.mjs 的紀錄：node compare-summary.mjs <core.jsonl> <heavy.jsonl> [--json]
 //
-// 每一輪先各自計算，再取各輪的中位數，並列出最好與最差的一輪。兩站的範圍有重疊時標示「看不出差異」，
-// 不從單一個平均值下結論。
+// 每一輪先各自計算，再取各輪的中位數，並列出最好與最差的一輪。同一輪的兩次量測緊鄰，所以在輪內相比：
+// 每一輪都是同一站較好，而且最接近的一輪也差一成以上，才說誰比較快，否則標示「看不出差異」。
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { median } from './metrics.mjs';
 
 export function spread(values) { return { mid: median(values), low: Math.min(...values), high: Math.max(...values), rounds: values.length }; }
 
-// verdict 只有在兩站各輪的範圍完全分開時才說誰比較快。
+// verdict 比較同一輪的兩個數字，倍數是各輪倍數的中位數。
 export function verdict(node, go, memory = false) {
-  if (memory && go.high < node.low) return `Go 少 ${Math.round(100 * (1 - go.mid / node.mid))}%`;
-  if (memory && node.high < go.low) return `Node 少 ${Math.round(100 * (1 - node.mid / go.mid))}%`;
-  if (go.high < node.low) return `Go 快 ${(node.mid / go.mid).toFixed(1)} 倍`;
-  if (node.high < go.low) return `Node 快 ${(go.mid / node.mid).toFixed(1)} 倍`;
+  if (node.length !== go.length || node.length < 3) return '輪數不足';
+  const ratios = node.map((v, i) => v / go[i]);
+  const say = (who, list) => memory ? `${who} 少 ${Math.round(100 * (1 - 1 / median(list)))}%` : `${who} 快 ${median(list).toFixed(1)} 倍`;
+  if (Math.min(...ratios) >= 1.1) return say('Go', ratios);
+  if (Math.max(...ratios) <= 1 / 1.1) return say('Node', ratios.map((v) => 1 / v));
   return '看不出差異';
 }
 
-const pick = (rows, kind, test, value) => rows.filter((r) => r.kind === kind && test(r)).map(value);
+// pick 依輪次排好。同一輪量了好幾次時取中位數。
+const pick = (rows, kind, test, value) => Object.values(Object.groupBy(rows.filter((r) => r.kind === kind && test(r)), (r) => r.round)).map((list) => median(list.map(value)));
 
 export function summarize(rows) {
   const last = rows.at(-1);
   if (last?.event !== 'complete' || rows.some((r) => r.event === 'failed')) throw new Error('紀錄不完整或有失敗的輪次');
-  const out = { old: rows[0].order?.includes('old') ?? false, latency: [], during: [], start: [], load: rows.filter((r) => r.load).map((r) => r.load.busyPercent) };
-  const pair = [rows[0].order?.includes('old') ? 'old' : 'node', 'go']; // old 是修改前的 Go，放在 node 欄位
+  const out = { old: rows[0].pair?.includes('old') ?? false, latency: [], during: [], start: [], load: rows.filter((r) => r.load).map((r) => r.load.busyPercent) };
+  const pair = [rows[0].pair?.includes('old') ? 'old' : 'node', 'go']; // old 是修改前的 Go，放在 node 欄位
   const add = (list, label, test, value) => {
     const [node, go] = pair.map((kind) => pick(rows, kind, test, value));
-    if (node.length && go.length) list.push({ ...label, node: spread(node), go: spread(go), verdict: verdict(spread(node), spread(go), label.metric.endsWith('KiB')) });
+    if (node.length && go.length) list.push({ ...label, node: spread(node), go: spread(go), verdict: verdict(node, go, label.metric.endsWith('KiB')) });
   };
   const names = (event) => [...new Set(rows.filter((r) => r.event === event).map((r) => r.name))];
   for (const name of names('latency')) for (const clients of [1, 20]) for (const metric of ['median', 'p95']) {
@@ -60,7 +62,7 @@ export function tables(summary) {
     const scale = r.metric.endsWith('KiB') ? 1024 : 1;
     return [r.metric + (scale > 1 ? '→MiB' : ''), cell(r.node, scale), cell(r.go, scale), r.verdict];
   }));
-  for (const [key, count, legs] of summary.broken) lines.push(`${key}：${legs} 輪中，其他人的儀表板共有 ${count} 次請求被斷線。`);
+  for (const [key, count, legs] of summary.broken) lines.push(`${key}：${legs} 次操作中，其他人的儀表板共有 ${count} 次請求被斷線。`);
   const busy = spread(summary.load);
   lines.push(`量測前電腦的處理器忙碌程度：中位數 ${busy.mid}%，範圍 ${busy.low}～${busy.high}%。`);
   return lines.join('\n');

@@ -337,7 +337,9 @@ async function checkViewer(database, inputs) {
       assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id })));
       const logins = await db.query("SELECT user_id, login_method FROM login_audit_logs ORDER BY user_id, login_method");
       assert.deepEqual(logins.rows, members.map((user_id) => ({ user_id, login_method: 'google' })));
-      console.log(database, 'provider bindings and two successful logins verified');
+      const refused = await db.query("SELECT email, login_method, failure_reason FROM login_attempt_logs WHERE failure_reason = 'google_account_mismatch'");
+      assert.deepEqual(refused.rows, [{ email: 'owner@example.test', login_method: 'google', failure_reason: 'google_account_mismatch' }]);
+      console.log(database, 'provider bindings, two successful logins and one mismatched Google account verified');
     }
     if (process.env.PARITY_SUITE === 'recovery') {
       await verifyRecovery(db);
@@ -414,7 +416,8 @@ try {
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
     } else if (process.env.PARITY_SUITE === 'providers') {
       assert.deepEqual(recorded, ['ready', 'link-viewer', 'link-owner',
-        'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner']);
+        'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner',
+        'local-google-other', 'exchange-other', 'profile-other']);
     } else assert.deepEqual(recorded, calls, db + ' provider calls');
   }
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };

@@ -244,6 +244,23 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
+      if (user?.google_id) {
+        recordLoginAttempt({
+          email,
+          headers,
+          method: "google",
+          isSuccess: false,
+          failureReason: "google_account_mismatch",
+        });
+        return NextResponse.json(
+          {
+            error:
+              "這個信箱的帳號已連結另一個 Google 帳號，請用原本的 Google 帳號或 Passkey 登入，再到「帳號設定」更換。",
+            code: "google_account_mismatch",
+          },
+          { status: 409 },
+        );
+      }
     }
     if (!user && !emailVerified) {
       return NextResponse.json(

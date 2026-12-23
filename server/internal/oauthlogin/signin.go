@@ -21,11 +21,12 @@ type refusal struct {
 	err           error
 }
 
-func emailTaken(email, message string) *refusal {
-	return &refusal{email, "email_already_registered", httpapi.RejectBody(http.StatusConflict, struct {
+// conflict 表示這個信箱的帳號不能用這次的身分登入。code 同時寫進失敗紀錄。
+func conflict(email, code, message string) *refusal {
+	return &refusal{email, code, httpapi.RejectBody(http.StatusConflict, struct {
 		Error string `json:"error"`
 		Code  string `json:"code"`
-	}{message, "email_already_registered"})}
+	}{message, code})}
 }
 
 // fail 留下登入失敗紀錄，再回傳 reply。

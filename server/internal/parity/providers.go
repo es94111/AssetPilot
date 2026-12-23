@@ -10,8 +10,12 @@ import (
 func (s *Side) providerRequest(c Case) ([]byte, error) {
 	role := c.Provider
 	invalid := errors.New("本機身分服務測試缺少成員或授權資料")
-	if (role != "owner" && role != "viewer") || c.Method != "POST" || c.Headers["Origin"] != "https://example.test" ||
-		c.Headers["Cookie"] != "authToken={{"+role+"Token}}" || len(c.Body) > 0 || c.Raw != nil || c.Form != nil || c.Replay != "" || c.Passkey != "" {
+	cookie := "authToken={{" + role + "Token}}"
+	if role == "other" { // 另一個 Google 帳號還沒登入
+		cookie = ""
+	}
+	if (role != "owner" && role != "viewer" && role != "other") || c.Method != "POST" || c.Headers["Origin"] != "https://example.test" ||
+		c.Headers["Cookie"] != cookie || len(c.Body) > 0 || c.Raw != nil || c.Form != nil || c.Replay != "" || c.Passkey != "" {
 		return nil, invalid
 	}
 	if c.Path == "/api/account/link-google" {

@@ -21,9 +21,13 @@ var epoch = time.Unix(0, 0)
 
 // link 在鎖內確認這個第三方帳號沒有被別人綁定，再寫入。google_id 沒有唯一索引，
 // 不上鎖的話兩個帳號可以同時綁到同一個身分。鎖的名稱與登入時相同，登入也不會同時建立另一個帳號。
-func (s *Service) link(ctx context.Context, domain, providerID, takenMessage string, taken func(*dbq.Queries) (bool, error), save func(*dbq.Queries) (int64, error)) error {
+// 向 Google 查證期間帳號可能已經復原，所以寫入前再確認一次登入。
+func (s *Service) link(ctx context.Context, id auth.Identity, domain, providerID, takenMessage string, taken func(*dbq.Queries) (bool, error), save func(*dbq.Queries) (int64, error)) error {
 	return s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		if err := store.LockOwner(ctx, tx, domain, providerID); err != nil {
+			return err
+		}
+		if err := auth.HoldLogin(ctx, tx, id); err != nil {
 			return err
 		}
 		q := dbq.New(tx)
@@ -72,7 +76,7 @@ func (s *Service) linkGoogle(r *http.Request, id auth.Identity) (*httpapi.Respon
 	if googleID == "" {
 		return nil, invalid
 	}
-	err = s.link(ctx, "google-login", googleID, "此 Google 帳號已被其他使用者綁定",
+	err = s.link(ctx, id, "google-login", googleID, "此 Google 帳號已被其他使用者綁定",
 		func(q *dbq.Queries) (bool, error) {
 			return q.OauthloginGoogleTaken(ctx, dbq.OauthloginGoogleTakenParams{GoogleID: googleID, UserID: id.ActorID})
 		},

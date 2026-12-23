@@ -254,17 +254,51 @@ func TestGoogleLinkedUser(t *testing.T) {
 	if user["id"] != "owner" || user["displayName"] != "自己取的名字" || user["email"] != "owner@example.test" || user["avatarUrl"] != "https://img.example/p.png" {
 		t.Errorf("得到 %v", user)
 	}
-	// 用信箱找到的帳號已綁定另一個 Google 帳號時，Node 仍讓他登入，但不改綁定。照 Node。
-	f.provider.profiles["another"] = person("g2", "owner@example.test", true)
-	user, _ = decode(t, f.googleSignIn(t, "another"))["user"].(fields)
-	if user["id"] != "owner" || testdb.One[string](t, f.db, "SELECT google_id FROM users") != "g1" {
-		t.Errorf("得到 %v", user)
-	}
 	testdb.Exec(t, f.db, "UPDATE users SET is_active = 0")
 	testdb.Exec(t, f.db, "DELETE FROM login_sessions")
 	wantError(t, "停用的帳號", f.googleSignIn(t, "same"), 403, "帳號已停用，請聯繫管理員")
 	if got := lastFailure(t, f.db); got != "google owner@example.test account_disabled" || count(t, f.db, "login_sessions") != 0 {
 		t.Errorf("失敗紀錄 %q", got)
+	}
+}
+
+const mismatchReply = `{"error":"這個信箱的帳號已連結另一個 Google 帳號，請用原本的 Google 帳號或 Passkey 登入，再到「帳號設定」更換。","code":"google_account_mismatch"}`
+
+// 信箱相同但不是原本連結的 Google 帳號時不能登入。用 Passkey 登入解除綁定之後，新的 Google 帳號就能連結。
+func TestGoogleMismatch(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "owner")
+	testdb.Exec(t, f.db, "UPDATE users SET google_id = 'g1', display_name = '自己取的名字', avatar_url = 'old', has_password = 1")
+	testdb.Exec(t, f.db, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES ('p', 'owner', 'k', 'ES256', '2026-12-24')")
+	f.provider.profiles["another"] = person("g2", "Owner@example.test", true)
+	w := f.googleSignIn(t, "another")
+	if w.Code != 409 || w.Body.String() != mismatchReply || w.Header().Get("Set-Cookie") != "" {
+		t.Errorf("得到 %d %s %v", w.Code, w.Body, w.Header())
+	}
+	if got := lastFailure(t, f.db); got != "google owner@example.test google_account_mismatch" {
+		t.Errorf("失敗紀錄 %q", got)
+	}
+	if got := testdb.One[string](t, f.db, "SELECT concat_ws('|', google_id, display_name, avatar_url, has_password) FROM users"); got != "g1|自己取的名字|old|1" ||
+		count(t, f.db, "login_sessions") != 0 || count(t, f.db, "login_audit_logs") != 0 {
+		t.Errorf("被拒絕時不能改資料或登入：%s", got)
+	}
+	// 信箱沒有驗證時維持原本的回應，不透露帳號連結了什麼。
+	f.provider.profiles["unverified"] = person("g2", "owner@example.test", false)
+	if w := f.googleSignIn(t, "unverified"); w.Code != 409 || !strings.Contains(w.Body.String(), "email_already_registered") {
+		t.Errorf("得到 %d %s", w.Code, w.Body)
+	}
+
+	if w := f.do(t, "DELETE", "/api/account/settings/google", f.session(t, "owner"), nil); w.Code != 200 {
+		t.Fatalf("解除綁定得到 %d %s", w.Code, w.Body)
+	}
+	user, _ := decode(t, f.googleSignIn(t, "another"))["user"].(fields)
+	if user["id"] != "owner" || testdb.One[string](t, f.db, "SELECT google_id FROM users") != "g2" {
+		t.Errorf("更換後得到 %v", user)
+	}
+	f.provider.profiles["old"] = person("g1", "owner@example.test", true)
+	if w := f.googleSignIn(t, "old"); w.Code != 409 {
+		t.Errorf("換掉的 Google 帳號不能再登入：%d %s", w.Code, w.Body)
 	}
 }
 

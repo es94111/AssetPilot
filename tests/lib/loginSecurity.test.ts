@@ -152,12 +152,31 @@ if (!process.env.DATABASE_URL) {
       const owner = await signIn({ sub: id + "-owner", email: id + "@example.test", name: "x", email_verified: true });
       assert.equal(owner.status, 200, JSON.stringify(owner.body));
       assert.equal(googleId(), id + "-owner");
+      // 信箱相同、但不是原本連結的 Google 帳號。
+      const other = { sub: id + "-other", email: id + "@example.test", name: "x", email_verified: true };
+      const sessions = () => Number(queryOne("SELECT COUNT(*) AS n FROM login_sessions WHERE user_id = ?", [id])?.n);
+      const before = sessions();
+      const mismatch = await signIn(other);
+      assert.equal(mismatch.status, 409);
+      assert.deepEqual(mismatch.body, {
+        error: "這個信箱的帳號已連結另一個 Google 帳號，請用原本的 Google 帳號或 Passkey 登入，再到「帳號設定」更換。",
+        code: "google_account_mismatch",
+      });
+      assert.equal(mismatch.cookie, "");
+      assert.equal(sessions(), before);
+      assert.equal(googleId(), id + "-owner");
+      assert.equal(Number(queryOne("SELECT COUNT(*) AS n FROM login_attempt_logs WHERE email = ? AND failure_reason = 'google_account_mismatch'", [id + "@example.test"])?.n), 1);
       // 已經綁定的帳號用 sub 辨識，信箱之後改成未驗證也不影響。
       assert.equal((await signIn({ sub: id + "-owner", email: "changed@example.test", name: "x", email_verified: false })).status, 200);
+      // 解除綁定後，新的 Google 帳號就能連結。
+      db.run("UPDATE users SET google_id = '' WHERE id = ?", [id]);
+      assert.equal((await signIn(other)).status, 200);
+      assert.equal(googleId(), id + "-other");
     } finally {
       globalThis.fetch = originalFetch;
       db.run("UPDATE system_settings SET public_registration = ?, allowed_registration_emails = ? WHERE id = 1",
         [before.public_registration, before.allowed_registration_emails]);
+      db.run("DELETE FROM login_attempt_logs WHERE email LIKE ?", [id + "%"]);
       for (const table of ["login_sessions", "login_audit_logs", "login_attempt_logs"]) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
       db.run("DELETE FROM users WHERE id = ?", [id]);
     }

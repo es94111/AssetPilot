@@ -2895,6 +2895,11 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
           description: Token 驗證失敗
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: |
+            信箱已有帳號但不能用這個 Google 帳號登入。code 為 email_already_registered（Google 未驗證信箱）
+            或 google_account_mismatch（帳號已連結另一個 Google 帳號）
 
   # ── Passkey (WebAuthn) 認證 ─────────────
   /api/auth/passkey/challenge:

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../lib/db';
 
 export async function POST(request: Request) {
@@ -23,6 +23,9 @@ export async function POST(request: Request) {
     const googleEmail = payload.email?.toLowerCase();
     const picture = payload.picture || '';
 
+    // 向 Google 查證期間帳號可能已經復原，舊登入不能再加上登入方式。
+    const revoked = rejectRevokedLogin(auth);
+    if (revoked) return revoked;
     const existing = queryOne('SELECT id FROM users WHERE google_id = ? AND id != ?', [googleId, auth.userId]);
     if (existing) return NextResponse.json({ error: '此 Google 帳號已被其他使用者綁定' }, { status: 400 });
 

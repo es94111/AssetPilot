@@ -138,6 +138,112 @@ func TestOneFirstAdmin(t *testing.T) {
 	})
 }
 
+// 20 個不同的 Google 帳號用同一個信箱同時第一次登入，只能有一個連結成功。
+//
+// 諮詢鎖依 Google 帳號區分，擋不住這種情況。新帳號靠信箱的唯一索引，既有帳號靠 FOR UPDATE：
+// 等到鎖的人會重新讀到別人剛寫入的 google_id。對照組拿掉註冊鎖與唯一索引，每個人都會登入成功。
+func TestOneGooglePerEmail(t *testing.T) {
+	for _, c := range []struct{ exists, locks, indexed bool }{
+		{false, false, false}, {false, false, true}, {false, true, true}, {true, false, true}, {true, true, true},
+	} {
+		t.Run(fmt.Sprintf("已有帳號=%v/上鎖=%v/唯一索引=%v", c.exists, c.locks, c.indexed), func(t *testing.T) {
+			f := crowd(t, c.locks)
+			if c.exists {
+				testdb.User(t, f.db, "a")
+			}
+			if !c.indexed {
+				testdb.Exec(t, f.db, "ALTER TABLE users DROP CONSTRAINT users_email_key")
+			}
+			for i := range testdb.Workers {
+				f.provider.profiles[fmt.Sprint(i)] = person(fmt.Sprintf("g%d", i), "a@example.test", true)
+			}
+			got := testdb.Statuses(f.send(t, func(i int) *http.Request {
+				return newRequest(t.Context(), "POST", "/api/auth/google", "", f.googleBody(fmt.Sprint(i)))
+			}))
+			if !c.indexed {
+				if got[200] < 2 {
+					t.Errorf("對照組沒有重現多人登入：%v", got)
+				}
+				return
+			}
+			failures := count(t, f.db, "login_attempt_logs WHERE failure_reason = 'google_account_mismatch'")
+			if got[200] != 1 || got[409] != testdb.Workers-1 || failures != testdb.Workers-1 ||
+				count(t, f.db, "users") != 1 || count(t, f.db, "login_sessions") != 1 {
+				t.Errorf("得到 %v，失敗紀錄 %d、使用者 %d、工作階段 %d", got, failures, count(t, f.db, "users"), count(t, f.db, "login_sessions"))
+			}
+		})
+	}
+}
+
+// 固定順序：另一個 Google 帳號已經寫入連結但還沒提交。這時一般查詢仍看到沒有連結，
+// 登入要等到對方提交，再看到新的連結而拒絕。
+func TestGoogleWaitsForLink(t *testing.T) {
+	f := crowd(t, true)
+	testdb.User(t, f.db, "a")
+	f.provider.profiles["late"] = person("g2", "a@example.test", true)
+	first, err := f.db.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = first.Rollback(context.WithoutCancel(t.Context())) }()
+	if _, err := first.Exec(t.Context(), "UPDATE users SET google_id = 'g1' WHERE id = 'a'"); err != nil {
+		t.Fatal(err)
+	}
+	if got := testdb.One[string](t, f.db, "SELECT google_id FROM users"); got != "" {
+		t.Fatalf("不上鎖的查詢應看到舊資料：%q", got)
+	}
+	reply := make(chan *httptest.ResponseRecorder, 1)
+	request := newRequest(t.Context(), "POST", "/api/auth/google", "", f.googleBody("late"))
+	go func() {
+		w := httptest.NewRecorder()
+		f.http.ServeHTTP(w, request)
+		reply <- w
+	}()
+	for range 1000 {
+		if testdb.Waiting(t, f.db) > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if testdb.Waiting(t, f.db) == 0 {
+		t.Error("登入沒有等待對方提交")
+	}
+	if err := first.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if w := <-reply; w.Code != 409 || w.Body.String() != mismatchReply {
+		t.Errorf("得到 %d %s", w.Code, w.Body)
+	}
+	if got := testdb.One[string](t, f.db, "SELECT google_id FROM users"); got != "g1" {
+		t.Errorf("先連結的不能被換掉：%q", got)
+	}
+}
+
+// 向 Google 查證憑證期間帳號剛好復原，舊登入不能再連結 Google，否則又多一種登入方式。
+func TestLinkAfterRevoke(t *testing.T) {
+	for _, revoked := range []bool{false, true} {
+		t.Run(fmt.Sprintf("撤銷=%v", revoked), func(t *testing.T) {
+			f := setup(t, nil, nil)
+			testdb.User(t, f.db, "u1")
+			cookie := f.session(t, "u1")
+			f.provider.answer(func(*http.Request) (int, string, bool) {
+				if revoked {
+					testdb.Exec(t, f.db, "UPDATE login_sessions SET revoked_at = 1")
+				}
+				return 200, `{"aud":"google-client","sub":"g1"}`, true
+			})
+			w := f.do(t, "POST", "/api/account/link-google", cookie, fields{"credential": "a"})
+			google := testdb.One[string](t, f.db, "SELECT google_id FROM users")
+			if !revoked && (w.Code != 200 || google != "g1") {
+				t.Errorf("平常應可連結：%d %s", w.Code, w.Body)
+			}
+			if revoked && (w.Code != 401 || google != "") {
+				t.Errorf("得到 %d %s，google_id=%q", w.Code, w.Body, google)
+			}
+		})
+	}
+}
+
 // google_id 沒有唯一索引，20 個人同時綁定同一個 Google 帳號只能成功一個。
 func TestLinkOnce(t *testing.T) {
 	lockCases(t, func(t *testing.T, f *fixture, locked bool) {

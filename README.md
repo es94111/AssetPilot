@@ -220,12 +220,24 @@ v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金
 2. 確認 `DIRECT_URL` 可以連線。沒有使用連線池代理時請留空。v6 只在備份與還原時使用它，v7 啟動時也會用到，連不上時網站會一直回 503。
 3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。Android App 有設定 `PLAY_INTEGRITY_ENFORCE=true` 時請先改成 `false`：v6 的 App 在登入前拿不到檢查碼，這項檢查在 v7 才會第一次真正執行。觀察幾天，登入稽核沒有 `integrity_` 開頭的失敗之後再打開。
 4. 下載一份加密的整庫備份，並保留到確認新版正常為止。
-5. 交易照片存在本機時，先把照片移到磁碟區。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會消失。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
+5. 把交易照片移到磁碟區。照片預設存在容器裡，只有自己設定過 S3 的人不用做這一步。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會**永久消失**。
+
+   先停止網站，之後才不會有人再上傳漏掉的照片。停止的容器仍然可以複製檔案，第 6 步會用新版重新啟動。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
 
    ```bash
+   docker compose stop assetpilot
    docker volume create assetpilot_assetpilot-uploads
    docker cp assetpilot:/app/uploads - | docker run --rm -i -v assetpilot_assetpilot-uploads:/to alpine tar x -C /to --strip-components=1
    ```
+
+   再核對兩邊的檔案數，兩個數字要相同。不同時先不要繼續。
+
+   ```bash
+   docker cp assetpilot:/app/uploads - | docker run --rm -i alpine tar t | grep -vc '/$'
+   docker run --rm -v assetpilot_assetpilot-uploads:/to alpine find /to -type f | wc -l
+   ```
+
+   在 Windows 請用 WSL 或 Git Bash 執行。PowerShell 5.1 的 `|` 會把照片當成文字處理，檔案會壞掉。
 
 6. 換成新版的 [docker-compose.yml](docker-compose.yml)，保留自己修改過的設定，再更新並確認狀態。Compose 可能提醒照片的磁碟區不是由它建立，可以略過。
 

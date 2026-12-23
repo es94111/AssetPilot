@@ -1,0 +1,271 @@
+package imports
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/audit"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/tags"
+)
+
+type created struct {
+	Categories []string `json:"categories"`
+	Accounts   []string `json:"accounts"`
+}
+
+// transactionsBody 對應 TransactionImportResult。
+type transactionsBody struct {
+	Imported       int             `json:"imported"`
+	Skipped        int             `json:"skipped"`
+	Errors         []rowError      `json:"errors"`
+	Warnings       []importWarning `json:"warnings"`
+	Created        created         `json:"created"`
+	UnknownColumns []string        `json:"unknownColumns"`
+}
+
+// importTransactions 對應 POST /api/transactions/import。
+func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
+	unknown := unknownColumns(j.columns)
+	if len(unknown) > 0 {
+		j.d.Log.Info("匯入檔有不認得的欄位", "event", "csv_unknown_columns",
+			"userId", j.ownerID, "action", "import_transactions", "columns", unknown)
+	}
+	j.run.Update(0, PhaseValidating)
+	// 帳戶與分類也要鎖住，讀到的 ID 才不會在寫入前被刪除，自動建立時也不會重複。
+	for _, domain := range []string{"accounts", "categories", "transactions"} {
+		if err := store.LockOwner(ctx, tx, domain, j.ownerID); err != nil {
+			return result{}, err
+		}
+	}
+	q := dbq.New(tx)
+	categories, err := q.ImportsCategories(ctx, j.ownerID)
+	if err != nil {
+		return result{}, err
+	}
+	accounts, err := q.ImportsAccounts(ctx, j.ownerID)
+	if err != nil {
+		return result{}, err
+	}
+	known := newLookup(categories, accounts)
+	seen, err := existingHashes(ctx, q, j.ownerID)
+	if err != nil {
+		return result{}, err
+	}
+
+	j.stage = PhaseAutoCreate
+	made := created{}
+	if j.autoCreate {
+		if made, err = autoCreate(ctx, q, j, known); err != nil {
+			return result{}, err
+		}
+	}
+
+	j.stage = PhaseWriting
+	j.run.Update(0, PhaseWriting)
+	var bad rejected
+	rows, err := parseTransactions(j.rows, known, seen, &bad)
+	if err != nil {
+		return result{}, err
+	}
+	j.run.Update(0, PhasePairing)
+	for i := range rows {
+		rows[i].id = ids.New()
+	}
+	warnings := pairTransfers(rows)
+	j.run.Update(0, PhaseWriting)
+	if err := writeTransactions(ctx, tx, j, rows); err != nil {
+		return result{}, err
+	}
+	j.run.Update(len(rows), PhaseFinalizing)
+	return result{
+		body: transactionsBody{len(rows), bad.skipped, bad.shown(), warnings, made, unknown},
+		audit: successAudit{
+			Rows: len(j.rows), Imported: len(rows), Skipped: bad.skipped, Errors: len(bad.errors),
+			Warnings: len(warnings), UnknownColumns: unknown,
+		},
+		processed: len(rows),
+	}, nil
+}
+
+func existingHashes(ctx context.Context, q *dbq.Queries, ownerID string) (map[string]bool, error) {
+	rows, err := q.ImportsTransactionKeys(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(rows))
+	for _, t := range rows {
+		out[audit.TxHash(t.Date, t.Type, t.CategoryID, t.Amount, t.AccountID, t.Note)] = true
+	}
+	return out, nil
+}
+
+var autoColors = []string{"#6366f1", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6"}
+
+// autoCreate 建立檔案裡提到、帳本裡還沒有的分類與帳戶，並加進 known。
+// 之後會被判定為錯誤的列也會建立；轉帳不建立分類，不認得的類型當成支出。
+func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup) (created, error) {
+	order, err := q.ImportsCategoryMaxOrder(ctx, j.ownerID)
+	if err != nil {
+		return created{}, err
+	}
+	var made created
+	var categories []categoryRow
+	var accountIDs []string
+	addAccount := func(v any) {
+		name := jsin.Text(v)
+		if !jsin.Truthy(v) || known.accounts[name] != "" {
+			return
+		}
+		id := ids.New()
+		known.accounts[name] = id
+		accountIDs, made.Accounts = append(accountIDs, id), append(made.Accounts, name)
+	}
+	for _, row := range j.rows {
+		if row == nil {
+			return created{}, nullRowError{"type"}
+		}
+		kind, ok := transactionKind(cell(row, "type", "類型"))
+		if !ok {
+			kind = "expense"
+		}
+		category := cell(row, "category", "分類")
+		if name := jsin.Text(category); tags.Taggable(kind) && jsin.Truthy(category) && known.categories[name] == "" {
+			order++
+			c := categoryRow{id: ids.New(), name: name, kind: kind, sortOrder: order, color: autoColors[len(categories)%len(autoColors)]}
+			known.categories[name] = c.id
+			categories, made.Categories = append(categories, c), append(made.Categories, name)
+		}
+		addAccount(cell(row, "account", "帳戶"))
+		addAccount(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶"))
+	}
+	for part := range slices.Chunk(categories, batchSize) {
+		if err := insertCategories(ctx, q, j.ownerID, part); err != nil {
+			return created{}, err
+		}
+	}
+	if len(accountIDs) == 0 {
+		return made, nil
+	}
+	return made, q.ImportsAutoCreateAccounts(ctx, dbq.ImportsAutoCreateAccountsParams{
+		UserID: j.ownerID, Ids: accountIDs, Names: made.Accounts,
+	})
+}
+
+func writeTransactions(ctx context.Context, tx pgx.Tx, j *job, rows []transactionRow) error {
+	tagIDs, err := resolveTags(ctx, tx, j, rows)
+	if err != nil {
+		return err
+	}
+	// 發票的鎖最後才拿。提交時的配對觸發器也用這一把。
+	if err := store.LockOwner(ctx, tx, "expense-invoices", j.ownerID); err != nil {
+		return err
+	}
+	q, nowMS := dbq.New(tx), j.now.UnixMilli()
+	return j.inBatches(len(rows), func(lo, hi int) error {
+		part := rows[lo:hi]
+		if err := q.ImportsInsertTransactions(ctx, dbq.ImportsInsertTransactionsParams{
+			UserID: j.ownerID, NowMs: nowMS,
+			Ids:                  column(part, func(t transactionRow) string { return t.id }),
+			Types:                column(part, func(t transactionRow) string { return t.kind }),
+			Amounts:              column(part, func(t transactionRow) string { return numeric(t.amount) }),
+			Currencies:           column(part, func(t transactionRow) string { return t.currency }),
+			OriginalAmounts:      column(part, func(t transactionRow) string { return numeric(t.original) }),
+			FxRates:              column(part, func(t transactionRow) string { return t.fxRate }),
+			FxFees:               column(part, func(t transactionRow) string { return numeric(t.fee) }),
+			TwdAmounts:           column(part, func(t transactionRow) string { return numeric(t.twd) }),
+			Dates:                column(part, func(t transactionRow) string { return t.date }),
+			CategoryIds:          column(part, func(t transactionRow) string { return t.categoryID }),
+			AccountIds:           column(part, func(t transactionRow) string { return t.accountID }),
+			Notes:                column(part, func(t transactionRow) string { return t.note }),
+			LinkedIds:            column(part, func(t transactionRow) string { return t.linkedID }),
+			TransferToAccountIds: column(part, func(t transactionRow) string { return t.toAccount }),
+			Tags:                 column(part, func(t transactionRow) string { return t.tags }),
+			Excluded:             column(part, func(t transactionRow) int64 { return t.excluded }),
+		}); err != nil {
+			return err
+		}
+		links := dbq.ImportsInsertTagLinksParams{UserID: j.ownerID, NowMs: nowMS}
+		for _, t := range part {
+			for _, name := range t.tagNames {
+				if id := tagIDs[tags.NameKey(name)]; id != "" {
+					links.TransactionIds, links.TagIds = append(links.TransactionIds, t.id), append(links.TagIds, id)
+				}
+			}
+		}
+		if len(links.TagIds) == 0 {
+			return nil
+		}
+		return q.ImportsInsertTagLinks(ctx, links)
+	})
+}
+
+// resolveTags 找出或建立檔案裡的標籤，回傳 NameKey 對應的 ID。已停用的標籤不會加到交易上，也不在結果裡。
+//
+// Node 每筆交易呼叫一次 setTransactionTags。這裡的交易都是剛新增的收入或支出，
+// 只需要逐個名稱查一次標籤，關聯再整批寫入。
+func resolveTags(ctx context.Context, tx pgx.Tx, j *job, rows []transactionRow) (map[string]string, error) {
+	found, seen := map[string]string{}, map[string]bool{}
+	for _, t := range rows {
+		for _, name := range t.tagNames {
+			key := tags.NameKey(name)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			tag, err := findOrCreateTag(ctx, tx, j, name)
+			if err != nil {
+				return nil, err
+			}
+			if tag.IsActive {
+				found[key] = tag.ID
+			}
+		}
+	}
+	if len(found) == 0 {
+		return found, nil
+	}
+	// 鎖住標籤列，擋住同時進行的刪除與停用，直到關聯寫完。
+	all := make([]string, 0, len(found))
+	for _, id := range found {
+		all = append(all, id)
+	}
+	locked, err := dbq.New(tx).TagsLockState(ctx, dbq.TagsLockStateParams{UserID: j.ownerID, Ids: all})
+	if err != nil {
+		return nil, err
+	}
+	usable := make(map[string]bool, len(locked))
+	for _, t := range locked {
+		usable[t.ID] = t.IsActive != 0
+	}
+	for key, id := range found {
+		if !usable[id] {
+			delete(found, key)
+		}
+	}
+	return found, nil
+}
+
+func findOrCreateTag(ctx context.Context, tx pgx.Tx, j *job, name string) (tags.Tag, error) {
+	for {
+		found, err := tags.FindByName(ctx, tx, j.ownerID, name)
+		if err != nil {
+			return tags.Tag{}, err
+		}
+		if found != nil {
+			return *found, nil
+		}
+		tag, err := tags.Create(ctx, tx, j.ownerID, name, tags.DefaultColor, j.now.UnixMilli())
+		var refused *tags.Error
+		if !errors.As(err, &refused) {
+			return tag, err
+		}
+		// 剛好有人建立了同名標籤，再查一次就找得到。
+	}
+}

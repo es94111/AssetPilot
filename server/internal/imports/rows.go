@@ -1,0 +1,194 @@
+package imports
+
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"io"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/store"
+)
+
+// maxImportBody 和入口的上限相同，超過的請求在入口就回 413。
+const maxImportBody = 10 << 20
+
+// maxErrors 是回應最多列出的錯誤列數，稽核仍記錄全部筆數。
+const maxErrors = 50
+
+type rowError struct {
+	Row    int    `json:"row"`
+	Reason string `json:"reason"`
+}
+
+// rejected 收集不寫入的資料列。
+type rejected struct {
+	skipped int
+	errors  []rowError
+}
+
+// add 記下一列錯誤。idx 從 0 起算，加上標題列後才是檔案裡的列號。
+func (r *rejected) add(idx int, reason string) {
+	r.errors = append(r.errors, rowError{idx + 2, reason})
+	r.skipped++
+}
+
+func (r *rejected) shown() []rowError { return r.errors[:min(len(r.errors), maxErrors)] }
+
+// nullRowError 是資料列為 null 時的錯誤。Node 讀取欄位會直接拋出，整批失敗，文字也會出現在回應裡。
+type nullRowError struct{ key string }
+
+func (e nullRowError) Error() string {
+	return "Cannot read properties of null (reading '" + e.key + "')"
+}
+
+type input struct {
+	rows       []any
+	autoCreate bool
+	columns    []string // 第一列的欄位名稱
+}
+
+// readInput 讀取請求內容並檢查筆數，順序和 Node 相同。
+func readInput(r *http.Request) (input, error) {
+	raw, err := io.ReadAll(io.LimitReader(r.Body, maxImportBody))
+	if err != nil {
+		return input{}, httpapi.Reject(http.StatusBadRequest, "無有效資料")
+	}
+	body := jsin.Read(strings.NewReader(string(raw)), maxImportBody)
+	rows, _ := body["rows"].([]any)
+	if len(rows) == 0 {
+		return input{}, httpapi.Reject(http.StatusBadRequest, "無有效資料")
+	}
+	if len(rows) > MaxCSVRows {
+		return input{}, httpapi.Reject(http.StatusRequestEntityTooLarge,
+			"單次最多匯入 "+strconv.Itoa(MaxCSVRows)+" 筆，請分批上傳")
+	}
+	return input{rows, jsin.Truthy(body["autoCreate"]), firstRowColumns(raw)}, nil
+}
+
+// firstRowColumns 對應 Object.keys(rows[0])：整數名稱由小到大排在最前面，其餘照出現順序。
+// jsin 解出來的 map 沒有順序，所以從原文再讀一次。raw 已經確認是合法的 JSON。
+func firstRowColumns(raw []byte) []string {
+	lenient := []json.Options{jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)}
+	var body struct {
+		Rows jsontext.Value `json:"rows"`
+	}
+	if json.Unmarshal(raw, &body, lenient...) != nil {
+		return nil
+	}
+	dec := jsontext.NewDecoder(strings.NewReader(string(body.Rows)), lenient...)
+	if _, err := dec.ReadToken(); err != nil { // 陣列開頭
+		return nil
+	}
+	var names []string
+	add := func(name string) {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	switch dec.PeekKind() {
+	case '[':
+		var items []jsontext.Value
+		if json.UnmarshalDecode(dec, &items) != nil {
+			return nil
+		}
+		for i := range items {
+			names = append(names, strconv.Itoa(i))
+		}
+		return names
+	case '{':
+		if _, err := dec.ReadToken(); err != nil {
+			return nil
+		}
+		for dec.PeekKind() == '"' {
+			token, err := dec.ReadToken()
+			if err != nil {
+				return nil
+			}
+			add(token.String())
+			if dec.SkipValue() != nil {
+				return nil
+			}
+		}
+	}
+	slices.SortStableFunc(names, func(a, b string) int {
+		x, xOK := arrayIndex(a)
+		y, yOK := arrayIndex(b)
+		switch {
+		case xOK && yOK:
+			return int(x - y)
+		case xOK:
+			return -1
+		case yOK:
+			return 1
+		}
+		return 0
+	})
+	return names
+}
+
+// arrayIndex 判斷名稱是不是 JavaScript 的整數鍵（0 到 2^32-2，沒有多餘的 0）。
+func arrayIndex(name string) (int64, bool) {
+	n, err := strconv.ParseInt(name, 10, 64)
+	return n, err == nil && n >= 0 && n < 1<<32-1 && strconv.FormatInt(n, 10) == name
+}
+
+// cell 回傳第一個有內容的欄位，都沒有時是空字串。0 與 false 算有內容。
+// 呼叫前要先擋下 null 的資料列。資料列不是物件時每個欄位都當成沒有。
+func cell(row any, keys ...string) any {
+	fields, _ := row.(map[string]any)
+	for _, key := range keys {
+		if v := fields[key]; v != nil && v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// textOr 對應 String(cell || fallback)。
+func textOr(v any, fallback string) string {
+	if !jsin.Truthy(v) {
+		return fallback
+	}
+	return jsin.Text(v)
+}
+
+// number 對應 Number(v)。陣列和 JavaScript 一樣先轉成文字，例如 [30] 是 30。
+func number(v any) float64 {
+	if list, ok := v.([]any); ok {
+		return jsin.Number(jsin.Text(list))
+	}
+	return jsin.Number(v)
+}
+
+// numberOr 沒有填寫時回傳 fallback。
+func numberOr(v any, fallback float64) float64 {
+	if v == "" {
+		return fallback
+	}
+	return number(v)
+}
+
+func parseBool(v any) int64 {
+	switch strings.ToLower(jsin.Trim(textOr(v, ""))) {
+	case "1", "true", "yes", "y", "是":
+		return 1
+	}
+	return 0
+}
+
+// numeric 是寫進 NUMERIC 欄位的文字，和 Node 送給 PostgreSQL 的相同。
+func numeric(f float64) string { return string(store.JSNumber(f)) }
+
+// column 取出每一列的同一個欄位，給批次寫入的陣列參數使用。
+func column[T, U any](rows []T, field func(T) U) []U {
+	out := make([]U, len(rows))
+	for i, row := range rows {
+		out[i] = field(row)
+	}
+	return out
+}

@@ -3,6 +3,7 @@ package routes_test
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -10,6 +11,37 @@ import (
 )
 
 // 登入撤銷、錯誤訊息與伺服器路徑的外洩檢查。
+
+// 沒有登入的人要能走完 Apple 登入。入口的公開清單只有 Google，Apple 一律被擋成「請先登入」。
+func TestAppleLoginIsPublic(t *testing.T) {
+	t.Parallel()
+	v := isoNew(t)
+	if w := v.Do("", "GET", "/api/auth/google/state", nil); w.Code != 200 {
+		t.Errorf("Google（對照）得到 %d %s", w.Code, w.Body)
+	}
+	for _, op := range [][2]string{{"GET", "/api/auth/apple/state"}, {"POST", "/api/auth/apple"}, {"GET", "/api/app/integrity/nonce"}} {
+		if w := v.Do("", op[0], op[1], nil); w.Code == http.StatusUnauthorized {
+			t.Errorf("%s %s 沒有登入時得到 %d %s", op[0], op[1], w.Code, w.Body)
+		}
+	}
+}
+
+// 登入端點每個來源 15 分鐘 20 次。Apple 不在清單內，隨便帶一個 Cookie 就能一直試到全站的 600 次。
+func TestAppleLoginLimit(t *testing.T) {
+	t.Parallel()
+	v := isoNew(t)
+	for path, ip := range map[string]string{"/api/auth/google": "198.51.100.9", "/api/auth/apple": "198.51.100.10"} { // 登入端點共用同一個來源的額度
+		limited := 0
+		for range 25 {
+			if v.Do("", "POST", path, []byte(`{}`), "Cookie", "authToken=x", "X-Forwarded-For", ip).Code == http.StatusTooManyRequests {
+				limited++
+			}
+		}
+		if limited != 5 {
+			t.Errorf("%s 送 25 次，被限流 %d 次，應為 5 次", path, limited)
+		}
+	}
+}
 
 // 登出所有裝置（復原帳號時也是）之後，兩分鐘內還能用先前發出的 App 票券換到新的登入。
 func TestTicketAfterRevocation(t *testing.T) {

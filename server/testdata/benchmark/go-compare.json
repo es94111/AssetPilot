@@ -1,0 +1,206 @@
+{
+ "commits": {
+  "compare": "b50d4a85",
+  "restoreBeforeAfter": {"before":"c111b304","after":"f4c22a03","note":"移到新主線（71141607）之前量的，移動後對應 756f0a8c 與 0df1e750。還原流程與觸發器在兩版相同，所以沿用"}
+ },
+ "core": {
+  "old": false,
+  "latency": [
+   {"name":"dashboard","clients":1,"metric":"median","node":{"mid":152.2,"low":150.9,"high":300.9,"rounds":4},"go":{"mid":91.4,"low":84.6,"high":190.7,"rounds":4},"verdict":"Go 快 1.7 倍"},
+   {"name":"dashboard","clients":1,"metric":"p95","node":{"mid":186.2,"low":174.7,"high":347.1,"rounds":4},"go":{"mid":106.2,"low":92.8,"high":233.9,"rounds":4},"verdict":"Go 快 1.7 倍"},
+   {"name":"dashboard","clients":20,"metric":"median","node":{"mid":3405.9,"low":2946.2,"high":4304.2,"rounds":4},"go":{"mid":303.6,"low":256.1,"high":506.9,"rounds":4},"verdict":"Go 快 10.8 倍"},
+   {"name":"dashboard","clients":20,"metric":"p95","node":{"mid":4222.5,"low":2978.8,"high":5039.9,"rounds":4},"go":{"mid":432.8,"low":410.8,"high":776.2,"rounds":4},"verdict":"Go 快 7.9 倍"},
+   {"name":"transactions","clients":1,"metric":"median","node":{"mid":16.8,"low":13.4,"high":27.8,"rounds":4},"go":{"mid":9.7,"low":8.4,"high":18.8,"rounds":4},"verdict":"Go 快 1.7 倍"},
+   {"name":"transactions","clients":1,"metric":"p95","node":{"mid":20.2,"low":15.5,"high":45.2,"rounds":4},"go":{"mid":12.6,"low":9.7,"high":38,"rounds":4},"verdict":"看不出差異"},
+   {"name":"transactions","clients":20,"metric":"median","node":{"mid":401,"low":329.8,"high":518.2,"rounds":4},"go":{"mid":45.3,"low":32.3,"high":56.8,"rounds":4},"verdict":"Go 快 9.7 倍"},
+   {"name":"transactions","clients":20,"metric":"p95","node":{"mid":495.9,"low":352.8,"high":625,"rounds":4},"go":{"mid":76.1,"low":43.9,"high":114.4,"rounds":4},"verdict":"Go 快 6.5 倍"},
+   {"name":"reports","clients":1,"metric":"median","node":{"mid":58,"low":51.2,"high":59.3,"rounds":4},"go":{"mid":27.1,"low":26.5,"high":28.7,"rounds":4},"verdict":"Go 快 2.1 倍"},
+   {"name":"reports","clients":1,"metric":"p95","node":{"mid":71.8,"low":66.5,"high":75.4,"rounds":4},"go":{"mid":32.4,"low":29.1,"high":36.7,"rounds":4},"verdict":"Go 快 2.2 倍"},
+   {"name":"reports","clients":20,"metric":"median","node":{"mid":1185.4,"low":1174.1,"high":1188.1,"rounds":4},"go":{"mid":97.7,"low":93.1,"high":100.8,"rounds":4},"verdict":"Go 快 12.1 倍"},
+   {"name":"reports","clients":20,"metric":"p95","node":{"mid":1250.8,"low":1195.8,"high":1387.2,"rounds":4},"go":{"mid":150.2,"low":140.4,"high":152.2,"rounds":4},"verdict":"Go 快 8.6 倍"}
+  ],
+  "during": [
+   {"name":"csv","metric":"ms","node":{"mid":1298,"low":1227.4,"high":1375.3,"rounds":4},"go":{"mid":687.5,"low":654.9,"high":722.2,"rounds":4},"verdict":"Go 快 1.9 倍"},
+   {"name":"csv","metric":"idleMedian","node":{"mid":147.7,"low":142.6,"high":155.8,"rounds":4},"go":{"mid":82.2,"low":78.6,"high":87.6,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"csv","metric":"waitFirst","node":{"mid":1293.1,"low":1216.1,"high":1368.7,"rounds":4},"go":{"mid":87.6,"low":81.7,"high":90.4,"rounds":4},"verdict":"Go 快 15.2 倍"},
+   {"name":"csv","metric":"waitMedian","node":{"mid":1293.1,"low":1216.1,"high":1368.7,"rounds":4},"go":{"mid":84.5,"low":81.3,"high":90.8,"rounds":4},"verdict":"Go 快 15.1 倍"},
+   {"name":"csv","metric":"waitMax","node":{"mid":1293.1,"low":1216.1,"high":1368.7,"rounds":4},"go":{"mid":90.1,"low":85.5,"high":93.8,"rounds":4},"verdict":"Go 快 14.5 倍"},
+   {"name":"csv","metric":"peakRssKiB","node":{"mid":971344,"low":918636,"high":984064,"rounds":4},"go":{"mid":87808,"low":82532,"high":93032,"rounds":4},"verdict":"Go 少 91%"}
+  ],
+  "start": [
+   {"metric":"healthMs","node":{"mid":3084.5,"low":2579,"high":6913,"rounds":4},"go":{"mid":224,"low":190,"high":598,"rounds":4},"verdict":"Go 快 13.0 倍"},
+   {"metric":"usableMs","node":{"mid":3176.5,"low":2643,"high":7138,"rounds":4},"go":{"mid":315,"low":289,"high":821,"rounds":4},"verdict":"Go 快 9.5 倍"},
+   {"metric":"idleRssKiB","node":{"mid":288390,"low":281224,"high":317220,"rounds":4},"go":{"mid":36780,"low":36700,"high":37032,"rounds":4},"verdict":"Go 少 87%"},
+   {"metric":"idleAnonKiB","node":{"mid":198408,"low":191348,"high":227312,"rounds":4},"go":{"mid":11850,"low":11692,"high":11892,"rounds":4},"verdict":"Go 少 94%"},
+   {"metric":"afterRssKiB","node":{"mid":858148,"low":846932,"high":881716,"rounds":4},"go":{"mid":59460,"low":57332,"high":61892,"rounds":4},"verdict":"Go 少 93%"}
+  ],
+  "load": [61,91,79,91,71,56,52,95,67,58,19,22,22,12,11,27,20,25,27,18,20,16,13,14,14,16,18,22,17,17,14,18,16,9,9,16,25,33,22,27,31,29,28,30,12,32,32,31,66,68,9,20,1,32,11,13,98,11,17,2,11,12,2,40,33,24,7,8,33,15,23,25,27,28,9,9,7,8,11,11],
+  "broken": [
+
+  ]
+ },
+ "heavy": {
+  "old": false,
+  "latency": [
+
+  ],
+  "during": [
+   {"name":"csv","metric":"ms","node":{"mid":1175.1,"low":1104.4,"high":1297.1,"rounds":4},"go":{"mid":481.2,"low":465.8,"high":667.3,"rounds":4},"verdict":"Go 快 2.4 倍"},
+   {"name":"csv","metric":"idleMedian","node":{"mid":164.8,"low":151.7,"high":175.4,"rounds":4},"go":{"mid":93.7,"low":79.4,"high":118,"rounds":4},"verdict":"Go 快 1.7 倍"},
+   {"name":"csv","metric":"waitFirst","node":{"mid":1178.8,"low":1082.8,"high":1286.4,"rounds":4},"go":{"mid":93.8,"low":81.1,"high":127.5,"rounds":4},"verdict":"Go 快 12.7 倍"},
+   {"name":"csv","metric":"waitMedian","node":{"mid":1178.8,"low":1082.8,"high":1286.4,"rounds":4},"go":{"mid":85.5,"low":82.5,"high":127.5,"rounds":4},"verdict":"Go 快 13.5 倍"},
+   {"name":"csv","metric":"waitMax","node":{"mid":1178.8,"low":1082.8,"high":1286.4,"rounds":4},"go":{"mid":93.8,"low":86.8,"high":132.3,"rounds":4},"verdict":"Go 快 12.3 倍"},
+   {"name":"csv","metric":"peakRssKiB","node":{"mid":950338,"low":881808,"high":972976,"rounds":4},"go":{"mid":93684,"low":86456,"high":98632,"rounds":4},"verdict":"Go 少 90%"},
+   {"name":"xlsx-year","metric":"ms","node":{"mid":25086.7,"low":22349.8,"high":34350.3,"rounds":4},"go":{"mid":1087.2,"low":1062.6,"high":1117.5,"rounds":4},"verdict":"Go 快 22.9 倍"},
+   {"name":"xlsx-year","metric":"idleMedian","node":{"mid":152.1,"low":139.1,"high":158.7,"rounds":4},"go":{"mid":83.1,"low":80.4,"high":84.6,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"xlsx-year","metric":"waitFirst","node":{"mid":172.5,"low":148.2,"high":306.3,"rounds":4},"go":{"mid":84.2,"low":79.2,"high":87.2,"rounds":4},"verdict":"Go 快 2.1 倍"},
+   {"name":"xlsx-year","metric":"waitMedian","node":{"mid":154.8,"low":148.6,"high":157.8,"rounds":4},"go":{"mid":87.4,"low":85,"high":89.2,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"xlsx-year","metric":"waitMax","node":{"mid":220.8,"low":178.3,"high":309.8,"rounds":4},"go":{"mid":97,"low":95.5,"high":101.1,"rounds":4},"verdict":"Go 快 2.3 倍"},
+   {"name":"xlsx-year","metric":"peakRssKiB","node":{"mid":773750,"low":692224,"high":812704,"rounds":4},"go":{"mid":72338,"low":67940,"high":78548,"rounds":4},"verdict":"Go 少 91%"},
+   {"name":"performance","metric":"ms","node":{"mid":1405.7,"low":1307.5,"high":1462.5,"rounds":4},"go":{"mid":164.2,"low":151.5,"high":170.1,"rounds":4},"verdict":"Go 快 8.6 倍"},
+   {"name":"performance","metric":"idleMedian","node":{"mid":147.6,"low":137.8,"high":157,"rounds":4},"go":{"mid":79.2,"low":76.3,"high":86.5,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"performance","metric":"waitFirst","node":{"mid":225.8,"low":204.7,"high":242.9,"rounds":4},"go":{"mid":83,"low":80.5,"high":90.7,"rounds":4},"verdict":"Go 快 2.7 倍"},
+   {"name":"performance","metric":"waitMedian","node":{"mid":658,"low":217.1,"high":692,"rounds":4},"go":{"mid":82.2,"low":80.4,"high":87.6,"rounds":4},"verdict":"Go 快 7.8 倍"},
+   {"name":"performance","metric":"waitMax","node":{"mid":1089.1,"low":973.1,"high":1155.3,"rounds":4},"go":{"mid":83,"low":82.4,"high":90.7,"rounds":4},"verdict":"Go 快 12.6 倍"},
+   {"name":"performance","metric":"peakRssKiB","node":{"mid":764942,"low":667396,"high":806276,"rounds":4},"go":{"mid":59514,"low":58000,"high":63204,"rounds":4},"verdict":"Go 少 92%"},
+   {"name":"performance-xlsx","metric":"ms","node":{"mid":2087.2,"low":2016.8,"high":2189.4,"rounds":4},"go":{"mid":164.8,"low":158.8,"high":181.8,"rounds":4},"verdict":"Go 快 12.8 倍"},
+   {"name":"performance-xlsx","metric":"idleMedian","node":{"mid":150.8,"low":147.7,"high":162.6,"rounds":4},"go":{"mid":86.8,"low":77.5,"high":87,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"performance-xlsx","metric":"waitFirst","node":{"mid":185.7,"low":183.2,"high":199.5,"rounds":4},"go":{"mid":91,"low":83.3,"high":100.4,"rounds":4},"verdict":"Go 快 2.0 倍"},
+   {"name":"performance-xlsx","metric":"waitMedian","node":{"mid":158.7,"low":146.1,"high":166.2,"rounds":4},"go":{"mid":87.9,"low":80.8,"high":92.2,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"performance-xlsx","metric":"waitMax","node":{"mid":1017.4,"low":1011.3,"high":1110.8,"rounds":4},"go":{"mid":91,"low":83.3,"high":100.4,"rounds":4},"verdict":"Go 快 11.2 倍"},
+   {"name":"performance-xlsx","metric":"peakRssKiB","node":{"mid":772470,"low":684444,"high":839148,"rounds":4},"go":{"mid":59606,"low":57076,"high":60580,"rounds":4},"verdict":"Go 少 92%"},
+   {"name":"import","metric":"ms","node":{"mid":11882.4,"low":11110.2,"high":14207,"rounds":4},"go":{"mid":1131.2,"low":1073.5,"high":1219.8,"rounds":4},"verdict":"Go 快 10.4 倍"},
+   {"name":"import","metric":"idleMedian","node":{"mid":162,"low":149,"high":174.8,"rounds":4},"go":{"mid":83.8,"low":77.2,"high":85.6,"rounds":4},"verdict":"Go 快 2.0 倍"},
+   {"name":"import","metric":"waitFirst","node":{"mid":11904.9,"low":11126.5,"high":14224.4,"rounds":4},"go":{"mid":85.1,"low":80.6,"high":89.7,"rounds":4},"verdict":"Go 快 139.0 倍"},
+   {"name":"import","metric":"waitMedian","node":{"mid":11904.9,"low":11126.5,"high":14224.4,"rounds":4},"go":{"mid":80.1,"low":75.3,"high":90,"rounds":4},"verdict":"Go 快 149.2 倍"},
+   {"name":"import","metric":"waitMax","node":{"mid":11904.9,"low":11126.5,"high":14224.4,"rounds":4},"go":{"mid":93.1,"low":80.6,"high":97.8,"rounds":4},"verdict":"Go 快 136.0 倍"},
+   {"name":"import","metric":"peakRssKiB","node":{"mid":696860,"low":673844,"high":727132,"rounds":4},"go":{"mid":75124,"low":74316,"high":75780,"rounds":4},"verdict":"Go 少 89%"},
+   {"name":"backup","metric":"ms","node":{"mid":9158.1,"low":8941.7,"high":9399.5,"rounds":4},"go":{"mid":1691.4,"low":1609.7,"high":1778,"rounds":4},"verdict":"Go 快 5.4 倍"},
+   {"name":"backup","metric":"idleMedian","node":{"mid":154,"low":145.6,"high":179.1,"rounds":4},"go":{"mid":83.1,"low":75.1,"high":83.7,"rounds":4},"verdict":"Go 快 2.0 倍"},
+   {"name":"backup","metric":"waitFirst","node":{"mid":161.5,"low":151.5,"high":189.7,"rounds":4},"go":{"mid":87.3,"low":75.3,"high":99.2,"rounds":4},"verdict":"Go 快 1.9 倍"},
+   {"name":"backup","metric":"waitMedian","node":{"mid":161.5,"low":152.4,"high":189.7,"rounds":4},"go":{"mid":83.8,"low":77.7,"high":87.8,"rounds":4},"verdict":"Go 快 2.0 倍"},
+   {"name":"backup","metric":"waitMax","node":{"mid":8712.4,"low":8515.7,"high":8939.2,"rounds":4},"go":{"mid":96,"low":85.8,"high":107.7,"rounds":4},"verdict":"Go 快 90.8 倍"},
+   {"name":"backup","metric":"peakRssKiB","node":{"mid":1599760,"low":1574320,"high":1612728,"rounds":4},"go":{"mid":113432,"low":111932,"high":114784,"rounds":4},"verdict":"Go 少 93%"},
+   {"name":"bundle-export","metric":"ms","node":{"mid":1954.5,"low":1919.1,"high":2499.2,"rounds":4},"go":{"mid":455.6,"low":433.5,"high":519.7,"rounds":4},"verdict":"Go 快 4.4 倍"},
+   {"name":"bundle-export","metric":"idleMedian","node":{"mid":145.1,"low":135.9,"high":171,"rounds":4},"go":{"mid":79.6,"low":77.3,"high":82.5,"rounds":4},"verdict":"Go 快 1.8 倍"},
+   {"name":"bundle-export","metric":"waitFirst","node":{"mid":1253.9,"low":1199.3,"high":1587.4,"rounds":4},"go":{"mid":86,"low":82.3,"high":101.6,"rounds":4},"verdict":"Go 快 14.8 倍"},
+   {"name":"bundle-export","metric":"waitMedian","node":{"mid":193.5,"low":169.1,"high":203.8,"rounds":4},"go":{"mid":82.7,"low":82.2,"high":99.3,"rounds":4},"verdict":"Go 快 2.3 倍"},
+   {"name":"bundle-export","metric":"waitMax","node":{"mid":1253.9,"low":1199.3,"high":1587.4,"rounds":4},"go":{"mid":86.2,"low":82.6,"high":101.6,"rounds":4},"verdict":"Go 快 14.7 倍"},
+   {"name":"bundle-export","metric":"peakRssKiB","node":{"mid":1346010,"low":1129304,"high":1419476,"rounds":4},"go":{"mid":58990,"low":58068,"high":61192,"rounds":4},"verdict":"Go 少 96%"},
+   {"name":"bundle-restore","metric":"ms","node":{"mid":101183.1,"low":88310.9,"high":120989.2,"rounds":4},"go":{"mid":18959.7,"low":18150.7,"high":20370.5,"rounds":4},"verdict":"Go 快 5.2 倍"},
+   {"name":"bundle-restore","metric":"idleMedian","node":{"mid":181.5,"low":160.3,"high":221.4,"rounds":4},"go":{"mid":84.2,"low":79.6,"high":88.6,"rounds":4},"verdict":"Go 快 2.2 倍"},
+   {"name":"bundle-restore","metric":"waitFirst","node":{"mid":169,"low":165.1,"high":206.3,"rounds":4},"go":{"mid":88.5,"low":85.4,"high":101.5,"rounds":4},"verdict":"Go 快 1.9 倍"},
+   {"name":"bundle-restore","metric":"waitMedian","node":{"mid":50579.3,"low":44142.9,"high":60482,"rounds":4},"go":{"mid":89,"low":83,"high":95.5,"rounds":4},"verdict":"Go 快 560.1 倍"},
+   {"name":"bundle-restore","metric":"waitMax","node":{"mid":100973,"low":88116.5,"high":120795.3,"rounds":4},"go":{"mid":116.5,"low":101.9,"high":185.4,"rounds":4},"verdict":"Go 快 827.0 倍"},
+   {"name":"bundle-restore","metric":"peakRssKiB","node":{"mid":936082,"low":918364,"high":937732,"rounds":4},"go":{"mid":64508,"low":64188,"high":64732,"rounds":4},"verdict":"Go 少 93%"}
+  ],
+  "start": [
+   {"metric":"healthMs","node":{"mid":2918.5,"low":2480,"high":6161,"rounds":4},"go":{"mid":162.5,"low":143,"high":191,"rounds":4},"verdict":"Go 快 18.9 倍"},
+   {"metric":"usableMs","node":{"mid":3016,"low":2559,"high":6334,"rounds":4},"go":{"mid":260.5,"low":238,"high":289,"rounds":4},"verdict":"Go 快 11.7 倍"},
+   {"metric":"idleRssKiB","node":{"mid":314450,"low":307896,"high":330448,"rounds":4},"go":{"mid":39862,"low":39580,"high":40280,"rounds":4},"verdict":"Go 少 87%"},
+   {"metric":"idleAnonKiB","node":{"mid":222574,"low":215992,"high":238600,"rounds":4},"go":{"mid":14232,"low":13992,"high":14392,"rounds":4},"verdict":"Go 少 94%"},
+   {"metric":"afterRssKiB","node":{"mid":546462,"low":516056,"high":807288,"rounds":4},"go":{"mid":55774,"low":47220,"high":56288,"rounds":4},"verdict":"Go 少 90%"}
+  ],
+  "load": [87,72,16,21,13,44,7,9,8,9,22,12,0,0,0,11,7,4,10,6,7,18,8,7,9,21,17,16,1,14,18,1,1,1,2,0,16,1,0,2,1,10,7,9,7,19,18,29,5,2,18,25,48,28,10,31,26,59,16,24,1,0,8,2,4,2,4,9,11,11,10,16],
+  "broken": [
+   ["node bundle-restore",4,4]
+  ]
+ },
+ "beforeAfter": {
+  "csvImport": {
+   "old": true,
+   "latency": [
+
+   ],
+   "during": [
+    {"name":"csv","metric":"ms","node":{"mid":546.5,"low":508.1,"high":569.5,"rounds":4},"go":{"mid":464,"low":429.7,"high":487.7,"rounds":4},"verdict":"Go 快 1.2 倍"},
+    {"name":"csv","metric":"idleMedian","node":{"mid":81.5,"low":72.6,"high":91.8,"rounds":4},"go":{"mid":82.5,"low":74.6,"high":90.2,"rounds":4},"verdict":"看不出差異"},
+    {"name":"csv","metric":"waitFirst","node":{"mid":81.4,"low":79.2,"high":85.4,"rounds":4},"go":{"mid":82.3,"low":75.4,"high":88.4,"rounds":4},"verdict":"看不出差異"},
+    {"name":"csv","metric":"waitMedian","node":{"mid":88.5,"low":81.3,"high":91.9,"rounds":4},"go":{"mid":80.8,"low":75.2,"high":86.6,"rounds":4},"verdict":"看不出差異"},
+    {"name":"csv","metric":"waitMax","node":{"mid":92.6,"low":89.5,"high":100.2,"rounds":4},"go":{"mid":83.7,"low":77.7,"high":88.4,"rounds":4},"verdict":"看不出差異"},
+    {"name":"csv","metric":"peakRssKiB","node":{"mid":207796,"low":167892,"high":220324,"rounds":4},"go":{"mid":95946,"low":82824,"high":99216,"rounds":4},"verdict":"Go 少 54%"},
+    {"name":"import","metric":"ms","node":{"mid":8146.2,"low":7657,"high":8976.8,"rounds":4},"go":{"mid":1165.2,"low":1028.8,"high":1221.9,"rounds":4},"verdict":"Go 快 7.4 倍"},
+    {"name":"import","metric":"idleMedian","node":{"mid":77.5,"low":73.6,"high":78.1,"rounds":4},"go":{"mid":83,"low":73.7,"high":120.7,"rounds":4},"verdict":"看不出差異"},
+    {"name":"import","metric":"waitFirst","node":{"mid":80.8,"low":76.8,"high":85.4,"rounds":4},"go":{"mid":86.9,"low":76,"high":96.4,"rounds":4},"verdict":"看不出差異"},
+    {"name":"import","metric":"waitMedian","node":{"mid":77.3,"low":72.9,"high":81.5,"rounds":4},"go":{"mid":81.1,"low":70.6,"high":85.1,"rounds":4},"verdict":"看不出差異"},
+    {"name":"import","metric":"waitMax","node":{"mid":96.6,"low":93.8,"high":184.9,"rounds":4},"go":{"mid":92.7,"low":81.1,"high":99.9,"rounds":4},"verdict":"看不出差異"},
+    {"name":"import","metric":"peakRssKiB","node":{"mid":77816,"low":73868,"high":79900,"rounds":4},"go":{"mid":73500,"low":69728,"high":75308,"rounds":4},"verdict":"看不出差異"}
+   ],
+   "start": [
+    {"metric":"healthMs","node":{"mid":169,"low":149,"high":202,"rounds":4},"go":{"mid":171,"low":147,"high":192,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"usableMs","node":{"mid":256.5,"low":234,"high":311,"rounds":4},"go":{"mid":276,"low":234,"high":292,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"idleRssKiB","node":{"mid":40154,"low":39860,"high":40600,"rounds":4},"go":{"mid":39640,"low":39480,"high":39900,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"idleAnonKiB","node":{"mid":14386,"low":14168,"high":14904,"rounds":4},"go":{"mid":14276,"low":13832,"high":14380,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"afterRssKiB","node":{"mid":60962,"low":47156,"high":74276,"rounds":4},"go":{"mid":53858,"low":45996,"high":63648,"rounds":4},"verdict":"看不出差異"}
+   ],
+   "load": [30,26,24,9,18,9,8,7,0,0,0,0,26,8,1,1,2,31,26,23,20,16,15,10],
+   "broken": [
+
+   ]
+  },
+  "restore": {
+   "old": true,
+   "latency": [
+
+   ],
+   "during": [
+    {"name":"bundle-restore","metric":"ms","node":{"mid":161369.3,"low":107512.8,"high":169057.4,"rounds":4},"go":{"mid":36283.9,"low":20401.9,"high":42009.2,"rounds":4},"verdict":"Go 快 4.6 倍"},
+    {"name":"bundle-restore","metric":"idleMedian","node":{"mid":123.1,"low":94.3,"high":176.9,"rounds":4},"go":{"mid":208,"low":96.5,"high":210.9,"rounds":4},"verdict":"看不出差異"},
+    {"name":"bundle-restore","metric":"waitFirst","node":{"mid":127.9,"low":91,"high":188,"rounds":4},"go":{"mid":206.4,"low":102.8,"high":216.4,"rounds":4},"verdict":"看不出差異"},
+    {"name":"bundle-restore","metric":"waitMedian","node":{"mid":186.4,"low":93.3,"high":206.4,"rounds":4},"go":{"mid":227.2,"low":97.3,"high":261.4,"rounds":4},"verdict":"看不出差異"},
+    {"name":"bundle-restore","metric":"waitMax","node":{"mid":341.2,"low":266.3,"high":357.1,"rounds":4},"go":{"mid":357.7,"low":204.2,"high":448.8,"rounds":4},"verdict":"看不出差異"},
+    {"name":"bundle-restore","metric":"peakRssKiB","node":{"mid":66448,"low":63280,"high":73980,"rounds":4},"go":{"mid":72934,"low":62512,"high":78276,"rounds":4},"verdict":"看不出差異"}
+   ],
+   "start": [
+    {"metric":"healthMs","node":{"mid":610.5,"low":239,"high":770,"rounds":4},"go":{"mid":489.5,"low":239,"high":580,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"usableMs","node":{"mid":812,"low":338,"high":963,"rounds":4},"go":{"mid":677,"low":335,"high":784,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"idleRssKiB","node":{"mid":39348,"low":38976,"high":40288,"rounds":4},"go":{"mid":40338,"low":39420,"high":40708,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"idleAnonKiB","node":{"mid":14016,"low":13772,"high":14912,"rounds":4},"go":{"mid":15172,"low":14336,"high":15368,"rounds":4},"verdict":"看不出差異"},
+    {"metric":"afterRssKiB","node":{"mid":53584,"low":50440,"high":57416,"rounds":4},"go":{"mid":51066,"low":42528,"high":64404,"rounds":4},"verdict":"看不出差異"}
+   ],
+   "load": [91,90,14,90,97,96,94,82,16,15,23,11,79,87,68,89],
+   "broken": [
+
+   ]
+  }
+ },
+ "apis": [
+  {"who":"reader","path":"/api/transactions/export?format=csv","busy":[85,58],"goMs":913.8,"goSql":{"count":9,"ms":686.9},"nodeMs":1740.9,"nodeSql":{"count":13,"ms":503}},
+  {"who":"heavy","path":"/api/account/data-bundle","busy":[81,86],"goMs":818.6,"goSql":{"count":36,"ms":547.3},"nodeMs":2387.1,"nodeSql":{"count":36,"ms":373.2}},
+  {"who":"reader","path":"/api/reports?type=expense&from=2026-01-01&to=2026-12-31","busy":[86,99],"goMs":575.4,"goSql":{"count":11,"ms":286.6},"nodeMs":1328.9,"nodeSql":{"count":13,"ms":268.8}},
+  {"who":"reader","path":"/api/reports?type=expense&from=2026-01-01&to=2026-12-31&include=infoBoard","busy":[89,95],"goMs":484.5,"goSql":{"count":22,"ms":225.5},"nodeMs":1233.6,"nodeSql":{"count":21,"ms":253.7}},
+  {"who":"reader","path":"/api/reports/export?type=expense&from=2026-01-01&to=2026-12-31","busy":[84,68],"goMs":386.5,"goSql":{"count":12,"ms":178.9},"nodeMs":898.4,"nodeSql":{"count":15,"ms":183.3}},
+  {"who":"reader","path":"/api/transactions?page=6000&limit=15","busy":[67,57],"goMs":362.3,"goSql":{"count":12,"ms":353.6},"nodeMs":347.4,"nodeSql":{"count":13,"ms":350.8}},
+  {"who":"heavy","path":"/api/accounts","busy":[80,76],"goMs":206.9,"goSql":{"count":17,"ms":97.8},"nodeMs":278.2,"nodeSql":{"count":19,"ms":74.7}},
+  {"who":"investor","path":"/api/stock-performance?market=US&from=2023-12-24&to=2026-12-22","busy":[34,38],"goMs":199,"goSql":{"count":23,"ms":12.2},"nodeMs":1753.1,"nodeSql":{"count":140,"ms":28.7}},
+  {"who":"reader","path":"/api/accounts","busy":[82,82],"goMs":197.6,"goSql":{"count":13,"ms":67.3},"nodeMs":220.9,"nodeSql":{"count":11,"ms":49.2}},
+  {"who":"reader","path":"/api/calendar?view=month&date=2026-11-01","busy":[72,58],"goMs":169.9,"goSql":{"count":13,"ms":49.3},"nodeMs":173.8,"nodeSql":{"count":12,"ms":40.7}},
+  {"who":"reader","path":"/api/dashboard?yearMonth=2026-11","busy":[73,57],"goMs":155.2,"goSql":{"count":24,"ms":62.8},"nodeMs":281.1,"nodeSql":{"count":29,"ms":57}},
+  {"who":"investor","path":"/api/stock-transactions","busy":[61,60],"goMs":123.4,"goSql":{"count":12,"ms":15.9},"nodeMs":117.3,"nodeSql":{"count":13,"ms":14.8}},
+  {"who":"reader","path":"/api/dashboard","busy":[58,64],"goMs":119.9,"goSql":{"count":24,"ms":42.9},"nodeMs":212.2,"nodeSql":{"count":29,"ms":39.2}},
+  {"who":"reader","path":"/api/transactions?page=1&limit=15&keyword=12345","busy":[74,53],"goMs":115.6,"goSql":{"count":12,"ms":110.4},"nodeMs":134,"nodeSql":{"count":13,"ms":93.3}},
+  {"who":"investor","path":"/api/stock-realized","busy":[66,69],"goMs":87.9,"goSql":{"count":15,"ms":8.6},"nodeMs":221.4,"nodeSql":{"count":133,"ms":18.7}},
+  {"who":"reader","path":"/api/recurring/suggestions","busy":[97,49],"goMs":71.9,"goSql":{"count":9,"ms":66.8},"nodeMs":59.4,"nodeSql":{"count":12,"ms":37.1}},
+  {"who":"many","path":"/api/dashboard","busy":[71,71],"goMs":68.9,"goSql":{"count":88,"ms":12.9},"nodeMs":196.1,"nodeSql":{"count":93,"ms":14.6}},
+  {"who":"many","path":"/api/accounts","busy":[86,74],"goMs":61.4,"goSql":{"count":17,"ms":14.1},"nodeMs":241.9,"nodeSql":{"count":114,"ms":26.8}},
+  {"who":"investor","path":"/api/stocks","busy":[65,81],"goMs":57.5,"goSql":{"count":18,"ms":8.5},"nodeMs":328.9,"nodeSql":{"count":136,"ms":27.5}},
+  {"who":"many","path":"/api/goals","busy":[87,83],"goMs":56,"goSql":{"count":74,"ms":9.1},"nodeMs":168.9,"nodeSql":{"count":75,"ms":10.4}},
+  {"who":"reader","path":"/api/transactions/suggestions?note=%E6%B8%AC%E8%A9%A6","busy":[95,58],"goMs":43.5,"goSql":{"count":8,"ms":39.8},"nodeMs":57.9,"nodeSql":{"count":8,"ms":33.2}},
+  {"who":"investor","path":"/api/stock-realized-pl","busy":[39,79],"goMs":39,"goSql":{"count":15,"ms":5.3},"nodeMs":202.2,"nodeSql":{"count":133,"ms":18.9}},
+  {"who":"reader","path":"/api/reports?type=expense&from=2026-11-01&to=2026-11-30","busy":[42,49],"goMs":34,"goSql":{"count":11,"ms":13},"nodeMs":110.2,"nodeSql":{"count":13,"ms":15}},
+  {"who":"many","path":"/api/accounts/export","busy":[86,89],"goMs":20.1,"goSql":{"count":13,"ms":1.5},"nodeMs":49.8,"nodeSql":{"count":15,"ms":1.3}},
+  {"who":"investor","path":"/api/stock-dividends","busy":[62,52],"goMs":18.8,"goSql":{"count":12,"ms":2.2},"nodeMs":34.4,"nodeSql":{"count":13,"ms":1.9}},
+  {"who":"reader","path":"/api/transactions?page=1&limit=15","busy":[60,83],"goMs":15.5,"goSql":{"count":12,"ms":6.5},"nodeMs":37.6,"nodeSql":{"count":11,"ms":8.1}},
+  {"who":"many","path":"/api/accounts/many-acc-1","busy":[73,70],"goMs":14.9,"goSql":{"count":16,"ms":3.1},"nodeMs":44.6,"nodeSql":{"count":15,"ms":3.1}},
+  {"who":"admin","path":"/api/admin/data-audit","busy":[92,95],"goMs":13,"goSql":{"count":8,"ms":0.5},"nodeMs":45.1,"nodeSql":{"count":9,"ms":0.5}},
+  {"who":"admin","path":"/api/admin/users","busy":[87,90],"goMs":11.6,"goSql":{"count":7,"ms":0.2},"nodeMs":41.5,"nodeSql":{"count":8,"ms":0.2}},
+  {"who":"many","path":"/api/repayment-plans","busy":[81,62],"goMs":10.8,"goSql":{"count":12,"ms":0.7},"nodeMs":31.9,"nodeSql":{"count":13,"ms":0.6}},
+  {"who":"reader","path":"/api/budgets?yearMonth=2026-11","busy":[79,79],"goMs":5.8,"goSql":{"count":8,"ms":0.2},"nodeMs":22.4,"nodeSql":{"count":9,"ms":0.1}},
+  {"who":"admin","path":"/api/user/login-audit","busy":[90,91],"goMs":5.2,"goSql":{"count":6,"ms":0.1},"nodeMs":27.3,"nodeSql":{"count":7,"ms":0.1}},
+  {"who":"reader","path":"/api/categories","busy":[81,75],"goMs":5,"goSql":{"count":8,"ms":0.2},"nodeMs":21.4,"nodeSql":{"count":9,"ms":0.2}},
+  {"who":"reader","path":"/api/invoices","busy":[75,76],"goMs":3.6,"goSql":{"count":7,"ms":0.1},"nodeMs":28.3,"nodeSql":{"count":8,"ms":0.2}},
+  {"who":"admin","path":"/api/account/sessions","busy":[89,87],"goMs":3.6,"goSql":{"count":6,"ms":0.1},"nodeMs":21.3,"nodeSql":{"count":7,"ms":0.1}},
+  {"who":"reader","path":"/api/tags/stats","busy":[50,50],"goMs":3.1,"goSql":{"count":8,"ms":0.1},"nodeMs":18.6,"nodeSql":{"count":9,"ms":0.1}},
+  {"who":"reader","path":"/api/recurring","busy":[46,40],"goMs":2.3,"goSql":{"count":8,"ms":0.1},"nodeMs":13.3,"nodeSql":{"count":9,"ms":0.1}}
+ ]
+}

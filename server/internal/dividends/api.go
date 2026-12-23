@@ -27,7 +27,7 @@ const maxBody = 10 << 20 // 和入口的上限相同
 
 type handlers struct{ d *core.Deps }
 
-// Register 登記股利紀錄，群組名稱 stocks。匯入與匯出不在這裡。
+// Register 登記股利紀錄與同步，群組名稱 stocks。匯入與匯出不在這裡。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d}
 	rt.API("stocks", "GET /api/stock-dividends", d.Access.User(h.list))
@@ -35,6 +35,7 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("stocks", "PUT /api/stock-dividends/{id}", d.Access.LedgerWrite(h.update))
 	rt.API("stocks", "DELETE /api/stock-dividends/{id}", d.Access.LedgerWrite(h.remove))
 	rt.API("stocks", "POST /api/stock-dividends/batch-delete", d.Access.LedgerWrite(h.removeBatch))
+	rt.API("stocks", "POST /api/stock-dividends/sync", d.Access.LedgerWrite(h.sync))
 }
 
 func badRequest(message string) error { return httpapi.Reject(http.StatusBadRequest, message) }

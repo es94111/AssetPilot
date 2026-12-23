@@ -302,7 +302,7 @@ func TestList(t *testing.T) {
 			t.Errorf("%s 得到 %v，應為 %v", key, row[key], want)
 		}
 	}
-	for _, c := range [][2]string{{"GET", ""}, {"POST", ""}, {"PUT", "/d0"}, {"DELETE", "/d0"}, {"POST", "/batch-delete"}} {
+	for _, c := range [][2]string{{"GET", ""}, {"POST", ""}, {"PUT", "/d0"}, {"DELETE", "/d0"}, {"POST", "/batch-delete"}, {"POST", "/sync"}} {
 		h.Want("", c[0], api+c[1], "", 401, `{"error":"未登入"}`)
 	}
 }

@@ -57,7 +57,9 @@ func (s *Service) withProvider(ctx context.Context, token string, work func(cont
 		}},
 	}
 	err := func() error {
-		session, err := mcp.NewClient(&mcp.Implementation{Name: "AssetPilot", Version: "1.0.0"}, nil).
+		// 沒有指定時 SDK 會宣告支援 roots，Node 沒有宣告任何能力。
+		options := &mcp.ClientOptions{Capabilities: &mcp.ClientCapabilities{}}
+		session, err := mcp.NewClient(&mcp.Implementation{Name: "AssetPilot", Version: "1.0.0"}, options).
 			Connect(ctx, transport, &mcp.ClientSessionOptions{ProtocolVersion: protocolVersion})
 		if err != nil {
 			return err
@@ -91,7 +93,13 @@ func callTool(ctx context.Context, session *mcp.ClientSession, name string, args
 		return nil, formatError()
 	}
 	if result.StructuredContent != nil {
-		return result.StructuredContent, nil
+		// SDK 把數字解成 json.Number。重新解碼成 float64，才和文字區塊、標準答案走同一條路。
+		var value any
+		b, err := json.Marshal(result.StructuredContent)
+		if err != nil || json.Unmarshal(b, &value) != nil {
+			return nil, formatError()
+		}
+		return value, nil
 	}
 	for _, block := range result.Content {
 		// 第一塊可能是說明文字，解析不了就看下一塊。

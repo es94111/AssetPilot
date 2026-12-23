@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
@@ -162,7 +163,10 @@ func (a api) failure(err error) error {
 	return err
 }
 
-const defaultLimit = 50
+const (
+	defaultLimit = 50
+	maxLimit     = 200
+)
 
 func query(r *http.Request, name string) string {
 	if values := apitoken.QueryValues(r, name); len(values) > 0 {
@@ -171,12 +175,16 @@ func query(r *http.Request, name string) string {
 	return ""
 }
 
-// userLimit 對應 Number(limit) || 50。
+// userLimit 對應 Number(limit) || 50，再限制在 1 到 200。範圍內的小數在 Node 會讓資料庫出錯而回 500，這裡相同。
 func userLimit(r *http.Request) (float64, error) {
-	if n := jsin.Number(query(r, "limit")); n != 0 && !math.IsNaN(n) {
-		return n, nil
+	n := jsin.Number(query(r, "limit"))
+	if n == 0 || math.IsNaN(n) {
+		return defaultLimit, nil
 	}
-	return defaultLimit, nil
+	if n = min(max(n, 1), maxLimit); n != math.Trunc(n) {
+		return 0, fmt.Errorf("limit 不是整數: %v", n)
+	}
+	return n, nil
 }
 
 // v1Limit 有送就必須是正整數。

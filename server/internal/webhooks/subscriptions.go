@@ -179,7 +179,7 @@ type delivery struct {
 // deliveries 對應 listWebhookDeliveries。subscriptionID 空白代表全部，limit 會限制在 1 到 200。
 func (s *Service) deliveries(ctx context.Context, userID, subscriptionID string, limit float64) ([]delivery, error) {
 	rows, err := dbq.New(s.d.Store.Pool).WebhooksDeliveries(ctx, dbq.WebhooksDeliveriesParams{
-		UserID: userID, SubscriptionID: subscriptionID, MaxRows: int32(min(max(limit, 1), 200)),
+		UserID: userID, SubscriptionID: subscriptionID, MaxRows: int32(min(max(limit, 1), maxLimit)),
 	})
 	if err != nil {
 		return nil, err

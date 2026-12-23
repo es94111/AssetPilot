@@ -181,7 +181,9 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(imports.length, 4);
   const transactions = expanded.filter((c) => c.name.startsWith('importTransactions/imp'));
   assert.equal(transactions.length, 4);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions];
+  const ofx = expanded.filter((c) => c.name.startsWith('createReconciliationImport/ofx-'));
+  assert.equal(ofx.length, 6);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
@@ -210,6 +212,34 @@ test('IMP-01 exercises decoded statements, a missing header and a bad final row'
   assert.match(big5.body.content, /中文\r\n2026\/09\/21,.5,中文$/);
   assert.equal(big5.expect['/statementTotal'], 2);
   assert.equal(new Set(requests.map((c) => c.name)).size, 4);
+});
+
+test('OFX imports cover bank, card, investments, mixed statements and two distinct rejections', () => {
+  const imports = requestsFor(suites.get('investments')).filter((c) => c.body?.format === 'ofx');
+  assert.equal(imports.length, 6);
+  assert.equal(new Set(imports.map((c) => c.name)).size, 6);
+  for (const req of imports) {
+    assert.equal(req.method, 'POST');
+    assert.equal(req.path, '/api/reconciliation/import');
+    assert.equal(req.body.accountId, '{{bank}}');
+    assert.equal(req.body.profileId, undefined);
+    assert.equal(req.body.profile, undefined);
+    assert.equal(req.body.sourceKind, undefined);
+  }
+  const [bank, card, broker, mixed, invalid, missing] = imports;
+  assert.deepEqual(imports.map((c) => c.expectStatus), [200, 200, 200, 200, 400, 400]);
+  assert.deepEqual(imports.slice(0, 4).map((c) => c.expect['/sourceKind']), [
+    'bank', 'credit_card', 'investment', 'credit_card',
+  ]);
+  assert.equal(new Set(imports.slice(0, 4).flatMap((c) => Object.keys(c.save))).size, 4);
+  assert.match(bank.body.content, /<NAME>中文/);
+  assert.equal(bank.expect['/currency'], 'USD');
+  assert.equal(card.body.content.charCodeAt(0), 0xfeff);
+  assert.deepEqual(broker.expect['/skippedTypes'], { TRANSFER: 2, MARGININTEREST: 1, CLOSUREOPT: 1 });
+  assert.equal(mixed.expect['/counts/statement_only'], 6);
+  assert.deepEqual(invalid.expect[''], { error: '對帳檔中沒有可匯入的交易' });
+  assert.equal(missing.expect[''].failedAt, 'parsing');
+  assert.equal(missing.expect[''].message, missing.expect[''].error);
 });
 
 test('IMP-02 retries the interrupted batch, IMP-03 resends duplicates and a bad row', () => {

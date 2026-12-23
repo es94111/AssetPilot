@@ -7,6 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { generateVAPIDKeys } from 'web-push';
 import { csvBoundaryCases, decodeStatement } from './csv-cases.mjs';
+import { ofxBoundaryCases } from './ofx-cases.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -289,7 +290,7 @@ save(
           field('NAME', '旅遊') +
           '</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
     return { content, ...parsed(() => parseOfx(content)) };
-  }),
+  }).concat(ofxBoundaryCases().map((input) => ({ ...input, ...parsed(() => parseOfx(input.content)) }))),
 );
 const time = await lib('userTime');
 const zones = [

@@ -17,6 +17,7 @@ import pg from 'pg';
 import { bindIDs, differences, snapshot } from './database.mjs';
 import { installImportFault, verifyTransactionImports } from './transaction-imports.mjs';
 import { verifyCSVImports } from './csv-imports.mjs';
+import { verifyOFXImports } from './ofx-imports.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
@@ -244,6 +245,8 @@ async function checkViewer(database) {
     if (process.env.PARITY_SUITE === 'investments') {
       await verifyCSVImports(db);
       console.log(database, 'IMP-01 verified 10002 rows and no rejected sessions');
+      await verifyOFXImports(db);
+      console.log(database, 'OFX verified 4 sessions, 15 items and 6 audit records');
     }
     if (process.env.PARITY_SUITE === 'storage') {
       const jobs = await db.query('SELECT status FROM restic_backup_runs');

@@ -113,7 +113,7 @@ const resticBucket, photoBucket = "restic-bucket", "photo-bucket"
 
 func (l *lab) startS3() *s3 {
 	s := &s3{l: l, key: "AKSMOKE" + random(6), secret: random(20), passphrase: "passphrase-" + random(12), certs: l.tempDir()}
-	l.must(errors.Join(writeCerts(s.certs, s3Host), os.Chmod(s.certs, 0o755)), "產生測試憑證")
+	l.must(errors.Join(writeCerts(s.certs), os.Chmod(s.certs, 0o755)), "產生測試憑證")
 	s.store = l.run("s3", s3Image, []string{
 		"--network-alias", "s3store", "--env", "ROOT_ACCESS_KEY=" + s.key, "--env", "ROOT_SECRET_KEY=" + s.secret,
 		"--volume", l.volume("s3") + ":/data",
@@ -197,6 +197,9 @@ func (s *s3) restic(args ...string) string {
 
 // writeCerts 建立只給這次測試使用的 CA 與伺服器憑證。
 func writeCerts(dir string, hosts ...string) error {
+	if len(hosts) == 0 {
+		hosts = []string{s3Host}
+	}
 	now := time.Now()
 	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {

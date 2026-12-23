@@ -35,6 +35,7 @@ type candidate struct {
 type note struct{ CategoryID, Note, Date string }
 
 func TestCategoriesMatchNode(t *testing.T) {
+	t.Parallel()
 	ranks := nameRanks(t.Context(), testdb.New(t).Pool)
 	several, ranked := 0, 0
 	for i, c := range golden.Load[struct {
@@ -91,6 +92,7 @@ func TestFrequencyMatchesNode(t *testing.T) {
 }
 
 func TestDetectionMatchesNode(t *testing.T) {
+	t.Parallel()
 	found, several := map[string]int{}, 0
 	for i, c := range golden.Load[struct {
 		Today        string
@@ -142,6 +144,7 @@ func TestDetectionMatchesNode(t *testing.T) {
 
 // 每一筆案例用不同的擁有者存進資料庫，連同查詢的篩選一起核對。
 func TestBankMatchesNode(t *testing.T) {
+	t.Parallel()
 	s := testdb.New(t)
 	cases := golden.Load[struct {
 		Categories []candidate

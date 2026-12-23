@@ -348,15 +348,17 @@ save('passkey', cases);
 
 // Load the TypeScript import hooks only in a child with synthetic settings.
 // Do not inherit deployment secrets or any database URL from the shell.
-execFileSync(
-  process.execPath,
-  [
-    '--experimental-transform-types',
-    '--import',
-    pathToFileURL(path.join(repo, 'tests/setup/register.mjs')).href,
-    fileURLToPath(new URL('./extended.mjs', import.meta.url)),
-    repo,
-    out,
-  ],
-  { stdio: 'inherit', env: { NODE_ENV: 'test', TZ: 'UTC', LANG: 'en_US.UTF-8' } },
-);
+for (const script of ['./extended.mjs', './foundation.mjs']) {
+  execFileSync(
+    process.execPath,
+    [
+      '--experimental-transform-types',
+      '--import',
+      pathToFileURL(path.join(repo, 'tests/setup/register.mjs')).href,
+      fileURLToPath(new URL(script, import.meta.url)),
+      repo,
+      out,
+    ],
+    { stdio: 'inherit', env: { NODE_ENV: 'test', TZ: 'UTC', LANG: 'en_US.UTF-8' } },
+  );
+}

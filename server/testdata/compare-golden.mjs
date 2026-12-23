@@ -42,6 +42,15 @@ const names = [
   'collate',
   'ledger',
   'audit',
+  'time-zone',
+  'calendar',
+  'iso-time',
+  'currency',
+  'ledger-amount',
+  'origin',
+  'go-jobs',
+  'sentry-config',
+  'sentry-scrub',
 ].sort();
 
 function summarize(dir) {

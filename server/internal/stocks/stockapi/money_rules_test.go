@@ -8,6 +8,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -16,10 +17,11 @@ func bothSites(t *testing.T, seed func(s *store.Store), requests []nodeRequest, 
 	t.Helper()
 	goDB, nodeDB := testdb.New(t), testdb.New(t)
 	for _, s := range []*store.Store{goDB, nodeDB} {
-		fixture(t, s, 100)
+		fixture(t, s)
+		testdb.Exec(t, s, "UPDATE stocks SET current_price = 100")
 		seed(s)
 	}
-	node := runNode(t, nodeDB, requests)
+	node := runNode(t, nodeDB, testapi.Start, scattered, requests)
 	h := newSite(t, goDB, offline)
 	for i, q := range requests {
 		if w := h.Do("u", q.Method, q.Path, q.Body); w.Code != node[i].Status || q.Method != "GET" && w.Body.String() != node[i].Text {

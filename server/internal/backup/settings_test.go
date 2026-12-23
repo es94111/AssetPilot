@@ -91,11 +91,13 @@ func TestBackupUnderDeployerSettings(t *testing.T) {
 			before, shape := contents(t, plain), structure(t, plain)
 			want := exported(t, newService(t, plain, nil))
 			address := databaseURL(plain)
+			who := "DATABASE " + databaseName(plain)
 			switch from {
 			case "資料庫":
-				setDatabase(t, plain, "DATABASE "+databaseName(plain), hostile...)
+				setDatabase(t, plain, who, hostile...)
 			case "角色": // 只限這個測試的資料庫，刪除資料庫時一起移除。其他測試也用同一個角色
-				setDatabase(t, plain, "ROLE CURRENT_USER IN DATABASE "+databaseName(plain), hostile...)
+				who = "ROLE CURRENT_USER IN " + who
+				setDatabase(t, plain, who, hostile...)
 			case "連線字串":
 				var options []string
 				for _, v := range hostile {
@@ -116,12 +118,15 @@ func TestBackupUnderDeployerSettings(t *testing.T) {
 				t.Error("匯出的內容不同")
 			}
 			file := openFile(t, writeArchive(t, service))
-			testdb.Exec(t, plain, "DELETE FROM zz_types")
+			testdb.Exec(t, plain, "DELETE FROM public.zz_types")
 			if err := service.WithRestoreLock(t.Context(), func(ctx context.Context) error {
 				return service.RestoreSQL(ctx, file, RestoreOptions{})
 			}); err != nil {
 				t.Fatal("還原失敗：", err)
 			}
+			// plain 閒置太久會換成新的連線，也套用到這些設定，所以比對前先恢復。
+			testdb.Exec(t, plain, "ALTER "+who+" RESET ALL")
+			plain.Pool.Reset()
 			diff(t, "還原後", contents(t, plain), before)
 			if structure(t, plain) != shape {
 				t.Error("還原後結構不同")

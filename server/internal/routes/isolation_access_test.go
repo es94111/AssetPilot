@@ -19,7 +19,7 @@ var isoPublic = map[string]string{
 	"POST /api/auth/recovery/verify": "復原", "GET /api/auth/recovery/challenge": "復原", "POST /api/auth/recovery/complete": "復原",
 	"GET /api/setup/status": "首次設定", "POST /api/setup/passkey/challenge": "首次設定", "POST /api/setup/passkey/register": "首次設定",
 	"POST /api/oauth/register": "AI 工具", "POST /api/oauth/token": "AI 工具", "POST /api/oauth/revoke": "AI 工具",
-	"OPTIONS /api/oauth/register": "預檢", "OPTIONS /api/oauth/token": "預檢", "OPTIONS /api/oauth/revoke": "預檢",
+	"OPTIONS /api/oauth/register": "預檢", "OPTIONS /api/oauth/token": "預檢", "OPTIONS /api/oauth/revoke": "預檢", "OPTIONS /api/mcp": "預檢",
 }
 
 // isoCookieOnly 只在入口看有沒有 Cookie，內容無效也會放行。都沒有個人資料，也已另外回報。
@@ -65,6 +65,9 @@ func TestEveryOperationNeedsLogin(t *testing.T) {
 				headers, who := []string{"X-Forwarded-For", fmt.Sprintf("10.9.%d.%d", i>>8, i&255)}, user
 				if strings.Contains(op, " /api/v1/") {
 					headers, who = append(headers, "Authorization", "Bearer "+token), ""
+				}
+				if strings.HasSuffix(op, " /api/mcp") { // AI 工具不送 Origin，也不看登入 Cookie
+					headers = append(headers, "Origin", "")
 				}
 				w := v.Do(who, method, isoTarget(op), []byte("{}"), headers...)
 				if isoIsPublic(op, w.Code) || statements != nil && isoCookieOnly[op] {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -28,8 +29,13 @@ type isoSite struct {
 
 type isoOffline struct{}
 
-func (isoOffline) RoundTrip(*http.Request) (*http.Response, error) {
-	return nil, errors.New("測試不連外網")
+// RoundTrip 對歷史股價回答「沒有資料」，其他一律連不上。連不上會重試好幾次，每個請求要等好幾秒。
+func (isoOffline) RoundTrip(r *http.Request) (*http.Response, error) {
+	empty := map[string]string{"www.twse.com.tw": `{"stat":"很抱歉，沒有符合條件的資料!"}`, "www.tpex.org.tw": `{"stat":"ok","tables":[]}`}[r.URL.Hostname()]
+	if empty == "" {
+		return nil, errors.New("測試不連外網")
+	}
+	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(empty)), Request: r}, nil
 }
 
 func isoNew(t testing.TB) *isoSite {

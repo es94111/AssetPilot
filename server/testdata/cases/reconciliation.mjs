@@ -60,7 +60,7 @@ save('reconciliation-match', [...named, ...series(3000, random)].map((c) => ({
 const headers = ['日期', '金額', '摘要', '支出', '收入', '1'];
 const csv = [headers.join(','), '2026-09-01,-5,午餐,5,,x', '2026/09/02,7,"a;b",,7,y', '02/09/2026,(3),z,,,'].join('\n');
 const text = (v) => JSON.stringify(v);
-const value = () => pick([() => text(pick(headers)), () => text(pick(headers)), () => pick(['""', 'null', 'false', '0', '"沒有"', '7', '["日期"]', '{}', '"\\u65e5\\u671f"', '"\\ud83d\\ude00/\\/<&\\u2028\\u0001\\b\\f"'])])();
+const value = () => pick([() => text(pick(headers)), () => text(pick(headers)), () => pick(['""', 'null', 'false', '0', '"沒有"', '77', '["甲",7]', '{}', '"\\u65e5\\u671f"', '"\\ud83d\\ude00/\\/<&\\u2028\\u0001\\b\\f"'])])();
 const member = (name, v) => pick(['', ' ', '\n']) + text(name) + pick([':', ' : ']) + v;
 const columns = () => pick([
   () => '{' + shuffle(['date', 'amount', 'description', ...pick([[], [], ['debit', 'credit'], ['fitid', 'account', '2', '10', '01'], ['date']])]).map((name) => member(name, name === 'date' && rnd() < 0.8 ? '"日期"' : name === 'amount' && rnd() < 0.7 ? '"金額"' : value())).join(',') + '}',

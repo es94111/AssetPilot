@@ -132,15 +132,24 @@ type MissingPrice struct {
 }
 
 func closeAt(quotes []Quote, date, earliest string) *apd.Decimal {
+	_, price := closeOn(quotes, date, earliest)
+	return price
+}
+
+// closeOn 另外回傳收盤價的日期，找不到時價格是 nil。
+func closeOn(quotes []Quote, date, earliest string) (string, *apd.Decimal) {
 	// 相同日期先採用最後一筆。非正數價格繼續往前找。
 	i := sort.Search(len(quotes), func(i int) bool { return quotes[i].Date > date })
 	for i--; i >= 0 && quotes[i].Date >= earliest; i-- {
 		if price := dec(quotes[i].Close); price.Sign() > 0 {
-			return price
+			return quotes[i].Date, price
 		}
 	}
-	return nil
+	return "", nil
 }
+
+// CarryDays 是收盤價最多往後沿用的天數，涵蓋週末與連假。超過就視為缺價，不會用估計值代替。
+const CarryDays = 7
 
 type portfolio struct {
 	positions map[string]*apd.Decimal
@@ -151,7 +160,7 @@ type portfolio struct {
 }
 
 func newPortfolio(in Input) *portfolio {
-	p := &portfolio{positions: make(map[string]*apd.Decimal), trades: in.Transactions, prices: make(map[string][]Quote), carry: 7}
+	p := &portfolio{positions: make(map[string]*apd.Decimal), trades: in.Transactions, prices: make(map[string][]Quote), carry: CarryDays}
 	if in.CarryDays != nil {
 		p.carry = *in.CarryDays
 	}

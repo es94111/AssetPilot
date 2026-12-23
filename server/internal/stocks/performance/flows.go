@@ -9,6 +9,7 @@ import (
 
 type flow struct {
 	date, kind   string
+	stockID      string
 	contribution bool
 	amount       *apd.Decimal
 }
@@ -24,48 +25,18 @@ type cashBook struct {
 func (c *calc) cashFlows(in Input) cashBook {
 	zero := new(apd.Decimal)
 	b := cashBook{days: make(map[string]*dayFlow), in: zero, out: zero, fees: zero, dividends: zero}
-	var flows []flow
 	for _, t := range in.Transactions {
 		if t.Synthetic || t.Date < in.From || t.Date > in.To {
 			continue
 		}
-		fee, tax := dec(t.Fee), dec(t.Tax)
-		b.fees = c.add(c.add(b.fees, fee), tax)
-		gross := c.mul(dec(t.Shares), dec(t.Price))
-		if t.Type == "buy" {
-			amount := c.add(gross, fee)
-			if !amount.IsZero() {
-				flows = append(flows, flow{t.Date, "buy", true, amount})
-			}
-		} else {
-			// 賣出淨額為負時，差額是投資人另外投入的費稅。
-			net := c.sub(c.sub(gross, fee), tax)
-			if !net.IsZero() {
-				flows = append(flows, flow{t.Date, "sell", net.Sign() < 0, new(apd.Decimal).Abs(net)})
-			}
-		}
+		b.fees = c.add(c.add(b.fees, dec(t.Fee)), dec(t.Tax))
 	}
 	for _, d := range in.Dividends {
-		if d.Date < in.From || d.Date > in.To {
-			continue
-		}
-		cash := dec(d.Cash)
-		if cash.Sign() <= 0 {
-			continue
-		}
-		b.dividends = c.add(b.dividends, cash)
-		kind := "dividend"
-		if d.Reinvest {
-			// 再投入交易增加持股，只有剩餘現金離開組合。
-			cash = c.sub(cash, c.mul(dec(d.Shares), dec(d.Price)))
-			kind = "drip-residual"
-		}
-		if cash.Sign() > 0 {
-			flows = append(flows, flow{d.Date, kind, false, cash})
+		if cash := dec(d.Cash); d.Date >= in.From && d.Date <= in.To && cash.Sign() > 0 {
+			b.dividends = c.add(b.dividends, cash)
 		}
 	}
-	slices.SortStableFunc(flows, func(a, b flow) int { return cmp.Or(cmp.Compare(a.date, b.date), cmp.Compare(a.kind, b.kind)) })
-	for _, f := range flows {
+	for _, f := range c.flows(in) {
 		day := b.days[f.date]
 		if day == nil {
 			day = &dayFlow{zero, zero}
@@ -84,6 +55,50 @@ func (c *calc) cashFlows(in Input) cashBook {
 		b.out = c.add(b.out, day.out)
 	}
 	return b
+}
+
+// flows 對應 buildExternalFlows：期間內每一筆進出投資組合的現金，依日期與種類排序。
+func (c *calc) flows(in Input) []flow {
+	var flows []flow
+	for _, t := range in.Transactions {
+		if t.Synthetic || t.Date < in.From || t.Date > in.To {
+			continue
+		}
+		fee, tax := dec(t.Fee), dec(t.Tax)
+		gross := c.mul(dec(t.Shares), dec(t.Price))
+		if t.Type == "buy" {
+			amount := c.add(gross, fee)
+			if !amount.IsZero() {
+				flows = append(flows, flow{t.Date, "buy", t.StockID, true, amount})
+			}
+		} else {
+			// 賣出淨額為負時，差額是投資人另外投入的費稅。
+			net := c.sub(c.sub(gross, fee), tax)
+			if !net.IsZero() {
+				flows = append(flows, flow{t.Date, "sell", t.StockID, net.Sign() < 0, new(apd.Decimal).Abs(net)})
+			}
+		}
+	}
+	for _, d := range in.Dividends {
+		if d.Date < in.From || d.Date > in.To {
+			continue
+		}
+		cash := dec(d.Cash)
+		if cash.Sign() <= 0 {
+			continue
+		}
+		kind := "dividend"
+		if d.Reinvest {
+			// 再投入交易增加持股，只有剩餘現金離開組合。
+			cash = c.sub(cash, c.mul(dec(d.Shares), dec(d.Price)))
+			kind = "drip-residual"
+		}
+		if cash.Sign() > 0 {
+			flows = append(flows, flow{d.Date, kind, d.StockID, false, cash})
+		}
+	}
+	slices.SortStableFunc(flows, func(a, b flow) int { return cmp.Or(cmp.Compare(a.date, b.date), cmp.Compare(a.kind, b.kind)) })
+	return flows
 }
 
 type Summary struct {

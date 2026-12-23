@@ -34,6 +34,42 @@ func (q *Queries) TransactionsAccount(ctx context.Context, arg TransactionsAccou
 	return i, err
 }
 
+const transactionsBatchUpdate = `-- name: TransactionsBatchUpdate :exec
+UPDATE transactions
+   SET category_id = CASE WHEN $1::boolean THEN $2::text ELSE category_id END,
+       account_id = CASE WHEN $3::boolean THEN $4::text ELSE account_id END,
+       date = CASE WHEN $5::boolean THEN $6::text ELSE date END,
+       updated_at = $7::bigint
+ WHERE user_id = $8 AND id = ANY($9::text[])
+`
+
+type TransactionsBatchUpdateParams struct {
+	SetCategory bool
+	CategoryID  *string
+	SetAccount  bool
+	AccountID   *string
+	SetDate     bool
+	Date        string
+	NowMs       int64
+	UserID      string
+	Ids         []string
+}
+
+func (q *Queries) TransactionsBatchUpdate(ctx context.Context, arg TransactionsBatchUpdateParams) error {
+	_, err := q.db.Exec(ctx, transactionsBatchUpdate,
+		arg.SetCategory,
+		arg.CategoryID,
+		arg.SetAccount,
+		arg.AccountID,
+		arg.SetDate,
+		arg.Date,
+		arg.NowMs,
+		arg.UserID,
+		arg.Ids,
+	)
+	return err
+}
+
 const transactionsByClientRef = `-- name: TransactionsByClientRef :one
 SELECT id, COALESCE(twd_amount, 0)::numeric AS twd_amount, COALESCE(updated_at, 0)::bigint AS updated_at
   FROM transactions WHERE user_id = $1 AND client_ref = $2 AND is_fx_fee = 0
@@ -293,6 +329,47 @@ func (q *Queries) TransactionsLock(ctx context.Context, arg TransactionsLockPara
 	return err
 }
 
+const transactionsLockMany = `-- name: TransactionsLockMany :many
+SELECT t.id, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.updated_at, 0)::bigint AS updated_at
+  FROM transactions t
+ WHERE t.user_id = $1
+   AND (t.id = ANY($2::text[])
+    OR t.id IN (SELECT m.linked_id FROM transactions m WHERE m.user_id = $1 AND m.id = ANY($2::text[])))
+ ORDER BY t.id FOR UPDATE
+`
+
+type TransactionsLockManyParams struct {
+	UserID string
+	Ids    []string
+}
+
+type TransactionsLockManyRow struct {
+	ID        string
+	LinkedID  string
+	UpdatedAt int64
+}
+
+// 鎖住要處理的交易與各自連動的那一筆，理由和 TransactionsLockPair 相同。
+func (q *Queries) TransactionsLockMany(ctx context.Context, arg TransactionsLockManyParams) ([]TransactionsLockManyRow, error) {
+	rows, err := q.db.Query(ctx, transactionsLockMany, arg.UserID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TransactionsLockManyRow{}
+	for rows.Next() {
+		var i TransactionsLockManyRow
+		if err := rows.Scan(&i.ID, &i.LinkedID, &i.UpdatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const transactionsLockPair = `-- name: TransactionsLockPair :many
 SELECT id, user_id, type, amount, currency, original_amount, fx_rate, date, category_id, account_id, note, linked_id, created_at, updated_at, transfer_to_account_id, tags, fx_fee, twd_amount, exclude_from_stats, source_recurring_id, scheduled_date, is_fx_fee, ai_created, note_ai_modified, pre_ai_note, repayment_summary_id, client_ref FROM transactions t
  WHERE t.user_id = $1
@@ -368,6 +445,28 @@ func (q *Queries) TransactionsRecurringName(ctx context.Context, arg Transaction
 	var column_1 string
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const transactionsRestoreNote = `-- name: TransactionsRestoreNote :exec
+UPDATE transactions SET note = $1::text, note_ai_modified = 0, pre_ai_note = '', updated_at = $2::bigint
+ WHERE id = $3 AND user_id = $4
+`
+
+type TransactionsRestoreNoteParams struct {
+	Note   string
+	NowMs  int64
+	ID     string
+	UserID string
+}
+
+func (q *Queries) TransactionsRestoreNote(ctx context.Context, arg TransactionsRestoreNoteParams) error {
+	_, err := q.db.Exec(ctx, transactionsRestoreNote,
+		arg.Note,
+		arg.NowMs,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
 }
 
 const transactionsTransferIn = `-- name: TransactionsTransferIn :one

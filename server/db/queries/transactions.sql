@@ -77,3 +77,24 @@ SELECT COALESCE(currency, '')::text AS currency,
 
 -- name: TransactionsRecurringName :one
 SELECT COALESCE(NULLIF(note, ''), '（未命名配方）')::text FROM recurring WHERE id = @id AND user_id = @user_id;
+
+-- name: TransactionsLockMany :many
+-- 鎖住要處理的交易與各自連動的那一筆，理由和 TransactionsLockPair 相同。
+SELECT t.id, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.updated_at, 0)::bigint AS updated_at
+  FROM transactions t
+ WHERE t.user_id = @user_id
+   AND (t.id = ANY(@ids::text[])
+    OR t.id IN (SELECT m.linked_id FROM transactions m WHERE m.user_id = @user_id AND m.id = ANY(@ids::text[])))
+ ORDER BY t.id FOR UPDATE;
+
+-- name: TransactionsBatchUpdate :exec
+UPDATE transactions
+   SET category_id = CASE WHEN @set_category::boolean THEN sqlc.narg(category_id)::text ELSE category_id END,
+       account_id = CASE WHEN @set_account::boolean THEN sqlc.narg(account_id)::text ELSE account_id END,
+       date = CASE WHEN @set_date::boolean THEN @date::text ELSE date END,
+       updated_at = @now_ms::bigint
+ WHERE user_id = @user_id AND id = ANY(@ids::text[]);
+
+-- name: TransactionsRestoreNote :exec
+UPDATE transactions SET note = @note::text, note_ai_modified = 0, pre_ai_note = '', updated_at = @now_ms::bigint
+ WHERE id = @id AND user_id = @user_id;

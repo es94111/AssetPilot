@@ -46,6 +46,7 @@ var allowedMetadata = set(
 	"source_format", "source_kind", "statement_total", "ledger_total",
 	"matched", "ledger_only", "statement_only", "amount_mismatch",
 	"recovery_code_count", "removed_passkey_count", "revoked_session_count", "revoked_api_token_count", "revoked_ai_connection_count",
+	"unlinked_google", "disabled_webhook_count", "removed_push_subscription_count",
 	"purpose", "rotation_id", "error_code",
 	"provider", "status", "source", "fields", "enabled",
 	"intervalHours", "retentionDays", "minimumSnapshots", "runId",

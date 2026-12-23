@@ -188,6 +188,9 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 			add(func(ctx context.Context, tx pgx.Tx) (any, error) {
 				return HasUnmatchedLegacyDividends(ctx, tx, "u", stock)
 			}, "hasUnmatchedLegacyStockDividendTransactions", stock)
+			add(func(ctx context.Context, tx pgx.Tx) (any, error) {
+				return CannotExportLegacyDividends(ctx, tx, "u", stock)
+			}, "cannotExportLegacyStockDividends", stock)
 			o := RealizedOptions{pick(r, "", "2026-01-01"), pick(r, "", "2026-01-06"), pick(r, "", stock)}
 			add(func(ctx context.Context, tx pgx.Tx) (any, error) { return LoadRealized(ctx, tx, testapi.Start, "u", o) },
 				"getStockRealizedPl", map[string]string{"dateFrom": o.DateFrom, "dateTo": o.DateTo, "stockId": o.StockID})

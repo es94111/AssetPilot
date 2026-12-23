@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"regexp"
 
 	"github.com/jackc/pgx/v5"
 
@@ -33,6 +34,19 @@ func readTrade(r *http.Request) *tradeForm {
 	body := jsin.Read(r.Body, maxTradeBody)
 	kind, _ := body["type"].(string)
 	return &tradeForm{body: body, date: usertime.NormalizeDate(jsin.String(body["date"])), kind: kind, note: jsin.String(body["note"])}
+}
+
+var writtenZero = regexp.MustCompile(`^(0+(\.0*)?|\.0+)$`)
+
+// WrittenZero 對應 isWrittenZero：單價是不是明確寫了 0。留白、負數與看不懂的文字都不算。
+func WrittenZero(v any) bool {
+	switch x := v.(type) {
+	case float64:
+		return x == 0
+	case string:
+		return writtenZero.MatchString(jsin.Trim(x))
+	}
+	return false
 }
 
 // readNumbers 依 Node 的順序檢查類型、股數、價格、手續費與稅費，回報第一個錯誤。

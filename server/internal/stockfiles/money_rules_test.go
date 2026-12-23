@@ -3,9 +3,12 @@ package stockfiles
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -258,4 +261,92 @@ func TestGiftedSharesAreExported(t *testing.T) {
 			t.Errorf("%s 應只匯出贈股，得到 %q", side, cells)
 		}
 	}
+}
+
+// 單價明確寫 0 的買進是贈股，可以匯入。留白、負數、看不懂的文字與賣出照舊列為錯誤。
+func TestFreeBuysCanBeImported(t *testing.T) {
+	t.Parallel()
+	prices := []struct {
+		kind string
+		in   any
+		ok   bool
+	}{
+		{"買進", 0, true}, {"買進", "0", true}, {"buy", " 0.00 ", true}, {"買進", ".0", true},
+		{"買進", "", false}, {"買進", nil, false}, {"買進", "  ", false}, {"買進", "免費", false}, {"買進", "-0", false}, {"買進", -1, false}, {"買進", "0x0", false}, {"買進", "0元", false}, {"買進", false, false},
+		{"賣出", 0, false}, {"賣出", "0", false}, {"股利", "0", false},
+	}
+	var cases [][]any
+	for _, p := range prices {
+		cases = append(cases, []any{object{"date": "2023-05-02", "type": p.kind, "symbol": "2330", "shares": 10, "price": p.in, "note": "股票股利配發的贈品"}})
+	}
+	for i, got := range importEach(t, cases...) {
+		if want := map[bool]string{true: "2023-05-02 buy 10 0 手續費 0 稅 0", false: "沒有"}[prices[i].ok]; got.trades != want {
+			t.Errorf("%s 單價 %#v 得到 %+v，應為 %s", prices[i].kind, prices[i].in, got, want)
+		}
+	}
+}
+
+// 贈股匯出再匯入另一個帳本，單價、股數、日期、備註、帳戶與排序時間都相同，可以修改與刪除，重複匯入不會多一筆。
+func TestGiftedSharesRoundTrip(t *testing.T) {
+	const stored = `SELECT string_agg(concat_ws(' ', t.id, s.symbol, date, type, trim_scale(t.shares), trim_scale(price), trim_scale(fee), t.account_id, note, t.created_at), ', ' ORDER BY t.id) FROM stock_transactions t JOIN stocks s ON s.id = t.stock_id`
+	for _, format := range []string{"csv", "xlsx"} {
+		t.Run(format, func(t *testing.T) {
+			t.Parallel()
+			from, goDB, nodeDB := testdb.New(t), testdb.New(t), testdb.New(t)
+			for _, s := range []*store.Store{from, goDB, nodeDB} {
+				seed(t, s, "u")
+			}
+			testdb.Exec(t, from, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, tax, account_id, note, created_at, tax_auto_calculated, day_trade) VALUES
+				($1, 'u', 'u-tw', '2023-05-02', 'buy', 10, 0, 0, 0, 'u-sec', '股票股利配發給員工的', 1700000000001, 1, 0), ($2, 'u', 'u-us', '2023-05-02', 'buy', 0.25, 0, 0, 0, '', '', 1700000000002, 1, 0)`, knownID(1), knownID(2))
+			want := testdb.One[string](t, from, stored)
+			w := newAPI(t, from).Do("u", "GET", tradesPath+"/export?format="+format, "")
+			body := rowsBody(t, toRows(asTyped(t, table(t, w.Header().Get("Content-Type"), w.Body.Bytes())))...)
+			send := nodeRequest{"u", "POST", tradesPath + "/import", body}
+			node := runNode(t, nodeDB, []nodeRequest{send, send})
+			h := newAPI(t, goDB)
+			for i, counts := range []string{`{"imported":2,"skipped":0,`, `{"imported":0,"skipped":2,`} {
+				w := h.Do("u", "POST", send.Path, send.Body)
+				if !strings.HasPrefix(w.Body.String(), counts) || !strings.HasPrefix(string(node[i].Body), counts) {
+					t.Errorf("第 %d 次匯入 Go %s，Node %s", i+1, w.Body, node[i].Body)
+				}
+			}
+			for side, s := range map[string]*store.Store{"Go": goDB, "Node": nodeDB} {
+				if got := testdb.One[string](t, s, stored); got != want {
+					t.Errorf("%s 匯入後\n%s\n應為\n%s", side, got, want)
+				}
+			}
+			if w := h.Do("u", "PUT", tradesPath+"/"+knownID(1), `{"date":"2023-05-03","type":"buy","shares":11,"price":0,"note":"改過"}`); w.Code != 200 {
+				t.Errorf("還原後不能修改：%d %s", w.Code, w.Body)
+			}
+			if w := h.Do("u", "DELETE", tradesPath+"/"+knownID(1), ""); w.Code != 200 {
+				t.Errorf("還原後不能刪除：%d %s", w.Code, w.Body)
+			}
+		})
+	}
+}
+
+// asTyped 把 table 讀出的 Excel 內容換成使用者匯入時的文字：日期與時間由序號換回來。CSV 原樣不動。
+func asTyped(t *testing.T, cells [][]string) [][]string {
+	t.Helper()
+	for _, line := range cells[1:] {
+		for i, name := range cells[0] {
+			value, isNumber := strings.CutPrefix(line[i], "#")
+			if !isNumber {
+				continue
+			}
+			value, _, _ = strings.Cut(value, " ")
+			n, err := strconv.ParseFloat(value, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch {
+			case name == "日期":
+				value = time.UnixMilli(0).UTC().AddDate(0, 0, int(n)-25569).Format(time.DateOnly)
+			case strings.HasSuffix(name, "時間"):
+				value = strconv.FormatInt(int64(math.Round((n-25569)*86_400_000)), 10)
+			}
+			line[i] = value
+		}
+	}
+	return cells
 }

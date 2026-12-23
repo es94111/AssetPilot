@@ -18,8 +18,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
-// checkLegacy 確認舊版的股票股利合成買進都能對到股利。對不到的買進不會出現在任何一份匯出檔，
-// 還原後會少掉那些股票，所以先擋下來。
+// checkLegacy 確認還原之後，舊版的配股不會變多或變少，見 stocks.CannotExportLegacyDividends。
 func (h handlers) checkLegacy(ctx context.Context, ownerID string) error {
 	db := h.d.Store.Pool
 	ids, err := dbq.New(db).StockFilesLegacyStocks(ctx, ownerID)
@@ -27,10 +26,7 @@ func (h handlers) checkLegacy(ctx context.Context, ownerID string) error {
 		return err
 	}
 	for _, id := range ids {
-		bad, err := stocks.HasUnmatchedLegacyDividends(ctx, db, ownerID, id)
-		if err == nil && !bad {
-			bad, err = stocks.HasAmbiguousLegacyDividends(ctx, db, ownerID, id)
-		}
+		bad, err := stocks.CannotExportLegacyDividends(ctx, db, ownerID, id)
 		if err != nil {
 			return err
 		}

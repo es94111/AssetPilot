@@ -184,7 +184,9 @@ func (t *tradeImport) add(idx int, row any) error {
 	s := readSecurity(row)
 	rawDate, kind := cell(row, "date", "日期"), cell(row, "type", "類型")
 	rawShares, rawPrice := cell(row, "shares", "股數"), cell(row, "price", "成交價")
-	if !jsin.Truthy(rawDate) || !jsin.Truthy(kind) || !jsin.Truthy(rawShares) || !jsin.Truthy(rawPrice) || !s.valid() {
+	// 贈股的單價就是 0，要明確寫 0 才接受。賣出不行。
+	free := stocks.WrittenZero(rawPrice) && tradeType(kind) == "buy"
+	if !jsin.Truthy(rawDate) || !jsin.Truthy(kind) || !jsin.Truthy(rawShares) || !jsin.Truthy(rawPrice) && !free || !s.valid() {
 		t.reject(idx, s.incomplete())
 		return nil
 	}
@@ -201,7 +203,7 @@ func (t *tradeImport) add(idx int, row any) error {
 		t.reject(idx, "股數必須為正"+unit+"（"+s.symbol+"）")
 		return nil
 	}
-	if !finite(v.price) || !(v.price > 0) {
+	if !free && (!finite(v.price) || !(v.price > 0)) {
 		t.reject(idx, "成交價必須為有限且正數")
 		return nil
 	}
@@ -226,7 +228,8 @@ func (t *tradeImport) add(idx int, row any) error {
 	}
 	note := cell(row, "note", "備註")
 	v.note = text(note)
-	// 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。配股的單價是 0，前面已經拒絕。
+	// 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。
+	// 單價 0 的不必擋：配股由股利匯出負責，會出現在交易檔的都對不到股利紀錄。
 	if _, isText := note.(string); isText && v.kind == "buy" && stocks.IsDripTransaction(v.note) {
 		t.reject(idx, "股利合成買進請透過股利 CSV 匯入，以保留與股利紀錄的連結")
 		return nil

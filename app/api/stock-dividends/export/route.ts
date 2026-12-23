@@ -9,8 +9,7 @@ import {
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 import {
-  hasAmbiguousLegacyStockDividendTransactions,
-  hasUnmatchedLegacyStockDividendTransactions,
+  cannotExportLegacyStockDividends,
 } from "../../../../lib/stockHelpers";
 import {
   createXlsxExportResponse,
@@ -37,10 +36,7 @@ export async function GET(request) {
       "SELECT DISTINCT stock_id FROM stock_transactions WHERE user_id = ? AND type = 'buy' AND price = 0 AND COALESCE(linked_dividend_id, '') = '' AND (note LIKE '[SYNTH] 股票股利%' OR note LIKE '股票股利配發%')",
       [auth.userId],
     );
-    if (legacyStockIds.some((row) =>
-      hasUnmatchedLegacyStockDividendTransactions(auth.userId, String(row.stock_id)) ||
-      hasAmbiguousLegacyStockDividendTransactions(auth.userId, String(row.stock_id))
-    )) {
+    if (legacyStockIds.some((row) => cannotExportLegacyStockDividends(auth.userId, String(row.stock_id)))) {
       return NextResponse.json(
         { error: "存在無法安全配對的舊版股票股利合成交易，請先透過股利紀錄整理後再匯出" },
         { status: 409 },

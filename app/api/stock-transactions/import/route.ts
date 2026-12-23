@@ -19,6 +19,7 @@ import {
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
   isDripSyntheticTransaction,
+  isWrittenZero,
   makeStockTxHash,
 } from "../../../../lib/stockHelpers";
 import {
@@ -197,12 +198,14 @@ async function handlePOST(request) {
       const sourceTransactionId = importedTransactionId(cell(row, ...TRANSACTION_ID_KEYS));
       const accountName = cell(row, "accountName", "帳戶");
       const note = cell(row, "note", "備註");
+      // 贈股的單價就是 0，要明確寫 0 才接受。賣出不行。
+      const isFreeBuy = isWrittenZero(price) && parseImportedTradeType(type) === "buy";
       if (
         !rawDate ||
         !symbol ||
         !type ||
         !shares ||
-        !price ||
+        (!price && !isFreeBuy) ||
         !isValidStockSymbol(symbol, market)
       ) {
         errors.push({
@@ -248,7 +251,7 @@ async function handlePOST(request) {
         realizedPl == null || String(realizedPl).trim() === ""
           ? 0
           : Number(realizedPl);
-      if (!Number.isFinite(priceNum) || !(priceNum > 0)) {
+      if (!isFreeBuy && (!Number.isFinite(priceNum) || !(priceNum > 0))) {
         errors.push({ row: idx + 2, reason: "成交價必須為有限且正數" });
         skipped++;
         return;
@@ -275,7 +278,8 @@ async function handlePOST(request) {
         skipped++;
         return;
       }
-      // 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。配股的單價是 0，前面已經拒絕。
+      // 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。
+      // 單價 0 的不必擋：配股由股利匯出負責，會出現在交易檔的都對不到股利紀錄。
       if (txType === "buy" && isDripSyntheticTransaction(note)) {
         errors.push({
           row: idx + 2,

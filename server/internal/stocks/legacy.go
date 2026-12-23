@@ -81,3 +81,21 @@ func HasUnmatchedLegacyDividends(ctx context.Context, db dbq.DBTX, ownerID, stoc
 	}
 	return false, nil
 }
+
+// CannotExportLegacyDividends 對應 cannotExportLegacyStockDividends：匯出後再匯入，舊版配股會不會變多或變少。
+//
+// 對不到股利紀錄的買進（贈股，或股利紀錄已經刪除）會照一般交易匯出，不會少。但同一檔還有沒對到買進的
+// 配股紀錄時，兩者可能是同一次配股，只是日期或股數被改過。兩份檔案都匯入會變成兩倍，所以不能匯出。
+func CannotExportLegacyDividends(ctx context.Context, db dbq.DBTX, ownerID, stockID string) (bool, error) {
+	if bad, err := HasAmbiguousLegacyDividends(ctx, db, ownerID, stockID); bad || err != nil {
+		return bad, err
+	}
+	matches, dividends, err := legacyMatches(ctx, db, ownerID, stockID)
+	matched := 0
+	for _, candidates := range matches {
+		if len(candidates) > 0 {
+			matched++
+		}
+	}
+	return matched < len(matches) && matched < dividends, err
+}

@@ -428,6 +428,11 @@ export const FROM_DIVIDEND_SQL = `(st.type = 'buy' AND EXISTS (
       AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
       AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))`;
 
+/** 單價是不是明確寫了 0。留白、負數與看不懂的文字都不算。Go 的 stocks.WrittenZero 是同一規則。 */
+export function isWrittenZero(value: unknown): boolean {
+  return value === 0 || (typeof value === "string" && /^(0+(\.0*)?|\.0+)$/.test(value.trim()));
+}
+
 /** 當沖可以抵用的現款買進：有付錢，而且不是股利再投資。 */
 function isCashPurchase(trade: { type?: unknown; price?: unknown }, linkedDividendId: unknown): boolean {
   return trade.type === "buy" && Number(trade.price || 0) > 0 && !linkedDividendId;
@@ -442,19 +447,15 @@ export function isProtectedSyntheticTransaction(note: unknown): boolean {
 }
 
 /**
- * Detect legacy stock-dividend synthetic buys that cannot be associated with
- * an unlinked dividend by stock, date, and share count. Legacy rows predate
- * linked_dividend_id; if an edit changed those fields, fail closed instead of
- * silently leaving an orphan FIFO lot.
+ * 找出舊版股票股利的合成買進，以及每一筆可能屬於哪些股利。
+ * 舊資料沒有 linked_dividend_id，只能用日期與股數配對。candidates[i] 是第 i 筆買進的候選股利編號。
  */
-export function hasAmbiguousLegacyStockDividendTransactions(
-  userId: string,
-  stockId: string,
-): boolean {
+function legacyStockDividendMatches(userId: string, stockId: string): { candidates: number[][]; dividends: number } {
   const transactions = queryAll(
     "SELECT date, shares FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND type = 'buy' AND price = 0 AND COALESCE(linked_dividend_id, '') = '' AND (note LIKE '[SYNTH] 股票股利%' OR note LIKE '股票股利配發%')",
     [userId, stockId],
   );
+  if (transactions.length === 0) return { candidates: [], dividends: 0 };
   const dividends = queryAll(
     `SELECT sd.date, sd.stock_dividend_shares
      FROM stock_dividends sd
@@ -469,85 +470,55 @@ export function hasAmbiguousLegacyStockDividendTransactions(
        )`,
     [userId, stockId],
   );
-  const transactionCandidateCounts = transactions.map((tx) =>
-    dividends.filter(
-      (dividend) =>
-        String(dividend.date) === String(tx.date) &&
-        Math.abs(Number(dividend.stock_dividend_shares) - Number(tx.shares)) < 0.001,
-    ).length,
+  const candidates = transactions.map((tx) =>
+    dividends.flatMap((dividend, index) =>
+      String(dividend.date) === String(tx.date) &&
+      Math.abs(Number(dividend.stock_dividend_shares) - Number(tx.shares)) < 0.001
+        ? [index]
+        : [],
+    ),
   );
-  const dividendCandidateCounts = dividends.map((dividend) =>
-    transactions.filter(
-      (tx) =>
-        String(tx.date) === String(dividend.date) &&
-        Math.abs(Number(tx.shares) - Number(dividend.stock_dividend_shares)) < 0.001,
-    ).length,
-  );
-  return (
-    transactionCandidateCounts.some((count) => count > 1) ||
-    dividendCandidateCounts.some((count) => count > 1)
-  );
+  return { candidates, dividends: dividends.length };
 }
 
-export function hasUnmatchedLegacyStockDividendTransactions(
-  userId: string,
-  stockId: string,
-): boolean {
-  const transactions = queryAll(
-    "SELECT id, date, shares FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND type = 'buy' AND price = 0 AND COALESCE(linked_dividend_id, '') = '' AND (note LIKE '[SYNTH] 股票股利%' OR note LIKE '股票股利配發%')",
-    [userId, stockId],
-  );
-  if (transactions.length === 0) return false;
+/** 有舊版合成買進可以對到好幾筆股利，或好幾筆買進對到同一筆股利，分不出誰是誰。 */
+export function hasAmbiguousLegacyStockDividendTransactions(userId: string, stockId: string): boolean {
+  const { candidates, dividends } = legacyStockDividendMatches(userId, stockId);
+  const claimed = new Array<number>(dividends).fill(0);
+  candidates.flat().forEach((index) => { claimed[index] += 1; });
+  return candidates.some((matches) => matches.length > 1) || claimed.some((count) => count > 1);
+}
 
-  const dividends = queryAll(
-    `SELECT sd.id, sd.date, sd.stock_dividend_shares
-     FROM stock_dividends sd
-     WHERE sd.user_id = ? AND sd.stock_id = ? AND sd.stock_dividend_shares > 0
-       AND NOT EXISTS (
-         SELECT 1 FROM stock_transactions st
-         WHERE st.user_id = sd.user_id AND st.stock_id = sd.stock_id
-           AND st.linked_dividend_id = sd.id AND st.date = sd.date
-           AND st.type = 'buy' AND st.price = 0
-           AND ABS(st.shares - sd.stock_dividend_shares) < 0.001
-           AND (st.note LIKE '[SYNTH] 股票股利%' OR st.note LIKE '股票股利配發%')
-       )`,
-    [userId, stockId],
-  );
-  const candidates = transactions.map((tx) =>
-    dividends
-      .map((dividend, index) => ({ dividend, index }))
-      .filter(
-        ({ dividend }) =>
-          String(dividend.date) === String(tx.date) &&
-          Math.abs(Number(dividend.stock_dividend_shares) - Number(tx.shares)) <
-            0.001,
-      )
-      .map(({ index }) => index),
-  );
-  if (candidates.some((matches) => matches.length === 0)) return true;
-
-  // Ensure every legacy lot has a distinct candidate dividend. Multiple
-  // identical same-day records are interchangeable; a maximum matching is
-  // sufficient because their synthetic buy terms are the same.
-  const dividendToTransaction = new Array<number>(dividends.length).fill(-1);
-  const assign = (transactionIndex: number, seen: boolean[]): boolean => {
-    for (const dividendIndex of candidates[transactionIndex]) {
-      if (seen[dividendIndex]) continue;
-      seen[dividendIndex] = true;
-      if (
-        dividendToTransaction[dividendIndex] === -1 ||
-        assign(dividendToTransaction[dividendIndex], seen)
-      ) {
-        dividendToTransaction[dividendIndex] = transactionIndex;
+/** 沒辦法替每一筆舊版合成買進各找到一筆不同的股利。修改與刪除股利前要先擋下，才不會留下沒有來源的買進。 */
+export function hasUnmatchedLegacyStockDividendTransactions(userId: string, stockId: string): boolean {
+  const { candidates, dividends } = legacyStockDividendMatches(userId, stockId);
+  // 同一天內容相同的紀錄可以互換，所以用最大配對。
+  const owner = new Array<number>(dividends).fill(-1);
+  const assign = (buy: number, seen: boolean[]): boolean => {
+    for (const index of candidates[buy]) {
+      if (seen[index]) continue;
+      seen[index] = true;
+      if (owner[index] === -1 || assign(owner[index], seen)) {
+        owner[index] = buy;
         return true;
       }
     }
     return false;
   };
-  for (let index = 0; index < transactions.length; index++) {
-    if (!assign(index, new Array<boolean>(dividends.length).fill(false))) return true;
-  }
-  return false;
+  return candidates.some((_, buy) => !assign(buy, new Array<boolean>(dividends).fill(false)));
+}
+
+/**
+ * 匯出後再匯入，舊版配股會不會變多或變少。
+ *
+ * 對不到股利紀錄的買進（贈股，或股利紀錄已經刪除）會照一般交易匯出，不會少。但同一檔還有沒對到買進的
+ * 配股紀錄時，兩者可能是同一次配股，只是日期或股數被改過。兩份檔案都匯入會變成兩倍，所以不能匯出。
+ */
+export function cannotExportLegacyStockDividends(userId: string, stockId: string): boolean {
+  if (hasAmbiguousLegacyStockDividendTransactions(userId, stockId)) return true;
+  const { candidates, dividends } = legacyStockDividendMatches(userId, stockId);
+  const matched = candidates.filter((matches) => matches.length > 0).length;
+  return matched < candidates.length && matched < dividends;
 }
 
 export interface DripValidationInput {

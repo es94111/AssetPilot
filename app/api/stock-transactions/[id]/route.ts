@@ -14,6 +14,7 @@ import {
   canMarkDayTrade,
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
+  isWrittenZero,
   normalizeDayTradeFlag,
 } from "../../../../lib/stockHelpers";
 import { isValidStockShareQuantity } from "../../../../lib/stockMarket";
@@ -49,8 +50,7 @@ async function handlePUT(request, { params }) {
     return NextResponse.json({ error: "股數必須為正數" }, { status: 400 });
   // 贈股原本的單價就是 0，修改備註或股數時可以維持 0。
   const keepsZeroPrice =
-    priceNum === 0 &&
-    (typeof price === "number" || (typeof price === "string" && price.trim() !== "")) &&
+    isWrittenZero(price) &&
     type === "buy" &&
     !!queryOne("SELECT id FROM stock_transactions WHERE id = ? AND user_id = ? AND type = 'buy' AND price = 0", [id, auth.userId]);
   if (!Number.isFinite(priceNum) || !(priceNum > 0 || keepsZeroPrice))

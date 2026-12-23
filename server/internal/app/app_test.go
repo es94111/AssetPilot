@@ -227,6 +227,37 @@ func TestCheckStopsOnKeyringProblem(t *testing.T) {
 	}
 }
 
+// 還原備份時暫停服務。換成結構不完整的資料庫就維持 503，補齊後自動恢復，不必重新啟動。
+func TestPauseRechecksDatabase(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u1")
+	a := start(t, "", s, nil)
+	if err := a.Check(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	token := signIn(t, a, "u1")
+	want := func(what string, code int) {
+		t.Helper()
+		if w := get(a, "/api/accounts/app-test", token); w.Code != code || w.Header().Get("Set-Cookie") != "" {
+			t.Errorf("%s應回 %d，得到 %d %s", what, code, w.Code, w.Body)
+		}
+	}
+	resume := a.Deps.Pause()
+	want("還原期間", 503)
+	resume(t.Context())
+	want("還原後結構相同，", 200)
+
+	resume = a.Deps.Pause()
+	testdb.Exec(t, s, "ALTER TABLE users RENAME COLUMN timezone TO old_timezone")
+	resume(t.Context())
+	want("結構不完整時", 503)
+	testdb.Exec(t, s, "ALTER TABLE users RENAME COLUMN old_timezone TO timezone")
+	for deadline := time.Now().Add(10 * time.Second); a.ready() != nil && time.Now().Before(deadline); {
+		time.Sleep(20 * time.Millisecond)
+	}
+	want("補齊結構後", 200)
+}
+
 // relay 站在程式和資料庫中間，可以隨時切斷。
 type relay struct {
 	addr, target string

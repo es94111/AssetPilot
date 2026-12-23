@@ -2,6 +2,7 @@
 package core
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -37,6 +38,10 @@ type Deps struct {
 	Audit  *audit.Writer
 	// ClientIP 是整個程式共用的來源判斷，不要自己讀 X-Forwarded-For。
 	ClientIP func(*http.Request) string
+
+	// Pause 在整個資料庫要被換掉時呼叫，例如還原備份。之後需要登入的 API 都回 503，直到呼叫
+	// resume 且重新檢查資料庫結構與金鑰環通過為止。只有還原的程式需要，測試可以留 nil。
+	Pause func() (resume func(context.Context))
 
 	shared sync.Map // 見 Shared
 }

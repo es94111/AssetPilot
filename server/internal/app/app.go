@@ -41,6 +41,7 @@ type App struct {
 	keys    *keyring.DB
 	checked atomic.Bool
 	retry   time.Duration
+	life    context.Context // New 收到的 ctx，程式停止時取消
 }
 
 // New 建立所有元件並登記路由。設定錯誤會回傳錯誤，資料庫暫時離線不會。
@@ -50,7 +51,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{retry: time.Second}
+	a := &App{retry: time.Second, life: ctx}
 	a.keys = keyring.NewDB(keyring.Options{Store: st, Env: o.Env, Now: o.Now, HTTP: o.HTTP, Log: o.Log})
 	background := tasks.New(o.Log)
 	clientIP := httpapi.ClientIPFunc(o.Env)
@@ -64,7 +65,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 		Env: o.Env, Store: st, Log: o.Log, Now: o.Now, HTTP: o.HTTP, Keys: a.keys, Tasks: background,
 		Access: guard, Auth: login, Ledger: ledgers,
 		Audit:    audit.New(audit.Options{Store: st, Env: o.Env, Now: o.Now, Log: o.Log}),
-		ClientIP: clientIP,
+		ClientIP: clientIP, Pause: a.pause,
 	}
 	a.Router = httpapi.NewRouter(o.Env.Get("GO_ROUTES"), o.Legacy)
 	a.Router.Log = o.Log
@@ -80,23 +81,64 @@ func (a *App) ready() error {
 	return store.ErrUnavailable
 }
 
+// verify 檢查一次資料庫結構並開啟金鑰環，通過就開放需要登入的 API。
+func (a *App) verify(ctx context.Context) error {
+	extra, err := a.Deps.Store.VerifySchema(ctx)
+	if err == nil {
+		_, err = a.keys.Initialize(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	a.checked.Store(true)
+	if len(extra) > 0 {
+		a.Deps.Log.Warn("資料庫有程式不認得的限制或觸發器，可能影響寫入結果", "names", extra)
+	}
+	return nil
+}
+
+// pause 對應 core.Deps.Pause。
+//
+// 還原較舊的備份後，結構可能要等 Node 重新啟動才補齊；換了根金鑰的備份則解不開金鑰環。
+// 這時繼續服務會寫壞資料，所以維持 503 並在背景重試，不會停止伺服器。
+func (a *App) pause() (resume func(context.Context)) {
+	a.checked.Store(false)
+	return func(ctx context.Context) {
+		a.keys.ClearCache()
+		err := a.verify(ctx)
+		if err == nil {
+			return
+		}
+		a.Deps.Log.Error("更換資料庫後的檢查沒有通過，需要登入的功能暫停使用，會繼續重試", "err", err)
+		go func() {
+			for {
+				select {
+				case <-a.life.Done():
+					return
+				case <-time.After(a.retry):
+				}
+				if a.checked.Load() {
+					return // 又還原了一次，而且已經通過
+				}
+				if a.verify(a.life) == nil {
+					a.Deps.Log.Info("更換資料庫後的檢查通過")
+					return
+				}
+			}
+		}()
+	}
+}
+
 // Check 檢查資料庫結構並開啟金鑰環，通過才回傳 nil。回傳錯誤時必須停止伺服器。
 //
 // 資料庫離線時會重試。過渡期由 Node 建立與升級資料表，Go 可能比它早啟動，
 // 所以結構還不完整時也重試，不直接停止。
 func (a *App) Check(ctx context.Context) error {
 	for logged := ""; ; {
-		extra, err := a.Deps.Store.VerifySchema(ctx)
-		if err == nil {
-			_, err = a.keys.Initialize(ctx)
-		}
+		err := a.verify(ctx)
 		var schema *store.SchemaError
 		switch {
 		case err == nil:
-			a.checked.Store(true)
-			if len(extra) > 0 {
-				a.Deps.Log.Warn("資料庫有程式不認得的限制或觸發器，可能影響寫入結果", "names", extra)
-			}
 			a.Deps.Log.Info("啟動檢查通過")
 			return nil
 		case ctx.Err() != nil:

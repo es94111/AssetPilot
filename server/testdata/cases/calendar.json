@@ -1,0 +1,22 @@
+{
+  "calendar-events": {
+    "count": 3000,
+    "sha256": "046dcea3b3eae98fd3614791efbbad1f9f9683734c425f4425ca989a73016868"
+  },
+  "calendar-range": {
+    "count": 3036,
+    "sha256": "3cff5638a78e7b952a1a05f00ca51cc4afbaa756f0d719b41b076bc71c93d601"
+  },
+  "report-currency-context": {
+    "count": 6000,
+    "sha256": "77e5b483b3983ff8162e2d8027bba07bce31969ae46b9e9847d2038f01e1ddd8"
+  },
+  "report-currency-summary": {
+    "count": 4000,
+    "sha256": "246dcf4331400cfc9902218d88b9800a5613c625cc2f964f93b4580e9d468579"
+  },
+  "report-currency-text": {
+    "count": 2400,
+    "sha256": "9b0facf02a32f1e09fe1b80788413fd58135b5d2e10dc8cb012af5832b06d1f3"
+  }
+}

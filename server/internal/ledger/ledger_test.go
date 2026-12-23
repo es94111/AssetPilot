@@ -344,7 +344,7 @@ func TestScope(t *testing.T) {
 		{"沒有指定用個人帳本", "jia", "", true, Scope{"personal:jia", "jia", auth.RoleOwner, false, "Personal ledger", "Asia/Taipei"}, nil},
 		{"前後有空白", " jia ", " A ", true, Scope{"A", "data-A", auth.RoleEditor, true, "帳本 A", "Pacific/Honolulu"}, nil},
 		{"檢視者讀取", "jia", "B", false, Scope{"B", "data-B", auth.RoleViewer, true, "帳本 B", "UTC"}, nil},
-		{"檢視者寫入", "jia", "B", true, Scope{}, ErrReadOnly},
+		{"檢視者寫入，帳本只給稽核用", "jia", "B", true, Scope{"B", "data-B", auth.RoleViewer, true, "帳本 B", "UTC"}, ErrReadOnly},
 		{"別人的個人帳本", "jia", "personal:yi", false, Scope{}, ErrNotMember},
 		{"不存在", "jia", "missing", false, Scope{}, ErrNotMember},
 		{"極長字串", "jia", strings.Repeat("x", 100_000), false, Scope{}, ErrNotMember},

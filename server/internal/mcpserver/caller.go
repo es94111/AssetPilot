@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"runtime/debug"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -88,6 +89,7 @@ func (c *caller) run(r *http.Request, t *tool, args arguments) (text string, fai
 		text, err = encode(result.data)
 	}
 	if err != nil {
+		c.auditFailure(r.Context(), t, args, err)
 		return c.explain(r, t, err), true
 	}
 	if a := result.audit; a != nil {
@@ -98,11 +100,30 @@ func (c *caller) run(r *http.Request, t *tool, args arguments) (text string, fai
 		}
 		c.d.Audit.WriteOperation(r.Context(), entry)
 		c.d.Ledger.AuditClient(r.Context(), nil, a.written, ledger.AuditEntry{
-			ActorID: c.who.UserID, Action: "MCP " + t.name, ResourceType: "transactions",
+			ActorID: c.who.UserID, Action: "MCP " + t.name, ResourceType: t.resource(),
 			ResourceID: cmp.Or(a.metadata.TransactionID, a.metadata.RepaymentID), Result: "success",
 		})
 	}
 	return text, false
+}
+
+// auditFailure 記下失敗或被拒絕的寫入，和網頁相同，共用帳本的擁有者才看得到誰一直在嘗試。
+func (c *caller) auditFailure(ctx context.Context, t *tool, args arguments, cause error) {
+	if t.needs == canRead || !t.needs.allows(c.who) || store.IsUnavailable(cause) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	result := "failed"
+	scope, err := c.d.Ledger.ResolveScope(ctx, c.who.UserID, args.text("ledgerId"), true)
+	if errors.Is(err, ledger.ErrReadOnly) {
+		result = "denied_read_only"
+	} else if err != nil {
+		return // 不是成員，沒有帳本可以記
+	}
+	c.d.Ledger.AuditClient(ctx, nil, scope, ledger.AuditEntry{
+		ActorID: c.who.UserID, Action: "MCP " + t.name, ResourceType: t.resource(), Result: result,
+	})
 }
 
 // execute 檢查權限後執行。工具在 SDK 的 goroutine 裡執行，外層接不到 panic，要在這裡轉成錯誤，

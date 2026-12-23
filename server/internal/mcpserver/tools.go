@@ -42,6 +42,14 @@ type tool struct {
 	run         func(*caller, context.Context, arguments) (outcome, error)
 }
 
+// resource 是寫入工具在帳本稽核裡的對象種類。
+func (t *tool) resource() string {
+	if t.name == "create_credit_card_repayment" {
+		return "credit_card_repayments"
+	}
+	return "transactions"
+}
+
 // param 是工具的一個參數。
 type param struct {
 	name        string

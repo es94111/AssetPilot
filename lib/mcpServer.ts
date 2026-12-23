@@ -132,7 +132,7 @@ function withAudit<T>(
       actorEmail: String(queryOne("SELECT email FROM users WHERE id = ?", [credential.userId])?.email || ""),
       actorRole: shared.role,
       action: `MCP ${written.tool}`,
-      resourceType: "transactions",
+      resourceType: extraMetadata?.repayment_summary_id ? "credit_card_repayments" : "transactions",
       resourceId: String(extraMetadata?.transaction_id || extraMetadata?.repayment_summary_id || ""),
       result: "success",
     });

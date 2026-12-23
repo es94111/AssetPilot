@@ -34,3 +34,33 @@ func TestParentCategoryIsRefused(t *testing.T) {
 		t.Errorf("掛在父分類也成功：%s", text)
 	}
 }
+
+// 網頁寫入共用帳本時，唯讀成員被拒絕記 denied_read_only，寫入失敗記 failed，AI 工具也一樣。
+// 查詢失敗、個人帳本與不是成員的帳本都不記。
+func TestRefusedWritesAreAudited(t *testing.T) {
+	s := setup(t, testdb.New(t))
+	s.account("pool", "bank", "bank", "銀行", "TWD", 0, "")
+	refuse := func(tool string, args obj) {
+		t.Helper()
+		if text, failed := s.call("u", tool, args); !failed {
+			t.Fatalf("%s 應該失敗：%s", tool, text)
+		}
+	}
+	entry := func(account, ledger string) obj {
+		return obj{"type": "expense", "amount": 10, "accountId": account, "ledgerId": ledger}
+	}
+	refuse("create_transaction", entry("missing", "shared"))
+	refuse("create_transaction", entry("missing", ""))
+	refuse("create_transaction", entry("bank", "unknown"))
+	refuse("get_credit_card_repayment_preview", obj{"fromAccountId": "missing", "totalAmount": 1, "ledgerId": "shared"})
+	s.exec("UPDATE ledger_members SET role = 'viewer' WHERE ledger_id = 'shared' AND user_id = 'u'")
+	refuse("create_transaction", entry("bank", "shared"))
+	refuse("create_credit_card_repayment", obj{"fromAccountId": "bank", "totalAmount": 1, "ledgerId": "shared"})
+	got := s.text("SELECT string_agg(concat_ws(' ', ledger_id, actor_user_id, actor_role, action, resource_type, result), E'\\n' ORDER BY result, action DESC) FROM ledger_audit_log")
+	want := "shared u viewer MCP create_transaction transactions denied_read_only\n" +
+		"shared u viewer MCP create_credit_card_repayment credit_card_repayments denied_read_only\n" +
+		"shared u editor MCP create_transaction transactions failed"
+	if got != want {
+		t.Errorf("得到\n%s\n應為\n%s", got, want)
+	}
+}

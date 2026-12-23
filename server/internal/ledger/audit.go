@@ -55,11 +55,11 @@ func (s *Service) Audit(ctx context.Context, r *http.Request, id auth.Identity, 
 	return s.auditRequest(ctx, r, id.Ledger.ID, id, id.Ledger.Role, result)
 }
 
-// AuditClient 記錄 API Token 與 AI 工具寫入共用帳本，擁有者在帳本管理頁才看得到是誰改的。Node 沒有記。
+// AuditClient 記錄 API Token 與 AI 工具寫入共用帳本，包含失敗與被拒絕的，擁有者在帳本管理頁才看得到。
 // e 只要填操作的人、內容與結果，其他由這裡補上。個人帳本不記。
 // r 是使用者自己的程式送來的請求，記下來源；AI 工具的來源只會是 AI 公司的伺服器，傳 nil。
 //
-// 資料已經寫入，所以稽核失敗只留在伺服器紀錄，不讓用戶端以為沒有成功而重送。
+// 資料可能已經寫入，所以稽核失敗只留在伺服器紀錄，不讓用戶端以為沒有成功而重送。
 func (s *Service) AuditClient(ctx context.Context, r *http.Request, scope Scope, e AuditEntry) {
 	if !scope.Shared {
 		return

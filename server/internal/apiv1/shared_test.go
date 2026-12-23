@@ -31,6 +31,14 @@ func TestSharedLedgerAudit(t *testing.T) {
 	if n := e.count("ledger_audit_log"); n != 4 {
 		t.Errorf("稽核有 %d 筆，應為 4", n)
 	}
+
+	// 唯讀成員的寫入被拒絕，也要讓擁有者看得到。
+	e.exec("UPDATE ledger_members SET role = 'viewer' WHERE ledger_id = 'shared' AND user_id = 'u'")
+	e.read(403, "u", "POST", "/transactions", `{"type":"expense","amount":1,"ledgerId":"shared"}`)
+	e.read(403, "u", "DELETE", "/accounts/h-bank?ledgerId=shared", "")
+	if n := e.count("ledger_audit_log WHERE ledger_id = 'shared' AND actor_user_id = 'u' AND actor_role = 'viewer' AND result = 'denied_read_only'"); n != 2 {
+		t.Errorf("被拒絕的寫入記了 %d 筆，應為 2", n)
+	}
 }
 
 // 被移出帳本的人，手上的權杖下一個請求就要失效，讀寫都不行。

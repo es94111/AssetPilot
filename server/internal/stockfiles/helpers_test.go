@@ -26,11 +26,11 @@ const (
 	dividendsPath = "/api/stock-dividends"
 )
 
-func newAPI(t testing.TB, s *store.Store) *testapi.API {
-	return testapi.New(t, s, func(rt *httpapi.Router, d *core.Deps) {
+func newAPI(t testing.TB, s *store.Store, more ...func(*httpapi.Router, *core.Deps)) *testapi.API {
+	return testapi.New(t, s, append([]func(*httpapi.Router, *core.Deps){func(rt *httpapi.Router, d *core.Deps) {
 		d.Audit = audit.New(audit.Options{Store: s, Env: d.Env, Now: d.Now, Log: d.Log})
 		Register(rt, d)
-	}, stocks.RegisterTrades, dividends.Register)
+	}, stocks.RegisterTrades, dividends.Register}, more...)...)
 }
 
 type object = map[string]any

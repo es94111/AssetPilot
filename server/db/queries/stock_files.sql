@@ -57,3 +57,20 @@ SELECT unnest(@ids::text[]), @user_id::text, unnest(@stock_ids::text[]), unnest(
 SELECT DISTINCT stock_id FROM stock_transactions
 WHERE user_id = $1 AND type = 'buy' AND price = 0 AND COALESCE(linked_dividend_id, '') = ''
   AND (note LIKE '[SYNTH] 股票股利%' OR note LIKE '股票股利配發%');
+
+-- name: StockFilesLinkedBuys :many
+-- 每筆股利連結的合成買進。同一種有好幾筆時，匯出採用最早的一筆，所以要排序。
+SELECT linked_dividend_id::text AS dividend_id, id, created_at, (price = 0 AND note LIKE '[SYNTH] 股票股利%')::boolean AS stock,
+  (note LIKE '[DRIP] 股利再投資%')::boolean AS drip
+FROM stock_transactions
+WHERE user_id = $1 AND linked_dividend_id <> '' AND type = 'buy' AND (note LIKE '[SYNTH] 股票股利%' OR note LIKE '[DRIP] 股利再投資%')
+ORDER BY created_at, id;
+
+-- name: StockFilesLegacyBuys :many
+-- 舊版沒有連結的合成買進，用股票、日期與股數找出屬於哪一筆股利。
+SELECT sd.id AS dividend_id, st.id, st.created_at FROM stock_transactions st
+JOIN stock_dividends sd ON sd.user_id = st.user_id AND sd.stock_id = st.stock_id AND sd.date = st.date
+WHERE st.user_id = @user_id AND st.stock_id = ANY(@stock_ids::text[]) AND st.type = 'buy' AND st.price = 0 AND COALESCE(st.linked_dividend_id, '') = ''
+  AND ABS(st.shares - sd.stock_dividend_shares) < 0.001
+  AND (st.note LIKE '[SYNTH] 股票股利%' OR st.note LIKE '股票股利配發%')
+ORDER BY st.created_at, st.id;

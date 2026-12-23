@@ -202,6 +202,47 @@ func (q *Queries) StockFilesInsertTrades(ctx context.Context, arg StockFilesInse
 	return err
 }
 
+const stockFilesLegacyBuys = `-- name: StockFilesLegacyBuys :many
+SELECT sd.id AS dividend_id, st.id, st.created_at FROM stock_transactions st
+JOIN stock_dividends sd ON sd.user_id = st.user_id AND sd.stock_id = st.stock_id AND sd.date = st.date
+WHERE st.user_id = $1 AND st.stock_id = ANY($2::text[]) AND st.type = 'buy' AND st.price = 0 AND COALESCE(st.linked_dividend_id, '') = ''
+  AND ABS(st.shares - sd.stock_dividend_shares) < 0.001
+  AND (st.note LIKE '[SYNTH] 股票股利%' OR st.note LIKE '股票股利配發%')
+ORDER BY st.created_at, st.id
+`
+
+type StockFilesLegacyBuysParams struct {
+	UserID   string
+	StockIds []string
+}
+
+type StockFilesLegacyBuysRow struct {
+	DividendID string
+	ID         string
+	CreatedAt  *int64
+}
+
+// 舊版沒有連結的合成買進，用股票、日期與股數找出屬於哪一筆股利。
+func (q *Queries) StockFilesLegacyBuys(ctx context.Context, arg StockFilesLegacyBuysParams) ([]StockFilesLegacyBuysRow, error) {
+	rows, err := q.db.Query(ctx, stockFilesLegacyBuys, arg.UserID, arg.StockIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StockFilesLegacyBuysRow{}
+	for rows.Next() {
+		var i StockFilesLegacyBuysRow
+		if err := rows.Scan(&i.DividendID, &i.ID, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const stockFilesLegacyStocks = `-- name: StockFilesLegacyStocks :many
 SELECT DISTINCT stock_id FROM stock_transactions
 WHERE user_id = $1 AND type = 'buy' AND price = 0 AND COALESCE(linked_dividend_id, '') = ''
@@ -222,6 +263,49 @@ func (q *Queries) StockFilesLegacyStocks(ctx context.Context, userID string) ([]
 			return nil, err
 		}
 		items = append(items, stock_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const stockFilesLinkedBuys = `-- name: StockFilesLinkedBuys :many
+SELECT linked_dividend_id::text AS dividend_id, id, created_at, (price = 0 AND note LIKE '[SYNTH] 股票股利%')::boolean AS stock,
+  (note LIKE '[DRIP] 股利再投資%')::boolean AS drip
+FROM stock_transactions
+WHERE user_id = $1 AND linked_dividend_id <> '' AND type = 'buy' AND (note LIKE '[SYNTH] 股票股利%' OR note LIKE '[DRIP] 股利再投資%')
+ORDER BY created_at, id
+`
+
+type StockFilesLinkedBuysRow struct {
+	DividendID string
+	ID         string
+	CreatedAt  *int64
+	Stock      bool
+	Drip       bool
+}
+
+// 每筆股利連結的合成買進。同一種有好幾筆時，匯出採用最早的一筆，所以要排序。
+func (q *Queries) StockFilesLinkedBuys(ctx context.Context, userID string) ([]StockFilesLinkedBuysRow, error) {
+	rows, err := q.db.Query(ctx, stockFilesLinkedBuys, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StockFilesLinkedBuysRow{}
+	for rows.Next() {
+		var i StockFilesLinkedBuysRow
+		if err := rows.Scan(
+			&i.DividendID,
+			&i.ID,
+			&i.CreatedAt,
+			&i.Stock,
+			&i.Drip,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

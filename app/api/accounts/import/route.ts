@@ -232,14 +232,16 @@ async function handlePOST(request: NextRequest) {
     txStarted = true;
     failureStage = "writing";
 
+    // 連結的銀行帳戶可以在同一份檔案的任何一列，所以先全部編號再查找。
+    const ids = parsed.map(() => uid());
+    parsed.forEach((a, i) => byName.set(a.name, { id: ids[i], name: a.name }));
     parsed.forEach((a, i) => {
-      const linked = a.linkedBankName ? byName.get(a.linkedBankName) : null;
-      const id = uid();
+      const linked = a.linkedBankName && a.linkedBankName !== a.name ? byName.get(a.linkedBankName) : null;
       const nowMs = Date.now();
       db.run(
         "INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [
-          id,
+          ids[i],
           auth.userId,
           a.name,
           a.category,
@@ -255,7 +257,6 @@ async function handlePOST(request: NextRequest) {
           nowMs,
         ],
       );
-      byName.set(a.name, { id, name: a.name });
       imported++;
       if ((i + 1) % 500 === 0) {
         const cur = importProgress.get(auth.userId);

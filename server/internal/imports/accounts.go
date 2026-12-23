@@ -59,11 +59,15 @@ func importAccounts(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 	}
 
 	j.stage = PhaseWriting
-	// 連結的銀行帳戶可以是同一份檔案裡排在前面的列，所以依序編號與查找。
+	// 連結的銀行帳戶可以在同一份檔案的任何一列，所以先全部編號再查找。
 	for i := range rows {
-		a := &rows[i]
-		a.id, a.linkedID = ids.New(), byName[a.linkedName]
-		byName[a.name] = a.id
+		rows[i].id = ids.New()
+		byName[rows[i].name] = rows[i].id
+	}
+	for i := range rows {
+		if a := &rows[i]; a.linkedName != a.name {
+			a.linkedID = byName[a.linkedName]
+		}
 	}
 	err = j.inBatches(len(rows), func(lo, hi int) error {
 		part := rows[lo:hi]

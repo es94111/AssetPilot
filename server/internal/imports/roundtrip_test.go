@@ -38,3 +38,13 @@ func TestNotesSurvive(t *testing.T) {
 		})
 	}
 }
+
+// 信用卡排在連結的銀行前面時，連結仍要保留，否則這張卡不會出現在還款清單。
+func TestLinkedBankSurvives(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO accounts (id, user_id, name, category, account_type, currency, initial_balance, linked_bank_id, overseas_fee_rate, created_at, sort_order) VALUES
+		('c', 'from', 'A 信用卡', 'credit_card', '信用卡', 'TWD', -12.5, 'b', 1.5, '2026-01-01', 0), ('b', 'from', 'B 銀行', 'bank', '銀行', 'TWD', 100, NULL, NULL, '2026-01-01', 0)`)
+	v.move("from", "to", "accounts")
+	v.same("帳戶", `SELECT string_agg(concat_ws('|', a.name, a.category, trim_scale(a.initial_balance), trim_scale(a.overseas_fee_rate), '連結', b.name), ', ' ORDER BY a.name)
+		FROM accounts a LEFT JOIN accounts b ON b.id = a.linked_bank_id WHERE a.user_id = $1`)
+}

@@ -65,7 +65,30 @@ func TestSaleTaxMatchesNode(t *testing.T) {
 	}
 }
 
-// 債券 ETF（代號結尾是 B）在停徵期間賣出不課證交稅，其他 ETF 仍是 0.1%。
+// 每一種代號在期限前後賣出 100 萬元的稅。答案依證券交易稅條例第 2 條之 1 與 2026-12-22 三讀的內容手寫，不是由程式算出。
+// Node 的同一批代號與日期在共用案例 stock-sale-tax。
+func TestBondETFScope(t *testing.T) {
+	for _, c := range []struct {
+		symbol, date string
+		want         float64
+	}{
+		{"00679B", "2016-12-30", 1000}, {"00679B", "2017-01-03", 0}, {"00679B", "2026-12-31", 0}, {"00679B", "2027-01-04", 0},
+		{"00679B", "2036-12-31", 0}, {"00679B", "2037-01-02", 1000},
+		{"00687C", "2026-12-22", 0}, {"00687C", "2027-01-04", 0}, {"00687C", "2037-01-02", 1000},
+		{"00980D", "2026-12-31", 1000}, {"00980D", "2027-01-01", 0}, {"00980D", "2036-12-31", 0}, {"00980D", "2037-01-02", 1000},
+		{"00680L", "2026-12-22", 1000}, {"00681R", "2027-01-04", 1000}, {"0050", "2027-01-04", 1000}, {"00981A", "2027-01-04", 1000},
+		{"00980T", "2027-01-04", 1000}, {"00625K", "2027-01-04", 1000},
+	} {
+		if got, err := CalcTaxForTrade(10000.0, 100.0, "etf", DefaultSettings(), TW, false, c.date, c.symbol); err != nil || got != c.want {
+			t.Errorf("%s 在 %s 賣出 100 萬元的稅是 %v（%v），應為 %v", c.symbol, c.date, got, err, c.want)
+		}
+	}
+	if got := CalcTax(1e6, "stock", DefaultSettings(), TW, false, "2027-01-04", "2881C"); got != 3000 {
+		t.Errorf("特別股 2881C 不是 ETF，稅應是 3000，得到 %v", got)
+	}
+}
+
+// 債券 ETF 在停徵期間賣出，新增與修改交易都不會自動算證交稅，其他 ETF 仍是 0.1%。
 func TestBondETFSaleHasNoTax(t *testing.T) {
 	t.Parallel()
 	seed := func(s *store.Store) {

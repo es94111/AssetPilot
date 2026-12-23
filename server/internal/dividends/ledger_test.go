@@ -173,7 +173,7 @@ func oldGiftsAgree(t *testing.T, kinds []string) {
 	}
 }
 
-// 每一頁對同一份舊帳要算出相同的市值，包含曾經賣超、後來又買回來的。股價一律是 10 元。
+// 每一頁對同一份舊帳要算出相同的市值，包含曾經賣超、後來又買回來的，和現在仍然賣超的。股價一律是 10 元。
 //   - 現在：持股頁、儀表板、報表信、資訊看板的本月、績效頁的期末
 //   - 7 月 14 日：賣出檢查顯示的持股、績效頁的期末、資訊看板的 7 月
 //
@@ -213,6 +213,13 @@ func TestOldGiftsAgreeOnEveryPage(t *testing.T) {
 			}
 		}
 		requests = append(requests, sellOn(id, day, "100000000"))
+	}
+	for i, shares := range []float64{5, 1500} { // 仍然賣超的沒有市值，哪一頁都不能扣掉
+		id := fmt.Sprint("x", i)
+		for _, s := range []*store.Store{goDB, nodeDB} {
+			addListed(t, s, id, fmt.Sprint(2000+i))
+			trade(t, s, id, id, "2025-01-02", "sell", shares, 10)
+		}
 	}
 	market := func(address string) (int, string) {
 		m := regexp.MustCompile(`[?&]date=(\d{6})01\b.*stockNo=|stockNo=.*[?&]date=(\d{6})01\b`).FindStringSubmatch(address)

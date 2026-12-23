@@ -249,7 +249,8 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	if shares > 0 {
 		c.Quo(&average, cost, decimal(shares))
 	}
-	c.Mul(&value, decimal(shares), decimal(price))
+	// 賣超的舊帳沒有市值，和儀表板、報表信相同。它不列在持股裡，算成負的會讓總市值和看得到的對不起來。
+	c.Mul(&value, decimal(max(0, shares)), decimal(price))
 	c.Sub(&net, c.Sub(&net, &value, decimal(fee)), decimal(tax))
 	c.Sub(&profit, &net, cost)
 	if cost.Sign() > 0 {

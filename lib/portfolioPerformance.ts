@@ -442,7 +442,7 @@ export function valuePortfolioAt(
   let total = new PerfDecimal(0);
   const missing: string[] = [];
   for (const [stockId, shares] of holdingsAt(transactions, date)) {
-    if (shares.isZero()) continue;
+    if (!shares.gt(0)) continue; // 賣超的舊帳沒有市值，和持股頁相同
     const price = closeOnOrBefore(prices[stockId], date, carryDays);
     if (!price) {
       missing.push(stockId);

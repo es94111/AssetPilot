@@ -195,7 +195,7 @@ func (p *portfolio) advance(c *calc, day time.Time) (*apd.Decimal, []string) {
 	var missing []string
 	for _, id := range p.order {
 		held := p.positions[id]
-		if held.IsZero() {
+		if held.Sign() <= 0 { // 賣超的舊帳沒有市值，和持股頁相同
 			continue
 		}
 		price := closeAt(p.prices[id], date, earliest)

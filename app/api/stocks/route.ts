@@ -52,7 +52,8 @@ export async function GET(request) {
     // 金額全部用十進位計算，剛好在整數或半分邊界時才不會少 1 元或 1 分。
     const avgCost = totalShares > 0 ? totalCost.div(totalShares) : new Decimal(0);
     const currentPrice = Number(s.current_price || 0);
-    const marketValue = new Decimal(totalShares).times(currentPrice);
+    // 賣超的舊帳沒有市值，和儀表板、報表信相同。它不列在持股裡，算成負的會讓總市值和看得到的對不起來。
+    const marketValue = new Decimal(Math.max(0, totalShares)).times(currentPrice);
     const estSellFee = calcStockFeeForTrade(totalShares, currentPrice, stockSettings, market);
     const estSellTax = calcStockTaxForTrade(
       totalShares,

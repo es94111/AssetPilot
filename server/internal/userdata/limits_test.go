@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/binary"
+	"flag"
 	"fmt"
 	"io"
 	"net/http/httptest"
@@ -15,6 +16,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapp"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -126,21 +130,36 @@ func TestBundleLimits(t *testing.T) {
 	}
 }
 
-// 20 萬筆交易與 3 張照片的正常帳號：匯出、還原到空的帳號、再匯出，內容相同，
+// quietly 準備或清除資料時關閉觸發器，不然光是配對發票就要一分鐘。還原時照常觸發。
+func quietly(t *testing.T, s *store.Store, sql string) {
+	t.Helper()
+	if err := s.InTx(t.Context(), func(tx pgx.Tx) error {
+		if _, err := tx.Exec(t.Context(), "SET LOCAL session_replication_role = replica"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(t.Context(), sql)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// 平常只用 2 萬筆，要量 20 萬筆時加上 -rows 200000。資料庫的發票配對觸發器每筆約 0.3 毫秒，所以會跑一分鐘以上。
+var largeRows = flag.Int("rows", 20_000, "TestLargeAccount 的交易筆數")
+
+// 大量交易與 6 張照片的正常帳號：匯出、還原到空的帳號、再匯出，內容相同，
 // 而且記憶體用量和筆數無關。時間與最高用量寫在紀錄裡。
 func TestLargeAccount(t *testing.T) {
-	const rows = 200_000
+	rows := *largeRows
 	s, photos := testdb.New(t), t.TempDir()
 	testapp.User(t, s, "big", "")
 	testdb.Exec(t, s, "INSERT INTO accounts (id, user_id, name) VALUES ('a', 'big', '現金')")
 	testdb.Exec(t, s, "INSERT INTO categories (id, user_id, name, type) VALUES ('c', 'big', '餐飲', 'expense')")
-	// 準備與清除資料時關閉觸發器，不然光是配對發票就要一分鐘。還原時照常觸發。
-	testdb.Exec(t, s, "ALTER TABLE transactions DISABLE TRIGGER USER")
-	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, type, amount, original_amount, twd_amount, date, category_id, account_id, note, linked_id, created_at, updated_at)
-		SELECT md5(i::text), 'big', 'expense', i, i, i, to_char(DATE '2000-01-01' + i / 30, 'YYYY-MM-DD'), 'c', 'a', '早餐和咖啡 ' || i, CASE WHEN i % 10 = 0 THEN md5((i + 100000)::text) ELSE '' END, i, i
-		FROM generate_series(1, $1::int) i`, rows)
-	large := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte("0123456789"), 100_000)...)
-	for i := range 3 {
+	quietly(t, s, `INSERT INTO transactions (id, user_id, type, amount, original_amount, twd_amount, date, category_id, account_id, note, linked_id, created_at, updated_at)
+		SELECT md5(i::text), 'big', 'expense', i, i, i, to_char(DATE '2000-01-01' + i / 30, 'YYYY-MM-DD'), 'c', 'a', '早餐和咖啡 ' || i, CASE WHEN i % 10 = 0 THEN md5((i % `+fmt.Sprint(rows)+` + 1)::text) ELSE '' END, i, i
+		FROM generate_series(1, `+fmt.Sprint(rows)+`) i`)
+	large := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte("0123456789"), 900_000)...)
+	for i := range 6 {
 		name := fmt.Sprintf("%032d", i)
 		if err := os.WriteFile(filepath.Join(photos, name), large, 0o600); err != nil {
 			t.Fatal(err)
@@ -159,10 +178,7 @@ func TestLargeAccount(t *testing.T) {
 		return testdb.One[string](t, s, `SELECT md5(string_agg((to_jsonb(t) - 'user_id')::text, '' ORDER BY id)) || (SELECT count(*) FROM transaction_attachments) FROM transactions t`)
 	}
 	before := dump()
-	for _, table := range []string{"transaction_attachments", "transactions", "accounts", "categories"} {
-		testdb.Exec(t, s, "DELETE FROM "+table)
-	}
-	testdb.Exec(t, s, "ALTER TABLE transactions ENABLE TRIGGER USER")
+	quietly(t, s, "TRUNCATE transaction_attachments, transactions, accounts, categories CASCADE")
 	testdb.Exec(t, s, "VACUUM ANALYZE transactions")
 	body := file.Body.Bytes()
 	limited := testapp.New(t, s, testapp.Options{Env: map[string]string{"TRANSACTION_PHOTO_LOCAL_DIR": t.TempDir()}})
@@ -170,9 +186,7 @@ func TestLargeAccount(t *testing.T) {
 	started = time.Now()
 	code, answer := 0, ""
 	used = peak(func() {
-		// 入口的本文上限由主控放寬，這裡直接交給路由。
-		w := httptest.NewRecorder()
-		limited.Router.ServeHTTP(w, limited.Request("big", "POST", bundlePath, body))
+		w := limited.Do("big", "POST", bundlePath, body)
 		code, answer = w.Code, w.Body.String()
 	})
 	t.Logf("還原：%.1f 秒，記憶體最多增加 %d MiB，%d %.60s", time.Since(started).Seconds(), used, code, answer)

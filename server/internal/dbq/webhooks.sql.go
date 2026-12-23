@@ -429,6 +429,17 @@ func (q *Queries) WebhooksOrphaned(ctx context.Context, arg WebhooksOrphanedPara
 	return err
 }
 
+const webhooksSubscribed = `-- name: WebhooksSubscribed :one
+SELECT EXISTS (SELECT 1 FROM webhook_subscriptions WHERE user_id = $1 AND active = 1)
+`
+
+func (q *Queries) WebhooksSubscribed(ctx context.Context, userID string) (bool, error) {
+	row := q.db.QueryRow(ctx, webhooksSubscribed, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const webhooksUpdate = `-- name: WebhooksUpdate :one
 UPDATE webhook_subscriptions
    SET url = coalesce($1, url), events = coalesce($2, events),

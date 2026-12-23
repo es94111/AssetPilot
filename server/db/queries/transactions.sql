@@ -96,6 +96,10 @@ UPDATE transactions
        updated_at = @now_ms::bigint
  WHERE user_id = @user_id AND (id = ANY(@ids::text[]) OR is_fx_fee = 1 AND id = ANY(@linked_ids::text[]));
 
+-- name: TransactionsEventRows :many
+SELECT id, type, amount, currency, date, account_id, category_id, note FROM transactions
+ WHERE user_id = @user_id AND id = ANY(@ids::text[]) ORDER BY array_position(@ids::text[], id);
+
 -- name: TransactionsRestoreNote :exec
 UPDATE transactions SET note = @note::text, note_ai_modified = 0, pre_ai_note = '', updated_at = @now_ms::bigint
  WHERE id = @id AND user_id = @user_id;

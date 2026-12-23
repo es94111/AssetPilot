@@ -174,6 +174,56 @@ func (q *Queries) TransactionsDeleteFee(ctx context.Context, arg TransactionsDel
 	return err
 }
 
+const transactionsEventRows = `-- name: TransactionsEventRows :many
+SELECT id, type, amount, currency, date, account_id, category_id, note FROM transactions
+ WHERE user_id = $1 AND id = ANY($2::text[]) ORDER BY array_position($2::text[], id)
+`
+
+type TransactionsEventRowsParams struct {
+	UserID string
+	Ids    []string
+}
+
+type TransactionsEventRowsRow struct {
+	ID         string
+	Type       string
+	Amount     float64
+	Currency   *string
+	Date       string
+	AccountID  *string
+	CategoryID *string
+	Note       *string
+}
+
+func (q *Queries) TransactionsEventRows(ctx context.Context, arg TransactionsEventRowsParams) ([]TransactionsEventRowsRow, error) {
+	rows, err := q.db.Query(ctx, transactionsEventRows, arg.UserID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TransactionsEventRowsRow{}
+	for rows.Next() {
+		var i TransactionsEventRowsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Amount,
+			&i.Currency,
+			&i.Date,
+			&i.AccountID,
+			&i.CategoryID,
+			&i.Note,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const transactionsFeeOf = `-- name: TransactionsFeeOf :one
 SELECT id, amount FROM transactions WHERE user_id = $1 AND linked_id = $2::text AND is_fx_fee = 1
 `

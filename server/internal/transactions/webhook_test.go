@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -59,6 +61,57 @@ func TestEvents(t *testing.T) {
 	e.wantEvent(1, "transaction.updated", last) // 失敗的修改和轉帳都沒有事件
 	e.Want("u", "DELETE", path+"/"+id, "", 200, `{"ok":true}`)
 	e.wantEvent(2, "transaction.deleted", last)
+}
+
+// 批次操作與還原和單筆操作一樣要通知，每一筆選取的交易各一個事件。
+func TestBatchEvents(t *testing.T) {
+	e := setup(t).batch()
+	e.subscribe()
+	e.seed("a", "linked_id = 'fee'")
+	e.seed("fee", "is_fx_fee = 1, linked_id = 'a'")
+	e.seed("b", "ai_created = 1, note_ai_modified = 1, pre_ai_note = '原本'")
+	data := func(id, date, note string) string {
+		return fmt.Sprintf(`{"id":%q,"type":"expense","amount":10,"currency":"TWD","date":%q,"accountId":"bank","categoryId":"lunch","note":%q}`, id, date, note)
+	}
+	// 每次操作之後檢查並清空，同一批的順序不固定。
+	want := func(kind string, items ...string) {
+		t.Helper()
+		got := e.events()
+		testdb.Exec(t, e.s, "DELETE FROM webhook_deliveries")
+		if len(got) != len(items) {
+			t.Fatalf("有 %d 個事件，應為 %d 個：%v", len(got), len(items), got)
+		}
+		for _, item := range items {
+			normal := func(text string) string {
+				var v any
+				if err := json.Unmarshal([]byte(text), &v); err != nil {
+					t.Fatal(err)
+				}
+				return fmt.Sprint(v)
+			}
+			if !slices.ContainsFunc(got, func(event string) bool {
+				name, payload, _ := strings.Cut(event, " ")
+				return name == kind && normal(payload) == normal(item)
+			}) {
+				t.Errorf("沒有 %s %s：%v", kind, item, got)
+			}
+		}
+	}
+	e.Do("u", "POST", path+"/batch-update", `{"ids":["a","b"],"patch":{"date":"2026-02-03"}}`)
+	want("transaction.updated", data("a", "2026-02-03", "備註"), data("b", "2026-02-03", "備註"))
+	version := testdb.One[int64](t, e.s, "SELECT updated_at FROM transactions WHERE id = 'b'")
+	if w := e.Do("u", "POST", path+"/b/restore-ai-note", fmt.Sprintf(`{"expectedUpdatedAt":%d}`, version)); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want("transaction.updated", data("b", "2026-02-03", "原本"))
+	e.Do("u", "POST", path+"/batch-delete", `{"ids":["a","none"]}`)
+	want("")
+	e.Do("u", "POST", path+"/batch-delete", `{"ids":["a"]}`)
+	want("transaction.deleted", data("a", "2026-02-03", "備註"))
+	if w := e.Do("u", "POST", path+"/b/restore-ai-created", ""); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	want("transaction.deleted", data("b", "2026-02-03", "原本"))
 }
 
 // 事件和交易在同一個資料庫交易裡，其中一個失敗就兩個都不留下。

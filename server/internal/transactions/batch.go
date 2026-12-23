@@ -15,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/tags"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 // RegisterBatch 登記批次刪除、批次修改、批次標籤，以及還原 AI 的新增與備註。
@@ -102,7 +103,7 @@ func (h handlers) inLock(ctx context.Context, ownerID string, work func(pgx.Tx) 
 	})
 }
 
-// batchDelete 連同手續費或另一筆轉帳一起刪除。和 Node 一樣不送出 Webhook，單筆刪除才會。
+// batchDelete 連同手續費或另一筆轉帳一起刪除。
 func (h handlers) batchDelete(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	chosen, err := readSelection(jsin.Read(r.Body, bodyLimit))
 	if err != nil {
@@ -114,7 +115,16 @@ func (h handlers) batchDelete(r *http.Request, id auth.Identity) (*httpapi.Respo
 		if err != nil {
 			return err
 		}
+		rows, err := eventRows(r.Context(), tx, id.OwnerID, chosen.ids)
+		if err != nil {
+			return err
+		}
 		deleted, err = DeleteCascade(r.Context(), tx, h.d, id.OwnerID, append(append([]string{}, chosen.ids...), linked...))
+		if err != nil {
+			return err
+		}
+		notify, err := emitAll(r.Context(), tx, h.d, id.OwnerID, webhooks.TransactionDeleted, rows)
+		deleted.after = append(deleted.after, notify)
 		return err
 	})
 	if err != nil {
@@ -157,6 +167,7 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 	date, setDate := column(fields, "date")
 	change.SetDate = setDate
 
+	var notify func()
 	err = h.inLock(ctx, id.OwnerID, func(tx pgx.Tx) error {
 		if err := checkOwned(ctx, tx, id.OwnerID, truthy(fields["categoryId"]), truthy(fields["accountId"])); err != nil {
 			return err
@@ -178,11 +189,20 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 			return httpapi.Reject(http.StatusBadRequest, "無有效更新欄位")
 		}
 		change.NowMs = httpapi.NextVersion(h.d.NowMS(), newest)
-		return dbq.New(tx).TransactionsBatchUpdate(ctx, change)
+		if err := dbq.New(tx).TransactionsBatchUpdate(ctx, change); err != nil {
+			return err
+		}
+		rows, err := eventRows(ctx, tx, id.OwnerID, chosen.ids)
+		if err != nil {
+			return err
+		}
+		notify, err = emitAll(ctx, tx, h.d, id.OwnerID, webhooks.TransactionUpdated, rows)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	notify()
 	return httpapi.JSON(http.StatusOK, struct {
 		AffectedIDs   []any `json:"affectedIds"`
 		AffectedCount int   `json:"affectedCount"`

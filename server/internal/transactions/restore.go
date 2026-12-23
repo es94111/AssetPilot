@@ -10,9 +10,10 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
-// restoreCreated 刪除 AI 建立的交易，效果和手動刪除相同，但不送出 Webhook。
+// restoreCreated 刪除 AI 建立的交易，效果和手動刪除相同。
 func (h handlers) restoreCreated(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	ctx, txID := r.Context(), r.PathValue("txId")
 	var (
@@ -30,7 +31,16 @@ func (h handlers) restoreCreated(r *http.Request, id auth.Identity) (*httpapi.Re
 			return reject(http.StatusConflict, "NotRestorable", "此交易並非 AI／MCP 建立，無法以此方式還原")
 		}
 		linked = deText(t.LinkedID)
+		rows, err := eventRows(ctx, tx, id.OwnerID, []string{txID})
+		if err != nil {
+			return err
+		}
 		deleted, err = DeleteCascade(ctx, tx, h.d, id.OwnerID, []string{txID, linked})
+		if err != nil {
+			return err
+		}
+		notify, err := emitAll(ctx, tx, h.d, id.OwnerID, webhooks.TransactionDeleted, rows)
+		deleted.after = append(deleted.after, notify)
 		return err
 	})
 	if err != nil {
@@ -78,8 +88,9 @@ func (h handlers) restoreNote(r *http.Request, id auth.Identity) (*httpapi.Respo
 	ctx, txID := r.Context(), r.PathValue("txId")
 	expected := jsin.Read(r.Body, bodyLimit)["expectedUpdatedAt"]
 	var (
-		note  string
-		nowMS int64
+		note   string
+		nowMS  int64
+		notify func()
 	)
 	err := h.inLock(ctx, id.OwnerID, func(tx pgx.Tx) error {
 		t, err := lockOne(ctx, tx, id.OwnerID, txID)
@@ -99,11 +110,21 @@ func (h handlers) restoreNote(r *http.Request, id auth.Identity) (*httpapi.Respo
 			return reject(http.StatusConflict, "NotRestorable", "此交易目前沒有可還原的備註修改紀錄")
 		}
 		note, nowMS = t.PreAiNote, httpapi.NextVersion(h.d.NowMS(), deInt(t.UpdatedAt))
-		return dbq.New(tx).TransactionsRestoreNote(ctx, dbq.TransactionsRestoreNoteParams{Note: note, NowMs: nowMS, ID: txID, UserID: id.OwnerID})
+		err = dbq.New(tx).TransactionsRestoreNote(ctx, dbq.TransactionsRestoreNoteParams{Note: note, NowMs: nowMS, ID: txID, UserID: id.OwnerID})
+		if err != nil {
+			return err
+		}
+		rows, err := eventRows(ctx, tx, id.OwnerID, []string{txID})
+		if err != nil {
+			return err
+		}
+		notify, err = emitAll(ctx, tx, h.d, id.OwnerID, webhooks.TransactionUpdated, rows)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	notify()
 	h.audit(r, id, "restore_ai_modified_note", struct {
 		ID string `json:"transaction_id"`
 	}{txID})

@@ -37,6 +37,9 @@ SELECT id, subscription_id, event_type, status, attempts, last_status_code, last
 -- 刪除訂閱會等這個交易結束，才不會留下沒有訂閱的待投遞紀錄。
 SELECT id, events FROM webhook_subscriptions WHERE user_id = @user_id AND active = 1 FOR KEY SHARE;
 
+-- name: WebhooksSubscribed :one
+SELECT EXISTS (SELECT 1 FROM webhook_subscriptions WHERE user_id = @user_id AND active = 1);
+
 -- name: WebhooksEnqueue :exec
 INSERT INTO webhook_deliveries
   (id, subscription_id, user_id, event_type, payload, status, attempts, last_status_code, last_error, response_body,

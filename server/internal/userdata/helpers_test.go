@@ -88,7 +88,7 @@ func query(t testing.TB, s *store.Store, sql string, args ...any) []string {
 
 func tableNames(t testing.TB, s *store.Store) []string {
 	t.Helper()
-	return query(t, s, "SELECT table_name::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1")
+	return query(t, s, "SELECT table_name::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name NOT LIKE 'assetpilot_migration_%' ORDER BY 1")
 }
 
 // dump 讀出所有資料表的內容，每列一行，前面加上表名。

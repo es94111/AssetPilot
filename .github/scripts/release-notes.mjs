@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 // 與 .claude/skills/update-docs 定義的 tag 集合一致；順序即 Release 內文的區塊順序。
 const TAG_LABELS = [
   ['warning', '升級需注意'],
+  ['security', '安全性'],
   ['new', '新增'],
   ['improved', '改進'],
   ['fixed', '修正'],

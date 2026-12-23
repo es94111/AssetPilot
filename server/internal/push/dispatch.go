@@ -93,12 +93,12 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 	if err != nil {
-		return out, joinFinish(err, q.PushFinish(ctx, dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Slice(err.Error(), 500)}))
+		return out, joinFinish(err, q.PushFinish(ctx, dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(err.Error(), 500)}))
 	}
 	if out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
 		return out, q.PushUnclaim(ctx, id)
 	}
-	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Slice(strings.Join(out.reasons, "；"), 500)}
+	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(strings.Join(out.reasons, "；"), 500)}
 	if out.delivered > 0 {
 		record.SendStatus, record.Delivered = "success", 1
 	}

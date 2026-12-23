@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -32,14 +31,14 @@ func (s *Service) drain(ctx context.Context) error {
 	var down []string
 	for {
 		n, failing, err := s.deliverDue(ctx, down)
-		if err != nil || n == 0 {
+		if err != nil || n+len(failing) == 0 {
 			return err
 		}
 		down = append(down, failing...)
 	}
 }
 
-// deliverDue 對應 runDueWebhookDeliveries，回傳這一輪處理的筆數，以及暫時連不上的訂閱。skip 裡的訂閱不送。
+// deliverDue 對應 runDueWebhookDeliveries，回傳這一輪處理的筆數，以及這次不要再試的訂閱。skip 裡的訂閱不送。
 //
 // Node、Go 和多個請求可能同時執行，誰能投遞由資料庫的租約決定。每一筆輪到時才領取，
 // 前面送得慢也不會用掉後面的租約。程式中途停止時，租約到期後會再送。
@@ -58,8 +57,13 @@ func (s *Service) deliverDue(ctx context.Context, skip []string) (processed int,
 			continue
 		}
 		claimed, retry, err := s.deliverOne(ctx, row, now)
-		if err != nil {
+		if ctx.Err() != nil || store.IsUnavailable(err) {
 			return processed, failing, err
+		}
+		if err != nil {
+			// 只有這個訂閱有問題就先跳過，不能讓後面的人每次都等在這裡。
+			s.d.Log.Error("無法投遞 Webhook", "delivery_id", row.ID, "err", err)
+			retry = true
 		}
 		if claimed {
 			processed++
@@ -109,7 +113,7 @@ func (s *Service) attempt(ctx, prepare context.Context, id string, now, until in
 			return false, err // 只是暫時讀不到金鑰，不能讓事件永久失敗
 		}
 		// 金鑰換過或資料損毀就不可能再簽章，重試也沒有用。
-		end.LastError = "無法解密簽章密鑰（請重新建立此 Webhook 訂閱）：" + textx.Slice(err.Error(), maxError)
+		end.LastError = "無法解密簽章密鑰（請重新建立此 Webhook 訂閱）：" + textx.Storable(err.Error(), maxError)
 		return false, s.finish(ctx, end, d.SubscriptionID)
 	}
 	if prepare.Err() != nil {
@@ -119,8 +123,9 @@ func (s *Service) attempt(ctx, prepare context.Context, id string, now, until in
 	if ctx.Err() != nil {
 		return false, ctx.Err() // 關機中斷的投遞不算失敗，租約到期後再送
 	}
-	status, reply := int64(r.status), strings.ReplaceAll(r.body, "\x00", "\ufffd") // PostgreSQL 的文字不能有 NUL
-	end.LastStatusCode, end.ResponseBody, end.LastError = &status, &reply, textx.Slice(r.err, maxError)
+	// 錯誤文字也來自對方，例如 TLS 的錯誤會帶出憑證上的名稱。
+	status, reply := int64(r.status), textx.Storable(r.body, maxResponse)
+	end.LastStatusCode, end.ResponseBody, end.LastError = &status, &reply, textx.Storable(r.err, maxError)
 	if r.ok {
 		end.Status = "success"
 	} else if retry = !r.blocked && retryable(r.status); retry {

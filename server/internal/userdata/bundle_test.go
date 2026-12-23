@@ -36,7 +36,20 @@ func source(t *testing.T) (s *store.Store, photos string) {
 		('`+photoTx+`', 'source', 'expense', 0.1, 'USD', 12345678901234.5678, '32.125', '2026-02-28', E'🌕 引號" 反斜線\\ 換行\n<b>&\u2028', 0.0000001, 0.000001, 1798000000123, NULL),
 		('big', 'source', 'income', 99999999999999999999.99, 'JPY', 0, '0.21', '2024-02-29', '', 1e21, NULL, NULL, 'categories-id-source'),
 		('paid', 'source', 'expense', 120, 'TWD', 120, '1', '2026-03-01', '', 0, 120, 1, NULL)`)
-	testdb.Exec(t, s, `UPDATE transactions SET date = '2026-01-09' WHERE id = 'transactions-id-source'`)
+	// 自動填入的識別碼有些指向不存在的資料，還原時會被清掉。改成真的有的，才能和 Node 逐列比對。
+	testdb.Exec(t, s, `UPDATE transactions SET date = '2026-01-09', linked_id = 'big', account_id = 'accounts-id-source', transfer_to_account_id = 'accounts-id-source', category_id = 'categories-id-source',
+		source_recurring_id = 'recurring-id-source', repayment_summary_id = 'credit_card_repayment_summaries-id-source' WHERE id = 'transactions-id-source'`)
+	testdb.Exec(t, s, `UPDATE transactions SET linked_id = 'transactions-id-source' WHERE id = 'big'`)
+	testdb.Exec(t, s, `UPDATE accounts SET linked_bank_id = 'accounts-id-source'`)
+	testdb.Exec(t, s, `UPDATE credit_card_repayment_summaries SET from_account_id = 'accounts-id-source'`)
+	testdb.Exec(t, s, `UPDATE recurring SET account_id = 'accounts-id-source', category_id = 'categories-id-source'`)
+	testdb.Exec(t, s, `UPDATE budgets SET category_id = 'categories-id-source'`)
+	testdb.Exec(t, s, `UPDATE stocks SET account_id = 'accounts-id-source'`)
+	testdb.Exec(t, s, `UPDATE stock_dividends SET account_id = 'accounts-id-source'`)
+	testdb.Exec(t, s, `UPDATE stock_recurring SET account_id = 'accounts-id-source'`)
+	testdb.Exec(t, s, `UPDATE stock_transactions SET account_id = 'accounts-id-source', linked_dividend_id = 'stock_dividends-id-source', recurring_plan_id = 'stock_recurring-id-source'`)
+	testdb.Exec(t, s, `UPDATE transaction_tag_links SET transaction_id = 'transactions-id-source', tag_id = 'transaction_tags-id-source'`)
+	testdb.Exec(t, s, `UPDATE transaction_attachments SET transaction_id = 'transactions-id-source'`)
 	testdb.Exec(t, s, `INSERT INTO expense_invoices (id, user_id, invoice_number, issue_date, issued_at, period, seller_name, seller_id, invoice_total, details_discount_total, transaction_id, bound_amount, allocation_method)
 		VALUES ('inv', 'source', 'AB00000042', '2026-03-01', '', '', '店', '1', 120, '0.5', 'paid', 120, 'proportional'), ('same', 'source', 'AB00000099', '2026-03-02', '', '', '店', '1', 5, '0', NULL, NULL, 'manual')`)
 	testdb.Exec(t, s, `INSERT INTO expense_invoice_items (id, user_id, invoice_id, position, name, subtotal, adjusted_subtotal, category_id) VALUES
@@ -214,7 +227,8 @@ func TestBundleHandler(t *testing.T) {
 	}
 }
 
-// 20 個請求同時還原同一份備份，全部成功，每一列只新增一次。
+// 20 個伺服器同時還原同一份備份，全部成功，每一列只新增一次。
+// 同一個伺服器會自己排隊，所以要用各自獨立的伺服器，才測得到資料庫的鎖。
 func TestRestoreTogether(t *testing.T) {
 	t.Parallel()
 	from, photos := source(t)
@@ -223,8 +237,14 @@ func TestRestoreTogether(t *testing.T) {
 	testapp.LockCases(t, "accounts", func(t *testing.T, s *store.Store, locked bool, send testapp.Send) {
 		testapp.User(t, s, "target", "")
 		folder := t.TempDir()
-		b := testapp.New(t, s, testapp.Options{Env: map[string]string{"TRANSACTION_PHOTO_LOCAL_DIR": folder}})
-		responses := send(b.Handler, func(int) *http.Request { return b.Request("target", "POST", bundlePath, body) })
+		var servers [testdb.Workers]*testapp.App
+		requests := map[*http.Request]*testapp.App{}
+		responses := send(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests[r].Handler.ServeHTTP(w, r) }), func(i int) *http.Request {
+			servers[i] = testapp.New(t, s, testapp.Options{Env: map[string]string{"TRANSACTION_PHOTO_LOCAL_DIR": folder}})
+			r := servers[i].Request("target", "POST", bundlePath, body)
+			requests[r] = servers[i]
+			return r
+		})
 		codes := testdb.Statuses(responses)
 		if !locked {
 			if codes[500] == 0 {
@@ -246,4 +266,25 @@ func TestRestoreTogether(t *testing.T) {
 			t.Errorf("照片檔 %v", files)
 		}
 	})
+}
+
+// 同一個伺服器收到 20 份還原時依序處理，等得到順位的都成功。
+func TestRestoreTakesTurns(t *testing.T) {
+	t.Parallel()
+	s := testdb.NewSize(t, testdb.Workers)
+	for i := range 4 {
+		testapp.User(t, s, fmt.Sprint("u", i), "")
+	}
+	a := testapp.New(t, s, testapp.Options{})
+	testdb.Warm(t, s, testdb.Workers)
+	body := makeZip(t, entry{"manifest.json", manifest}, entry{"data/exchange_rates.json", `[{"currency":"USD","rate_to_twd":"32"}]`})
+	responses := testdb.Contend(t, s, a.Handler, func(i int) *http.Request {
+		return a.Request(fmt.Sprint("u", i%4), "POST", bundlePath, body)
+	})
+	if codes := testdb.Statuses(responses); codes[200] != testdb.Workers {
+		t.Errorf("回應 %v", codes)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM exchange_rates"); n != 4 {
+		t.Errorf("新增了 %d 筆", n)
+	}
 }

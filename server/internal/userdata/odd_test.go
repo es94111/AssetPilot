@@ -43,9 +43,6 @@ func oddBundles(t *testing.T) (cases []oddCase) {
 	data("資料表壞掉", "accounts", `[{"id":`)
 	data("資料表不是陣列", "accounts", `{"id":"x"}`)
 	data("略過不是物件的內容", "accounts", `[null, 1, "x", [], true]`)
-	data("欄位名稱含有 SQL", "accounts", `[{"id":"evil","name":"x","note) VALUES ('1','2','3'); --":"x"}]`)
-	data("前面的列也要還原", "accounts", `[{"id":"half","name":"x"},{"id":"evil","name":"x","a b":"x"}]`)
-	data("沒有這個欄位", "accounts", `[{"id":"nocolumn","name":"x","missing":1}]`)
 	data("缺少識別碼", "accounts", `[{"name":"x"}]`)
 	data("只有舊欄位、擁有者一律改成自己", "accounts", `[{"id":"a1","name":"現金","user_id":"friend"},{"id":"a1","name":"重複"},{"id":"a2","name":"數字文字","initial_balance":"12.50","sort_order":3,"exclude_from_total":1}]`)
 	data("布林值寫進整數欄位", "accounts", `[{"id":"a3","name":"x","is_active":false}]`)
@@ -92,10 +89,9 @@ func oddBundles(t *testing.T) (cases []oddCase) {
 	upload := func(id, tx string) string {
 		return fmt.Sprintf(`{"id":%q,"transaction_id":%q,"filename":"../a b.PNG","mime_type":"text/html","created_at":"7"}`, id, tx)
 	}
-	add("照片", entry{"manifest.json", manifest},
-		entry{"data/transaction_attachments.json", "[" + upload(photoID, photoTx) + "," + upload("../../x", photoTx) + "," + upload("11111111111111111111111111111111", "../../../x") + "," +
-			upload("22222222222222222222222222222222", photoTx) + "," + upload("33333333333333333333333333333333", photoTx) + "," + upload(photoID, photoTx) + `,{"filename":"x"},null]`},
-		entry{"attachments/" + photoID, string(photo)}, entry{"attachments/../../x", string(photo)}, entry{"attachments/11111111111111111111111111111111", string(photo)},
+	add("照片", entry{"manifest.json", manifest}, entry{"data/transactions.json", `[{"id":"` + photoTx + `","type":"income","amount":1,"date":"2026-01-03"}]`},
+		entry{"data/transaction_attachments.json", "[" + upload(photoID, photoTx) + "," + upload("../../x", photoTx) + "," + upload("22222222222222222222222222222222", photoTx) + "," + upload("33333333333333333333333333333333", photoTx) + "," + upload(photoID, photoTx) + `,{"filename":"x"},null]`},
+		entry{"attachments/" + photoID, string(photo)}, entry{"attachments/../../x", string(photo)},
 		entry{"attachments/33333333333333333333333333333333", "<svg/>"})
 	shared := makeZip(t, entry{"manifest.json", manifest}, entry{"data/accounts.json", `[{"id":"s1","name":"共用"}]`}, entry{"data/expense_invoices.json", "[" + invoice("s2", "S1", "") + "]"},
 		entry{"data/expense_invoice_items.json", "[" + item("s3", "s2", "0", "") + "]"})
@@ -119,6 +115,7 @@ func oddTarget(t *testing.T) *store.Store {
 }
 
 // 每一份異常的備份都由 Node 和 Go 各還原一次，錯誤文字、各表筆數與最後的資料都要相同。
+// 指向別人的資料與不認得的欄位，Go 刻意和 Node 不同，見 references_test.go。
 func TestOddBundlesMatchNode(t *testing.T) {
 	t.Parallel()
 	byGo, byNode, folder := oddTarget(t), oddTarget(t), t.TempDir()
@@ -152,7 +149,7 @@ func TestOddBundlesMatchNode(t *testing.T) {
 			t.Errorf("%s\nGo   %d %+v\nNode 200 %+v", c.name, code, got, node)
 		}
 	}
-	if want := []string{"沒有這個欄位", "缺少識別碼", "布林值寫進整數欄位", "分類的類型不對", "發票的交易識別碼是空白", "發票品項的順序不是整數"}; !slices.Equal(broken, want) {
+	if want := []string{"缺少識別碼", "布林值寫進整數欄位", "分類的類型不對", "發票的交易識別碼是空白", "發票品項的順序不是整數"}; !slices.Equal(broken, want) {
 		t.Errorf("資料庫拒絕的案例是 %q，應為 %q", broken, want)
 	}
 	same(t, byGo, byNode)

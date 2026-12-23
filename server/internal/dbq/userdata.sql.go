@@ -35,6 +35,31 @@ func (q *Queries) UserDataAttachmentExists(ctx context.Context, id string) (bool
 	return exists, err
 }
 
+const userDataColumns = `-- name: UserDataColumns :many
+SELECT column_name::text FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1::text
+`
+
+// 還原時只接受資料表真正有的欄位。資料表不存在時沒有任何一列。
+func (q *Queries) UserDataColumns(ctx context.Context, name string) ([]string, error) {
+	rows, err := q.db.Query(ctx, userDataColumns, name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var column_name string
+		if err := rows.Scan(&column_name); err != nil {
+			return nil, err
+		}
+		items = append(items, column_name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const userDataDeleteAttempts = `-- name: UserDataDeleteAttempts :exec
 DELETE FROM login_attempt_logs WHERE user_id = $1::text
 `
@@ -214,17 +239,17 @@ func (q *Queries) UserDataTagByNameKey(ctx context.Context, arg UserDataTagByNam
 	return id, err
 }
 
-const userDataTagExists = `-- name: UserDataTagExists :one
-SELECT EXISTS (SELECT 1 FROM transaction_tags WHERE id = $1 AND user_id = $2)
+const userDataTransactionExists = `-- name: UserDataTransactionExists :one
+SELECT EXISTS (SELECT 1 FROM transactions WHERE id = $1 AND user_id = $2)
 `
 
-type UserDataTagExistsParams struct {
+type UserDataTransactionExistsParams struct {
 	ID     string
 	UserID string
 }
 
-func (q *Queries) UserDataTagExists(ctx context.Context, arg UserDataTagExistsParams) (bool, error) {
-	row := q.db.QueryRow(ctx, userDataTagExists, arg.ID, arg.UserID)
+func (q *Queries) UserDataTransactionExists(ctx context.Context, arg UserDataTransactionExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, userDataTransactionExists, arg.ID, arg.UserID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

@@ -48,8 +48,12 @@ SELECT EXISTS (SELECT 1 FROM categories WHERE user_id = $1 AND id = $2 AND type 
 -- name: UserDataTagByNameKey :one
 SELECT id FROM transaction_tags WHERE user_id = $1 AND name_key = $2;
 
--- name: UserDataTagExists :one
-SELECT EXISTS (SELECT 1 FROM transaction_tags WHERE id = $1 AND user_id = $2);
+-- name: UserDataTransactionExists :one
+SELECT EXISTS (SELECT 1 FROM transactions WHERE id = $1 AND user_id = $2);
+
+-- name: UserDataColumns :many
+-- 還原時只接受資料表真正有的欄位。資料表不存在時沒有任何一列。
+SELECT column_name::text FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = sqlc.arg(name)::text;
 
 -- name: UserDataAttachmentExists :one
 SELECT EXISTS (SELECT 1 FROM transaction_attachments WHERE id = $1);

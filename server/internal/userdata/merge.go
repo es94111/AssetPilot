@@ -3,12 +3,8 @@ package userdata
 import (
 	"context"
 	"errors"
-	"fmt"
-	"maps"
 	"math"
 	"regexp"
-	"slices"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -16,22 +12,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/tags"
 )
-
-// column 限制欄位名稱。欄位名稱來自上傳的檔案，會直接放進 SQL，只能是一般的識別字。
-var column = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-
-// insertSQL 只寫入備份裡有的欄位，其餘用資料表的預設值。較舊的備份會缺少後來新增的欄位。
-func insertSQL(table string, v row) (string, []any, error) {
-	names := slices.Sorted(maps.Keys(v))
-	marks, args := make([]string, len(names)), make([]any, len(names))
-	for i, name := range names {
-		if !column.MatchString(name) {
-			return "", nil, bundleError("備份檔含無效的欄位名稱，可能已損毀或被竄改")
-		}
-		marks[i], args[i] = fmt.Sprintf("$%d", i+1), param(v[name])
-	}
-	return "INSERT INTO " + table + " (" + strings.Join(names, ", ") + ") VALUES (" + strings.Join(marks, ", ") + ")", args, nil
-}
 
 // 發票的小計與折扣是字串，格式不對時改成預設值。
 var decimalText = regexp.MustCompile(`^\d{1,24}(\.\d{1,16})?$`)
@@ -116,9 +96,10 @@ func (m *merger) tag(ctx context.Context, v row) (bool, error) {
 	return true, err
 }
 
-func (m *merger) tagLink(ctx context.Context, v row) (bool, error) {
+// tagLink 把被取代的標籤換成目前同名的那一個。標籤與交易是不是自己的，由 references 核對。
+func (m *merger) tagLink(_ context.Context, v row) (bool, error) {
 	if same := m.tags[jsText(v["tag_id"])]; same != "" {
 		v["tag_id"] = same
 	}
-	return m.q.UserDataTagExists(ctx, dbq.UserDataTagExistsParams{ID: jsText(v["tag_id"]), UserID: m.scope.OwnerID})
+	return true, nil
 }

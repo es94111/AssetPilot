@@ -13,7 +13,7 @@ import { publicApi } from './public-api.mjs';
 import { withTransactionImports } from './transaction-imports.mjs';
 import { withCSVImports } from './csv-imports.mjs';
 import { ofxRequests } from './ofx-imports.mjs';
-import { investments, withStockDeletionChecks } from './investments.mjs';
+import { investments, withPerformanceExports, withStockDeletionChecks } from './investments.mjs';
 import { profile } from './profile.mjs';
 import { transactions, transactionBoundaries, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
@@ -246,6 +246,7 @@ export function requestsFor(cases) {
     if (operation === 'createReconciliationImport' && kind === 'success') {
       return [...withCSVImports(request), ...ofxRequests(request)];
     }
+    if (operation === 'getStockPerformance' && kind === 'success') return withPerformanceExports(request);
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
     if (operation === 'getTwseStock' && kind === 'success') {

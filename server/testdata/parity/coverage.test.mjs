@@ -174,11 +174,41 @@ test('each Passkey ceremony uses a fresh challenge and its own member', () => {
   assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, passkey: 'owner' } : c)), /passkey member/);
 });
 
-test('extra requests are unique and do not double count coverage, including dual-format exports', () => {
+test('stock performance exports use the same portfolio and dates as the JSON report', () => {
+  const cases = suites.get('investments').filter((c) => c.operation === 'getStockPerformance');
+  const requests = requestsFor(cases);
+  assert.deepEqual(requests.map((c) => c.name), [
+    'getStockPerformance/anonymous', 'getStockPerformance/invalid', 'getStockPerformance/success',
+    'getStockPerformance/csv', 'getStockPerformance/xlsx',
+  ]);
+  const [, , report, csv, xlsx] = requests;
+  assert.equal(report.sheet, undefined);
+  assert.equal(report.expect['/summary/totalGain'], '40.00');
+  for (const [c, format] of [[csv, 'csv'], [xlsx, 'xlsx']]) {
+    assert.equal(c.method, 'GET');
+    assert.equal(c.expectStatus, 200);
+    assert.equal(c.sheet, format);
+    assert.equal(c.path, report.path + '&format=' + format);
+    assert.deepEqual(c.headers, report.headers);
+    assert.equal(c.expect['/rows/1/2'], '2026-01-12');
+    assert.equal(c.expect['/rows/2/2'], '2026-01-15');
+    assert.equal(c.expect['/rows/7/5'], '400');
+    assert.equal(c.expect['/rows/8/5'], '440');
+    assert.equal(c.expect['/rows/12/5'], '40');
+    assert.equal(c.expect['/rows/19/5'], '0.03333333');
+  }
+  assert.equal(xlsx.expect['/types/7/5'], 'number');
+  assert.equal(xlsx.expect['/display/12/5'], '40.00');
+  assert.equal(xlsx.expect['/display/19/5'], '0.03333333');
+});
+
+test('extra requests are unique and do not double count coverage, including multi-format exports', () => {
   const expanded = requestsFor(scenarios);
   assert.equal(new Set(expanded.map((c) => c.name)).size, expanded.length);
   const books = expanded.filter((c) => c.sheet === 'xlsx');
-  assert.equal(books.length, 5);
+  assert.equal(books.length, 6);
+  const performanceCSV = expanded.filter((c) => c.name === 'getStockPerformance/csv');
+  assert.equal(performanceCSV.length, 1);
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
   assert.equal(challenges.length, 6);
   const states = expanded.filter((c) => c.name.endsWith('/state'));
@@ -201,10 +231,10 @@ test('extra requests are unique and do not double count coverage, including dual
   assert.equal(transfers.length, 16);
   const boundaries = expanded.filter((c) => /\/txn0[34]-/.test(c.name));
   assert.equal(boundaries.length, 17);
-  const extras = [books, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries];
+  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
-    assert.match(c.path, /\/export\?format=xlsx$/);
+    if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
   }
 });

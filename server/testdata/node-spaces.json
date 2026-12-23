@@ -1,0 +1,535 @@
+{
+  "revision": "d60ad41d38c07833a2f9cff0d36dd06ab9240347",
+  "database": "PostgreSQL 17",
+  "runs": [
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--spaces","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":2678.1023750000004,"idleRssKiB":276928},
+      {"event":"warmup","name":"dashboard","ms":171.27320899999904},
+      {"event":"warmup","name":"transactions","ms":20.695208000001003},
+      {"event":"warmup","name":"reports","ms":40.27716700000019},
+      {"event":"spaces","step":0,"main":{"heapUsed":90887192,"heapPhysical":208928768,"newUsed":11056,"newPhysical":111050752,"oldUsed":55392520,"oldPhysical":61079552,"largeUsed":24413168,"largePhysical":24739840,"codePhysical":3145728},"worker":{"heapUsed":10288424,"heapPhysical":47988736,"newUsed":11056,"newPhysical":35651584,"oldUsed":6891368,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1310720},"rssAfter":429834240},
+      {"event":"spaces","step":20,"main":{"heapUsed":78184944,"heapPhysical":210812928,"newUsed":11136,"newPhysical":118702080,"oldUsed":47527944,"oldPhysical":58720256,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4456448},"worker":{"heapUsed":8599592,"heapPhysical":98631680,"newUsed":10144,"newPhysical":86294528,"oldUsed":6218664,"oldPhysical":8388608,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":505495552},
+      {"event":"spaces","step":40,"main":{"heapUsed":78273752,"heapPhysical":211075072,"newUsed":9792,"newPhysical":118702080,"oldUsed":47562024,"oldPhysical":58982400,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4456448},"worker":{"heapUsed":8584856,"heapPhysical":127860736,"newUsed":9792,"newPhysical":115785728,"oldUsed":6219896,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":529874944},
+      {"event":"spaces","step":60,"main":{"heapUsed":78510584,"heapPhysical":211075072,"newUsed":9792,"newPhysical":118702080,"oldUsed":47562128,"oldPhysical":58720256,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4718592},"worker":{"heapUsed":8602688,"heapPhysical":127860736,"newUsed":9792,"newPhysical":115785728,"oldUsed":6221952,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":534593536},
+      {"event":"spaces","step":80,"main":{"heapUsed":78678384,"heapPhysical":211599360,"newUsed":9792,"newPhysical":118702080,"oldUsed":47575400,"oldPhysical":58982400,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4980736},"worker":{"heapUsed":8616272,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6223776,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":526319616},
+      {"event":"spaces","step":100,"main":{"heapUsed":78985416,"heapPhysical":211861504,"newUsed":9792,"newPhysical":118702080,"oldUsed":47595128,"oldPhysical":58982400,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4980736},"worker":{"heapUsed":8634944,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6226408,"oldPhysical":8388608,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":519946240},
+      {"event":"spaces","step":120,"main":{"heapUsed":79084232,"heapPhysical":212647936,"newUsed":9792,"newPhysical":118702080,"oldUsed":47603720,"oldPhysical":59244544,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8622328,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6226432,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":510984192},
+      {"event":"spaces","step":140,"main":{"heapUsed":79231576,"heapPhysical":212123648,"newUsed":9792,"newPhysical":118702080,"oldUsed":47603440,"oldPhysical":58458112,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5505024},"worker":{"heapUsed":8659192,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6227272,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":507756544},
+      {"event":"spaces","step":160,"main":{"heapUsed":79314000,"heapPhysical":212385792,"newUsed":9792,"newPhysical":118702080,"oldUsed":47632048,"oldPhysical":58982400,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8658872,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6230672,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":507723776},
+      {"event":"spaces","step":180,"main":{"heapUsed":79792632,"heapPhysical":213172224,"newUsed":9792,"newPhysical":118702080,"oldUsed":47684640,"oldPhysical":58982400,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5767168},"worker":{"heapUsed":8664328,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6233232,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":508821504},
+      {"event":"complete","mode":"--spaces"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--spaces","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":2507.066208,"idleRssKiB":283632},
+      {"event":"warmup","name":"dashboard","ms":216.72754200000054},
+      {"event":"warmup","name":"transactions","ms":19.888082999998005},
+      {"event":"warmup","name":"reports","ms":46.818749999998545},
+      {"event":"spaces","step":0,"main":{"heapUsed":90836520,"heapPhysical":208699392,"newUsed":11056,"newPhysical":111607808,"oldUsed":55371600,"oldPhysical":60030976,"largeUsed":24413168,"largePhysical":24739840,"codePhysical":3145728},"worker":{"heapUsed":10309704,"heapPhysical":47726592,"newUsed":11056,"newPhysical":35651584,"oldUsed":6892712,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1310720},"rssAfter":436912128},
+      {"event":"spaces","step":20,"main":{"heapUsed":78178928,"heapPhysical":224231424,"newUsed":11136,"newPhysical":134217728,"oldUsed":47527128,"oldPhysical":57147392,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4194304},"worker":{"heapUsed":8641704,"heapPhysical":98123776,"newUsed":10144,"newPhysical":86048768,"oldUsed":6218224,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":482394112},
+      {"event":"spaces","step":40,"main":{"heapUsed":78258008,"heapPhysical":224755712,"newUsed":9792,"newPhysical":134217728,"oldUsed":47546624,"oldPhysical":57147392,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4718592},"worker":{"heapUsed":8611144,"heapPhysical":122470400,"newUsed":9792,"newPhysical":110133248,"oldUsed":6218408,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":501170176},
+      {"event":"spaces","step":60,"main":{"heapUsed":78514064,"heapPhysical":225017856,"newUsed":9792,"newPhysical":134217728,"oldUsed":47564536,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4718592},"worker":{"heapUsed":8604544,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6222016,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":502874112},
+      {"event":"spaces","step":80,"main":{"heapUsed":78678688,"heapPhysical":225017856,"newUsed":9792,"newPhysical":134217728,"oldUsed":47583736,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4718592},"worker":{"heapUsed":8612376,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6224120,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":493551616},
+      {"event":"spaces","step":100,"main":{"heapUsed":78985848,"heapPhysical":225280000,"newUsed":9792,"newPhysical":134217728,"oldUsed":47589600,"oldPhysical":57147392,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4980736},"worker":{"heapUsed":8632920,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6225800,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":495091712},
+      {"event":"spaces","step":120,"main":{"heapUsed":79087432,"heapPhysical":225804288,"newUsed":9792,"newPhysical":134217728,"oldUsed":47600280,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8641112,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6225976,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":500088832},
+      {"event":"spaces","step":140,"main":{"heapUsed":79254696,"heapPhysical":226590720,"newUsed":9792,"newPhysical":134217728,"oldUsed":47610424,"oldPhysical":57933824,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8640112,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6228032,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":500596736},
+      {"event":"spaces","step":160,"main":{"heapUsed":79266568,"heapPhysical":226328576,"newUsed":9792,"newPhysical":134217728,"oldUsed":47606904,"oldPhysical":57671680,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8659784,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6230032,"oldPhysical":7864320,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":500776960},
+      {"event":"spaces","step":180,"main":{"heapUsed":79786504,"heapPhysical":226852864,"newUsed":9792,"newPhysical":134217728,"oldUsed":47669032,"oldPhysical":57671680,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5505024},"worker":{"heapUsed":8643088,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6230008,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1310720},"rssAfter":506068992},
+      {"event":"complete","mode":"--spaces"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--spaces","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":2674.8797909999994,"idleRssKiB":284416},
+      {"event":"warmup","name":"dashboard","ms":167.17870799999946},
+      {"event":"warmup","name":"transactions","ms":25.24641700000211},
+      {"event":"warmup","name":"reports","ms":36.966874999998254},
+      {"event":"spaces","step":0,"main":{"heapUsed":90870568,"heapPhysical":211468288,"newUsed":11056,"newPhysical":113328128,"oldUsed":55383728,"oldPhysical":61079552,"largeUsed":24413168,"largePhysical":24739840,"codePhysical":3145728},"worker":{"heapUsed":10353120,"heapPhysical":46268416,"newUsed":11056,"newPhysical":33931264,"oldUsed":6896464,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1310720},"rssAfter":438878208},
+      {"event":"spaces","step":20,"main":{"heapUsed":78205680,"heapPhysical":224755712,"newUsed":11136,"newPhysical":134217728,"oldUsed":47557144,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4456448},"worker":{"heapUsed":8629592,"heapPhysical":74530816,"newUsed":10144,"newPhysical":62455808,"oldUsed":6222176,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":495124480},
+      {"event":"spaces","step":40,"main":{"heapUsed":78297776,"heapPhysical":225542144,"newUsed":9792,"newPhysical":134217728,"oldUsed":47560312,"oldPhysical":58195968,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4456448},"worker":{"heapUsed":8621032,"heapPhysical":127860736,"newUsed":9792,"newPhysical":115785728,"oldUsed":6223968,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":550764544},
+      {"event":"spaces","step":60,"main":{"heapUsed":78539432,"heapPhysical":225542144,"newUsed":9792,"newPhysical":134217728,"oldUsed":47577840,"oldPhysical":57671680,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4718592},"worker":{"heapUsed":8633152,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6226472,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":551583744},
+      {"event":"spaces","step":80,"main":{"heapUsed":78684832,"heapPhysical":225280000,"newUsed":9792,"newPhysical":134217728,"oldUsed":47582360,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":4718592},"worker":{"heapUsed":8627568,"heapPhysical":127598592,"newUsed":9792,"newPhysical":115785728,"oldUsed":6230024,"oldPhysical":7864320,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":556662784},
+      {"event":"spaces","step":100,"main":{"heapUsed":79020776,"heapPhysical":226328576,"newUsed":9792,"newPhysical":134217728,"oldUsed":47606904,"oldPhysical":57933824,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8640392,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6230448,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":539426816},
+      {"event":"spaces","step":120,"main":{"heapUsed":79109168,"heapPhysical":226066432,"newUsed":9792,"newPhysical":134217728,"oldUsed":47606520,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8650944,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6231488,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":532119552},
+      {"event":"spaces","step":140,"main":{"heapUsed":79317768,"heapPhysical":226590720,"newUsed":9792,"newPhysical":134217728,"oldUsed":47645032,"oldPhysical":57933824,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8657520,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6234328,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":531906560},
+      {"event":"spaces","step":160,"main":{"heapUsed":79321408,"heapPhysical":226066432,"newUsed":9792,"newPhysical":134217728,"oldUsed":47625280,"oldPhysical":57409536,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5242880},"worker":{"heapUsed":8653480,"heapPhysical":128368640,"newUsed":9792,"newPhysical":116031488,"oldUsed":6235632,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":499466240},
+      {"event":"spaces","step":180,"main":{"heapUsed":79811848,"heapPhysical":226852864,"newUsed":9792,"newPhysical":134217728,"oldUsed":47679056,"oldPhysical":57671680,"largeUsed":23120600,"largePhysical":23429120,"codePhysical":5505024},"worker":{"heapUsed":8693376,"heapPhysical":128106496,"newUsed":9792,"newPhysical":116031488,"oldUsed":6236808,"oldPhysical":8126464,"largeUsed":262160,"largePhysical":278528,"codePhysical":1572864},"rssAfter":529367040},
+      {"event":"complete","mode":"--spaces"}
+    ]
+  ],
+  "summary": {
+    "steps": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100,
+      120,
+      140,
+      160,
+      180
+    ],
+    "main": {
+      "heapUsed": {
+        "medianKiB": [
+          88741,
+          76352,
+          76439,
+          76674,
+          76835,
+          77135,
+          77234,
+          77397,
+          77455,
+          77922
+        ],
+        "change20To120Bytes": [
+          899288,
+          908504,
+          903488
+        ],
+        "change120To180Bytes": [
+          708400,
+          699072,
+          702680
+        ]
+      },
+      "heapPhysical": {
+        "medianKiB": [
+          204032,
+          218976,
+          219488,
+          219744,
+          219744,
+          220000,
+          220512,
+          221280,
+          220768,
+          221536
+        ],
+        "change20To120Bytes": [
+          1835008,
+          1572864,
+          1310720
+        ],
+        "change120To180Bytes": [
+          524288,
+          1048576,
+          786432
+        ]
+      },
+      "newUsed": {
+        "medianKiB": [
+          11,
+          11,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "change20To120Bytes": [
+          -1344,
+          -1344,
+          -1344
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "newPhysical": {
+        "medianKiB": [
+          108992,
+          131072,
+          131072,
+          131072,
+          131072,
+          131072,
+          131072,
+          131072,
+          131072,
+          131072
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "oldUsed": {
+        "medianKiB": [
+          54086,
+          46414,
+          46446,
+          46450,
+          46467,
+          46480,
+          46488,
+          46495,
+          46509,
+          46562
+        ],
+        "change20To120Bytes": [
+          75776,
+          73152,
+          49376
+        ],
+        "change120To180Bytes": [
+          80920,
+          68752,
+          72536
+        ]
+      },
+      "oldPhysical": {
+        "medianKiB": [
+          59648,
+          56064,
+          56832,
+          56320,
+          56064,
+          56576,
+          56064,
+          56576,
+          56320,
+          56320
+        ],
+        "change20To120Bytes": [
+          524288,
+          262144,
+          0
+        ],
+        "change120To180Bytes": [
+          -262144,
+          262144,
+          262144
+        ]
+      },
+      "largeUsed": {
+        "medianKiB": [
+          23841,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579,
+          22579
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "largePhysical": {
+        "medianKiB": [
+          24160,
+          22880,
+          22880,
+          22880,
+          22880,
+          22880,
+          22880,
+          22880,
+          22880,
+          22880
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "codePhysical": {
+        "medianKiB": [
+          3072,
+          4352,
+          4352,
+          4608,
+          4608,
+          4864,
+          5120,
+          5120,
+          5120,
+          5376
+        ],
+        "change20To120Bytes": [
+          786432,
+          1048576,
+          786432
+        ],
+        "change120To180Bytes": [
+          524288,
+          262144,
+          262144
+        ]
+      }
+    },
+    "worker": {
+      "heapUsed": {
+        "medianKiB": [
+          10068,
+          8427,
+          8409,
+          8403,
+          8414,
+          8433,
+          8439,
+          8455,
+          8456,
+          8461
+        ],
+        "change20To120Bytes": [
+          22736,
+          -592,
+          21352
+        ],
+        "change120To180Bytes": [
+          42000,
+          1976,
+          42432
+        ]
+      },
+      "heapPhysical": {
+        "medianKiB": [
+          46608,
+          95824,
+          124864,
+          125104,
+          125104,
+          125360,
+          125104,
+          125360,
+          125104,
+          125104
+        ],
+        "change20To120Bytes": [
+          29474816,
+          30244864,
+          53575680
+        ],
+        "change120To180Bytes": [
+          262144,
+          -262144,
+          0
+        ]
+      },
+      "newUsed": {
+        "medianKiB": [
+          11,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "change20To120Bytes": [
+          -352,
+          -352,
+          -352
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "newPhysical": {
+        "medianKiB": [
+          34816,
+          84032,
+          113072,
+          113312,
+          113312,
+          113312,
+          113312,
+          113312,
+          113312,
+          113312
+        ],
+        "change20To120Bytes": [
+          29736960,
+          29982720,
+          53575680
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "oldUsed": {
+        "medianKiB": [
+          6731,
+          6073,
+          6074,
+          6076,
+          6078,
+          6080,
+          6081,
+          6082,
+          6085,
+          6087
+        ],
+        "change20To120Bytes": [
+          7768,
+          7752,
+          9312
+        ],
+        "change120To180Bytes": [
+          6800,
+          4032,
+          5320
+        ]
+      },
+      "oldPhysical": {
+        "medianKiB": [
+          7936,
+          7936,
+          7936,
+          7936,
+          7936,
+          7936,
+          7936,
+          7936,
+          7936,
+          7936
+        ],
+        "change20To120Bytes": [
+          -262144,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "largeUsed": {
+        "medianKiB": [
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "largePhysical": {
+        "medianKiB": [
+          272,
+          272,
+          272,
+          272,
+          272,
+          272,
+          272,
+          272,
+          272,
+          272
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "codePhysical": {
+        "medianKiB": [
+          1280,
+          1536,
+          1536,
+          1536,
+          1536,
+          1536,
+          1536,
+          1536,
+          1536,
+          1536
+        ],
+        "change20To120Bytes": [
+          0,
+          0,
+          0
+        ],
+        "change120To180Bytes": [
+          0,
+          -262144,
+          0
+        ]
+      }
+    },
+    "rssAfter": {
+      "medianKiB": [
+        426672,
+        483520,
+        517456,
+        522064,
+        513984,
+        507760,
+        499008,
+        495856,
+        489040,
+        496896
+      ],
+      "change20To120Bytes": [
+        5488640,
+        17694720,
+        36995072
+      ],
+      "change120To180Bytes": [
+        -2162688,
+        5980160,
+        -2752512
+      ]
+    },
+    "sha256": "1f2d3c37be9433b9e2f4d39c3b0dffbeaaf8fe93f8afed0fc24075636750d23c"
+  }
+}

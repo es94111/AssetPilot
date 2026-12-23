@@ -13,9 +13,10 @@ import (
 const xlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 type table struct {
-	Name  string     `json:"name"`
-	Rows  [][]string `json:"rows"`
-	Types [][]string `json:"types,omitempty"`
+	Name    string     `json:"name"`
+	Rows    [][]string `json:"rows"`
+	Types   [][]string `json:"types,omitempty"`
+	Display [][]string `json:"display,omitempty"`
 }
 
 // Compare the contents of the one-sheet exports, independent of ZIP metadata,
@@ -55,8 +56,10 @@ func workbookCells(book *excelize.File) (table, error) {
 		return table{}, errors.New("missing worksheet data")
 	}
 	types := make([][]string, len(rows))
+	display := make([][]string, len(rows))
 	for r, row := range rows {
 		types[r] = make([]string, len(row))
+		display[r] = make([]string, len(row))
 		for col, value := range row {
 			cell, err := excelize.CoordinatesToCellName(col+1, r+1)
 			if err != nil {
@@ -84,7 +87,13 @@ func workbookCells(book *excelize.File) (table, error) {
 			default:
 				return table{}, errors.New("unexpected export cell type")
 			}
+			// A date and its serial number can share the same raw value and type.
+			// Keep both representations so rounding cannot hide a value change.
+			display[r][col], err = book.GetCellValue(name, cell)
+			if err != nil {
+				return table{}, err
+			}
 		}
 	}
-	return table{Name: name, Rows: rows, Types: types}, nil
+	return table{Name: name, Rows: rows, Types: types, Display: display}, nil
 }

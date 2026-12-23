@@ -112,7 +112,13 @@ go test -race -count=1 -v -run '^TestFIFO(SaleDetails)?$' ./internal/golden ./in
 - 股數及單價保留原始字串。999 股和 1,000 股各用相同單價測最低手續費。零以下和空單價不套用最低金額，極小正數仍須套用。
 - 將最低稅額設為零時，單股價格 `666.6666666666666` 與 `666.6666666666667` 的模擬稅額分別為 0 和 1。手續費則用 `2999.9999999999999` 和 `3000` 驗證無條件捨去後的 2 和 3。
 
-`testdata/check-fees-tax.mjs` 在比對及更新摘要前逐筆檢查案例是否唯一、輸入與原始小數字串是否保留，以及兩種金額是否都符合手算值。Go 移植時應先把單價和股數讀成十進位數，避免在取整前失去精度。
+`testdata/check-fees-tax.mjs` 在比對及更新摘要前檢查 20 筆具名案例是否唯一、輸入和小數字串是否完整，以及兩種金額是否符合手算值。Go 的 `TestStockTradeCosts` 再將全部 2,020 筆的股數、單價、費率及折扣直接讀成十進位數，逐筆核對手續費與賣出稅額。即使答案為 0，缺少任一欄也會失敗。
+
+`stocks.CalcTradeCosts` 只計算金額。買進只採用手續費，交易流程仍須另外檢查庫存與當沖資格。產生標準答案後，在 `server` 目錄執行以下測試。
+
+```sh
+go test -race -count=1 -v -run '^Test(StockTradeCosts|TradeCosts(Errors)?|Coerce)$' ./internal/golden ./internal/stocks
+```
 
 ### 發票分攤與信用卡還款
 
@@ -126,6 +132,12 @@ go test -race -count=1 -v -run '^TestFIFO(SaleDetails)?$' ./internal/golden ./in
 ### 美西時區和固定收支
 
 `user-time.json` 原有 2,000 筆、七個時區。另以 Node 的 `__setNowMs` 固定洛杉磯時間，為閏日結束、五月一日、元旦和兩次夏令時間切換各增加兩筆。每次比較切換前 1 毫秒與當下的日期、月份、星期及時分。重建摘要和一般比對都會先執行 `testdata/check-user-time.mjs`。
+
+Go 測試將每筆 UTC 毫秒轉到指定的 IANA 時區，核對 `todayInUserTz`、`monthInUserTz` 和 `partsInTz` 的結果。以時區和 UTC 毫秒檢查重複，保留夏令時間結束時兩個時刻顯示相同鐘點的情況。測試內含備用時區資料。產生標準答案後，可在 `server` 目錄指定另一個主機時區重跑。
+
+```sh
+TZ=Pacific/Honolulu go test -race -count=1 -v -run '^TestUserTime$' ./internal/golden
+```
 
 建置後執行 `node server/testdata/parity/local.mjs --partial --only=core`。這組測試會在同一個臨時 PostgreSQL 17 容器另建 `parity_recurring_test`。它有自己的程式、測試帳號、時鐘與資料。啟動器只把本機測試庫傳給子程序，自動排程暫停，主動呼叫 Node 路由函式並查驗資料表。測試失敗會中止整組驗收。
 
@@ -227,7 +239,9 @@ node server/testdata/parity/local.mjs --partial
 
 七種一般標頭會按順序比對同名標頭的全部值。`Set-Cookie` 另比對名稱、是否有值及屬性，保留路徑大小寫與到期時間，允許屬性及 Cookie 排列順序不同。錯誤訊息只列標頭名稱。JSON 數字在比對、檢查預期值與遮蔽憑證時保留原始精度。數字寫法不同時，以十進位比較數值，例如 `1.00` 與 `1e0` 相等，字串 `"1"` 與數字 `1` 不同。
 
-匯出案例會解析 CSV 的 UTF-8、引號與欄位。帳戶、分類、交易、股票交易和股利另發一次 Excel 請求，解析工作表名稱、儲存格原始值與型別。報表只提供 CSV。兩站的同格式檔逐格核對，額外的 Excel 請求不重複計入操作覆蓋率。
+匯出案例會解析 CSV 的 UTF-8、引號與欄位。帳戶、分類、交易、股票交易和股利各測 CSV 與 Excel。收支報表只提供 CSV。兩站的同格式檔逐格核對，Excel 另比工作表名稱、儲存格型別、原始值與 Excelize 依格式算出的顯示值。日期退回序號、金額少顯示一位或不同數值捨入後相同，都能被發現。字型和 ZIP 封裝差異不影響比對。
+
+股票績效用同一個共用帳本查詢 2026-01-12 至 2026-01-15 的台股。JSON、CSV、Excel 都要符合 10 股的期初市值 400 元、期末市值 440 元和總損益 40 元。匯出檔另核對日期、幣別與 0050 報酬率。每個測試庫須各有一筆 CSV 和一筆 Excel 成功稽核，各記錄 22 筆資料，不含標題列。額外請求不重複計入操作覆蓋率。
 
 公開 API 組使用由測試資料庫核發、權限範圍一致的兩組測試權杖。發票連線預載本機模擬的 MCP 回應，額外核對呼叫次數與順序。測試站的外部 fetch 若不符合模擬規則會被拒絕。邀請信由本機 SMTP 接收，不做轉寄。
 
@@ -261,7 +275,7 @@ Go CI 在兩個 Linux 架構上執行下方完整測試。比對器從專案根�
 
 在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。`TestResponseVariants` 涵蓋合法分支、遺漏欄位、型別錯誤和多餘憑證等反例。結構檢查只涵蓋規格列出的狀態和欄位，實際請求另由雙站比對及劇本的 `expect` 檢查。目前兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
 
-兩站各有 1,278 個基本情境。另送 5 次 Excel 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求、5 次 STK-04 請求、15 次 TXN-01 外幣支出、16 次 TXN-02 轉帳、9 次 TXN-03 金額驗證、8 次 TXN-04 備註驗證、4 次 IMP-01 CSV 對帳匯入、6 次 OFX 對帳匯入、4 次 IMP-02／03 交易匯入和 13 次 INV-01／02 發票驗證，共 1,380 次。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
+兩站各有 1,278 個基本情境。另送 6 次 Excel 匯出、1 次股票績效 CSV 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求、5 次 STK-04 請求、15 次 TXN-01 外幣支出、16 次 TXN-02 轉帳、9 次 TXN-03 金額驗證、8 次 TXN-04 備註驗證、4 次 IMP-01 CSV 對帳匯入、6 次 OFX 對帳匯入、4 次 IMP-02／03 交易匯入和 13 次 INV-01／02 發票驗證，每站共 1,382 次。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
 
 TXN-01 使用費率 1.5% 的測試信用卡。先刷 12.34 美元，匯率 32.125，分別讀回台幣 396 元的主交易和 6 元手續費，核對雙向連結。改成 0.29 美元、匯率 50、手續費 3 元後，原兩筆交易的金額應為 15 元與 3 元，日期同步變更。回到第一筆金額並指定零手續費時，必須解除連結且查不到舊手續費。同一筆交易改回自動計費，以 1.67 美元乘以 20，先按 33.40 元計費得到 1 元，若先把本金捨入成 33 元會誤算成零。最後刪除主交易，兩筆查詢均須回 404，並在兩個測試庫各自確認沒有殘留交易。
 
@@ -288,3 +302,360 @@ node server/testdata/parity/local.mjs
 測試站共用固定時間，各自產生真實的 UUID，由測試程式在記憶體中建立對照。一次性資料必須能對回該站的登入 Cookie、HTTP 回應、測試驗證器或本機邀請信。對照方式見 [PARITY.md](PARITY.md)。
 
 每對測試庫都應有一行 `DB-OK`。任一組出現 `DB-DIFF` 時仍會收集後續各組差異，最後以非零狀態結束。診斷只列出表名、欄位及筆數，不列資料內容。HTTP 或環境失敗會立即中止。局部測試只用於定位問題。
+
+## Node 效能基準（步驟 0.8）
+
+使用與雙站驗證相同的乾淨工作樹、Next.js 建置與本機 Docker。從儲存庫根目錄執行，每次都會開一個全新的 PostgreSQL 17 測試容器。需啟動 Next.js 的測試會建立 10 萬筆合成交易與 20 個獨立登入的帳本成員。測試站僅監聽本機，停用遙測與十項排程工作。不要提供任何真實環境設定。
+
+```sh
+node server/testdata/benchmark/local.mjs --smoke
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --latency > "$out/run-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs "$out/run-1.log" "$out/run-2.log" "$out/run-3.log"
+```
+
+每輪從啟動 Next.js 到健康檢查成功計時，三秒後讀取伺服器程序常駐記憶體（RSS）。三條路由各暖機一次，再分別以一人和二十人同時使用，每種情形各取 40 筆。計時至完整收到回應，檢查當月支出總額、交易總數與每頁筆數。另在匯出 CSV 開始約 25 毫秒後，讓另一位成員開啟儀表板，驗證匯出尚未完成且 CSV 有 10 萬筆。每輪各自計算中位數及第 95 百分位（依小至大取第 38 筆），最後對三輪的統計量分別取中位數。
+
+統計工具會檢查三輪的資料與執行環境是否一致，依序驗證啟動、暖身、六組各 40 筆的請求、匯出期間的儀表板查詢和結束紀錄。它會從每組原始讀值重算統計量並核對，拒絕重複使用整輪請求。下方的離線測試也會核對 [保存紀錄](testdata/node-baseline.json) 的事件摘要，能發現不影響中位數或第 95 百分位的改動。
+
+要確認 PostgreSQL 查詢交易時掃了多少筆，可在儲存庫根目錄重算[兩版各三輪的紀錄](testdata/node-plans.json)。第一行只讀檔，不啟動伺服器。
+
+```sh
+node server/testdata/benchmark/plan-summary.mjs
+node --test server/testdata/benchmark/plans.test.mjs
+```
+
+重新量測時，分別在兩個沒有環境檔的隔離工作樹建置舊版與新版。確認來源提交及各自的 `build/BUILD_ID`，兩邊使用同一份 `server/testdata/benchmark/` 測試工具。舊提交缺少工具時，在建置完成的隔離工作樹補入本版的 `local.mjs`、`run.mjs`、`metrics.mjs`、`fixture.mjs`、`offline.mjs`、`plans.mjs` 和 `plan-probe.mjs`。以下在本版儲存庫根目錄執行，先把 `PRIOR` 和 `CURRENT` 設為兩個隔離工作樹的絕對路徑。
+
+```sh
+out=$(mktemp -d) || exit 1
+for i in 1 2 3; do
+  (cd "${PRIOR:?}" && node server/testdata/benchmark/local.mjs --plans) > "$out/prior-$i.log" || exit 1
+  (cd "${CURRENT:?}" && node server/testdata/benchmark/local.mjs --plans) > "$out/current-$i.log" || exit 1
+done
+node server/testdata/benchmark/plan-summary.mjs \
+  "$out/prior-1.log" "$out/prior-2.log" "$out/prior-3.log" \
+  "$out/current-1.log" "$out/current-2.log" "$out/current-3.log"
+```
+
+`--plans` 只在診斷時載入觀測程式。三條路由暖機後，各讓第一位成員發出一次請求。資料庫工作執行緒保留該次請求讀取交易表的 SQL 和參數，收到回應後另開連線，在唯讀交易內對每句執行 `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON)`，每句限時 15 秒，最後回滾。紀錄只保存查詢指紋、時間與計數，不保存 SQL、參數、篩選條件或完整執行計畫。
+
+彙整時先給舊版三份日誌，再給新版三份。工具核對資料摘要、環境、暖機、路由順序與結束紀錄，拒絕重用相同的整輪計時。版本由執行者在建置時核對，日誌本身無法辨別提交。`sameReads` 表示六輪的查詢指紋與順序相同，`sameScans` 只比較交易表的掃描方式、每次迴圈筆數、迴圈次數及過濾筆數。請分開看[查詢診斷](PARITY.md#postgresql-交易查詢診斷)和完整 HTTP 延遲。
+
+單獨驗證 PostgreSQL 工作執行緒時，可在隔離工作樹執行下列檢查。舊版另補入同版的 `waits.mjs` 與 `worker-check.mjs`。這項測試只用唯讀查詢產生整數列，不需要 Next.js 建置。每組包含一次 8,220 列和 13 次單列的合成查詢，再執行 30 次 `SELECT 1`。連續 121 組都要重用同一工作執行緒和緩衝區，並核對最大回覆的位元組數。最後關閉工作執行緒再查一次，確認能分辨執行緒更換和緩衝區重用。
+
+```sh
+node server/testdata/benchmark/local.mjs --worker-check
+```
+
+要區分完整請求裡有多少時間在等資料庫工作執行緒，可在同樣的兩個隔離工作樹執行 `--waits`。舊版需補入上面列出的測試工具，以及同版的 `waits.mjs` 和 `wait-probe.mjs`。只複製測試工具，保留各自的 `lib/pgSyncWorker.cjs`。先核對建置來源和 `build/BUILD_ID`。每輪都要讓測試命令正常結束，若測試機記憶體吃緊或已在跑長測，請錯開執行。
+
+```sh
+out=$(mktemp -d) || exit 1
+for i in 1 2 3; do
+  (cd "${PRIOR:?}" && node server/testdata/benchmark/local.mjs --waits) > "$out/old-$i.log" || exit 1
+  (cd "${CURRENT:?}" && node server/testdata/benchmark/local.mjs --waits) > "$out/new-$i.log" || exit 1
+done
+node server/testdata/benchmark/wait-summary.mjs --save "$out/worker.json" \
+  "$out/old-1.log" "$out/old-2.log" "$out/old-3.log" \
+  "$out/new-1.log" "$out/new-2.log" "$out/new-3.log" || exit 1
+node server/testdata/benchmark/wait-summary.mjs --replay "$out/worker.json"
+```
+
+每輪由第一位成員依序對三條路由各發出 40 次請求，避免把其他成員的查詢算進來。只有診斷子程序會在請求期間攔截 `Worker.postMessage` 和 `Atomics.wait`，依同一塊共享記憶體配對，從送出訊息前計時到等待回傳。若工作執行緒已先回覆，仍計入這段時間。結束後還原原函式。
+
+- `reads` 和 `other` 表示交易表讀取與其他操作次數，彙整時列出最少與最多次數。`readUs` 與 `otherUs` 是各自等待的微秒數，包含訊息傳送、資料庫處理、結果序列化和喚醒。
+- `firstWorkers` 和 `firstBuffers` 分別計算本次請求首次觀察到的工作執行緒及共享緩衝區，沿用同一物件只算一次。計數使用弱參照，避免工具本身讓物件無法回收。`maxReplyBytes` 只讀取標頭中的長度。彙整的 `transport` 按版本和輪次列出兩種物件的總數及最大單次回覆長度。這些數值不代表實體記憶體用量。
+- `workerUs` 是兩類等待時間總和，`httpUs` 量到完整收到 HTTP 回應。`residualUs` 逐筆用完整時間減去等待時間，包含結果解析、應用程式處理、計時工具額外開銷和本機傳輸。以上時間都先逐筆計算，再取各輪中位數，最後取三輪中位數。各欄中位數未必能相加。
+- `--save` 依序核對 `d60ad41d` 與 `fa7d3099` 的工作執行緒檔案摘要、資料摘要、暖機、720 筆請求和結束事件。檔案摘要只能辨別這兩版工作執行緒，仍需核對完整建置。資料缺漏、重複整輪、等待超過請求時間或目標檔已存在時停止。重播會重算所有讀值的摘要和統計。這批診斷與原始單人及 20 人延遲基準分開保存。
+
+長時間觀察每輪需連續兩小時。每分鐘換一個成員讀取三條路由，記錄伺服器 RSS 和該庫的用戶端連線數，排除觀測連線。每輪含起點共 121 筆。漏取樣或中斷時，該輪必須重測。保留起點並分別檢查六個二十分鐘區間的中位數，判斷後段是否持續上升。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --soak > "$out/soak-$i.log" || exit 1
+done
+node server/testdata/verify-soak.mjs "$out"
+```
+
+最後一行可單獨重跑。它只讀取既有的 `soak-1.log`、`soak-2.log`、`soak-3.log`，核對三輪的時間序列、交易摘要、平台、架構和 Node 版本是否符合已記錄的延遲基準。輸出包含每輪及三輪合併的六段中位數，不含原始日誌。
+
+執行中也會依序檢查啟動時間、閒置記憶體、三次暖身與每分鐘的取樣。每分鐘開始後依序查詢儀表板、交易和報表，三者耗時總和不得超過該分鐘開始到取樣完成所經過的時間。漏掉中間步驟、出現多餘欄位或無效數值都會回報錯誤。只有順序及數值正確、尚未收齊的紀錄才回傳 2。
+
+| 結束碼 | 處理方式 |
+| --- | --- |
+| 0 | 三輪紀錄完整。檢視每輪六段趨勢後再記錄結論 |
+| 1 | 紀錄異常。檢查指出的輪次，找出問題後只重測無效的部分 |
+| 2 | 紀錄尚未齊全。顯示每輪已收到的取樣數，確認是否還在執行 |
+| 3 | 有一輪的最後三個區間中位數連續上升。依 `review` 的輪次與指標查明原因 |
+
+最後三個區間的檢查用來提醒檢視後段成長。仍須逐輪檢查六段資料，三輪總中位數可能掩蓋單輪的成長。
+
+### 在 macOS 取樣測試站的程序記憶體
+
+要讓作業系統在每次查詢後及閒置約 30 秒時各讀一次記憶體，可用 [macOS 取樣工具](testdata/benchmark/sample_darwin.py) 執行同一套兩小時長測。三輪各自建立新的測試庫。只適用於乾淨的隔離工作樹、本機 Docker Unix socket、Python 3 與已建置好的 Next.js。原始的 `--soak` 不需要 Python。
+
+```sh
+# 在儲存庫根目錄執行，三輪都使用同一份 fa7d3099 應用程式建置
+out=$(mktemp -d)
+revision=$(git rev-parse --verify 'fa7d3099^{commit}') || exit 1
+for i in 1 2 3; do
+  python3 -I -B server/testdata/benchmark/sample_darwin.py "$out" "$revision" "$i" || exit 1
+done
+node server/testdata/verify-soak.mjs --paired "$out"
+```
+
+- 提交碼必須對應建置來源，與測試工作樹的差異限於 `server/` 和 CI 設定。取樣工具另核對建置識別碼摘要，若有變更便停止。每輪使用獨立輸出，拒絕覆寫。不要指向正在執行的量測目錄。
+- 只讀取本次啟動的 Next.js 子程序，並再次確認工作目錄與程序起始時間。記錄常駐記憶體、實體用量和累積讀頁次數。程序參數、連線設定、主機統計和原始診斷訊息都不會寫入紀錄。
+- `python3 -I -B server/testdata/benchmark/test_sample_darwin.py` 可離線驗證計時、資料格式和輸出保護，無須 Docker。Linux CI 使用暫存的合成事件，macOS 另實際啟動本機 Node 子程序核對計數。這些測試無法取代三輪長測。
+
+### 同步檢查三輪查詢與系統讀值
+
+若另外從作業系統擷取三輪測試站的記憶體數值，可使用 `node server/testdata/verify-soak.mjs --paired "$out"`。這個指令只讀取檔案。一般 `--soak` 指令本身只會產生查詢日誌，沒有程序讀值的日誌請沿用上方的檢查方式。
+
+- 每輪的 `soak-N.log` 僅保留測試器的 JSON 事件，每行一筆。另在 `soak-N/system.jsonl` 保存同一輪的配對資料，N 為 1、2、3。兩個檔案都逐行解析，遇到無效行就停止。
+- 每組記錄 `minute`、查詢後的 `afterQueryKiB`、兩次讀值的 `gapSeconds`，以及 `after` 和 `idle`。兩次都要從同一測試程序取得 `residentKiB`、`footprintKiB` 及只能持平或增加的累積 `pageins`。配對須對應該分鐘的查詢後 RSS，兩次讀值相隔 25 至 35 秒。查詢完成時間加上實測間隔必須早於下一分鐘的預定查詢時間。若剛好碰到或超過界線，取樣與保存都會停止，避免將查詢中的讀值當成閒置資料。
+- 執行中最多只能缺當下那一分鐘的閒置讀值。第 120 分鐘查詢完就結束，因此每輪完整時有 121 筆查詢和 120 組配對。`process` 分輪列出配對統計。計算六段中位數時略過第 0 分鐘，最後一段有 19 組。
+- 每輪的 `pageins` 從第 0 分鐘查詢後算到第 119 分鐘閒置時。配對內的增量記為 `idlePageins`。前一分鐘閒置到本分鐘查詢後的增量記為 `betweenPairsPageins`，歸入本分鐘，包含等待和查詢時間。兩項在 `allPairs` 中相加等於全輪增量。六段加總另須補回第 0 分鐘配對內的增量。
+- 新版三輪不得重複使用已保存的舊版取樣時間序列。報告將新版警示放在 `review`，舊版另列於 `previous.review`。任一版本有警示就回傳 3。執行途中回傳 2 代表尚未收齊，並列出各輪的查詢與配對進度。
+
+#### 比對同一個測試帳號的三次查詢
+
+[長測程式](testdata/benchmark/run.mjs) 每分鐘輪流使用 20 個測試帳號。報告的 `matched` 依帳號比對最後三段，例如第 61、81、101 分鐘為同一組。查詢後 RSS 有 20 組，兩種閒置讀值各有 19 組。第 120 分鐘沒有閒置讀值，計算交集時也只用 19 組。`previous` 只列舊版有記錄的查詢後 RSS，`current` 另列新版的閒置常駐記憶體和閒置程序實體用量。
+
+- `rising` 計算三次讀值嚴格遞增的組數。`higher` 只比較最後一次是否高於第一次，包含中間曾下降的情況。
+- `medianChange` 先在各組內用第三次減去第一次，再取這些差值的中位數，單位為 KiB。負值代表減少。
+- `rssAndIdleFootprintRising` 計算查詢後 RSS 和閒置程序實體用量在同一組都連升的組數。
+
+這些讀值涵蓋整個 Next.js 程序。帳號只用來對齊查詢順序，無法把記憶體用量歸給某位使用者。複查條件仍採用每輪最後三段的中位數。任何一輪有警示都要查明原因。
+
+### 保存與重播更新後的三輪量測
+
+`paired-soak.mjs` 對應 [fa7d3099 的延遲樣本](testdata/node-latency-fa7d3099.json)。量測目錄內的 `app-revision.txt` 必須記錄測試站實際建置的完整 Git 提交碼。每輪取樣器在啟動測試程序前寫入 `soak-N/started.txt`，核對 121 筆查詢、120 組配對及建置識別碼，並確認程序正常結束後才寫入 `soak-N/finished.txt`。兩個時間都以 UTC 記錄，精確到微秒。
+
+同一個 Git 提交可能建置多次。取樣器把 `build/BUILD_ID` 的 SHA-256 寫入 `build.sha256`。原始三輪使用的啟動器將它記在 `audit.sha256`，保存時只讀取其中唯一的 `build/BUILD_ID` 項目。兩份檔案若同時存在，摘要必須一致。保存檔的 `buildSha256` 連同三輪量測一起計算摘要。原始識別碼和本機清單不寫入保存檔。
+
+保存時會檢查三輪日期是否有效、時間是否重疊，以及每輪是否容得下啟動、三次暖機與計時查詢。前一輪結束時可立即開始下一輪。只要有一輪記錄開始時間，三輪都必須有。若三輪舊紀錄都只有結束時間，會用實測耗時回推最晚可能的開始時間，無法排除額外準備或清理時間的重疊。舊版未標時區的時間一律按 UTC 解讀。起訖時間只在本機保存前檢查，不寫入重播檔。
+
+```sh
+node server/testdata/paired-soak.mjs --save "$out" "$out/node-soak-fa7d3099.json"
+node server/testdata/paired-soak.mjs --replay "$out/node-soak-fa7d3099.json"
+```
+
+保存時會建立新檔並立即讀回，不會覆寫既有檔案。重播只需要保存檔與專案內的參考紀錄，會從原始數值重新計算各輪中位數、配對統計和警示。原始查詢時間或程序數值即使只改一筆，未影響統計值，仍可透過摘要核對出差異。程式不收錄絕對路徑、系統診斷訊息或其他程序的資訊。
+
+資料未齊時回傳 2 且不建立檔案。輸入錯誤、版本不符、結束紀錄缺失或檔名已存在時回傳 1。保存後仍有新舊任一版本的警示就回傳 3，此時須檢查 `review` 和 `previous.review`，不能視為長測通過。
+
+### 重算已記錄的長測
+
+從專案根目錄可離線重播 [新版三輪數值](testdata/node-soak-fa7d3099.json)。程式核對建置與延遲資料摘要，逐筆檢查 363 次查詢和 360 組程序讀值，再重算 [三輪統計](PARITY.md)。目前新舊兩版第一輪都有 RSS 警示，命令會回傳 3。回傳 1 表示檔案或資料不符。
+
+```sh
+node server/testdata/paired-soak.mjs --replay server/testdata/node-soak-fa7d3099.json
+```
+
+[node-soak.json](testdata/node-soak.json) 只保存測試產生的數值事件與環境識別，沒有原始程序輸出。讀取已提交的紀錄不需啟動 Docker 或連線資料庫。
+
+```sh
+node server/testdata/verify-soak.mjs --reference
+```
+
+此指令與讀取三份原始日誌使用相同的檢查與結束碼。先核對基準提交、資料庫、交易摘要和執行環境，再從 363 筆樣本重算每一輪及三輪合併的六段中位數、逐輪警示及原始事件摘要。即使改動沒有影響中位數，事件摘要仍會改變。測試驗證紀錄能否如實重播，遇到連升時指令仍會回傳 3。不得將重播測試通過記為記憶體驗收通過。
+
+### 比對查詢後和閒置時的記憶體
+
+執行 `node server/testdata/verify-soak.mjs --control` 會先核對上述三輪紀錄，再檢查 [獨立對照](testdata/node-control.json)。四輪的測試資料和執行環境必須相同，取樣時間序列不可重複。任何一輪出現警示都會回傳 3，對照結果不會取代原始紀錄。
+
+對照沿用每分鐘三次查詢的節奏，沒有主動回收記憶體。每組查詢結束後，另從 macOS 讀取同一個 Next.js 行程的常駐記憶體（resident）和系統歸計給該行程的實體記憶體用量（footprint），約 30 秒後再讀一次。檔案只保留測試事件、間隔和行程數值。每組必須對應到相同分鐘與查詢後的 RSS，間隔限 25 至 35 秒。兩次取得 RSS 的時間略有不同，配對變化只比較同一來源的兩次讀值。
+
+- `control` 沿用原本 121 筆查詢的分段規則。`allPairs` 包含第 0 至 119 分鐘，共 120 組。第 120 分鐘查詢後程序隨即結束。
+- `windows` 從第 1 分鐘開始，每段最多 20 組，最後一段只有 19 組。`residentDrops` 逐對計算常駐記憶體下降次數，`dropsWithoutFootprintDrop` 計算其中實體用量持平或上升的次數。兩欄中位數之差無法代替逐對比較。
+
+### 額外的記憶體診斷
+
+在已建置的隔離測試工作樹執行。每次都使用全新的合成資料庫。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --memory > "$out/memory-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --memory "$out/memory-1.log" "$out/memory-2.log" "$out/memory-3.log"
+```
+
+診斷依序呼叫相同的三條路由 121 次，每次輪換一名使用者。執行時省略一分鐘的等待，在起點及每輪換完 20 名使用者後，分別要求 PostgreSQL 工作執行緒與 Next.js 主執行緒回收記憶體。數字單位是位元組。整個行程的常駐記憶體看 `rssBefore` 和 `rssAfter`，兩個執行緒各自看 `heapUsed`、`external` 與 `arrayBuffers`。後兩者涵蓋的記憶體可能重疊，不能相加。
+
+這個模式可觀察哪些配置能被回收。它縮短了閒置時間且主動觸發回收，無法重現每分鐘的連線重建、系統記憶體壓力或當時的垃圾回收時機。`--soak` 和 `--latency` 不啟用診斷。兩小時驗證會拒絕診斷樣本。
+
+最後一行只讀取日誌，要求三輪都符合已記錄的交易摘要、平台、架構與 Node 版本。漏掉啟動或暖身、讀值無效、複製同一輪或出現程序錯誤都會回報失敗。輸出的七個位置依序對應第 0、20、40、60、80、100、120 組。`mainKiB` 和 `workerKiB` 分別記錄主執行緒與 PostgreSQL 工作執行緒回收後的 `heapUsed` 中位數。`retainedKiB` 先加總同一輪的兩個讀值，再取三輪中位數。每一列最後才換算為最接近的整數 KiB。`rssAfterKiB` 則直接取整個行程回收後的常駐記憶體中位數。事件摘要用於核對[已保存的原始讀值](testdata/node-memory.json)，每次新量測會有不同的摘要。
+
+### 分辨 V8 回收後的記憶體用量
+
+若回收後的用量仍逐次上升，用相同的隔離建置另跑三輪。這組診斷同樣省略每分鐘的等待，取樣時主動回收記憶體。只讀數值計數器，沒有建立記憶體快照或擷取物件內容。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --heap > "$out/heap-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --heap "$out/heap-1.log" "$out/heap-2.log" "$out/heap-3.log"
+```
+
+報告分開列出 Next.js 主執行緒（`main`）和 PostgreSQL 工作執行緒（`worker`）。`medianKiB` 是每個取樣點的三輪中位數。`change20To120Bytes` 保留各輪第 120 組減第 20 組的位元組差值，可檢查三輪的方向是否一致。
+
+| 欄位 | 觀察範圍 |
+| --- | --- |
+| `heapUsed`、`heapPhysical` | V8 堆積已用的空間，以及 V8 回報的實體用量 |
+| `oldSpace`、`largeObjectSpace` | V8 的老生代空間、大型物件空間 |
+| `codeSpace` | 一般與大型程式碼空間的用量合計 |
+| `codeAndMetadata`、`bytecodeAndMetadata` | 編譯後程式碼與位元組碼各自連同相關中繼資料的大小 |
+| `rssAfter` | 回收後整個行程的常駐記憶體 |
+
+程式碼統計與各空間用量有重疊。請逐欄比較變化，不能直接相加或相減來推算物件大小。這些數字有助定位增長來源，無法單獨證明記憶體洩漏。兩小時長測、一般回收診斷與這組資料分開驗證。
+
+[分項診斷紀錄](testdata/node-heap.json) 保存三次獨立測試的數值事件。下方的 `node-baseline.test.mjs` 會重算原始摘要、兩個執行緒各欄的中位數及每輪第 20 至 120 組的差值，並確認分項診斷不能混入兩小時長測。
+
+### 對照 V8 最佳化編譯器
+
+若要確認回收後的堆積變化是否受程式碼編譯影響，可以在同一份隔離建置各跑三輪。每輪使用新測試庫，執行 121 組查詢，按相同順序取樣 7 次。輪流使用預設設定與停用 Maglev、TurboFan 的設定，每輪都要核對完整的輸出。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --heap > "$out/default-$i.log" || exit 1
+  node server/testdata/benchmark/local.mjs --heap-no-opt > "$out/control-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --heap "$out/default-1.log" "$out/default-2.log" "$out/default-3.log"
+node server/testdata/benchmark/summary.mjs --heap-no-opt "$out/control-1.log" "$out/control-2.log" "$out/control-3.log"
+```
+
+只有 `--heap-no-opt` 的測試站會收到 `--no-maglev` 和 `--no-turbofan`。主執行緒與資料庫工作執行緒必須都能讀到這兩個旗標。兩種模式的計數欄位相同，重播時會驗證各輪的起始與結束模式，拒絕混用紀錄。
+
+逐輪檢查 `change20To120Bytes` 內的已用堆積、程式碼與中繼資料、老生代及大型物件的變化。停用這兩個編譯器也會影響執行速度與垃圾回收時機，對照只能幫助定位原因。這些診斷不能代替兩小時長測，也不會改變伺服器預設設定。
+
+[預設三輪](testdata/node-heap-default.json)與[停用最佳化三輪](testdata/node-heap-no-opt.json)分別保留數值事件及摘要。`node --test server/testdata/node-baseline.test.mjs` 會逐一重算兩種模式的差值、中位數及摘要，並確認這六輪測量彼此獨立，也未重用先前的堆積測試樣本。詳見[對照結果](PARITY.md#關閉最佳化編譯器後的變化)。
+
+### 延長觀察各區的實體用量
+
+要判斷實體用量升高後是否持續增長，在同一份隔離建置執行下列指令。每輪從第 0 組跑到第 180 組，每組查詢三條路由。每 20 組回收並取樣，連起點共 10 筆。這項診斷按查詢組數計算，省略每分鐘的等待。原先試跑 241 組時超過每個 IP 每 15 分鐘 600 次的上限，收到 HTTP 429，該輪作廢。改用 181 組共 543 次查詢，預留啟動和暖身請求。每輪都必須完整跑完。
+
+```sh
+out=$(mktemp -d)
+for i in 1 2 3; do
+  node server/testdata/benchmark/local.mjs --spaces > "$out/spaces-$i.log" || exit 1
+done
+node server/testdata/benchmark/summary.mjs --spaces "$out/spaces-1.log" "$out/spaces-2.log" "$out/spaces-3.log"
+```
+
+V8 的 `space_used_size` 表示已用空間，`physical_space_size` 表示實體用量。分開看新生代（new）、老生代（old）、大型物件（large）與程式碼（code）。這幾區只涵蓋部分堆積，不能相加當作整個行程的 RSS。每輪分開比較第 20 至 120 組及第 120 至 180 組，兩段查詢數不同。重播[延長診斷紀錄](testdata/node-spaces.json)時會驗證每個取樣點及兩段各自的差值。
+
+### 以正常回收機制觀察兩小時
+
+在同一份隔離建置上使用 `--observe-smoke` 先試跑一分鐘。確認兩個執行緒都能提供數值後，再以全新測試庫跑兩小時。請逐一執行，避免同時做大量建置。
+
+```sh
+out=$(mktemp -d)
+node server/testdata/benchmark/local.mjs --observe-smoke > "$out/smoke.log" || exit 1
+node server/testdata/benchmark/local.mjs --observe > "$out/events.log" || exit 1
+node server/testdata/verify-soak.mjs --observe "$out/events.log"
+```
+
+每分鐘依序讀取儀表板、交易和支出報表，記錄連線數與常駐記憶體，再讀主執行緒及 PostgreSQL 工作執行緒的 V8 用量。約 30 秒後讀取閒置時的用量。兩個執行緒都不開啟 `--expose-gc`，不主動回收，也不另外送 HTTP 請求。觀察程式本身會耗用少量資源，因此這份紀錄與原始三輪長測分開存放。
+
+- 連起點共 121 筆查詢與 120 組配對，最後一分鐘查詢後結束。重播時會拒絕短測、缺樣、時間不符或重複使用原始長測的紀錄。
+- `rssKiB` 和 `connections` 沿用原本六段各 20 分鐘的中位數。配對統計 `windows` 也排除第 0 分鐘，最後一段只含第 101 到 119 分鐘的 19 組。每段分別列出 `after` 和 `idle` 的中位數，單位為位元組。陣列緩衝區已計入外部記憶體，兩者不要相加。
+- 結束碼 2 代表觀察中，1 代表格式或量測有誤。完整紀錄會一併列出原始三輪與本次對照的警示。只要任一輪出現後段連升就回傳 3，即使對照結果平穩仍保留原始警示。
+
+### 核對同一程序的系統讀值
+
+若在測試時另外記下同一個 Node 程序的 macOS `proc_pid_rusage` 讀值，可以離線比對。上方的 `--observe` 只產生 Node 事件。系統取樣端需在收到每個 `observe` 或 `idle` 事件時，核對測試子程序的 PID 和啟動時間，再讀取該程序的數值。兩份檔案都只放逐行 JSON。若取樣時沒有記錄系統讀值，只執行單檔重播，不補造第二份資料。
+
+```sh
+node server/testdata/verify-soak.mjs --observe "$out/events.log" "$out/system.jsonl"
+```
+
+系統紀錄從第 0 分鐘交替記錄 `observe` 和 `idle`，直到第 120 分鐘的最後一次 `observe`，共 241 行。每行需要 `event`、`minute` 與 `os`。其中 `os.residentKiB` 是常駐記憶體，`os.footprintKiB` 是系統歸計給該程序的實體用量，兩者都用 KiB。`os.pageins` 是該程序累計載入頁面的次數，不能倒退。`idle` 還要提供從本分鐘查詢後到閒置讀值的實測間隔 `gapSeconds`，介於 25 至 35 秒。若另有整機的 `os.vm` 統計，重播時會丟棄，不納入報告或摘要。
+
+- 工具逐行檢查階段與分鐘。兩份紀錄同樣未收齊時只回報進度。不同步、缺行、錯序、異常欄位或無效數值都會回報錯誤。重播只能核對檔案內的資料，程序身分要在量測時確認。
+- `system.allPairs` 涵蓋第 0 至 119 分鐘，`system.windows` 與 V8 的六段配對使用相同範圍。`medianDelta` 先逐對算閒置減查詢後的差，再取中位數。常駐記憶體與程序實體用量用 KiB，兩個執行緒的已用堆積各用位元組。
+- `residentDrops` 計算常駐記憶體下降的組數。其中 `dropsWithoutFootprintDrop` 表示程序實體用量未降，`dropsWithoutHeapDrop` 表示兩個執行緒合計的已用堆積未降，`dropsWithoutEitherDrop` 表示兩者都未降。這些組數可能重疊。`idlePageins` 只計入配對期間的增量，`system.pageins` 則涵蓋首個至最後一個讀值。
+- `system.sha256` 同時涵蓋 Node 事件摘要及篩選後的系統樣本。系統讀值只用於分析，原始三輪及本次對照的記憶體、連線數警示仍保留。
+
+### 新版建置的堆積與程序對照
+
+`fa7d3099` 的三輪長測與 `d60ad41d` 使用相同的交易資料。務必使用 `--paired` 指向已驗證的新版三輪保存檔，讓對照紀錄連到正確的建置與量測摘要。新版三輪結束、同機負載穩定後，再從同一個隔離建置執行。避開映像建置、其他測試站和大量測試。
+
+以下的 `$out` 是上方「保存與重播更新後的三輪量測」的輸出目錄。先重播確認三輪完整，若回傳 3，仍有警示要查。新的 `$control` 只用於這次對照。
+
+```sh
+primary="${out:?請先指定三輪量測的輸出目錄}/node-soak-fa7d3099.json"
+node server/testdata/paired-soak.mjs --replay "$primary" || test "$?" = 3 || exit 1
+revision=$(git rev-parse --verify 'fa7d3099^{commit}') || exit 1
+control=$(mktemp -d) || exit 1
+printf '對照目錄 %s\n' "$control"
+python3 -I -B server/testdata/benchmark/sample_darwin.py "$control" "$revision" observe-smoke || exit 1
+node server/testdata/observation.mjs --paired "$primary" --check-smoke "$control" || exit 1
+python3 -I -B server/testdata/benchmark/sample_darwin.py "$control" "$revision" observe || exit 1
+node server/testdata/observation.mjs --paired "$primary" --save "$control" "$control/observation.json" || test "$?" = 3 || exit 1
+node server/testdata/observation.mjs --paired "$primary" --replay "$control/observation.json"
+```
+
+- `--check-smoke` 讀取一分鐘試跑的兩筆查詢、一次閒置觀察和三筆程序讀值。它核對起訖時間、完成事件、交易資料、Git 提交及三輪基準的建置識別碼摘要。成功時回傳 0，輸出 `{"mode":"--observe-smoke","queries":2,"pairs":1}`。這只代表試跑通過，原始警示仍保留。試跑失敗先檢查版本與取樣紀錄，再用新的輸出目錄重試。
+- 正式兩小時對照使用新的測試庫。保存時再次核對建置摘要，只收錄 `observe.log` 和 `observe/system.jsonl` 的量測。試跑和正式對照都會依 Node 與作業系統各自量得的間隔檢查閒置時間，任一間隔碰到下一分鐘的查詢起點就拒絕。
+- Node 負責查詢和閒置讀值的時間。macOS 取樣器收到每一筆就讀同一個測試子程序的計數，不再多等 30 秒。連最後一筆查詢共有 241 筆程序讀值。兩個執行緒的已用堆積和程序實體用量各自比較，勿直接相加。
+- 保存前會核對建置版本、開始和成功結束時間。儲存與重播都會核對三輪基準，拒絕重複使用已保存的舊版對照時間序列。`review` 列新版三輪和本次對照的警示，`previous.review` 保留舊版三輪警示。任一有警示都回傳 3。兩份紀錄同步但未完成時回傳 2，輸入錯誤或檔名已存在時回傳 1，均不建立新檔。
+
+### 舊版建置的雙檔對照
+
+以下指令只適用於 `d60ad41d`。沒有版本標記的舊紀錄沿用這個建置。若事件檔同目錄有其他建置的 `app-revision.txt`，存檔會拒絕。
+
+先確認兩小時的測試程序正常結束、兩份原始紀錄屬於同一個測試程序，再執行下列指令。請為每次量測選用新的檔名。若存檔時回傳 3，檔案已寫入並通過讀回檢查，仍須追查列出的警示。
+
+```sh
+node server/testdata/observation.mjs --save "$out/events.log" "$out/system.jsonl" "$out/observation.json"
+node server/testdata/observation.mjs --replay "$out/observation.json"
+```
+
+存檔會先核對三輪基準，保留完整的 Node 事件、241 筆程序讀值、基準版本、資料庫版本、摘要與警示。整機的 `os.vm` 不會寫入。兩份紀錄同步但未收齊時回傳 2，不建立檔案。無效資料或目的檔已存在會回傳 1，不覆寫舊檔。
+
+重播會重新核對基準與兩份樣本的摘要，逐一比較統計值及警示，拒絕缺樣、夾帶未列出的欄位或被修改的資料。重播能確認紀錄內部一致，程序身分與測試完成狀態仍要在量測時確認。原始長測的警示不會因對照結果而消失。
+
+本次的[兩小時對照](testdata/node-observation.json)可在儲存庫根目錄離線重播。執行 `node server/testdata/observation.mjs --replay server/testdata/node-observation.json` 會保留第一輪 RSS 警示，結束碼為 3。分段數值見[長測紀錄](PARITY.md#以正常回收機制重測兩小時)。
+
+### 映像大小
+
+從儲存庫根目錄執行。舊版基準 `d60ad41d` 使用 Docker Desktop 的 `desktop-linux` 建置器。以下以同一台機器、建置器和 Linux arm64 平台，依序量測更新後的 `fa7d3099` 三次。請將大型建置與兩小時長測錯開。每次都從同一個 Git 提交匯出乾淨的建置內容，OCI 映像經管線直接交給 Go 工具，不加標籤、不推送，也不載入 Docker。
+
+```bash
+set -euo pipefail
+revision=$(git rev-parse --verify 'fa7d3099^{commit}')
+out=$(mktemp -d)
+printf '量測目錄 %s\n' "$out"
+(cd server && go build -o "$out/imagesize" ./cmd/imagesize)
+test "$(docker context inspect desktop-linux --format '{{slice .Endpoints.docker.Host 0 8}}')" = 'unix:///'
+for i in 1 2 3; do
+  git archive --format=tar "$revision" |
+    docker --context desktop-linux buildx build --builder desktop-linux --platform linux/arm64 \
+      --provenance=false --output type=oci,dest=- - 2>"$out/build-$i.log" |
+    "$out/imagesize" -arch arm64 -revision "$revision" > "$out/run-$i.json"
+done
+cat "$out/run-1.json" "$out/run-2.json" "$out/run-3.json" > "$out/images.jsonl"
+"$out/imagesize" -arch arm64 -revision "$revision" -summary < "$out/images.jsonl"
+```
+
+最後一行可離線重跑。每份紀錄含呼叫端提供的完整提交編號、量測結束時間與各層壓縮位元組。工具不會從映像推測來源，請確認 `git archive` 與 `-revision` 使用同一個值。保留每次建置的日誌，任一條管線失敗都不採用該次輸出。未指定 `-revision` 時維持原本的單次量測格式。
+
+`-summary` 要求三行紀錄的提交、平台及壓縮方式一致，時間依序遞增。它核對每層大小、層數與總數，依建置順序列出三次結果，再取中位數。快取可能使三個數字完全相同。時間檢查能拒絕同一行重複出現，仍須用建置日誌確認三次實際執行。
+
+工具核對 OCI 索引和映像清單的格式版本、清單與設定檔的媒體類型、單一 Linux 架構、各檔大小和 SHA-256。每個 gzip 圖層都會串流解壓到結尾，驗證校驗碼與長度，計算解壓後的 SHA-256，再依清單順序逐層比對映像設定的 `rootfs.diff_ids`。若兩層壓縮後大小一樣，但順序與設定不符，量測仍會失敗且不輸出數字。
+
+計算大小時只加總映像清單所列的壓縮位元組。索引、設定檔和未引用的內容不計入。工具不會將圖層解開到磁碟。可以在 `server/` 執行 `go test -race -count=1 ./cmd/imagesize`，只使用合成 OCI 測試檔。
+
+舊版三次結果與 HTTP 原始樣本在 [node-baseline.json](testdata/node-baseline.json)，執行下列指令可重新計算和檢查。
+
+```sh
+node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/benchmark/waits.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
+```

@@ -1,0 +1,88 @@
+{
+  "revision": "d60ad41d38c07833a2f9cff0d36dd06ab9240347",
+  "database": "PostgreSQL 17",
+  "mainKiB": [
+    89508,
+    76322,
+    76505,
+    76738,
+    76902,
+    77200,
+    77290
+  ],
+  "workerKiB": [
+    10049,
+    8375,
+    8367,
+    8358,
+    8380,
+    8385,
+    8405
+  ],
+  "retainedKiB": [
+    99558,
+    84681,
+    84902,
+    85091,
+    85284,
+    85586,
+    85695
+  ],
+  "rssAfterKiB": [
+    402640,
+    493792,
+    488704,
+    481936,
+    477440,
+    421632,
+    437680
+  ],
+  "sha256": "9493c58cf922c18276f5fdafa39170defac5a459f25a0e5a038c77946a4e0e07",
+  "runs": [
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--memory","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":4631.506667,"idleRssKiB":238768},
+      {"event":"warmup","name":"dashboard","ms":263.6482079999987},
+      {"event":"warmup","name":"transactions","ms":177.72154199999932},
+      {"event":"warmup","name":"reports","ms":117.24308400000155},
+      {"event":"memory","step":0,"main":{"before":{"heapUsed":116876528,"external":10801990,"arrayBuffers":70325099},"after":{"heapUsed":91635296,"external":7349468,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":11424824,"external":5409625,"arrayBuffers":147190},"after":{"heapUsed":10285584,"external":5409665,"arrayBuffers":146587}},"rssBefore":372752384,"rssAfter":373407744},
+      {"event":"memory","step":20,"main":{"before":{"heapUsed":102449264,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78154016,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":77541504,"external":25972438,"arrayBuffers":20715793},"after":{"heapUsed":8598656,"external":25970683,"arrayBuffers":212123}},"rssBefore":534691840,"rssAfter":510312448},
+      {"event":"memory","step":40,"main":{"before":{"heapUsed":102569800,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78290856,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":18581896,"external":8411288,"arrayBuffers":3156398},"after":{"heapUsed":8568024,"external":8411288,"arrayBuffers":212123}},"rssBefore":476594176,"rssAfter":473219072},
+      {"event":"memory","step":60,"main":{"before":{"heapUsed":102767000,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78541848,"external":7342699,"arrayBuffers":68357827}},"worker":{"before":{"heapUsed":57868536,"external":20155549,"arrayBuffers":14900659},"after":{"heapUsed":8567848,"external":20155549,"arrayBuffers":12021222}},"rssBefore":422477824,"rssAfter":405307392},
+      {"event":"memory","step":80,"main":{"before":{"heapUsed":102944912,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78713968,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":8627712,"external":5467616,"arrayBuffers":212726},"after":{"heapUsed":8556608,"external":5467616,"arrayBuffers":212726}},"rssBefore":399114240,"rssAfter":399392768},
+      {"event":"memory","step":100,"main":{"before":{"heapUsed":103135608,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":79025440,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":28646008,"external":11324575,"arrayBuffers":6069685},"after":{"heapUsed":8583192,"external":11324575,"arrayBuffers":212123}},"rssBefore":436109312,"rssAfter":429293568},
+      {"event":"memory","step":120,"main":{"before":{"heapUsed":103591128,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":79121104,"external":7342699,"arrayBuffers":70325099}},"worker":{"before":{"heapUsed":57890376,"external":19960368,"arrayBuffers":14705478},"after":{"heapUsed":8581760,"external":19960368,"arrayBuffers":11357099}},"rssBefore":484835328,"rssAfter":467435520},
+      {"event":"complete","mode":"--memory"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--memory","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":5585.462915999999,"idleRssKiB":231392},
+      {"event":"warmup","name":"dashboard","ms":265.8077080000003},
+      {"event":"warmup","name":"transactions","ms":43.083582999999635},
+      {"event":"warmup","name":"reports","ms":72.40708400000221},
+      {"event":"memory","step":0,"main":{"before":{"heapUsed":133939136,"external":35343782,"arrayBuffers":70469288},"after":{"heapUsed":91655992,"external":7493657,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":25588296,"external":7811277,"arrayBuffers":2548842},"after":{"heapUsed":10291528,"external":7811317,"arrayBuffers":146587}},"rssBefore":420052992,"rssAfter":422805504},
+      {"event":"memory","step":20,"main":{"before":{"heapUsed":102539280,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78171696,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":28599584,"external":11471446,"arrayBuffers":6216556},"after":{"heapUsed":8541216,"external":11471446,"arrayBuffers":212123}},"rssBefore":512671744,"rssAfter":505643008},
+      {"event":"memory","step":40,"main":{"before":{"heapUsed":102700056,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78341240,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":18632376,"external":8477241,"arrayBuffers":3222351},"after":{"heapUsed":8598072,"external":8477241,"arrayBuffers":212123}},"rssBefore":521404416,"rssAfter":517947392},
+      {"event":"memory","step":60,"main":{"before":{"heapUsed":102803056,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78580144,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":18574176,"external":8412526,"arrayBuffers":3157636},"after":{"heapUsed":8558344,"external":8412526,"arrayBuffers":212123}},"rssBefore":519880704,"rssAfter":516423680},
+      {"event":"memory","step":80,"main":{"before":{"heapUsed":102961552,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78747912,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":8695304,"external":5467616,"arrayBuffers":212726},"after":{"heapUsed":8582552,"external":5467616,"arrayBuffers":212123}},"rssBefore":491454464,"rssAfter":491552768},
+      {"event":"memory","step":100,"main":{"before":{"heapUsed":103741896,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":79056240,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":57889200,"external":20189288,"arrayBuffers":14934398},"after":{"heapUsed":8586568,"external":20189288,"arrayBuffers":11562285}},"rssBefore":517816320,"rssAfter":500432896},
+      {"event":"memory","step":120,"main":{"before":{"heapUsed":103413120,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":79145176,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":57905672,"external":20122781,"arrayBuffers":14867891},"after":{"heapUsed":8606816,"external":20122781,"arrayBuffers":212123}},"rssBefore":465567744,"rssAfter":448184320},
+      {"event":"complete","mode":"--memory"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--memory","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":4823.418749999999,"idleRssKiB":254944},
+      {"event":"warmup","name":"dashboard","ms":267.25466700000106},
+      {"event":"warmup","name":"transactions","ms":42.387040999998135},
+      {"event":"warmup","name":"reports","ms":77.80087500000081},
+      {"event":"memory","step":0,"main":{"before":{"heapUsed":128203680,"external":24972390,"arrayBuffers":70570447},"after":{"heapUsed":91659080,"external":7594816,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":11453160,"external":5409625,"arrayBuffers":147190},"after":{"heapUsed":10290600,"external":5409665,"arrayBuffers":146587}},"rssBefore":411729920,"rssAfter":412303360},
+      {"event":"memory","step":20,"main":{"before":{"heapUsed":102406336,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78122448,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":28634536,"external":11340374,"arrayBuffers":6085484},"after":{"heapUsed":8575816,"external":11340374,"arrayBuffers":212123}},"rssBefore":478052352,"rssAfter":471023616},
+      {"event":"memory","step":40,"main":{"before":{"heapUsed":102780512,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78402168,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":8628344,"external":5467616,"arrayBuffers":212726},"after":{"heapUsed":8544984,"external":5467616,"arrayBuffers":212123}},"rssBefore":500432896,"rssAfter":500432896},
+      {"event":"memory","step":60,"main":{"before":{"heapUsed":102796288,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78592688,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":67952656,"external":22986229,"arrayBuffers":17731339},"after":{"heapUsed":8540848,"external":22986229,"arrayBuffers":11857203}},"rssBefore":514473984,"rssAfter":493502464},
+      {"event":"memory","step":80,"main":{"before":{"heapUsed":103043064,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":78759288,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":18575480,"external":8478062,"arrayBuffers":3223172},"after":{"heapUsed":8581552,"external":8478062,"arrayBuffers":212123}},"rssBefore":492355584,"rssAfter":488898560},
+      {"event":"memory","step":100,"main":{"before":{"heapUsed":103406832,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":79053016,"external":7342699,"arrayBuffers":70325099}},"worker":{"before":{"heapUsed":18614344,"external":8412817,"arrayBuffers":3157927},"after":{"heapUsed":8587160,"external":8412817,"arrayBuffers":3157927}},"rssBefore":436387840,"rssAfter":431751168},
+      {"event":"memory","step":120,"main":{"before":{"heapUsed":103493200,"external":10795221,"arrayBuffers":70325099},"after":{"heapUsed":79161456,"external":7342699,"arrayBuffers":68357819}},"worker":{"before":{"heapUsed":18303752,"external":8304030,"arrayBuffers":3049140},"after":{"heapUsed":8619320,"external":8304030,"arrayBuffers":212123}},"rssBefore":435109888,"rssAfter":431783936},
+      {"event":"complete","mode":"--memory"}
+    ]
+  ]
+}

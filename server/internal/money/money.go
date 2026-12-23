@@ -27,6 +27,15 @@ func RoundPlaces(d *apd.Decimal, places int32) (*apd.Decimal, error) {
 	return out, err
 }
 
+// FloorInt64 對應 decimal.js 的 floor()。超過整數範圍時回傳錯誤。
+func FloorInt64(d *apd.Decimal) (int64, error) {
+	var whole apd.Decimal
+	if _, err := Default.Floor(&whole, d); err != nil {
+		return 0, err
+	}
+	return whole.Int64()
+}
+
 // JSRound 對應 Math.round：剛好一半時往正無限大進位（-2.5 變 -2）。
 // Go 的 math.Round 會得到 -3，不能直接用。
 func JSRound(x float64) float64 {

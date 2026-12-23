@@ -1,0 +1,289 @@
+{
+  "revisions": ["d60ad41d38c07833a2f9cff0d36dd06ab9240347","fa7d3099d4bd0b91e44a1d2a811d6c83c28c3c03"],
+  "database": "PostgreSQL 17",
+  "previous": [
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--plans","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":6287.600790999999,"idleRssKiB":306128},
+      {"event":"warmup","name":"dashboard","ms":259.75329200000124},
+      {"event":"warmup","name":"transactions","ms":40.92845800000214},
+      {"event":"warmup","name":"reports","ms":71.84187499999825},
+      {"event":"plans","name":"dashboard","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.48,"executionMs":0.091,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":1,"removed":0}]},{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":0.206,"executionMs":9.647,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.351,"executionMs":0.079,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.21,"executionMs":8.878,"sharedHits":496,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.356,"executionMs":0.069,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.186,"executionMs":9.197,"sharedHits":504,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8494,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.354,"executionMs":0.066,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"21f39b1edb4600a3358f680aa10fc0e7c7aa1c225df76285890ce7732e07b9a6","planningMs":0.171,"executionMs":0.406,"sharedHits":278,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":273,"loops":1,"removed":0}]},{"id":"0cb24cee7637aa809348e432f48b472ce9d9a8b74294b7e584ba71cd164327b5","planningMs":0.166,"executionMs":0.047,"sharedHits":4,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":0,"loops":1,"removed":0}]},{"id":"57a57dc15e603a38756bb588ab00785bb35a4eaee2f49360f38ab62c6004fcbd","planningMs":0.505,"executionMs":5.047,"sharedHits":8780,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":275,"loops":1,"removed":8485}]}]},
+      {"event":"plans","name":"transactions","plans":[{"id":"db32cf1baee68da44c660920dd90b76d01fb2b2d116ad76f8191dff29738460f","planningMs":1.36,"executionMs":14.861,"sharedHits":2619,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"seq","rows":100000,"loops":1,"removed":0}]},{"id":"80d0e7345ed879a8f4a18a844251b54a789e444af107d2e3e27ef4db8f00af92","planningMs":0.726,"executionMs":0.742,"sharedHits":344,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":274,"loops":1,"removed":0}]}]},
+      {"event":"plans","name":"reports","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.629,"executionMs":8.929,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.468,"executionMs":0.083,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]}]},
+      {"event":"complete","mode":"--plans"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--plans","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":4928.273292000002,"idleRssKiB":278304},
+      {"event":"warmup","name":"dashboard","ms":257.69762499999706},
+      {"event":"warmup","name":"transactions","ms":38.624375000003056},
+      {"event":"warmup","name":"reports","ms":71.99566700000287},
+      {"event":"plans","name":"dashboard","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.642,"executionMs":0.085,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":1,"removed":0}]},{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":0.191,"executionMs":9.744,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.303,"executionMs":0.07,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.177,"executionMs":9.072,"sharedHits":496,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.348,"executionMs":0.071,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.229,"executionMs":9.304,"sharedHits":504,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8494,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.339,"executionMs":0.067,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"21f39b1edb4600a3358f680aa10fc0e7c7aa1c225df76285890ce7732e07b9a6","planningMs":0.149,"executionMs":0.449,"sharedHits":278,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":273,"loops":1,"removed":0}]},{"id":"0cb24cee7637aa809348e432f48b472ce9d9a8b74294b7e584ba71cd164327b5","planningMs":0.208,"executionMs":0.055,"sharedHits":4,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":0,"loops":1,"removed":0}]},{"id":"57a57dc15e603a38756bb588ab00785bb35a4eaee2f49360f38ab62c6004fcbd","planningMs":0.407,"executionMs":3.87,"sharedHits":8780,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":275,"loops":1,"removed":8485}]}]},
+      {"event":"plans","name":"transactions","plans":[{"id":"db32cf1baee68da44c660920dd90b76d01fb2b2d116ad76f8191dff29738460f","planningMs":1.338,"executionMs":13.565,"sharedHits":2619,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"seq","rows":100000,"loops":1,"removed":0}]},{"id":"80d0e7345ed879a8f4a18a844251b54a789e444af107d2e3e27ef4db8f00af92","planningMs":0.825,"executionMs":0.932,"sharedHits":344,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":274,"loops":1,"removed":0}]}]},
+      {"event":"plans","name":"reports","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.347,"executionMs":10.9,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.488,"executionMs":0.107,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]}]},
+      {"event":"complete","mode":"--plans"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--plans","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":4767.7930000000015,"idleRssKiB":204592},
+      {"event":"warmup","name":"dashboard","ms":439.10691600000064},
+      {"event":"warmup","name":"transactions","ms":45.201374999996915},
+      {"event":"warmup","name":"reports","ms":71.7780410000014},
+      {"event":"plans","name":"dashboard","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":2.124,"executionMs":0.133,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":1,"removed":0}]},{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":0.21,"executionMs":8.777,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.395,"executionMs":0.081,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.186,"executionMs":8.926,"sharedHits":496,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.332,"executionMs":0.063,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.205,"executionMs":9.928,"sharedHits":504,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8494,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.386,"executionMs":0.062,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"21f39b1edb4600a3358f680aa10fc0e7c7aa1c225df76285890ce7732e07b9a6","planningMs":0.183,"executionMs":0.46,"sharedHits":278,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":273,"loops":1,"removed":0}]},{"id":"0cb24cee7637aa809348e432f48b472ce9d9a8b74294b7e584ba71cd164327b5","planningMs":0.205,"executionMs":0.04,"sharedHits":4,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":0,"loops":1,"removed":0}]},{"id":"57a57dc15e603a38756bb588ab00785bb35a4eaee2f49360f38ab62c6004fcbd","planningMs":0.464,"executionMs":3.57,"sharedHits":8780,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":275,"loops":1,"removed":8485}]}]},
+      {"event":"plans","name":"transactions","plans":[{"id":"db32cf1baee68da44c660920dd90b76d01fb2b2d116ad76f8191dff29738460f","planningMs":1.373,"executionMs":13.261,"sharedHits":2619,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"seq","rows":100000,"loops":1,"removed":0}]},{"id":"80d0e7345ed879a8f4a18a844251b54a789e444af107d2e3e27ef4db8f00af92","planningMs":0.747,"executionMs":0.702,"sharedHits":344,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":274,"loops":1,"removed":0}]}]},
+      {"event":"plans","name":"reports","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.332,"executionMs":9.092,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.248,"executionMs":0.11,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]}]},
+      {"event":"complete","mode":"--plans"}
+    ]
+  ],
+  "current": [
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--plans","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":3995.410958999997,"idleRssKiB":201152},
+      {"event":"warmup","name":"dashboard","ms":309.85699999999997},
+      {"event":"warmup","name":"transactions","ms":64.53233300000284},
+      {"event":"warmup","name":"reports","ms":84.49837499999921},
+      {"event":"plans","name":"dashboard","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.762,"executionMs":0.133,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":1,"removed":0}]},{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":0.226,"executionMs":13.035,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.832,"executionMs":0.219,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.256,"executionMs":9.605,"sharedHits":496,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.36,"executionMs":0.076,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.201,"executionMs":10.475,"sharedHits":504,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8494,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.812,"executionMs":0.14,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"21f39b1edb4600a3358f680aa10fc0e7c7aa1c225df76285890ce7732e07b9a6","planningMs":0.5,"executionMs":0.731,"sharedHits":278,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":273,"loops":1,"removed":0}]},{"id":"0cb24cee7637aa809348e432f48b472ce9d9a8b74294b7e584ba71cd164327b5","planningMs":0.301,"executionMs":0.054,"sharedHits":4,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":0,"loops":1,"removed":0}]},{"id":"57a57dc15e603a38756bb588ab00785bb35a4eaee2f49360f38ab62c6004fcbd","planningMs":0.557,"executionMs":5.505,"sharedHits":8780,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":275,"loops":1,"removed":8485}]}]},
+      {"event":"plans","name":"transactions","plans":[{"id":"db32cf1baee68da44c660920dd90b76d01fb2b2d116ad76f8191dff29738460f","planningMs":1.559,"executionMs":10.873,"sharedHits":2619,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"seq","rows":100000,"loops":1,"removed":0}]},{"id":"80d0e7345ed879a8f4a18a844251b54a789e444af107d2e3e27ef4db8f00af92","planningMs":0.913,"executionMs":0.806,"sharedHits":344,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":274,"loops":1,"removed":0}]}]},
+      {"event":"plans","name":"reports","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.389,"executionMs":11.516,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.307,"executionMs":0.101,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]}]},
+      {"event":"complete","mode":"--plans"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--plans","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":4814.019917000001,"idleRssKiB":222816},
+      {"event":"warmup","name":"dashboard","ms":306.0150420000027},
+      {"event":"warmup","name":"transactions","ms":37.910665999999765},
+      {"event":"warmup","name":"reports","ms":119.75216699999874},
+      {"event":"plans","name":"dashboard","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.651,"executionMs":0.088,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":1,"removed":0}]},{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":0.291,"executionMs":9.79,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.357,"executionMs":0.098,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.205,"executionMs":9.43,"sharedHits":496,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.372,"executionMs":0.082,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.176,"executionMs":8.986,"sharedHits":504,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8494,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.428,"executionMs":0.109,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"21f39b1edb4600a3358f680aa10fc0e7c7aa1c225df76285890ce7732e07b9a6","planningMs":0.154,"executionMs":0.45,"sharedHits":278,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":273,"loops":1,"removed":0}]},{"id":"0cb24cee7637aa809348e432f48b472ce9d9a8b74294b7e584ba71cd164327b5","planningMs":0.217,"executionMs":0.047,"sharedHits":4,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":0,"loops":1,"removed":0}]},{"id":"57a57dc15e603a38756bb588ab00785bb35a4eaee2f49360f38ab62c6004fcbd","planningMs":0.286,"executionMs":4.379,"sharedHits":8780,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":275,"loops":1,"removed":8485}]}]},
+      {"event":"plans","name":"transactions","plans":[{"id":"db32cf1baee68da44c660920dd90b76d01fb2b2d116ad76f8191dff29738460f","planningMs":1.325,"executionMs":16.649,"sharedHits":2619,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"seq","rows":100000,"loops":1,"removed":0}]},{"id":"80d0e7345ed879a8f4a18a844251b54a789e444af107d2e3e27ef4db8f00af92","planningMs":0.816,"executionMs":0.702,"sharedHits":344,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":274,"loops":1,"removed":0}]}]},
+      {"event":"plans","name":"reports","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.111,"executionMs":8.347,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.91,"executionMs":0.06,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]}]},
+      {"event":"complete","mode":"--plans"}
+    ],
+    [
+      {"event":"fixture","fixture":"e461ae6c3b2abbf19f811875c70d3117f3a30ab9a7970ed7c38745d4c15e6958","total":100000,"november":4095140,"users":20,"mode":"--plans","platform":"darwin","arch":"arm64","node":"v24.20.0"},
+      {"event":"ready","startupMs":4393.36075,"idleRssKiB":131504},
+      {"event":"warmup","name":"dashboard","ms":359.67233399999895},
+      {"event":"warmup","name":"transactions","ms":51.58849999999802},
+      {"event":"warmup","name":"reports","ms":92.62779099999898},
+      {"event":"plans","name":"dashboard","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.504,"executionMs":0.218,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":1,"removed":0}]},{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":0.271,"executionMs":11.232,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.606,"executionMs":0.095,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.229,"executionMs":9.056,"sharedHits":496,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.387,"executionMs":0.089,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"a539a85841037431b64e65543a0b8669457ca450c8b0acfd25f9fb066a93a318","planningMs":0.209,"executionMs":9.222,"sharedHits":504,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8494,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":0.329,"executionMs":0.064,"sharedHits":2,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]},{"id":"21f39b1edb4600a3358f680aa10fc0e7c7aa1c225df76285890ce7732e07b9a6","planningMs":0.178,"executionMs":0.436,"sharedHits":278,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":273,"loops":1,"removed":0}]},{"id":"0cb24cee7637aa809348e432f48b472ce9d9a8b74294b7e584ba71cd164327b5","planningMs":0.228,"executionMs":0.058,"sharedHits":4,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":0,"loops":1,"removed":0}]},{"id":"57a57dc15e603a38756bb588ab00785bb35a4eaee2f49360f38ab62c6004fcbd","planningMs":0.336,"executionMs":4.574,"sharedHits":8780,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":275,"loops":1,"removed":8485}]}]},
+      {"event":"plans","name":"transactions","plans":[{"id":"db32cf1baee68da44c660920dd90b76d01fb2b2d116ad76f8191dff29738460f","planningMs":1.301,"executionMs":12.992,"sharedHits":2619,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"seq","rows":100000,"loops":1,"removed":0}]},{"id":"80d0e7345ed879a8f4a18a844251b54a789e444af107d2e3e27ef4db8f00af92","planningMs":0.822,"executionMs":0.832,"sharedHits":344,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":274,"loops":1,"removed":0}]}]},
+      {"event":"plans","name":"reports","plans":[{"id":"366765daa1443a64d42372d9093541fe89c2e29452802b4ba5d49062bacf6f1e","planningMs":1.218,"executionMs":9.159,"sharedHits":499,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"bitmap","rows":8220,"loops":1,"removed":0}]},{"id":"4dbad3d0604922760373b133512973d92e2510d0369c183f19506878f6a7e8ac","planningMs":1.175,"executionMs":0.081,"sharedHits":5,"sharedReads":0,"tempReads":0,"tempWrites":0,"scans":[{"kind":"index","rows":0,"loops":0,"removed":0}]}]},
+      {"event":"complete","mode":"--plans"}
+    ]
+  ],
+  "summary": {
+    "routes": {
+      "dashboard": {
+        "previous": {
+          "statements": [
+            10,
+            10,
+            10
+          ],
+          "executionMs": [
+            33.527,
+            32.787,
+            32.04
+          ],
+          "medianMs": 32.787,
+          "sharedHits": [
+            10572,
+            10572,
+            10572
+          ],
+          "sharedReads": [
+            0,
+            0,
+            0
+          ],
+          "tempReads": [
+            0,
+            0,
+            0
+          ],
+          "tempWrites": [
+            0,
+            0,
+            0
+          ]
+        },
+        "current": {
+          "statements": [
+            10,
+            10,
+            10
+          ],
+          "executionMs": [
+            39.973,
+            33.459,
+            35.044
+          ],
+          "medianMs": 35.044,
+          "sharedHits": [
+            10572,
+            10572,
+            10572
+          ],
+          "sharedReads": [
+            0,
+            0,
+            0
+          ],
+          "tempReads": [
+            0,
+            0,
+            0
+          ],
+          "tempWrites": [
+            0,
+            0,
+            0
+          ]
+        },
+        "sameReads": true,
+        "sameScans": true
+      },
+      "transactions": {
+        "previous": {
+          "statements": [
+            2,
+            2,
+            2
+          ],
+          "executionMs": [
+            15.603,
+            14.497,
+            13.963
+          ],
+          "medianMs": 14.497,
+          "sharedHits": [
+            2963,
+            2963,
+            2963
+          ],
+          "sharedReads": [
+            0,
+            0,
+            0
+          ],
+          "tempReads": [
+            0,
+            0,
+            0
+          ],
+          "tempWrites": [
+            0,
+            0,
+            0
+          ]
+        },
+        "current": {
+          "statements": [
+            2,
+            2,
+            2
+          ],
+          "executionMs": [
+            11.679,
+            17.351,
+            13.824
+          ],
+          "medianMs": 13.824,
+          "sharedHits": [
+            2963,
+            2963,
+            2963
+          ],
+          "sharedReads": [
+            0,
+            0,
+            0
+          ],
+          "tempReads": [
+            0,
+            0,
+            0
+          ],
+          "tempWrites": [
+            0,
+            0,
+            0
+          ]
+        },
+        "sameReads": true,
+        "sameScans": true
+      },
+      "reports": {
+        "previous": {
+          "statements": [
+            2,
+            2,
+            2
+          ],
+          "executionMs": [
+            9.012,
+            11.007,
+            9.202
+          ],
+          "medianMs": 9.202,
+          "sharedHits": [
+            504,
+            504,
+            504
+          ],
+          "sharedReads": [
+            0,
+            0,
+            0
+          ],
+          "tempReads": [
+            0,
+            0,
+            0
+          ],
+          "tempWrites": [
+            0,
+            0,
+            0
+          ]
+        },
+        "current": {
+          "statements": [
+            2,
+            2,
+            2
+          ],
+          "executionMs": [
+            11.617,
+            8.407,
+            9.24
+          ],
+          "medianMs": 9.24,
+          "sharedHits": [
+            504,
+            504,
+            504
+          ],
+          "sharedReads": [
+            0,
+            0,
+            0
+          ],
+          "tempReads": [
+            0,
+            0,
+            0
+          ],
+          "tempWrites": [
+            0,
+            0,
+            0
+          ]
+        },
+        "sameReads": true,
+        "sameScans": true
+      }
+    },
+    "sha256": "5e7330a5472ee7b8beba976d743b819fc3b5e693080ce248c600b92f079de52a"
+  }
+}

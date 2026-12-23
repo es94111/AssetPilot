@@ -71,7 +71,7 @@ function containers(image, env) {
   const id = `assetpilot-e2e-${randomBytes(4).toString('hex')}`;
   const [db, app] = [`${id}-db`, `${id}-app`];
   const docker = (...args) => {
-    const r = spawnSync('docker', args, { encoding: 'utf8' });
+    const r = spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 256 << 20 });
     if (r.status !== 0) throw new Error(`docker ${args[0]}：${r.stderr}`);
     return `${r.stdout}${args[0] === 'logs' ? r.stderr : ''}`.trim();
   };

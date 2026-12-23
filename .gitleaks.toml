@@ -19,4 +19,6 @@ regexes = [
   # 推播加密測試用的固定範例，以及 JWT 的固定開頭（{"alg":"HS256","typ":"JWT"}）。
   '''^tBHItJI5svbpez7KI4CCXg$''',
   '''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9$''',
+  # 憑證上傳測試用的假私鑰，內容只是 "secret" 這個字。
+  '''c2VjcmV0\\n-----END''',
 ]

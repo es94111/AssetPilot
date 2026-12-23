@@ -66,6 +66,10 @@ func (m *merger) invoice(ctx context.Context, v row) (bool, error) {
 
 // invoiceItem 整理一個發票品項。發票被略過時，它的品項也略過。
 func (m *merger) invoiceItem(ctx context.Context, v row) (bool, error) {
+	position := jsin.Number(v["position"])
+	if position != math.Trunc(position) || math.Abs(position) >= 1<<53 {
+		return false, errors.New("發票品項的順序不是整數")
+	}
 	if m.scope.Shared {
 		return false, nil
 	}
@@ -73,10 +77,6 @@ func (m *merger) invoiceItem(ctx context.Context, v row) (bool, error) {
 	found, err := m.q.UserDataInvoiceExists(ctx, dbq.UserDataInvoiceExistsParams{UserID: m.scope.OwnerID, ID: invoiceID})
 	if err != nil || !found {
 		return false, err
-	}
-	position := jsin.Number(v["position"])
-	if position != math.Trunc(position) || math.Abs(position) >= 1<<53 {
-		return false, errors.New("發票品項的順序不是整數")
 	}
 	taken, err := m.q.UserDataInvoicePositionTaken(ctx, dbq.UserDataInvoicePositionTakenParams{InvoiceID: invoiceID, Position: int64(position)})
 	if err != nil || taken {

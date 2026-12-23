@@ -19,6 +19,15 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testapp"
 )
 
+// TestMain 換到專案根目錄：資料包的版本號取自執行目錄的 changelog.json，
+// Node 也從目前目錄尋找 lib/pgSyncWorker.cjs。
+func TestMain(m *testing.M) {
+	if err := os.Chdir("../../.."); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
+
 type step struct {
 	Action   string `json:"action"`
 	UserID   string `json:"userId"`
@@ -46,7 +55,6 @@ func node(t testing.TB, s *store.Store, photos string, steps ...step) []nodeResu
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
 		"server/testdata/user-data.mjs")
-	cmd.Dir = "../../.."
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=test", "TZ=UTC", "DATABASE_URL=" + s.Pool.Config().ConnString(),
 		"ENV_PATH=" + filepath.Join(t.TempDir(), ".env"), "JWT_SECRET=" + testapp.JWTSecret, "API_TOKEN_ENCRYPTION_KEY=synthetic-only",

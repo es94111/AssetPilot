@@ -543,7 +543,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'featuresDataTransferMessagesSaved': '設定已儲存',
     'featuresDataTransferMessagesSaveFailed': '設定儲存失敗',
     'featuresDataTransferBundleTitle': '完整資料備份（含圖片）',
-    'featuresDataTransferBundleDescription1': '一鍵打包下載你個人的全部資料（交易、帳戶、分類、預算、週期、匯率、股票，以及交易憑證圖片）為單一 ZIP。',
+    'featuresDataTransferBundleDescription1': '一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。',
     'featuresDataTransferBundleDescription2': '上傳同一份 ZIP 即可還原。',
     'featuresDataTransferBundleRestorePrefix': '還原採',
     'featuresDataTransferBundleMergeMode': '合併方式',

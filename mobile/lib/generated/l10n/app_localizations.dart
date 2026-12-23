@@ -3344,7 +3344,7 @@ abstract class AppLocalizations {
   /// Web path: features.dataTransfer.bundle.description1
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'一鍵打包下載你個人的全部資料（交易、帳戶、分類、預算、週期、匯率、股票，以及交易憑證圖片）為單一 ZIP。'**
+  /// **'一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。'**
   String get featuresDataTransferBundleDescription1;
 
   /// Web path: features.dataTransfer.bundle.description2

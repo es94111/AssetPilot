@@ -167,3 +167,13 @@ SELECT * FROM keyring_rotations WHERE purpose IN ('jwt', 'api-token', 'photo') O
 
 -- name: RotationWebhook :one
 SELECT secret_encrypted FROM webhook_subscriptions WHERE id = $1;
+
+-- 以下給還沒啟用金鑰環的安裝更換 PHOTO_MASTER_KEY。鎖住之後，途中不會有人啟用金鑰環或新增照片金鑰。
+-- name: RotationKeyringEnabled :one
+SELECT enabled FROM keyring_control WHERE id = 1 FOR SHARE;
+
+-- name: RotationLockPhotoKeys :many
+SELECT * FROM user_photo_keys ORDER BY user_id FOR UPDATE;
+
+-- name: RotationRewrapPhotoKey :exec
+UPDATE user_photo_keys SET wrapped_dek = sqlc.arg(wrapped_dek), iv = sqlc.arg(iv), tag = sqlc.arg(tag) WHERE user_id = sqlc.arg(user_id);

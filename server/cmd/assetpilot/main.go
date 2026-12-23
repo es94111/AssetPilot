@@ -2,6 +2,8 @@
 //
 // 過渡期放在 Next.js 前面接收所有請求：GO_ROUTES 列出的群組由 Go 處理，其餘原樣轉給 LEGACY_URL。
 // 沒有設定 LEGACY_URL 代表已經沒有 Node，全部的 API、自動工作與資料表都由 Go 負責。
+//
+// 後面加上參數時執行一次性的維護指令，見 commands.go。
 package main
 
 import (
@@ -38,6 +40,9 @@ var (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		os.Exit(runCommand(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+	}
 	if err := start(); err != nil {
 		os.Exit(1)
 	}

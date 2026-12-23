@@ -221,6 +221,18 @@ func (q *Queries) RotationJob(ctx context.Context, id string) (KeyringRotation, 
 	return i, err
 }
 
+const rotationKeyringEnabled = `-- name: RotationKeyringEnabled :one
+SELECT enabled FROM keyring_control WHERE id = 1 FOR SHARE
+`
+
+// 以下給還沒啟用金鑰環的安裝更換 PHOTO_MASTER_KEY。鎖住之後，途中不會有人啟用金鑰環或新增照片金鑰。
+func (q *Queries) RotationKeyringEnabled(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, rotationKeyringEnabled)
+	var enabled int64
+	err := row.Scan(&enabled)
+	return enabled, err
+}
+
 const rotationListInstances = `-- name: RotationListInstances :many
 SELECT instance_id, started_at, last_seen_at, keyring_enabled, protocol_version FROM keyring_rotation_instances WHERE last_seen_at >= $1 ORDER BY last_seen_at DESC
 `
@@ -374,6 +386,37 @@ SELECT pg_advisory_xact_lock(hashtext($1::text))
 func (q *Queries) RotationLock(ctx context.Context, name string) error {
 	_, err := q.db.Exec(ctx, rotationLock, name)
 	return err
+}
+
+const rotationLockPhotoKeys = `-- name: RotationLockPhotoKeys :many
+SELECT user_id, wrapped_dek, iv, tag, key_id, created_at FROM user_photo_keys ORDER BY user_id FOR UPDATE
+`
+
+func (q *Queries) RotationLockPhotoKeys(ctx context.Context) ([]UserPhotoKey, error) {
+	rows, err := q.db.Query(ctx, rotationLockPhotoKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserPhotoKey{}
+	for rows.Next() {
+		var i UserPhotoKey
+		if err := rows.Scan(
+			&i.UserID,
+			&i.WrappedDek,
+			&i.Iv,
+			&i.Tag,
+			&i.KeyID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const rotationLockSchedule = `-- name: RotationLockSchedule :one
@@ -622,6 +665,27 @@ type RotationResumeParams struct {
 
 func (q *Queries) RotationResume(ctx context.Context, arg RotationResumeParams) error {
 	_, err := q.db.Exec(ctx, rotationResume, arg.Now, arg.ID)
+	return err
+}
+
+const rotationRewrapPhotoKey = `-- name: RotationRewrapPhotoKey :exec
+UPDATE user_photo_keys SET wrapped_dek = $1, iv = $2, tag = $3 WHERE user_id = $4
+`
+
+type RotationRewrapPhotoKeyParams struct {
+	WrappedDek string
+	Iv         string
+	Tag        string
+	UserID     string
+}
+
+func (q *Queries) RotationRewrapPhotoKey(ctx context.Context, arg RotationRewrapPhotoKeyParams) error {
+	_, err := q.db.Exec(ctx, rotationRewrapPhotoKey,
+		arg.WrappedDek,
+		arg.Iv,
+		arg.Tag,
+		arg.UserID,
+	)
 	return err
 }
 

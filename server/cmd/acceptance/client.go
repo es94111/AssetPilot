@@ -100,7 +100,11 @@ func (a *app) api(method, path string, want int, body any) fields {
 	a.l.must(err, "產生請求")
 	status, content, header, err := a.send(method, path, "application/json", bytes.NewReader(b))
 	a.l.must(err, method+" "+path)
-	a.l.check(status == want, "%s %s 得到 %d %.300s，應為 %d", method, path, status, content, want)
+	shown := content
+	if a.l.private {
+		shown = nil
+	}
+	a.l.check(status == want, "%s %s 得到 %d %.300s，應為 %d", method, path, status, shown, want)
 	for _, line := range header.Values("Set-Cookie") {
 		if c, err := http.ParseSetCookie(line); err == nil && c.Name == "authToken" && c.Value != "" {
 			a.cookie = c.Name + "=" + c.Value

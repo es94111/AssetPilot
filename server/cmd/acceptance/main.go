@@ -55,10 +55,23 @@ var suites = []suite{
 	{"nginx", "專案附的 nginx.conf：上傳大小、來源 IP 與憑證檔", checkNginx},
 }
 
+// commands 是正式資料副本的驗收與演練，用法見 copy.go 與 rehearse.go。
+var commands = map[string]func(args []string) int{"copy": copyMain, "sample": sampleMain, "rehearse": rehearseMain}
+
+// interruptible 在按下 Ctrl+C 時取消，讓各項目清掉自己建立的東西。
+func interruptible() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+}
+
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "s3-gate" {
 		fmt.Fprintln(os.Stderr, serveGate())
 		os.Exit(1)
+	}
+	if len(os.Args) > 1 {
+		if run := commands[os.Args[1]]; run != nil {
+			os.Exit(run(os.Args[2:]))
+		}
 	}
 	var o options
 	var only string
@@ -85,7 +98,7 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := interruptible()
 	defer stop()
 	if !runAll(ctx, o, selected, jobs) {
 		stop()

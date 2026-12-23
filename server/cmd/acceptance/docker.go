@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -23,6 +25,8 @@ type lab struct {
 	index int
 
 	id         string // 所有名稱的開頭
+	open       bool   // 只給演練使用：建立可以對外連線的網路
+	private    bool   // 裡面是正式資料的副本，錯誤訊息不能帶出內容
 	network    string
 	password   string // 資料庫密碼
 	mu         sync.Mutex
@@ -63,7 +67,7 @@ func random(n int) string {
 }
 
 func (l *lab) do(run func(*lab)) (err error) {
-	l.id, l.password = "assetpilot-smoke-"+random(4), random(12)
+	l.id, l.password = cmp.Or(l.id, "assetpilot-smoke-"+random(4)), random(12)
 	defer func() {
 		if r := recover(); r != nil {
 			f, ok := r.(failure)
@@ -91,7 +95,11 @@ func (l *lab) createNetwork() {
 		at := (l.index*7 + try) % 48
 		base := []string{"192.0.2", "198.51.100", "203.0.113"}[at%3]
 		subnet := fmt.Sprintf("%s.%d/28", base, at/3*16)
-		if _, err = l.try("network", "create", "--internal", "--subnet", subnet, l.network); err == nil {
+		args := []string{"network", "create", "--internal", "--subnet", subnet, l.network}
+		if l.open {
+			args = slices.Delete(args, 2, 3)
+		}
+		if _, err = l.try(args...); err == nil {
 			return
 		}
 	}
@@ -117,6 +125,9 @@ func (l *lab) clean() {
 
 // dump 在失敗時印出應用程式最後的紀錄。
 func (l *lab) dump() {
+	if l.private {
+		return
+	}
 	for _, name := range l.containers {
 		if strings.Contains(name, "-app") {
 			out, _ := exec.Command("docker", "logs", "--tail", "40", name).CombinedOutput()
@@ -131,10 +142,21 @@ func (l *lab) try(args ...string) (string, error) {
 	var out, errs bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errs
 	if err := cmd.Run(); err != nil {
-		return out.String(), fmt.Errorf("docker %s：%w\n%s", args[0], err, strings.TrimSpace(errs.String()))
+		return out.String(), fmt.Errorf("docker %s：%w\n%s", args[0], err, l.visible(errs.String()))
 	}
 	return strings.TrimSpace(out.String()), nil
 }
+
+// visible 是可以印出來的錯誤訊息。資料庫的錯誤可能引用整列資料，副本只留下錯誤代碼。
+func (l *lab) visible(text string) string {
+	if !l.private {
+		return strings.TrimSpace(text)
+	}
+	return strings.Join(slices.Compact(errorCode.FindAllString(text, 5)), "、")
+}
+
+// errorCode 是 psql 在 VERBOSITY=sqlstate 時的錯誤，以及 Docker 自己的錯誤。
+var errorCode = regexp.MustCompile(`(ERROR|FATAL): +[0-9A-Z]{5}|No such (container|image|network|volume)|Conflict|permission denied|no space left on device|Unable to find image`)
 
 func (l *lab) docker(args ...string) string {
 	out, err := l.try(args...)
@@ -260,7 +282,14 @@ func (db *database) url(name string) string {
 }
 
 func (db *database) query(name, sql string) string {
-	return db.exec("psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "assetpilot", "-d", name, "-Atc", sql)
+	return db.exec("psql", "-X", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY="+db.l.verbosity(), "-U", "assetpilot", "-d", name, "-Atc", sql)
+}
+
+func (l *lab) verbosity() string {
+	if l.private {
+		return "sqlstate"
+	}
+	return "default"
 }
 
 // contents 回傳每張資料表的筆數與內容摘要。

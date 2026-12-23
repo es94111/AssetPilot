@@ -154,6 +154,8 @@ func (h handlers) save(r *http.Request, userID string, body jsin.Body, create db
 				"OptimisticLockConflict", float64(version), "此筆已被其他裝置修改，請重新整理後再操作",
 			})
 		}
+		next := create.UpdatedAt // 指向呼叫端的變數，寫入與回應都用更新後的值
+		*next = httpapi.NextVersion(*next, version)
 		return update(q, row)
 	})
 }
@@ -247,7 +249,7 @@ func (h handlers) savePinned(r *http.Request, id auth.Identity) (*httpapi.Respon
 		return nil, err
 	}
 	now := h.d.NowMS()
-	out := pinnedBody{Pinned: codes, DefaultCurrency: fallbackCurrency, UpdatedAt: now}
+	out := pinnedBody{Pinned: codes, DefaultCurrency: fallbackCurrency}
 	err = h.save(r, id.OwnerID, body,
 		dbq.UsersettingsCreateCurrencyParams{UserID: id.OwnerID, PinnedCurrencies: new(string(text)), DefaultCurrency: new(fallbackCurrency), UpdatedAt: &now},
 		func(q *dbq.Queries, row dbq.UsersettingsLockCurrencyRow) error {
@@ -263,5 +265,6 @@ func (h handlers) savePinned(r *http.Request, id auth.Identity) (*httpapi.Respon
 	if err != nil {
 		return nil, err
 	}
+	out.UpdatedAt = now
 	return httpapi.JSON(http.StatusOK, out)
 }

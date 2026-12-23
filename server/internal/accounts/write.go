@@ -195,7 +195,7 @@ func Update(ctx context.Context, tx pgx.Tx, ownerID, id string, body jsin.Body, 
 		}
 	}
 	next := dbq.AccountsUpdateParams{
-		ID: id, UserID: ownerID, UpdatedAt: &nowMS,
+		ID: id, UserID: ownerID, UpdatedAt: new(httpapi.NextVersion(nowMS, deref(old.UpdatedAt))),
 		Icon: new(NormalizeIcon(deref(old.Icon))), ExcludeFromTotal: flag(deref(old.ExcludeFromTotal) != 0),
 		InitialBalance: new(deref(old.InitialBalance)), IsActive: flag(true),
 	}

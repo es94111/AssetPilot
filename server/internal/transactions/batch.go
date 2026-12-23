@@ -62,10 +62,10 @@ func readSelection(body jsin.Body) (selection, error) {
 }
 
 // lock 鎖住選取的交易與連動的那一筆，再依選取的順序檢查是否存在、版本是否相同。
-func (s selection) lock(ctx context.Context, tx pgx.Tx, ownerID string) (linked []string, err error) {
+func (s selection) lock(ctx context.Context, tx pgx.Tx, ownerID string) (linked []string, newest int64, err error) {
 	rows, err := dbq.New(tx).TransactionsLockMany(ctx, dbq.TransactionsLockManyParams{UserID: ownerID, Ids: s.ids})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	found := make(map[string]dbq.TransactionsLockManyRow, len(rows))
 	for _, row := range rows {
@@ -74,22 +74,22 @@ func (s selection) lock(ctx context.Context, tx pgx.Tx, ownerID string) (linked 
 	for i, id := range s.ids {
 		row, ok := found[id]
 		if !ok {
-			return nil, httpapi.RejectBody(http.StatusNotFound, struct {
+			return nil, 0, httpapi.RejectBody(http.StatusNotFound, struct {
 				Error     string `json:"error"`
 				MissingID any    `json:"missingId"`
 			}{"NotFound", s.raw[i]})
 		}
 		if want := s.expected[id]; want != nil && jsin.Number(want) != float64(row.UpdatedAt) {
-			return nil, httpapi.RejectBody(http.StatusConflict, struct {
+			return nil, 0, httpapi.RejectBody(http.StatusConflict, struct {
 				Error           string `json:"error"`
 				ConflictID      any    `json:"conflictId"`
 				ServerUpdatedAt int64  `json:"serverUpdatedAt"`
 				Message         string `json:"message"`
 			}{"OptimisticLockConflict", s.raw[i], row.UpdatedAt, "此筆已被其他裝置修改，請重新整理後再操作"})
 		}
-		linked = append(linked, row.LinkedID)
+		linked, newest = append(linked, row.LinkedID), max(newest, row.UpdatedAt)
 	}
-	return linked, nil
+	return linked, newest, nil
 }
 
 // inLock 先拿擁有者鎖再執行 work。
@@ -110,7 +110,7 @@ func (h handlers) batchDelete(r *http.Request, id auth.Identity) (*httpapi.Respo
 	}
 	var deleted Deleted
 	err = h.inLock(r.Context(), id.OwnerID, func(tx pgx.Tx) error {
-		linked, err := chosen.lock(r.Context(), tx, id.OwnerID)
+		linked, _, err := chosen.lock(r.Context(), tx, id.OwnerID)
 		if err != nil {
 			return err
 		}
@@ -168,13 +168,14 @@ func (h handlers) batchUpdate(r *http.Request, id auth.Identity) (*httpapi.Respo
 				return httpapi.Reject(http.StatusBadRequest, "日期格式無效")
 			}
 		}
-		if _, err := chosen.lock(ctx, tx, id.OwnerID); err != nil {
+		_, newest, err := chosen.lock(ctx, tx, id.OwnerID)
+		if err != nil {
 			return err
 		}
 		if !change.SetCategory && !change.SetAccount && !change.SetDate {
 			return httpapi.Reject(http.StatusBadRequest, "無有效更新欄位")
 		}
-		change.NowMs = h.d.NowMS()
+		change.NowMs = httpapi.NextVersion(h.d.NowMS(), newest)
 		return dbq.New(tx).TransactionsBatchUpdate(ctx, change)
 	})
 	if err != nil {

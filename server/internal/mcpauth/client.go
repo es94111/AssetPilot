@@ -326,7 +326,7 @@ func isPublicIP(address string) bool {
 		return false
 	}
 	if !ip.Is4() {
-		return ip.Zone() == "" && globalIPv6.Contains(ip) && !documentationIPv6.Contains(ip)
+		return ip.Zone() == "" && globalIPv6.Contains(ip) && !documentationIPv6.Contains(ip) && !sixToFour.Contains(ip)
 	}
 	return !slices.ContainsFunc(reservedIPv4, func(p netip.Prefix) bool { return p.Contains(ip) })
 }
@@ -334,6 +334,7 @@ func isPublicIP(address string) bool {
 var (
 	globalIPv6        = netip.MustParsePrefix("2000::/3")
 	documentationIPv6 = netip.MustParsePrefix("2001:db8::/32")
+	sixToFour         = netip.MustParsePrefix("2002::/16") // 裡面藏著 IPv4，可能繞回內網
 	reservedIPv4      = prefixes("0.0.0.0/8", "10.0.0.0/8", "127.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12",
 		"192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/3")
 )

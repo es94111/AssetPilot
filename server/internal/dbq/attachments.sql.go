@@ -401,17 +401,27 @@ func (q *Queries) AttachmentsPhotoKey(ctx context.Context, userID string) (UserP
 }
 
 const attachmentsSetCompressed = `-- name: AttachmentsSetCompressed :execrows
-UPDATE transaction_attachments SET byte_size = $1, mime_type = $2 WHERE id = $3
+UPDATE transaction_attachments SET byte_size = $1, mime_type = $2, object_key = $3::text
+WHERE id = $4 AND object_key = $5::text
 `
 
 type AttachmentsSetCompressedParams struct {
 	ByteSize *int64
 	MimeType string
+	NewKey   string
 	ID       string
+	OldKey   string
 }
 
+// 途中被刪除，或另一次壓縮已經換過位置時不更新。
 func (q *Queries) AttachmentsSetCompressed(ctx context.Context, arg AttachmentsSetCompressedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, attachmentsSetCompressed, arg.ByteSize, arg.MimeType, arg.ID)
+	result, err := q.db.Exec(ctx, attachmentsSetCompressed,
+		arg.ByteSize,
+		arg.MimeType,
+		arg.NewKey,
+		arg.ID,
+		arg.OldKey,
+	)
 	if err != nil {
 		return 0, err
 	}

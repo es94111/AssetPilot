@@ -30,6 +30,10 @@ func CheckVersion(updatedAt int64, expected any) error {
 	return nil
 }
 
+// NextVersion 是修改之後的 updatedAt。一定比目前的大，同一毫秒內的兩次修改或主機往回校時，
+// 才不會讓拿著舊版本的人蓋掉別人的修改。
+func NextVersion(nowMS, updatedAt int64) int64 { return max(nowMS, updatedAt+1) }
+
 // VersionNotFound 是要修改的資料已經不存在時的回應。
 func VersionNotFound() error {
 	return RejectBody(http.StatusNotFound, versionError{Error: "NotFound", Code: "NotFound"})

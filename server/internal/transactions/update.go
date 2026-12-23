@@ -45,7 +45,7 @@ func Update(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput) (Updat
 	}
 
 	// 只增不減，同一毫秒內連續修改時樂觀鎖才不會失效。
-	now := max(d.NowMS(), deInt(old.UpdatedAt)+1)
+	now := httpapi.NextVersion(d.NowMS(), deInt(old.UpdatedAt))
 	aiModified, original := old.NoteAiModified, old.PreAiNote
 	if next.note != deText(old.Note) {
 		aiModified, original = 0, ""

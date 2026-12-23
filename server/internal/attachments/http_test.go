@@ -128,6 +128,11 @@ func TestStorageStatus(t *testing.T) {
 	s := testdb.New(t)
 	st := setup(t, s, vars{"MEGA_S4_PREFIX": "ignored"})
 	want := `{"local":{"configured":true,"directory":"` + st.dir + `"},"s3":{"configured":true,"missing":[],"endpoint":"https://s3.eu-central-1.s4.mega.io","region":"eu-central-1","bucket":"photos","prefix":"ignored"},"maxBytes":10485760,"encryptionEnabled":false}`
+	if w := st.do("GET", "admin", "attachments/storage", "", nil); w.Code != 200 || w.Body.String() != want {
+		t.Errorf("%d %s\n應為 %s", w.Code, w.Body, want)
+	}
+	// 一般使用者看不到伺服器的路徑與儲存桶。
+	want = `{"local":{"configured":true,"directory":""},"s3":{"configured":true,"missing":[],"endpoint":"","region":"","bucket":"","prefix":""},"maxBytes":10485760,"encryptionEnabled":false}`
 	if w := st.do("GET", "u1", "attachments/storage", "", nil); w.Code != 200 || w.Body.String() != want {
 		t.Errorf("%d %s\n應為 %s", w.Code, w.Body, want)
 	}

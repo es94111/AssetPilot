@@ -379,7 +379,7 @@ func TestAccessLogHasNoSecrets(t *testing.T) {
 	}
 }
 
-// SEC-09：剛好 10 MiB 可以，多一個位元組回 413，處理函式不會執行。
+// SEC-09：剛好到上限可以，多一個位元組回 413，處理函式不會執行。不必登入的端點上限是 64 KiB。
 func TestBodyLimit(t *testing.T) {
 	var got []int
 	base, _ := serveThrough(t, func(w http.ResponseWriter, r *http.Request) {
@@ -391,8 +391,9 @@ func TestBodyLimit(t *testing.T) {
 			got = append(got, len(b))
 			return Empty(204), err
 		}
-		rt.API("x", "POST /api/i18n/locale", read)
-		rt.API("x", "POST /monitoring", read)
+		for _, path := range []string{"/api/i18n/locale", "/api/v1/transactions", "/monitoring"} {
+			rt.API("x", "POST "+path, read)
+		}
 	})
 	for _, c := range []struct {
 		path    string
@@ -401,11 +402,14 @@ func TestBodyLimit(t *testing.T) {
 		status  int
 		seen    []int
 	}{
-		{"/api/i18n/locale", maxBody, false, 204, []int{maxBody}},
-		{"/api/i18n/locale", maxBody, true, 204, []int{maxBody}},
-		{"/api/i18n/locale", maxBody + 1, false, 413, nil},
-		{"/api/i18n/locale", maxBody + 1, true, 413, nil},
-		{"/api/i18n/locale", 2 * maxBody, false, 413, nil},
+		{"/api/v1/transactions", maxBody, false, 204, []int{maxBody}},
+		{"/api/v1/transactions", maxBody, true, 204, []int{maxBody}},
+		{"/api/v1/transactions", maxBody + 1, false, 413, nil},
+		{"/api/v1/transactions", maxBody + 1, true, 413, nil},
+		{"/api/v1/transactions", 2 * maxBody, false, 413, nil},
+		{"/api/i18n/locale", openBody, true, 204, []int{openBody}},
+		{"/api/i18n/locale", openBody + 1, false, 413, nil},
+		{"/api/i18n/locale", openBody + 1, true, 413, nil},
 		{"/api/i18n/locale", 0, false, 204, []int{0}},
 		{"/monitoring", maxBody + 1, false, 204, []int{maxBody + 1}},
 		{"/api/accounts", 2 * maxBody, false, 401, nil},          // 被入口擋下時也要收得到訊息
@@ -429,6 +433,64 @@ func TestBodyLimit(t *testing.T) {
 		if c.status == 413 && string(b) != `{"error":"請求內容過大"}` {
 			t.Errorf("得到 %s", b)
 		}
+	}
+}
+
+// 備份檔可以超過 10 MiB，由處理函式自己讀。沒有權限而沒讀完時，也要收得到訊息。
+func TestBackupUploadIsStreamed(t *testing.T) {
+	const size = maxBody + 5<<20
+	base, _ := serveThrough(t, func(http.ResponseWriter, *http.Request) {}, func(rt *Router) {
+		rt.API("x", "POST /api/database/import", func(*http.Request) (*Response, error) { return nil, Reject(403, "需要管理員權限") })
+		rt.API("x", "POST /api/account/data-bundle", func(r *http.Request) (*Response, error) {
+			n, err := io.Copy(io.Discard, r.Body)
+			if n != size {
+				t.Errorf("只讀到 %d 位元組", n)
+			}
+			return Empty(204), err
+		})
+	})
+	for path, status := range map[string]int{"/api/database/import": 403, "/api/account/data-bundle": 204} {
+		r, _ := http.NewRequest("POST", base+path, bytes.NewReader(make([]byte, size)))
+		r.Header.Set("Cookie", "authToken=x")
+		r.Header.Set("Origin", base)
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Errorf("%s：%v", path, err)
+			continue
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != status {
+			t.Errorf("%s 得到 %d", path, res.StatusCode)
+		}
+	}
+}
+
+// 很小的 JSON 解析後可能占用幾十倍的記憶體，太多物件或欄位就拒絕。
+func TestHeavyJSON(t *testing.T) {
+	list := func(item string, n int) string { return "[" + strings.Repeat(item+",", n-1) + item + "]" }
+	row := `{"日期":"2026-01-01","類型":"支出","分類":"餐飲","金額":"100","帳戶":"現金","備註":"[{,\\\"[{,"}`
+	for name, c := range map[string]struct {
+		body string
+		want bool
+	}{
+		"最大的匯入檔": {list(row, maxBody/len(row)), false}, "很多空物件": {list("{}", maxContainers+1), true}, "前面有空白": {" \n\ufeff", false},
+		"BOM 之後": {"\ufeff \n" + list("[]", maxContainers+1), true}, "很多數字": {list("1", maxValues+2), true}, "剛好": {list("1", maxValues+1), false},
+		"字串裡的括號": {`{"a":"` + strings.Repeat(`[{,\"`, maxContainers) + `"}`, false}, "不是 JSON": {"--x\r\n" + strings.Repeat("{", maxContainers+1), false}, "沒有內容": {"", false},
+	} {
+		if got := heavy([]byte(c.body)); got != c.want {
+			t.Errorf("%s 得到 %v", name, got)
+		}
+	}
+	base, _ := serveThrough(t, func(http.ResponseWriter, *http.Request) {}, func(rt *Router) {
+		rt.API("x", "POST /api/v1/transactions", func(*http.Request) (*Response, error) { return Empty(204), nil })
+	})
+	res, err := http.Post(base+"/api/v1/transactions", "text/plain", strings.NewReader(list("{}", maxContainers+1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != 413 {
+		t.Errorf("得到 %d", res.StatusCode)
 	}
 }
 

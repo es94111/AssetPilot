@@ -18,6 +18,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/objectstore"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -38,10 +39,13 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("transactions", "GET /api/transactions/{txId}/attachments/{attachmentId}/file", d.Access.User(h.file))
 }
 
-func (h handlers) status(r *http.Request, _ auth.Identity) (*httpapi.Response, error) {
+func (h handlers) status(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	status, err := From(h.d).Status(r.Context())
 	if err != nil {
 		return nil, err
+	}
+	if !id.IsAdmin { // 伺服器的路徑與儲存桶只給管理員看，一般頁面只用到大小上限。Node 沒有區分
+		status.Local.Directory, status.S3 = "", objectstore.Status{Configured: status.S3.Configured, Missing: []string{}}
 	}
 	return httpapi.JSON(http.StatusOK, status)
 }

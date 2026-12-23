@@ -107,23 +107,24 @@ func TestUpdateAccount(t *testing.T) {
 		return testdb.One[string](t, a.s, `SELECT concat_ws('|', name, category, account_type, initial_balance, currency, icon, exclude_from_total,
 			coalesce(linked_bank_id, '-'), coalesce(overseas_fee_rate::text, '-'), coalesce(statement_closing_day::text, '-'), is_active, updated_at) FROM accounts WHERE id = $1`, id)
 	}
-	done := `{"ok":true,"updatedAt":1786766400000}`
+	// 時鐘固定，同一毫秒內的每次修改版本都要加 1。
+	done := func(version string) string { return `{"ok":true,"updatedAt":17867664` + version + `}` }
 	for _, c := range []struct{ method, id, body, want string }{
 		{"PATCH", "card", `{}`, "card|credit_card|信用卡|5|TWD|fa-star|0|bank|1.5|10|0|1786766400000"},
 		{"PUT", "card", `{"name":" 新卡 ","expectedUpdatedAt":"1786766400000","isActive":true,"excludeFromTotal":true,"initialBalance":-7.5,"icon":"壞的","currency":"jpy"}`,
-			"新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|bank|1.5|10|1|1786766400000"},
-		{"PUT", "card", `{"overseasFeeRate":"","linkedBankId":null,"statementClosingDay":""}`, "新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|-|-|-|1|1786766400000"},
-		{"PUT", "card", `{"overseasFeeRate":2,"linkedBankId":"bank","statementClosingDay":31,"isActive":0}`, "新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|bank|2|31|0|1786766400000"},
-		{"PUT", "card", `{"accountType":"銀行"}`, "新卡|bank|銀行|-7|JPY|fa-wallet|1|-|-|-|1|1786766400000"},
+			"新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|bank|1.5|10|1|1786766400001"},
+		{"PUT", "card", `{"overseasFeeRate":"","linkedBankId":null,"statementClosingDay":""}`, "新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|-|-|-|1|1786766400002"},
+		{"PUT", "card", `{"overseasFeeRate":2,"linkedBankId":"bank","statementClosingDay":31,"isActive":0}`, "新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|bank|2|31|0|1786766400003"},
+		{"PUT", "card", `{"accountType":"銀行"}`, "新卡|bank|銀行|-7|JPY|fa-wallet|1|-|-|-|1|1786766400004"},
 		{"PUT", "used", `{"currency":" twd ","category":"virtual_wallet"}`, "used|virtual_wallet|虛擬錢包|0|TWD|fa-wallet|0|-|-|-|1|1786766400000"},
 		{"PUT", "broker", `{"name":"券商"}`, "券商|securities|證券帳戶|0|TWD|fa-wallet|0|-|-|-|1|1786766400000"},
 	} {
-		a.want(200, done, c.method, "/api/accounts/"+c.id, c.body)
+		a.want(200, done(c.want[len(c.want)-5:]), c.method, "/api/accounts/"+c.id, c.body)
 		if got := row(c.id); got != c.want {
 			t.Errorf("%s 後存成\n%s\n應為\n%s", c.body, got, c.want)
 		}
 	}
-	a.want(200, done, "PUT", "/api/accounts/broker", `{"name":null}`)
+	a.want(200, done("00001"), "PUT", "/api/accounts/broker", `{"name":null}`)
 	if got := testdb.One[string](t, a.s, "SELECT name FROM accounts WHERE id = 'broker'"); got != "null" {
 		t.Errorf("name 是 null 時存成 %q，Node 存成 \"null\"", got)
 	}

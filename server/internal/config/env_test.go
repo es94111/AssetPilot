@@ -3,8 +3,23 @@ package config
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
+
+// 請求由一邊處理、工作卻交給另一邊時，固定收支與報表會悄悄停擺，所以啟動時要說出來。
+func TestUnattended(t *testing.T) {
+	for _, c := range []struct{ routes, jobs, want string }{
+		{"", "", ""}, {"all", strings.Join(Jobs(), ","), ""}, {"accounts, login", "recurring", ""},
+		{"all", "", "recurring,stock-recurring,stock-price,webhook,audit-prune,reports"},
+		{" all ,x", "recurring,webhook,push", "stock-recurring,stock-price,audit-prune,reports"},
+		{" ", "recurring,restic", "recurring"},
+	} {
+		if got := strings.Join(Unattended(FromMap(map[string]string{"GO_ROUTES": c.routes, "ASSETPILOT_GO_JOBS": c.jobs})), ","); got != c.want {
+			t.Errorf("%+v 得到 %q", c, got)
+		}
+	}
+}
 
 func TestEnv(t *testing.T) {
 	t.Setenv("ASSETPILOT_ENV_TEST", "os")

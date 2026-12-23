@@ -89,7 +89,7 @@ func (h handlers) changeCategory(ctx context.Context, tx pgx.Tx, ownerID, id, ne
 	if deref(old.CategoryID) != expected {
 		return 0, 0, apitoken.Reject(http.StatusConflict, "CategoryConflict", "交易分類已變更，請先核對目前的分類")
 	}
-	updatedAt = max(h.d.NowMS(), updatedAt+1) // 只增不減，樂觀鎖才不會失效
+	updatedAt = httpapi.NextVersion(h.d.NowMS(), updatedAt)
 	err = q.APIV1SetCategory(ctx, dbq.APIV1SetCategoryParams{
 		CategoryID: next, NowMs: updatedAt, UserID: ownerID, ID: id, LinkedID: deref(old.LinkedID),
 	})

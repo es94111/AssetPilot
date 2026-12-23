@@ -170,6 +170,27 @@ func TestExchange(t *testing.T) {
 	}
 }
 
+// 發出票券的登入失效之後，票券也不能再換到新的登入。
+func TestTicketFollowsLogin(t *testing.T) {
+	db := testdb.New(t)
+	testdb.User(t, db, "u1")
+	a := open(t, db)
+	for name, revoke := range map[string]func() error{
+		"登出所有裝置": func() error { return a.Deps.Auth.RevokeAllSessions(t.Context(), db.Pool, "u1") },
+		"改變登入版本": func() error {
+			testdb.Exec(t, db, "UPDATE users SET token_version = token_version + 1")
+			return nil
+		},
+	} {
+		testdb.Exec(t, db, "UPDATE users SET token_version = 0")
+		ticket := issue(t, a, "u1", "d")
+		if err := revoke(); err != nil {
+			t.Fatal(err)
+		}
+		want(t, name, send(a.Handler, exchange(use(ticket, "d"))), 401, invalid)
+	}
+}
+
 func TestExchangeAccountState(t *testing.T) {
 	db := testdb.New(t)
 	testdb.User(t, db, "u1")

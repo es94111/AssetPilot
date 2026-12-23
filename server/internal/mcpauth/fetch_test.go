@@ -113,7 +113,7 @@ func TestFetchRefusals(t *testing.T) {
 		}
 	}
 	// 只要有一個 IP 不是公開位址就完全不連線。
-	for _, addresses := range [][]string{{"127.0.0.1"}, {"1.1.1.1", "10.0.0.1"}, {"::1"}, {"::ffff:169.254.169.254"}, {"fd00::1"}, {}} {
+	for _, addresses := range [][]string{{"127.0.0.1"}, {"1.1.1.1", "10.0.0.1"}, {"::1"}, {"::ffff:169.254.169.254"}, {"fd00::1"}, {"2002:7f00:1::1"}, {}} {
 		p := newProvider(t, s, jsonReply("{}"), addresses...)
 		if _, _, err := s.out.fetch(t.Context(), "https://example.com/c.json", label, 100, ""); err == nil || err.Error() != label+" hostname does not resolve exclusively to public addresses" || p.dialed.Load() != nil {
 			t.Errorf("%v 得到 %v，連到 %v", addresses, err, p.dialed.Load())

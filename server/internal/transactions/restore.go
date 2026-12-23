@@ -98,7 +98,7 @@ func (h handlers) restoreNote(r *http.Request, id auth.Identity) (*httpapi.Respo
 		if t.NoteAiModified != 1 {
 			return reject(http.StatusConflict, "NotRestorable", "此交易目前沒有可還原的備註修改紀錄")
 		}
-		note, nowMS = t.PreAiNote, h.d.NowMS()
+		note, nowMS = t.PreAiNote, httpapi.NextVersion(h.d.NowMS(), deInt(t.UpdatedAt))
 		return dbq.New(tx).TransactionsRestoreNote(ctx, dbq.TransactionsRestoreNoteParams{Note: note, NowMs: nowMS, ID: txID, UserID: id.OwnerID})
 	})
 	if err != nil {

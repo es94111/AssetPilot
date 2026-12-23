@@ -138,7 +138,7 @@ var internalRanges = func() (out []netip.Prefix) {
 		"198.18.0.0/15", // 效能測試
 		"224.0.0.0/3",   // 群播、保留與廣播
 		"::/128", "::1/128", "fe80::/10", "fc00::/7", "ff00::/8",
-		"64:ff9b::/32", // NAT64，可以繞回內部的 IPv4
+		"64:ff9b::/32", "2002::/16", // NAT64 與 6to4，可以繞回內部的 IPv4
 	} {
 		out = append(out, netip.MustParsePrefix(cidr))
 	}

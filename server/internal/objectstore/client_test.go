@@ -106,7 +106,7 @@ func TestRebindingIsRefused(t *testing.T) {
 	if _, err := client.Get(t.Context(), cfg, "k"); err == nil || err.Error() != string(errResolvedIP) {
 		t.Error(err)
 	}
-	for _, endpoint := range []string{"https://127.0.0.1", "https://[::1]:9000", "https://2130706433", "http://example.com"} {
+	for _, endpoint := range []string{"https://127.0.0.1", "https://[::1]:9000", "https://[2002:7f00:1::1]", "https://2130706433", "http://example.com"} {
 		cfg.Endpoint = endpoint
 		if _, err := client.Get(t.Context(), cfg, "k"); err == nil {
 			t.Errorf("%s 應該拒絕", endpoint)

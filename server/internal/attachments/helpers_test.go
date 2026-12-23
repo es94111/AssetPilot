@@ -49,7 +49,7 @@ func (people) Authenticate(r *http.Request) (auth.Identity, error) {
 	if id == "" {
 		return auth.Identity{}, httpapi.Reject(401, "未登入")
 	}
-	return auth.Identity{OwnerID: id, ActorID: id}, nil
+	return auth.Identity{OwnerID: id, ActorID: id, IsAdmin: id == "admin"}, nil
 }
 func (people) CheckAdmin(*http.Request, auth.Identity, bool) error               { return nil }
 func (people) IsDataPath(string) bool                                            { return true }

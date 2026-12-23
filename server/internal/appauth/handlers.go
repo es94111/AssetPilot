@@ -37,7 +37,7 @@ func (s *Service) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	if device == "" {
 		return nil, httpapi.Reject(http.StatusBadRequest, "缺少 deviceNonce，無法建立 App 登入憑證")
 	}
-	return httpapi.JSON(http.StatusOK, map[string]string{"ticket": s.issueTicket(id.ActorID, device)})
+	return httpapi.JSON(http.StatusOK, map[string]string{"ticket": s.issueTicket(id, device)})
 }
 
 // exchange 用票券換取登入。只收 JSON 可以擋掉其他網站用表單送來的請求；
@@ -52,13 +52,14 @@ func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 	body := jsin.Read(r.Body, 10<<20)
 	id, _ := body["ticket"].(string)
 	device, _ := body["deviceNonce"].(string)
-	userID := s.consumeTicket(id, device)
-	if userID == "" {
-		return nil, httpapi.Reject(http.StatusUnauthorized, "App 登入憑證已過期或無效")
+	expired := httpapi.Reject(http.StatusUnauthorized, "App 登入憑證已過期或無效")
+	t, ok := s.consumeTicket(id, device)
+	if !ok {
+		return nil, expired
 	}
 
 	ctx := r.Context()
-	user, err := dbq.New(s.d.Store.Pool).AppauthUser(ctx, userID)
+	user, err := dbq.New(s.d.Store.Pool).AppauthUser(ctx, t.userID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, httpapi.Reject(http.StatusUnauthorized, "使用者不存在")
@@ -70,6 +71,14 @@ func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 	var version int64
 	if user.TokenVersion != nil {
 		version = *user.TokenVersion
+	}
+	// 發出票券之後登入已經撤銷（例如登出所有裝置、復原帳號），票券也跟著失效。Node 沒有檢查。
+	active, err := s.d.Auth.SessionActive(ctx, t.userID, t.sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if !active || version != t.tokenVersion {
+		return nil, expired
 	}
 	// 先建立登入再寫紀錄，沒有成功的登入才不會留下成功紀錄。
 	session, err := s.d.Auth.CreateSession(ctx, r, user.ID, version)

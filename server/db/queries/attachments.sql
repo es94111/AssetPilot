@@ -31,7 +31,9 @@ DELETE FROM transaction_attachments
 WHERE user_id = $1 AND transaction_id = ANY(sqlc.arg(transaction_ids)::text[]) RETURNING *;
 
 -- name: AttachmentsSetCompressed :execrows
-UPDATE transaction_attachments SET byte_size = $1, mime_type = $2 WHERE id = $3;
+-- 途中被刪除，或另一次壓縮已經換過位置時不更新。
+UPDATE transaction_attachments SET byte_size = @byte_size, mime_type = @mime_type, object_key = @new_key::text
+WHERE id = @id AND object_key = @old_key::text;
 
 -- name: AttachmentsTransactionExists :one
 SELECT EXISTS (SELECT 1 FROM transactions WHERE id = $1 AND user_id = $2);

@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/objectstore"
 	"github.com/es94111/AssetPilot/server/internal/textx"
@@ -66,7 +67,10 @@ func (s *Service) CompressExisting(ctx context.Context) (Compressed, error) {
 	return out, nil
 }
 
-// compressOne 壓縮一張照片並覆寫原檔。不需要處理時 after 是 0。
+// compressOne 壓縮一張照片。不需要處理時 after 是 0。
+//
+// 壓縮後寫到新的位置，再用一次更新切換。Node 直接覆寫原檔，程式剛好在更新資料庫之前結束時，
+// 記錄的大小就永遠不對，之後每一次完整備份都會失敗。
 func (s *Service) compressOne(ctx context.Context, cfg objectstore.Config, row Row) (before, after int64, err error) {
 	if row.objectKey() == "" || len(row.MimeType) < 6 || row.MimeType[:6] != "image/" {
 		return 0, 0, nil
@@ -88,23 +92,24 @@ func (s *Service) compressOne(ctx context.Context, cfg objectstore.Config, row R
 	if err != nil {
 		return 0, 0, err
 	}
-	const mimeType = "image/jpeg"
-	if _, err := client.Put(ctx, cfg, row.objectKey(), stored, mimeType); err != nil {
-		return 0, 0, err
+	size, key := int64(len(small)), objectstore.JoinKey(cfg.Prefix, row.UserID+"/"+row.TransactionID+"/"+row.ID+"-"+ids.New()[:8]+".jpg")
+	next := row
+	next.ObjectKey, next.MimeType, next.ByteSize = &key, "image/jpeg", &size
+	var n int64
+	if _, err = client.Put(ctx, cfg, key, stored, next.MimeType); err == nil {
+		n, err = s.queries().AttachmentsSetCompressed(ctx, dbq.AttachmentsSetCompressedParams{
+			ByteSize: &size, MimeType: next.MimeType, NewKey: key, ID: row.ID, OldKey: row.objectKey(),
+		})
 	}
-	size := int64(len(small))
-	n, err := s.queries().AttachmentsSetCompressed(ctx, dbq.AttachmentsSetCompressedParams{ByteSize: &size, MimeType: mimeType, ID: row.ID})
-	if err != nil {
-		// 大小對不上時，之後的完整備份會一直失敗，所以把原檔放回去。
-		if _, putErr := client.Put(context.WithoutCancel(ctx), cfg, row.objectKey(), object.Body, row.MimeType); putErr != nil {
-			s.d.Log.Error("無法還原壓縮前的照片", "event", "attachment_compress_revert_failed", "attachmentId", row.ID, "err", putErr)
-		}
+	switch {
+	case err != nil: // 也可能已經寫入才斷線，所以由 discard 看資料庫記的是哪一個位置
+		s.discard(ctx, next)
 		return 0, 0, err
-	}
-	if n == 0 { // 處理到一半時附件被刪除，剛才的寫入又把檔案放回去了
-		s.RemoveFiles(ctx, []Row{row})
+	case n == 0: // 處理到一半時附件被刪除
+		s.RemoveFiles(ctx, []Row{next})
 		return 0, 0, nil
 	}
+	s.RemoveFiles(ctx, []Row{row})
 	return int64(len(original)), size, nil
 }
 

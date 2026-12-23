@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -154,6 +155,21 @@ func TestPinnedCurrencies(t *testing.T) {
 	testdb.Exec(t, s, "DELETE FROM user_settings")
 	if got := testapi.Read[currency](t, a.Do("u", "PUT", pinnedPath, `{"pinnedCurrencies":["USD","TWD"]}`), 200); got.DefaultCurrency != "TWD" || settings(t, s) != `["USD","TWD"]TWD` {
 		t.Errorf("%+v %s", got, settings(t, s))
+	}
+}
+
+// 同一毫秒內的兩次修改或主機往回校時，版本仍要往前，拿著舊版本的裝置才會得到 409。
+func TestCurrencyVersionAdvances(t *testing.T) {
+	s, a := setup(t)
+	testapi.Read[currency](t, a.Do("u", "GET", pinnedPath, ""), 200)
+	version := time.Now().Add(time.Hour).UnixMilli()
+	testdb.Exec(t, s, "UPDATE user_settings SET updated_at = $1", version)
+	for _, c := range [][2]string{{defaultPath, `{"defaultCurrency":"USD"}`}, {pinnedPath, `{"pinnedCurrencies":["USD"]}`}} {
+		version++
+		got := testapi.Read[currency](t, a.Do("u", "PUT", c[0], c[1]), 200)
+		if saved := testdb.One[int64](t, s, "SELECT updated_at FROM user_settings"); got.UpdatedAt != version || saved != version {
+			t.Errorf("%s 回應 %d，資料庫是 %d，應為 %d", c[0], got.UpdatedAt, saved, version)
+		}
 	}
 }
 

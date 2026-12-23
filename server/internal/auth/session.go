@@ -88,6 +88,15 @@ func (s *Service) verifySession(ctx context.Context, userID, sessionID, token st
 	return err == nil, err
 }
 
+// SessionActive 回答這個登入有沒有被撤銷或過期，給先發出、之後才兌換的票券檢查。
+func (s *Service) SessionActive(ctx context.Context, userID, sessionID string) (bool, error) {
+	row, err := dbq.New(s.Store.Pool).AuthSession(ctx, dbq.AuthSessionParams{ID: sessionID, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil && s.SessionFresh(row.ExpiresAt, row.LastSeenAt), err
+}
+
 // SessionInfo 是登入裝置清單的一列。
 type SessionInfo struct {
 	ID         string `json:"id"`

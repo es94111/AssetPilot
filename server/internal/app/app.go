@@ -82,6 +82,9 @@ func New(ctx context.Context, o Options) (*App, error) {
 	a.Router.Log, a.Router.Final = o.Log, !config.NodeBehind(o.Env)
 	routes.Register(a.Router, a.Deps)
 	scheduler.Attach(a.Deps) // 要在登記路由之後，見 Attach
+	if jobs := config.Unattended(o.Env); len(jobs) > 0 {
+		o.Log.Warn("這些自動工作兩邊都不會執行，請一起檢查 GO_ROUTES 與 ASSETPILOT_GO_JOBS", "jobs", jobs)
+	}
 	a.jobs, a.stopJobs = scheduler.New(a.Deps, o.Jobs), func() {}
 	a.Handler = httpapi.Entry(httpapi.EntryOptions{Env: o.Env, Now: o.Now, Log: o.Log, ClientIP: clientIP})(a.Router)
 	return a, nil

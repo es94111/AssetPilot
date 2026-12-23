@@ -164,11 +164,11 @@ func TestCompressMatchesSharp(t *testing.T) {
 			t.Errorf("%s：Node 錯誤 %q，Go 錯誤 %q", p.Name, nodeFailed[p.Name], goFailed[p.Name])
 			continue
 		}
-		after, err := right.service().DecryptPhoto(t.Context(), "u1", right.bucket.objects[p.Name])
+		row, err := right.service().queries().AttachmentsByID(t.Context(), p.Name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		row, err := right.service().queries().AttachmentsByID(t.Context(), p.Name)
+		after, err := right.service().DecryptPhoto(t.Context(), "u1", right.bucket.objects[*row.ObjectKey]) // 壓縮後換了位置
 		if err != nil {
 			t.Fatal(err)
 		}

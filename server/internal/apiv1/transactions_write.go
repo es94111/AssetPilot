@@ -172,11 +172,11 @@ func checkPlaces(ctx context.Context, tx pgx.Tx, in transactions.IncomeExpenseIn
 	return nil
 }
 
-// writeFailed 對應新增失敗時的 400，例如備註含有資料庫不能存的 \u0000。
+// writeFailed 對應新增失敗時的 400，例如備註含有資料庫不能存的 \u0000。Node 會送出資料庫的原文，這裡換成固定的訊息。
 // 只包含資料本身的問題，死結與斷線要原樣傳回，才會重試或回報 503。
 func writeFailed(err error) error {
 	if pg, ok := errors.AsType[*pgconn.PgError](err); ok && (strings.HasPrefix(pg.Code, "22") || strings.HasPrefix(pg.Code, "23")) {
-		return apitoken.Reject(http.StatusBadRequest, "WriteFailed", pg.Message)
+		return apitoken.Reject(http.StatusBadRequest, "WriteFailed", "資料含有無法儲存的內容")
 	}
 	return err
 }

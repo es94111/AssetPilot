@@ -76,7 +76,7 @@ func TestCreateTransaction(t *testing.T) {
 		{`{` + places + `"accountId":"their-bank"}`, 400, noAccount}, {`{` + places + `"accountId":"home-bank"}`, 400, noAccount},
 		{`{` + places + `"accountId":"off"}`, 409, failure("CreditCardDisabled", "此信用卡已停用，無法新增刷卡消費")},
 		{`{` + places + `"accountId":"unset"}`, 409, failure("CreditCardDisabled", "此信用卡已停用，無法新增刷卡消費")},
-		{`{` + places + `"note":"a\u0000b"}`, 400, failure("WriteFailed", `invalid byte sequence for encoding "UTF8": 0x00`)},
+		{`{` + places + `"note":"a\u0000b"}`, 400, failure("WriteFailed", "資料含有無法儲存的內容")},
 	} {
 		e.want("u", "POST", "/transactions", c.body, c.status, c.want)
 	}

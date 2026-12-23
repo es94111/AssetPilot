@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -256,7 +257,7 @@ func TestCompressInterrupted(t *testing.T) {
 			VALUES ($1, 'u1', 'tx', 's3', $1, 'a', 'image/png', 1, 1)`, id)
 	}
 	st.bucket.before = func(r *http.Request) error {
-		if r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "deleted") {
+		if r.Method == http.MethodPut && strings.Contains(r.URL.Path, "/deleted-") {
 			testdb.Exec(t, st.Store, "DELETE FROM transaction_attachments WHERE id = 'deleted'")
 		}
 		return nil
@@ -266,11 +267,9 @@ func TestCompressInterrupted(t *testing.T) {
 	if err != nil || got.Scanned != 2 || got.Skipped != 1 || got.Failed != 1 || got.Recompressed != 0 {
 		t.Errorf("%+v %v", got, err)
 	}
-	if _, found := st.bucket.objects["deleted"]; found {
-		t.Error("附件已刪除，物件卻還在")
-	}
-	if string(st.bucket.objects["refused"]) != string(big) {
-		t.Error("資料庫沒有更新，照片應該維持原樣")
+	delete(st.bucket.objects, "deleted") // 原檔由刪除附件的那個請求負責
+	if string(st.bucket.objects["refused"]) != string(big) || len(st.bucket.objects) != 1 {
+		t.Error("資料庫沒有更新，應該只剩原本的照片", slices.Collect(maps.Keys(st.bucket.objects)))
 	}
 }
 

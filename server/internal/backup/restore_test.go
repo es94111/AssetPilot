@@ -73,19 +73,27 @@ func dumpText(t testing.TB, s *Service, o SQLOptions) string {
 	return b.String()
 }
 
-// 四種組合都要還原出每張表相同的內容，結構、觸發器與函式也要相同。
+// 每種組合都要還原出每張表相同的內容，結構、觸發器與函式也要相同。
 func TestRoundTripWithNode(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ name, from, to, bigint string }{
-		{"Go 匯出、Go 還原", "go", "go", goBigint},
-		{"Node 匯出、Go 還原", "node", "go", nodeBigint},
-		{"Go 匯出、Node 還原", "go", "node", nodeBigint},
-		{"Node 匯出、Node 還原", "node", "node", nodeBigint},
+	for _, c := range []struct {
+		name, from, to, bigint string
+		aged                   bool // 從舊版升級上來的資料庫
+	}{
+		{"Go 匯出、Go 還原", "go", "go", goBigint, false},
+		{"Node 匯出、Go 還原", "node", "go", nodeBigint, false},
+		{"Go 匯出、Node 還原", "go", "node", nodeBigint, false},
+		{"Node 匯出、Node 還原", "node", "node", nodeBigint, false},
+		{"舊資料庫，Node 匯出、Go 還原", "node", "go", nodeBigint, true},
+		{"舊資料庫，Go 匯出、Node 還原", "go", "node", nodeBigint, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			source, target := testdb.New(t), testdb.New(t)
 			fill(t, source, c.bigint)
+			if c.aged {
+				ageSchema(t, source)
+			}
 			file := filepath.Join(t.TempDir(), "node.apb")
 			if c.from == "node" {
 				node(t, source, "export", file)

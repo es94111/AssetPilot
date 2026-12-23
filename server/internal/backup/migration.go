@@ -185,6 +185,7 @@ func UnpackMigrationArchive(src io.ReaderAt, size int64, key []byte) (*Migration
 	if err != nil {
 		return nil, err
 	}
+	sqlBytes := sum.n
 	var fields struct {
 		Manifest *struct {
 			FormatVersion any             `json:"formatVersion"`
@@ -221,6 +222,6 @@ func UnpackMigrationArchive(src io.ReaderAt, size int64, key []byte) (*Migration
 			}()
 			return r, nil
 		},
-		SQLBytes: sum.n, Secrets: secrets,
+		SQLBytes: sqlBytes, Secrets: secrets,
 	}, nil
 }

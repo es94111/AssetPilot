@@ -22,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/db"
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
@@ -270,6 +271,46 @@ func fill(t testing.TB, s *store.Store, bigint string) {
 		}
 		pending = failed
 	}
+}
+
+// ageSchema 把資料庫改成從舊版升級上來的樣子（見 db/schema.upgraded），並放入現在的規則不收、
+// 舊資料庫卻可能留著的內容：無限大、NaN，以及指向已刪除股票的紀錄。要在 fill 之後呼叫。
+func ageSchema(t testing.TB, s *store.Store) {
+	t.Helper()
+	for line := range strings.Lines(db.Upgraded) {
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Split(strings.TrimSuffix(line, "\n"), "\t")
+		table, name, _ := strings.Cut(fields[1], ".")
+		alter, definition := "ALTER TABLE "+ident(table), fields[2]
+		if fields[0] == "constraint" {
+			testdb.Exec(t, s, alter+" DROP CONSTRAINT "+name)
+			if name == "stock_transactions_stock_fk" {
+				testdb.Exec(t, s, "UPDATE stock_transactions SET stock_id = 'deleted' WHERE ctid = (SELECT ctid FROM stock_transactions LIMIT 1)")
+			}
+			if definition != "-" {
+				testdb.Exec(t, s, alter+" ADD CONSTRAINT "+name+" "+definition)
+			}
+			continue
+		}
+		alter += " ALTER COLUMN " + name
+		_, value, found := strings.Cut(definition, " DEFAULT ")
+		if found {
+			testdb.Exec(t, s, alter+" SET DEFAULT "+value)
+		} else {
+			testdb.Exec(t, s, alter+" DROP DEFAULT")
+		}
+		if !strings.Contains(definition, "NOT NULL") {
+			testdb.Exec(t, s, alter+" DROP NOT NULL")
+		}
+	}
+	const check = "transactions_amount_nonnegative"
+	definition := testdb.One[string](t, s, "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = $1", check)
+	testdb.Exec(t, s, "ALTER TABLE transactions DROP CONSTRAINT "+check)
+	testdb.Exec(t, s, "UPDATE transactions SET amount = 'NaN' WHERE ctid = (SELECT ctid FROM transactions LIMIT 1)")
+	testdb.Exec(t, s, "ALTER TABLE transactions ADD CONSTRAINT "+check+" "+definition)
+	testdb.Exec(t, s, "UPDATE recurring SET amount = 'Infinity'")
 }
 
 // node 讓現行 Node 程式匯出或還原一份加密備份。

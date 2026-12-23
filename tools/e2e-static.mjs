@@ -50,6 +50,7 @@ async function inside(run, args) {
     stdio: ['ignore', log, log], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production' },
   });
   for (let i = 0; ; i += 1) {
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- 只連本機的測試伺服器
     const ready = await fetch(`http://127.0.0.1:${PORT}/api/health`).then((r) => r.ok, () => false);
     if (ready) break;
     if ((go && go.exitCode !== null) || i > 150) throw new Error('Go 沒有啟動');

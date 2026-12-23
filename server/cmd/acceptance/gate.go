@@ -69,6 +69,7 @@ func (g *gate) control(w http.ResponseWriter, r *http.Request) {
 			close(g.open)
 		}
 	case "/waiting":
+		// nosemgrep: go.lang.security.audit.xss.no-fprintf-to-responsewriter.no-fprintf-to-responsewriter -- 只送出一個整數，也只有測試程式會讀
 		_, _ = fmt.Fprint(w, g.waiting)
 	default:
 		http.NotFound(w, r)

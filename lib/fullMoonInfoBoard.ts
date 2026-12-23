@@ -201,9 +201,6 @@ function monthlyAccountBalances(
     ),
   );
 
-  // 用十進位計算，和持股頁相同。
-  let shares = new Decimal(0);
-  let next = 0;
   return FULL_MOON_MONTHS.map((_, index) => {
     if (index > visibleThroughMonthIndex) return 0;
     const endDate = monthEnd(year, index);

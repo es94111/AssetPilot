@@ -32,6 +32,18 @@ var (
 	safeTypes = words(`bigint integer smallint int2 int4 int8 numeric decimal real float4 float8 boolean bool text varchar char bpchar name
 		uuid json jsonb bytea date timestamptz timetz interval inet cidr macaddr tsvector money bit varbit oid
 		int4range int8range numrange tsrange tstzrange daterange point`)
+	// 沒有引號時不能當成欄位名稱的關鍵字，取自 pg_get_keywords()。
+	keywords = words(`all analyse analyze and any array as asc asymmetric authorization between bigint binary bit boolean both case cast char
+		character check coalesce collate collation column concurrently constraint create cross current_catalog current_date
+		current_role current_schema current_time current_timestamp current_user dec decimal default deferrable desc distinct do else
+		end except exists extract false fetch float for foreign freeze from full grant greatest group grouping having ilike in
+		initially inner inout int integer intersect interval into is isnull join json json_array json_arrayagg json_exists
+		json_object json_objectagg json_query json_scalar json_serialize json_table json_value lateral leading least left like limit
+		localtime localtimestamp merge_action national natural nchar none normalize not notnull null nullif numeric offset on only
+		or order out outer overlaps overlay placing position precision primary real references returning right row select
+		session_user setof similar smallint some substring symmetric system_user table tablesample then time timestamp to trailing
+		treat trim true union unique user using values varchar variadic verbose when where window with xmlattributes xmlconcat
+		xmlelement xmlexists xmlforest xmlnamespaces xmlparse xmlpi xmlroot xmlserialize xmltable`)
 	indexMethods = words("btree hash gin gist brin spgist")
 	indexOptions = words("fillfactor deduplicate_items buffering fastupdate gin_pending_list_limit pages_per_range autosummarize")
 )
@@ -214,7 +226,7 @@ func (p *parser) typeName() {
 		if !p.accept("with", "time", "zone") {
 			p.accept("without", "time", "zone")
 		}
-	case p.peek.kind == tokenWord && safeTypes[p.peek.name()]:
+	case p.peek.kind == tokenWord && safeTypes[p.peek.name()], p.peek.kind == tokenName && safeTypes[p.peek.name()]:
 		name := p.advance().name()
 		sized(name == "char" || name == "bpchar")
 	default:
@@ -342,21 +354,19 @@ func (p *parser) indexColumn(columns map[string]bool) {
 	switch {
 	case p.peek.is("("):
 		p.parenthesized(columns)
-	case p.peek.kind == tokenWord && safeFunctions[p.peek.name()]:
-		if function := p.advance(); p.peek.is("(") {
-			p.parenthesized(columns)
-		} else if !columns[function.name()] {
-			p.fail()
-		}
 	default:
-		if !columns[p.name()] {
-			p.fail()
+		name := p.peek
+		if p.name(); p.peek.is("(") {
+			p.function(name)
+			p.parenthesized(columns)
+		} else {
+			p.column(name, columns)
 		}
 	}
 	if p.accept("COLLATE") {
 		p.collation()
 	}
-	if p.peek.kind == tokenWord && strings.HasSuffix(p.peek.name(), "_ops") {
+	if strings.HasSuffix(p.peek.name(), "_ops") {
 		p.names = append(p.names, unqualified{p.peek.start, p.peek.name()})
 		p.advance()
 	}
@@ -376,94 +386,4 @@ func (p *parser) collation() {
 		}
 		p.name()
 	}
-}
-
-// parenthesized 讀一組括號裡的運算式。
-func (p *parser) parenthesized(columns map[string]bool) {
-	p.expect("(")
-	p.expression(columns, true)
-	p.expect(")")
-}
-
-// expression 讀到同一層的右括號為止，不含右括號。commas 為 false 時，遇到同一層的逗號也停止。
-// columns 是可以引用的欄位，預設值不能引用欄位，所以是 nil。
-//
-// 括號記在 open，不用遞迴。Go 的堆疊用完時整個程式會直接結束，無法攔截。
-func (p *parser) expression(columns map[string]bool, commas bool) {
-	var open []byte
-	for count := 0; p.err == nil; count++ {
-		if len(open) == 0 && (p.peek.is(")") || p.peek.kind == tokenEnd || p.peek.is(",") && !commas) {
-			if count == 0 {
-				p.fail()
-			}
-			return
-		}
-		t := p.advance()
-		switch t.kind {
-		case tokenEnd:
-			p.fail()
-		case tokenString, tokenNumber:
-		case tokenName:
-			if !columns[t.name()] || p.peek.is("(") {
-				p.fail()
-			}
-		case tokenWord:
-			if p.word(t.name(), columns) {
-				open = append(open, ')')
-			}
-		case tokenSymbol:
-			switch text := string(t.text); text {
-			case "(":
-				open = append(open, ')')
-			case "[":
-				open = append(open, ']')
-			case ")", "]":
-				if len(open) == 0 || open[len(open)-1] != text[0] {
-					p.fail()
-					return
-				}
-				open = open[:len(open)-1]
-			case ",":
-			case "::":
-				p.typeName()
-			default:
-				if text == "||" {
-					p.concats++
-				}
-				if !safeOperators[text] || p.concats > maxConcats {
-					p.fail()
-				}
-			}
-		}
-		if len(open) > maxDepth {
-			p.fail()
-		}
-	}
-}
-
-// word 檢查運算式裡沒有引號的詞：關鍵字、函式或欄位，已經讀掉。
-// 連同左括號一起讀掉時回傳 true，由 expression 記住要有對應的右括號。
-func (p *parser) word(name string, columns map[string]bool) (opened bool) {
-	switch {
-	case name == "extract" && p.peek.is("("): // EXTRACT(epoch FROM …)，FROM 只能出現在這裡
-		p.expect("(")
-		p.name()
-		p.expect("FROM")
-		return true
-	case name == "is" && p.accept("DISTINCT", "FROM"):
-	case name == "is" && p.peek.is("NOT"):
-		if p.advance(); p.accept("DISTINCT") {
-			p.expect("FROM")
-		}
-	case name == "collate":
-		p.collation()
-	case expressionWords[name]:
-	case p.peek.is("("):
-		if !safeFunctions[name] {
-			p.fail()
-		}
-	case !columns[name]:
-		p.fail()
-	}
-	return false
 }

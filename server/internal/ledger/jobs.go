@@ -45,14 +45,14 @@ type once struct {
 	mu   sync.Mutex
 	done checks
 	busy map[string]chan struct{}
-	// later 是等不到鎖的擁有者，以及什麼時候再試。同一個畫面會同時送出好幾個請求，不能每個都等一次。
-	later map[string]time.Time
+	// later 是剛才等不到鎖的擁有者，過 retryAfter 才再試。同一個畫面會同時送出好幾個請求，不能每個都等一次。
+	later map[string]bool
 }
 
 const retryAfter = 2 * time.Second
 
 func newOnce() *once {
-	return &once{done: checks{}, busy: map[string]chan struct{}{}, later: map[string]time.Time{}}
+	return &once{done: checks{}, busy: map[string]chan struct{}{}, later: map[string]bool{}}
 }
 
 // run 先用 state 取得目前狀態，和上次成功時不同才執行 work。
@@ -61,7 +61,10 @@ func (o *once) run(ctx context.Context, owner string, state func(context.Context
 		return err
 	}
 	defer o.leave(owner)
-	if o.postponed(owner) {
+	o.mu.Lock()
+	later := o.later[owner]
+	o.mu.Unlock()
+	if later {
 		return nil
 	}
 	ctx, cancel := detach(ctx, jobTimeout)
@@ -82,23 +85,17 @@ func (o *once) run(ctx context.Context, owner string, state func(context.Context
 	if err != nil {
 		delete(o.done, owner)
 		if errors.Is(err, store.ErrBusy) {
-			o.later[owner] = time.Now().Add(retryAfter)
+			o.later[owner] = true
+			time.AfterFunc(retryAfter, func() {
+				o.mu.Lock()
+				defer o.mu.Unlock()
+				delete(o.later, owner)
+			})
 		}
 		return err
 	}
 	o.done.set(owner, current)
 	return nil
-}
-
-func (o *once) postponed(owner string) bool {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	at, ok := o.later[owner]
-	if ok && time.Now().After(at) {
-		delete(o.later, owner)
-		return false
-	}
-	return ok
 }
 
 func (o *once) enter(ctx context.Context, owner string) error {

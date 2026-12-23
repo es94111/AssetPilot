@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { coverage, operations } from './coverage.mjs';
+import { requestsFor, runsFor, scenarios, suites } from './scenarios.mjs';
+
+test('count the actual API operations and require four cases for every write', () => {
+  const missing = coverage([]);
+  assert.equal(operations.length, 353);
+  assert.equal(missing.length, 1278);
+  assert.ok(missing.includes('createAccount/viewer'));
+  assert.ok(!missing.includes('getAccounts/viewer'));
+});
+
+test('an incomplete group reports each missing scenario by name', () => {
+  const sample = scenarios.filter((c) => c.operation === 'createCategory');
+  assert.equal(sample.length, 4);
+  const missing = coverage(sample.filter((c) => c.kind !== 'viewer'));
+  assert.deepEqual(missing.filter((s) => s.startsWith('createCategory/')), ['createCategory/viewer']);
+});
+
+test('bad route, duplicate, anonymous cookie, fake viewer and duplicate invalid input are rejected', () => {
+  const group = scenarios.filter((c) => c.operation === 'createCategory');
+  const ok = group.find((c) => c.kind === 'success');
+  assert.throws(() => coverage([...group, ok]), /duplicate/);
+  for (const [kind, patch] of [
+    ['success', { operation: 'madeUp' }], ['success', { method: 'GET' }],
+    ['success', { expectStatus: 501 }], ['success', { path: '/api/health' }], ['success', { expectStatus: 500 }], ['success', { expectStatus: 401 }],
+    ['anonymous', { headers: ok.headers }], ['viewer', { headers: ok.headers }],
+    ['viewer', { expectStatus: 200 }], ['viewer', { body: {} }], ['invalid', { body: ok.body }],
+  ]) {
+    assert.throws(() => coverage(group.map((c) => c.kind === kind ? { ...c, ...patch } : c)));
+  }
+});
+
+test('viewer OAuth and MCP requests must use the viewer grant', () => {
+  for (const [operation, slot, key, value] of [
+    ['createOauthToken', 'form', 'code', '{{ownerCode}}'],
+    ['createOauthRevoke', 'form', 'token', '{{ownerAccess}}'],
+    ['createMcp', 'headers', 'Authorization', 'Bearer {{ownerAccess}}'],
+  ]) {
+    const group = scenarios.filter((c) => c.operation === operation);
+    assert.throws(() => coverage(group.map((c) => c.kind === 'viewer'
+      ? { ...c, [slot]: { ...c[slot], [key]: value } } : c)), /viewer/);
+  }
+});
+
+test('App exchange must use a ticket from the same member', () => {
+  const group = scenarios.filter((c) => c.operation === 'createAppAuthTicketExchange');
+  const owner = group.find((c) => c.kind === 'success');
+  assert.throws(() => coverage(group.map((c) => c.kind === 'viewer' ? { ...c, body: owner.body } : c)), /viewer/);
+});
+
+test('recovery verification is bound to the right member and code', () => {
+  const cases = scenarios.filter((c) => c.operation === 'verifyRecoveryCode');
+  for (const patch of [{ email: 'owner@example.test' }, { code: '{{ownerCode}}' }]) {
+    assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, body: { ...c.body, ...patch } } : c)), /viewer/);
+  }
+});
+
+test('the recovery challenge, cookies and new credential belong to the same member', () => {
+  const cases = suites.get('recovery');
+  const requests = requestsFor(cases);
+  const viewer = cases.find((c) => c.operation === 'completeRecovery' && c.kind === 'viewer');
+  const index = requests.findIndex((r) => r.name === viewer.name);
+  assert.equal(requests[index - 1].save.viewerChallenge, '/challenge');
+  assert.equal(requests[index - 1].headers.Cookie, viewer.headers.Cookie);
+  assert.throws(() => coverage(cases.map((c) => c !== viewer ? c : { ...c,
+    headers: { ...c.headers, Cookie: 'authToken={{viewerToken}}; recoveryToken={{ownerRecovery}}' } })), /read-only/);
+});
+
+test('only the local restore routes can receive the corresponding archive', () => {
+  for (const op of ['createDatabaseImport', 'createAccountDataBundle']) {
+    const group = scenarios.filter((c) => c.operation === op);
+    const replay = op === 'createDatabaseImport' ? 'bundle' : 'apb';
+    assert.throws(() => coverage(group.map((c) => c.kind === 'viewer' ? { ...c, replay } : c)), /archive/);
+  }
+});
+
+test('the checked-in cases validate and use unambiguous method and path pairs', () => {
+  assert.ok(scenarios.length > 0);
+  assert.equal(coverage(scenarios).length, coverage([]).length - scenarios.length);
+});
+
+test('every operation belongs to one suite within the request limit', () => {
+  const owners = new Map();
+  for (const [name, cases] of suites) {
+    assert.ok(cases.length > 0 && requestsFor(cases).length <= 590, name);
+    for (const c of cases) {
+      if (!owners.has(c.operation)) owners.set(c.operation, name);
+      assert.equal(owners.get(c.operation), name, c.operation);
+    }
+  }
+  assert.deepEqual([...suites.values()].flat(), scenarios);
+});
+
+for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and earlier saved IDs', () => {
+  const known = new Set(['base', 'ownerToken', 'adminToken', 'viewerToken', 'ledger', 'card', 'guestToken', 'handoff', 'invitationToken',
+    'extraSession', 'photoRoot', 'bank', 'personalFrom', 'personalTo', 'noteTx', 'aiTx', 'batchTx']);
+  if (suite === 'recognition') known.add('revision');
+  if (suite === 'setup') known.add('setupToken');
+  if (suite === 'storage') known.add('backupPhrase');
+  if (suite === 'identity') known.add('disposableToken');
+  if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx']) known.add(name);
+  for (const c of cases) {
+    for (const [, name] of JSON.stringify(c).matchAll(/\{\{(\w+)\}\}/g)) {
+      assert.ok(known.has(name), c.name + ' missing variable ' + name);
+    }
+    for (const name of Object.keys(c.save || {})) {
+      const grant = suite === 'oauth' && (c.operation === 'createOauthRegister' ||
+        (c.kind === 'viewer' && ['createOauthAuthorize', 'createOauthToken'].includes(c.operation)));
+      const handoff = suite === 'identity' && c.kind === 'viewer' && ['createAppAuthTicket', 'createAppAuthTicketExchange', 'createPushSubscriptions'].includes(c.operation);
+      const consent = suite === 'recognition' && c.kind === 'viewer' && c.operation === 'updateAppNotificationCapture';
+      assert.ok(c.kind === 'success' || (['passkeys', 'recovery', 'providers'].includes(suite) && c.kind === 'viewer') || consent || handoff || grant || (c.kind === 'viewer' && c.expectStatus === 201));
+      assert.ok(!known.has(name), 'duplicate variable ' + name);
+      known.add(name);
+    }
+  }
+  if (suite === 'core') for (const name of ['budget', 'goal', 'plan', 'recurring']) assert.ok(known.has(name), name);
+});
+
+test('public API viewer must authenticate by token and fail specifically on the ledger role', () => {
+  const viewer = scenarios.find((c) => c.operation === 'createV1Account' && c.kind === 'viewer');
+  for (const patch of [
+    { headers: { ...viewer.headers, Authorization: 'Bearer {{ownerApiToken}}' } },
+    { headers: { ...viewer.headers, Cookie: 'authToken={{viewerToken}}' } },
+    { headers: { ...viewer.headers, 'X-Ledger-Id': 'other' } },
+    { expect: { '/code': 'InsufficientScope' } }, { expectStatus: 200 },
+  ]) assert.throws(() => coverage([{ ...viewer, ...patch }]), /read-only member/);
+});
+
+test('third-party bindings and logins require the correct member and independent states', () => {
+  const cases = suites.get('providers');
+  const expanded = requestsFor(cases);
+  for (const [i, c] of expanded.entries()) {
+    if (!c.provider || c.path === '/api/account/link-google') continue;
+    const state = expanded[i - 1];
+    assert.equal(state.name, c.name + '/state');
+    assert.equal(state.headers.Cookie, c.headers.Cookie);
+    assert.equal(state.path.endsWith('flow=link'), c.path === '/api/account/link-apple');
+  }
+  assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, provider: 'owner' } : c)), /provider member/);
+});
+
+test('setup partitions the empty and initialized instances without dropping a write', () => {
+  const [empty, initialized] = runsFor('setup');
+  assert.deepEqual([...empty, ...initialized], suites.get('setup'));
+  assert.equal(empty.length, 6);
+  assert.equal(initialized.length, 2);
+  assert.ok(initialized.every((c) => c.kind === 'viewer' && c.expectStatus === 404));
+  assert.ok(empty.every((c) => !c.headers.Cookie));
+  assert.equal(requestsFor(initialized)[1].path, '/api/account/passkey/challenge');
+});
+
+test('each Passkey ceremony uses a fresh challenge and its own member', () => {
+  const cases = suites.get('passkeys');
+  const requests = requestsFor(cases);
+  for (const [i, c] of requests.entries()) {
+    if (!c.passkey) continue;
+    const challenge = requests[i - 1];
+    assert.equal(challenge.name, c.name + '/challenge');
+    assert.equal(challenge.headers.Cookie, c.headers.Cookie);
+    assert.equal(challenge.save[c.passkey + 'Challenge'], '/challenge');
+    assert.equal(challenge.save[c.passkey + 'ChallengeKey'], '/key');
+  }
+  assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, passkey: 'owner' } : c)), /passkey member/);
+});
+
+test('each dual-format export checks CSV and Excel cells without double counting coverage', () => {
+  const expanded = requestsFor(scenarios);
+  const books = expanded.filter((c) => c.sheet === 'xlsx');
+  assert.equal(books.length, 5);
+  const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
+  assert.equal(challenges.length, 6);
+  const states = expanded.filter((c) => c.name.endsWith('/state'));
+  assert.equal(states.length, 6);
+  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length);
+  for (const c of books) {
+    assert.match(c.path, /\/export\?format=xlsx$/);
+    assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
+  }
+});

@@ -1,7 +1,9 @@
 package parity
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,7 +16,7 @@ func fake(t *testing.T, id, list, cookie string) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Set-Cookie", cookie)
 		w.WriteHeader(201)
-		if _, err := fmt.Fprintf(w, `{"id":%q,"createdAt":%d}`, id, len(id)); err != nil {
+		if _, err := fmt.Fprintf(w, `{"id":%q,"createdAt":%d}`, id, 1700000000000+int64(len(id))); err != nil {
 			t.Error(err)
 		}
 	})
@@ -61,5 +63,128 @@ func TestRun(t *testing.T) {
 		if d := run(c.list, c.cookie); !strings.Contains(d, c.want) {
 			t.Errorf("沒抓到 %s 的差異：%q", c.want, d)
 		}
+	}
+}
+
+func TestExpectedStatusAndInputs(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "authToken=fixture" {
+			t.Error("test session missing")
+		}
+		w.WriteHeader(401)
+	}))
+	defer s.Close()
+	side := func() *Side {
+		return &Side{Base: s.URL, HTTP: s.Client(), Inputs: map[string]string{"ownerToken": "fixture"}}
+	}
+	c := Case{Name: "both denied", Method: "GET", Path: "/api/accounts", Headers: map[string]string{"Cookie": "authToken={{ownerToken}}"}, ExpectStatus: 200}
+	if _, err := Run(side(), side(), []Case{c}); err == nil || !strings.Contains(err.Error(), "401") {
+		t.Fatalf("matching wrong responses passed: %v", err)
+	}
+	c.ExpectStatus = 401
+	if d, err := Run(side(), side(), []Case{c}); err != nil || len(d) > 0 {
+		t.Fatalf("valid denial did not match: %v %v", d, err)
+	}
+	c.Headers["Cookie"] = "authToken={{unknownToken}}"
+	if _, err := Run(side(), side(), []Case{c}); err == nil {
+		t.Fatal("missing input accepted")
+	}
+}
+
+func TestTimeIgnoreRequiresRealTimestamps(t *testing.T) {
+	for _, v := range []any{nil, "bad", true, 1.5, 1700000000.0, 1700000000000.5} {
+		if validTime(v) {
+			t.Errorf("invalid timestamp %v", v)
+		}
+	}
+	for _, v := range []any{1700000000000.0, "2026-01-01T01:30:00+08:00"} {
+		if !validTime(v) {
+			t.Errorf("valid timestamp %v", v)
+		}
+	}
+}
+
+func TestPointerAndFileResponse(t *testing.T) {
+	obj := map[string]any{"a/b": []any{map[string]any{"~x": "value"}}}
+	if got, ok := lookup(obj, "/a~1b/0/~0x"); !ok || got != "value" {
+		t.Fatalf("array pointer: %v %v", got, ok)
+	}
+	for _, bad := range []string{"a~1b", "/a~1b/-1", "/a~1b/1", "/a~1b/00", "/a~1b/+0", "/a~1b/-"} {
+		if _, ok := lookup(obj, bad); ok {
+			t.Errorf("accepted invalid pointer %q", bad)
+		}
+	}
+}
+
+func TestRawAndExpectedValues(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		buf, err := io.ReadAll(r.Body)
+		if err != nil || !bytes.Equal(buf, []byte{0, 1, 255}) || r.Header.Get("Content-Type") != "application/octet-stream" {
+			t.Error("changed upload")
+		}
+		if _, err := fmt.Fprint(w, `{"items":[{"count":1}]}`); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer s.Close()
+	side := &Side{Base: s.URL, HTTP: s.Client()}
+	c := Case{Name: "upload", Method: "POST", Path: "/api/file", Raw: []byte{0, 1, 255}, Headers: map[string]string{"Content-Type": "application/octet-stream"}, Expect: map[string]any{"/items/0/count": float64(1)}}
+	if _, err := side.send(c); err != nil {
+		t.Fatal(err)
+	}
+	c.Expect["/items/0/count"] = "1"
+	if _, err := side.send(c); err == nil {
+		t.Error("wrong type passed")
+	}
+	c.Body = []byte("{}")
+	if _, err := side.send(c); err == nil {
+		t.Error("ambiguous upload passed")
+	}
+}
+
+func TestIssuedCredentials(t *testing.T) {
+	for _, tc := range []struct{ kind, prefix, field, object, short string }{
+		{"webhook", "whsec_", "secret", "subscription", "secretPrefix"},
+		{"api", "ap_api_", "secret", "token", "prefix"},
+		{"mcp", "ap_mcp_", "token", "credential", ""},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			start := func(fill string, wrong bool) *Side {
+				value := tc.prefix + strings.Repeat(fill, 43)
+				prefix := value[:14]
+				if tc.short == "" {
+					prefix = ""
+				}
+				if wrong {
+					prefix = "wrong"
+				}
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					if _, err := fmt.Fprintf(w, `{%q:%q,%q:{%q:%q}}`, tc.field, value, tc.object, tc.short, prefix); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				return &Side{Base: srv.URL, HTTP: srv.Client()}
+			}
+			c := Case{Name: "issue", Method: "POST", Path: "/api/test", Issued: tc.kind}
+			if tc.short != "" {
+				c.Save = map[string]string{"prefix": "/" + tc.object + "/" + tc.short}
+			}
+			a, b := start("A", false), start("E", false)
+			if diffs, err := Run(a, b, []Case{c}); err != nil || len(diffs) != 0 {
+				t.Fatalf("valid test values: %v %d", err, len(diffs))
+			}
+			if _, err := Run(a, a, []Case{c}); err == nil {
+				t.Fatal("same secret accepted")
+			}
+			if _, err := Run(a, start("!", false), []Case{c}); err == nil {
+				t.Fatal("malformed secret accepted")
+			}
+			if tc.short != "" {
+				if _, err := Run(a, start("E", true), []Case{c}); err == nil {
+					t.Fatal("wrong prefix accepted")
+				}
+			}
+		})
 	}
 }

@@ -5,3 +5,40 @@
 | 2026-12-22 | money.Round2 | arm64 可能合併浮點運算，改變捨入結果 | 已修正，乘法後顯式轉成 float64 | TestNumbers |
 | 2026-12-22 | 固定收支與持股 | 併發寫入可能重複產生交易或超賣 | 簡化資料表已驗證鎖定，完整路由待移植 | TestRecurringGeneratedOnce、TestNoOversell |
 | 2026-12-22 | 刪除買進交易 | 待確認刪除是否可能造成負持股 | 尚未驗證，移植時先重現，再確認處理方式 | STK-04 |
+| 2026-12-22 | 帳戶建立、讀取、PUT、PATCH 的 `/updatedAt` | 回應為現行請求或前次寫入的時間，兩個測試站在不同毫秒完成 | 只忽略這四個案例的時間值，保留欄位與型別檢查 | TestTimeIgnoreRequiresRealTimestamps、雙 Node 逐筆比對 |
+| 2026-12-22 | 還款清單的 `/snapshotAt` | 兩次讀取時各取即時快照 | 只忽略此欄位的時間值，保留格式與型別檢查 | getRepaymentCards/success |
+| 2026-12-22 | 儀表板 `/dataStatus/generatedAt` | 組裝儀表板當下呼叫 Date.now() | 此欄位只核對毫秒格式與型別 | getDashboard/success |
+| 2026-12-22 | 預算、目標與還款計畫 | 兩站各自寫入建立與修改時間 | 預算讀取、目標新增讀取修改、還款計畫讀取修改各指定 `/createdAt` 和 `/updatedAt`。預算更新只指定 `/updatedAt`，新增還款計畫只指定 `/createdAt` | finance.mjs，各時間欄位須存在且格式與型別一致 |
+| 2026-12-22 | 固定收支刪除 | Node 刪除不存在的 ID 仍回 200 | 依目前合約保留冪等回應 | deleteRecurring/invalid |
+| 2026-12-22 | 交易寫入、讀取與批次更新 | 兩站獨立寫入交易 | createTransaction、getTransactionsTxid、updateTransaction、patchTransactionsTxid、restoreAiNote、batchUpdateTransactions 各指定 `/updatedAt`，交易讀取另指定 `/createdAt` | transactions.mjs，核對金額、標籤、筆數及還原的原文 |
+| 2026-12-22 | 照片路徑與時間 | 各站使用獨立的本機資料夾，避免共用照片 | 先比對 `/local/directory` 是否完全等於各站指定目錄，再以變數取代。附件清單只指定 `/attachments/0/createdAt` 為動態時間 | 上傳、列出、讀回二進位檔及刪除 |
+| 2026-12-22 | 轉帳與還款 | 兩邊各自決定寫入時間 | 兩個轉帳入口各指定 `/transferOut/updatedAt`、`/transferIn/updatedAt`，還款摘要指定 `/createdAt` | 驗證雙向 ID、還款金額和摘要有效性 |
+| 2026-12-22 | `/api/transfers` | 別名使用個人帳戶，不屬於共用帳本資料路由。唯讀者拿不到另一人的個人帳戶 | 依現行行為回 404。共用帳本入口 `/api/transactions/transfer` 則回 403 並寫入拒絕稽核 | createTransfers/viewer、createTransfer/viewer |
+| 2026-12-22 | 個人偏好時間 | 最後更新由各站獨立產生，唯讀帳本成員仍可改自己的偏好 | 時區只指定 `/updated_at`，儀表板、常用幣別、預設幣別只指定 `/updatedAt`，同時驗證每個成功回應的型別 | profile.mjs，含唯讀成員情境 |
+| 2026-12-22 | 個人定期報表 | 建立和修改均回傳排程時間 | 建立與更新指定 `/createdAt`、`/updatedAt`。驗證排程未啟用、每月最後一天及修改後的小時 | createUserReportSchedules、updateUserReportSchedulesId |
+| 2026-12-22 | 手動匯率 | 兩站各自寫入修改時間 | 更新與讀回各指定 `/updatedAt`，核對 USD、匯率、手動註記及時間型別。共用帳本停用自動同步 | updateExchangeRatesCurrency、getExchangeRatesCurrency |
+| 2026-12-22 | 刪除不存在的投資資料 | 股票交易與定期定額回 200，股利與持股回 404 | 各自依 Node 行為驗證 | investments.mjs 的四個刪除案例 |
+| 2026-12-22 | 公開 API 的授權 | 兩名成員的合成權杖有相同寫入範圍。帳本寫入需回 403 且代碼為 Forbidden，不接受範圍不足的錯誤 | 公開 API 使用帳本角色檢查，不經過工作階段的拒絕稽核。分類建議雖用 POST，僅讀取資料，唯讀成員可查詢 | public-api.mjs、coverage.test.mjs |
+| 2026-12-22 | 公開 API 的寫入時間 | 各站獨立新增與修改 | 帳戶新增、修改指定 `/account/updatedAt`。交易清單指定 `/transactions/0/updatedAt`，單筆讀取、修改與更新分類指定 `/transaction/updatedAt` | 同時核對金額、分類衝突、原帳戶及清單筆數 |
+| 2026-12-22 | 銀行對帳 | 兩站分別建立匯入設定及對帳結果 | 只指定 `/profile/createdAt`、`/profile/updatedAt` 與 `/session/createdAt`。讀回對帳單獨有的差異、金額及對帳 ID | investments.mjs |
+| 2026-12-22 | 發票同步 | 獨立 Next.js 測試程序預載本機模擬回應。既有 MCP 用戶端照常解析發票，沒有傳送到外部服務 | 核對兩次同步與連線驗證的呼叫順序，首次匯入 1 張，再次匯入 0 張，並驗證個人支出綁定及解除 | offline.mjs、invoices.mjs |
+| 2026-12-22 | 個人 API、MCP 與 Webhook 測試憑證 | 各站獨立簽發，一次性值不會相同 | 先檢查類型、32 位元組的 Base64URL 編碼、公開前綴與本文一致，並要求兩站值不同。只替換已驗證的一次性值，前綴用 save 供後續核對。無對外投遞 | TestIssuedCredentials、credentials.mjs |
+| 2026-12-22 | 個人憑證時間 | 各站按請求時間建立 | 發行及撤銷 API 權杖指定 `/token/createdAt`、`/token/expiresAt`。新增及修改 MCP 憑證指定 `/credential/createdAt`。兩種 Webhook 新增與修改指定 `/subscription/createdAt`、`/subscription/updatedAt` | 核對擁有者可變更自己的測試帳戶，唯讀者無法變更他人帳戶的憑證 |
+| 2026-12-22 | 後台個人報表排程 | 各站獨立產生時間 | 新增與更新指定 `/createdAt`、`/updatedAt`。篩選後的清單指定 `/0/createdAt`、`/0/updatedAt`。核對相同 ID、更新小時與停用狀態 | admin.mjs |
+| 2026-12-22 | 管理員重設本機密碼 | 未登入在進入路由前即回 401。已登入的管理員與唯讀者均收到已停用的 410 | 依 HTTP 實測保留差異，確認錯誤代碼為 password_auth_disabled | updateAdminUsersIdPassword |
+| 2026-12-22 | 後台稽核清理 | 清理截止日依每站請求時間計算 | 只指定 `/cutoff` 並檢查時間格式，合成庫各刪除 1 筆過期資料，保留 180 日 | createAdminDataAuditPurge |
+| 2026-12-22 | 舊版報表手動執行 | 既有端點固定回 501，現行個別排程停用時回 disabled | 僅為此舊端點追加 501 狀態，另核對寄送筆數為零 | createAdminReportScheduleRunNow、createAdminReportSchedulesIdRunNow |
+| 2026-12-22 | 校時與稽核匯出 | 回應含實際時間、程序運行秒數及精確到秒的檔名 | 只在 admin 子程序固定兩站的 Date 及 uptime，使用記憶體內 DNS 與 NTP 回應，逐欄比對 500 毫秒偏移與校正後的 2,000 毫秒偏移，以及完整的下載標頭 | clock.mjs、admin.mjs |
+| 2026-12-22 | 管理員憑證與金鑰排程 | 不得使用主機的實際憑證或啟動金鑰輪替 | 指定各自暫存 SSL_PATH，以 Node 內建公開憑證驗證指紋與移除功能，不含私鑰。測試庫只寫入停用排程與暫停狀態 | admin.mjs、twins.mjs |
+| 2026-12-22 | 投資行情與匯率 | 價格和股利來自同一組合成回應，兩站獨立記錄抓取時間 | 批次查價只指定 `/results/0/fetchedAt`，匯率更新只指定 `/updatedAt`。驗證個股與基準價格、股利匯入筆數及實際使用的資料來源 | market.mjs、investments.mjs |
+| 2026-12-22 | OAuth 授權與 MCP | 兩站固定同一秒簽發不同的測試用戶端密鑰、授權碼與存取權杖。驗證長度及編碼，逐一檢查回傳網址、state 與簽發來源，不連線至回傳網址 | 兩位成員分別以 PKCE 換取唯讀權杖、初始化 MCP、比對完整事件與協定版本，再查兩個測試庫各有兩筆撤銷紀錄。已驗證身分的 MCP GET、DELETE 依既有無狀態模式要求 405 | oauth.mjs、TestLocalOAuthGrant、twins.mjs |
+| 2026-12-22 | 登入狀態、App 交接及 Passkey 挑戰 | 分別檢查隨機值的長度與編碼、挑戰 UUID、Apple 與 Google 綁定值與 HttpOnly Cookie 一致。登入時間固定，兩位成員各自兌換裝置綁定的憑證 | Apple state 與 App integrity nonce 在無 Cookie 時由代理層回 401。Google state 與登入挑戰為公開端點。依實際 HTTP 驗證 | identity.mjs、TestIdentityReceipts |
+| 2026-12-22 | 登出及帳號自助移除 | 兩個刪除路徑各使用不同的拋棄式帳號。唯讀者無法用別人的電子信箱確認刪除，也不能修改別人的 Passkey | 查兩站登入工作階段撤銷者、剩餘使用者及擁有者最後一組 Passkey | identity.mjs、twins.mjs |
+| 2026-12-22 | Web Push | 使用合成裝置，分別以唯讀者、擁有者登入同一裝置。確認裝置 ID 不變，前一位使用者試送回 409 | 在隔離程序以記憶體接收 HTTPS 請求，檢查加密格式、VAPID 標頭及內容長度，每站僅接收 1 次。再核對依 ID 及端點解除訂閱各刪除 1 筆 | push.mjs、offline.mjs、twins.mjs |
+| 2026-12-22 | 儲存設定、版本檔與加密上傳 | 僅使用暫存設定。S3 的 DNS、版本檔與加密物件上傳由本機記憶體處理，檢查簽署標頭、檔案長度及 APB1 格式。兩站各產生不同的備份檔名，核對物件路徑與檔名一致 | Restic 排程停用，僅驗證排入及讀回工作。還原後驗證工作維持 queued，未啟動備份程序 | storage.mjs、twins.mjs |
+| 2026-12-22 | 帳本 ZIP 與 PostgreSQL 備份還原 | 固定兩站匯出時間並比較整份 ZIP，將每站自己的檔案送回本站，兩個帳戶均略過。APB 使用不同的隨機鹽，檢查版本、大小、傳輸格式、檔名時間及 UUID，逐站實際還原 | 核對還原前暫存副本有兩份、還原成功紀錄存在、備份後才寫入的下載紀錄消失。每站的還原前路徑以獨立變數保留 | archive.go、TestArchiveRelay、storage.mjs |
+| 2026-12-22 | App 通知與收據辨識 | 兩位測試成員分別取得綁定裝置與工作階段的通知權杖，舊版同意書回 409。唯讀者使用自己的權杖可解析通知，對共用帳本送收據則回 403 並寫稽核 | 本機模擬 DNS、HTTPS 通知模型與 HTTP 圖片辨識，每站核對三次通知及一張圖片，核對草稿金額、店名與幣別 | recognition.mjs、twins.mjs |
+| 2026-12-22 | 復原碼與復原工作階段 | 兩位成員各取得 10 組格式正確且互不重複的復原碼，分別使用自己的信箱與第一組復原碼。僅在比對器記憶體留存需要的值 | 檢查復原 Cookie 的路徑、HttpOnly、SameSite 及 600 秒期限，各自取得挑戰並註冊新 Passkey。核對每人用掉 1 組復原碼、其餘 9 組已撤銷，舊登入全部撤銷，只有新工作階段有效 | recovery.mjs、TestRecoveryReceipts、twins.mjs |
+| 2026-12-22 | Passkey 註冊與登入 | 每站每位成員使用獨立的臨時軟體驗證器，先向本站取得新挑戰，再註冊及簽章登入。比對註冊與登入回傳的帳號和登入方法，並要求登入使用註冊回傳的憑證 ID | 核對兩位成員的簽章計數均為 1。四次前置挑戰不計入覆蓋數。未測實體裝置 | passkeys.mjs、TestLocalPasskeyCeremonies、twins.mjs |
+| 2026-12-22 | 首次設定 | 空白資料庫以當次測試專用的一次性憑證建立首位使用者，核對挑戰所含的 ID 與登入者相同、初始化已關閉且憑證已消耗 | 有帳本唯讀者的資料庫已完成初始化，另起一對測試站核對兩個寫入都回 404，原管理員保留且未新增 Passkey | setup.mjs、runsFor、twins.mjs |
+| 2026-12-22 | Google 與 Apple 登入及綁定 | 每位成員先綁定再登入。Google 交換授權碼、讀取個人資料，Apple 以本機測試簽章搭配當次挑戰與暫時公鑰。兩者的真人驗證均由本機模擬 | 逐一核對兩名成員的授權狀態、綁定 Cookie、身分識別與四筆登入稽核。Apple 公鑰容許兩條路由共用快取 | providers.go、providers.mjs、twins.mjs |

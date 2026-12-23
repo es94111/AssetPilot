@@ -165,12 +165,14 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 	if IsProtectedTransaction(value(old.Note)) {
 		return badRequest("股利合成交易必須透過編輯或刪除對應股利紀錄處理")
 	}
-	chain, err := ValidateTrade(ctx, tx, ownerID, old.StockID, f.date, f.kind, f.shares, id)
+	// 和刪除買進用同一個規則：修改後任一天收盤的持股為負就拒絕，包含原本日期到新日期之間的每一天。
+	conflict, err := negativeHoldingDate(ctx, tx, ownerID, []string{old.StockID}, []string{id},
+		&TradeChange{StockID: old.StockID, Date: f.date, Type: f.kind, Shares: f.shares})
 	if err != nil {
 		return err
 	}
-	if !chain.OK {
-		return badRequest(chain.Message("此修改"))
+	if conflict != "" {
+		return badRequest("修改會造成 " + conflict + " 持有量為負")
 	}
 	stock, err := q.StockTradesStock(ctx, dbq.StockTradesStockParams{ID: old.StockID, UserID: ownerID})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) { // 找不到股票時當成台股一般股票

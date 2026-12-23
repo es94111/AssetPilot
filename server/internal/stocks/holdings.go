@@ -25,8 +25,8 @@ type Chain struct {
 	ExpectedShares float64
 }
 
-// Message 組出 Node 的錯誤文字。action 是開頭，例如「此修改」得到
-// 「此修改會造成 2026-01-06 持有量為負 (預期 -100 股)」。
+// Message 組出 Node 的錯誤文字。action 是開頭，例如「此交易」得到
+// 「此交易會造成 2026-01-06 持有量為負 (預期 -100 股)」。
 func (c Chain) Message(action string) string {
 	return action + "會造成 " + c.ConflictDate + " 持有量為負 (預期 " + jsText(c.ExpectedShares) + " 股)"
 }

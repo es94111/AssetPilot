@@ -139,3 +139,43 @@ func TestSameDaySaleUsesSameDayBuy(t *testing.T) {
 		t.Errorf("同一天 500 買、510 賣 1000 股應賺 10000，得到 %s", strings.Join(got, "\n"))
 	}
 }
+
+// 把買進改到賣出之後，中途的持股會是負數，要和刪除買進一樣拒絕。文字除了開頭的動作以外相同。
+func TestMovingBuyAfterSaleIsRejected(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "buy", stock: "2330", date: "2026-01-02", kind: "buy", shares: 1000, price: 500, created: 1},
+			row{id: "sell", stock: "2330", date: "2026-01-05", kind: "sell", shares: 1000, price: 510, created: 2},
+			row{id: "third", stock: "AAPL", date: "2026-01-02", kind: "buy", shares: 0.3, price: 200, created: 3},
+			row{id: "s1", stock: "AAPL", date: "2026-02-02", kind: "sell", shares: 0.1, price: 200, created: 4},
+			row{id: "s2", stock: "AAPL", date: "2026-02-03", kind: "sell", shares: 0.2, price: 200, created: 5})
+	}
+	put := func(id, date, kind string, shares float64) nodeRequest {
+		return nodeRequest{"PUT", tradesAPI + "/" + id, fmt.Sprintf(`{"date":"%s","type":"%s","shares":%v,"price":500,"fee":0}`, date, kind, shares)}
+	}
+	cases := []struct {
+		request nodeRequest
+		want    string
+	}{
+		{nodeRequest{"DELETE", tradesAPI + "/buy", ""}, `400 {"error":"刪除會造成 2026-01-05 持有量為負"}`},
+		{put("buy", "2026-01-06", "buy", 1000), `400 {"error":"修改會造成 2026-01-05 持有量為負"}`},
+		{put("buy", "2026-01-06", "buy", 5000), `400 {"error":"修改會造成 2026-01-05 持有量為負"}`},
+		{put("buy", "2026-01-02", "buy", 999), `400 {"error":"修改會造成 2026-01-05 持有量為負"}`},
+		{put("buy", "2026-01-02", "sell", 1000), `400 {"error":"修改會造成 2026-01-02 持有量為負"}`},
+		{put("sell", "2026-01-01", "sell", 1000), `400 {"error":"修改會造成 2026-01-01 持有量為負"}`},
+		{put("buy", "2026-01-05", "buy", 1000), `200 {"ok":true}`}, // 同一天的買賣可以相抵
+		{put("buy", "2026-01-03", "buy", 1000), `200 {"ok":true}`},
+		{put("third", "2026-02-02", "buy", 0.3), `200 {"ok":true}`}, // 0.3 - 0.1 - 0.2 剛好是 0
+	}
+	var requests []nodeRequest
+	for _, c := range cases {
+		requests = append(requests, c.request)
+	}
+	got, _ := sendBoth(t, seed, requests...)
+	for i, c := range cases {
+		if got[i] != c.want {
+			t.Errorf("第 %d 個請求 %s\n得到 %s\n應為 %s", i, c.request.Body, got[i], c.want)
+		}
+	}
+}

@@ -3,7 +3,7 @@ import { withLedgerWriteAudit } from "../../../../lib/ledgerContext";
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryOne, saveDB } from "../../../../lib/db";
-import { deleteStockTransactions } from "../../../../lib/stockTransactionDeletion";
+import { deleteStockTransactions, findNegativeHoldingDate } from "../../../../lib/stockTransactionDeletion";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import {
   getStockSettings,
@@ -14,7 +14,6 @@ import {
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
   normalizeDayTradeFlag,
-  validateChainConstraint,
 } from "../../../../lib/stockHelpers";
 import { isValidStockShareQuantity } from "../../../../lib/stockMarket";
 
@@ -87,21 +86,12 @@ async function handlePUT(request, { params }) {
     );
   }
 
-  const chain = validateChainConstraint(
-    auth.userId,
-    t.stock_id,
-    date,
-    type,
-    shareNum,
-    id,
-  );
-  if (!chain.ok) {
-    return NextResponse.json(
-      {
-        error: `此修改會造成 ${chain.conflictDate} 持有量為負 (預期 ${chain.expectedShares} 股)`,
-      },
-      { status: 400 },
-    );
+  // 和刪除買進用同一個規則：修改後任一天收盤的持股為負就拒絕，包含原本日期到新日期之間的每一天。
+  const conflictDate = findNegativeHoldingDate(auth.userId, [String(t.stock_id)], [id], [
+    { stockId: String(t.stock_id), date, type, shares: shareNum },
+  ]);
+  if (conflictDate) {
+    return NextResponse.json({ error: `修改會造成 ${conflictDate} 持有量為負` }, { status: 400 });
   }
 
   const stock = queryOne(

@@ -9,6 +9,7 @@ export interface Half {
   /** 帳戶與轉入帳戶。看不懂的帳戶用名稱，空白代表不知道。 */
   from: string;
   to: string;
+  note: string;
   linkedId: string;
 }
 
@@ -25,22 +26,24 @@ function link(a: Half, b: Half): void {
 const agree = (a: string, b: string) => !a || !b || a === b;
 /** 兩邊都寫了帳戶就要相同，舊檔案沒有寫的不比對。 */
 const matches = (out: Half, into: Half) => agree(out.from, into.to) && agree(out.to, into.from);
-const routeOf = (from: string, to: string) => from + "\n" + to;
+const routeOf = (...parts: string[]) => JSON.stringify(parts);
 
-/** 同一天、同金額的轉帳，依檔案的先後。先連結帳戶完全對得上的，再依先後連結沒有寫清楚帳戶的。 */
+/** 同一天、同金額的轉帳。先連結帳戶與備註都對得上的，再來是帳戶完全對得上的，最後依先後連結沒有寫清楚帳戶的。 */
 function pair(outs: Half[], ins: Half[]): void {
-  const exact = new Map<string, Half[]>();
-  for (const i of ins) {
-    if (!i.from || !i.to) continue;
-    const route = routeOf(i.to, i.from);
-    const list = exact.get(route);
-    if (list) list.push(i);
-    else exact.set(route, [i]);
-  }
-  for (const list of exact.values()) list.reverse(); // 從後面取，才不必搬動整個陣列
-  for (const o of outs) {
-    const found = exact.get(routeOf(o.from, o.to))?.pop();
-    if (found) link(o, found);
+  for (const noteOf of [(h: Half) => h.note, () => ""]) {
+    const exact = new Map<string, Half[]>();
+    for (const i of ins) {
+      if (!i.from || !i.to || i.linkedId) continue;
+      const route = routeOf(i.to, i.from, noteOf(i));
+      const list = exact.get(route);
+      if (list) list.push(i);
+      else exact.set(route, [i]);
+    }
+    for (const list of exact.values()) list.reverse(); // 從後面取，才不必搬動整個陣列
+    for (const o of outs) {
+      const found = o.linkedId ? undefined : exact.get(routeOf(o.from, o.to, noteOf(o)))?.pop();
+      if (found) link(o, found);
+    }
   }
   let first = 0; // 這之前的轉入都已經連結
   for (const o of outs) {

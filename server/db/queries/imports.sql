@@ -60,11 +60,14 @@ INSERT INTO transaction_tag_links (transaction_id, tag_id, user_id, created_at)
 SELECT unnest(@transaction_ids::text[]), unnest(@tag_ids::text[]), @user_id::text, @now_ms::bigint ON CONFLICT DO NOTHING;
 
 -- name: ImportsUnlinked :many
--- 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。
-SELECT id, type, date, amount, COALESCE(account_id, '')::text AS account_id, COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
-FROM transactions
-WHERE user_id = @user_id AND date = ANY(@dates::text[]) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
-ORDER BY created_at, id;
+-- 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。同時匯入的建立時間相同，用內容排序，結果才不會隨識別碼改變。
+SELECT t.id, t.type, t.date, t.amount, COALESCE(t.account_id, '')::text AS account_id, COALESCE(t.transfer_to_account_id, '')::text AS transfer_to_account_id,
+       COALESCE(t.note, '')::text AS note
+FROM transactions t
+LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
+LEFT JOIN accounts b ON b.id = t.transfer_to_account_id AND b.user_id = t.user_id
+WHERE t.user_id = @user_id AND t.date = ANY(@dates::text[]) AND COALESCE(t.linked_id, '') = '' AND t.type IN ('transfer_out', 'transfer_in')
+ORDER BY t.created_at, t.note COLLATE "C", a.name COLLATE "C", b.name COLLATE "C", t.id;
 
 -- name: ImportsPurchases :many
 -- 帳本裡還沒有手續費的支出，這次的檔案可能只有它的手續費是新的。
@@ -72,7 +75,7 @@ SELECT id, date, COALESCE(account_id, '')::text AS account_id, COALESCE(currency
        COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
 FROM transactions
 WHERE user_id = @user_id AND date = ANY(@dates::text[]) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
-ORDER BY created_at, id;
+ORDER BY created_at, note COLLATE "C", id;
 
 -- name: ImportsFees :many
 -- 帳本裡的手續費，加上原交易的幣別與原幣金額。

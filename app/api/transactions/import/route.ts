@@ -458,18 +458,21 @@ async function handlePOST(request: NextRequest) {
 
     updateProgress(0, "pairing");
     const halves = parsedRows.map((p): Half => ({
-      id: uid(), kind: p.dbType, date: p.date, amount: p.amt, from: p.accId || p.accName, to: p.transferToAccountId || p.transferToName, linkedId: "",
+      id: uid(), kind: p.dbType, date: p.date, amount: p.amt, from: p.accId || p.accName, to: p.transferToAccountId || p.transferToName, note: p.note, linkedId: "",
     }));
     const lineOf = new Map(halves.map((half, i) => [half, parsedRows[i].idx + 2]));
     const { unpaired, old } = linkTransfers(halves, (dates) =>
       queryAll(
-        `SELECT id, type, date, amount, account_id, transfer_to_account_id FROM transactions
-         WHERE user_id = ? AND date IN (SELECT jsonb_array_elements_text(?::jsonb)) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
-         ORDER BY created_at, id`,
+        // 同時匯入的建立時間相同，用內容排序，結果才不會隨識別碼改變。
+        `SELECT t.id, t.type, t.date, t.amount, t.account_id, t.transfer_to_account_id, t.note FROM transactions t
+         LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
+         LEFT JOIN accounts b ON b.id = t.transfer_to_account_id AND b.user_id = t.user_id
+         WHERE t.user_id = ? AND t.date IN (SELECT jsonb_array_elements_text(?::jsonb)) AND COALESCE(t.linked_id, '') = '' AND t.type IN ('transfer_out', 'transfer_in')
+         ORDER BY t.created_at, t.note COLLATE "C", a.name COLLATE "C", b.name COLLATE "C", t.id`,
         [auth.userId, JSON.stringify(dates)],
       ).map((t) => ({
         id: String(t.id), kind: String(t.type), date: String(t.date), amount: Number(t.amount),
-        from: String(t.account_id || ""), to: String(t.transfer_to_account_id || ""), linkedId: "",
+        from: String(t.account_id || ""), to: String(t.transfer_to_account_id || ""), note: String(t.note || ""), linkedId: "",
       })));
     unpaired.forEach(({ half, reason }) => warnings.push({ row: lineOf.get(half)!, type: "unpaired_transfer", reason }));
 
@@ -480,10 +483,10 @@ async function handlePOST(request: NextRequest) {
       queryAll(
         `SELECT id, date, account_id, currency, original_amount, amount, fx_fee FROM transactions
          WHERE user_id = ? AND date IN (SELECT jsonb_array_elements_text(?::jsonb)) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
-         ORDER BY created_at, id`,
+         ORDER BY created_at, note COLLATE "C", id`,
         [auth.userId, JSON.stringify(dates)],
       ).map((t) => ({
-        half: { id: String(t.id), kind: "expense", date: String(t.date), amount: 0, from: String(t.account_id || ""), to: "", linkedId: "" },
+        half: { id: String(t.id), kind: "expense", date: String(t.date), amount: 0, from: String(t.account_id || ""), to: "", note: "", linkedId: "" },
         currency: String(t.currency || "TWD"), original: Number(t.original_amount) || Number(t.amount), fee: Number(t.fx_fee) || 0,
       })));
 

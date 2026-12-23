@@ -348,7 +348,7 @@ SELECT id, date, COALESCE(account_id, '')::text AS account_id, COALESCE(currency
        COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
 FROM transactions
 WHERE user_id = $1 AND date = ANY($2::text[]) AND COALESCE(linked_id, '') = '' AND type = 'expense' AND COALESCE(is_fx_fee, 0) = 0
-ORDER BY created_at, id
+ORDER BY created_at, note COLLATE "C", id
 `
 
 type ImportsPurchasesParams struct {
@@ -440,10 +440,13 @@ func (q *Queries) ImportsTransactionKeys(ctx context.Context, userID string) ([]
 }
 
 const importsUnlinked = `-- name: ImportsUnlinked :many
-SELECT id, type, date, amount, COALESCE(account_id, '')::text AS account_id, COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
-FROM transactions
-WHERE user_id = $1 AND date = ANY($2::text[]) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
-ORDER BY created_at, id
+SELECT t.id, t.type, t.date, t.amount, COALESCE(t.account_id, '')::text AS account_id, COALESCE(t.transfer_to_account_id, '')::text AS transfer_to_account_id,
+       COALESCE(t.note, '')::text AS note
+FROM transactions t
+LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
+LEFT JOIN accounts b ON b.id = t.transfer_to_account_id AND b.user_id = t.user_id
+WHERE t.user_id = $1 AND t.date = ANY($2::text[]) AND COALESCE(t.linked_id, '') = '' AND t.type IN ('transfer_out', 'transfer_in')
+ORDER BY t.created_at, t.note COLLATE "C", a.name COLLATE "C", b.name COLLATE "C", t.id
 `
 
 type ImportsUnlinkedParams struct {
@@ -458,9 +461,10 @@ type ImportsUnlinkedRow struct {
 	Amount              float64
 	AccountID           string
 	TransferToAccountID string
+	Note                string
 }
 
-// 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。
+// 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。同時匯入的建立時間相同，用內容排序，結果才不會隨識別碼改變。
 func (q *Queries) ImportsUnlinked(ctx context.Context, arg ImportsUnlinkedParams) ([]ImportsUnlinkedRow, error) {
 	rows, err := q.db.Query(ctx, importsUnlinked, arg.UserID, arg.Dates)
 	if err != nil {
@@ -477,6 +481,7 @@ func (q *Queries) ImportsUnlinked(ctx context.Context, arg ImportsUnlinkedParams
 			&i.Amount,
 			&i.AccountID,
 			&i.TransferToAccountID,
+			&i.Note,
 		); err != nil {
 			return nil, err
 		}

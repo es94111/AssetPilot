@@ -18,6 +18,7 @@ type half struct {
 	id, kind, date string
 	amount         float64
 	from, to       string // 帳戶與轉入帳戶。看不懂的帳戶用名稱，空白代表不知道
+	note           string
 	linkedID       string
 }
 
@@ -37,18 +38,22 @@ func link(a, b *half) { a.linkedID, b.linkedID = b.id, a.id }
 // transfers 是同一天、同金額的轉帳，依檔案的先後。
 type transfers struct{ outs, ins []*half }
 
-// pair 先連結帳戶完全對得上的，再依先後連結沒有寫清楚帳戶的。
+// pair 先連結帳戶與備註都對得上的，再來是帳戶完全對得上的，最後依先後連結沒有寫清楚帳戶的。
 func (g transfers) pair() {
-	exact := map[[2]string][]*half{}
-	for _, i := range g.ins {
-		if i.from != "" && i.to != "" {
-			exact[[2]string{i.to, i.from}] = append(exact[[2]string{i.to, i.from}], i)
+	for _, note := range []func(*half) string{func(h *half) string { return h.note }, func(*half) string { return "" }} {
+		exact := map[[3]string][]*half{}
+		for _, i := range g.ins {
+			if i.from != "" && i.to != "" && i.linkedID == "" {
+				k := [3]string{i.to, i.from, note(i)}
+				exact[k] = append(exact[k], i)
+			}
 		}
-	}
-	for _, o := range g.outs {
-		if list := exact[[2]string{o.from, o.to}]; len(list) > 0 {
-			link(o, list[0])
-			exact[[2]string{o.from, o.to}] = list[1:]
+		for _, o := range g.outs {
+			k := [3]string{o.from, o.to, note(o)}
+			if list := exact[k]; o.linkedID == "" && len(list) > 0 {
+				link(o, list[0])
+				exact[k] = list[1:]
+			}
 		}
 	}
 	first := 0 // 這之前的轉入都已經連結
@@ -79,7 +84,7 @@ type linker struct {
 func newLinker(ctx context.Context, q *dbq.Queries, ownerID string, rows []transactionRow) *linker {
 	l := &linker{rows: rows, halves: make([]half, len(rows))}
 	for i, t := range rows {
-		l.halves[i] = half{id: t.id, kind: t.kind, date: t.date, amount: t.amount, from: t.accountID, to: t.toAccount}
+		l.halves[i] = half{id: t.id, kind: t.kind, date: t.date, amount: t.amount, from: t.accountID, to: t.toAccount, note: t.note}
 		if t.accountID == "" {
 			l.halves[i].from = t.accountName
 		}
@@ -90,7 +95,7 @@ func newLinker(ctx context.Context, q *dbq.Queries, ownerID string, rows []trans
 	l.load = func(dates []string) (out []*half, _ error) {
 		list, err := q.ImportsUnlinked(ctx, dbq.ImportsUnlinkedParams{UserID: ownerID, Dates: dates})
 		for _, t := range list {
-			out = append(out, &half{id: t.ID, kind: t.Type, date: t.Date, amount: t.Amount, from: t.AccountID, to: t.TransferToAccountID})
+			out = append(out, &half{id: t.ID, kind: t.Type, date: t.Date, amount: t.Amount, from: t.AccountID, to: t.TransferToAccountID, note: t.Note})
 		}
 		return out, err
 	}

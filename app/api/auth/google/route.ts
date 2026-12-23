@@ -20,6 +20,7 @@ import {
 } from "../../../../lib/apiHelpers";
 import { consumeGoogleOAuthStateEntry } from "@/lib/googleOAuthState";
 import { createLoginSession } from "../../../../lib/sessionHelpers";
+import { isSignInOriginAllowed } from "../../../../lib/originPolicy";
 import {
   isPlayIntegrityConfigured,
   isPlayIntegrityEnforced,
@@ -48,10 +49,21 @@ export async function POST(request: Request) {
   );
   const headers = request.headers;
 
+  const redirectUri = String(redirect_uri || "").trim();
+  const redirectOk = isAllowedGoogleRedirectUri(redirectUri);
+  // 有人只在 GOOGLE_OAUTH_REDIRECT_URIS 設定第二個網域，所以和已允許的轉址相同來源也可以。
+  // App 會帶自己連線的網址當作 Origin，轉址也用同一個網址，同樣從這裡通過。
+  const sameSite =
+    redirectOk &&
+    /^https?:/i.test(redirectUri) && // 其他開頭的網址，來源會是 null
+    URL.parse(redirectUri)?.origin === headers.get("origin");
+  if (!sameSite && !isSignInOriginAllowed(headers))
+    return NextResponse.json({ error: "不被信任的請求來源" }, { status: 403 });
+
   if (!code)
     return NextResponse.json({ error: "invalid_code" }, { status: 400 });
 
-  if (!isAllowedGoogleRedirectUri(String(redirect_uri || "").trim())) {
+  if (!redirectOk) {
     recordLoginAttempt({
       email: "",
       headers,

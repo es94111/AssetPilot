@@ -105,7 +105,7 @@ func (s *Service) origin(r *http.Request) string {
 }
 
 func (s *Service) trusted(r *http.Request) bool {
-	return config.TrustedBrowserOrigin(s.d.Env, r.Header)
+	return config.SignInOrigin(s.d.Env, r.Header)
 }
 
 // human 檢查真人驗證，通過或沒有啟用時回傳空字串。會對外連線，不能在交易裡呼叫。

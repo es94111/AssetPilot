@@ -72,3 +72,13 @@ export function isTrustedBrowserOrigin(headers: OriginHeadersLike): boolean {
   const resolved = resolvePasskeyExpectedOrigin(origin);
   return !!resolved.origin && resolved.origin === origin;
 }
+
+/**
+ * 會送出登入 Cookie 的端點使用：有 Origin 就必須在信任清單內，沙箱頁面送的 null 不通過。
+ *
+ * 攻擊者可以準備好自己帳號的登入內容，做成表單讓別人的瀏覽器送出。瀏覽器送出表單一定會帶 Origin，
+ * 沒有 Origin 的不是瀏覽器，所以放行。
+ */
+export function isSignInOriginAllowed(headers: OriginHeadersLike): boolean {
+  return !getHeader(headers, "origin").trim() || isTrustedBrowserOrigin(headers);
+}

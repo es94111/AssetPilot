@@ -61,11 +61,18 @@ func allowedRedirect(env config.Env, uri string) bool {
 
 func (s *Service) googleLogin(r *http.Request) (*httpapi.Response, error) {
 	ctx, body := r.Context(), jsin.Read(r.Body, maxBody)
+	redirect := jsin.Trim(jsin.String(body["redirect_uri"]))
+	redirectOK := allowedRedirect(s.d.Env, redirect)
+	// 有人只在 GOOGLE_OAUTH_REDIRECT_URIS 設定第二個網域，所以和已允許的轉址相同來源也可以。
+	// App 會帶自己連線的網址當作 Origin，轉址也用同一個網址，同樣從這裡通過。
+	sameSite := redirectOK && httpapi.Header(r.Header, "Origin") == config.WebOrigin(redirect)
+	if !sameSite && !config.SignInOrigin(s.d.Env, r.Header) {
+		return nil, httpapi.Reject(http.StatusForbidden, "不被信任的請求來源")
+	}
 	if !jsin.Truthy(body["code"]) {
 		return nil, httpapi.Reject(http.StatusBadRequest, "invalid_code")
 	}
-	redirect := jsin.Trim(jsin.String(body["redirect_uri"]))
-	if !allowedRedirect(s.d.Env, redirect) {
+	if !redirectOK {
 		return nil, s.fail(r, "google", "", "invalid_redirect_uri", httpapi.Reject(http.StatusBadRequest, "invalid_redirect_uri"))
 	}
 	if s.turnstile.SiteKey != "" {

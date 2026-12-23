@@ -57,6 +57,18 @@ func TestAppLoginLastsLonger(t *testing.T) {
 	}
 }
 
+// 沒有 Origin 的不是瀏覽器，可以登入。
+func TestPasskeyLoginWithoutOrigin(t *testing.T) {
+	t.Parallel()
+	f := setup(t, nil, nil)
+	testdb.User(t, f.db, "u1")
+	r := newRequest(t.Context(), "POST", loginPath, "", f.loginBody(t, newDevice(t).enroll(t, f.db, "u1")))
+	r.Header.Del("Origin")
+	if w := f.serve(r); w.Code != 200 || w.Header().Get("Set-Cookie") == "" {
+		t.Errorf("得到 %d %s", w.Code, w.Body)
+	}
+}
+
 func TestPasskeyLoginRejections(t *testing.T) {
 	t.Parallel()
 	f := setup(t, nil, nil)
@@ -77,7 +89,7 @@ func TestPasskeyLoginRejections(t *testing.T) {
 			t.Errorf("%s：新增 %d 筆紀錄，原因應為 %q", name, added, reason)
 		}
 	}
-	for _, origin := range []string{"", otherSite, "null", site + ", " + site} {
+	for _, origin := range []string{otherSite, "null", site + ", " + site} {
 		r := newRequest(t.Context(), "POST", loginPath, "", f.loginBody(t, d))
 		r.Header.Set("Origin", origin)
 		wantError(t, "來源 "+origin, f.serve(r), 403, "不被信任的請求來源")

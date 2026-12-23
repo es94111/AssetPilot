@@ -29,6 +29,14 @@ test("Apple 登入已停用，沒有登入也得到 410，其他路徑仍要登�
   }
 });
 
+const signInRoutes = [
+  "app/api/app/auth-ticket/exchange/route.ts", // 網頁用前兩種方式登入後，交回給 App
+  "app/api/auth/google/route.ts",
+  "app/api/auth/passkey/login/route.ts",
+  "app/api/auth/recovery/complete/route.ts", // 用復原碼登記新的 Passkey
+  "app/api/setup/passkey/register/route.ts", // 首次設定的管理員
+];
+
 // 只能用 Google 或 Passkey 登入，是維護者的決定。要增加時先取得同意，再加進這裡和
 // server/internal/routes/login_methods_test.go。
 test("會建立登入的端點只有這幾個，新增登入方式時這裡要失敗", () => {
@@ -38,14 +46,38 @@ test("會建立登入的端點只有這幾個，新增登入方式時這裡要�
     .map((name) => path.join(dir, name).replaceAll("\\", "/"))
     .filter((name) => /\bcreateLoginSession\b|\bsetAuthCookie\b|INTO login_sessions/.test(readFileSync(path.join(root, name), "utf8"))));
   assert.deepEqual(found.sort(), [
-    "app/api/app/auth-ticket/exchange/route.ts", // 網頁用前兩種方式登入後，交回給 App
-    "app/api/auth/google/route.ts",
-    "app/api/auth/passkey/login/route.ts",
-    "app/api/auth/recovery/complete/route.ts", // 用復原碼登記新的 Passkey
-    "app/api/setup/passkey/register/route.ts", // 首次設定的管理員
+    ...signInRoutes,
     "lib/apiHelpers.ts", // setAuthCookie 本身
     "lib/sessionHelpers.ts", // createLoginSession 本身
   ]);
+});
+
+// 別的網站可以把攻擊者自己帳號的登入內容做成表單，讓訪客登入攻擊者的帳號。
+test("會送出登入 Cookie 的端點都檢查來源，沒有 Origin 的 App 可以使用", async () => {
+  process.env.APP_URL = "https://app.example.test";
+  process.env.GOOGLE_CLIENT_ID = "test-id";
+  process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+  delete process.env.ALLOWED_ORIGINS;
+  process.env.GOOGLE_OAUTH_REDIRECT_URIS = "https://second.example/cb,assetpilot://callback";
+  const send = async (route: string, origin: string | null, redirect_uri = "https://app.example.test/") => {
+    const { POST } = await import(`../../${route}`);
+    const res: Response = await POST(new NextRequest("https://app.example.test/", {
+      method: "POST", headers: { "content-type": "application/json", ...(origin === null ? {} : { origin }) }, body: JSON.stringify({ redirect_uri }),
+    }));
+    return res.status === 403 && /請求來源/.test((await res.json()).error);
+  };
+  try {
+    for (const route of signInRoutes) {
+      for (const origin of ["https://evil.example", "null"]) assert.equal(await send(route, origin), true, `${route} ${origin}`);
+    }
+    const google = "app/api/auth/google/route.ts";
+    for (const [origin, redirect, refused] of [
+      [null, undefined, false], ["https://app.example.test", undefined, false], ["https://second.example", "https://second.example/cb", false],
+      ["https://second.example", undefined, true], ["https://evil.example", "https://second.example/cb", true], ["null", "assetpilot://callback", true],
+    ] as const) assert.equal(await send(google, origin, redirect), refused, `${origin} ${redirect}`);
+  } finally {
+    delete process.env.GOOGLE_OAUTH_REDIRECT_URIS;
+  }
 });
 
 test("停用的登入方式都回 410，不留下 Cookie", async () => {

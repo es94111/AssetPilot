@@ -2903,6 +2903,9 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
           description: Token 驗證失敗
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 不被信任的請求來源，或帳號已停用
         "409":
           $ref: '#/components/responses/Conflict'
           description: |
@@ -2961,6 +2964,9 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
           description: Passkey 驗證失敗
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 不被信任的請求來源，或帳號已停用
 
   # ── 帳號設定 ──────────────────────────
   /api/user/login-audit:
@@ -3394,6 +3400,9 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 不被信任的請求來源，或帳號已停用
         "409":
           $ref: '#/components/responses/Conflict'
           description: 復原碼已被使用

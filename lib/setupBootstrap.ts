@@ -13,7 +13,7 @@ import { getDB, queryOne } from './db';
 import { createDefaultsForUser, todayStr } from './userDefaults';
 import { checkRateLimit, type RateLimitEntry } from './rateLimit';
 import { isValidEmail, normalizeEmail, uid, getRequestIpFromHeaders, getUserAgentFromHeaders } from './loginHelpers';
-import { resolvePasskeyExpectedOrigin, type OriginHeadersLike } from './originPolicy';
+import { isSignInOriginAllowed, type OriginHeadersLike } from './originPolicy';
 import { writeOperationAudit } from './auditHelpers';
 import { INSERT_PASSKEY_SQL, passkeyInsertParams, type VerifiedPasskeyCredential } from './passkeyRegistration';
 
@@ -137,11 +137,7 @@ export function auditSetup(headers: OriginHeadersLike, action: string, result: '
 }
 
 export function isTrustedSetupOrigin(headers: OriginHeadersLike): boolean {
-  const get = (headers as Headers).get?.bind(headers) as ((n: string) => string | null) | undefined;
-  const origin = String(get ? get('origin') || '' : (headers as Record<string, string | undefined>).origin || '').trim();
-  if (!origin) return false;
-  const resolved = resolvePasskeyExpectedOrigin(origin);
-  return !!resolved.origin && resolved.origin === origin;
+  return isSignInOriginAllowed(headers);
 }
 
 /** 節流：同 IP 與全域雙層限制，每次呼叫（無論成敗）都計數，避免暴力猜測。 */

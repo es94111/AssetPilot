@@ -46,7 +46,7 @@ test('throttle blocks one IP after the per-IP limit without affecting recovery a
 test('setup origin check only trusts configured origins', () => {
   process.env.ALLOWED_ORIGINS = 'https://app.example';
   assert.equal(mod.isTrustedSetupOrigin(new Headers({ origin: 'https://evil.example' })), false);
-  assert.equal(mod.isTrustedSetupOrigin(new Headers()), false);
+  assert.equal(mod.isTrustedSetupOrigin(new Headers()), true);
   assert.equal(mod.isTrustedSetupOrigin(new Headers({ origin: 'https://app.example' })), true);
   delete process.env.ALLOWED_ORIGINS;
 });

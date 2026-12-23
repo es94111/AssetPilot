@@ -11,7 +11,7 @@ import { getDB, queryAll, queryOne, saveDB } from './db';
 import { consumePasskeyChallenge } from './passkeyChallenge';
 import { uid, normalizeEmail } from './loginHelpers';
 import { checkRateLimit, type RateLimitEntry } from './rateLimit';
-import { resolvePasskeyExpectedOrigin, type OriginHeadersLike } from './originPolicy';
+import { isSignInOriginAllowed, resolvePasskeyExpectedOrigin, type OriginHeadersLike } from './originPolicy';
 import { writeOperationAudit } from './auditHelpers';
 import { revokeAllApiTokens } from './apiTokenAuth';
 import { revokeAllMcpCredentials } from './mcpAuth';
@@ -250,13 +250,9 @@ export function revokeExternalAccess(userId: string, now = Date.now()) {
   return { apiTokens, aiConnections, google, webhooks: disableAllWebhooks(userId, now), pushes: removeAllPushSubscriptions(userId) };
 }
 
-/** 復原流程的信任來源檢查：Origin 必須存在且符合伺服器信任清單。 */
+/** 復原流程的來源檢查，規則和其他登入端點相同。 */
 export function isTrustedRecoveryOrigin(headers: Headers_): boolean {
-  const get = (headers as Headers).get?.bind(headers) as ((n: string) => string | null) | undefined;
-  const origin = String(get ? get('origin') || '' : (headers as Record<string, string | undefined>).origin || '').trim();
-  if (!origin) return false;
-  const resolved = resolvePasskeyExpectedOrigin(origin);
-  return !!resolved.origin && resolved.origin === origin;
+  return isSignInOriginAllowed(headers as OriginHeadersLike);
 }
 
 /** 復原稽核事件：只記錄動作與筆數，不含復原碼明文或雜湊。 */

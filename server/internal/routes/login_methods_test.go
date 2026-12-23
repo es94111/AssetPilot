@@ -49,6 +49,30 @@ func TestSignInOperations(t *testing.T) {
 	}
 }
 
+// 每一個會送出登入 Cookie 的操作都要檢查來源，見 config.SignInOrigin。別的網站可以把攻擊者自己帳號的
+// 登入內容做成表單，讓訪客登入攻擊者的帳號。清單的完整性由 TestSignInOperations 保證。
+func TestSignInChecksOrigin(t *testing.T) {
+	t.Parallel()
+	v := isoNew(t)
+	for _, op := range signInOperations {
+		method, path, _ := strings.Cut(op, " ")
+		for _, c := range []struct {
+			name, origin string
+			ok           bool
+		}{
+			{"本站", "https://app.example.test", true}, {"沒有 Origin", "", true},
+			{"別的網站", "https://evil.example", false}, {"沙箱頁面", "null", false}, {"看起來像本站", "https://app.example.test.evil.example", false},
+		} {
+			body := []byte(`{"code":"x","redirect_uri":"https://app.example.test/"}`)
+			w := v.Do("", method, path, body, "Origin", c.origin, "Content-Type", "application/json")
+			refused := w.Code == http.StatusForbidden && strings.Contains(w.Body.String(), "請求來源")
+			if refused == c.ok || len(w.Header().Values("Set-Cookie")) > 0 {
+				t.Errorf("%s %s：得到 %d %s", op, c.name, w.Code, w.Body)
+			}
+		}
+	}
+}
+
 // sessionCreators 從呼叫 CreateSession 或直接寫入資料列的函式開始，往上找到登記路由的地方。
 // 同一個套件裡以名稱比對，寧可多列也不漏掉。
 func sessionCreators(t *testing.T, root string) []string {

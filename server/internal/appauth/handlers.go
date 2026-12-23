@@ -41,12 +41,12 @@ func (s *Service) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 }
 
 // exchange 用票券換取登入。只收 JSON 可以擋掉其他網站用表單送來的請求；
-// App 不送 Origin，有送的一定是瀏覽器，必須在信任清單內。
+// 來源的檢查見 config.SignInOrigin。
 func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 	if !strings.Contains(strings.ToLower(httpapi.Header(r.Header, "Content-Type")), "application/json") {
 		return nil, httpapi.Reject(http.StatusUnsupportedMediaType, "不支援的請求格式")
 	}
-	if jsin.Trim(httpapi.Header(r.Header, "Origin")) != "" && !config.TrustedBrowserOrigin(s.d.Env, r.Header) {
+	if !config.SignInOrigin(s.d.Env, r.Header) {
 		return nil, httpapi.Reject(http.StatusForbidden, "不被信任的請求來源")
 	}
 	body := jsin.Read(r.Body, 10<<20)

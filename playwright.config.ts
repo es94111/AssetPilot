@@ -12,11 +12,15 @@ process.env.DATABASE_URL ||= 'postgres://assetpilot:assetpilot@localhost:5432/as
 process.env.JWT_SECRET ||= 'e2e-test-jwt-secret-do-not-use-in-production-0123456789';
 process.env.API_TOKEN_ENCRYPTION_KEY ||= Buffer.alloc(32).toString('hex');
 
+// 指定 E2E_BASE_URL 時測試已經在執行的伺服器（例如容器映像），不建置也不啟動。
+// 它的 DATABASE_URL 與 JWT_SECRET 要和這裡相同。
+const external = Boolean(process.env.E2E_BASE_URL);
 const PORT = process.env.PORT || '3000';
 const baseURL = process.env.E2E_BASE_URL ||= `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/e2e/support/setup.ts',
   // 既有 e2e 測試沿用 *.test.ts（與 tests/lib、tests/integration 一致）。
   testMatch: '**/*.test.ts',
   fullyParallel: true,
@@ -46,7 +50,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
+  webServer: external ? undefined : {
     command: 'npm run build && node tools/e2e-server.mjs',
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,

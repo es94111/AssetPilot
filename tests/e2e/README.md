@@ -48,8 +48,14 @@ npm run test:visual           # 只跑視覺回歸測試
 `PORT`、`E2E_BASE_URL`。
 
 Playwright 會自動執行 `npm run build` 匯出靜態網頁，再由 `tools/e2e-server.mjs` 編譯並啟動 Go
-送出這些網頁，和正式環境相同，過程中沒有 Node 伺服器。`PORT` 已經有伺服器在執行時會直接使用它
-（CI 除外），要自己先執行過 `node tools/e2e-server.mjs`，`testkit` 才會存在。
+送出這些網頁，和正式環境相同，過程中沒有 Node 伺服器。
+
+要測試已經在執行的伺服器（例如容器映像），用 `E2E_BASE_URL` 指定位置，這時不建置也不啟動。
+伺服器要使用同一個資料庫與 `JWT_SECRET`，並設定 `API_TOKEN_ENCRYPTION_KEY`：
+
+```bash
+E2E_BASE_URL=http://localhost:3000 DATABASE_URL=… JWT_SECRET=… npm run test:e2e
+```
 
 ## 視覺回歸基準圖（baseline snapshots）
 

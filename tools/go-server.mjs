@@ -6,8 +6,7 @@ import path from 'node:path';
 export const root = path.resolve(import.meta.dirname, '..');
 const exe = process.platform === 'win32' ? '.exe' : '';
 
-/** 執行檔的位置。瀏覽器測試的 testkit 也放在這裡。 */
-export const binary = (name) => path.join(root, '.next', 'go', name + exe);
+const binary = (name) => path.join(root, '.next', 'go', name + exe);
 
 export function build(name) {
   mkdirSync(path.dirname(binary(name)), { recursive: true });

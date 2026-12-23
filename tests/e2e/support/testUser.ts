@@ -7,8 +7,8 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 
-// tools/e2e-server.mjs 啟動伺服器前編譯好的執行檔，位置和 tools/go-server.mjs 相同。
-const TESTKIT = path.resolve('.next', 'go', process.platform === 'win32' ? 'testkit.exe' : 'testkit');
+/** 由 setup.ts 在測試開始前編譯。 */
+export const TESTKIT = path.resolve('.next', 'go', process.platform === 'win32' ? 'testkit.exe' : 'testkit');
 
 export interface E2ETestUser {
   id: string;

@@ -12,7 +12,7 @@ import { todayInUserTz, isValidIsoDate } from '../../../../lib/userTime';
 import { computeTwdAmount } from '../../../../lib/moneyDecimal';
 import { insertIncomeExpenseTransaction } from '../../../../lib/transactionWriteCore';
 import { emitTransactionEvent } from '../../../../lib/transactionWebhooks';
-import { resolveLedgerScope } from '../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../lib/ledgerScope';
 import {
   requireApiToken,
   jsonNoStore,
@@ -178,7 +178,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -341,3 +341,5 @@ export async function POST(request: NextRequest) {
     { status: 201 },
   );
 }
+
+export const POST = withTokenLedgerAudit(handlePOST);

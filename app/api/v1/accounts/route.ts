@@ -19,7 +19,7 @@ import {
   normalizeStatementClosingDay,
 } from '../../../../lib/accountHelpers';
 import { createAccount, type CreateAccountRequest } from '../../../../lib/accountWriteCore';
-import { resolveLedgerScope } from '../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../lib/ledgerScope';
 import {
   requireApiToken,
   jsonNoStore,
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
   return jsonNoStore({ accounts: rows.map((row) => serializeAccount(row, scope.dataOwnerId, rateMap)) });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const auth = requireApiToken(request, 'accounts:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -118,3 +118,5 @@ export async function POST(request: NextRequest) {
 
   return jsonNoStore({ account: result.account }, { status: 201 });
 }
+
+export const POST = withTokenLedgerAudit(handlePOST);

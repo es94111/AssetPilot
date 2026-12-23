@@ -3,7 +3,7 @@
 // 刪除僅移除交易關聯，不影響交易本身，回傳被移除的關聯數 unlinked。
 import { NextRequest, NextResponse } from 'next/server';
 import { saveDB } from '../../../../../lib/db';
-import { resolveLedgerScope } from '../../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../../lib/ledgerScope';
 import { deleteTag, updateTag, TagError } from '../../../../../lib/transactionTags';
 import { isValidTagColor, validateTagName } from '../../../../../lib/transactionTagRules';
 import {
@@ -23,7 +23,7 @@ function tagError(e: unknown): NextResponse {
   throw e;
 }
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+async function handlePATCH(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -74,7 +74,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDELETE(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -97,3 +97,6 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return tagError(e);
   }
 }
+
+export const PATCH = withTokenLedgerAudit(handlePATCH);
+export const DELETE = withTokenLedgerAudit(handleDELETE);

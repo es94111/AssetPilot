@@ -8,7 +8,7 @@
 // 回應一律帶 Cache-Control: no-store（見 lib/apiTokenRequestAuth.ts）。
 import { NextRequest, NextResponse } from 'next/server';
 import { queryAll } from '../../../../lib/db';
-import { resolveLedgerScope } from '../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../lib/ledgerScope';
 import { createCategory, type CategoryWriteRequest } from '../../../../lib/categoryWriteCore';
 import {
   requireApiToken,
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const auth = requireApiToken(request, 'categories:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -77,3 +77,5 @@ export async function POST(request: NextRequest) {
   if (!result.ok) return jsonNoStore(result.body, { status: result.status });
   return jsonNoStore({ category: result.category }, { status: 201 });
 }
+
+export const POST = withTokenLedgerAudit(handlePOST);

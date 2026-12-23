@@ -57,18 +57,21 @@ func (s *Service) Audit(ctx context.Context, r *http.Request, id auth.Identity, 
 
 // AuditClient 記錄 API Token 與 AI 工具寫入共用帳本，擁有者在帳本管理頁才看得到是誰改的。Node 沒有記。
 // e 只要填操作的人、內容與結果，其他由這裡補上。個人帳本不記。
+// r 是使用者自己的程式送來的請求，記下來源；AI 工具的來源只會是 AI 公司的伺服器，傳 nil。
 //
 // 資料已經寫入，所以稽核失敗只留在伺服器紀錄，不讓用戶端以為沒有成功而重送。
-func (s *Service) AuditClient(r *http.Request, scope Scope, e AuditEntry) {
+func (s *Service) AuditClient(ctx context.Context, r *http.Request, scope Scope, e AuditEntry) {
 	if !scope.Shared {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), auditTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
 	defer cancel()
 	email, err := dbq.New(s.store.Pool).LedgerUserEmail(ctx, e.ActorID)
 	if err == nil {
 		e.LedgerID, e.ActorEmail, e.ActorRole = scope.LedgerID, email, scope.Role
-		e.IPAddress, e.UserAgent = forwardedFor(r), httpapi.Header(r.Header, "User-Agent")
+		if r != nil {
+			e.IPAddress, e.UserAgent = forwardedFor(r), httpapi.Header(r.Header, "User-Agent")
+		}
 		err = WriteAudit(ctx, s.store.Pool, s.now().UnixMilli(), e)
 	}
 	if err != nil {

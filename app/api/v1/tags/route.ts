@@ -4,7 +4,7 @@
 // 與站內 /api/tags 共用 lib/transactionTags.ts 語意（名稱唯一、顏色驗證）。
 import { NextRequest, NextResponse } from 'next/server';
 import { saveDB } from '../../../../lib/db';
-import { resolveLedgerScope } from '../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../lib/ledgerScope';
 import { createTag, listTags, TagError } from '../../../../lib/transactionTags';
 import {
   TAG_DEFAULT_COLOR,
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   return jsonNoStore({ tags: listTags(scope.dataOwnerId) });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -76,3 +76,5 @@ export async function POST(request: NextRequest) {
     throw e;
   }
 }
+
+export const POST = withTokenLedgerAudit(handlePOST);

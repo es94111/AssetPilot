@@ -4,7 +4,7 @@
 // （expectedUpdatedAt）語意一致。回應 account 為更新後欄位（不含即時餘額，
 // 餘額請以 GET /api/v1/accounts 查詢）。
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveLedgerScope } from '../../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../../lib/ledgerScope';
 import {
   updateAccount,
   deleteAccount,
@@ -20,7 +20,7 @@ import {
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+async function handlePATCH(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'accounts:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   return jsonNoStore({ account: result.account });
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDELETE(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'accounts:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -68,3 +68,6 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) return jsonNoStore(result.body, { status: result.status });
   return jsonNoStore({ ok: true });
 }
+
+export const PATCH = withTokenLedgerAudit(handlePATCH);
+export const DELETE = withTokenLedgerAudit(handleDELETE);

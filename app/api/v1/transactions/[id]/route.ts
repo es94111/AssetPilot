@@ -18,7 +18,7 @@ import {
   readRequestedLedgerId,
   requireApiToken,
 } from '../../../../../lib/apiTokenRequestAuth';
-import { resolveLedgerScope } from '../../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../../lib/ledgerScope';
 import {
   deleteTransactionCore,
   updateTransactionCore,
@@ -85,7 +85,7 @@ function validatePatchFieldTypes(body: Record<string, unknown>): NextResponse | 
   return null;
 }
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+async function handlePATCH(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   return jsonNoStore({ transaction: result.transaction, fxFee: result.body.fxFee });
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDELETE(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -147,3 +147,6 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (result.status !== 200) return jsonNoStore(result.body, { status: result.status });
   return jsonNoStore({ ok: true, id });
 }
+
+export const PATCH = withTokenLedgerAudit(handlePATCH);
+export const DELETE = withTokenLedgerAudit(handleDELETE);

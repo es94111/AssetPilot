@@ -7,9 +7,11 @@
 //
 // 未指定帳本時一律回退到呼叫者自己的個人帳本，維持既有個人整合行為不變。
 // 憑證本身（MCP PAT／API Token／登入 session）永遠屬於個人，不隨帳本轉移。
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { NextRequest } from "next/server";
 import { queryAll, queryOne } from "./db";
 import { canWriteLedger, isLedgerRole, type LedgerRole } from "./ledgerPolicy";
-import { ensurePersonalLedger } from "./ledgerContext";
+import { ensurePersonalLedger, writeLedgerAudit } from "./ledgerContext";
 
 export type LedgerScopeFailureReason = "not-a-member" | "read-only" | "not-found";
 
@@ -70,8 +72,7 @@ export function resolveLedgerScope(input: {
   if (input.write && !canWriteLedger(row.role)) {
     return { ok: false, reason: "read-only" };
   }
-  return {
-    ok: true,
+  const scope: LedgerScope = {
     ledgerId: String(row.id),
     dataOwnerId: String(row.data_owner_id || userId),
     role: row.role,
@@ -79,6 +80,47 @@ export function resolveLedgerScope(input: {
     ledgerName: String(row.name || ""),
     timezone: String(row.timezone || "Asia/Taipei"),
   };
+  const request = tokenRequests.getStore();
+  if (request && input.write) request.written = { scope, userId };
+  return { ok: true, ...scope };
+}
+
+const tokenRequests = new AsyncLocalStorage<{ written?: { scope: LedgerScope; userId: string } }>();
+
+/** 包住 /api/v1 的寫入路由：寫入共用帳本時留下帳本稽核，和站內的 withLedgerWriteAudit 相同。 */
+export function withTokenLedgerAudit<Args extends unknown[]>(
+  handler: (request: NextRequest, ...args: Args) => Response | Promise<Response>,
+): (request: NextRequest, ...args: Args) => Promise<Response> {
+  return (request, ...args) => {
+    const state: { written?: { scope: LedgerScope; userId: string } } = {};
+    return tokenRequests.run(state, async () => {
+      let result = "failed";
+      try {
+        const response = await handler(request, ...args);
+        if (response.status < 400) result = "success";
+        return response;
+      } finally {
+        if (state.written?.scope.isShared) auditTokenWrite(request, state.written, result);
+      }
+    });
+  };
+}
+
+function auditTokenWrite(request: NextRequest, written: { scope: LedgerScope; userId: string }, result: string): void {
+  const path = request.nextUrl.pathname;
+  const [resourceType = "", resourceId = ""] = path.replace(/^\/api\/v1/, "").split("/").filter(Boolean);
+  writeLedgerAudit({
+    ledgerId: written.scope.ledgerId,
+    actorUserId: written.userId,
+    actorEmail: String(queryOne("SELECT email FROM users WHERE id = ?", [written.userId])?.email || ""),
+    actorRole: written.scope.role,
+    action: `${request.method.toUpperCase()} ${path}`,
+    resourceType,
+    resourceId,
+    result,
+    ipAddress: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
+    userAgent: request.headers.get("user-agent") || "",
+  });
 }
 
 /**

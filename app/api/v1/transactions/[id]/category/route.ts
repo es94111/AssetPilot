@@ -7,7 +7,7 @@ import {
   readRequestedLedgerId,
   requireApiToken,
 } from '../../../../../../lib/apiTokenRequestAuth';
-import { resolveLedgerScope } from '../../../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../../../lib/ledgerScope';
 import { emitTransactionEvent } from '../../../../../../lib/transactionWebhooks';
 
 type CategoryUpdate =
@@ -69,7 +69,7 @@ function setTransactionCategory(
   }
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = requireApiToken(request, 'transactions:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -110,3 +110,5 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
   return jsonNoStore({ transaction: { id, categoryId: nextCategoryId, updatedAt: result.updatedAt } });
 }
+
+export const PATCH = withTokenLedgerAudit(handlePATCH);

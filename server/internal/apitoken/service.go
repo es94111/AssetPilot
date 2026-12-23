@@ -106,7 +106,7 @@ func (s *Service) Guard(h Handler, scopes ...Scope) httpapi.Handler {
 			if err == nil && resp != nil && resp.Status < http.StatusBadRequest {
 				entry.Result = "success"
 			}
-			s.d.Ledger.AuditClient(r, written, entry)
+			s.d.Ledger.AuditClient(r.Context(), r, written, entry)
 		}
 		return resp, err
 	}

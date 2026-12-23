@@ -97,7 +97,7 @@ func (c *caller) run(r *http.Request, t *tool, args arguments) (text string, fai
 			entry.LedgerID = a.written.LedgerID
 		}
 		c.d.Audit.WriteOperation(r.Context(), entry)
-		c.d.Ledger.AuditClient(r, a.written, ledger.AuditEntry{
+		c.d.Ledger.AuditClient(r.Context(), nil, a.written, ledger.AuditEntry{
 			ActorID: c.who.UserID, Action: "MCP " + t.name, ResourceType: "transactions",
 			ResourceID: cmp.Or(a.metadata.TransactionID, a.metadata.RepaymentID), Result: "success",
 		})

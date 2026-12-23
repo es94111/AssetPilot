@@ -2,7 +2,7 @@
 // 與站內 PUT/DELETE /api/categories/{id} 共用 lib/categoryWriteCore.ts；
 // PATCH 為部分更新（未提供欄位沿用現值），刪除時自身或子分類已有交易則拒絕。
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveLedgerScope } from '../../../../../lib/ledgerScope';
+import { resolveLedgerScope, withTokenLedgerAudit } from '../../../../../lib/ledgerScope';
 import {
   updateCategory,
   deleteCategory,
@@ -18,7 +18,7 @@ import {
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+async function handlePATCH(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'categories:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -38,7 +38,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   return jsonNoStore({ category: result.category });
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDELETE(request: NextRequest, { params }: RouteContext) {
   const auth = requireApiToken(request, 'categories:write');
   if (auth instanceof NextResponse) return auth;
 
@@ -57,3 +57,6 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) return jsonNoStore(result.body, { status: result.status });
   return jsonNoStore({ ok: true, deletedIds: result.deletedIds });
 }
+
+export const PATCH = withTokenLedgerAudit(handlePATCH);
+export const DELETE = withTokenLedgerAudit(handleDELETE);

@@ -1,0 +1,22 @@
+{
+  "api-json-body": {
+    "count": 2000,
+    "sha256": "8838cb57b69c353a5fd59c17ae8a11a13e859d03e4a5a60096ffe9aa8a2a1d26"
+  },
+  "api-ledger-id": {
+    "count": 2240,
+    "sha256": "0864309ad62369ffbcee8a310d1f4fe2f9a2c4a7aff4fdffde9bf0c502945b40"
+  },
+  "api-token-expiry": {
+    "count": 4000,
+    "sha256": "717739a11b5c94942038018c479f1347ef4dc7c7945ef0b1ff02c4b6a8b890de"
+  },
+  "api-token-hash": {
+    "count": 2000,
+    "sha256": "44e76d1fd3c4c9593c409b5de1141b6fb78827e588e3b173d9cc746c3abd3aaa"
+  },
+  "api-token-scopes": {
+    "count": 3000,
+    "sha256": "0f73535ded1fdb870d8e150729faa0052dd883de4912555a289fac04ffd1338c"
+  }
+}

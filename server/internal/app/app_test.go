@@ -49,7 +49,7 @@ func start(t *testing.T, addr string, s *store.Store, extra map[string]string) *
 	}
 	a.retry = 20 * time.Millisecond
 	t.Cleanup(func() { _ = a.Close(context.Background()) })
-	a.Router.API("accounts", "GET /api/accounts", a.Deps.Access.User(func(_ *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	a.Router.API("accounts", "GET /api/accounts/app-test", a.Deps.Access.User(func(_ *http.Request, id auth.Identity) (*httpapi.Response, error) {
 		return httpapi.JSON(200, map[string]string{"owner": id.OwnerID, "ledger": id.Ledger.ID})
 	}))
 	return a
@@ -79,16 +79,16 @@ func TestLoginThroughEveryLayer(t *testing.T) {
 	testdb.User(t, s, "u1")
 	a := start(t, "", s, nil)
 	token := signIn(t, a, "u1")
-	if w := get(a, "/api/accounts", token); w.Code != 503 || w.Body.String() != offline || w.Header().Get("Set-Cookie") != "" {
+	if w := get(a, "/api/accounts/app-test", token); w.Code != 503 || w.Body.String() != offline || w.Header().Get("Set-Cookie") != "" {
 		t.Errorf("啟動檢查通過以前應回 503 且不登出：%d %s %v", w.Code, w.Body, w.Header())
 	}
 	if err := a.Check(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if w := get(a, "/api/accounts", token); w.Code != 200 || w.Body.String() != `{"ledger":"personal:u1","owner":"u1"}` {
+	if w := get(a, "/api/accounts/app-test", token); w.Code != 200 || w.Body.String() != `{"ledger":"personal:u1","owner":"u1"}` {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
-	if w := get(a, "/api/accounts", ""); w.Code != 401 || w.Body.String() != `{"error":"請先登入"}` {
+	if w := get(a, "/api/accounts/app-test", ""); w.Code != 401 || w.Body.String() != `{"error":"請先登入"}` {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
 	if w := get(a, "/api/budgets", token); w.Body.String() != "next" {
@@ -107,19 +107,19 @@ func TestOutageKeepsPeopleSignedIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := signIn(t, a, "u1")
-	if w := get(a, "/api/accounts", token); w.Code != 200 {
+	if w := get(a, "/api/accounts/app-test", token); w.Code != 200 {
 		t.Fatalf("斷線前 %d %s", w.Code, w.Body)
 	}
 	relay.set(false)
 	for range 3 {
-		if w := get(a, "/api/accounts", token); w.Code != 503 || w.Body.String() != offline || w.Header().Get("Set-Cookie") != "" {
+		if w := get(a, "/api/accounts/app-test", token); w.Code != 503 || w.Body.String() != offline || w.Header().Get("Set-Cookie") != "" {
 			t.Fatalf("斷線中 %d %s Set-Cookie=%q", w.Code, w.Body, w.Header().Get("Set-Cookie"))
 		}
 	}
 	relay.set(true)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		w := get(a, "/api/accounts", token)
+		w := get(a, "/api/accounts/app-test", token)
 		if w.Code == 200 {
 			return
 		}

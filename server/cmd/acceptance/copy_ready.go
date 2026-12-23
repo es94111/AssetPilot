@@ -40,6 +40,28 @@ func (r *copyRun) checkSignIn() {
 		n.All, n.Admins, n.Recoverable, n.All-n.Recoverable)
 }
 
+// stuckPlansSQL 找出很久沒有執行的定期定額。每日計畫會遇到連假，容許的期數比較多。
+const stuckPlansSQL = `WITH late AS (
+	SELECT frequency, (now()::date - left(coalesce(nullif(last_generated, ''), start_date), 10)::date)
+		/ CASE frequency WHEN 'daily' THEN 1 WHEN 'weekly' THEN 7 WHEN 'yearly' THEN 366 ELSE 31 END AS periods
+	FROM stock_recurring WHERE is_active = 1 AND coalesce(nullif(last_generated, ''), start_date) ~ '^\d{4}-\d{2}-\d{2}'
+) SELECT count(*) || '|' || coalesce(max(periods), 0) FROM late WHERE periods > CASE frequency WHEN 'daily' THEN 12 ELSE 3 END`
+
+// checkStuckPlans 回報升級後會一次補買很多期的定期定額。要在 quieten 之前呼叫，它會把排程往後推。
+func (r *copyRun) checkStuckPlans() {
+	if r.pg.query(dbOld, "SELECT to_regclass('public.stock_recurring') IS NOT NULL") != "t" {
+		return
+	}
+	count, longest, _ := strings.Cut(r.pg.query(dbOld, stuckPlansSQL), "|")
+	if count == "0" {
+		r.report.pass("定期定額", "沒有很久沒執行的計畫，升級後不會一次補買很多期")
+		return
+	}
+	r.report.prepare("有 %s 個定期定額很久沒有執行，最久的差 %s 期。通常是 v6 一直查不到股價而停住，升級後查得到就會一次補買。\n"+
+		"  - 這些期數已經自己記過的，升級前先到網頁把計畫暫停，升級後再恢復，暫停期間的期數不會補買。\n"+
+		"  - 沒有記過的不用處理，補上之後帳才會和券商相同。", count, longest)
+}
+
 // checkPhotoStorage 回報照片存在哪裡。v6.19.0 的 docker-compose.yml 沒有掛載照片資料夾，
 // 重新建立容器時，存在本機的照片會消失。
 func (r *copyRun) checkPhotoStorage() {

@@ -30,7 +30,7 @@ type drill struct {
 func drills() []drill {
 	other := base64.StdEncoding.EncodeToString([]byte(random(16)))
 	return []drill{
-		{name: "clean", what: "正確的 .apb 副本要通過", want: []string{"結果：通過", "沒有 Google 也沒有 Passkey 的啟用帳號有 3 個，其中 0 個是管理員", "1 個還有沒用過的復原碼", "有 3 張照片存在伺服器本機（另有 1 張在 S3）"}},
+		{name: "clean", what: "正確的 .apb 副本要通過", want: []string{"結果：通過", "沒有 Google 也沒有 Passkey 的啟用帳號有 3 個，其中 0 個是管理員", "1 個還有沒用過的復原碼", "有 3 張照片存在伺服器本機（另有 1 張在 S3）", "個定期定額很久沒有執行"}},
 		{name: "dump", what: "正確的 pg_dump 副本要通過", dump: true, secrets: true, want: []string{"加密檢查都通過"}},
 		{name: "snapshot", what: "正確的 Restic 快照要通過，S3 的照片也解得開", snapshot: true, secrets: true, want: []string{"加密檢查都通過", "本機照片：3 筆都解得開", "S3 照片（由快照解密）：1 筆都解得開"}},
 		{name: "amount", what: "一筆交易的金額多 1 元", fault: "amount", want: []string{"結果：不通過", "個人帳本的月報表：", "個人帳本的總資產：", "個人帳本的匯出檔：", "交易 CSV，欄位", "數字不同"}},

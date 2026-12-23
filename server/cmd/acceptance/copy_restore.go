@@ -275,6 +275,7 @@ func (r *copyRun) settleRecurring(table string) int {
 
 // upgrade 用 v6 把副本升級到最後的結構，並確認資料沒有減少。
 func (r *copyRun) upgrade() {
+	r.checkStuckPlans()
 	r.quieten()
 	before := r.pg.contents(dbOld)
 	s := r.startSite("app-upgrade", r.v6, dbOld, nil)

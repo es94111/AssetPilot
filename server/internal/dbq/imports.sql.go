@@ -272,6 +272,29 @@ func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInse
 	return err
 }
 
+const importsLink = `-- name: ImportsLink :exec
+UPDATE transactions t SET linked_id = v.linked_id, updated_at = $1::bigint
+FROM (SELECT unnest($3::text[]) AS id, unnest($4::text[]) AS linked_id) v
+WHERE t.user_id = $2 AND t.id = v.id
+`
+
+type ImportsLinkParams struct {
+	NowMs     int64
+	UserID    string
+	Ids       []string
+	LinkedIds []string
+}
+
+func (q *Queries) ImportsLink(ctx context.Context, arg ImportsLinkParams) error {
+	_, err := q.db.Exec(ctx, importsLink,
+		arg.NowMs,
+		arg.UserID,
+		arg.Ids,
+		arg.LinkedIds,
+	)
+	return err
+}
+
 const importsTransactionKeys = `-- name: ImportsTransactionKeys :many
 SELECT date, type, COALESCE(category_id, '')::text AS category_id, amount,
        COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note,
@@ -306,6 +329,55 @@ func (q *Queries) ImportsTransactionKeys(ctx context.Context, userID string) ([]
 			&i.Amount,
 			&i.AccountID,
 			&i.Note,
+			&i.TransferToAccountID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const importsUnlinked = `-- name: ImportsUnlinked :many
+SELECT id, type, date, amount, COALESCE(account_id, '')::text AS account_id, COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
+FROM transactions
+WHERE user_id = $1 AND date = ANY($2::text[]) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
+ORDER BY created_at, id
+`
+
+type ImportsUnlinkedParams struct {
+	UserID string
+	Dates  []string
+}
+
+type ImportsUnlinkedRow struct {
+	ID                  string
+	Type                string
+	Date                string
+	Amount              float64
+	AccountID           string
+	TransferToAccountID string
+}
+
+// 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。
+func (q *Queries) ImportsUnlinked(ctx context.Context, arg ImportsUnlinkedParams) ([]ImportsUnlinkedRow, error) {
+	rows, err := q.db.Query(ctx, importsUnlinked, arg.UserID, arg.Dates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ImportsUnlinkedRow{}
+	for rows.Next() {
+		var i ImportsUnlinkedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Date,
+			&i.Amount,
+			&i.AccountID,
 			&i.TransferToAccountID,
 		); err != nil {
 			return nil, err

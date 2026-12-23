@@ -79,10 +79,26 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	for i := range rows {
 		rows[i].id = ids.New()
 	}
-	warnings := pairTransfers(rows)
+	links := newLinker(ctx, q, j.ownerID, rows)
+	warnings, err := links.transfers()
+	if err != nil {
+		return result{}, err
+	}
+	for i := range rows {
+		rows[i].linkedID = links.halves[i].linkedID
+	}
 	j.run.Update(0, PhaseWriting)
 	if err := writeTransactions(ctx, tx, j, rows); err != nil {
 		return result{}, err
+	}
+	if len(links.old) > 0 {
+		if err := q.ImportsLink(ctx, dbq.ImportsLinkParams{
+			UserID: j.ownerID, NowMs: j.now.UnixMilli(),
+			Ids:       column(links.old, func(h *half) string { return h.id }),
+			LinkedIds: column(links.old, func(h *half) string { return h.linkedID }),
+		}); err != nil {
+			return result{}, err
+		}
 	}
 	j.run.Update(len(rows), PhaseFinalizing)
 	return result{

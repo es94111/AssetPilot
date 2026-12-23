@@ -58,3 +58,15 @@ SELECT unnest(@ids::text[]), @user_id::text, unnest(@types::text[]), unnest(@amo
 -- name: ImportsInsertTagLinks :exec
 INSERT INTO transaction_tag_links (transaction_id, tag_id, user_id, created_at)
 SELECT unnest(@transaction_ids::text[]), unnest(@tag_ids::text[]), @user_id::text, @now_ms::bigint ON CONFLICT DO NOTHING;
+
+-- name: ImportsUnlinked :many
+-- 帳本裡還沒有連結的轉帳，另一半可能在這次的檔案裡。
+SELECT id, type, date, amount, COALESCE(account_id, '')::text AS account_id, COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
+FROM transactions
+WHERE user_id = @user_id AND date = ANY(@dates::text[]) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
+ORDER BY created_at, id;
+
+-- name: ImportsLink :exec
+UPDATE transactions t SET linked_id = v.linked_id, updated_at = @now_ms::bigint
+FROM (SELECT unnest(@ids::text[]) AS id, unnest(@linked_ids::text[]) AS linked_id) v
+WHERE t.user_id = @user_id AND t.id = v.id;

@@ -6,6 +6,7 @@ import { lockInvoiceChanges } from "../../../../lib/invoiceStore";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import { CategoryNames } from "../../../../lib/transactionImportCategories";
 import { contentKey, ImportDuplicates } from "../../../../lib/transactionImportDuplicates";
+import { linkTransfers, type Half } from "../../../../lib/transactionImportLinks";
 import { importedTwdAmount } from "../../../../lib/transactionImportAmount";
 import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
@@ -88,15 +89,12 @@ interface ParsedTransactionImportRow {
   twdAmount: number;
   fxFee: number;
   transferToAccountId: string;
+  /** 找不到的帳戶名稱，加上記號才不會和識別碼相同。 */
+  accName: string;
+  transferToName: string;
   tags: string;
   tagNames: string[];
   excludeFromStats: 0 | 1;
-  txId?: string;
-}
-
-interface TransferGroup {
-  outs: Array<{ idx: number; txId: string }>;
-  ins: Array<{ idx: number; txId: string }>;
 }
 
 function asRows<T>(rows: Array<Record<string, string | number | null>>): T[] {
@@ -435,6 +433,8 @@ async function handlePOST(request: NextRequest) {
         twdAmount,
         fxFee,
         transferToAccountId,
+        accName: String(account) && "?" + String(account),
+        transferToName: String(transferToAccount) && "?" + String(transferToAccount),
         tags,
         tagNames: parseTagCell(tags).slice(0, TAG_MAX_PER_TRANSACTION),
         excludeFromStats: excludeFromStats ? 1 : 0,
@@ -445,47 +445,25 @@ async function handlePOST(request: NextRequest) {
     skipped += readable.length - parsedRows.length;
 
     updateProgress(0, "pairing");
-    const groupMap = new Map<string, TransferGroup>();
-    parsedRows.forEach((p) => {
-      if (p.dbType === "transfer_out" || p.dbType === "transfer_in") {
-        const key = `${p.date}|${p.amt}`;
-        if (!groupMap.has(key)) groupMap.set(key, { outs: [], ins: [] });
-        const grp = groupMap.get(key)!;
-        const txId = uid();
-        p.txId = txId;
-        if (p.dbType === "transfer_out") grp.outs.push({ idx: p.idx, txId });
-        else grp.ins.push({ idx: p.idx, txId });
-      } else {
-        p.txId = uid();
-      }
-    });
-    const linkedIdMap = new Map<string, string>();
-    groupMap.forEach((grp) => {
-      const pairs = Math.min(grp.outs.length, grp.ins.length);
-      for (let i = 0; i < pairs; i++) {
-        linkedIdMap.set(grp.outs[i].txId, grp.ins[i].txId);
-        linkedIdMap.set(grp.ins[i].txId, grp.outs[i].txId);
-      }
-      for (let i = pairs; i < grp.outs.length; i++) {
-        warnings.push({
-          row: grp.outs[i].idx + 2,
-          type: "unpaired_transfer",
-          reason: "未找到對應轉入",
-        });
-      }
-      for (let i = pairs; i < grp.ins.length; i++) {
-        warnings.push({
-          row: grp.ins[i].idx + 2,
-          type: "unpaired_transfer",
-          reason: "未找到對應轉出",
-        });
-      }
-    });
+    const halves = parsedRows.map((p): Half => ({
+      id: uid(), kind: p.dbType, date: p.date, amount: p.amt, from: p.accId || p.accName, to: p.transferToAccountId || p.transferToName, linkedId: "",
+    }));
+    const lineOf = new Map(halves.map((half, i) => [half, parsedRows[i].idx + 2]));
+    const { unpaired, old } = linkTransfers(halves, (dates) =>
+      queryAll(
+        `SELECT id, type, date, amount, account_id, transfer_to_account_id FROM transactions
+         WHERE user_id = ? AND date IN (SELECT jsonb_array_elements_text(?::jsonb)) AND COALESCE(linked_id, '') = '' AND type IN ('transfer_out', 'transfer_in')
+         ORDER BY created_at, id`,
+        [auth.userId, JSON.stringify(dates)],
+      ).map((t) => ({
+        id: String(t.id), kind: String(t.type), date: String(t.date), amount: Number(t.amount),
+        from: String(t.account_id || ""), to: String(t.transfer_to_account_id || ""), linkedId: "",
+      })));
+    unpaired.forEach(({ half, reason }) => warnings.push({ row: lineOf.get(half)!, type: "unpaired_transfer", reason }));
 
     updateProgress(0, "writing");
     parsedRows.forEach((p, i) => {
-      const txId = p.txId || uid();
-      const linked = linkedIdMap.get(p.txId || "") || "";
+      const { id: txId, linkedId: linked } = halves[i];
       db.run(
         "INSERT INTO transactions (id,user_id,type,amount,currency,original_amount,fx_rate,fx_fee,twd_amount,date,category_id,account_id,note,linked_id,transfer_to_account_id,tags,exclude_from_stats,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [
@@ -527,6 +505,8 @@ async function handlePOST(request: NextRequest) {
       imported++;
       if ((i + 1) % 500 === 0) updateProgress(i + 1, "writing");
     });
+
+    old.forEach((h) => db.run("UPDATE transactions SET linked_id = ?, updated_at = ? WHERE id = ? AND user_id = ?", [h.linkedId, now, h.id, auth.userId]));
 
     failureStage = "finalizing";
     updateProgress(parsedRows.length, "finalizing");

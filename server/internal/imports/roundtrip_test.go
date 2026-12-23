@@ -183,3 +183,68 @@ func TestExistingTransferIsRecognizedByAccount(t *testing.T) {
 		t.Errorf("轉到 %s，應為 b,c", got)
 	}
 }
+
+// 同一天、同金額的兩組轉帳要依帳戶配對。配錯之後刪除其中一筆，會刪掉另一組轉帳的一半，兩個帳戶的餘額都會錯。
+func TestTransferPairsByAccount(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	const columns = `INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, transfer_to_account_id, linked_id, note, created_at) VALUES`
+	fill(t, v, fourAccounts,
+		columns+`('o1', 'from', 'transfer_out', 100, 100, 100, '2026-01-01', '', 'a', 'b', 'i1', '轉帳', 1), ('i1', 'from', 'transfer_in', 100, 100, 100, '2026-01-01', '', 'b', 'a', 'o1', '轉帳', 4),
+			('o2', 'from', 'transfer_out', 100, 100, 100, '2026-01-01', '', 'c', 'd', 'i2', '轉帳', 2), ('i2', 'from', 'transfer_in', 100, 100, 100, '2026-01-01', '', 'd', 'c', 'o2', '轉帳', 3)`)
+	v.move("from", "to", "accounts", "transactions")
+	v.same("轉帳的兩端", `SELECT string_agg(a.name || '→' || b.name, ', ' ORDER BY a.name) FROM transactions o JOIN transactions i ON i.id = o.linked_id
+		JOIN accounts a ON a.id = o.account_id JOIN accounts b ON b.id = i.account_id WHERE o.user_id = $1 AND o.type = 'transfer_out'`)
+}
+
+// 轉帳的配對。每一列是「類型 帳戶 轉入帳戶」，- 代表檔案沒有寫。old 是已經在帳本裡、還沒連結的，寫法相同。
+func TestTransferPairs(t *testing.T) {
+	d := newDeps(testdb.New(t))
+	for i, c := range []struct {
+		name       string
+		old, rows  []string
+		want       string // 轉出→轉入的備註，備註是列的順序，o 開頭的在帳本裡
+		unpaired   int
+		autoCreate bool
+	}{
+		{"舊檔案沒有帳戶，依先後", nil, []string{"轉出 - -", "轉入 - -", "轉入 - -", "轉出 - -"}, "0→1, 3→2", 0, false},
+		{"只寫其中一個帳戶", nil, []string{"轉出 甲 乙", "轉入 丙 -", "轉入 乙 -"}, "0→2", 1, false},
+		{"帳戶不同就不配對", nil, []string{"轉出 甲 乙", "轉入 丙 甲"}, "", 2, false},
+		{"寫清楚的先配", nil, []string{"轉出 甲 -", "轉出 甲 乙", "轉入 乙 甲", "轉入 丙 甲"}, "0→3, 1→2", 0, false},
+		{"找不到的帳戶用名稱比對", nil, []string{"轉出 甲 新的", "轉出 甲 另一個", "轉入 另一個 甲", "轉入 新的 甲"}, "0→3, 1→2", 0, false},
+		{"自動建立帳戶", nil, []string{"轉出 甲 新的", "轉出 甲 另一個", "轉入 另一個 甲", "轉入 新的 甲"}, "0→3, 1→2", 0, true},
+		{"轉入已經在帳本裡", []string{"轉入 丙 甲", "轉入 乙 甲"}, []string{"轉出 甲 乙"}, "0→o1", 0, false},
+		{"轉出已經在帳本裡，檔案有完整的一組", []string{"轉出 甲 乙"}, []string{"轉出 甲 乙", "轉入 乙 甲"}, "o0→1", 0, false},
+		{"帳本裡的帳戶不同", []string{"轉入 丙 甲"}, []string{"轉出 甲 乙"}, "", 1, false},
+		{"不動帳本裡原本沒有連結的兩筆", []string{"轉出 甲 乙", "轉入 乙 甲"}, []string{"轉出 丙 丁"}, "", 1, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			user := fmt.Sprint("u", i)
+			testdb.User(t, d.Store, user)
+			testdb.Exec(t, d.Store, `INSERT INTO accounts (id, user_id, name) SELECT $1 || n, $1, n FROM unnest(ARRAY['甲', '乙', '丙', '丁']) n`, user)
+			parse := func(row string) (kind, from, to string) {
+				f := strings.Split(strings.ReplaceAll(row, "-", ""), " ")
+				return f[0], f[1], f[2]
+			}
+			for n, row := range c.old {
+				kind, from, to := parse(row)
+				testdb.Exec(t, d.Store, `INSERT INTO transactions (id, user_id, type, amount, date, account_id, transfer_to_account_id, note, linked_id, created_at) VALUES ($1 || $2, $1, $3, 100, '2026-01-01', $1 || $4, $1 || $5, 'o' || $2, '', $6)`,
+					user, fmt.Sprint(n), map[string]string{"轉出": "transfer_out", "轉入": "transfer_in"}[kind], from, to, n)
+			}
+			var rows []map[string]any
+			for n, row := range c.rows {
+				kind, from, to := parse(row)
+				note := fmt.Sprint(n)
+				if len(c.old) > 0 && c.old[0] == row {
+					note = "o0" // 內容相同，會略過
+				}
+				rows = append(rows, map[string]any{"date": "2026-01-01", "type": kind, "amount": 100, "account": from, "transferToAccount": to, "note": note})
+			}
+			got := send(t, d, "transactions", user, text(map[string]any{"rows": rows, "autoCreate": c.autoCreate}))
+			warnings, _ := got.Body["warnings"].([]any)
+			pairs := testdb.One[string](t, d.Store, `SELECT COALESCE(string_agg(o.note || '→' || i.note, ', ' ORDER BY o.note), '') FROM transactions o JOIN transactions i ON i.id = o.linked_id AND i.linked_id = o.id WHERE o.user_id = $1 AND o.type = 'transfer_out'`, user)
+			if pairs != c.want || len(warnings) != c.unpaired {
+				t.Errorf("配對成 %q、%d 筆沒有配對，應為 %q、%d 筆", pairs, len(warnings), c.want, c.unpaired)
+			}
+		})
+	}
+}

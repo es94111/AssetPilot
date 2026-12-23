@@ -17,6 +17,7 @@ type transactionRow struct {
 	idx                              int
 	id, kind, date                   string
 	categoryID, accountID, toAccount string
+	accountName, toAccountName       string // 找不到的帳戶，見 accountText
 	otherCategoryID                  string // 另一種收支類型的同名分類，只用來判斷重複
 	note, currency, fxRate, tags     string
 	amount, original, twd, fee       float64
@@ -106,8 +107,9 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 			t.categoryID, t.otherCategoryID = t.otherCategoryID, ""
 		}
 	}
-	t.accountID = ids.accounts[jsin.Text(cell(row, "account", "帳戶"))]
-	t.toAccount = ids.accounts[jsin.Text(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶"))]
+	account, toAccount := cell(row, "account", "帳戶"), cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶")
+	t.accountID, t.toAccount = ids.accounts[jsin.Text(account)], ids.accounts[jsin.Text(toAccount)]
+	t.accountName, t.toAccountName = accountText(account), accountText(toAccount)
 	t.note = textOr(cell(row, "note", "備註"), "")
 	t.tags = textOr(cell(row, "tags", "標籤"), "[]")
 	t.excluded = parseBool(cell(row, "excludeFromStats", "exclude_from_stats", "排除統計"))
@@ -139,54 +141,6 @@ func twdAmount(amount, original float64, currency string, rate float64) float64 
 	}
 	out, _ := twd.Float64()
 	return out
-}
-
-type importWarning struct {
-	Row    int    `json:"row"`
-	Type   string `json:"type"`
-	Reason string `json:"reason"`
-}
-
-// pairTransfers 把同一天、同金額的轉出與轉入依出現順序互相連結，配不到的列出警告。
-func pairTransfers(rows []transactionRow) []importWarning {
-	type key struct {
-		date   string
-		amount float64
-	}
-	type group struct{ outs, ins []*transactionRow }
-	groups := map[key]*group{}
-	var order []*group
-	for i := range rows {
-		t := &rows[i]
-		if !t.transfer() {
-			continue
-		}
-		k := key{t.date, t.amount}
-		if groups[k] == nil {
-			groups[k] = &group{}
-			order = append(order, groups[k])
-		}
-		if t.kind == "transfer_out" {
-			groups[k].outs = append(groups[k].outs, t)
-		} else {
-			groups[k].ins = append(groups[k].ins, t)
-		}
-	}
-	var warnings []importWarning
-	unpaired := func(rest []*transactionRow, reason string) {
-		for _, t := range rest {
-			warnings = append(warnings, importWarning{t.idx + 2, "unpaired_transfer", reason})
-		}
-	}
-	for _, g := range order {
-		pairs := min(len(g.outs), len(g.ins))
-		for i := range pairs {
-			g.outs[i].linkedID, g.ins[i].linkedID = g.ins[i].id, g.outs[i].id
-		}
-		unpaired(g.outs[pairs:], "未找到對應轉入")
-		unpaired(g.ins[pairs:], "未找到對應轉出")
-	}
-	return warnings
 }
 
 // knownColumns 之外的欄位會列在回應的 unknownColumns。中文欄位名稱也算，這是 Node 現在的行為。

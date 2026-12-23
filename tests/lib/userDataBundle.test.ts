@@ -100,7 +100,7 @@ test("對照表和 Go 版完全相同", async () => {
   };
   const go = fs.readFileSync("server/internal/userdata/references.go", "utf8")
     .replace(/\b(invoicesTable|invoiceItemsTable|tagsTable|tagLinksTable|attachmentsTable)\b/g, (name) => `"${names[name]}"`);
-  const kinds = { clearNull: "null", clearEmpty: "empty", skipRow: "skip", required: "required", keepDeleted: "keepDeleted" };
+  const kinds = { clearNull: "null", clearEmpty: "empty", required: "required", keepDeleted: "keepDeleted" };
   const section = go.slice(go.indexOf("var references = "), go.indexOf("// otherIDs"));
   const parsed: Record<string, string[][]> = {};
   let table = "";

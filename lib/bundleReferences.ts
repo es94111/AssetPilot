@@ -9,11 +9,10 @@ type Row = Record<string, unknown>;
 /**
  * 目標不屬於這個帳本時的處理：
  * - null／empty：清成 NULL 或空字串
- * - skip：清空會改變意思，整列略過，本來就空白的保留
  * - required：一定要有目標，空白也略過整列
  * - keepDeleted：目標已經刪除時照原樣保留，屬於別人時略過整列
  */
-type OnMissing = "null" | "empty" | "skip" | "required" | "keepDeleted";
+type OnMissing = "null" | "empty" | "required" | "keepDeleted";
 type Reference = [column: string, table: string, missing: OnMissing];
 
 export const BUNDLE_REFERENCES: Record<string, Reference[]> = {
@@ -31,8 +30,8 @@ export const BUNDLE_REFERENCES: Record<string, Reference[]> = {
     ["linked_id", "transactions", "empty"],
   ],
   transaction_tag_links: [["transaction_id", "transactions", "required"], ["tag_id", "transaction_tags", "required"]],
-  // 沒有分類代表總預算，不能把別的預算清成總預算。
-  budgets: [["category_id", "categories", "skip"]],
+  // 沒有分類代表總預算，不能把別的預算清成總預算。分類刪除後預算仍然保留，畫面顯示「—」。
+  budgets: [["category_id", "categories", "keepDeleted"]],
   stocks: [["account_id", "accounts", "empty"]],
   stock_dividends: [["stock_id", "stocks", "required"], ["account_id", "accounts", "empty"]],
   stock_recurring: [["stock_id", "stocks", "required"], ["account_id", "accounts", "empty"]],
@@ -80,7 +79,7 @@ export function keepOwnReferences(table: string, rows: Row[], ownerId: string): 
       const owner = owners.get(id);
       if (id ? owner === ownerId : missing !== "required") return true;
       if (missing === "keepDeleted") return owner === undefined;
-      if (missing === "skip" || missing === "required") return false;
+      if (missing === "required") return false;
       row[column] = missing === "null" ? null : "";
       return true;
     });

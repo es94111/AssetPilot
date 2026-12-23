@@ -4,7 +4,7 @@ import "testing"
 
 // INT-06：6to4 位址（2002::/16）裡面藏著 IPv4，webhooks.IsBlockedIPAddress 會檢查，這裡沒有。
 // 只有走得通 6to4 的主機才連得到，但兩處的規則應該相同。
-func TestReview47EmbeddedIPv4(t *testing.T) {
+func TestEmbeddedIPv4(t *testing.T) {
 	for address, inside := range map[string]string{
 		"2002:7f00:1::1": "127.0.0.1", "2002:a9fe:a9fe::1": "169.254.169.254", "2002:c0a8:101::1": "192.168.1.1",
 	} {

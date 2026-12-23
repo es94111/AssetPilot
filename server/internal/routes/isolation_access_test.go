@@ -10,8 +10,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// review47Public 是不必登入就能用的操作，值是理由。沒有列在這裡的，未登入一律要得到 401。
-var review47Public = map[string]string{
+// isoPublic 是不必登入就能用的操作，值是理由。沒有列在這裡的，未登入一律要得到 401。
+var isoPublic = map[string]string{
 	"GET /api/config": "登入頁的設定", "GET /api/health": "健康檢查", "GET /api/sentry-config": "前端監控設定",
 	"POST /api/i18n/locale": "切換語言", "POST /monitoring": "前端錯誤轉送",
 	"POST /api/auth/logout": "登出", "GET /api/auth/google/state": "登入", "POST /api/auth/google": "登入",
@@ -22,19 +22,19 @@ var review47Public = map[string]string{
 	"OPTIONS /api/oauth/register": "預檢", "OPTIONS /api/oauth/token": "預檢", "OPTIONS /api/oauth/revoke": "預檢",
 }
 
-// review47CookieOnly 只在入口看有沒有 Cookie，內容無效也會放行。都沒有個人資料，也已另外回報。
-var review47CookieOnly = map[string]bool{
+// isoCookieOnly 只在入口看有沒有 Cookie，內容無效也會放行。都沒有個人資料，也已另外回報。
+var isoCookieOnly = map[string]bool{
 	"GET /api/external-apis": true, "GET /api/app/version": true, "GET /api/app/integrity/nonce": true,
 	"GET /api/auth/apple/state": true, "POST /api/auth/apple": true,
 }
 
-func review47IsPublic(op string, status int) bool {
-	return review47Public[op] != "" || strings.Contains(op, " /.well-known/") || status == http.StatusGone // 已退役的操作
+func isoIsPublic(op string, status int) bool {
+	return isoPublic[op] != "" || strings.Contains(op, " /.well-known/") || status == http.StatusGone // 已退役的操作
 }
 
-func review47Target(op string) string {
+func isoTarget(op string) string {
 	_, path, _ := strings.Cut(op, " ")
-	return review47Param.ReplaceAllString(path, "x")
+	return isoParam.ReplaceAllString(path, "x")
 }
 
 // 沒有登入、登入已撤銷、帳號停用、token_version 改變、登入過期之後，每一個操作都要立刻失效。
@@ -50,9 +50,9 @@ func TestEveryOperationNeedsLogin(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			v := review47New(t)
+			v := isoNew(t)
 			v.Token("jia")
-			token, user := review47Token(t, v.s, "jia", 0), "jia"
+			token, user := isoToken(t, v.s, "jia", 0), "jia"
 			for _, sql := range statements {
 				testdb.Exec(t, v.s, sql)
 			}
@@ -66,8 +66,8 @@ func TestEveryOperationNeedsLogin(t *testing.T) {
 				if strings.Contains(op, " /api/v1/") {
 					headers, who = append(headers, "Authorization", "Bearer "+token), ""
 				}
-				w := v.Do(who, method, review47Target(op), []byte("{}"), headers...)
-				if review47IsPublic(op, w.Code) || statements != nil && review47CookieOnly[op] {
+				w := v.Do(who, method, isoTarget(op), []byte("{}"), headers...)
+				if isoIsPublic(op, w.Code) || statements != nil && isoCookieOnly[op] {
 					continue
 				}
 				checked++
@@ -83,11 +83,11 @@ func TestEveryOperationNeedsLogin(t *testing.T) {
 // 換一種網址寫法不能避開登入檢查。
 func TestOddPaths(t *testing.T) {
 	t.Parallel()
-	v := review47New(t)
+	v := isoNew(t)
 	n := 0
 	for _, op := range v.Router.Owned() {
 		method, _, _ := strings.Cut(op, " ")
-		path := review47Target(op)
+		path := isoTarget(op)
 		for name, target := range map[string]string{
 			"大寫": strings.ToUpper(path), "編碼一個字": strings.Replace(path, "/a", "/%61", 1), "編碼斜線": strings.Replace(path, "/api/", "/api%2F", 1),
 			"雙斜線": strings.Replace(path, "/api/", "/api//", 1), "點": strings.Replace(path, "/api/", "/api/./", 1), "結尾斜線": path + "/",
@@ -103,7 +103,7 @@ func TestOddPaths(t *testing.T) {
 			}
 			n++
 			w := v.Do("", send, target, []byte("{}"), "X-Forwarded-For", fmt.Sprintf("10.8.%d.%d", n>>8, n&255))
-			if w.Code < 300 && !review47IsPublic(op, w.Code) {
+			if w.Code < 300 && !isoIsPublic(op, w.Code) {
 				t.Errorf("%s（%s）%s 沒有登入卻得到 %d", op, name, target, w.Code)
 			}
 		}
@@ -114,7 +114,7 @@ func TestOddPaths(t *testing.T) {
 // 後台的每個操作：一般使用者 403；唯讀管理員不能寫入，也不能匯出稽核或看備份設定。
 func TestAdminOnly(t *testing.T) {
 	t.Parallel()
-	v := review47New(t)
+	v := isoNew(t)
 	testapp.User(t, v.s, "reader", "readonly")
 	superRead := map[string]bool{"GET /api/admin/data-audit/export": true, "GET /api/database/restic": true}
 	n := 0
@@ -124,7 +124,7 @@ func TestAdminOnly(t *testing.T) {
 		}
 		method, _, _ := strings.Cut(op, " ")
 		headers := []string{"X-Forwarded-For", fmt.Sprintf("10.7.%d.%d", i>>8, i&255)}
-		plain := v.Do("jia", method, review47Target(op), []byte("{}"), headers...)
+		plain := v.Do("jia", method, isoTarget(op), []byte("{}"), headers...)
 		if plain.Code == http.StatusGone {
 			continue
 		}
@@ -135,7 +135,7 @@ func TestAdminOnly(t *testing.T) {
 		if method == "GET" && !superRead[op] {
 			continue
 		}
-		if reader := v.Do("reader", method, review47Target(op), []byte("{}"), headers...); reader.Code != http.StatusForbidden {
+		if reader := v.Do("reader", method, isoTarget(op), []byte("{}"), headers...); reader.Code != http.StatusForbidden {
 			t.Errorf("唯讀管理員 %s 得到 %d %s", op, reader.Code, reader.Body)
 		}
 	}

@@ -18,12 +18,12 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// 第 47 號審查（LED-06）的測試資料。甲（jia）是攻擊者，乙（yi）是受害者。
+// 跨帳號隔離（LED-06）的測試資料。甲（jia）是攻擊者，乙（yi）是受害者。
 // 每個人在每張有個人資料的表都有一列，文字欄位都是「表名-欄位-擁有者」，
 // 所以回應裡只要出現「-yi」結尾的內容，就看得出是哪張表、哪個欄位外洩。
 
-// review47Fixed 是有格式要求的欄位。
-var review47Fixed = map[string]string{
+// isoFixed 是有格式要求的欄位。
+var isoFixed = map[string]string{
 	"accounts.type": "", "accounts.category": "bank", "accounts.account_type": "銀行", "accounts.currency": "TWD", "accounts.linked_bank_id": "",
 	"accounts.icon": "wallet", "accounts.statement_closing_day": "\x00", "accounts.exclude_from_total": "0", "accounts.color": "#111111",
 	"categories.type": "expense", "categories.color": "#111111", "categories.is_default": "0",
@@ -64,17 +64,17 @@ var review47Fixed = map[string]string{
 	"passkey_credentials.algorithm": "ES256", "passkey_credentials.transports": "[]",
 }
 
-// review47Impersonal 是沒有個人資料的表，和 userdata 的 impersonal 相同。
-var review47Impersonal = []string{
+// isoImpersonal 是沒有個人資料的表，和 userdata 的 impersonal 相同。
+var isoImpersonal = []string{
 	"keyring_control", "keyring_keys", "keyring_rotation_instances", "keyring_rotation_readiness", "keyring_rotation_schedules",
 	"keyring_rotation_settings", "keyring_rotations", "mcp_oauth_client_assertions", "mcp_oauth_clients", "notification_ai_settings",
 	"restic_backup_runs", "restic_backup_settings", "stock_month_close_prices", "system_bootstrap", "system_settings",
 	"web_push_scheduler_locks", "web_push_vapid_config",
 }
 
-type review47Column struct{ Table, Name, Type string }
+type isoColumn struct{ Table, Name, Type string }
 
-func review47Columns(t testing.TB, s *store.Store) [][]review47Column {
+func isoColumns(t testing.TB, s *store.Store) [][]isoColumn {
 	t.Helper()
 	rows, err := s.Pool.Query(t.Context(), `SELECT table_name::text, column_name::text, data_type::text FROM information_schema.columns
 		WHERE table_schema = 'public' AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE')
@@ -82,34 +82,34 @@ func review47Columns(t testing.TB, s *store.Store) [][]review47Column {
 	if err != nil {
 		t.Fatal(err)
 	}
-	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[review47Column])
+	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[isoColumn])
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out [][]review47Column
+	var out [][]isoColumn
 	for _, c := range all {
-		if slices.Contains(review47Impersonal, c.Table) {
+		if slices.Contains(isoImpersonal, c.Table) {
 			continue
 		}
 		if n := len(out); n > 0 && out[n-1][0].Table == c.Table {
 			out[n-1] = append(out[n-1], c)
 		} else {
-			out = append(out, []review47Column{c})
+			out = append(out, []isoColumn{c})
 		}
 	}
 	return out
 }
 
-// review47References 是指向別張表的欄位，填入同一個擁有者的識別碼。
-var review47References = map[string]string{
+// isoReferences 是指向別張表的欄位，填入同一個擁有者的識別碼。
+var isoReferences = map[string]string{
 	"account_id": "accounts-id", "from_account_id": "accounts-id", "category_id": "categories-id", "stock_id": "stocks-id", "transaction_id": "transactions-id",
 	"tag_id": "transaction_tags-id", "invoice_id": "expense_invoices-id", "subscription_id": "webhook_subscriptions-id", "profile_id": "reconciliation_import_profiles-id",
 	"code_id": "account_recovery_codes-id", "credential_id": "mcp_credentials-id",
 }
 
-func review47Value(c review47Column, owner, user string) any {
+func isoValue(c isoColumn, owner, user string) any {
 	full := c.Table + "." + c.Name
-	if v, ok := review47Fixed[full]; ok {
+	if v, ok := isoFixed[full]; ok {
 		if v == "\x00" {
 			return nil
 		}
@@ -119,7 +119,7 @@ func review47Value(c review47Column, owner, user string) any {
 	case "users.id", "financial_ledgers.owner_user_id", "ledger_members.user_id", "ledger_audit_log.actor_user_id", "ledger_invitations.invited_by":
 		return user
 	case "financial_ledgers.id", "ledger_members.ledger_id", "ledger_audit_log.ledger_id", "ledger_invitations.ledger_id":
-		return review47Ledger(owner)
+		return isoLedger(owner)
 	case "financial_ledgers.is_shared":
 		if owner == user {
 			return "0"
@@ -140,14 +140,14 @@ func review47Value(c review47Column, owner, user string) any {
 	case "users.email":
 		return user + "@example.test"
 	}
-	if ref, ok := review47References[c.Name]; ok {
+	if ref, ok := isoReferences[c.Name]; ok {
 		return ref + "-" + owner
 	}
 	switch {
 	case c.Name == "user_id" || c.Name == "data_owner_id":
 		return owner
 	case c.Name == "ledger_id":
-		return review47Ledger(owner)
+		return isoLedger(owner)
 	case c.Type == "text" && strings.HasSuffix(c.Name, "email"):
 		return owner + "@example.test"
 	case c.Type == "text":
@@ -164,16 +164,16 @@ func review47Value(c review47Column, owner, user string) any {
 	return "1"
 }
 
-// review47Ledger 是 owner 這份資料所在的帳本。共用帳本的資料擁有者不是使用者。
-func review47Ledger(owner string) string {
+// isoLedger 是 owner 這份資料所在的帳本。共用帳本的資料擁有者不是使用者。
+func isoLedger(owner string) string {
 	if strings.HasSuffix(owner, "shared") {
 		return "ledger-" + owner
 	}
 	return "personal:" + owner
 }
 
-// review47Fill 替 owner 新增每張表的一列。user 是實際的人，owner 不同時代表共用帳本，只新增帳本的資料。
-func review47Fill(t testing.TB, s *store.Store, owner, user string) {
+// isoFill 替 owner 新增每張表的一列。user 是實際的人，owner 不同時代表共用帳本，只新增帳本的資料。
+func isoFill(t testing.TB, s *store.Store, owner, user string) {
 	t.Helper()
 	ownData := owner == user
 	personal := []string{"users", "user_settings", "login_sessions", "notification_capture_grants", "passkey_credentials", "account_recovery_codes",
@@ -182,13 +182,13 @@ func review47Fill(t testing.TB, s *store.Store, owner, user string) {
 		if _, err := tx.Exec(t.Context(), "SET LOCAL session_replication_role = replica"); err != nil {
 			return err
 		}
-		insert := func(columns []review47Column, change map[string]any) error {
+		insert := func(columns []isoColumn, change map[string]any) error {
 			var names, marks []string
 			var args []any
 			for i, c := range columns {
 				v, changed := change[c.Name]
 				if !changed {
-					v = review47Value(c, owner, user)
+					v = isoValue(c, owner, user)
 				}
 				names, marks, args = append(names, pgx.Identifier{c.Name}.Sanitize()), append(marks, fmt.Sprintf("$%d", i+1)), append(args, v)
 			}
@@ -198,7 +198,7 @@ func review47Fill(t testing.TB, s *store.Store, owner, user string) {
 			}
 			return nil
 		}
-		for _, columns := range review47Columns(t, s) {
+		for _, columns := range isoColumns(t, s) {
 			table := columns[0].Table
 			if !ownData && slices.Contains(personal, table) {
 				continue
@@ -244,8 +244,8 @@ func review47Fill(t testing.TB, s *store.Store, owner, user string) {
 	}
 }
 
-// review47Photo 是附件的內容，用來確認讀不到乙的照片。
-func review47Photo(t testing.TB, root, owner string) {
+// isoPhoto 是附件的內容，用來確認讀不到乙的照片。
+func isoPhoto(t testing.TB, root, owner string) {
 	t.Helper()
 	path := filepath.Join(root, owner, "photo.png")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -256,22 +256,22 @@ func review47Photo(t testing.TB, root, owner string) {
 	}
 }
 
-// review47Token 直接新增一組權限齊全的 API Token。每組有自己的額度，不會因為限流而漏測。
-func review47Token(t testing.TB, s *store.Store, user string, n int) string {
+// isoToken 直接新增一組權限齊全的 API Token。每組有自己的額度，不會因為限流而漏測。
+func isoToken(t testing.TB, s *store.Store, user string, n int) string {
 	t.Helper()
-	plain := fmt.Sprintf("ap_api_review47-%s-%d", user, n)
+	plain := fmt.Sprintf("ap_api_iso-%s-%d", user, n)
 	sum := sha256.Sum256([]byte(plain))
 	testdb.Exec(t, s, `INSERT INTO api_tokens (id, user_id, name, token_hash, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at)
-		VALUES ($1, $2, 'x', $3, 'x', $4, 1, 0, 0, 0)`, fmt.Sprintf("review47-token-%s-%d", user, n), user, hex.EncodeToString(sum[:]),
+		VALUES ($1, $2, 'x', $3, 'x', $4, 1, 0, 0, 0)`, fmt.Sprintf("iso-token-%s-%d", user, n), user, hex.EncodeToString(sum[:]),
 		"transactions:read transactions:write accounts:read accounts:write categories:read categories:write invoices:read invoices:write invoices:sync invoices:settings:write webhooks:manage")
 	return plain
 }
 
-// review47Victim 讀出乙的所有資料，每列一行。共用帳本的資料也算乙的。
-func review47Victim(t testing.TB, s *store.Store) []string {
+// isoVictim 讀出乙的所有資料，每列一行。共用帳本的資料也算乙的。
+func isoVictim(t testing.TB, s *store.Store) []string {
 	t.Helper()
 	var parts []string
-	for _, columns := range review47Columns(t, s) {
+	for _, columns := range isoColumns(t, s) {
 		table := columns[0].Table
 		parts = append(parts, fmt.Sprintf("SELECT '%s ' || to_jsonb(x)::text AS line FROM %s x", table, table))
 	}
@@ -288,8 +288,8 @@ func review47Victim(t testing.TB, s *store.Store) []string {
 	return lines
 }
 
-// review47Diff 回傳只在一邊出現的列。
-func review47Diff(before, after []string) (gone, added []string) {
+// isoDiff 回傳只在一邊出現的列。
+func isoDiff(before, after []string) (gone, added []string) {
 	for _, line := range before {
 		if !slices.Contains(after, line) {
 			gone = append(gone, line)
@@ -303,12 +303,12 @@ func review47Diff(before, after []string) (gone, added []string) {
 	return gone, added
 }
 
-var review47Secret = regexp.MustCompile(`[a-z_]+-[a-z_]+-yi(?:shared)?\b|yi(?:shared)?@example\.test`)
+var isoSecret = regexp.MustCompile(`[a-z_]+-[a-z_]+-yi(?:shared)?\b|yi(?:shared)?@example\.test`)
 
-// review47Leaks 找出回應裡屬於乙、而且不是甲自己送出去的內容。
-func review47Leaks(body, sent string) []string {
+// isoLeaks 找出回應裡屬於乙、而且不是甲自己送出去的內容。
+func isoLeaks(body, sent string) []string {
 	var out []string
-	for _, secret := range review47Secret.FindAllString(body, -1) {
+	for _, secret := range isoSecret.FindAllString(body, -1) {
 		if !strings.Contains(sent, secret) && !slices.Contains(out, secret) {
 			out = append(out, secret)
 		}

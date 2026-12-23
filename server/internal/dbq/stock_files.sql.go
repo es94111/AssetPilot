@@ -82,7 +82,7 @@ func (q *Queries) StockFilesDayTradeDays(ctx context.Context, userID string) ([]
 const stockFilesDividendKeys = `-- name: StockFilesDividendKeys :many
 SELECT sd.date, COALESCE(sd.cash_dividend, 0)::numeric AS cash_dividend, COALESCE(sd.stock_dividend_shares, 0)::numeric AS stock_dividend_shares,
   s.symbol, COALESCE(s.market, '')::text AS market
-FROM stock_dividends sd JOIN stocks s ON sd.stock_id = s.id WHERE sd.user_id = $1
+FROM stock_dividends sd JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id WHERE sd.user_id = $1
 `
 
 type StockFilesDividendKeysRow struct {
@@ -395,7 +395,7 @@ func (q *Queries) StockFilesTakenIDs(ctx context.Context, ids []string) ([]strin
 const stockFilesTradeKeys = `-- name: StockFilesTradeKeys :many
 
 SELECT st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
-FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id
+FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
 WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
   COALESCE(st.linked_dividend_id, '') <> ''
   OR COALESCE(st.note, '') LIKE '[SYNTH] 股票股利%'

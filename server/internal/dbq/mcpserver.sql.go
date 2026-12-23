@@ -496,7 +496,7 @@ SELECT sd.id, sd.stock_id, COALESCE(NULLIF(s.market, ''), 'TW')::text AS market,
        COALESCE(sd.cash_dividend, 0)::numeric AS cash_dividend, COALESCE(sd.stock_dividend_shares, 0)::numeric AS stock_dividend_shares,
        (sd.reinvest IS NOT DISTINCT FROM 1)::boolean AS reinvest, COALESCE(sd.reinvest_shares, 0)::numeric AS reinvest_shares,
        COALESCE(sd.reinvest_price, 0)::numeric AS reinvest_price, COALESCE(sd.note, '')::text AS note
-  FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id
+  FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id
  WHERE sd.user_id = $1 AND ($2::text = '' OR sd.stock_id = $2)
    AND ($3::text = '' OR sd.date >= $3) AND ($4::text = '' OR sd.date <= $4)
  ORDER BY sd.date DESC LIMIT $6::bigint OFFSET $5::bigint
@@ -572,7 +572,7 @@ const mCPStockRecurring = `-- name: MCPStockRecurring :many
 SELECT sr.id, sr.stock_id, COALESCE(NULLIF(s.market, ''), 'TW')::text AS market, COALESCE(NULLIF(s.currency, ''), 'TWD')::text AS currency,
        COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.name, '')::text AS name, COALESCE(sr.amount, 0)::numeric AS amount,
        sr.frequency, sr.start_date, (sr.is_active IS NOT DISTINCT FROM 1)::boolean AS is_active, COALESCE(sr.note, '')::text AS note
-  FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id
+  FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
  WHERE sr.user_id = $1 ORDER BY sr.start_date DESC LIMIT $3::bigint OFFSET $2::bigint
 `
 
@@ -633,7 +633,7 @@ SELECT st.id, st.stock_id, COALESCE(NULLIF(s.market, ''), 'TW')::text AS market,
        COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.name, '')::text AS name, st.type, st.shares, st.price,
        COALESCE(st.fee, 0)::numeric AS fee, COALESCE(st.tax, 0)::numeric AS tax, (st.day_trade IS NOT DISTINCT FROM 1)::boolean AS day_trade,
        st.date, COALESCE(st.note, '')::text AS note
-  FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id
+  FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
  WHERE st.user_id = $1 AND ($2::text = '' OR st.stock_id = $2)
    AND ($3::text = '' OR st.date >= $3) AND ($4::text = '' OR st.date <= $4)
    AND ($5::text = '' OR st.type = $5)
@@ -777,8 +777,8 @@ SELECT t.id, t.type, t.amount, COALESCE(NULLIF(t.currency, ''), 'TWD')::text AS 
        COALESCE(t.category_id, '')::text AS category_id, COALESCE(c.name, '')::text AS category_name,
        COALESCE(t.account_id, '')::text AS account_id, COALESCE(a.name, '')::text AS account_name, COALESCE(t.note, '')::text AS note
   FROM transactions t
-  LEFT JOIN categories c ON c.id = t.category_id
-  LEFT JOIN accounts a ON a.id = t.account_id
+  LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+  LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
  WHERE t.id = $1 AND t.user_id = $2
 `
 
@@ -824,8 +824,8 @@ SELECT t.id, t.type, t.amount, COALESCE(NULLIF(t.currency, ''), 'TWD')::text AS 
        COALESCE(t.category_id, '')::text AS category_id, COALESCE(c.name, '')::text AS category_name,
        COALESCE(t.account_id, '')::text AS account_id, COALESCE(a.name, '')::text AS account_name, COALESCE(t.note, '')::text AS note
   FROM transactions t
-  LEFT JOIN categories c ON c.id = t.category_id
-  LEFT JOIN accounts a ON a.id = t.account_id
+  LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+  LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
  WHERE t.user_id = $1
    AND ($2::text = '' OR t.date >= $2) AND ($3::text = '' OR t.date <= $3)
    AND ($4::text = '' OR t.type = $4) AND (NOT $5::boolean OR t.type NOT IN ('transfer_in', 'transfer_out'))

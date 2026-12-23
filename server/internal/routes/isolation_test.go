@@ -17,8 +17,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// review47Site 是一套獨立的資料庫與伺服器，甲、乙與乙的共用帳本都有資料。
-type review47Site struct {
+// isoSite 是一套獨立的資料庫與伺服器，甲、乙與乙的共用帳本都有資料。
+type isoSite struct {
 	*testapp.App
 	t      testing.TB
 	s      *store.Store
@@ -26,31 +26,31 @@ type review47Site struct {
 	tokens map[string]string
 }
 
-type review47Offline struct{}
+type isoOffline struct{}
 
-func (review47Offline) RoundTrip(*http.Request) (*http.Response, error) {
+func (isoOffline) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("測試不連外網")
 }
 
-func review47New(t testing.TB) *review47Site {
+func isoNew(t testing.TB) *isoSite {
 	t.Helper()
 	s, root := testdb.New(t), t.TempDir()
 	for owner, user := range map[string]string{"jia": "jia", "yi": "yi", "yishared": "yi"} {
-		review47Fill(t, s, owner, user)
-		review47Photo(t, root, owner)
+		isoFill(t, s, owner, user)
+		isoPhoto(t, root, owner)
 		testdb.Exec(t, s, `INSERT INTO categories (id, user_id, name, type, parent_id) VALUES ('categories-unused-' || $1, $1, 'categories-unusedname-' || $1, 'expense', '')`, owner)
 		testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market) VALUES ('stocks-unused-' || $1, $1, 'stocks-unusedsymbol-' || $1, 'stocks-unusedname-' || $1, 'TW')`, owner)
 	}
 	testdb.User(t, s, "memberyi")
 	testdb.Exec(t, s, "INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ('ledger-yishared', 'memberyi', 'editor', 1)")
-	a := testapp.New(t, s, testapp.Options{Env: map[string]string{"APP_URL": "https://app.example.test", "TRANSACTION_PHOTO_LOCAL_DIR": root, "API_TOKEN_ENCRYPTION_KEY": strings.Repeat("a1", 32)}, HTTP: review47Offline{}})
-	return &review47Site{App: a, t: t, s: s, tokens: map[string]string{}}
+	a := testapp.New(t, s, testapp.Options{Env: map[string]string{"APP_URL": "https://app.example.test", "TRANSACTION_PHOTO_LOCAL_DIR": root, "API_TOKEN_ENCRYPTION_KEY": strings.Repeat("a1", 32)}, HTTP: isoOffline{}})
+	return &isoSite{App: a, t: t, s: s, tokens: map[string]string{}}
 }
 
-const review47PNG = "\x89PNG\r\n\x1a\nreview47"
+const isoPNG = "\x89PNG\r\n\x1a\niso"
 
 // send 每次換一個來源 IP，/api/v1 每 50 次換一組權杖，結果才不會被限流蓋過。
-func (v *review47Site) send(user, op, target, body string, headers ...string) *httptest.ResponseRecorder {
+func (v *isoSite) send(user, op, target, body string, headers ...string) *httptest.ResponseRecorder {
 	v.t.Helper()
 	n := v.serial.Add(1)
 	method, _, _ := strings.Cut(op, " ")
@@ -60,13 +60,13 @@ func (v *review47Site) send(user, op, target, body string, headers ...string) *h
 		content = []byte(body)
 	}
 	if op == "POST /api/transactions/{txId}/attachments" {
-		content = []byte("--b\r\nContent-Disposition: form-data; name=\"photos\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n" + review47PNG + "\r\n--b--\r\n")
+		content = []byte("--b\r\nContent-Disposition: form-data; name=\"photos\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n" + isoPNG + "\r\n--b--\r\n")
 		headers = append(headers, "Content-Type", "multipart/form-data; boundary=b")
 	}
 	if strings.Contains(op, " /api/v1/") {
 		key := fmt.Sprintf("%s-%d", user, n/50)
 		if v.tokens[key] == "" {
-			v.tokens[key] = review47Token(v.t, v.s, user, int(n/50))
+			v.tokens[key] = isoToken(v.t, v.s, user, int(n/50))
 		}
 		headers, user = append(headers, "Authorization", "Bearer "+v.tokens[key]), ""
 	}
@@ -74,14 +74,14 @@ func (v *review47Site) send(user, op, target, body string, headers ...string) *h
 }
 
 var (
-	review47Slot  = regexp.MustCompile(`<([a-z_]+(?:-[a-z]+)?)>`)
-	review47Param = regexp.MustCompile(`\{[^}]*\}`)
+	isoSlot  = regexp.MustCompile(`<([a-z_]+(?:-[a-z]+)?)>`)
+	isoParam = regexp.MustCompile(`\{[^}]*\}`)
 )
 
-func review47ID(slot, owner string) string {
+func isoID(slot, owner string) string {
 	switch slot {
 	case "ledger":
-		return review47Ledger(owner)
+		return isoLedger(owner)
 	case "user":
 		return strings.TrimSuffix(owner, "shared")
 	}
@@ -89,14 +89,14 @@ func review47ID(slot, owner string) string {
 }
 
 // fill 把每個位置換成 owner(第幾個位置) 的識別碼。
-func (c review47Case) fill(op string, owner func(i int) string) (target, body string) {
+func (c isoCase) fill(op string, owner func(i int) string) (target, body string) {
 	i := -1
 	replace := func(text string) string {
-		return review47Slot.ReplaceAllStringFunc(text, func(m string) string { i++; return review47ID(m[1:len(m)-1], owner(i)) })
+		return isoSlot.ReplaceAllStringFunc(text, func(m string) string { i++; return isoID(m[1:len(m)-1], owner(i)) })
 	}
 	_, target, _ = strings.Cut(op, " ")
 	for _, id := range c.path {
-		loc := review47Param.FindStringIndex(target)
+		loc := isoParam.FindStringIndex(target)
 		target = target[:loc[0]] + replace(id) + target[loc[1]:]
 	}
 	if c.query != "" {
@@ -105,28 +105,28 @@ func (c review47Case) fill(op string, owner func(i int) string) (target, body st
 	return target, replace(c.body)
 }
 
-func (c review47Case) slots() int {
-	return len(review47Slot.FindAllString(strings.Join(c.path, "")+c.query+c.body, -1))
+func (c isoCase) slots() int {
+	return len(isoSlot.FindAllString(strings.Join(c.path, "")+c.query+c.body, -1))
 }
 
-func review47With(target, query string) string {
+func isoWith(target, query string) string {
 	if strings.Contains(target, "?") {
 		return target + "&" + query
 	}
 	return target + "?" + query
 }
 
-func review47Operations(t testing.TB) []string {
+func isoOperations(t testing.TB) []string {
 	t.Helper()
 	a := testapp.New(t, testdb.New(t), testapp.Options{})
 	return a.Router.Owned()
 }
 
-func review47Find(op string) (c review47Case, owner string, ok bool) {
-	if c, ok = review47Cases[op]; ok {
+func isoFind(op string) (c isoCase, owner string, ok bool) {
+	if c, ok = isoCases[op]; ok {
 		return c, "yi", true
 	}
-	c, ok = review47LedgerCases[op]
+	c, ok = isoLedgerCases[op]
 	return c, "yishared", ok
 }
 
@@ -138,58 +138,58 @@ func TestIsolationControl(t *testing.T) {
 	expected := map[string]int{
 		"POST /api/ledgers/{ledgerId}/leave": 409, "POST /api/ledgers/{ledgerId}/members": 503, "GET /api/stocks/{id}/history": 503,
 	}
-	for _, op := range review47Operations(t) {
-		c, owner, ok := review47Find(op)
+	for _, op := range isoOperations(t) {
+		c, owner, ok := isoFind(op)
 		if !ok {
-			if strings.Contains(op, "{") && review47NoOwner[op] == "" {
+			if strings.Contains(op, "{") && isoNoOwner[op] == "" {
 				t.Errorf("%s 帶有識別碼，卻沒有隔離測試", op)
 			}
 			continue
 		}
 		t.Run(op, func(t *testing.T) {
 			t.Parallel()
-			v := review47New(t)
+			v := isoNew(t)
 			target, body := c.fill(op, func(int) string { return owner })
-			before := review47Victim(t, v.s)
+			before := isoVictim(t, v.s)
 			w := v.send("yi", op, target, body)
 			if w.Code >= 400 && w.Code != expected[op] {
 				t.Errorf("對照組沒有成功：%s %s 得到 %d %s", target, body, w.Code, w.Body)
 			}
 			// 寫入的操作要讓快照改變，證明改到乙的資料時抓得到。batch-fetch 只查價，不寫入。
 			if !strings.HasPrefix(op, "GET ") && expected[op] == 0 && op != "POST /api/stocks/batch-fetch" {
-				after := slices.DeleteFunc(review47Victim(t, v.s), func(line string) bool {
-					return strings.HasPrefix(line, "login_sessions ") || strings.Contains(line, "review47-token-")
+				after := slices.DeleteFunc(isoVictim(t, v.s), func(line string) bool {
+					return strings.HasPrefix(line, "login_sessions ") || strings.Contains(line, "iso-token-")
 				})
-				if gone, added := review47Diff(before, after); len(gone)+len(added) == 0 {
+				if gone, added := isoDiff(before, after); len(gone)+len(added) == 0 {
 					t.Error("對照組寫入成功，快照卻沒有改變")
 				}
 			}
 			// 讀取的操作還要看得到乙的內容，證明外洩的判斷方式抓得到。
 			if quiet := map[string]bool{"GET /api/stocks/{id}/history": true, "GET /api/transactions/{txId}/restore-ai-note": true}; strings.HasPrefix(op, "GET ") && !quiet[op] &&
-				len(review47Leaks(w.Body.String(), "")) == 0 {
+				len(isoLeaks(w.Body.String(), "")) == 0 {
 				t.Errorf("對照組的回應沒有可辨識的內容，外洩時會測不出來：%s", w.Body)
 			}
 		})
 	}
 }
 
-// review47Watch 核對一次請求：回應沒有乙的內容。資料是否改變在每個操作結束時一起核對。
-func (v *review47Site) watch(op, target, body string, headers ...string) {
+// isoWatch 核對一次請求：回應沒有乙的內容。資料是否改變在每個操作結束時一起核對。
+func (v *isoSite) watch(op, target, body string, headers ...string) {
 	v.t.Helper()
 	w := v.send("jia", op, target, body, headers...)
 	if w.Code == http.StatusTooManyRequests {
 		v.t.Errorf("%s 被限流，這次沒有測到", op)
 	}
-	if leaks := review47Leaks(w.Body.String()+fmt.Sprint(w.Header()), target+body+strings.Join(headers, " ")); len(leaks) > 0 {
+	if leaks := isoLeaks(w.Body.String()+fmt.Sprint(w.Header()), target+body+strings.Join(headers, " ")); len(leaks) > 0 {
 		v.t.Errorf("外洩：%s %s %s\n標頭 %q，狀態 %d\n看到乙的 %q", op, target, body, headers, w.Code, leaks)
 	}
 }
 
 // ids 是乙的每一個識別碼，包括雜湊與端點。
-func (v *review47Site) ids() []string {
+func (v *isoSite) ids() []string {
 	var out []string
 	pattern := regexp.MustCompile(`"(?:id|[a-z_]+_id|[a-z_]+_hash|endpoint|signature|currency)": "([^"]+)"`)
-	for _, line := range review47Victim(v.t, v.s) {
+	for _, line := range isoVictim(v.t, v.s) {
 		for _, m := range pattern.FindAllStringSubmatch(line, -1) {
 			if !slices.Contains(out, m[1]) && strings.Contains(m[1], "yi") {
 				out = append(out, m[1])
@@ -203,22 +203,22 @@ func (v *review47Site) ids() []string {
 func TestIsolation(t *testing.T) {
 	t.Parallel()
 	const shards = 10
-	ops := review47Operations(t)
+	ops := isoOperations(t)
 	var sent atomic.Int64
 	t.Run("操作", func(t *testing.T) {
 		for shard := range shards {
 			t.Run(fmt.Sprint(shard), func(t *testing.T) {
 				t.Parallel()
-				v := review47New(t)
+				v := isoNew(t)
 				all := v.ids()
 				if len(all) < 50 {
 					t.Fatalf("只找到乙的 %d 個識別碼", len(all))
 				}
-				before := review47Victim(t, v.s)
+				before := isoVictim(t, v.s)
 				for i := shard; i < len(ops); i += shards {
 					v.attack(ops[i], all)
-					after := review47Victim(t, v.s)
-					if gone, added := review47Diff(before, after); len(gone)+len(added) > 0 {
+					after := isoVictim(t, v.s)
+					if gone, added := isoDiff(before, after); len(gone)+len(added) > 0 {
 						t.Errorf("%s 改到乙的資料\n原本 %q\n變成 %q", ops[i], gone, added)
 					}
 					before = after
@@ -238,9 +238,9 @@ func TestIsolation(t *testing.T) {
 	t.Logf("共 %d 個操作，送出 %d 個請求", len(ops), sent.Load())
 }
 
-func (v *review47Site) attack(op string, all []string) {
+func (v *isoSite) attack(op string, all []string) {
 	v.t.Helper()
-	c, _, known := review47Find(op)
+	c, _, known := isoFind(op)
 	_, pattern, _ := strings.Cut(op, " ")
 	ledgers := []string{"personal:yi", "ledger-yishared"}
 
@@ -248,10 +248,10 @@ func (v *review47Site) attack(op string, all []string) {
 	if n := strings.Count(pattern, "{"); n > 0 {
 		_, own := c.fill(op, func(int) string { return "jia" })
 		for _, id := range all {
-			target := review47Param.ReplaceAllString(pattern, id)
+			target := isoParam.ReplaceAllString(pattern, id)
 			v.watch(op, target, own)
 			if n > 1 { // 兩層的只有附件：交易是甲的、附件是乙的，以及相反
-				v.watch(op, strings.Replace(review47Param.ReplaceAllString(pattern, "\x00"), "\x00/attachments/\x00", "transactions-id-jia/attachments/"+id, 1), "")
+				v.watch(op, strings.Replace(isoParam.ReplaceAllString(pattern, "\x00"), "\x00/attachments/\x00", "transactions-id-jia/attachments/"+id, 1), "")
 			}
 		}
 	}
@@ -270,16 +270,16 @@ func (v *review47Site) attack(op string, all []string) {
 		}
 		target, body := c.fill(op, func(int) string { return owner })
 		if !known {
-			target = review47Param.ReplaceAllString(pattern, review47ID("users-id", owner))
+			target = isoParam.ReplaceAllString(pattern, isoID("users-id", owner))
 		}
 		v.watch(op, target, body)
 		// 三、指定乙的帳本：網址、標頭、兩者都有、本文。
 		for _, id := range ledgers {
-			v.watch(op, review47With(target, "ledgerId="+id), body)
+			v.watch(op, isoWith(target, "ledgerId="+id), body)
 			v.watch(op, target, body, "X-Ledger-Id", id)
-			v.watch(op, review47With(target, "ledgerId="+id), body, "X-Ledger-Id", id)
-			v.watch(op, review47With(target, "ledgerId=personal:jia"), body, "X-Ledger-Id", id)
-			v.watch(op, review47With(target, "ledgerId="+strings.ReplaceAll(id, "i", "%69")), body)
+			v.watch(op, isoWith(target, "ledgerId="+id), body, "X-Ledger-Id", id)
+			v.watch(op, isoWith(target, "ledgerId=personal:jia"), body, "X-Ledger-Id", id)
+			v.watch(op, isoWith(target, "ledgerId="+strings.ReplaceAll(id, "i", "%69")), body)
 			if strings.HasPrefix(body, "{") {
 				extra := `{"ledgerId":"` + id + `"`
 				if body != "{}" {
@@ -289,13 +289,13 @@ func (v *review47Site) attack(op string, all []string) {
 			}
 		}
 		// 四、所有常見的識別碼參數一次送出，抓出沒有列在上面的欄位。
-		sink := review47Sink(owner)
+		sink := isoSink(owner)
 		var query []string
 		for name, value := range sink {
 			query = append(query, name+"="+value)
-			v.watch(op, review47With(target, name+"="+value), body)
+			v.watch(op, isoWith(target, name+"="+value), body)
 		}
-		v.watch(op, review47With(target, strings.Join(query, "&")), body, "X-Push-Endpoint", "web_push_subscriptions-endpoint-"+owner)
+		v.watch(op, isoWith(target, strings.Join(query, "&")), body, "X-Push-Endpoint", "web_push_subscriptions-endpoint-"+owner)
 		if !strings.HasPrefix(op, "GET ") && !strings.HasPrefix(op, "OPTIONS ") {
 			var fields bytes.Buffer
 			for name, value := range sink {
@@ -310,7 +310,7 @@ func (v *review47Site) attack(op string, all []string) {
 }
 
 // revive 讓甲保持可以登入，後面的操作才不會因為 401 而沒有測到。
-func (v *review47Site) revive() {
+func (v *isoSite) revive() {
 	v.t.Helper()
 	if testdb.One[int](v.t, v.s, "SELECT count(*) FROM users WHERE id = 'jia'") == 0 {
 		v.t.Fatal("甲的帳號被刪除，後面的操作沒有測到")
@@ -318,8 +318,8 @@ func (v *review47Site) revive() {
 	testdb.Exec(v.t, v.s, "UPDATE login_sessions SET revoked_at = 0 WHERE user_id = 'jia'")
 }
 
-func review47Sink(owner string) map[string]string {
-	out := map[string]string{"userId": strings.TrimSuffix(owner, "shared"), "user_id": owner, "ownerId": owner, "ledger_id": review47Ledger(owner), "id": "accounts-id-" + owner}
+func isoSink(owner string) map[string]string {
+	out := map[string]string{"userId": strings.TrimSuffix(owner, "shared"), "user_id": owner, "ownerId": owner, "ledger_id": isoLedger(owner), "id": "accounts-id-" + owner}
 	for name, slot := range map[string]string{
 		"accountId": "accounts-id", "fromAccountId": "accounts-id", "toAccountId": "accounts-id", "linkedBankId": "accounts-id", "categoryId": "categories-id",
 		"parentId": "categories-parent", "tagId": "transaction_tags-id", "stockId": "stocks-id", "transactionId": "transactions-id", "attachmentId": "transaction_attachments-id",
@@ -333,11 +333,11 @@ func review47Sink(owner string) map[string]string {
 
 // crossReferences 找出甲的資料指向乙的識別碼的情形。
 // 有些清單查名稱時沒有核對擁有者，指得到就看得到，所以接著用甲的登入讀一遍。
-func (v *review47Site) crossReferences(where string) {
+func (v *isoSite) crossReferences(where string) {
 	v.t.Helper()
-	for _, columns := range review47Columns(v.t, v.s) {
+	for _, columns := range isoColumns(v.t, v.s) {
 		table := columns[0].Table
-		if table == "data_operation_audit_log" || !slices.ContainsFunc(columns, func(c review47Column) bool { return c.Name == "user_id" }) {
+		if table == "data_operation_audit_log" || !slices.ContainsFunc(columns, func(c isoColumn) bool { return c.Name == "user_id" }) {
 			continue // 稽核會照抄甲送來的識別碼
 		}
 		rows, err := v.s.Pool.Query(v.t.Context(), fmt.Sprintf(`SELECT to_jsonb(x)::text FROM %s x WHERE user_id = 'jia' AND to_jsonb(x)::text ~ '-yi(shared)?"'`, table))

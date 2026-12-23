@@ -2391,8 +2391,8 @@ security:
 # ─────────────────────────────────────────
 # 路由定義
 # ─────────────────────────────────────────
-# 本區段操作清單與程式 app/api/**/route.ts 的一致性由
-# npm run check:openapi（tools/check-openapi-drift.ts）把關：
+# 本區段的操作與參數名稱由 server/internal/routes 的 TestDocumentMatchesRoutes
+# 和 Go 登記的路由雙向核對：
 # 新增/移除/改名端點時須同步更新此文件，否則檢查失敗。
 paths:
   /api/ledgers:

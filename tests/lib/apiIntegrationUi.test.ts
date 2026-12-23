@@ -1,6 +1,5 @@
 // tests/lib/apiIntegrationUi.test.ts — API 整合設定頁 UI 邏輯（issue #273）
-// 零相依純函式測試，不需 PostgreSQL；另外斷言 UI 的 scope／event 清單與
-// labelKey 與後端核心（lib/apiTokenCore.ts）及 zh-TW 字典一致，避免漂移。
+// 零相依純函式測試；另外斷言 labelKey 與 zh-TW 字典一致。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

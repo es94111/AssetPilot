@@ -95,7 +95,7 @@ func (st *station) expireLocks(id string) {
 	}
 	waiting := false
 	st.l.eventually(time.Minute, "等待舊的鎖或完成備份", func() bool {
-		if s := st.backupStatus(); s.LastRun.ID == id && s.LastRun.Status == "success" {
+		if st.progress(id) == "success" {
 			return true // 剩下的步驟不需要獨占備份庫
 		}
 		waiting = strings.Contains(st.processes(), "--retry-lock 35m -o s3.bucket-lookup=path -o s3.connections=2 tag") ||

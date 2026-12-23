@@ -129,6 +129,7 @@ ENV NODE_ENV=production \
     ENV_PATH=/app/data/.env \
     ASSETPILOT_RESTIC_DATA_DIR=/app/data \
     ASSETPILOT_PG_DUMP_19=/usr/local/bin/pg_dump-19 \
+    ASSETPILOT_MIGRATION_BACKUP_DIR=/app/data/backups \
     SSL_PATH=/app/data/SSL \
     JWT_EXPIRES=7d \
     APP_JWT_EXPIRES=90d \

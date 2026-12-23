@@ -64,18 +64,22 @@ func (a *app) requestBackup() string {
 	return id
 }
 
-// finished 等備份結束，回傳那一次的結果。
+// progress 直接從資料庫讀取一次備份的狀態。等待時不經過 API，才不會超過請求次數的上限。
+func (a *app) progress(id string) string {
+	out, _ := a.l.try("exec", a.db.name, "psql", "-X", "-U", "assetpilot", "-d", "assetpilot", "-Atc", "SELECT status FROM restic_backup_runs WHERE id = '"+id+"'")
+	return out
+}
+
+// finished 等備份結束，回傳畫面上看到的結果。
 func (a *app) finished(id string, limit time.Duration) run {
-	var last run
 	a.l.eventually(limit, "備份結束", func() bool {
-		s := a.backupStatus()
-		if s.LastRun == nil || s.LastRun.ID != id {
-			return false
-		}
-		last = *s.LastRun
-		return last.Status == "success" || last.Status == "failed"
+		a.l.check(a.running(), "備份期間容器自己停止了")
+		s := a.progress(id)
+		return s == "success" || s == "failed"
 	})
-	return last
+	s := a.backupStatus()
+	a.l.check(s.LastRun != nil && s.LastRun.ID == id, "畫面上最近一次的備份是 %+v，應為 %s", s.LastRun, id)
+	return *s.LastRun
 }
 
 func (a *app) backup() run {
@@ -158,7 +162,7 @@ func checkBackup(l *lab, image, major string) {
 	unlock()
 	uploading := st.watchCommands(func() bool { return st.s3.waiting() > 0 })
 	st.s3.release()
-	rest := st.watchCommands(func() bool { return st.backupStatus().LastRun.Status != "running" })
+	rest := st.watchCommands(func() bool { return st.progress(id) != "running" })
 	result := st.finished(id, time.Minute)
 	l.check(result.Status == "success" && !result.MaintenanceError, "備份的結果是 %+v", result)
 	st.settled()

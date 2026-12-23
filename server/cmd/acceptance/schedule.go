@@ -31,8 +31,7 @@ func checkSchedule(l *lab) {
 				ran[a.name] = true
 			}
 		}
-		s := st.backupStatus()
-		return s.LastRun != nil && s.LastRun.Status == "success"
+		return st.db.query("assetpilot", "SELECT string_agg(status, ',') FROM restic_backup_runs") == "success"
 	})
 	st.settled()
 	second.settled()

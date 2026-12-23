@@ -231,7 +231,9 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(transfers.length, 16);
   const boundaries = expanded.filter((c) => /\/txn0[34]-/.test(c.name));
   assert.equal(boundaries.length, 17);
-  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries];
+  const boards = expanded.filter((c) => c.name === 'getReports/info-board');
+  assert.equal(boards.length, 1);
+  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);

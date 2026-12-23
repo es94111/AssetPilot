@@ -93,6 +93,8 @@ export default function StockTxClient(_props: { user?: any } = {}) {
     readPageSizeParam(searchParams),
   );
   const [stocks, setStocks] = useState<any[]>([]);
+  // 新增表單會預選第一檔股票，清單到齊之前先不能開啟。
+  const [metaLoading, setMetaLoading] = useState(true);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStockId, setFilterStockId] = useState(
@@ -141,6 +143,7 @@ export default function StockTxClient(_props: { user?: any } = {}) {
     ]);
     setStocks(Array.isArray(stockResp) ? stockResp : stockResp?.stocks || []);
     setAccounts(Array.isArray(accountResp) ? accountResp : accountResp?.accounts || []);
+    setMetaLoading(false);
   }, []);
 
   useEffect(() => {
@@ -308,6 +311,7 @@ export default function StockTxClient(_props: { user?: any } = {}) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {canWrite && (
           <Button
+          disabled={metaLoading}
           onClick={() => {
             setForm({
               ...EMPTY_FORM,

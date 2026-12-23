@@ -86,6 +86,7 @@ test('an expired session keeps the ledger invitation for after login', async ({ 
 test('moving between pages after the session is revoked returns to login', async ({ authedPage: page, testUser }) => {
   await page.goto('/dashboard');
   await expect(page.locator('.dashboard-hero')).toBeVisible();
+  await expect(busy(page)).toHaveCount(0);
   getDB().run('UPDATE login_sessions SET revoked_at = ? WHERE user_id = ?', [Date.now(), testUser.id]);
   await page.getByRole('navigation', { name: '主導覽列' }).getByRole('link', { name: '記帳' }).click();
   await expect(page).toHaveURL(/\/login$/);

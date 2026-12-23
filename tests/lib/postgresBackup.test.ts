@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { Client } from 'pg';
 import { assertRestorableBackupSql } from '../../lib/postgresBackup';
@@ -73,6 +76,8 @@ test('restores in PostgreSQL keep access rules and fix the string setting', {
   const url = new URL(serverUrl!);
   url.pathname = `/${database}`;
   process.env.DATABASE_URL = url.href;
+  // Generated secrets must not land in the checkout.
+  process.env.ENV_PATH = path.join(mkdtempSync(path.join(tmpdir(), 'assetpilot-postgres-backup-')), '.env');
   process.env.JWT_SECRET = 'fixture-only-postgres-backup-secret';
   process.env.API_TOKEN_ENCRYPTION_KEY = '0'.repeat(64);
   const { initDB, getDB, queryAll, queryOne } = await import('../../lib/db');

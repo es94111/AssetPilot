@@ -66,7 +66,8 @@ const webpush = createRequire(import.meta.url)('web-push');
 const receivers = series(40, () => {
   const key = crypto.createECDH('prime256v1');
   key.generateKeys();
-  return { $public: key.getPublicKey('base64url'), $private: key.getPrivateKey('base64url').padStart(43, 'A') };
+  const secret = key.getPrivateKey(); // 開頭是 0 時會少一個位元組，要補在最前面
+  return { $public: key.getPublicKey('base64url'), $private: Buffer.concat([Buffer.alloc(32 - secret.length), secret]).toString('base64url') };
 });
 const offCurve = ['B'.repeat(87), 'C'.repeat(87), 'A'.repeat(87), 'B'.repeat(88), 'B'.repeat(86), 'B'.repeat(86) + '==', 'unused'];
 save('push-encryption', series(2000, (i) => {

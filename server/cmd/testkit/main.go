@@ -32,7 +32,7 @@ func main() {
 	defer cancel()
 	if err := run(ctx, config.FromOS(), os.Args[1:], os.Stdin, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1) //nolint:gocritic // 結束前沒有其他要清理的資源
+		os.Exit(1)
 	}
 }
 

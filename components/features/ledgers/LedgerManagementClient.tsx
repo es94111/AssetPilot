@@ -430,8 +430,8 @@ export default function LedgerManagementClient() {
           )}
 
           {!isShared && <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.personalOnly')}</p>}
-          <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {membersLoading && <div className="ui-skeleton my-3 h-10 w-full" role="status" aria-label={t('common.loading')} />}
+          <div className="divide-y" style={{ borderColor: 'var(--border)' }} aria-busy={membersLoading}>
+            {membersLoading && <div className="ui-skeleton my-3 h-10 w-full" aria-hidden="true" />}
             {!membersLoading && members.length === 0 && <p className="py-4 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.noMembers')}</p>}
             {members.map((member) => (
               <div key={member.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">

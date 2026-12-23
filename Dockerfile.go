@@ -24,9 +24,10 @@ COPY lib ./lib
 COPY public ./public
 COPY shared ./shared
 COPY types ./types
-COPY tools ./tools
+COPY tools/build-web.mjs ./tools/
+COPY tools/web-export ./tools/web-export
 # Go 產生的頁面和網站共用 CSS，Tailwind 要讀得到它們的 class。
-COPY server/internal/web ./server/internal/web
+COPY server/internal/web/pages ./server/internal/web/pages
 # Sentry source map 上傳（選用）：org／project／release 不是機密。權杖只經由 BuildKit secret 進入這一步，
 # 不會留在映像層與 history，沒有提供時略過上傳。DSN 由部署者在執行時設定，不進映像。
 ARG SENTRY_ORG=
@@ -37,7 +38,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     SENTRY_PROJECT=$SENTRY_PROJECT \
     SENTRY_RELEASE=$SENTRY_RELEASE
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
-    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build:web'
+    sh -c 'if [ -s /run/secrets/sentry_auth_token ]; then SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; export SENTRY_AUTH_TOKEN; fi; npm run build:web -- --out /web'
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS go-build
 ENV GOTOOLCHAIN=local \
@@ -142,7 +143,7 @@ COPY --from=backup-tools /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=backup-tools /backup-tools/bin/ /usr/local/bin/
 COPY --from=backup-tools /backup-tools/lib/ /usr/local/lib/assetpilot-backup/
 COPY --from=restic /out/restic /usr/local/bin/restic
-COPY --from=web /src/web-dist ./web
+COPY --from=web /web ./web
 COPY changelog.json ./changelog.json
 COPY --from=server /out/assetpilot /usr/local/bin/assetpilot
 COPY --from=runtime-files --chown=1001:1001 /image-files/data ./data

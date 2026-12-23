@@ -15,7 +15,8 @@
 !public/**
 !shared/**
 !types/**
-!tools/**
+!tools/build-web.mjs
+!tools/web-export/**
 !server/go.mod
 !server/go.sum
 !server/cmd/assetpilot/**

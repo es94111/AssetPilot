@@ -28,8 +28,8 @@
     "sha256": "694c0684a014edb220e6bb473f9c69bcae8b8f5dd965e7b76c20134a670f4b45"
   },
   "fees-tax": {
-    "count": 2000,
-    "sha256": "fc1836024359223ecaad9b61940364026b619e8bf08d5dc51f390b616e70190a"
+    "count": 2020,
+    "sha256": "140bfeef691fd3cf4939261ceb978885d2b723e3db73684e2a625ac28551519b"
   },
   "fifo": {
     "count": 2000,

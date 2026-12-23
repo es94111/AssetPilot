@@ -10,6 +10,7 @@ import { csvBoundaryCases, decodeStatement } from './csv-cases.mjs';
 import { ofxBoundaryCases } from './ofx-cases.mjs';
 import { pacific, pacificInstants } from './check-user-time.mjs';
 import { invoiceInputs, repaymentInputs, invalidDebtInputs } from './check-allocations.mjs';
+import { tradeInputs } from './check-fees-tax.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -35,6 +36,16 @@ const cycle = (arr, i) => arr[i % arr.length];
 const amount = (i) => [0, -1, 0.5, 1, 1e9, 0.000001, ''][i] ?? (i * 7919) % 1000000;
 const dates = ['2024-02-28', '2024-02-29', '2024-03-01', '2024-03-02'];
 const fees = await lib('stockHelpers');
+function tradeCase(input) {
+  const { shares, price, settings, market, type, dayTrade, date } = input;
+  return {
+    ...input,
+    out: {
+      fee: fees.calcStockFeeForTrade(shares, price, settings, market),
+      tax: fees.calcStockTaxForTrade(shares, price, type, settings, market, dayTrade, date),
+    },
+  };
+}
 save(
   'fees-tax',
   cases((i) => {
@@ -51,20 +62,8 @@ save(
       ['2017-04-27', '2017-04-28', '2026-12-22', '2027-12-31', '2028-01-01', ''],
       Math.floor(i / 7),
     );
-    return {
-      shares,
-      price,
-      settings,
-      type,
-      market,
-      dayTrade,
-      date,
-      out: {
-        fee: fees.calcStockFeeForTrade(shares, price, settings, market),
-        tax: fees.calcStockTaxForTrade(shares, price, type, settings, market, dayTrade, date),
-      },
-    };
-  }),
+    return tradeCase({ shares, price, settings, type, market, dayTrade, date });
+  }).concat(tradeInputs.map(tradeCase)),
 );
 const { buildPerformanceReport, valuePortfolioAt, addDays, daysBetween } = await lib('portfolioPerformance');
 function performanceCase(input) {

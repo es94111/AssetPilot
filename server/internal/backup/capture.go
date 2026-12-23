@@ -23,12 +23,6 @@ import (
 
 // 把資料庫、設定與附件收進一個暫存資料夾，再交給 restic。對應 lib/resticBackupCapture.ts。
 
-// attachmentReader 是 attachments 裡用到的部分，測試時換成替身。
-type attachmentReader interface {
-	ReadStored(ctx context.Context, row attachments.Row, verifySource bool) (attachments.Stored, error)
-	DecryptPhoto(ctx context.Context, userID string, stored []byte) ([]byte, error)
-}
-
 const (
 	gapMissing = "missing_file"
 	gapDecrypt = "decrypt_failed"
@@ -189,7 +183,8 @@ func (s *Service) captureAttachment(ctx context.Context, row attachments.Row, di
 	saved := manifestAttachment{
 		ID: row.ID, Storage: row.Storage, LocalPath: row.LocalPath, ObjectKey: row.ObjectKey, Bucket: row.Bucket, Endpoint: row.Endpoint,
 	}
-	stored, err := s.attachments.ReadStored(ctx, row, true)
+	files := attachments.From(s.d)
+	stored, err := files.ReadStored(ctx, row, true)
 	if err != nil {
 		var remote *objectstore.ReadError
 		missing := errors.Is(err, fs.ErrNotExist) || errors.As(err, &remote) && remote.Status == http.StatusNotFound
@@ -202,7 +197,7 @@ func (s *Service) captureAttachment(ctx context.Context, row attachments.Row, di
 		}
 		return saved, resticError("attachment_read_failed")
 	}
-	plain, err := s.attachments.DecryptPhoto(ctx, row.UserID, stored.Body)
+	plain, err := files.DecryptPhoto(ctx, row.UserID, stored.Body)
 	switch {
 	case err != nil && expected != gapDecrypt:
 		return saved, resticError("attachment_decryption_failed")

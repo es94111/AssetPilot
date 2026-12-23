@@ -9,21 +9,19 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/core"
 )
 
 // Service 由 From 取得，整個程式共用一份。
 type Service struct {
-	d           *core.Deps
-	attachments attachmentReader
-	wake        chan struct{}
-	ticking     sync.Mutex
+	d       *core.Deps
+	wake    chan struct{}
+	ticking sync.Mutex
 }
 
 func From(d *core.Deps) *Service {
 	return core.Shared(d, func(d *core.Deps) *Service {
-		return &Service{d: d, attachments: attachments.From(d), wake: make(chan struct{}, 1)}
+		return &Service{d: d, wake: make(chan struct{}, 1)}
 	})
 }
 

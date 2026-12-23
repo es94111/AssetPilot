@@ -10,19 +10,10 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
-	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/objectstore"
 )
-
-// megaStorage 是 objectstore 裡用到的部分，測試時換成替身。
-type megaStorage interface {
-	CheckEndpoint(ctx context.Context, endpoint string) error
-	UploadMegaBackup(ctx context.Context, body []byte, filename string) (objectstore.Uploaded, error)
-}
-
-func megaStorageFrom(d *core.Deps) megaStorage { return objectstore.From(d) }
 
 func (h handlers) megaStatus(*http.Request, auth.Identity) (*httpapi.Response, error) {
 	resp, err := httpapi.JSON(http.StatusOK, objectstore.MegaStatus(h.d.Env))
@@ -83,7 +74,7 @@ func (h handlers) uploadMega(r *http.Request, id auth.Identity) (*httpapi.Respon
 	}
 	name := archiveName("assetpilot-backup", h.d.Now())
 	// 已經開始上傳就做完並留下稽核，使用者離開頁面也一樣。
-	saved, err := h.storage.UploadMegaBackup(context.WithoutCancel(r.Context()), body, name)
+	saved, err := objectstore.From(h.d).UploadMegaBackup(context.WithoutCancel(r.Context()), body, name)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +112,7 @@ func (h handlers) megaSettings(r *http.Request, id auth.Identity) (*httpapi.Resp
 		if !httpScheme.MatchString(endpoint) {
 			endpoint = "https://" + endpoint
 		}
-		if err := h.storage.CheckEndpoint(r.Context(), endpoint); err != nil {
+		if err := objectstore.From(h.d).CheckEndpoint(r.Context(), endpoint); err != nil {
 			return nil, httpapi.Reject(http.StatusBadRequest, cmp.Or(err.Error(), "S3 endpoint 驗證失敗"))
 		}
 	}

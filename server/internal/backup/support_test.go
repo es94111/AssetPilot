@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -14,6 +15,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +28,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -46,20 +50,51 @@ func newService(t testing.TB, s *store.Store, env map[string]string) *Service {
 
 func serviceWith(t testing.TB, s *store.Store, env config.Env) *Service {
 	log := slog.New(slog.NewTextHandler(t.Output(), nil))
-	now := func() time.Time { return fixedNow }
+	var ticks atomic.Int64 // 每次呼叫往後一毫秒，紀錄才分得出先後
+	now := func() time.Time { return fixedNow.Add(time.Duration(ticks.Add(1)) * time.Millisecond) }
+	client := &http.Client{Transport: &bucket{}}
 	d := &core.Deps{
-		Env: env, Store: s, Log: log, Now: now, HTTP: &http.Client{Transport: noNetwork{}},
+		Env: env, Store: s, Log: log, Now: now, HTTP: client,
+		Keys:  keyring.NewDB(keyring.Options{Store: s, Env: env, Now: now, HTTP: client, Log: log}),
 		Audit: audit.New(audit.Options{Store: s, Env: env, Now: now, Log: log}),
 	}
 	d.Access = &access.Guard{Auth: signedIn{}, Ledgers: noLedger{}}
 	return From(d)
 }
 
-type noNetwork struct{}
-
-func (noNetwork) RoundTrip(r *http.Request) (*http.Response, error) {
-	return nil, fmt.Errorf("測試不能連到 %s", r.URL.Host)
+// bucket 是放在記憶體的物件儲存，不連到外部。鍵是網址的路徑。
+type bucket struct {
+	mu      sync.Mutex
+	objects map[string][]byte
+	refuse  bool
 }
+
+func (*bucket) SimulatesNetwork() {}
+
+func (b *bucket) RoundTrip(r *http.Request) (*http.Response, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	body, found := b.objects[r.URL.Path]
+	status := http.StatusOK
+	switch {
+	case b.refuse:
+		status = http.StatusForbidden
+	case r.Method == http.MethodPut:
+		content, err := io.ReadAll(r.Body)
+		if err != nil {
+			return nil, err
+		}
+		if b.objects == nil {
+			b.objects = map[string][]byte{}
+		}
+		b.objects[r.URL.Path], body = content, nil
+	case !found:
+		status = http.StatusNotFound
+	}
+	return &http.Response{StatusCode: status, Header: http.Header{"Etag": {`"fixture"`}}, Body: io.NopCloser(bytes.NewReader(body)), ContentLength: int64(len(body))}, nil
+}
+
+func (s *Service) bucket() *bucket { return s.d.HTTP.Transport.(*bucket) }
 
 // signedIn 用 X-Test-User 決定身分：super、admin、readonly、user，沒有就是未登入。
 type signedIn struct{}

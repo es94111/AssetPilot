@@ -16,14 +16,11 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 )
 
-type handlers struct {
-	*Service
-	storage megaStorage
-}
+type handlers struct{ *Service }
 
 // Register 登記整庫備份、還原、MEGA S4 與 Restic 的操作。
 func Register(rt *httpapi.Router, d *core.Deps) {
-	h := handlers{From(d), megaStorageFrom(d)}
+	h := handlers{From(d)}
 	super := func(next access.Handler) httpapi.Handler { return neverCached(d.Access.SuperAdmin(next)) }
 	rt.API("admin", "POST /api/database/export", super(h.export))
 	rt.API("admin", "POST /api/database/import", super(h.restoreUpload))

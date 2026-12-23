@@ -70,6 +70,15 @@ func TestUSTradingDaysMatchNode(t *testing.T) {
 	}
 }
 
+// 2021-12-31 正常開市，下一次元旦在星期六是 2028-01-01。
+func TestUSOpenBeforeSaturdayNewYear(t *testing.T) {
+	for _, day := range []string{"2010-12-31", "2021-12-31", "2027-12-31"} {
+		if got := usTradingDay(day); got != day {
+			t.Errorf("%s 有開市，卻順延到 %s", day, got)
+		}
+	}
+}
+
 func TestTWTradingDaysMatchNode(t *testing.T) {
 	for _, c := range load[struct {
 		Date     string

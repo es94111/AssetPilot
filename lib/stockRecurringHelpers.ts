@@ -187,8 +187,8 @@ function usMarketHolidays(year: number): Set<string> {
   const easter = easterDate(year);
   easter.setUTCDate(easter.getUTCDate() - 2);
   return new Set([
+    // 元旦在星期六時前一天照常開市，和其他假日不同。
     observedFixedDate(year, 1, 1),
-    observedFixedDate(year + 1, 1, 1),
     nthWeekday(year, 1, 1, 3),
     nthWeekday(year, 2, 1, 3),
     easter.toISOString().slice(0, 10),

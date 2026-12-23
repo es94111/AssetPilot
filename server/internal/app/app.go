@@ -86,7 +86,7 @@ func (a *App) ready() error {
 // 所以結構還不完整時也重試，不直接停止。
 func (a *App) Check(ctx context.Context) error {
 	for logged := ""; ; {
-		err := a.Deps.Store.VerifySchema(ctx)
+		extra, err := a.Deps.Store.VerifySchema(ctx)
 		if err == nil {
 			_, err = a.keys.Initialize(ctx)
 		}
@@ -94,6 +94,9 @@ func (a *App) Check(ctx context.Context) error {
 		switch {
 		case err == nil:
 			a.checked.Store(true)
+			if len(extra) > 0 {
+				a.Deps.Log.Warn("資料庫有程式不認得的限制或觸發器，可能影響寫入結果", "names", extra)
+			}
 			a.Deps.Log.Info("啟動檢查通過")
 			return nil
 		case ctx.Err() != nil:

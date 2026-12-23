@@ -31,7 +31,8 @@ func TestRestoreHelpers(t *testing.T) {
 		run(store.EnsureInvoiceSchema)
 	}
 	if fingerprint(t, s) != before {
-		t.Error("補齊後的結構和 schema.sql 不同：", s.VerifySchema(t.Context()))
+		extra, err := s.VerifySchema(t.Context())
+		t.Error("補齊後的結構和 schema.sql 不同：", extra, err)
 	}
 
 	for _, id := range []string{"mail", "none"} {

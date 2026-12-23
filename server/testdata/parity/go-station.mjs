@@ -79,7 +79,7 @@ export function goStation(value, home, suite) {
   };
 }
 
-// 回應 500 時，原因只寫在 Go 的紀錄裡。測試站的暫存資料夾結束後就刪除，
+// 回應 500 或 503 時，原因只寫在 Go 的紀錄裡。測試站的暫存資料夾結束後就刪除，
 // 所以在這裡印出來。看起來像權杖或電子郵件的內容一律遮住。
 export function failures(log) {
   const lines = [];
@@ -91,7 +91,7 @@ export function failures(log) {
     } catch {
       entry = { level: 'ERROR', msg: line }; // 例如 panic 直接寫到標準錯誤
     }
-    if (entry.level !== 'ERROR') continue;
+    if (entry.level !== 'ERROR' && entry.level !== 'WARN') continue;
     const text = [entry.msg, entry.method, entry.path, entry.task, entry.err ?? entry.panic].filter(Boolean).join(' ');
     lines.push(text.split('\n').slice(0, 12).join('\n    ')
       .replaceAll(/[^\s"'=]+@[^\s"'=]+/g, '[email]').replaceAll(/[A-Za-z0-9_-]{24,}/g, '[遮蔽]').slice(0, 1200));

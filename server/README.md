@@ -113,7 +113,7 @@ func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 
 正式程式用 `store.Connect` 開連線池，需要專用連線的備份和長時間的鎖用 `store.OpenDirect`。資料庫連不上、連線中斷或等不到可用連線時，`store.IsUnavailable` 為真，`httpapi.Settle` 會回 503 `DATABASE_UNAVAILABLE`。
 
-`(*Store).VerifySchema` 在執行時拿資料庫和 `db/schema.fingerprint` 比對，只讀不改。從舊版升級上來的資料庫和全新的有 42 項固定差異，列在 `db/schema.upgraded`，其他不同都會回報名稱。
+`(*Store).VerifySchema` 在執行時拿資料庫和 `db/schema.fingerprint` 比對，只讀不改。從舊版升級上來的資料庫和全新的有 42 項固定差異，列在 `db/schema.upgraded`。缺少或定義不同會讓啟動檢查不通過，並列出名稱。部署者自己多加的限制和觸發器只寫警告。
 
 Node 的 `initDB()` 改了結構時，先重新匯出 `db/schema.sql` 與 `db/seed.sql`，再於 `server/` 執行下列指令。兩者都只用 `TEST_DATABASE_URL` 指定的測試伺服器，會自行建立並刪除拋棄式資料庫。
 

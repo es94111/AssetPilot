@@ -121,7 +121,7 @@ var queries = map[string]func(context.Context, *store.Store) error{
 	"Exec":         func(ctx context.Context, s *store.Store) error { _, err := s.Pool.Exec(ctx, "SELECT 1"); return err },
 	"InTx":         func(ctx context.Context, s *store.Store) error { return s.InTx(ctx, selectOne(ctx)) },
 	"ReadSnapshot": func(ctx context.Context, s *store.Store) error { return s.ReadSnapshot(ctx, selectOne(ctx)) },
-	"VerifySchema": func(ctx context.Context, s *store.Store) error { return s.VerifySchema(ctx) },
+	"VerifySchema": func(ctx context.Context, s *store.Store) error { _, err := s.VerifySchema(ctx); return err },
 }
 
 func selectOne(ctx context.Context) func(pgx.Tx) error {

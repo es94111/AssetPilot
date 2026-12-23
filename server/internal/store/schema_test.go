@@ -31,8 +31,8 @@ func TestFingerprintIsCurrent(t *testing.T) {
 	if fingerprint(t, s) != db.Fingerprint {
 		t.Error("db/schema.fingerprint 和 schema.sql 脫節，請執行 go run ./cmd/schema fingerprint > db/schema.fingerprint")
 	}
-	if err := s.VerifySchema(t.Context()); err != nil {
-		t.Error(err)
+	if extra, err := s.VerifySchema(t.Context()); err != nil || len(extra) > 0 {
+		t.Error(extra, err)
 	}
 }
 
@@ -57,7 +57,7 @@ func TestVerifySchemaReportsNames(t *testing.T) {
 		testdb.Exec(t, s, sql)
 	}
 	before := fingerprint(t, s)
-	err := s.VerifySchema(t.Context())
+	extra, err := s.VerifySchema(t.Context())
 	var schema *store.SchemaError
 	if !errors.As(err, &schema) {
 		t.Fatalf("得到 %v", err)
@@ -68,7 +68,6 @@ func TestVerifySchemaReportsNames(t *testing.T) {
 	}{
 		{"缺少", schema.Missing, []string{"欄位 accounts.sort_order", "限制 transactions.transactions_type_valid", "索引 idx_stocks_user", "資料表 web_push_vapid_config", "觸發器 users.protect_shared_ledger_owner"}},
 		{"不同", schema.Different, []string{"欄位 accounts.currency", "函式 lock_invoice_before_transaction_delete()", "觸發器 transactions.lock_invoice_before_transaction_delete"}},
-		{"多出", schema.Unexpected, []string{"限制 budgets.extra_check"}},
 	} {
 		if !slices.Equal(c.got, c.want) {
 			t.Errorf("%s得到 %q，應為 %q", c.what, c.got, c.want)
@@ -79,8 +78,24 @@ func TestVerifySchemaReportsNames(t *testing.T) {
 			}
 		}
 	}
+	if want := []string{"限制 budgets.extra_check"}; !slices.Equal(extra, want) {
+		t.Errorf("多出得到 %q，應為 %q", extra, want)
+	}
 	if fingerprint(t, s) != before {
 		t.Error("檢查不應修改資料庫")
+	}
+}
+
+// 部署者自己加的限制和觸發器不能讓伺服器起不來，Node 版在同樣的資料庫上可以運作。
+func TestVerifySchemaAllowsExtras(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	testdb.Exec(t, s, "ALTER TABLE budgets ADD CONSTRAINT extra_check CHECK (amount < 5)")
+	testdb.Exec(t, s, "CREATE FUNCTION extra() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'")
+	testdb.Exec(t, s, "CREATE TRIGGER extra_trigger BEFORE INSERT ON transactions FOR EACH ROW EXECUTE FUNCTION extra()")
+	extra, err := s.VerifySchema(t.Context())
+	if want := []string{"限制 budgets.extra_check", "觸發器 transactions.extra_trigger"}; err != nil || !slices.Equal(extra, want) {
+		t.Errorf("得到 %q %v，應為 %q", extra, err, want)
 	}
 }
 
@@ -121,11 +136,11 @@ func TestVerifySchemaAcceptsUpgradedDatabase(t *testing.T) {
 	if entries != 42 || fingerprint(t, s) == db.Fingerprint {
 		t.Fatalf("清單有 %d 項，或沒有套用", entries)
 	}
-	if err := s.VerifySchema(t.Context()); err != nil {
+	if _, err := s.VerifySchema(t.Context()); err != nil {
 		t.Error(err)
 	}
 	testdb.Exec(t, s, "ALTER TABLE users ALTER COLUMN has_password SET DEFAULT 2")
-	if err := s.VerifySchema(t.Context()); err == nil || !strings.Contains(err.Error(), "欄位 users.has_password") {
+	if _, err := s.VerifySchema(t.Context()); err == nil || !strings.Contains(err.Error(), "欄位 users.has_password") {
 		t.Errorf("清單以外的定義仍要回報，得到 %v", err)
 	}
 }
@@ -142,7 +157,8 @@ func TestConcurrentStartupLeavesSchemaAlone(t *testing.T) {
 			return nil
 		}
 		defer own.Pool.Close()
-		return own.VerifySchema(t.Context())
+		_, err = own.VerifySchema(t.Context())
+		return err
 	}
 	testdb.Together(2, func(i int) {
 		if err := start(i); err != nil {

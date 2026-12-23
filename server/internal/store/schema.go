@@ -64,7 +64,7 @@ func digest(definition string) string {
 
 // SchemaError 列出和 db/schema.sql 不同的物件。
 type SchemaError struct {
-	Missing, Different, Unexpected []string
+	Missing, Different []string
 }
 
 func (e *SchemaError) Error() string {
@@ -75,9 +75,6 @@ func (e *SchemaError) Error() string {
 	if len(e.Different) > 0 {
 		parts = append(parts, "定義不同的有"+strings.Join(e.Different, "、"))
 	}
-	if len(e.Unexpected) > 0 {
-		parts = append(parts, "多出"+strings.Join(e.Unexpected, "、"))
-	}
 	return "資料庫結構與程式不符：" + strings.Join(parts, "；")
 }
 
@@ -85,14 +82,15 @@ var kindNames = map[string]string{
 	"table": "資料表", "column": "欄位", "index": "索引", "constraint": "限制", "trigger": "觸發器", "function": "函式", "type": "型別",
 }
 
-// VerifySchema 確認資料庫有程式需要的所有結構，只讀不改。不符時回傳 *SchemaError。
+// VerifySchema 確認資料庫有程式需要的所有結構，只讀不改。缺少或定義不同時回傳 *SchemaError。
 //
-// 有兩種差異不算錯誤：db/schema.upgraded 列出的舊版升級差異，以及已停用功能留下的
-// 資料表、欄位、索引與函式。多出的限制和觸發器會改變寫入結果，所以要回報。
-func (s *Store) VerifySchema(ctx context.Context) error {
+// 多出來的東西不擋啟動，部署者可能自己加過，Node 版也照常運作。其中限制和觸發器
+// 會影響寫入結果，所以用 extra 回傳名稱，讓呼叫端寫進紀錄。
+// db/schema.upgraded 列出的舊版升級差異也不算錯誤。
+func (s *Store) VerifySchema(ctx context.Context) (extra []string, err error) {
 	objects, err := SchemaObjects(ctx, s.Pool)
 	if err != nil {
-		return fmt.Errorf("讀取資料庫結構: %w", err)
+		return nil, fmt.Errorf("讀取資料庫結構: %w", err)
 	}
 	expected, upgraded := schemaLines(db.Fingerprint), schemaLines(db.Upgraded)
 	actual := schemaLines(SchemaFingerprint(objects))
@@ -112,13 +110,13 @@ func (s *Store) VerifySchema(ctx context.Context) error {
 	}
 	for _, o := range slices.SortedFunc(maps.Keys(actual), schemaKey.compare) {
 		if (o.kind == "constraint" || o.kind == "trigger") && expected[o] == "" && expected[o.table()] != "" {
-			e.Unexpected = append(e.Unexpected, o.String())
+			extra = append(extra, o.String())
 		}
 	}
-	if len(e.Missing)+len(e.Different)+len(e.Unexpected) > 0 {
-		return e
+	if len(e.Missing)+len(e.Different) > 0 {
+		return extra, e
 	}
-	return nil
+	return extra, nil
 }
 
 type schemaKey struct{ kind, name string }

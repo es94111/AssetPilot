@@ -177,8 +177,7 @@ func TestNodeOpensDelivery(t *testing.T) {
 		Authorization string `json:"authorization"`
 	}
 	to := &service{}
-	d := deps(nil, to, map[string]string{"APP_URL": "https://asset.example.com"})
-	s := New(d)
+	s := replica(nil, to, map[string]string{"APP_URL": "https://asset.example.com"})
 	hosts := []string{"fcm.googleapis.com", "web.push.apple.com", "UPDATES.push.services.mozilla.com:443", "wns2-a.notify.windows.com"}
 	var inputs []input
 	for i := range 40 {

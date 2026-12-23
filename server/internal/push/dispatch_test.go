@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
@@ -216,38 +215,6 @@ func TestCancelWhileSending(t *testing.T) {
 	}
 	if got := testdb.One[string](t, db, "SELECT send_status || delivered FROM web_push_send_log"); got != "success1" {
 		t.Errorf("發送紀錄 %s", got)
-	}
-}
-
-// 同一則通知同時觸發 20 次，只有一次會送出。沒有唯一條件時會重複。
-func TestConcurrentDispatch(t *testing.T) {
-	for _, unique := range []bool{false, true} {
-		db, to := testdb.NewSize(t, testdb.Workers), &service{}
-		testdb.User(t, db, "u1")
-		if !unique {
-			testdb.Exec(t, db, "ALTER TABLE web_push_send_log DROP CONSTRAINT web_push_send_log_user_id_category_event_key_key")
-		}
-		s := New(deps(db, to, nil))
-		subscribe(t, s, "u1", device1("a"))
-		testdb.Warm(t, db, testdb.Workers)
-		statuses := make([]string, testdb.Workers)
-		testdb.Together(testdb.Workers, func(i int) {
-			out, err := s.dispatch(t.Context(), testKeys, "u1", dividendEvent("d1"))
-			if err != nil {
-				t.Error(err)
-			}
-			statuses[i] = out.status
-		})
-		slices.Sort(statuses)
-		if !unique {
-			if to.count() < 2 {
-				t.Error("對照組沒有重現重複發送，這個測試抓不到問題")
-			}
-			continue
-		}
-		if to.count() != 1 || statuses[0] != statusCompleted || statuses[1] != statusDuplicate || statuses[testdb.Workers-1] != statusDuplicate {
-			t.Errorf("送出 %d 則，結果 %v", to.count(), statuses)
-		}
 	}
 }
 

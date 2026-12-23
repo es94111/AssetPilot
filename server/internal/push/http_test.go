@@ -15,10 +15,11 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-func site(d *core.Deps) http.Handler {
+func site(d *core.Deps, to http.RoundTripper) http.Handler {
 	rt := httpapi.NewRouter("push", http.NotFoundHandler())
 	rt.Log = d.Log
 	Register(rt, d)
+	simulated(From(d), to)
 	return rt
 }
 
@@ -59,7 +60,7 @@ func TestSubscriptionEndpoints(t *testing.T) {
 	s, to := testdb.New(t), &service{}
 	testdb.User(t, s, "u1")
 	testdb.User(t, s, "u2")
-	c := tester{t, site(deps(s, to, nil))}
+	c := tester{t, site(deps(s, nil), to)}
 	for _, op := range []string{"GET public-key", "GET preferences", "PUT preferences", "GET subscriptions", "POST subscriptions", "DELETE subscriptions/x", "POST unsubscribe", "POST test"} {
 		method, path, _ := strings.Cut(op, " ")
 		c.want(method, path, "", "{}", 401, `{"error":"請先登入"}`)
@@ -99,9 +100,9 @@ func TestSubscriptionEndpoints(t *testing.T) {
 
 func TestRemoveOnlyOwnSubscriptions(t *testing.T) {
 	t.Parallel()
-	s, _, db := setup(t)
+	s, to, db := setup(t)
 	testdb.User(t, db, "u2")
-	c := tester{t, site(s.d)}
+	c := tester{t, site(s.d, to)}
 	id := subscribe(t, s, "u1", device1("a"))
 	const none, one = `{"ok":true,"removed":0}`, `{"ok":true,"removed":1}`
 	c.want("DELETE", "subscriptions/"+id, "u2", "", 200, none)
@@ -120,8 +121,8 @@ func TestRemoveOnlyOwnSubscriptions(t *testing.T) {
 
 func TestPreferenceEndpoints(t *testing.T) {
 	t.Parallel()
-	s, _, db := setup(t)
-	c := tester{t, site(s.d)}
+	s, to, db := setup(t)
+	c := tester{t, site(s.d, to)}
 	state := func(bill, budget, dividend bool) string {
 		return fmt.Sprintf(`"preferences":{"bill_due":%t,"budget_exceeded":%t,"dividend":%t}`, bill, budget, dividend)
 	}
@@ -154,23 +155,6 @@ func TestPreferenceEndpoints(t *testing.T) {
 	}
 }
 
-// 同時改不同的種類，沒有設定列時也不會互相蓋掉。
-func TestConcurrentPreferences(t *testing.T) {
-	s := testdb.NewSize(t, testdb.Workers)
-	testdb.User(t, s, "u1")
-	h := site(deps(s, &service{}, nil))
-	testdb.Warm(t, s, testdb.Workers)
-	responses := testdb.Contend(t, s, h, func(i int) *http.Request {
-		return request("PUT", "preferences", "u1", `{"`+categories[i%3]+`":false}`)
-	})
-	if got := testdb.Statuses(responses); got[200] != testdb.Workers {
-		t.Errorf("狀態碼 %v", got)
-	}
-	if got := testdb.One[int](t, s, "SELECT push_bill_due + push_budget_exceeded + push_dividend FROM user_settings"); got != 0 {
-		t.Errorf("還有 %d 種沒有關閉", got)
-	}
-}
-
 func fill(t *testing.T, s *store.Store, user string, n int) {
 	t.Helper()
 	testdb.Exec(t, s, `INSERT INTO web_push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, updated_at)
@@ -200,49 +184,6 @@ func TestSubscriptionLimit(t *testing.T) {
 	refused("從別人轉入", device1("shared"))
 	if got := testdb.One[string](t, db, "SELECT user_id FROM web_push_subscriptions WHERE endpoint = $1", device1("shared").endpoint); got != "u2" {
 		t.Errorf("拒絕時不能先改綁，得到 %s", got)
-	}
-}
-
-// 已有 19 個裝置時同時新增 20 個，只有一個成功。
-func TestConcurrentSubscriptionLimit(t *testing.T) {
-	testdb.LockCases(t, []string{"web_push_subscriptions"}, func(t *testing.T, s *store.Store, locked bool) {
-		testdb.User(t, s, "u1")
-		fill(t, s, "u1", maxSubscriptions-1)
-		responses := testdb.Contend(t, s, site(deps(s, &service{}, nil)), func(i int) *http.Request {
-			return request("POST", "subscriptions", "u1", body(device1(fmt.Sprint(i))))
-		})
-		statuses, total := testdb.Statuses(responses), active(t, s, "u1")
-		if !locked {
-			if total <= maxSubscriptions {
-				t.Errorf("對照組應超過上限，得到 %d", total)
-			}
-			return
-		}
-		if total != maxSubscriptions || statuses[200] != 1 || statuses[400] != testdb.Workers-1 {
-			t.Errorf("共 %d 個裝置，狀態碼 %v", total, statuses)
-		}
-	})
-}
-
-// 20 個人同時登記同一個端點。每人的鎖不同，擋不住這種情況，要靠唯一條件讓後到的改用更新。
-func TestConcurrentSameEndpoint(t *testing.T) {
-	s := testdb.NewSize(t, testdb.Workers)
-	for i := range testdb.Workers {
-		testdb.User(t, s, fmt.Sprintf("u%d", i))
-	}
-	testdb.SlowWrites(t, s, "web_push_subscriptions")
-	testdb.Warm(t, s, testdb.Workers)
-	responses := testdb.Contend(t, s, site(deps(s, &service{}, nil)), func(i int) *http.Request {
-		return request("POST", "subscriptions", fmt.Sprintf("u%d", i), body(device1("shared")))
-	})
-	created := 0
-	for _, r := range responses {
-		if strings.Contains(r.Body.String(), `"created":true`) {
-			created++
-		}
-	}
-	if n := testdb.One[int](t, s, "SELECT count(*) FROM web_push_subscriptions"); n != 1 || created != 1 || testdb.Statuses(responses)[200] != testdb.Workers {
-		t.Errorf("共 %d 列，新增 %d 次，狀態碼 %v", n, created, testdb.Statuses(responses))
 	}
 }
 

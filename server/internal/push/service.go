@@ -12,8 +12,8 @@ package push
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,6 +23,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 // Interval 是背景掃描的間隔，對應 PUSH_SCHEDULE_SCAN_INTERVAL_MS。
@@ -40,7 +41,8 @@ const (
 type Service struct {
 	d         *core.Deps
 	keys      keyring
-	client    func() (*http.Client, error)
+	resolve   resolver
+	connect   connector
 	cooldown  *httpapi.Cooldown // 只減少重複查詢，不重複發送靠 web_push_send_log
 	heartbeat time.Duration
 }
@@ -50,7 +52,8 @@ func From(d *core.Deps) *Service { return core.Shared(d, New) }
 func New(d *core.Deps) *Service {
 	return &Service{
 		d: d, cooldown: httpapi.NewCooldown(time.Minute, 10_000), heartbeat: heartbeat,
-		client: sync.OnceValues(func() (*http.Client, error) { return newClient(d.HTTP, net.DefaultResolver.LookupNetIP) }),
+		resolve: webhooks.ResolveTargetAddresses,
+		connect: func(addr netip.Addr) http.RoundTripper { return webhooks.PinnedTransport(d, addr) },
 	}
 }
 

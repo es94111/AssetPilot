@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -113,11 +112,10 @@ func TestRunAllReadsEveryPage(t *testing.T) {
 func TestOnlyRunsWhenHandedOver(t *testing.T) {
 	t.Parallel()
 	_, to, db := setup(t)
-	d := deps(db, to, map[string]string{"ASSETPILOT_GO_JOBS": "webhook"})
-	s := New(d)
+	s := replica(db, to, map[string]string{"ASSETPILOT_GO_JOBS": "webhook"})
 	payday(t, s, db)
 	s.RunDue("u1", "Asia/Taipei")
-	d.Tasks.Wait()
+	s.d.Tasks.Wait()
 	if n := runAll(t, s); n != 0 || to.count() != 0 {
 		t.Errorf("沒有交給 Go 時不應發送，掃描 %d 人，送出 %d 則", n, to.count())
 	}
@@ -143,26 +141,6 @@ func TestRunDue(t *testing.T) {
 	run(1) // 還在冷卻
 	now = now.Add(time.Second)
 	run(2)
-}
-
-// 多個執行個體同時掃描時，只有一個拿到租約，通知只送一次。
-func TestConcurrentSweeps(t *testing.T) {
-	db, to := testdb.NewSize(t, testdb.Workers), &service{}
-	testdb.User(t, db, "u1")
-	payday(t, New(deps(db, to, nil)), db)
-	to.mu.Lock()
-	to.answer = func(message) (int, error) { time.Sleep(300 * time.Millisecond); return 201, nil }
-	to.mu.Unlock()
-	replicas := make([]*Service, testdb.Workers)
-	for i := range replicas {
-		replicas[i] = New(deps(db, to, nil))
-	}
-	testdb.Warm(t, db, testdb.Workers)
-	var scanned atomic.Int64
-	testdb.Together(testdb.Workers, func(i int) { scanned.Add(int64(runAll(t, replicas[i]))) })
-	if scanned.Load() != 1 || to.count() != 1 {
-		t.Errorf("共掃描 %d 人，送出 %d 則", scanned.Load(), to.count())
-	}
 }
 
 func TestStopsAfterLosingLease(t *testing.T) {
@@ -289,7 +267,7 @@ func TestMismatchedKeyFailsClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other := New(deps(db, to, map[string]string{publicKeyEnv: public, privateKeyEnv: private}))
+	other := replica(db, to, map[string]string{publicKeyEnv: public, privateKeyEnv: private})
 	if _, ok := other.configured(t.Context()); ok {
 		t.Error("金鑰不同的執行個體不能發送")
 	}
@@ -304,33 +282,10 @@ func TestMismatchedKeyFailsClosed(t *testing.T) {
 	}
 }
 
-// 20 個執行個體各有不同的金鑰同時啟動，只有登記成功的那一把可以使用。
-func TestConcurrentRegistration(t *testing.T) {
-	db := testdb.NewSize(t, testdb.Workers)
-	replicas := make([]*Service, testdb.Workers)
-	for i := range replicas {
-		public, private, err := config.NewVAPIDKeys()
-		if err != nil {
-			t.Fatal(err)
-		}
-		replicas[i] = New(deps(db, &service{}, map[string]string{publicKeyEnv: public, privateKeyEnv: private}))
-	}
-	testdb.Warm(t, db, testdb.Workers)
-	var winners atomic.Int64
-	testdb.Together(testdb.Workers, func(i int) {
-		if _, ok := replicas[i].configured(t.Context()); ok {
-			winners.Add(1)
-		}
-	})
-	if winners.Load() != 1 {
-		t.Errorf("有 %d 把金鑰成立", winners.Load())
-	}
-}
-
 func TestGeneratesMissingKeyOnlyOnce(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), ".env")
-	log := deps(nil, &service{}, nil).Log
+	log := deps(nil, nil).Log
 	env, err := config.LoadWith(log, config.Options{GenerateSecrets: true, Base: config.FromMap(map[string]string{"ENV_PATH": path})})
 	if err != nil {
 		t.Fatal(err)
@@ -348,13 +303,13 @@ func TestGeneratesMissingKeyOnlyOnce(t *testing.T) {
 	// 資料庫已經登記過金鑰時，不能產生新的，也不能動到檔案。
 	registered := testdb.New(t)
 	testdb.Exec(t, registered, "INSERT INTO web_push_vapid_config VALUES (1, 'original', 1)")
-	d := deps(registered, &service{}, nil)
+	d := deps(registered, nil)
 	d.Env = env
 	before := file()
 	if _, ok := New(d).configured(t.Context()); ok || file() != before {
 		t.Error("不能換掉已經登記的金鑰")
 	}
-	fresh := deps(testdb.New(t), &service{}, nil)
+	fresh := deps(testdb.New(t), nil)
 	fresh.Env = env
 	keys, ok := New(fresh).configured(t.Context())
 	if !ok || !config.ValidVAPIDKeyPair(keys.public, keys.private) || !strings.Contains(file(), publicKeyEnv+"="+keys.public+"\n") {

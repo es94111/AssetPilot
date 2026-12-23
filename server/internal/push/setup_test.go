@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,8 +50,6 @@ type message struct {
 	body               []byte
 }
 
-func (*service) SimulatesNetwork() {}
-
 func (s *service) RoundTrip(r *http.Request) (*http.Response, error) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -84,7 +83,7 @@ func (s *service) count() int {
 
 var noon = time.Date(2026, 12, 22, 4, 0, 0, 0, time.UTC) // 台北 12 月 22 日中午
 
-func deps(s *store.Store, to http.RoundTripper, env map[string]string) *core.Deps {
+func deps(s *store.Store, env map[string]string) *core.Deps {
 	values := map[string]string{
 		publicKeyEnv: testKeys.public, privateKeyEnv: testKeys.private, "ASSETPILOT_GO_JOBS": config.JobPush, "ADMIN_EMAIL": "admin@example.test",
 	}
@@ -93,16 +92,29 @@ func deps(s *store.Store, to http.RoundTripper, env map[string]string) *core.Dep
 	}
 	log := slog.New(slog.DiscardHandler)
 	return &core.Deps{
-		Env: config.FromMap(values), Store: s, Log: log, Now: func() time.Time { return noon }, HTTP: &http.Client{Transport: to},
+		Env: config.FromMap(values), Store: s, Log: log, Now: func() time.Time { return noon },
 		Tasks: tasks.New(log), Access: &access.Guard{Auth: people{}, Ledgers: people{}},
 	}
+}
+
+// replica 建立一個獨立的執行個體，推播都送到替身 to。
+func replica(s *store.Store, to http.RoundTripper, env map[string]string) *Service {
+	return simulated(New(deps(s, env)), to)
+}
+
+func simulated(s *Service, to http.RoundTripper) *Service {
+	s.resolve = func(context.Context, string, time.Duration) []netip.Addr {
+		return []netip.Addr{netip.MustParseAddr("8.8.8.8")}
+	}
+	s.connect = func(netip.Addr) http.RoundTripper { return to }
+	return s
 }
 
 func setup(t *testing.T) (*Service, *service, *store.Store) {
 	t.Helper()
 	s, to := testdb.New(t), &service{}
 	testdb.User(t, s, "u1")
-	return New(deps(s, to, nil)), to, s
+	return replica(s, to, nil), to, s
 }
 
 // people 是登入檢查的替身，Cookie 的值就是登入的人。

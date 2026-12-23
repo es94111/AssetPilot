@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -65,6 +66,35 @@ func TestForeignReferencesStayHidden(t *testing.T) {
 		testdb.Exec(t, v.s, sql)
 	}
 	v.readEverything(t)
+
+	// 滿月資訊版、統計信件與對帳不是單純的 GET，直接檢查它們的查詢。
+	q, ctx := dbq.New(v.s.Pool), t.Context()
+	const from, to = "2026-12-01", "2026-12-31"
+	board, err := q.ReportsBoardCategories(ctx, dbq.ReportsBoardCategoriesParams{UserID: "jia", Type: "expense", FromDate: from, ToDate: to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	top, err := q.StatsReportTopCategories(ctx, dbq.StatsReportTopCategoriesParams{UserID: "jia", PeriodStart: from, PeriodEnd: to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recent, err := q.StatsReportRecent(ctx, dbq.StatsReportRecentParams{UserID: "jia", PeriodStart: from, PeriodEnd: to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := q.ReconciliationLedger(ctx, dbq.ReconciliationLedgerParams{UserID: "jia", DateFrom: from, DateTo: to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, rows := range map[string]any{"滿月資訊版": board, "統計信件的分類": top, "統計信件的近期交易": recent, "對帳": entries} {
+		body, err := json.Marshal(rows)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if leaks := review47Leaks(string(body), ""); len(leaks) > 0 || !strings.Contains(string(body), "-jia") {
+			t.Errorf("%s應該只有甲的名稱，看到乙的 %q：%s", name, leaks, body)
+		}
+	}
 }
 
 type review47Rows map[string]any

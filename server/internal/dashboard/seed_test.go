@@ -98,7 +98,8 @@ func (p planter) categories() {
 	}
 }
 
-// category 偶爾是別人的分類或已經刪除的分類。
+// category 偶爾是已經刪除的分類。不產生別人的分類：Node 會顯示別人的分類名稱，
+// Go 刻意不顯示，見 routes 的 TestForeignReferencesStayHidden。
 func (p planter) category() any {
 	switch p.r.IntN(12) {
 	case 0:
@@ -106,7 +107,7 @@ func (p planter) category() any {
 	case 1:
 		return ""
 	case 2:
-		return pick(p.r, "gone", "0-c03", "1-c12")
+		return pick(p.r, "gone", "gone-c03", "gone-c12")
 	}
 	return p.id("c", p.r.IntN(categoryCount))
 }

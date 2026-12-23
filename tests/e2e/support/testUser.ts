@@ -89,6 +89,22 @@ export async function createE2ETransaction(
   return ids[0];
 }
 
+/** 替測試使用者再登入一次，回傳新的 authToken。 */
+export async function createE2ELogin(userId: string): Promise<string> {
+  const { token } = await testkit<{ token: string }>(['login', '-user', userId]);
+  return token;
+}
+
+/** 讓所有登入看起來是十分鐘以前，用來測試需要重新驗證身分的流程。 */
+export async function ageE2ELogins(userId: string): Promise<void> {
+  await testkit(['age-logins', '-user', userId]);
+}
+
+export async function countE2EPasskeys(userId: string): Promise<number> {
+  const { count } = await testkit<{ count: number }>(['count-passkeys', '-user', userId]);
+  return count;
+}
+
 /** 刪除測試使用者與其所有關聯資料（best-effort；每個 table 失敗不影響其他 table）。 */
 export async function deleteE2ETestUser(userId: string): Promise<void> {
   await testkit(['cleanup', '-user', userId]);

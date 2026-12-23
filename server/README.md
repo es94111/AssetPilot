@@ -397,7 +397,7 @@ node server/testdata/parity/local.mjs --partial
 | 組名 | 額外核對項目 |
 | --- | --- |
 | `admin` | 本機信件、暫存憑證、固定時間與模擬 NTP。只清理測試庫的過期稽核資料 |
-| `providers` | Google 和 Apple 的綁定與登入使用本機回應、一次性測試簽章與獨立的授權流程。另檢查兩名成員的登入紀錄 |
+| `providers` | Google 的綁定與登入使用本機回應與獨立的授權流程，Apple 登入確認回 410。另檢查兩名成員的登入紀錄 |
 | `oauth` | 擁有者與唯讀者使用各自的授權碼與權杖，檢查 MCP 初始化事件及撤銷紀錄 |
 | `identity` | 退役登入與 LINE 端點、登入挑戰、裝置交接、推播與帳號移除。每個刪除路徑使用獨立測試帳號 |
 | `recovery` | 兩名成員以各自的復原碼、Cookie 和新 Passkey 完成復原，檢查舊登入失效與新工作階段 |

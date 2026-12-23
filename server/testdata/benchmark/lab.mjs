@@ -167,7 +167,8 @@ export class Station {
   // memory 讀取站台主程序的實體用量（RSS，KiB）。anon 不含可以隨時丟掉的檔案快取。
   memory() {
     const text = readFileSync(`/proc/${this.pid}/status`, 'utf8');
-    const field = (name) => Number(new RegExp(`^${name}:\\s+(\\d+)`, 'm').exec(text)[1]);
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- name 是下面寫死的欄位名稱，不是外部輸入
+  const field = (name) => Number(new RegExp(`^${name}:\\s+(\\d+)`, 'm').exec(text)[1]);
     return { rssKiB: field('VmRSS'), anonKiB: field('RssAnon'), threads: field('Threads') };
   }
 

@@ -1,6 +1,7 @@
 package appauth
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"strings"
@@ -40,8 +41,31 @@ func (s *Service) Enforced() bool {
 // Verify 對應 verifyIntegrity，向 Google 解碼並評估 App 送來的 token。
 // 任何錯誤都算不通過，不會回傳 error。會對外連線，不可在資料庫交易裡呼叫。
 func (s *Service) Verify(ctx context.Context, c IntegrityCheck) IntegrityResult {
-	_, _ = ctx, c
-	return IntegrityResult{Configured: s.Configured(), Reasons: []string{"尚未完成"}}
+	sa := s.google.account(s.d)
+	if sa == nil {
+		return IntegrityResult{Reasons: []string{"not_configured"}}
+	}
+	// 使用者中途離開時仍要做完，否則會留下一筆不正確的失敗紀錄。
+	v, err := s.google.decode(context.WithoutCancel(ctx), s.d, sa, c.Token)
+	if err != nil {
+		s.d.Log.Warn("Play Integrity 檢查失敗", "context", c.Context, "err", err)
+	}
+	reasons := evaluate(v, packageName(s.d.Env), c.ExpectedNonce)
+	out := IntegrityResult{OK: len(reasons) == 0, Configured: true, Reasons: reasons}
+	summary := cmp.Or(v, &verdict{})
+	s.d.Log.Info("Play Integrity 檢查結果", "context", c.Context, "ok", out.OK, "reasons", reasons,
+		"appRecognitionVerdict", summary.AppIntegrity.AppRecognitionVerdict,
+		"deviceRecognitionVerdict", summary.DeviceIntegrity.DeviceRecognitionVerdict,
+		"appLicensingVerdict", summary.AccountDetails.AppLicensingVerdict)
+	if !out.OK && c.Request != nil {
+		err := s.d.Auth.RecordLoginAttempt(ctx, c.Request, auth.LoginAttempt{
+			User: c.User, Email: c.Email, Method: c.Context, FailureReason: "integrity_" + reasons[0],
+		})
+		if err != nil { // 與 Node 相同，紀錄寫不進去不影響登入
+			s.d.Log.Warn("無法寫入完整性檢查的失敗紀錄", "err", err)
+		}
+	}
+	return out
 }
 
 // IssueNonce 對應 issueIntegrityNonce。

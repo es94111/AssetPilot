@@ -1,0 +1,125 @@
+package appauth
+
+import (
+	"encoding/base64"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
+)
+
+type clock struct{ ms atomic.Int64 }
+
+func (c *clock) Now() time.Time      { return time.UnixMilli(c.ms.Load()) }
+func (c *clock) Add(d time.Duration) { c.ms.Add(d.Milliseconds()) }
+
+func newClock() *clock {
+	c := new(clock)
+	c.ms.Store(1_798_000_000_123)
+	return c
+}
+
+func service(c *clock) *Service {
+	return From(&core.Deps{Env: config.FromMap(nil), Now: c.Now})
+}
+
+// 對應 tests/lib/authzEnforcement.test.ts 的 App auth-ticket 案例。
+func TestTicketBoundToDevice(t *testing.T) {
+	s := service(newClock())
+	for _, wrong := range []string{"wrong", ""} {
+		id := s.issueTicket("u1", "device-1")
+		if got := s.consumeTicket(id, wrong); got != "" {
+			t.Errorf("裝置代碼 %q 不符，卻換到 %q", wrong, got)
+		}
+		if got := s.consumeTicket(id, "device-1"); got != "" {
+			t.Errorf("裝置代碼 %q 不符之後票券應作廢", wrong)
+		}
+	}
+	id := s.issueTicket("u1", "device-1")
+	if raw, err := base64.RawURLEncoding.DecodeString(id); err != nil || len(raw) != 32 {
+		t.Errorf("票券應是 32 位元組的 base64url：%q", id)
+	}
+	if got := s.consumeTicket(id, "device-1"); got != "u1" {
+		t.Errorf("得到 %q", got)
+	}
+	if got := s.consumeTicket(id, "device-1"); got != "" {
+		t.Errorf("第二次使用得到 %q", got)
+	}
+	if s.consumeTicket("", "") != "" || s.consumeTicket("unknown", "device-1") != "" {
+		t.Error("不存在的票券不應可用")
+	}
+}
+
+func TestExpiry(t *testing.T) {
+	c := newClock()
+	s := service(c)
+	for _, limit := range []struct {
+		name string
+		ttl  time.Duration
+		use  func() func() bool
+	}{
+		{"票券", 2 * time.Minute, func() func() bool {
+			id := s.issueTicket("u1", "d")
+			return func() bool { return s.consumeTicket(id, "d") == "u1" }
+		}},
+		{"代碼", 10 * time.Minute, func() func() bool {
+			nonce := s.IssueNonce()
+			return func() bool { return s.ConsumeNonce(nonce) }
+		}},
+	} {
+		use := limit.use()
+		c.Add(limit.ttl)
+		if !use() {
+			t.Errorf("%s剛好到期時仍可使用", limit.name)
+		}
+		use = limit.use()
+		c.Add(limit.ttl + time.Millisecond)
+		if use() {
+			t.Errorf("%s過期 1 毫秒仍可使用", limit.name)
+		}
+	}
+}
+
+func TestNonceSingleUse(t *testing.T) {
+	s := service(newClock())
+	nonce := s.IssueNonce()
+	if raw, err := base64.RawURLEncoding.DecodeString(nonce); err != nil || len(raw) != 24 {
+		t.Errorf("代碼應是 24 位元組的 base64url：%q", nonce)
+	}
+	if s.ConsumeNonce("short") || s.ConsumeNonce(nonce+"x") || !s.ConsumeNonce(nonce) || s.ConsumeNonce(nonce) {
+		t.Error("代碼只能用一次，而且要完全相符")
+	}
+}
+
+// CON-07：對照組用「先讀取、再刪除」的寫法，證明同時兌換確實會重複成功。
+func TestConcurrentConsume(t *testing.T) {
+	s := service(newClock())
+	count := func(use func() bool) int64 {
+		var ok atomic.Int64
+		testdb.Together(testdb.Workers, func(int) {
+			if use() {
+				ok.Add(1)
+			}
+		})
+		return ok.Load()
+	}
+	id := s.issueTicket("u1", "d")
+	if n := count(func() bool {
+		_, found := s.tickets.Get(id)
+		time.Sleep(20 * time.Millisecond)
+		s.tickets.Take(id)
+		return found
+	}); n < 2 {
+		t.Errorf("對照組只成功 %d 次，這個測試抓不到問題", n)
+	}
+	id, nonce := s.issueTicket("u1", "d"), s.IssueNonce()
+	if n := count(func() bool { return s.consumeTicket(id, "d") == "u1" }); n != 1 {
+		t.Errorf("同一張票券成功 %d 次", n)
+	}
+	if n := count(func() bool { return s.ConsumeNonce(nonce) }); n != 1 {
+		t.Errorf("同一個代碼成功 %d 次", n)
+	}
+}

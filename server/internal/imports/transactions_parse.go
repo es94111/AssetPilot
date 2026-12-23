@@ -112,13 +112,13 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 	}
 	t.kind = kind
 	if !t.transfer() {
-		t.categoryID, t.otherCategoryID = ids.category(kind, jsin.Text(cell(row, "category", "分類")))
+		t.categoryID, t.otherCategoryID = ids.category(kind, jsin.Trim(jsin.Text(cell(row, "category", "分類"))))
 		if t.categoryID == "" {
 			t.categoryID, t.otherCategoryID = t.otherCategoryID, ""
 		}
 	}
-	t.accountName = jsin.Text(cell(row, "account", "帳戶"))
-	t.toAccountName = jsin.Text(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶"))
+	t.accountName = jsin.Trim(jsin.Text(cell(row, "account", "帳戶")))
+	t.toAccountName = jsin.Trim(jsin.Text(cell(row, "transferToAccount", "transfer_to_account", "轉入帳戶")))
 	t.accountID, t.toAccount = ids.accounts[t.accountName], ids.accounts[t.toAccountName]
 	t.note = textOr(cell(row, "note", "備註"), "")
 	t.purchase, t.isFee = feeOf(cell(row, "feeOf", "fee_of", "手續費原交易"))

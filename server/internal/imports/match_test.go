@@ -47,6 +47,20 @@ func TestForeignRowIsNotSkippedByTWD(t *testing.T) {
 	}
 }
 
+// 帳戶或分類名稱在帳本裡前後有空白（舊資料）時，網頁解析會去掉空白。
+// 仍認得同一個帳戶，不建立第二個，也不重複匯入。
+func TestSpacesInAccountName(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v,
+		`INSERT INTO accounts (id, user_id, name) VALUES ('a', 'from', '銀行 ')`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, currency, fx_rate, date, category_id, account_id)
+			VALUES ('x', 'from', 'expense', 100, 100, 100, 'TWD', '1', '2026-01-01', '', 'a')`)
+	got := v.move("from", "from", "transactions")[0]
+	if got.Body["imported"] != 0.0 {
+		t.Errorf("匯入自己的匯出檔多出 %v 筆，另外建立 %v", got.Body["imported"], got.Body["created"])
+	}
+}
+
 // 只匯入過轉出那一筆，帳本有兩個同名帳戶。第二份檔案的轉入接上帳本裡的轉出。
 func TestSplitTransferWithTwinAccounts(t *testing.T) {
 	v := newTrip(t, testdb.New(t))
@@ -59,6 +73,20 @@ func TestSplitTransferWithTwinAccounts(t *testing.T) {
 		"日期": "2026-01-01", "類型": "轉入", "金額": "100", "台幣金額": "100", "帳戶": "銀行", "轉入帳戶": "現金"}))
 	if w, _ := got.Body["warnings"].([]any); len(w) != 0 {
 		t.Errorf("同名帳戶的另一半沒有接上：%v", w)
+	}
+}
+
+// 匯出 Excel 之後另存成 CSV，金額會照儲存格格式寫成「1,234.00」，負數以外不滿一千的沒有逗號。
+// 認得千分位，或整份檔案都說明原因。目前只有滿一千的金額被拒絕，其餘照樣匯入，帳本只剩一部分。
+func TestThousandsSeparatorInFile(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	testdb.User(t, v.s, "to")
+	row := func(amount string) map[string]string {
+		return map[string]string{"日期": "2026/1/2", "類型": "支出", "金額": amount, "原始金額": amount, "匯率": "1.000000", "台幣金額": amount, "匯兌手續費": "0.00"}
+	}
+	got := send(t, newDeps(v.s), "transactions", "to", fileBody(t, row("999.00"), row("1,234.00")))
+	if got.Body["imported"] != 2.0 {
+		t.Errorf("匯入 %v 筆，錯誤 %v", got.Body["imported"], got.Body["errors"])
 	}
 }
 
@@ -158,19 +186,5 @@ func TestCrossCurrencyRepaymentStaysLinked(t *testing.T) {
 	got := v.move("from", "to", "accounts", "transactions")[1]
 	if w, _ := got.Body["warnings"].([]any); len(w) != 0 {
 		t.Errorf("還款的兩筆沒有連結：%v", w)
-	}
-}
-
-// 匯出 Excel 之後另存成 CSV，金額會照儲存格格式寫成「1,234.00」，負數以外不滿一千的沒有逗號。
-// 認得千分位，或整份檔案都說明原因。目前只有滿一千的金額被拒絕，其餘照樣匯入，帳本只剩一部分。
-func TestThousandsSeparatorInFile(t *testing.T) {
-	v := newTrip(t, testdb.New(t))
-	testdb.User(t, v.s, "to")
-	row := func(amount string) map[string]string {
-		return map[string]string{"日期": "2026/1/2", "類型": "支出", "金額": amount, "原始金額": amount, "匯率": "1.000000", "台幣金額": amount, "匯兌手續費": "0.00"}
-	}
-	got := send(t, newDeps(v.s), "transactions", "to", fileBody(t, row("999.00"), row("1,234.00")))
-	if got.Body["imported"] != 2.0 {
-		t.Errorf("匯入 %v 筆，錯誤 %v", got.Body["imported"], got.Body["errors"])
 	}
 }

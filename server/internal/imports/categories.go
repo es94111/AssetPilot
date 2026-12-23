@@ -44,7 +44,7 @@ func importCategories(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 		if !known[c.ParentID] {
 			c.ParentID = "" // 上層已經不在，匯出時也沒有上層
 		}
-		byKey[categoryKey{c.Type, c.ParentID, c.Name}] = c.ID
+		byKey[categoryKey{c.Type, c.ParentID, jsin.Trim(c.Name)}] = c.ID
 	}
 	var bad rejected
 	parents, children, err := parseCategories(j.rows, &bad)

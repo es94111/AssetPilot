@@ -19,19 +19,22 @@ type lookup struct {
 }
 
 // newLookup 只寫名稱時先找父分類，沒有才找第一個同名的子分類，匯出檔裡的父分類就是這樣寫。同名帳戶取最後一個。
+// 名稱不看前後的空白，舊資料可能有，網頁讀取檔案時會去掉。
 func newLookup(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAccountsRow) lookup {
 	l := lookup{make(map[nameKey]string, 2*len(categories)), map[nameKey]string{}, make(map[string]string, len(accounts))}
 	names := make(map[string]string, len(categories))
 	for _, c := range categories {
-		names[c.ID] = c.Name
+		names[c.ID] = jsin.Trim(c.Name)
 	}
 	for _, c := range categories {
+		c.Name = names[c.ID]
 		k := nameKey{c.Type, c.Name}
 		if _, child := names[c.ParentID]; !child && l.parents[k] == "" {
 			l.parents[k], l.categories[k] = c.ID, c.ID
 		}
 	}
 	for _, c := range categories {
+		c.Name = names[c.ID]
 		if parent, child := names[c.ParentID]; child {
 			l.categories[nameKey{c.Type, parent + categorySeparator + c.Name}] = c.ID
 			if k := (nameKey{c.Type, c.Name}); l.categories[k] == "" {
@@ -40,7 +43,7 @@ func newLookup(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAcco
 		}
 	}
 	for _, a := range accounts {
-		l.accounts[a.Name] = a.ID
+		l.accounts[jsin.Trim(a.Name)] = a.ID
 	}
 	return l
 }
@@ -49,17 +52,17 @@ func newLookup(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAcco
 func (l lookup) canonical(categories []dbq.ImportsCategoriesRow, accounts []dbq.ImportsAccountsRow) map[string]string {
 	names, same := make(map[string]string, len(categories)), make(map[string]string, len(categories)+len(accounts))
 	for _, c := range categories {
-		names[c.ID] = c.Name
+		names[c.ID] = jsin.Trim(c.Name)
 	}
 	for _, c := range categories {
-		name := c.Name
+		name := names[c.ID]
 		if parent, child := names[c.ParentID]; child {
 			name = parent + categorySeparator + name
 		}
 		same[c.ID] = l.categories[nameKey{c.Type, name}]
 	}
 	for _, a := range accounts {
-		same[a.ID] = l.accounts[a.Name]
+		same[a.ID] = l.accounts[jsin.Trim(a.Name)]
 	}
 	return same
 }

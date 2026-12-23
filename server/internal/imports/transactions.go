@@ -150,8 +150,8 @@ func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, ledge
 	categories := newCategories{order: order}
 	var accountIDs []string
 	addAccount := func(v any) {
-		name := jsin.Text(v)
-		if !jsin.Truthy(v) || known.accounts[name] != "" {
+		name := jsin.Trim(jsin.Text(v))
+		if !jsin.Truthy(v) || name == "" || known.accounts[name] != "" {
 			return
 		}
 		id := ids.New()
@@ -167,7 +167,7 @@ func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, ledge
 			continue
 		}
 		category := cell(row, "category", "分類")
-		if name := jsin.Text(category); tags.Taggable(t.kind) && jsin.Truthy(category) {
+		if name := jsin.Trim(jsin.Text(category)); tags.Taggable(t.kind) && jsin.Truthy(category) && name != "" {
 			same, other := known.category(t.kind, name)
 			if same == "" && (other == "" || !existing[contentKey(t.date, t.kind, other, t.amount, t.accountID, t.note)]) {
 				categories.create(known, t.kind, name)

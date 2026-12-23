@@ -52,7 +52,7 @@ func importAccounts(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 	}
 	byName := make(map[string]string, len(existing))
 	for _, a := range existing {
-		byName[a.Name] = a.ID
+		byName[jsin.Trim(a.Name)] = a.ID
 	}
 	var bad rejected
 	rows, err := parseAccounts(j.rows, byName, &bad)

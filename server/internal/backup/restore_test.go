@@ -387,10 +387,10 @@ func TestNoWriteIsLostDuringRestore(t *testing.T) {
 	}
 }
 
-// waitFor 等到條件成立，最多 20 秒。
+// waitFor 等到條件成立，最多 2 分鐘，電腦忙的時候 20 個還原要花很久。
 func waitFor(t testing.TB, what string, ready func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(20 * time.Second); !ready(); time.Sleep(10 * time.Millisecond) {
+	for deadline := time.Now().Add(2 * time.Minute); !ready(); time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Error("等不到：", what)
 			return

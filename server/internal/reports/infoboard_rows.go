@@ -56,15 +56,19 @@ func (r *boardReader) accounts(ctx context.Context) error {
 		category := cmp.Or(deref(a.Category), accounts.CategoryFromType(deref(a.AccountType)))
 		row := BoardRow{Group: cmp.Or(accountGroups[category], "帳戶"), Item: a.Name}
 		created := textx.Slice(deref(a.CreatedAt), 10)
+		changes := make([]float64, len(entries[a.ID]))
+		for i, e := range entries[a.ID] {
+			changes[i] = accounts.Delta(accounts.Entry{Type: e.Type, Amount: e.Amount, Currency: e.Currency, OriginalAmount: e.OriginalAmount}, currency, rate)
+		}
 		for m := range r.visible + 1 {
 			end := LastDate(r.months[m])
 			if boardDate.MatchString(created) && created > end {
 				continue // 還沒有這個帳戶
 			}
 			balance := deref(a.InitialBalance)
-			for _, e := range entries[a.ID] {
+			for i, e := range entries[a.ID] {
 				if e.Date <= end {
-					balance += accounts.Delta(accounts.Entry{Type: e.Type, Amount: e.Amount, Currency: e.Currency, OriginalAmount: e.OriginalAmount}, currency, rate)
+					balance += changes[i]
 				}
 			}
 			row.Values[m] = money.JSRound(float64(balance * rate))

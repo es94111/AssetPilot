@@ -32,7 +32,7 @@ export function investments(group, read, write) {
   });
   group('createStocksBatchFetch', 'POST', '/api/stocks/batch-fetch', {
     ...write, body: { stockIds: ['batch-stock'] }, invalid: wrongLedger('/api/stocks/batch-fetch'),
-    expect: { '/results/0/stockId': 'batch-stock', '/results/0/currentPrice': 43.25 }, ignore: ['/results/0/fetchedAt'],
+    expect: { '/results/0/stockId': 'batch-stock', '/results/0/currentPrice': 43.25 }, timestamps: ['/results/0/fetchedAt'],
   });
   const range = 'from=2026-01-12&to=2026-01-15';
   group('getStockPriceHistory', 'GET', '/api/stocks/batch-stock/history?' + range, {
@@ -62,23 +62,23 @@ export function investments(group, read, write) {
   });
   const rate = { '/currency': 'USD', '/rateToTwd': 31.25, '/isManual': true };
   group('updateExchangeRatesCurrency', 'PUT', fx + '/USD', {
-    ...write, body: { rateToTwd: 31.25 }, invalid: bad({ rateToTwd: -1 }), expect: rate, ignore: ['/updatedAt'],
+    ...write, body: { rateToTwd: 31.25 }, invalid: bad({ rateToTwd: -1 }), expect: rate, timestamps: ['/updatedAt'],
   });
   group('getExchangeRatesCurrency', 'GET', fx + '/USD', {
-    ...read, invalid: { path: fx + '/JPY', status: 404 }, expect: rate, ignore: ['/updatedAt'],
+    ...read, invalid: { path: fx + '/JPY', status: 404 }, expect: rate, timestamps: ['/updatedAt'],
   });
   group('deleteExchangeRatesCurrency', 'DELETE', fx + '/USD', {
     ...write, invalid: { path: fx + '/TWD', status: 400 }, expect: { '/ok': true },
   });
   group('refreshExchangeRates', 'POST', fx + '/refresh', {
     ...write, body: { currencies: ['USD'] }, invalid: wrongLedger(fx + '/refresh'),
-    ignore: ['/updatedAt'], expect: { '/rates/1/currency': 'USD', '/rates/1/rateToTwd': 32 },
+    timestamps: ['/updatedAt'], expect: { '/rates/1/currency': 'USD', '/rates/1/rateToTwd': 32 },
   });
   const profiles = '/api/reconciliation/profiles';
   const profile = { columns: { date: '日期', amount: '金額', description: '摘要' } };
   group('createReconciliationProfiles', 'POST', profiles, {
     ...write, body: { name: '銀行對帳', profile }, status: 201, invalid: bad({ name: '銀行對帳' }),
-    save: { mapping: '/profile/id' }, ignore: ['/profile/createdAt', '/profile/updatedAt'],
+    save: { mapping: '/profile/id' }, timestamps: ['/profile/createdAt', '/profile/updatedAt'],
   });
   const statement = { format: 'csv', accountId: '{{bank}}', profileId: '{{mapping}}', filename: 'statement.csv',
     content: '日期,金額,摘要\n2026/09/21,-125,交通費', dateWindowDays: 0 };
@@ -88,7 +88,7 @@ export function investments(group, read, write) {
   });
   group('getReconciliationSessionsSessionid', 'GET', '/api/reconciliation/sessions/{{statement}}', {
     ...read, invalid: { path: '/api/reconciliation/sessions/missing', status: 404 },
-    ignore: ['/session/createdAt'], save: { difference: '/items/0/id' },
+    timestamps: ['/session/createdAt'], save: { difference: '/items/0/id' },
     expect: { '/session/id': '{{statement}}', '/items/0/kind': 'statement_only', '/items/0/statementAmount': 125 },
   });
   group('deleteReconciliationProfiles', 'DELETE', profiles + '?id={{mapping}}', {

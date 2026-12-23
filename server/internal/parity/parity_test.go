@@ -2,6 +2,7 @@ package parity
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,7 +17,7 @@ func fake(t *testing.T, id, list, cookie string) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Set-Cookie", cookie)
 		w.WriteHeader(201)
-		if _, err := fmt.Fprintf(w, `{"id":%q,"createdAt":%d}`, id, 1700000000000+int64(len(id))); err != nil {
+		if _, err := fmt.Fprintf(w, `{"id":%q,"createdAt":1700000000000}`, id); err != nil {
 			t.Error(err)
 		}
 	})
@@ -35,7 +36,7 @@ func fake(t *testing.T, id, list, cookie string) *httptest.Server {
 
 func TestRun(t *testing.T) {
 	cases := []Case{
-		{Name: "新增", Method: "POST", Path: "/api/a", Body: []byte(`{"n":1}`), Save: map[string]string{"a": "/id"}, Ignore: []string{"/createdAt"}},
+		{Name: "新增", Method: "POST", Path: "/api/a", Body: []byte(`{"n":1}`), Save: map[string]string{"a": "/id"}, Timestamps: []string{"/createdAt"}},
 		{Name: "讀取", Method: "GET", Path: "/api/a/{{a}}"},
 	}
 	run := func(list, cookie string) string {
@@ -49,7 +50,7 @@ func TestRun(t *testing.T) {
 		}
 		return strings.Join(d, "\n")
 	}
-	const same, good = `{"items":[{"x":null,"n":1}],"id":%q}`, "authToken=xyz; HttpOnly; Path=/"
+	const same, good = `{"items":[{"x":null,"n":1}],"id":%q}`, "authToken=xyz; HttpOnly; Path=/; Expires=Tue, 22 Dec 2026 00:00:00 GMT"
 	if d := run(same, good); d != "" {
 		t.Errorf("相同內容不該有差異：%s", d)
 	}
@@ -58,7 +59,7 @@ func TestRun(t *testing.T) {
 		{`{"id":%q,"items":[{"n":"1","x":null}]}`, good, "/items/0/n"},
 		{`{"id":%q,"items":[]}`, good, "/items"},
 		{`{"id":%q,"items":null}`, good, "/items"},
-		{same, "authToken=xyz; Path=/", "Set-Cookie"},
+		{same, "authToken=xyz; Path=/; Expires=Tue, 22 Dec 2026 00:00:00 GMT", "Set-Cookie"},
 	} {
 		if d := run(c.list, c.cookie); !strings.Contains(d, c.want) {
 			t.Errorf("沒抓到 %s 的差異：%q", c.want, d)
@@ -91,13 +92,13 @@ func TestExpectedStatusAndInputs(t *testing.T) {
 	}
 }
 
-func TestTimeIgnoreRequiresRealTimestamps(t *testing.T) {
-	for _, v := range []any{nil, "bad", true, 1.5, 1700000000.0, 1700000000000.5} {
+func TestTimestampFormats(t *testing.T) {
+	for _, v := range []any{nil, "bad", true, jsontext.Value("1.5"), jsontext.Value("1700000000"), jsontext.Value("1700000000000.00001")} {
 		if validTime(v) {
 			t.Errorf("invalid timestamp %v", v)
 		}
 	}
-	for _, v := range []any{1700000000000.0, "2026-01-01T01:30:00+08:00"} {
+	for _, v := range []any{jsontext.Value("1700000000000"), "2026-01-01T01:30:00+08:00"} {
 		if !validTime(v) {
 			t.Errorf("valid timestamp %v", v)
 		}
@@ -128,7 +129,7 @@ func TestRawAndExpectedValues(t *testing.T) {
 	}))
 	defer s.Close()
 	side := &Side{Base: s.URL, HTTP: s.Client()}
-	c := Case{Name: "upload", Method: "POST", Path: "/api/file", Raw: []byte{0, 1, 255}, Headers: map[string]string{"Content-Type": "application/octet-stream"}, Expect: map[string]any{"/items/0/count": float64(1)}}
+	c := Case{Name: "upload", Method: "POST", Path: "/api/file", Raw: []byte{0, 1, 255}, Headers: map[string]string{"Content-Type": "application/octet-stream"}, Expect: map[string]any{"/items/0/count": jsontext.Value("1.00")}}
 	if _, err := side.send(c); err != nil {
 		t.Fatal(err)
 	}

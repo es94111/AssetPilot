@@ -5,9 +5,9 @@
 | 2026-12-22 | money.Round2 | arm64 可能合併浮點運算，改變捨入結果 | 已修正，乘法後顯式轉成 float64 | TestNumbers |
 | 2026-12-22 | 固定收支與持股 | 併發寫入可能重複產生交易或超賣 | 簡化資料表已驗證鎖定，完整路由待移植 | TestRecurringGeneratedOnce、TestNoOversell |
 | 2026-12-22 | 刪除買進交易 | 待確認刪除是否可能造成負持股 | 尚未驗證，移植時先重現，再確認處理方式 | STK-04 |
-| 2026-12-22 | 帳戶建立、讀取、PUT、PATCH 的 `/updatedAt` | 回應為現行請求或前次寫入的時間，兩個測試站在不同毫秒完成 | 只忽略這四個案例的時間值，保留欄位與型別檢查 | TestTimeIgnoreRequiresRealTimestamps、雙 Node 逐筆比對 |
-| 2026-12-22 | 還款清單的 `/snapshotAt` | 兩次讀取時各取即時快照 | 只忽略此欄位的時間值，保留格式與型別檢查 | getRepaymentCards/success |
-| 2026-12-22 | 儀表板 `/dataStatus/generatedAt` | 組裝儀表板當下呼叫 Date.now() | 此欄位只核對毫秒格式與型別 | getDashboard/success |
+| 2026-12-22 | 帳戶建立、讀取、PUT、PATCH 的 `/updatedAt` | 回應為現行請求或前次寫入的時間 | 兩站共用時鐘，四個案例都核對時間值、欄位與型別 | TestTimestampFormats、雙 Node 逐筆比對 |
+| 2026-12-22 | 還款清單的 `/snapshotAt` | 兩次讀取時各取即時快照 | 核對快照時間的值、格式與型別 | getRepaymentCards/success |
+| 2026-12-22 | 儀表板 `/dataStatus/generatedAt` | 組裝儀表板當下呼叫 Date.now() | 核對毫秒值、格式與型別 | getDashboard/success |
 | 2026-12-22 | 預算、目標與還款計畫 | 兩站各自寫入建立與修改時間 | 預算讀取、目標新增讀取修改、還款計畫讀取修改各指定 `/createdAt` 和 `/updatedAt`。預算更新只指定 `/updatedAt`，新增還款計畫只指定 `/createdAt` | finance.mjs，各時間欄位須存在且格式與型別一致 |
 | 2026-12-22 | 固定收支刪除 | Node 刪除不存在的 ID 仍回 200 | 依目前合約保留冪等回應 | deleteRecurring/invalid |
 | 2026-12-22 | 交易寫入、讀取與批次更新 | 兩站獨立寫入交易 | createTransaction、getTransactionsTxid、updateTransaction、patchTransactionsTxid、restoreAiNote、batchUpdateTransactions 各指定 `/updatedAt`，交易讀取另指定 `/createdAt` | transactions.mjs，核對金額、標籤、筆數及還原的原文 |
@@ -16,7 +16,7 @@
 | 2026-12-22 | `/api/transfers` | 別名使用個人帳戶，不屬於共用帳本資料路由。唯讀者拿不到另一人的個人帳戶 | 依現行行為回 404。共用帳本入口 `/api/transactions/transfer` 則回 403 並寫入拒絕稽核 | createTransfers/viewer、createTransfer/viewer |
 | 2026-12-22 | 個人偏好時間 | 最後更新由各站獨立產生，唯讀帳本成員仍可改自己的偏好 | 時區只指定 `/updated_at`，儀表板、常用幣別、預設幣別只指定 `/updatedAt`，同時驗證每個成功回應的型別 | profile.mjs，含唯讀成員情境 |
 | 2026-12-22 | 個人定期報表 | 建立和修改均回傳排程時間 | 建立與更新指定 `/createdAt`、`/updatedAt`。驗證排程未啟用、每月最後一天及修改後的小時 | createUserReportSchedules、updateUserReportSchedulesId |
-| 2026-12-22 | 手動匯率 | 兩站各自寫入修改時間 | 更新與讀回各指定 `/updatedAt`，核對 USD、匯率、手動註記及時間型別。共用帳本停用自動同步 | updateExchangeRatesCurrency、getExchangeRatesCurrency |
+| 2026-12-22 | 手動匯率 | 兩站各自寫入修改時間 | 更新與讀回各指定 `/updatedAt`，核對 USD、匯率、手動註記及時間值與型別。共用帳本停用自動同步 | updateExchangeRatesCurrency、getExchangeRatesCurrency |
 | 2026-12-22 | 刪除不存在的投資資料 | 股票交易與定期定額回 200，股利與持股回 404 | 各自依 Node 行為驗證 | investments.mjs 的四個刪除案例 |
 | 2026-12-22 | 公開 API 的授權 | 兩名成員的合成權杖有相同寫入範圍。帳本寫入需回 403 且代碼為 Forbidden，不接受範圍不足的錯誤 | 公開 API 使用帳本角色檢查，不經過工作階段的拒絕稽核。分類建議雖用 POST，僅讀取資料，唯讀成員可查詢 | public-api.mjs、coverage.test.mjs |
 | 2026-12-22 | 公開 API 的寫入時間 | 各站獨立新增與修改 | 帳戶新增、修改指定 `/account/updatedAt`。交易清單指定 `/transactions/0/updatedAt`，單筆讀取、修改與更新分類指定 `/transaction/updatedAt` | 同時核對金額、分類衝突、原帳戶及清單筆數 |
@@ -48,3 +48,6 @@
 | 2026-12-22 | OpenAPI 狀態碼 | 兩個 Node 站回傳相同結果時，單純比對無法找出文件落差。每站有 297 筆狀態碼不符 | 已修正 145 個操作的 286 組狀態碼，含六個建立操作的 201 及其回傳欄位。未使用概括所有回應的 default | local.mjs、check:openapi |
 | 2026-12-22 | OpenAPI 內容 | 舊版 nullable 寫法使部分結構無法編譯，另有推播偏好、匯率、未分類交易、附件及撤銷授權的描述不符 | 已依程式及測試結果修正規格，保留 Next.js 行為。在動態欄位比對前驗證每站原始回應。只列說明的狀態碼沒有欄位約束 | TestRepositoryContract、TestIdenticalResponsesMustBothMatchContract、雙站共 2,590 筆 |
 | 2026-12-22 | 成功回應的本文 | 105 個 200 或 201 回應僅有說明，兩站回傳相同錯誤仍可能通過 | 已依路由與合成回應補上 103 個 JSON 及 1 個 HTML 的結構。OAuth 撤銷維持空本文，若回應多出任何位元組就失敗。邀請與復原碼狀態不得夾帶其他欄位 | TestSuccessResponseSchemas、TestSuccessResponseVariants、TestEmptyResponse |
+| 2026-12-22 | 固定時間的回應 | 兩站已有相同時鐘，沿用早期的時間例外會漏掉 1 毫秒的差異 | 62 個情境共 86 處保留格式檢查，全部逐欄比值，移除 `ignore` | TestFixedClockTimestamps、coverage.test.mjs |
+| 2026-12-22 | 回應標頭與 Cookie | 只取第一筆標頭、略過到期日及將整段屬性轉小寫會漏掉差異 | 七種一般標頭核對全部值。Cookie 檢查名稱、有無值、到期時間、路徑大小寫與其他屬性，保留屬性順序的彈性 | TestRepeatedResponseHeaders、TestResponseCookies、TestMalformedCookies |
+| 2026-12-22 | JSON 數值 | 浮點解碼會把 9007199254740992 和 9007199254740993 當成相同值，也會在遮蔽憑證後改變無關數字 | 比對器保留數字原文，只有寫法不同時才用既有的 apd 比較十進位值 | TestExactResponseNumbers、TestMaskingKeepsExactNumbers、TestExactNumericExpectation |

@@ -28,7 +28,7 @@ type suite struct {
 
 func run(r io.Reader, spec []byte) error {
 	var s suite
-	if err := json.UnmarshalRead(r, &s, json.RejectUnknownMembers(true)); err != nil {
+	if err := json.UnmarshalRead(r, &s, json.RejectUnknownMembers(true), parity.ExactNumbers); err != nil {
 		return fmt.Errorf("讀取測試劇本失敗，請檢查 JSON 格式和欄位名稱")
 	}
 	if s.Left == s.Right || s.Left < 1024 || s.Right < 1024 || s.Left > 65535 || s.Right > 65535 || len(s.Cases) == 0 {

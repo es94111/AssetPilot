@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -16,7 +17,18 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/cockroachdb/apd/v3"
 )
+
+// ExactNumbers preserves JSON number tokens in untyped fields, including nested
+// expectations and the fields alongside a credential that is masked before comparison.
+var ExactNumbers = json.WithUnmarshalers(json.UnmarshalFromFunc(func(dec *jsontext.Decoder, dst *any) error {
+	if dec.PeekKind() == '0' {
+		*dst = jsontext.Value(nil)
+	}
+	return errors.ErrUnsupported
+}))
 
 type Case struct {
 	Provider     string            `json:"provider,omitempty"`
@@ -34,8 +46,8 @@ type Case struct {
 	Path         string            `json:"path"`
 	Headers      map[string]string `json:"headers,omitempty"`
 	Body         jsontext.Value    `json:"body,omitempty"`
-	Save         map[string]string `json:"save,omitempty"`   // 變數名 → 回應欄位，例如 {"acc": "/id"}
-	Ignore       []string          `json:"ignore,omitempty"` // 只忽略明確列出的欄位，例如 "/createdAt"
+	Save         map[string]string `json:"save,omitempty"`       // 變數名 → 回應欄位，例如 {"acc": "/id"}
+	Timestamps   []string          `json:"timestamps,omitempty"` // 格式檢查與逐欄比對都要通過
 }
 
 type Side struct {
@@ -232,9 +244,9 @@ func (s *Side) send(c Case) (result, error) {
 		}
 		check = b
 	}
-	if len(c.Ignore) > 0 || len(c.Expect) > 0 {
+	if len(c.Timestamps) > 0 || len(c.Expect) > 0 {
 		var obj any
-		if json.Unmarshal(check, &obj) != nil {
+		if json.Unmarshal(check, &obj, ExactNumbers) != nil {
 			return result{}, fmt.Errorf("%s：無法檢查 JSON 欄位", c.Name)
 		}
 		for ptr, want := range c.Expect {
@@ -242,11 +254,13 @@ func (s *Side) send(c Case) (result, error) {
 				want = fill(value)
 			}
 			got, ok := lookup(obj, ptr)
-			if missingInput != "" || !ok || !reflect.DeepEqual(got, want) {
+			match := true
+			walk("", got, want, func(string, any, any) { match = false })
+			if missingInput != "" || !ok || !match {
 				return result{}, fmt.Errorf("%s：欄位 %s 不符合預期", c.Name, ptr)
 			}
 		}
-		for _, ptr := range c.Ignore {
+		for _, ptr := range c.Timestamps {
 			v, ok := lookup(obj, ptr)
 			if !ok || !validTime(v) {
 				return result{}, fmt.Errorf("%s：%s 須為毫秒整數或 ISO 時間", c.Name, ptr)
@@ -255,7 +269,7 @@ func (s *Side) send(c Case) (result, error) {
 	}
 	for name, ptr := range c.Save {
 		var v any
-		if json.Unmarshal(check, &v) != nil {
+		if json.Unmarshal(check, &v, ExactNumbers) != nil {
 			return result{}, fmt.Errorf("%s：回應不是 JSON，無法取出 %s", c.Name, ptr)
 		}
 		got, ok := lookup(v, ptr)
@@ -295,7 +309,7 @@ func redactIssued(body []byte, kind string) ([]byte, string, bool) {
 		return nil, "", false
 	}
 	var obj map[string]any
-	if json.Unmarshal(body, &obj) != nil {
+	if json.Unmarshal(body, &obj, ExactNumbers) != nil {
 		return nil, "", false
 	}
 	value, _ := obj[field].(string)
@@ -314,8 +328,13 @@ func redactIssued(body []byte, kind string) ([]byte, string, bool) {
 
 func validTime(v any) bool {
 	switch x := v.(type) {
-	case float64:
-		return x >= 1e12 && x < 1e13 && x == float64(int64(x))
+	case jsontext.Value:
+		d, _, err := apd.NewFromString(string(x))
+		if err != nil {
+			return false
+		}
+		ms, err := d.Int64()
+		return err == nil && ms >= 1e12 && ms < 1e13
 	case string:
 		_, err := time.Parse(time.RFC3339Nano, x)
 		return err == nil
@@ -345,26 +364,27 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			add("狀態碼", a.status, b.status)
 		}
 		for _, h := range compared {
-			if x, y := a.header.Get(h), b.header.Get(h); x != y {
-				add("標頭 "+h, x, y)
+			if !slices.Equal(a.header.Values(h), b.header.Values(h)) {
+				diffs = append(diffs, fmt.Sprintf("[%s] 標頭 %s", c.Name, h))
 			}
 		}
-		if x, y := cookies(a.header), cookies(b.header); x != y {
-			add("Set-Cookie", x, y)
+		left, leftOK := cookies(a.header)
+		right, rightOK := cookies(b.header)
+		if !leftOK || !rightOK {
+			return diffs, fmt.Errorf("%s：Set-Cookie 格式錯誤", c.Name)
+		}
+		if !slices.Equal(left, right) {
+			diffs = append(diffs, fmt.Sprintf("[%s] Set-Cookie", c.Name))
 		}
 		x, y := reveal(a.body, node.vars), reveal(b.body, goSide.vars)
 		var va, vb any
-		if json.Unmarshal(x, &va) != nil || json.Unmarshal(y, &vb) != nil {
+		if json.Unmarshal(x, &va, ExactNumbers) != nil || json.Unmarshal(y, &vb, ExactNumbers) != nil {
 			if !bytes.Equal(x, y) {
 				add("內容", len(x), len(y))
 			}
 			continue
 		}
-		walk("", va, vb, func(p string, x, y any) {
-			if !slices.Contains(c.Ignore, p) || fmt.Sprintf("%T", x) != fmt.Sprintf("%T", y) {
-				add(p, x, y)
-			}
-		})
+		walk("", va, vb, add)
 	}
 	return diffs, nil
 }
@@ -386,6 +406,15 @@ func (missing) String() string { return "（沒有這個欄位）" }
 // walk 逐欄比較，會分辨「null」與「沒有這個欄位」、"1" 與 1。
 func walk(p string, a, b any, diff func(string, any, any)) {
 	switch x := a.(type) {
+	case jsontext.Value:
+		if y, ok := b.(jsontext.Value); ok && !bytes.Equal(x, y) {
+			// Different spellings such as 1.00 and 1e0 can represent the same amount.
+			left, _, leftErr := apd.NewFromString(string(x))
+			right, _, rightErr := apd.NewFromString(string(y))
+			if leftErr == nil && rightErr == nil && left.Cmp(right) == 0 {
+				return
+			}
+		}
 	case map[string]any:
 		if y, ok := b.(map[string]any); ok {
 			keys := maps.Clone(x)
@@ -415,28 +444,48 @@ func walk(p string, a, b any, diff func(string, any, any)) {
 			return
 		}
 	}
-	if fmt.Sprintf("%T%v", a, a) != fmt.Sprintf("%T%v", b, b) {
+	if !reflect.DeepEqual(a, b) {
 		diff(p, a, b)
 	}
 }
 
-func cookies(h http.Header) string {
+// Compare cookie attributes without retaining the token. Both stations use the
+// same clock. Expires is significant, as is the case of a cookie path.
+func cookies(h http.Header) ([]string, bool) {
 	var out []string
 	for _, line := range h.Values("Set-Cookie") {
-		name, rest, _ := strings.Cut(line, "=")
-		value, attrs, _ := strings.Cut(rest, ";")
-		parts := strings.Split(strings.ToLower(attrs), ";")
-		keep := parts[:0]
-		for _, a := range parts {
-			if a = strings.TrimSpace(a); a != "" && !strings.HasPrefix(a, "expires=") {
-				keep = append(keep, a)
-			}
+		cookie, err := http.ParseSetCookie(line)
+		if err != nil {
+			return nil, false
 		}
-		slices.Sort(keep)
-		out = append(out, fmt.Sprintf("%s 有值=%v %v", name, value != "", keep))
+		var attrs []string
+		for _, part := range strings.Split(line, ";")[1:] {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			name, value, hasValue := strings.Cut(part, "=")
+			name = strings.ToLower(name)
+			switch name {
+			case "domain", "samesite", "priority":
+				value = strings.ToLower(value)
+			case "expires":
+				expiry, err := http.ParseTime(value)
+				if err != nil {
+					return nil, false
+				}
+				value = expiry.UTC().Format(http.TimeFormat)
+			}
+			if hasValue {
+				name += "=" + value
+			}
+			attrs = append(attrs, name)
+		}
+		slices.Sort(attrs)
+		out = append(out, fmt.Sprintf("%q %t %q", cookie.Name, cookie.Value != "", attrs))
 	}
 	slices.Sort(out)
-	return strings.Join(out, "; ")
+	return out, true
 }
 
 func escape(k string) string {

@@ -72,10 +72,11 @@ function certificates() {
 
 export async function up() {
   mkdirSync(state, { recursive: true });
-  // 用保留給文件的位址，因為程式不允許 Webhook 與推播連到內部位址。
+  // 程式不允許 Webhook 與推播連到內部或保留的位址，所以用一段看起來是公開的位址。網路是 --internal，
+  // 連不出去，這段位址在網際網路上也沒有對外公告。
   for (let i = 0; !quiet('network', 'inspect', network); i++) {
     assert.ok(i < 16, '無法建立網路');
-    quiet('network', 'create', '--internal', '--subnet', `203.0.113.${(15 - i) * 16}/28`, network);
+    quiet('network', 'create', '--internal', '--subnet', `30.49.113.${(15 - i) * 16}/28`, network);
   }
   if (quiet('inspect', '-f', '{{.State.Running}}', 'ap49-pg') !== 'true') {
     save({ password: randomBytes(24).toString('hex') });
@@ -124,13 +125,14 @@ export class Station {
     this.data = mkdtempSync(join(state, this.kind + '-'));
     cpSync(saved().envFile, join(this.data, '.env'));
     mkdirSync(join(this.data, 'uploads'));
+    this.temp = mkdtempSync(join(state, this.kind + '-tmp-')); // 不能放在資料目錄裡，Restic 備份會把整個目錄複製過去
     const env = {
-      DATABASE_URL: databaseURL(database, 'postgres:5432'), ENV_PATH: '/data/.env', HOME: '/data', TMPDIR: '/data', NODE_ENV: 'production',
+      DATABASE_URL: databaseURL(database, 'postgres:5432'), ENV_PATH: '/data/.env', HOME: '/data', TMPDIR: '/tmp', NODE_ENV: 'production',
       PORT: '3000', HOSTNAME: '0.0.0.0', ALLOWED_ORIGINS: origin, NEXT_TELEMETRY_DISABLED: '1',
       NODE_EXTRA_CA_CERTS: '/certs/ca.pem', SSL_CERT_FILE: '/certs/ca.pem', ASSETPILOT_RESTIC_DATA_DIR: '/data',
-      RESEND_API_KEY: 'bench', RESEND_FROM_EMAIL: 'bench@example.test', BENCH_METRICS: '0.0.0.0:6060',
+      EMAIL_PROVIDER_PRIMARY: 'resend', RESEND_API_KEY: 'bench', RESEND_FROM_EMAIL: 'bench@example.test', BENCH_METRICS: '0.0.0.0:6060',
     };
-    const args = ['run', '-d', '--name', this.name, '--network', network, '--user', '1000:1000', '-v', this.data + ':/data',
+    const args = ['run', '-d', '--name', this.name, '--network', network, '--user', '1000:1000', '-v', this.data + ':/data', '-v', this.temp + ':/tmp',
       '-v', join(state, 'certs') + ':/certs:ro', ...(memory ? ['--memory', memory, '--memory-swap', memory] : []),
       ...Object.entries(env).flatMap(([k, v]) => ['-e', k + '=' + v]), ...extra];
     if (this.kind !== 'node') { // old 是修改前的版本，見 compare.mjs 的 --pair
@@ -184,7 +186,7 @@ export class Station {
   stop() {
     quiet('stop', '--time', '30', this.name);
     quiet('rm', '-f', '-v', this.name);
-    rmSync(this.data, { recursive: true, force: true });
+    for (const dir of [this.data, this.temp]) rmSync(dir, { recursive: true, force: true });
   }
 }
 

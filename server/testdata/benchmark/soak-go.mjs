@@ -55,15 +55,18 @@ async function call(user, method, path, { body, expect = 200, ledger } = {}) {
   return /json/.test(res.headers.get('content-type') || '') ? JSON.parse(content) : { bytes: content.length };
 }
 
+const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
 async function prepareJobs() {
   await call('jobs', 'POST', '/api/user/webhooks', { expect: 201, body: { url: 'https://hooks.example.com/bench', events: ['transaction.created', 'transaction.updated', 'transaction.deleted'] } });
   await call('jobs', 'POST', '/api/push/subscriptions', { body: { endpoint: 'https://updates.push.services.mozilla.com/wpush/v2/bench',
     keys: { p256dh: createECDH('prime256v1').generateKeys().toString('base64url'), auth: randomBytes(16).toString('base64url') } } });
+  await call('jobs', 'PUT', '/api/push/preferences', { body: { bill_due: true, budget_exceeded: true, dividend: true } });
+  await call('jobs', 'POST', '/api/budgets', { body: { amount: 1, categoryId: 'jobs-cat-1', yearMonth: day(0).slice(0, 7) } });
   await call('jobs', 'POST', '/api/user/report-schedules', { expect: 201, body: { freq: 'daily', hour: 0, minute: 0 } });
   await call('admin', 'PUT', '/api/database/restic', { body: { enabled: true, intervalHours: 1, retentionDays: 14, minimumSnapshots: 8 } });
 }
 
-const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 const errors = [];
 const attempt = async (name, work) => { try { await work(); } catch (err) { errors.push(name + ': ' + String(err.message).slice(0, 300)); } };
 
@@ -83,6 +86,7 @@ async function minuteWork(minute) {
   if (minute % 5 === 1) {
     await attempt('recurring', () => call('jobs', 'POST', '/api/recurring', { body: { type: 'expense', amount: 5, categoryId: 'jobs-cat-1', accountId: 'jobs-acc-1', frequency: 'daily', startDate: day(-3), note: '固定' } }));
     await attempt('stock-recurring', () => call('jobs', 'POST', '/api/stock-recurring', { body: { stockId: 'jobs-stock-' + (1 + (minute % 20)), amount: 5000, frequency: 'daily', startDate: day(-3) } }));
+    await db.query('DELETE FROM web_push_send_log'); // 同一則推播只送一次，清掉紀錄才會再送
     await db.query('UPDATE report_schedules SET last_run=0');
     await db.query('UPDATE system_settings SET stock_auto_update_last_run=0');
     await Promise.all(Array.from({ length: 20 }, (_, i) => call(i, 'GET', '/api/dashboard?yearMonth=2026-11', { ledger: 'benchmark' })));

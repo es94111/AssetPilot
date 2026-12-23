@@ -31,6 +31,21 @@ function yahoo(url, res) {
   }] } });
 }
 
+// taiwan 回應證交所某個月的大盤或個股每日成交，週一到週五都有開市。
+function taiwan(url, res) {
+  const date = url.searchParams.get('date') || '';
+  const base = 50 + (seed(url.searchParams.get('stockNo') || '') % 200);
+  const data = [];
+  for (let day = Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, 1); new Date(day).getUTCMonth() === +date.slice(4, 6) - 1 && day <= Date.now(); day += 86400000) {
+    const at = new Date(day);
+    if ([0, 6].includes(at.getUTCDay())) continue;
+    const price = (base + at.getUTCDate() / 10).toFixed(2);
+    data.push([`${at.getUTCFullYear() - 1911}/${String(at.getUTCMonth() + 1).padStart(2, '0')}/${String(at.getUTCDate()).padStart(2, '0')}`,
+      '1,000,000', '100,000,000', price, price, price, price, '0.00', '1,000']);
+  }
+  json(res, { stat: data.length ? 'OK' : '很抱歉，沒有符合條件的資料!', fields: ['日期', '成交股數', '成交金額', '開盤價', '最高價', '最低價', '收盤價', '漲跌價差', '成交筆數'], data });
+}
+
 function answer(req, res) {
   const host = (req.headers.host || '').split(':')[0];
   counts[host] = (counts[host] || 0) + 1;
@@ -51,6 +66,7 @@ function answer(req, res) {
       const code = /_(.+)\.tw/.exec(url.searchParams.get('ex_ch') || '')?.[1] || '';
       return json(res, { msgArray: [{ c: code, n: '測試 ' + code, z: '101.5', y: '100', d: '20261223', t: '13:30:00' }] });
     }
+    if (/\/(FMTQIK|STOCK_DAY)$/.test(url.pathname)) return taiwan(url, res);
     if (host.endsWith('.com.tw')) return json(res, url.pathname.includes('openapi') || host.startsWith('openapi') ? [] : { stat: 'OK', data: [] });
     if (host === 'updates.push.services.mozilla.com') return json(res, {}, 201);
     if (host === 'api.resend.com') return json(res, { id: 'mail-' + counts[host] });

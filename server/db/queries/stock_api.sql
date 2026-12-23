@@ -37,7 +37,7 @@ VALUES (@id, @user_id, @stock_id, @date, 'buy', @shares, @price, @fee, 0, @accou
 ON CONFLICT DO NOTHING;
 
 -- name: StockAPITrades :many
-SELECT stock_id, type, shares, price, fee, tax, note FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id;
+SELECT stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id;
 
 -- name: StockAPIDividends :many
 SELECT stock_id, date, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date DESC;

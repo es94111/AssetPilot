@@ -126,7 +126,7 @@ func pageNumber(value string, limit int64) (int64, error) {
 	return max(1, min(limit, n)), nil
 }
 
-// realizedRow 的數字用 JSNumber 輸出。舊資料的股數是 0 時 Node 會算出 NaN，並以 null 回應。
+// realizedRow 的數字用 JSNumber 輸出，資料庫裡的 NaN 才會和 Node 一樣是 null。
 type realizedRow struct {
 	ID            string         `json:"id"`
 	Date          string         `json:"date"`
@@ -162,56 +162,35 @@ func (h tradeHandlers) realized(r *http.Request, id auth.Identity) (*httpapi.Res
 				return nil, err
 			}
 		}
-		out = append(out, held.floatSales(currency, fx[currency])...)
+		rows, err := held.legacySales(currency, fx[currency])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
 	}
 	slices.SortStableFunc(out, func(a, b realizedRow) int { return strings.Compare(b.Date, a.Date) })
 	return httpapi.JSON(http.StatusOK, out)
 }
 
-// floatSales 對應 app/api/stock-realized/route.ts。這支舊 API 用浮點數計算成本，
-// 和 LoadRealized 的十進位結果可能差在最後一位，所以不能共用。
-//
-// float64(...) 不能省略：arm64 會把相鄰的乘法與加法合併成一次運算，結果會和 Node 不同。
-func (h holding) floatSales(currency string, fx float64) []realizedRow {
-	type lot struct{ shares, price, fee float64 }
-	var lots []lot
-	var out []realizedRow
-	n := store.JSNumber
-	for _, t := range h.trades {
-		fee, tax := finite(value(t.Fee)), finite(value(t.Tax))
-		if t.Type == "buy" {
-			lots = append(lots, lot{t.Shares, t.Price, fee})
-			continue
-		}
-		remaining, cost := t.Shares, 0.0
-		for remaining > 0 && len(lots) > 0 {
-			l := &lots[0]
-			used := min(remaining, l.shares)
-			cost += float64(used*l.price) + float64(l.fee*used)/l.shares
-			l.shares -= used
-			l.fee = float64(l.fee * (l.shares / (l.shares + used)))
-			remaining -= used
-			if l.shares <= 0 {
-				lots = lots[1:]
-			}
-		}
-		revenue := float64(t.Shares*t.Price) - fee - tax
-		gain, unit, rate := revenue-cost, 0.0, 0.0
-		if t.Shares > 0 {
-			unit = cost / t.Shares
-		}
-		if cost > 0 {
-			rate = float64(gain/cost) * 100
-		}
-		out = append(out, realizedRow{
-			ID: t.ID, Date: t.Date, StockID: h.ID, Market: NormalizeMarket(value(h.Market)), Currency: currency, Symbol: h.Symbol, Name: h.Name,
-			Shares: n(t.Shares), SellPrice: n(t.Price), Fee: n(fee), Tax: n(tax),
-			SellRevenue: n(roundMoney(revenue, currency)), CostPerShare: n(money.Round2(unit)),
-			TotalCost: n(roundMoney(cost, currency)), RealizedPL: n(roundMoney(gain, currency)),
-			ReturnRate: n(money.Round2(rate)), RealizedPLTWD: n(money.JSRound(float64(gain * fx))),
-		})
+// legacySales 對應 app/api/stock-realized/route.ts，計算和 LoadRealized 相同，只是欄位不同。
+func (h holding) legacySales(currency string, fx float64) ([]realizedRow, error) {
+	sales, err := h.sales()
+	if err != nil {
+		return nil, err
 	}
-	return out
+	out := make([]realizedRow, len(sales))
+	n := store.JSNumber
+	for i, s := range sales {
+		t, gain := s.trade, number(s.RealizedPL)
+		out[i] = realizedRow{
+			ID: t.ID, Date: t.Date, StockID: h.ID, Market: NormalizeMarket(value(h.Market)), Currency: currency, Symbol: h.Symbol, Name: h.Name,
+			Shares: n(t.Shares), SellPrice: n(t.Price), Fee: n(finite(value(t.Fee))), Tax: n(finite(value(t.Tax))),
+			SellRevenue: n(roundMoney(number(s.SellRevenue), currency)), CostPerShare: n(money.Round2(number(s.CostPerShare))),
+			TotalCost: n(roundMoney(number(s.TotalCost), currency)), RealizedPL: n(roundMoney(gain, currency)),
+			ReturnRate: n(money.Round2(number(s.ReturnRate))), RealizedPLTWD: n(money.JSRound(gain * fx)),
+		}
+	}
+	return out, nil
 }
 
 func (h tradeHandlers) realizedPL(r *http.Request, id auth.Identity) (*httpapi.Response, error) {

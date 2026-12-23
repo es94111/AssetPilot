@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/apiHelpers";
 import { queryAll } from "../../../lib/db";
 import { getExchangeRateToTwd } from "../../../lib/accountHelpers";
+import { calcFifoLots } from "../../../lib/moneyDecimal";
 import { normalizeStockMarket, stockCurrency } from "../../../lib/stockMarket";
 
 function roundStockMoney(value, currency) {
@@ -28,50 +29,30 @@ export async function GET(request) {
       "SELECT * FROM stock_transactions WHERE stock_id = ? AND user_id = ? ORDER BY date, created_at, id",
       [s.id, auth.userId],
     );
-    const lots = [];
-    txs.forEach((t) => {
-      if (t.type === "buy") {
-        lots.push({ shares: t.shares, price: t.price, fee: t.fee || 0 });
-      } else {
-        let remaining = t.shares,
-          totalCost = 0;
-        while (remaining > 0 && lots.length > 0) {
-          const lot = lots[0];
-          const used = Math.min(remaining, lot.shares);
-          totalCost += used * lot.price + (lot.fee * used) / lot.shares;
-          lot.shares -= used;
-          lot.fee = lot.fee * (lot.shares / (lot.shares + used));
-          remaining -= used;
-          if (lot.shares <= 0) lots.shift();
-        }
-        const sellRevenue = t.shares * t.price - (t.fee || 0) - (t.tax || 0);
-        const realizedPL = sellRevenue - totalCost;
-        const costPerShare = t.shares > 0 ? totalCost / t.shares : 0;
-        const returnRate = totalCost > 0 ? (realizedPL / totalCost) * 100 : 0;
-        const market = normalizeStockMarket(s.market);
-        const currency = stockCurrency(market);
-        realized.push({
-          id: t.id,
-          date: t.date,
-          stockId: s.id,
-          market,
-          currency,
-          symbol: s.symbol,
-          name: s.name,
-          shares: t.shares,
-          sellPrice: t.price,
-          fee: t.fee || 0,
-          tax: t.tax || 0,
-          sellRevenue: roundStockMoney(sellRevenue, currency),
-          costPerShare: Math.round(costPerShare * 100) / 100,
-          totalCost: roundStockMoney(totalCost, currency),
-          realizedPL: roundStockMoney(realizedPL, currency),
-          returnRate: Math.round(returnRate * 100) / 100,
-          realizedPLTwd: Math.round(
-            realizedPL * getExchangeRateToTwd(auth.userId, currency),
-          ),
-        });
-      }
+    const market = normalizeStockMarket(s.market);
+    const currency = stockCurrency(market);
+    const fxRateToTwd = getExchangeRateToTwd(auth.userId, currency);
+    calcFifoLots(txs).sellEntries.forEach((entry) => {
+      const t = entry.tx;
+      realized.push({
+        id: t.id,
+        date: t.date,
+        stockId: s.id,
+        market,
+        currency,
+        symbol: s.symbol,
+        name: s.name,
+        shares: t.shares,
+        sellPrice: t.price,
+        fee: t.fee || 0,
+        tax: t.tax || 0,
+        sellRevenue: roundStockMoney(entry.sellRevenue.toNumber(), currency),
+        costPerShare: Math.round(entry.costPerShare.toNumber() * 100) / 100,
+        totalCost: roundStockMoney(entry.totalCost.toNumber(), currency),
+        realizedPL: roundStockMoney(entry.realizedPL.toNumber(), currency),
+        returnRate: Math.round(entry.returnRate.toNumber() * 100) / 100,
+        realizedPLTwd: Math.round(entry.realizedPL.toNumber() * fxRateToTwd),
+      });
     });
   });
 

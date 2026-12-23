@@ -3,10 +3,12 @@ package stocks
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/golden"
+	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -81,5 +83,59 @@ func TestBondETFSaleHasNoTax(t *testing.T) {
 		if tax := testdb.One[float64](t, s, "SELECT tax::float8 FROM stock_transactions WHERE type = 'sell' AND stock_id = $1", symbol); tax != want {
 			t.Errorf("賣出 300,000 元的 %s 自動算了 %v 元證交稅，應為 %v 元", symbol, tax, want)
 		}
+	}
+}
+
+func TestFIFOWithinDayMatchesNode(t *testing.T) {
+	type entry struct{ SellRevenue, TotalCost, RealizedPL, CostPerShare, ReturnRate string }
+	for i, c := range golden.Load[struct {
+		Txs []struct {
+			Date, Type              string
+			Shares, Price, Fee, Tax float64
+		}
+		Order                              []int
+		TotalShares, TotalCost, RealizedPL string
+		Sells                              []struct {
+			TradeIndex int
+			entry
+		}
+	}](t, "fifo-days") {
+		var trades []Trade
+		for _, x := range c.Txs {
+			trades = append(trades, Trade{Date: x.Date, Sell: x.Type == "sell", Shares: decimal(x.Shares), Price: decimal(x.Price), Fee: decimal(x.Fee), Tax: decimal(x.Tax)})
+		}
+		order, err := SettleOrder(trades)
+		if err != nil || !slices.Equal(order, c.Order) {
+			t.Fatalf("第 %d 筆的先後是 %v（%v），應為 %v", i, order, err, c.Order)
+		}
+		got, err := CalcFIFO(trades)
+		if err != nil || len(got.Sells) != len(c.Sells) {
+			t.Fatal(i, err, len(got.Sells), len(c.Sells))
+		}
+		if money.Text(got.TotalShares) != c.TotalShares || money.Text(got.TotalCost) != c.TotalCost || money.Text(got.RealizedPL) != c.RealizedPL {
+			t.Fatalf("第 %d 筆得到 %s %s %s，應為 %s %s %s", i, money.Text(got.TotalShares), money.Text(got.TotalCost), money.Text(got.RealizedPL), c.TotalShares, c.TotalCost, c.RealizedPL)
+		}
+		for n, s := range got.Sells {
+			want := c.Sells[n]
+			if e := (entry{money.Text(s.SellRevenue), money.Text(s.TotalCost), money.Text(s.RealizedPL), money.Text(s.CostPerShare), money.Text(s.ReturnRate)}); e != want.entry || s.TradeIndex != want.TradeIndex {
+				t.Fatalf("第 %d 筆第 %d 次賣出是 %+v，應為 %+v", i, n, e, want)
+			}
+		}
+	}
+}
+
+// 刪掉舊買進後，同一天的賣出排在買進之前，仍然要用同一天買進的成本。
+func TestSameDaySaleUsesSameDayBuy(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "old", stock: "2330", date: "2026-01-02", kind: "buy", shares: 1000, price: 480, created: 1},
+			row{id: "sell", stock: "2330", date: "2026-01-05", kind: "sell", shares: 1000, price: 510, created: 2},
+			row{id: "buy", stock: "2330", date: "2026-01-05", kind: "buy", shares: 1000, price: 500, created: 3})
+	}
+	got, _ := sendBoth(t, seed,
+		nodeRequest{"DELETE", tradesAPI + "/old", ""}, nodeRequest{"GET", "/api/stock-realized-pl", ""}, nodeRequest{"GET", "/api/stock-realized", ""})
+	if !strings.HasPrefix(got[0], "200") || !strings.Contains(got[1], `"totalRealizedPL":10000,`) || !strings.Contains(got[2], `"realizedPL":10000,`) {
+		t.Errorf("同一天 500 買、510 賣 1000 股應賺 10000，得到 %s", strings.Join(got, "\n"))
 	}
 }

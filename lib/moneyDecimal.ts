@@ -79,15 +79,45 @@ export interface FifoResult {
   sellEntries: SellEntry[];
 }
 
+/**
+ * 同一天持股不足時先算買進，再算賣出：賣出的股數超過當時的持股時，把同一天後面的買進移到這筆賣出之前。
+ *
+ * 只看每天結束時的持股，所以同一天先賣後買是合法的紀錄。照輸入先後計算會找不到成本，獲利就多算了整筆成本。
+ * 持股足夠時順序完全不變。沒有日期的交易不調整。輸入要已經依日期排序。
+ */
+export function settleSameDayBuysFirst<T extends Record<string, unknown>>(transactions: T[]): T[] {
+  const ordered: T[] = [];
+  const moved = new Set<number>();
+  let held = new Decimal(0);
+  transactions.forEach((t, i) => {
+    if (moved.has(i)) return;
+    const shares = new Decimal((t.shares as number) || 0);
+    if (t.type === 'sell') {
+      for (let j = i + 1; shares.gt(held) && t.date && transactions[j]?.date === t.date; j++) {
+        if (transactions[j].type !== 'buy' || moved.has(j)) continue;
+        moved.add(j);
+        ordered.push(transactions[j]);
+        held = held.plus((transactions[j].shares as number) || 0);
+      }
+      held = Decimal.max(0, held.minus(shares));
+    } else if (t.type === 'buy') {
+      held = held.plus(shares);
+    }
+    ordered.push(t);
+  });
+  return ordered;
+}
+
 // 006-stock-investments T030：FIFO 計算（decimal.js 全精度）
-// 輸入：transactions 陣列（依 date / created_at 升序），每筆 { type: 'buy'|'sell', shares, price, fee, tax, ... 其他自由欄位 }
+// 輸入：transactions 陣列（依 date / created_at 升序），每筆 { date, type: 'buy'|'sell', shares, price, fee, tax, ... 其他自由欄位 }
+// 同一天持股不足時先算買進，見 settleSameDayBuysFirst。
 // 回傳：{ lots, totalShares, totalCost, realizedPL, sellEntries }
 export function calcFifoLots(transactions: Array<Record<string, unknown>>): FifoResult {
   const lots: FifoLot[] = [];
   let totalShares = new Decimal(0);
   let realizedPL = new Decimal(0);
   const sellEntries: SellEntry[] = [];
-  const list = Array.isArray(transactions) ? transactions : [];
+  const list = settleSameDayBuysFirst(Array.isArray(transactions) ? transactions : []);
   for (const t of list) {
     const shares = new Decimal((t.shares as number) || 0);
     const price = new Decimal((t.price as number) || 0);

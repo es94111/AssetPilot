@@ -564,11 +564,12 @@ func (q *Queries) StockAPISymbolTaken(ctx context.Context, arg StockAPISymbolTak
 }
 
 const stockAPITrades = `-- name: StockAPITrades :many
-SELECT stock_id, type, shares, price, fee, tax, note FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
+SELECT stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type StockAPITradesRow struct {
 	StockID string
+	Date    string
 	Type    string
 	Shares  float64
 	Price   float64
@@ -588,6 +589,7 @@ func (q *Queries) StockAPITrades(ctx context.Context, userID string) ([]StockAPI
 		var i StockAPITradesRow
 		if err := rows.Scan(
 			&i.StockID,
+			&i.Date,
 			&i.Type,
 			&i.Shares,
 			&i.Price,

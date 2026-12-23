@@ -6,7 +6,7 @@ SELECT id, name, symbol, currency, current_price FROM stocks WHERE user_id = @us
 SELECT stock_id, stock_dividend_shares FROM stock_dividends WHERE user_id = @user_id;
 
 -- name: DashboardStockTrades :many
-SELECT stock_id, type, shares, price, fee, tax, note FROM stock_transactions
+SELECT stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions
  WHERE user_id = @user_id ORDER BY date, created_at, id;
 
 -- name: DashboardBankAccounts :many

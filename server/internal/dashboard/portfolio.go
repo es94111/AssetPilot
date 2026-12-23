@@ -114,7 +114,7 @@ func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow,
 	for _, t := range trades {
 		if t.Type == "buy" || t.Type == "sell" {
 			list = append(list, stocks.Trade{
-				Sell: t.Type == "sell", Shares: reports.Decimal(t.Shares), Price: reports.Decimal(t.Price),
+				Date: t.Date, Sell: t.Type == "sell", Shares: reports.Decimal(t.Shares), Price: reports.Decimal(t.Price),
 				Fee: reports.Decimal(deref(t.Fee)), Tax: reports.Decimal(deref(t.Tax)),
 			})
 		}

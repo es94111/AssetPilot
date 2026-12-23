@@ -194,7 +194,7 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 			continue
 		}
 		list = append(list, stocks.Trade{
-			Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
+			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
 			Fee: decimal(optional(t.Fee)), Tax: decimal(optional(t.Tax)),
 		})
 		// 股票股利產生的買進。這裡只看備註有沒有這段文字，和 stocks.IsStockDividendTransaction 不同。

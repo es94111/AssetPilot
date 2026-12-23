@@ -148,7 +148,7 @@ func (h holding) sales() ([]sale, error) {
 			continue
 		}
 		trades = append(trades, Trade{
-			Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
+			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
 			Fee: decimal(value(t.Fee)), Tax: decimal(value(t.Tax)),
 		})
 		source = append(source, t)

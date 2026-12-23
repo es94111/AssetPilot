@@ -41,13 +41,12 @@ go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell|Concurre
 
 | 案例 | 未上鎖的對照組 | 上鎖後 |
 | --- | --- | --- |
-| `TestRecurringGeneratedOnce` | 多個請求寫入，總筆數超過 11 筆 | 只有 1 個請求寫入，1 月 31 日及 2 至 11 月各月 28 日各一筆 |
 | `TestNoOversell` | 成功賣出的總股數超過原有的 1,000 股 | 只賣出 1 筆 1,000 股，庫存為 0 |
 | `TestConcurrentStockDeletion` | 已買 20 股、賣 19 股，同時刪除不同買進紀錄後持股為負 | 只刪除 1 筆 1 股的買進，剩餘 19 股買進與 19 股賣出，持股為 0 |
 
-固定收支兩組都呼叫 `GenerateOne`。只有測試用的交易包裝會在對照組移除排程查詢末尾的 `FOR UPDATE`，兩組都核對 11 個日期、請求回報和資料庫筆數，再以一般連線池執行一次，必須新增 0 筆。持股測試另核對資料庫賣出筆數和剩餘股數。這些案例使用簡化資料表，完整 API 移植時仍須驗證實際路由。
+持股測試另核對資料庫賣出筆數和剩餘股數，使用簡化的資料表。固定收支入帳的併發測試在 `internal/recurring/contend_test.go`，使用正式的資料表與路由。
 
-要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`。在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestRecurringGeneratedOnce$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends`，再通過 11 期各一筆的檢查。只在拋棄式測試容器使用這個延遲參數。
+要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`，在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestNoOversell$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends` 再通過。只在拋棄式測試容器使用這個延遲參數。
 
 ### STK-04 股票交易刪除
 

@@ -216,7 +216,7 @@ func TestStepUpReauth(t *testing.T) {
 	f.advance(reauthWindow)
 	check("剛好五分鐘", fields{}, "", 200, "")
 	f.advance(time.Millisecond)
-	const need, failed = "需要重新驗證身分", "重新驗證失敗"
+	const need, failed = msgReauth, "重新驗證失敗"
 	check("沒有附上驗證", fields{}, "", 403, need)
 	check("沒有挑戰碼", fields{"authentication": fields{}}, "", 403, need)
 	check("挑戰碼型別錯誤", fields{"authentication": fields{"id": "x"}, "challengeKey": 1}, "", 403, need)

@@ -137,7 +137,9 @@ func TestDeleteAccount(t *testing.T) {
 
 	a.Token("late")
 	testdb.Exec(t, s, "UPDATE login_sessions SET login_at = login_at - 300001 WHERE user_id = 'late'")
-	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"需要重新驗證身分","reauthRequired":true}`)
+	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"這個帳號還沒有 Google 或 Passkey 可以確認身分，請先在帳號設定新增 Passkey，再操作一次","reauthRequired":false}`)
+	testdb.Exec(t, s, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm) VALUES ('p', 'late', 'k', 'ES256')")
+	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"為了安全，請重新登入，並在五分鐘內再操作一次","reauthRequired":true}`)
 	a.Want("plain", "POST", path, nil, 400, reject("請輸入正確的帳號電子信箱以確認刪除"))
 	a.Want("plain", "POST", path, confirm("late"), 400, reject("請輸入正確的帳號電子信箱以確認刪除"))
 	a.Want("owner", "POST", path, confirm("owner"), 409, reject("請先將共享帳本移交給其他成員，再刪除帳號"))

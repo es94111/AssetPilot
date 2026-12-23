@@ -36,5 +36,5 @@ export async function rejectWithoutReauth(auth: Actor, body: Record<string, unkn
     verifiedSessions.set(String(auth.sessionId || ''), Date.now());
     return null;
   }
-  return NextResponse.json({ error: check.error || '需要重新驗證身分', reauthRequired: true, reauth }, { status: check.status });
+  return NextResponse.json({ error: check.error, reauthRequired: true, reauth }, { status: check.status });
 }

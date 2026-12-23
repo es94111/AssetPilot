@@ -28,7 +28,7 @@ func TestStolenSessionCannotReplaceRecoveryCodes(t *testing.T) {
 	replaced := f.do(t, "POST", codesPath, stolen, fields{"challengeKey": key, "authentication": evil.assertion(value, site)})
 	removed := f.do(t, "DELETE", "/api/account/passkey/"+owner.id, stolen, nil)
 	t.Logf("新增 Passkey %d，更換復原碼 %d，刪除本人的 Passkey %d", added.Code, replaced.Code, removed.Code)
-	if want := `{"error":"需要重新驗證身分","reauthRequired":true,"reauth":"passkey"}`; added.Code != 403 || added.Body.String() != want || replaced.Code == 200 {
+	if want := `{"error":"為了安全，請重新登入，並在五分鐘內再操作一次","reauthRequired":true,"reauth":"passkey"}`; added.Code != 403 || added.Body.String() != want || replaced.Code == 200 {
 		t.Errorf("新增 Passkey 得到 %d %s，更換復原碼 %d", added.Code, added.Body, replaced.Code)
 	}
 	if w := f.do(t, "POST", verifyPath, "", fields{"email": "u1@example.test", "code": codes[0]}); w.Code != 200 {
@@ -129,4 +129,21 @@ func TestReauthWithPasskey(t *testing.T) {
 	if reauth, code := f.addPasskey(t, cookie); reauth != "passkey" || code != 403 {
 		t.Errorf("超過五分鐘：得到 %s %d", reauth, code)
 	}
+}
+
+// 更換復原碼每次都要確認身分。沒有任何登入方式的人登出就進不來，所以請他先新增 Passkey，不能請他重新登入。
+func TestStepUpWithoutAnyMethod(t *testing.T) {
+	t.Parallel()
+	f := setup(t, nil, map[string]string{"GOOGLE_CLIENT_SECRET": "not-real"})
+	testdb.User(t, f.db, "u1")
+	cookie := f.session(t, "u1")
+	f.advance(reauthWindow + time.Millisecond)
+	want(t, "沒有登入方式", f.do(t, "POST", codesPath, cookie, fields{}), 403, `{"error":"`+msgNoMethod+`","reauthRequired":false}`)
+	testdb.Exec(t, f.db, "UPDATE users SET google_id = 'g'")
+	want(t, "只有 Google", f.do(t, "POST", codesPath, cookie, fields{}), 403, `{"error":"`+msgReauth+`","reauthRequired":true}`)
+	testdb.Exec(t, f.db, "UPDATE users SET google_id = ''")
+	if reauth, code := f.addPasskey(t, cookie); reauth != "none" || code != 200 {
+		t.Fatalf("新增 Passkey：得到 %s %d", reauth, code)
+	}
+	want(t, "新增 Passkey 之後", f.do(t, "POST", codesPath, cookie, fields{}), 403, `{"error":"`+msgReauth+`","reauthRequired":true}`)
 }

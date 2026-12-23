@@ -304,7 +304,7 @@ export async function verifyStepUpReauth(
   const authentication = body.authentication as { id?: string } | undefined;
   const challengeKey = typeof body.challengeKey === 'string' ? body.challengeKey : '';
   if (!authentication || !challengeKey) {
-    return { ok: false, status: 403, error: '需要重新驗證身分', reauthRequired: true };
+    return { ok: false, status: 403, error: '為了安全，請重新登入，並在五分鐘內再操作一次', reauthRequired: true };
   }
   const entry = consumePasskeyChallenge(challengeKey);
   if (!entry || entry.purpose || (entry.userId !== null && entry.userId !== userId)) {

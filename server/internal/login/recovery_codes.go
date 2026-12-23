@@ -55,7 +55,7 @@ func (s *Service) recoveryRegenerate(r *http.Request, id auth.Identity) (*httpap
 			return nil, httpapi.RejectBody(check.Status, struct {
 				Error          string `json:"error"`
 				ReauthRequired bool   `json:"reauthRequired"`
-			}{check.Error, true})
+			}{check.Error, check.ReauthRequired})
 		}
 		status, again, err := s.regenerateCodes(r.Context(), id)
 		if err != nil {

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const stepUp = await verifyStepUpReauth(auth.userId, auth.sessionId, body, request.headers);
   if (!stepUp.ok) {
     return NextResponse.json(
-      { error: stepUp.error || '需要重新驗證身分', reauthRequired: true },
+      { error: stepUp.error, reauthRequired: true },
       { status: stepUp.status, headers: NO_STORE },
     );
   }

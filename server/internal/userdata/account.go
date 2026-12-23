@@ -25,7 +25,7 @@ func (h handlers) deleteAccount(r *http.Request, id auth.Identity) (*httpapi.Res
 		return nil, httpapi.RejectBody(verified.Status, struct {
 			Error          string `json:"error"`
 			ReauthRequired bool   `json:"reauthRequired"`
-		}{verified.Error, true})
+		}{verified.Error, verified.ReauthRequired})
 	}
 	confirm := auth.NormalizeEmail(jsin.String(body["confirmEmail"]))
 	removed, err := DeleteUser(r.Context(), h.d, id.OwnerID, func(tx pgx.Tx, user dbq.AdminUserRow) error {

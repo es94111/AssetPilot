@@ -2314,7 +2314,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
     ReauthRequired:
-      description: 登入太久，需要重新驗證身分
+      description: 登入太久，需要重新驗證身分。沒有任何登入方式可以驗證時 reauthRequired 為 false，要先新增 Passkey
       content:
         application/json:
           schema:
@@ -3321,7 +3321,7 @@ paths:
                   error: { type: string }
                   reauthRequired: { type: boolean, const: true }
         "403":
-          description: 需要重新驗證時附上 reauthRequired，來源檢查失敗時只回傳 error
+          description: 需要重新驗證時 reauthRequired 為 true；沒有任何登入方式可以驗證時為 false，要先新增 Passkey；來源檢查失敗時只回傳 error
           content:
             application/json:
               schema:
@@ -3329,7 +3329,7 @@ paths:
                 required: [error]
                 properties:
                   error: { type: string }
-                  reauthRequired: { type: boolean, const: true }
+                  reauthRequired: { type: boolean }
 
   /api/auth/recovery/verify:
     post:

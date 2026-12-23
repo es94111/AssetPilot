@@ -22,7 +22,7 @@ const reauthWindow = 5 * time.Minute
 //	httpapi.RejectBody(result.Status, struct {
 //		Error          string `json:"error"`
 //		ReauthRequired bool   `json:"reauthRequired"`
-//	}{result.Error, true})
+//	}{result.Error, result.ReauthRequired})
 type StepUpReauthResult struct {
 	OK             bool
 	Status         int
@@ -43,7 +43,11 @@ const (
 	ReauthLogin   Reauth = "login"   // 只有 Google，要重新登入
 )
 
-const msgReauth = "需要重新驗證身分"
+// 舊版 App 會直接顯示這些文字，所以要說明下一步。沒有登入方式的人登出就進不來了，不能請他重新登入。
+const (
+	msgReauth   = "為了安全，請重新登入，並在五分鐘內再操作一次"
+	msgNoMethod = "這個帳號還沒有 Google 或 Passkey 可以確認身分，請先在帳號設定新增 Passkey，再操作一次"
+)
 
 // AddMethodReauth 回答新增 Passkey 或綁定 Google 之前要怎麼驗證。偷到舊登入的人若能直接新增，
 // 就能換掉復原碼、刪掉本人的 Passkey，本人再也進不來。
@@ -58,11 +62,16 @@ func (s *Service) AddMethodReauth(ctx context.Context, id auth.Identity) (Reauth
 	if recent, err := s.recent(ctx, q, id); err != nil || recent {
 		return ReauthNone, err
 	}
-	passkeys, err := q.LoginCountPasskeys(ctx, id.ActorID)
+	return s.usableMethod(ctx, q, id.ActorID)
+}
+
+// usableMethod 是可以用來確認身分的登入方式，完全沒有時回傳 ReauthNone。
+func (s *Service) usableMethod(ctx context.Context, q *dbq.Queries, userID string) (Reauth, error) {
+	passkeys, err := q.LoginCountPasskeys(ctx, userID)
 	if err != nil || passkeys > 0 {
 		return ReauthPasskey, err
 	}
-	user, err := q.LoginUser(ctx, id.ActorID)
+	user, err := q.LoginUser(ctx, userID)
 	if err != nil {
 		return ReauthLogin, err
 	}
@@ -91,7 +100,7 @@ func (s *Service) RequireReauth(r *http.Request, id auth.Identity, body jsin.Bod
 		Error          string `json:"error"`
 		ReauthRequired bool   `json:"reauthRequired"`
 		Reauth         Reauth `json:"reauth"`
-	}{check.Error, true, need})
+	}{check.Error, check.ReauthRequired, need})
 }
 
 // recent 表示五分鐘內登入過。
@@ -105,6 +114,7 @@ func (s *Service) recent(ctx context.Context, q *dbq.Queries, id auth.Identity) 
 
 // VerifyStepUpReauth 對應 verifyStepUpReauth：五分鐘內登入過就直接通過，
 // 否則 body 要附上 authentication 與 challengeKey（取自 /api/account/passkey/challenge）。
+// 沒有任何登入方式的人無法驗證，ReauthRequired 是 false，要先新增 Passkey。
 // 檢查的是實際登入的人（id.ActorID）。會寫資料庫，不要在交易裡呼叫。
 func (s *Service) VerifyStepUpReauth(r *http.Request, id auth.Identity, body jsin.Body) (StepUpReauthResult, error) {
 	const failed = "重新驗證失敗"
@@ -118,6 +128,11 @@ func (s *Service) VerifyStepUpReauth(r *http.Request, id auth.Identity, body jsi
 
 	key := text(body["challengeKey"])
 	if !jsin.Truthy(body["authentication"]) || key == "" {
+		if method, err := s.usableMethod(ctx, q, id.ActorID); err != nil {
+			return StepUpReauthResult{}, err
+		} else if method == ReauthNone {
+			return StepUpReauthResult{Status: http.StatusForbidden, Error: msgNoMethod}, nil
+		}
 		return stepUpDenied(http.StatusForbidden, msgReauth)
 	}
 	issued, ok := s.challenges.take(forAccount, key)

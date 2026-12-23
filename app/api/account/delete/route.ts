@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   );
   if (!stepUp.ok) {
     return NextResponse.json(
-      { error: stepUp.error || "需要重新驗證身分", reauthRequired: true },
+      { error: stepUp.error, reauthRequired: true },
       { status: stepUp.status || 403 },
     );
   }

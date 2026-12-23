@@ -102,7 +102,7 @@ func TestStolenSessionCannotUseOwnGoogle(t *testing.T) {
 	}
 	f.provider.profiles["evil"] = person("g-evil", "evil@example.test", true)
 	linked := f.do(t, "POST", linkPath, stolen, f.linkBody(t, stolen, "evil"))
-	if want := `{"error":"需要重新驗證身分","reauthRequired":true,"reauth":"passkey"}`; linked.Code != 403 || linked.Body.String() != want {
+	if want := `{"error":"為了安全，請重新登入，並在五分鐘內再操作一次","reauthRequired":true,"reauth":"passkey"}`; linked.Code != 403 || linked.Body.String() != want {
 		t.Errorf("綁定得到 %d %s", linked.Code, linked.Body)
 	}
 	f.provider.tokens["evil"] = fields{"aud": "google-client", "sub": "g-evil", "email_verified": "true"}

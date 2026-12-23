@@ -2259,6 +2259,22 @@ components:
 
   # 站內 API 的共用錯誤回應（統一錯誤格式 ErrorResponse）
   responses:
+    McpTransportError:
+      description: MCP 傳輸層的錯誤，還沒開始處理訊息
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [jsonrpc, error, id]
+            properties:
+              jsonrpc: { type: string, enum: ['2.0'] }
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: integer }
+                  message: { type: string, minLength: 1 }
+              id: { type: 'null' }
     OAuthError:
       description: OAuth 請求或用戶端認證失敗
       content:
@@ -6281,6 +6297,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: 配股已經賣出，刪除後持股會變成負數
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/stock-dividends/batch-delete:
     post:
@@ -10608,10 +10630,20 @@ paths:
             text/event-stream:
               schema:
                 type: string
+        '202':
+          description: 只有通知或回應，沒有需要回覆的請求
+        '400':
+          $ref: '#/components/responses/McpTransportError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '406':
+          $ref: '#/components/responses/McpTransportError'
+        '413':
+          $ref: '#/components/responses/McpTransportError'
+        '415':
+          $ref: '#/components/responses/McpTransportError'
 
   /api/oauth/authorize:
     post:

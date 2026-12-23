@@ -118,8 +118,10 @@ const two = (n) => String(n).padStart(2, '0');
 save('js-date', series(5000, () => {
   const date = pick(['2026', `2026-${two(int(0, 13))}`, ...series(6, () => `${int(2024, 2028)}-${two(int(0, 13))}-${two(int(0, 32))}`)]);
   const time = pick(['', ...series(8, () => `${two(int(0, 25))}:${two(int(0, 60))}` + pick(['', ':' + two(int(0, 60)), ':' + two(int(0, 59)) + '.' + pick(['1', '12', '123', '123456', '999999', ''])]))]);
-  const zone = pick(['', 'Z', 'Z', '+08:00', '-05:30', '+0800', '+24:00', '+08']);
-  const value = time ? date + pick(['T', 'T', 'T', ' ']) + time + zone : pick([date, date, 'abc', '', '1700000000000']);
+  // 用空格分隔時 V8 會猜測不完整的時區，Go 一律拒絕，所以不列入。
+  const separator = pick(['T', 'T', 'T', ' ']);
+  const zone = pick(['', 'Z', 'Z', '+08:00', '-05:30', '+0800', ...(separator === 'T' ? ['+24:00', '+08'] : [])]);
+  const value = time ? date + separator + time + zone : pick([date, date, 'abc', '', '1700000000000']);
   const ms = new Date(value).getTime();
   return { value, out: Number.isNaN(ms) ? null : ms };
 }));

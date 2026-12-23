@@ -1277,6 +1277,18 @@ abstract class AppLocalizations {
   /// **'尚未綁定 Google 帳號'**
   String get settingsAccountNotLinkedGoogle;
 
+  /// Web path: settings.account.googleSwitchHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。'**
+  String get settingsAccountGoogleSwitchHint;
+
+  /// Web path: settings.account.googleUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個網站還沒有設定 Google 登入，目前無法綁定。'**
+  String get settingsAccountGoogleUnavailable;
+
   /// Web path: settings.account.linkGoogle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1570,12 +1582,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'Passkey 註冊失敗'**
   String get settingsAccountMessagesPasskeyRegisterFailed;
-
-  /// Web path: settings.account.messages.googleTokenPrompt
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'請貼上 Google ID Token 以模擬綁定流程'**
-  String get settingsAccountMessagesGoogleTokenPrompt;
 
   /// Web path: settings.account.messages.googleLinked
   ///

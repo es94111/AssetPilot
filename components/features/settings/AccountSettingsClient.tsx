@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, LogOut, Smartphone, User } from "lucide-react";
+import GoogleLinkSettings from "./GoogleLinkSettings";
 import Disclosure from "@/components/ui/Disclosure";
 import {
   KawaiiCoinBadge,
@@ -69,7 +70,6 @@ export default function AccountSettingsClient() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionsMsg, setSessionsMsg] = useState("");
-  const [googleMsg, setGoogleMsg] = useState("");
   const [deleteMsg, setDeleteMsg] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
@@ -347,30 +347,6 @@ export default function AccountSettingsClient() {
       await loadPasskeys();
     } catch (e: any) {
       setPkError(e.message || ta("messages.passkeyRegisterFailed"));
-    }
-  }
-
-  async function handleLinkGoogle() {
-    setGoogleMsg("");
-    const credential = window.prompt(ta("messages.googleTokenPrompt"));
-    if (!credential) return;
-    try {
-      await apiPost("/api/account/link-google", { credential });
-      setGoogleMsg(ta("messages.googleLinked"));
-      await load();
-    } catch (e: any) {
-      setGoogleMsg(e.message || ta("messages.googleLinkFailed"));
-    }
-  }
-
-  async function handleUnlinkGoogle() {
-    setGoogleMsg("");
-    try {
-      await apiDelete("/api/account/settings/google");
-      setGoogleMsg(ta("messages.googleUnlinked"));
-      await load();
-    } catch (e: any) {
-      setGoogleMsg(e.message || ta("messages.googleUnlinkFailed"));
     }
   }
 
@@ -661,26 +637,7 @@ export default function AccountSettingsClient() {
         </Button>
       </div>
 
-      <div className="py-4">
-        <h3 className="text-lg font-semibold mb-4">{ta("googleTitle")}</h3>
-        <p className="text-sm text-slate-500 mb-4">
-          {ta("statusPrefix")}
-          {profile?.googleLinked ? ta("linkedGoogle") : ta("notLinkedGoogle")}
-        </p>
-        <div className="flex gap-3 flex-wrap">
-          {!profile?.googleLinked && (
-            <Button onClick={handleLinkGoogle}>{ta("linkGoogle")}</Button>
-          )}
-          {profile?.googleLinked && (
-            <Button variant="outline" onClick={handleUnlinkGoogle}>
-              {ta("unlink")}
-            </Button>
-          )}
-        </div>
-        {googleMsg && (
-          <p className="text-sm text-slate-600 mt-3">{googleMsg}</p>
-        )}
-      </div>
+      <GoogleLinkSettings linked={!!profile?.googleLinked} onChange={(googleLinked) => setProfile((current: any) => ({ ...current, googleLinked }))} />
 
       <div className="py-4">
         <div className="flex items-center justify-between mb-4">

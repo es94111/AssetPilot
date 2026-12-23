@@ -183,6 +183,79 @@ if (!process.env.DATABASE_URL) {
   });
 }
 
+if (process.env.DATABASE_URL) {
+  test("綁定 Google 的 state 只給同一次登入使用，用過、登入用的和別人的都拒絕", async () => {
+    process.env.APP_URL = "https://app.example.test";
+    process.env.GOOGLE_CLIENT_ID = "test-id";
+    process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+    const { initDB, getDB, queryOne } = await import("../../lib/db");
+    await initDB();
+    const { createLoginSession } = await import("../../lib/sessionHelpers");
+    const { POST: link } = await import("../../app/api/account/link-google/route");
+    const { POST: login } = await import("../../app/api/auth/google/route");
+    const { GET: issue } = await import("../../app/api/auth/google/state/route");
+    const db = getDB();
+    const ids = ["me", "you"].map((name) => `google-link-${name}-${crypto.randomUUID()}`);
+    for (const id of ids) db.run("INSERT INTO users (id, email, password_hash, display_name) VALUES (?, ?, 'x', 'x')", [id, id + "@example.test"]);
+    const [me, again, you] = [ids[0], ids[0], ids[1]].map((id) => "authToken=" + createLoginSession(id, 0, {}).token);
+    const originalFetch = globalThis.fetch;
+    let profile: Record<string, unknown> = {};
+    let tokenOk = true;
+    globalThis.fetch = async (url) => {
+      if (String(url).startsWith("https://oauth2.googleapis.com/token")) {
+        return tokenOk ? Response.json({ id_token: "t", access_token: "a" }) : Response.json({ error: "invalid_grant" }, { status: 400 });
+      }
+      if (String(url).startsWith("https://www.googleapis.com/oauth2/v3/userinfo")) return Response.json(profile);
+      throw new Error("不應連到 " + url);
+    };
+    const state = async (cookie: string, purpose = "?purpose=link") => {
+      const res = await issue(new NextRequest("https://app.example.test/api/auth/google/state" + purpose, { headers: { cookie } }));
+      return { status: res.status, ...(await res.json()) };
+    };
+    const send = async (issued: unknown, cookie = me, handler: (request: NextRequest) => Promise<Response> = link, extra = {}) => {
+      const res = await handler(new NextRequest("https://app.example.test/api/account/link-google", {
+        method: "POST", headers: { cookie, origin: "https://app.example.test", "content-type": "application/json" },
+        body: JSON.stringify({ code: "c", redirect_uri: "https://app.example.test", state: issued, ...extra }),
+      }));
+      const body = await res.json();
+      return [res.status, body.code ?? body.error ?? body.googleEmail];
+    };
+    const googleId = () => String(queryOne("SELECT google_id FROM users WHERE id = ?", [ids[0]])?.google_id || "");
+    try {
+      profile = { sub: ids[0] + "-g", email: "Other@Example.test", email_verified: true };
+      assert.equal((await state("")).status, 401);
+      for (const issued of [undefined, (await state(me, "")).state, (await state(you)).state, (await state(again)).state]) {
+        assert.deepEqual(await send(issued), [400, "state_mismatch"]);
+      }
+      const bound = await state(me);
+      assert.deepEqual(await send(bound.state, "", login, { bindingToken: bound.bindingToken }), [400, "state_mismatch"]);
+      assert.deepEqual(await send((await state(me)).state, me, link, { redirect_uri: "https://evil.example" }), [400, "invalid_redirect_uri"]);
+      tokenOk = false;
+      assert.deepEqual(await send((await state(me)).state), [400, "Google 授權碼交換失敗：invalid_grant"]);
+      tokenOk = true;
+      profile.email_verified = false;
+      assert.deepEqual(await send((await state(me)).state), [403, "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證"]);
+      assert.equal(googleId(), "");
+
+      profile.email_verified = "true";
+      const good = (await state(me)).state;
+      assert.deepEqual(await send(good), [200, "other@example.test"]);
+      assert.deepEqual(await send(good), [400, "state_mismatch"]);
+      assert.equal(googleId(), ids[0] + "-g");
+      assert.deepEqual(await send((await state(you)).state, you), [400, "此 Google 帳號已被其他使用者綁定"]);
+      profile.sub = ids[0] + "-second";
+      assert.deepEqual(await send((await state(me)).state), [409, "google_already_linked"]);
+      assert.equal(googleId(), ids[0] + "-g");
+    } finally {
+      globalThis.fetch = originalFetch;
+      for (const id of ids) {
+        db.run("DELETE FROM login_sessions WHERE user_id = ?", [id]);
+        db.run("DELETE FROM users WHERE id = ?", [id]);
+      }
+    }
+  });
+}
+
 test("寫入設定檔時不能夾帶換行", async () => {
   const { writeEnvVars } = await import("../../lib/envSecrets");
   for (const value of ["a\nJWT_SECRET=x", "a\rb"]) assert.throws(() => writeEnvVars({ MEGA_S4_BUCKET: value }), /不能包含換行/);

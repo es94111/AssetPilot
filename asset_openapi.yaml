@@ -2853,6 +2853,11 @@ paths:
       tags: [Auth]
       summary: 取得 Google OAuth state nonce
       security: []
+      parameters:
+        - name: purpose
+          in: query
+          description: 填 link 時取得綁定 Google 用的 state，需要登入，只有同一次登入能用在 linkGoogle
+          schema: { type: string, enum: [link] }
       responses:
         "200":
           description: State token
@@ -2864,6 +2869,9 @@ paths:
                 properties:
                   state: { type: string }
                   bindingToken: { type: string }
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+          description: purpose=link 但沒有登入
 
   /api/auth/google:
     post:
@@ -3065,10 +3073,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [credential]
+              description: 網頁送 code、state、redirect_uri；App 送 credential
               properties:
-                credential:
-                  type: string
+                credential: { type: string, description: Google ID token }
+                code: { type: string, description: Google 授權視窗回傳的授權碼 }
+                state: { type: string, description: 由 authGoogleState（purpose=link）取得，只能用一次 }
+                redirect_uri: { type: string }
       responses:
         "200":
           description: 綁定成功
@@ -3085,6 +3095,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: Google 信箱還沒有驗證
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 已綁定另一個 Google 帳號，要先解除（code 為 google_already_linked）
 
   /api/account/unlink-google:
     post:

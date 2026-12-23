@@ -85,7 +85,8 @@ func (q *Queries) OauthloginInsertUser(ctx context.Context, arg OauthloginInsert
 }
 
 const oauthloginLinkGoogle = `-- name: OauthloginLinkGoogle :execrows
-UPDATE users SET google_id = $1::text, avatar_url = $2::text WHERE id = $3
+UPDATE users SET google_id = $1::text, avatar_url = $2::text
+WHERE id = $3 AND COALESCE(google_id, '') IN ('', $1::text)
 `
 
 type OauthloginLinkGoogleParams struct {
@@ -94,6 +95,7 @@ type OauthloginLinkGoogleParams struct {
 	UserID    string
 }
 
+// 已經綁定另一個 Google 帳號時更新 0 筆。同時綁定時，後到的會等前一個提交再重新檢查。
 func (q *Queries) OauthloginLinkGoogle(ctx context.Context, arg OauthloginLinkGoogleParams) (int64, error) {
 	result, err := q.db.Exec(ctx, oauthloginLinkGoogle, arg.GoogleID, arg.AvatarUrl, arg.UserID)
 	if err != nil {

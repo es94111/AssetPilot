@@ -25,6 +25,8 @@ const (
 	googleTokeninfoURL = "https://oauth2.googleapis.com/tokeninfo"
 )
 
+const msgUnverified = "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證"
+
 type googleProfile struct {
 	id, email, name, picture string
 	verified                 bool
@@ -208,7 +210,7 @@ func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (d
 		}
 		user, refused, err = findGoogle(ctx, tx, p)
 		if errors.Is(err, pgx.ErrNoRows) && !p.verified {
-			return dbq.User{}, nil, httpapi.Reject(http.StatusForbidden, "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證")
+			return dbq.User{}, nil, httpapi.Reject(http.StatusForbidden, msgUnverified)
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return s.create(ctx, tx, newUser{email: p.email, name: p.name, googleID: p.id, avatar: p.picture})

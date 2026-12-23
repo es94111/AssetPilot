@@ -30,38 +30,14 @@ import {
   getTurnstileSiteKey,
   verifyTurnstileToken,
 } from "../../../../lib/turnstile";
-import { getConfiguredAppOrigin } from "../../../../lib/appOrigin";
+import {
+  GOOGLE_EMAIL_UNVERIFIED,
+  exchangeGoogleCode,
+  isAllowedGoogleRedirectUri,
+} from "../../../../lib/googleOAuth";
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
-const GOOGLE_OAUTH_REDIRECT_URIS = (
-  process.env.GOOGLE_OAUTH_REDIRECT_URIS || ""
-)
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
-
-function buildGoogleRedirectAllowlist() {
-  const appOrigin = getConfiguredAppOrigin();
-  const fallback = appOrigin ? [appOrigin, `${appOrigin}/`, `${appOrigin}/app/google-callback`] : [];
-  if (process.env.NODE_ENV !== "production") {
-    const localOrigin = `http://localhost:${process.env.PORT || 3000}`;
-    fallback.push(localOrigin, `${localOrigin}/`);
-  }
-  return new Set([...fallback, ...GOOGLE_OAUTH_REDIRECT_URIS]);
-}
-
-function isAllowedGoogleRedirectUri(uri: string) {
-  if (!uri) return false;
-  const googleRedirectUriAllowlist = buildGoogleRedirectAllowlist();
-  if (googleRedirectUriAllowlist.has(uri)) return true;
-  const stripped = String(uri).replace(/\/$/, "");
-  return (
-    googleRedirectUriAllowlist.has(stripped) ||
-    googleRedirectUriAllowlist.has(stripped + "/")
-  );
-}
-
 const GOOGLE_OAUTH_TXN_COOKIE = "google_oauth_txn";
 
 export async function POST(request: Request) {
@@ -121,6 +97,7 @@ export async function POST(request: Request) {
   )?.value;
   const providedBindingToken = String(bodyBindingToken || cookieBindingToken || "");
   if (
+    stateEntry.link ||
     !stateEntry.bindingToken ||
     providedBindingToken !== stateEntry.bindingToken
   ) {
@@ -161,67 +138,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const originalRedirect = String(redirect_uri || "").trim();
-    const redirectCandidates = originalRedirect
-      ? [
-          ...new Set([
-            originalRedirect,
-            originalRedirect.endsWith("/")
-              ? originalRedirect.slice(0, -1)
-              : originalRedirect + "/",
-          ]),
-        ]
-      : [""];
-
-    let tokenData: any = null;
-    let tokenRes: Response | null = null;
-    for (const ru of redirectCandidates) {
-      tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          code,
-          client_id: GOOGLE_CLIENT_ID,
-          client_secret: GOOGLE_CLIENT_SECRET,
-          redirect_uri: ru,
-          grant_type: "authorization_code",
-        }),
-      });
-      tokenData = await tokenRes.json();
-      if (tokenRes.ok && tokenData.id_token) break;
-    }
-
-    if (!tokenRes?.ok || !tokenData?.id_token) {
-      return NextResponse.json(
-        {
-          error:
-            "Google 授權碼交換失敗：" +
-            (tokenData?.error_description || tokenData?.error || "未知錯誤"),
-        },
-        { status: 401 },
-      );
-    }
-
-    const userinfoRes = await fetch(
-      "https://www.googleapis.com/oauth2/v3/userinfo",
-      {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` },
-      },
-    );
-    const userinfo = await userinfoRes.json();
-    const email = normalizeEmail(userinfo.email);
-    const name = userinfo.name || email?.split("@")[0] || "Google User";
-    const googleId = userinfo.sub;
-    const picture = userinfo.picture || "";
-    // 任何人都能用別人的信箱建立 Google 帳號而不完成驗證，所以沒驗證的信箱不能代表本人。
-    const emailVerified =
-      String(userinfo.email_verified).toLowerCase() === "true";
-
-    if (!email || !googleId)
-      return NextResponse.json(
-        { error: "無法取得 Google 帳號 Email" },
-        { status: 400 },
-      );
+    const result = await exchangeGoogleCode(code, String(redirect_uri || ""));
+    if (!("profile" in result))
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    const { googleId, email, name, picture, emailVerified } = result.profile;
 
     const db = getDB();
     let user = queryOne("SELECT * FROM users WHERE google_id = ?", [googleId]);
@@ -264,7 +184,7 @@ export async function POST(request: Request) {
     }
     if (!user && !emailVerified) {
       return NextResponse.json(
-        { error: "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證" },
+        { error: GOOGLE_EMAIL_UNVERIFIED },
         { status: 403 },
       );
     }

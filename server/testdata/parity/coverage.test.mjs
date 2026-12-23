@@ -211,7 +211,7 @@ test('extra requests are unique and do not double count coverage, including mult
   const challenges = expanded.filter((c) => c.name.endsWith('/challenge'));
   assert.equal(challenges.length, 6);
   const states = expanded.filter((c) => c.name.endsWith('/state'));
-  assert.equal(states.length, 3);
+  assert.equal(states.length, 6);
   const probes = expanded.filter((c) => /\/(not-found|at-limit|too-large)$/.test(c.name));
   assert.equal(probes.length, 5);
   const deletions = expanded.filter((c) => c.name.includes('/stk04-'));
@@ -246,8 +246,8 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(api.length, 32);
   const mcp = expanded.filter((c) => c.name.includes('/mcp01-'));
   assert.equal(mcp.length, 81);
-  const mismatch = expanded.filter((c) => c.name.endsWith('/mismatch'));
-  assert.equal(mismatch.length, 1);
+  const mismatch = expanded.filter((c) => /\/(mismatch|login-state|already-linked)$/.test(c.name));
+  assert.equal(mismatch.length, 3);
   const extras = [mismatch, books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp, files];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {

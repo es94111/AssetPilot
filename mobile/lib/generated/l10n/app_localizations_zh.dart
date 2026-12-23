@@ -623,6 +623,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccountNotLinkedGoogle => '尚未綁定 Google 帳號';
 
   @override
+  String get settingsAccountGoogleSwitchHint =>
+      '要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。';
+
+  @override
+  String get settingsAccountGoogleUnavailable => '這個網站還沒有設定 Google 登入，目前無法綁定。';
+
+  @override
   String get settingsAccountLinkGoogle => '綁定 Google 帳號';
 
   @override
@@ -773,10 +780,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAccountMessagesPasskeyRegisterFailed => 'Passkey 註冊失敗';
-
-  @override
-  String get settingsAccountMessagesGoogleTokenPrompt =>
-      '請貼上 Google ID Token 以模擬綁定流程';
 
   @override
   String get settingsAccountMessagesGoogleLinked => 'Google 帳號已綁定';
@@ -8100,6 +8103,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsAccountNotLinkedGoogle => '尚未綁定 Google 帳號';
 
   @override
+  String get settingsAccountGoogleSwitchHint =>
+      '要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。';
+
+  @override
+  String get settingsAccountGoogleUnavailable => '這個網站還沒有設定 Google 登入，目前無法綁定。';
+
+  @override
   String get settingsAccountLinkGoogle => '綁定 Google 帳號';
 
   @override
@@ -8250,10 +8260,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsAccountMessagesPasskeyRegisterFailed => 'Passkey 註冊失敗';
-
-  @override
-  String get settingsAccountMessagesGoogleTokenPrompt =>
-      '請貼上 Google ID Token 以模擬綁定流程';
 
   @override
   String get settingsAccountMessagesGoogleLinked => 'Google 帳號已綁定';

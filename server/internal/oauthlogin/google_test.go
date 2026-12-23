@@ -337,7 +337,7 @@ func TestLinkGoogle(t *testing.T) {
 	testdb.User(t, f.db, "u2")
 	u1, u2 := f.session(t, "u1"), f.session(t, "u2")
 	info := func(change fields) fields {
-		out := fields{"aud": "google-client", "sub": "g1", "email": "Me@Example.test", "picture": "p", "iss": "https://accounts.google.com", "exp": fmt.Sprint(begin.Unix() + 60)}
+		out := fields{"aud": "google-client", "sub": "g1", "email": "Me@Example.test", "email_verified": "true", "picture": "p", "iss": "https://accounts.google.com", "exp": fmt.Sprint(begin.Unix() + 60)}
 		for k, v := range change {
 			out[k] = v
 		}
@@ -345,7 +345,7 @@ func TestLinkGoogle(t *testing.T) {
 	}
 	f.provider.tokens = map[string]fields{
 		"good +/&": info(nil), "aud": info(fields{"aud": "other"}), "iss": info(fields{"iss": "https://evil.example"}),
-		"exp": info(fields{"exp": fmt.Sprint(begin.Unix())}), "sub": info(fields{"sub": ""}),
+		"exp": info(fields{"exp": fmt.Sprint(begin.Unix())}), "sub": info(fields{"sub": ""}), "unverified": info(fields{"email_verified": nil}),
 	}
 	wantError(t, "沒有登入", f.do(t, "POST", path, "", nil), 401, "未登入")
 	wantError(t, "沒有憑證", f.do(t, "POST", path, u1, fields{}), 400, "缺少 Google 憑證")
@@ -353,6 +353,7 @@ func TestLinkGoogle(t *testing.T) {
 		"iss": "Google 憑證驗證失敗", "exp": "Google 憑證驗證失敗", "sub": "Google 憑證驗證失敗"} {
 		wantError(t, credential, f.do(t, "POST", path, u1, fields{"credential": credential}), 401, message)
 	}
+	wantError(t, "信箱沒有驗證", f.do(t, "POST", path, u1, fields{"credential": "unverified"}), 403, msgUnverified)
 	w := f.do(t, "POST", path, u1, fields{"credential": "good +/&"})
 	if w.Code != 200 || w.Body.String() != `{"success":true,"googleEmail":"me@example.test","avatarUrl":"p"}` {
 		t.Errorf("得到 %d %s", w.Code, w.Body)
@@ -430,7 +431,7 @@ func TestLogsHaveNoSecrets(t *testing.T) {
 	testdb.User(t, f.db, "u1")
 	const code, credential = "code-very-secret", "credential-very-secret"
 	f.provider.profiles[code] = person("g1", "private@example.test", true)
-	f.provider.tokens[credential] = fields{"aud": "google-client", "sub": "g1"}
+	f.provider.tokens[credential] = fields{"aud": "google-client", "sub": "g1", "email_verified": "true"}
 	cookie, tokens := f.session(t, "u1"), []string{}
 	run := func() {
 		body := f.googleBody(code)

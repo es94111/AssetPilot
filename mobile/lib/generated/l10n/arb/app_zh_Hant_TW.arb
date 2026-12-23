@@ -994,6 +994,16 @@
     "description": "Web path: settings.account.notLinkedGoogle",
     "x-webPath": "settings.account.notLinkedGoogle"
   },
+  "settingsAccountGoogleSwitchHint": "要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。",
+  "@settingsAccountGoogleSwitchHint": {
+    "description": "Web path: settings.account.googleSwitchHint",
+    "x-webPath": "settings.account.googleSwitchHint"
+  },
+  "settingsAccountGoogleUnavailable": "這個網站還沒有設定 Google 登入，目前無法綁定。",
+  "@settingsAccountGoogleUnavailable": {
+    "description": "Web path: settings.account.googleUnavailable",
+    "x-webPath": "settings.account.googleUnavailable"
+  },
   "settingsAccountLinkGoogle": "綁定 Google 帳號",
   "@settingsAccountLinkGoogle": {
     "description": "Web path: settings.account.linkGoogle",
@@ -1241,11 +1251,6 @@
   "@settingsAccountMessagesPasskeyRegisterFailed": {
     "description": "Web path: settings.account.messages.passkeyRegisterFailed",
     "x-webPath": "settings.account.messages.passkeyRegisterFailed"
-  },
-  "settingsAccountMessagesGoogleTokenPrompt": "請貼上 Google ID Token 以模擬綁定流程",
-  "@settingsAccountMessagesGoogleTokenPrompt": {
-    "description": "Web path: settings.account.messages.googleTokenPrompt",
-    "x-webPath": "settings.account.messages.googleTokenPrompt"
   },
   "settingsAccountMessagesGoogleLinked": "Google 帳號已綁定",
   "@settingsAccountMessagesGoogleLinked": {

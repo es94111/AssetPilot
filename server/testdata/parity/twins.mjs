@@ -415,7 +415,7 @@ try {
       const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx', 'holidays', 'recurring'].map((name) => 'market-' + name);
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
     } else if (process.env.PARITY_SUITE === 'providers') {
-      assert.deepEqual(recorded, ['ready', 'link-viewer', 'link-owner',
+      assert.deepEqual(recorded, ['ready', 'exchange-viewer', 'profile-viewer', 'link-owner', 'exchange-other', 'profile-other',
         'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner',
         'local-google-other', 'exchange-other', 'profile-other']);
     } else assert.deepEqual(recorded, calls, db + ' provider calls');

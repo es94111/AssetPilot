@@ -19,4 +19,6 @@ UPDATE users SET google_id = $1, has_password = $2, avatar_url = $3, display_nam
 SELECT EXISTS (SELECT FROM users WHERE google_id = sqlc.arg(google_id)::text AND id <> sqlc.arg(user_id));
 
 -- name: OauthloginLinkGoogle :execrows
-UPDATE users SET google_id = sqlc.arg(google_id)::text, avatar_url = sqlc.arg(avatar_url)::text WHERE id = sqlc.arg(user_id);
+-- 已經綁定另一個 Google 帳號時更新 0 筆。同時綁定時，後到的會等前一個提交再重新檢查。
+UPDATE users SET google_id = sqlc.arg(google_id)::text, avatar_url = sqlc.arg(avatar_url)::text
+WHERE id = sqlc.arg(user_id) AND COALESCE(google_id, '') IN ('', sqlc.arg(google_id)::text);

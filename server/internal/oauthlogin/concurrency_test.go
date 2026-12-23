@@ -230,7 +230,7 @@ func TestLinkAfterRevoke(t *testing.T) {
 				if revoked {
 					testdb.Exec(t, f.db, "UPDATE login_sessions SET revoked_at = 1")
 				}
-				return 200, `{"aud":"google-client","sub":"g1"}`, true
+				return 200, `{"aud":"google-client","sub":"g1","email_verified":"true"}`, true
 			})
 			w := f.do(t, "POST", "/api/account/link-google", cookie, fields{"credential": "a"})
 			google := testdb.One[string](t, f.db, "SELECT google_id FROM users")
@@ -247,7 +247,7 @@ func TestLinkAfterRevoke(t *testing.T) {
 // google_id 沒有唯一索引，20 個人同時綁定同一個 Google 帳號只能成功一個。
 func TestLinkOnce(t *testing.T) {
 	lockCases(t, func(t *testing.T, f *fixture, locked bool) {
-		f.provider.tokens["a"] = fields{"aud": "google-client", "sub": "g1"}
+		f.provider.tokens["a"] = fields{"aud": "google-client", "sub": "g1", "email_verified": "true"}
 		got := testdb.Statuses(f.send(t, func(i int) *http.Request {
 			user := fmt.Sprintf("u%d", i)
 			testdb.User(t, f.db, user)

@@ -21,7 +21,7 @@ import {
   isLedgerDataApiRequest,
 } from "./ledgerContext";
 
-type ApiAuthResult = {
+export type ApiAuthResult = {
   userId: string;
   actorUserId: string;
   ledgerId?: string;

@@ -23,10 +23,15 @@ type refusal struct {
 
 // conflict 表示這個信箱的帳號不能用這次的身分登入。code 同時寫進失敗紀錄。
 func conflict(email, code, message string) *refusal {
-	return &refusal{email, code, httpapi.RejectBody(http.StatusConflict, struct {
+	return &refusal{email, code, coded(http.StatusConflict, code, message)}
+}
+
+// coded 是帶有代碼的錯誤回應。
+func coded(status int, code, message string) error {
+	return httpapi.RejectBody(status, struct {
 		Error string `json:"error"`
 		Code  string `json:"code"`
-	}{message, code})}
+	}{message, code})
 }
 
 // fail 留下登入失敗紀錄，再回傳 reply。

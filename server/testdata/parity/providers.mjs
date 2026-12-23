@@ -69,15 +69,22 @@ export function providers(cases) {
 }
 
 export function withProviderState(operation, request) {
-  if (operation === 'linkGoogle') return [request];
+  if (operation === 'linkGoogle') {
+    // viewer 走網頁的授權碼，owner 走 App 的 credential，再試著換成另一個 Google 帳號。
+    if (request.provider === 'viewer') return withState(request, '?purpose=link');
+    const again = (name, provider, rest) => ({ name: operation + '/' + name, method: 'POST', path: request.path, headers: request.headers, provider, ...rest });
+    return [request,
+      ...withState(again('login-state', 'owner', { expectStatus: 400, expect: { '/code': 'state_mismatch' } })),
+      ...withState(again('already-linked', 'other', { expectStatus: 409, expect: { '/code': 'google_already_linked' } }), '?purpose=link')];
+  }
   const pair = withState(request);
   if (request.provider !== 'owner') return pair;
   return [...pair, ...withState({ name: operation + '/mismatch', method: 'POST', path: request.path, headers: { Origin: 'https://example.test' },
     provider: 'other', expectStatus: 409, expect: { '/code': 'google_account_mismatch' } })];
 }
 
-function withState(request) {
+function withState(request, query = '') {
   return [{ name: request.name + '/state', method: 'GET', headers: request.headers,
-    path: '/api/auth/google/state', issued: 'google', expectStatus: 200,
+    path: '/api/auth/google/state' + query, issued: 'google', expectStatus: 200,
     save: { providerState: '/state', providerBinding: '/bindingToken' } }, request];
 }

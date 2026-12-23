@@ -102,6 +102,11 @@ func (l *lab) sample(out string, ring bool) {
 	third.login(key) // 用真正的登入流程留下一個有效的登入
 	l.say("升級到目前的 v6，資料庫 %s", pg.query("assetpilot", "SELECT pg_size_pretty(pg_database_size('assetpilot'))"))
 
+	// 其中一張照片當作存在 S3，檔案只出現在 Restic 快照。
+	remote := pg.query("assetpilot", "SELECT id || '|' || local_path FROM transaction_attachments ORDER BY created_at DESC LIMIT 1")
+	remoteID, remotePath, _ := strings.Cut(remote, "|")
+	pg.query("assetpilot", "UPDATE transaction_attachments SET storage = 's3', bucket = 'sample-photos', object_key = 'sample-key', local_path = '' WHERE id = '"+remoteID+"'")
+
 	phrase := "sample-" + random(12)
 	body, err := json.Marshal(fields{"passphrase": phrase})
 	l.must(err, "產生請求")
@@ -114,7 +119,8 @@ func (l *lab) sample(out string, ring bool) {
 	for name, value := range env {
 		fmt.Fprintf(&keys, "%s=%s\n", name, value)
 	}
-	keys.WriteString("APP_URL=" + sampleSite + "\nSMTP_HOST=smtp.example.com\nSMTP_USER=sample\nSMTP_PASSWORD=\"sample-password\"\nSENTRY_DSN=https://sample@sentry.example.com/1\nRESEND_API_KEY=sample-resend\n")
+	keys.WriteString("APP_URL=" + sampleSite + "\nSMTP_HOST=smtp.example.com\nSMTP_USER=sample\nSMTP_PASSWORD=\"sample-password\"\nSENTRY_DSN=https://sample@sentry.example.com/1\nRESEND_API_KEY=sample-resend\n" +
+		"TRANSACTION_PHOTO_S3_BUCKET=sample-photos\nTRANSACTION_PHOTO_S3_ACCESS_KEY_ID=sample-access\nTRANSACTION_PHOTO_S3_SECRET_ACCESS_KEY=sample-secret-key\n")
 	write := func(name string, content []byte) {
 		l.must(os.WriteFile(filepath.Join(out, name), content, 0o600), "寫入 "+name)
 	}
@@ -125,7 +131,38 @@ func (l *lab) sample(out string, ring bool) {
 	l.must(err, "pg_dump")
 	write("backup.dump", dump)
 	l.docker("cp", third.name+":/app/uploads/transaction-photos", filepath.Join(out, "photos"))
+	l.snapshotFolder(pg, out, dump, remoteID, remotePath)
+	l.must(os.Remove(filepath.Join(out, "photos", remotePath)), "移走 S3 的照片")
 	l.say("已寫入 %s：backup.apb（%d KB）、backup.dump、passphrase.txt、keys.env、photos", out, len(archive)>>10)
+}
+
+// snapshotFolder 產生 restic restore 之後的資料夾，格式和 internal/backup 的 capture 相同。
+func (l *lab) snapshotFolder(pg *database, out string, dump []byte, remoteID, remotePath string) {
+	dir := filepath.Join(out, "snapshot", "tmp", "assetpilot-restic-sample")
+	l.must(os.MkdirAll(filepath.Join(dir, "attachments"), 0o700), "建立快照")
+	type attachment struct {
+		ID        string `json:"id"`
+		Storage   string `json:"storage"`
+		LocalPath string `json:"localPath"`
+		File      string `json:"file"`
+		SHA256    string `json:"sha256"`
+	}
+	var list []attachment
+	for line := range strings.Lines(pg.query("assetpilot", "SELECT id || '|' || storage || '|' || coalesce(local_path, '') FROM transaction_attachments")) {
+		f := strings.Split(strings.TrimSpace(line), "|")
+		from := f[2]
+		if f[0] == remoteID {
+			from = remotePath
+		}
+		b := l.read(filepath.Join(out, "photos", from))
+		file := filepath.Join("attachments", f[0])
+		l.must(os.WriteFile(filepath.Join(dir, file), b, 0o600), "寫入快照")
+		list = append(list, attachment{f[0], f[1], f[2], file, sum(b)})
+	}
+	b, err := json.Marshal(fields{"database": fields{"file": "database.dump", "sha256": sum(dump)}, "attachments": list})
+	l.must(err, "產生 manifest.json")
+	l.must(os.WriteFile(filepath.Join(dir, "manifest.json"), b, 0o600), "寫入快照")
+	l.must(os.WriteFile(filepath.Join(dir, "database.dump"), dump, 0o600), "寫入快照")
 }
 
 // ageSchema 把結構改成從更早的版本升級上來的樣子，和 internal/backup 測試的同名函式做相同的事。

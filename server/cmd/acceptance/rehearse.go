@@ -21,6 +21,7 @@ type drill struct {
 	fault      string            // 放進 v7 副本的錯誤
 	keys       map[string]string // 換掉的金鑰
 	dump       bool              // 改用 pg_dump 檔
+	snapshot   bool              // 改用 Restic 快照
 	secrets    bool              // 只做到加密資料的檢查
 	plain      bool              // 改用沒有啟用金鑰環的資料
 	want       []string          // 報告必須出現的內容
@@ -31,6 +32,7 @@ func drills() []drill {
 	return []drill{
 		{name: "clean", what: "正確的 .apb 副本要通過", want: []string{"結果：通過"}},
 		{name: "dump", what: "正確的 pg_dump 副本要通過", dump: true, secrets: true, want: []string{"加密檢查都通過"}},
+		{name: "snapshot", what: "正確的 Restic 快照要通過，S3 的照片也解得開", snapshot: true, secrets: true, want: []string{"加密檢查都通過", "本機照片：3 筆都解得開", "S3 照片（由快照解密）：1 筆都解得開"}},
 		{name: "amount", what: "一筆交易的金額多 1 元", fault: "amount", want: []string{"結果：不通過", "個人帳本的月報表：", "個人帳本的總資產：", "個人帳本的匯出檔：", "交易 CSV，欄位", "數字不同"}},
 		{name: "row", what: "少一筆交易", fault: "row", want: []string{"結果：不通過", "個人帳本的帳戶與餘額：", "個人帳本的月報表：", "v7 少了這一筆", "筆數不同"}},
 		{name: "shares", what: "一筆股票交易多 1 股", fault: "shares", want: []string{"結果：不通過", "個人帳本的持股與成本：", "個人帳本的已實現與未實現損益："}},
@@ -107,6 +109,9 @@ func (d drill) play(ctx context.Context, o options, c copyOptions, sample, work 
 	c.backup, c.passphraseFile, c.photos = filepath.Join(sample, "backup.apb"), filepath.Join(sample, "passphrase.txt"), filepath.Join(sample, "photos")
 	if d.dump {
 		c.backup = filepath.Join(sample, "backup.dump")
+	}
+	if d.snapshot {
+		c.backup, c.photos = filepath.Join(sample, "snapshot"), ""
 	}
 	c.fault, c.secretsOnly = d.fault, d.secrets
 	for name, value := range d.keys {

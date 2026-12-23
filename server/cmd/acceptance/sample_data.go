@@ -26,6 +26,9 @@ func (l *lab) fill(pg *database) {
 		pg.query("assetpilot", strings.NewReplacer("{u}", id, "{k}", fmt.Sprint(i+1), "{n}", fmt.Sprint(count)).Replace(sampleSQL))
 	}
 	pg.query("assetpilot", strings.ReplaceAll(sampleShared, "{admin}", admin))
+	// 會受金額修正（fix/money-all）影響的舊資料：匯入時沒有台幣金額的支出，以及有小數的美股。
+	pg.query("assetpilot", `UPDATE transactions SET twd_amount = 0 WHERE user_id = 'sample-2' AND currency = 'TWD' AND id ~ '5$';
+		UPDATE stock_transactions SET shares = shares + 0.333 WHERE stock_id LIKE '%-3' AND type = 'buy'`)
 }
 
 // sampleSQL 是一位使用者的資料。{u} 是識別碼，{k} 是編號，{n} 是交易筆數。

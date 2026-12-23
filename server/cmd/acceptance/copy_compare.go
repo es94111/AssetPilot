@@ -44,6 +44,7 @@ func (r *copyRun) questions(p *person, l ledgerRef) []question {
 		ask("持股與成本", "費率設定", "/api/stock-settings"),
 		ask("已實現與未實現損益", "已實現損益明細", "/api/stock-realized"),
 		ask("已實現與未實現損益", "已實現損益合計", "/api/stock-realized-pl"),
+		ask("已實現與未實現損益", "投資績效", "/api/stock-performance?from="+from+"&to="+today),
 		ask("股利", "股利清單", "/api/stock-dividends?page=1&pageSize=9999"),
 		ask("儲蓄目標", "儲蓄目標", "/api/goals"),
 		ask("固定收支", "固定收支清單", "/api/recurring"),

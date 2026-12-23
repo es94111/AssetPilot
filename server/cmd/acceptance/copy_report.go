@@ -126,7 +126,11 @@ func (r *report) text(err error) string {
 	case r.partial:
 		say("**加密檢查都通過，沒有比較數字。**\n")
 	default:
-		say("**結果：通過。** v7 和 v6 對 %d 位使用者的結果相同。\n", r.people)
+		extra := ""
+		if len(known) > 0 {
+			extra = fmt.Sprintf("另外有 %d 個預期的差異，列在下面。", len(known))
+		}
+		say("**結果：通過。** v7 和 v6 對 %d 位使用者的結果相同。%s\n", r.people, extra)
 	}
 	say("使用者用編號代替，依建立帳號的先後排列，和後台使用者清單依建立時間排序的順序相同。\n")
 	if len(r.problems) > 0 {

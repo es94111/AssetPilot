@@ -200,11 +200,7 @@ async function handlePOST(request) {
         skipped++;
         return;
       }
-      if (cash > 0 && !accountName) {
-        errors.push({ row: idx + 2, reason: "現金股利 > 0 時必填帳戶" });
-        skipped++;
-        return;
-      }
+      // 帳戶留白就照樣留白：帳戶刪除之後，匯出檔裡的股利沒有帳戶，仍然要能還原。
 
       let stock = queryOne(
         "SELECT * FROM stocks WHERE user_id = ? AND market = ? AND symbol = ?",
@@ -268,7 +264,7 @@ async function handlePOST(request) {
           synthAccountId = lastBuy.account_id;
         } else if (securityAccounts.length === 1) {
           synthAccountId = securityAccounts[0].id;
-        } else if (securityAccounts.length > 1) {
+        } else if (securityAccounts.length > 1 && !cash) {
           errors.push({
             row: idx + 2,
             reason:

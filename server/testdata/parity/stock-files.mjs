@@ -43,15 +43,15 @@ export function stockFileSteps(request) {
   step('importStockTransactions', 'replay', 'POST', trades + '/import', { rows: file }, done(0, 11, bad));
 
   const given = { 日期: '2025-03-05', 市場: 'TW', 股票代號: '3008', 現金股利: '1000', 股票股利: '10', 再投資: '是', 再投資股數: '3', 再投資價格: '75', 帳戶: 'bank' };
-  // 沒有排序時間的三筆，建立時間由先後決定，見 settleImportedDividends。
+  // 沒有排序時間的四筆，最後一筆沒有帳戶，照樣留白。建立時間由先後決定，見 settleImportedDividends。
   const untimed = [
     { ...given, 日期: '2025-02-04', 備註: '匯檔 1' }, { ...given, 日期: '2025-02-05', 股票股利: '0', 再投資: '否', 備註: '匯檔 2' }, { ...given, 日期: '2025-02-06', 現金股利: '0', 再投資: '', 備註: '匯檔 3' },
-    { ...given, 日期: '2025-02-07', 再投資股數: '100' }, { ...given, 日期: '2025-02-07', 帳戶: '' }, { ...given, 日期: '2025-02-07', 現金股利: '', 股票股利: '' },
+    { ...given, 日期: '2025-02-07', 再投資股數: '100' }, { ...given, 日期: '2025-02-08', 帳戶: '', 備註: '匯檔 4' }, { ...given, 日期: '2025-02-07', 現金股利: '', 股票股利: '' },
   ];
   const errors = [
-    { row: 5, reason: '再投資金額不可超過現金股利' }, { row: 6, reason: '現金股利 > 0 時必填帳戶' }, { row: 7, reason: '現金股利與股票股利至少填一項（3008 2025-02-07）' },
+    { row: 5, reason: '再投資金額不可超過現金股利' }, { row: 7, reason: '現金股利與股票股利至少填一項（3008 2025-02-07）' },
   ];
-  step('importStockDividends', 'untimed', 'POST', dividends + '/import', { rows: untimed }, done(3, 3, errors));
+  step('importStockDividends', 'untimed', 'POST', dividends + '/import', { rows: untimed }, done(4, 2, errors));
   step('importStockDividends', 'replay', 'POST', dividends + '/import', { rows: untimed }, done(0, 6, errors));
   // 有排序時間的兩筆分開匯入，股利本身的建立時間才會和 Node 相同。
   const restored = [

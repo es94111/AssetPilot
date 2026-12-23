@@ -87,13 +87,13 @@ func (r *boardReader) accounts(ctx context.Context) error {
 	return nil
 }
 
-// stocks 讀取股票與到本月為止的交易，市值等取得收盤價以後才計算。
+// stocks 讀取股票與交易，市值等取得收盤價以後才計算。
 func (r *boardReader) stocks(ctx context.Context) error {
 	rows, err := r.q.ReportsBoardStocks(ctx, r.userID)
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	all, err := r.q.ReportsBoardTrades(ctx, dbq.ReportsBoardTradesParams{UserID: r.userID, ThroughDate: r.lastDay()})
+	all, err := r.q.ReportsBoardTrades(ctx, r.userID)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func (r *boardReader) stocks(ctx context.Context) error {
 	for _, t := range all {
 		trades[t.StockID] = append(trades[t.StockID], t)
 	}
-	dividends, err := stocks.LoadDividendShares(ctx, r.db, r.userID, r.lastDay())
+	dividends, err := stocks.LoadDividendShares(ctx, r.db, r.userID, "")
 	if err != nil {
 		return err
 	}

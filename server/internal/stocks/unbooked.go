@@ -25,7 +25,7 @@ type DividendShares struct {
 	Shares   float64
 }
 
-// LoadDividendShares 讀取到 through 為止、有配股的股利，依股票分組。through 留空代表全部。
+// LoadDividendShares 讀取到 through 為止、有配股的股利，依股票分組。through 留空代表全部，配對買進時一定要用全部。
 func LoadDividendShares(ctx context.Context, db dbq.DBTX, ownerID, through string) (map[string][]DividendShares, error) {
 	rows, err := dbq.New(db).StockTradesDividendShares(ctx, dbq.StockTradesDividendSharesParams{UserID: ownerID, Through: cmp.Or(through, "9999-12-31")})
 	if err != nil {
@@ -40,6 +40,9 @@ func LoadDividendShares(ctx context.Context, db dbq.DBTX, ownerID, through strin
 
 // UnbookedDividends 對應 unbookedStockDividendBuys：舊資料只有股利紀錄、沒有對應買進的配股，依日期排序。
 // 持股、成本與賣出檢查都要把它們當成單價 0 的買進。
+//
+// trades 與 dividends 要是整本帳，配對好以後再看某一天的持股。買進可能被改到比較晚的日期，
+// 只用那天以前的資料配對，會以為那次配股沒有買進，股數就多算了。
 //
 // 已經有買進的只能算一次，依序配對單價 0 的買進：
 //  1. 有連結的，抵掉連結的那筆股利。

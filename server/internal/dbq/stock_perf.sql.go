@@ -90,13 +90,8 @@ func (q *Queries) StockPerfStocks(ctx context.Context, userID string) ([]StockPe
 const stockPerfTrades = `-- name: StockPerfTrades :many
 SELECT stock_id, type, COALESCE(shares, 0)::numeric AS shares, COALESCE(price, 0)::numeric AS price, COALESCE(fee, 0)::numeric AS fee,
   COALESCE(tax, 0)::numeric AS tax, date, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id
-FROM stock_transactions WHERE user_id = $1 AND date <= $2 ORDER BY date, id
+FROM stock_transactions WHERE user_id = $1 ORDER BY date, id
 `
-
-type StockPerfTradesParams struct {
-	UserID string
-	Date   string
-}
 
 type StockPerfTradesRow struct {
 	StockID          string
@@ -110,9 +105,9 @@ type StockPerfTradesRow struct {
 	LinkedDividendID string
 }
 
-// 期末以前的所有交易，期初的持股也要由更早的交易算出來。
-func (q *Queries) StockPerfTrades(ctx context.Context, arg StockPerfTradesParams) ([]StockPerfTradesRow, error) {
-	rows, err := q.db.Query(ctx, stockPerfTrades, arg.UserID, arg.Date)
+// 期初的持股要由更早的交易算出來，配股則要用整本帳配對，所以全部都讀。
+func (q *Queries) StockPerfTrades(ctx context.Context, userID string) ([]StockPerfTradesRow, error) {
+	rows, err := q.db.Query(ctx, stockPerfTrades, userID)
 	if err != nil {
 		return nil, err
 	}

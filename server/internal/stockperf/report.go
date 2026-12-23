@@ -238,7 +238,7 @@ func (h handlers) load(ctx context.Context, ownerID string, q query) (in perform
 
 func loadActivity(ctx context.Context, tx pgx.Tx, ownerID string, held map[string]bool, in *performance.Input) error {
 	db := dbq.New(tx)
-	trades, err := db.StockPerfTrades(ctx, dbq.StockPerfTradesParams{UserID: ownerID, Date: in.To})
+	trades, err := db.StockPerfTrades(ctx, ownerID)
 	if err != nil {
 		return err
 	}
@@ -260,7 +260,7 @@ func loadActivity(ctx context.Context, tx pgx.Tx, ownerID string, held map[strin
 		})
 	}
 	// 只有股利紀錄、沒有買進的配股也是持股，和持股頁相同。同一天的排在實際交易之後。
-	shares, err := stocks.LoadDividendShares(ctx, tx, ownerID, in.To)
+	shares, err := stocks.LoadDividendShares(ctx, tx, ownerID, "")
 	if err != nil {
 		return err
 	}
@@ -275,6 +275,7 @@ func loadActivity(ctx context.Context, tx pgx.Tx, ownerID string, held map[strin
 			})
 		}
 	}
+	in.Transactions = slices.DeleteFunc(in.Transactions, func(t performance.Transaction) bool { return t.Date > in.To })
 	slices.SortStableFunc(in.Transactions, func(a, b performance.Transaction) int { return strings.Compare(a.Date, b.Date) })
 	given, err := db.StockPerfDividends(ctx, dbq.StockPerfDividendsParams{UserID: ownerID, Date: in.To})
 	if err != nil {

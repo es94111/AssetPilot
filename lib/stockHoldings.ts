@@ -8,18 +8,23 @@ type Row = Record<string, unknown>;
 // 股數最多 17 位有效數字，加總時不能捨入，否則剛好賣完會變成負的極小數。
 const Exact = Decimal.clone({ precision: 60 });
 
-/** 一檔股票到 through 為止的交易，依日期排序，包含只有股利紀錄、沒有買進的配股。損益、報表與持股都用這份清單。 */
+/**
+ * 一檔股票到 through 為止的交易，依日期排序，包含只有股利紀錄、沒有買進的配股。損益、報表與持股都用這份清單。
+ *
+ * 一定要先用整本帳配對股利與買進，再看 through 那天有多少。買進可能被改到比較晚的日期，
+ * 只用 through 以前的資料配對，會以為那次配股沒有買進，股數就多算了。
+ */
 export function listStockTrades(userId: string, stockId: string, through = "9999-12-31"): Row[] {
   return withUnbookedStockDividends(
     queryAll(
-      "SELECT * FROM stock_transactions WHERE stock_id = ? AND user_id = ? AND date <= ? ORDER BY date, created_at, id",
-      [stockId, userId, through],
+      "SELECT * FROM stock_transactions WHERE stock_id = ? AND user_id = ? ORDER BY date, created_at, id",
+      [stockId, userId],
     ),
     queryAll(
-      "SELECT id, date, stock_dividend_shares FROM stock_dividends WHERE stock_id = ? AND user_id = ? AND date <= ? AND stock_dividend_shares > 0 ORDER BY date, id",
-      [stockId, userId, through],
+      "SELECT id, date, stock_dividend_shares FROM stock_dividends WHERE stock_id = ? AND user_id = ? AND stock_dividend_shares > 0 ORDER BY date, id",
+      [stockId, userId],
     ),
-  );
+  ).filter((t) => String(t.date) <= through);
 }
 
 /** 每個有變動的日子收盤時的持股，依日期排序。 */

@@ -3,7 +3,6 @@ package stockfiles
 import (
 	"fmt"
 	"math/rand/v2"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -82,41 +81,6 @@ func oldData(t testing.TB, s *store.Store) {
 	}
 }
 
-// oldErrors 執行 find-old-errors.sql，回傳每一列的文字。
-func oldErrors(t testing.TB, s *store.Store) (out []string) {
-	t.Helper()
-	b, err := os.ReadFile("../../testdata/rules/find-old-errors.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, query, _ := strings.Cut(string(b), "BEGIN TRANSACTION READ ONLY;")
-	query, _, _ = strings.Cut(query, "\nCOMMIT;")
-	tx, err := s.Pool.Begin(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback(t.Context()) }()
-	if _, err := tx.Exec(t.Context(), "SET TRANSACTION READ ONLY"); err != nil {
-		t.Fatal(err)
-	}
-	rows, err := tx.Query(t.Context(), strings.TrimSuffix(strings.TrimSpace(query), ";"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		v, err := rows.Values()
-		if err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, strings.TrimSpace(fmt.Sprintln(v...)))
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
-
 // 升級前的帳本裡，每一種舊錯誤都要找得到，正確的紀錄不能列出來。
 func TestFindOldErrors(t *testing.T) {
 	s := testdb.New(t)
@@ -140,7 +104,7 @@ func TestFindOldErrors(t *testing.T) {
 	testdb.Exec(t, s, `INSERT INTO stock_month_close_prices (symbol, year_month, close_price, close_date) VALUES ('0050', '2026-10', 61, '2026-10-30')`)
 	testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, note) VALUES ('mine', 'u', 'exbuy', '2025-08-20', 10000, '自己補的')`)
 	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, fx_rate, twd_amount, date, source_recurring_id, scheduled_date, created_at) VALUES ('rent2', 'u', 'expense', 700, 'TWD', 700, '1', 700, '2026-10-06', 'rent', '2026-10-06', 2)`)
-	found := oldErrors(t, s)
+	found := testdb.OldErrors(t, s)
 	t.Log("\n" + strings.Join(found, "\n"))
 	for _, want := range []string{
 		"收盤持股為負 確定 u 1101 2024-03-01", "配股沒有對應的買進 待確認 u 2412 2025-08-01 d3 50 股", "股利和前一天的持股不符 確定 u 2330 2025-07-15 d1 現金 10000、配股 0 現金 5000、配股 0",
@@ -198,7 +162,7 @@ func TestOldErrorsFindUnbookedDividends(t *testing.T) {
 			want = append(want, fmt.Sprintf("配股沒有對應的買進 待確認 u %s %s %s %v 股 股數和對帳單相同就不用處理", stock, d.Date, d.ID, d.Shares))
 		}
 	}
-	got := slices.DeleteFunc(oldErrors(t, s), func(line string) bool { return !strings.HasPrefix(line, "配股沒有對應的買進") })
+	got := slices.DeleteFunc(testdb.OldErrors(t, s), func(line string) bool { return !strings.HasPrefix(line, "配股沒有對應的買進") })
 	slices.Sort(got)
 	slices.Sort(want)
 	if len(want) < 80 || !slices.Equal(got, want) {
@@ -242,7 +206,7 @@ func TestFindOldErrorsHasNoFalseAlarm(t *testing.T) {
 	if got := testapi.Read[importBody](t, h.Do("u", "POST", tradesPath+"/import", rowsBody(t, rows...)), 200); got.Imported != len(rows) {
 		t.Fatalf("匯入得到 %+v", got)
 	}
-	if found := oldErrors(t, s); len(found) != 0 {
+	if found := testdb.OldErrors(t, s); len(found) != 0 {
 		t.Errorf("誤報 %d 列\n%s", len(found), strings.Join(found, "\n"))
 	}
 }

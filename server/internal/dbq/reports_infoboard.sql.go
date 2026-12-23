@@ -247,13 +247,8 @@ func (q *Queries) ReportsBoardStocks(ctx context.Context, userID string) ([]Repo
 
 const reportsBoardTrades = `-- name: ReportsBoardTrades :many
 SELECT stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
- WHERE user_id = $1 AND date <= $2 ORDER BY date, created_at, id
+ WHERE user_id = $1 ORDER BY date, created_at, id
 `
-
-type ReportsBoardTradesParams struct {
-	UserID      string
-	ThroughDate string
-}
 
 type ReportsBoardTradesRow struct {
 	StockID          string
@@ -265,8 +260,8 @@ type ReportsBoardTradesRow struct {
 	LinkedDividendID *string
 }
 
-func (q *Queries) ReportsBoardTrades(ctx context.Context, arg ReportsBoardTradesParams) ([]ReportsBoardTradesRow, error) {
-	rows, err := q.db.Query(ctx, reportsBoardTrades, arg.UserID, arg.ThroughDate)
+func (q *Queries) ReportsBoardTrades(ctx context.Context, userID string) ([]ReportsBoardTradesRow, error) {
+	rows, err := q.db.Query(ctx, reportsBoardTrades, userID)
 	if err != nil {
 		return nil, err
 	}

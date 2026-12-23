@@ -113,8 +113,6 @@ func SharesAtClose(ctx context.Context, db dbq.DBTX, ownerID, stockID, date stri
 		return 0, err
 	}
 	b := books[stockID]
-	b.trades = slices.DeleteFunc(b.trades, func(t TradeShares) bool { return t.Date > date })
-	b.dividends = slices.DeleteFunc(b.dividends, func(d DividendShares) bool { return d.Date > date })
 	days, err := closings(b.trades, b.dividends)
 	if err != nil {
 		return 0, err

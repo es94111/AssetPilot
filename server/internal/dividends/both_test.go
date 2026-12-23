@@ -17,9 +17,12 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/dashboard"
 	"github.com/es94111/AssetPilot/server/internal/dividends"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/stockfiles"
+	"github.com/es94111/AssetPilot/server/internal/stockperf"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/stocks/stockapi"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -59,6 +62,9 @@ func goSite(t testing.TB, s *store.Store, market answer) *testapi.API {
 		stocks.RegisterTrades(rt, d)
 		dividends.Register(rt, d)
 		stockapi.Register(rt, d)
+		dashboard.Register(rt, d)
+		reports.Register(rt, d)
+		stockperf.Register(rt, d)
 	})
 }
 

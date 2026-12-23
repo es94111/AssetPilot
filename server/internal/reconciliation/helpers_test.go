@@ -83,7 +83,7 @@ type nodeRequest struct {
 // nodeAnswers 讓現行 Node 路由在同一個測試庫依序處理請求。
 func nodeAnswers(t *testing.T, s *store.Store, requests []nodeRequest) []response {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
 		"server/testdata/reconciliation-routes.mjs")

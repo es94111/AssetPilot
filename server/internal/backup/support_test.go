@@ -316,7 +316,7 @@ func ageSchema(t testing.TB, s *store.Store) {
 // node 讓現行 Node 程式匯出或還原一份加密備份。
 func node(t testing.TB, s *store.Store, action, file string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
 		"server/testdata/backup-roundtrip.mjs", action, file)

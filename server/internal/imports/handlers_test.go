@@ -53,7 +53,7 @@ func TestImportsSerializeInDatabase(t *testing.T) {
 			testdb.LockCases(t, []string{kind}, func(t *testing.T, s *store.Store, locked bool) {
 				testdb.User(t, s, "u1")
 				out := make([]response, testdb.Workers)
-				testdb.Together(testdb.Workers, func(i int) { out[i] = send(t, newDeps(s), kind, "u1", body) })
+				testdb.Race(t, s, func(i int) { out[i] = send(t, newDeps(s), kind, "u1", body) })
 				for _, r := range out {
 					if locked && r.Status != http.StatusOK {
 						t.Fatalf("匯入失敗：%v", r)

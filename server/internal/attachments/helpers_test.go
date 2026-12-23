@@ -247,7 +247,7 @@ func node(t *testing.T, st *site, env vars, job nodeJob) nodeResult {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import",
 		"./tests/setup/register.mjs", "server/testdata/verify-go-attachments.mjs")

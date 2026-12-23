@@ -148,7 +148,7 @@ func TestKeepsOneLoginMethod(t *testing.T) {
 			}
 		}
 		results := make([]Removal, testdb.Workers)
-		testdb.Together(testdb.Workers, func(i int) {
+		testdb.Race(t, s, func(i int) {
 			method := Google
 			if i%2 == 0 {
 				method = PasskeyMethod(d.id)

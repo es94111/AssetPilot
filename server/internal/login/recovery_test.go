@@ -324,7 +324,7 @@ func TestRecoveryCodesRegeneratedTogether(t *testing.T) {
 		f := setup(t, s, nil)
 		testdb.User(t, s, "u1")
 		cookie := f.session(t, "u1")
-		testdb.Together(testdb.Workers, func(int) {
+		testdb.Race(t, s, func(int) {
 			if locked {
 				if w := f.serve(newRequest(t.Context(), "POST", codesPath, cookie, fields{})); w.Code != 200 || !strings.Contains(w.Body.String(), `"total":10`) {
 					t.Errorf("得到 %d %s", w.Code, w.Body)
@@ -371,7 +371,7 @@ func TestOneRecoverySessionAtATime(t *testing.T) {
 				})
 			}
 		}
-		testdb.Together(testdb.Workers, func(int) {
+		testdb.Race(t, s, func(int) {
 			if token, err := start(t.Context(), "u1", code, "ip"); err != nil || token == "" {
 				t.Errorf("得到 %q %v", token, err)
 			}

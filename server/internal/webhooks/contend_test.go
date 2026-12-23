@@ -67,7 +67,7 @@ func TestSubscriptionLimitUnderContention(t *testing.T) {
 		testdb.User(t, s, "u1")
 		f := setup(t, s, nil)
 		var refused atomic.Int32
-		testdb.Together(testdb.Workers, func(int) {
+		testdb.Race(t, s, func(int) {
 			if _, _, err := f.create(t.Context(), "u1", hookURL, nil); rejected(err) == (rejection{"Webhook 訂閱已達上限（10 組），請先刪除既有訂閱", "SubscriptionLimitReached", 400}) {
 				refused.Add(1)
 			} else if err != nil {

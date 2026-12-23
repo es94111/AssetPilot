@@ -2,6 +2,7 @@ package mcpauth
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -109,23 +110,21 @@ func TestRevocationCatchesConcurrentRotation(t *testing.T) {
 		id := s.newClient(t, nil)["client_id"]
 		old := s.newTokens(t, "u1", id)
 		_, current, _ := s.send(t, newRequest("POST", "/api/oauth/token", "", refreshForm(id, old["refresh_token"])))
-		// 換發在寫完、提交之前停 300 毫秒，其他請求在這段空檔送達。
-		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_rotation() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(0.3); RETURN NULL; END'`)
+		// 換發在寫完、提交之前停住，等其他請求都送達才放行。
+		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_rotation() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_advisory_xact_lock_shared(20261224); RETURN NULL; END'`)
 		testdb.Exec(t, db, `CREATE TRIGGER test_hold_rotation AFTER UPDATE ON mcp_oauth_tokens FOR EACH ROW
 			WHEN (NEW.replaced_by_hash <> OLD.replaced_by_hash) EXECUTE FUNCTION public.test_hold_rotation()`)
-		replay := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("X-Test-Rotate") == "" {
-				time.Sleep(100 * time.Millisecond)
+		responses := make([]*httptest.ResponseRecorder, testdb.Workers)
+		testdb.HeldBy(t, db, "SELECT pg_catalog.pg_advisory_xact_lock(20261224)", func(i int) {
+			token := current["refresh_token"]
+			if i > 0 {
+				token = old["refresh_token"]
+				for testdb.Waiting(t, db) == 0 && t.Context().Err() == nil {
+					time.Sleep(10 * time.Millisecond)
+				}
 			}
-			s.ServeHTTP(w, r)
-		})
-		responses := testdb.Contend(t, db, replay, func(i int) *http.Request {
-			if i == 0 {
-				r := newRequest("POST", "/api/oauth/token", "", refreshForm(id, current["refresh_token"]))
-				r.Header.Set("X-Test-Rotate", "1")
-				return r
-			}
-			return newRequest("POST", "/api/oauth/token", "", refreshForm(id, old["refresh_token"]))
+			responses[i] = httptest.NewRecorder()
+			s.ServeHTTP(responses[i], newRequest("POST", "/api/oauth/token", "", refreshForm(id, token)))
 		})
 		if got := testdb.Statuses(responses); got[200] != 1 || responses[0].Code != 200 {
 			t.Fatalf("換發應該成功，得到 %v", got)

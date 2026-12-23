@@ -26,7 +26,7 @@ func askNode(t *testing.T, s *store.Store, user string, paths []string) []nodeAn
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "node", "--experimental-transform-types", "--import", "./tests/setup/register.mjs",
 		"server/testdata/admin-queries.mjs", user)

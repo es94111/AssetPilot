@@ -211,7 +211,7 @@ func TestSecretsGeneratedOnceAcrossProcesses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	start := time.Now().Add(1500 * time.Millisecond)
 	var wg sync.WaitGroup

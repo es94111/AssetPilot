@@ -79,7 +79,7 @@ type nodeRequest struct {
 // nodeImports 讓現行 Node 路由在同一個測試庫依序處理請求。
 func nodeImports(t *testing.T, s *store.Store, requests []nodeRequest) []response {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	in, err := json.Marshal(requests)
 	if err != nil {

@@ -9,6 +9,134 @@ import (
 	"context"
 )
 
+const ledgerAcceptInvitation = `-- name: LedgerAcceptInvitation :execrows
+UPDATE ledger_invitations SET accepted_at = $1
+ WHERE id = $2 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > $1
+`
+
+type LedgerAcceptInvitationParams struct {
+	NowMs int64
+	ID    string
+}
+
+func (q *Queries) LedgerAcceptInvitation(ctx context.Context, arg LedgerAcceptInvitationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, ledgerAcceptInvitation, arg.NowMs, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const ledgerAddMember = `-- name: LedgerAddMember :exec
+INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ($1, $2, $3, $4)
+`
+
+type LedgerAddMemberParams struct {
+	LedgerID string
+	UserID   string
+	Role     string
+	JoinedAt int64
+}
+
+func (q *Queries) LedgerAddMember(ctx context.Context, arg LedgerAddMemberParams) error {
+	_, err := q.db.Exec(ctx, ledgerAddMember,
+		arg.LedgerID,
+		arg.UserID,
+		arg.Role,
+		arg.JoinedAt,
+	)
+	return err
+}
+
+const ledgerAuditLog = `-- name: LedgerAuditLog :many
+SELECT id, actor_user_id, actor_email, actor_role, action, resource_type,
+       resource_id, result, ip_address, user_agent, metadata, created_at
+  FROM ledger_audit_log
+ WHERE ledger_id = $1
+ ORDER BY created_at DESC, id DESC
+ LIMIT $2
+`
+
+type LedgerAuditLogParams struct {
+	LedgerID string
+	MaxRows  int32
+}
+
+type LedgerAuditLogRow struct {
+	ID           string
+	ActorUserID  string
+	ActorEmail   string
+	ActorRole    string
+	Action       string
+	ResourceType string
+	ResourceID   string
+	Result       string
+	IpAddress    string
+	UserAgent    string
+	Metadata     string
+	CreatedAt    int64
+}
+
+func (q *Queries) LedgerAuditLog(ctx context.Context, arg LedgerAuditLogParams) ([]LedgerAuditLogRow, error) {
+	rows, err := q.db.Query(ctx, ledgerAuditLog, arg.LedgerID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerAuditLogRow{}
+	for rows.Next() {
+		var i LedgerAuditLogRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorUserID,
+			&i.ActorEmail,
+			&i.ActorRole,
+			&i.Action,
+			&i.ResourceType,
+			&i.ResourceID,
+			&i.Result,
+			&i.IpAddress,
+			&i.UserAgent,
+			&i.Metadata,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ledgerCreate = `-- name: LedgerCreate :exec
+INSERT INTO financial_ledgers
+  (id, name, owner_user_id, data_owner_id, timezone, is_shared, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, 1, $6, $6)
+`
+
+type LedgerCreateParams struct {
+	ID          string
+	Name        string
+	OwnerID     string
+	DataOwnerID string
+	Timezone    string
+	NowMs       int64
+}
+
+func (q *Queries) LedgerCreate(ctx context.Context, arg LedgerCreateParams) error {
+	_, err := q.db.Exec(ctx, ledgerCreate,
+		arg.ID,
+		arg.Name,
+		arg.OwnerID,
+		arg.DataOwnerID,
+		arg.Timezone,
+		arg.NowMs,
+	)
+	return err
+}
+
 const ledgerEnsurePersonal = `-- name: LedgerEnsurePersonal :exec
 INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at)
 SELECT $1::text, 'Personal ledger', users.id, users.id, 0, $2::bigint, $2::bigint
@@ -83,6 +211,23 @@ func (q *Queries) LedgerForMember(ctx context.Context, arg LedgerForMemberParams
 	return i, err
 }
 
+const ledgerHasMemberEmail = `-- name: LedgerHasMemberEmail :one
+SELECT EXISTS (SELECT 1 FROM ledger_members m JOIN users u ON u.id = m.user_id
+                WHERE m.ledger_id = $1 AND LOWER(u.email) = $2::text)
+`
+
+type LedgerHasMemberEmailParams struct {
+	LedgerID string
+	Email    string
+}
+
+func (q *Queries) LedgerHasMemberEmail(ctx context.Context, arg LedgerHasMemberEmailParams) (bool, error) {
+	row := q.db.QueryRow(ctx, ledgerHasMemberEmail, arg.LedgerID, arg.Email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const ledgerInsertAudit = `-- name: LedgerInsertAudit :exec
 INSERT INTO ledger_audit_log
   (id, ledger_id, actor_user_id, actor_email, actor_role, action, resource_type, resource_id,
@@ -125,6 +270,132 @@ func (q *Queries) LedgerInsertAudit(ctx context.Context, arg LedgerInsertAuditPa
 	return err
 }
 
+const ledgerInvitationByToken = `-- name: LedgerInvitationByToken :one
+SELECT id, ledger_id, email, role
+  FROM ledger_invitations
+ WHERE token_hash = $1 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > $2
+`
+
+type LedgerInvitationByTokenParams struct {
+	TokenHash string
+	NowMs     int64
+}
+
+type LedgerInvitationByTokenRow struct {
+	ID       string
+	LedgerID string
+	Email    string
+	Role     string
+}
+
+func (q *Queries) LedgerInvitationByToken(ctx context.Context, arg LedgerInvitationByTokenParams) (LedgerInvitationByTokenRow, error) {
+	row := q.db.QueryRow(ctx, ledgerInvitationByToken, arg.TokenHash, arg.NowMs)
+	var i LedgerInvitationByTokenRow
+	err := row.Scan(
+		&i.ID,
+		&i.LedgerID,
+		&i.Email,
+		&i.Role,
+	)
+	return i, err
+}
+
+const ledgerInvitationsSentSince = `-- name: LedgerInvitationsSentSince :one
+SELECT COUNT(*) FROM ledger_invitations WHERE invited_by = $1::text AND created_at >= $2
+`
+
+type LedgerInvitationsSentSinceParams struct {
+	UserID string
+	Since  int64
+}
+
+func (q *Queries) LedgerInvitationsSentSince(ctx context.Context, arg LedgerInvitationsSentSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, ledgerInvitationsSentSince, arg.UserID, arg.Since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const ledgerInvite = `-- name: LedgerInvite :exec
+INSERT INTO ledger_invitations
+  (id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at)
+VALUES ($1, $2, $3, $4, $5, $6::text, $7, $8, 0, 0)
+`
+
+type LedgerInviteParams struct {
+	ID        string
+	LedgerID  string
+	Email     string
+	Role      string
+	TokenHash string
+	InvitedBy string
+	CreatedAt int64
+	ExpiresAt int64
+}
+
+func (q *Queries) LedgerInvite(ctx context.Context, arg LedgerInviteParams) error {
+	_, err := q.db.Exec(ctx, ledgerInvite,
+		arg.ID,
+		arg.LedgerID,
+		arg.Email,
+		arg.Role,
+		arg.TokenHash,
+		arg.InvitedBy,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const ledgerList = `-- name: LedgerList :many
+SELECT l.id, l.name, l.is_shared, l.owner_user_id, l.created_at, l.timezone, m.role,
+       (SELECT COUNT(*) FROM ledger_members members WHERE members.ledger_id = l.id) AS member_count
+  FROM financial_ledgers l
+  JOIN ledger_members m ON m.ledger_id = l.id
+ WHERE m.user_id = $1
+ ORDER BY l.is_shared DESC, l.created_at DESC, l.id
+`
+
+type LedgerListRow struct {
+	ID          string
+	Name        string
+	IsShared    int64
+	OwnerUserID string
+	CreatedAt   int64
+	Timezone    string
+	Role        string
+	MemberCount int64
+}
+
+func (q *Queries) LedgerList(ctx context.Context, userID string) ([]LedgerListRow, error) {
+	rows, err := q.db.Query(ctx, ledgerList, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerListRow{}
+	for rows.Next() {
+		var i LedgerListRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.IsShared,
+			&i.OwnerUserID,
+			&i.CreatedAt,
+			&i.Timezone,
+			&i.Role,
+			&i.MemberCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ledgerLock = `-- name: LedgerLock :exec
 SELECT id FROM financial_ledgers WHERE id = $1 FOR UPDATE
 `
@@ -132,6 +403,84 @@ SELECT id FROM financial_ledgers WHERE id = $1 FOR UPDATE
 func (q *Queries) LedgerLock(ctx context.Context, ledgerID string) error {
 	_, err := q.db.Exec(ctx, ledgerLock, ledgerID)
 	return err
+}
+
+const ledgerLockShared = `-- name: LedgerLockShared :one
+SELECT is_shared FROM financial_ledgers WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LedgerLockShared(ctx context.Context, ledgerID string) (int64, error) {
+	row := q.db.QueryRow(ctx, ledgerLockShared, ledgerID)
+	var is_shared int64
+	err := row.Scan(&is_shared)
+	return is_shared, err
+}
+
+const ledgerMemberDetail = `-- name: LedgerMemberDetail :one
+SELECT m.role, u.email, COALESCE(u.is_active, 0)::bigint AS is_active
+  FROM ledger_members m
+  JOIN users u ON u.id = m.user_id
+ WHERE m.ledger_id = $1 AND m.user_id = $2
+`
+
+type LedgerMemberDetailParams struct {
+	LedgerID string
+	UserID   string
+}
+
+type LedgerMemberDetailRow struct {
+	Role     string
+	Email    string
+	IsActive int64
+}
+
+func (q *Queries) LedgerMemberDetail(ctx context.Context, arg LedgerMemberDetailParams) (LedgerMemberDetailRow, error) {
+	row := q.db.QueryRow(ctx, ledgerMemberDetail, arg.LedgerID, arg.UserID)
+	var i LedgerMemberDetailRow
+	err := row.Scan(&i.Role, &i.Email, &i.IsActive)
+	return i, err
+}
+
+const ledgerMemberList = `-- name: LedgerMemberList :many
+SELECT u.id, u.email, u.display_name, m.role, m.joined_at
+  FROM ledger_members m
+  JOIN users u ON u.id = m.user_id
+ WHERE m.ledger_id = $1
+ ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, m.joined_at, u.display_name
+`
+
+type LedgerMemberListRow struct {
+	ID          string
+	Email       string
+	DisplayName string
+	Role        string
+	JoinedAt    int64
+}
+
+func (q *Queries) LedgerMemberList(ctx context.Context, ledgerID string) ([]LedgerMemberListRow, error) {
+	rows, err := q.db.Query(ctx, ledgerMemberList, ledgerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerMemberListRow{}
+	for rows.Next() {
+		var i LedgerMemberListRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.DisplayName,
+			&i.Role,
+			&i.JoinedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const ledgerMemberRole = `-- name: LedgerMemberRole :one
@@ -150,6 +499,52 @@ func (q *Queries) LedgerMemberRole(ctx context.Context, arg LedgerMemberRolePara
 	return role, err
 }
 
+const ledgerPendingInvitations = `-- name: LedgerPendingInvitations :many
+SELECT id, email, role, created_at, expires_at
+  FROM ledger_invitations
+ WHERE ledger_id = $1 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > $2
+ ORDER BY created_at DESC
+`
+
+type LedgerPendingInvitationsParams struct {
+	LedgerID string
+	NowMs    int64
+}
+
+type LedgerPendingInvitationsRow struct {
+	ID        string
+	Email     string
+	Role      string
+	CreatedAt int64
+	ExpiresAt int64
+}
+
+func (q *Queries) LedgerPendingInvitations(ctx context.Context, arg LedgerPendingInvitationsParams) ([]LedgerPendingInvitationsRow, error) {
+	rows, err := q.db.Query(ctx, ledgerPendingInvitations, arg.LedgerID, arg.NowMs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerPendingInvitationsRow{}
+	for rows.Next() {
+		var i LedgerPendingInvitationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Role,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ledgerRecurringVersion = `-- name: LedgerRecurringVersion :one
 SELECT COALESCE(MAX(updated_at), 0)::bigint FROM recurring WHERE user_id = $1
 `
@@ -159,6 +554,109 @@ func (q *Queries) LedgerRecurringVersion(ctx context.Context, ownerID string) (i
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const ledgerRemoveMember = `-- name: LedgerRemoveMember :exec
+DELETE FROM ledger_members WHERE ledger_id = $1 AND user_id = $2 AND role <> 'owner'
+`
+
+type LedgerRemoveMemberParams struct {
+	LedgerID string
+	UserID   string
+}
+
+func (q *Queries) LedgerRemoveMember(ctx context.Context, arg LedgerRemoveMemberParams) error {
+	_, err := q.db.Exec(ctx, ledgerRemoveMember, arg.LedgerID, arg.UserID)
+	return err
+}
+
+const ledgerRevokeInvitation = `-- name: LedgerRevokeInvitation :execrows
+UPDATE ledger_invitations SET revoked_at = $1
+ WHERE id = $2 AND ledger_id = $3 AND accepted_at = 0 AND revoked_at = 0
+`
+
+type LedgerRevokeInvitationParams struct {
+	NowMs    int64
+	ID       string
+	LedgerID string
+}
+
+func (q *Queries) LedgerRevokeInvitation(ctx context.Context, arg LedgerRevokeInvitationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, ledgerRevokeInvitation, arg.NowMs, arg.ID, arg.LedgerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const ledgerRevokeInvitationsTo = `-- name: LedgerRevokeInvitationsTo :exec
+UPDATE ledger_invitations SET revoked_at = $1
+ WHERE ledger_id = $2 AND email = $3 AND accepted_at = 0 AND revoked_at = 0
+`
+
+type LedgerRevokeInvitationsToParams struct {
+	NowMs    int64
+	LedgerID string
+	Email    string
+}
+
+func (q *Queries) LedgerRevokeInvitationsTo(ctx context.Context, arg LedgerRevokeInvitationsToParams) error {
+	_, err := q.db.Exec(ctx, ledgerRevokeInvitationsTo, arg.NowMs, arg.LedgerID, arg.Email)
+	return err
+}
+
+const ledgerRevokeUndelivered = `-- name: LedgerRevokeUndelivered :exec
+UPDATE ledger_invitations SET revoked_at = $1 WHERE id = $2 AND accepted_at = 0
+`
+
+type LedgerRevokeUndeliveredParams struct {
+	NowMs int64
+	ID    string
+}
+
+func (q *Queries) LedgerRevokeUndelivered(ctx context.Context, arg LedgerRevokeUndeliveredParams) error {
+	_, err := q.db.Exec(ctx, ledgerRevokeUndelivered, arg.NowMs, arg.ID)
+	return err
+}
+
+const ledgerSetOwner = `-- name: LedgerSetOwner :execrows
+UPDATE financial_ledgers SET owner_user_id = $1, updated_at = $2
+ WHERE id = $3 AND owner_user_id = $4
+`
+
+type LedgerSetOwnerParams struct {
+	NewOwner string
+	NowMs    int64
+	LedgerID string
+	OldOwner string
+}
+
+func (q *Queries) LedgerSetOwner(ctx context.Context, arg LedgerSetOwnerParams) (int64, error) {
+	result, err := q.db.Exec(ctx, ledgerSetOwner,
+		arg.NewOwner,
+		arg.NowMs,
+		arg.LedgerID,
+		arg.OldOwner,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const ledgerSetRole = `-- name: LedgerSetRole :exec
+UPDATE ledger_members SET role = $1 WHERE ledger_id = $2 AND user_id = $3
+`
+
+type LedgerSetRoleParams struct {
+	Role     string
+	LedgerID string
+	UserID   string
+}
+
+func (q *Queries) LedgerSetRole(ctx context.Context, arg LedgerSetRoleParams) error {
+	_, err := q.db.Exec(ctx, ledgerSetRole, arg.Role, arg.LedgerID, arg.UserID)
+	return err
 }
 
 const ledgerStockRecurringVersion = `-- name: LedgerStockRecurringVersion :one

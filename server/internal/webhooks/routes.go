@@ -76,7 +76,7 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 		if !s.enabled() {
 			return nil
 		}
-		return s.deliverOnce(ctx)
+		return s.DeliverNow(ctx)
 	})
 	if d.Access != nil {
 		next := d.Access.Hooks.Maintenance // 其他套件也會掛工作，不能蓋掉

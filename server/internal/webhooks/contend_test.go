@@ -45,7 +45,7 @@ func TestEachEventIsSentOnce(t *testing.T) {
 			testdb.Warm(t, db, testdb.Workers)
 			var processed atomic.Int64
 			testdb.Together(testdb.Workers, func(i int) {
-				n, err := programs[i%2].deliverDue(t.Context())
+				n, _, err := programs[i%2].deliverDue(t.Context(), nil)
 				if err != nil {
 					t.Error(err)
 				}

@@ -18,6 +18,7 @@ type Service struct {
 	resolve   resolver
 	transport connector
 	running   atomic.Bool
+	wanted    atomic.Bool // 有人要求投遞，進行中的那一輪結束前會再看一次
 	cooldown  *httpapi.Cooldown
 }
 
@@ -38,31 +39,34 @@ func (s *Service) enabled() bool { return config.GoRuns(s.d.Env, config.JobWebho
 
 // TriggerDelivery 對應 triggerWebhookDeliveryDrain：在背景送出所有到期的事件，立刻返回。
 //
-// 要在交易提交之後呼叫，否則讀不到剛寫入的事件。已經有一輪在進行時不會重複啟動。
+// 要在交易提交之後呼叫，否則讀不到剛寫入的事件。
 // ASSETPILOT_GO_JOBS 沒有列出 webhook 時不做事，事件留給 Node 送。
 func (s *Service) TriggerDelivery() {
 	if s.enabled() {
-		s.d.Tasks.Go("webhook-delivery", s.deliverOnce)
+		s.d.Tasks.Go("webhook-delivery", s.DeliverNow)
 	}
 }
 
-// deliverOnce 同一個程式同時只跑一輪。
-func (s *Service) deliverOnce(ctx context.Context) error {
-	if !s.running.CompareAndSwap(false, true) {
-		return nil
+// DeliverNow 送出所有到期的事件才返回。同一個程式同時只有一個在送，其他人的要求由它接著做。
+func (s *Service) DeliverNow(ctx context.Context) error {
+	s.wanted.Store(true)
+	for s.wanted.Load() && s.running.CompareAndSwap(false, true) {
+		if err := s.serve(ctx); err != nil {
+			return err
+		}
 	}
-	defer s.running.Store(false)
-	_, err := s.deliverDue(ctx)
-	return err
+	return nil
+}
+
+func (s *Service) serve(ctx context.Context) error {
+	defer s.running.Store(false) // 一定要在 DeliverNow 再看 wanted 之前，剛好這時送來的要求才不會漏掉
+	s.wanted.Store(false)
+	return s.drain(ctx)
 }
 
 // maintain 是已登入的請求順便執行的投遞，對應 triggerUserRequestMaintenance 的 Webhook 部分。
-// 和 Node 相同，不管有沒有另一輪在進行，前面送得慢時後面的事件才不會一直等。
 func (s *Service) maintain(context.Context, string, string) {
-	if s.enabled() && s.cooldown.TryAcquire("", s.d.Now()) {
-		s.d.Tasks.Go("webhook-delivery", func(ctx context.Context) error {
-			_, err := s.deliverDue(ctx)
-			return err
-		})
+	if s.cooldown.TryAcquire("", s.d.Now()) {
+		s.TriggerDelivery()
 	}
 }

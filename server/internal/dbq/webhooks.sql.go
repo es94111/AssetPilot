@@ -242,24 +242,37 @@ func (q *Queries) WebhooksDrop(ctx context.Context, arg WebhooksDropParams) erro
 }
 
 const webhooksDue = `-- name: WebhooksDue :many
-SELECT id, next_retry_at FROM webhook_deliveries
- WHERE status = 'pending' AND attempts < $1 AND (next_retry_at = 0 OR next_retry_at <= $2::bigint)
- ORDER BY created_at LIMIT $3
+SELECT id, subscription_id, next_retry_at FROM (
+  SELECT id, subscription_id, next_retry_at, created_at, row_number() OVER (PARTITION BY user_id ORDER BY created_at, id) AS turn
+    FROM webhook_deliveries
+   WHERE status = 'pending' AND attempts < $1 AND (next_retry_at = 0 OR next_retry_at <= $2::bigint)
+     AND subscription_id <> ALL(COALESCE($3::text[], '{}'))
+) due WHERE turn <= $4::bigint ORDER BY turn, created_at, id LIMIT $5
 `
 
 type WebhooksDueParams struct {
 	MaxAttempts int64
 	NowMs       int64
+	Skip        []string
+	PerUser     int64
 	Batch       int32
 }
 
 type WebhooksDueRow struct {
-	ID          string
-	NextRetryAt *int64
+	ID             string
+	SubscriptionID string
+	NextRetryAt    *int64
 }
 
+// 每個人輪流，一次最多 per_user 筆。一個人一次改幾百筆交易時，其他人的事件不必等它全部送完。
 func (q *Queries) WebhooksDue(ctx context.Context, arg WebhooksDueParams) ([]WebhooksDueRow, error) {
-	rows, err := q.db.Query(ctx, webhooksDue, arg.MaxAttempts, arg.NowMs, arg.Batch)
+	rows, err := q.db.Query(ctx, webhooksDue,
+		arg.MaxAttempts,
+		arg.NowMs,
+		arg.Skip,
+		arg.PerUser,
+		arg.Batch,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +280,7 @@ func (q *Queries) WebhooksDue(ctx context.Context, arg WebhooksDueParams) ([]Web
 	items := []WebhooksDueRow{}
 	for rows.Next() {
 		var i WebhooksDueRow
-		if err := rows.Scan(&i.ID, &i.NextRetryAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.SubscriptionID, &i.NextRetryAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

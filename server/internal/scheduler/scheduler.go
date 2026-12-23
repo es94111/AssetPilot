@@ -7,7 +7,7 @@
 // 每項工作只有 ASSETPILOT_GO_JOBS 列出時才由 Go 執行，其餘留給 Node。唯一的例外是金鑰輪替的心跳，
 // 那不是輪替本身，而是每個執行個體都要回報自己讀不讀得到新金鑰，見 keyrotation 的套件註解。
 //
-// 固定收支與 Webhook 的觸發由 recurring 和 webhooks 自己掛上，這裡不重複。
+// 固定收支與 Webhook 由請求觸發的部分，由 recurring 和 webhooks 自己掛上，這裡不重複。
 package scheduler
 
 import (
@@ -26,6 +26,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/keyrotation"
 	"github.com/es94111/AssetPilot/server/internal/push"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 const resticInterval = 30 * time.Second // 對應 tickInterval
@@ -75,6 +76,8 @@ func New(d *core.Deps, o Options) *Scheduler {
 		invoices.From(d).RetryMatches(ctx)
 		return nil
 	}})
+	// 新的事件會馬上送，這裡負責到期的重試。Node 要等有人開頁面才會重試。
+	add(config.JobWebhook, job{every: time.Minute, limit: time.Hour, run: webhooks.From(d).DeliverNow})
 	add(config.JobPush, job{every: push.Interval, atStart: true, limit: time.Hour, run: func(ctx context.Context) error {
 		_, err := push.From(d).RunAll(ctx)
 		return err

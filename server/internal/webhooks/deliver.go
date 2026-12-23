@@ -3,6 +3,8 @@ package webhooks
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,7 +15,8 @@ import (
 )
 
 const (
-	batchSize = 20
+	batchSize = 20 // 每一輪最多幾筆
+	perUser   = 5  // 每一輪每個人最多幾筆
 	maxError  = 300
 	// lease 對應 WEBHOOK_DELIVERY_CLAIM_LEASE_MS，比查網域加上投遞的期限多 10 秒。
 	lease = lookupTimeout + 2*sendTimeout
@@ -22,34 +25,54 @@ const (
 	prepareTimeout = lease - lookupTimeout - sendTimeout
 )
 
-// deliverDue 對應 runDueWebhookDeliveries，回傳這次處理的筆數。
+// drain 一輪一輪送，直到沒有到期的事件。Node 每次觸發只送一輪，批次修改幾百筆時要等有人再開頁面才會送完。
+//
+// 暫時連不上的網址這次不再嘗試，其餘的留到下次觸發，才不會為了一個壞掉的網址卡住所有人。
+func (s *Service) drain(ctx context.Context) error {
+	var down []string
+	for {
+		n, failing, err := s.deliverDue(ctx, down)
+		if err != nil || n == 0 {
+			return err
+		}
+		down = append(down, failing...)
+	}
+}
+
+// deliverDue 對應 runDueWebhookDeliveries，回傳這一輪處理的筆數，以及暫時連不上的訂閱。skip 裡的訂閱不送。
 //
 // Node、Go 和多個請求可能同時執行，誰能投遞由資料庫的租約決定。每一筆輪到時才領取，
 // 前面送得慢也不會用掉後面的租約。程式中途停止時，租約到期後會再送。
-func (s *Service) deliverDue(ctx context.Context) (int, error) {
+func (s *Service) deliverDue(ctx context.Context, skip []string) (processed int, failing []string, err error) {
 	if !s.enabled() {
-		return 0, nil
+		return 0, nil, nil
 	}
 	q := dbq.New(s.d.Store.Pool)
 	now := s.d.NowMS()
-	due, err := q.WebhooksDue(ctx, dbq.WebhooksDueParams{MaxAttempts: maxAttempts, NowMs: now, Batch: batchSize})
+	due, err := q.WebhooksDue(ctx, dbq.WebhooksDueParams{MaxAttempts: maxAttempts, NowMs: now, Skip: skip, PerUser: perUser, Batch: batchSize})
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	processed := 0
 	for _, row := range due {
-		claimed, err := s.deliverOne(ctx, row, now)
+		if slices.Contains(failing, row.SubscriptionID) {
+			continue
+		}
+		claimed, retry, err := s.deliverOne(ctx, row, now)
 		if err != nil {
-			return processed, err
+			return processed, failing, err
 		}
 		if claimed {
 			processed++
 		}
+		if retry {
+			failing = append(failing, row.SubscriptionID)
+		}
 	}
-	return processed, nil
+	return processed, failing, nil
 }
 
-func (s *Service) deliverOne(ctx context.Context, row dbq.WebhooksDueRow, batchStart int64) (claimed bool, err error) {
+// deliverOne 領取並投遞一筆。retry 代表接收端暫時有問題，已經排定重試。
+func (s *Service) deliverOne(ctx context.Context, row dbq.WebhooksDueRow, batchStart int64) (claimed, retry bool, err error) {
 	prepare, cancel := context.WithTimeout(ctx, prepareTimeout) // 從領取之前開始計時
 	defer cancel()
 	now := max(s.d.NowMS(), batchStart)
@@ -57,54 +80,55 @@ func (s *Service) deliverOne(ctx context.Context, row dbq.WebhooksDueRow, batchS
 	q := dbq.New(s.d.Store.Pool)
 	n, err := q.WebhooksClaim(prepare, dbq.WebhooksClaimParams{ID: row.ID, ClaimedUntil: until, Seen: value(row.NextRetryAt)})
 	if err != nil || n == 0 {
-		return false, err
+		return false, false, err
 	}
-	return true, s.attempt(ctx, prepare, row.ID, now, until)
+	retry, err = s.attempt(ctx, prepare, row.ID, now, until)
+	return true, retry, err
 }
 
 // attempt 對應 attemptWebhookDelivery。until 是這次領取的租約，寫入結果時要仍是同一個。
-func (s *Service) attempt(ctx, prepare context.Context, id string, now, until int64) error {
+func (s *Service) attempt(ctx, prepare context.Context, id string, now, until int64) (retry bool, err error) {
 	q := dbq.New(s.d.Store.Pool)
 	d, err := q.WebhooksClaimed(prepare, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil // 剛被刪除或取消
+		return false, nil // 剛被刪除或取消
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	if d.Url == nil || d.SecretEncrypted == nil {
-		return q.WebhooksDrop(ctx, dbq.WebhooksDropParams{ID: id, LastError: "訂閱已不存在", NowMs: now})
+		return false, q.WebhooksDrop(ctx, dbq.WebhooksDropParams{ID: id, LastError: "訂閱已不存在", NowMs: now})
 	}
 	if value(d.Active) != 1 {
-		return q.WebhooksDrop(ctx, dbq.WebhooksDropParams{ID: id, LastError: errDisabled, NowMs: now})
+		return false, q.WebhooksDrop(ctx, dbq.WebhooksDropParams{ID: id, LastError: errDisabled, NowMs: now})
 	}
 	end := dbq.WebhooksFinishParams{ID: id, Status: "failed", Attempts: d.Attempts + 1, NowMs: now, ClaimedUntil: until}
 	secret, err := DecryptSecret(prepare, s.d, *d.SecretEncrypted)
 	if err != nil {
 		if prepare.Err() != nil || store.IsUnavailable(err) {
-			return err // 只是暫時讀不到金鑰，不能讓事件永久失敗
+			return false, err // 只是暫時讀不到金鑰，不能讓事件永久失敗
 		}
 		// 金鑰換過或資料損毀就不可能再簽章，重試也沒有用。
 		end.LastError = "無法解密簽章密鑰（請重新建立此 Webhook 訂閱）：" + textx.Slice(err.Error(), maxError)
-		return s.finish(ctx, end, d.SubscriptionID)
+		return false, s.finish(ctx, end, d.SubscriptionID)
 	}
 	if prepare.Err() != nil {
-		return prepare.Err()
+		return false, prepare.Err()
 	}
 	r := s.send(ctx, message{url: *d.Url, secret: secret, id: id, event: d.EventType, body: d.Payload}, sendTimeout)
 	if ctx.Err() != nil {
-		return ctx.Err() // 關機中斷的投遞不算失敗，租約到期後再送
+		return false, ctx.Err() // 關機中斷的投遞不算失敗，租約到期後再送
 	}
-	status := int64(r.status)
-	end.LastStatusCode, end.ResponseBody, end.LastError = &status, &r.body, textx.Slice(r.err, maxError)
+	status, reply := int64(r.status), strings.ReplaceAll(r.body, "\x00", "\ufffd") // PostgreSQL 的文字不能有 NUL
+	end.LastStatusCode, end.ResponseBody, end.LastError = &status, &reply, textx.Slice(r.err, maxError)
 	if r.ok {
 		end.Status = "success"
-	} else if !r.blocked && retryable(r.status) {
+	} else if retry = !r.blocked && retryable(r.status); retry {
 		if at, again := nextRetry(end.Attempts, now); again {
 			end.Status, end.NextRetryAt = "pending", at
 		}
 	}
-	return s.finish(ctx, end, d.SubscriptionID)
+	return retry, s.finish(ctx, end, d.SubscriptionID)
 }
 
 var errLeaseLost = errors.New("租約已經失效")

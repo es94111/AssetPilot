@@ -59,9 +59,13 @@ INSERT INTO webhook_deliveries
 VALUES (@id, @subscription_id, @user_id, @event_type, @payload, 'pending', 0, 0, '', '', @now_ms::bigint, @now_ms::bigint, 0, 0);
 
 -- name: WebhooksDue :many
-SELECT id, next_retry_at FROM webhook_deliveries
- WHERE status = 'pending' AND attempts < @max_attempts AND (next_retry_at = 0 OR next_retry_at <= @now_ms::bigint)
- ORDER BY created_at LIMIT @batch;
+-- 每個人輪流，一次最多 per_user 筆。一個人一次改幾百筆交易時，其他人的事件不必等它全部送完。
+SELECT id, subscription_id, next_retry_at FROM (
+  SELECT id, subscription_id, next_retry_at, created_at, row_number() OVER (PARTITION BY user_id ORDER BY created_at, id) AS turn
+    FROM webhook_deliveries
+   WHERE status = 'pending' AND attempts < @max_attempts AND (next_retry_at = 0 OR next_retry_at <= @now_ms::bigint)
+     AND subscription_id <> ALL(COALESCE(@skip::text[], '{}'))
+) due WHERE turn <= @per_user::bigint ORDER BY turn, created_at, id LIMIT @batch;
 
 -- name: WebhooksClaim :execrows
 -- 領取一筆：把下次重試時間當成租約往後推。Node 用同一個條件，所以同一筆只有一邊領得到。

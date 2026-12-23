@@ -253,9 +253,6 @@ func TestUSRanges(t *testing.T) {
 			"indicators": object{"quote": []object{{"close": []any{243.85, nil}}}},
 			"events":     object{"dividends": object{"1735828200": object{"date": 1735828200, "amount": 0.25}}},
 		}}}})
-		if got, err := s.USCloseOnDate(t.Context(), "aapl", "2025-01-02"); got != 243.85 || err != nil {
-			t.Errorf("得到 %v %v", got, err)
-		}
 		if got, err := s.USCloseRange(t.Context(), "aapl", "2025-01-02", "2025-01-02"); len(got) != 1 || got[0] != (ClosePoint{"2025-01-02", 243.85}) || err != nil {
 			t.Errorf("得到 %v %v", got, err)
 		}

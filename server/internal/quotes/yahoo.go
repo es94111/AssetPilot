@@ -95,12 +95,6 @@ type ClosePoint struct {
 	Close float64 `json:"close"`
 }
 
-// USCloseOnDate 對應 fetchUsStockCloseOnDate，date 是 YYYY-MM-DD，沒有收盤價時是 0。
-func (s *Service) USCloseOnDate(ctx context.Context, symbol, date string) (float64, error) {
-	payload, err := s.yahooRange(ctx, symbol, date, date, "")
-	return lastClose(payload), err
-}
-
 // USCloseRange 對應 fetchUsStockCloseRange，依日期排序，包含頭尾兩天。
 func (s *Service) USCloseRange(ctx context.Context, symbol, from, to string) ([]ClosePoint, error) {
 	payload, err := s.yahooRange(ctx, symbol, from, to, "")

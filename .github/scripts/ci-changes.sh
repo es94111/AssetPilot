@@ -60,7 +60,7 @@ else
     esac
     case "$file" in
       server/* | Dockerfile.go | Dockerfile.go.dockerignore | lib/* | app/* | proxy.ts | \
-        package.json | package-lock.json | tests/setup/* | asset_openapi.yaml)
+        package.json | package-lock.json | tests/setup/* | asset_openapi.yaml | shared/repayment-allocation/cases.json)
         server=true
         ;;
     esac

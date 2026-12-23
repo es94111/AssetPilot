@@ -40,8 +40,8 @@
     "sha256": "d66fa765b32d3971539683f435d9c169a2a479686798f0beb93f2bf7ef4e552e"
   },
   "invoice-allocation": {
-    "count": 2000,
-    "sha256": "40472f0be8f3100bac226f3a2ceeb7cbd8e927cab42f3b684906edc101e9e4a2"
+    "count": 2012,
+    "sha256": "85d70fb2abe2fc825f2ce50def56f9bc50e5bd84ee17716383a2f76ae867e836"
   },
   "jwt": {
     "count": 2007,
@@ -72,8 +72,8 @@
     "sha256": "709f3d42d24bcd068fffbf58cb159022f081b210e095f41edeae88c24c92b442"
   },
   "repayment": {
-    "count": 2000,
-    "sha256": "a0554dc25f64a24e4ad64083d7a8924a7b6446a143969b79529a1225eb17a444"
+    "count": 2015,
+    "sha256": "723fb491b35b5d7f06c0901706a6a4c464b446be0974381ef2df083d329d7415"
   },
   "savings-goal": {
     "count": 2000,

@@ -153,7 +153,7 @@ func pattern(group []entry, today string) (RecurringSuggestion, bool) {
 	if frequency == "" || confidence < minConfidence {
 		return RecurringSuggestion{}, false
 	}
-	// 排程從上一次的日期往後推，沒有記住原本是幾號。29 日以後遇到小月會提前，
+	// 排程以起始日的日子為準，而建議的起始日是下一次的日期。29 日以後遇到小月會提前，
 	// 之後就回不來（8/31、9/30、10/30），所以不建議這種每月固定收支。
 	if frequency == "monthly" && slices.ContainsFunc(group, monthEnd) {
 		return RecurringSuggestion{}, false
@@ -161,7 +161,7 @@ func pattern(group []entry, today string) (RecurringSuggestion, bool) {
 	latest := group[len(group)-1]
 	// 下一次的日期已經過了就不建議，否則使用者一儲存就會補登過去的交易。
 	// Node 另外檢查太久沒有出現的組合，條件比這裡寬，不會多排除任何一組。
-	next := recurring.NextDate(latest.date, frequency)
+	next := recurring.NextDate(latest.date, frequency, "")
 	if next == "" || next < today {
 		return RecurringSuggestion{}, false
 	}

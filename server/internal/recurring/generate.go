@@ -36,7 +36,7 @@ func GenerateOne(ctx context.Context, s transactor, id, today string, nowMS int6
 		}
 		next := start
 		if last != nil && *last != "" {
-			next = NextDate(*last, freq)
+			next = NextDate(*last, freq, start)
 		}
 		for next != "" && next <= today {
 			if _, err := tx.Exec(ctx, `
@@ -52,7 +52,7 @@ func GenerateOne(ctx context.Context, s transactor, id, today string, nowMS int6
 				return err
 			}
 			count++
-			next = NextDate(next, freq)
+			next = NextDate(next, freq, start)
 		}
 		return nil
 	})

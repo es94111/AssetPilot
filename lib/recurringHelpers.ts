@@ -43,10 +43,11 @@ export function processOneRecurring(
 
   const todayS = userTime.todayInUserTz(userTimezone || 'Asia/Taipei');
   // 舊版在修改起始日時會清空 last_generated，改用已經入帳的期數，才不會再入帳一次。
+  const startDate = String(r.start_date || '');
   let lastGenerated = (r.last_generated as string | null)
-    || rescheduleLastGenerated(getLastPostedPeriod(userId, r.id as string), r.frequency as string, String(r.start_date || ''));
+    || rescheduleLastGenerated(getLastPostedPeriod(userId, r.id as string), r.frequency as string, startDate);
   let scheduledDate: string | null = lastGenerated
-    ? getNextRecurringDate(lastGenerated, r.frequency as string)
+    ? getNextRecurringDate(lastGenerated, r.frequency as string, startDate)
     : r.start_date as string;
   let count = 0;
 
@@ -116,7 +117,7 @@ export function processOneRecurring(
     }
 
     lastGenerated = scheduledDate;
-    scheduledDate = getNextRecurringDate(lastGenerated, r.frequency as string);
+    scheduledDate = getNextRecurringDate(lastGenerated, r.frequency as string, startDate);
   }
 
   return count;

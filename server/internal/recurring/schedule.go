@@ -4,13 +4,16 @@ package recurring
 import (
 	"regexp"
 	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 // NextDate 對應 getNextRecurringDate；格式錯誤時回傳空字串。
+// 每月與每年的日子以 start 為準，1/31 開始的過了 2/28 之後是 3/31。start 無效時沿用 prev 的日子。
 // 不能用 AddDate(0, 1, 0)：Go 會把 1/31 加一個月算成 3/3，現行規則是 2/28。
-func NextDate(prev, freq string) string {
+func NextDate(prev, freq, start string) string {
 	if !isoDate.MatchString(prev) {
 		return ""
 	}
@@ -19,6 +22,10 @@ func NextDate(prev, freq string) string {
 		return ""
 	}
 	y, m, day := d.Date()
+	anchorMonth := m
+	if from, err := time.Parse(time.DateOnly, start); err == nil && usertime.ValidDate(start) {
+		_, anchorMonth, day = from.Date()
+	}
 	switch freq {
 	case "daily":
 		return d.AddDate(0, 0, 1).Format(time.DateOnly)
@@ -27,7 +34,7 @@ func NextDate(prev, freq string) string {
 	case "monthly":
 		return clampDay(y, m+1, day)
 	case "yearly":
-		return clampDay(y+1, m, day)
+		return clampDay(y+1, anchorMonth, day)
 	}
 	return ""
 }

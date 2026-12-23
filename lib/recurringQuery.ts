@@ -33,7 +33,7 @@ export function listRecurring(userId: string): RecurringSummary[] {
   ) as Row[];
   return rows.map((r) => {
     const nextDate = r.last_generated
-      ? getNextRecurringDate(String(r.last_generated), String(r.frequency))
+      ? getNextRecurringDate(String(r.last_generated), String(r.frequency), String(r.start_date))
       : String(r.start_date);
     const excludeFromStats = !!r.exclude_from_stats;
     return {

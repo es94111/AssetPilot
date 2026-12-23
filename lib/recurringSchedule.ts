@@ -1,6 +1,7 @@
 export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
-export function getNextRecurringDate(prevIsoDate: string, freq: string): string | null {
+/** 每月與每年的日子以起始日為準，1/31 開始的過了 2/28 之後是 3/31。沒有起始日時沿用 prevIsoDate 的日子。 */
+export function getNextRecurringDate(prevIsoDate: string, freq: string, startDate = ''): string | null {
   const match = String(prevIsoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
   const year = Number(match[1]);
@@ -18,21 +19,14 @@ export function getNextRecurringDate(prevIsoDate: string, freq: string): string 
     date.setUTCDate(date.getUTCDate() + (freq === 'daily' ? 1 : 7));
     return date.toISOString().slice(0, 10);
   }
-  if (freq === 'monthly') {
-    const nextMonthDate = new Date(Date.UTC(year, month, 1));
-    const nextYear = nextMonthDate.getUTCFullYear();
-    const nextMonth = nextMonthDate.getUTCMonth() + 1;
-    const lastDay = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate();
-    return `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(Math.min(day, lastDay)).padStart(2, '0')}`;
-  }
-  if (freq === 'yearly') {
-    const nextYear = year + 1;
-    const leapDay = month === 2 && day === 29;
-    const isNextYearLeap = (nextYear % 4 === 0 && nextYear % 100 !== 0) || nextYear % 400 === 0;
-    const nextDay = leapDay && !isNextYearLeap ? 28 : day;
-    return `${nextYear}-${String(month).padStart(2, '0')}-${String(nextDay).padStart(2, '0')}`;
-  }
-  return null;
+  if (freq !== 'monthly' && freq !== 'yearly') return null;
+  const [, anchorMonth, anchorDay] = addDaysToIsoDate(startDate, 0)
+    ? startDate.split('-').map(Number)
+    : [year, month, day];
+  const [nextYear, nextMonth] = freq === 'yearly' ? [year + 1, anchorMonth]
+    : month === 12 ? [year + 1, 1] : [year, month + 1];
+  const lastDay = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate();
+  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(Math.min(anchorDay, lastDay)).padStart(2, '0')}`;
 }
 
 /**
@@ -84,12 +78,12 @@ export function listRecurringDatesInWindow(input: {
   if (!addDaysToIsoDate(input.afterDate, 0) || !addDaysToIsoDate(input.throughDate, 0)) return [];
   const maxOccurrences = Math.max(1, Math.min(input.maxOccurrences ?? 400, 10_000));
   let nextDate = input.lastGenerated
-    ? getNextRecurringDate(input.lastGenerated, input.frequency)
+    ? getNextRecurringDate(input.lastGenerated, input.frequency, input.startDate)
     : addDaysToIsoDate(input.startDate, 0);
   let advances = 0;
 
   while (nextDate && nextDate <= input.afterDate && advances < 10_000) {
-    nextDate = getNextRecurringDate(nextDate, input.frequency);
+    nextDate = getNextRecurringDate(nextDate, input.frequency, input.startDate);
     advances += 1;
   }
   if (advances >= 10_000) return [];
@@ -97,7 +91,7 @@ export function listRecurringDatesInWindow(input: {
   const dates: string[] = [];
   while (nextDate && nextDate <= input.throughDate && dates.length < maxOccurrences) {
     dates.push(nextDate);
-    nextDate = getNextRecurringDate(nextDate, input.frequency);
+    nextDate = getNextRecurringDate(nextDate, input.frequency, input.startDate);
   }
   return dates;
 }

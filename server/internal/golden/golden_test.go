@@ -210,7 +210,7 @@ func TestRecurringDates(t *testing.T) {
 		if c.Out != nil {
 			want = *c.Out
 		}
-		if got := recurring.NextDate(c.D, c.F); got != want {
+		if got := recurring.NextDate(c.D, c.F, ""); got != want {
 			t.Errorf("NextDate(%s, %s) = %q，應為 %q", c.D, c.F, got, want)
 		}
 	}

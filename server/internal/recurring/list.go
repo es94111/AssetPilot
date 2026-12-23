@@ -47,7 +47,7 @@ func List(ctx context.Context, db dbq.DBTX, ownerID string) ([]Summary, error) {
 		}
 		nextDate := &start
 		if last := deref(r.LastGenerated); last != "" {
-			nextDate = presence(new(NextDate(last, r.Frequency)))
+			nextDate = presence(new(NextDate(last, r.Frequency, start)))
 		}
 		fxRate := "1"
 		if r.FxRate != nil {

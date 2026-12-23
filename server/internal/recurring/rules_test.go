@@ -19,6 +19,7 @@ func TestRecurringRules(t *testing.T) {
 		Today     string   `json:"today"`
 		Frequency string   `json:"frequency"`
 		Start     string   `json:"start"`
+		Last      string   `json:"last"`
 		Posted    []string `json:"posted"`
 		Edit      *struct {
 			Frequency string `json:"frequency"`
@@ -47,7 +48,11 @@ func TestRecurringRules(t *testing.T) {
 				}
 			}
 			st.person(u, "Asia/Taipei")
-			st.rule(u, u, c.Frequency, c.Start, "")
+			extra := ""
+			if c.Last != "" {
+				extra = "last_generated = '" + c.Last + "'"
+			}
+			st.rule(u, u, c.Frequency, c.Start, extra)
 			for _, day := range c.Posted {
 				st.exec(`INSERT INTO transactions (id, user_id, type, amount, date, source_recurring_id, scheduled_date, created_at)
 					VALUES ($1 || $2, $1, 'expense', 70, $2, $1, $2, 0)`, u, day)

@@ -29,7 +29,7 @@ func DatesInWindow(w Window) []string {
 	limit := max(1, min(w.Max, 10_000))
 	next, from := w.StartDate, w.StartDate
 	if w.LastGenerated != "" {
-		next, from = NextDate(w.LastGenerated, w.Frequency), w.LastGenerated
+		next, from = NextDate(w.LastGenerated, w.Frequency, w.StartDate), w.LastGenerated
 	}
 	if !usertime.ValidDate(from) {
 		return dates
@@ -38,11 +38,11 @@ func DatesInWindow(w Window) []string {
 		if next == "" || next > w.After {
 			for next != "" && next <= w.Through && len(dates) < limit {
 				dates = append(dates, next)
-				next = NextDate(next, w.Frequency)
+				next = NextDate(next, w.Frequency, w.StartDate)
 			}
 			return dates
 		}
-		next = NextDate(next, w.Frequency)
+		next = NextDate(next, w.Frequency, w.StartDate)
 	}
 	return dates
 }

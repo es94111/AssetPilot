@@ -9,7 +9,8 @@ interface RuleCase {
   today?: string; // 沒填是 2026-12-23
   frequency: string;
   start: string;
-  posted?: string[]; // 已經入帳，但 last_generated 是空的
+  last?: string; // 已經存的 last_generated
+  posted?: string[]; // 已經入帳的期數。沒有 last 時是舊規則清空了進度
   edit?: { frequency?: string; start: string; today?: string }; // 入帳一次之後修改，到了 today 再入帳一次
   want: string[]; // 最後全部的入帳日
 }
@@ -46,7 +47,7 @@ if (!process.env.DATABASE_URL) {
       const today = c.today ?? "2026-12-23";
       try {
         db.run("INSERT INTO users (id, email, password_hash, display_name, timezone, created_at) VALUES (?, ?, 'disabled', ?, 'Asia/Taipei', '2026-01-01T00:00:00Z')", [id, `${id}@example.test`, id]);
-        db.run("INSERT INTO recurring (id, user_id, type, amount, frequency, start_date) VALUES (?, ?, 'expense', 70, ?, ?)", [id, id, c.frequency, c.start]);
+        db.run("INSERT INTO recurring (id, user_id, type, amount, frequency, start_date, last_generated) VALUES (?, ?, 'expense', 70, ?, ?, ?)", [id, id, c.frequency, c.start, c.last ?? null]);
         for (const day of c.posted ?? []) {
           db.run("INSERT INTO transactions (id, user_id, type, amount, date, source_recurring_id, scheduled_date, created_at) VALUES (?, ?, 'expense', 70, ?, ?, ?, 0)", [`${id}-${day}`, id, day, id, day]);
         }

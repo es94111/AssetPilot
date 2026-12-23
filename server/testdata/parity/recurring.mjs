@@ -72,9 +72,9 @@ try {
   assert.equal(await monthly.run(), 6);
   assert.equal(await monthly.run(), 0);
   assert.deepEqual(monthly.dates(), [
-    '2025-10-30', '2025-11-30', '2025-12-30', '2026-01-30', '2026-02-28', '2026-03-28', '2026-04-28',
+    '2025-10-30', '2025-11-30', '2025-12-30', '2026-01-30', '2026-02-28', '2026-03-30', '2026-04-30',
   ]);
-  assert.equal(monthly.state().last_generated, '2026-04-28');
+  assert.equal(monthly.state().last_generated, '2026-04-30');
   console.log('REC-02 verified initial entry, six catch-up dates and replay');
 
   const orphan = fixture('rec03', 'monthly', '2026-05-01');

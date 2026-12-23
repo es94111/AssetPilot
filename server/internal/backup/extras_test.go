@@ -104,3 +104,33 @@ func TestUnsupportedTablesAreNamed(t *testing.T) {
 		t.Error("照說明移走之後應可還原：", w.Code, w.Body)
 	}
 }
+
+// 每一個 Unicode 字元、很長的欄位、極大極小的數字、停用的帳號與 5 萬列資料，匯出再還原後逐表相同。
+func TestExtremeValuesRoundTrip(t *testing.T) {
+	t.Parallel()
+	db := testdb.New(t)
+	fill(t, db, goBigint)
+	testdb.Exec(t, db, `INSERT INTO accounts (id, user_id, name, note) SELECT 'unicode' || i / 500, 'u', 'x', string_agg(chr(i), '' ORDER BY i)
+		FROM generate_series(1, 1114111) i WHERE i NOT BETWEEN 55296 AND 57343 GROUP BY i / 500`)
+	testdb.Exec(t, db, `INSERT INTO accounts (id, user_id, name, note, balance, sort_order, category) VALUES
+		('empty', 'u', '', '', 0, -9223372036854775808, NULL), ('space', 'u', E' \t\r\n\v\f ', 'NULL', ('0.' || repeat('0', 16000) || '1')::numeric, 0, '--'),
+		('quote', 'u', $x$'';'' "" \ \\ \' /* */ -- ; COMMIT; $1 $$ E'\x41'$x$, repeat('長🙂', 1000000), repeat('9', 130000)::numeric, 9007199254740993, 'NaN'),
+		('minus', 'u', '-', '-', -0.000001, -1, '-1')`)
+	testdb.Exec(t, db, `INSERT INTO accounts (id, user_id, name, is_active, updated_at) SELECT 'many' || i, 'u', '帳戶 ' || i, i % 2, i::bigint * 1000000007 FROM generate_series(1, 50000) i`)
+	testdb.Exec(t, db, "UPDATE users SET is_active = 0")
+	before, shape := contents(t, db), structure(t, db)
+	h := newSite(t, db, nil)
+	file := h.json("super", "POST", "/api/database/export", phraseBody)
+	testdb.Exec(t, db, "UPDATE accounts SET note = 'changed'")
+	testdb.Exec(t, db, "UPDATE users SET display_name = 'changed', is_active = 1")
+	if w := h.do(upload(t, file.Body.Bytes(), testPhrase), "super"); w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	after := contents(t, db)
+	delete(before, "data_operation_audit_log") // 匯出與還原各留下一筆稽核
+	delete(after, "data_operation_audit_log")
+	diff(t, "還原後", after, before)
+	if structure(t, db) != shape {
+		t.Error("結構改變")
+	}
+}

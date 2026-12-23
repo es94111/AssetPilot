@@ -146,7 +146,7 @@ func TestOneStatementAtATime(t *testing.T) {
 	s := testdb.New(t)
 	prepareNote(t, s)
 	err := s.InTx(t.Context(), func(tx pgx.Tx) error {
-		b := &statementBatch{conn: tx.Conn().PgConn()}
+		b := &statementBatch{tx: tx}
 		return errors.Join(b.add(t.Context(), []byte("SELECT 1; DROP TABLE fixture; COMMIT")), b.flush(t.Context()))
 	})
 	if err == nil || !strings.Contains(err.Error(), "multiple commands") {

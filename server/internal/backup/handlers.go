@@ -241,6 +241,10 @@ func invalidBackup(err error) error {
 
 // notStarted 處理還沒動到資料庫就失敗的情況：等不到鎖，或回復副本存不下來。
 func (h handlers) notStarted(err error, audit func(action, result string, metadata restoreAudit)) *httpapi.Response {
+	if refused, ok := errors.AsType[*RefusedError](err); ok { // 還沒存好副本，期限就到了
+		audit("restore_failed", "failed", restoreAudit{FailureStage: "before_restore_backup", FailureReason: "restore_timeout"})
+		return noStore(422, map[string]any{"error": "RESTORE_FAILED_ROLLED_BACK", "message": "沒有還原，資料維持原狀。" + refused.Message})
+	}
 	input, known := errors.AsType[*InputError](err)
 	if errors.Is(err, errTablesBusy) {
 		input, known = &InputError{Code: "database_busy"}, true

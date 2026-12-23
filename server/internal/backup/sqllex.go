@@ -12,6 +12,9 @@ const (
 	maxColumns    = 1600    // 一張表的欄位數，和 PostgreSQL 相同
 	maxTables     = 5_000   // 一份備份的資料表數
 	maxAllColumns = 200_000 // 一份備份的欄位總數
+	maxIndexes    = 64      // 一張表的索引與唯一限制，每一個都會再占一份空間
+	maxConcats    = 16      // 一句裡的 ||，避免把內容接成好幾倍
+	maxPadding    = 1_000   // char(n) 與 bit(n) 會補滿長度
 	maxDefinition = 1 << 20 // 資料列以外的一句。PostgreSQL 解析時會放大上百倍，太長會用光資料庫的記憶體
 )
 
@@ -157,6 +160,8 @@ type parser struct {
 	peek  token
 	err   error
 	names []unqualified
+	// concats 是這一句用了幾次 ||。
+	concats int
 }
 
 // unqualified 是沒有寫 schema 的名稱。執行時要補上，否則 PostgreSQL 會先找 pg_catalog，
@@ -268,16 +273,40 @@ func (p *parser) done() error {
 	return p.err
 }
 
-// parseInsert 只接受匯出程式寫出的一列資料：值只能是 NULL、TRUE、FALSE、數字或一般字串。
-// 只能寫入這份備份自己建立的資料表。
-func (s *schemaRules) insert(p *parser, st *statement) {
-	p.expect("INSERT", "INTO")
-	if s.columns[p.table()] == nil {
-		p.fail()
+// insertHead 是上一句 INSERT 到 VALUES 為止的內容。同一張表的資料列開頭都相同，檢查一次就好。
+type insertHead struct {
+	text    []byte
+	names   []unqualified
+	columns int
+}
+
+// insert 只接受匯出程式寫出的一列資料：值只能是 NULL、TRUE、FALSE、數字或一般字串。
+//
+// 只能寫入這份備份自己建立的資料表，而且每個欄位都要寫出來，和匯出程式相同。漏掉的欄位會用預設值，
+// 很長的預設值就能讓很小的檔案寫出很大的資料。重複的欄位由 PostgreSQL 拒絕。
+func (s *schemaRules) insert(text []byte) (statement, error) {
+	head := &s.head
+	if len(head.text) == 0 || !bytes.HasPrefix(text, head.text) {
+		p := newParser(text)
+		p.expect("INSERT", "INTO")
+		own := s.columns[p.table()]
+		names := p.list(p.quoted)
+		for _, name := range names {
+			if !own[name] {
+				p.fail()
+			}
+		}
+		if len(names) != len(own) {
+			p.fail()
+		}
+		p.expect("VALUES")
+		if p.err != nil {
+			return statement{}, p.err
+		}
+		*head = insertHead{bytes.Clone(text[:p.peek.start]), p.names, len(names)}
 	}
-	columns := len(p.list(p.quoted))
-	p.expect("VALUES")
-	st.row = p.peek.start
+	p := &parser{lex: lexer{b: text, pos: len(head.text)}}
+	p.advance()
 	p.expect("(")
 	values := 0
 	for p.err == nil {
@@ -288,9 +317,10 @@ func (s *schemaRules) insert(p *parser, st *statement) {
 		}
 	}
 	p.expect(")")
-	if columns != values {
+	if head.columns != values {
 		p.fail()
 	}
+	return statement{kind: kindInsert, text: text, names: head.names, row: len(head.text)}, p.done()
 }
 
 func (p *parser) value() {

@@ -17,6 +17,7 @@ func TestBackupStaysInsideItsOwnTables(t *testing.T) {
 	index := func(rest string) string { return carrier + "\nCREATE INDEX i ON " + rest + ";" }
 	cases := map[string]string{
 		"寫入別的資料表":    carrier + "\n" + `INSERT INTO "users" ("id") VALUES ('x');`,
+		"寫入時漏掉欄位":    `CREATE TABLE "x" ("a" text, "b" text DEFAULT 'x'::text);` + "\n" + `INSERT INTO "x" ("a") VALUES ('x');`,
 		"先寫入才建立":     `INSERT INTO "carrier" ("note") VALUES ('x');` + "\n" + carrier,
 		"刪除別的資料表":    carrier + "\n" + `DROP TABLE IF EXISTS "users" CASCADE;`,
 		"刪除版本紀錄":     `DROP TABLE IF EXISTS "assetpilot_migration_versions" CASCADE;` + "\n" + `CREATE TABLE "assetpilot_migration_versions" ("id" text);`,
@@ -82,8 +83,8 @@ func TestBackupOnlyUsesBuiltins(t *testing.T) {
 	}
 	service := newService(t, s, nil)
 	for name, sql := range map[string]string{
-		"函式":  `CREATE TABLE "carrier" ("n" integer, "note" text DEFAULT lower(1));` + "\n" + `INSERT INTO "carrier" ("n") VALUES (1);`,
-		"運算子": `CREATE TABLE "carrier" ("note" text DEFAULT CASE WHEN 'a'::text = 1 THEN 'x'::text END, "n" integer);` + "\n" + `INSERT INTO "carrier" ("n") VALUES (1);`,
+		"函式":  `CREATE TABLE "carrier" ("n" integer, "note" text DEFAULT lower(1));`,
+		"運算子": `CREATE TABLE "carrier" ("note" text DEFAULT CASE WHEN 'a'::text = 1 THEN 'x'::text END, "n" integer);`,
 	} {
 		if err := service.RestoreSQL(t.Context(), SQLText(backupOf(sql)), RestoreOptions{}); err == nil || !strings.Contains(err.Error(), "does not exist") {
 			t.Errorf("%s：應找不到，得到 %v", name, err)

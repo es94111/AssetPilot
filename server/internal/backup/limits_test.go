@@ -83,6 +83,12 @@ func TestStructureLimits(t *testing.T) {
 		}
 		return strings.Join(list, "\n")
 	}
+	indexes := func(n int) string {
+		return carrier + "\n" + strings.Repeat("CREATE INDEX i ON public.carrier USING btree (note);\n", n)
+	}
+	check := func(expression string) string {
+		return carrier + "\n" + `ALTER TABLE "carrier" ADD CONSTRAINT "c" CHECK (` + expression + ");"
+	}
 	names := func(n int) string { return strings.Repeat(`"a", `, n-1) + `"a"` }
 	for name, c := range map[string]struct {
 		sql      string
@@ -94,6 +100,17 @@ func TestStructureLimits(t *testing.T) {
 		"5000 張表":  {tables(maxTables, 1), true},
 		"5001 張表":  {tables(maxTables+1, 1), false},
 		"欄位總數太多":   {tables(maxAllColumns/1000+1, 1000), false},
+		"64 個索引":   {indexes(maxIndexes), true},
+		"65 個索引":   {indexes(maxIndexes + 1), false},
+		"接 16 次":   {check("note" + strings.Repeat(" || note", maxConcats) + " <> 'a'::text"), true},
+		"接 17 次":   {check("note" + strings.Repeat(" || note", maxConcats+1) + " <> 'a'::text"), false},
+		"取代":       {check("replace(note, 'a'::text, 'aaaa'::text) <> 'a'::text"), false},
+		"重複":       {check("repeat(note, 1000) <> 'a'::text"), false},
+		"次方":       {check("((10)::numeric ^ (1000)::numeric) > (0)::numeric"), false},
+		"補滿的長度":    {`CREATE TABLE "x" ("a" character(1000), "b" bit(1000), "c" character varying(100000), "d" char(8)[]);`, true},
+		"補太長":      {`CREATE TABLE "x" ("a" character(1001));`, false},
+		"補太長的位元":   {`CREATE TABLE "x" ("a" bit(83886080));`, false},
+		"轉型時補太長":   {check("note = 'a'::bpchar(10485760)"), false},
 		"太長的定義":    {carrier + "\n" + `ALTER TABLE "carrier" ADD CONSTRAINT "c" CHECK (note <> '` + strings.Repeat("a", maxDefinition) + `'::text);`, false},
 		"很長的資料":    {carrier + "\n" + `INSERT INTO "carrier" ("note") VALUES ('` + strings.Repeat("a", 3*maxDefinition) + `');`, true},
 	} {

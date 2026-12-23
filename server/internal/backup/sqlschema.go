@@ -1,6 +1,9 @@
 package backup
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // 結構定義的允許清單。備份裡的預設值、檢查條件和索引運算式會被執行，所以只接受 PostgreSQL 自己
 // 印出來、而且只用到欄位、常數、內建型別與下列函式的內容。匯出時也用同一份規則檢查，
@@ -15,19 +18,22 @@ func words(list string) map[string]bool {
 }
 
 var (
-	// 括號前面可以出現的函式。都是內建、不讀寫檔案或資料表的函式。
+	// 括號前面可以出現的函式。都是內建、不讀寫檔案或資料表，結果也不會比輸入長很多的函式，
+	// 所以沒有 replace、repeat、lpad、format 與 string_agg。AssetPilot 自己的結構從 5.0 起都沒有用到函式，
+	// 這些是給部署者另外加的資料表使用。
 	safeFunctions = words(`now clock_timestamp statement_timestamp transaction_timestamp date_trunc date_part to_timestamp
-		gen_random_uuid lower upper length char_length octet_length btrim ltrim rtrim replace left right substr strpos
+		gen_random_uuid lower upper length char_length octet_length btrim ltrim rtrim left right substr strpos
 		coalesce nullif greatest least abs round floor ceil trunc mod md5 jsonb_typeof json_typeof jsonb_array_length`)
 	// 運算式裡的關鍵字。SELECT、FROM、TABLE 這類可以帶出查詢的都不在內。
 	expressionWords = words(`and or not is null true false any all array in like ilike collate case when then else end at time zone
 		current_timestamp current_date current_time localtimestamp unknown isnull notnull`)
-	safeOperators = words(`= <> != < > <= >= + - * / % || ~ ~* !~ !~* ~~ !~~ ~~* !~~* @> <@ && -> ->> #> #>> ? ?| ?& & | # ^`)
+	safeOperators = words(`= <> != < > <= >= + - * / % || ~ ~* !~ !~* ~~ !~~ ~~* !~~* @> <@ && -> ->> #> #>> ? ?| ?& & | #`)
 	// 輸入時只解析文字的型別。regclass 會查詢名稱，aclitem 會查詢角色，xml 會處理外部實體，都不在內。
 	safeTypes = words(`bigint integer smallint int2 int4 int8 numeric decimal real float4 float8 boolean bool text varchar char bpchar name
 		uuid json jsonb bytea date timestamptz timetz interval inet cidr macaddr tsvector money bit varbit oid
 		int4range int8range numrange tsrange tstzrange daterange point`)
 	indexMethods = words("btree hash gin gist brin spgist")
+	indexOptions = words("fillfactor deduplicate_items buffering fastupdate gin_pending_list_limit pages_per_range autosummarize")
 )
 
 // schemaRules 檢查陳述式，並記住這份備份建立了哪些資料表和欄位。
@@ -35,6 +41,8 @@ type schemaRules struct {
 	created []string
 	columns map[string]map[string]bool
 	total   int // 所有資料表的欄位數
+	indexes map[string]int
+	head    insertHead
 	// needed 是刪除過或外部鍵指向的資料表。結束時都要由這份備份建立，不能動到備份以外的資料表。
 	needed map[string]bool
 }
@@ -71,16 +79,18 @@ func (st statement) qualified(publicOps map[string]bool) []byte {
 }
 
 func (s *schemaRules) check(text []byte) (statement, error) {
+	if isInsert(text) {
+		return s.insert(text)
+	}
+	s.head = insertHead{} // 資料表的欄位可能改變
 	p, st := newParser(text), statement{kind: kindOther, text: text}
 	switch {
-	case p.peek.is("INSERT"):
-		st.kind = kindInsert
-		s.insert(p, &st)
 	case p.accept("DROP", "TABLE", "IF", "EXISTS"):
 		s.need(p.table())
 		p.expect("CASCADE")
 	case p.accept("ALTER", "TABLE"):
-		columns := s.columns[p.table()]
+		table := p.table()
+		columns := s.columns[table]
 		if columns == nil {
 			p.fail()
 		}
@@ -89,11 +99,14 @@ func (s *schemaRules) check(text []byte) (statement, error) {
 		if p.peek.is("FOREIGN") {
 			st.kind = kindForeignKey
 		}
+		if p.peek.is("UNIQUE") {
+			s.countIndex(p, table)
+		}
 		s.constraint(p, columns)
 	case p.accept("CREATE"):
 		if !p.accept("TABLE") {
 			p.accept("UNIQUE")
-			p.index(s.columns)
+			s.index(p)
 			break
 		}
 		st.kind = kindTable
@@ -118,6 +131,15 @@ func (s *schemaRules) need(table string) {
 	}
 	if len(s.needed) < maxTables+1 { // 比資料表的上限多，一定有一張不是備份建立的
 		s.needed[table] = true
+	}
+}
+
+func (s *schemaRules) countIndex(p *parser, table string) {
+	if s.indexes == nil {
+		s.indexes = map[string]int{}
+	}
+	if s.indexes[table]++; s.indexes[table] > maxIndexes {
+		p.fail()
 	}
 }
 
@@ -168,10 +190,12 @@ func (p *parser) columns() map[string]bool {
 
 // typeName 讀一個內建型別，例如 numeric(10,2)、character varying(20)、text[]。
 func (p *parser) typeName() {
-	sized := func() {
+	// padded 是會補滿長度的型別，長度要有上限。
+	sized := func(padded bool) {
 		if p.accept("(") {
 			for p.err == nil {
-				if p.advance().kind != tokenNumber {
+				t := p.advance()
+				if n, err := strconv.Atoi(string(t.text)); t.kind != tokenNumber || err != nil || padded && n > maxPadding {
 					p.fail()
 				}
 				if !p.accept(",") {
@@ -184,16 +208,15 @@ func (p *parser) typeName() {
 	switch {
 	case p.accept("double", "precision"):
 	case p.accept("character"), p.accept("bit"):
-		p.accept("varying")
-		sized()
+		sized(!p.accept("varying"))
 	case p.accept("timestamp"), p.accept("time"):
-		sized()
+		sized(false)
 		if !p.accept("with", "time", "zone") {
 			p.accept("without", "time", "zone")
 		}
 	case p.peek.kind == tokenWord && safeTypes[p.peek.name()]:
-		p.advance()
-		sized()
+		name := p.advance().name()
+		sized(name == "char" || name == "bpchar")
 	default:
 		p.fail()
 	}
@@ -269,14 +292,16 @@ func (p *parser) relation() string {
 }
 
 // index 讀 CREATE [UNIQUE] 後面的索引定義，格式和 pg_get_indexdef 相同。
-func (p *parser) index(tables map[string]map[string]bool) {
+func (s *schemaRules) index(p *parser) {
 	p.expect("INDEX")
 	p.name()
 	p.expect("ON")
-	columns := tables[p.relation()]
+	table := p.relation()
+	columns := s.columns[table]
 	if columns == nil {
 		p.fail()
 	}
+	s.countIndex(p, table)
 	p.expect("USING")
 	if !indexMethods[p.name()] {
 		p.fail()
@@ -295,7 +320,9 @@ func (p *parser) index(tables map[string]map[string]bool) {
 	p.accept("NULLS", "NOT", "DISTINCT")
 	if p.accept("WITH", "(") { // 例如 fillfactor='70'
 		for p.err == nil {
-			p.name()
+			if !indexOptions[p.name()] {
+				p.fail()
+			}
 			p.expect("=")
 			if k := p.advance().kind; k != tokenString && k != tokenNumber {
 				p.fail()
@@ -400,7 +427,10 @@ func (p *parser) expression(columns map[string]bool, commas bool) {
 			case "::":
 				p.typeName()
 			default:
-				if !safeOperators[text] {
+				if text == "||" {
+					p.concats++
+				}
+				if !safeOperators[text] || p.concats > maxConcats {
 					p.fail()
 				}
 			}

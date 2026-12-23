@@ -26,6 +26,8 @@ const (
 	rowBatch    = 256 << 10
 	// tableLockWait 是等其他交易結束的上限。超過就放棄還原，不讓整個網站一直等。
 	tableLockWait = 30 * time.Second
+	// restoreLimit 是一次還原的總期限。最大的備份約十幾秒，超過這麼久一定有問題，網站不能一直停用。
+	restoreLimit = 30 * time.Minute
 )
 
 // RestoreSQL 對應 restorePostgresBackupSql：全部成功，或完全不變。
@@ -81,8 +83,16 @@ var (
 	errTablesChanged = fmt.Errorf("%w，可以重試", errTablesBusy)
 )
 
-func (s *Service) restore(ctx context.Context, src SQLSource, created []string, o RestoreOptions) error {
-	undone := func(err error) error { return &TransactionError{RolledBack: true, Err: err} }
+func (s *Service) restore(parent context.Context, src SQLSource, created []string, o RestoreOptions) error {
+	// 資料庫自己先停下，這裡多等一下才中斷連線，才拿得到原因。COMMIT 不受期限影響。
+	ctx, cancel := context.WithTimeout(parent, s.restoreLimit+stopGrace)
+	defer cancel()
+	undone := func(err error) error {
+		if remaining(ctx) <= 0 && parent.Err() == nil {
+			err = &RefusedError{fmt.Sprintf("這份備份在 %s內沒有還原完成，所以取消了。原因可能是備份裡有計算太久的檢查條件或索引，或資料庫太忙。請確認備份的來源，或在資料庫較空閒時再試一次。", limitText(s.restoreLimit)), err}
+		}
+		return &TransactionError{RolledBack: true, Err: err}
+	}
 	tx, err := s.d.Store.Pool.Begin(ctx)
 	if err != nil {
 		return undone(err)
@@ -96,19 +106,30 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	for _, setting := range []string{
 		// 資料庫設成 off 時，字串裡的反斜線有特殊意義，檢查時看到的和實際執行的就不一樣。
 		"standard_conforming_strings = on",
-		"statement_timeout = 0",
 		"idle_in_transaction_session_timeout = 0",
 	} {
 		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
 			return undone(err)
 		}
 	}
+	if err := noticeDisconnect(ctx, tx); err != nil {
+		return undone(err)
+	}
+	if err := limitStatement(ctx, tx); err != nil {
+		return undone(err)
+	}
 	if err := lockTables(ctx, tx, s.lockWait); err != nil {
 		return undone(err)
 	}
 	if o.BeforeApply != nil {
 		if err := o.BeforeApply(ctx, tx, created); err != nil {
+			if remaining(ctx) <= 0 {
+				return undone(err)
+			}
 			return err
+		}
+		if err := limitStatement(ctx, tx); err != nil { // 匯出副本時會取消期限
+			return undone(err)
 		}
 	}
 	// 執行備份時，沒有寫 schema 的函式、型別與運算子只會找到系統內建的，資料表則逐一補上 public。
@@ -144,12 +165,12 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	if err := tx.QueryRow(ctx, "SELECT pg_current_xact_id()::text").Scan(&xid); err != nil {
 		return undone(err)
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := tx.Commit(parent); err != nil {
 		// 資料庫明確拒絕才確定沒有寫入。連線中斷時可能已經完成，要再問一次。
 		var refused *pgconn.PgError
 		rolledBack := errors.Is(err, pgx.ErrTxCommitRollback) || errors.As(err, &refused) && !store.IsUnavailable(err)
 		if !rolledBack {
-			committed, known := s.outcome(ctx, xid)
+			committed, known := s.outcome(parent, xid)
 			if committed {
 				adopt()
 				return nil
@@ -223,6 +244,44 @@ func publicTables(names []string) string {
 		list[i] = "public." + ident(name)
 	}
 	return strings.Join(list, ", ")
+}
+
+// stopGrace 是資料庫的期限到了之後，多等多久才中斷連線。
+const stopGrace = 10 * time.Second
+
+// remaining 是還原還剩多少時間，不含 stopGrace。
+func remaining(ctx context.Context) time.Duration {
+	at, ok := ctx.Deadline()
+	if !ok {
+		return restoreLimit
+	}
+	return time.Until(at) - stopGrace
+}
+
+func limitText(d time.Duration) string {
+	if d < time.Minute {
+		return fmt.Sprintf("%d 秒", int(d.Seconds()))
+	}
+	return fmt.Sprintf("%d 分鐘", int(d.Minutes()))
+}
+
+// limitStatement 讓之後每一句最多執行到總期限為止。
+func limitStatement(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL statement_timeout = %d", max(remaining(ctx).Milliseconds(), 1)))
+	return err
+}
+
+// noticeDisconnect 讓資料庫每 5 秒確認一次連線還在。程式被強制結束時，資料庫才會放棄還沒算完的那一句，
+// 放開所有資料表。PostgreSQL 13 以前和少數平台不支援，略過即可。
+func noticeDisconnect(ctx context.Context, tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, tx, func(inner pgx.Tx) error {
+		_, err := inner.Exec(ctx, "SET LOCAL client_connection_check_interval = '5s'")
+		return err
+	})
+	if _, unsupported := errors.AsType[*pgconn.PgError](err); unsupported {
+		return nil
+	}
+	return err
 }
 
 // searchPath 換掉這個交易的搜尋路徑。pg_temp 放在最後，暫存資料表才不會排在前面。
@@ -324,6 +383,9 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 	if err := searchPath(ctx, tx, "public"); err != nil {
 		return err
 	}
+	if err := limitStatement(ctx, tx); err != nil {
+		return err
+	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.columns
 		WHERE table_schema = current_schema() AND table_name = 'report_schedules' AND column_name = 'notify_email')`).Scan(&exists); err != nil {
@@ -353,7 +415,7 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 //
 // 用擴充查詢協定，伺服器規定每次只能有一句，檢查有漏洞時也不能夾帶第二句。
 type statementBatch struct {
-	conn  *pgconn.PgConn
+	tx    pgx.Tx
 	batch pgconn.Batch
 	size  int
 	rows  []byte // 還沒送出的資料列，已經併成一句
@@ -408,7 +470,10 @@ func (b *statementBatch) exec(ctx context.Context) error {
 	if b.size == 0 {
 		return nil
 	}
-	err := b.conn.ExecBatch(ctx, &b.batch).Close()
+	if err := limitStatement(ctx, b.tx); err != nil {
+		return err
+	}
+	err := b.tx.Conn().PgConn().ExecBatch(ctx, &b.batch).Close()
 	b.batch, b.size = pgconn.Batch{}, 0
 	return err
 }
@@ -427,7 +492,7 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 	if err != nil {
 		return err
 	}
-	batch := &statementBatch{conn: tx.Conn().PgConn(), ops: map[string]bool{}}
+	batch := &statementBatch{tx: tx, ops: map[string]bool{}}
 	for _, name := range ops {
 		batch.ops[name] = true
 	}

@@ -170,9 +170,8 @@ func TestProcessOnce(t *testing.T) {
 	}
 	t.Run("不上鎖的對照組", func(t *testing.T) {
 		h := setup(t)
-		var ready sync.WaitGroup
-		ready.Add(workers)
-		testdb.Together(workers, func(int) { h.unchecked(t, "p", func() { ready.Done(); ready.Wait() }) })
+		// 擋住寫入，等 20 個都看過「這天還沒買過」才放行。
+		gated(t, h.s, "stock_transactions", workers, func(int) { h.unchecked(t, "p", func() {}) })
 		if n := count(t, h.s); n != workers {
 			t.Errorf("對照組應重複入帳 %d 次，得到 %d", workers, n)
 		}

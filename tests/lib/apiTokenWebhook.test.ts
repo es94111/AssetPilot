@@ -550,6 +550,19 @@ if (!DB_URL) {
       ]);
       enqueueWebhookEvent(userId, 'transaction.created', { id: 'tx1' });
 
+      // Go 接管投遞時保留待送列，切回 Node 後只送一次。
+      const previousJobs = process.env.ASSETPILOT_GO_JOBS;
+      try {
+        process.env.ASSETPILOT_GO_JOBS = 'push, webhook';
+        assert.equal(await runDueWebhookDeliveries(), 0);
+        assert.equal(hitCount, 0);
+        assert.equal(listWebhookDeliveries(userId)[0].status, 'pending');
+        assert.equal(listWebhookDeliveries(userId)[0].attempts, 0);
+      } finally {
+        if (previousJobs === undefined) delete process.env.ASSETPILOT_GO_JOBS;
+        else process.env.ASSETPILOT_GO_JOBS = previousJobs;
+      }
+
       const processed = await runDueWebhookDeliveries();
       assert.equal(processed, 1);
       assert.equal(hitCount, 1);

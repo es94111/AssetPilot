@@ -1,3 +1,4 @@
+import { nodeRunsJob } from "./goJobs";
 import { NextResponse } from "next/server";
 import { requireAuth as getAuth } from "./auth";
 import { verifyToken } from "./auth";
@@ -57,6 +58,7 @@ const stockRecurringChecks = new Map<string, string>();
 const stockRecurringInflight = new Set<string>();
 
 export function processDueRecurringOncePerDay(userId: string, userTimezone: string) {
+  if (!nodeRunsJob("recurring")) return;
   const today = todayInUserTz(userTimezone || "Asia/Taipei");
   const version = queryOne(
     "SELECT COALESCE(MAX(updated_at), 0) AS updated_at FROM recurring WHERE user_id = ?",
@@ -81,6 +83,7 @@ function processDueStockRecurringOncePerDay(
   userId: string,
   userTimezone: string,
 ) {
+  if (!nodeRunsJob("stock-recurring")) return;
   const today = todayInUserTz(userTimezone || "Asia/Taipei");
   const version = queryOne(
     "SELECT COUNT(*) AS cnt, COALESCE(MAX(COALESCE(updated_at, created_at, 0)), 0) AS updated_at, COALESCE(MAX(COALESCE(last_generated, '')), '') AS last_generated FROM stock_recurring WHERE user_id = ?",

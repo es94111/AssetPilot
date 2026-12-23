@@ -1,3 +1,4 @@
+import { nodeRunsJob } from './goJobs';
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -270,6 +271,7 @@ function wakeResticBackupScheduler() {
 }
 
 export function startResticBackupScheduler() {
+  if (!nodeRunsJob('restic')) return;
   if (schedulerStarted || !getResticRepository()) return;
   schedulerStarted = true;
   const timer = setInterval(wakeResticBackupScheduler, tickInterval);

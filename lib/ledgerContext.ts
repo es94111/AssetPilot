@@ -1,3 +1,4 @@
+import { nodeRunsJob } from "./goJobs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDB, queryOne, saveDB } from "./db";
 import { isLedgerDataPath, resolveLedgerAccess, type LedgerRole } from "./ledgerPolicy";
@@ -148,6 +149,7 @@ export function processDueRecurringForLedger(
   timezone: string,
   context: { ledgerId: string; actorUserId: string; actorEmail: string; role: LedgerRole },
 ): void {
+  if (!nodeRunsJob("recurring")) return;
   const today = todayInUserTz(timezone || "Asia/Taipei");
   const version = queryOne(
     "SELECT COALESCE(MAX(updated_at), 0) AS updated_at FROM recurring WHERE user_id = ?",
@@ -273,6 +275,7 @@ function processDueStockRecurringForLedger(
   timezone: string,
   context: { ledgerId: string; actorUserId: string; actorEmail: string; role: LedgerRole },
 ): void {
+  if (!nodeRunsJob("stock-recurring")) return;
   const ledgerTimezone = timezone || "Asia/Taipei";
   const today = todayInUserTz(ledgerTimezone);
   const version = queryOne(

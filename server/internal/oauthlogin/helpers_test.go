@@ -40,9 +40,8 @@ type fields = map[string]any
 // provider 是假的 Google 與 Cloudflare。沒有列出的網址一律失敗。
 type provider struct {
 	mu       sync.Mutex
-	profiles map[string]fields // 授權碼 → userinfo
-	tokens   map[string]fields // ID token → tokeninfo
-	calls    map[string]int
+	profiles map[string]fields                       // 授權碼 → userinfo
+	tokens   map[string]fields                       // ID token → tokeninfo
 	reply    func(*http.Request) (int, string, bool) // 蓋過預設的回應
 	forms    []string
 }
@@ -51,7 +50,6 @@ func (p *provider) RoundTrip(r *http.Request) (*http.Response, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	path := r.URL.Host + r.URL.Path
-	p.calls[path]++
 	status, body := 200, any(nil)
 	if p.reply != nil {
 		if code, text, ok := p.reply(r); ok {
@@ -93,12 +91,6 @@ func (p *provider) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(bytes.NewReader(b))}, nil
 }
 
-func (p *provider) count(path string) int {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.calls[path]
-}
-
 func (p *provider) answer(reply func(*http.Request) (int, string, bool)) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -126,7 +118,7 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 		"CLOUDFLARE_TURNSTILE_SECRET_KEY": "turnstile-not-real",
 	}
 	maps.Copy(env, extra)
-	f := &fixture{db: db, provider: &provider{profiles: map[string]fields{}, tokens: map[string]fields{}, calls: map[string]int{}}}
+	f := &fixture{db: db, provider: &provider{profiles: map[string]fields{}, tokens: map[string]fields{}}}
 	f.now.Store(begin.UnixMilli())
 	now := func() time.Time { return time.UnixMilli(f.now.Load()) }
 	e, log := config.FromMap(env), slog.New(slog.NewTextHandler(&f.log, nil))

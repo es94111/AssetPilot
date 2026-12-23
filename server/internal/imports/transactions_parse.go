@@ -108,17 +108,12 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 		t.currency = "TWD"
 	}
 
-	// 已經是 YYYY-MM-DD 的文字原樣使用，2 月 31 日也會通過，和 Node 相同。
-	if s, ok := rawDate.(string); ok && audit.IsValidISO8601Date(s) {
-		t.date = s
-	} else {
-		t.date = usertime.NormalizeDate(textOr(rawDate, ""))
-	}
+	t.date = usertime.NormalizeDate(textOr(rawDate, ""))
 	kind, known := transactionKind(rawKind)
 	rate := jsin.Number(t.fxRate)
 	switch {
-	case !audit.IsValidISO8601Date(t.date):
-		return t, "日期格式必須為 YYYY-MM-DD"
+	case t.date == "":
+		return t, "日期不存在，或格式不是 YYYY-MM-DD"
 	case !finite(t.amount) || t.amount <= 0:
 		return t, "金額無效"
 	case !finite(t.original) || t.original < 0 || !finite(t.twd) || t.twd < 0 || !finite(t.fee) || t.fee < 0:

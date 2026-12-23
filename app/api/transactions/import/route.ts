@@ -11,7 +11,6 @@ import { tagNameKey, parseTagCell, validateTagName, TAGGABLE_TYPES, TAG_DEFAULT_
 import {
   writeOperationAudit,
   makeTxHash,
-  isValidIso8601Date,
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 
@@ -141,6 +140,54 @@ function acquireImportLock(userId: string): boolean {
 
 function releaseImportLock(userId: string): void {
   importLocks.delete(userId);
+}
+
+const IMPORT_TYPES = new Map<unknown, TransactionType>([
+  ["收入", "income"],
+  ["支出", "expense"],
+  ["轉出", "transfer_out"],
+  ["轉入", "transfer_in"],
+]);
+
+/** 讀出一列的日期、類型與金額。problem 不是空白時，這一列不匯入，其他欄位沒有意義。 */
+function readRow(row: ImportTransactionRow) {
+  const rawDate = cell(row, "date", "日期");
+  const type = cell(row, "type", "類型");
+  const originalRaw = cell(row, "originalAmount", "original_amount", "原始金額");
+  const twdAmountRaw = cell(row, "twdAmount", "twd_amount", "台幣金額");
+  const fxFeeRaw = cell(row, "fxFee", "fx_fee", "匯兌手續費");
+  const currency = String(cell(row, "currency", "幣別") || "TWD").trim() || "TWD";
+  const fxRate = String(cell(row, "fxRate", "fx_rate", "匯率") || "1");
+  const date = normalizeDate(String(rawDate || ""));
+  const fileAmount = Number(cell(row, "amount", "金額"));
+  const originalAmount = originalRaw === "" ? fileAmount : Number(originalRaw);
+  const fileTwdAmount = twdAmountRaw === "" ? null : Number(twdAmountRaw);
+  const fxFee = fxFeeRaw === "" ? 0 : Number(fxFeeRaw);
+  const fxRateNumber = Number(fxRate);
+  const dbType = IMPORT_TYPES.get(type);
+
+  let problem = "";
+  let amt = fileAmount;
+  if (!date) problem = "日期不存在，或格式不是 YYYY-MM-DD";
+  else if (!Number.isFinite(fileAmount) || fileAmount <= 0) problem = "金額無效";
+  else if (
+    !Number.isFinite(originalAmount) ||
+    originalAmount < 0 ||
+    (fileTwdAmount !== null && (!Number.isFinite(fileTwdAmount) || fileTwdAmount < 0)) ||
+    !Number.isFinite(fxFee) ||
+    fxFee < 0
+  ) problem = "原始金額、台幣金額與手續費必須為有限且不可為負的數值";
+  else if (fileTwdAmount !== null && Math.abs(fileTwdAmount - fileAmount) > 0.001) problem = "台幣金額必須與交易金額一致";
+  else if (!Number.isFinite(fxRateNumber) || fxRateNumber <= 0) problem = "匯率必須為有限且大於 0 的數值";
+  else if (!dbType) problem = `未知類型「${type}」`;
+  else {
+    if (fileTwdAmount === null) amt = importedTwdAmount({ amount: fileAmount, originalAmount, currency, fxRate: fxRateNumber });
+    if (!(amt > 0)) problem = "金額無效";
+  }
+  return {
+    problem, date, dbType: dbType ?? "expense", currency, originalAmount, fxRate, fileAmount, amt,
+    twdAmount: fileTwdAmount ?? amt, fxFee,
+  };
 }
 
 async function handlePOST(request: NextRequest) {
@@ -297,6 +344,8 @@ async function handlePOST(request: NextRequest) {
       ];
       let colorIdx = 0;
       rows.forEach((row) => {
+        // 不會匯入的列不建立分類與帳戶，否則會留下空的分類與帳戶。
+        if (readRow(row).problem) return;
         const type = cell(row, "type", "類型");
         const category = cell(row, "category", "分類");
         const account = cell(row, "account", "帳戶");
@@ -360,23 +409,17 @@ async function handlePOST(request: NextRequest) {
     const now = Date.now();
     const parsedRows: ParsedTransactionImportRow[] = [];
     rows.forEach((row, idx) => {
-      const rawDate = cell(row, "date", "日期");
-      const type = cell(row, "type", "類型");
+      const {
+        problem, date, dbType, currency, originalAmount, fxRate, fileAmount, amt, twdAmount, fxFee,
+      } = readRow(row);
+      if (problem) {
+        errors.push({ row: idx + 2, reason: problem });
+        skipped++;
+        return;
+      }
       const category = cell(row, "category", "分類");
-      const amount = cell(row, "amount", "金額");
       const account = cell(row, "account", "帳戶");
       const note = cell(row, "note", "備註");
-      const currency =
-        String(cell(row, "currency", "幣別") || "TWD").trim() || "TWD";
-      const originalRaw = cell(
-        row,
-        "originalAmount",
-        "original_amount",
-        "原始金額",
-      );
-      const fxRate = String(cell(row, "fxRate", "fx_rate", "匯率") || "1");
-      const twdAmountRaw = cell(row, "twdAmount", "twd_amount", "台幣金額");
-      const fxFeeRaw = cell(row, "fxFee", "fx_fee", "匯兌手續費");
       const transferToAccount = cell(
         row,
         "transferToAccount",
@@ -387,69 +430,6 @@ async function handlePOST(request: NextRequest) {
       const excludeFromStats = parseBool(
         cell(row, "excludeFromStats", "exclude_from_stats", "排除統計"),
       );
-      const date =
-        typeof rawDate === "string" && isValidIso8601Date(rawDate)
-          ? rawDate
-          : normalizeDate(String(rawDate || ""));
-      const fileAmount = Number(amount);
-      const originalAmount = originalRaw === "" ? fileAmount : Number(originalRaw);
-      const fileTwdAmount = twdAmountRaw === "" ? null : Number(twdAmountRaw);
-      const fxFee = fxFeeRaw === "" ? 0 : Number(fxFeeRaw);
-      if (!date || !isValidIso8601Date(date)) {
-        errors.push({ row: idx + 2, reason: "日期格式必須為 YYYY-MM-DD" });
-        skipped++;
-        return;
-      }
-      if (!Number.isFinite(fileAmount) || fileAmount <= 0) {
-        errors.push({ row: idx + 2, reason: "金額無效" });
-        skipped++;
-        return;
-      }
-      if (
-        !Number.isFinite(originalAmount) ||
-        originalAmount < 0 ||
-        (fileTwdAmount !== null && (!Number.isFinite(fileTwdAmount) || fileTwdAmount < 0)) ||
-        !Number.isFinite(fxFee) ||
-        fxFee < 0
-      ) {
-        errors.push({
-          row: idx + 2,
-          reason: "原始金額、台幣金額與手續費必須為有限且不可為負的數值",
-        });
-        skipped++;
-        return;
-      }
-      if (fileTwdAmount !== null && Math.abs(fileTwdAmount - fileAmount) > 0.001) {
-        errors.push({ row: idx + 2, reason: "台幣金額必須與交易金額一致" });
-        skipped++;
-        return;
-      }
-      const fxRateNumber = Number(fxRate);
-      if (!Number.isFinite(fxRateNumber) || fxRateNumber <= 0) {
-        errors.push({ row: idx + 2, reason: "匯率必須為有限且大於 0 的數值" });
-        skipped++;
-        return;
-      }
-      const amt =
-        fileTwdAmount === null
-          ? importedTwdAmount({ amount: fileAmount, originalAmount, currency, fxRate: fxRateNumber })
-          : fileAmount;
-      if (!(amt > 0)) {
-        errors.push({ row: idx + 2, reason: "金額無效" });
-        skipped++;
-        return;
-      }
-      const twdAmount = fileTwdAmount ?? amt;
-      let dbType: TransactionType = "expense";
-      if (type === "收入") dbType = "income";
-      else if (type === "轉出") dbType = "transfer_out";
-      else if (type === "轉入") dbType = "transfer_in";
-      else if (type === "支出") dbType = "expense";
-      else {
-        errors.push({ row: idx + 2, reason: `未知類型「${type}」` });
-        skipped++;
-        return;
-      }
       let catId = "";
       if (dbType !== "transfer_out" && dbType !== "transfer_in") {
         const cat = catMap[String(category)];

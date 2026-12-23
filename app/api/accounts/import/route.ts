@@ -155,6 +155,7 @@ async function handlePOST(request: NextRequest) {
       ]),
     );
     const byName = new Map(existing.map((a) => [String(a.name), a]));
+    const namesInFile = new Set<string>();
     const parsed: ParsedAccountImportRow[] = [];
     rows.forEach((row, idx) => {
       const name = String(cell(row, "name", "帳戶名稱")).trim();
@@ -163,7 +164,8 @@ async function handlePOST(request: NextRequest) {
         skipped++;
         return;
       }
-      if (byName.has(name)) {
+      // 已有同名帳戶，或同一份檔案前面已經有了，都略過。
+      if (byName.has(name) || namesInFile.has(name)) {
         skipped++;
         return;
       }
@@ -201,6 +203,7 @@ async function handlePOST(request: NextRequest) {
         skipped++;
         return;
       }
+      namesInFile.add(name);
       parsed.push({
         idx,
         name,

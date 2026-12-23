@@ -85,10 +85,10 @@ func importAccounts(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 	return simpleResult(len(j.rows), len(rows), &bad), err
 }
 
-// parseAccounts 檢查每一列。已有同名帳戶的列直接略過，不算錯誤；
-// 同一份檔案裡重複的名稱不會略過，這是 Node 現在的行為。
+// parseAccounts 檢查每一列。已有同名帳戶，或同一份檔案前面已經有了，都直接略過，不算錯誤。
 func parseAccounts(rows []any, existing map[string]string, bad *rejected) ([]accountRow, error) {
 	var out []accountRow
+	inFile := map[string]bool{}
 	for i, row := range rows {
 		if row == nil {
 			return nil, nullRowError{"name"}
@@ -98,7 +98,7 @@ func parseAccounts(rows []any, existing map[string]string, bad *rejected) ([]acc
 			bad.add(i, "帳戶名稱為空")
 			continue
 		}
-		if _, ok := existing[name]; ok {
+		if _, ok := existing[name]; ok || inFile[name] {
 			bad.skipped++
 			continue
 		}
@@ -125,6 +125,7 @@ func parseAccounts(rows []any, existing map[string]string, bad *rejected) ([]acc
 		if feeCell != "" {
 			a.overseasFee = numeric(fee)
 		}
+		inFile[name] = true
 		out = append(out, a)
 	}
 	return out, nil

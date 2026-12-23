@@ -109,7 +109,7 @@ func existingHashes(ctx context.Context, q *dbq.Queries, ownerID string) (map[st
 var autoColors = []string{"#6366f1", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6"}
 
 // autoCreate 建立檔案裡提到、帳本裡還沒有的分類與帳戶，並加進 known。
-// 之後會被判定為錯誤的列也會建立；轉帳不建立分類，不認得的類型當成支出。
+// 不會匯入的列不建立，否則會留下空的分類與帳戶。轉帳不建立分類。
 func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup) (created, error) {
 	order, err := q.ImportsCategoryMaxOrder(ctx, j.ownerID)
 	if err != nil {
@@ -129,16 +129,16 @@ func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup) (crea
 	}
 	for _, row := range j.rows {
 		if row == nil {
-			return created{}, nullRowError{"type"}
+			return created{}, nullRowError{"date"}
 		}
-		kind, ok := transactionKind(cell(row, "type", "類型"))
-		if !ok {
-			kind = "expense"
+		t, problem := parseTransaction(row, known)
+		if problem != "" {
+			continue
 		}
 		category := cell(row, "category", "分類")
-		if name := jsin.Text(category); tags.Taggable(kind) && jsin.Truthy(category) && known.categories[name] == "" {
+		if name := jsin.Text(category); tags.Taggable(t.kind) && jsin.Truthy(category) && known.categories[name] == "" {
 			order++
-			c := categoryRow{id: ids.New(), name: name, kind: kind, sortOrder: order, color: autoColors[len(categories)%len(autoColors)]}
+			c := categoryRow{id: ids.New(), name: name, kind: t.kind, sortOrder: order, color: autoColors[len(categories)%len(autoColors)]}
 			known.categories[name] = c.id
 			categories, made.Categories = append(categories, c), append(made.Categories, name)
 		}

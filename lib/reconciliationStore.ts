@@ -176,7 +176,7 @@ export function loadLedgerEntries(
     `SELECT t.id, t.date, t.type, t.twd_amount, t.amount, t.note,
             c.name AS cat_name, t.account_id
      FROM transactions t
-     LEFT JOIN categories c ON t.category_id = c.id
+     LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
      ${where}
      ORDER BY t.date ASC, t.id ASC`,
     params,

@@ -174,8 +174,8 @@ export function buildUserStatsReport(userId, freq = 'daily', userTimezone = 'Asi
            COALESCE(pc.color, c.color, '#94a3b8') AS color,
            COALESCE(SUM(t.amount), 0) AS total
     FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
-    LEFT JOIN categories pc ON c.parent_id = pc.id
+    LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+    LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
     WHERE t.user_id = ? AND t.type = 'expense' AND t.date LIKE ? AND t.exclude_from_stats = 0
     GROUP BY COALESCE(pc.name, c.name, '未分類'), COALESCE(pc.color, c.color, '#94a3b8')
     ORDER BY total DESC
@@ -188,8 +188,8 @@ export function buildUserStatsReport(userId, freq = 'daily', userTimezone = 'Asi
            COALESCE(pc.color, c.color, '#94a3b8') AS color,
            COALESCE(SUM(t.amount), 0) AS total
     FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
-    LEFT JOIN categories pc ON c.parent_id = pc.id
+    LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+    LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
     WHERE t.user_id = ? AND t.type = 'expense' AND t.date >= ? AND t.date <= ? AND t.exclude_from_stats = 0
     GROUP BY COALESCE(pc.name, c.name, '未分類'), COALESCE(pc.color, c.color, '#94a3b8')
     ORDER BY total DESC
@@ -199,7 +199,7 @@ export function buildUserStatsReport(userId, freq = 'daily', userTimezone = 'Asi
   const recentTransactions = queryAll(`
     SELECT t.*, c.name AS cat_name, c.color AS cat_color
     FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
     WHERE t.user_id = ? AND t.date >= ? AND t.date <= ? AND t.exclude_from_stats = 0
     ORDER BY t.date DESC, t.created_at DESC
     LIMIT 8

@@ -287,8 +287,8 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         const rows = queryAll(
           `SELECT t.*, c.name AS category_name, a.name AS account_name
            FROM transactions t
-           LEFT JOIN categories c ON c.id = t.category_id
-           LEFT JOIN accounts a ON a.id = t.account_id
+           LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+           LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
            WHERE ${where} ORDER BY t.date DESC, t.created_at DESC LIMIT ${ps} OFFSET ${offset}`,
           params,
         );
@@ -628,7 +628,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           ) || 0;
         const rows = queryAll(
           `SELECT st.*, s.symbol, s.market, s.currency, s.name AS stock_name
-           FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id
+           FROM stock_transactions st LEFT JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
            WHERE ${where} ORDER BY st.date DESC, st.created_at DESC LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
@@ -708,7 +708,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           ) || 0;
         const rows = queryAll(
           `SELECT sd.*, s.symbol, s.market, s.currency, s.name AS stock_name
-           FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id
+           FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id
            WHERE ${where} ORDER BY sd.date DESC LIMIT ? OFFSET ?`,
           [...params, ps, offset],
         );
@@ -766,7 +766,7 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
           ) || 0;
         const rows = queryAll(
           `SELECT sr.*, s.symbol, s.market, s.currency, s.name AS stock_name
-           FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id
+           FROM stock_recurring sr LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
            WHERE sr.user_id = ? ORDER BY sr.start_date DESC LIMIT ? OFFSET ?`,
           [scope.dataOwnerId, ps, offset],
         );
@@ -1556,8 +1556,8 @@ export function buildMcpServer(credential: VerifyMcpTokenResult): McpServer {
         const updated = queryOne(
           `SELECT t.*, c.name AS category_name, a.name AS account_name
            FROM transactions t
-           LEFT JOIN categories c ON c.id = t.category_id
-           LEFT JOIN accounts a ON a.id = t.account_id
+           LEFT JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+           LEFT JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
            WHERE t.id = ? AND t.user_id = ?`,
           [transactionId, scope.dataOwnerId],
         );

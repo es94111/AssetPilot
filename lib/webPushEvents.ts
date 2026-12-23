@@ -227,7 +227,7 @@ function loadDividendCandidates(userId: string, today: string): DividendCandidat
   const rows = queryAll(
     `SELECT sd.id, sd.date, sd.cash_dividend, sd.stock_dividend_shares, s.symbol, s.name AS stock_name, s.currency
      FROM stock_dividends sd
-     LEFT JOIN stocks s ON s.id = sd.stock_id
+     LEFT JOIN stocks s ON s.id = sd.stock_id AND s.user_id = sd.user_id
      WHERE sd.user_id = ? AND sd.date = ?`,
     [userId, today],
   ) as unknown as Row[];

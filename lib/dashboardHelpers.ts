@@ -790,7 +790,7 @@ export function computeDashboardPayload({
   const recent = queryAll(`
     SELECT t.*, c.name as cat_name, c.color as cat_color
     FROM transactions t
-    LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
     WHERE t.user_id = ? AND t.type IN ('income','expense') AND t.exclude_from_stats = 0 AND t.date LIKE ?
     ORDER BY t.date DESC, t.created_at DESC LIMIT 5
   `, [userId, month + '%']) as RecentTransaction[];

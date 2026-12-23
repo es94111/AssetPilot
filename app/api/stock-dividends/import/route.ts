@@ -106,7 +106,7 @@ async function handlePOST(request) {
     failureStage = "validating";
     const existing = queryAll(
       `SELECT sd.date, sd.cash_dividend, sd.stock_dividend_shares, s.symbol, s.market
-       FROM stock_dividends sd JOIN stocks s ON sd.stock_id = s.id WHERE sd.user_id = ?`,
+       FROM stock_dividends sd JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id WHERE sd.user_id = ?`,
       [auth.userId],
     );
     const existingHashes = new Set();

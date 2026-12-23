@@ -114,7 +114,7 @@ async function handlePOST(request) {
     failureStage = "validating";
     const existing = queryAll(
       `SELECT st.date, st.type, st.shares, st.price, st.account_id, s.symbol, s.market
-       FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id
+       FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
        WHERE st.user_id = ? AND NOT (
          st.type = 'buy' AND (
            COALESCE(st.linked_dividend_id, '') != ''

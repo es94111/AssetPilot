@@ -56,12 +56,12 @@ export async function GET(request) {
     );
     const total = countRow ? countRow.cnt : 0;
     const totalPages = Math.ceil(total / ps);
-    const dataSql = `SELECT sd.*, s.symbol, s.name as stock_name, s.market, s.currency FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id ${whereSql}${orderSql} LIMIT ? OFFSET ?`;
+    const dataSql = `SELECT sd.*, s.symbol, s.name as stock_name, s.market, s.currency FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id ${whereSql}${orderSql} LIMIT ? OFFSET ?`;
     const data = queryAll(dataSql, [...params, ps, (p - 1) * ps]);
     return NextResponse.json({ data, total, page: p, totalPages });
   }
 
-  const sql = `SELECT sd.*, s.symbol, s.name as stock_name, s.market, s.currency FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id ${whereSql}${orderSql}`;
+  const sql = `SELECT sd.*, s.symbol, s.name as stock_name, s.market, s.currency FROM stock_dividends sd LEFT JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id ${whereSql}${orderSql}`;
   return NextResponse.json(queryAll(sql, params));
 }
 

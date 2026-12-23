@@ -17,7 +17,7 @@ export async function GET(request) {
   const rows = queryAll(
     `SELECT sr.*, s.symbol, s.name as stock_name, s.market, s.currency
      FROM stock_recurring sr
-     LEFT JOIN stocks s ON sr.stock_id = s.id
+     LEFT JOIN stocks s ON sr.stock_id = s.id AND s.user_id = sr.user_id
      WHERE sr.user_id = ?
      ORDER BY sr.start_date DESC, sr.created_at DESC`,
     [auth.userId],

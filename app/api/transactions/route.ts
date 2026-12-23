@@ -176,8 +176,8 @@ function listTransactions(
   const needJoinAcc = sortField === 'account';
   const needJoinCat = sortField === 'category';
   let baseTable = 'transactions t';
-  if (needJoinAcc) baseTable += ' LEFT JOIN accounts acc ON acc.id = t.account_id';
-  if (needJoinCat) baseTable += ' LEFT JOIN categories cat ON cat.id = t.category_id';
+  if (needJoinAcc) baseTable += ' LEFT JOIN accounts acc ON acc.id = t.account_id AND acc.user_id = t.user_id';
+  if (needJoinCat) baseTable += ' LEFT JOIN categories cat ON cat.id = t.category_id AND cat.user_id = t.user_id';
   baseTable += ' LEFT JOIN recurring r ON r.id = t.source_recurring_id AND r.user_id = t.user_id';
 
   const today = todayInUserTz(auth.userTimezone);

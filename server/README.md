@@ -857,3 +857,32 @@ cat "$out/run-1.json" "$out/run-2.json" "$out/run-3.json" > "$out/images.jsonl"
 ```sh
 node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/benchmark/waits.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
 ```
+
+## Node 與 Go 的比較與長測
+
+結論與表格在 [go-results.md](testdata/benchmark/go-results.md)。這組工具讓兩站同時開著，每個項目緊接著各量一次，用來回答三件事：Go 有沒有比較慢、一個人做重操作時會不會擋住別人、長時間執行後記憶體會不會一直增加。
+
+需要 Linux、Docker、Go 和 Node。工作樹不能有環境檔。每個使用者用自己的來源 IP，沒有關掉或更改限流。容器網路不能對外連線，外部服務都由 [stub.mjs](testdata/benchmark/stub.mjs) 回應，S3 則是本機的 versitygw。
+
+```sh
+npm run build
+docker build -f Dockerfile.go -t ap49-go:bench .
+node server/testdata/benchmark/prepare.mjs up             # 建立資料庫、替身與帶有量測埠的 Go 執行檔
+node server/testdata/benchmark/compare.mjs core           # 頁面速度、CSV 匯出、啟動與記憶體，約 15 分鐘
+node server/testdata/benchmark/compare.mjs heavy          # 八種重操作，約 20 分鐘，電腦忙碌時要一小時
+node server/testdata/benchmark/explain.mjs                # 37 個 API 的時間、SQL 次數、查詢計畫與 pprof
+node server/testdata/benchmark/soak-go.mjs 5              # 長測先跑五分鐘，確認每個自動工作都成功
+node server/testdata/benchmark/soak-go.mjs 120
+node server/testdata/benchmark/prepare.mjs down           # 清掉所有 ap49- 開頭的容器與 ~/bench-ap49
+```
+
+- 結果逐行寫到 `~/bench-ap49/results/`，中斷時看得出跑到哪裡。`compare-summary.mjs <檔案>` 與 `soak-summary.mjs <檔案>` 產生表格。`down` 會一併刪掉結果，要保留的先複製出來。
+- 加上 `--smoke` 只跑一輪，用來確認工具能動，不能拿來下結論。
+- 要比較修改前後，先把舊的執行檔存成 `~/bench-ap49/assetpilot-old`，再用 `prepare.mjs go` 編譯新的，然後執行 `compare.mjs heavy --pair=old,go --ops=csv,import`。
+- 量測用的 pprof 與執行階段數字由 `go build -overlay` 加進去，見 [instrument.go.txt](testdata/benchmark/overlay/instrument.go.txt)。正式的執行檔沒有這個埠。
+- 比較、查詢計畫與長測共用同一個 PostgreSQL 容器，請依序執行。長測期間不要做大量建置。
+- 長測每分鐘讀寫一次，並輪流做匯出、備份與績效計算。每分鐘記錄剛做完事與閒置約 30 秒後的數字。自動工作的到期時間會用資料庫調回來，讓它們每隔幾分鐘就真的執行。
+- 兩小時長測請用不會被時限停掉的方式執行，例如 `setsid nohup`。量測程式中途停掉而站台還在時，用 `soak-go.mjs --resume=<紀錄檔>` 接續。
+- `soak-go.mjs --fast=240` 做同樣的工作但不等待，每 20 輪強制回收後取樣，約 3 分鐘。長測的記憶體有上升時，用它分辨是洩漏還是還沒歸還的空間。
+- `soak-summary.mjs` 的結束碼：0 是沒有持續上升，3 是需要複查，1 是紀錄不完整。
+- [v71-suggestions.sql](testdata/benchmark/v71-suggestions.sql) 實測之後可以加的索引，只能在拋棄式副本執行。

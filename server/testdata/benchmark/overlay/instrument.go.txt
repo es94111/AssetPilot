@@ -30,7 +30,7 @@ func instrument(*app.Options) error {
 	}
 	http.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
 		if r.FormValue("gc") != "" {
-			runtime.GC()
+			debug.FreeOSMemory() // 先回收，再把空出來的記憶體還給作業系統
 		}
 		out := map[string]int64{"limit": debug.SetMemoryLimit(-1), "procs": int64(runtime.GOMAXPROCS(0))}
 		for key, name := range names {

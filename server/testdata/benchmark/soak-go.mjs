@@ -1,22 +1,27 @@
 // Go 站的兩小時長測。用法（先執行 prepare.mjs up）：node server/testdata/benchmark/soak-go.mjs [分鐘數]
+// 量測程式中途被停掉而站台還在時，用 soak-go.mjs --resume=<紀錄檔> 連回同一個程序做完剩下的部分，紀錄會標明中斷過。
 //
 // 容器限制 1 GiB（docker-compose.yml 建議的 mem_limit），會觸發 GOMEMLIMIT 自動設定。全部自動工作都由 Go 執行，
 // 外部服務是替身。每分鐘換一位使用者讀三個頁面，並照固定的節奏加入寫入、匯出、匯入與備份。
 // 每分鐘記兩筆：剛做完事（busy）與閒置約 30 秒後（idle）。逐行寫檔，中斷時看得出跑到第幾分鐘。
 import assert from 'node:assert/strict';
 import { createECDH, randomBytes } from 'node:crypto';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Station, admin, copyDatabase, docker, goImage, machine, origin, s3, saved, state, stubCounts } from './lab.mjs';
 
-const minutes = Number(process.argv[2] || 120);
+// --fast=<輪數> 做同樣的工作但不等待，每 20 輪強制回收後取樣，用來分辨洩漏與還沒歸還的記憶體。
+const fast = Number(/^--fast=(\d+)$/.exec(process.argv[2] ?? '')?.[1] ?? 0);
+const resume = process.argv[2]?.startsWith('--resume=') ? process.argv[2].slice(9) : '';
+const earlier = resume ? readFileSync(resume, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
+const minutes = resume ? earlier[0].minutes : fast ? 120 : Number(process.argv[2] || 120);
 assert.ok(Number.isInteger(minutes) && minutes >= 1 && minutes <= 240);
 const { base, heavy } = saved();
-const stamp = new Date().toISOString().replace(/[:.]/g, '');
+const stamp = resume ? /soak-\d+-(.+)\.jsonl$/.exec(resume)[1] : new Date().toISOString().replace(/[:.]/g, '');
 const results = join(state, 'results');
 mkdirSync(results, { recursive: true });
-const output = join(results, `soak-${minutes}-${stamp}.jsonl`);
+const output = join(results, `soak-${fast ? 'fast' + fast : minutes}-${stamp}.jsonl`);
 function report(event, fields) {
   const line = JSON.stringify({ event, at: new Date().toISOString(), ...fields });
   appendFileSync(output, line + '\n');
@@ -32,13 +37,13 @@ const settings = {
   ASSETPILOT_RESTIC_ACCESS_KEY_ID: s3.key, ASSETPILOT_RESTIC_SECRET_ACCESS_KEY: s3.secret, ASSETPILOT_RESTIC_PASSWORD: s3.password,
 };
 const environment = (fields) => Object.entries(fields).flatMap(([k, v]) => ['-e', k + '=' + v]);
-try {
+if (!resume) try {
   docker('run', '--rm', '--network', 'ap49-net', '-v', join(state, 'certs') + ':/certs:ro', ...environment(repository), '--entrypoint', 'restic', goImage,
     '--no-cache', '-o', 's3.bucket-lookup=path', 'init');
 } catch (err) { if (!/already/.test(String(err.stderr))) throw err; }
 
 const database = 'run_soak';
-await copyDatabase(database, 'bench_heavy');
+if (!resume) await copyDatabase(database, 'bench_heavy');
 const db = await admin(database);
 const station = new Station('soak'); // 名稱和比較用的 go 分開，長測期間才能另外看查詢計畫
 let calls = 0;
@@ -113,11 +118,28 @@ async function profile(name) {
 }
 
 try {
-  const started = await station.start(database, { token: base.users[0], memory: '1g', extra: environment(settings) });
-  await prepareJobs();
-  report('begin', { minutes, ...started, sample: await sample(), limitLog: station.logs().split('\n').find((l) => l.includes('記憶體上限')) });
-  const start = performance.now();
-  for (let minute = 0; minute <= minutes; minute++) {
+  let first = 0;
+  if (resume) {
+    const last = earlier.at(-1);
+    assert.ok(['busy', 'idle'].includes(last.event), '這份紀錄已經結束');
+    first = last.minute + 1;
+    const processMinutes = Math.round((Date.now() - station.attach()) / 60000);
+    if (last.event === 'busy') report('idle', { minute: last.minute, resumed: true, ...await sample() });
+    report('resumed', { afterMinute: last.minute, stoppedAt: last.at, processMinutes });
+  } else {
+    const started = await station.start(database, { token: base.users[0], memory: '1g', extra: environment(settings) });
+    await prepareJobs();
+    report('begin', { minutes, ...started, sample: await sample(), limitLog: station.logs().split('\n').find((l) => l.includes('記憶體上限')) });
+  }
+  for (let n = 0; n <= fast && fast; n++) {
+    await minuteWork(n);
+    if (n % 20) continue;
+    await delay(2000);
+    await station.runtime('?gc=1');
+    report('collected', { cycle: n, load: await machine(200), ...await sample(), ...(errors.length ? { errors: errors.splice(0) } : {}) });
+  }
+  const start = performance.now() - first * 60000;
+  for (let minute = first; !fast && minute <= minutes; minute++) {
     const due = start + minute * 60000;
     while (performance.now() < due) await delay(Math.ceil(due - performance.now()));
     const late = Math.round(performance.now() - due);

@@ -141,11 +141,7 @@ export class Station {
       args.push('-v', root + ':/app', '-w', '/app', nodeImage, 'node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '0.0.0.0', '--port', '3000');
     }
     docker(...args);
-    this.ip = ip(this.name);
-    this.base = `http://${this.ip}:3000`;
-    const [pid, started] = docker('inspect', '-f', '{{.State.Pid}} {{.State.StartedAt}}', this.name).split(' ');
-    this.pid = Number(pid);
-    const from = Date.parse(started);
+    const from = this.attach();
     const until = async (path, headers) => {
       for (;;) {
         try {
@@ -160,6 +156,17 @@ export class Station {
     const healthMs = await until('/api/health', {});
     const usableMs = token ? await until('/api/auth/me', { Cookie: 'authToken=' + token, 'X-Forwarded-For': '10.9.0.1' }) : undefined;
     return { healthMs, usableMs };
+  }
+
+  // attach 連到已經在執行的站台，回傳程序開始的時間。
+  attach() {
+    this.ip = ip(this.name);
+    this.base = `http://${this.ip}:3000`;
+    const [pid, started] = docker('inspect', '-f', '{{.State.Pid}} {{.State.StartedAt}}', this.name).split(' ');
+    this.pid = Number(pid);
+    this.data ??= docker('inspect', '-f', '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}', this.name);
+    this.temp ??= docker('inspect', '-f', '{{range .Mounts}}{{if eq .Destination "/tmp"}}{{.Source}}{{end}}{{end}}', this.name);
+    return Date.parse(started);
   }
 
   logs() { try { return execFileSync('sh', ['-c', `docker logs --tail 60 ${this.name} 2>&1`], { encoding: 'utf8' }); } catch { return ''; } }
@@ -182,7 +189,7 @@ export class Station {
       peakKiB: Math.round(readFileSync(dir + '/memory.peak', 'utf8') / 1024), oomKills: Number(events.oom_kill) };
   }
 
-  async runtime() { return (await fetch(`http://${this.ip}:6060/metrics`)).json(); }
+  async runtime(query = '') { return (await fetch(`http://${this.ip}:6060/metrics${query}`)).json(); }
 
   stop() {
     quiet('stop', '--time', '30', this.name);

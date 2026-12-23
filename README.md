@@ -214,19 +214,20 @@ WEB_DIR=web-dist ALLOWED_ORIGINS=http://localhost:3000 ./server/assetpilot
 
 ### 從 v6 升級到 v7
 
-v7 的伺服器改用 Go，資料庫結構、API、登入狀態、Passkey 與加密金鑰都不變，沿用同一個資料庫與資料磁碟區。
+v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金鑰都不變，沿用同一個資料庫與資料磁碟區。API 維持相容，少數行為的改變列在[差異紀錄](server/PARITY.md)。
 
 1. 先更新到 v6 的最後一版並啟動一次，讓它把資料庫升級完。資料庫結構不符時，v7 會停止並說明原因，不會自行修改。
 2. 確認 `DIRECT_URL` 可以連線。沒有使用連線池代理時請留空。v6 只在備份與還原時使用它，v7 啟動時也會用到，連不上時網站會一直回 503。
-3. 下載一份加密的整庫備份，並保留到確認新版正常為止。
-4. 交易照片存在本機時，先把照片移到磁碟區。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會消失。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
+3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。
+4. 下載一份加密的整庫備份，並保留到確認新版正常為止。
+5. 交易照片存在本機時，先把照片移到磁碟區。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會消失。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
 
    ```bash
    docker volume create assetpilot_assetpilot-uploads
    docker cp assetpilot:/app/uploads - | docker run --rm -i -v assetpilot_assetpilot-uploads:/to alpine tar x -C /to --strip-components=1
    ```
 
-5. 換成新版的 [docker-compose.yml](docker-compose.yml)，保留自己修改過的設定，再更新並確認狀態。Compose 可能提醒照片的磁碟區不是由它建立，可以略過。
+6. 換成新版的 [docker-compose.yml](docker-compose.yml)，保留自己修改過的設定，再更新並確認狀態。Compose 可能提醒照片的磁碟區不是由它建立，可以略過。
 
    ```bash
    docker compose pull assetpilot
@@ -235,10 +236,12 @@ v7 的伺服器改用 Go，資料庫結構、API、登入狀態、Passkey 與加
    docker compose logs assetpilot
    ```
 
-6. 登入後確認帳戶餘額、交易與照片，再按一次「立即備份」。
+7. 登入後確認帳戶餘額、交易與照片，再按一次「立即備份」。
 
 其他改變：
 
+- 修正了股利、定期定額、先進先出與債券 ETF 證交稅等計算規則，升級後部分損益、預算與報表的數字會改變。舊紀錄不會自動改寫，可以用唯讀的 [find-old-errors.sql](server/testdata/rules/find-old-errors.sql) 列出可能算錯的紀錄。
+- 用復原碼救回帳號時，會一併撤銷 API Token 與 AI 工具連線，需要時重新建立即可。
 - `npm run` 的維運指令改成上面的[容器維運指令](#容器維運指令)，不再需要另外建置 `maintenance` 映像。
 - `NODE_OPTIONS`、`NEXT_TELEMETRY_DISABLED` 與 `POSTGRES_SYNC_RESULT_BUFFER_BYTES` 不再有作用，可以刪除。`NODE_EXTRA_CA_CERTS` 仍然有效。
 - MCP 授權頁需要 https 的 `APP_URL`，和 v6 相同。

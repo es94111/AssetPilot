@@ -154,12 +154,12 @@ func TestAdminsCannotRemoveEachOther(t *testing.T) {
 	}{"取消管理員": {"PUT", demote}, "降為唯讀": {"PUT", readonly}, "刪除": {"DELETE", nil}} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			testdb.LockCases(t, []string{"users"}, func(t *testing.T, s *store.Store, locked bool) {
+			testapp.LockCases(t, "users", func(t *testing.T, s *store.Store, locked bool, send testapp.Send) {
 				id := func(i int) string { return fmt.Sprintf("admin%d", i%2) }
 				testapp.User(t, s, id(0), "super")
 				testapp.User(t, s, id(1), "super")
 				a := testapp.New(t, s, testapp.Options{})
-				responses := testdb.Contend(t, s, a.Handler, func(i int) *http.Request {
+				responses := send(a.Handler, func(i int) *http.Request {
 					return a.Request(id(i), op.method, "/api/admin/users/"+id(i+1), op.body)
 				})
 				left := testdb.One[int](t, s, "SELECT count(*) FROM users WHERE is_admin = 1 AND admin_role = 'super'")

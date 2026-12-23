@@ -160,12 +160,12 @@ func TestDeleteAccount(t *testing.T) {
 // 兩位超級管理員同時刪除自己的帳號，最後一定要剩下一位。
 func TestLastTwoAdminsDeleteThemselves(t *testing.T) {
 	t.Parallel()
-	testdb.LockCases(t, []string{"users"}, func(t *testing.T, s *store.Store, locked bool) {
+	testapp.LockCases(t, "users", func(t *testing.T, s *store.Store, locked bool, send testapp.Send) {
 		id := func(i int) string { return fmt.Sprintf("admin%d", i%2) }
 		testapp.User(t, s, id(0), "super")
 		testapp.User(t, s, id(1), "super")
 		a := testapp.New(t, s, testapp.Options{})
-		codes := testdb.Statuses(testdb.Contend(t, s, a.Handler, func(i int) *http.Request {
+		codes := testdb.Statuses(send(a.Handler, func(i int) *http.Request {
 			return a.Request(id(i), "POST", "/api/account/delete", map[string]string{"confirmEmail": id(i) + "@example.test"})
 		}))
 		left, want := testdb.One[int](t, s, "SELECT count(*) FROM users"), 0

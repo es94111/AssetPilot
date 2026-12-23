@@ -169,6 +169,8 @@ func fill(t testing.TB, s *store.Store, user string) {
 					return value(ref)
 				}
 			}
+		case c.Table == "financial_ledgers" && c.Name == "id":
+			return "personal:" + user // initDB() 會替每個人補建這個識別碼的帳本
 		case c.Name == "user_id" || c.Name == "owner_user_id" || c.Name == "actor_user_id" || c.Name == "data_owner_id" || c.Table == "users" && c.Name == "id":
 			return user
 		case strings.HasSuffix(c.Name, "email") && c.Type == "text":

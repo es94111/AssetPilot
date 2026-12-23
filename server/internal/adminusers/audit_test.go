@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapp"
@@ -154,7 +155,8 @@ func TestPurgeSeesNewRetention(t *testing.T) {
 	go func() {
 		done <- a.Do("root", http.MethodPost, "/api/admin/data-audit/purge", map[string]string{"confirm": "PURGE_EXPIRED_AUDIT_LOGS"}).Body.String()
 	}()
-	for testdb.One[int](t, s, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == 0 {
+	for testapp.Waiting(t, s) == 0 {
+		time.Sleep(10 * time.Millisecond)
 	}
 	if err := tx.Commit(t.Context()); err != nil {
 		t.Fatal(err)

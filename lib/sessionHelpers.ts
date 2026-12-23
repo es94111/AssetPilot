@@ -36,7 +36,11 @@ export function getTokenExpiresAt(token: string): number {
   }
 }
 
-export function createLoginSession(userId: string, tokenVersion: number, headers: HeadersLike): { token: string; sessionId: string } {
+/**
+ * loginAt 只在把既有的登入交給另一個裝置時傳入，是原本登入的時間。交接時沒有再驗證身分，
+ * 若算成剛登入，偷到舊登入的人就能繞過重新驗證。
+ */
+export function createLoginSession(userId: string, tokenVersion: number, headers: HeadersLike, loginAt = Date.now()): { token: string; sessionId: string } {
   const sessionId = uid();
   const appDeviceId = getAppDeviceIdFromHeaders(headers);
   const token = signToken(userId, tokenVersion, sessionId, !!appDeviceId);
@@ -45,7 +49,7 @@ export function createLoginSession(userId: string, tokenVersion: number, headers
   getDB().run(
     `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, user_agent, device_id, login_at, last_seen_at, expires_at, revoked_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,0)`,
-    [sessionId, userId, hashToken(token), describeDevice(userAgent) || detectDeviceName(userAgent), getRequestIpFromHeaders(headers), userAgent, appDeviceId, now, now, getTokenExpiresAt(token)]
+    [sessionId, userId, hashToken(token), describeDevice(userAgent) || detectDeviceName(userAgent), getRequestIpFromHeaders(headers), userAgent, appDeviceId, loginAt, now, getTokenExpiresAt(token)]
   );
   saveDB();
   return { token, sessionId };
@@ -80,6 +84,12 @@ export function verifyLoginSession(userId: string, sessionId: string | undefined
     saveDB();
   }
   return true;
+}
+
+/** 這次登入的時間，已經撤銷或不存在時是 null。 */
+export function getLoginStartedAt(userId: string, sessionId: string): number | null {
+  const row = queryOne('SELECT login_at FROM login_sessions WHERE id = ? AND user_id = ? AND revoked_at = 0', [sessionId, userId]);
+  return row ? Number(row.login_at) || 0 : null;
 }
 
 /** 這次登入是不是還沒有被撤銷。登入檢查之後才發出憑證的地方，用它再確認一次。 */

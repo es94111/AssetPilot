@@ -21,7 +21,15 @@ type Session struct {
 
 // CreateSession 對應 createLoginSession，寫入 db 指定的交易或連線池。
 // 帶有裝置識別碼的 App 使用較長的效期。
+//
+// 登入時間是現在，五分鐘內不必重新驗證身分，所以只能在使用者剛通過 Google、Passkey 或復原碼之後呼叫。
 func (g *Signer) CreateSession(ctx context.Context, db dbq.DBTX, r *http.Request, userID string, tokenVersion int64) (Session, error) {
+	return g.ContinueSession(ctx, db, r, userID, tokenVersion, g.s.nowMS())
+}
+
+// ContinueSession 把既有的登入交給另一個裝置，loginAt 是原本登入的時間。交接時沒有再驗證身分，
+// 若算成剛登入，偷到舊登入的人就能繞過重新驗證。
+func (g *Signer) ContinueSession(ctx context.Context, db dbq.DBTX, r *http.Request, userID string, tokenVersion, loginAt int64) (Session, error) {
 	device := httpapi.AppDeviceID(r.Header)
 	id := ids.New()
 	token, err := g.sign(userID, tokenVersion, id, device != "")
@@ -33,7 +41,7 @@ func (g *Signer) CreateSession(ctx context.Context, db dbq.DBTX, r *http.Request
 	err = dbq.New(db).AuthInsertSession(ctx, dbq.AuthInsertSessionParams{
 		ID: id, UserID: userID, TokenHash: HashToken(token),
 		DeviceName: DescribeDevice(ua), IpAddress: g.s.ClientIP(r), UserAgent: &ua, DeviceID: &device,
-		LoginAt: now, LastSeenAt: &now, ExpiresAt: &expires,
+		LoginAt: loginAt, LastSeenAt: &now, ExpiresAt: &expires,
 	})
 	if err != nil {
 		return Session{}, err

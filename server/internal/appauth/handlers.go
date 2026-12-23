@@ -91,7 +91,12 @@ func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 		if active, err = auth.HoldSession(ctx, tx, t.userID, t.sessionID); err != nil || !active {
 			return err
 		}
-		session, err = signer.CreateSession(ctx, tx, r, user.ID, version)
+		q := dbq.New(tx)
+		loginAt, err := q.LoginSessionStartedAt(ctx, dbq.LoginSessionStartedAtParams{ID: t.sessionID, UserID: t.userID})
+		if err != nil {
+			return err
+		}
+		session, err = signer.ContinueSession(ctx, tx, r, user.ID, version, loginAt)
 		return err
 	})
 	if err != nil {

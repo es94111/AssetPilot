@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { queryOne } from '../../../../../lib/db';
 import { setAuthCookie, formatUser, isActiveUserFlag } from '../../../../../lib/apiHelpers';
 import { consumeAppAuthTicket } from '../../../../../lib/appAuthTicket';
-import { createLoginSession, isLoginSessionActive } from '../../../../../lib/sessionHelpers';
+import { createLoginSession, getLoginStartedAt } from '../../../../../lib/sessionHelpers';
 import { recordLoginAudit, recordLoginAttempt } from '../../../../../lib/loginHelpers';
 import { isSignInOriginAllowed } from '../../../../../lib/originPolicy';
 
@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
   }
 
   // 發出票券的登入已經撤銷（例如登出所有裝置、復原帳號），票券也跟著失效。
-  if (!isLoginSessionActive(entry.userId, entry.sessionId)) {
+  const loginAt = getLoginStartedAt(entry.userId, entry.sessionId);
+  if (loginAt === null) {
     return NextResponse.json({ error: 'App 登入憑證已過期或無效' }, { status: 401 });
   }
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
   const currentLogin = recordLoginAudit(loginUser, request.headers, 'passkey');
   recordLoginAttempt({ user: loginUser, email: loginUser.email, headers: request.headers, method: 'passkey', isSuccess: true });
 
-  const { token } = createLoginSession(loginUser.id, Number(user.token_version) || 0, request.headers);
+  const { token } = createLoginSession(loginUser.id, Number(user.token_version) || 0, request.headers, loginAt);
   const response = NextResponse.json({ user: formatUser(user), currentLogin });
   return setAuthCookie(response, token);
 }

@@ -279,8 +279,10 @@ if (!process.env.DATABASE_URL) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ticket: tickets.issueAppAuthTicket(user, 'd', sessionId), deviceNonce: 'd' }),
     }));
-    const { sessionId } = createLoginSession(user, 0, {});
+    const { sessionId } = createLoginSession(user, 0, {}, 12345);
     assert.equal((await exchange(sessionId)).status, 200);
+    // 票券只是交接同一次登入，不能變成剛登入，否則舊登入可以繞過重新驗證。
+    assert.equal(Number(queryOne('SELECT MAX(login_at) AS at FROM login_sessions WHERE user_id = ?', [user])?.at), 12345);
     revokeAllLoginSessions(user);
     assert.equal((await exchange(sessionId)).status, 401);
     getDB().run('DELETE FROM login_audit_logs WHERE user_id = ?', [user]);

@@ -73,7 +73,7 @@ func TestSignInChecksOrigin(t *testing.T) {
 	}
 }
 
-// sessionCreators 從呼叫 CreateSession 或直接寫入資料列的函式開始，往上找到登記路由的地方。
+// sessionCreators 從呼叫 CreateSession、ContinueSession 或直接寫入資料列的函式開始，往上找到登記路由的地方。
 // 同一個套件裡以名稱比對，寧可多列也不漏掉。
 func sessionCreators(t *testing.T, root string) []string {
 	t.Helper()
@@ -113,7 +113,7 @@ func sessionCreators(t *testing.T, root string) []string {
 	}
 	found := map[string]bool{}
 	for _, functions := range packages {
-		creates := map[string]bool{"CreateSession": true, "AuthInsertSession": true}
+		creates := map[string]bool{"CreateSession": true, "ContinueSession": true, "AuthInsertSession": true}
 		for grown := true; grown; {
 			grown = false
 			for _, f := range functions {

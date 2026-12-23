@@ -18,7 +18,10 @@ import (
 
 // 還原前的加密回復副本，對應 lib/databaseBackups.ts。
 
-var beforeRestoreName = regexp.MustCompile(`^before-restore-\d{14}(?:\.sql|-[a-f\d-]{36}\.apb)$`)
+var (
+	beforeRestoreName = regexp.MustCompile(`^before-restore-\d{14}(?:\.sql|-[a-f\d-]{36}\.apb)$`)
+	unfinishedName    = regexp.MustCompile(`^before-restore-\d{14}-[a-f\d-]{36}\.apb\.tmp$`)
+)
 
 const (
 	snapshotRetention = 90 * 24 * time.Hour
@@ -28,11 +31,15 @@ const (
 type restoreSnapshot struct{ path, relative string }
 
 // restorable 產生一定還原得回來的備份，對應 createRestorableDatabaseBackup。
-// 太大時回傳 database_too_large。
+// 太大或有不支援的資料表時回傳 *InputError。
 func restorable(tables []string, err error) ([]string, error) {
 	var limit *LimitError
 	if errors.As(err, &limit) {
-		return nil, &InputError{"database_too_large"}
+		return nil, &InputError{Code: "database_too_large"}
+	}
+	var foreign *UnsupportedError
+	if errors.As(err, &foreign) {
+		return nil, &InputError{Code: "unsupported_tables", Detail: foreign.Error()}
 	}
 	return tables, err
 }
@@ -50,6 +57,7 @@ func writeSnapshot(ctx context.Context, tx pgx.Tx, env config.Env, key *archiveK
 	if err != nil {
 		return nil, nil, err
 	}
+	removeUnfinished(filepath.Dir(path))
 	temporary := path + ".tmp"
 	f, err := os.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
@@ -77,6 +85,19 @@ func writeSnapshot(ctx context.Context, tx pgx.Tx, env config.Env, key *archiveK
 		}
 	}
 	return &restoreSnapshot{path, relative}, tables, nil
+}
+
+// removeUnfinished 清掉寫到一半就被強制結束的副本。呼叫時持有還原鎖，不會有別人正在寫。
+func removeUnfinished(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.Type().IsRegular() && unfinishedName.MatchString(e.Name()) {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
 }
 
 func orDefault(value, fallback string) string {

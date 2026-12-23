@@ -2,9 +2,6 @@ package backup
 
 import (
 	"bytes"
-	"regexp"
-	"slices"
-	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -122,52 +119,14 @@ func (s *scanner) finish() error {
 
 func trim(b []byte) []byte { return bytes.TrimFunc(b, textx.IsSpace) }
 
-// dangerousSQL 對應 DANGEROUS_SQL_SUBSTRINGS：匯出的結構定義不會出現的內容。
-var dangerousSQL = []string{
-	"pg_read_file", "pg_read_binary_file", "pg_ls_dir", "pg_ls_logdir", "pg_ls_waldir", "pg_stat_file",
-	"pg_reload_conf", "pg_rotate_logfile", "pg_terminate_backend", "pg_cancel_backend",
-	"lo_import", "lo_export", "dblink", "copy ", "\\copy", "pg_sleep", "current_setting", "set_config",
-	"create function", "create procedure", "create extension", "create role", "create user",
-	"alter role", "alter user", "alter system", "grant ", "revoke ", "do $", "do  $", "execute ", "copy(",
-}
-
-var (
-	schemaStatements = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)^DROP TABLE IF EXISTS "(?:[^"]|"")+" CASCADE$`),
-		regexp.MustCompile(`(?is)^CREATE TABLE "(?:[^"]|"")+" \(.*\)$`),
-		regexp.MustCompile(`(?is)^ALTER TABLE "(?:[^"]|"")+" ADD CONSTRAINT "(?:[^"]|"")+" .+$`),
-		regexp.MustCompile(`(?is)^CREATE (?:UNIQUE )?INDEX\s+.+\s+ON\s+.+$`),
-	}
-	createTable = regexp.MustCompile(`(?i)^CREATE TABLE "((?:[^"]|"")+)" \(`)
-	insertInto  = regexp.MustCompile(`(?i)^INSERT INTO "(?:[^"]|"")+" \(`)
-	valuesWord  = regexp.MustCompile(`(?i)\) VALUES \(`)
-)
-
-// isInsert 等於 /^INSERT INTO "…" \([\s\S]*?\) VALUES \([\s\S]*\)$/i。
-// 資料可能很長，先用位元組比對，避免整份都跑正規表示式。
-func isInsert(stmt []byte) bool {
-	head := insertInto.FindIndex(stmt)
-	if head == nil {
-		return false
-	}
-	rest := stmt[head[1]:]
-	if end := bytes.Index(rest, []byte(") VALUES (")); end >= 0 {
-		rest = rest[end+len(") VALUES ("):]
-	} else if found := valuesWord.FindIndex(rest); found != nil {
-		rest = rest[found[1]:]
-	} else {
-		return false
-	}
-	return bytes.HasSuffix(rest, []byte(")"))
-}
-
 // grammar 對應 readRestorableTransaction：只接受匯出程式自己會產生的陳述式，而且要在同一個交易裡。
+//
+// 比 Node 嚴格。Node 用正規表示式判斷，可以在資料列或檢查條件裡夾帶任意指令。
 type grammar struct {
 	count        int
 	begun, ended bool
-	created      []string
-	seen         map[string]bool
-	body         func(statement []byte) error // 交易裡的每一句，nil 代表只檢查
+	schemaRules
+	body func(kind kind, statement []byte) error // 交易裡的每一句，nil 代表只檢查
 }
 
 func (g *grammar) statement(raw []byte) error {
@@ -191,35 +150,17 @@ func (g *grammar) statement(raw []byte) error {
 		g.ended = true
 		return nil
 	}
-	if !isInsert(stmt) {
-		if err := g.schemaStatement(stmt); err != nil {
-			return err
-		}
+	kind, err := kindOther, error(nil)
+	if first := newParser(stmt[:min(len(stmt), 7)]); first.peek.is("INSERT") {
+		err = parseInsert(stmt)
+	} else {
+		kind, err = g.check(stmt)
 	}
-	if g.body != nil {
-		return g.body(stmt)
-	}
-	return nil
-}
-
-func (g *grammar) schemaStatement(stmt []byte) error {
-	if !slices.ContainsFunc(schemaStatements, func(p *regexp.Regexp) bool { return p.Match(stmt) }) {
+	if err != nil {
 		return &ValidationError{"備份檔包含不符合預期格式的 SQL 陳述式，已拒絕還原"}
 	}
-	if m := createTable.FindSubmatch(stmt); m != nil {
-		name := strings.ReplaceAll(string(m[1]), `""`, `"`)
-		if !g.seen[name] {
-			if g.seen == nil {
-				g.seen = map[string]bool{}
-			}
-			g.seen[name] = true
-			g.created = append(g.created, name)
-		}
-	}
-	// 資料列只有字串，不會被執行，使用者的備註也可能剛好有這些字，所以只檢查結構定義。
-	lower := strings.ToLower(string(stmt))
-	if slices.ContainsFunc(dangerousSQL, func(s string) bool { return strings.Contains(lower, s) }) {
-		return &ValidationError{"備份檔包含不允許的 SQL 內容"}
+	if g.body != nil {
+		return g.body(kind, stmt)
 	}
 	return nil
 }
@@ -238,7 +179,7 @@ type checker struct {
 	bytes int64
 }
 
-func newChecker(body func([]byte) error) *checker {
+func newChecker(body func(kind, []byte) error) *checker {
 	c := &checker{grammar: grammar{body: body}}
 	c.scan.emit = c.statement
 	return c

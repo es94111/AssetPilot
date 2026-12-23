@@ -139,14 +139,23 @@ func isEnvArtifact(source, envPath string) bool {
 
 // copyTree 複製整個目錄，保留權限與修改時間。遇到捷徑或特殊檔案就失敗，
 // 備份缺了東西卻顯示成功，還原時才發現就來不及了。
+//
+// 列出之後、讀取之前被刪除的檔案直接略過，那是正常的使用，例如使用者刪除照片。
 func copyTree(ctx context.Context, source, target, envPath string) error {
 	type stamp struct {
 		path string
 		time time.Time
 	}
 	var dirs []stamp
+	vanished := func(file string, err error) bool { return file != source && errors.Is(err, fs.ErrNotExist) }
 	err := filepath.WalkDir(source, func(file string, entry fs.DirEntry, err error) error {
-		if err = errors.Join(err, ctx.Err()); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if vanished(file, err) {
+			return nil
+		}
+		if err != nil {
 			return err
 		}
 		if entry.Name() == ".cache" || isEnvArtifact(file, envPath) {
@@ -156,6 +165,9 @@ func copyTree(ctx context.Context, source, target, envPath string) error {
 			return nil
 		}
 		info, err := entry.Info()
+		if vanished(file, err) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -169,7 +181,14 @@ func copyTree(ctx context.Context, source, target, envPath string) error {
 			dirs = append(dirs, stamp{to, info.ModTime()})
 			return os.MkdirAll(to, info.Mode().Perm()|0o700)
 		case info.Mode().IsRegular():
-			if err := copyFile(file, to, info.Mode().Perm()); err != nil {
+			in, err := os.Open(file)
+			if vanished(file, err) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if err := copyTo(in, to, info.Mode().Perm()); err != nil {
 				return err
 			}
 			return os.Chtimes(to, info.ModTime(), info.ModTime())
@@ -187,11 +206,16 @@ func copyTree(ctx context.Context, source, target, envPath string) error {
 	return nil
 }
 
-func copyFile(source, target string, mode fs.FileMode) (err error) {
+func copyFile(source, target string, mode fs.FileMode) error {
 	in, err := os.Open(source)
 	if err != nil {
 		return err
 	}
+	return copyTo(in, target, mode)
+}
+
+// copyTo 把 in 寫到新檔案並關閉它。
+func copyTo(in *os.File, target string, mode fs.FileMode) error {
 	defer func() { _ = in.Close() }()
 	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if err != nil {

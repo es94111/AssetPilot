@@ -26,8 +26,11 @@ func (s *Service) CreateSQL(ctx context.Context, w io.Writer, o SQLOptions) (tab
 // dump 對應 buildPostgresBackupSql。所有查詢要看到同一個時間點，由呼叫端用快照交易或資料表鎖保證。
 func dump(ctx context.Context, tx pgx.Tx, w io.Writer, now time.Time, o SQLOptions) ([]string, error) {
 	// 一張表用一個查詢讀完，時間比平常的查詢長得多。
-	if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = 0"); err != nil {
-		return nil, err
+	// 強制套用資料列安全性時，查詢會默默少掉看不到的列。關掉之後改成直接失敗，和 pg_dump 相同。
+	for _, setting := range []string{"statement_timeout = 0", "row_security = off"} {
+		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
+			return nil, err
+		}
 	}
 	tables, err := backupTables(ctx, tx)
 	if err != nil {
@@ -44,12 +47,13 @@ func dump(ctx context.Context, tx pgx.Tx, w io.Writer, now time.Time, o SQLOptio
 	return tables, check.finish()
 }
 
+// backupTables 列出 public 的資料表。擴充功能自己的資料表由擴充功能重建，搬遷工具的紀錄不屬於資料，都不備份。
 func backupTables(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	return strs(ctx, tx, `
-		SELECT table_name::text FROM information_schema.tables
-		WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-		  AND table_name NOT LIKE 'pg_%' AND table_name NOT LIKE 'assetpilot_migration_%'
-		ORDER BY table_name`)
+		SELECT c.relname::text FROM pg_class c
+		WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT starts_with(c.relname, 'assetpilot_migration_')
+		  AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+		ORDER BY c.relname`)
 }
 
 func strs(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]string, error) {
@@ -62,7 +66,31 @@ func strs(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]string, er
 
 func ident(name string) string { return `"` + strings.ReplaceAll(name, `"`, `""`) + `"` }
 
-func writeDump(ctx context.Context, tx pgx.Tx, dst io.Writer, tables []string, now time.Time, transform func(*Row) bool) error {
+func writeDump(ctx context.Context, tx pgx.Tx, dst io.Writer, names []string, now time.Time, transform func(*Row) bool) error {
+	// 先確認每張表都能完整匯出，再開始寫。
+	reasons, err := findUnsupported(ctx, tx)
+	if err != nil {
+		return err
+	}
+	tables := make([]*table, len(names))
+	var rules schemaRules
+	for i, name := range names {
+		if tables[i], err = describe(ctx, tx, name); err != nil {
+			return err
+		}
+		if len(reasons[name]) > 0 {
+			continue
+		}
+		for _, statement := range tables[i].statements() {
+			if _, err := rules.check([]byte(strings.TrimSuffix(statement, ";"))); err != nil {
+				reasons[name] = []string{"不支援的型別、預設值、限制或索引"}
+			}
+		}
+	}
+	if err := unsupported(reasons); err != nil {
+		return err
+	}
+
 	w := bufio.NewWriterSize(dst, 64<<10) // 寫入錯誤會保留到 Flush
 	line := func(parts ...string) {
 		for _, p := range parts {
@@ -74,31 +102,35 @@ func writeDump(ctx context.Context, tx pgx.Tx, dst io.Writer, tables []string, n
 	line("-- created_at: ", now.UTC().Format("2006-01-02T15:04:05.000Z"))
 	line("BEGIN;")
 	line()
-	for _, table := range slices.Backward(tables) {
+	for _, table := range slices.Backward(names) {
 		line("DROP TABLE IF EXISTS ", ident(table), " CASCADE;")
 	}
 	line()
-	// 限制與索引等所有資料都寫入後才建立，資料表的順序就不影響還原。
-	var constraints, indexes []string
-	for _, table := range tables {
-		t, err := describe(ctx, tx, table)
-		if err != nil {
-			return err
-		}
-		constraints, indexes = append(constraints, t.constraints...), append(indexes, t.indexes...)
+	for _, t := range tables {
 		line(t.create())
 		if err := t.writeRows(ctx, tx, w, transform); err != nil {
 			return err
 		}
 		line()
 	}
+	// 限制與索引等所有資料都寫入後才建立，資料表的順序就不影響還原。
+	// 外部鍵要用到其他資料表的唯一限制或唯一索引，所以排在最後。
 	line("-- constraints")
-	for _, c := range constraints {
-		line(c)
+	for _, t := range tables {
+		for _, c := range t.constraints {
+			line(c)
+		}
 	}
 	line("-- indexes")
-	for _, i := range indexes {
-		line(i)
+	for _, t := range tables {
+		for _, i := range t.indexes {
+			line(i)
+		}
+	}
+	for _, t := range tables {
+		for _, k := range t.foreignKeys {
+			line(k)
+		}
 	}
 	line()
 	line("COMMIT;")
@@ -113,9 +145,9 @@ type column struct {
 }
 
 type table struct {
-	name                              string
-	columns                           []column
-	primaryKeys, constraints, indexes []string
+	name                                           string
+	columns                                        []column
+	primaryKeys, constraints, indexes, foreignKeys []string
 }
 
 func describe(ctx context.Context, tx pgx.Tx, name string) (*table, error) {
@@ -141,24 +173,33 @@ func describe(ctx context.Context, tx pgx.Tx, name string) (*table, error) {
 		ORDER BY kcu.ordinal_position`, name); err != nil {
 		return nil, err
 	}
-	relation := "public." + name
-	if t.constraints, err = strs(ctx, tx, `
-		SELECT 'ADD CONSTRAINT "' || replace(conname, '"', '""') || '" ' || pg_get_constraintdef(c.oid) || ';'
-		FROM pg_constraint c
-		WHERE c.conrelid = to_regclass($1::text) AND c.contype NOT IN ('p', 't')
-		ORDER BY conname`, relation); err != nil {
+	relation := "public." + ident(name)
+	add := `SELECT 'ADD CONSTRAINT "' || replace(conname, '"', '""') || '" ' || pg_get_constraintdef(c.oid) || ';'
+		FROM pg_constraint c WHERE c.conrelid = to_regclass($1::text) AND c.contype = ANY ($2::text::"char"[]) ORDER BY conname`
+	// PostgreSQL 18 起 NOT NULL 也算限制，已經寫在欄位上。
+	if t.constraints, err = strs(ctx, tx, add, relation, "{c,u}"); err != nil {
 		return nil, err
 	}
-	for i, definition := range t.constraints {
-		t.constraints[i] = "ALTER TABLE " + ident(name) + " " + definition
+	if t.foreignKeys, err = strs(ctx, tx, add, relation, "{f}"); err != nil {
+		return nil, err
+	}
+	for _, list := range [][]string{t.constraints, t.foreignKeys} {
+		for i, definition := range list {
+			list[i] = "ALTER TABLE " + ident(name) + " " + definition
+		}
 	}
 	t.indexes, err = strs(ctx, tx, `
 		SELECT pg_get_indexdef(indexrelid) || ';'
 		FROM pg_index
 		WHERE indrelid = to_regclass($1::text) AND NOT indisprimary
-		  AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = pg_index.indexrelid)
+		  AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = pg_index.indexrelid AND c.contype IN ('p', 'u', 'x'))
 		ORDER BY indexrelid::regclass::text`, relation)
 	return t, err
+}
+
+// statements 是這張表全部的結構定義，資料列除外。
+func (t *table) statements() []string {
+	return slices.Concat([]string{t.create()}, t.constraints, t.indexes, t.foreignKeys)
 }
 
 // create 對應 createTableSql。

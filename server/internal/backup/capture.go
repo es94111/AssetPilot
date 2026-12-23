@@ -26,6 +26,8 @@ import (
 const (
 	gapMissing = "missing_file"
 	gapDecrypt = "decrypt_failed"
+	// gapDeleted 是匯出資料庫之後才被使用者刪除的附件。還原後資料庫會有這一筆，但沒有檔案，不算缺件。
+	gapDeleted = "deleted"
 	dumpLimit  = 30 * time.Minute
 )
 
@@ -100,7 +102,7 @@ func (s *Service) capture(ctx context.Context, conn *pgx.Conn, watch func() (sto
 		if err != nil {
 			return nil, err
 		}
-		if a.Gap != "" {
+		if a.Gap == gapMissing || a.Gap == gapDecrypt {
 			m.KnownGaps++
 		}
 		m.Attachments = append(m.Attachments, a)
@@ -193,6 +195,12 @@ func (s *Service) captureAttachment(ctx context.Context, row attachments.Row, di
 			saved.Gap = gapMissing
 			return saved, nil
 		case missing:
+			// 刪除附件時先刪資料庫再刪檔案，所以這時一定查不到。
+			exists, err := s.queries().BackupAttachmentExists(ctx, row.ID)
+			if err == nil && !exists {
+				saved.Gap = gapDeleted
+				return saved, nil
+			}
 			return saved, resticError("attachment_missing")
 		}
 		return saved, resticError("attachment_read_failed")

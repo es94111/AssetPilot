@@ -32,6 +32,17 @@ func (q *Queries) BackupActiveRun(ctx context.Context) (ResticBackupRun, error) 
 	return i, err
 }
 
+const backupAttachmentExists = `-- name: BackupAttachmentExists :one
+SELECT EXISTS (SELECT 1 FROM transaction_attachments WHERE id = $1)
+`
+
+func (q *Queries) BackupAttachmentExists(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, backupAttachmentExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const backupEnqueue = `-- name: BackupEnqueue :execrows
 INSERT INTO restic_backup_runs (id, source, scheduled_for, status, requested_at, known_gaps, maintenance_error)
 VALUES ($1, $2, $3, 'queued', $4, 0, FALSE)

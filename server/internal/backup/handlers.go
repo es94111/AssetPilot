@@ -13,7 +13,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 type handlers struct{ *Service }
@@ -178,12 +177,17 @@ func (h handlers) restoreFile(r *http.Request, id auth.Identity) (resp *httpapi.
 }
 
 // replaceDatabase 先存好加密的回復副本再還原。結果不明時，用回復副本復原。
+//
+// 從頭到尾只暫停一次。兩次還原之間若恢復服務，這時存進來的資料會被第二次還原蓋掉，也不在副本裡。
 func (h handlers) replaceDatabase(ctx context.Context, r *http.Request, id auth.Identity, source SQLSource, key *archiveKey, done restoreAudit) (*httpapi.Response, error) {
+	created, err := inspect(source)
+	if err != nil {
+		return nil, invalidBackup(err)
+	}
+	defer h.pause(ctx)()
 	var snapshot *restoreSnapshot
 	var introduced []string
-	saving := false
-	err := h.RestoreSQL(ctx, source, RestoreOptions{BeforeApply: func(ctx context.Context, tx pgx.Tx, created []string) error {
-		saving = true
+	err = h.replace(ctx, source, created, RestoreOptions{BeforeApply: func(ctx context.Context, tx pgx.Tx, created []string) error {
 		snap, existing, err := writeSnapshot(ctx, tx, h.d.Env, key, h.d.Now())
 		if err != nil {
 			return err
@@ -202,11 +206,10 @@ func (h handlers) replaceDatabase(ctx context.Context, r *http.Request, id auth.
 		return noStore(200, map[string]any{"ok": true, "message": "PostgreSQL 資料庫還原成功，請重新登入。", "beforeRestorePath": snapshot.relative}), nil
 	}
 	if snapshot == nil {
-		return h.notStarted(err, saving, audit)
+		return h.notStarted(err, audit), nil
 	}
 	h.d.Log.Error("資料庫還原失敗", "event", "database_restore_rejected", "err", err)
-	var failed *TransactionError
-	if !errors.As(err, &failed) || !failed.RolledBack {
+	if failed, ok := errors.AsType[*TransactionError](err); !ok || !failed.RolledBack {
 		if err := h.recover(ctx, snapshot, key, introduced); err != nil {
 			h.d.Log.Error("無法自動回復資料庫", "event", "database_restore_rollback_failed", "err", err)
 			audit("restore_failed", "failed", restoreAudit{FailureStage: "rollback_postgres_sql", BeforeRestore: snapshot.relative})
@@ -216,46 +219,63 @@ func (h handlers) replaceDatabase(ctx context.Context, r *http.Request, id auth.
 	pruneSnapshots(snapshot.path, h.d.Now())
 	audit("restore_failed", "rolled_back", restoreAudit{FailureStage: "restore_postgres_sql", BeforeRestore: snapshot.relative})
 	message := "資料庫還原失敗，已回復至還原前的狀態。"
-	if _, older := errors.AsType[*store.SchemaError](err); older {
-		message = "這份備份的資料庫結構和目前版本不同，已回復至還原前的狀態。請先用建立備份的版本還原，再升級到目前版本。"
+	if refused, ok := errors.AsType[*RefusedError](err); ok {
+		message = "沒有還原，資料維持原狀。" + refused.Message
 	}
 	return noStore(422, map[string]any{"error": "RESTORE_FAILED_ROLLED_BACK", "message": message, "beforeRestorePath": snapshot.relative}), nil
 }
 
-// notStarted 處理還沒動到資料庫就失敗的情況。備份內容不合格交給外層回應。
-func (h handlers) notStarted(err error, saving bool, audit func(action, result string, metadata restoreAudit)) (*httpapi.Response, error) {
-	var limit *LimitError
-	var invalid *ValidationError
-	switch {
-	case saving:
-	case errors.As(err, &limit) && limit.Limit == "bytes":
-		return nil, &InputError{"too_large"}
-	case errors.As(err, &limit):
-		return nil, &InputError{"too_many_statements"}
-	case errors.As(err, &invalid):
-		return nil, &InputError{"invalid_sql"}
+// invalidBackup 把檢查不合格的原因轉成回應，其他錯誤原樣回傳。
+func invalidBackup(err error) error {
+	if limit, ok := errors.AsType[*LimitError](err); ok {
+		if limit.Limit == "bytes" {
+			return &InputError{Code: "too_large"}
+		}
+		return &InputError{Code: "too_many_statements"}
+	}
+	if _, ok := errors.AsType[*ValidationError](err); ok {
+		return &InputError{Code: "invalid_sql"}
+	}
+	return err
+}
+
+// notStarted 處理還沒動到資料庫就失敗的情況：等不到鎖，或回復副本存不下來。
+func (h handlers) notStarted(err error, audit func(action, result string, metadata restoreAudit)) *httpapi.Response {
+	input, known := errors.AsType[*InputError](err)
+	if errors.Is(err, errTablesBusy) {
+		input, known = &InputError{Code: "database_busy"}, true
 	}
 	reason := "snapshot_failed"
-	var input *InputError
-	if errors.As(err, &input) {
+	if known {
 		reason = input.Code
 	} else {
 		h.d.Log.Error("無法建立還原前的加密副本", "event", "database_restore_snapshot_failed", "err", err)
 	}
 	audit("restore_failed", "failed", restoreAudit{FailureStage: "before_restore_backup", FailureReason: reason})
-	if input != nil {
-		return input.Response(), nil
+	if known {
+		return input.Response()
 	}
-	return noStore(500, map[string]any{"error": "無法建立還原前的加密副本，請檢查 backups/ 目錄與可用空間。", "code": "snapshot_failed"}), nil
+	return noStore(500, map[string]any{"error": "無法建立還原前的加密副本，請檢查 backups/ 目錄與可用空間。", "code": "snapshot_failed"})
 }
 
+// recover 用回復副本把資料庫換回來。還原鎖若在途中失去，要重新取得才能動手，別人正在還原時就不能蓋掉它。
 func (h handlers) recover(ctx context.Context, snapshot *restoreSnapshot, key *archiveKey, introduced []string) error {
-	source, closeFile, err := snapshot.open(key)
-	if err != nil {
-		return err
+	replay := func(ctx context.Context) error {
+		source, closeFile, err := snapshot.open(key)
+		if err != nil {
+			return err
+		}
+		defer closeFile()
+		created, err := inspect(source)
+		if err != nil {
+			return err
+		}
+		return h.replace(ctx, source, created, RestoreOptions{DropIntroducedTables: introduced})
 	}
-	defer closeFile()
-	return h.RestoreSQL(ctx, source, RestoreOptions{DropIntroducedTables: introduced})
+	if ctx.Err() != nil {
+		return h.WithRestoreLock(context.WithoutCancel(ctx), replay)
+	}
+	return replay(ctx)
 }
 
 func without(names, remove []string) []string {

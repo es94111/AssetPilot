@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -17,11 +18,13 @@ type Service struct {
 	d       *core.Deps
 	wake    chan struct{}
 	ticking sync.Mutex
+	// lockWait 只有測試會改短。
+	lockWait time.Duration
 }
 
 func From(d *core.Deps) *Service {
 	return core.Shared(d, func(d *core.Deps) *Service {
-		return &Service{d: d, wake: make(chan struct{}, 1)}
+		return &Service{d: d, wake: make(chan struct{}, 1), lockWait: tableLockWait}
 	})
 }
 

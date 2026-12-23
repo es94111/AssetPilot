@@ -7,7 +7,11 @@ import (
 )
 
 // InputError 對應 BackupInputError，Response 是要送給使用者的回應。
-type InputError struct{ Code string }
+type InputError struct {
+	Code string
+	// Detail 取代預設的說明，只在每次內容不同時才需要。
+	Detail string
+}
 
 const RestoreInProgress = "restore_in_progress"
 
@@ -26,14 +30,20 @@ var inputErrors = map[string]struct {
 	"too_large":           {413, "備份超過 200 MiB 的 SQL 大小上限。"},
 	"database_too_large":  {422, "目前資料庫超過備份的 SQL 大小或陳述式數量上限。"},
 	"too_many_statements": {422, "備份超過 50 萬條 SQL 陳述式的上限。"},
+	"unsupported_tables":  {422, "有些資料表用了備份不支援的功能。"},
+	"database_busy":       {503, "資料庫還有其他工作沒有結束，等了 30 秒仍無法開始還原。資料沒有改變，請稍後再試。"},
 }
 
-func (e *InputError) Error() string { return inputErrors[e.Code].message }
+func (e *InputError) Error() string {
+	if e.Detail != "" {
+		return e.Detail
+	}
+	return inputErrors[e.Code].message
+}
 
 // Response 對應 toResponse，帶有 Cache-Control: no-store。
 func (e *InputError) Response() *httpapi.Response {
-	known := inputErrors[e.Code]
-	return noStore(known.status, map[string]any{"error": known.message, "code": e.Code})
+	return noStore(inputErrors[e.Code].status, map[string]any{"error": e.Error(), "code": e.Code})
 }
 
 func noStore(status int, body any) *httpapi.Response {
@@ -70,3 +80,18 @@ func (e *TransactionError) Error() string {
 	return "PostgreSQL restore transaction failed: " + e.Err.Error()
 }
 func (e *TransactionError) Unwrap() error { return e.Err }
+
+// RefusedError 表示備份能執行，但結果會讓網站無法使用，或弄丟部署者自己加的東西，所以整個取消。
+// Message 說明原因與下一步，可以直接顯示給管理員。
+type RefusedError struct {
+	Message string
+	Err     error
+}
+
+func (e *RefusedError) Error() string {
+	if e.Err == nil {
+		return e.Message
+	}
+	return e.Message + "（" + e.Err.Error() + "）"
+}
+func (e *RefusedError) Unwrap() error { return e.Err }

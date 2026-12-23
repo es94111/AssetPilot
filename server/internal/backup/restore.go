@@ -5,14 +5,16 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -22,13 +24,14 @@ const (
 	restoreLock = "assetpilot:database-restore"
 	applyBatch  = 1 << 20
 	// tableLockWait 是等其他交易結束的上限。超過就放棄還原，不讓整個網站一直等。
-	tableLockWait = "30s"
+	tableLockWait = 30 * time.Second
 )
 
 // RestoreSQL 對應 restorePostgresBackupSql：全部成功，或完全不變。
 //
-// 內容不合格是 *ValidationError 或 *LimitError，執行途中失敗是 *TransactionError。
-// BeforeApply 的錯誤原樣回傳。成功後會清掉金鑰快取與舊的資料庫連線。
+// 內容不合格是 *ValidationError 或 *LimitError，執行途中失敗是 *TransactionError。能執行但結果會讓網站
+// 無法使用時，*TransactionError 裡面是 *RefusedError。BeforeApply 的錯誤原樣回傳。
+// 成功後會清掉金鑰快取與舊的資料庫連線。
 //
 // 和 Node 不同的是先鎖住所有資料表，BeforeApply 和還原在同一個交易。Node 還原時整個程式都停住，
 // Go 不會；不先鎖住，回復副本完成後、還原開始前存進來的資料會兩邊都找不到。資料表鎖對 Node 程序也有效。
@@ -38,15 +41,26 @@ func (s *Service) RestoreSQL(ctx context.Context, src SQLSource, o RestoreOption
 	if err != nil {
 		return err
 	}
-	if s.d.Pause != nil {
-		// 其他請求立刻得到 503，不會排在資料表鎖後面，等還原完再寫進新的資料庫。
-		resume := s.d.Pause()
-		defer func() { resume(context.WithoutCancel(ctx)) }()
+	defer s.pause(ctx)()
+	return s.replace(ctx, src, created, o)
+}
+
+// pause 讓其他請求立刻得到 503，不會排在資料表鎖後面，等還原完再寫進新的資料庫。
+func (s *Service) pause(ctx context.Context) (resume func()) {
+	if s.d.Pause == nil {
+		return func() {}
 	}
+	next := s.d.Pause()
+	return func() { next(context.WithoutCancel(ctx)) }
+}
+
+// replace 執行已經檢查過的備份，呼叫前要先 pause。
+func (s *Service) replace(ctx context.Context, src SQLSource, created []string, o RestoreOptions) error {
+	var err error
 	for attempt := 1; ; attempt++ {
 		err = s.restore(ctx, src, created, o)
 		// 等待資料表鎖時遇到死結，還沒有動到任何東西，可以重來。
-		if !errors.Is(err, errTablesBusy) || attempt == 3 {
+		if !errors.Is(err, errTablesChanged) || attempt == 3 {
 			break
 		}
 	}
@@ -61,12 +75,16 @@ func (s *Service) RestoreSQL(ctx context.Context, src SQLSource, o RestoreOption
 	return err
 }
 
-var errTablesBusy = errors.New("等不到所有資料表的鎖")
+var (
+	errTablesBusy    = errors.New("等不到所有資料表的鎖")
+	errTablesChanged = fmt.Errorf("%w，可以重試", errTablesBusy)
+)
 
 func (s *Service) restore(ctx context.Context, src SQLSource, created []string, o RestoreOptions) error {
+	undone := func(err error) error { return &TransactionError{RolledBack: true, Err: err} }
 	tx, err := s.d.Store.Pool.Begin(ctx)
 	if err != nil {
-		return &TransactionError{RolledBack: true, Err: err}
+		return undone(err)
 	}
 	defer func() {
 		// 還沒送出 COMMIT 就失敗，資料庫一定會還原，連線中斷時也一樣。
@@ -74,23 +92,41 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 		defer cancel()
 		_ = tx.Rollback(ctx)
 	}()
-	if err := lockTables(ctx, tx); err != nil {
-		return &TransactionError{RolledBack: true, Err: err}
+	for _, setting := range []string{
+		// 資料庫設成 off 時，字串裡的反斜線有特殊意義，檢查時看到的和實際執行的就不一樣。
+		"standard_conforming_strings = on",
+		"statement_timeout = 0",
+		"idle_in_transaction_session_timeout = 0",
+	} {
+		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
+			return undone(err)
+		}
+	}
+	if err := lockTables(ctx, tx, s.lockWait); err != nil {
+		return undone(err)
 	}
 	if o.BeforeApply != nil {
 		if err := o.BeforeApply(ctx, tx, created); err != nil {
 			return err
 		}
 	}
-	if err := apply(ctx, tx, src, created, o.DropIntroducedTables); err != nil {
-		return &TransactionError{RolledBack: true, Err: err}
+	access, err := readAccess(ctx, tx)
+	if err != nil {
+		return undone(err)
 	}
-	if !config.NodeBehind(s.d.Env) {
-		// 沒有 Node 會在重新啟動時補齊舊備份缺少的結構。還原完才發現不符，需要登入的功能就全部停用，
-		// 連重新還原都做不到，所以先確認才提交。
-		if err := store.VerifySchemaIn(ctx, tx); err != nil {
-			return &TransactionError{RolledBack: true, Err: err}
-		}
+	attached, err := dependents(ctx, tx)
+	if err != nil {
+		return undone(err)
+	}
+	if err := apply(ctx, tx, src, created, o.DropIntroducedTables); err != nil {
+		return undone(err)
+	}
+	if err := restoreAccess(ctx, tx, access); err != nil {
+		return undone(err)
+	}
+	adopt, err := s.verifyResult(ctx, tx, attached, created)
+	if err != nil {
+		return undone(err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		// 資料庫明確拒絕才確定沒有寫入。連線中斷時可能已經完成，結果不明。
@@ -98,24 +134,61 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 		rolledBack := errors.Is(err, pgx.ErrTxCommitRollback) || errors.As(err, &refused) && !store.IsUnavailable(err)
 		return &TransactionError{RolledBack: rolledBack, Err: err}
 	}
+	adopt()
 	return nil
 }
 
-func lockTables(ctx context.Context, tx pgx.Tx) error {
+// verifyResult 在提交之前確認還原後的網站能用。還原完才發現不行，需要登入的功能就全部停用，
+// 連重新還原都做不到。
+func (s *Service) verifyResult(ctx context.Context, tx pgx.Tx, attached []dependent, created []string) (adopt func(), err error) {
+	if err := store.VerifySchemaIn(ctx, tx); err != nil {
+		var schema *store.SchemaError
+		if errors.As(err, &schema) {
+			return nil, &RefusedError{"這份備份的版本較舊，資料庫結構和目前版本不同。請先用建立這份備份的 AssetPilot 版本還原，再升級到目前版本。", err}
+		}
+		return nil, err
+	}
+	lost, err := lostDependents(ctx, tx, attached, created)
+	if err != nil {
+		return nil, err
+	}
+	if len(lost) > 0 {
+		return nil, &RefusedError{"還原會刪掉另外加在資料庫裡的" + strings.Join(lost, "、") + "。請先自行刪除它們，還原後再重新建立。", nil}
+	}
+	keys, ok := s.d.Keys.(interface {
+		VerifyRestored(context.Context, pgx.Tx) (func(), error)
+	})
+	if !ok {
+		return func() {}, nil
+	}
+	adopt, err = keys.VerifyRestored(ctx, tx)
+	switch {
+	case errors.Is(err, keyring.ErrRootKEKMismatch):
+		return nil, &RefusedError{"這份備份的金鑰環是用另一把根金鑰保護的，目前的根金鑰解不開，還原後所有人都無法登入。" +
+			"請把 KEYRING_ROOT_KEK 設成建立備份時的值（使用 OpenBao 時要連到當時的 Transit 金鑰），重新啟動後再還原一次。要換成新的根金鑰，請改用搬遷包（.apm）。", err}
+	case err != nil && !store.IsUnavailable(err):
+		return nil, &RefusedError{"無法確認這份備份的金鑰環能不能使用。請檢查 KEYRING_ROOT_KEK 或 OpenBao 的設定與連線，再還原一次。", err}
+	}
+	return adopt, err
+}
+
+func lockTables(ctx context.Context, tx pgx.Tx, wait time.Duration) error {
 	tables, err := backupTables(ctx, tx)
 	if err != nil || len(tables) == 0 {
 		return err
 	}
-	if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = 0"); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, "SET LOCAL lock_timeout = '"+tableLockWait+"'"); err != nil {
+	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL lock_timeout = %d", wait.Milliseconds())); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, "LOCK TABLE "+idents(tables)+" IN ACCESS EXCLUSIVE MODE"); err != nil {
 		var pg *pgconn.PgError
-		if errors.As(err, &pg) && (pg.Code == "40P01" || pg.Code == "42P01") { // 死結，或列出後才被刪除
-			return errors.Join(errTablesBusy, err)
+		if errors.As(err, &pg) {
+			switch pg.Code {
+			case "40P01", "42P01": // 死結，或列出後才被刪除
+				return errors.Join(errTablesChanged, err)
+			case "55P03":
+				return errors.Join(errTablesBusy, err)
+			}
 		}
 		return err
 	}
@@ -215,28 +288,38 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 }
 
 // run 逐批執行備份的陳述式。再檢查一次，執行的才一定是檢查過的內容。
+//
+// 用擴充查詢協定送出，伺服器規定每次只能有一句，檢查有漏洞時也不能夾帶第二句。
+// 外部鍵留到最後：較舊的匯出程式依名稱排序，可能排在它要用到的唯一限制前面。
 func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 	r, err := src()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = r.Close() }()
-	var batch bytes.Buffer
+	batch, size := &pgconn.Batch{}, 0
 	flush := func() error {
-		if batch.Len() == 0 {
+		if size == 0 {
 			return nil
 		}
-		err := tx.Conn().PgConn().Exec(ctx, batch.String()).Close()
-		batch.Reset()
+		err := tx.Conn().PgConn().ExecBatch(ctx, batch).Close()
+		batch, size = &pgconn.Batch{}, 0
 		return err
 	}
-	check := newChecker(func(statement []byte) error {
-		batch.Write(statement)
-		batch.WriteString(";\n")
-		if batch.Len() < applyBatch {
+	add := func(statement []byte) error {
+		batch.ExecParams(string(statement), nil, nil, nil, nil)
+		if size += len(statement); size < applyBatch {
 			return nil
 		}
 		return flush()
+	}
+	var foreignKeys [][]byte
+	check := newChecker(func(k kind, statement []byte) error {
+		if k == kindForeignKey {
+			foreignKeys = append(foreignKeys, bytes.Clone(statement))
+			return nil
+		}
+		return add(statement)
 	})
 	if _, err := io.Copy(check, r); err != nil {
 		return err
@@ -244,13 +327,22 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 	if err := check.finish(); err != nil {
 		return err
 	}
+	for _, statement := range foreignKeys {
+		if err := add(statement); err != nil {
+			return err
+		}
+	}
 	return flush()
 }
+
+// errLockLost 是 WithRestoreLock 取消 ctx 的原因。
+var errLockLost = errors.New("持有還原鎖的資料庫連線中斷")
 
 // WithRestoreLock 對應 withDatabaseRestoreLock。另一個還原、備份或照片批次處理正在執行時，
 // 回傳代碼為 restore_in_progress 的 *InputError。
 //
-// 鎖用自己的連線持有，涵蓋還原和失敗後的回復。
+// 鎖用自己的連線持有，涵蓋還原和失敗後的回復。連線中斷代表鎖已經放開，別的程式可以開始，
+// 所以會立刻取消 run 收到的 ctx。run 要用這個 ctx 做事，不能換成別的。
 func (s *Service) WithRestoreLock(ctx context.Context, run func(context.Context) error) error {
 	conn, err := store.OpenDirect(ctx, s.d.Env)
 	if err != nil {
@@ -265,14 +357,25 @@ func (s *Service) WithRestoreLock(ctx context.Context, run func(context.Context)
 	if err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, "SET LOCAL idle_in_transaction_session_timeout = 0"); err != nil {
+		return err
+	}
 	var locked bool
 	if err := tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0))", restoreLock).Scan(&locked); err != nil {
 		return err
 	}
 	if !locked {
-		return &InputError{RestoreInProgress}
+		return &InputError{Code: RestoreInProgress}
 	}
-	return run(ctx)
+	held, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	defer watch(held, conn, func() { cancel(errLockLost) })()
+	err = run(held)
+	if lost := context.Cause(held); err != nil && errors.Is(lost, errLockLost) {
+		s.d.Log.Error("持有還原鎖的連線中斷，已停止進行中的工作", "event", "restore_lock_connection_failed", "err", err)
+		return errors.Join(err, lost)
+	}
+	return err
 }
 
 // isLegacySQL 判斷上傳的檔案是不是舊版的 .sql 備份。

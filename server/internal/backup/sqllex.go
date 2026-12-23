@@ -1,0 +1,267 @@
+package backup
+
+import (
+	"bytes"
+	"errors"
+	"strings"
+)
+
+// 逐字讀取一句 SQL。規則和 PostgreSQL 在 standard_conforming_strings = on 時相同，
+// 還原的交易一開始就會設定成 on。看不懂的寫法一律拒絕，不猜。
+
+type tokenKind int
+
+const (
+	tokenEnd    tokenKind = iota
+	tokenWord             // 沒有引號的名稱或關鍵字
+	tokenName             // 有雙引號的名稱
+	tokenString           // 一般的單引號字串
+	tokenNumber
+	tokenSymbol // 括號、逗號與運算子
+)
+
+type token struct {
+	kind tokenKind
+	text []byte
+}
+
+// is 比對符號，或不分大小寫比對關鍵字。
+func (t token) is(text string) bool {
+	return t.kind == tokenSymbol && string(t.text) == text || t.kind == tokenWord && strings.EqualFold(string(t.text), text)
+}
+
+// name 是名稱真正的內容。沒有引號時 PostgreSQL 會轉成小寫。
+func (t token) name() string {
+	switch t.kind {
+	case tokenWord:
+		return strings.ToLower(string(t.text))
+	case tokenName:
+		return strings.ReplaceAll(string(t.text[1:len(t.text)-1]), `""`, `"`)
+	}
+	return ""
+}
+
+var errSyntax = errors.New("備份檔包含不支援的 SQL 寫法")
+
+type lexer struct {
+	b   []byte
+	pos int
+}
+
+func isWordStart(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' || c >= 0x80
+}
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
+func isBlank(c byte) bool { return c == ' ' || c == '\n' || c == '\t' || c == '\r' }
+
+const operatorChars = "+-*/<>=~!@#%^&|`?:"
+
+func (l *lexer) at(i int) byte {
+	if i < len(l.b) {
+		return l.b[i]
+	}
+	return 0
+}
+
+// next 讀下一個詞。名稱或數字緊接著引號時拒絕：E'…'、B'…'、U&"…" 這些寫法的規則和一般字串不同。
+func (l *lexer) next() (token, error) {
+	for isBlank(l.at(l.pos)) {
+		l.pos++
+	}
+	if l.pos == len(l.b) {
+		return token{}, nil
+	}
+	start, c := l.pos, l.b[l.pos]
+	take := func(kind tokenKind) (token, error) { return token{kind, l.b[start:l.pos]}, nil }
+	switch {
+	case c == '\'' || c == '"':
+		for l.pos++; ; l.pos++ {
+			end := bytes.IndexByte(l.b[l.pos:], c)
+			if end < 0 {
+				return token{}, errSyntax
+			}
+			if l.pos += end + 1; l.at(l.pos) != c {
+				break
+			}
+		}
+		if next := l.at(l.pos); next == '\'' || next == '"' || isWordStart(next) || isDigit(next) {
+			return token{}, errSyntax
+		}
+		if c == '"' {
+			return take(tokenName)
+		}
+		return take(tokenString)
+	case isWordStart(c):
+		for isWordStart(l.at(l.pos)) || isDigit(l.at(l.pos)) {
+			l.pos++
+		}
+		if next := l.at(l.pos); next == '\'' || next == '"' || next == '$' {
+			return token{}, errSyntax
+		}
+		return take(tokenWord)
+	case isDigit(c):
+		l.number()
+		if next := l.at(l.pos); next == '\'' || next == '"' || next == '.' || isWordStart(next) || isDigit(next) {
+			return token{}, errSyntax
+		}
+		return take(tokenNumber)
+	case bytes.IndexByte([]byte("(),[]."), c) >= 0:
+		l.pos++
+		return take(tokenSymbol)
+	case strings.IndexByte(operatorChars, c) >= 0:
+		for l.pos < len(l.b) && strings.IndexByte(operatorChars, l.b[l.pos]) >= 0 {
+			l.pos++
+		}
+		return take(tokenSymbol)
+	}
+	return token{}, errSyntax
+}
+
+// number 讀整數、小數與指數，例如 1、0.5、1e+21。
+func (l *lexer) number() {
+	digits := func() {
+		for isDigit(l.at(l.pos)) {
+			l.pos++
+		}
+	}
+	digits()
+	if l.at(l.pos) == '.' && isDigit(l.at(l.pos+1)) {
+		l.pos++
+		digits()
+	}
+	if c := l.at(l.pos); c == 'e' || c == 'E' {
+		exponent := l.pos + 1
+		if s := l.at(exponent); s == '+' || s == '-' {
+			exponent++
+		}
+		if isDigit(l.at(exponent)) {
+			l.pos = exponent
+			digits()
+		}
+	}
+}
+
+// parser 在 lexer 上多看一個詞。
+type parser struct {
+	lex  lexer
+	peek token
+	err  error
+}
+
+func newParser(statement []byte) *parser {
+	p := &parser{lex: lexer{b: statement}}
+	p.advance()
+	return p
+}
+
+// advance 往前一個詞，回傳原本的那個。出錯之後一直停在結尾，錯誤留在 err。
+func (p *parser) advance() token {
+	current := p.peek
+	if p.err == nil {
+		p.peek, p.err = p.lex.next()
+	}
+	if p.err != nil {
+		p.peek = token{}
+	}
+	return current
+}
+
+func (p *parser) fail() {
+	if p.err == nil {
+		p.err = errSyntax
+	}
+	p.peek = token{}
+}
+
+// accept 依序比對，全部符合才往前。只用在第一個詞就能決定的地方。
+func (p *parser) accept(words ...string) bool {
+	if !p.peek.is(words[0]) {
+		return false
+	}
+	p.expect(words...)
+	return true
+}
+
+func (p *parser) expect(words ...string) {
+	for _, word := range words {
+		if !p.peek.is(word) {
+			p.fail()
+			return
+		}
+		p.advance()
+	}
+}
+
+// quoted 讀一個有雙引號的名稱。
+func (p *parser) quoted() string {
+	if p.peek.kind != tokenName {
+		p.fail()
+		return ""
+	}
+	return p.advance().name()
+}
+
+// name 讀一個名稱，有沒有引號都可以。
+func (p *parser) name() string {
+	if p.peek.kind != tokenName && p.peek.kind != tokenWord {
+		p.fail()
+		return ""
+	}
+	return p.advance().name()
+}
+
+// names 讀「(名稱, 名稱)」。
+func (p *parser) names(one func() string) (names []string) {
+	p.expect("(")
+	for p.err == nil {
+		names = append(names, one())
+		if !p.accept(",") {
+			break
+		}
+	}
+	p.expect(")")
+	return names
+}
+
+// done 確認整句都讀完了。
+func (p *parser) done() error {
+	if p.err == nil && p.peek.kind != tokenEnd {
+		p.fail()
+	}
+	return p.err
+}
+
+// parseInsert 只接受匯出程式寫出的一列資料：值只能是 NULL、TRUE、FALSE、數字或一般字串。
+func parseInsert(statement []byte) error {
+	p := newParser(statement)
+	p.expect("INSERT", "INTO")
+	p.quoted()
+	columns := len(p.names(p.quoted))
+	p.expect("VALUES", "(")
+	values := 0
+	for p.err == nil {
+		p.value()
+		values++
+		if !p.accept(",") {
+			break
+		}
+	}
+	p.expect(")")
+	if columns != values {
+		p.fail()
+	}
+	return p.done()
+}
+
+func (p *parser) value() {
+	switch {
+	case p.peek.kind == tokenString, p.peek.is("NULL"), p.peek.is("TRUE"), p.peek.is("FALSE"):
+	case p.peek.is("-"):
+		if p.advance(); p.peek.kind != tokenNumber {
+			p.fail()
+		}
+	case p.peek.kind != tokenNumber:
+		p.fail()
+	}
+	p.advance()
+}

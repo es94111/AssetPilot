@@ -26,20 +26,20 @@ func mediaType(r *http.Request) string {
 // readPassphrase 對應 readBackupPassphrase。
 func readPassphrase(r *http.Request) (string, error) {
 	if mediaType(r) != "application/json" || r.Body == nil {
-		return "", &InputError{"invalid_request"}
+		return "", &InputError{Code: "invalid_request"}
 	}
 	const limit = 8 << 10 // 1 KiB 的密語全部跳脫後是 6 KiB
 	b, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil {
-		return "", &InputError{"invalid_request"}
+		return "", &InputError{Code: "invalid_request"}
 	}
 	if len(b) > limit {
-		return "", &InputError{"invalid_passphrase"}
+		return "", &InputError{Code: "invalid_passphrase"}
 	}
 	b = bytes.TrimPrefix(b, []byte("\ufeff"))
 	var body any
 	if json.Unmarshal(b, &body) != nil {
-		return "", &InputError{"invalid_request"}
+		return "", &InputError{Code: "invalid_request"}
 	}
 	object, _ := body.(map[string]any)
 	phrase, _ := object["passphrase"].(string)
@@ -48,7 +48,7 @@ func readPassphrase(r *http.Request) (string, error) {
 		phrase = ""
 	}
 	if !ValidPassphrase(phrase) {
-		return "", &InputError{"invalid_passphrase"}
+		return "", &InputError{Code: "invalid_passphrase"}
 	}
 	return phrase, nil
 }
@@ -56,14 +56,14 @@ func readPassphrase(r *http.Request) (string, error) {
 // readRestore 對應 readBackupRestore。
 func readRestore(r *http.Request) (file []byte, phrase string, err error) {
 	if mediaType(r) != "multipart/form-data" || r.Body == nil {
-		return nil, "", &InputError{"invalid_request"}
+		return nil, "", &InputError{Code: "invalid_request"}
 	}
 	if r.ContentLength > maxRestoreFile+64<<10 {
-		return nil, "", &InputError{"too_large"}
+		return nil, "", &InputError{Code: "too_large"}
 	}
 	reader, err := r.MultipartReader()
 	if err != nil {
-		return nil, "", &InputError{"incomplete_upload"}
+		return nil, "", &InputError{Code: "incomplete_upload"}
 	}
 	var hasFile, isFile, hasPhrase bool
 	for {
@@ -72,14 +72,14 @@ func readRestore(r *http.Request) (file []byte, phrase string, err error) {
 			break
 		}
 		if err != nil {
-			return nil, "", &InputError{"incomplete_upload"}
+			return nil, "", &InputError{Code: "incomplete_upload"}
 		}
 		// 同名欄位只看第一個，和 FormData.get 相同。
 		switch name := part.FormName(); {
 		case name == "file" && !hasFile:
 			hasFile, isFile = true, hasFilename(part)
 			if file, err = io.ReadAll(io.LimitReader(part, maxRestoreFile+1)); err == nil && int64(len(file)) > maxRestoreFile {
-				return nil, "", &InputError{"too_large"}
+				return nil, "", &InputError{Code: "too_large"}
 			}
 		case name == "passphrase" && !hasPhrase:
 			hasPhrase = true
@@ -89,14 +89,14 @@ func readRestore(r *http.Request) (file []byte, phrase string, err error) {
 			}
 		}
 		if err != nil {
-			return nil, "", &InputError{"incomplete_upload"}
+			return nil, "", &InputError{Code: "incomplete_upload"}
 		}
 	}
 	if !isFile || len(file) == 0 {
-		return nil, "", &InputError{"invalid_file"}
+		return nil, "", &InputError{Code: "invalid_file"}
 	}
 	if !ValidPassphrase(phrase) {
-		return nil, "", &InputError{"invalid_passphrase"}
+		return nil, "", &InputError{Code: "invalid_passphrase"}
 	}
 	return file, phrase, nil
 }
@@ -113,13 +113,13 @@ func uploaded(file []byte, phrase string) (source SQLSource, encrypted bool, err
 		source, err = OpenArchive(bytes.NewReader(file), int64(len(file)), phrase)
 		for _, known := range []error{ErrInvalidFile, ErrUnsupportedVersion, ErrDecryption} {
 			if errors.Is(err, known) {
-				err = &InputError{known.Error()}
+				err = &InputError{Code: known.Error()}
 			}
 		}
 		return source, true, err
 	}
 	if len(file) > maxRestoreBytes {
-		return nil, false, &InputError{"too_large"}
+		return nil, false, &InputError{Code: "too_large"}
 	}
 	source = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(file)), nil }
 	valid, err := validUTF8(source)
@@ -127,7 +127,7 @@ func uploaded(file []byte, phrase string) (source SQLSource, encrypted bool, err
 		valid, err = isLegacySQL(source)
 	}
 	if err == nil && !valid {
-		err = &InputError{"invalid_file"}
+		err = &InputError{Code: "invalid_file"}
 	}
 	return source, false, err
 }

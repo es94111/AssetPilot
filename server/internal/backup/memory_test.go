@@ -71,6 +71,7 @@ func TestMemoryStaysFlat(t *testing.T) {
 		file = out.Name()
 	})
 	before := testdb.One[string](t, s, "SELECT count(*) || md5(string_agg(md5(bulk::text), '' ORDER BY id)) FROM bulk")
+	begin := time.Now()
 	restored := peak(func() {
 		key, err := newArchiveKey(testPhrase)
 		if err != nil {
@@ -84,10 +85,11 @@ func TestMemoryStaysFlat(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+	spent := time.Since(begin).Round(10 * time.Millisecond)
 	if after := testdb.One[string](t, s, "SELECT count(*) || md5(string_agg(md5(bulk::text), '' ORDER BY id)) FROM bulk"); after != before {
 		t.Error("還原後的內容不同")
 	}
-	t.Logf("匯出最多增加 %d MiB，還原最多增加 %d MiB", exported>>20, restored>>20)
+	t.Logf("匯出最多增加 %d MiB，還原最多增加 %d MiB，還原（含寫回復副本）花了 %v", exported>>20, restored>>20, spent)
 	if exported > limit || restored > limit {
 		t.Errorf("超過 %d MiB，可能把整份資料放進了記憶體", limit>>20)
 	}

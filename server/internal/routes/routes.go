@@ -24,11 +24,7 @@ func add(name string, r Registrar) { groups[name] = append(groups[name], r) }
 
 // pending 是還在 Next.js，但會被 Go 的 {id} 這類樣式接走的操作，搬到 Go 時再刪掉。
 // 漏掉或忘記刪除時 TestNodeOperationsAreNotShadowed 會失敗。
-var pending = []string{
-	"GET /api/accounts/export",
-	"GET /api/categories/export",
-	"GET /api/transactions/export",
-}
+var pending = []string{}
 
 // Register 登記所有群組。GO_ROUTES 沒有開啟的群組仍會轉給 Next.js。
 func Register(rt *httpapi.Router, d *core.Deps) {

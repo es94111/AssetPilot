@@ -50,17 +50,6 @@ func transactions(t *testing.T, s *store.Store, owner string) int {
 	return testdb.One[int](t, s, "SELECT count(*) FROM transactions WHERE user_id = $1", owner)
 }
 
-func TestGoRuns(t *testing.T) {
-	for value, want := range map[string]bool{
-		"": false, " , ": false, "all": false, "stock": false, "RECURRING": false, "stock-recurring": false,
-		"recurring": true, "  recurring,,recurring": true, "push, recurring": true,
-	} {
-		if got := goRuns(config.FromMap(map[string]string{"ASSETPILOT_GO_JOBS": value}), "recurring"); got != want {
-			t.Errorf("ASSETPILOT_GO_JOBS=%q 得到 %v", value, got)
-		}
-	}
-}
-
 // 工作還是 Node 負責時，連資料庫都不查。這裡沒有資料庫，一碰就會當掉。
 func TestJobsStayWithNodeByDefault(t *testing.T) {
 	svc := New(Options{Env: config.FromMap(nil)})

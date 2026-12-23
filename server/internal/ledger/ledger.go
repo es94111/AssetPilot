@@ -21,9 +21,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
-
-const defaultTimezone = "Asia/Taipei"
 
 // Options 的 Hooks 指向 Guard 使用的同一份 Hooks，共用帳本的自動工作由 Resolve 觸發。
 type Options struct {
@@ -132,7 +131,7 @@ func (s *Service) Resolve(r *http.Request, id auth.Identity, automatic bool) (au
 
 	shared := row.IsShared == 1
 	if automatic && row.DataOwnerID != "" && row.DataOwnerID != id.ActorID && role != auth.RoleViewer {
-		timezone := cmp.Or(row.Timezone, defaultTimezone)
+		timezone := cmp.Or(row.Timezone, usertime.Taipei)
 		by := access.LedgerActor{LedgerID: ledgerID, ActorID: id.ActorID, Email: id.Email, Role: role}
 		if hook := s.hooks.LedgerRecurring; hook != nil {
 			hook(ctx, row.DataOwnerID, timezone, by)
@@ -146,7 +145,7 @@ func (s *Service) Resolve(r *http.Request, id auth.Identity, automatic bool) (au
 
 	id.OwnerID = row.DataOwnerID
 	if shared { // 對應 ledgerTimezoneForUser
-		id.Timezone = cmp.Or(row.Timezone, defaultTimezone)
+		id.Timezone = cmp.Or(row.Timezone, usertime.Taipei)
 	}
 	id.Ledger = &auth.LedgerAccess{ID: ledgerID, Role: role, Shared: shared}
 	return id, nil

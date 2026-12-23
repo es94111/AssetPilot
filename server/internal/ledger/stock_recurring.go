@@ -9,7 +9,9 @@ import (
 	"sync"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 // StockResult 是一次定期定額的結果，也是手動執行端點的回應內容。
@@ -59,7 +61,7 @@ func (s *Service) StockRecurring(process StockRecurringFunc, due DueStockPlansFu
 }
 
 func (j *StockRecurring) state(ctx context.Context, ownerID, timezone string) (string, error) {
-	today, err := j.s.today(timezone)
+	today, err := usertime.Today(j.s.now(), timezone)
 	if err != nil {
 		return "", err
 	}
@@ -75,10 +77,10 @@ func (j *StockRecurring) forget(c checks, key string) {
 
 // Personal 對應 processDueStockRecurringOncePerDay。
 func (j *StockRecurring) Personal(ctx context.Context, userID, timezone string) {
-	if !goRuns(j.s.env, "stock-recurring") {
+	if !config.GoRuns(j.s.env, config.JobStockRecurring) {
 		return
 	}
-	timezone = cmp.Or(timezone, defaultTimezone)
+	timezone = cmp.Or(timezone, usertime.Taipei)
 	state, err := j.state(ctx, userID, timezone)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -120,10 +122,10 @@ func (j *StockRecurring) Personal(ctx context.Context, userID, timezone string) 
 
 // Ledger 對應 processDueStockRecurringForLedger。
 func (j *StockRecurring) Ledger(ctx context.Context, ownerID, timezone string, by access.LedgerActor) {
-	if !goRuns(j.s.env, "stock-recurring") {
+	if !config.GoRuns(j.s.env, config.JobStockRecurring) {
 		return
 	}
-	timezone = cmp.Or(timezone, defaultTimezone)
+	timezone = cmp.Or(timezone, usertime.Taipei)
 	state, err := j.state(ctx, ownerID, timezone)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -157,7 +159,7 @@ func (j *StockRecurring) Ledger(ctx context.Context, ownerID, timezone string, b
 // 同一本帳本已經在處理時，等那一次做完並共用結果；處理期間又有新計畫到期就再跑一次。
 // 呼叫端離開不會中斷進行中的處理。這裡不看 ASSETPILOT_GO_JOBS，手動操作由收到請求的一邊執行。
 func (j *StockRecurring) ProcessLedger(ctx context.Context, ownerID, timezone string, by access.LedgerActor) (StockResult, error) {
-	timezone = cmp.Or(timezone, defaultTimezone)
+	timezone = cmp.Or(timezone, usertime.Taipei)
 	var total StockResult
 	for {
 		run := j.join(ownerID, timezone, by)
@@ -230,7 +232,7 @@ type stockRunFailure struct {
 
 // execute 對應 startStockRecurringRun。
 func (j *StockRecurring) execute(ctx context.Context, run *stockRun, ownerID, timezone string, by access.LedgerActor) {
-	today, err := j.s.today(timezone)
+	today, err := usertime.Today(j.s.now(), timezone)
 	if err != nil {
 		run.err = err
 		return

@@ -1,7 +1,6 @@
 package ledger
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,7 +9,9 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 // PersonalRecurringFunc 對應 processRecurringForUser(userId)，由固定收支套件提供。
@@ -44,7 +45,7 @@ func (s *Service) Recurring(forUser PersonalRecurringFunc, inTx LedgerRecurringF
 // state 變了才需要重跑：換了一天，或固定收支有修改。
 func (j *Recurring) state(ownerID, timezone string) func(context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
-		today, err := j.s.today(cmp.Or(timezone, defaultTimezone))
+		today, err := usertime.Today(j.s.now(), timezone)
 		if err != nil {
 			return "", err
 		}
@@ -55,7 +56,7 @@ func (j *Recurring) state(ownerID, timezone string) func(context.Context) (strin
 
 // Personal 對應 processDueRecurringOncePerDay，做完才回傳，請求才讀得到新交易。
 func (j *Recurring) Personal(ctx context.Context, userID, timezone string) {
-	if !goRuns(j.s.env, "recurring") {
+	if !config.GoRuns(j.s.env, config.JobRecurring) {
 		return
 	}
 	err := j.personal.run(ctx, userID, j.state(userID, timezone), func(ctx context.Context) error {
@@ -68,7 +69,7 @@ func (j *Recurring) Personal(ctx context.Context, userID, timezone string) {
 
 // Ledger 對應 processDueRecurringForLedger，做完才回傳。
 func (j *Recurring) Ledger(ctx context.Context, ownerID, timezone string, by access.LedgerActor) {
-	if !goRuns(j.s.env, "recurring") {
+	if !config.GoRuns(j.s.env, config.JobRecurring) {
 		return
 	}
 	err := j.shared.run(ctx, ownerID, j.state(ownerID, timezone), func(ctx context.Context) error {

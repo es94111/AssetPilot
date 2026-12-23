@@ -4,38 +4,12 @@ import (
 	"context"
 	"fmt"
 	"runtime/debug"
-	"strings"
 	"sync"
 	"time"
-
-	"github.com/es94111/AssetPilot/server/internal/config"
 )
 
 // jobTimeout 是一次固定收支最久的執行時間，避免卡住時後面的請求一直等。
 const jobTimeout = time.Minute
-
-// goRuns 回答這項自動工作是否已交給 Go，是 lib/goJobs.ts 的 nodeRunsJob 反過來。
-//
-// TODO(03)：config.GoRuns 合併後改用它，並刪除這個同簽名的替身。
-func goRuns(env config.Env, job string) bool {
-	for name := range strings.SplitSeq(env.Get("ASSETPILOT_GO_JOBS"), ",") {
-		if strings.TrimSpace(name) == job {
-			return true
-		}
-	}
-	return false
-}
-
-// today 對應 todayInUserTz。
-//
-// TODO(03)：usertime 套件合併後改用它。
-func (s *Service) today(timezone string) (string, error) {
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		return "", err
-	}
-	return s.now().In(loc).Format(time.DateOnly), nil
-}
 
 // guarded 把 panic 轉成錯誤，自動工作出錯時不影響使用者原本的請求。
 func guarded(fn func() error) (err error) {

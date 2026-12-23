@@ -7,6 +7,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 // 這些錯誤的文字就是 Node 回傳的 reason。
@@ -55,7 +56,7 @@ func (s *Service) ResolveScope(ctx context.Context, userID, ledgerID string, wri
 	}
 	return Scope{
 		LedgerID: row.ID, OwnerID: cmp.Or(row.DataOwnerID, userID), Role: role, Shared: row.IsShared == 1,
-		Name: row.Name, Timezone: cmp.Or(row.Timezone, defaultTimezone),
+		Name: row.Name, Timezone: cmp.Or(row.Timezone, usertime.Taipei),
 	}, nil
 }
 

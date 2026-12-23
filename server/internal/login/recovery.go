@@ -1,0 +1,268 @@
+package login
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/passkey"
+	"github.com/es94111/AssetPilot/server/internal/textx"
+)
+
+// 通過復原碼後只會拿到 recoveryToken，不是登入憑證，除了復原流程以外都不能用。
+const (
+	recoveryCookie = "recoveryToken"
+	recoveryPath   = "/api/auth/recovery"
+	recoveryTTL    = 10 * time.Minute
+
+	msgUntrusted   = "不允許的請求來源"
+	msgTooMany     = "嘗試次數過多，請稍後再試"
+	msgNoRecovery  = "復原工作階段已失效"
+	msgWrongCode   = "帳號或復原碼不正確"
+	msgCodeUsed    = "復原碼已被使用或失效"
+	msgRegisterBad = "Passkey 註冊驗證失敗，請重試"
+)
+
+func (s *Service) recoveryVerify(r *http.Request) (*httpapi.Response, error) {
+	if !s.trusted(r) {
+		return reject(http.StatusForbidden, msgUntrusted)
+	}
+	body := jsin.Read(r.Body, maxBody)
+	email, code := auth.NormalizeEmail(jsin.String(body["email"])), normalizeRecoveryCode(body["code"])
+	if email == "" || textx.Len(code) < 16 {
+		return reject(http.StatusUnauthorized, msgWrongCode)
+	}
+	if reason := s.human(r, body); reason != "" {
+		return reject(http.StatusForbidden, reason)
+	}
+	ip := s.d.ClientIP(r)
+	if !s.recovery.allow(ip, email, code) {
+		return reject(http.StatusTooManyRequests, msgTooMany)
+	}
+	userID, codeID, err := s.findCode(r.Context(), email, code)
+	if err != nil {
+		return nil, err
+	}
+	token := ""
+	if codeID != "" {
+		if token, err = s.startRecovery(r.Context(), userID, codeID, ip); err != nil {
+			return nil, err
+		}
+	}
+	if token == "" { // 不透露是帳號不存在還是復原碼錯誤
+		return reject(http.StatusUnauthorized, msgWrongCode)
+	}
+	s.auditRecovery(r, userID, "recovery_session_start", "success", nil)
+	resp, err := httpapi.JSON(http.StatusOK, struct {
+		Success          bool  `json:"success"`
+		ExpiresInSeconds int64 `json:"expiresInSeconds"`
+	}{true, int64(recoveryTTL / time.Second)})
+	if err != nil {
+		return nil, err
+	}
+	resp.Cookies = append(resp.Cookies, &http.Cookie{
+		Name: recoveryCookie, Value: token, Path: recoveryPath, MaxAge: int(recoveryTTL / time.Second), Expires: s.d.Now().Add(recoveryTTL),
+		HttpOnly: true, Secure: s.d.Env.Production(), SameSite: http.SameSiteStrictMode,
+	})
+	return resp, nil
+}
+
+// findCode 對應 findValidRecoveryCode，只檢查不使用。找不到時 codeID 是空字串。
+func (s *Service) findCode(ctx context.Context, email, code string) (userID, codeID string, err error) {
+	q := dbq.New(s.d.Store.Pool)
+	user, err := q.LoginRecoveryUser(ctx, email)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && user.IsActive == 0 {
+		sameHash(hashRecoveryCode(code), hashRecoveryCode("DUMMY")) // 沒有這個帳號時也做一次比對
+		return "", "", nil
+	} else if err != nil {
+		return "", "", err
+	}
+	rows, err := q.LoginRecoveryCodes(ctx, user.ID)
+	if err != nil {
+		return "", "", err
+	}
+	for _, row := range rows { // 找到後不提早結束，回應時間才不會透露是第幾個
+		if s.matchRecoveryCode(code, row.CodeHash, row.HashVersion) {
+			codeID = row.ID
+		}
+	}
+	return user.ID, codeID, nil
+}
+
+// startRecovery 對應 createRecoverySession，先前開始的復原會失效。
+// 鎖住使用者後再確認一次復原碼，期間被用掉或作廢時回傳空字串。
+func (s *Service) startRecovery(ctx context.Context, userID, codeID, ip string) (string, error) {
+	var b [32]byte
+	rand.Read(b[:])
+	token, id, now := base64.RawURLEncoding.EncodeToString(b[:]), ids.New(), s.d.NowMS()
+	usable := false
+	err := s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		q := dbq.New(tx)
+		if _, err := q.LoginLockUser(ctx, userID); errors.Is(err, pgx.ErrNoRows) {
+			usable = false
+			return nil
+		} else if err != nil {
+			return err
+		}
+		var err error
+		usable, err = openRecovery(ctx, q, dbq.LoginInsertRecoverySessionParams{
+			ID: id, UserID: userID, CodeID: codeID, TokenHash: sha256Hex(token), IpAddress: &ip, CreatedAt: now, ExpiresAt: now + recoveryTTL.Milliseconds(),
+		})
+		return err
+	})
+	if err != nil || !usable {
+		return "", err
+	}
+	return token, nil
+}
+
+// openRecovery 要在鎖住使用者之後呼叫。復原碼已經不能用時回傳 false。
+func openRecovery(ctx context.Context, q *dbq.Queries, session dbq.LoginInsertRecoverySessionParams) (bool, error) {
+	usable, err := q.LoginRecoveryCodeUsable(ctx, dbq.LoginRecoveryCodeUsableParams{ID: session.CodeID, UserID: session.UserID})
+	if err != nil || !usable {
+		return false, err
+	}
+	if err := q.LoginRevokeRecoverySessions(ctx, dbq.LoginRevokeRecoverySessionsParams{Now: session.CreatedAt, UserID: session.UserID}); err != nil {
+		return false, err
+	}
+	return true, q.LoginInsertRecoverySession(ctx, session)
+}
+
+// recoverySession 對應 verifyRecoverySession，無效時直接拒絕。
+func (s *Service) recoverySession(r *http.Request) (dbq.LoginRecoverySessionRow, error) {
+	token := httpapi.CookieValue(r.Header, recoveryCookie)
+	if token == "" {
+		return dbq.LoginRecoverySessionRow{}, httpapi.Reject(http.StatusUnauthorized, msgNoRecovery)
+	}
+	row, err := dbq.New(s.d.Store.Pool).LoginRecoverySession(r.Context(), dbq.LoginRecoverySessionParams{TokenHash: sha256Hex(token), Now: s.d.NowMS()})
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = httpapi.Reject(http.StatusUnauthorized, msgNoRecovery)
+	}
+	return row, err
+}
+
+func (s *Service) recoveryChallenge(r *http.Request) (*httpapi.Response, error) {
+	session, err := s.recoverySession(r)
+	if err != nil {
+		return nil, err
+	}
+	user, err := dbq.New(s.d.Store.Pool).LoginUser(r.Context(), session.UserID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return reject(http.StatusUnauthorized, msgNoRecovery)
+	} else if err != nil {
+		return nil, err
+	}
+	key, value := s.challenges.issue(forRecovery, session.UserID, session.ID)
+	return httpapi.JSON(http.StatusOK, challengeResponse{key, value, &challengeUser{user.ID, user.Email, user.Email}})
+}
+
+func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
+	if !s.trusted(r) {
+		return reject(http.StatusForbidden, msgUntrusted)
+	}
+	recovery, err := s.recoverySession(r)
+	if err != nil {
+		return nil, err
+	}
+	ctx, body := r.Context(), jsin.Read(r.Body, maxBody)
+	if !jsin.Truthy(body["registration"]) || !jsin.Truthy(body["challengeKey"]) {
+		return reject(http.StatusBadRequest, msgNoRegistration)
+	}
+	issued, ok := s.challenges.take(forRecovery, text(body["challengeKey"]))
+	if !ok || issued.binding != recovery.ID || issued.userID != recovery.UserID {
+		return reject(http.StatusBadRequest, msgBadChallenge)
+	}
+	origin := s.origin(r)
+	if origin == "" {
+		return reject(http.StatusInternalServerError, "伺服器未設定允許的網域，無法驗證 Passkey")
+	}
+	cred, err := verifyRegistration(body["registration"], issued.value, origin)
+	if err != nil {
+		s.auditRecovery(r, recovery.UserID, "recovery_complete", "failure", nil)
+		return reject(http.StatusBadRequest, msgRegisterBad)
+	}
+	signer, err := s.d.Auth.Signer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var done recovered
+	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		done, err = s.finishRecovery(ctx, tx, recovery, cred, body)
+		if err != nil {
+			return err
+		}
+		done.session, err = signer.CreateSession(ctx, tx, r, done.user.ID, number(done.user.TokenVersion))
+		return err
+	})
+	if errors.Is(err, errCodeUsed) {
+		s.auditRecovery(r, recovery.UserID, "recovery_complete", "failure", nil)
+		return reject(http.StatusConflict, msgCodeUsed)
+	} else if err != nil {
+		return nil, err
+	}
+	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{"removed_passkey_count": done.removed})
+	resp, err := s.signedIn(r, done.user, done.session, &done.removed)
+	if err != nil {
+		return nil, err
+	}
+	// 對應 clearRecoveryCookie。標準庫用負數表示 Max-Age=0。
+	resp.Cookies = append(resp.Cookies, &http.Cookie{Name: recoveryCookie, Path: recoveryPath, MaxAge: -1})
+	return resp, nil
+}
+
+type recovered struct {
+	user    dbq.User
+	session auth.Session
+	removed int64
+}
+
+var errCodeUsed = errors.New("復原碼已被使用")
+
+// finishRecovery 在同一個交易裡登記新的 Passkey 並用掉復原碼。任何一步失敗都全部還原，復原碼可以再試。
+func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.LoginRecoverySessionRow, cred passkey.Credential, body jsin.Body) (out recovered, err error) {
+	q, now := dbq.New(tx), s.d.NowMS()
+	out.user, err = q.LoginLockUser(ctx, session.UserID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, httpapi.Reject(http.StatusUnauthorized, msgNoUser)
+	} else if err != nil {
+		return out, err
+	}
+	added, err := insertPasskey(ctx, tx, session.UserID, cred, body["deviceName"], s.d.Now())
+	if err != nil {
+		return out, err
+	}
+	if !added {
+		return out, httpapi.Reject(http.StatusBadRequest, msgDuplicate)
+	}
+	// 對應 consumeRecoveryCode。
+	n, err := q.LoginUseRecoveryCode(ctx, dbq.LoginUseRecoveryCodeParams{Now: now, ID: session.CodeID, UserID: session.UserID})
+	if err != nil {
+		return out, err
+	}
+	if n != 1 {
+		return out, errCodeUsed
+	}
+	if err := q.LoginFinishRecoverySession(ctx, dbq.LoginFinishRecoverySessionParams{Now: now, ID: session.ID}); err != nil {
+		return out, err
+	}
+	if err := q.LoginRevokeUnusedRecoveryCodes(ctx, dbq.LoginRevokeUnusedRecoveryCodesParams{Now: now, UserID: session.UserID}); err != nil {
+		return out, err
+	}
+	if jsin.Truthy(body["removeOtherPasskeys"]) {
+		out.removed, err = q.LoginDeleteOtherPasskeys(ctx, dbq.LoginDeleteOtherPasskeysParams{UserID: session.UserID, CredentialID: cred.ID})
+		if err != nil {
+			return out, err
+		}
+	}
+	return out, s.d.Auth.RevokeAllSessions(ctx, tx, session.UserID)
+}

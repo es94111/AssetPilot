@@ -3,6 +3,10 @@ package login
 import (
 	"context"
 	"errors"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 )
 
 // LastLoginMethodError 對應 LAST_LOGIN_METHOD_ERROR，RemoveAccountLoginMethod 回傳 LastMethod 時以 400 顯示。
@@ -31,5 +35,62 @@ const (
 // RemoveAccountLoginMethod 對應 removeAccountLoginMethod。自己開交易並鎖住 users 那一列，
 // 同時移除最後兩種登入方式時只有一個會成功。不要在其他交易裡呼叫。
 func (s *Service) RemoveAccountLoginMethod(ctx context.Context, userID string, m Method) (Removal, error) {
-	return Missing, errors.New("尚未完成")
+	result := Missing
+	err := s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		user, err := dbq.New(tx).LoginLockUser(ctx, userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			result = Missing
+			return nil
+		} else if err != nil {
+			return err
+		}
+		result, err = s.removeLocked(ctx, dbq.New(tx), user, m)
+		return err
+	})
+	if err != nil {
+		return Missing, err
+	}
+	return result, nil
+}
+
+func (s *Service) removeLocked(ctx context.Context, q *dbq.Queries, user dbq.User, m Method) (Removal, error) {
+	remaining, err := q.LoginCountPasskeys(ctx, user.ID)
+	if err != nil {
+		return Missing, err
+	}
+	linked := func(v *string) bool { return v != nil && *v != "" }
+	google, apple := linked(user.GoogleID), linked(user.AppleID)
+	// 已綁定但伺服器沒有啟用的登入方式不能算數，否則使用者會登入不了。
+	if google && m != Google && s.d.Env.Get("GOOGLE_CLIENT_ID") != "" && s.d.Env.Get("GOOGLE_CLIENT_SECRET") != "" {
+		remaining++
+	}
+	if apple && m != Apple && s.d.Env.Get("APPLE_CLIENT_ID") != "" {
+		remaining++
+	}
+
+	var exists bool
+	var remove func() error
+	switch m.provider {
+	case Google.provider:
+		exists, remove = google, func() error { return q.LoginUnlinkGoogle(ctx, user.ID) }
+	case Apple.provider:
+		exists, remove = apple, func() error { return q.LoginUnlinkApple(ctx, user.ID) }
+	default:
+		remaining--
+		_, err := q.LoginLockPasskey(ctx, dbq.LoginLockPasskeyParams{CredentialID: m.credentialID, UserID: user.ID})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return Missing, err
+		}
+		exists, remove = err == nil, func() error {
+			_, err := q.LoginDeletePasskey(ctx, dbq.LoginDeletePasskeyParams{CredentialID: m.credentialID, UserID: user.ID})
+			return err
+		}
+	}
+	switch {
+	case !exists:
+		return Missing, nil
+	case remaining == 0:
+		return LastMethod, nil
+	}
+	return Removed, remove()
 }

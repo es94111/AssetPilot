@@ -8,9 +8,18 @@
 package login
 
 import (
+	"errors"
+	"net/http"
+
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/jsin"
 )
+
+const maxBody = 10 << 20
 
 // Service 保存一次性挑戰碼與猜測次數。
 type Service struct {
@@ -29,4 +38,113 @@ func newService(d *core.Deps) *Service {
 		d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), challenges: newChallenges(d.Now),
 		recovery: newRecoveryLimits(), setup: newSetupLimits(),
 	}
+}
+
+// RegisterLogin 登記登入、復原與首次設定，群組名稱 login。
+func RegisterLogin(rt *httpapi.Router, d *core.Deps) {
+	s := From(d)
+	rt.API("login", "GET /api/auth/passkey/challenge", s.loginChallenge)
+	rt.API("login", "POST /api/auth/passkey/login", s.passkeyLogin)
+	rt.API("login", "POST /api/auth/recovery/verify", noStore(s.recoveryVerify))
+	rt.API("login", "GET /api/auth/recovery/challenge", noStore(s.recoveryChallenge))
+	rt.API("login", "POST /api/auth/recovery/complete", noStore(s.recoveryComplete))
+	rt.API("login", "GET /api/setup/status", noStore(s.setupStatus))
+	rt.API("login", "POST /api/setup/passkey/challenge", noStore(s.setupChallenge))
+	rt.API("login", "POST /api/setup/passkey/register", noStore(s.setupRegister))
+	rt.API("login", "GET /api/passkeys", d.Access.User(s.listPasskeys))
+	rt.API("login", "DELETE /api/passkeys/{id}", d.Access.User(s.deletePasskey))
+}
+
+// RegisterAccount 登記 Passkey 與復原碼的管理，群組名稱 account。
+func RegisterAccount(rt *httpapi.Router, d *core.Deps) {
+	s := From(d)
+	rt.API("account", "GET /api/account/passkeys", d.Access.User(s.listPasskeys))
+	rt.API("account", "GET /api/account/passkey/challenge", d.Access.User(s.accountChallenge))
+	rt.API("account", "POST /api/account/passkey/register", d.Access.User(s.registerPasskey))
+	rt.API("account", "PUT /api/account/passkey/{id}", d.Access.User(s.renamePasskey))
+	rt.API("account", "DELETE /api/account/passkey/{id}", d.Access.User(s.deletePasskey))
+	rt.API("account", "GET /api/account/recovery-codes", d.Access.User(s.recoveryStatus))
+	rt.API("account", "POST /api/account/recovery-codes", d.Access.User(s.recoveryRegenerate))
+}
+
+// noStore 讓成功和拒絕的回應都不留在快取。
+func noStore(h httpapi.Handler) httpapi.Handler {
+	return func(r *http.Request) (*httpapi.Response, error) {
+		resp, err := h(r)
+		var reject *httpapi.RejectError
+		if errors.As(err, &reject) {
+			reject.Response.Header.Set("Cache-Control", "no-store")
+		} else if err == nil {
+			resp.Header.Set("Cache-Control", "no-store")
+		}
+		return resp, err
+	}
+}
+
+type success struct {
+	Success bool `json:"success"`
+}
+
+func reject(status int, message string) (*httpapi.Response, error) {
+	return nil, httpapi.Reject(status, message)
+}
+
+func text(v any) string { s, _ := v.(string); return s }
+
+func number(v *int64) int64 {
+	if v == nil {
+		return 0
+	}
+	return *v
+}
+
+// origin 是驗證 Passkey 時預期的來源，空字串代表伺服器沒有設定，必須拒絕。
+func (s *Service) origin(r *http.Request) string {
+	origin, _ := config.PasskeyOrigin(s.d.Env, httpapi.Header(r.Header, "Origin"))
+	return origin
+}
+
+func (s *Service) trusted(r *http.Request) bool {
+	return config.TrustedBrowserOrigin(s.d.Env, r.Header)
+}
+
+// human 檢查真人驗證，通過或沒有啟用時回傳空字串。會對外連線，不能在交易裡呼叫。
+func (s *Service) human(r *http.Request, body jsin.Body) string {
+	if s.turnstile.SiteKey == "" {
+		return ""
+	}
+	token := jsin.String(body["turnstileToken"])
+	if token == "" {
+		token = jsin.String(body["cf-turnstile-response"])
+	}
+	return s.turnstile.Verify(r.Context(), token, s.d.ClientIP(r), "login")
+}
+
+type loginResponse struct {
+	User         auth.PublicUser   `json:"user"`
+	CurrentLogin *auth.LoginRecord `json:"currentLogin"`
+	Removed      *int64            `json:"removedPasskeys,omitzero"` // 只有復原流程會回傳
+}
+
+func loginUser(u dbq.User) auth.LoginUser {
+	return auth.LoginUser{ID: u.ID, Email: u.Email, IsAdmin: number(u.IsAdmin) != 0}
+}
+
+// signedIn 寫入登入紀錄並回應登入成功。工作階段的交易要先提交。
+// 紀錄寫不進去就不送出 Cookie，和 Node 相同，不讓沒有紀錄的登入成立。
+func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session, removed *int64) (*httpapi.Response, error) {
+	who := loginUser(user)
+	current, err := s.d.Auth.RecordLogin(r.Context(), r, who, "passkey")
+	if err != nil {
+		return nil, err
+	}
+	if err := s.d.Auth.RecordLoginAttempt(r.Context(), r, auth.LoginAttempt{User: &who, Method: "passkey", Success: true}); err != nil {
+		return nil, err
+	}
+	resp, err := httpapi.JSON(http.StatusOK, loginResponse{auth.FormatUser(user), current, removed})
+	if err != nil {
+		return nil, err
+	}
+	s.d.Auth.SetCookie(resp, session.Token)
+	return resp, nil
 }

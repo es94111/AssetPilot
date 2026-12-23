@@ -13,57 +13,17 @@ package smartassist
 import (
 	"context"
 	"errors"
-	"slices"
-	"time"
 
-	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 )
 
-var errPending = errors.New("尚未完成")
-
 // Enabled 對應 isSmartAssistEnabled。沒有設定時視為開啟。
 func Enabled(ctx context.Context, db dbq.DBTX, actorID string) (bool, error) {
-	return false, errPending
-}
-
-// RecurringSuggestion 是一組疑似固定收支。金額都是台幣，只有 SuggestedAmount 是原幣。
-type RecurringSuggestion struct {
-	CategoryID          *string  `json:"categoryId"`
-	CategoryName        *string  `json:"categoryName"`
-	AccountID           *string  `json:"accountId"`
-	AccountName         *string  `json:"accountName"`
-	Type                string   `json:"type"`
-	Amount              float64  `json:"amount"`
-	SuggestedAmount     float64  `json:"suggestedAmount"`
-	Currency            string   `json:"currency"`
-	FxRate              string   `json:"fxRate"`
-	Frequency           string   `json:"frequency"`
-	Confidence          float64  `json:"confidence"`
-	Occurrences         int      `json:"occurrences"`
-	FirstDate           string   `json:"firstDate"`
-	LastDate            string   `json:"lastDate"`
-	SampleNote          string   `json:"sampleNote"`
-	LatestTransactionID string   `json:"latestTransactionId"`
-	SuggestedStartDate  string   `json:"suggestedStartDate"`
-	TransactionIDs      []string `json:"transactionIds"` // 由舊到新
-	// Signature 識別類型、分類、帳戶、幣別與金額的組合，忽略清單存的就是它。
-	Signature string `json:"signature"`
-}
-
-// RecurringSuggestions 對應 getRecurringSuggestions，最多回傳 5 筆。
-// 不檢查開關，呼叫前先用 Enabled 確認。timezone 用 auth.Identity.Timezone。
-func RecurringSuggestions(ctx context.Context, db dbq.DBTX, ownerID, timezone string, now time.Time) ([]RecurringSuggestion, error) {
-	return nil, errPending
-}
-
-// SuggestionActive 回答這個簽章的建議現在是否仍會顯示，開關關閉時一律為否。
-// 對應 POST /api/recurring 用 smartSuggestionSignature 重新核對建議的那一段。
-func SuggestionActive(ctx context.Context, db dbq.DBTX, id auth.Identity, now time.Time, signature string) (bool, error) {
-	on, err := Enabled(ctx, db, id.ActorID)
-	if err != nil || !on {
-		return false, err
+	on, err := dbq.New(db).SmartassistEnabled(ctx, actorID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
 	}
-	suggestions, err := RecurringSuggestions(ctx, db, id.OwnerID, id.Timezone, now)
-	return slices.ContainsFunc(suggestions, func(s RecurringSuggestion) bool { return s.Signature == signature }), err
+	return on != 0, err
 }

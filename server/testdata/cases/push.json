@@ -1,0 +1,18 @@
+{
+  "push-encryption": {
+    "count": 2000,
+    "sha256": "a031b8a5d13c32ef51e740c5b9a5cb79aaab7f98d81ae1dd9eacb2bfad2d7676"
+  },
+  "push-event": {
+    "count": 2000,
+    "sha256": "003fea828ed249e68b05dea092461b37dcc6c470313e18e71c92297ddd501862"
+  },
+  "push-subject": {
+    "count": 2376,
+    "sha256": "3ed14e3c56e0aa355a94b80355de71f5fd2beeb0c607d101d8d899079f117fd1"
+  },
+  "push-subscription": {
+    "count": 6000,
+    "sha256": "9826398fce35c6a0327d42fc335e76c3ded4df9f599997d0defd9bec1b3a9797"
+  }
+}

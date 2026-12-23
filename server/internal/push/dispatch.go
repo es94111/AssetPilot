@@ -1,0 +1,186 @@
+package push
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
+)
+
+// maxFailures 對應 MAX_PUSH_FAILURES，連續失敗這麼多次就停用訂閱。
+const maxFailures = 5
+
+// Event 是一則要推播的事件。Key 由事件本身決定，和 Node 的 eventKeyOf 相同，
+// 不管哪一邊先偵測到，同一則都只會送一次。
+type Event struct{ Category, Key string }
+
+func billDueEvent(accountID, cycleEnd string) Event {
+	return Event{billDue, "bill:" + accountID + ":" + cycleEnd}
+}
+
+func budgetEvent(budgetID, month string) Event {
+	return Event{budgetExceeded, "budget:" + budgetID + ":" + month}
+}
+
+func dividendEvent(dividendID string) Event { return Event{dividend, "dividend:" + dividendID} }
+
+// 發送結果，對應 PushDispatchResult.status。
+const (
+	statusDisabled       = "skipped_disabled"
+	statusDuplicate      = "skipped_duplicate"
+	statusNoSubscription = "skipped_no_subscription"
+	statusCompleted      = "completed"
+	statusFailed         = "failed"
+)
+
+type result struct {
+	status                     string
+	delivered, expired, failed int
+	reasons                    []string // 最多三個
+}
+
+func (r result) reason() string {
+	if len(r.reasons) == 0 {
+		return ""
+	}
+	return r.reasons[0]
+}
+
+// dispatch 對應 dispatchPushEvent：依序檢查種類開關、訂閱、是否送過，再發送。
+//
+// 沒有訂閱時不留紀錄，之後訂閱仍收得到。送過就算失敗也不重試。
+func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event Event) (result, error) {
+	q := dbq.New(s.d.Store.Pool)
+	allowed, err := preferences(ctx, q, userID)
+	if err != nil {
+		return result{}, err
+	}
+	if !allowed.allows(event.Category) {
+		return result{status: statusDisabled}, nil
+	}
+	subscriptions, err := q.PushActive(ctx, userID)
+	if err != nil {
+		return result{}, err
+	}
+	if len(subscriptions) == 0 {
+		return result{status: statusNoSubscription}, nil
+	}
+	payload, err := event.notification().encode()
+	if err != nil {
+		return result{}, err
+	}
+	id := ids.New()
+	claimed, err := q.PushClaim(ctx, dbq.PushClaimParams{
+		ID: id, UserID: userID, Category: event.Category, EventKey: event.Key, SentAt: usertime.ISO(s.d.Now()),
+	})
+	if err != nil {
+		return result{}, err
+	}
+	if claimed == 0 {
+		return result{status: statusDuplicate}, nil
+	}
+	out, err := s.deliver(ctx, keys, payload, subscriptions)
+	// 已經送出的結果一定要記下來，關機時也一樣。
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	defer cancel()
+	if err != nil {
+		return out, joinFinish(err, q.PushFinish(ctx, dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Slice(err.Error(), 500)}))
+	}
+	if out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
+		return out, q.PushUnclaim(ctx, id)
+	}
+	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Slice(strings.Join(out.reasons, "；"), 500)}
+	if out.delivered > 0 {
+		record.SendStatus, record.Delivered = "success", 1
+	}
+	return out, q.PushFinish(ctx, record)
+}
+
+func joinFinish(err, finish error) error {
+	if finish != nil {
+		return fmt.Errorf("%w（發送紀錄也無法更新：%w）", err, finish)
+	}
+	return err
+}
+
+// writeTimeout 是送出之後寫回資料庫的期限。
+const writeTimeout = 5 * time.Second
+
+// deliver 對應 deliverToSubscriptions，逐一送到每個訂閱並更新狀態。
+//
+// 開始後不隨請求或關機取消，否則會把中斷誤記成推播失敗。每個訂閱最多花 sendTimeout。
+func (s *Service) deliver(ctx context.Context, keys vapid, payload []byte, subscriptions []dbq.PushActiveRow) (result, error) {
+	ctx = context.WithoutCancel(ctx)
+	out, now := result{}, s.d.NowMS()
+	for _, row := range subscriptions {
+		sent := s.send(ctx, keys, subscription{row.Endpoint, row.P256dh, row.Auth}, payload)
+		if err := s.record(ctx, &out, row, sent, now); err != nil {
+			return out, err
+		}
+	}
+	switch {
+	case out.delivered > 0:
+		out.status = statusCompleted
+	case out.failed > 0 || out.expired > 0:
+		out.status = statusFailed
+	default:
+		out.status = statusNoSubscription
+	}
+	return out, nil
+}
+
+// record 依推播服務的回覆更新訂閱：成功就歸零失敗次數，404 與 410 刪除，其他錯誤累計次數。
+// 送出期間訂閱已經換人時不更新，也不計入結果。
+func (s *Service) record(ctx context.Context, out *result, row dbq.PushActiveRow, sent error, now int64) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	q := dbq.New(s.d.Store.Pool)
+	switch {
+	case sent == nil:
+		n, err := q.PushMarkDelivered(ctx, dbq.PushMarkDeliveredParams{
+			Now: now, ID: row.ID, UserID: row.UserID, Endpoint: row.Endpoint, P256dh: row.P256dh, Auth: row.Auth,
+		})
+		out.delivered += int(n)
+		return err
+	case expired(sent):
+		n, err := q.PushRemoveExpired(ctx, dbq.PushRemoveExpiredParams(row))
+		out.expired += int(n)
+		return err
+	}
+	n, err := q.PushMarkFailed(ctx, dbq.PushMarkFailedParams{
+		MaxFailures: maxFailures, Now: now, ID: row.ID, UserID: row.UserID, Endpoint: row.Endpoint, P256dh: row.P256dh, Auth: row.Auth,
+	})
+	if err != nil || n == 0 {
+		return err
+	}
+	out.failed++
+	if len(out.reasons) < 3 {
+		out.reasons = append(out.reasons, sent.Error())
+	}
+	return nil
+}
+
+// test 對應 sendTestNotification。不檢查種類開關，也不留發送紀錄，每次都會送出。
+func (s *Service) test(ctx context.Context, userID string) (result, error) {
+	keys, ok := s.configured(ctx)
+	if !ok {
+		return result{status: statusFailed, reasons: []string{"Web Push 金鑰未設定"}}, nil
+	}
+	payload, err := notification{
+		Title: "測試推播通知", Body: "如果你看到這則通知，代表此裝置的推播設定正確。",
+		Tag: "test:" + ids.UUID(), URL: "/settings/notifications",
+	}.encode()
+	if err != nil {
+		return result{}, err
+	}
+	subscriptions, err := dbq.New(s.d.Store.Pool).PushActive(ctx, userID)
+	if err != nil {
+		return result{}, err
+	}
+	return s.deliver(ctx, keys, payload, subscriptions)
+}

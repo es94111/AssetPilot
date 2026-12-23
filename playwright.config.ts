@@ -17,6 +17,7 @@ process.env.API_TOKEN_ENCRYPTION_KEY ||= Buffer.alloc(32).toString('hex');
 const external = Boolean(process.env.E2E_BASE_URL);
 const PORT = process.env.PORT || '3000';
 const baseURL = process.env.E2E_BASE_URL ||= `http://localhost:${PORT}`;
+process.env.ALLOWED_ORIGINS ||= baseURL; // 伺服器要知道網站的來源，才能檢查 Passkey 的簽章
 
 export default defineConfig({
   testDir: './tests/e2e',

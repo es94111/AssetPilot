@@ -24,8 +24,8 @@
 | 完整備份還原到空資料庫，每張表相同 | 要副本 | 同上 | 合成資料通過 |
 | 換回 v6 可讀寫，再換回 v7 | 要副本 | 同上 | 合成資料通過 |
 | iPhone、Android、Mac 用既有 Passkey 登入 | 真機，上線當天 | [手機檢查](release-v7-device-check.md)。Mac 用 Safari 與 Chrome 各登入一次 | 電腦上用軟體 Passkey 測過，真機還沒做 |
-| 目前的 iOS 與 Android App 操作正常 | 已自動化＋真機 | `acceptance -run app`，再做手機檢查 | 175 個 App 請求在 v6.19.0 與 v7 相同。真機還沒做 |
-| 實際使用的 MCP 用戶端可連線並新增一筆交易 | 真機，上線當天 | 第 4 節第 7 步 | 協定與憑證測過，實際的 AI 工具還沒做 |
+| 目前的 iOS 與 Android App 操作正常 | 已自動化＋真機 | `acceptance -run app`，再做手機檢查 | 174 個 App 請求在 v6.19.0 與 v7 相同，1 個是決定要改的規則。真機還沒做 |
+| 實際使用的 MCP 用戶端可連線並新增一筆交易 | 真機，上線當天 | 第 4 節第 8 步 | 協定與憑證測過，實際的 AI 工具還沒做 |
 | 試用期間沒有重複的固定收支、備份或推播 | 上線後觀察 | 第 5 節 | 兩個執行個體同時跨過備份時段只備份一次，已自動化 |
 | 容器與弱點掃描沒有高風險 | 已自動化 | 第 3 節 | 映像 0 個高風險。上線當天的映像要重掃 |
 | 升級說明與退回步驟 | 已完成 | README「從 v6 升級到 v7」「退回 v6」 | 照片搬移的指令在 v6.19.0 實際照做過，檔案數相同。起點的版本要改寫成 v6.19.0 |
@@ -112,7 +112,7 @@ Go 的分支在上線當天以前不推送，因為測試會寫出正式站目�
 | 套件漏洞（OSV） | `osv-scanner` 映像掃描 `server` 與根目錄 | 上線前執行 | 看結果 |
 | 程式安全規則（Semgrep） | `semgrep` 映像 | 上線前執行 | 看結果 |
 | 機密外洩（secret scan） | 推送前掃描全部要推送的提交 | 上線前執行 | 推送前一定要先通過 |
-| 手機單元測試 | `flutter test`，版本 3.47.9 與 3.50.3 | 見回報 | 看結果 |
+| 手機單元測試 | `flutter test`，版本 3.47.9 與 3.50.3 | 兩版都是 172 項全過 | 看結果 |
 | iOS 編譯與模擬器測試、Android 打包 | 這台電腦不能做。App 的程式沒有修改，風險低 | 不適用 | 看結果 |
 | ZAP、MobSF | 沒有本機替代 | 不適用 | 上線後手動執行 |
 | 多架構映像（ARM64） | 只在本機測過 AMD64 | 正式站是 AMD64 時沒有影響 | 看建置結果 |
@@ -148,7 +148,7 @@ docker run --rm -v "$PWD:/work" aquasec/trivy:latest image --input /work/image.t
    docker cp assetpilot:/app/uploads - | tar t | grep -vc '/$'
    ```
 
-   - 只有 `s3`，或沒有任何結果：不用搬，到第 4 步。
+   - 只有 `s3`，或沒有任何結果：不用搬，做下一步。
    - 有 `local`：在**還沒更換容器以前**搬到磁碟區，並核對檔案數。`assetpilot_` 是 Compose 專案的名稱，用 `docker volume ls` 核對。
 
    ```bash
@@ -161,20 +161,21 @@ docker run --rm -v "$PWD:/work" aquasec/trivy:latest image --input /work/image.t
 
    - 檔案數比資料庫少，代表以前就有照片遺失。先停下來查，不要繼續。
    - 另外複製一份到自己的電腦：`docker cp assetpilot:/app/uploads ./uploads-備份`。
-4. **下載一份加密備份**，密語存進密碼管理器。確認檔案大小合理，保留到升級後的下一次月結。
-5. 複製一份目前的 `docker-compose.yml` 與設定，退回時要用。
-6. 記下首頁的總資產、本月收入與支出，以及手機檢查的「換版以前」。
+4. **把 `PLAY_INTEGRITY_ENFORCE` 設成 `false`**（沒有設定過就不用動）。v6 的 App 在登入前拿不到檢查碼，所以從來沒有真正檢查過 Android 裝置。v7 開放之後會第一次執行，直接強制的話，沒有通過的人會無法用 Google 登入。觀察幾天，確認後台的登入稽核沒有 `integrity_` 開頭的失敗，再改成 `true`。
+5. **下載一份加密備份**，密語存進密碼管理器。確認檔案大小合理，保留到升級後的下一次月結。
+6. 複製一份目前的 `docker-compose.yml` 與設定，退回時要用。
+7. 記下首頁的總資產、本月收入與支出，以及手機檢查的「換版以前」。
 
 ### 升級
 
-7. 換成新版的 `docker-compose.yml`，保留自己改過的設定，確認有掛載 `assetpilot-uploads`。執行 `docker compose pull assetpilot` 與 `docker compose up -d`，等狀態變成 healthy。依序確認：
+8. 換成新版的 `docker-compose.yml`，保留自己改過的設定，確認有掛載 `assetpilot-uploads`。執行 `docker compose pull assetpilot` 與 `docker compose up -d`，等狀態變成 healthy。依序確認：
    - 不用重新登入就能打開首頁，三個數字和剛才記下的相同。金額規則改變的部分，以報告「預期的差異」為準。
    - 打開一張舊照片，再上傳一張新照片。
    - 登出，再分別用 Google 與 Passkey 登入。Mac 的 Safari 與 Chrome 各做一次。
    - 執行[手機檢查](release-v7-device-check.md)。
    - 用平常使用的 AI 工具（MCP）查詢帳戶，並新增一筆 1 元的交易，確認後刪除。
    - 按一次「立即備份」，等它顯示成功。
-8. 推送分支、確認 GitHub 的檢查結果（第 3 節「上線當天」那一欄）。
+9. 推送分支、確認 GitHub 的檢查結果（第 3 節「上線當天」那一欄）。
 
 ### 立刻退回 v6.19.0 的條件
 

@@ -22,6 +22,11 @@ const signInSQL = `WITH bare AS (
 	FROM bare`
 
 func (r *copyRun) checkSignIn() {
+	// v6 的 App 在登入前拿不到檢查碼，所以這項檢查從來沒有真正執行過。登入安全的修正整合之後才會開始。
+	if v := strings.ToLower(strings.TrimSpace(r.values["PLAY_INTEGRITY_ENFORCE"])); slices.Contains([]string{"1", "true", "yes", "on"}, v) {
+		r.report.prepare("設定檔的 PLAY_INTEGRITY_ENFORCE 是開啟的。v6 其實沒有檢查到任何 Android 裝置，升級後會第一次真正執行，沒有通過的人不能用 Google 登入。\n" +
+			"  - 先改成 false 再升級，觀察紀錄確認真正的手機都會通過，再打開。")
+	}
 	type row struct{ All, Admins, Recoverable int }
 	n := collect[row](r, dbOld, signInSQL)[0]
 	if n.All == 0 {

@@ -185,3 +185,23 @@ func TestPrivateErrors(t *testing.T) {
 		t.Errorf("得到 %q", got)
 	}
 }
+
+// App 不會跟著伺服器更新，它呼叫的操作都要存在。舊版 App 用 app-calls 指令檢查。
+func TestAppCallsAreServed(t *testing.T) {
+	calls, err := appCalls("../../../mobile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) < 100 {
+		t.Errorf("只找到 %d 個 App 呼叫的 API，尋找的規則可能失效", len(calls))
+	}
+	exists := served()
+	for _, call := range calls {
+		if !exists(call) && !slices.Contains(brokenInApp, call) {
+			t.Errorf("App 會呼叫 %s，伺服器沒有這個操作", call)
+		}
+	}
+	if exists("GET /api/not-real") {
+		t.Error("不存在的操作應該要找不到")
+	}
+}

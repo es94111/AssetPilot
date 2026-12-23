@@ -256,12 +256,13 @@ func checkPhone(l *lab) {
 func compareExchanges(l *lab, before, after []exchange) {
 	l.check(len(before) == len(after), "兩個版本執行的步驟數不同：%d 與 %d", len(before), len(after))
 	var bad []string
-	refused, shown := 0, 0
+	refused, shown, changed := 0, 0, 0
 	for i, a := range before {
 		b := after[i]
 		where := fmt.Sprintf("%d. %s", i+1, a.name)
-		if why := decided[a.name]; why != "" {
-			l.say("%-3d v6 回 %d、v7 回 %d %s（%s）", i+1, a.status, b.status, a.name, why)
+		if d := decided[a.name]; d.why != "" && b.status == d.status {
+			l.say("%-3d v6 回 %d、v7 回 %d %s（%s）", i+1, a.status, b.status, a.name, d.why)
+			changed++
 			continue
 		}
 		if a.status != b.status {
@@ -291,12 +292,14 @@ func compareExchanges(l *lab, before, after []exchange) {
 		}
 	}
 	l.check(len(bad) == 0, "App 會看到不同的結果：\n%s", strings.Join(bad, "\n"))
-	l.say("%d 個 App 請求在 v6 與 v7 的狀態碼、標頭、Cookie、欄位、型別與內容都相同，其中 %d 個是兩個版本都會拒絕的請求", len(before), refused)
+	l.say("%d 個 App 請求在 v6 與 v7 的狀態碼、標頭、Cookie、欄位、型別與內容都相同，其中 %d 個是兩個版本都會拒絕的請求。另外有 %d 個是已經決定改變的規則", len(before)-changed, refused, changed)
 }
 
 // expected 是確認過、App 不受影響的差異：步驟名稱與欄位。App 只讀取認得的欄位，多出來的不影響。
 var expected = [][2]string{
 	{"帳本清單", "[1]/timezone"},
+	{"登入畫面的設定", "/appleClientId"}, // Apple 登入關閉後是空值，App 不會顯示按鈕
+	{"登入畫面的設定", "/appleEnabled"},
 	{"帳本清單", "[1]/createdAt"}, // v6.19.0 的個人帳本沒有記錄建立時間，App 不使用這個欄位
 }
 
@@ -312,7 +315,17 @@ var refusals = []string{
 	"網頁下載 App 的版本（沒有設定 S3）",
 }
 
-// decided 是 Evan 已經決定改變的規則。App 會顯示伺服器回傳的說明。
-var decided = map[string]string{
-	"刪除會讓持股變成負數的買進": "STK-04：剩下的交易會讓持股變成負數時拒絕刪除",
+// decided 是 Evan 已經決定改變的規則，以及 v7 改變後的狀態碼。還沒整合的分支仍然和 v6 相同，兩種都可以。
+// App 會顯示伺服器回傳的說明。
+var decided = map[string]struct {
+	status int
+	why    string
+}{
+	"刪除會讓持股變成負數的買進":         {400, "STK-04：剩下的交易會讓持股變成負數時拒絕刪除"},
+	"Google：取得完整性檢查碼":       {200, "登入前也能取得，Android 的完整性檢查才會生效"},
+	"Apple：取得 state（login）": {410, appleClosed},
+	"Apple：nonce 不符":        {410, appleClosed},
+	"Apple：登入":              {410, appleClosed},
 }
+
+const appleClosed = "Apple 登入已關閉，App 顯示伺服器回傳的說明"

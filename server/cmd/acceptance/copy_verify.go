@@ -35,7 +35,11 @@ func (r *copyRun) checkQuiet() {
 		r.report.pass("自動工作", fmt.Sprintf("%s 在比較期間沒有入帳、寄信、推播、投遞 Webhook 或備份", s.label))
 	}
 	for line := range strings.Lines(r.new.logs()) {
-		var entry struct{ Level, Msg, Event string }
+		var entry struct {
+			Level string `json:"level"`
+			Msg   string `json:"msg"`
+			Event string `json:"event"`
+		}
 		if json.Unmarshal([]byte(line), &entry) == nil && entry.Level == "ERROR" {
 			r.report.note("v7 的紀錄有錯誤：%s %s", entry.Msg, entry.Event)
 		}

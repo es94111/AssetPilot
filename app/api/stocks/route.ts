@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { withLedgerWriteAudit } from "../../../lib/ledgerContext";
+import Decimal from "decimal.js";
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/apiHelpers";
 import { getDB, queryAll, queryOne, saveDB } from "../../../lib/db";
@@ -12,11 +13,11 @@ import {
   normalizeStockSymbol,
   stockCurrency,
 } from "../../../lib/stockMarket";
-import { calcFifoLots } from "../../../lib/moneyDecimal";
+import { calcFifoLots, roundHalfCeil } from "../../../lib/moneyDecimal";
 import {
   getStockSettings,
-  calcStockFee,
-  calcStockTax,
+  calcStockFeeForTrade,
+  calcStockTaxForTrade,
 } from "../../../lib/stockHelpers";
 import { inferStockType } from "../../../lib/twseFetchNext";
 
@@ -64,20 +65,15 @@ export async function GET(request) {
       recordedDividendShares - dividendSyntheticShares,
     );
     const totalShares = fifo.totalShares.plus(missingDividendShares).toNumber();
-    const totalCost = fifo.totalCost.toNumber();
-    const realizedPL = fifo.realizedPL.toNumber();
-
-    const avgCost = totalShares > 0 ? totalCost / totalShares : 0;
+    const totalCost = fifo.totalCost;
+    // 金額全部用十進位計算，剛好在整數或半分邊界時才不會少 1 元或 1 分。
+    const avgCost = totalShares > 0 ? totalCost.div(totalShares) : new Decimal(0);
     const currentPrice = Number(s.current_price || 0);
-    const marketValue = totalShares * currentPrice;
-    const estSellFee = calcStockFee(
-      marketValue,
+    const marketValue = new Decimal(totalShares).times(currentPrice);
+    const estSellFee = calcStockFeeForTrade(totalShares, currentPrice, stockSettings, market);
+    const estSellTax = calcStockTaxForTrade(
       totalShares,
-      stockSettings,
-      market,
-    );
-    const estSellTax = calcStockTax(
-      marketValue,
+      currentPrice,
       s.stock_type,
       stockSettings,
       market,
@@ -85,17 +81,13 @@ export async function GET(request) {
       today,
       s.symbol,
     );
-    const estimatedNet = marketValue - estSellFee - estSellTax;
-    const estimatedProfit = estimatedNet - totalCost;
-    const returnRate = totalCost > 0 ? (estimatedProfit / totalCost) * 100 : 0;
+    const estimatedNet = marketValue.minus(estSellFee).minus(estSellTax);
+    const estimatedProfit = estimatedNet.minus(totalCost);
+    const returnRate = totalCost.gt(0) ? estimatedProfit.div(totalCost).times(100) : new Decimal(0);
     const totalDividend = divs.reduce(
-      (sum, d) => sum + Number(d.cash_dividend || 0),
-      0,
+      (sum, d) => sum.plus(Number(d.cash_dividend || 0)),
+      new Decimal(0),
     );
-    const marketValueTwd = marketValue * fxRateToTwd;
-    const totalCostTwd = totalCost * fxRateToTwd;
-    const estimatedProfitTwd = estimatedProfit * fxRateToTwd;
-    const totalDividendTwd = totalDividend * fxRateToTwd;
     const isDelisted = !!s.delisted;
     const dividendMonths = Array.from(
       new Set(
@@ -117,20 +109,20 @@ export async function GET(request) {
       currency,
       fxRateToTwd,
       totalShares,
-      avgCost: Math.round(avgCost * 100) / 100,
-      totalCost: Math.round(totalCost * 100) / 100,
-      totalCostTwd: Math.round(totalCostTwd),
-      marketValue: Math.round(marketValue * 100) / 100,
-      marketValueTwd: Math.round(marketValueTwd),
+      avgCost: roundHalfCeil(avgCost, 2),
+      totalCost: roundHalfCeil(totalCost, 2),
+      totalCostTwd: roundHalfCeil(totalCost.times(fxRateToTwd)),
+      marketValue: roundHalfCeil(marketValue, 2),
+      marketValueTwd: roundHalfCeil(marketValue.times(fxRateToTwd)),
       estSellFee,
       estSellTax,
-      estimatedNet: Math.round(estimatedNet * 100) / 100,
-      estimatedProfit: Math.round(estimatedProfit * 100) / 100,
-      estimatedProfitTwd: Math.round(estimatedProfitTwd),
-      returnRate: Math.round(returnRate * 100) / 100,
-      realizedPL: Math.round(realizedPL * 100) / 100,
-      totalDividend: Math.round(totalDividend * 100) / 100,
-      totalDividendTwd: Math.round(totalDividendTwd),
+      estimatedNet: roundHalfCeil(estimatedNet, 2),
+      estimatedProfit: roundHalfCeil(estimatedProfit, 2),
+      estimatedProfitTwd: roundHalfCeil(estimatedProfit.times(fxRateToTwd)),
+      returnRate: roundHalfCeil(returnRate, 2),
+      realizedPL: roundHalfCeil(fifo.realizedPL, 2),
+      totalDividend: roundHalfCeil(totalDividend, 2),
+      totalDividendTwd: roundHalfCeil(totalDividend.times(fxRateToTwd)),
       dividendMonths,
       currentPrice,
       updatedAt: s.updated_at,

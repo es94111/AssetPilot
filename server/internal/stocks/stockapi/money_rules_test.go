@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -95,5 +96,33 @@ func TestCleanupKeepsActivePlans(t *testing.T) {
 		`SELECT (SELECT string_agg(id, ' ') FROM stocks) || ' / ' || (SELECT string_agg(id, ' ') FROM stock_recurring)`)
 	if got != "2330 / p" {
 		t.Errorf("應只留下 2330 與它的計畫，得到 %s", got)
+	}
+}
+
+// 持股頁的預估賣出費稅用十進位計算，剛好在整數邊界時不會少 1 元，和新增交易時算的相同。
+func TestEstimatesUseDecimals(t *testing.T) {
+	r := rand.New(rand.NewPCG(46, 4))
+	settings := stocks.DefaultSettings()
+	wrong := 0
+	for range 200000 {
+		shares, price := float64(1000*(1+r.IntN(50))), float64(1+r.IntN(200000))/100
+		want, err := stocks.CalcTaxForTrade(shares, price, "stock", settings, "TW", false, "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stocks.CalcTax(float64(shares*price), "stock", settings, "TW", false, "", "") == want {
+			continue // 只挑浮點數會算錯的
+		}
+		wrong++
+		s := object{values: map[string]any{"current_price": store.JSNumber(price), "stock_type": "stock", "symbol": "2330"}}
+		if _, err := evaluate(&s, "TW", 1, "2026-12-23", settings, []dbq.StockAPITradesRow{{Type: "buy", Shares: shares, Price: 1}}, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := number(s.values["estSellTax"]); got != want {
+			t.Errorf("%v 股 @%v 的預估稅是 %v，應為 %v", shares, price, got, want)
+		}
+	}
+	if wrong < 50 {
+		t.Errorf("只有 %d 組落在邊界，測試資料不足", wrong)
 	}
 }

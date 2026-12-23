@@ -3,13 +3,9 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/apiHelpers";
 import { queryAll } from "../../../lib/db";
 import { getExchangeRateToTwd } from "../../../lib/accountHelpers";
-import { calcFifoLots } from "../../../lib/moneyDecimal";
+import { calcFifoLots, roundHalfCeil } from "../../../lib/moneyDecimal";
+import { roundStockMoney } from "../../../lib/stockHelpers";
 import { normalizeStockMarket, stockCurrency } from "../../../lib/stockMarket";
-
-function roundStockMoney(value, currency) {
-  const precision = currency === "TWD" ? 1 : 100;
-  return Math.round(value * precision) / precision;
-}
 
 export async function GET(request) {
   const auth = await requireAuth(request);
@@ -46,12 +42,12 @@ export async function GET(request) {
         sellPrice: t.price,
         fee: t.fee || 0,
         tax: t.tax || 0,
-        sellRevenue: roundStockMoney(entry.sellRevenue.toNumber(), currency),
-        costPerShare: Math.round(entry.costPerShare.toNumber() * 100) / 100,
-        totalCost: roundStockMoney(entry.totalCost.toNumber(), currency),
-        realizedPL: roundStockMoney(entry.realizedPL.toNumber(), currency),
-        returnRate: Math.round(entry.returnRate.toNumber() * 100) / 100,
-        realizedPLTwd: Math.round(entry.realizedPL.toNumber() * fxRateToTwd),
+        sellRevenue: roundStockMoney(entry.sellRevenue, currency),
+        costPerShare: roundHalfCeil(entry.costPerShare, 2),
+        totalCost: roundStockMoney(entry.totalCost, currency),
+        realizedPL: roundStockMoney(entry.realizedPL, currency),
+        returnRate: roundHalfCeil(entry.returnRate, 2),
+        realizedPLTwd: roundHalfCeil(entry.realizedPL.times(fxRateToTwd)),
       });
     });
   });

@@ -1,6 +1,6 @@
 import { queryAll, queryOne } from "./db";
 import { getExchangeRateToTwd } from "./accountHelpers";
-import { calcFifoLots } from "./moneyDecimal";
+import { calcFifoLots, roundHalfCeil } from "./moneyDecimal";
 import {
   normalizeStockMarket,
   stockCurrency,
@@ -56,9 +56,9 @@ function toNum(v: any, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-function roundStockMoney(value: number, currency: string): number {
-  const precision = currency === "TWD" ? 1 : 100;
-  return Math.round(value * precision) / precision;
+/** 台幣取整數，其他幣別取兩位小數。 */
+export function roundStockMoney(value: Decimal.Value, currency: string): number {
+  return roundHalfCeil(value, currency === "TWD" ? 0 : 2);
 }
 
 export function getStockSettings(userId: string): StockSettings {
@@ -672,17 +672,17 @@ export function getStockRealizedPl(
         name: String(s.name || ""),
         shares: Number(t.shares),
         sellPrice: Number(t.price),
-        costPrice: Math.round(entry.costPerShare.toNumber() * 100) / 100,
+        costPrice: roundHalfCeil(entry.costPerShare, 2),
         feeAndTax: roundStockMoney(
-          Number(t.fee || 0) + Number(t.tax || 0),
+          new Decimal(Number(t.fee || 0)).plus(Number(t.tax || 0)),
           currency,
         ),
-        sellRevenue: roundStockMoney(entry.sellRevenue.toNumber(), currency),
-        totalCost: roundStockMoney(entry.totalCost.toNumber(), currency),
-        totalCostTwd: Math.round(entry.totalCost.toNumber() * fxRateToTwd),
-        realizedPL: roundStockMoney(entry.realizedPL.toNumber(), currency),
-        realizedPLTwd: Math.round(entry.realizedPL.toNumber() * fxRateToTwd),
-        returnRate: Math.round(entry.returnRate.toNumber() * 100) / 100,
+        sellRevenue: roundStockMoney(entry.sellRevenue, currency),
+        totalCost: roundStockMoney(entry.totalCost, currency),
+        totalCostTwd: roundHalfCeil(entry.totalCost.times(fxRateToTwd)),
+        realizedPL: roundStockMoney(entry.realizedPL, currency),
+        realizedPLTwd: roundHalfCeil(entry.realizedPL.times(fxRateToTwd)),
+        returnRate: roundHalfCeil(entry.returnRate, 2),
       });
     });
   });
@@ -756,10 +756,14 @@ export function validateChainConstraint(
       );
   const baseShares =
     baseRow && baseRow.shares != null ? Number(baseRow.shares) : 0;
-  const delta = txType === "buy" ? Number(txShares) : -Number(txShares);
-  let cumulative = baseShares + delta;
-  if (cumulative < 0)
-    return { ok: false, conflictDate: txDate, expectedShares: cumulative };
+  // 用十進位累計。浮點數的 0.3 - 0.1 - 0.1 - 0.1 會小於 0，剛好賣完的美股零股會被擋下。
+  const signed = (type: unknown, shares: unknown) => {
+    const quantity = new Decimal(Number(shares) || 0);
+    return type === "buy" ? quantity : quantity.negated();
+  };
+  let cumulative = new Decimal(baseShares).plus(signed(txType, txShares));
+  if (cumulative.lt(0))
+    return { ok: false, conflictDate: txDate, expectedShares: cumulative.toNumber() };
 
   const futureSql = excludeTxId
     ? "SELECT date, type, shares FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND date > ? AND id != ? ORDER BY date, created_at, id"
@@ -769,12 +773,12 @@ export function validateChainConstraint(
     : [userId, stockId, txDate];
   const future = queryAll(futureSql, futureParams);
   for (const t of future) {
-    cumulative += t.type === "buy" ? Number(t.shares) : -Number(t.shares);
-    if (cumulative < 0)
+    cumulative = cumulative.plus(signed(t.type, t.shares));
+    if (cumulative.lt(0))
       return {
         ok: false,
         conflictDate: t.date as string | undefined,
-        expectedShares: cumulative,
+        expectedShares: cumulative.toNumber(),
       };
   }
   return { ok: true };

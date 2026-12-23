@@ -80,6 +80,14 @@ export interface FifoResult {
 }
 
 /**
+ * 取到小數 places 位，剛好一半時往正的方向，和 Math.round 相同。
+ * Math.round(541.795 * 100) / 100 會因為浮點數誤差得到 541.79，這裡是 541.8。
+ */
+export function roundHalfCeil(value: Decimal.Value, places = 0): number {
+  return new Decimal(value).toDecimalPlaces(places, Decimal.ROUND_HALF_CEIL).toNumber();
+}
+
+/**
  * 同一天持股不足時先算買進，再算賣出：賣出的股數超過當時的持股時，把同一天後面的買進移到這筆賣出之前。
  *
  * 只看每天結束時的持股，所以同一天先賣後買是合法的紀錄。照輸入先後計算會找不到成本，獲利就多算了整筆成本。

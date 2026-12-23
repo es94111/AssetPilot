@@ -208,3 +208,50 @@ func TestOwnNoteDoesNotLockTrade(t *testing.T) {
 		}
 	}
 }
+
+// 美股金額剛好在半分時，先乘 100 再取整的浮點數寫法會少 1 分。
+func TestHalfCentRoundsUp(t *testing.T) {
+	t.Parallel()
+	if got := roundMoney(decimal(541.795), "USD"); got != 541.8 {
+		t.Errorf("541.795 美元取到分應是 541.80，得到 %v", got)
+	}
+	for i, c := range golden.Load[struct {
+		Value, Out float64
+		Currency   string
+	}](t, "stock-rounding") {
+		if got := roundMoney(decimal(c.Value), c.Currency); got != c.Out {
+			t.Errorf("第 %d 筆 %v %s 得到 %v，應為 %v", i, c.Value, c.Currency, got, c.Out)
+		}
+	}
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "buy", stock: "AAPL", date: "2026-01-02", kind: "buy", shares: 0.5, price: 100, created: 1},
+			row{id: "sell", stock: "AAPL", date: "2026-01-05", kind: "sell", shares: 0.5, price: 1083.59, created: 2})
+	}
+	got, _ := sendBoth(t, seed, nodeRequest{"GET", "/api/stock-realized-pl", ""}, nodeRequest{"GET", "/api/stock-realized", ""})
+	for _, body := range got {
+		if !strings.Contains(body, `"sellRevenue":541.8,`) || !strings.Contains(body, `"realizedPL":491.8,`) {
+			t.Errorf("賣出 541.795 美元應顯示 541.8，得到 %s", body)
+		}
+	}
+}
+
+// 0.3 股可以分三次各賣 0.1 股，補登較早的一筆不能被浮點數誤差擋下。真的賣超仍要拒絕。
+func TestFractionalSalesUseDecimals(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "buy", stock: "AAPL", date: "2026-01-02", kind: "buy", shares: 0.3, price: 200, created: 1},
+			row{id: "s1", stock: "AAPL", date: "2026-02-02", kind: "sell", shares: 0.1, price: 210, created: 2},
+			row{id: "s2", stock: "AAPL", date: "2026-03-02", kind: "sell", shares: 0.1, price: 210, created: 3})
+	}
+	sell := func(shares string) nodeRequest {
+		return nodeRequest{"POST", tradesAPI, `{"stockId":"AAPL","type":"sell","date":"2026-01-05","shares":` + shares + `,"price":205}`}
+	}
+	got, _ := sendBoth(t, seed, sell("0.11"), sell("0.1"), sell("0.1"))
+	for i, want := range []string{`400 {"error":"此交易會造成 2026-03-02 持有量為負 (預期 -0.01 股)"}`, "201", "400"} {
+		if !strings.HasPrefix(got[i], want) {
+			t.Errorf("第 %d 個請求得到 %s，應為 %s", i, got[i], want)
+		}
+	}
+}

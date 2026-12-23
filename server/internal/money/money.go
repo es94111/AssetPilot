@@ -24,8 +24,21 @@ var (
 
 // RoundPlaces 對應 toDecimalPlaces(places, ROUND_HALF_UP)。
 func RoundPlaces(d *apd.Decimal, places int32) (*apd.Decimal, error) {
+	return round(d, places, apd.RoundHalfUp)
+}
+
+// RoundHalfCeil 對應 lib/moneyDecimal.ts 的 roundHalfCeil：剛好一半時往正的方向，和 Math.round 相同，
+// 但不會因為先轉成浮點數而少 1 分。
+func RoundHalfCeil(d *apd.Decimal, places int32) (*apd.Decimal, error) {
+	if d.Negative {
+		return round(d, places, apd.RoundHalfDown)
+	}
+	return round(d, places, apd.RoundHalfUp)
+}
+
+func round(d *apd.Decimal, places int32, mode apd.Rounder) (*apd.Decimal, error) {
 	out := new(apd.Decimal)
-	c := newContext(100, apd.RoundHalfUp)
+	c := newContext(100, mode)
 	if _, err := c.Quantize(out, d, -places); err != nil {
 		if d.Form == apd.Finite && d.Exponent >= -places {
 			return out.Set(d), nil // 數字太大，補不滿小數位，但本來就不需要捨入

@@ -184,11 +184,11 @@ type holding struct{ valueTWD, costTWD, dividendTWD float64 }
 
 // evaluate 計算一檔股票的持股與損益，並把結果接在 s 後面。
 //
-// 運算順序和 Node 相同，只有先進先出的部分是十進位。float64(...) 不能省略：
-// arm64 會把相鄰的乘法與加減合併成一次運算，最後一位會不同。
+// 運算順序和 Node 相同，十進位的最後一位才會一樣。
 func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
 	var list []stocks.Trade
-	var synthetic, recorded, dividend float64
+	var synthetic, recorded float64
+	dividend := new(apd.Decimal)
 	for _, t := range trades {
 		if t.Type != "buy" && t.Type != "sell" {
 			continue
@@ -206,7 +206,9 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	months := []float64{}
 	for _, d := range dividends {
 		cash, shares := optional(d.CashDividend), optional(d.StockDividendShares)
-		dividend += cash
+		if _, err := money.Default.Add(dividend, dividend, decimal(cash)); err != nil {
+			return holding{}, err
+		}
 		recorded += shares
 		month := jsin.Number(strings.TrimPrefix(textx.Slice(d.Date, 7), textx.Slice(d.Date, 5)))
 		if (cash > 0 || shares > 0) && month >= 1 && month <= 12 && !slices.Contains(months, month) {
@@ -223,29 +225,43 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	if _, err := money.Default.Add(held, fifo.TotalShares, decimal(max(0, recorded-synthetic))); err != nil {
 		return holding{}, err
 	}
-	var figures [3]float64
-	for i, d := range []*apd.Decimal{held, fifo.TotalCost, fifo.RealizedPL} {
-		if figures[i], err = d.Float64(); err != nil {
-			return holding{}, err
-		}
+	shares, err := held.Float64()
+	if err != nil {
+		return holding{}, err
 	}
-	shares, cost, realized := figures[0], figures[1], figures[2]
 	price := number(s.values["current_price"])
 	kind, _ := s.values["stock_type"].(string)
-	value := float64(shares * price)
-	fee := stocks.CalcFee(value, shares, settings, market)
 	symbol, _ := s.values["symbol"].(string)
-	tax := stocks.CalcTax(value, kind, settings, market, false, today, symbol)
-	net := value - fee - tax
-	profit := net - cost
-	average, rate := 0.0, 0.0
+	fee, err := stocks.CalcFeeForTrade(shares, price, settings, market)
+	if err != nil {
+		return holding{}, err
+	}
+	tax, err := stocks.CalcTaxForTrade(shares, price, kind, settings, market, false, today, symbol)
+	if err != nil {
+		return holding{}, err
+	}
+	// 金額全部用十進位計算，剛好在整數或半分邊界時才不會少 1 元或 1 分。
+	c := apd.MakeErrDecimal(money.Default)
+	cost, realized, rateTWD := fifo.TotalCost, fifo.RealizedPL, decimal(fx)
+	var average, value, net, profit, rate, valueTWD, costTWD, profitTWD, dividendTWD apd.Decimal
 	if shares > 0 {
-		average = cost / shares
+		c.Quo(&average, cost, decimal(shares))
 	}
-	if cost > 0 {
-		rate = float64(profit/cost) * 100
+	c.Mul(&value, decimal(shares), decimal(price))
+	c.Sub(&net, c.Sub(&net, &value, decimal(fee)), decimal(tax))
+	c.Sub(&profit, &net, cost)
+	if cost.Sign() > 0 {
+		c.Mul(&rate, c.Quo(&rate, &profit, cost), apd.New(100, 0))
 	}
-	out := holding{money.JSRound(value * fx), money.JSRound(cost * fx), money.JSRound(dividend * fx)}
+	c.Mul(&valueTWD, &value, rateTWD)
+	c.Mul(&costTWD, cost, rateTWD)
+	c.Mul(&profitTWD, &profit, rateTWD)
+	c.Mul(&dividendTWD, dividend, rateTWD)
+	if err := c.Err(); err != nil {
+		return holding{}, err
+	}
+	out := holding{stocks.RoundPlaces(&valueTWD, 0), stocks.RoundPlaces(&costTWD, 0), stocks.RoundPlaces(&dividendTWD, 0)}
+	cents := func(d *apd.Decimal) any { return store.JSNumber(stocks.RoundPlaces(d, 2)) }
 	delisted := number(s.values["delisted"]) != 0
 	var source any
 	if delisted {
@@ -257,10 +273,10 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 		value any
 	}{
 		{"market", market}, {"currency", stocks.Currency(market)}, {"fxRateToTwd", n(fx)}, {"totalShares", n(shares)},
-		{"avgCost", n(money.Round2(average))}, {"totalCost", n(money.Round2(cost))}, {"totalCostTwd", n(out.costTWD)},
-		{"marketValue", n(money.Round2(value))}, {"marketValueTwd", n(out.valueTWD)}, {"estSellFee", n(fee)}, {"estSellTax", n(tax)},
-		{"estimatedNet", n(money.Round2(net))}, {"estimatedProfit", n(money.Round2(profit))}, {"estimatedProfitTwd", n(money.JSRound(profit * fx))},
-		{"returnRate", n(money.Round2(rate))}, {"realizedPL", n(money.Round2(realized))}, {"totalDividend", n(money.Round2(dividend))},
+		{"avgCost", cents(&average)}, {"totalCost", cents(cost)}, {"totalCostTwd", n(out.costTWD)},
+		{"marketValue", cents(&value)}, {"marketValueTwd", n(out.valueTWD)}, {"estSellFee", n(fee)}, {"estSellTax", n(tax)},
+		{"estimatedNet", cents(&net)}, {"estimatedProfit", cents(&profit)}, {"estimatedProfitTwd", n(stocks.RoundPlaces(&profitTWD, 0))},
+		{"returnRate", cents(&rate)}, {"realizedPL", cents(realized)}, {"totalDividend", cents(dividend)},
 		{"totalDividendTwd", n(out.dividendTWD)}, {"dividendMonths", months}, {"currentPrice", n(price)}, {"updatedAt", s.values["updated_at"]},
 		{"stockType", s.values["stock_type"]}, {"delisted", delisted}, {"lastQuotedAt", s.values["updated_at"]}, {"priceSource", source},
 	} {

@@ -34,32 +34,35 @@ func (c Chain) Message(action string) string {
 // ValidateTrade 對應 validateChainConstraint：新增或改成這筆交易後，之後每一筆交易的持股都不可為負。
 // 修改時 excludeID 傳原本的交易，新增時留空。
 //
-// 這裡和 Node 一樣用浮點數累計。美股零股的顯示值與判斷才會相同。
+// 用十進位累計。浮點數的 0.3 - 0.1 - 0.1 - 0.1 會小於 0，剛好賣完的美股零股會被擋下。
 func ValidateTrade(ctx context.Context, db dbq.DBTX, ownerID, stockID, date, tradeType string, shares float64, excludeID string) (Chain, error) {
 	q := dbq.New(db)
 	held, err := q.StockTradesSharesAt(ctx, dbq.StockTradesSharesAtParams{UserID: ownerID, StockID: stockID, Date: date, ExcludeID: excludeID})
 	if err != nil {
 		return Chain{}, err
 	}
-	signed := func(tradeType string, shares float64) float64 {
+	var c calc
+	total := decimal(held)
+	apply := func(tradeType string, shares float64) {
 		if tradeType == "buy" {
-			return shares
+			total = c.add(total, decimal(shares))
+		} else {
+			total = c.sub(total, decimal(shares))
 		}
-		return -shares
 	}
-	if held += signed(tradeType, shares); held < 0 {
-		return Chain{ConflictDate: date, ExpectedShares: held}, nil
+	if apply(tradeType, shares); total.Sign() < 0 {
+		return Chain{ConflictDate: date, ExpectedShares: number(total)}, c.err
 	}
 	later, err := q.StockTradesAfter(ctx, dbq.StockTradesAfterParams{UserID: ownerID, StockID: stockID, Date: date, ExcludeID: excludeID})
 	if err != nil {
 		return Chain{}, err
 	}
 	for _, t := range later {
-		if held += signed(t.Type, finite(t.Shares)); held < 0 {
-			return Chain{ConflictDate: t.Date, ExpectedShares: held}, nil
+		if apply(t.Type, t.Shares); total.Sign() < 0 {
+			return Chain{ConflictDate: t.Date, ExpectedShares: number(total)}, c.err
 		}
 	}
-	return Chain{OK: true}, nil
+	return Chain{OK: true}, c.err
 }
 
 // ChainEntry 對應 StockTransactionChainEntry。CreatedAt 是 nil 時排在同日的最後，和資料庫的排序相同。

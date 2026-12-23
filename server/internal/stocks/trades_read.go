@@ -17,7 +17,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
@@ -181,13 +180,18 @@ func (h holding) legacySales(currency string, fx float64) ([]realizedRow, error)
 	out := make([]realizedRow, len(sales))
 	n := store.JSNumber
 	for i, s := range sales {
-		t, gain := s.trade, number(s.RealizedPL)
+		t := s.trade
+		var c calc
+		gainTWD := c.mul(s.RealizedPL, decimal(fx))
+		if c.err != nil {
+			return nil, c.err
+		}
 		out[i] = realizedRow{
 			ID: t.ID, Date: t.Date, StockID: h.ID, Market: NormalizeMarket(value(h.Market)), Currency: currency, Symbol: h.Symbol, Name: h.Name,
 			Shares: n(t.Shares), SellPrice: n(t.Price), Fee: n(finite(value(t.Fee))), Tax: n(finite(value(t.Tax))),
-			SellRevenue: n(roundMoney(number(s.SellRevenue), currency)), CostPerShare: n(money.Round2(number(s.CostPerShare))),
-			TotalCost: n(roundMoney(number(s.TotalCost), currency)), RealizedPL: n(roundMoney(gain, currency)),
-			ReturnRate: n(money.Round2(number(s.ReturnRate))), RealizedPLTWD: n(money.JSRound(gain * fx)),
+			SellRevenue: n(roundMoney(s.SellRevenue, currency)), CostPerShare: n(RoundPlaces(s.CostPerShare, 2)),
+			TotalCost: n(roundMoney(s.TotalCost, currency)), RealizedPL: n(roundMoney(s.RealizedPL, currency)),
+			ReturnRate: n(RoundPlaces(s.ReturnRate, 2)), RealizedPLTWD: n(RoundPlaces(gainTWD, 0)),
 		}
 	}
 	return out, nil

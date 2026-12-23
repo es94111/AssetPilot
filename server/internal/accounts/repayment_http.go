@@ -137,6 +137,7 @@ func (h handlers) repay(r *http.Request, id auth.Identity) (*httpapi.Response, e
 	var result RepaymentResult
 	writing := false
 	err := h.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		writing = false // InTx 可能重跑，第二次被拒絕時不能當成寫入失敗
 		// 欠款要在上鎖後才算，同時送出兩次全額還款時，第二次才會看到已經還清。
 		if err := LockRepayment(ctx, tx, id.OwnerID); err != nil {
 			return err

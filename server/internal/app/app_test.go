@@ -147,7 +147,7 @@ func TestQueryTimeoutKeepsPeopleSignedIn(t *testing.T) {
 	token := signIn(t, a, "u1")
 	encode := base64.RawURLEncoding.EncodeToString
 	odd := encode([]byte(`{"alg":"HS256","kid":"\u0000"}`)) + "." + encode([]byte(`{"userId":"u1"}`)) + ".AAAA"
-	if w := get(a, "/api/accounts", odd); w.Code != 401 {
+	if w := get(a, "/api/accounts/app-test", odd); w.Code != 401 {
 		t.Errorf("金鑰編號看不懂是憑證無效，不是伺服器錯誤，得到 %d %s", w.Code, w.Body)
 	}
 	for _, table := range []string{"users", "login_sessions", "keyring_control", "keyring_keys"} {
@@ -158,13 +158,13 @@ func TestQueryTimeoutKeepsPeopleSignedIn(t *testing.T) {
 		if _, err := tx.Exec(t.Context(), "LOCK TABLE "+table+" IN ACCESS EXCLUSIVE MODE"); err != nil {
 			t.Fatal(err)
 		}
-		w := get(a, "/api/accounts", token)
+		w := get(a, "/api/accounts/app-test", token)
 		_ = tx.Rollback(t.Context())
 		if w.Code < 500 || w.Header().Get("Set-Cookie") != "" {
 			t.Errorf("%s 逾時得到 %d %s Set-Cookie=%q", table, w.Code, w.Body, w.Header().Get("Set-Cookie"))
 		}
 	}
-	if w := get(a, "/api/accounts", token); w.Code != 200 {
+	if w := get(a, "/api/accounts/app-test", token); w.Code != 200 {
 		t.Errorf("恢復後 %d %s", w.Code, w.Body)
 	}
 }

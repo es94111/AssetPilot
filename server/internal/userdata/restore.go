@@ -12,9 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/auth"
-	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
@@ -48,7 +48,7 @@ func (h handlers) restoreBundle(r *http.Request, id auth.Identity) (*httpapi.Res
 	case len(body) > maxBundle:
 		return nil, httpapi.Reject(http.StatusBadRequest, "備份檔過大（上限 200 MB）")
 	}
-	summary, err := h.restore(r.Context(), id, requestedLedger(r), body)
+	summary, err := h.restore(r.Context(), id, apitoken.RequestedLedgerID(r, nil), body)
 	if err != nil {
 		h.writeAudit(r, id, "restore_data_bundle", "failed", map[string]string{"failure_reason": textx.Slice(err.Error(), 200)})
 		var bad bundleError
@@ -116,11 +116,6 @@ func (h handlers) restore(ctx context.Context, id auth.Identity, ledgerID string
 		}
 	}
 
-	unlock, err := core.Shared(h.d, newRestoreQueue).lock(ctx, scope.OwnerID)
-	if err != nil {
-		return restoreSummary{}, err
-	}
-	defer unlock()
 	var out restoreSummary
 	err = h.d.Store.InTx(ctx, func(tx pgx.Tx) (err error) {
 		out.PerTable, err = restoreRows(ctx, tx, scope, tables)
@@ -191,15 +186,17 @@ func (h handlers) restorePhotos(ctx context.Context, ownerID string, files bundl
 		if err == nil && ok {
 			err = attachments.From(h.d).RestoreFromBundle(ctx, ownerID, attachmentRow(raw), body)
 		}
-		if err != nil || !ok {
-			if store.IsUnavailable(err) {
-				return err
-			}
+		switch {
+		case store.IsUnavailable(err):
+			return err
+		case store.IsUnique(err): // 另一個請求剛好先還原了同一張
+			summary.Skipped++
+		case err != nil || !ok:
 			out.AttachmentsFailed++
-			continue
+		default:
+			summary.Inserted++
+			out.AttachmentsRestored++
 		}
-		summary.Inserted++
-		out.AttachmentsRestored++
 	}
 	return nil
 }

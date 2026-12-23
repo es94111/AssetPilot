@@ -1,6 +1,3 @@
--- name: UserDataLockTransactions :exec
-SELECT id FROM transactions WHERE user_id = $1 ORDER BY id FOR UPDATE;
-
 -- name: UserDataLockUser :exec
 SELECT id FROM users WHERE id = $1 FOR UPDATE;
 

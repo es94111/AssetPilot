@@ -12,12 +12,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/userdata"
 )
 
 const purgeConfirm = "PURGE_EXPIRED_AUDIT_LOGS"
@@ -72,20 +72,20 @@ func parseMetadata(raw string) any {
 // auditFilter 對應 parseAuditQuery，回傳 WHERE 條件與參數。ownerID 不是空字串時只看這個人的紀錄。
 //
 // 只組出有用到的條件，資料庫才能依條件選擇索引。
-func auditFilter(q userdata.Query, ownerID string) (where string, args []any) {
+func auditFilter(r *http.Request, ownerID string) (where string, args []any) {
 	var conditions []string
 	add := func(condition string, value any) {
 		args = append(args, value)
 		conditions = append(conditions, fmt.Sprintf(condition, len(args)))
 	}
 	if ownerID == "" {
-		ownerID = q["user_id"]
+		ownerID = query(r, "user_id")
 	}
 	if ownerID != "" {
 		add("user_id = $%d", ownerID)
 	}
 	var actions []string
-	for action := range strings.SplitSeq(q["action"], ",") {
+	for action := range strings.SplitSeq(query(r, "action"), ",") {
 		if action = jsin.Trim(action); action != "" {
 			actions = append(actions, action)
 		}
@@ -93,14 +93,14 @@ func auditFilter(q userdata.Query, ownerID string) (where string, args []any) {
 	if len(actions) > 0 {
 		add("action = ANY($%d::text[])", actions)
 	}
-	switch result := q["result"]; result {
+	switch result := query(r, "result"); result {
 	case "success", "failed", "rolled_back":
 		add("result = $%d", result)
 	}
-	if start := q["start"]; start != "" {
+	if start := query(r, "start"); start != "" {
 		add(`"timestamp" >= $%d`, start)
 	}
-	if end := q["end"]; end != "" {
+	if end := query(r, "end"); end != "" {
 		add(`"timestamp" <= $%d`, end)
 	}
 	if len(conditions) > 0 {
@@ -119,8 +119,8 @@ func (h handlers) auditRows(r *http.Request, where string, args []any, limit str
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[dbq.DataOperationAuditLog])
 }
 
-func (h handlers) auditPage(r *http.Request, q userdata.Query, ownerID string, page, pageSize float64) (*httpapi.Response, error) {
-	where, args := auditFilter(q, ownerID)
+func (h handlers) auditPage(r *http.Request, ownerID string, page, pageSize float64) (*httpapi.Response, error) {
+	where, args := auditFilter(r, ownerID)
 	var total int64
 	if err := h.d.Store.Pool.QueryRow(r.Context(), "SELECT count(*) FROM data_operation_audit_log"+where, args...).Scan(&total); err != nil {
 		return nil, err
@@ -142,22 +142,20 @@ func (h handlers) auditPage(r *http.Request, q userdata.Query, ownerID string, p
 }
 
 func (h handlers) listAudit(r *http.Request, _ auth.Identity) (*httpapi.Response, error) {
-	q := userdata.ParseQuery(r.URL.RawQuery)
-	page := max(1, orElse(queryInt(q, "page", 1), 1))
-	pageSize := max(1, min(200, orElse(queryInt(q, "pageSize", 50), 50)))
-	return h.auditPage(r, q, "", page, pageSize)
+	page := max(1, orElse(queryInt(r, "page", 1), 1))
+	pageSize := max(1, min(200, orElse(queryInt(r, "pageSize", 50), 50)))
+	return h.auditPage(r, "", page, pageSize)
 }
 
 // ownAudit 對應 GET /api/user/data-audit。和後台不同，頁碼不是數字時 Node 會得到 NaN 而回 500。
 func (h handlers) ownAudit(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	q := userdata.ParseQuery(r.URL.RawQuery)
-	page := max(1, queryInt(q, "page", 1))
-	pageSize := max(1, min(200, queryInt(q, "pageSize", 50)))
-	return h.auditPage(r, q, id.OwnerID, page, pageSize)
+	page := max(1, queryInt(r, "page", 1))
+	pageSize := max(1, min(200, queryInt(r, "pageSize", 50)))
+	return h.auditPage(r, id.OwnerID, page, pageSize)
 }
 
 func (h handlers) exportAudit(r *http.Request, _ auth.Identity) (*httpapi.Response, error) {
-	where, args := auditFilter(userdata.ParseQuery(r.URL.RawQuery), "")
+	where, args := auditFilter(r, "")
 	rows, err := h.auditRows(r, where, args, "")
 	if err != nil {
 		return nil, err
@@ -225,12 +223,21 @@ func (h handlers) setRetention(r *http.Request, id auth.Identity) (*httpapi.Resp
 	}{true, days})
 }
 
+// query 對應 searchParams.get(name) || ""。
+func query(r *http.Request, name string) string {
+	if values := apitoken.QueryValues(r, name); len(values) > 0 {
+		return values[0]
+	}
+	return ""
+}
+
 // queryInt 對應 parseInt(searchParams.get(name) || fallback, 10)，開頭不是數字時是 NaN。
-func queryInt(q userdata.Query, name string, fallback float64) float64 {
-	if q[name] == "" {
+func queryInt(r *http.Request, name string, fallback float64) float64 {
+	s := query(r, name)
+	if s == "" {
 		return fallback
 	}
-	s := strings.TrimLeftFunc(q[name], jsin.IsSpace)
+	s = strings.TrimLeftFunc(s, jsin.IsSpace)
 	end := 0
 	if s != "" && (s[0] == '+' || s[0] == '-') {
 		end = 1

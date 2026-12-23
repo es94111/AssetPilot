@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -38,7 +39,7 @@ type bundle struct {
 
 // exportBundle 對應 GET /api/account/data-bundle。
 func (h handlers) exportBundle(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	b, err := h.buildBundle(r.Context(), id, requestedLedger(r))
+	b, err := h.buildBundle(r.Context(), id, apitoken.RequestedLedgerID(r, nil))
 	var denied bundleError
 	if errors.As(err, &denied) {
 		// Node 在這裡一律回 500，不分是不是權限問題。

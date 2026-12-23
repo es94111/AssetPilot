@@ -16,6 +16,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/invoices"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
@@ -68,8 +69,8 @@ func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx
 	if err != nil {
 		return dbq.AdminUserRow{}, err
 	}
-	// 資料已經刪除，使用者離開也要把照片刪完。刪不掉的由 attachments 留下紀錄。
-	attachments.From(d).PurgeUserFiles(context.WithoutCancel(ctx), userID, photos)
+	// 使用者離開也會把照片刪完，刪不掉的由 attachments 留下紀錄。
+	attachments.From(d).PurgeUserFiles(ctx, userID, photos)
 	return user, nil
 }
 
@@ -78,11 +79,7 @@ func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow) ([]attach
 	if err := lockOwner(ctx, tx, user.ID); err != nil {
 		return nil, err
 	}
-	// 對應 lockInvoiceTransactionDeletion：先依 id 鎖住所有交易，再拿發票的鎖。
-	if err := q.UserDataLockTransactions(ctx, user.ID); err != nil {
-		return nil, err
-	}
-	if err := store.LockOwner(ctx, tx, "expense-invoices", user.ID); err != nil {
+	if err := invoices.LockAllTransactionDeletion(ctx, tx, user.ID); err != nil {
 		return nil, err
 	}
 	// 建立帳本會先鎖住使用者。拿到之後，就不會再有新的帳本登記到這個人名下。

@@ -147,15 +147,6 @@ func (q *Queries) UserDataLinkableExpense(ctx context.Context, arg UserDataLinka
 	return id, err
 }
 
-const userDataLockTransactions = `-- name: UserDataLockTransactions :exec
-SELECT id FROM transactions WHERE user_id = $1 ORDER BY id FOR UPDATE
-`
-
-func (q *Queries) UserDataLockTransactions(ctx context.Context, userID string) error {
-	_, err := q.db.Exec(ctx, userDataLockTransactions, userID)
-	return err
-}
-
 const userDataLockUser = `-- name: UserDataLockUser :exec
 SELECT id FROM users WHERE id = $1 FOR UPDATE
 `

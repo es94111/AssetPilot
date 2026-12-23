@@ -15,7 +15,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
-	"github.com/es94111/AssetPilot/server/internal/userdata"
 )
 
 const (
@@ -86,7 +85,7 @@ func newAdminLogin(id string, at int64, ip string, country, method, ua *string) 
 // listLogins 對應 GET /api/admin/login-audit。scope 是 admin-self 時只看自己的管理員登入。
 func (h handlers) listLogins(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	q := dbq.New(h.d.Store.Pool)
-	if scope := strings.ToLower(userdata.ParseQuery(r.URL.RawQuery)["scope"]); scope == "admin-self" || scope == "admin_self" {
+	if scope := strings.ToLower(query(r, "scope")); scope == "admin-self" || scope == "admin_self" {
 		rows, err := q.AdminOwnLogins(r.Context(), id.OwnerID)
 		if err != nil {
 			return nil, err

@@ -10,7 +10,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
@@ -81,35 +80,6 @@ func bundleScope(ctx context.Context, d *core.Deps, id auth.Identity, ledgerID s
 	return scope, err
 }
 
-// restoreQueue 讓同一個資料擁有者的還原排隊。
-//
-// 照片要在資料庫交易之外存檔，資料庫的鎖管不到。兩個請求同時還原同一張照片時，
-// 後到的會因為重複而失敗，收拾時卻刪掉前一個剛存好的檔案。
-// 名額固定，不同的人偶爾會排在同一格，只影響等待時間。
-type restoreQueue struct{ slots [64]chan struct{} }
-
-func newRestoreQueue(*core.Deps) *restoreQueue {
-	s := &restoreQueue{}
-	for i := range s.slots {
-		s.slots[i] = make(chan struct{}, 1)
-	}
-	return s
-}
-
-func (s *restoreQueue) lock(ctx context.Context, ownerID string) (unlock func(), err error) {
-	var n uint32
-	for _, c := range []byte(ownerID) {
-		n = n*31 + uint32(c)
-	}
-	slot := s.slots[n%uint32(len(s.slots))]
-	select {
-	case slot <- struct{}{}:
-		return func() { <-slot }, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-}
-
 // jsText 對應 String(value)，只處理 JSON 會出現的型別。null 是空字串，對應 value ?? ""。
 func jsText(v any) string {
 	switch x := v.(type) {
@@ -123,14 +93,6 @@ func jsText(v any) string {
 		return string(store.JSNumber(x))
 	}
 	return "[object Object]"
-}
-
-// requestedLedger 對應同名函式：先看標頭，再看網址，都沒有就是個人帳本。
-func requestedLedger(r *http.Request) string {
-	if id := jsin.Trim(httpapi.Header(r.Header, "X-Ledger-Id")); id != "" {
-		return id
-	}
-	return jsin.Trim(ParseQuery(r.URL.RawQuery)["ledgerId"])
 }
 
 // writeAudit 寫入資料包的稽核。裝置存原文，不像其他敏感操作會附上裝置識別碼。

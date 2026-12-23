@@ -25,6 +25,7 @@ type lab struct {
 	index int
 
 	id         string // 所有名稱的開頭
+	public     bool   // 使用看起來像公開網址的範圍，程式才願意連到通知辨識服務的替身
 	open       bool   // 只給演練使用：建立可以對外連線的網路
 	private    bool   // 裡面是正式資料的副本，錯誤訊息不能帶出內容
 	network    string
@@ -95,6 +96,9 @@ func (l *lab) createNetwork() {
 		at := (l.index*7 + try) % 48
 		base := []string{"192.0.2", "198.51.100", "203.0.113"}[at%3]
 		subnet := fmt.Sprintf("%s.%d/28", base, at/3*16)
+		if l.public {
+			subnet = fmt.Sprintf("203.0.114.%d/28", try%16*16)
+		}
 		args := []string{"network", "create", "--internal", "--subnet", subnet, l.network}
 		if l.open {
 			args = slices.Delete(args, 2, 3)

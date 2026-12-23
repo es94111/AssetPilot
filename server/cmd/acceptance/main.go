@@ -25,7 +25,7 @@ const (
 	postgres19 = "postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61"
 	nginxImage = "nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de"
 	s3Image    = "versity/versitygw@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158"
-	v6Image    = "es94111/assetpilot@sha256:8db5345fb4a0d8c5bf1851656589b094a76d9250f1b3c4b97ddb7f45fe66baba" // v6.19.0
+	v6Image    = "es94111/assetpilot@sha256:e8a0a98c3f24751a9978fbe605b0a21e0880dc4ffcee22164a0a8473555a0c11" // v6.19.0，正式站升級前的版本
 )
 
 type options struct {
@@ -52,11 +52,12 @@ var suites = []suite{
 	{"faults", "資料庫重新啟動、磁碟太小、密語錯誤與儲存桶不存在", checkFaults},
 	{"schedule", "兩個執行個體同時跨過備份時段", checkSchedule},
 	{"retention", "調小保留天數時只刪除過期的快照", checkRetention},
+	{"app", "手機 App 送出的請求，v6 與 v7 逐一比較", checkPhone},
 	{"nginx", "專案附的 nginx.conf：上傳大小、來源 IP 與憑證檔", checkNginx},
 }
 
 // commands 是正式資料副本的驗收與演練，用法見 copy.go 與 rehearse.go。
-var commands = map[string]func(args []string) int{"copy": copyMain, "sample": sampleMain, "rehearse": rehearseMain}
+var commands = map[string]func(args []string) int{"copy": copyMain, "sample": sampleMain, "rehearse": rehearseMain, "app-calls": appCallsMain}
 
 // interruptible 在按下 Ctrl+C 時取消，讓各項目清掉自己建立的東西。
 func interruptible() (context.Context, context.CancelFunc) {
@@ -66,6 +67,10 @@ func interruptible() (context.Context, context.CancelFunc) {
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "s3-gate" {
 		fmt.Fprintln(os.Stderr, serveGate())
+		os.Exit(1)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "providers" {
+		fmt.Fprintln(os.Stderr, serveProviders())
 		os.Exit(1)
 	}
 	if len(os.Args) > 1 {
@@ -115,7 +120,7 @@ func runAll(ctx context.Context, o options, selected []suite, jobs int) bool {
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			start := time.Now()
-			l := &lab{ctx: ctx, options: o, name: s.name, index: i}
+			l := &lab{ctx: ctx, options: o, name: s.name, index: i, public: s.name == "app"}
 			failures[i] = l.do(s.run)
 			result := "通過"
 			if failures[i] != nil {

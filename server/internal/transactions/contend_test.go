@@ -41,7 +41,7 @@ func (e env) gated(n int, work func(i int)) {
 	e.t.Helper()
 	gate, err := e.s.Pool.Begin(e.t.Context())
 	e.must(err)
-	defer gate.Rollback(context.WithoutCancel(e.t.Context()))
+	defer func() { _ = gate.Rollback(context.WithoutCancel(e.t.Context())) }()
 	_, err = gate.Exec(e.t.Context(), "LOCK TABLE transactions IN SHARE MODE")
 	e.must(err)
 	var done atomic.Int64
@@ -260,7 +260,7 @@ func TestDeleteTakesRowsBeforeInvoiceLock(t *testing.T) {
 			id := e.create(`{"type":"expense","amount":10}`).ID
 			editing, err := e.s.Pool.Begin(ctx)
 			e.must(err)
-			defer editing.Rollback(context.WithoutCancel(ctx))
+			defer func() { _ = editing.Rollback(context.WithoutCancel(ctx)) }()
 			_, err = editing.Exec(ctx, "UPDATE transactions SET amount = 20 WHERE id = $1", id)
 			e.must(err)
 			deleting := make(chan error, 1)

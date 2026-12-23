@@ -2,6 +2,7 @@ package transactions_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -71,7 +72,7 @@ func TestEventRollsBackWithTransaction(t *testing.T) {
 			return err
 		}
 		return failure
-	}); err != failure {
+	}); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
 	if len(e.events()) != 1 || e.count("true") != 1 {

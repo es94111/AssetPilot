@@ -115,7 +115,7 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	}
 	j.run.Update(len(rows), PhaseFinalizing)
 	return result{
-		body: transactionsBody{len(rows), bad.skipped, bad.shown(), warnings, made, unknown},
+		body: transactionsBody{len(rows), bad.skipped, bad.list(), warnings, made, unknown},
 		audit: successAudit{
 			Rows: len(j.rows), Imported: len(rows), Skipped: bad.skipped, Errors: len(bad.errors),
 			Warnings: len(warnings), UnknownColumns: unknown,

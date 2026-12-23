@@ -26,7 +26,7 @@ type simpleBody struct {
 
 func simpleResult(rows, imported int, bad *rejected) result {
 	return result{
-		body:      simpleBody{Imported: imported, Skipped: bad.skipped, Errors: bad.shown()},
+		body:      simpleBody{Imported: imported, Skipped: bad.skipped, Errors: bad.list()},
 		processed: rows,
 		audit:     successAudit{Rows: rows, Imported: imported, Skipped: bad.skipped, Errors: len(bad.errors)},
 	}

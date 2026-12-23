@@ -178,7 +178,7 @@ async function handlePOST(request: NextRequest) {
       metadata: { rows: rows.length, imported, skipped, errors: errors.length, warnings: 0 },
     });
 
-    return NextResponse.json({ imported, skipped, errors: errors.slice(0, 50), warnings: [] });
+    return NextResponse.json({ imported, skipped, errors, warnings: [] });
   } catch (e) {
     if (txStarted) { try { getDB().run('ROLLBACK'); } catch (_) {} }
     importProgress.set(auth.userId, { processed: 0, total: rows.length, phase: 'finalizing', startedAt: Date.now(), completedAt: Date.now() });

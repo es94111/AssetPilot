@@ -29,7 +29,6 @@ import (
 const (
 	maxRows   = 20000
 	maxBody   = 10 << 20 // 和入口的上限相同
-	maxErrors = 50       // 回應最多列出的錯誤列數，稽核仍記錄全部筆數
 	batchSize = 1000
 	// importTimeout 是整個匯入的期限，資料庫一直沒有回應時才會用到，避免匯入鎖永遠不放。
 	importTimeout = 5 * time.Minute
@@ -185,7 +184,7 @@ func (h handlers) importRows(action string, work func(context.Context, pgx.Tx, *
 		entry.Result = "success"
 		entry.Metadata = successAudit{Rows: len(rows), Imported: j.imported, Skipped: j.skipped, Errors: len(j.errors)}
 		h.d.Audit.WriteOperation(ctx, entry)
-		return httpapi.JSON(http.StatusOK, importBody{j.imported, j.skipped, j.errors[:min(len(j.errors), maxErrors)], []string{}})
+		return httpapi.JSON(http.StatusOK, importBody{j.imported, j.skipped, j.errors, []string{}})
 	}
 }
 

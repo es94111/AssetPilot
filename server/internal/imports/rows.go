@@ -21,9 +21,6 @@ import (
 // maxImportBody 和入口的上限相同，超過的請求在入口就回 413。
 const maxImportBody = 10 << 20
 
-// maxErrors 是回應最多列出的錯誤列數，稽核仍記錄全部筆數。
-const maxErrors = 50
-
 type rowError struct {
 	Row    int    `json:"row"`
 	Reason string `json:"reason"`
@@ -41,7 +38,8 @@ func (r *rejected) add(idx int, reason string) {
 	r.skipped++
 }
 
-func (r *rejected) shown() []rowError { return r.errors[:min(len(r.errors), maxErrors)] }
+// list 是全部的錯誤。畫面要顯示有幾筆，也要讓人看得到每一筆，所以不截短。
+func (r *rejected) list() []rowError { return append([]rowError{}, r.errors...) }
 
 // nullRowError 是資料列為 null 時的錯誤。Node 讀取欄位會直接拋出，整批失敗，文字也會出現在回應裡。
 type nullRowError struct{ key string }

@@ -314,7 +314,7 @@ async function handlePOST(request: NextRequest) {
     return NextResponse.json({
       imported,
       skipped,
-      errors: errors.slice(0, 50),
+      errors, // 畫面要顯示有幾筆，也要讓人看得到每一筆，所以不截短
       warnings: [],
     });
   } catch (e) {

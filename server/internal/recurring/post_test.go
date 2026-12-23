@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/recurring"
@@ -169,11 +168,10 @@ func TestPostedRows(t *testing.T) {
 		want map[string]any
 	}{
 		{"外幣", main, map[string]any{"id": main["id"], "linked_id": fee["id"], "is_fx_fee": 0.0, "amount": 1000.0, "twd_amount": 1000.0,
-			"original_amount": 30.77, "currency": "USD", "fx_rate": "32.5", "note": "訂閱 (自動)",
-			"created_at": now + 1, "updated_at": now + 1}}, // 時間依處理順序錯開，見 TestPostingTimes
+			"original_amount": 30.77, "currency": "USD", "fx_rate": "32.5", "note": "訂閱 (自動)"}},
 		{"手續費", fee, map[string]any{"id": fee["id"], "linked_id": main["id"], "is_fx_fee": 1.0, "amount": 15.0, "twd_amount": 15.0,
 			"original_amount": 15.0, "currency": "TWD", "fx_rate": "1", "note": "訂閱 國外刷卡手續費 (自動)",
-			"created_at": now + 2, "updated_at": now + 2}},
+			"created_at": now + 1, "updated_at": now + 1}}, // 見 TestPostingTimes
 		{"收入", old, map[string]any{"id": old["id"], "linked_id": "", "is_fx_fee": 0.0, "amount": 70.0, "twd_amount": 70.0, "type": "income",
 			"original_amount": 70.0, "currency": "TWD", "fx_rate": "1", "note": " (自動)", "category_id": nil, "account_id": nil,
 			"source_recurring_id": "old", "exclude_from_stats": 0.0}},
@@ -194,35 +192,24 @@ func TestPostedRows(t *testing.T) {
 	}
 }
 
-// 清單依建立時間排序。時間完全沒有前進時，同一天的交易也要維持固定的先後：
-// 先處理的規則在前，每一筆的手續費緊接在主交易之後。規則的更新時間最晚，才不會被當成 Node 寫到一半。
+// 清單依建立時間排序。Go 常在一毫秒內寫完，時間沒有前進時，手續費仍要排在主交易之後。
+// 主交易不能晚於規則的更新時間，否則使用者馬上改起始日時，會被當成 Node 寫到一半而漏記。
 func TestPostingTimes(t *testing.T) {
 	t.Parallel()
-	st := start(t, testdb.New(t), "recurring")
-	st.family("L", "data", "Asia/Taipei")
-	fixed := st.now()
-	st.d.Now = func() time.Time { return fixed }
-	for owner, target := range map[string]string{"owner": "/api/recurring", "data": "/api/recurring?ledgerId=L"} {
-		for _, id := range []string{"a", "b"} {
-			st.rule(owner, owner+id, "daily", "2026-12-21", "fx_fee = 3")
-		}
-		if w := st.send("owner", "GET", target, ""); w.Code != 200 {
-			t.Fatal(w.Code, w.Body)
-		}
-		for _, date := range []string{"2026-12-21", "2026-12-22", "2026-12-23"} {
-			got := st.column(`SELECT string_agg(right(source_recurring_id, 1) || is_fx_fee, ',' ORDER BY source_recurring_id, is_fx_fee)
-				FROM transactions WHERE user_id = $1 AND date = $2 GROUP BY created_at ORDER BY created_at`, owner, date)
-			if want := []string{"a0", "a1", "b0", "b1"}; !slices.Equal(got, want) {
-				t.Errorf("%s 在 %s 的先後是 %v，應為 %v", owner, date, got, want)
-			}
-		}
+	st := start(t, testdb.New(t), "")
+	st.person("u", "Asia/Taipei")
+	st.rule("u", "a", "daily", "2026-12-21", "fx_fee = 3")
+	st.rule("u", "b", "daily", "2026-12-21", "fx_fee = 3")
+	st.process("u", "6") // 測試的時鐘固定不動
+	if n := testdb.One[int](t, st.s, `SELECT count(*) FROM transactions m JOIN transactions f ON f.id = m.linked_id AND f.linked_id = m.id
+		JOIN recurring r ON r.id = m.source_recurring_id
+		WHERE m.is_fx_fee = 0 AND f.is_fx_fee = 1 AND f.created_at = m.created_at + 1 AND m.created_at <= r.updated_at`); n != 6 {
+		t.Errorf("只有 %d 筆的時間正確", n)
 	}
-	if ahead := testdb.One[int64](t, st.s, "SELECT max(created_at) FROM transactions") - fixed.UnixMilli(); ahead > 5 {
-		t.Errorf("建立時間超前 %d 毫秒", ahead)
+	for _, id := range []string{"a", "b"} {
+		st.want("u", "PUT", "/api/recurring/"+id, `{"type":"expense","amount":70,"frequency":"daily","startDate":"2026-12-22"}`, 200, `{"ok":true}`)
 	}
-	if n := testdb.One[int](t, st.s, "SELECT count(*) FROM recurring r JOIN transactions t ON t.source_recurring_id = r.id AND t.created_at > r.updated_at"); n != 0 {
-		t.Errorf("有 %d 筆交易晚於規則的更新時間", n)
-	}
+	st.process("u", "4")
 }
 
 // 舊資料庫沒有檢查條件。不能入帳的那一筆略過並留下紀錄，其餘照常，兩種帳本都一樣。

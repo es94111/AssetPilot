@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkGroups, failures, summarize } from './go-station.mjs';
+import { checkGroups, failures, settleFees, summarize } from './go-station.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const uuid = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -74,6 +74,23 @@ test('沒有回報過的識別碼、連字號寫法不同，都不能當成相�
   }
   assert.throws(() => readIssued('unknown'), /Invalid/);
   assert.throws(() => readIssued([uuid(1), uuid(1)].join('\n')), /duplicate/);
+});
+
+test('只還原手續費比主交易晚的那一毫秒', () => {
+  const settle = (fee, linked = 'main', flag = '1') => {
+    const rows = [
+      { id: 'main', linked_id: 'fee', is_fx_fee: '0', created_at: '1000', updated_at: '1000' },
+      { id: 'fee', linked_id: linked, is_fx_fee: flag, created_at: String(fee), updated_at: String(fee) },
+      { id: 'edited', linked_id: linked, is_fx_fee: flag, created_at: String(fee), updated_at: '5000' },
+    ];
+    settleFees(new Map([['public.transactions', { rows }]]));
+    return rows.map((row) => row.created_at + '/' + row.updated_at);
+  };
+  assert.deepEqual(settle(1001), ['1000/1000', '1000/1000', '1000/5000']);
+  for (const kept of [[1002], [999], [1001, 'gone'], [1001, 'main', '0']]) {
+    assert.deepEqual(settle(...kept), ['1000/1000', `${kept[0]}/${kept[0]}`, `${kept[0]}/5000`]);
+  }
+  settleFees(new Map());
 });
 
 test('資料表結構不同要指出來', () => {

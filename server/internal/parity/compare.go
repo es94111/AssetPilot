@@ -9,6 +9,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/cockroachdb/apd/v3"
@@ -129,7 +130,7 @@ func walk(p string, a, b any, diff func(string, any, any)) {
 					diff(p+"/"+escape(k), missing{}, yv)
 				} else if !yok {
 					diff(p+"/"+escape(k), xv, missing{})
-				} else {
+				} else if !feeDelay(x, y, k) {
 					walk(p+"/"+escape(k), xv, yv, diff)
 				}
 			}
@@ -150,4 +151,21 @@ func walk(p string, a, b any, diff func(string, any, any)) {
 	if !reflect.DeepEqual(a, b) {
 		diff(p, a, b)
 	}
+}
+
+// feeDelay 是唯一放行的時間差：Go 的手續費固定比主交易晚一毫秒，清單的順序才不會隨機
+// （見 transactions.InsertIncomeExpense）。比對時的時鐘固定不動，Node 的兩筆會相同。
+// 資料庫的部分在 go-station.mjs 的 settleFees。
+func feeDelay(node, goSide map[string]any, field string) bool {
+	if !slices.Contains([]string{"createdAt", "updatedAt", "created_at", "updated_at"}, field) || node["isFxFee"] != true || goSide["isFxFee"] != true {
+		return false
+	}
+	x, xok := node[field].(jsontext.Value)
+	y, yok := goSide[field].(jsontext.Value)
+	if !xok || !yok {
+		return false
+	}
+	before, err1 := strconv.ParseInt(string(x), 10, 64)
+	after, err2 := strconv.ParseInt(string(y), 10, 64)
+	return err1 == nil && err2 == nil && after == before+1
 }

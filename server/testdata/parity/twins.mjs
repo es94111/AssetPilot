@@ -228,7 +228,7 @@ async function start(database, providerEnv) {
   children.push(child);
   await ready(child, nextPort, database);
   if (behindGo) {
-    const front = go.launch(env, assigned, nextPort);
+    const front = go.launch({ ...env, ASSETPILOT_GO_JOBS: 'invoice-match' }, assigned, nextPort);
     children.push(front);
     await ready(front, assigned, 'Go');
     await go.selfCheck(assigned, adminClock);

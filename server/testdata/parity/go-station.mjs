@@ -67,6 +67,7 @@ export function goStation(value, home, suite) {
 
     compare(left, right, cases) {
       const [a, b] = databases.map((name) => readIssued(readFileSync(files[name], 'utf8')));
+      settleFees(right);
       return compareIssued(left, right, a, b, (index) => index < 0 ? '啟動時' : cases[index].name);
     },
 
@@ -77,6 +78,20 @@ export function goStation(value, home, suite) {
       for (const line of failures(readFileSync(log, 'utf8'))) console.error('Go 站紀錄', line);
     },
   };
+}
+
+// Go 的手續費固定比主交易晚一毫秒，清單的順序才不會隨機（見 transactions.InsertIncomeExpense）。
+// Node 寫入時再取一次時間，正式環境自然較晚，但比對時的時鐘固定不動，兩筆會相同。
+// 只還原剛好一毫秒的這一種，其他時間差仍然算差異。回應的部分在 internal/parity 的 feeDelay。
+export function settleFees(tables) {
+  const rows = tables.get('public.transactions')?.rows ?? [];
+  const mains = new Map(rows.map((row) => [row.id, row]));
+  for (const row of rows) {
+    const main = row.is_fx_fee === '1' && mains.get(row.linked_id);
+    if (!main || BigInt(row.created_at) !== BigInt(main.created_at) + 1n) continue;
+    if (row.updated_at === row.created_at) row.updated_at = main.created_at;
+    row.created_at = main.created_at;
+  }
 }
 
 // 回應 500 或 503 時，原因只寫在 Go 的紀錄裡。測試站的暫存資料夾結束後就刪除，

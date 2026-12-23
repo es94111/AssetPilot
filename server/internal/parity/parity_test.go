@@ -3,6 +3,8 @@ package parity
 import (
 	"bytes"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -63,6 +65,29 @@ func TestRun(t *testing.T) {
 	} {
 		if d := run(c.list, c.cookie); !strings.Contains(d, c.want) {
 			t.Errorf("沒抓到 %s 的差異：%q", c.want, d)
+		}
+	}
+}
+
+// 只放行手續費晚一毫秒，其他時間差、其他欄位和一般交易都要算差異。
+func TestFeeDelay(t *testing.T) {
+	const node = `{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":5}`
+	for body, want := range map[string]string{
+		`{"isFxFee":true,"createdAt":1001,"updatedAt":1001,"amount":5}`:   "",
+		`{"isFxFee":true,"createdAt":1002,"updatedAt":1000,"amount":5}`:   "/createdAt",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":999,"amount":5}`:    "/updatedAt",
+		`{"isFxFee":true,"createdAt":"1001","updatedAt":1000,"amount":5}`: "/createdAt",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":6}`:   "/amount",
+		`{"isFxFee":false,"createdAt":1001,"updatedAt":1000,"amount":5}`:  "/createdAt /isFxFee",
+	} {
+		var a, b any
+		if err := errors.Join(json.Unmarshal([]byte(node), &a, ExactNumbers), json.Unmarshal([]byte(body), &b, ExactNumbers)); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		walk("", a, b, func(field string, _, _ any) { got = append(got, field) })
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s\n得到 %v，應為 %s", body, got, want)
 		}
 	}
 }

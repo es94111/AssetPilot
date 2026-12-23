@@ -186,6 +186,32 @@ finance(group, read, write);
 
 await transactions(group, read, write);
 
+const recSteps = [];
+{
+  const headers = { Cookie: sessions.owner, Origin: '{{base}}' };
+  const day = (n) => new Date(Date.now() + 8 * 3600000 - n * 86400000).toISOString().slice(0, 10);
+  let n = 0;
+  const send = (operation, method, path, body, more = {}) => recSteps.push({
+    name: operation + '/post-' + ++n, method, path, headers, ...(body ? { body } : {}), expectStatus: 200, ...more });
+  const process = (generated) => send('processRecurring', 'POST', '/api/recurring/process', {}, { expect: { '/generated': generated } });
+  send('createAccount', 'POST', '/api/accounts', { name: 'REC 卡', category: 'credit_card', currency: 'TWD', overseasFeeRate: 1.5 }, { expectStatus: 201, save: { recCard: '/id' }, timestamps: ['/updatedAt'] });
+  send('createCategory', 'POST', '/api/categories', { name: 'REC 分類', type: 'expense', color: '#112233' }, { save: { recCat: '/id' } });
+  send('createCategory', 'POST', '/api/categories', { name: 'REC 會刪除', type: 'expense', color: '#112233' }, { save: { recGone: '/id' } });
+  const usd = { type: 'expense', accountId: '{{recCard}}', categoryId: '{{recCat}}', amount: 12.34, currency: 'USD', fxRate: 32.125, frequency: 'weekly', startDate: day(20), note: '訂閱' };
+  send('createRecurring', 'POST', '/api/recurring', usd, { save: { recUsd: '/id' } });
+  send('createRecurring', 'POST', '/api/recurring', { type: 'income', amount: '99.5', frequency: 'daily', startDate: day(40), includeInStats: false }, { save: { recDaily: '/id' } });
+  send('createRecurring', 'POST', '/api/recurring', { ...usd, categoryId: '{{recGone}}' }, { save: { recBad: '/id' } });
+  send('deleteCategory', 'DELETE', '/api/categories/{{recGone}}');
+  process(44);
+  process(0);
+  send('getRecurring', 'GET', '/api/recurring');
+  send('updateRecurring', 'PUT', '/api/recurring/{{recBad}}', { ...usd, frequency: 'yearly', startDate: day(400), fxRate: 7, fxFee: 2.5, note: '' });
+  send('toggleRecurring', 'PATCH', '/api/recurring/{{recDaily}}/toggle');
+  send('updateRecurring', 'PUT', '/api/recurring/{{recUsd}}', { ...usd, startDate: day(6) }); // 改起始日，重新入帳
+  process(3);
+  send('getRecurring', 'GET', '/api/recurring');
+}
+
 // These run after all scenarios that rely on the fixture IDs.
 group('deleteTagsId', 'DELETE', '/api/tags/{{tag}}', {
   ...write, invalid: { path: '/api/tags/missing', status: 404 },
@@ -268,6 +294,7 @@ export function requestsFor(cases) {
       });
       return [request, probe('at-limit', 0, 400, 'ValidationError'), probe('too-large', 1, 413, 'PayloadTooLarge')];
     }
+    if (operation === 'deleteTagsId' && kind === 'success') return [request, ...recSteps];
     if (!workbook) return [request];
     if (kind !== 'success' || request.method !== 'GET' || request.sheet !== 'csv' || !request.path.endsWith('?format=csv')) {
       throw new Error('Expected a CSV export for ' + operation);

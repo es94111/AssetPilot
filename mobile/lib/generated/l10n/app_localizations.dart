@@ -3164,8 +3164,14 @@ abstract class AppLocalizations {
   /// Web path: features.dataTransfer.skipped
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'略過：{count} 筆'**
+  /// **'略過（帳本已經有）：{count} 筆'**
   String featuresDataTransferSkipped(Object count);
+
+  /// Web path: features.dataTransfer.errorCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤：{count} 筆'**
+  String featuresDataTransferErrorCount(Object count);
 
   /// Web path: features.dataTransfer.createdCategories
   ///
@@ -3196,6 +3202,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'第 {row} 列：{reason}'**
   String featuresDataTransferRowIssue(Object row, Object reason);
+
+  /// Web path: features.dataTransfer.moreIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆，全部顯示'**
+  String featuresDataTransferMoreIssues(Object count);
+
+  /// Web path: features.dataTransfer.fewerIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只顯示前 {count} 筆'**
+  String featuresDataTransferFewerIssues(Object count);
 
   /// Web path: features.dataTransfer.modules.accounts
   ///
@@ -3256,6 +3274,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'匯入失敗'**
   String get featuresDataTransferMessagesImportFailed;
+
+  /// Web path: features.dataTransfer.messages.importNotWritten
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。'**
+  String get featuresDataTransferMessagesImportNotWritten;
+
+  /// Web path: features.dataTransfer.messages.importTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。'**
+  String get featuresDataTransferMessagesImportTooLarge;
+
+  /// Web path: features.dataTransfer.messages.importOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。'**
+  String get featuresDataTransferMessagesImportOffline;
 
   /// Web path: features.dataTransfer.messages.bundleExportDone
   ///

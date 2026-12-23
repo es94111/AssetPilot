@@ -1620,7 +1620,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String featuresDataTransferSkipped(Object count) {
-    return '略過：$count 筆';
+    return '略過（帳本已經有）：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferErrorCount(Object count) {
+    return '錯誤：$count 筆';
   }
 
   @override
@@ -1642,6 +1647,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String featuresDataTransferRowIssue(Object row, Object reason) {
     return '第 $row 列：$reason';
+  }
+
+  @override
+  String featuresDataTransferMoreIssues(Object count) {
+    return '還有 $count 筆，全部顯示';
+  }
+
+  @override
+  String featuresDataTransferFewerIssues(Object count) {
+    return '只顯示前 $count 筆';
   }
 
   @override
@@ -1675,6 +1690,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresDataTransferMessagesImportFailed => '匯入失敗';
+
+  @override
+  String get featuresDataTransferMessagesImportNotWritten =>
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+
+  @override
+  String get featuresDataTransferMessagesImportTooLarge =>
+      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
+
+  @override
+  String get featuresDataTransferMessagesImportOffline =>
+      '連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。';
 
   @override
   String get featuresDataTransferMessagesBundleExportDone => '完整備份下載完成';
@@ -9158,7 +9185,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String featuresDataTransferSkipped(Object count) {
-    return '略過：$count 筆';
+    return '略過（帳本已經有）：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferErrorCount(Object count) {
+    return '錯誤：$count 筆';
   }
 
   @override
@@ -9180,6 +9212,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String featuresDataTransferRowIssue(Object row, Object reason) {
     return '第 $row 列：$reason';
+  }
+
+  @override
+  String featuresDataTransferMoreIssues(Object count) {
+    return '還有 $count 筆，全部顯示';
+  }
+
+  @override
+  String featuresDataTransferFewerIssues(Object count) {
+    return '只顯示前 $count 筆';
   }
 
   @override
@@ -9213,6 +9255,18 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresDataTransferMessagesImportFailed => '匯入失敗';
+
+  @override
+  String get featuresDataTransferMessagesImportNotWritten =>
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+
+  @override
+  String get featuresDataTransferMessagesImportTooLarge =>
+      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
+
+  @override
+  String get featuresDataTransferMessagesImportOffline =>
+      '連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。';
 
   @override
   String get featuresDataTransferMessagesBundleExportDone => '完整備份下載完成';

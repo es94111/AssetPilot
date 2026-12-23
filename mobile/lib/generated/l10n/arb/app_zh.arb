@@ -2624,10 +2624,18 @@
       "count": {}
     }
   },
-  "featuresDataTransferSkipped": "略過：{count} 筆",
+  "featuresDataTransferSkipped": "略過（帳本已經有）：{count} 筆",
   "@featuresDataTransferSkipped": {
     "description": "Web path: features.dataTransfer.skipped",
     "x-webPath": "features.dataTransfer.skipped",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferErrorCount": "錯誤：{count} 筆",
+  "@featuresDataTransferErrorCount": {
+    "description": "Web path: features.dataTransfer.errorCount",
+    "x-webPath": "features.dataTransfer.errorCount",
     "placeholders": {
       "count": {}
     }
@@ -2665,6 +2673,22 @@
     "placeholders": {
       "row": {},
       "reason": {}
+    }
+  },
+  "featuresDataTransferMoreIssues": "還有 {count} 筆，全部顯示",
+  "@featuresDataTransferMoreIssues": {
+    "description": "Web path: features.dataTransfer.moreIssues",
+    "x-webPath": "features.dataTransfer.moreIssues",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferFewerIssues": "只顯示前 {count} 筆",
+  "@featuresDataTransferFewerIssues": {
+    "description": "Web path: features.dataTransfer.fewerIssues",
+    "x-webPath": "features.dataTransfer.fewerIssues",
+    "placeholders": {
+      "count": {}
     }
   },
   "featuresDataTransferModulesAccounts": "帳戶",
@@ -2719,6 +2743,21 @@
   "@featuresDataTransferMessagesImportFailed": {
     "description": "Web path: features.dataTransfer.messages.importFailed",
     "x-webPath": "features.dataTransfer.messages.importFailed"
+  },
+  "featuresDataTransferMessagesImportNotWritten": "匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。",
+  "@featuresDataTransferMessagesImportNotWritten": {
+    "description": "Web path: features.dataTransfer.messages.importNotWritten",
+    "x-webPath": "features.dataTransfer.messages.importNotWritten"
+  },
+  "featuresDataTransferMessagesImportTooLarge": "檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。",
+  "@featuresDataTransferMessagesImportTooLarge": {
+    "description": "Web path: features.dataTransfer.messages.importTooLarge",
+    "x-webPath": "features.dataTransfer.messages.importTooLarge"
+  },
+  "featuresDataTransferMessagesImportOffline": "連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。",
+  "@featuresDataTransferMessagesImportOffline": {
+    "description": "Web path: features.dataTransfer.messages.importOffline",
+    "x-webPath": "features.dataTransfer.messages.importOffline"
   },
   "featuresDataTransferMessagesBundleExportDone": "完整備份下載完成",
   "@featuresDataTransferMessagesBundleExportDone": {

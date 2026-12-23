@@ -1,6 +1,6 @@
 'use client';
 
-import { getActiveLedgerHeaders } from '@/lib/clientApi';
+import { getActiveLedgerHeaders, isNetworkError } from '@/lib/clientApi';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
@@ -13,6 +13,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPassphrase';
 import { parseCsv } from '@/lib/csvRows';
 import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
+import ImportResult, { type CsvImportResult } from './ImportResult';
 import ResticBackupPanel from './ResticBackupPanel';
 import { Relogin, StepUpError } from '@/components/features/settings/Reauth';
 import { ReauthNeeded, confirmIdentity, mustSignInAgain } from '@/lib/reauthClient';
@@ -37,16 +38,6 @@ type BackupResult = {
   code?: string;
   bucket?: string;
   key?: string;
-  beforeRestorePath?: string;
-};
-
-type CsvImportResult = {
-  imported?: number;
-  skipped?: number;
-  errors?: Array<{ row?: number; reason?: string }>;
-  warnings?: Array<{ row?: number; reason?: string; type?: string }>;
-  created?: { categories?: string[]; accounts?: string[] };
-  message?: string;
   beforeRestorePath?: string;
 };
 
@@ -240,13 +231,21 @@ export default function DataTransferClient() {
     setBusyKey('');
   }
 
+  /** 匯入沒有完成的原因與下一步。伺服器寫給人看的說明優先，資料庫的英文訊息與錯誤代碼不顯示。 */
+  function importFailure(status: number, data: { error?: string; message?: string }): string {
+    if (status >= 500) return t('features.dataTransfer.messages.importNotWritten');
+    const reason = [data.message, data.error].find((text) => text && !/^[\w-]+$/.test(text));
+    return reason || t(status === 413 ? 'features.dataTransfer.messages.importTooLarge' : 'features.dataTransfer.messages.importNotWritten');
+  }
+
   async function handleCsvImport(moduleKey: string, importUrl: string, file: File | null) {
     if (!file) return;
+    const show = (result: CsvImportResult | null) => setImportResults((prev) => ({ ...prev, [moduleKey]: result }));
     setBusyKey(moduleKey);
     setStatus('');
+    show(null);
     try {
-      const text = await file.text();
-      const rows = parseCsv(text);
+      const rows = parseCsv(await file.text());
       if (rows.length === 0) throw new Error(t('features.dataTransfer.messages.emptyCsv'));
       const res = await fetch(importUrl, {
         method: 'POST',
@@ -255,12 +254,13 @@ export default function DataTransferClient() {
         body: JSON.stringify({ rows, autoCreate: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      setImportResults((prev) => ({ ...prev, [moduleKey]: data }));
+      if (!res.ok) throw new Error(importFailure(res.status, data));
+      show(data);
       setStatus(t('features.dataTransfer.messages.importComplete', { name: file.name }));
-    } catch (e: any) {
-      setImportResults((prev) => ({ ...prev, [moduleKey]: { message: e.message || t('features.dataTransfer.messages.importFailed') } }));
-      setStatus(e.message || t('features.dataTransfer.messages.importFailed'));
+    } catch (e: unknown) {
+      const offline = isNetworkError(e);
+      const reason = e instanceof Error && !offline ? e.message : t(offline ? 'features.dataTransfer.messages.importOffline' : 'features.dataTransfer.messages.importFailed');
+      show({ failure: reason });
     }
     setBusyKey('');
   }
@@ -562,40 +562,14 @@ export default function DataTransferClient() {
                     type="file"
                     accept=".csv,text/csv"
                     className="hidden"
-                    onChange={(e) => handleCsvImport(module.key, module.importUrl, e.target.files?.[0] || null)}
+                    disabled={busyKey === module.key}
+                    // 選完就清空，再選同一個檔案才會有反應。
+                    onChange={(e) => { handleCsvImport(module.key, module.importUrl, e.target.files?.[0] || null); e.target.value = ''; }}
                   />
                 </label>
               </div>
 
-              {result && (
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm space-y-2 text-[var(--text)]">
-                  {result.message && <p>{result.message}</p>}
-                  {result.imported != null && <p className="tabular-nums">{t('features.dataTransfer.imported', { count: result.imported })}</p>}
-                  {result.skipped != null && <p className="tabular-nums">{t('features.dataTransfer.skipped', { count: result.skipped })}</p>}
-                  {!!result.created?.categories?.length && <p>{t('features.dataTransfer.createdCategories', { items: result.created.categories.join(', ') })}</p>}
-                  {!!result.created?.accounts?.length && <p>{t('features.dataTransfer.createdAccounts', { items: result.created.accounts.join(', ') })}</p>}
-                  {!!result.warnings?.length && (
-                    <div>
-                      <p className="font-medium">{t('features.dataTransfer.warning')}</p>
-                      <ul className="list-disc pl-5 space-y-1">
-                        {result.warnings.slice(0, 5).map((warning, index) => (
-                          <li key={`${warning.row}-${index}`}>{t('features.dataTransfer.rowIssue', { row: warning.row || '?', reason: warning.reason || warning.type || t('features.dataTransfer.warning') })}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {!!result.errors?.length && (
-                    <div>
-                      <p className="font-medium text-[var(--danger)]">{t('features.dataTransfer.error')}</p>
-                      <ul className="list-disc pl-5 space-y-1 text-[var(--danger)]">
-                        {result.errors.slice(0, 5).map((error, index) => (
-                          <li key={`${error.row}-${index}`}>{t('features.dataTransfer.rowIssue', { row: error.row || '?', reason: error.reason || t('features.dataTransfer.messages.importFailed') })}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
+              {result && <ImportResult result={result} />}
             </section>
           );
         })}

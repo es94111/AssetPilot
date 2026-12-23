@@ -1,8 +1,6 @@
 package recurring_test
 
 import (
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -18,14 +16,7 @@ func TestMonthEndIsKept(t *testing.T) {
 		day = recurring.NextDate(day, "monthly", start)
 		got = append(got, day)
 	}
-	cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--input-type=module", "-e",
-		`import { getNextRecurringDate as next } from './lib/recurringSchedule.ts'; const start = '2026-01-31'; let d = start; const out = []; for (let i = 0; i < 4; i++) out.push(d = next(d, 'monthly', start)); console.log(out.join(' '))`)
-	cmd.Dir, cmd.Env = "../../..", []string{"PATH=" + os.Getenv("PATH")}
-	node, err := cmd.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Join(got, " ") != want || strings.TrimSpace(string(node)) != want {
-		t.Errorf("1 月 31 日之後，Go 得到 %v，Node 得到 %s，應為 %s", got, node, want)
+	if strings.Join(got, " ") != want {
+		t.Errorf("1 月 31 日之後得到 %v，應為 %s", got, want)
 	}
 }

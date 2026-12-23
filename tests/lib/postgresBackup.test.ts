@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Client } from 'pg';
-import { assertRestorableBackupSql } from '../../lib/postgresBackup';
+
+// Loading lib/db writes generated secrets to ENV_PATH, so keep them out of the checkout.
+process.env.ENV_PATH = path.join(mkdtempSync(path.join(tmpdir(), 'assetpilot-postgres-backup-')), '.env');
+const { assertRestorableBackupSql, createPostgresBackupSql, restorePostgresBackupSql } = await import('../../lib/postgresBackup');
 
 const backup = (...statements: string[]) => `-- AssetPilot PostgreSQL backup\nBEGIN;\n${statements.join('\n')}\nCOMMIT;\n`;
 const carrier = 'CREATE TABLE "carrier" ("note" text);';
@@ -76,12 +79,9 @@ test('restores in PostgreSQL keep access rules and fix the string setting', {
   const url = new URL(serverUrl!);
   url.pathname = `/${database}`;
   process.env.DATABASE_URL = url.href;
-  // Generated secrets must not land in the checkout.
-  process.env.ENV_PATH = path.join(mkdtempSync(path.join(tmpdir(), 'assetpilot-postgres-backup-')), '.env');
   process.env.JWT_SECRET = 'fixture-only-postgres-backup-secret';
   process.env.API_TOKEN_ENCRYPTION_KEY = '0'.repeat(64);
   const { initDB, getDB, queryAll, queryOne } = await import('../../lib/db');
-  const { createPostgresBackupSql, restorePostgresBackupSql } = await import('../../lib/postgresBackup');
   await initDB();
   const db = getDB();
   t.after(async () => {

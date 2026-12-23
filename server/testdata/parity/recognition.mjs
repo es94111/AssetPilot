@@ -30,6 +30,7 @@ export function installRecognition(record, reject) {
   https.request = (options, respond) => {
     if (options.host !== '203.0.114.21' || options.servername !== host || options.method !== 'POST' ||
         options.path !== '/v1/chat/completions' || !options.headers.Authorization?.startsWith('Bearer ')) return reject();
+    // nosemgrep: javascript.lang.security.insecure-object-assign.insecure-object-assign -- 測試替身，合併的是固定物件，不是請求資料
     return Object.assign(new EventEmitter(), { end(body) {
       if (JSON.parse(body).model !== 'local-test' || /末四碼\s*5678/u.test(body)) return reject();
       record('notice');

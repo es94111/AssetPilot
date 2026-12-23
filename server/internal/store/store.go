@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	// nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- 只用來錯開重試的等待時間，不產生金鑰或識別碼
 	"math/rand/v2"
 	"time"
 

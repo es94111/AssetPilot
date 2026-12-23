@@ -61,6 +61,7 @@ func decodeOFXCodes(seq string) (string, error) {
 	var units []uint16
 	for seq != "" {
 		digits, tail, _ := strings.Cut(seq[2:], ";")
+		// nosemgrep: trailofbits.go.string-to-int-signedness-cast.string-to-int-signedness-cast -- 下方確認 code <= 0xffff 才轉成 uint16
 		code, err := strconv.ParseUint(digits, 10, 32)
 		if err != nil || code > utf8.MaxRune {
 			v := jsin.Number(digits)

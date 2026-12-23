@@ -223,31 +223,40 @@ const sec = 'golden-only-secret-not-real',
 const p = { userId: 'u1', tokenVersion: 3, sessionId: 's1' };
 const observed = Math.floor(Date.now() / 1000);
 const now = observed + 60;
+// nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
 const valid = jwt.sign(p, sec, { algorithm: 'HS256' });
 const split = valid.lastIndexOf('.') + 1;
 const tampered = valid.slice(0, split) + (valid[split] === 'A' ? 'B' : 'A') + valid.slice(split + 1);
 save(
   'jwt',
   [
+    // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
     { name: 'legacy', token: jwt.sign(p, sec, { expiresIn: '7d', algorithm: 'HS256' }), ok: true },
     {
       name: 'kid',
+      // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
       token: jwt.sign(p, ring, { expiresIn: '90d', algorithm: 'HS256', keyid: 'k_test' }),
       ok: true,
     },
+    // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
     { name: 'expired', token: jwt.sign(p, sec, { expiresIn: -10, algorithm: 'HS256' }), ok: false },
+    // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
     { name: 'hs512', token: jwt.sign(p, sec, { algorithm: 'HS512' }), ok: false },
+    // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
     { name: 'none', token: jwt.sign(p, null, { algorithm: 'none' }), ok: false },
     {
       name: 'unknown-kid',
+      // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
       token: jwt.sign(p, sec, { algorithm: 'HS256', keyid: 'k_missing' }),
       ok: false,
     },
     { name: 'tampered', token: tampered, ok: false },
     ...series(2000, (i) => {
+      // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
       const token = jwt.sign({ ...p, iat: observed }, sec, { expiresIn: i - 940, algorithm: 'HS256' });
       let ok = true;
       try {
+        // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- 測試用假金鑰
         jwt.verify(token, sec, { algorithms: ['HS256'], clockTimestamp: now });
       } catch {
         ok = false;

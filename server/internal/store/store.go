@@ -65,6 +65,15 @@ func LockOwner(ctx context.Context, tx pgx.Tx, domain, ownerID string) error {
 	return err
 }
 
+// BeforeBulkCommit 在大量寫入交易（transactions）之後、提交之前呼叫。
+//
+// 發票配對的觸發器在提交時對每一筆交易各執行一次，而 PostgreSQL 預設每次都重新規劃裡面的查詢，
+// 時間幾乎都花在規劃上。這裡讓它們沿用同一份計畫。只影響這個交易剩下的部分，配對結果不變。
+func BeforeBulkCommit(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, "SET LOCAL plan_cache_mode = force_generic_plan")
+	return err
+}
+
 // IsUnique 判斷是否撞到唯一索引。一律看錯誤代碼，不比對錯誤文字。
 func IsUnique(err error) bool {
 	var pg *pgconn.PgError

@@ -168,7 +168,7 @@ func writeTransactions(ctx context.Context, tx pgx.Tx, j *job, rows []transactio
 		return err
 	}
 	q, nowMS := dbq.New(tx), j.now.UnixMilli()
-	return j.inBatches(len(rows), func(lo, hi int) error {
+	err = j.inBatches(len(rows), func(lo, hi int) error {
 		part := rows[lo:hi]
 		if err := q.ImportsInsertTransactions(ctx, dbq.ImportsInsertTransactionsParams{
 			UserID: j.ownerID, NowMs: nowMS,
@@ -204,6 +204,10 @@ func writeTransactions(ctx context.Context, tx pgx.Tx, j *job, rows []transactio
 		}
 		return q.ImportsInsertTagLinks(ctx, links)
 	})
+	if err != nil {
+		return err
+	}
+	return store.BeforeBulkCommit(ctx, tx)
 }
 
 // resolveTags 找出或建立檔案裡的標籤，回傳 NameKey 對應的 ID。已停用的標籤不會加到交易上，也不在結果裡。

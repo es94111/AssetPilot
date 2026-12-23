@@ -1,6 +1,9 @@
 package adminsystem
 
 import (
+	"crypto"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"io/fs"
 	"net/http"
@@ -122,6 +125,76 @@ func looksLikeCert(pem string) bool {
 	return strings.Contains(pem, "-----BEGIN CERTIFICATE-----") && strings.Contains(pem, "-----END CERTIFICATE-----")
 }
 
+// readKey 解析私鑰，回傳對應的公鑰。Node 只看開頭與結尾的標記，內容壞掉也回報成功，
+// 管理員要等 nginx 重新啟動失敗才知道。
+func readKey(text string) (crypto.PublicKey, error) {
+	for rest := []byte(text); ; {
+		var block *pem.Block
+		if block, rest = pem.Decode(rest); block == nil {
+			return nil, badRequest("私鑰格式錯誤")
+		}
+		if !strings.HasSuffix(block.Type, "PRIVATE KEY") { // EC 私鑰前面可能有曲線參數
+			continue
+		}
+		if block.Type == "ENCRYPTED PRIVATE KEY" || block.Headers["DEK-Info"] != "" {
+			return nil, badRequest("私鑰有密碼保護，請先移除密碼再上傳")
+		}
+		for _, parse := range []func([]byte) (any, error){
+			x509.ParsePKCS8PrivateKey,
+			func(b []byte) (any, error) { return x509.ParsePKCS1PrivateKey(b) },
+			func(b []byte) (any, error) { return x509.ParseECPrivateKey(b) },
+		} {
+			if key, err := parse(block.Bytes); err == nil {
+				if signer, ok := key.(crypto.Signer); ok {
+					return signer.Public(), nil
+				}
+			}
+		}
+		return nil, badRequest("私鑰格式錯誤")
+	}
+}
+
+// paired 回答憑證是不是這把公鑰的。Go 讀不懂的憑證當作相配，格式已經由 describe 檢查過。
+func paired(cert string, public crypto.PublicKey) bool {
+	block, _ := pem.Decode([]byte(cert))
+	if block == nil {
+		return true
+	}
+	leaf, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return true
+	}
+	key, ok := leaf.PublicKey.(interface{ Equal(crypto.PublicKey) bool })
+	return !ok || key.Equal(public)
+}
+
+// checkPair 確認憑證和私鑰相配。只送其中一個時（另一個是空的）和已經部署的比對，已經部署的不存在或壞掉時不擋。
+func (h handlers) checkPair(cert string, public crypto.PublicKey) error {
+	message := "憑證和私鑰不相配"
+	if cert == "" || public == nil {
+		message = "和目前已部署的憑證或私鑰不相配，請把憑證和私鑰一起上傳"
+		root, err := h.folder(false)
+		if err != nil || root == nil {
+			return err
+		}
+		defer func() { _ = root.Close() }()
+		if cert == "" {
+			stored, _ := root.ReadFile(certFile)
+			cert = string(stored)
+		}
+		if public == nil {
+			stored, _ := root.ReadFile(keyFile)
+			if public, _ = readKey(string(stored)); public == nil {
+				return nil
+			}
+		}
+	}
+	if !paired(cert, public) {
+		return badRequest(message)
+	}
+	return nil
+}
+
 // putOrigin 部署來源憑證和私鑰，兩者可以只送一個。
 // 全部檢查完才寫入。Node 逐項寫入，私鑰格式錯誤時憑證已經換掉，重新啟動後兩者配不起來。
 func (h handlers) putOrigin(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -136,8 +209,17 @@ func (h handlers) putOrigin(r *http.Request, id auth.Identity) (*httpapi.Respons
 			return nil, badRequest("憑證解析失敗：" + err.Error())
 		}
 	}
-	if hasKey && (!strings.Contains(key, "-----BEGIN") || !strings.Contains(key, "PRIVATE KEY-----")) {
-		return nil, badRequest("私鑰格式錯誤")
+	var public crypto.PublicKey
+	if hasKey {
+		var err error
+		if public, err = readKey(key); err != nil {
+			return nil, err
+		}
+	}
+	if hasCert || hasKey {
+		if err := h.checkPair(cert, public); err != nil {
+			return nil, err
+		}
 	}
 	root, err := h.folder(hasCert || hasKey)
 	if err != nil {

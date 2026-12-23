@@ -66,8 +66,8 @@ func runNode(t *testing.T, s *store.Store, calls []nodeCall, requests []nodeRequ
 	}
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	var result struct {
-		Answers   []any
-		Responses []nodeResponse
+		Answers   []any          `json:"answers"`
+		Responses []nodeResponse `json:"responses"`
 	}
 	if err := json.Unmarshal([]byte(lines[len(lines)-1]), &result); err != nil {
 		t.Fatal(err)

@@ -38,7 +38,9 @@ func body(stock, kind, date string, shares any, extra string) string {
 
 func expect(t *testing.T, w *httptest.ResponseRecorder, status int, message string) {
 	t.Helper()
-	var got struct{ Error string }
+	var got struct {
+		Error string `json:"error"`
+	}
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != status || got.Error != message {
 		t.Errorf("得到 %d %s，應為 %d %s", w.Code, w.Body, status, message)
 	}
@@ -46,7 +48,9 @@ func expect(t *testing.T, w *httptest.ResponseRecorder, status int, message stri
 
 func created(t *testing.T, w *httptest.ResponseRecorder) string {
 	t.Helper()
-	var got struct{ ID string }
+	var got struct {
+		ID string `json:"id"`
+	}
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != 201 || got.ID == "" {
 		t.Fatalf("新增失敗：%d %s", w.Code, w.Body)
 	}

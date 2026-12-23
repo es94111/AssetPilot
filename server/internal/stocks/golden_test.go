@@ -1,6 +1,7 @@
 package stocks
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/golden"
@@ -16,7 +17,7 @@ func TestSettingsMatchNode(t *testing.T) {
 	}](t, "stock-settings") {
 		got, err := NormalizeSettings(c.Body, c.Current)
 		if c.Out == nil {
-			if input, ok := err.(InputError); !ok || string(input) != c.Error {
+			if input, ok := errors.AsType[InputError](err); !ok || string(input) != c.Error {
 				t.Errorf("第 %d 筆 %v 得到 %v，應為 %s", i, c.Body, err, c.Error)
 			}
 		} else if err != nil || got != *c.Out {
@@ -95,7 +96,7 @@ func TestDripMatchesNode(t *testing.T) {
 	}](t, "stock-drip") {
 		got, err := ValidateDrip(DripInput{c.Reinvest, c.CashDividend, c.ReinvestShares, c.ReinvestPrice, c.Market})
 		if c.Out == nil {
-			if input, ok := err.(InputError); !ok || string(input) != c.Error {
+			if input, ok := errors.AsType[InputError](err); !ok || string(input) != c.Error {
 				t.Errorf("第 %d 筆 %+v 得到 %v，應為 %s", i, c, err, c.Error)
 			}
 		} else if err != nil || got != *c.Out {

@@ -231,7 +231,9 @@ func TestChangeWhileInUse(t *testing.T) {
 				}
 				got := testdb.Statuses(testdb.Contend(t, s, mux, func(i int) *http.Request {
 					switch {
-					case i%2 == 0:
+					// 刪除銀行會一併清掉卡片的連結。送出好幾個刪除時，較晚的會把矛盾的資料清乾淨，
+					// 對照組就看不到錯誤，所以新增信用卡時只送一個刪除。
+					case i == 0, i%2 == 0 && c.writer != nil:
 						return request("jia", c.method, "/api/accounts/target", c.body)
 					case c.writer == nil:
 						return request("jia", "POST", "/api/accounts", `{"name":"卡","category":"credit_card","linkedBankId":"target"}`)

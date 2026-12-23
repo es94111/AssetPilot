@@ -53,7 +53,7 @@ func checkInterrupt(p phase) func(*lab) {
 				took, code := st.stop()
 				l.check(took < 30*time.Second && code == "0", "%s時停止花了 %s，結束代碼 %s", p.name, took, code)
 				l.check(st.leftovers() == "", "%s時停止後，殘留的暫存檔：%s", p.name, st.leftovers())
-				detail = took.Round(100 * time.Millisecond).String() + " 內停止並清掉暫存檔，"
+				detail = took.Round(100*time.Millisecond).String() + " 內停止並清掉暫存檔，"
 			} else {
 				st.kill()
 			}
@@ -162,4 +162,3 @@ func checkFaults(l *lab) {
 		l.say("%s：畫面的原因是 %s，原本的快照還在", c.name, r.ErrorCode)
 	}
 }
-

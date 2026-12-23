@@ -29,15 +29,19 @@ var (
 )
 
 type imageConfig struct {
-	Architecture string
-	Size         int64
+	Architecture string `json:"Architecture"`
+	Size         int64  `json:"Size"`
 	Config       struct {
-		User, StopSignal, WorkingDir string
-		Env, Entrypoint              []string
-		Labels                       map[string]string
-		Volumes                      map[string]any
-		Healthcheck                  struct{ Test []string }
-	}
+		User        string            `json:"User"`
+		StopSignal  string            `json:"StopSignal"`
+		WorkingDir  string            `json:"WorkingDir"`
+		Env         []string          `json:"Env"`
+		Labels      map[string]string `json:"Labels"`
+		Volumes     map[string]any    `json:"Volumes"`
+		Healthcheck struct {
+			Test []string `json:"Test"`
+		} `json:"Healthcheck"`
+	} `json:"Config"`
 }
 
 func checkImage(l *lab) {
@@ -93,7 +97,9 @@ func (l *lab) readImage() (version string) {
 		case h.Typeflag == tar.TypeSymlink:
 			links[name] = h.Linkname
 		case name == "/app/changelog.json":
-			var v struct{ CurrentVersion string }
+			var v struct {
+				CurrentVersion string `json:"currentVersion"`
+			}
 			b, err := io.ReadAll(files)
 			l.must(errors.Join(err, json.Unmarshal(b, &v)), "讀取 changelog.json")
 			version = v.CurrentVersion

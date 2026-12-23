@@ -45,11 +45,17 @@ func (l *lab) startStation(image string, extra ...string) *station {
 }
 
 type run struct {
-	ID, Status, SnapshotID, ErrorCode string
-	MaintenanceError                  bool
+	ID               string `json:"id"`
+	Status           string `json:"status"`
+	SnapshotID       string `json:"snapshotId"`
+	ErrorCode        string `json:"errorCode"`
+	MaintenanceError bool   `json:"maintenanceError"`
 }
 
-type backupStatus struct{ LastRun, LastSuccess *run }
+type backupStatus struct {
+	LastRun     *run `json:"lastRun"`
+	LastSuccess *run `json:"lastSuccess"`
+}
 
 func (a *app) backupStatus() backupStatus {
 	b, err := json.Marshal(a.api("GET", "/api/database/restic", 200, nil))
@@ -101,8 +107,8 @@ func (a *app) quiet() bool {
 }
 
 type snapshot struct {
-	ID   string
-	Tags []string
+	ID   string   `json:"id"`
+	Tags []string `json:"tags"`
 }
 
 func (s *s3) snapshots() []snapshot {
@@ -210,8 +216,18 @@ func (st *station) lockTable() (unlock func()) {
 }
 
 type manifest struct {
-	Database    struct{ File, SHA256 string }
-	Attachments []struct{ ID, Storage, LocalPath, ObjectKey, File, SHA256 string }
+	Database struct {
+		File   string `json:"file"`
+		SHA256 string `json:"sha256"`
+	} `json:"database"`
+	Attachments []struct {
+		ID        string `json:"id"`
+		Storage   string `json:"storage"`
+		LocalPath string `json:"localPath"`
+		ObjectKey string `json:"objectKey"`
+		File      string `json:"file"`
+		SHA256    string `json:"sha256"`
+	} `json:"attachments"`
 }
 
 // restore 依 docs/restic-backup.md 的「隔離還原」，把快照還原成一套新的環境。
@@ -251,7 +267,9 @@ func (st *station) restore(snapshotID, image, major string, want map[string]stri
 	l.say("用 %s 還原到空的 PostgreSQL %s，%d 張資料表、%d 筆資料逐表相同", tool, major, tables, rows)
 
 	// 3. 還原應用程式的資料與設定。.env 的內容另外存在 deployment.json。
-	var deployment struct{ FileEnvironment, RuntimeEnvironment map[string]string }
+	var deployment struct {
+		FileEnvironment map[string]string `json:"fileEnvironment"`
+	}
 	l.must(json.Unmarshal(l.read(filepath.Join(dir, "deployment.json")), &deployment), "解析 deployment.json")
 	var env strings.Builder
 	for name, value := range deployment.FileEnvironment {

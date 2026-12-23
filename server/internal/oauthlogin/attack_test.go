@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
 // 別的網站不能讓受害者的瀏覽器登入攻擊者的帳號。
@@ -46,6 +47,24 @@ func TestCrossSiteGoogleLogin(t *testing.T) {
 		entry.ServeHTTP(w, r)
 		if got := strings.Contains(w.Header().Get("Set-Cookie")+strings.Join(w.Header().Values("Set-Cookie"), ""), "authToken=ey"); got != c.ok {
 			t.Errorf("%s：%d，拿到登入 Cookie=%v，應為 %v", c.name, w.Code, got, c.ok)
+		}
+	}
+}
+
+// 看起來相同但不是同一個的信箱不能互通。U+212A（克耳文符號）轉小寫會變成 k。
+//
+// 信箱轉小寫後，如果有非 ASCII 字元變成 ASCII，就當成沒有驗證。
+func TestLookalikeEmail(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "mike")
+	for i, email := range []string{"mi\u212ae@example.test", "ｍｉｋｅ@example.test", "m\u0131ke@example.test", "mike@example.te\u017ft", "MI\u212aE@example.test", "m\u0130ke@example.test"} {
+		code := fmt.Sprint("look", i)
+		f.provider.profiles[code] = person("g-"+code, email, true)
+		w := f.googleSignIn(t, code)
+		if owner := testdb.One[string](t, f.db, "SELECT COALESCE(string_agg(google_id, ','), '') FROM users WHERE id = 'mike' AND google_id <> ''"); owner != "" {
+			t.Errorf("%q 登入了 mike@example.test 的帳號：%d", email, w.Code)
+			testdb.Exec(t, f.db, "UPDATE users SET google_id = '' WHERE id = 'mike'")
 		}
 	}
 }

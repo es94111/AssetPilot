@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -187,7 +188,7 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 	}
 	p := googleProfile{
 		id: jsin.String(info["sub"]), email: auth.NormalizeEmail(jsin.String(info["email"])),
-		name: jsin.String(info["name"]), picture: jsin.String(info["picture"]), verified: verified(info["email_verified"]),
+		name: jsin.String(info["name"]), picture: jsin.String(info["picture"]), verified: verified(info),
 	}
 	// 沒有 sub 時不能繼續：沒綁定 Google 的帳號，google_id 就是空字串。
 	if p.email == "" || p.id == "" {
@@ -202,8 +203,18 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 	return p, nil
 }
 
-// verified 讀取 Google 的驗證旗標，有的端點送布林值，有的送文字。
-func verified(flag any) bool { return strings.ToLower(jsin.String(flag)) == "true" }
+// verified 表示 Google 確認過這個信箱屬於本人。旗標有的端點送布林值，有的送文字。
+//
+// 信箱轉小寫後會拿來找既有帳號。有些字元轉小寫會變成英文字母，例如克耳文符號 K（U+212A）變成 k，
+// 別人就能用看起來相同的信箱登入，所以含有這種字元時當成沒有驗證。
+func verified(info map[string]any) bool {
+	for _, r := range jsin.String(info["email"]) {
+		if r >= utf8.RuneSelf && strings.ContainsFunc(auth.NormalizeEmail(string(r)), func(r rune) bool { return r < utf8.RuneSelf }) {
+			return false
+		}
+	}
+	return strings.ToLower(jsin.String(info["email_verified"])) == "true"
+}
 
 // googleUser 找出、更新或建立 Google 登入的帳號。
 func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *refusal, error) {

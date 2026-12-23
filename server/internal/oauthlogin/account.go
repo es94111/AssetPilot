@@ -133,7 +133,7 @@ func (s *Service) credentialProfile(ctx context.Context, credential string) (goo
 	}
 	p := googleProfile{
 		id: jsin.String(info["sub"]), email: auth.NormalizeEmail(jsin.String(info["email"])),
-		picture: jsin.String(info["picture"]), verified: verified(info["email_verified"]),
+		picture: jsin.String(info["picture"]), verified: verified(info),
 	}
 	if p.id == "" {
 		return googleProfile{}, invalid

@@ -19,7 +19,6 @@ var isoPublic = map[string]string{
 	"GET /api/app/integrity/nonce":   "App 登入前的完整性檢查",
 	"POST /api/auth/recovery/verify": "復原", "GET /api/auth/recovery/challenge": "復原", "POST /api/auth/recovery/complete": "復原",
 	"GET /api/setup/status": "首次設定", "POST /api/setup/passkey/challenge": "首次設定", "POST /api/setup/passkey/register": "首次設定",
-	"GET /api/app/integrity/nonce": "登入前的 App 檢查", "GET /api/auth/apple/state": "登入", "POST /api/auth/apple": "登入",
 	"POST /api/oauth/register": "AI 工具", "POST /api/oauth/token": "AI 工具", "POST /api/oauth/revoke": "AI 工具",
 	"OPTIONS /api/oauth/register": "預檢", "OPTIONS /api/oauth/token": "預檢", "OPTIONS /api/oauth/revoke": "預檢", "OPTIONS /api/mcp": "預檢",
 }

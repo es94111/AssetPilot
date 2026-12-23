@@ -72,8 +72,9 @@ func TestSubscriptionEndpoints(t *testing.T) {
 	c.want("POST", "subscriptions", "u1", `{"subscription":"x"}`, 400, `{"error":"缺少訂閱內容","code":"InvalidPushSubscription"}`)
 
 	var created struct {
-		OK, Created bool
-		ID          string
+		OK      bool   `json:"ok"`
+		Created bool   `json:"created"`
+		ID      string `json:"id"`
 	}
 	if err := json.Unmarshal([]byte(c.want("POST", "subscriptions", "u1", body(device1("a")), 200, "")), &created); err != nil || !created.OK || !created.Created || len(created.ID) != 32 {
 		t.Fatalf("得到 %+v：%v", created, err)

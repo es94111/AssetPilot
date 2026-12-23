@@ -64,7 +64,7 @@ func (h handlers) readManifest(r *http.Request, status objectstore.Status) ([]by
 	// 對應 response.json()：格式錯誤的檔案不能送給 App。
 	manifest := jsontext.Value(strings.TrimPrefix(string(object.Body), "\ufeff"))
 	if manifest.Compact(jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)) != nil {
-		return nil, errors.New("App 版本資訊不是有效的 JSON")
+		return nil, errors.New("版本資訊不是有效的 JSON")
 	}
 	return manifest, nil
 }

@@ -58,7 +58,7 @@ func TestAppVersion(t *testing.T) {
 	}{
 		{404, "<Error><Code>NoSuchKey</Code></Error>", nil, 404, "S3 讀取失敗（HTTP 404）：NoSuchKey"},
 		{403, "<Error><Code>AccessDenied</Code></Error>", nil, 502, "S3 讀取失敗（HTTP 403）：AccessDenied"},
-		{200, "<html>", nil, 502, "App 版本資訊不是有效的 JSON"},
+		{200, "<html>", nil, 502, "版本資訊不是有效的 JSON"},
 		{0, "", errors.New("refused"), 502, ""},
 	} {
 		code, body, cache := get(env, "x", reply(c.status, c.body, c.err))

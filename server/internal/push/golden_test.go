@@ -211,13 +211,19 @@ func TestNodeOpensDelivery(t *testing.T) {
 		t.Fatalf("Node 解不開：%v\n%s", err, stderr.String())
 	}
 	var out []struct {
-		Plain, Key       string
-		Verified, Leaked bool
-		Header           struct{ Typ, Alg string }
-		Claims           struct {
-			Aud, Sub string
-			Exp      int64
-		}
+		Plain    string `json:"plain"`
+		Key      string `json:"key"`
+		Verified bool   `json:"verified"`
+		Leaked   bool   `json:"leaked"`
+		Header   struct {
+			Typ string `json:"typ"`
+			Alg string `json:"alg"`
+		} `json:"header"`
+		Claims struct {
+			Aud string `json:"aud"`
+			Sub string `json:"sub"`
+			Exp int64  `json:"exp"`
+		} `json:"claims"`
 	}
 	if err := json.Unmarshal(b, &out); err != nil || len(out) != len(inputs) {
 		t.Fatalf("Node 回傳 %d 筆：%v", len(out), err)

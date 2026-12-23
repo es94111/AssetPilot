@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,6 +25,12 @@ type (
 type statusError int
 
 func (statusError) Error() string { return "Received unexpected push service response" }
+
+type deadlineError struct{}
+
+func (deadlineError) Error() string {
+	return "Web Push request exceeded " + strconv.FormatInt(sendTimeout.Milliseconds(), 10) + "ms absolute deadline"
+}
 
 // expired 對應 isExpiredSubscriptionStatus。
 func expired(err error) bool {
@@ -44,7 +50,7 @@ func (s *Service) send(ctx context.Context, keys vapid, sub subscription, payloa
 	defer cancel()
 	err = s.post(ctx, keys, sub.endpoint, body)
 	if err != nil && ctx.Err() != nil {
-		return fmt.Errorf("Web Push request exceeded %dms absolute deadline", sendTimeout.Milliseconds())
+		return deadlineError{}
 	}
 	return err
 }

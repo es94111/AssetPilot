@@ -37,19 +37,29 @@ func (e Event) notification() notification {
 	}
 }
 
-// encrypt 依 RFC 8291 加密，只有訂閱的瀏覽器解得開。錯誤文字與 web-push 套件相同，
-// 因為會存進發送紀錄並顯示在測試通知的結果。
+// keyError 是訂閱金鑰的問題。文字與 web-push 套件相同，會存進發送紀錄並顯示在測試通知的結果。
+type keyError string
+
+func (e keyError) Error() string { return string(e) }
+
+const (
+	errPublicKey keyError = "The subscription p256dh value should be 65 bytes long."
+	errAuthKey   keyError = "The subscription auth key should be at least 16 bytes long"
+	errCurve     keyError = "Public key is not valid for specified curve"
+)
+
+// encrypt 依 RFC 8291 加密，只有訂閱的瀏覽器解得開。
 func encrypt(p256dh, auth string, payload []byte) ([]byte, error) {
 	public, secret := decodeKey(p256dh), decodeKey(auth)
 	if len(public) != 65 {
-		return nil, errors.New("The subscription p256dh value should be 65 bytes long.") //nolint:staticcheck,revive // 和 Node 相同的文字
+		return nil, errPublicKey
 	}
 	if len(secret) < 16 {
-		return nil, errors.New("The subscription auth key should be at least 16 bytes long")
+		return nil, errAuthKey
 	}
 	receiver, err := ecdh.P256().NewPublicKey(public)
 	if err != nil {
-		return nil, errors.New("Public key is not valid for specified curve")
+		return nil, errCurve
 	}
 	if len(payload)+1+16 > recordSize {
 		return nil, errors.New("推播內容過大")

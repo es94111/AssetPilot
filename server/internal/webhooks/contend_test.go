@@ -2,6 +2,7 @@ package webhooks
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -20,42 +21,44 @@ import (
 // 對照組讓領取沒有效果，必須看得到重複投遞。
 func TestEachEventIsSentOnce(t *testing.T) {
 	for _, claiming := range []bool{false, true} {
-		db := testdb.NewSize(t, testdb.Workers)
-		testdb.User(t, db, "u1")
-		var mu sync.Mutex
-		sent := map[string]int{}
-		receive := func(_ http.ResponseWriter, r *http.Request) {
-			mu.Lock()
-			sent[r.Header.Get("X-AssetPilot-Delivery")]++
-			mu.Unlock()
-			time.Sleep(20 * time.Millisecond)
-		}
-		programs := []*fixture{setup(t, db, receive), setup(t, db, receive)}
-		programs[0].subscribe("u1", "transaction.created")
-		for range 5 {
-			programs[0].emit("u1", "tx")
-		}
-		if !claiming {
-			testdb.Exec(t, db, `CREATE FUNCTION ignore_claim() RETURNS trigger LANGUAGE plpgsql AS
-				'BEGIN IF NEW.status = ''pending'' THEN NEW.next_retry_at := OLD.next_retry_at; END IF; RETURN NEW; END'`)
-			testdb.Exec(t, db, "CREATE TRIGGER ignore_claim BEFORE UPDATE ON webhook_deliveries FOR EACH ROW EXECUTE FUNCTION ignore_claim()")
-		}
-		testdb.Warm(t, db, testdb.Workers)
-		var processed atomic.Int64
-		testdb.Together(testdb.Workers, func(i int) {
-			n, err := programs[i%2].deliverDue(t.Context())
-			if err != nil {
-				t.Error(err)
+		t.Run(fmt.Sprintf("領取=%v", claiming), func(t *testing.T) {
+			db := testdb.NewSize(t, testdb.Workers)
+			testdb.User(t, db, "u1")
+			var mu sync.Mutex
+			sent := map[string]int{}
+			receive := func(_ http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				sent[r.Header.Get("X-AssetPilot-Delivery")]++
+				mu.Unlock()
+				time.Sleep(20 * time.Millisecond)
 			}
-			processed.Add(int64(n))
+			programs := []*fixture{setup(t, db, receive), setup(t, db, receive)}
+			programs[0].subscribe("u1", "transaction.created")
+			for range 5 {
+				programs[0].emit("u1", "tx")
+			}
+			if !claiming {
+				testdb.Exec(t, db, `CREATE FUNCTION ignore_claim() RETURNS trigger LANGUAGE plpgsql AS
+					'BEGIN IF NEW.status = ''pending'' THEN NEW.next_retry_at := OLD.next_retry_at; END IF; RETURN NEW; END'`)
+				testdb.Exec(t, db, "CREATE TRIGGER ignore_claim BEFORE UPDATE ON webhook_deliveries FOR EACH ROW EXECUTE FUNCTION ignore_claim()")
+			}
+			testdb.Warm(t, db, testdb.Workers)
+			var processed atomic.Int64
+			testdb.Together(testdb.Workers, func(i int) {
+				n, err := programs[i%2].deliverDue(t.Context())
+				if err != nil {
+					t.Error(err)
+				}
+				processed.Add(int64(n))
+			})
+			repeated := 0
+			for _, n := range sent {
+				repeated += n - 1
+			}
+			if len(sent) != 5 || claiming && (repeated != 0 || processed.Load() != 5) || !claiming && repeated == 0 {
+				t.Errorf("領取有效 %v：送出 %v，處理 %d 筆", claiming, sent, processed.Load())
+			}
 		})
-		repeated := 0
-		for _, n := range sent {
-			repeated += n - 1
-		}
-		if len(sent) != 5 || claiming && (repeated != 0 || processed.Load() != 5) || !claiming && repeated == 0 {
-			t.Errorf("領取有效 %v：送出 %v，處理 %d 筆", claiming, sent, processed.Load())
-		}
 	}
 }
 
@@ -88,40 +91,42 @@ func (tx withoutRowLock) Query(ctx context.Context, sql string, args ...any) (pg
 // 刪除訂閱時若有交易正在寫入事件，要等它提交再一起刪，不能留下沒有訂閱的事件。
 func TestDeletingWaitsForEvents(t *testing.T) {
 	for _, locked := range []bool{false, true} {
-		db := testdb.NewSize(t, testdb.Workers)
-		testdb.User(t, db, "u1")
-		f := setup(t, db, nil)
-		var subscriptions []string
-		for range 10 {
-			subscriptions = append(subscriptions, f.subscribe("u1", "transaction.created"))
-		}
-		testdb.Warm(t, db, testdb.Workers)
-		testdb.Together(testdb.Workers, func(i int) {
-			if i%2 == 0 {
-				time.Sleep(20 * time.Millisecond)
-				if _, err := f.remove(t.Context(), "u1", subscriptions[i/2]); err != nil {
+		t.Run(fmt.Sprintf("上鎖=%v", locked), func(t *testing.T) {
+			db := testdb.NewSize(t, testdb.Workers)
+			testdb.User(t, db, "u1")
+			f := setup(t, db, nil)
+			var subscriptions []string
+			for range 10 {
+				subscriptions = append(subscriptions, f.subscribe("u1", "transaction.created"))
+			}
+			testdb.Warm(t, db, testdb.Workers)
+			testdb.Together(testdb.Workers, func(i int) {
+				if i%2 == 0 {
+					time.Sleep(20 * time.Millisecond)
+					if _, err := f.remove(t.Context(), "u1", subscriptions[i/2]); err != nil {
+						t.Error(err)
+					}
+					return
+				}
+				err := db.InTx(t.Context(), func(tx pgx.Tx) error {
+					if !locked {
+						tx = withoutRowLock{tx}
+					}
+					if _, err := EmitTransactionEvent(t.Context(), tx, "u1", TransactionCreated, TransactionEventRow{ID: "tx"}, 1); err != nil {
+						return err
+					}
+					time.Sleep(60 * time.Millisecond)
+					return nil
+				})
+				if err != nil {
 					t.Error(err)
 				}
-				return
-			}
-			err := db.InTx(t.Context(), func(tx pgx.Tx) error {
-				if !locked {
-					tx = withoutRowLock{tx}
-				}
-				if _, err := EmitTransactionEvent(t.Context(), tx, "u1", TransactionCreated, TransactionEventRow{ID: "tx"}, 1); err != nil {
-					return err
-				}
-				time.Sleep(60 * time.Millisecond)
-				return nil
 			})
-			if err != nil {
-				t.Error(err)
+			orphans := testdb.One[int](t, db, "SELECT count(*) FROM webhook_deliveries WHERE subscription_id NOT IN (SELECT id FROM webhook_subscriptions)")
+			if locked && orphans != 0 || !locked && orphans == 0 {
+				t.Errorf("上鎖 %v：留下 %d 筆沒有訂閱的事件", locked, orphans)
 			}
 		})
-		orphans := testdb.One[int](t, db, "SELECT count(*) FROM webhook_deliveries WHERE subscription_id NOT IN (SELECT id FROM webhook_subscriptions)")
-		if locked && orphans != 0 || !locked && orphans == 0 {
-			t.Errorf("上鎖 %v：留下 %d 筆沒有訂閱的事件", locked, orphans)
-		}
 	}
 }
 

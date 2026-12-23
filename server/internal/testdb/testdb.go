@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -180,6 +181,7 @@ func Together(n int, fn func(i int)) {
 // Warm 先借滿 n 條連線再歸還，確認有 n 個不同的 PostgreSQL 後端可用。
 //
 // 不先開滿連線，請求會因為逐一建立連線而排隊，併發測試就測不出問題。
+// 一個測試只能呼叫一次。有對照組時，每個案例各自放進 t.Run。
 func Warm(t testing.TB, s *store.Store, n int) {
 	t.Helper()
 	takeTurn(t)
@@ -205,10 +207,20 @@ func Warm(t testing.TB, s *store.Store, n int) {
 	}
 }
 
+var turns sync.Map // 正在進行的併發測試名稱
+
 // takeTurn 限制同時進行的併發測試，避免多個套件一起執行時用光資料庫連線。
 // CI 的 PostgreSQL 上限是 100 條，每個併發測試用 20 條，所以最多三個同時跑。
 func takeTurn(t testing.TB) {
 	t.Helper()
+	// 輪到之後要等測試結束才放開。同一個測試再排一次，抽到同一把鎖就會永遠等自己。
+	for name := t.Name(); name != ""; name = name[:max(0, strings.LastIndexByte(name, '/'))] {
+		if _, held := turns.Load(name); held {
+			t.Fatal("一個測試只能呼叫一次 testdb.Warm，多個案例請各自放進 t.Run")
+		}
+	}
+	turns.Store(t.Name(), true)
+	t.Cleanup(func() { turns.Delete(t.Name()) })
 	c := connect(t.Context(), t, baseURL(t).String())
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

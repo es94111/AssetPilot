@@ -132,10 +132,7 @@ func result(t testing.TB, w *httptest.ResponseRecorder) (text string, failed boo
 	t.Helper()
 	data, _, _ := strings.Cut(strings.TrimPrefix(w.Body.String(), "event: message\ndata: "), "\n")
 	var v struct {
-		Result struct {
-			Content []struct{ Type, Text string }
-			IsError bool
-		}
+		Result toolResult `json:"result"`
 	}
 	if err := json.Unmarshal([]byte(data), &v); err != nil || w.Code != http.StatusOK || len(v.Result.Content) != 1 {
 		t.Fatalf("不是工具的結果：%d %s", w.Code, w.Body)

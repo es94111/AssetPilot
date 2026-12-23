@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,11 +28,11 @@ type step struct {
 
 type nodeAnswers struct {
 	Responses []*struct {
-		Status  int
-		Headers map[string]string
-		Body    string
-	}
-	Rows [][]string
+		Status  int               `json:"status"`
+		Headers map[string]string `json:"headers"`
+		Body    string            `json:"body"`
+	} `json:"responses"`
+	Rows [][]string `json:"rows"`
 }
 
 func runNode(t *testing.T, db *store.Store, steps []step, tables []string) nodeAnswers {
@@ -86,6 +87,16 @@ func sameTime(row string) string {
 		return row
 	}
 	return feeRow.ReplaceAllStringFunc(row, func(s string) string { return s[:len(s)-1] + "0" })
+}
+
+// arrange 依內容排序，識別碼不列入。資料列在磁碟上的順序會因為更新與清理而改變。
+func arrange(rows []string) {
+	for i, row := range rows {
+		rows[i] = sameTime(row)
+	}
+	slices.SortFunc(rows, func(a, b string) int {
+		return strings.Compare(randomID.ReplaceAllString(a, "*"), randomID.ReplaceAllString(b, "*"))
+	})
 }
 
 // story 是一連串的請求，順序會影響結果。
@@ -147,7 +158,11 @@ func TestSameAsNode(t *testing.T) {
 		if w.Code != expected.Status || got != wanted {
 			t.Errorf("第 %d 步 %s %s\n得到 %d %s\n應為 %d %s", i, x.Method, body, w.Code, got, expected.Status, wanted)
 		}
-		var sent struct{ Params struct{ Name string } }
+		var sent struct {
+			Params struct {
+				Name string `json:"name"`
+			} `json:"params"`
+		}
 		if json.Unmarshal([]byte(body), &sent) == nil && strings.Contains(got, `"result":{"content"`) && !strings.Contains(got, `"isError":true`) {
 			succeeded[sent.Params.Name]++
 		}
@@ -158,14 +173,16 @@ func TestSameAsNode(t *testing.T) {
 		}
 	}
 	for i, table := range tables {
-		rows := testdb.One[[]string](t, right, `SELECT COALESCE(array_agg(to_jsonb(t)::text ORDER BY ctid), '{}') FROM `+table+" t")
+		rows := testdb.One[[]string](t, right, `SELECT COALESCE(array_agg(to_jsonb(t)::text), '{}') FROM `+table+" t")
 		if len(rows) != len(want.Rows[i]) {
 			t.Errorf("%s 有 %d 列，應為 %d 列", table, len(rows), len(want.Rows[i]))
 			continue
 		}
 		t.Logf("%s：%d 列", table, len(rows))
+		arrange(rows)
+		arrange(want.Rows[i])
 		for j, row := range rows {
-			if got, wanted := sameTime(mine.hide(row)), sameTime(node.hide(want.Rows[i][j])); got != wanted {
+			if got, wanted := mine.hide(row), node.hide(want.Rows[i][j]); got != wanted {
 				t.Errorf("%s 第 %d 列\n得到 %s\n應為 %s", table, j, got, wanted)
 			}
 		}

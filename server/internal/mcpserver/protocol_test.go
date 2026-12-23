@@ -24,7 +24,7 @@ type exchange struct {
 }
 
 // send 不經過憑證檢查，直接交給端點。真的開始查詢的工具以 DB 代替結果，和產生標準答案時相同。
-func (x exchange) send(t *testing.T) (*http.Response, string) {
+func (x exchange) send(t *testing.T) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/mcp", strings.NewReader(x.Body))
 	for name, value := range x.Headers {
@@ -39,7 +39,7 @@ func (x exchange) send(t *testing.T) (*http.Response, string) {
 	e.run = func(*http.Request, *tool, arguments) (string, bool) { return "DB", true }
 	w := httptest.NewRecorder()
 	httpapi.Serve(quiet(t), func(r *http.Request) (*httpapi.Response, error) { return e.respond(r), nil })(w, r)
-	return w.Result(), w.Body.String()
+	return w
 }
 
 // AI 工具會記住工具的說明與參數，所以每個位元組都要和 Node 相同。INT-03、INT-04。
@@ -47,16 +47,17 @@ func TestProtocolMatchesNode(t *testing.T) {
 	for _, name := range []string{"mcp-protocol", "mcp-arguments"} {
 		wrong := 0
 		for i, x := range golden.Load[exchange](t, name) {
-			res, out := x.send(t)
+			res := x.send(t)
+			out := res.Body.String()
 			kind := ""
 			if x.Type != nil {
 				kind = *x.Type
 			}
-			if res.StatusCode == x.Status && res.Header.Get("Content-Type") == kind && out == x.Out {
+			if res.Code == x.Status && res.Header().Get("Content-Type") == kind && out == x.Out {
 				continue
 			}
 			if wrong++; wrong <= 5 {
-				t.Errorf("%s 第 %d 筆 %v\n%.600s\n得到 %d %s %.1500s\n應為 %d %s %.1500s", name, i, x.Headers, x.Body, res.StatusCode, res.Header.Get("Content-Type"), out, x.Status, kind, x.Out)
+				t.Errorf("%s 第 %d 筆 %v\n%.600s\n得到 %d %s %.1500s\n應為 %d %s %.1500s", name, i, x.Headers, x.Body, res.Code, res.Header().Get("Content-Type"), out, x.Status, kind, x.Out)
 			}
 		}
 		if wrong > 0 {

@@ -29,6 +29,6 @@ for (const { at, sql, method, headers, body } of steps) {
   const response = await route[method](new NextRequest('http://localhost:3000/api/mcp', { method, headers, body }));
   out.push({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
 }
-const rows = tables.map((name) => queryAll(`SELECT to_jsonb(t)::text AS row FROM ${name} t ORDER BY ctid`).map(({ row }) => row));
+const rows = tables.map((name) => queryAll(`SELECT to_jsonb(t)::text AS row FROM ${name} t`).map(({ row }) => row));
 writeFileSync(process.argv[2], JSON.stringify({ responses: out, rows }));
 process.exit(0);

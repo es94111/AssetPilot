@@ -89,14 +89,11 @@ func TestNodeClientConnects(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	var v struct {
-		Server       implementation
-		Capabilities obj
-		Version      string
-		Tools        []string
-		Created      struct {
-			Content []textContent
-			IsError bool
-		}
+		Server       implementation `json:"server"`
+		Capabilities obj            `json:"capabilities"`
+		Version      string         `json:"version"`
+		Tools        []string       `json:"tools"`
+		Created      toolResult     `json:"created"`
 	}
 	if err := json.Unmarshal(out, &v); err != nil {
 		t.Fatal(err)

@@ -170,8 +170,8 @@ func writes(s *story) {
 	s.call("u", "create_credit_card_repayment", obj{"fromAccountId": "h-bank", "totalAmount": 0, "ledgerId": "shared", "idempotencyKey": "pay"})
 	s.call("u", "create_credit_card_repayment", obj{"fromAccountId": "h-bank", "totalAmount": 100, "ledgerId": "shared", "date": "2026/7/1"})
 	s.call("u", "create_credit_card_repayment", obj{"fromAccountId": "h-bank", "totalAmount": 100, "ledgerId": "shared", "date": "x"})
-	s.sql(`UPDATE transactions SET original_amount = original_amount + 1 WHERE id = (SELECT id FROM transactions WHERE user_id = 'pool' AND date = '2026-07-01' AND type = 'transfer_out' ORDER BY ctid LIMIT 1)`)
-	s.sql(`DELETE FROM transactions WHERE id = (SELECT id FROM transactions WHERE user_id = 'pool' AND date = '' AND type = 'transfer_in' ORDER BY ctid LIMIT 1)`)
+	s.sql(`UPDATE transactions SET original_amount = original_amount + 1 WHERE id = (SELECT id FROM transactions WHERE user_id = 'pool' AND date = '2026-07-01' AND type = 'transfer_out' ORDER BY amount LIMIT 1)`)
+	s.sql(`DELETE FROM transactions WHERE id = (SELECT id FROM transactions WHERE user_id = 'pool' AND date = '' AND type = 'transfer_in' ORDER BY amount LIMIT 1)`)
 	s.sql(`UPDATE accounts SET name = '改名' WHERE id = 'h-bank'`)
 	for _, args := range []obj{nil, {"ledgerId": "shared"}, {"ledgerId": "shared", "dateFrom": "2026-07-01", "dateTo": "2026-07-01"}, {"ledgerId": "shared", "pageSize": 1, "page": 2}, {"ledgerId": "shared", "dateTo": "2026-01-01"}} {
 		s.call("read", "list_credit_card_repayments", args)

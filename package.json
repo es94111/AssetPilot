@@ -31,7 +31,7 @@
     "test:us-stock": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/usStockFetch.test.ts",
     "test:stock-history": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/stockHistory.test.ts",
     "test:stock-dividend-sync": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/stockDividendSync.test.ts",
-    "test:portfolio-performance":"node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/portfolioPerformance.test.ts",
+    "test:portfolio-performance": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/portfolioPerformance.test.ts",
     "test:tw-stock-drip-day-trade": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/twStockDripAndDayTrade.test.ts",
     "test:dashboard-helpers": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/dashboardHelpers.test.ts",
     "test:report-heatmap": "node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/reportHeatmap.test.ts",

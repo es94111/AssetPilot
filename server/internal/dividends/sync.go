@@ -157,17 +157,18 @@ func periods(trades []dbq.StockTradesHistoryRow) (out []period) {
 }
 
 // sharesBefore 對應 calcSharesBefore。最後買進日是除權息日的前一個交易日，
-// 所以除權息日當天的買賣都不影響這次領多少。
-func (h *holding) sharesBefore(exDate string) float64 {
+// 所以除權息日當天的買賣都不影響這次領多少。given 是這次同步剛配到、還不在 trades 裡的股票。
+func (h *holding) sharesBefore(exDate string, given []dbq.StockTradesHistoryRow) float64 {
 	shares := 0.0
-	for _, t := range h.trades {
-		if t.Date >= exDate {
-			break
-		}
-		if t.Type == "buy" {
-			shares += t.Shares
-		} else {
-			shares -= t.Shares
+	for _, list := range [][]dbq.StockTradesHistoryRow{h.trades, given} {
+		for _, t := range list {
+			switch {
+			case t.Date >= exDate:
+			case t.Type == "buy":
+				shares += t.Shares
+			default:
+				shares -= t.Shares
+			}
 		}
 	}
 	return shares
@@ -297,17 +298,20 @@ func (s *Service) save(ctx context.Context, ownerID string, held *holdings, even
 	}
 }
 
-// plan 依序判斷每一筆除權息要不要寫入，要寫入的交給 write。不修改 held。
+// plan 對應 planDividendSync，依日期先後判斷每一筆除權息要不要寫入，要寫入的交給 write。不修改 held。
 func (held *holdings) plan(events []event, detailOf func(event) (*detail, error), write func(Record) error) (syncBody, error) {
 	out := syncBody{Errors: []string{}}
 	added := map[string][]record{}
+	given := map[string][]dbq.StockTradesHistoryRow{} // 這次剛配到的股票，後面的除權息也要計入
+	events = slices.Clone(events)
+	slices.SortStableFunc(events, func(a, b event) int { return strings.Compare(a.date, b.date) })
 	for _, e := range events {
 		h := held.byKey[stocks.MarketKey(e.market, e.symbol)]
 		if h == nil {
 			out.Skipped++
 			continue
 		}
-		shares := h.sharesBefore(e.date)
+		shares := h.sharesBefore(e.date, given[h.stockID])
 		if shares <= 0 || e.recordedIn(held.recorded[h.stockID]) || e.recordedIn(added[h.stockID]) {
 			out.Skipped++
 			continue
@@ -336,6 +340,9 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			return syncBody{}, err
 		}
 		added[h.stockID] = append(added[h.stockID], record{r.Date, r.Note})
+		if r.StockShares > 0 {
+			given[h.stockID] = append(given[h.stockID], dbq.StockTradesHistoryRow{Date: r.Date, Type: "buy", Shares: r.StockShares})
+		}
 		out.Synced++
 	}
 	return out, nil

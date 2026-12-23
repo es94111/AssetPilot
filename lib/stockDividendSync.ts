@@ -43,7 +43,7 @@ export interface DividendSyncPlan<H> {
 export function sharesBeforeExDate(txs: DividendHolding["txs"], exDate: string): number {
   let shares = 0;
   for (const t of txs) {
-    if (t.date >= exDate) break;
+    if (t.date >= exDate) continue;
     if (t.type === "buy") shares += t.shares;
     else shares -= t.shares;
   }
@@ -71,9 +71,11 @@ export function planDividendSync<H extends DividendHolding>(
 ): DividendSyncPlan<H> {
   const plan: DividendSyncPlan<H> = { records: [], skipped: 0, errors: [] };
   const added = new Map<H, DividendHolding["recorded"]>();
-  for (const event of events) {
+  const given = new Map<H, DividendHolding["txs"]>(); // 這次剛配到的股票，後面的除權息也要計入
+  const ordered = [...events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  for (const event of ordered) {
     const holding = holdingOf(event);
-    const shares = holding ? sharesBeforeExDate(holding.txs, event.date) : 0;
+    const shares = holding ? sharesBeforeExDate([...holding.txs, ...(given.get(holding) ?? [])], event.date) : 0;
     if (!holding || shares <= 0 || isRecorded(event, [...holding.recorded, ...(added.get(holding) ?? [])])) {
       plan.skipped++;
       continue;
@@ -104,6 +106,8 @@ export function planDividendSync<H extends DividendHolding>(
     const note = `${sourceOf(event)}自動同步（每股$${cashPerShare}${stockPer1000 > 0 ? `, 每千股配${stockPer1000}股` : ""}）`;
     plan.records.push({ holding, event, cashDividend, stockDividendShares, note });
     added.set(holding, [...(added.get(holding) ?? []), { date: event.date, note }]);
+    if (stockDividendShares > 0)
+      given.set(holding, [...(given.get(holding) ?? []), { date: event.date, type: "buy", shares: stockDividendShares }]);
   }
   return plan;
 }

@@ -287,9 +287,34 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 	return nil
 }
 
-// run 逐批執行備份的陳述式。再檢查一次，執行的才一定是檢查過的內容。
+// statementBatch 累積到一定大小再送出。
 //
-// 用擴充查詢協定送出，伺服器規定每次只能有一句，檢查有漏洞時也不能夾帶第二句。
+// 用擴充查詢協定，伺服器規定每次只能有一句，檢查有漏洞時也不能夾帶第二句。
+type statementBatch struct {
+	conn  *pgconn.PgConn
+	batch pgconn.Batch
+	size  int
+}
+
+func (b *statementBatch) add(ctx context.Context, statement []byte) error {
+	b.batch.ExecParams(string(statement), nil, nil, nil, nil)
+	if b.size += len(statement); b.size < applyBatch {
+		return nil
+	}
+	return b.flush(ctx)
+}
+
+func (b *statementBatch) flush(ctx context.Context) error {
+	if b.size == 0 {
+		return nil
+	}
+	err := b.conn.ExecBatch(ctx, &b.batch).Close()
+	b.batch, b.size = pgconn.Batch{}, 0
+	return err
+}
+
+// run 執行備份的陳述式。再檢查一次，執行的才一定是檢查過的內容。
+//
 // 外部鍵留到最後：較舊的匯出程式依名稱排序，可能排在它要用到的唯一限制前面。
 func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 	r, err := src()
@@ -297,29 +322,14 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 		return err
 	}
 	defer func() { _ = r.Close() }()
-	batch, size := &pgconn.Batch{}, 0
-	flush := func() error {
-		if size == 0 {
-			return nil
-		}
-		err := tx.Conn().PgConn().ExecBatch(ctx, batch).Close()
-		batch, size = &pgconn.Batch{}, 0
-		return err
-	}
-	add := func(statement []byte) error {
-		batch.ExecParams(string(statement), nil, nil, nil, nil)
-		if size += len(statement); size < applyBatch {
-			return nil
-		}
-		return flush()
-	}
+	batch := &statementBatch{conn: tx.Conn().PgConn()}
 	var foreignKeys [][]byte
 	check := newChecker(func(k kind, statement []byte) error {
 		if k == kindForeignKey {
 			foreignKeys = append(foreignKeys, bytes.Clone(statement))
 			return nil
 		}
-		return add(statement)
+		return batch.add(ctx, statement)
 	})
 	if _, err := io.Copy(check, r); err != nil {
 		return err
@@ -328,11 +338,11 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 		return err
 	}
 	for _, statement := range foreignKeys {
-		if err := add(statement); err != nil {
+		if err := batch.add(ctx, statement); err != nil {
 			return err
 		}
 	}
-	return flush()
+	return batch.flush(ctx)
 }
 
 // errLockLost 是 WithRestoreLock 取消 ctx 的原因。

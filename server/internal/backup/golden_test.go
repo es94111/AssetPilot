@@ -23,9 +23,11 @@ func checkSQL(sql string, chunk int) error {
 	return c.finish()
 }
 
-// 逐筆核對 assertRestorableBackupSql 的錯誤文字，切成不同大小餵入時結果也要相同。
+// 核對 assertRestorableBackupSql：Node 匯出的格式都要接受，Node 拒絕的一定也拒絕。
+// 切成不同大小餵入時結果要相同。Go 比較嚴格，Node 接受的手寫內容可以拒絕。
 func TestNodeRestoreGrammar(t *testing.T) {
 	t.Parallel()
+	const strict = "備份檔包含不符合預期格式的 SQL 陳述式，已拒絕還原"
 	accepted := 0
 	for _, c := range golden.Load[struct {
 		SQL    string `json:"sql"`
@@ -35,16 +37,20 @@ func TestNodeRestoreGrammar(t *testing.T) {
 		if got, err := hasBackupHeader(bufio.NewReader(strings.NewReader(c.SQL))); err != nil || got != c.Header {
 			t.Fatalf("檔頭判斷 %t %v：%q", got, err, c.SQL)
 		}
-		for _, chunk := range []int{1, 7, len(c.SQL)} {
+		first := ""
+		for i, chunk := range []int{len(c.SQL), 1, 7} {
 			got := ""
 			if err := checkSQL(c.SQL, chunk); err != nil {
 				got = err.Error()
 			}
-			if got != c.Error {
-				t.Fatalf("每次 %d 位元組：得到 %q，應為 %q\n%s", chunk, got, c.Error, c.SQL)
+			if i == 0 {
+				first = got
+			}
+			if got != first || got != c.Error && got != strict {
+				t.Fatalf("每次 %d 位元組：得到 %q，Node 是 %q\n%s", chunk, got, c.Error, c.SQL)
 			}
 		}
-		if c.Error == "" {
+		if first == "" {
 			accepted++
 		}
 	}

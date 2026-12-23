@@ -4,13 +4,15 @@ import { lib, save, series, int, pick, attempt } from '../cases-kit.mjs';
 
 const { assertRestorableBackupSql, isAssetPilotPostgresBackup } = await lib('postgresBackup');
 const header = '-- AssetPilot PostgreSQL backup\n';
+const table = 'CREATE TABLE "a""b" (\n  "id" text NOT NULL,\n  "備註" character varying(20) DEFAULT \'x;y\'::character varying,\n  "n" numeric(10,2) DEFAULT 0.5,\n  PRIMARY KEY ("id")\n);\n';
 const good = [
-  'DROP TABLE IF EXISTS "accounts" CASCADE;', 'drop table if exists "a""b" cascade;',
-  'CREATE TABLE "accounts" (\n  "id" text NOT NULL,\n  PRIMARY KEY ("id")\n);', 'CREATE TABLE "a""b" ("備註" text DEFAULT \'x;y\'::text);',
-  'ALTER TABLE "accounts" ADD CONSTRAINT "c""1" CHECK ((name <> \'\'::text));',
-  'CREATE UNIQUE INDEX i ON public.accounts USING btree (id);', 'CREATE INDEX i\nON\nx (id);', 'create index "ON" ON x (id);',
+  'DROP TABLE IF EXISTS "accounts" CASCADE;', 'drop table if exists "a""b" cascade;', table, 'CREATE TABLE "t" ("v" text[], "at" timestamp with time zone DEFAULT now());',
+  table + 'ALTER TABLE "a""b" ADD CONSTRAINT "c""1" CHECK (((id <> \'\'::text) AND (n = ANY (ARRAY[(1)::numeric, 2.5])))) NOT VALID;',
+  'ALTER TABLE "a""b" ADD CONSTRAINT "f" FOREIGN KEY (id, "備註") REFERENCES public.t(a, b) ON UPDATE CASCADE ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED;',
+  'ALTER TABLE "t" ADD CONSTRAINT "u" UNIQUE (id, "position");', table + 'CREATE UNIQUE INDEX i ON public."a""b" USING btree (id, lower(id) DESC) WHERE ((n IS NOT NULL) AND (id <> \'(\'::text));',
   'INSERT INTO "accounts" ("id", "n") VALUES (\'a\', 1);', 'INSERT INTO "accounts" ("id") VALUES (\'分號 ; 引號 \'\' $1 -- /* COMMIT; pg_sleep \');',
   'insert into "a""b" ("id") values (NULL);', "INSERT INTO \"t\" (\"v\") VALUES (') VALUES (');", "INSERT INTO \"t\" (\"v\") VALUES ('多行\n內容\\');",
+  'INSERT INTO "t" ("a", "b", "c", "d", "e") VALUES (-5, 1.5, 1e+21, -1.5e-7, TRUE);', "INSERT INTO \"t\" (\"v\") VALUES ('\\x00ff');",
 ];
 const bad = [
   'SELECT 1;', 'DROP TABLE "accounts" CASCADE;', 'DROP TABLE IF EXISTS accounts CASCADE;', 'DROP TABLE IF EXISTS "a" CASCADE, "b";',

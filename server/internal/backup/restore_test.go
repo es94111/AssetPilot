@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -126,7 +127,7 @@ func TestRoundTripWithNode(t *testing.T) {
 	}
 }
 
-// Node 和 Go 對同一個資料庫匯出的 SQL 要逐字相同。
+// Node 和 Go 對同一個資料庫匯出的 SQL，每一行都要相同。
 func TestSameSQLAsNode(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
@@ -142,17 +143,21 @@ func TestSameSQLAsNode(t *testing.T) {
 		}
 		return lines[2]
 	}
-	want, got := body(readAll(t, openFile(t, file))), body(dumpText(t, newService(t, s, nil), SQLOptions{LimitSize: true}))
-	if got == want {
-		return
+	// Go 把外部鍵移到最後，所以排序後才比較。
+	lines := func(text string) []string {
+		list := strings.Split(body(text), "\n")
+		slices.Sort(list)
+		return list
 	}
-	a, b := strings.Split(got, "\n"), strings.Split(want, "\n")
-	for i := range min(len(a), len(b)) {
-		if a[i] != b[i] {
-			t.Fatalf("第 %d 行不同\nGo   %.300s\nNode %.300s", i+3, a[i], b[i])
+	want, got := lines(readAll(t, openFile(t, file))), lines(dumpText(t, newService(t, s, nil), SQLOptions{LimitSize: true}))
+	for i := range min(len(want), len(got)) {
+		if want[i] != got[i] {
+			t.Fatalf("Go   %.300s\nNode %.300s", got[i], want[i])
 		}
 	}
-	t.Fatalf("行數不同：Go %d、Node %d", len(a), len(b))
+	if len(want) != len(got) {
+		t.Fatalf("行數不同：Go %d、Node %d", len(got), len(want))
+	}
 }
 
 var errDisk = errors.New("磁碟讀取失敗")
@@ -286,29 +291,27 @@ func TestRestoreOlderBackup(t *testing.T) {
 	}
 }
 
-// 缺少欄位的舊備份：後面還有 Node 時照樣還原，由 Node 重新啟動後補齊。沒有 Node 就沒有人會補，
-// 網站會停在 503 而且無法再還原一次，所以要整個取消。
-func TestRestoreRefusesOlderStructureWithoutNode(t *testing.T) {
+// 缺少欄位的舊備份：還原後需要登入的功能會全部停用，連再還原一次都做不到，所以要整個取消。
+// 後面有沒有 Node 都一樣，Node 要重新啟動才會補齊結構。
+func TestRestoreRefusesOlderStructure(t *testing.T) {
 	t.Parallel()
 	old := testdb.New(t)
 	testdb.User(t, old, "old")
 	testdb.Exec(t, old, "ALTER TABLE users DROP COLUMN timezone")
 	sql := dumpText(t, newService(t, old, nil), SQLOptions{})
-	for legacy, restored := range map[string]bool{"": false, "http://127.0.0.1:3001": true} {
-		s := testdb.New(t)
-		testdb.User(t, s, "new")
-		before := structure(t, s)
+	s := testdb.New(t)
+	testdb.User(t, s, "new")
+	before, shape := contents(t, s), structure(t, s)
+	for _, legacy := range []string{"", "http://127.0.0.1:3001"} {
 		err := newService(t, s, map[string]string{"LEGACY_URL": legacy}).RestoreSQL(t.Context(), SQLText(sql), RestoreOptions{})
 		var failed *TransactionError
-		var schema *store.SchemaError
-		if restored != (err == nil) || !restored && (!errors.As(err, &failed) || !failed.RolledBack || !errors.As(err, &schema)) {
+		var refused *RefusedError
+		if !errors.As(err, &failed) || !failed.RolledBack || !errors.As(err, &refused) || !strings.Contains(refused.Message, "版本較舊") {
 			t.Errorf("LEGACY_URL=%q 得到 %v", legacy, err)
 		}
-		if user := testdb.One[string](t, s, "SELECT string_agg(id, ',') FROM users"); (user == "old") != restored {
-			t.Errorf("LEGACY_URL=%q 還原後的使用者是 %s", legacy, user)
-		}
-		if (structure(t, s) == before) == restored {
-			t.Errorf("LEGACY_URL=%q 還原後的結構不對", legacy)
+		diff(t, "拒絕後", contents(t, s), before)
+		if structure(t, s) != shape {
+			t.Error("拒絕後結構改變了")
 		}
 	}
 }

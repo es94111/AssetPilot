@@ -41,6 +41,7 @@ jobs:
             --config p/javascript \
             --config p/typescript \
             --config p/react \
+            --config p/golang \
             --config p/owasp-top-ten \
             --error \
             --metrics off

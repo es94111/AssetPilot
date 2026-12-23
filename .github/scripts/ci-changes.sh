@@ -3,11 +3,10 @@
 # on stdin and writes web=, app=, mobile=, server= and pipeline= (true/false) on stdout.
 #
 #   web       Typecheck and npm test. Some of those tests read files under
-#             mobile/ (universal links, i18n, device names), so Flutter
-#             changes run them too.
+#             mobile/ (universal links, i18n), so Flutter changes run them too.
 #   app       What ships in the image: E2E and the container build and scan.
 #   mobile    Flutter analyze/test and the shared i18n generated-output check.
-#   server    Go checks against the Node reference implementation.
+#   server    Go tests, including the comparison with the frozen Node reference.
 #   pipeline  The container build and release path itself: also export both
 #             platforms and prove they assemble into the release index.
 #
@@ -54,13 +53,16 @@ else
       mobile/*)
         mobile=true web=true
         ;;
+      server/*)
+        app=true
+        ;;
       *)
         web=true app=true
         ;;
     esac
     case "$file" in
-      server/* | Dockerfile.go | Dockerfile.go.dockerignore | lib/* | app/* | proxy.ts | \
-        next.config.ts | changelog.json | package.json | package-lock.json | tests/setup/* | asset_openapi.yaml | shared/repayment-allocation/cases.json)
+      server/* | Dockerfile.go | Dockerfile.go.dockerignore | public/* | lib/apiIntegrationUi.ts | \
+        tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
         server=true
         ;;
     esac

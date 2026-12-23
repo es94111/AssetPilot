@@ -3,9 +3,9 @@ name: CI
 # 每個 PR 都要過的品質閘門。最後的「CI 結果」是 main 分支保護唯一的必要檢查：
 # 只依改動範圍跳過用不到的 job，跳過算通過，失敗或取消就擋下合併。
 #
-#   改動範圍 ─┬─ Web：型別檢查＋單元／整合測試（真的 PostgreSQL）
-#             ├─ Go：兩種 Linux 架構比對 Node 標準答案，使用隔離的 PostgreSQL
-#             ├─ E2E：Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
+#   改動範圍 ─┬─ Web：型別檢查＋瀏覽器端程式的單元測試
+#             ├─ Go：兩種 Linux 架構的測試，並和固定的 Node 參考版本比對
+#             ├─ E2E：Go 送出靜態網頁，跑 Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
 #             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋冒煙測試（同上）
 #             ├─ Flutter：iOS 3.47.9／Android 3.50.3 各跑 analyze＋test；
 #             │           i18n 產出同步；Android 另建置 release APK
@@ -34,7 +34,10 @@ defaults:
     shell: bash
 
 env:
-  NODE_VERSION: 24
+  # 只用來建置網頁與執行測試，正式環境沒有 Node。
+  NODE_VERSION: 26
+  # 參考版本（node-reference 標記）是 Node 24 的程式，只有 Go 的對照測試會執行它。
+  REFERENCE_NODE_VERSION: 24
 
 jobs:
   changes:
@@ -101,14 +104,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # 最後一個含 Node 伺服器的版本。標記不會移動，取不到就失敗，不能略過比對。
+      - name: Checkout the Node reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: node-reference
+          path: .node-reference
+          persist-credentials: false
+
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: ${{ env.REFERENCE_NODE_VERSION }}
           cache: npm
+          cache-dependency-path: .node-reference/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install and build the Node reference
+        run: node tools/node-reference.mjs --build
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -119,7 +131,7 @@ jobs:
       - name: Verify API scenario coverage and benchmark evidence
         working-directory: server
         run: |
-          node --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs \
+          node --import ./testdata/reference-hooks.mjs --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs \
             testdata/parity/go-station.test.mjs testdata/parity/dividends.test.mjs testdata/parity/stock-files.test.mjs \
             testdata/benchmark/metrics.test.mjs testdata/benchmark/heap.test.mjs testdata/benchmark/live.test.mjs \
             testdata/benchmark/plans.test.mjs testdata/benchmark/waits.test.mjs \
@@ -130,7 +142,7 @@ jobs:
       - name: Generate Node reference cases
         working-directory: server
         run: |
-          node testdata/gen.mjs .. testdata/golden
+          node testdata/gen.mjs ../.node-reference testdata/golden
           node testdata/compare-golden.mjs testdata/golden
 
       - name: Check dependencies and run Go tests
@@ -141,7 +153,7 @@ jobs:
           go vet ./...
           go test -race -count=1 -v ./...
 
-      # db/schema.sql 由 Node 的 initDB() 匯出；Node 改了結構而沒有重新匯出，在這裡擋下。
+      # db/schema.sql 要和參考版本的 initDB() 相同，v6 與 v7 才能共用同一個資料庫。
       - name: Check schema files against Node and generated queries
         working-directory: server
         run: |
@@ -158,38 +170,14 @@ jobs:
           govulncheck ./...
 
       - name: Check real responses against OpenAPI and compare both test databases
-        env:
-          NEXT_TELEMETRY_DISABLED: "1"
-        run: |
-          ENV_PATH="$(mktemp -d)/.env" npm run build
-          node server/testdata/parity/local.mjs
+        run: node server/testdata/parity/local.mjs --go=all
 
   web:
     name: Web 型別與測試
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-        env:
-          POSTGRES_DB: assetpilot_test
-          POSTGRES_USER: assetpilot
-          POSTGRES_PASSWORD: assetpilot
-        ports:
-          - "5432:5432"
-        options: >-
-          --health-cmd "psql -X -U assetpilot -d assetpilot_test -c 'SELECT 1'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      # 有 DATABASE_URL 時，PostgreSQL 整合測試不再跳過。
-      DATABASE_URL: postgres://assetpilot:assetpilot@localhost:5432/assetpilot_test
-      # 備份路由整合測試需要另一個空的資料庫（下方步驟建立）。
-      ASSETPILOT_BACKUP_TEST_DATABASE_URL: postgres://assetpilot:assetpilot@localhost:5432/assetpilot_backup_test
-      JWT_SECRET: ci-jwt-secret-not-for-production-use-0123456789
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -208,11 +196,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Create the empty backup-test database
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE assetpilot_backup_test'
-
-      # 包含 i18n 字典對齊、OpenAPI 漂移與 ISO 檢查。
-      - name: Unit and integration tests
+      # 包含 i18n 字典對齊。API 文件由 Go 的測試核對。
+      - name: Unit tests
         run: npm test
 
       # docker-publish 在 main 上才會用到這兩支腳本；先在 PR 跑一次，
@@ -265,6 +250,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium

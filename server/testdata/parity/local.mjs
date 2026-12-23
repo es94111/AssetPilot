@@ -54,14 +54,29 @@ async function runSuite(name, index) {
         await delay(500);
       }
     }
-    const child = spawnSync(process.execPath, [
-      '--experimental-transform-types', '--import', './tests/setup/register.mjs', 'server/testdata/parity/twins.mjs',
-    ], {
+    const flags = ['--experimental-transform-types', '--import', './tests/setup/register.mjs'];
+    const env = {
+      PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1',
+      ASSETPILOT_GO_JOBS: 'invoice-match,recurring,stock-recurring,stock-price,webhook,reports,restic,push,keyring,audit-prune',
+    };
+    if (name === 'core') {
+      // The Node-only reference needs a movable user clock. Keep it out of both
+      // fixed-clock HTTP stations and never clone its records into either one.
+      docker('exec', id, 'createdb', '-U', 'postgres', 'parity_recurring_test');
+      const home = mkdtempSync(join(tmp, 'recurring-'));
+      execFileSync(process.execPath, [...flags, 'server/testdata/parity/recurring.mjs'], {
+        cwd: root, stdio: 'inherit', timeout: 120_000,
+        env: {
+          ...env, HOME: home, ENV_PATH: join(home, '.env'),
+          TEST_DATABASE_URL: `postgresql://postgres:${password}@127.0.0.1:${port}/parity_recurring_test`,
+        },
+      });
+    }
+    const child = spawnSync(process.execPath, [...flags, 'server/testdata/parity/twins.mjs'], {
       cwd: root, stdio: 'inherit',
       env: {
-        PARITY_SUITE: name, PARITY_RUN: String(index), PATH: process.env.PATH, HOME: tmp, ENV_PATH: join(tmp, '.env'),
-        NEXT_TELEMETRY_DISABLED: '1', PARITY_PG_PORT: port, PARITY_PG_PASSWORD: password,
-        ASSETPILOT_GO_JOBS: 'invoice-match,recurring,stock-recurring,stock-price,webhook,reports,restic,push,keyring,audit-prune',
+        ...env, PARITY_SUITE: name, PARITY_RUN: String(index), HOME: tmp, ENV_PATH: join(tmp, '.env'),
+        PARITY_PG_PORT: port, PARITY_PG_PASSWORD: password,
       },
     });
     if (child.error) throw child.error;

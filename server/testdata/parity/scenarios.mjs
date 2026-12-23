@@ -10,6 +10,7 @@ import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
 import { invoices } from './invoices.mjs';
 import { publicApi } from './public-api.mjs';
+import { withCSVImports } from './csv-imports.mjs';
 import { investments, withStockDeletionChecks } from './investments.mjs';
 import { profile } from './profile.mjs';
 import { transactions } from './transactions.mjs';
@@ -231,6 +232,7 @@ export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
+    if (operation === 'createReconciliationImport' && kind === 'success') return withCSVImports(request);
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
     if (operation === 'getTwseStock' && kind === 'success') {
       return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];

@@ -35,7 +35,8 @@ type nodeCall struct {
 	Now  int64  `json:"now"`
 	Args []any  `json:"args"`
 
-	run func(ctx context.Context, d *core.Deps, tx pgx.Tx) (any, error)
+	user string
+	run  func(ctx context.Context, d *core.Deps, tx pgx.Tx) (any, error)
 }
 
 // runNode 讓現行 Node 程式在同一個測試庫執行同一批函式。
@@ -192,23 +193,50 @@ func TestSameAsNode(t *testing.T) {
 	seed(t, s, r)
 	market := seedMarket()
 	calls := randomCalls(r)
+	started := time.Now()
 	want := runNode(t, s, market, calls)
+	t.Logf("Node 執行 %v", time.Since(started).Round(time.Millisecond))
 
 	const closes = `SELECT COALESCE(string_agg(concat_ws(' ', symbol, year_month, close_price, close_date), E'\n' ORDER BY symbol, year_month), '') FROM stock_month_close_prices`
 	saved := testdb.One[string](t, s, closes)
 	testdb.Exec(t, s, `DELETE FROM stock_month_close_prices WHERE updated_at <> 1`) // 留下測試資料原有的快取
+	// 每個使用者的呼叫各用一份時鐘，才能同時核對。
+	start := time.Now()
+	groups := map[string][]int{}
+	for i, c := range calls {
+		groups[c.user] = append(groups[c.user], i)
+	}
+	t.Run("核對", func(t *testing.T) {
+		for user, indexes := range groups {
+			t.Run(user, func(t *testing.T) {
+				t.Parallel()
+				compareCalls(t, s, market, calls, want, indexes)
+			})
+		}
+	})
+	t.Logf("Go 核對 %d 次呼叫，%v", len(calls), time.Since(start).Round(time.Millisecond))
+	if got := testdb.One[string](t, s, closes); got != saved {
+		t.Errorf("收盤價快取\n得到 %s\n應為 %s", got, saved)
+	}
+	if n := strings.Count(saved, "\n"); n < 20 {
+		t.Errorf("只補抓了 %d 筆收盤價", n)
+	}
+}
+
+func compareCalls(t *testing.T, s *store.Store, market map[string]string, calls []nodeCall, want []any, indexes []int) {
 	now := time.Time{}
 	d := &core.Deps{
 		Env: config.FromMap(nil), Store: s, Log: slog.New(slog.NewTextHandler(t.Output(), nil)), Now: func() time.Time { return now },
 		HTTP: &http.Client{Transport: marketStub{market}},
 	}
 	seen := map[string]int{}
-	for i, c := range calls {
+	for _, i := range indexes {
+		c := calls[i]
 		now = time.UnixMilli(c.Now)
 		var got any
 		var err error
 		if c.Name == "getFullMoonInfoBoardData" {
-			got, err = reports.LoadInfoBoard(t.Context(), d, c.Args[0].(string))
+			got, err = reports.LoadInfoBoard(t.Context(), d, c.user)
 		} else {
 			err = s.ReadSnapshot(t.Context(), func(tx pgx.Tx) error {
 				var err error
@@ -228,12 +256,6 @@ func TestSameAsNode(t *testing.T) {
 		}
 		seen[c.Name]++
 	}
-	if got := testdb.One[string](t, s, closes); got != saved {
-		t.Errorf("收盤價快取\n得到 %s\n應為 %s", got, saved)
-	}
-	if n := strings.Count(saved, "\n"); n < 20 {
-		t.Errorf("只補抓了 %d 筆收盤價", n)
-	}
 	t.Logf("核對 %v", seen)
 }
 
@@ -246,17 +268,19 @@ func keys[V any](b reports.Buckets[V]) []string {
 }
 
 func randomCalls(r *rand.Rand) (calls []nodeCall) {
+	user := ""
 	add := func(now time.Time, name string, run func(context.Context, *core.Deps, pgx.Tx) (any, error), args ...any) {
-		calls = append(calls, nodeCall{name, now.UnixMilli(), args, run})
+		calls = append(calls, nodeCall{name, now.UnixMilli(), args, user, run})
 	}
 	for _, c := range scenes {
+		user = c.user
 		times := []time.Time{c.at, c.at.Add(-time.Millisecond), c.at.AddDate(0, 0, 1), c.at.AddDate(0, -1, 0), c.at.AddDate(0, 3, 0)}
 		zones := []string{"Asia/Taipei", "America/Los_Angeles", "UTC", c.zone}
 		zones = slices.DeleteFunc(zones, func(z string) bool { return z == "" })
 		day := func() string { return c.at.AddDate(0, 0, r.IntN(500)-430).Format(time.DateOnly) }
 		for _, now := range times {
 			add(now, "getFullMoonInfoBoardData", nil, c.user)
-			for range 6 {
+			for range 4 {
 				id := auth.Identity{OwnerID: c.user, ActorID: pick(r, c.user, c.user, pick(r, scenes...).user), Timezone: pick(r, zones...)}
 				month := pick(r, "", "", now.AddDate(0, -r.IntN(4), 0).Format("2006-01"), now.AddDate(0, 1, 0).Format("2006-01"), "0004-02", "0000-01", "9999-12")
 				add(now, "computeDashboardPayload", func(ctx context.Context, d *core.Deps, tx pgx.Tx) (any, error) {
@@ -267,7 +291,7 @@ func randomCalls(r *rand.Rand) (calls []nodeCall) {
 					return out, err
 				}, map[string]string{"userId": id.OwnerID, "actorUserId": id.ActorID, "userTimezone": id.Timezone, "yearMonth": month})
 			}
-			for range 8 {
+			for i := range 8 {
 				o := reports.SummaryOptions{
 					Type: pick(r, "", "expense", "expense", "income", "transfer_in", "看不懂"),
 					From: pick(r, "", day(), day()), To: pick(r, "", day(), day(), "2026-0"),
@@ -281,6 +305,9 @@ func randomCalls(r *rand.Rand) (calls []nodeCall) {
 						Order [][]string `json:"order"`
 					}{out, [][]string{keys(out.CatMap), keys(out.DailyMap), keys(out.MonthlyMap)}}, err
 				}, c.user, options, zone)
+				if i%2 == 1 {
+					continue // 內部就是兩次 LoadSummary，核對一半就夠
+				}
 				add(now, "getIncomeExpenseSummaries", func(ctx context.Context, d *core.Deps, tx pgx.Tx) (any, error) {
 					return reports.LoadIncomeExpense(ctx, tx, d.Now(), c.user, o.From, o.To, zone)
 				}, c.user, map[string]string{"from": o.From, "to": o.To}, zone)

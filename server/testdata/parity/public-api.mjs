@@ -101,8 +101,8 @@ export function withPublicApiChecks(request) {
     expect: { '/code': 'ValidationError', '/field': field },
   });
   const create = (name, body, more = {}) => step('createV1Transaction', name, 'POST', tx, 201, { body, ...more });
-  const badCreate = (name, body, status, code) => create(name, { type: 'expense', amount: 1, date: '2026-08-15', ...body }, {
-    expectStatus: status, expect: { '/code': code },
+  const badCreate = (name, body, status, code, more = {}) => create(name, { type: 'expense', amount: 1, date: '2026-08-15', ...body }, {
+    expectStatus: status, expect: { '/code': code }, ...more,
   });
   const foreign = { type: 'expense', amount: 1, originalAmount: '12.34', currency: 'usd', fxRate: 32.125, fxFee: '3.4', date: '2026-08-17',
     categoryId: '{{category}}', accountId: '{{account}}', note: 'Coffee 100%_\\', excludeFromStats: 1 };
@@ -123,7 +123,7 @@ export function withPublicApiChecks(request) {
     badCreate('parent-category', { categoryId: '{{parent}}' }, 400, 'ValidationError'),
     badCreate('missing-account', { accountId: 'missing' }, 400, 'ValidationError'),
     badCreate('bad-rate', { currency: 'USD', fxRate: 0 }, 400, 'ValidationError'),
-    badCreate('nul-note', { note: 'a\0b' }, 400, 'WriteFailed'),
+    badCreate('nul-note', { note: 'a\0b' }, 400, 'WriteFailed', { messages: ['/error'] }), // Node 會送出資料庫的原文
     list('page-1', range + '&limit=2', { save: { apiCursor: '/nextCursor' }, expect: { '/total': 3, '/transactions/1/id': '{{apiIncome}}' } }),
     list('page-2', range + '&limit=2&cursor={{apiCursor}}', { expect: { '/total': 3, '/nextCursor': null, '/transactions/0/id': '{{apiPlain}}' } }),
     list('wildcard', tx + '?q=%25_%5C', { expect: { '/total': 1, '/transactions/0/id': '{{apiForeign}}' } }),

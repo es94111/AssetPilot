@@ -48,6 +48,8 @@ type Case struct {
 	Body         jsontext.Value    `json:"body,omitempty"`
 	Save         map[string]string `json:"save,omitempty"`       // 變數名 → 回應欄位，例如 {"acc": "/id"}，寫法見 lookupText
 	Timestamps   []string          `json:"timestamps,omitempty"` // 格式檢查與逐欄比對都要通過
+	// Messages 是 Go 刻意換成固定訊息的欄位，例如不送出資料庫的原文。兩邊都要有文字，但不必相同。
+	Messages []string `json:"messages,omitempty"`
 }
 
 type Side struct {

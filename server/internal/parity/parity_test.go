@@ -96,6 +96,20 @@ func TestAllowedDelays(t *testing.T) {
 	}
 }
 
+// 只有列出的欄位可以換成別的訊息，而且兩邊都要有文字。
+func TestReplacedMessages(t *testing.T) {
+	const node = `{"error":"invalid byte sequence","code":"WriteFailed"}`
+	for body, want := range map[string]int{
+		`{"error":"資料含有無法儲存的內容","code":"WriteFailed"}`: 0, `{"error":"","code":"WriteFailed"}`: 1, `{"error":null,"code":"WriteFailed"}`: 1,
+		`{"code":"WriteFailed"}`: 1, `{"error":"x","code":"Other"}`: 1,
+	} {
+		got, err := Run(responseSide(t, nil, node), responseSide(t, nil, body), []Case{{Name: "m", Method: "GET", Path: "/", Messages: []string{"/error"}}})
+		if err != nil || len(got) != want {
+			t.Errorf("%s 得到 %v %v", body, got, err)
+		}
+	}
+}
+
 func TestExpectedStatusAndInputs(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Cookie") != "authToken=fixture" {

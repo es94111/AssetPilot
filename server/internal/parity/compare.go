@@ -68,6 +68,11 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			continue
 		}
 		walk("", va, vb, func(field string, x, y any) {
+			before, _ := x.(string)
+			after, _ := y.(string)
+			if slices.Contains(c.Messages, field) && before != "" && after != "" {
+				return
+			}
 			report(fmt.Sprintf("欄位 %s：%s", cmp.Or(field, "（整份內容）"), contrast(leftName, x, rightName, y)))
 		})
 	}

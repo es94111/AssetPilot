@@ -9,37 +9,6 @@ import (
 	"context"
 )
 
-const statsReportAccountTotals = `-- name: StatsReportAccountTotals :many
-SELECT COALESCE(account_id, '')::text AS account_id,
-       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0)::numeric AS total
-  FROM transactions WHERE user_id = $1 GROUP BY account_id
-`
-
-type StatsReportAccountTotalsRow struct {
-	AccountID string
-	Total     float64
-}
-
-func (q *Queries) StatsReportAccountTotals(ctx context.Context, userID string) ([]StatsReportAccountTotalsRow, error) {
-	rows, err := q.db.Query(ctx, statsReportAccountTotals, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []StatsReportAccountTotalsRow{}
-	for rows.Next() {
-		var i StatsReportAccountTotalsRow
-		if err := rows.Scan(&i.AccountID, &i.Total); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const statsReportAccounts = `-- name: StatsReportAccounts :many
 SELECT id, COALESCE(initial_balance, 0)::numeric AS initial_balance, COALESCE(currency, '')::text AS currency,
        COALESCE(exclude_from_total, 0)::bigint AS exclude_from_total

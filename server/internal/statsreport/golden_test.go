@@ -19,7 +19,7 @@ func TestEmailMatchesNode(t *testing.T) {
 		Name, Email   string
 		Totals        dbq.StatsReportTotalsRow
 		Accounts      []dbq.StatsReportAccountsRow
-		Changes       []dbq.StatsReportAccountTotalsRow
+		Entries       []dbq.AccountsOwnerEntriesRow
 		Categories    []dbq.StatsReportTopCategoriesRow
 		Recent        []dbq.StatsReportRecentRow
 		Days          []dbq.StatsReportDailyRow
@@ -38,7 +38,7 @@ func TestEmailMatchesNode(t *testing.T) {
 			t.Errorf("第 %d 筆 %s %s 查詢的日期是 %s，應為 %s", i, c.Freq, c.TZ, got, want)
 		}
 		r, err := assemble(cal, figures{
-			totals: c.Totals, accounts: c.Accounts, changes: c.Changes, categories: c.Categories,
+			totals: c.Totals, accounts: c.Accounts, entries: c.Entries, categories: c.Categories,
 			recent: c.Recent, days: c.Days, stocks: c.Stocks, trades: c.Trades, rates: c.Rates,
 		})
 		if err != nil {

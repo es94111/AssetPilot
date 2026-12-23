@@ -9,6 +9,7 @@ import (
 	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/accounts"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
@@ -19,7 +20,7 @@ import (
 type figures struct {
 	totals     dbq.StatsReportTotalsRow
 	accounts   []dbq.StatsReportAccountsRow
-	changes    []dbq.StatsReportAccountTotalsRow // 每個帳戶的收入減支出
+	entries    []dbq.AccountsOwnerEntriesRow // 所有帳戶的交易
 	categories []dbq.StatsReportTopCategoriesRow
 	recent     []dbq.StatsReportRecentRow
 	days       []dbq.StatsReportDailyRow // 只有週報需要
@@ -87,7 +88,7 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 	if f.accounts, err = q.StatsReportAccounts(ctx, owner); err != nil {
 		return f, err
 	}
-	if f.changes, err = q.StatsReportAccountTotals(ctx, owner); err != nil {
+	if f.entries, err = q.AccountsOwnerEntries(ctx, owner); err != nil {
 		return f, err
 	}
 	// 月報列出上個月的支出分類，日報與週報列出本月。
@@ -128,6 +129,9 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 
 // currencies 列出需要換算匯率的幣別。
 func (f figures) currencies() (out []string) {
+	for _, a := range f.accounts {
+		out = append(out, money.NormalizeCurrency(a.Currency))
+	}
 	for _, s := range f.stocks {
 		out = append(out, stocks.Currency(s.Market))
 	}
@@ -141,7 +145,7 @@ func assemble(c calendar, f figures) (r report, err error) {
 	r.incomeChange = change(t.PeriodIncome, t.CompareIncome)
 	r.expenseChange = change(t.PeriodExpense, t.CompareExpense)
 	r.netDiff = change(r.periodNet, t.CompareIncome-t.CompareExpense)
-	r.balances = sumBalances(f.accounts, f.changes)
+	r.balances = sumBalances(f.accounts, f.entries, f.rates)
 	if r.stock, err = summarize(f.stocks, f.trades, f.rates); err != nil {
 		return report{}, err
 	}
@@ -159,31 +163,26 @@ func change(current, previous float64) *float64 {
 	return &pct
 }
 
-// sumBalances 依幣別加總帳戶餘額，保留幣別第一次出現的順序。
-//
-// 交易金額一律是台幣，Node 直接加進外幣帳戶的餘額，這裡照做。
-func sumBalances(accounts []dbq.StatsReportAccountsRow, changes []dbq.StatsReportAccountTotalsRow) []balance {
-	changed := make(map[string]float64, len(changes))
-	for _, c := range changes {
-		changed[c.AccountID] = c.Total
+// sumBalances 依幣別加總帳戶餘額，保留幣別第一次出現的順序。每個帳戶的餘額和帳戶頁相同，以帳戶自己的幣別計算。
+func sumBalances(list []dbq.StatsReportAccountsRow, rows []dbq.AccountsOwnerEntriesRow, fx rates.Map) []balance {
+	entries := map[string][]accounts.Entry{}
+	for _, e := range rows {
+		entries[e.AccountID] = append(entries[e.AccountID], accounts.Entry{Type: e.Type, Amount: e.Amount, Currency: e.Currency, OriginalAmount: e.OriginalAmount})
 	}
 	var out []balance
 	at := map[string]int{}
-	for _, a := range accounts {
+	for _, a := range list {
 		if a.ExcludeFromTotal != 0 {
 			continue
 		}
-		currency := a.Currency
-		if currency == "" {
-			currency = "TWD"
-		}
+		currency := money.NormalizeCurrency(a.Currency)
 		i, ok := at[currency]
 		if !ok {
 			i = len(out)
 			at[currency] = i
 			out = append(out, balance{currency: currency})
 		}
-		out[i].amount = out[i].amount + a.InitialBalance + changed[a.ID]
+		out[i].amount += accounts.Sum(a.InitialBalance, currency, fx[currency], entries[a.ID])
 	}
 	return out
 }

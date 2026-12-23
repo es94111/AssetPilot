@@ -1,6 +1,6 @@
 // @ts-nocheck
 
-import { getExchangeRateToTwd } from './accountHelpers';
+import { calcBalance, getExchangeRateToTwd, normalizeCurrency } from './accountHelpers';
 import { queryAll, queryOne } from './db';
 import { getTranslator } from './i18n/getDictionary';
 import { settleSameDayBuysFirst } from './moneyDecimal';
@@ -169,9 +169,9 @@ export function buildUserStatsReport(userId, freq = 'daily', userTimezone = 'Asi
   const balanceByCurrency = {};
   for (const account of accounts) {
     if (account.exclude_from_total) continue;
-    const currency = account.currency || 'TWD';
-    const txTotal = total('SELECT COALESCE(SUM(CASE WHEN type = \'income\' THEN amount ELSE -amount END),0) AS total FROM transactions WHERE user_id = ? AND account_id = ?', [userId, account.id]);
-    balanceByCurrency[currency] = (balanceByCurrency[currency] || 0) + (Number(account.initial_balance) || 0) + txTotal;
+    // 餘額用帳戶自己的幣別計算，和帳戶頁相同：同幣別的交易取原幣金額，其他用匯率換算，轉入是增加。
+    const currency = normalizeCurrency(account.currency);
+    balanceByCurrency[currency] = (balanceByCurrency[currency] || 0) + calcBalance(account.id, account.initial_balance, userId, currency);
   }
 
   const topCategories = queryAll(`

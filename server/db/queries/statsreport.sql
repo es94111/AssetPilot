@@ -97,11 +97,6 @@ SELECT id, COALESCE(initial_balance, 0)::numeric AS initial_balance, COALESCE(cu
        COALESCE(exclude_from_total, 0)::bigint AS exclude_from_total
   FROM accounts WHERE user_id = @user_id;
 
--- name: StatsReportAccountTotals :many
-SELECT COALESCE(account_id, '')::text AS account_id,
-       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0)::numeric AS total
-  FROM transactions WHERE user_id = @user_id GROUP BY account_id;
-
 -- 日報與週報列出本月（只看 pattern），月報列出上個月（只看頭尾日期）。
 -- name: StatsReportTopCategories :many
 SELECT COALESCE(pc.name, c.name, '未分類')::text AS name,

@@ -25,3 +25,23 @@ func TestUSStocksAreInTWD(t *testing.T) {
 		}
 	}
 }
+
+// 外幣帳戶的餘額用帳戶自己的幣別計算，轉入是增加，和帳戶頁顯示的相同。
+func TestForeignAccountBalance(t *testing.T) {
+	db := testdb.New(t)
+	testdb.User(t, db, "u")
+	testdb.Exec(t, db, `INSERT INTO exchange_rates (user_id, currency, rate_to_twd, updated_at, is_manual) VALUES ('u', 'USD', '30', 1, 1)`)
+	testdb.Exec(t, db, `INSERT INTO accounts (id, user_id, name, initial_balance, currency) VALUES ('usd', 'u', '美元', 1000, 'USD'), ('twd', 'u', '台幣', 10000, 'TWD')`)
+	testdb.Exec(t, db, `INSERT INTO transactions (id, user_id, account_id, type, amount, currency, original_amount, twd_amount, date) VALUES
+		('a', 'u', 'usd', 'expense', 3000, 'USD', 100, 3000, '2026-01-02'), ('b', 'u', 'usd', 'income', 6000, 'TWD', 6000, 6000, '2026-01-02'),
+		('c', 'u', 'twd', 'transfer_in', 5000, 'TWD', 5000, 5000, '2026-01-02')`)
+	mail, err := open(t, db, nil).service().Build(t.Context(), "u", "daily", "Asia/Taipei", "名稱", "u@example.test", time.UnixMilli(start))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{">USD 1,100<", ">TWD 15,000<"} { // 1000 - 100 + 6000/30、10000 + 5000
+		if !strings.Contains(mail.HTML, want) {
+			t.Errorf("信件裡沒有 %s", want)
+		}
+	}
+}

@@ -34,12 +34,17 @@ save('stats-email', series(2200, (i) => {
     now, freq, tz, name: pick([text(), '王小明', '']), email: pick(['a@example.test', '<x>@example.test', '@example.test', '']),
     totals: { monthIncome: money(), monthExpense: money(), compareIncome: money(), compareExpense: money(), periodIncome: money(), periodExpense: money() },
     accounts: series(pick([0, 1, 3, 6]), (n) => ({ id: 'a' + n, initialBalance: signed(), currency: pick(['TWD', 'USD', 'JPY', '', '<i>']), excludeFromTotal: pick([0, 0, 0, 1]) })),
-    changes: [], categories: series(pick([0, 1, 5]), () => ({ name: text() || '未分類', color: pick(['#ff0000', '#ABC', 'red', '#12345678', '#123456789', '"><script>', '']), total: money() })).sort((a, b) => b.total - a.total),
+    entries: [], categories: series(pick([0, 1, 5]), () => ({ name: text() || '未分類', color: pick(['#ff0000', '#ABC', 'red', '#12345678', '#123456789', '"><script>', '']), total: money() })).sort((a, b) => b.total - a.total),
     recent: series(pick([0, 1, 8]), () => ({ type: pick(['income', 'expense']), amount: money(), date: '2026-0' + int(1, 9) + '-11', note: text(), category: text() })),
     days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, market: more(['TW', 'TW', 'US', '']), currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [],
-    rates: { TWD: 1, USD: more([30, 31.1234, 0.5]) },
+    rates: { TWD: 1, USD: more([30, 31.1234, 0.5]), JPY: more([0.2, 0.2134]) },
   };
-  c.changes = c.accounts.filter(() => rnd() < 0.7).map(({ id }) => ({ accountId: id, total: signed() }));
+  const entry = (accountId, type, amount) => ({ accountId, type, amount, currency: more(['TWD', 'USD', 'usd', 'JPY', '']), originalAmount: more([0, 0, 12.5, 99999.99]) });
+  c.entries = c.accounts.filter(() => rnd() < 0.7).flatMap(({ id }) => {
+    const total = signed();
+    return [entry(id, total < 0 ? 'expense' : 'income', Math.abs(total)),
+      ...series(more([0, 1, 3]), () => entry(id, more(['income', 'expense', 'transfer_in', 'transfer_out']), more([0.5, 1000, 33.33, 1234567.891])))];
+  });
   for (const { id } of c.stocks) {
     c.trades.push(...series(int(0, 6), () => ({ stockId: id, date: '2026-0' + more([1, 1, 2]) + '-05', type: rnd() < 0.65 ? 'buy' : 'sell', shares: pick([1, 10, 1000, 0.5, rnd() * 100]), price: pick([0, 10, 33.3, rnd() * 900]), fee: pick([0, 20, 1.5]), tax: pick([0, 3]) })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
   }
@@ -48,11 +53,11 @@ save('stats-email', series(2200, (i) => {
   let categoryCalls = 0;
   globalThis.answerOne = (sql, params) => {
     if (sql.includes('FROM exchange_rates')) return { rate_to_twd: String(c.rates[params[1]]) };
-    if (sql.includes('account_id = ?')) return { total: c.changes.find((v) => v.accountId === params[1])?.total ?? 0 };
     ranges.push(params.slice(1).join(' '));
     return { total: sums[ranges.length - 1] };
   };
   globalThis.answerAll = (sql, params) => {
+    if (sql.includes('WHERE account_id = ?')) return c.entries.filter((e) => e.accountId === params[0]).map((e) => ({ ...e, original_amount: e.originalAmount }));
     if (sql.includes('FROM accounts')) return c.accounts.map((a) => ({ id: a.id, initial_balance: a.initialBalance, currency: a.currency, exclude_from_total: a.excludeFromTotal }));
     if (sql.includes('LEFT JOIN categories pc')) return (categoryCalls++ === 0) === (freq !== 'monthly') ? c.categories : [];
     if (sql.includes('cat_name')) return c.recent.map((t) => ({ ...t, cat_name: t.category }));

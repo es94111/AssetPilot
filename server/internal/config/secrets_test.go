@@ -405,3 +405,44 @@ func TestWebLoginConfig(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// 管理員在 Node 的後台改了儲存設定後，Go 不必重啟就要看到。其他設定不能在執行中改變。
+func TestRuntimeSettingsFollowFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".env")
+	write := func(content string, at int64) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, time.Unix(at, 0), time.Unix(at, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	public, private, err := NewVAPIDKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := "JWT_SECRET=first\nAPI_TOKEN_ENCRYPTION_KEY=a\nVAPID_PUBLIC_KEY=" + public + "\nVAPID_PRIVATE_KEY=" + private + "\n"
+	write(keys+"MEGA_S4_BUCKET=file\nMEGA_S4_PREFIX=old\n", 1000)
+	env, err := LoadWith(slog.New(slog.DiscardHandler), Options{Base: FromMap(map[string]string{"ENV_PATH": path, "MEGA_S4_BUCKET": "os"})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(want map[string]string) {
+		t.Helper()
+		for name, value := range want {
+			if got := env.Get(name); got != value {
+				t.Errorf("%s 是 %q，應為 %q", name, got, value)
+			}
+		}
+	}
+	check(map[string]string{"MEGA_S4_BUCKET": "os", "MEGA_S4_PREFIX": "old", "MEGA_S4_REGION": ""})
+	write(strings.Replace(keys, "first", "second", 1)+"MEGA_S4_BUCKET=file\nMEGA_S4_PREFIX=new\nMEGA_S4_REGION=g\n", 2000)
+	check(map[string]string{"MEGA_S4_BUCKET": "os", "MEGA_S4_PREFIX": "new", "MEGA_S4_REGION": "g", "JWT_SECRET": "first"})
+	write(keys+"MEGA_S4_BUCKET=changed\nMEGA_S4_PREFIX=new\n", 3000)
+	check(map[string]string{"MEGA_S4_BUCKET": "changed", "JWT_SECRET": "first"})
+	if err := WriteEnvVars(env, map[string]string{"MEGA_S4_PREFIX": "go"}); err != nil {
+		t.Fatal(err)
+	}
+	check(map[string]string{"MEGA_S4_BUCKET": "changed", "MEGA_S4_PREFIX": "go"})
+}

@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"sync"
+	"time"
 )
 
 // Env 是程式讀取環境變數的唯一入口。領域套件不直接呼叫 os.Getenv，
@@ -18,6 +19,37 @@ type fileVars struct {
 	path   string
 	mu     sync.RWMutex
 	values map[string]string
+
+	seen     map[string]string // 上次讀到的檔案內容，用來找出後來改過的設定
+	modified time.Time
+	size     int64
+}
+
+// runtimeKeys 是可以從後台修改、立即生效的設定。過渡期 Node 也會改寫檔案，所以每次使用前
+// 都看檔案有沒有變。其他設定和 Node 一樣，重新啟動才生效。
+var runtimeKeys = map[string]bool{
+	"MEGA_S4_BUCKET": true, "MEGA_S4_REGION": true, "MEGA_S4_ENDPOINT": true, "MEGA_S4_PREFIX": true,
+	"MEGA_S4_ACCESS_KEY_ID": true, "MEGA_S4_SECRET_ACCESS_KEY": true,
+	"VAPID_PUBLIC_KEY": true, "VAPID_PRIVATE_KEY": true,
+}
+
+func (f *fileVars) refresh() {
+	info, err := os.Stat(f.path)
+	if err != nil {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if info.ModTime().Equal(f.modified) && info.Size() == f.size {
+		return
+	}
+	current := parseEnvFile(readEnvFile(f.path))
+	for key := range runtimeKeys {
+		if value, ok := current[key]; ok && value != f.seen[key] {
+			f.values[key] = value
+		}
+	}
+	f.seen, f.modified, f.size = current, info.ModTime(), info.Size()
 }
 
 func FromOS() Env { return Env{lookup: os.LookupEnv} }
@@ -29,6 +61,9 @@ func FromMap(values map[string]string) Env {
 
 func (e Env) Lookup(name string) (string, bool) {
 	if e.file != nil {
+		if runtimeKeys[name] {
+			e.file.refresh()
+		}
 		e.file.mu.RLock()
 		v, ok := e.file.values[name]
 		e.file.mu.RUnlock()

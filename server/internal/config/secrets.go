@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -137,12 +138,13 @@ func generateMissing(log *slog.Logger, base Env, path string) (Env, error) {
 // fromFile 對應 hydrateProcessEnv：環境變數沒有設定或是空字串時才採用檔案的值。
 func fromFile(base Env, path, content string) Env {
 	values := parseEnvFile(content)
+	seen := maps.Clone(values)
 	for key := range values {
 		if base.Get(key) != "" {
 			delete(values, key)
 		}
 	}
-	return Env{lookup: base.lookup, file: &fileVars{path: path, values: values}}
+	return Env{lookup: base.lookup, file: &fileVars{path: path, values: values, seen: seen}}
 }
 
 func (e Env) apply(updates []pair) {

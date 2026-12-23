@@ -177,17 +177,23 @@ func (q *Queries) UsersettingsSetDefaultCurrency(ctx context.Context, arg Userse
 }
 
 const usersettingsSetPinned = `-- name: UsersettingsSetPinned :exec
-UPDATE user_settings SET pinned_currencies = $1, updated_at = $2 WHERE user_id = $3
+UPDATE user_settings SET pinned_currencies = $1, default_currency = $2, updated_at = $3 WHERE user_id = $4
 `
 
 type UsersettingsSetPinnedParams struct {
 	PinnedCurrencies *string
+	DefaultCurrency  *string
 	UpdatedAt        *int64
 	UserID           string
 }
 
 func (q *Queries) UsersettingsSetPinned(ctx context.Context, arg UsersettingsSetPinnedParams) error {
-	_, err := q.db.Exec(ctx, usersettingsSetPinned, arg.PinnedCurrencies, arg.UpdatedAt, arg.UserID)
+	_, err := q.db.Exec(ctx, usersettingsSetPinned,
+		arg.PinnedCurrencies,
+		arg.DefaultCurrency,
+		arg.UpdatedAt,
+		arg.UserID,
+	)
 	return err
 }
 

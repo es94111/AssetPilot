@@ -1,0 +1,14 @@
+{
+  "dashboard-layout": {
+    "count": 4000,
+    "sha256": "3395ed14dc296aacaf73c74b8c78938af4c314d59720f1b687fbcd2a194c244b"
+  },
+  "tag-rules": {
+    "count": 4000,
+    "sha256": "55ca0026bc39719ae4defb6268d00263f407abef1b37d37e5597c2099772e733"
+  },
+  "tag-stats": {
+    "count": 2000,
+    "sha256": "6dd699eadd69e1fb4fac6920fd1d5d05d34af9da8860c6e72ae309d859b175ee"
+  }
+}

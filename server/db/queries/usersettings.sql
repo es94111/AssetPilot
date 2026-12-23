@@ -22,7 +22,7 @@ VALUES (@user_id, @pinned_currencies, @default_currency, @updated_at) ON CONFLIC
 UPDATE user_settings SET default_currency = @default_currency, updated_at = @updated_at WHERE user_id = @user_id;
 
 -- name: UsersettingsSetPinned :exec
-UPDATE user_settings SET pinned_currencies = @pinned_currencies, updated_at = @updated_at WHERE user_id = @user_id;
+UPDATE user_settings SET pinned_currencies = @pinned_currencies, default_currency = @default_currency, updated_at = @updated_at WHERE user_id = @user_id;
 
 -- name: UsersettingsProfile :one
 SELECT id, email, display_name, google_id, avatar_url, theme_mode, is_admin, is_active, created_at, timezone

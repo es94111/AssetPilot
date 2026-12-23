@@ -212,6 +212,9 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 	if errors.Is(err, errCodeUsed) {
 		s.auditRecovery(r, recovery.UserID, "recovery_complete", "failure", nil)
 		return reject(http.StatusConflict, msgCodeUsed)
+	} else if errors.Is(err, errDisabled) {
+		s.auditRecovery(r, recovery.UserID, "recovery_complete", "failure", nil)
+		return s.loginDisabled(r, done.user)
 	} else if err != nil {
 		return nil, err
 	}
@@ -238,7 +241,10 @@ type recovered struct {
 	webhooks, pushes              int64
 }
 
-var errCodeUsed = errors.New("復原碼已被使用")
+var (
+	errCodeUsed = errors.New("復原碼已被使用")
+	errDisabled = errors.New("帳號已停用")
+)
 
 // finishRecovery 在同一個交易裡登記新的 Passkey、用掉復原碼，再撤銷原本所有的登入與對外憑證，
 // 並解除 Google 連結、停用 Webhook、刪除推播訂閱。先前拿到帳號的人可能已經換成自己的 Google 帳號、網址和裝置。
@@ -253,6 +259,9 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 		return out, httpapi.Reject(http.StatusUnauthorized, msgNoUser)
 	} else if err != nil {
 		return out, err
+	}
+	if !auth.IsActive(out.user.IsActive) { // 開始復原之後才被停用
+		return out, errDisabled
 	}
 	added, err := insertPasskey(ctx, tx, session.UserID, cred, body["deviceName"], s.d.Now())
 	if err != nil {

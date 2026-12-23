@@ -57,3 +57,29 @@ func TestCommittedRecoveryIsNotReportedAsFailure(t *testing.T) {
 		t.Errorf("復原已經生效，得到 %d %s %v", w.Code, w.Body, w.Header())
 	}
 }
+
+// 開始復原之後帳號才被停用。和其他登入方式一樣回 403，不建立登入，也不動帳號的任何設定。
+// 復原碼不算用掉，恢復帳號之後還能用。
+func TestDisabledAccountCannotFinishRecovery(t *testing.T) {
+	t.Parallel()
+	f := setup(t, nil, nil)
+	testdb.User(t, f.db, "u1")
+	grant(t, f.db, "u1", f.d.NowMS())
+	code := f.codes(t, f.session(t, "u1"))[0]
+	recovery := f.beginRecovery(t, "u1@example.test", code)
+	body, before := f.completeBody(t, recovery, newDevice(t)), grantsOf(t, f.db, "u1")
+	testdb.Exec(t, f.db, "UPDATE users SET is_active = 0 WHERE id = 'u1'")
+	w := f.do(t, "POST", completePath, recovery, body)
+	wantError(t, "停用的帳號", w, 403, msgDisabled)
+	if len(w.Header().Values("Set-Cookie")) > 0 || count(t, f.db, "login_attempt_logs WHERE failure_reason = 'account_disabled'") != 1 {
+		t.Errorf("標頭 %v", w.Header())
+	}
+	if count(t, f.db, "passkey_credentials") != 0 || grantsOf(t, f.db, "u1") != before {
+		t.Error("停用的帳號被改動")
+	}
+	testdb.Exec(t, f.db, "UPDATE users SET is_active = 1 WHERE id = 'u1'")
+	recovery = f.beginRecovery(t, "u1@example.test", code)
+	if w := f.do(t, "POST", completePath, recovery, f.completeBody(t, recovery, newDevice(t))); w.Code != 200 {
+		t.Errorf("恢復之後應可用同一個復原碼：%d %s", w.Code, w.Body)
+	}
+}

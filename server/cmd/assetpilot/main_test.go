@@ -322,6 +322,12 @@ func TestClientTrustsExtraCertificates(t *testing.T) {
 func TestStandaloneFreshInstall(t *testing.T) {
 	values := settings(t, "")
 	values["GO_ROUTES"], values["SETUP_BOOTSTRAP_TOKEN"] = "public", strings.Repeat("s", 40)
+	values["WEB_DIR"] = t.TempDir()
+	for name, body := range map[string]string{"index.html": "首頁", "login.html": "登入頁", "404.html": "找不到", "shell.html": "<!--content-->"} {
+		if err := os.WriteFile(filepath.Join(values["WEB_DIR"], name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	s, err := store.Open(t.Context(), values["DATABASE_URL"], 1)
 	if err != nil {
 		t.Fatal(err)
@@ -333,7 +339,13 @@ func TestStandaloneFreshInstall(t *testing.T) {
 	defer stop()
 	ready, stopped := make(chan net.Addr, 1), make(chan error, 1)
 	go func() { stopped <- run(ctx, config.FromMap(values), slog.New(slog.DiscardHandler), ready) }()
-	base := "http://" + (<-ready).String()
+	var base string
+	select {
+	case addr := <-ready:
+		base = "http://" + addr.String()
+	case err := <-stopped:
+		t.Fatal(err)
+	}
 	get := func(path string) (int, string) {
 		res, err := http.Get(base + path)
 		if err != nil {
@@ -353,7 +365,7 @@ func TestStandaloneFreshInstall(t *testing.T) {
 	if n := testdb.One[int](t, s, "SELECT count(*) FROM system_bootstrap WHERE token_hash <> ''"); n != 1 {
 		t.Error("沒有建立首次設定憑證")
 	}
-	for path, want := range map[string]int{"/api/health": 200, "/api/accounts": 401, "/api/not-a-route": 401} {
+	for path, want := range map[string]int{"/api/health": 200, "/api/accounts": 401, "/api/not-a-route": 401, "/": 200, "/not-a-page": 404} {
 		if code, body := get(path); code != want {
 			t.Errorf("%s 得到 %d %s，應為 %d", path, code, body, want)
 		}
@@ -395,5 +407,14 @@ func TestJobsRunUntilStopped(t *testing.T) {
 		}
 	case <-time.After(shutdownTimeout / 2):
 		t.Error("停止訊號沒有取消自動工作")
+	}
+}
+
+// 沒有 Node 時網頁由 Go 送出，找不到網頁資料夾就不能啟動。
+func TestStandaloneNeedsWebFolder(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "none")
+	err := run(t.Context(), config.FromMap(map[string]string{"WEB_DIR": missing}), slog.New(slog.DiscardHandler), nil)
+	if err == nil || !strings.Contains(err.Error(), missing) {
+		t.Errorf("得到 %v", err)
 	}
 }

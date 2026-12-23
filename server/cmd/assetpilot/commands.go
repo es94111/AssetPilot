@@ -134,9 +134,9 @@ func (t *terminal) open(ctx context.Context) (a *app.App, done func(), err error
 	if t.env.Get("DATABASE_URL") == "" {
 		return nil, nil, wrong("請先設定 DATABASE_URL")
 	}
-	env, _, err := behind(t.env)
-	if err != nil {
-		return nil, nil, err
+	env := t.env
+	if !config.NodeBehind(env) {
+		env = alone(env)
 	}
 	a, err = app.New(ctx, app.Options{Env: env, Log: t.log, Now: time.Now, HTTP: newClient(env, t.log), Legacy: http.NotFoundHandler()})
 	if err != nil {

@@ -1,7 +1,7 @@
 // Command assetpilot 是 Go 伺服器的進入點。
 //
 // 過渡期放在 Next.js 前面接收所有請求：GO_ROUTES 列出的群組由 Go 處理，其餘原樣轉給 LEGACY_URL。
-// 沒有設定 LEGACY_URL 代表已經沒有 Node，全部的 API、自動工作與資料表都由 Go 負責。
+// 沒有設定 LEGACY_URL 代表已經沒有 Node，全部的 API、自動工作、資料表與網頁都由 Go 負責。
 //
 // 後面加上參數時執行一次性的維護指令，見 commands.go。
 package main
@@ -27,6 +27,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/obs"
+	"github.com/es94111/AssetPilot/server/internal/web"
 )
 
 // maxHeaderBytes 讓網址加上所有標頭的上限等於 Node 的 16 KiB，超過回 431。
@@ -72,11 +73,14 @@ func start() error {
 
 // run 啟動伺服器，直到 ctx 取消或啟動檢查失敗。ready 會收到實際監聽的位址，給測試使用。
 func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net.Addr) error {
-	env, legacy, err := behind(env)
+	env, legacy, site, err := behind(env)
 	if err != nil {
 		return err
 	}
-	o := app.Options{Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: legacy}
+	o := app.Options{Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: legacy, Web: site}
+	if _, err := os.Stat("changelog.json"); site != nil && err != nil {
+		log.Warn("工作目錄下沒有 changelog.json，版本會顯示成 0.0", "err", err)
+	}
 	if err := instrument(&o); err != nil {
 		return err
 	}
@@ -132,16 +136,28 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 	return errors.Join(failed, err, a.Close(grace))
 }
 
-// behind 決定不屬於 Go 的請求由誰回應。
-func behind(env config.Env) (config.Env, http.Handler, error) {
+// behind 決定不屬於 API 的請求由誰回應：後面的 Next.js，或是匯出的靜態網頁。
+//
+// 網頁資料夾由 WEB_DIR 指定，預設是工作目錄下的 web，和 changelog.json 放在一起。
+func behind(env config.Env) (config.Env, http.Handler, *web.Files, error) {
 	if !config.NodeBehind(env) {
-		return env.With(map[string]string{"GO_ROUTES": "all", "ASSETPILOT_GO_JOBS": strings.Join(config.Jobs(), ",")}), http.NotFoundHandler(), nil
+		dir := env.Get("WEB_DIR")
+		if dir == "" {
+			dir = "web"
+		}
+		files, err := web.Open(dir)
+		return alone(env), nil, files, err
 	}
 	target, err := url.Parse(env.Get("LEGACY_URL"))
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
-		return env, nil, errors.New("LEGACY_URL 要填 Next.js 的內部網址，例如 http://127.0.0.1:3001")
+		return env, nil, nil, errors.New("LEGACY_URL 要填 Next.js 的內部網址，例如 http://127.0.0.1:3001")
 	}
-	return env, httpapi.LegacyProxy(target), nil
+	return env, httpapi.LegacyProxy(target), nil, nil
+}
+
+// alone 讓後面沒有 Node 的伺服器負責全部的 API 與自動工作。
+func alone(env config.Env) config.Env {
+	return env.With(map[string]string{"GO_ROUTES": "all", "ASSETPILOT_GO_JOBS": strings.Join(config.Jobs(), ",")})
 }
 
 // newServer 沒有設定讀寫本文的期限，大檔下載與較慢的上傳才不會被中斷。

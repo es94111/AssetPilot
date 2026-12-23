@@ -1,7 +1,9 @@
 import { disableReportsWithoutEmail, ensureSharedLedgerOwnerProtection, getDB, queryOne, queryAll, readPostgresSnapshot } from "./db";
 import { clearKeyringCache } from "./keyring";
 import { ensureInvoiceSchema, INVOICE_TABLES } from "./invoiceSchema";
+import { BackupStatementChecker } from "./postgresBackupSql";
 import { isPostgresResultTooLarge } from "./postgresRuntime";
+import { applyTableAccess, readTableAccess } from "./postgresTableAccess";
 
 export type AnyRow = Record<string, unknown>;
 
@@ -84,59 +86,11 @@ export function isAssetPilotPostgresBackup(sql: string): boolean {
 // ── Restore-time SQL grammar allowlist ──────────────────────────────────────
 // A predictable header comment alone does not stop an attacker from appending
 // arbitrary SQL after it. Before executing an uploaded "backup", the file is
-// tokenized and every top-level statement must match one of the shapes this
-// module itself generates in createPostgresBackupSql(). Anything else — a
-// second statement type, a function/procedure body, a role/extension change,
-// dollar-quoting, block comments — is rejected outright. This is defense in
-// depth for an already super-admin-gated route, not a general SQL sandbox.
+// split into statements and each one is parsed by lib/postgresBackupSql.ts,
+// which accepts only the shapes createPostgresBackupSql() generates: literal
+// row data, and definitions limited to built-in types and functions.
 export const MAX_RESTORE_SQL_BYTES = 200 * 1024 * 1024;
 const MAX_RESTORE_STATEMENTS = 500_000;
-
-// Function/keyword substrings that have no place in a generated backup and
-// could otherwise hide inside a permissive CREATE TABLE/INDEX/CONSTRAINT
-// clause (e.g. a DEFAULT or index predicate expression).
-const DANGEROUS_SQL_SUBSTRINGS = [
-  "pg_read_file",
-  "pg_read_binary_file",
-  "pg_ls_dir",
-  "pg_ls_logdir",
-  "pg_ls_waldir",
-  "pg_stat_file",
-  "pg_reload_conf",
-  "pg_rotate_logfile",
-  "pg_terminate_backend",
-  "pg_cancel_backend",
-  "lo_import",
-  "lo_export",
-  "dblink",
-  "copy ",
-  "\\copy",
-  "pg_sleep",
-  "current_setting",
-  "set_config",
-  "create function",
-  "create procedure",
-  "create extension",
-  "create role",
-  "create user",
-  "alter role",
-  "alter user",
-  "alter system",
-  "grant ",
-  "revoke ",
-  "do $",
-  "do  $",
-  "execute ",
-  "copy(",
-];
-
-const RESTORE_STATEMENT_PATTERNS: RegExp[] = [
-  /^DROP TABLE IF EXISTS "(?:[^"]|"")+" CASCADE$/i,
-  /^CREATE TABLE "(?:[^"]|"")+" \([\s\S]*\)$/i,
-  /^ALTER TABLE "(?:[^"]|"")+" ADD CONSTRAINT "(?:[^"]|"")+" [\s\S]+$/i,
-  /^CREATE (?:UNIQUE )?INDEX\s+[\s\S]+\s+ON\s+[\s\S]+$/i,
-  /^INSERT INTO "(?:[^"]|"")+" \([\s\S]*?\) VALUES \([\s\S]*\)$/i,
-];
 
 export class RestoreValidationError extends Error {}
 
@@ -185,7 +139,8 @@ function* readTopLevelStatements(sql: string) {
     }
     if (ch === "-" && sql[i + 1] === "-") {
       let j = i;
-      while (j < n && sql[j] !== "\n") j += 1;
+      // PostgreSQL also ends a comment at a carriage return.
+      while (j < n && sql[j] !== "\n" && sql[j] !== "\r") j += 1;
       i = j;
       continue;
     }
@@ -216,7 +171,7 @@ function readRestorableTransaction(sql: string) {
   let bodyStart: number | undefined;
   let bodyEnd: number | undefined;
   let count = 0;
-  const createdTables = new Set<string>();
+  const checker = new BackupStatementChecker();
   for (const statement of readTopLevelStatements(sql)) {
     count += 1;
     if (count > MAX_RESTORE_STATEMENTS) {
@@ -240,34 +195,14 @@ function readRestorableTransaction(sql: string) {
       continue;
     }
 
-    const matched = RESTORE_STATEMENT_PATTERNS.some((pattern) =>
-      pattern.test(stmt),
-    );
-    if (!matched) {
+    if (!checker.accepts(stmt)) {
       throw new RestoreValidationError("備份檔包含不符合預期格式的 SQL 陳述式，已拒絕還原");
-    }
-    const created = /^CREATE TABLE "((?:[^"]|"")+)" \(/i.exec(stmt);
-    if (created) createdTables.add(created[1].replace(/""/g, '"'));
-
-    // INSERT statements carry only literal row data (never itself executed as
-    // SQL), so the keyword blocklist below is scoped to DDL statements, where
-    // a crafted DEFAULT/CHECK/index-predicate expression could otherwise hide
-    // a dangerous function call. Applying it to INSERT data too would risk
-    // false positives on ordinary user text (e.g. a transaction note).
-    const isInsert = /^INSERT INTO /i.test(stmt);
-    if (!isInsert) {
-      const lower = stmt.toLowerCase();
-      for (const needle of DANGEROUS_SQL_SUBSTRINGS) {
-        if (lower.includes(needle)) {
-          throw new RestoreValidationError("備份檔包含不允許的 SQL 內容");
-        }
-      }
     }
   }
   if (bodyStart === undefined || bodyEnd === undefined) {
     throw new RestoreValidationError("備份檔缺少完整的 SQL 交易");
   }
-  return { body: sql.slice(bodyStart, bodyEnd), createdTables: [...createdTables] };
+  return { body: sql.slice(bodyStart, bodyEnd), createdTables: checker.createdTables };
 }
 
 export function assertRestorableBackupSql(sql: string): void {
@@ -488,6 +423,10 @@ export function restorePostgresBackupSql(sql: string, options: {
   try {
     db.run("BEGIN");
     started = true;
+    // With this off, a backslash escapes a quote and the text that was checked
+    // is not the text PostgreSQL would run.
+    db.run("SET LOCAL standard_conforming_strings = on");
+    const access = readTableAccess();
     for (const table of introducedTables) {
       db.runPostgresSql(`DROP TABLE IF EXISTS "public".${quoteIdent(table)} CASCADE`);
     }
@@ -505,6 +444,7 @@ export function restorePostgresBackupSql(sql: string, options: {
     `);
     if (ledgerProtectionMissing) ensureSharedLedgerOwnerProtection(db);
     if (restoresBookkeeping) ensureInvoiceSchema(db);
+    applyTableAccess(access);
     committing = true;
     db.run("COMMIT");
   } catch (error) {

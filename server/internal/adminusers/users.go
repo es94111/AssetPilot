@@ -3,6 +3,7 @@ package adminusers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -206,6 +207,17 @@ func (h handlers) deleteUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 		UserID   string `json:"target_user_id"`
 		Email    string `json:"target_email"`
 		WasAdmin bool   `json:"was_admin"`
-	}{target, removed.Email, truthy(removed.IsAdmin)})
-	return httpapi.JSON(http.StatusOK, map[string]bool{"ok": true})
+		userdata.PhotosLeft
+	}{target, removed.Email, truthy(removed.IsAdmin), removed.PhotosLeft()})
+	out := struct {
+		OK        bool   `json:"ok"`
+		Warning   string `json:"warning,omitzero"`
+		Photos    int    `json:"photosNotDeleted,omitzero"`
+		KeyPrefix string `json:"photosKeyPrefix,omitzero"`
+	}{OK: true}
+	if n := removed.Photos.S3Failed; n > 0 {
+		out.Photos, out.KeyPrefix = n, removed.Photos.S3Prefix
+		out.Warning = fmt.Sprintf("帳號已刪除，但有 %d 張照片還留在 S3，請到儲存空間刪除 %s 開頭的檔案", n, out.KeyPrefix)
+	}
+	return httpapi.JSON(http.StatusOK, out)
 }

@@ -8,7 +8,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/objectstore"
@@ -251,25 +253,50 @@ type Purged struct {
 	S3Deleted    int `json:"s3Deleted"`
 	LocalDeleted int `json:"localDeleted"`
 	Failed       int `json:"failed"`
+	// S3Failed 是留在 S3 沒有刪掉的張數，S3Prefix 是它們的物件鍵開頭，有好幾個時用逗號分開。
+	// 資料列已經刪除，之後只能靠這個位置找到檔案。內容只有設定的資料夾與使用者的識別碼。
+	S3Failed int    `json:"-"`
+	S3Prefix string `json:"-"`
 }
+
+// 儲存服務短暫連不上時，隔一下再試。連續失敗幾次就先停，不讓每一張都等到逾時。
+var purgeWaits = [...]time.Duration{time.Second, 3 * time.Second}
+
+const (
+	purgeGiveUp  = 3
+	purgeTimeout = 10 * time.Second
+)
 
 // PurgeUserFiles 對應 purgeUserPhotoFiles，連同這個使用者的本機資料夾一起刪除。
 // 和 Node 不同，要等帳號的資料列刪除成功才呼叫，rows 用 ForUser 事先讀好。
+//
+// S3 刪不掉的會再試兩次，仍然失敗就在結果裡回報位置，由呼叫端留下紀錄。
 func (s *Service) PurgeUserFiles(ctx context.Context, userID string, rows []Row) Purged {
 	ctx = context.WithoutCancel(ctx)
 	out := Purged{Scanned: len(rows)}
+	var remote []Row
 	for _, row := range rows {
-		err := s.remove(ctx, row)
-		switch {
-		case err != nil:
+		if row.Storage == storageS3 && row.objectKey() != "" {
+			remote = append(remote, row)
+			continue
+		}
+		if err := s.remove(ctx, row); err != nil {
 			s.logRemove(row, err)
 			out.Failed++
-		case row.Storage == storageS3 && row.objectKey() != "":
-			out.S3Deleted++
-		case row.Storage == storageLocal && row.localPath() != "":
+		} else if row.Storage == storageLocal && row.localPath() != "" {
 			out.LocalDeleted++
 		}
 	}
+	left := s.purgeRemote(ctx, remote)
+	for _, wait := range purgeWaits {
+		if len(left) == 0 {
+			break
+		}
+		time.Sleep(wait)
+		left = s.purgeRemote(ctx, left)
+	}
+	out.S3Deleted, out.S3Failed, out.Failed = len(remote)-len(left), len(left), out.Failed+len(left)
+	out.S3Prefix = prefixes(left, userID)
 	root, err := s.root()
 	if err == nil {
 		var folder string
@@ -281,6 +308,43 @@ func (s *Service) PurgeUserFiles(ctx context.Context, userID string, rows []Row)
 		s.d.Log.Warn("使用者的照片資料夾刪除失敗", "event", "attachment_purge_failed", "userId", userID, "err", err)
 	}
 	return out
+}
+
+// purgeRemote 刪除 S3 上的照片，回傳沒有刪掉的。
+func (s *Service) purgeRemote(ctx context.Context, rows []Row) (left []Row) {
+	failures := 0
+	for i, row := range rows {
+		if failures == purgeGiveUp {
+			return append(left, rows[i:]...)
+		}
+		attempt, cancel := context.WithTimeout(ctx, purgeTimeout)
+		err := s.remove(attempt, row)
+		cancel()
+		if err != nil {
+			s.logRemove(row, err)
+			left = append(left, row)
+			failures++
+			continue
+		}
+		failures = 0
+	}
+	return left
+}
+
+// prefixes 取出物件鍵到使用者資料夾為止的部分。
+func prefixes(rows []Row, userID string) string {
+	var out []string
+	for _, row := range rows {
+		key := row.objectKey()
+		folder := key[:strings.LastIndexByte(key, '/')+1]
+		if i := strings.Index("/"+key, "/"+userID+"/"); i >= 0 {
+			folder = key[:i+len(userID)+1]
+		}
+		if !slices.Contains(out, folder) {
+			out = append(out, folder)
+		}
+	}
+	return strings.Join(out, ",")
 }
 
 // File 是解密後的附件。

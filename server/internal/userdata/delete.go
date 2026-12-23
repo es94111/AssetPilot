@@ -41,11 +41,33 @@ var ownedTables = []string{
 	"webhook_deliveries", "webhook_subscriptions", "api_tokens",
 }
 
+// Deleted 是刪除前的使用者資料，以及照片實體檔的刪除結果，給呼叫端寫稽核。
+type Deleted struct {
+	dbq.AdminUserRow
+	Photos attachments.Purged
+}
+
+// PhotosLeft 是稽核的附加欄位，只有 S3 上的照片沒刪乾淨才有內容。
+//
+// 資料列已經刪除，沒有別的地方記得這些檔案。管理員要依 object_key 到 S3 手動刪除。
+type PhotosLeft struct {
+	Storage   string `json:"storage,omitzero"`
+	ObjectKey string `json:"object_key,omitzero"` // 物件鍵的開頭
+	Errors    int    `json:"errors,omitzero"`     // 沒刪掉的張數
+}
+
+func (d Deleted) PhotosLeft() PhotosLeft {
+	if d.Photos.S3Failed == 0 {
+		return PhotosLeft{}
+	}
+	return PhotosLeft{"s3", d.Photos.S3Prefix, d.Photos.S3Failed}
+}
+
 // DeleteUser 對應 deleteUserCompletely：在同一個交易刪除一個人的所有資料，提交後才刪照片實體檔。
 //
 // check 在上鎖並讀到使用者之後執行，回傳錯誤就什麼都不刪。使用者不存在時回 404，
-// 還擁有共用帳本時回 409。回傳刪除前的使用者資料，給呼叫端寫稽核。
-func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx.Tx, dbq.AdminUserRow) error) (dbq.AdminUserRow, error) {
+// 還擁有共用帳本時回 409。
+func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx.Tx, dbq.AdminUserRow) error) (Deleted, error) {
 	var user dbq.AdminUserRow
 	var photos []attachments.Row
 	err := d.Store.InTx(ctx, func(tx pgx.Tx) error {
@@ -67,11 +89,10 @@ func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx
 		return err
 	})
 	if err != nil {
-		return dbq.AdminUserRow{}, err
+		return Deleted{}, err
 	}
-	// 使用者離開也會把照片刪完，刪不掉的由 attachments 留下紀錄。
-	attachments.From(d).PurgeUserFiles(ctx, userID, photos)
-	return user, nil
+	// 使用者離開也會把照片刪完。
+	return Deleted{user, attachments.From(d).PurgeUserFiles(ctx, userID, photos)}, nil
 }
 
 func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow) ([]attachments.Row, error) {

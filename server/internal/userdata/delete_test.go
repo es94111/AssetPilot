@@ -2,9 +2,11 @@ package userdata_test
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -176,4 +178,66 @@ func TestLastTwoAdminsDeleteThemselves(t *testing.T) {
 			t.Errorf("剩下 %d 位，應為 %d 位。回應 %v", left, want, codes)
 		}
 	})
+}
+
+// bucket 代替 S3，前 fail 次刪除連不上。
+type bucket struct {
+	mu            sync.Mutex
+	fail, deletes int
+}
+
+func (*bucket) SimulatesNetwork() {}
+
+func (b *bucket) RoundTrip(r *http.Request) (*http.Response, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.fail--; b.fail >= 0 {
+		return nil, errors.New("儲存服務暫時連不上")
+	}
+	b.deletes++
+	return &http.Response{StatusCode: 204, Header: http.Header{}, Body: http.NoBody, Request: r}, nil
+}
+
+// 刪除帳號時 S3 剛好連不上：短暫中斷會重試。一直連不上時帳號仍會刪除，
+// 稽核與管理員的回應要寫下還有幾張照片、在哪個位置，之後才找得到。
+func TestDeletedPhotosInS3(t *testing.T) {
+	t.Parallel()
+	const total = 5
+	for name, c := range map[string]struct{ fail, left int }{"短暫中斷": {4, 0}, "一直連不上": {1 << 30, total}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := testdb.New(t)
+			testapp.User(t, s, "root", "super")
+			for _, id := range []string{"u1", "u2"} {
+				testapp.User(t, s, id, "")
+				testdb.Exec(t, s, `INSERT INTO transaction_attachments (id, user_id, transaction_id, storage, object_key, filename, mime_type, byte_size, created_at)
+					SELECT $1 || i, $1, 'tx', 's3', 'assetpilot/transaction-photos/' || $1 || '/tx/私人收據' || i || '.jpg', 'a', 'image/jpeg', 1, 1 FROM generate_series(1, $2::int) i`, id, total)
+			}
+			store := &bucket{fail: c.fail}
+			a := testapp.New(t, s, testapp.Options{HTTP: store, Env: map[string]string{
+				"MEGA_S4_ACCESS_KEY_ID": "id", "MEGA_S4_SECRET_ACCESS_KEY": "secret", "MEGA_S4_BUCKET": "photos",
+			}})
+			answer, left := `{"ok":true}`, ""
+			if c.left > 0 {
+				answer = `{"ok":true,"photosNotDeleted":5,"photosKeyPrefix":"assetpilot/transaction-photos/u1/","warning":"帳號已刪除，但有 5 張照片還留在 S3，請到儲存空間刪除 assetpilot/transaction-photos/u1/ 開頭的檔案"}`
+				left = `,"storage":"s3","object_key":"assetpilot/transaction-photos/%s/","errors":5`
+			}
+			a.Want("root", "DELETE", "/api/admin/users/u1", nil, 200, answer)
+			a.Want("u2", "POST", "/api/account/delete", map[string]string{"confirmEmail": "u2@example.test"}, 200, `{"success":true}`)
+			for action, want := range map[string]string{
+				"admin.user.delete":   `{"target_user_id":"u1","target_email":"u1@example.test","was_admin":false` + strings.ReplaceAll(left, "%s", "u1") + `}`,
+				"account.self_delete": `{"target_user_id":"u2","target_email":"u2@example.test","was_admin":false,"self":true` + strings.ReplaceAll(left, "%s", "u2") + `}`,
+			} {
+				if got := testdb.One[string](t, s, "SELECT metadata FROM data_operation_audit_log WHERE action = $1", action); got != want {
+					t.Errorf("稽核內容 %s\n應為 %s", got, want)
+				}
+			}
+			if want := 2 * (total - c.left); store.deletes != want {
+				t.Errorf("刪掉 %d 個物件，應為 %d 個", store.deletes, want)
+			}
+			if n := testdb.One[int](t, s, "SELECT count(*) FROM users"); n != 1 {
+				t.Error("帳號沒有刪除")
+			}
+		})
+	}
 }

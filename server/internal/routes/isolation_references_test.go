@@ -1,6 +1,8 @@
 package routes_test
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -68,6 +70,37 @@ func TestForeignReferencesStayHidden(t *testing.T) {
 type review47Rows map[string]any
 
 const review47Restore = "/api/account/data-bundle"
+
+// review47Bundle 自製一份完整備份檔，任何登入的人都能上傳。
+func review47Bundle(t testing.TB, tables map[string]any) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	z := zip.NewWriter(&out)
+	add := func(name string, content []byte) {
+		f, err := z.Create(name)
+		if err == nil {
+			_, err = f.Write(content)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("manifest.json", []byte(`{"format":"assetpilot-user-bundle","version":1}`))
+	for name, rows := range tables {
+		content, raw := rows.([]byte)
+		if !raw {
+			var err error
+			if content, err = json.Marshal(rows); err != nil {
+				t.Fatal(err)
+			}
+		}
+		add("data/"+name+".json", content)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
 
 // 自製的備份檔不能讓自己的資料指向別人的，別人的資料也不能改變。
 func TestBundleCannotReferenceOthers(t *testing.T) {

@@ -53,7 +53,8 @@ func (h handlers) deleteAccount(r *http.Request, id auth.Identity) (*httpapi.Res
 		Email    string `json:"target_email"`
 		WasAdmin bool   `json:"was_admin"`
 		Self     bool   `json:"self"`
-	}{id.OwnerID, auth.NormalizeEmail(removed.Email), id.IsAdmin, true})
+		PhotosLeft
+	}{id.OwnerID, auth.NormalizeEmail(removed.Email), id.IsAdmin, true, removed.PhotosLeft()})
 	resp, err := httpapi.JSON(http.StatusOK, map[string]bool{"success": true})
 	if err != nil {
 		return nil, err

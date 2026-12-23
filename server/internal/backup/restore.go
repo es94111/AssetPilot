@@ -269,7 +269,7 @@ func inspect(src SQLSource) ([]string, error) {
 		return nil, &ValidationError{"檔案不是 AssetPilot PostgreSQL SQL 備份"}
 	}
 	check := newChecker(nil)
-	if _, err := io.Copy(check, b); err != nil {
+	if _, err := io.Copy(check, plainReader{b}); err != nil {
 		return nil, err
 	}
 	return check.created, check.finish()
@@ -442,7 +442,7 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 		}
 		return batch.add(ctx, st.qualified(batch.ops))
 	})
-	if _, err := io.Copy(check, r); err != nil {
+	if _, err := io.Copy(check, plainReader{r}); err != nil {
 		return err
 	}
 	if err := check.finish(); err != nil {

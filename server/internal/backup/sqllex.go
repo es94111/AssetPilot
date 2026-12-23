@@ -6,6 +6,15 @@ import (
 	"strings"
 )
 
+// 上限都遠大於實際的資料庫，只用來擋住刻意做得很大、很深的內容。
+const (
+	maxDepth      = 100     // 括號的層數
+	maxColumns    = 1600    // 一張表的欄位數，和 PostgreSQL 相同
+	maxTables     = 5_000   // 一份備份的資料表數
+	maxAllColumns = 200_000 // 一份備份的欄位總數
+	maxDefinition = 1 << 20 // 資料列以外的一句。PostgreSQL 解析時會放大上百倍，太長會用光資料庫的記憶體
+)
+
 // 逐字讀取一句 SQL。規則和 PostgreSQL 在 standard_conforming_strings = on 時相同，
 // 還原的交易一開始就會設定成 on。看不懂的寫法一律拒絕，不猜。
 
@@ -240,7 +249,9 @@ func backupTable(name string) bool {
 func (p *parser) list(one func() string) (names []string) {
 	p.expect("(")
 	for p.err == nil {
-		names = append(names, one())
+		if names = append(names, one()); len(names) > maxColumns {
+			p.fail()
+		}
 		if !p.accept(",") {
 			break
 		}

@@ -2,6 +2,7 @@ package backup
 
 import (
 	"bytes"
+	"io"
 
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -20,6 +21,8 @@ type scanner struct {
 	buf   []byte
 	state scanState
 	quote byte
+	// commas 是這一句在字串以外的逗號數，用來提早擋下欄位太多的資料列。
+	commas int
 }
 
 type scanState int
@@ -41,10 +44,10 @@ func (s *scanner) Write(p []byte) (int, error) {
 		case inQuote:
 			end := bytes.IndexByte(p, s.quote)
 			if end < 0 {
-				s.buf = append(s.buf, p...)
+				s.keep(p)
 				return n, nil
 			}
-			s.buf = append(s.buf, p[:end+1]...)
+			s.keep(p[:end+1])
 			p, s.state = p[end+1:], afterQuote
 			continue
 		case inComment:
@@ -79,6 +82,8 @@ func (s *scanner) Write(p []byte) (int, error) {
 			switch c {
 			case '\'', '"':
 				s.quote, s.state = c, inQuote
+			case ',':
+				s.commas++
 			case '-':
 				s.state = afterDash
 				p = p[1:]
@@ -93,15 +98,23 @@ func (s *scanner) Write(p []byte) (int, error) {
 				if err := s.emit(s.buf); err != nil {
 					return 0, err
 				}
-				s.buf = s.buf[:0]
+				s.buf, s.commas = s.buf[:0], 0
 				p = p[1:]
 				continue
 			}
 		}
-		s.buf = append(s.buf, c)
+		s.keep(p[:1])
 		p = p[1:]
 	}
 	return n, nil
+}
+
+// keep 保留一段內容。很長的一句每次加倍，比 append 預設的四分之一少留下很多用過的緩衝區。
+func (s *scanner) keep(p []byte) {
+	if need := len(s.buf) + len(p); need > cap(s.buf) {
+		s.buf = append(make([]byte, 0, max(need, 2*cap(s.buf))), s.buf...)
+	}
+	s.buf = append(s.buf, p...)
 }
 
 func (s *scanner) finish() error {
@@ -152,13 +165,19 @@ func (g *grammar) statement(raw []byte) error {
 		return nil
 	}
 	st, err := g.check(stmt)
-	if err != nil {
+	if err != nil || len(stmt) > maxDefinition && st.kind != kindInsert {
 		return errUnexpected
 	}
 	if g.body != nil {
 		return g.body(st)
 	}
 	return nil
+}
+
+func isInsert(sql []byte) bool {
+	const word = "INSERT"
+	sql = trim(sql[:min(len(sql), maxDefinition)])
+	return len(sql) > len(word) && bytes.EqualFold(sql[:len(word)], []byte(word))
 }
 
 var errUnexpected = &ValidationError{"備份檔包含不符合預期格式的 SQL 陳述式，已拒絕還原"}
@@ -180,6 +199,9 @@ type checker struct {
 	bytes int64
 }
 
+// plainReader 藏起 WriteTo。字串和位元組的 Reader 會用它一次交出整份內容，就不能邊讀邊停。
+type plainReader struct{ io.Reader }
+
 func newChecker(body func(statement) error) *checker {
 	c := &checker{grammar: grammar{body: body}}
 	c.scan.emit = c.statement
@@ -190,7 +212,14 @@ func (c *checker) Write(p []byte) (int, error) {
 	if c.bytes += int64(len(p)); c.bytes > maxRestoreBytes {
 		return 0, &LimitError{"bytes"}
 	}
-	return c.scan.Write(p)
+	n, err := c.scan.Write(p)
+	// 不等整句讀完就停止，記憶體才不會被很長的一句用掉。資料列可以有很長的文字，但欄位數有上限。
+	if long, wide := len(c.scan.buf) > maxDefinition, c.scan.commas > 2*maxColumns; err == nil && (long || wide) {
+		if insert := isInsert(c.scan.buf); long && !insert || wide && insert {
+			return n, errUnexpected
+		}
+	}
+	return n, err
 }
 
 func (c *checker) finish() error {

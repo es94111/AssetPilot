@@ -34,6 +34,7 @@ var (
 type schemaRules struct {
 	created []string
 	columns map[string]map[string]bool
+	total   int // 所有資料表的欄位數
 	// needed 是刪除過或外部鍵指向的資料表。結束時都要由這份備份建立，不能動到備份以外的資料表。
 	needed map[string]bool
 }
@@ -97,7 +98,11 @@ func (s *schemaRules) check(text []byte) (statement, error) {
 		}
 		st.kind = kindTable
 		table := p.table()
-		if columns := p.columns(); p.done() == nil {
+		columns := p.columns()
+		if s.total += len(columns); s.total > maxAllColumns || len(s.columns) >= maxTables {
+			p.fail()
+		}
+		if p.done() == nil {
 			s.add(table, columns)
 		}
 	default:
@@ -111,7 +116,9 @@ func (s *schemaRules) need(table string) {
 	if s.needed == nil {
 		s.needed = map[string]bool{}
 	}
-	s.needed[table] = true
+	if len(s.needed) < maxTables+1 { // 比資料表的上限多，一定有一張不是備份建立的
+		s.needed[table] = true
+	}
 }
 
 // outside 回答有沒有用到這份備份沒有建立的資料表。
@@ -142,7 +149,9 @@ func (p *parser) columns() map[string]bool {
 		if p.accept("PRIMARY", "KEY") {
 			p.list(p.quoted)
 		} else {
-			columns[p.quoted()] = true
+			if columns[p.quoted()] = true; len(columns) > maxColumns {
+				p.fail()
+			}
 			p.typeName()
 			p.accept("NOT", "NULL")
 			if p.accept("DEFAULT") {
@@ -188,7 +197,10 @@ func (p *parser) typeName() {
 	default:
 		p.fail()
 	}
-	for p.accept("[", "]") {
+	for dimensions := 0; p.accept("[", "]"); dimensions++ {
+		if dimensions == 6 { // 和 PostgreSQL 相同
+			p.fail()
+		}
 	}
 }
 
@@ -348,8 +360,10 @@ func (p *parser) parenthesized(columns map[string]bool) {
 
 // expression 讀到同一層的右括號為止，不含右括號。commas 為 false 時，遇到同一層的逗號也停止。
 // columns 是可以引用的欄位，預設值不能引用欄位，所以是 nil。
+//
+// 括號記在 open，不用遞迴。Go 的堆疊用完時整個程式會直接結束，無法攔截。
 func (p *parser) expression(columns map[string]bool, commas bool) {
-	var open []string
+	var open []byte
 	for count := 0; p.err == nil; count++ {
 		if len(open) == 0 && (p.peek.is(")") || p.peek.kind == tokenEnd || p.peek.is(",") && !commas) {
 			if count == 0 {
@@ -367,13 +381,17 @@ func (p *parser) expression(columns map[string]bool, commas bool) {
 				p.fail()
 			}
 		case tokenWord:
-			p.word(t.name(), columns)
+			if p.word(t.name(), columns) {
+				open = append(open, ')')
+			}
 		case tokenSymbol:
 			switch text := string(t.text); text {
-			case "(", "[":
-				open = append(open, map[string]string{"(": ")", "[": "]"}[text])
+			case "(":
+				open = append(open, ')')
+			case "[":
+				open = append(open, ']')
 			case ")", "]":
-				if len(open) == 0 || open[len(open)-1] != text {
+				if len(open) == 0 || open[len(open)-1] != text[0] {
 					p.fail()
 					return
 				}
@@ -387,18 +405,21 @@ func (p *parser) expression(columns map[string]bool, commas bool) {
 				}
 			}
 		}
+		if len(open) > maxDepth {
+			p.fail()
+		}
 	}
 }
 
 // word 檢查運算式裡沒有引號的詞：關鍵字、函式或欄位，已經讀掉。
-func (p *parser) word(name string, columns map[string]bool) {
+// 連同左括號一起讀掉時回傳 true，由 expression 記住要有對應的右括號。
+func (p *parser) word(name string, columns map[string]bool) (opened bool) {
 	switch {
 	case name == "extract" && p.peek.is("("): // EXTRACT(epoch FROM …)，FROM 只能出現在這裡
 		p.expect("(")
 		p.name()
 		p.expect("FROM")
-		p.expression(columns, true)
-		p.expect(")")
+		return true
 	case name == "is" && p.accept("DISTINCT", "FROM"):
 	case name == "is" && p.peek.is("NOT"):
 		if p.advance(); p.accept("DISTINCT") {
@@ -414,4 +435,5 @@ func (p *parser) word(name string, columns map[string]bool) {
 	case !columns[name]:
 		p.fail()
 	}
+	return false
 }

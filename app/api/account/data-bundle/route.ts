@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/apiHelpers';
 import { writeOperationAudit } from '@/lib/auditHelpers';
 import { getRequestIpFromHeaders } from '@/lib/loginHelpers';
-import { exportUserBundle, restoreUserBundle, BundleError } from '@/lib/userDataBundle';
+import { exportUserBundle, restoreUserBundle, BundleBusyError, BundleError } from '@/lib/userDataBundle';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -107,6 +107,9 @@ export async function POST(request: NextRequest) {
       ...summary,
     });
   } catch (e) {
+    if (e instanceof BundleBusyError) {
+      return NextResponse.json({ error: e.message }, { status: 429 });
+    }
     const isBundleError = e instanceof BundleError;
     writeOperationAudit({
       userId: auth.userId,

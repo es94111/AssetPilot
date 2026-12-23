@@ -232,12 +232,15 @@ func (p *parser) done() error {
 }
 
 // parseInsert 只接受匯出程式寫出的一列資料：值只能是 NULL、TRUE、FALSE、數字或一般字串。
-func parseInsert(statement []byte) error {
+// 回傳那一列的左括號在哪裡，前面是資料表與欄位名稱。
+func parseInsert(statement []byte) (row int, err error) {
 	p := newParser(statement)
 	p.expect("INSERT", "INTO")
 	p.quoted()
 	columns := len(p.names(p.quoted))
-	p.expect("VALUES", "(")
+	p.expect("VALUES")
+	row = p.lex.pos - len(p.peek.text)
+	p.expect("(")
 	values := 0
 	for p.err == nil {
 		p.value()
@@ -250,7 +253,7 @@ func parseInsert(statement []byte) error {
 	if columns != values {
 		p.fail()
 	}
-	return p.done()
+	return row, p.done()
 }
 
 func (p *parser) value() {

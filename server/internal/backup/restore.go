@@ -23,6 +23,7 @@ const (
 	// restoreLock 和 Node 的 DATABASE_RESTORE_LOCK 相同，過渡期兩邊才不會同時還原或備份。
 	restoreLock = "assetpilot:database-restore"
 	applyBatch  = 1 << 20
+	rowBatch    = 256 << 10
 	// tableLockWait 是等其他交易結束的上限。超過就放棄還原，不讓整個網站一直等。
 	tableLockWait = 30 * time.Second
 )
@@ -294,17 +295,52 @@ type statementBatch struct {
 	conn  *pgconn.PgConn
 	batch pgconn.Batch
 	size  int
+	rows  []byte // 還沒送出的資料列，已經併成一句
+	head  int    // rows 裡資料表與欄位名稱的長度
+}
+
+// addRow 把同一張表連續的資料列併成一句，減少往返。內容都逐字檢查過，每一列就是一組括號。
+func (b *statementBatch) addRow(ctx context.Context, statement []byte, row int) error {
+	if len(b.rows) > 0 && len(b.rows) < rowBatch && bytes.Equal(b.rows[:b.head], statement[:row]) {
+		b.rows = append(append(b.rows, ",\n"...), statement[row:]...)
+		return nil
+	}
+	if err := b.endRows(ctx); err != nil {
+		return err
+	}
+	b.rows, b.head = append(b.rows, statement...), row
+	return nil
+}
+
+func (b *statementBatch) endRows(ctx context.Context) error {
+	if len(b.rows) == 0 {
+		return nil
+	}
+	rows := b.rows
+	b.rows = b.rows[:0]
+	return b.send(ctx, rows)
 }
 
 func (b *statementBatch) add(ctx context.Context, statement []byte) error {
+	if err := b.endRows(ctx); err != nil {
+		return err
+	}
+	return b.send(ctx, statement)
+}
+
+func (b *statementBatch) send(ctx context.Context, statement []byte) error {
 	b.batch.ExecParams(string(statement), nil, nil, nil, nil)
 	if b.size += len(statement); b.size < applyBatch {
 		return nil
 	}
-	return b.flush(ctx)
+	return b.exec(ctx)
 }
 
 func (b *statementBatch) flush(ctx context.Context) error {
+	return errors.Join(b.endRows(ctx), b.exec(ctx))
+}
+
+func (b *statementBatch) exec(ctx context.Context) error {
 	if b.size == 0 {
 		return nil
 	}
@@ -324,8 +360,11 @@ func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
 	defer func() { _ = r.Close() }()
 	batch := &statementBatch{conn: tx.Conn().PgConn()}
 	var foreignKeys [][]byte
-	check := newChecker(func(k kind, statement []byte) error {
-		if k == kindForeignKey {
+	check := newChecker(func(k kind, statement []byte, row int) error {
+		switch k {
+		case kindInsert:
+			return batch.addRow(ctx, statement, row)
+		case kindForeignKey:
 			foreignKeys = append(foreignKeys, bytes.Clone(statement))
 			return nil
 		}

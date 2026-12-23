@@ -41,6 +41,7 @@ type kind int
 const (
 	kindTable kind = iota
 	kindForeignKey
+	kindInsert
 	kindOther
 )
 

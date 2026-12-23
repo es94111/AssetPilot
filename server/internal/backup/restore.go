@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -83,6 +84,13 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	}
 	if err := apply(ctx, tx, src, created, o.DropIntroducedTables); err != nil {
 		return &TransactionError{RolledBack: true, Err: err}
+	}
+	if !config.NodeBehind(s.d.Env) {
+		// 沒有 Node 會在重新啟動時補齊舊備份缺少的結構。還原完才發現不符，需要登入的功能就全部停用，
+		// 連重新還原都做不到，所以先確認才提交。
+		if err := store.VerifySchemaIn(ctx, tx); err != nil {
+			return &TransactionError{RolledBack: true, Err: err}
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		// 資料庫明確拒絕才確定沒有寫入。連線中斷時可能已經完成，結果不明。

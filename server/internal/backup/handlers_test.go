@@ -335,7 +335,8 @@ func TestLostCommitReplaysSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(through.Pool.Close)
-	h := newSite(t, through, map[string]string{"DATABASE_URL": databaseURL(real)})
+	// 這份備份不完整，沒有 Node 時會在提交前就被拒絕，所以用過渡期的設定。
+	h := newSite(t, through, map[string]string{"DATABASE_URL": databaseURL(real), "LEGACY_URL": "http://127.0.0.1:1"})
 	sql := backupHeader + `
 BEGIN;
 DROP TABLE IF EXISTS "fixture" CASCADE;

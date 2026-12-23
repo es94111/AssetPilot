@@ -13,6 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 type handlers struct{ *Service }
@@ -214,7 +215,11 @@ func (h handlers) replaceDatabase(ctx context.Context, r *http.Request, id auth.
 	}
 	pruneSnapshots(snapshot.path, h.d.Now())
 	audit("restore_failed", "rolled_back", restoreAudit{FailureStage: "restore_postgres_sql", BeforeRestore: snapshot.relative})
-	return noStore(422, map[string]any{"error": "RESTORE_FAILED_ROLLED_BACK", "message": "資料庫還原失敗，已回復至還原前的狀態。", "beforeRestorePath": snapshot.relative}), nil
+	message := "資料庫還原失敗，已回復至還原前的狀態。"
+	if _, older := errors.AsType[*store.SchemaError](err); older {
+		message = "這份備份的資料庫結構和目前版本不同，已回復至還原前的狀態。請先用建立備份的版本還原，再升級到目前版本。"
+	}
+	return noStore(422, map[string]any{"error": "RESTORE_FAILED_ROLLED_BACK", "message": message, "beforeRestorePath": snapshot.relative}), nil
 }
 
 // notStarted 處理還沒動到資料庫就失敗的情況。備份內容不合格交給外層回應。

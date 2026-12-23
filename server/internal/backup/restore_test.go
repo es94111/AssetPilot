@@ -286,6 +286,33 @@ func TestRestoreOlderBackup(t *testing.T) {
 	}
 }
 
+// 缺少欄位的舊備份：後面還有 Node 時照樣還原，由 Node 重新啟動後補齊。沒有 Node 就沒有人會補，
+// 網站會停在 503 而且無法再還原一次，所以要整個取消。
+func TestRestoreRefusesOlderStructureWithoutNode(t *testing.T) {
+	t.Parallel()
+	old := testdb.New(t)
+	testdb.User(t, old, "old")
+	testdb.Exec(t, old, "ALTER TABLE users DROP COLUMN timezone")
+	sql := dumpText(t, newService(t, old, nil), SQLOptions{})
+	for legacy, restored := range map[string]bool{"": false, "http://127.0.0.1:3001": true} {
+		s := testdb.New(t)
+		testdb.User(t, s, "new")
+		before := structure(t, s)
+		err := newService(t, s, map[string]string{"LEGACY_URL": legacy}).RestoreSQL(t.Context(), SQLText(sql), RestoreOptions{})
+		var failed *TransactionError
+		var schema *store.SchemaError
+		if restored != (err == nil) || !restored && (!errors.As(err, &failed) || !failed.RolledBack || !errors.As(err, &schema)) {
+			t.Errorf("LEGACY_URL=%q 得到 %v", legacy, err)
+		}
+		if user := testdb.One[string](t, s, "SELECT string_agg(id, ',') FROM users"); (user == "old") != restored {
+			t.Errorf("LEGACY_URL=%q 還原後的使用者是 %s", legacy, user)
+		}
+		if (structure(t, s) == before) == restored {
+			t.Errorf("LEGACY_URL=%q 還原後的結構不對", legacy)
+		}
+	}
+}
+
 func TestTransformRow(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)

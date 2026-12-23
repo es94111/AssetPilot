@@ -40,7 +40,7 @@ try {
 const database = 'run_soak';
 await copyDatabase(database, 'bench_heavy');
 const db = await admin(database);
-const station = new Station('go');
+const station = new Station('soak'); // 名稱和比較用的 go 分開，長測期間才能另外看查詢計畫
 let calls = 0;
 // 每個人每 15 分鐘換一個來源 IP，不會碰到單一 IP 600 次的上限。
 async function call(user, method, path, { body, expect = 200, ledger } = {}) {

@@ -30,7 +30,7 @@ func (r *copyRun) checkSignIn() {
 	}
 	r.report.prepare("沒有 Google 也沒有 Passkey 的啟用帳號有 %d 個，其中 %d 個是管理員。升級後只能用這兩種方式登入，這些人會進不來。\n"+
 		"  - 這些帳號裡，%d 個還有沒用過的復原碼，升級後可以用復原碼進來加 Passkey；另外 %d 個沒有。\n"+
-		"  - 怎麼救：趁還能登入時，請他們到「設定 → 帳號安全」加一把 Passkey 或連結 Google。暫時做不到的，至少先產生復原碼並存好。\n"+
+		"  - 怎麼救：趁還能登入時，請他們到「設定」的帳號安全頁新增 Passkey，或綁定 Google 帳號。暫時做不到的，至少先產生復原碼並存好。\n"+
 		"  - 已經登入不了、也沒有復原碼的人，升級後無法自己救回，要在升級前先處理。",
 		n.All, n.Admins, n.Recoverable, n.All-n.Recoverable)
 }

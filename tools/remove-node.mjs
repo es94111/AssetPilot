@@ -43,7 +43,7 @@ function reach(entries) {
 const pruned = new Set();
 const code = (f) => /\.(ts|tsx|mjs|js)$/.test(f) && !gone.has(f);
 const web = reach(tracked.filter((f) => code(f) && /^(app|components|hooks|types|tools|tests\/e2e)\//.test(f) || f === 'instrumentation-client.ts'));
-for (const f of tracked) if (f.startsWith('lib/') && !web.has(f) && !/^lib\/i18n\//.test(f)) gone.add(f);
+for (const f of tracked) if (f.startsWith('lib/') && !web.has(f) && !/^lib\/i18n\/(dictionaries|generated)\//.test(f)) gone.add(f);
 for (const f of PRUNE.filter((name) => existsSync(name))) {
   const source = readFileSync(f, 'utf8');
   const lost = new Set();

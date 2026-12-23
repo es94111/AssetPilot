@@ -1,4 +1,4 @@
-// 逐頁比對現在的 Next.js 站和「Go＋靜態檔」：狀態碼、Location、所有標頭與畫面的 HTML。
+// 逐頁比對參考版本的 Next.js 站和「Go＋靜態檔」：狀態碼、Location、所有標頭與畫面的 HTML。
 //
 // 兩邊使用同一個測試資料庫與同一個登入。先執行 node tools/node-reference.mjs --build 與 npm run build，
 // 再用 Node 24 執行
@@ -10,14 +10,14 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { referenceDir, repository as ROOT } from '../reference.mjs';
 
-const ROOT = process.cwd();
-const WEB = path.resolve(process.env.WEB_DIR || '.next/web-dist');
+const NODE = referenceDir();
+const WEB = path.resolve(process.env.WEB_DIR || path.join(ROOT, 'web-dist'));
 const VERBOSE = process.argv.includes('--verbose');
 const NODE_PORT = 3977, GO_PORT = 3978;
-for (const [need, how] of [['build/BUILD_ID', 'npm run build'], [path.join(WEB, 'index.html'), 'npm run build:web -- --out .next/web-dist']]) {
+for (const [need, how] of [[path.join(NODE, 'build/BUILD_ID'), 'node tools/node-reference.mjs --build'], [path.join(WEB, 'index.html'), 'npm run build']]) {
   if (!existsSync(need)) { console.error(`找不到 ${need}，請先執行 ${how}`); process.exit(2); }
 }
 
@@ -70,7 +70,7 @@ function ask(port, method, target, headers = {}) {
 }
 
 async function start(name, port, command, args, env) {
-  const child = spawn(command, args, { env: { ...process.env, PORT: String(port), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(command, args, { cwd: name === 'Go' ? ROOT : NODE, env: { ...process.env, PORT: String(port), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   children.push(child);
   let log = '';
   child.stdout.on('data', (d) => { log += d; });
@@ -110,9 +110,9 @@ function head({ body: html, headers }) {
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
-const pages = walk('app').filter((f) => path.basename(f) === 'page.tsx')
-  .map((f) => `/${path.dirname(path.relative('app', f)).split(path.sep).join('/')}`.replace(/^\/\.$/, '/'));
-const publicFiles = walk('public').map((f) => `/${path.relative('public', f).split(path.sep).join('/')}`);
+const pages = walk(path.join(NODE, 'app')).filter((f) => path.basename(f) === 'page.tsx')
+  .map((f) => `/${path.dirname(path.relative(path.join(NODE, 'app'), f)).split(path.sep).join('/')}`.replace(/^\/\.$/, '/'));
+const publicFiles = walk(path.join(ROOT, 'public')).map((f) => `/${path.relative(path.join(ROOT, 'public'), f).split(path.sep).join('/')}`);
 const invite = 'Ab'.repeat(32);
 
 let failures = 0;
@@ -183,20 +183,22 @@ async function pool(list, size, run) {
 }
 
 try {
-  const { createE2ETestUser } = await import(pathToFileURL(path.join(ROOT, 'tests/e2e/support/testUser.ts')).href);
-  const user = await createE2ETestUser({ displayName: '王 <小明>' });
-  const seed = new pg.Client({ connectionString: own.href });
-  await seed.connect();
-  await seed.query(`INSERT INTO mcp_oauth_clients (client_id, client_name, redirect_uris, client_id_issued_at, created_at) VALUES
-    ('web', 'AI "工具" & <b>', '["https://client.example:8443/callback?x=1"]', 1, 1), ('local', '本機工具', '["http://127.0.0.1/callback"]', 1, 1)`);
-  await seed.end();
-
   const binary = path.join(root, 'assetpilot');
   const built = spawnSync('go', ['build', '-o', binary, './cmd/assetpilot'], { cwd: path.join(ROOT, 'server'), stdio: 'inherit' });
   if (built.status !== 0) throw new Error('Go 編譯失敗');
   // Node 先啟動並建立資料表，Go 再接上同一個資料庫。
   await start('Next.js', NODE_PORT, process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(NODE_PORT)], {});
   await start('Go', GO_PORT, binary, [], { WEB_DIR: WEB });
+  const created = spawnSync('go', ['run', './cmd/testkit', 'create-user', '-display-name', '王 <小明>'], {
+    cwd: path.join(ROOT, 'server'), encoding: 'utf8', env: { ...process.env, TEST_DATABASE_URL: own.href },
+  });
+  if (created.status !== 0) throw new Error(created.stderr);
+  const user = JSON.parse(created.stdout);
+  const seed = new pg.Client({ connectionString: own.href });
+  await seed.connect();
+  await seed.query(`INSERT INTO mcp_oauth_clients (client_id, client_name, redirect_uris, client_id_issued_at, created_at) VALUES
+    ('web', 'AI "工具" & <b>', '["https://client.example:8443/callback?x=1"]', 1, 1), ('local', '本機工具', '["http://127.0.0.1/callback"]', 1, 1)`);
+  await seed.end();
 
   const states = [['沒有登入', ''], ['無效的登入', 'bad.token.x'], ['已登入', user.token]];
   const cases = [];

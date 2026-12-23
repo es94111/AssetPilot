@@ -1,13 +1,13 @@
 // 確認匯出的網頁沒有留下建置當時的日期。
 //
 // 靜態頁可能在建置幾個月後才被打開。這裡把時鐘往前撥 400 天再匯出一次，
-// 和 .next/web-dist 相比，除了雜湊檔名以外都要相同。
+// 和 web-dist（先執行 npm run build）相比，除了雜湊檔名以外都要相同。
 //   node server/testdata/pages/build-time.mjs
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
-const now = '.next/web-dist', past = '.next/web-past';
+const now = 'web-dist', past = '.next/web-past';
 const clock = `const D=Date,ago=400*864e5;globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()-ago)}static now(){return D.now()-ago}};`;
 const built = spawnSync(process.execPath, ['tools/build-web.mjs', '--out', past], {
   stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(clock)}` },

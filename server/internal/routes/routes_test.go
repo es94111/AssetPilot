@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -31,6 +32,24 @@ func TestRegisteredOperationsExist(t *testing.T) {
 	for _, op := range rt.Owned() {
 		if !known[shape(op)] && !undocumented[op] {
 			t.Errorf("%s 不在 asset_openapi.yaml，也不是已知的例外", op)
+		}
+	}
+}
+
+// 還在 Next.js 的操作不能被 Go 的樣式接走，例如 /api/accounts/export 不是編號叫 export 的帳戶。
+func TestNodeOperationsAreNotShadowed(t *testing.T) {
+	rt := httpapi.NewRouter("all", http.NotFoundHandler())
+	Register(rt, &core.Deps{})
+	for op := range documented(t) {
+		method, path, _ := strings.Cut(op, " ")
+		r := httptest.NewRequest(method, strings.ReplaceAll(path, "{}", "x"), nil)
+		if pattern := rt.Match(r); pattern != "" && shape(pattern) != op {
+			t.Errorf("%s 會被 Go 的 %s 接走，請加進 pending", op, pattern)
+		}
+	}
+	for _, pattern := range pending {
+		if !documented(t)[shape(pattern)] {
+			t.Errorf("pending 的 %s 不在 asset_openapi.yaml", pattern)
 		}
 	}
 }

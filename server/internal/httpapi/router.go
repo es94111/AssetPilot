@@ -22,15 +22,16 @@ type Router struct {
 	Log *slog.Logger // 沒設定時使用 slog.Default()
 	// Final 表示所有 API 都已搬到 Go（階段 7）。已登記的路徑收到不支援的方法時，
 	// 由 Go 直接回應。過渡期保持 false，因為同一路徑的其他方法可能還在 Next.js。
-	Final   bool
-	enabled map[string]bool
-	mux     *http.ServeMux
-	legacy  http.Handler
-	owned   []string
+	Final     bool
+	enabled   map[string]bool
+	mux       *http.ServeMux
+	legacy    http.Handler
+	owned     []string
+	forwarded map[string]bool
 }
 
 func NewRouter(goRoutes string, legacy http.Handler) *Router {
-	rt := &Router{enabled: map[string]bool{}, mux: http.NewServeMux(), legacy: traceLegacy(legacy)}
+	rt := &Router{enabled: map[string]bool{}, mux: http.NewServeMux(), legacy: traceLegacy(legacy), forwarded: map[string]bool{}}
 	for _, g := range strings.Split(goRoutes, ",") {
 		if g = strings.TrimSpace(g); g != "" {
 			rt.enabled[g] = true
@@ -58,8 +59,26 @@ func (rt *Router) API(group, pattern string, h Handler) {
 	rt.Handle(group, pattern, Serve(log, h))
 }
 
+// Forward 標出還沒搬到 Go 的操作，讓它轉給 Next.js。
+//
+// GET /api/accounts/{id} 搬過來之後，也會接走還在 Next.js 的 /api/accounts/export，
+// 當成編號是 export 的帳戶而回 404。先登記比較明確的樣式就不會被接走。
+func (rt *Router) Forward(pattern string) {
+	rt.mux.Handle(pattern, rt.legacy)
+	rt.forwarded[pattern] = true
+}
+
 // Owned 供測試核對「哪些操作已經由 Go 處理」。
 func (rt *Router) Owned() []string { return slices.Sorted(slices.Values(rt.owned)) }
+
+// Match 供測試核對這個請求由哪個 Go 樣式處理，轉給 Next.js 時是空字串。
+func (rt *Router) Match(r *http.Request) string {
+	if !rt.owns(r, r.Method) {
+		return ""
+	}
+	_, pattern := rt.mux.Handler(r)
+	return pattern
+}
 
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if rt.owns(r, r.Method) {
@@ -81,7 +100,7 @@ func (rt *Router) owns(r *http.Request, method string) bool {
 	asked := *r
 	asked.Method = method
 	_, pattern := rt.mux.Handler(&asked)
-	return pattern != "" && literalMatch(pattern, r.URL.EscapedPath())
+	return pattern != "" && !rt.forwarded[pattern] && literalMatch(pattern, r.URL.EscapedPath())
 }
 
 // literalMatch 要求固定的路徑片段逐字相同。

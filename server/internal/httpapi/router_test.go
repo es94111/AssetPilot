@@ -26,6 +26,7 @@ func TestRouterAndProxy(t *testing.T) {
 	}
 	rt.Handle("accounts", "GET /api/accounts/{id}", goHandler)
 	rt.Handle("budgets", "GET /api/budgets", goHandler)
+	rt.Forward("GET /api/accounts/export")
 	front := httptest.NewServer(rt)
 	defer front.Close()
 
@@ -53,6 +54,7 @@ func TestRouterAndProxy(t *testing.T) {
 	for _, c := range []struct{ name, got, want string }{
 		{"已開啟的群組走 Go", do("GET", "/api/accounts/7", nil), "go 7"},
 		{"未開啟的群組走 Next", do("GET", "/api/budgets?a=1&b=%2F", nil), `next /api/budgets?a=1&b=%2F host=asset.example.com xff=["127.0.0.1"] proto=""`},
+		{"還沒搬的固定路徑走 Next", do("GET", "/api/accounts/export?a=1", nil), `next /api/accounts/export?a=1 host=asset.example.com xff=["127.0.0.1"] proto=""`},
 		{"同路徑不同方法走 Next", do("DELETE", "/api/accounts/7", nil), `next /api/accounts/7 host=asset.example.com xff=["127.0.0.1"] proto=""`},
 		{"XFF 不多加一段", do("GET", "/x", map[string]string{"X-Forwarded-For": "1.1.1.1, 203.0.113.7", "X-Forwarded-Proto": "https"}), `next /x host=asset.example.com xff=["1.1.1.1, 203.0.113.7"] proto="https"`},
 	} {

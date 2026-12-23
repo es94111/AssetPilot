@@ -19,10 +19,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 )
 
-type roundTrip func(*http.Request) (*http.Response, error)
-
-func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
 // upstreams 是錄好的回應。鍵值是網址要包含的文字，值可以是內容、狀態碼或錯誤。
 type upstreams struct {
 	mu      sync.Mutex

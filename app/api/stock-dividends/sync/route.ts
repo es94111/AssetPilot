@@ -116,7 +116,7 @@ function loadHoldings(userId) {
         txs,
         periods,
         recorded: queryAll(
-          "SELECT date, note FROM stock_dividends WHERE user_id = ? AND stock_id = ?",
+          "SELECT date, note, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = ? AND stock_id = ? ORDER BY date, id",
           [userId, s.id],
         ),
       };

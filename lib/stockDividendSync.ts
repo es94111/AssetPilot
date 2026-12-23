@@ -1,6 +1,8 @@
 // 股利同步的判斷：哪些除權息要入帳、各領多少。不連資料庫也不連外，
 // 案例寫在 server/testdata/rules/dividend-sync.json，Go 的 internal/dividends 也用同一份。
 
+import { addDaysToIsoDate } from "./recurringSchedule.ts";
+
 export interface DividendEvent {
   market: string;
   symbol: string;
@@ -17,10 +19,17 @@ export interface DividendDetail {
   stockDividendPer1000: number;
 }
 
+export interface RecordedDividend {
+  date: string;
+  note?: string | null;
+  cash_dividend?: number | string | null;
+  stock_dividend_shares?: number | string | null;
+}
+
 export interface DividendHolding {
-  /** 依日期排序。 */
   txs: { date: string; type: string; shares: number }[];
-  recorded: { date: string; note?: string | null }[];
+  /** 已經有的股利，依日期排序。 */
+  recorded: RecordedDividend[];
 }
 
 export interface PlannedDividend<H> {
@@ -52,12 +61,46 @@ export function sharesBeforeExDate(txs: DividendHolding["txs"], exDate: string):
 
 const sourceOf = (event: DividendEvent) => (event.market === "US" ? "Yahoo Finance" : "TWSE");
 
-function isRecorded(event: DividendEvent, recorded: DividendHolding["recorded"]): boolean {
-  return recorded.some(
-    (r) =>
-      r.date === event.date ||
-      (r.date.startsWith(event.date.slice(0, 7)) && (r.note || "").includes(`${sourceOf(event)}自動同步`)),
-  );
+const MANUAL_WINDOW_DAYS = 90; // 除權息到發放通常在兩個月內
+
+// 排除種類明顯不同的紀錄：只有配股的不是除息，只有現金的不是除權。
+function couldBe(event: DividendEvent, r: RecordedDividend): boolean {
+  const cash = Number(r.cash_dividend) || 0;
+  const shares = Number(r.stock_dividend_shares) || 0;
+  if (event.type === "息") return cash > 0 || shares === 0;
+  if (event.type === "權") return shares > 0 || cash === 0;
+  return true;
+}
+
+/**
+ * 判斷一檔股票的除權息是不是已經有紀錄。
+ *
+ * 紀錄的日期等於除權息日就算已經有，不管金額與種類，所以以前寫錯的紀錄不會再補一筆。
+ * 另外兩種情況的紀錄日期不等於任何一次除權息，每筆只能抵一次：
+ * - 同月的自動同步紀錄：使用者改過日期。
+ * - 同月已有自動同步紀錄時，除權息當月到除權息日後 90 天內的手動紀錄：
+ *   以前同月第二次會被略過，使用者可能已經依發放日自己補上。
+ */
+function createRecordMatcher(existing: RecordedDividend[]) {
+  const recorded = [...existing];
+  const used = new Set<RecordedDividend>();
+  const dates = new Set<string>(); // 這檔股票所有的除權息日
+  const has = (event: DividendEvent): boolean => {
+    if (recorded.some((r) => r.date === event.date)) return true;
+    const month = event.date.slice(0, 7);
+    const isAuto = (r: RecordedDividend) => (r.note || "").includes(`${sourceOf(event)}自動同步`);
+    const synced = (r: RecordedDividend) => r.date.startsWith(month) && isAuto(r);
+    const use = (ok: (r: RecordedDividend) => boolean) => {
+      const found = recorded.find((r) => !used.has(r) && !dates.has(r.date) && couldBe(event, r) && ok(r));
+      if (found) used.add(found);
+      return !!found;
+    };
+    if (use(synced)) return true;
+    if (!recorded.some(synced)) return false;
+    const until = addDaysToIsoDate(event.date, MANUAL_WINDOW_DAYS) ?? "";
+    return use((r) => !isAuto(r) && r.date >= `${month}-01` && r.date <= until);
+  };
+  return { dates, has, add: (r: RecordedDividend) => void recorded.push(r) };
 }
 
 /**
@@ -70,14 +113,21 @@ export function planDividendSync<H extends DividendHolding>(
   detailOf: (event: DividendEvent) => DividendDetail | null | undefined,
 ): DividendSyncPlan<H> {
   const plan: DividendSyncPlan<H> = { records: [], skipped: 0, errors: [] };
-  const added = new Map<H, DividendHolding["recorded"]>();
+  const matchers = new Map<H, ReturnType<typeof createRecordMatcher>>();
   const given = new Map<H, DividendHolding["txs"]>(); // 這次剛配到的股票，後面的除權息也要計入
   const unknown = new Map<H, string>(); // 查不到除權明細的日期，之後的持股算不出來
   const ordered = [...events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   for (const event of ordered) {
     const holding = holdingOf(event);
+    if (!holding) continue;
+    if (!matchers.has(holding)) matchers.set(holding, createRecordMatcher(holding.recorded));
+    matchers.get(holding)?.dates.add(event.date);
+  }
+  for (const event of ordered) {
+    const holding = holdingOf(event);
+    const matcher = holding && matchers.get(holding);
     const shares = holding ? sharesBeforeExDate([...holding.txs, ...(given.get(holding) ?? [])], event.date) : 0;
-    if (!holding || shares <= 0 || isRecorded(event, [...holding.recorded, ...(added.get(holding) ?? [])])) {
+    if (!holding || !matcher || shares <= 0 || matcher.has(event)) {
       plan.skipped++;
       continue;
     }
@@ -114,7 +164,7 @@ export function planDividendSync<H extends DividendHolding>(
     }
     const note = `${sourceOf(event)}自動同步（每股$${cashPerShare}${stockPer1000 > 0 ? `, 每千股配${stockPer1000}股` : ""}）`;
     plan.records.push({ holding, event, cashDividend, stockDividendShares, note });
-    added.set(holding, [...(added.get(holding) ?? []), { date: event.date, note }]);
+    matcher.add({ date: event.date, note, cash_dividend: cashDividend, stock_dividend_shares: stockDividendShares });
     if (stockDividendShares > 0)
       given.set(holding, [...(given.get(holding) ?? []), { date: event.date, type: "buy", shares: stockDividendShares }]);
   }

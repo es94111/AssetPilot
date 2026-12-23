@@ -148,7 +148,7 @@ func TestSync(t *testing.T) {
 		twseList: listOf(
 			exRight("115年07月15日", "2330", "1,002.5", "息"),
 			exRight("115年07月15日", "2330", "1,002.5", "息"), // 同一筆出現兩次，不列入略過
-			exRight("115年07月20日", "2330", "3", "息"),       // 同一個月已經同步過
+			exRight("115年07月20日", "2330", "3", "息"),       // 同一個月的第二次也要寫入
 			exRight("115年07月16日", "2881", "9.9", "權息"),
 			exRight("115年09月01日", "2881", "9.9", "權"), // 已經賣光
 			exRight("114年12月31日", "2330", "9", "息"),   // 還沒買
@@ -159,10 +159,11 @@ func TestSync(t *testing.T) {
 		yahoo:      yahooDividends(map[string]float64{"2026-02-09": 0.255}),
 	}}
 	h := m.api(t, s)
-	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":3,"skipped":5,"errors":[]}`)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":4,"skipped":4,"errors":[]}`)
 	want := `us 2026-02-09 2.68 0 sec Yahoo Finance自動同步（每股$0.255）
 tw 2026-07-15 1004505 0 sec TWSE自動同步（每股$1002.5）
-tw2 2026-07-16 500 9.99 空 TWSE自動同步（每股$1.5, 每千股配30股）`
+tw2 2026-07-16 500 9.99 空 TWSE自動同步（每股$1.5, 每千股配30股）
+tw 2026-07-20 3006 0 sec TWSE自動同步（每股$3）`
 	if got := dividends(t, s); got != want {
 		t.Errorf("股利\n得到 %s\n應為 %s", got, want)
 	}

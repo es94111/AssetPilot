@@ -7,7 +7,7 @@ SELECT id, stock_id, date, stock_dividend_shares FROM stock_dividends
 WHERE user_id = @user_id AND id = ANY(@ids::text[]);
 
 -- name: DividendsRecorded :many
-SELECT stock_id, date, note FROM stock_dividends WHERE user_id = $1;
+SELECT stock_id, date, note, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date, id;
 
 -- name: DividendsInsert :exec
 INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares, account_id, note, created_at,

@@ -58,7 +58,7 @@ func TestSyncRules(t *testing.T) {
 			}
 			held := &holdings{byKey: map[string]*holding{stocks.MarketKey(c.Market, "2330"): h}, recorded: map[string][]record{}}
 			for _, v := range c.Recorded {
-				held.recorded["s"] = append(held.recorded["s"], record{v[0].(string), v[3].(string)})
+				held.recorded["s"] = append(held.recorded["s"], record{v[0].(string), v[3].(string), v[1].(float64), v[2].(float64)})
 			}
 			var events []event
 			for _, v := range c.Events {

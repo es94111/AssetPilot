@@ -338,13 +338,15 @@ func (q *Queries) DividendsOne(ctx context.Context, arg DividendsOneParams) (Div
 }
 
 const dividendsRecorded = `-- name: DividendsRecorded :many
-SELECT stock_id, date, note FROM stock_dividends WHERE user_id = $1
+SELECT stock_id, date, note, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date, id
 `
 
 type DividendsRecordedRow struct {
-	StockID string
-	Date    string
-	Note    *string
+	StockID             string
+	Date                string
+	Note                *string
+	CashDividend        *float64
+	StockDividendShares *float64
 }
 
 func (q *Queries) DividendsRecorded(ctx context.Context, userID string) ([]DividendsRecordedRow, error) {
@@ -356,7 +358,13 @@ func (q *Queries) DividendsRecorded(ctx context.Context, userID string) ([]Divid
 	items := []DividendsRecordedRow{}
 	for rows.Next() {
 		var i DividendsRecordedRow
-		if err := rows.Scan(&i.StockID, &i.Date, &i.Note); err != nil {
+		if err := rows.Scan(
+			&i.StockID,
+			&i.Date,
+			&i.Note,
+			&i.CashDividend,
+			&i.StockDividendShares,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

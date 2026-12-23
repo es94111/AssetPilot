@@ -83,7 +83,6 @@ type (
 		trades                  []dbq.StockTradesHistoryRow
 		periods                 []period
 	}
-	record struct{ date, note string }
 )
 
 // holdings 是同步要用到的所有資料。
@@ -92,7 +91,7 @@ type holdings struct {
 	hasTaiwan bool // 有任何一檔台股
 	keys      []string
 	byKey     map[string]*holding // 鍵值是 stocks.MarketKey，只有曾經持有的股票
-	recorded  map[string][]record // 每檔股票已經有的股利
+	recorded  map[string][]record // 每檔股票已經有的股利，依日期排序
 }
 
 func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, error) {
@@ -115,7 +114,7 @@ func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, er
 	}
 	out := &holdings{stocks: len(list), byKey: map[string]*holding{}, recorded: map[string][]record{}}
 	for _, d := range dividends {
-		out.recorded[d.StockID] = append(out.recorded[d.StockID], record{d.Date, value(d.Note)})
+		out.recorded[d.StockID] = append(out.recorded[d.StockID], record{d.Date, value(d.Note), value(d.CashDividend), value(d.StockDividendShares)})
 	}
 	for _, s := range list {
 		h := &holding{stockID: s.ID, market: stocks.NormalizeMarket(value(s.Market)), symbol: s.Symbol, trades: byStock[s.ID]}
@@ -301,11 +300,20 @@ func (s *Service) save(ctx context.Context, ownerID string, held *holdings, even
 // plan 對應 planDividendSync，依日期先後判斷每一筆除權息要不要寫入，要寫入的交給 write。不修改 held。
 func (held *holdings) plan(events []event, detailOf func(event) (*detail, error), write func(Record) error) (syncBody, error) {
 	out := syncBody{Errors: []string{}}
-	added := map[string][]record{}
+	matchers := map[string]*matcher{}
 	given := map[string][]dbq.StockTradesHistoryRow{} // 這次剛配到的股票，後面的除權息也要計入
-	unknown := map[string]string{} // 查不到除權明細的日期，之後的持股算不出來
+	unknown := map[string]string{}                    // 查不到除權明細的日期，之後的持股算不出來
 	events = slices.Clone(events)
 	slices.SortStableFunc(events, func(a, b event) int { return strings.Compare(a.date, b.date) })
+	for _, e := range events {
+		if h := held.byKey[stocks.MarketKey(e.market, e.symbol)]; h != nil {
+			if matchers[h.stockID] == nil {
+				list := held.recorded[h.stockID]
+				matchers[h.stockID] = &matcher{recorded: slices.Clone(list), used: make([]bool, len(list)), dates: map[string]bool{}}
+			}
+			matchers[h.stockID].dates[e.date] = true
+		}
+	}
 	for _, e := range events {
 		h := held.byKey[stocks.MarketKey(e.market, e.symbol)]
 		if h == nil {
@@ -313,7 +321,7 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			continue
 		}
 		shares := h.sharesBefore(e.date, given[h.stockID])
-		if shares <= 0 || e.recordedIn(held.recorded[h.stockID]) || e.recordedIn(added[h.stockID]) {
+		if shares <= 0 || matchers[h.stockID].has(e) {
 			out.Skipped++
 			continue
 		}
@@ -344,27 +352,13 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 		if err := write(r); err != nil {
 			return syncBody{}, err
 		}
-		added[h.stockID] = append(added[h.stockID], record{r.Date, r.Note})
+		matchers[h.stockID].add(record{r.Date, r.Note, r.Cash, r.StockShares})
 		if r.StockShares > 0 {
 			given[h.stockID] = append(given[h.stockID], dbq.StockTradesHistoryRow{Date: r.Date, Type: "buy", Shares: r.StockShares})
 		}
 		out.Synced++
 	}
 	return out, nil
-}
-
-func (e event) source() string {
-	if e.market == stocks.US {
-		return "Yahoo Finance"
-	}
-	return "TWSE"
-}
-
-// recordedIn 判斷是否已經有這筆股利：同一天有任何股利，或同一個月有自動同步的股利。
-func (e event) recordedIn(list []record) bool {
-	return slices.ContainsFunc(list, func(r record) bool {
-		return r.date == e.date || strings.HasPrefix(r.date, e.date[:7]) && strings.Contains(r.note, e.source()+"自動同步")
-	})
 }
 
 // record 算出金額與股數。台股現金股利取整數元，美股取到分，配股取到小數兩位。

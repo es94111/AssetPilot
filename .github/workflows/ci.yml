@@ -107,30 +107,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # 最後一個含 Node 伺服器的版本。標記不會移動，取不到就失敗，不能略過比對。
-      - name: Checkout the Node reference
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: node-reference
-          path: .node-reference
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # 最後一個含 Node 伺服器的版本。這裡只需要它的程式與套件，建置網頁由雙站比對負責。
+      - name: Setup Go and the Node reference
+        uses: ./.github/actions/go-with-node-reference
         with:
           node-version: ${{ env.REFERENCE_NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: .node-reference/package-lock.json
-
-      # 這裡只需要它的程式與套件，建置網頁由雙站比對負責。
-      - name: Install the Node reference
-        run: node tools/node-reference.mjs
-
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
 
       - name: Verify API scenario coverage and benchmark evidence
         working-directory: server
@@ -149,22 +130,11 @@ jobs:
           node testdata/gen.mjs ../.node-reference testdata/golden
           node testdata/compare-golden.mjs testdata/golden
 
-      # 各套件同時測試，還有 20 條連線的併發案例，預設上限 100 條會不夠。
-      # 資料用完就丟，不必等它寫入磁碟。
+      # 各套件同時測試，預設上限 100 條連線會不夠。
       - name: Tune the disposable PostgreSQL
         env:
           CONTAINER: ${{ job.services.postgres.id }}
-        run: |
-          query() { docker exec "$CONTAINER" psql -X -h 127.0.0.1 -U assetpilot -d assetpilot_go_test "$@"; }
-          query -c 'ALTER SYSTEM SET max_connections = 300' -c 'ALTER SYSTEM SET fsync = off' \
-            -c 'ALTER SYSTEM SET synchronous_commit = off' -c 'ALTER SYSTEM SET full_page_writes = off'
-          docker restart "$CONTAINER"
-          for _ in {1..60}; do
-            if [[ "$(query -Atc 'SHOW max_connections' 2>/dev/null)" == 300 ]]; then exit 0; fi
-            sleep 0.5
-          done
-          docker logs --tail 50 "$CONTAINER"
-          exit 1
+        run: bash .github/scripts/tune-test-postgres.sh "$CONTAINER"
 
       # 每個套件預設最多 10 分鐘。最慢的在 4 核心的電腦上要 4 分半，執行機較慢時可能不夠。
       - name: Run Go tests
@@ -235,29 +205,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # 最後一個含 Node 伺服器的版本。標記不會移動，取不到就失敗，不能略過比對。
-      - name: Checkout the Node reference
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: node-reference
-          path: .node-reference
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # 最後一個含 Node 伺服器的版本。取不到就失敗，不能略過比對。
+      - name: Setup Go and the Node reference
+        uses: ./.github/actions/go-with-node-reference
         with:
           node-version: ${{ env.REFERENCE_NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: .node-reference/package-lock.json
-
-      - name: Install and build the Node reference
-        run: node tools/node-reference.mjs --build
-
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          build: 'true'
 
       # 每一組自己啟動拋棄式的 PostgreSQL，不使用 services。
       - name: Check real responses against OpenAPI and compare both test databases

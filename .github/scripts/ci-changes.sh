@@ -62,7 +62,7 @@ else
     esac
     case "$file" in
       server/* | Dockerfile | .dockerignore | public/* | lib/apiIntegrationUi.ts | \
-        tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
+        .github/scripts/tune-test-postgres.sh | tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
         server=true
         ;;
       # TestAppCallsAreServed: every API the app calls must exist on the server.

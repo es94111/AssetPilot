@@ -52,8 +52,8 @@ export async function GET(request) {
 
   const whereSql = 'WHERE ' + where.join(' AND ');
 
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-  const pageSize = Math.max(1, Math.min(200, parseInt(searchParams.get('pageSize') || '50', 10)));
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const pageSize = Math.max(1, Math.min(200, parseInt(searchParams.get('pageSize') || '50', 10) || 50));
 
   const total = queryOne(
     `SELECT COUNT(*) AS cnt FROM data_operation_audit_log ${whereSql}`,

@@ -89,6 +89,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "admin.system_settings.update": "變更系統設定",
   "admin.notification_ai.update": "更新手機通知辨識設定",
   "admin.audit.purge": "清空資料稽核日誌",
+  "admin.audit.retention_update": "修改稽核保留天數",
   "admin.login_audit.delete": "刪除登入紀錄",
   "admin.login_audit.batch_delete": "批次刪除登入紀錄",
   "admin.cert.deploy": "部署憑證／私鑰",

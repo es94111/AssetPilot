@@ -119,14 +119,16 @@ func (h handlers) auditRows(r *http.Request, where string, args []any, limit str
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[dbq.DataOperationAuditLog])
 }
 
-func (h handlers) auditPage(r *http.Request, ownerID string, page, pageSize float64) (*httpapi.Response, error) {
+func (h handlers) auditPage(r *http.Request, ownerID string) (*httpapi.Response, error) {
+	page := max(1, orElse(queryInt(r, "page", 1), 1))
+	pageSize := max(1, min(200, orElse(queryInt(r, "pageSize", 50), 50)))
 	where, args := auditFilter(r, ownerID)
 	var total int64
 	if err := h.d.Store.Pool.QueryRow(r.Context(), "SELECT count(*) FROM data_operation_audit_log"+where, args...).Scan(&total); err != nil {
 		return nil, err
 	}
 	offset := (page - 1) * pageSize
-	if !(offset < 1<<63) { // 包含 NaN。資料庫不接受，Node 也是 500
+	if offset >= 1<<63 { // 資料庫不接受，Node 也是 500
 		return nil, errors.New("稽核紀錄的頁碼超出範圍")
 	}
 	limit := fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)+1, len(args)+2)
@@ -142,16 +144,12 @@ func (h handlers) auditPage(r *http.Request, ownerID string, page, pageSize floa
 }
 
 func (h handlers) listAudit(r *http.Request, _ auth.Identity) (*httpapi.Response, error) {
-	page := max(1, orElse(queryInt(r, "page", 1), 1))
-	pageSize := max(1, min(200, orElse(queryInt(r, "pageSize", 50), 50)))
-	return h.auditPage(r, "", page, pageSize)
+	return h.auditPage(r, "")
 }
 
-// ownAudit 對應 GET /api/user/data-audit。和後台不同，頁碼不是數字時 Node 會得到 NaN 而回 500。
+// ownAudit 對應 GET /api/user/data-audit。
 func (h handlers) ownAudit(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	page := max(1, queryInt(r, "page", 1))
-	pageSize := max(1, min(200, queryInt(r, "pageSize", 50)))
-	return h.auditPage(r, id.OwnerID, page, pageSize)
+	return h.auditPage(r, id.OwnerID)
 }
 
 func (h handlers) exportAudit(r *http.Request, _ auth.Identity) (*httpapi.Response, error) {
@@ -217,6 +215,10 @@ func (h handlers) setRetention(r *http.Request, id auth.Identity) (*httpapi.Resp
 	if err != nil {
 		return nil, err
 	}
+	// 縮短保留天數會讓較舊的紀錄被清除，所以要留下是誰改的。
+	h.d.Audit.SensitiveAction(r, id, "admin.audit.retention_update", "success", struct {
+		Days string `json:"retention_days"`
+	}{days})
 	return httpapi.JSON(http.StatusOK, struct {
 		OK   bool   `json:"ok"`
 		Days string `json:"retention_days"`

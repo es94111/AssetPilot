@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../../lib/db';
+import { auditSensitiveAction } from '../../../../../lib/auditHelpers';
 import { AUDIT_RETENTION_DEFAULT, AUDIT_RETENTION_VALUES } from '../../../../../lib/auditRetention';
 
 export async function GET(request) {
@@ -29,6 +30,8 @@ export async function PUT(request) {
     'UPDATE system_settings SET audit_log_retention_days = ?, updated_at = ?, updated_by = ? WHERE id = 1',
     [value, Date.now(), auth.userId]
   );
+  // 縮短保留天數會讓較舊的紀錄被清除，所以要留下是誰改的。
+  auditSensitiveAction(request, auth, { action: 'admin.audit.retention_update', metadata: { retention_days: value } });
   saveDB();
 
   return NextResponse.json({ ok: true, retention_days: value });

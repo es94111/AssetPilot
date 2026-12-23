@@ -1,5 +1,7 @@
 // 登入相關的資安檢查：Apple 登入停用、登入次數限制、Google 信箱驗證、設定檔不能夾帶換行。
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
 import { NextRequest } from "next/server";
 import { proxy } from "../../proxy";
@@ -24,6 +26,42 @@ test("Apple 登入已停用，沒有登入也得到 410，其他路徑仍要登�
     assert.equal(res.status, 410);
     assert.equal(res.headers.get("cache-control"), "no-store");
     assert.deepEqual(await res.json(), { error: "Apple 登入已停止提供，請改用 Google 或 Passkey", code: "apple_login_retired" });
+  }
+});
+
+// 只能用 Google 或 Passkey 登入，是維護者的決定。要增加時先取得同意，再加進這裡和
+// server/internal/routes/login_methods_test.go。
+test("會建立登入的端點只有這幾個，新增登入方式時這裡要失敗", () => {
+  const root = path.resolve(import.meta.dirname, "../..");
+  const found = ["app", "lib"].flatMap((dir) => readdirSync(path.join(root, dir), { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.tsx?$/.test(name))
+    .map((name) => path.join(dir, name).replaceAll("\\", "/"))
+    .filter((name) => /\bcreateLoginSession\b|\bsetAuthCookie\b|INTO login_sessions/.test(readFileSync(path.join(root, name), "utf8"))));
+  assert.deepEqual(found.sort(), [
+    "app/api/app/auth-ticket/exchange/route.ts", // 網頁用前兩種方式登入後，交回給 App
+    "app/api/auth/google/route.ts",
+    "app/api/auth/passkey/login/route.ts",
+    "app/api/auth/recovery/complete/route.ts", // 用復原碼登記新的 Passkey
+    "app/api/setup/passkey/register/route.ts", // 首次設定的管理員
+    "lib/apiHelpers.ts", // setAuthCookie 本身
+    "lib/sessionHelpers.ts", // createLoginSession 本身
+  ]);
+});
+
+test("停用的登入方式都回 410，不留下 Cookie", async () => {
+  const retired: Array<[string, () => Response | Promise<Response>]> = [
+    ["password_auth_disabled", (await import("../../app/api/auth/login/route")).POST],
+    ["password_auth_disabled", (await import("../../app/api/auth/register/route")).POST],
+    ["line_integration_retired", (await import("../../app/api/auth/line/route")).POST],
+    ["line_integration_retired", (await import("../../app/api/auth/line/authorize/route")).GET],
+    ["line_integration_retired", (await import("../../app/api/auth/line/state/route")).GET],
+    ["apple_login_retired", (await import("../../app/api/auth/apple/route")).POST],
+  ];
+  for (const [code, handler] of retired) {
+    const res = await handler();
+    assert.equal(res.status, 410);
+    assert.equal((await res.json()).code, code);
+    assert.equal(res.headers.get("set-cookie"), null);
   }
 });
 

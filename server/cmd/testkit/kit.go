@@ -13,6 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/userdefaults"
 )
 
 type kit struct {
@@ -53,7 +54,7 @@ func (k *kit) createUser(ctx context.Context, displayName string) (*testUser, er
 			u.ID, u.Email, u.DisplayName, now.UTC().Format("2006-01-02T15:04:05.000Z")); err != nil {
 			return err
 		}
-		if err := createDefaults(ctx, tx, u.ID, now); err != nil {
+		if err := userdefaults.Create(ctx, tx, u.ID, now); err != nil {
 			return err
 		}
 		// 對應 createLoginSession(id, 0, {})：沒有標頭時的裝置名稱與來源。

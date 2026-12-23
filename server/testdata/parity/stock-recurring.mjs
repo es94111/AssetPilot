@@ -32,6 +32,9 @@ export function recurringMarket(url, respond) {
     case 'https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock':
       return respond('recurring', { stat: 'ok', tables: [{ data: [] }] });
     case 'https://query1.finance.yahoo.com/v8/finance/chart/SPY':
+      // 更早的日期是績效比較在問，由 performanceMarket 回答。
+      if (Number(url.searchParams.get('period1')) < Date.UTC(year, 9, 1) / 1000) return;
+    // falls through
     case 'https://query1.finance.yahoo.com/v8/finance/chart/BRK-B':
       return respond('recurring', { chart: { result: [{ meta: { gmtoffset: 0 }, timestamp: [Number(url.searchParams.get('period1'))], indicators: { quote: [{ close: [480.25] }] } }] } });
   }

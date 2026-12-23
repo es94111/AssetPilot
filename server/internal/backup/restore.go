@@ -30,11 +30,17 @@ const (
 // BeforeApply 的錯誤原樣回傳。成功後會清掉金鑰快取與舊的資料庫連線。
 //
 // 和 Node 不同的是先鎖住所有資料表，BeforeApply 和還原在同一個交易。Node 還原時整個程式都停住，
-// Go 不會；不先鎖住，回復副本完成後、還原開始前存進來的資料會兩邊都找不到。
+// Go 不會；不先鎖住，回復副本完成後、還原開始前存進來的資料會兩邊都找不到。資料表鎖對 Node 程序也有效。
+// 期間需要登入的 API 回 503，結束後重新檢查資料庫結構與金鑰環才恢復。
 func (s *Service) RestoreSQL(ctx context.Context, src SQLSource, o RestoreOptions) error {
 	created, err := inspect(src)
 	if err != nil {
 		return err
+	}
+	if s.d.Pause != nil {
+		// 其他請求立刻得到 503，不會排在資料表鎖後面，等還原完再寫進新的資料庫。
+		resume := s.d.Pause()
+		defer func() { resume(context.WithoutCancel(ctx)) }()
 	}
 	for attempt := 1; ; attempt++ {
 		err = s.restore(ctx, src, created, o)
@@ -90,6 +96,9 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 func lockTables(ctx context.Context, tx pgx.Tx) error {
 	tables, err := backupTables(ctx, tx)
 	if err != nil || len(tables) == 0 {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = 0"); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, "SET LOCAL lock_timeout = '"+tableLockWait+"'"); err != nil {

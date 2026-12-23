@@ -254,35 +254,32 @@ func parseDotenv(input string) map[string]string {
 	const space = " \t\n"
 	values := map[string]string{}
 	content := strings.Trim(strings.ReplaceAll(input, "\r", ""), space)
-	nextLine := func() bool {
-		_, rest, ok := strings.Cut(content, "\n")
-		content = rest
-		return ok
+	nextLine := func() {
+		_, rest, _ := strings.Cut(content, "\n")
+		content = strings.Trim(rest, space)
 	}
 	for content != "" {
 		if content[0] == '\n' || content[0] == '#' {
-			nextLine()
+			// Node 在註解、空行和引號後面不會去掉下一行開頭的空白，縮排的註解會被當成設定，照樣重現。
+			_, content, _ = strings.Cut(content, "\n")
 			continue
 		}
 		equal, newline := strings.IndexByte(content, '='), strings.IndexByte(content, '\n')
 		if equal < 0 || newline >= 0 && equal > newline {
-			if !nextLine() {
-				break
-			}
-			content = strings.Trim(content, space)
+			nextLine()
 			continue
 		}
 		key := strings.Trim(content[:equal], space)
 		content = content[equal+1:]
-		if key == "" {
-			continue
-		}
-		key = strings.TrimPrefix(key, "export ")
 		if content == "" || content[0] == '\n' {
 			values[key] = ""
 			content = strings.TrimPrefix(content, "\n")
 			continue
 		}
+		if key == "" {
+			continue
+		}
+		key = strings.TrimPrefix(key, "export ") // 沒有值的那一行會保留這個字首
 		content = strings.Trim(content, space)
 		if content == "" {
 			values[key] = ""
@@ -293,8 +290,8 @@ func parseDotenv(input string) map[string]string {
 				if quote == '"' {
 					value = strings.ReplaceAll(value, `\n`, "\n")
 				}
-				values[key], content = value, rest
-				nextLine()
+				values[key] = value
+				_, content, _ = strings.Cut(rest, "\n")
 				continue
 			}
 		}

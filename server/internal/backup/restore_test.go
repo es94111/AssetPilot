@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -294,64 +295,64 @@ func TestTransformRow(t *testing.T) {
 }
 
 // 還原時別人還在寫入：每一筆存成功的資料，都要在回復副本或還原後的資料庫找得到。
-// 對照組照 Node 的順序，先另外匯出再還原，中間寫入的資料兩邊都沒有。
+// 對照組照 Node 的順序，先匯出副本再還原。Node 期間整個程式都停住，Go 照做就會遺失中間的資料。
 func TestNoWriteIsLostDuringRestore(t *testing.T) {
 	t.Parallel()
 	for _, locked := range []bool{false, true} {
 		t.Run(fmt.Sprintf("先鎖住資料表=%t", locked), func(t *testing.T) {
-			s := testdb.NewSize(t, testdb.Workers)
+			t.Parallel()
+			s := testdb.New(t)
 			service := newService(t, s, nil)
 			testdb.Exec(t, s, "CREATE TABLE probe (id text)")
 			sql := dumpText(t, service, SQLOptions{}) // 這時是空的，還原會清掉之後寫入的資料
-			testdb.Warm(t, s, testdb.Workers)
-			ctx, stop := context.WithCancel(t.Context())
-			defer stop()
-			var writers sync.WaitGroup
-			saved := make([][]string, 10)
-			for w := range saved {
-				writers.Go(func() {
-					for i := 0; ctx.Err() == nil; i++ {
-						id := fmt.Sprintf("w%d-%d.", w, i)
-						if _, err := s.Pool.Exec(t.Context(), "INSERT INTO probe VALUES ($1)", id); err == nil {
-							saved[w] = append(saved[w], id)
-						}
-					}
-				})
+			testdb.Exec(t, s, "INSERT INTO probe VALUES ('early')")
+			late := func() {
+				if _, err := s.Pool.Exec(t.Context(), "INSERT INTO probe VALUES ('late')"); err != nil {
+					t.Error("沒有存成功：", err)
+				}
 			}
 			var copied bytes.Buffer
+			var writer sync.WaitGroup
 			var options RestoreOptions
 			if locked {
 				options.BeforeApply = func(ctx context.Context, tx pgx.Tx, _ []string) error {
 					_, err := dump(ctx, tx, &copied, fixedNow, SQLOptions{LimitSize: true})
+					// 副本完成後才寫入，要卡在資料表鎖上，等還原完才進新的資料表。
+					writer.Go(late)
+					waitFor(t, "寫入卡在鎖上", func() bool {
+						return testdb.One[int](t, s, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == 1
+					})
 					return err
 				}
-			} else if _, err := service.CreateSQL(t.Context(), &copied, SQLOptions{LimitSize: true}); err != nil {
-				t.Fatal(err)
+			} else {
+				if _, err := service.CreateSQL(t.Context(), &copied, SQLOptions{LimitSize: true}); err != nil {
+					t.Fatal(err)
+				}
+				late()
 			}
 			err := service.RestoreSQL(t.Context(), SQLText(sql), options)
-			stop()
-			writers.Wait()
+			writer.Wait()
 			if err != nil {
 				t.Fatal(err)
 			}
-			after := testdb.One[string](t, s, "SELECT coalesce(string_agg(id, ''), '') FROM probe")
-			kept := copied.String()
-			total, lost := 0, 0
-			for _, ids := range saved {
-				for _, id := range ids {
-					total++
-					if !strings.Contains(kept, "'"+id+"'") && !strings.Contains(after, id) {
-						lost++
-					}
-				}
+			if !strings.Contains(copied.String(), "'early'") {
+				t.Error("回復副本少了還原前的資料")
 			}
-			t.Logf("存成功 %d 筆，遺失 %d 筆", total, lost)
-			if total == 0 || locked && lost > 0 {
-				t.Error("還原期間不能遺失已經存成功的資料")
-			}
-			if !locked && lost == 0 {
-				t.Error("對照組沒有重現遺失，這個測試抓不到問題")
+			kept := strings.Contains(copied.String(), "'late'") || testdb.One[int](t, s, "SELECT count(*) FROM probe WHERE id = 'late'") == 1
+			if kept != locked {
+				t.Errorf("副本完成後存成功的資料還在=%t，應為 %t", kept, locked)
 			}
 		})
+	}
+}
+
+// waitFor 等到條件成立，最多 20 秒。
+func waitFor(t testing.TB, what string, ready func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(20 * time.Second); !ready(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Error("等不到：", what)
+			return
+		}
 	}
 }

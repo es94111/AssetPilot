@@ -1,6 +1,7 @@
 package imports
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"io"
@@ -70,7 +71,46 @@ func readInput(r *http.Request) (input, error) {
 		return input{}, httpapi.Reject(http.StatusRequestEntityTooLarge,
 			"單次最多匯入 "+strconv.Itoa(MaxCSVRows)+" 筆，請分批上傳")
 	}
+	if row := nulRow(raw, rows); row > 0 {
+		return input{}, httpapi.Reject(http.StatusBadRequest, NulMessage(row))
+	}
 	return input{rows, jsin.Truthy(body["autoCreate"]), firstRowColumns(raw)}, nil
+}
+
+// NulMessage 說明檔案的哪一列有空字元。
+func NulMessage(row int) string {
+	return "第 " + strconv.Itoa(row) + " 列含有空字元，檔案可能已經損壞。請用試算表重新另存成 CSV，再匯入一次"
+}
+
+func nulRow(raw []byte, rows []any) int {
+	if !bytes.Contains(raw, []byte(`\u0000`)) { // JSON 只能這樣寫空字元
+		return 0
+	}
+	return NulRow(rows)
+}
+
+// NulRow 找出第一個有空字元的列，回傳檔案裡的列號，沒有時是 0。資料庫存不下空字元，整批會失敗。
+func NulRow(rows []any) int {
+	if i := slices.IndexFunc(rows, hasNul); i >= 0 {
+		return i + 2
+	}
+	return 0
+}
+
+func hasNul(v any) bool {
+	switch x := v.(type) {
+	case string:
+		return strings.ContainsRune(x, 0)
+	case []any:
+		return slices.ContainsFunc(x, hasNul)
+	case map[string]any:
+		for name, value := range x {
+			if strings.ContainsRune(name, 0) || hasNul(value) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // firstRowColumns 對應 Object.keys(rows[0])：整數名稱由小到大排在最前面，其餘照出現順序。

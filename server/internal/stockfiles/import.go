@@ -132,6 +132,9 @@ func (h handlers) importRows(action string, work func(context.Context, pgx.Tx, *
 		if len(rows) > maxRows {
 			return nil, httpapi.Reject(http.StatusRequestEntityTooLarge, "單次最多匯入 "+strconv.Itoa(maxRows)+" 筆，請分批上傳")
 		}
+		if row := imports.NulRow(rows); row > 0 {
+			return nil, httpapi.Reject(http.StatusBadRequest, imports.NulMessage(row))
+		}
 		release, ok := runningFrom(h.d).begin(action, id.OwnerID)
 		if !ok {
 			return httpapi.JSON(http.StatusConflict, map[string]string{

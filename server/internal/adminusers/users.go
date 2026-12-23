@@ -199,7 +199,7 @@ func (h handlers) deleteUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 			return httpapi.Reject(http.StatusBadRequest, "last_super_admin_protected")
 		}
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		return nil, err
 	}

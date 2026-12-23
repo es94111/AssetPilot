@@ -42,7 +42,7 @@ func people(t *testing.T) *store.Store {
 func removeUser(t *testing.T, s *store.Store, id string) error {
 	t.Helper()
 	a := testapp.New(t, s, testapp.Options{})
-	_, err := userdata.DeleteUser(t.Context(), a.Deps, id, func(pgx.Tx, dbq.AdminUserRow) error { return nil })
+	_, err := userdata.DeleteUser(t.Context(), a.Deps, id, func(pgx.Tx, dbq.AdminUserRow) error { return nil }, nil)
 	return err
 }
 

@@ -376,10 +376,10 @@ func TestGrantWithoutRecheckSurvivesRecovery(t *testing.T) {
 	}
 }
 
-// DeleteUser 是正式的刪除帳號，RegisterGoogle 是正式的 Google 連結，由 delete_user_test.go 設定。
+// DeleteUser 是正式的刪除帳號，RegisterMore 登記正式的 Google 登入與連結、刪除帳號，由 delete_user_test.go 設定。
 var (
-	DeleteUser     func(ctx context.Context, d *core.Deps, userID string) error
-	RegisterGoogle func(rt *httpapi.Router, d *core.Deps)
+	DeleteUser   func(ctx context.Context, d *core.Deps, userID string) error
+	RegisterMore func(rt *httpapi.Router, d *core.Deps)
 )
 
 // 復原、刪除帳號，以及取得憑證的請求同時進行，三邊的上鎖順序不能互相等待，帳號刪除後也不能留下任何憑證。

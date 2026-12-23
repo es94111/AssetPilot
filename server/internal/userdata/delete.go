@@ -67,7 +67,10 @@ func (d Deleted) PhotosLeft() PhotosLeft {
 //
 // check 在上鎖並讀到使用者之後執行，回傳錯誤就什麼都不刪。使用者不存在時回 404，
 // 還擁有共用帳本時回 409。
-func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx.Tx, dbq.AdminUserRow) error) (Deleted, error) {
+//
+// confirm 在鎖住使用者之後執行，用來再確認一次登入仍有效，不需要時傳 nil。不能放進 check：
+// check 執行時還沒取得各領域的鎖，先鎖住使用者會和其他寫入互相等待。
+func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx.Tx, dbq.AdminUserRow) error, confirm func(pgx.Tx) error) (Deleted, error) {
 	var user dbq.AdminUserRow
 	var photos []attachments.Row
 	err := d.Store.InTx(ctx, func(tx pgx.Tx) error {
@@ -85,7 +88,7 @@ func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx
 		if err := check(tx, user); err != nil {
 			return err
 		}
-		photos, err = deleteRows(ctx, tx, user)
+		photos, err = deleteRows(ctx, tx, user, confirm)
 		return err
 	})
 	if err != nil {
@@ -95,7 +98,7 @@ func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx
 	return Deleted{user, attachments.From(d).PurgeUserFiles(ctx, userID, photos)}, nil
 }
 
-func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow) ([]attachments.Row, error) {
+func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow, confirm func(pgx.Tx) error) ([]attachments.Row, error) {
 	q := dbq.New(tx)
 	if err := lockOwner(ctx, tx, user.ID); err != nil {
 		return nil, err
@@ -106,6 +109,11 @@ func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow) ([]attach
 	// 建立帳本會先鎖住使用者。拿到之後，就不會再有新的帳本登記到這個人名下。
 	if err := q.UserDataLockUser(ctx, user.ID); err != nil {
 		return nil, err
+	}
+	if confirm != nil {
+		if err := confirm(tx); err != nil {
+			return nil, err
+		}
 	}
 	shared, err := q.UserDataOwnsSharedLedger(ctx, user.ID)
 	if err != nil {

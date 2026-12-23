@@ -103,7 +103,7 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 	webhooks.Register(rt, d)
 	webhooks.RegisterV1(rt, d)
 	push.Register(rt, d)
-	RegisterGoogle(rt, d)
+	RegisterMore(rt, d)
 	f.http = rt
 	return f
 }

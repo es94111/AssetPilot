@@ -38,7 +38,7 @@ export function getPackageName(): string {
  */
 export function evaluateVerdict(
   verdict: IntegrityVerdict | null,
-  opts: { expectedNonce?: string } = {},
+  opts: { expectedNonce?: string; nonceIsValid?: boolean } = {},
 ): { ok: boolean; reasons: string[] } {
   const reasons: string[] = [];
   if (!verdict) {
@@ -49,7 +49,9 @@ export function evaluateVerdict(
   const reqPkg = verdict.requestDetails?.requestPackageName;
   if (reqPkg && reqPkg !== packageName) reasons.push('package_name_mismatch');
 
-  if (opts.expectedNonce) {
+  if (opts.nonceIsValid === false) {
+    reasons.push('nonce_invalid');
+  } else if (opts.expectedNonce) {
     if (verdict.requestDetails?.nonce !== opts.expectedNonce) reasons.push('nonce_mismatch');
   }
 

@@ -18,7 +18,7 @@ func TestEvaluateMatchesNode(t *testing.T) {
 		Reasons  []string `json:"reasons"`
 	}](t, "integrity-verdict") {
 		env := config.FromMap(map[string]string{"PLAY_INTEGRITY_PACKAGE_NAME": c.Env})
-		if got := evaluate(c.Verdict, packageName(env), c.Expected); !slices.Equal(got, c.Reasons) {
+		if got := evaluate(c.Verdict, packageName(env), c.Expected, false); !slices.Equal(got, c.Reasons) {
 			t.Fatalf("第 %d 筆 %+v 得到 %q", i, c, got)
 		}
 		if len(c.Reasons) == 0 {

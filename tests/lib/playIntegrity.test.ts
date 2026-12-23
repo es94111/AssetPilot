@@ -70,6 +70,14 @@ test('expectedNonce 不符 → nonce_mismatch', () => {
   assert.ok(r.reasons.includes('nonce_mismatch'));
 });
 
+test('nonce 無效或過期 → nonce_invalid，不會略過比對', () => {
+  for (const expectedNonce of [undefined, '', 'aGVsbG8gd29scmQgdGhlcmU']) {
+    const r = pi.evaluateVerdict(sampleVerdict(), { expectedNonce, nonceIsValid: false });
+    assert.deepEqual(r, { ok: false, reasons: ['nonce_invalid'] });
+  }
+  assert.equal(pi.evaluateVerdict(sampleVerdict(), { expectedNonce: 'aGVsbG8gd29scmQgdGhlcmU', nonceIsValid: true }).ok, true);
+});
+
 test('套件名竄改 → package_name_mismatch', () => {
   const v = sampleVerdict();
   v.requestDetails!.requestPackageName = 'com.evil.clone';

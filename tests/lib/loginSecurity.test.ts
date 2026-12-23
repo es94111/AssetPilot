@@ -1,0 +1,94 @@
+// 登入相關的資安檢查：Apple 登入的公開路徑與次數限制、Google 信箱驗證、設定檔不能夾帶換行。
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NextRequest } from "next/server";
+import { proxy } from "../../proxy";
+
+const forwarded = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
+  proxy(new NextRequest("http://localhost" + path, init)).headers.get("x-middleware-next") === "1";
+
+test("沒有登入也能走完 Apple 登入，其他路徑仍要登入", () => {
+  for (const path of ["/api/auth/apple/state", "/api/app/integrity/nonce"]) assert.ok(forwarded(path), path);
+  assert.ok(forwarded("/api/auth/apple", { method: "POST" }));
+  for (const path of ["/api/auth/apple/other", "/api/auth/applesauce", "/api/account/link-apple"]) {
+    assert.equal(proxy(new NextRequest("http://localhost" + path)).status, 401, path);
+  }
+});
+
+test("Apple 和 Google 共用登入次數限制，帶著假的 Cookie 也一樣", () => {
+  const send = (path: string) => proxy(new NextRequest("http://localhost" + path, {
+    method: "POST", headers: { "x-forwarded-for": "198.51.100.9", cookie: "authToken=x" },
+  })).status;
+  const statuses = Array.from({ length: 25 }, (_, i) => send(i % 2 ? "/api/auth/apple" : "/api/auth/google"));
+  assert.equal(statuses.filter((status) => status === 429).length, 5);
+});
+
+if (!process.env.DATABASE_URL) {
+  test("需要 PostgreSQL 的登入資安測試", { skip: "未設定 DATABASE_URL" }, () => {});
+} else {
+  test("Google 沒有驗證的信箱不能登入、綁定或註冊", async () => {
+    process.env.APP_URL = "https://app.example.test";
+    process.env.GOOGLE_CLIENT_ID = "test-id";
+    process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+    const { initDB, getDB, queryOne } = await import("../../lib/db");
+    await initDB();
+    // db 會從 .env 補上空的設定，這裡再關掉真人驗證。
+    process.env.TURNSTILE_SITE_KEY = "";
+    process.env.CLOUDFLARE_TURNSTILE_SITE_KEY = "";
+    const { POST } = await import("../../app/api/auth/google/route");
+    const { issueGoogleOAuthState } = await import("../../lib/googleOAuthState");
+    const db = getDB();
+    const id = "google-security-" + crypto.randomUUID();
+    const before = queryOne("SELECT public_registration, allowed_registration_emails FROM system_settings WHERE id = 1")!;
+    const originalFetch = globalThis.fetch;
+    let profile: Record<string, unknown> = {};
+    globalThis.fetch = async (url) => {
+      if (String(url).startsWith("https://oauth2.googleapis.com/token")) return Response.json({ id_token: "t", access_token: "a" });
+      if (String(url).startsWith("https://www.googleapis.com/oauth2/v3/userinfo")) return Response.json(profile);
+      throw new Error("不應連到 " + url);
+    };
+    const signIn = async (next: Record<string, unknown>) => {
+      profile = next;
+      const { state, bindingToken } = issueGoogleOAuthState();
+      const response = await POST(new Request("https://app.example.test/api/auth/google", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: "c", redirect_uri: "https://app.example.test/", state, bindingToken }),
+      }));
+      return { status: response.status, body: await response.json(), cookie: response.headers.get("set-cookie") || "" };
+    };
+    const googleId = () => String(queryOne("SELECT google_id FROM users WHERE id = ?", [id])?.google_id || "");
+    try {
+      db.run("UPDATE system_settings SET public_registration = 1, allowed_registration_emails = '' WHERE id = 1");
+      db.run("UPDATE system_bootstrap SET completed_at = 1 WHERE id = 1");
+      db.run("INSERT INTO system_bootstrap (id, completed_at) VALUES (1, 1) ON CONFLICT (id) DO NOTHING");
+      db.run("INSERT INTO users (id, email, password_hash, display_name) VALUES (?, ?, '', 'Owner')", [id, id + "@example.test"]);
+      for (const email_verified of [false, "false", undefined, 1]) {
+        const attack = await signIn({ sub: id + "-attacker", email: id + "@example.test", name: "x", email_verified });
+        assert.equal(attack.status, 409, JSON.stringify(attack.body));
+        assert.equal(attack.body.code, "email_already_registered");
+        assert.doesNotMatch(attack.cookie, /authToken=/);
+        assert.equal(googleId(), "");
+        const stranger = await signIn({ sub: id + "-new", email: id + "-new@example.test", name: "x", email_verified });
+        assert.equal(stranger.status, 403, JSON.stringify(stranger.body));
+        assert.equal(queryOne("SELECT id FROM users WHERE email = ?", [id + "-new@example.test"]), null);
+      }
+      assert.equal((await signIn({ email: id + "@example.test", email_verified: true })).status, 400); // 沒有 sub
+      const owner = await signIn({ sub: id + "-owner", email: id + "@example.test", name: "x", email_verified: true });
+      assert.equal(owner.status, 200, JSON.stringify(owner.body));
+      assert.equal(googleId(), id + "-owner");
+      // 已經綁定的帳號用 sub 辨識，信箱之後改成未驗證也不影響。
+      assert.equal((await signIn({ sub: id + "-owner", email: "changed@example.test", name: "x", email_verified: false })).status, 200);
+    } finally {
+      globalThis.fetch = originalFetch;
+      db.run("UPDATE system_settings SET public_registration = ?, allowed_registration_emails = ? WHERE id = 1",
+        [before.public_registration, before.allowed_registration_emails]);
+      for (const table of ["login_sessions", "login_audit_logs", "login_attempt_logs"]) db.run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
+      db.run("DELETE FROM users WHERE id = ?", [id]);
+    }
+  });
+}
+
+test("寫入設定檔時不能夾帶換行", async () => {
+  const { writeEnvVars } = await import("../../lib/envSecrets");
+  for (const value of ["a\nJWT_SECRET=x", "a\rb"]) assert.throws(() => writeEnvVars({ MEGA_S4_BUCKET: value }), /不能包含換行/);
+});

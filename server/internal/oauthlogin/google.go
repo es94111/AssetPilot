@@ -120,6 +120,8 @@ func (s *Service) checkIntegrity(r *http.Request, body jsin.Body) error {
 	check := appauth.IntegrityCheck{Token: token, Context: "google", Request: r}
 	if nonce := jsin.String(body["integrityNonce"]); integrity.ConsumeNonce(nonce) {
 		check.ExpectedNonce = nonce
+	} else {
+		check.InvalidNonce = true
 	}
 	if !integrity.Verify(r.Context(), check).OK && integrity.Enforced() {
 		return httpapi.Reject(http.StatusForbidden, "裝置完整性驗證未通過，請於 Google Play 安裝的官方 App 重試")
@@ -202,6 +204,9 @@ func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (d
 			return dbq.User{}, nil, err
 		}
 		user, refused, err = findGoogle(ctx, tx, p)
+		if errors.Is(err, pgx.ErrNoRows) && !p.verified {
+			return dbq.User{}, nil, httpapi.Reject(http.StatusForbidden, "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證")
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return s.create(ctx, tx, newUser{email: p.email, name: p.name, googleID: p.id, avatar: p.picture})
 		}
@@ -232,8 +237,7 @@ func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (d
 
 // findGoogle 先找綁定的帳號，再用信箱找。
 //
-// Node 沒有檢查 email_verified。任何人都能用別人的信箱註冊 Google 帳號而不完成驗證，
-// 所以沒驗證的信箱只能拒絕，否則會直接登入別人的帳號。
+// 任何人都能用別人的信箱註冊 Google 帳號而不完成驗證，所以沒驗證的信箱只能拒絕，否則會直接登入別人的帳號。
 func findGoogle(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *refusal, error) {
 	q := dbq.New(tx)
 	user, err := q.OauthloginUserByGoogle(ctx, p.id)

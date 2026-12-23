@@ -187,12 +187,14 @@ async function decodeIntegrityToken(
 export async function verifyIntegrity(params: {
   token: string;
   expectedNonce?: string;
+  /** false：nonce 不是伺服器發的、已過期或用過，一律視為不通過，不能略過比對。 */
+  nonceIsValid?: boolean;
   context: string; // 'login' | 'register' | ...
   headers?: Headers;
   user?: { id?: string; email?: string } | null;
   email?: string;
 }): Promise<VerifyResult> {
-  const { token, expectedNonce, context, headers, user, email } = params;
+  const { token, expectedNonce, nonceIsValid, context, headers, user, email } = params;
 
   if (!isPlayIntegrityConfigured()) {
     return { ok: false, reasons: ["not_configured"], configured: false };
@@ -208,7 +210,7 @@ export async function verifyIntegrity(params: {
     );
   }
 
-  const { ok, reasons } = evaluateVerdict(verdict, { expectedNonce });
+  const { ok, reasons } = evaluateVerdict(verdict, { expectedNonce, nonceIsValid });
 
   // 記錄 verdict 摘要（不含完整 token / 機敏內容）。
   logger.info(

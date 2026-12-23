@@ -145,12 +145,10 @@ export async function POST(request: Request) {
   const integrityToken = String(body.integrityToken || "");
   if (integrityToken && isPlayIntegrityConfigured()) {
     const integrityNonce = String(body.integrityNonce || "");
-    const expectedNonce = consumeIntegrityNonce(integrityNonce)
-      ? integrityNonce
-      : undefined;
     const result = await verifyIntegrity({
       token: integrityToken,
-      expectedNonce,
+      expectedNonce: integrityNonce,
+      nonceIsValid: consumeIntegrityNonce(integrityNonce),
       context: "google",
       headers,
     });
@@ -215,8 +213,11 @@ export async function POST(request: Request) {
     const name = userinfo.name || email?.split("@")[0] || "Google User";
     const googleId = userinfo.sub;
     const picture = userinfo.picture || "";
+    // 任何人都能用別人的信箱建立 Google 帳號而不完成驗證，所以沒驗證的信箱不能代表本人。
+    const emailVerified =
+      String(userinfo.email_verified).toLowerCase() === "true";
 
-    if (!email)
+    if (!email || !googleId)
       return NextResponse.json(
         { error: "無法取得 Google 帳號 Email" },
         { status: 400 },
@@ -224,7 +225,32 @@ export async function POST(request: Request) {
 
     const db = getDB();
     let user = queryOne("SELECT * FROM users WHERE google_id = ?", [googleId]);
-    if (!user) user = queryOne("SELECT * FROM users WHERE email = ?", [email]);
+    if (!user) {
+      user = queryOne("SELECT * FROM users WHERE email = ?", [email]);
+      if (user && !emailVerified) {
+        recordLoginAttempt({
+          email,
+          headers,
+          method: "google",
+          isSuccess: false,
+          failureReason: "email_already_registered",
+        });
+        return NextResponse.json(
+          {
+            error:
+              "此 Email 已存在其他登入方式的帳號。請改用原登入方式，或以原帳號身分登入後再綁定 Google 登入。",
+            code: "email_already_registered",
+          },
+          { status: 409 },
+        );
+      }
+    }
+    if (!user && !emailVerified) {
+      return NextResponse.json(
+        { error: "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證" },
+        { status: 403 },
+      );
+    }
     if (!user) {
       const registerCheck = canOAuthRegister(email);
       if (!registerCheck.ok)

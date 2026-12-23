@@ -11,8 +11,7 @@ export function identity(cases, group) {
     for (const kind of ['anonymous', 'invalid', 'success']) {
       const headers = kind === 'anonymous' ? {} : { Cookie: kind === 'invalid' ? 'authToken=invalid-test-session' : 'authToken={{ownerToken}}' };
       const link = issued === 'apple' && kind !== 'anonymous';
-      const protectedPath = ['nonce', 'apple'].includes(issued);
-      const expectStatus = (protectedPath && kind === 'anonymous') || (link && kind === 'invalid') ? 401 : 200;
+      const expectStatus = link && kind === 'invalid' ? 401 : 200;
       cases.push({ operation, method: 'GET', path: path + (link ? '?flow=link' : ''), headers, kind, name: operation + '/' + kind,
         expectStatus, ...(expectStatus === 200 ? { issued } : {}) });
     }

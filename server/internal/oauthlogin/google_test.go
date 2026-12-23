@@ -145,7 +145,7 @@ func TestGoogleRejects(t *testing.T) {
 func TestGoogleRegister(t *testing.T) {
 	f := setup(t, nil, nil)
 	f.provider.profiles["a"] = person("g1", " Person@Example.test ", true)
-	f.provider.profiles["b"] = person("g2", "other@example.test", nil) // 沒有對應帳號時，註冊規則和 Node 相同
+	f.provider.profiles["b"] = person("g2", "other@example.test", nil)
 	testdb.Exec(t, f.db, "DELETE FROM system_bootstrap")
 	wantError(t, "還沒完成首次設定", f.googleSignIn(t, "a"), 403, "系統初始化尚未完成，請先由管理員完成部署初始化後再註冊")
 	if n := count(t, f.db, "users"); n != 0 {
@@ -180,7 +180,10 @@ func TestGoogleRegister(t *testing.T) {
 		t.Error("工作階段、預設帳戶或登入紀錄不正確")
 	}
 
+	// 沒有驗證的信箱可能是別人的，不能拿來註冊。
+	wantError(t, "信箱沒有驗證", f.googleSignIn(t, "b"), 403, "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證")
 	// 第二個人不是管理員，也不能留下 super。
+	f.provider.profiles["b"] = person("g2", "other@example.test", "true")
 	decode(t, f.googleSignIn(t, "b"))
 	if got := testdb.One[string](t, f.db, "SELECT is_admin || admin_role FROM users WHERE google_id = 'g2'"); got != "0" {
 		t.Errorf("第二個人的權限 %q", got)
@@ -197,7 +200,7 @@ func TestGoogleRegister(t *testing.T) {
 	decode(t, f.googleSignIn(t, "a")) // 既有帳號不受註冊設定影響
 }
 
-// 只有 Google 保證已驗證的信箱才能找到既有帳號。Node 沒有這項檢查，等 Evan 決定是否保留。
+// 只有 Google 保證已驗證的信箱才能找到既有帳號。
 func TestGoogleEmailMatch(t *testing.T) {
 	for _, c := range []struct {
 		name     string

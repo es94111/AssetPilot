@@ -65,7 +65,7 @@ export function providers(cases) {
       if (kind === 'viewer') headers['X-Ledger-Id'] = '{{ledger}}';
       const request = { name: operation + '/' + kind, operation, kind, method: 'POST', path, headers };
       if (kind === 'anonymous' || kind === 'invalid') {
-        cases.push({ ...request, expectStatus: kind === 'anonymous' && operation !== 'authGoogle' ? 401 : 400,
+        cases.push({ ...request, expectStatus: kind === 'anonymous' && !login ? 401 : 400,
           body: kind === 'anonymous' ? {} : login && !apple ? { code: 'invalid', redirect_uri: 'bad' } : { state: 'absent' } });
         continue;
       }

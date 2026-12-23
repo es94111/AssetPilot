@@ -279,6 +279,9 @@ function ensureEnvSecretsLocked(envPath: string): void {
 }
 
 export function writeEnvVars(updates: Record<string, string>): void {
+  for (const [key, value] of Object.entries(updates)) {
+    if (/[\r\n]/.test(value)) throw new Error(`${key} 不能包含換行`);
+  }
   const envPath = process.env.ENV_PATH || path.join(process.cwd(), '.env');
   withEnvPathLock(envPath, () => {
     const envContent = readEnvContent(envPath);

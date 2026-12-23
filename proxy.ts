@@ -16,6 +16,9 @@ const PUBLIC_PATHS = new Set([
   '/api/auth/register',
   '/api/auth/google',
   '/api/auth/google/state',
+  '/api/auth/apple',
+  '/api/auth/apple/state', // flow=link 由路由自己檢查登入
+  '/api/app/integrity/nonce',
   '/api/app/auth-ticket/exchange',
   '/api/config',
   '/api/sentry-config',
@@ -68,6 +71,7 @@ const AUTH_RATE_LIMITED_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/google',
+  '/api/auth/apple',
   '/api/auth/passkey/challenge',
   '/api/auth/passkey/login',
 ]);

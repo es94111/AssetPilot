@@ -154,6 +154,9 @@ func WriteEnvVars(env Env, updates map[string]string) error {
 	}
 	pairs := make([]pair, 0, len(updates))
 	for _, key := range slices.Sorted(maps.Keys(updates)) {
+		if strings.ContainsAny(updates[key], "\r\n") { // 檔案一行一個設定，換行等於多寫一個
+			return errors.New(key + " 不能包含換行")
+		}
 		pairs = append(pairs, pair{key, updates[key]})
 	}
 	path := env.file.path

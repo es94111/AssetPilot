@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -103,6 +104,12 @@ func (h handlers) megaSettings(r *http.Request, id auth.Identity) (*httpapi.Resp
 	for _, f := range megaFields {
 		if v := body[f[0]]; v != nil {
 			updates[f[1]] = jsin.Trim(text(v))
+		}
+	}
+	// 設定逐行寫進 ENV_PATH，值裡有換行就能多寫一行，例如換掉 JWT_SECRET。
+	for _, v := range updates {
+		if strings.ContainsFunc(v, func(r rune) bool { return r < ' ' || r == 0x7f || r == 0x2028 || r == 0x2029 }) {
+			return nil, httpapi.Reject(http.StatusBadRequest, "設定不能包含換行或控制字元")
 		}
 	}
 	if len(updates) == 0 {

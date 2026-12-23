@@ -95,6 +95,11 @@ export async function PUT(request) {
     }
   }
 
+  // 設定逐行寫進 ENV_PATH，值裡有換行就能多寫一行，例如換掉 JWT_SECRET。
+  if (Object.values(updates).some((value) => /[\u0000-\u001f\u007f\u2028\u2029]/.test(String(value)))) {
+    return NextResponse.json({ error: '設定不能包含換行或控制字元' }, { status: 400 });
+  }
+
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: '未提供任何欄位' }, { status: 400 });
   }

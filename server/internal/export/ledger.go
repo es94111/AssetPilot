@@ -240,7 +240,8 @@ func (t transactionRow) cells() []any {
 	}
 	return []any{
 		text(t.Date), cmp.Or(typeNames[kind], kind), category, t.Amount, or(t.Currency, "TWD"), or(t.Original, or(t.Amount, "")), or(t.Rate, "1"),
-		or(t.TWD, ""), or(t.Fee, 0), text(t.Account), text(t.Destination), yesNo(t.Excluded), or(t.TagNames, or(t.Tags, "[]")), text(t.Note),
+		or(t.TWD, t.Amount), or(t.Fee, 0), // 舊版匯入的 twd_amount 可能是 0，和畫面一樣改用金額
+		text(t.Account), text(t.Destination), yesNo(t.Excluded), or(t.TagNames, or(t.Tags, "[]")), text(t.Note),
 	}
 }
 

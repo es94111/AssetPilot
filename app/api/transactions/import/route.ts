@@ -177,16 +177,18 @@ function readRow(row: ImportTransactionRow) {
     !Number.isFinite(fxFee) ||
     fxFee < 0
   ) problem = "原始金額、台幣金額與手續費必須為有限且不可為負的數值";
-  else if (fileTwdAmount !== null && Math.abs(fileTwdAmount - fileAmount) > 0.001) problem = "台幣金額必須與交易金額一致";
+  // 台幣金額 0 是舊版自己匯出的 Excel 留下的，和畫面一樣當成沒有填。
+  else if (fileTwdAmount && Math.abs(fileTwdAmount - fileAmount) > 0.001) problem = "台幣金額必須與交易金額一致";
   else if (!Number.isFinite(fxRateNumber) || fxRateNumber <= 0) problem = "匯率必須為有限且大於 0 的數值";
   else if (!dbType) problem = `未知類型「${type}」`;
   else {
+    // 0 只會出現在自己的匯出檔，金額原樣還原。留白才可能是使用者只填了原幣金額。
     if (fileTwdAmount === null) amt = importedTwdAmount({ amount: fileAmount, originalAmount, currency, fxRate: fxRateNumber });
     if (!(amt > 0)) problem = "金額無效";
   }
   return {
     problem, date, dbType: dbType ?? "expense", currency, originalAmount, fxRate, fileAmount, amt,
-    twdAmount: fileTwdAmount ?? amt, fxFee,
+    twdAmount: fileTwdAmount || amt, fxFee,
   };
 }
 

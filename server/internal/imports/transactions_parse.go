@@ -118,19 +118,21 @@ func parseTransaction(row any, ids lookup) (t transactionRow, reason string) {
 		return t, "金額無效"
 	case !finite(t.original) || t.original < 0 || !finite(t.twd) || t.twd < 0 || !finite(t.fee) || t.fee < 0:
 		return t, "原始金額、台幣金額與手續費必須為有限且不可為負的數值"
-	case twdCell != "" && math.Abs(t.twd-t.amount) > 0.001:
+	case t.twd != 0 && math.Abs(t.twd-t.amount) > 0.001: // 台幣金額 0 是舊版自己匯出的 Excel 留下的，和畫面一樣當成沒有填
 		return t, "台幣金額必須與交易金額一致"
 	case !finite(rate) || rate <= 0:
 		return t, "匯率必須為有限且大於 0 的數值"
 	case !known:
 		return t, "未知類型「" + jsin.Text(rawKind) + "」"
 	}
+	// 0 只會出現在自己的匯出檔，金額原樣還原。留白才可能是使用者只填了原幣金額。
 	if t.written = t.amount; twdCell == "" {
-		t.amount = twdAmount(t.amount, t.original, t.currency, rate)
-		t.twd = t.amount
-		if !(t.amount > 0) {
+		if t.amount = twdAmount(t.amount, t.original, t.currency, rate); !(t.amount > 0) {
 			return t, "金額無效"
 		}
+	}
+	if t.twd == 0 {
+		t.twd = t.amount
 	}
 	t.kind = kind
 	if !t.transfer() {

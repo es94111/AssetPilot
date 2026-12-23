@@ -56,7 +56,8 @@ function transactionExportCells(r: TransactionExportRow): CsvCell[] {
   return [
     r.date || '', txTypeToChinese(r.type), category, r.amount,
     r.currency || 'TWD', r.original_amount || r.amount || '', r.fx_rate || '1',
-    r.twd_amount || '', r.fx_fee || 0, r.account_name || '', r.transfer_to_account_name || '',
+    // 舊版匯入的 twd_amount 可能是 0，和畫面一樣改用金額。
+    Number(r.twd_amount) || r.amount, r.fx_fee || 0, r.account_name || '', r.transfer_to_account_name || '',
     Number(r.exclude_from_stats) ? '是' : '否', r.tag_names || r.tags || '[]', r.note || '',
   ];
 }

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"net/http"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -52,7 +53,6 @@ func TestReview48BundleExhaustsMemory(t *testing.T) {
 	const size = 30 << 20
 	list := append([]byte("["), bytes.Repeat([]byte("{},"), size/3)...)
 	body := review48Zip(t, map[string][]byte{"manifest.json": []byte(review48Manifest), "data/accounts.json": append(list, "{}]"...)})
-	list = nil
 	runtime.GC()
 	var before, now runtime.MemStats
 	runtime.ReadMemStats(&before)
@@ -103,13 +103,11 @@ func TestReview48BundlePointsAtOthers(t *testing.T) {
 	}
 }
 
-type refusesDelete struct{ *review48Bucket }
+type offlineS3 struct{}
 
-type review48Bucket struct{ objects map[string]bool }
+func (offlineS3) SimulatesNetwork() {}
 
-func (*review48Bucket) SimulatesNetwork() {}
-
-func (b *review48Bucket) RoundTrip(r *http.Request) (*http.Response, error) {
+func (offlineS3) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("儲存服務暫時連不上")
 }
 
@@ -120,7 +118,7 @@ func TestReview48DeletedPhotosStayInS3(t *testing.T) {
 	testapp.User(t, s, "u1", "")
 	testdb.Exec(t, s, `INSERT INTO transaction_attachments (id, user_id, transaction_id, storage, object_key, filename, mime_type, byte_size, created_at)
 		VALUES ('p', 'u1', 'tx', 's3', 'assetpilot/transaction-photos/u1/tx/p.jpg', 'a', 'image/jpeg', 1, 1)`)
-	a := testapp.New(t, s, testapp.Options{HTTP: refusesDelete{&review48Bucket{}}, Env: map[string]string{
+	a := testapp.New(t, s, testapp.Options{HTTP: offlineS3{}, Env: map[string]string{
 		"MEGA_S4_ACCESS_KEY_ID": "id", "MEGA_S4_SECRET_ACCESS_KEY": "secret", "MEGA_S4_BUCKET": "photos",
 		"TRANSACTION_PHOTO_LOCAL_DIR": filepath.Join(t.TempDir(), "photos"),
 	}})
@@ -134,4 +132,27 @@ func TestReview48DeletedPhotosStayInS3(t *testing.T) {
 	if !found {
 		t.Error("S3 上的照片還在，資料庫已經沒有任何紀錄可以找到它")
 	}
+}
+
+// review48Heavy 改成 true 才執行下面的對照組。它會用掉約 4.5 GB 記憶體和一分鐘，這台電腦有多人共用。
+const review48Heavy = false
+
+// 對照組：Node 對同樣的資料包。內容 200 MB，上傳大小約 200 KB。
+// 2026-12-23 執行一次的結果：FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory。
+func TestReview48NodeBundleExhaustsMemory(t *testing.T) {
+	if !review48Heavy {
+		t.Skip("占用大量記憶體，需要時再打開")
+	}
+	s := testdb.New(t)
+	testapp.User(t, s, "u1", "")
+	const size = 200 << 20
+	list := append([]byte("["), bytes.Repeat([]byte("{},"), size/3)...)
+	body := review48Zip(t, map[string][]byte{"manifest.json": []byte(review48Manifest), "data/accounts.json": append(list, "{}]"...)})
+	file := filepath.Join(t.TempDir(), "bomb.zip")
+	if err := os.WriteFile(file, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("上傳 %d KB", len(body)>>10)
+	out := node(t, s, t.TempDir(), step{Action: "restore", UserID: "u1", File: file}) // 程式中止時會在這裡失敗
+	t.Log("Node 沒有中止：", out[0].Error)
 }

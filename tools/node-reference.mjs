@@ -30,6 +30,7 @@ function git(cwd, ...args) {
 }
 function run(command, args, env = {}) {
   // Windows 的 npm 是 .cmd，要經過 shell 才能執行；參數都是固定文字。
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   const { status } = spawnSync(command, args, {
     cwd: dir, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', ...env },
   });

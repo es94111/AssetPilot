@@ -60,6 +60,7 @@ func New(ctx context.Context, script string, args ...string) (*exec.Cmd, error) 
 		return nil, err
 	}
 	testdata := filepath.Join(at.repository, "server", "testdata")
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- 執行檔由開發者指定，只在測試使用
 	cmd := exec.CommandContext(ctx, node, append([]string{
 		"--experimental-transform-types",
 		"--import", filepath.Join(testdata, "reference-hooks.mjs"),
@@ -109,6 +110,7 @@ var findNode = sync.OnceValues(func() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("找不到 Node 24，可以用 %s 指定執行檔：%w", binEnv, err)
 	}
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- 同上
 	version, err := exec.Command(node, "--version").Output()
 	if err != nil {
 		return "", err

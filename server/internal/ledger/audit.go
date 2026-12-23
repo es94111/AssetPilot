@@ -10,8 +10,8 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
-	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 const auditTimeout = 5 * time.Second
@@ -65,7 +65,7 @@ func (s *Service) auditRequest(ctx context.Context, r *http.Request, ledgerID st
 		Action:       strings.ToUpper(r.Method) + " " + path,
 		ResourceType: segments[1], ResourceID: segments[2], Result: result,
 		IPAddress: forwardedFor(r),
-		// 這裡存原文，不像登入紀錄會附上裝置識別碼和截字。重複的 User-Agent Node 只留第一個。
-		UserAgent: textx.FromLatin1(r.Header.Get("User-Agent")),
+		// 這裡存原文，不像登入紀錄會附上裝置識別碼和截字。
+		UserAgent: httpapi.Header(r.Header, "User-Agent"),
 	})
 }

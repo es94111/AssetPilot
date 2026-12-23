@@ -135,13 +135,7 @@ func (w *Writer) SensitiveAction(r *http.Request, id auth.Identity, action, resu
 
 // Client 對應 getRequestIpFromHeaders 與 getUserAgentFromHeaders，結果可以直接存進資料庫。
 func (w *Writer) Client(r *http.Request) (ip, userAgent string) {
-	clean := &http.Request{Header: http.Header{}, RemoteAddr: r.RemoteAddr}
-	for _, name := range []string{"X-Forwarded-For", "User-Agent", "X-AssetPilot-Device-Id"} {
-		for _, value := range r.Header.Values(name) {
-			clean.Header.Add(name, textx.FromLatin1(value))
-		}
-	}
-	return w.clientIP(clean), httpapi.UserAgent(clean.Header)
+	return w.clientIP(r), httpapi.UserAgent(r.Header)
 }
 
 // filterMetadata 只留下允許的欄位，並保留原本的順序。

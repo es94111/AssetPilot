@@ -25,13 +25,13 @@ var notDeviceID = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
 
 // AppDeviceID 對應 getAppDeviceIdFromHeaders。瀏覽器沒有這個標頭，回傳空字串。
 func AppDeviceID(h http.Header) string {
-	id := notDeviceID.ReplaceAllString(jsin.Trim(h.Get("X-AssetPilot-Device-Id")), "")
+	id := notDeviceID.ReplaceAllString(jsin.Trim(Header(h, "X-AssetPilot-Device-Id")), "")
 	return id[:min(len(id), 64)]
 }
 
 // UserAgent 對應 getUserAgentFromHeaders：App 會附上裝置識別碼，最長 400 字。
 func UserAgent(h http.Header) string {
-	ua := jsin.Trim(h.Get("User-Agent"))
+	ua := jsin.Trim(Header(h, "User-Agent"))
 	if id := AppDeviceID(h); id != "" {
 		ua += " AssetPilotDeviceId/" + id
 	}

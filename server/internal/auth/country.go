@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 )
 
@@ -25,7 +26,7 @@ type cachedCountry struct {
 
 // headerCountry 對應 getCountryFromHeaders。XX 和 T1 是 Cloudflare 表示未知與 Tor 的代碼。
 func headerCountry(r *http.Request) *string {
-	v := strings.ToValidUTF8(strings.ToUpper(jsin.Trim(joined(r, "CF-IPCountry"))), "\ufffd")
+	v := strings.ToUpper(jsin.Trim(httpapi.Header(r.Header, "CF-IPCountry")))
 	if v == "" || v == "XX" || v == "T1" {
 		return nil
 	}

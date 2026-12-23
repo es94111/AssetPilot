@@ -10,7 +10,7 @@ import (
 // trustProxy=false 取 X-Forwarded-For 最後一段；true 取第一段。
 func ClientIP(r *http.Request, trustProxy bool) string {
 	var parts []string
-	for _, p := range strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",") {
+	for _, p := range strings.Split(Header(r.Header, "X-Forwarded-For"), ",") {
 		if p = strings.TrimSpace(p); p != "" {
 			parts = append(parts, p)
 		}

@@ -6,14 +6,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 // requestedLedger 取出請求指定的帳本，沒有指定時是空字串。
 // 標頭和網址都有指定而且不同時，ok 為 false。
 func requestedLedger(r *http.Request) (id string, ok bool) {
-	header := jsin.Trim(header(r, "X-Ledger-Id"))
+	header := jsin.Trim(httpapi.Header(r.Header, "X-Ledger-Id"))
 	query := jsin.Trim(queryParam(r.URL.RawQuery, "ledgerId"))
 	switch {
 	case header == "":
@@ -22,12 +22,6 @@ func requestedLedger(r *http.Request) (id string, ok bool) {
 		return header, true
 	}
 	return "", false
-}
-
-// header 對應 request.headers.get(name) || ""。同名標頭重複時 Node 會用逗號接起來，
-// 只取第一個的話，會把 Node 找不到的帳本當成有效。
-func header(r *http.Request, name string) string {
-	return textx.FromLatin1(strings.Join(r.Header.Values(name), ", "))
 }
 
 // queryParam 對應 URL.searchParams.get(name) || ""。
@@ -71,6 +65,6 @@ func forwardedFor(r *http.Request) string {
 		host, _, _ := net.SplitHostPort(r.RemoteAddr)
 		return host
 	}
-	first, _, _ := strings.Cut(header(r, "X-Forwarded-For"), ",")
+	first, _, _ := strings.Cut(httpapi.Header(r.Header, "X-Forwarded-For"), ",")
 	return jsin.Trim(first)
 }

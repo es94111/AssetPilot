@@ -32,8 +32,8 @@ func TestUserAgent(t *testing.T) {
 	if got := UserAgent(h); got != "Dart/3.9 (dart:io) AssetPilotDeviceId/abc-123_x"+strings.Repeat("z", 55) {
 		t.Errorf("得到 %q", got)
 	}
-	h.Set("User-Agent", strings.Repeat("中", 500))
-	if got := UserAgent(h); got != strings.Repeat("中", 400) {
-		t.Errorf("應以 UTF-16 字數截斷，得到 %d 位元組", len(got))
+	h.Set("User-Agent", strings.Repeat("\xe9", 500))
+	if got := UserAgent(h); got != strings.Repeat("é", 400) {
+		t.Errorf("應以字數截斷，得到 %d 位元組", len(got))
 	}
 }

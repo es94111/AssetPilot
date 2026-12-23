@@ -35,10 +35,10 @@ func (s *Service) RecordLogin(ctx context.Context, r *http.Request, user LoginUs
 		return nil, nil
 	}
 	out := &LoginRecord{
-		ID: ids.New(), LoginAt: s.nowMS(), IPAddress: s.clientIP(r),
+		ID: ids.New(), LoginAt: s.nowMS(), IPAddress: s.ClientIP(r),
 		LoginMethod: loginMethod(method), IsAdminLogin: user.IsAdmin,
 	}
-	country, ua, device, admin := headerCountry(r), userAgent(r), httpapi.AppDeviceID(r.Header), flag(user.IsAdmin)
+	country, ua, device, admin := headerCountry(r), httpapi.UserAgent(r.Header), httpapi.AppDeviceID(r.Header), flag(user.IsAdmin)
 	ctx, cancel := auditContext(ctx)
 	defer cancel()
 	err := dbq.New(s.Store.Pool).AuthInsertLoginAudit(ctx, dbq.AuthInsertLoginAuditParams{
@@ -82,8 +82,8 @@ func (s *Service) RecordLoginAttempt(ctx context.Context, r *http.Request, a Log
 		}
 		reason = strings.ToLower(jsin.Trim(reason))
 	}
-	id, method, ip := ids.New(), loginMethod(a.Method), s.clientIP(r)
-	country, ua, device := headerCountry(r), userAgent(r), httpapi.AppDeviceID(r.Header)
+	id, method, ip := ids.New(), loginMethod(a.Method), s.ClientIP(r)
+	country, ua, device := headerCountry(r), httpapi.UserAgent(r.Header), httpapi.AppDeviceID(r.Header)
 	admin, success := flag(user.IsAdmin), flag(a.Success)
 	ctx, cancel := auditContext(ctx)
 	defer cancel()

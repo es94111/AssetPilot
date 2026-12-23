@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -30,10 +29,10 @@ func (g *Signer) CreateSession(ctx context.Context, db dbq.DBTX, r *http.Request
 		return Session{}, err
 	}
 	now, expires := g.s.nowMS(), tokenExpiresAt(token)
-	ua := userAgent(r)
+	ua := httpapi.UserAgent(r.Header)
 	err = dbq.New(db).AuthInsertSession(ctx, dbq.AuthInsertSessionParams{
 		ID: id, UserID: userID, TokenHash: HashToken(token),
-		DeviceName: DescribeDevice(ua), IpAddress: g.s.clientIP(r), UserAgent: &ua, DeviceID: &device,
+		DeviceName: DescribeDevice(ua), IpAddress: g.s.ClientIP(r), UserAgent: &ua, DeviceID: &device,
 		LoginAt: now, LastSeenAt: &now, ExpiresAt: &expires,
 	})
 	if err != nil {
@@ -125,14 +124,4 @@ func (s *Service) RevokeSession(ctx context.Context, db dbq.DBTX, userID, sessio
 // RevokeAllSessions 對應 revokeAllLoginSessions。
 func (s *Service) RevokeAllSessions(ctx context.Context, db dbq.DBTX, userID string) error {
 	return dbq.New(db).AuthRevokeAllSessions(ctx, dbq.AuthRevokeAllSessionsParams{Now: s.nowMS(), UserID: userID})
-}
-
-// HTTP 標頭可能夾帶不是 UTF-8 的位元組。PostgreSQL 會拒絕，登入和稽核就會失敗，所以先換掉。
-
-func userAgent(r *http.Request) string {
-	return strings.ToValidUTF8(httpapi.UserAgent(r.Header), "\ufffd")
-}
-
-func (s *Service) clientIP(r *http.Request) string {
-	return strings.ToValidUTF8(s.ClientIP(r), "\ufffd")
 }

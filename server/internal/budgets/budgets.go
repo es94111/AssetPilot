@@ -5,6 +5,7 @@ package budgets
 
 import (
 	"context"
+	"math"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 )
@@ -31,7 +32,15 @@ func List(ctx context.Context, db dbq.DBTX, ownerID, yearMonth string) ([]Budget
 	}
 	out := make([]Budget, len(rows))
 	for i, r := range rows {
-		out[i] = Budget{r.ID, r.CategoryID, r.YearMonth, r.Amount, r.Used, r.CreatedAt, r.UpdatedAt}
+		out[i] = Budget{r.ID, r.CategoryID, r.YearMonth, finite(r.Amount), finite(r.Used), r.CreatedAt, r.UpdatedAt}
 	}
 	return out, nil
+}
+
+// finite 處理升級後的資料庫可能留下的 NaN 與無限大，它們不能寫成 JSON。
+func finite(x float64) float64 {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return 0
+	}
+	return x
 }

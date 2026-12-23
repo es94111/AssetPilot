@@ -9,6 +9,99 @@ import (
 	"context"
 )
 
+const budgetsCategoryExists = `-- name: BudgetsCategoryExists :one
+SELECT EXISTS (SELECT 1 FROM categories WHERE id = $1 AND user_id = $2 AND ($3::text = '' OR type = $3::text))
+`
+
+type BudgetsCategoryExistsParams struct {
+	ID     string
+	UserID string
+	Kind   string
+}
+
+// kind 是空字串時不限類型。
+func (q *Queries) BudgetsCategoryExists(ctx context.Context, arg BudgetsCategoryExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, budgetsCategoryExists, arg.ID, arg.UserID, arg.Kind)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const budgetsDelete = `-- name: BudgetsDelete :execrows
+DELETE FROM budgets WHERE id = $1 AND user_id = $2
+`
+
+type BudgetsDeleteParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) BudgetsDelete(ctx context.Context, arg BudgetsDeleteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, budgetsDelete, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const budgetsGet = `-- name: BudgetsGet :one
+SELECT id, category_id, year_month, amount, created_at, updated_at FROM budgets WHERE id = $1 AND user_id = $2
+`
+
+type BudgetsGetParams struct {
+	ID     string
+	UserID string
+}
+
+type BudgetsGetRow struct {
+	ID         string
+	CategoryID *string
+	YearMonth  *string
+	Amount     float64
+	CreatedAt  *int64
+	UpdatedAt  *int64
+}
+
+func (q *Queries) BudgetsGet(ctx context.Context, arg BudgetsGetParams) (BudgetsGetRow, error) {
+	row := q.db.QueryRow(ctx, budgetsGet, arg.ID, arg.UserID)
+	var i BudgetsGetRow
+	err := row.Scan(
+		&i.ID,
+		&i.CategoryID,
+		&i.YearMonth,
+		&i.Amount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const budgetsInsert = `-- name: BudgetsInsert :exec
+INSERT INTO budgets (id, user_id, category_id, amount, year_month, period, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5::text, 'monthly', $6::bigint, $6::bigint)
+`
+
+type BudgetsInsertParams struct {
+	ID         string
+	UserID     string
+	CategoryID *string
+	Amount     float64
+	YearMonth  string
+	NowMs      int64
+}
+
+func (q *Queries) BudgetsInsert(ctx context.Context, arg BudgetsInsertParams) error {
+	_, err := q.db.Exec(ctx, budgetsInsert,
+		arg.ID,
+		arg.UserID,
+		arg.CategoryID,
+		arg.Amount,
+		arg.YearMonth,
+		arg.NowMs,
+	)
+	return err
+}
+
 const budgetsList = `-- name: BudgetsList :many
 SELECT b.id, b.category_id, b.year_month, b.amount, b.created_at, b.updated_at,
        (SELECT COALESCE(SUM(t.twd_amount), 0)
@@ -70,4 +163,56 @@ func (q *Queries) BudgetsList(ctx context.Context, arg BudgetsListParams) ([]Bud
 		return nil, err
 	}
 	return items, nil
+}
+
+const budgetsTaken = `-- name: BudgetsTaken :one
+SELECT EXISTS (SELECT 1 FROM budgets
+                WHERE user_id = $1 AND year_month = $2::text
+                  AND category_id IS NOT DISTINCT FROM $3::text AND id <> $4::text)
+`
+
+type BudgetsTakenParams struct {
+	UserID     string
+	YearMonth  string
+	CategoryID *string
+	ExceptID   string
+}
+
+// 同月份、同分類是否已有預算。except_id 是正在修改的預算，新增時是空字串。
+func (q *Queries) BudgetsTaken(ctx context.Context, arg BudgetsTakenParams) (bool, error) {
+	row := q.db.QueryRow(ctx, budgetsTaken,
+		arg.UserID,
+		arg.YearMonth,
+		arg.CategoryID,
+		arg.ExceptID,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const budgetsUpdate = `-- name: BudgetsUpdate :exec
+UPDATE budgets SET category_id = $1, amount = $2, year_month = $3::text, updated_at = $4::bigint
+ WHERE id = $5 AND user_id = $6
+`
+
+type BudgetsUpdateParams struct {
+	CategoryID *string
+	Amount     float64
+	YearMonth  string
+	NowMs      int64
+	ID         string
+	UserID     string
+}
+
+func (q *Queries) BudgetsUpdate(ctx context.Context, arg BudgetsUpdateParams) error {
+	_, err := q.db.Exec(ctx, budgetsUpdate,
+		arg.CategoryID,
+		arg.Amount,
+		arg.YearMonth,
+		arg.NowMs,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
 }

@@ -2,10 +2,13 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime/debug"
 	"sync"
 	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 // jobTimeout 是一次固定收支最久的執行時間，避免卡住時後面的請求一直等。
@@ -42,9 +45,15 @@ type once struct {
 	mu   sync.Mutex
 	done checks
 	busy map[string]chan struct{}
+	// later 是等不到鎖的擁有者，以及什麼時候再試。同一個畫面會同時送出好幾個請求，不能每個都等一次。
+	later map[string]time.Time
 }
 
-func newOnce() *once { return &once{done: checks{}, busy: map[string]chan struct{}{}} }
+const retryAfter = 2 * time.Second
+
+func newOnce() *once {
+	return &once{done: checks{}, busy: map[string]chan struct{}{}, later: map[string]time.Time{}}
+}
 
 // run 先用 state 取得目前狀態，和上次成功時不同才執行 work。
 func (o *once) run(ctx context.Context, owner string, state func(context.Context) (string, error), work func(context.Context) error) error {
@@ -52,6 +61,9 @@ func (o *once) run(ctx context.Context, owner string, state func(context.Context
 		return err
 	}
 	defer o.leave(owner)
+	if o.postponed(owner) {
+		return nil
+	}
 	ctx, cancel := detach(ctx, jobTimeout)
 	defer cancel()
 	current, err := state(ctx)
@@ -69,10 +81,24 @@ func (o *once) run(ctx context.Context, owner string, state func(context.Context
 	defer o.mu.Unlock()
 	if err != nil {
 		delete(o.done, owner)
+		if errors.Is(err, store.ErrBusy) {
+			o.later[owner] = time.Now().Add(retryAfter)
+		}
 		return err
 	}
 	o.done.set(owner, current)
 	return nil
+}
+
+func (o *once) postponed(owner string) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	at, ok := o.later[owner]
+	if ok && time.Now().After(at) {
+		delete(o.later, owner)
+		return false
+	}
+	return ok
 }
 
 func (o *once) enter(ctx context.Context, owner string) error {

@@ -31,6 +31,7 @@ func (h handlers) forUser(ctx context.Context, userID, timezone string) error {
 
 // catchUp 補記 ownerID 到期的固定收支，回傳新增筆數。每一筆固定收支各用一個交易，
 // 失敗的寫進紀錄後略過，其餘照常入帳。超過 limit 的部分交給背景，0 代表全部做完才回傳。
+// 有 limit 時是使用者看畫面順便補記，帳本正在匯入時不等，回傳 store.ErrBusy。
 func (h handlers) catchUp(ctx context.Context, ownerID, timezone string, limit int) (int, error) {
 	active, err := dbq.New(h.d.Store.Pool).RecurringActive(ctx, ownerID)
 	if err != nil {
@@ -47,7 +48,13 @@ func (h handlers) catchUp(ctx context.Context, ownerID, timezone string, limit i
 		}
 		var n int
 		err := h.d.Store.InTx(ctx, func(tx pgx.Tx) (err error) {
-			if err := lock(ctx, tx, ownerID); err != nil {
+			take := func() error { return lock(ctx, tx, ownerID) }
+			if limit > 0 {
+				err = store.LockBriefly(ctx, tx, take)
+			} else {
+				err = take()
+			}
+			if err != nil {
 				return err
 			}
 			n, err = h.post(ctx, tx, ownerID, id, timezone)
@@ -56,7 +63,7 @@ func (h handlers) catchUp(ctx context.Context, ownerID, timezone string, limit i
 		switch {
 		case err == nil:
 			total += n
-		case ctx.Err() != nil || store.IsUnavailable(err):
+		case ctx.Err() != nil || store.IsUnavailable(err) || errors.Is(err, store.ErrBusy):
 			return total, err
 		default:
 			h.failed(id, err)
@@ -68,7 +75,7 @@ func (h handlers) catchUp(ctx context.Context, ownerID, timezone string, limit i
 // inTx 是共用帳本的補記，接到 ledger.LedgerRecurringFunc。
 // 全部在外層的交易裡完成，失敗的那一筆用 savepoint 還原。
 func (h handlers) inTx(ctx context.Context, tx pgx.Tx, ownerID, timezone string) (int, error) {
-	if err := lock(ctx, tx, ownerID); err != nil {
+	if err := store.LockBriefly(ctx, tx, func() error { return lock(ctx, tx, ownerID) }); err != nil {
 		return 0, err
 	}
 	active, err := dbq.New(tx).RecurringActive(ctx, ownerID)

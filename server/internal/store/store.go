@@ -65,6 +65,27 @@ func LockOwner(ctx context.Context, tx pgx.Tx, domain, ownerID string) error {
 	return err
 }
 
+// ErrBusy 代表 LockBriefly 等不到鎖。
+var ErrBusy = errors.New("資料正在由其他人寫入")
+
+// LockBriefly 執行 lock，最多等半秒，等不到時回傳 ErrBusy，這個交易就不能再使用。
+//
+// 用在看畫面時順便做的工作。匯入與還原會拿著鎖好幾秒，只是看畫面的人不用等它。
+func LockBriefly(ctx context.Context, tx pgx.Tx, lock func() error) error {
+	if _, err := tx.Exec(ctx, "SET LOCAL lock_timeout = '500ms'"); err != nil {
+		return err
+	}
+	if err := lock(); err != nil {
+		var pg *pgconn.PgError
+		if errors.As(err, &pg) && pg.Code == "55P03" {
+			return ErrBusy
+		}
+		return err
+	}
+	_, err := tx.Exec(ctx, "SET LOCAL lock_timeout TO DEFAULT")
+	return err
+}
+
 // BeforeBulkCommit 在大量寫入交易（transactions）之後、提交之前呼叫。
 //
 // 發票配對的觸發器在提交時對每一筆交易各執行一次，而 PostgreSQL 預設每次都重新規劃裡面的查詢，

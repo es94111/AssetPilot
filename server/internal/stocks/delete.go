@@ -87,41 +87,13 @@ func deleteLocked(ctx context.Context, tx pgx.Tx, owner string, ids []string) (i
 		return 0, ErrDayTradeCoverage
 	}
 
-	date, err := negativeHoldingDate(ctx, tx, owner, stockIDs, owned, nil)
+	conflict, err := FindWorsenedHolding(ctx, tx, owner, stockIDs, owned, nil)
 	if err != nil {
 		return 0, err
 	}
-	if date != "" {
-		return 0, &NegativeHoldingError{Date: date}
+	if conflict != nil {
+		return 0, &NegativeHoldingError{Date: conflict.Date}
 	}
 	tag, err := tx.Exec(ctx, "DELETE FROM stock_transactions WHERE user_id=$1 AND id=ANY($2::text[])", owner, owned)
 	return tag.RowsAffected(), err
-}
-
-// negativeHoldingDate 對應 findNegativeHoldingDate：拿掉 removed、加入 added 之後，第一個收盤持股為負的日期，沒有時是空字串。
-//
-// 先排除整批再依日加總，同一天的買賣可以相抵，之後的買進也不能掩蓋中途的負持股。
-// 股數一直用 PostgreSQL 的 NUMERIC，美股零股不會有浮點數誤差。added 可以是 nil。
-func negativeHoldingDate(ctx context.Context, tx pgx.Tx, owner string, stockIDs, removed []string, added *TradeChange) (string, error) {
-	if added == nil {
-		added = &TradeChange{}
-	}
-	var date string
-	err := tx.QueryRow(ctx, `WITH trades AS (
-        SELECT stock_id,date,type,shares FROM stock_transactions
-        WHERE user_id=$1 AND stock_id=ANY($2::text[]) AND NOT (id=ANY($3::text[]))
-        UNION ALL
-        SELECT $4::text,$5::text,$6::text,$7::numeric WHERE $4::text<>''
-    ), daily AS (
-        SELECT stock_id,date,SUM(CASE WHEN type='buy' THEN shares ELSE -shares END) AS delta
-        FROM trades GROUP BY stock_id,date
-    ), holdings AS (
-        SELECT date,SUM(delta) OVER (PARTITION BY stock_id ORDER BY date) AS balance FROM daily
-    )
-    SELECT date FROM holdings WHERE balance<0 ORDER BY date LIMIT 1`,
-		owner, stockIDs, removed, added.StockID, added.Date, added.Type, jsText(added.Shares)).Scan(&date)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return date, err
 }

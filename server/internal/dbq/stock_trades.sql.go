@@ -341,7 +341,7 @@ func (q *Queries) StockTradesOnDay(ctx context.Context, arg StockTradesOnDayPara
 }
 
 const stockTradesOne = `-- name: StockTradesOne :one
-SELECT stock_id, account_id, type, price, day_trade, linked_dividend_id FROM stock_transactions
+SELECT stock_id, account_id, date, type, shares, price, day_trade, linked_dividend_id FROM stock_transactions
 WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
@@ -353,7 +353,9 @@ type StockTradesOneParams struct {
 type StockTradesOneRow struct {
 	StockID          string
 	AccountID        *string
+	Date             string
 	Type             string
+	Shares           float64
 	Price            float64
 	DayTrade         *int64
 	LinkedDividendID *string
@@ -365,7 +367,9 @@ func (q *Queries) StockTradesOne(ctx context.Context, arg StockTradesOneParams) 
 	err := row.Scan(
 		&i.StockID,
 		&i.AccountID,
+		&i.Date,
 		&i.Type,
+		&i.Shares,
 		&i.Price,
 		&i.DayTrade,
 		&i.LinkedDividendID,

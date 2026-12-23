@@ -57,7 +57,7 @@ WHERE user_id = @user_id AND (@stock_id::text = '' OR stock_id = @stock_id::text
 ORDER BY date, created_at, id;
 
 -- name: StockTradesOne :one
-SELECT stock_id, account_id, type, price, day_trade, linked_dividend_id FROM stock_transactions
+SELECT stock_id, account_id, date, type, shares, price, day_trade, linked_dividend_id FROM stock_transactions
 WHERE id = $1 AND user_id = $2 FOR UPDATE;
 
 -- name: StockTradesInsert :exec

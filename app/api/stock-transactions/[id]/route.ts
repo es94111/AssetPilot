@@ -3,7 +3,8 @@ import { withLedgerWriteAudit } from "../../../../lib/ledgerContext";
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../../lib/apiHelpers";
 import { getDB, queryOne, saveDB } from "../../../../lib/db";
-import { deleteStockTransactions, findNegativeHoldingDate } from "../../../../lib/stockTransactionDeletion";
+import { findWorsenedHolding } from "../../../../lib/stockHoldings";
+import { deleteStockTransactions } from "../../../../lib/stockTransactionDeletion";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import {
   getStockSettings,
@@ -67,8 +68,24 @@ async function handlePUT(request, { params }) {
     return NextResponse.json({ error: "交易紀錄不存在" }, { status: 404 });
   const effectiveAccountId =
     body.accountId === undefined ? String(t.account_id || "") : String(accountId || "");
+  // 現股當沖僅限賣出交易（證券交易稅條例第 2 條之 2）。
+  // Older clients omit the newly added flag; preserve the stored setting on such edits.
+  const dayTrade =
+    body.dayTrade === undefined
+      ? type === "sell"
+        ? normalizeDayTradeFlag(t.day_trade)
+        : false
+      : normalizeDayTradeFlag(body.dayTrade);
+  // 只改備註、費用或價格時，持股與當沖都不受影響。舊帳就算本來有問題也要能存。
+  const sameShares = shareNum === Number(t.shares);
+  const untouched =
+    sameShares &&
+    date === t.date &&
+    type === t.type &&
+    effectiveAccountId === String(t.account_id || "") &&
+    dayTrade === normalizeDayTradeFlag(t.day_trade);
   let selectedAccount = null;
-  if (effectiveAccountId) {
+  if (effectiveAccountId && !untouched) {
     selectedAccount = queryOne(
       "SELECT id, category, account_type FROM accounts WHERE id = ? AND user_id = ?",
       [effectiveAccountId, auth.userId],
@@ -86,48 +103,41 @@ async function handlePUT(request, { params }) {
     );
   }
 
-  // 和刪除買進用同一個規則：修改後任一天收盤的持股為負就拒絕，包含原本日期到新日期之間的每一天。
-  const conflictDate = findNegativeHoldingDate(auth.userId, [String(t.stock_id)], [id], [
+  const conflict = findWorsenedHolding(auth.userId, [String(t.stock_id)], [id], [
     { stockId: String(t.stock_id), date, type, shares: shareNum },
   ]);
-  if (conflictDate) {
-    return NextResponse.json({ error: `修改會造成 ${conflictDate} 持有量為負` }, { status: 400 });
+  if (conflict) {
+    return NextResponse.json({ error: `修改會造成 ${conflict.date} 持有量為負` }, { status: 400 });
   }
 
   const stock = queryOne(
     "SELECT symbol, stock_type, market FROM stocks WHERE id = ? AND user_id = ?",
     [t.stock_id, auth.userId],
   );
-  if (!isValidStockShareQuantity(shareNum, stock?.market || "TW"))
+  if (!sameShares && !isValidStockShareQuantity(shareNum, stock?.market || "TW"))
     return NextResponse.json({ error: "股數必須為整數" }, { status: 400 });
 
-  // 現股當沖僅適用台股一般股票，且僅限賣出交易（證券交易稅條例第 2 條之 2）。
-  // Older clients omit the newly added flag; preserve the stored setting on such edits.
-  const dayTrade =
-    body.dayTrade === undefined
-      ? type === "sell"
-        ? normalizeDayTradeFlag(t.day_trade)
-        : false
-      : normalizeDayTradeFlag(body.dayTrade);
-  if (dayTrade && !canMarkDayTrade(stock?.stock_type || "stock", stock?.market || "TW", date)) {
+  // 現股當沖僅適用台股一般股票。
+  if (!untouched && dayTrade && !canMarkDayTrade(stock?.stock_type || "stock", stock?.market || "TW", date)) {
     return NextResponse.json(
       { error: "現股當沖僅適用台股一般股票（ETF／權證不適用）" },
       { status: 400 },
     );
   }
-  if (dayTrade && type !== "sell") {
+  if (!untouched && dayTrade && type !== "sell") {
     return NextResponse.json(
       { error: "現股當沖標記僅適用於賣出交易" },
       { status: 400 },
     );
   }
-  if (dayTrade && selectedAccount?.category !== "securities" && selectedAccount?.account_type !== "證券帳戶") {
+  if (!untouched && dayTrade && selectedAccount?.category !== "securities" && selectedAccount?.account_type !== "證券帳戶") {
     return NextResponse.json(
       { error: "現股當沖需指定證券帳戶類型的帳戶" },
       { status: 400 },
     );
   }
   if (
+    !untouched &&
     dayTrade &&
     !hasQualifyingDayTradePurchase(
       auth.userId,
@@ -144,6 +154,7 @@ async function handlePUT(request, { params }) {
     );
   }
   if (
+    !untouched &&
     !hasValidDayTradeCoverageAfterChanges(auth.userId, [
       {
         id,

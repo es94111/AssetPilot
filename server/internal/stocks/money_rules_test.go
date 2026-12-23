@@ -255,3 +255,82 @@ func TestFractionalSalesUseDecimals(t *testing.T) {
 		}
 	}
 }
+
+// wantAll 依序送出請求，核對兩邊的回應都以 want 開頭。
+func wantAll(t *testing.T, seed func(s *store.Store), cases []struct {
+	request nodeRequest
+	want    string
+}) *store.Store {
+	t.Helper()
+	requests := make([]nodeRequest, len(cases))
+	for i, c := range cases {
+		requests[i] = c.request
+	}
+	got, s := sendBoth(t, seed, requests...)
+	for i, c := range cases {
+		if !strings.HasPrefix(got[i], c.want) {
+			t.Errorf("第 %d 個請求 %s %s\n得到 %s\n應為 %s", i, c.request.Path, c.request.Body, got[i], c.want)
+		}
+	}
+	return s
+}
+
+// 舊帳有幾天的持股是負的：讓它更糟的要拒絕，沒有更糟的都要放行，才能一筆一筆修好。
+func TestOldNegativeHoldingsCanBeRepaired(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "bad", stock: "2330", date: "2024-03-01", kind: "sell", shares: 50, price: 500, created: 1},  // -50
+			row{id: "mid", stock: "2330", date: "2024-04-01", kind: "buy", shares: 45, price: 500, created: 2},   // -5
+			row{id: "bad2", stock: "2330", date: "2024-05-01", kind: "sell", shares: 30, price: 500, created: 3}, // -35
+			row{id: "good", stock: "2330", date: "2026-05-04", kind: "buy", shares: 1000, price: 500, created: 4})
+	}
+	put := func(id, date, kind string, shares int) nodeRequest {
+		return nodeRequest{"PUT", tradesAPI + "/" + id, fmt.Sprintf(`{"date":"%s","type":"%s","shares":%d,"price":500,"note":"修正中"}`, date, kind, shares)}
+	}
+	s := wantAll(t, seed, []struct {
+		request nodeRequest
+		want    string
+	}{
+		{put("good", "2026-05-04", "buy", 1000), `200 {"ok":true}`},                       // 只改備註
+		{put("good", "2026-05-04", "buy", 900), `200 {"ok":true}`},                        // 和負的那幾天無關
+		{put("good", "2026-05-05", "buy", 900), `400 {"error":"修改會造成 2026-05-04 持有量為負"}`}, // 5/4 從 865 股變成 -35 股
+		{put("bad", "2024-03-01", "sell", 51), `400 {"error":"修改會造成 2024-03-01 持有量為負"}`},
+		{put("bad", "2024-02-28", "sell", 50), `400 {"error":"修改會造成 2024-02-28 持有量為負"}`}, // 多了一天負的
+		{put("mid", "2024-04-02", "buy", 45), `400 {"error":"修改會造成 2024-04-01 持有量為負"}`},
+		{nodeRequest{"DELETE", tradesAPI + "/mid", ""}, `400 {"error":"刪除會造成 2024-04-01 持有量為負"}`},
+		{put("bad", "2024-03-01", "sell", 10), `200 {"ok":true}`}, // -10、35、5
+		{nodeRequest{"DELETE", tradesAPI + "/mid", ""}, `400 {"error":"刪除會造成 2024-04-01 持有量為負"}`},
+		{nodeRequest{"DELETE", tradesAPI + "/bad", ""}, `200 {"ok":true}`},
+		{put("bad2", "2024-05-01", "sell", 46), `400 {"error":"修改會造成 2024-05-01 持有量為負"}`}, // 修好之後恢復一般的規則
+	})
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM stock_transactions WHERE note = '修正中'"); n != 1 {
+		t.Errorf("應有 1 筆留下備註，得到 %d 筆", n)
+	}
+}
+
+// 股數與日期都沒變的修改一律放行：帳戶已刪除、台股有零點幾股、當沖的買進不夠，都是舊帳可能留下的情況。
+func TestUntouchedTradeCanAlwaysBeSaved(t *testing.T) {
+	t.Parallel()
+	seed := func(s *store.Store) {
+		addTrades(t, s, "u",
+			row{id: "gone", stock: "2330", date: "2026-01-02", kind: "buy", shares: 1000, price: 500, account: "deleted", created: 1},
+			row{id: "part", stock: "2330", date: "2026-01-02", kind: "buy", shares: 33.5, price: 500, account: "sec1", created: 2},
+			row{id: "day", stock: "2330", date: "2026-01-05", kind: "sell", shares: 100, price: 510, account: "sec1", dayTrade: 1, created: 3})
+	}
+	put := func(id, date, kind, rest string) nodeRequest {
+		return nodeRequest{"PUT", tradesAPI + "/" + id, `{"date":"` + date + `","type":"` + kind + `","price":505,"note":"改備註","fee":7,` + rest + `}`}
+	}
+	wantAll(t, seed, []struct {
+		request nodeRequest
+		want    string
+	}{
+		{put("gone", "2026-01-02", "buy", `"shares":1000,"accountId":"deleted"`), "200"},
+		{put("gone", "2026-01-02", "buy", `"shares":1001,"accountId":"deleted"`), `400 {"error":"帳戶不存在或無權限"}`},
+		{put("part", "2026-01-02", "buy", `"shares":33.5,"accountId":"sec1"`), "200"},
+		{put("part", "2026-01-02", "buy", `"shares":33.4,"accountId":"sec1"`), `400 {"error":"股數必須為整數"}`},
+		{put("day", "2026-01-05", "sell", `"shares":100,"accountId":"sec1","dayTrade":true`), "200"},
+		{put("day", "2026-01-05", "sell", `"shares":100`), "200"}, // 舊版 App 不送帳戶與當沖
+		{put("day", "2026-01-05", "sell", `"shares":101,"accountId":"sec1","dayTrade":true`), `400 {"error":"現股當沖需有同帳戶`},
+	})
+}

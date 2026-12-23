@@ -44,7 +44,7 @@ var allowedMetadata = set(
 	"reconciliation_session_id", "reconciliation_profile_id",
 	"source_format", "source_kind", "statement_total", "ledger_total",
 	"matched", "ledger_only", "statement_only", "amount_mismatch",
-	"recovery_code_count", "removed_passkey_count", "revoked_session_count",
+	"recovery_code_count", "removed_passkey_count", "revoked_session_count", "revoked_api_token_count", "revoked_ai_connection_count",
 	"purpose", "rotation_id", "error_code",
 )
 

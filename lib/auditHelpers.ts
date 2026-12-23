@@ -40,7 +40,7 @@ const AUDIT_METADATA_ALLOWED_KEYS = new Set([
   'source_format', 'source_kind', 'statement_total', 'ledger_total',
   'matched', 'ledger_only', 'statement_only', 'amount_mismatch',
   // Passkey 遺失復原碼稽核（issue #308）。只記錄筆數，絕不記錄復原碼明文或雜湊。
-  'recovery_code_count', 'removed_passkey_count', 'revoked_session_count',
+  'recovery_code_count', 'removed_passkey_count', 'revoked_session_count', 'revoked_api_token_count', 'revoked_ai_connection_count',
   // Keyring rotation scheduler audit metadata (identifiers and sanitized error codes only).
   'purpose', 'rotation_id', 'error_code',
 ]);

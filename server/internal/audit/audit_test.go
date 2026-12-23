@@ -165,7 +165,7 @@ func TestOperationsMatchNode(t *testing.T) {
 	if log.Len() > 0 {
 		t.Errorf("不應有失敗紀錄：%s", &log)
 	}
-	if n := len(allowedMetadata); n != 76 {
+	if n := len(allowedMetadata); n != 78 {
 		t.Errorf("允許的欄位有 %d 個", n)
 	}
 }

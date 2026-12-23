@@ -81,7 +81,9 @@ func (q *Queries) StatsReportAccounts(ctx context.Context, userID string) ([]Sta
 const statsReportClaimMonth = `-- name: StatsReportClaimMonth :execrows
 INSERT INTO monthly_report_send_log (id, user_id, ledger_id, year_month, schedule_id, sent_at_utc, send_status, error_message)
 VALUES ($1, $2, $3, $4, $5, $6, 'success', '')
-ON CONFLICT (user_id, ledger_id, year_month) DO NOTHING
+ON CONFLICT (user_id, ledger_id, year_month) DO UPDATE
+   SET id = EXCLUDED.id, schedule_id = EXCLUDED.schedule_id, sent_at_utc = EXCLUDED.sent_at_utc, send_status = 'success', error_message = ''
+ WHERE monthly_report_send_log.send_status = 'failed'
 `
 
 type StatsReportClaimMonthParams struct {
@@ -93,6 +95,7 @@ type StatsReportClaimMonthParams struct {
 	SentAt     string
 }
 
+// 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
 func (q *Queries) StatsReportClaimMonth(ctx context.Context, arg StatsReportClaimMonthParams) (int64, error) {
 	result, err := q.db.Exec(ctx, statsReportClaimMonth,
 		arg.ID,

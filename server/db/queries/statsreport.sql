@@ -38,9 +38,12 @@ UPDATE report_schedules SET last_summary = @summary::text, updated_at = @now_ms:
 UPDATE report_schedules SET last_run = @now_ms::bigint, last_summary = @summary::text, updated_at = @now_ms::bigint WHERE id = @id;
 
 -- name: StatsReportClaimMonth :execrows
+-- 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
 INSERT INTO monthly_report_send_log (id, user_id, ledger_id, year_month, schedule_id, sent_at_utc, send_status, error_message)
 VALUES (@id, @user_id, @ledger_id, @year_month, @schedule_id, @sent_at, 'success', '')
-ON CONFLICT (user_id, ledger_id, year_month) DO NOTHING;
+ON CONFLICT (user_id, ledger_id, year_month) DO UPDATE
+   SET id = EXCLUDED.id, schedule_id = EXCLUDED.schedule_id, sent_at_utc = EXCLUDED.sent_at_utc, send_status = 'success', error_message = ''
+ WHERE monthly_report_send_log.send_status = 'failed';
 
 -- name: StatsReportMonthFailed :exec
 UPDATE monthly_report_send_log SET send_status = 'failed', error_message = @message::text WHERE id = @id;

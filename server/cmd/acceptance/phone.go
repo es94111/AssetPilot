@@ -300,6 +300,10 @@ var expected = [][2]string{
 	{"帳本清單", "[1]/timezone"},
 	{"登入畫面的設定", "/appleClientId"}, // Apple 登入關閉後是空值，App 不會顯示按鈕
 	{"登入畫面的設定", "/appleEnabled"},
+	{"固定收支清單", "[1]/isActive"},       // 前一步的切換在 v7 才會成功
+	{"定期定額清單", "[1]/lastBoughtDate"}, // 網頁用來說明停住的原因，App 沒有讀取
+	{"定期定額清單", "[1]/stopReason"},
+	{"定期定額清單", "[1]/stopSince"},
 	{"帳本清單", "[1]/createdAt"}, // v6.19.0 的個人帳本沒有記錄建立時間，App 不使用這個欄位
 }
 

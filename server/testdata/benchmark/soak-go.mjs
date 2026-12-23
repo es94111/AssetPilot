@@ -81,8 +81,8 @@ async function minuteWork(minute) {
   await call('many', 'GET', '/api/accounts');
   await call('many', 'GET', '/api/goals');
   if (minute % 5 === 1) {
-    await attempt('recurring', () => call('jobs', 'POST', '/api/recurring', { expect: 201, body: { type: 'expense', amount: 5, categoryId: 'jobs-cat-1', accountId: 'jobs-acc-1', frequency: 'daily', startDate: day(-3), note: '固定' } }));
-    await attempt('stock-recurring', () => call('jobs', 'POST', '/api/stock-recurring', { expect: 201, body: { stockId: 'jobs-stock-' + (1 + (minute % 20)), amount: 5000, frequency: 'daily', startDate: day(-3) } }));
+    await attempt('recurring', () => call('jobs', 'POST', '/api/recurring', { body: { type: 'expense', amount: 5, categoryId: 'jobs-cat-1', accountId: 'jobs-acc-1', frequency: 'daily', startDate: day(-3), note: '固定' } }));
+    await attempt('stock-recurring', () => call('jobs', 'POST', '/api/stock-recurring', { body: { stockId: 'jobs-stock-' + (1 + (minute % 20)), amount: 5000, frequency: 'daily', startDate: day(-3) } }));
     await db.query('UPDATE report_schedules SET last_run=0');
     await db.query('UPDATE system_settings SET stock_auto_update_last_run=0');
     await Promise.all(Array.from({ length: 20 }, (_, i) => call(i, 'GET', '/api/dashboard?yearMonth=2026-11', { ledger: 'benchmark' })));
@@ -129,7 +129,7 @@ try {
   for (const [name, sql] of Object.entries({
     restic: "SELECT status, count(*)::int n FROM restic_backup_runs GROUP BY 1", webhook: "SELECT status, count(*)::int n FROM webhook_deliveries GROUP BY 1",
     reports: "SELECT last_summary AS status, 1 AS n FROM report_schedules", recurring: "SELECT 'generated' AS status, count(*)::int n FROM transactions WHERE source_recurring_id<>''",
-    stockRecurring: "SELECT 'generated' AS status, count(*)::int n FROM stock_transactions WHERE recurring_plan_id<>''", push: "SELECT status, count(*)::int n FROM web_push_send_log GROUP BY 1",
+    stockRecurring: "SELECT 'generated' AS status, count(*)::int n FROM stock_transactions WHERE recurring_plan_id<>''", push: "SELECT send_status AS status, count(*)::int n FROM web_push_send_log GROUP BY 1",
     stockPrice: "SELECT stock_auto_update_last_summary AS status, 1 AS n FROM system_settings" })) {
     jobs[name] = (await db.query(sql)).rows;
   }

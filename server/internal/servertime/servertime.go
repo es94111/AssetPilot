@@ -33,7 +33,10 @@ type Service struct {
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
 
 func New(d *core.Deps) *Service {
-	s := &Service{d: d, net: system{}, started: d.Now()}
+	s := &Service{d: d, net: system{}}
+	if d.Now != nil { // 只核對路由清單的測試沒有時鐘
+		s.started = d.Now()
+	}
 	s.uptime = func() time.Duration { return d.Now().Sub(s.started) }
 	substitute(s)
 	return s

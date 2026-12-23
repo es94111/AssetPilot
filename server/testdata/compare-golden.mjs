@@ -40,6 +40,8 @@ const names = [
   'crypto',
   'passkey-register',
   'collate',
+  'ledger',
+  'audit',
 ].sort();
 
 function summarize(dir) {

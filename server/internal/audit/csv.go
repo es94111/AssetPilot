@@ -1,0 +1,95 @@
+package audit
+
+import (
+	"fmt"
+	"math"
+	"reflect"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/es94111/AssetPilot/server/internal/store"
+)
+
+// BuildCSV 對應 buildCsv：開頭有 BOM，每列以 CRLF 結尾。
+// 儲存格接受字串、布林、數字，以及它們的指標；nil 是空白。
+func BuildCSV(headers []string, rows [][]any) string {
+	var b strings.Builder
+	b.WriteString("\ufeff")
+	for i, h := range headers {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(csvCell(h))
+	}
+	b.WriteString("\r\n")
+	for _, row := range rows {
+		for i, v := range row {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteString(csvCell(v))
+		}
+		b.WriteString("\r\n")
+	}
+	return b.String()
+}
+
+// csvCell 在 = + - @ 開頭的內容前加上單引號，試算表才不會當成公式執行。
+// 負數也會加上，這是 Node 現在的行為。
+func csvCell(v any) string {
+	s := jsText(v)
+	if s != "" && strings.IndexByte("=+-@", s[0]) >= 0 {
+		s = "'" + s
+	}
+	if strings.ContainsAny(s, "\",\n\r") {
+		s = `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+	}
+	return s
+}
+
+// jsText 對應 String(value)，null 與 undefined 是空字串。
+func jsText(v any) string {
+	rv := reflect.ValueOf(v)
+	for rv.Kind() == reflect.Pointer {
+		rv = rv.Elem() // nil 指標會得到無效值
+	}
+	switch {
+	case !rv.IsValid():
+		return ""
+	case rv.Kind() == reflect.String:
+		return rv.String()
+	case rv.CanInt():
+		return strconv.FormatInt(rv.Int(), 10)
+	case rv.CanFloat():
+		return jsNumber(rv.Float())
+	}
+	return fmt.Sprint(rv.Interface())
+}
+
+func jsNumber(f float64) string {
+	switch {
+	case math.IsNaN(f):
+		return "NaN"
+	case math.IsInf(f, 1):
+		return "Infinity"
+	case math.IsInf(f, -1):
+		return "-Infinity"
+	}
+	return string(store.JSNumber(f))
+}
+
+// TxHash 對應 makeTxHash，匯入交易時用來判斷重複。金額為 0 時和 Node 一樣視為空白。
+func TxHash(date, typ, categoryID string, amount float64, accountID, note string) string {
+	text := ""
+	if amount != 0 && !math.IsNaN(amount) {
+		text = jsNumber(amount)
+	}
+	return strings.Join([]string{date, typ, categoryID, text, accountID, note}, "\x01")
+}
+
+var isoDate = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$`)
+
+// IsValidISO8601Date 對應 isValidIso8601Date。
+// 只檢查月份與 1～31 日，2 月 31 日也會通過，因為 Node 的 Date.parse 接受它。
+func IsValidISO8601Date(s string) bool { return isoDate.MatchString(s) }

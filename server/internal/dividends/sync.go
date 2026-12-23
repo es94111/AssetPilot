@@ -352,6 +352,11 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			out.Skipped++
 			continue
 		}
+		if similar, ok := matchers[h.stockID].similar(e, r.Cash, r.StockShares); ok {
+			out.Skipped++
+			out.Errors = append(out.Errors, e.maybeRecorded(similar))
+			continue
+		}
 		if err := write(r); err != nil {
 			return syncBody{}, err
 		}

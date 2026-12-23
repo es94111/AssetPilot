@@ -83,6 +83,18 @@ function entitlement(event: DividendEvent, shares: Decimal, cashPerShare: number
 
 const MANUAL_WINDOW_DAYS = 90; // 除權息到發放通常在兩個月內
 
+// 手動紀錄多半寫實際入帳日，台股從除權息到入帳可能要三、四個月。
+const SIMILAR_WINDOW_DAYS = 120;
+
+/**
+ * recorded 是不是扣掉費用後的 cash。台股可能扣匯費（多為 10 元，這裡放寬到 30 元）和二代健保補充保費 2.11%，
+ * 也可能是舊版四捨五入多出的 1 元；美股預扣稅最多 30%。
+ */
+function isSimilarCash(event: DividendEvent, cash: number, recorded: number): boolean {
+  if (event.market === "US") return recorded >= cash * 0.7 - 0.01 && recorded <= cash + 0.01;
+  return recorded >= Math.max(cash - 30 - cash * 0.0211, cash / 2) && recorded <= cash + 1;
+}
+
 // 排除種類明顯不同的紀錄：只有配股的不是除息，只有現金的不是除權。
 function couldBe(event: DividendEvent, r: RecordedDividend): boolean {
   const cash = Number(r.cash_dividend) || 0;
@@ -120,7 +132,15 @@ function createRecordMatcher(existing: RecordedDividend[]) {
     const until = addDaysToIsoDate(event.date, MANUAL_WINDOW_DAYS) ?? "";
     return use((r) => !isAuto(r) && r.date >= `${month}-01` && r.date <= until);
   };
-  return { dates, has, add: (r: RecordedDividend) => void recorded.push(r) };
+  /** 除權息日之後金額相近或配股相同的手動紀錄。使用者可能照入帳日記過這一次，無法確定，所以要請使用者自己確認。 */
+  const similar = (event: DividendEvent, cash: number, shares: number) => {
+    const until = addDaysToIsoDate(event.date, SIMILAR_WINDOW_DAYS) ?? "";
+    return recorded.find((r) =>
+      !used.has(r) && !(r.note || "").includes("自動同步（每股$") && r.date > event.date && r.date <= until
+      && ((cash > 0 && isSimilarCash(event, cash, Number(r.cash_dividend) || 0))
+        || (shares > 0 && Math.floor(Number(r.stock_dividend_shares) || 0) === shares)));
+  };
+  return { dates, has, similar, add: (r: RecordedDividend) => void recorded.push(r) };
 }
 
 /**
@@ -188,6 +208,16 @@ export function planDividendSync<H extends DividendHolding>(
     // 只配到不滿一股時也要留下紀錄，使用者才知道有一筆折付的現金要補上金額。
     if (cashDividend === 0 && stockDividendShares === 0 && !hasRest) {
       plan.skipped++;
+      continue;
+    }
+    const similar = matcher.similar(event, cashDividend, stockDividendShares);
+    if (similar) {
+      const amounts = [
+        Number(similar.cash_dividend) > 0 ? `現金 ${Number(similar.cash_dividend)} ${event.market === "US" ? "美元" : "元"}` : "",
+        Number(similar.stock_dividend_shares) > 0 ? `配股 ${Number(similar.stock_dividend_shares)} 股` : "",
+      ].filter(Boolean).join("、");
+      plan.skipped++;
+      plan.errors.push(`${event.symbol} ${event.date} 可能已經手動記過：${similar.date}、${amounts}。如果是不同的股利，請手動新增`);
       continue;
     }
     plan.records.push({ holding, event, cashDividend, stockDividendShares, note });

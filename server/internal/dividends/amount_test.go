@@ -99,3 +99,18 @@ func TestNoLeftoverShares(t *testing.T) {
 		return ""
 	})
 }
+
+// 舊版漏掉「除息日當天賣光」的股利，使用者已經照實際入帳日（除息後約一個月）自己補了一筆。
+// 同步不能再補一筆，要請使用者自己確認。
+func TestManualDividendIsNotDoubled(t *testing.T) {
+	both(t, exchange(payout{symbol: "2330", date: "2026-07-15", kind: "息", cash: "5", per1000: "0", shown: "5"}), func(s *store.Store) {
+		trade(t, s, "a", "tw", "2026-01-02", "buy", 1000, 500)
+		trade(t, s, "b", "tw", "2026-07-15", "sell", 1000, 510)
+		testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, note) VALUES ('mine', 'u', 'tw', '2026-08-12', 5000, '自己補的')`)
+	}, []request{syncNow}, func(s *store.Store, answers []response) string {
+		if got := paidOut(t, s); got != "2026-08-12 5000 0" {
+			return "同一次股利入帳兩次：" + got + "，回應 " + answers[0].Text
+		}
+		return ""
+	})
+}

@@ -1,10 +1,12 @@
 package dividends
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 )
 
@@ -57,6 +59,51 @@ func (m *matcher) has(e event) bool {
 	return use(func(r record) bool {
 		return !strings.Contains(r.note, source) && r.date >= month+"-01" && r.date <= until
 	})
+}
+
+// 手動紀錄多半寫實際入帳日，台股從除權息到入帳可能要三、四個月。
+const similarDays = 120
+
+// similar 是除權息日之後金額相近或配股相同的手動紀錄，沒有時 ok 是 false。
+// 使用者可能照入帳日記過這一次，無法確定，所以要請使用者自己確認。
+func (m *matcher) similar(e event, cash, shares float64) (_ record, ok bool) {
+	at, err := time.Parse(time.DateOnly, e.date)
+	if err != nil {
+		return record{}, false
+	}
+	until := at.AddDate(0, 0, similarDays).Format(time.DateOnly)
+	for i, r := range m.recorded {
+		if !m.used[i] && !strings.Contains(r.note, "自動同步（每股$") && r.date > e.date && r.date <= until &&
+			(cash > 0 && e.similarCash(cash, r.cash) || shares > 0 && math.Floor(r.shares) == shares) {
+			return r, true
+		}
+	}
+	return record{}, false
+}
+
+// similarCash 判斷 recorded 是不是扣掉費用後的 cash。台股可能扣匯費（多為 10 元，這裡放寬到 30 元）和
+// 二代健保補充保費 2.11%，也可能是舊版四捨五入多出的 1 元；美股預扣稅最多 30%。
+func (e event) similarCash(cash, recorded float64) bool {
+	if e.market == stocks.US {
+		return recorded >= float64(cash*0.7)-0.01 && recorded <= cash+0.01
+	}
+	return recorded >= max(cash-30-float64(cash*0.0211), cash/2) && recorded <= cash+1
+}
+
+// maybeRecorded 是請使用者確認的說明。
+func (e event) maybeRecorded(r record) string {
+	var amounts []string
+	if r.cash > 0 {
+		unit := " 元"
+		if e.market == stocks.US {
+			unit = " 美元"
+		}
+		amounts = append(amounts, "現金 "+jsin.Text(r.cash)+unit)
+	}
+	if r.shares > 0 {
+		amounts = append(amounts, "配股 "+jsin.Text(r.shares)+" 股")
+	}
+	return e.symbol + " " + e.date + " 可能已經手動記過：" + r.date + "、" + strings.Join(amounts, "、") + "。如果是不同的股利，請手動新增"
 }
 
 func (m *matcher) add(r record) {

@@ -72,9 +72,8 @@ function stage() {
     if (FORCE_DYNAMIC.test(source)) writeFileSync(file, source.replace(FORCE_DYNAMIC, ''));
   }
 
-  if (existsSync(path.join(ROOT, GO_PAGES))) {
-    cpSync(path.join(ROOT, GO_PAGES), path.join(STAGE, 'go-pages'), { recursive: true });
-  }
+  if (!existsSync(path.join(ROOT, GO_PAGES))) fail(`找不到 ${GO_PAGES}，授權頁會缺少樣式`);
+  cpSync(path.join(ROOT, GO_PAGES), path.join(STAGE, 'go-pages'), { recursive: true });
   // Tailwind 預設掃描整個專案找 class，會把套件裡的字也算進去；這裡只留網頁會用到的來源。
   const css = path.join(STAGE, 'app', 'globals.css');
   const source = readFileSync(css, 'utf8');

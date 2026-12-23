@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"sync"
@@ -56,6 +57,35 @@ func TestUpdateSameVersion(t *testing.T) {
 	})
 }
 
+// holdDeletes 讓刪除帳戶的人都數完帳戶、停在刪除前，等 n 個人到齊才一起放行。
+func holdDeletes(t *testing.T, s *store.Store, n int) {
+	t.Helper()
+	testdb.Exec(t, s, `CREATE FUNCTION hold_delete() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_advisory_xact_lock_shared(515151); RETURN OLD; END'`)
+	testdb.Exec(t, s, "CREATE TRIGGER hold_delete BEFORE DELETE ON accounts FOR EACH ROW EXECUTE FUNCTION hold_delete()")
+	gate, err := pgx.ConnectConfig(t.Context(), s.Pool.Config().ConnConfig.Copy()) // 不占用連線池，請求才全部拿得到連線
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gate.Exec(t.Context(), "SELECT pg_advisory_lock(515151)"); err != nil {
+		t.Fatal(err)
+	}
+	released := make(chan struct{})
+	t.Cleanup(func() { <-released })
+	go func() {
+		defer close(released)
+		defer func() { _ = gate.Close(context.WithoutCancel(t.Context())) }() // 結束連線就會放行
+		for range 6000 {
+			var waiting int
+			err := gate.QueryRow(t.Context(), `SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 515151 AND NOT granted
+				AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`).Scan(&waiting)
+			if err != nil || waiting >= n {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+}
+
 // 20 個帳戶同時各自刪除，最後一定留下一個。
 func TestDeleteKeepsOneAccount(t *testing.T) {
 	testdb.LockCases(t, []string{"accounts"}, func(t *testing.T, s *store.Store, locked bool) {
@@ -63,9 +93,8 @@ func TestDeleteKeepsOneAccount(t *testing.T) {
 		for i := range testdb.Workers {
 			a.account("jia", fmt.Sprint("a", i), "現金", 0, "2026-01-01")
 		}
-		if !locked { // 停久一點，最慢的請求也能在別人刪除前數完帳戶
-			testdb.Exec(t, s, `CREATE FUNCTION slow_delete() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(0.5); RETURN OLD; END'`)
-			testdb.Exec(t, s, "CREATE TRIGGER slow_delete BEFORE DELETE ON accounts FOR EACH ROW EXECUTE FUNCTION slow_delete()")
+		if !locked {
+			holdDeletes(t, s, testdb.Workers)
 		}
 		got := testdb.Statuses(testdb.Contend(t, s, a.h, func(i int) *http.Request {
 			return request("jia", "DELETE", fmt.Sprint("/api/accounts/a", i), "")
@@ -128,7 +157,7 @@ func holdInserts(t *testing.T, s *store.Store, table string) func() {
 	const locks = "SELECT FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
 	testdb.Exec(t, s, `CREATE FUNCTION hold_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
 		PERFORM pg_advisory_xact_lock_shared(424242);
-		FOR i IN 1..500 LOOP
+		FOR i IN 1..3000 LOOP
 			EXIT WHEN NOT EXISTS (SELECT FROM accounts WHERE id = 'target' AND updated_at = 1000) OR EXISTS (`+locks+` AND NOT granted);
 			PERFORM pg_sleep(0.01);
 		END LOOP;
@@ -137,7 +166,7 @@ func holdInserts(t *testing.T, s *store.Store, table string) func() {
 	END $$`)
 	testdb.Exec(t, s, "CREATE TRIGGER hold_insert BEFORE INSERT ON "+table+" FOR EACH ROW EXECUTE FUNCTION hold_insert()")
 	return sync.OnceFunc(func() {
-		for range 500 {
+		for range 6000 { // 條件成立就結束，上限只在電腦非常忙的時候有差
 			var held bool
 			if err := s.Pool.QueryRow(t.Context(), "SELECT EXISTS ("+locks+" AND objid = 424242)").Scan(&held); err != nil || held {
 				return

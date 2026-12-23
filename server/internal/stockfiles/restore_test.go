@@ -169,7 +169,7 @@ func TestStockDividendUsesLastBuyAccount(t *testing.T) {
 				testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, account_id, created_at)
 					VALUES ($1, 'u', 'u-tw', '2026-06-01', 'buy', 1000, 500, $2, $3)`, id, account, created)
 			}
-			w := newAPI(t, s).Do("u", "POST", dividendsPath+"/import", rowsBody(t, object{"date": "2026-07-01", "symbol": "2330", "cashDividend": 0, "stockDividendShares": 5}))
+			w := newAPI(t, s).Do("u", "POST", dividendsPath+"/import", rowsBody(t, object{"date": "2026-07-01", "symbol": "2330", "cashDividend": 0, "股票股利": 5}))
 			if w.Code != 200 || !strings.Contains(w.Body.String(), `"imported":1`) {
 				t.Fatal(w.Code, w.Body)
 			}

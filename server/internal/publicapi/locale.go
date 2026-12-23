@@ -18,8 +18,13 @@ var acceptedLocales = map[string]bool{
 	"fr": true, "hi": true, "pt-BR": true, "ru": true, "ko": true,
 }
 
-// locale 對應 lib/i18n/localePreference.ts 的 updateLocalePreference，不儲存偏好。
 func (h handlers) locale(r *http.Request) (*httpapi.Response, error) {
+	return LocalePreference(r, h.d.Now, nil)
+}
+
+// LocalePreference 對應 lib/i18n/localePreference.ts 的 updateLocalePreference。
+// 輸入通過檢查後才呼叫 save 儲存偏好，不需要儲存時傳 nil。
+func LocalePreference(r *http.Request, now func() time.Time, save func(locale string) error) (*httpapi.Response, error) {
 	raw, err := io.ReadAll(r.Body)
 	var body any
 	// request.json() 會略過開頭的 BOM。同名欄位取最後一個，所以用第 1 版 encoding/json。
@@ -29,6 +34,11 @@ func (h handlers) locale(r *http.Request) (*httpapi.Response, error) {
 	fields, _ := body.(map[string]any)
 	if value, _ := fields["locale"].(string); !acceptedLocales[value] {
 		return nil, httpapi.Reject(http.StatusBadRequest, "不支援的語言")
+	}
+	if save != nil {
+		if err := save(defaultLocale); err != nil {
+			return nil, err
+		}
 	}
 	resp, err := httpapi.JSON(http.StatusOK, struct {
 		OK     bool   `json:"ok"`
@@ -41,7 +51,7 @@ func (h handlers) locale(r *http.Request) (*httpapi.Response, error) {
 	// nosemgrep: go.lang.security.audit.net.cookie-missing-httponly.cookie-missing-httponly, go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- 只是語系代碼，屬性與 Node 相同
 	resp.Cookies = []*http.Cookie{{
 		Name: "locale", Value: defaultLocale, Path: "/",
-		MaxAge: int(year / time.Second), Expires: h.d.Now().Add(year), SameSite: http.SameSiteLaxMode,
+		MaxAge: int(year / time.Second), Expires: now().Add(year), SameSite: http.SameSiteLaxMode,
 	}}
 	return resp, nil
 }

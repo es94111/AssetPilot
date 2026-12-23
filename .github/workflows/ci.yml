@@ -4,7 +4,9 @@ name: CI
 # 只依改動範圍跳過用不到的 job，跳過算通過，失敗或取消就擋下合併。
 #
 #   改動範圍 ─┬─ Web：型別檢查＋瀏覽器端程式的單元測試
-#             ├─ Go：兩種 Linux 架構的測試，並和固定的 Node 參考版本比對
+#             ├─ Go 測試：兩種 Linux 架構，含 Node 參考版本產生的標準答案與資料表
+#             ├─ Go 靜態檢查：兩種 Linux 架構的套件、vet、sqlc、lint 與漏洞檢查
+#             ├─ 雙站比對：兩種 Linux 架構，同一批請求送給 Go 與固定的 Node 參考版本
 #             ├─ E2E：Go 送出靜態網頁，跑 Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
 #             ├─ 容器：amd64、arm64 各在原生 runner 建置＋Trivy＋容器測試，含升級、退回與
 #             │        真正的備份還原（同上，main／dev 的 push 由 docker-publish.yml 執行）
@@ -73,7 +75,7 @@ jobs:
           fi
 
   server:
-    name: Go (${{ matrix.runner }})
+    name: Go 測試 (${{ matrix.runner }})
     needs: changes
     if: needs.changes.outputs.server == 'true'
     strategy:
@@ -120,8 +122,9 @@ jobs:
           cache: npm
           cache-dependency-path: .node-reference/package-lock.json
 
-      - name: Install and build the Node reference
-        run: node tools/node-reference.mjs --build
+      # 這裡只需要它的程式與套件，建置網頁由雙站比對負責。
+      - name: Install the Node reference
+        run: node tools/node-reference.mjs
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -163,19 +166,46 @@ jobs:
           docker logs --tail 50 "$CONTAINER"
           exit 1
 
-      - name: Check dependencies and run Go tests
+      # 每個套件預設最多 10 分鐘。最慢的在 4 核心的電腦上要 4 分半，執行機較慢時可能不夠。
+      - name: Run Go tests
+        working-directory: server
+        run: go test -race -count=1 -timeout 20m -v ./...
+
+      # db/schema.sql 要和參考版本的 initDB() 相同，v6 與 v7 才能共用同一個資料庫。
+      - name: Check schema files against Node
+        working-directory: server
+        run: go run ./cmd/schema drift
+
+  go-static:
+    name: Go 靜態檢查 (${{ matrix.runner }})
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Check dependencies, vet and generated queries
         working-directory: server
         run: |
           go mod verify
           go mod tidy -diff
           go vet ./...
-          go test -race -count=1 -v ./...
-
-      # db/schema.sql 要和參考版本的 initDB() 相同，v6 與 v7 才能共用同一個資料庫。
-      - name: Check schema files against Node and generated queries
-        working-directory: server
-        run: |
-          go run ./cmd/schema drift
           go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
           sqlc diff
 
@@ -187,6 +217,49 @@ jobs:
           golangci-lint run ./...
           govulncheck ./...
 
+  parity:
+    name: 雙站比對 (${{ matrix.runner }})
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 最後一個含 Node 伺服器的版本。標記不會移動，取不到就失敗，不能略過比對。
+      - name: Checkout the Node reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: node-reference
+          path: .node-reference
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.REFERENCE_NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: .node-reference/package-lock.json
+
+      - name: Install and build the Node reference
+        run: node tools/node-reference.mjs --build
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      # 每一組自己啟動拋棄式的 PostgreSQL，不使用 services。
       - name: Check real responses against OpenAPI and compare both test databases
         run: node server/testdata/parity/local.mjs --go=all
 
@@ -443,7 +516,7 @@ jobs:
   result:
     name: CI 結果
     if: always()
-    needs: [changes, server, web, e2e, container, flutter, workflow-lint]
+    needs: [changes, server, go-static, parity, web, e2e, container, flutter, workflow-lint]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -456,7 +529,7 @@ jobs:
             echo "::error::改動範圍沒有產出結果"
             exit 1
           }
-          jq -e '.changes.outputs.server == "false" or .server.result == "success"' <<< "$NEEDS" >/dev/null || {
+          jq -e '.changes.outputs.server == "false" or ([.server, .["go-static"], .parity] | all(.result == "success"))' <<< "$NEEDS" >/dev/null || {
             echo "::error::Go 檢查未完成"
             exit 1
           }

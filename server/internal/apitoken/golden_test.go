@@ -113,7 +113,7 @@ func TestReadBodyMatchesNode(t *testing.T) {
 			}
 		case err != nil || c.Status != 0:
 			t.Errorf("%.80q（%d 位元組）得到 %v，應為 %d", c.Text, len(c.Text), err, c.Status)
-		case c.Size == 0 && !(len(got) == 0 && len(c.Body) == 0) && !reflect.DeepEqual(map[string]any(got), c.Body):
+		case c.Size == 0 && len(got)+len(c.Body) > 0 && !reflect.DeepEqual(map[string]any(got), c.Body):
 			t.Errorf("%.80q 得到 %v，應為 %v", c.Text, got, c.Body)
 		}
 	}

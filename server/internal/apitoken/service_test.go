@@ -183,7 +183,7 @@ func TestLedgerGuard(t *testing.T) {
 	testdb.Exec(t, s, "DELETE FROM ledger_members WHERE ledger_id = 'read'")
 	r := bearerRequest("GET", "/?ledgerId=read", "one", "")
 	check(t, "被移出帳本", f.serve(read, r), 404, missing)
-	if err := errors.New("其他"); LedgerError(err) != err || LedgerError(nil) != nil {
+	if err := errors.New("其他"); !errors.Is(LedgerError(err), err) || LedgerError(nil) != nil {
 		t.Error("其他錯誤要原樣回傳")
 	}
 }

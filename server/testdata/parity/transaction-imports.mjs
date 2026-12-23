@@ -35,7 +35,7 @@ export function withTransactionImports(request) {
     request,
     extra('imp02-disconnect', batch, 500, { '/error': '匯入失敗', '/failedAt': 'writing' }),
     extra('imp02-retry', batch, 200, { '/imported': 3, '/skipped': 0, '/errors': [] }),
-    extra('imp03-duplicate', mixed, 200, { '/imported': 2, '/skipped': 2, ...badRow }),
+    extra('imp03-duplicate', mixed, 200, { '/imported': 3, '/skipped': 1, ...badRow }),
     extra('imp03-replay', mixed, 200, { '/imported': 0, '/skipped': 4, ...badRow }),
   ];
 }
@@ -49,6 +49,7 @@ export async function verifyTransactionImports(db) {
     { note: 'imp02-first', amount: '101' },
     { note: 'imp02-second', amount: '102' },
     { note: 'imp02-third', amount: '103' },
+    { note: 'imp03-a', amount: '31' }, // 檔案裡有兩筆相同的，都要寫入
     { note: 'imp03-a', amount: '31' },
     { note: 'imp03-b', amount: '32' },
   ]);
@@ -64,6 +65,6 @@ export async function verifyTransactionImports(db) {
     ['success', 1, 1, 0, 0],
     ['success', 3, 3, 0, 0],
     ['success', 4, 0, 4, 1],
-    ['success', 4, 2, 2, 1],
+    ['success', 4, 3, 1, 1],
   ]);
 }

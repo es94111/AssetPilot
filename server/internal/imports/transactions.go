@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
@@ -54,7 +53,7 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 		return result{}, err
 	}
 	known := newLookup(categories, accounts)
-	seen, err := existingHashes(ctx, q, j.ownerID)
+	existing, err := loadDuplicates(ctx, q, j.ownerID, categories, accounts, known)
 	if err != nil {
 		return result{}, err
 	}
@@ -62,7 +61,7 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	j.stage = PhaseAutoCreate
 	made := created{}
 	if j.autoCreate {
-		if made, err = autoCreate(ctx, q, j, known, seen); err != nil {
+		if made, err = autoCreate(ctx, q, j, known, existing); err != nil {
 			return result{}, err
 		}
 	}
@@ -70,10 +69,12 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	j.stage = PhaseWriting
 	j.run.Update(0, PhaseWriting)
 	var bad rejected
-	rows, err := parseTransactions(j.rows, known, seen, &bad)
+	rows, err := parseTransactions(j.rows, known, &bad)
 	if err != nil {
 		return result{}, err
 	}
+	rows, skipped := existing.drop(rows)
+	bad.skipped += skipped
 	j.run.Update(0, PhasePairing)
 	for i := range rows {
 		rows[i].id = ids.New()
@@ -94,25 +95,13 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	}, nil
 }
 
-func existingHashes(ctx context.Context, q *dbq.Queries, ownerID string) (map[string]bool, error) {
-	rows, err := q.ImportsTransactionKeys(ctx, ownerID)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]bool, len(rows))
-	for _, t := range rows {
-		out[audit.TxHash(t.Date, t.Type, t.CategoryID, t.Amount, t.AccountID, t.Note)] = true
-	}
-	return out, nil
-}
-
 var autoColors = []string{"#6366f1", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6"}
 
 // autoCreate 建立檔案裡提到、帳本裡還沒有的分類與帳戶，並加進 known。
 // 不會匯入的列不建立，否則會留下空的分類與帳戶。轉帳不建立分類。
 //
 // 收支類型不同的同名分類不能共用。例外是帳本裡已經有這筆交易、而且就掛在那個分類，這時不需要新的分類。
-func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, existing map[string]bool) (created, error) {
+func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, existing duplicates) (created, error) {
 	order, err := q.ImportsCategoryMaxOrder(ctx, j.ownerID)
 	if err != nil {
 		return created{}, err
@@ -140,7 +129,7 @@ func autoCreate(ctx context.Context, q *dbq.Queries, j *job, known lookup, exist
 		category := cell(row, "category", "分類")
 		if name := jsin.Text(category); tags.Taggable(t.kind) && jsin.Truthy(category) {
 			same, other := known.category(t.kind, name)
-			if same == "" && (other == "" || !existing[audit.TxHash(t.date, t.kind, other, t.amount, t.accountID, t.note)]) {
+			if same == "" && (other == "" || existing.count[contentKey(t.date, t.kind, other, t.amount, t.accountID, t.note)] == 0) {
 				categories.create(known, t.kind, name)
 			}
 		}

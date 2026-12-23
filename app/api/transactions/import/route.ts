@@ -5,6 +5,7 @@ import { getDB, queryAll, queryOne, saveDB } from "../../../../lib/db";
 import { lockInvoiceChanges } from "../../../../lib/invoiceStore";
 import { normalizeDate } from "../../../../lib/accountHelpers";
 import { CategoryNames } from "../../../../lib/transactionImportCategories";
+import { contentKey, ImportDuplicates } from "../../../../lib/transactionImportDuplicates";
 import { importedTwdAmount } from "../../../../lib/transactionImportAmount";
 import { uid } from "../../../../lib/userDefaults";
 import { createTag, findTagByName, setTransactionTags } from "../../../../lib/transactionTags";
@@ -12,7 +13,6 @@ import { tagNameKey, parseTagCell, validateTagName, TAGGABLE_TYPES, TAG_DEFAULT_
 import {
   auditActor,
   writeOperationAudit,
-  makeTxHash,
 } from "../../../../lib/auditHelpers";
 import { getRequestIpFromHeaders } from "../../../../lib/loginHelpers";
 
@@ -72,21 +72,14 @@ interface AccountLookupRow {
   name: string;
 }
 
-interface ExistingTransactionRow {
-  date: string;
-  type: string;
-  category_id: string | null;
-  amount: number | string;
-  account_id: string | null;
-  note: string | null;
-}
-
 interface ParsedTransactionImportRow {
   idx: number;
   dbType: TransactionType;
   date: string;
   amt: number;
+  fileAmount: number;
   catId: string;
+  otherCatId: string;
   accId: string;
   note: string;
   currency: string;
@@ -291,26 +284,15 @@ async function handlePOST(request: NextRequest) {
       accMap[String(a.name)] = a;
     });
 
-    const existingTx = asRows<ExistingTransactionRow>(
+    const accountNames = new Map(accounts.map((a) => [a.id, String(a.name)]));
+    const existing = new ImportDuplicates(
       queryAll(
-        "SELECT date, type, category_id, amount, account_id, note FROM transactions WHERE user_id = ?",
+        "SELECT date, type, category_id, amount, account_id, note, transfer_to_account_id FROM transactions WHERE user_id = ?",
         [auth.userId],
       ),
+      categoryNames,
+      (id) => accMap[accountNames.get(id) ?? ""]?.id || "",
     );
-    const existingHashes = new Set<string>();
-    existingTx.forEach((t) => {
-      existingHashes.add(
-        makeTxHash(
-          t.date,
-          t.type,
-          t.category_id || "",
-          t.amount,
-          t.account_id || "",
-          t.note || "",
-        ),
-      );
-    });
-    const batchHashes = new Set<string>();
 
     const db = getDB();
     db.run("BEGIN");
@@ -356,7 +338,7 @@ async function handlePOST(request: NextRequest) {
         if ((kind === "income" || kind === "expense") && category) {
           // 收支類型不同的同名分類不能共用。例外是帳本裡已經有這筆交易、而且就掛在那個分類。
           const found = categoryNames.find(kind, String(category));
-          const other = found.other && existingHashes.has(makeTxHash(
+          const other = found.other && existing.has(contentKey(
             parsed.date, kind, found.other, parsed.amt, accMap[String(account)]?.id || "", String(cell(row, "note", "備註") || "")));
           if (!found.id && !other) categoryNames.create(kind, String(category), (name, shown, parentId) => {
             const id = uid();
@@ -401,7 +383,7 @@ async function handlePOST(request: NextRequest) {
     const tagByName = new Map<string, ReturnType<typeof createTag>>();
 
     const now = Date.now();
-    const parsedRows: ParsedTransactionImportRow[] = [];
+    const readable: ParsedTransactionImportRow[] = []; // 可以匯入的，包含帳本裡已經有的
     rows.forEach((row, idx) => {
       const {
         problem, date, dbType, currency, originalAmount, fxRate, fileAmount, amt, twdAmount, fxFee,
@@ -434,25 +416,17 @@ async function handlePOST(request: NextRequest) {
       const acc = accMap[String(account)];
       if (acc) accId = acc.id;
       const noteStr = String(note || "");
-      const h = makeTxHash(date, dbType, catId, amt, accId, noteStr);
-      // 修正前匯入的外幣交易，amount 存的是檔案裡的原幣金額，也要認得。
-      const oldHash = makeTxHash(date, dbType, catId, fileAmount, accId, noteStr);
-      // 舊版匯入時不看收支類型，帳本裡同一筆交易可能掛在另一種類型的同名分類。
-      const other = otherCatId !== "" && existingHashes.has(makeTxHash(date, dbType, otherCatId, amt, accId, noteStr));
-      if (existingHashes.has(h) || existingHashes.has(oldHash) || other || batchHashes.has(h)) {
-        skipped++;
-        return;
-      }
-      batchHashes.add(h);
       let transferToAccountId = "";
       const toAcc = accMap[String(transferToAccount)];
       if (toAcc) transferToAccountId = toAcc.id;
-      parsedRows.push({
+      readable.push({
         idx,
         dbType,
         date,
         amt,
+        fileAmount,
         catId,
+        otherCatId,
         accId,
         note: noteStr,
         currency,
@@ -466,6 +440,9 @@ async function handlePOST(request: NextRequest) {
         excludeFromStats: excludeFromStats ? 1 : 0,
       });
     });
+
+    const parsedRows = existing.drop(readable);
+    skipped += readable.length - parsedRows.length;
 
     updateProgress(0, "pairing");
     const groupMap = new Map<string, TransferGroup>();

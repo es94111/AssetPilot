@@ -17,6 +17,8 @@ export class CategoryNames {
   /** 名稱是「上層 > 名稱」或只有名稱。 */
   private readonly ids = new Map<string, string>();
   private readonly parents = new Map<string, string>();
+  /** 識別碼對應匯入時會找到的分類，重複的同名分類會是同一個。 */
+  private readonly same = new Map<string, string>();
 
   /** 只寫名稱時先找父分類，沒有才找第一個同名的子分類，匯出檔裡的父分類就是這樣寫。 */
   constructor(categories: CategoryRow[]) {
@@ -34,6 +36,14 @@ export class CategoryNames {
       const key = keyOf(c.type, c.name);
       if (!this.ids.has(key)) this.ids.set(key, c.id);
     }
+    for (const c of categories) {
+      const name = isChild(c) ? names.get(c.parent_id!) + SEPARATOR + c.name : c.name;
+      this.same.set(c.id, this.ids.get(keyOf(c.type, name)) || "");
+    }
+  }
+
+  canonical(id: string): string {
+    return this.same.get(id) || "";
   }
 
   /** id 是收支類型相同的分類。other 是另一種類型的同名分類，舊資料可能掛在那裡。沒有時是空字串。 */

@@ -12,7 +12,8 @@ SELECT COALESCE(MAX(sort_order), 0)::bigint FROM categories WHERE user_id = @use
 -- name: ImportsTransactionKeys :many
 -- 判斷重複交易用的欄位。
 SELECT date, type, COALESCE(category_id, '')::text AS category_id, amount,
-       COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note
+       COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note,
+       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
 FROM transactions WHERE user_id = @user_id;
 
 -- name: ImportsInsertAccounts :exec

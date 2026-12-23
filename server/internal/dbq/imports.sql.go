@@ -274,17 +274,19 @@ func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInse
 
 const importsTransactionKeys = `-- name: ImportsTransactionKeys :many
 SELECT date, type, COALESCE(category_id, '')::text AS category_id, amount,
-       COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note
+       COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note,
+       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id
 FROM transactions WHERE user_id = $1
 `
 
 type ImportsTransactionKeysRow struct {
-	Date       string
-	Type       string
-	CategoryID string
-	Amount     float64
-	AccountID  string
-	Note       string
+	Date                string
+	Type                string
+	CategoryID          string
+	Amount              float64
+	AccountID           string
+	Note                string
+	TransferToAccountID string
 }
 
 // 判斷重複交易用的欄位。
@@ -304,6 +306,7 @@ func (q *Queries) ImportsTransactionKeys(ctx context.Context, userID string) ([]
 			&i.Amount,
 			&i.AccountID,
 			&i.Note,
+			&i.TransferToAccountID,
 		); err != nil {
 			return nil, err
 		}

@@ -117,3 +117,69 @@ func TestAutoCreatedCategoryLevels(t *testing.T) {
 	v.move("from", "to", "transactions")
 	v.same("分類", categoryTree)
 }
+
+const fourAccounts = `INSERT INTO accounts (id, user_id, name, category, account_type, currency, created_at, sort_order) VALUES
+	('a', 'from', '甲', 'bank', '銀行', 'TWD', '2026-01-01', 1), ('b', 'from', '乙', 'bank', '銀行', 'TWD', '2026-01-01', 2),
+	('c', 'from', '丙', 'bank', '銀行', 'TWD', '2026-01-01', 3), ('d', 'from', '丁', 'bank', '銀行', 'TWD', '2026-01-01', 4)`
+
+const countAndSum = `SELECT count(*) || ' 筆 ' || COALESCE(trim_scale(sum(amount)), 0) || ' 元' FROM transactions WHERE user_id = $1`
+
+// 同一天買了兩杯一樣的咖啡，兩筆都要匯入。
+func TestIdenticalTransactionsSurvive(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, note)
+		SELECT 'c' || n, 'from', 'expense', 60, 60, 60, '2026-01-01', '', '', '咖啡' FROM generate_series(1, 2) n`)
+	v.move("from", "to", "transactions")
+	v.same("咖啡", countAndSum)
+}
+
+// 同一天兩筆國外消費的手續費相同時，兩筆手續費都要匯入，帳戶餘額才會正確。
+func TestEqualFeesSurvive(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, fourAccounts, `INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, currency, fx_rate, date, category_id, account_id, linked_id, is_fx_fee, note) VALUES
+		('m1', 'from', 'expense', 320, 320, 10, 'USD', '32', '2026-01-01', '', 'a', 'f1', 0, '訂閱一'), ('f1', 'from', 'expense', 5, 5, 5, 'TWD', '1', '2026-01-01', '', 'a', 'm1', 1, '國外刷卡手續費'),
+		('m2', 'from', 'expense', 330, 330, 10.31, 'USD', '32', '2026-01-01', '', 'a', 'f2', 0, '訂閱二'), ('f2', 'from', 'expense', 5, 5, 5, 'TWD', '1', '2026-01-01', '', 'a', 'm2', 1, '國外刷卡手續費')`)
+	v.move("from", "to", "accounts", "transactions")
+	v.same("總額", countAndSum)
+}
+
+// 檔案裡的次數要扣掉帳本已經有的，重複匯入同一份檔案是 0 筆。
+func TestImportCountsDuplicates(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	rows := func(n int, note string) string {
+		return `{"rows":[` + strings.TrimSuffix(strings.Repeat(`{"date":"2026-01-01","type":"支出","amount":60,"note":"`+note+`"},`, n), ",") + `]}`
+	}
+	for i, c := range []struct {
+		body              string
+		imported, skipped float64
+	}{{rows(1, "咖啡"), 1, 0}, {rows(3, "咖啡"), 2, 1}, {rows(3, "咖啡"), 0, 3}, {rows(2, "  咖啡 "), 0, 2}, {rows(2, "茶"), 2, 0}} {
+		if got := send(t, newDeps(s), "transactions", "u", c.body); got.Body["imported"] != c.imported || got.Body["skipped"] != c.skipped {
+			t.Errorf("第 %d 次匯入得到 %v，應新增 %v、略過 %v", i+1, got.Body, c.imported, c.skipped)
+		}
+	}
+}
+
+// 匯入原本的帳本是 0 筆，即使有同名的帳戶與分類、已經刪除的分類與帳戶，或備註前後有空白。
+func TestImportIntoSameLedgerAddsNothing(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, fourAccounts, `INSERT INTO accounts (id, user_id, name) VALUES ('a2', 'from', '甲')`,
+		`INSERT INTO categories (id, user_id, name, type, parent_id) VALUES ('p', 'from', '餐飲', 'expense', ''), ('x1', 'from', '午餐', 'expense', 'p'), ('x2', 'from', '午餐', 'expense', 'p')`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, date, category_id, account_id, note)
+			SELECT 't' || n, 'from', 'expense', 60, 60, 60, '2026-01-01', (ARRAY['x1', 'x2', 'gone', NULL])[n % 4 + 1], (ARRAY['a', 'a2', 'gone'])[n % 3 + 1], (ARRAY[' 咖啡 ', E'一\r\n二', '咖啡'])[n % 3 + 1] FROM generate_series(1, 24) n`)
+	for range 2 {
+		if got := v.move("from", "from", "transactions"); got[0].Body["imported"] != 0.0 || got[0].Body["skipped"] != 24.0 {
+			t.Errorf("得到 %v", got[0].Body)
+		}
+	}
+}
+
+// 帳本裡已經有甲轉乙，檔案有同一天同金額的甲轉丙與甲轉乙：略過甲轉乙，寫入甲轉丙。
+func TestExistingTransferIsRecognizedByAccount(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, fourAccounts, `INSERT INTO transactions (id, user_id, type, amount, twd_amount, date, account_id, transfer_to_account_id, note) VALUES ('o', 'from', 'transfer_out', 100, 100, '2026-01-01', 'a', 'b', '')`)
+	send(t, newDeps(v.s), "transactions", "from", `{"rows":[{"date":"2026-01-01","type":"轉出","amount":100,"account":"甲","transferToAccount":"丙"},{"date":"2026-01-01","type":"轉出","amount":100,"account":"甲","transferToAccount":"乙"}]}`)
+	if got := testdb.One[string](t, v.s, `SELECT string_agg(transfer_to_account_id, ',' ORDER BY transfer_to_account_id) FROM transactions`); got != "b,c" {
+		t.Errorf("轉到 %s，應為 b,c", got)
+	}
+}

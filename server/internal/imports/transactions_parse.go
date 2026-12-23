@@ -6,7 +6,6 @@ import (
 
 	"github.com/cockroachdb/apd/v3"
 
-	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/tags"
@@ -43,10 +42,9 @@ func transactionKind(v any) (string, bool) {
 	return "", false
 }
 
-// parseTransactions 檢查每一列。existing 是帳本裡已有交易的雜湊，重複的列直接略過，不算錯誤。
-func parseTransactions(rows []any, ids lookup, existing map[string]bool, bad *rejected) ([]transactionRow, error) {
-	var out []transactionRow
-	seen := map[string]bool{} // 檔案裡已經出現過的
+// parseTransactions 檢查每一列，回傳可以匯入的，包含帳本裡已經有的。
+func parseTransactions(rows []any, ids lookup, bad *rejected) ([]transactionRow, error) {
+	out := make([]transactionRow, 0, len(rows))
 	for i, row := range rows {
 		if row == nil {
 			return nil, nullRowError{"date"}
@@ -56,16 +54,6 @@ func parseTransactions(rows []any, ids lookup, existing map[string]bool, bad *re
 			bad.add(i, reason)
 			continue
 		}
-		hash := audit.TxHash(t.date, t.kind, t.categoryID, t.amount, t.accountID, t.note)
-		// 修正前匯入的外幣交易，amount 存的是檔案裡的原幣金額，也要認得。
-		old := audit.TxHash(t.date, t.kind, t.categoryID, t.written, t.accountID, t.note)
-		// 舊版匯入時不看收支類型，帳本裡同一筆交易可能掛在另一種類型的同名分類。
-		other := t.otherCategoryID != "" && existing[audit.TxHash(t.date, t.kind, t.otherCategoryID, t.amount, t.accountID, t.note)]
-		if existing[hash] || existing[old] || other || seen[hash] {
-			bad.skipped++
-			continue
-		}
-		seen[hash] = true
 		t.idx = i
 		out = append(out, t)
 	}

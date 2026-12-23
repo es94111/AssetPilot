@@ -75,7 +75,7 @@ func start(t *testing.T, s *store.Store, env vars) *replica {
 	r := &replica{t: t}
 	r.now.Store(began.UnixMilli())
 	now := func() time.Time { return time.UnixMilli(r.now.Load()).UTC() }
-	e, log := config.FromMap(env), slog.New(slog.DiscardHandler)
+	e, log := config.FromMap(maps.Clone(env)), slog.New(slog.DiscardHandler)
 	group := tasks.New(log)
 	t.Cleanup(func() { _ = group.Close(context.Background()) })
 	db := keyring.NewDB(keyring.Options{Store: s, Env: e, Now: now, HTTP: &http.Client{}, Log: log})
@@ -276,3 +276,10 @@ func into[T any](t *testing.T, raw json2) T {
 	ok(t, json.Unmarshal(raw, &v))
 	return v
 }
+
+func started(r *replica, id string) dbq.RotationScheduleStartedParams {
+	job := r.job(id)
+	return dbq.RotationScheduleStartedParams{RotationID: id, StartedAt: job.CreatedAt, Now: r.d.NowMS(), Purpose: job.Purpose}
+}
+
+func jsonBytes(v any) ([]byte, error) { return json.Marshal(v) }

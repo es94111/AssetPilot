@@ -436,6 +436,64 @@ node server/testdata/parity/local.mjs
 
 每對測試庫都應有一行 `DB-OK`。任一組出現 `DB-DIFF` 時仍會收集後續各組差異，最後以非零狀態結束。診斷只列出表名、欄位及筆數，不列資料內容。HTTP 或環境失敗會立即中止。局部測試只用於定位問題。
 
+## 右站換成 Go 的雙站比對（步驟 1.11）
+
+加上 `--go=<群組>` 後，左站仍是 Node，右站改成 Go 在前、Next.js 在後，兩個程序共用同一個資料庫。沒有這個參數時兩站都是 Node。
+
+```sh
+node server/testdata/parity/local.mjs --go=none --partial --only=core   # 全部經 Go 轉送
+node server/testdata/parity/local.mjs --go=accounts,tags                # 這兩個群組由 Go 處理，其餘轉送
+```
+
+| 群組 | 意思 |
+| --- | --- |
+| `none` | 全部轉送，用來確認轉送本身沒有差異 |
+| `all` | 登記過的操作都由 Go 處理 |
+| `parity-demo` | 示範用，只有 `GET /api/health` 由 Go 處理，要單獨使用 |
+
+每組會列出「Go 處理 12 個請求、轉送 539 個」，最後列出各操作的請求數。指定的群組只要有一個沒有請求落在 Go，結果就是失敗。
+
+Go 站用 `go build -tags parity` 建置。測試能力只存在於這個標籤，`TestReleaseBinaryHasNoTestStation` 會建置兩種執行檔，確認正式版沒有包含。
+
+| 項目 | Go 站的做法 |
+| --- | --- |
+| 時鐘 | `core.Deps.Now` 固定在 `PARITY_NOW` 或 `PARITY_ISSUANCE_NOW` |
+| 識別碼 | `ids` 套件把新的 UUID 寫到描述符 3，和 Next.js 寫進同一個檔案 |
+| 對外連線 | `core.Deps.HTTP` 經 Unix socket 交給右站的 Next.js 程序，由 `offline.mjs` 既有的替身回應 |
+| 其他連線 | 本機位址放行。自己查網域或開連線會失敗，並記為 `unexpected` |
+
+送出劇本前，`GET /api/parity-probe` 會先檢查前三項都接通。NTP 用的是 UDP，不經過 `core.Deps.HTTP`，目前沒有對應的替身。
+
+Go 產生識別碼的數量和先後不必與 Node 相同。`issued.mjs` 依「哪個請求產生」和資料列內容配對，沒有寫進資料庫的識別碼不影響結果。識別碼一定要用 `ids` 套件產生，否則會被當成一般文字而出現差異。
+
+有差異時會列出操作、處理者、欄位和兩站的型別，不列出值：
+
+```text
+[createTags/success] POST /api/tags（Go 的 tags 群組處理） 欄位 /count：Node=數字（整數） Go=字串（1 字）
+DB-DIFF core public.ledger_audit_log：Go 少 1 列，出自 createTags/success
+Go 站紀錄 請求處理失敗 POST /api/tags ERROR: null value in column "user_id" ...（SQLSTATE 23502）
+```
+
+## 測試資料與併發測試工具
+
+`cmd/testkit` 對應 `tests/e2e/support/testUser.ts`，結果以 JSON 輸出。資料庫由 `TEST_DATABASE_URL` 或 `-database-url` 指定，名稱必須以 `_test` 或 `_e2e` 結尾，而且不能帶查詢參數。`JWT_SECRET` 要和測試中的伺服器相同。
+
+```sh
+go run ./cmd/testkit create-user -display-name 測試者          # {"id","email","displayName","token"}
+go run ./cmd/testkit seed-category -user ID -name 旅行 -type expense
+go run ./cmd/testkit seed-stock -user ID -symbol 2330 -name 台積電 -market TW
+echo '[{"type":"income","amount":100}]' | go run ./cmd/testkit seed-transactions -user ID
+go run ./cmd/testkit cleanup -user ID
+```
+
+併發測試用 `testdb.LockCases`，同一段測試會跑「不上鎖的對照組」與「上鎖」兩次，處理函式不必另開參數。範例見 `internal/testdb/contend_test.go`。
+
+| 函式 | 用途 |
+| --- | --- |
+| `LockCases` | 建立資料庫、開滿 20 條連線、讓指定的資料表寫入前停 20 毫秒，兩組各跑一次 |
+| `Contend`、`Statuses` | 對同一個 `http.Handler` 同時送出 20 個請求，統計狀態碼 |
+| `DisableLocks`、`SlowWrites` | 單獨使用上面兩種效果。只關閉 `store.LockOwner` 的諮詢鎖，不影響 `FOR UPDATE` |
+
 ## Node 效能基準（步驟 0.8）
 
 使用與雙站驗證相同的乾淨工作樹、Next.js 建置與本機 Docker。從儲存庫根目錄執行，每次都會開一個全新的 PostgreSQL 17 測試容器。需啟動 Next.js 的測試會建立 10 萬筆合成交易與 20 個獨立登入的帳本成員。測試站僅監聽本機，停用遙測與十項排程工作。不要提供任何真實環境設定。

@@ -11,11 +11,14 @@ func New() string {
 	var b [16]byte
 	rand.Read(b[:])
 	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80
-	return hex.EncodeToString(b[:])
+	s := hex.EncodeToString(b[:])
+	issued(s)
+	return s
 }
 
 // UUID 對應 crypto.randomUUID()，保留連字號。
-func UUID() string {
-	s := New()
+func UUID() string { return hyphenate(New()) }
+
+func hyphenate(s string) string {
 	return s[:8] + "-" + s[8:12] + "-" + s[12:16] + "-" + s[16:20] + "-" + s[20:]
 }

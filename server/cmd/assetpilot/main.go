@@ -66,9 +66,11 @@ func run(ctx context.Context, env config.Env, log *slog.Logger, ready chan<- net
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
 		return errors.New("LEGACY_URL 要填 Next.js 的內部網址，例如 http://127.0.0.1:3001")
 	}
-	a, err := app.New(ctx, app.Options{
-		Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: httpapi.LegacyProxy(target),
-	})
+	o := app.Options{Env: env, Log: log, Now: time.Now, HTTP: newClient(env, log), Legacy: httpapi.LegacyProxy(target)}
+	if err := instrument(&o); err != nil {
+		return err
+	}
+	a, err := app.New(ctx, o)
 	if err != nil {
 		return err
 	}

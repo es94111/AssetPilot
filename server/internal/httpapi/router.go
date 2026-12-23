@@ -28,7 +28,7 @@ type Router struct {
 }
 
 func NewRouter(goRoutes string, legacy http.Handler) *Router {
-	rt := &Router{enabled: map[string]bool{}, mux: http.NewServeMux(), legacy: legacy}
+	rt := &Router{enabled: map[string]bool{}, mux: http.NewServeMux(), legacy: traceLegacy(legacy)}
 	for _, g := range strings.Split(goRoutes, ",") {
 		if g = strings.TrimSpace(g); g != "" {
 			rt.enabled[g] = true
@@ -40,7 +40,7 @@ func NewRouter(goRoutes string, legacy http.Handler) *Router {
 // Handle 登記一個操作，例如 Handle("accounts", "GET /api/accounts/{id}", h)。
 func (rt *Router) Handle(group, pattern string, h http.HandlerFunc) {
 	if rt.enabled[group] || rt.enabled["all"] {
-		rt.mux.HandleFunc(pattern, h)
+		rt.mux.HandleFunc(pattern, traceGo(group, pattern, h))
 		rt.owned = append(rt.owned, pattern)
 	}
 }

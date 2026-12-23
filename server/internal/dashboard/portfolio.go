@@ -8,7 +8,6 @@ import (
 	"cmp"
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/cockroachdb/apd/v3"
 
@@ -84,9 +83,9 @@ func LoadPortfolio(ctx context.Context, db dbq.DBTX, ownerID string) (Portfolio,
 	for _, t := range trades {
 		history[t.StockID] = append(history[t.StockID], t)
 	}
-	recorded := map[string]float64{}
+	recorded := map[string][]float64{}
 	for _, d := range dividends {
-		recorded[d.StockID] += deref(d.StockDividendShares)
+		recorded[d.StockID] = append(recorded[d.StockID], deref(d.StockDividendShares))
 	}
 	var positions []position
 	for _, s := range rows {
@@ -107,10 +106,10 @@ type position struct {
 	cost float64
 }
 
-// newPosition 計算一檔股票的持股。recorded 是股利紀錄裡的配股合計。
-func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow, recorded float64) (position, error) {
+// newPosition 計算一檔股票的持股。recorded 是每筆股利紀錄的配股。
+func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow, recorded []float64) (position, error) {
 	var list []stocks.Trade
-	synthetic := 0.0
+	var booked []float64
 	for _, t := range trades {
 		if t.Type == "buy" || t.Type == "sell" {
 			list = append(list, stocks.Trade{
@@ -118,11 +117,13 @@ func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow,
 				Fee: reports.Decimal(deref(t.Fee)), Tax: reports.Decimal(deref(t.Tax)),
 			})
 		}
-		// 舊版的股票股利沒有留下對應的買進，所以少掉的配股要補回來。
-		note := deref(t.Note)
-		if t.Type == "buy" && t.Price == 0 && (strings.Contains(note, "[SYNTH] 股票股利") || strings.Contains(note, "股票股利配發")) {
-			synthetic += t.Shares
+		if stocks.IsStockDividendBuy(t.Type, t.Price, deref(t.Note)) {
+			booked = append(booked, t.Shares)
 		}
+	}
+	missing, err := stocks.MissingDividendShares(recorded, booked)
+	if err != nil {
+		return position{}, err
 	}
 	fifo, err := stocks.CalcFIFO(list)
 	if err != nil {
@@ -130,7 +131,7 @@ func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow,
 	}
 	c := apd.MakeErrDecimal(money.Default)
 	var total, average apd.Decimal
-	c.Add(&total, fifo.TotalShares, reports.Decimal(max(0, recorded-synthetic)))
+	c.Add(&total, fifo.TotalShares, missing)
 	shares, err := total.Float64()
 	if err != nil {
 		return position{}, err

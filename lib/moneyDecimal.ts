@@ -116,6 +116,22 @@ export function settleSameDayBuysFirst<T extends Record<string, unknown>>(transa
   return ordered;
 }
 
+/**
+ * 舊資料只有股利紀錄、沒有對應的配股買進時，少掉的股數。持股要加上這個數字。
+ * 用浮點數相減的話，賣光後會剩下 0.00000000000003 股。
+ */
+export function missingDividendShares(
+  transactions: Array<Record<string, unknown>>,
+  dividends: Array<Record<string, unknown>>,
+): Decimal {
+  const recorded = dividends.reduce((sum, d) => sum.plus(Number(d.stock_dividend_shares) || 0), new Decimal(0));
+  const booked = transactions
+    .filter((t) => t.type === 'buy' && Number(t.price) === 0 && typeof t.note === 'string'
+      && /\[SYNTH\] 股票股利|股票股利配發/.test(t.note))
+    .reduce((sum, t) => sum.plus(Number(t.shares) || 0), new Decimal(0));
+  return Decimal.max(0, recorded.minus(booked));
+}
+
 // 006-stock-investments T030：FIFO 計算（decimal.js 全精度）
 // 輸入：transactions 陣列（依 date / created_at 升序），每筆 { date, type: 'buy'|'sell', shares, price, fee, tax, ... 其他自由欄位 }
 // 同一天持股不足時先算買進，見 settleSameDayBuysFirst。

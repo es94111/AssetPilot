@@ -187,7 +187,7 @@ type holding struct{ valueTWD, costTWD, dividendTWD float64 }
 // 運算順序和 Node 相同，十進位的最後一位才會一樣。
 func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
 	var list []stocks.Trade
-	var synthetic, recorded float64
+	var booked, recorded []float64
 	dividend := new(apd.Decimal)
 	for _, t := range trades {
 		if t.Type != "buy" && t.Type != "sell" {
@@ -197,10 +197,8 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
 			Fee: decimal(optional(t.Fee)), Tax: decimal(optional(t.Tax)),
 		})
-		// 股票股利產生的買進。這裡只看備註有沒有這段文字，和 stocks.IsStockDividendTransaction 不同。
-		if t.Type == "buy" && finite(t.Price) == 0 && t.Note != nil &&
-			(strings.Contains(*t.Note, "[SYNTH] 股票股利") || strings.Contains(*t.Note, "股票股利配發")) {
-			synthetic += finite(t.Shares)
+		if t.Note != nil && stocks.IsStockDividendBuy(t.Type, t.Price, *t.Note) {
+			booked = append(booked, t.Shares)
 		}
 	}
 	months := []float64{}
@@ -209,7 +207,7 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 		if _, err := money.Default.Add(dividend, dividend, decimal(cash)); err != nil {
 			return holding{}, err
 		}
-		recorded += shares
+		recorded = append(recorded, shares)
 		month := jsin.Number(strings.TrimPrefix(textx.Slice(d.Date, 7), textx.Slice(d.Date, 5)))
 		if (cash > 0 || shares > 0) && month >= 1 && month <= 12 && !slices.Contains(months, month) {
 			months = append(months, month)
@@ -220,9 +218,11 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	if err != nil {
 		return holding{}, err
 	}
-	// 舊資料只有股利紀錄、沒有對應的買進時，把少掉的股數補上。
-	held := new(apd.Decimal)
-	if _, err := money.Default.Add(held, fifo.TotalShares, decimal(max(0, recorded-synthetic))); err != nil {
+	held, err := stocks.MissingDividendShares(recorded, booked)
+	if err != nil {
+		return holding{}, err
+	}
+	if _, err := money.Default.Add(held, fifo.TotalShares, held); err != nil {
 		return holding{}, err
 	}
 	shares, err := held.Float64()

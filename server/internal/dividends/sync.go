@@ -14,8 +14,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/quotes"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -154,24 +152,6 @@ func periods(trades []dbq.StockTradesHistoryRow) (out []period) {
 		out = append(out, period{start, ""})
 	}
 	return out
-}
-
-// sharesBefore 對應 calcSharesBefore。最後買進日是除權息日的前一個交易日，
-// 所以除權息日當天的買賣都不影響這次領多少。given 是這次同步剛配到、還不在 trades 裡的股票。
-func (h *holding) sharesBefore(exDate string, given []dbq.StockTradesHistoryRow) float64 {
-	shares := 0.0
-	for _, list := range [][]dbq.StockTradesHistoryRow{h.trades, given} {
-		for _, t := range list {
-			switch {
-			case t.Date >= exDate:
-			case t.Type == "buy":
-				shares += t.Shares
-			default:
-				shares -= t.Shares
-			}
-		}
-	}
-	return shares
 }
 
 // events 向證交所與 Yahoo 查詢這些股票的除權息，並去除重複。year 是 0 時從第一次買進的年度開始。
@@ -327,12 +307,16 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 	}
 	for _, e := range events {
 		h := held.byKey[stocks.MarketKey(e.market, e.symbol)]
-		if h == nil {
+		// 大多數的除權息都已經有紀錄，先排除就不必逐次重算持股。
+		if h == nil || slices.ContainsFunc(held.recorded[h.stockID], func(r record) bool { return r.date == e.date }) {
 			out.Skipped++
 			continue
 		}
-		shares := h.sharesBefore(e.date, given[h.stockID])
-		if shares <= 0 || matchers[h.stockID].has(e) {
+		shares, err := held.sharesBefore(h, e.date, given[h.stockID])
+		if err != nil {
+			return syncBody{}, err
+		}
+		if shares.Sign() <= 0 || matchers[h.stockID].has(e) {
 			out.Skipped++
 			continue
 		}
@@ -359,8 +343,12 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 的每股股利無法辨識")
 			continue
 		}
-		r := e.record(h.stockID, shares, cash, per1000)
-		if r.Cash == 0 && r.StockShares == 0 {
+		r, hasRest, err := e.record(h.stockID, shares, cash, per1000)
+		if err != nil {
+			return syncBody{}, err
+		}
+		// 只配到不滿一股時也要留下紀錄，使用者才知道有一筆折付的現金要補上金額。
+		if r.Cash == 0 && r.StockShares == 0 && !hasRest {
 			out.Skipped++
 			continue
 		}
@@ -374,21 +362,4 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 		out.Synced++
 	}
 	return out, nil
-}
-
-// record 算出金額與股數。台股現金股利取整數元，美股取到分，配股取到小數兩位。
-func (e event) record(stockID string, shares, cash, per1000 float64) Record {
-	precision := 1.0
-	if e.market == stocks.US {
-		precision = 100
-	}
-	r := Record{StockID: stockID, Date: e.date, Cash: money.JSRound(float64(float64(shares*cash)*precision)) / precision}
-	extra := ""
-	if per1000 > 0 {
-		r.StockShares = money.Round2(float64(shares*per1000) / 1000)
-		extra = ", 每千股配" + jsin.Text(per1000) + "股"
-	}
-	r.Note = e.source() + "自動同步（每股$" + jsin.Text(cash) + extra + "）"
-	r.StockBuy.Note = StockNotePrefix + " | " + r.Note
-	return r
 }

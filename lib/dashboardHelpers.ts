@@ -18,7 +18,7 @@ import {
 import type { GoalReminder } from '@/lib/savingsGoal';
 import { listGoalReminders } from '@/lib/savingsGoalStore';
 import { queryAll, queryOne, readPostgresSnapshot } from '@/lib/db';
-import { calcFifoLots } from '@/lib/moneyDecimal';
+import { calcFifoLots, missingDividendShares } from '@/lib/moneyDecimal';
 import { getInvoiceCategoryShares } from '@/lib/invoiceStore';
 import {
   calcBalance,
@@ -458,12 +458,7 @@ export function getStockPortfolioStatus(userId: string): {
     const txs = txsByStock.get(stock.id) || [];
     const divs = divsByStock.get(stock.id) || [];
     const fifo = calcFifoLots(txs);
-    const dividendSyntheticShares = txs
-      .filter(t => t.type === 'buy' && Number(t.price) === 0 && typeof t.note === 'string' && /\[SYNTH\] 股票股利|股票股利配發/.test(t.note as string))
-      .reduce((shareSum, t) => shareSum + Number(t.shares || 0), 0);
-    const recordedDividendShares = divs.reduce((shareSum, d) => shareSum + Number(d.stock_dividend_shares || 0), 0);
-    const missingDividendShares = Math.max(0, recordedDividendShares - dividendSyntheticShares);
-    const totalShares = fifo.totalShares.plus(missingDividendShares).toNumber();
+    const totalShares = fifo.totalShares.plus(missingDividendShares(txs, divs)).toNumber();
     if (totalShares <= 0) return sum;
     const currentPrice = Number(stock.current_price) || 0;
     const contribution = getHoldingMarketContribution(totalShares, currentPrice);

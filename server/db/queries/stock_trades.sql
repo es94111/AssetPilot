@@ -52,7 +52,7 @@ WHERE sd.user_id = $1 AND sd.stock_id = $2 AND sd.stock_dividend_shares > 0
 SELECT id, symbol, name, market FROM stocks WHERE user_id = $1;
 
 -- name: StockTradesHistory :many
-SELECT id, stock_id, date, type, shares, price, fee, tax FROM stock_transactions
+SELECT id, stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions
 WHERE user_id = @user_id AND (@stock_id::text = '' OR stock_id = @stock_id::text)
 ORDER BY date, created_at, id;
 

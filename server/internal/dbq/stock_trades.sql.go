@@ -156,7 +156,7 @@ func (q *Queries) StockTradesDays(ctx context.Context, arg StockTradesDaysParams
 }
 
 const stockTradesHistory = `-- name: StockTradesHistory :many
-SELECT id, stock_id, date, type, shares, price, fee, tax FROM stock_transactions
+SELECT id, stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions
 WHERE user_id = $1 AND ($2::text = '' OR stock_id = $2::text)
 ORDER BY date, created_at, id
 `
@@ -175,6 +175,7 @@ type StockTradesHistoryRow struct {
 	Price   float64
 	Fee     *float64
 	Tax     *float64
+	Note    *string
 }
 
 func (q *Queries) StockTradesHistory(ctx context.Context, arg StockTradesHistoryParams) ([]StockTradesHistoryRow, error) {
@@ -195,6 +196,7 @@ func (q *Queries) StockTradesHistory(ctx context.Context, arg StockTradesHistory
 			&i.Price,
 			&i.Fee,
 			&i.Tax,
+			&i.Note,
 		); err != nil {
 			return nil, err
 		}

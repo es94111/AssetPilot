@@ -1,6 +1,8 @@
 // 股利同步的判斷：哪些除權息要入帳、各領多少。不連資料庫也不連外，
 // 案例寫在 server/testdata/rules/dividend-sync.json，Go 的 internal/dividends 也用同一份。
 
+import Decimal from "decimal.js";
+import { calcFifoLots, missingDividendShares, roundHalfCeil } from "./moneyDecimal.ts";
 import { addDaysToIsoDate } from "./recurringSchedule.ts";
 
 export interface DividendEvent {
@@ -27,7 +29,8 @@ export interface RecordedDividend {
 }
 
 export interface DividendHolding {
-  txs: { date: string; type: string; shares: number }[];
+  /** 依日期排序。price 與 note 用來認出配股產生的買進。 */
+  txs: { date: string; type: string; shares: number; price?: number; note?: string | null }[];
   /** 已經有的股利，依日期排序。 */
   recorded: RecordedDividend[];
 }
@@ -48,18 +51,35 @@ export interface DividendSyncPlan<H> {
   missing?: DividendEvent;
 }
 
-// 最後買進日是除權息日的前一個交易日，所以除權息日當天的買賣都不影響這次領多少。
-export function sharesBeforeExDate(txs: DividendHolding["txs"], exDate: string): number {
-  let shares = 0;
-  for (const t of txs) {
-    if (t.date >= exDate) continue;
-    if (t.type === "buy") shares += t.shares;
-    else shares -= t.shares;
-  }
-  return shares;
+const sourceOf = (event: DividendEvent) => (event.market === "US" ? "Yahoo Finance" : "TWSE");
+
+/**
+ * 除權息日前一天收盤後的持股，算法和持股頁相同。given 是這次同步剛配到的股票。
+ * 最後買進日是除權息日的前一個交易日，所以除權息日當天的買賣都不影響這次領多少。
+ */
+function sharesBeforeExDate(holding: DividendHolding, given: DividendHolding["txs"], exDate: string): Decimal {
+  const before = (list: { date: string }[]) =>
+    list.filter((row) => row.date < exDate) as unknown as Record<string, unknown>[];
+  const txs = [...holding.txs, ...given].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return calcFifoLots(before(txs)).totalShares
+    .plus(missingDividendShares(before(holding.txs), before(holding.recorded)));
 }
 
-const sourceOf = (event: DividendEvent) => (event.market === "US" ? "Yahoo Finance" : "TWSE");
+/** 一次除權息的金額、股數與備註。 */
+function entitlement(event: DividendEvent, shares: Decimal, cashPerShare: number, stockPer1000: number) {
+  const cash = shares.times(cashPerShare);
+  const stock = shares.times(stockPer1000).div(1000);
+  // 不滿一股的部分依公司法第 240 條由公司折付現金，金額要看公司公告，這裡不猜。
+  const rest = stock.minus(stock.floor()).toDecimalPlaces(4, Decimal.ROUND_DOWN);
+  return {
+    // 上市櫃公司的現金股利計算至元，元以下捨去。美股到分。
+    cashDividend: event.market === "US" ? roundHalfCeil(cash, 2) : cash.floor().toNumber(),
+    stockDividendShares: stock.floor().toNumber(),
+    hasRest: rest.gt(0),
+    note: `${sourceOf(event)}自動同步（每股$${cashPerShare}${stockPer1000 > 0 ? `, 每千股配${stockPer1000}股` : ""}）${
+      rest.gt(0) ? `；不滿一股的 ${rest} 股由公司折付現金，請依實際入帳金額調整` : ""}`,
+  };
+}
 
 const MANUAL_WINDOW_DAYS = 90; // 除權息到發放通常在兩個月內
 
@@ -126,8 +146,13 @@ export function planDividendSync<H extends DividendHolding>(
   for (const event of ordered) {
     const holding = holdingOf(event);
     const matcher = holding && matchers.get(holding);
-    const shares = holding ? sharesBeforeExDate([...holding.txs, ...(given.get(holding) ?? [])], event.date) : 0;
-    if (!holding || !matcher || shares <= 0 || matcher.has(event)) {
+    // 大多數的除權息都已經有紀錄，先排除就不必逐次重算持股。
+    if (!holding || !matcher || holding.recorded.some((r) => r.date === event.date)) {
+      plan.skipped++;
+      continue;
+    }
+    const shares = sharesBeforeExDate(holding, given.get(holding) ?? [], event.date);
+    if (shares.lte(0) || matcher.has(event)) {
       plan.skipped++;
       continue;
     }
@@ -159,14 +184,12 @@ export function planDividendSync<H extends DividendHolding>(
       continue;
     }
 
-    const cashPrecision = event.market === "US" ? 100 : 1;
-    const cashDividend = Math.round(shares * cashPerShare * cashPrecision) / cashPrecision;
-    const stockDividendShares = stockPer1000 > 0 ? Math.round(((shares * stockPer1000) / 1000) * 100) / 100 : 0;
-    if (cashDividend === 0 && stockDividendShares === 0) {
+    const { cashDividend, stockDividendShares, hasRest, note } = entitlement(event, shares, cashPerShare, stockPer1000);
+    // 只配到不滿一股時也要留下紀錄，使用者才知道有一筆折付的現金要補上金額。
+    if (cashDividend === 0 && stockDividendShares === 0 && !hasRest) {
       plan.skipped++;
       continue;
     }
-    const note = `${sourceOf(event)}自動同步（每股$${cashPerShare}${stockPer1000 > 0 ? `, 每千股配${stockPer1000}股` : ""}）`;
     plan.records.push({ holding, event, cashDividend, stockDividendShares, note });
     matcher.add({ date: event.date, note, cash_dividend: cashDividend, stock_dividend_shares: stockDividendShares });
     if (stockDividendShares > 0)

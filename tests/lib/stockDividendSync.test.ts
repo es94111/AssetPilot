@@ -8,13 +8,14 @@ import { planDividendSync, type DividendDetail } from "../../lib/stockDividendSy
 interface RuleCase {
   name: string;
   market?: string;
-  trades: [string, number][];
+  trades: [string, number, "配股"?][];
   recorded?: [string, number, number, string][];
   events: [string, string, number][];
   details?: Record<string, [number, number] | null>;
   want: string[];
   skipped?: number;
   errors?: string[];
+  notes?: string[]; // 新增的備註，沒填就不檢查
 }
 
 const cases: RuleCase[] = JSON.parse(
@@ -25,7 +26,12 @@ for (const c of cases) {
   test(c.name, () => {
     const market = c.market ?? "TW";
     const holding = {
-      txs: c.trades.map(([date, shares]) => ({ date, type: shares > 0 ? "buy" : "sell", shares: Math.abs(shares) })),
+      txs: c.trades.map(([date, shares, kind]) => ({
+        date,
+        type: shares > 0 ? "buy" : "sell",
+        shares: Math.abs(shares),
+        ...(kind ? { price: 0, note: "[SYNTH] 股票股利配發" } : { price: 5 }),
+      })),
       recorded: (c.recorded ?? []).map(([date, cash, shares, note]) => ({
         date,
         note,
@@ -44,6 +50,7 @@ for (const c of cases) {
       plan.records.map((r) => `${r.event.date} ${r.cashDividend} ${r.stockDividendShares}`),
       c.want,
     );
+    if (c.notes) assert.deepEqual(plan.records.map((r) => r.note), c.notes);
     assert.equal(plan.skipped, c.skipped ?? 0);
     assert.deepEqual(plan.errors, c.errors ?? []);
     assert.equal(JSON.stringify(holding), before, "不能修改傳入的持股，寫入前還要重新判斷一次");

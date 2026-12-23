@@ -154,7 +154,7 @@ func TestSync(t *testing.T) {
 			exRight("114年12月31日", "2330", "9", "息"),   // 還沒買
 			exRight("115年07月15日", "1101", "9", "息"),   // 沒有這檔，不列入略過
 			exRight("看不懂", "2330", "9", "息"),
-			exRight("115年10月01日", "2330", "0.0001", "息")), // 四捨五入後是 0
+			exRight("115年10月01日", "2330", "0.0001", "息")), // 捨去後是 0
 		twseDetail: detailOf("1.5元/股", "30.0股"),
 		yahoo:      yahooDividends(map[string]float64{"2026-02-09": 0.255}),
 	}}
@@ -162,13 +162,13 @@ func TestSync(t *testing.T) {
 	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":4,"skipped":4,"errors":[]}`)
 	want := `us 2026-02-09 2.68 0 sec Yahoo Finance自動同步（每股$0.255）
 tw 2026-07-15 1004505 0 sec TWSE自動同步（每股$1002.5）
-tw2 2026-07-16 500 9.99 空 TWSE自動同步（每股$1.5, 每千股配30股）
+tw2 2026-07-16 499 9 空 TWSE自動同步（每股$1.5, 每千股配30股）；不滿一股的 0.99 股由公司折付現金，請依實際入帳金額調整
 tw 2026-07-20 3006 0 sec TWSE自動同步（每股$3）`
 	if got := dividends(t, s); got != want {
 		t.Errorf("股利\n得到 %s\n應為 %s", got, want)
 	}
 	id := testdb.One[string](t, s, `SELECT id FROM stock_dividends WHERE stock_id = 'tw2'`)
-	if got := buys(t, s, id); got != "2026-07-16 9.99@0 空 [SYNTH] 股票股利配發 | TWSE自動同步（每股$1.5, 每千股配30股）" {
+	if got := buys(t, s, id); got != "2026-07-16 9@0 空 [SYNTH] 股票股利配發 | TWSE自動同步（每股$1.5, 每千股配30股）；不滿一股的 0.99 股由公司折付現金，請依實際入帳金額調整" {
 		t.Errorf("配股的合成買進：%s", got)
 	}
 	calls, waits := m.take()

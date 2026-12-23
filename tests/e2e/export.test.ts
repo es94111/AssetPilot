@@ -1,7 +1,7 @@
 // tests/e2e/export.test.ts — 匯出（issue #264、#261）
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
-import { getDB } from '../../lib/db';
+import { setAdminRole } from './support/db';
 
 test('user can export transactions as CSV', async ({ authedPage, testUser }) => {
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 999, note: 'E2E 匯出測試' });
@@ -21,7 +21,7 @@ test('user can export transactions as CSV', async ({ authedPage, testUser }) => 
 });
 
 test('super admin can configure and start Restic from the data transfer page', async ({ authedPage, testUser }) => {
-  getDB().run("UPDATE users SET is_admin = 1, admin_role = 'super' WHERE id = ?", [testUser.id]);
+  await setAdminRole(testUser.id, 'super');
   let settings = { enabled: false, intervalHours: 6, retentionDays: 14, minimumSnapshots: 8 };
   let queued = false;
   await authedPage.route('**/api/database/restic', async route => {

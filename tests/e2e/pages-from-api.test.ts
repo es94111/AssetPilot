@@ -3,9 +3,9 @@
 // 每一頁都要能分辨載入中、成功、失敗與登入過期，任何情況都不能停在空白畫面，
 // 切換帳本後也不能留下前一個帳本的內容。
 import type { Page } from '@playwright/test';
-import { getDB, queryOne } from '../../lib/db';
-import { createSharedLedger } from '../../lib/ledgerCore';
 import { assertNoSeriousA11yViolations } from './support/a11y';
+import { createSharedLedger } from './support/api';
+import { query, setAdminRole } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
 
@@ -39,7 +39,7 @@ for (const { path, api, ready, admin } of PAGES) {
   test.describe(name, () => {
     test.beforeEach(async ({ testUser }) => {
       await createE2ETransaction(testUser.id, { amount: 1234, date: `${MONTH}-10` });
-      if (admin) getDB().run("UPDATE users SET is_admin = 1, admin_role = 'readonly' WHERE id = ?", [testUser.id]);
+      if (admin) await setAdminRole(testUser.id, 'readonly');
     });
 
     test('shows a loading state, then the data', async ({ authedPage: page }) => {
@@ -87,7 +87,7 @@ test('moving between pages after the session is revoked returns to login', async
   await page.goto('/dashboard');
   await expect(page.locator('.dashboard-hero')).toBeVisible();
   await expect(busy(page)).toHaveCount(0);
-  getDB().run('UPDATE login_sessions SET revoked_at = ? WHERE user_id = ?', [Date.now(), testUser.id]);
+  await query('UPDATE login_sessions SET revoked_at = $1 WHERE user_id = $2', [Date.now(), testUser.id]);
   await page.getByRole('navigation', { name: '主導覽列' }).getByRole('link', { name: '記帳' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: '使用 Passkey 登入' })).toBeVisible();
@@ -120,7 +120,7 @@ test('non-admin users see why the admin page is unavailable', async ({ authedPag
 });
 
 test('export keeps personal tools available when the admin role cannot be read', async ({ authedPage: page, testUser }) => {
-  getDB().run("UPDATE users SET is_admin = 1, admin_role = 'super' WHERE id = ?", [testUser.id]);
+  await setAdminRole(testUser.id, 'super');
   let failing = true;
   await page.route('**/api/auth/me', route => failing ? route.fulfill({ status: 500, json: {} }) : route.continue());
   await page.goto('/settings/export');
@@ -135,8 +135,8 @@ test('export keeps personal tools available when the admin role cannot be read',
 test('calendar opens on the user date and goals use the shared ledger date', async ({ authedPage: page, testUser }) => {
   // 太平洋兩側的日期一定不同，瀏覽器又在另一個時區，用錯任何一個都會被發現。
   const dateIn = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
-  getDB().run("UPDATE users SET timezone = 'Pacific/Pago_Pago' WHERE id = ?", [testUser.id]);
-  const ledger = createSharedLedger(testUser.id, 'E2E 時區帳本', 'Pacific/Kiritimati');
+  await query("UPDATE users SET timezone = 'Pacific/Pago_Pago' WHERE id = $1", [testUser.id]);
+  const ledger = await createSharedLedger(page, 'E2E 時區帳本', 'Pacific/Kiritimati');
   try {
     const anchor = page.waitForRequest(/\/api\/calendar\?/);
     await page.goto('/finance/calendar');
@@ -147,22 +147,22 @@ test('calendar opens on the user date and goals use the shared ledger date', asy
     await page.getByRole('button', { name: '新增還款計畫' }).click();
     await expect(page.getByRole('dialog').getByLabel('首次應繳日 *')).toHaveValue(dateIn('Pacific/Kiritimati'));
   } finally {
-    getDB().run('DELETE FROM financial_ledgers WHERE id = ?', [ledger.id]);
+    await query('DELETE FROM financial_ledgers WHERE id = $1', [ledger.id]);
   }
 });
 
 test('switching ledgers replaces the previous ledger content on every page', async ({ authedPage: page, testUser }) => {
   test.setTimeout(60_000);
-  const ledger = createSharedLedger(testUser.id, 'E2E 切換帳本');
-  const dataOwner = String(queryOne('SELECT data_owner_id FROM financial_ledgers WHERE id = ?', [ledger.id])?.data_owner_id);
+  const ledger = await createSharedLedger(page, 'E2E 切換帳本');
+  const { dataOwner } = ledger;
   const date = `${MONTH}-10`;
   await createE2ETransaction(testUser.id, { amount: 1111, date, note: '個人' });
   await createE2ETransaction(dataOwner, { amount: 2222, date, note: '共享' });
-  const goal = (user: string, name: string) => getDB().run(
+  const goal = (user: string, name: string) => query(
     `INSERT INTO savings_goals (id, user_id, name, target_amount, target_date, start_date, account_id, category_id, created_at, updated_at)
-     VALUES (?, ?, ?, 1000, '2030-01-01', '2026-01-01', '', '', 1, 1)`, [`${user}-goal`, user, name]);
-  goal(testUser.id, '個人旅遊');
-  goal(dataOwner, '共享旅遊');
+     VALUES ($1, $2, $3, 1000, '2030-01-01', '2026-01-01', '', '', 1, 1)`, [`${user}-goal`, user, name]);
+  await goal(testUser.id, '個人旅遊');
+  await goal(dataOwner, '共享旅遊');
   const active = page.getByRole('combobox', { name: '目前帳本', exact: true });
   const personal = `personal:${testUser.id}`;
   try {
@@ -191,8 +191,8 @@ test('switching ledgers replaces the previous ledger content on every page', asy
     await expect(board.getByText('2,222')).toHaveCount(0);
   } finally {
     for (const user of [testUser.id, dataOwner]) {
-      for (const table of ['savings_goals', 'transactions']) getDB().run(`DELETE FROM ${table} WHERE user_id = ?`, [user]);
+      for (const table of ['savings_goals', 'transactions']) await query(`DELETE FROM ${table} WHERE user_id = $1`, [user]);
     }
-    getDB().run('DELETE FROM financial_ledgers WHERE id = ?', [ledger.id]);
+    await query('DELETE FROM financial_ledgers WHERE id = $1', [ledger.id]);
   }
 });

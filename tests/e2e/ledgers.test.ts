@@ -1,6 +1,6 @@
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
-import { getDB, queryOne } from '../../lib/db';
+import { ledgerDataOwner, query } from './support/db';
 import { assertNoSeriousA11yViolations } from './support/a11y';
 import { forceTheme } from './support/theme';
 
@@ -51,13 +51,13 @@ test('creating an empty shared ledger keeps personal transactions private and sw
     await expect(authedPage.getByText('Private ledger fixture', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   } finally {
     if (ledgerId) {
-      const dataOwner = queryOne('SELECT data_owner_id FROM financial_ledgers WHERE id = ?', [ledgerId])?.data_owner_id;
+      const dataOwner = await ledgerDataOwner(ledgerId);
       if (dataOwner) {
         for (const table of ['accounts', 'categories', 'transactions', 'budgets', 'recurring']) {
-          getDB().run(`DELETE FROM ${table} WHERE user_id = ?`, [dataOwner]);
+          await query(`DELETE FROM ${table} WHERE user_id = $1`, [dataOwner]);
         }
       }
-      getDB().run('DELETE FROM financial_ledgers WHERE id = ?', [ledgerId]);
+      await query('DELETE FROM financial_ledgers WHERE id = $1', [ledgerId]);
     }
   }
 });

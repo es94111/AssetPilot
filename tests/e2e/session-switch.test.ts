@@ -1,11 +1,13 @@
 // tests/e2e/session-switch.test.ts — 同一個瀏覽器換人登入（WEB-04、WEB-05）
 import type { Page } from '@playwright/test';
-import { queryOne } from '../../lib/db';
+import { query } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2ETestUser, createE2ETransaction, deleteE2ETestUser } from './support/testUser';
 
-const transactionCount = (userId: string) =>
-  Number(queryOne('SELECT COUNT(*) AS count FROM transactions WHERE user_id = ?', [userId])?.count);
+const transactionCount = async (userId: string) => {
+  const [{ count }] = await query<{ count: number }>('SELECT COUNT(*)::int AS count FROM transactions WHERE user_id = $1', [userId]);
+  return count;
+};
 const queueKeys = (page: Page) => page.evaluate(() =>
   Object.keys(localStorage).filter(key => key.startsWith('assetpilot.offlineQueue.') && !key.endsWith('.auth')));
 
@@ -61,7 +63,7 @@ test('offline records from the previous user never reach the next account', asyn
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.waitForTimeout(500);
     expect(sent).toHaveLength(0);
-    expect(transactionCount(next.id)).toBe(0);
+    expect(await transactionCount(next.id)).toBe(0);
   } finally {
     await deleteE2ETestUser(next.id);
   }
@@ -77,7 +79,7 @@ test('the same user gets offline records synced after identity is confirmed', as
   await page.reload();
   await expect(page.getByRole('combobox', { name: '目前帳本', exact: true })).toHaveValue(`personal:${testUser.id}`);
   await page.waitForTimeout(500);
-  expect(transactionCount(testUser.id)).toBe(0);
+  expect(await transactionCount(testUser.id)).toBe(0);
   release();
   await expect.poll(() => transactionCount(testUser.id)).toBe(1);
 });

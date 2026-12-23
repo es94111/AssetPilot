@@ -89,6 +89,115 @@ func TestUnknownTypeIsNotSell(t *testing.T) {
 	}
 }
 
+func TestTradeDuplicatesMatchNode(t *testing.T) {
+	type trade struct{ ID, Hash string }
+	for i, c := range golden.Load[struct {
+		Existing, Rows []trade
+		Taken          []string
+		Out            []*string
+	}](t, "import-duplicates") {
+		taken := sourceIDs{}
+		for _, id := range c.Taken {
+			taken[id] = true
+		}
+		existing := make([]importedTrade, len(c.Existing))
+		for n, e := range c.Existing {
+			existing[n] = importedTrade{e.ID, e.Hash}
+		}
+		seen := newTradeDuplicates(existing, taken)
+		for n, row := range c.Rows {
+			trade, want := importedTrade{row.ID, row.Hash}, c.Out[n]
+			if duplicate := seen.duplicate(trade); duplicate != (want == nil) {
+				t.Fatalf("第 %d 筆第 %d 列是否重複得到 %v：%+v", i, n, duplicate, c)
+			}
+			if want != nil {
+				if got := seen.accept(trade); got != *want {
+					t.Fatalf("第 %d 筆第 %d 列的識別碼得到 %q，應為 %q", i, n, got, *want)
+				}
+			}
+		}
+	}
+}
+
+func identicalBuy(extra object) object {
+	row := object{"日期": "2026-05-04", "類型": "買進", "股票代號": "2330", "股數": "1000", "成交價": "500", "手續費": "20", "帳戶": "元大"}
+	for name, v := range extra {
+		row[name] = v
+	}
+	return row
+}
+
+// 同一天用同樣的價格買了兩次，是兩筆真的交易，不論檔案有沒有識別碼都要留下兩筆。
+func TestIdenticalTradesAreKept(t *testing.T) {
+	timed := func(n int) object {
+		return identicalBuy(object{"FIFO 排序時間": fmt.Sprint(1000 + n), "交易 ID": knownID(n)})
+	}
+	want := []struct {
+		name  string
+		count int
+	}{{"識別碼不同", 2}, {"沒有識別碼", 2}, {"識別碼和內容都相同", 1}}
+	for i, got := range importEach(t, []any{timed(1), timed(2)}, []any{identicalBuy(nil), identicalBuy(nil)}, []any{timed(3), timed(3)}) {
+		if n := strings.Count(got.trades, "buy"); n != want[i].count {
+			t.Errorf("%s應有 %d 筆，得到 %d 筆：%+v", want[i].name, want[i].count, n, got)
+		}
+	}
+}
+
+// 檔案有 2 筆、資料庫有 1 筆時補 1 筆。同一份檔案再匯入幾次都不會多寫。
+func TestReimportOnlyAddsMissing(t *testing.T) {
+	goDB, nodeDB := testdb.New(t), testdb.New(t)
+	for _, user := range []string{"plain", "u", "other"} {
+		seed(t, goDB, user)
+		seed(t, nodeDB, user)
+	}
+	plain := []any{identicalBuy(nil), identicalBuy(nil)}
+	known := []any{identicalBuy(object{"交易 ID": knownID(1)}), identicalBuy(object{"交易 ID": knownID(2)})}
+	var requests []nodeRequest
+	var wants []string
+	send := func(user, want string, rows []any) {
+		requests = append(requests, nodeRequest{user, "POST", tradesPath + "/import", rowsBody(t, rows...)})
+		wants = append(wants, want)
+	}
+	for user, rows := range map[string][]any{"plain": plain, "u": known} {
+		send(user, "1 0", rows[:1])
+		send(user, "1 1", rows)
+		send(user, "0 2", rows)
+		send(user, "0 1", rows[1:])
+	}
+	// 識別碼已經被 u 用掉，other 匯入時會換成新的，重複匯入仍然要認得。
+	send("other", "2 0", known)
+	send("other", "0 2", known)
+	h, node := newAPI(t, goDB), runNode(t, nodeDB, requests)
+	for i, q := range requests {
+		w := h.Do(q.User, q.Method, q.Path, q.Body)
+		for side, body := range map[string][]byte{"Go": w.Body.Bytes(), "Node": node[i].Body} {
+			var got importBody
+			if err := json.Unmarshal(body, &got); err != nil || fmt.Sprint(got.Imported, got.Skipped) != wants[i] {
+				t.Errorf("%s 第 %d 次匯入（%s）得到 %s，應為新增與略過 %s", side, i+1, q.User, body, wants[i])
+			}
+		}
+	}
+}
+
+// 匯出再匯入到空的帳本，筆數不變。
+func TestRoundTripKeepsIdenticalTrades(t *testing.T) {
+	s := testdb.New(t)
+	seed(t, s, "u")
+	h := newAPI(t, s)
+	for range 2 {
+		if w := h.Do("u", "POST", tradesPath, `{"stockId":"u-tw","type":"buy","date":"2026-05-04","shares":1000,"price":500,"accountId":"u-sec"}`); w.Code != 201 {
+			t.Fatal(w.Code, w.Body)
+		}
+	}
+	file := exportCSV(t, h, "u", tradesPath)
+	testdb.Exec(t, s, "DELETE FROM stock_transactions")
+	for i, want := range []int{2, 0} {
+		if got := importFile(t, h, "u", tradesPath, file); got.Imported != want {
+			t.Errorf("第 %d 次匯入 %d 筆，應為 %d 筆", i+1, got.Imported, want)
+		}
+	}
+}
+
 // 手續費留白時和手動新增一樣自動計算，明確填 0 才是 0。
 func TestBlankFeeIsCalculated(t *testing.T) {
 	fees := []struct {

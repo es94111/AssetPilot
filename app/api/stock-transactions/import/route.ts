@@ -20,7 +20,11 @@ import {
   isProtectedSyntheticTransaction,
   makeStockTxHash,
 } from "../../../../lib/stockHelpers";
-import { parseImportedTradeType } from "../../../../lib/stockTradeImport";
+import {
+  createTradeDuplicateCheck,
+  importedTransactionId,
+  parseImportedTradeType,
+} from "../../../../lib/stockTradeImport";
 import { inferStockType } from "../../../../lib/twseFetchNext";
 import {
   allowsFractionalShares,
@@ -32,6 +36,7 @@ import {
 } from "../../../../lib/stockMarket";
 
 const CSV_IMPORT_MAX_ROWS = 20000;
+const TRANSACTION_ID_KEYS = ["transactionId", "transaction_id", "交易 ID", "FIFO 排序識別碼"];
 
 const importLocks = new Set();
 const importProgress = new Map();
@@ -49,14 +54,6 @@ function parseBool(value, fallback = true) {
     .toLowerCase();
   if (!s) return fallback;
   return s === "1" || s === "true" || s === "yes" || s === "y" || s === "是";
-}
-
-function resolveImportedTransactionId(value) {
-  const candidate = String(value ?? "").trim();
-  if (/^[a-f0-9]{32}$/i.test(candidate) && !queryOne("SELECT id FROM stock_transactions WHERE id = ?", [candidate])) {
-    return candidate;
-  }
-  return uid();
 }
 
 function acquireImportLock(userId) {
@@ -115,7 +112,7 @@ async function handlePOST(request) {
   try {
     failureStage = "validating";
     const existing = queryAll(
-      `SELECT st.date, st.type, st.shares, st.price, st.account_id, s.symbol, s.market
+      `SELECT st.id, st.date, st.type, st.shares, st.price, st.account_id, s.symbol, s.market
        FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
        WHERE st.user_id = ? AND NOT (
          st.type = 'buy' AND (
@@ -127,21 +124,22 @@ async function handlePOST(request) {
        )`,
       [auth.userId],
     );
-    const existingHashes = new Set();
-    existing.forEach((t) => {
-      existingHashes.add(
-        makeStockTxHash(
-          t.date,
-          t.symbol,
-          t.type,
-          t.shares,
-          t.price,
-          t.account_id,
-          t.market,
-        ),
-      );
-    });
-    const batchHashes = new Set();
+    const fileIds = rows
+      .map((row) => (row ? importedTransactionId(cell(row, ...TRANSACTION_ID_KEYS)) : ""))
+      .filter(Boolean);
+    // 交易的識別碼全站不能重複，所以刻意不限使用者。
+    const takenIds = queryAll(
+      "SELECT id FROM stock_transactions WHERE id IN (SELECT jsonb_array_elements_text(?::jsonb))",
+      [JSON.stringify(fileIds)],
+    ).map((row) => String(row.id));
+    const duplicates = createTradeDuplicateCheck(
+      existing.map((t) => ({
+        id: String(t.id),
+        hash: makeStockTxHash(t.date, t.symbol, t.type, t.shares, t.price, t.account_id, t.market),
+      })),
+      fileIds,
+      takenIds,
+    );
     const stockSettings = getStockSettings(auth.userId);
 
     db.run("BEGIN");
@@ -171,8 +169,8 @@ async function handlePOST(request) {
         if (createdAtA !== null && createdAtB === null) return -1;
         const createdAtOrder = (createdAtA ?? 0) - (createdAtB ?? 0);
         if (createdAtOrder !== 0) return createdAtOrder;
-        const idOrder = String(cell(a.row, "transactionId", "transaction_id", "交易 ID", "FIFO 排序識別碼") || "")
-          .localeCompare(String(cell(b.row, "transactionId", "transaction_id", "交易 ID", "FIFO 排序識別碼") || ""));
+        const idOrder = String(cell(a.row, ...TRANSACTION_ID_KEYS) || "")
+          .localeCompare(String(cell(b.row, ...TRANSACTION_ID_KEYS) || ""));
         return idOrder || a.idx - b.idx;
       });
 
@@ -202,7 +200,7 @@ async function handlePOST(request) {
       const createdAtKeys = ["createdAt", "created_at", "FIFO 排序時間"];
       const hasCreatedAtColumn = createdAtKeys.some((key) => Object.hasOwn(row, key));
       const createdAtRaw = cell(row, ...createdAtKeys);
-      const sourceTransactionId = cell(row, "transactionId", "transaction_id", "交易 ID", "FIFO 排序識別碼");
+      const sourceTransactionId = importedTransactionId(cell(row, ...TRANSACTION_ID_KEYS));
       const accountName = cell(row, "accountName", "帳戶");
       const note = cell(row, "note", "備註");
       if (
@@ -330,7 +328,7 @@ async function handlePOST(request) {
         accountId,
         market,
       );
-      if (existingHashes.has(h) || batchHashes.has(h)) {
+      if (duplicates.isDuplicate(sourceTransactionId, h)) {
         skipped++;
         return;
       }
@@ -428,12 +426,10 @@ async function handlePOST(request) {
           stock.id,
         ]);
       }
-      batchHashes.add(h);
-
       db.run(
         "INSERT INTO stock_transactions (id, user_id, stock_id, type, date, shares, price, fee, tax, account_id, note, created_at, realized_pl, tax_auto_calculated, day_trade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
-          resolveImportedTransactionId(sourceTransactionId),
+          duplicates.accept(sourceTransactionId, h) || uid(),
           auth.userId,
           stock.id,
           txType,

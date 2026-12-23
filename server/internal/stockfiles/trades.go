@@ -34,8 +34,7 @@ type tradeImport struct {
 	settings stocks.Settings
 	stocks   map[security]*dbq.StockFilesStocksRow
 	accounts []dbq.StockFilesAccountsRow
-	seen     map[string]bool
-	ids      sourceIDs
+	seen     tradeDuplicates
 	marked   map[dbq.StockFilesDayTradeDaysRow]bool // 有當沖賣出的股票、日期與帳戶
 
 	newStocks []newStock
@@ -58,7 +57,7 @@ type tradeRow struct {
 func importTrades(ctx context.Context, tx pgx.Tx, j *job) error {
 	t := &tradeImport{
 		job: j, ctx: ctx, tx: tx, q: dbq.New(tx), clock: dividends.NewClock(j.d.NowMS),
-		seen: map[string]bool{}, marked: map[dbq.StockFilesDayTradeDaysRow]bool{},
+		marked: map[dbq.StockFilesDayTradeDaysRow]bool{},
 	}
 	if err := t.load(); err != nil {
 		return err
@@ -85,9 +84,16 @@ func (t *tradeImport) load() error {
 	if err != nil {
 		return err
 	}
-	for _, k := range keys {
-		t.seen[stocks.TransactionHash(k.Date, k.Symbol, k.Type, k.Shares, k.Price, k.AccountID, k.Market)] = true
+	taken, err := loadSourceIDs(t.ctx, t.q, t.rows, tradeIDKeys)
+	if err != nil {
+		return err
 	}
+	existing := make([]importedTrade, len(keys))
+	for i, k := range keys {
+		existing[i] = importedTrade{k.ID, stocks.TransactionHash(k.Date, k.Symbol, k.Type, k.Shares, k.Price, k.AccountID, k.Market)}
+	}
+	// taken 就是檔案裡已經有人用的識別碼，不在裡面的既有交易一定沒有出現在檔案裡。
+	t.seen = newTradeDuplicates(existing, taken)
 	if t.settings, err = stocks.LoadSettings(t.ctx, t.tx, t.ownerID); err != nil {
 		return err
 	}
@@ -104,8 +110,7 @@ func (t *tradeImport) load() error {
 	for _, day := range days {
 		t.marked[day] = true
 	}
-	t.ids, err = loadSourceIDs(t.ctx, t.q, t.rows, tradeIDKeys)
-	return err
+	return nil
 }
 
 // tradeOrder 決定寫入的順序：日期、買進在前、排序時間、識別碼、檔案裡的先後。
@@ -239,8 +244,8 @@ func (t *tradeImport) add(idx int, row any) error {
 	if name := cell(row, "accountName", "帳戶"); jsin.Truthy(name) {
 		v.accountID = accountNamed(t.accounts, jsin.Text(name), dayTrade) // 找不到時照樣匯入，只是沒有帳戶
 	}
-	hash := stocks.TransactionHash(v.date, s.symbol, v.kind, v.shares, v.price, v.accountID, s.market)
-	if t.seen[hash] {
+	trade := importedTrade{sourceID(row, tradeIDKeys), stocks.TransactionHash(v.date, s.symbol, v.kind, v.shares, v.price, v.accountID, s.market)}
+	if t.seen.duplicate(trade) {
 		t.skipped++ // 重複的資料不算錯誤
 		return nil
 	}
@@ -270,7 +275,6 @@ func (t *tradeImport) add(idx int, row any) error {
 	}
 	v.autoTax, v.dayTrade = bit(autoTax), bit(dayTrade)
 	v.stockID = t.ensureStock(s, row, stock, stockType, v.price)
-	t.seen[hash] = true
 	if dayTrade {
 		t.marked[dbq.StockFilesDayTradeDaysRow{StockID: v.stockID, Date: v.date, AccountID: v.accountID}] = true
 	}
@@ -279,7 +283,7 @@ func (t *tradeImport) add(idx int, row any) error {
 	} else if !keep {
 		v.createdAt = strconv.FormatInt(t.clock.Next(), 10)
 	}
-	if v.id = t.ids.take(row, tradeIDKeys); v.id == "" {
+	if v.id = t.seen.accept(trade); v.id == "" {
 		v.id = ids.New()
 	}
 	t.pending = append(t.pending, v)

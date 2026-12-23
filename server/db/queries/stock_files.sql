@@ -3,7 +3,7 @@
 
 -- name: StockFilesTradeKeys :many
 -- 判斷重複交易用的欄位。股利的合成買進不算，條件和匯出相同。
-SELECT st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
+SELECT st.id, st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
 FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
 WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
   COALESCE(st.linked_dividend_id, '') <> ''

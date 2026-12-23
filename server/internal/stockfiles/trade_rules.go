@@ -33,3 +33,57 @@ func tradeType(v any) string {
 	}
 	return ""
 }
+
+// importedTrade 是一筆交易的識別碼（沒有時是空字串）與內容。
+type importedTrade struct{ id, hash string }
+
+// tradeDuplicates 對應 createTradeDuplicateCheck，判斷一列是不是已經有的交易。
+//
+//   - 有識別碼：識別碼與內容都相同才是同一筆。識別碼沒有人用過，就是新的交易，即使內容和別筆相同。
+//   - 沒有識別碼，或識別碼已被別的資料用掉（匯入時會換成新的，之後認不出來）：依筆數比對。
+//     檔案有 2 筆、資料庫有 1 筆，就補 1 筆；重複匯入同一份檔案不會再寫入。
+type tradeDuplicates struct {
+	taken     sourceIDs
+	known     map[importedTrade]bool
+	unclaimed map[string]int // 內容 → 還沒有對應到檔案的筆數
+}
+
+// newTradeDuplicates 的 taken 是檔案裡已經有人用的識別碼，不限使用者。
+func newTradeDuplicates(existing []importedTrade, taken sourceIDs) tradeDuplicates {
+	d := tradeDuplicates{taken, map[importedTrade]bool{}, map[string]int{}}
+	for _, t := range existing {
+		if taken[t.id] {
+			d.known[t] = true
+		} else {
+			d.unclaimed[t.hash]++
+		}
+	}
+	return d
+}
+
+func (d tradeDuplicates) duplicate(t importedTrade) bool {
+	switch {
+	case t.id != "" && d.known[t]:
+		return true
+	case t.id != "" && !d.taken[t.id], d.unclaimed[t.hash] == 0:
+		return false
+	}
+	d.unclaimed[t.hash]--
+	if t.id != "" {
+		d.known[t] = true
+	}
+	return true
+}
+
+// accept 在這一列確定要寫入時呼叫。回傳可以沿用的識別碼，不能沿用時是空字串。
+func (d tradeDuplicates) accept(t importedTrade) string {
+	if t.id == "" {
+		return ""
+	}
+	d.known[t] = true
+	if d.taken[t.id] {
+		return ""
+	}
+	d.taken[t.id] = true
+	return t.id
+}

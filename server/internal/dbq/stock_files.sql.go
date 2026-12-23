@@ -394,7 +394,7 @@ func (q *Queries) StockFilesTakenIDs(ctx context.Context, ids []string) ([]strin
 
 const stockFilesTradeKeys = `-- name: StockFilesTradeKeys :many
 
-SELECT st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
+SELECT st.id, st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
 FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
 WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
   COALESCE(st.linked_dividend_id, '') <> ''
@@ -404,6 +404,7 @@ WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
 `
 
 type StockFilesTradeKeysRow struct {
+	ID        string
 	Date      string
 	Type      string
 	Shares    float64
@@ -426,6 +427,7 @@ func (q *Queries) StockFilesTradeKeys(ctx context.Context, userID string) ([]Sto
 	for rows.Next() {
 		var i StockFilesTradeKeysRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.Date,
 			&i.Type,
 			&i.Shares,

@@ -141,6 +141,9 @@ func poolConfig(raw string, env config.Env, timeout time.Duration) (*pgxpool.Con
 	cfg.HealthCheckPeriod = 5 * time.Second // 預設一分鐘才檢查一次，閒置連線會留太久
 	conn := cfg.ConnConfig
 	conn.ConnectTimeout = timeout
+	// 和 node-postgres 一樣在連線時指定，否則資料庫設定成別的編碼時，中文會存成亂碼或無法讀寫。
+	// 這是連線池代理都認得的啟動參數，其他設定不能放在這裡。
+	conn.RuntimeParams["client_encoding"] = "UTF8"
 	conn.BuildFrontend = markedFrontend
 	conn.Tracer = acquireLimit{timeout}
 	if txPooler {

@@ -62,7 +62,62 @@ save(
     };
   }),
 );
-const { buildPerformanceReport, valuePortfolioAt } = await lib('portfolioPerformance');
+const { buildPerformanceReport, valuePortfolioAt, addDays, daysBetween } = await lib('portfolioPerformance');
+function performanceCase(input) {
+  const { trend, summary, twr, xirr, missingPrices, fx } = buildPerformanceReport(input);
+  const daily = Array.from({ length: daysBetween(input.from, input.to) + 1 }, (_, i) =>
+    valuePortfolioAt(input.transactions, input.prices, addDays(input.from, i)),
+  );
+  const out = { daily, trend, summary, twr, xirr, missingPrices };
+  if (input.fx) out.fx = fx;
+  return { input, out };
+}
+
+const openingLot = { shares: 10, price: 100, fee: 20 };
+const singleShare = { shares: 1, price: 1, fee: 0 };
+const usdToTwd = {
+  baseCurrency: 'TWD',
+  baseRateToTwd: '1',
+  baseSource: 'identity',
+  baseFetchedAt: null,
+  nativeRateToTwd: '32',
+  nativeSource: 'manual',
+  nativeFetchedAt: null,
+};
+
+function annual(scenario, options = {}) {
+  const { year = 2024, close = 110, gap = 0, lot = openingLot, sale, realizedPl = 0, fx } = options;
+  const from = year + '-01-01';
+  const to = year + '-12-31';
+  const opening = addDays(from, -1);
+  const lastQuote = addDays(to, -gap);
+  const saleDate = year + '-06-03';
+  const transactions = [{ stockId: 's', type: 'buy', date: opening, ...lot }];
+  if (sale) transactions.push({ stockId: 's', type: 'sell', date: saleDate, ...sale });
+
+  // Weekly quotes keep the valuation available until the intentional year-end gap.
+  const quotes = new Set([lastQuote]);
+  for (let day = opening; day < lastQuote; day = addDays(day, 7)) quotes.add(day);
+  if (sale) quotes.add(saleDate);
+  const prices = [...quotes].sort().map((date) => ({
+    date,
+    close: sale && date >= saleDate ? sale.price : date === lastQuote ? close : lot.price,
+  }));
+  const currency = fx ? 'USD' : 'TWD';
+  const input = {
+    from,
+    to,
+    market: fx ? 'US' : 'TW',
+    currency,
+    stocks: [{ id: 's', symbol: fx ? 'AAPL' : '2330', currency }],
+    transactions,
+    dividends: [],
+    prices: { s: prices },
+    realizedPl,
+    fx,
+  };
+  return { scenario, ...performanceCase(input) };
+}
 save(
   'performance',
   cases((i) => {
@@ -84,10 +139,21 @@ save(
       },
       realizedPl: 0,
     };
-    const { trend, summary, twr, xirr, missingPrices } = buildPerformanceReport(input);
-    const daily = dates.map((date) => valuePortfolioAt(input.transactions, input.prices, date));
-    return { input, out: { daily, trend, summary, twr, xirr, missingPrices } };
-  }),
+    return performanceCase(input);
+  }).concat(
+    annual('common-year', { year: 2023 }),
+    annual('leap-year'),
+    annual('loss', { close: 50 }),
+    annual('flat', { close: 100 }),
+    annual('partial-sale', { sale: { shares: 5, price: 120, fee: 10, tax: 5 }, realizedPl: 75 }),
+    annual('liquidation', { sale: { shares: 10, price: 120, fee: 10, tax: 5 }, realizedPl: 165 }),
+    annual('zero-proceeds', { lot: singleShare, sale: { shares: 1, price: 1, fee: 1, tax: 0 }, realizedPl: -1 }),
+    annual('negative-proceeds', { lot: singleShare, sale: { shares: 1, price: 1, fee: 20, tax: 0 }, realizedPl: -20 }),
+    annual('quote-7-days', { gap: 7 }),
+    annual('quote-8-days', { gap: 8 }),
+    annual('usd-to-twd', { fx: usdToTwd }),
+    annual('missing-fx', { fx: { ...usdToTwd, nativeRateToTwd: null, nativeSource: null } }),
+  ),
 );
 const { allocateRepayment } = await lib('creditCardRepaymentAllocation');
 save(

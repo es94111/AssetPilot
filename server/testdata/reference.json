@@ -64,8 +64,8 @@
     "sha256": "44129dbf706c45f010b21c0552589b5ed068b1c6f86b4bbdb83231ae16c51aaa"
   },
   "performance": {
-    "count": 2000,
-    "sha256": "07e1d7707c1a7ae48da2ac99ae16ffb9b8236a3384703d02d946af0ce8f2c915"
+    "count": 2012,
+    "sha256": "1e30217d3dd5be7668d2ce34a4185aa78ccd659435aca764a80eb6e524739055"
   },
   "recurring-dates": {
     "count": 15035,

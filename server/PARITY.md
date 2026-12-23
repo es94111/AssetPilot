@@ -3,6 +3,7 @@
 | 日期 | 模組 | 差異與原因 | 處理 | 驗證 |
 | --- | --- | --- | --- | --- |
 | 2026-12-22 | money.Round2 | arm64 可能合併浮點運算，改變捨入結果 | 已修正，乘法後顯式轉成 float64 | TestNumbers |
+| 2026-12-22 | 投資績效標準答案 | 原有 2,000 筆僅涵蓋四天，沒有賣出交易 | 原案例不變，追加 12 筆全年案例，涵蓋平年、閏年、損益、賣出費稅、報價沿用期限及匯率缺漏。只有 performance 的筆數和摘要改變 | compare-golden.mjs 與 check-performance.mjs 驗證 Node，Go 績效待移植 |
 | 2026-12-22 | 固定收支 | 只驗筆數會漏掉錯誤日期，單獨測上鎖也無法確認測試能重現重複寫入 | 同一套程式用 20 條連線、讀取後停 20 毫秒。對照組須重現多個請求重複寫入，上鎖後 11 個日期各一筆，重跑新增 0 筆。簡化資料表，完整路由待移植 | TestRecurringGeneratedOnce/unlocked、TestRecurringGeneratedOnce/locked |
 | 2026-12-22 | 持股 | 只驗成功次數時，應賣 1,000 股卻只寫 999 股仍可通過 | 對照組須賣到負庫存，上鎖後只賣出一筆且剩餘 0 股。回報筆數、成交筆數與股數均須一致。簡化資料表，完整路由待移植 | TestNoOversell/unlocked、TestNoOversell/locked |
 | 2026-12-22 | PostgreSQL 測試就緒 | Linux amd64 在第一次連線驗證 5 秒後逾時。短查詢無法保證 20 條連線都已備妥。健康檢查預設連到不存在的同名庫 | CI 對各指定測試庫實際查詢。測試連線時限為 30 秒，應用程式仍為 5 秒。併發前核對 20 個不同的後端程序與 20 條已歸還連線 | TestPoolDeadlines、TestRecurringGeneratedOnce、TestNoOversell、隔離測試庫延遲 6 秒及錯誤庫名對照 |

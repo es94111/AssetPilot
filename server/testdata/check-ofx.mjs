@@ -53,6 +53,11 @@ export function checkOFX(cases) {
     [1, 'debit'], [1, 'credit'], [0, 'debit'],
   ]);
   assert.deepEqual(sample('bad-rows').out.transactions, []);
+  const widths = sample('utf16-limits').out;
+  assert.deepEqual(widths.accounts, ['文'.repeat(63)]);
+  assert.deepEqual(widths.transactions.map((t) => [t.fitid, t.securityId, t.description]), [
+    ['文'.repeat(127), '文'.repeat(63), '文'.repeat(499)],
+  ]);
   assert.deepEqual(sample('extremes').out.transactions.map((t) => t.amount), [0.000001, 1e12]);
   const limit = sample('at-limit').out;
   assert.equal(limit.transactions.length, 20000);

@@ -9,6 +9,8 @@
 //
 // 本模組為純函式：不觸碰 DB、不寫稽核、不做授權判斷（呼叫端負責）。
 
+import { limitField } from './reconciliationText';
+
 /** 對帳檔中單筆交易的收支方向。 */
 export type OfxDirection = 'debit' | 'credit';
 
@@ -113,7 +115,7 @@ function appendText(node: OfxNode, chunk: string, decodeEntities: boolean): void
   if (!text) return;
   const decoded = decodeEntities ? decodeXmlEntities(text) : text;
   if (node.value.length >= MAX_TEXT_LENGTH) return;
-  node.value = (node.value + decoded).slice(0, MAX_TEXT_LENGTH);
+  node.value = limitField(node.value + decoded, MAX_TEXT_LENGTH);
 }
 
 /**
@@ -278,11 +280,11 @@ export function parseOfxAmount(raw: string | null | undefined): number {
 }
 
 function normalizeDescription(parts: string[]): string {
-  return parts
+  const description = parts
     .map((part) => part.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-    .join(' — ')
-    .slice(0, 500);
+    .join(' — ');
+  return limitField(description, 500);
 }
 
 interface RawTransactionOptions {
@@ -316,7 +318,7 @@ function buildTransaction(trn: OfxNode, options: RawTransactionOptions): OfxTran
       : (rawAmount < 0 ? 'debit' : 'credit');
 
   return {
-    fitid: pick('FITID').slice(0, 128),
+    fitid: limitField(pick('FITID'), 128),
     date,
     postedDate: postedDate || date,
     amount: Math.abs(rawAmount),
@@ -325,8 +327,8 @@ function buildTransaction(trn: OfxNode, options: RawTransactionOptions): OfxTran
       normalizeDescription([pick('NAME'), pick('MEMO')]) ||
       pick('TRNTYPE') ||
       options.typeCode,
-    typeCode: options.typeCode.slice(0, 32),
-    securityId: String(options.securityId || '').slice(0, 64),
+    typeCode: limitField(options.typeCode, 32),
+    securityId: limitField(String(options.securityId || ''), 64),
     units: Number(options.units) || 0,
   };
 }
@@ -425,7 +427,7 @@ export function parseOfx(content: string): OfxParseResult {
     currency = currency || valueOf(stmt, 'CURDEF');
 
     const acctId = valueOf(acctFrom, 'ACCTID');
-    if (acctId) accounts.add(acctId.slice(0, 64));
+    if (acctId) accounts.add(limitField(acctId, 64));
 
     const bankTranList = firstChild(stmt, ['BANKTRANLIST']);
     if (bankTranList) {

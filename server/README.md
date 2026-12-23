@@ -66,7 +66,7 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 `testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 18 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 4 組待逐筆驗證。
+只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 19 組，在 `internal/store` 用 PostgreSQL 驗證排序。其餘 3 組待逐筆驗證。
 
 ### 儲蓄目標、熱力圖與儀表板分類
 
@@ -189,7 +189,13 @@ go test -race -count=1 -v -run 'CSV|StatementDecoding' ./internal/imports ./inte
 
 ### OFX 銀行、信用卡和投資對帳檔
 
-`ofx.json` 沿用原本 2,000 筆並追加 11 筆具名案例。標準答案都由現行的 `parseOfx` 計算。Big5 案例保留原始位元組與解碼後文字，對帳 API 收到的是文字。比對及重建摘要前，`testdata/check-ofx.mjs` 會檢查下列六種對帳檔，另驗證極小與極大金額、空檔、缺少根節點、20,000 筆全收與 20,001 筆拒絕。
+`ofx.json` 沿用原本 2,000 筆並追加 12 筆具名案例。標準答案都由現行的 `parseOfx` 計算。Big5 案例保留原始位元組與解碼後文字，對帳 API 收到的是文字。比對及重建摘要前，`testdata/check-ofx.mjs` 會檢查下列六種對帳檔，另驗證極小與極大金額、空檔、缺少根節點、20,000 筆全收、20,001 筆拒絕及 UTF-16 截字邊界。
+
+在 `server` 目錄執行下列指令。Go 的 `ParseOFX` 先解析 1.x 省略結尾的標籤或 2.x XML，再按銀行、信用卡、券商分組。比對器核對帳戶順序、所有交易欄位、略過的投資類型與錯誤文字。預期 158 份拒絕，其餘共 20,941 筆交易。無效日期與金額逐列略過，超過兩萬筆有效交易則整份拒絕。
+
+```sh
+go test -race -count=1 -v -run 'OFX|CSV|StatementDecoding' ./internal/imports ./internal/golden
+```
 
 | `investments` 中的 OFX 檔案 | 現行 Node 預期結果 |
 | --- | --- |

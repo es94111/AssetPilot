@@ -12,6 +12,8 @@
 //
 // 本模組為純函式：不觸碰 DB、不寫稽核、不做授權判斷（呼叫端負責）。
 
+import { limitField } from './reconciliationText';
+
 /** 日期格式；`auto` 依序嘗試所有支援格式。 */
 export type ReconciliationDateFormat =
   | 'auto'
@@ -245,15 +247,6 @@ export function parseReconciliationAmount(raw: string): number {
   const parsed = Number(cleaned);
   if (!Number.isFinite(parsed) || parsed === 0) return NaN;
   return parsed;
-}
-
-/** 依原本的 UTF-16 長度限制截取，避免在代理對中間切斷字元。 */
-function limitField(value: string, max: number): string {
-  if (value.length <= max) return value;
-  const left = value.charCodeAt(max - 1);
-  const right = value.charCodeAt(max);
-  const splitsPair = left >= 0xd800 && left <= 0xdbff && right >= 0xdc00 && right <= 0xdfff;
-  return value.slice(0, splitsPair ? max - 1 : max);
 }
 
 /** 以內容推導缺少 FITID 時的穩定識別碼（同日同金額同摘要可去重）。 */

@@ -230,6 +230,23 @@ test('OFX 券商對帳單：買進為支出、股利為收入，並計數略過�
   assert.equal(fee.amount, 30);
 });
 
+test('OFX 不在 UTF-16 代理對中間截斷字串，剛好放得下時保留完整字元', () => {
+  const edge = (n: number) => '文'.repeat(n - 1) + '😀';
+  const result = parseOfx([
+    '<OFX><STMTRS><BANKACCTFROM><ACCTID>', edge(64), '</ACCTID></BANKACCTFROM><BANKTRANLIST>',
+    '<STMTTRN><DTPOSTED>20240229<TRNAMT>-1<TRNTYPE>', edge(32), '<FITID>', edge(128),
+    '<NAME>', edge(500), '</STMTTRN>',
+    '<STMTTRN><DTPOSTED>20240229<TRNAMT>2<NAME>', edge(499), '</STMTTRN>',
+    '</BANKTRANLIST></STMTRS></OFX>',
+  ].join(''));
+  assert.deepEqual(result.accounts, ['文'.repeat(63)]);
+  const [first, second] = result.transactions;
+  assert.equal(first.fitid, '文'.repeat(127));
+  assert.equal(first.typeCode, '文'.repeat(31));
+  assert.equal(first.description, '文'.repeat(499));
+  assert.equal(second.description, edge(499));
+});
+
 test('OFX 解析錯誤：非 OFX 內容與缺少帳戶聲明皆須拋出可讀錯誤', () => {
   assert.throws(() => parseOfx('date,amount\n2026-01-01,100'), OfxParseError);
   assert.throws(() => parseOfx('<OFX>\n<SIGNONMSGSRSV1></SIGNONMSGSRSV1>\n</OFX>'), OfxParseError);

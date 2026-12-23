@@ -21,6 +21,7 @@ function convertRocDate(rocStr) {
   return `${year}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
 }
 
+// 查不到時回傳 null，和「這段期間真的沒有除權息」的空清單分開。
 async function fetchTwseDividendList(startDate, endDate) {
   const key = `${startDate}_${endDate}`;
   const now = Date.now();
@@ -33,8 +34,11 @@ async function fetchTwseDividendList(startDate, endDate) {
   try {
     const url = `https://www.twse.com.tw/rwd/zh/exRight/TWT49U?response=json&startDate=${startDate}&endDate=${endDate}`;
     const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
-    if (json.stat !== "OK" || !json.data) return [];
+    // 證交所只用文字說明沒有資料或日期超出範圍，其他文字都當成查詢失敗。
+    if (/沒有符合|小於|大於/.test(String(json.stat))) return [];
+    if (json.stat !== "OK") throw new Error(`stat ${json.stat}`);
     const records = json.data.map((row) => ({
       dateRoc: row[0],
       date: convertRocDate(row[0]),
@@ -44,11 +48,13 @@ async function fetchTwseDividendList(startDate, endDate) {
       type: row[6],
       detailKey: row[11],
     }));
+    if (records.length > 0 && !records.some((r) => r.date))
+      throw new Error("日期欄位無法辨識");
     dividendCache[key] = { data: records, timestamp: now };
     return records;
   } catch (e) {
     console.error("TWSE TWT49U 查詢失敗:", e.message);
-    return [];
+    return null;
   }
 }
 
@@ -245,11 +251,19 @@ async function handlePOST(request) {
     }
 
     let allDividends = [];
+    const listErrors = [];
     if (twSymbolSet.size > 0) {
       for (let y = minYear; y <= maxYear; y++) {
         const sd = `${y}0101`;
         const ed = y === maxYear ? today.replace(/-/g, "") : `${y}1231`;
         const divs = await fetchTwseDividendList(sd, ed);
+        if (!divs) {
+          // 少了這一年的配股，之後年度的股數就算不出來，等下次一起同步。
+          listErrors.push(
+            `台股 ${y} 年${y < maxYear ? "起" : ""}的除權息清單查詢失敗，請稍後再同步`,
+          );
+          break;
+        }
         allDividends = allDividends.concat(
           divs.map((d) => ({ ...d, market: "TW" })),
         );
@@ -330,7 +344,7 @@ async function handlePOST(request) {
     return NextResponse.json({
       synced: plan.records.length,
       skipped: plan.skipped,
-      errors: plan.errors.slice(0, 10),
+      errors: [...listErrors, ...plan.errors].slice(0, 10),
     });
   } catch (e) {
     console.error("股利同步失敗:", e.message);

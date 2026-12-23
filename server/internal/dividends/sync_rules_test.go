@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -168,5 +169,63 @@ func TestSyncRetriesAfterDetailFailure(t *testing.T) {
 	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":1,"skipped":0,"errors":[]}`)
 	if got, want := dividends(t, s), "tw2 2026-07-15 1500 100 sec TWSE自動同步（每股$1.5, 每千股配100股）"; got != want {
 		t.Errorf("得到 %s，應為 %s", got, want)
+	}
+}
+
+// 某一年的清單查不到時，之前的年度照常寫入，之後的年度先不算，並告訴使用者要重試。
+func TestSyncListFailureMatchesNode(t *testing.T) {
+	broken := exRight("115年03月10日", "2330", "1", "息")
+	for name, reply := range map[string]any{
+		"503": 503, "空物件": object{}, "資料是空物件": object{"stat": "OK", "data": object{}}, "狀態不認得": object{"stat": "系統忙碌中"},
+		"多一欄": listOf(append([]any{"1"}, broken...)), "沒有資料": object{"stat": "很抱歉，沒有符合條件的資料!"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel() // 每個案例都要啟動一次 Node
+			goDB, nodeDB := testdb.New(t), testdb.New(t)
+			for _, s := range []*store.Store{goDB, nodeDB} {
+				seed(t, s)
+				addTrades(t, s, trade{id: "a", date: "2024-01-02", shares: 1000, price: 5, account: "sec", created: 1})
+			}
+			replies := map[string]any{
+				"startDate=2024": listOf(exRight("113年07月15日", "2330", "5", "息")), "startDate=2025": reply,
+				"startDate=2026": listOf(exRight("115年07月15日", "2330", "7", "息")),
+			}
+			w := (&market{replies: replies}).api(t, goDB).Do("u", "POST", api+"/sync", "")
+			node := runNode(t, nodeDB, []nodeRequest{{"POST", api + "/sync", ""}}, replies)[0]
+			answer, rows := `{"synced":1,"skipped":0,"errors":["台股 2025 年起的除權息清單查詢失敗，請稍後再同步"]}`, "tw 2024-07-15 5000 0 sec TWSE自動同步（每股$5）"
+			if name == "沒有資料" {
+				answer, rows = `{"synced":2,"skipped":0,"errors":[]}`, rows+"\ntw 2026-07-15 7000 0 sec TWSE自動同步（每股$7）"
+			}
+			var want any
+			_ = json.Unmarshal([]byte(answer), &want)
+			if got := strings.TrimSpace(w.Body.String()); got != answer || !reflect.DeepEqual(node.Body, want) {
+				t.Errorf("Go %s\nNode %v\n應為 %s", got, node.Body, answer)
+			}
+			if g, n := dividends(t, goDB), dividends(t, nodeDB); g != rows || n != rows {
+				t.Errorf("Go\n%s\nNode\n%s\n應為\n%s", g, n, rows)
+			}
+		})
+	}
+}
+
+// 清單的金額或格式異常時不能寫入錯誤的股利，也不能動到已經有的。
+func TestSyncBrokenList(t *testing.T) {
+	good := exRight("115年07月15日", "2330", "5", "息")
+	for name, reply := range map[string]any{
+		"多一欄": listOf(append([]any{"1"}, good...)), "金額是 --": listOf(exRight("115年07月15日", "2330", "--", "息")),
+		"金額是 X": listOf(exRight("115年07月15日", "2330", "X5", "息")), "金額是全形": listOf(exRight("115年07月15日", "2330", "５.０", "息")),
+		"負數": listOf(exRight("115年07月15日", "2330", "-5", "息")), "HTML": "<html>維護中</html>", "空的": "", "資料是空物件": object{"stat": "OK", "data": object{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := testdb.New(t)
+			seed(t, s)
+			addTrades(t, s, trade{id: "a", date: "2026-01-02", shares: 1000, price: 500, created: 1})
+			testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, note) VALUES ('old', 'u', 'tw', '2026-05-05', 77, '手動')`)
+			w := (&market{replies: map[string]any{twseList: reply}}).api(t, s).Do("u", "POST", api+"/sync", "")
+			if got := dividends(t, s); w.Code != 200 || got != "tw 2026-05-05 77 0  手動" {
+				t.Errorf("%d %s\n%s", w.Code, w.Body, got)
+			}
+		})
 	}
 }

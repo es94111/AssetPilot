@@ -153,6 +153,10 @@ export function planDividendSync<H extends DividendHolding>(
       }
       cashPerShare = detail.cashDividendPerShare;
       stockPer1000 = detail.stockDividendPer1000;
+    } else if (cashPerShare <= 0) {
+      plan.skipped++;
+      plan.errors.push(`${event.symbol} ${event.date} 的每股股利無法辨識`);
+      continue;
     }
 
     const cashPrecision = event.market === "US" ? 100 : 1;

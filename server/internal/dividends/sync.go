@@ -65,13 +65,14 @@ func (h handlers) sync(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		return httpapi.JSON(http.StatusOK, out)
 	}
 	s := From(h.d)
-	events, err := s.events(ctx, held, year)
+	events, failed, err := s.events(ctx, held, year)
 	if err != nil {
 		return nil, err
 	}
 	if out, err = s.save(ctx, id.OwnerID, held, events); err != nil {
 		return nil, err
 	}
+	out.Errors = append(failed, out.Errors...)
 	out.Errors = out.Errors[:min(10, len(out.Errors))]
 	return httpapi.JSON(http.StatusOK, out)
 }
@@ -174,8 +175,8 @@ func (h *holding) sharesBefore(exDate string, given []dbq.StockTradesHistoryRow)
 }
 
 // events 向證交所與 Yahoo 查詢這些股票的除權息，並去除重複。year 是 0 時從第一次買進的年度開始。
-// 證交所查不到時當成沒有資料；Yahoo 失敗則整次同步失敗，都和 Node 相同。
-func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event, error) {
+// 證交所某一年查不到時寫進 failed，其他來源照常；Yahoo 失敗則整次同步失敗，都和 Node 相同。
+func (s *Service) events(ctx context.Context, held *holdings, year int) (_ []event, failed []string, _ error) {
 	today := s.d.Now().Local().Format(time.DateOnly) // Node 用伺服器所在時區的日期
 	thisYear, _ := strconv.Atoi(today[:4])
 	first, last := year, year
@@ -196,10 +197,20 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 			if y == last { // 指定過去的年度時也是查到今天，和 Node 相同
 				end = strings.ReplaceAll(today, "-", "")
 			}
-			all = append(all, s.list(ctx, strconv.Itoa(y)+"0101", end)...)
+			list, err := s.list(ctx, strconv.Itoa(y)+"0101", end)
+			if err != nil { // 少了這一年的配股，之後年度的股數就算不出來，等下次一起同步
+				s.warn("證交所除權息清單查詢失敗", err)
+				since := ""
+				if y < last {
+					since = "起"
+				}
+				failed = append(failed, "台股 "+strconv.Itoa(y)+" 年"+since+"的除權息清單查詢失敗，請稍後再同步")
+				break
+			}
+			all = append(all, list...)
 			if y < last {
 				if err := s.wait(ctx, listGap); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 			}
 		}
@@ -219,7 +230,7 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 		paid, err := quotes.From(s.d).USDividends(ctx, h.symbol, from, to)
 		if err != nil {
 			s.warn("美股配息查詢失敗", err)
-			return nil, httpapi.Reject(http.StatusInternalServerError, "同步失敗："+err.Error())
+			return nil, nil, httpapi.Reject(http.StatusInternalServerError, "同步失敗："+err.Error())
 		}
 		for _, d := range paid {
 			all = append(all, event{market: stocks.US, symbol: h.symbol, date: d.Date, perShare: d.AmountPerShare, kind: "息",
@@ -237,7 +248,7 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 		}
 		seen[key] = true
 		return false
-	}), nil
+	}), failed, nil
 }
 
 // errDetailMissing 代表上鎖後的資料和查詢時不同，需要還沒查過的明細。
@@ -343,6 +354,10 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 				continue
 			}
 			cash, per1000 = d.cashPerShare, d.sharesPer1000
+		} else if cash <= 0 {
+			out.Skipped++
+			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 的每股股利無法辨識")
+			continue
 		}
 		r := e.record(h.stockID, shares, cash, per1000)
 		if r.Cash == 0 && r.StockShares == 0 {

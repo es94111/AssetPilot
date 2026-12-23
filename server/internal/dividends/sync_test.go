@@ -264,7 +264,7 @@ func TestSyncCache(t *testing.T) {
 func TestSyncSourceFailures(t *testing.T) {
 	refused := errors.New("連線失敗")
 	good := listOf(exRight("115年07月15日", "2330", "5", "權息"), exRight("115年08月15日", "2881", "5", "權"), exRight("115年09月15日", "2881", "5", "息"))
-	const usOnly = `{"synced":1,"skipped":0,"errors":[]}`
+	const usOnly, noList = `{"synced":1,"skipped":0,"errors":[]}`, `{"synced":1,"skipped":0,"errors":["台股 2026 年的除權息清單查詢失敗，請稍後再同步"]}`
 	const noDetail = `{"synced":1,"skipped":3,"errors":["2330 2026-07-15 無法取得除權明細","2881 2026-08-15 無法取得除權明細",` +
 		`"2881 2026-09-15 要等 2026-08-15 的除權入帳才能計算，請稍後再同步，或手動新增 2026-08-15 的股利"]}`
 	for _, c := range []struct {
@@ -273,10 +273,15 @@ func TestSyncSourceFailures(t *testing.T) {
 		status              int
 		want, rows          string
 	}{
-		{"清單連不上", refused, 404, nil, 200, usOnly, "1 3"},
-		{"清單不是 JSON", "<html>", 404, nil, 200, usOnly, "1 3"},
-		{"清單的狀態不對", object{"stat": "很抱歉，沒有符合條件的資料!"}, 404, nil, 200, usOnly, "1 3"},
-		{"清單的內容不對", object{"stat": "OK", "data": []any{5}}, 404, nil, 200, usOnly, "1 3"},
+		{"清單連不上", refused, 404, nil, 200, noList, "1 3"},
+		{"清單是 503", 503, 404, nil, 200, noList, "1 3"},
+		{"清單不是 JSON", "<html>", 404, nil, 200, noList, "1 3"},
+		{"清單的狀態不認得", object{"stat": "系統忙碌中"}, 404, nil, 200, noList, "1 3"},
+		{"清單的內容不對", object{"stat": "OK", "data": []any{5}}, 404, nil, 200, noList, "1 3"},
+		{"清單沒有內容", object{"stat": "OK"}, 404, nil, 200, noList, "1 3"},
+		{"清單多一欄", listOf(append([]any{"1"}, good["data"].([][]any)[0]...)), 404, nil, 200, noList, "1 3"},
+		{"這段期間沒有除權息", object{"stat": "很抱歉，沒有符合條件的資料!"}, 404, nil, 200, usOnly, "1 3"},
+		{"日期太早", object{"stat": "查詢開始日期小於92年5月5日，請重新查詢!"}, 404, nil, 200, usOnly, "1 3"},
 		{"明細連不上", good, refused, nil, 200, noDetail, "1 3"},
 		{"明細沒有資料", good, object{"stat": "ok", "data": []any{}}, nil, 200, noDetail, "1 3"},
 		{"Yahoo 失敗", good, detailOf("1", "10"), 502, 500, `{"error":"同步失敗：Yahoo Finance HTTP 502"}`, "0 3"},

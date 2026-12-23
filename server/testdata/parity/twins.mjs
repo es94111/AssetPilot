@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { bindIDs, differences, snapshot } from './database.mjs';
+import { installImportFault, verifyTransactionImports } from './transaction-imports.mjs';
 import { verifyCSVImports } from './csv-imports.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { text } from 'node:stream/consumers';
@@ -142,6 +143,7 @@ async function seed() {
       db.run(`INSERT INTO data_operation_audit_log (id,user_id,role,action,ip_address,user_agent,timestamp,result,is_admin_operation,metadata)
               VALUES ('old-log','owner','user','test.old','127.0.0.1','Test','2001-01-01T00:00:00.000Z','success',0,'{}')`);
     }
+    if (process.env.PARITY_SUITE === 'core') installImportFault(db);
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
       db.run(`INSERT INTO categories (id,user_id,name,type,color,sort_order)
@@ -234,6 +236,10 @@ async function checkViewer(database) {
       const loggedOut = await db.query("SELECT user_id FROM login_sessions WHERE revoked_at > 0 ORDER BY user_id");
       assert.deepEqual(loggedOut.rows.map((r) => r.user_id), ['owner', 'viewer']);
       console.log(database, 'account removal and retained login method verified');
+    }
+    if (process.env.PARITY_SUITE === 'core') {
+      await verifyTransactionImports(db);
+      console.log(database, 'IMP-02/03 verified disconnect, retry, duplicate rows and replay');
     }
     if (process.env.PARITY_SUITE === 'investments') {
       await verifyCSVImports(db);

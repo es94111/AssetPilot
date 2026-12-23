@@ -179,7 +179,10 @@ test('each dual-format export checks CSV and Excel cells without double counting
   assert.equal(deletions.length, 5);
   const imports = expanded.filter((c) => c.name.includes('/imp01-'));
   assert.equal(imports.length, 4);
-  assert.equal(expanded.length, scenarios.length + books.length + challenges.length + states.length + probes.length + deletions.length + imports.length);
+  const transactions = expanded.filter((c) => c.name.startsWith('importTransactions/imp'));
+  assert.equal(transactions.length, 4);
+  const extras = [books, challenges, states, probes, deletions, imports, transactions];
+  assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     assert.match(c.path, /\/export\?format=xlsx$/);
     assert.ok(Object.keys(c.expect).some((key) => key.startsWith('/rows/1/')));
@@ -207,6 +210,22 @@ test('IMP-01 exercises decoded statements, a missing header and a bad final row'
   assert.match(big5.body.content, /中文\r\n2026\/09\/21,.5,中文$/);
   assert.equal(big5.expect['/statementTotal'], 2);
   assert.equal(new Set(requests.map((c) => c.name)).size, 4);
+});
+
+test('IMP-02 retries the interrupted batch, IMP-03 resends duplicates and a bad row', () => {
+  const probes = requestsFor(suites.get('core')).filter((c) => c.name.startsWith('importTransactions/imp'));
+  assert.deepEqual(probes.map((c) => c.expectStatus), [500, 200, 200, 200]);
+  const [failure, retry, mixed, replay] = probes;
+  assert.equal(failure.expect['/failedAt'], 'writing');
+  assert.deepEqual(failure.body, retry.body);
+  assert.equal(retry.expect['/imported'], retry.body.rows.length);
+  assert.equal(retry.body.rows[1].note, 'imp02-second');
+  assert.deepEqual(mixed.body, replay.body);
+  assert.deepEqual(mixed.body.rows[0], mixed.body.rows[1]);
+  assert.equal(mixed.body.rows[2].amount, '-1');
+  assert.equal(mixed.expect['/errors/0/row'], 4);
+  assert.equal(replay.expect['/skipped'], mixed.body.rows.length);
+  assert.equal(replay.expect['/imported'], 0);
 });
 
 test('STK-04 checks a temporary short position and a valid whole-batch delete', () => {

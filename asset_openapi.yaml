@@ -4713,13 +4713,20 @@ paths:
                   created: { $ref: '#/components/schemas/ImportCreated' }
                   unknownColumns: { type: array, items: { type: string } }
 
-  # ── 預算 ──────────────────────────────
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ── 預算 ──────────────────────────────
   /api/budgets:
     get:
       operationId: getBudgets

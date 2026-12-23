@@ -10,7 +10,6 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -30,22 +29,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
-func load[T any](t *testing.T, name string) []T {
-	t.Helper()
-	b, err := os.ReadFile("../../testdata/golden/" + name + ".json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var v []T
-	if err := json.Unmarshal(b, &v, json.MatchCaseInsensitiveNames(true)); err != nil {
-		t.Fatal(err)
-	}
-	if len(v) == 0 {
-		t.Fatalf("%s 是空的，不能當成通過", name)
-	}
-	t.Logf("%s：%d 筆", name, len(v))
-	return v
-}
+func load[T any](t *testing.T, name string) []T { t.Helper(); return Load[T](t, name) }
 
 // 忽略物件欄位順序。陣列順序、null、缺少欄位及所有值都必須一致。
 func checkJSON(t *testing.T, index int, scenario string, got any, want jsontext.Value) {

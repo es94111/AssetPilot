@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 const (
@@ -110,4 +112,24 @@ func ParseISO(value string) (string, error) {
 func ValidDate(s string) bool {
 	_, ok := parseDate(s)
 	return ok && s >= "0100"
+}
+
+var (
+	compactDate = regexp.MustCompile(`^\d{8}$`)
+	slashDate   = regexp.MustCompile(`^(\d{4})/(\d{1,2})/(\d{1,2})$`)
+)
+
+// NormalizeDate 對應 lib/accountHelpers.ts 的 normalizeDate。接受 2026-01-02、20260102 與 2026/1/2，
+// 一律轉成 YYYY-MM-DD，日期不存在時回傳空字串。
+func NormalizeDate(s string) string {
+	s = textx.Trim(s)
+	if compactDate.MatchString(s) {
+		s = s[:4] + "-" + s[4:6] + "-" + s[6:]
+	} else if m := slashDate.FindStringSubmatch(s); m != nil {
+		s = fmt.Sprintf("%s-%02s-%02s", m[1], m[2], m[3])
+	}
+	if !ValidDate(s) {
+		return ""
+	}
+	return s
 }

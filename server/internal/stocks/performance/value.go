@@ -6,7 +6,6 @@ import (
 	"encoding/json/v2"
 	"slices"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
@@ -73,18 +72,7 @@ func decimalText(d *apd.Decimal) *string {
 	if d == nil {
 		return nil
 	}
-	var r apd.Decimal
-	r.Reduce(d)
-	exp := int64(r.Exponent) + r.NumDigits() - 1
-	var s string
-	switch {
-	case r.IsZero():
-		s = "0"
-	case exp <= -7 || exp >= 21:
-		s = strings.ToLower(r.Text('E'))
-	default:
-		s = r.Text('f')
-	}
+	s := money.Text(d)
 	return &s
 }
 

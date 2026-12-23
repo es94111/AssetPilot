@@ -4,6 +4,7 @@ package core
 import (
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
@@ -36,6 +37,8 @@ type Deps struct {
 	Audit  *audit.Writer
 	// ClientIP 是整個程式共用的來源判斷，不要自己讀 X-Forwarded-For。
 	ClientIP func(*http.Request) string
+
+	shared sync.Map // 見 Shared
 }
 
 // NowMS 對應 Date.now()。

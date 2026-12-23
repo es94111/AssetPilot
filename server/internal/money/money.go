@@ -26,8 +26,13 @@ var (
 func RoundPlaces(d *apd.Decimal, places int32) (*apd.Decimal, error) {
 	out := new(apd.Decimal)
 	c := newContext(100, apd.RoundHalfUp)
-	_, err := c.Quantize(out, d, -places)
-	return out, err
+	if _, err := c.Quantize(out, d, -places); err != nil {
+		if d.Form == apd.Finite && d.Exponent >= -places {
+			return out.Set(d), nil // 數字太大，補不滿小數位，但本來就不需要捨入
+		}
+		return nil, err
+	}
+	return out, nil
 }
 
 // ProportionalHalfUp 將 total × part ÷ sum 四捨五入到整數。與 Node 的 BigInt

@@ -99,3 +99,44 @@ func DecryptVersionedSecret(payload string, key []byte, p Purpose, kid string) (
 	plain, err := open(derived, fields[0], fields[1], fields[2], aad)
 	return string(plain), err
 }
+
+// EncryptSecret 對應 lib/apiTokenCore.ts 的 encryptSecret，沒有版本的舊格式：
+// <iv>.<tag>.<密文>，金鑰是 master 的 SHA-256。發票連線與收據辨識的設定仍使用這個格式。
+func EncryptSecret(plain, master string) (string, error) {
+	if master == "" {
+		return "", errNoMaster
+	}
+	key := sha256.Sum256([]byte(master))
+	defer clear(key[:])
+	iv, tag, data, err := seal(key[:], []byte(plain), nil)
+	if err != nil {
+		return "", err
+	}
+	encode := base64.StdEncoding.EncodeToString
+	return encode(iv) + "." + encode(tag) + "." + encode(data), nil
+}
+
+var errNoMaster = errors.New("缺少加密用的主密鑰")
+
+// DecryptSecret 對應 decryptSecret，解開 EncryptSecret 的格式。
+func DecryptSecret(payload, master string) (string, error) {
+	if master == "" {
+		return "", errNoMaster
+	}
+	parts := strings.Split(payload, ".")
+	if len(parts) != 3 {
+		return "", errInvalid
+	}
+	var fields [3][]byte
+	for i, part := range parts {
+		b, err := base64.StdEncoding.DecodeString(part)
+		if err != nil {
+			return "", errInvalid
+		}
+		fields[i] = b
+	}
+	key := sha256.Sum256([]byte(master))
+	defer clear(key[:])
+	plain, err := open(key[:], fields[0], fields[1], fields[2], nil)
+	return string(plain), err
+}

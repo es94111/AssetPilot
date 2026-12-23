@@ -84,7 +84,7 @@ func failure(status int, body string) *Response {
 func Serve(log *slog.Logger, h Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		resp, err := Call(h, r)
-		if err := Settle(log, r, resp, err).send(w); err != nil {
+		if err := compress(r, Settle(log, r, resp, err)).send(w); err != nil {
 			log.Debug("回應沒有完整送出", "method", r.Method, "path", r.URL.Path, "err", err)
 		}
 	}

@@ -68,7 +68,9 @@ Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利�
 
 | 套件 | 用途 |
 | --- | --- |
-| `core` | `Deps` 放資料庫、時間、環境變數、對外連線、金鑰環、權限入口與背景工作 |
+| `core` | `Deps` 放資料庫、時間、環境變數、對外連線、金鑰環、登入、帳本、稽核、權限入口與背景工作。好幾個群組要共用同一份快取或狀態時用 `core.Shared`，不必修改 `Deps` |
+| `app` | 依設定組裝以上元件，主程式與整合測試共用 |
+| `rates`、`usersettings` | 匯率與台幣換算、個人幣別設定 |
 | `access` | `User`、`LedgerWrite`、`Admin`、`SuperAdmin` 四種入口，對應 Node 的 `requireAuth`、`withLedgerWriteAudit`、`requireAdmin`、`requireSuperAdmin` |
 | `httpapi` | 處理函式回傳 `Response`。要拒絕請求時回傳 `Reject(狀態碼, 文字)` |
 | `store`、`dbq` | 交易、鎖，以及由 `db/queries/*.sql` 產生的查詢 |
@@ -126,9 +128,15 @@ go run ./cmd/schema drift
 
 ## 標準答案的版本管理
 
-`testdata/reference.json` 記錄 34 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 40 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
+早期的 34 組記在 `testdata/reference.json`，之後每個群組各有自己的 `testdata/cases/<群組>.mjs` 與同名的 `.json`，平行開發時不會改到同一個檔案。摘要記錄筆數與 SHA-256，每組至少 2,000 筆，原始測資重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 30 組，在 `internal/obs` 驗證 Sentry 遮蔽，在 `internal/ledger` 與 `internal/audit` 驗證帳本權限和稽核，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+新增一組：
+
+1. 寫 `testdata/cases/<群組>.mjs`，用 `cases-kit.mjs` 的工具產生輸入，答案一律呼叫現行 Node 函式取得。範例見 `cases/shared.mjs`。
+2. 產生測資並寫下摘要：`node testdata/gen.mjs .. testdata/golden`，再執行 `node testdata/compare-golden.mjs --record testdata/golden <群組>`。
+3. Go 測試用 `golden.Load[T](t, "名稱")` 逐筆核對。
+
+只有在確認參考行為或測試案例刻意改變後，才重建既有的摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
 
 ### 設定、時區、金額與紀錄
 

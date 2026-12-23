@@ -50,6 +50,10 @@ type App struct {
 	retry   time.Duration
 	life    context.Context // New 收到的 ctx，程式停止時取消
 
+	pausing sync.Mutex // 保護 paused，並讓「檢查編號」和「開放」一起完成
+	paused  bool
+	round   atomic.Int64 // 第幾次暫停
+
 	jobs     *scheduler.Scheduler
 	stopJobs context.CancelFunc
 	running  sync.WaitGroup // 固定時間執行的工作
@@ -98,7 +102,10 @@ func (a *App) ready() error {
 }
 
 // verify 檢查一次資料庫結構並開啟金鑰環，通過就開放需要登入的 API。
+//
+// 檢查期間若又暫停了，結果是舊的資料庫，不能用來開放。
 func (a *App) verify(ctx context.Context) error {
+	round := a.round.Load()
 	extra, err := a.Deps.Store.VerifySchema(ctx)
 	if err == nil {
 		_, err = a.keys.Initialize(ctx)
@@ -106,20 +113,45 @@ func (a *App) verify(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	a.checked.Store(true)
+	if !a.open(round) {
+		return nil
+	}
 	if len(extra) > 0 {
 		a.Deps.Log.Warn("資料庫有程式不認得的限制或觸發器，可能影響寫入結果", "names", extra)
 	}
 	return nil
 }
 
-// pause 對應 core.Deps.Pause。
+// open 只在暫停的編號沒有變時開放，回傳是否開放了。
+func (a *App) open(round int64) bool {
+	a.pausing.Lock()
+	defer a.pausing.Unlock()
+	if a.paused || a.round.Load() != round {
+		return false
+	}
+	a.checked.Store(true)
+	return true
+}
+
+// pause 對應 core.Deps.Pause。每次暫停都有新的編號，之前留下的 resume 與背景重試看到編號變了就不做事。
 //
-// 還原較舊的備份後，結構可能要等 Node 重新啟動才補齊；換了根金鑰的備份則解不開金鑰環。
-// 這時繼續服務會寫壞資料，所以維持 503 並在背景重試，不會停止伺服器。
+// 還原前會先確認結構與金鑰環，所以結束後檢查不過通常是資料庫剛好連不上。這時維持 503 並在背景重試，不會停止伺服器。
 func (a *App) pause() (resume func(context.Context)) {
+	a.pausing.Lock()
+	defer a.pausing.Unlock()
+	round := a.round.Add(1)
+	a.paused = true
 	a.checked.Store(false)
 	return func(ctx context.Context) {
+		a.pausing.Lock()
+		current := a.round.Load() == round
+		if current {
+			a.paused = false
+		}
+		a.pausing.Unlock()
+		if !current {
+			return
+		}
 		a.keys.ClearCache()
 		err := a.verify(ctx)
 		if err == nil {
@@ -133,8 +165,8 @@ func (a *App) pause() (resume func(context.Context)) {
 					return
 				case <-time.After(a.retry):
 				}
-				if a.checked.Load() {
-					return // 又還原了一次，而且已經通過
+				if a.round.Load() != round {
+					return // 又暫停了，由新的那一次負責
 				}
 				if a.verify(a.life) == nil {
 					a.Deps.Log.Info("更換資料庫後的檢查通過")

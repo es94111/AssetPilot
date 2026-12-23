@@ -55,6 +55,7 @@ type Service struct {
 	smtp              smtpSettings
 	resendKey         string
 	resendFrom        string
+	timeouts          smtpTimeouts
 }
 
 // From 取得整個程式共用的一份。
@@ -71,6 +72,7 @@ func New(d *core.Deps) *Service {
 			from: cmp.Or(env("SMTP_FROM"), env("SMTP_USER"), "noreply@localhost"),
 		},
 		resendKey: env("RESEND_API_KEY"), resendFrom: env("RESEND_FROM_EMAIL"),
+		timeouts: nodemailerTimeouts,
 	}
 }
 

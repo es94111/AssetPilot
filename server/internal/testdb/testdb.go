@@ -211,7 +211,7 @@ func Warm(t testing.TB, s *store.Store, n int) {
 var turns sync.Map // 正在進行的併發測試名稱
 
 // takeTurn 限制同時進行的併發測試，避免多個套件一起執行時用光資料庫連線。
-// CI 的 PostgreSQL 上限是 100 條，每個併發測試用 20 條，所以最多三個同時跑。
+// CI 的 PostgreSQL 上限是 300 條，每個併發測試用 22 條，其他套件同時也要連線，所以最多三個同時跑。
 func takeTurn(t testing.TB) {
 	t.Helper()
 	// 輪到之後要等測試結束才放開。同一個測試再排一次，抽到同一把鎖就會永遠等自己。

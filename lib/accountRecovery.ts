@@ -13,6 +13,9 @@ import { uid, normalizeEmail } from './loginHelpers';
 import { checkRateLimit, type RateLimitEntry } from './rateLimit';
 import { resolvePasskeyExpectedOrigin, type OriginHeadersLike } from './originPolicy';
 import { writeOperationAudit } from './auditHelpers';
+import { revokeAllApiTokens } from './apiTokenAuth';
+import { revokeAllMcpCredentials } from './mcpAuth';
+import { revokeAllMcpOAuthConnections } from './mcpOAuth';
 import { getRequestIpFromHeaders, getUserAgentFromHeaders } from './loginHelpers';
 
 export const RECOVERY_CODE_COUNT = 10;
@@ -232,6 +235,17 @@ export function removePasskeysExcept(userId: string, keepCredentialId: string): 
   getDB().run('DELETE FROM passkey_credentials WHERE user_id = ? AND credential_id <> ?', [userId, keepCredentialId]);
   saveDB();
   return rows.length;
+}
+
+/**
+ * 復原後一併撤銷 API Token 與 AI 工具連線，不讓先前拿到帳號的人繼續存取。只計算原本有效的筆數。
+ * 要在復原碼確定用掉之後呼叫，復原失敗時不能撤銷任何東西。
+ */
+export function revokeExternalAccess(userId: string, now = Date.now()): { apiTokens: number; aiConnections: number } {
+  return {
+    apiTokens: revokeAllApiTokens(userId, now),
+    aiConnections: revokeAllMcpCredentials(userId, now) + revokeAllMcpOAuthConnections(userId, now),
+  };
 }
 
 /** 復原流程的信任來源檢查：Origin 必須存在且符合伺服器信任清單。 */

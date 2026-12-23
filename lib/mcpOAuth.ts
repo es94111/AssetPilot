@@ -1064,6 +1064,18 @@ export function revokeMcpOAuthToken(client: McpOAuthClient, token: string): void
   saveDB();
 }
 
+/** 切斷一個人所有以 OAuth 連線的 AI 工具，包括還沒兌換的授權碼。回傳原本仍有授權的工具數。復原帳號時使用。 */
+export function revokeAllMcpOAuthConnections(userId: string, now = Date.now()): number {
+  const db = getDB();
+  const live = 'user_id = ? AND COALESCE(revoked_at, 0) = 0 AND expires_at > ?';
+  const tools = Number(queryOne(`SELECT COUNT(DISTINCT client_id) AS cnt FROM mcp_oauth_tokens WHERE ${live}`, [userId, now])?.cnt) || 0;
+  db.run('UPDATE mcp_oauth_authorization_codes SET consumed_at = ? WHERE user_id = ? AND COALESCE(consumed_at, 0) = 0', [now, userId]);
+  db.run(`UPDATE mcp_oauth_tokens SET revoked_at = ? WHERE ${live}`, [now, userId, now]);
+  db.run('DELETE FROM mcp_oauth_connections WHERE user_id = ?', [userId]);
+  saveDB();
+  return tools;
+}
+
 export interface McpOAuthConnectionSummary {
   clientId: string;
   clientName: string;

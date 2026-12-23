@@ -75,7 +75,7 @@ func (s *Service) Authenticate(r *http.Request) (Identity, error) {
 		return Identity{}, err
 	}
 	if reason != "" {
-		return Identity{}, s.expired(reason)
+		return Identity{}, expired(reason)
 	}
 	isAdmin := truthy(user.IsAdmin)
 	return Identity{
@@ -94,7 +94,7 @@ func (s *Service) Authenticate(r *http.Request) (Identity, error) {
 }
 
 // expired 對應 authErrorResponse：401 並清掉瀏覽器的登入 Cookie。
-func (s *Service) expired(reason string) error {
+func expired(reason string) error {
 	resp, err := httpapi.JSON(http.StatusUnauthorized, map[string]string{"error": reason})
 	if err != nil {
 		return err

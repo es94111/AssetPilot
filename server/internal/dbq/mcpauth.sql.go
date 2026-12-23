@@ -102,6 +102,21 @@ func (q *Queries) McpAuthCodeOwner(ctx context.Context, codeHash string) (string
 	return user_id, err
 }
 
+const mcpAuthConsumeAllCodes = `-- name: McpAuthConsumeAllCodes :exec
+UPDATE mcp_oauth_authorization_codes SET consumed_at = $1::bigint
+WHERE user_id = $2 AND COALESCE(consumed_at, 0) = 0
+`
+
+type McpAuthConsumeAllCodesParams struct {
+	Now    int64
+	UserID string
+}
+
+func (q *Queries) McpAuthConsumeAllCodes(ctx context.Context, arg McpAuthConsumeAllCodesParams) error {
+	_, err := q.db.Exec(ctx, mcpAuthConsumeAllCodes, arg.Now, arg.UserID)
+	return err
+}
+
 const mcpAuthConsumeCode = `-- name: McpAuthConsumeCode :execrows
 UPDATE mcp_oauth_authorization_codes SET consumed_at = $1::bigint
 WHERE code_hash = $2 AND consumed_at = 0
@@ -118,6 +133,15 @@ func (q *Queries) McpAuthConsumeCode(ctx context.Context, arg McpAuthConsumeCode
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const mcpAuthForgetConnections = `-- name: McpAuthForgetConnections :exec
+DELETE FROM mcp_oauth_connections WHERE user_id = $1
+`
+
+func (q *Queries) McpAuthForgetConnections(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, mcpAuthForgetConnections, userID)
+	return err
 }
 
 const mcpAuthHasLiveToken = `-- name: McpAuthHasLiveToken :one
@@ -480,6 +504,49 @@ func (q *Queries) McpAuthRefreshToken(ctx context.Context, tokenHash string) (Mc
 		&i.UserIsActive,
 	)
 	return i, err
+}
+
+const mcpAuthRevokeAllCredentials = `-- name: McpAuthRevokeAllCredentials :execrows
+
+UPDATE mcp_credentials SET revoked_at = $1::bigint
+WHERE user_id = $2 AND COALESCE(revoked_at, 0) = 0
+  AND (COALESCE(expires_at, 0) = 0 OR expires_at >= $1::bigint)
+`
+
+type McpAuthRevokeAllCredentialsParams struct {
+	Now    int64
+	UserID string
+}
+
+// 復原帳號時撤銷所有 AI 工具（lib/accountRecovery.ts）。呼叫前要先鎖住使用者。
+func (q *Queries) McpAuthRevokeAllCredentials(ctx context.Context, arg McpAuthRevokeAllCredentialsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, mcpAuthRevokeAllCredentials, arg.Now, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const mcpAuthRevokeAllTokens = `-- name: McpAuthRevokeAllTokens :one
+WITH revoked AS (
+  UPDATE mcp_oauth_tokens SET revoked_at = $1::bigint
+  WHERE user_id = $2 AND COALESCE(revoked_at, 0) = 0 AND expires_at > $1::bigint
+  RETURNING client_id
+)
+SELECT count(DISTINCT client_id) FROM revoked
+`
+
+type McpAuthRevokeAllTokensParams struct {
+	Now    int64
+	UserID string
+}
+
+// 回傳失去授權的 AI 工具數，同一個工具有很多權杖也只算一個。
+func (q *Queries) McpAuthRevokeAllTokens(ctx context.Context, arg McpAuthRevokeAllTokensParams) (int64, error) {
+	row := q.db.QueryRow(ctx, mcpAuthRevokeAllTokens, arg.Now, arg.UserID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const mcpAuthRevokeCredential = `-- name: McpAuthRevokeCredential :execrows

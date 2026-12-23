@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '@/lib/apiHelpers';
 import {
   getMcpOAuthClient,
   issueMcpAuthorizationCode,
@@ -92,6 +92,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const revoked = rejectRevokedLogin(auth);
+    if (revoked) return revoked;
     const code = issueMcpAuthorizationCode({
       userId: auth.userId,
       client,

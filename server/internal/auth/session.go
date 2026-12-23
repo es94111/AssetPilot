@@ -97,6 +97,36 @@ func (s *Service) SessionActive(ctx context.Context, userID, sessionID string) (
 	return err == nil && s.SessionFresh(row.ExpiresAt, row.LastSeenAt), err
 }
 
+// HoldUser 讓 userID 在交易結束前不會被復原流程撤銷憑證。發出憑證之前呼叫，之後才讀取要檢查的資料列。
+//
+// 復原帳號時會先鎖住使用者，再撤銷登入與所有憑證。兩邊先後進行，新的憑證不是被撤銷，就是發不出來。
+// 諮詢鎖（store.LockOwner）要在這之前取得，順序和刪除帳號相同，才不會互相等待。
+func HoldUser(ctx context.Context, tx pgx.Tx, userID string) error {
+	return dbq.New(tx).AuthHoldUser(ctx, userID)
+}
+
+// HoldSession 包含 HoldUser，並回答這次登入是不是還沒有被撤銷。
+func HoldSession(ctx context.Context, tx pgx.Tx, userID, sessionID string) (bool, error) {
+	if err := HoldUser(ctx, tx, userID); err != nil {
+		return false, err
+	}
+	_, err := dbq.New(tx).AuthSession(ctx, dbq.AuthSessionParams{ID: sessionID, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// HoldLogin 在寫入新憑證的交易裡，再確認一次登入仍然有效。通過登入檢查之後、寫入之前被撤銷的，
+// 會得到和登入檢查相同的 401。會發出長期憑證或新增登入方式的端點都要呼叫。
+func HoldLogin(ctx context.Context, tx pgx.Tx, id Identity) error {
+	active, err := HoldSession(ctx, tx, id.ActorID, id.SessionID)
+	if err == nil && !active {
+		return expired(msgRevoked)
+	}
+	return err
+}
+
 // SessionInfo 是登入裝置清單的一列。
 type SessionInfo struct {
 	ID         string `json:"id"`

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -96,7 +98,14 @@ func (s *Service) registerPasskey(r *http.Request, id auth.Identity) (*httpapi.R
 	if err != nil {
 		return reject(http.StatusBadRequest, "Passkey 註冊驗證失敗："+err.Error())
 	}
-	added, err := insertPasskey(r.Context(), s.d.Store.Pool, id.ActorID, cred, body["deviceName"], s.d.Now())
+	var added bool
+	err = s.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
+		if err := auth.HoldLogin(r.Context(), tx, id); err != nil {
+			return err
+		}
+		added, err = insertPasskey(r.Context(), tx, id.ActorID, cred, body["deviceName"], s.d.Now())
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

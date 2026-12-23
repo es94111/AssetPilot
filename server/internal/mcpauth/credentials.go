@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -63,16 +64,19 @@ func isoOrNil(ms *int64) *string {
 
 // createCredential 對應 createMcpCredential。expiresAt 是毫秒，0 代表不會到期。
 // 回傳的 token 是唯一一次看得到原文的機會。
-func (s *Service) createCredential(ctx context.Context, userID, name string, expiresAt int64) (created credentialView, token string, err error) {
+func (s *Service) createCredential(ctx context.Context, by auth.Identity, name string, expiresAt int64) (created credentialView, token string, err error) {
 	now := s.d.NowMS()
 	row := dbq.McpAuthListCredentialsRow{Name: name, CreatedAt: now, ExpiresAt: &expiresAt}
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		// 上鎖後才數，同時送出的請求才不會一起超過上限。
-		if err := store.LockOwner(ctx, tx, "mcp-credentials", userID); err != nil {
+		if err := store.LockOwner(ctx, tx, "mcp-credentials", by.OwnerID); err != nil {
+			return err
+		}
+		if err := auth.HoldLogin(ctx, tx, by); err != nil {
 			return err
 		}
 		q := dbq.New(tx)
-		active, err := q.McpAuthActiveCredentials(ctx, dbq.McpAuthActiveCredentialsParams{UserID: userID, Now: now})
+		active, err := q.McpAuthActiveCredentials(ctx, dbq.McpAuthActiveCredentialsParams{UserID: by.OwnerID, Now: now})
 		if err != nil {
 			return err
 		}
@@ -81,7 +85,7 @@ func (s *Service) createCredential(ctx context.Context, userID, name string, exp
 		}
 		row.ID, token = ids.New(), opaque(personalPrefix)
 		return q.McpAuthInsertCredential(ctx, dbq.McpAuthInsertCredentialParams{
-			ID: row.ID, UserID: userID, Name: name, TokenHash: digest(token), CreatedAt: now, ExpiresAt: expiresAt,
+			ID: row.ID, UserID: by.OwnerID, Name: name, TokenHash: digest(token), CreatedAt: now, ExpiresAt: expiresAt,
 		})
 	})
 	return viewCredential(row, now), token, err
@@ -179,4 +183,23 @@ func (s *Service) setConnectionPermissions(ctx context.Context, userID, clientID
 		return nil, err
 	}
 	return new(viewConnection(dbq.McpAuthListConnectionsRow(row))), nil
+}
+
+// RevokeAll 切斷一個人所有的 AI 工具：手動憑證、OAuth 權杖、還沒兌換的授權碼與連線紀錄。
+// 回傳原本有效的連線數，也就是手動憑證數加上仍有授權的 AI 工具數。
+// 呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。
+func RevokeAll(ctx context.Context, tx pgx.Tx, userID string, now int64) (int64, error) {
+	q := dbq.New(tx)
+	credentials, err := q.McpAuthRevokeAllCredentials(ctx, dbq.McpAuthRevokeAllCredentialsParams{Now: now, UserID: userID})
+	if err != nil {
+		return 0, err
+	}
+	if err := q.McpAuthConsumeAllCodes(ctx, dbq.McpAuthConsumeAllCodesParams{Now: now, UserID: userID}); err != nil {
+		return 0, err
+	}
+	tools, err := q.McpAuthRevokeAllTokens(ctx, dbq.McpAuthRevokeAllTokensParams{Now: now, UserID: userID})
+	if err != nil {
+		return 0, err
+	}
+	return credentials + tools, q.McpAuthForgetConnections(ctx, userID)
 }

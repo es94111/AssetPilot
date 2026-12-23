@@ -14,6 +14,6 @@ export async function POST(request: NextRequest) {
   if (!deviceNonce) {
     return NextResponse.json({ error: '缺少 deviceNonce，無法建立 App 登入憑證' }, { status: 400 });
   }
-  const ticket = issueAppAuthTicket(auth.userId, deviceNonce);
+  const ticket = issueAppAuthTicket(auth.userId, deviceNonce, auth.sessionId);
   return NextResponse.json({ ticket });
 }

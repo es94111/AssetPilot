@@ -82,6 +82,11 @@ export function verifyLoginSession(userId: string, sessionId: string | undefined
   return true;
 }
 
+/** 這次登入是不是還沒有被撤銷。登入檢查之後才發出憑證的地方，用它再確認一次。 */
+export function isLoginSessionActive(userId: string, sessionId: string | undefined): boolean {
+  return !!sessionId && !!queryOne('SELECT id FROM login_sessions WHERE id = ? AND user_id = ? AND revoked_at = 0', [sessionId, userId]);
+}
+
 export function listLoginSessions(userId: string, currentSessionId?: string) {
   const rows = queryAll(
     `SELECT id, device_name, ip_address, login_at, device_id FROM login_sessions

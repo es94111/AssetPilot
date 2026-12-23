@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '@/lib/apiHelpers';
 import {
   auditRecovery,
   getRecoveryCodeStatus,
@@ -28,6 +28,9 @@ export async function POST(request: Request) {
       { status: stepUp.status, headers: NO_STORE },
     );
   }
+
+  const revoked = rejectRevokedLogin(auth);
+  if (revoked) return revoked;
 
   const before = getRecoveryCodeStatus(auth.userId);
   const codes = regenerateRecoveryCodes(auth.userId);

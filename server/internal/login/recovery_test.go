@@ -212,7 +212,7 @@ func TestRecoveryFlow(t *testing.T) {
 	body := f.completeBody(t, recovery, fresh)
 	body["removeOtherPasskeys"], body["deviceName"] = true, " 新手機 "
 	w = f.do(t, "POST", completePath, recovery, body)
-	if out := decode(t, w); out["removedPasskeys"] != 1.0 || out["user"].(fields)["id"] != "u1" || out["currentLogin"].(fields)["loginMethod"] != "passkey" {
+	if out := decode(t, w); out["removedPasskeys"] != 1.0 || out["revokedApiTokens"] != 0.0 || out["revokedAiConnections"] != 0.0 || out["user"].(fields)["id"] != "u1" || out["currentLogin"].(fields)["loginMethod"] != "passkey" {
 		t.Errorf("得到 %s", w.Body)
 	}
 	cookies := w.Header().Values("Set-Cookie")
@@ -233,7 +233,7 @@ func TestRecoveryFlow(t *testing.T) {
 	}
 	wantError(t, "同一次復原不能再用", f.do(t, "GET", recoverPath, recovery, nil), 401, msgNoRecovery)
 	wantError(t, "復原碼不能再用", f.do(t, "POST", verifyPath, "", fields{"email": "u1@example.test", "code": code}), 401, msgWrongCode)
-	if got := actions(t, f.db); got != `recovery_codes_generate:success:{"recovery_code_count":10} recovery_complete:failure:{} recovery_complete:success:{"removed_passkey_count":1} recovery_session_start:success:{}` {
+	if got := actions(t, f.db); got != `recovery_codes_generate:success:{"recovery_code_count":10} recovery_complete:failure:{} recovery_complete:success:{"removed_passkey_count":1,"revoked_ai_connection_count":0,"revoked_api_token_count":0} recovery_session_start:success:{}` {
 		t.Errorf("稽核 %s", got)
 	}
 }

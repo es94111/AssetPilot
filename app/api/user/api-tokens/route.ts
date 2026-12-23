@@ -1,7 +1,7 @@
 // app/api/user/api-tokens/route.ts — 第三方自動化整合用 API Token：列出 / 建立（issue #258）
 // 沿用既有 authToken Cookie + requireAuth() 驗證慣例（比照 app/api/user/mcp-credentials/route.ts）。
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../lib/apiHelpers';
 import { auditSensitiveAction } from '../../../../lib/auditHelpers';
 import {
   createApiToken,
@@ -38,6 +38,9 @@ export async function POST(request: NextRequest) {
     }
     expiresAtMs = parsed.getTime();
   }
+
+  const revoked = rejectRevokedLogin(auth);
+  if (revoked) return revoked;
 
   try {
     const created = createApiToken(auth.userId, String(body?.name || ''), body?.scopes, expiresAtMs);

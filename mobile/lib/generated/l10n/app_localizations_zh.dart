@@ -6531,7 +6531,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authRecoveryRegisterHint =>
-      '復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。';
+      '完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。';
 
   @override
   String get authRecoveryDeviceName => '裝置名稱';
@@ -6556,6 +6556,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authRecoveryBack => '返回登入';
+
+  @override
+  String get authRecoveryDoneTitle => '復原完成';
+
+  @override
+  String authRecoveryRevokedTokens(Object tokens) {
+    return '已撤銷 $tokens 個 API Token';
+  }
+
+  @override
+  String authRecoveryRevokedConnections(Object connections) {
+    return '已撤銷 $connections 個 AI 工具連線';
+  }
+
+  @override
+  String authRecoveryRevokedBoth(Object tokens, Object connections) {
+    return '已撤銷 $tokens 個 API Token、$connections 個 AI 工具連線';
+  }
+
+  @override
+  String get authRecoveryGoHome => '前往首頁';
+
+  @override
+  String get authRecoveryRecreate => '重新建立';
 
   @override
   String get settingsAccountRecoveryTitle => '帳號復原碼';
@@ -13967,7 +13991,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authRecoveryRegisterHint =>
-      '復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。';
+      '完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。';
 
   @override
   String get authRecoveryDeviceName => '裝置名稱';
@@ -13992,6 +14016,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authRecoveryBack => '返回登入';
+
+  @override
+  String get authRecoveryDoneTitle => '復原完成';
+
+  @override
+  String authRecoveryRevokedTokens(Object tokens) {
+    return '已撤銷 $tokens 個 API Token';
+  }
+
+  @override
+  String authRecoveryRevokedConnections(Object connections) {
+    return '已撤銷 $connections 個 AI 工具連線';
+  }
+
+  @override
+  String authRecoveryRevokedBoth(Object tokens, Object connections) {
+    return '已撤銷 $tokens 個 API Token、$connections 個 AI 工具連線';
+  }
+
+  @override
+  String get authRecoveryGoHome => '前往首頁';
+
+  @override
+  String get authRecoveryRecreate => '重新建立';
 
   @override
   String get settingsAccountRecoveryTitle => '帳號復原碼';

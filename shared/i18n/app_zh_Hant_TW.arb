@@ -10474,7 +10474,7 @@
     "description": "Web path: auth.recovery.registerTitle",
     "x-webPath": "auth.recovery.registerTitle"
   },
-  "authRecoveryRegisterHint": "復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。",
+  "authRecoveryRegisterHint": "完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。",
   "@authRecoveryRegisterHint": {
     "description": "Web path: auth.recovery.registerHint",
     "x-webPath": "auth.recovery.registerHint"
@@ -10518,6 +10518,46 @@
   "@authRecoveryBack": {
     "description": "Web path: auth.recovery.back",
     "x-webPath": "auth.recovery.back"
+  },
+  "authRecoveryDoneTitle": "復原完成",
+  "@authRecoveryDoneTitle": {
+    "description": "Web path: auth.recovery.doneTitle",
+    "x-webPath": "auth.recovery.doneTitle"
+  },
+  "authRecoveryRevokedTokens": "已撤銷 {tokens} 個 API Token",
+  "@authRecoveryRevokedTokens": {
+    "description": "Web path: auth.recovery.revokedTokens",
+    "x-webPath": "auth.recovery.revokedTokens",
+    "placeholders": {
+      "tokens": {}
+    }
+  },
+  "authRecoveryRevokedConnections": "已撤銷 {connections} 個 AI 工具連線",
+  "@authRecoveryRevokedConnections": {
+    "description": "Web path: auth.recovery.revokedConnections",
+    "x-webPath": "auth.recovery.revokedConnections",
+    "placeholders": {
+      "connections": {}
+    }
+  },
+  "authRecoveryRevokedBoth": "已撤銷 {tokens} 個 API Token、{connections} 個 AI 工具連線",
+  "@authRecoveryRevokedBoth": {
+    "description": "Web path: auth.recovery.revokedBoth",
+    "x-webPath": "auth.recovery.revokedBoth",
+    "placeholders": {
+      "tokens": {},
+      "connections": {}
+    }
+  },
+  "authRecoveryGoHome": "前往首頁",
+  "@authRecoveryGoHome": {
+    "description": "Web path: auth.recovery.goHome",
+    "x-webPath": "auth.recovery.goHome"
+  },
+  "authRecoveryRecreate": "重新建立",
+  "@authRecoveryRecreate": {
+    "description": "Web path: auth.recovery.recreate",
+    "x-webPath": "auth.recovery.recreate"
   },
   "settingsAccountRecoveryTitle": "帳號復原碼",
   "@settingsAccountRecoveryTitle": {

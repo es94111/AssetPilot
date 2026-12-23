@@ -3335,7 +3335,7 @@ paths:
     post:
       operationId: completeRecovery
       tags: [Auth]
-      summary: 註冊新 Passkey 後消耗復原碼並登入（可選擇移除其他 Passkey，並登出所有既有工作階段）
+      summary: 註冊新 Passkey 後消耗復原碼並登入（可選擇移除其他 Passkey，並登出所有既有工作階段、撤銷 API Token 與 AI 工具連線）
       requestBody:
         required: true
         content:
@@ -3359,11 +3359,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [user, currentLogin, removedPasskeys]
+                required: [user, currentLogin, removedPasskeys, revokedApiTokens, revokedAiConnections]
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
                   currentLogin: { $ref: '#/components/schemas/LoginAudit' }
                   removedPasskeys: { type: integer }
+                  revokedApiTokens: { type: integer, description: 一併撤銷的 API Token 數，只算原本有效的 }
+                  revokedAiConnections: { type: integer, description: 一併撤銷的 AI 工具連線數，只算原本有效的 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':

@@ -13,6 +13,7 @@ import {
   consumeRecoveryCode,
   isTrustedRecoveryOrigin,
   removePasskeysExcept,
+  revokeExternalAccess,
   verifyRecoverySession,
 } from '@/lib/accountRecovery';
 
@@ -87,18 +88,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '復原碼已被使用或失效' }, { status: 409, headers: NO_STORE });
   }
 
-  const removed = removeOtherPasskeys ? removePasskeysExcept(session.userId, credential.id) : 0;
+  // 先登出所有裝置，之後就沒有人能再建立新的憑證，再撤銷既有的。
   revokeAllLoginSessions(session.userId);
+  const revoked = revokeExternalAccess(session.userId);
+  const removed = removeOtherPasskeys ? removePasskeysExcept(session.userId, credential.id) : 0;
 
   const user = queryOne('SELECT * FROM users WHERE id = ?', [session.userId]);
   if (!user) return NextResponse.json({ error: '使用者不存在' }, { status: 401, headers: NO_STORE });
   const loginUser = { id: String(user.id), email: String(user.email || ''), is_admin: Number(user.is_admin) || 0 };
 
-  auditRecovery(request.headers, session.userId, 'recovery_complete', 'success', { removed_passkey_count: removed });
+  auditRecovery(request.headers, session.userId, 'recovery_complete', 'success', {
+    removed_passkey_count: removed,
+    revoked_ai_connection_count: revoked.aiConnections,
+    revoked_api_token_count: revoked.apiTokens,
+  });
   const currentLogin = recordLoginAudit(loginUser, request.headers, 'passkey');
   recordLoginAttempt({ user: loginUser, email: loginUser.email, headers: request.headers, method: 'passkey', isSuccess: true });
 
   const { token } = createLoginSession(loginUser.id, Number(user.token_version) || 0, request.headers);
-  const response = NextResponse.json({ user: formatUser(user), currentLogin, removedPasskeys: removed }, { headers: NO_STORE });
+  const response = NextResponse.json({
+    user: formatUser(user), currentLogin, removedPasskeys: removed,
+    revokedApiTokens: revoked.apiTokens, revokedAiConnections: revoked.aiConnections,
+  }, { headers: NO_STORE });
   return clearRecoveryCookie(setAuthCookie(response, token));
 }

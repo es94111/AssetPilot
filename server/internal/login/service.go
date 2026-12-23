@@ -123,7 +123,10 @@ func (s *Service) human(r *http.Request, body jsin.Body) string {
 type loginResponse struct {
 	User         auth.PublicUser   `json:"user"`
 	CurrentLogin *auth.LoginRecord `json:"currentLogin"`
-	Removed      *int64            `json:"removedPasskeys,omitzero"` // 只有復原流程會回傳
+	// 以下只有復原流程會回傳。
+	Removed            *int64 `json:"removedPasskeys,omitzero"`
+	RevokedTokens      *int64 `json:"revokedApiTokens,omitzero"`
+	RevokedConnections *int64 `json:"revokedAiConnections,omitzero"`
 }
 
 func loginUser(u dbq.User) auth.LoginUser {
@@ -132,7 +135,7 @@ func loginUser(u dbq.User) auth.LoginUser {
 
 // signedIn 寫入登入紀錄並回應登入成功。工作階段的交易要先提交。
 // 紀錄寫不進去就不送出 Cookie，和 Node 相同，不讓沒有紀錄的登入成立。
-func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session, removed *int64) (*httpapi.Response, error) {
+func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session, recovery *recovered) (*httpapi.Response, error) {
 	who := loginUser(user)
 	current, err := s.d.Auth.RecordLogin(r.Context(), r, who, "passkey")
 	if err != nil {
@@ -141,7 +144,11 @@ func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session,
 	if err := s.d.Auth.RecordLoginAttempt(r.Context(), r, auth.LoginAttempt{User: &who, Method: "passkey", Success: true}); err != nil {
 		return nil, err
 	}
-	resp, err := httpapi.JSON(http.StatusOK, loginResponse{auth.FormatUser(user), current, removed})
+	body := loginResponse{User: auth.FormatUser(user), CurrentLogin: current}
+	if recovery != nil {
+		body.Removed, body.RevokedTokens, body.RevokedConnections = &recovery.passkeys, &recovery.tokens, &recovery.connections
+	}
+	resp, err := httpapi.JSON(http.StatusOK, body)
 	if err != nil {
 		return nil, err
 	}

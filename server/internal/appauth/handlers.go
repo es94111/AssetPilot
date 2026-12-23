@@ -80,10 +80,25 @@ func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 	if !active || version != t.tokenVersion {
 		return nil, expired
 	}
-	// 先建立登入再寫紀錄，沒有成功的登入才不會留下成功紀錄。
-	session, err := s.d.Auth.CreateSession(ctx, r, user.ID, version)
+	signer, err := s.d.Auth.Signer(ctx) // 會查資料庫，要在交易之前取得
 	if err != nil {
 		return nil, err
+	}
+	// 先建立登入再寫紀錄，沒有成功的登入才不會留下成功紀錄。
+	var session auth.Session
+	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		// 上面檢查完才復原帳號的，也不能換到新的登入。
+		if active, err = auth.HoldSession(ctx, tx, t.userID, t.sessionID); err != nil || !active {
+			return err
+		}
+		session, err = signer.CreateSession(ctx, tx, r, user.ID, version)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !active {
+		return nil, expired
 	}
 	login := auth.LoginUser{ID: user.ID, Email: user.Email, IsAdmin: user.IsAdmin != nil && *user.IsAdmin != 0}
 	record, err := s.d.Auth.RecordLogin(ctx, r, login, "passkey")

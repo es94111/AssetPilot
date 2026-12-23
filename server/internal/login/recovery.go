@@ -10,11 +10,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/mcpauth"
 	"github.com/es94111/AssetPilot/server/internal/passkey"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -211,8 +213,10 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{"removed_passkey_count": done.removed})
-	resp, err := s.signedIn(r, done.user, done.session, &done.removed)
+	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{
+		"removed_passkey_count": done.passkeys, "revoked_api_token_count": done.tokens, "revoked_ai_connection_count": done.connections,
+	})
+	resp, err := s.signedIn(r, done.user, done.session, &done)
 	if err != nil {
 		return nil, err
 	}
@@ -225,12 +229,17 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 type recovered struct {
 	user    dbq.User
 	session auth.Session
-	removed int64
+	// 移除的 Passkey、撤銷的 API Token 與 AI 工具連線筆數，只算原本有效的。
+	passkeys, tokens, connections int64
 }
 
 var errCodeUsed = errors.New("復原碼已被使用")
 
-// finishRecovery 在同一個交易裡登記新的 Passkey 並用掉復原碼。任何一步失敗都全部還原，復原碼可以再試。
+// finishRecovery 在同一個交易裡登記新的 Passkey、用掉復原碼，再撤銷原本所有的登入與對外憑證。
+// 任何一步失敗都全部還原，復原碼可以再試。
+//
+// 一開始就鎖住使用者，發出憑證的端點會用 auth.HoldUser 等這把鎖，不會有新的憑證逃過撤銷。
+// 這裡不取得諮詢鎖：其他地方都是先諮詢鎖再使用者，反過來會互相等待。
 func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.LoginRecoverySessionRow, cred passkey.Credential, body jsin.Body) (out recovered, err error) {
 	q, now := dbq.New(tx), s.d.NowMS()
 	out.user, err = q.LoginLockUser(ctx, session.UserID)
@@ -261,10 +270,16 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 		return out, err
 	}
 	if jsin.Truthy(body["removeOtherPasskeys"]) {
-		out.removed, err = q.LoginDeleteOtherPasskeys(ctx, dbq.LoginDeleteOtherPasskeysParams{UserID: session.UserID, CredentialID: cred.ID})
+		out.passkeys, err = q.LoginDeleteOtherPasskeys(ctx, dbq.LoginDeleteOtherPasskeysParams{UserID: session.UserID, CredentialID: cred.ID})
 		if err != nil {
 			return out, err
 		}
+	}
+	if out.tokens, err = apitoken.RevokeAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
+	}
+	if out.connections, err = mcpauth.RevokeAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
 	}
 	return out, s.d.Auth.RevokeAllSessions(ctx, tx, session.UserID)
 }

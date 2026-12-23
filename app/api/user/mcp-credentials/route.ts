@@ -1,7 +1,7 @@
 // app/api/user/mcp-credentials/route.ts — 使用者自助管理 MCP 存取憑證：列出 / 建立
 // 沿用既有 authToken Cookie + requireAuth() 驗證慣例（非 Bearer PAT，見 mcp-credentials.openapi.yaml）
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../lib/apiHelpers';
 import { createMcpCredential, listMcpCredentials, serializeCredential, McpCredentialLimitError } from '../../../../lib/mcpAuth';
 
 const MAX_NAME_LENGTH = 100;
@@ -34,6 +34,9 @@ export async function POST(request: NextRequest) {
     }
     expiresAtMs = parsed.getTime();
   }
+
+  const revoked = rejectRevokedLogin(auth);
+  if (revoked) return revoked;
 
   try {
     const created = createMcpCredential(auth.userId, name, expiresAtMs);

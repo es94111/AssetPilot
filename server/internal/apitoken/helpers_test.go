@@ -24,14 +24,21 @@ import (
 )
 
 // people 是登入檢查的替身：Cookie 的值就是使用者。
-type people struct{ access.Ledgers }
+//
+// 發出憑證的端點會在寫入前再確認一次登入，所以第一次使用時補上登入紀錄。
+type people struct {
+	access.Ledgers
+	db *store.Store
+}
 
-func (people) Authenticate(r *http.Request) (auth.Identity, error) {
+func (p people) Authenticate(r *http.Request) (auth.Identity, error) {
 	id := httpapi.CookieValue(r.Header, "authToken")
 	if id == "" {
 		return auth.Identity{}, httpapi.Reject(401, "未登入")
 	}
-	return auth.Identity{OwnerID: id, ActorID: id}, nil
+	_, err := p.db.Pool.Exec(r.Context(), `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, login_at, revoked_at)
+		VALUES ('session-' || $1::text, $1, '', '', '', 1, 0) ON CONFLICT DO NOTHING`, id)
+	return auth.Identity{OwnerID: id, ActorID: id, SessionID: "session-" + id}, err
 }
 func (people) CheckAdmin(*http.Request, auth.Identity, bool) error { return nil }
 func (people) IsDataPath(string) bool                              { return false }
@@ -57,7 +64,7 @@ func setup(t *testing.T, s *store.Store, rules ...httpapi.APIRules) *fixture {
 	t.Cleanup(group.Wait)
 	f.d = &core.Deps{
 		Env: env, Store: s, Log: log, Now: now, Tasks: group, ClientIP: httpapi.ClientIPFunc(env),
-		Access: &access.Guard{Auth: people{}, Ledgers: people{}},
+		Access: &access.Guard{Auth: people{db: s}, Ledgers: people{}},
 		Audit:  audit.New(audit.Options{Store: s, Env: env, Now: now, Log: log}),
 	}
 	f.d.Ledger = ledger.New(ledger.Options{Store: s, Env: env, Now: now, Log: log, Tasks: group, Hooks: &f.d.Access.Hooks})

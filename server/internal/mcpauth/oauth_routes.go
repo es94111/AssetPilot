@@ -327,16 +327,20 @@ func (h oauthHandlers) authorize(r *http.Request, id auth.Identity) (*httpapi.Re
 		resp.Header.Set("Cache-Control", noStore)
 		return resp, nil
 	}
-	result := h.decide(r, id, client, form)
+	result, err := h.decide(r, id, client, form)
+	if err != nil {
+		return nil, err
+	}
 	result.State = state
 	return returnPage(redirect, result)
 }
 
 // decide 決定要送回 AI 工具的結果。使用者按下「允許」才會核發授權碼。
-func (h oauthHandlers) decide(r *http.Request, id auth.Identity, client *Client, form formBody) Result {
-	failed := func(err error, issuer string) Result {
+// error 只代表登入剛好失效，要就地請使用者重新登入，不送回 AI 工具。
+func (h oauthHandlers) decide(r *http.Request, id auth.Identity, client *Client, form formBody) (Result, error) {
+	failed := func(err error, issuer string) (Result, error) {
 		h.report(r, err)
-		return ErrorResult(err, "", issuer)
+		return ErrorResult(err, "", issuer), nil
 	}
 	urls, err := h.s.URLs(r)
 	if err != nil {
@@ -350,13 +354,16 @@ func (h oauthHandlers) decide(r *http.Request, id auth.Identity, client *Client,
 		return failed(err, urls.Issuer)
 	}
 	if form.get("decision") != "allow" {
-		return Result{Error: "access_denied", Description: "The resource owner denied the authorization request", Issuer: urls.Issuer}
+		return Result{Error: "access_denied", Description: "The resource owner denied the authorization request", Issuer: urls.Issuer}, nil
 	}
-	code, err := h.s.issueCode(r.Context(), id.ActorID, client, authorization)
+	code, err := h.s.issueCode(r.Context(), id, client, authorization)
+	if _, gone := errors.AsType[*httpapi.RejectError](err); gone {
+		return Result{}, err
+	}
 	if err != nil {
 		return failed(err, urls.Issuer)
 	}
-	return Result{Code: code, Issuer: urls.Issuer}
+	return Result{Code: code, Issuer: urls.Issuer}, nil
 }
 
 // returnHTML 用頁面內容導回 AI 工具，不能改成 3xx 轉址：全站的 CSP 有 form-action 'self'，

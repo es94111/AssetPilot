@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAuth as getAuth } from "./auth";
 import { verifyToken } from "./auth";
 import { queryOne } from "./db";
-import { verifyLoginSession, getTokenExpiresAt } from "./sessionHelpers";
+import { verifyLoginSession, isLoginSessionActive, getTokenExpiresAt } from "./sessionHelpers";
 import { processRecurringForUser } from "./recurringHelpers";
 import { todayInUserTz } from "./userTime";
 import {
@@ -181,6 +181,17 @@ function authErrorResponse(message: string): NextResponse {
   const response = NextResponse.json({ error: message }, { status: 401 });
   response.cookies.delete("authToken");
   return response;
+}
+
+/**
+ * 在寫入新憑證之前再確認一次登入，仍有效時回傳 null。
+ * requireAuth 之後還要等請求內容送完，這段時間帳號可能已經復原並登出所有裝置。
+ * 呼叫之後到寫入之前不能再有 await。
+ */
+export function rejectRevokedLogin(auth: Pick<ApiAuthResult, "actorUserId" | "sessionId">): NextResponse | null {
+  return isLoginSessionActive(auth.actorUserId, auth.sessionId)
+    ? null
+    : authErrorResponse("登入已失效，請重新登入");
 }
 
 type RequireAuthOptions = {

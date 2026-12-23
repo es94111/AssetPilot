@@ -156,6 +156,19 @@ export function revokeMcpCredential(userId: string, id: string): boolean {
   return hit;
 }
 
+/** 撤銷一個人所有仍有效的手動憑證，回傳撤銷的筆數。復原帳號時使用。 */
+export function revokeAllMcpCredentials(userId: string, now = Date.now()): number {
+  const db = getDB();
+  db.run(
+    `UPDATE mcp_credentials SET revoked_at = ?
+      WHERE user_id = ? AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at >= ?)`,
+    [now, userId, now]
+  );
+  const revoked = db.getRowsModified();
+  saveDB();
+  return revoked;
+}
+
 export function setMcpCredentialAllowCreate(userId: string, id: string, allowCreate: boolean): boolean {
   const db = getDB();
   db.run(

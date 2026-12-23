@@ -5,6 +5,8 @@ const APP_AUTH_TICKET_TTL_MS = 2 * 60 * 1000;
 
 interface AppAuthTicketEntry {
   userId: string;
+  // 發出票券的登入。兌換時要確認它還沒有被撤銷。
+  sessionId: string;
   issuedAt: number;
   // Random value the native app generates before opening the in-browser
   // passkey login page, threads through as a URL param so the page can bind
@@ -29,18 +31,19 @@ function pruneAppAuthTickets() {
   }
 }
 
-export function issueAppAuthTicket(userId: string, deviceNonce: string): string {
+export function issueAppAuthTicket(userId: string, deviceNonce: string, sessionId = ''): string {
   pruneAppAuthTickets();
   const ticket = crypto.randomBytes(32).toString('base64url');
   appAuthTickets.set(ticket, {
     userId,
+    sessionId,
     issuedAt: Date.now(),
     deviceNonce: deviceNonce || null,
   });
   return ticket;
 }
 
-export function consumeAppAuthTicket(ticket: unknown, deviceNonce?: unknown): string | null {
+export function consumeAppAuthTicket(ticket: unknown, deviceNonce?: unknown): { userId: string; sessionId: string } | null {
   if (typeof ticket !== 'string' || !ticket) return null;
   pruneAppAuthTickets();
   const entry = appAuthTickets.get(ticket);
@@ -49,5 +52,5 @@ export function consumeAppAuthTicket(ticket: unknown, deviceNonce?: unknown): st
   // deviceNonce 必填且必須相符，兩者缺一即拒絕（fail-closed）：
   // 僅持有 ticket URI 的第三方不得兌換工作階段。
   if (!entry.deviceNonce || entry.deviceNonce !== deviceNonce) return null;
-  return entry.userId;
+  return { userId: entry.userId, sessionId: entry.sessionId };
 }

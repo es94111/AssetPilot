@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '../../../../../lib/apiHelpers';
+import { rejectRevokedLogin, requireAuth } from '../../../../../lib/apiHelpers';
 import { getDB, queryOne, saveDB } from '../../../../../lib/db';
 import { consumePasskeyChallenge } from '@/lib/passkeyChallenge';
 import { INSERT_PASSKEY_SQL, PasskeyOriginUnavailableError, passkeyInsertParams, verifyPasskeyRegistration } from '@/lib/passkeyRegistration';
@@ -21,6 +21,9 @@ export async function POST(request: Request) {
   try {
     // WebAuthn 的 origin 綁定必須比對伺服器端信任清單（見 verifyPasskeyRegistration）。
     const credential = await verifyPasskeyRegistration(registration, entry.challenge, request.headers.get('origin'));
+
+    const revoked = rejectRevokedLogin(auth);
+    if (revoked) return revoked;
 
     const existing = queryOne('SELECT credential_id FROM passkey_credentials WHERE credential_id = ?', [credential.id]);
     if (existing) return NextResponse.json({ error: '此 Passkey 已註冊過' }, { status: 400 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { createProviders } from './providers.mjs';
+import { seedGrants, verifyRecovery } from './recovery.mjs';
 import { device, seedRecognition, recognitionEnv } from './recognition.mjs';
 import { storageEnv } from './storage.mjs';
 import { otherEndpoint } from './push.mjs';
@@ -162,6 +163,7 @@ async function seed() {
               VALUES ('old-log','owner','user','test.old','127.0.0.1','Test','2001-01-01T00:00:00.000Z','success',0,'{}')`);
     }
     if (process.env.PARITY_SUITE === 'core') installImportFault(db);
+    if (process.env.PARITY_SUITE === 'recovery') seedGrants(db);
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
       db.run(`INSERT INTO categories (id,user_id,name,type,color,sort_order)
@@ -338,17 +340,8 @@ async function checkViewer(database, inputs) {
       console.log(database, 'provider bindings and two successful logins verified');
     }
     if (process.env.PARITY_SUITE === 'recovery') {
-      for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {
-        const result = await db.query(`SELECT
-          (SELECT count(*) FROM account_recovery_sessions WHERE user_id=$1 AND consumed_at > 0) AS consumed,
-          (SELECT count(*) FROM account_recovery_codes WHERE user_id=$1 AND used_at > 0) AS used,
-          (SELECT count(*) FROM account_recovery_codes WHERE user_id=$1 AND revoked_at > 0) AS revoked,
-          (SELECT count(*) FROM passkey_credentials WHERE user_id=$1) AS credentials,
-          (SELECT count(*) FROM login_sessions WHERE user_id=$1 AND revoked_at > 0) AS old,
-          (SELECT count(*) FROM login_sessions WHERE user_id=$1 AND revoked_at = 0) AS current`, [role]);
-        assert.deepEqual(result.rows, [{ consumed: '1', used: '1', revoked: '9', credentials: '1', old: String(prior), current: '1' }]);
-      }
-      console.log(database, 'both accounts recovered and previous sessions revoked');
+      await verifyRecovery(db);
+      console.log(database, 'both accounts recovered, previous sessions and external access revoked');
     }
     if (process.env.PARITY_SUITE === 'passkeys') {
       const keys = await db.query('SELECT user_id, counter FROM passkey_credentials ORDER BY user_id');

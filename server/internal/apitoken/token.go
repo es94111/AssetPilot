@@ -86,7 +86,7 @@ func value(v *int64) int64 {
 
 // create 對應 createApiToken。expiresAt 是 0 時預設 90 天後到期。
 // secret 是權杖原文，只能放進這一次的回應，不能寫入紀錄。
-func (s *Service) create(ctx context.Context, userID, name string, scopes any, expiresAt int64) (row dbq.ApiTokenListRow, secret string, err error) {
+func (s *Service) create(ctx context.Context, by auth.Identity, name string, scopes any, expiresAt int64) (row dbq.ApiTokenListRow, secret string, err error) {
 	name = jsin.Trim(name)
 	if n := textx.Len(name); n == 0 || n > maxName {
 		return row, "", Invalid(fmt.Sprintf("名稱必須為 1~%d 字元", maxName))
@@ -106,11 +106,14 @@ func (s *Service) create(ctx context.Context, userID, name string, scopes any, e
 		Name: name, TokenPrefix: displayPrefix(secret), Scopes: joinScopes(granted), CreatedAt: now, ExpiresAt: &expiresAt,
 	}
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
-		if err := store.LockOwner(ctx, tx, lockDomain, userID); err != nil {
+		if err := store.LockOwner(ctx, tx, lockDomain, by.OwnerID); err != nil {
+			return err
+		}
+		if err := auth.HoldLogin(ctx, tx, by); err != nil {
 			return err
 		}
 		q := dbq.New(tx)
-		active, err := q.ApiTokenCountActive(ctx, dbq.ApiTokenCountActiveParams{UserID: userID, NowMs: now})
+		active, err := q.ApiTokenCountActive(ctx, dbq.ApiTokenCountActiveParams{UserID: by.OwnerID, NowMs: now})
 		if err != nil {
 			return err
 		}
@@ -122,7 +125,7 @@ func (s *Service) create(ctx context.Context, userID, name string, scopes any, e
 		}
 		row.ID = ids.New()
 		return q.ApiTokenInsert(ctx, dbq.ApiTokenInsertParams{
-			ID: row.ID, UserID: userID, Name: row.Name, TokenHash: hashToken(secret), TokenPrefix: row.TokenPrefix,
+			ID: row.ID, UserID: by.OwnerID, Name: row.Name, TokenHash: hashToken(secret), TokenPrefix: row.TokenPrefix,
 			Scopes: row.Scopes, CreatedAt: now, ExpiresAt: expiresAt,
 		})
 	})
@@ -130,4 +133,10 @@ func (s *Service) create(ctx context.Context, userID, name string, scopes any, e
 		return dbq.ApiTokenListRow{}, "", err
 	}
 	return row, secret, nil
+}
+
+// RevokeAll 撤銷一個人所有仍有效的 API Token，回傳撤銷的筆數。
+// 呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。
+func RevokeAll(ctx context.Context, tx pgx.Tx, userID string, now int64) (int64, error) {
+	return dbq.New(tx).ApiTokenRevokeAll(ctx, dbq.ApiTokenRevokeAllParams{NowMs: now, UserID: userID})
 }

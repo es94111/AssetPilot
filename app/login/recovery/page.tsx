@@ -14,7 +14,7 @@ import {
 import { useT } from "@/components/i18n/I18nProvider";
 import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
 
-type Step = "verify" | "register";
+type Step = "verify" | "register" | "done";
 
 declare global {
   interface Window {
@@ -39,6 +39,7 @@ export default function RecoveryPage() {
   const [removeOthers, setRemoveOthers] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [revoked, setRevoked] = useState({ tokens: 0, connections: 0 });
   const [config, setConfig] = useState<any>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -117,6 +118,11 @@ export default function RecoveryPage() {
     }
   }
 
+  function leave(path: string) {
+    router.replace(path);
+    router.refresh();
+  }
+
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -148,8 +154,13 @@ export default function RecoveryPage() {
       });
       if (!res.ok) throw new Error("complete");
       notifyOfflineQueueLogout();
-      router.replace("/dashboard");
-      router.refresh();
+      // 已經登入成功，讀不到筆數時照常進首頁。
+      const result = await res.json().catch(() => ({}));
+      const tokens = Number(result.revokedApiTokens) || 0;
+      const connections = Number(result.revokedAiConnections) || 0;
+      if (tokens + connections === 0) return leave("/dashboard");
+      setRevoked({ tokens, connections });
+      setStep("done");
     } catch {
       setError(t("auth.recovery.failed"));
     } finally {
@@ -232,6 +243,39 @@ export default function RecoveryPage() {
               <span>{busy ? t("auth.recovery.verifying") : t("auth.recovery.verify")}</span>
             </button>
           </form>
+        ) : step === "done" ? (
+          <div className="login-form">
+            <h2 className="login-subtitle text-center font-semibold">{t("auth.recovery.doneTitle")}</h2>
+            <p className="login-subtitle text-center" role="status">
+              {t(
+                revoked.connections === 0
+                  ? "auth.recovery.revokedTokens"
+                  : revoked.tokens === 0
+                    ? "auth.recovery.revokedConnections"
+                    : "auth.recovery.revokedBoth",
+                revoked,
+              )}
+            </p>
+            <button type="button" className="login-btn-primary rounded-2xl" onClick={() => leave("/dashboard")}>
+              {t("auth.recovery.goHome")}
+            </button>
+            {/* 兩種都有時到帳號設定，那裡有兩邊的入口。 */}
+            <button
+              type="button"
+              className="login-btn-google rounded-2xl"
+              onClick={() =>
+                leave(
+                  revoked.connections === 0
+                    ? "/settings/api-integration"
+                    : revoked.tokens === 0
+                      ? "/settings/mcp"
+                      : "/settings/account",
+                )
+              }
+            >
+              {t("auth.recovery.recreate")}
+            </button>
+          </div>
         ) : (
           <form className="login-form" onSubmit={handleRegister}>
             <h2 className="login-subtitle text-center font-semibold">{t("auth.recovery.registerTitle")}</h2>
@@ -266,15 +310,17 @@ export default function RecoveryPage() {
           </form>
         )}
 
-        <div className="mt-4 text-center">
-          <Link
-            href="/login"
-            className="login-subtitle inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1 font-medium transition-colors hover:text-[var(--primary)]"
-          >
-            <ArrowLeft size={15} aria-hidden="true" className="rtl:rotate-180" />
-            <span>{t("auth.recovery.back")}</span>
-          </Link>
-        </div>
+        {step !== "done" && (
+          <div className="mt-4 text-center">
+            <Link
+              href="/login"
+              className="login-subtitle inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1 font-medium transition-colors hover:text-[var(--primary)]"
+            >
+              <ArrowLeft size={15} aria-hidden="true" className="rtl:rotate-180" />
+              <span>{t("auth.recovery.back")}</span>
+            </Link>
+          </div>
+        )}
       </div>
     </main>
   );

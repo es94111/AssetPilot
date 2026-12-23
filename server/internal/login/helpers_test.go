@@ -22,6 +22,8 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
+	"github.com/es94111/AssetPilot/server/internal/appauth"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -29,6 +31,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
+	"github.com/es94111/AssetPilot/server/internal/mcpauth"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -83,10 +86,14 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 		Audit: audit.New(audit.Options{Store: db, Env: e, Now: now, Log: log}), ClientIP: clientIP,
 	}
 	f.Service = From(d)
-	rt := httpapi.NewRouter("login,account", http.NotFoundHandler())
+	rt := httpapi.NewRouter("login,account,oauth,integrations", http.NotFoundHandler())
 	rt.Log = log
 	RegisterLogin(rt, d)
 	RegisterAccount(rt, d)
+	appauth.Register(rt, d)
+	apitoken.RegisterSettings(rt, d)
+	mcpauth.RegisterOAuth(rt, d)
+	mcpauth.RegisterUser(rt, d)
 	f.http = rt
 	return f
 }
@@ -110,6 +117,7 @@ func newRequest(ctx context.Context, method, path, cookie string, body any) *htt
 		panic(err)
 	}
 	r := httptest.NewRequestWithContext(ctx, method, path, bytes.NewReader(b))
+	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Origin", site)
 	r.Header.Set("X-Forwarded-For", "203.0.113.9")
 	r.Header.Set("Cf-Ipcountry", "TW")

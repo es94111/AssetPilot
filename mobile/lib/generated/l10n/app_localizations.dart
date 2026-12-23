@@ -11835,7 +11835,7 @@ abstract class AppLocalizations {
   /// Web path: auth.recovery.registerHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。'**
+  /// **'完成後會登出所有裝置，並撤銷 API Token 與 AI 工具連線，需要時可以重新建立。復原碼在新 Passkey 註冊成功後才會失效。'**
   String get authRecoveryRegisterHint;
 
   /// Web path: auth.recovery.deviceName
@@ -11885,6 +11885,42 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'返回登入'**
   String get authRecoveryBack;
+
+  /// Web path: auth.recovery.doneTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原完成'**
+  String get authRecoveryDoneTitle;
+
+  /// Web path: auth.recovery.revokedTokens
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷 {tokens} 個 API Token'**
+  String authRecoveryRevokedTokens(Object tokens);
+
+  /// Web path: auth.recovery.revokedConnections
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷 {connections} 個 AI 工具連線'**
+  String authRecoveryRevokedConnections(Object connections);
+
+  /// Web path: auth.recovery.revokedBoth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷 {tokens} 個 API Token、{connections} 個 AI 工具連線'**
+  String authRecoveryRevokedBoth(Object tokens, Object connections);
+
+  /// Web path: auth.recovery.goHome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前往首頁'**
+  String get authRecoveryGoHome;
+
+  /// Web path: auth.recovery.recreate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新建立'**
+  String get authRecoveryRecreate;
 
   /// Web path: settings.account.recovery.title
   ///

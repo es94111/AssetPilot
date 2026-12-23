@@ -188,6 +188,19 @@ export function revokeApiToken(userId: string, id: string): boolean {
   return hit;
 }
 
+/** 撤銷一個人所有仍有效的 API Token，回傳撤銷的筆數。復原帳號時使用。 */
+export function revokeAllApiTokens(userId: string, now = Date.now()): number {
+  const db = getDB();
+  db.run(
+    `UPDATE api_tokens SET revoked_at = ?
+      WHERE user_id = ? AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at >= ?)`,
+    [now, userId, now],
+  );
+  const revoked = db.getRowsModified();
+  saveDB();
+  return revoked;
+}
+
 export function ownsApiToken(userId: string, id: string): boolean {
   return !!queryOne('SELECT id FROM api_tokens WHERE id = ? AND user_id = ?', [id, userId]);
 }

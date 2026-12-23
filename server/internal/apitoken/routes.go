@@ -94,7 +94,7 @@ func (s *Service) createToken(r *http.Request, id auth.Identity) (*httpapi.Respo
 	if v := body["name"]; jsin.Truthy(v) {
 		name = jsString(v)
 	}
-	row, secret, err := s.create(r.Context(), id.OwnerID, name, body["scopes"], expiresAt)
+	row, secret, err := s.create(r.Context(), id, name, body["scopes"], expiresAt)
 	var invalid *Error
 	if errors.As(err, &invalid) {
 		return nil, invalid.Reject()

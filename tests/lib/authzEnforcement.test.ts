@@ -112,7 +112,7 @@ test('auth-ticket 兌換必須提供相符的 deviceNonce，且僅能使用一�
   assert.equal(tickets.consumeAppAuthTicket(t3, ''), null);
   // 正確 nonce 可兌換、單一使用
   const t4 = tickets.issueAppAuthTicket('u1', 'nonce-4');
-  assert.equal(tickets.consumeAppAuthTicket(t4, 'nonce-4'), 'u1');
+  assert.equal(tickets.consumeAppAuthTicket(t4, 'nonce-4')?.userId, 'u1');
   assert.equal(tickets.consumeAppAuthTicket(t4, 'nonce-4'), null);
   // 空字串 nonce 不得建立可兌換的憑證
   const t5 = tickets.issueAppAuthTicket('u1', '');

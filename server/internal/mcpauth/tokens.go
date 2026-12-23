@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -87,20 +88,33 @@ func RedirectURL(redirectURI string, r Result) (string, error) {
 	return u.href(), nil
 }
 
-// issueCode 對應 issueMcpAuthorizationCode。
-func (s *Service) issueCode(ctx context.Context, userID string, c *Client, a *Authorization) (string, error) {
+// lockGrants 要在讀寫授權碼或權杖之前呼叫。除了 oauthLock，也擋住復原帳號時的全部撤銷。
+func lockGrants(ctx context.Context, tx pgx.Tx, userID string) error {
+	if err := store.LockOwner(ctx, tx, oauthLock, userID); err != nil {
+		return err
+	}
+	return auth.HoldUser(ctx, tx, userID)
+}
+
+// issueCode 對應 issueMcpAuthorizationCode。登入在按下「允許」之後被撤銷時，不發出授權碼。
+func (s *Service) issueCode(ctx context.Context, by auth.Identity, c *Client, a *Authorization) (string, error) {
 	if err := s.pruneHourly(ctx); err != nil {
 		return "", err
 	}
-	now, code, q := s.d.NowMS(), opaque(codePrefix), dbq.New(s.d.Store.Pool)
-	err := q.McpAuthInsertCode(ctx, dbq.McpAuthInsertCodeParams{
-		CodeHash: digest(code), UserID: userID, ClientID: c.ID, ClientName: c.Name, RedirectUri: a.RedirectURI, CodeChallenge: a.Challenge,
-		Resource: a.Resource, Scope: strings.Join(a.Scopes, " "), CreatedAt: now, ExpiresAt: now + codeTTL.Milliseconds(),
+	now, code := s.d.NowMS(), opaque(codePrefix)
+	err := s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		if err := auth.HoldLogin(ctx, tx, by); err != nil {
+			return err
+		}
+		return dbq.New(tx).McpAuthInsertCode(ctx, dbq.McpAuthInsertCodeParams{
+			CodeHash: digest(code), UserID: by.ActorID, ClientID: c.ID, ClientName: c.Name, RedirectUri: a.RedirectURI, CodeChallenge: a.Challenge,
+			Resource: a.Resource, Scope: strings.Join(a.Scopes, " "), CreatedAt: now, ExpiresAt: now + codeTTL.Milliseconds(),
+		})
 	})
 	if err != nil {
 		return "", err
 	}
-	return code, q.McpAuthPruneCodes(ctx, now-codeTTL.Milliseconds())
+	return code, dbq.New(s.d.Store.Pool).McpAuthPruneCodes(ctx, now-codeTTL.Milliseconds())
 }
 
 // tokenResponse 對應 McpOAuthTokenResponse。
@@ -149,7 +163,7 @@ func (s *Service) exchangeCode(ctx context.Context, c *Client, in codeExchange, 
 		if err != nil {
 			return err
 		}
-		if err := store.LockOwner(ctx, tx, oauthLock, owner); err != nil {
+		if err := lockGrants(ctx, tx, owner); err != nil {
 			return err
 		}
 		row, err := q.McpAuthCode(ctx, hash)
@@ -233,7 +247,7 @@ func (s *Service) exchangeRefresh(ctx context.Context, c *Client, token, scope, 
 		} else if err != nil {
 			return err
 		}
-		if err := store.LockOwner(ctx, tx, oauthLock, owner.UserID); err != nil {
+		if err := lockGrants(ctx, tx, owner.UserID); err != nil {
 			return err
 		}
 		row, err := q.McpAuthRefreshToken(ctx, hash)
@@ -291,7 +305,7 @@ func detached(ctx context.Context) (context.Context, context.CancelFunc) {
 
 func (s *Service) revokeFamily(ctx context.Context, owner dbq.McpAuthTokenOwnerRow) error {
 	return s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
-		if err := store.LockOwner(ctx, tx, oauthLock, owner.UserID); err != nil {
+		if err := lockGrants(ctx, tx, owner.UserID); err != nil {
 			return err
 		}
 		return dbq.New(tx).McpAuthRevokeFamily(ctx, dbq.McpAuthRevokeFamilyParams{Now: s.d.NowMS(), FamilyID: owner.FamilyID})

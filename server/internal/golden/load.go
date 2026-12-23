@@ -13,7 +13,7 @@ func Load[T any](t testing.TB, name string) []T {
 	t.Helper()
 	b, err := os.ReadFile("../../testdata/golden/" + name + ".json")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("讀不到標準答案，請先準備 Node 參考版本並執行 testdata/gen.mjs，見 server/README.md: %v", err)
 	}
 	var v []T
 	if err := json.Unmarshal(b, &v, json.MatchCaseInsensitiveNames(true)); err != nil {

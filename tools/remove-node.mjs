@@ -1,4 +1,10 @@
 // 移除 Node 伺服器的檔案清單。可以重複執行，加上 --dry-run 只列出不刪除。
+//
+// 其他人的修正合併進來之後，依序執行：
+//   python tools/remove-node-pages.py     頁面不再檢查登入
+//   python tools/remove-node-types.py     只要型別的匯入改用 types/api.ts
+//   node tools/remove-node.mjs            刪除檔案、精簡同時測兩邊的測試
+//   python tools/remove-node-codemod.py   Go 測試改用 noderef.Command，之後要 gofmt
 // lib/ 不寫死清單：從網頁、保留的工具往下找，沒有用到的才刪除。
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';

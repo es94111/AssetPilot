@@ -178,12 +178,13 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 		if err := q.TransactionsInsert(ctx, dbq.TransactionsInsertParams{
 			ID: mainID, UserID: ownerID, Type: r.Type, TwdAmount: r.Amount, OriginalAmount: original, Currency: currency, FxRate: rate,
 			Date: next, CategoryID: presence(r.CategoryID), AccountID: presence(r.AccountID), Note: deref(r.Note) + " (自動)",
-			ExcludeFromStats: excluded, SourceRecurringID: id, ScheduledDate: &next, NowMs: now.UnixMilli(),
+			ExcludeFromStats: excluded, SourceRecurringID: id, ScheduledDate: &next, NowMs: h.d.NowMS(),
 		}); err != nil {
 			return 0, err
 		}
 		if r.Type == "expense" && fee > 0 {
-			feeID, err := transactions.InsertFee(ctx, tx, now.UnixMilli(), transactions.FeeInput{
+			// 每次都重新取時間。清單依建立時間排序，和主交易同一毫秒時會變成依隨機的識別碼排列。
+			feeID, err := transactions.InsertFee(ctx, tx, h.d.NowMS(), transactions.FeeInput{
 				OwnerID: ownerID, MainID: mainID, Amount: fee, Date: next, CategoryID: categoryID, AccountID: accountID,
 				ExcludeFromStats: excluded != 0, RecurringID: id, ScheduledDate: next,
 				Note: deref(r.Note) + " 國外刷卡手續費 (自動)",
@@ -197,7 +198,7 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 		}
 		count++
 	}
-	return count, q.RecurringPosted(ctx, dbq.RecurringPostedParams{ID: id, LastGenerated: last, NowMs: now.UnixMilli()})
+	return count, q.RecurringPosted(ctx, dbq.RecurringPostedParams{ID: id, LastGenerated: last, NowMs: h.d.NowMS()})
 }
 
 // originalAmount 把固定收支的台幣金額換回原幣，四捨五入到小數第 2 位。

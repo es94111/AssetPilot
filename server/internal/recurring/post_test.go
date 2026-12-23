@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/recurring"
@@ -188,6 +190,24 @@ func TestPostedRows(t *testing.T) {
 				t.Errorf("%s的 %s 是 %#v，應為 %#v", c.name, k, v, c.want[k])
 			}
 		}
+	}
+}
+
+// 交易清單依建立時間排序，手續費要比主交易晚。規則的更新時間最晚，才不會被當成 Node 寫到一半。
+func TestPostingTimes(t *testing.T) {
+	t.Parallel()
+	st := start(t, testdb.New(t), "")
+	st.person("u", "Asia/Taipei")
+	st.rule("u", "r", "daily", "2026-12-21", "fx_fee = 3")
+	var ticks atomic.Int64
+	st.d.Now = func() time.Time { return st.now().Add(time.Duration(ticks.Add(1)) * time.Millisecond) }
+	st.process("u", "3")
+	if n := testdb.One[int](t, st.s, `SELECT count(*) FROM transactions m JOIN transactions f ON f.id = m.linked_id AND f.linked_id = m.id
+		WHERE m.is_fx_fee = 0 AND f.is_fx_fee = 1 AND f.created_at > m.created_at`); n != 3 {
+		t.Errorf("有 %d 筆手續費晚於主交易", n)
+	}
+	if testdb.One[bool](t, st.s, "SELECT max(t.created_at) > max(r.updated_at) FROM transactions t, recurring r") {
+		t.Error("規則的更新時間早於交易")
 	}
 }
 

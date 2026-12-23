@@ -26,24 +26,13 @@ var undocumented = map[string]bool{
 // 所有登記的路由必須彼此不衝突，而且是現有 API 的一部分。改寫期間不加新 API。
 func TestRegisteredOperationsExist(t *testing.T) {
 	rt := httpapi.NewRouter("all", http.NotFoundHandler())
-	Register(rt, &core.Deps{}) // 路由樣式互相衝突時，標準庫會直接 panic
+	Register(rt, &core.Deps{}) // 同一個操作登記兩次，或樣式互相衝突時，標準庫會直接 panic
 	known := documented(t)
 	for _, op := range rt.Owned() {
 		if !known[shape(op)] && !undocumented[op] {
 			t.Errorf("%s 不在 asset_openapi.yaml，也不是已知的例外", op)
 		}
 	}
-}
-
-func TestAddRejectsDuplicates(t *testing.T) {
-	add("測試用", func(*httpapi.Router, *core.Deps) {})
-	defer delete(groups, "測試用")
-	defer func() {
-		if recover() == nil {
-			t.Error("同名群組應該在啟動時就失敗")
-		}
-	}()
-	add("測試用", func(*httpapi.Router, *core.Deps) {})
 }
 
 var parameter = regexp.MustCompile(`\{[^}]*\}`)

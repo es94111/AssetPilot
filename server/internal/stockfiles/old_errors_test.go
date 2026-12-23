@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -128,6 +130,7 @@ func TestFindOldErrors(t *testing.T) {
 		('e1', 'u', 'active', '2025-10-01', 'buy', 300, 10, 4, 0, '', '', 1), ('e2', 'u', 'active', '2026-12-31', 'sell', 100, 10, 1, 1, '', '', 2), ('e3', 'u', 'active', '2027-01-04', 'sell', 100, 10, 1, 1, '', '', 3),
 		('k1', 'u', 'wrongkind', '2025-01-02', 'buy', 100, 15, 2, 0, '', '', 1), ('k2', 'u', 'wrongkind', '2026-01-05', 'sell', 100, 15, 2, 4, '', '', 2),
 		('p1', 'u', 'part', '2025-01-02', 'buy', 1234, 50, 87, 0, '', '', 1), ('p2', 'u', 'part', '2025-07-15', 'buy', 61.7, 0, 0, 0, '[SYNTH] 股票股利配發', 'dp', 2),
+		('n1', 'u', 'nobuy', '2026-02-03', 'sell', 1050, 110, 164, 346, '', '', 9), -- 連同沒有買進的 50 股配股一起賣光，不是負持股
 		('q1', 'u', 'rest', '2025-01-02', 'buy', 1234, 50, 87, 0, '', '', 1), ('q2', 'u', 'rest', '2025-07-15', 'buy', 61, 0, 0, 0, '[SYNTH] 股票股利配發', 'dq', 2)`)
 	// 1,234 股、每千股配 50 股是 61.7 股。舊版記成 61.7 股；現在記 61 股，折付的 7 元由使用者加進現金，不算錯。
 	testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares, note) VALUES
@@ -140,7 +143,7 @@ func TestFindOldErrors(t *testing.T) {
 	found := oldErrors(t, s)
 	t.Log("\n" + strings.Join(found, "\n"))
 	for _, want := range []string{
-		"收盤持股為負 確定 u 1101 2024-03-01", "配股沒有對應的買進 確定 u 2412 2025-08-01 d3", "股利和前一天的持股不符 確定 u 2330 2025-07-15 d1 現金 10000、配股 0 現金 5000、配股 0",
+		"收盤持股為負 確定 u 1101 2024-03-01", "配股沒有對應的買進 待確認 u 2412 2025-08-01 d3 50 股", "股利和前一天的持股不符 確定 u 2330 2025-07-15 d1 現金 10000、配股 0 現金 5000、配股 0",
 		"可能把權值當成現金股利 待確認 u 2881 2025-08-15 d2", "可能重複的股利 待確認 u 2330 2025-08-20 mine", "定期定額同一期買兩次 待確認 u 0050 2026-10-06 r1 again",
 		"定期定額每期價格都相同 待確認 u 0050 2026-09-05 r0 r1 r2 r3", "定期定額用了月底的價格 待確認 u 0050 2026-10-06 again", "債券 ETF 多算證交稅 確定 u 00679B 2026-05-05",
 		"外幣金額沒有換算成台幣 待確認 u USD 2026-12-01 m0 金額 100、台幣金額 0 3100", "台幣金額是 0 確定 u TWD 2026-12-02 m1", "固定收支同一期入帳兩次 待確認 u  2026-10-06 m4 rent2",
@@ -160,6 +163,46 @@ func TestFindOldErrors(t *testing.T) {
 	}
 	if len(found) != 18 {
 		t.Errorf("共 %d 列，應為 18 列，多的就是誤報", len(found))
+	}
+}
+
+// 查詢算出的「沒有買進的配股」要和程式相同。
+func TestOldErrorsFindUnbookedDividends(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	r := rand.New(rand.NewPCG(54, 9))
+	var want []string
+	for i := range 150 {
+		stock := fmt.Sprintf("S%03d", i)
+		testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market) VALUES ($1, 'u', $1, '', 'TW')`, stock)
+		var trades []stocks.TradeShares
+		var dividends []stocks.DividendShares
+		day := func() string { return fmt.Sprintf("2025-0%d-01", 1+r.IntN(4)) }
+		for n := range 1 + r.IntN(4) {
+			d := stocks.DividendShares{ID: fmt.Sprintf("%s-d%d", stock, n), Date: day(), Shares: pick(r, 10.0, 10, 20, 61.7)}
+			dividends = append(dividends, d)
+			testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares) VALUES ($1, 'u', $2, $3, 0, $4)`, d.ID, stock, d.Date, d.Shares)
+		}
+		for n := range r.IntN(6) {
+			v := stocks.TradeShares{Date: day(), Type: "buy", Shares: pick(r, 10.0, 10, 20, 61.7, 5), Price: pick(r, 0.0, 0, 0, 9),
+				Note: pick(r, "[SYNTH] 股票股利配發", "股票股利配發 | 舊", "抽中", ""), DividendID: pick(r, "", "", "gone", dividends[0].ID)}
+			trades = append(trades, v)
+			testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, note, linked_dividend_id, created_at) VALUES ($1, 'u', $2, $3, $4, $5, $6, 1, $7, $8, 1)`,
+				fmt.Sprintf("%s-t%d", stock, n), stock, v.Date, v.Type, v.Shares, v.Price, v.Note, v.DividendID)
+		}
+		missing, err := stocks.UnbookedDividends(trades, dividends)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range missing {
+			want = append(want, fmt.Sprintf("配股沒有對應的買進 待確認 u %s %s %s %v 股 股數和對帳單相同就不用處理", stock, d.Date, d.ID, d.Shares))
+		}
+	}
+	got := slices.DeleteFunc(oldErrors(t, s), func(line string) bool { return !strings.HasPrefix(line, "配股沒有對應的買進") })
+	slices.Sort(got)
+	slices.Sort(want)
+	if len(want) < 80 || !slices.Equal(got, want) {
+		t.Errorf("查詢找到 %d 筆\n%s\n程式找到 %d 筆\n%s", len(got), strings.Join(got, "\n"), len(want), strings.Join(want, "\n"))
 	}
 }
 

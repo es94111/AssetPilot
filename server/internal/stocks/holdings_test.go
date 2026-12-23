@@ -11,7 +11,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// 隨機新增賣出、修改與刪除，一半的股票本來就有負持股。測試自己用整數（千分之一股）逐日加總：
+// 隨機新增賣出、修改與刪除，一半的股票本來就有負持股。三分之二的股票有配股：有些只有股利紀錄，有些已經有買進，只能算一次。
+// 測試自己用整數（千分之一股）逐日加總：
 // 有一天是負的而且比原本更少就要拒絕，並指出第一個這樣的日子，否則要成功。Go 與 Node 都要和這份答案相同。
 func TestHoldingRuleAgainstOwnCount(t *testing.T) {
 	t.Parallel()
@@ -25,7 +26,7 @@ func TestHoldingRuleAgainstOwnCount(t *testing.T) {
 	closing := func(lots []lot, day string) (sum int) {
 		for _, v := range lots {
 			if v.date <= day {
-				sum += map[string]int{"buy": 1, "sell": -1}[v.kind] * v.milli
+				sum += map[string]int{"buy": 1, "sell": -1, "only": 1, "booked": 1, "old": 1}[v.kind] * v.milli
 			}
 		}
 		return sum
@@ -54,6 +55,10 @@ func TestHoldingRuleAgainstOwnCount(t *testing.T) {
 			}
 			lots = append(lots, v)
 		}
+		// only 只有股利紀錄；booked 有連結的買進；old 是沒有連結的舊版買進。只能從股利頁修改，所以沒有識別碼。
+		for range i % 3 {
+			lots = append(lots, lot{"", pick(r, days...), pick(r, "only", "only", "booked", "old"), quantity(i)})
+		}
 		books[fmt.Sprintf("h%02d", i)] = lots
 	}
 	seed := func(s *store.Store) {
@@ -61,6 +66,17 @@ func TestHoldingRuleAgainstOwnCount(t *testing.T) {
 			id := fmt.Sprintf("h%02d", i)
 			addStock(t, s, "u", id, map[bool]string{true: "US", false: "TW"}[i%3 == 0], "stock")
 			for n, v := range books[id] {
+				if v.id == "" {
+					dividend, shares, linked := fmt.Sprintf("%s-d%d", id, n), float64(v.milli)/1000, ""
+					testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, stock_dividend_shares) VALUES ($1, 'u', $2, $3, 0, $4)`, dividend, id, v.date, shares)
+					if v.kind == "booked" {
+						linked = dividend
+					}
+					if v.kind != "only" {
+						addTrades(t, s, "u", row{id: dividend + "-buy", stock: id, date: v.date, kind: "buy", shares: shares, note: "[SYNTH] 股票股利配發", linked: linked, created: n})
+					}
+					continue
+				}
 				addTrades(t, s, "u", row{id: v.id, stock: id, date: v.date, kind: v.kind, shares: float64(v.milli) / 1000, price: 10, created: n})
 			}
 		}
@@ -127,6 +143,7 @@ func TestHoldingRuleAgainstOwnCount(t *testing.T) {
 		}
 	}
 	for id, lots := range final {
+		lots = slices.DeleteFunc(lots, func(v lot) bool { return v.kind == "only" }) // 不在交易裡
 		for _, day := range days {
 			held := testdb.One[float64](t, s, `SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::float8 FROM stock_transactions WHERE stock_id = $1 AND date <= $2`, id, day)
 			if mine := float64(closing(lots, day)) / 1000; held != mine {

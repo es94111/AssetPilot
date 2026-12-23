@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -197,7 +198,7 @@ func (h handlers) load(ctx context.Context, ownerID string, q query) (in perform
 			}
 		}
 		if len(held) > 0 {
-			if err := loadActivity(ctx, db, ownerID, held, &in); err != nil {
+			if err := loadActivity(ctx, tx, ownerID, held, &in); err != nil {
 				return err
 			}
 		}
@@ -235,15 +236,20 @@ func (h handlers) load(ctx context.Context, ownerID string, q query) (in perform
 	return in, currencies, err
 }
 
-func loadActivity(ctx context.Context, db *dbq.Queries, ownerID string, held map[string]bool, in *performance.Input) error {
+func loadActivity(ctx context.Context, tx pgx.Tx, ownerID string, held map[string]bool, in *performance.Input) error {
+	db := dbq.New(tx)
 	trades, err := db.StockPerfTrades(ctx, dbq.StockPerfTradesParams{UserID: ownerID, Date: in.To})
 	if err != nil {
 		return err
 	}
+	booked := map[string][]stocks.TradeShares{}
 	for _, t := range trades {
 		if !held[t.StockID] {
 			continue
 		}
+		booked[t.StockID] = append(booked[t.StockID], stocks.TradeShares{
+			Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: t.Note, DividendID: t.LinkedDividendID,
+		})
 		kind := "sell"
 		if t.Type == "buy" {
 			kind = "buy"
@@ -253,6 +259,23 @@ func loadActivity(ctx context.Context, db *dbq.Queries, ownerID string, held map
 			Synthetic: stocks.IsProtectedTransaction(t.Note) || t.LinkedDividendID != "",
 		})
 	}
+	// 只有股利紀錄、沒有買進的配股也是持股，和持股頁相同。同一天的排在實際交易之後。
+	shares, err := stocks.LoadDividendShares(ctx, tx, ownerID, in.To)
+	if err != nil {
+		return err
+	}
+	for _, s := range in.Stocks {
+		missing, err := stocks.UnbookedDividends(booked[s.ID], shares[s.ID])
+		if err != nil {
+			return err
+		}
+		for _, d := range missing {
+			in.Transactions = append(in.Transactions, performance.Transaction{
+				StockID: s.ID, Type: "buy", Date: d.Date, Shares: number(d.Shares), Price: number(0), Fee: number(0), Tax: number(0), Synthetic: true,
+			})
+		}
+	}
+	slices.SortStableFunc(in.Transactions, func(a, b performance.Transaction) int { return strings.Compare(a.Date, b.Date) })
 	given, err := db.StockPerfDividends(ctx, dbq.StockPerfDividendsParams{UserID: ownerID, Date: in.To})
 	if err != nil {
 		return err

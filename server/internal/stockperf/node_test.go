@@ -211,8 +211,8 @@ func seedRandom(t *testing.T, s *store.Store, r *rand.Rand) {
 			}
 			for n := range r.IntN(4) {
 				day := time.Date(2025, 12, 20, 0, 0, 0, 0, time.UTC).AddDate(0, 0, r.IntN(120)).Format(time.DateOnly)
-				testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, amount, reinvest, reinvest_shares, reinvest_price) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-					fmt.Sprintf("%s-d%d", stock, n), user, stock, day, pick[any](r, 0, 100, 55.555, nil), pick[any](r, 0, 7.5), pick[any](r, 0, 1, nil), pick[any](r, 0, 1.5, nil), pick[any](r, 0, 20.25, nil))
+				testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, amount, reinvest, reinvest_shares, reinvest_price, stock_dividend_shares) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+					fmt.Sprintf("%s-d%d", stock, n), user, stock, day, pick[any](r, 0, 100, 55.555, nil), pick[any](r, 0, 7.5), pick[any](r, 0, 1, nil), pick[any](r, 0, 1.5, nil), pick[any](r, 0, 20.25, nil), pick[any](r, nil, 0, 1, 10, 61.7))
 			}
 		}
 	}

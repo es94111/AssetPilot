@@ -13,7 +13,7 @@ import {
   normalizeStockSymbol,
   stockCurrency,
 } from "../../../lib/stockMarket";
-import { calcFifoLots, missingDividendShares, roundHalfCeil } from "../../../lib/moneyDecimal";
+import { calcFifoLots, roundHalfCeil, withUnbookedStockDividends } from "../../../lib/moneyDecimal";
 import {
   getStockSettings,
   calcStockFeeForTrade,
@@ -42,12 +42,12 @@ export async function GET(request) {
       [s.id, auth.userId],
     );
 
-    const fifo = calcFifoLots(txs);
+    const fifo = calcFifoLots(withUnbookedStockDividends(txs, divs));
     const market = normalizeStockMarket(s.market);
     const currency = stockCurrency(market);
     const fxRateToTwd = getExchangeRateToTwd(auth.userId, currency);
 
-    const totalShares = fifo.totalShares.plus(missingDividendShares(txs, divs)).toNumber();
+    const totalShares = fifo.totalShares.toNumber();
     const totalCost = fifo.totalCost;
     // 金額全部用十進位計算，剛好在整數或半分邊界時才不會少 1 元或 1 分。
     const avgCost = totalShares > 0 ? totalCost.div(totalShares) : new Decimal(0);

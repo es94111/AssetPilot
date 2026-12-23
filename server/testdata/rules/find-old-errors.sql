@@ -21,6 +21,27 @@ WITH people AS (
          CASE WHEN t.type = 'buy' THEN t.shares ELSE -t.shares END AS delta
     FROM stock_transactions t JOIN stocks s ON s.id = t.stock_id AND s.user_id = t.user_id
    WHERE t.user_id IN (SELECT id FROM people)
+), given AS (
+  -- 有配股的股利，減去連結的買進之後還差幾股。
+  SELECT d.id, d.user_id, d.stock_id, d.date, s.symbol, d.stock_dividend_shares - COALESCE((
+           SELECT SUM(t.shares) FROM trades t WHERE t.user_id = d.user_id AND t.linked_dividend_id = d.id AND t.type = 'buy' AND t.price = 0), 0) AS shares
+    FROM stock_dividends d JOIN stocks s ON s.id = d.stock_id AND s.user_id = d.user_id
+   WHERE d.user_id IN (SELECT id FROM people) AND d.stock_dividend_shares > 0
+), short AS (
+  SELECT *, row_number() OVER (PARTITION BY user_id, stock_id, date, round(shares, 3) ORDER BY id) AS n FROM given WHERE shares >= 0.001
+), loose AS (
+  -- 單價 0、對不到股利紀錄編號的買進。
+  SELECT t.*, row_number() OVER (PARTITION BY t.user_id, t.stock_id, t.date, round(t.shares, 3), COALESCE(t.linked_dividend_id, '') ORDER BY t.id) AS n
+    FROM trades t WHERE t.type = 'buy' AND t.price = 0 AND NOT EXISTS (SELECT 1 FROM given g WHERE g.user_id = t.user_id AND g.id = t.linked_dividend_id)
+), pairs AS (
+  SELECT h.id AS dividend_id, l.id AS trade_id FROM short h JOIN loose l ON l.user_id = h.user_id AND l.stock_id = h.stock_id AND l.date = h.date
+     AND round(l.shares, 3) = round(h.shares, 3) AND l.n = h.n AND COALESCE(l.linked_dividend_id, '') = ''
+), unbooked AS (
+  -- 只有股利紀錄、沒有買進的配股，和 lib/moneyDecimal.ts 的 unbookedStockDividendBuys 相同。
+  SELECT id, user_id, stock_id, symbol, date, LEAST(shares, SUM(shares) OVER (PARTITION BY user_id, stock_id ORDER BY date, id) - COALESCE((
+           SELECT SUM(l.shares) FROM loose l WHERE l.user_id = h.user_id AND l.stock_id = h.stock_id AND l.note ~ '\[SYNTH\] 股票股利|股票股利配發'
+              AND l.id NOT IN (SELECT trade_id FROM pairs)), 0)) AS shares
+    FROM short h WHERE id NOT IN (SELECT dividend_id FROM pairs)
 ), paid AS (
   SELECT d.id, d.user_id, d.stock_id, d.date, d.note, s.symbol, upper(COALESCE(s.market, 'TW')) = 'US' AS us, s.current_price,
          COALESCE(d.cash_dividend, 0) AS cash, COALESCE(d.stock_dividend_shares, 0) AS given,
@@ -29,9 +50,7 @@ WITH people AS (
          COALESCE(substring(d.note FROM '每千股配([0-9]+\.?[0-9]*(?:[eE]-?[0-9]+)?)股')::numeric, 0) AS per_1000,
          -- 除權息日前一天的持股，加上只有股利紀錄、沒有買進的舊配股，和持股頁相同。
          (SELECT COALESCE(SUM(t.delta), 0) FROM trades t WHERE t.stock_id = d.stock_id AND t.user_id = d.user_id AND t.date < d.date)
-         + GREATEST(0, (SELECT COALESCE(SUM(e.stock_dividend_shares), 0) FROM stock_dividends e WHERE e.stock_id = d.stock_id AND e.user_id = d.user_id AND e.date < d.date)
-           - (SELECT COALESCE(SUM(t.shares), 0) FROM trades t WHERE t.stock_id = d.stock_id AND t.user_id = d.user_id AND t.date < d.date
-                AND t.type = 'buy' AND t.price = 0 AND t.note ~ '\[SYNTH\] 股票股利|股票股利配發')) AS held
+         + (SELECT COALESCE(SUM(u.shares), 0) FROM unbooked u WHERE u.shares > 0 AND u.stock_id = d.stock_id AND u.user_id = d.user_id AND u.date < d.date) AS held
     FROM stock_dividends d JOIN stocks s ON s.id = d.stock_id AND s.user_id = d.user_id
    WHERE d.user_id IN (SELECT id FROM people)
 ), expected AS (
@@ -42,7 +61,8 @@ WITH people AS (
     FROM paid WHERE auto AND per_share IS NOT NULL
 ), closing AS (
   SELECT user_id, stock_id, symbol, date, SUM(SUM(delta)) OVER (PARTITION BY user_id, stock_id ORDER BY date) AS held
-    FROM trades GROUP BY user_id, stock_id, symbol, date
+    FROM (SELECT user_id, stock_id, symbol, date, delta FROM trades
+          UNION ALL SELECT user_id, stock_id, symbol, date, shares FROM unbooked WHERE shares > 0) all_changes GROUP BY user_id, stock_id, symbol, date
 ), planned AS (
   SELECT t.*, r.frequency AS every,
          CASE r.frequency WHEN 'weekly' THEN 'week' WHEN 'monthly' THEN 'month' WHEN 'yearly' THEN 'year' ELSE 'day' END AS unit
@@ -61,11 +81,9 @@ WITH people AS (
          trim_scale(held)::text || ' 股' AS current_value, '不小於 0' AS right_value
     FROM (SELECT *, row_number() OVER (PARTITION BY user_id, stock_id ORDER BY date) AS n FROM closing WHERE held < 0) c WHERE n = 1
 
-  UNION ALL -- 2. 有配股的股利，但沒有對應的買進。持股頁會補上股數，計算之後的股利時卻不會算到。
-  SELECT 2, '配股沒有對應的買進', '確定', user_id, symbol, date, id, trim_scale(given)::text || ' 股', '同股數、單價 0 的買進'
-    FROM paid d WHERE given > 0 AND NOT EXISTS (
-      SELECT 1 FROM trades t WHERE t.user_id = d.user_id AND t.stock_id = d.stock_id AND t.type = 'buy' AND t.price = 0 AND abs(t.shares - d.given) < 0.001
-        AND (t.linked_dividend_id = d.id OR COALESCE(t.linked_dividend_id, '') = '' AND t.date = d.date))
+  UNION ALL -- 2. 有配股的股利，但沒有對應的買進。程式會用成本 0 補上這些股票，股數和對帳單相同就不用處理。
+  SELECT 2, '配股沒有對應的買進', '待確認', user_id, symbol, date, id, trim_scale(shares)::text || ' 股', '股數和對帳單相同就不用處理'
+    FROM unbooked WHERE shares > 0
 
   UNION ALL -- 3. 自動同步的金額或配股，和除權息日前一天的持股不符。舊版把配股記到小數，不滿一股的也列在這裡。
   -- 舊版的現金四捨五入，和捨去只差 1 元，為數眾多又不影響判斷，所以差 1 元以內不列。

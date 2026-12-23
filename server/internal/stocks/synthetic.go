@@ -4,8 +4,6 @@ import (
 	"math"
 	"strings"
 
-	"github.com/cockroachdb/apd/v3"
-
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
@@ -41,31 +39,6 @@ const FromDividend = `(st.type = 'buy' AND EXISTS (
 		OR (COALESCE(st.linked_dividend_id, '') = '' AND COALESCE(st.price, 0) = 0
 			AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
 			AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))`
-
-// IsStockDividendBuy 是計算持股時用的判斷：股票股利產生的買進。
-// 只看備註有沒有這段文字，和 IsStockDividendTransaction 不同。
-func IsStockDividendBuy(tradeType string, price float64, note string) bool {
-	return tradeType == "buy" && finite(price) == 0 &&
-		(strings.Contains(note, "[SYNTH] 股票股利") || strings.Contains(note, "股票股利配發"))
-}
-
-// MissingDividendShares 對應同名的 Node 函式：recorded 是每筆股利紀錄的配股，booked 是配股產生的買進。
-// 舊資料只有股利紀錄、沒有對應的買進，持股要加上少掉的股數。
-// 用浮點數相減的話，賣光後會剩下 0.00000000000003 股。
-func MissingDividendShares(recorded, booked []float64) (*apd.Decimal, error) {
-	var c calc
-	gap := new(apd.Decimal)
-	for _, n := range recorded {
-		gap = c.add(gap, decimal(n))
-	}
-	for _, n := range booked {
-		gap = c.sub(gap, decimal(n))
-	}
-	if gap.Negative {
-		gap = new(apd.Decimal)
-	}
-	return gap, c.err
-}
 
 // IsProtectedTransaction 對應 isProtectedSyntheticTransaction，依備註判斷。
 // 交易的修改與刪除改用 FromDividend。

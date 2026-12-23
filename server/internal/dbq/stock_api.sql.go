@@ -169,10 +169,11 @@ func (q *Queries) StockAPIDeleteUnused(ctx context.Context, userID string) (int6
 }
 
 const stockAPIDividends = `-- name: StockAPIDividends :many
-SELECT stock_id, date, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date DESC
+SELECT id, stock_id, date, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date DESC
 `
 
 type StockAPIDividendsRow struct {
+	ID                  string
 	StockID             string
 	Date                string
 	CashDividend        *float64
@@ -189,6 +190,7 @@ func (q *Queries) StockAPIDividends(ctx context.Context, userID string) ([]Stock
 	for rows.Next() {
 		var i StockAPIDividendsRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.StockID,
 			&i.Date,
 			&i.CashDividend,
@@ -682,18 +684,19 @@ func (q *Queries) StockAPISymbolTaken(ctx context.Context, arg StockAPISymbolTak
 }
 
 const stockAPITrades = `-- name: StockAPITrades :many
-SELECT stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
+SELECT stock_id, date, type, shares, price, fee, tax, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type StockAPITradesRow struct {
-	StockID string
-	Date    string
-	Type    string
-	Shares  float64
-	Price   float64
-	Fee     *float64
-	Tax     *float64
-	Note    *string
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Fee              *float64
+	Tax              *float64
+	Note             string
+	LinkedDividendID string
 }
 
 func (q *Queries) StockAPITrades(ctx context.Context, userID string) ([]StockAPITradesRow, error) {
@@ -714,6 +717,7 @@ func (q *Queries) StockAPITrades(ctx context.Context, userID string) ([]StockAPI
 			&i.Fee,
 			&i.Tax,
 			&i.Note,
+			&i.LinkedDividendID,
 		); err != nil {
 			return nil, err
 		}

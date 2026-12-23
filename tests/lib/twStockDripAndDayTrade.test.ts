@@ -267,8 +267,8 @@ if (!DB_URL) {
       );
     });
     // 當天買 200 股、賣 150 股。少 50 股收盤剛好是 0，少 100 股才是負的。
-    assert.equal(findWorsenedHolding(userId, [stockId], [rows[1].id]), null);
-    assert.deepEqual(findWorsenedHolding(userId, [stockId], [rows[0].id]), { date, shares: -50 });
+    assert.equal(findWorsenedHolding(userId, [stockId], { removedTrades: [rows[1].id] }), null);
+    assert.deepEqual(findWorsenedHolding(userId, [stockId], { removedTrades: [rows[0].id] }), { date, shares: -50 });
   });
 
   // ── B. DRIP 驗證 ──────────────────────────────────────────────

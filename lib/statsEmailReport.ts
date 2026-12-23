@@ -4,6 +4,7 @@ import { calcBalance, getExchangeRateToTwd, normalizeCurrency } from './accountH
 import { queryAll, queryOne } from './db';
 import { getTranslator } from './i18n/getDictionary';
 import { settleSameDayBuysFirst } from './moneyDecimal';
+import { listStockTrades } from './stockHoldings';
 import { stockCurrency } from './stockMarket';
 import * as userTime from './userTime';
 
@@ -102,10 +103,7 @@ function buildStockSummary(userId) {
   let stalestPriceAsOf = null;
 
   for (const stock of stocks) {
-    const txs = settleSameDayBuysFirst(queryAll(
-      'SELECT * FROM stock_transactions WHERE user_id = ? AND stock_id = ? ORDER BY date, created_at, id',
-      [userId, stock.id]
-    ));
+    const txs = settleSameDayBuysFirst(listStockTrades(userId, stock.id));
     let shares = 0;
     let cost = 0;
     for (const tx of txs) {

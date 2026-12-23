@@ -75,7 +75,7 @@ func LoadPortfolio(ctx context.Context, db dbq.DBTX, ownerID string) (Portfolio,
 	if err != nil {
 		return Portfolio{}, err
 	}
-	dividends, err := q.DashboardStockDividends(ctx, ownerID)
+	dividends, err := stocks.LoadDividendShares(ctx, reports.NodePlan(db), ownerID, "")
 	if err != nil {
 		return Portfolio{}, err
 	}
@@ -83,13 +83,9 @@ func LoadPortfolio(ctx context.Context, db dbq.DBTX, ownerID string) (Portfolio,
 	for _, t := range trades {
 		history[t.StockID] = append(history[t.StockID], t)
 	}
-	recorded := map[string][]float64{}
-	for _, d := range dividends {
-		recorded[d.StockID] = append(recorded[d.StockID], deref(d.StockDividendShares))
-	}
 	var positions []position
 	for _, s := range rows {
-		p, err := newPosition(s, history[s.ID], recorded[s.ID])
+		p, err := newPosition(s, history[s.ID], dividends[s.ID])
 		if err != nil {
 			return Portfolio{}, err
 		}
@@ -106,10 +102,19 @@ type position struct {
 	cost float64
 }
 
-// newPosition 計算一檔股票的持股。recorded 是每筆股利紀錄的配股。
-func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow, recorded []float64) (position, error) {
+// newPosition 計算一檔股票的持股。
+func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow, dividends []stocks.DividendShares) (position, error) {
+	trades, err := stocks.WithUnbooked(trades, dividends,
+		func(t dbq.DashboardStockTradesRow) stocks.TradeShares {
+			return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: deref(t.Note), DividendID: deref(t.LinkedDividendID)}
+		},
+		func(d stocks.DividendShares) dbq.DashboardStockTradesRow {
+			return dbq.DashboardStockTradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+		})
+	if err != nil {
+		return position{}, err
+	}
 	var list []stocks.Trade
-	var booked []float64
 	for _, t := range trades {
 		if t.Type == "buy" || t.Type == "sell" {
 			list = append(list, stocks.Trade{
@@ -117,22 +122,14 @@ func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow,
 				Fee: reports.Decimal(deref(t.Fee)), Tax: reports.Decimal(deref(t.Tax)),
 			})
 		}
-		if stocks.IsStockDividendBuy(t.Type, t.Price, deref(t.Note)) {
-			booked = append(booked, t.Shares)
-		}
-	}
-	missing, err := stocks.MissingDividendShares(recorded, booked)
-	if err != nil {
-		return position{}, err
 	}
 	fifo, err := stocks.CalcFIFO(list)
 	if err != nil {
 		return position{}, err
 	}
 	c := apd.MakeErrDecimal(money.Default)
-	var total, average apd.Decimal
-	c.Add(&total, fifo.TotalShares, missing)
-	shares, err := total.Float64()
+	var average apd.Decimal
+	shares, err := fifo.TotalShares.Float64()
 	if err != nil {
 		return position{}, err
 	}

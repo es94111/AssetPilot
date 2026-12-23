@@ -13,9 +13,8 @@ import {
   hasQualifyingDayTradePurchase,
   hasValidDayTradeCoverageAfterChanges,
   normalizeDayTradeFlag,
-  getSharesAtDate,
 } from "../../../lib/stockHelpers";
-import { findWorsenedHolding } from "../../../lib/stockHoldings";
+import { findWorsenedHolding, getSharesAtClose } from "../../../lib/stockHoldings";
 import { isValidStockShareQuantity } from "../../../lib/stockMarket";
 
 function hasManualCharge(value) {
@@ -180,16 +179,16 @@ async function handlePOST(request) {
   }
 
   if (type === "sell") {
-    const sharesAt = getSharesAtDate(auth.userId, stockId, date);
+    const sharesAt = getSharesAtClose(auth.userId, stockId, date);
     if (sharesAt < shareNum) {
       return NextResponse.json(
         { error: `賣出股數不可超過 ${date} 當下持有 (${sharesAt} 股)` },
         { status: 400 },
       );
     }
-    const conflict = findWorsenedHolding(auth.userId, [String(stockId)], [], [
-      { stockId: String(stockId), date, type, shares: shareNum },
-    ]);
+    const conflict = findWorsenedHolding(auth.userId, [String(stockId)], {
+      addedTrades: [{ stock_id: String(stockId), date, type, shares: shareNum, price: priceNum }],
+    });
     if (conflict) {
       return NextResponse.json(
         { error: `此交易會造成 ${conflict.date} 持有量為負 (預期 ${conflict.shares} 股)` },

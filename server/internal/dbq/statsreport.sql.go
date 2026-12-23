@@ -579,18 +579,20 @@ func (q *Queries) StatsReportSetSummary(ctx context.Context, arg StatsReportSetS
 }
 
 const statsReportStockTrades = `-- name: StatsReportStockTrades :many
-SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax
+SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id
   FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type StatsReportStockTradesRow struct {
-	StockID string
-	Date    string
-	Type    string
-	Shares  float64
-	Price   float64
-	Fee     float64
-	Tax     float64
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Fee              float64
+	Tax              float64
+	Note             string
+	LinkedDividendID string
 }
 
 func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]StatsReportStockTradesRow, error) {
@@ -610,6 +612,8 @@ func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]
 			&i.Price,
 			&i.Fee,
 			&i.Tax,
+			&i.Note,
+			&i.LinkedDividendID,
 		); err != nil {
 			return nil, err
 		}

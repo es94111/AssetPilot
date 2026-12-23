@@ -195,7 +195,7 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 			add(func(ctx context.Context, tx pgx.Tx) (any, error) { return LoadRealized(ctx, tx, testapi.Start, "u", o) },
 				"getStockRealizedPl", map[string]string{"dateFrom": o.DateFrom, "dateTo": o.DateTo, "stockId": o.StockID})
 		}
-		add(func(ctx context.Context, tx pgx.Tx) (any, error) { return SharesAtDate(ctx, tx, "u", stock, date) }, "getSharesAtDate", stock, date)
+		add(func(ctx context.Context, tx pgx.Tx) (any, error) { return SharesAtClose(ctx, tx, "u", stock, date) }, "getSharesAtClose", stock, date)
 		add(func(ctx context.Context, tx pgx.Tx) (any, error) {
 			return HasQualifyingDayTradePurchase(ctx, tx, "u", stock, date, shares, account, exclude)
 		}, "hasQualifyingDayTradePurchase", stock, date, shares, account, exclude)
@@ -217,16 +217,22 @@ func randomCalls(r *rand.Rand, trades int) (calls []nodeCall) {
 			return HasValidDayTradeCoverage(ctx, tx, "u", changes, deleted)
 		}, "hasValidDayTradeCoverageAfterChanges", sent, deleted)
 
-		added, entries := []HoldingChange{}, []map[string]any{}
+		added, entries := []TradeShares{}, []map[string]any{}
 		for range r.IntN(3) {
-			e := HoldingChange{StockID: stock, Date: pick(r, tradeDays...), Type: pick(r, "buy", "sell"), Shares: quantity(r, isUS(i))}
+			e := TradeShares{pick(r, tradeDays...), pick(r, "buy", "sell"), quantity(r, isUS(i)), pick(r, 0.0, 10), pick(r, tradeNotes...), pick(r, "", "", "d1")}
 			added = append(added, e)
-			entries = append(entries, map[string]any{"stockId": e.StockID, "date": e.Date, "type": e.Type, "shares": e.Shares})
+			entries = append(entries, map[string]any{"stock_id": stock, "date": e.Date, "type": e.Type, "shares": e.Shares, "price": e.Price, "note": e.Note, "linked_dividend_id": e.DividendID})
+		}
+		gone, given, sentDividends := []string{pick(r, "d1", "none")}, []DividendShares{}, []map[string]any{}
+		if r.IntN(2) == 0 {
+			d := DividendShares{"d1", pick(r, tradeDays...), quantity(r, isUS(i))}
+			given = append(given, d)
+			sentDividends = append(sentDividends, map[string]any{"id": d.ID, "stock_id": stock, "date": d.Date, "stock_dividend_shares": d.Shares})
 		}
 		both := []string{stock, stockID((i + 1) % nodeStocks)}
 		add(func(ctx context.Context, tx pgx.Tx) (any, error) {
-			return FindWorsenedHolding(ctx, tx, "u", both, deleted, added)
-		}, "findWorsenedHolding", both, deleted, entries)
+			return FindWorsenedHolding(ctx, tx, "u", both, HoldingChanges{RemovedTrades: deleted, AddedTrades: added, RemovedDividends: gone, AddedDividends: given})
+		}, "findWorsenedHolding", both, map[string]any{"removedTrades": deleted, "addedTrades": entries, "removedDividends": gone, "addedDividends": sentDividends})
 	}
 	return calls
 }

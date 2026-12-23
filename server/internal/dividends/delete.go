@@ -46,7 +46,7 @@ func (h handlers) remove(r *http.Request, id auth.Identity) (*httpapi.Response, 
 			}
 		}
 		buys := attached.ids()
-		if err := checkRemoval(ctx, tx, id.OwnerID, old.StockID, buys, "刪除此股利"); err != nil {
+		if err := checkRemoval(ctx, tx, id.OwnerID, old.StockID, []string{dividendID}, buys, "刪除此股利"); err != nil {
 			return err
 		}
 		_, _, err = deleteRows(ctx, tx, id.OwnerID, []string{dividendID}, buys)
@@ -58,9 +58,9 @@ func (h handlers) remove(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	return httpapi.JSON(http.StatusOK, out)
 }
 
-// checkRemoval 確認拿掉這些合成買進後，沒有一天的收盤持股變成負數或更負。
-func checkRemoval(ctx context.Context, tx pgx.Tx, ownerID, stockID string, buys []string, action string) error {
-	worse, err := stocks.FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, buys, nil)
+// checkRemoval 確認拿掉這些股利與合成買進後，沒有一天的收盤持股變成負數或更負。
+func checkRemoval(ctx context.Context, tx pgx.Tx, ownerID, stockID string, dividendIDs, buys []string, action string) error {
+	worse, err := stocks.FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, stocks.HoldingChanges{RemovedTrades: buys, RemovedDividends: dividendIDs})
 	if err == nil && worse != nil {
 		err = conflict(worse.Message(action))
 	}
@@ -146,7 +146,7 @@ func deleteBatch(ctx context.Context, tx pgx.Tx, ownerID string, wanted []string
 		buys = append(buys, ids...)
 	}
 	for _, stockID := range stockIDs {
-		if err := checkRemoval(ctx, tx, ownerID, stockID, byStock[stockID], "批次刪除"); err != nil {
+		if err := checkRemoval(ctx, tx, ownerID, stockID, dividendIDs, byStock[stockID], "批次刪除"); err != nil {
 			return batchBody{}, err
 		}
 	}

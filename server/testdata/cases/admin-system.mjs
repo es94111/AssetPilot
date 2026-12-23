@@ -9,7 +9,7 @@ import { attempt, cross, int, lib, pick, rnd, save, series } from '../cases-kit.
 // ── 統計信：統計程式的查詢改由每一筆案例的資料回答 ──
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === './db' && /\/(statsEmailReport|accountHelpers)\.ts$/.test(context.parentURL)) {
+    if (specifier === './db' && /\/(statsEmailReport|accountHelpers|stockHoldings)\.ts$/.test(context.parentURL)) {
       return { shortCircuit: true, format: 'module', url: 'data:text/javascript,' + encodeURIComponent(
         'export const queryAll = (...a) => globalThis.answerAll(...a); export const queryOne = (...a) => globalThis.answerOne(...a);\n' +
         'export const getDB = () => { throw new Error("不應該寫入"); }; export const saveDB = getDB;') };
@@ -36,7 +36,7 @@ save('stats-email', series(2200, (i) => {
     accounts: series(pick([0, 1, 3, 6]), (n) => ({ id: 'a' + n, initialBalance: signed(), currency: pick(['TWD', 'USD', 'JPY', '', '<i>']), excludeFromTotal: pick([0, 0, 0, 1]) })),
     entries: [], categories: series(pick([0, 1, 5]), () => ({ name: text() || '未分類', color: pick(['#ff0000', '#ABC', 'red', '#12345678', '#123456789', '"><script>', '']), total: money() })).sort((a, b) => b.total - a.total),
     recent: series(pick([0, 1, 8]), () => ({ type: pick(['income', 'expense']), amount: money(), date: '2026-0' + int(1, 9) + '-11', note: text(), category: text() })),
-    days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, market: more(['TW', 'TW', 'US', '']), currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [],
+    days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, market: more(['TW', 'TW', 'US', '']), currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [], dividends: [],
     rates: { TWD: 1, USD: more([30, 31.1234, 0.5]), JPY: more([0.2, 0.2134]) },
   };
   const entry = (accountId, type, amount) => ({ accountId, type, amount, currency: more(['TWD', 'USD', 'usd', 'JPY', '']), originalAmount: more([0, 0, 12.5, 99999.99]) });
@@ -47,6 +47,11 @@ save('stats-email', series(2200, (i) => {
   });
   for (const { id } of c.stocks) {
     c.trades.push(...series(int(0, 6), () => ({ stockId: id, date: '2026-0' + more([1, 1, 2]) + '-05', type: rnd() < 0.65 ? 'buy' : 'sell', shares: pick([1, 10, 1000, 0.5, rnd() * 100]), price: pick([0, 10, 33.3, rnd() * 900]), fee: pick([0, 20, 1.5]), tax: pick([0, 3]) })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
+    c.dividends.push(...series(more([0, 0, 1, 2]), (n) => ({ stockId: id, id: 'd' + id + n, date: '2026-0' + more([1, 2]) + '-05', shares: more([1, 10, 61.7]) })));
+    for (const t of c.trades.filter((t) => t.stockId === id && t.type === 'buy' && t.price === 0)) {
+      t.note = more(['', '[SYNTH] 股票股利配發', '尾牙抽中']);
+      t.linkedDividendID = more(['', 'd' + id + '0']);
+    }
   }
   const sums = ['monthIncome', 'monthExpense', 'compareIncome', 'compareExpense', 'periodIncome', 'periodExpense'].map((k) => c.totals[k]);
   const ranges = [];
@@ -68,7 +73,8 @@ save('stats-email', series(2200, (i) => {
       }
       return c.days;
     }
-    if (sql.includes('FROM stock_transactions')) return c.trades.filter((t) => t.stockId === params[1]);
+    if (sql.includes('FROM stock_transactions')) return c.trades.filter((t) => t.stockId === params[0]).map((t) => ({ ...t, linked_dividend_id: t.linkedDividendID }));
+    if (sql.includes('FROM stock_dividends')) return c.dividends.filter((d) => d.stockId === params[0]).map((d) => ({ ...d, stock_dividend_shares: d.shares }));
     if (sql.includes('FROM stocks')) return c.stocks.map((s) => ({ id: s.id, market: s.market, current_price: s.currentPrice }));
     throw new Error('沒有準備這個查詢的答案：' + sql);
   };

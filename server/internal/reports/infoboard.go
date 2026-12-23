@@ -92,7 +92,8 @@ type boardStock struct {
 func (s boardStock) taiwan() bool { return textx.Upper(cmp.Or(deref(s.Market), "TW")) == "TW" }
 
 func readBoard(ctx context.Context, tx pgx.Tx, d *core.Deps, userID string) (board, error) {
-	q := dbq.New(NodePlan(tx))
+	db := NodePlan(tx)
+	q := dbq.New(db)
 	timezone, err := q.ReportsTimezone(ctx, userID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return board{}, err
@@ -113,7 +114,7 @@ func readBoard(ctx context.Context, tx pgx.Tx, d *core.Deps, userID string) (boa
 	for m := range 12 {
 		b.months = append(b.months, fmt.Sprintf("%04d-%02d", b.year, m+1))
 	}
-	r := boardReader{q: q, board: &b, userID: userID, rate: rateLookup(ctx, tx, userID)}
+	r := boardReader{db: db, q: q, board: &b, userID: userID, rate: rateLookup(ctx, tx, userID)}
 	if err := r.accounts(ctx); err != nil {
 		return board{}, err
 	}

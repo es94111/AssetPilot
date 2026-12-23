@@ -10,6 +10,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/accounts"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
@@ -21,6 +22,7 @@ var (
 
 type boardReader struct {
 	*board
+	db     dbq.DBTX
 	q      *dbq.Queries
 	userID string
 	rate   func(code *string) (currency string, rate float64, err error)
@@ -99,12 +101,26 @@ func (r *boardReader) stocks(ctx context.Context) error {
 	for _, t := range all {
 		trades[t.StockID] = append(trades[t.StockID], t)
 	}
+	dividends, err := stocks.LoadDividendShares(ctx, r.db, r.userID, r.lastDay())
+	if err != nil {
+		return err
+	}
 	for _, s := range rows {
 		_, rate, err := r.rate(s.Currency)
 		if err != nil {
 			return err
 		}
-		r.board.stocks = append(r.board.stocks, boardStock{s, rate, trades[s.ID]})
+		list, err := stocks.WithUnbooked(trades[s.ID], dividends[s.ID],
+			func(t dbq.ReportsBoardTradesRow) stocks.TradeShares {
+				return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: deref(t.Note), DividendID: deref(t.LinkedDividendID)}
+			},
+			func(d stocks.DividendShares) dbq.ReportsBoardTradesRow {
+				return dbq.ReportsBoardTradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+			})
+		if err != nil {
+			return err
+		}
+		r.board.stocks = append(r.board.stocks, boardStock{s, rate, list})
 	}
 	return nil
 }

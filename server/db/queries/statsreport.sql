@@ -132,5 +132,5 @@ SELECT date,
 SELECT id, COALESCE(market, '')::text AS market, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = @user_id;
 
 -- name: StatsReportStockTrades :many
-SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax
+SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id
   FROM stock_transactions WHERE user_id = @user_id ORDER BY date, created_at, id;

@@ -219,13 +219,18 @@ async function handlePUT(request, { params }) {
     if (legacyStockDividendTxId) removedIds.push(legacyStockDividendTxId);
     const added = [
       ...(stockShares > 0
-        ? [{ stockId: String(d.stock_id), date, type: "buy", shares: stockShares }]
+        ? [{ stock_id: d.stock_id, date, type: "buy", shares: stockShares, price: 0, linked_dividend_id: id }]
         : []),
       ...(drip.reinvest
-        ? [{ stockId: String(d.stock_id), date, type: "buy", shares: drip.reinvestShares }]
+        ? [{ stock_id: d.stock_id, date, type: "buy", shares: drip.reinvestShares, price: drip.reinvestPrice, linked_dividend_id: id }]
         : []),
     ];
-    const conflict = findWorsenedHolding(auth.userId, [String(d.stock_id)], removedIds, added);
+    const conflict = findWorsenedHolding(auth.userId, [String(d.stock_id)], {
+      removedTrades: removedIds,
+      addedTrades: added,
+      removedDividends: [id],
+      addedDividends: [{ id, stock_id: d.stock_id, date, stock_dividend_shares: stockShares }],
+    });
     if (conflict) {
       db.run("ROLLBACK");
       return NextResponse.json(
@@ -387,7 +392,7 @@ async function handleDELETE(request, { params }) {
     const linked = findDividendSyntheticTransactions(auth.userId, String(id));
     const removedIds = linked.map((tx) => String(tx.id));
     if (legacyStockDividendTxId) removedIds.push(legacyStockDividendTxId);
-    const conflict = findWorsenedHolding(auth.userId, [String(old.stock_id)], removedIds);
+    const conflict = findWorsenedHolding(auth.userId, [String(old.stock_id)], { removedTrades: removedIds, removedDividends: [id] });
     if (conflict) {
       db.run("ROLLBACK");
       return NextResponse.json(

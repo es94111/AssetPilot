@@ -105,14 +105,16 @@ func (f *tradeForm) insert(ctx context.Context, tx pgx.Tx, ownerID, id string, n
 }
 
 func (f *tradeForm) checkHoldings(ctx context.Context, tx pgx.Tx, ownerID, stockID string) error {
-	held, err := SharesAtDate(ctx, tx, ownerID, stockID, f.date)
+	held, err := SharesAtClose(ctx, tx, ownerID, stockID, f.date)
 	if err != nil {
 		return err
 	}
 	if held < f.shares {
 		return badRequest("賣出股數不可超過 " + f.date + " 當下持有 (" + jsText(held) + " 股)")
 	}
-	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, nil, []HoldingChange{{stockID, f.date, f.kind, f.shares}})
+	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, HoldingChanges{
+		AddedTrades: []TradeShares{{Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price}},
+	})
 	if err != nil {
 		return err
 	}
@@ -183,7 +185,10 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 	if old.FromDividend {
 		return badRequest("股利合成交易必須透過編輯或刪除對應股利紀錄處理")
 	}
-	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, []string{id}, []HoldingChange{{old.StockID, f.date, f.kind, f.shares}})
+	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, HoldingChanges{
+		RemovedTrades: []string{id},
+		AddedTrades:   []TradeShares{{f.date, f.kind, f.shares, f.price, f.note, value(old.LinkedDividendID)}},
+	})
 	if err != nil {
 		return err
 	}

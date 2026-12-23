@@ -109,9 +109,10 @@ async function handlePUT(request, { params }) {
     );
   }
 
-  const conflict = findWorsenedHolding(auth.userId, [String(t.stock_id)], [id], [
-    { stockId: String(t.stock_id), date, type, shares: shareNum },
-  ]);
+  const conflict = findWorsenedHolding(auth.userId, [String(t.stock_id)], {
+    removedTrades: [id],
+    addedTrades: [{ ...t, date, type, shares: shareNum, price: priceNum, note: note || "" }],
+  });
   if (conflict) {
     return NextResponse.json({ error: `修改會造成 ${conflict.date} 持有量為負` }, { status: 400 });
   }

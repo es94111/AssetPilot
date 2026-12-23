@@ -44,7 +44,7 @@ function deleteLocked(userId: string, ids: string[], mode: "single" | "batch"): 
   }
 
   const stockIds = [...new Set(targets.map((row) => String(row.stock_id)))];
-  const conflict = findWorsenedHolding(userId, stockIds, ownedIds);
+  const conflict = findWorsenedHolding(userId, stockIds, { removedTrades: ownedIds });
   if (conflict) return { error: `刪除會造成 ${conflict.date} 持有量為負` };
 
   const db = getDB();

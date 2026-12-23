@@ -84,7 +84,7 @@ func deleteLocked(ctx context.Context, tx pgx.Tx, owner string, ids []string) (i
 		return 0, ErrDayTradeCoverage
 	}
 
-	conflict, err := FindWorsenedHolding(ctx, tx, owner, stockIDs, owned, nil)
+	conflict, err := FindWorsenedHolding(ctx, tx, owner, stockIDs, HoldingChanges{RemovedTrades: owned})
 	if err != nil {
 		return 0, err
 	}

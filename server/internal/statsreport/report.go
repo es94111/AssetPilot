@@ -26,7 +26,8 @@ type figures struct {
 	days       []dbq.StatsReportDailyRow // 只有週報需要
 	stocks     []dbq.StatsReportStocksRow
 	trades     []dbq.StatsReportStockTradesRow
-	rates      rates.Map // 用到的幣別換成台幣的匯率
+	dividends  map[string][]stocks.DividendShares // 每檔股票的配股
+	rates      rates.Map                          // 用到的幣別換成台幣的匯率
 }
 
 type balance struct {
@@ -118,6 +119,9 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 	if f.trades, err = q.StatsReportStockTrades(ctx, owner); err != nil {
 		return f, err
 	}
+	if f.dividends, err = stocks.LoadDividendShares(ctx, tx, owner, ""); err != nil {
+		return f, err
+	}
 	f.rates = rates.Map{}
 	for _, currency := range f.currencies() {
 		if f.rates[currency], err = rates.ToTWD(ctx, tx, owner, currency); err != nil {
@@ -146,7 +150,7 @@ func assemble(c calendar, f figures) (r report, err error) {
 	r.expenseChange = change(t.PeriodExpense, t.CompareExpense)
 	r.netDiff = change(r.periodNet, t.CompareIncome-t.CompareExpense)
 	r.balances = sumBalances(f.accounts, f.entries, f.rates)
-	if r.stock, err = summarize(f.stocks, f.trades, f.rates); err != nil {
+	if r.stock, err = summarize(f.stocks, f.trades, f.dividends, f.rates); err != nil {
 		return report{}, err
 	}
 	return r, nil
@@ -191,7 +195,7 @@ func sumBalances(list []dbq.StatsReportAccountsRow, rows []dbq.AccountsOwnerEntr
 // 同一天持股不足時先算買進，和先進先出相同，見 stocks.SettleOrder。
 //
 // float64(...) 不能省略，否則 arm64 會把乘法與加法合併成一次運算，結果和 Node 不同。
-func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow, fx rates.Map) (holdings, error) {
+func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow, dividends map[string][]stocks.DividendShares, fx rates.Map) (holdings, error) {
 	byStock := map[string][]dbq.StatsReportStockTradesRow{}
 	for _, t := range trades {
 		byStock[t.StockID] = append(byStock[t.StockID], t)
@@ -200,7 +204,16 @@ func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTra
 	var cost, value float64
 	for _, stock := range list {
 		var shares, spent float64
-		history := byStock[stock.ID]
+		history, err := stocks.WithUnbooked(byStock[stock.ID], dividends[stock.ID],
+			func(t dbq.StatsReportStockTradesRow) stocks.TradeShares {
+				return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: t.Note, DividendID: t.LinkedDividendID}
+			},
+			func(d stocks.DividendShares) dbq.StatsReportStockTradesRow {
+				return dbq.StatsReportStockTradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+			})
+		if err != nil {
+			return holdings{}, err
+		}
 		order, err := settleOrder(history)
 		if err != nil {
 			return holdings{}, err

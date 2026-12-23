@@ -187,8 +187,21 @@ type holding struct{ valueTWD, costTWD, dividendTWD float64 }
 // 運算順序和 Node 相同，十進位的最後一位才會一樣。
 func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
 	var list []stocks.Trade
-	var booked, recorded []float64
+	var recorded []stocks.DividendShares
 	dividend := new(apd.Decimal)
+	for _, d := range dividends {
+		recorded = append(recorded, stocks.DividendShares{ID: d.ID, Date: d.Date, Shares: optional(d.StockDividendShares)})
+	}
+	trades, err := stocks.WithUnbooked(trades, recorded,
+		func(t dbq.StockAPITradesRow) stocks.TradeShares {
+			return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: t.Note, DividendID: t.LinkedDividendID}
+		},
+		func(d stocks.DividendShares) dbq.StockAPITradesRow {
+			return dbq.StockAPITradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+		})
+	if err != nil {
+		return holding{}, err
+	}
 	for _, t := range trades {
 		if t.Type != "buy" && t.Type != "sell" {
 			continue
@@ -197,9 +210,6 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
 			Fee: decimal(optional(t.Fee)), Tax: decimal(optional(t.Tax)),
 		})
-		if t.Note != nil && stocks.IsStockDividendBuy(t.Type, t.Price, *t.Note) {
-			booked = append(booked, t.Shares)
-		}
 	}
 	months := []float64{}
 	for _, d := range dividends {
@@ -207,7 +217,6 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 		if _, err := money.Default.Add(dividend, dividend, decimal(cash)); err != nil {
 			return holding{}, err
 		}
-		recorded = append(recorded, shares)
 		month := jsin.Number(strings.TrimPrefix(textx.Slice(d.Date, 7), textx.Slice(d.Date, 5)))
 		if (cash > 0 || shares > 0) && month >= 1 && month <= 12 && !slices.Contains(months, month) {
 			months = append(months, month)
@@ -218,14 +227,7 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	if err != nil {
 		return holding{}, err
 	}
-	held, err := stocks.MissingDividendShares(recorded, booked)
-	if err != nil {
-		return holding{}, err
-	}
-	if _, err := money.Default.Add(held, fifo.TotalShares, held); err != nil {
-		return holding{}, err
-	}
-	shares, err := held.Float64()
+	shares, err := fifo.TotalShares.Float64()
 	if err != nil {
 		return holding{}, err
 	}

@@ -5,6 +5,7 @@ import { queryAll } from "../../../lib/db";
 import { getExchangeRateToTwd } from "../../../lib/accountHelpers";
 import { calcFifoLots, roundHalfCeil } from "../../../lib/moneyDecimal";
 import { roundStockMoney } from "../../../lib/stockHelpers";
+import { listStockTrades } from "../../../lib/stockHoldings";
 import { normalizeStockMarket, stockCurrency } from "../../../lib/stockMarket";
 
 export async function GET(request) {
@@ -21,14 +22,10 @@ export async function GET(request) {
 
   const realized = [];
   stocks.forEach((s) => {
-    const txs = queryAll(
-      "SELECT * FROM stock_transactions WHERE stock_id = ? AND user_id = ? ORDER BY date, created_at, id",
-      [s.id, auth.userId],
-    );
     const market = normalizeStockMarket(s.market);
     const currency = stockCurrency(market);
     const fxRateToTwd = getExchangeRateToTwd(auth.userId, currency);
-    calcFifoLots(txs).sellEntries.forEach((entry) => {
+    calcFifoLots(listStockTrades(auth.userId, s.id)).sellEntries.forEach((entry) => {
       const t = entry.tx;
       realized.push({
         id: t.id,

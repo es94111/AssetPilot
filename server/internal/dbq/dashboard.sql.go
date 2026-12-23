@@ -184,49 +184,21 @@ func (q *Queries) DashboardRecurring(ctx context.Context, userID string) ([]Dash
 	return items, nil
 }
 
-const dashboardStockDividends = `-- name: DashboardStockDividends :many
-SELECT stock_id, stock_dividend_shares FROM stock_dividends WHERE user_id = $1
-`
-
-type DashboardStockDividendsRow struct {
-	StockID             string
-	StockDividendShares *float64
-}
-
-func (q *Queries) DashboardStockDividends(ctx context.Context, userID string) ([]DashboardStockDividendsRow, error) {
-	rows, err := q.db.Query(ctx, dashboardStockDividends, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []DashboardStockDividendsRow{}
-	for rows.Next() {
-		var i DashboardStockDividendsRow
-		if err := rows.Scan(&i.StockID, &i.StockDividendShares); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const dashboardStockTrades = `-- name: DashboardStockTrades :many
-SELECT stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions
+SELECT stock_id, date, type, shares, price, fee, tax, note, linked_dividend_id FROM stock_transactions
  WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type DashboardStockTradesRow struct {
-	StockID string
-	Date    string
-	Type    string
-	Shares  float64
-	Price   float64
-	Fee     *float64
-	Tax     *float64
-	Note    *string
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Fee              *float64
+	Tax              *float64
+	Note             *string
+	LinkedDividendID *string
 }
 
 func (q *Queries) DashboardStockTrades(ctx context.Context, userID string) ([]DashboardStockTradesRow, error) {
@@ -247,6 +219,7 @@ func (q *Queries) DashboardStockTrades(ctx context.Context, userID string) ([]Da
 			&i.Fee,
 			&i.Tax,
 			&i.Note,
+			&i.LinkedDividendID,
 		); err != nil {
 			return nil, err
 		}

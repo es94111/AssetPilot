@@ -66,8 +66,142 @@ func (q *Queries) StockTradesDays(ctx context.Context, arg StockTradesDaysParams
 	return items, nil
 }
 
+const stockTradesDividendShares = `-- name: StockTradesDividendShares :many
+SELECT id, stock_id, date, stock_dividend_shares::numeric AS shares FROM stock_dividends
+WHERE user_id = $1 AND date <= $2 AND stock_dividend_shares > 0 ORDER BY date, id
+`
+
+type StockTradesDividendSharesParams struct {
+	UserID  string
+	Through string
+}
+
+type StockTradesDividendSharesRow struct {
+	ID      string
+	StockID string
+	Date    string
+	Shares  float64
+}
+
+func (q *Queries) StockTradesDividendShares(ctx context.Context, arg StockTradesDividendSharesParams) ([]StockTradesDividendSharesRow, error) {
+	rows, err := q.db.Query(ctx, stockTradesDividendShares, arg.UserID, arg.Through)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StockTradesDividendSharesRow{}
+	for rows.Next() {
+		var i StockTradesDividendSharesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StockID,
+			&i.Date,
+			&i.Shares,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const stockTradesDividendSharesOf = `-- name: StockTradesDividendSharesOf :many
+SELECT id, stock_id, date, stock_dividend_shares::numeric AS shares FROM stock_dividends
+WHERE user_id = $1 AND stock_id = ANY($2::text[]) AND stock_dividend_shares > 0 ORDER BY date, id
+`
+
+type StockTradesDividendSharesOfParams struct {
+	UserID   string
+	StockIds []string
+}
+
+type StockTradesDividendSharesOfRow struct {
+	ID      string
+	StockID string
+	Date    string
+	Shares  float64
+}
+
+func (q *Queries) StockTradesDividendSharesOf(ctx context.Context, arg StockTradesDividendSharesOfParams) ([]StockTradesDividendSharesOfRow, error) {
+	rows, err := q.db.Query(ctx, stockTradesDividendSharesOf, arg.UserID, arg.StockIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StockTradesDividendSharesOfRow{}
+	for rows.Next() {
+		var i StockTradesDividendSharesOfRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StockID,
+			&i.Date,
+			&i.Shares,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const stockTradesForHoldings = `-- name: StockTradesForHoldings :many
+SELECT id, stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
+WHERE user_id = $1 AND stock_id = ANY($2::text[]) ORDER BY date, id
+`
+
+type StockTradesForHoldingsParams struct {
+	UserID   string
+	StockIds []string
+}
+
+type StockTradesForHoldingsRow struct {
+	ID               string
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Note             *string
+	LinkedDividendID *string
+}
+
+func (q *Queries) StockTradesForHoldings(ctx context.Context, arg StockTradesForHoldingsParams) ([]StockTradesForHoldingsRow, error) {
+	rows, err := q.db.Query(ctx, stockTradesForHoldings, arg.UserID, arg.StockIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StockTradesForHoldingsRow{}
+	for rows.Next() {
+		var i StockTradesForHoldingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StockID,
+			&i.Date,
+			&i.Type,
+			&i.Shares,
+			&i.Price,
+			&i.Note,
+			&i.LinkedDividendID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const stockTradesHistory = `-- name: StockTradesHistory :many
-SELECT id, stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions
+SELECT id, stock_id, date, type, shares, price, fee, tax, note, linked_dividend_id FROM stock_transactions
 WHERE user_id = $1 AND ($2::text = '' OR stock_id = $2::text)
 ORDER BY date, created_at, id
 `
@@ -78,15 +212,16 @@ type StockTradesHistoryParams struct {
 }
 
 type StockTradesHistoryRow struct {
-	ID      string
-	StockID string
-	Date    string
-	Type    string
-	Shares  float64
-	Price   float64
-	Fee     *float64
-	Tax     *float64
-	Note    *string
+	ID               string
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Fee              *float64
+	Tax              *float64
+	Note             *string
+	LinkedDividendID *string
 }
 
 func (q *Queries) StockTradesHistory(ctx context.Context, arg StockTradesHistoryParams) ([]StockTradesHistoryRow, error) {
@@ -108,6 +243,7 @@ func (q *Queries) StockTradesHistory(ctx context.Context, arg StockTradesHistory
 			&i.Fee,
 			&i.Tax,
 			&i.Note,
+			&i.LinkedDividendID,
 		); err != nil {
 			return nil, err
 		}
@@ -327,25 +463,6 @@ func (q *Queries) StockTradesSettings(ctx context.Context, userID string) (Stock
 		&i.SellTaxMin,
 	)
 	return i, err
-}
-
-const stockTradesSharesAt = `-- name: StockTradesSharesAt :one
-SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::numeric AS shares
-FROM stock_transactions
-WHERE user_id = $1 AND stock_id = $2 AND date <= $3
-`
-
-type StockTradesSharesAtParams struct {
-	UserID  string
-	StockID string
-	Date    string
-}
-
-func (q *Queries) StockTradesSharesAt(ctx context.Context, arg StockTradesSharesAtParams) (float64, error) {
-	row := q.db.QueryRow(ctx, stockTradesSharesAt, arg.UserID, arg.StockID, arg.Date)
-	var shares float64
-	err := row.Scan(&shares)
-	return shares, err
 }
 
 const stockTradesStock = `-- name: StockTradesStock :one

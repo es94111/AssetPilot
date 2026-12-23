@@ -127,7 +127,7 @@ async function handlePOST(request) {
       removedByStock.set(String(old.stock_id), removeIds);
     }
     for (const [stockId, removeIds] of removedByStock) {
-      const conflict = findWorsenedHolding(auth.userId, [stockId], removeIds);
+      const conflict = findWorsenedHolding(auth.userId, [stockId], { removedTrades: removeIds, removedDividends: dividends.map(({ id }) => id) });
       if (conflict) {
         db.run("ROLLBACK");
         return NextResponse.json(

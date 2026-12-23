@@ -9,10 +9,17 @@ SELECT symbol, stock_type, market FROM stocks WHERE id = $1 AND user_id = $2;
 -- name: StockTradesAccount :one
 SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2;
 
--- name: StockTradesSharesAt :one
-SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::numeric AS shares
-FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND date <= @date;
+-- name: StockTradesForHoldings :many
+SELECT id, stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
+WHERE user_id = @user_id AND stock_id = ANY(@stock_ids::text[]) ORDER BY date, id;
+
+-- name: StockTradesDividendSharesOf :many
+SELECT id, stock_id, date, stock_dividend_shares::numeric AS shares FROM stock_dividends
+WHERE user_id = @user_id AND stock_id = ANY(@stock_ids::text[]) AND stock_dividend_shares > 0 ORDER BY date, id;
+
+-- name: StockTradesDividendShares :many
+SELECT id, stock_id, date, stock_dividend_shares::numeric AS shares FROM stock_dividends
+WHERE user_id = @user_id AND date <= @through AND stock_dividend_shares > 0 ORDER BY date, id;
 
 -- name: StockTradesOnDay :many
 SELECT id, type, shares, day_trade, price, linked_dividend_id FROM stock_transactions
@@ -43,7 +50,7 @@ WHERE sd.user_id = $1 AND sd.stock_id = $2 AND sd.stock_dividend_shares > 0
 SELECT id, symbol, name, market FROM stocks WHERE user_id = $1;
 
 -- name: StockTradesHistory :many
-SELECT id, stock_id, date, type, shares, price, fee, tax, note FROM stock_transactions
+SELECT id, stock_id, date, type, shares, price, fee, tax, note, linked_dividend_id FROM stock_transactions
 WHERE user_id = @user_id AND (@stock_id::text = '' OR stock_id = @stock_id::text)
 ORDER BY date, created_at, id;
 

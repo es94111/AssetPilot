@@ -8,23 +8,28 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/rates"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
 )
 
 // 日期範圍、金額、標題與整份 HTML 都逐字核對 buildUserStatsReport 加 renderStatsEmailHtml 的結果。
 func TestEmailMatchesNode(t *testing.T) {
 	bad := 0
 	for i, c := range golden.Load[struct {
-		Now           int64
-		Freq, TZ      string
-		Name, Email   string
-		Totals        dbq.StatsReportTotalsRow
-		Accounts      []dbq.StatsReportAccountsRow
-		Entries       []dbq.AccountsOwnerEntriesRow
-		Categories    []dbq.StatsReportTopCategoriesRow
-		Recent        []dbq.StatsReportRecentRow
-		Days          []dbq.StatsReportDailyRow
-		Stocks        []dbq.StatsReportStocksRow
-		Trades        []dbq.StatsReportStockTradesRow
+		Now         int64
+		Freq, TZ    string
+		Name, Email string
+		Totals      dbq.StatsReportTotalsRow
+		Accounts    []dbq.StatsReportAccountsRow
+		Entries     []dbq.AccountsOwnerEntriesRow
+		Categories  []dbq.StatsReportTopCategoriesRow
+		Recent      []dbq.StatsReportRecentRow
+		Days        []dbq.StatsReportDailyRow
+		Stocks      []dbq.StatsReportStocksRow
+		Trades      []dbq.StatsReportStockTradesRow
+		Dividends   []struct {
+			StockID string
+			stocks.DividendShares
+		}
 		Rates         rates.Map
 		Ranges        []string
 		Subject, HTML string
@@ -37,9 +42,13 @@ func TestEmailMatchesNode(t *testing.T) {
 		if got, want := strings.Join([]string{month, month, compare, compare, period, period}, "|"), strings.Join(c.Ranges, "|"); got != want {
 			t.Errorf("第 %d 筆 %s %s 查詢的日期是 %s，應為 %s", i, c.Freq, c.TZ, got, want)
 		}
+		dividends := map[string][]stocks.DividendShares{}
+		for _, d := range c.Dividends {
+			dividends[d.StockID] = append(dividends[d.StockID], d.DividendShares)
+		}
 		r, err := assemble(cal, figures{
 			totals: c.Totals, accounts: c.Accounts, entries: c.Entries, categories: c.Categories,
-			recent: c.Recent, days: c.Days, stocks: c.Stocks, trades: c.Trades, rates: c.Rates,
+			recent: c.Recent, days: c.Days, stocks: c.Stocks, trades: c.Trades, dividends: dividends, rates: c.Rates,
 		})
 		if err != nil {
 			t.Fatal(err)

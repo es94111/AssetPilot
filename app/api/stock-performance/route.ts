@@ -31,6 +31,7 @@ import {
   getStockRealizedPl,
   isProtectedSyntheticTransaction,
 } from "../../../lib/stockHelpers";
+import { unbookedStockDividendBuys } from "../../../lib/moneyDecimal";
 import { fetchStockHistory } from "../../../lib/stockHistory";
 import { fetchUsStockCloseRange } from "../../../lib/usStockFetch";
 import { getReportCurrencyContext } from "../../../lib/reportCurrencyContext";
@@ -220,7 +221,17 @@ export async function GET(request: Request) {
         "SELECT id, stock_id, type, shares, price, fee, tax, date, note, linked_dividend_id FROM stock_transactions WHERE user_id = ? AND date <= ? ORDER BY date, id",
         [auth.userId, to],
       );
-      transactions = rawTxs
+      const rawDivs = queryAll(
+        "SELECT id, stock_id, amount, date, reinvest, reinvest_shares, reinvest_price, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = ? AND date <= ? ORDER BY date, id",
+        [auth.userId, to],
+      );
+      // 只有股利紀錄、沒有買進的配股也是持股，和持股頁相同。
+      const unbooked = marketStocks.flatMap((s: any) => {
+        const own = (rows: any[]) => rows.filter((row) => row.stock_id === s.id);
+        return unbookedStockDividendBuys(own(rawTxs), own(rawDivs)).map((t) => ({ ...t, stock_id: s.id }));
+      });
+      transactions = [...rawTxs, ...unbooked]
+        .sort((a: any, b: any) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
         .filter((t: any) => stockIdSet.has(String(t.stock_id)))
         .map((t: any) => ({
           stockId: String(t.stock_id),
@@ -235,10 +246,6 @@ export async function GET(request: Request) {
             Boolean(t.linked_dividend_id),
         }));
 
-      const rawDivs = queryAll(
-        "SELECT id, stock_id, amount, date, reinvest, reinvest_shares, reinvest_price, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = ? AND date <= ? ORDER BY date, id",
-        [auth.userId, to],
-      );
       dividends = rawDivs
         .filter((d: any) => stockIdSet.has(String(d.stock_id)))
         .map((d: any) => ({

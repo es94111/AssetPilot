@@ -10,6 +10,7 @@ import {
   visibleThroughMonthIndexForToday,
 } from "./fullMoonInfoBoardCutoff";
 import { queryAll, queryOne } from "./db";
+import { listStockTrades } from "./stockHoldings";
 import { getMonthClosePrices, priceCacheKey } from "./stockMonthClosePrice";
 import { todayInUserTz } from "./userTime";
 
@@ -349,15 +350,7 @@ function monthlyStockValues(
   visibleThroughMonthIndex: number,
   monthClosePrices: Map<string, number>,
 ): number[] {
-  const txs = asRows<StockTransactionRow>(
-    queryAll(
-      `SELECT date, type, shares
-     FROM stock_transactions
-     WHERE user_id = ? AND stock_id = ? AND date <= ?
-     ORDER BY date, created_at`,
-      [userId, stock.id, monthEnd(year, visibleThroughMonthIndex)],
-    ),
-  );
+  const txs = listStockTrades(userId, stock.id, monthEnd(year, visibleThroughMonthIndex)) as unknown as StockTransactionRow[];
   const currentPrice =
     Number(stock.current_price) > 0 ? Number(stock.current_price) : 0;
   const rate = getExchangeRateToTwd(userId, normalizeCurrency(stock.currency));

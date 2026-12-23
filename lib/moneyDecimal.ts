@@ -116,20 +116,73 @@ export function settleSameDayBuysFirst<T extends Record<string, unknown>>(transa
   return ordered;
 }
 
+const byDate = (a: { date?: unknown }, b: { date?: unknown }) => {
+  const [x, y] = [String(a.date), String(b.date)];
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+
 /**
- * 舊資料只有股利紀錄、沒有對應的配股買進時，少掉的股數。持股要加上這個數字。
- * 用浮點數相減的話，賣光後會剩下 0.00000000000003 股。
+ * 舊資料只有股利紀錄、沒有對應買進的配股，寫成單價 0 的買進。持股、成本與賣出檢查都要算進這些股票。
+ * Go 的 stocks.UnbookedDividends 是同一規則，共用的測試案例在 server/testdata/cases/stock-unbooked.mjs。
+ *
+ * 已經有買進的只能算一次，依序配對單價 0 的買進：
+ * 1. 有連結的，抵掉連結的那筆股利。
+ * 2. 沒有連結的，抵掉同一天、股數相同的股利。
+ * 3. 還有剩，而且備註是系統寫的配股（日期或股數被改過），依日期抵掉還沒配對的股利。
  */
+export function unbookedStockDividendBuys(
+  transactions: Array<Record<string, unknown>>,
+  dividends: Array<Record<string, unknown>>,
+): Array<Record<string, unknown>> {
+  const near = (value: Decimal) => value.abs().lt(0.001);
+  const open = dividends
+    .map((d) => ({ id: String(d.id ?? ''), date: String(d.date), left: new Decimal(Number(d.stock_dividend_shares) || 0) }))
+    .filter((d) => d.left.gt(0))
+    .sort((a, b) => byDate(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (open.length === 0) return [];
+  const take = (d: (typeof open)[number], shares: Decimal) => {
+    d.left = Decimal.max(0, d.left.minus(shares));
+    if (near(d.left)) d.left = new Decimal(0);
+  };
+  const free = transactions.filter((t) => {
+    if (t.type !== 'buy' || Number(t.price) !== 0) return false;
+    const linked = t.linked_dividend_id ? open.find((d) => d.id === t.linked_dividend_id) : undefined;
+    if (linked) take(linked, new Decimal(Number(t.shares) || 0));
+    return !linked;
+  });
+  let spare = new Decimal(0);
+  for (const t of free) {
+    const shares = new Decimal(Number(t.shares) || 0);
+    const same = !t.linked_dividend_id && open.find((d) => d.date === t.date && d.left.gt(0) && near(d.left.minus(shares)));
+    if (same) same.left = new Decimal(0);
+    else if (/\[SYNTH\] 股票股利|股票股利配發/.test(String(t.note ?? ''))) spare = spare.plus(shares);
+  }
+  for (const d of open) {
+    const used = Decimal.min(spare, d.left);
+    spare = spare.minus(used);
+    take(d, used);
+  }
+  return open.filter((d) => d.left.gt(0)).map((d) => ({
+    id: '', date: d.date, type: 'buy', shares: d.left.toNumber(), price: 0, fee: 0, tax: 0, created_at: null, linked_dividend_id: d.id,
+  }));
+}
+
+/** 交易清單加上 unbookedStockDividendBuys，排在同一天的最後。transactions 要已經依日期排序。 */
+export function withUnbookedStockDividends<T extends Record<string, unknown>>(
+  transactions: T[],
+  dividends: Array<Record<string, unknown>>,
+): Array<T | Record<string, unknown>> {
+  const buys = unbookedStockDividendBuys(transactions, dividends);
+  return buys.length === 0 ? transactions : [...transactions, ...buys].sort(byDate);
+}
+
+/** 只有股利紀錄、沒有買進的配股共有幾股。 */
 export function missingDividendShares(
   transactions: Array<Record<string, unknown>>,
   dividends: Array<Record<string, unknown>>,
 ): Decimal {
-  const recorded = dividends.reduce((sum, d) => sum.plus(Number(d.stock_dividend_shares) || 0), new Decimal(0));
-  const booked = transactions
-    .filter((t) => t.type === 'buy' && Number(t.price) === 0 && typeof t.note === 'string'
-      && /\[SYNTH\] 股票股利|股票股利配發/.test(t.note))
-    .reduce((sum, t) => sum.plus(Number(t.shares) || 0), new Decimal(0));
-  return Decimal.max(0, recorded.minus(booked));
+  return unbookedStockDividendBuys(transactions, dividends)
+    .reduce((sum, t) => sum.plus(t.shares as number), new Decimal(0));
 }
 
 // 006-stock-investments T030：FIFO 計算（decimal.js 全精度）

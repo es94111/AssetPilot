@@ -243,15 +243,18 @@ func (f *form) replace(ctx context.Context, tx pgx.Tx, ownerID, id string, clock
 		}
 	}
 	stockBuy, dripBuy := record.buys(clock)
-	var added []stocks.HoldingChange
+	var added []stocks.TradeShares
 	if stockBuy != nil {
-		added = append(added, stocks.HoldingChange{StockID: old.StockID, Date: f.date, Type: "buy", Shares: f.shares})
+		added = append(added, stocks.TradeShares{Date: f.date, Type: "buy", Shares: f.shares, DividendID: id})
 	}
 	if dripBuy != nil {
-		added = append(added, stocks.HoldingChange{StockID: old.StockID, Date: f.date, Type: "buy", Shares: drip.ReinvestShares})
+		added = append(added, stocks.TradeShares{Date: f.date, Type: "buy", Shares: drip.ReinvestShares, Price: drip.ReinvestPrice, DividendID: id})
 	}
 	removed := attached.ids()
-	conflict, err := stocks.FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, removed, added)
+	conflict, err := stocks.FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, stocks.HoldingChanges{
+		RemovedTrades: removed, AddedTrades: added,
+		RemovedDividends: []string{id}, AddedDividends: []stocks.DividendShares{{ID: id, Date: f.date, Shares: f.shares}},
+	})
 	if err != nil {
 		return err
 	}

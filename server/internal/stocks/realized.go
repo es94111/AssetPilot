@@ -62,7 +62,11 @@ type holding struct {
 	trades []dbq.StockTradesHistoryRow
 }
 
-// loadHoldings 讀取擁有者的股票與交易。stockID 留空代表全部。
+func sharesOf(t dbq.StockTradesHistoryRow) TradeShares {
+	return TradeShares{t.Date, t.Type, t.Shares, t.Price, value(t.Note), value(t.LinkedDividendID)}
+}
+
+// loadHoldings 讀取擁有者的股票與交易，包含只有股利紀錄、沒有買進的配股。stockID 留空代表全部。
 func loadHoldings(ctx context.Context, db dbq.DBTX, ownerID, stockID string) ([]holding, error) {
 	q := dbq.New(db)
 	rows, err := q.StockTradesStocks(ctx, ownerID)
@@ -77,11 +81,23 @@ func loadHoldings(ctx context.Context, db dbq.DBTX, ownerID, stockID string) ([]
 	for _, t := range history {
 		trades[t.StockID] = append(trades[t.StockID], t)
 	}
+	dividends, err := LoadDividendShares(ctx, db, ownerID, "")
+	if err != nil {
+		return nil, err
+	}
 	var out []holding
 	for _, s := range rows {
-		if stockID == "" || s.ID == stockID {
-			out = append(out, holding{s, trades[s.ID]})
+		if stockID != "" && s.ID != stockID {
+			continue
 		}
+		list, err := WithUnbooked(trades[s.ID], dividends[s.ID], sharesOf,
+			func(d DividendShares) dbq.StockTradesHistoryRow {
+				return dbq.StockTradesHistoryRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+			})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, holding{s, list})
 	}
 	return out, nil
 }

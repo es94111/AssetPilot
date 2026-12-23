@@ -1,6 +1,7 @@
 import { queryAll, queryOne } from "./db";
 import { getExchangeRateToTwd } from "./accountHelpers";
 import { calcFifoLots, roundHalfCeil } from "./moneyDecimal";
+import { listStockTrades } from "./stockHoldings";
 import {
   normalizeStockMarket,
   stockCurrency,
@@ -626,11 +627,7 @@ export function getStockRealizedPl(
   const entries: StockRealizedPlEntry[] = [];
 
   stocks.forEach((s) => {
-    const txs = queryAll(
-      "SELECT * FROM stock_transactions WHERE stock_id = ? AND user_id = ? ORDER BY date, created_at, id",
-      [s.id, userId],
-    );
-    const fifo = calcFifoLots(txs);
+    const fifo = calcFifoLots(listStockTrades(userId, String(s.id)));
     const market = normalizeStockMarket(s.market);
     const currency = stockCurrency(market);
     const fxRateToTwd = getExchangeRateToTwd(userId, currency);
@@ -697,16 +694,4 @@ export function getStockRealizedPl(
       count: filtered.length,
     },
   };
-}
-
-export function getSharesAtDate(
-  userId: string,
-  stockId: string,
-  date: string,
-): number {
-  const row = queryOne(
-    "SELECT COALESCE(SUM(CASE WHEN type='buy' THEN shares ELSE -shares END), 0) AS shares FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND date <= ?",
-    [userId, stockId, date],
-  );
-  return row && row.shares != null ? Number(row.shares) : 0;
 }

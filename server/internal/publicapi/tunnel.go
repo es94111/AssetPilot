@@ -33,6 +33,9 @@ var forwardedHints = []string{
 // 事件的 DSN 必須與 SENTRY_DSN 完全相同，否則會變成任何人都能用的轉送站。
 func (h handlers) tunnel(r *http.Request) (*httpapi.Response, error) {
 	dsn := sentryDSN(h.d.Env)
+	if dsn == "" || r.ContentLength > tunnelMaxBytes {
+		_, _ = io.CopyN(io.Discard, r.Body, 2*tunnelMaxBytes) // 讀完再拒絕，瀏覽器才收得到狀態碼
+	}
 	switch {
 	case dsn == "":
 		return plain(http.StatusNotFound, "Not found"), nil

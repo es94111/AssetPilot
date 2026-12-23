@@ -226,7 +226,7 @@ func TestAccessLogHasNoSecrets(t *testing.T) {
 	for _, path := range []string{"/late", "/abort"} {
 		func() {
 			defer func() {
-				if p := recover(); p != http.ErrAbortHandler {
+				if p := recover(); p != http.ErrAbortHandler { //nolint:errorlint // recover 得到的是 any
 					t.Errorf("%s 應中斷連線，得到 %v", path, p)
 				}
 			}()

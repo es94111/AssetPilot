@@ -1,6 +1,7 @@
 package publicapi
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -90,6 +91,22 @@ func TestTunnel(t *testing.T) {
 	check("不是 JSON", h, post("not json"), 403, "DSN not allowed")
 	check("DSN 沒有專案編號", site(deps(map[string]string{"SENTRY_DSN": "https://k@x.example/"}, nil)), post(`{"dsn":"https://k@x.example/"}`), 500, "Tunnel not configured")
 	check("連不上", site(deps(map[string]string{"SENTRY_DSN": "https://k@x.example/1"}, nil)), post(`{"dsn":"https://k@x.example/1"}`), 502, "Failed to forward envelope")
+}
+
+// 內容很大時也要收得到狀態碼，不能變成連線中斷。
+func TestTunnelRejectsLargeBodyCleanly(t *testing.T) {
+	for dsn, want := range map[string]int{"": 404, "https://k@x.example/1": 413} {
+		server := httptest.NewServer(site(deps(map[string]string{"SENTRY_DSN": dsn}, nil)))
+		res, err := http.Post(server.URL+"/monitoring", "text/plain", bytes.NewReader(make([]byte, tunnelMaxBytes+1)))
+		if err != nil {
+			t.Errorf("DSN=%q：%v", dsn, err)
+		} else {
+			if _ = res.Body.Close(); res.StatusCode != want {
+				t.Errorf("DSN=%q 得到 %d，應為 %d", dsn, res.StatusCode, want)
+			}
+		}
+		server.Close()
+	}
 }
 
 func TestIngestURL(t *testing.T) {

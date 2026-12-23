@@ -52,7 +52,7 @@ VALUES (@id, @user_id, @symbol, @market, @name, 0, 0, @currency, '', NULL, @upda
 
 -- name: StockAPILock :one
 -- 自動更新股價時不拿 stocks 鎖，所以另外鎖住這一列，改名稱才不會把剛更新的股價蓋回去。
-SELECT market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR UPDATE;
+SELECT symbol, market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR UPDATE;
 
 -- name: StockAPIUpdate :exec
 -- name 是空字串、current_price 是 NULL 時不改。股價以原始文字傳入，由資料庫判斷格式。
@@ -61,7 +61,7 @@ UPDATE stocks SET name = COALESCE(NULLIF(@name::text, ''), name), current_price 
 WHERE id = @id AND user_id = @user_id;
 
 -- name: StockAPIAutoTaxedSales :many
-SELECT id, shares, price FROM stock_transactions
+SELECT id, date, shares, price FROM stock_transactions
 WHERE user_id = $1 AND stock_id = $2 AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1 ORDER BY id;
 
 -- name: StockAPISetTaxes :exec

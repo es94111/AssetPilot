@@ -53,12 +53,12 @@ async function handlePUT(request, { params }) {
   if (typeChanged) {
     const settings = getStockSettings(auth.userId);
     const historicalSells = queryAll(
-      "SELECT id, shares, price FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1",
+      "SELECT id, date, shares, price FROM stock_transactions WHERE user_id = ? AND stock_id = ? AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1",
       [auth.userId, id],
     );
     historicalSells.forEach((t) => {
       const amount = Number(t.shares) * Number(t.price);
-      const newTax = calcStockTax(amount, type, settings, market);
+      const newTax = calcStockTax(amount, type, settings, market, false, t.date, s.symbol);
       db.run("UPDATE stock_transactions SET tax = ? WHERE id = ?", [
         newTax,
         t.id,

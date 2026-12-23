@@ -81,7 +81,7 @@ func (f *tradeForm) insert(ctx context.Context, tx pgx.Tx, ownerID, id string, n
 			return err
 		}
 	}
-	fee, tax, err := f.charges(ctx, tx, ownerID, stockType, market, dayTrade)
+	fee, tax, err := f.charges(ctx, tx, ownerID, stock, dayTrade)
 	if err != nil {
 		return err
 	}
@@ -203,7 +203,7 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 	if !covered {
 		return badRequest("此修改會使同日現股當沖賣出超出現款買進股數")
 	}
-	fee, tax, err := f.charges(ctx, tx, ownerID, stockType, market, dayTrade)
+	fee, tax, err := f.charges(ctx, tx, ownerID, stock, dayTrade)
 	if err != nil {
 		return err
 	}

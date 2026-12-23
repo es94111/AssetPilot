@@ -107,7 +107,7 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		if old.Market != nil {
 			market = *old.Market
 		}
-		recalculated, err = retax(ctx, tx, id.OwnerID, stockID, kind, market)
+		recalculated, err = retax(ctx, tx, id.OwnerID, stockID, old.Symbol, kind, market)
 		return err
 	})
 	if err != nil {

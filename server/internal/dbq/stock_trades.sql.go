@@ -430,7 +430,7 @@ func (q *Queries) StockTradesSharesAt(ctx context.Context, arg StockTradesShares
 }
 
 const stockTradesStock = `-- name: StockTradesStock :one
-SELECT stock_type, market FROM stocks WHERE id = $1 AND user_id = $2
+SELECT symbol, stock_type, market FROM stocks WHERE id = $1 AND user_id = $2
 `
 
 type StockTradesStockParams struct {
@@ -439,6 +439,7 @@ type StockTradesStockParams struct {
 }
 
 type StockTradesStockRow struct {
+	Symbol    string
 	StockType *string
 	Market    *string
 }
@@ -446,7 +447,7 @@ type StockTradesStockRow struct {
 func (q *Queries) StockTradesStock(ctx context.Context, arg StockTradesStockParams) (StockTradesStockRow, error) {
 	row := q.db.QueryRow(ctx, stockTradesStock, arg.ID, arg.UserID)
 	var i StockTradesStockRow
-	err := row.Scan(&i.StockType, &i.Market)
+	err := row.Scan(&i.Symbol, &i.StockType, &i.Market)
 	return i, err
 }
 

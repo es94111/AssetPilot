@@ -1,0 +1,10 @@
+{
+  "fifo-days": {
+    "count": 3004,
+    "sha256": "abd88b5357f6899eec94dfdac266ced410216b347c695bb44c21322c93c713dd"
+  },
+  "stock-sale-tax": {
+    "count": 4160,
+    "sha256": "5b42af36c286b5624f0038ed6069dcf25cfa73649bf28244049ba0335faba7d0"
+  }
+}

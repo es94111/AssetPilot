@@ -36,17 +36,39 @@ export const TW_DAY_TRADE_TAX_EFFECTIVE_UNTIL = "2027-12-31";
  */
 export const TW_DAY_TRADE_TAX_HALF_FACTOR = 0.5;
 
-export function isDayTradeTaxEffective(date: string): boolean {
+/** 日期要真實存在，而且在 from 到 until 之間（含頭尾）。 */
+function isDateWithin(date: string, from: string, until: string): boolean {
   const value = String(date || "");
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    value < TW_DAY_TRADE_TAX_EFFECTIVE_FROM ||
-    value > TW_DAY_TRADE_TAX_EFFECTIVE_UNTIL
-  ) {
-    return false;
-  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < from || value > until) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function isDayTradeTaxEffective(date: string): boolean {
+  return isDateWithin(date, TW_DAY_TRADE_TAX_EFFECTIVE_FROM, TW_DAY_TRADE_TAX_EFFECTIVE_UNTIL);
+}
+
+/**
+ * 債券 ETF 停徵證券交易稅的期間：證券交易稅條例第 2 條之 1 第 2 項。
+ *
+ * 現行條文是民國 106 年 1 月 1 日至 115 年 12 月 31 日（2026-12-31）。立法院在 2026-12-22 三讀，
+ * 延長 10 年到民國 125 年 12 月 31 日（2036-12-31），寫這段時還在等總統公布。
+ * 來源：https://www.cna.com.tw/news/afe/202612220034.aspx、https://udn.com/news/story/7243/9954673
+ * 和 server/internal/stocks/fees.go 的常數要一起改。
+ */
+export const TW_BOND_ETF_TAX_EXEMPT_FROM = "2017-01-01";
+export const TW_BOND_ETF_TAX_EXEMPT_UNTIL = "2036-12-31";
+
+/**
+ * 債券 ETF 在停徵期間賣出不課證交稅。債券 ETF 的代號結尾是 B，例如 00679B。
+ * 槓桿型與反向型不適用停徵，代號結尾是 L 與 R，不會被算進來。
+ */
+export function isBondEtfTaxExempt(stockType: string, symbol: string, date: string): boolean {
+  return (
+    stockType === "etf" &&
+    String(symbol || "").endsWith("B") &&
+    isDateWithin(date, TW_BOND_ETF_TAX_EXEMPT_FROM, TW_BOND_ETF_TAX_EXEMPT_UNTIL)
+  );
 }
 
 /** 賣出證交稅最低徵收金額（元）。 */

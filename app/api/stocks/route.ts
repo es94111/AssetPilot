@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/apiHelpers";
 import { getDB, queryAll, queryOne, saveDB } from "../../../lib/db";
 import { getExchangeRateToTwd } from "../../../lib/accountHelpers";
+import { todayInUserTz } from "../../../lib/userTime";
 import { uid } from "../../../lib/userDefaults";
 import {
   isValidStockSymbol,
@@ -24,6 +25,7 @@ export async function GET(request) {
   if (auth instanceof NextResponse) return auth;
 
   const stockSettings = getStockSettings(auth.userId);
+  const today = todayInUserTz(auth.userTimezone);
   const stocks = queryAll(
     "SELECT * FROM stocks WHERE user_id = ? ORDER BY symbol",
     [auth.userId],
@@ -79,6 +81,9 @@ export async function GET(request) {
       s.stock_type,
       stockSettings,
       market,
+      false,
+      today,
+      s.symbol,
     );
     const estimatedNet = marketValue - estSellFee - estSellTax;
     const estimatedProfit = estimatedNet - totalCost;

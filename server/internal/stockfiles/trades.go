@@ -269,7 +269,7 @@ func (t *tradeImport) add(idx int, row any) error {
 	autoTax := parseBool(cell(row, "taxAutoCalculated", "tax_auto_calculated", "稅額自動計算"), true)
 	if v.kind == "sell" && !taxed && autoTax {
 		var err error
-		if v.tax, err = stocks.CalcTaxForTrade(v.shares, v.price, stockType, t.settings, s.market, dayTrade, v.date); err != nil {
+		if v.tax, err = stocks.CalcTaxForTrade(v.shares, v.price, stockType, t.settings, s.market, dayTrade, v.date, s.symbol); err != nil {
 			return err
 		}
 	}

@@ -122,7 +122,7 @@ async function handlePOST(request) {
   }
 
   const stock = queryOne(
-    "SELECT id, stock_type, market FROM stocks WHERE id = ? AND user_id = ?",
+    "SELECT id, symbol, stock_type, market FROM stocks WHERE id = ? AND user_id = ?",
     [stockId, auth.userId],
   );
   if (!stock)
@@ -227,6 +227,7 @@ async function handlePOST(request) {
             stock.market || "TW",
             dayTrade,
             date,
+            stock.symbol,
           )
       : taxProvided
         ? manualTax

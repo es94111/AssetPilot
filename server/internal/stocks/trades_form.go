@@ -70,7 +70,8 @@ func (f *tradeForm) readNumbers() error {
 }
 
 // charges 決定要存的手續費與稅。沒填的才自動計算，並使用請求的原始文字，避免先轉成浮點數。
-func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID, stockType, market string, dayTrade bool) (fee, tax float64, err error) {
+func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID string, stock dbq.StockTradesStockRow, dayTrade bool) (fee, tax float64, err error) {
+	stockType, market := value(stock.StockType), value(stock.Market)
 	settings, err := LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return 0, 0, err
@@ -83,7 +84,7 @@ func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID, stockType, 
 	if f.tax != nil {
 		tax = *f.tax
 	} else if f.kind == "sell" {
-		tax, err = CalcTaxForTrade(f.body["shares"], f.body["price"], stockType, settings, market, dayTrade, f.date)
+		tax, err = CalcTaxForTrade(f.body["shares"], f.body["price"], stockType, settings, market, dayTrade, f.date, stock.Symbol)
 	}
 	return fee, tax, err
 }

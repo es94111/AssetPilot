@@ -31,7 +31,7 @@ func (q *Queries) StockAPIAdvancePlan(ctx context.Context, arg StockAPIAdvancePl
 }
 
 const stockAPIAutoTaxedSales = `-- name: StockAPIAutoTaxedSales :many
-SELECT id, shares, price FROM stock_transactions
+SELECT id, date, shares, price FROM stock_transactions
 WHERE user_id = $1 AND stock_id = $2 AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1 ORDER BY id
 `
 
@@ -42,6 +42,7 @@ type StockAPIAutoTaxedSalesParams struct {
 
 type StockAPIAutoTaxedSalesRow struct {
 	ID     string
+	Date   string
 	Shares float64
 	Price  float64
 }
@@ -55,7 +56,12 @@ func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTa
 	items := []StockAPIAutoTaxedSalesRow{}
 	for rows.Next() {
 		var i StockAPIAutoTaxedSalesRow
-		if err := rows.Scan(&i.ID, &i.Shares, &i.Price); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Date,
+			&i.Shares,
+			&i.Price,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -328,7 +334,7 @@ func (q *Queries) StockAPIInsertPlan(ctx context.Context, arg StockAPIInsertPlan
 }
 
 const stockAPILock = `-- name: StockAPILock :one
-SELECT market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT symbol, market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type StockAPILockParams struct {
@@ -337,6 +343,7 @@ type StockAPILockParams struct {
 }
 
 type StockAPILockRow struct {
+	Symbol    string
 	Market    *string
 	StockType *string
 }
@@ -345,7 +352,7 @@ type StockAPILockRow struct {
 func (q *Queries) StockAPILock(ctx context.Context, arg StockAPILockParams) (StockAPILockRow, error) {
 	row := q.db.QueryRow(ctx, stockAPILock, arg.ID, arg.UserID)
 	var i StockAPILockRow
-	err := row.Scan(&i.Market, &i.StockType)
+	err := row.Scan(&i.Symbol, &i.Market, &i.StockType)
 	return i, err
 }
 

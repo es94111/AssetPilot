@@ -105,7 +105,7 @@ async function handlePUT(request, { params }) {
   }
 
   const stock = queryOne(
-    "SELECT stock_type, market FROM stocks WHERE id = ? AND user_id = ?",
+    "SELECT symbol, stock_type, market FROM stocks WHERE id = ? AND user_id = ?",
     [t.stock_id, auth.userId],
   );
   if (!isValidStockShareQuantity(shareNum, stock?.market || "TW"))
@@ -197,6 +197,7 @@ async function handlePUT(request, { params }) {
             stock?.market || "TW",
             dayTrade,
             date,
+            stock?.symbol,
           )
       : taxProvided
         ? manualTax

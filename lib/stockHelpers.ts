@@ -9,6 +9,7 @@ import {
 } from "./stockMarket";
 import {
   TW_DAY_TRADE_SELL_TAX_RATE,
+  isBondEtfTaxExempt,
   isDayTradeTaxEffective,
   isDayTradeEligibleStockType,
   resolveSellTaxRate,
@@ -139,9 +140,11 @@ export function calcStockTax(
   market: StockMarket | string = "TW",
   dayTrade = false,
   transactionDate = "",
+  symbol = "",
 ): number {
   const decimalAmount = new Decimal(amount || 0);
   if (normalizeStockMarket(market) === "US" || !decimalAmount.gt(0)) return 0;
+  if (isBondEtfTaxExempt(stockType, symbol, transactionDate)) return 0; // 停徵時也沒有最低稅額
   // 現股當沖賣出適用證券交易稅條例第 2 條之 2 的千分之一點五優惠稅率（見
   // lib/twStockTaxRules.ts）。非股票類型（ETF／權證）不適用該條優惠。
   const rate = resolveSellTaxRate(
@@ -163,9 +166,10 @@ export function calcStockTaxForTrade(
   market: StockMarket | string = "TW",
   dayTrade = false,
   transactionDate = "",
+  symbol = "",
 ): number {
   const amount = new Decimal(String(shares || 0)).times(String(price || 0));
-  return calcStockTax(amount, stockType, settings, market, dayTrade, transactionDate);
+  return calcStockTax(amount, stockType, settings, market, dayTrade, transactionDate, symbol);
 }
 
 /** 該筆交易是否可由使用者標記為現股當沖（僅台股股票類型）。 */

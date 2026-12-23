@@ -4,7 +4,7 @@ SELECT fee_rate, fee_discount, fee_min_lot, fee_min_odd,
 FROM stock_settings WHERE user_id = $1;
 
 -- name: StockTradesStock :one
-SELECT stock_type, market FROM stocks WHERE id = $1 AND user_id = $2;
+SELECT symbol, stock_type, market FROM stocks WHERE id = $1 AND user_id = $2;
 
 -- name: StockTradesAccount :one
 SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2;

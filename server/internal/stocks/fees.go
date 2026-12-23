@@ -2,6 +2,7 @@ package stocks
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
@@ -13,6 +14,7 @@ import (
 type TradeInput struct {
 	Shares, Price      *apd.Decimal
 	Market, Type, Date string
+	Symbol             string // 只用來分辨債券 ETF，可以留空
 	DayTrade           bool
 }
 
@@ -26,9 +28,28 @@ type CostSettings struct {
 type TradeCosts struct{ Fee, Tax int64 }
 
 // dayTradeTaxEffective 對應 isDayTradeTaxEffective，日期要真實存在，而且在優惠期間內。
-func dayTradeTaxEffective(date string) bool {
+func dayTradeTaxEffective(date string) bool { return within(date, "2017-04-28", "2027-12-31") }
+
+func within(date, from, until string) bool {
 	_, err := time.Parse(time.DateOnly, date)
-	return err == nil && date >= "2017-04-28" && date <= "2027-12-31"
+	return err == nil && date >= from && date <= until
+}
+
+// 債券 ETF 停徵證券交易稅的期間：證券交易稅條例第 2 條之 1 第 2 項。
+//
+// 現行條文是民國 106 年 1 月 1 日至 115 年 12 月 31 日（2026-12-31）。立法院在 2026-12-22 三讀，
+// 延長 10 年到民國 125 年 12 月 31 日（2036-12-31），寫這段時還在等總統公布。
+// 來源：https://www.cna.com.tw/news/afe/202612220034.aspx、https://udn.com/news/story/7243/9954673
+// 和 lib/twStockTaxRules.ts 的常數要一起改。
+const (
+	bondETFExemptFrom  = "2017-01-01"
+	bondETFExemptUntil = "2036-12-31"
+)
+
+// bondETFExempt 對應 isBondEtfTaxExempt。債券 ETF 的代號結尾是 B，例如 00679B。
+// 槓桿型與反向型不適用停徵，代號結尾是 L 與 R，不會被算進來。
+func (t TradeInput) bondETFExempt() bool {
+	return t.Type == "etf" && strings.HasSuffix(t.Symbol, "B") && within(t.Date, bondETFExemptFrom, bondETFExemptUntil)
 }
 
 // 對應 lib/twStockTaxRules.ts。當沖採固定稅率，不受自訂一般稅率影響。
@@ -77,6 +98,9 @@ func (s CostSettings) fee(amount, shares *apd.Decimal, market string) (*apd.Deci
 }
 
 func (s CostSettings) tax(amount *apd.Decimal, t TradeInput) (*apd.Decimal, error) {
+	if t.bondETFExempt() {
+		return new(apd.Decimal), nil // 停徵時也沒有最低稅額
+	}
 	return charge(amount, t.Market, s.SellTaxMin, s.sellTaxRate(t))
 }
 

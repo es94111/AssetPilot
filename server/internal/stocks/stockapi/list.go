@@ -21,6 +21,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 // object 對應 { ...row, 其他欄位 }：先照資料表的欄位順序輸出，再接上新增的欄位。
@@ -100,9 +101,13 @@ type listBody struct {
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	today, err := usertime.Today(h.d.Now(), id.Timezone)
+	if err != nil {
+		return nil, err
+	}
 	var out listBody
-	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
-		out, err = portfolio(r.Context(), tx, id.OwnerID)
+	err = h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
+		out, err = portfolio(r.Context(), tx, id.OwnerID, today)
 		return err
 	})
 	if err != nil {
@@ -112,7 +117,7 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 }
 
 // portfolio 讀取全部持股。Node 每檔股票各查一次交易與股利，這裡一次讀完再分組，每檔裡的先後不變。
-func portfolio(ctx context.Context, tx pgx.Tx, ownerID string) (listBody, error) {
+func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string) (listBody, error) {
 	settings, err := stocks.LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return listBody{}, err
@@ -154,7 +159,7 @@ func portfolio(ctx context.Context, tx pgx.Tx, ownerID string) (listBody, error)
 				return listBody{}, err
 			}
 		}
-		held, err := evaluate(s, market, fx[currency], settings, trades[stockID], dividends[stockID])
+		held, err := evaluate(s, market, fx[currency], today, settings, trades[stockID], dividends[stockID])
 		if err != nil {
 			return listBody{}, err
 		}
@@ -181,7 +186,7 @@ type holding struct{ valueTWD, costTWD, dividendTWD float64 }
 //
 // 運算順序和 Node 相同，只有先進先出的部分是十進位。float64(...) 不能省略：
 // arm64 會把相鄰的乘法與加減合併成一次運算，最後一位會不同。
-func evaluate(s *object, market string, fx float64, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
+func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
 	var list []stocks.Trade
 	var synthetic, recorded, dividend float64
 	for _, t := range trades {
@@ -229,7 +234,8 @@ func evaluate(s *object, market string, fx float64, settings stocks.Settings, tr
 	kind, _ := s.values["stock_type"].(string)
 	value := float64(shares * price)
 	fee := stocks.CalcFee(value, shares, settings, market)
-	tax := stocks.CalcTax(value, kind, settings, market, false, "")
+	symbol, _ := s.values["symbol"].(string)
+	tax := stocks.CalcTax(value, kind, settings, market, false, today, symbol)
 	net := value - fee - tax
 	profit := net - cost
 	average, rate := 0.0, 0.0
@@ -266,7 +272,7 @@ func evaluate(s *object, market string, fx float64, settings stocks.Settings, tr
 // retax 依新的類型重算自動計算的賣出稅，手動填過的不動，回傳重算的筆數。要在上鎖後呼叫。
 //
 // 和 Node 一樣不看當沖標記，所以當沖賣出也會改用一般稅率。
-func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, kind, market string) (int, error) {
+func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, symbol, kind, market string) (int, error) {
 	settings, err := stocks.LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return 0, err
@@ -279,7 +285,7 @@ func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, kind, market string
 	arg := dbq.StockAPISetTaxesParams{UserID: ownerID}
 	for _, t := range sales {
 		arg.Ids = append(arg.Ids, t.ID)
-		arg.Taxes = append(arg.Taxes, stocks.CalcTax(finite(t.Shares)*finite(t.Price), kind, settings, market, false, ""))
+		arg.Taxes = append(arg.Taxes, stocks.CalcTax(finite(t.Shares)*finite(t.Price), kind, settings, market, false, t.Date, symbol))
 	}
 	return len(sales), q.StockAPISetTaxes(ctx, arg)
 }

@@ -397,6 +397,7 @@ async function handlePOST(request) {
               market,
               dayTrade,
               date,
+              symbol,
             )
           : taxNum;
 

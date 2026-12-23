@@ -31,16 +31,7 @@ func (h handlers) restoreCreated(r *http.Request, id auth.Identity) (*httpapi.Re
 			return reject(http.StatusConflict, "NotRestorable", "此交易並非 AI／MCP 建立，無法以此方式還原")
 		}
 		linked = deText(t.LinkedID)
-		rows, err := eventRows(ctx, tx, id.OwnerID, []string{txID})
-		if err != nil {
-			return err
-		}
-		deleted, err = DeleteCascade(ctx, tx, h.d, id.OwnerID, []string{txID, linked})
-		if err != nil {
-			return err
-		}
-		notify, err := emitAll(ctx, tx, h.d, id.OwnerID, webhooks.TransactionDeleted, rows)
-		deleted.after = append(deleted.after, notify)
+		deleted, err = deleteAndNotify(ctx, tx, h.d, id.OwnerID, t)
 		return err
 	})
 	if err != nil {

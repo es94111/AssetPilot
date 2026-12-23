@@ -57,9 +57,6 @@ UPDATE transactions
        exclude_from_stats = @exclude_from_stats::bigint, updated_at = @now_ms::bigint
  WHERE id = @id AND user_id = @user_id AND is_fx_fee = 1;
 
--- name: TransactionsDeleteFee :exec
-DELETE FROM transactions WHERE id = @id AND user_id = @user_id AND is_fx_fee = 1;
-
 -- name: TransactionsDelete :exec
 DELETE FROM transactions WHERE user_id = @user_id AND id = ANY(@ids::text[]);
 
@@ -80,7 +77,8 @@ SELECT COALESCE(NULLIF(note, ''), '（未命名配方）')::text FROM recurring 
 
 -- name: TransactionsLockMany :many
 -- 鎖住要處理的交易與各自連動的那一筆，理由和 TransactionsLockPair 相同。
-SELECT t.id, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.updated_at, 0)::bigint AS updated_at
+SELECT t.id, t.type, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.account_id, '')::text AS account_id,
+       (t.is_fx_fee IS NOT DISTINCT FROM 1)::boolean AS is_fee, COALESCE(t.updated_at, 0)::bigint AS updated_at
   FROM transactions t
  WHERE t.user_id = @user_id
    AND (t.id = ANY(@ids::text[])
@@ -95,6 +93,22 @@ UPDATE transactions
        date = CASE WHEN @set_date::boolean THEN @date::text ELSE date END,
        updated_at = @now_ms::bigint
  WHERE user_id = @user_id AND (id = ANY(@ids::text[]) OR is_fx_fee = 1 AND id = ANY(@linked_ids::text[]));
+
+-- name: TransactionsBatchPeers :exec
+-- ids 是轉帳的另一筆。兩筆的日期要相同，對方帳戶也要指到新的帳戶。
+UPDATE transactions
+   SET date = CASE WHEN @set_date::boolean THEN @date::text ELSE date END,
+       transfer_to_account_id = CASE WHEN @set_account::boolean THEN @account_id::text ELSE transfer_to_account_id END,
+       updated_at = @now_ms::bigint
+ WHERE user_id = @user_id AND id = ANY(@ids::text[]);
+
+-- name: TransactionsSyncPeer :exec
+-- 轉帳的另一筆：日期、金額與幣別要相同，對方帳戶指到剛修改的這一筆。
+UPDATE transactions
+   SET amount = @twd_amount::numeric, currency = @currency::text, original_amount = @original_amount::numeric,
+       fx_rate = @fx_rate::text, twd_amount = @twd_amount::numeric, date = @date,
+       transfer_to_account_id = @account_id::text, updated_at = @now_ms::bigint
+ WHERE id = @id AND user_id = @user_id;
 
 -- name: TransactionsEventRows :many
 SELECT id, type, amount, currency, date, account_id, category_id, note FROM transactions

@@ -34,6 +34,38 @@ func (q *Queries) TransactionsAccount(ctx context.Context, arg TransactionsAccou
 	return i, err
 }
 
+const transactionsBatchPeers = `-- name: TransactionsBatchPeers :exec
+UPDATE transactions
+   SET date = CASE WHEN $1::boolean THEN $2::text ELSE date END,
+       transfer_to_account_id = CASE WHEN $3::boolean THEN $4::text ELSE transfer_to_account_id END,
+       updated_at = $5::bigint
+ WHERE user_id = $6 AND id = ANY($7::text[])
+`
+
+type TransactionsBatchPeersParams struct {
+	SetDate    bool
+	Date       string
+	SetAccount bool
+	AccountID  string
+	NowMs      int64
+	UserID     string
+	Ids        []string
+}
+
+// ids 是轉帳的另一筆。兩筆的日期要相同，對方帳戶也要指到新的帳戶。
+func (q *Queries) TransactionsBatchPeers(ctx context.Context, arg TransactionsBatchPeersParams) error {
+	_, err := q.db.Exec(ctx, transactionsBatchPeers,
+		arg.SetDate,
+		arg.Date,
+		arg.SetAccount,
+		arg.AccountID,
+		arg.NowMs,
+		arg.UserID,
+		arg.Ids,
+	)
+	return err
+}
+
 const transactionsBatchUpdate = `-- name: TransactionsBatchUpdate :exec
 UPDATE transactions
    SET category_id = CASE WHEN $1::boolean THEN $2::text ELSE category_id END,
@@ -157,20 +189,6 @@ type TransactionsDeleteParams struct {
 
 func (q *Queries) TransactionsDelete(ctx context.Context, arg TransactionsDeleteParams) error {
 	_, err := q.db.Exec(ctx, transactionsDelete, arg.UserID, arg.Ids)
-	return err
-}
-
-const transactionsDeleteFee = `-- name: TransactionsDeleteFee :exec
-DELETE FROM transactions WHERE id = $1 AND user_id = $2 AND is_fx_fee = 1
-`
-
-type TransactionsDeleteFeeParams struct {
-	ID     string
-	UserID string
-}
-
-func (q *Queries) TransactionsDeleteFee(ctx context.Context, arg TransactionsDeleteFeeParams) error {
-	_, err := q.db.Exec(ctx, transactionsDeleteFee, arg.ID, arg.UserID)
 	return err
 }
 
@@ -383,7 +401,8 @@ func (q *Queries) TransactionsLock(ctx context.Context, arg TransactionsLockPara
 }
 
 const transactionsLockMany = `-- name: TransactionsLockMany :many
-SELECT t.id, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.updated_at, 0)::bigint AS updated_at
+SELECT t.id, t.type, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.account_id, '')::text AS account_id,
+       (t.is_fx_fee IS NOT DISTINCT FROM 1)::boolean AS is_fee, COALESCE(t.updated_at, 0)::bigint AS updated_at
   FROM transactions t
  WHERE t.user_id = $1
    AND (t.id = ANY($2::text[])
@@ -398,7 +417,10 @@ type TransactionsLockManyParams struct {
 
 type TransactionsLockManyRow struct {
 	ID        string
+	Type      string
 	LinkedID  string
+	AccountID string
+	IsFee     bool
 	UpdatedAt int64
 }
 
@@ -412,7 +434,14 @@ func (q *Queries) TransactionsLockMany(ctx context.Context, arg TransactionsLock
 	items := []TransactionsLockManyRow{}
 	for rows.Next() {
 		var i TransactionsLockManyRow
-		if err := rows.Scan(&i.ID, &i.LinkedID, &i.UpdatedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.LinkedID,
+			&i.AccountID,
+			&i.IsFee,
+			&i.UpdatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -515,6 +544,42 @@ type TransactionsRestoreNoteParams struct {
 func (q *Queries) TransactionsRestoreNote(ctx context.Context, arg TransactionsRestoreNoteParams) error {
 	_, err := q.db.Exec(ctx, transactionsRestoreNote,
 		arg.Note,
+		arg.NowMs,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
+}
+
+const transactionsSyncPeer = `-- name: TransactionsSyncPeer :exec
+UPDATE transactions
+   SET amount = $1::numeric, currency = $2::text, original_amount = $3::numeric,
+       fx_rate = $4::text, twd_amount = $1::numeric, date = $5,
+       transfer_to_account_id = $6::text, updated_at = $7::bigint
+ WHERE id = $8 AND user_id = $9
+`
+
+type TransactionsSyncPeerParams struct {
+	TwdAmount      float64
+	Currency       string
+	OriginalAmount float64
+	FxRate         string
+	Date           string
+	AccountID      string
+	NowMs          int64
+	ID             string
+	UserID         string
+}
+
+// 轉帳的另一筆：日期、金額與幣別要相同，對方帳戶指到剛修改的這一筆。
+func (q *Queries) TransactionsSyncPeer(ctx context.Context, arg TransactionsSyncPeerParams) error {
+	_, err := q.db.Exec(ctx, transactionsSyncPeer,
+		arg.TwdAmount,
+		arg.Currency,
+		arg.OriginalAmount,
+		arg.FxRate,
+		arg.Date,
+		arg.AccountID,
 		arg.NowMs,
 		arg.ID,
 		arg.UserID,

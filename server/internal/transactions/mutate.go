@@ -89,19 +89,28 @@ func Delete(ctx context.Context, tx pgx.Tx, d *core.Deps, in DeleteInput) (Delet
 			return Deleted{}, err
 		}
 	}
-	out, err := DeleteCascade(ctx, tx, d, in.OwnerID, []string{in.TxID, deText(t.LinkedID)})
+	return deleteAndNotify(ctx, tx, d, in.OwnerID, t)
+}
+
+// deleteAndNotify 刪除一筆交易與連動的那一筆，並寫入事件。刪除手續費時原交易也會一起刪除，要另外通知，
+// 否則串接的程式不知道原交易已經不在。
+func deleteAndNotify(ctx context.Context, tx pgx.Tx, d *core.Deps, ownerID string, t *dbq.Transaction) (Deleted, error) {
+	linked := deText(t.LinkedID)
+	told := []string{t.ID}
+	if deInt(t.IsFxFee) == 1 {
+		told = append(told, linked)
+	}
+	rows, err := eventRows(ctx, tx, ownerID, told)
 	if err != nil {
 		return Deleted{}, err
 	}
-	notify, err := emit(ctx, tx, d, in.OwnerID, webhooks.TransactionDeleted, webhooks.TransactionEventRow{
-		ID: t.ID, Type: t.Type, Amount: t.Amount, Currency: optional(deText(t.Currency)), Date: t.Date,
-		AccountID: optional(deText(t.AccountID)), CategoryID: optional(deText(t.CategoryID)), Note: deText(t.Note),
-	})
+	out, err := DeleteCascade(ctx, tx, d, ownerID, []string{t.ID, linked})
 	if err != nil {
 		return Deleted{}, err
 	}
+	notify, err := emitAll(ctx, tx, d, ownerID, webhooks.TransactionDeleted, rows)
 	out.after = append(out.after, notify)
-	return out, nil
+	return out, err
 }
 
 // DeleteCascade 對應 deleteTransactionCascade，刪除指定的交易、附件與標籤連結。

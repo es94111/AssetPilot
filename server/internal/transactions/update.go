@@ -60,10 +60,14 @@ func Update(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput) (Updat
 		return Updated{}, err
 	}
 	// 轉帳的 linked_id 指向另一筆轉帳，不是手續費。Node 會清掉它，之後刪除時只會刪到其中一筆。
-	if !isTransfer(old.Type) {
-		if err := syncFee(ctx, tx, d, in, deText(old.LinkedID), next, now); err != nil {
-			return Updated{}, err
-		}
+	var after []func()
+	if isTransfer(old.Type) {
+		after, err = syncPeer(ctx, tx, d, in, old, next, now)
+	} else {
+		after, err = syncFee(ctx, tx, d, in, deText(old.LinkedID), next, now)
+	}
+	if err != nil {
+		return Updated{}, err
 	}
 	if !tags.Taggable(next.kind) {
 		err = tags.DeleteLinks(ctx, tx, in.OwnerID, []string{in.TxID})
@@ -87,7 +91,7 @@ func Update(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput) (Updat
 			Currency: next.money.Currency, Date: next.date, CategoryID: optional(next.categoryID),
 			AccountID: optional(next.accountID), Note: next.note, ExcludeFromStats: next.exclude, UpdatedAt: now,
 		},
-		after: []func(){notify},
+		after: append(after, notify),
 	}, nil
 }
 
@@ -252,12 +256,67 @@ func changedTags(ctx context.Context, tx pgx.Tx, in UpdateInput, kind string) ([
 	return wanted, tags.AssertUsable(ctx, tx, in.OwnerID, kept, false)
 }
 
-// syncFee 讓手續費交易跟著原交易新增、修改或刪除。
-func syncFee(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, feeID string, c change, nowMS int64) error {
+// syncPeer 讓轉帳的另一筆跟著改，回傳提交後要做的工作。
+// 兩筆的日期或金額不同時，總資產會憑空增減，匯出之後也不能再配對。
+func syncPeer(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, old *dbq.Transaction, c change, nowMS int64) ([]func(), error) {
+	q := dbq.New(tx)
+	peer, err := q.TransactionsGet(ctx, dbq.TransactionsGetParams{ID: deText(old.LinkedID), UserID: in.OwnerID})
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (!isTransfer(peer.Type) || deText(peer.LinkedID) != in.TxID) {
+		return nil, nil // 舊版曾經清掉連結
+	}
+	if err != nil {
+		return nil, err
+	}
+	if c.accountID != deText(old.AccountID) {
+		if err := checkTransferAccounts(ctx, tx, in.OwnerID, c.accountID, deText(peer.AccountID)); err != nil {
+			return nil, err
+		}
+	}
+	if err := q.TransactionsSyncPeer(ctx, dbq.TransactionsSyncPeerParams{
+		TwdAmount: c.twd, Currency: c.money.Currency, OriginalAmount: c.money.OriginalAmount, FxRate: c.money.FxRate,
+		Date: c.date, AccountID: c.accountID, NowMs: httpapi.NextVersion(nowMS, deInt(peer.UpdatedAt)), ID: peer.ID, UserID: in.OwnerID,
+	}); err != nil {
+		return nil, err
+	}
+	rows, err := eventRows(ctx, tx, in.OwnerID, []string{peer.ID})
+	if err != nil {
+		return nil, err
+	}
+	notify, err := emitAll(ctx, tx, d, in.OwnerID, webhooks.TransactionUpdated, rows)
+	return []func(){notify}, err
+}
+
+// checkTransferAccounts 檢查轉帳的兩個帳戶，規則和新增轉帳相同。沒有指定或已經刪除的不檢查。
+func checkTransferAccounts(ctx context.Context, tx pgx.Tx, ownerID, accountID, peerID string) error {
+	if accountID == "" || peerID == "" {
+		return nil
+	}
+	if accountID == peerID {
+		return httpapi.Reject(http.StatusBadRequest, "轉出與轉入帳戶不可相同")
+	}
+	var currencies []string
+	for _, id := range []string{accountID, peerID} {
+		a, err := dbq.New(tx).TransactionsAccount(ctx, dbq.TransactionsAccountParams{ID: id, UserID: ownerID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		currencies = append(currencies, money.NormalizeCurrency(a.Currency))
+	}
+	if currencies[0] != currencies[1] {
+		return reject(http.StatusUnprocessableEntity, "CrossCurrencyTransfer", "轉帳的兩個帳戶幣別要相同，跨幣別請分開記一筆支出和一筆收入")
+	}
+	return nil
+}
+
+// syncFee 讓手續費交易跟著原交易新增、修改或刪除，回傳提交後要做的工作。
+func syncFee(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, feeID string, c change, nowMS int64) ([]func(), error) {
 	q := dbq.New(tx)
 	if c.kind == "expense" && c.fee > 0 {
 		if feeID != "" {
-			return q.TransactionsUpdateFee(ctx, dbq.TransactionsUpdateFeeParams{
+			return nil, q.TransactionsUpdateFee(ctx, dbq.TransactionsUpdateFeeParams{
 				Fee: c.fee, Date: c.date, CategoryID: optional(c.categoryID), AccountID: optional(c.accountID),
 				ExcludeFromStats: flag(c.exclude), NowMs: nowMS, ID: feeID, UserID: in.OwnerID,
 			})
@@ -267,17 +326,22 @@ func syncFee(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, feeID
 			AccountID: c.accountID, ExcludeFromStats: c.exclude,
 		})
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return q.TransactionsLink(ctx, dbq.TransactionsLinkParams{LinkedID: feeID, ID: in.TxID, UserID: in.OwnerID})
+		return nil, q.TransactionsLink(ctx, dbq.TransactionsLinkParams{LinkedID: feeID, ID: in.TxID, UserID: in.OwnerID})
 	}
 	if feeID == "" {
-		return nil
+		return nil, nil
 	}
-	if err := q.TransactionsDeleteFee(ctx, dbq.TransactionsDeleteFeeParams{ID: feeID, UserID: in.OwnerID}); err != nil {
-		return err
+	var removed Deleted
+	fee, err := q.TransactionsGet(ctx, dbq.TransactionsGetParams{ID: feeID, UserID: in.OwnerID})
+	if err == nil && deInt(fee.IsFxFee) == 1 {
+		removed, err = DeleteCascade(ctx, tx, d, in.OwnerID, []string{feeID}) // 手續費那一筆也可以附加照片，要一起刪除
 	}
-	return q.TransactionsLink(ctx, dbq.TransactionsLinkParams{ID: in.TxID, UserID: in.OwnerID})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	return removed.after, q.TransactionsLink(ctx, dbq.TransactionsLinkParams{ID: in.TxID, UserID: in.OwnerID})
 }
 
 type apiError struct {

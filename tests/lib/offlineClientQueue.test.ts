@@ -9,7 +9,6 @@
 //   - 可重試失敗：留在佇列、累積嘗試次數
 //   - 不可重試失敗：標記 failed，且不繼續送出後續項目
 //   - 重送時帶上 clientRef（伺服器冪等的關鍵）
-// 執行方式：node --experimental-transform-types --import tests/setup/register.mjs tests/lib/offlineClientQueue.test.ts
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

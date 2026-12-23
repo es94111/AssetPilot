@@ -166,9 +166,9 @@ docker run --rm assetpilot:maintenance npm run check:iso
 
 本機要匯出映像交付時，可先安裝 Trivy，再執行 `bash build-docker.sh`。通過高風險及嚴重漏洞掃描後會產生 `asset-manager.tar`。
 
-### 使用 Node.js 建置
+### 自行建置
 
-需使用 Node.js 24.x。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
+需要 Node.js 26（只用來建置網頁）與 `server/go.mod` 指定的 Go。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
 
 ```bash
 npm ci
@@ -414,7 +414,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 來源清單顯示 App 名稱與驗證狀態。Google 錢包的感應付款與 Samsung Pay 無法在 iPhone 上直接提供付款 App 通知，可選擇會發送消費通知的發卡銀行 App。 [Google 錢包](https://support.google.com/wallet/answer/12059331?hl=en) · [Samsung Wallet](https://www.samsung.com/tw/samsung-pay/supported-devices/)
 
-使用 `npm run test:notification-capture` 驗證辨識契約，搭配測試資料庫的 `DATABASE_URL` 可另驗證授權、餘額和交易重送。實機驗收項目列於 [iOS 發布檢查表](docs/ios-release-checklist.md#4-隱私與合規)。
+辨識契約、授權、餘額和交易重送由 `server/internal/notices` 的測試驗證。實機驗收項目列於 [iOS 發布檢查表](docs/ios-release-checklist.md#4-隱私與合規)。
 
 ### 共享帳本（家庭／情侶）
 
@@ -425,7 +425,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 - 所有記帳寫入會記錄帳本、操作者 ID／Email／角色及成功、失敗或拒絕結果；擁有者可查閱近期活動。共享帳本的自動固定收支採建立時的帳本時區，viewer 的唯讀請求不會觸發共享帳本自動記帳。
 - **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，必須移交給另一位有效成員。
 - Web 與行動 App 可切換已加入的帳本。MCP、API Token 及報表排程可使用已有相應權限的共享帳本；登入憑證、使用者偏好與個人搬遷包仍依帳號管理。離線記帳同步至建立佇列時所選的帳本。
-- 驗證：`npm test` 納入純授權測試；`DATABASE_URL=... npm run test:shared-ledger` 使用 PostgreSQL 與本機 SMTP fixture 驗證真實認證路由、邀請、角色、跨帳本參照及離開／移交／刪除。未設定 DB 時此整合測試明確略過。
+- 驗證：`server/internal/ledger` 的測試使用 PostgreSQL 驗證認證路由、邀請、角色、跨帳本參照及離開／移交／刪除。
 
 ### PWA 與離線記帳
 
@@ -617,12 +617,35 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 
 ---
 
+## 開發
+
+網頁在 `app/`、`components/`、`lib/`（Next.js，只匯出靜態檔），伺服器在 `server/`（Go）。正式環境只執行 Go。
+
+需要 Node.js 26、`server/go.mod` 指定的 Go，以及 PostgreSQL 17。先準備資料庫，再把 `.env` 的 `DATABASE_URL` 指向它。
+
+```bash
+npm ci
+cp .env.example .env
+npm run dev        # http://localhost:3000，改網頁立刻更新，/api 轉給 Go（3001）
+```
+
+| 指令 | 用途 |
+| ---- | ---- |
+| `npm run dev` | Next.js 開發伺服器加上 Go。改 Go 之後要重新執行。登入檢查與舊網址轉址由 Go 處理，這個模式看不到 |
+| `npm run build` | 型別檢查並匯出靜態網頁到 `web-dist` |
+| `npm start` | 編譯 Go 並送出 `web-dist`，和正式環境相同。Windows 可以直接執行 `start.bat` |
+| `npm test` | 瀏覽器端程式的單元測試與 i18n 檢查 |
+| `npm run test:e2e` | [瀏覽器測試](tests/e2e/README.md) |
+| `cd server && go test ./...` | [伺服器測試](server/README.md)，需要先執行 `npm run reference` 取得比對用的舊版 Node 程式 |
+
+---
+
 ## 專案治理
 
 目前公開規格與維護紀錄可在下列位置查閱：
 
 - [軟體需求規格與歷史版本](SRS.md)
-- [API 契約](asset_openapi.yaml)：操作清單與程式 `app/api/**/route.ts` 的一致性由 `npm run check:openapi`（`tools/check-openapi-drift.ts`）把關，並已接進 `npm test`（PR CI 的「Web 型別與測試」）與 `npm run build`（PR CI 建置 image 時執行，只改契約的 PR 也會被擋下）；新增、移除或改名端點時須同步更新契約，否則檢查失敗。
+- [API 契約](asset_openapi.yaml)：操作清單、參數名稱與 Go 登記的路由由 `TestDocumentMatchesRoutes`（`server/internal/routes`）雙向核對，PR CI 的 Go 測試會執行。新增、移除或改名端點時須同步更新契約，否則檢查失敗。
 - [版本更新紀錄](changelog.json)
 - [GitHub 議題](https://github.com/es94111/AssetPilot/issues)
 

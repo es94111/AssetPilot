@@ -9,7 +9,6 @@
 // **靜默地**不開啟 App——沒有錯誤訊息，只會看到「點了網址沒反應」。
 // 這類問題很難在開發時察覺，因此以自動化檢查守住。
 //
-// 執行方式：node --experimental-transform-types --import tests/setup/register.mjs tests/lib/universalLinks.test.ts
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -65,7 +64,7 @@ test('AASA 是合法的 JSON，結構符合 Apple 規格', () => {
 
 test('宣告的路徑涵蓋實際使用的分享帳本邀請路徑', () => {
   // 邀請連結由後端產生：/settings/ledgers?invite=…
-  // （見 app/api/ledgers/[ledgerId]/members/route.ts）。
+  // （見 server/internal/ledger/api.go）。
   // 若 AASA 沒涵蓋這個路徑，點邀請連結不會開啟 App。
   const patterns = readAasa().applinks!.details!.flatMap((d) =>
     (d.components ?? []).map((c) => c['/']),

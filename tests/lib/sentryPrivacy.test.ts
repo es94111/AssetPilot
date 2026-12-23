@@ -1,5 +1,4 @@
 // tests/lib/sentryPrivacy.test.ts — Web／伺服器端 Sentry 隱私遮蔽驗證。
-// 執行方式：npm run test:sentry-privacy
 
 import assert from 'node:assert/strict';
 import test from 'node:test';

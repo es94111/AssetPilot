@@ -5,7 +5,6 @@
 //  - 攤還表的不變式：各期本金加總 = 原始本金、最後一期後餘額 = 0、月付金公式
 //  - 驗證函式（日期、請求內容）的邊界
 //
-// 執行方式：node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/savingsGoal.test.ts
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

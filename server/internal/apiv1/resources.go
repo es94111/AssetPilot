@@ -220,7 +220,7 @@ func (h handlers) stats(r *http.Request, _ apitoken.Token, scope ledger.Scope) (
 	}
 	var sums reports.IncomeExpense
 	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
-		sums, err = h.summary(r.Context(), tx, h.d.Now(), scope.OwnerID, from, to, timezone)
+		sums, err = reports.LoadIncomeExpense(r.Context(), tx, h.d.Now(), scope.OwnerID, from, to, timezone)
 		return err
 	})
 	if errors.Is(err, reports.ErrInvalidDateRange) {

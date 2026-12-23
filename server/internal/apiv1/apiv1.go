@@ -10,36 +10,26 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/core"
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/invoices"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
-	"github.com/es94111/AssetPilot/server/internal/reports"
 )
 
 type handlers struct {
 	d        *core.Deps
 	tokens   *apitoken.Service
 	invoices *invoices.Service
-	summary  summarizer
 }
-
-// summarizer 是 reports.LoadIncomeExpense，測試才會換掉。
-type summarizer func(ctx context.Context, db dbq.DBTX, now time.Time, ownerID, from, to, timezone string) (reports.IncomeExpense, error)
 
 // Register 登記 /api/v1 的資源，群組名稱 v1。
 func Register(rt *httpapi.Router, d *core.Deps) {
-	handlers{d, apitoken.From(d), invoices.From(d), reports.LoadIncomeExpense}.register(rt)
-}
-
-func (h handlers) register(rt *httpapi.Router) {
+	h := handlers{d, apitoken.From(d), invoices.From(d)}
 	t := h.tokens
 	on := func(pattern string, handler httpapi.Handler) { rt.API("v1", pattern, handler) }
 

@@ -1,14 +1,11 @@
 package apiv1
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/es94111/AssetPilot/server/internal/dbq"
-	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -175,31 +172,32 @@ func TestBudgetsAndRecurring(t *testing.T) {
 	}
 }
 
-// 統計由 reports 計算，這裡用替身核對傳進去的期間、時區、擁有者，以及輸出的欄位。
+// 對應「預算／固定收支／統計摘要 v1」的統計摘要。
 func TestStats(t *testing.T) {
 	e := setup(t)
-	called := ""
-	e.summary = func(_ context.Context, _ dbq.DBTX, _ time.Time, owner, from, to, tz string) (reports.IncomeExpense, error) {
-		called = strings.Join([]string{owner, from, to, tz}, "|")
-		if from > to && to != "" {
-			return reports.IncomeExpense{}, reports.ErrInvalidDateRange
-		}
-		side := func(total float64) reports.Summary {
-			return reports.Summary{PeriodStart: "2026-11-01", PeriodEnd: "2026-11-30", Total: total}
-		}
-		out := reports.IncomeExpense{Income: side(5000), Expense: side(300.5), NetTotal: 4699.5}
-		out.Expense.CategoryBreakdown = []reports.CategoryNode{{Name: "未分類", Color: "#94a3b8", Total: 300.5}}
-		return out, nil
-	}
-	e.want("u", "GET", "/stats/summary?from=2026-11-01&to=2026-11-30", "", 200, `{"periodStart":"2026-11-01","periodEnd":"2026-11-30","income":{"total":5000,"categoryBreakdown":[]},
-		"expense":{"total":300.5,"categoryBreakdown":[{"categoryId":null,"name":"未分類","color":"#94a3b8","parentId":"","parentName":"","parentColor":"","total":300.5,"isOtherGroup":false}]},"netTotal":4699.5}`)
-	if called != "u|2026-11-01|2026-11-30|" { // 個人帳本不傳時區，才會用使用者自己的
-		t.Errorf("傳入 %s", called)
-	}
-	e.read(200, "viewer", "GET", "/stats/summary?ledgerId=shared", "")
-	if called != "home|||Pacific/Kiritimati" {
-		t.Errorf("共用帳本傳入 %s", called)
-	}
+	e.basics("u", "")
+	e.spend("a", "u", "expense", 300.5, "2026-11-15", 1, "lunch", nil, "")
+	e.spend("b", "u", "expense", 999, "2026-11-15", 1, "lunch", nil, "")
+	e.exec("UPDATE transactions SET exclude_from_stats = 1 WHERE id = 'b'")
+	e.spend("c", "u", "income", 5000, "2026-11-30", 1, nil, nil, "")
+	e.spend("d", "u", "transfer_out", 7, "2026-11-30", 1, nil, nil, "")
+	e.want("u", "GET", "/stats/summary?from=2026-11-01&to=2026-11-30", "", 200, `{"periodStart":"2026-11-01","periodEnd":"2026-11-30",
+		"income":{"total":5000,"categoryBreakdown":[{"categoryId":null,"name":"（其他）","color":"#94a3b8","parentId":"__uncategorized__","parentName":"未分類","parentColor":"#94a3b8","total":5000,"isOtherGroup":true}]},
+		"expense":{"total":300.5,"categoryBreakdown":[{"categoryId":"lunch","name":"lunch","color":"#112233","parentId":"food","parentName":"food","parentColor":"#112233","total":300.5,"isOtherGroup":false}]},"netTotal":4699.5}`)
+	empty := `"income":{"total":0,"categoryBreakdown":[]},"expense":{"total":0,"categoryBreakdown":[]},"netTotal":0}`
+	e.want("other", "GET", "/stats/summary?from=2026-11-01&to=2026-11-30", "", 200, `{"periodStart":"2026-11-01","periodEnd":"2026-11-30",`+empty)
+
+	// 台北是 12 月 31 日，基里巴斯已經是 1 月 1 日。個人帳本看使用者的時區，不看帳本的預設值，
+	// 共用帳本則看帳本的時區，不看使用者的。
+	e.d.Now = func() time.Time { return time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC) }
+	december, january := `{"periodStart":"2026-12-01","periodEnd":"2026-12-31",`+empty, `{"periodStart":"2027-01-01","periodEnd":"2027-01-31",`+empty
+	e.want("u", "GET", "/stats/summary", "", 200, december)
+	e.want("viewer", "GET", "/stats/summary?ledgerId=shared", "", 200, january)
+	e.exec("UPDATE users SET timezone = 'Pacific/Kiritimati' WHERE id = 'u'")
+	e.want("u", "GET", "/stats/summary?from=&to=", "", 200, january)
+	e.exec("UPDATE financial_ledgers SET timezone = 'Asia/Taipei' WHERE id = 'shared'")
+	e.want("u", "GET", "/stats/summary?ledgerId=shared", "", 200, december)
+
 	bad := "日期格式無效（需為 YYYY-MM-DD）"
 	e.want("u", "GET", "/stats/summary?from=bad&to=bad", "", 400, badField("from", bad))
 	e.want("u", "GET", "/stats/summary?to=2026-02-30", "", 400, badField("to", bad))

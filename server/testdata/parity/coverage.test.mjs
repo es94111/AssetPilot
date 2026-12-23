@@ -241,7 +241,9 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(dividends.length, 14);
   const reports = expanded.filter((c) => c.name.startsWith('reports/'));
   assert.equal(reports.length, 51);
-  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports];
+  const api = expanded.filter((c) => c.name.includes('/api01-'));
+  assert.equal(api.length, 32);
+  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);
@@ -470,8 +472,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 94);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 138);
+  assert.equal(checked.length, 101);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 145);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 

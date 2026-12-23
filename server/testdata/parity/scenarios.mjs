@@ -9,7 +9,7 @@ import { oauth } from './oauth.mjs';
 import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
 import { invoices, withInvoiceBindings } from './invoices.mjs';
-import { publicApi } from './public-api.mjs';
+import { publicApi, withPublicApiChecks } from './public-api.mjs';
 import { withTransactionImports } from './transaction-imports.mjs';
 import { withCSVImports } from './csv-imports.mjs';
 import { ofxRequests } from './ofx-imports.mjs';
@@ -279,6 +279,7 @@ export function requestsFor(cases) {
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
     if (operation === 'deleteStockRecurring' && kind === 'success') return withRecurringTrades(request);
     if (operation === 'syncStockDividends' && kind === 'success') return withDividendBuys(request);
+    if (operation === 'updateV1ExpenseCategory' && kind === 'success') return withPublicApiChecks(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
     if (operation === 'getReports' && kind === 'success') {
       // The board always covers the signed-in user, even with the shared ledger selected.

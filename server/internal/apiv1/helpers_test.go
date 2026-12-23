@@ -1,7 +1,6 @@
 package apiv1
 
 import (
-	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -9,17 +8,13 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/invoices"
-	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -35,8 +30,6 @@ type env struct {
 	s  *store.Store
 	d  *core.Deps
 	rt *httpapi.Router
-
-	summary summarizer // 測試可以換掉，留空時用 reports.LoadIncomeExpense
 }
 
 // setup 建立使用者 u、viewer、other，以及資料屬於 home 的共用帳本 shared：u 可以編輯，viewer 唯讀。
@@ -62,12 +55,7 @@ func prepare(t *testing.T, s *store.Store) *env {
 			"NODE_ENV": "test", "INVOS_CONNECTION_ENCRYPTION_KEY": base64.StdEncoding.EncodeToString(make([]byte, 32)),
 		})
 		e.d, e.rt = d, rt
-		handlers{d, apitoken.From(d), invoices.From(d), func(ctx context.Context, db dbq.DBTX, now time.Time, owner, from, to, tz string) (reports.IncomeExpense, error) {
-			if e.summary != nil {
-				return e.summary(ctx, db, now, owner, from, to, tz)
-			}
-			return reports.LoadIncomeExpense(ctx, db, now, owner, from, to, tz)
-		}}.register(rt)
+		Register(rt, d)
 	})
 	return e
 }

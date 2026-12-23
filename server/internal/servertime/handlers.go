@@ -35,7 +35,8 @@ func (s *Service) get(r *http.Request, _ auth.Identity) (*httpapi.Response, erro
 }
 
 // zone 是伺服器程式使用的時區，對應 Intl.DateTimeFormat().resolvedOptions().timeZone：
-// 先看 TZ，再看 /etc/localtime 指向的檔案，都沒有時是 UTC。
+// 先看 TZ，再看 /etc/localtime 指向的檔案，都沒有時是 UTC。UTC 的其他寫法統一顯示成 UTC。
+// Node 另外會把 US/Pacific 這類舊名稱換成新的，這裡照設定的名稱顯示，時差相同。
 func (s *Service) zone() (string, *time.Location) {
 	name := strings.TrimPrefix(s.d.Env.Get("TZ"), ":")
 	if name == "" {
@@ -43,12 +44,16 @@ func (s *Service) zone() (string, *time.Location) {
 			_, name, _ = strings.Cut(target, "zoneinfo/")
 		}
 	}
-	if name != "" {
+	if name != "" && !utcNames[name] {
 		if loc, err := usertime.Location(name); err == nil {
 			return name, loc
 		}
 	}
 	return "UTC", time.UTC
+}
+
+var utcNames = map[string]bool{
+	"UTC": true, "UCT": true, "Zulu": true, "Universal": true, "Etc/UTC": true, "Etc/UCT": true, "Etc/Zulu": true, "Etc/Universal": true, "Etc/GMT": true,
 }
 
 func badRequest(text string) error { return httpapi.Reject(http.StatusBadRequest, text) }

@@ -2,7 +2,6 @@ package quoteapi
 
 import (
 	"context"
-	"encoding/json/v2"
 	"errors"
 	"io"
 	"log/slog"
@@ -232,45 +231,61 @@ func TestBatchPrice(t *testing.T) {
 
 // 一個請求改股價，其他 19 個只改下市狀態。後者要讀出原價再寫回去，沒有鎖就會蓋掉新的股價。
 func TestBatchPriceKeepsConcurrentPrice(t *testing.T) {
-	naive := func(s *store.Store) http.Handler { // 對照組：照 Node 的步驟先讀再寫，但不上鎖
-		return http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-			var body struct {
-				Updates []struct {
-					CurrentPrice float64 `json:"currentPrice"`
-				} `json:"updates"`
-			}
-			if err := json.UnmarshalRead(r.Body, &body); err != nil {
-				t.Error(err)
-				return
-			}
-			price := body.Updates[0].CurrentPrice
-			if price == 0 {
-				price = testdb.One[float64](t, s, "SELECT current_price FROM stocks WHERE id = 'a'")
-			}
-			testdb.Exec(t, s, "UPDATE stocks SET current_price = $1 WHERE id = 'a'", price)
-		})
-	}
-	for _, locked := range []bool{false, true} {
+	const price = "SELECT current_price FROM stocks WHERE id = 'a'"
+	prepare := func(t *testing.T) *store.Store {
 		s := testdb.NewSize(t, testdb.Workers)
 		testdb.User(t, s, "u")
 		addStock(t, s, "a", "u", "TW", "1", 10, 0)
-		testdb.SlowWrites(t, s, "stocks")
 		testdb.Warm(t, s, testdb.Workers)
-		h := naive(s)
-		if locked {
-			h = setup(s, nil, nil)
-		}
-		testdb.Contend(t, s, h, func(i int) *http.Request {
-			body := `{"updates":[{"stockId":"a","delisted":false}]}`
-			if i == 0 {
-				body = `{"updates":[{"stockId":"a","currentPrice":77}]}`
-			}
-			return httptest.NewRequestWithContext(t.Context(), "POST", "/api/stocks/batch-price", strings.NewReader(body))
-		})
-		if got := testdb.One[float64](t, s, "SELECT current_price FROM stocks WHERE id = 'a'"); (got == 77) != locked {
-			t.Errorf("上鎖=%v 時股價是 %v。上鎖應為 77，對照組應被蓋掉", locked, got)
-		}
+		return s
 	}
+	t.Run("不上鎖的對照組", func(t *testing.T) { // 照 Node 的步驟先讀再寫：全部讀完，先寫新股價，再寫其他人讀到的原價
+		s := prepare(t)
+		var read sync.WaitGroup
+		read.Add(testdb.Workers)
+		changed := make(chan struct{})
+		testdb.Together(testdb.Workers, func(i int) {
+			value := testdb.One[float64](t, s, price)
+			read.Done()
+			read.Wait()
+			if i == 0 {
+				value = 77
+				defer close(changed)
+			} else {
+				<-changed
+			}
+			if _, err := s.Pool.Exec(t.Context(), "UPDATE stocks SET current_price = $1 WHERE id = 'a'", value); err != nil {
+				t.Error(err)
+			}
+		})
+		if got := testdb.One[float64](t, s, price); got != 10 {
+			t.Errorf("對照組沒有重現股價被蓋掉，得到 %v", got)
+		}
+	})
+	t.Run("上鎖", func(t *testing.T) {
+		s := prepare(t)
+		f := setup(s, nil, nil)
+		waiting, release := hold(t, s, "SELECT FROM stocks WHERE id = 'a'")
+		var done sync.WaitGroup
+		done.Go(func() {
+			got := testdb.Statuses(testdb.Contend(t, s, f, func(i int) *http.Request {
+				body := `{"updates":[{"stockId":"a","delisted":false}]}`
+				if i == 0 {
+					body = `{"updates":[{"stockId":"a","currentPrice":77}]}`
+				}
+				return httptest.NewRequestWithContext(t.Context(), "POST", "/api/stocks/batch-price", strings.NewReader(body))
+			}))
+			if got[200] != testdb.Workers {
+				t.Errorf("得到 %v", got)
+			}
+		})
+		waiting(testdb.Workers)
+		release()
+		done.Wait()
+		if got := testdb.One[float64](t, s, price); got != 77 {
+			t.Errorf("股價是 %v，應為 77", got)
+		}
+	})
 }
 
 func TestHistory(t *testing.T) {

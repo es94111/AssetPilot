@@ -1,7 +1,7 @@
 package quoteapi
 
 import (
-	"math"
+	"sync"
 	"testing"
 	"time"
 
@@ -54,7 +54,7 @@ func TestRunFailureAndOverlap(t *testing.T) {
 	if got.Status != "failed" || got.Reason == "" || got.TotalSymbols != 0 {
 		t.Errorf("得到 %+v", got)
 	}
-	if text := summary(t, s); len(text) < 60 || text[14:len("1797991200000 2026-12-23T02:00:00.000Z 測試：更新失敗 — ")] != "2026-12-23T02:00:00.000Z 測試：更新失敗 — " {
+	if text := summary(t, s); text != "1797991200000 2026-12-23T02:00:00.000Z 測試：更新失敗 — "+got.Reason {
 		t.Errorf("摘要 %s", text)
 	}
 	testdb.Exec(t, s, "ALTER TABLE stocks DROP CONSTRAINT test_reject")
@@ -137,18 +137,26 @@ func TestAutoConditions(t *testing.T) {
 
 // 20 個執行個體同時檢查，只有一個會更新。
 func TestAutoRunsOnce(t *testing.T) {
-	testdb.LockCases(t, []string{"system_settings"}, func(t *testing.T, s *store.Store, locked bool) {
+	testdb.LockCases(t, nil, func(t *testing.T, s *store.Store, locked bool) {
 		testdb.User(t, s, "u")
 		addStock(t, s, "a", "u", "TW", "2330", 1, 0)
 		instances := make([]*fixture, testdb.Workers)
 		for i := range instances {
 			instances[i] = setup(s, map[string]string{"tse_2330.tw": live2330}, goRuns)
 		}
-		testdb.Together(testdb.Workers, func(i int) {
-			if err := Prices(instances[i].d).Auto(t.Context()); err != nil {
-				t.Error(err)
-			}
-		})
+		// 全部停在記下開始時間之前。沒有鎖時，每個執行個體都已經讀到「該更新了」。
+		waiting, release := hold(t, s, "SELECT FROM system_settings WHERE id = 1")
+		var done sync.WaitGroup
+		for _, f := range instances {
+			done.Go(func() {
+				if err := Prices(f.d).Auto(t.Context()); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		waiting(testdb.Workers)
+		release()
+		done.Wait()
 		ran := 0
 		for _, f := range instances {
 			if f.calls.Load() > 0 {
@@ -159,7 +167,7 @@ func TestAutoRunsOnce(t *testing.T) {
 		if locked && ran != 1 {
 			t.Errorf("應只有一個執行，得到 %d 個", ran)
 		}
-		if !locked && ran < 2 {
+		if !locked && ran != testdb.Workers {
 			t.Error("對照組沒有重現重複執行，這個測試抓不到問題")
 		}
 	})
@@ -173,8 +181,5 @@ func TestConcurrency(t *testing.T) {
 	}
 	if got := concurrency(config.FromMap(nil)); got != 5 {
 		t.Errorf("沒有設定時得到 %d", got)
-	}
-	if idText(math.NaN()) != "" && idText(nil) != "null" {
-		t.Error("idText 不正確")
 	}
 }

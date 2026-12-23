@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -247,7 +248,7 @@ func TestSyncFetchesOnce(t *testing.T) {
 // 同步會先讀出已有的幣別再寫回去。使用者同時刪除的幣別，不能又被同步加回來。
 func TestSyncKeepsDeletions(t *testing.T) {
 	codes := strings.Fields("USD JPY EUR GBP CNY HKD KRW AUD CAD CHF")
-	testdb.LockCases(t, []string{"exchange_rates"}, func(t *testing.T, s *store.Store, locked bool) {
+	testdb.LockCases(t, nil, func(t *testing.T, s *store.Store, locked bool) {
 		testdb.User(t, s, "u")
 		f := setup(s, auth.Identity{OwnerID: "u", ActorID: "u"})
 		all := map[string]float64{}
@@ -262,18 +263,36 @@ func TestSyncKeepsDeletions(t *testing.T) {
 		if code, body := f.do(t, "POST", "/refresh", `{"currencies":["`+strings.Join(codes, `","`)+`"]}`); code != 200 {
 			t.Fatal(code, body)
 		}
-		got := testdb.Statuses(testdb.Contend(t, s, f, func(i int) *http.Request {
-			if i%2 == 0 {
-				return httptest.NewRequestWithContext(t.Context(), "DELETE", "/api/exchange-rates/"+codes[i/2], nil)
-			}
-			return httptest.NewRequestWithContext(t.Context(), "POST", "/api/exchange-rates/refresh", nil)
-		}))
+		// 同步讀完已有的幣別後停在寫入台幣那一列，這時才刪除，刪完再讓同步繼續。
+		waiting, release := hold(t, s, "SELECT FROM exchange_rates WHERE currency = 'TWD'")
+		var syncs, deletes sync.WaitGroup
+		responses := make([]*httptest.ResponseRecorder, 2*len(codes))
+		send := func(i int, method, path string) {
+			responses[i] = httptest.NewRecorder()
+			f.ServeHTTP(responses[i], httptest.NewRequestWithContext(t.Context(), method, "/api/exchange-rates"+path, nil))
+		}
+		for i := range codes {
+			syncs.Go(func() { send(i, "POST", "/refresh") })
+		}
+		waiting(len(codes))
+		for i, code := range codes {
+			deletes.Go(func() { send(len(codes)+i, "DELETE", "/"+code) })
+		}
+		if locked {
+			waiting(2 * len(codes)) // 刪除也要排隊
+		} else {
+			deletes.Wait()
+		}
+		release()
+		syncs.Wait()
+		deletes.Wait()
+		got := testdb.Statuses(responses)
 		left := testdb.One[int](t, s, "SELECT count(*) FROM exchange_rates WHERE currency <> 'TWD'")
 		t.Logf("上鎖=%v：%v，刪除後又出現 %d 種", locked, got, left)
 		if locked && (got[200] != testdb.Workers || left != 0) {
 			t.Errorf("應全部成功且不留下刪除的幣別，得到 %v、%d 種", got, left)
 		}
-		if !locked && left == 0 {
+		if !locked && left != len(codes) {
 			t.Error("對照組沒有重現刪除後又出現，這個測試抓不到問題")
 		}
 	})

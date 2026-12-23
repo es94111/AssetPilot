@@ -111,6 +111,8 @@ RUN printf '%s\n' 'assetpilot:x:1001:1001:AssetPilot:/app/data:/sbin/nologin' >>
     && mkdir -p 'data/SSL/Origin Certificates' uploads
 
 FROM runtime-base AS runner
+# 基底預設用一般帳號，/app 要屬於 root，程式才不能改動自己的檔案。
+USER 0:0
 # changelog.json、網頁與照片資料夾都從工作目錄尋找，不可更改。
 WORKDIR /app
 # 建置時傳入 changelog.json 的 currentVersion，可用 docker image inspect 查到。

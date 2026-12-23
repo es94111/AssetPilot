@@ -1,0 +1,116 @@
+// Command acceptance 在容器外檢查 AssetPilot 的映像，只看對外的行為：HTTP、結束代碼、紀錄、檔案與資料庫內容。
+// 不依賴映像裡有 Node 或 shell。需要 Docker，並且能直接連到容器的 IP（原生的 Linux 都可以）。
+//
+//	go run ./cmd/acceptance -image <映像> [-platform linux/amd64] [-v6 <v6 映像>] [-run image,start,...]
+//
+// 所有容器都接在不能對外連線的網路，不會連到真正的外部服務。結束後會清掉自己建立的東西。
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"os"
+	"os/signal"
+	"slices"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// 測試用到的映像都固定 digest。
+const (
+	postgres17 = "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+	postgres19 = "postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61"
+	s3Image    = "versity/versitygw@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158"
+	v6Image    = "es94111/assetpilot@sha256:8db5345fb4a0d8c5bf1851656589b094a76d9250f1b3c4b97ddb7f45fe66baba" // v6.19.0
+)
+
+type options struct {
+	image, platform, v6 string
+	keep                bool
+}
+
+type suite struct {
+	name, what string
+	run        func(*lab)
+}
+
+var suites = []suite{
+	{"image", "映像的內容、權限與工具版本", checkImage},
+	{"start", "唯讀環境下的首次啟動、設定、登入、記帳、照片、資料庫離線與停止", checkStart},
+	{"upgrade", "v6 換成 v7，再換回 v6", checkUpgrade},
+	{"backup17", "PostgreSQL 17 的備份與還原", func(l *lab) { checkBackup(l, postgres17, "17") }},
+	{"backup19", "PostgreSQL 19 的備份與還原", func(l *lab) { checkBackup(l, postgres19, "19") }},
+	{"interrupt", "備份各階段停止與強制結束後接續", checkInterrupt},
+	{"faults", "資料庫重新啟動、磁碟太小、密語錯誤與儲存桶不存在", checkFaults},
+	{"schedule", "兩個執行個體同時跨過時段，以及保留規則", checkSchedule},
+}
+
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == "s3-gate" {
+		fmt.Fprintln(os.Stderr, serveGate())
+		os.Exit(1)
+	}
+	var o options
+	var only string
+	var jobs int
+	flag.StringVar(&o.image, "image", "", "要檢查的映像")
+	flag.StringVar(&o.platform, "platform", "linux/amd64", "預期的架構")
+	flag.StringVar(&o.v6, "v6", v6Image, "升級測試使用的 v6 映像")
+	flag.BoolVar(&o.keep, "keep", false, "失敗時保留容器，方便查看")
+	flag.StringVar(&only, "run", "", "只執行列出的項目，用逗號分隔")
+	flag.IntVar(&jobs, "jobs", 4, "同時執行的項目數")
+	flag.Parse()
+	selected := suites
+	if only != "" {
+		names := strings.Split(only, ",")
+		selected = slices.DeleteFunc(slices.Clone(suites), func(s suite) bool { return !slices.Contains(names, s.name) })
+		if len(selected) != len(names) {
+			fmt.Fprintln(os.Stderr, "-run 含有不認得的項目")
+			os.Exit(2)
+		}
+	}
+	if o.image == "" || flag.NArg() > 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if !runAll(ctx, o, selected, jobs) {
+		stop()
+		os.Exit(1)
+	}
+}
+
+func runAll(ctx context.Context, o options, selected []suite, jobs int) bool {
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, max(jobs, 1))
+	failures := make([]error, len(selected))
+	for i, s := range selected {
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			start := time.Now()
+			l := &lab{ctx: ctx, options: o, name: s.name, index: i}
+			failures[i] = l.do(s.run)
+			result := "通過"
+			if failures[i] != nil {
+				result = "失敗：" + failures[i].Error()
+			}
+			l.say("%s（%.1f 秒）", result, time.Since(start).Seconds())
+		})
+	}
+	wg.Wait()
+	ok := true
+	fmt.Println()
+	for i, s := range selected {
+		mark := "OK  "
+		if failures[i] != nil {
+			mark, ok = "FAIL", false
+		}
+		fmt.Printf("%s  %-10s %s\n", mark, s.name, s.what)
+	}
+	return ok
+}

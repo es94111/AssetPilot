@@ -900,7 +900,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'featuresStocksDividendsSyncStart': '開始同步',
     'featuresStocksDividendsSyncing': '同步中...',
     'featuresStocksDividendsSyncResult': '新增 {synced} 筆，跳過 {skipped} 筆。',
-    'featuresStocksDividendsSyncResultWithFailed': '新增 {synced} 筆，跳過 {skipped} 筆，有 {failed} 項需要你確認。',
+    'featuresStocksDividendsSyncResultWithFailed': '新增 {synced} 筆，跳過 {skipped} 筆，其中 {failed} 筆需要確認。',
     'featuresStocksDividendsSyncIssuesTitle': '需要確認的項目',
     'featuresStocksDividendsSyncIssuesExpand': '顯示全部 {count} 項',
     'featuresStocksDividendsSyncIssuesCollapse': '收合',

@@ -28,6 +28,7 @@ const (
 type syncBody struct {
 	Synced  int      `json:"synced"`
 	Skipped int      `json:"skipped"`
+	Review  int      `json:"needsReview"` // 跳過的之中有幾筆列在 Errors，不含整份清單查詢失敗
 	Errors  []string `json:"errors"`
 	Message string   `json:"message,omitempty"`
 }
@@ -70,6 +71,7 @@ func (h handlers) sync(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	if out, err = s.save(ctx, id.OwnerID, held, events); err != nil {
 		return nil, err
 	}
+	out.Review = len(out.Errors)
 	out.Errors = append(failed, out.Errors...)
 	return httpapi.JSON(http.StatusOK, out)
 }

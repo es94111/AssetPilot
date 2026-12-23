@@ -189,7 +189,7 @@ async function handlePOST(request) {
       auth.userId,
     ]);
     if (stocks.length === 0)
-      return NextResponse.json({ synced: 0, skipped: 0, errors: [] });
+      return NextResponse.json({ synced: 0, skipped: 0, needsReview: 0, errors: [] });
 
     const twSymbolSet = new Set(
       stocks
@@ -202,6 +202,7 @@ async function handlePOST(request) {
       return NextResponse.json({
         synced: 0,
         skipped: 0,
+        needsReview: 0,
         errors: [],
         message: "尚無交易紀錄",
       });
@@ -306,6 +307,7 @@ async function handlePOST(request) {
     return NextResponse.json({
       synced: plan.records.length,
       skipped: plan.skipped,
+      needsReview: plan.errors.length, // 跳過的之中有幾筆列在 errors，不含整份清單查詢失敗
       errors: [...listErrors, ...plan.errors],
     });
   } catch (e) {

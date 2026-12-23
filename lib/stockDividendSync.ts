@@ -213,7 +213,7 @@ export function planDividendSync<H extends DividendHolding>(
         Number(similar.stock_dividend_shares) > 0 ? `配股 ${Number(similar.stock_dividend_shares)} 股` : "",
       ].filter(Boolean).join("、");
       plan.skipped++;
-      plan.errors.push(`${event.symbol} ${event.date} 可能已經手動記過：${similar.date}、${amounts}。如果是不同的股利，請手動新增`);
+      plan.errors.push(`${event.symbol} ${event.date} 可能已經手動記過：${similar.date}、${amounts}。如果是同一次，不用處理；如果是不同的股利，請手動新增`);
       continue;
     }
     plan.records.push({ holding, event, cashDividend, stockDividendShares, note });

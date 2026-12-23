@@ -159,7 +159,7 @@ func TestSync(t *testing.T) {
 		yahoo:      yahooDividends(map[string]float64{"2026-02-09": 0.255}),
 	}}
 	h := m.api(t, s)
-	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":4,"skipped":4,"errors":[]}`)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":4,"skipped":4,"needsReview":0,"errors":[]}`)
 	want := `us 2026-02-09 2.68 0 sec Yahoo Finance自動同步（每股$0.255）
 tw 2026-07-15 1004505 0 sec TWSE自動同步（每股$1002.5）
 tw2 2026-07-16 499 9 空 TWSE自動同步（每股$1.5, 每千股配30股）；不滿一股的 0.99 股由公司折付現金，請依實際入帳金額調整
@@ -177,7 +177,7 @@ tw 2026-07-20 3006 0 sec TWSE自動同步（每股$3）`
 		t.Errorf("連線 %q，等待 %v", calls, waits)
 	}
 	// 再同步一次什麼都不會增加，也不必連外。
-	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":8,"errors":[]}`)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":8,"needsReview":0,"errors":[]}`)
 	if calls, waits = m.take(); len(calls)+len(waits) != 0 || dividends(t, s) != want {
 		t.Errorf("第二次連線 %q，等待 %v\n%s", calls, waits, dividends(t, s))
 	}
@@ -188,9 +188,9 @@ func TestSyncAnswersWithoutSources(t *testing.T) {
 	testdb.User(t, s, "u")
 	m := &market{}
 	h := m.api(t, s)
-	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":0,"errors":[]}`)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":0,"needsReview":0,"errors":[]}`)
 	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market) VALUES ('tw', 'u', '2330', '', 'TW')`)
-	h.Want("u", "POST", api+"/sync?year=", "", 200, `{"synced":0,"skipped":0,"errors":[],"message":"尚無交易紀錄"}`)
+	h.Want("u", "POST", api+"/sync?year=", "", 200, `{"synced":0,"skipped":0,"needsReview":0,"errors":[],"message":"尚無交易紀錄"}`)
 	for _, year := range []string{"2009", "2100", "abc", "-1", "99999999999999999999"} {
 		h.Want("u", "POST", api+"/sync?year="+year, "", 400, `{"error":"year 參數必須為 2010-2099"}`)
 	}
@@ -216,7 +216,7 @@ func TestSyncRange(t *testing.T) {
 		{"?year=2025", []string{"20250101&endDate=20261223"}, "2025-01-01", nil}, // 結束日仍是今天，和 Node 相同
 		{"?year=2025x", nil, "", nil},
 	} {
-		h.Want("u", "POST", api+"/sync"+c.query, "", 200, `{"synced":0,"skipped":0,"errors":[]}`)
+		h.Want("u", "POST", api+"/sync"+c.query, "", 200, `{"synced":0,"skipped":0,"needsReview":0,"errors":[]}`)
 		var want []string
 		for _, year := range c.years {
 			want = append(want, "startDate="+year)
@@ -264,8 +264,8 @@ func TestSyncCache(t *testing.T) {
 func TestSyncSourceFailures(t *testing.T) {
 	refused := errors.New("連線失敗")
 	good := listOf(exRight("115年07月15日", "2330", "5", "權息"), exRight("115年08月15日", "2881", "5", "權"), exRight("115年09月15日", "2881", "5", "息"))
-	const usOnly, noList = `{"synced":1,"skipped":0,"errors":[]}`, `{"synced":1,"skipped":0,"errors":["台股 2026 年的除權息清單查詢失敗，請稍後再同步"]}`
-	const noDetail = `{"synced":1,"skipped":3,"errors":["2330 2026-07-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利","2881 2026-08-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利",` +
+	const usOnly, noList = `{"synced":1,"skipped":0,"needsReview":0,"errors":[]}`, `{"synced":1,"skipped":0,"needsReview":0,"errors":["台股 2026 年的除權息清單查詢失敗，請稍後再同步"]}`
+	const noDetail = `{"synced":1,"skipped":3,"needsReview":3,"errors":["2330 2026-07-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利","2881 2026-08-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利",` +
 		`"2881 2026-09-15 要等 2026-08-15 的除權入帳才能計算，請稍後再同步，或手動新增 2026-08-15 的股利"]}`
 	for _, c := range []struct {
 		name                string
@@ -323,7 +323,7 @@ func TestSyncListsEveryError(t *testing.T) {
 // 對外查詢期間不能佔住交易或鎖，而且寫入前要用當時的資料重新判斷。
 func TestSyncRechecksAfterFetching(t *testing.T) {
 	const existing = `INSERT INTO stock_dividends (id, user_id, stock_id, date) VALUES ('d', 'u', 'tw', '2026-07-15')`
-	const written, skipped = `{"synced":1,"skipped":0,"errors":[]}`, `{"synced":0,"skipped":1,"errors":[]}`
+	const written, skipped = `{"synced":1,"skipped":0,"needsReview":0,"errors":[]}`, `{"synced":0,"skipped":1,"needsReview":0,"errors":[]}`
 	for _, c := range []struct{ name, before, during, want, rows string }{
 		{"沒有變動", "", "", written, "1 2"},
 		{"期間有人新增同一筆", "", existing, skipped, "1 1"},

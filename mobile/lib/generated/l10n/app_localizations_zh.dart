@@ -2924,7 +2924,7 @@ class AppLocalizationsZh extends AppLocalizations {
     Object skipped,
     Object failed,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，有 $failed 項需要你確認。';
+    return '新增 $synced 筆，跳過 $skipped 筆，其中 $failed 筆需要確認。';
   }
 
   @override
@@ -10404,7 +10404,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
     Object skipped,
     Object failed,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，有 $failed 項需要你確認。';
+    return '新增 $synced 筆，跳過 $skipped 筆，其中 $failed 筆需要確認。';
   }
 
   @override

@@ -103,7 +103,7 @@ func (e event) maybeRecorded(r record) string {
 	if r.shares > 0 {
 		amounts = append(amounts, "配股 "+jsin.Text(r.shares)+" 股")
 	}
-	return e.symbol + " " + e.date + " 可能已經手動記過：" + r.date + "、" + strings.Join(amounts, "、") + "。如果是不同的股利，請手動新增"
+	return e.symbol + " " + e.date + " 可能已經手動記過：" + r.date + "、" + strings.Join(amounts, "、") + "。如果是同一次，不用處理；如果是不同的股利，請手動新增"
 }
 
 func (m *matcher) add(r record) {

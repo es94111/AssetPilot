@@ -5489,7 +5489,7 @@ abstract class AppLocalizations {
   /// Web path: features.stocks.dividends.syncResultWithFailed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'新增 {synced} 筆，跳過 {skipped} 筆，有 {failed} 項需要你確認。'**
+  /// **'新增 {synced} 筆，跳過 {skipped} 筆，其中 {failed} 筆需要確認。'**
   String featuresStocksDividendsSyncResultWithFailed(
     Object synced,
     Object skipped,

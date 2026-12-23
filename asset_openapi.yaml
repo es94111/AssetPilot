@@ -6446,10 +6446,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [synced, skipped, errors]
+                required: [synced, skipped, needsReview, errors]
                 properties:
                   synced: { type: integer }
                   skipped: { type: integer }
+                  needsReview: { type: integer, description: 跳過的之中需要使用者確認的筆數，原因列在 errors }
                   errors: { type: array, items: { type: string } }
                   message: { type: string }
 

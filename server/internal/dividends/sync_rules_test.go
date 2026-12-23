@@ -189,9 +189,9 @@ func TestSyncRetriesAfterDetailFailure(t *testing.T) {
 	addTrades(t, s, trade{id: "a", stock: "tw2", date: "2026-01-02", shares: 1000, price: 80, account: "sec", created: 1})
 	m := &market{replies: map[string]any{twseList: listOf(exRight("115年07月15日", "2881", "9.9", "權息")), twseDetail: 503}}
 	h := m.api(t, s)
-	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":1,"errors":["2881 2026-07-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利"]}`)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":0,"skipped":1,"needsReview":1,"errors":["2881 2026-07-15 無法取得除權明細，請稍後再同步，或手動新增這次的股利"]}`)
 	m.set(twseDetail, detailOf("1.5", "100"), 0)
-	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":1,"skipped":0,"errors":[]}`)
+	h.Want("u", "POST", api+"/sync", "", 200, `{"synced":1,"skipped":0,"needsReview":0,"errors":[]}`)
 	if got, want := dividends(t, s), "tw2 2026-07-15 1500 100 sec TWSE自動同步（每股$1.5, 每千股配100股）"; got != want {
 		t.Errorf("得到 %s，應為 %s", got, want)
 	}
@@ -217,9 +217,9 @@ func TestSyncListFailureMatchesNode(t *testing.T) {
 			}
 			w := (&market{replies: replies}).api(t, goDB).Do("u", "POST", api+"/sync", "")
 			node := runNode(t, nodeDB, []nodeRequest{{"POST", api + "/sync", ""}}, replies)[0]
-			answer, rows := `{"synced":1,"skipped":0,"errors":["台股 2025 年起的除權息清單查詢失敗，請稍後再同步"]}`, "tw 2024-07-15 5000 0 sec TWSE自動同步（每股$5）"
+			answer, rows := `{"synced":1,"skipped":0,"needsReview":0,"errors":["台股 2025 年起的除權息清單查詢失敗，請稍後再同步"]}`, "tw 2024-07-15 5000 0 sec TWSE自動同步（每股$5）"
 			if name == "沒有資料" {
-				answer, rows = `{"synced":2,"skipped":0,"errors":[]}`, rows+"\ntw 2026-07-15 7000 0 sec TWSE自動同步（每股$7）"
+				answer, rows = `{"synced":2,"skipped":0,"needsReview":0,"errors":[]}`, rows+"\ntw 2026-07-15 7000 0 sec TWSE自動同步（每股$7）"
 			}
 			var want any
 			_ = json.Unmarshal([]byte(answer), &want)

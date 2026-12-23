@@ -101,6 +101,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
   const [syncResult, setSyncResult] = useState<{
     synced: number;
     skipped: number;
+    needsReview: number;
     errors: string[];
   } | null>(null);
   const [showAllIssues, setShowAllIssues] = useState(false);
@@ -244,6 +245,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
       setSyncResult({
         synced: res.synced ?? 0,
         skipped: res.skipped ?? 0,
+        needsReview: res.needsReview ?? 0,
         errors: res.errors ?? [],
       });
       await load(1);
@@ -497,13 +499,13 @@ export default function DividendsClient(_props: { user?: any } = {}) {
               <div className="space-y-3 text-sm" role="status">
                 <p className="rounded-[var(--radius-sm)] bg-[var(--income-bg)] p-3 text-[var(--income)]">
                   {t(
-                    syncResult.errors.length > 0
+                    syncResult.needsReview > 0
                       ? "features.stocks.dividends.syncResultWithFailed"
                       : "features.stocks.dividends.syncResult",
                     {
                       synced: syncResult.synced,
                       skipped: syncResult.skipped,
-                      failed: syncResult.errors.length,
+                      failed: syncResult.needsReview,
                     },
                   )}
                 </p>

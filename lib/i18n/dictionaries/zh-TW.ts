@@ -1518,7 +1518,7 @@ export const zhTW = {
         syncStart: "開始同步",
         syncing: "同步中...",
         syncResult: "新增 {synced} 筆，跳過 {skipped} 筆。",
-        syncResultWithFailed: "新增 {synced} 筆，跳過 {skipped} 筆，有 {failed} 項需要你確認。",
+        syncResultWithFailed: "新增 {synced} 筆，跳過 {skipped} 筆，其中 {failed} 筆需要確認。",
         syncIssuesTitle: "需要確認的項目",
         syncIssuesExpand: "顯示全部 {count} 項",
         syncIssuesCollapse: "收合",

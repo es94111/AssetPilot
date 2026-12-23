@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { settleDividendBuys } from './dividends.mjs';
+import { settleImportedDividends } from './stock-files.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const databases = ['parity_a_test', 'parity_b_test'];
@@ -69,6 +70,7 @@ export function goStation(value, home, suite) {
     },
 
     compare(left, right, cases) {
+      settleImportedDividends(right); // 要先於下一行，那裡會改掉第一筆股利的買進
       settleDividendBuys(right);
       const [a, b] = databases.map((name) => readIssued(readFileSync(files[name], 'utf8')));
       settleFees(right);

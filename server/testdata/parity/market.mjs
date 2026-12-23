@@ -1,4 +1,5 @@
 import { recurringMarket } from './stock-recurring.mjs';
+import { performanceMarket } from './stock-files.mjs';
 // Small provider responses shared by both isolated servers. Never forward requests.
 export function marketResponse(url, record) {
   const respond = (name, data) => {
@@ -31,6 +32,6 @@ export function marketResponse(url, record) {
     case 'https://v6.exchangerate-api.com/v6/free/latest/TWD':
       return respond('fx', { conversion_rates: { TWD: 1, USD: 0.03125 } });
     default:
-      return recurringMarket(url, respond);
+      return recurringMarket(url, respond) ?? performanceMarket(url, respond);
   }
 }

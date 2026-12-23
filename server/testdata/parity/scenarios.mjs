@@ -17,6 +17,7 @@ import { ofxRequests } from './ofx-imports.mjs';
 import { investments, withPerformanceExports, withStockDeletionChecks } from './investments.mjs';
 import { withRecurringTrades } from './stock-recurring.mjs';
 import { withDividendBuys } from './dividends.mjs';
+import { stockFileSteps } from './stock-files.mjs';
 import { profile } from './profile.mjs';
 import { transactions, transactionBoundaries, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
@@ -279,7 +280,7 @@ export function requestsFor(cases) {
     if (operation === 'getStockPerformance' && kind === 'success') return withPerformanceExports(request);
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
     if (operation === 'deleteStockRecurring' && kind === 'success') return withRecurringTrades(request);
-    if (operation === 'syncStockDividends' && kind === 'success') return withDividendBuys(request);
+    if (operation === 'syncStockDividends' && kind === 'success') return [...withDividendBuys(request), ...stockFileSteps(request)];
     if (operation === 'updateV1ExpenseCategory' && kind === 'success') return withPublicApiChecks(request);
     if (operation === 'createMcp' && kind === 'success') return withMCPTools(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);

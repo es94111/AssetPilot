@@ -103,11 +103,13 @@ func goodFriday(year int) string {
 
 // usHoliday 對應 usMarketHolidays(year).has(day)。
 //
-// 規則不看年份，所以六月節在 2022 年以前也算休市，和 Node 相同。
+// 六月節從 2022 年才開始休市，其他規則不看年份，和 Node 相同。
 // 元旦在星期六時，前一年的 12 月 31 日照常開市，和其他假日不同。
 func usHoliday(year int, day string) bool {
 	switch day {
-	case observed(year, 1, 1), observed(year, 6, 19), observed(year, 7, 4), observed(year, 12, 25),
+	case observed(year, 6, 19):
+		return year >= 2022
+	case observed(year, 1, 1), observed(year, 7, 4), observed(year, 12, 25),
 		nthWeekday(year, 1, time.Monday, 3), nthWeekday(year, 2, time.Monday, 3), goodFriday(year), lastWeekday(year, 5, time.Monday),
 		nthWeekday(year, 9, time.Monday, 1), nthWeekday(year, 11, time.Thursday, 4):
 		return true

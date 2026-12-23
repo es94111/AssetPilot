@@ -199,7 +199,8 @@ function usMarketHolidays(year: number): Set<string> {
     nthWeekday(year, 2, 1, 3),
     easter.toISOString().slice(0, 10),
     lastWeekday(year, 5, 1),
-    observedFixedDate(year, 6, 19),
+    // 六月節從 2022 年才開始休市。
+    ...(year >= 2022 ? [observedFixedDate(year, 6, 19)] : []),
     observedFixedDate(year, 7, 4),
     nthWeekday(year, 9, 1, 1),
     nthWeekday(year, 11, 4, 4),

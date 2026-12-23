@@ -55,7 +55,7 @@ const (
 // 完全沒有有效登入方式的人沒有東西可以驗證，擋下來就再也登入不了，所以放行。
 // 已連結但伺服器沒有啟用的 Google 不算有效，和 RemoveAccountLoginMethod 相同。
 func (s *Service) AddMethodReauth(ctx context.Context, id auth.Identity) (Reauth, error) {
-	if _, ok := s.verified.Get(id.SessionID); ok {
+	if at, ok := s.verified.Get(id.SessionID); ok && s.within(at) {
 		return ReauthNone, nil
 	}
 	q := dbq.New(s.d.Store.Pool)
@@ -93,7 +93,7 @@ func (s *Service) RequireReauth(r *http.Request, id auth.Identity, body jsin.Bod
 		return err
 	}
 	if check.OK {
-		s.verified.Set(id.SessionID, struct{}{})
+		s.verified.Set(id.SessionID, s.d.NowMS())
 		return nil
 	}
 	return httpapi.RejectBody(check.Status, struct {
@@ -103,13 +103,22 @@ func (s *Service) RequireReauth(r *http.Request, id auth.Identity, body jsin.Bod
 	}{check.Error, check.ReauthRequired, need})
 }
 
+// clockSkew 是可以容許的時鐘誤差。登入時間在更遠的未來，代表伺服器的時鐘曾經快了再校正回來，
+// 不能當成剛登入，否則那段時間的登入會一直不必驗證。
+const clockSkew = time.Minute
+
+func (s *Service) within(at int64) bool {
+	elapsed := s.d.NowMS() - at
+	return elapsed >= -clockSkew.Milliseconds() && elapsed <= reauthWindow.Milliseconds()
+}
+
 // recent 表示五分鐘內登入過。
 func (s *Service) recent(ctx context.Context, q *dbq.Queries, id auth.Identity) (bool, error) {
 	started, err := q.LoginSessionStartedAt(ctx, dbq.LoginSessionStartedAtParams{ID: id.SessionID, UserID: id.ActorID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
-	return err == nil && s.d.NowMS()-started <= reauthWindow.Milliseconds(), err
+	return err == nil && s.within(started), err
 }
 
 // VerifyStepUpReauth 對應 verifyStepUpReauth：五分鐘內登入過就直接通過，

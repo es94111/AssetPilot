@@ -87,3 +87,45 @@ func TestOnlySigningInRefreshesLoginTime(t *testing.T) {
 		t.Errorf("用 Passkey 登入後的時間是 %d", got)
 	}
 }
+
+// 登入時間在未來，代表伺服器的時鐘曾經不準，不能當成五分鐘內登入過。
+// 時鐘快了一天再校正回來時，那段時間的登入和用 Passkey 確認過的紀錄都要重新驗證。
+func TestFutureLoginIsNotRecent(t *testing.T) {
+	t.Parallel()
+	f := setup(t, nil, nil)
+	testdb.User(t, f.db, "u1")
+	newDevice(t).enroll(t, f.db, "u1")
+	f.advance(24 * time.Hour) // 時鐘快了一天
+	cookie := f.session(t, "u1")
+	try := func(name string, want int) {
+		t.Helper()
+		if w := f.do(t, "POST", codesPath, cookie, fields{}); w.Code != want {
+			t.Errorf("%s：得到 %d %s", name, w.Code, w.Body)
+		}
+	}
+	f.advance(-time.Minute)
+	try("誤差在一分鐘以內", 200)
+	f.advance(-time.Millisecond)
+	try("誤差超過一分鐘", 403)
+	f.advance(-23 * time.Hour)
+	try("校正回來之後", 403)
+}
+
+func TestFutureConfirmationIsNotRecent(t *testing.T) {
+	t.Parallel()
+	f := setup(t, nil, nil)
+	testdb.User(t, f.db, "u1")
+	owner, cookie := newDevice(t).enroll(t, f.db, "u1"), f.session(t, "u1")
+	f.advance(24 * time.Hour)
+	key, value := f.challenge(t, accountChallengePath, cookie)
+	if w := f.do(t, "POST", registerPath, cookie, fields{"challengeKey": key, "authentication": owner.assertion(value, site)}); w.Code != 200 {
+		t.Fatalf("前提不成立：%d %s", w.Code, w.Body)
+	}
+	if reauth, code := f.addPasskey(t, cookie); reauth != "none" || code != 200 {
+		t.Errorf("剛確認過：得到 %s %d", reauth, code)
+	}
+	f.advance(-23 * time.Hour)
+	if reauth, code := f.addPasskey(t, cookie); reauth != "passkey" || code != 403 {
+		t.Errorf("時鐘校正回來之後：得到 %s %d", reauth, code)
+	}
+}

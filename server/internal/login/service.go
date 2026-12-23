@@ -27,7 +27,7 @@ type Service struct {
 	d          *core.Deps
 	turnstile  *httpapi.Turnstile
 	challenges challenges
-	verified   *httpapi.TTLMap[string, struct{}] // 為了新增登入方式，剛用 Passkey 重新驗證過的登入
+	verified   *httpapi.TTLMap[string, int64] // 為了新增登入方式，剛用 Passkey 重新驗證過的登入
 	recovery   recoveryLimits
 	setup      setupLimits
 }
@@ -38,7 +38,7 @@ func From(d *core.Deps) *Service { return core.Shared(d, newService) }
 func newService(d *core.Deps) *Service {
 	return &Service{
 		d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), challenges: newChallenges(d.Now),
-		verified: httpapi.NewTTLMap[string, struct{}](reauthWindow, maxChallenges, d.Now),
+		verified: httpapi.NewTTLMap[string, int64](reauthWindow, maxChallenges, d.Now),
 		recovery: newRecoveryLimits(), setup: newSetupLimits(),
 	}
 }

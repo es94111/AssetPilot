@@ -27,14 +27,15 @@ const (
 )
 
 // source 建立要備份的 source，每張表都有資料，另外加上不容易正確來回的內容與一張照片。
+// 金額都是 JavaScript 數字放得下的，放不下的 Node 會失真，Go 另外處理，見 TestBundleKeepsNumbers。
 func source(t *testing.T) (s *store.Store, photos string) {
 	t.Helper()
 	s, photos = testdb.New(t), t.TempDir()
 	fill(t, s, "source")
 	testdb.Exec(t, s, "UPDATE users SET token_version = 0") // 登入憑證要對得上
 	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, fx_rate, date, note, fx_fee, twd_amount, created_at, category_id) VALUES
-		('`+photoTx+`', 'source', 'expense', 0.1, 'USD', 12345678901234.5678, '32.125', '2026-02-28', E'🌕 引號" 反斜線\\ 換行\n<b>&\u2028', 0.0000001, 0.000001, 1798000000123, NULL),
-		('big', 'source', 'income', 99999999999999999999.99, 'JPY', 0, '0.21', '2024-02-29', '', 1e21, NULL, NULL, 'categories-id-source'),
+		('`+photoTx+`', 'source', 'expense', 0.1, 'USD', 12345678901234.25, '32.125', '2026-02-28', E'🌕 引號" 反斜線\\ 換行\n<b>&\u2028', 0.0000001, 0.000001, 1798000000123, NULL),
+		('big', 'source', 'income', 100000000000000000000, 'JPY', 0, '0.21', '2024-02-29', '', 1e21, NULL, NULL, 'categories-id-source'),
 		('paid', 'source', 'expense', 120, 'TWD', 120, '1', '2026-03-01', '', 0, 120, 1, NULL)`)
 	// 自動填入的識別碼有些指向不存在的資料，還原時會被清掉。改成真的有的，才能和 Node 逐列比對。
 	testdb.Exec(t, s, `UPDATE transactions SET date = '2026-01-09', linked_id = 'big', account_id = 'accounts-id-source', transfer_to_account_id = 'accounts-id-source', category_id = 'categories-id-source',
@@ -247,7 +248,7 @@ func TestRestoreTogether(t *testing.T) {
 		})
 		codes := testdb.Statuses(responses)
 		if !locked {
-			if codes[500] == 0 {
+			if codes[400] == 0 {
 				t.Errorf("對照組應該因為重複新增而失敗：%v", codes)
 			}
 			return

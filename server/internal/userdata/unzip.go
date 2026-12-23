@@ -94,6 +94,8 @@ func verify(f *zip.File, left *int64, most int64, what string) error {
 	return nil
 }
 
+func (b bundleReader) hasPhoto(id string) bool { return b[photoFolder+id] != nil }
+
 // photo 讀出一張照片，沒有這個檔案時 ok 是 false。大小在 openBundle 已經確認過。
 func (b bundleReader) photo(id string) (body []byte, ok bool, err error) {
 	f := b[photoFolder+id]

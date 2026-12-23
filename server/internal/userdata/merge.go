@@ -48,7 +48,7 @@ func (m *merger) invoice(ctx context.Context, v row) (bool, error) {
 func (m *merger) invoiceItem(ctx context.Context, v row) (bool, error) {
 	position := jsin.Number(v["position"])
 	if position != math.Trunc(position) || math.Abs(position) >= 1<<53 {
-		return false, errors.New("發票品項的順序不是整數")
+		return false, bundleError("發票品項的順序不是整數，沒有還原任何資料")
 	}
 	if m.scope.Shared {
 		return false, nil

@@ -15,7 +15,6 @@ type onMissing int
 const (
 	clearNull  onMissing = iota // 清成 NULL
 	clearEmpty                  // 清成空字串
-	skipRow                     // 清空會改變意思，整列略過。本來就空白的保留
 	required                    // 一定要有目標，空白也略過整列
 	// keepDeleted 用於保留歷史的欄位。目標已經刪除時照原樣保留，屬於別人時略過整列。
 	keepDeleted
@@ -45,8 +44,8 @@ var references = map[string][]reference{
 		{"linked_id", "transactions", clearEmpty},
 	},
 	tagLinksTable: {{"transaction_id", "transactions", required}, {"tag_id", tagsTable, required}},
-	// 沒有分類代表總預算，不能把別的預算清成總預算。
-	"budgets":         {{"category_id", "categories", skipRow}},
+	// 沒有分類代表總預算，不能把別的預算清成總預算。分類刪除後預算仍然保留，畫面顯示「—」。
+	"budgets":         {{"category_id", "categories", keepDeleted}},
 	"stocks":          {{"account_id", "accounts", clearEmpty}},
 	"stock_dividends": {{"stock_id", "stocks", required}, {"account_id", "accounts", clearEmpty}},
 	"stock_recurring": {{"stock_id", "stocks", required}, {"account_id", "accounts", clearEmpty}},

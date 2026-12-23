@@ -213,8 +213,8 @@ const recSteps = [];
   send('getRecurring', 'GET', '/api/recurring');
   send('updateRecurring', 'PUT', '/api/recurring/{{recBad}}', { ...usd, frequency: 'yearly', startDate: day(400), fxRate: 7, fxFee: 2.5, note: '' });
   send('toggleRecurring', 'PATCH', '/api/recurring/{{recDaily}}/toggle');
-  send('updateRecurring', 'PUT', '/api/recurring/{{recUsd}}', { ...usd, startDate: day(6) }); // 改起始日，重新入帳
-  process(3);
+  send('updateRecurring', 'PUT', '/api/recurring/{{recUsd}}', { ...usd, startDate: day(6) }); // 改起始日，這一週入帳過就不再入帳
+  process(2); // 只有改成年繳的那一筆
   send('getRecurring', 'GET', '/api/recurring');
 }
 

@@ -14,6 +14,7 @@ import { withTransactionImports } from './transaction-imports.mjs';
 import { withCSVImports } from './csv-imports.mjs';
 import { ofxRequests } from './ofx-imports.mjs';
 import { investments, withPerformanceExports, withStockDeletionChecks } from './investments.mjs';
+import { withRecurringTrades } from './stock-recurring.mjs';
 import { profile } from './profile.mjs';
 import { transactions, transactionBoundaries, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
@@ -274,6 +275,7 @@ export function requestsFor(cases) {
     }
     if (operation === 'getStockPerformance' && kind === 'success') return withPerformanceExports(request);
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
+    if (operation === 'deleteStockRecurring' && kind === 'success') return withRecurringTrades(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
     if (operation === 'getReports' && kind === 'success') {
       // The board always covers the signed-in user, even with the shared ledger selected.

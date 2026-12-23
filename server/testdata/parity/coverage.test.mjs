@@ -235,7 +235,9 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(boards.length, 1);
   const posts = expanded.filter((c) => c.name.includes('/post-'));
   assert.equal(posts.length, 15);
-  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts];
+  const recurring = expanded.filter((c) => c.name.startsWith('processStockRecurring/') && !scenarios.some((base) => base.name === c.name));
+  assert.equal(recurring.length, 30);
+  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);
@@ -433,6 +435,21 @@ test('STK-04 checks a temporary short position and a valid whole-batch delete', 
   assert.deepEqual(batch.body.ids, ['batch-buy', '{{stk04Buy}}']);
   assert.deepEqual(pair.body.ids, ['{{stk04Buy}}', '{{stk04Sell}}']);
   assert.deepEqual(pair.expect, { '/deleted': 2 });
+});
+
+test('recurring investments book real trades and stay clear of the shared request budget', () => {
+  const requests = requestsFor(suites.get('investments'));
+  const steps = requests.filter((c) => c.name.startsWith('processStockRecurring/') && !/\/(anonymous|viewer|invalid|success)$/.test(c.name));
+  assert.equal(steps.length, 30);
+  assert.equal(requests.length, 219);
+  const at = (name) => requests.findIndex((c) => c.name === name);
+  assert.equal(requests[at('deleteStockRecurring/success') + 1], steps[0]);
+  assert.ok(at(steps.at(-1).name) < at('deleteStock/success'));
+  // One run books a whole-share and a fractional trade, one skips and one waits for a price.
+  const run = (name) => steps.find((c) => c.name.endsWith('/' + name)).expect;
+  assert.deepEqual(run('first'), { '/generated': 2, '/skipped': 2 });
+  assert.deepEqual(run('restored'), { '/generated': 0, '/skipped': 2 });
+  assert.equal(new Set(steps.map((c) => c.headers['X-Ledger-Id'])).size, 1);
 });
 
 test('successful token revocations must assert a zero-length body on both stations', () => {

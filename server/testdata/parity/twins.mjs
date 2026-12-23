@@ -409,7 +409,7 @@ try {
     const recorded = readFileSync(join(home, db + '.calls'), 'utf8').trim().split('\n');
     if (process.env.PARITY_SUITE === 'investments') {
       // Different Next.js route bundles can cache the same monthly response separately.
-      const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx'].map((name) => 'market-' + name);
+      const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx', 'holidays', 'recurring'].map((name) => 'market-' + name);
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
     } else if (process.env.PARITY_SUITE === 'providers') {
       // The two route bundles may share a cached copy of the issuer's public keys.

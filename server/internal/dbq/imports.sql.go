@@ -277,7 +277,8 @@ func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInse
 const importsLedger = `-- name: ImportsLedger :many
 SELECT id, type, date, amount, COALESCE(category_id, '')::text AS category_id, COALESCE(account_id, '')::text AS account_id,
        COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id, COALESCE(note, '')::text AS note,
-       (CASE WHEN EXISTS (SELECT 1 FROM transactions o WHERE o.id = t.linked_id AND o.user_id = t.user_id AND o.linked_id = t.id) THEN t.linked_id ELSE '' END)::text AS linked_id,
+       COALESCE(linked_id, '')::text AS linked_id,
+       EXISTS (SELECT 1 FROM transactions o WHERE o.id = t.linked_id AND o.user_id = t.user_id AND o.linked_id = t.id) AS mutual,
        COALESCE(is_fx_fee, 0)::bigint AS is_fx_fee, COALESCE(currency, '')::text AS currency,
        COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
 FROM transactions t WHERE t.user_id = $1 AND t.date = ANY($2::text[]) ORDER BY t.created_at, t.note COLLATE "C", t.id
@@ -298,6 +299,7 @@ type ImportsLedgerRow struct {
 	TransferToAccountID string
 	Note                string
 	LinkedID            string
+	Mutual              bool
 	IsFxFee             int64
 	Currency            string
 	OriginalAmount      float64
@@ -305,7 +307,7 @@ type ImportsLedgerRow struct {
 }
 
 // 和檔案同一天的交易，用來判斷重複與配對。同時匯入的建立時間相同，再用備註排序，結果才不會每次不同。
-// 連結要互相指著對方才算。v6 用 API 修改轉帳時只清掉其中一邊，對方也可能已經刪除。
+// mutual 代表連結的另一筆也指著它。v6 用 API 修改轉帳時只清掉其中一邊，對方也可能已經刪除。
 func (q *Queries) ImportsLedger(ctx context.Context, arg ImportsLedgerParams) ([]ImportsLedgerRow, error) {
 	rows, err := q.db.Query(ctx, importsLedger, arg.UserID, arg.Dates)
 	if err != nil {
@@ -325,6 +327,7 @@ func (q *Queries) ImportsLedger(ctx context.Context, arg ImportsLedgerParams) ([
 			&i.TransferToAccountID,
 			&i.Note,
 			&i.LinkedID,
+			&i.Mutual,
 			&i.IsFxFee,
 			&i.Currency,
 			&i.OriginalAmount,
@@ -360,5 +363,22 @@ func (q *Queries) ImportsLink(ctx context.Context, arg ImportsLinkParams) error 
 		arg.Ids,
 		arg.LinkedIds,
 	)
+	return err
+}
+
+const importsUnlinkOthers = `-- name: ImportsUnlinkOthers :exec
+UPDATE transactions t SET linked_id = ''
+ WHERE t.user_id = $1 AND t.linked_id = ANY($2::text[])
+   AND NOT EXISTS (SELECT 1 FROM transactions o WHERE o.id = t.linked_id AND o.linked_id = t.id)
+`
+
+type ImportsUnlinkOthersParams struct {
+	UserID string
+	Ids    []string
+}
+
+// 剛接好的交易只能有一個對象，其他還指著它的是舊版留下的單向連結。
+func (q *Queries) ImportsUnlinkOthers(ctx context.Context, arg ImportsUnlinkOthersParams) error {
+	_, err := q.db.Exec(ctx, importsUnlinkOthers, arg.UserID, arg.Ids)
 	return err
 }

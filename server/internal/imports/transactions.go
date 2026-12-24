@@ -105,11 +105,14 @@ func importTransactions(ctx context.Context, tx pgx.Tx, j *job) (result, error) 
 	}
 	ledger = slices.DeleteFunc(ledger, func(h *half) bool { return !h.changed })
 	if len(ledger) > 0 {
+		linked := column(ledger, func(h *half) string { return h.id })
 		if err := q.ImportsLink(ctx, dbq.ImportsLinkParams{
-			UserID: j.ownerID, NowMs: j.now.UnixMilli(),
-			Ids:       column(ledger, func(h *half) string { return h.id }),
+			UserID: j.ownerID, NowMs: j.now.UnixMilli(), Ids: linked,
 			LinkedIds: column(ledger, func(h *half) string { return h.linkedID }),
 		}); err != nil {
+			return result{}, err
+		}
+		if err := q.ImportsUnlinkOthers(ctx, dbq.ImportsUnlinkOthersParams{UserID: j.ownerID, Ids: linked}); err != nil {
 			return result{}, err
 		}
 	}

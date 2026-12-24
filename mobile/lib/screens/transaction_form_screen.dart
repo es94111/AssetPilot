@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -88,6 +89,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _accountId;
   String? _toAccountId;
   bool _saving = false;
+
+  /// 這次新增的識別碼。伺服器可能已經記好，只是回應沒有送回來或照片上傳失敗；
+  /// 之後重按儲存、改存草稿再送出都沿用同一個，才不會記成兩筆。
+  final _clientRef = newClientRef(Random.secure());
   bool _ocrRunning = false;
   final _picker = ImagePicker();
   final List<XFile> _photos = [];
@@ -693,10 +698,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
 
       try {
+        final submitted = {...body, 'clientRef': _clientRef};
         if (isTransfer) {
-          await api.transfer(body);
+          await api.transfer(submitted);
         } else {
-          final created = await api.createTransaction(body);
+          final created = await api.createTransaction(submitted);
           final id = '${created['id'] ?? ''}';
           if (_photos.isNotEmpty && id.isNotEmpty) {
             await api.uploadTransactionPhotos(
@@ -833,6 +839,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final service = OfflineDraftService.instance;
     await service.save(
       payload: body,
+      clientRef: _clientRef,
       kind: isTransfer
           ? OfflineDraftKind.transfer
           : OfflineDraftKind.transaction,

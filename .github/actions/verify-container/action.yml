@@ -7,10 +7,6 @@ inputs:
   platform:
     description: linux/amd64 or linux/arm64. Must match the runner's native architecture.
     required: true
-  dockerfile:
-    description: Dockerfile builds the v6 image that releases use; Dockerfile.go builds the v7 image.
-    required: false
-    default: Dockerfile
   labels:
     description: Optional OCI labels for the candidate.
     required: false
@@ -37,7 +33,6 @@ runs:
       shell: bash
       env:
         PLATFORM: ${{ inputs.platform }}
-        DOCKERFILE: ${{ inputs.dockerfile }}
       run: |
         case "$PLATFORM:$(uname -m)" in
           linux/amd64:x86_64 | linux/arm64:aarch64) ;;
@@ -47,21 +42,9 @@ runs:
             ;;
         esac
         arch="${PLATFORM#linux/}"
-        printf 'arch=%s\n' "$arch" >> "$GITHUB_OUTPUT"
-        # v7 的版本號寫進映像標籤。兩種映像的快取分開，互不覆蓋。
-        case "$DOCKERFILE" in
-          Dockerfile)
-            printf 'cache=assetpilot-container-%s\nversion-arg=\n' "$arch" >> "$GITHUB_OUTPUT"
-            ;;
-          Dockerfile.go)
-            version="$(jq -er '.currentVersion | strings | select(test("^[0-9A-Za-z.+-]+$"))' changelog.json)"
-            printf 'cache=assetpilot-container-go-%s\nversion-arg=ASSETPILOT_VERSION=%s\n' "$arch" "$version" >> "$GITHUB_OUTPUT"
-            ;;
-          *)
-            echo "::error::Unknown Dockerfile $DOCKERFILE"
-            exit 1
-            ;;
-        esac
+        # 版本號寫進映像標籤，可用 docker image inspect 查到。
+        version="$(jq -er '.currentVersion | strings | select(test("^[0-9A-Za-z.+-]+$"))' changelog.json)"
+        printf 'arch=%s\nversion=%s\n' "$arch" "$version" >> "$GITHUB_OUTPUT"
 
     - name: Start a loopback-only registry
       shell: bash
@@ -80,7 +63,6 @@ runs:
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
-        file: ${{ inputs.dockerfile }}
         platforms: ${{ inputs.platform }}
         push: true
         tags: localhost:5000/assetpilot:candidate-${{ steps.arch.outputs.arch }}
@@ -93,12 +75,12 @@ runs:
           SENTRY_ORG=${{ env.SENTRY_ORG }}
           SENTRY_PROJECT=${{ env.SENTRY_PROJECT }}
           SENTRY_RELEASE=${{ env.SENTRY_RELEASE }}
-          ${{ steps.arch.outputs.version-arg }}
+          ASSETPILOT_VERSION=${{ steps.arch.outputs.version }}
         secrets: |
           sentry_auth_token=${{ env.SENTRY_AUTH_TOKEN }}
         # 每個架構各自一份快取，互不覆蓋。
-        cache-from: type=gha,scope=${{ steps.arch.outputs.cache }}
-        cache-to: type=gha,scope=${{ steps.arch.outputs.cache }},mode=max
+        cache-from: type=gha,scope=assetpilot-container-go-${{ steps.arch.outputs.arch }}
+        cache-to: type=gha,scope=assetpilot-container-go-${{ steps.arch.outputs.arch }},mode=max
 
     - name: Resolve the exact platform manifest
       id: manifest
@@ -138,9 +120,8 @@ runs:
         ignore-unfixed: 'false'
         exit-code: '1'
 
-    # v7 的檢查用 Go 寫成，在容器外執行。
+    # 檢查用 Go 寫成，在容器外執行。
     - name: Setup Go
-      if: inputs.dockerfile == 'Dockerfile.go'
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: server/go.mod
@@ -151,10 +132,9 @@ runs:
       env:
         IMAGE: ${{ steps.manifest.outputs.image }}
         PLATFORM: ${{ inputs.platform }}
-        SMOKE_TEST: ${{ inputs.dockerfile == 'Dockerfile.go' && 'container-smoke.sh' || 'container-smoke-v6.sh' }}
       run: |
         docker pull "$IMAGE"
-        bash "$GITHUB_ACTION_PATH/../../scripts/$SMOKE_TEST" "$IMAGE" "$PLATFORM"
+        bash "$GITHUB_ACTION_PATH/../../scripts/container-smoke.sh" "$IMAGE" "$PLATFORM"
 
     - name: Export the verified candidate
       if: inputs.archive != ''

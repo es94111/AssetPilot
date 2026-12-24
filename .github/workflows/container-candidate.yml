@@ -8,10 +8,6 @@ name: Container candidate
 on:
   workflow_call:
     inputs:
-      dockerfile:
-        description: Dockerfile（v6，正式發布使用）或 Dockerfile.go（v7，只驗證）。
-        type: string
-        default: Dockerfile
       archive:
         description: Export both verified platforms as artifacts (the release job downloads them).
         type: boolean
@@ -66,7 +62,6 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ inputs.sentry-release != '' && secrets.SENTRY_AUTH_TOKEN || '' }}
         with:
           platform: linux/${{ matrix.arch }}
-          dockerfile: ${{ inputs.dockerfile }}
           labels: ${{ inputs.labels }}
           archive: ${{ inputs.archive && format('{0}/candidate/{1}.tar', runner.temp, matrix.arch) || '' }}
 

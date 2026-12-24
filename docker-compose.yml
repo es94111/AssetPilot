@@ -17,10 +17,8 @@ services:
 
   assetpilot:
     image: es94111/assetpilot:latest
-    # 如果要自行建置，取消下面三行註解並註解 image:
-    # build:
-    #   context: .
-    #   dockerfile: Dockerfile.go
+    # 如果要自行建置，取消下面這一行註解並註解 image:
+    # build: .
     container_name: assetpilot
     restart: unless-stopped
     stop_grace_period: 30s

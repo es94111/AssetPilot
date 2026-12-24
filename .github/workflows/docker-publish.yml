@@ -68,6 +68,8 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix=
+          labels: |
+            org.opencontainers.image.version=${{ steps.ver.outputs.version }}
 
   candidate:
     name: Candidate
@@ -245,7 +247,10 @@ jobs:
           NOTES_FILE="$RUNNER_TEMP/release-notes.md"
           TITLE="$(NOTES_FILE="$NOTES_FILE" node .github/scripts/release-notes.mjs)"
           echo "Creating release $TAG: $TITLE"
-          if gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file "$NOTES_FILE"; then
+          options=()
+          # 試用版（例如 v7.0.0-rc.1）不能變成 Latest。
+          [[ "$TAG" != *-* ]] || options=(--prerelease --latest=false)
+          if gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file "$NOTES_FILE" "${options[@]}"; then
             echo "Created release $TAG"
           elif gh release view "$TAG" >/dev/null 2>&1; then
             # 競態：另一次執行剛好搶先建立，視為成功。

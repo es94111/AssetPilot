@@ -30,7 +30,7 @@ echo ""
 # 建置 Image
 echo "[1/3] 建置 ${IMAGE_NAME}:${IMAGE_TAG} ..."
 VERSION="$(sed -n 's/^ *"currentVersion": "\([^"]*\)".*/\1/p' changelog.json)"
-docker build -f Dockerfile.go --build-arg "ASSETPILOT_VERSION=${VERSION}" -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+docker build --build-arg "ASSETPILOT_VERSION=${VERSION}" -t "${IMAGE_NAME}:${IMAGE_TAG}" .
 
 echo ""
 echo "[2/3] 掃描 HIGH 與 CRITICAL 漏洞 ..."

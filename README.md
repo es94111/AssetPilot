@@ -198,7 +198,7 @@ docker compose exec assetpilot assetpilot migrate:export --output=/app/data/asse
 
 ### 自行建置
 
-需要 Node.js 24.x（只用來建置網頁）與 Go 1.27.5。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
+需要 Node.js 26.x（只用來建置網頁）與 Go 1.27.5。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
 
 ```bash
 npm ci
@@ -210,7 +210,7 @@ WEB_DIR=web-dist ALLOWED_ORIGINS=http://localhost:3000 ./server/assetpilot
 
 請在專案的根目錄啟動，程式會讀取這裡的 `.env` 與 `changelog.json`。網頁資料夾用 `WEB_DIR` 指定，預設是 `web`，找不到就不會啟動。要使用 Restic 備份時，`PATH` 需要有 `restic` 與和資料庫相符的 `pg_dump`。
 
-建置容器映像使用 `docker build -f Dockerfile.go -t assetpilot .`。
+建置容器映像使用 `docker build -t assetpilot .`。
 
 ### 從 v6 升級到 v7
 

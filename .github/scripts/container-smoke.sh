@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 檢查 v7 的映像（Dockerfile.go）。全部在容器外執行，只看對外的行為，映像裡不需要 Node 或 shell。
-# 項目與實作在 server/cmd/acceptance。v6 的映像使用 container-smoke-v6.sh。
+# 檢查要發布的映像。全部在容器外執行，只看對外的行為，映像裡不需要 Node 或 shell。
+# 項目與實作在 server/cmd/acceptance。
 #
 # usage: container-smoke.sh IMAGE PLATFORM [其他參數，例如 -run start,upgrade]
 set -euo pipefail

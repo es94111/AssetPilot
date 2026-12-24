@@ -61,13 +61,13 @@ else
         ;;
     esac
     case "$file" in
-      server/* | Dockerfile.go | Dockerfile.go.dockerignore | public/* | lib/apiIntegrationUi.ts | \
+      server/* | Dockerfile | .dockerignore | public/* | lib/apiIntegrationUi.ts | \
         tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
         server=true
         ;;
     esac
     case "$file" in
-      Dockerfile | Dockerfile.go | Dockerfile.go.dockerignore | .dockerignore | .github/workflows/docker-publish.yml | \
+      Dockerfile | .dockerignore | .github/workflows/docker-publish.yml | \
         .github/scripts/container-* | .github/scripts/loopback-registry.sh | \
         .github/scripts/assemble-candidate-index.sh | .github/scripts/publish-container.sh)
         pipeline=true

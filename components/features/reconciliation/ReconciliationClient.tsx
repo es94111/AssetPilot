@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { localeTag } from '@/lib/i18n/localeTag';
+import { readTextFile } from '@/lib/textFile';
 import {
   RECONCILIATION_ACCEPT_EXTENSIONS,
   RECONCILIATION_DATE_FORMATS,
@@ -25,7 +26,6 @@ import {
   type ReconciliationDiffRow,
 } from '@/lib/reconciliationUi';
 import type { ReconciliationCsvProfile, ReconciliationDateFormat } from '@/lib/csvReconciliationParser';
-import { readTextFile } from '@/lib/textFile';
 import { FileSpreadsheet, History, UploadCloud } from 'lucide-react';
 import {
   KawaiiEmptyState,

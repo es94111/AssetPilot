@@ -39,7 +39,8 @@ INSERT INTO ledger_audit_log
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);
 
 -- name: LedgerRecurringVersion :one
-SELECT COALESCE(MAX(updated_at), 0)::bigint FROM recurring WHERE user_id = @owner_id;
+-- 筆數也要看。還原備份會加入比較舊的固定收支，最大的更新時間不會變。
+SELECT COUNT(*) AS plans, COALESCE(MAX(updated_at), 0)::bigint AS updated_at FROM recurring WHERE user_id = @owner_id;
 
 -- name: LedgerStockRecurringVersion :one
 SELECT COUNT(*) AS plans,

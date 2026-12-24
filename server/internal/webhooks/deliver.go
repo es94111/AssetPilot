@@ -133,7 +133,17 @@ func (s *Service) attempt(ctx, prepare context.Context, id string, now, until in
 			end.Status, end.NextRetryAt = "pending", at
 		}
 	}
-	return retry, s.finish(ctx, end, d.SubscriptionID)
+	err = s.finish(ctx, end, d.SubscriptionID)
+	if err != nil && ctx.Err() == nil && !store.IsUnavailable(err) {
+		// 結果存不進去也要記下次數，否則租約到期後會一直重送，沒有上限。
+		end.Status, end.NextRetryAt, end.LastStatusCode, end.ResponseBody = "failed", 0, nil, nil
+		end.LastError = "投遞結果無法存入資料庫"
+		if at, again := nextRetry(end.Attempts, now); again {
+			end.Status, end.NextRetryAt = "pending", at
+		}
+		return true, errors.Join(err, s.finish(ctx, end, d.SubscriptionID))
+	}
+	return retry, err
 }
 
 var errLeaseLost = errors.New("租約已經失效")

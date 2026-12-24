@@ -13,12 +13,12 @@ export class ApiResponseError extends Error {
 }
 
 /**
- * 回應裡給人看的錯誤說明。有些回應的 error 是英文代碼（例如 OptimisticLockConflict），說明放在 message。
- * 只有代碼時用 fallback 說明，再附上代碼。
+ * 回應裡給人看的錯誤說明。有些回應的 error 是英文代碼（例如 OptimisticLockConflict），說明放在 message；
+ * 有些相反，message 是英文原文。顯示有中文的那一個，都沒有時用 fallback 說明，再附上代碼。
  */
 export function errorText(data: { error?: unknown; message?: unknown }, status: number, fallback = '操作失敗，請重新整理後再試'): string {
-  const text = String(data.message || data.error || `HTTP ${status}`);
-  return /[^\x00-\x7f]/.test(text) ? text : `${fallback}（${text}）`;
+  const texts = [data.message, data.error].filter(Boolean).map(String);
+  return texts.find((text) => /[^\x00-\x7f]/.test(text)) ?? `${fallback}（${texts.at(-1) ?? `HTTP ${status}`}）`;
 }
 
 /** 登入頁網址。帳本邀請與 OAuth 授權頁會帶上原網址，登入後才能接著完成。 */

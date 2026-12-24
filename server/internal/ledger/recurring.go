@@ -51,7 +51,7 @@ func (j *Recurring) state(ownerID, timezone string) func(context.Context) (strin
 			return "", err
 		}
 		version, err := j.s.queries().LedgerRecurringVersion(ctx, ownerID)
-		return fmt.Sprintf("%s:%d", today, version), err
+		return fmt.Sprintf("%s:%d:%d", today, version.Plans, version.UpdatedAt), err
 	}
 }
 

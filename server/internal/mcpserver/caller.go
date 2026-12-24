@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
@@ -84,12 +86,13 @@ func encode(v any) (string, error) {
 
 // run 執行一個工具，回傳要給 AI 工具的文字。failed 代表文字是錯誤訊息。
 func (c *caller) run(r *http.Request, t *tool, args arguments) (text string, failed bool) {
-	result, err := c.execute(r.Context(), t, args)
+	var write attempt
+	result, err := c.execute(context.WithValue(r.Context(), attemptKey{}, &write), t, args)
 	if err == nil {
 		text, err = encode(result.data)
 	}
 	if err != nil {
-		c.auditFailure(r.Context(), t, args, err)
+		c.auditFailure(r.Context(), t, write, err)
 		return c.explain(r, t, err), true
 	}
 	if a := result.audit; a != nil {
@@ -107,21 +110,35 @@ func (c *caller) run(r *http.Request, t *tool, args arguments) (text string, fai
 	return text, false
 }
 
-// auditFailure 記下失敗或被拒絕的寫入，和網頁相同，共用帳本的擁有者才看得到誰一直在嘗試。
-func (c *caller) auditFailure(ctx context.Context, t *tool, args arguments, cause error) {
-	if t.needs == canRead || !t.needs.allows(c.who) || store.IsUnavailable(cause) {
+// attempt 是這次呼叫要寫入的帳本，由 scope 填。帳本與角色以開始時為準，途中被移出或降級也照樣記下。
+// readOnly 代表唯讀成員，已經拒絕。
+type attempt struct {
+	scope    ledger.Scope
+	readOnly bool
+}
+
+type attemptKey struct{}
+
+// refusals 讓相同的人、帳本、工具與結果每分鐘最多記一筆。一個請求可以放很多次呼叫，
+// 不限制的話，唯讀成員可以用拒絕的紀錄把帳本稽核淹沒。
+type refusals struct{ *httpapi.Cooldown }
+
+func newRefusals(*core.Deps) *refusals { return &refusals{httpapi.NewCooldown(time.Minute, 10_000)} }
+
+// auditFailure 記下失敗或被拒絕的寫入，和網頁相同，共用帳本的擁有者才看得到誰在嘗試。
+func (c *caller) auditFailure(ctx context.Context, t *tool, write attempt, cause error) {
+	if !write.scope.Shared || store.IsUnavailable(cause) {
+		return // 查詢、個人帳本，或不是成員
+	}
+	result := "failed"
+	if write.readOnly {
+		result = "denied_read_only"
+	}
+	key := strings.Join([]string{c.who.UserID, write.scope.LedgerID, t.name, result}, "\x00")
+	if !core.Shared(c.d, newRefusals).TryAcquire(key, c.d.Now()) {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	defer cancel()
-	result := "failed"
-	scope, err := c.d.Ledger.ResolveScope(ctx, c.who.UserID, args.text("ledgerId"), true)
-	if errors.Is(err, ledger.ErrReadOnly) {
-		result = "denied_read_only"
-	} else if err != nil {
-		return // 不是成員，沒有帳本可以記
-	}
-	c.d.Ledger.AuditClient(ctx, nil, scope, ledger.AuditEntry{
+	c.d.Ledger.AuditClient(ctx, nil, write.scope, ledger.AuditEntry{
 		ActorID: c.who.UserID, Action: "MCP " + t.name, ResourceType: t.resource(), Result: result,
 	})
 }
@@ -167,8 +184,12 @@ func (c *caller) explain(r *http.Request, t *tool, err error) string {
 // scope 對應 scopeFor。每次呼叫都重新查詢成員資格，離開或被移出帳本後立刻失效。
 func (c *caller) scope(ctx context.Context, args arguments, write bool) (ledger.Scope, error) {
 	s, err := c.d.Ledger.ResolveScope(ctx, c.who.UserID, args.text("ledgerId"), write)
+	readOnly := errors.Is(err, ledger.ErrReadOnly)
+	if a, ok := ctx.Value(attemptKey{}).(*attempt); ok && write && (err == nil || readOnly) {
+		*a = attempt{s, readOnly}
+	}
 	switch {
-	case errors.Is(err, ledger.ErrReadOnly):
+	case readOnly:
 		return s, refused("此帳本為唯讀，你的角色為檢視者，無法新增或修改資料")
 	case errors.Is(err, ledger.ErrNotMember), errors.Is(err, ledger.ErrNotFound):
 		return s, refused("找不到帳本或沒有存取權")

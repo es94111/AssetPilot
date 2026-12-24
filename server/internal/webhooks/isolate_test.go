@@ -86,3 +86,20 @@ func TestUnsavableResultDoesNotStopEveryone(t *testing.T) {
 		t.Errorf("另一個人的 7 個事件送出 %d 個，共連線 %d 次", n, len(r.seen))
 	}
 }
+
+// 對方已經收到，但結果一直寫不進資料庫時，同一個事件最多送 maxAttempts 次。
+func TestUnsavableResultStopsEventually(t *testing.T) {
+	db, r := newDB(t), &recorder{}
+	f := setup(t, db, func(_ http.ResponseWriter, req *http.Request) { r.add(req) })
+	f.subscribe("u1", "transaction.updated")
+	f.emitMany("u1", 1)
+	testdb.Exec(t, db, "ALTER TABLE webhook_deliveries ADD CHECK (status <> 'success')")
+	for range 3 * maxAttempts {
+		f.TriggerDelivery()
+		f.d.Tasks.Wait()
+		f.ms.Add(2 * time.Hour.Milliseconds())
+	}
+	if got := f.stored("user_id = 'u1'"); len(r.seen) != maxAttempts || got.Status != "failed" {
+		t.Errorf("同一個事件送了 %d 次，狀態 %s，應為 %d 次後停止", len(r.seen), got.Status, maxAttempts)
+	}
+}

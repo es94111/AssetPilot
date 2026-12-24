@@ -546,14 +546,20 @@ func (q *Queries) LedgerPendingInvitations(ctx context.Context, arg LedgerPendin
 }
 
 const ledgerRecurringVersion = `-- name: LedgerRecurringVersion :one
-SELECT COALESCE(MAX(updated_at), 0)::bigint FROM recurring WHERE user_id = $1
+SELECT COUNT(*) AS plans, COALESCE(MAX(updated_at), 0)::bigint AS updated_at FROM recurring WHERE user_id = $1
 `
 
-func (q *Queries) LedgerRecurringVersion(ctx context.Context, ownerID string) (int64, error) {
+type LedgerRecurringVersionRow struct {
+	Plans     int64
+	UpdatedAt int64
+}
+
+// 筆數也要看。還原備份會加入比較舊的固定收支，最大的更新時間不會變。
+func (q *Queries) LedgerRecurringVersion(ctx context.Context, ownerID string) (LedgerRecurringVersionRow, error) {
 	row := q.db.QueryRow(ctx, ledgerRecurringVersion, ownerID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
+	var i LedgerRecurringVersionRow
+	err := row.Scan(&i.Plans, &i.UpdatedAt)
+	return i, err
 }
 
 const ledgerRemoveMember = `-- name: LedgerRemoveMember :exec

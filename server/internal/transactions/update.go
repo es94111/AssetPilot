@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -126,6 +127,7 @@ type change struct {
 	exclude                                 bool
 	money                                   rates.Conversion
 	twd, fee                                float64
+	kept                                    bool // 轉帳的金額、幣別與匯率都沒有改
 }
 
 func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput, old *dbq.Transaction) (change, error) {
@@ -166,7 +168,28 @@ func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput, old *dbq.Transa
 	}
 	var err error
 	c.money, c.twd, c.fee, err = price(ctx, tx, in.OwnerID, c.accountID, body, func(message string) error { return invalid("", message) })
+	if err == nil && isTransfer(old.Type) && sameMoney(old, body, c.money) {
+		c.kept, c.twd = true, old.Amount
+		c.money = rates.Conversion{Currency: c.money.Currency, OriginalAmount: original(old), FxRate: cmp.Or(deText(old.FxRate), "1")}
+	}
 	return c, err
+}
+
+// original 是這筆交易的原幣金額，舊資料沒有寫時就是台幣金額。
+func original(t *dbq.Transaction) float64 {
+	if t.OriginalAmount != nil && *t.OriginalAmount > 0 {
+		return *t.OriginalAmount
+	}
+	return t.Amount
+}
+
+// sameMoney 代表這次沒有改到轉帳的金額，沒有送匯率也算沒有改。
+// 還款存的台幣有兩位小數，修改時算出來的是整數，所以不能比對台幣。
+func sameMoney(old *dbq.Transaction, body jsin.Body, m rates.Conversion) bool {
+	if m.Currency != money.NormalizeCurrency(deText(old.Currency)) || math.Abs(m.OriginalAmount-original(old)) >= 0.005 {
+		return false
+	}
+	return m.Currency == "TWD" || body["fxRate"] == nil || jsin.Number(m.FxRate) == jsin.Number(deText(old.FxRate))
 }
 
 const msgTransferAccount = "轉帳的兩筆都要有帳戶，請選擇帳戶"
@@ -295,28 +318,35 @@ func syncPeer(ctx context.Context, tx pgx.Tx, d *core.Deps, in UpdateInput, old 
 }
 
 // peerMoney 是轉帳另一筆跟著改的金額，幣別相同時兩筆一樣。
-// 還款可以從台幣帳戶還美元卡，另一筆要保留自己的幣別與匯率，台幣金額真的改變時才換算。
+// 還款可以從台幣帳戶還美元卡，另一筆要保留自己的幣別與匯率，金額真的改變時才換算。
 func peerMoney(ctx context.Context, tx pgx.Tx, old *dbq.Transaction, peer dbq.Transaction, c change) (rates.Conversion, float64, error) {
 	own := money.NormalizeCurrency(deText(peer.Currency))
 	if own == c.money.Currency || own == money.NormalizeCurrency(deText(old.Currency)) {
 		return c.money, c.twd, nil
 	}
-	kept := rates.Conversion{Currency: own, FxRate: cmp.Or(deText(peer.FxRate), "1")}
-	if math.Abs(c.twd-old.Amount) < 0.005 {
-		if kept.OriginalAmount = peer.Amount; peer.OriginalAmount != nil {
-			kept.OriginalAmount = *peer.OriginalAmount
+	paid := rates.Conversion{Currency: own, OriginalAmount: original(&peer), FxRate: deText(peer.FxRate)}
+	if c.kept {
+		return paid, peer.Amount, nil
+	}
+	// 舊資料可能沒有匯率，用原本的台幣與原幣算出來，不能把台幣金額直接當成外幣。
+	if rate := jsin.Number(paid.FxRate); !(rate > 0) || math.IsInf(rate, 0) {
+		rate = peer.Amount / paid.OriginalAmount
+		if own == "TWD" {
+			rate = 1
+		} else if !(rate > 0) || math.IsInf(rate, 0) || peer.OriginalAmount == nil {
+			return paid, 0, invalid("amount", "另一筆轉帳沒有匯率，無法換算金額。請刪除後重新建立")
 		}
-		return kept, peer.Amount, nil
+		paid.FxRate = strconv.FormatFloat(rate, 'f', -1, 64)
 	}
-	original, err := money.FromTWD(c.twd, kept.FxRate)
+	amount, err := money.FromTWD(c.twd, paid.FxRate)
 	if err != nil {
-		return kept, 0, err
+		return paid, 0, err
 	}
-	kept, err = rates.Convert(ctx, tx, old.UserID, original, own, kept.FxRate) // 和建立還款時相同，台幣留兩位小數
+	paid, err = rates.Convert(ctx, tx, old.UserID, amount, own, paid.FxRate) // 和建立還款時相同，台幣留兩位小數
 	if bad, ok := errors.AsType[rates.InputError](err); ok {
 		err = invalid("amount", bad.Error())
 	}
-	return kept, kept.TWD, err
+	return paid, paid.TWD, err
 }
 
 // checkTransferAccounts 檢查轉帳的兩個帳戶，規則和新增轉帳相同。沒有指定或已經刪除的不檢查。

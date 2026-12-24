@@ -23,7 +23,7 @@ const FIXED = [
   'types/sharp.d.ts', 'types/sql.js.d.ts',
 ];
 // 這些測試同時測網頁和伺服器的函式，只移除用到伺服器函式的案例。
-const PRUNE = ['apiIntegrationUi', 'calendar', 'dashboardPreferences', 'reportCurrency', 'sentryPrivacy'].map((n) => `tests/lib/${n}.test.ts`);
+const PRUNE = ['apiIntegrationUi', 'calendar', 'csvRows', 'dashboardPreferences', 'reportCurrency', 'sentryPrivacy'].map((n) => `tests/lib/${n}.test.ts`);
 const dry = process.argv.includes('--dry-run');
 const tracked = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
 const gone = new Set(tracked.filter((f) => FIXED.some((d) => f === d || f.startsWith(d + '/'))));

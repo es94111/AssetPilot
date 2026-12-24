@@ -62,6 +62,7 @@ var isoFixed = map[string]string{
 	"data_operation_audit_log.metadata": "{}", "data_operation_audit_log.result": "success", "data_operation_audit_log.timestamp": "2026-12-10T00:00:00Z",
 	"mcp_oauth_tokens.token_type": "access", "login_attempt_logs.is_success": "0", "deleted_defaults.default_key": "x",
 	"passkey_credentials.algorithm": "ES256", "passkey_credentials.transports": "[]",
+	"invoice_carriers.status": "active", "invoice_imports.status": "draft",
 }
 
 // isoImpersonal 是沒有個人資料的表，和 userdata 的 impersonal 相同。
@@ -69,7 +70,7 @@ var isoImpersonal = []string{
 	"keyring_control", "keyring_keys", "keyring_rotation_instances", "keyring_rotation_readiness", "keyring_rotation_schedules",
 	"keyring_rotation_settings", "keyring_rotations", "mcp_oauth_client_assertions", "mcp_oauth_clients", "notification_ai_settings",
 	"restic_backup_runs", "restic_backup_settings", "stock_month_close_prices", "system_bootstrap", "system_settings",
-	"web_push_scheduler_locks", "web_push_vapid_config",
+	"web_push_scheduler_locks", "web_push_vapid_config", "exchange_rates_global",
 }
 
 type isoColumn struct{ Table, Name, Type string }
@@ -102,7 +103,7 @@ func isoColumns(t testing.TB, s *store.Store) [][]isoColumn {
 
 // isoReferences 是指向別張表的欄位，填入同一個擁有者的識別碼。
 var isoReferences = map[string]string{
-	"account_id": "accounts-id", "from_account_id": "accounts-id", "category_id": "categories-id", "stock_id": "stocks-id", "transaction_id": "transactions-id",
+	"account_id": "accounts-id", "from_account_id": "accounts-id", "category_id": "categories-id", "stock_id": "stocks-id", "to_account_id": "accounts-id", "carrier_id": "invoice_carriers-id", "transaction_id": "transactions-id",
 	"tag_id": "transaction_tags-id", "invoice_id": "expense_invoices-id", "subscription_id": "webhook_subscriptions-id", "profile_id": "reconciliation_import_profiles-id",
 	"code_id": "account_recovery_codes-id", "credential_id": "mcp_credentials-id",
 }

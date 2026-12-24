@@ -39,10 +39,10 @@ func seed(s *site) {
 			VALUES ($1, $2, 'expense', 3, 'TWD', 3, 3, '2026-09-01', $3, '國外刷卡手續費', 1, 'x', 1, 1)`, p+"fee", owner, p+"card1")
 		s.exec(`INSERT INTO budgets (id, user_id, category_id, amount, year_month, created_at, updated_at) VALUES ($1 || 'b1', $2, NULL, 5000.5, '2026-10', 1, 1),
 			($1 || 'b2', $2, $1 || 'food', 300, '2026-11', 1, 1), ($1 || 'b3', $2, $1 || 'lunch', 1, '2026-12', 1, 1)`, p, owner)
-		s.exec(`INSERT INTO recurring (id, user_id, type, amount, currency, category_id, account_id, frequency, start_date, note, is_active, created_at) VALUES
-			($1 || 'r1', $2, 'expense', 99.5, 'USD', $1 || 'food', $1 || 'usd', 'monthly', '2026-01-31', '訂閱', 1, 1), ($1 || 'r2', $2, 'income', 1, NULL, NULL, NULL, 'yearly', NULL, NULL, 0, 1)`, p, owner)
-		s.exec(`INSERT INTO stocks (id, user_id, symbol, market, name, currency, current_price, created_at, updated_at) VALUES
-			($1 || 's1', $2, '2330', 'TW', '台積電', 'TWD', 1050.5, 1, 1), ($1 || 's2', $2, 'AAPL', 'US', 'Apple', 'USD', 230.123, 2, 2), ($1 || 's3', $2, '0050', 'TW', '元大台灣50', 'TWD', 0, 3, 3)`, p, owner)
+		s.exec(`INSERT INTO recurring (id, user_id, type, amount, currency, category_id, account_id, frequency, start_date, note, is_active) VALUES
+			($1 || 'r1', $2, 'expense', 99.5, 'USD', $1 || 'food', $1 || 'usd', 'monthly', '2026-01-31', '訂閱', 1), ($1 || 'r2', $2, 'income', 1, NULL, NULL, NULL, 'yearly', NULL, NULL, 0)`, p, owner)
+		s.exec(`INSERT INTO stocks (id, user_id, symbol, market, name, currency, current_price, updated_at) VALUES
+			($1 || 's1', $2, '2330', 'TW', '台積電', 'TWD', 1050.5, 1), ($1 || 's2', $2, 'AAPL', 'US', 'Apple', 'USD', 230.123, 2), ($1 || 's3', $2, '0050', 'TW', '元大台灣50', 'TWD', 0, 3)`, p, owner)
 		s.exec(`INSERT INTO stock_transactions (id, user_id, stock_id, type, shares, price, fee, tax, date, note, day_trade, created_at) VALUES
 			($1 || 'st1', $2, $1 || 's1', 'buy', 1000, 500.25, 712, 0, '2025-05-01', '', 0, 1), ($1 || 'st2', $2, $1 || 's1', 'sell', 300, 900, 384, 810, '2025-12-30', '去年', 0, 2),
 			($1 || 'st3', $2, $1 || 's1', 'sell', 1, 1000.5, NULL, NULL, '2026-06-02', NULL, 1, 3), ($1 || 'st4', $2, $1 || 's2', 'buy', 10.12345, 180.55, 1.5, 0, '2026-02-01', '', 0, 4),

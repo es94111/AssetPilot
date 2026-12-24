@@ -164,6 +164,9 @@ func TestPostedRows(t *testing.T) {
 		"exclude_from_stats": 1.0, "repayment_summary_id": "", "ai_created": 0.0, "note_ai_modified": 0.0, "pre_ai_note": "",
 		"client_ref": "", "created_at": now, "updated_at": now,
 	}
+	if testdb.Legacy() { // 只有舊結構才有這一欄，程式沒有用到
+		base["to_account_id"] = nil
+	}
 	for _, c := range []struct {
 		name string
 		got  map[string]any
@@ -221,10 +224,10 @@ func TestBadRuleDoesNotStopOthers(t *testing.T) {
 	t.Parallel()
 	st := start(t, testdb.New(t), "recurring")
 	for _, name := range []string{"recurring_amount_check", "recurring_frequency_check"} {
-		st.exec("ALTER TABLE recurring DROP CONSTRAINT " + name)
+		st.exec("ALTER TABLE recurring DROP CONSTRAINT IF EXISTS " + name)
 	}
 	for _, name := range []string{"transactions_amount_check", "transactions_original_amount_check"} {
-		st.exec("ALTER TABLE transactions DROP CONSTRAINT " + name)
+		st.exec("ALTER TABLE transactions DROP CONSTRAINT IF EXISTS " + name)
 	}
 	st.family("L", "data", "Asia/Taipei")
 	bad := map[string]string{

@@ -296,9 +296,9 @@ func TestConcurrentWrites(t *testing.T) {
 // 所以可能留有 NaN 與無限大。Node 把它們當成 0。
 func TestUpgradedDatabase(t *testing.T) {
 	s := family(t)
-	testdb.Exec(t, s, `ALTER TABLE transactions DROP CONSTRAINT transactions_amount_check, DROP CONSTRAINT transactions_original_amount_check,
-		DROP CONSTRAINT transactions_amount_nonnegative, DROP CONSTRAINT transactions_original_amount_nonnegative, DROP CONSTRAINT transactions_twd_amount_nonnegative`)
-	testdb.Exec(t, s, `ALTER TABLE recurring DROP CONSTRAINT recurring_amount_check`)
+	testdb.Exec(t, s, `ALTER TABLE transactions DROP CONSTRAINT IF EXISTS transactions_amount_check, DROP CONSTRAINT IF EXISTS transactions_original_amount_check,
+		DROP CONSTRAINT IF EXISTS transactions_amount_nonnegative, DROP CONSTRAINT IF EXISTS transactions_original_amount_nonnegative, DROP CONSTRAINT IF EXISTS transactions_twd_amount_nonnegative`)
+	testdb.Exec(t, s, `ALTER TABLE recurring DROP CONSTRAINT IF EXISTS recurring_amount_check`)
 	pay(t, s, "data", 700, "rent", "", "twd_amount = 'NaN', original_amount = 'Infinity'", monthly...)
 	pay(t, s, "data", 800, "rent", "", "amount = 'NaN', twd_amount = 'NaN'", monthly...)
 	testdb.Exec(t, s, `INSERT INTO recurring (id, user_id, type, amount, category_id, account_id, frequency, start_date)

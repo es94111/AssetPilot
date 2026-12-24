@@ -122,8 +122,8 @@ func TestBillsOverTime(t *testing.T) {
 	}
 	for _, s := range stores {
 		testdb.User(t, s, "u")
-		for i, b := range bills {
-			testdb.Exec(t, s, `INSERT INTO recurring (id, user_id, type, amount, frequency, start_date, is_active, created_at, updated_at) VALUES ($1, 'u', 'expense', 70, $2, $3, 1, $4, 1)`, b.id, b.frequency, b.start, i)
+		for _, b := range bills {
+			testdb.Exec(t, s, `INSERT INTO recurring (id, user_id, type, amount, frequency, start_date, is_active, updated_at) VALUES ($1, 'u', 'expense', 70, $2, $3, 1, 1)`, b.id, b.frequency, b.start)
 		}
 	}
 	var requests []request

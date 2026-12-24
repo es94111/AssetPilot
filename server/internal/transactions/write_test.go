@@ -61,6 +61,9 @@ func TestInsertWritesEveryColumn(t *testing.T) {
 		"source_recurring_id": "", "scheduled_date": "", "is_fx_fee": 0, "ai_created": 1, "note_ai_modified": 0,
 		"pre_ai_note": "", "repayment_summary_id": "", "client_ref": ref("a"), "created_at": now, "updated_at": now,
 	}
+	if testdb.Legacy() { // 只有舊結構才有這一欄，程式沒有用到
+		main["to_account_id"] = nil
+	}
 	e.wantRow(got.ID, main)
 	if n := len(e.row(got.ID)); n != len(main) {
 		t.Errorf("資料表有 %d 欄，只核對了 %d 欄", n, len(main))

@@ -103,8 +103,8 @@ func TestUsed(t *testing.T) {
 // 從舊版升級的資料庫沒有金額檢查，可能留有 NaN。
 func TestUsedInUpgradedDatabase(t *testing.T) {
 	s, a := setup(t)
-	testdb.Exec(t, s, `ALTER TABLE transactions DROP CONSTRAINT transactions_twd_amount_nonnegative`)
-	testdb.Exec(t, s, `ALTER TABLE budgets DROP CONSTRAINT budgets_amount_check`)
+	testdb.Exec(t, s, `ALTER TABLE transactions DROP CONSTRAINT IF EXISTS transactions_twd_amount_nonnegative`)
+	testdb.Exec(t, s, `ALTER TABLE budgets DROP CONSTRAINT IF EXISTS budgets_amount_check`)
 	pay(t, s, "u", "expense", "2026-11-01", "food", 1, "twd_amount = 'NaN'")
 	testdb.Exec(t, s, `INSERT INTO budgets (id, user_id, category_id, year_month, amount) VALUES ('b', 'u', 'food', '2026-11', 5)`)
 	a.Want("u", "GET", "/api/budgets", "", 200, `[{"id":"b","categoryId":"food","yearMonth":"2026-11","amount":5,"used":0,"createdAt":null,"updatedAt":null}]`)
@@ -123,7 +123,7 @@ func TestBudgetReadAndWrite(t *testing.T) {
 		t.Error("ok 應為 true")
 	}
 	path := "/api/budgets/" + created.ID
-	at := testdb.One[int64](t, s, "SELECT created_at FROM budgets WHERE updated_at = created_at AND period = 'monthly' AND year IS NULL AND month IS NULL")
+	at := testdb.One[int64](t, s, "SELECT created_at FROM budgets WHERE updated_at = created_at")
 	a.Want("u", "GET", path, "", 200, fmt.Sprintf(`{"id":%q,"categoryId":"food","yearMonth":"2026-11","amount":1500,"createdAt":%d,"updatedAt":%d}`, created.ID, at, at))
 	a.Want("u", "GET", "/api/budgets?yearMonth=2026-11", "", 200,
 		fmt.Sprintf(`[{"id":%q,"categoryId":"food","yearMonth":"2026-11","amount":1500,"used":120.5,"createdAt":%d,"updatedAt":%d}]`, created.ID, at, at))

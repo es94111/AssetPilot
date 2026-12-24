@@ -31,7 +31,7 @@ func seed(t *testing.T, s *store.Store, r *rand.Rand) {
 		testdb.Exec(t, s, `INSERT INTO exchange_rates (user_id, currency, rate_to_twd) VALUES ($1, 'USD', '31.234'), ($1, 'JPY', '0.2153')`, c.user)
 	}
 	// 舊版升級上來的資料庫沒有這些限制。
-	testdb.Exec(t, s, `ALTER TABLE recurring DROP CONSTRAINT recurring_frequency_check, DROP CONSTRAINT recurring_type_check, DROP CONSTRAINT recurring_amount_check`)
+	testdb.Exec(t, s, `ALTER TABLE recurring DROP CONSTRAINT IF EXISTS recurring_frequency_check, DROP CONSTRAINT IF EXISTS recurring_type_check, DROP CONSTRAINT IF EXISTS recurring_amount_check`)
 	tx, err := s.Pool.Begin(t.Context()) // 幾千筆資料一次提交，比逐筆快很多
 	if err != nil {
 		t.Fatal(err)

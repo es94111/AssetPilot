@@ -24,7 +24,7 @@ func created(t *testing.T, w *httptest.ResponseRecorder) string {
 func (st *station) saved(id string) string {
 	st.t.Helper()
 	return testdb.One[string](st.t, st.s, `SELECT concat_ws('|', user_id, type, amount, currency, fx_rate, fx_fee, COALESCE(category_id, 'null'), COALESCE(account_id, 'null'),
-		frequency, start_date, note, is_active, COALESCE(last_generated, 'null'), needs_attention, exclude_from_stats, COALESCE(created_at::text, 'null')) FROM recurring WHERE id = $1`, id)
+		frequency, start_date, note, is_active, COALESCE(last_generated, 'null'), needs_attention, exclude_from_stats) FROM recurring WHERE id = $1`, id)
 }
 
 func TestInputErrors(t *testing.T) {
@@ -96,13 +96,13 @@ func TestCreateUpdateList(t *testing.T) {
 	st := start(t, testdb.New(t), "")
 	st.person("u", "Asia/Taipei")
 	for _, c := range [][2]string{
-		{`{"type":"income","amount":"280.5","frequency":"weekly","startDate":"2030/1/2"}`, "u|income|281|TWD|1|0|null|null|weekly|2030-01-02||1|null|0|0|null"},
+		{`{"type":"income","amount":"280.5","frequency":"weekly","startDate":"2030/1/2"}`, "u|income|281|TWD|1|0|null|null|weekly|2030-01-02||1|null|0|0"},
 		{`{"type":"expense","amount":10,"currency":" usd","fxRate":32.123456789,"accountId":"u-card","categoryId":"u-food","frequency":"daily","startDate":20300102,"note":"訂閱","includeInStats":false}`,
-			"u|expense|321|USD|32.12345679|5|u-food|u-card|daily|2030-01-02|訂閱|1|null|0|1|null"},
+			"u|expense|321|USD|32.12345679|5|u-food|u-card|daily|2030-01-02|訂閱|1|null|0|1"},
 		{`{"type":"expense","amount":10,"currency":"USD","fxRate":"","fxFee":0,"accountId":"u-card","frequency":"yearly","startDate":"2030-01-02","excludeFromStats":false,"includeInStats":false}`,
-			"u|expense|315|USD|31.5|0|null|u-card|yearly|2030-01-02||1|null|0|0|null"},
+			"u|expense|315|USD|31.5|0|null|u-card|yearly|2030-01-02||1|null|0|0"},
 		{`{"type":"expense","amount":10,"currency":"??","fxRate":9,"fxFee":"2.5","frequency":"monthly","startDate":"2030-01-02","note":7}`,
-			"u|expense|10|TWD|1|3|null|null|monthly|2030-01-02|7|1|null|0|0|null"},
+			"u|expense|10|TWD|1|3|null|null|monthly|2030-01-02|7|1|null|0|0"},
 	} {
 		w := st.send("u", "POST", api, c[0])
 		if got := st.saved(created(t, w)); got != c[1] {
@@ -116,11 +116,11 @@ func TestCreateUpdateList(t *testing.T) {
 		`{"id":"r","type":"expense","amount":70,"categoryId":null,"accountId":null,"frequency":"monthly","startDate":"2026-01-31","note":"","isActive":false,"lastGenerated":"2026-01-31","currency":"TWD","fxRate":"1","fxFee":0,"excludeFromStats":true,"includeInStats":false,"needsAttention":true,"nextDate":"2026-02-28","updatedAt":5}]`)
 	// 改了起始日或週期仍保留實際入帳到 1/31，下一期才依新的日子推算。沒送統計欄位時沿用原值，停用狀態不變。
 	st.want("u", "PUT", api+"/r", `{"type":"expense","frequency":"weekly","startDate":"20260131","amount":80}`, 200, `{"ok":true}`)
-	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-01-31||0|2026-01-31|0|1|null" {
+	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-01-31||0|2026-01-31|0|1" {
 		t.Error(got)
 	}
 	st.want("u", "PUT", api+"/r", `{"frequency":"weekly","startDate":"2026-02-01","amount":80,"includeInStats":true}`, 200, `{"ok":true}`)
-	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-02-01||0|2026-01-31|0|0|null" {
+	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-02-01||0|2026-01-31|0|0" {
 		t.Error(got)
 	}
 	if got := testdb.One[int64](t, st.s, "SELECT updated_at FROM recurring WHERE id = 'r'"); got != st.now().UnixMilli() {

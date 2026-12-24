@@ -67,7 +67,7 @@ func oldData(t testing.TB, s *store.Store) {
 		testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, account_id, note, created_at, recurring_plan_id, period_start_date)
 			VALUES ($1, 'u', 'plan31', $2, 'buy', 50, 60, 4, 'sec', '定期定額自動', 1, 'pmoved', $2)`, fmt.Sprint("r", i), day)
 	}
-	testdb.Exec(t, s, `INSERT INTO recurring (id, user_id, type, amount, category_id, account_id, frequency, start_date, last_generated, created_at, updated_at) VALUES ('rent', 'u', 'expense', 700, 'food', 'cash', 'monthly', '2026-10-06', NULL, 1, 1)`)
+	testdb.Exec(t, s, `INSERT INTO recurring (id, user_id, type, amount, category_id, account_id, frequency, start_date, last_generated, updated_at) VALUES ('rent', 'u', 'expense', 700, 'food', 'cash', 'monthly', '2026-10-06', NULL, 1)`)
 	for i, v := range []struct {
 		date, currency, account, plan string
 		amount, original, twd         float64

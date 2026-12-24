@@ -291,7 +291,7 @@ func dump(t *testing.T, s *store.Store) (out []string) {
 	t.Helper()
 	const fresh = 1782000000000 // 比這個晚的都是匯入時產生的
 	for _, sql := range []string{
-		`SELECT 'stock ' || (to_jsonb(s) - 'id' - 'updated_at')::text || COALESCE(updated_at > $1, false) FROM stocks s ORDER BY 1`,
+		`SELECT 'stock ' || (to_jsonb(s) - 'id' - 'updated_at')::text || COALESCE(updated_at::bigint > $1, false) FROM stocks s ORDER BY 1`,
 		`SELECT 'trade ' || (to_jsonb(t) - 'id' - 'stock_id' - 'linked_dividend_id' - 'created_at')::text || CASE WHEN t.id LIKE '5EED%' OR t.id LIKE '5eed%' THEN t.id ELSE '' END ||
 			CASE WHEN t.created_at > $1 THEN '新' ELSE COALESCE(t.created_at::text, 'NULL') END || concat(s.market, s.symbol) ||
 			COALESCE((SELECT concat_ws('/', d.date, d.cash_dividend, d.stock_dividend_shares, d.note) FROM stock_dividends d WHERE d.id = t.linked_dividend_id), '[' || t.linked_dividend_id || ']', 'NULL')

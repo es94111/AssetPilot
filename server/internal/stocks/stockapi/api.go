@@ -193,8 +193,11 @@ func (h handlers) togglePlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 			// 暫停期間不補買，今天這一期照常。
 			skipped := recurring.SkipBefore(today, scheduled(p.LastPeriod, p.Frequency, p.StartDate),
 				func(period string) string { return nextDate(period, p.Frequency, p.StartDate) })
-			if skipped != "" {
+			switch {
+			case skipped != "":
 				progress = &skipped
+			case progress != nil && *progress == "": // 舊資料的空字串，和 Node 一樣改存 NULL
+				progress = nil
 			}
 		}
 		return q.StockAPISetPlanActive(ctx, dbq.StockAPISetPlanActiveParams{ID: planID, UserID: id.OwnerID, IsActive: &next, LastGenerated: progress, UpdatedAt: &now})

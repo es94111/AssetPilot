@@ -36,7 +36,7 @@ func TestRunUpdatesEveryHolder(t *testing.T) {
 	addStock(t, s, "e", "u", "TW", "9999", 1, 0)
 	addStock(t, s, "f", "u", "US", "2330", 1, 0) // 同代號、不同市場
 	f.check(t, "POST", runNow, "", 200, `{"status":"completed","updatedSymbols":2,"updatedRows":3,"failed":2,"totalSymbols":4}`)
-	if got := testdb.One[string](t, s, "SELECT string_agg(id || trim_scale(current_price), ' ' ORDER BY id) FROM stocks WHERE updated_at = 1797991200000"); got != "a1050 b1050 d212.34" {
+	if got := testdb.One[string](t, s, "SELECT string_agg(id || trim_scale(current_price), ' ' ORDER BY id) FROM stocks WHERE updated_at::bigint = 1797991200000"); got != "a1050 b1050 d212.34" {
 		t.Errorf("更新了 %s", got)
 	}
 	if got := summary(t, s); got != "1797991200000 "+at+" 管理員手動：更新 2/4 檔（3 筆持股），失敗 2 檔（完成於 "+at+"）" {

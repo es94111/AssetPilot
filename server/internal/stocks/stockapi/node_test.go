@@ -90,13 +90,13 @@ func seedRandom(t *testing.T, s *store.Store, r *rand.Rand) {
 	testdb.Exec(t, s, `INSERT INTO exchange_rates (user_id, currency, rate_to_twd, updated_at, is_manual) VALUES ('u', 'USD', '31.1234', 1, 1)`)
 	// 舊版升級上來的資料庫沒有這些限制，可能留著奇怪的資料。最後一個只檢查新的寫入，所以建好資料再加回去。
 	positive := testdb.One[string](t, s, `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'stock_transactions_values_nonnegative'`)
-	testdb.Exec(t, s, `ALTER TABLE stock_transactions DROP CONSTRAINT stock_transactions_type_check, DROP CONSTRAINT stock_transactions_shares_check, DROP CONSTRAINT stock_transactions_values_nonnegative`)
+	testdb.Exec(t, s, `ALTER TABLE stock_transactions DROP CONSTRAINT IF EXISTS stock_transactions_type_check, DROP CONSTRAINT IF EXISTS stock_transactions_shares_check, DROP CONSTRAINT IF EXISTS stock_transactions_values_nonnegative`)
 	n := 0
 	for i := range nodeStocks {
 		market := pick(r, "TW", "TW", "TW", "tw", "US", "us")
-		testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market, currency, stock_type, current_price, delisted, updated_at, created_at) VALUES ($1, 'u', $2, '名稱' || $1, $3, $4, $5, $6, $7, $8, $9)`,
+		testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, market, currency, stock_type, current_price, delisted, updated_at) VALUES ($1, 'u', $2, '名稱' || $1, $3, $4, $5, $6, $7, $8::bigint)`,
 			stockID(i), fmt.Sprintf("X%03d", i), market, pick[any](r, "TWD", "USD", "TWD"), pick[any](r, "stock", "stock", "stock", "etf", "warrant", nil, "other"),
-			pick[any](r, 0, 0, nil, 9.99, 587, 1234.5678, 0.07), pick[any](r, 0, 0, 0, 1, nil), pick[any](r, 1, 1700000000000, nil), pick[any](r, 1, nil))
+			pick[any](r, 0, 0, nil, 9.99, 587, 1234.5678, 0.07), pick[any](r, 0, 0, 0, 1, nil), pick[any](r, 1, 1700000000000, nil))
 		if i%8 == 7 {
 			continue // 沒有交易也沒有股利，會被清理
 		}
@@ -221,7 +221,7 @@ func randomRequests(r *rand.Rand) (out []nodeRequest) {
 }
 
 var (
-	newMillis = regexp.MustCompile(`"(created_at|updated_at|updatedAt|lastQuotedAt)": ?17979984\d{5}\b`)
+	newMillis = regexp.MustCompile(`"(created_at|updated_at|updatedAt|lastQuotedAt)": ?"?17979984\d{5}\b"?`) // 舊結構的 stocks.updated_at 是文字
 	reference = regexp.MustCompile(`\{\{(\d+)\}\}`)
 )
 

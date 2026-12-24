@@ -159,8 +159,8 @@ func TestQuote(t *testing.T) {
 
 func addStock(t *testing.T, s *store.Store, id, owner, market, symbol string, price float64, delisted int) {
 	t.Helper()
-	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, account_id, created_at, updated_at, current_price, stock_type, delisted)
-		VALUES ($1, $2, $3, $4, $1 || '名稱', 0, 0, 'TWD', '', 1, 1, $5, 'stock', $6)`, id, owner, symbol, market, price, delisted)
+	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, updated_at, current_price, stock_type, delisted)
+		VALUES ($1, $2, $3, $4, $1 || '名稱', 0, 0, 'TWD', 1, $5, 'stock', $6)`, id, owner, symbol, market, price, delisted)
 }
 
 func TestBatchFetch(t *testing.T) {
@@ -204,7 +204,7 @@ func TestBatchPrice(t *testing.T) {
 	const path = "/api/stocks/batch-price"
 	saved := func(want string) {
 		t.Helper()
-		if got := testdb.One[string](t, s, "SELECT string_agg(id || trim_scale(current_price) || '/' || delisted || '/' || (updated_at = $1)::int, ' ' ORDER BY id) FROM stocks", tradingDay.UnixMilli()); got != want {
+		if got := testdb.One[string](t, s, "SELECT string_agg(id || trim_scale(current_price) || '/' || delisted || '/' || (updated_at::bigint = $1)::int, ' ' ORDER BY id) FROM stocks", tradingDay.UnixMilli()); got != want {
 			t.Errorf("存成 %s，應為 %s", got, want)
 		}
 	}

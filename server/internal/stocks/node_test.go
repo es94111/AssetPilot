@@ -137,9 +137,9 @@ func seedRandom(t *testing.T, s *store.Store, r *rand.Rand) (trades int) {
 		}
 	}
 	// 舊版升級上來的資料庫沒有這些限制，可能留著股數是 0 的買進。Node 的浮點數計算會得到 NaN。
-	testdb.Exec(t, s, `ALTER TABLE stock_transactions DROP CONSTRAINT stock_transactions_shares_check, DROP CONSTRAINT stock_transactions_price_check,
-		DROP CONSTRAINT stock_transactions_fee_check, DROP CONSTRAINT stock_transactions_tax_check, DROP CONSTRAINT stock_transactions_type_check,
-		DROP CONSTRAINT stock_transactions_day_trade_check, DROP CONSTRAINT stock_transactions_values_nonnegative`)
+	testdb.Exec(t, s, `ALTER TABLE stock_transactions DROP CONSTRAINT IF EXISTS stock_transactions_shares_check, DROP CONSTRAINT IF EXISTS stock_transactions_price_check,
+		DROP CONSTRAINT IF EXISTS stock_transactions_fee_check, DROP CONSTRAINT IF EXISTS stock_transactions_tax_check, DROP CONSTRAINT IF EXISTS stock_transactions_type_check,
+		DROP CONSTRAINT IF EXISTS stock_transactions_day_trade_check, DROP CONSTRAINT IF EXISTS stock_transactions_values_nonnegative`)
 	addStock(t, s, "u", "zero", "TW", "stock")
 	addTrades(t, s, "u",
 		row{id: "z1", stock: "zero", date: "2026-01-02", kind: "buy", price: 5},

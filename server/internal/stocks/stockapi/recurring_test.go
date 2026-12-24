@@ -92,7 +92,7 @@ func TestLegacyPlans(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
 	fixture(t, s)
-	testdb.Exec(t, s, `ALTER TABLE stock_recurring DROP CONSTRAINT stock_recurring_frequency_check`)
+	testdb.Exec(t, s, `ALTER TABLE stock_recurring DROP CONSTRAINT IF EXISTS stock_recurring_frequency_check`)
 	testdb.Exec(t, s, `UPDATE stock_recurring SET amount = NULL, shares = 5, price = 90, frequency = '', freq = 'weekly', start_date = NULL, next_date = '2026-12-16', account_id = NULL, note = NULL`)
 	addPlan(t, s, "u", "q", "2330", "yearly", "2024-02-29", 3000, "deleted")
 	h := newSite(t, s, flat("100"))

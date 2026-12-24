@@ -121,6 +121,7 @@ class OfflineDraftService {
     required Map<String, dynamic> payload,
     OfflineDraftKind kind = OfflineDraftKind.transaction,
     String? clientRef,
+    String? postedTransactionId,
     List<String> photoPaths = const [],
   }) async {
     final drafts = await list();
@@ -140,6 +141,7 @@ class OfflineDraftService {
       updatedAt: now,
       attempts: existing?.attempts ?? 0,
       photoPaths: savedPhotos,
+      postedTransactionId: postedTransactionId ?? existing?.postedTransactionId,
     );
     final next = [...drafts.where((d) => d.clientRef != ref), draft]
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));

@@ -418,6 +418,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineDraftsSavedHint => '已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。';
 
   @override
+  String get offlineDraftsPostedPhotoHint => '交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。';
+
+  @override
+  String get offlineDraftsPostedNoPhotoHint =>
+      '交易已經記好，但照片沒有上傳，也沒辦法先存在手機。請到這筆交易重新加照片。';
+
+  @override
   String offlineDraftsSavedAt(Object time) {
     return '儲存於 $time';
   }
@@ -435,6 +442,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get offlineDraftsDiscardHint => '捨棄後無法復原，且不會計入任何帳目。';
+
+  @override
+  String get offlineDraftsDiscardPostedHint =>
+      '這筆交易已經在帳上，不會受影響。捨棄後，還沒上傳的照片不會補傳。';
 
   @override
   String offlineDraftsPendingHint(Object count) {
@@ -2184,7 +2195,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String featuresAccountsRepaymentTotalDebt(Object amount) {
-    return '應繳總額：$amount';
+    return '目前欠款合計：$amount（包含還沒出帳的消費）';
   }
 
   @override
@@ -5111,6 +5122,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get featuresOfflineSaveFailed =>
       '無法在此瀏覽器儲存離線資料（可能為隱私模式或儲存空間已滿），請檢查網路後重試。';
+
+  @override
+  String get featuresOfflineUnsureRetry =>
+      '剛才那次沒有收到回應，而你改過內容。請在連線後再按一次儲存，才不會留下兩筆。';
 
   @override
   String featuresOfflineQueuedPhotosSkipped(Object count) {
@@ -7963,6 +7978,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get offlineDraftsSavedHint => '已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。';
 
   @override
+  String get offlineDraftsPostedPhotoHint => '交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。';
+
+  @override
+  String get offlineDraftsPostedNoPhotoHint =>
+      '交易已經記好，但照片沒有上傳，也沒辦法先存在手機。請到這筆交易重新加照片。';
+
+  @override
   String offlineDraftsSavedAt(Object time) {
     return '儲存於 $time';
   }
@@ -7980,6 +8002,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get offlineDraftsDiscardHint => '捨棄後無法復原，且不會計入任何帳目。';
+
+  @override
+  String get offlineDraftsDiscardPostedHint =>
+      '這筆交易已經在帳上，不會受影響。捨棄後，還沒上傳的照片不會補傳。';
 
   @override
   String offlineDraftsPendingHint(Object count) {
@@ -9729,7 +9755,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String featuresAccountsRepaymentTotalDebt(Object amount) {
-    return '應繳總額：$amount';
+    return '目前欠款合計：$amount（包含還沒出帳的消費）';
   }
 
   @override
@@ -12656,6 +12682,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get featuresOfflineSaveFailed =>
       '無法在此瀏覽器儲存離線資料（可能為隱私模式或儲存空間已滿），請檢查網路後重試。';
+
+  @override
+  String get featuresOfflineUnsureRetry =>
+      '剛才那次沒有收到回應，而你改過內容。請在連線後再按一次儲存，才不會留下兩筆。';
 
   @override
   String featuresOfflineQueuedPhotosSkipped(Object count) {

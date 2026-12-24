@@ -27,6 +27,18 @@ String money(num v, String currency) {
   ).format(v);
 }
 
+/// 每股價格：股價、均價。台股也有小數（68.4、22.85），不能像金額一樣取整數。
+String sharePrice(num v, String currency) {
+  final normalized = currency.trim().toUpperCase();
+  final cents = (v * 100).round();
+  if (normalized != 'TWD' || cents % 100 == 0) return money(v, currency);
+  return NumberFormat.currency(
+    locale: appIntlLocaleTag,
+    symbol: 'NT\$ ',
+    decimalDigits: 2,
+  ).format(v);
+}
+
 /// 帶正負號的金額（用於損益）：+1,234 / -567
 String signed(num v) {
   final formatted = NumberFormat.decimalPattern(appIntlLocaleTag)

@@ -70,6 +70,13 @@ function offsetDays(base: Date, days: number): string {
   return toIsoStringDate(d);
 }
 
+/** 現金流的類別：buy、sell、dividend，以及股利再投入後剩下的零頭 drip-residual。 */
+function flowKind(kind: string, t: (path: string) => string) {
+  if (kind === "buy") return t("features.stocks.common.buy");
+  if (kind === "sell") return t("features.stocks.common.sell");
+  return t("features.calendar.dividend");
+}
+
 export default function PerformanceClient() {
   const { t, locale } = useT();
   const searchParams = useSearchParams();
@@ -311,15 +318,6 @@ export default function PerformanceClient() {
                   </span>
                   {t("features.stocks.performance.xirr")}
                 </span>
-                {xirr?.status === "ok" ? (
-                  <span className="rounded-full bg-[var(--income-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--income)]">
-                    {xirr.iterations} iters
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
-                    {xirr?.reason || "unavailable"}
-                  </span>
-                )}
               </div>
               <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(xirr?.status === "ok" ? xirr.rate : null)}`}>
                 {xirr?.status === "ok" ? fmtRate(xirr.rate) : t("features.stocks.performance.xirrUnavailable")}
@@ -342,10 +340,6 @@ export default function PerformanceClient() {
                   <span className="rounded-full bg-[var(--warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--today-text)]">
                     {t("features.stocks.performance.twrIncomplete")}
                   </span>
-                ) : twr?.status === "ok" ? (
-                  <span className="rounded-full bg-[var(--primary-light-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--primary-solid)] dark:text-[var(--primary)]">
-                    {twr.subPeriods} subperiods
-                  </span>
                 ) : null}
               </div>
               <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(twr?.twr)}`}>
@@ -363,10 +357,7 @@ export default function PerformanceClient() {
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--today-bg)] text-[var(--today)]">
                     <KawaiiGoalStarIcon size={14} aria-hidden="true" />
                   </span>
-                  {t("features.stocks.performance.benchmark")}
-                </span>
-                <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--text)]">
-                  {benchmark?.meta?.symbol ?? (market === "TW" ? "0050" : "SPY")}
+                  {t("features.stocks.performance.benchmark", { symbol: benchmark?.meta?.symbol ?? (market === "TW" ? "0050" : "SPY") })}
                 </span>
               </div>
               <p className={`mt-2 text-2xl font-bold tabular-nums ${rateClass(benchmark?.return)}`}>
@@ -543,7 +534,7 @@ export default function PerformanceClient() {
                       return (
                         <TableRow key={`${flow.date}-${flow.stockId}-${index}`}>
                           <TableCell className="font-mono text-xs tabular-nums">{flow.date}</TableCell>
-                          <TableCell className="text-xs uppercase">{flow.kind}</TableCell>
+                          <TableCell className="text-xs">{flowKind(flow.kind, t)}</TableCell>
                           <TableCell className="font-medium">{flow.symbol}</TableCell>
                           <TableCell>
                             <span
@@ -614,7 +605,7 @@ function PerformanceTrendChart({
 
   const WIDTH = 860;
   const HEIGHT = 260;
-  const PAD = { left: 64, right: 24, top: 20, bottom: 32 };
+  const PAD = { left: 84, right: 24, top: 20, bottom: 32 };
   const plotW = WIDTH - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
 

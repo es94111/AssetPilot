@@ -617,7 +617,7 @@ export default function ReportsClient() {
           </span>
           <div className="min-w-0">
             <p className="text-sm text-[var(--text-secondary)]">{t('features.reports.comparedPrevious')}</p>
-            <p className={`text-xl font-bold tabular-nums ${(grandTotal - previousTotal) >= 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}`}>{reportData ? compareText(grandTotal, previousTotal, baseCurrency, locale, t) : '…'}</p>
+            <p className={`text-xl font-bold tabular-nums ${grandTotal === previousTotal ? 'text-[var(--text)]' : (grandTotal > previousTotal) === (type === 'income') ? 'text-[var(--income)]' : 'text-[var(--expense)]'}`}>{reportData ? compareText(grandTotal, previousTotal, baseCurrency, locale, t) : '…'}</p>
           </div>
         </div>
       </div>

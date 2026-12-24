@@ -43,3 +43,14 @@ test('recording a buy transaction surfaces the holding in the portfolio', async 
   await expect(authedPage.getByText('2330')).toBeVisible();
   await expect(authedPage.getByText('台積電').first()).toBeVisible();
 });
+
+test('股票設定頁的台股現價保留小數', async ({ authedPage: page }) => {
+  const stockSettings = { stocks: [{ id: 's', symbol: '2884', name: '玉山金', market: 'TW', currency: 'TWD', currentPrice: 22.85, delisted: false }] };
+  await page.route('**/api/stocks?*', (route) => route.fulfill({ json: stockSettings }));
+  await page.route('**/api/stocks', (route) => route.fulfill({ json: stockSettings }));
+  await page.goto('/stocks/settings');
+  await page.getByText('股票狀態管理').first().click();
+  const row = page.getByRole('row').filter({ hasText: '玉山金' });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('22.85');
+});

@@ -99,14 +99,14 @@ class AppWidgetSync {
     };
     for (var i = 0; i < top.length; i++) {
       final budget = top[i];
-      final progress = (budget.progress * 100).round();
+      final progress = budget.percent;
       args['budgetName$i'] = budget.categoryId == null
           ? '月度總預算'
           : (categoryNames[budget.categoryId] ?? '未知分類');
       args['budgetDetail$i'] = '${twd(budget.used)} / ${twd(budget.amount)}';
       args['budgetPercent$i'] = '$progress%';
       args['budgetProgress$i'] = progress.clamp(0, 100);
-      args['budgetStatus$i'] = _budgetStatus(budget.progress);
+      args['budgetStatus$i'] = budget.status.index;
     }
 
     try {
@@ -201,12 +201,6 @@ class AppWidgetSync {
     if (income > 0) return '支出為收入的 $progress%';
     if (expense > 0) return '本月已有支出';
     return '本月尚無支出';
-  }
-
-  static int _budgetStatus(double progress) {
-    if (progress >= 1) return 2;
-    if (progress >= 0.9) return 1;
-    return 0;
   }
 
   static String _transactionTitle(Txn tx) {

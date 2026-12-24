@@ -31,12 +31,9 @@ import {
   KawaiiEmptyState,
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
+import { sharePrice, stockMoney } from "@/lib/stockMoney";
+import { todayInUserTz } from "@/lib/userTime";
 
-function fmtCurrency(n: number | string, currency: string, locale: string) {
-  const code = String(currency || "TWD").toUpperCase();
-  const digits = code === "TWD" ? 0 : 2;
-  return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
 
 const SYNC_ISSUES_SHOWN = 5; // 超過時先收合
 const EMPTY_FORM = {
@@ -64,7 +61,7 @@ function readPageSizeParam(searchParams: QueryParams) {
 }
 
 export default function DividendsClient(_props: { user?: any } = {}) {
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const { t, locale } = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -326,7 +323,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
             onClick={() => {
               setForm({
                 ...EMPTY_FORM,
-                date: new Date().toISOString().slice(0, 10),
+                date: todayInUserTz(timezone),
                 stockId: stocks[0]?.id || "",
               });
               setEditId(null);
@@ -588,7 +585,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
                   </span>
                 </TableCell>
                 <TableCell className="font-semibold tabular-nums text-[var(--income)]">
-                  {fmtCurrency(
+                  {stockMoney(
                     d.cash_dividend ?? d.cashDividend,
                     d.currency,
                     locale,
@@ -604,7 +601,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
                     <span className="kawaii-pill tabular-nums">
                       {t("features.stocks.dividends.reinvestBadge")}
                       {Number(d.reinvest_shares ?? d.reinvestShares) > 0 &&
-                        ` · ${Number(d.reinvest_shares ?? d.reinvestShares).toLocaleString(localeTag(locale))} @ ${fmtCurrency(d.reinvest_price ?? d.reinvestPrice, d.currency, locale)}`}
+                        ` · ${Number(d.reinvest_shares ?? d.reinvestShares).toLocaleString(localeTag(locale))} @ ${sharePrice(d.reinvest_price ?? d.reinvestPrice, d.currency, locale)}`}
                     </span>
                   ) : (
                     t("features.common.notRecorded")

@@ -352,7 +352,7 @@ class _StockStatusSection extends StatelessWidget {
                   '${s.market == 'US' ? trKey('featuresStocksCommonMarketUs') : trKey('featuresStocksCommonMarketTaiwan')} · ${s.symbol} ${s.name}',
                 ),
                 subtitle: Text(
-                  '${trKey('featuresStocksSettingsCurrentPrice')} ${money(s.currentPrice, s.currency)}',
+                  '${trKey('featuresStocksSettingsCurrentPrice')} ${sharePrice(s.currentPrice, s.currency)}',
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,

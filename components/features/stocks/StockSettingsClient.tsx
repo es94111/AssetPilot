@@ -31,6 +31,8 @@ import {
   KawaiiEmptyState,
   KawaiiSettingsFlowerIcon,
 } from "@/components/icons/KawaiiIcons";
+import { sharePrice, stockMoney } from "@/lib/stockMoney";
+import { todayInUserTz } from "@/lib/userTime";
 
 const FREQUENCY_VALUES = ["daily", "weekly", "monthly", "yearly"] as const;
 const DEFAULT_SETTINGS = {
@@ -52,14 +54,9 @@ const EMPTY_REC_FORM = {
   note: "",
 };
 
-function fmtCurrency(n: number | string, currency: string, locale: string) {
-  const code = String(currency || "TWD").toUpperCase();
-  const digits = code === "TWD" ? 0 : 2;
-  return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
 
 export default function StockSettingsClient(_props: { user?: any } = {}) {
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const { t, locale } = useT();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -167,7 +164,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
   function openRecCreate() {
     setRecForm({
       ...EMPTY_REC_FORM,
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: todayInUserTz(timezone),
       stockId: stocks[0]?.id || "",
     });
     setRecEditId(null);
@@ -402,7 +399,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                   </span>
                 </TableCell>
                 <TableCell className="tabular-nums">
-                  {fmtCurrency(
+                  {sharePrice(
                     stock.currentPrice || stock.current_price || 0,
                     stock.currency,
                     locale,
@@ -565,7 +562,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                     )}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {fmtCurrency(
+                    {stockMoney(
                       r.amount,
                       stockInfo?.currency || r.currency,
                       locale,

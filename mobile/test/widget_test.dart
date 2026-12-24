@@ -282,10 +282,36 @@ void main() {
     }
   });
 
+  test('預算越接近上限，提醒越強，超過才算超出', () {
+    Budget budget(num used, [num amount = 6000]) => Budget(
+      id: 'b',
+      categoryId: 'food',
+      yearMonth: '2026-12',
+      amount: amount,
+      used: used,
+    );
+    expect(budget(4200).status, BudgetStatus.ok); // 70%
+    expect(budget(4799).status, BudgetStatus.ok);
+    expect(budget(4800).status, BudgetStatus.near); // 80%
+    expect(budget(5700).status, BudgetStatus.near);
+    expect(budget(6000).status, BudgetStatus.near); // 剛好用完不算超出
+    expect(budget(6001).status, BudgetStatus.over);
+    expect(budget(50, 0).status, BudgetStatus.over);
+    expect(budget(0, 0).status, BudgetStatus.ok);
+    // 超出一點點也不能寫成 100%，剛好 110% 不能多出 1%。
+    expect(budget(6010).percent, 101);
+    expect(budget(6600).percent, 110);
+    expect(budget(4799).percent, 80);
+  });
+
   test('臺幣明細與摘要共用負號、幣別和千分位', () {
     expect(money(-1260, ' TWD '), '-NT\$ 1,260');
     expect(money(1260, 'twd'), twd(1260));
     expect(money(26.5, 'USD'), contains('26.50'));
+    // 台股的每股價格有小數，不能取整數。
+    expect(sharePrice(68.4, 'TWD'), 'NT\$ 68.40');
+    expect(sharePrice(1465, 'TWD'), 'NT\$ 1,465');
+    expect(sharePrice(271.3, 'USD'), money(271.3, 'USD'));
   });
 
   testWidgets('外幣支出先顯示臺幣金額，再顯示有負號的原幣', (tester) async {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerId, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
+import { ApiResponseError, apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerId, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
 import { enqueueOffline } from '../../../lib/clientOfflineQueue';
 import { newQueueId } from '../../../lib/offlineQueueCore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -34,6 +34,7 @@ import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/receiptOcrPrefill';
 import type { LinkedInvoiceSummary } from '@/types/api';
 import TransactionInvoiceDialog, { TransactionInvoiceButton, type TransactionInvoiceSelection } from './TransactionInvoiceDialog';
+import { todayInUserTz } from '@/lib/userTime';
 
 const EMPTY_FORM = { date: '', type: 'expense', amount: '', categoryId: '', accountId: '', note: '', excludeFromStats: false, currency: 'TWD', fxRate: '', fxFee: '' };
 const EMPTY_TRANSFER_ACCOUNTS = { fromAccountId: '', toAccountId: '' };
@@ -150,9 +151,18 @@ function readFilters(searchParams: QueryParams) {
   };
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
+type CreateRequest = { url: string; body: Record<string, unknown> };
+
+/**
+ * 一次新增。unsure 是送出後沒有收到回應的內容，伺服器可能已經記好。
+ * changed 表示那一筆後來可能又被改成別的內容，這時就算內容和 unsure 相同也要再更新一次。
+ */
+const newCreateAttempt = (): { ref: string; unsure: CreateRequest | null; changed: boolean } => ({ ref: newQueueId(), unsure: null, changed: false });
+
+const sameRequest = (a: CreateRequest, b: CreateRequest) => JSON.stringify(a) === JSON.stringify(b);
+
+/** 伺服器看過內容後拒絕，確定沒有記下來。登入過期或太頻繁不算，因為還沒看內容。 */
+const isRefused = (error: unknown) => error instanceof ApiResponseError && [400, 404, 409, 413, 422].includes(error.status);
 
 function labelForType(type: string, t: (path: string) => string) {
   if (type === 'income') return t('features.transactions.typeLabels.income');
@@ -166,7 +176,8 @@ function labelForType(type: string, t: (path: string) => string) {
 export default function TransactionsClient() {
   const { t, locale } = useT();
   const showToast = useToast();
-  const { activeId, canWrite } = useActiveLedger();
+  const { activeId, canWrite, timezone } = useActiveLedger();
+  const today = () => todayInUserTz(timezone);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -190,6 +201,8 @@ export default function TransactionsClient() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterDraft, setFilterDraft] = useState(EMPTY_FILTERS);
   const [modal, setModal] = useState(false);
+  // 內容沒改時，重按儲存沿用同一個識別碼，伺服器才認得是同一筆。每次開啟表單換新的。
+  const createAttempt = useRef(newCreateAttempt());
   const formOrigin = useRef<HTMLElement | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -435,6 +448,7 @@ export default function TransactionsClient() {
     if (!canWrite) return;
     formOrigin.current = trigger ?? null;
     ocrRequestGate.invalidate();
+    createAttempt.current = newCreateAttempt();
     const preferredAccount = accounts.find((account: any) => String(account.currency || 'TWD').toUpperCase() === defaultCurrency) || accounts[0];
     const defaultAccountId = preferredAccount?.id || '';
     const nextCurrency = String(preferredAccount?.currency || defaultCurrency || 'TWD').toUpperCase();
@@ -731,10 +745,8 @@ export default function TransactionsClient() {
     setOcrState(null);
     setSaving(true);
     setFormError('');
-    const clientRef = editId ? undefined : newQueueId();
     const isForex = form.currency && form.currency !== 'TWD';
     const body = {
-      ...(clientRef ? { clientRef } : {}),
       date: form.date,
       type: form.type,
       amount: Number(form.amount),
@@ -767,11 +779,11 @@ export default function TransactionsClient() {
         }
       } else {
         try {
-          saved = await apiPost('/api/transactions', body);
+          saved = await create({ url: '/api/transactions', body });
         } catch (networkError: any) {
           if (!isNetworkError(networkError)) throw networkError;
           // 離線（或連線中斷）：改存本機佇列，恢復連線後由 OfflineSyncStatus 自動送出。
-          const { persisted } = enqueueOffline('transaction', body, clientRef);
+          const { persisted } = enqueueOffline('transaction', body, createAttempt.current.ref);
           if (!persisted) {
             // 本機儲存不可用（隱私模式／配額用盡）：不可謊稱已儲存，必須讓使用者知道。
             setFormError(t('features.offline.saveFailed'));
@@ -807,6 +819,63 @@ export default function TransactionsClient() {
     setSaving(false);
   }
 
+  /**
+   * 送出新增。上次沒有收到回應時，伺服器可能已經記好：
+   * 內容沒改就用同一個識別碼重送，伺服器不會再新增。內容改過就先處理上次那一筆。
+   */
+  async function create(request: CreateRequest): Promise<any> {
+    const { unsure, changed } = createAttempt.current;
+    if (unsure && (changed || !sameRequest(unsure, request))) {
+      const updated = await settleUnsure(unsure, request);
+      if (updated) return updated;
+    }
+    try {
+      return await apiPost(request.url, { ...request.body, clientRef: createAttempt.current.ref });
+    } catch (error) {
+      if (isRefused(error)) {
+        createAttempt.current.unsure = null;
+      } else if (isNetworkError(error)) {
+        createAttempt.current.unsure = request; // 送出後才斷線時，伺服器也可能已經記好
+      } else if (error instanceof ApiResponseError && error.status >= 500) {
+        createAttempt.current.unsure = request;
+        void load(page); // 其實已經記好時，後面的清單看得到
+      }
+      throw error;
+    }
+  }
+
+  /** 弄清楚上次那一筆有沒有記好。直接更新成新內容時回傳那一筆，否則回傳 null，由呼叫端重新新增。 */
+  async function settleUnsure(unsure: CreateRequest, request: CreateRequest): Promise<any> {
+    try {
+      let earlier: any;
+      try {
+        earlier = await apiPost(unsure.url, { ...unsure.body, clientRef: createAttempt.current.ref });
+      } catch (error) {
+        if (!isRefused(error)) throw error;
+        createAttempt.current.unsure = null; // 舊的內容不合規定，表示沒有記下來
+        return null;
+      }
+      if (unsure.url === request.url && !earlier.transferOut) {
+        createAttempt.current.changed = true;
+        try {
+          await apiPut(`/api/transactions/${earlier.id}`, request.body); // 發票與照片留在同一筆
+        } catch (error) {
+          void load(page); // 沒收到回應時可能已經改好
+          throw error;
+        }
+        return earlier;
+      }
+      // 轉帳不能改幣別與對方帳戶，收支也不能改成轉帳，所以刪掉重記。
+      await apiDelete(`/api/transactions/${earlier.id ?? earlier.transferOut.id}`);
+    } catch (error) {
+      // 離線佇列不知道要先處理上次那一筆，所以留在表單，請使用者連線後再存。
+      throw isNetworkError(error) ? new Error(t('features.offline.unsureRetry')) : error;
+    }
+    createAttempt.current = newCreateAttempt();
+    void load(page);
+    return null;
+  }
+
   async function handleTransferSave() {
     if (!transferAccounts.fromAccountId || !transferAccounts.toAccountId) {
       setFormError(t('features.transactions.messages.transferAccountsRequired'));
@@ -818,7 +887,6 @@ export default function TransactionsClient() {
     }
     setSaving(true);
     setFormError('');
-    const clientRef = newQueueId();
     const transferPayload = {
       date: form.date,
       amount: Number(form.amount),
@@ -827,14 +895,14 @@ export default function TransactionsClient() {
       note: form.note,
     };
     try {
-      await apiPost('/api/transactions/transfer', { ...transferPayload, clientRef });
+      await create({ url: '/api/transactions/transfer', body: transferPayload });
       closeTransactionModal();
       await load(page);
       notifyDataChanged('transactions');
     } catch (e: any) {
       if (isNetworkError(e)) {
         // 離線：整筆轉帳（含配對兩腳）排入佇列，恢復連線後一次送出。
-        const { persisted } = enqueueOffline('transfer', transferPayload, clientRef);
+        const { persisted } = enqueueOffline('transfer', transferPayload, createAttempt.current.ref);
         if (!persisted) {
           setFormError(t('features.offline.saveFailed'));
         } else {
@@ -1236,7 +1304,7 @@ export default function TransactionsClient() {
           <>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => setBatchModal('category')}><Tags size={17} aria-hidden="true" /> {t('features.transactions.batchCategory')}</Button>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => { setBatchTagIds([]); setBatchTagAction('add'); setBatchModal('tags'); }}><Tags size={17} aria-hidden="true" /> {t('features.tags.batchTitle')}</Button>
-            <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => setBatchModal('date')}><CalendarDays size={17} aria-hidden="true" /> {t('features.transactions.batchDate')}</Button>
+            <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => { setBatchDate(today()); setBatchModal('date'); }}><CalendarDays size={17} aria-hidden="true" /> {t('features.transactions.batchDate')}</Button>
             <Button type="button" variant="destructive" className="min-h-11 gap-2" onClick={handleBatchDelete}><Trash2 size={17} aria-hidden="true" /> {t('features.transactions.deleteSelected', { count: selected.size })}</Button>
             {atBatchLimit && <span role="status">{t('features.transactions.batchLimit', { count: TRANSACTION_BATCH_LIMIT })}</span>}
           </>

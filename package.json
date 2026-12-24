@@ -1,6 +1,6 @@
 {
   "name": "bookkeeping-app",
-  "version": "7.0.0",
+  "version": "7.0.1",
   "private": true,
   "scripts": {
     "dev": "node tools/dev.mjs",

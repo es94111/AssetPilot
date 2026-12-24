@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,8 @@ import {
   KawaiiPlusHeartIcon,
   KawaiiSparkleIcon,
 } from '@/components/icons/KawaiiIcons';
+import { budgetProgress, budgetTotals, isTotalBudget } from '@/lib/budgetTotals';
+import { monthInUserTz } from '@/lib/userTime';
 
 const EMPTY_FORM = { categoryId: '', amount: '', period: 'monthly' };
 
@@ -33,18 +35,21 @@ function formatMonthLabel(month: string, locale: string, t: (path: string, vars?
   return t('features.budget.monthLabel', { year, month: monthNumber });
 }
 
-function pct(spent: number, budget: number) {
-  if (!budget || budget <= 0) return 0;
-  return Math.min(100, Math.round((spent / budget) * 100));
-}
+// 長條與下方的標籤用同一組顏色。
+const STATUS_TONE = {
+  ok: { color: 'var(--income)', background: 'var(--income-bg)', icon: KawaiiGoalStarIcon },
+  near: { color: 'var(--net)', background: 'var(--net-bg)', icon: KawaiiBellIcon },
+  over: { color: 'var(--expense)', background: 'var(--expense-bg)', icon: KawaiiExpenseBerryIcon },
+};
 
 const subscribeNothing = () => () => {};
 
 export default function BudgetClient(_props: { user?: any } = {}) {
   const { t, locale } = useT();
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const [budgets, setBudgets] = useState<any[]>([]);
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [pickedMonth, setMonth] = useState(''); // 空字串是這個月
+  const month = pickedMonth || monthInUserTz(timezone);
   const isBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState<any[]>([]);
@@ -55,12 +60,17 @@ export default function BudgetClient(_props: { user?: any } = {}) {
   const [formError, setFormError] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  const latestLoad = useRef(0);
   const load = useCallback(async () => {
+    const id = ++latestLoad.current;
     setLoading(true);
+    let rows: any[] | null = null;
     try {
       const data = await apiGet(`/api/budgets?yearMonth=${encodeURIComponent(month)}`);
-      setBudgets(data.budgets || data || []);
+      rows = data.budgets || data || [];
     } catch (_) {}
+    if (id !== latestLoad.current) return; // 已經換月份，晚回來的不能蓋掉
+    if (rows) setBudgets(rows);
     setLoading(false);
   }, [month]);
 
@@ -75,6 +85,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
     setForm(budget ? { categoryId: budget.category_id || budget.categoryId || '', amount: budget.amount, period: budget.period } : EMPTY_FORM);
     setEditId(budget?.id ?? null);
     setFormError('');
+    setMonth(month); // 填寫時跨過月底午夜，仍存到開啟時的月份
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -103,8 +114,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
   };
 
-  const totalBudget = budgets.reduce((s, b) => s + (Number(b.amount) || 0), 0);
-  const totalSpent = budgets.reduce((s, b) => s + (Number(b.used) || 0), 0);
+  const { amount: totalBudget, used: totalSpent } = budgetTotals(budgets, categories);
 
   const content = (
     <div className="space-y-6">
@@ -190,10 +200,10 @@ export default function BudgetClient(_props: { user?: any } = {}) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {budgets.map(b => {
-            const used = pct(b.used, b.amount);
-            const overBudget = Number(b.used) > Number(b.amount);
-            const isTotalBudget = !(b.category_id || b.categoryId);
-            const catName = !isTotalBudget ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
+            const { percent, bar, status } = budgetProgress(b.used, b.amount);
+            const overBudget = status === 'over';
+            const tone = STATUS_TONE[status];
+            const catName = !isTotalBudget(b) ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
             return (
               <div key={b.id} className="p-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs space-y-3">
                 <div className="flex justify-between items-start gap-2">
@@ -203,7 +213,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
                       style={{ background: overBudget ? 'var(--expense-bg)' : 'var(--primary-light-bg)' }}
                       aria-hidden="true"
                     >
-                      {isTotalBudget
+                      {isTotalBudget(b)
                         ? <KawaiiBudgetJarIcon size={19} />
                         : <KawaiiCategoryIcon category={catName} type="expense" size={19} />}
                     </span>
@@ -218,15 +228,12 @@ export default function BudgetClient(_props: { user?: any } = {}) {
                 </div>
                 <div className={`text-lg font-bold tabular-nums ${overBudget ? 'text-[var(--expense)]' : 'text-[var(--text)]'}`}>{fmt(b.used, locale)} / {fmt(b.amount, locale)}</div>
                 <div className="w-full rounded-full h-3 overflow-hidden" style={{ background: 'var(--surface-hover)' }}>
-                  <div className="h-3 rounded-full transition-colors" style={{ width: `${used}%`, background: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--primary)' }}></div>
+                  <div className="h-3 rounded-full transition-colors" style={{ width: `${bar}%`, background: tone.color }}></div>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums" style={{
-                    background: overBudget ? 'var(--expense-bg)' : used >= 80 ? 'var(--net-bg)' : 'var(--income-bg)',
-                    color: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--income)',
-                  }}>
-                    {overBudget ? <KawaiiExpenseBerryIcon size={13} aria-hidden="true" /> : used >= 80 ? <KawaiiBellIcon size={13} aria-hidden="true" /> : <KawaiiGoalStarIcon size={13} aria-hidden="true" />}
-                    <span>{used}% {overBudget ? t('features.budget.overBudget') : ''}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums" style={{ background: tone.background, color: tone.color }}>
+                    <tone.icon size={13} aria-hidden="true" />
+                    <span>{percent}% {overBudget ? t('features.budget.overBudget') : ''}</span>
                   </span>
                   <KawaiiSparkleIcon size={15} style={{ color: overBudget ? 'var(--expense)' : 'var(--primary)' }} aria-hidden="true" />
                 </div>

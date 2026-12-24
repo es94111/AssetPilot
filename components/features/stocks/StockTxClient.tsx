@@ -38,12 +38,9 @@ import {
   KawaiiIncomeLeafIcon,
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
+import { sharePrice, stockMoney } from "@/lib/stockMoney";
+import { todayInUserTz } from "@/lib/userTime";
 
-function fmtCurrency(n: number | string, currency: string, locale: string) {
-  const code = String(currency || "TWD").toUpperCase();
-  const digits = code === "TWD" ? 0 : 2;
-  return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
 
 const EMPTY_FORM = {
   stockId: "",
@@ -80,7 +77,7 @@ function readPageSizeParam(searchParams: QueryParams) {
 }
 
 export default function StockTxClient(_props: { user?: any } = {}) {
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const { t, locale } = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -319,7 +316,7 @@ export default function StockTxClient(_props: { user?: any } = {}) {
           onClick={() => {
             setForm({
               ...EMPTY_FORM,
-              date: new Date().toISOString().slice(0, 10),
+              date: todayInUserTz(timezone),
               stockId: stocks[0]?.id || "",
             });
             setEditId(null);
@@ -589,12 +586,12 @@ export default function StockTxClient(_props: { user?: any } = {}) {
                     {Number(tx.shares).toLocaleString(localeTag(locale))}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {fmtCurrency(tx.price, tx.currency, locale)}
+                    {sharePrice(tx.price, tx.currency, locale)}
                   </TableCell>
                   <TableCell
                     className={`font-semibold tabular-nums ${isBuy ? "text-[var(--expense)]" : "text-[var(--income)]"}`}
                   >
-                    {fmtCurrency(total, tx.currency, locale)}
+                    {stockMoney(total, tx.currency, locale)}
                   </TableCell>
                   <TableCell className="flex gap-2">
                     {canWrite && <>

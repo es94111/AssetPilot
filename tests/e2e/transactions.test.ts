@@ -2,7 +2,9 @@
 // 以 tests/e2e/support/fixtures.ts 的 authedPage 注入可重現的已登入測試使用者。
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
-import { createE2ETransaction } from './support/testUser';
+import { importInvoice } from './support/api';
+import { query } from './support/db';
+import { createE2EExpenseCategory, createE2ETransaction } from './support/testUser';
 
 type CategoryItem = { id: string; name: string; type: string; parentId?: string | null };
 
@@ -298,4 +300,279 @@ test('cross-page batch selection stops at the server limit and can be reduced', 
   await rows.last().check();
   await page.getByRole('button', { name: '批次改日期' }).click();
   await expect(page.getByRole('button', { name: '套用到 500 筆' })).toBeVisible();
+});
+
+const originHeader = (baseURL?: string) => ({ Origin: new URL(baseURL!).origin });
+
+async function createAccount(page: Page, baseURL: string | undefined, name: string, currency: string): Promise<string> {
+  const created = await page.request.post('/api/accounts', { headers: originHeader(baseURL), data: { name, category: 'bank', currency, initialBalance: 0 } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  return (await created.json()).id;
+}
+
+/** 第一次送出得到 504。reached 代表伺服器其實有收到。 */
+async function loseFirstReply(page: Page, url: string, reached = true) {
+  let lost = false;
+  await page.route(url, async (route) => {
+    if (route.request().method() !== 'POST' || lost) return route.fallback();
+    lost = true;
+    if (reached) await route.fetch();
+    await route.fulfill({ status: 504, json: { error: 'gateway timeout' } });
+  });
+}
+
+async function openTransfer(page: Page, from: string, to: string, amount: string) {
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '轉帳', exact: true }).click();
+  await dialog.locator('select[required]').nth(0).selectOption(from);
+  await dialog.locator('select[required]').nth(1).selectOption(to);
+  await dialog.locator('#transaction-amount').fill(amount);
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  return dialog;
+}
+
+const legs = async (page: Page) => {
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  return items.map((item: { type: string; accountId: string; currency: string; originalAmount: number }) =>
+    `${item.type} ${item.accountId} ${item.currency} ${Number(item.originalAmount)}`).sort();
+};
+
+test('美元轉帳先選錯帳戶被拒絕，改對後儲存，仍是美元', async ({ authedPage: page, baseURL }) => {
+  const [usdA, usdB, twd] = [await createAccount(page, baseURL, '美元甲', 'USD'), await createAccount(page, baseURL, '美元乙', 'USD'), await createAccount(page, baseURL, '台幣丙', 'TWD')];
+  const rates = await page.request.put('/api/exchange-rates', { headers: originHeader(baseURL), data: { rates: [{ currency: 'USD', rateToTwd: 32 }] } });
+  expect(rates.ok(), await rates.text()).toBeTruthy();
+  const dialog = await openTransfer(page, usdA, twd, '100');
+  await expect(dialog.getByText('跨幣別請分開記')).toBeVisible();
+  await dialog.locator('select[required]').nth(1).selectOption(usdB);
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await legs(page)).toEqual([`transfer_in ${usdB} USD 100`, `transfer_out ${usdA} USD 100`]);
+});
+
+test('轉帳的回應遺失後改了轉入帳戶再儲存，錢要進新的帳戶', async ({ authedPage: page, baseURL }) => {
+  const [a, b, c] = [await createAccount(page, baseURL, '甲', 'TWD'), await createAccount(page, baseURL, '乙', 'TWD'), await createAccount(page, baseURL, '丙', 'TWD')];
+  await loseFirstReply(page, '**/api/transactions/transfer');
+  const dialog = await openTransfer(page, a, b, '120');
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await dialog.locator('select[required]').nth(1).selectOption(c);
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await legs(page)).toEqual([`transfer_in ${c} TWD 120`, `transfer_out ${a} TWD 120`]);
+});
+
+test('回應遺失後改了金額又斷線時，請使用者連線後再存，最後只有新的那一筆', async ({ authedPage: page }) => {
+  await loseFirstReply(page, '**/api/transactions');
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: '儲存', exact: true });
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await page.unroute('**/api/transactions');
+  await page.route('**/api/transactions', (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()));
+  await dialog.locator('#transaction-amount').fill('150');
+  await save.click();
+  await expect(dialog.getByText('剛才那次沒有收到回應')).toBeVisible();
+  await page.unroute('**/api/transactions');
+  await save.click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { amount: number }) => Number(item.amount))).toEqual([150]);
+});
+
+test('回應遺失後改成轉帳再儲存，原本的支出不會留著', async ({ authedPage: page, baseURL }) => {
+  const [a, b] = [await createAccount(page, baseURL, '甲', 'TWD'), await createAccount(page, baseURL, '乙', 'TWD')];
+  await loseFirstReply(page, '**/api/transactions');
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#transaction-amount').fill('120');
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await dialog.getByRole('button', { name: '轉帳', exact: true }).click();
+  await dialog.locator('select[required]').nth(0).selectOption(a);
+  await dialog.locator('select[required]').nth(1).selectOption(b);
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await legs(page)).toEqual([`transfer_in ${b} TWD 120`, `transfer_out ${a} TWD 120`]);
+});
+
+test('回應遺失後內容沒改就重按，或直接關掉表單，都看得到已經記好的那一筆', async ({ authedPage: page }) => {
+  await loseFirstReply(page, '**/api/transactions');
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#transaction-amount').fill('120');
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await expect(page.getByText('NT$ 120').first()).toBeAttached(); // 後面的清單已經更新
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { amount: number }) => Number(item.amount))).toEqual([120]);
+});
+
+test('伺服器已經記好但回應變成 504，改了金額重按儲存，只有一筆而且是新的金額', async ({ authedPage: page }) => {
+  let lost = false;
+  await page.route('**/api/transactions', async (route) => {
+    if (route.request().method() !== 'POST' || lost) return route.fallback();
+    lost = true;
+    await route.fetch(); // 伺服器有收到
+    await route.fulfill({ status: 504, json: { error: 'gateway timeout' } });
+  });
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#transaction-amount').fill('120');
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { amount: number }) => Number(item.amount))).toEqual([150]);
+});
+
+test('轉帳也一樣：回應遺失後改了金額重按儲存，兩邊都是新的金額', async ({ authedPage: page, baseURL }) => {
+  const created = await page.request.post('/api/accounts', {
+    headers: { Origin: new URL(baseURL!).origin }, data: { name: '第二個帳戶', category: 'bank', currency: 'TWD', initialBalance: 0 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  let lost = false;
+  await page.route('**/api/transactions/transfer', async (route) => {
+    if (lost) return route.fallback();
+    lost = true;
+    await route.fetch();
+    await route.fulfill({ status: 504, json: { error: 'gateway timeout' } });
+  });
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '轉帳', exact: true }).click();
+  await dialog.locator('#transaction-amount').fill('120');
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { type: string; amount: number }) => `${item.type} ${Number(item.amount)}`).sort()).toEqual(['transfer_in 150', 'transfer_out 150']);
+});
+
+test('回應遺失後只改了分類再儲存，自動綁定的發票要留在這筆支出', async ({ authedPage: page, testUser }) => {
+  const categoryId = await createE2EExpenseCategory(testUser.id, '測試午餐', await createE2EExpenseCategory(testUser.id, '測試餐飲'));
+  await loseFirstReply(page, '**/api/transactions');
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: '儲存', exact: true });
+  const issueDate = await dialog.locator('#transaction-date').inputValue();
+  const invoiceId = await importInvoice(testUser.id, {
+    number: 'AB00660120', issueDate, seller: '測試商店', total: 120,
+    items: [{ name: '便當', quantity: '1', unitPrice: '120', subtotal: '120' }],
+  });
+  const bound = async () => (await query('SELECT transaction_id FROM expense_invoices WHERE id = $1', [invoiceId]))[0].transaction_id;
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  expect(await bound(), '前提：第一次送出後已經自動綁定').toBeTruthy();
+  await dialog.locator('#transaction-category').selectOption(categoryId);
+  await save.click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { amount: number }) => Number(item.amount))).toEqual([120]);
+  expect(await bound()).toBe(items[0].id);
+});
+
+test('504 時伺服器沒收到，重按後才被拒絕；改對帳戶再儲存要能存', async ({ authedPage: page, baseURL }) => {
+  const [usdA, usdB, twd] = [await createAccount(page, baseURL, '美元甲', 'USD'), await createAccount(page, baseURL, '美元乙', 'USD'), await createAccount(page, baseURL, '台幣丙', 'TWD')];
+  const rates = await page.request.put('/api/exchange-rates', { headers: originHeader(baseURL), data: { rates: [{ currency: 'USD', rateToTwd: 32 }] } });
+  expect(rates.ok(), await rates.text()).toBeTruthy();
+  await loseFirstReply(page, '**/api/transactions/transfer', false);
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '轉帳', exact: true }).click();
+  await dialog.locator('select[required]').nth(0).selectOption(usdA);
+  await dialog.locator('select[required]').nth(1).selectOption(twd);
+  await dialog.locator('#transaction-amount').fill('100');
+  const confirm = dialog.getByRole('button', { name: '確認轉帳' });
+  await confirm.click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await confirm.click();
+  await expect(dialog.getByText('跨幣別請分開記')).toBeVisible();
+  await dialog.locator('select[required]').nth(1).selectOption(usdB);
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+});
+
+test('舊的那一筆刪掉後，新的內容被拒絕：清單不能還顯示已經刪掉的那一筆', async ({ authedPage: page, baseURL }) => {
+  const [a, b, usd] = [await createAccount(page, baseURL, '甲', 'TWD'), await createAccount(page, baseURL, '乙', 'TWD'), await createAccount(page, baseURL, '美元', 'USD')];
+  await loseFirstReply(page, '**/api/transactions/transfer');
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '轉帳', exact: true }).click();
+  await dialog.locator('select[required]').nth(0).selectOption(a);
+  await dialog.locator('select[required]').nth(1).selectOption(b);
+  await dialog.locator('#transaction-amount').fill('4321');
+  const confirm = dialog.getByRole('button', { name: '確認轉帳' });
+  await confirm.click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await expect(page.getByText(/4,321/).first()).toBeAttached();
+  await dialog.locator('select[required]').nth(1).selectOption(usd);
+  await confirm.click();
+  await expect(dialog.getByText('跨幣別請分開記')).toBeVisible();
+  await dialog.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  if (items.length === 0) await expect(page.getByText(/4,321/)).toHaveCount(0);
+});
+
+const amounts = async (page: Page) =>
+  (await (await page.request.get('/api/transactions')).json()).items.map((item: { amount: number }) => Number(item.amount));
+
+/** 依序決定每次 POST 或 PUT 的結果：lost＝伺服器有記但回應 504，down＝伺服器有記但連線中斷，其餘照常。 */
+async function loseReplies(page: Page, method: string, url: string, steps: string[]) {
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    const step = steps.shift();
+    if (!step) return route.fallback();
+    await route.fetch();
+    if (step === 'down') return route.abort('connectionreset');
+    await route.fulfill({ status: 504, json: { error: `${method} 逾時` } });
+  });
+}
+
+test('更新的回應也遺失後改回原本的金額，帳上要是畫面上的金額', async ({ authedPage: page }) => {
+  await loseReplies(page, 'POST', '**/api/transactions', ['lost']);
+  await loseReplies(page, 'PUT', '**/api/transactions/*', ['lost']);
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: '儲存', exact: true });
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog.getByText('POST 逾時')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await save.click();
+  await expect(dialog.getByText('PUT 逾時')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(await amounts(page)).toEqual([120]);
+});
+
+test('連線中斷又存不進離線佇列，改了金額再儲存，帳上要是新的金額', async ({ authedPage: page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.startsWith('assetpilot.offlineQueue.') && value.includes('payload')) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    };
+  });
+  await loseReplies(page, 'POST', '**/api/transactions', ['down']);
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: '儲存', exact: true });
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog.getByText('無法在此瀏覽器儲存離線資料')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(await amounts(page)).toEqual([150]);
 });

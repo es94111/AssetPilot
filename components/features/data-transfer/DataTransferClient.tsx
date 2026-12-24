@@ -28,6 +28,8 @@ import {
   KawaiiSunCloudIcon,
   KawaiiWalletIcon,
 } from '@/components/icons/KawaiiIcons';
+import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
+import { todayInUserTz } from '@/lib/userTime';
 
 type BackupAction =
   | { kind: 'download' }
@@ -150,6 +152,7 @@ async function downloadFromUrl(url: string, options: {
 
 export default function DataTransferClient() {
   const { t } = useT();
+  const { timezone } = useActiveLedger();
   const { data: user, error: roleError, reload: reloadRole } = useSessionRole();
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -220,7 +223,7 @@ export default function DataTransferClient() {
     try {
       const extension = exportFormat === 'xlsx' ? 'xlsx' : 'csv';
       const moduleKey = key.replace(/-export$/, '');
-      const suggestedName = `${moduleKey}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.${extension}`;
+      const suggestedName = `${moduleKey}-${todayInUserTz(timezone).replaceAll('-', '')}.${extension}`;
       const downloaded = await downloadFromUrl(url + exportQuery, {
         streamToFile: exportFormat === 'xlsx',
         suggestedName,

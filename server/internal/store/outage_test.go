@@ -267,7 +267,7 @@ func TestOrdinaryErrorsAreNotOutages(t *testing.T) {
 	testdb.User(t, s, "u1")
 	for name, sql := range map[string]string{
 		"唯一限制": "INSERT INTO users SELECT * FROM users",
-		"檢查限制": "INSERT INTO recurring (id, user_id, type, amount, frequency, start_date) VALUES ('r', 'u1', '不存在', 1, 'monthly', '2026-01-01')",
+		"檢查限制": "INSERT INTO transactions (id, user_id, type, amount, date) VALUES ('t', 'u1', '不存在', 1, '2026-01-01')",
 		"語法錯誤": "SELEC 1",
 		"除以零":  "SELECT 1/0",
 	} {

@@ -30,10 +30,7 @@ func TestVerifySchemaAcceptsLegacyDatabase(t *testing.T) {
 // 只檢查得到語法與型別，結果是否相同由 TEST_SCHEMA=legacy 的雙站比對確認。
 func TestQueriesFitLegacySchema(t *testing.T) {
 	t.Parallel()
-	if testdb.Legacy() {
-		t.Skip("需要全新的結構才能比較")
-	}
-	fresh, old := testdb.New(t), testdb.NewLegacy(t, 5)
+	fresh, old := testdb.NewFresh(t), testdb.NewLegacy(t, 5)
 	queries := generatedQueries(t)
 	if len(queries) < 500 {
 		t.Fatalf("只找到 %d 條查詢", len(queries))

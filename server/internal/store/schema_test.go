@@ -27,7 +27,7 @@ func fingerprint(t *testing.T, s *store.Store) string {
 
 func TestFingerprintIsCurrent(t *testing.T) {
 	t.Parallel()
-	s := testdb.New(t)
+	s := testdb.NewFresh(t)
 	if fingerprint(t, s) != db.Fingerprint {
 		t.Error("db/schema.fingerprint 和 schema.sql 脫節，請執行 go run ./cmd/schema fingerprint > db/schema.fingerprint")
 	}
@@ -38,7 +38,7 @@ func TestFingerprintIsCurrent(t *testing.T) {
 
 func TestVerifySchemaReportsNames(t *testing.T) {
 	t.Parallel()
-	s := testdb.New(t)
+	s := testdb.NewFresh(t)
 	for _, sql := range []string{
 		"DROP TABLE web_push_vapid_config",
 		"DROP INDEX idx_stocks_user",
@@ -102,7 +102,7 @@ func TestVerifySchemaAllowsExtras(t *testing.T) {
 // 從舊版升級上來的資料庫要能通過檢查，但放行的只有清單上的那一種定義。
 func TestVerifySchemaAcceptsUpgradedDatabase(t *testing.T) {
 	t.Parallel()
-	s := testdb.New(t)
+	s := testdb.NewFresh(t)
 	entries := 0
 	for line := range strings.Lines(db.Upgraded) {
 		if strings.HasPrefix(line, "#") {
@@ -149,7 +149,7 @@ func TestVerifySchemaAcceptsUpgradedDatabase(t *testing.T) {
 func TestConcurrentStartupLeavesSchemaAlone(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	dsn := s.Pool.Config().ConnString()
+	before, dsn := fingerprint(t, s), s.Pool.Config().ConnString()
 	start := func(i int) error {
 		own, err := store.Connect(t.Context(), config.FromMap(map[string]string{"DATABASE_URL": dsn}), slog.New(slog.NewTextHandler(io.Discard, nil)))
 		if err != nil {
@@ -165,7 +165,7 @@ func TestConcurrentStartupLeavesSchemaAlone(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	if fingerprint(t, s) != db.Fingerprint {
+	if fingerprint(t, s) != before {
 		t.Error("啟動改動了結構")
 	}
 
@@ -194,6 +194,9 @@ func TestDatabaseSettingsDoNotBlockStartup(t *testing.T) {
 		t.Run(setting, func(t *testing.T) {
 			t.Parallel()
 			s := testdb.New(t)
+			if setting == "standard_conforming_strings = off" && !testdb.StringRules(t, s) {
+				t.Skip("PostgreSQL 19 起不能關閉 standard_conforming_strings")
+			}
 			name := testdb.One[string](t, s, "SELECT quote_ident(current_database())")
 			testdb.Exec(t, s, "CREATE SCHEMA extra")
 			testdb.Exec(t, s, "ALTER DATABASE "+name+" SET "+setting)

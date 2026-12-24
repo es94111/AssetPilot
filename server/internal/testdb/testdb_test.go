@@ -7,7 +7,7 @@ import (
 )
 
 func TestNewMatchesNodeSchema(t *testing.T) {
-	s := New(t)
+	s := NewFresh(t)
 	for _, c := range []struct {
 		what, sql string
 		want      int

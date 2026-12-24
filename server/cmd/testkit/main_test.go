@@ -158,9 +158,9 @@ func assertSame(t *testing.T, node, kit *store.Store) {
 	}
 }
 
-// 同樣的參數，testkit 與 testUser.ts 寫入的資料必須相同。
+// 同樣的參數，testkit 與 testUser.ts 寫入的資料必須相同。testUser.ts 只能在全新的結構上執行。
 func TestMatchesTestUser(t *testing.T) {
-	left, right := testdb.New(t), testdb.New(t)
+	left, right := testdb.NewFresh(t), testdb.NewFresh(t)
 	node(t, right, step{"action": "init"}) // Node 啟動時會補寫系統資料，兩邊都先做一次
 
 	result := node(t, left,

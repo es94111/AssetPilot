@@ -23,7 +23,7 @@ func dial(t *testing.T, s *store.Store) *pgx.Conn {
 }
 
 func TestCompareFindsEveryKindOfDrift(t *testing.T) {
-	node, file := testdb.New(t), testdb.New(t)
+	node, file := testdb.NewFresh(t), testdb.NewFresh(t)
 	if differences, count, err := compare(t.Context(), dial(t, node), dial(t, file)); err != nil || len(differences) != 0 || count < 1000 {
 		t.Fatalf("相同的結構比出 %q，共 %d 項 (%v)", differences, count, err)
 	}

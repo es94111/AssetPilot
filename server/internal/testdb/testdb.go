@@ -42,6 +42,29 @@ var legacyDefaults string
 // Legacy 表示這次測試使用舊結構：TEST_SCHEMA=legacy go test ./...
 func Legacy() bool { return os.Getenv("TEST_SCHEMA") == "legacy" }
 
+// relaxed 是 legacy_defaults.sql 放寬以後的定義。正式站的資料庫不是這樣，所以只在測試時接受，
+// 不寫進 db/schema.legacy。其他放寬的欄位和全新的結構相同，不必列出。
+const relaxed = `
+column	accounts.exclude_from_total	double precision DEFAULT 0
+column	accounts.updated_at	double precision DEFAULT 0
+column	budgets.created_at	double precision
+column	budgets.updated_at	double precision
+column	monthly_report_send_log.schedule_id	text DEFAULT ''::text
+column	recurring.is_active	double precision DEFAULT 1
+column	recurring.needs_attention	double precision DEFAULT 0
+column	recurring.updated_at	double precision DEFAULT 0
+column	stock_settings.updated_at	double precision DEFAULT 0
+column	transactions.exclude_from_stats	double precision DEFAULT 0
+column	transactions.updated_at	double precision
+column	user_settings.updated_at	double precision
+`
+
+func init() {
+	if Legacy() {
+		db.Legacy += relaxed
+	}
+}
+
 func schema() string {
 	if Legacy() {
 		return legacy + legacyDefaults
@@ -62,6 +85,12 @@ func New(t testing.TB) *store.Store {
 func NewSize(t testing.TB, conns int32) *store.Store {
 	t.Helper()
 	return open(t, conns, schema())
+}
+
+// NewFresh 和 New 相同，但一律使用全新安裝的結構。只給檢查 db/schema.sql 本身，或需要兩種結構互相比較的測試使用。
+func NewFresh(t testing.TB) *store.Store {
+	t.Helper()
+	return open(t, 5, db.Schema)
 }
 
 // NewLegacy 和 NewSize 相同，但一律使用舊結構，見 legacy。
@@ -188,6 +217,12 @@ func One[T any](t testing.TB, s *store.Store, sql string, args ...any) T {
 		t.Fatal(err)
 	}
 	return v
+}
+
+// StringRules 回報資料庫能不能關閉 standard_conforming_strings。PostgreSQL 19 起不能，只能略過這一項設定。
+func StringRules(t testing.TB, s *store.Store) bool {
+	t.Helper()
+	return One[int](t, s, "SELECT current_setting('server_version_num')::int") < 190000
 }
 
 // User 新增一個可登入的一般使用者，其他欄位用資料表的預設值。

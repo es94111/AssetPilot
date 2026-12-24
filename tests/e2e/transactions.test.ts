@@ -522,3 +522,57 @@ test('舊的那一筆刪掉後，新的內容被拒絕：清單不能還顯示�
   const { items } = await (await page.request.get('/api/transactions')).json();
   if (items.length === 0) await expect(page.getByText(/4,321/)).toHaveCount(0);
 });
+
+const amounts = async (page: Page) =>
+  (await (await page.request.get('/api/transactions')).json()).items.map((item: { amount: number }) => Number(item.amount));
+
+/** 依序決定每次 POST 或 PUT 的結果：lost＝伺服器有記但回應 504，down＝伺服器有記但連線中斷，其餘照常。 */
+async function loseReplies(page: Page, method: string, url: string, steps: string[]) {
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    const step = steps.shift();
+    if (!step) return route.fallback();
+    await route.fetch();
+    if (step === 'down') return route.abort('connectionreset');
+    await route.fulfill({ status: 504, json: { error: `${method} 逾時` } });
+  });
+}
+
+test('更新的回應也遺失後改回原本的金額，帳上要是畫面上的金額', async ({ authedPage: page }) => {
+  await loseReplies(page, 'POST', '**/api/transactions', ['lost']);
+  await loseReplies(page, 'PUT', '**/api/transactions/*', ['lost']);
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: '儲存', exact: true });
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog.getByText('POST 逾時')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await save.click();
+  await expect(dialog.getByText('PUT 逾時')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(await amounts(page)).toEqual([120]);
+});
+
+test('連線中斷又存不進離線佇列，改了金額再儲存，帳上要是新的金額', async ({ authedPage: page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.startsWith('assetpilot.offlineQueue.') && value.includes('payload')) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    };
+  });
+  await loseReplies(page, 'POST', '**/api/transactions', ['down']);
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: '儲存', exact: true });
+  await dialog.locator('#transaction-amount').fill('120');
+  await save.click();
+  await expect(dialog.getByText('無法在此瀏覽器儲存離線資料')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(await amounts(page)).toEqual([150]);
+});

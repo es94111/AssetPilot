@@ -153,8 +153,11 @@ function readFilters(searchParams: QueryParams) {
 
 type CreateRequest = { url: string; body: Record<string, unknown> };
 
-/** 一次新增。unsure 是送出後沒有收到回應的內容，伺服器可能已經記好。 */
-const newCreateAttempt = (): { ref: string; unsure: CreateRequest | null } => ({ ref: newQueueId(), unsure: null });
+/**
+ * 一次新增。unsure 是送出後沒有收到回應的內容，伺服器可能已經記好。
+ * changed 表示那一筆後來可能又被改成別的內容，這時就算內容和 unsure 相同也要再更新一次。
+ */
+const newCreateAttempt = (): { ref: string; unsure: CreateRequest | null; changed: boolean } => ({ ref: newQueueId(), unsure: null, changed: false });
 
 const sameRequest = (a: CreateRequest, b: CreateRequest) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -821,8 +824,8 @@ export default function TransactionsClient() {
    * 內容沒改就用同一個識別碼重送，伺服器不會再新增。內容改過就先處理上次那一筆。
    */
   async function create(request: CreateRequest): Promise<any> {
-    const { unsure } = createAttempt.current;
-    if (unsure && !sameRequest(unsure, request)) {
+    const { unsure, changed } = createAttempt.current;
+    if (unsure && (changed || !sameRequest(unsure, request))) {
       const updated = await settleUnsure(unsure, request);
       if (updated) return updated;
     }
@@ -831,6 +834,8 @@ export default function TransactionsClient() {
     } catch (error) {
       if (isRefused(error)) {
         createAttempt.current.unsure = null;
+      } else if (isNetworkError(error)) {
+        createAttempt.current.unsure = request; // 送出後才斷線時，伺服器也可能已經記好
       } else if (error instanceof ApiResponseError && error.status >= 500) {
         createAttempt.current.unsure = request;
         void load(page); // 其實已經記好時，後面的清單看得到
@@ -851,7 +856,13 @@ export default function TransactionsClient() {
         return null;
       }
       if (unsure.url === request.url && !earlier.transferOut) {
-        await apiPut(`/api/transactions/${earlier.id}`, request.body); // 發票與照片留在同一筆
+        createAttempt.current.changed = true;
+        try {
+          await apiPut(`/api/transactions/${earlier.id}`, request.body); // 發票與照片留在同一筆
+        } catch (error) {
+          void load(page); // 沒收到回應時可能已經改好
+          throw error;
+        }
         return earlier;
       }
       // 轉帳不能改幣別與對方帳戶，收支也不能改成轉帳，所以刪掉重記。

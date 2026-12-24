@@ -229,6 +229,20 @@ func TestMatchesTestUser(t *testing.T) {
 	}
 }
 
+// 假資料在正式站的舊結構上也要放得進去：股票沒有 created_at，交易的帳戶不可以是 NULL。
+func TestSeedsLegacyDatabase(t *testing.T) {
+	s := testdb.NewLegacy(t, 5)
+	user := testkit[testUser](t, s, "", "create-user")
+	testkit[stock](t, s, "", "seed-stock", "-user", user.ID)
+	made := testkit[transactionIDs](t, s, `[{}]`, "seed-transactions", "-user", user.ID)
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM transactions WHERE account_id = ''"); len(made.IDs) != 1 || n != 1 {
+		t.Errorf("交易得到 %v，資料庫有 %d 筆", made.IDs, n)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM stocks"); n != 1 {
+		t.Errorf("股票有 %d 檔", n)
+	}
+}
+
 func TestRejectsOtherDatabases(t *testing.T) {
 	env := map[string]string{"DATABASE_URL": "postgres://127.0.0.1:1/a_test", "JWT_SECRET": jwtSecret}
 	for _, dsn := range []string{

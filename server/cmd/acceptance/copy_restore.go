@@ -29,6 +29,12 @@ func (r *copyRun) readKeys() {
 	b, err := os.ReadFile(r.keys)
 	r.check(err == nil, "讀不到金鑰設定檔")
 	r.values = parseKeys(string(b))
+	// 「# env 名稱…」列出正式環境有設定、但沒有交出內容的變數。
+	for line := range strings.Lines(string(b)) {
+		if names, ok := strings.CutPrefix(line, "# env "); ok {
+			r.named = append(r.named, strings.Fields(names)...)
+		}
+	}
 	inside := map[string]string{}
 	var dropped []string
 	for name, value := range r.values {
@@ -217,6 +223,7 @@ var quiet = []struct{ table, set, where string }{
 	{"restic_backup_runs", "status = 'failed', error_code = 'copy'", "status IN ('queued', 'running')"},
 	{"keyring_rotation_schedules", "enabled = 0", "enabled <> 0"},
 	{"expense_invoices", "retry_match_at = NULL", "retry_match_at IS NOT NULL"},
+	{"exchange_rate_settings", "auto_update = 0", "auto_update <> 0"}, // 讀取匯率時會順便更新
 }
 
 func (r *copyRun) quieten() {

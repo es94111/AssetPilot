@@ -14,10 +14,15 @@ import (
 
 // signInSQL 找出升級後無法登入的帳號：啟用中、沒有連結 Google，也沒有 Passkey。
 // Apple 登入在 v7 關閉，只有 Apple 的帳號也算在內。
-const signInSQL = `WITH bare AS (
-	SELECT u.id, coalesce(u.is_admin, 0) = 1 AS admin FROM users u
+const signInSQL = `WITH people AS (
+	SELECT u.*, row_number() OVER (ORDER BY u.created_at, u.id) AS n FROM users u
+), bare AS (
+	SELECT u.id, u.n, coalesce(u.is_admin, 0) = 1 AS admin FROM people u
 	WHERE coalesce(u.is_active, 1) = 1 AND coalesce(u.google_id, '') = '' AND NOT EXISTS (SELECT 1 FROM passkey_credentials p WHERE p.user_id = u.id)
-) SELECT count(*), count(*) FILTER (WHERE admin),
+) SELECT coalesce(string_agg(n::text, '、' ORDER BY n), ''),
+	count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM login_audit_logs l WHERE l.user_id = bare.id)
+		AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.user_id = bare.id)),
+	count(*), count(*) FILTER (WHERE admin),
 	count(*) FILTER (WHERE EXISTS (SELECT 1 FROM account_recovery_codes c WHERE c.user_id = bare.id AND coalesce(c.used_at, 0) = 0 AND coalesce(c.revoked_at, 0) = 0))
 	FROM bare`
 
@@ -27,17 +32,20 @@ func (r *copyRun) checkSignIn() {
 		r.report.prepare("設定檔的 PLAY_INTEGRITY_ENFORCE 是開啟的。v6 其實沒有檢查到任何 Android 裝置，升級後會第一次真正執行，沒有通過的人不能用 Google 登入。\n" +
 			"  - 先改成 false 再升級，觀察紀錄確認真正的手機都會通過，再打開。")
 	}
-	type row struct{ All, Admins, Recoverable int }
+	type row struct {
+		Who                              string
+		Unused, All, Admins, Recoverable int
+	}
 	n := collect[row](r, dbOld, signInSQL)[0]
 	if n.All == 0 {
 		r.report.pass("登入方式", "每個啟用中的帳號都有 Google 或 Passkey，升級後都能登入")
 		return
 	}
-	r.report.prepare("沒有 Google 也沒有 Passkey 的啟用帳號有 %d 個，其中 %d 個是管理員。升級後只能用這兩種方式登入，這些人會進不來。\n"+
-		"  - 這些帳號裡，%d 個還有沒用過的復原碼，升級後可以用復原碼進來加 Passkey；另外 %d 個沒有。\n"+
-		"  - 怎麼救：趁還能登入時，請他們到「設定」的帳號安全頁新增 Passkey，或綁定 Google 帳號。暫時做不到的，至少先產生復原碼並存好。\n"+
-		"  - 已經登入不了、也沒有復原碼的人，升級後無法自己救回，要在升級前先處理。",
-		n.All, n.Admins, n.Recoverable, n.All-n.Recoverable)
+	r.report.prepare("沒有 Google 也沒有 Passkey 的啟用帳號有 %d 個（使用者 %s），其中 %d 個是管理員。升級後只能用這兩種方式登入。\n"+
+		"  - 其中 %d 個從來沒有登入過，也沒有交易。沒有要使用的帳號可以停用，不影響升級。\n"+
+		"  - 信箱就是 Google 帳號的人，第一次用 Google 登入時會自動連結，不用先處理。\n"+
+		"  - 其他人：%d 個還有沒用過的復原碼，升級後可以用復原碼進來加 Passkey。沒有復原碼的，趁還能登入時到「設定」的帳號安全頁新增 Passkey 或綁定 Google。",
+		n.All, n.Who, n.Admins, n.Unused, n.Recoverable)
 }
 
 // stuckPlansSQL 找出很久沒有執行的定期定額。每日計畫會遇到連假，容許的期數比較多。

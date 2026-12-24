@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -109,10 +110,25 @@ func (r *copyRun) startSites() {
 		sites = append(sites, r.ref)
 	}
 	for _, s := range sites {
+		if !s.running() {
+			r.check(false, "%s 啟動後自己停止了。%s", s.label, s.reason())
+		}
 		r.probe("container:" + s.name)
 		s.ready()
 	}
 	r.report.pass("啟動", "v7 通過資料庫結構檢查並開始服務。兩個版本各用一份獨立的副本，都再次確認不能對外連線")
+}
+
+// reason 是 v7 停止前最後一筆錯誤。v7 的紀錄不含使用者的資料，v6 的不印。
+func (s *site) reason() string {
+	out := ""
+	for line := range strings.Lines(s.logs()) {
+		var entry struct{ Level, Err string }
+		if json.Unmarshal([]byte(line), &entry) == nil && entry.Level == "ERROR" {
+			out = entry.Err
+		}
+	}
+	return out
 }
 
 // ready 等到需要登入的功能可以使用。

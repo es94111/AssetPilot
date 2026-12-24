@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -181,7 +182,7 @@ func (r *copyRun) reader(owner string) (*person, string) {
 func (r *copyRun) checkRemotePhotos(list []photoRow) {
 	set := func(names ...string) bool {
 		for _, name := range names {
-			if r.values[name] == "" {
+			if r.values[name] == "" && !slices.Contains(r.named, name) {
 				return false
 			}
 		}
@@ -194,8 +195,9 @@ func (r *copyRun) checkRemotePhotos(list []photoRow) {
 		return
 	}
 	other := 0
+	known := r.values["TRANSACTION_PHOTO_S3_BUCKET"] != "" || r.values["MEGA_S4_BUCKET"] != ""
 	for _, p := range list {
-		if p.Bucket != "" && p.Bucket != r.values["TRANSACTION_PHOTO_S3_BUCKET"] && p.Bucket != r.values["MEGA_S4_BUCKET"] {
+		if known && p.Bucket != "" && p.Bucket != r.values["TRANSACTION_PHOTO_S3_BUCKET"] && p.Bucket != r.values["MEGA_S4_BUCKET"] {
 			other++
 		}
 	}

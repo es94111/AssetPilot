@@ -51,6 +51,7 @@ type copyRun struct {
 	pg         *database
 	pgImage    string
 	values     map[string]string // 金鑰設定檔的全部內容
+	named      []string          // 正式環境有設定、但只知道名稱的變數
 	env        config.Env        // 隔離環境實際使用的設定
 	origin     string            // 使用者平常開啟的網址
 	backupKind string

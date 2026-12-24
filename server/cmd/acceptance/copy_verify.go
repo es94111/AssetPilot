@@ -109,8 +109,22 @@ func (r *copyRun) checkRoundTrip() {
 // checkSwitch 在 v7 用過的資料庫換回 v6，讀寫之後再換回 v7。每一步都和一直使用 v6 的那一份比較。
 func (r *copyRun) checkSwitch() {
 	who, today := r.active(), time.Now().UTC().Format(time.DateOnly)
+	tx := fields{"type": "expense", "date": today, "note": "acceptance"}
+	// 從 SQLite 搬來的資料庫，交易一定要有帳戶，v6 沒有指定時會失敗。
+	var accounts []struct {
+		ID       string `json:"id"`
+		Currency string `json:"currency"`
+	}
+	r.must(json.Unmarshal(r.new.mustSend("GET", "/api/accounts", who, 200, nil), &accounts), "解析帳戶")
+	for _, a := range accounts {
+		if a.Currency == "TWD" {
+			tx["accountId"] = a.ID
+			break
+		}
+	}
 	add := func(s *site, amount int) string {
-		body, err := json.Marshal(fields{"type": "expense", "amount": amount, "date": today, "note": "acceptance"})
+		tx["amount"] = amount
+		body, err := json.Marshal(tx)
 		r.must(err, "產生請求")
 		var out struct {
 			ID string `json:"id"`

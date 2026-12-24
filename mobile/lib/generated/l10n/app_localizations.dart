@@ -4142,7 +4142,7 @@ abstract class AppLocalizations {
   /// Web path: features.accounts.repayment.totalDebt
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'應繳總額：{amount}'**
+  /// **'目前欠款合計：{amount}（包含還沒出帳的消費）'**
   String featuresAccountsRepaymentTotalDebt(Object amount);
 
   /// Web path: features.accounts.repayment.allocationPreviewTitle

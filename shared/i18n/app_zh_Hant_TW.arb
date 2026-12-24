@@ -3504,7 +3504,7 @@
     "description": "Web path: features.accounts.repayment.totalAmountHint",
     "x-webPath": "features.accounts.repayment.totalAmountHint"
   },
-  "featuresAccountsRepaymentTotalDebt": "應繳總額：{amount}",
+  "featuresAccountsRepaymentTotalDebt": "目前欠款合計：{amount}（包含還沒出帳的消費）",
   "@featuresAccountsRepaymentTotalDebt": {
     "description": "Web path: features.accounts.repayment.totalDebt",
     "x-webPath": "features.accounts.repayment.totalDebt",

@@ -2184,7 +2184,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String featuresAccountsRepaymentTotalDebt(Object amount) {
-    return '應繳總額：$amount';
+    return '目前欠款合計：$amount（包含還沒出帳的消費）';
   }
 
   @override
@@ -9729,7 +9729,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String featuresAccountsRepaymentTotalDebt(Object amount) {
-    return '應繳總額：$amount';
+    return '目前欠款合計：$amount（包含還沒出帳的消費）';
   }
 
   @override

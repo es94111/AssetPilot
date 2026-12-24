@@ -1259,7 +1259,7 @@ export const zhTW = {
         confirm: "確認還款",
         totalAmount: "還款總金額",
         totalAmountHint: "以付款帳戶幣別輸入整數，系統依各卡欠款等比例分配",
-        totalDebt: "應繳總額：{amount}",
+        totalDebt: "目前欠款合計：{amount}（包含還沒出帳的消費）",
         allocationPreviewTitle: "分配預覽",
         colCard: "卡片",
         colAllocated: "分配金額",

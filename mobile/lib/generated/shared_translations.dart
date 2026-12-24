@@ -676,7 +676,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'featuresAccountsRepaymentConfirm': '確認還款',
     'featuresAccountsRepaymentTotalAmount': '還款總金額',
     'featuresAccountsRepaymentTotalAmountHint': '以付款帳戶幣別輸入整數，系統依各卡欠款等比例分配',
-    'featuresAccountsRepaymentTotalDebt': '應繳總額：{amount}',
+    'featuresAccountsRepaymentTotalDebt': '目前欠款合計：{amount}（包含還沒出帳的消費）',
     'featuresAccountsRepaymentAllocationPreviewTitle': '分配預覽',
     'featuresAccountsRepaymentColCard': '卡片',
     'featuresAccountsRepaymentColAllocated': '分配金額',

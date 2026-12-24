@@ -171,6 +171,14 @@ func diff(t testing.TB, what string, got, want map[string]string) {
 	}
 }
 
+// tableCount 是資料表的數量。舊結構多了三張已經不用的表。
+func tableCount() int {
+	if testdb.Legacy() {
+		return 75
+	}
+	return 72
+}
+
 func structure(t testing.TB, s *store.Store) string {
 	t.Helper()
 	objects, err := store.SchemaObjects(t.Context(), s.Pool)
@@ -231,9 +239,11 @@ func (c columnInfo) value(i int, bigint string) (sql string, text bool) {
 		return "1", false
 	case i == 2 && !c.NotNull:
 		return "NULL", false
+	case c.Type == "double precision" && c.NotNull: // 舊結構的整數欄位。值是整數，但型別放得下小數與很大的數字
+		return []string{nodeBigint, "0.1", "1e+21"}[i], false
 	case c.Type == "bigint" && c.NotNull && i < 2:
 		return fmt.Sprintf("%s::bigint - %d", bigint, i), false
-	case c.Type == "bigint":
+	case c.Type == "bigint", c.Type == "integer", c.Type == "double precision":
 		return fmt.Sprint(i + 8), false
 	case c.Name == "overseas_fee_rate":
 		return "1.50", false
@@ -298,13 +308,16 @@ func ageSchema(t testing.TB, s *store.Store) {
 		table, name, _ := strings.Cut(fields[1], ".")
 		alter, definition := "ALTER TABLE "+ident(table), fields[2]
 		if fields[0] == "constraint" {
-			testdb.Exec(t, s, alter+" DROP CONSTRAINT "+name)
+			testdb.Exec(t, s, alter+" DROP CONSTRAINT IF EXISTS "+name)
 			if name == "stock_transactions_stock_fk" {
 				testdb.Exec(t, s, "UPDATE stock_transactions SET stock_id = 'deleted' WHERE ctid = (SELECT ctid FROM stock_transactions LIMIT 1)")
 			}
 			if definition != "-" {
 				testdb.Exec(t, s, alter+" ADD CONSTRAINT "+name+" "+definition)
 			}
+			continue
+		}
+		if testdb.Legacy() { // 舊結構的欄位已經是另一個時期的定義
 			continue
 		}
 		alter += " ALTER COLUMN " + name

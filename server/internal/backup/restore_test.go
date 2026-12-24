@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -102,8 +103,8 @@ func TestRoundTripWithNode(t *testing.T) {
 				file = writeArchive(t, newService(t, source, nil))
 			}
 			want := contents(t, source) // Node 啟動時會補預設資料，所以匯出後才讀
-			if len(want) != 72 {
-				t.Fatalf("有 %d 張表，應為 72 張", len(want))
+			if len(want) != tableCount() {
+				t.Fatalf("有 %d 張表，應為 %d 張", len(want), tableCount())
 			}
 			for table, summary := range want {
 				if strings.HasPrefix(summary, "0 ") {
@@ -149,7 +150,10 @@ func TestSameSQLAsNode(t *testing.T) {
 		slices.Sort(list)
 		return list
 	}
+	// PostgreSQL 18 起把 NOT NULL 也列為限制，Node 會再寫一次。Go 只寫在欄位上，還原後的結構相同。
+	notNull := regexp.MustCompile(`^ALTER TABLE "\w+" ADD CONSTRAINT "\w+" NOT NULL "?\w+"?;$`)
 	want, got := lines(readAll(t, openFile(t, file))), lines(dumpText(t, newService(t, s, nil), SQLOptions{LimitSize: true}))
+	want = slices.DeleteFunc(want, notNull.MatchString)
 	for i := range min(len(want), len(got)) {
 		if want[i] != got[i] {
 			t.Fatalf("Go   %.300s\nNode %.300s", got[i], want[i])

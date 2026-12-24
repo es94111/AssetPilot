@@ -105,7 +105,7 @@ func TestOwnSchemaIsAllowed(t *testing.T) {
 		t.Helper()
 		sql := dumpText(t, newService(t, s, nil), SQLOptions{LimitSize: true})
 		created, err := inspect(SQLText(sql))
-		if err != nil || len(created) != 72 {
+		if err != nil || len(created) != tableCount() {
 			t.Errorf("%s：建立 %d 張表，%v", what, len(created), err)
 		}
 	}
@@ -122,6 +122,9 @@ func TestOwnSchemaIsAllowed(t *testing.T) {
 func TestRestoreFixesStringRules(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
+	if !testdb.StringRules(t, s) {
+		t.Skip("PostgreSQL 19 起不能關閉 standard_conforming_strings，沒有這個風險")
+	}
 	prepareNote(t, s)
 	testdb.Exec(t, s, "ALTER DATABASE "+ident(testdb.One[string](t, s, "SELECT current_database()"))+" SET standard_conforming_strings = off")
 	s.Pool.Reset()

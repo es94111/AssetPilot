@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +25,15 @@ var hostile = [][2]string{
 	{"lc_monetary", "en_US.utf8"}, {"lc_numeric", "en_US.utf8"}, {"search_path", "pg_temp, extensions"},
 	{"default_transaction_isolation", "serializable"},
 	{"statement_timeout", "20s"}, {"lock_timeout", "10s"}, {"idle_in_transaction_session_timeout", "10s"}, {"transaction_timeout", "50s"},
+}
+
+// hostileTo 是 s 的 PostgreSQL 版本接受的 hostile。
+func hostileTo(t testing.TB, s *store.Store) [][2]string {
+	t.Helper()
+	if testdb.StringRules(t, s) {
+		return hostile
+	}
+	return slices.DeleteFunc(slices.Clone(hostile), func(v [2]string) bool { return v[0] == "standard_conforming_strings" })
 }
 
 // everyType 是一張用到各種型別的資料表，內容都是換了設定就會印成別的樣子的值。
@@ -70,7 +80,7 @@ func TestSettingsDoNotChangeBackup(t *testing.T) {
 	}
 	plain := testdb.NewSize(t, 1) // 用另一個資料庫的連線改設定，不受設定影響
 	who := "DATABASE " + databaseName(db)
-	for _, setting := range hostile {
+	for _, setting := range hostileTo(t, plain) {
 		setDatabase(t, plain, who, setting)
 		db.Pool.Reset() // 設定只對新的連線有效
 		if got := exported(t, newService(t, db, nil)); got != want {
@@ -94,13 +104,13 @@ func TestBackupUnderDeployerSettings(t *testing.T) {
 			who := "DATABASE " + databaseName(plain)
 			switch from {
 			case "資料庫":
-				setDatabase(t, plain, who, hostile...)
+				setDatabase(t, plain, who, hostileTo(t, plain)...)
 			case "角色": // 只限這個測試的資料庫，刪除資料庫時一起移除。其他測試也用同一個角色
 				who = "ROLE CURRENT_USER IN " + who
-				setDatabase(t, plain, who, hostile...)
+				setDatabase(t, plain, who, hostileTo(t, plain)...)
 			case "連線字串":
 				var options []string
-				for _, v := range hostile {
+				for _, v := range hostileTo(t, plain) {
 					options = append(options, "-c "+v[0]+"="+strings.ReplaceAll(v[1], " ", `\ `))
 				}
 				address += "?options=" + url.PathEscape(strings.Join(options, " "))
@@ -139,7 +149,7 @@ func TestBackupUnderDeployerSettings(t *testing.T) {
 func TestPinnedSettingsEndWithTransaction(t *testing.T) {
 	t.Parallel()
 	s := testdb.NewSize(t, 1)
-	setDatabase(t, s, "DATABASE "+databaseName(s), hostile...)
+	setDatabase(t, s, "DATABASE "+databaseName(s), hostileTo(t, s)...)
 	s.Pool.Reset()
 	const all = "SELECT string_agg(name || '=' || setting, ' ' ORDER BY name) FROM pg_settings WHERE name <> 'transaction_isolation'"
 	before := testdb.One[string](t, s, all)

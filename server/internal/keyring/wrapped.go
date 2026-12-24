@@ -1,4 +1,4 @@
-// Package keyring 處理 AssetPilot 既有用途金鑰與照片檔案格式，不從環境或資料庫載入金鑰。
+// Package keyring 管理用途金鑰、root KEK 與照片加密格式，對應 lib/keyring.ts 等四個檔案。
 package keyring
 
 import (

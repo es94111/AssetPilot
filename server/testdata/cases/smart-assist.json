@@ -1,0 +1,26 @@
+{
+  "recurring-window": {
+    "count": 3008,
+    "sha256": "6a0a454f66990d548f905bbd31368cd91b62f29e610c8b008ae9175ee0be8ff7"
+  },
+  "smart-bank": {
+    "count": 2200,
+    "sha256": "edb86090641f0deb987066da09a86a7c1400d02de588f7fb0228f23a9664b1f8"
+  },
+  "smart-categories": {
+    "count": 5007,
+    "sha256": "24b9c5c46b073c2e03d73b140f767e3a0f1749ab8fde25301c1d28cf33b64736"
+  },
+  "smart-frequency": {
+    "count": 2667,
+    "sha256": "d973d35c7ee2a794ca4a8b956cdb6a62bfb6b4faff67cf72225e73395ee72f51"
+  },
+  "smart-recurring": {
+    "count": 3500,
+    "sha256": "fb3fe13854146f3feef453d754cceb2a101ce6bef98cb3126db36bee07a605e4"
+  },
+  "smart-tokens": {
+    "count": 2510,
+    "sha256": "454c7770e47180ffaf0e974d27af919c364fc39cd557692d2eae1c58aff912cf"
+  }
+}

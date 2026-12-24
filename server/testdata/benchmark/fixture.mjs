@@ -2,7 +2,6 @@
 // Fixed primary keys, amounts and dates make later runs on Go reproducible.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import pg from 'pg';
 
 export function checkFixture(env) {
   if (!env.HOME || env.ENV_PATH !== join(env.HOME, '.env') || !/^bench-[a-zA-Z0-9]{6}$/.test(env.HOME.split('/').at(-1)) ||
@@ -12,6 +11,7 @@ export function checkFixture(env) {
 
 export async function setup() {
   checkFixture(process.env);
+  const { default: pg } = await import('pg'); // 只檢查環境的子程序不需要套件
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {

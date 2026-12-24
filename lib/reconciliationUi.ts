@@ -4,8 +4,7 @@
 // 這些刻意與 lib/csvReconciliationParser.ts、lib/reconciliationMatch.ts 分離，
 // 避免伺服器端模組（連帶 DB 相依）被打包進 client bundle。
 // 型別以 `import type` 取得，執行期不產生任何 import。
-import type { ReconciliationCsvProfile, ReconciliationDateFormat } from './csvReconciliationParser';
-import type { ReconciliationDiffKind } from './reconciliationMatch';
+import type { ReconciliationCsvProfile, ReconciliationDateFormat, ReconciliationDiffKind } from '../types/api';
 
 /**
  * 對帳匯入來源種類。

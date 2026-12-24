@@ -38,6 +38,7 @@ function fmtCurrency(n: number | string, currency: string, locale: string) {
   return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+const SYNC_ISSUES_SHOWN = 5; // 超過時先收合
 const EMPTY_FORM = {
   stockId: "",
   date: "",
@@ -76,6 +77,8 @@ export default function DividendsClient(_props: { user?: any } = {}) {
     readPageSizeParam(searchParams),
   );
   const [stocks, setStocks] = useState<any[]>([]);
+  // 新增表單會預選第一檔股票，清單到齊之前先不能開啟。
+  const [metaLoading, setMetaLoading] = useState(true);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStockId, setFilterStockId] = useState(
@@ -98,8 +101,10 @@ export default function DividendsClient(_props: { user?: any } = {}) {
   const [syncResult, setSyncResult] = useState<{
     synced: number;
     skipped: number;
+    needsReview: number;
     errors: string[];
   } | null>(null);
+  const [showAllIssues, setShowAllIssues] = useState(false);
 
   const load = useCallback(
     async (p = page) => {
@@ -131,6 +136,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
     ]);
     setStocks(Array.isArray(stockResp) ? stockResp : stockResp?.stocks || []);
     setAccounts(Array.isArray(acctResp) ? acctResp : []);
+    setMetaLoading(false);
   }, []);
 
   useEffect(() => {
@@ -233,11 +239,13 @@ export default function DividendsClient(_props: { user?: any } = {}) {
   async function handleSync() {
     setSyncing(true);
     setSyncResult(null);
+    setShowAllIssues(false);
     try {
       const res = await apiPost("/api/stock-dividends/sync", {});
       setSyncResult({
         synced: res.synced ?? 0,
         skipped: res.skipped ?? 0,
+        needsReview: res.needsReview ?? 0,
         errors: res.errors ?? [],
       });
       await load(1);
@@ -314,6 +322,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
         <div className="flex gap-2">
           {canWrite && (
           <Button
+            disabled={metaLoading}
             onClick={() => {
               setForm({
                 ...EMPTY_FORM,
@@ -487,19 +496,42 @@ export default function DividendsClient(_props: { user?: any } = {}) {
               {t("features.stocks.dividends.syncDescription")}
             </p>
             {syncResult && (
-              <div className="text-sm p-3 rounded bg-green-50 text-green-800">
-                <p>
+              <div className="space-y-3 text-sm" role="status">
+                <p className="rounded-[var(--radius-sm)] bg-[var(--income-bg)] p-3 text-[var(--income)]">
                   {t(
-                    syncResult.errors.length > 0
+                    syncResult.needsReview > 0
                       ? "features.stocks.dividends.syncResultWithFailed"
                       : "features.stocks.dividends.syncResult",
                     {
                       synced: syncResult.synced,
                       skipped: syncResult.skipped,
-                      failed: syncResult.errors.length,
+                      failed: syncResult.needsReview,
                     },
                   )}
                 </p>
+                {syncResult.errors.length > 0 && (
+                  <div className="rounded-[var(--radius-sm)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-[var(--today-text)]">
+                    <p className="font-semibold">{t("features.stocks.dividends.syncIssuesTitle")}</p>
+                    <ul className="mt-2 list-disc space-y-1.5 break-words pl-5">
+                      {(showAllIssues ? syncResult.errors : syncResult.errors.slice(0, SYNC_ISSUES_SHOWN)).map((issue, i) => (
+                        <li key={i}>{issue}</li>
+                      ))}
+                    </ul>
+                    {syncResult.errors.length > SYNC_ISSUES_SHOWN && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        aria-expanded={showAllIssues}
+                        onClick={() => setShowAllIssues((shown) => !shown)}
+                      >
+                        {showAllIssues
+                          ? t("features.stocks.dividends.syncIssuesCollapse")
+                          : t("features.stocks.dividends.syncIssuesExpand", { count: syncResult.errors.length })}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             <div className="flex gap-2">

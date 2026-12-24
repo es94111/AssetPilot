@@ -8,10 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"net/url"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -19,6 +17,8 @@ import (
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
+
+	"github.com/es94111/AssetPilot/server/internal/station"
 )
 
 // ExactNumbers preserves JSON number tokens in untyped fields, including nested
@@ -46,11 +46,18 @@ type Case struct {
 	Path         string            `json:"path"`
 	Headers      map[string]string `json:"headers,omitempty"`
 	Body         jsontext.Value    `json:"body,omitempty"`
-	Save         map[string]string `json:"save,omitempty"`       // 變數名 → 回應欄位，例如 {"acc": "/id"}
+	Save         map[string]string `json:"save,omitempty"`       // 變數名 → 回應欄位，例如 {"acc": "/id"}，寫法見 lookupText
 	Timestamps   []string          `json:"timestamps,omitempty"` // 格式檢查與逐欄比對都要通過
+	// Messages 是 Go 刻意換成固定訊息的欄位，例如不送出資料庫的原文。兩邊都要有文字，但不必相同。
+	Messages []string `json:"messages,omitempty"`
 }
 
 type Side struct {
+	Name string // 訊息裡的站名，沒填時依位置為 Node 或 Go
+	// Mark 在送出第 i 個請求前呼叫，之後產生的識別碼才知道屬於哪個請求。
+	Mark func(i int) error
+	// Served 是每個請求由誰處理，內容來自 station.RouteHeader。只有 Go 站會填。
+	Served []string
 	// Inspect the unmodified HTTP response before decoding files, masking fields or comparing sides.
 	Inspect  func(name string, req *http.Request, res *http.Response, body []byte)
 	Receipts []Receipt
@@ -67,6 +74,7 @@ var compared = []string{"Content-Type", "Location", "Retry-After", "Cache-Contro
 
 type result struct {
 	issued string
+	route  string
 	status int
 	header http.Header
 	body   []byte
@@ -165,6 +173,9 @@ func (s *Side) send(c Case) (result, error) {
 	if err != nil {
 		return result{}, err
 	}
+	route := res.Header.Get(station.RouteHeader)
+	res.Header.Del(station.RouteHeader)
+	s.Served = append(s.Served, route)
 	if s.Inspect != nil {
 		s.Inspect(c.Name, req, res, b)
 	}
@@ -222,7 +233,7 @@ func (s *Side) send(c Case) (result, error) {
 		if err != nil {
 			return result{}, err
 		}
-	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "apple", "notice", "recovery-codes", "recovery-session"}, c.Issued) {
+	} else if slices.Contains([]string{"challenge", "ticket", "nonce", "google", "notice", "recovery-codes", "recovery-session"}, c.Issued) {
 		var ok bool
 		b, issued, ok = identityResponse(res, b, c.Issued)
 		if !ok {
@@ -254,10 +265,17 @@ func (s *Side) send(c Case) (result, error) {
 				want = fill(value)
 			}
 			got, ok := lookup(obj, ptr)
-			match := true
-			walk("", got, want, func(string, any, any) { match = false })
-			if missingInput != "" || !ok || !match {
-				return result{}, fmt.Errorf("%s：欄位 %s 不符合預期", c.Name, ptr)
+			if !ok {
+				got = missing{}
+			}
+			var detail string
+			walk(ptr, want, got, func(at string, want, got any) {
+				if detail == "" {
+					detail = fmt.Sprintf("%s %s", at, contrast("預期", want, "收到", got))
+				}
+			})
+			if missingInput != "" || !ok || detail != "" {
+				return result{}, fmt.Errorf("%s：欄位 %s 不符合預期（%s）", c.Name, ptr, detail)
 			}
 		}
 		for _, ptr := range c.Timestamps {
@@ -272,7 +290,7 @@ func (s *Side) send(c Case) (result, error) {
 		if json.Unmarshal(check, &v, ExactNumbers) != nil {
 			return result{}, fmt.Errorf("%s：回應不是 JSON，無法取出 %s", c.Name, ptr)
 		}
-		got, ok := lookup(v, ptr)
+		got, ok := lookupText(v, ptr)
 		if c.Issued == "recovery-session" && ptr == "@recoveryToken" {
 			got, ok = issued, true
 		}
@@ -289,7 +307,7 @@ func (s *Side) send(c Case) (result, error) {
 		s.vars[name] = id
 	}
 	s.recordReceipts(c, res, rawResponse, issued)
-	return result{issued: issued, status: res.StatusCode, header: res.Header, body: b}, nil
+	return result{issued: issued, route: route, status: res.StatusCode, header: res.Header, body: b}, nil
 }
 
 // Verify the generated value before replacing just its JSON field. Public prefixes
@@ -342,113 +360,6 @@ func validTime(v any) bool {
 	return false
 }
 
-// Run 回傳所有差異；空的代表完全相同。
-func Run(node, goSide *Side, cases []Case) ([]string, error) {
-	var diffs []string
-	for _, c := range cases {
-		a, err := node.send(c)
-		if err != nil {
-			return diffs, fmt.Errorf("Node：%w", err)
-		}
-		b, err := goSide.send(c)
-		if err != nil {
-			return diffs, fmt.Errorf("Go：%w", err)
-		}
-		if c.Issued != "" && a.issued == b.issued {
-			return diffs, fmt.Errorf("%s：兩個測試站產生了相同憑證", c.Name)
-		}
-		add := func(what string, x, y any) {
-			diffs = append(diffs, fmt.Sprintf("[%s] %s：Node=%v Go=%v", c.Name, what, x, y))
-		}
-		if a.status != b.status {
-			add("狀態碼", a.status, b.status)
-		}
-		for _, h := range compared {
-			if !slices.Equal(a.header.Values(h), b.header.Values(h)) {
-				diffs = append(diffs, fmt.Sprintf("[%s] 標頭 %s", c.Name, h))
-			}
-		}
-		left, leftOK := cookies(a.header)
-		right, rightOK := cookies(b.header)
-		if !leftOK || !rightOK {
-			return diffs, fmt.Errorf("%s：Set-Cookie 格式錯誤", c.Name)
-		}
-		if !slices.Equal(left, right) {
-			diffs = append(diffs, fmt.Sprintf("[%s] Set-Cookie", c.Name))
-		}
-		x, y := reveal(a.body, node.vars), reveal(b.body, goSide.vars)
-		var va, vb any
-		if json.Unmarshal(x, &va, ExactNumbers) != nil || json.Unmarshal(y, &vb, ExactNumbers) != nil {
-			if !bytes.Equal(x, y) {
-				add("內容", len(x), len(y))
-			}
-			continue
-		}
-		walk("", va, vb, add)
-	}
-	return diffs, nil
-}
-
-// reveal 把各自的 ID 換回變數名，兩邊才能比。
-func reveal(b []byte, vars map[string]string) []byte {
-	for k, v := range vars {
-		if len(v) >= 8 {
-			b = bytes.ReplaceAll(b, []byte(v), []byte("{{"+k+"}}"))
-		}
-	}
-	return b
-}
-
-type missing struct{}
-
-func (missing) String() string { return "（沒有這個欄位）" }
-
-// walk 逐欄比較，會分辨「null」與「沒有這個欄位」、"1" 與 1。
-func walk(p string, a, b any, diff func(string, any, any)) {
-	switch x := a.(type) {
-	case jsontext.Value:
-		if y, ok := b.(jsontext.Value); ok && !bytes.Equal(x, y) {
-			// Different spellings such as 1.00 and 1e0 can represent the same amount.
-			left, _, leftErr := apd.NewFromString(string(x))
-			right, _, rightErr := apd.NewFromString(string(y))
-			if leftErr == nil && rightErr == nil && left.Cmp(right) == 0 {
-				return
-			}
-		}
-	case map[string]any:
-		if y, ok := b.(map[string]any); ok {
-			keys := maps.Clone(x)
-			maps.Copy(keys, y)
-			for _, k := range slices.Sorted(maps.Keys(keys)) {
-				xv, xok := x[k]
-				yv, yok := y[k]
-				if !xok {
-					diff(p+"/"+escape(k), missing{}, yv)
-				} else if !yok {
-					diff(p+"/"+escape(k), xv, missing{})
-				} else {
-					walk(p+"/"+escape(k), xv, yv, diff)
-				}
-			}
-			return
-		}
-	case []any:
-		if y, ok := b.([]any); ok {
-			if len(x) != len(y) {
-				diff(p, fmt.Sprintf("%d 筆", len(x)), fmt.Sprintf("%d 筆", len(y)))
-				return
-			}
-			for i := range x {
-				walk(fmt.Sprintf("%s/%d", p, i), x[i], y[i], diff)
-			}
-			return
-		}
-	}
-	if !reflect.DeepEqual(a, b) {
-		diff(p, a, b)
-	}
-}
-
 // Compare cookie attributes without retaining the token. Both stations use the
 // same clock. Expires is significant, as is the case of a cookie path.
 func cookies(h http.Header) ([]string, bool) {
@@ -490,6 +401,22 @@ func cookies(h http.Header) ([]string, bool) {
 
 func escape(k string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(k, "~", "~0"), "/", "~1")
+}
+
+// lookupText 的 ptr 可以用 | 接第二個位置，代表第一個位置是一段 JSON 文字，要再往裡面找。
+// MCP 工具的結果是這種格式，例如 /result/content/0/text|/id。
+func lookupText(v any, ptr string) (any, bool) {
+	outer, inner, nested := strings.Cut(ptr, "|")
+	got, ok := lookup(v, outer)
+	if !nested || !ok {
+		return got, ok
+	}
+	text, _ := got.(string)
+	var content any // 不能重複使用 v，json/v2 會把新內容併進原本的物件
+	if json.Unmarshal([]byte(text), &content, ExactNumbers) != nil {
+		return nil, false
+	}
+	return lookup(content, inner)
 }
 
 // Resolve a JSON Pointer, including array indices and escaped keys.

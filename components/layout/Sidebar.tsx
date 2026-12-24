@@ -12,10 +12,10 @@ import { useMainNavigation } from './useMainNavigation';
 
 const SIDEBAR_COLLAPSED_KEY = 'sidebar-collapsed';
 
-export default function Sidebar({ userId }: { userId: string }) {
+export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useT();
-  const { ids } = useMainNavigation(userId);
+  const { ids } = useMainNavigation();
   const [collapsed, setCollapsed] = useState(false);
   const activeSection = activeMainSection(pathname, ids);
   const navItems = [...getMainNavItems(ids), MORE_NAV_ITEM];
@@ -72,7 +72,7 @@ export default function Sidebar({ userId }: { userId: string }) {
         })}
       </nav>
       <div className="space-y-2 border-t border-[var(--border)] p-3">
-        <MainNavigationPersonalization compact={collapsed} userId={userId} />
+        <MainNavigationPersonalization compact={collapsed} />
         <button
           type="button"
           className={`nav-link min-h-11 w-full gap-2.5 rounded-2xl text-start ${collapsed ? 'justify-center px-0' : ''}`}

@@ -3,7 +3,6 @@
 // 純函式測試，不需要資料庫或瀏覽器 —— 這正是它能在無 DB 的 CI 環境也跑得動的價值。
 // 釘住 Issue 驗收條件「離線新增的交易存入本機佇列，恢復連線後自動送出」與
 // 「同步衝突處理策略需明確定義」對應的重試／退避／失敗分流邏輯。
-// 執行方式：node --import tests/setup/register.mjs tests/lib/offlineQueue.test.ts
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {

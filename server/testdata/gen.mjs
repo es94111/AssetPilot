@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { twdCases } from './check-twd.mjs';
 import { fifoInputs, fifoReference } from './check-fifo.mjs';
-import { execFileSync } from 'node:child_process';
+import { caseGroups, runScript } from './gen-cases.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -346,17 +346,6 @@ for (const alg of ['ES256', 'RS256']) {
 }
 save('passkey', cases);
 
-// Load the TypeScript import hooks only in a child with synthetic settings.
-// Do not inherit deployment secrets or any database URL from the shell.
-execFileSync(
-  process.execPath,
-  [
-    '--experimental-transform-types',
-    '--import',
-    pathToFileURL(path.join(repo, 'tests/setup/register.mjs')).href,
-    fileURLToPath(new URL('./extended.mjs', import.meta.url)),
-    repo,
-    out,
-  ],
-  { stdio: 'inherit', env: { NODE_ENV: 'test', TZ: 'UTC', LANG: 'en_US.UTF-8' } },
-);
+// 各群組的案例在 cases/<群組>.mjs，新增時不必修改這個檔案。--base 只產生這些以外的部分。
+const groupScripts = process.argv.includes('--base') ? [] : caseGroups().map((name) => `./cases/${name}.mjs`);
+for (const script of ['./extended.mjs', './foundation.mjs', ...groupScripts]) runScript(script, repo, out);

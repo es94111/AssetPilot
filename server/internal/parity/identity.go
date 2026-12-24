@@ -21,21 +21,14 @@ func identityResponse(res *http.Response, body []byte, kind string) ([]byte, str
 	field := "nonce"
 	size := 24
 	switch kind {
-	case "google", "apple":
+	case "google":
 		field = "state"
 		binding, _ := obj["bindingToken"].(string)
 		cookie, err := http.ParseSetCookie(res.Header.Get("Set-Cookie"))
-		if !bindingPattern.MatchString(binding) || err != nil || cookie.Name != kind+"_oauth_txn" || cookie.Value != binding || !cookie.HttpOnly {
+		if !bindingPattern.MatchString(binding) || err != nil || cookie.Name != "google_oauth_txn" || cookie.Value != binding || !cookie.HttpOnly {
 			return nil, "", false
 		}
 		obj["bindingToken"] = "[binding]"
-		if kind == "apple" {
-			nonce, _ := obj["nonce"].(string)
-			if !opaqueSize(nonce, 24) || nonce == obj["state"] {
-				return nil, "", false
-			}
-			obj["nonce"] = "[nonce]"
-		}
 	case "challenge":
 		key, _ := obj["key"].(string)
 		if !challengeKey.MatchString(key) {

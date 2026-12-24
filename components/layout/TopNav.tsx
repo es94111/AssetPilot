@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import {
   KawaiiBellIcon,
   KawaiiMoonCloudIcon,
@@ -13,23 +13,12 @@ import { TRANSACTIONS_PATH, transactionsQuickAddHref } from '@/lib/transactionsQ
 import LedgerSwitcher, { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useTheme } from '@/hooks/useTheme';
 
-export default function TopNav({ pageTitle }: { pageTitle: string }) {
+/** Alt+N 開啟記一筆。獨立成元件，讓讀取網址參數的等待不影響頁首。 */
+function QuickAddShortcut() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { canWrite } = useActiveLedger();
-  const { t } = useT();
-  const { setTheme } = useTheme();
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const sync = () => setIsDark(root.classList.contains('dark-mode'));
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -49,6 +38,24 @@ export default function TopNav({ pageTitle }: { pageTitle: string }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [canWrite, pathname, router, searchParams]);
 
+  return null;
+}
+
+export default function TopNav({ pageTitle }: { pageTitle: string }) {
+  const pathname = usePathname();
+  const { t } = useT();
+  const { setTheme } = useTheme();
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setIsDark(root.classList.contains('dark-mode'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
   const themeToggleLabel = isDark ? t('shell.theme.light') : t('shell.theme.dark');
   const notificationsActive = pathname === '/settings/notifications';
 
@@ -57,6 +64,7 @@ export default function TopNav({ pageTitle }: { pageTitle: string }) {
       className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-1.5 backdrop-blur-md [padding-top:max(0.375rem,env(safe-area-inset-top))] lg:px-8"
       style={{ background: 'var(--surface-glass)' }}
     >
+      <Suspense fallback={null}><QuickAddShortcut /></Suspense>
       <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
         {pathname === '/settings/ledgers' ? (
           <Link

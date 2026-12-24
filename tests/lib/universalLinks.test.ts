@@ -9,7 +9,6 @@
 // **靜默地**不開啟 App——沒有錯誤訊息，只會看到「點了網址沒反應」。
 // 這類問題很難在開發時察覺，因此以自動化檢查守住。
 //
-// 執行方式：node --experimental-transform-types --import tests/setup/register.mjs tests/lib/universalLinks.test.ts
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +28,6 @@ const ENTITLEMENTS_PATH = join(
   'Runner',
   'Runner.entitlements',
 );
-const NEXT_CONFIG_PATH = join(ROOT, 'next.config.ts');
 
 type AasaDetail = {
   appIDs?: string[];
@@ -66,7 +64,7 @@ test('AASA 是合法的 JSON，結構符合 Apple 規格', () => {
 
 test('宣告的路徑涵蓋實際使用的分享帳本邀請路徑', () => {
   // 邀請連結由後端產生：/settings/ledgers?invite=…
-  // （見 app/api/ledgers/[ledgerId]/members/route.ts）。
+  // （見 server/internal/ledger/api.go）。
   // 若 AASA 沒涵蓋這個路徑，點邀請連結不會開啟 App。
   const patterns = readAasa().applinks!.details!.flatMap((d) =>
     (d.components ?? []).map((c) => c['/']),
@@ -89,22 +87,3 @@ test('entitlements 宣告的網域與 AASA 檔案相符', () => {
   );
 });
 
-test('以 application/json 提供且不快取', () => {
-  // 這兩項由 next.config.ts 的 headers() 設定。Apple 的要求：
-  // - Content-Type 必須是 application/json（此檔沒有副檔名，不會被自動推導）。
-  // - 不得轉址（headers source 用 exact path 直接命中靜態檔）。
-  // - 不可長期快取，否則內容變更後 Apple 仍會使用舊的關聯資料。
-  const config = readFileSync(NEXT_CONFIG_PATH, 'utf8');
-  assert.ok(
-    config.includes('/.well-known/apple-app-site-association'),
-    'next.config.ts 必須為 AASA 設定 headers',
-  );
-  assert.ok(
-    config.includes("value: 'application/json'"),
-    'AASA 必須以 application/json 提供',
-  );
-  assert.ok(
-    config.includes('must-revalidate'),
-    'AASA 不可長期快取',
-  );
-});

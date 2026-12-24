@@ -5,7 +5,9 @@ import Decimal from 'decimal.js';
 import Link from 'next/link';
 import Disclosure from '@/components/ui/Disclosure';
 import { isCalendarIsoDate } from '@/lib/calendarDates';
-import { apiGet, getActiveLedgerHeaders, LEDGER_CHANGED_EVENT } from '@/lib/clientApi';
+import { apiGet, getActiveLedgerHeaders } from '@/lib/clientApi';
+import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
+import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import ReportsHeatmap, { type ReportsHeatmapMeta } from '@/components/features/reports/ReportsHeatmap';
@@ -13,7 +15,7 @@ import Chart from 'chart.js/auto';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useT } from '@/components/i18n/I18nProvider';
 import { localeTag } from '@/lib/i18n/localeTag';
-import type { DashboardCategoryNode } from '@/lib/dashboardHelpers';
+import type { DashboardCategoryNode } from '@/types/api';
 import {
   REPORT_BASE_CURRENCY_DEFAULT,
   formatReportMoney,
@@ -136,11 +138,10 @@ function categoryRowKey(row: any) {
   ].join('|');
 }
 
-export default function ReportsClient({
-  userTimezone = 'Asia/Taipei',
-  initialToday,
-}: { user?: any; userTimezone?: string; initialToday?: string } = {}) {
+export default function ReportsClient() {
   const { t, locale } = useT();
+  // 熱力圖的「今天」以帳本時區為準，與伺服器彙總的日期一致，不受瀏覽器時區影響。
+  const { timezone: userTimezone, error: ledgerError, retry: retryLedgers } = useActiveLedger();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -156,9 +157,11 @@ export default function ReportsClient({
   const [baseCurrency, setBaseCurrency] = useState(resolveReportBaseCurrency(searchParams.get('baseCurrency')) || REPORT_BASE_CURRENCY_DEFAULT);
   const [reportData, setReportData] = useState<any>(null);
   const [previousReportData, setPreviousReportData] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
-  const [loadError, setLoadError] = useState('');
+  /** 報表讀取失敗的原因。背景更新失敗時沿用原本的數字，不設定。 */
+  const [loadFailure, setLoadFailure] = useState<unknown>(null);
+  const [exportError, setExportError] = useState('');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null);
   const [heatmapMeta, setHeatmapMeta] = useState<ReportsHeatmapMeta | null>(null);
   // 熱力圖分頁自己載入資料；這時不載入、也不輪詢看不到的分類／每日報表。
@@ -194,11 +197,11 @@ export default function ReportsClient({
       if (requestId !== reportRequestIdRef.current) return;
       setReportData(currentData);
       setPreviousReportData(previousData);
-      setLoadError('');
-    } catch (e: any) {
+      setLoadFailure(null);
+    } catch (e) {
       if (requestId !== reportRequestIdRef.current) return;
       // 匯率不可用等情況會回 400；沿用既有靜默重試行為，但讓使用者看得到原因。
-      if (!opts.silent) setLoadError(String(e?.message || ''));
+      if (!opts.silent) setLoadFailure(e);
       if (!opts.silent) { setReportData(null); setPreviousReportData(null); }
     } finally {
       if (requestId === reportRequestIdRef.current) setLoading(false);
@@ -213,23 +216,13 @@ export default function ReportsClient({
   useEffect(() => {
     if (!isHeatmap) return;
     reportRequestIdRef.current += 1;
-    setLoadError('');
+    setLoadFailure(null);
+    setExportError('');
     setReportData(null);
     setPreviousReportData(null);
     // 回到其他分頁時先顯示載入中，直到重新載入完成。
     setLoading(true);
   }, [isHeatmap]);
-
-  // 伺服器只在第一次畫面使用 initialToday；之後重新進入熱力圖時改由瀏覽器即時計算。
-  const [hydrationToday, setHydrationToday] = useState(initialToday);
-  useEffect(() => { setHydrationToday(undefined); }, []);
-
-  // 切換或恢復帳本後重新向伺服器取得帳本時區，不論目前在哪個分頁。
-  useEffect(() => {
-    const onLedgerChange = () => router.refresh();
-    window.addEventListener(LEDGER_CHANGED_EVENT, onLedgerChange);
-    return () => window.removeEventListener(LEDGER_CHANGED_EVENT, onLedgerChange);
-  }, [router]);
 
   useEffect(() => {
     const nextTab = searchParams.get('tab');
@@ -464,7 +457,7 @@ export default function ReportsClient({
     const { from, to } = getDateRange(period, customFrom, customTo);
     const params = new URLSearchParams({ type, from, to, baseCurrency });
     setExporting(true);
-    setLoadError('');
+    setExportError('');
     try {
       const res = await fetch(`/api/reports/export?${params.toString()}`, {
         credentials: 'include',
@@ -484,7 +477,7 @@ export default function ReportsClient({
       a.remove();
       URL.revokeObjectURL(href);
     } catch (e: any) {
-      setLoadError(String(e?.message || e));
+      setExportError(String(e?.message || e));
     }
     setExporting(false);
   }
@@ -594,12 +587,18 @@ export default function ReportsClient({
           {t('features.reports.rateSource', { source: rateSourceText, time: rateTimeText })}
         </p>
       )}
-      {loadError && !isHeatmap && (
-        <p role="alert" className="text-sm text-[var(--expense)]">{loadError}</p>
+      {exportError && !isHeatmap && (
+        <p role="alert" className="text-sm text-[var(--expense)]">{exportError}</p>
       )}
 
       {isHeatmap ? (
-        <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} initialToday={hydrationToday} onMeta={setHeatmapMeta} />
+        userTimezone
+          ? <ReportsHeatmap baseCurrency={baseCurrency} userTimezone={userTimezone} onMeta={setHeatmapMeta} />
+          : ledgerError
+            ? <LoadErrorState error={ledgerError} onRetry={retryLedgers} />
+            : <div className="ui-skeleton h-96 w-full rounded-2xl" role="status" aria-busy="true" aria-label={t('common.loading')} />
+      ) : loadFailure && !loading ? (
+        <LoadErrorState error={loadFailure} onRetry={() => void fetchReport()} />
       ) : (
       <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -609,7 +608,7 @@ export default function ReportsClient({
           </span>
           <div className="min-w-0">
             <p className="text-sm text-[var(--text-secondary)]">{t('features.reports.currentTotal')}</p>
-            <p className="text-2xl font-bold tabular-nums text-[var(--text)]">{money(grandTotal, baseCurrency, locale)}</p>
+            <p className="text-2xl font-bold tabular-nums text-[var(--text)]">{reportData ? money(grandTotal, baseCurrency, locale) : '…'}</p>
           </div>
         </div>
         <div className="kawaii-sticker flex items-center gap-4 p-4">
@@ -618,7 +617,7 @@ export default function ReportsClient({
           </span>
           <div className="min-w-0">
             <p className="text-sm text-[var(--text-secondary)]">{t('features.reports.comparedPrevious')}</p>
-            <p className={`text-xl font-bold tabular-nums ${(grandTotal - previousTotal) >= 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}`}>{compareText(grandTotal, previousTotal, baseCurrency, locale, t)}</p>
+            <p className={`text-xl font-bold tabular-nums ${(grandTotal - previousTotal) >= 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}`}>{reportData ? compareText(grandTotal, previousTotal, baseCurrency, locale, t) : '…'}</p>
           </div>
         </div>
       </div>

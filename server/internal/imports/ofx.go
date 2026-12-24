@@ -26,6 +26,7 @@ type OFXResult struct {
 	DateTo       string           `json:"dateTo"`
 	Transactions []OFXTransaction `json:"transactions"`
 	SkippedTypes map[string]int   `json:"skippedTypes"`
+	SkippedOrder []string         `json:"-"` // SkippedTypes 的名稱依出現順序，存進資料庫的文字要和 Node 相同
 }
 
 type OFXTransaction struct {
@@ -113,7 +114,9 @@ func (r *OFXResult) investment(node *ofxNode) error {
 		}
 		return nil
 	case "TRANSFER", "MARGININTEREST", "CLOSUREOPT":
-		r.SkippedTypes[node.name]++
+		if r.SkippedTypes[node.name]++; r.SkippedTypes[node.name] == 1 {
+			r.SkippedOrder = append(r.SkippedOrder, node.name)
+		}
 		return nil
 	case "BUYSTOCK", "SELLSTOCK", "BUYMF", "SELLMF", "BUYDEBT", "SELLDEBT",
 		"BUYOPT", "SELLOPT", "BUYOTHER", "SELLOTHER", "INCOME", "INVEXPENSE":

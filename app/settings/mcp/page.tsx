@@ -1,11 +1,9 @@
 import AppLayout from "@/components/layout/AppLayout";
 import McpSettingsClient from "@/components/features/settings/McpSettingsClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function McpSettingsPage() {
-  const user = await requireServerAuth();
+export default function McpSettingsPage() {
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <McpSettingsClient />
     </AppLayout>
   );

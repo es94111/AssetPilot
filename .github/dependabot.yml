@@ -1,7 +1,7 @@
 version: 2
 
 updates:
-  # ── Node.js 套件（root package.json） ──
+  # ── 網頁的 npm 套件（root package.json，只在建置時使用） ──
   - package-ecosystem: npm
     directory: "/"
     target-branch: main
@@ -28,6 +28,36 @@ updates:
           - minor
           - patch
       npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # ── Go 伺服器（server/go.mod） ──
+  - package-ecosystem: gomod
+    directory: "/server"
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    commit-message:
+      prefix: "chore(deps)"
+      include: scope
+    labels:
+      - dependencies
+      - go
+    groups:
+      go-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      go-security:
         applies-to: security-updates
         patterns:
           - "*"
@@ -73,8 +103,8 @@ updates:
     labels:
       - dependencies
       - docker
-    # 禁止 base image major 升級（避免 node 24 → 25/26 等不穩定/非 LTS 跳躍）；
-    # 仍接受 minor/patch（如 node:24.x 安全更新）
+    # 禁止 node 映像 major 升級（避免從 26 LTS 跳到非 LTS 的 27），要和 package.json 的
+    # engines 與 CI 一起改；仍接受 minor/patch（如 node:26.x 安全更新）
     ignore:
       - dependency-name: "node"
         update-types:

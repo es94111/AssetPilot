@@ -1,0 +1,109 @@
+// tests/e2e/session-switch.test.ts — 同一個瀏覽器換人登入（WEB-04、WEB-05）
+import type { Page } from '@playwright/test';
+import { query } from './support/db';
+import { test, expect } from './support/fixtures';
+import { createE2ETestUser, createE2ETransaction, deleteE2ETestUser } from './support/testUser';
+
+const transactionCount = async (userId: string) => {
+  const [{ count }] = await query<{ count: number }>('SELECT COUNT(*)::int AS count FROM transactions WHERE user_id = $1', [userId]);
+  return count;
+};
+const queueKeys = (page: Page) => page.evaluate(() =>
+  Object.keys(localStorage).filter(key => key.startsWith('assetpilot.offlineQueue.') && !key.endsWith('.auth')));
+
+/** 斷網時記一筆，資料只留在這個瀏覽器的佇列裡。 */
+async function recordOffline(page: Page, userId: string) {
+  await page.route('**/api/transactions', route => route.request().method() === 'POST' ? route.abort() : route.continue());
+  await page.goto('/finance/transactions');
+  const create = page.getByRole('button', { name: '記一筆', exact: true });
+  await expect(create).toBeEnabled();
+  await create.click();
+  const form = page.getByRole('dialog', { name: '記一筆' });
+  await form.locator('#transaction-amount').fill('987');
+  await form.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect.poll(() => queueKeys(page)).toEqual([`assetpilot.offlineQueue.${userId}`]);
+}
+
+async function signOut(page: Page) {
+  await page.goto('/settings/account');
+  const security = page.locator('details').filter({ hasText: '刪除帳號' });
+  await security.locator('summary').click();
+  // 同一區的登入裝置清單也有「登出」，最後一個才是登出目前帳號。
+  await security.getByRole('button', { name: '登出', exact: true }).last().click();
+  await expect(page).toHaveURL(/\/login$/);
+}
+
+test('offline records from the previous user never reach the next account', async ({ authedPage: page, testUser, baseURL }) => {
+  test.setTimeout(60_000);
+  const next = await createE2ETestUser();
+  try {
+    await recordOffline(page, testUser.id);
+    await signOut(page);
+    await page.unroute('**/api/transactions');
+    expect(await queueKeys(page)).toEqual([`assetpilot.offlineQueue.${testUser.id}`]);
+
+    // 從現在起連線正常，任何補送都會真的寫進下一位使用者的帳號。
+    const sent: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/transactions')) sent.push(request.url());
+    });
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/users/me', async route => { await held; await route.continue(); });
+    await page.context().addCookies([{ name: 'authToken', value: next.token, url: baseURL }]);
+    await page.goto('/finance/transactions');
+    await expect(page.getByRole('combobox', { name: '目前帳本', exact: true })).toHaveValue(`personal:${next.id}`);
+    // 還不知道是誰的時候，恢復連線也不能送出。
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForTimeout(500);
+    expect(sent).toHaveLength(0);
+
+    release();
+    await expect.poll(() => queueKeys(page)).toEqual([]);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForTimeout(500);
+    expect(sent).toHaveLength(0);
+    expect(await transactionCount(next.id)).toBe(0);
+  } finally {
+    await deleteE2ETestUser(next.id);
+  }
+});
+
+test('the same user gets offline records synced after identity is confirmed', async ({ authedPage: page, testUser }) => {
+  // 對照組：確認身分後補送要照常運作，否則上一個測試通過也沒有意義。
+  await recordOffline(page, testUser.id);
+  await page.unroute('**/api/transactions');
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/users/me', async route => { await held; await route.continue(); });
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: '目前帳本', exact: true })).toHaveValue(`personal:${testUser.id}`);
+  await page.waitForTimeout(500);
+  expect(await transactionCount(testUser.id)).toBe(0);
+  release();
+  await expect.poll(() => transactionCount(testUser.id)).toBe(1);
+});
+
+test('going back after signing out does not show the previous data', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { amount: 7654, date: '2026-02-10', note: '前一位的交易' });
+  await page.goto('/dashboard?month=2026-02');
+  await expect(page.getByText('NT$ 7,654').first()).toBeVisible();
+  await signOut(page);
+  for (let step = 0; step < 2; step++) {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByText('NT$ 7,654')).toHaveCount(0);
+    await expect(page.getByText(testUser.email)).toHaveCount(0);
+  }
+});
+
+test('a page restored from the browser back cache loads again', async ({ authedPage: page }) => {
+  await page.goto('/dashboard');
+  await expect(page.locator('.dashboard-hero')).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { restored: boolean }).restored = true; });
+  const reloaded = page.waitForEvent('load');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await reloaded;
+  await expect(page.locator('.dashboard-hero')).toBeVisible();
+  expect(await page.evaluate(() => 'restored' in window)).toBe(false);
+});

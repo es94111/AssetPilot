@@ -8,16 +8,20 @@ import {
   primaryNavigationStorageKey,
   type PrimaryNavId,
 } from '@/lib/navigationPreferences';
+import { lastVerifiedUserId } from '@/lib/clientOfflineQueue';
+import { useCurrentUser } from './CurrentUserProvider';
 
 const UPDATE_EVENT = 'assetpilot:primary-navigation-updated';
 
-export function useMainNavigation(userId: string) {
-  const storageKey = primaryNavigationStorageKey(userId);
+export function useMainNavigation() {
+  const userId = useCurrentUser().user?.id;
   const [ids, setIds] = useState<PrimaryNavId[]>([...DEFAULT_PRIMARY_NAV_IDS]);
 
   useEffect(() => {
     const load = () => {
       try {
+        // 身分還在確認時先用上次的使用者，避免每次換頁導覽列都先閃過預設項目。
+        const storageKey = primaryNavigationStorageKey(userId ?? lastVerifiedUserId());
         setIds(parsePrimaryNavIds(window.localStorage.getItem(storageKey)));
       } catch {
         setIds([...DEFAULT_PRIMARY_NAV_IDS]);
@@ -30,18 +34,19 @@ export function useMainNavigation(userId: string) {
       window.removeEventListener('storage', load);
       window.removeEventListener(UPDATE_EVENT, load);
     };
-  }, [storageKey]);
+  }, [userId]);
 
   const save = useCallback((value: unknown) => {
+    if (!userId) return;
     const next = normalizePrimaryNavIds(value);
     setIds(next);
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
+      window.localStorage.setItem(primaryNavigationStorageKey(userId), JSON.stringify(next));
       window.dispatchEvent(new Event(UPDATE_EVENT));
     } catch {
       // Keep the choice for this page even if browser storage is unavailable.
     }
-  }, [storageKey]);
+  }, [userId]);
 
-  return { ids, save };
+  return { ids, save, canSave: !!userId };
 }

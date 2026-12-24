@@ -1,6 +1,6 @@
 # 相依套件已知漏洞掃描：Flutter App 的 mobile/pubspec.lock（Dependabot 不支援
-# pub.dev）與 Web 的 package-lock.json（含 transitive，補 Dependabot 只開 PR
-# 不擋合併的缺口）。不需 build、幾十秒；掃到漏洞 exit 非 0 → CI fail。
+# pub.dev）、Go 伺服器的 server/go.mod，以及建置網頁的 package-lock.json（含
+# transitive，補 Dependabot 只開 PR 不擋合併的缺口）。不需 build、幾十秒；掃到漏洞 exit 非 0 → CI fail。
 name: OSV Scanner (deps)
 
 on:
@@ -9,11 +9,15 @@ on:
     paths:
       - "mobile/pubspec.lock"
       - "package-lock.json"
+      - "server/go.mod"
+      - "server/go.sum"
       - ".github/workflows/osv-scanner.yml"
   pull_request:
     paths:
       - "mobile/pubspec.lock"
       - "package-lock.json"
+      - "server/go.mod"
+      - "server/go.sum"
       - ".github/workflows/osv-scanner.yml"
   schedule:
     - cron: "40 1 * * 1"   # 每週一 09:40 Asia/Taipei
@@ -42,5 +46,7 @@ jobs:
           docker run --rm \
             -v "$GITHUB_WORKSPACE/mobile/pubspec.lock:/src/pubspec.lock:ro" \
             -v "$GITHUB_WORKSPACE/package-lock.json:/src/package-lock.json:ro" \
+            -v "$GITHUB_WORKSPACE/server/go.mod:/src/go.mod:ro" \
+            -v "$GITHUB_WORKSPACE/server/go.sum:/src/go.sum:ro" \
             ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde \
-            scan source --lockfile=/src/pubspec.lock --lockfile=/src/package-lock.json
+            scan source --lockfile=/src/pubspec.lock --lockfile=/src/package-lock.json --lockfile=/src/go.mod

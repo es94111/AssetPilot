@@ -13,6 +13,8 @@ on:
   push:
     tags:
       - "v*"
+      # 伺服器的試用版不建置 App，也不上傳 Google Play。
+      - "!v*-*"
   workflow_dispatch:
 
 # 最小權限：本流程只 checkout 程式碼，上傳 .aab／Play／S3 都走 secrets 而非

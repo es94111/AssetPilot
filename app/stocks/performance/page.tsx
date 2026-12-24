@@ -1,12 +1,14 @@
+import { Suspense } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import PerformanceClient from "@/components/features/stocks/PerformanceClient";
-import { requireServerAuth } from "@/lib/serverAuth";
+import { PageSkeleton } from "@/components/ui/AsyncState";
 
-export default async function PerformancePage() {
-  const user = await requireServerAuth();
+export default function PerformancePage() {
   return (
-    <AppLayout user={user}>
-      <PerformanceClient />
+    <AppLayout>
+      <Suspense fallback={<PageSkeleton />}>
+        <PerformanceClient />
+      </Suspense>
     </AppLayout>
   );
 }

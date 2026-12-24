@@ -4,6 +4,8 @@ export function ledgers(group) {
   // The seed includes a personal ledger, two shared ledgers, an invitation and one audit entry.
   group('listLedgers', 'GET', '/api/ledgers', {
     status: 200, anonymous: 401, invalid: { path: '/api/ledgers?ledgerId=missing', status: 200 },
+    // The owner moved to Tokyo above. Only the personal ledger follows the user.
+    expect: { '/0/timezone': 'Asia/Taipei', '/2/isPersonal': true, '/2/timezone': 'Asia/Tokyo' },
   });
   for (const [name, suffix] of [
     ['listLedgerMembers', 'members'], ['listLedgerInvitations', 'invitations'], ['listLedgerAudit', 'audit'],

@@ -5,8 +5,8 @@
 // critical／serious 違規會讓測試失敗，其餘等級只記錄於報表附件
 // （見 tests/e2e/support/a11y.ts）。
 import type { Locator } from '@playwright/test';
-import { getDB } from '../../lib/db';
 import { test, expect } from './support/fixtures';
+import { setAdminRole } from './support/db';
 import { createE2ETransaction } from './support/testUser';
 import { assertNoSeriousA11yViolations } from './support/a11y';
 import { forceTheme, type ThemeMode } from './support/theme';
@@ -19,6 +19,7 @@ test.describe('accessibility — public pages', () => {
       await forceTheme(page, theme);
       await page.goto('/login');
       await expect(page.getByRole('heading', { name: 'AssetPilot', exact: true })).toBeVisible();
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       await assertNoSeriousA11yViolations(page, testInfo, `login-${theme}`);
     });
   }
@@ -43,6 +44,7 @@ test.describe('accessibility — authenticated pages', () => {
         // 等待頁面主要內容（標題）渲染完成，避免掃到載入骨架畫面。
         // AppLayout 可能補一個與可見標題文字相同的 sr-only <h1>，取第一個即可。
         await expect(authedPage.getByRole('heading', { name: heading }).first()).toBeVisible();
+        await expect(authedPage.locator('#main-content [aria-busy="true"]')).toHaveCount(0);
         await assertNoSeriousA11yViolations(authedPage, testInfo, `${label}-${theme}`);
       });
     }
@@ -96,7 +98,7 @@ test('narrow admin tabs expose named tables that scroll with the keyboard', asyn
   // 三個 tab 各跑一次 axe 掃描、逐一 Tab 導覽並等鍵盤捲動動畫靜止，
   // 在 CI 負載下可能超過預設 30 秒；放寬的是時間預算，不是驗收條件。
   test.setTimeout(60_000);
-  getDB().run("UPDATE users SET is_admin = 1, admin_role = 'readonly' WHERE id = ?", [testUser.id]);
+  await setAdminRole(testUser.id, 'readonly');
   await forceTheme(authedPage, 'light');
   await authedPage.setViewportSize({ width: 390, height: 844 });
   await authedPage.goto('/settings/admin');

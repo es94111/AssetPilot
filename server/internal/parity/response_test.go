@@ -68,15 +68,15 @@ func TestResponseCookies(t *testing.T) {
 }
 
 func TestFixedClockTimestamps(t *testing.T) {
-	c := Case{Name: "clock", Method: "GET", Path: "/", Timestamps: []string{"/updatedAt"}}
-	const body = `{"updatedAt":1700000000000}`
+	c := Case{Name: "clock", Method: "GET", Path: "/", Timestamps: []string{"/createdAt"}}
+	const body = `{"createdAt":1700000000000}`
 	left := responseSide(t, nil, body)
-	right := responseSide(t, nil, `{"updatedAt":1700000000001}`)
+	right := responseSide(t, nil, `{"createdAt":1700000000001}`)
 	d, err := Run(left, right, []Case{c})
-	if err != nil || len(d) != 1 || !strings.Contains(d[0], "/updatedAt") {
+	if err != nil || len(d) != 1 || !strings.Contains(d[0], "/createdAt") {
 		t.Fatalf("different timestamps passed: %v %v", d, err)
 	}
-	for _, invalid := range []string{`{}`, `{"updatedAt":null}`, `{"updatedAt":42}`, `{"updatedAt":"invalid"}`} {
+	for _, invalid := range []string{`{}`, `{"createdAt":null}`, `{"createdAt":42}`, `{"createdAt":"invalid"}`} {
 		side := responseSide(t, nil, invalid)
 		if _, err := Run(side, side, []Case{c}); err == nil {
 			t.Error("matching invalid timestamps passed")

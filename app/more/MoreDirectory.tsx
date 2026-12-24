@@ -156,9 +156,9 @@ const sections: readonly MoreSection[] = [
   },
 ];
 
-export default function MoreDirectory({ userId }: { userId: string }) {
+export default function MoreDirectory() {
   const { t } = useT();
-  const { ids } = useMainNavigation(userId);
+  const { ids } = useMainNavigation();
   const [query, setQuery] = useState('');
   const [largeText, setLargeText] = useState(false);
   const textScaleProbe = useRef<HTMLSpanElement>(null);
@@ -202,7 +202,7 @@ export default function MoreDirectory({ userId }: { userId: string }) {
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">{t('mobileLegacy.more')}</h1>
-        <MainNavigationPersonalization userId={userId} />
+        <MainNavigationPersonalization />
       </div>
       <label className="relative block">
         <span className="sr-only">{t('ux.findTool')}</span>

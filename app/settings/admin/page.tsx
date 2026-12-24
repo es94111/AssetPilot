@@ -1,12 +1,10 @@
 import AppLayout from "@/components/layout/AppLayout";
-import AdminClient from "@/components/features/admin/AdminClient";
-import { requireServerAdmin } from "@/lib/serverAuth";
+import AdminPageClient from "@/components/features/admin/AdminPageClient";
 
-export default async function AdminPage() {
-  const user = await requireServerAdmin();
+export default function AdminPage() {
   return (
-    <AppLayout user={user}>
-      <AdminClient isSuperAdmin={user.isSuperAdmin} />
+    <AppLayout>
+      <AdminPageClient />
     </AppLayout>
   );
 }

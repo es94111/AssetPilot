@@ -1,4 +1,6 @@
-// Package reports 提供報表和儀表板的純計算。
+// Package reports 提供報表：收支彙總、分類彙整、基準幣別換算、熱力圖與滿月資訊版，以及 GET /api/reports。
+//
+// 儀表板在 internal/dashboard，收支彙總的部分使用這裡的 LoadIncomeExpense 與 LoadPeriod。
 package reports
 
 import (

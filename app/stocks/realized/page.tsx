@@ -1,12 +1,14 @@
+import { Suspense } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import RealizedClient from "@/components/features/stocks/RealizedClient";
-import { requireServerAuth } from "@/lib/serverAuth";
+import { PageSkeleton } from "@/components/ui/AsyncState";
 
-export default async function RealizedPage() {
-  const user = await requireServerAuth();
+export default function RealizedPage() {
   return (
-    <AppLayout user={user}>
-      <RealizedClient />
+    <AppLayout>
+      <Suspense fallback={<PageSkeleton />}>
+        <RealizedClient />
+      </Suspense>
     </AppLayout>
   );
 }

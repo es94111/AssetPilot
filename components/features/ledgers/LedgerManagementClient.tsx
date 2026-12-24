@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useT } from '@/components/i18n/I18nProvider';
 import {
   ACTIVE_LEDGER_STORAGE_KEY,
@@ -11,6 +11,7 @@ import {
   apiPatch,
   apiPost,
 } from '@/lib/clientApi';
+import { LoadErrorState } from '@/components/ui/AsyncState';
 import { History, MailPlus, PlusCircle, Users } from 'lucide-react';
 import {
   KawaiiEmptyState,
@@ -56,9 +57,11 @@ function getError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export default function LedgerManagementClient({ invitationToken }: { invitationToken: string }) {
+export default function LedgerManagementClient() {
   const { t } = useT();
   const router = useRouter();
+  const requestedInvite = useSearchParams().get('invite') || '';
+  const invitationToken = /^[a-f0-9]{64}$/i.test(requestedInvite) ? requestedInvite.toLowerCase() : '';
   const [ledgers, setLedgers] = useState<LedgerItem[]>([]);
   const [activeId, setActiveId] = useState('');
   const [members, setMembers] = useState<LedgerMember[]>([]);
@@ -70,6 +73,9 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadFailure, setLoadFailure] = useState<unknown>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [membersLoading, setMembersLoading] = useState(true);
   const detailLoadId = useRef(0);
 
   const activeLedger = useMemo(
@@ -94,11 +100,14 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
 
   async function loadLedgerDetails(ledgerId: string) {
     const loadId = ++detailLoadId.current;
+    setMembersLoading(true);
     setMembers([]);
     setInvitations([]);
     setAudit([]);
     const base = `/api/ledgers/${encodeURIComponent(ledgerId)}`;
-    const details = await apiGet(`${base}/members`);
+    const details = await apiGet(`${base}/members`).finally(() => {
+      if (loadId === detailLoadId.current) setMembersLoading(false);
+    });
     if (loadId !== detailLoadId.current) return;
     setMembers(details.members || []);
     if (details.ledger?.isShared && details.ledger.role === 'owner') {
@@ -117,6 +126,7 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
 
   useEffect(() => {
     let mounted = true;
+    setLoadFailure(null);
     apiGet('/api/ledgers')
       .then((rows: LedgerItem[]) => {
         if (!mounted || !Array.isArray(rows)) return;
@@ -130,13 +140,13 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
           setActiveLedgerId(selected.id);
         }
       })
-      .catch((loadError) => {
-        if (mounted) setError(getError(loadError, t('ledger.loadError')));
+      .catch((loadError: unknown) => {
+        if (mounted) setLoadFailure(loadError);
       });
     return () => {
       mounted = false;
     };
-  }, [t]);
+  }, [loadAttempt]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -321,6 +331,16 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
       {error && <p className="rounded-xl p-3 text-sm" role="alert" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</p>}
       {notice && <p className="rounded-xl p-3 text-sm" role="status" style={{ background: 'var(--success-bg)', color: 'var(--success)' }}>{notice}</p>}
 
+      {!!loadFailure && <LoadErrorState error={loadFailure} onRetry={() => setLoadAttempt((value) => value + 1)} />}
+      {!loadFailure && ledgers.length === 0 && (
+        <div className="space-y-6" role="status" aria-busy="true" aria-label={t('common.loading')}>
+          <div className="ui-skeleton h-28 w-full rounded-2xl" />
+          <div className="ui-skeleton h-32 w-full rounded-2xl" />
+          <div className="ui-skeleton h-48 w-full rounded-2xl" />
+        </div>
+      )}
+
+      {ledgers.length > 0 && <>
       <section className="kawaii-sticker p-4 md:p-5">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,1fr)] md:items-end">
           <div>
@@ -410,8 +430,9 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
           )}
 
           {!isShared && <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.personalOnly')}</p>}
-          <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {members.length === 0 && <p className="py-4 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.noMembers')}</p>}
+          <div className="divide-y" style={{ borderColor: 'var(--border)' }} aria-busy={membersLoading}>
+            {membersLoading && <div className="ui-skeleton my-3 h-10 w-full" aria-hidden="true" />}
+            {!membersLoading && members.length === 0 && <p className="py-4 text-sm" style={{ color: 'var(--text-secondary)' }}>{t('ledger.noMembers')}</p>}
             {members.map((member) => (
               <div key={member.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
@@ -500,6 +521,7 @@ export default function LedgerManagementClient({ invitationToken }: { invitation
       )}
 
       {isShared && activeLedger?.role === 'owner' && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('ledger.lastOwnerNotice')}</p>}
+      </>}
     </div>
   );
 }

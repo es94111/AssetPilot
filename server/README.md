@@ -1,18 +1,59 @@
 # AssetPilot Go 伺服器
 
-目前只提供相容性測試。正式請求仍由 Next.js 處理，`cmd/assetpilot` 會直接結束。固定收支範例只驗證同時寫入時的鎖定行為，尚未涵蓋外幣、手續費與分類檢查。
+所有 API、自動工作、登入檢查與網頁都由這裡處理。網頁是 `npm run build` 匯出的靜態檔，正式環境沒有 Node。
+
+改寫前的 Node 伺服器已經從這個版本移除，最後一版固定成「參考版本」，只用來核對 Go 的行為。
+
+## Node 參考版本
+
+參考版本是 `node-reference` 標記指向的提交，也就是最後一個含 Node 伺服器的版本。標準答案、對照測試和雙站比對都執行它的程式：
+
+```text
+server/testdata/*.mjs（現在的測試程式）
+        │ 匯入 ../../lib/…、../../app/…、next/server、pg …
+        ▼ reference-hooks.mjs 換成參考版本的檔案與套件
+.node-reference/（git worktree，自己的 node_modules）
+```
+
+在儲存庫根目錄用 Node 24 準備一次，重複執行不會重做：
+
+```sh
+node tools/node-reference.mjs            # 取得程式並安裝套件
+node tools/node-reference.mjs --build    # 另外建置 Next.js，雙站比對需要
+```
+
+| 環境變數 | 用途 |
+| --- | --- |
+| `NODE_REFERENCE_DIR` | 參考版本的完整路徑，預設是儲存庫根目錄的 `.node-reference`。好幾個工作樹可以共用一份 |
+| `NODE_REFERENCE_BIN` | Node 24 的執行檔，預設是 `PATH` 裡的 `node`。建置網頁用的是 Node 26，參考版本不能用它執行，因為需要已經移除的 `--experimental-transform-types` |
+
+沒有準備好時，需要它的測試會失敗並說明怎麼取得，不會略過。Go 測試用 `internal/noderef` 執行：`noderef.Command(t, ctx, "stock-files.mjs")` 對應 `testdata/stock-files.mjs`，`noderef.Dir(t)` 是資料夾，給要讀 Node 原始碼的測試使用。
+
+### Go 刻意改變行為時
+
+參考版本不再更新，標記也不移動。Go 修正錯誤或改變規則之後，和參考版本不同是預期的，照下列方式處理，讓其他案例仍受保護：
+
+1. 先確認差異是刻意的，並在 [PARITY.md](PARITY.md) 的差異紀錄加一列，寫明原因與決定的人。
+2. **標準答案。** 不改 `testdata/reference.json` 與 `testdata/cases/*.json`，那是參考版本的輸出。在 Go 測試裡只把受影響的案例換成新的期望值，條件寫得越窄越好，並註明日期、原因與 PARITY.md 的項目。例如 `if c.Fee == "" { want = 計算後的手續費 } // 2027-01-05 起留白會自動計算，見 PARITY.md`。
+3. **直接執行 Node 的對照測試。** 同樣在 Go 測試裡換掉受影響的那幾筆，並另外寫一個只測新行為的測試。
+4. **雙站比對。** 在該請求的劇本標出刻意不同的欄位，寫法見 `testdata/parity` 現有的例子。兩站的值仍都要檢查，不能整筆略過。
+5. 整組都不再有意義時才刪除案例，並在提交訊息說明由哪個 Go 測試接手。
+
+新功能沒有參考答案，直接寫 Go 測試。要補測舊行為時，仍可新增 `testdata/cases/<群組>.mjs`，答案由參考版本產生。
 
 ## 本機驗證
 
-在沒有正式 `.env` 的工作目錄安裝 Node 24、Go 1.27.5 和 PostgreSQL 17。使用獨立的測試資料庫與限於該庫的帳號。測試只讀取 `TEST_DATABASE_URL`，拒絕未設定、帶有查詢參數或名稱不以 `_test`、`_e2e` 結尾的連線。每個案例使用自己的 schema，結束時只清除自己建立的 schema。
+在沒有正式 `.env` 的工作目錄安裝 Node 24、Go 1.27.5 和 PostgreSQL 17，並準備好上面的參考版本。使用獨立的測試資料庫與限於該庫的帳號。測試只讀取 `TEST_DATABASE_URL`，拒絕未設定、帶有查詢參數或名稱不以 `_test`、`_e2e` 結尾的連線。每個案例使用自己的 schema，結束時只清除自己建立的 schema。
+
+PostgreSQL 的 `max_connections` 至少要 300，預設的 100 會讓平行執行的套件用光連線。CI 的設定在 `.github/scripts/tune-test-postgres.sh`。
 
 在儲存庫根目錄執行下列指令。範例使用本機測試用的帳號與連接埠。
 
 ```sh
-npm ci
+node tools/node-reference.mjs
 cd server
 export TEST_DATABASE_URL=postgresql://assetpilot:assetpilot@127.0.0.1:55432/go_test
-node testdata/gen.mjs .. testdata/golden
+node testdata/gen.mjs ../.node-reference testdata/golden
 node testdata/compare-golden.mjs testdata/golden
 go mod verify
 go mod tidy -diff
@@ -23,7 +64,7 @@ go test -race -count=10 ./internal/store
 
 標準答案由 Node 產生。JWT 和 Passkey 使用合成資料，每次重建，檔案留在本機。Go 簽發的測試 JWT 經標準輸入交給 Node 驗證。靜態頁面測試預設使用記憶體中的檔案，可用 `TEST_NEXT_OUT` 指向 Next.js 匯出目錄。
 
-CI 在原生 Linux amd64 與 arm64 執行，另跑 `golangci-lint` 與 `govulncheck`。變更 Node 參考實作或 Go 程式時都要重跑比對。
+CI 在原生 Linux amd64 與 arm64 執行，另跑 `golangci-lint` 與 `govulncheck`。變更 Go 程式時要重跑比對。
 
 ### 資料庫就緒與併發測試
 
@@ -41,13 +82,12 @@ go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell|Concurre
 
 | 案例 | 未上鎖的對照組 | 上鎖後 |
 | --- | --- | --- |
-| `TestRecurringGeneratedOnce` | 多個請求寫入，總筆數超過 11 筆 | 只有 1 個請求寫入，1 月 31 日及 2 至 11 月各月 28 日各一筆 |
 | `TestNoOversell` | 成功賣出的總股數超過原有的 1,000 股 | 只賣出 1 筆 1,000 股，庫存為 0 |
 | `TestConcurrentStockDeletion` | 已買 20 股、賣 19 股，同時刪除不同買進紀錄後持股為負 | 只刪除 1 筆 1 股的買進，剩餘 19 股買進與 19 股賣出，持股為 0 |
 
-固定收支兩組都呼叫 `GenerateOne`。只有測試用的交易包裝會在對照組移除排程查詢末尾的 `FOR UPDATE`，兩組都核對 11 個日期、請求回報和資料庫筆數，再以一般連線池執行一次，必須新增 0 筆。持股測試另核對資料庫賣出筆數和剩餘股數。這些案例使用簡化資料表，完整 API 移植時仍須驗證實際路由。
+持股測試另核對資料庫賣出筆數和剩餘股數，使用簡化的資料表。固定收支入帳的併發測試在 `internal/recurring/contend_test.go`，使用正式的資料表與路由。
 
-要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`。在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestRecurringGeneratedOnce$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends`，再通過 11 期各一筆的檢查。只在拋棄式測試容器使用這個延遲參數。
+要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`，在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestNoOversell$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends` 再通過。只在拋棄式測試容器使用這個延遲參數。
 
 ### STK-04 股票交易刪除
 
@@ -56,17 +96,99 @@ go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell|Concurre
 在隔離的 PostgreSQL 測試庫設定好 `DATABASE_URL` 與 `TEST_DATABASE_URL` 後，於專案根目錄執行下列指令。
 
 ```sh
-npm run test:tw-stock-drip-day-trade
-(cd server && go test -race -count=1 -v -run StockDeletion ./internal/store)
+cd server && go test -race -count=1 -v -run StockDeletion ./internal/store
 ```
 
-Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利合成交易保護對應 `TestStockDeletionProtections`。Go 的 `stocks.DeleteTransactions` 已通過 PostgreSQL 測試。正式 HTTP 仍由 Node 處理，階段 3 接上 Go 路由時，需把 `NegativeHoldingError` 對應到 400 與相同錯誤文字，再重跑雙站比對。其他寫入路徑接手時也須使用相同的股票擁有者鎖。
+Node 的三項 STK-04 測試對應 Go 的 `TestStockDeletion`，當沖和股利合成交易保護對應 `TestStockDeletionProtections`。其他會改變持股的寫入也使用相同的股票擁有者鎖。
+
+## 共用基礎
+
+所有 API 都建立在下列套件上。領域套件不自己檢查登入、不直接寫回應，也不直接讀環境變數或系統時間。
+
+| 套件 | 用途 |
+| --- | --- |
+| `core` | `Deps` 放資料庫、時間、環境變數、對外連線、金鑰環、登入、帳本、稽核、權限入口與背景工作。好幾個群組要共用同一份快取或狀態時用 `core.Shared`，不必修改 `Deps` |
+| `app` | 依設定組裝以上元件，主程式與整合測試共用 |
+| `rates`、`usersettings` | 匯率與台幣換算、個人幣別設定 |
+| `access` | `User`、`LedgerWrite`、`Admin`、`SuperAdmin` 四種入口，對應 Node 的 `requireAuth`、`withLedgerWriteAudit`、`requireAdmin`、`requireSuperAdmin` |
+| `httpapi` | 處理函式回傳 `Response`。要拒絕請求時回傳 `Reject(狀態碼, 文字)` |
+| `store`、`dbq` | 交易、鎖，以及由 `db/queries/*.sql` 產生的查詢 |
+| `routes` | 每個群組用自己的檔案登記路由 |
+| `tasks` | 回應送出後才做的工作，關機時會等它們完成 |
+| `testdb` | 每個測試複製一個獨立資料庫，結構與 Node 的 `initDB()` 相同 |
+
+身分有兩個 ID。`OwnerID` 是資料擁有者，查詢、寫入和上鎖都用它。`ActorID` 是實際登入的人，稽核與通知用它。共用帳本裡兩者不同，用錯會讀到別人的資料，或把稽核記到帳本上。
+
+```go
+func Register(rt *httpapi.Router, d *core.Deps) {
+	h := handlers{d}
+	rt.API("accounts", "POST /api/accounts", d.Access.LedgerWrite(h.create))
+}
+
+func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	body := jsin.Read(r.Body, maxBody) // 照 Node 原本的順序檢查輸入
+	var account Account
+	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
+		if err := store.LockOwner(r.Context(), tx, "accounts", id.OwnerID); err != nil {
+			return err
+		}
+		// 上鎖後才讀資料。不符條件就回傳 Reject，交易會先還原，再送出原本的狀態碼與文字。
+		var err error
+		account, err = createAccount(r.Context(), tx, id.OwnerID, body, h.d.NowMS())
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.JSON(http.StatusCreated, account)
+}
+```
+
+`LedgerWrite` 會先寫完帳本稽核再送出回應。狀態碼小於 400 記為成功，其餘記為失敗。
+
+併發測試用 `testdb.NewSize(t, testdb.Workers)` 建立資料庫，先呼叫 `testdb.Warm` 開滿 20 條連線，再用 `testdb.Together` 同時送出。仍要保留不上鎖就會出錯的對照組。
+
+`db/schema.sql` 與 `db/seed.sql` 由 Node 的 `initDB()` 在空的 PostgreSQL 17 建立後匯出，不要手改。新增查詢時寫在 `db/queries/<群組>.sql`，查詢名稱以群組開頭，再執行 `sqlc generate`（v1.31.1）。`NUMERIC` 欄位讀成 `float64`，和 Node 相同。需要精確小數時在 SQL 轉成 `text`，再用 `money` 計算。
+
+### 資料庫連線與結構檢查
+
+正式程式用 `store.Connect` 開連線池，需要專用連線的備份和長時間的鎖用 `store.OpenDirect`。資料庫連不上、連線中斷或等不到可用連線時，`store.IsUnavailable` 為真，`httpapi.Settle` 會回 503 `DATABASE_UNAVAILABLE`。
+
+`(*Store).VerifySchema` 在執行時拿資料庫和 `db/schema.fingerprint` 比對，只讀不改。從舊版升級上來的資料庫和全新的有 42 項固定差異，列在 `db/schema.upgraded`。缺少或定義不同會讓啟動檢查不通過，並列出名稱。部署者自己多加的限制和觸發器只寫警告。
+
+在 `server/` 執行下列指令。兩者都只用 `TEST_DATABASE_URL` 指定的測試伺服器，會自行建立並刪除拋棄式資料庫。
+
+```sh
+go run ./cmd/schema fingerprint > db/schema.fingerprint
+go run ./cmd/schema drift
+```
+
+`drift` 執行參考版本的 `initDB()`，逐項比對資料表、欄位與順序、索引、限制、觸發器、函式及預設資料，有差異就失敗。CI 會執行 `drift` 和 `sqlc diff`，`TestFingerprintIsCurrent` 則檢查指紋有沒有跟上 `schema.sql`。
 
 ## 標準答案的版本管理
 
-`testdata/reference.json` 記錄 23 組案例的筆數與 SHA-256 摘要。每組至少 2,000 筆，原始測資約 32 MiB，重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
+早期的 34 組記在 `testdata/reference.json`，之後每個群組各有自己的 `testdata/cases/<群組>.mjs` 與同名的 `.json`，平行開發時不會改到同一個檔案。摘要記錄筆數與 SHA-256，每組至少 2,000 筆，原始測資重跑時由 Node 產生。新產生的檔案若有缺漏、額外檔案或內容不同，比對指令會失敗。JWT、Passkey、加密資料每次都重新簽發或加密，摘要只比較固定輸入和驗證結果。CSV 和 Big5 OFX 測試先以指定編碼解碼檔案，再呼叫現有解析器。
 
-只有在確認參考行為或測試案例刻意改變後，才用 `node testdata/compare-golden.mjs --record testdata/golden` 重建摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。Go 在 `internal/golden` 逐筆驗證 22 組，在 `internal/store` 用 PostgreSQL 驗證排序。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+新增一組：
+
+1. 寫 `testdata/cases/<群組>.mjs`，用 `cases-kit.mjs` 的工具產生輸入，答案一律呼叫參考版本的函式取得。範例見 `cases/shared.mjs`。
+2. 產生測資並寫下摘要：`node testdata/gen.mjs ../.node-reference testdata/golden`，再執行 `node testdata/compare-golden.mjs --record testdata/golden <群組>`。
+3. Go 測試用 `golden.Load[T](t, "名稱")` 逐筆核對。
+
+只有在確認參考行為或測試案例刻意改變後，才重建既有的摘要，並在 PR 說明差異。CI 只讀取已提交的摘要。完整驗收需在同一版本重建所有檔案並通過兩種 Linux 架構的測試。
+
+### 設定、時區、金額與紀錄
+
+`testdata/foundation.mjs` 產生九組：`time-zone`、`calendar`、`iso-time`、`currency`、`ledger-amount`、`origin`、`go-jobs`、`sentry-config`、`sentry-scrub`。
+
+- `config.Load(log)` 依序讀取環境變數、`ENV_PATH` 檔案與 `<ENV_PATH>.generated-secrets`，只讀不寫。缺少必要金鑰時最多等 Node 30 秒。階段 7 移除 Node 後，改用 `config.LoadWith(log, config.Options{GenerateSecrets: true})` 自行產生。
+- `usertime` 的函式都要傳入目前時間。時區資料以主機為優先，沒有時才用 Go 內嵌的版本。各國會修改規則，內嵌版本可能較舊，映像仍應包含最新的 `tzdata`。Go 升級後若時區名稱有增減，`TestZoneListMatchesGo` 會失敗，請更新 `internal/usertime/zones.txt`。
+- `obs.NewLogger(env, w)` 會遮蔽每個欄位與錯誤訊息。一次性初始化憑證這類必須讓人看到的內容，不能經由它輸出。
+- `userdefaults` 的測試在同一個測試庫執行現行 Node 程式，再逐欄比較兩邊寫入的資料。
+
+```sh
+go test -race -count=1 ./internal/config ./internal/usertime ./internal/money ./internal/obs ./internal/userdefaults ./internal/golden
+```
 
 ### 金鑰環、照片與備份
 
@@ -275,25 +397,25 @@ go test -race -count=1 -v -run 'Performance|Valuation|CashFlows|XIRR|MissingPric
 
 ## API 情境驗證（步驟 0.6）
 
-從儲存庫根目錄執行。覆蓋檢查會用實際路由和 OpenAPI 建立清單。每個操作都要測成功、未登入與錯誤輸入，另為每個寫入操作驗證同帳本唯讀者的結果。已退役路由依既有合約回 410。公開查詢忽略無效參數時保留原回應，系統更新及舊版報表手動執行維持 501，無狀態 MCP 的 GET 和 DELETE 依現行合約回 405。Go CI 會執行情境單元測試及涵蓋率檢查。
+從儲存庫根目錄執行。覆蓋檢查會用參考版本的路由和現在的 OpenAPI 建立清單。每個操作都要測成功、未登入與錯誤輸入，另為每個寫入操作驗證同帳本唯讀者的結果。已退役路由依既有合約回 410。公開查詢忽略無效參數時保留原回應，系統更新及舊版報表手動執行維持 501，無狀態 MCP 的 GET 和 DELETE 依現行合約回 405。Go CI 會執行情境單元測試及涵蓋率檢查。
 
 ```sh
-node --test server/testdata/parity/coverage.test.mjs server/testdata/parity/database.test.mjs
+node --import ./server/testdata/reference-hooks.mjs --test server/testdata/parity/coverage.test.mjs server/testdata/parity/database.test.mjs
 node server/testdata/parity/coverage.mjs
 ```
 
-清單有缺項就會列出操作與情境並以代碼 1 結束。開發中可用以下指令只跑已寫好的案例。需要本機 Docker、Go 和沒有正式環境設定的獨立工作樹。切勿載入真實憑證。先完成 `npm ci`，若原始碼有更動請重建 Next.js。
+清單有缺項就會列出操作與情境並以代碼 1 結束。開發中可用以下指令只跑已寫好的案例。需要本機 Docker、Go 和沒有正式環境設定的獨立工作樹。切勿載入真實憑證。
 
 ```sh
-ENV_PATH="$(mktemp -d)/.env" npm run build
-node server/testdata/parity/local.mjs --partial
+node tools/node-reference.mjs --build
+node server/testdata/parity/local.mjs --go=all --partial
 ```
 
 每組情境使用獨立的測試站與資料庫，避免跨組依賴或觸發限流。開發時可用 `node server/testdata/parity/local.mjs --partial --only=investments` 單獨重跑投資組。指定單組必須加 `--partial`，完整驗收會逐組執行。
 
 腳本為每組建立一次性 PostgreSQL 17 容器，產生擁有者、唯讀成員、管理員與一個共用帳本，從同一份樣本複製兩份獨立資料庫。兩個 Next.js 實例只在本機監聽，自動背景工作暫停。Go 比對器從標準輸入接收測試工作階段，逐筆檢查預期狀態、標頭、Cookie 屬性與回應內容，另外核對唯讀拒絕的稽核紀錄。離開時停止測試站及其專用容器。
 
-兩站共用固定時鐘。93 個請求共 137 處時間欄位在劇本用 `timestamps` 列出，每一處都必須存在、符合毫秒整數或 ISO 時間格式，並與另一站的值和型別相同。舊的 `ignore` 欄位已移除，傳入比對器會被判為未知欄位。新路由若回傳不同時間，先核對測試時鐘與資料來源。
+兩站共用固定時鐘。101 個請求共 145 處時間欄位在劇本用 `timestamps` 列出，每一處都必須存在、符合毫秒整數或 ISO 時間格式，並與另一站的值和型別相同。只放行兩種時間差：手續費固定比主交易晚一毫秒（`settleFees`、`feeDelay`），股利連帶的合成買進依序各晚一毫秒（`settleDividendBuys`）。這樣清單和先進先出的順序才不會隨機。舊的 `ignore` 欄位已移除，傳入比對器會被判為未知欄位。新路由若回傳不同時間，先核對測試時鐘與資料來源。
 
 七種一般標頭會按順序比對同名標頭的全部值。`Set-Cookie` 另比對名稱、是否有值及屬性，保留路徑大小寫與到期時間，允許屬性及 Cookie 排列順序不同。錯誤訊息只列標頭名稱。JSON 數字在比對、檢查預期值與遮蔽憑證時保留原始精度。數字寫法不同時，以十進位比較數值，例如 `1.00` 與 `1e0` 相等，字串 `"1"` 與數字 `1` 不同。
 
@@ -314,7 +436,7 @@ node server/testdata/parity/local.mjs --partial
 | 組名 | 額外核對項目 |
 | --- | --- |
 | `admin` | 本機信件、暫存憑證、固定時間與模擬 NTP。只清理測試庫的過期稽核資料 |
-| `providers` | Google 和 Apple 的綁定與登入使用本機回應、一次性測試簽章與獨立的授權流程。另檢查兩名成員的登入紀錄 |
+| `providers` | Google 的綁定與登入使用本機回應與獨立的授權流程，Apple 登入確認回 410。另檢查兩名成員的登入紀錄 |
 | `oauth` | 擁有者與唯讀者使用各自的授權碼與權杖，檢查 MCP 初始化事件及撤銷紀錄 |
 | `identity` | 退役登入與 LINE 端點、登入挑戰、裝置交接、推播與帳號移除。每個刪除路徑使用獨立測試帳號 |
 | `recovery` | 兩名成員以各自的復原碼、Cookie 和新 Passkey 完成復原，檢查舊登入失效與新工作階段 |
@@ -331,9 +453,9 @@ Go CI 在兩個 Linux 架構上執行下方完整測試。比對器從專案根�
 
 一般錯誤要求字串 `error`。公開 API 的錯誤通常另有 `code`，全站限流可能先回傳只有 `error` 的 429。App 通知辨識的路由錯誤只回傳 `code`。驗證器會區分通知辨識的 `limited` 與全站限流，並檢查復原碼重新驗證、發票服務與交易備註衝突的回應。
 
-在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。`TestResponseVariants` 涵蓋合法分支、遺漏欄位、型別錯誤和多餘憑證等反例。結構檢查只涵蓋規格列出的狀態和欄位，實際請求另由雙站比對及劇本的 `expect` 檢查。目前兩站都執行 Next.js。Go 路由啟用後，另一站才會交由 Go 回應。
+在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。`TestResponseVariants` 涵蓋合法分支、遺漏欄位、型別錯誤和多餘憑證等反例。結構檢查只涵蓋規格列出的狀態和欄位，實際請求另由雙站比對及劇本的 `expect` 檢查。加上 `--go=all` 時，右站由 Go 回應。
 
-兩站各有 1,278 個基本情境。另送 6 次 Excel 匯出、1 次股票績效 CSV 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求、5 次 STK-04 請求、15 次 TXN-01 外幣支出、16 次 TXN-02 轉帳、9 次 TXN-03 金額驗證、8 次 TXN-04 備註驗證、4 次 IMP-01 CSV 對帳匯入、6 次 OFX 對帳匯入、4 次 IMP-02／03 交易匯入和 13 次 INV-01／02 發票驗證，每站共 1,382 次。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
+兩站各有 1,282 個基本情境。另送 6 次 Excel 匯出、1 次股票績效 CSV 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求、5 次 STK-04 請求、15 次 TXN-01 外幣支出、16 次 TXN-02 轉帳、9 次 TXN-03 金額驗證、8 次 TXN-04 備註驗證、4 次 IMP-01 CSV 對帳匯入、6 次 OFX 對帳匯入、4 次 IMP-02／03 交易匯入、13 次 INV-01／02 發票驗證、1 次資訊看板、15 次固定收支入帳、30 次定期定額入帳、14 次股利連帶買進、57 次報表與儀表板，以及 32 次公開 API，每站共 1,531 次。固定收支入帳的案例會真的補記交易，涵蓋海外手續費、分類被刪除後標記需要處理、停用，以及改起始日後重新補記。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
 
 TXN-01 使用費率 1.5% 的測試信用卡。先刷 12.34 美元，匯率 32.125，分別讀回台幣 396 元的主交易和 6 元手續費，核對雙向連結。改成 0.29 美元、匯率 50、手續費 3 元後，原兩筆交易的金額應為 15 元與 3 元，日期同步變更。回到第一筆金額並指定零手續費時，必須解除連結且查不到舊手續費。同一筆交易改回自動計費，以 1.67 美元乘以 20，先按 33.40 元計費得到 1 元，若先把本金捨入成 33 元會誤算成零。最後刪除主交易，兩筆查詢均須回 404，並在兩個測試庫各自確認沒有殘留交易。
 
@@ -343,7 +465,7 @@ TXN-03 依序送出零、負數、非數字文字。三次都須回 400，指出
 
 TXN-04 以含有一個 🌕 的備註新增交易。這個字元占兩個 UTF-16 單位。新增時共 200 單位，以 PATCH 加一個中文字到 201，再以 PUT 恢復到 200。每次都要讀回完整原文。這兩條編輯路由接受上述內容，不能直接套用 MCP 的備註限制。兩組最後都要刪除交易並確認查無資料，兩個測試庫也要分別檢查殘留。
 
-為各組預留 600 次限流前的餘裕，比對測試每組最多送 590 次。退役的登入與 LINE 端點共 49 次請求，全部移到 `identity` 組，預期仍為 410。現在 `core` 組有 551 次，`identity` 組有 124 次。
+為各組預留 600 次限流前的餘裕，比對測試每組最多送 590 次。退役的登入與 LINE 端點共 49 次請求，全部移到 `identity` 組，預期仍為 410。現在 `core` 組有 567 次，`investments` 組有 290 次，`api` 組有 241 次，`identity` 組有 124 次。
 
 每組通過時會列出 `OpenAPI responses validated`，筆數須為單站請求數的兩倍。發現違規時只列站別、情境、狀態碼和規格位置，不輸出 URL、請求或回應內容。比對器以代碼 3 通知測試程式，後者仍會完成資料庫和後續組別的檢查，整體以非零代碼結束。
 
@@ -361,9 +483,67 @@ node server/testdata/parity/local.mjs
 
 每對測試庫都應有一行 `DB-OK`。任一組出現 `DB-DIFF` 時仍會收集後續各組差異，最後以非零狀態結束。診斷只列出表名、欄位及筆數，不列資料內容。HTTP 或環境失敗會立即中止。局部測試只用於定位問題。
 
+## 右站換成 Go 的雙站比對（步驟 1.11）
+
+加上 `--go=<群組>` 後，左站是參考版本的 Node，右站改成 Go 在前、參考版本在後，兩個程序共用同一個資料庫。CI 執行 `--go=all`。沒有這個參數時兩站都是參考版本，只用來檢查比對工具本身。
+
+```sh
+node server/testdata/parity/local.mjs --go=none --partial --only=core   # 全部經 Go 轉送
+node server/testdata/parity/local.mjs --go=accounts,tags                # 這兩個群組由 Go 處理，其餘轉送
+```
+
+| 群組 | 意思 |
+| --- | --- |
+| `none` | 全部轉送，用來確認轉送本身沒有差異 |
+| `all` | 登記過的操作都由 Go 處理 |
+| `parity-demo` | 示範用，只有 `GET /api/health` 由 Go 處理，要單獨使用 |
+
+每組會列出「Go 處理 12 個請求、轉送 539 個」，最後列出各操作的請求數。指定的群組只要有一個沒有請求落在 Go，結果就是失敗。
+
+Go 站用 `go build -tags parity` 建置。測試能力只存在於這個標籤，`TestReleaseBinaryHasNoTestStation` 會建置兩種執行檔，確認正式版沒有包含。
+
+| 項目 | Go 站的做法 |
+| --- | --- |
+| 時鐘 | `core.Deps.Now` 固定在 `PARITY_NOW` 或 `PARITY_ISSUANCE_NOW` |
+| 識別碼 | `ids` 套件把新的 UUID 寫到描述符 3，和 Next.js 寫進同一個檔案 |
+| 對外連線 | `core.Deps.HTTP` 經 Unix socket 交給右站的 Next.js 程序，由 `offline.mjs` 既有的替身回應 |
+| 其他連線 | 本機位址放行。自己查網域或開連線會失敗，並記為 `unexpected` |
+
+送出劇本前，`GET /api/parity-probe` 會先檢查前三項都接通。NTP 用的是 UDP，不經過 `core.Deps.HTTP`，目前沒有對應的替身。
+
+Go 產生識別碼的數量和先後不必與 Node 相同。`issued.mjs` 依「哪個請求產生」和資料列內容配對，沒有寫進資料庫的識別碼不影響結果。識別碼一定要用 `ids` 套件產生，否則會被當成一般文字而出現差異。
+
+有差異時會列出操作、處理者、欄位和兩站的型別，不列出值：
+
+```text
+[createTags/success] POST /api/tags（Go 的 tags 群組處理） 欄位 /count：Node=數字（整數） Go=字串（1 字）
+DB-DIFF core public.ledger_audit_log：Go 少 1 列，出自 createTags/success
+Go 站紀錄 請求處理失敗 POST /api/tags ERROR: null value in column "user_id" ...（SQLSTATE 23502）
+```
+
+## 測試資料與併發測試工具
+
+`cmd/testkit` 為瀏覽器測試（`tests/e2e/support/testUser.ts`）建立帳號與資料，結果以 JSON 輸出。資料庫由 `TEST_DATABASE_URL` 或 `-database-url` 指定，名稱必須以 `_test` 或 `_e2e` 結尾，而且不能帶查詢參數。`JWT_SECRET` 要和測試中的伺服器相同。
+
+```sh
+go run ./cmd/testkit create-user -display-name 測試者          # {"id","email","displayName","token"}
+go run ./cmd/testkit seed-category -user ID -name 旅行 -type expense
+go run ./cmd/testkit seed-stock -user ID -symbol 2330 -name 台積電 -market TW
+echo '[{"type":"income","amount":100}]' | go run ./cmd/testkit seed-transactions -user ID
+go run ./cmd/testkit cleanup -user ID
+```
+
+併發測試用 `testdb.LockCases`，同一段測試會跑「不上鎖的對照組」與「上鎖」兩次，處理函式不必另開參數。範例見 `internal/testdb/contend_test.go`。
+
+| 函式 | 用途 |
+| --- | --- |
+| `LockCases` | 建立資料庫、開滿 20 條連線、讓指定的資料表寫入前停 20 毫秒，兩組各跑一次 |
+| `Contend`、`Statuses` | 對同一個 `http.Handler` 同時送出 20 個請求，統計狀態碼 |
+| `DisableLocks`、`SlowWrites` | 單獨使用上面兩種效果。只關閉 `store.LockOwner` 的諮詢鎖，不影響 `FOR UPDATE` |
+
 ## Node 效能基準（步驟 0.8）
 
-使用與雙站驗證相同的乾淨工作樹、Next.js 建置與本機 Docker。從儲存庫根目錄執行，每次都會開一個全新的 PostgreSQL 17 測試容器。需啟動 Next.js 的測試會建立 10 萬筆合成交易與 20 個獨立登入的帳本成員。測試站僅監聽本機，停用遙測與十項排程工作。不要提供任何真實環境設定。
+這一節是 Node 伺服器的量測紀錄。要重新量測時，在參考版本的資料夾裡執行：先 `node tools/node-reference.mjs --build`，再切到 `.node-reference`。使用本機 Docker，每次都會開一個全新的 PostgreSQL 17 測試容器。需啟動 Next.js 的測試會建立 10 萬筆合成交易與 20 個獨立登入的帳本成員。測試站僅監聽本機，停用遙測與十項排程工作。不要提供任何真實環境設定。
 
 ```sh
 node server/testdata/benchmark/local.mjs --smoke
@@ -717,3 +897,32 @@ cat "$out/run-1.json" "$out/run-2.json" "$out/run-3.json" > "$out/images.jsonl"
 ```sh
 node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/benchmark/waits.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
 ```
+
+## Node 與 Go 的比較與長測
+
+結論與表格在 [go-results.md](testdata/benchmark/go-results.md)。這組工具讓兩站同時開著，每個項目緊接著各量一次，用來回答三件事：Go 有沒有比較慢、一個人做重操作時會不會擋住別人、長時間執行後記憶體會不會一直增加。
+
+需要 Linux、Docker、Go 和 Node。工作樹不能有環境檔。每個使用者用自己的來源 IP，沒有關掉或更改限流。容器網路不能對外連線，外部服務都由 [stub.mjs](testdata/benchmark/stub.mjs) 回應，S3 則是本機的 versitygw。
+
+```sh
+npm run build
+docker build -f Dockerfile.go -t ap49-go:bench .
+node server/testdata/benchmark/prepare.mjs up             # 建立資料庫、替身與帶有量測埠的 Go 執行檔
+node server/testdata/benchmark/compare.mjs core           # 頁面速度、CSV 匯出、啟動與記憶體，約 15 分鐘
+node server/testdata/benchmark/compare.mjs heavy          # 八種重操作，約 20 分鐘，電腦忙碌時要一小時
+node server/testdata/benchmark/explain.mjs                # 37 個 API 的時間、SQL 次數、查詢計畫與 pprof
+node server/testdata/benchmark/soak-go.mjs 5              # 長測先跑五分鐘，確認每個自動工作都成功
+node server/testdata/benchmark/soak-go.mjs 120
+node server/testdata/benchmark/prepare.mjs down           # 清掉所有 ap49- 開頭的容器與 ~/bench-ap49
+```
+
+- 結果逐行寫到 `~/bench-ap49/results/`，中斷時看得出跑到哪裡。`compare-summary.mjs <檔案>` 與 `soak-summary.mjs <檔案>` 產生表格。`down` 會一併刪掉結果，要保留的先複製出來。
+- 加上 `--smoke` 只跑一輪，用來確認工具能動，不能拿來下結論。
+- 要比較修改前後，先把舊的執行檔存成 `~/bench-ap49/assetpilot-old`，再用 `prepare.mjs go` 編譯新的，然後執行 `compare.mjs heavy --pair=old,go --ops=csv,import`。
+- 量測用的 pprof 與執行階段數字由 `go build -overlay` 加進去，見 [instrument.go.txt](testdata/benchmark/overlay/instrument.go.txt)。正式的執行檔沒有這個埠。
+- 比較、查詢計畫與長測共用同一個 PostgreSQL 容器，請依序執行。長測期間不要做大量建置。
+- 長測每分鐘讀寫一次，並輪流做匯出、備份與績效計算。每分鐘記錄剛做完事與閒置約 30 秒後的數字。自動工作的到期時間會用資料庫調回來，讓它們每隔幾分鐘就真的執行。
+- 兩小時長測請用不會被時限停掉的方式執行，例如 `setsid nohup`。量測程式中途停掉而站台還在時，用 `soak-go.mjs --resume=<紀錄檔>` 接續。
+- `soak-go.mjs --fast=240` 做同樣的工作但不等待，每 20 輪強制回收後取樣，約 3 分鐘。長測的記憶體有上升時，用它分辨是洩漏還是還沒歸還的空間。
+- `soak-summary.mjs` 的結束碼：0 是沒有持續上升，3 是需要複查，1 是紀錄不完整。
+- [v71-suggestions.sql](testdata/benchmark/v71-suggestions.sql) 實測之後可以加的索引，只能在拋棄式副本執行。

@@ -13,6 +13,7 @@ import { invoiceInputs, repaymentInputs, invalidDebtInputs } from './check-alloc
 import { tradeInputs } from './check-fees-tax.mjs';
 import { reportInputs } from './check-reports.mjs';
 import { collateInputs } from './check-collate.mjs';
+import { auditCases, ledgerCases } from './check-audit.mjs';
 
 const [repo, out] = process.argv.slice(2);
 const vapid = generateVAPIDKeys();
@@ -492,3 +493,6 @@ for (let i = 0; i < 2000; i++) {
   registrations.push({ id, mode, challenge, algorithm, registration, out });
 }
 save('passkey-register', registrations);
+
+save('ledger', await ledgerCases(lib));
+save('audit', await auditCases(lib));

@@ -1,0 +1,46 @@
+{
+  "cert-delete": {
+    "count": 2000,
+    "sha256": "cb945094b64fbe2cba0fce06db0a6ea45ea9c068aaba610b5e59e8e821bbe6d3"
+  },
+  "js-date": {
+    "count": 5000,
+    "sha256": "8d51453d9933828bbc1f886df73e981931692ef01d4eb233c1cdda99066d9195"
+  },
+  "js-int": {
+    "count": 2000,
+    "sha256": "8f82e15b3d7077cb4f05c056b07c67818a4d45a05d32927c8886d640c7ae1bbc"
+  },
+  "legacy-schedule": {
+    "count": 5000,
+    "sha256": "85805261e31a6d3ccd9484a5ea6f67d82c6b576cc8168fcdea6367b1954b6b65"
+  },
+  "ntp-host": {
+    "count": 3052,
+    "sha256": "52700b94fbaa5a33e6b98323412e26b1374b34a0c8c2eff7cf651dfd8aa41c95"
+  },
+  "ntp-reply": {
+    "count": 2500,
+    "sha256": "99787a0ed207b5b96218ceb4fcfb21d4b8669c1da560ce302101c20a3b429778"
+  },
+  "origin-cert": {
+    "count": 2500,
+    "sha256": "b620635f0327655d6938d5e071348fbefe28014516238b82547323f3d0873f40"
+  },
+  "report-delivery": {
+    "count": 3456,
+    "sha256": "f2deb94819d263750b8941d6b18847c5bdf6d388e779bf78954ccb8836ffe4f6"
+  },
+  "schedule-due": {
+    "count": 6000,
+    "sha256": "098d648c1d4b2c3a7e031fe42c5dc21d3dcbbe2277440a617ce20fc9f9aa1b72"
+  },
+  "settings-update": {
+    "count": 5000,
+    "sha256": "fec23d9b971d366692d8e1a0aeb2a6b94419f74e084f3ca47c9d98790f8d3e96"
+  },
+  "stats-email": {
+    "count": 2200,
+    "sha256": "3018b03479c345cc42195e3eba938b33cb0c72a6972b2601fcd776decfd8eae5"
+  }
+}

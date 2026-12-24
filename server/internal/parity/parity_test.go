@@ -3,6 +3,8 @@ package parity
 import (
 	"bytes"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -63,6 +65,47 @@ func TestRun(t *testing.T) {
 	} {
 		if d := run(c.list, c.cookie); !strings.Contains(d, c.want) {
 			t.Errorf("沒抓到 %s 的差異：%q", c.want, d)
+		}
+	}
+}
+
+// 只放行手續費晚一毫秒和版本多前進幾毫秒，其他時間差、其他欄位和一般交易都要算差異。
+func TestAllowedDelays(t *testing.T) {
+	const node = `{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":5}`
+	for body, want := range map[string]string{
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1050,"amount":5}`:   "",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1051,"amount":5}`:   "/updatedAt",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":7}`:   "/amount",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1000.5,"amount":5}`: "/updatedAt",
+		`{"isFxFee":true,"createdAt":1001,"updatedAt":1001,"amount":5}`:   "",
+		`{"isFxFee":true,"createdAt":1002,"updatedAt":1000,"amount":5}`:   "/createdAt",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":999,"amount":5}`:    "/updatedAt",
+		`{"isFxFee":true,"createdAt":"1001","updatedAt":1000,"amount":5}`: "/createdAt",
+		`{"isFxFee":true,"createdAt":1000,"updatedAt":1000,"amount":6}`:   "/amount",
+		`{"isFxFee":false,"createdAt":1001,"updatedAt":1000,"amount":5}`:  "/createdAt /isFxFee",
+	} {
+		var a, b any
+		if err := errors.Join(json.Unmarshal([]byte(node), &a, ExactNumbers), json.Unmarshal([]byte(body), &b, ExactNumbers)); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		walk("", a, b, func(field string, _, _ any) { got = append(got, field) })
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s\n得到 %v，應為 %s", body, got, want)
+		}
+	}
+}
+
+// 只有列出的欄位可以換成別的訊息，而且兩邊都要有文字。
+func TestReplacedMessages(t *testing.T) {
+	const node = `{"error":"invalid byte sequence","code":"WriteFailed"}`
+	for body, want := range map[string]int{
+		`{"error":"資料含有無法儲存的內容","code":"WriteFailed"}`: 0, `{"error":"","code":"WriteFailed"}`: 1, `{"error":null,"code":"WriteFailed"}`: 1,
+		`{"code":"WriteFailed"}`: 1, `{"error":"x","code":"Other"}`: 1,
+	} {
+		got, err := Run(responseSide(t, nil, node), responseSide(t, nil, body), []Case{{Name: "m", Method: "GET", Path: "/", Messages: []string{"/error"}}})
+		if err != nil || len(got) != want {
+			t.Errorf("%s 得到 %v %v", body, got, err)
 		}
 	}
 }
@@ -207,5 +250,15 @@ func TestEmptyResponse(t *testing.T) {
 	c.Path = "/unexpected"
 	if _, err := side.send(c); err == nil || strings.Contains(err.Error(), "private") {
 		t.Fatalf("unexpected response content should fail without echoing it: %v", err)
+	}
+}
+
+// MCP 工具的結果是包在文字裡的 JSON，新增的識別碼要從裡面取出。
+func TestLookupText(t *testing.T) {
+	v := map[string]any{"text": `{"a":{"id":"x"}}`, "plain": "不是 JSON", "id": "y"}
+	for ptr, want := range map[string]any{"/id": "y", "/text|/a/id": "x", "/text|/b": nil, "/text|/id": nil, "/plain|/id": nil, "/none|/id": nil} {
+		if got, ok := lookupText(v, ptr); got != want || ok != (want != nil) {
+			t.Errorf("%s 得到 %v %v", ptr, got, ok)
+		}
 	}
 }

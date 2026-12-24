@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import { apiGet, apiPatch } from '@/lib/clientApi';
-import type { InvoiceAllocationMethod } from '@/lib/invoiceCore';
-import type { InvoiceCandidate, InvoiceDetail } from '@/lib/invoiceStore';
+import type { InvoiceAllocationMethod, InvoiceCandidate, InvoiceDetail } from '@/types/api';
 
 export const invoiceMoney = new Intl.NumberFormat('zh-TW', {
   style: 'currency', currency: 'TWD', maximumFractionDigits: 2,

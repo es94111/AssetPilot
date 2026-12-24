@@ -1,12 +1,14 @@
+import { Suspense } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import StockTxClient from "@/components/features/stocks/StockTxClient";
-import { requireServerAuth } from "@/lib/serverAuth";
+import { PageSkeleton } from "@/components/ui/AsyncState";
 
-export default async function TransactionsPage() {
-  const user = await requireServerAuth();
+export default function TransactionsPage() {
   return (
-    <AppLayout user={user}>
-      <StockTxClient />
+    <AppLayout>
+      <Suspense fallback={<PageSkeleton />}>
+        <StockTxClient />
+      </Suspense>
     </AppLayout>
   );
 }

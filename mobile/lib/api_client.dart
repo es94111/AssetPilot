@@ -444,7 +444,16 @@ class ApiClient {
   String _errorMessage(http.Response res) {
     try {
       final body = jsonDecode(utf8.decode(res.bodyBytes));
-      if (body is Map && body['error'] != null) return '${body['error']}';
+      // 有些回應的 error 是英文代碼，說明放在 message；有些相反。顯示有中文的那一個。
+      final texts = body is Map
+          ? [body['message'], body['error']].nonNulls.map((v) => '$v')
+          : const <String>[];
+      if (texts.isNotEmpty) {
+        return texts.firstWhere(
+          (text) => text.runes.any((c) => c > 0x7f),
+          orElse: () => texts.last,
+        );
+      }
     } catch (_) {}
     return '請求失敗（HTTP ${res.statusCode}）';
   }

@@ -1,6 +1,5 @@
 // tests/lib/apiIntegrationUi.test.ts — API 整合設定頁 UI 邏輯（issue #273）
-// 零相依純函式測試，不需 PostgreSQL；另外斷言 UI 的 scope／event 清單與
-// labelKey 與後端核心（lib/apiTokenCore.ts）及 zh-TW 字典一致，避免漂移。
+// 零相依純函式測試；另外斷言 labelKey 與 zh-TW 字典一致。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -16,7 +15,6 @@ import {
   webhookEventLabelKey,
   webhookActiveLabelKey,
 } from '../../lib/apiIntegrationUi.ts';
-import { API_TOKEN_SCOPES, WEBHOOK_EVENTS } from '../../lib/apiTokenCore.ts';
 import { zhTW } from '../../lib/i18n/dictionaries/zh-TW.ts';
 
 function lookup(path: string): unknown {
@@ -27,11 +25,6 @@ function lookup(path: string): unknown {
 
 const SCOPES = API_TOKEN_SCOPE_OPTIONS.map((option) => option.value);
 const EVENTS = WEBHOOK_EVENT_OPTIONS.map((option) => option.value);
-
-test('scope 與事件清單與 lib/apiTokenCore.ts 的權威定義一致', () => {
-  assert.deepEqual(SCOPES, [...API_TOKEN_SCOPES]);
-  assert.deepEqual(EVENTS, [...WEBHOOK_EVENTS]);
-});
 
 test('每個選項的 labelKey 都存在於 zh-TW 字典且為非空字串', () => {
   for (const option of [...API_TOKEN_SCOPE_OPTIONS, ...WEBHOOK_EVENT_OPTIONS]) {

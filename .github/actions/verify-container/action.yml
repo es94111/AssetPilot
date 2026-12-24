@@ -41,7 +41,10 @@ runs:
             exit 1
             ;;
         esac
-        printf 'arch=%s\n' "${PLATFORM#linux/}" >> "$GITHUB_OUTPUT"
+        arch="${PLATFORM#linux/}"
+        # 版本號寫進映像標籤，可用 docker image inspect 查到。
+        version="$(jq -er '.currentVersion | strings | select(test("^[0-9A-Za-z.+-]+$"))' changelog.json)"
+        printf 'arch=%s\nversion=%s\n' "$arch" "$version" >> "$GITHUB_OUTPUT"
 
     - name: Start a loopback-only registry
       shell: bash
@@ -72,11 +75,12 @@ runs:
           SENTRY_ORG=${{ env.SENTRY_ORG }}
           SENTRY_PROJECT=${{ env.SENTRY_PROJECT }}
           SENTRY_RELEASE=${{ env.SENTRY_RELEASE }}
+          ASSETPILOT_VERSION=${{ steps.arch.outputs.version }}
         secrets: |
           sentry_auth_token=${{ env.SENTRY_AUTH_TOKEN }}
         # 每個架構各自一份快取，互不覆蓋。
-        cache-from: type=gha,scope=assetpilot-container-${{ steps.arch.outputs.arch }}
-        cache-to: type=gha,scope=assetpilot-container-${{ steps.arch.outputs.arch }},mode=max
+        cache-from: type=gha,scope=assetpilot-container-go-${{ steps.arch.outputs.arch }}
+        cache-to: type=gha,scope=assetpilot-container-go-${{ steps.arch.outputs.arch }},mode=max
 
     - name: Resolve the exact platform manifest
       id: manifest
@@ -115,6 +119,13 @@ runs:
         severity: HIGH,CRITICAL
         ignore-unfixed: 'false'
         exit-code: '1'
+
+    # 檢查用 Go 寫成，在容器外執行。
+    - name: Setup Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: server/go.mod
+        cache-dependency-path: server/go.sum
 
     - name: Smoke-test the verified platform
       shell: bash

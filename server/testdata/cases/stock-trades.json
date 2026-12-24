@@ -1,0 +1,22 @@
+{
+  "stock-charges": {
+    "count": 6000,
+    "sha256": "27b6e1f5699d70a215318d89392d88b272158b4fa78606993fbc258ccd6f14cd"
+  },
+  "stock-drip": {
+    "count": 4000,
+    "sha256": "7fe0c343c2b686592a9ef9284263ca7c8393d399055295078172d70c2faa8934"
+  },
+  "stock-hash": {
+    "count": 3000,
+    "sha256": "ccf5b582a9a71b99bd8689985bf8a8ed8fca41dc60f31d06e9d061c63af09ff6"
+  },
+  "stock-marks": {
+    "count": 3000,
+    "sha256": "a66ae538c6b16110774278f8b52fb8ec4d45be05838b8b75bf90fd53b1d3ba46"
+  },
+  "stock-settings": {
+    "count": 2740,
+    "sha256": "cafdde9a7342052ddaeda57818466bb1d6d85eb3e327192a602eb34a2ba40a1d"
+  }
+}

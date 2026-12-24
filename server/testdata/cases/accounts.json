@@ -1,0 +1,34 @@
+{
+  "account-delta": {
+    "count": 4000,
+    "sha256": "0f454f02e72b1ab2b0ac72ab7e9c55948136e20f8cfc73078df876b69e7ac82f"
+  },
+  "account-kind": {
+    "count": 3000,
+    "sha256": "a1dedd76f3681db42101e835d4625b51b94c7aa385b044d7e3cd077918ba1d71"
+  },
+  "amortization": {
+    "count": 2585,
+    "sha256": "39c094825ca4c3a035b626830f12f8027938a62302d1d93454e4d7cd73bea64b"
+  },
+  "closing-day": {
+    "count": 2000,
+    "sha256": "f2046b9d2ab96b3736cfd78fbb1f321578edc856633d3b907e93878ea1147953"
+  },
+  "goal-reminders": {
+    "count": 2000,
+    "sha256": "fc4bcc3cf0702ef3541b44e2267001df5716277e0934363694c6344379ccc0df"
+  },
+  "goal-request": {
+    "count": 4000,
+    "sha256": "973734479794b86b5a01ee350a75a53b0bd6fffdedfed7ecc6191492786355db"
+  },
+  "plan-request": {
+    "count": 4000,
+    "sha256": "6244c0a8171691027695894d5d640a1d3bcc7737bf67b32cf5bca072cd9eeda5"
+  },
+  "statement-cycle": {
+    "count": 3408,
+    "sha256": "a97e0280c7e39e8f99e98012dfbd0e9b7c04b13706a0f9552a20f9b18cab4ff7"
+  }
+}

@@ -6,18 +6,23 @@ import { recognition } from './recognition.mjs';
 import { storage } from './storage.mjs';
 import { identity } from './identity.mjs';
 import { oauth } from './oauth.mjs';
+import { withMCPTools } from './mcp.mjs';
 import { admin } from './admin.mjs';
 import { credentials } from './credentials.mjs';
 import { invoices, withInvoiceBindings } from './invoices.mjs';
-import { publicApi } from './public-api.mjs';
+import { publicApi, withPublicApiChecks } from './public-api.mjs';
 import { withTransactionImports } from './transaction-imports.mjs';
 import { withCSVImports } from './csv-imports.mjs';
 import { ofxRequests } from './ofx-imports.mjs';
 import { investments, withPerformanceExports, withStockDeletionChecks } from './investments.mjs';
+import { withRecurringTrades } from './stock-recurring.mjs';
+import { withDividendBuys } from './dividends.mjs';
+import { stockFileSteps } from './stock-files.mjs';
 import { profile } from './profile.mjs';
 import { transactions, transactionBoundaries, withForeignExpense, withTransferChecks } from './transactions.mjs';
 import { ledgers } from './ledgers.mjs';
 import { finance } from './finance.mjs';
+import { withReportChecks } from './reports.mjs';
 // Only explicit operation definitions produce cases. Missing groups fail coverage.mjs.
 const core = [];
 const sessions = {
@@ -91,7 +96,7 @@ group('createSystemUpdateApp', 'POST', '/api/system/update-app', {
   invalid: { body: { version: [] }, status: 501 },
 });
 
-// Keep retired login and LINE checks with identity. They do not need the core
+// Keep retired login, Apple and LINE checks with identity. They do not need the core
 // ledger fixtures. Both suites must stay below the per-IP request budget.
 const accounts = [];
 const authGroup = addGroup.bind(null, accounts);
@@ -101,6 +106,9 @@ for (const [operation, method, path, body] of [
   ['createAuthLine', 'POST', '/api/auth/line', { code: 'fixture', state: 'fixture' }],
   ['getAuthLineAuthorize', 'GET', '/api/auth/line/authorize'],
   ['getAuthLineState', 'GET', '/api/auth/line/state'],
+  ['createAuthApple', 'POST', '/api/auth/apple', { identityToken: 'fixture', state: 'fixture' }],
+  ['getAuthAppleState', 'GET', '/api/auth/apple/state'],
+  ['createAccountLinkApple', 'POST', '/api/account/link-apple', { identityToken: 'fixture', state: 'fixture' }],
   ['createAuthLogin', 'POST', '/api/auth/login', { email: 'fixture@example.test', password: 'test-only' }],
   ['createAuthRegister', 'POST', '/api/auth/register', { email: 'fixture@example.test', password: 'test-only' }],
   ['createLineWebhook', 'POST', '/api/line/webhook', { events: [] }],
@@ -186,6 +194,35 @@ finance(group, read, write);
 
 await transactions(group, read, write);
 
+const recSteps = [];
+{
+  const headers = { Cookie: sessions.owner, Origin: '{{base}}' };
+  // 前面的步驟已經把使用者的時區改成東京。用台北的日期，每晚 11 點到 12 點之間會差一天。
+  const day = (n) => new Date(Date.now() + 9 * 3600000 - n * 86400000).toISOString().slice(0, 10);
+  let n = 0;
+  const send = (operation, method, path, body, more = {}) => recSteps.push({
+    name: operation + '/post-' + ++n, method, path, headers, ...(body ? { body } : {}), expectStatus: 200, ...more });
+  const process = (generated) => send('processRecurring', 'POST', '/api/recurring/process', {}, { expect: { '/generated': generated } });
+  send('createAccount', 'POST', '/api/accounts', { name: 'REC 卡', category: 'credit_card', currency: 'TWD', overseasFeeRate: 1.5 }, { expectStatus: 201, save: { recCard: '/id' }, timestamps: ['/updatedAt'] });
+  send('createCategory', 'POST', '/api/categories', { name: 'REC 分類', type: 'expense', color: '#112233' }, { save: { recCat: '/id' } });
+  send('createCategory', 'POST', '/api/categories', { name: 'REC 會刪除', type: 'expense', color: '#112233' }, { save: { recGone: '/id' } });
+  const usd = { type: 'expense', accountId: '{{recCard}}', categoryId: '{{recCat}}', amount: 12.34, currency: 'USD', fxRate: 32.125, frequency: 'weekly', startDate: day(20), note: '訂閱' };
+  send('createRecurring', 'POST', '/api/recurring', usd, { save: { recUsd: '/id' } });
+  // 舊結構的交易一定要有帳戶，Node 沒有指定帳戶就無法入帳。Go 可以，由 internal/recurring 的測試檢查。
+  const place = globalThis.process.env.TEST_SCHEMA === 'legacy' ? { accountId: '{{recCard}}' } : {};
+  send('createRecurring', 'POST', '/api/recurring', { type: 'income', amount: '99.5', frequency: 'daily', startDate: day(40), includeInStats: false, ...place }, { save: { recDaily: '/id' } });
+  send('createRecurring', 'POST', '/api/recurring', { ...usd, categoryId: '{{recGone}}' }, { save: { recBad: '/id' } });
+  send('deleteCategory', 'DELETE', '/api/categories/{{recGone}}');
+  process(44);
+  process(0);
+  send('getRecurring', 'GET', '/api/recurring');
+  send('updateRecurring', 'PUT', '/api/recurring/{{recBad}}', { ...usd, frequency: 'yearly', startDate: day(400), fxRate: 7, fxFee: 2.5, note: '' });
+  send('toggleRecurring', 'PATCH', '/api/recurring/{{recDaily}}/toggle');
+  send('updateRecurring', 'PUT', '/api/recurring/{{recUsd}}', { ...usd, startDate: day(6) }); // 改起始日，這一週入帳過就不再入帳
+  process(2); // 只有改成年繳的那一筆
+  send('getRecurring', 'GET', '/api/recurring');
+}
+
 // These run after all scenarios that rely on the fixture IDs.
 group('deleteTagsId', 'DELETE', '/api/tags/{{tag}}', {
   ...write, invalid: { path: '/api/tags/missing', status: 404 },
@@ -232,10 +269,23 @@ export function runsFor(name) {
   return [cases.filter((c) => c.kind !== 'viewer'), cases.filter((c) => c.kind === 'viewer')];
 }
 
+// 超級管理員登入超過五分鐘時，這些操作要先確認身分。降級和只改前綴不用。
+const staleAdmin = {
+  updateAdminUsersId: [['promote', '/api/admin/users/guest', { isAdmin: true, adminRole: 'super' }], ['readonly', '/api/admin/users/guest', { isAdmin: true }]],
+  updateDatabaseMegaS4: [['bucket', '/api/database/mega-s4', { bucket: 'other' }]],
+  createDatabaseExport: [['export', '/api/database/export', { passphrase: '{{backupPhrase}}' }], ['restore', '/api/database/import', {}]],
+};
+
 export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
+    if (kind === 'success' && staleAdmin[operation]) {
+      return [request, ...staleAdmin[operation].map(([name, path, body]) => ({
+        name: operation + '/stale-' + name, method: request.method, path, body, expectStatus: 403,
+        headers: { Origin: '{{base}}', Cookie: 'authToken={{staleToken}}' }, expect: { '/reauthRequired': true, '/reauth': 'passkey' },
+      }))];
+    }
     if (operation === 'createTransaction' && kind === 'success') {
       return [...withForeignExpense(request), ...transactionBoundaries(request)];
     }
@@ -248,7 +298,17 @@ export function requestsFor(cases) {
     }
     if (operation === 'getStockPerformance' && kind === 'success') return withPerformanceExports(request);
     if (operation === 'createStockTransaction' && kind === 'success') return withStockDeletionChecks(request);
+    if (operation === 'deleteStockRecurring' && kind === 'success') return withRecurringTrades(request);
+    if (operation === 'syncStockDividends' && kind === 'success') return [...withDividendBuys(request), ...stockFileSteps(request)];
+    if (operation === 'updateV1ExpenseCategory' && kind === 'success') return withPublicApiChecks(request);
+    if (operation === 'createMcp' && kind === 'success') return withMCPTools(request);
     if (operation === 'patchV1Invoice' && kind === 'success') return withInvoiceBindings(request);
+    if (operation === 'getReports' && kind === 'success') {
+      // The board always covers the signed-in user, even with the shared ledger selected.
+      return [request, { ...request, name: operation + '/info-board', path: '/api/reports?include=infoBoard',
+        expect: { '/infoBoard/hasRecordedData': true } }];
+    }
+    if (operation === 'exportReportsCsv' && kind === 'success') return withReportChecks(request);
     if (operation === 'getTwseStock' && kind === 'success') {
       return [request, { ...request, name: operation + '/not-found', path: '/api/twse/stock/0000', expect: { '/found': false } }];
     }
@@ -263,6 +323,7 @@ export function requestsFor(cases) {
       });
       return [request, probe('at-limit', 0, 400, 'ValidationError'), probe('too-large', 1, 413, 'PayloadTooLarge')];
     }
+    if (operation === 'deleteTagsId' && kind === 'success') return [request, ...recSteps];
     if (!workbook) return [request];
     if (kind !== 'success' || request.method !== 'GET' || request.sheet !== 'csv' || !request.path.endsWith('?format=csv')) {
       throw new Error('Expected a CSV export for ' + operation);

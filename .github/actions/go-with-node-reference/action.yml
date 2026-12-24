@@ -1,0 +1,46 @@
+name: Set up Go and the Node reference
+description: >-
+  Set up Go, then check out the last release that still contains the Node server (the
+  node-reference tag) into .node-reference and install it, so the Go tests can
+  compare against it. The tag never moves; a missing tag fails the job.
+inputs:
+  node-version:
+    description: Node version the reference runs on.
+    required: true
+  build:
+    description: Set to true to also build its web pages, which the parity run needs.
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Setup Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: server/go.mod
+        cache-dependency-path: server/go.sum
+
+    - name: Checkout the Node reference
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: node-reference
+        path: .node-reference
+        persist-credentials: false
+
+    - name: Setup Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: .node-reference/package-lock.json
+
+    - name: Install the Node reference
+      shell: bash
+      env:
+        BUILD: ${{ inputs.build }}
+      run: |
+        if [[ "$BUILD" == true ]]; then
+          node tools/node-reference.mjs --build
+        else
+          node tools/node-reference.mjs
+        fi

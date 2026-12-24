@@ -32,7 +32,7 @@ import {
 import { TRANSACTION_BATCH_LIMIT, TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transactionEditRules';
 import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/receiptOcrPrefill';
-import type { LinkedInvoiceSummary } from '@/lib/invoiceCore';
+import type { LinkedInvoiceSummary } from '@/types/api';
 import TransactionInvoiceDialog, { TransactionInvoiceButton, type TransactionInvoiceSelection } from './TransactionInvoiceDialog';
 
 const EMPTY_FORM = { date: '', type: 'expense', amount: '', categoryId: '', accountId: '', note: '', excludeFromStats: false, currency: 'TWD', fxRate: '', fxFee: '' };
@@ -163,7 +163,7 @@ function labelForType(type: string, t: (path: string) => string) {
   return type;
 }
 
-export default function TransactionsClient(_props: { user?: any } = {}) {
+export default function TransactionsClient() {
   const { t, locale } = useT();
   const showToast = useToast();
   const { activeId, canWrite } = useActiveLedger();
@@ -941,9 +941,10 @@ export default function TransactionsClient(_props: { user?: any } = {}) {
       ? { categoryId: batchCategoryId || null }
       : { date: batchDate };
     try {
-      await apiPost('/api/transactions/batch-update', { ids, patch });
+      const result = await apiPost('/api/transactions/batch-update', { ids, patch });
       setBatchModal(null);
       setSelected(new Set());
+      if (result?.skippedIds?.length) showToast(t('features.tags.batchResult', { changed: result.updated, skipped: result.skippedIds.length }));
       await load(page);
       notifyDataChanged('transactions');
     } catch (e: any) {

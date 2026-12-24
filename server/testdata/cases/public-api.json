@@ -1,0 +1,10 @@
+{
+  "v1-cursor": {
+    "count": 3000,
+    "sha256": "39e9377c16aac4d74c41c62320c0939102c43ade9402ee7068a60f17dce4508c"
+  },
+  "v1-transaction": {
+    "count": 2000,
+    "sha256": "19be5eeb97eae18e201496dd0ee26a7b8d202cb679f912f03a9813f27e6df6ef"
+  }
+}

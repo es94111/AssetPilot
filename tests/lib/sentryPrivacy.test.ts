@@ -1,5 +1,4 @@
 // tests/lib/sentryPrivacy.test.ts — Web／伺服器端 Sentry 隱私遮蔽驗證。
-// 執行方式：npm run test:sentry-privacy
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -127,63 +126,6 @@ test('parseSentryTracesSampleRate 預設與夾值', () => {
   assert.equal(parseSentryTracesSampleRate('-1'), 0);
 });
 
-import {
-  buildSentryIngestUrl,
-  buildSentryTunnelForwardHeaders,
-  parseSentryEnvelopeDsn,
-} from '../../lib/sentryTunnel.ts';
-
-test('tunnel 轉送標頭不含 IP／Cookie／Authorization', () => {
-  const headers = buildSentryTunnelForwardHeaders(
-    new Headers({
-      'user-agent': 'TestBrowser/1.0',
-      'x-forwarded-for': '203.0.113.9',
-      'cf-connecting-ip': '203.0.113.9',
-      cookie: 'authToken=secret',
-      authorization: 'Bearer secret',
-    }),
-  );
-  assert.equal(headers['user-agent'], 'TestBrowser/1.0');
-  assert.equal(headers['Content-Type'], 'application/x-sentry-envelope');
-  for (const name of Object.keys(headers)) {
-    assert.ok(
-      !['x-forwarded-for', 'cf-connecting-ip', 'cookie', 'authorization'].includes(
-        name.toLowerCase(),
-      ),
-      `不應轉送 ${name}`,
-    );
-  }
-});
-
-test('tunnel envelope DSN 解析與 ingest URL 推導', () => {
-  const dsn = 'https://publickey@o123.ingest.de.sentry.io/456';
-  const body = new TextEncoder().encode(
-    `${JSON.stringify({ dsn, sent_at: '2026-12-13T00:00:00Z' })}\n{"type":"event"}\n{}`,
-  );
-  assert.equal(parseSentryEnvelopeDsn(body), dsn);
-  assert.equal(parseSentryEnvelopeDsn(new TextEncoder().encode('not json')), null);
-
-  const ingest = buildSentryIngestUrl(dsn);
-  assert.ok(ingest?.startsWith('https://o123.ingest.de.sentry.io/api/456/envelope/?'));
-  assert.ok(ingest?.includes('sentry_key=publickey'));
-  assert.equal(buildSentryIngestUrl('not-a-dsn'), null);
-  assert.equal(buildSentryIngestUrl('https://o123.ingest.de.sentry.io/456'), null);
-});
-
-test('tunnel 不轉送 Referer，DSN 路徑前綴保留', () => {
-  const headers = buildSentryTunnelForwardHeaders(
-    new Headers({ referer: 'https://asset.example/transactions?q=secret' }),
-  );
-  assert.equal(headers.referer, undefined);
-  assert.equal(headers.Referer, undefined);
-
-  const ingest = buildSentryIngestUrl(
-    'https://publickey@sentry.example.com/sentry/456',
-  );
-  assert.ok(
-    ingest?.startsWith('https://sentry.example.com/sentry/api/456/envelope/?'),
-  );
-});
 
 test('DOM 麵包屑整筆丟棄（aria-label 可能含財務明細）', () => {
   assert.equal(

@@ -2,7 +2,6 @@
 
 import { useState, type ComponentType } from "react";
 import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
-import { useRouter } from "next/navigation";
 import {
   KawaiiBankBuildingIcon,
   KawaiiBellIcon,
@@ -69,11 +68,12 @@ const moduleIcons: Record<DashboardModuleId, ComponentType<KawaiiIconProps>> = {
 export function DashboardPersonalization({
   initialLayout,
   initialUpdatedAt,
+  onSaved,
 }: {
   initialLayout: DashboardLayoutPreference;
   initialUpdatedAt: number;
+  onSaved: () => void;
 }) {
-  const router = useRouter();
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const [layout, setLayout] = useState(initialLayout);
@@ -125,7 +125,7 @@ export function DashboardPersonalization({
         throw new Error(body.message || t("dashboard.personalize.saveError"));
       }
       setMessage({ kind: "success", text: t("dashboard.personalize.saved") });
-      router.refresh();
+      onSaved();
       setOpen(false);
     } catch (error) {
       setMessage({

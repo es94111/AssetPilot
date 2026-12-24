@@ -1,0 +1,130 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+
+	"github.com/es94111/AssetPilot/server/db"
+	"github.com/es94111/AssetPilot/server/internal/config"
+)
+
+// versionTable 記錄資料表升級到第幾版，由 goose 管理。
+//
+// 名稱以 assetpilot_migration_ 開頭，Node 與 Go 的備份都會略過這種資料表：版本屬於這個資料庫，
+// 不屬於資料，還原備份時不能被換掉。
+const versionTable = "assetpilot_migration_versions"
+
+// Migrate 建立資料表並登記版本。只有後面沒有 Node 時才呼叫（見 config.NodeBehind），過渡期由 Node 負責。
+//
+// 空的資料庫會建立完整的結構與預設資料。已經有資料表的，結構相符才登記為第 1 版；
+// 不符就回傳 *SchemaError，什麼都不改。好幾個程式同時啟動時一個一個來，只有第一個會建立。
+func (s *Store) Migrate(ctx context.Context, env config.Env) error {
+	conn, err := OpenDirect(ctx, env)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = conn.Close(ctx) // 同時放開下面的鎖
+	}()
+	// 鎖放在交易裡，經過交易型的連線池代理時也有效。
+	lock, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	for _, sql := range []string{
+		"SET LOCAL idle_in_transaction_session_timeout = 0",
+		"SELECT pg_advisory_xact_lock(hashtextextended('assetpilot:schema', 0))",
+	} {
+		if _, err := lock.Exec(ctx, sql); err != nil {
+			return err
+		}
+	}
+
+	registered, err := versionRegistered(ctx, lock)
+	if err != nil {
+		return err
+	}
+	if !registered {
+		found, err := hasTables(ctx, lock)
+		if err != nil {
+			return err
+		}
+		if found { // 動手之前先確認，不符時連版本紀錄都不留
+			if _, err := s.VerifySchema(ctx); err != nil {
+				return err
+			}
+		}
+	}
+
+	pool := stdlib.OpenDB(*conn.Config())
+	defer func() { _ = pool.Close() }()
+	provider, err := goose.NewProvider(goose.DialectPostgres, pool, nil,
+		goose.WithTableName(versionTable), goose.WithDisableGlobalRegistry(true), goose.WithSlog(slog.New(slog.NewTextHandler(io.Discard, nil))),
+		goose.WithGoMigrations(goose.NewGoMigration(1, &goose.GoFunc{RunTx: baseline}, nil)))
+	if err != nil {
+		return err
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		var partial *goose.PartialError
+		if errors.As(err, &partial) {
+			err = partial.Err
+		}
+		return fmt.Errorf("建立資料表: %w", err)
+	}
+	return nil
+}
+
+func versionRegistered(ctx context.Context, tx pgx.Tx) (registered bool, err error) {
+	var exists bool
+	if err := tx.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", "public."+versionTable).Scan(&exists); err != nil || !exists {
+		return false, err
+	}
+	err = tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM public."+versionTable+" WHERE version_id = 1 AND is_applied)").Scan(&registered)
+	return registered, err
+}
+
+const tableCount = "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('users', 'transactions', 'accounts')"
+
+// hasTables 判斷這是不是 AssetPilot 的資料庫。部署者自己放的其他資料表不算。
+func hasTables(ctx context.Context, tx pgx.Tx) (bool, error) {
+	var n int
+	err := tx.QueryRow(ctx, tableCount).Scan(&n)
+	return n > 0, err
+}
+
+// baseline 是第 1 版，內容等於 v6 過橋版建立的結構。已經有資料表時不用做事，Migrate 已經核對過。
+// 整段在同一個交易裡，中途失敗不會留下一半的資料表。
+func baseline(ctx context.Context, tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRowContext(ctx, tableCount).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, baselineSQL())
+	return err
+}
+
+// baselineSQL 去掉 pg_dump 開頭的連線設定。它們會留在連線上影響後面的查詢，
+// 而且 transaction_timeout 只有 PostgreSQL 17 以後才認得。
+func baselineSQL() string {
+	var b strings.Builder
+	b.WriteString("SET LOCAL check_function_bodies = false;\n")
+	for line := range strings.Lines(db.Schema) {
+		if !strings.HasPrefix(line, "SET ") && !strings.HasPrefix(line, "SELECT pg_catalog.set_config(") {
+			b.WriteString(line)
+		}
+	}
+	b.WriteString(db.Seed)
+	return b.String()
+}

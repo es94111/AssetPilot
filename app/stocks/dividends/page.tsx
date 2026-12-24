@@ -1,12 +1,14 @@
+import { Suspense } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import DividendsClient from "@/components/features/stocks/DividendsClient";
-import { requireServerAuth } from "@/lib/serverAuth";
+import { PageSkeleton } from "@/components/ui/AsyncState";
 
-export default async function DividendsPage() {
-  const user = await requireServerAuth();
+export default function DividendsPage() {
   return (
-    <AppLayout user={user}>
-      <DividendsClient />
+    <AppLayout>
+      <Suspense fallback={<PageSkeleton />}>
+        <DividendsClient />
+      </Suspense>
     </AppLayout>
   );
 }

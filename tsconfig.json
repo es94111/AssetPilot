@@ -37,12 +37,12 @@
     "**/*.tsx",
     ".next/dev/types/**/*.ts",
     ".next/types/**/*.ts",
-    "next-env.d.ts",
-    "build/types/**/*.ts",
-    "build/dev/types/**/*.ts"
+    "next-env.d.ts"
   ],
   "exclude": [
     "node_modules",
+    ".node-reference",
+    "web-dist",
     "pull-backups",
     "docs/marketing-screenshots"
   ]

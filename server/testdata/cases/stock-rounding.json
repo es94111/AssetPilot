@@ -1,0 +1,10 @@
+{
+  "import-twd": {
+    "count": 4000,
+    "sha256": "988b61b766c36a3a75e9b4fb38249bf87a9113580a2eb689cc4757d054024c1d"
+  },
+  "stock-rounding": {
+    "count": 4000,
+    "sha256": "edc59897aecc8933e3e0b053f11b38fd66282c0dcc84e4f1d730ef2cdde2007a"
+  }
+}

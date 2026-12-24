@@ -5,8 +5,8 @@ import { requestsFor, runsFor, scenarios, suites } from './scenarios.mjs';
 
 test('count the actual API operations and require four cases for every write', () => {
   const missing = coverage([]);
-  assert.equal(operations.length, 353);
-  assert.equal(missing.length, 1278);
+  assert.equal(operations.length, 354);
+  assert.equal(missing.length, 1282);
   assert.ok(missing.includes('createAccount/viewer'));
   assert.ok(!missing.includes('getAccounts/viewer'));
 });
@@ -101,6 +101,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
   if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
+  if (['passkeys', 'admin', 'storage'].includes(suite)) known.add('staleToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx', 'invoiceOther']) known.add(name);
   // Check the actual wire order, including requests generated from a base case.
   // Values captured in one database run are unavailable in the next.
@@ -145,7 +146,6 @@ test('third-party bindings and logins require the correct member and independent
     const state = expanded[i - 1];
     assert.equal(state.name, c.name + '/state');
     assert.equal(state.headers.Cookie, c.headers.Cookie);
-    assert.equal(state.path.endsWith('flow=link'), c.path === '/api/account/link-apple');
   }
   assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, provider: 'owner' } : c)), /provider member/);
 });
@@ -205,7 +205,7 @@ test('stock performance exports use the same portfolio and dates as the JSON rep
 test('extra requests are unique and do not double count coverage, including multi-format exports', () => {
   const expanded = requestsFor(scenarios);
   assert.equal(new Set(expanded.map((c) => c.name)).size, expanded.length);
-  const books = expanded.filter((c) => c.sheet === 'xlsx');
+  const books = expanded.filter((c) => c.sheet === 'xlsx' && !c.name.includes('/file-'));
   assert.equal(books.length, 6);
   const performanceCSV = expanded.filter((c) => c.name === 'getStockPerformance/csv');
   assert.equal(performanceCSV.length, 1);
@@ -231,7 +231,27 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(transfers.length, 16);
   const boundaries = expanded.filter((c) => /\/txn0[34]-/.test(c.name));
   assert.equal(boundaries.length, 17);
-  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries];
+  const boards = expanded.filter((c) => c.name === 'getReports/info-board');
+  assert.equal(boards.length, 1);
+  const posts = expanded.filter((c) => c.name.includes('/post-'));
+  assert.equal(posts.length, 15);
+  const recurring = expanded.filter((c) => c.name.startsWith('processStockRecurring/') && !scenarios.some((base) => base.name === c.name));
+  assert.equal(recurring.length, 30);
+  const dividends = expanded.filter((c) => c.name.includes('/div-'));
+  assert.equal(dividends.length, 14);
+  const files = expanded.filter((c) => c.name.includes('/file-'));
+  assert.equal(files.length, 11);
+  const reports = expanded.filter((c) => c.name.startsWith('reports/'));
+  assert.equal(reports.length, 57);
+  const api = expanded.filter((c) => c.name.includes('/api01-'));
+  assert.equal(api.length, 32);
+  const mcp = expanded.filter((c) => c.name.includes('/mcp01-'));
+  assert.equal(mcp.length, 81);
+  const mismatch = expanded.filter((c) => /\/(mismatch|login-state|already-linked)$/.test(c.name));
+  assert.equal(mismatch.length, 3);
+  const stale = expanded.filter((c) => c.name.includes('/stale-'));
+  assert.equal(stale.length, 9);
+  const extras = [stale, mismatch, books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp, files];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);
@@ -431,6 +451,21 @@ test('STK-04 checks a temporary short position and a valid whole-batch delete', 
   assert.deepEqual(pair.expect, { '/deleted': 2 });
 });
 
+test('recurring investments book real trades and stay clear of the shared request budget', () => {
+  const requests = requestsFor(suites.get('investments'));
+  const steps = requests.filter((c) => c.name.startsWith('processStockRecurring/') && !/\/(anonymous|viewer|invalid|success)$/.test(c.name));
+  assert.equal(steps.length, 30);
+  assert.equal(requests.length, 301);
+  const at = (name) => requests.findIndex((c) => c.name === name);
+  assert.equal(requests[at('deleteStockRecurring/success') + 1], steps[0]);
+  assert.ok(at(steps.at(-1).name) < at('deleteStock/success'));
+  // One run books a whole-share and a fractional trade, one cannot afford a share and one has no trades.
+  const run = (name) => steps.find((c) => c.name.endsWith('/' + name)).expect;
+  assert.deepEqual(run('first'), { '/generated': 2, '/skipped': 2 });
+  assert.deepEqual(run('restored'), { '/generated': 0, '/skipped': 0 });
+  assert.equal(new Set(steps.map((c) => c.headers['X-Ledger-Id'])).size, 1);
+});
+
 test('successful token revocations must assert a zero-length body on both stations', () => {
   const group = scenarios.filter((c) => c.operation === 'createOauthRevoke');
   for (const kind of ['viewer', 'success']) {
@@ -445,8 +480,8 @@ test('fixed-clock timestamps must be validated and included in the comparison', 
   const requests = requestsFor(scenarios);
   assert.equal(requests.filter((c) => 'ignore' in c).length, 0);
   const checked = requests.filter((c) => c.timestamps);
-  assert.equal(checked.length, 93);
-  assert.equal(checked.flatMap((c) => c.timestamps).length, 137);
+  assert.equal(checked.length, 101);
+  assert.equal(checked.flatMap((c) => c.timestamps).length, 145);
   assert.deepEqual(checked.find((c) => c.name === 'getDashboard/success').timestamps, ['/dataStatus/generatedAt']);
 });
 

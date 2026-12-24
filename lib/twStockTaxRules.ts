@@ -36,17 +36,50 @@ export const TW_DAY_TRADE_TAX_EFFECTIVE_UNTIL = "2027-12-31";
  */
 export const TW_DAY_TRADE_TAX_HALF_FACTOR = 0.5;
 
-export function isDayTradeTaxEffective(date: string): boolean {
+/** 日期要真實存在，而且在 from 到 until 之間（含頭尾）。 */
+function isDateWithin(date: string, from: string, until: string): boolean {
   const value = String(date || "");
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    value < TW_DAY_TRADE_TAX_EFFECTIVE_FROM ||
-    value > TW_DAY_TRADE_TAX_EFFECTIVE_UNTIL
-  ) {
-    return false;
-  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < from || value > until) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function isDayTradeTaxEffective(date: string): boolean {
+  return isDateWithin(date, TW_DAY_TRADE_TAX_EFFECTIVE_FROM, TW_DAY_TRADE_TAX_EFFECTIVE_UNTIL);
+}
+
+/**
+ * 債券 ETF 停徵證券交易稅：證券交易稅條例第 2 條之 1。
+ *
+ * 依代號第六碼分辨（證交所與櫃買中心的取號規則）：
+ *   B  被動式債券 ETF，例如 00679B。
+ *   C  被動式債券 ETF 加掛的外幣受益憑證，例如 00687C 是 00687B 的美元版，是同一檔基金。
+ *   D  主動式債券 ETF，例如 00980D。
+ *   https://www.twse.com.tw/zh/products/securities/etf/products/bfIncome.html（B、C）
+ *   https://www.twse.com.tw/zh/products/securities/etf/products/active-list.html（A、D）
+ *   https://www.tpex.org.tw/zh-tw/product/etf/product/serial_active_etf.html（A、D）
+ * 槓桿型 L、反向型 R 不適用停徵。平衡型 T、股票型的外幣加掛 K 不是債券 ETF。
+ *
+ * 期間：現行條文到民國 115 年 12 月 31 日（2026-12-31），只有被動式。立法院 2026-12-22 三讀，
+ * 延長到 2036-12-31，並從 2027-01-01 起納入主動式，在那之前主動式照 ETF 稅率課徵。
+ *   https://www.cna.com.tw/news/afe/202612220034.aspx、https://udn.com/news/story/7243/9954673
+ * 2026-12-24 查詢時總統還沒有公布，公布後要再確認日期與適用範圍。
+ *
+ * 和 server/internal/stocks/fees.go 的常數要一起改。
+ */
+export const TW_BOND_ETF_TAX_EXEMPT_FROM = "2017-01-01";
+export const TW_ACTIVE_BOND_ETF_TAX_EXEMPT_FROM = "2027-01-01";
+export const TW_BOND_ETF_TAX_EXEMPT_UNTIL = "2036-12-31";
+
+/**
+ * 債券 ETF 在停徵期間賣出不課證交稅。只看 ETF 類型，因為其他證券的代號也會用 B、C 結尾，
+ * 例如特別股 2881C 與牛熊證。
+ */
+export function isBondEtfTaxExempt(stockType: string, symbol: string, date: string): boolean {
+  const kind = /^00\d{2,4}([BCD])$/.exec(String(symbol || ""))?.[1];
+  if (stockType !== "etf" || !kind) return false;
+  const from = kind === "D" ? TW_ACTIVE_BOND_ETF_TAX_EXEMPT_FROM : TW_BOND_ETF_TAX_EXEMPT_FROM;
+  return isDateWithin(date, from, TW_BOND_ETF_TAX_EXEMPT_UNTIL);
 }
 
 /** 賣出證交稅最低徵收金額（元）。 */

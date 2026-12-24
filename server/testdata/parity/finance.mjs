@@ -31,8 +31,9 @@ export function finance(group, read, write) {
   }
 
   group('getTransactionsAttachmentsStorage', 'GET', '/api/transactions/attachments/storage', {
-    ...read, expect: { '/local/directory': '{{photoRoot}}' }, save: { checkedRoot: '/local/directory' },
-    invalid: { path: '/api/transactions/attachments/storage?ledgerId=other', status: 400 },
+    // Go 只給管理員看伺服器的路徑，所以用管理員的個人帳本比對。
+    ...read, shared: false, role: 'admin', expect: { '/local/directory': '{{photoRoot}}' }, save: { checkedRoot: '/local/directory' },
+    invalid: { path: '/api/transactions/attachments/storage?ledgerId=other', status: 404 },
   });
 
   for (const entry of [
@@ -82,6 +83,9 @@ export function finance(group, read, write) {
     ...write, body: { ...rule, amount: 310 }, invalid: { body: { ...rule, amount: 0 }, status: 400 },
   });
   group('toggleRecurring', 'PATCH', '/api/recurring/{{recurring}}/toggle', {
+    ...write, invalid: { path: '/api/recurring/missing/toggle', status: 404 },
+  });
+  group('toggleRecurringFromApp', 'POST', '/api/recurring/{{recurring}}/toggle', {
     ...write, invalid: { path: '/api/recurring/missing/toggle', status: 404 },
   });
   group('processRecurring', 'POST', '/api/recurring/process', {

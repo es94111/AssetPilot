@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import Select from '@/components/ui/Select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ApiResponseError, apiFetch, apiPatch, getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
-import type { LinkedInvoiceSummary } from '@/lib/invoiceCore';
-import type { InvoiceDetail } from '@/lib/invoiceStore';
+import type { InvoiceDetail, LinkedInvoiceSummary } from '@/types/api';
 import { InvoiceItemSubtotal, InvoiceTotals, invoiceMoney } from '@/components/features/invoices/InvoiceDetails';
 
 export type TransactionInvoiceSelection = {

@@ -827,7 +827,7 @@ components:
     StockRecurringSummary:
       type: object
       required: [id, stockId, accountId, market, currency, stockName, amount, frequency, startDate,
-                 isActive, lastGenerated]
+                 isActive, lastGenerated, lastBoughtDate, stopReason, stopSince]
       properties:
         id: { type: string }
         stockId: { type: string }
@@ -839,7 +839,15 @@ components:
         frequency: { type: string }
         startDate: { type: [string, "null"] }
         isActive: { type: boolean }
-        lastGenerated: { type: [string, "null"] }
+        lastGenerated: { type: [string, "null"], description: 已經處理到哪一期，包含跳過的期數 }
+        lastBoughtDate: { type: [string, "null"], description: 上次買進的成交日 }
+        stopReason:
+          type: [string, "null"]
+          enum: [account, waiting, amount, skipped, noPrice, null]
+          description: |
+            啟用中卻沒有買進的原因。account 扣款帳戶已刪除；waiting 還沒取得股價，會自動再試；
+            amount 金額不足一股；skipped 當天沒有成交或計畫暫停過，不補買；noPrice 同 skipped，而且連續兩期以上、超過 30 天。
+        stopSince: { type: [string, "null"], description: 從哪一期開始沒有買進 }
     StockImportResult:
       type: object
       required: [imported, skipped, errors, warnings]
@@ -1046,6 +1054,34 @@ components:
         role: { type: string, enum: [owner, editor, viewer] }
         memberCount: { type: integer }
         createdAt: { type: integer }
+        timezone:
+          type: string
+          description: 此帳本計算日期所用的 IANA 時區。共享帳本為帳本時區，個人帳本為使用者時區
+    InfoBoardRow:
+      type: object
+      required: [group, item, values]
+      properties:
+        group: { type: string }
+        item: { type: string }
+        values: { type: array, minItems: 12, maxItems: 12, items: { type: number } }
+        tone: { type: string, enum: [asset, income, debt, investment, expense] }
+    InfoBoardSection:
+      type: object
+      required: [title, totalLabel, totalMode, tone, rows]
+      properties:
+        title: { type: string }
+        totalLabel: { type: string }
+        totalMode: { type: string, enum: [change, sum] }
+        tone: { type: string, enum: [asset, income, debt, investment, expense] }
+        rows: { type: array, items: { $ref: '#/components/schemas/InfoBoardRow' } }
+    InfoBoard:
+      type: object
+      required: [year, visibleThroughMonthIndex, sections, hasRecordedData]
+      properties:
+        year: { type: integer }
+        visibleThroughMonthIndex: { type: integer, minimum: 0, maximum: 11 }
+        sections: { type: array, items: { $ref: '#/components/schemas/InfoBoardSection' } }
+        hasRecordedData: { type: boolean }
     LedgerMemberRole:
       type: object
       required: [userId, role]
@@ -2231,6 +2267,22 @@ components:
 
   # 站內 API 的共用錯誤回應（統一錯誤格式 ErrorResponse）
   responses:
+    McpTransportError:
+      description: MCP 傳輸層的錯誤，還沒開始處理訊息
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [jsonrpc, error, id]
+            properties:
+              jsonrpc: { type: string, enum: ['2.0'] }
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: integer }
+                  message: { type: string, minLength: 1 }
+              id: { type: 'null' }
     OAuthError:
       description: OAuth 請求或用戶端認證失敗
       content:
@@ -2261,6 +2313,17 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ReauthRequired:
+      description: 登入太久，需要重新驗證身分。沒有任何登入方式可以驗證時 reauthRequired 為 false，要先新增 Passkey
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+              reauthRequired: { type: boolean }
+              reauth: { type: string, enum: [passkey, login] }
     Forbidden:
       description: 權限不足、帳本唯讀或請求來源不被允許（CSRF）
       content:
@@ -2347,8 +2410,8 @@ security:
 # ─────────────────────────────────────────
 # 路由定義
 # ─────────────────────────────────────────
-# 本區段操作清單與程式 app/api/**/route.ts 的一致性由
-# npm run check:openapi（tools/check-openapi-drift.ts）把關：
+# 本區段的操作與參數名稱由 server/internal/routes 的 TestDocumentMatchesRoutes
+# 和 Go 登記的路由雙向核對：
 # 新增/移除/改名端點時須同步更新此文件，否則檢查失敗。
 paths:
   /api/ledgers:
@@ -2711,8 +2774,8 @@ paths:
                   turnstileSiteKey: { type: [string, "null"] }
                   turnstileEnabled: { type: boolean }
                   turnstileVerificationEnabled: { type: boolean }
-                  appleClientId: { type: [string, "null"] }
-                  appleEnabled: { type: boolean }
+                  appleClientId: { type: "null", description: Apple 登入已停用，固定為 null }
+                  appleEnabled: { type: boolean, enum: [false], description: Apple 登入已停用，固定為 false }
                   registrationEnabled: { type: boolean }
                   oauthRegistrationEnabled: { type: boolean }
                   publicRegistration: { type: boolean }
@@ -2801,6 +2864,11 @@ paths:
       tags: [Auth]
       summary: 取得 Google OAuth state nonce
       security: []
+      parameters:
+        - name: purpose
+          in: query
+          description: 填 link 時取得綁定 Google 用的 state，需要登入，只有同一次登入能用在 linkGoogle
+          schema: { type: string, enum: [link] }
       responses:
         "200":
           description: State token
@@ -2812,6 +2880,13 @@ paths:
                 properties:
                   state: { type: string }
                   bindingToken: { type: string }
+                  reauth:
+                    type: string
+                    enum: [none, passkey, login]
+                    description: 只有 purpose=link 時才有，意思和 getPasskeyRegisterChallenge 相同
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+          description: purpose=link 但沒有登入
 
   /api/auth/google:
     post:
@@ -2843,6 +2918,12 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
           description: Token 驗證失敗
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 不被信任的請求來源、Google 信箱還沒有驗證、不允許註冊，或帳號已停用
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 信箱的帳號已連結另一個 Google 帳號（code 為 google_account_mismatch）
 
   # ── Passkey (WebAuthn) 認證 ─────────────
   /api/auth/passkey/challenge:
@@ -2896,6 +2977,9 @@ paths:
         "401":
           $ref: '#/components/responses/Unauthorized'
           description: Passkey 驗證失敗
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 不被信任的請求來源，或帳號已停用
 
   # ── 帳號設定 ──────────────────────────
   /api/user/login-audit:
@@ -3008,10 +3092,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [credential]
+              description: 網頁送 code、state、redirect_uri；App 送 credential
               properties:
-                credential:
-                  type: string
+                credential: { type: string, description: Google ID token }
+                code: { type: string, description: Google 授權視窗回傳的授權碼 }
+                state: { type: string, description: 由 authGoogleState（purpose=link）取得，只能用一次 }
+                redirect_uri: { type: string }
       responses:
         "200":
           description: 綁定成功
@@ -3028,6 +3114,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: Google 信箱還沒有驗證，或登入太久需要重新驗證身分（reauthRequired 為 true，reauth 是驗證方式）
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 已綁定另一個 Google 帳號，要先解除（code 為 google_already_linked）
 
   /api/account/unlink-google:
     post:
@@ -3086,10 +3178,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [key, challenge]
+                required: [key, challenge, reauth]
                 properties:
                   key: { type: string }
                   challenge: { type: string }
+                  reauth:
+                    type: string
+                    enum: [none, passkey, login]
+                    description: 新增登入方式前要怎麼驗證身分。none 不必；passkey 用既有的 Passkey（見 registerPasskey 的 authentication）；login 要重新登入
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -3131,11 +3227,17 @@ paths:
           application/json:
             schema:
               type: object
-              required: [registration, challengeKey]
+              required: [challengeKey]
+              description: |
+                送 registration 新增一把 Passkey。只送 authentication 時是用既有的 Passkey 重新驗證身分，
+                通過之後同一次登入五分鐘內可以新增登入方式。
               properties:
                 registration:
                   type: object
                   description: WebAuthn registration response
+                authentication:
+                  type: object
+                  description: WebAuthn authentication response
                 challengeKey:
                   type: string
                 deviceName:
@@ -3147,15 +3249,21 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [success, id]
+                required: [success]
+                anyOf:
+                  - required: [id]
+                  - required: [reauthenticated]
                 properties:
                   success: { type: boolean }
-                  id: { type: string }
+                  id: { type: string, description: 新的 Passkey，只驗證身分時沒有 }
+                  reauthenticated: { type: boolean, description: 只驗證身分時是 true }
         "400":
           $ref: '#/components/responses/ValidationError'
           description: Challenge 過期或驗證失敗
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/ReauthRequired'
 
   /api/account/recovery-codes:
     get:
@@ -3213,7 +3321,7 @@ paths:
                   error: { type: string }
                   reauthRequired: { type: boolean, const: true }
         "403":
-          description: 需要重新驗證時附上 reauthRequired，來源檢查失敗時只回傳 error
+          description: 需要重新驗證時 reauthRequired 為 true；沒有任何登入方式可以驗證時為 false，要先新增 Passkey；來源檢查失敗時只回傳 error
           content:
             application/json:
               schema:
@@ -3221,7 +3329,7 @@ paths:
                 required: [error]
                 properties:
                   error: { type: string }
-                  reauthRequired: { type: boolean, const: true }
+                  reauthRequired: { type: boolean }
 
   /api/auth/recovery/verify:
     post:
@@ -3283,7 +3391,7 @@ paths:
     post:
       operationId: completeRecovery
       tags: [Auth]
-      summary: 註冊新 Passkey 後消耗復原碼並登入（可選擇移除其他 Passkey，並登出所有既有工作階段）
+      summary: 註冊新 Passkey 後消耗復原碼並登入（可選擇移除其他 Passkey，並登出所有既有工作階段、撤銷 API Token 與 AI 工具連線、解除 Google 連結、停用 Webhook、刪除推播訂閱）
       requestBody:
         required: true
         content:
@@ -3307,15 +3415,27 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [user, currentLogin, removedPasskeys]
+                required: [user, currentLogin, removedPasskeys, revokedApiTokens, revokedAiConnections, unlinkedGoogle, disabledWebhooks, removedPushSubscriptions]
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
-                  currentLogin: { $ref: '#/components/schemas/LoginAudit' }
+                  currentLogin:
+                    description: 復原已經生效但登入紀錄寫不進去時是 null
+                    anyOf:
+                      - $ref: '#/components/schemas/LoginAudit'
+                      - { type: "null" }
                   removedPasskeys: { type: integer }
+                  revokedApiTokens: { type: integer, description: 一併撤銷的 API Token 數，只算原本有效的 }
+                  revokedAiConnections: { type: integer, description: 一併撤銷的 AI 工具連線數，只算原本有效的 }
+                  unlinkedGoogle: { type: boolean, description: 原本有連結 Google，這次已解除 }
+                  disabledWebhooks: { type: integer, description: 一併停用的 Webhook 數，只算原本啟用中的 }
+                  removedPushSubscriptions: { type: integer, description: 一併刪除的瀏覽器推播訂閱數 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 不被信任的請求來源，或帳號已停用
         "409":
           $ref: '#/components/responses/Conflict'
           description: 復原碼已被使用
@@ -4146,6 +4266,7 @@ paths:
       operationId: updateTransaction
       tags: [Transactions]
       summary: 更新交易
+      description: 收入與支出不能改成轉帳，轉帳也不能改成收入或支出（422）。修改轉帳時 type 帶原本的類型，另一筆的日期、金額與對方帳戶一起改。
       parameters:
         - name: txId
           in: path
@@ -4161,7 +4282,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: [income, expense]
+                  enum: [income, expense, transfer_in, transfer_out]
                 amount:
                   type: number
                 originalAmount:
@@ -4613,7 +4734,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BatchIdsInput"
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  description: 最多 500 筆。手續費與原交易、轉帳的兩筆會一起刪除。
+                  items:
+                    type: string
+                expected_updated_at:
+                  type: object
+                  description: 每一筆看到的 updatedAt，以交易 ID 為鍵。版本不同時整批都不執行。沒有列出的不檢查。
+                  additionalProperties: { type: integer }
       responses:
         "200":
           description: 刪除成功
@@ -4632,12 +4764,17 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/transactions/batch-update:
     post:
       operationId: batchUpdateTransactions
       tags: [Transactions]
       summary: 批次更新交易（分類 / 帳戶 / 日期）
+      description: 國外刷卡手續費跟著原交易一起改，只選手續費時回 422。轉帳的另一筆日期一起改，兩筆不能在同一個帳戶，幣別也要相同，也不能清空帳戶。轉帳沒有分類，只改分類時略過轉帳並列在 skippedIds。
       requestBody:
         required: true
         content:
@@ -4659,6 +4796,10 @@ paths:
                       type: string
                     date:
                       type: string
+                expected_updated_at:
+                  type: object
+                  description: 每一筆看到的 updatedAt，以交易 ID 為鍵。版本不同時整批都不執行。沒有列出的不檢查。
+                  additionalProperties: { type: integer }
       responses:
         "200":
           description: 更新成功
@@ -4672,12 +4813,22 @@ paths:
                   affectedCount: { type: integer }
                   updated: { type: integer }
                   updatedAt: { type: integer }
+                  skippedIds: { type: array, items: { type: string }, description: 只改分類時略過的轉帳，沒有時不回傳 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: 分類或帳戶不屬於這個帳本、只選了手續費，或轉帳的兩個帳戶幣別不同
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
 
   /api/transactions/import:
     post:
@@ -5305,6 +5456,29 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    post:
+      operationId: toggleRecurringFromApp
+      tags: [Recurring]
+      summary: 啟用 / 停用固定收支（已上架的 App 使用，和 PATCH 相同）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 狀態已切換
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/recurring/process:
     post:
@@ -5486,6 +5660,12 @@ paths:
             type: string
             pattern: '^[A-Za-z]{3}$'
             default: TWD
+        - name: include
+          in: query
+          description: 帶 infoBoard 時，回應另含登入者本人的資訊看板年度月表，不隨目前帳本改變
+          schema:
+            type: string
+            enum: [infoBoard]
       responses:
         "200":
           description: 報表資料；指定非 TWD 基準時另含匯率來源、ISO 8601 UTC 時間戳與可用幣別
@@ -5502,6 +5682,9 @@ paths:
                   catMap: { type: object }
                   dailyMap: { type: object, additionalProperties: { type: number } }
                   monthlyMap: { type: object, additionalProperties: { type: number } }
+                  infoBoard:
+                    $ref: '#/components/schemas/InfoBoard'
+                    description: 只有 include=infoBoard 時才有
         "400":
           $ref: '#/components/responses/ValidationError'
           description: 日期區間無效、基準幣別不在 ISO 4217 白名單或匯率不可用
@@ -6244,6 +6427,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: 配股已經賣出，刪除後持股會變成負數
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/stock-dividends/batch-delete:
     post:
@@ -6330,10 +6519,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [synced, skipped, errors]
+                required: [synced, skipped, needsReview, errors]
                 properties:
                   synced: { type: integer }
                   skipped: { type: integer }
+                  needsReview: { type: integer, description: 跳過的之中需要使用者確認的筆數，原因列在 errors }
                   errors: { type: array, items: { type: string } }
                   message: { type: string }
 
@@ -8938,51 +9128,13 @@ paths:
       operationId: createAccountLinkApple
       tags:
       - Account
-      summary: 綁定 Apple 帳號
-      security:
-      - cookieAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bindingToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                identityToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                state:
-                  type: string
-            example:
-              bindingToken: example
-              identityToken: example
-              state: example
+      summary: 綁定 Apple 帳號（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
       responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  appleEmail:
-                    type: string
-                  appleId:
-                    type: string
-                  success:
-                    type: boolean
-                additionalProperties: true
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Gone'
 
   /api/account/link-line:
     post:
@@ -9296,6 +9448,7 @@ paths:
       tags:
       - Account
       summary: 解除 Apple 帳號綁定
+      description: Apple 登入已停用，這裡只用來解除先前的綁定，不檢查剩餘的登入方式。
       security:
       - cookieAuth: []
       responses:
@@ -9837,91 +9990,26 @@ paths:
       operationId: createAuthApple
       tags:
       - Auth
-      summary: 以 Apple 身分登入
-      security:
-      - cookieAuth: []
-      description: proxy 閘門要求攜帶 authToken Cookie（未帶回 401）；路由本身不另驗證使用者身分。
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bindingToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                fullName:
-                  type: string
-                identityToken:
-                  type: string
-                  description: 敏感值，範例請用假資料；伺服器不回傳明文
-                state:
-                  type: string
-                turnstileToken:
-                  type: string
-            example:
-              bindingToken: example
-              fullName: example
-              identityToken: example
-              state: example
+      summary: 以 Apple 身分登入（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
       responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  currentLogin:
-                    type: object
-                    additionalProperties: true
-                  user:
-                    type: object
-                    additionalProperties: true
-                additionalProperties: true
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        '410':
+          $ref: '#/components/responses/Gone'
 
   /api/auth/apple/state:
     get:
       operationId: getAuthAppleState
       tags:
       - Auth
-      summary: 查詢Apple 登入 state
-      security:
-      - cookieAuth: []
-      parameters:
-      - name: flow
-        in: query
-        required: false
-        schema:
-          type: string
+      summary: 查詢 Apple 登入 state（已停用）
+      security: []
+      deprecated: true
+      description: 此端點已停用，固定回覆 410。
       responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  bindingToken:
-                    type: string
-                  nonce:
-                    type: string
-                  state:
-                    type: string
-                additionalProperties: true
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '410':
+          $ref: '#/components/responses/Gone'
 
   /api/auth/line:
     post:
@@ -10571,10 +10659,20 @@ paths:
             text/event-stream:
               schema:
                 type: string
+        '202':
+          description: 只有通知或回應，沒有需要回覆的請求
+        '400':
+          $ref: '#/components/responses/McpTransportError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '406':
+          $ref: '#/components/responses/McpTransportError'
+        '413':
+          $ref: '#/components/responses/McpTransportError'
+        '415':
+          $ref: '#/components/responses/McpTransportError'
 
   /api/oauth/authorize:
     post:
@@ -12131,6 +12229,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/transactions/batch-tags:
     post:
@@ -15216,7 +15316,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -15290,7 +15390,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -15355,7 +15455,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -15406,7 +15506,19 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
+        '409':
+          description: 另一個還原正在執行，或 Restic 正在備份
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: 備份檔超過約 200 MiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '422':
           description: 內容無法處理
           content:
@@ -15415,6 +15527,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServerError'
+          description: 資料庫忙碌（database_busy）或唯讀（database_read_only），資料沒有改變
 
   /api/database/mega-s4:
     get:
@@ -15533,7 +15648,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
 
   /api/database/restic:
     get:

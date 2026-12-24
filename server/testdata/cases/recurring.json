@@ -1,0 +1,10 @@
+{
+  "recurring-next-anchored": {
+    "count": 4000,
+    "sha256": "acdc1fc30d67d8098240fe31a814fca7985cae8bb28de479fb2a4e31a5c736b5"
+  },
+  "recurring-original": {
+    "count": 3000,
+    "sha256": "b8cde2ec1fed5b60aa2e4688e5db9c8286ee1f1e92e24e0a280a63afc8953226"
+  }
+}

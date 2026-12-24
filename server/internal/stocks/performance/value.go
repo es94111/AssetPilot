@@ -6,7 +6,6 @@ import (
 	"encoding/json/v2"
 	"slices"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
@@ -73,18 +72,7 @@ func decimalText(d *apd.Decimal) *string {
 	if d == nil {
 		return nil
 	}
-	var r apd.Decimal
-	r.Reduce(d)
-	exp := int64(r.Exponent) + r.NumDigits() - 1
-	var s string
-	switch {
-	case r.IsZero():
-		s = "0"
-	case exp <= -7 || exp >= 21:
-		s = strings.ToLower(r.Text('E'))
-	default:
-		s = r.Text('f')
-	}
+	s := money.Text(d)
 	return &s
 }
 
@@ -144,15 +132,24 @@ type MissingPrice struct {
 }
 
 func closeAt(quotes []Quote, date, earliest string) *apd.Decimal {
+	_, price := closeOn(quotes, date, earliest)
+	return price
+}
+
+// closeOn 另外回傳收盤價的日期，找不到時價格是 nil。
+func closeOn(quotes []Quote, date, earliest string) (string, *apd.Decimal) {
 	// 相同日期先採用最後一筆。非正數價格繼續往前找。
 	i := sort.Search(len(quotes), func(i int) bool { return quotes[i].Date > date })
 	for i--; i >= 0 && quotes[i].Date >= earliest; i-- {
 		if price := dec(quotes[i].Close); price.Sign() > 0 {
-			return price
+			return quotes[i].Date, price
 		}
 	}
-	return nil
+	return "", nil
 }
+
+// CarryDays 是收盤價最多往後沿用的天數，涵蓋週末與連假。超過就視為缺價，不會用估計值代替。
+const CarryDays = 7
 
 type portfolio struct {
 	positions map[string]*apd.Decimal
@@ -163,7 +160,7 @@ type portfolio struct {
 }
 
 func newPortfolio(in Input) *portfolio {
-	p := &portfolio{positions: make(map[string]*apd.Decimal), trades: in.Transactions, prices: make(map[string][]Quote), carry: 7}
+	p := &portfolio{positions: make(map[string]*apd.Decimal), trades: in.Transactions, prices: make(map[string][]Quote), carry: CarryDays}
 	if in.CarryDays != nil {
 		p.carry = *in.CarryDays
 	}
@@ -198,7 +195,7 @@ func (p *portfolio) advance(c *calc, day time.Time) (*apd.Decimal, []string) {
 	var missing []string
 	for _, id := range p.order {
 		held := p.positions[id]
-		if held.IsZero() {
+		if held.Sign() <= 0 { // 賣超的舊帳沒有市值，和持股頁相同
 			continue
 		}
 		price := closeAt(p.prices[id], date, earliest)

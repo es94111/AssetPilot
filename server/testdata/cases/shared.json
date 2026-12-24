@@ -1,0 +1,22 @@
+{
+  "convert-twd": {
+    "count": 4360,
+    "sha256": "f3b4ccdc63804dd3d8109427abd7d76918a879dbb32ecd9bd5b5c2c2c94fb975"
+  },
+  "currency-code": {
+    "count": 2500,
+    "sha256": "782e36c4e9e641719094b1853ecc22af651e6f04f1f925bd6ce424973add4299"
+  },
+  "date-input": {
+    "count": 4000,
+    "sha256": "b92f9694dc13f158c3e413255a43e1be34703731e077721f961131471b25baf3"
+  },
+  "plain-secret": {
+    "count": 2000,
+    "sha256": "91229fc68d534f0329ae2469d1d068c52c4d602d9ea41e15d9d5ee8acc3a360b"
+  },
+  "stock-market": {
+    "count": 4000,
+    "sha256": "c827919811bdc4322347278dcccedd1b884f7b1cddd41c2bd59b6cca28ad9d96"
+  }
+}

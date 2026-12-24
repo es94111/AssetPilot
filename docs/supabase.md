@@ -10,10 +10,9 @@ PostgreSQL，應用程式的資料表、啟動時 schema 檢查與所有 SQL 都
 | 應用程式執行期查詢 | `DATABASE_URL` | Transaction pooler（port 6543） |
 | 還原鎖、金鑰輪替等固定單一連線的工作 | `DIRECT_URL` | Session pooler（port 5432） |
 
-相關實作：`lib/postgresConnection.ts`（連線字串解析、TLS 與 pool 設定，
-單一事實來源）、`lib/postgresRuntime.ts` + `lib/pgSyncWorker.cjs`（執行期
-連線池）、`lib/databaseBackups.ts` / `lib/postgresMigration.ts` /
-`tools/rotate-photo-master-key.ts`（維護連線，優先走 `DIRECT_URL`）。
+相關實作：`server/internal/store`（連線字串解析、TLS、連線池與結構檢查）、
+`server/internal/backup` 與 `server/internal/keyrotation`（維護連線，優先走
+`DIRECT_URL`）。
 
 ## 前提與免費方案限制
 
@@ -27,7 +26,7 @@ PostgreSQL，應用程式的資料表、啟動時 schema 檢查與所有 SQL 都
   - **無自動備份**（無 downloadable backups / point-in-time recovery）；
     請定期使用 AssetPilot 內建的加密資料庫備份功能自行備份。
 - 本專案只使用 Supabase 的 Postgres 資料庫功能，**不使用** Supabase
-  Auth、Storage 或 Realtime：登入認證（Passkey / Google / Apple）、照片
+  Auth、Storage 或 Realtime：登入認證（Passkey / Google）、照片
   儲存（本機或 S3 相容儲存）都維持原設計。
 
 ## 1. 建立 Supabase 專案
@@ -57,21 +56,23 @@ PostgreSQL，應用程式的資料表、啟動時 schema 檢查與所有 SQL 都
 說明：
 
 - 程式啟動時會自動辨識 Supabase 主機：字串沒有 `sslmode` 時自動啟用
-  TLS；`pgbouncer=true` 會先被移除再交給 node-postgres（該參數是給
-  Prisma 的提示，node-postgres 送出會被伺服器拒絕）。
+  TLS；`pgbouncer=true` 會先被移除再連線（該參數是給
+  Prisma 的提示，送出會被伺服器拒絕）。
 - Transaction pooler 下執行期 pool 上限預設 10，可用
   `DATABASE_POOL_MAX` 覆寫。
 - 資料庫還原鎖（`pg_try_advisory_xact_lock` 需在同一連線持有到還原
   結束）與照片金鑰輪替工具會自動優先使用 `DIRECT_URL`，不會誤走
   transaction pooler。
+- 啟動時的結構檢查也使用 `DIRECT_URL`。它連不上時，需要登入的功能會一直
+  回 503，紀錄裡會說明原因。
 - 本機 Docker 開發時，將 `DIRECT_URL` 留空（或不設定）即可，行為與
   原本完全相同。
 
 ## 3. 啟動並套用 schema
 
-AssetPilot 沒有獨立的 migration 指令：應用程式啟動時會自動執行
-冪等的 schema 建立／檢查（`CREATE TABLE IF NOT EXISTS` 等），因此只要
-env 設定正確，第一次啟動就會在 Supabase 上把資料表建好，不需額外步驟。
+AssetPilot 沒有獨立的 migration 指令。資料庫是空的時候，第一次啟動會把
+資料表建好，不需額外步驟。資料庫已經有內容時只檢查結構，和程式不相符就
+停止並說明原因，不會自行修改。
 
 Docker Compose 只起 app（不起隨附的 PostgreSQL）：
 
@@ -85,8 +86,8 @@ docker compose up -d --no-deps assetpilot
 `--no-deps` 是必要的：app 的 `depends_on` 仍列有本機 `postgres` 服務。
 啟動後依 README 的「首次部署與驗收」流程建立管理員並登入確認。
 
-用 Node.js 直接執行時同理：把 `.env` 的 `DATABASE_URL` / `DIRECT_URL`
-換成上面兩條字串後 `npm run build && npm start` 即可。
+自行建置執行時同理：把 `.env` 的 `DATABASE_URL` / `DIRECT_URL`
+換成上面兩條字串，再依 README 的「自行建置」啟動。
 
 ## 4. 搬移既有資料（選用）
 
@@ -113,8 +114,9 @@ pg_restore --no-owner --no-privileges --exit-on-error \
 > `keyring_control`、`system_settings` 等單例設定列；之後再做完整
 > `pg_restore` 會撞到既有物件與主鍵重複，而且 pg_restore 預設遇錯
 > 繼續，最後可能留下「一半來源資料、一半新設定」的資料庫。正確順序
-> 是先匯入（dump 本身含 schema 與資料）、成功後再啟動 app，app 的
-> 啟動檢查是冪等的，會補上 dump 之後新增的資料表。若目的地已經被
+> 是先匯入（dump 本身含 schema 與資料）、成功後再啟動 app。v7 啟動時只
+> 檢查結構，不會補上缺少的資料表，所以 dump 要來自 v6.19.0 以後的版本。
+> 更舊的資料庫請先在原本的環境更新到 v6.19.0 並啟動一次。若目的地已經被
 > app 初始化過，請在 app 停止的狀態下改用
 > `pg_restore --clean --if-exists --exit-on-error ...`，或直接刪除並
 > 重建該 Supabase 專案後再匯入。

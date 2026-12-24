@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/clientApi';
-import type { InvoiceAllocationMethod, InvoiceBindingStatus } from '@/lib/invoiceCore';
-import type { InvoiceDetail, InvoiceList } from '@/lib/invoiceStore';
+import type { InvoiceAllocationMethod, InvoiceBindingStatus, InvoiceDetail, InvoiceList } from '@/types/api';
 import InvoiceDetails, { invoiceMoney } from './InvoiceDetails';
 
 type Settings = { configured: boolean; connected: boolean; allocationMethod: InvoiceAllocationMethod };

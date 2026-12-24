@@ -1,13 +1,35 @@
 // lib/clientApi.ts — 前端 API 呼叫工具（client-side only）
 import { isLedgerDataPath, ledgerFileUrl } from './ledgerPolicy';
+import { safeOAuthReturnTo } from './loginReturn';
 
 export const ACTIVE_LEDGER_STORAGE_KEY = 'assetpilot.active-ledger-id';
 export const LEDGER_CHANGED_EVENT = 'assetpilot:ledger-changed';
 
 export class ApiResponseError extends Error {
-  constructor(public readonly status: number, message: string) {
+  readonly status: number;
+  /** 伺服器的錯誤代碼。程式要判斷原因時用它，不要比對給人看的 message。 */
+  readonly code: string;
+
+  constructor(status: number, message: string, code = '') {
     super(message);
+    this.status = status;
+    this.code = code;
   }
+}
+
+/**
+ * 回應裡給人看的錯誤說明。有些回應的 error 是英文代碼（例如 OptimisticLockConflict），說明放在 message；
+ * 有些相反，message 是英文原文。顯示有中文的那一個，都沒有時用 fallback 說明，再附上代碼。
+ */
+export function errorText(data: { error?: unknown; message?: unknown }, status: number, fallback = '操作失敗，請重新整理後再試'): string {
+  const texts = [data.message, data.error].filter(Boolean).map(String);
+  return texts.find((text) => /[^\x00-\x7f]/.test(text)) ?? `${fallback}（${texts.at(-1) ?? `HTTP ${status}`}）`;
+}
+
+/** 登入頁網址。帳本邀請與 OAuth 授權頁會帶上原網址，登入後才能接著完成。 */
+export function loginUrl(): string {
+  const returnTo = safeOAuthReturnTo(window.location.pathname + window.location.search);
+  return returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : '/login';
 }
 
 export function setActiveLedgerId(ledgerId: string): void {
@@ -49,9 +71,9 @@ export async function apiFetch(
     credentials: fetchOptions.credentials || 'include',
     headers,
   });
-  if (res.status === 401) { window.location.href = '/login'; throw new Error('請先登入'); }
+  if (res.status === 401) { window.location.href = loginUrl(); throw new ApiResponseError(401, '請先登入'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiResponseError(res.status, data.error || `HTTP ${res.status}`);
+  if (!res.ok) throw new ApiResponseError(res.status, errorText(data, res.status), String(data.code || data.error || ''));
   return data;
 }
 

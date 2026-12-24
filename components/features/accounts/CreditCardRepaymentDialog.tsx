@@ -141,14 +141,9 @@ export default function CreditCardRepaymentDialog({ open, onClose, bankAccounts,
         currency: data.currency,
       });
     } catch (err: any) {
-      const body = err?.body || {};
-      // FR-018a：收到 NoPayableCards／TotalAmountTooSmall 時保留已輸入金額並重取快照
-      if (body.code === 'NoPayableCards' || body.code === 'TotalAmountTooSmall') {
-        setSubmitError(body.error || err.message);
-        fetchSnapshot(fromAccountId);
-      } else {
-        setSubmitError(body.error || err.message || '還款失敗');
-      }
+      setSubmitError(err.message || '還款失敗');
+      // FR-018a：欠款和剛才看到的不同時，保留已輸入金額並重取快照
+      if (err.code === 'NoPayableCards' || err.code === 'TotalAmountTooSmall') fetchSnapshot(fromAccountId);
     }
     setSubmitting(false);
   }

@@ -1,4 +1,6 @@
-// Package backup 讀寫 APB1 備份檔，不執行其中的 SQL。
+// Package backup 負責整個資料庫的匯出與還原、Restic 定期備份，以及搬遷包。
+//
+// 大型資料庫都是邊讀邊寫，不會整份放進記憶體。明文的 SQL 不寫到磁碟。
 package backup
 
 import (
@@ -36,14 +38,18 @@ func ValidPassphrase(s string) bool {
 		jsin.Trim(s) != "" && utf8.RuneCountInString(s) >= 16
 }
 
-func archiveGCM(phrase string, salt []byte) (cipher.AEAD, error) {
+func archiveBlock(phrase string, salt []byte) (cipher.Block, error) {
 	// APB1 既有參數。變更任何一項都會使舊版備份無法還原。
 	key, err := scrypt.Key([]byte(phrase), salt, 32768, 8, 3, 32)
 	if err != nil {
 		return nil, err
 	}
 	defer clear(key)
-	block, err := aes.NewCipher(key)
+	return aes.NewCipher(key)
+}
+
+func archiveGCM(phrase string, salt []byte) (cipher.AEAD, error) {
+	block, err := archiveBlock(phrase, salt)
 	if err != nil {
 		return nil, err
 	}

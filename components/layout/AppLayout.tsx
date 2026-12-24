@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { KawaiiGridBentoIcon } from '@/components/icons/KawaiiIcons';
+import { LoadErrorState } from '@/components/ui/AsyncState';
+import { Button } from '@/components/ui/button';
+import { ApiResponseError } from '@/lib/clientApi';
+import { CurrentUserProvider, useCurrentUser } from './CurrentUserProvider';
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 import MobileNav from './MobileNav';
@@ -48,17 +52,32 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/settings/notifications':   'nav.notifications',
 };
 
-export default function AppLayout({ user, children }: { user: any; children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ActiveLedgerProvider>
-      <AppShell userId={String(user?.id ?? '')}>{children}</AppShell>
-    </ActiveLedgerProvider>
+    <CurrentUserProvider>
+      <ActiveLedgerProvider>
+        <AppShell>{children}</AppShell>
+      </ActiveLedgerProvider>
+    </CurrentUserProvider>
   );
 }
 
-function AppShell({ userId, children }: { userId: string; children: React.ReactNode }) {
-  const { readOnly } = useActiveLedger();
-  const { ids } = useMainNavigation(userId);
+/** 身分或帳本清單讀取失敗時，說明哪些功能暫停並提供重試。頁面其他內容照常顯示。 */
+function ShellNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useT();
+  return (
+    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-2 text-sm text-[var(--text)]">
+      <span className="min-w-0 flex-1">{message}</span>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>{t('asyncState.retry')}</Button>
+    </div>
+  );
+}
+
+function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, error: userError, retry: retryUser } = useCurrentUser();
+  const { readOnly, error: ledgerError, retry: retryLedgers } = useActiveLedger();
+  const { ids } = useMainNavigation();
+  const sessionExpired = [userError, ledgerError].find(error => error instanceof ApiResponseError && error.status === 401);
   const pathname = usePathname();
   const { t } = useT();
   const titleKey = PAGE_TITLE_KEYS[pathname];
@@ -85,7 +104,7 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
       >
         {t('shell.skipToContent')}
       </a>
-      <Sidebar userId={userId} />
+      <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav pageTitle={title} />
         <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1560px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
@@ -107,11 +126,18 @@ function AppShell({ userId, children }: { userId: string; children: React.ReactN
             </p>
           )}
           {!contentProvidesHeading && <h1 className="sr-only">{title}</h1>}
-          {children}
+          {sessionExpired ? <LoadErrorState error={sessionExpired} onRetry={retryUser} /> : (
+            <>
+              {!!userError && <ShellNotice message={t('asyncState.identityFailed')} onRetry={retryUser} />}
+              {/* 帳本管理頁自己會顯示清單的讀取失敗。 */}
+              {!!ledgerError && pathname !== '/settings/ledgers' && <ShellNotice message={t('asyncState.ledgersFailed')} onRetry={retryLedgers} />}
+              {children}
+            </>
+          )}
         </main>
       </div>
-      <MobileNav userId={userId} />
-      <OfflineSyncStatus userId={userId} />
+      <MobileNav />
+      <OfflineSyncStatus userId={user?.id ?? null} />
       <PwaRegistrar />
     </div>
   );

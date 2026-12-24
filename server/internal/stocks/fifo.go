@@ -8,6 +8,7 @@ import (
 )
 
 type Trade struct {
+	Date                    string // 只用來分辨同一天的交易，留空時不調整先後
 	Sell                    bool
 	Shares, Price, Fee, Tax *apd.Decimal
 }
@@ -43,11 +44,47 @@ func (c *calc) sub(x, y *apd.Decimal) *apd.Decimal { return c.do(money.Default.S
 func (c *calc) mul(x, y *apd.Decimal) *apd.Decimal { return c.do(money.Default.Mul, x, y) }
 func (c *calc) div(x, y *apd.Decimal) *apd.Decimal { return c.do(money.Default.Quo, x, y) }
 
+// SettleOrder 對應 settleSameDayBuysFirst，回傳計算時的先後（trades 的位置）。
+//
+// 同一天持股不足時先算買進，再算賣出：賣出的股數超過當時的持股時，把同一天後面的買進移到這筆賣出之前。
+// 只看每天結束時的持股，所以同一天先賣後買是合法的紀錄。照輸入先後計算會找不到成本，獲利就多算了整筆成本。
+// 持股足夠時順序完全不變。輸入要已經依日期排序。
+func SettleOrder(trades []Trade) ([]int, error) {
+	var c calc
+	order, moved, held := make([]int, 0, len(trades)), make([]bool, len(trades)), new(apd.Decimal)
+	for i, t := range trades {
+		switch {
+		case moved[i]:
+			continue
+		case t.Sell:
+			for j := i + 1; t.Shares.Cmp(held) > 0 && t.Date != "" && j < len(trades) && trades[j].Date == t.Date; j++ {
+				if !trades[j].Sell && !moved[j] {
+					moved[j], order = true, append(order, j)
+					held = c.add(held, trades[j].Shares)
+				}
+			}
+			if held = c.sub(held, t.Shares); held.Sign() < 0 {
+				held = new(apd.Decimal)
+			}
+		default:
+			held = c.add(held, t.Shares)
+		}
+		order = append(order, i)
+	}
+	return order, c.err
+}
+
+// CalcFIFO 的輸入依日期、建立時間、識別碼排序。同一天持股不足時先算買進，見 SettleOrder。
 func CalcFIFO(trades []Trade) (FIFO, error) {
 	var c calc
 	zero, hundred := apd.New(0, 0), apd.New(100, 0)
 	r := FIFO{TotalShares: zero, TotalCost: zero, RealizedPL: zero}
-	for i, t := range trades {
+	order, err := SettleOrder(trades)
+	if err != nil {
+		return FIFO{}, err
+	}
+	for _, i := range order {
+		t := trades[i]
 		if !t.Sell {
 			r.Lots = append(r.Lots, Lot{
 				Shares: new(apd.Decimal).Set(t.Shares),

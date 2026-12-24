@@ -1,8 +1,9 @@
 // Internal child of local.mjs. Create both databases from one disconnected seed.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { createProviders } from './providers.mjs';
+import { seedGrants, verifyRecovery } from './recovery.mjs';
 import { device, seedRecognition, recognitionEnv } from './recognition.mjs';
 import { storageEnv } from './storage.mjs';
 import { otherEndpoint } from './push.mjs';
@@ -21,6 +22,8 @@ import { verifyOFXImports } from './ofx-imports.mjs';
 import { verifyPerformanceAudits } from './investments.mjs';
 import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
+import { goStation } from './go-station.mjs';
+import { repository } from '../reference.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
@@ -38,10 +41,23 @@ const admin = new pg.Client({ connectionString: url + 'postgres' });
 const children = [];
 const issued = [];
 const mail = [];
+// --go 模式才有值：右站改成 Go 在前、Next.js 在後，左站仍是 Node。
+const go = process.env.PARITY_GO ? goStation(process.env.PARITY_GO, home, process.env.PARITY_SUITE) : null;
 const adminClock = Math.ceil(Date.now() / 1000) * 1000 + 10000;
 
 async function seed() {
   await admin.query('CREATE DATABASE parity_seed_test');
+  // TEST_SCHEMA=legacy：先放入從早期版本升級上來的結構，兩站都在這種資料庫上比對。
+  if (process.env.TEST_SCHEMA === 'legacy') {
+    const old = new pg.Client({ connectionString: url + 'parity_seed_test' });
+    await old.connect();
+    await old.query(readFileSync(new URL('../../internal/testdb/legacy.sql', import.meta.url), 'utf8'));
+    // 這四欄 Node 沒有寫入，舊結構會留下 NULL。Go 明確寫入空字串，和全新的結構相同，兩個版本讀取時也都當成一樣。
+    // 只改預設值，其他欄位仍然要求完全相同。
+    await old.query(`ALTER TABLE public.transactions ALTER COLUMN scheduled_date SET DEFAULT '', ALTER COLUMN source_recurring_id SET DEFAULT '';
+      ALTER TABLE public.stock_transactions ALTER COLUMN recurring_plan_id SET DEFAULT '', ALTER COLUMN period_start_date SET DEFAULT ''`);
+    await old.end();
+  }
   process.env.DATABASE_URL = url + 'parity_seed_test';
   const { initDB, getDB } = await import('../../../lib/db.ts');
   await initDB();
@@ -65,6 +81,15 @@ async function seed() {
         [role, role + '@example.test', 'disabled', role, role === 'admin' ? 1 : 0,
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
       inputs[role + 'Token'] = createLoginSession(role, 0, phone ? { 'x-assetpilot-device-id': device } : {}).token;
+    }
+    if (['passkeys', 'admin', 'storage'].includes(process.env.PARITY_SUITE)) {
+      const role = process.env.PARITY_SUITE === 'passkeys' ? 'owner' : 'admin';
+      if (role === 'admin') {
+        db.run("INSERT INTO passkey_credentials (credential_id,user_id,public_key,algorithm,created_at) VALUES ('stale-admin','admin','unused','ES256','2026-01-01')");
+      }
+      const stale = createLoginSession(role, 0, {});
+      db.run('UPDATE login_sessions SET login_at = login_at - 600000 WHERE id = ?', [stale.sessionId]);
+      inputs.staleToken = stale.token;
     }
     if (process.env.PARITY_SUITE === 'identity') {
       db.run(`INSERT INTO web_push_subscriptions (id,user_id,endpoint,p256dh,auth,user_agent,created_at,updated_at,last_success_at,failure_count,disabled_at)
@@ -159,6 +184,7 @@ async function seed() {
               VALUES ('old-log','owner','user','test.old','127.0.0.1','Test','2001-01-01T00:00:00.000Z','success',0,'{}')`);
     }
     if (process.env.PARITY_SUITE === 'core') installImportFault(db);
+    if (process.env.PARITY_SUITE === 'recovery') seedGrants(db);
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
       db.run(`INSERT INTO categories (id,user_id,name,type,color,sort_order)
@@ -176,52 +202,80 @@ async function seed() {
   }
 }
 
+// 不用系統配發的連接埠：那個範圍也給所有對外連線使用，伺服器還沒啟動完就可能被別人占走。
+async function freePort() {
+  for (;;) {
+    const candidate = randomInt(20000, 32000);
+    const listener = createServer();
+    listener.listen(candidate, '127.0.0.1');
+    try {
+      await once(listener, 'listening');
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+      continue;
+    }
+    await new Promise((resolve) => listener.close(resolve));
+    return candidate;
+  }
+}
+
 async function start(database, providerEnv) {
-  const listener = createServer();
-  listener.listen(0, '127.0.0.1');
-  await once(listener, 'listening');
-  const assigned = listener.address().port;
-  await new Promise((resolve) => listener.close(resolve));
+  const assigned = await freePort();
+  // 比對器連到 assigned。有 Go 站時由它接收，Next.js 改用另一個連接埠。
+  const behindGo = go && database === 'parity_b_test';
+  const nextPort = behindGo ? await freePort() : assigned;
   const smtp = await localMail();
   mail.push(smtp);
+  const env = {
+    ...(process.env.PARITY_SUITE === 'admin' ? {
+      PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
+      SSL_PATH: join(home, database, 'certificates'),
+    } : {}),
+    ...(process.env.PARITY_SUITE === 'recognition' ? {
+      ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
+    } : {}),
+    ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
+    ...providerEnv,
+    ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
+    ...(process.env.PARITY_SUITE === 'admin' ? {} : { PARITY_ISSUANCE_NOW: String(adminClock) }),
+    ...(['passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+    ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
+    PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
+    PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
+    ...smtp.env, PATH: process.env.PARITY_SUITE === 'storage' ? home : process.env.PATH, HOME: home, PORT: String(nextPort), ENV_PATH: process.env.ENV_PATH,
+    NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
+    ...(behindGo ? go.bridgeEnv : {}),
+  };
   const child = spawn(process.execPath, [
-    '--import', './server/testdata/parity/offline.mjs', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(assigned),
-  ], {
-    stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
-    env: {
-      ...(process.env.PARITY_SUITE === 'admin' ? {
-        PHOTO_MASTER_KEY: randomBytes(32).toString('base64'), PARITY_NOW: String(adminClock),
-        SSL_PATH: join(home, database, 'certificates'),
-      } : {}),
-      ...(process.env.PARITY_SUITE === 'recognition' ? {
-        ...recognitionEnv, NOTIFICATION_AI_SETTINGS_KEY: process.env.NOTIFICATION_AI_SETTINGS_KEY,
-      } : {}),
-      ...(process.env.PARITY_SUITE === 'storage' ? storageEnv() : {}),
-      ...providerEnv,
-      ...(setupToken ? { SETUP_BOOTSTRAP_TOKEN: setupToken } : {}),
-      ...(process.env.PARITY_SUITE === 'admin' ? {} : { PARITY_ISSUANCE_NOW: String(adminClock) }),
-      ...(['passkeys', 'recovery', 'setup', 'providers'].includes(process.env.PARITY_SUITE) ? { ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
-      ...(process.env.PARITY_SUITE === 'identity' ? { PARITY_PUSH: '1', ALLOWED_ORIGINS: `https://example.test,http://127.0.0.1:${assigned}` } : {}),
-      PARITY_MARKET: process.env.PARITY_SUITE === 'investments' ? '1' : '0',
-      PARITY_LOG: database, INVOS_CONNECTION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
-      TRANSACTION_PHOTO_LOCAL_DIR: join(home, database, 'photos'),
-      ...smtp.env, PATH: process.env.PARITY_SUITE === 'storage' ? home : process.env.PATH, HOME: home, PORT: String(assigned), ENV_PATH: process.env.ENV_PATH,
-      NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: url + database, ASSETPILOT_GO_JOBS: process.env.ASSETPILOT_GO_JOBS,
-    },
-  });
-  const ids = [];
-  issued.push(ids);
-  const lines = createInterface({ input: child.stdio[3] });
-  lines.on('line', (id) => ids.push(id));
+    '--import', new URL('../reference-hooks.mjs', import.meta.url).href, '--import', new URL('./offline.mjs', import.meta.url).href, 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(nextPort),
+  ], { stdio: ['ignore', 'ignore', 'ignore', go ? go.ids(database) : 'pipe'], env });
+  if (!go) {
+    const ids = [];
+    issued.push(ids);
+    const lines = createInterface({ input: child.stdio[3] });
+    lines.on('line', (id) => ids.push(id));
+  }
   children.push(child);
+  await ready(child, nextPort, database);
+  if (behindGo) {
+    const front = go.launch({ ...env, ASSETPILOT_GO_JOBS: 'invoice-match' }, assigned, nextPort);
+    children.push(front);
+    await ready(front, assigned, 'Go');
+    await go.selfCheck(assigned, adminClock);
+  }
+  return assigned;
+}
+
+async function ready(child, assigned, name) {
   for (let i = 0; i < 100 && child.exitCode === null; i++) {
     await delay(200);
     try {
       const health = await fetch(`http://127.0.0.1:${assigned}/api/health`, { signal: AbortSignal.timeout(500), redirect: 'error' });
-      if ((await health.json()).status === 'ok' && child.exitCode === null) return assigned;
-    } catch { /* Next.js is still starting. */ }
+      if ((await health.json()).status === 'ok' && child.exitCode === null) return;
+    } catch { /* The server is still starting. */ }
   }
-  throw new Error('Local instance failed to start for ' + database);
+  throw new Error('Local instance failed to start for ' + name);
 }
 
 async function checkViewer(database, inputs) {
@@ -229,7 +283,8 @@ async function checkViewer(database, inputs) {
   await db.connect();
   try {
     const { rows } = await db.query(
-      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only'");
+      // 只核對網頁的請求。API Token 與 AI 工具的紀錄由整個資料庫的比對核對。
+      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only' AND action !~ '/api/v1/|^MCP '");
     const { isLedgerDataPath } = await import('../../../lib/ledgerPolicy.ts');
     const expected = scenarios.filter((c) => c.kind === 'viewer' && isLedgerDataPath(c.path.split('?')[0]));
     assert.equal(rows.length, expected.length, 'read-only member audit count');
@@ -299,25 +354,18 @@ async function checkViewer(database, inputs) {
       console.log(database, empty ? 'initial setup completed' : 'viewer cannot repeat setup');
     }
     if (process.env.PARITY_SUITE === 'providers') {
-      const users = await db.query("SELECT id, google_id, apple_id FROM users WHERE google_id <> '' OR apple_id <> '' ORDER BY id");
+      const users = await db.query("SELECT id, google_id FROM users WHERE google_id <> '' ORDER BY id");
       const members = ['owner', 'viewer'];
-      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id, apple_id: 'apple-' + id })));
+      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id })));
       const logins = await db.query("SELECT user_id, login_method FROM login_audit_logs ORDER BY user_id, login_method");
-      assert.deepEqual(logins.rows, members.flatMap((user_id) => ['apple', 'google'].map((login_method) => ({ user_id, login_method }))));
-      console.log(database, 'provider bindings and four successful logins verified');
+      assert.deepEqual(logins.rows, members.map((user_id) => ({ user_id, login_method: 'google' })));
+      const refused = await db.query("SELECT email, login_method, failure_reason FROM login_attempt_logs WHERE failure_reason = 'google_account_mismatch'");
+      assert.deepEqual(refused.rows, [{ email: 'owner@example.test', login_method: 'google', failure_reason: 'google_account_mismatch' }]);
+      console.log(database, 'provider bindings, two successful logins and one mismatched Google account verified');
     }
     if (process.env.PARITY_SUITE === 'recovery') {
-      for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {
-        const result = await db.query(`SELECT
-          (SELECT count(*) FROM account_recovery_sessions WHERE user_id=$1 AND consumed_at > 0) AS consumed,
-          (SELECT count(*) FROM account_recovery_codes WHERE user_id=$1 AND used_at > 0) AS used,
-          (SELECT count(*) FROM account_recovery_codes WHERE user_id=$1 AND revoked_at > 0) AS revoked,
-          (SELECT count(*) FROM passkey_credentials WHERE user_id=$1) AS credentials,
-          (SELECT count(*) FROM login_sessions WHERE user_id=$1 AND revoked_at > 0) AS old,
-          (SELECT count(*) FROM login_sessions WHERE user_id=$1 AND revoked_at = 0) AS current`, [role]);
-        assert.deepEqual(result.rows, [{ consumed: '1', used: '1', revoked: '9', credentials: '1', old: String(prior), current: '1' }]);
-      }
-      console.log(database, 'both accounts recovered and previous sessions revoked');
+      await verifyRecovery(db);
+      console.log(database, 'both accounts recovered, previous sessions and external access revoked');
     }
     if (process.env.PARITY_SUITE === 'passkeys') {
       const keys = await db.query('SELECT user_id, counter FROM passkey_credentials ORDER BY user_id');
@@ -341,7 +389,7 @@ try {
   const inputs = await seed();
   await admin.query('CREATE DATABASE parity_a_test TEMPLATE parity_seed_test');
   await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
-  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders(inputs) : {};
+  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders() : {};
   const readPair = () => Promise.all(['parity_a_test', 'parity_b_test'].map((db) => snapshot(url + db)));
   const [seedA, seedB] = await readPair();
   assert.deepEqual(differences(seedA, seedB), [], 'Cloned databases must be identical before any requests');
@@ -350,17 +398,19 @@ try {
   const cases = requestsFor(scenarios);
   // Keep the event loop available to the two local SMTP sinks.
   const runner = spawn(join(home, 'parity'), [], {
-    stdio: ['pipe', 'inherit', 'inherit', 'pipe'], timeout: 180_000,
+    cwd: repository, // 讀取現在的 asset_openapi.yaml
+    stdio: ['pipe', 'inherit', 'inherit', 'pipe', ...(go ? [go.ids('parity_a_test'), go.ids('parity_b_test')] : [])], timeout: 180_000,
     env: { ...process.env, PARITY_RECEIPTS: '1' },
   });
   const stopped = once(runner, 'close');
   const fingerprints = text(runner.stdio[3]);
-  runner.stdin.end(JSON.stringify({ left, right, inputs, cases,
+  runner.stdin.end(JSON.stringify({ left, right, inputs, cases, ...(go ? { goRoutes: go.groups } : {}),
     leftInputs: { photoRoot: join(home, 'parity_a_test', 'photos') },
     rightInputs: { photoRoot: join(home, 'parity_b_test', 'photos') },
   }));
   const [[status], output] = await Promise.all([stopped, fingerprints]);
   // Exit 3 means HTTP parity passed but the responses violated OpenAPI.
+  // --go 模式的回應差異也是 3，請求都已送完，繼續比對資料庫。
   // Preserve the failure while collecting the database and remaining suite results.
   if (status === 3) process.exitCode = 2;
   else assert.equal(status, 0, 'HTTP comparison failed');
@@ -385,14 +435,12 @@ try {
     const recorded = readFileSync(join(home, db + '.calls'), 'utf8').trim().split('\n');
     if (process.env.PARITY_SUITE === 'investments') {
       // Different Next.js route bundles can cache the same monthly response separately.
-      const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx'].map((name) => 'market-' + name);
+      const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx', 'holidays', 'recurring'].map((name) => 'market-' + name);
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
     } else if (process.env.PARITY_SUITE === 'providers') {
-      // The two route bundles may share a cached copy of the issuer's public keys.
-      assert.deepEqual(recorded.filter((name) => name !== 'jwks'), ['ready', 'link-viewer', 'link-owner',
+      assert.deepEqual(recorded, ['ready', 'exchange-viewer', 'profile-viewer', 'link-owner', 'exchange-other', 'profile-other',
         'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner',
-        'local-apple-viewer', 'local-apple-owner']);
-      assert.ok([1, 2].includes(recorded.filter((name) => name === 'jwks').length));
+        'local-google-other', 'exchange-other', 'profile-other']);
     } else assert.deepEqual(recorded, calls, db + ' provider calls');
   }
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };
@@ -406,17 +454,24 @@ try {
       verifyPerformanceAudits(tables.get('public.data_operation_audit_log').rows);
     }
   }
-  const [a, b] = JSON.parse(output);
+  const [a, b, routed] = JSON.parse(output);
   const { decryptSecret } = await import('../../../lib/apiTokenCore.ts');
   const decrypt = (value) => decryptSecret(value, process.env.API_TOKEN_ENCRYPTION_KEY);
   const errors = [
     ...bindReceipts(afterA, seedA, [...a, ...mail[0].invitations], decrypt),
     ...bindReceipts(afterB, seedB, [...b, ...mail[1].invitations], decrypt),
-    ...differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1])),
+    ...(go ? go.compare(afterA, afterB, cases) : differences(bindIDs(afterA, issued[0]), bindIDs(afterB, issued[1]))),
   ];
+  go?.save(routed);
   for (const error of errors) console.error('DB-DIFF', process.env.PARITY_SUITE, error);
   if (errors.length) process.exitCode = 2;
   else console.log('DB-OK', process.env.PARITY_SUITE, afterA.size, 'tables');
+} catch (error) {
+  if (!go) throw error;
+  // 檢查沒過時只留下原因。其他錯誤保留堆疊，那是工具本身的問題。
+  const expected = error.code === 'ERR_ASSERTION' || error.code === 'GO_STATION';
+  console.error('雙站比對中止：' + (expected ? error.message : error.stack));
+  process.exitCode = 1;
 } finally {
   await Promise.all(children.map(async (child) => {
     if (child.exitCode !== null || child.signalCode !== null) return;
@@ -425,5 +480,6 @@ try {
     await closed;
   }));
   for (const smtp of mail) smtp.close();
+  go?.close();
   await admin.end();
 }

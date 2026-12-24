@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.19.0-blue" alt="version">
-  <img src="https://img.shields.io/badge/node-24.x-brightgreen" alt="node">
+  <img src="https://img.shields.io/badge/version-7.0.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
-  <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
+  <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
   <img src="https://img.shields.io/badge/openapi-3.2.0-6BA539" alt="openapi">
   <img src="https://img.shields.io/badge/docker-ready-2496ED" alt="docker">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="license">
@@ -49,7 +49,7 @@
 | 🐳 **Docker Compose 部署** | 啟動應用程式與 PostgreSQL，並從設定頁建立管理員 Passkey。 |
 | 📊 **台股深度整合** | 串接 TWSE 與櫃買中心查詢股價及同步除權息、FIFO **全精度逐筆損益**（decimal.js）、定期定額自動順延休市日、下市凍結處理。 |
 | 💱 **多幣別支援** | 串接 exchangerate-api.com 查詢匯率，ISO 4217 白名單驗證，台股／美股／外幣一體管理。 |
-| 🔐 **無密碼登入** | 支援 Passkey（WebAuthn）與選用的 Google 登入。支援的 iOS App 可在管理員啟用後使用 Apple 登入。 |
+| 🔐 **無密碼登入** | 支援 Passkey（WebAuthn）與選用的 Google 登入。 |
 | 🛡️ **安全可審計** | CSP、CORS 來源控制、記憶體內速率限制、路徑遊走偵測、Formula Injection 防護；匯出匯入、備份還原、登入嘗試全部留下稽核軌跡。 |
 | 🤖 **AI 助理整合** | 支援 **MCP OAuth 2.1**，可將 ChatGPT、Claude 等 AI 工具直接連到你的帳本，讓 AI 幫你記帳；PAT 相容模式與逐憑證寫入權限控制。 |
 | 🧭 **URL-first SPA** | 任何頁面可直連、可書籤、可分享；F5 重整不掉頁；上一頁／下一頁完整還原。 |
@@ -154,28 +154,124 @@ Synology NAS 可在 Container Manager 以相同 Compose 檔建立專案。若用
 
 也可以改用 Supabase 作為 PostgreSQL 後端：`DATABASE_URL` 填 Transaction pooler（6543）、`DIRECT_URL` 填 Session pooler（5432），再以 `docker compose up -d --no-deps assetpilot` 只啟動應用程式。完整步驟、免費方案限制與資料搬移方式見 [Supabase 資料庫啟用指南](docs/supabase.md)。
 
-### 容器維運工具
+### 容器維運指令
 
-需要執行金鑰輪替或資料移轉時，可從同版本原始碼建置 `maintenance` 階段。需要連線資料庫的指令，沿用 Compose 的 Docker 網路與 `DATABASE_URL`，並將現有資料磁碟區掛載到 `/app/data`。
-移轉工具的 `--input`、`--output` 和 `--key-file` 可使用 `/app/data` 下的絕對路徑。匯入前的回復備份會寫入該磁碟區的 `backups`。
+金鑰輪替與資料搬遷的指令已經在映像裡，直接在執行中的容器使用。它沿用容器的資料庫連線、設定與資料磁碟區，檔案路徑使用 `/app/data` 底下的絕對路徑。
 
 ```bash
-docker build --target maintenance -t assetpilot:maintenance .
-docker run --rm assetpilot:maintenance npm run check:iso
+docker compose exec assetpilot assetpilot rotate:key --purpose=api-token      # 只檢查，不修改資料
+docker compose exec assetpilot assetpilot rootkek:openbao --status
+docker compose exec assetpilot assetpilot migrate:export --output=/app/data/assetpilot.apm --generate-key
 ```
+
+| 指令 | 用途 |
+| ---- | ---- |
+| `rotate:key` | 輪替用途金鑰，見[用途金鑰環啟用與輪換](#用途金鑰環啟用與輪換) |
+| `rootkek:openbao` | 檢查或更新由 OpenBao 包裝的 Root KEK |
+| `migrate:export`、`migrate:import` | 更換所有金鑰的加密搬遷包，匯入前的副本放在 `/app/data/backups` |
+| `rotate-photo-master-key` | 沒有啟用金鑰環時更換 `PHOTO_MASTER_KEY` |
+| `healthcheck` | 給 Docker 的健康檢查使用 |
+
+映像裡沒有 shell、Node.js 與套件管理工具。要查看磁碟區的內容時，用另一個容器掛載：`docker run --rm -it --volumes-from assetpilot alpine`。
 
 本機要匯出映像交付時，可先安裝 Trivy，再執行 `bash build-docker.sh`。通過高風險及嚴重漏洞掃描後會產生 `asset-manager.tar`。
 
-### 使用 Node.js 建置
+### 健康檢查
 
-需使用 Node.js 24.x。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
+映像內建健康檢查，每 30 秒詢問一次 `/api/health`，`docker compose ps` 會顯示 `healthy`。它只確認程式有回應。資料庫離線時仍是 `healthy`，需要登入的功能會回 503，資料庫恢復後自動恢復，不必重新啟動容器。Docker 不會因為健康檢查失敗就重新啟動容器，會這樣做的平台（例如 Swarm）也只在程式真的沒有回應時才重新啟動。
+
+### 記憶體
+
+閒置時約使用 20 MB。沒有設定上限也可以執行。要限制時建議給應用程式 1 GB，會用到「壓縮舊照片」處理超大圖片時給 2 GB。PostgreSQL 在另一個容器，另外計算。
+
+| 容器上限 | 一般使用、Restic 備份 | 還原 20 萬筆交易的整庫備份 | 壓縮 1 億像素的舊照片 | 壓縮 2.68 億像素的舊照片 |
+| ---- | ---- | ---- | ---- | ---- |
+| 512 MB | 可以 | 可以，最高 392 MB | 可以，最高 463 MB | 容器被強制結束 |
+| 1 GB | 可以 | 可以 | 可以 | 容器被強制結束 |
+| 2 GB | 可以 | 可以 | 可以 | 可以，最高 1.5 GB |
+
+壓縮舊照片是管理後台的批次功能，平常上傳照片不會用到這麼多記憶體。2.68 億像素是程式接受的最大尺寸，手機的 4,800 萬像素照片約需要 370 MB。
+
+程式會讀取容器的上限，用到 75% 時開始積極回收記憶體，其餘留給備份工具。要自行指定時設定 `GOMEMLIMIT`。
+
+`/tmp` 一定要能寫入。整庫備份、個人資料包和 Restic 都在這裡放暫存檔，Restic 備份約需要資料庫加上全部照片的兩倍空間。使用唯讀檔案系統時請掛載磁碟區，或用 `TMPDIR` 指定其他位置。掛載 tmpfs 會占用容器的記憶體，只適合很小的資料量。
+
+### 自行建置
+
+需要 Node.js 26.x（只用來建置網頁）與 Go 1.27.5。先準備 PostgreSQL，再將 `.env` 的 `DATABASE_URL` 指向該資料庫。
 
 ```bash
 npm ci
 cp .env.example .env
-npm run build
-ALLOWED_ORIGINS=http://localhost:3000 npm start
+npm run build:web
+(cd server && go build -o assetpilot ./cmd/assetpilot)
+WEB_DIR=web-dist ALLOWED_ORIGINS=http://localhost:3000 ./server/assetpilot
 ```
+
+請在專案的根目錄啟動，程式會讀取這裡的 `.env` 與 `changelog.json`。網頁資料夾用 `WEB_DIR` 指定，預設是 `web`，找不到就不會啟動。要使用 Restic 備份時，`PATH` 需要有 `restic` 與和資料庫相符的 `pg_dump`。
+
+建置容器映像使用 `docker build -t assetpilot .`。
+
+### 從 v6 升級到 v7
+
+v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金鑰都不變，沿用同一個資料庫與資料磁碟區。API 維持相容，少數行為的改變列在[差異紀錄](server/PARITY.md)。
+
+1. 先確認已經是 v6.18.0 以上的版本，並啟動過一次。更舊的版本要先更新到 v6.19.0，由它把資料庫升級完。更舊版本匯出的整庫備份也不能直接還原到 v7，要先用原本的版本還原再升級。由 SQLite 搬來的舊資料庫可以直接升級。資料庫結構不符時，v7 會停止並說明原因，不會自行修改。
+2. 確認 `DIRECT_URL` 可以連線。沒有使用連線池代理時請留空。v6 只在備份與還原時使用它，v7 啟動時也會用到，連不上時網站會一直回 503。
+3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。Android App 有設定 `PLAY_INTEGRITY_ENFORCE=true` 時請先改成 `false`：v6 的 App 在登入前拿不到檢查碼，這項檢查在 v7 才會第一次真正執行。觀察幾天，登入稽核沒有 `integrity_` 開頭的失敗之後再打開。
+4. 下載一份加密的整庫備份，並保留到確認新版正常為止。
+5. 把交易照片移到磁碟區。照片預設存在容器裡，只有自己設定過 S3 的人不用做這一步。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會**永久消失**。
+
+   先停止網站，之後才不會有人再上傳漏掉的照片。停止的容器仍然可以複製檔案，第 6 步會用新版重新啟動。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
+
+   ```bash
+   docker compose stop assetpilot
+   docker volume create assetpilot_assetpilot-uploads
+   docker cp assetpilot:/app/uploads - | docker run --rm -i -v assetpilot_assetpilot-uploads:/to alpine tar x -C /to --strip-components=1
+   ```
+
+   再核對兩邊的檔案數，兩個數字要相同。不同時先不要繼續。
+
+   ```bash
+   docker cp assetpilot:/app/uploads - | docker run --rm -i alpine tar t | grep -vc '/$'
+   docker run --rm -v assetpilot_assetpilot-uploads:/to alpine find /to -type f | wc -l
+   ```
+
+   在 Windows 請用 WSL 或 Git Bash 執行。PowerShell 5.1 的 `|` 會把照片當成文字處理，檔案會壞掉。
+
+6. 換成新版的 [docker-compose.yml](docker-compose.yml)，保留自己修改過的設定，再更新並確認狀態。Compose 可能提醒照片的磁碟區不是由它建立，可以略過。
+
+   ```bash
+   docker compose pull assetpilot
+   docker compose up -d
+   docker compose ps
+   docker compose logs assetpilot
+   ```
+
+7. 登入後確認帳戶餘額、交易與照片，再按一次「立即備份」。
+
+其他改變：
+
+- 修正了股利、定期定額、先進先出與債券 ETF 證交稅等計算規則，升級後部分損益、預算與報表的數字會改變。舊紀錄不會自動改寫，可以用唯讀的 [find-old-errors.sql](server/testdata/rules/find-old-errors.sql) 列出可能算錯的紀錄。
+- 用復原碼救回帳號時，會一併撤銷 API Token 與 AI 工具連線、解除 Google 連結、停用 Webhook 並關閉推播。需要時重新建立或開啟即可，用相同信箱的 Google 帳號登入會自動連回。
+- 超級管理員下載或還原整個資料庫、更換雲端備份位置、提高別人的權限或刪除別人的帳號時，登入超過五分鐘要先用 Passkey 或 Google 確認身分。
+- `npm run` 的維運指令改成上面的[容器維運指令](#容器維運指令)，不再需要另外建置 `maintenance` 映像。
+- `NODE_OPTIONS`、`NEXT_TELEMETRY_DISABLED` 與 `POSTGRES_SYNC_RESULT_BUFFER_BYTES` 不再有作用，可以刪除。`NODE_EXTRA_CA_CERTS` 仍然有效。
+- MCP 授權頁需要 https 的 `APP_URL`，和 v6 相同。
+- 使用 nginx 時請更新設定，見[反向代理](#反向代理)。預設的上傳上限 1 MB 會擋下照片與備份還原。
+
+### 退回 v6
+
+v7 不修改既有的資料表，換回 v6 的映像就能繼續使用，v7 期間新增的資料都會保留，不必還原備份。
+
+1. 在 `docker-compose.yml` 將映像改成 `es94111/assetpilot:6.19.0`，並刪除 `read_only: true`。v6 需要寫入自己的快取。照片的磁碟區（`assetpilot-uploads`）要保留，拿掉的話照片會看起來全部不見。
+2. 執行 `docker compose up -d`，再登入確認。
+
+修正問題後，可以用同樣的方式再換回 v7。
+
+### 同時執行多個副本
+
+一般自架執行一個副本就夠，啟動不到一秒。登入用的一次性驗證碼、「剛確認過身分」的紀錄與匯入進度只存在各個副本的記憶體裡，執行兩個以上的副本時，反向代理要讓同一個人固定連到同一個副本（sticky session），否則登入與敏感操作會隨機失敗。排程、寄信、推播與備份由資料庫協調，不會重複執行。還原整庫備份時請先縮減成一個副本。
 
 ### 反向代理
 
@@ -192,6 +288,16 @@ server {
     ssl_certificate     /path/to/cert.pem;
     ssl_certificate_key /path/to/key.pem;
 
+    client_max_body_size 10m;      # 預設的 1 MB 會擋下照片
+    location ~ ^/api/(database/import|account/data-bundle)$ {
+        client_max_body_size 201m; # 整庫還原與個人資料包
+        proxy_read_timeout 600s;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
@@ -202,6 +308,10 @@ server {
     }
 }
 ```
+
+nginx 會先收完整個檔案再轉送，暫存位置（預設 `/var/cache/nginx`）至少要有 200 MB。與 AssetPilot 放在同一個 Docker 網路時，可以直接使用專案的 [nginx.conf](nginx.conf)。
+
+要使用在管理後台上傳的憑證，請掛載 `assetpilot-data` 磁碟區，並替路徑加上引號，例如 `ssl_certificate "/data/SSL/Origin Certificates/server.pem";`。檔案只有擁有者可以讀取，nginx 要由 root 啟動（官方映像的預設）才讀得到。
 
 </details>
 
@@ -220,7 +330,7 @@ Caddy 自動申請並續期 HTTPS 憑證，最省事。
 <details>
 <summary><b>Cloudflare Tunnel（可配 API Shield）</b></summary>
 
-Cloudflare Tunnel 可作為反向代理。若另用 API Shield 驗證請求，請使用符合其 OpenAPI 3.0 語意的結構。專案提供的 [OpenAPI 3.2 契約](asset_openapi.yaml) 可作為編寫請求驗證結構的參考。[Cloudflare Schema Validation 規格](https://developers.cloudflare.com/api-shield/security/schema-validation/#specifications)
+Cloudflare Tunnel 可作為反向代理。請設定 `TRUST_PROXY=cloudflare`，否則登入紀錄只會看到內部位址，所有人也會共用同一份請求次數上限。若另用 API Shield 驗證請求，請使用符合其 OpenAPI 3.0 語意的結構。專案提供的 [OpenAPI 3.2 契約](asset_openapi.yaml) 可作為編寫請求驗證結構的參考。[Cloudflare Schema Validation 規格](https://developers.cloudflare.com/api-shield/security/schema-validation/#specifications)
 </details>
 
 ---
@@ -228,16 +338,18 @@ Cloudflare Tunnel 可作為反向代理。若另用 API Shield 驗證請求，�
 ### 資料備份與還原
 
 ```bash
-# 備份應用設定與 SSL 憑證（PostgreSQL 資料請備份 assetpilot-postgres volume）
-docker run --rm -v assetpilot-data:/data -v $(pwd):/backup alpine \
-  tar czf /backup/assetpilot-backup.tar.gz -C /data .
+# 備份應用設定、SSL 憑證與本機照片（資料庫請用下面的加密備份）
+docker run --rm --volumes-from assetpilot -v "$PWD":/backup alpine \
+  tar czf /backup/assetpilot-backup.tar.gz -C /app data uploads
 
 # 還原
-docker run --rm -v assetpilot-data:/data -v $(pwd):/backup alpine \
-  tar xzf /backup/assetpilot-backup.tar.gz -C /data
+docker compose stop assetpilot
+docker run --rm --volumes-from assetpilot -v "$PWD":/backup alpine \
+  tar xzf /backup/assetpilot-backup.tar.gz -C /app
+docker compose start assetpilot
 ```
 
-PostgreSQL 資料位於資料庫 volume。`assetpilot-data` 保存應用設定、SSL 憑證和管理頁還原時建立的加密回復副本。
+PostgreSQL 資料位於資料庫 volume。`assetpilot-data` 保存應用設定、SSL 憑證和管理頁還原時建立的加密回復副本。`assetpilot-uploads` 保存存在本機的交易照片。`assetpilot-tmp` 是備份時的暫存檔，可以隨時刪除。
 
 超級管理員可在「設定 → 資料匯出／匯入」下載加密的 `.apb` 整庫備份，或上傳至 MEGA S4。備份時輸入並確認至少 16 個字元的密語，並與備份檔分開保管。還原時上傳同一份檔案並輸入原密語。舊版 AssetPilot `.sql` 也能還原，這時需設定密語來保護還原前建立的回復副本。
 
@@ -245,13 +357,13 @@ PostgreSQL 資料位於資料庫 volume。`assetpilot-data` 保存應用設定�
 
 同一個設定頁也可啟用 [Restic 定期備份](docs/restic-backup.md)。它在 AssetPilot 容器內加密資料庫、應用資料與照片，存到 MEGA S4 的專用私有桶。預設每 6 小時備份，保留 14 天且至少保留 8 份成功快照。
 
-**映像檔資訊**：[`es94111/assetpilot`](https://hub.docker.com/r/es94111/assetpilot) — 支援 `linux/amd64` + `linux/arm64`，可用 `/api/health` 探測程序存活，以非 root 使用者執行。
+**映像檔資訊**：[`es94111/assetpilot`](https://hub.docker.com/r/es94111/assetpilot) — 支援 `linux/amd64` + `linux/arm64`，內建健康檢查，以非 root 使用者（UID 1001）執行，不含 Node.js 與 shell。版本號可用 `docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}'` 查看。
 
 ---
 
 ## 環境變數
 
-Docker 多數參數已有合理預設，只需關心「自動產生」與「功能選配」兩區塊。Node.js 直接執行請複製 `.env.example`。
+Docker 多數參數已有合理預設，只需關心「自動產生」與「功能選配」兩區塊。自行建置執行時請複製 `.env.example`。
 
 | 變數 | 類別 | 說明 | 預設值 |
 | ---- | ---- | ---- | ------ |
@@ -270,11 +382,14 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `API_TOKEN_ENCRYPTION_KEY` | 舊碼相容 | keyring 停用時 Webhook secret 的 legacy 加密金鑰；keyring 啟用後新資料使用 `api-token` 用途金鑰 | — |
 | `ASSETPILOT_MIGRATION_KEY` | 一次性搬遷 | 僅供 `migrate:export`／`migrate:import` 使用的 32-byte base64 搬遷包金鑰；建議改用權限受限的 `--key-file` | — |
 | `RECOVERY_CODE_LEGACY_PEPPER` | 舊碼相容 | 僅驗證升級前 HMAC v1 復原碼；輪換 JWT 前填入舊金鑰，直到舊碼用完、撤銷或重新產生 | — |
+| `NODE_EXTRA_CA_CERTS` | 選配 | 另外信任的 CA 憑證檔（PEM），用於自簽憑證的服務。Restic 不讀取這個變數，備份庫使用自簽憑證時，另以 `SSL_CERT_FILE` 指定包含系統憑證的完整檔案 | — |
+| `GOMEMLIMIT` | 選配 | Go 開始積極回收記憶體的用量，例如 `768MiB`。容器有記憶體上限時自動設為上限的 75% | 自動 |
 | `ENV_PATH` | 🔑 自動 | 自動產生金鑰的存放路徑 | `/app/data/.env` |
 | `GOOGLE_CLIENT_ID` | SSO | Google OAuth Client ID（留空停用 Google 登入） | — |
 | `GOOGLE_CLIENT_SECRET` | SSO | Google OAuth Client Secret | — |
 | `ALLOWED_ORIGINS` | 安全 | CORS 白名單，逗號分隔（正式環境建議設定） | — |
 | `ADMIN_IP_ALLOWLIST` | 安全 | 管理員 IP 白名單，逗號分隔 | — |
+| `TRUST_PROXY` | 安全 | 怎麼判斷訪客的 IP，用於限流、管理員 IP 白名單與登入紀錄。留空取 `X-Forwarded-For` 的最後一段，適合一層反向代理。`cloudflare` 取 `CF-Connecting-IP`，適合只能經過 Cloudflare 連到的網站，例如 Cloudflare Tunnel。`true` 取第一段，只有最外層的代理會覆寫這個標頭時才能用，否則訪客可以造假 | — |
 | `SETUP_BOOTSTRAP_TOKEN` / `SETUP_BOOTSTRAP_TTL_MINUTES` | 安全 | 首次部署 Passkey 初始化憑證（至少 32 字元；留空則啟動時自動產生並於日誌顯示一次）與有效分鐘數 | `1440` |
 | `EXCHANGE_RATE_API_KEY` | 選配 | exchangerate-api.com Key | `free` |
 | `IPINFO_TOKEN` | 選配 | ipinfo.io Token，提升 IP 查詢配額 | — |
@@ -299,13 +414,13 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 
 此功能預設停用。使用預設 env provider 時，Root KEK 請用 `openssl rand -base64 32` 產生並放在部署平台的 Secret Manager；所有副本使用相同值，資料庫只保存用途金鑰的包裝值。使用 OpenBao provider 時則由 OpenBao 還原同一個 Root KEK。Keyring 啟用後，Root KEK 缺失、provider 不一致或來源不可用會讓服務 fail closed；切勿遺失或直接更換 Root KEK。
 
-重新部署並更換所有金鑰時，請使用 `npm run migrate:export`／`npm run migrate:import` 的加密搬遷包（匯出時以舊金鑰解密、匯入時以新 keyring 重新加密）。新環境可選 env provider 的 `KEYRING_ROOT_KEK`，或 OpenBao provider 的 `KEYRING_ROOT_KEK_PROVIDER`、`OPENBAO_ADDR`、`OPENBAO_TOKEN`。管理員頁的 `.apb` 備份用於保留原有應用金鑰的災難復原。 使用 `.apm` 搬遷會保留已匯入的發票及品項設定，搬遷後由使用者在發票頁重新連線。流程見 [`docs/key-rotation-runbooks.md`](docs/key-rotation-runbooks.md#一次性金鑰遷移重新部署匯出匯入)。
+重新部署並更換所有金鑰時，請使用 `assetpilot migrate:export`／`assetpilot migrate:import` 的加密搬遷包（匯出時以舊金鑰解密、匯入時以新 keyring 重新加密）。新環境可選 env provider 的 `KEYRING_ROOT_KEK`，或 OpenBao provider 的 `KEYRING_ROOT_KEK_PROVIDER`、`OPENBAO_ADDR`、`OPENBAO_TOKEN`。管理員頁的 `.apb` 備份用於保留原有應用金鑰的災難復原。 使用 `.apm` 搬遷會保留已匯入的發票及品項設定，搬遷後由使用者在發票頁重新連線。流程見 [`docs/key-rotation-runbooks.md`](docs/key-rotation-runbooks.md#一次性金鑰遷移重新部署匯出匯入)。
 
 首次啟用前先備份資料庫與相關 Secret，將支援 keyring 的版本部署到所有副本並確認舊版副本已退出，再設定 `KEYRING_ENABLE=true`。資料庫 `keyring_control.enabled` 是啟用後的權威狀態；各副本仍必須使用一致的 Root KEK provider 與設定（OpenBao 模式須指向同一 OpenBao Transit key）。
 
 #### 使用 OpenBao Transit 自動輪換（選配）
 
-OpenBao Transit 可自動輪換「包裝 Root KEK 的 Transit 金鑰版本」。AssetPilot 啟動時透過 Transit 解開資料庫中保存的 Root KEK 密文；Root KEK 明文及用途金鑰不會送往 Transit。**這不會自動輪換 AssetPilot 的 `jwt`、`api-token`、`photo` 用途金鑰**；用途金鑰仍由管理後台排程或 `npm run rotate:key` 管理。
+OpenBao Transit 可自動輪換「包裝 Root KEK 的 Transit 金鑰版本」。AssetPilot 啟動時透過 Transit 解開資料庫中保存的 Root KEK 密文；Root KEK 明文及用途金鑰不會送往 Transit。**這不會自動輪換 AssetPilot 的 `jwt`、`api-token`、`photo` 用途金鑰**；用途金鑰仍由管理後台排程或 `assetpilot rotate:key` 管理。
 
 先在 OpenBao 啟用 Transit、建立專用金鑰並設定自動輪換週期：
 
@@ -327,7 +442,7 @@ KEYRING_ENABLE=true # 僅新資料庫首次啟用 keyring 時需要
 
 OpenBao 模式不設定 `KEYRING_ROOT_KEK`。初次啟用前請先確認所有副本支援 keyring，且都使用相同 OpenBao、標準 `transit` mount 與具名 key；設定不一致會使服務無法解開資料庫中的密文並 fail closed。已由 env Root KEK 啟用 keyring 的既有資料庫不可直接切換成 OpenBao，否則用途金鑰可能無法解包；請先依一次性搬遷流程匯出，再在全新資料庫以 OpenBao 設定匯入。`OPENBAO_TOKEN` 不會由應用程式續期，請確保每次部署及 CLI 操作時有效。
 
-OpenBao 的 `auto_rotate_period` 會保留舊版本供解密。若要把資料庫內保存的 Root KEK 密文更新成最新 Transit 版本，可在輪換後執行 `npm run rootkek:openbao -- --rewrap`；此操作只重新包裝同一個 Root KEK，不會輪換用途金鑰。`npm run rootkek:openbao -- --status` 可檢查 provider 狀態與連線。不要在 rewrap、備份與還原驗證前提高 Transit key 的 `min_decryption_version`，也不要刪除仍被資料庫或備份引用的 Transit key。
+OpenBao 的 `auto_rotate_period` 會保留舊版本供解密。若要把資料庫內保存的 Root KEK 密文更新成最新 Transit 版本，可在輪換後執行 `docker compose exec assetpilot assetpilot rootkek:openbao --rewrap`；此操作只重新包裝同一個 Root KEK，不會輪換用途金鑰。同一個指令改用 `--status` 可檢查 provider 狀態與連線。不要在 rewrap、備份與還原驗證前提高 Transit key 的 `min_decryption_version`，也不要刪除仍被資料庫或備份引用的 Transit key。
 
 完整 least-privilege policy、診斷與復原步驟見 [`docs/key-rotation-runbooks.md`](docs/key-rotation-runbooks.md#openbao-root-kek-provider選用)。
 
@@ -335,19 +450,19 @@ OpenBao 的 `auto_rotate_period` 會保留舊版本供解密。若要把資料�
 
 ```sh
 # 預設 dry-run，只顯示 active kid 與待處理數，不修改資料
-npm run rotate:key -- --purpose=api-token
+docker compose exec assetpilot assetpilot rotate:key --purpose=api-token
 
 # 建立 pending key（需先有可還原的 DB 與 Root KEK 備份）
-npm run rotate:key -- --prepare --purpose=api-token --confirm-backup
+docker compose exec assetpilot assetpilot rotate:key --prepare --purpose=api-token --confirm-backup
 
 # 啟用並批次重加密；此確認是操作者聲明，不是即時副本健康檢查
-npm run rotate:key -- --activate --rotation=<rotation-id> --confirm-backup --confirm-all-instances-ready
+docker compose exec assetpilot assetpilot rotate:key --activate --rotation=<rotation-id> --confirm-backup --confirm-all-instances-ready
 
 # 暫停或程序中斷後續跑
-npm run rotate:key -- --resume --rotation=<rotation-id> --confirm-backup
+docker compose exec assetpilot assetpilot rotate:key --resume --rotation=<rotation-id> --confirm-backup
 
 # 回滾 active key 指標；已重加密資料仍由 previous key 解密，不會反向重加密
-npm run rotate:key -- --rollback --rotation=<rotation-id> --confirm-backup
+docker compose exec assetpilot assetpilot rotate:key --rollback --rotation=<rotation-id> --confirm-backup
 ```
 
 `--apply` 可合併建立 pending、啟用與批次重加密。輪換工具不會退役或銷毀舊 key；回滾後也不得刪除仍被資料或備份引用的 previous key。JWT 輪換仍需依 Token 有效期限及舊 Token 相容策略評估。
@@ -364,11 +479,11 @@ Keyring 啟用後，可在「管理員設定 → 系統設定 → 金鑰自動�
 
 ## 認證機制
 
-Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。支援的 iOS App 也可使用已啟用的 Apple 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
+Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
 
 ### 首次部署初始化
 
-全新實例（使用者數為 0 且尚未初始化）不需設定 Google／Apple OAuth 即可完成首次部署：
+全新實例（使用者數為 0 且尚未初始化）不需設定 Google OAuth 即可完成首次部署：
 
 1. 啟動服務後，於啟動日誌取得一次性初始化憑證（或以 `SETUP_BOOTSTRAP_TOKEN` 指定，至少 32 字元；僅儲存雜湊與到期時間，預設 24 小時有效）。
 2. 開啟 `/setup`（未登入時 `/login` 會自動導向），輸入憑證、管理員 Email 與顯示名稱後註冊 Passkey（需使用者驗證）。
@@ -414,7 +529,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 來源清單顯示 App 名稱與驗證狀態。Google 錢包的感應付款與 Samsung Pay 無法在 iPhone 上直接提供付款 App 通知，可選擇會發送消費通知的發卡銀行 App。 [Google 錢包](https://support.google.com/wallet/answer/12059331?hl=en) · [Samsung Wallet](https://www.samsung.com/tw/samsung-pay/supported-devices/)
 
-使用 `npm run test:notification-capture` 驗證辨識契約，搭配測試資料庫的 `DATABASE_URL` 可另驗證授權、餘額和交易重送。實機驗收項目列於 [iOS 發布檢查表](docs/ios-release-checklist.md#4-隱私與合規)。
+辨識契約、授權、餘額和交易重送由 `server/internal/notices` 的測試驗證。實機驗收項目列於 [iOS 發布檢查表](docs/ios-release-checklist.md#4-隱私與合規)。
 
 ### 共享帳本（家庭／情侶）
 
@@ -425,7 +540,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 - 所有記帳寫入會記錄帳本、操作者 ID／Email／角色及成功、失敗或拒絕結果；擁有者可查閱近期活動。共享帳本的自動固定收支採建立時的帳本時區，viewer 的唯讀請求不會觸發共享帳本自動記帳。
 - **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，必須移交給另一位有效成員。
 - Web 與行動 App 可切換已加入的帳本。MCP、API Token 及報表排程可使用已有相應權限的共享帳本；登入憑證、使用者偏好與個人搬遷包仍依帳號管理。離線記帳同步至建立佇列時所選的帳本。
-- 驗證：`npm test` 納入純授權測試；`DATABASE_URL=... npm run test:shared-ledger` 使用 PostgreSQL 與本機 SMTP fixture 驗證真實認證路由、邀請、角色、跨帳本參照及離開／移交／刪除。未設定 DB 時此整合測試明確略過。
+- 驗證：`server/internal/ledger` 的測試使用 PostgreSQL 驗證認證路由、邀請、角色、跨帳本參照及離開／移交／刪除。
 
 ### PWA 與離線記帳
 
@@ -581,13 +696,13 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 | 機制 | 說明 |
 | ---- | ---- |
 | 整庫備份加密 | AES-256-GCM，使用 scrypt 從備份密語衍生金鑰 |
-| 登入 | Passkey、Google 及支援平台的 Apple 登入 |
+| 登入 | Passkey 與 Google 登入 |
 | 內容輸出 | Web 介面使用 React 文字轉義，匯出與寄信各自處理輸出格式 |
 | 安全標頭 | HSTS、X-Content-Type-Options、Referrer-Policy |
 | CSP | 限制 inline script 與外部資源來源；`worker-src 'self'`／`manifest-src 'self'` 供 PWA 使用 |
 | Service Worker | 僅快取公開靜態資源；不快取 API 回應與已登入頁面 |
 | 速率限制 | 登入、Passkey 與部分公開 API 依端點設定請求上限 |
-| OAuth 防 CSRF | Google／Apple 使用一次性 state 與交易綁定 |
+| OAuth 防 CSRF | Google 使用一次性 state 與交易綁定 |
 | MCP OAuth 2.1 | PKCE S256、精確 redirect URI、short-lived token、refresh rotation、token 僅存 SHA-256 |
 | API Token | 明文僅回傳一次、僅存 SHA-256 雜湊、逐 Token scope、停用帳號立即失效 |
 | Webhook | 僅接受公開 HTTPS 目標（防 SSRF）、HMAC-SHA256 簽章附時間戳、密鑰 AES-256-GCM 加密儲存、指數退避重試 |
@@ -606,9 +721,9 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 | TWSE OpenAPI、TPEx | 臺股股價及相關公開市場資料 |
 | Yahoo Finance | 美股報價及股利資料 |
 | exchangerate-api.com | 公開匯率 |
-| Google Identity Services、Apple 登入 | 已啟用的第三方登入與帳號綁定 |
+| Google Identity Services | 已啟用的第三方登入與帳號綁定 |
 | IPinfo | 使用登入來源 IP 查詢國家或地區 |
-| SMTP（Nodemailer） | 排程信件／系統通知 |
+| SMTP | 排程信件／系統通知 |
 | Resend | 排程信件／系統通知 |
 | MEGA S4 Object Storage | 管理員加密 PostgreSQL 備份的 S3 相容目的地 |
 | 發票存摺 MCP | 依使用者授權唯讀同步電子發票及品項 |
@@ -617,12 +732,35 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 
 ---
 
+## 開發
+
+網頁在 `app/`、`components/`、`lib/`（Next.js，只匯出靜態檔），伺服器在 `server/`（Go）。正式環境只執行 Go。
+
+需要 Node.js 26、`server/go.mod` 指定的 Go，以及 PostgreSQL 17。先準備資料庫，再把 `.env` 的 `DATABASE_URL` 指向它。
+
+```bash
+npm ci
+cp .env.example .env
+npm run dev        # http://localhost:3000，改網頁立刻更新，/api 轉給 Go（3001）
+```
+
+| 指令 | 用途 |
+| ---- | ---- |
+| `npm run dev` | Next.js 開發伺服器加上 Go。改 Go 之後要重新執行。登入檢查與舊網址轉址由 Go 處理，這個模式看不到 |
+| `npm run build` | 型別檢查並匯出靜態網頁到 `web-dist` |
+| `npm start` | 編譯 Go 並送出 `web-dist`，和正式環境相同。Windows 可以直接執行 `start.bat` |
+| `npm test` | 瀏覽器端程式的單元測試與 i18n 檢查 |
+| `npm run test:e2e` | [瀏覽器測試](tests/e2e/README.md) |
+| `cd server && go test ./...` | [伺服器測試](server/README.md)，需要先執行 `npm run reference` 取得比對用的舊版 Node 程式 |
+
+---
+
 ## 專案治理
 
 目前公開規格與維護紀錄可在下列位置查閱：
 
 - [軟體需求規格與歷史版本](SRS.md)
-- [API 契約](asset_openapi.yaml)：操作清單與程式 `app/api/**/route.ts` 的一致性由 `npm run check:openapi`（`tools/check-openapi-drift.ts`）把關，並已接進 `npm test`（PR CI 的「Web 型別與測試」）與 `npm run build`（PR CI 建置 image 時執行，只改契約的 PR 也會被擋下）；新增、移除或改名端點時須同步更新契約，否則檢查失敗。
+- [API 契約](asset_openapi.yaml)：操作清單、參數名稱與 Go 登記的路由由 `TestDocumentMatchesRoutes`（`server/internal/routes`）雙向核對，PR CI 的 Go 測試會執行。新增、移除或改名端點時須同步更新契約，否則檢查失敗。
 - [版本更新紀錄](changelog.json)
 - [GitHub 議題](https://github.com/es94111/AssetPilot/issues)
 

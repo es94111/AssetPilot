@@ -1,25 +1,14 @@
+import { Suspense } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import LedgerManagementClient from "@/components/features/ledgers/LedgerManagementClient";
-import { requireServerAuth } from "@/lib/serverAuth";
+import { PageSkeleton } from "@/components/ui/AsyncState";
 
-type PageProps = {
-  searchParams: Promise<{ invite?: string | string[] }>;
-};
-
-export default async function LedgerSettingsPage({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const requestedInvite = Array.isArray(params.invite) ? params.invite[0] : params.invite;
-  const inviteToken = requestedInvite && /^[a-f0-9]{64}$/i.test(requestedInvite)
-    ? requestedInvite.toLowerCase()
-    : "";
-  const returnTo = inviteToken
-    ? `/settings/ledgers?invite=${encodeURIComponent(inviteToken)}`
-    : "/settings/ledgers";
-  const user = await requireServerAuth(returnTo);
-
+export default function LedgerSettingsPage() {
   return (
-    <AppLayout user={user}>
-      <LedgerManagementClient invitationToken={inviteToken} />
+    <AppLayout>
+      <Suspense fallback={<PageSkeleton />}>
+        <LedgerManagementClient />
+      </Suspense>
     </AppLayout>
   );
 }

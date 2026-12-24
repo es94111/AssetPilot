@@ -6,11 +6,11 @@ import (
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"os/exec"
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/backup"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 )
 
 // 只使用 extended.mjs 合成的測試資料。錯誤訊息不印出金鑰、明文或整份檔案。
@@ -122,7 +122,7 @@ func TestCryptoGoToNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "node", "--experimental-transform-types", "--import", "../../../tests/setup/register.mjs", "../../testdata/verify-go-archive.mjs")
+	cmd := noderef.Command(t, t.Context(), "verify-go-archive.mjs")
 	cmd.Stdin = bytes.NewReader(payload)
 	cmd.Env = []string{"NODE_ENV=test", "TZ=UTC"}
 	if err := cmd.Run(); err != nil {

@@ -1,6 +1,6 @@
 import { expect, test } from './support/fixtures';
 import { createE2EExpenseCategory, createE2ETransaction } from './support/testUser';
-import { getInvoiceDetail, importInvoices, listInvoices, setInvoiceBinding, updateInvoiceAllocation, writeInvoices } from '../../lib/invoiceStore';
+import { getInvoice, importInvoice, updateInvoice } from './support/api';
 
 test('transactions open the bound invoice in place and refresh a released link', async ({ authedPage: page, testUser }) => {
   const issueDate = '2026-11-13';
@@ -9,23 +9,15 @@ test('transactions open the bound invoice in place and refresh a released link',
   const transactionId = await createE2ETransaction(testUser.id, {
     date: issueDate, amount: 120, originalAmount: 120, note: '發票驗收交易',
   });
-  writeInvoices(testUser.id, () => importInvoices(testUser.id, '11512', [{
-    invoiceNumber: 'AB00150120',
-    issueDate,
-    issuedAt: issueDate + 'T13:00:00+08:00',
-    sellerName: '發票驗收商店',
-    sellerId: '',
-    invoiceTotal: 150,
-    detailsDiscountTotal: '0',
+  const id = await importInvoice(testUser.id, {
+    number: 'AB00150120', issueDate, seller: '發票驗收商店', total: 150,
     items: [
-      { name: '餅乾', quantity: '2', unitPrice: '50', subtotal: '100', adjustedSubtotal: '100' },
-      { name: '飲料', quantity: '1', unitPrice: '50', subtotal: '50', adjustedSubtotal: '50' },
+      { name: '餅乾', quantity: '2', unitPrice: '50', subtotal: '100' },
+      { name: '飲料', quantity: '1', unitPrice: '50', subtotal: '50' },
     ],
-  }]));
-  const { id } = listInvoices(testUser.id, null, 1, 10).invoices[0];
-  setInvoiceBinding(testUser.id, id, transactionId);
-  const invoice = getInvoiceDetail(testUser.id, id);
-  updateInvoiceAllocation(testUser.id, id, {
+  });
+  const invoice = await updateInvoice(page, id, { transactionId });
+  await updateInvoice(page, id, {
     allocationMethod: 'manual',
     voucherAmount: 30,
     items: invoice.items.map((item, index) => ({
@@ -62,7 +54,7 @@ test('transactions open the bound invoice in place and refresh a released link',
   await drinkCategory.selectOption(householdCategoryId);
   await expect(dialog.getByRole('status')).toHaveText('已儲存');
   await expect(drinkCategory).toHaveValue(householdCategoryId);
-  const recategorized = getInvoiceDetail(testUser.id, id);
+  const recategorized = await getInvoice(page, id);
   expect(recategorized.items.map((item) => item.categoryId)).toEqual([categoryId, householdCategoryId]);
   expect(recategorized.items.map((item) => item.manualAmount)).toEqual([90, 30]);
   expect(recategorized.voucherAmount).toBe(30);
@@ -74,7 +66,7 @@ test('transactions open the bound invoice in place and refresh a released link',
   await cookieCategory.selectOption(householdCategoryId);
   await expect(dialog.getByRole('alert')).toHaveText('分類儲存失敗 fixture');
   await expect(cookieCategory).toHaveValue(categoryId);
-  expect(getInvoiceDetail(testUser.id, id).items[0].categoryId).toBe(categoryId);
+  expect((await getInvoice(page, id)).items[0].categoryId).toBe(categoryId);
 
   await close.click();
   await expect(dialog).toBeHidden();
@@ -92,7 +84,7 @@ test('transactions open the bound invoice in place and refresh a released link',
   await expect(open).toBeFocused();
   await expect(page).toHaveURL(transactionUrl);
 
-  setInvoiceBinding(testUser.id, id, null);
+  await updateInvoice(page, id, { transactionId: null });
   const note = page.getByText('發票驗收交易', { exact: true }).filter({ visible: true });
   const transactionCard = note.locator('xpath=ancestor::li[1]');
   const pageEndpoint = '**/api/transactions?*';

@@ -7,8 +7,6 @@ import (
 	"net/url"
 	"os"
 	"regexp"
-	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -17,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/es94111/AssetPilot/server/internal/recurring"
+	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
@@ -48,11 +46,11 @@ func open(t *testing.T) *store.Store {
 		t.Fatal("請提供 TEST_DATABASE_URL，僅限無查詢參數且名稱以 _test 或 _e2e 結尾的隔離測試庫")
 	}
 	// 每次使用獨立 schema，所有連線只在其中建立測試表。
-	schema := "parity_" + recurring.NewID()
+	schema := "parity_" + ids.New()
 	q := u.Query()
-	q.Set("search_path", schema)
+	q.Set("options", "-c search_path="+schema) // node-postgres 不認得 search_path 參數，這裡也一樣
 	u.RawQuery = q.Encode()
-	s, err := store.OpenWithTimeout(t.Context(), u.String(), workers, 30*time.Second)
+	s, err := store.OpenTimeout(t.Context(), u.String(), workers, 30*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,11 +123,6 @@ func warm(t *testing.T, s *store.Store) {
 
 func setup(t *testing.T, s *store.Store) {
 	t.Helper()
-	exec(t, s, `CREATE TABLE recurring (id text PRIMARY KEY, user_id text, type text, amount numeric,
-		frequency text, start_date text, last_generated text, is_active bigint DEFAULT 1,
-		needs_attention bigint DEFAULT 0, updated_at bigint)`)
-	exec(t, s, `CREATE TABLE transactions (id text PRIMARY KEY, user_id text, type text, amount numeric,
-		date text, source_recurring_id text, scheduled_date text, created_at bigint, updated_at bigint)`)
 	exec(t, s, `CREATE TABLE stock_transactions (id text PRIMARY KEY, user_id text, type text, shares numeric)`)
 }
 
@@ -137,102 +130,6 @@ func lockCases(t *testing.T, run func(*testing.T, bool)) {
 	t.Helper()
 	t.Run("unlocked", func(t *testing.T) { run(t, false) })
 	t.Run("locked", func(t *testing.T) { run(t, true) })
-}
-
-// Both cases run the real transaction, including its writes and retries.
-// Only the control removes the row lock from the schedule read.
-type recurringStore struct {
-	*store.Store
-	lock bool
-}
-
-func (s recurringStore) InTx(ctx context.Context, fn func(pgx.Tx) error) error {
-	return s.Store.InTx(ctx, func(tx pgx.Tx) error {
-		return fn(recurringTx{tx, s.lock})
-	})
-}
-
-type recurringTx struct {
-	pgx.Tx
-	lock bool
-}
-
-func (tx recurringTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
-	if !strings.Contains(sql, "FROM recurring") {
-		return tx.Tx.QueryRow(ctx, sql, args...)
-	}
-	if !tx.lock {
-		sql = strings.TrimSuffix(strings.TrimSpace(sql), "FOR UPDATE")
-	}
-	return delayedSchedule{tx.Tx.QueryRow(ctx, sql, args...)}
-}
-
-type delayedSchedule struct{ pgx.Row }
-
-func (r delayedSchedule) Scan(dest ...any) error {
-	if err := r.Row.Scan(dest...); err != nil {
-		return err
-	}
-	// Pause after reading last_generated and before the first insert.
-	time.Sleep(20 * time.Millisecond)
-	return nil
-}
-
-// CON-01：20 個請求同時觸發固定收支，每一期只能產生一筆。
-func TestRecurringGeneratedOnce(t *testing.T) {
-	lockCases(t, checkRecurring)
-}
-
-func checkRecurring(t *testing.T, lock bool) {
-	t.Helper()
-	s := open(t)
-	setup(t, s)
-	exec(t, s, `INSERT INTO recurring VALUES ('r1','u1','expense',100,'monthly','2026-01-31',NULL,1,0,0)`)
-	warm(t, s)
-	want := []string{
-		"2026-01-31", "2026-02-28", "2026-03-28", "2026-04-28", "2026-05-28", "2026-06-28",
-		"2026-07-28", "2026-08-28", "2026-09-28", "2026-10-28", "2026-11-28",
-	}
-	created := make(chan int, workers)
-	db := recurringStore{s, lock}
-	together(workers, func() {
-		n, err := recurring.GenerateOne(t.Context(), db, "r1", "2026-12-22", 1)
-		if err != nil {
-			t.Error(err)
-			return
-		}
-		created <- n
-	})
-	close(created)
-	if len(created) != workers {
-		t.Fatalf("完成 %d 個請求，應為 %d 個", len(created), workers)
-	}
-	var reported, writers int
-	for n := range created {
-		if n > 0 {
-			writers++
-		}
-		reported += n
-	}
-	var total int
-	var dates []string
-	if err := s.Pool.QueryRow(t.Context(), `SELECT count(*), array_agg(DISTINCT scheduled_date ORDER BY scheduled_date)
-		FROM transactions`).Scan(&total, &dates); err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("固定收支：%d 個寫入者，%d 筆，%d 期", writers, total, len(dates))
-	if !slices.Equal(dates, want) || reported != total {
-		t.Fatalf("排程日期 %v，請求回報 %d 筆，資料庫有 %d 筆", dates, reported, total)
-	}
-	if lock && (total != len(want) || writers != 1) {
-		t.Error("上鎖後應只有一個請求寫入，每期各一筆")
-	}
-	if !lock && (total <= len(want) || writers <= 1) {
-		t.Error("未上鎖的對照組沒有重現多個請求重複寫入")
-	}
-	if n, err := recurring.GenerateOne(t.Context(), s, "r1", "2026-12-22", 2); err != nil || n != 0 {
-		t.Fatalf("再次執行應不新增交易，得到 %d 筆 (%v)", n, err)
-	}
 }
 
 var errShort = errors.New("持股不足")
@@ -254,7 +151,7 @@ func sell(ctx context.Context, s *store.Store, lock bool) error {
 		}
 		// 在「檢查」和「寫入」之間刻意停一下，讓競態每次都重現，而不是碰運氣
 		time.Sleep(20 * time.Millisecond)
-		_, err := tx.Exec(ctx, `INSERT INTO stock_transactions VALUES ($1,'u1','sell',1000)`, recurring.NewID())
+		_, err := tx.Exec(ctx, `INSERT INTO stock_transactions VALUES ($1,'u1','sell',1000)`, ids.New())
 		return err
 	})
 }

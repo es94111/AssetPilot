@@ -3,12 +3,14 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, LogOut, Smartphone, User } from "lucide-react";
+import GoogleLinkSettings from "./GoogleLinkSettings";
+import PasskeySettings from "./PasskeySettings";
+import { StepUpError } from "./Reauth";
 import Disclosure from "@/components/ui/Disclosure";
 import {
   KawaiiCoinBadge,
   KawaiiExportTrayIcon,
   KawaiiInfoBoardIcon,
-  KawaiiLockHeartIcon,
   KawaiiMoonCloudIcon,
   KawaiiSettingsFlowerIcon,
   KawaiiShieldCheckIcon,
@@ -16,8 +18,9 @@ import {
   KawaiiSunCloudIcon,
 } from "@/components/icons/KawaiiIcons";
 import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
-import { client as webauthnClient } from "@passwordless-id/webauthn";
-import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
+import { apiGet, apiPut, apiDelete } from "@/lib/clientApi";
+import { ReauthNeeded, withStepUp } from "@/lib/reauthClient";
+import { LoadErrorState, PageSkeleton } from "@/components/ui/AsyncState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
@@ -30,17 +33,14 @@ function isMessageError(message: string) {
   );
 }
 
-export default function AccountSettingsClient({
-  user: initialUser,
-}: {
-  user: any;
-}) {
+export default function AccountSettingsClient() {
   const { locale, t } = useT();
   const dateLocale = localeTag(locale);
   const ta = (key: string, vars?: Record<string, string | number>) =>
     t(`settings.account.${key}`, vars);
-  const [profile, setProfile] = useState<any>(initialUser || null);
+  const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
   // Display name
   const [displayName, setDisplayName] = useState("");
@@ -54,25 +54,20 @@ export default function AccountSettingsClient({
   const [currencySaving, setCurrencySaving] = useState(false);
   const [currencyMsg, setCurrencyMsg] = useState("");
 
-  // Passkeys
-  const [passkeys, setPasskeys] = useState<any[]>([]);
-  const [pkLoading, setPkLoading] = useState(false);
-  const [pkError, setPkError] = useState("");
   const [rcStatus, setRcStatus] = useState<{
     generated: boolean;
     remaining: number;
   } | null>(null);
   const [rcCodes, setRcCodes] = useState<string[]>([]);
   const [rcBusy, setRcBusy] = useState(false);
-  const [rcError, setRcError] = useState("");
+  const [rcError, setRcError] = useState<string | ReauthNeeded>("");
 
   const [loginAudit, setLoginAudit] = useState<any[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionsMsg, setSessionsMsg] = useState("");
-  const [googleMsg, setGoogleMsg] = useState("");
-  const [deleteMsg, setDeleteMsg] = useState("");
+  const [deleteMsg, setDeleteMsg] = useState<string | ReauthNeeded>("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -84,6 +79,7 @@ export default function AccountSettingsClient({
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await apiGet("/api/auth/me");
       const u = res.user || res;
@@ -93,7 +89,9 @@ export default function AccountSettingsClient({
       setDefaultCurrency(
         String(u.defaultCurrency || u.default_currency || "TWD").toUpperCase(),
       );
-    } catch (_) {}
+    } catch (error) {
+      setLoadError(error);
+    }
     setLoading(false);
   }, []);
 
@@ -115,15 +113,6 @@ export default function AccountSettingsClient({
     setSmartAssistSaving(false);
   }
 
-  const loadPasskeys = useCallback(async () => {
-    setPkLoading(true);
-    try {
-      const res = await apiGet("/api/account/passkeys");
-      setPasskeys(res.passkeys || []);
-    } catch (_) {}
-    setPkLoading(false);
-  }, []);
-
   const loadLoginAudit = useCallback(async () => {
     setAuditLoading(true);
     try {
@@ -144,11 +133,10 @@ export default function AccountSettingsClient({
 
   useEffect(() => {
     load();
-    loadPasskeys();
     loadSessions();
     loadLoginAudit();
     loadSmartAssist();
-  }, [load, loadPasskeys, loadSessions, loadLoginAudit, loadSmartAssist]);
+  }, [load, loadSessions, loadLoginAudit, loadSmartAssist]);
 
   async function handleDisplayName(e: React.FormEvent) {
     e.preventDefault();
@@ -177,16 +165,6 @@ export default function AccountSettingsClient({
       await apiPut("/api/account/theme", { themeMode: mode });
     } catch (_) {}
     setThemeSaving(false);
-  }
-
-  async function handleDeletePasskey(credId: string) {
-    if (!confirm(ta("messages.deletePasskeyConfirm"))) return;
-    try {
-      await apiDelete(`/api/account/passkey/${encodeURIComponent(credId)}`);
-      await loadPasskeys();
-    } catch (e: any) {
-      alert(e.message);
-    }
   }
 
   async function handleDefaultCurrency(e: React.FormEvent) {
@@ -248,38 +226,18 @@ export default function AccountSettingsClient({
       return;
     setRcBusy(true);
     try {
-      let res: { codes: string[] };
-      const first = await fetch("/api/account/recovery-codes", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      const firstData = await first.json().catch(() => ({}));
-      if (first.ok) {
-        res = firstData as { codes: string[] };
-      } else if (first.status === 403 && firstData.reauthRequired) {
-        // 登入已逾近期窗口時，改以 Passkey（UV）重新驗證後再試。
-        if (!webauthnClient.isAvailable()) throw new Error(ta("recovery.reauthFailed"));
-        const { key, challenge } = (await apiGet(
-          "/api/account/passkey/challenge",
-        )) as { key: string; challenge: string };
-        const authentication = await webauthnClient.authenticate({
-          challenge,
-          userVerification: "required",
-          timeout: 60000,
-        });
-        res = (await apiPost("/api/account/recovery-codes", {
-          authentication,
-          challengeKey: key,
-        })) as { codes: string[] };
-      } else {
-        throw new Error(firstData.error || ta("recovery.failed"));
-      }
+      const res: { codes: string[] } = await withStepUp((proof) =>
+        fetch("/api/account/recovery-codes", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(proof),
+        }),
+      );
       setRcCodes(res.codes);
       await loadRecoveryStatus();
     } catch (e: any) {
-      setRcError(e.message || ta("recovery.failed"));
+      setRcError(e instanceof ReauthNeeded ? e : e.message || ta("recovery.failed"));
     } finally {
       setRcBusy(false);
     }
@@ -304,75 +262,6 @@ export default function AccountSettingsClient({
     }
   }
 
-  async function handleRegisterPasskey() {
-    setPkError("");
-    if (!webauthnClient.isAvailable()) {
-      setPkError(ta("messages.passkeyUnsupported"));
-      return;
-    }
-    try {
-      const { key, challenge } = (await apiGet(
-        "/api/account/passkey/challenge",
-      )) as { key: string; challenge: string };
-      const deviceName =
-        navigator.userAgent.includes("iPhone") ||
-        navigator.userAgent.includes("iPad")
-          ? "iPhone/iPad"
-          : navigator.userAgent.includes("Android")
-            ? ta("messages.androidDevice")
-            : ta("messages.computerDevice");
-
-      const registration = await webauthnClient.register({
-        challenge,
-        user: {
-          id: profile?.id || key,
-          name: profile?.email || "user",
-          displayName:
-            profile?.displayName ||
-            profile?.display_name ||
-            profile?.email ||
-            "user",
-        },
-        userVerification: "required",
-        discoverable: "preferred",
-        timeout: 60000,
-      });
-
-      await apiPost("/api/account/passkey/register", {
-        registration,
-        deviceName,
-        challengeKey: key,
-      });
-      await loadPasskeys();
-    } catch (e: any) {
-      setPkError(e.message || ta("messages.passkeyRegisterFailed"));
-    }
-  }
-
-  async function handleLinkGoogle() {
-    setGoogleMsg("");
-    const credential = window.prompt(ta("messages.googleTokenPrompt"));
-    if (!credential) return;
-    try {
-      await apiPost("/api/account/link-google", { credential });
-      setGoogleMsg(ta("messages.googleLinked"));
-      await load();
-    } catch (e: any) {
-      setGoogleMsg(e.message || ta("messages.googleLinkFailed"));
-    }
-  }
-
-  async function handleUnlinkGoogle() {
-    setGoogleMsg("");
-    try {
-      await apiDelete("/api/account/settings/google");
-      setGoogleMsg(ta("messages.googleUnlinked"));
-      await load();
-    } catch (e: any) {
-      setGoogleMsg(e.message || ta("messages.googleUnlinkFailed"));
-    }
-  }
-
   function openDeleteModal() {
     setDeleteMsg("");
     setDeleteConfirmEmail("");
@@ -392,42 +281,18 @@ export default function AccountSettingsClient({
     }
     setDeleting(true);
     try {
-      let res = await fetch("/api/account/settings/delete", {
-        method: "DELETE",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmEmail: deleteConfirmEmail.trim() }),
-      });
-      let data = await res.json().catch(() => ({}));
-      if (res.status === 403 && data.reauthRequired) {
-        // 登入已逾近期窗口時，改以 Passkey（UV）重新驗證後再試（後端強制）。
-        if (!webauthnClient.isAvailable())
-          throw new Error(ta("recovery.reauthFailed"));
-        const { key, challenge } = (await apiGet(
-          "/api/account/passkey/challenge",
-        )) as { key: string; challenge: string };
-        const authentication = await webauthnClient.authenticate({
-          challenge,
-          userVerification: "required",
-          timeout: 60000,
-        });
-        res = await fetch("/api/account/settings/delete", {
+      await withStepUp((proof) =>
+        fetch("/api/account/settings/delete", {
           method: "DELETE",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            confirmEmail: deleteConfirmEmail.trim(),
-            authentication,
-            challengeKey: key,
-          }),
-        });
-        data = await res.json().catch(() => ({}));
-      }
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          body: JSON.stringify({ confirmEmail: deleteConfirmEmail.trim(), ...proof }),
+        }),
+      );
       setDeleteOpen(false);
       window.location.href = "/";
     } catch (e: any) {
-      setDeleteMsg(e.message || ta("messages.deleteFailed"));
+      setDeleteMsg(e instanceof ReauthNeeded ? e : e.message || ta("messages.deleteFailed"));
     }
     setDeleting(false);
   }
@@ -447,7 +312,10 @@ export default function AccountSettingsClient({
   }
 
   if (loading)
-    return <div className="p-8 text-slate-500">{t("common.loading")}</div>;
+    return <PageSkeleton />;
+  if (loadError) return <LoadErrorState error={loadError} onRetry={load} />;
+  // 為了重新驗證身分而登入之後，直接展開剛才的區塊。
+  const openSecurity = new URLSearchParams(window.location.search).get("open") === "security";
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -573,43 +441,9 @@ export default function AccountSettingsClient({
         </div>
       </Disclosure>
 
-      <Disclosure name="account-settings" title={t('ux.security')}>
+      <Disclosure name="account-settings" title={t('ux.security')} open={openSecurity}>
         <div className="divide-y divide-[var(--border)]">
-      {/* Passkeys */}
-      <div className="py-4">
-        <h3 className="flex items-center gap-2 text-lg font-semibold mb-4">
-          <KawaiiLockHeartIcon size={18} aria-hidden="true" />
-          {ta("passkeyTitle")}
-        </h3>
-        {pkError && <div className="text-red-500 text-sm mb-4">{pkError}</div>}
-        {pkLoading && <p className="text-slate-500">{t("common.loading")}</p>}
-        {!pkLoading && passkeys.length === 0 && (
-          <p className="text-[var(--text-secondary)] text-sm">{ta("noPasskeys")}</p>
-        )}
-        <div className="space-y-2">
-          {passkeys.map((pk: any) => (
-            <div
-              key={pk.id}
-              className="flex items-center justify-between p-3 border border-[var(--border)] bg-[var(--surface)] rounded-xl"
-            >
-              <span className="font-medium text-sm">
-                {pk.deviceName || "Passkey"}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => handleDeletePasskey(pk.credId || pk.id)}
-                className="text-red-500 hover:text-red-700"
-              >
-                ✕
-              </Button>
-            </div>
-          ))}
-        </div>
-        <Button className="mt-4" onClick={handleRegisterPasskey}>
-          {ta("addPasskey")}
-        </Button>
-      </div>
+      <PasskeySettings profile={profile} />
 
       {/* Recovery codes */}
       <div className="py-4">
@@ -618,7 +452,7 @@ export default function AccountSettingsClient({
           {ta("recovery.title")}
         </h3>
         <p className="text-sm text-slate-500 mb-4">{ta("recovery.desc")}</p>
-        {rcError && <div className="text-red-500 text-sm mb-4">{rcError}</div>}
+        <StepUpError error={rcError} />
         <p className="text-sm mb-4">
           {rcStatus?.generated
             ? ta("recovery.remaining", { count: rcStatus.remaining })
@@ -659,26 +493,7 @@ export default function AccountSettingsClient({
         </Button>
       </div>
 
-      <div className="py-4">
-        <h3 className="text-lg font-semibold mb-4">{ta("googleTitle")}</h3>
-        <p className="text-sm text-slate-500 mb-4">
-          {ta("statusPrefix")}
-          {profile?.googleLinked ? ta("linkedGoogle") : ta("notLinkedGoogle")}
-        </p>
-        <div className="flex gap-3 flex-wrap">
-          {!profile?.googleLinked && (
-            <Button onClick={handleLinkGoogle}>{ta("linkGoogle")}</Button>
-          )}
-          {profile?.googleLinked && (
-            <Button variant="outline" onClick={handleUnlinkGoogle}>
-              {ta("unlink")}
-            </Button>
-          )}
-        </div>
-        {googleMsg && (
-          <p className="text-sm text-slate-600 mt-3">{googleMsg}</p>
-        )}
-      </div>
+      <GoogleLinkSettings linked={!!profile?.googleLinked} onChange={(googleLinked) => setProfile((current: any) => ({ ...current, googleLinked }))} />
 
       <div className="py-4">
         <div className="flex items-center justify-between mb-4">
@@ -832,7 +647,7 @@ export default function AccountSettingsClient({
       <Disclosure name="account-settings" title={t('ux.dataAndAdmin')}>
         <SettingsLinks links={[
           ['/settings/export', t('nav.exportImport')],
-          ...(initialUser?.isAdmin ? [['/settings/admin', t('nav.admin')] as const] : []),
+          ...(profile?.isAdmin ? [['/settings/admin', t('nav.admin')] as const] : []),
         ]} icon={<KawaiiExportTrayIcon size={16} aria-hidden="true" />} />
       </Disclosure>
 
@@ -854,7 +669,7 @@ export default function AccountSettingsClient({
             autoComplete="off"
             autoFocus
           />
-          {deleteMsg && <p className="text-sm text-red-500">{deleteMsg}</p>}
+          <StepUpError error={deleteMsg} />
           <div className="flex justify-end gap-3 pt-2">
             <Button
               variant="outline"

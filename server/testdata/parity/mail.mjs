@@ -30,7 +30,8 @@ export async function localMail() {
     lines.on('line', (line) => {
       if (data) {
         if (line !== '.') {
-          if (recipient === 'invitee@example.test') invitation.push(line);
+          // SMTP sends an extra dot when a line starts with one (RFC 5321 4.5.2).
+          if (recipient === 'invitee@example.test') invitation.push(line.replace(/^\./, ''));
           return;
         }
         if (invitation.length) {

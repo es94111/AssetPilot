@@ -1,11 +1,9 @@
 import AppLayout from "@/components/layout/AppLayout";
 import AccountsClient from "@/components/features/accounts/AccountsClient";
-import { requireServerAuth } from "@/lib/serverAuth";
 
-export default async function AccountsPage() {
-  const user = await requireServerAuth();
+export default function AccountsPage() {
   return (
-    <AppLayout user={user}>
+    <AppLayout>
       <AccountsClient />
     </AppLayout>
   );

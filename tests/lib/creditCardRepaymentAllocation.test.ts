@@ -1,7 +1,6 @@
 // tests/lib/creditCardRepaymentAllocation.test.ts — 不需 DB。
 // 讀取 shared/repayment-allocation/cases.json，對每組案例斷言 allocateRepayment() 輸出與 expected
 // 逐張相同，並額外斷言每組的後置條件（總和 = totalAmount、每張 ≥ 1）；另加前置條件違反時丟例外的案例。
-// 執行方式：node --experimental-transform-types --import ./tests/setup/register.mjs tests/lib/creditCardRepaymentAllocation.test.ts
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';

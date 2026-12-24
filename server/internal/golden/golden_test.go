@@ -10,8 +10,6 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +21,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/passkey"
 	"github.com/es94111/AssetPilot/server/internal/recurring"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
@@ -30,22 +29,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
-func load[T any](t *testing.T, name string) []T {
-	t.Helper()
-	b, err := os.ReadFile("../../testdata/golden/" + name + ".json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var v []T
-	if err := json.Unmarshal(b, &v, json.MatchCaseInsensitiveNames(true)); err != nil {
-		t.Fatal(err)
-	}
-	if len(v) == 0 {
-		t.Fatalf("%s 是空的，不能當成通過", name)
-	}
-	t.Logf("%s：%d 筆", name, len(v))
-	return v
-}
+func load[T any](t *testing.T, name string) []T { t.Helper(); return Load[T](t, name) }
 
 // 忽略物件欄位順序。陣列順序、null、缺少欄位及所有值都必須一致。
 func checkJSON(t *testing.T, index int, scenario string, got any, want jsontext.Value) {
@@ -226,7 +210,7 @@ func TestRecurringDates(t *testing.T) {
 		if c.Out != nil {
 			want = *c.Out
 		}
-		if got := recurring.NextDate(c.D, c.F); got != want {
+		if got := recurring.NextDate(c.D, c.F, ""); got != want {
 			t.Errorf("NextDate(%s, %s) = %q，應為 %q", c.D, c.F, got, want)
 		}
 	}
@@ -292,7 +276,7 @@ func TestJWT(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 交給 testdata/verify-go-jwt.cjs，讓 Node 反向驗證
-	cmd := exec.CommandContext(t.Context(), "node", "../../testdata/verify-go-jwt.cjs")
+	cmd := noderef.Command(t, t.Context(), "verify-go-jwt.cjs")
 	cmd.Stdin = strings.NewReader(tok)
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("Node 無法驗證 Go 的 JWT: %v", err)

@@ -19,13 +19,11 @@ import { useMainNavigation } from './useMainNavigation';
 
 export default function MainNavigationPersonalization({
   compact = false,
-  userId,
 }: {
   compact?: boolean;
-  userId: string;
 }) {
   const { t } = useT();
-  const { ids, save } = useMainNavigation(userId);
+  const { ids, save, canSave } = useMainNavigation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PrimaryNavId[]>(ids);
   const [error, setError] = useState('');
@@ -74,6 +72,7 @@ export default function MainNavigationPersonalization({
         <Button
           type="button"
           variant="outline"
+          disabled={!canSave}
           className={`w-full rounded-[var(--radius-sm)] ${compact ? 'justify-center px-0' : 'justify-start gap-2'}`}
           aria-label={compact ? t('ux.editPrimaryNavigation') : undefined}
           title={compact ? t('ux.editPrimaryNavigation') : undefined}

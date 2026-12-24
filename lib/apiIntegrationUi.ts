@@ -1,9 +1,8 @@
 // lib/apiIntegrationUi.ts — API Token／Webhook 設定頁的零相依 UI 邏輯（issue #273）
 //
-// 刻意不 import lib/apiTokenCore.ts：該模組相依 node:crypto，若被 'use client' 元件
-// 匯入會把 Node API 帶進瀏覽器 bundle。這裡改以常數清單重述 scope／event 值，
-// 並由 tests/lib/apiIntegrationUi.test.ts 斷言與 apiTokenCore 的權威清單一致，
-// 避免兩邊漂移；同時驗證每個 labelKey 都存在於 zh-TW 字典。
+// scope 與 event 的權威清單在伺服器（server/internal/apitoken 與 webhooks），
+// 這裡重述一份，由 server/internal/routes 的 TestWebOptionsMatchServer 核對兩邊一致。
+// tests/lib/apiIntegrationUi.test.ts 驗證每個 labelKey 都存在於 zh-TW 字典。
 
 export type ApiTokenScope =
   | 'transactions:read'
@@ -30,7 +29,7 @@ export interface IntegrationOption<T extends string> {
   labelKey: string;
 }
 
-/** 對應 lib/apiTokenCore.ts 的 API_TOKEN_SCOPES，順序即 UI 顯示順序。 */
+/** 對應 apitoken.Scopes()，順序即 UI 顯示順序。 */
 export const API_TOKEN_SCOPE_OPTIONS: readonly IntegrationOption<ApiTokenScope>[] = [
   { value: 'transactions:read', labelKey: 'settings.apiIntegration.scope.transactionsRead' },
   { value: 'transactions:write', labelKey: 'settings.apiIntegration.scope.transactionsWrite' },
@@ -45,7 +44,7 @@ export const API_TOKEN_SCOPE_OPTIONS: readonly IntegrationOption<ApiTokenScope>[
   { value: 'webhooks:manage', labelKey: 'settings.apiIntegration.scope.webhooksManage' },
 ];
 
-/** 對應 lib/apiTokenCore.ts 的 WEBHOOK_EVENTS，順序即 UI 顯示順序。 */
+/** 對應 webhooks.Event，順序即 UI 顯示順序。 */
 export const WEBHOOK_EVENT_OPTIONS: readonly IntegrationOption<WebhookEvent>[] = [
   { value: 'transaction.created', labelKey: 'settings.apiIntegration.event.created' },
   { value: 'transaction.updated', labelKey: 'settings.apiIntegration.event.updated' },

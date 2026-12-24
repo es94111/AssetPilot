@@ -181,6 +181,17 @@ func TestInitialize(t *testing.T) {
 		testdb.Exec(t, s, "UPDATE keyring_keys SET status = 'retired' WHERE purpose = 'api-token'")
 		refuse(t, s, env, "Keyring is enabled but the active api-token key is missing")
 	})
+	t.Run("備妥之後換了根金鑰就不啟用", func(t *testing.T) {
+		s, env := testdb.New(t), newVars()
+		if on, err := process(s, env.with(vars{"KEYRING_ENABLE": ""})).Initialize(t.Context()); on || err != nil {
+			t.Fatalf("%v %v", on, err)
+		}
+		refuse(t, s, env.with(vars{"KEYRING_ROOT_KEK": b64(randomKey())}), "Could not unwrap jwt key")
+		if testdb.One[int](t, s, "SELECT enabled FROM keyring_control") != 0 {
+			t.Error("解不開既有的金鑰時不可啟用，否則改回環境變數也不能用")
+		}
+		start(t, s, env)
+	})
 	t.Run("前一把照片金鑰格式錯誤時整批還原", func(t *testing.T) {
 		s, env := testdb.New(t), newVars().with(vars{"PHOTO_MASTER_KEY_OLD": "abc"})
 		if _, err := process(s, env).Initialize(t.Context()); err == nil || !strings.Contains(err.Error(), "PHOTO_MASTER_KEY_OLD") {

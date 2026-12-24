@@ -9,9 +9,10 @@ import { attempt, cross, int, lib, pick, rnd, save, series } from '../cases-kit.
 // ── 統計信：統計程式的查詢改由每一筆案例的資料回答 ──
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === './db' && context.parentURL?.endsWith('/statsEmailReport.ts')) {
+    if (specifier === './db' && /\/(statsEmailReport|accountHelpers|stockHoldings)\.ts$/.test(context.parentURL)) {
       return { shortCircuit: true, format: 'module', url: 'data:text/javascript,' + encodeURIComponent(
-        'export const queryAll = (...a) => globalThis.answerAll(...a); export const queryOne = (...a) => globalThis.answerOne(...a);') };
+        'export const queryAll = (...a) => globalThis.answerAll(...a); export const queryOne = (...a) => globalThis.answerOne(...a);\n' +
+        'export const getDB = () => { throw new Error("不應該寫入"); }; export const saveDB = getDB;') };
     }
     return next(specifier, context);
   },
@@ -23,6 +24,9 @@ const moment = () => Date.parse('2024-01-01T00:00:00Z') + Math.floor(rnd() * 4 *
 const text = () => pick(['早餐', '<b>粗體</b>', 'A&B "引號" \'單\'', '', '{date} {month} {sendDate}', '{start}~{end}{weekday}', '$& $1', '🍜 拉麵', '&amp;', '一般備註\n換行']);
 const money = () => pick([0, 0, 0.4, 0.5, 1.5, 999.5, 1000, 1234567.891, int(1, 100000), int(1, 1e7) / 100, rnd() * 1e6, 1e15, 1e21]);
 const signed = () => pick([-0.4, -0.5, -1, -1234.5, -1e6, 0, money(), money()]);
+// 後來才加的欄位用自己的亂數，不動到共用的亂數，其他群組的案例才不會跟著改變。
+let extra = 46;
+const more = (list) => list[(extra = (extra * 48271) % 2147483647) % list.length];
 save('stats-email', series(2200, (i) => {
   const freq = ['daily', 'weekly', 'monthly'][i % 3];
   const [now, tz] = [moment(), pick(zones)];
@@ -30,23 +34,35 @@ save('stats-email', series(2200, (i) => {
     now, freq, tz, name: pick([text(), '王小明', '']), email: pick(['a@example.test', '<x>@example.test', '@example.test', '']),
     totals: { monthIncome: money(), monthExpense: money(), compareIncome: money(), compareExpense: money(), periodIncome: money(), periodExpense: money() },
     accounts: series(pick([0, 1, 3, 6]), (n) => ({ id: 'a' + n, initialBalance: signed(), currency: pick(['TWD', 'USD', 'JPY', '', '<i>']), excludeFromTotal: pick([0, 0, 0, 1]) })),
-    changes: [], categories: series(pick([0, 1, 5]), () => ({ name: text() || '未分類', color: pick(['#ff0000', '#ABC', 'red', '#12345678', '#123456789', '"><script>', '']), total: money() })).sort((a, b) => b.total - a.total),
+    entries: [], categories: series(pick([0, 1, 5]), () => ({ name: text() || '未分類', color: pick(['#ff0000', '#ABC', 'red', '#12345678', '#123456789', '"><script>', '']), total: money() })).sort((a, b) => b.total - a.total),
     recent: series(pick([0, 1, 8]), () => ({ type: pick(['income', 'expense']), amount: money(), date: '2026-0' + int(1, 9) + '-11', note: text(), category: text() })),
-    days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [],
+    days: [], stocks: series(pick([0, 0, 1, 3]), (n) => ({ id: 's' + n, market: more(['TW', 'TW', 'US', '']), currentPrice: pick([0, 12.5, 587, rnd() * 1000]) })), trades: [], dividends: [],
+    rates: { TWD: 1, USD: more([30, 31.1234, 0.5]), JPY: more([0.2, 0.2134]) },
   };
-  c.changes = c.accounts.filter(() => rnd() < 0.7).map(({ id }) => ({ accountId: id, total: signed() }));
+  const entry = (accountId, type, amount) => ({ accountId, type, amount, currency: more(['TWD', 'USD', 'usd', 'JPY', '']), originalAmount: more([0, 0, 12.5, 99999.99]) });
+  c.entries = c.accounts.filter(() => rnd() < 0.7).flatMap(({ id }) => {
+    const total = signed();
+    return [entry(id, total < 0 ? 'expense' : 'income', Math.abs(total)),
+      ...series(more([0, 1, 3]), () => entry(id, more(['income', 'expense', 'transfer_in', 'transfer_out']), more([0.5, 1000, 33.33, 1234567.891])))];
+  });
   for (const { id } of c.stocks) {
-    c.trades.push(...series(int(0, 6), () => ({ stockId: id, type: rnd() < 0.65 ? 'buy' : 'sell', shares: pick([1, 10, 1000, 0.5, rnd() * 100]), price: pick([0, 10, 33.3, rnd() * 900]), fee: pick([0, 20, 1.5]), tax: pick([0, 3]) })));
+    c.trades.push(...series(int(0, 6), () => ({ stockId: id, date: '2026-0' + more([1, 1, 2]) + '-05', type: rnd() < 0.65 ? 'buy' : 'sell', shares: pick([1, 10, 1000, 0.5, rnd() * 100]), price: pick([0, 10, 33.3, rnd() * 900]), fee: pick([0, 20, 1.5]), tax: pick([0, 3]) })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
+    c.dividends.push(...series(more([0, 0, 1, 2]), (n) => ({ stockId: id, id: 'd' + id + n, date: '2026-0' + more([1, 2]) + '-05', shares: more([1, 10, 61.7]) })));
+    for (const t of c.trades.filter((t) => t.stockId === id && t.type === 'buy' && t.price === 0)) {
+      t.note = more(['', '[SYNTH] 股票股利配發', '尾牙抽中']);
+      t.linkedDividendID = more(['', 'd' + id + '0']);
+    }
   }
   const sums = ['monthIncome', 'monthExpense', 'compareIncome', 'compareExpense', 'periodIncome', 'periodExpense'].map((k) => c.totals[k]);
   const ranges = [];
   let categoryCalls = 0;
   globalThis.answerOne = (sql, params) => {
-    if (sql.includes('account_id = ?')) return { total: c.changes.find((v) => v.accountId === params[1])?.total ?? 0 };
+    if (sql.includes('FROM exchange_rates')) return { rate_to_twd: String(c.rates[params[1]]) };
     ranges.push(params.slice(1).join(' '));
     return { total: sums[ranges.length - 1] };
   };
   globalThis.answerAll = (sql, params) => {
+    if (sql.includes('WHERE account_id = ?')) return c.entries.filter((e) => e.accountId === params[0]).map((e) => ({ ...e, original_amount: e.originalAmount }));
     if (sql.includes('FROM accounts')) return c.accounts.map((a) => ({ id: a.id, initial_balance: a.initialBalance, currency: a.currency, exclude_from_total: a.excludeFromTotal }));
     if (sql.includes('LEFT JOIN categories pc')) return (categoryCalls++ === 0) === (freq !== 'monthly') ? c.categories : [];
     if (sql.includes('cat_name')) return c.recent.map((t) => ({ ...t, cat_name: t.category }));
@@ -57,8 +73,9 @@ save('stats-email', series(2200, (i) => {
       }
       return c.days;
     }
-    if (sql.includes('FROM stock_transactions')) return c.trades.filter((t) => t.stockId === params[1]);
-    if (sql.includes('FROM stocks')) return c.stocks.map((s) => ({ id: s.id, current_price: s.currentPrice }));
+    if (sql.includes('FROM stock_transactions')) return c.trades.filter((t) => t.stockId === params[0]).map((t) => ({ ...t, linked_dividend_id: t.linkedDividendID }));
+    if (sql.includes('FROM stock_dividends')) return c.dividends.filter((d) => d.stockId === params[0]).map((d) => ({ ...d, stock_dividend_shares: d.shares }));
+    if (sql.includes('FROM stocks')) return c.stocks.map((s) => ({ id: s.id, market: s.market, current_price: s.currentPrice }));
     throw new Error('沒有準備這個查詢的答案：' + sql);
   };
   Date.now = () => now;

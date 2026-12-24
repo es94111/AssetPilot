@@ -3,13 +3,17 @@ package ledger
 import (
 	"cmp"
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"strings"
 	"sync"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
@@ -60,13 +64,16 @@ func (s *Service) StockRecurring(process StockRecurringFunc, due DueStockPlansFu
 	}
 }
 
+// state 是上次檢查時的狀態，相同就不再檢查。收盤價要等到下午才公布，所以每小時再看一次。
+// 查不到股價時也一樣，免得每個請求都留下一筆失敗的稽核。
 func (j *StockRecurring) state(ctx context.Context, ownerID, timezone string) (string, error) {
-	today, err := usertime.Today(j.s.now(), timezone)
+	now := j.s.now()
+	today, err := usertime.Today(now, timezone)
 	if err != nil {
 		return "", err
 	}
 	v, err := j.s.queries().LedgerStockRecurringVersion(ctx, ownerID)
-	return fmt.Sprintf("%s:%s:%d:%d:%s", timezone, today, v.Plans, v.UpdatedAt, v.LastGenerated), err
+	return fmt.Sprintf("%s:%s:%d:%d:%d:%s", timezone, today, now.UTC().Hour(), v.Plans, v.UpdatedAt, v.LastGenerated), err
 }
 
 func (j *StockRecurring) forget(c checks, key string) {
@@ -75,7 +82,7 @@ func (j *StockRecurring) forget(c checks, key string) {
 	delete(c, key)
 }
 
-// Personal 對應 processDueStockRecurringOncePerDay。
+// Personal 對應 processDueStockRecurringHourly。
 func (j *StockRecurring) Personal(ctx context.Context, userID, timezone string) {
 	if !config.GoRuns(j.s.env, config.JobStockRecurring) {
 		return
@@ -101,15 +108,14 @@ func (j *StockRecurring) Personal(ctx context.Context, userID, timezone string) 
 	finish := func(retry bool) {
 		j.mu.Lock()
 		defer j.mu.Unlock()
-		if retry { // 有計畫沒處理成功，下次請求再試
+		if retry { // 處理失敗，下次請求再試
 			delete(j.personal, userID)
 		}
 		delete(j.busy, userID)
 	}
 	started := j.s.tasks.Go("stock-recurring", func(ctx context.Context) error {
-		var result StockResult
-		err := guarded(func() (err error) { result, err = j.process(ctx, userID, timezone); return err })
-		finish(err != nil || result.Skipped > 0)
+		err := guarded(func() error { _, err := j.process(ctx, userID, timezone); return err })
+		finish(err != nil)
 		if err != nil {
 			j.s.log.Error("個人帳本的定期定額處理失敗", "userId", userID, "err", err)
 		}
@@ -230,6 +236,26 @@ type stockRunFailure struct {
 	Error    string `json:"error"`
 }
 
+// repeated 對應 isRepeatedStockRecurringFailure。計畫停住時每小時都會再試，和上一筆失敗相同
+// 而且計畫沒有變動時不重複記錄。
+func (j *StockRecurring) repeated(ctx context.Context, ownerID, ledgerID string, result StockResult, reason string) (bool, error) {
+	last, err := j.s.queries().LedgerStockRecurringLastAudit(ctx, dbq.LedgerStockRecurringLastAuditParams{OwnerID: ownerID, LedgerID: ledgerID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil || last.Result != "failed" || !last.Unchanged {
+		return false, err
+	}
+	var before struct {
+		StockResult
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(last.Metadata), &before) != nil {
+		return false, nil
+	}
+	return before.StockResult == result && before.Error == reason, nil
+}
+
 // execute 對應 startStockRecurringRun。
 func (j *StockRecurring) execute(ctx context.Context, run *stockRun, ownerID, timezone string, by access.LedgerActor) {
 	today, err := usertime.Today(j.s.now(), timezone)
@@ -255,24 +281,27 @@ func (j *StockRecurring) execute(ctx context.Context, run *stockRun, ownerID, ti
 		if run.result, err = j.process(ctx, ownerID, timezone); err != nil {
 			return err
 		}
-		if run.result.Skipped > 0 {
-			j.forget(j.shared, by.LedgerID)
-		}
 		if run.result == (StockResult{}) {
 			return nil
 		}
-		result := "failed"
 		if run.result.Generated > 0 {
-			result = "success"
+			return audit("success", stockRunDetails{run.result, timezone, today})
 		}
-		return audit(result, stockRunDetails{run.result, timezone, today})
+		if repeated, err := j.repeated(ctx, ownerID, by.LedgerID, run.result, ""); err != nil || repeated {
+			return err
+		}
+		return audit("failed", stockRunDetails{run.result, timezone, today})
 	})
 	if run.err == nil {
 		return
 	}
 	j.forget(j.shared, by.LedgerID)
 	reason, _, _ := strings.Cut(run.err.Error(), "\n") // 帳本擁有者看得到，不放進 panic 的呼叫堆疊
-	if err := audit("failed", stockRunFailure{timezone, today, textx.Slice(reason, 200)}); err != nil {
+	reason = textx.Slice(reason, 200)
+	if repeated, err := j.repeated(ctx, ownerID, by.LedgerID, StockResult{}, reason); err == nil && repeated {
+		return
+	}
+	if err := audit("failed", stockRunFailure{timezone, today, reason}); err != nil {
 		j.s.log.Error("共用帳本的定期定額失敗紀錄寫不進去", "ledgerId", by.LedgerID, "err", err)
 	}
 }

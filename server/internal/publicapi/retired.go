@@ -31,6 +31,9 @@ func RegisterRetired(rt *httpapi.Router, _ *core.Deps) {
 	} {
 		rt.API("retired", pattern, lineRetired)
 	}
+	for _, pattern := range []string{"POST /api/auth/apple", "GET /api/auth/apple/state", "POST /api/account/link-apple"} {
+		rt.API("retired", pattern, appleRetired)
+	}
 	for _, pattern := range []string{"POST /api/auth/login", "POST /api/auth/register"} {
 		rt.API("retired", pattern, PasswordDisabled)
 	}
@@ -41,9 +44,14 @@ func lineRetired(*http.Request) (*httpapi.Response, error) {
 	return noStore(httpapi.JSON(http.StatusGone, coded{"LINE 整合已停止提供", "line_integration_retired"}))
 }
 
+// appleRetired 對應 lib/appleRetirement.ts。解除既有綁定的 unlink-apple 仍可使用。
+func appleRetired(*http.Request) (*httpapi.Response, error) {
+	return noStore(httpapi.JSON(http.StatusGone, coded{"Apple 登入已停止提供，請改用 Google 或 Passkey", "apple_login_retired"}))
+}
+
 // PasswordDisabled 對應 lib/authPolicy.ts，密碼登入、註冊與變更都已停用。
 func PasswordDisabled(*http.Request) (*httpapi.Response, error) {
-	return httpapi.JSON(http.StatusGone, coded{"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊", "password_auth_disabled"})
+	return httpapi.JSON(http.StatusGone, coded{"目前僅支援透過 Google 或 Passkey 登入／註冊", "password_auth_disabled"})
 }
 
 func noStore(resp *httpapi.Response, err error) (*httpapi.Response, error) {

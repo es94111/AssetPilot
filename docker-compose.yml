@@ -17,8 +17,10 @@ services:
 
   assetpilot:
     image: es94111/assetpilot:latest
-    # 如果要自行建置，取消下一行註解並註解 image:
-    # build: .
+    # 如果要自行建置，取消下面三行註解並註解 image:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile.go
     container_name: assetpilot
     restart: unless-stopped
     stop_grace_period: 30s
@@ -28,15 +30,26 @@ services:
     # 僅綁定 loopback：nginx.conf 透過 Docker 內部網路以服務名稱
     # （http://assetpilot:3000）連線，不需要把 3000 對外發布到所有介面。
     # 對外發布會讓任何人略過 nginx（見 nginx.conf 對 XFF/X-Real-IP 的覆寫）
-    # 直連 Node，偽造 X-Forwarded-For 繞過應用層速率限制（AUTH-VULN-06）。
+    # 直連應用程式，偽造 X-Forwarded-For 繞過應用層速率限制（AUTH-VULN-06）。
     ports:
       - "127.0.0.1:3000:3000"
+    # 程式只需要寫入下面三個磁碟區，也不需要任何特殊權限。
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - assetpilot-data:/app/data
+      # 存在本機的交易照片。照片改存 S3 時也保留，舊照片仍在這裡。
+      - assetpilot-uploads:/app/uploads
+      # 備份、還原與資料包的暫存檔，可能和資料庫加上全部照片一樣大。
+      # 不要改用 tmpfs，它會算進容器的記憶體。
+      - assetpilot-tmp:/tmp
+    # 要限制記憶體時建議至少 1 GB，程式會自動配合上限調整。各種用量見 README 的「記憶體」。
+    # mem_limit: 1g
     environment:
       - PORT=3000
       - HOSTNAME=0.0.0.0
-      - NEXT_TELEMETRY_DISABLED=1
       - DATABASE_URL=${DATABASE_URL:-postgres://assetpilot:assetpilot@postgres:5432/assetpilot}
       # Supabase 等外部 PostgreSQL 的 session 連線（選用，見 docs/supabase.md）；未設定時程式自動改用 DATABASE_URL
       - DIRECT_URL=${DIRECT_URL:-}
@@ -70,6 +83,10 @@ services:
 # 具名 Volume — Docker 自動管理，資料不會因容器刪除而遺失
 volumes:
   assetpilot-data:
+    driver: local
+  assetpilot-uploads:
+    driver: local
+  assetpilot-tmp:
     driver: local
   assetpilot-postgres:
     driver: local

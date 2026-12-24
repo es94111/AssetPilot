@@ -77,7 +77,7 @@ VAPID 不做固定週期輪換；私鑰外洩或供應商要求時才執行。�
 
 ## 相關用途 keyring 的界線
 
-第三方憑證不由 `/admin` 金鑰自動輪換排程管理。AssetPilot 的 `jwt`、`api-token`、`photo` 用途金鑰須使用管理後台排程或 `npm run rotate:key`；Root KEK 不可直接替換（見下方 OpenBao 小節的範圍限制）。所有 previous key 在確認線上資料、資料庫備份、匯出及災難復原資料均不再引用前，必須保留並由管理員另行核准退役／銷毀。
+第三方憑證不由 `/admin` 金鑰自動輪換排程管理。AssetPilot 的 `jwt`、`api-token`、`photo` 用途金鑰須使用管理後台排程或 `assetpilot rotate:key`；Root KEK 不可直接替換（見下方 OpenBao 小節的範圍限制）。所有 previous key 在確認線上資料、資料庫備份、匯出及災難復原資料均不再引用前，必須保留並由管理員另行核准退役／銷毀。
 
 ## OpenBao Root KEK provider（選用）
 
@@ -123,15 +123,15 @@ KEYRING_ENABLE=true # 僅首次啟用 keyring 的新資料庫需要
 
 **日常操作**
 
-- `npm run rootkek:openbao -- --status`：顯示目前供應者、是否已建立包裝後的 root KEK、最後更新時間，並測試 OpenBao 連線；不會建立或變更任何金鑰。
-- `npm run rootkek:openbao -- --rewrap`：在 OpenBao 的 `auto_rotate_period` 產生新金鑰版本後，把資料庫中保存的那一筆密文更新到最新版本；只動那一筆密文，不觸碰任何用途金鑰，也不改變明文 Root KEK。Transit 保留舊版本時，rewrap 不是啟動服務的必要步驟，但建議定期執行，以減少資料庫密文對舊版本的依賴；可手動或排入 cron。
+- `docker compose exec assetpilot assetpilot rootkek:openbao --status`：顯示目前供應者、是否已建立包裝後的 root KEK、最後更新時間，並測試 OpenBao 連線；不會建立或變更任何金鑰。
+- `docker compose exec assetpilot assetpilot rootkek:openbao --rewrap`：在 OpenBao 的 `auto_rotate_period` 產生新金鑰版本後，把資料庫中保存的那一筆密文更新到最新版本；只動那一筆密文，不觸碰任何用途金鑰，也不改變明文 Root KEK。Transit 保留舊版本時，rewrap 不是啟動服務的必要步驟，但建議定期執行，以減少資料庫密文對舊版本的依賴；可手動或排入 cron。
 
 OpenBao token 不會由 AssetPilot 自動續期；在每次部署、重啟或執行上述 CLI 前，確認 token 有效，並由 OpenBao/部署平台的受控流程續期或更新 token。
 
 **範圍限制（刻意不做的事）**
 
 - **不會**自動產生新的 root KEK 明文值並重新包裝所有 `keyring_keys`；真正更換 root KEK 的值仍是未支援的操作，與上方「Root KEK 不可直接替換」一致。
-- **不會**把 `jwt`/`api-token`/`photo` 用途金鑰的加解密改成呼叫 OpenBao；這些仍由既有、已上線的本地 keyring 處理，`npm run rotate:key` 的操作方式不變。
+- **不會**把 `jwt`/`api-token`/`photo` 用途金鑰的加解密改成呼叫 OpenBao；這些仍由既有、已上線的本地 keyring 處理，`assetpilot rotate:key` 的操作方式不變。
 - OpenBao 無法連線或回應非預期時會 fail closed（啟動失敗並記錄不含秘密的錯誤訊息），不會退化成明文或自動略過 keyring。
 
 **停用／切換回 env**：移除 `KEYRING_ROOT_KEK_PROVIDER`（或設為 `env`），改設定與目前 `keyring_control.root_kek_wrapped` 對應的明文 `KEYRING_ROOT_KEK`（可用上述 `--status` 確認已建立，再由管理員在 OpenBao 端 `transit/decrypt` 一次取出並妥善銷毀查詢紀錄）。切換前務必先確認新舊設定在同一批副本上不會同時生效，避免同用途金鑰被不同 root KEK 解讀。
@@ -146,13 +146,18 @@ OpenBao token 不會由 AssetPilot 自動續期；在每次部署、重啟或執
 
 1. 舊環境（仍使用舊金鑰）：
    ```
-   npm run migrate:export -- --output=assetpilot.apm --generate-key
+   docker compose exec assetpilot assetpilot migrate:export --output=/app/data/assetpilot.apm --generate-key
+   docker compose cp assetpilot:/app/data/assetpilot.apm .
+   docker compose cp assetpilot:/app/data/assetpilot.apm.key .
    ```
    會產生 `assetpilot.apm` 與權限 600 的 `assetpilot.apm.key`（搬遷金鑰）。任何必要秘密無法解密時整體失敗，不產生部分檔案。搬遷金鑰與搬遷包請分開保管，也可改用環境變數 `ASSETPILOT_MIGRATION_KEY` 或 `--key-file`；金鑰不接受命令列參數。
 2. 新環境：建立全新資料庫並設定 `DATABASE_URL`。若選 env provider，設定新的 `KEYRING_ROOT_KEK`（`openssl rand -base64 32`）；若選 OpenBao provider，改設定 `KEYRING_ROOT_KEK_PROVIDER=openbao`、`OPENBAO_ADDR`、`OPENBAO_TOKEN` 及選用的 `OPENBAO_TRANSIT_KEY`。新環境不可沿用舊 Root KEK。不要直接將既有 keyring 資料庫從 env provider 切換到 OpenBao。
 3. 匯入：
    ```
-   npm run migrate:import -- --input=assetpilot.apm --key-file=assetpilot.apm.key
+   docker compose create
+   tar c --owner=1001 --group=1001 assetpilot.apm assetpilot.apm.key | docker compose cp - assetpilot:/app/data
+   docker compose run --rm assetpilot migrate:import --input=/app/data/assetpilot.apm --key-file=/app/data/assetpilot.apm.key
+   docker compose up -d
    ```
    匯入會先寫入匯入前備份，還原資料後建立全新的 `jwt`／`api-token`／`photo` keyring，重新包裝照片 DEK 與 Webhook secret 並驗證；任一步失敗會還原匯入前狀態。使用 OpenBao 時，匯入前就要提供上述 OpenBao 設定；CLI 會先解析／建立新 Root KEK，並在 SQL 還原後保留其包裝密文。匯入完成後，應用程式副本也須持續使用同一 OpenBao Transit key。
 4. 驗證照片、Webhook、登入皆正常後，新環境不再需要舊金鑰；但只有在所有仍需保留的舊資料庫備份、SQL 匯出與災難復原程序都不再依賴它們後，才能銷毀舊金鑰。確認復原窗口已結束後，再分別銷毀搬遷金鑰與搬遷包。
@@ -161,4 +166,4 @@ OpenBao token 不會由 AssetPilot 自動續期；在每次部署、重啟或執
 
 - 搬遷包只含資料庫內容；照片若存放於磁碟或 S3 的檔案本體需另行搬移。
 - 新 keyring 全為新金鑰，舊 JWT 全部失效，使用者需重新登入。
-- 匯入完成後的後續輪換仍使用 `npm run rotate:key`。
+- 匯入完成後的後續輪換仍使用 `assetpilot rotate:key`。

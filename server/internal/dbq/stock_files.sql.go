@@ -394,16 +394,17 @@ func (q *Queries) StockFilesTakenIDs(ctx context.Context, ids []string) ([]strin
 
 const stockFilesTradeKeys = `-- name: StockFilesTradeKeys :many
 
-SELECT st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
+SELECT st.id, st.date, st.type, st.shares, st.price, COALESCE(st.account_id, '')::text AS account_id, s.symbol, COALESCE(s.market, '')::text AS market
 FROM stock_transactions st JOIN stocks s ON st.stock_id = s.id AND s.user_id = st.user_id
-WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND (
-  COALESCE(st.linked_dividend_id, '') <> ''
-  OR COALESCE(st.note, '') LIKE '[SYNTH] 股票股利%'
-  OR COALESCE(st.note, '') LIKE '股票股利配發%'
-  OR COALESCE(st.note, '') LIKE '[DRIP] 股利再投資%'))
+WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND EXISTS (
+  SELECT 1 FROM stock_dividends sd WHERE sd.user_id = st.user_id AND (sd.id = st.linked_dividend_id
+    OR (COALESCE(st.linked_dividend_id, '') = '' AND COALESCE(st.price, 0) = 0
+      AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
+      AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))
 `
 
 type StockFilesTradeKeysRow struct {
+	ID        string
 	Date      string
 	Type      string
 	Shares    float64
@@ -415,7 +416,7 @@ type StockFilesTradeKeysRow struct {
 
 // 股票交易與股利的匯入、匯出。讀取刻意不加 ORDER BY：同名資料要取第一筆時，
 // Node 依資料庫回傳的順序決定，這裡保持相同。
-// 判斷重複交易用的欄位。股利的合成買進不算，條件和匯出相同。
+// 判斷重複交易用的欄位。股利的合成買進不算，條件和匯出相同，也就是 stocks.FromDividend，要一起改。
 func (q *Queries) StockFilesTradeKeys(ctx context.Context, userID string) ([]StockFilesTradeKeysRow, error) {
 	rows, err := q.db.Query(ctx, stockFilesTradeKeys, userID)
 	if err != nil {
@@ -426,6 +427,7 @@ func (q *Queries) StockFilesTradeKeys(ctx context.Context, userID string) ([]Sto
 	for rows.Next() {
 		var i StockFilesTradeKeysRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.Date,
 			&i.Type,
 			&i.Shares,

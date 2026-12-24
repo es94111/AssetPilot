@@ -15,7 +15,6 @@ type onMissing int
 const (
 	clearNull  onMissing = iota // 清成 NULL
 	clearEmpty                  // 清成空字串
-	skipRow                     // 清空會改變意思，整列略過。本來就空白的保留
 	required                    // 一定要有目標，空白也略過整列
 	// keepDeleted 用於保留歷史的欄位。目標已經刪除時照原樣保留，屬於別人時略過整列。
 	keepDeleted
@@ -38,18 +37,19 @@ var references = map[string][]reference{
 	"accounts":   {{"linked_bank_id", "accounts", clearEmpty}},
 	// 付款帳戶可能早就刪除，摘要另外存有當時的名稱。
 	"credit_card_repayment_summaries": {{"from_account_id", "accounts", keepDeleted}},
-	"recurring":                       {{"category_id", "categories", clearNull}, {"account_id", "accounts", clearNull}},
+	// 分類或帳戶刪除後，固定收支與定期定額到期時會停下，請使用者重新選擇。清空的話會照常入帳。
+	"recurring": {{"category_id", "categories", keepDeleted}, {"account_id", "accounts", keepDeleted}},
 	"transactions": {
 		{"category_id", "categories", clearNull}, {"account_id", "accounts", clearNull}, {"transfer_to_account_id", "accounts", clearEmpty},
 		{"source_recurring_id", "recurring", clearEmpty}, {"repayment_summary_id", "credit_card_repayment_summaries", clearEmpty},
 		{"linked_id", "transactions", clearEmpty},
 	},
 	tagLinksTable: {{"transaction_id", "transactions", required}, {"tag_id", tagsTable, required}},
-	// 沒有分類代表總預算，不能把別的預算清成總預算。
-	"budgets":         {{"category_id", "categories", skipRow}},
+	// 沒有分類代表總預算，不能把別的預算清成總預算。分類刪除後預算仍然保留，畫面顯示「—」。
+	"budgets":         {{"category_id", "categories", keepDeleted}},
 	"stocks":          {{"account_id", "accounts", clearEmpty}},
 	"stock_dividends": {{"stock_id", "stocks", required}, {"account_id", "accounts", clearEmpty}},
-	"stock_recurring": {{"stock_id", "stocks", required}, {"account_id", "accounts", clearEmpty}},
+	"stock_recurring": {{"stock_id", "stocks", required}, {"account_id", "accounts", keepDeleted}},
 	"stock_transactions": {
 		{"stock_id", "stocks", required}, {"account_id", "accounts", clearEmpty},
 		{"linked_dividend_id", "stock_dividends", clearEmpty}, {"recurring_plan_id", "stock_recurring", clearEmpty},

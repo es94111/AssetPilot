@@ -119,11 +119,11 @@ func TestEachJobRunsOnlyWhenListed(t *testing.T) {
 
 func TestPlan(t *testing.T) {
 	a, _ := traced(t, strings.Join(config.Jobs(), ","))
-	want := map[string]string{"keyring-heartbeat": "30s*", "invoice-match": "10s", "push": "5m0s*", "restic": "30s*", "keyring": "30s*"}
+	want := map[string]string{"keyring-heartbeat": "30s*", "invoice-match": "10s", "webhook": "1m0s", "push": "5m0s*", "restic": "30s*", "keyring": "30s*"}
 	if got := scheduler.New(a.Deps, scheduler.Options{}).Plan(); !maps.Equal(got, want) {
 		t.Errorf("得到 %v，應為 %v", got, want)
 	}
-	if got := scheduler.New(a.Deps, scheduler.Options{NoHeartbeat: true}).Plan(); len(got) != 4 {
+	if got := scheduler.New(a.Deps, scheduler.Options{NoHeartbeat: true}).Plan(); len(got) != 5 {
 		t.Errorf("得到 %v", got)
 	}
 }

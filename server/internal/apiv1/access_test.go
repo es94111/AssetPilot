@@ -131,7 +131,7 @@ func TestFixedPathsAreNotIDs(t *testing.T) {
 	}
 }
 
-// 本文的大小與格式在選帳本之前檢查，只有新增帳戶相反。
+// 本文的大小與格式在選帳本之前檢查。
 func TestBodyOrder(t *testing.T) {
 	e := setup(t)
 	for _, r := range routes() {
@@ -140,11 +140,7 @@ func TestBodyOrder(t *testing.T) {
 		}
 		method, path := r.split()
 		want := failure("ValidationError", "JSON 格式無效")
-		if r.op == "POST /accounts" {
-			e.want("viewer", method, path+"?ledgerId=shared", "[]", 403, failure("Forbidden", "此帳本為唯讀，無法修改資料"))
-		} else {
-			e.want("viewer", method, path+"?ledgerId=shared", "[]", 400, want)
-		}
+		e.want("viewer", method, path+"?ledgerId=shared", "[]", 400, want)
 		e.want("u", method, path, "[]", 400, want)
 		e.want("u", method, path, `{"a":"`+strings.Repeat("a", 64<<10)+`"}`, 413, failure("PayloadTooLarge", "請求內容過大"))
 	}

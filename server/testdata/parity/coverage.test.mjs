@@ -5,8 +5,8 @@ import { requestsFor, runsFor, scenarios, suites } from './scenarios.mjs';
 
 test('count the actual API operations and require four cases for every write', () => {
   const missing = coverage([]);
-  assert.equal(operations.length, 353);
-  assert.equal(missing.length, 1278);
+  assert.equal(operations.length, 354);
+  assert.equal(missing.length, 1282);
   assert.ok(missing.includes('createAccount/viewer'));
   assert.ok(!missing.includes('getAccounts/viewer'));
 });
@@ -101,6 +101,7 @@ for (const [suite, cases] of suites) test(suite + ' uses only local fixtures and
   if (suite === 'setup') known.add('setupToken');
   if (suite === 'storage') known.add('backupPhrase');
   if (suite === 'identity') known.add('disposableToken');
+  if (['passkeys', 'admin', 'storage'].includes(suite)) known.add('staleToken');
   if (suite === 'api') for (const name of ['ownerApiToken', 'viewerApiToken', 'parent', 'invoiceTx', 'invoiceOther']) known.add(name);
   // Check the actual wire order, including requests generated from a base case.
   // Values captured in one database run are unavailable in the next.
@@ -145,7 +146,6 @@ test('third-party bindings and logins require the correct member and independent
     const state = expanded[i - 1];
     assert.equal(state.name, c.name + '/state');
     assert.equal(state.headers.Cookie, c.headers.Cookie);
-    assert.equal(state.path.endsWith('flow=link'), c.path === '/api/account/link-apple');
   }
   assert.throws(() => coverage(cases.map((c) => c.kind === 'viewer' ? { ...c, provider: 'owner' } : c)), /provider member/);
 });
@@ -247,7 +247,11 @@ test('extra requests are unique and do not double count coverage, including mult
   assert.equal(api.length, 32);
   const mcp = expanded.filter((c) => c.name.includes('/mcp01-'));
   assert.equal(mcp.length, 81);
-  const extras = [books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp, files];
+  const mismatch = expanded.filter((c) => /\/(mismatch|login-state|already-linked)$/.test(c.name));
+  assert.equal(mismatch.length, 3);
+  const stale = expanded.filter((c) => c.name.includes('/stale-'));
+  assert.equal(stale.length, 9);
+  const extras = [stale, mismatch, books, performanceCSV, challenges, states, probes, deletions, imports, transactions, ofx, bindings, foreign, transfers, boundaries, boards, posts, recurring, dividends, reports, api, mcp, files];
   assert.equal(expanded.length, scenarios.length + extras.flat().length);
   for (const c of books) {
     if (c.name !== 'getStockPerformance/xlsx') assert.match(c.path, /\/export\?format=xlsx$/);
@@ -455,10 +459,10 @@ test('recurring investments book real trades and stay clear of the shared reques
   const at = (name) => requests.findIndex((c) => c.name === name);
   assert.equal(requests[at('deleteStockRecurring/success') + 1], steps[0]);
   assert.ok(at(steps.at(-1).name) < at('deleteStock/success'));
-  // One run books a whole-share and a fractional trade, one skips and one waits for a price.
+  // One run books a whole-share and a fractional trade, one cannot afford a share and one has no trades.
   const run = (name) => steps.find((c) => c.name.endsWith('/' + name)).expect;
   assert.deepEqual(run('first'), { '/generated': 2, '/skipped': 2 });
-  assert.deepEqual(run('restored'), { '/generated': 0, '/skipped': 2 });
+  assert.deepEqual(run('restored'), { '/generated': 0, '/skipped': 0 });
   assert.equal(new Set(steps.map((c) => c.headers['X-Ledger-Id'])).size, 1);
 });
 

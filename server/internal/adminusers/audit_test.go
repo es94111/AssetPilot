@@ -63,7 +63,7 @@ func TestDataAudit(t *testing.T) {
 			compared++
 		}
 	}
-	if compared < len(paths)-5 {
+	if compared != len(paths) {
 		t.Errorf("只有 %d 個查詢成功", compared)
 	}
 
@@ -108,6 +108,10 @@ func TestRetentionAndPurge(t *testing.T) {
 	a.Want("root", "PUT", retention, m{"retention_days": "forever"}, 200, `{"ok":true,"retention_days":"forever"}`)
 	a.Want("root", "PUT", retention, m{"retention_days": 30}, 200, `{"ok":true,"retention_days":"30"}`)
 	a.Want("root", "GET", retention, nil, 200, `{"retention_days":"30"}`)
+	if got := testdb.One[string](t, s, "SELECT string_agg(user_id || ' ' || metadata, '|' ORDER BY metadata) FROM data_operation_audit_log WHERE action = 'admin.audit.retention_update'"); got !=
+		`root {"retention_days":"30"}|root {"retention_days":"forever"}` {
+		t.Errorf("修改保留天數的稽核是 %s", got)
+	}
 	if got := testdb.One[string](t, s, "SELECT updated_by || ' ' || updated_at FROM system_settings"); got != fmt.Sprintf("root %d", testapp.Now.UnixMilli()) {
 		t.Errorf("更新者與時間 %s", got)
 	}

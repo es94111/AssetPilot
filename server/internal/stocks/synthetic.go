@@ -25,8 +25,23 @@ func IsStockDividendTransaction(note string) bool {
 	return strings.HasPrefix(note, "[SYNTH] 股票股利") || strings.HasPrefix(note, "股票股利配發")
 }
 
-// IsProtectedTransaction 對應 isProtectedSyntheticTransaction：由股利產生的買進，只能從股利紀錄修改或刪除。
-// delete.go 的 syntheticTrade 是同一規則的 SQL 寫法，要一起改。
+// FromDividend 對應 lib/stockHelpers.ts 的 FROM_DIVIDEND_SQL：交易是不是由股利紀錄產生的買進（配股、股利再投資）。
+// 是一段 SQL 條件，st 是 stock_transactions 的別名。這種買進只能從股利紀錄修改或刪除，也不和一般交易一起匯出。
+// db/queries 的 stock_trades.sql 與 stock_files.sql 有同一段條件，要一起改。
+//
+// 一定要對得到股利紀錄才算，否則使用者在股利頁也找不到，永遠改不了：
+//   - 有關聯：關聯的股利紀錄還在。
+//   - 沒有關聯：關聯欄位（#263）推出以前的配股，單價一定是 0。同一檔、同一天要有股數相同的配股，而且那筆股利沒有別的買進。
+//
+// 不看備註。其他單價 0 的買進是贈股或抽獎，和一般交易一樣可以修改與刪除。
+const FromDividend = `(st.type = 'buy' AND EXISTS (
+	SELECT 1 FROM stock_dividends sd WHERE sd.user_id = st.user_id AND (sd.id = st.linked_dividend_id
+		OR (COALESCE(st.linked_dividend_id, '') = '' AND COALESCE(st.price, 0) = 0
+			AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
+			AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))`
+
+// IsProtectedTransaction 對應 isProtectedSyntheticTransaction，依備註判斷。
+// 交易的修改與刪除改用 FromDividend。
 func IsProtectedTransaction(note string) bool {
 	return IsStockDividendTransaction(note) || IsDripTransaction(note)
 }

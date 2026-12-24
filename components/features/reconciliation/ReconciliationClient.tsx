@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { localeTag } from '@/lib/i18n/localeTag';
+import { readTextFile } from '@/lib/textFile';
 import {
   RECONCILIATION_ACCEPT_EXTENSIONS,
   RECONCILIATION_DATE_FORMATS,
@@ -277,7 +278,7 @@ export default function ReconciliationClient() {
     setResult(null);
     setSessionItems([]);
     try {
-      const content = await file.text();
+      const content = await readTextFile(file);
       const payload: Record<string, unknown> = {
         format: fileFormat,
         content,

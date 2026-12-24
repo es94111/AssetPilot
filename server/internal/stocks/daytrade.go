@@ -16,13 +16,12 @@ type TradeChange struct {
 	Price            float64
 	AccountID        string
 	DayTrade         bool
-	Note             string
 	LinkedDividendID string
 }
 
-// cashBuy 是當沖可以抵用的現款買進，不含配股、股利再投資與其他合成交易。
+// cashBuy 是當沖可以抵用的現款買進：有付錢，而且不是股利再投資。
 func (t TradeChange) cashBuy() bool {
-	return t.Type == "buy" && t.Price > 0 && t.LinkedDividendID == "" && !IsProtectedTransaction(t.Note)
+	return t.Type == "buy" && t.Price > 0 && t.LinkedDividendID == ""
 }
 
 type tradeDay struct{ stockID, date, accountID string }
@@ -38,7 +37,7 @@ func (d tradeDay) load(ctx context.Context, db dbq.DBTX, ownerID string) ([]Trad
 	for i, r := range rows {
 		trades[i] = TradeChange{
 			ID: r.ID, StockID: d.stockID, Date: d.date, Type: r.Type, Shares: r.Shares, Price: r.Price, AccountID: d.accountID,
-			DayTrade: Flag(r.DayTrade), Note: value(r.Note), LinkedDividendID: value(r.LinkedDividendID),
+			DayTrade: Flag(r.DayTrade), LinkedDividendID: value(r.LinkedDividendID),
 		}
 	}
 	return trades, nil

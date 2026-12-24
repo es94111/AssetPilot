@@ -3,10 +3,13 @@ package push
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"slices"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -160,7 +163,8 @@ func (h handlers) subscribe(r *http.Request, id auth.Identity) (*httpapi.Respons
 	if err != nil {
 		return nil, err
 	}
-	saved, created, err := h.s.save(r.Context(), id.ActorID, sub, httpapi.Header(r.Header, "User-Agent"))
+	hold := func(ctx context.Context, tx pgx.Tx) error { return auth.HoldLogin(ctx, tx, id) }
+	saved, created, err := h.s.save(r.Context(), hold, id.ActorID, sub, httpapi.Header(r.Header, "User-Agent"))
 	if err != nil {
 		return nil, err
 	}

@@ -81,14 +81,14 @@ func (f *tradeForm) insert(ctx context.Context, tx pgx.Tx, ownerID, id string, n
 			return err
 		}
 	}
-	fee, tax, err := f.charges(ctx, tx, ownerID, stockType, market, dayTrade)
+	fee, tax, err := f.charges(ctx, tx, ownerID, stock, dayTrade)
 	if err != nil {
 		return err
 	}
 	if f.kind == "sell" {
 		covered, err := HasValidDayTradeCoverage(ctx, tx, ownerID, []TradeChange{{
 			ID: id, StockID: stockID, Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price,
-			AccountID: accountID, DayTrade: dayTrade, Note: f.note,
+			AccountID: accountID, DayTrade: dayTrade,
 		}}, nil)
 		if err != nil {
 			return err
@@ -105,19 +105,21 @@ func (f *tradeForm) insert(ctx context.Context, tx pgx.Tx, ownerID, id string, n
 }
 
 func (f *tradeForm) checkHoldings(ctx context.Context, tx pgx.Tx, ownerID, stockID string) error {
-	held, err := SharesAtDate(ctx, tx, ownerID, stockID, f.date)
+	held, err := SharesAtClose(ctx, tx, ownerID, stockID, f.date)
 	if err != nil {
 		return err
 	}
 	if held < f.shares {
 		return badRequest("賣出股數不可超過 " + f.date + " 當下持有 (" + jsText(held) + " 股)")
 	}
-	chain, err := ValidateTrade(ctx, tx, ownerID, stockID, f.date, f.kind, f.shares, "")
+	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{stockID}, HoldingChanges{
+		AddedTrades: []TradeShares{{Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price}},
+	})
 	if err != nil {
 		return err
 	}
-	if !chain.OK {
-		return badRequest(chain.Message("此交易"))
+	if conflict != nil {
+		return badRequest(conflict.Message("此交易"))
 	}
 	return nil
 }
@@ -126,6 +128,12 @@ func (h tradeHandlers) update(r *http.Request, id auth.Identity) (*httpapi.Respo
 	f := readTrade(r)
 	if f.date == "" {
 		return nil, badRequest("日期格式無效")
+	}
+	if f.kind == "buy" && WrittenZero(f.body["price"]) {
+		var err error
+		if f.zeroPrice, err = dbq.New(h.d.Store.Pool).StockTradesZeroPriceBuy(r.Context(), dbq.StockTradesZeroPriceBuyParams{ID: r.PathValue("id"), UserID: id.OwnerID}); err != nil {
+			return nil, err
+		}
 	}
 	if err := f.readNumbers(); err != nil {
 		return nil, err
@@ -157,35 +165,45 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 	if v, sent := f.body["accountId"]; sent {
 		accountID, check = jsin.String(v), jsin.Truthy(v)
 	}
-	if check {
+	// 舊版 App 不會送 dayTrade，修改賣出時沿用原本的標記。
+	dayTrade := f.kind == "sell" && Flag(old.DayTrade)
+	if v, sent := f.body["dayTrade"]; sent {
+		dayTrade = Flag(v)
+	}
+	// 只改備註、費用或價格時，持股與當沖都不受影響。舊帳就算本來有問題也要能存。
+	sameShares := f.shares == old.Shares
+	untouched := sameShares && f.date == old.Date && f.kind == old.Type && accountID == value(old.AccountID) && dayTrade == Flag(old.DayTrade) &&
+		check == (accountID != "") // accountId 送成物件時文字是空的，要照樣檢查
+	if check && !untouched {
 		if securities, err = securitiesAccount(ctx, tx, ownerID, accountID); err != nil {
 			return err
 		}
 	}
-	if IsProtectedTransaction(value(old.Note)) {
+	if f.price == 0 && !(old.Type == "buy" && old.Price == 0) { // 等鎖的時候被別人改過
+		return badRequest("價格必須為正數")
+	}
+	if old.FromDividend {
 		return badRequest("股利合成交易必須透過編輯或刪除對應股利紀錄處理")
 	}
-	chain, err := ValidateTrade(ctx, tx, ownerID, old.StockID, f.date, f.kind, f.shares, id)
+	conflict, err := FindWorsenedHolding(ctx, tx, ownerID, []string{old.StockID}, HoldingChanges{
+		RemovedTrades: []string{id},
+		AddedTrades:   []TradeShares{{f.date, f.kind, f.shares, f.price, f.note, value(old.LinkedDividendID)}},
+	})
 	if err != nil {
 		return err
 	}
-	if !chain.OK {
-		return badRequest(chain.Message("此修改"))
+	if conflict != nil {
+		return badRequest("修改會造成 " + conflict.Date + " 持有量為負")
 	}
 	stock, err := q.StockTradesStock(ctx, dbq.StockTradesStockParams{ID: old.StockID, UserID: ownerID})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) { // 找不到股票時當成台股一般股票
 		return err
 	}
 	stockType, market := value(stock.StockType), value(stock.Market)
-	if !ValidShares(f.shares, market) {
+	if !sameShares && !ValidShares(f.shares, market) {
 		return badRequest("股數必須為整數")
 	}
-	// 舊版 App 不會送 dayTrade，修改賣出時沿用原本的標記。
-	dayTrade := f.kind == "sell" && Flag(old.DayTrade)
-	if v, sent := f.body["dayTrade"]; sent {
-		dayTrade = Flag(v)
-	}
-	if dayTrade {
+	if dayTrade && !untouched {
 		if err := f.checkDayTradeKind(stockType, market); err != nil {
 			return err
 		}
@@ -193,17 +211,19 @@ func (f *tradeForm) replace(ctx context.Context, tx pgx.Tx, ownerID, id string) 
 			return err
 		}
 	}
-	covered, err := HasValidDayTradeCoverage(ctx, tx, ownerID, []TradeChange{{
-		ID: id, StockID: old.StockID, Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price,
-		AccountID: accountID, DayTrade: dayTrade, Note: f.note, LinkedDividendID: value(old.LinkedDividendID),
-	}}, nil)
-	if err != nil {
-		return err
+	if !untouched {
+		covered, err := HasValidDayTradeCoverage(ctx, tx, ownerID, []TradeChange{{
+			ID: id, StockID: old.StockID, Date: f.date, Type: f.kind, Shares: f.shares, Price: f.price,
+			AccountID: accountID, DayTrade: dayTrade, LinkedDividendID: value(old.LinkedDividendID),
+		}}, nil)
+		if err != nil {
+			return err
+		}
+		if !covered {
+			return badRequest("此修改會使同日現股當沖賣出超出現款買進股數")
+		}
 	}
-	if !covered {
-		return badRequest("此修改會使同日現股當沖賣出超出現款買進股數")
-	}
-	fee, tax, err := f.charges(ctx, tx, ownerID, stockType, market, dayTrade)
+	fee, tax, err := f.charges(ctx, tx, ownerID, stock, dayTrade)
 	if err != nil {
 		return err
 	}

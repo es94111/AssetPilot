@@ -140,12 +140,11 @@ func TestSharedFixtures(t *testing.T) {
 		{"market", map[string]string{"PARITY_MARKET": "1"}, []outgoing{
 			{"GET", "https://v6.exchangerate-api.com/v6/free/latest/TWD", "", nil, 200, `"USD":0.03125`}, unlisted,
 		}, "ready,market-fx,unexpected,refused GET unlisted.example.test"},
-		{"providers", map[string]string{"PARITY_JWKS": `{"keys":[]}`, "CLOUDFLARE_TURNSTILE_SECRET_KEY": "k"}, []outgoing{
-			{"GET", "https://identity.example.test/keys", "", nil, 200, `{"keys":[]}`},
+		{"providers", map[string]string{"PARITY_PROVIDERS": "1", "CLOUDFLARE_TURNSTILE_SECRET_KEY": "k"}, []outgoing{
 			{"POST", "https://challenges.cloudflare.com/turnstile/v0/siteverify", "secret=k&response=local-google-owner",
 				map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, 200, `"success":true`},
 			unlisted,
-		}, "ready,jwks,local-google-owner,unexpected,refused GET unlisted.example.test"},
+		}, "ready,local-google-owner,unexpected,refused GET unlisted.example.test"},
 		{"push", map[string]string{"PARITY_PUSH": "1"}, []outgoing{
 			{"POST", "https://updates.push.services.mozilla.com/wpush/v2/parity-local", "payload",
 				map[string]string{"Content-Encoding": "aes128gcm", "Authorization": "vapid t=x"}, 201, ""},

@@ -327,3 +327,24 @@ func TestWritesEveryColumn(t *testing.T) {
 	id, _, _ := create(t, h, full)
 	h.Want("u", "PUT", api+"/"+id, `{"date":"2026-01-06","cashDividend":1000,"stockDividendShares":3}`, 200, `{"ok":true}`)
 }
+
+// 同一天有很多檔除息，其中一筆修改過（資料的實體順序會改變），逐頁讀取仍然每一筆剛好出現一次。
+func TestPagesAreStable(t *testing.T) {
+	s, h := ledger(t)
+	testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, created_at)
+		SELECT 'd' || n, 'u', 'tw', '2026-07-01', n, n % 3 FROM generate_series(1, 9) n`)
+	want := "d8 d5 d2 d7 d4 d1 d9 d6 d3"
+	for _, changed := range []string{"", "d5", "d9"} {
+		testdb.Exec(t, s, "UPDATE stock_dividends SET note = '改過' WHERE id = $1", changed)
+		var got []string
+		for page := range 5 {
+			body := testapi.Read[struct{ Data []struct{ ID string } }](t, h.Do("u", "GET", fmt.Sprintf(api+"?page=%d&pageSize=2", page+1), ""), 200)
+			for _, d := range body.Data {
+				got = append(got, d.ID)
+			}
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("修改 %q 之後得到 %v，應為 %s", changed, got, want)
+		}
+	}
+}

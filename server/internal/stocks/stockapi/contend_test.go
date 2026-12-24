@@ -18,7 +18,7 @@ func lockCases(t *testing.T, run func(t *testing.T, h *site, locked bool)) {
 	for _, locked := range []bool{false, true} {
 		t.Run(fmt.Sprintf("上鎖=%v", locked), func(t *testing.T) {
 			s := testdb.NewSize(t, testdb.Workers+2)
-			fixture(t, s, 100)
+			fixture(t, s)
 			h := newSite(t, s, flat("100"))
 			h.Do("u", "GET", "/api/stocks", "") // 先建立個人帳本，免得請求在那裡互相等待
 			if !locked {
@@ -85,7 +85,7 @@ func TestSettingsTogether(t *testing.T) {
 	})
 }
 
-// 修改計畫時剛好入帳：修改會沿用讀到的進度，讀到舊的就會把剛完成的進度蓋掉。
+// 修改計畫時剛好入帳：修改不寫進度，不管有沒有上鎖都不能把剛完成的進度蓋掉。
 func TestEditKeepsProgress(t *testing.T) {
 	lockCases(t, func(t *testing.T, h *site, locked bool) {
 		tx, err := h.s.Pool.Begin(t.Context()) // 代替已經寫入、還沒提交的入帳
@@ -108,8 +108,8 @@ func TestEditKeepsProgress(t *testing.T) {
 			t.Fatal(err)
 		}
 		<-finished
-		if got := progress(t, h.s, "p"); (got == today) != locked {
-			t.Errorf("進度是 %s", got)
+		if got := progress(t, h.s, "p"); got != today {
+			t.Errorf("上鎖=%v：進度是 %s", locked, got)
 		}
 	})
 }
@@ -118,7 +118,7 @@ func TestEditKeepsProgress(t *testing.T) {
 func TestRenameKeepsPrice(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 100)
+	fixture(t, s)
 	h := newSite(t, s, offline)
 	tx, err := s.Pool.Begin(t.Context())
 	if err != nil {

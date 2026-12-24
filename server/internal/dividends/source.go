@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -65,12 +66,15 @@ type event struct {
 // detail 是一次除權的明細。
 type detail struct{ cashPerShare, sharesPer1000 float64 }
 
-var errShape = errors.New("回應的欄位型別不正確")
+var (
+	errShape = errors.New("回應的欄位型別不正確")
+	noList   = regexp.MustCompile("沒有符合|小於|大於")
+)
 
 // list 對應 fetchTwseDividendList：全市場在這段期間的除權息，日期是 YYYYMMDD。
-// 查不到或連線失敗都回傳空的，而且不留快取。內容共用快取，不要修改。
-func (s *Service) list(ctx context.Context, from, to string) []event {
-	events, err := s.lists.Load(ctx, from+"_"+to, func(ctx context.Context) ([]event, time.Time, error) {
+// 這段期間沒有除權息是空清單，查詢失敗是錯誤，都不留快取。內容共用快取，不要修改。
+func (s *Service) list(ctx context.Context, from, to string) ([]event, error) {
+	return s.lists.Load(ctx, from+"_"+to, func(ctx context.Context) ([]event, time.Time, error) {
 		until := s.d.Now().Add(cacheTTL)
 		payload, err := upstream.GetJSON(ctx, s.d.HTTP, sourceTimeout,
 			"https://www.twse.com.tw/rwd/zh/exRight/TWT49U?response=json&startDate="+from+"&endDate="+to, nil)
@@ -78,16 +82,15 @@ func (s *Service) list(ctx context.Context, from, to string) []event {
 			return nil, time.Time{}, err
 		}
 		body, _ := payload.(map[string]any)
-		if body["stat"] != "OK" || !jsin.Truthy(body["data"]) {
+		// 證交所只用文字說明沒有資料或日期超出範圍，其他文字都當成查詢失敗。
+		if stat := jsin.Text(body["stat"]); noList.MatchString(stat) {
 			return nil, time.Time{}, nil
+		} else if stat != "OK" {
+			return nil, time.Time{}, errors.New("證交所回應 " + stat)
 		}
 		events, err := parseList(body["data"])
 		return events, until, err
 	})
-	if err != nil {
-		s.warn("證交所除權息清單查詢失敗", err)
-	}
-	return events
 }
 
 // detail 對應 fetchTwseDividendDetail，查不到或連線失敗時是 nil。
@@ -142,6 +145,9 @@ func parseList(data any) ([]event, error) {
 			e.key = jsin.Text(row[11])
 		}
 		events[i] = e
+	}
+	if len(events) > 0 && !slices.ContainsFunc(events, func(e event) bool { return e.date != "" }) {
+		return nil, errShape
 	}
 	return events, nil
 }

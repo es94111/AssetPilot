@@ -21,6 +21,16 @@ func (q *Queries) AuthCloseSetup(ctx context.Context, now int64) error {
 	return err
 }
 
+const authHoldUser = `-- name: AuthHoldUser :exec
+SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE
+`
+
+// 和復原流程的 FOR UPDATE 互斥，同一個人的其他請求可以同時進行。
+func (q *Queries) AuthHoldUser(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, authHoldUser, id)
+	return err
+}
+
 const authInsertLoginAttempt = `-- name: AuthInsertLoginAttempt :exec
 INSERT INTO login_attempt_logs (id, user_id, email, login_at, ip_address, login_method, is_admin_login, is_success, failure_reason, country, user_agent, device_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)

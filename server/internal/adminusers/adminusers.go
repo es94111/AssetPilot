@@ -41,7 +41,7 @@ func passwordDisabled() (*httpapi.Response, error) {
 	return httpapi.JSON(http.StatusGone, struct {
 		Error string `json:"error"`
 		Code  string `json:"code"`
-	}{"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊", "password_auth_disabled"})
+	}{"目前僅支援透過 Google 或 Passkey 登入／註冊", "password_auth_disabled"})
 }
 
 // text 對應 value || ""。

@@ -82,7 +82,7 @@ func TestCalendarQuery(t *testing.T) {
 	a.Want("u", "GET", "/api/calendar?date=&view=", "", 200, month)
 }
 
-// 共用帳本：交易、固定收支和時區屬於帳本，股利屬於登入的人。
+// 共用帳本：交易、固定收支、股利和時區都屬於帳本，不會出現檢視的人自己的資料。
 func TestCalendarSharedLedger(t *testing.T) {
 	s, a := setup(t)
 	for _, owner := range []string{"u", "viewer", "data"} {
@@ -99,7 +99,7 @@ func TestCalendarSharedLedger(t *testing.T) {
 	for _, e := range got.Events {
 		ids = append(ids, e.ID)
 	}
-	if want := []string{"dividend:viewer-d", "transaction:data-t", "recurring:data-r:2026-12-30"}; !slices.Equal(ids, want) {
+	if want := []string{"dividend:data-d", "transaction:data-t", "recurring:data-r:2026-12-30"}; !slices.Equal(ids, want) {
 		t.Errorf("得到 %s，應為 %s", strings.Join(ids, " "), strings.Join(want, " "))
 	}
 	if got.Today != "2026-12-22" || got.Timezone != "America/Los_Angeles" {

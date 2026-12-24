@@ -89,6 +89,7 @@ func TestCreateValidation(t *testing.T) {
 		// 到期時間最先檢查，這兩個錯誤沒有 code。
 		{`{"expiresAt":"abc"}`, `{"error":"到期時間格式無效"}`}, {`{"expiresAt":"2026-12-23T06:00:00Z"}`, `{"error":"到期時間必須為未來時間"}`}, {`{"expiresAt":true}`, `{"error":"到期時間必須為未來時間"}`},
 		{`{"name":"a","scopes":[]}`, `{"error":"至少需要一個權限範圍（scope）","code":"ValidationError"}`},
+		{`{"name":"a"}`, `{"error":"至少需要一個權限範圍（scope）","code":"ValidationError"}`},
 		{`{"name":"a","scopes":["accounts:read","nope"]}`, `{"error":"不支援的權限範圍：nope","code":"InvalidScope"}`},
 	} {
 		check(t, c.body, send(h, newRequest("POST", tokensPath, "u1", c.body)), 400, c.want)
@@ -99,8 +100,7 @@ func TestCreateValidation(t *testing.T) {
 	if got := f.issue("u1", `{"name":"`+long+`","scopes":"accounts:read, transactions:read","expiresAt":"2027-01-01T08:00:00+08:00"}`).Token; got.Name != long || len(got.Scopes) != 2 || *got.ExpiresAt != "2027-01-01T00:00:00.000Z" {
 		t.Errorf("得到 %+v", got)
 	}
-	// 沒有送 scopes 時 Node 會建立沒有權限的權杖。
-	if got := f.issue("u1", `{"name":{},"expiresAt":0}`).Token; got.Name != "[object Object]" || got.Scopes == nil || len(got.Scopes) != 0 || *got.ExpiresAt != "2027-03-23T06:00:00.000Z" {
+	if got := f.issue("u1", `{"name":{},"scopes":"accounts:read","expiresAt":0}`).Token; got.Name != "[object Object]" || len(got.Scopes) != 1 || *got.ExpiresAt != "2027-03-23T06:00:00.000Z" {
 		t.Errorf("得到 %+v", got)
 	}
 }

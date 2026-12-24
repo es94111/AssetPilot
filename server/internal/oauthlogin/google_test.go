@@ -36,19 +36,19 @@ func TestGoogleState(t *testing.T) {
 func TestStateSingleUse(t *testing.T) {
 	now := begin
 	s := newStates(func() time.Time { return now })
-	key, entry := s.issue("u1")
-	if got, ok := s.take(key); !ok || got != entry || got.linkFor != "u1" {
+	key, entry := s.issue()
+	if got, ok := s.take(key); !ok || got != entry {
 		t.Errorf("第一次應成功：%v %v", got, ok)
 	}
 	if _, ok := s.take(key); ok {
 		t.Error("同一個 state 不能用兩次")
 	}
-	key, _ = s.issue("")
+	key, _ = s.issue()
 	now = now.Add(stateTTL)
 	if _, ok := s.take(key); !ok {
 		t.Error("剛好十分鐘仍有效")
 	}
-	key, _ = s.issue("")
+	key, _ = s.issue()
 	now = now.Add(stateTTL + time.Millisecond)
 	if _, ok := s.take(key); ok {
 		t.Error("超過十分鐘應失效")
@@ -59,9 +59,9 @@ func TestStateSingleUse(t *testing.T) {
 		}
 	}
 	for range maxStates + 5 {
-		s.issue("")
+		s.issue()
 	}
-	if n := s.m.Len(); n != maxStates {
+	if n := s.login.Len(); n != maxStates {
 		t.Errorf("state 應有數量上限，現在有 %d 筆", n)
 	}
 	if (state{}).boundTo("") {
@@ -100,7 +100,7 @@ func TestGoogleRejects(t *testing.T) {
 		}
 		return f.do(t, "POST", "/api/auth/google", cookie, body)
 	}
-	other, _ := f.google.issue("")
+	other, _ := f.google.issue()
 	for _, c := range []struct {
 		name    string
 		change  fields
@@ -133,7 +133,7 @@ func TestGoogleRejects(t *testing.T) {
 	}
 
 	// 瀏覽器把 binding 放在 Cookie，本文沒有。
-	key, entry := f.google.issue("")
+	key, entry := f.google.issue()
 	if w := send(fields{"state": key, "bindingToken": nil}, "google_oauth_txn="+entry.binding); w.Code != 200 {
 		t.Errorf("Cookie 裡的 binding 應可使用：%d %s", w.Code, w.Body)
 	}
@@ -145,7 +145,7 @@ func TestGoogleRejects(t *testing.T) {
 func TestGoogleRegister(t *testing.T) {
 	f := setup(t, nil, nil)
 	f.provider.profiles["a"] = person("g1", " Person@Example.test ", true)
-	f.provider.profiles["b"] = person("g2", "other@example.test", nil) // 沒有對應帳號時，註冊規則和 Node 相同
+	f.provider.profiles["b"] = person("g2", "other@example.test", nil)
 	testdb.Exec(t, f.db, "DELETE FROM system_bootstrap")
 	wantError(t, "還沒完成首次設定", f.googleSignIn(t, "a"), 403, "系統初始化尚未完成，請先由管理員完成部署初始化後再註冊")
 	if n := count(t, f.db, "users"); n != 0 {
@@ -180,7 +180,10 @@ func TestGoogleRegister(t *testing.T) {
 		t.Error("工作階段、預設帳戶或登入紀錄不正確")
 	}
 
+	// 沒有驗證的信箱可能是別人的，不能拿來註冊。
+	wantError(t, "信箱沒有驗證", f.googleSignIn(t, "b"), 403, "這個 Google 帳號的 Email 還沒有驗證，請先到 Google 完成驗證")
 	// 第二個人不是管理員，也不能留下 super。
+	f.provider.profiles["b"] = person("g2", "other@example.test", "true")
 	decode(t, f.googleSignIn(t, "b"))
 	if got := testdb.One[string](t, f.db, "SELECT is_admin || admin_role FROM users WHERE google_id = 'g2'"); got != "0" {
 		t.Errorf("第二個人的權限 %q", got)
@@ -197,7 +200,7 @@ func TestGoogleRegister(t *testing.T) {
 	decode(t, f.googleSignIn(t, "a")) // 既有帳號不受註冊設定影響
 }
 
-// 只有 Google 保證已驗證的信箱才能找到既有帳號。Node 沒有這項檢查，等 Evan 決定是否保留。
+// 只有 Google 保證已驗證的信箱才能找到既有帳號。
 func TestGoogleEmailMatch(t *testing.T) {
 	for _, c := range []struct {
 		name     string
@@ -216,11 +219,8 @@ func TestGoogleEmailMatch(t *testing.T) {
 			w := f.googleSignIn(t, "code")
 			googleID := testdb.One[string](t, f.db, "SELECT google_id FROM users")
 			if !c.allowed {
-				want := `{"error":"此 Email 已存在其他登入方式的帳號。請改用原登入方式，或以原帳號身分登入後再綁定 Google 登入。","code":"email_already_registered"}`
-				if w.Code != 409 || w.Body.String() != want || w.Header().Get("Set-Cookie") != "" {
-					t.Errorf("得到 %d %s", w.Code, w.Body)
-				}
-				if got := lastFailure(t, f.db); got != "google owner@example.test email_already_registered" {
+				wantError(t, "信箱沒有驗證", w, 403, msgUnverified)
+				if got := lastFailure(t, f.db); got != "google owner@example.test email_unverified" {
 					t.Errorf("失敗紀錄 %q", got)
 				}
 				if googleID != "" || count(t, f.db, "login_sessions") != 0 {
@@ -251,17 +251,49 @@ func TestGoogleLinkedUser(t *testing.T) {
 	if user["id"] != "owner" || user["displayName"] != "自己取的名字" || user["email"] != "owner@example.test" || user["avatarUrl"] != "https://img.example/p.png" {
 		t.Errorf("得到 %v", user)
 	}
-	// 用信箱找到的帳號已綁定另一個 Google 帳號時，Node 仍讓他登入，但不改綁定。照 Node。
-	f.provider.profiles["another"] = person("g2", "owner@example.test", true)
-	user, _ = decode(t, f.googleSignIn(t, "another"))["user"].(fields)
-	if user["id"] != "owner" || testdb.One[string](t, f.db, "SELECT google_id FROM users") != "g1" {
-		t.Errorf("得到 %v", user)
-	}
 	testdb.Exec(t, f.db, "UPDATE users SET is_active = 0")
 	testdb.Exec(t, f.db, "DELETE FROM login_sessions")
 	wantError(t, "停用的帳號", f.googleSignIn(t, "same"), 403, "帳號已停用，請聯繫管理員")
 	if got := lastFailure(t, f.db); got != "google owner@example.test account_disabled" || count(t, f.db, "login_sessions") != 0 {
 		t.Errorf("失敗紀錄 %q", got)
+	}
+}
+
+const mismatchReply = `{"error":"這個信箱的帳號已連結另一個 Google 帳號，請用原本的 Google 帳號或 Passkey 登入，再到「帳號設定」更換。","code":"google_account_mismatch"}`
+
+// 信箱相同但不是原本連結的 Google 帳號時不能登入。用 Passkey 登入解除綁定之後，新的 Google 帳號就能連結。
+func TestGoogleMismatch(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "owner")
+	testdb.Exec(t, f.db, "UPDATE users SET google_id = 'g1', display_name = '自己取的名字', avatar_url = 'old', has_password = 1")
+	testdb.Exec(t, f.db, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES ('p', 'owner', 'k', 'ES256', '2026-12-24')")
+	f.provider.profiles["another"] = person("g2", "Owner@example.test", true)
+	w := f.googleSignIn(t, "another")
+	if w.Code != 409 || w.Body.String() != mismatchReply || w.Header().Get("Set-Cookie") != "" {
+		t.Errorf("得到 %d %s %v", w.Code, w.Body, w.Header())
+	}
+	if got := lastFailure(t, f.db); got != "google owner@example.test google_account_mismatch" {
+		t.Errorf("失敗紀錄 %q", got)
+	}
+	if got := testdb.One[string](t, f.db, "SELECT concat_ws('|', google_id, display_name, avatar_url, has_password) FROM users"); got != "g1|自己取的名字|old|1" ||
+		count(t, f.db, "login_sessions") != 0 || count(t, f.db, "login_audit_logs") != 0 {
+		t.Errorf("被拒絕時不能改資料或登入：%s", got)
+	}
+	// 信箱沒有驗證時不透露帳號連結了什麼。
+	f.provider.profiles["unverified"] = person("g2", "owner@example.test", false)
+	wantError(t, "信箱沒有驗證", f.googleSignIn(t, "unverified"), 403, msgUnverified)
+
+	if w := f.do(t, "DELETE", "/api/account/settings/google", f.session(t, "owner"), nil); w.Code != 200 {
+		t.Fatalf("解除綁定得到 %d %s", w.Code, w.Body)
+	}
+	user, _ := decode(t, f.googleSignIn(t, "another"))["user"].(fields)
+	if user["id"] != "owner" || testdb.One[string](t, f.db, "SELECT google_id FROM users") != "g2" {
+		t.Errorf("更換後得到 %v", user)
+	}
+	f.provider.profiles["old"] = person("g1", "owner@example.test", true)
+	if w := f.googleSignIn(t, "old"); w.Code != 409 {
+		t.Errorf("換掉的 Google 帳號不能再登入：%d %s", w.Code, w.Body)
 	}
 }
 
@@ -300,7 +332,7 @@ func TestLinkGoogle(t *testing.T) {
 	testdb.User(t, f.db, "u2")
 	u1, u2 := f.session(t, "u1"), f.session(t, "u2")
 	info := func(change fields) fields {
-		out := fields{"aud": "google-client", "sub": "g1", "email": "Me@Example.test", "picture": "p", "iss": "https://accounts.google.com", "exp": fmt.Sprint(begin.Unix() + 60)}
+		out := fields{"aud": "google-client", "sub": "g1", "email": "Me@Example.test", "email_verified": "true", "picture": "p", "iss": "https://accounts.google.com", "exp": fmt.Sprint(begin.Unix() + 60)}
 		for k, v := range change {
 			out[k] = v
 		}
@@ -308,7 +340,7 @@ func TestLinkGoogle(t *testing.T) {
 	}
 	f.provider.tokens = map[string]fields{
 		"good +/&": info(nil), "aud": info(fields{"aud": "other"}), "iss": info(fields{"iss": "https://evil.example"}),
-		"exp": info(fields{"exp": fmt.Sprint(begin.Unix())}), "sub": info(fields{"sub": ""}),
+		"exp": info(fields{"exp": fmt.Sprint(begin.Unix())}), "sub": info(fields{"sub": ""}), "unverified": info(fields{"email_verified": nil}),
 	}
 	wantError(t, "沒有登入", f.do(t, "POST", path, "", nil), 401, "未登入")
 	wantError(t, "沒有憑證", f.do(t, "POST", path, u1, fields{}), 400, "缺少 Google 憑證")
@@ -316,6 +348,7 @@ func TestLinkGoogle(t *testing.T) {
 		"iss": "Google 憑證驗證失敗", "exp": "Google 憑證驗證失敗", "sub": "Google 憑證驗證失敗"} {
 		wantError(t, credential, f.do(t, "POST", path, u1, fields{"credential": credential}), 401, message)
 	}
+	wantError(t, "信箱沒有驗證", f.do(t, "POST", path, u1, fields{"credential": "unverified"}), 403, msgUnverified)
 	w := f.do(t, "POST", path, u1, fields{"credential": "good +/&"})
 	if w.Code != 200 || w.Body.String() != `{"success":true,"googleEmail":"me@example.test","avatarUrl":"p"}` {
 		t.Errorf("得到 %d %s", w.Code, w.Body)
@@ -337,22 +370,31 @@ func TestUnlink(t *testing.T) {
 	f := setup(t, nil, nil)
 	testdb.User(t, f.db, "u1")
 	cookie := f.session(t, "u1")
-	for _, c := range []struct{ method, path, column, missing, success string }{
-		{"POST", "/api/account/unlink-google", "google_id", "尚未綁定 Google 帳號", `{"success":true}`},
-		{"DELETE", "/api/account/settings/google", "google_id", "尚未綁定 Google 帳號", `{"ok":true}`},
-		{"POST", "/api/account/unlink-apple", "apple_id", "尚未綁定 Apple 帳號", `{"success":true}`},
+	const missing = "尚未綁定 Google 帳號"
+	for _, c := range []struct{ method, path, success string }{
+		{"POST", "/api/account/unlink-google", `{"success":true}`}, {"DELETE", "/api/account/settings/google", `{"ok":true}`},
 	} {
-		testdb.Exec(t, f.db, "UPDATE users SET google_id = '', apple_id = ''")
+		testdb.Exec(t, f.db, "UPDATE users SET google_id = '', apple_id = 'a'")
+		testdb.Exec(t, f.db, "DELETE FROM passkey_credentials")
 		wantError(t, c.path+" 沒有登入", f.do(t, c.method, c.path, "", nil), 401, "未登入")
-		wantError(t, c.path+" 沒有綁定", f.do(t, c.method, c.path, cookie, nil), 400, c.missing)
-		testdb.Exec(t, f.db, "UPDATE users SET "+c.column+" = 'x'")
-		wantError(t, c.path+" 最後一種", f.do(t, c.method, c.path, cookie, nil), 400, "至少保留一種有效的 Google、Apple 或 Passkey 登入方式")
-		testdb.Exec(t, f.db, "UPDATE users SET google_id = 'g', apple_id = 'a'")
+		wantError(t, c.path+" 沒有綁定", f.do(t, c.method, c.path, cookie, nil), 400, missing)
+		testdb.Exec(t, f.db, "UPDATE users SET google_id = 'g'")
+		wantError(t, c.path+" 只剩 Apple", f.do(t, c.method, c.path, cookie, nil), 400, "至少保留一種有效的 Google 或 Passkey 登入方式")
+		testdb.Exec(t, f.db, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm, created_at) VALUES ('p', 'u1', 'k', 'ES256', '2026-12-24')")
 		w := f.do(t, c.method, c.path, cookie, nil)
-		if w.Code != 200 || w.Body.String() != c.success || testdb.One[string](t, f.db, "SELECT "+c.column+" FROM users") != "" {
+		if w.Code != 200 || w.Body.String() != c.success || testdb.One[string](t, f.db, "SELECT google_id FROM users") != "" {
 			t.Errorf("%s：得到 %d %s", c.path, w.Code, w.Body)
 		}
 	}
+
+	// Apple 不算登入方式，只剩它也可以解除。
+	const path = "/api/account/unlink-apple"
+	testdb.Exec(t, f.db, "DELETE FROM passkey_credentials")
+	wantError(t, "Apple 沒有登入", f.do(t, "POST", path, "", nil), 401, "未登入")
+	if w := f.do(t, "POST", path, cookie, nil); w.Code != 200 || w.Body.String() != `{"success":true}` || testdb.One[string](t, f.db, "SELECT apple_id FROM users") != "" {
+		t.Errorf("解除 Apple 得到 %d %s", w.Code, w.Body)
+	}
+	wantError(t, "Apple 沒有綁定", f.do(t, "POST", path, cookie, nil), 400, "尚未綁定 Apple 帳號")
 }
 
 func TestIntegrityEnforced(t *testing.T) {
@@ -373,6 +415,41 @@ func TestIntegrityEnforced(t *testing.T) {
 			wantError(t, "強制檢查", w, 403, "裝置完整性驗證未通過，請於 Google Play 安裝的官方 App 重試")
 		} else if w.Code != 200 {
 			t.Errorf("只記錄時不能擋下登入：%d %s", w.Code, w.Body)
+		}
+	}
+}
+
+// 成功、被拒絕、連線失敗與資料庫錯誤的紀錄，都不能出現權杖、授權碼、密鑰或信箱。
+func TestLogsHaveNoSecrets(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	testdb.User(t, f.db, "u1")
+	const code, credential = "code-very-secret", "credential-very-secret"
+	f.provider.profiles[code] = person("g1", "private@example.test", true)
+	f.provider.tokens[credential] = fields{"aud": "google-client", "sub": "g1", "email_verified": "true"}
+	cookie, tokens := f.session(t, "u1"), []string{}
+	run := func() {
+		body := f.googleBody(code)
+		tokens = append(tokens, body["bindingToken"].(string), body["state"].(string))
+		f.do(t, "POST", "/api/auth/google", "", body)
+		f.do(t, "POST", "/api/account/link-google", cookie, fields{"credential": credential})
+	}
+	run()
+	f.provider.answer(func(*http.Request) (int, string, bool) { return 0, "", true })
+	run()
+	f.provider.answer(func(*http.Request) (int, string, bool) { return 200, "<html>" + code, true })
+	run()
+	f.provider.answer(nil)
+	testdb.Exec(t, f.db, "UPDATE users SET google_id = ''") // 下一次登入會重新綁定，寫入時失敗
+	testdb.Exec(t, f.db, "ALTER TABLE users ADD CONSTRAINT broken CHECK (google_id = '') NOT VALID")
+	run()
+	log := f.log.String()
+	if !strings.Contains(log, "第三方登入服務連線失敗") || !strings.Contains(log, "broken") {
+		t.Fatal("測試沒有走到會寫紀錄的地方：" + log)
+	}
+	for _, secret := range append(tokens, code, credential, "at-"+code, "private@example.test", "secret-not-real", "turnstile-not-real") {
+		if strings.Contains(log, secret) {
+			t.Errorf("紀錄出現不該有的內容：%.20s…", secret)
 		}
 	}
 }

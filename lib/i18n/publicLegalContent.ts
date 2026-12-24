@@ -50,7 +50,7 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
       { type: "h3", text: "帳號建立" },
       {
         type: "p",
-        text: "使用本服務須建立帳號。可使用 Passkey 或管理員啟用的 Google 登入。Apple 登入適用於已開啟此功能的 iOS App。是否接受新帳號依部署設定而定。",
+        text: "使用本服務須建立帳號。可使用 Passkey 或管理員啟用的 Google 登入。是否接受新帳號依部署設定而定。",
       },
       { type: "h3", text: "帳號安全" },
       {
@@ -246,8 +246,8 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
         type: "ul",
         items: [
           "電子信箱與顯示名稱。",
-          "使用 Google 或 Apple 登入、註冊或綁定時，會儲存對應的帳號識別碼及用於帳號的電子信箱，顯示名稱依提供者及帳號設定取得。",
-          "退役前已儲存的舊 LINE 使用者識別碼。",
+          "使用 Google 登入、註冊或綁定時，會儲存對應的帳號識別碼及用於帳號的電子信箱，顯示名稱依提供者及帳號設定取得。",
+          "退役前已儲存的舊 LINE 使用者識別碼與 Apple 帳號識別碼。",
           "Passkey 公開金鑰資料（僅啟用 Passkey 時）。",
         ],
       },
@@ -311,7 +311,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
       { type: "h3", text: "登入安全" },
       {
         type: "p",
-        text: "登入使用 Passkey 或已啟用的 Google 與 Apple 帳號驗證。Apple 登入限支援的 iOS App。",
+        text: "登入使用 Passkey 或已啟用的 Google 帳號驗證。",
       },
       { type: "h3", text: "傳輸安全" },
       {
@@ -379,7 +379,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
       {
         type: "ul",
         items: [
-          "Google Identity Services 與 Apple 登入用於選用的登入或帳號綁定；Passkey 由本站配合裝置或憑證管理器驗證。",
+          "Google Identity Services 用於選用的登入或帳號綁定；Passkey 由本站配合裝置或憑證管理器驗證。",
           "臺灣證券交易所、櫃買中心、Yahoo Finance、exchangerate-api.com 與 IPinfo 用於市場資料、匯率與登入位置查詢。",
           "SMTP 與 Resend 用於帳本邀請、報表及測試信。",
           "MEGA S4 用於管理員上傳已加密的整庫備份。",

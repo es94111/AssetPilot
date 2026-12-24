@@ -14,7 +14,7 @@ import (
 
 func reject(message string) string { return fmt.Sprintf(`{"error":%q}`, message) }
 
-const disabled = `{"error":"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊","code":"password_auth_disabled"}`
+const disabled = `{"error":"目前僅支援透過 Google 或 Passkey 登入／註冊","code":"password_auth_disabled"}`
 
 func roleOf(t *testing.T, s *store.Store, id string) string {
 	t.Helper()

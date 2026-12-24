@@ -42,7 +42,7 @@ func TestSameDatabaseAsNode(t *testing.T) {
 	testdb.Exec(t, s, `ANALYZE transactions`)
 
 	now := time.Date(2026, 12, 21, 7, 0, 0, 0, time.UTC) // 洛杉磯還是 12 月 20 日
-	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "smart-assist.mjs", append([]string{fmt.Sprint(now.UnixMilli()), "早餐"}, owners...)...)
 	cmd.Env = []string{

@@ -546,14 +546,20 @@ func (q *Queries) LedgerPendingInvitations(ctx context.Context, arg LedgerPendin
 }
 
 const ledgerRecurringVersion = `-- name: LedgerRecurringVersion :one
-SELECT COALESCE(MAX(updated_at), 0)::bigint FROM recurring WHERE user_id = $1
+SELECT COUNT(*) AS plans, COALESCE(MAX(updated_at), 0)::bigint AS updated_at FROM recurring WHERE user_id = $1
 `
 
-func (q *Queries) LedgerRecurringVersion(ctx context.Context, ownerID string) (int64, error) {
+type LedgerRecurringVersionRow struct {
+	Plans     int64
+	UpdatedAt int64
+}
+
+// 筆數也要看。還原備份會加入比較舊的固定收支，最大的更新時間不會變。
+func (q *Queries) LedgerRecurringVersion(ctx context.Context, ownerID string) (LedgerRecurringVersionRow, error) {
 	row := q.db.QueryRow(ctx, ledgerRecurringVersion, ownerID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
+	var i LedgerRecurringVersionRow
+	err := row.Scan(&i.Plans, &i.UpdatedAt)
+	return i, err
 }
 
 const ledgerRemoveMember = `-- name: LedgerRemoveMember :exec
@@ -659,6 +665,32 @@ func (q *Queries) LedgerSetRole(ctx context.Context, arg LedgerSetRoleParams) er
 	return err
 }
 
+const ledgerStockRecurringLastAudit = `-- name: LedgerStockRecurringLastAudit :one
+SELECT a.result, a.metadata, (a.created_at >= COALESCE((SELECT max(r.updated_at) FROM stock_recurring r WHERE r.user_id = $1), 0))::boolean AS unchanged
+  FROM ledger_audit_log a
+ WHERE a.ledger_id = $2 AND a.action = 'stock_recurring.generated'
+ ORDER BY a.created_at DESC, a.id DESC LIMIT 1
+`
+
+type LedgerStockRecurringLastAuditParams struct {
+	OwnerID  string
+	LedgerID string
+}
+
+type LedgerStockRecurringLastAuditRow struct {
+	Result    string
+	Metadata  string
+	Unchanged bool
+}
+
+// unchanged 代表這筆稽核之後，計畫沒有任何進度或修改。
+func (q *Queries) LedgerStockRecurringLastAudit(ctx context.Context, arg LedgerStockRecurringLastAuditParams) (LedgerStockRecurringLastAuditRow, error) {
+	row := q.db.QueryRow(ctx, ledgerStockRecurringLastAudit, arg.OwnerID, arg.LedgerID)
+	var i LedgerStockRecurringLastAuditRow
+	err := row.Scan(&i.Result, &i.Metadata, &i.Unchanged)
+	return i, err
+}
+
 const ledgerStockRecurringVersion = `-- name: LedgerStockRecurringVersion :one
 SELECT COUNT(*) AS plans,
        COALESCE(MAX(COALESCE(updated_at, created_at, 0)), 0)::bigint AS updated_at,
@@ -677,6 +709,17 @@ func (q *Queries) LedgerStockRecurringVersion(ctx context.Context, ownerID strin
 	var i LedgerStockRecurringVersionRow
 	err := row.Scan(&i.Plans, &i.UpdatedAt, &i.LastGenerated)
 	return i, err
+}
+
+const ledgerUserEmail = `-- name: LedgerUserEmail :one
+SELECT COALESCE(email, '')::text FROM users WHERE id = $1
+`
+
+func (q *Queries) LedgerUserEmail(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, ledgerUserEmail, id)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const ledgersOfMember = `-- name: LedgersOfMember :many

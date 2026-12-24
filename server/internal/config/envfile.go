@@ -140,10 +140,14 @@ func replaceFile(path, content string) error {
 	return nil
 }
 
-// readEnvFile 對應 readEnvContent：讀不到檔案時當成空白。
-func readEnvFile(path string) string {
-	b, _ := os.ReadFile(path)
-	return strings.ToValidUTF8(string(b), "\ufffd")
+// readEnvFile 對應 readEnvContent。檔案不存在時是空白，其他原因讀不到時回傳錯誤。
+// Node 一律當成空白，寫入新設定時會把讀不到的檔案整份換掉，原本的金鑰就不見了。
+func readEnvFile(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("讀不到設定檔: %w", err)
+	}
+	return strings.ToValidUTF8(string(b), "\ufffd"), nil
 }
 
 // WriteEnvVars 對應 writeEnvVars：寫入 ENV_PATH，並讓 env 之後讀到新值。
@@ -154,11 +158,18 @@ func WriteEnvVars(env Env, updates map[string]string) error {
 	}
 	pairs := make([]pair, 0, len(updates))
 	for _, key := range slices.Sorted(maps.Keys(updates)) {
+		if strings.ContainsAny(updates[key], "\r\n") { // 檔案一行一個設定，換行等於多寫一個
+			return errors.New(key + " 不能包含換行")
+		}
 		pairs = append(pairs, pair{key, updates[key]})
 	}
 	path := env.file.path
 	return defaultLock.do(path, func() error {
-		if err := replaceFile(path, updateEnvFile(readEnvFile(path), pairs)); err != nil {
+		content, err := readEnvFile(path)
+		if err != nil {
+			return err
+		}
+		if err := replaceFile(path, updateEnvFile(content, pairs)); err != nil {
 			return err
 		}
 		env.file.mu.Lock()

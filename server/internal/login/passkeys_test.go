@@ -75,7 +75,7 @@ func TestManagePasskeys(t *testing.T) {
 
 func TestRemoveLoginMethod(t *testing.T) {
 	t.Parallel()
-	on := map[string]string{"GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "s", "APPLE_CLIENT_ID": "a"}
+	on := map[string]string{"GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "s"}
 	db := testdb.New(t)
 	for _, c := range []struct {
 		name          string
@@ -88,10 +88,12 @@ func TestRemoveLoginMethod(t *testing.T) {
 		{"只有 Google", on, "g", "", 0, Google, LastMethod},
 		{"沒有綁定 Google", on, "", "a", 1, Google, Missing},
 		{"沒有綁定 Apple", on, "g", "", 1, Apple, Missing},
-		{"Google 換 Apple", on, "g", "a", 0, Google, Removed},
-		{"Apple 換 Google", on, "g", "a", 0, Apple, Removed},
-		{"Apple 沒有啟用不能算數", map[string]string{"GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "s"}, "g", "a", 0, Google, LastMethod},
-		{"Google 缺少密鑰不能算數", map[string]string{"GOOGLE_CLIENT_ID": "g", "APPLE_CLIENT_ID": "a"}, "g", "a", 0, Apple, LastMethod},
+		{"Apple 不能算數", on, "g", "a", 0, Google, LastMethod},
+		{"設定了 Apple 也不能算數", map[string]string{"GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "s", "APPLE_CLIENT_ID": "a"}, "g", "a", 0, Google, LastMethod},
+		{"解除 Apple", on, "g", "a", 0, Apple, Removed},
+		{"只剩 Apple 也能解除", on, "", "a", 0, Apple, Removed},
+		{"Apple 不能保住最後一把 Passkey", on, "", "a", 1, PasskeyMethod("p0"), LastMethod},
+		{"Google 缺少密鑰不能算數", map[string]string{"GOOGLE_CLIENT_ID": "g"}, "g", "", 1, PasskeyMethod("p0"), LastMethod},
 		{"有 Passkey", on, "g", "", 1, Google, Removed},
 		{"最後一把 Passkey", on, "", "", 1, PasskeyMethod("p0"), LastMethod},
 		{"Passkey 以外還有 Google", on, "g", "", 1, PasskeyMethod("p0"), Removed},
@@ -148,7 +150,7 @@ func TestKeepsOneLoginMethod(t *testing.T) {
 			}
 		}
 		results := make([]Removal, testdb.Workers)
-		testdb.Together(testdb.Workers, func(i int) {
+		testdb.Race(t, s, func(i int) {
 			method := Google
 			if i%2 == 0 {
 				method = PasskeyMethod(d.id)
@@ -214,7 +216,7 @@ func TestStepUpReauth(t *testing.T) {
 	f.advance(reauthWindow)
 	check("剛好五分鐘", fields{}, "", 200, "")
 	f.advance(time.Millisecond)
-	const need, failed = "需要重新驗證身分", "重新驗證失敗"
+	const need, failed = msgReauth, "重新驗證失敗"
 	check("沒有附上驗證", fields{}, "", 403, need)
 	check("沒有挑戰碼", fields{"authentication": fields{}}, "", 403, need)
 	check("挑戰碼型別錯誤", fields{"authentication": fields{"id": "x"}, "challengeKey": 1}, "", 403, need)

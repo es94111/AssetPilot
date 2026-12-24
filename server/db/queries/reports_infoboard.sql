@@ -27,8 +27,8 @@ SELECT id, symbol, market, name, current_price, currency
   FROM stocks WHERE user_id = @user_id AND COALESCE(delisted, 0) = 0 ORDER BY symbol, name;
 
 -- name: ReportsBoardTrades :many
-SELECT stock_id, date, type, shares FROM stock_transactions
- WHERE user_id = @user_id AND date <= @through_date ORDER BY date, created_at;
+SELECT stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
+ WHERE user_id = @user_id ORDER BY date, created_at, id;
 
 -- name: ReportsBoardDividends :many
 SELECT sd.date, sd.cash_dividend, s.currency

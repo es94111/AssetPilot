@@ -75,7 +75,7 @@ func TestDeleteWhileAddingTransactions(t *testing.T) {
 		for i := range testdb.Workers / 2 {
 			seed(t, s, string(rune('a'+i)), string(rune('a'+i)), "expense", "", i)
 		}
-		testdb.Together(testdb.Workers, func(i int) {
+		testdb.Race(t, s, func(i int) {
 			category := string(rune('a' + i/2))
 			err := s.InTx(t.Context(), func(tx pgx.Tx) error {
 				if i%2 == 0 {

@@ -2,11 +2,13 @@ package publicapi
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // 對應 tests/lib/sentryPrivacy.test.ts 的通道部分，狀態碼取自 Next.js 的實際回應。
@@ -104,6 +106,71 @@ func TestTunnelRejectsLargeBodyCleanly(t *testing.T) {
 			}
 		}
 		server.Close()
+	}
+}
+
+// 其餘內容邊收邊送：Sentry 收到第一行之後，瀏覽器才送出剩下的部分。全部讀完才轉送的話會卡住。
+func TestTunnelStreams(t *testing.T) {
+	arrived, payload := make(chan struct{}), ""
+	sentry := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		first := make([]byte, 1)
+		_, _ = io.ReadFull(r.Body, first)
+		close(arrived)
+		rest, _ := io.ReadAll(r.Body)
+		payload = string(first) + string(rest)
+	}))
+	defer sentry.Close()
+	dsn := "http://key@" + strings.TrimPrefix(sentry.URL, "http://") + "/1"
+	d := deps(map[string]string{"SENTRY_DSN": dsn}, nil)
+	d.HTTP = sentry.Client()
+	server := httptest.NewServer(site(d))
+	defer server.Close()
+
+	line, rest := `{"dsn":"`+dsn+`"}`+"\n", strings.Repeat("x", 200<<10)
+	read, write := io.Pipe()
+	go func() {
+		_, _ = io.WriteString(write, line+rest[:100<<10])
+		select {
+		case <-arrived:
+			_, _ = io.WriteString(write, rest[100<<10:])
+			_ = write.Close()
+		case <-time.After(20 * time.Second):
+			_ = write.CloseWithError(errors.New("沒有邊收邊送"))
+		}
+	}()
+	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/monitoring", read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.ContentLength = int64(len(line) + len(rest))
+	res, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _ = res.Body.Close(); res.StatusCode != 200 || payload != line+rest {
+		t.Errorf("得到 %d，送達 %d 個位元組，應為 %d 個", res.StatusCode, len(payload), len(line+rest))
+	}
+}
+
+func TestTunnelLimit(t *testing.T) {
+	h := site(deps(map[string]string{"SENTRY_DSN": "https://k@x.example/1"}, nil))
+	send := func(ip string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/monitoring", strings.NewReader("not json"))
+		r.RemoteAddr = ip + ":1"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	for i := range tunnelPerMinute {
+		if w := send("203.0.113.1"); w.Code != 403 {
+			t.Fatalf("第 %d 次得到 %d", i+1, w.Code)
+		}
+	}
+	if w := send("203.0.113.1"); w.Code != 429 || w.Header().Get("Retry-After") != "60" {
+		t.Errorf("超過上限得到 %d %v", w.Code, w.Header())
+	}
+	if w := send("203.0.113.2"); w.Code != 403 {
+		t.Errorf("別的來源不該受影響，得到 %d", w.Code)
 	}
 }
 

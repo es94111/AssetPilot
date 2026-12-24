@@ -2,6 +2,7 @@ package mcpauth
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -109,23 +110,21 @@ func TestRevocationCatchesConcurrentRotation(t *testing.T) {
 		id := s.newClient(t, nil)["client_id"]
 		old := s.newTokens(t, "u1", id)
 		_, current, _ := s.send(t, newRequest("POST", "/api/oauth/token", "", refreshForm(id, old["refresh_token"])))
-		// 換發在寫完、提交之前停 300 毫秒，其他請求在這段空檔送達。
-		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_rotation() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(0.3); RETURN NULL; END'`)
+		// 換發在寫完、提交之前停住，等其他請求都送達才放行。
+		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_rotation() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_advisory_xact_lock_shared(20261224); RETURN NULL; END'`)
 		testdb.Exec(t, db, `CREATE TRIGGER test_hold_rotation AFTER UPDATE ON mcp_oauth_tokens FOR EACH ROW
 			WHEN (NEW.replaced_by_hash <> OLD.replaced_by_hash) EXECUTE FUNCTION public.test_hold_rotation()`)
-		replay := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("X-Test-Rotate") == "" {
-				time.Sleep(100 * time.Millisecond)
+		responses := make([]*httptest.ResponseRecorder, testdb.Workers)
+		testdb.HeldBy(t, db, "SELECT pg_catalog.pg_advisory_xact_lock(20261224)", func(i int) {
+			token := current["refresh_token"]
+			if i > 0 {
+				token = old["refresh_token"]
+				for testdb.Waiting(t, db) == 0 && t.Context().Err() == nil {
+					time.Sleep(10 * time.Millisecond)
+				}
 			}
-			s.ServeHTTP(w, r)
-		})
-		responses := testdb.Contend(t, db, replay, func(i int) *http.Request {
-			if i == 0 {
-				r := newRequest("POST", "/api/oauth/token", "", refreshForm(id, current["refresh_token"]))
-				r.Header.Set("X-Test-Rotate", "1")
-				return r
-			}
-			return newRequest("POST", "/api/oauth/token", "", refreshForm(id, old["refresh_token"]))
+			responses[i] = httptest.NewRecorder()
+			s.ServeHTTP(responses[i], newRequest("POST", "/api/oauth/token", "", refreshForm(id, token)))
 		})
 		if got := testdb.Statuses(responses); got[200] != 1 || responses[0].Code != 200 {
 			t.Fatalf("換發應該成功，得到 %v", got)
@@ -147,12 +146,17 @@ func liveTokens(t *testing.T, db *store.Store) int {
 
 // 用戶端總數有上限。只剩 1 個名額時同時註冊 20 個，只能成功 1 個。
 func TestClientCapUnderContention(t *testing.T) {
-	testdb.LockCases(t, []string{"mcp_oauth_clients"}, func(t *testing.T, db *store.Store, locked bool) {
+	testdb.LockCases(t, nil, func(t *testing.T, db *store.Store, locked bool) {
 		s := newSite(t, db)
 		testdb.Exec(t, db, `INSERT INTO mcp_oauth_clients (client_id, client_id_issued_at, redirect_uris, client_name, created_at)
 			SELECT 'fill-' || i, 0, '[]', 'x', $1 FROM generate_series(1, $2) i`, s.d.NowMS(), maxClients-1)
-		responses := testdb.Contend(t, db, s, func(int) *http.Request {
-			return newRequest("POST", "/api/oauth/register", "", object{"redirect_uris": []string{callback}})
+		// 註冊會先刪除過期的用戶端再讀取總數。擋住整張表的寫入會停在刪除，所以只擋新增。
+		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_insert() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_advisory_xact_lock_shared(20261224); RETURN NEW; END'`)
+		testdb.Exec(t, db, `CREATE TRIGGER test_hold_insert BEFORE INSERT ON mcp_oauth_clients FOR EACH ROW EXECUTE FUNCTION public.test_hold_insert()`)
+		responses := make([]*httptest.ResponseRecorder, testdb.Workers)
+		testdb.HeldBy(t, db, "SELECT pg_catalog.pg_advisory_xact_lock(20261224)", func(i int) {
+			responses[i] = httptest.NewRecorder()
+			s.ServeHTTP(responses[i], newRequest("POST", "/api/oauth/register", "", object{"redirect_uris": []string{callback}}))
 		})
 		got := testdb.Statuses(responses)
 		if locked && (got[201] != 1 || got[429] != testdb.Workers-1) {

@@ -14,7 +14,7 @@ import {
 import { useT } from "@/components/i18n/I18nProvider";
 import { notifyOfflineQueueLogout } from "@/lib/clientOfflineQueue";
 
-type Step = "verify" | "register";
+type Step = "verify" | "register" | "done";
 
 declare global {
   interface Window {
@@ -39,6 +39,7 @@ export default function RecoveryPage() {
   const [removeOthers, setRemoveOthers] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [revoked, setRevoked] = useState({ tokens: 0, connections: 0, webhooks: 0, pushes: 0, google: false, admin: false });
   const [config, setConfig] = useState<any>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -98,9 +99,13 @@ export default function RecoveryPage() {
       });
       if (!res.ok) {
         setError(
-          res.status === 403
-            ? t("auth.errors.turnstileRequired")
-            : t("auth.recovery.invalid"),
+          t(
+            res.status === 403
+              ? "auth.errors.turnstileRequired"
+              : res.status === 429 || res.status >= 500
+                ? "auth.recovery.tryLater"
+                : "auth.recovery.invalid",
+          ),
         );
         if (turnstileEnabled && widgetId.current) {
           window.turnstile?.reset(widgetId.current);
@@ -117,6 +122,11 @@ export default function RecoveryPage() {
     }
   }
 
+  function leave(path: string) {
+    router.replace(path);
+    router.refresh();
+  }
+
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -125,6 +135,7 @@ export default function RecoveryPage() {
       return;
     }
     setBusy(true);
+    let sent = false;
     try {
       const chRes = await fetch("/api/auth/recovery/challenge");
       if (!chRes.ok) throw new Error("challenge");
@@ -136,6 +147,7 @@ export default function RecoveryPage() {
         discoverable: "preferred",
         timeout: 60000,
       });
+      sent = true;
       const res = await fetch("/api/auth/recovery/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -146,16 +158,40 @@ export default function RecoveryPage() {
           removeOtherPasskeys: removeOthers,
         }),
       });
-      if (!res.ok) throw new Error("complete");
+      if (!res.ok) {
+        sent = res.status >= 500;
+        throw new Error("complete");
+      }
       notifyOfflineQueueLogout();
-      router.replace("/dashboard");
-      router.refresh();
+      // 已經登入成功，讀不到筆數時照常進首頁。
+      const result = await res.json().catch(() => ({}));
+      const changed = {
+        tokens: Number(result.revokedApiTokens) || 0,
+        connections: Number(result.revokedAiConnections) || 0,
+        webhooks: Number(result.disabledWebhooks) || 0,
+        pushes: Number(result.removedPushSubscriptions) || 0,
+        google: result.unlinkedGoogle === true,
+        admin: result.user?.isSuperAdmin === true,
+      };
+      if (!Object.values(changed).some(Boolean)) return leave("/dashboard");
+      setRevoked(changed);
+      setStep("done");
     } catch {
-      setError(t("auth.recovery.failed"));
+      // 送出之後斷線或伺服器出錯時，復原可能已經生效。
+      setError(t(sent ? "auth.recovery.completeFailed" : "auth.recovery.failed"));
     } finally {
       setBusy(false);
     }
   }
+
+  // 有多種要重新設定時到帳號設定，那裡有各項的入口。
+  const settings = [
+    ...(revoked.tokens || revoked.webhooks ? ["/settings/api-integration"] : []),
+    ...(revoked.connections ? ["/settings/mcp"] : []),
+    ...(revoked.pushes ? ["/settings/notifications"] : []),
+    ...(revoked.google ? ["/settings/account"] : []),
+    ...(revoked.admin ? ["/settings/admin"] : []),
+  ];
 
   return (
     <main className="login-bg overflow-hidden">
@@ -232,6 +268,46 @@ export default function RecoveryPage() {
               <span>{busy ? t("auth.recovery.verifying") : t("auth.recovery.verify")}</span>
             </button>
           </form>
+        ) : step === "done" ? (
+          <div className="login-form">
+            <h2 className="login-subtitle text-center font-semibold">{t("auth.recovery.doneTitle")}</h2>
+            <div className="login-subtitle flex flex-col gap-2 text-center" role="status">
+              {revoked.tokens + revoked.connections > 0 && (
+                <p>
+                  {t(
+                    revoked.connections === 0
+                      ? "auth.recovery.revokedTokens"
+                      : revoked.tokens === 0
+                        ? "auth.recovery.revokedConnections"
+                        : "auth.recovery.revokedBoth",
+                    { tokens: revoked.tokens, connections: revoked.connections },
+                  )}
+                </p>
+              )}
+              {revoked.google && (
+                <p>
+                  {t("auth.recovery.unlinkedGoogle")}
+                  {t("auth.recovery.googleOtherEmail")}
+                </p>
+              )}
+              {revoked.webhooks > 0 && <p>{t("auth.recovery.disabledWebhooks", { webhooks: revoked.webhooks })}</p>}
+              {revoked.pushes > 0 && <p>{t("auth.recovery.removedPushes", { pushes: revoked.pushes })}</p>}
+              {/* 先前拿到帳號的人可能改過這些全站設定，復原不會自動還原。 */}
+              {revoked.admin && <p>{t("auth.recovery.adminCheck")}</p>}
+            </div>
+            <button type="button" className="login-btn-primary rounded-2xl" onClick={() => leave("/dashboard")}>
+              {t("auth.recovery.goHome")}
+            </button>
+            {settings.length > 0 && (
+              <button
+                type="button"
+                className="login-btn-google rounded-2xl"
+                onClick={() => leave(settings.length === 1 ? settings[0] : "/settings/account")}
+              >
+                {t(revoked.tokens + revoked.connections > 0 ? "auth.recovery.recreate" : "auth.recovery.openSettings")}
+              </button>
+            )}
+          </div>
         ) : (
           <form className="login-form" onSubmit={handleRegister}>
             <h2 className="login-subtitle text-center font-semibold">{t("auth.recovery.registerTitle")}</h2>
@@ -266,15 +342,17 @@ export default function RecoveryPage() {
           </form>
         )}
 
-        <div className="mt-4 text-center">
-          <Link
-            href="/login"
-            className="login-subtitle inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1 font-medium transition-colors hover:text-[var(--primary)]"
-          >
-            <ArrowLeft size={15} aria-hidden="true" className="rtl:rotate-180" />
-            <span>{t("auth.recovery.back")}</span>
-          </Link>
-        </div>
+        {step !== "done" && (
+          <div className="mt-4 text-center">
+            <Link
+              href="/login"
+              className="login-subtitle inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1 font-medium transition-colors hover:text-[var(--primary)]"
+            >
+              <ArrowLeft size={15} aria-hidden="true" className="rtl:rotate-180" />
+              <span>{t("auth.recovery.back")}</span>
+            </Link>
+          </div>
+        )}
       </div>
     </main>
   );

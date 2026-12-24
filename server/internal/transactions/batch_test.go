@@ -110,6 +110,45 @@ func TestBatchUpdate(t *testing.T) {
 	e.wantRow("a", map[string]any{"category_id": nil, "account_id": "", "date": "2026-02-03"})
 }
 
+// 手續費要和原交易留在同一個帳戶、分類與日期。轉帳的另一筆只有日期跟著改，並記下新的對方帳戶。
+func TestBatchUpdateMovesFee(t *testing.T) {
+	e := setup(t).batch()
+	e.seed("a", "linked_id = 'fee'")
+	e.seed("fee", "is_fx_fee = 1, linked_id = 'a', amount = 3, updated_at = 9")
+	e.seed("out", "type = 'transfer_out', linked_id = 'in', category_id = ''")
+	e.seed("in", "type = 'transfer_in', linked_id = 'out', category_id = '', account_id = 'cash'")
+	got := testapi.Read[struct {
+		AffectedIDs []string `json:"affectedIds"`
+		UpdatedAt   int      `json:"updatedAt"`
+	}](t, e.Do("u", "POST", path+"/batch-update",
+		`{"ids":["a","out"],"patch":{"date":"2026-02-03","categoryId":"dinner","accountId":"card"}}`), 200)
+	if fmt.Sprint(got.AffectedIDs) != "[a out]" {
+		t.Errorf("回應只列出使用者選取的交易：%v", got.AffectedIDs)
+	}
+	for id, category := range map[string]string{"a": "dinner", "fee": "dinner", "out": ""} { // 轉帳沒有分類
+		e.wantRow(id, map[string]any{"date": "2026-02-03", "category_id": category, "account_id": "card", "updated_at": got.UpdatedAt})
+	}
+	e.wantRow("fee", map[string]any{"amount": 3, "linked_id": "a"})
+	e.wantRow("in", map[string]any{"date": "2026-02-03", "category_id": "", "account_id": "cash", "transfer_to_account_id": "card", "updated_at": got.UpdatedAt})
+
+	e.Do("u", "POST", path+"/batch-update", `{"ids":["a"],"patch":{"date":"2026-03-04"}}`)
+	e.wantRow("fee", map[string]any{"date": "2026-03-04", "category_id": "dinner", "account_id": "card"})
+
+	// 轉帳的兩筆不能在同一個帳戶，幣別也要相同，整批都不改。
+	for body, want := range map[string]string{
+		`{"ids":["a","out"],"patch":{"accountId":"cash"}}`:  `400 {"error":"轉出與轉入帳戶不可相同"}`,
+		`{"ids":["out","in"],"patch":{"accountId":"bank"}}`: `400 {"error":"轉出與轉入帳戶不可相同"}`,
+		`{"ids":["a","out"],"patch":{"accountId":"usd"}}`:   `422 {"error":"轉帳的兩個帳戶幣別要相同，跨幣別請分開記一筆支出和一筆收入","code":"CrossCurrencyTransfer"}`,
+	} {
+		if w := e.Do("u", "POST", path+"/batch-update", body); fmt.Sprint(w.Code, " ", strings.TrimSpace(w.Body.String())) != want {
+			t.Errorf("%s 得到 %d %s", body, w.Code, w.Body)
+		}
+	}
+	for _, id := range []string{"a", "out"} {
+		e.wantRow(id, map[string]any{"account_id": "card"})
+	}
+}
+
 func TestBatchTags(t *testing.T) {
 	e := setup(t).batch()
 	e.seed("a", "")

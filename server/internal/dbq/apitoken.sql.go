@@ -134,6 +134,17 @@ func (q *Queries) ApiTokenList(ctx context.Context, userID string) ([]ApiTokenLi
 	return items, nil
 }
 
+const apiTokenLive = `-- name: ApiTokenLive :one
+SELECT EXISTS (SELECT FROM api_tokens WHERE id = $1 AND COALESCE(revoked_at, 0) = 0)
+`
+
+func (q *Queries) ApiTokenLive(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, apiTokenLive, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const apiTokenRevoke = `-- name: ApiTokenRevoke :one
 UPDATE api_tokens SET revoked_at = $1::bigint
  WHERE id = $2 AND user_id = $3 AND revoked_at = 0
@@ -171,6 +182,26 @@ func (q *Queries) ApiTokenRevoke(ctx context.Context, arg ApiTokenRevokeParams) 
 		&i.RevokedAt,
 	)
 	return i, err
+}
+
+const apiTokenRevokeAll = `-- name: ApiTokenRevokeAll :execrows
+UPDATE api_tokens SET revoked_at = $1::bigint
+ WHERE user_id = $2 AND COALESCE(revoked_at, 0) = 0
+   AND (COALESCE(expires_at, 0) = 0 OR expires_at >= $1::bigint)
+`
+
+type ApiTokenRevokeAllParams struct {
+	NowMs  int64
+	UserID string
+}
+
+// 只動仍然有效的，回傳的筆數才是使用者失去的權杖數。剛好到期的那一毫秒仍有效。
+func (q *Queries) ApiTokenRevokeAll(ctx context.Context, arg ApiTokenRevokeAllParams) (int64, error) {
+	result, err := q.db.Exec(ctx, apiTokenRevokeAll, arg.NowMs, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const apiTokenTouch = `-- name: ApiTokenTouch :exec

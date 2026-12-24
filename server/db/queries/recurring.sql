@@ -22,6 +22,11 @@ SELECT scheduled_date::text FROM transactions
  WHERE user_id = @user_id AND source_recurring_id = @id::text AND is_fx_fee = 0
    AND scheduled_date >= @from_date::text AND created_at > @updated_at::bigint;
 
+-- name: RecurringLastPosted :one
+-- 已經入帳的最後一期，沒有入帳過是空字串。
+SELECT COALESCE(max(scheduled_date), '')::text FROM transactions
+ WHERE user_id = @user_id AND source_recurring_id = @id::text AND is_fx_fee = 0;
+
 -- name: RecurringFlag :exec
 UPDATE recurring SET needs_attention = 1, updated_at = @now_ms::bigint WHERE id = @id;
 
@@ -48,7 +53,7 @@ UPDATE recurring
  WHERE id = @id AND user_id = @user_id;
 
 -- name: RecurringSetActive :exec
-UPDATE recurring SET is_active = @is_active::bigint, updated_at = @now_ms::bigint WHERE id = @id AND user_id = @user_id;
+UPDATE recurring SET is_active = @is_active::bigint, last_generated = sqlc.narg(last_generated), updated_at = @now_ms::bigint WHERE id = @id AND user_id = @user_id;
 
 -- name: RecurringDelete :exec
 DELETE FROM recurring WHERE id = @id AND user_id = @user_id;

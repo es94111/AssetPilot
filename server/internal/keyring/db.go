@@ -131,7 +131,7 @@ func (d *DB) Initialize(ctx context.Context) (bool, error) {
 	if enabled, err = d.q.KeyringEnabled(ctx); err != nil {
 		return false, err
 	}
-	if err := d.validate(ctx, root); err != nil {
+	if err := d.validate(ctx, d.q, root); err != nil {
 		return false, err
 	}
 	d.setState(enabled)
@@ -230,6 +230,10 @@ func (d *DB) seed(ctx context.Context, tx pgx.Tx, root []byte, activate bool) er
 	if !activate {
 		return nil
 	}
+	// 先確認根金鑰解得開再啟用。Node 相反：根金鑰填錯時會留下已啟用、卻不能用的狀態。
+	if err := d.validate(ctx, q, root); err != nil {
+		return err
+	}
 	return q.KeyringEnable(ctx, d.o.Now().UnixMilli())
 }
 
@@ -280,9 +284,9 @@ func (d *DB) insert(ctx context.Context, q *dbq.Queries, p Purpose, secret, root
 }
 
 // validate 對應 validateActiveKeys。
-func (d *DB) validate(ctx context.Context, root []byte) error {
+func (d *DB) validate(ctx context.Context, q *dbq.Queries, root []byte) error {
 	for _, p := range Purposes {
-		row, err := d.q.KeyringActiveKey(ctx, string(p))
+		row, err := q.KeyringActiveKey(ctx, string(p))
 		if errors.Is(err, pgx.ErrNoRows) {
 			if p == PurposePhoto {
 				continue

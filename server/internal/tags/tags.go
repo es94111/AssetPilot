@@ -73,6 +73,38 @@ func Create(ctx context.Context, tx pgx.Tx, ownerID, name, color string, nowMS i
 	return Tag{ID: id, Name: name, Color: color, IsActive: true}, nil
 }
 
+// FindOrCreate 依名稱找出標籤，沒有的建立起來，回傳 NameKey 對應的識別碼，包含已停用的。給匯入用，名稱可以重複。
+//
+// 名稱要先用 ParseCell 整理過。同時有人建立同名標籤時用對方建立的那一個。
+func FindOrCreate(ctx context.Context, tx pgx.Tx, ownerID string, names []string, nowMS int64) (map[string]string, error) {
+	var in dbq.TagsInsertManyParams
+	seen := map[string]bool{}
+	for _, name := range names {
+		if seen[name] { // 同樣的寫法只整理一次
+			continue
+		}
+		seen[name] = true
+		if key := NameKey(name); !seen["\x00"+key] {
+			seen["\x00"+key] = true
+			in.Ids, in.Names, in.NameKeys = append(in.Ids, ids.New()), append(in.Names, name), append(in.NameKeys, key)
+		}
+	}
+	found := make(map[string]string, len(in.Ids))
+	if len(in.Ids) == 0 {
+		return found, nil
+	}
+	in.UserID, in.Color, in.NowMs = ownerID, DefaultColor, nowMS
+	q := dbq.New(tx)
+	if err := q.TagsInsertMany(ctx, in); err != nil {
+		return nil, err
+	}
+	rows, err := q.TagsByNameKeys(ctx, dbq.TagsByNameKeysParams{UserID: ownerID, NameKeys: in.NameKeys})
+	for _, t := range rows {
+		found[t.NameKey] = t.ID
+	}
+	return found, err
+}
+
 // Patch 是要修改的欄位，nil 代表不變。
 type Patch struct {
 	Name     *string

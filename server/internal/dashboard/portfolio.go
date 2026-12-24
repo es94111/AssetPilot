@@ -8,7 +8,6 @@ import (
 	"cmp"
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/cockroachdb/apd/v3"
 
@@ -76,7 +75,7 @@ func LoadPortfolio(ctx context.Context, db dbq.DBTX, ownerID string) (Portfolio,
 	if err != nil {
 		return Portfolio{}, err
 	}
-	dividends, err := q.DashboardStockDividends(ctx, ownerID)
+	dividends, err := stocks.LoadDividendShares(ctx, reports.NodePlan(db), ownerID, "")
 	if err != nil {
 		return Portfolio{}, err
 	}
@@ -84,13 +83,9 @@ func LoadPortfolio(ctx context.Context, db dbq.DBTX, ownerID string) (Portfolio,
 	for _, t := range trades {
 		history[t.StockID] = append(history[t.StockID], t)
 	}
-	recorded := map[string]float64{}
-	for _, d := range dividends {
-		recorded[d.StockID] += deref(d.StockDividendShares)
-	}
 	var positions []position
 	for _, s := range rows {
-		p, err := newPosition(s, history[s.ID], recorded[s.ID])
+		p, err := newPosition(s, history[s.ID], dividends[s.ID])
 		if err != nil {
 			return Portfolio{}, err
 		}
@@ -107,21 +102,25 @@ type position struct {
 	cost float64
 }
 
-// newPosition 計算一檔股票的持股。recorded 是股利紀錄裡的配股合計。
-func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow, recorded float64) (position, error) {
+// newPosition 計算一檔股票的持股。
+func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow, dividends []stocks.DividendShares) (position, error) {
+	trades, err := stocks.WithUnbooked(trades, dividends,
+		func(t dbq.DashboardStockTradesRow) stocks.TradeShares {
+			return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: deref(t.Note), DividendID: deref(t.LinkedDividendID)}
+		},
+		func(d stocks.DividendShares) dbq.DashboardStockTradesRow {
+			return dbq.DashboardStockTradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+		})
+	if err != nil {
+		return position{}, err
+	}
 	var list []stocks.Trade
-	synthetic := 0.0
 	for _, t := range trades {
 		if t.Type == "buy" || t.Type == "sell" {
 			list = append(list, stocks.Trade{
-				Sell: t.Type == "sell", Shares: reports.Decimal(t.Shares), Price: reports.Decimal(t.Price),
+				Date: t.Date, Sell: t.Type == "sell", Shares: reports.Decimal(t.Shares), Price: reports.Decimal(t.Price),
 				Fee: reports.Decimal(deref(t.Fee)), Tax: reports.Decimal(deref(t.Tax)),
 			})
-		}
-		// 舊版的股票股利沒有留下對應的買進，所以少掉的配股要補回來。
-		note := deref(t.Note)
-		if t.Type == "buy" && t.Price == 0 && (strings.Contains(note, "[SYNTH] 股票股利") || strings.Contains(note, "股票股利配發")) {
-			synthetic += t.Shares
 		}
 	}
 	fifo, err := stocks.CalcFIFO(list)
@@ -129,9 +128,8 @@ func newPosition(s dbq.DashboardStocksRow, trades []dbq.DashboardStockTradesRow,
 		return position{}, err
 	}
 	c := apd.MakeErrDecimal(money.Default)
-	var total, average apd.Decimal
-	c.Add(&total, fifo.TotalShares, reports.Decimal(max(0, recorded-synthetic)))
-	shares, err := total.Float64()
+	var average apd.Decimal
+	shares, err := fifo.TotalShares.Float64()
 	if err != nil {
 		return position{}, err
 	}

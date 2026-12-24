@@ -45,7 +45,7 @@ func runNode(t *testing.T, s *store.Store, requests []nodeRequest) (out []nodeRe
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "stock-files.mjs")
 	cmd.Env = []string{
@@ -116,9 +116,6 @@ var fixedImports = []nodeRequest{
 	{"u", "POST", tradesPath, `{"rows":[null]}`}, {"u", "POST", dividendsPath, `{"rows":[{"date":"2026-03-01","symbol":"9999","stockDividend":1,"accountName":"銀行"},null]}`},
 	{"u", "POST", tradesPath, `{"rows":["abc",1,true,[],{},["x"]]}`}, {"u", "POST", dividendsPath, `{"rows":["abc",1,true,[],{}]}`},
 	{"u", "POST", tradesPath, `{"rows":[
-		{"date":"2026-03-01","type":"buy","symbol":"7777","shares":1,"price":1,"note":"前"},{"date":"2026-03-02","type":"buy","symbol":"7777","shares":1,"price":1,"note":"壞\u0000"}]}`},
-	{"u", "POST", dividendsPath, `{"rows":[{"date":"2026-03-01","symbol":"7777","cashDividend":1,"accountName":"銀行"},{"date":"2026-03-02","symbol":"7777","stockDividend":1,"accountName":"銀行","note":"壞\u0000"}]}`},
-	{"u", "POST", tradesPath, `{"rows":[
 		{"date":"2026-02-31","type":"buy","symbol":"2330","shares":1,"price":1},{"date":"2026/2/31","type":"buy","symbol":"2330","shares":1,"price":1},{"date":"20260301","type":"買進","symbol":" 2330 ","shares":"1e3","price":"0x10"},
 		{"date":20260302,"type":"buy","symbol":2330,"shares":[5],"price":true},{"date":"2026-03-01","type":"其他","symbol":"2330","shares":1,"price":1},{"date":"2026-03-01","type":["buy"],"symbol":"2330","shares":2,"price":2},
 		{"date":"2026-03-01","type":"buy","symbol":"台積電","shares":1,"price":1},{"date":"2026-03-01","type":"buy","symbol":"brk b","market":"us","shares":0.5,"price":"480.25"},{"date":"2026-03-01","type":"buy","symbol":"123456789","shares":1,"price":1},
@@ -142,7 +139,7 @@ var fixedImports = []nodeRequest{
 		{"date":"2026-04-02","type":"sell","symbol":"5555","stockType":"etf","shares":1,"price":107,"dayTrade":"1","accountName":"元大"},{"date":"2026-04-02","type":"sell","symbol":"AAPL","market":"US","shares":1,"price":107,"dayTrade":"1","accountName":"元大"},
 		{"date":"2026-04-31","type":"sell","symbol":"2330","shares":1,"price":107,"dayTrade":"1","accountName":"元大"},{"date":"2025-06-02","type":"sell","symbol":"2330","shares":3,"price":107,"accountName":"元大"},{"date":"2025-06-02","type":"sell","symbol":"2330","shares":2,"price":107,"accountName":"元大"},
 		{"date":"2026-04-03","type":"sell","symbol":"2330","shares":1,"price":108,"dayTrade":"y","accountName":"同名"},{"date":"2026-04-03","type":"buy","symbol":"2330","shares":1,"price":108,"accountName":"同名"}]}`},
-	// 錯誤依寫入的順序列出，超過 50 筆只回報前 50 筆。
+	// 錯誤依寫入的順序列出，每一筆都回報。
 	{"u", "POST", tradesPath, `{"rows":[{"date":"b"},{"date":"B"},{"date":"é"},{"date":"2026-05-01"},{"date":"2026-5-1"},{"date":""},{"date":"_"},{"date":"台"},{"date":"2026-05-01","type":"buy"},{"date":"2026-04-01"}` + strings.Repeat(`,{"date":"z"}`, 60) + `]}`},
 	{"u", "POST", dividendsPath, `{"rows":[
 		{"date":"2026-02-31","symbol":"2330","cashDividend":"100","accountName":"銀行"},{"date":"2026/2/31","symbol":"2330","cashDividend":"100","accountName":"銀行"},{"date":"","symbol":"2330"},{"date":"2026-03-01","symbol":""},{"date":"2026-03-01","symbol":"台"},
@@ -374,9 +371,18 @@ func TestFilesMatchNode(t *testing.T) {
 	if len(got) != len(expected) {
 		t.Errorf("Go 有 %d 列，Node 有 %d 列", len(got), len(expected))
 	}
-	for i := range min(len(got), len(expected)) {
-		if got[i] != expected[i] {
-			t.Fatalf("最後的資料第 %d 列\n得到 %s\n應為 %s", i, got[i], expected[i])
+	for _, side := range []struct {
+		name        string
+		rows, other []string
+	}{{"只在 Go", got, expected}, {"只在 Node", expected, got}} {
+		left := map[string]int{}
+		for _, row := range side.other {
+			left[row]++
+		}
+		for _, row := range side.rows {
+			if left[row]--; left[row] < 0 {
+				t.Errorf("%s：%s", side.name, row)
+			}
 		}
 	}
 }

@@ -84,7 +84,7 @@ func Respond(r *http.Request, d *core.Deps, id auth.Identity, f File) (*httpapi.
 		meta.DateFrom, meta.DateTo = &f.Range[0], &f.Range[1]
 	}
 	record := func(result string) {
-		e := audit.Entry{UserID: id.OwnerID, Role: "user", Action: f.Action, Result: result, Metadata: meta}
+		e := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: f.Action, Result: result, Metadata: meta}
 		if id.IsAdmin {
 			e.Role = "admin"
 		}
@@ -94,19 +94,20 @@ func Respond(r *http.Request, d *core.Deps, id auth.Identity, f File) (*httpapi.
 	header := http.Header{"Content-Disposition": {`attachment; filename="` + name + `"`}}
 
 	if !excel {
-		var rows [][]any
-		for row, err := range f.Rows {
-			if err != nil {
-				return nil, err
-			}
-			rows = append(rows, row)
-		}
 		titles := make([]string, len(f.Columns))
 		for i, c := range f.Columns {
 			titles[i] = c.Header
 		}
-		body := []byte(audit.BuildCSV(titles, rows))
-		meta.Rows, meta.ByteSize = len(rows), new(len(body))
+		csv, n := audit.NewCSV(titles), 0
+		for row, err := range f.Rows {
+			if err != nil {
+				return nil, err
+			}
+			csv.Row(row)
+			n++
+		}
+		body := csv.Bytes()
+		meta.Rows, meta.ByteSize = n, new(len(body))
 		record("success")
 		header.Set("Content-Type", "text/csv; charset=utf-8")
 		return &httpapi.Response{Status: http.StatusOK, Header: header, Body: body}, nil
@@ -120,6 +121,7 @@ func Respond(r *http.Request, d *core.Deps, id auth.Identity, f File) (*httpapi.
 	meta.Rows, meta.Filename, meta.Format = count, name, "xlsx"
 	header.Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	return &httpapi.Response{Status: http.StatusOK, Header: header, Stream: func(w http.ResponseWriter) error {
+		// nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- 內容是 Excel 檔，類型固定
 		if _, err := w.Write(file.Bytes()); err != nil {
 			record("cancelled")
 			return err
@@ -154,7 +156,7 @@ func value(v any, kind Kind) any {
 	if text == "" {
 		return nil
 	}
-	if strings.IndexByte("=+-@", text[0]) >= 0 {
+	if audit.Formula(text) {
 		text = "'" + text // 開啟檔案時不會當成公式執行，和 CSV 相同
 	}
 	return text

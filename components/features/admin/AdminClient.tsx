@@ -5,6 +5,7 @@ import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/clientApi";
 import { Button } from "@/components/ui/button";
 import KeyringRotationPanel from "@/components/features/admin/KeyringRotationPanel";
 import NotificationAiSettings from "@/components/features/admin/NotificationAiSettings";
+import UserChangeDialog, { type Role, type UserChange } from "@/components/features/admin/UserChangeDialog";
 import { Input } from "@/components/ui/Input";
 import {
   Table,
@@ -89,6 +90,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "admin.system_settings.update": "變更系統設定",
   "admin.notification_ai.update": "更新手機通知辨識設定",
   "admin.audit.purge": "清空資料稽核日誌",
+  "admin.audit.retention_update": "修改稽核保留天數",
   "admin.login_audit.delete": "刪除登入紀錄",
   "admin.login_audit.batch_delete": "批次刪除登入紀錄",
   "admin.cert.deploy": "部署憑證／私鑰",
@@ -227,8 +229,11 @@ export default function AdminClient(
 ) {
   // 一般（唯讀）管理員：isSuperAdmin === false。預設視為超級管理員（向後相容）。
   const canWrite = props.isSuperAdmin !== false;
-  const [activeTab, setActiveTab] = useState("system");
+  // 從使用者分頁離開重新登入的人，回來時停在同一個分頁。
+  const [activeTab, setActiveTab] = useState(() =>
+    new URLSearchParams(window.location.search).get("tab") === "users" ? "users" : "system");
   const [users, setUsers] = useState<any[]>([]);
+  const [userChange, setUserChange] = useState<UserChange | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
@@ -515,53 +520,17 @@ export default function AdminClient(
   }
 
   // 設定使用者角色：'user'（一般使用者）、'readonly'（一般／唯讀管理員）、'super'（超級管理員）。
-  async function handleSetUserRole(
-    userId: string,
-    role: "user" | "readonly" | "super",
-  ) {
+  // 沒有指定角色代表刪除。
+  function changeUser(userId: string, role?: Role) {
     const target = users.find((u) => u.id === userId);
     if (!target) return;
-    const currentRole: "user" | "readonly" | "super" = !target.isAdmin
+    const currentRole: Role = !target.isAdmin
       ? "user"
       : target.adminRole === "readonly" || target.isSuperAdmin === false
         ? "readonly"
         : "super";
     if (role === currentRole) return;
-    const labels: Record<string, string> = {
-      user: "一般使用者",
-      readonly: "一般管理員",
-      super: "超級管理員",
-    };
-    if (!confirm(`確定將「${target.email}」設為${labels[role]}？`)) return;
-    try {
-      await apiPut(`/api/admin/users/${userId}`, {
-        isAdmin: role !== "user",
-        adminRole: role === "readonly" ? "readonly" : "super",
-      });
-      await load();
-    } catch (e: any) {
-      const map: Record<string, string> = {
-        last_admin_protected: "無法撤銷：這是系統最後一位管理員。",
-        last_super_admin_protected:
-          "無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。",
-      };
-      alert(map[e.message] || e.message);
-    }
-  }
-
-  async function handleDeleteUser(userId: string) {
-    if (!confirm("確定要刪除此使用者嗎？其所有資料將一併刪除。")) return;
-    try {
-      const result = await apiDelete(`/api/admin/users/${userId}`);
-      await load();
-      if (result?.warning) alert(result.warning); // 照片沒有刪乾淨時，要請管理員自己處理
-    } catch (e: any) {
-      const map: Record<string, string> = {
-        last_admin_protected: "無法刪除：這是系統最後一位管理員。",
-        last_super_admin_protected: "無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。",
-      };
-      alert(map[e.message] || e.message);
-    }
+    setUserChange({ userId, email: target.email, from: currentRole, to: role });
   }
 
   async function handleCreateSchedule(e: React.FormEvent) {
@@ -911,7 +880,7 @@ export default function AdminClient(
                   }
                   className="w-4 h-4"
                 />
-                開放第三方服務註冊（Google／Apple）
+                開放第三方服務註冊（Google）
               </label>
               <div>
                 <label htmlFor="admin-allowed-emails" className="block text-sm font-medium text-slate-700 mb-1">
@@ -1248,7 +1217,7 @@ export default function AdminClient(
                           className="p-2 border rounded-md text-sm dark:bg-slate-800 dark:border-slate-700"
                           value={role}
                           onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                            handleSetUserRole(
+                            changeUser(
                               user.id,
                               e.target.value as "user" | "readonly" | "super",
                             )
@@ -1262,7 +1231,7 @@ export default function AdminClient(
                         <Button
                           variant="destructive"
                           size="sm"
-                          onClick={() => handleDeleteUser(user.id)}
+                          onClick={() => changeUser(user.id)}
                         >
                           刪除
                         </Button>
@@ -1274,6 +1243,18 @@ export default function AdminClient(
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {userChange && (
+        <UserChangeDialog
+          change={userChange}
+          onClose={() => setUserChange(null)}
+          onSaved={async (warning) => {
+            setUserChange(null);
+            await load();
+            if (warning) alert(warning); // 照片沒有刪乾淨時，要請管理員自己處理
+          }}
+        />
       )}
 
       {activeTab === "schedules" && (

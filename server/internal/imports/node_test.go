@@ -43,12 +43,6 @@ var nodeCases = []struct {
 		{"accounts", `{"rows":["abc",1,true,[],{}]}`}, {"categories", `{"rows":["abc",1,true,[],{}]}`},
 		{"transactions", `{"rows":["abc",1,true,[],{}]}`}, {"transactions", `{"rows":[["x","y",{"a":1}]]}`},
 	}},
-	{"資料庫拒絕", [][2]string{ // 中間某一列含有 PostgreSQL 不接受的字元
-		{"accounts", `{"rows":[{"name":"前"},{"name":"壞\u0000"},{"name":"後"}]}`},
-		{"categories", `{"rows":[{"name":"前","type":"支出"},{"name":"壞\u0000","type":"支出"},{"name":"後","type":"支出"}]}`},
-		{"transactions", `{"rows":[{"date":"2026-02-01","type":"支出","amount":1,"tags":"新標籤"},{"date":"2026-02-02","type":"支出","amount":2,"note":"壞\u0000"},{"date":"2026-02-03","type":"支出","amount":3}]}`},
-		{"transactions", `{"autoCreate":true,"rows":[{"date":"2026-02-01","type":"支出","amount":1,"category":"壞\u0000"}]}`},
-	}},
 	{"帳戶", [][2]string{
 		{"accounts", `{"rows":[
 			{"name":" 新銀行 ","category":"bank","initialBalance":"1000.50","currency":"usd","icon":"FA-Star"},
@@ -108,7 +102,7 @@ var nodeCases = []struct {
 			{"date":"2026-04-02","type":"轉入","amount":8,"note":"入2"},{"date":"2026-04-02","type":"轉出","amount":8,"note":"出3"},{"date":"2026-04-02","type":"轉入","amount":8,"note":"入3"}
 		]}`},
 		{"transactions", `{"autoCreate":1,"rows":[
-			{"date":"2026-05-01","type":"支出","amount":1,"category":"餐飲 > 早餐","account":"新帳戶","transfer_to_account":"轉入新帳戶"},{"date":"2026-05-02","type":"收入","amount":1,"category":"新 > 分類","account":" 現金"},
+			{"date":"2026-05-01","type":"支出","amount":1,"category":"餐飲 > 早餐","account":"新帳戶","transfer_to_account":"轉入新帳戶"},{"date":"2026-05-02","type":"收入","amount":1,"category":"新 > 分類","account":"現金"},
 			{"date":"壞","type":"不認得","amount":1,"category":"錯誤列也建立","account":"錯誤列帳戶"},{"date":"2026-05-03","type":"轉出","amount":1,"category":"轉帳不建立","account":"新帳戶"},
 			{"date":"2026-05-04","type":"支出","amount":1,"category":5,"account":[1,2]},{"date":"2026-05-05","type":"支出","amount":1,"category":0,"account":false},{"date":"2026-05-06","type":"收入","amount":1,"category":"新 > 分類"}
 		]}`},
@@ -172,22 +166,19 @@ func compareRows(t *testing.T, got, want []string) {
 }
 
 // randomCells 是隨機案例的欄位與可能的值。
+//
+// 沒有交易：重複判斷與配對只有 Go 有新的規則，改用獨立的模型核對，見 random_files_test.go。
 var randomCells = map[string]map[string][]string{
 	"accounts": {
 		"name": {`"甲"`, `"乙"`, `" 丙 "`, `"現金"`, `""`, `1.5`, `null`}, "帳戶名稱": {`"丁"`, `"戊"`},
 		"category": {`"bank"`, `"銀行"`, `"虛擬"`, `"xx"`, `""`}, "accountType": {`"信用卡"`, `"自訂"`, `""`},
-		"initialBalance": {`"1,000"`, `"1e3"`, `0.1`, `"-5"`, `"Infinity"`, `" 12 "`, `""`}, "overseas_fee_rate": {`"1.5"`, `100`, `"100.01"`, `"x"`, `""`},
+		"initialBalance": {`"1000"`, `"1e3"`, `0.1`, `"-5"`, `"Infinity"`, `" 12 "`, `""`}, "overseas_fee_rate": {`"1.5"`, `100`, `"100.01"`, `"x"`, `""`},
 		"linkedBankName": {`"甲"`, `"主要銀行"`, `"丁"`, `"無"`}, "currency": {`"jpy"`, `"US"`, `null`}, "excludeFromTotal": {`"true"`, `0`, `"Y"`, `true`},
+		"停用": {`"是"`, `"否"`, `""`, `1`}, "結帳日": {`"15"`, `31`, `"0"`, `"2.5"`, `"x"`, `""`, `""`},
 	},
 	"categories": {
 		"type": {`"收入"`, `"支出"`, `"income"`, `"expense"`, `"expense"`, `"x"`}, "name": {`"甲"`, `"乙"`, `"丙"`, `"丁"`, `"餐飲"`, `"其他"`, `" "`, `3`},
 		"上層分類": {`"甲"`, `"乙"`, `"餐飲"`, `"無"`, `""`, `""`, `""`}, "color": {`"#123456"`, `"#12345G"`, `""`, `null`},
-	},
-	"transactions": {
-		"date": {`"2026-07-01"`, `"2026-07-02"`, `"20260702"`, `"2026/7/1"`, `"2026-13-01"`, `" 2026-07-01"`}, "type": {`"收入"`, `"支出"`, `"支出"`, `"轉出"`, `"轉入"`, `"轉入"`, `"x"`},
-		"amount": {`"10"`, `10`, `"20.00"`, `20.005`, `"0"`, `-1`}, "category": {`"餐飲"`, `"餐飲 > 早餐"`, `"其他"`, `"沒有"`, `""`}, "帳戶": {`"現金"`, `"主要銀行"`, `"沒有帳戶"`, `""`},
-		"note": {`"a"`, `"b"`, `""`}, "currency": {`"USD"`, `""`}, "original_amount": {`"1.10"`, `""`, `"-1"`}, "fxRate": {`"32.5"`, `""`, `""`, `"-1"`},
-		"台幣金額": {`""`, `""`, `"10"`}, "tags": {`"a|b"`, `"B，c"`, `"停用"`, `"[]"`, `"[\"x\"]"`}, "轉入帳戶": {`"現金"`, `"新的"`, `""`},
 	},
 }
 

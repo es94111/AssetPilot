@@ -2,6 +2,8 @@ package stocks
 
 import (
 	"errors"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/cockroachdb/apd/v3"
@@ -13,6 +15,7 @@ import (
 type TradeInput struct {
 	Shares, Price      *apd.Decimal
 	Market, Type, Date string
+	Symbol             string // 只用來分辨債券 ETF，可以留空
 	DayTrade           bool
 }
 
@@ -26,9 +29,53 @@ type CostSettings struct {
 type TradeCosts struct{ Fee, Tax int64 }
 
 // dayTradeTaxEffective 對應 isDayTradeTaxEffective，日期要真實存在，而且在優惠期間內。
-func dayTradeTaxEffective(date string) bool {
+func dayTradeTaxEffective(date string) bool { return within(date, "2017-04-28", "2027-12-31") }
+
+func within(date, from, until string) bool {
 	_, err := time.Parse(time.DateOnly, date)
-	return err == nil && date >= "2017-04-28" && date <= "2027-12-31"
+	return err == nil && date >= from && date <= until
+}
+
+// 債券 ETF 停徵證券交易稅：證券交易稅條例第 2 條之 1。
+//
+// 依代號第六碼分辨（證交所與櫃買中心的取號規則）：
+//
+//	B  被動式債券 ETF，例如 00679B。
+//	C  被動式債券 ETF 加掛的外幣受益憑證，例如 00687C 是 00687B 的美元版，是同一檔基金。
+//	D  主動式債券 ETF，例如 00980D。
+//	https://www.twse.com.tw/zh/products/securities/etf/products/bfIncome.html（B、C）
+//	https://www.twse.com.tw/zh/products/securities/etf/products/active-list.html（A、D）
+//	https://www.tpex.org.tw/zh-tw/product/etf/product/serial_active_etf.html（A、D）
+//
+// 槓桿型 L、反向型 R 不適用停徵。平衡型 T、股票型的外幣加掛 K 不是債券 ETF。
+//
+// 期間：現行條文到民國 115 年 12 月 31 日（2026-12-31），只有被動式。立法院 2026-12-22 三讀，
+// 延長到 2036-12-31，並從 2027-01-01 起納入主動式，在那之前主動式照 ETF 稅率課徵。
+//
+//	https://www.cna.com.tw/news/afe/202612220034.aspx、https://udn.com/news/story/7243/9954673
+//
+// 2026-12-24 查詢時總統還沒有公布，公布後要再確認日期與適用範圍。
+//
+// 和 lib/twStockTaxRules.ts 的常數要一起改。
+const (
+	bondETFExemptFrom       = "2017-01-01"
+	activeBondETFExemptFrom = "2027-01-01"
+	bondETFExemptUntil      = "2036-12-31"
+)
+
+var bondETF = regexp.MustCompile(`^00[0-9]{2,4}[BCD]$`)
+
+// bondETFExempt 對應 isBondEtfTaxExempt。只看 ETF 類型，因為其他證券的代號也會用 B、C 結尾，
+// 例如特別股 2881C 與牛熊證。
+func (t TradeInput) bondETFExempt() bool {
+	if t.Type != "etf" || !bondETF.MatchString(t.Symbol) {
+		return false
+	}
+	from := bondETFExemptFrom
+	if strings.HasSuffix(t.Symbol, "D") {
+		from = activeBondETFExemptFrom
+	}
+	return within(t.Date, from, bondETFExemptUntil)
 }
 
 // 對應 lib/twStockTaxRules.ts。當沖採固定稅率，不受自訂一般稅率影響。
@@ -77,6 +124,9 @@ func (s CostSettings) fee(amount, shares *apd.Decimal, market string) (*apd.Deci
 }
 
 func (s CostSettings) tax(amount *apd.Decimal, t TradeInput) (*apd.Decimal, error) {
+	if t.bondETFExempt() {
+		return new(apd.Decimal), nil // 停徵時也沒有最低稅額
+	}
 	return charge(amount, t.Market, s.SellTaxMin, s.sellTaxRate(t))
 }
 

@@ -21,6 +21,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 // object 對應 { ...row, 其他欄位 }：先照資料表的欄位順序輸出，再接上新增的欄位。
@@ -100,9 +101,13 @@ type listBody struct {
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	today, err := usertime.Today(h.d.Now(), id.Timezone)
+	if err != nil {
+		return nil, err
+	}
 	var out listBody
-	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
-		out, err = portfolio(r.Context(), tx, id.OwnerID)
+	err = h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
+		out, err = portfolio(r.Context(), tx, id.OwnerID, today)
 		return err
 	})
 	if err != nil {
@@ -112,7 +117,7 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 }
 
 // portfolio 讀取全部持股。Node 每檔股票各查一次交易與股利，這裡一次讀完再分組，每檔裡的先後不變。
-func portfolio(ctx context.Context, tx pgx.Tx, ownerID string) (listBody, error) {
+func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string) (listBody, error) {
 	settings, err := stocks.LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return listBody{}, err
@@ -154,7 +159,7 @@ func portfolio(ctx context.Context, tx pgx.Tx, ownerID string) (listBody, error)
 				return listBody{}, err
 			}
 		}
-		held, err := evaluate(s, market, fx[currency], settings, trades[stockID], dividends[stockID])
+		held, err := evaluate(s, market, fx[currency], today, settings, trades[stockID], dividends[stockID])
 		if err != nil {
 			return listBody{}, err
 		}
@@ -179,30 +184,39 @@ type holding struct{ valueTWD, costTWD, dividendTWD float64 }
 
 // evaluate 計算一檔股票的持股與損益，並把結果接在 s 後面。
 //
-// 運算順序和 Node 相同，只有先進先出的部分是十進位。float64(...) 不能省略：
-// arm64 會把相鄰的乘法與加減合併成一次運算，最後一位會不同。
-func evaluate(s *object, market string, fx float64, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
+// 運算順序和 Node 相同，十進位的最後一位才會一樣。
+func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
 	var list []stocks.Trade
-	var synthetic, recorded, dividend float64
+	var recorded []stocks.DividendShares
+	dividend := new(apd.Decimal)
+	for _, d := range dividends {
+		recorded = append(recorded, stocks.DividendShares{ID: d.ID, Date: d.Date, Shares: optional(d.StockDividendShares)})
+	}
+	trades, err := stocks.WithUnbooked(trades, recorded,
+		func(t dbq.StockAPITradesRow) stocks.TradeShares {
+			return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: t.Note, DividendID: t.LinkedDividendID}
+		},
+		func(d stocks.DividendShares) dbq.StockAPITradesRow {
+			return dbq.StockAPITradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+		})
+	if err != nil {
+		return holding{}, err
+	}
 	for _, t := range trades {
 		if t.Type != "buy" && t.Type != "sell" {
 			continue
 		}
 		list = append(list, stocks.Trade{
-			Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
+			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
 			Fee: decimal(optional(t.Fee)), Tax: decimal(optional(t.Tax)),
 		})
-		// 股票股利產生的買進。這裡只看備註有沒有這段文字，和 stocks.IsStockDividendTransaction 不同。
-		if t.Type == "buy" && finite(t.Price) == 0 && t.Note != nil &&
-			(strings.Contains(*t.Note, "[SYNTH] 股票股利") || strings.Contains(*t.Note, "股票股利配發")) {
-			synthetic += finite(t.Shares)
-		}
 	}
 	months := []float64{}
 	for _, d := range dividends {
 		cash, shares := optional(d.CashDividend), optional(d.StockDividendShares)
-		dividend += cash
-		recorded += shares
+		if _, err := money.Default.Add(dividend, dividend, decimal(cash)); err != nil {
+			return holding{}, err
+		}
 		month := jsin.Number(strings.TrimPrefix(textx.Slice(d.Date, 7), textx.Slice(d.Date, 5)))
 		if (cash > 0 || shares > 0) && month >= 1 && month <= 12 && !slices.Contains(months, month) {
 			months = append(months, month)
@@ -213,33 +227,44 @@ func evaluate(s *object, market string, fx float64, settings stocks.Settings, tr
 	if err != nil {
 		return holding{}, err
 	}
-	// 舊資料只有股利紀錄、沒有對應的買進時，把少掉的股數補上。
-	held := new(apd.Decimal)
-	if _, err := money.Default.Add(held, fifo.TotalShares, decimal(max(0, recorded-synthetic))); err != nil {
+	shares, err := fifo.TotalShares.Float64()
+	if err != nil {
 		return holding{}, err
 	}
-	var figures [3]float64
-	for i, d := range []*apd.Decimal{held, fifo.TotalCost, fifo.RealizedPL} {
-		if figures[i], err = d.Float64(); err != nil {
-			return holding{}, err
-		}
-	}
-	shares, cost, realized := figures[0], figures[1], figures[2]
 	price := number(s.values["current_price"])
 	kind, _ := s.values["stock_type"].(string)
-	value := float64(shares * price)
-	fee := stocks.CalcFee(value, shares, settings, market)
-	tax := stocks.CalcTax(value, kind, settings, market, false, "")
-	net := value - fee - tax
-	profit := net - cost
-	average, rate := 0.0, 0.0
+	symbol, _ := s.values["symbol"].(string)
+	fee, err := stocks.CalcFeeForTrade(shares, price, settings, market)
+	if err != nil {
+		return holding{}, err
+	}
+	tax, err := stocks.CalcTaxForTrade(shares, price, kind, settings, market, false, today, symbol)
+	if err != nil {
+		return holding{}, err
+	}
+	// 金額全部用十進位計算，剛好在整數或半分邊界時才不會少 1 元或 1 分。
+	c := apd.MakeErrDecimal(money.Default)
+	cost, realized, rateTWD := fifo.TotalCost, fifo.RealizedPL, decimal(fx)
+	var average, value, net, profit, rate, valueTWD, costTWD, profitTWD, dividendTWD apd.Decimal
 	if shares > 0 {
-		average = cost / shares
+		c.Quo(&average, cost, decimal(shares))
 	}
-	if cost > 0 {
-		rate = float64(profit/cost) * 100
+	// 賣超的舊帳沒有市值，和儀表板、報表信相同。它不列在持股裡，算成負的會讓總市值和看得到的對不起來。
+	c.Mul(&value, decimal(max(0, shares)), decimal(price))
+	c.Sub(&net, c.Sub(&net, &value, decimal(fee)), decimal(tax))
+	c.Sub(&profit, &net, cost)
+	if cost.Sign() > 0 {
+		c.Mul(&rate, c.Quo(&rate, &profit, cost), apd.New(100, 0))
 	}
-	out := holding{money.JSRound(value * fx), money.JSRound(cost * fx), money.JSRound(dividend * fx)}
+	c.Mul(&valueTWD, &value, rateTWD)
+	c.Mul(&costTWD, cost, rateTWD)
+	c.Mul(&profitTWD, &profit, rateTWD)
+	c.Mul(&dividendTWD, dividend, rateTWD)
+	if err := c.Err(); err != nil {
+		return holding{}, err
+	}
+	out := holding{stocks.RoundPlaces(&valueTWD, 0), stocks.RoundPlaces(&costTWD, 0), stocks.RoundPlaces(&dividendTWD, 0)}
+	cents := func(d *apd.Decimal) any { return store.JSNumber(stocks.RoundPlaces(d, 2)) }
 	delisted := number(s.values["delisted"]) != 0
 	var source any
 	if delisted {
@@ -251,10 +276,10 @@ func evaluate(s *object, market string, fx float64, settings stocks.Settings, tr
 		value any
 	}{
 		{"market", market}, {"currency", stocks.Currency(market)}, {"fxRateToTwd", n(fx)}, {"totalShares", n(shares)},
-		{"avgCost", n(money.Round2(average))}, {"totalCost", n(money.Round2(cost))}, {"totalCostTwd", n(out.costTWD)},
-		{"marketValue", n(money.Round2(value))}, {"marketValueTwd", n(out.valueTWD)}, {"estSellFee", n(fee)}, {"estSellTax", n(tax)},
-		{"estimatedNet", n(money.Round2(net))}, {"estimatedProfit", n(money.Round2(profit))}, {"estimatedProfitTwd", n(money.JSRound(profit * fx))},
-		{"returnRate", n(money.Round2(rate))}, {"realizedPL", n(money.Round2(realized))}, {"totalDividend", n(money.Round2(dividend))},
+		{"avgCost", cents(&average)}, {"totalCost", cents(cost)}, {"totalCostTwd", n(out.costTWD)},
+		{"marketValue", cents(&value)}, {"marketValueTwd", n(out.valueTWD)}, {"estSellFee", n(fee)}, {"estSellTax", n(tax)},
+		{"estimatedNet", cents(&net)}, {"estimatedProfit", cents(&profit)}, {"estimatedProfitTwd", n(stocks.RoundPlaces(&profitTWD, 0))},
+		{"returnRate", cents(&rate)}, {"realizedPL", cents(realized)}, {"totalDividend", cents(dividend)},
 		{"totalDividendTwd", n(out.dividendTWD)}, {"dividendMonths", months}, {"currentPrice", n(price)}, {"updatedAt", s.values["updated_at"]},
 		{"stockType", s.values["stock_type"]}, {"delisted", delisted}, {"lastQuotedAt", s.values["updated_at"]}, {"priceSource", source},
 	} {
@@ -265,8 +290,8 @@ func evaluate(s *object, market string, fx float64, settings stocks.Settings, tr
 
 // retax 依新的類型重算自動計算的賣出稅，手動填過的不動，回傳重算的筆數。要在上鎖後呼叫。
 //
-// 和 Node 一樣不看當沖標記，所以當沖賣出也會改用一般稅率。
-func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, kind, market string) (int, error) {
+// 已經標記當沖的賣出維持當沖稅率。改成 ETF 或權證時當沖優惠不適用，改回股票後會再套用。
+func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, symbol, kind, market string) (int, error) {
 	settings, err := stocks.LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return 0, err
@@ -279,7 +304,11 @@ func retax(ctx context.Context, tx pgx.Tx, ownerID, stockID, kind, market string
 	arg := dbq.StockAPISetTaxesParams{UserID: ownerID}
 	for _, t := range sales {
 		arg.Ids = append(arg.Ids, t.ID)
-		arg.Taxes = append(arg.Taxes, stocks.CalcTax(finite(t.Shares)*finite(t.Price), kind, settings, market, false, ""))
+		tax, err := stocks.CalcTaxForTrade(finite(t.Shares), finite(t.Price), kind, settings, market, stocks.Flag(t.DayTrade), t.Date, symbol)
+		if err != nil {
+			return 0, err
+		}
+		arg.Taxes = append(arg.Taxes, tax)
 	}
 	return len(sales), q.StockAPISetTaxes(ctx, arg)
 }

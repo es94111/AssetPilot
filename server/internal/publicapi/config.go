@@ -11,10 +11,11 @@ import (
 
 type loginConfig struct {
 	config.WebLogin
-	TurnstileEnabled             bool    `json:"turnstileEnabled"`
-	TurnstileVerificationEnabled bool    `json:"turnstileVerificationEnabled"`
-	AppleClientID                *string `json:"appleClientId"`
-	AppleEnabled                 bool    `json:"appleEnabled"`
+	TurnstileEnabled             bool `json:"turnstileEnabled"`
+	TurnstileVerificationEnabled bool `json:"turnstileVerificationEnabled"`
+	// Apple 登入已停用，固定是 null 和 false。欄位保留，舊版 App 才會隱藏按鈕。
+	AppleClientID *string `json:"appleClientId"`
+	AppleEnabled  bool    `json:"appleEnabled"`
 	// 密碼註冊已停用，保留 false 讓舊版用戶端不顯示註冊畫面。
 	RegistrationEnabled      bool `json:"registrationEnabled"`
 	OAuthRegistrationEnabled bool `json:"oauthRegistrationEnabled"`
@@ -47,8 +48,5 @@ func (h handlers) config(r *http.Request) (*httpapi.Response, error) {
 	}
 	out.TurnstileEnabled = out.TurnstileSiteKey != nil
 	out.OAuthRegistrationEnabled = users == 0 || out.PublicRegistration || out.AllowlistEnabled
-	if id := h.d.Env.Get("APPLE_CLIENT_ID"); id != "" {
-		out.AppleClientID, out.AppleEnabled = &id, true
-	}
 	return httpapi.JSON(http.StatusOK, out)
 }

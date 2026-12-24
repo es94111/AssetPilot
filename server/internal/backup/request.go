@@ -2,14 +2,18 @@ package backup
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"os"
 	"strings"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 )
@@ -53,14 +57,57 @@ func readPassphrase(r *http.Request) (string, error) {
 	return phrase, nil
 }
 
-// readRestore 對應 readBackupRestore。
-func readRestore(r *http.Request) (file []byte, phrase string, err error) {
+const (
+	// uploadLimit 是上傳還原檔的總期限。200 MiB 在 1.5 Mbps 的手機網路大約要 19 分鐘。
+	uploadLimit = 20 * time.Minute
+	// uploadIdle 是多久沒有收到內容就當成斷線。手機切換基地台通常幾秒就恢復。
+	uploadIdle = time.Minute
+)
+
+// checkRestore 只看標頭就能拒絕的先拒絕，不必取得還原鎖。
+func checkRestore(r *http.Request) error {
 	if mediaType(r) != "multipart/form-data" || r.Body == nil {
-		return nil, "", &InputError{Code: "invalid_request"}
+		return &InputError{Code: "invalid_request"}
 	}
 	if r.ContentLength > maxRestoreFile+64<<10 {
-		return nil, "", &InputError{Code: "too_large"}
+		return &InputError{Code: "too_large"}
 	}
+	return nil
+}
+
+// lockedBody 在還原鎖中途失去時停止讀取。這時別人已經可以開始還原，不能再繼續占用記憶體。
+type lockedBody struct {
+	io.ReadCloser
+	ctx  context.Context
+	slow bool // 太久沒有收到內容
+}
+
+func (b *lockedBody) Read(p []byte) (int, error) {
+	if err := context.Cause(b.ctx); err != nil {
+		return 0, err
+	}
+	n, err := b.ReadCloser.Read(p)
+	b.slow = b.slow || errors.Is(err, os.ErrDeadlineExceeded)
+	return n, err
+}
+
+// receive 收下上傳的檔案，最多約 200 MiB，所以要在取得還原鎖之後才呼叫。ctx 是持有鎖的期間。
+func (s *Service) receive(ctx context.Context, r *http.Request) (file []byte, phrase string, err error) {
+	httpapi.AllowSlowUpload(r, s.uploadIdle, s.uploadLimit)
+	body, held := &lockedBody{ReadCloser: r.Body, ctx: ctx}, *r
+	held.Body = body
+	file, phrase, err = readRestore(&held)
+	if lost := context.Cause(ctx); lost != nil {
+		return nil, "", lost
+	}
+	if err != nil && body.slow {
+		err = &InputError{Code: "incomplete_upload", Detail: fmt.Sprintf("上傳太慢，所以停止了：超過 %s沒有收到內容，或總共超過 %s。資料沒有改變，請換較快的網路再試。", limitText(s.uploadIdle), limitText(s.uploadLimit))}
+	}
+	return file, phrase, err
+}
+
+// readRestore 對應 readBackupRestore。標頭已經由 checkRestore 檢查。
+func readRestore(r *http.Request) (file []byte, phrase string, err error) {
 	reader, err := r.MultipartReader()
 	if err != nil {
 		return nil, "", &InputError{Code: "incomplete_upload"}

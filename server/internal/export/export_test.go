@@ -119,15 +119,15 @@ func TestTransactions(t *testing.T) {
 	} {
 		testdb.Exec(t, s.db, sql)
 	}
-	const path, title = "/api/transactions/export", "日期,類型,分類,金額,幣別,原始金額,匯率,台幣金額,匯兌手續費,帳戶,轉入帳戶,排除統計,標籤,備註"
-	const second = `2026-08-15,轉出,飲食,5,TWD,5,1,,0,銀行,現金,否,"[""舊""]","含""引號,和逗號"`
-	const first = `2026-08-14,支出,飲食 > 午餐,1234.56,USD,40,30.864,1234.56,5,銀行,,是,A|乙,'=cmd|' /c calc'!A0`
-	const third = "2026-08-01,收入,,7,TWD,7,1,,0,,,否,[],"
+	const path, title = "/api/transactions/export", "日期,類型,分類,金額,幣別,原始金額,匯率,台幣金額,匯兌手續費,帳戶,轉入帳戶,排除統計,標籤,備註,手續費原交易"
+	const second = `2026-08-15,轉出,飲食,5,TWD,5,1,5,0,銀行,現金,否,"[""舊""]","含""引號,和逗號",`
+	const first = `2026-08-14,支出,飲食 > 午餐,1234.56,USD,40,30.864,1234.56,5,銀行,,是,A|乙,'=cmd|' /c calc'!A0,`
+	const third = "2026-08-01,收入,,7,TWD,7,1,7,0,,,否,[],,"
 	s.want("CSV", s.csv(path, "transactions"), strings.Join([]string{title, second, first, third}, "\n"))
 	s.want("日期範圍", s.csv(path+"?dateFrom=2026-08-14&dateTo=2026-08-14&format=other", "transactions"), title+"\n"+first)
 	s.want("忽略看不懂的日期", s.csv(path+"?dateFrom=2026/08/14&dateTo=2026-08-01", "transactions"), title+"\n"+third)
 	s.want("Excel", s.excel(path+"?format=xlsx&dateFrom=2026-08-14", "transactions"), strings.ReplaceAll(title, ",", "|")+`
-#2026-08-15|轉出|飲食|#5.00|TWD|#5.00|#1.000000||#0.00|銀行|現金|否|["舊"]|含"引號,和逗號
+#2026-08-15|轉出|飲食|#5.00|TWD|#5.00|#1.000000|#5.00|#0.00|銀行|現金|否|["舊"]|含"引號,和逗號
 #2026-08-14|支出|飲食 > 午餐|#1,234.56|USD|#40.00|#30.864000|#1,234.56|#5.00|銀行||是|A|乙|'=cmd|' /c calc'!A0`)
 	size := len("\ufeff"+strings.ReplaceAll(strings.Join([]string{title, second, first, third}, "\n"), "\n", "\r\n")) + 2
 	if got, want := strings.SplitN(s.audits("export_transactions"), "\n", 2)[0], fmt.Sprintf(`success {"rows":3,"byteSize":%d,"dateFrom":"","dateTo":"","format":"csv"}`, size); got != want {
@@ -143,16 +143,16 @@ func TestTransactions(t *testing.T) {
 
 func TestAccounts(t *testing.T) {
 	s := newSite(t)
-	testdb.Exec(t, s.db, `INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at, sort_order)
-		VALUES ('card', 'u1', '信用卡', 'credit_card', '信用卡', 0, 'TWD', 'fa-card', 1, 'bank', 1.5, '@備註', '2026-08-14', 1786797296000, 2),
-			('bank', 'u1', '銀行', 'bank', '銀行', -1000.5, NULL, NULL, 0, '', NULL, NULL, '2026-08-14T01:02:03.000Z', 0, 1), ('x', 'u2', '別人的', '', '', 1, 'TWD', '', 0, '', 0, '', '', 0, 0)`)
+	testdb.Exec(t, s.db, `INSERT INTO accounts (id, user_id, name, category, account_type, initial_balance, currency, icon, exclude_from_total, linked_bank_id, overseas_fee_rate, note, created_at, updated_at, sort_order, is_active, statement_closing_day)
+		VALUES ('card', 'u1', '信用卡', 'credit_card', '信用卡', 0, 'TWD', 'fa-card', 1, 'bank', 1.5, '@備註', '2026-08-14', 1786797296000, 2, 0, 15),
+			('bank', 'u1', '銀行', 'bank', '銀行', -1000.5, NULL, NULL, 0, '', NULL, NULL, '2026-08-14T01:02:03.000Z', 0, 1, NULL, 40), ('x', 'u2', '別人的', '', '', 1, 'TWD', '', 0, '', 0, '', '', 0, 0, 1, NULL)`)
 	const path = "/api/accounts/export"
-	s.want("CSV", s.csv(path, "accounts"), `帳戶名稱,類別,帳戶類型,初始餘額,幣別,圖示,排除總資產,連結銀行帳戶,海外手續費率,備註,建立時間,更新時間
-銀行,bank,銀行,'-1000.5,TWD,fa-wallet,否,,,,2026-08-14T01:02:03.000Z,
-信用卡,credit_card,信用卡,0,TWD,fa-card,是,銀行,1.5,'@備註,2026-08-14,1786797296000`)
-	s.want("Excel", s.excel(path+"?format=xlsx", "accounts"), `帳戶名稱|類別|帳戶類型|初始餘額|幣別|圖示|排除總資產|連結銀行帳戶|海外手續費率|備註|建立時間|更新時間
-銀行|bank|銀行|#-1,000.50|TWD|fa-wallet|否
-信用卡|credit_card|信用卡|#0.00|TWD|fa-card|是|銀行|#1.5000|'@備註|#2026-08-14|#2026-08-15 12:34:56`)
+	s.want("CSV", s.csv(path, "accounts"), `帳戶名稱,類別,帳戶類型,初始餘額,幣別,圖示,排除總資產,連結銀行帳戶,海外手續費率,備註,建立時間,更新時間,停用,結帳日
+銀行,bank,銀行,-1000.5,TWD,fa-wallet,否,,,,2026-08-14T01:02:03.000Z,,否,
+信用卡,credit_card,信用卡,0,TWD,fa-card,是,銀行,1.5,'@備註,2026-08-14,1786797296000,是,15`)
+	s.want("Excel", s.excel(path+"?format=xlsx", "accounts"), `帳戶名稱|類別|帳戶類型|初始餘額|幣別|圖示|排除總資產|連結銀行帳戶|海外手續費率|備註|建立時間|更新時間|停用|結帳日
+銀行|bank|銀行|#-1,000.50|TWD|fa-wallet|否||||||否
+信用卡|credit_card|信用卡|#0.00|TWD|fa-card|是|銀行|#1.5000|'@備註|#2026-08-14|#2026-08-15 12:34:56|是|#15`)
 	if got := s.audits("export_accounts"); !strings.Contains(got, `"format":"csv"}`) || !strings.HasSuffix(got, `success {"rows":2,"filename":"accounts-20261223.xlsx","format":"xlsx"}`) {
 		t.Errorf("稽核 %s", got)
 	}

@@ -1,8 +1,7 @@
-// Package oauthlogin 處理 Google 與 Apple 登入，以及帳號的綁定與解除綁定。
+// Package oauthlogin 處理 Google 登入，以及帳號的綁定與解除綁定。
 //
-// 對應 lib/googleOAuthState.ts、lib/appleOAuthState.ts、lib/appleOAuth.ts 與九個路由。
-// 兩家的規則不同，和 Node 一致：Google 可以用已驗證的信箱登入既有帳號並順便綁定；
-// Apple 只認 sub，信箱已經有帳號時要先用原本的方式登入，再到設定裡綁定。
+// 對應 lib/googleOAuthState.ts 與六個路由。Google 可以用已驗證的信箱登入既有帳號並順便綁定。
+// Apple 登入已停用（見 publicapi 的 appleRetired），這裡只留下解除既有綁定。
 package oauthlogin
 
 import (
@@ -26,40 +25,31 @@ const (
 	callTimeout = 10 * time.Second
 )
 
-// Service 保管還沒用掉的 state 與 Apple 的公開金鑰。整個程式共用一份。
+// Service 保管還沒用掉的 state。整個程式共用一份。
 type Service struct {
 	d         *core.Deps
 	turnstile *httpapi.Turnstile
 	google    *states
-	apple     *states
-	keys      *jwks
 }
 
 // From 取得共用的 Service。發出和使用 state 一定要用同一份。
 func From(d *core.Deps) *Service { return core.Shared(d, build) }
 
 func build(d *core.Deps) *Service {
-	s := &Service{
-		d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), google: newStates(d.Now), apple: newStates(d.Now),
-	}
-	s.keys = &jwks{now: d.Now, fetch: s.fetchAppleKeys}
-	return s
+	return &Service{d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), google: newStates(d.Now)}
 }
 
-// RegisterLogin 登記 login 群組裡的 Google 與 Apple 登入。
+// RegisterLogin 登記 login 群組裡的 Google 登入。
 func RegisterLogin(rt *httpapi.Router, d *core.Deps) {
 	s := From(d)
 	rt.API("login", "GET /api/auth/google/state", s.googleState)
 	rt.API("login", "POST /api/auth/google", s.googleLogin)
-	rt.API("login", "GET /api/auth/apple/state", s.appleState)
-	rt.API("login", "POST /api/auth/apple", s.appleLogin)
 }
 
 // RegisterAccount 登記 account 群組裡的綁定與解除綁定。
 func RegisterAccount(rt *httpapi.Router, d *core.Deps) {
 	s := From(d)
 	rt.API("account", "POST /api/account/link-google", d.Access.User(s.linkGoogle))
-	rt.API("account", "POST /api/account/link-apple", d.Access.User(s.linkApple))
 	rt.API("account", "POST /api/account/unlink-google", d.Access.User(s.unlink(login.Google, "尚未綁定 Google 帳號", "success")))
 	rt.API("account", "DELETE /api/account/settings/google", d.Access.User(s.unlink(login.Google, "尚未綁定 Google 帳號", "ok")))
 	rt.API("account", "POST /api/account/unlink-apple", d.Access.User(s.unlink(login.Apple, "尚未綁定 Apple 帳號", "success")))

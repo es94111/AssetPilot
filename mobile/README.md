@@ -8,7 +8,7 @@ AssetPilot 資產管理系統的 Android 與 iOS App，以 Flutter 撰寫，透�
 
 | 模組 | 功能 | 端點 |
 |------|------|------|
-| 登入 | Passkey、已啟用的 Google 及支援 iOS 的 Apple 登入 | `auth/me`、`auth/logout`、`auth/google`、`auth/apple`、`auth/passkey` |
+| 登入 | Passkey 與已啟用的 Google 登入 | `auth/me`、`auth/logout`、`auth/google`、`auth/passkey` |
 | 儀表板 | 月份切換、收入/支出/淨額、銀行餘額、股票市值、支出分類圓餅圖、最近交易 | `dashboard` |
 | 記帳 | 列表（全部/收入/支出）、新增/編輯/刪除、轉帳、照片附件、已綁定發票明細 | `transactions`、`transactions/transfer`、`transactions/[txId]/attachments`、`invoices/[id]` |
 | 帳戶 | 列表 + 新增/編輯/刪除，多幣別、類型、排除總資產 | `accounts` |

@@ -54,12 +54,12 @@ func TestChargesMatchNode(t *testing.T) {
 		if got := CalcFee(c.Amount, c.Shares, c.Settings, c.Market); got != c.Fee {
 			t.Errorf("第 %d 筆手續費得到 %v，應為 %v", i, got, c.Fee)
 		}
-		if got := CalcTax(c.Amount, c.Type, c.Settings, c.Market, c.DayTrade, c.Date); got != c.Tax {
+		if got := CalcTax(c.Amount, c.Type, c.Settings, c.Market, c.DayTrade, c.Date, ""); got != c.Tax {
 			t.Errorf("第 %d 筆交易稅得到 %v，應為 %v", i, got, c.Tax)
 		}
 		fee, err := CalcFeeForTrade(c.Raw[0], c.Raw[1], c.Settings, c.Market)
 		check(i, "原始文字的手續費", fee, err, c.TradeFee)
-		tax, err := CalcTaxForTrade(c.Raw[0], c.Raw[1], c.Type, c.Settings, c.Market, c.DayTrade, c.Date)
+		tax, err := CalcTaxForTrade(c.Raw[0], c.Raw[1], c.Type, c.Settings, c.Market, c.DayTrade, c.Date, "")
 		check(i, "原始文字的交易稅", tax, err, c.TradeTax)
 	}
 }

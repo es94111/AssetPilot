@@ -1,6 +1,7 @@
 package attachments
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -98,10 +99,10 @@ func TestUploadRejects(t *testing.T) {
 		"一般表單":  {"application/x-www-form-urlencoded", "photos=a", nil, 400, "請選擇照片"},
 		"其他欄位":  {"", "", []photo{{field: "other", name: "a", body: png1x1}}, 400, "請選擇照片"},
 		"六張":    {"", "", six, 400, "單筆交易最多上傳 5 張照片"},
-		"不是圖片":  {"", "", []photo{{name: "a", mimeType: "text/plain", body: png1x1}}, 500, "只支援圖片檔案"},
-		"SVG":   {"", "", []photo{{name: "a", mimeType: "Image/SVG+xml", body: "<svg/>"}}, 500, "不支援 SVG 檔案"},
-		"假的PNG": {"", "", []photo{{name: "a", body: "<svg/>"}}, 500, "照片內容無法辨識為點陣圖（不支援 SVG 或其他檔案格式）"},
-		"太大":    {"", "", []photo{{name: "a", body: png1x1 + strings.Repeat("x", 1572864)}}, 500, "照片不可超過 2 MB"},
+		"不是圖片":  {"", "", []photo{{name: "a", mimeType: "text/plain", body: png1x1}}, 400, "只支援圖片檔案"},
+		"SVG":   {"", "", []photo{{name: "a", mimeType: "Image/SVG+xml", body: "<svg/>"}}, 400, "不支援 SVG 檔案"},
+		"假的PNG": {"", "", []photo{{name: "a", body: "<svg/>"}}, 400, "照片內容無法辨識為點陣圖（不支援 SVG 或其他檔案格式）"},
+		"太大":    {"", "", []photo{{name: "a", body: png1x1 + strings.Repeat("x", 1572864)}}, 400, "照片不可超過 2 MB"},
 	} {
 		if c.photos != nil {
 			contentType, b := form(c.photos...)
@@ -118,8 +119,8 @@ func TestUploadRejects(t *testing.T) {
 	if n := st.count(operations, "upload_transaction_photo", "failed", `{"transaction_id":"tx","storage":"local","failure_reason":"不支援 SVG 檔案"}`); n != 1 {
 		t.Error("失敗的稽核", n)
 	}
-	// 前面成功的照片會保留，和 Node 相同。
-	if w := st.upload(photo{name: "a", body: png1x1}, photo{name: "b", body: "壞的"}, photo{name: "c", body: png1x1}); w.Code != 500 || st.count("transaction_attachments") != 1 || len(st.files()) != 1 {
+	// 其中一張不能用就全部不存，改好後重新上傳才不會重複。
+	if w := st.upload(photo{name: "a", body: png1x1}, photo{name: "b", body: "壞的"}, photo{name: "c", body: png1x1}); w.Code != 400 || st.count("transaction_attachments") != 0 || len(st.files()) != 0 {
 		t.Error(w.Code, st.files())
 	}
 }
@@ -175,13 +176,16 @@ func TestReadFailures(t *testing.T) {
 	add("sealed", "s3", "", "sealed")
 	st.bucket.objects["sealed"] = []byte("APX1" + strings.Repeat("x", 60))
 	for id, want := range map[string]string{
-		"missing": "ENOENT: no such file or directory, open '" + st.dir + "/u1/none.png'",
+		"missing": "找不到照片的檔案", // 不能帶出伺服器上的路徑，完整的原因在紀錄裡
 		"escape":  "路徑超出允許範圍", "absolute": "路徑超出允許範圍", "root": "路徑超出允許範圍",
 		"object": "S3 讀取失敗（HTTP 404）：", "unknown": "照片儲存位置無效", "sealed": "找不到使用者照片金鑰，無法解密",
 	} {
 		if w := read(id); w.Code != 500 || w.Body.String() != `{"error":"`+want+`"}` {
 			t.Errorf("%s：%d %s", id, w.Code, w.Body)
 		}
+	}
+	if !strings.Contains(st.log.String(), st.dir+"/u1/none.png") {
+		t.Error("紀錄裡應該有完整的路徑，管理員才查得到")
 	}
 	if _, err := st.service().EncryptPhoto(t.Context(), "u1", nil); err != nil {
 		t.Fatal(err)
@@ -192,5 +196,15 @@ func TestReadFailures(t *testing.T) {
 	testdb.Exec(t, st.Store, "ALTER TABLE user_photo_keys RENAME TO gone")
 	if w := read("sealed"); w.Code != 500 || strings.Contains(w.Body.String(), "user_photo_keys") {
 		t.Error("帶出了資料庫錯誤", w.Body)
+	}
+}
+
+// 還原照片時交易剛好被刪除，或使用者在另一個分頁刪除帳號，不能留下沒有主人的檔案與資料列，之後沒有功能會清掉它。
+func TestRestoredPhotoNeedsItsTransaction(t *testing.T) {
+	st := setup(t, testdb.New(t), nil)
+	id := strings.Repeat("a", 32)
+	err := st.service().RestoreFromBundle(t.Context(), "deleted-user", Row{ID: id, TransactionID: strings.Repeat("b", 32), Filename: "a.png"}, pngPhoto(t))
+	if n := st.count("transaction_attachments WHERE id = $1", id); !errors.Is(err, errGone) || n != 0 || len(st.files()) != 0 {
+		t.Errorf("留下 %d 列與檔案 %v（%v）", n, st.files(), err)
 	}
 }

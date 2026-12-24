@@ -37,6 +37,40 @@ func (q *Queries) TagsByNameKey(ctx context.Context, arg TagsByNameKeyParams) (T
 	return i, err
 }
 
+const tagsByNameKeys = `-- name: TagsByNameKeys :many
+SELECT id, name_key FROM transaction_tags WHERE user_id = $1 AND name_key = ANY($2::text[])
+`
+
+type TagsByNameKeysParams struct {
+	UserID   string
+	NameKeys []string
+}
+
+type TagsByNameKeysRow struct {
+	ID      string
+	NameKey string
+}
+
+func (q *Queries) TagsByNameKeys(ctx context.Context, arg TagsByNameKeysParams) ([]TagsByNameKeysRow, error) {
+	rows, err := q.db.Query(ctx, tagsByNameKeys, arg.UserID, arg.NameKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TagsByNameKeysRow{}
+	for rows.Next() {
+		var i TagsByNameKeysRow
+		if err := rows.Scan(&i.ID, &i.NameKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const tagsDelete = `-- name: TagsDelete :exec
 DELETE FROM transaction_tags WHERE id = $1 AND user_id = $2
 `
@@ -175,6 +209,34 @@ func (q *Queries) TagsInsertLinks(ctx context.Context, arg TagsInsertLinksParams
 		arg.TransactionID,
 		arg.TagIds,
 		arg.UserID,
+		arg.NowMs,
+	)
+	return err
+}
+
+const tagsInsertMany = `-- name: TagsInsertMany :exec
+INSERT INTO transaction_tags (id, user_id, name, name_key, color, is_active, created_at, updated_at)
+SELECT unnest($1::text[]), $2::text, unnest($3::text[]), unnest($4::text[]), $5::text, 1, $6::bigint, $6::bigint
+ON CONFLICT DO NOTHING
+`
+
+type TagsInsertManyParams struct {
+	Ids      []string
+	UserID   string
+	Names    []string
+	NameKeys []string
+	Color    string
+	NowMs    int64
+}
+
+// 已經有同名的就略過，見 TagsInsert。
+func (q *Queries) TagsInsertMany(ctx context.Context, arg TagsInsertManyParams) error {
+	_, err := q.db.Exec(ctx, tagsInsertMany,
+		arg.Ids,
+		arg.UserID,
+		arg.Names,
+		arg.NameKeys,
+		arg.Color,
 		arg.NowMs,
 	)
 	return err
@@ -358,7 +420,7 @@ func (q *Queries) TagsRemoveLinks(ctx context.Context, arg TagsRemoveLinksParams
 }
 
 const tagsStatLinks = `-- name: TagsStatLinks :many
-SELECT t.id AS tx_id, l.tag_id, t.type, COALESCE(t.twd_amount, t.amount)::numeric AS amount,
+SELECT t.id AS tx_id, l.tag_id, t.type, COALESCE(NULLIF(t.twd_amount, 0), t.amount)::numeric AS amount,
        SUBSTR(t.date, 1, 7)::text AS month, COALESCE(t.category_id, '')::text AS category_id
 FROM transaction_tag_links l JOIN transactions t ON t.id = l.transaction_id
 WHERE l.user_id = $1 AND t.user_id = l.user_id AND t.type IN ('income', 'expense')

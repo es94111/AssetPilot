@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { createProviders } from './providers.mjs';
+import { seedGrants, verifyRecovery } from './recovery.mjs';
 import { device, seedRecognition, recognitionEnv } from './recognition.mjs';
 import { storageEnv } from './storage.mjs';
 import { otherEndpoint } from './push.mjs';
@@ -69,6 +70,15 @@ async function seed() {
         [role, role + '@example.test', 'disabled', role, role === 'admin' ? 1 : 0,
           role === 'admin' ? 'super' : '', new Date().toISOString()]);
       inputs[role + 'Token'] = createLoginSession(role, 0, phone ? { 'x-assetpilot-device-id': device } : {}).token;
+    }
+    if (['passkeys', 'admin', 'storage'].includes(process.env.PARITY_SUITE)) {
+      const role = process.env.PARITY_SUITE === 'passkeys' ? 'owner' : 'admin';
+      if (role === 'admin') {
+        db.run("INSERT INTO passkey_credentials (credential_id,user_id,public_key,algorithm,created_at) VALUES ('stale-admin','admin','unused','ES256','2026-01-01')");
+      }
+      const stale = createLoginSession(role, 0, {});
+      db.run('UPDATE login_sessions SET login_at = login_at - 600000 WHERE id = ?', [stale.sessionId]);
+      inputs.staleToken = stale.token;
     }
     if (process.env.PARITY_SUITE === 'identity') {
       db.run(`INSERT INTO web_push_subscriptions (id,user_id,endpoint,p256dh,auth,user_agent,created_at,updated_at,last_success_at,failure_count,disabled_at)
@@ -163,6 +173,7 @@ async function seed() {
               VALUES ('old-log','owner','user','test.old','127.0.0.1','Test','2001-01-01T00:00:00.000Z','success',0,'{}')`);
     }
     if (process.env.PARITY_SUITE === 'core') installImportFault(db);
+    if (process.env.PARITY_SUITE === 'recovery') seedGrants(db);
     if (process.env.PARITY_SUITE === 'investments') {
       db.run("UPDATE system_settings SET stock_auto_update_enabled=0 WHERE id=1");
       db.run(`INSERT INTO categories (id,user_id,name,type,color,sort_order)
@@ -261,7 +272,8 @@ async function checkViewer(database, inputs) {
   await db.connect();
   try {
     const { rows } = await db.query(
-      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only'");
+      // 只核對網頁的請求。API Token 與 AI 工具的紀錄由整個資料庫的比對核對。
+      "SELECT action FROM ledger_audit_log WHERE actor_user_id='viewer' AND result='denied_read_only' AND action !~ '/api/v1/|^MCP '");
     const { isLedgerDataPath } = await import('../../../lib/ledgerPolicy.ts');
     const expected = scenarios.filter((c) => c.kind === 'viewer' && isLedgerDataPath(c.path.split('?')[0]));
     assert.equal(rows.length, expected.length, 'read-only member audit count');
@@ -331,25 +343,18 @@ async function checkViewer(database, inputs) {
       console.log(database, empty ? 'initial setup completed' : 'viewer cannot repeat setup');
     }
     if (process.env.PARITY_SUITE === 'providers') {
-      const users = await db.query("SELECT id, google_id, apple_id FROM users WHERE google_id <> '' OR apple_id <> '' ORDER BY id");
+      const users = await db.query("SELECT id, google_id FROM users WHERE google_id <> '' ORDER BY id");
       const members = ['owner', 'viewer'];
-      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id, apple_id: 'apple-' + id })));
+      assert.deepEqual(users.rows, members.map((id) => ({ id, google_id: 'google-' + id })));
       const logins = await db.query("SELECT user_id, login_method FROM login_audit_logs ORDER BY user_id, login_method");
-      assert.deepEqual(logins.rows, members.flatMap((user_id) => ['apple', 'google'].map((login_method) => ({ user_id, login_method }))));
-      console.log(database, 'provider bindings and four successful logins verified');
+      assert.deepEqual(logins.rows, members.map((user_id) => ({ user_id, login_method: 'google' })));
+      const refused = await db.query("SELECT email, login_method, failure_reason FROM login_attempt_logs WHERE failure_reason = 'google_account_mismatch'");
+      assert.deepEqual(refused.rows, [{ email: 'owner@example.test', login_method: 'google', failure_reason: 'google_account_mismatch' }]);
+      console.log(database, 'provider bindings, two successful logins and one mismatched Google account verified');
     }
     if (process.env.PARITY_SUITE === 'recovery') {
-      for (const [role, prior] of [['owner', 2], ['viewer', 1]]) {
-        const result = await db.query(`SELECT
-          (SELECT count(*) FROM account_recovery_sessions WHERE user_id=$1 AND consumed_at > 0) AS consumed,
-          (SELECT count(*) FROM account_recovery_codes WHERE user_id=$1 AND used_at > 0) AS used,
-          (SELECT count(*) FROM account_recovery_codes WHERE user_id=$1 AND revoked_at > 0) AS revoked,
-          (SELECT count(*) FROM passkey_credentials WHERE user_id=$1) AS credentials,
-          (SELECT count(*) FROM login_sessions WHERE user_id=$1 AND revoked_at > 0) AS old,
-          (SELECT count(*) FROM login_sessions WHERE user_id=$1 AND revoked_at = 0) AS current`, [role]);
-        assert.deepEqual(result.rows, [{ consumed: '1', used: '1', revoked: '9', credentials: '1', old: String(prior), current: '1' }]);
-      }
-      console.log(database, 'both accounts recovered and previous sessions revoked');
+      await verifyRecovery(db);
+      console.log(database, 'both accounts recovered, previous sessions and external access revoked');
     }
     if (process.env.PARITY_SUITE === 'passkeys') {
       const keys = await db.query('SELECT user_id, counter FROM passkey_credentials ORDER BY user_id');
@@ -373,7 +378,7 @@ try {
   const inputs = await seed();
   await admin.query('CREATE DATABASE parity_a_test TEMPLATE parity_seed_test');
   await admin.query('CREATE DATABASE parity_b_test TEMPLATE parity_seed_test');
-  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders(inputs) : {};
+  const providerEnv = process.env.PARITY_SUITE === 'providers' ? createProviders() : {};
   const readPair = () => Promise.all(['parity_a_test', 'parity_b_test'].map((db) => snapshot(url + db)));
   const [seedA, seedB] = await readPair();
   assert.deepEqual(differences(seedA, seedB), [], 'Cloned databases must be identical before any requests');
@@ -422,11 +427,9 @@ try {
       const expected = ['twse', 'tpex', 'quote', '2881', '0050', 'dividends', 'fx', 'holidays', 'recurring'].map((name) => 'market-' + name);
       assert.deepEqual(new Set(recorded), new Set(['ready', ...expected]), db + ' market providers');
     } else if (process.env.PARITY_SUITE === 'providers') {
-      // The two route bundles may share a cached copy of the issuer's public keys.
-      assert.deepEqual(recorded.filter((name) => name !== 'jwks'), ['ready', 'link-viewer', 'link-owner',
+      assert.deepEqual(recorded, ['ready', 'exchange-viewer', 'profile-viewer', 'link-owner', 'exchange-other', 'profile-other',
         'local-google-viewer', 'exchange-viewer', 'profile-viewer', 'local-google-owner', 'exchange-owner', 'profile-owner',
-        'local-apple-viewer', 'local-apple-owner']);
-      assert.ok([1, 2].includes(recorded.filter((name) => name === 'jwks').length));
+        'local-google-other', 'exchange-other', 'profile-other']);
     } else assert.deepEqual(recorded, calls, db + ' provider calls');
   }
   const recipients = { inviteLedgerMember: 'invitee@example.test', createAdminTestEmail: 'admin@example.test' };

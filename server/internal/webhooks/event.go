@@ -104,6 +104,14 @@ func (e envelope) encode() (string, error) {
 // 這裡不會對外連線。提交之後筆數大於 0 才呼叫 (*Service).TriggerDelivery。
 // 會用 FOR KEY SHARE 鎖住訂閱，請在其他寫入都做完之後才呼叫。
 func EmitTransactionEvent(ctx context.Context, tx pgx.Tx, ownerID string, event Event, row TransactionEventRow, nowMS int64) (int, error) {
+	return EmitTransactionEvents(ctx, tx, ownerID, event, []TransactionEventRow{row}, nowMS)
+}
+
+// EmitTransactionEvents 一次寫入多筆交易的同一種事件，規則和 EmitTransactionEvent 相同。
+func EmitTransactionEvents(ctx context.Context, tx pgx.Tx, ownerID string, event Event, rows []TransactionEventRow, nowMS int64) (int, error) {
+	if len(rows) == 0 {
+		return 0, nil
+	}
 	q := dbq.New(tx)
 	subscriptions, err := q.WebhooksActive(ctx, ownerID)
 	if err != nil {
@@ -114,17 +122,19 @@ func EmitTransactionEvent(ctx context.Context, tx pgx.Tx, ownerID string, event 
 		if !slices.Contains(splitEvents(s.Events), string(event)) {
 			continue
 		}
-		id := ids.New()
-		payload, err := newEnvelope(id, event, row, nowMS).encode()
-		if err != nil {
-			return 0, err
+		for _, row := range rows {
+			id := ids.New()
+			payload, err := newEnvelope(id, event, row, nowMS).encode()
+			if err != nil {
+				return 0, err
+			}
+			if err := q.WebhooksEnqueue(ctx, dbq.WebhooksEnqueueParams{
+				ID: id, SubscriptionID: s.ID, UserID: ownerID, EventType: string(event), Payload: payload, NowMs: nowMS,
+			}); err != nil {
+				return 0, err
+			}
+			queued++
 		}
-		if err := q.WebhooksEnqueue(ctx, dbq.WebhooksEnqueueParams{
-			ID: id, SubscriptionID: s.ID, UserID: ownerID, EventType: string(event), Payload: payload, NowMs: nowMS,
-		}); err != nil {
-			return 0, err
-		}
-		queued++
 	}
 	return queued, nil
 }

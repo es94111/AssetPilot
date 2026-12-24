@@ -29,7 +29,8 @@ echo ""
 
 # 建置 Image
 echo "[1/3] 建置 ${IMAGE_NAME}:${IMAGE_TAG} ..."
-docker build -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+VERSION="$(sed -n 's/^ *"currentVersion": "\([^"]*\)".*/\1/p' changelog.json)"
+docker build -f Dockerfile.go --build-arg "ASSETPILOT_VERSION=${VERSION}" -t "${IMAGE_NAME}:${IMAGE_TAG}" .
 
 echo ""
 echo "[2/3] 掃描 HIGH 與 CRITICAL 漏洞 ..."
@@ -53,6 +54,7 @@ echo "       --name asset-manager \\"
 echo "       --restart unless-stopped \\"
 echo "       -p 127.0.0.1:3000:3000 \\"
 echo "       -v assetpilot-data:/app/data \\"
+echo "       -v assetpilot-uploads:/app/uploads \\"
 echo "       -e DATABASE_URL \\"
 echo "       ${IMAGE_NAME}:${IMAGE_TAG}"
 echo ""

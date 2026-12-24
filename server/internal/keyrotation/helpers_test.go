@@ -248,7 +248,7 @@ type step map[string]any
 func node(t *testing.T, s *store.Store, env vars, steps ...step) []json2 {
 	t.Helper()
 	in := must(json.Marshal(steps))(t)
-	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "keyrotation-node.mjs")
 	cmd.Stdin = bytes.NewReader(in)

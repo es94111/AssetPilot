@@ -13,6 +13,7 @@ const url64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 const hosts = ['fcm.googleapis.com', 'FCM.GoogleApis.com', 'android.googleapis.com', 'updates.push.services.mozilla.com', 'push.services.mozilla.com',
   'web.push.apple.com', 'api.push.apple.com', 'push.apple.com', 'wns2-a.notify.windows.com', 'notify.windows.com', 'fcm.googleapis.com.', 'fcm%2egoogleapis.com',
   'evilfcm.googleapis.com', 'fcm.googleapis.com.evil.test', 'x.push.apple.com.evil.test', 'localhost', '127.0.0.1', '[::1]', '', 'a b', 'evil.test'];
+// nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket -- 測試資料，確認這種網址會被拒絕
 const schemes = ['https://', 'HTTPS://', 'https:', 'https:/', 'https:\\\\', 'https:////', ' https://', '\nhttps://', 'ht\ttps://', 'http://', 'ws://', 'ftp://', 'foo:', 'mailto:', '//', '', '1:'];
 const users = ['', '', '', '', '@', ':@', 'user@', 'user:pass@', ':pass@', 'fcm.googleapis.com@'];
 const ports = ['', '', '', '', ':', ':443', ':0443', ':8443', ':80', ':0', ':65536', ':x'];
@@ -65,7 +66,8 @@ const webpush = createRequire(import.meta.url)('web-push');
 const receivers = series(40, () => {
   const key = crypto.createECDH('prime256v1');
   key.generateKeys();
-  return { $public: key.getPublicKey('base64url'), $private: key.getPrivateKey('base64url').padStart(43, 'A') };
+  const secret = key.getPrivateKey(); // 開頭是 0 時會少一個位元組，要補在最前面
+  return { $public: key.getPublicKey('base64url'), $private: Buffer.concat([Buffer.alloc(32 - secret.length), secret]).toString('base64url') };
 });
 const offCurve = ['B'.repeat(87), 'C'.repeat(87), 'A'.repeat(87), 'B'.repeat(88), 'B'.repeat(86), 'B'.repeat(86) + '==', 'unused'];
 save('push-encryption', series(2000, (i) => {

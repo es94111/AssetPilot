@@ -127,16 +127,6 @@ void main() {
       expect(source, contains('request.nonce = AppleAuthChannel.sha256Hex(nonce)'));
     });
 
-    test('伺服器端比對的是原始 nonce，不是雜湊值', () {
-      // Apple 回傳的 identity token 中，nonce claim 是**未雜湊的原始值**。
-      // 若伺服器端改成比對雜湊值，所有 Apple 登入都會失敗。
-      final file = File('../lib/appleOAuth.ts');
-      expect(file.existsSync(), isTrue);
-      final source = file.readAsStringSync();
-      expect(source, contains('expectedNonce'));
-      expect(source, isNot(contains('sha256(expectedNonce)')));
-    });
-
     test('Apple 登入按鈕在非 iOS 上不顯示', () {
       // iOS 限定功能不應在其他平台露出（Android 沒有 ASAuthorization）。
       final file = File('lib/screens/login_screen.dart');

@@ -14,6 +14,7 @@
 | `portfolio.test.ts` | 記一筆股票買進交易，持股總覽正確反映 |
 | `reports.test.ts` | 統計報表本期合計、幣別與 CSV、分類明細、熱力圖鍵盤開啟零元交易及觸控預覽，核對排除統計交易 |
 | `export.test.ts` | 交易記錄 CSV 匯出 |
+| `import.test.ts` | CSV 匯入：成功、略過與錯誤分開顯示，展開全部錯誤，重選同一個檔案，失敗時的說明，分號分隔與千分位 |
 | `accessibility.test.ts` | 以 [axe-core](https://github.com/dequelabs/axe-core) 掃描主要頁面（含淺色／深色主題），`critical`/`serious` 違規視為失敗 |
 | `pages-from-api.test.ts` | 由瀏覽器取資料的頁面：載入中、成功、API 失敗後重試、登入過期、沒有權限，以及切換帳本後不留下前一個帳本的內容 |
 | `session-switch.test.ts` | 登出與換人登入：離線記帳不會送到別人的帳號，按上一頁看不到前一位的資料 |
@@ -21,7 +22,7 @@
 
 ## 不依賴正式環境憑證
 
-正式登入僅支援 Google／Apple／Passkey，無法在自動化測試中以真實第三方憑證重現。
+正式登入僅支援 Google／Passkey，無法在自動化測試中以真實第三方憑證重現。
 `tests/e2e/support/testUser.ts` 改用 `server/cmd/testkit` 直接對 PostgreSQL 寫入測試使用者，
 並以伺服器相同的 `JWT_SECRET` 簽發 `authToken` JWT，再由 Playwright 以
 `context.addCookies()` 注入瀏覽器，等效於「已登入」狀態。

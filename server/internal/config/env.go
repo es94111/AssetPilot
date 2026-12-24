@@ -48,7 +48,11 @@ func (f *fileVars) refresh() {
 	if info.ModTime().Equal(f.modified) && info.Size() == f.size {
 		return
 	}
-	current := parseEnvFile(readEnvFile(f.path))
+	content, err := readEnvFile(f.path)
+	if err != nil {
+		return
+	}
+	current := parseEnvFile(content)
 	for key := range runtimeKeys {
 		if value, ok := current[key]; ok && value != f.seen[key] {
 			f.values[key] = value

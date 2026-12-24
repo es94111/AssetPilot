@@ -43,7 +43,7 @@ if (isMainThread && process.env.PARITY_NOW) {
   const { installTestClock } = await import('./clock.mjs');
   installTestClock(Number(process.env.PARITY_NOW), record, reject);
 }
-const provider = process.env.PARITY_JWKS ? (await import('./providers.mjs')).providerResponse : null;
+const provider = process.env.PARITY_PROVIDERS === '1' ? (await import('./providers.mjs')).providerResponse : null;
 const recognize = process.env.PARITY_RECOGNITION === '1'
   ? (await import('./recognition.mjs')).installRecognition(record, reject) : null;
 const objectRequest = process.env.PARITY_STORAGE === '1'

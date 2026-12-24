@@ -219,7 +219,7 @@ func (s *Service) deliver(ctx context.Context, a attempt, row dbq.ReportSchedule
 	return r, s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		q := dbq.New(tx)
 		if monthID != "" && problem != "" {
-			if err := q.StatsReportMonthFailed(ctx, dbq.StatsReportMonthFailedParams{ID: monthID, Message: textx.Slice(problem, 500)}); err != nil {
+			if err := q.StatsReportMonthFailed(ctx, dbq.StatsReportMonthFailedParams{ID: monthID, Message: textx.Storable(problem, 500)}); err != nil {
 				return err
 			}
 		}

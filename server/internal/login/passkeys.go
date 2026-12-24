@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -71,13 +73,29 @@ func (s *Service) renamePasskey(r *http.Request, id auth.Identity) (*httpapi.Res
 	return httpapi.JSON(http.StatusOK, success{true})
 }
 
-func (s *Service) accountChallenge(_ *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	key, value := s.challenges.issue(forAccount, id.ActorID, "")
-	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value})
+// accountChallenge 同時回答新增 Passkey 之前要不要先驗證，網頁才不會登記到一半才被擋下。
+func (s *Service) accountChallenge(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	need, err := s.AddMethodReauth(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	key, value := s.challenges.add(forAccount, challenge{userID: id.ActorID, fresh: need == ReauthNone})
+	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value, Reauth: need})
 }
 
+// registerPasskey 新增一把 Passkey。只送 authentication 時是用既有的 Passkey 重新驗證身分，
+// 通過之後這次登入五分鐘內可以新增登入方式。
 func (s *Service) registerPasskey(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	body := jsin.Read(r.Body, maxBody)
+	if !jsin.Truthy(body["registration"]) && jsin.Truthy(body["authentication"]) {
+		if err := s.RequireReauth(r, id, body); err != nil {
+			return nil, err
+		}
+		return httpapi.JSON(http.StatusOK, struct {
+			Success         bool `json:"success"`
+			Reauthenticated bool `json:"reauthenticated"`
+		}{true, true})
+	}
 	if !jsin.Truthy(body["registration"]) || !jsin.Truthy(body["challengeKey"]) {
 		return reject(http.StatusBadRequest, msgNoRegistration)
 	}
@@ -88,6 +106,11 @@ func (s *Service) registerPasskey(r *http.Request, id auth.Identity) (*httpapi.R
 	if issued.userID != id.ActorID {
 		return reject(http.StatusBadRequest, "Challenge 不匹配")
 	}
+	if !issued.fresh {
+		if err := s.RequireReauth(r, id, nil); err != nil {
+			return nil, err
+		}
+	}
 	origin := s.origin(r)
 	if origin == "" {
 		return reject(http.StatusInternalServerError, msgNoOrigin)
@@ -96,7 +119,14 @@ func (s *Service) registerPasskey(r *http.Request, id auth.Identity) (*httpapi.R
 	if err != nil {
 		return reject(http.StatusBadRequest, "Passkey 註冊驗證失敗："+err.Error())
 	}
-	added, err := insertPasskey(r.Context(), s.d.Store.Pool, id.ActorID, cred, body["deviceName"], s.d.Now())
+	var added bool
+	err = s.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
+		if err := auth.HoldLogin(r.Context(), tx, id); err != nil {
+			return err
+		}
+		added, err = insertPasskey(r.Context(), tx, id.ActorID, cred, body["deviceName"], s.d.Now())
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

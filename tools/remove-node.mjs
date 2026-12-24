@@ -83,5 +83,5 @@ if (dry) {
   const kept = tracked.filter((f) => !gone.has(f));
   console.log('保留的 lib：\n' + kept.filter((f) => f.startsWith('lib/')).join('\n'));
   console.log('保留的測試：\n' + kept.filter((f) => f.startsWith('tests/lib/')).join('\n'));
-} else for (let i = 0; i < list.length; i += 100) execFileSync('git', ['rm', '-q', '--', ...list.slice(i, i + 100)]);
+} else for (let i = 0; i < list.length; i += 100) execFileSync('git', ['rm', '-qf', '--', ...list.slice(i, i + 100)]);
 console.log(`${dry ? '會刪除' : '已刪除'} ${list.length} 個檔案，${lines} 行（lib ${list.filter((f) => f.startsWith('lib/')).length}、app ${list.filter((f) => f.startsWith('app/')).length}、tests ${list.filter((f) => f.startsWith('tests/')).length}）`);

@@ -21,11 +21,17 @@ type refusal struct {
 	err           error
 }
 
-func emailTaken(email, message string) *refusal {
-	return &refusal{email, "email_already_registered", httpapi.RejectBody(http.StatusConflict, struct {
+// conflict 表示這個信箱的帳號不能用這次的身分登入。code 同時寫進失敗紀錄。
+func conflict(email, code, message string) *refusal {
+	return &refusal{email, code, coded(http.StatusConflict, code, message)}
+}
+
+// coded 是帶有代碼的錯誤回應。
+func coded(status int, code, message string) error {
+	return httpapi.RejectBody(status, struct {
 		Error string `json:"error"`
 		Code  string `json:"code"`
-	}{message, "email_already_registered"})}
+	}{message, code})
 }
 
 // fail 留下登入失敗紀錄，再回傳 reply。
@@ -110,7 +116,7 @@ func lockRegistration(ctx context.Context, tx pgx.Tx) error {
 	return store.LockOwner(ctx, tx, "registration", "oauth")
 }
 
-type newUser struct{ email, name, googleID, appleID, avatar string }
+type newUser struct{ email, name, googleID, avatar string }
 
 // create 建立帳號與預設資料，不允許註冊時回傳 refusal。先呼叫 lockRegistration。
 func (s *Service) create(ctx context.Context, tx pgx.Tx, u newUser) (dbq.User, *refusal, error) {
@@ -137,7 +143,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, u newUser) (dbq.User, *
 	user, err := dbq.New(tx).OauthloginInsertUser(ctx, dbq.OauthloginInsertUserParams{
 		ID: ids.New(), Email: u.email, PasswordHash: "disabled:" + ids.New(), DisplayName: u.name,
 		CreatedAt: new(userdefaults.Today(now)), IsAdmin: &admin, AdminRole: &role,
-		GoogleID: u.googleID, AppleID: u.appleID, AvatarUrl: u.avatar,
+		GoogleID: u.googleID, AvatarUrl: u.avatar,
 	})
 	if err != nil {
 		return dbq.User{}, nil, err

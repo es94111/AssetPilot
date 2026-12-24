@@ -64,6 +64,7 @@ func (h handlers) scan(r *http.Request, id auth.Identity) (*httpapi.Response, er
 
 	var image []byte
 	var mimeType string
+	source := "upload"
 	if txID != "" || fileID != "" {
 		if txID == "" || fileID == "" {
 			return nil, httpapi.Reject(http.StatusBadRequest, "需同時提供交易與附件識別碼")
@@ -79,7 +80,7 @@ func (h handlers) scan(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		if image, err = h.stored(r.Context(), attachments.Row(row), p.maxBytes); err != nil {
 			return refused("image_unreadable", err.Error())
 		}
-		mimeType = strings.ToLower(row.MimeType)
+		mimeType, source = strings.ToLower(row.MimeType), "attachment"
 	} else {
 		var bad *uploadError
 		if image, mimeType, bad = decodeUpload(body["imageBase64"], body["mimeType"], longest, p.maxBytes); bad != nil {
@@ -94,7 +95,7 @@ func (h handlers) scan(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	if err != nil {
 		return nil, err
 	}
-	h.record(r, id, out)
+	h.record(r, id, out, source)
 	return httpapi.JSON(http.StatusOK, out)
 }
 
@@ -142,10 +143,26 @@ func (h handlers) run(ctx context.Context, p provider, image []byte, mimeType, t
 	return outcome{Status: "ok", Provider: p.name, Draft: &draft, Warnings: warnings}, nil
 }
 
-// record 寫入稽核。Node 另外送了供應商、狀態與辨識出哪些欄位，但都不在稽核的允許欄位裡，
-// 實際只會留下 warnings。
-func (h handlers) record(r *http.Request, id auth.Identity, out outcome) {
-	e := audit.Entry{UserID: id.OwnerID, Role: "user", Action: "receipt_ocr", Result: "failed", Metadata: map[string][]string{"warnings": out.Warnings}}
+type scanAudit struct {
+	Provider string     `json:"provider"`
+	Status   string     `json:"status"`
+	Source   string     `json:"source"`
+	Fields   scanFields `json:"fields"`
+	Warnings []string   `json:"warnings"`
+}
+
+// scanFields 只記下哪些欄位辨識得出來，不記內容。
+type scanFields struct {
+	Amount   bool `json:"amount"`
+	Date     bool `json:"date"`
+	Merchant bool `json:"merchant"`
+}
+
+// record 寫入稽核，不含影像與金額。source 是 attachment 或 upload。
+func (h handlers) record(r *http.Request, id auth.Identity, out outcome, source string) {
+	e := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: "receipt_ocr", Result: "failed", Metadata: scanAudit{
+		out.Provider, out.Status, source, scanFields{out.Draft.Amount != nil, out.Draft.Date != nil, out.Draft.Merchant != nil}, out.Warnings,
+	}}
 	if id.IsAdmin {
 		e.Role = "admin"
 	}

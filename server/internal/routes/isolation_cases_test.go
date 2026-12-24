@@ -80,6 +80,7 @@ var isoCases = map[string]isoCase{
 	"PUT /api/recurring/{id}":                                      {path: []string{"<recurring-id>"}, body: `{` + isoRec + `,"categoryId":"<categories-id>","accountId":"<accounts-id>"}`},
 	"DELETE /api/recurring/{id}":                                   isoPath("<recurring-id>"),
 	"PATCH /api/recurring/{id}/toggle":                             isoPath("<recurring-id>"),
+	"POST /api/recurring/{id}/toggle":                              isoPath("<recurring-id>"),
 	"PUT /api/stocks/{id}":                                         {path: []string{"<stocks-id>"}, body: `{"name":"n","currentPrice":5,"stockType":"stock"}`},
 	"DELETE /api/stocks/{id}":                                      isoPath("<stocks-unused>"),
 	"GET /api/stocks/{id}/history":                                 isoPath("<stocks-id>"),

@@ -130,6 +130,22 @@ func TrustedBrowserOrigin(env Env, h http.Header) bool {
 	return expected == origin
 }
 
+// SignInOrigin 用在會送出登入 Cookie 的端點。有 Origin 就必須在信任清單內，沙箱頁面送的 null 不通過。
+//
+// 攻擊者可以準備好自己帳號的登入內容，做成表單讓別人的瀏覽器送出，那個人之後記的帳就會進攻擊者的帳號。
+// 瀏覽器送出表單一定會帶 Origin，沒有 Origin 的不是瀏覽器，所以放行。
+func SignInOrigin(env Env, h http.Header) bool {
+	return textx.Trim(strings.Join(h.Values("Origin"), ", ")) == "" || TrustedBrowserOrigin(env, h)
+}
+
+// WebOrigin 是網址的來源，例如 https://asset.example.com。不是 http 或 https 網址時回傳空字串。
+func WebOrigin(raw string) string {
+	if u := parseWebURL(raw); u != nil {
+		return u.Scheme + "://" + u.Host
+	}
+	return ""
+}
+
 // WebLogin 是登入頁需要的公開設定，沒有設定的項目為 null。
 type WebLogin struct {
 	GoogleClientID   *string `json:"googleClientId"`

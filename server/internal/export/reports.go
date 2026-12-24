@@ -103,7 +103,7 @@ func (h handlers) reports(r *http.Request, id auth.Identity) (*httpapi.Response,
 		meta.Scope = "shared_ledger"
 	}
 	// 和其他匯出不同，這裡記的是登入的人，不是帳本的資料擁有者。
-	e := audit.Entry{UserID: id.ActorID, Role: "user", Action: "export_reports", Metadata: meta}
+	e := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: "export_reports", Metadata: meta}
 	if id.IsAdmin {
 		e.Role = "admin"
 	}

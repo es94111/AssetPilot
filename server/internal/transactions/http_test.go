@@ -33,7 +33,7 @@ func TestCreateRejects(t *testing.T) {
 		bad(`{"type":"income","accountId":"off","amount":`+amount+`}`, 400, validation("金額必須大於 0", "amount"))
 	}
 	bad(`{"type":"income","amount":1,"currency":"USD","fxRate":0}`, 400, `{"error":"匯率必須為有限且大於 0 的數值"}`)
-	bad(`{"type":"transfer_out","amount":1,"tagIds":["trip"]}`, 422, `{"error":"標籤僅支援收入與支出交易","code":"TagUnsupportedType"}`)
+	bad(`{"type":"transfer_out","amount":1}`, 400, `{"error":"轉帳請用轉帳功能新增，才會同時記下轉出與轉入"}`)
 	bad(`{"type":"expense","amount":1,"tagIds":["none"]}`, 400, `{"error":"標籤不存在或無權限","code":"TagNotFound"}`)
 	if w := e.Do("u", "POST", path, `{"type":"expense","amount":1,"tagIds":["stopped"]}`); w.Code != 409 || !strings.Contains(w.Body.String(), `"TagDisabled"`) {
 		t.Errorf("%d %s", w.Code, w.Body)
@@ -134,7 +134,9 @@ func TestUpdateRejects(t *testing.T) {
 	bad(tx.ID, with(`"amount":0`), 400, validation("金額必須大於 0", "amount"))
 	bad(tx.ID, with(`"amount":1,"currency":"USD","fxRate":-1`), 400, `{"error":"匯率必須為有限且大於 0 的數值","code":"ValidationError"}`)
 	bad(tx.ID, with(`"amount":1,"tagIds":["none"]`), 400, `{"error":"標籤不存在或無權限","code":"TagNotFound"}`)
-	bad(tx.ID, `{"date":"2026-01-01","type":"transfer_in","amount":1,"tagIds":["trip"]}`, 422, `{"error":"標籤僅支援收入與支出交易","code":"TagUnsupportedType"}`)
+	bad(tx.ID, `{"date":"2026-01-01","type":"transfer_in","amount":1}`, 422, `{"error":"收入與支出不能直接改成轉帳，請刪除後改用轉帳功能新增","code":"TransferImmutable"}`)
+	bad(move, `{"date":"2026-01-01","type":"transfer_out","accountId":"bank","amount":1,"tagIds":["trip"]}`, 422, `{"error":"標籤僅支援收入與支出交易","code":"TagUnsupportedType"}`)
+	bad(move, `{"date":"2026-01-01","type":"transfer_out","amount":1}`, 400, validation("轉帳的兩筆都要有帳戶，請選擇帳戶", "accountId"))
 	many := `"` + strings.Join(strings.Split("abcdefghijklmnopqrstu", ""), `","`) + `"`
 	bad(tx.ID, with(`"amount":1,"tagIds":[`+many+`]`), 400, `{"error":"每筆交易最多 20 個標籤","code":"TagLimitExceeded"}`)
 	e.wantRow(tx.ID, map[string]any{"amount": 10, "updated_at": int(tx.UpdatedAt)})
@@ -191,10 +193,6 @@ func TestUpdateTagsAndNoteFlags(t *testing.T) {
 		t.Errorf("重新加上停用的標籤應拒絕：%d %s", w.Code, links())
 	}
 	e.wantRow(id, map[string]any{"amount": 11})
-	e.put(id, `{"type":"transfer_in","amount":11,"date":"2026-01-01"}`)
-	if links() != "" {
-		t.Error("改成轉帳後不應留下標籤")
-	}
 }
 
 func TestDelete(t *testing.T) {
@@ -244,6 +242,11 @@ func TestTransfer(t *testing.T) {
 		t.Errorf("\n%+v\n%+v", first, second)
 	}
 	e.wantRow(first.TransferIn.ID, map[string]any{"note": "轉帳", "amount": 81, "client_ref": ""})
+	// 修改其中一筆之後仍然連著，刪除時才會兩筆一起刪。
+	if w := e.Do("u", "PUT", path+"/"+first.TransferOut.ID, `{"type":"transfer_out","amount":81,"date":"2026-12-22","accountId":"bank","note":"改過"}`); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	e.wantRow(first.TransferOut.ID, map[string]any{"note": "改過", "linked_id": first.TransferIn.ID})
 	e.Want("u", "DELETE", path+"/"+first.TransferIn.ID, "", 200, `{"ok":true}`)
 	if e.count("true") != 0 {
 		t.Error("轉帳兩筆應一起刪除")

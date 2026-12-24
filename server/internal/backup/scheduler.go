@@ -168,6 +168,12 @@ func (s *Service) maintenanceConn(ctx context.Context) (*pgx.Conn, error) {
 		_ = conn.Close(ctx)
 		return nil, resticError("database_session_required")
 	}
+	// 上傳期間這條連線只用來持有鎖，是閒置的。部署者設定閒置期限時會被中斷，備份永遠做不完。
+	// PostgreSQL 14 起才有這個設定，沒有時會略過。
+	if _, err := conn.Exec(ctx, "SELECT set_config(name, '0', false) FROM pg_settings WHERE name = 'idle_session_timeout'"); err != nil {
+		_ = conn.Close(ctx)
+		return nil, err
+	}
 	return conn, nil
 }
 

@@ -214,3 +214,25 @@ func TestReadSnapshot(t *testing.T) {
 		t.Errorf("fn 的錯誤應原樣回傳，得到 %v", err)
 	}
 }
+
+// 設定只到交易結束，連線還給連線池後不能影響其他請求。
+func TestBeforeBulkCommitEndsWithTransaction(t *testing.T) {
+	s := testdb.NewSize(t, 1)
+	const mode = "SELECT current_setting('plan_cache_mode')"
+	err := s.InTx(t.Context(), func(tx pgx.Tx) error {
+		if err := store.BeforeBulkCommit(t.Context(), tx); err != nil {
+			return err
+		}
+		var got string
+		if err := tx.QueryRow(t.Context(), mode).Scan(&got); err != nil || got != "force_generic_plan" {
+			t.Errorf("交易裡是 %q：%v", got, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := testdb.One[string](t, s, mode); got != "auto" {
+		t.Errorf("交易結束後仍是 %q", got)
+	}
+}

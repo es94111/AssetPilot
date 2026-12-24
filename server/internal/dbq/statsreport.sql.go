@@ -9,37 +9,6 @@ import (
 	"context"
 )
 
-const statsReportAccountTotals = `-- name: StatsReportAccountTotals :many
-SELECT COALESCE(account_id, '')::text AS account_id,
-       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0)::numeric AS total
-  FROM transactions WHERE user_id = $1 GROUP BY account_id
-`
-
-type StatsReportAccountTotalsRow struct {
-	AccountID string
-	Total     float64
-}
-
-func (q *Queries) StatsReportAccountTotals(ctx context.Context, userID string) ([]StatsReportAccountTotalsRow, error) {
-	rows, err := q.db.Query(ctx, statsReportAccountTotals, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []StatsReportAccountTotalsRow{}
-	for rows.Next() {
-		var i StatsReportAccountTotalsRow
-		if err := rows.Scan(&i.AccountID, &i.Total); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const statsReportAccounts = `-- name: StatsReportAccounts :many
 SELECT id, COALESCE(initial_balance, 0)::numeric AS initial_balance, COALESCE(currency, '')::text AS currency,
        COALESCE(exclude_from_total, 0)::bigint AS exclude_from_total
@@ -81,7 +50,9 @@ func (q *Queries) StatsReportAccounts(ctx context.Context, userID string) ([]Sta
 const statsReportClaimMonth = `-- name: StatsReportClaimMonth :execrows
 INSERT INTO monthly_report_send_log (id, user_id, ledger_id, year_month, schedule_id, sent_at_utc, send_status, error_message)
 VALUES ($1, $2, $3, $4, $5, $6, 'success', '')
-ON CONFLICT (user_id, ledger_id, year_month) DO NOTHING
+ON CONFLICT (user_id, ledger_id, year_month) DO UPDATE
+   SET id = EXCLUDED.id, schedule_id = EXCLUDED.schedule_id, sent_at_utc = EXCLUDED.sent_at_utc, send_status = 'success', error_message = ''
+ WHERE monthly_report_send_log.send_status = 'failed'
 `
 
 type StatsReportClaimMonthParams struct {
@@ -93,6 +64,7 @@ type StatsReportClaimMonthParams struct {
 	SentAt     string
 }
 
+// 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
 func (q *Queries) StatsReportClaimMonth(ctx context.Context, arg StatsReportClaimMonthParams) (int64, error) {
 	result, err := q.db.Exec(ctx, statsReportClaimMonth,
 		arg.ID,
@@ -607,17 +579,20 @@ func (q *Queries) StatsReportSetSummary(ctx context.Context, arg StatsReportSetS
 }
 
 const statsReportStockTrades = `-- name: StatsReportStockTrades :many
-SELECT stock_id, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax
+SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id
   FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type StatsReportStockTradesRow struct {
-	StockID string
-	Type    string
-	Shares  float64
-	Price   float64
-	Fee     float64
-	Tax     float64
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Fee              float64
+	Tax              float64
+	Note             string
+	LinkedDividendID string
 }
 
 func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]StatsReportStockTradesRow, error) {
@@ -631,11 +606,14 @@ func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]
 		var i StatsReportStockTradesRow
 		if err := rows.Scan(
 			&i.StockID,
+			&i.Date,
 			&i.Type,
 			&i.Shares,
 			&i.Price,
 			&i.Fee,
 			&i.Tax,
+			&i.Note,
+			&i.LinkedDividendID,
 		); err != nil {
 			return nil, err
 		}
@@ -648,11 +626,12 @@ func (q *Queries) StatsReportStockTrades(ctx context.Context, userID string) ([]
 }
 
 const statsReportStocks = `-- name: StatsReportStocks :many
-SELECT id, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = $1
+SELECT id, COALESCE(market, '')::text AS market, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = $1
 `
 
 type StatsReportStocksRow struct {
 	ID           string
+	Market       string
 	CurrentPrice float64
 }
 
@@ -665,7 +644,7 @@ func (q *Queries) StatsReportStocks(ctx context.Context, userID string) ([]Stats
 	items := []StatsReportStocksRow{}
 	for rows.Next() {
 		var i StatsReportStocksRow
-		if err := rows.Scan(&i.ID, &i.CurrentPrice); err != nil {
+		if err := rows.Scan(&i.ID, &i.Market, &i.CurrentPrice); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

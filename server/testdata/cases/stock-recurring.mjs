@@ -85,3 +85,12 @@ for (let i = 0; i < 2000; i++) {
 globalThis.Date = RealDate;
 globalThis.fetch = network;
 save('stock-tw-holidays', holidays);
+
+// 起始日決定每一期是哪一天，也可能改過，和上一期差很遠。
+const anyDay = () => pick([pick(edges), pick(edges), pick(odd), day(Date.UTC(1990, 0, int(1, 40000)))]);
+save('stock-recurring-anchored', series(4000, () => {
+  const start = anyDay();
+  const near = Date.parse(start) + int(-40, 800) * 864e5;
+  const [date, freq] = [Number.isNaN(near) || rnd() < 0.2 ? anyDay() : day(near), pick(freqs)];
+  return { date, freq, start, out: getNextStockRecurringDate(date, freq, start) };
+}));

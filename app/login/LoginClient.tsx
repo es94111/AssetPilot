@@ -12,21 +12,14 @@ import {
 } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useApiData } from "@/hooks/useApiData";
+import { errorText } from "@/lib/clientApi";
 import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOfflineQueue";
+import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
 import type { WebLoginConfig } from '@/types/api';
 
 declare global {
   interface Window {
-    google?: {
-      accounts?: {
-        oauth2?: {
-          initCodeClient: (options: Record<string, any>) => {
-            requestCode: () => void;
-          };
-        };
-      };
-    };
     turnstile?: {
       render: (
         container: string | HTMLElement,
@@ -153,58 +146,20 @@ export default function LoginClient() {
       setError(t("auth.errors.googleNotConfigured"));
       return;
     }
-    if (!window.google?.accounts?.oauth2?.initCodeClient) {
-      setError(t("auth.errors.googleComponentNotLoaded"));
-      return;
-    }
     setGoogleLoading(true);
     try {
-      const redirectUri = window.location.origin;
-      const stateRes = await fetch("/api/auth/google/state", {
-        cache: "no-store",
+      const google = await requestGoogleCode(googleClientId, t);
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...google, turnstileToken }),
       });
-      const stateData = await stateRes.json().catch(() => ({}));
-      const state = stateData?.state;
-      if (!state) throw new Error(t("auth.errors.googleStateFailed"));
-      const client = window.google.accounts.oauth2.initCodeClient({
-        client_id: googleClientId,
-        scope: "openid email profile",
-        ux_mode: "popup",
-        redirect_uri: redirectUri,
-        state,
-        callback: async (response: any) => {
-          try {
-            if (!response?.code) throw new Error(t("auth.errors.googleNoCode"));
-            const res = await fetch("/api/auth/google", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                code: response.code,
-                redirect_uri: redirectUri,
-                state,
-                turnstileToken,
-              }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok)
-              throw new Error(data.error || t("auth.errors.googleFailed"));
-            enterApp();
-          } catch (e: any) {
-            setError(e.message || t("auth.errors.googleFailed"));
-          } finally {
-            setGoogleLoading(false);
-            if (turnstileEnabled) resetTurnstile();
-          }
-        },
-        error_callback: (err: any) => {
-          setError(err?.message || t("auth.errors.googleCancelled"));
-          setGoogleLoading(false);
-          if (turnstileEnabled) resetTurnstile();
-        },
-      });
-      client.requestCode();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(errorText(data, res.status, t("auth.errors.googleFailed")));
+      enterApp();
     } catch (e: any) {
       setError(e.message || t("auth.errors.googleFailed"));
+    } finally {
       setGoogleLoading(false);
       if (turnstileEnabled) resetTurnstile();
     }
@@ -249,7 +204,7 @@ export default function LoginClient() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok)
-        throw new Error(data.error || t("auth.errors.passkeyFailed"));
+        throw new Error(errorText(data, res.status, t("auth.errors.passkeyFailed")));
       enterApp();
     } catch (e: any) {
       setError(e.message || t("auth.errors.passkeyFailed"));
@@ -267,7 +222,7 @@ export default function LoginClient() {
     <main className="login-bg overflow-hidden">
       {googleEnabled && (
         <Script
-          src="https://accounts.google.com/gsi/client"
+          src={GOOGLE_SCRIPT}
           strategy="afterInteractive"
           onLoad={markGoogleScriptSettled}
           onReady={markGoogleScriptSettled}

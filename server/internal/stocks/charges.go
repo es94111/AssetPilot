@@ -69,9 +69,9 @@ func CalcFee(amount, shares float64, s Settings, market string) float64 {
 	return number(fee)
 }
 
-// CalcTax 對應 calcStockTax，也就是賣出的證券交易稅。dayTrade 為 false 時 date 可以留空。
-func CalcTax(amount float64, stockType string, s Settings, market string, dayTrade bool, date string) float64 {
-	tax, err := s.costs().tax(decimal(amount), TradeInput{Market: market, Type: stockType, Date: date, DayTrade: dayTrade})
+// CalcTax 對應 calcStockTax，也就是賣出的證券交易稅。date 與 symbol 用來判斷當沖優惠和債券 ETF 停徵。
+func CalcTax(amount float64, stockType string, s Settings, market string, dayTrade bool, date, symbol string) float64 {
+	tax, err := s.costs().tax(decimal(amount), TradeInput{Market: market, Type: stockType, Date: date, DayTrade: dayTrade, Symbol: symbol})
 	if err != nil {
 		return 0
 	}
@@ -93,12 +93,12 @@ func CalcFeeForTrade(shares, price any, s Settings, market string) (float64, err
 }
 
 // CalcTaxForTrade 對應 calcStockTaxForTrade，參數規則同 CalcFeeForTrade。
-func CalcTaxForTrade(shares, price any, stockType string, s Settings, market string, dayTrade bool, date string) (float64, error) {
+func CalcTaxForTrade(shares, price any, stockType string, s Settings, market string, dayTrade bool, date, symbol string) (float64, error) {
 	_, amount, err := tradeAmount(shares, price)
 	if err != nil {
 		return 0, err
 	}
-	tax, err := s.costs().tax(amount, TradeInput{Market: market, Type: stockType, Date: date, DayTrade: dayTrade})
+	tax, err := s.costs().tax(amount, TradeInput{Market: market, Type: stockType, Date: date, DayTrade: dayTrade, Symbol: symbol})
 	if err != nil {
 		return 0, err
 	}

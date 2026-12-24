@@ -12,6 +12,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/cockroachdb/apd/v3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -233,6 +234,7 @@ func writeTable(ctx context.Context, tx pgx.Tx, w io.Writer, table, ownerID stri
 }
 
 // appendValue 對應 Node 讀取資料庫後再 JSON.stringify：BIGINT 與 NUMERIC 都是 JavaScript 數字。
+// JavaScript 數字放不下的改寫成文字，還原時由資料庫依欄位型別解讀，才會和原本的值相同。
 func appendValue(out []byte, v any) ([]byte, error) {
 	switch x := v.(type) {
 	case nil:
@@ -242,10 +244,32 @@ func appendValue(out []byte, v any) ([]byte, error) {
 	case bool:
 		return strconv.AppendBool(out, x), nil
 	case int64:
+		if x < -1<<53 || x > 1<<53 {
+			return jsontext.AppendQuote(out, strconv.FormatInt(x, 10))
+		}
 		return append(out, store.JSNumber(float64(x))...), nil
 	case pgtype.Numeric:
-		f, err := x.Float64Value()
-		return append(out, store.JSNumber(f.Float64)...), err
+		return appendNumeric(out, x)
 	}
 	return out, fmt.Errorf("不支援的型別 %T", v)
+}
+
+func appendNumeric(out []byte, x pgtype.Numeric) ([]byte, error) {
+	if !x.NaN && x.InfinityModifier == pgtype.Finite {
+		if f, err := x.Float64Value(); err == nil { // 太大時會失敗
+			number := store.JSNumber(f.Float64)
+			if x.Int.BitLen() < 50 { // 15 位以內一定不會失真
+				return append(out, number...), nil
+			}
+			same, _, err := apd.NewFromString(string(number))
+			if err == nil && same.Cmp(apd.NewWithBigInt(new(apd.BigInt).SetMathBigInt(x.Int), x.Exp)) == 0 {
+				return append(out, number...), nil
+			}
+		}
+	}
+	text, err := x.Value()
+	if err != nil {
+		return out, err
+	}
+	return jsontext.AppendQuote(out, fmt.Sprint(text))
 }

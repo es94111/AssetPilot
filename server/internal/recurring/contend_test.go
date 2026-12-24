@@ -264,13 +264,13 @@ func TestToggleTogether(t *testing.T) {
 
 // 入帳途中修改同一筆，不能把剛寫入的 last_generated 蓋回舊值，否則下次會重複入帳。
 func TestEditWhilePosting(t *testing.T) {
-	const body = `{"frequency":"monthly","startDate":"2026-12-23","amount":90}`
+	const body = `{"frequency":"monthly","startDate":"2026-11-23","amount":90}`
 	for _, locks := range []bool{false, true} {
 		t.Run(fmt.Sprintf("上鎖=%v", locks), func(t *testing.T) {
 			s := crowd(t, locks)
 			st := start(t, s, "")
 			st.person("u", "Asia/Taipei")
-			st.rule("u", "r", "monthly", "2026-12-23", "")
+			st.rule("u", "r", "monthly", "2026-11-23", "last_generated = '2026-11-23'")
 			gated(t, s, "transactions", testdb.Workers, func(i int) {
 				if i == 0 {
 					st.process("u", "1")
@@ -332,16 +332,4 @@ func TestNodePostingAtTheSameTime(t *testing.T) {
 		<-done
 		st.wantDates("r", "2026-12-22", "2026-12-23")
 	})
-}
-
-// 修改起始日之後從新的日期重新入帳，已經有交易的日期會再出現一筆。這是 Node 既有的行為。
-func TestChangedStartPostsAgain(t *testing.T) {
-	t.Parallel()
-	st := start(t, testdb.New(t), "")
-	st.person("u", "Asia/Taipei")
-	st.rule("u", "r", "daily", "2026-12-22", "")
-	st.process("u", "2")
-	st.want("u", "PUT", api+"/r", `{"frequency":"daily","startDate":"2026-12-23","amount":70}`, 200, `{"ok":true}`)
-	st.process("u", "1")
-	st.wantDates("r", "2026-12-22", "2026-12-23", "2026-12-23")
 }

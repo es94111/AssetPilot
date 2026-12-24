@@ -104,7 +104,7 @@ func (q *Queries) BudgetsInsert(ctx context.Context, arg BudgetsInsertParams) er
 
 const budgetsList = `-- name: BudgetsList :many
 SELECT b.id, b.category_id, b.year_month, b.amount, b.created_at, b.updated_at,
-       (SELECT COALESCE(SUM(t.twd_amount), 0)
+       (SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)
           FROM transactions t
          WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.exclude_from_stats = 0
            AND t.date LIKE COALESCE(b.year_month, 'null') || '%'

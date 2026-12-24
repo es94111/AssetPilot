@@ -234,7 +234,7 @@ func TestLanguage(t *testing.T) {
 
 func TestPasswordGone(t *testing.T) {
 	s := open(t, testdb.New(t), "")
-	const gone = `{"error":"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊","code":"password_auth_disabled"}`
+	const gone = `{"error":"目前僅支援透過 Google 或 Passkey 登入／註冊","code":"password_auth_disabled"}`
 	for _, path := range []string{"/api/account/password", "/api/account/settings/password"} {
 		want(t, path+" 沒有 Cookie", s.do("PUT", path, "", "{}"), 401, fail("請先登入"))
 		want(t, path, s.do("PUT", path, "invalid", "[]"), 410, gone)

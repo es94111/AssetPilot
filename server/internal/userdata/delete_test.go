@@ -33,7 +33,8 @@ func people(t *testing.T) *store.Store {
 	testdb.Exec(t, s, `INSERT INTO ledger_invitations (id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at) VALUES ('i', 'shared', 'new@example.test', 'viewer', 'h', 'victim', 1, 1)`)
 	testdb.Exec(t, s, `INSERT INTO ledger_audit_log (id, ledger_id, actor_user_id, actor_email, actor_role, action, result, created_at) VALUES ('la', 'shared', 'victim', 'victim@example.test', 'editor', 'POST /api/accounts', 'success', 1)`)
 	testdb.Exec(t, s, `INSERT INTO accounts (id, user_id, name) VALUES ('shared-account', 'ledger-data:shared', '共用現金')`)
-	testdb.Exec(t, s, `INSERT INTO login_attempt_logs (id, user_id, email, login_at, ip_address, is_success) VALUES ('ok', 'victim', 'victim@example.test', 1, '', 1)`)
+	testdb.Exec(t, s, `INSERT INTO login_attempt_logs (id, user_id, email, login_at, ip_address, is_success) VALUES ('ok', 'victim', 'victim@example.test', 1, '', 1),
+		('email-only', '', 'victim@example.test', 1, '', 0), ('stranger', '', 'stranger@example.test', 1, '', 0), ('blank', '', '', 1, '', 0)`)
 	testdb.Exec(t, s, `UPDATE system_settings SET report_schedule_user_ids = '["friend","victim","x"]'`)
 	return s
 }
@@ -41,7 +42,7 @@ func people(t *testing.T) *store.Store {
 func removeUser(t *testing.T, s *store.Store, id string) error {
 	t.Helper()
 	a := testapp.New(t, s, testapp.Options{})
-	_, err := userdata.DeleteUser(t.Context(), a.Deps, id, func(pgx.Tx, dbq.AdminUserRow) error { return nil })
+	_, err := userdata.DeleteUser(t.Context(), a.Deps, id, func(pgx.Tx, dbq.AdminUserRow) error { return nil }, nil)
 	return err
 }
 
@@ -82,12 +83,13 @@ func TestDeleteLeavesNothingBehind(t *testing.T) {
 			t.Errorf("刪掉別人的資料：%s", row)
 		}
 	}
-	if got := strings.Join(added, "\n"); len(added) != 3 || !strings.Contains(got, `ledger_invitations {"id": "i"`) || !strings.Contains(got, "login_attempt_logs {") ||
+	if got := strings.Join(added, "\n"); len(added) != 4 || !strings.Contains(got, `ledger_invitations {"id": "i"`) || !strings.Contains(got, "login_attempt_logs {") ||
 		!strings.Contains(got, `"report_schedule_user_ids": "[\"friend\",\"x\"]"`) {
 		t.Errorf("更動的資料列：\n%s", got)
 	}
-	if got := query(t, s, "SELECT user_id || ' ' || email FROM login_attempt_logs WHERE id LIKE '%victim' OR id = 'ok'"); len(got) != 1 ||
-		got[0] != fmt.Sprintf(" %x", sha256.Sum256([]byte("victim@example.test"))) {
+	hashed := fmt.Sprintf(" %x", sha256.Sum256([]byte("victim@example.test")))
+	if got := query(t, s, "SELECT user_id || ' ' || email FROM login_attempt_logs WHERE id LIKE '%victim' OR id IN ('ok', 'email-only')"); len(got) != 2 ||
+		got[0] != hashed || got[1] != hashed {
 		t.Errorf("登入失敗紀錄應去識別化，成功的應刪除：%q", got)
 	}
 	if n := testdb.One[int](t, s, "SELECT count(*) FROM accounts WHERE id = 'shared-account'") +
@@ -135,7 +137,9 @@ func TestDeleteAccount(t *testing.T) {
 
 	a.Token("late")
 	testdb.Exec(t, s, "UPDATE login_sessions SET login_at = login_at - 300001 WHERE user_id = 'late'")
-	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"需要重新驗證身分","reauthRequired":true}`)
+	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"這個帳號還沒有 Google 或 Passkey 可以確認身分，請先在帳號設定新增 Passkey，再操作一次","reauthRequired":false}`)
+	testdb.Exec(t, s, "INSERT INTO passkey_credentials (credential_id, user_id, public_key, algorithm) VALUES ('p', 'late', 'k', 'ES256')")
+	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"為了安全，請重新登入，並在五分鐘內再操作一次","reauthRequired":true}`)
 	a.Want("plain", "POST", path, nil, 400, reject("請輸入正確的帳號電子信箱以確認刪除"))
 	a.Want("plain", "POST", path, confirm("late"), 400, reject("請輸入正確的帳號電子信箱以確認刪除"))
 	a.Want("owner", "POST", path, confirm("owner"), 409, reject("請先將共享帳本移交給其他成員，再刪除帳號"))

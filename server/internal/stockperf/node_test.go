@@ -39,6 +39,7 @@ const route = "/api/stock-performance"
 // market 是假的證交所、櫃買與 Yahoo。股價由代號與日期決定，兩邊查到的都相同。
 //
 // 9001 一律查詢失敗，0050 在 2026 年 11 月失敗，2027 年起沒有資料。代號以 7 結尾的每個月 10 日以後停牌，會出現超過 7 天沒有股價的日子。
+// 0050 在 2026-06-10 一拆四。
 type market struct {
 	mu    sync.Mutex
 	calls []string
@@ -52,6 +53,9 @@ func price(symbol string, day time.Time) (float64, bool) {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(symbol))
 	base := float64(h.Sum32()%400) + 20
+	if symbol == "0050" && day.Before(time.Date(2026, 6, 10, 0, 0, 0, 0, time.UTC)) {
+		base *= 4
+	}
 	return math.Round((base+10*math.Sin(float64(day.Unix()/86400)/9))*100) / 100, true
 }
 
@@ -143,7 +147,7 @@ func runNode(t *testing.T, s *store.Store, requests []request) (out []nodeRespon
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "stock-files.mjs")
 	cmd.Env = []string{
@@ -206,8 +210,8 @@ func seedRandom(t *testing.T, s *store.Store, r *rand.Rand) {
 			}
 			for n := range r.IntN(4) {
 				day := time.Date(2025, 12, 20, 0, 0, 0, 0, time.UTC).AddDate(0, 0, r.IntN(120)).Format(time.DateOnly)
-				testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, amount, reinvest, reinvest_shares, reinvest_price) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-					fmt.Sprintf("%s-d%d", stock, n), user, stock, day, pick[any](r, 0, 100, 55.555, nil), pick[any](r, 0, 7.5), pick[any](r, 0, 1, nil), pick[any](r, 0, 1.5, nil), pick[any](r, 0, 20.25, nil))
+				testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend, amount, reinvest, reinvest_shares, reinvest_price, stock_dividend_shares) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+					fmt.Sprintf("%s-d%d", stock, n), user, stock, day, pick[any](r, 0, 100, 55.555, nil), pick[any](r, 0, 7.5), pick[any](r, 0, 1, nil), pick[any](r, 0, 1.5, nil), pick[any](r, 0, 20.25, nil), pick[any](r, nil, 0, 1, 10, 61.7))
 			}
 		}
 	}

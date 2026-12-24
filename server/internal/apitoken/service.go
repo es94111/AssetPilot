@@ -2,13 +2,17 @@ package apitoken
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
@@ -26,6 +30,19 @@ type Token struct {
 // 與 Node 相同，不帶管理員身分。
 func (t Token) Identity() auth.Identity { return auth.Identity{OwnerID: t.UserID, ActorID: t.UserID} }
 
+// Hold 在寫入的交易裡鎖住使用者，再確認一次權杖還沒撤銷，用途和 auth.HoldLogin 相同。
+// 會新增長期設定（例如 Webhook）的端點要呼叫，復原前送出的請求才不會在復原後又加回來。
+func (t Token) Hold(ctx context.Context, tx pgx.Tx) error {
+	if err := auth.HoldUser(ctx, tx, t.UserID); err != nil {
+		return err
+	}
+	live, err := dbq.New(tx).ApiTokenLive(ctx, t.ID)
+	if err == nil && !live {
+		return unauthorized(msgInvalidToken)
+	}
+	return err
+}
+
 // Handler 是通過權杖檢查的處理函式。
 type Handler func(*http.Request, Token) (*httpapi.Response, error)
 
@@ -39,6 +56,9 @@ type Service struct {
 	drain    atomic.Pointer[func(context.Context) error]
 	cooldown *httpapi.Cooldown
 }
+
+// 不說明是不存在、已撤銷、已過期還是帳號停用。
+const msgInvalidToken = "API Token 無效、已過期或已撤銷"
 
 // drainCooldown 對應 DRAIN_COOLDOWN_MS。
 const drainCooldown = 15 * time.Second
@@ -70,15 +90,39 @@ func (s *Service) drainOnce() {
 }
 
 // Guard 對應 requireApiToken：通過所有檢查才執行 h。沒有指定 scopes 代表任一有效權杖都可以。
+//
+// 寫入共用帳本時留下帳本稽核，和網頁的 access.Guard.LedgerWrite 相同。
 func (s *Service) Guard(h Handler, scopes ...Scope) httpapi.Handler {
 	return func(r *http.Request) (*httpapi.Response, error) {
 		token, err := s.Require(r, scopes...)
 		if err != nil {
 			return nil, err
 		}
-		return h(r, token)
+		var write attempt
+		r = r.WithContext(context.WithValue(r.Context(), attemptKey{}, &write))
+		resp, err := httpapi.Call(func(r *http.Request) (*httpapi.Response, error) { return h(r, token) }, r)
+		if write.scope.Shared {
+			entry := ledger.AuditEntry{ActorID: token.UserID, Result: "failed"}
+			entry.Action, entry.ResourceType, entry.ResourceID = ledger.Describe(r)
+			switch {
+			case write.readOnly:
+				entry.Result = "denied_read_only"
+			case err == nil && resp != nil && resp.Status < http.StatusBadRequest:
+				entry.Result = "success"
+			}
+			s.d.Ledger.AuditClient(r.Context(), r, write.scope, entry)
+		}
+		return resp, err
 	}
 }
+
+// attempt 是這次請求要寫入的帳本，由 Ledger 填，Guard 寫稽核時使用。readOnly 代表唯讀成員，已經拒絕。
+type attempt struct {
+	scope    ledger.Scope
+	readOnly bool
+}
+
+type attemptKey struct{}
 
 // LedgerGuard 接著用標頭或網址選定帳本，再執行 h。scopes 含寫入權限時，唯讀成員會被拒絕。
 // 帳本要從本文決定，或選帳本之前還有其他檢查時，改用 Guard 加 Ledger。
@@ -95,6 +139,10 @@ func (s *Service) LedgerGuard(h LedgerHandler, scopes ...Scope) httpapi.Handler 
 // Ledger 選定這次請求的帳本並檢查角色，錯誤可以直接傳回。body 沒有讀取時傳 nil。
 func (s *Service) Ledger(r *http.Request, token Token, body jsin.Body, write bool) (ledger.Scope, error) {
 	scope, err := s.d.Ledger.ResolveScope(r.Context(), token.UserID, RequestedLedgerID(r, body), write)
+	readOnly := errors.Is(err, ledger.ErrReadOnly)
+	if a, ok := r.Context().Value(attemptKey{}).(*attempt); ok && write && (err == nil || readOnly) {
+		*a = attempt{scope, readOnly}
+	}
 	return scope, LedgerError(err)
 }
 
@@ -119,8 +167,7 @@ func (s *Service) Require(r *http.Request, scopes ...Scope) (Token, error) {
 		return Token{}, err
 	}
 	if !ok {
-		// 不說明是不存在、已撤銷、已過期還是帳號停用。
-		return Token{}, unauthorized("API Token 無效、已過期或已撤銷")
+		return Token{}, unauthorized(msgInvalidToken)
 	}
 	for _, scope := range scopes {
 		if !HasScope(token.Scopes, scope) {

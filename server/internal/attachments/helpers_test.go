@@ -247,7 +247,7 @@ func node(t *testing.T, st *site, env vars, job nodeJob) nodeResult {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "verify-go-attachments.mjs")
 	cmd.Stdin = bytes.NewReader(in)

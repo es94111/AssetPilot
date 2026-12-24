@@ -80,7 +80,7 @@ func TestRunNowWithoutMail(t *testing.T) {
 	}
 }
 
-// 寄信失敗也算執行過，不會一直重試。月報每個月每本帳本只寄一次，失敗也一樣。
+// 寄信失敗也算執行過，不會一直重試。月報每個月每本帳本只寄成功一次，失敗時可以手動再寄。
 func TestFailedAndMonthly(t *testing.T) {
 	db := testdb.New(t)
 	users(t, db)
@@ -98,6 +98,10 @@ func TestFailedAndMonthly(t *testing.T) {
 		t.Errorf("月報紀錄是 %s", got)
 	}
 	s.mail = nil
+	s.want("root", "POST", admins+"/again/run-now", "", 200, completed)
+	if got := testdb.One[string](t, db, "SELECT concat_ws('|', schedule_id, send_status, error_message) FROM monthly_report_send_log"); got != "again|success|" {
+		t.Errorf("失敗後再寄成功的紀錄是 %s", got)
+	}
 	for _, id := range []string{"m", "again"} {
 		s.sent()
 		s.want("root", "POST", admins+"/"+id+"/run-now", "", 200, `{"status":"skipped","sent":0,"failed":0,"skipped":1,"reason":"本月份已寄送過"}`)

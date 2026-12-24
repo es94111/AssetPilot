@@ -11,16 +11,19 @@ import (
 
 const userDataAnonymizeAttempts = `-- name: UserDataAnonymizeAttempts :exec
 UPDATE login_attempt_logs SET user_id = '', email = $1::text
-WHERE user_id = $2::text AND is_success IS DISTINCT FROM 1
+WHERE is_success IS DISTINCT FROM 1
+  AND (user_id = $2::text OR COALESCE(user_id, '') = '' AND email = $3::text AND email <> '')
 `
 
 type UserDataAnonymizeAttemptsParams struct {
 	HashedEmail string
 	UserID      string
+	Email       string
 }
 
+// 停用的帳號、第三方登入失敗時只記下信箱，沒有使用者編號，也要一起處理。
 func (q *Queries) UserDataAnonymizeAttempts(ctx context.Context, arg UserDataAnonymizeAttemptsParams) error {
-	_, err := q.db.Exec(ctx, userDataAnonymizeAttempts, arg.HashedEmail, arg.UserID)
+	_, err := q.db.Exec(ctx, userDataAnonymizeAttempts, arg.HashedEmail, arg.UserID, arg.Email)
 	return err
 }
 

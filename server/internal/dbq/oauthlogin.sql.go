@@ -9,22 +9,6 @@ import (
 	"context"
 )
 
-const oauthloginAppleTaken = `-- name: OauthloginAppleTaken :one
-SELECT EXISTS (SELECT FROM users WHERE apple_id = $1::text AND id <> $2)
-`
-
-type OauthloginAppleTakenParams struct {
-	AppleID string
-	UserID  string
-}
-
-func (q *Queries) OauthloginAppleTaken(ctx context.Context, arg OauthloginAppleTakenParams) (bool, error) {
-	row := q.db.QueryRow(ctx, oauthloginAppleTaken, arg.AppleID, arg.UserID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
 const oauthloginGoogleTaken = `-- name: OauthloginGoogleTaken :one
 SELECT EXISTS (SELECT FROM users WHERE google_id = $1::text AND id <> $2)
 `
@@ -45,7 +29,7 @@ const oauthloginInsertUser = `-- name: OauthloginInsertUser :one
 INSERT INTO users (id, email, password_hash, display_name, created_at, role, is_admin, admin_role, timezone, theme_mode,
                    google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active)
 VALUES ($1, $2, $3, $4, $5, 'user', $6, $7, 'Asia/Taipei', 'system',
-        $8::text, '', '', $9::text, 0, $10::text, 0, '[]', 0, 1)
+        $8::text, '', '', '', 0, $9::text, 0, '[]', 0, 1)
 RETURNING id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role
 `
 
@@ -58,7 +42,6 @@ type OauthloginInsertUserParams struct {
 	IsAdmin      *int64
 	AdminRole    *string
 	GoogleID     string
-	AppleID      string
 	AvatarUrl    string
 }
 
@@ -73,7 +56,6 @@ func (q *Queries) OauthloginInsertUser(ctx context.Context, arg OauthloginInsert
 		arg.IsAdmin,
 		arg.AdminRole,
 		arg.GoogleID,
-		arg.AppleID,
 		arg.AvatarUrl,
 	)
 	var i User
@@ -102,25 +84,9 @@ func (q *Queries) OauthloginInsertUser(ctx context.Context, arg OauthloginInsert
 	return i, err
 }
 
-const oauthloginLinkApple = `-- name: OauthloginLinkApple :execrows
-UPDATE users SET apple_id = $1::text WHERE id = $2
-`
-
-type OauthloginLinkAppleParams struct {
-	AppleID string
-	UserID  string
-}
-
-func (q *Queries) OauthloginLinkApple(ctx context.Context, arg OauthloginLinkAppleParams) (int64, error) {
-	result, err := q.db.Exec(ctx, oauthloginLinkApple, arg.AppleID, arg.UserID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const oauthloginLinkGoogle = `-- name: OauthloginLinkGoogle :execrows
-UPDATE users SET google_id = $1::text, avatar_url = $2::text WHERE id = $3
+UPDATE users SET google_id = $1::text, avatar_url = $2::text
+WHERE id = $3 AND COALESCE(google_id, '') IN ('', $1::text)
 `
 
 type OauthloginLinkGoogleParams struct {
@@ -129,6 +95,7 @@ type OauthloginLinkGoogleParams struct {
 	UserID    string
 }
 
+// 已經綁定另一個 Google 帳號時更新 0 筆。同時綁定時，後到的會等前一個提交再重新檢查。
 func (q *Queries) OauthloginLinkGoogle(ctx context.Context, arg OauthloginLinkGoogleParams) (int64, error) {
 	result, err := q.db.Exec(ctx, oauthloginLinkGoogle, arg.GoogleID, arg.AvatarUrl, arg.UserID)
 	if err != nil {
@@ -158,38 +125,6 @@ func (q *Queries) OauthloginUpdateGoogleUser(ctx context.Context, arg Oauthlogin
 		arg.ID,
 	)
 	return err
-}
-
-const oauthloginUserByApple = `-- name: OauthloginUserByApple :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE apple_id = $1::text LIMIT 1 FOR UPDATE
-`
-
-func (q *Queries) OauthloginUserByApple(ctx context.Context, appleID string) (User, error) {
-	row := q.db.QueryRow(ctx, oauthloginUserByApple, appleID)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.PasswordHash,
-		&i.DisplayName,
-		&i.CreatedAt,
-		&i.Role,
-		&i.IsAdmin,
-		&i.Timezone,
-		&i.ThemeMode,
-		&i.GoogleID,
-		&i.GoogleSub,
-		&i.LineID,
-		&i.AppleID,
-		&i.HasPassword,
-		&i.AvatarUrl,
-		&i.TokenVersion,
-		&i.PasskeyCredentials,
-		&i.UpdatedAt,
-		&i.IsActive,
-		&i.AdminRole,
-	)
-	return i, err
 }
 
 const oauthloginUserByEmail = `-- name: OauthloginUserByEmail :one

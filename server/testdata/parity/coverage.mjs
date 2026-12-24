@@ -54,7 +54,7 @@ export function coverage(cases) {
     }
     const ceremony = ['registerPasskey', 'passkeyLogin', 'completeRecovery', 'createSetupPasskeyRegister'].includes(c.operation) && ['viewer', 'success'].includes(c.kind);
     if (c.passkey !== (ceremony ? (c.kind === 'viewer' ? 'viewer' : 'owner') : undefined)) throw new Error(key + ': wrong passkey member');
-    const provider = ['authGoogle', 'linkGoogle', 'createAuthApple', 'createAccountLinkApple'].includes(c.operation)
+    const provider = ['authGoogle', 'linkGoogle'].includes(c.operation)
       && ['viewer', 'success'].includes(c.kind);
     if (c.provider !== (provider ? (c.kind === 'viewer' ? 'viewer' : 'owner') : undefined)) throw new Error(key + ': wrong provider member');
     if ([c.raw, c.form, c.body, c.replay, c.passkey, c.provider].filter((v) => v !== undefined).length > 1) throw new Error(key + ': multiple request bodies');

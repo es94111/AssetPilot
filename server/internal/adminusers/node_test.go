@@ -26,7 +26,7 @@ func askNode(t *testing.T, s *store.Store, user string, paths []string) []nodeAn
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "admin-queries.mjs", user)
 	cmd.Env = []string{

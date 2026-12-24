@@ -24,10 +24,13 @@ func isoDate(year, month, day int) string { return fmt.Sprintf("%d-%02d-%02d", y
 
 var isoPattern = regexp.MustCompile(`^(\d{4})-(\d{2})-(\d{2})$`)
 
-// nextDate 對應 getNextStockRecurringDate，看不懂的日期或週期回傳空字串。
+// nextDate 對應 getNextStockRecurringDate：previous 那一期的下一期，看不懂的日期或週期回傳空字串。
 //
-// 不能共用 recurring.NextDate：這裡不檢查日期是否存在，舊資料的 2026-02-31 仍會往下推算。
-func nextDate(previous, frequency string) string {
+// 日子以起始日為準，1/31 開始的計畫過了 2/28 之後是 3/31。改過起始日或週期時，previous 所在的
+// 那一天、那一週、那個月或那一年都算執行過，新的日子從下一期開始。
+//
+// 不能共用 recurring.NextDate：這裡不檢查 previous 是否存在，舊資料的 2026-02-31 仍會往下推算。
+func nextDate(previous, frequency, start string) string {
 	m := isoPattern.FindStringSubmatch(previous)
 	if m == nil {
 		return ""
@@ -35,24 +38,37 @@ func nextDate(previous, frequency string) string {
 	year, _ := strconv.Atoi(m[1])
 	month, _ := strconv.Atoi(m[2])
 	day, _ := strconv.Atoi(m[3])
+	last := date(year, month, day)
+	weekday, anchorMonth, anchorDay := last.Weekday(), month, day // 舊版計畫的起始日可能看不懂，沿用上一期的日子
+	anchor, err := time.Parse(time.DateOnly, start)
+	anchored := err == nil && anchor.Year() >= 100 // Node 把 0～99 年當成 19xx 年，所以看不懂
+	if anchored {
+		weekday, anchorMonth, anchorDay = anchor.Weekday(), int(anchor.Month()), anchor.Day()
+	}
+	fit := func(year, month int) string { // 短的月份改用最後一天，2/29 在平年是 2/28
+		return isoDate(year, month, min(anchorDay, date(year, month+1, 0).Day()))
+	}
+	fromMonday := func(d time.Weekday) int { return int(d+6) % 7 }
+	var next string
 	switch frequency {
 	case "daily":
-		return date(year, month, day+1).Format(time.DateOnly)
+		next = last.AddDate(0, 0, 1).Format(time.DateOnly)
 	case "weekly":
-		return date(year, month, day+7).Format(time.DateOnly)
+		next = last.AddDate(0, 0, 7-fromMonday(last.Weekday())+fromMonday(weekday)).Format(time.DateOnly)
 	case "monthly":
 		if month++; month > 12 {
 			year, month = year+1, 1
 		}
-		return isoDate(year, month, min(day, date(year, month+1, 0).Day())) // 1/31 的下一期是 2/28，之後都是 28 日
+		next = fit(year, month)
 	case "yearly":
-		year++
-		if month == 2 && day == 29 && date(year, 2, 29).Day() != 29 {
-			day = 28
-		}
-		return isoDate(year, month, day)
+		next = fit(year+1, anchorMonth)
+	default:
+		return ""
 	}
-	return ""
+	if anchored {
+		return max(next, start)
+	}
+	return next
 }
 
 func nthWeekday(year, month int, weekday time.Weekday, nth int) string {
@@ -87,10 +103,13 @@ func goodFriday(year int) string {
 
 // usHoliday 對應 usMarketHolidays(year).has(day)。
 //
-// 規則不看年份，所以六月節在 2022 年以前也算休市，和 Node 相同。隔年元旦可能落在 12 月 31 日。
+// 六月節從 2022 年才開始休市，其他規則不看年份，和 Node 相同。
+// 元旦在星期六時，前一年的 12 月 31 日照常開市，和其他假日不同。
 func usHoliday(year int, day string) bool {
 	switch day {
-	case observed(year, 1, 1), observed(year+1, 1, 1), observed(year, 6, 19), observed(year, 7, 4), observed(year, 12, 25),
+	case observed(year, 6, 19):
+		return year >= 2022
+	case observed(year, 1, 1), observed(year, 7, 4), observed(year, 12, 25),
 		nthWeekday(year, 1, time.Monday, 3), nthWeekday(year, 2, time.Monday, 3), goodFriday(year), lastWeekday(year, 5, time.Monday),
 		nthWeekday(year, 9, time.Monday, 1), nthWeekday(year, 11, time.Thursday, 4):
 		return true

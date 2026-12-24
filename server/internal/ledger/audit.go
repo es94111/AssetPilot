@@ -55,15 +55,47 @@ func (s *Service) Audit(ctx context.Context, r *http.Request, id auth.Identity, 
 	return s.auditRequest(ctx, r, id.Ledger.ID, id, id.Ledger.Role, result)
 }
 
+// AuditClient 記錄 API Token 與 AI 工具寫入共用帳本，包含失敗與被拒絕的，擁有者在帳本管理頁才看得到。
+// e 只要填操作的人、內容與結果，其他由這裡補上。個人帳本不記。
+// r 是使用者自己的程式送來的請求，記下來源；AI 工具的來源只會是 AI 公司的伺服器，傳 nil。
+//
+// 資料可能已經寫入，所以稽核失敗只留在伺服器紀錄，不讓用戶端以為沒有成功而重送。
+func (s *Service) AuditClient(ctx context.Context, r *http.Request, scope Scope, e AuditEntry) {
+	if !scope.Shared {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
+	defer cancel()
+	email, err := dbq.New(s.store.Pool).LedgerUserEmail(ctx, e.ActorID)
+	if err == nil {
+		e.LedgerID, e.ActorEmail, e.ActorRole = scope.LedgerID, email, scope.Role
+		if r != nil {
+			e.IPAddress, e.UserAgent = forwardedFor(r), httpapi.Header(r.Header, "User-Agent")
+		}
+		err = WriteAudit(ctx, s.store.Pool, s.now().UnixMilli(), e)
+	}
+	if err != nil {
+		s.log.Error("帳本稽核寫入失敗", "event", "ledger_audit_failed", "ledgerId", scope.LedgerID, "userId", e.ActorID, "action", e.Action, "err", err)
+	}
+}
+
+// Describe 用請求的方法與路徑說明操作：/api/transactions/abc 的對象是 transactions 的 abc。
+func Describe(r *http.Request) (action, resourceType, resourceID string) {
+	path := requestPath(r)
+	segments := strings.FieldsFunc(strings.TrimPrefix(path, "/api/v1"), func(c rune) bool { return c == '/' })
+	if len(segments) > 0 && segments[0] == "api" {
+		segments = segments[1:]
+	}
+	segments = append(segments, "", "") // 路徑較短時留空字串
+	return strings.ToUpper(r.Method) + " " + path, segments[0], segments[1]
+}
+
 // auditRequest 對應 lib/ledgerContext.ts 的 auditRequest。
 func (s *Service) auditRequest(ctx context.Context, r *http.Request, ledgerID string, id auth.Identity, role auth.Role, result string) error {
-	path := requestPath(r)
-	segments := strings.FieldsFunc(path, func(c rune) bool { return c == '/' })
-	segments = append(segments, "", "", "") // 路徑較短時留空字串
+	action, resourceType, resourceID := Describe(r)
 	return WriteAudit(ctx, s.store.Pool, s.now().UnixMilli(), AuditEntry{
 		LedgerID: ledgerID, ActorID: id.ActorID, ActorEmail: id.Email, ActorRole: role,
-		Action:       strings.ToUpper(r.Method) + " " + path,
-		ResourceType: segments[1], ResourceID: segments[2], Result: result,
+		Action: action, ResourceType: resourceType, ResourceID: resourceID, Result: result,
 		IPAddress: forwardedFor(r),
 		// 這裡存原文，不像登入紀錄會附上裝置識別碼和截字。
 		UserAgent: httpapi.Header(r.Header, "User-Agent"),

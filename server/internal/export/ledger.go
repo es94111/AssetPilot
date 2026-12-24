@@ -75,15 +75,19 @@ func all[T any](ctx context.Context, db store.Querier, q query[T]) iter.Seq2[T, 
 			yield(none, err)
 			return
 		}
-		list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[T])
-		if err != nil {
-			yield(none, err)
-			return
-		}
-		for _, row := range list {
+		defer rows.Close()
+		for rows.Next() { // 逐列轉換，10 萬筆交易不必同時留在記憶體裡
+			row, err := pgx.RowToStructByPos[T](rows)
+			if err != nil {
+				yield(none, err)
+				return
+			}
 			if !yield(row, nil) {
 				return
 			}
+		}
+		if err := rows.Err(); err != nil {
+			yield(none, err)
 		}
 	}
 }
@@ -93,6 +97,13 @@ func or[T comparable](v *T, fallback any) any {
 	var zero T
 	if v == nil || *v == zero {
 		return fallback
+	}
+	return *v
+}
+
+func deref(v *float64) float64 {
+	if v == nil {
+		return 0
 	}
 	return *v
 }
@@ -120,6 +131,7 @@ type accountRow struct {
 	FeeRate              *float64
 	Note, CreatedAt      *string
 	UpdatedAt            *int64
+	Active, ClosingDay   *int64
 	Sort                 int64
 	CursorCreated, ID    string
 }
@@ -127,7 +139,7 @@ type accountRow struct {
 func (h handlers) accounts(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	q := query[accountRow]{
 		base: `SELECT a.name, a.category, a.account_type, a.initial_balance, a.currency, a.icon, a.exclude_from_total,
-			linked.name, a.overseas_fee_rate, a.note, a.created_at, a.updated_at,
+			linked.name, a.overseas_fee_rate, a.note, a.created_at, a.updated_at, a.is_active, a.statement_closing_day,
 			COALESCE(a.sort_order, 0), COALESCE(a.created_at, ''), a.id
 			FROM accounts a LEFT JOIN accounts linked ON linked.id = a.linked_bank_id AND linked.user_id = a.user_id
 			WHERE a.user_id = $1`,
@@ -139,9 +151,16 @@ func (h handlers) accounts(r *http.Request, id auth.Identity) (*httpapi.Response
 			if a.FeeRate != nil {
 				rate = *a.FeeRate
 			}
+			inactive, day := "否", any("")
+			if a.Active != nil && *a.Active == 0 {
+				inactive = "是"
+			}
+			if d := a.ClosingDay; d != nil && *d >= 1 && *d <= 31 { // 其他數字匯不回來，畫面也當成沒有填
+				day = *d
+			}
 			return []any{
 				text(a.Name), text(a.Category), text(a.Kind), or(a.Initial, 0), or(a.Currency, "TWD"), or(a.Icon, "fa-wallet"),
-				yesNo(a.Excluded), text(a.Bank), rate, text(a.Note), text(a.CreatedAt), or(a.UpdatedAt, ""),
+				yesNo(a.Excluded), text(a.Bank), rate, text(a.Note), text(a.CreatedAt), or(a.UpdatedAt, ""), inactive, day,
 			}
 		},
 	}
@@ -151,6 +170,8 @@ func (h handlers) accounts(r *http.Request, id auth.Identity) (*httpapi.Response
 			{Header: "帳戶名稱"}, {Header: "類別"}, {Header: "帳戶類型"}, {Header: "初始餘額", Kind: Number}, {Header: "幣別"}, {Header: "圖示"},
 			{Header: "排除總資產"}, {Header: "連結銀行帳戶"}, {Header: "海外手續費率", Kind: Number, Format: "0.0000"}, {Header: "備註"},
 			{Header: "建立時間", Kind: Date}, {Header: "更新時間", Kind: DateTime},
+			// 新欄位只能加在最後面，舊版讀到會忽略。
+			{Header: "停用"}, {Header: "結帳日", Kind: Number, Format: "0"},
 		},
 	})
 }
@@ -226,6 +247,9 @@ type transactionRow struct {
 	Tags, Note, TagNames *string
 	Category, Parent     *string
 	Account, Destination *string
+	IsFee                int64
+	FeeCurrency          *string // 手續費的原交易
+	FeeOriginal, FeeTWD  *float64
 	CreatedAt            int64
 	ID                   string
 }
@@ -238,9 +262,17 @@ func (t transactionRow) cells() []any {
 	if category != "" && text(t.Parent) != "" {
 		category = *t.Parent + " > " + category
 	}
+	fee := ""
+	if t.IsFee == 1 {
+		fee = "是" // 原交易已經不在
+		if amount := cmp.Or(deref(t.FeeOriginal), deref(t.FeeTWD)); amount > 0 {
+			fee = cmp.Or(text(t.FeeCurrency), "TWD") + " " + string(store.JSNumber(amount))
+		}
+	}
 	return []any{
 		text(t.Date), cmp.Or(typeNames[kind], kind), category, t.Amount, or(t.Currency, "TWD"), or(t.Original, or(t.Amount, "")), or(t.Rate, "1"),
-		or(t.TWD, ""), or(t.Fee, 0), text(t.Account), text(t.Destination), yesNo(t.Excluded), or(t.TagNames, or(t.Tags, "[]")), text(t.Note),
+		or(t.TWD, t.Amount), or(t.Fee, 0), // 舊版匯入的 twd_amount 可能是 0，和畫面一樣改用金額
+		text(t.Account), text(t.Destination), yesNo(t.Excluded), or(t.TagNames, or(t.Tags, "[]")), text(t.Note), fee,
 	}
 }
 
@@ -249,12 +281,14 @@ func (h handlers) transactions(r *http.Request, id auth.Identity) (*httpapi.Resp
 		base: `SELECT t.date, t.type, t.amount, t.currency, t.original_amount, t.fx_rate, t.twd_amount, t.fx_fee, t.exclude_from_stats, t.tags, t.note,
 			(SELECT string_agg(tg.name, '|' ORDER BY tg.name) FROM transaction_tag_links l JOIN transaction_tags tg ON tg.id = l.tag_id AND tg.user_id = l.user_id
 				WHERE l.transaction_id = t.id AND l.user_id = t.user_id),
-			c.name, pc.name, a.name, ta.name, COALESCE(t.created_at, 0), t.id
+			c.name, pc.name, a.name, ta.name, COALESCE(t.is_fx_fee, 0), main.currency, main.original_amount, main.amount,
+			COALESCE(t.created_at, 0), t.id
 			FROM transactions t
 			LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
 			LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
 			LEFT JOIN accounts a ON t.account_id = a.id AND a.user_id = t.user_id
 			LEFT JOIN accounts ta ON t.transfer_to_account_id = ta.id AND ta.user_id = t.user_id
+			LEFT JOIN transactions main ON t.is_fx_fee = 1 AND main.id = t.linked_id AND main.user_id = t.user_id
 			WHERE t.user_id = $1`,
 		args: []any{id.OwnerID}, csv: "t.date DESC, t.created_at DESC",
 		columns: []string{"t.date", "COALESCE(t.created_at, 0)", "t.id"}, desc: true,
@@ -277,6 +311,7 @@ func (h handlers) transactions(r *http.Request, id auth.Identity) (*httpapi.Resp
 			{Header: "日期", Kind: Date}, {Header: "類型"}, {Header: "分類"}, {Header: "金額", Kind: Number}, {Header: "幣別"}, {Header: "原始金額", Kind: Number},
 			{Header: "匯率", Kind: Number, Format: "0.000000"}, {Header: "台幣金額", Kind: Number}, {Header: "匯兌手續費", Kind: Number}, {Header: "帳戶"},
 			{Header: "轉入帳戶"}, {Header: "排除統計"}, {Header: "標籤"}, {Header: "備註"},
+			{Header: "手續費原交易"}, // 新欄位只能加在最後面，舊版讀到會忽略。內容見 imports 的 feeOf
 		},
 	})
 }

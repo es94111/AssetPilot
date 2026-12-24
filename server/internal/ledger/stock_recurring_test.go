@@ -56,7 +56,7 @@ func (m *market) count() int {
 	return m.calls
 }
 
-func TestStockRecurringOncePerDay(t *testing.T) {
+func TestStockRecurringOncePerHour(t *testing.T) {
 	t.Parallel()
 	_, svc := household(t)
 	m := &market{}
@@ -79,11 +79,14 @@ func TestStockRecurringOncePerDay(t *testing.T) {
 		}
 		m.set(StockResult{}, nil, false)
 		check("第一次", 1)
-		check("同一天", 0)
+		check("同一個小時", 0)
 		svc.clock.set(svc.clock.now().Add(24 * time.Hour))
 		m.set(StockResult{Skipped: 1}, nil, false)
 		check("換日後", 1)
-		check("上次有計畫略過", 1)
+		check("上次有計畫略過", 0)
+		svc.clock.set(svc.clock.now().Add(time.Hour))
+		check("略過之後過了一小時", 1)
+		svc.clock.set(svc.clock.now().Add(time.Hour))
 		m.set(StockResult{}, errors.New("查價失敗"), false)
 		check("失敗", 1)
 		check("失敗後重試", 1)
@@ -166,6 +169,49 @@ func TestStockRecurringAudit(t *testing.T) {
 		want := "A|jia|jia@example.test|editor|stock_recurring.generated|stock_transactions||" + c.status + "|||" + c.metadata
 		if len(rows) != 1 || strings.Join(rows[0], "|") != want {
 			t.Errorf("%s 的稽核是 %q，應為 %q", c.name, rows, want)
+		}
+	}
+}
+
+// 計畫停住時每小時都會再試，狀態沒有變就不重複記錄。
+func TestStockRecurringAuditOnlyChanges(t *testing.T) {
+	t.Parallel()
+	s, svc := household(t)
+	m := &market{}
+	jobs := svc.StockRecurring(m.process, m.plans)
+	stuck, broken := StockResult{Skipped: 1}, errors.New("資料庫忙碌")
+	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name) VALUES ('s', 'data-A', '2330', '')`)
+	testdb.Exec(t, s, `INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, updated_at) VALUES ('p', 'data-A', 's', 1000, 'monthly', '2026-12-01', 1)`)
+	rows := 0
+	for _, c := range []struct {
+		name   string
+		result StockResult
+		err    error
+		change string
+		added  int
+	}{
+		{"第一次停住", stuck, nil, "", 1},
+		{"還是停住", stuck, nil, "", 0},
+		{"隔天還是停住", stuck, nil, "", 0},
+		{"多一個計畫停住", StockResult{Skipped: 2}, nil, "", 1},
+		{"恢復買進", StockResult{Generated: 1}, nil, "", 1},
+		{"又買進", StockResult{Generated: 1}, nil, "", 1},
+		{"再次停住", stuck, nil, "", 1},
+		{"跳過一期，計畫有進度", stuck, nil, "last_generated = '2026-12-01'", 1},
+		{"執行失敗", StockResult{}, broken, "", 1},
+		{"同樣的失敗", StockResult{}, broken, "", 0},
+		{"不同的失敗", StockResult{}, errors.New("連線中斷"), "", 1},
+	} {
+		svc.clock.set(svc.now().Add(24 * time.Hour))
+		if c.change != "" {
+			testdb.Exec(t, s, "UPDATE stock_recurring SET "+c.change+", updated_at = $1", svc.now().UnixMilli())
+		}
+		m.set(c.result, c.err, false)
+		_, _ = jobs.ProcessLedger(t.Context(), "data-A", "Asia/Taipei", jiaInA)
+		rows += c.added
+		if got := len(auditRows(t, s)); got != rows {
+			t.Errorf("%s：共 %d 筆稽核，應為 %d 筆", c.name, got, rows)
+			rows = got
 		}
 	}
 }

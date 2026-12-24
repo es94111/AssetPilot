@@ -3,6 +3,7 @@ package stockapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -23,11 +25,12 @@ const (
 	process = "/api/stock-recurring/process"
 )
 
-func fixture(t *testing.T, s *store.Store, price float64) {
+// fixture 的股票目前價格是 999，定期定額不能用。
+func fixture(t *testing.T, s *store.Store) {
 	t.Helper()
 	testdb.User(t, s, "u")
 	addAccount(t, s, "u", "sec")
-	addStock(t, s, "u", "2330", "TW", price)
+	addStock(t, s, "u", "2330", "TW", 999)
 	addPlan(t, s, "u", "p", "2330", "daily", "2026-12-21", 3000, "sec")
 }
 
@@ -35,48 +38,64 @@ func fixture(t *testing.T, s *store.Store, price float64) {
 func TestStopsWithoutPriceSkipsWithoutShares(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 0)
-	h := newSite(t, s, offline)
+	fixture(t, s)
+	market := offline
+	// 12 月 23 日以前買不起一股，之後買得起。
+	prices := roundTrip(func(r *http.Request) (*http.Response, error) {
+		m := twseQuery.FindStringSubmatch(r.URL.String())
+		if m == nil {
+			return flat("1000")(r)
+		}
+		return reply(200, `{"stat":"OK","data":`+monthRows(m[1], func(day string) string {
+			if day <= today {
+				return "3000.5"
+			}
+			return "1000"
+		})+`}`), nil
+	})
+	h := newSite(t, s, roundTrip(func(r *http.Request) (*http.Response, error) { return market(r) }))
 	for range 2 {
 		h.want("POST", process, "", 200, `{"generated":0,"skipped":1,"postponed":0}`)
 		if got := progress(t, s, "p"); got != "無" {
 			t.Fatalf("查不到股價時不能前進，得到 %s", got)
 		}
 	}
-	h.want("PUT", "/api/stocks/2330", `{"currentPrice":3000.5}`, 200, `{"ok":true,"recalculated":0}`)
+	market = prices
 	h.want("POST", process, "", 200, `{"generated":0,"skipped":3,"postponed":0}`)
 	if got := progress(t, s, "p"); got != today || bought(t, s, "u") != "" {
 		t.Fatalf("不足一股應略過三期，得到 %s\n%s", got, bought(t, s, "u"))
 	}
-	// 改了起始日就重新排。這次買得起，之前略過的期數會補上。
-	h.want("PUT", "/api/stocks/2330", `{"currentPrice":1000}`, 200, `{"ok":true,"recalculated":0}`)
-	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":3000,"frequency":"daily","startDate":"2026-12-19","accountId":"sec","note":"存股"}`, 200, `{"ok":true}`)
-	h.want("POST", process, "", 200, `{"generated":5,"skipped":0,"postponed":2}`)
-	want := strings.Join([]string{
-		"p 2026-12-19 2026-12-21 3 1000 4 sec 存股 | 定期定額自動 | 原排程 2026-12-19 順延",
-		"p 2026-12-20 2026-12-21 3 1000 4 sec 存股 | 定期定額自動 | 原排程 2026-12-20 順延",
-		"p 2026-12-21 2026-12-21 3 1000 4 sec 存股 | 定期定額自動",
-		"p 2026-12-22 2026-12-22 3 1000 4 sec 存股 | 定期定額自動",
-		"p 2026-12-23 2026-12-23 3 1000 4 sec 存股 | 定期定額自動",
-	}, "\n")
+	// 略過的期數也算執行過，改了起始日不會再補。
+	edit := func(start string) {
+		t.Helper()
+		h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":3000,"frequency":"daily","startDate":"`+start+`","accountId":"sec","note":"存股"}`, 200, `{"ok":true}`)
+	}
+	edit("2026-12-19")
+	h.want("POST", process, "", 200, `{"generated":0,"skipped":0,"postponed":0}`)
+	h.d.Now = func() time.Time { return testapi.Start.Add(4 * 24 * time.Hour) } // 12 月 27 日，星期日
+	h.want("POST", process, "", 200, `{"generated":2,"skipped":0,"postponed":0}`)
+	want := "p 2026-12-24 2026-12-24 3 1000 4 sec 存股 | 定期定額自動\np 2026-12-25 2026-12-25 3 1000 4 sec 存股 | 定期定額自動"
 	if got := bought(t, s, "u"); got != want {
 		t.Errorf("得到\n%s\n應為\n%s", got, want)
 	}
-	// 再改一次起始日，已經入帳的期數由唯一索引擋下，只補沒有入帳的那一天。
-	h.want("PUT", "/api/stock-recurring/p", `{"stockId":"2330","amount":3000,"frequency":"daily","startDate":"2026-12-18"}`, 200, `{"ok":true}`)
-	h.want("POST", process, "", 200, `{"generated":1,"skipped":5,"postponed":2}`)
-	h.want("POST", process, "", 200, `{"generated":0,"skipped":0,"postponed":0}`)
+	// 往後改就從新的起始日開始，中間不買。
+	edit("2026-12-29")
+	h.d.Now = func() time.Time { return testapi.Start.Add(7 * 24 * time.Hour) }
+	h.want("POST", process, "", 200, `{"generated":2,"skipped":0,"postponed":0}`)
+	if got := bought(t, s, "u"); !strings.HasPrefix(got, want+"\np 2026-12-29 2026-12-29 ") || progress(t, s, "p") != "2026-12-30" {
+		t.Errorf("得到\n%s", got)
+	}
 }
 
 // 舊版的計畫沒有金額與起始日，改用股數乘單價和 next_date。帳戶已刪除的期數全部略過。
 func TestLegacyPlans(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 100)
+	fixture(t, s)
 	testdb.Exec(t, s, `ALTER TABLE stock_recurring DROP CONSTRAINT stock_recurring_frequency_check`)
 	testdb.Exec(t, s, `UPDATE stock_recurring SET amount = NULL, shares = 5, price = 90, frequency = '', freq = 'weekly', start_date = NULL, next_date = '2026-12-16', account_id = NULL, note = NULL`)
 	addPlan(t, s, "u", "q", "2330", "yearly", "2024-02-29", 3000, "deleted")
-	h := newSite(t, s, offline)
+	h := newSite(t, s, flat("100"))
 	if due, err := h.jobs.DuePlans(t.Context(), "u", ""); err != nil || strings.Join(due, " ") != "p q" {
 		t.Fatalf("到期的計畫是 %v %v", due, err)
 	}
@@ -99,7 +118,7 @@ func TestLegacyPlans(t *testing.T) {
 func TestCancelled(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
-	fixture(t, s, 100)
+	fixture(t, s)
 	ctx, cancel := context.WithCancel(t.Context())
 	h := newSite(t, s, roundTrip(func(r *http.Request) (*http.Response, error) {
 		if r.URL.String() != holidayURL {
@@ -139,7 +158,7 @@ func TestProcessOnce(t *testing.T) {
 	const workers, conns = testdb.Workers, testdb.Workers + 2
 	setup := func(t *testing.T) *site {
 		s := testdb.NewSize(t, conns)
-		fixture(t, s, 100)
+		fixture(t, s)
 		testdb.Exec(t, s, `DROP INDEX idx_stock_tx_recurring_period`)
 		h := newSite(t, s, flat("100"))
 		h.want("GET", "/api/stock-settings", "", 200, `{"feeRate":0.001425,"feeDiscount":1,"feeMinLot":20,"feeMinOdd":1,"sellTaxRateStock":0.003,"sellTaxRateEtf":0.001,"sellTaxRateWarrant":0.001,"sellTaxMin":1}`)
@@ -151,9 +170,8 @@ func TestProcessOnce(t *testing.T) {
 	}
 	t.Run("不上鎖的對照組", func(t *testing.T) {
 		h := setup(t)
-		var ready sync.WaitGroup
-		ready.Add(workers)
-		testdb.Together(workers, func(int) { h.unchecked(t, "p", func() { ready.Done(); ready.Wait() }) })
+		// 擋住寫入，等 20 個都看過「這天還沒買過」才放行。
+		gated(t, h.s, "stock_transactions", workers, func(int) { h.unchecked(t, "p", func() {}) })
 		if n := count(t, h.s); n != workers {
 			t.Errorf("對照組應重複入帳 %d 次，得到 %d", workers, n)
 		}
@@ -204,7 +222,7 @@ func TestChangesDuringLookup(t *testing.T) {
 		setup := func(t *testing.T, transport http.RoundTripper) *site {
 			t.Parallel()
 			s := testdb.New(t)
-			fixture(t, s, 1)
+			fixture(t, s)
 			addStock(t, s, "u", "0050", "TW", 1)
 			testdb.Exec(t, s, `UPDATE stock_recurring SET frequency = 'yearly', start_date = $1`, today)
 			// 外鍵也會擋下已刪除的股票。拿掉之後才看得出程式自己有沒有檢查。
@@ -249,5 +267,42 @@ func TestChangesDuringLookup(t *testing.T) {
 				t.Errorf("得到 %q，應為 %q", got, c.want)
 			}
 		})
+	}
+}
+
+// 主機時間往回校、使用者換時區、停機幾天後再執行，都不能重複買或漏買。
+func TestClockChanges(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	fixture(t, s)
+	h := newSite(t, s, flat("100"))
+	for _, c := range []struct{ now, zone, last string }{
+		{"2026-12-22T15:59:59Z", "Asia/Taipei", "2026-12-22"},
+		{"2026-12-22T16:00:00Z", "America/Los_Angeles", "2026-12-22"}, // 台北已經是 23 日
+		{"2026-12-22T16:00:00Z", "Asia/Taipei", "2026-12-23"},
+		{"2026-12-20T00:00:00Z", "Asia/Taipei", "2026-12-23"}, // 往回校
+		{"2027-01-04T01:00:00Z", "Asia/Taipei", "2027-01-04"}, // 停機跨年
+		{"2028-03-01T00:00:00Z", "Asia/Taipei", "2028-03-01"}, // 閏年
+	} {
+		at, err := time.Parse(time.RFC3339, c.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.d.Now = func() time.Time { return at }
+		if _, err := h.jobs.Process(t.Context(), "u", c.zone); err != nil {
+			t.Fatal(err)
+		}
+		if got := progress(t, s, "p"); got != c.last {
+			t.Errorf("%s %s 處理到 %s，應為 %s", c.now, c.zone, got, c.last)
+		}
+	}
+	days := 0 // 每個平日買一次，週末的期數順延到星期一，和星期一合併
+	for d := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC); d.Before(time.Date(2028, 3, 2, 0, 0, 0, 0, time.UTC)); d = d.AddDate(0, 0, 1) {
+		if d.Weekday() != time.Saturday && d.Weekday() != time.Sunday {
+			days++
+		}
+	}
+	if got := testdb.One[string](t, s, "SELECT count(*) || ' ' || count(DISTINCT date) FROM stock_transactions"); got != fmt.Sprintf("%d %d", days, days) {
+		t.Errorf("應有 %d 個交易日各一筆，得到 %s", days, got)
 	}
 }

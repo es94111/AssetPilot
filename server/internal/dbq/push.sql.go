@@ -201,7 +201,7 @@ func (q *Queries) PushDividends(ctx context.Context, arg PushDividendsParams) ([
 const pushExceededBudgets = `-- name: PushExceededBudgets :many
 SELECT b.id FROM budgets b
 WHERE b.user_id = $1 AND b.year_month = $2 AND b.amount > 0 AND b.amount::float8 < (
-  SELECT COALESCE(SUM(t.twd_amount), 0)::float8 FROM transactions t
+  SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)::float8 FROM transactions t
   WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE $2 || '%' AND t.exclude_from_stats = 0
     AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id OR (
       t.category_id IN (SELECT c.id FROM categories c WHERE c.parent_id = b.category_id AND c.user_id = b.user_id)
@@ -499,6 +499,18 @@ WHERE lock_name = 'event-scan' AND lock_owner = $1
 func (q *Queries) PushReleaseLease(ctx context.Context, lockOwner string) error {
 	_, err := q.db.Exec(ctx, pushReleaseLease, lockOwner)
 	return err
+}
+
+const pushRemoveAll = `-- name: PushRemoveAll :execrows
+DELETE FROM web_push_subscriptions WHERE user_id = $1
+`
+
+func (q *Queries) PushRemoveAll(ctx context.Context, userID string) (int64, error) {
+	result, err := q.db.Exec(ctx, pushRemoveAll, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const pushRemoveEndpoint = `-- name: PushRemoveEndpoint :execrows

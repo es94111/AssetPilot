@@ -57,8 +57,8 @@ PostgreSQL，應用程式的資料表、啟動時 schema 檢查與所有 SQL 都
 說明：
 
 - 程式啟動時會自動辨識 Supabase 主機：字串沒有 `sslmode` 時自動啟用
-  TLS；`pgbouncer=true` 會先被移除再交給 node-postgres（該參數是給
-  Prisma 的提示，node-postgres 送出會被伺服器拒絕）。
+  TLS；`pgbouncer=true` 會先被移除再連線（該參數是給
+  Prisma 的提示，送出會被伺服器拒絕）。
 - Transaction pooler 下執行期 pool 上限預設 10，可用
   `DATABASE_POOL_MAX` 覆寫。
 - 資料庫還原鎖（`pg_try_advisory_xact_lock` 需在同一連線持有到還原
@@ -85,8 +85,8 @@ docker compose up -d --no-deps assetpilot
 `--no-deps` 是必要的：app 的 `depends_on` 仍列有本機 `postgres` 服務。
 啟動後依 README 的「首次部署與驗收」流程建立管理員並登入確認。
 
-用 Node.js 直接執行時同理：把 `.env` 的 `DATABASE_URL` / `DIRECT_URL`
-換成上面兩條字串後 `npm run build && npm start` 即可。
+自行建置執行時同理：把 `.env` 的 `DATABASE_URL` / `DIRECT_URL`
+換成上面兩條字串，再依 README 的「自行建置」啟動。
 
 ## 4. 搬移既有資料（選用）
 

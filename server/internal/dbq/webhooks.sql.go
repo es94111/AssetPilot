@@ -10,7 +10,7 @@ import (
 )
 
 const webhooksActive = `-- name: WebhooksActive :many
-SELECT id, events FROM webhook_subscriptions WHERE user_id = $1 AND active = 1 FOR KEY SHARE
+SELECT id, events FROM webhook_subscriptions WHERE user_id = $1 AND active = 1 ORDER BY id FOR KEY SHARE
 `
 
 type WebhooksActiveRow struct {
@@ -19,6 +19,7 @@ type WebhooksActiveRow struct {
 }
 
 // 刪除訂閱會等這個交易結束，才不會留下沒有訂閱的待投遞紀錄。
+// 依 id 上鎖，和 WebhooksLockAll 順序相同才不會互相等待。
 func (q *Queries) WebhooksActive(ctx context.Context, userID string) ([]WebhooksActiveRow, error) {
 	rows, err := q.db.Query(ctx, webhooksActive, userID)
 	if err != nil {
@@ -37,6 +38,23 @@ func (q *Queries) WebhooksActive(ctx context.Context, userID string) ([]Webhooks
 		return nil, err
 	}
 	return items, nil
+}
+
+const webhooksCancelPending = `-- name: WebhooksCancelPending :exec
+UPDATE webhook_deliveries SET status = 'failed', last_error = $1::text, updated_at = $2::bigint, next_retry_at = 0
+ WHERE user_id = $3 AND status = 'pending'
+`
+
+type WebhooksCancelPendingParams struct {
+	LastError string
+	NowMs     int64
+	UserID    string
+}
+
+// 清掉 next_retry_at 之後，正在投遞的程式也會因為租約不同而不再排定重試。
+func (q *Queries) WebhooksCancelPending(ctx context.Context, arg WebhooksCancelPendingParams) error {
+	_, err := q.db.Exec(ctx, webhooksCancelPending, arg.LastError, arg.NowMs, arg.UserID)
+	return err
 }
 
 const webhooksClaim = `-- name: WebhooksClaim :execrows
@@ -60,9 +78,9 @@ func (q *Queries) WebhooksClaim(ctx context.Context, arg WebhooksClaimParams) (i
 }
 
 const webhooksClaimed = `-- name: WebhooksClaimed :one
-SELECT d.event_type, d.payload, d.attempts, d.subscription_id, s.url, s.secret_encrypted
+SELECT d.event_type, d.payload, d.attempts, d.subscription_id, s.url, s.secret_encrypted, s.active
   FROM webhook_deliveries d LEFT JOIN webhook_subscriptions s ON s.id = d.subscription_id
- WHERE d.id = $1
+ WHERE d.id = $1 AND d.status = 'pending'
 `
 
 type WebhooksClaimedRow struct {
@@ -72,6 +90,7 @@ type WebhooksClaimedRow struct {
 	SubscriptionID  string
 	Url             *string
 	SecretEncrypted *string
+	Active          *int64
 }
 
 func (q *Queries) WebhooksClaimed(ctx context.Context, id string) (WebhooksClaimedRow, error) {
@@ -84,6 +103,7 @@ func (q *Queries) WebhooksClaimed(ctx context.Context, id string) (WebhooksClaim
 		&i.SubscriptionID,
 		&i.Url,
 		&i.SecretEncrypted,
+		&i.Active,
 	)
 	return i, err
 }
@@ -187,25 +207,72 @@ func (q *Queries) WebhooksDeliveries(ctx context.Context, arg WebhooksDeliveries
 	return items, nil
 }
 
+const webhooksDisableAll = `-- name: WebhooksDisableAll :execrows
+UPDATE webhook_subscriptions SET active = 0, updated_at = $1::bigint WHERE user_id = $2 AND active = 1
+`
+
+type WebhooksDisableAllParams struct {
+	NowMs  int64
+	UserID string
+}
+
+func (q *Queries) WebhooksDisableAll(ctx context.Context, arg WebhooksDisableAllParams) (int64, error) {
+	result, err := q.db.Exec(ctx, webhooksDisableAll, arg.NowMs, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const webhooksDrop = `-- name: WebhooksDrop :exec
+UPDATE webhook_deliveries SET status = 'failed', last_error = $1::text, updated_at = $2::bigint
+ WHERE id = $3 AND status = 'pending'
+`
+
+type WebhooksDropParams struct {
+	LastError string
+	NowMs     int64
+	ID        string
+}
+
+// 訂閱已刪除或停用，不再投遞。
+func (q *Queries) WebhooksDrop(ctx context.Context, arg WebhooksDropParams) error {
+	_, err := q.db.Exec(ctx, webhooksDrop, arg.LastError, arg.NowMs, arg.ID)
+	return err
+}
+
 const webhooksDue = `-- name: WebhooksDue :many
-SELECT id, next_retry_at FROM webhook_deliveries
- WHERE status = 'pending' AND attempts < $1 AND (next_retry_at = 0 OR next_retry_at <= $2::bigint)
- ORDER BY created_at LIMIT $3
+SELECT id, subscription_id, next_retry_at FROM (
+  SELECT id, subscription_id, next_retry_at, created_at, row_number() OVER (PARTITION BY user_id ORDER BY created_at, id) AS turn
+    FROM webhook_deliveries
+   WHERE status = 'pending' AND attempts < $1 AND (next_retry_at = 0 OR next_retry_at <= $2::bigint)
+     AND subscription_id <> ALL(COALESCE($3::text[], '{}'))
+) due WHERE turn <= $4::bigint ORDER BY turn, created_at, id LIMIT $5
 `
 
 type WebhooksDueParams struct {
 	MaxAttempts int64
 	NowMs       int64
+	Skip        []string
+	PerUser     int64
 	Batch       int32
 }
 
 type WebhooksDueRow struct {
-	ID          string
-	NextRetryAt *int64
+	ID             string
+	SubscriptionID string
+	NextRetryAt    *int64
 }
 
+// 每個人輪流，一次最多 per_user 筆。一個人一次改幾百筆交易時，其他人的事件不必等它全部送完。
 func (q *Queries) WebhooksDue(ctx context.Context, arg WebhooksDueParams) ([]WebhooksDueRow, error) {
-	rows, err := q.db.Query(ctx, webhooksDue, arg.MaxAttempts, arg.NowMs, arg.Batch)
+	rows, err := q.db.Query(ctx, webhooksDue,
+		arg.MaxAttempts,
+		arg.NowMs,
+		arg.Skip,
+		arg.PerUser,
+		arg.Batch,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +280,7 @@ func (q *Queries) WebhooksDue(ctx context.Context, arg WebhooksDueParams) ([]Web
 	items := []WebhooksDueRow{}
 	for rows.Next() {
 		var i WebhooksDueRow
-		if err := rows.Scan(&i.ID, &i.NextRetryAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.SubscriptionID, &i.NextRetryAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -386,6 +453,15 @@ func (q *Queries) WebhooksLock(ctx context.Context, arg WebhooksLockParams) erro
 	return err
 }
 
+const webhooksLockAll = `-- name: WebhooksLockAll :exec
+SELECT id FROM webhook_subscriptions WHERE user_id = $1 ORDER BY id FOR UPDATE
+`
+
+func (q *Queries) WebhooksLockAll(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, webhooksLockAll, userID)
+	return err
+}
+
 const webhooksMarkFailure = `-- name: WebhooksMarkFailure :exec
 UPDATE webhook_subscriptions SET last_failure_at = $1::bigint, updated_at = $1::bigint WHERE id = $2
 `
@@ -414,19 +490,15 @@ func (q *Queries) WebhooksMarkSuccess(ctx context.Context, arg WebhooksMarkSucce
 	return err
 }
 
-const webhooksOrphaned = `-- name: WebhooksOrphaned :exec
-UPDATE webhook_deliveries SET status = 'failed', last_error = $1::text, updated_at = $2::bigint WHERE id = $3
+const webhooksSubscribed = `-- name: WebhooksSubscribed :one
+SELECT EXISTS (SELECT 1 FROM webhook_subscriptions WHERE user_id = $1 AND active = 1)
 `
 
-type WebhooksOrphanedParams struct {
-	LastError string
-	NowMs     int64
-	ID        string
-}
-
-func (q *Queries) WebhooksOrphaned(ctx context.Context, arg WebhooksOrphanedParams) error {
-	_, err := q.db.Exec(ctx, webhooksOrphaned, arg.LastError, arg.NowMs, arg.ID)
-	return err
+func (q *Queries) WebhooksSubscribed(ctx context.Context, userID string) (bool, error) {
+	row := q.db.QueryRow(ctx, webhooksSubscribed, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const webhooksUpdate = `-- name: WebhooksUpdate :one

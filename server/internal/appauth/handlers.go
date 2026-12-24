@@ -41,12 +41,12 @@ func (s *Service) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 }
 
 // exchange 用票券換取登入。只收 JSON 可以擋掉其他網站用表單送來的請求；
-// App 不送 Origin，有送的一定是瀏覽器，必須在信任清單內。
+// 來源的檢查見 config.SignInOrigin。
 func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 	if !strings.Contains(strings.ToLower(httpapi.Header(r.Header, "Content-Type")), "application/json") {
 		return nil, httpapi.Reject(http.StatusUnsupportedMediaType, "不支援的請求格式")
 	}
-	if jsin.Trim(httpapi.Header(r.Header, "Origin")) != "" && !config.TrustedBrowserOrigin(s.d.Env, r.Header) {
+	if !config.SignInOrigin(s.d.Env, r.Header) {
 		return nil, httpapi.Reject(http.StatusForbidden, "不被信任的請求來源")
 	}
 	body := jsin.Read(r.Body, 10<<20)
@@ -80,10 +80,30 @@ func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
 	if !active || version != t.tokenVersion {
 		return nil, expired
 	}
-	// 先建立登入再寫紀錄，沒有成功的登入才不會留下成功紀錄。
-	session, err := s.d.Auth.CreateSession(ctx, r, user.ID, version)
+	signer, err := s.d.Auth.Signer(ctx) // 會查資料庫，要在交易之前取得
 	if err != nil {
 		return nil, err
+	}
+	// 先建立登入再寫紀錄，沒有成功的登入才不會留下成功紀錄。
+	var session auth.Session
+	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		// 上面檢查完才復原帳號的，也不能換到新的登入。
+		if active, err = auth.HoldSession(ctx, tx, t.userID, t.sessionID); err != nil || !active {
+			return err
+		}
+		q := dbq.New(tx)
+		loginAt, err := q.LoginSessionStartedAt(ctx, dbq.LoginSessionStartedAtParams{ID: t.sessionID, UserID: t.userID})
+		if err != nil {
+			return err
+		}
+		session, err = signer.ContinueSession(ctx, tx, r, user.ID, version, loginAt)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !active {
+		return nil, expired
 	}
 	login := auth.LoginUser{ID: user.ID, Email: user.Email, IsAdmin: user.IsAdmin != nil && *user.IsAdmin != 0}
 	record, err := s.d.Auth.RecordLogin(ctx, r, login, "passkey")

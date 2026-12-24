@@ -54,15 +54,14 @@ type DailyTotal struct {
 
 // Events 對應 buildCalendarEvents，列出區間內的事件，依日期、種類、ID 排序。
 //
-// ownerID 是帳本的資料擁有者，actorID 是登入的人：股利屬於個人，不隨帳本改變。
-// 要和 DailyTotals 一致時，db 傳 ReadSnapshot 的交易。
-func Events(ctx context.Context, db dbq.DBTX, ownerID, actorID string, r usertime.CalendarRange) ([]Event, error) {
+// ownerID 是帳本的資料擁有者。要和 DailyTotals 一致時，db 傳 ReadSnapshot 的交易。
+func Events(ctx context.Context, db dbq.DBTX, ownerID string, r usertime.CalendarRange) ([]Event, error) {
 	q := dbq.New(db)
 	entries, err := q.CalendarTransactions(ctx, dbq.CalendarTransactionsParams{UserID: ownerID, FromDate: r.From, ToDate: r.To})
 	if err != nil {
 		return nil, err
 	}
-	dividends, err := q.CalendarDividends(ctx, dbq.CalendarDividendsParams{UserID: actorID, FromDate: r.From, ToDate: r.To})
+	dividends, err := q.CalendarDividends(ctx, dbq.CalendarDividendsParams{UserID: ownerID, FromDate: r.From, ToDate: r.To})
 	if err != nil {
 		return nil, err
 	}

@@ -67,7 +67,7 @@ else
         ;;
     esac
     case "$file" in
-      Dockerfile | .dockerignore | .github/workflows/docker-publish.yml | \
+      Dockerfile | Dockerfile.go | Dockerfile.go.dockerignore | .dockerignore | .github/workflows/docker-publish.yml | \
         .github/scripts/container-* | .github/scripts/loopback-registry.sh | \
         .github/scripts/assemble-candidate-index.sh | .github/scripts/publish-container.sh)
         pipeline=true

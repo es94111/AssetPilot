@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { getDB, initDB } from '../../lib/db.ts';
 import { createLoginSession } from '../../lib/sessionHelpers.ts';
-import * as stocks from '../../lib/stockHelpers.ts';
+import * as helpers from '../../lib/stockHelpers.ts';
+import * as holdings from '../../lib/stockHoldings.ts';
 import * as realized from '../../app/api/stock-realized/route.ts';
 import * as realizedPL from '../../app/api/stock-realized-pl/route.ts';
 import * as trades from '../../app/api/stock-transactions/route.ts';
@@ -22,6 +23,7 @@ globalThis.Date = class extends RealDate {
   constructor(...args) { super(...(args.length ? args : [++clock])); }
   static now() { return ++clock; }
 };
+const stocks = { ...helpers, ...holdings };
 const attempt = (fn) => { try { return fn(); } catch (e) { return { thrown: e.message }; } };
 const answers = calls.map(([name, ...args]) => attempt(() => stocks[name](user, ...args)));
 

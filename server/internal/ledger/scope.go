@@ -32,6 +32,7 @@ type Scope struct {
 //
 // userID 是憑證所屬的使用者。ledgerID 空白代表個人帳本。每次呼叫都重新查成員資格，
 // 不要保存結果。沒有權限時回傳 ErrNotMember、ErrReadOnly 或 ErrNotFound。
+// ErrReadOnly 會附上帳本，只能用來寫稽核。
 func (s *Service) ResolveScope(ctx context.Context, userID, ledgerID string, write bool) (Scope, error) {
 	userID, ledgerID = jsin.Trim(userID), jsin.Trim(ledgerID)
 	if userID == "" {
@@ -51,13 +52,14 @@ func (s *Service) ResolveScope(ctx context.Context, userID, ledgerID string, wri
 	if !found || !isRole(role) {
 		return Scope{}, ErrNotMember
 	}
-	if write && !CanWrite(role) {
-		return Scope{}, ErrReadOnly
-	}
-	return Scope{
+	scope := Scope{
 		LedgerID: row.ID, OwnerID: cmp.Or(row.DataOwnerID, userID), Role: role, Shared: row.IsShared == 1,
 		Name: row.Name, Timezone: cmp.Or(row.Timezone, usertime.Taipei),
-	}, nil
+	}
+	if write && !CanWrite(role) {
+		return scope, ErrReadOnly
+	}
+	return scope, nil
 }
 
 // Summary 是使用者可以選擇的一本帳本。

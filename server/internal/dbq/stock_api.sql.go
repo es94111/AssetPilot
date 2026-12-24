@@ -31,7 +31,7 @@ func (q *Queries) StockAPIAdvancePlan(ctx context.Context, arg StockAPIAdvancePl
 }
 
 const stockAPIAutoTaxedSales = `-- name: StockAPIAutoTaxedSales :many
-SELECT id, shares, price FROM stock_transactions
+SELECT id, date, shares, price, day_trade FROM stock_transactions
 WHERE user_id = $1 AND stock_id = $2 AND type = 'sell' AND COALESCE(tax_auto_calculated, 1) = 1 ORDER BY id
 `
 
@@ -41,9 +41,11 @@ type StockAPIAutoTaxedSalesParams struct {
 }
 
 type StockAPIAutoTaxedSalesRow struct {
-	ID     string
-	Shares float64
-	Price  float64
+	ID       string
+	Date     string
+	Shares   float64
+	Price    float64
+	DayTrade *int64
 }
 
 func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTaxedSalesParams) ([]StockAPIAutoTaxedSalesRow, error) {
@@ -55,7 +57,13 @@ func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTa
 	items := []StockAPIAutoTaxedSalesRow{}
 	for rows.Next() {
 		var i StockAPIAutoTaxedSalesRow
-		if err := rows.Scan(&i.ID, &i.Shares, &i.Price); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Date,
+			&i.Shares,
+			&i.Price,
+			&i.DayTrade,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -64,6 +72,24 @@ func (q *Queries) StockAPIAutoTaxedSales(ctx context.Context, arg StockAPIAutoTa
 		return nil, err
 	}
 	return items, nil
+}
+
+const stockAPIBoughtOn = `-- name: StockAPIBoughtOn :one
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE recurring_plan_id = $1 AND user_id = $2 AND date = $3)
+`
+
+type StockAPIBoughtOnParams struct {
+	PlanID *string
+	UserID string
+	Date   string
+}
+
+// 這個計畫在這個交易日是不是已經買過。
+func (q *Queries) StockAPIBoughtOn(ctx context.Context, arg StockAPIBoughtOnParams) (bool, error) {
+	row := q.db.QueryRow(ctx, stockAPIBoughtOn, arg.PlanID, arg.UserID, arg.Date)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const stockAPIDelete = `-- name: StockAPIDelete :execrows
@@ -130,8 +156,10 @@ const stockAPIDeleteUnused = `-- name: StockAPIDeleteUnused :execrows
 DELETE FROM stocks s WHERE s.user_id = $1
   AND NOT EXISTS (SELECT 1 FROM stock_transactions t WHERE t.stock_id = s.id AND t.user_id = s.user_id)
   AND NOT EXISTS (SELECT 1 FROM stock_dividends d WHERE d.stock_id = s.id AND d.user_id = s.user_id)
+  AND NOT EXISTS (SELECT 1 FROM stock_recurring r WHERE r.stock_id = s.id AND r.user_id = s.user_id AND r.is_active = 1)
 `
 
+// 剛設定好、還沒到第一期的定期定額沒有交易，刪掉股票會連同計畫一起刪除，所以啟用中的要保留。
 func (q *Queries) StockAPIDeleteUnused(ctx context.Context, userID string) (int64, error) {
 	result, err := q.db.Exec(ctx, stockAPIDeleteUnused, userID)
 	if err != nil {
@@ -141,10 +169,11 @@ func (q *Queries) StockAPIDeleteUnused(ctx context.Context, userID string) (int6
 }
 
 const stockAPIDividends = `-- name: StockAPIDividends :many
-SELECT stock_id, date, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date DESC
+SELECT id, stock_id, date, cash_dividend, stock_dividend_shares FROM stock_dividends WHERE user_id = $1 ORDER BY date DESC
 `
 
 type StockAPIDividendsRow struct {
+	ID                  string
 	StockID             string
 	Date                string
 	CashDividend        *float64
@@ -161,6 +190,7 @@ func (q *Queries) StockAPIDividends(ctx context.Context, userID string) ([]Stock
 	for rows.Next() {
 		var i StockAPIDividendsRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.StockID,
 			&i.Date,
 			&i.CashDividend,
@@ -177,9 +207,11 @@ func (q *Queries) StockAPIDividends(ctx context.Context, userID string) ([]Stock
 }
 
 const stockAPIDuePlans = `-- name: StockAPIDuePlans :many
-SELECT id, COALESCE(NULLIF(frequency, ''), freq, '')::text AS frequency,
-  COALESCE(NULLIF(start_date, ''), next_date, '')::text AS start_date, COALESCE(last_generated, '')::text AS last_generated
-FROM stock_recurring WHERE user_id = $1 AND is_active = 1 ORDER BY created_at, id
+SELECT r.id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_generated
+FROM stock_recurring r WHERE r.user_id = $1 AND r.is_active = 1 ORDER BY r.created_at, r.id
 `
 
 type StockAPIDuePlansRow struct {
@@ -190,6 +222,7 @@ type StockAPIDuePlansRow struct {
 }
 
 // 啟用中的計畫。舊版的計畫把週期和起始日存在 freq 與 next_date。Node 沒有指定順序，這裡依建立先後。
+// 舊版在修改起始日時會清空 last_generated，所以也要看已經入帳的最後一期。
 func (q *Queries) StockAPIDuePlans(ctx context.Context, userID string) ([]StockAPIDuePlansRow, error) {
 	rows, err := q.db.Query(ctx, stockAPIDuePlans, userID)
 	if err != nil {
@@ -325,7 +358,7 @@ func (q *Queries) StockAPIInsertPlan(ctx context.Context, arg StockAPIInsertPlan
 }
 
 const stockAPILock = `-- name: StockAPILock :one
-SELECT market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT symbol, market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type StockAPILockParams struct {
@@ -334,6 +367,7 @@ type StockAPILockParams struct {
 }
 
 type StockAPILockRow struct {
+	Symbol    string
 	Market    *string
 	StockType *string
 }
@@ -342,7 +376,7 @@ type StockAPILockRow struct {
 func (q *Queries) StockAPILock(ctx context.Context, arg StockAPILockParams) (StockAPILockRow, error) {
 	row := q.db.QueryRow(ctx, stockAPILock, arg.ID, arg.UserID)
 	var i StockAPILockRow
-	err := row.Scan(&i.Market, &i.StockType)
+	err := row.Scan(&i.Symbol, &i.Market, &i.StockType)
 	return i, err
 }
 
@@ -363,10 +397,12 @@ func (q *Queries) StockAPILockPlan(ctx context.Context, arg StockAPILockPlanPara
 
 const stockAPIPlan = `-- name: StockAPIPlan :one
 SELECT r.stock_id, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
-  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date, COALESCE(r.last_generated, '')::text AS last_generated,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_generated,
   COALESCE(r.amount, 0)::numeric AS amount, COALESCE(r.shares, 0)::numeric AS shares, COALESCE(r.price, 0)::numeric AS price,
   COALESCE(r.account_id, '')::text AS account_id, COALESCE(r.note, '')::text AS note,
-  COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.market, '')::text AS market, COALESCE(s.current_price, 0)::numeric AS current_price,
+  COALESCE(s.symbol, '')::text AS symbol, COALESCE(s.market, '')::text AS market,
   (btrim(COALESCE(r.account_id, ''), E' \t\n\r\f\v') <> '' AND NOT EXISTS (
     SELECT 1 FROM accounts a WHERE a.id = btrim(r.account_id, E' \t\n\r\f\v') AND a.user_id = r.user_id))::boolean AS account_missing
 FROM stock_recurring r LEFT JOIN stocks s ON s.id = r.stock_id AND s.user_id = r.user_id
@@ -390,7 +426,6 @@ type StockAPIPlanRow struct {
 	Note           string
 	Symbol         string
 	Market         string
-	CurrentPrice   float64
 	AccountMissing bool
 }
 
@@ -410,7 +445,6 @@ func (q *Queries) StockAPIPlan(ctx context.Context, arg StockAPIPlanParams) (Sto
 		&i.Note,
 		&i.Symbol,
 		&i.Market,
-		&i.CurrentPrice,
 		&i.AccountMissing,
 	)
 	return i, err
@@ -432,25 +466,102 @@ func (q *Queries) StockAPIPlanActive(ctx context.Context, arg StockAPIPlanActive
 	return is_active, err
 }
 
-const stockAPIPlanDates = `-- name: StockAPIPlanDates :one
-SELECT start_date, last_generated FROM stock_recurring WHERE id = $1 AND user_id = $2
+const stockAPIPlanProgress = `-- name: StockAPIPlanProgress :one
+SELECT COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency, COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  r.last_generated, GREATEST(COALESCE(r.last_generated, ''), COALESCE((SELECT max(t.period_start_date) FROM stock_transactions t
+    WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id), ''))::text AS last_period
+FROM stock_recurring r WHERE r.id = $1 AND r.user_id = $2
 `
 
-type StockAPIPlanDatesParams struct {
+type StockAPIPlanProgressParams struct {
 	ID     string
 	UserID string
 }
 
-type StockAPIPlanDatesRow struct {
-	StartDate     *string
+type StockAPIPlanProgressRow struct {
+	Frequency     string
+	StartDate     string
 	LastGenerated *string
+	LastPeriod    string
 }
 
-func (q *Queries) StockAPIPlanDates(ctx context.Context, arg StockAPIPlanDatesParams) (StockAPIPlanDatesRow, error) {
-	row := q.db.QueryRow(ctx, stockAPIPlanDates, arg.ID, arg.UserID)
-	var i StockAPIPlanDatesRow
-	err := row.Scan(&i.StartDate, &i.LastGenerated)
+// last_generated 是原本的進度，last_period 另外看已經入帳的最後一期。
+func (q *Queries) StockAPIPlanProgress(ctx context.Context, arg StockAPIPlanProgressParams) (StockAPIPlanProgressRow, error) {
+	row := q.db.QueryRow(ctx, stockAPIPlanProgress, arg.ID, arg.UserID)
+	var i StockAPIPlanProgressRow
+	err := row.Scan(
+		&i.Frequency,
+		&i.StartDate,
+		&i.LastGenerated,
+		&i.LastPeriod,
+	)
 	return i, err
+}
+
+const stockAPIPlanStops = `-- name: StockAPIPlanStops :many
+SELECT r.id, (COALESCE(r.is_active, 0) <> 0)::boolean AS active, COALESCE(NULLIF(r.frequency, ''), r.freq, '')::text AS frequency,
+  COALESCE(NULLIF(r.start_date, ''), r.next_date, '')::text AS start_date,
+  GREATEST(COALESCE(r.last_generated, ''), COALESCE(b.period, ''))::text AS last_period,
+  COALESCE(b.period, '')::text AS bought_period, COALESCE(b.day, '')::text AS bought_date,
+  COALESCE(r.amount, 0)::numeric AS amount, COALESCE(r.shares, 0)::numeric AS shares, COALESCE(r.price, 0)::numeric AS price,
+  COALESCE(s.current_price, 0)::numeric AS current_price, COALESCE(s.market, '')::text AS market,
+  (btrim(COALESCE(r.account_id, '')) <> '' AND NOT EXISTS (
+    SELECT 1 FROM accounts a WHERE a.id = btrim(r.account_id) AND a.user_id = r.user_id))::boolean AS account_missing
+FROM stock_recurring r LEFT JOIN stocks s ON s.id = r.stock_id AND s.user_id = r.user_id
+LEFT JOIN LATERAL (SELECT max(t.period_start_date) AS period, max(t.date) AS day FROM stock_transactions t
+  WHERE t.recurring_plan_id = r.id AND t.user_id = r.user_id) b ON TRUE
+WHERE r.user_id = $1
+`
+
+type StockAPIPlanStopsRow struct {
+	ID             string
+	Active         bool
+	Frequency      string
+	StartDate      string
+	LastPeriod     string
+	BoughtPeriod   string
+	BoughtDate     string
+	Amount         float64
+	Shares         float64
+	Price          float64
+	CurrentPrice   float64
+	Market         string
+	AccountMissing bool
+}
+
+// 判斷每個計畫為什麼沒有買進。
+func (q *Queries) StockAPIPlanStops(ctx context.Context, userID string) ([]StockAPIPlanStopsRow, error) {
+	rows, err := q.db.Query(ctx, stockAPIPlanStops, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StockAPIPlanStopsRow{}
+	for rows.Next() {
+		var i StockAPIPlanStopsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Active,
+			&i.Frequency,
+			&i.StartDate,
+			&i.LastPeriod,
+			&i.BoughtPeriod,
+			&i.BoughtDate,
+			&i.Amount,
+			&i.Shares,
+			&i.Price,
+			&i.CurrentPrice,
+			&i.Market,
+			&i.AccountMissing,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const stockAPIPlanTargets = `-- name: StockAPIPlanTargets :one
@@ -516,19 +627,21 @@ func (q *Queries) StockAPISaveSettings(ctx context.Context, arg StockAPISaveSett
 }
 
 const stockAPISetPlanActive = `-- name: StockAPISetPlanActive :exec
-UPDATE stock_recurring SET is_active = $1, updated_at = $2 WHERE id = $3 AND user_id = $4
+UPDATE stock_recurring SET is_active = $1, last_generated = $2, updated_at = $3 WHERE id = $4 AND user_id = $5
 `
 
 type StockAPISetPlanActiveParams struct {
-	IsActive  *int64
-	UpdatedAt *int64
-	ID        string
-	UserID    string
+	IsActive      *int64
+	LastGenerated *string
+	UpdatedAt     *int64
+	ID            string
+	UserID        string
 }
 
 func (q *Queries) StockAPISetPlanActive(ctx context.Context, arg StockAPISetPlanActiveParams) error {
 	_, err := q.db.Exec(ctx, stockAPISetPlanActive,
 		arg.IsActive,
+		arg.LastGenerated,
 		arg.UpdatedAt,
 		arg.ID,
 		arg.UserID,
@@ -571,17 +684,19 @@ func (q *Queries) StockAPISymbolTaken(ctx context.Context, arg StockAPISymbolTak
 }
 
 const stockAPITrades = `-- name: StockAPITrades :many
-SELECT stock_id, type, shares, price, fee, tax, note FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
+SELECT stock_id, date, type, shares, price, fee, tax, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id FROM stock_transactions WHERE user_id = $1 ORDER BY date, created_at, id
 `
 
 type StockAPITradesRow struct {
-	StockID string
-	Type    string
-	Shares  float64
-	Price   float64
-	Fee     *float64
-	Tax     *float64
-	Note    *string
+	StockID          string
+	Date             string
+	Type             string
+	Shares           float64
+	Price            float64
+	Fee              *float64
+	Tax              *float64
+	Note             string
+	LinkedDividendID string
 }
 
 func (q *Queries) StockAPITrades(ctx context.Context, userID string) ([]StockAPITradesRow, error) {
@@ -595,12 +710,14 @@ func (q *Queries) StockAPITrades(ctx context.Context, userID string) ([]StockAPI
 		var i StockAPITradesRow
 		if err := rows.Scan(
 			&i.StockID,
+			&i.Date,
 			&i.Type,
 			&i.Shares,
 			&i.Price,
 			&i.Fee,
 			&i.Tax,
 			&i.Note,
+			&i.LinkedDividendID,
 		); err != nil {
 			return nil, err
 		}
@@ -642,23 +759,23 @@ func (q *Queries) StockAPIUpdate(ctx context.Context, arg StockAPIUpdateParams) 
 
 const stockAPIUpdatePlan = `-- name: StockAPIUpdatePlan :exec
 UPDATE stock_recurring SET stock_id = $1, amount = $2, frequency = $3, start_date = $4,
-  account_id = $5, note = $6, last_generated = $7, updated_at = $8
-WHERE id = $9 AND user_id = $10
+  account_id = $5, note = $6, updated_at = $7
+WHERE id = $8 AND user_id = $9
 `
 
 type StockAPIUpdatePlanParams struct {
-	StockID       string
-	Amount        *float64
-	Frequency     string
-	StartDate     *string
-	AccountID     *string
-	Note          *string
-	LastGenerated *string
-	UpdatedAt     *int64
-	ID            string
-	UserID        string
+	StockID   string
+	Amount    *float64
+	Frequency string
+	StartDate *string
+	AccountID *string
+	Note      *string
+	UpdatedAt *int64
+	ID        string
+	UserID    string
 }
 
+// 不清空 last_generated，已經執行過的期數才不會再買一次。
 func (q *Queries) StockAPIUpdatePlan(ctx context.Context, arg StockAPIUpdatePlanParams) error {
 	_, err := q.db.Exec(ctx, stockAPIUpdatePlan,
 		arg.StockID,
@@ -667,7 +784,6 @@ func (q *Queries) StockAPIUpdatePlan(ctx context.Context, arg StockAPIUpdatePlan
 		arg.StartDate,
 		arg.AccountID,
 		arg.Note,
-		arg.LastGenerated,
 		arg.UpdatedAt,
 		arg.ID,
 		arg.UserID,

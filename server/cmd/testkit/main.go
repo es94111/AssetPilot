@@ -5,6 +5,9 @@
 //	testkit seed-category -user ID -name 名稱 [-type expense|income] [-parent ID]
 //	testkit seed-stock -user ID [-symbol 2330] [-name 台積電] [-market TW]
 //	testkit seed-transactions -user ID < 交易陣列.json
+//	testkit login -user ID            再登入一次
+//	testkit age-logins -user ID       讓所有登入看起來是十分鐘以前
+//	testkit count-passkeys -user ID
 //	testkit cleanup -user ID
 package main
 
@@ -25,7 +28,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
-const usage = "用法：testkit create-user|seed-category|seed-stock|seed-transactions|cleanup [參數]"
+const usage = "用法：testkit create-user|seed-category|seed-stock|seed-transactions|login|age-logins|count-passkeys|cleanup [參數]"
 
 func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
@@ -73,6 +76,15 @@ func run(ctx context.Context, env config.Env, args []string, in io.Reader, out i
 			}
 			return k.seedTransactions(ctx, user, list)
 		}
+	case "login":
+		needUser()
+		action = func(k *kit) (any, error) { return k.login(ctx, user) }
+	case "age-logins":
+		needUser()
+		action = func(k *kit) (any, error) { return k.ageLogins(ctx, user) }
+	case "count-passkeys":
+		needUser()
+		action = func(k *kit) (any, error) { return k.countPasskeys(ctx, user) }
 	case "cleanup":
 		needUser()
 		action = func(k *kit) (any, error) { return k.cleanup(ctx, user) }

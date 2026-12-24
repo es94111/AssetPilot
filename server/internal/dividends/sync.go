@@ -14,8 +14,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
-	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/quotes"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -30,6 +28,7 @@ const (
 type syncBody struct {
 	Synced  int      `json:"synced"`
 	Skipped int      `json:"skipped"`
+	Review  int      `json:"needsReview"` // 跳過的之中有幾筆列在 Errors，不含整份清單查詢失敗
 	Errors  []string `json:"errors"`
 	Message string   `json:"message,omitempty"`
 }
@@ -65,26 +64,23 @@ func (h handlers) sync(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		return httpapi.JSON(http.StatusOK, out)
 	}
 	s := From(h.d)
-	events, err := s.events(ctx, held, year)
+	events, failed, err := s.events(ctx, held, year)
 	if err != nil {
 		return nil, err
 	}
 	if out, err = s.save(ctx, id.OwnerID, held, events); err != nil {
 		return nil, err
 	}
-	out.Errors = out.Errors[:min(10, len(out.Errors))]
+	out.Review = len(out.Errors)
+	out.Errors = append(failed, out.Errors...)
 	return httpapi.JSON(http.StatusOK, out)
 }
 
-type (
-	period  struct{ start, end string } // end 是空字串代表還持有
-	holding struct {
-		stockID, market, symbol string
-		trades                  []dbq.StockTradesHistoryRow
-		periods                 []period
-	}
-	record struct{ date, note string }
-)
+type holding struct {
+	stockID, market, symbol string
+	trades                  []stocks.TradeShares // 和持股頁相同，包含只有股利紀錄、沒有買進的配股
+	since                   string               // 第一次取得的日期
+}
 
 // holdings 是同步要用到的所有資料。
 type holdings struct {
@@ -92,7 +88,7 @@ type holdings struct {
 	hasTaiwan bool // 有任何一檔台股
 	keys      []string
 	byKey     map[string]*holding // 鍵值是 stocks.MarketKey，只有曾經持有的股票
-	recorded  map[string][]record // 每檔股票已經有的股利
+	recorded  map[string][]record // 每檔股票已經有的股利，依日期排序
 }
 
 func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, error) {
@@ -109,20 +105,30 @@ func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, er
 	if err != nil {
 		return nil, err
 	}
-	byStock := map[string][]dbq.StockTradesHistoryRow{}
+	given, err := stocks.LoadDividendShares(ctx, tx, ownerID, "")
+	if err != nil {
+		return nil, err
+	}
+	byStock := map[string][]stocks.TradeShares{}
 	for _, t := range trades {
-		byStock[t.StockID] = append(byStock[t.StockID], t)
+		byStock[t.StockID] = append(byStock[t.StockID], stocks.TradeShares{
+			Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: value(t.Note), DividendID: value(t.LinkedDividendID)})
 	}
 	out := &holdings{stocks: len(list), byKey: map[string]*holding{}, recorded: map[string][]record{}}
 	for _, d := range dividends {
-		out.recorded[d.StockID] = append(out.recorded[d.StockID], record{d.Date, value(d.Note)})
+		out.recorded[d.StockID] = append(out.recorded[d.StockID], record{d.Date, value(d.Note), value(d.CashDividend), value(d.StockDividendShares)})
 	}
 	for _, s := range list {
-		h := &holding{stockID: s.ID, market: stocks.NormalizeMarket(value(s.Market)), symbol: s.Symbol, trades: byStock[s.ID]}
+		h := &holding{stockID: s.ID, market: stocks.NormalizeMarket(value(s.Market)), symbol: s.Symbol}
 		out.hasTaiwan = out.hasTaiwan || h.market == stocks.TW
-		if h.periods = periods(h.trades); len(h.periods) == 0 {
+		if h.trades, err = withGifts(byStock[s.ID], given[s.ID]); err != nil {
+			return nil, err
+		}
+		first := slices.IndexFunc(h.trades, func(t stocks.TradeShares) bool { return t.Type == "buy" })
+		if first < 0 {
 			continue
 		}
+		h.since = h.trades[first].Date
 		key := stocks.MarketKey(h.market, h.symbol)
 		if out.byKey[key] == nil {
 			out.keys = append(out.keys, key)
@@ -132,63 +138,26 @@ func loadHoldings(ctx context.Context, tx pgx.Tx, ownerID string) (*holdings, er
 	return out, nil
 }
 
-// periods 找出曾經持有的期間。股數和 Node 一樣用浮點數累計。
-func periods(trades []dbq.StockTradesHistoryRow) (out []period) {
-	shares, start := 0.0, ""
-	for _, t := range trades {
-		if t.Type == "buy" {
-			if shares == 0 {
-				start = t.Date
-			}
-			shares += t.Shares
-			continue
-		}
-		if shares -= t.Shares; shares <= 0 {
-			if start != "" {
-				out = append(out, period{start, t.Date})
-			}
-			shares, start = 0, ""
-		}
-	}
-	if shares > 0 && start != "" {
-		out = append(out, period{start, ""})
-	}
-	return out
-}
-
-func (h *holding) heldDuring(date string) bool {
-	return slices.ContainsFunc(h.periods, func(p period) bool { return date >= p.start && (p.end == "" || date <= p.end) })
-}
-
-// sharesOn 對應 calcSharesOnDate。只看同步開始前的交易，同一次同步剛加入的配股不算在內，和 Node 相同。
-func (h *holding) sharesOn(date string) float64 {
-	shares := 0.0
-	for _, t := range h.trades {
-		if t.Date > date {
-			break
-		}
-		if t.Type == "buy" {
-			shares += t.Shares
-		} else {
-			shares -= t.Shares
-		}
-	}
-	return shares
+// withGifts 在交易清單加上只有股利紀錄、沒有買進的配股，和持股頁用同一個規則。
+func withGifts(trades []stocks.TradeShares, dividends []stocks.DividendShares) ([]stocks.TradeShares, error) {
+	return stocks.WithUnbooked(trades, dividends, func(t stocks.TradeShares) stocks.TradeShares { return t },
+		func(d stocks.DividendShares) stocks.TradeShares {
+			return stocks.TradeShares{Date: d.Date, Type: "buy", Shares: d.Shares}
+		})
 }
 
 // events 向證交所與 Yahoo 查詢這些股票的除權息，並去除重複。year 是 0 時從第一次買進的年度開始。
-// 證交所查不到時當成沒有資料；Yahoo 失敗則整次同步失敗，都和 Node 相同。
-func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event, error) {
+// 證交所某一年查不到時寫進 failed，其他來源照常；Yahoo 失敗則整次同步失敗，都和 Node 相同。
+func (s *Service) events(ctx context.Context, held *holdings, year int) (_ []event, failed []string, _ error) {
 	today := s.d.Now().Local().Format(time.DateOnly) // Node 用伺服器所在時區的日期
 	thisYear, _ := strconv.Atoi(today[:4])
 	first, last := year, year
 	if year == 0 {
 		first, last = thisYear, thisYear
 		for _, key := range held.keys {
-			for _, p := range held.byKey[key].periods {
-				if n := parseInt(p.start[:min(4, len(p.start))]); held.byKey[key].market == stocks.TW && n < float64(first) {
-					first = int(n)
-				}
+			since := held.byKey[key].since
+			if n := parseInt(since[:min(4, len(since))]); held.byKey[key].market == stocks.TW && n < float64(first) {
+				first = int(n)
 			}
 		}
 	}
@@ -199,10 +168,20 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 			if y == last { // 指定過去的年度時也是查到今天，和 Node 相同
 				end = strings.ReplaceAll(today, "-", "")
 			}
-			all = append(all, s.list(ctx, strconv.Itoa(y)+"0101", end)...)
+			list, err := s.list(ctx, strconv.Itoa(y)+"0101", end)
+			if err != nil { // 少了這一年的配股，之後年度的股數就算不出來，等下次一起同步
+				s.warn("證交所除權息清單查詢失敗", err)
+				since := ""
+				if y < last {
+					since = "起"
+				}
+				failed = append(failed, "台股 "+strconv.Itoa(y)+" 年"+since+"的除權息清單查詢失敗，請稍後再同步")
+				break
+			}
+			all = append(all, list...)
 			if y < last {
 				if err := s.wait(ctx, listGap); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 			}
 		}
@@ -212,7 +191,7 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 		if h.market != stocks.US {
 			continue
 		}
-		from, to := h.periods[0].start, today
+		from, to := h.since, today
 		if year != 0 {
 			from = strconv.Itoa(year) + "-01-01"
 			if year != thisYear {
@@ -222,7 +201,7 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 		paid, err := quotes.From(s.d).USDividends(ctx, h.symbol, from, to)
 		if err != nil {
 			s.warn("美股配息查詢失敗", err)
-			return nil, httpapi.Reject(http.StatusInternalServerError, "同步失敗："+err.Error())
+			return nil, nil, httpapi.Reject(http.StatusInternalServerError, "同步失敗："+err.Error())
 		}
 		for _, d := range paid {
 			all = append(all, event{market: stocks.US, symbol: h.symbol, date: d.Date, perShare: d.AmountPerShare, kind: "息",
@@ -240,7 +219,7 @@ func (s *Service) events(ctx context.Context, held *holdings, year int) ([]event
 		}
 		seen[key] = true
 		return false
-	}), nil
+	}), failed, nil
 }
 
 // errDetailMissing 代表上鎖後的資料和查詢時不同，需要還沒查過的明細。
@@ -300,19 +279,41 @@ func (s *Service) save(ctx context.Context, ownerID string, held *holdings, even
 	}
 }
 
-// plan 依序判斷每一筆除權息要不要寫入，要寫入的交給 write。不修改 held。
+// plan 對應 planDividendSync，依日期先後判斷每一筆除權息要不要寫入，要寫入的交給 write。不修改 held。
 func (held *holdings) plan(events []event, detailOf func(event) (*detail, error), write func(Record) error) (syncBody, error) {
 	out := syncBody{Errors: []string{}}
-	added := map[string][]record{}
+	matchers := map[string]*matcher{}
+	given := map[string][]stocks.TradeShares{} // 這次剛配到的股票，後面的除權息也要計入
+	unknown := map[string]string{}             // 查不到除權明細的日期，之後的持股算不出來
+	events = slices.Clone(events)
+	slices.SortStableFunc(events, func(a, b event) int { return strings.Compare(a.date, b.date) })
+	for _, e := range events {
+		if h := held.byKey[stocks.MarketKey(e.market, e.symbol)]; h != nil {
+			if matchers[h.stockID] == nil {
+				list := held.recorded[h.stockID]
+				matchers[h.stockID] = &matcher{recorded: slices.Clone(list), used: make([]bool, len(list)), dates: map[string]bool{}}
+			}
+			matchers[h.stockID].dates[e.date] = true
+		}
+	}
 	for _, e := range events {
 		h := held.byKey[stocks.MarketKey(e.market, e.symbol)]
-		if h == nil || !h.heldDuring(e.date) || e.recordedIn(held.recorded[h.stockID]) || e.recordedIn(added[h.stockID]) {
+		// 大多數的除權息都已經有紀錄，先排除就不必逐次重算持股。
+		if h == nil || slices.ContainsFunc(held.recorded[h.stockID], func(r record) bool { return r.date == e.date }) {
 			out.Skipped++
 			continue
 		}
-		shares := h.sharesOn(e.date)
-		if shares <= 0 {
+		shares, err := h.sharesBefore(e.date, given[h.stockID])
+		if err != nil {
+			return syncBody{}, err
+		}
+		if shares.Sign() <= 0 || matchers[h.stockID].has(e) {
 			out.Skipped++
+			continue
+		}
+		if day := unknown[h.stockID]; day != "" {
+			out.Skipped++
+			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 要等 "+day+" 的除權入帳才能計算，請稍後再同步，或手動新增 "+day+" 的股利")
 			continue
 		}
 		cash, per1000 := e.perShare, 0.0
@@ -321,56 +322,40 @@ func (held *holdings) plan(events []event, detailOf func(event) (*detail, error)
 			if err != nil {
 				return syncBody{}, err
 			}
-			switch {
-			case d != nil:
-				cash, per1000 = d.cashPerShare, d.sharesPer1000
-			case e.kind == "權":
+			if d == nil { // 清單上的金額含有權值，沒有明細就不知道現金和配股各多少，留給下次同步
 				out.Skipped++
-				out.Errors = append(out.Errors, e.symbol+" "+e.date+" 無法取得除權明細")
+				out.Errors = append(out.Errors, e.symbol+" "+e.date+" 無法取得除權明細，請稍後再同步，或手動新增這次的股利")
+				unknown[h.stockID] = e.date
 				continue
 			}
-		}
-		r := e.record(h.stockID, shares, cash, per1000)
-		if r.Cash == 0 && r.StockShares == 0 {
+			cash, per1000 = d.cashPerShare, d.sharesPer1000
+		} else if cash <= 0 {
 			out.Skipped++
+			out.Errors = append(out.Errors, e.symbol+" "+e.date+" 的每股股利無法辨識，請手動新增這次的股利")
+			continue
+		}
+		r, hasRest, err := e.record(h.stockID, shares, cash, per1000)
+		if err != nil {
+			return syncBody{}, err
+		}
+		// 只配到不滿一股時也要留下紀錄，使用者才知道有一筆折付的現金要補上金額。
+		if r.Cash == 0 && r.StockShares == 0 && !hasRest {
+			out.Skipped++
+			continue
+		}
+		if similar, ok := matchers[h.stockID].similar(e, r.Cash, r.StockShares); ok {
+			out.Skipped++
+			out.Errors = append(out.Errors, e.maybeRecorded(similar))
 			continue
 		}
 		if err := write(r); err != nil {
 			return syncBody{}, err
 		}
-		added[h.stockID] = append(added[h.stockID], record{r.Date, r.Note})
+		matchers[h.stockID].add(record{r.Date, r.Note, r.Cash, r.StockShares})
+		if r.StockShares > 0 {
+			given[h.stockID] = append(given[h.stockID], stocks.TradeShares{Date: r.Date, Type: "buy", Shares: r.StockShares})
+		}
 		out.Synced++
 	}
 	return out, nil
-}
-
-func (e event) source() string {
-	if e.market == stocks.US {
-		return "Yahoo Finance"
-	}
-	return "TWSE"
-}
-
-// recordedIn 判斷是否已經有這筆股利：同一天有任何股利，或同一個月有自動同步的股利。
-func (e event) recordedIn(list []record) bool {
-	return slices.ContainsFunc(list, func(r record) bool {
-		return r.date == e.date || strings.HasPrefix(r.date, e.date[:7]) && strings.Contains(r.note, e.source()+"自動同步")
-	})
-}
-
-// record 算出金額與股數。台股現金股利取整數元，美股取到分，配股取到小數兩位。
-func (e event) record(stockID string, shares, cash, per1000 float64) Record {
-	precision := 1.0
-	if e.market == stocks.US {
-		precision = 100
-	}
-	r := Record{StockID: stockID, Date: e.date, Cash: money.JSRound(float64(float64(shares*cash)*precision)) / precision}
-	extra := ""
-	if per1000 > 0 {
-		r.StockShares = money.Round2(float64(shares*per1000) / 1000)
-		extra = ", 每千股配" + jsin.Text(per1000) + "股"
-	}
-	r.Note = e.source() + "自動同步（每股$" + jsin.Text(cash) + extra + "）"
-	r.StockBuy.Note = StockNotePrefix + " | " + r.Note
-	return r
 }

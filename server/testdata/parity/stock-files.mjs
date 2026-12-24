@@ -28,29 +28,30 @@ export function stockFileSteps(request) {
   const file = [
     { ...row, 日期: '2025-03-10', 類型: '賣出', 股數: '400', 成交價: '80', 備註: '=自動計算稅額', ...timed(3) },
     { ...row, ...timed(1) }, { ...row, ...timed(1) }, // 重複的一列
-    { ...row, 日期: '2025/3/4', 股數: '1.5', ...timed(9) }, { ...row, 成交價: '0', ...timed(9) }, { ...row, 日期: '2025-03-32' },
+    { ...row, 日期: '2025/3/4', 股數: '1.5', ...timed(9) }, { ...row, 成交價: '-1', ...timed(9) }, { ...row, 日期: '2025-03-32' },
     { ...row, 類型: '賣出', 成交價: '81', 現股當沖: '是', 帳戶: '' }, { ...row, 備註: '[DRIP] 股利再投資' },
     { ...row, 市場: 'US', 股票代號: 'tsla', 股票名稱: '', 股數: '0.5', 成交價: '199.99', 交易稅: '0', 備註: '小數股', ...timed(2) },
     { ...row, 股票代號: '00878', 股票名稱: '', 成交價: '22', ...timed(4), 'FIFO 排序時間': '' },
+    { ...row, 日期: '2025-03-02', 股數: '10', 成交價: '0', 手續費: '0', 備註: '贈股', ...timed(8) }, // 單價寫 0 的買進可以匯入
   ];
   // 錯誤依寫入的順序列出：先日期，再買進優先，最後是排序時間。
   const bad = [
     { row: 6, reason: '成交價必須為有限且正數' }, { row: 9, reason: '股利合成買進請透過股利 CSV 匯入，以保留與股利紀錄的連結' },
-    { row: 8, reason: '現股當沖需指定證券帳戶' }, { row: 5, reason: '股數必須為正整數（3008）' }, { row: 7, reason: '日期格式必須為 YYYY-MM-DD' },
+    { row: 8, reason: '現股當沖需指定證券帳戶' }, { row: 5, reason: '股數必須為正整數（3008）' }, { row: 7, reason: '日期不存在，或格式不是 YYYY-MM-DD' },
   ];
-  step('importStockTransactions', 'mixed', 'POST', trades + '/import', { rows: file }, done(4, 6, bad));
-  step('importStockTransactions', 'replay', 'POST', trades + '/import', { rows: file }, done(0, 10, bad));
+  step('importStockTransactions', 'mixed', 'POST', trades + '/import', { rows: file }, done(5, 6, bad));
+  step('importStockTransactions', 'replay', 'POST', trades + '/import', { rows: file }, done(0, 11, bad));
 
   const given = { 日期: '2025-03-05', 市場: 'TW', 股票代號: '3008', 現金股利: '1000', 股票股利: '10', 再投資: '是', 再投資股數: '3', 再投資價格: '75', 帳戶: 'bank' };
-  // 沒有排序時間的三筆，建立時間由先後決定，見 settleImportedDividends。
+  // 沒有排序時間的四筆，最後一筆沒有帳戶，照樣留白。建立時間由先後決定，見 settleImportedDividends。
   const untimed = [
     { ...given, 日期: '2025-02-04', 備註: '匯檔 1' }, { ...given, 日期: '2025-02-05', 股票股利: '0', 再投資: '否', 備註: '匯檔 2' }, { ...given, 日期: '2025-02-06', 現金股利: '0', 再投資: '', 備註: '匯檔 3' },
-    { ...given, 日期: '2025-02-07', 再投資股數: '100' }, { ...given, 日期: '2025-02-07', 帳戶: '' }, { ...given, 日期: '2025-02-07', 現金股利: '', 股票股利: '' },
+    { ...given, 日期: '2025-02-07', 再投資股數: '100' }, { ...given, 日期: '2025-02-08', 帳戶: '', 備註: '匯檔 4' }, { ...given, 日期: '2025-02-07', 現金股利: '', 股票股利: '' },
   ];
   const errors = [
-    { row: 5, reason: '再投資金額不可超過現金股利' }, { row: 6, reason: '現金股利 > 0 時必填帳戶' }, { row: 7, reason: '現金股利與股票股利至少填一項（3008 2025-02-07）' },
+    { row: 5, reason: '再投資金額不可超過現金股利' }, { row: 7, reason: '現金股利與股票股利至少填一項（3008 2025-02-07）' },
   ];
-  step('importStockDividends', 'untimed', 'POST', dividends + '/import', { rows: untimed }, done(3, 3, errors));
+  step('importStockDividends', 'untimed', 'POST', dividends + '/import', { rows: untimed }, done(4, 2, errors));
   step('importStockDividends', 'replay', 'POST', dividends + '/import', { rows: untimed }, done(0, 6, errors));
   // 有排序時間的兩筆分開匯入，股利本身的建立時間才會和 Node 相同。
   const restored = [
@@ -66,6 +67,7 @@ export function stockFileSteps(request) {
     step('getStockTransactionsExport', sheet, 'GET', trades + '/export?format=' + sheet + month, null, {
       '/rows/1/0': sheet === 'csv' ? '2025-03-10' : '45726', '/rows/1/6': '賣出', '/rows/1/10': '96', '/rows/1/15': "'=自動計算稅額", '/rows/1/17': id(3),
       '/rows/2/2': 'TSLA', '/rows/2/3': '（未命名）', '/rows/2/7': '0.5', '/rows/3/17': id(1), '/rows/4/4': 'etf',
+      '/rows/5/6': '買進', '/rows/5/7': '10', '/rows/5/8': '0', '/rows/5/15': '贈股', '/rows/5/17': id(8),
     }, { sheet });
     step('getStockDividendsExport', sheet, 'GET', dividends + '/export?format=' + sheet + month, null, {
       '/rows/1/2': 'TSLA', '/rows/1/9': '0.4', '/rows/2/2': '3008', '/rows/2/8': '是', '/rows/2/13': id(5), '/rows/2/14': id(6), '/rows/2/16': '還原',

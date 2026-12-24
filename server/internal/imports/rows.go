@@ -1,10 +1,13 @@
 package imports
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"io"
+	"math"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,13 +15,11 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 // maxImportBody 和入口的上限相同，超過的請求在入口就回 413。
 const maxImportBody = 10 << 20
-
-// maxErrors 是回應最多列出的錯誤列數，稽核仍記錄全部筆數。
-const maxErrors = 50
 
 type rowError struct {
 	Row    int    `json:"row"`
@@ -37,7 +38,8 @@ func (r *rejected) add(idx int, reason string) {
 	r.skipped++
 }
 
-func (r *rejected) shown() []rowError { return r.errors[:min(len(r.errors), maxErrors)] }
+// list 是全部的錯誤。畫面要顯示有幾筆，也要讓人看得到每一筆，所以不截短。
+func (r *rejected) list() []rowError { return append([]rowError{}, r.errors...) }
 
 // nullRowError 是資料列為 null 時的錯誤。Node 讀取欄位會直接拋出，整批失敗，文字也會出現在回應裡。
 type nullRowError struct{ key string }
@@ -67,7 +69,46 @@ func readInput(r *http.Request) (input, error) {
 		return input{}, httpapi.Reject(http.StatusRequestEntityTooLarge,
 			"單次最多匯入 "+strconv.Itoa(MaxCSVRows)+" 筆，請分批上傳")
 	}
+	if row := nulRow(raw, rows); row > 0 {
+		return input{}, httpapi.Reject(http.StatusBadRequest, NulMessage(row))
+	}
 	return input{rows, jsin.Truthy(body["autoCreate"]), firstRowColumns(raw)}, nil
+}
+
+// NulMessage 說明檔案的哪一列有空字元。
+func NulMessage(row int) string {
+	return "第 " + strconv.Itoa(row) + " 列含有空字元，檔案可能已經損壞。請用試算表重新另存成 CSV，再匯入一次"
+}
+
+func nulRow(raw []byte, rows []any) int {
+	if !bytes.Contains(raw, []byte(`\u0000`)) { // JSON 只能這樣寫空字元
+		return 0
+	}
+	return NulRow(rows)
+}
+
+// NulRow 找出第一個有空字元的列，回傳檔案裡的列號，沒有時是 0。資料庫存不下空字元，整批會失敗。
+func NulRow(rows []any) int {
+	if i := slices.IndexFunc(rows, hasNul); i >= 0 {
+		return i + 2
+	}
+	return 0
+}
+
+func hasNul(v any) bool {
+	switch x := v.(type) {
+	case string:
+		return strings.ContainsRune(x, 0)
+	case []any:
+		return slices.ContainsFunc(x, hasNul)
+	case map[string]any:
+		for name, value := range x {
+			if strings.ContainsRune(name, 0) || hasNul(value) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // firstRowColumns 對應 Object.keys(rows[0])：整數名稱由小到大排在最前面，其餘照出現順序。
@@ -165,12 +206,39 @@ func number(v any) float64 {
 	return jsin.Number(v)
 }
 
-// numberOr 沒有填寫時回傳 fallback。
-func numberOr(v any, fallback float64) float64 {
+// grouped 是每三位一個逗號的寫法。試算表把匯出檔另存成 CSV 時，金額會變成「1,234.00」。
+var grouped = regexp.MustCompile(`^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?$`)
+
+// parseNumber 讀出一個數字，可以有千分位逗號。逗號位置不對時 ok 是 false，不能猜使用者的意思：
+// 「1,23」可能是少打一個數字，也可能是把逗號當成小數點。
+func parseNumber(v any) (n float64, ok bool) {
+	s, isText := v.(string)
+	if !isText || !strings.Contains(s, ",") {
+		return number(v), true
+	}
+	if s = jsin.Trim(s); !grouped.MatchString(s) {
+		return math.NaN(), false
+	}
+	return jsin.Number(strings.ReplaceAll(s, ",", "")), true
+}
+
+// numbers 讀出一列的數字，記下第一個逗號位置不對的。
+type numbers struct{ problem string }
+
+func (n *numbers) read(v any) float64 {
+	f, ok := parseNumber(v)
+	if !ok && n.problem == "" {
+		n.problem = "「" + textx.Slice(jsin.Text(v), 40) + "」不是有效的數字，千分位逗號要每三位一個"
+	}
+	return f
+}
+
+// or 沒有填寫時回傳 fallback。
+func (n *numbers) or(v any, fallback float64) float64 {
 	if v == "" {
 		return fallback
 	}
-	return number(v)
+	return n.read(v)
 }
 
 func parseBool(v any) int64 {

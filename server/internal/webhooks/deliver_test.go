@@ -22,6 +22,9 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
+// always 代替登入檢查，給直接呼叫內部函式的測試使用。
+func always(context.Context, pgx.Tx) error { return nil }
+
 const (
 	testMaster = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
 	hookURL    = "https://example.com/hooks"
@@ -55,7 +58,7 @@ func setup(t *testing.T, db *store.Store, receive http.HandlerFunc) *fixture {
 
 func (f *fixture) subscribe(user string, events ...any) string {
 	f.t.Helper()
-	created, _, err := f.create(f.t.Context(), user, hookURL, events)
+	created, _, err := f.create(f.t.Context(), always, user, hookURL, events)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -77,7 +80,7 @@ func (f *fixture) emit(user, txID string) int {
 
 func (f *fixture) deliver() int {
 	f.t.Helper()
-	n, err := f.deliverDue(f.t.Context())
+	n, _, err := f.deliverDue(f.t.Context(), nil)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -114,7 +117,7 @@ func TestEmitQueuesOnlyMatchingSubscriptions(t *testing.T) {
 	f.subscribe("u1", "transaction.deleted")
 	paused := f.subscribe("u1", "transaction.created")
 	f.subscribe("u2", "transaction.created")
-	if _, ok, err := f.update(t.Context(), "u1", paused, jsin.Body{"active": false}); err != nil || !ok {
+	if _, ok, err := f.update(t.Context(), always, "u1", paused, jsin.Body{"active": false}); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
 	if n := f.emit("u1", "tx1"); n != 1 {
@@ -151,7 +154,7 @@ func TestDeliverySucceeds(t *testing.T) {
 		body, signature = string(b), r.Header.Get("X-AssetPilot-Signature")
 		_, _ = io.WriteString(w, "ok")
 	})
-	created, secret, err := f.create(t.Context(), "u1", hookURL, nil)
+	created, secret, err := f.create(t.Context(), always, "u1", hookURL, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +305,7 @@ func TestInterruptedDeliveriesStayPending(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	during = cancel
-	if _, err := f.deliverDue(ctx); err == nil {
+	if _, _, err := f.deliverDue(ctx, nil); err == nil {
 		t.Error("關機時應回傳錯誤")
 	}
 	if got := f.stored("true"); got != (stored{Status: "pending", Retry: f.ms.Load() + 25_000}) {
@@ -311,7 +314,7 @@ func TestInterruptedDeliveriesStayPending(t *testing.T) {
 	f.ms.Add(25_000)
 	keys := f.d.Keys
 	f.d.Keys = offlineKeys{}
-	if _, err := f.deliverDue(t.Context()); err == nil {
+	if _, _, err := f.deliverDue(t.Context(), nil); err == nil {
 		t.Error("讀不到金鑰應回傳錯誤")
 	}
 	if got := f.stored("true"); got.Status != "pending" || got.Attempts != 0 {
@@ -324,25 +327,20 @@ func TestInterruptedDeliveriesStayPending(t *testing.T) {
 	}
 }
 
-// Node 現有的問題，先照樣保留：回應含有 NUL 字元時 PostgreSQL 拒絕寫入，結果存不進去，
-// 次數也不會增加，每次租約到期都會重送。決定修正時改這個測試。
-func TestNULInResponseIsNeverRecorded(t *testing.T) {
+// PostgreSQL 的文字不能有 NUL 字元。Node 會存不進結果，同一個事件每次租約到期都重送，永遠不停。
+func TestNULInResponseIsRecorded(t *testing.T) {
 	db := newDB(t)
 	hits := 0
 	f := setup(t, db, func(w http.ResponseWriter, _ *http.Request) { hits++; _, _ = io.WriteString(w, "a\x00b") })
 	f.subscribe("u1", "transaction.created")
 	f.emit("u1", "tx1")
-	for range 2 {
-		if _, err := f.deliverDue(t.Context()); err == nil {
-			t.Error("應回報寫入失敗")
-		}
-		if got := f.stored("true"); got != (stored{Status: "pending", Retry: f.ms.Load() + 25_000}) {
-			t.Errorf("%+v", got)
-		}
-		f.ms.Add(25_000)
+	f.deliver()
+	if got := f.stored("true"); got != (stored{Status: "success", Attempts: 1, Code: 200, Response: "a\ufffdb", Delivered: f.ms.Load()}) {
+		t.Errorf("%+v", got)
 	}
-	if hits != 2 {
-		t.Errorf("送了 %d 次", hits)
+	f.ms.Add(time.Hour.Milliseconds())
+	if n := f.deliver(); n != 0 || hits != 1 {
+		t.Errorf("又送了一次，共 %d 次", hits)
 	}
 }
 

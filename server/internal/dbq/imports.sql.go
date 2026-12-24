@@ -116,7 +116,8 @@ SELECT unnest($1::text[]), $2::text, unnest($3::text[]), unnest($4::text[]),
        unnest($5::text[]), unnest($6::text[])::numeric, unnest($7::text[]),
        unnest($8::text[]), unnest($9::bigint[]), unnest($10::text[]),
        NULLIF(unnest($11::text[]), '')::numeric, unnest($12::text[]),
-       $13::text, $14::bigint, 'checking', 0, '#6366f1', 0, 1, NULL
+       $13::text, $14::bigint, 'checking', 0, '#6366f1', 0,
+       unnest($15::bigint[]), NULLIF(unnest($16::text[]), '')::bigint
 `
 
 type ImportsInsertAccountsParams struct {
@@ -134,6 +135,8 @@ type ImportsInsertAccountsParams struct {
 	Notes            []string
 	CreatedAt        string
 	UpdatedAt        int64
+	Active           []int64
+	ClosingDays      []string
 }
 
 // 各陣列長度相同，依陣列順序寫入。金額用文字傳入，和 Node 一樣由 PostgreSQL 轉成 NUMERIC；空字串是 NULL。
@@ -153,6 +156,8 @@ func (q *Queries) ImportsInsertAccounts(ctx context.Context, arg ImportsInsertAc
 		arg.Notes,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.Active,
+		arg.ClosingDays,
 	)
 	return err
 }
@@ -219,7 +224,7 @@ SELECT unnest($1::text[]), $2::text, unnest($3::text[]), unnest($4::text[])::num
        unnest($8::text[])::numeric, unnest($9::text[])::numeric, unnest($10::text[]),
        unnest($11::text[]), unnest($12::text[]), unnest($13::text[]),
        unnest($14::text[]), unnest($15::text[]), unnest($16::text[]),
-       unnest($17::bigint[]), $18::bigint, $18::bigint, '', '', 0, 0, 0, '', '', ''
+       unnest($17::bigint[]), $18::bigint, $18::bigint, '', '', unnest($19::bigint[]), 0, 0, '', '', ''
 `
 
 type ImportsInsertTransactionsParams struct {
@@ -241,6 +246,7 @@ type ImportsInsertTransactionsParams struct {
 	Tags                 []string
 	Excluded             []int64
 	NowMs                int64
+	IsFee                []int64
 }
 
 func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInsertTransactionsParams) error {
@@ -263,42 +269,66 @@ func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInse
 		arg.Tags,
 		arg.Excluded,
 		arg.NowMs,
+		arg.IsFee,
 	)
 	return err
 }
 
-const importsTransactionKeys = `-- name: ImportsTransactionKeys :many
-SELECT date, type, COALESCE(category_id, '')::text AS category_id, amount,
-       COALESCE(account_id, '')::text AS account_id, COALESCE(note, '')::text AS note
-FROM transactions WHERE user_id = $1
+const importsLedger = `-- name: ImportsLedger :many
+SELECT id, type, date, amount, COALESCE(category_id, '')::text AS category_id, COALESCE(account_id, '')::text AS account_id,
+       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id, COALESCE(note, '')::text AS note,
+       (CASE WHEN EXISTS (SELECT 1 FROM transactions o WHERE o.id = t.linked_id AND o.user_id = t.user_id AND o.linked_id = t.id) THEN t.linked_id ELSE '' END)::text AS linked_id,
+       COALESCE(is_fx_fee, 0)::bigint AS is_fx_fee, COALESCE(currency, '')::text AS currency,
+       COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
+FROM transactions t WHERE t.user_id = $1 AND t.date = ANY($2::text[]) ORDER BY t.created_at, t.note COLLATE "C", t.id
 `
 
-type ImportsTransactionKeysRow struct {
-	Date       string
-	Type       string
-	CategoryID string
-	Amount     float64
-	AccountID  string
-	Note       string
+type ImportsLedgerParams struct {
+	UserID string
+	Dates  []string
 }
 
-// 判斷重複交易用的欄位。
-func (q *Queries) ImportsTransactionKeys(ctx context.Context, userID string) ([]ImportsTransactionKeysRow, error) {
-	rows, err := q.db.Query(ctx, importsTransactionKeys, userID)
+type ImportsLedgerRow struct {
+	ID                  string
+	Type                string
+	Date                string
+	Amount              float64
+	CategoryID          string
+	AccountID           string
+	TransferToAccountID string
+	Note                string
+	LinkedID            string
+	IsFxFee             int64
+	Currency            string
+	OriginalAmount      float64
+	FxFee               float64
+}
+
+// 和檔案同一天的交易，用來判斷重複與配對。同時匯入的建立時間相同，再用備註排序，結果才不會每次不同。
+// 連結要互相指著對方才算。v6 用 API 修改轉帳時只清掉其中一邊，對方也可能已經刪除。
+func (q *Queries) ImportsLedger(ctx context.Context, arg ImportsLedgerParams) ([]ImportsLedgerRow, error) {
+	rows, err := q.db.Query(ctx, importsLedger, arg.UserID, arg.Dates)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ImportsTransactionKeysRow{}
+	items := []ImportsLedgerRow{}
 	for rows.Next() {
-		var i ImportsTransactionKeysRow
+		var i ImportsLedgerRow
 		if err := rows.Scan(
-			&i.Date,
+			&i.ID,
 			&i.Type,
-			&i.CategoryID,
+			&i.Date,
 			&i.Amount,
+			&i.CategoryID,
 			&i.AccountID,
+			&i.TransferToAccountID,
 			&i.Note,
+			&i.LinkedID,
+			&i.IsFxFee,
+			&i.Currency,
+			&i.OriginalAmount,
+			&i.FxFee,
 		); err != nil {
 			return nil, err
 		}
@@ -308,4 +338,27 @@ func (q *Queries) ImportsTransactionKeys(ctx context.Context, userID string) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const importsLink = `-- name: ImportsLink :exec
+UPDATE transactions t SET linked_id = v.linked_id, updated_at = $1::bigint
+FROM (SELECT unnest($3::text[]) AS id, unnest($4::text[]) AS linked_id) v
+WHERE t.user_id = $2 AND t.id = v.id
+`
+
+type ImportsLinkParams struct {
+	NowMs     int64
+	UserID    string
+	Ids       []string
+	LinkedIds []string
+}
+
+func (q *Queries) ImportsLink(ctx context.Context, arg ImportsLinkParams) error {
+	_, err := q.db.Exec(ctx, importsLink,
+		arg.NowMs,
+		arg.UserID,
+		arg.Ids,
+		arg.LinkedIds,
+	)
+	return err
 }

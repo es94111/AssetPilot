@@ -67,10 +67,15 @@ func total(ctx context.Context, db dbq.DBTX, ownerID string, balance float64, cu
 			}
 		}
 	}
+	return Sum(balance, currency, rate, entries), nil
+}
+
+// Sum 是 calcBalance 的計算部分。currency 是正規化後的帳戶幣別，rate 是它換成台幣的匯率。
+func Sum(initial float64, currency string, rate float64, entries []Entry) float64 {
 	for _, e := range entries {
-		balance += Delta(e, currency, rate)
+		initial += Delta(e, currency, rate)
 	}
-	return money.Round2(balance), nil
+	return money.Round2(initial)
 }
 
 // FeeInput 是計算國外刷卡手續費的條件。

@@ -85,7 +85,7 @@ func TestLegacyPepper(t *testing.T) {
 
 func TestRecoveryThrottle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		try := func(l recoveryLimits, n int, args func(i int) (ip, email, code string)) (allowed []bool) {
+		try := func(l recoveryLimits, n int, args func(i int) (ip, code string)) (allowed []bool) {
 			for i := range n {
 				allowed = append(allowed, l.allow(args(i)))
 			}
@@ -94,21 +94,18 @@ func TestRecoveryThrottle(t *testing.T) {
 		repeat := func(ok int) []bool { return append(slices.Repeat([]bool{true}, ok), false) }
 		id := func(kind string, i int) string { return fmt.Sprint(kind, i) }
 		code := newRecoveryLimits()
-		if got := try(code, 4, func(i int) (string, string, string) { return id("ip", i), id("mail", i), "SAME" }); !slices.Equal(got, repeat(3)) {
+		if got := try(code, 4, func(i int) (string, string) { return id("ip", i), "SAME" }); !slices.Equal(got, repeat(3)) {
 			t.Errorf("同一個復原碼 %v", got)
 		}
-		if got := try(newRecoveryLimits(), 6, func(i int) (string, string, string) { return id("ip", i), "same", id("code", i) }); !slices.Equal(got, repeat(5)) {
-			t.Errorf("同一個帳號 %v", got)
-		}
-		if got := try(newRecoveryLimits(), 11, func(i int) (string, string, string) { return "same", id("mail", i), id("code", i) }); !slices.Equal(got, repeat(10)) {
+		if got := try(newRecoveryLimits(), 11, func(i int) (string, string) { return "same", id("code", i) }); !slices.Equal(got, repeat(10)) {
 			t.Errorf("同一個來源 %v", got)
 		}
 		time.Sleep(throttleWindow)
-		if code.allow("x", "x", "SAME") {
+		if code.allow("x", "SAME") {
 			t.Error("剛好 15 分鐘仍應限制")
 		}
 		time.Sleep(time.Millisecond)
-		if !code.allow("x", "x", "SAME") {
+		if !code.allow("x", "SAME") {
 			t.Error("超過 15 分鐘應恢復")
 		}
 	})
@@ -212,7 +209,7 @@ func TestRecoveryFlow(t *testing.T) {
 	body := f.completeBody(t, recovery, fresh)
 	body["removeOtherPasskeys"], body["deviceName"] = true, " 新手機 "
 	w = f.do(t, "POST", completePath, recovery, body)
-	if out := decode(t, w); out["removedPasskeys"] != 1.0 || out["user"].(fields)["id"] != "u1" || out["currentLogin"].(fields)["loginMethod"] != "passkey" {
+	if out := decode(t, w); out["removedPasskeys"] != 1.0 || out["revokedApiTokens"] != 0.0 || out["revokedAiConnections"] != 0.0 || out["user"].(fields)["id"] != "u1" || out["currentLogin"].(fields)["loginMethod"] != "passkey" {
 		t.Errorf("得到 %s", w.Body)
 	}
 	cookies := w.Header().Values("Set-Cookie")
@@ -233,7 +230,7 @@ func TestRecoveryFlow(t *testing.T) {
 	}
 	wantError(t, "同一次復原不能再用", f.do(t, "GET", recoverPath, recovery, nil), 401, msgNoRecovery)
 	wantError(t, "復原碼不能再用", f.do(t, "POST", verifyPath, "", fields{"email": "u1@example.test", "code": code}), 401, msgWrongCode)
-	if got := actions(t, f.db); got != `recovery_codes_generate:success:{"recovery_code_count":10} recovery_complete:failure:{} recovery_complete:success:{"removed_passkey_count":1} recovery_session_start:success:{}` {
+	if got := actions(t, f.db); got != `recovery_codes_generate:success:{"recovery_code_count":10} recovery_complete:failure:{} recovery_complete:success:{"disabled_webhook_count":0,"removed_passkey_count":1,"removed_push_subscription_count":0,"revoked_ai_connection_count":0,"revoked_api_token_count":0,"unlinked_google":false} recovery_session_start:success:{}` {
 		t.Errorf("稽核 %s", got)
 	}
 }
@@ -262,7 +259,9 @@ func TestRecoveryVerifyRejections(t *testing.T) {
 		try("錯誤的復原碼", wrong, 401, msgWrongCode)
 	}
 	try("猜太多次", wrong, 429, msgTooMany)
-	try("帳號還有一次", fields{"email": "u1@example.test", "code": strings.Repeat("Y", 32)}, 401, msgWrongCode)
+	for i := range 4 { // 同一個來源總共十次
+		try("換一個錯誤的復原碼", fields{"email": "u1@example.test", "code": strings.Repeat(fmt.Sprint(i), 32)}, 401, msgWrongCode)
+	}
 	try("正確的也要等", fields{"email": "U1@example.test", "code": code}, 429, msgTooMany)
 	if count(t, f.db, "account_recovery_sessions") != 0 || strings.Contains(actions(t, f.db), "recovery_session") {
 		t.Error("失敗時不應開始復原")
@@ -324,7 +323,7 @@ func TestRecoveryCodesRegeneratedTogether(t *testing.T) {
 		f := setup(t, s, nil)
 		testdb.User(t, s, "u1")
 		cookie := f.session(t, "u1")
-		testdb.Together(testdb.Workers, func(int) {
+		testdb.Race(t, s, func(int) {
 			if locked {
 				if w := f.serve(newRequest(t.Context(), "POST", codesPath, cookie, fields{})); w.Code != 200 || !strings.Contains(w.Body.String(), `"total":10`) {
 					t.Errorf("得到 %d %s", w.Code, w.Body)
@@ -371,7 +370,7 @@ func TestOneRecoverySessionAtATime(t *testing.T) {
 				})
 			}
 		}
-		testdb.Together(testdb.Workers, func(int) {
+		testdb.Race(t, s, func(int) {
 			if token, err := start(t.Context(), "u1", code, "ip"); err != nil || token == "" {
 				t.Errorf("得到 %q %v", token, err)
 			}

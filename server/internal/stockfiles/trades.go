@@ -34,8 +34,7 @@ type tradeImport struct {
 	settings stocks.Settings
 	stocks   map[security]*dbq.StockFilesStocksRow
 	accounts []dbq.StockFilesAccountsRow
-	seen     map[string]bool
-	ids      sourceIDs
+	seen     tradeDuplicates
 	marked   map[dbq.StockFilesDayTradeDaysRow]bool // 有當沖賣出的股票、日期與帳戶
 
 	newStocks []newStock
@@ -58,7 +57,7 @@ type tradeRow struct {
 func importTrades(ctx context.Context, tx pgx.Tx, j *job) error {
 	t := &tradeImport{
 		job: j, ctx: ctx, tx: tx, q: dbq.New(tx), clock: dividends.NewClock(j.d.NowMS),
-		seen: map[string]bool{}, marked: map[dbq.StockFilesDayTradeDaysRow]bool{},
+		marked: map[dbq.StockFilesDayTradeDaysRow]bool{},
 	}
 	if err := t.load(); err != nil {
 		return err
@@ -85,9 +84,16 @@ func (t *tradeImport) load() error {
 	if err != nil {
 		return err
 	}
-	for _, k := range keys {
-		t.seen[stocks.TransactionHash(k.Date, k.Symbol, k.Type, k.Shares, k.Price, k.AccountID, k.Market)] = true
+	taken, err := loadSourceIDs(t.ctx, t.q, t.rows, tradeIDKeys)
+	if err != nil {
+		return err
 	}
+	existing := make([]importedTrade, len(keys))
+	for i, k := range keys {
+		existing[i] = importedTrade{k.ID, stocks.TransactionHash(k.Date, k.Symbol, k.Type, k.Shares, k.Price, k.AccountID, k.Market)}
+	}
+	// taken 就是檔案裡已經有人用的識別碼，不在裡面的既有交易一定沒有出現在檔案裡。
+	t.seen = newTradeDuplicates(existing, taken)
 	if t.settings, err = stocks.LoadSettings(t.ctx, t.tx, t.ownerID); err != nil {
 		return err
 	}
@@ -104,8 +110,7 @@ func (t *tradeImport) load() error {
 	for _, day := range days {
 		t.marked[day] = true
 	}
-	t.ids, err = loadSourceIDs(t.ctx, t.q, t.rows, tradeIDKeys)
-	return err
+	return nil
 }
 
 // tradeOrder 決定寫入的順序：日期、買進在前、排序時間、識別碼、檔案裡的先後。
@@ -125,8 +130,7 @@ func tradeOrder(rows []any) []int {
 		if k.date == "" {
 			k.date = text(raw)
 		}
-		kind := cell(row, "type", "類型")
-		k.sell = kind != "買進" && kind != "buy"
+		k.sell = tradeType(cell(row, "type", "類型")) != "buy"
 		created, ok := safeInteger(cell(row, tradeTimeKeys...))
 		if k.untimed = !ok || cell(row, tradeTimeKeys...) == ""; !k.untimed {
 			k.created = created
@@ -180,16 +184,15 @@ func (t *tradeImport) add(idx int, row any) error {
 	s := readSecurity(row)
 	rawDate, kind := cell(row, "date", "日期"), cell(row, "type", "類型")
 	rawShares, rawPrice := cell(row, "shares", "股數"), cell(row, "price", "成交價")
-	if !jsin.Truthy(rawDate) || !jsin.Truthy(kind) || !jsin.Truthy(rawShares) || !jsin.Truthy(rawPrice) || !s.valid() {
+	// 贈股的單價就是 0，要明確寫 0 才接受。賣出不行。
+	free := stocks.WrittenZero(rawPrice) && tradeType(kind) == "buy"
+	if !jsin.Truthy(rawDate) || !jsin.Truthy(kind) || !jsin.Truthy(rawShares) || !jsin.Truthy(rawPrice) && !free || !s.valid() {
 		t.reject(idx, s.incomplete())
 		return nil
 	}
-	v := tradeRow{kind: "sell", date: date(rawDate), shares: number(rawShares), price: number(rawPrice)}
-	if kind == "買進" || kind == "buy" {
-		v.kind = "buy"
-	}
+	v := tradeRow{kind: tradeType(kind), date: date(rawDate), shares: number(rawShares), price: number(rawPrice)}
 	if v.date == "" {
-		t.reject(idx, "日期格式必須為 YYYY-MM-DD")
+		t.reject(idx, "日期不存在，或格式不是 YYYY-MM-DD")
 		return nil
 	}
 	if !stocks.ValidShares(v.shares, s.market) {
@@ -200,7 +203,7 @@ func (t *tradeImport) add(idx int, row any) error {
 		t.reject(idx, "股數必須為正"+unit+"（"+s.symbol+"）")
 		return nil
 	}
-	if !finite(v.price) || !(v.price > 0) {
+	if !free && (!finite(v.price) || !(v.price > 0)) {
 		t.reject(idx, "成交價必須為有限且正數")
 		return nil
 	}
@@ -211,17 +214,23 @@ func (t *tradeImport) add(idx int, row any) error {
 		}
 		return number(raw), true
 	}
-	var taxed bool
-	v.fee, _ = amount("fee", "手續費")
+	var charged, taxed bool
+	v.fee, charged = amount("fee", "手續費")
 	v.tax, taxed = amount("tax", "交易稅")
 	v.realized, _ = amount("realizedPl", "realized_pl", "已實現損益")
 	if !finite(v.fee, v.tax, v.realized) || v.fee < 0 || v.tax < 0 {
 		t.reject(idx, "手續費、交易稅與已實現損益必須為有限數值，手續費與交易稅不可為負")
 		return nil
 	}
+	if v.kind == "" {
+		t.reject(idx, "未知類型「"+jsin.Text(kind)+"」，請填「買進」或「賣出」")
+		return nil
+	}
 	note := cell(row, "note", "備註")
 	v.note = text(note)
-	if _, isText := note.(string); isText && v.kind == "buy" && stocks.IsProtectedTransaction(v.note) {
+	// 檔案裡沒有關聯欄位可以判斷，只能認系統寫的「[DRIP] 股利再投資」。
+	// 單價 0 的不必擋：配股由股利匯出負責，會出現在交易檔的都對不到股利紀錄。
+	if _, isText := note.(string); isText && v.kind == "buy" && stocks.IsDripTransaction(v.note) {
 		t.reject(idx, "股利合成買進請透過股利 CSV 匯入，以保留與股利紀錄的連結")
 		return nil
 	}
@@ -239,8 +248,8 @@ func (t *tradeImport) add(idx int, row any) error {
 	if name := cell(row, "accountName", "帳戶"); jsin.Truthy(name) {
 		v.accountID = accountNamed(t.accounts, jsin.Text(name), dayTrade) // 找不到時照樣匯入，只是沒有帳戶
 	}
-	hash := stocks.TransactionHash(v.date, s.symbol, v.kind, v.shares, v.price, v.accountID, s.market)
-	if t.seen[hash] {
+	trade := importedTrade{sourceID(row, tradeIDKeys), stocks.TransactionHash(v.date, s.symbol, v.kind, v.shares, v.price, v.accountID, s.market)}
+	if t.seen.duplicate(trade) {
 		t.skipped++ // 重複的資料不算錯誤
 		return nil
 	}
@@ -255,16 +264,21 @@ func (t *tradeImport) add(idx int, row any) error {
 		}
 	}
 
+	if !charged { // 留白和手動新增一樣自動計算，明確填 0 才是 0
+		var err error
+		if v.fee, err = stocks.CalcFeeForTrade(v.shares, v.price, t.settings, s.market); err != nil {
+			return err
+		}
+	}
 	autoTax := parseBool(cell(row, "taxAutoCalculated", "tax_auto_calculated", "稅額自動計算"), true)
 	if v.kind == "sell" && !taxed && autoTax {
 		var err error
-		if v.tax, err = stocks.CalcTaxForTrade(v.shares, v.price, stockType, t.settings, s.market, dayTrade, v.date); err != nil {
+		if v.tax, err = stocks.CalcTaxForTrade(v.shares, v.price, stockType, t.settings, s.market, dayTrade, v.date, s.symbol); err != nil {
 			return err
 		}
 	}
 	v.autoTax, v.dayTrade = bit(autoTax), bit(dayTrade)
 	v.stockID = t.ensureStock(s, row, stock, stockType, v.price)
-	t.seen[hash] = true
 	if dayTrade {
 		t.marked[dbq.StockFilesDayTradeDaysRow{StockID: v.stockID, Date: v.date, AccountID: v.accountID}] = true
 	}
@@ -273,7 +287,7 @@ func (t *tradeImport) add(idx int, row any) error {
 	} else if !keep {
 		v.createdAt = strconv.FormatInt(t.clock.Next(), 10)
 	}
-	if v.id = t.ids.take(row, tradeIDKeys); v.id == "" {
+	if v.id = t.seen.accept(trade); v.id == "" {
 		v.id = ids.New()
 	}
 	t.pending = append(t.pending, v)
@@ -306,7 +320,7 @@ func (t *tradeImport) checkDayTrade(idx int, v tradeRow, stock *dbq.StockFilesSt
 	}
 	ok, err := stocks.HasValidDayTradeCoverage(t.ctx, t.tx, t.ownerID, []stocks.TradeChange{{
 		ID: "csv-row-" + strconv.Itoa(idx), StockID: stock.ID, Date: v.date, Type: v.kind, Shares: v.shares, Price: v.price,
-		AccountID: v.accountID, DayTrade: dayTrade, Note: v.note,
+		AccountID: v.accountID, DayTrade: dayTrade,
 	}}, nil)
 	if err != nil || !ok {
 		return "此賣出會使同日現股當沖賣出超出現款買進股數", err

@@ -53,11 +53,12 @@ func deps(env map[string]string, s *store.Store) *core.Deps {
 		HTTP:   &http.Client{Transport: offline{}},
 		Access: &access.Guard{Auth: people{}, Ledgers: people{}},
 	}
+	d.ClientIP = httpapi.ClientIPFunc(d.Env)
 	d.Auth = auth.New(auth.Options{Store: s, Env: d.Env, Now: d.Now, Log: d.Log, HTTP: d.HTTP})
 	return d
 }
 
-// site 是完整的請求路徑：入口、Router 與這個套件的 19 個檔案。
+// site 是完整的請求路徑：入口、Router 與這個套件的 22 個檔案。
 func site(d *core.Deps) http.Handler {
 	rt := httpapi.NewRouter("public,retired", http.NotFoundHandler())
 	rt.Log, rt.Final = d.Log, true
@@ -79,7 +80,8 @@ func do(h http.Handler, method, target, cookie, body string) *httptest.ResponseR
 
 const (
 	lineGone     = `{"error":"LINE 整合已停止提供","code":"line_integration_retired"}`
-	passwordGone = `{"error":"目前僅支援透過 Google、Apple 或 Passkey 登入／註冊","code":"password_auth_disabled"}`
+	appleGone    = `{"error":"Apple 登入已停止提供，請改用 Google 或 Passkey","code":"apple_login_retired"}`
+	passwordGone = `{"error":"目前僅支援透過 Google 或 Passkey 登入／註冊","code":"password_auth_disabled"}`
 )
 
 // 每個路徑對每種方法的狀態碼、Allow 與本文都取自 Next.js 16.5.3 的實際回應。
@@ -105,6 +107,9 @@ func TestMethodsMatchNext(t *testing.T) {
 		{"/api/auth/line/authorize", "", "GET, HEAD, OPTIONS", lineGone, "no-store"},
 		{"/api/auth/line/state", "", "GET, HEAD, OPTIONS", lineGone, "no-store"},
 		{"/api/line/webhook", "", "OPTIONS, POST", lineGone, "no-store"},
+		{"/api/auth/apple", "", "OPTIONS, POST", appleGone, "no-store"},
+		{"/api/auth/apple/state", "", "GET, HEAD, OPTIONS", appleGone, "no-store"},
+		{"/api/account/link-apple", "", "OPTIONS, POST", appleGone, "no-store"},
 	} {
 		h := site(d) // 每個路徑重新計算額度
 		allowed := strings.Split(c.allow, ", ")
@@ -130,7 +135,7 @@ func TestMethodsMatchNext(t *testing.T) {
 				if w.Code == 405 || w.Code >= 500 && w.Code != 501 || w.Header().Get("Cache-Control") != c.cache {
 					t.Errorf("%s %s 得到 %d Cache-Control=%q", method, c.path, w.Code, w.Header().Get("Cache-Control"))
 				}
-				if (c.body == lineGone || c.body == passwordGone) && w.Code != 410 {
+				if (c.body == lineGone || c.body == appleGone || c.body == passwordGone) && w.Code != 410 {
 					t.Errorf("%s %s 得到 %d，應為 410", method, c.path, w.Code)
 				}
 				if c.body != "" && w.Body.String() != c.body {
@@ -145,8 +150,8 @@ func TestRegisteredOperations(t *testing.T) {
 	rt := httpapi.NewRouter("public,retired", http.NotFoundHandler())
 	RegisterPublic(rt, &core.Deps{})
 	RegisterRetired(rt, &core.Deps{})
-	if got := len(rt.Owned()); got != 21 {
-		t.Errorf("登記了 %d 個操作，19 個路由檔案共應有 21 個", got)
+	if got := len(rt.Owned()); got != 24 {
+		t.Errorf("登記了 %d 個操作，22 個路由檔案共應有 24 個", got)
 	}
 }
 

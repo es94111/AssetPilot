@@ -53,7 +53,7 @@ func TestImportsSerializeInDatabase(t *testing.T) {
 			testdb.LockCases(t, []string{kind}, func(t *testing.T, s *store.Store, locked bool) {
 				testdb.User(t, s, "u1")
 				out := make([]response, testdb.Workers)
-				testdb.Together(testdb.Workers, func(i int) { out[i] = send(t, newDeps(s), kind, "u1", body) })
+				testdb.Race(t, s, func(i int) { out[i] = send(t, newDeps(s), kind, "u1", body) })
 				for _, r := range out {
 					if locked && r.Status != http.StatusOK {
 						t.Fatalf("匯入失敗：%v", r)
@@ -311,5 +311,26 @@ func TestLargeImport(t *testing.T) {
 	}
 	if r := send(t, d, "transactions", "u1", body); r.Body["imported"] != 0.0 || r.Body["skipped"] != 10000.0 {
 		t.Errorf("重複匯入應全部略過：%v %v", r.Body["imported"], r.Body["skipped"])
+	}
+}
+
+// 提交時的發票配對改用固定的查詢計畫後，結果仍要相同：日期與金額都只對到一筆才配對。
+func TestImportMatchesInvoices(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u1")
+	testdb.Exec(t, s, `INSERT INTO expense_invoices (id, user_id, invoice_number, issue_date, issued_at, period, seller_name, seller_id, invoice_total, allocation_method)
+		SELECT id, 'u1', id, date, date, '11502', '商店', '1', total, 'proportional' FROM (VALUES
+			('一筆', '2026-02-01', 100), ('兩筆同額', '2026-02-02', 200), ('金額不同', '2026-02-03', 300), ('日期不同', '2026-02-04', 400)) v(id, date, total)`)
+	rows := []string{}
+	for _, row := range [][2]string{{"2026-02-01", "100"}, {"2026-02-02", "200"}, {"2026-02-02", "200"}, {"2026-02-03", "301"}, {"2026-02-05", "400"}} {
+		rows = append(rows, fmt.Sprintf(`{"date":"%s","type":"支出","amount":"%s","category":"餐飲","account":"現金","note":"%d"}`, row[0], row[1], len(rows)))
+	}
+	r := send(t, newDeps(s), "transactions", "u1", `{"autoCreate":true,"rows":[`+strings.Join(rows, ",")+`]}`)
+	if r.Status != http.StatusOK || r.Body["imported"] != 5.0 {
+		t.Fatalf("匯入結果不符：%d %v", r.Status, r.Body)
+	}
+	got := testdb.One[string](t, s, `SELECT string_agg(i.id || t.date || t.amount, ',') FROM expense_invoices i JOIN transactions t ON t.id = i.transaction_id`)
+	if got != "一筆2026-02-01100" {
+		t.Errorf("配對到 %q", got)
 	}
 }

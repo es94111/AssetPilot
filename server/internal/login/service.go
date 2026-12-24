@@ -4,6 +4,7 @@
 //
 //	login.From(d).RemoveAccountLoginMethod(ctx, userID, login.Google) // 解除綁定，至少留一種登入方式
 //	login.From(d).VerifyStepUpReauth(r, id, body)                     // 敏感操作前重新驗證身分
+//	login.From(d).RequireReauth(r, id, body)                          // 新增登入方式、超級管理員的危險操作前重新驗證身分
 //	login.From(d).EnsureSetupBootstrapToken(ctx)                      // 啟動時建立首次設定憑證
 package login
 
@@ -26,6 +27,7 @@ type Service struct {
 	d          *core.Deps
 	turnstile  *httpapi.Turnstile
 	challenges challenges
+	verified   *httpapi.TTLMap[string, int64] // 剛用 Passkey 重新驗證過的登入與時間，見 RequireReauth
 	recovery   recoveryLimits
 	setup      setupLimits
 }
@@ -36,6 +38,7 @@ func From(d *core.Deps) *Service { return core.Shared(d, newService) }
 func newService(d *core.Deps) *Service {
 	return &Service{
 		d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), challenges: newChallenges(d.Now),
+		verified: httpapi.NewTTLMap[string, int64](reauthWindow, maxChallenges, d.Now),
 		recovery: newRecoveryLimits(), setup: newSetupLimits(),
 	}
 }
@@ -105,7 +108,7 @@ func (s *Service) origin(r *http.Request) string {
 }
 
 func (s *Service) trusted(r *http.Request) bool {
-	return config.TrustedBrowserOrigin(s.d.Env, r.Header)
+	return config.SignInOrigin(s.d.Env, r.Header)
 }
 
 // human 檢查真人驗證，通過或沒有啟用時回傳空字串。會對外連線，不能在交易裡呼叫。
@@ -123,7 +126,13 @@ func (s *Service) human(r *http.Request, body jsin.Body) string {
 type loginResponse struct {
 	User         auth.PublicUser   `json:"user"`
 	CurrentLogin *auth.LoginRecord `json:"currentLogin"`
-	Removed      *int64            `json:"removedPasskeys,omitzero"` // 只有復原流程會回傳
+	// 以下只有復原流程會回傳。
+	Removed            *int64 `json:"removedPasskeys,omitzero"`
+	RevokedTokens      *int64 `json:"revokedApiTokens,omitzero"`
+	RevokedConnections *int64 `json:"revokedAiConnections,omitzero"`
+	UnlinkedGoogle     *bool  `json:"unlinkedGoogle,omitzero"`
+	DisabledWebhooks   *int64 `json:"disabledWebhooks,omitzero"`
+	RemovedPushes      *int64 `json:"removedPushSubscriptions,omitzero"`
 }
 
 func loginUser(u dbq.User) auth.LoginUser {
@@ -132,16 +141,40 @@ func loginUser(u dbq.User) auth.LoginUser {
 
 // signedIn 寫入登入紀錄並回應登入成功。工作階段的交易要先提交。
 // 紀錄寫不進去就不送出 Cookie，和 Node 相同，不讓沒有紀錄的登入成立。
-func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session, removed *int64) (*httpapi.Response, error) {
+func (s *Service) signedIn(r *http.Request, user dbq.User, session auth.Session) (*httpapi.Response, error) {
+	current, err := s.recordSignIn(r, user)
+	if err != nil {
+		return nil, err
+	}
+	return s.welcome(user, session, current, nil)
+}
+
+// signedInAnyway 用在不能重來的操作：復原碼或首次設定的憑證已經用掉，新的 Passkey 也能登入了。
+// 這時回報失敗只會讓人以為要重新開始，所以紀錄寫不進去時照樣回成功，只寫進伺服器紀錄。
+func (s *Service) signedInAnyway(r *http.Request, user dbq.User, session auth.Session, recovery *recovered) (*httpapi.Response, error) {
+	current, err := s.recordSignIn(r, user)
+	if err != nil {
+		s.d.Log.Error("登入已經生效，但登入紀錄寫不進去", "userId", user.ID, "err", err)
+	}
+	return s.welcome(user, session, current, recovery)
+}
+
+func (s *Service) recordSignIn(r *http.Request, user dbq.User) (*auth.LoginRecord, error) {
 	who := loginUser(user)
 	current, err := s.d.Auth.RecordLogin(r.Context(), r, who, "passkey")
 	if err != nil {
 		return nil, err
 	}
-	if err := s.d.Auth.RecordLoginAttempt(r.Context(), r, auth.LoginAttempt{User: &who, Method: "passkey", Success: true}); err != nil {
-		return nil, err
+	return current, s.d.Auth.RecordLoginAttempt(r.Context(), r, auth.LoginAttempt{User: &who, Method: "passkey", Success: true})
+}
+
+func (s *Service) welcome(user dbq.User, session auth.Session, current *auth.LoginRecord, recovery *recovered) (*httpapi.Response, error) {
+	body := loginResponse{User: auth.FormatUser(user), CurrentLogin: current}
+	if recovery != nil {
+		body.Removed, body.RevokedTokens, body.RevokedConnections = &recovery.passkeys, &recovery.tokens, &recovery.connections
+		body.UnlinkedGoogle, body.DisabledWebhooks, body.RemovedPushes = &recovery.google, &recovery.webhooks, &recovery.pushes
 	}
-	resp, err := httpapi.JSON(http.StatusOK, loginResponse{auth.FormatUser(user), current, removed})
+	resp, err := httpapi.JSON(http.StatusOK, body)
 	if err != nil {
 		return nil, err
 	}

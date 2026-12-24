@@ -42,6 +42,9 @@ DELETE FROM web_push_subscriptions WHERE user_id = @user_id AND endpoint = @endp
 -- name: PushRemoveID :execrows
 DELETE FROM web_push_subscriptions WHERE user_id = @user_id AND id = @id;
 
+-- name: PushRemoveAll :execrows
+DELETE FROM web_push_subscriptions WHERE user_id = @user_id;
+
 -- name: PushList :many
 SELECT id, endpoint, user_agent, created_at, last_success_at, failure_count, disabled_at
 FROM web_push_subscriptions WHERE user_id = @user_id ORDER BY created_at DESC;
@@ -114,7 +117,7 @@ WHERE user_id = @user_id AND account_id = @account_id AND type = 'expense' AND d
 -- 沒有指定分類的是總預算。父分類（包括已刪除的分類）連同底下的子分類一起計算。
 SELECT b.id FROM budgets b
 WHERE b.user_id = @user_id AND b.year_month = @year_month AND b.amount > 0 AND b.amount::float8 < (
-  SELECT COALESCE(SUM(t.twd_amount), 0)::float8 FROM transactions t
+  SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)::float8 FROM transactions t
   WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE @year_month || '%' AND t.exclude_from_stats = 0
     AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id OR (
       t.category_id IN (SELECT c.id FROM categories c WHERE c.parent_id = b.category_id AND c.user_id = b.user_id)

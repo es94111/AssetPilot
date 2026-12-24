@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -108,8 +109,10 @@ func (h handlers) restore(ctx context.Context, id auth.Identity, ledgerID string
 	}
 	var out restoreSummary
 	err = h.d.Store.InTx(ctx, func(tx pgx.Tx) (err error) { // 重跑時每張表都從頭讀起
-		out.PerTable, err = restoreRows(ctx, tx, scope, files)
-		return err
+		if out.PerTable, err = restoreRows(ctx, tx, scope, files); err != nil {
+			return err
+		}
+		return store.BeforeBulkCommit(ctx, tx)
 	})
 	if err != nil {
 		return restoreSummary{}, err
@@ -139,14 +142,31 @@ func checkManifest(files bundleReader) error {
 // photoColumns 是還原照片會用到的欄位。儲存位置由目前的設定決定，內容類型由照片本身判斷。
 var photoColumns = map[string]bool{"id": true, "transaction_id": true, "filename": true, "mime_type": true, "created_at": true}
 
+// photoTime 是還原照片的總期限。S3 很慢或連不上時每張都要等到逾時，全站唯一的還原順位會一直被占住。
+// 時間到了剩下的都算失敗，資料已經還原，再還原一次同一份備份就會補上還沒有的照片。
+const photoTime = 30 * time.Minute
+
 // restorePhotos 一次處理一張照片，記憶體裡不會同時有兩張。
 func (h handlers) restorePhotos(ctx context.Context, scope ledger.Scope, files bundleReader, out *restoreSummary) error {
 	summary := &tableSummary{}
 	out.PerTable[attachmentsTable] = summary
-	q := dbq.New(h.d.Store.Pool)
+	q, seen, deadline := dbq.New(h.d.Store.Pool), map[string]bool{}, h.d.Now().Add(photoTime)
 	_, err := files.each(attachmentsTable, photoColumns, func(v row) error {
 		id, transactionID := jsin.String(v["id"]), jsin.String(v["transaction_id"])
 		if id == "" {
+			return nil
+		}
+		// 同一張列很多次時只處理一次，否則幾十 KB 的備份就能讓伺服器重複解壓縮好幾個小時。
+		// 只記 ZIP 裡真的有的照片，清單才不會跟著備份檔的內容無限變大。
+		if seen[id] {
+			summary.Skipped++
+			return nil
+		}
+		if files.hasPhoto(id) {
+			seen[id] = true
+		}
+		if h.d.Now().After(deadline) {
+			out.AttachmentsFailed++
 			return nil
 		}
 		exists, err := q.UserDataAttachmentExists(ctx, id)

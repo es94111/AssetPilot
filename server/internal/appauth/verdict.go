@@ -31,7 +31,7 @@ func packageName(env config.Env) string {
 }
 
 // evaluate 對應 evaluateVerdict，回傳不通過的原因。空的代表通過。
-func evaluate(v *verdict, wantPackage, expectedNonce string) []string {
+func evaluate(v *verdict, wantPackage, expectedNonce string, invalidNonce bool) []string {
 	if v == nil {
 		return []string{"no_verdict"}
 	}
@@ -39,7 +39,10 @@ func evaluate(v *verdict, wantPackage, expectedNonce string) []string {
 	if got := v.RequestDetails.RequestPackageName; got != "" && got != wantPackage {
 		reasons = append(reasons, "package_name_mismatch")
 	}
-	if expectedNonce != "" && v.RequestDetails.Nonce != expectedNonce {
+	switch {
+	case invalidNonce:
+		reasons = append(reasons, "nonce_invalid")
+	case expectedNonce != "" && v.RequestDetails.Nonce != expectedNonce:
 		reasons = append(reasons, "nonce_mismatch")
 	}
 	if got := v.AppIntegrity.AppRecognitionVerdict; got != "PLAY_RECOGNIZED" {

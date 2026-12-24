@@ -232,9 +232,7 @@ func TestConcurrentExchange(t *testing.T) {
 func TestNonceEndpoint(t *testing.T) {
 	a := open(t, testdb.New(t))
 	r := httptest.NewRequest("GET", "/api/app/integrity/nonce", nil)
-	want(t, "沒有 Cookie", send(a.Handler, r.Clone(t.Context())), 401, "請先登入")
-	r.Header.Set("Cookie", "authToken=anything") // 只檢查有沒有 Cookie，與 Node 相同
-	w := send(a.Handler, r)
+	w := send(a.Handler, r) // App 登入之前就要索取，所以不需要登入
 	var body map[string]string
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil || w.Code != 200 || len(body["nonce"]) != 32 || w.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("%d %s %v", w.Code, w.Body, w.Header())

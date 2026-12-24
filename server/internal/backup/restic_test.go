@@ -488,3 +488,25 @@ func TestOneBackupPerSlot(t *testing.T) {
 		})
 	}
 }
+
+// 映像只有 17 與 19 版的 pg_dump，它不能匯出比自己新的伺服器，所以 PostgreSQL 18 要用 19 版。
+func TestPgDumpVersion(t *testing.T) {
+	db, dir := testdb.New(t), t.TempDir()
+	script := func(name string) string {
+		file := filepath.Join(dir, name)
+		if err := os.WriteFile(file, []byte("#!/bin/sh\necho "+name+" >> "+dir+"/used\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	script("pg_dump")
+	s := newService(t, db, map[string]string{"PATH": dir + ":" + os.Getenv("PATH"), "ASSETPILOT_PG_DUMP_19": script("pg_dump-19")})
+	for _, version := range []int{140000, 170006, 180000, 190002} {
+		if err := s.pgDump(t.Context(), db.Pool.Config().ConnConfig, t.TempDir(), "x", version); err != nil {
+			t.Fatal(version, err)
+		}
+	}
+	if used, err := os.ReadFile(filepath.Join(dir, "used")); err != nil || string(used) != "pg_dump\npg_dump\npg_dump-19\npg_dump-19\n" {
+		t.Errorf("使用的版本是 %q（%v）", used, err)
+	}
+}

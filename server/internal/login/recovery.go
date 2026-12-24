@@ -10,13 +10,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/mcpauth"
 	"github.com/es94111/AssetPilot/server/internal/passkey"
+	"github.com/es94111/AssetPilot/server/internal/push"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 // 通過復原碼後只會拿到 recoveryToken，不是登入憑證，除了復原流程以外都不能用。
@@ -46,7 +50,7 @@ func (s *Service) recoveryVerify(r *http.Request) (*httpapi.Response, error) {
 		return reject(http.StatusForbidden, reason)
 	}
 	ip := s.d.ClientIP(r)
-	if !s.recovery.allow(ip, email, code) {
+	if !s.recovery.allow(ip, code) {
 		return reject(http.StatusTooManyRequests, msgTooMany)
 	}
 	userID, codeID, err := s.findCode(r.Context(), email, code)
@@ -70,6 +74,7 @@ func (s *Service) recoveryVerify(r *http.Request) (*httpapi.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- Secure 依 NODE_ENV 決定，正式環境一定是 true
 	resp.Cookies = append(resp.Cookies, &http.Cookie{
 		Name: recoveryCookie, Value: token, Path: recoveryPath, MaxAge: int(recoveryTTL / time.Second), Expires: s.d.Now().Add(recoveryTTL),
 		HttpOnly: true, Secure: s.d.Env.Production(), SameSite: http.SameSiteStrictMode,
@@ -163,7 +168,7 @@ func (s *Service) recoveryChallenge(r *http.Request) (*httpapi.Response, error) 
 		return nil, err
 	}
 	key, value := s.challenges.issue(forRecovery, session.UserID, session.ID)
-	return httpapi.JSON(http.StatusOK, challengeResponse{key, value, &challengeUser{user.ID, user.Email, user.Email}})
+	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value, User: &challengeUser{user.ID, user.Email, user.Email}})
 }
 
 func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
@@ -207,15 +212,22 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 	if errors.Is(err, errCodeUsed) {
 		s.auditRecovery(r, recovery.UserID, "recovery_complete", "failure", nil)
 		return reject(http.StatusConflict, msgCodeUsed)
+	} else if errors.Is(err, errDisabled) {
+		s.auditRecovery(r, recovery.UserID, "recovery_complete", "failure", nil)
+		return s.loginDisabled(r, done.user)
 	} else if err != nil {
 		return nil, err
 	}
-	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{"removed_passkey_count": done.removed})
-	resp, err := s.signedIn(r, done.user, done.session, &done.removed)
+	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{
+		"removed_passkey_count": done.passkeys, "revoked_api_token_count": done.tokens, "revoked_ai_connection_count": done.connections,
+		"unlinked_google": done.google, "disabled_webhook_count": done.webhooks, "removed_push_subscription_count": done.pushes,
+	})
+	resp, err := s.signedInAnyway(r, done.user, done.session, &done)
 	if err != nil {
 		return nil, err
 	}
 	// 對應 clearRecoveryCookie。標準庫用負數表示 Max-Age=0。
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-httponly.cookie-missing-httponly, go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- 這是清除 Cookie，沒有內容
 	resp.Cookies = append(resp.Cookies, &http.Cookie{Name: recoveryCookie, Path: recoveryPath, MaxAge: -1})
 	return resp, nil
 }
@@ -223,12 +235,23 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 type recovered struct {
 	user    dbq.User
 	session auth.Session
-	removed int64
+	// 移除的 Passkey、撤銷的 API Token 與 AI 工具連線筆數，只算原本有效的。
+	passkeys, tokens, connections int64
+	google                        bool // 原本有連結 Google
+	webhooks, pushes              int64
 }
 
-var errCodeUsed = errors.New("復原碼已被使用")
+var (
+	errCodeUsed = errors.New("復原碼已被使用")
+	errDisabled = errors.New("帳號已停用")
+)
 
-// finishRecovery 在同一個交易裡登記新的 Passkey 並用掉復原碼。任何一步失敗都全部還原，復原碼可以再試。
+// finishRecovery 在同一個交易裡登記新的 Passkey、用掉復原碼，再撤銷原本所有的登入與對外憑證，
+// 並解除 Google 連結、停用 Webhook、刪除推播訂閱。先前拿到帳號的人可能已經換成自己的 Google 帳號、網址和裝置。
+// 任何一步失敗都全部還原，復原碼可以再試。
+//
+// 一開始就鎖住使用者，發出憑證的端點會用 auth.HoldUser 等這把鎖，不會有新的憑證逃過撤銷。
+// 這裡不取得諮詢鎖：其他地方都是先諮詢鎖再使用者，反過來會互相等待。
 func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.LoginRecoverySessionRow, cred passkey.Credential, body jsin.Body) (out recovered, err error) {
 	q, now := dbq.New(tx), s.d.NowMS()
 	out.user, err = q.LoginLockUser(ctx, session.UserID)
@@ -236,6 +259,9 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 		return out, httpapi.Reject(http.StatusUnauthorized, msgNoUser)
 	} else if err != nil {
 		return out, err
+	}
+	if !auth.IsActive(out.user.IsActive) { // 開始復原之後才被停用
+		return out, errDisabled
 	}
 	added, err := insertPasskey(ctx, tx, session.UserID, cred, body["deviceName"], s.d.Now())
 	if err != nil {
@@ -259,10 +285,29 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 		return out, err
 	}
 	if jsin.Truthy(body["removeOtherPasskeys"]) {
-		out.removed, err = q.LoginDeleteOtherPasskeys(ctx, dbq.LoginDeleteOtherPasskeysParams{UserID: session.UserID, CredentialID: cred.ID})
+		out.passkeys, err = q.LoginDeleteOtherPasskeys(ctx, dbq.LoginDeleteOtherPasskeysParams{UserID: session.UserID, CredentialID: cred.ID})
 		if err != nil {
 			return out, err
 		}
+	}
+	if out.tokens, err = apitoken.RevokeAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
+	}
+	if out.connections, err = mcpauth.RevokeAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
+	}
+	if id := out.user.GoogleID; id != nil && *id != "" {
+		out.google = true
+		if err := q.LoginUnlinkGoogle(ctx, session.UserID); err != nil {
+			return out, err
+		}
+		out.user.GoogleID = nil // 回應要顯示解除後的狀態
+	}
+	if out.webhooks, err = webhooks.DisableAll(ctx, tx, session.UserID, now); err != nil {
+		return out, err
+	}
+	if out.pushes, err = push.RemoveAll(ctx, tx, session.UserID); err != nil {
+		return out, err
 	}
 	return out, s.d.Auth.RevokeAllSessions(ctx, tx, session.UserID)
 }

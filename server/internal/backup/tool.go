@@ -34,6 +34,7 @@ func runTool(ctx context.Context, t tool) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, t.limit)
 	defer cancel()
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- 執行檔由 findTool 依部署設定找出，參數不經過 shell
 	cmd := exec.CommandContext(ctx, file, t.args...)
 	cmd.Env = slices.DeleteFunc(slices.Clone(t.env), func(v string) bool { return strings.HasSuffix(v, "=") })
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }

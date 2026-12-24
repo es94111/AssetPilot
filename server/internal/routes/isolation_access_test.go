@@ -16,6 +16,7 @@ var isoPublic = map[string]string{
 	"POST /api/i18n/locale": "切換語言", "POST /monitoring": "前端錯誤轉送",
 	"POST /api/auth/logout": "登出", "GET /api/auth/google/state": "登入", "POST /api/auth/google": "登入",
 	"GET /api/auth/passkey/challenge": "登入", "POST /api/auth/passkey/login": "登入", "POST /api/app/auth-ticket/exchange": "登入",
+	"GET /api/app/integrity/nonce":   "App 登入前的完整性檢查",
 	"POST /api/auth/recovery/verify": "復原", "GET /api/auth/recovery/challenge": "復原", "POST /api/auth/recovery/complete": "復原",
 	"GET /api/setup/status": "首次設定", "POST /api/setup/passkey/challenge": "首次設定", "POST /api/setup/passkey/register": "首次設定",
 	"POST /api/oauth/register": "AI 工具", "POST /api/oauth/token": "AI 工具", "POST /api/oauth/revoke": "AI 工具",
@@ -24,8 +25,7 @@ var isoPublic = map[string]string{
 
 // isoCookieOnly 只在入口看有沒有 Cookie，內容無效也會放行。都沒有個人資料，也已另外回報。
 var isoCookieOnly = map[string]bool{
-	"GET /api/external-apis": true, "GET /api/app/version": true, "GET /api/app/integrity/nonce": true,
-	"GET /api/auth/apple/state": true, "POST /api/auth/apple": true,
+	"GET /api/external-apis": true, "GET /api/app/version": true,
 }
 
 func isoIsPublic(op string, status int) bool {

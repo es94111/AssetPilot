@@ -10,6 +10,7 @@ import (
 	"encoding/json/v2"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
@@ -44,8 +45,11 @@ var allowedMetadata = set(
 	"reconciliation_session_id", "reconciliation_profile_id",
 	"source_format", "source_kind", "statement_total", "ledger_total",
 	"matched", "ledger_only", "statement_only", "amount_mismatch",
-	"recovery_code_count", "removed_passkey_count", "revoked_session_count",
+	"recovery_code_count", "removed_passkey_count", "revoked_session_count", "revoked_api_token_count", "revoked_ai_connection_count",
+	"unlinked_google", "disabled_webhook_count", "removed_push_subscription_count",
 	"purpose", "rotation_id", "error_code",
+	"provider", "status", "source", "fields", "enabled",
+	"intervalHours", "retentionDays", "minimumSnapshots", "runId",
 )
 
 func set(names ...string) map[string]bool {
@@ -73,7 +77,8 @@ func New(o Options) *Writer { return &Writer{o: o, clientIP: httpapi.ClientIPFun
 
 // Entry 對應 WriteAuditArgs。Role 空白存成 user，Result 空白存成 success。
 type Entry struct {
-	UserID    string
+	UserID    string // 真正操作的人，不是帳本的資料擁有者
+	LedgerID  string // 共用帳本的編號，會寫進 metadata 的 ledger_id
 	Role      string
 	Action    string
 	IPAddress string
@@ -102,6 +107,17 @@ func (w *Writer) write(ctx context.Context, e Entry) error {
 	if err != nil {
 		return err
 	}
+	if e.LedgerID != "" {
+		id, err := json.Marshal(e.LedgerID)
+		if err != nil {
+			return err
+		}
+		separator := ","
+		if metadata == "{}" {
+			separator = ""
+		}
+		metadata = strings.TrimSuffix(metadata, "}") + separator + `"ledger_id":` + string(id) + "}"
+	}
 	var admin int64
 	if e.Admin {
 		admin = 1
@@ -116,8 +132,7 @@ func (w *Writer) write(ctx context.Context, e Entry) error {
 
 // SensitiveAction 對應 auditSensitiveAction：自動帶入來源 IP、裝置與角色。
 //
-// user_id 照 Node 存 auth.userId，也就是 id.OwnerID。在共用帳本的 API 會是帳本的資料擁有者，
-// 需要記錄操作者時改用 WriteOperation。
+// user_id 是操作者（id.ActorID），不是帳本的資料擁有者，在共用帳本才看得出是誰做的。
 func (w *Writer) SensitiveAction(r *http.Request, id auth.Identity, action, result string, metadata any) {
 	role := "user"
 	switch {
@@ -128,7 +143,7 @@ func (w *Writer) SensitiveAction(r *http.Request, id auth.Identity, action, resu
 	}
 	ip, agent := w.Client(r)
 	w.WriteOperation(r.Context(), Entry{
-		UserID: id.OwnerID, Role: role, Action: action, IPAddress: ip, UserAgent: agent,
+		UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: role, Action: action, IPAddress: ip, UserAgent: agent,
 		Result: result, Admin: id.IsAdmin, Metadata: metadata,
 	})
 }

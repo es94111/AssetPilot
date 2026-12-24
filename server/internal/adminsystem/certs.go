@@ -1,6 +1,9 @@
 package adminsystem
 
 import (
+	"crypto"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"io/fs"
 	"net/http"
@@ -122,13 +125,102 @@ func looksLikeCert(pem string) bool {
 	return strings.Contains(pem, "-----BEGIN CERTIFICATE-----") && strings.Contains(pem, "-----END CERTIFICATE-----")
 }
 
+// readKey 解析私鑰，回傳對應的公鑰。Node 只看開頭與結尾的標記，內容壞掉也回報成功，
+// 管理員要等 nginx 重新啟動失敗才知道。
+func readKey(text string) (crypto.PublicKey, error) {
+	for rest := []byte(text); ; {
+		var block *pem.Block
+		if block, rest = pem.Decode(rest); block == nil {
+			return nil, badRequest("私鑰格式錯誤")
+		}
+		if !strings.HasSuffix(block.Type, "PRIVATE KEY") { // EC 私鑰前面可能有曲線參數
+			continue
+		}
+		if block.Type == "ENCRYPTED PRIVATE KEY" || block.Headers["DEK-Info"] != "" {
+			return nil, badRequest("私鑰有密碼保護，請先移除密碼再上傳")
+		}
+		for _, parse := range []func([]byte) (any, error){
+			x509.ParsePKCS8PrivateKey,
+			func(b []byte) (any, error) { return x509.ParsePKCS1PrivateKey(b) },
+			func(b []byte) (any, error) { return x509.ParseECPrivateKey(b) },
+		} {
+			if key, err := parse(block.Bytes); err == nil {
+				if signer, ok := key.(crypto.Signer); ok {
+					return signer.Public(), nil
+				}
+			}
+		}
+		return nil, badRequest("私鑰格式錯誤")
+	}
+}
+
+// paired 回答憑證是不是這把公鑰的。Go 讀不懂的憑證當作相配，格式已經由 describe 檢查過。
+func paired(cert string, public crypto.PublicKey) bool {
+	block, _ := pem.Decode([]byte(cert))
+	if block == nil {
+		return true
+	}
+	leaf, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return true
+	}
+	key, ok := leaf.PublicKey.(interface{ Equal(crypto.PublicKey) bool })
+	return !ok || key.Equal(public)
+}
+
+// checkPair 確認憑證和私鑰相配。只送其中一個時（另一個是空的）和已經部署的比對，已經部署的不存在或壞掉時不擋。
+func (h handlers) checkPair(cert string, public crypto.PublicKey) error {
+	message := "憑證和私鑰不相配"
+	if cert == "" || public == nil {
+		message = "和目前已部署的憑證或私鑰不相配，請把憑證和私鑰一起上傳"
+		root, err := h.folder(false)
+		if err != nil || root == nil {
+			return err
+		}
+		defer func() { _ = root.Close() }()
+		if cert == "" {
+			stored, _ := root.ReadFile(certFile)
+			cert = string(stored)
+		}
+		if public == nil {
+			stored, _ := root.ReadFile(keyFile)
+			if public, _ = readKey(string(stored)); public == nil {
+				return nil
+			}
+		}
+	}
+	if !paired(cert, public) {
+		return badRequest(message)
+	}
+	return nil
+}
+
 // putOrigin 部署來源憑證和私鑰，兩者可以只送一個。
-//
-// 照 Node 的順序逐項檢查並寫入：憑證正確而私鑰格式錯誤時，憑證已經換好，仍回 400。
+// 全部檢查完才寫入。Node 逐項寫入，私鑰格式錯誤時憑證已經換掉，重新啟動後兩者配不起來。
 func (h handlers) putOrigin(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	body := jsin.Read(r.Body, maxBody)
 	cert, hasCert := body["cert"].(string)
 	key, hasKey := body["key"].(string)
+	if hasCert {
+		if !looksLikeCert(cert) {
+			return nil, badRequest("憑證格式錯誤")
+		}
+		if _, err := describe(cert); err != nil {
+			return nil, badRequest("憑證解析失敗：" + err.Error())
+		}
+	}
+	var public crypto.PublicKey
+	if hasKey {
+		var err error
+		if public, err = readKey(key); err != nil {
+			return nil, err
+		}
+	}
+	if hasCert || hasKey {
+		if err := h.checkPair(cert, public); err != nil {
+			return nil, err
+		}
+	}
 	root, err := h.folder(hasCert || hasKey)
 	if err != nil {
 		return nil, err
@@ -138,21 +230,12 @@ func (h handlers) putOrigin(r *http.Request, id auth.Identity) (*httpapi.Respons
 	}
 	var kinds []string
 	if hasCert {
-		if !looksLikeCert(cert) {
-			return nil, badRequest("憑證格式錯誤")
-		}
-		if _, err := describe(cert); err != nil {
-			return nil, badRequest("憑證解析失敗：" + err.Error())
-		}
 		if err := writeFile(root, certFile, cert); err != nil {
 			return nil, err
 		}
 		kinds = append(kinds, "cert")
 	}
 	if hasKey {
-		if !strings.Contains(key, "-----BEGIN") || !strings.Contains(key, "PRIVATE KEY-----") {
-			return nil, badRequest("私鑰格式錯誤")
-		}
 		if err := writeFile(root, keyFile, key); err != nil {
 			return nil, err
 		}
@@ -186,15 +269,17 @@ func (h handlers) putCA(r *http.Request, id auth.Identity) (*httpapi.Response, e
 	return httpapi.JSON(http.StatusOK, deployed{OK: true, Cert: readCert(root, caFile), RequiresRestart: true})
 }
 
-// removeFile 刪除一個檔案。Node 刪除失敗時仍回報成功，這裡照做，但在伺服器紀錄留下原因。
-func (h handlers) removeFile(name string) {
+// removeFile 刪除一個檔案，已經不在時也算成功。Node 刪除失敗時仍回報成功，管理員會以為私鑰已經刪掉。
+func (h handlers) removeFile(name string) error {
 	root, err := h.folder(false)
-	if err == nil && root != nil {
-		err = errors.Join(root.Remove(name), root.Close())
+	if err != nil || root == nil {
+		return err
 	}
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		h.d.Log.Error("憑證檔案刪除失敗", "file", name, "err", err)
+	defer func() { _ = root.Close() }()
+	if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
+	return nil
 }
 
 type removed struct {
@@ -226,13 +311,17 @@ func (h handlers) deleteOrigin(r *http.Request, id auth.Identity) (*httpapi.Resp
 	if target == "key" {
 		name, kind = keyFile, "origin_key"
 	}
-	h.removeFile(name)
+	if err := h.removeFile(name); err != nil {
+		return nil, err
+	}
 	h.d.Audit.SensitiveAction(r, id, "admin.cert.delete", "success", certAudit{kind})
 	return httpapi.JSON(http.StatusOK, removed{true, target, true})
 }
 
 func (h handlers) deleteCA(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	h.removeFile(caFile)
+	if err := h.removeFile(caFile); err != nil {
+		return nil, err
+	}
 	h.d.Audit.SensitiveAction(r, id, "admin.cert.delete", "success", certAudit{"origin_ca"})
 	return httpapi.JSON(http.StatusOK, removed{OK: true, RequiresRestart: true})
 }

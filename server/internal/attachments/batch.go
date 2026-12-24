@@ -3,6 +3,7 @@ package attachments
 import (
 	"cmp"
 	"context"
+	"errors"
 	"os"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -19,7 +20,7 @@ type Failure struct {
 }
 
 func (s *Service) failure(row Row, err error) Failure {
-	s.d.Log.Warn("照片批次處理失敗", "event", "attachment_batch_failed", "attachmentId", row.ID, "err", err)
+	s.d.Log.Warn("照片批次處理失敗", "event", "attachment_batch_failed", "attachmentId", row.ID, "err", err, "cause", errors.Unwrap(err))
 	return Failure{ID: row.ID, Error: textx.Slice(err.Error(), 200)}
 }
 
@@ -199,7 +200,7 @@ func (s *Service) overwriteLocal(row Row, body []byte) error {
 		return err
 	}
 	if _, err := os.Stat(target); err != nil {
-		return openError(err, target)
+		return hidePath(err)
 	}
 	return writeLocal(target, body)
 }

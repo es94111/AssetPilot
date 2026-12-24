@@ -36,16 +36,19 @@ type command struct {
 	usage string
 	// prepare 只檢查參數，回傳要做的事。參數寫錯時還沒有讀設定，也沒有連上資料庫。
 	prepare func(args []string) (action, error)
+	// bare 給不需要設定檔、金鑰與資料庫的指令，有設定時不使用 prepare。沒有參數。
+	bare func(context.Context, config.Env) error
 }
 
 type action func(context.Context, *terminal) error
 
 var commands = map[string]command{
-	"rotate:key":              {rotateKeyUsage, rotateKey},
-	"migrate:export":          {migrateExportUsage, migrateExport},
-	"migrate:import":          {migrateImportUsage, migrateImport},
-	"rootkek:openbao":         {rootKEKUsage, rootKEK},
-	"rotate-photo-master-key": {masterKeyUsage, rotateMasterKey},
+	"rotate:key":              {usage: rotateKeyUsage, prepare: rotateKey},
+	"migrate:export":          {usage: migrateExportUsage, prepare: migrateExport},
+	"migrate:import":          {usage: migrateImportUsage, prepare: migrateImport},
+	"rootkek:openbao":         {usage: rootKEKUsage, prepare: rootKEK},
+	"rotate-photo-master-key": {usage: masterKeyUsage, prepare: rotateMasterKey},
+	"healthcheck":             {usage: healthcheckUsage, bare: healthcheck},
 }
 
 // terminal 是指令執行時用到的東西。
@@ -78,12 +81,26 @@ func runCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		_, _ = fmt.Fprintf(stderr, "沒有 %s 這個指令。可以使用：%s\n", args[0], strings.Join(slices.Sorted(maps.Keys(commands)), "、"))
 		return 2
 	}
+	if cmd.bare != nil {
+		var err error
+		if len(args) > 1 {
+			err = errors.New(cmd.usage)
+		} else {
+			err = cmd.bare(ctx, config.FromOS())
+		}
+		if err != nil {
+			_, _ = fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
+	}
 	// 沒有指定時只印警告，啟動過程的紀錄才不會蓋過結果。
 	quiet := func(env config.Env) config.Env {
 		return env.With(map[string]string{"LOG_LEVEL": cmp.Or(env.Get("LOG_LEVEL"), "warn")})
 	}
 	base := config.FromOS()
 	t := &terminal{out: stdout, log: obs.NewLogger(quiet(base), stderr)}
+	limitMemory(t.log, "/") // 和網站在同一個容器裡執行
 	run, err := cmd.prepare(args[1:])
 	if err == nil {
 		t.env, err = config.LoadWith(t.log, config.Options{GenerateSecrets: !config.NodeBehind(base)})

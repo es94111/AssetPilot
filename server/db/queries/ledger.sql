@@ -39,13 +39,21 @@ INSERT INTO ledger_audit_log
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);
 
 -- name: LedgerRecurringVersion :one
-SELECT COALESCE(MAX(updated_at), 0)::bigint FROM recurring WHERE user_id = @owner_id;
+-- 筆數也要看。還原備份會加入比較舊的固定收支，最大的更新時間不會變。
+SELECT COUNT(*) AS plans, COALESCE(MAX(updated_at), 0)::bigint AS updated_at FROM recurring WHERE user_id = @owner_id;
 
 -- name: LedgerStockRecurringVersion :one
 SELECT COUNT(*) AS plans,
        COALESCE(MAX(COALESCE(updated_at, created_at, 0)), 0)::bigint AS updated_at,
        COALESCE(MAX(COALESCE(last_generated, '')), '')::text AS last_generated
   FROM stock_recurring WHERE user_id = @owner_id;
+
+-- name: LedgerStockRecurringLastAudit :one
+-- unchanged 代表這筆稽核之後，計畫沒有任何進度或修改。
+SELECT a.result, a.metadata, (a.created_at >= COALESCE((SELECT max(r.updated_at) FROM stock_recurring r WHERE r.user_id = @owner_id), 0))::boolean AS unchanged
+  FROM ledger_audit_log a
+ WHERE a.ledger_id = @ledger_id AND a.action = 'stock_recurring.generated'
+ ORDER BY a.created_at DESC, a.id DESC LIMIT 1;
 
 -- name: LedgerList :many
 SELECT l.id, l.name, l.is_shared, l.owner_user_id, l.created_at, l.timezone, m.role,
@@ -134,3 +142,6 @@ SELECT id, actor_user_id, actor_email, actor_role, action, resource_type,
  WHERE ledger_id = @ledger_id
  ORDER BY created_at DESC, id DESC
  LIMIT @max_rows;
+
+-- name: LedgerUserEmail :one
+SELECT COALESCE(email, '')::text FROM users WHERE id = @id;

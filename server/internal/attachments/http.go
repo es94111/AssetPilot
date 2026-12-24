@@ -83,7 +83,7 @@ func (h handlers) audit(r *http.Request, id auth.Identity, action, result string
 		role = "admin"
 	}
 	h.d.Audit.WriteOperation(r.Context(), audit.Entry{
-		UserID: id.OwnerID, Role: role, Action: action, Result: result, Metadata: metadata,
+		UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: role, Action: action, Result: result, Metadata: metadata,
 		// 這裡和 Node 一樣存標頭原文，不附上裝置識別碼。
 		IPAddress: h.d.ClientIP(r), UserAgent: httpapi.Header(r.Header, "User-Agent"),
 	})
@@ -112,19 +112,28 @@ func (h handlers) upload(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		Attachments []uploaded `json:"attachments"`
 	}
 	var total int64
+	failed := func(err error) (*httpapi.Response, error) {
+		h.audit(r, id, "upload_transaction_photo", "failed", struct {
+			TransactionID string `json:"transaction_id"`
+			Storage       string `json:"storage"`
+			Reason        string `json:"failure_reason"`
+		}{txID, storage, textx.Slice(err.Error(), 200)})
+		return h.failed(r, err)
+	}
+	// 全部檢查過才寫入。Node 邊檢查邊寫入，第二張選錯時第一張已經存好，重新上傳就會重複。
 	for _, file := range files {
-		// 逐張寫入。中途失敗時回 500，前面成功的照片仍會保留，和 Node 相同。
+		if _, err := checkUpload(file, maxBytes); err != nil {
+			return failed(err)
+		}
+	}
+	for _, file := range files {
+		// 儲存中途失敗時，前面成功的照片仍會保留，和 Node 相同。
 		saved, err := service.add(r.Context(), id.OwnerID, txID, storage, maxBytes, file)
 		if errors.Is(err, errGone) {
 			return nil, errNotFound
 		}
 		if err != nil {
-			h.audit(r, id, "upload_transaction_photo", "failed", struct {
-				TransactionID string `json:"transaction_id"`
-				Storage       string `json:"storage"`
-				Reason        string `json:"failure_reason"`
-			}{txID, storage, textx.Slice(err.Error(), 200)})
-			return h.failed(r, err)
+			return failed(err)
 		}
 		body.Attachments = append(body.Attachments, saved)
 		total += saved.ByteSize
@@ -191,12 +200,15 @@ func (h handlers) file(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	return resp, nil
 }
 
-// failed 對應路由最後的 catch：把原因直接回給使用者。
+// failed 對應路由最後的 catch：把原因直接回給使用者。選錯檔案是 400，Node 一律回 500。
 // 資料庫的錯誤交給外層，才會依情況回 503，也不會帶出 SQL。
 func (h handlers) failed(r *http.Request, err error) (*httpapi.Response, error) {
 	var pg *pgconn.PgError
 	if store.IsUnavailable(err) || errors.As(err, &pg) || errors.Is(err, context.Canceled) {
 		return nil, err
+	}
+	if bad, ok := errors.AsType[badPhoto](err); ok {
+		return nil, httpapi.Reject(http.StatusBadRequest, bad.Error())
 	}
 	h.d.Log.Error("照片處理失敗", "event", "attachment_failed", "method", r.Method, "err", err, "cause", errors.Unwrap(err))
 	return httpapi.JSON(http.StatusInternalServerError, struct {

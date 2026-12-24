@@ -130,7 +130,7 @@ func (h handlers) importRows(action, stage string, work func(context.Context, pg
 			return err
 		})
 
-		entry := audit.Entry{UserID: id.OwnerID, Role: "user", Action: action}
+		entry := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: action}
 		if id.IsAdmin {
 			entry.Role = "admin"
 		}

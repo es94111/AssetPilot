@@ -23,8 +23,8 @@ type categoryRow struct {
 	sortOrder           int64
 }
 
-// categoryKey 是同名判斷。和站內新增不同，匯入不看上層分類。
-type categoryKey struct{ kind, name string }
+// categoryKey 是同名判斷，和站內新增相同：不同父分類底下可以有同名的子分類。
+type categoryKey struct{ kind, parentID, name string }
 
 // importCategories 對應 POST /api/categories/import。先寫完所有父分類，再處理子分類。
 func importCategories(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
@@ -36,9 +36,15 @@ func importCategories(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 	if err != nil {
 		return result{}, err
 	}
-	byKey := make(map[categoryKey]string, len(existing))
+	byKey, known := make(map[categoryKey]string, len(existing)), make(map[string]bool, len(existing))
 	for _, c := range existing {
-		byKey[categoryKey{c.Type, c.Name}] = c.ID
+		known[c.ID] = true
+	}
+	for _, c := range existing {
+		if !known[c.ParentID] {
+			c.ParentID = "" // 上層已經不在，匯出時也沒有上層
+		}
+		byKey[categoryKey{c.Type, c.ParentID, jsin.Trim(c.Name)}] = c.ID
 	}
 	var bad rejected
 	parents, children, err := parseCategories(j.rows, &bad)
@@ -53,24 +59,21 @@ func importCategories(ctx context.Context, tx pgx.Tx, j *job) (result, error) {
 	}
 	var rows []categoryRow
 	add := func(c categoryRow) {
+		k := categoryKey{c.kind, c.parentID, c.name}
+		if byKey[k] != "" {
+			bad.skipped++
+			return
+		}
 		order++
 		c.id, c.sortOrder = ids.New(), order
-		byKey[categoryKey{c.kind, c.name}] = c.id
+		byKey[k] = c.id
 		rows = append(rows, c)
 	}
 	for _, c := range parents {
-		if byKey[categoryKey{c.kind, c.name}] != "" {
-			bad.skipped++
-			continue
-		}
 		add(c)
 	}
 	for _, c := range children {
-		if byKey[categoryKey{c.kind, c.name}] != "" {
-			bad.skipped++
-			continue
-		}
-		if c.parentID = byKey[categoryKey{c.kind, c.parent}]; c.parentID == "" {
+		if c.parentID = byKey[categoryKey{c.kind, "", c.parent}]; c.parentID == "" {
 			bad.add(c.idx, "找不到上層分類「"+c.parent+"」")
 			continue
 		}

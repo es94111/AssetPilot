@@ -26,13 +26,27 @@ func load[T any](t *testing.T, name string) []T {
 }
 
 func TestNextDateMatchesNode(t *testing.T) {
-	for _, c := range load[struct {
-		Date, Freq string
-		Out        string // Node 的 null 也讀成空字串
-	}](t, "stock-recurring-next") {
-		if got := nextDate(c.Date, c.Freq); got != c.Out {
-			t.Errorf("%q %s 得到 %q，應為 %q", c.Date, c.Freq, got, c.Out)
+	type nextCase struct {
+		Date, Freq, Start string
+		Out               string // Node 的 null 也讀成空字串
+	}
+	t.Chdir("..")
+	for _, c := range append(golden.Load[nextCase](t, "stock-recurring-next"), golden.Load[nextCase](t, "stock-recurring-anchored")...) {
+		if got := nextDate(c.Date, c.Freq, c.Start); got != c.Out {
+			t.Errorf("%q %s 起始日 %q 得到 %q，應為 %q", c.Date, c.Freq, c.Start, got, c.Out)
 		}
+	}
+}
+
+// 每月 31 日的計畫過了 2 月要回到 31 日。
+func TestNextDateKeepsMonthEnd(t *testing.T) {
+	day, got := "2026-01-31", []string{}
+	for range 4 {
+		day = nextDate(day, "monthly", "2026-01-31")
+		got = append(got, day)
+	}
+	if want := []string{"2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31"}; !slices.Equal(got, want) {
+		t.Errorf("得到 %v，應為 %v", got, want)
 	}
 }
 
@@ -67,6 +81,15 @@ func TestUSTradingDaysMatchNode(t *testing.T) {
 	}
 	if want := int(time.Date(2101, 1, 1, 0, 0, 0, 0, time.UTC).Sub(time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)).Hours() / 24); len(checked) != want {
 		t.Errorf("只核對了 %d 天，應為 %d 天", len(checked), want)
+	}
+}
+
+// 2021-12-31 正常開市，下一次元旦在星期六是 2028-01-01。
+func TestUSOpenBeforeSaturdayNewYear(t *testing.T) {
+	for _, day := range []string{"2010-12-31", "2021-12-31", "2027-12-31"} {
+		if got := usTradingDay(day); got != day {
+			t.Errorf("%s 有開市，卻順延到 %s", day, got)
+		}
 	}
 }
 

@@ -68,7 +68,7 @@ func (h handlers) show(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	}
 	err = h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) error {
 		var err error
-		if p.Events, err = Events(r.Context(), tx, id.OwnerID, id.ActorID, p.Range); err != nil {
+		if p.Events, err = Events(r.Context(), tx, id.OwnerID, p.Range); err != nil {
 			return err
 		}
 		p.DailyTotals, err = DailyTotals(r.Context(), tx, id.OwnerID, p.Range)

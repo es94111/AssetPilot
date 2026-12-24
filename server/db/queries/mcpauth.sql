@@ -152,3 +152,26 @@ SET allow_create = COALESCE(sqlc.narg(allow_create)::bigint, allow_create),
     allow_update_note = COALESCE(sqlc.narg(allow_update_note)::bigint, allow_update_note)
 WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id)
 RETURNING client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at;
+
+-- 復原帳號時撤銷所有 AI 工具（lib/accountRecovery.ts）。呼叫前要先鎖住使用者。
+
+-- name: McpAuthRevokeAllCredentials :execrows
+UPDATE mcp_credentials SET revoked_at = sqlc.arg(now)::bigint
+WHERE user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0
+  AND (COALESCE(expires_at, 0) = 0 OR expires_at >= sqlc.arg(now)::bigint);
+
+-- name: McpAuthRevokeAllTokens :one
+-- 回傳失去授權的 AI 工具數，同一個工具有很多權杖也只算一個。
+WITH revoked AS (
+  UPDATE mcp_oauth_tokens SET revoked_at = sqlc.arg(now)::bigint
+  WHERE user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0 AND expires_at > sqlc.arg(now)::bigint
+  RETURNING client_id
+)
+SELECT count(DISTINCT client_id) FROM revoked;
+
+-- name: McpAuthConsumeAllCodes :exec
+UPDATE mcp_oauth_authorization_codes SET consumed_at = sqlc.arg(now)::bigint
+WHERE user_id = sqlc.arg(user_id) AND COALESCE(consumed_at, 0) = 0;
+
+-- name: McpAuthForgetConnections :exec
+DELETE FROM mcp_oauth_connections WHERE user_id = $1;

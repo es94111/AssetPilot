@@ -13,6 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/login"
 )
 
 type handlers struct{ *Service }
@@ -21,14 +22,29 @@ type handlers struct{ *Service }
 func Register(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{From(d)}
 	super := func(next access.Handler) httpapi.Handler { return neverCached(d.Access.SuperAdmin(next)) }
-	rt.API("admin", "POST /api/database/export", super(h.export))
-	rt.API("admin", "POST /api/database/import", super(h.restoreUpload))
+	// 匯出會帶走所有人的資料，還原能換掉所有帳號，所以登入太久時要先確認身分。
+	// 在讀取內容以前就檢查，很大的備份檔不必上傳完才知道被拒絕。
+	confirmed := func(next access.Handler) access.Handler {
+		return func(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+			if err := confirm(d, r, id); err != nil {
+				return nil, err
+			}
+			return next(r, id)
+		}
+	}
+	rt.API("admin", "POST /api/database/export", super(confirmed(h.export)))
+	rt.API("admin", "POST /api/database/import", super(confirmed(h.restoreUpload)))
 	rt.API("admin", "GET /api/database/mega-s4", d.Access.Admin(h.megaStatus))
 	rt.API("admin", "POST /api/database/mega-s4", super(h.megaBackup))
 	rt.API("admin", "PUT /api/database/mega-s4", d.Access.Admin(h.megaSettings))
 	rt.API("admin", "GET /api/database/restic", super(h.resticStatus))
 	rt.API("admin", "PUT /api/database/restic", super(h.resticSettings))
 	rt.API("admin", "POST /api/database/restic", super(h.resticRequest))
+}
+
+// confirm 要求登入太久的人先確認身分。只有測試的替身登入會換掉它。
+var confirm = func(d *core.Deps, r *http.Request, id auth.Identity) error {
+	return login.From(d).RequireReauth(r, id, nil)
 }
 
 // neverCached 對應 noStoreBackupResponse：登入或權限不足的回應也不能快取。
@@ -151,25 +167,29 @@ func (h handlers) restoreUpload(r *http.Request, id auth.Identity) (*httpapi.Res
 }
 
 func (h handlers) restoreFile(r *http.Request, id auth.Identity) (resp *httpapi.Response, err error) {
-	file, phrase, err := readRestore(r)
-	if err != nil {
+	if err := checkRestore(r); err != nil {
 		return nil, err
 	}
-	source, encrypted, err := uploaded(file, phrase)
-	if err != nil {
-		return nil, err
-	}
-	key, err := newArchiveKey(phrase)
-	if err != nil {
-		return nil, err
-	}
-	format := "sql"
-	if encrypted {
-		format = "apb"
-	}
-	// 從這裡開始，使用者關掉頁面也要做完，並留下結果的稽核。
+	// 檔案收完之後，使用者關掉頁面也要做完，並留下結果的稽核。
 	r = r.WithContext(context.WithoutCancel(r.Context()))
-	err = h.WithRestoreLock(r.Context(), func(ctx context.Context) (err error) {
+	// 先取得鎖再收檔案，同時送出好幾份時，記憶體裡最多只有一份。
+	err = h.WithRestoreLock(r.Context(), func(ctx context.Context) error {
+		file, phrase, err := h.receive(ctx, r)
+		if err != nil {
+			return err
+		}
+		source, encrypted, err := uploaded(file, phrase)
+		if err != nil {
+			return err
+		}
+		key, err := newArchiveKey(phrase)
+		if err != nil {
+			return err
+		}
+		format := "sql"
+		if encrypted {
+			format = "apb"
+		}
 		resp, err = h.replaceDatabase(ctx, r, id, source, key, restoreAudit{Format: format, ByteSize: len(file)})
 		return err
 	})
@@ -241,6 +261,10 @@ func invalidBackup(err error) error {
 
 // notStarted 處理還沒動到資料庫就失敗的情況：等不到鎖，或回復副本存不下來。
 func (h handlers) notStarted(err error, audit func(action, result string, metadata restoreAudit)) *httpapi.Response {
+	if refused, ok := errors.AsType[*RefusedError](err); ok { // 還沒存好副本，期限就到了
+		audit("restore_failed", "failed", restoreAudit{FailureStage: "before_restore_backup", FailureReason: "restore_timeout"})
+		return noStore(422, map[string]any{"error": "RESTORE_FAILED_ROLLED_BACK", "message": "沒有還原，資料維持原狀。" + refused.Message})
+	}
 	input, known := errors.AsType[*InputError](err)
 	if errors.Is(err, errTablesBusy) {
 		input, known = &InputError{Code: "database_busy"}, true

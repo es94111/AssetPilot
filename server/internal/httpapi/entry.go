@@ -16,8 +16,10 @@ var (
 		"/login", "/login/recovery", "/setup", "/mcp", "/privacy", "/terms",
 		"/api/auth/login", "/api/auth/logout", "/api/auth/register",
 		"/api/auth/google", "/api/auth/google/state", "/api/app/auth-ticket/exchange",
+		"/api/app/integrity/nonce",
 		"/api/config", "/api/sentry-config",
 		// 已退役，不必登入就回 410。
+		"/api/auth/apple", "/api/auth/apple/state", "/api/account/link-apple",
 		"/api/auth/line", "/api/auth/line/authorize", "/api/auth/line/state",
 		"/api/line/webhook", "/api/account/link-line", "/api/account/settings/line",
 		"/api/admin/line-expense-reminders",

@@ -96,7 +96,7 @@ group('createSystemUpdateApp', 'POST', '/api/system/update-app', {
   invalid: { body: { version: [] }, status: 501 },
 });
 
-// Keep retired login and LINE checks with identity. They do not need the core
+// Keep retired login, Apple and LINE checks with identity. They do not need the core
 // ledger fixtures. Both suites must stay below the per-IP request budget.
 const accounts = [];
 const authGroup = addGroup.bind(null, accounts);
@@ -106,6 +106,9 @@ for (const [operation, method, path, body] of [
   ['createAuthLine', 'POST', '/api/auth/line', { code: 'fixture', state: 'fixture' }],
   ['getAuthLineAuthorize', 'GET', '/api/auth/line/authorize'],
   ['getAuthLineState', 'GET', '/api/auth/line/state'],
+  ['createAuthApple', 'POST', '/api/auth/apple', { identityToken: 'fixture', state: 'fixture' }],
+  ['getAuthAppleState', 'GET', '/api/auth/apple/state'],
+  ['createAccountLinkApple', 'POST', '/api/account/link-apple', { identityToken: 'fixture', state: 'fixture' }],
   ['createAuthLogin', 'POST', '/api/auth/login', { email: 'fixture@example.test', password: 'test-only' }],
   ['createAuthRegister', 'POST', '/api/auth/register', { email: 'fixture@example.test', password: 'test-only' }],
   ['createLineWebhook', 'POST', '/api/line/webhook', { events: [] }],
@@ -213,8 +216,8 @@ const recSteps = [];
   send('getRecurring', 'GET', '/api/recurring');
   send('updateRecurring', 'PUT', '/api/recurring/{{recBad}}', { ...usd, frequency: 'yearly', startDate: day(400), fxRate: 7, fxFee: 2.5, note: '' });
   send('toggleRecurring', 'PATCH', '/api/recurring/{{recDaily}}/toggle');
-  send('updateRecurring', 'PUT', '/api/recurring/{{recUsd}}', { ...usd, startDate: day(6) }); // 改起始日，重新入帳
-  process(3);
+  send('updateRecurring', 'PUT', '/api/recurring/{{recUsd}}', { ...usd, startDate: day(6) }); // 改起始日，這一週入帳過就不再入帳
+  process(2); // 只有改成年繳的那一筆
   send('getRecurring', 'GET', '/api/recurring');
 }
 
@@ -264,10 +267,23 @@ export function runsFor(name) {
   return [cases.filter((c) => c.kind !== 'viewer'), cases.filter((c) => c.kind === 'viewer')];
 }
 
+// 超級管理員登入超過五分鐘時，這些操作要先確認身分。降級和只改前綴不用。
+const staleAdmin = {
+  updateAdminUsersId: [['promote', '/api/admin/users/guest', { isAdmin: true, adminRole: 'super' }], ['readonly', '/api/admin/users/guest', { isAdmin: true }]],
+  updateDatabaseMegaS4: [['bucket', '/api/database/mega-s4', { bucket: 'other' }]],
+  createDatabaseExport: [['export', '/api/database/export', { passphrase: '{{backupPhrase}}' }], ['restore', '/api/database/import', {}]],
+};
+
 export function requestsFor(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);
+    if (kind === 'success' && staleAdmin[operation]) {
+      return [request, ...staleAdmin[operation].map(([name, path, body]) => ({
+        name: operation + '/stale-' + name, method: request.method, path, body, expectStatus: 403,
+        headers: { Origin: '{{base}}', Cookie: 'authToken={{staleToken}}' }, expect: { '/reauthRequired': true, '/reauth': 'passkey' },
+      }))];
+    }
     if (operation === 'createTransaction' && kind === 'success') {
       return [...withForeignExpense(request), ...transactionBoundaries(request)];
     }

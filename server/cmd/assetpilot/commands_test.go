@@ -95,7 +95,7 @@ func TestCommandArguments(t *testing.T) {
 			t.Errorf("%v 得到 %q，應為 %q", c.args, got, c.want)
 		}
 	}
-	if _, got := sh.run(2, "rotate"); !strings.Contains(got, "沒有 rotate 這個指令。可以使用：migrate:export、") {
+	if _, got := sh.run(2, "rotate"); !strings.Contains(got, "沒有 rotate 這個指令。可以使用：healthcheck、migrate:export、") {
 		t.Errorf("得到 %q", got)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -105,8 +106,19 @@ func (h handlers) megaSettings(r *http.Request, id auth.Identity) (*httpapi.Resp
 			updates[f[1]] = jsin.Trim(text(v))
 		}
 	}
+	// 設定逐行寫進 ENV_PATH，值裡有換行就能多寫一行，例如換掉 JWT_SECRET。
+	for _, v := range updates {
+		if strings.ContainsFunc(v, func(r rune) bool { return r < ' ' || r == 0x7f || r == 0x2028 || r == 0x2029 }) {
+			return nil, httpapi.Reject(http.StatusBadRequest, "設定不能包含換行或控制字元")
+		}
+	}
 	if len(updates) == 0 {
 		return nil, httpapi.Reject(http.StatusBadRequest, "未提供任何欄位")
+	}
+	if h.movesMega(updates) {
+		if err := confirm(h.d, r, id); err != nil {
+			return nil, err
+		}
 	}
 	if endpoint := updates["MEGA_S4_ENDPOINT"]; endpoint != "" {
 		if !httpScheme.MatchString(endpoint) {
@@ -128,6 +140,23 @@ func (h handlers) megaSettings(r *http.Request, id auth.Identity) (*httpapi.Resp
 	h.d.Audit.SensitiveAction(r, id, "mega_s4_config_update", "success",
 		megaSettingsAudit{given("MEGA_S4_BUCKET"), given("MEGA_S4_REGION"), given("MEGA_S4_ENDPOINT")})
 	return h.megaStatus(r, id)
+}
+
+// movesMega 表示備份會送到別的地方：換成自己的儲存桶再按備份，等於整庫匯出，所以要先確認身分。
+// 只改前綴，或位置和現在相同時不用。憑證不比較內容，有送就要確認，才不會變成猜測憑證的方法。
+func (h handlers) movesMega(updates map[string]string) bool {
+	for _, name := range []string{"MEGA_S4_ACCESS_KEY_ID", "MEGA_S4_SECRET_ACCESS_KEY"} {
+		if _, given := updates[name]; given {
+			return true
+		}
+	}
+	now := objectstore.MegaStatus(h.d.Env) // 沒有設定的項目是實際使用的預設值，畫面會原樣送回來
+	for name, used := range map[string]string{"MEGA_S4_BUCKET": now.Bucket, "MEGA_S4_REGION": now.Region, "MEGA_S4_ENDPOINT": now.Endpoint} {
+		if v, given := updates[name]; given && v != jsin.Trim(h.d.Env.Get(name)) && v != used {
+			return true
+		}
+	}
+	return false
 }
 
 // text 對應 String(value)。jsin.String 是 String(value || "")，false 和 0 的結果不同。

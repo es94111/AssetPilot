@@ -10,14 +10,13 @@ import (
 func TestIdentityReceipts(t *testing.T) {
 	token := strings.Repeat("a", 48)
 	state := strings.Repeat("B", 32)
-	response := &http.Response{Header: http.Header{"Set-Cookie": {"apple_oauth_txn=" + token + "; Path=/; HttpOnly"}}}
+	response := &http.Response{Header: http.Header{"Set-Cookie": {"google_oauth_txn=" + token + "; Path=/; HttpOnly"}}}
 	for _, tc := range []struct {
 		kind, body string
 		valid      bool
 	}{
-		{"apple", fmt.Sprintf(`{"state":"%s","nonce":"%s","bindingToken":"%s"}`, state, strings.Repeat("C", 32), token), true},
-		{"apple", fmt.Sprintf(`{"state":"%s","nonce":"%s","bindingToken":"%s"}`, state, state, token), false},
-		{"google", fmt.Sprintf(`{"state":"%s","bindingToken":"%s"}`, state, token), false},
+		{"google", fmt.Sprintf(`{"state":"%s","bindingToken":"%s"}`, state, token), true},
+		{"google", fmt.Sprintf(`{"state":"%s","bindingToken":"%s"}`, state, strings.Repeat("b", 48)), false}, // 和 Cookie 不同
 		{"challenge", `{"key":"wrong","challenge":"BBBBBBBBBBBBBBBBBBBBBBBB"}`, false},
 		{"ticket", `{"ticket":"too-short"}`, false},
 		{"nonce", `{"nonce":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB","extra":true}`, true},

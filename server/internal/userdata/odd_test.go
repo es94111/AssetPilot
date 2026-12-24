@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -142,7 +143,8 @@ func TestOddBundlesMatchNode(t *testing.T) {
 			}
 		case node.Error != "":
 			broken = append(broken, c.name)
-			if code != 500 {
+			// Node 回 500 並帶出資料庫的原文，Go 說明是哪一張表。
+			if code != 400 || !strings.HasSuffix(got.Error, "，沒有還原任何資料") {
 				t.Errorf("%s\nGo   %d %+v\nNode 500 %s", c.name, code, got, node.Error)
 			}
 		case code != 200 || fmt.Sprint(got.PerTable) != fmt.Sprint(node.PerTable) || got.Restored != node.Restored || got.Failed != node.Failed:

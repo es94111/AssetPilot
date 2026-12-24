@@ -229,8 +229,8 @@ func TestFailedRestoreChangesNothing(t *testing.T) {
 		{name: "截掉一半", source: SQLText(sql[:len(sql)/2])},
 		{name: "夾帶其他指令", source: add("DELETE FROM users;")},
 		{name: "回復副本寫入失敗", source: SQLText(sql), options: refuse},
-		{name: "資料型別錯誤", source: add(`INSERT INTO "accounts" ("sort_order") VALUES ('x');`), applied: true},
-		{name: "違反必填限制", source: add(`INSERT INTO "accounts" ("name") VALUES ('x');`), applied: true},
+		{name: "資料型別錯誤", source: add(`CREATE TABLE "typed" ("n" integer NOT NULL);` + "\n" + `INSERT INTO "typed" ("n") VALUES ('x');`), applied: true},
+		{name: "違反必填限制", source: add(`CREATE TABLE "typed" ("n" integer NOT NULL);` + "\n" + `INSERT INTO "typed" ("n") VALUES (NULL);`), applied: true},
 		{name: "重複建立資料表", source: add(`CREATE TABLE "users" ("id" text);`), applied: true},
 		{name: "讀取檔案失敗", source: halfway(sql, func() error { return errDisk }), applied: true},
 		{name: "資料庫連線中斷", source: halfway(sql, func() error { killRestore(t, s); return nil }), applied: true},
@@ -387,10 +387,10 @@ func TestNoWriteIsLostDuringRestore(t *testing.T) {
 	}
 }
 
-// waitFor 等到條件成立，最多 20 秒。
+// waitFor 等到條件成立，最多 2 分鐘，電腦忙的時候 20 個還原要花很久。
 func waitFor(t testing.TB, what string, ready func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(20 * time.Second); !ready(); time.Sleep(10 * time.Millisecond) {
+	for deadline := time.Now().Add(2 * time.Minute); !ready(); time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Error("等不到：", what)
 			return

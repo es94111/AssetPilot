@@ -1253,6 +1253,48 @@ abstract class AppLocalizations {
   /// **'+ 新增 Passkey'**
   String get settingsAccountAddPasskey;
 
+  /// Web path: settings.account.reauth.passkeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。'**
+  String get settingsAccountReauthPasskeyHint;
+
+  /// Web path: settings.account.reauth.confirm
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Passkey 確認'**
+  String get settingsAccountReauthConfirm;
+
+  /// Web path: settings.account.reauth.confirmed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已確認是你本人，請在五分鐘內按下面的按鈕繼續。'**
+  String get settingsAccountReauthConfirmed;
+
+  /// Web path: settings.account.reauth.createPasskey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立新的 Passkey'**
+  String get settingsAccountReauthCreatePasskey;
+
+  /// Web path: settings.account.reauth.loginHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。'**
+  String get settingsAccountReauthLoginHint;
+
+  /// Web path: settings.account.reauth.relogin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新登入'**
+  String get settingsAccountReauthRelogin;
+
+  /// Web path: settings.account.reauth.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有完成確認，請再試一次，或改用重新登入。'**
+  String get settingsAccountReauthFailed;
+
   /// Web path: settings.account.googleTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1276,6 +1318,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'尚未綁定 Google 帳號'**
   String get settingsAccountNotLinkedGoogle;
+
+  /// Web path: settings.account.googleSwitchHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。'**
+  String get settingsAccountGoogleSwitchHint;
+
+  /// Web path: settings.account.googleUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個網站還沒有設定 Google 登入，目前無法綁定。'**
+  String get settingsAccountGoogleUnavailable;
 
   /// Web path: settings.account.linkGoogle
   ///
@@ -1571,12 +1625,6 @@ abstract class AppLocalizations {
   /// **'Passkey 註冊失敗'**
   String get settingsAccountMessagesPasskeyRegisterFailed;
 
-  /// Web path: settings.account.messages.googleTokenPrompt
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'請貼上 Google ID Token 以模擬綁定流程'**
-  String get settingsAccountMessagesGoogleTokenPrompt;
-
   /// Web path: settings.account.messages.googleLinked
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1856,19 +1904,19 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.apiCredits
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 11 月 30 日'**
+  /// **'2026 年 12 月 24 日'**
   String get publicCommonDatesApiCredits;
 
   /// Web path: public.common.dates.privacy
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 12 月 14 日'**
+  /// **'2026 年 12 月 24 日'**
   String get publicCommonDatesPrivacy;
 
   /// Web path: public.common.dates.terms
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 11 月 30 日'**
+  /// **'2026 年 12 月 24 日'**
   String get publicCommonDatesTerms;
 
   /// Web path: public.home.tagline
@@ -2150,7 +2198,7 @@ abstract class AppLocalizations {
   /// Web path: public.home.pillars.security.items.two
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Passkey、Google 登入，iOS 可選用 Apple 登入'**
+  /// **'Passkey 與 Google 登入'**
   String get publicHomePillarsSecurityItemsTwo;
 
   /// Web path: public.home.pillars.security.items.three
@@ -2354,7 +2402,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.usageNotes.login.text
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。'**
+  /// **'登入或綁定帳號時會與 Google 交換驗證資料。'**
   String get publicApiCreditsPageUsageNotesLoginText;
 
   /// Web path: public.apiCreditsPage.usageNotes.backup.title
@@ -3116,8 +3164,14 @@ abstract class AppLocalizations {
   /// Web path: features.dataTransfer.skipped
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'略過：{count} 筆'**
+  /// **'略過（帳本已經有）：{count} 筆'**
   String featuresDataTransferSkipped(Object count);
+
+  /// Web path: features.dataTransfer.errorCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤：{count} 筆'**
+  String featuresDataTransferErrorCount(Object count);
 
   /// Web path: features.dataTransfer.createdCategories
   ///
@@ -3148,6 +3202,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'第 {row} 列：{reason}'**
   String featuresDataTransferRowIssue(Object row, Object reason);
+
+  /// Web path: features.dataTransfer.moreIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆，全部顯示'**
+  String featuresDataTransferMoreIssues(Object count);
+
+  /// Web path: features.dataTransfer.fewerIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只顯示前 {count} 筆'**
+  String featuresDataTransferFewerIssues(Object count);
 
   /// Web path: features.dataTransfer.modules.accounts
   ///
@@ -3208,6 +3274,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'匯入失敗'**
   String get featuresDataTransferMessagesImportFailed;
+
+  /// Web path: features.dataTransfer.messages.importNotWritten
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。'**
+  String get featuresDataTransferMessagesImportNotWritten;
+
+  /// Web path: features.dataTransfer.messages.importTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。'**
+  String get featuresDataTransferMessagesImportTooLarge;
+
+  /// Web path: features.dataTransfer.messages.importOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。'**
+  String get featuresDataTransferMessagesImportOffline;
 
   /// Web path: features.dataTransfer.messages.bundleExportDone
   ///
@@ -3296,7 +3380,7 @@ abstract class AppLocalizations {
   /// Web path: features.dataTransfer.bundle.description1
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'一鍵打包下載你個人的全部資料（交易、帳戶、分類、預算、週期、匯率、股票，以及交易憑證圖片）為單一 ZIP。'**
+  /// **'一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。'**
   String get featuresDataTransferBundleDescription1;
 
   /// Web path: features.dataTransfer.bundle.description2
@@ -3605,6 +3689,12 @@ abstract class AppLocalizations {
   /// **'整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。'**
   String get featuresDataTransferDatabaseDescription;
 
+  /// Web path: features.dataTransfer.database.signInAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。'**
+  String get featuresDataTransferDatabaseSignInAgain;
+
   /// Web path: features.dataTransfer.database.download
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -3671,65 +3761,11 @@ abstract class AppLocalizations {
   /// **'請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。'**
   String get featuresDataTransferDatabaseInvalidBackup;
 
-  /// Web path: features.dataTransfer.database.decryptFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'無法解密備份。請確認密語及檔案是否完整。'**
-  String get featuresDataTransferDatabaseDecryptFailed;
-
-  /// Web path: features.dataTransfer.database.uploadIncomplete
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'備份未完整上傳。請確認檔案及部署的上傳大小限制。'**
-  String get featuresDataTransferDatabaseUploadIncomplete;
-
-  /// Web path: features.dataTransfer.database.restoreInProgress
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已有資料庫還原正在執行，請稍後再試。'**
-  String get featuresDataTransferDatabaseRestoreInProgress;
-
   /// Web path: features.dataTransfer.database.uploadTooLarge
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。'**
   String get featuresDataTransferDatabaseUploadTooLarge;
-
-  /// Web path: features.dataTransfer.database.databaseTooLarge
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'目前資料庫超過可備份的 SQL 大小或陳述式數量上限。'**
-  String get featuresDataTransferDatabaseDatabaseTooLarge;
-
-  /// Web path: features.dataTransfer.database.databaseResultTooLarge
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。'**
-  String get featuresDataTransferDatabaseDatabaseResultTooLarge;
-
-  /// Web path: features.dataTransfer.database.tooManyStatements
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'備份超過 50 萬條 SQL 陳述式的上限。'**
-  String get featuresDataTransferDatabaseTooManyStatements;
-
-  /// Web path: features.dataTransfer.database.snapshotFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。'**
-  String get featuresDataTransferDatabaseSnapshotFailed;
-
-  /// Web path: features.dataTransfer.database.rolledBack
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還原失敗，資料庫已回復至還原前的狀態。'**
-  String get featuresDataTransferDatabaseRolledBack;
-
-  /// Web path: features.dataTransfer.database.rollbackFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'無法自動回復。請用還原前的加密副本復原。'**
-  String get featuresDataTransferDatabaseRollbackFailed;
 
   /// Web path: features.dataTransfer.database.snapshotLocation
   ///
@@ -5483,12 +5519,30 @@ abstract class AppLocalizations {
   /// Web path: features.stocks.dividends.syncResultWithFailed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'新增 {synced} 筆，跳過 {skipped} 筆，{failed} 筆失敗。'**
+  /// **'新增 {synced} 筆，跳過 {skipped} 筆，其中 {failed} 筆需要確認。'**
   String featuresStocksDividendsSyncResultWithFailed(
     Object synced,
     Object skipped,
     Object failed,
   );
+
+  /// Web path: features.stocks.dividends.syncIssuesTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'需要確認的項目'**
+  String get featuresStocksDividendsSyncIssuesTitle;
+
+  /// Web path: features.stocks.dividends.syncIssuesExpand
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示全部 {count} 項'**
+  String featuresStocksDividendsSyncIssuesExpand(Object count);
+
+  /// Web path: features.stocks.dividends.syncIssuesCollapse
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收合'**
+  String get featuresStocksDividendsSyncIssuesCollapse;
 
   /// Web path: features.stocks.dividends.cashDividendLabel
   ///
@@ -5711,6 +5765,42 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'上次產生'**
   String get featuresStocksSettingsLastGenerated;
+
+  /// Web path: features.stocks.settings.lastBought
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次買進'**
+  String get featuresStocksSettingsLastBought;
+
+  /// Web path: features.stocks.settings.stopReasons.account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。'**
+  String get featuresStocksSettingsStopReasonsAccount;
+
+  /// Web path: features.stocks.settings.stopReasons.waiting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'停在 {date} 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。'**
+  String featuresStocksSettingsStopReasonsWaiting(Object date);
+
+  /// Web path: features.stocks.settings.stopReasons.amount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從 {date} 這一期起沒有買進：每期金額不夠買一股。請提高金額。'**
+  String featuresStocksSettingsStopReasonsAmount(Object date);
+
+  /// Web path: features.stocks.settings.stopReasons.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。'**
+  String featuresStocksSettingsStopReasonsSkipped(Object date);
+
+  /// Web path: features.stocks.settings.stopReasons.noPrice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從 {date} 這一期起連續幾期都沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。恢復交易後會自動繼續；不想繼續請按暫停。'**
+  String featuresStocksSettingsStopReasonsNoPrice(Object date);
 
   /// Web path: features.stocks.settings.active
   ///
@@ -8969,6 +9059,72 @@ abstract class AppLocalizations {
   /// **'設為管理員'**
   String get adminMakeAdmin;
 
+  /// Web path: admin.roleChange.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'調整使用者角色'**
+  String get adminRoleChangeTitle;
+
+  /// Web path: admin.roleChange.question
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確定將「{email}」設為{role}？'**
+  String adminRoleChangeQuestion(Object email, Object role);
+
+  /// Web path: admin.roleChange.user
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一般使用者'**
+  String get adminRoleChangeUser;
+
+  /// Web path: admin.roleChange.readonly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一般管理員'**
+  String get adminRoleChangeReadonly;
+
+  /// Web path: admin.roleChange.super
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超級管理員'**
+  String get adminRoleChangeSuper;
+
+  /// Web path: admin.roleChange.lastAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法撤銷：這是系統最後一位管理員。'**
+  String get adminRoleChangeLastAdmin;
+
+  /// Web path: admin.roleChange.lastSuperAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。'**
+  String get adminRoleChangeLastSuperAdmin;
+
+  /// Web path: admin.userDelete.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除使用者'**
+  String get adminUserDeleteTitle;
+
+  /// Web path: admin.userDelete.question
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確定要刪除「{email}」嗎？其所有資料將一併刪除，無法復原。'**
+  String adminUserDeleteQuestion(Object email);
+
+  /// Web path: admin.userDelete.lastAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法刪除：這是系統最後一位管理員。'**
+  String get adminUserDeleteLastAdmin;
+
+  /// Web path: admin.userDelete.lastSuperAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。'**
+  String get adminUserDeleteLastSuperAdmin;
+
   /// Web path: admin.adminPasswordTooShort
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -11781,7 +11937,7 @@ abstract class AppLocalizations {
   /// Web path: auth.recovery.registerHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。'**
+  /// **'完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。'**
   String get authRecoveryRegisterHint;
 
   /// Web path: auth.recovery.deviceName
@@ -11814,11 +11970,23 @@ abstract class AppLocalizations {
   /// **'帳號或復原碼不正確'**
   String get authRecoveryInvalid;
 
+  /// Web path: auth.recovery.tryLater
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前無法驗證，請稍後再試'**
+  String get authRecoveryTryLater;
+
   /// Web path: auth.recovery.failed
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'復原失敗，請重新開始'**
   String get authRecoveryFailed;
+
+  /// Web path: auth.recovery.completeFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。'**
+  String get authRecoveryCompleteFailed;
 
   /// Web path: auth.recovery.unsupported
   ///
@@ -11831,6 +11999,78 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'返回登入'**
   String get authRecoveryBack;
+
+  /// Web path: auth.recovery.doneTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原完成'**
+  String get authRecoveryDoneTitle;
+
+  /// Web path: auth.recovery.revokedTokens
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷 {tokens} 個 API Token'**
+  String authRecoveryRevokedTokens(Object tokens);
+
+  /// Web path: auth.recovery.revokedConnections
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷 {connections} 個 AI 工具連線'**
+  String authRecoveryRevokedConnections(Object connections);
+
+  /// Web path: auth.recovery.revokedBoth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷 {tokens} 個 API Token、{connections} 個 AI 工具連線'**
+  String authRecoveryRevokedBoth(Object tokens, Object connections);
+
+  /// Web path: auth.recovery.unlinkedGoogle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。'**
+  String get authRecoveryUnlinkedGoogle;
+
+  /// Web path: auth.recovery.googleOtherEmail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。'**
+  String get authRecoveryGoogleOtherEmail;
+
+  /// Web path: auth.recovery.disabledWebhooks
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已停用 {webhooks} 個 Webhook，請確認網址後再開啟。'**
+  String authRecoveryDisabledWebhooks(Object webhooks);
+
+  /// Web path: auth.recovery.removedPushes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已關閉 {pushes} 個裝置的推播通知，需要時請重新開啟。'**
+  String authRecoveryRemovedPushes(Object pushes);
+
+  /// Web path: auth.recovery.adminCheck
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。'**
+  String get authRecoveryAdminCheck;
+
+  /// Web path: auth.recovery.goHome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前往首頁'**
+  String get authRecoveryGoHome;
+
+  /// Web path: auth.recovery.recreate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新建立'**
+  String get authRecoveryRecreate;
+
+  /// Web path: auth.recovery.openSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前往設定'**
+  String get authRecoveryOpenSettings;
 
   /// Web path: settings.account.recovery.title
   ///
@@ -11909,12 +12149,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'操作失敗，請重試'**
   String get settingsAccountRecoveryFailed;
-
-  /// Web path: settings.account.recovery.reauthFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'重新驗證失敗'**
-  String get settingsAccountRecoveryReauthFailed;
 
   /// Web path: setup.title
   ///

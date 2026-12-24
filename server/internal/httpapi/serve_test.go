@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
@@ -32,6 +34,9 @@ func TestServe(t *testing.T) {
 			return nil, fmt.Errorf("外層: %w", RejectBody(409, map[string]any{"error": "重複", "code": "Conflict"}))
 		}, 409, `{"code":"Conflict","error":"重複"}`},
 		{"資料庫離線", func(*http.Request) (*Response, error) { return nil, fmt.Errorf("查詢: %w", store.ErrUnavailable) }, 503, `{"error":"資料庫目前無法連線，請稍後再試","code":"DATABASE_UNAVAILABLE"}`},
+		{"空字元", func(*http.Request) (*Response, error) {
+			return nil, fmt.Errorf("寫入: %w", &pgconn.PgError{Code: "22021", Message: "invalid byte sequence"})
+		}, 400, `{"error":"內容含有無法儲存的字元"}`},
 		{"未預期的錯誤", func(*http.Request) (*Response, error) { return nil, errors.New("password=secret") }, 500, `{"error":"伺服器發生錯誤，請稍後再試"}`},
 		{"panic", func(*http.Request) (*Response, error) { panic("password=secret") }, 500, `{"error":"伺服器發生錯誤，請稍後再試"}`},
 		{"沒有回應", func(*http.Request) (*Response, error) { return nil, nil }, 500, `{"error":"伺服器發生錯誤，請稍後再試"}`},

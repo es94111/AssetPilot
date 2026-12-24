@@ -45,6 +45,7 @@ func strangers(t *testing.T) (*store.Store, *testapp.App) {
 }
 
 // 每一個指向其他資料的欄位都填乙的識別碼。能清空的清空，不能清空的略過整列。
+// 固定收支與定期定額指向已刪除的分類或帳戶時照原樣保留，到期才會停下來請使用者處理。
 func TestReferencesToOthers(t *testing.T) {
 	t.Parallel()
 	s, a := strangers(t)
@@ -55,11 +56,12 @@ func TestReferencesToOthers(t *testing.T) {
 		entry{"data/credit_card_repayment_summaries.json", `[
 			{"id":"r1","date":"2026-01-01","from_account_id":"accounts-id-yi","from_account_name":"x","from_currency":"TWD","total_amount":1,"created_at":1,"updated_at":1},
 			{"id":"r2","date":"2026-01-01","from_account_id":"long-gone","from_account_name":"已刪除的帳戶","from_currency":"TWD","total_amount":1,"created_at":1,"updated_at":1}]`},
-		entry{"data/recurring.json", `[{"id":"p1","type":"expense","amount":1,"frequency":"monthly","category_id":"categories-id-yi","account_id":"accounts-id-yi"}]`},
+		entry{"data/recurring.json", `[{"id":"p1","type":"expense","amount":1,"frequency":"monthly","category_id":"categories-id-yi","account_id":"accounts-id-yi"},
+			{"id":"p2","type":"expense","amount":1,"frequency":"monthly","category_id":"gone","account_id":"gone-too"}]`},
 		entry{"data/transactions.json", `[
 			{"id":"t1","type":"expense","amount":1,"date":"2026-01-01","category_id":"categories-id-yi","account_id":"accounts-id-yi","transfer_to_account_id":"accounts-id-yi",
 				"linked_id":"transactions-id-yi","source_recurring_id":"recurring-id-yi","repayment_summary_id":"credit_card_repayment_summaries-id-yi"},
-			{"id":"t2","type":"transfer_out","amount":1,"date":"2026-01-01","category_id":"c1","account_id":"a1","transfer_to_account_id":"a2","linked_id":"t3","source_recurring_id":"p1","repayment_summary_id":"r2"},
+			{"id":"t2","type":"transfer_out","amount":1,"date":"2026-01-01","category_id":"c1","account_id":"a1","transfer_to_account_id":"a2","linked_id":"t3","source_recurring_id":"p2","repayment_summary_id":"r2"},
 			{"id":"t3","type":"transfer_in","amount":1,"date":"2026-01-01","account_id":"a2","linked_id":"t2","CATEGORY_ID":"categories-id-yi","Account_Id":"accounts-id-yi","unknown":[[1]]},
 			{"id":"transactions-id-yi","type":"expense","amount":1,"date":"2026-01-01"}]`},
 		entry{"data/transaction_tags.json", `[{"id":"g1","name":"x","created_at":1,"updated_at":1}]`},
@@ -67,7 +69,7 @@ func TestReferencesToOthers(t *testing.T) {
 		entry{"data/budgets.json", `[{"id":"b1","amount":1,"category_id":"categories-id-yi"},{"id":"b2","amount":1,"category_id":null},{"id":"b3","amount":1,"category_id":"c1"}]`},
 		entry{"data/stocks.json", `[{"id":"s1","symbol":"1","name":"x","account_id":"accounts-id-yi"}]`},
 		entry{"data/stock_dividends.json", `[{"id":"d1","stock_id":"stocks-id-yi","date":"2026-01-01"},{"id":"d2","stock_id":"s1","date":"2026-01-01","account_id":"accounts-id-yi"},{"id":"d3","date":"2026-01-01"}]`},
-		entry{"data/stock_recurring.json", `[{"id":"q1","stock_id":"stocks-id-yi","frequency":"monthly"},{"id":"q2","stock_id":"s1","frequency":"monthly","account_id":"accounts-id-yi"}]`},
+		entry{"data/stock_recurring.json", `[{"id":"q1","stock_id":"stocks-id-yi","frequency":"monthly"},{"id":"q2","stock_id":"s1","frequency":"monthly","account_id":"gone"},{"id":"q3","stock_id":"s1","frequency":"monthly","account_id":"accounts-id-yi"}]`},
 		entry{"data/stock_transactions.json", `[
 			{"id":"k1","stock_id":"stocks-id-yi","type":"buy","shares":1,"price":1,"date":"2026-01-01"},
 			{"id":"k2","stock_id":"s1","type":"buy","shares":1,"price":1,"date":"2026-01-01","account_id":"accounts-id-yi","linked_dividend_id":"stock_dividends-id-yi","recurring_plan_id":"stock_recurring-id-yi"},
@@ -91,13 +93,13 @@ func TestReferencesToOthers(t *testing.T) {
 		"SELECT string_agg(id || '=' || parent_id, ' ' ORDER BY id) FROM categories WHERE user_id = 'jia'":                                                                                                                                    "c1= c2=c3 c3=",
 		"SELECT string_agg(id || '=' || linked_bank_id, ' ' ORDER BY id) FROM accounts WHERE user_id = 'jia'":                                                                                                                                 "a1= a2=a3 a3=",
 		"SELECT string_agg(id || '=' || from_account_id, ' ' ORDER BY id) FROM credit_card_repayment_summaries WHERE user_id = 'jia'":                                                                                                         "r2=long-gone",
-		"SELECT string_agg(id || '=' || COALESCE(category_id, '-') || COALESCE(account_id, '-'), ' ' ORDER BY id) FROM recurring WHERE user_id = 'jia'":                                                                                       "p1=--",
-		"SELECT string_agg(concat_ws(',', id, COALESCE(category_id, '-'), COALESCE(account_id, '-'), transfer_to_account_id, linked_id, source_recurring_id, repayment_summary_id), ' ' ORDER BY id) FROM transactions WHERE user_id = 'jia'": "t1,-,-,,,, t2,c1,a1,a2,t3,p1,r2 t3,-,a2,,t2,,",
+		"SELECT string_agg(id || '=' || COALESCE(category_id, '-') || COALESCE(account_id, '-'), ' ' ORDER BY id) FROM recurring WHERE user_id = 'jia'":                                                                                       "p2=gonegone-too",
+		"SELECT string_agg(concat_ws(',', id, COALESCE(category_id, '-'), COALESCE(account_id, '-'), transfer_to_account_id, linked_id, source_recurring_id, repayment_summary_id), ' ' ORDER BY id) FROM transactions WHERE user_id = 'jia'": "t1,-,-,,,, t2,c1,a1,a2,t3,p2,r2 t3,-,a2,,t2,,",
 		"SELECT string_agg(transaction_id || tag_id, ' ') FROM transaction_tag_links WHERE user_id = 'jia'":                                                                                                                                   "t1g1",
 		"SELECT string_agg(id || COALESCE(category_id, '-'), ' ' ORDER BY id) FROM budgets WHERE user_id = 'jia'":                                                                                                                             "b2- b3c1",
 		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stocks WHERE user_id = 'jia'":                                                                                                                                       "s1=",
 		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stock_dividends WHERE user_id = 'jia'":                                                                                                                              "d2=",
-		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stock_recurring WHERE user_id = 'jia'":                                                                                                                              "q2=",
+		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stock_recurring WHERE user_id = 'jia'":                                                                                                                              "q2=gone",
 		"SELECT string_agg(concat_ws(',', id, account_id, linked_dividend_id, recurring_plan_id), ' ' ORDER BY id) FROM stock_transactions WHERE user_id = 'jia'":                                                                             "k2,,, k3,a1,d2,q2",
 		"SELECT count(*)::text FROM transaction_attachments WHERE user_id = 'jia'":                                                                                                                                                            "0",
 	} {
@@ -105,7 +107,7 @@ func TestReferencesToOthers(t *testing.T) {
 			t.Errorf("%s\n得到 %s\n應為 %s", sql, got, want)
 		}
 	}
-	if p := got.PerTable; p["stock_transactions"]["skipped"] != 1 || p["stock_dividends"]["skipped"] != 2 || p["budgets"]["skipped"] != 1 || p["transaction_tag_links"]["skipped"] != 2 || p["transaction_attachments"]["skipped"] != 2 {
+	if p := got.PerTable; p["stock_transactions"]["skipped"] != 1 || p["stock_dividends"]["skipped"] != 2 || p["recurring"]["skipped"] != 1 || p["stock_recurring"]["skipped"] != 2 || p["budgets"]["skipped"] != 1 || p["transaction_tag_links"]["skipped"] != 2 || p["transaction_attachments"]["skipped"] != 2 {
 		t.Errorf("略過的筆數 %+v", p)
 	}
 }

@@ -35,6 +35,9 @@ func seed(t *testing.T, db *store.Store) (owners []string) {
 		if u == 0 {
 			continue // 完全沒有資料
 		}
+		if u%2 == 1 { // 其他人用內建的預設匯率
+			testdb.Exec(t, db, "INSERT INTO exchange_rates (user_id, currency, rate_to_twd, updated_at, is_manual) VALUES ($1, 'USD', '31.1234', 1, 1)", owner)
+		}
 		id := func(kind string, n int) string { return fmt.Sprintf("%s-%s%d", owner, kind, n) }
 		for n := range 5 {
 			testdb.Exec(t, db, "INSERT INTO accounts (id, user_id, name, initial_balance, currency, exclude_from_total) VALUES ($1, $2, $1, $3, $4, $5)",
@@ -43,13 +46,13 @@ func seed(t *testing.T, db *store.Store) (owners []string) {
 				id("c", n), owner, fmt.Sprintf("分類<%d>", n), pick("#ff8800", "red", nil), pick("", id("c", r.IntN(n+1))))
 		}
 		for n := range 60 {
-			testdb.Exec(t, db, `INSERT INTO transactions (id, user_id, type, amount, date, category_id, account_id, note, exclude_from_stats, created_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, id("t", n), owner, pick("income", "expense", "expense", "transfer_out", "transfer_in"), next(), day(),
+			testdb.Exec(t, db, `INSERT INTO transactions (id, user_id, type, amount, date, category_id, account_id, note, exclude_from_stats, created_at, currency, original_amount)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, id("t", n), owner, pick("income", "expense", "expense", "transfer_out", "transfer_in"), next(), day(),
 				pick(id("c", r.IntN(5)), id("c", r.IntN(5)), "", nil, "deleted"), pick(id("a", r.IntN(5)), id("a", r.IntN(5)), nil, "deleted"),
-				pick("午餐 & <b>", "", nil), pick(0, 0, 0, 1, nil), serial)
+				pick("午餐 & <b>", "", nil), pick(0, 0, 0, 1, nil), serial, pick("TWD", "USD", "", nil), pick(0, nil, 12.34))
 		}
 		for n := range 3 {
-			testdb.Exec(t, db, "INSERT INTO stocks (id, user_id, symbol, name, current_price) VALUES ($1, $2, $1, $1, $3)", id("s", n), owner, pick(0, 587.5, 33.333, nil))
+			testdb.Exec(t, db, "INSERT INTO stocks (id, user_id, symbol, name, current_price, market) VALUES ($1, $2, $1, $1, $3, $4)", id("s", n), owner, pick(0, 587.5, 33.333, nil), pick("TW", "US"))
 			for k := range 6 {
 				testdb.Exec(t, db, `INSERT INTO stock_transactions (id, user_id, stock_id, type, shares, price, fee, tax, date, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 					id(fmt.Sprintf("x%d", n), k), owner, id("s", n), pick("buy", "buy", "sell"), pick(1, 10.5, 1000), next()/1000, pick(20, 0, nil), pick(3, nil), day(), pick(1, 2, nil))

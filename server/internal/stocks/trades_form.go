@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"regexp"
 
 	"github.com/jackc/pgx/v5"
 
@@ -26,12 +27,26 @@ type tradeForm struct {
 	shares, price float64
 	fee, tax      *float64 // 使用者自己填的金額，nil 代表要自動計算
 	note          string
+	zeroPrice     bool // 正在修改的買進原本單價就是 0（贈股），可以維持 0
 }
 
 func readTrade(r *http.Request) *tradeForm {
 	body := jsin.Read(r.Body, maxTradeBody)
 	kind, _ := body["type"].(string)
 	return &tradeForm{body: body, date: usertime.NormalizeDate(jsin.String(body["date"])), kind: kind, note: jsin.String(body["note"])}
+}
+
+var writtenZero = regexp.MustCompile(`^(0+(\.0*)?|\.0+)$`)
+
+// WrittenZero 對應 isWrittenZero：單價是不是明確寫了 0。留白、負數與看不懂的文字都不算。
+func WrittenZero(v any) bool {
+	switch x := v.(type) {
+	case float64:
+		return x == 0
+	case string:
+		return writtenZero.MatchString(jsin.Trim(x))
+	}
+	return false
 }
 
 // readNumbers 依 Node 的順序檢查類型、股數、價格、手續費與稅費，回報第一個錯誤。
@@ -47,7 +62,7 @@ func (f *tradeForm) readNumbers() error {
 	if f.shares, ok = positive("shares"); !ok {
 		return badRequest("股數必須為正數")
 	}
-	if f.price, ok = positive("price"); !ok {
+	if f.price, ok = positive("price"); !ok && !(f.zeroPrice && f.price == 0) {
 		return badRequest("價格必須為正數")
 	}
 	manual := func(name, label string) (*float64, error) {
@@ -70,7 +85,8 @@ func (f *tradeForm) readNumbers() error {
 }
 
 // charges 決定要存的手續費與稅。沒填的才自動計算，並使用請求的原始文字，避免先轉成浮點數。
-func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID, stockType, market string, dayTrade bool) (fee, tax float64, err error) {
+func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID string, stock dbq.StockTradesStockRow, dayTrade bool) (fee, tax float64, err error) {
+	stockType, market := value(stock.StockType), value(stock.Market)
 	settings, err := LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return 0, 0, err
@@ -83,7 +99,7 @@ func (f *tradeForm) charges(ctx context.Context, tx pgx.Tx, ownerID, stockType, 
 	if f.tax != nil {
 		tax = *f.tax
 	} else if f.kind == "sell" {
-		tax, err = CalcTaxForTrade(f.body["shares"], f.body["price"], stockType, settings, market, dayTrade, f.date)
+		tax, err = CalcTaxForTrade(f.body["shares"], f.body["price"], stockType, settings, market, dayTrade, f.date, stock.Symbol)
 	}
 	return fee, tax, err
 }

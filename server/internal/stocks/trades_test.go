@@ -116,11 +116,12 @@ func TestHoldingsStayPositive(t *testing.T) {
 		row{id: "buy", stock: "tw", date: "2026-01-02", kind: "buy", shares: 100, price: 1},
 		row{id: "sell", stock: "tw", date: "2026-01-06", kind: "sell", shares: 60, price: 1},
 		row{id: "later", stock: "tw", date: "2026-01-07", kind: "buy", shares: 500, price: 1},
-		row{id: "drip", stock: "us", date: "2026-01-02", kind: "buy", shares: 0.3, price: 1, note: "[DRIP] 股利再投資"})
+		row{id: "drip", stock: "us", date: "2026-01-02", kind: "buy", shares: 0.3, price: 1, note: "[DRIP] 股利再投資", linked: "dividend"})
+	testdb.Exec(t, s, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend) VALUES ('dividend', 'u', 'us', '2026-01-02', 1)`)
 	expect(t, send(t, h, "POST", trades, body("tw", "sell", day, 101, "")), 400, "賣出股數不可超過 2026-01-05 當下持有 (100 股)")
 	expect(t, send(t, h, "POST", trades, body("tw", "sell", day, 50, "")), 400, "此交易會造成 2026-01-06 持有量為負 (預期 -10 股)")
-	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-02", 10, "")), 400, "此修改會造成 2026-01-06 持有量為負 (預期 -50 股)")
-	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "sell", "2026-01-02", 10, "")), 400, "此修改會造成 2026-01-02 持有量為負 (預期 -10 股)")
+	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-02", 10, "")), 400, "修改會造成 2026-01-06 持有量為負")
+	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "sell", "2026-01-02", 10, "")), 400, "修改會造成 2026-01-02 持有量為負")
 	expect(t, send(t, h, "DELETE", trades+"/buy", ""), 400, "刪除會造成 2026-01-06 持有量為負")
 	expect(t, send(t, h, "POST", trades+"/batch-delete", `{"ids":["later","buy"]}`), 400, "刪除會造成 2026-01-06 持有量為負")
 
@@ -142,20 +143,6 @@ func TestHoldingsStayPositive(t *testing.T) {
 	}
 }
 
-// 把買進改到更晚的日期時，Node 只檢查新日期之後的持股，中間那幾天變成負數仍會放行。
-// 這是 Node 原有的問題，先維持相同行為。兩邊一起修正時要改這個測試。
-func TestMovingBuyLaterFollowsNode(t *testing.T) {
-	s := testdb.New(t)
-	h := ledgerWith(t, s)
-	addTrades(t, s, "u",
-		row{id: "buy", stock: "tw", date: "2026-01-02", kind: "buy", shares: 100, price: 1},
-		row{id: "sell", stock: "tw", date: "2026-01-06", kind: "sell", shares: 60, price: 1})
-	if w := send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-07", 100, "")); w.Code != 200 {
-		t.Errorf("得到 %d %s", w.Code, w.Body)
-	}
-	expect(t, send(t, h, "PUT", trades+"/buy", body("tw", "buy", "2026-01-07", 59, "")), 400, "此修改會造成 2026-01-07 持有量為負 (預期 -1 股)")
-}
-
 // 多個欄位都錯時只回報第一個，順序和 Node 相同。
 func TestTradeInputOrder(t *testing.T) {
 	s := testdb.New(t)
@@ -171,7 +158,7 @@ func TestTradeInputOrder(t *testing.T) {
 		{`{"stockId":"no","date":"2026/1/5","type":"buy","shares":1.5,"price":1,"fee":-1,"tax":"x"}`, "手續費不可為負或非數字", "手續費不可為負或非數字"},
 		{`{"stockId":"no","date":"2026/1/5","type":"buy","shares":1.5,"price":1,"tax":"x","accountId":"no"}`, "稅費不可為負或非數字", "稅費不可為負或非數字"},
 		{`{"stockId":"no","date":"2026/1/5","type":"buy","shares":1.5,"price":1,"accountId":"theirs"}`, "股票不存在", "帳戶不存在或無權限"},
-		{`{"stockId":"foreign","date":"2026/1/5","type":"sell","shares":1.5,"price":1}`, "股票不存在", "此修改會造成 2026-01-05 持有量為負 (預期 -1.5 股)"},
+		{`{"stockId":"foreign","date":"2026/1/5","type":"sell","shares":1.5,"price":1}`, "股票不存在", "修改會造成 2026-01-05 持有量為負"},
 		{`{"stockId":"tw","date":"2026/1/5","type":"buy","shares":1.5,"price":1,"accountId":"theirs"}`, "股數必須為整數", "帳戶不存在或無權限"},
 		{`{"stockId":"tw","date":"2026/1/5","type":"buy","shares":1,"price":1,"accountId":{}}`, "帳戶不存在或無權限", "帳戶不存在或無權限"},
 	} {

@@ -1,7 +1,7 @@
 // Package appauth 處理手機 App 專用的登入流程：App 登入票券，以及 Google Play 的
 // 完整性檢查（Play Integrity）。
 //
-// Google 與 Apple 登入檢查完整性時，順序要和 Node 相同：
+// Google 登入檢查完整性時，順序要和 Node 相同：
 //
 //	integrity := appauth.From(d)
 //	if token != "" && integrity.Configured() {

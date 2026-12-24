@@ -69,12 +69,12 @@ func parseRealtime(payload any, symbol string, now int64) *Quote {
 	}
 	q := &Quote{Symbol: symbol, name: field(info, "n"), realtime: field(info, "z"), timestamp: now, Type: "昨收價", Source: "t+1"}
 	q.Name, _ = q.name.(string)
-	if price := q.realtime; truthy(price) { // 沒有成交時是 "-"
-		q.Realtime = price != "-"
+	if last := q.realtime; truthy(last) { // 沒有成交時是 "-"
+		q.Realtime = last != "-"
 		q.realtime = q.Realtime
 	}
 	if q.Realtime {
-		q.Type, q.Source, q.Price = "即時成交價", "realtime", parseFloat(at(info, "z"))
+		q.Type, q.Source, q.Price = "即時成交價", "realtime", price(at(info, "z"))
 		if clock := at(info, "t"); truthy(clock) {
 			text, ok := clock.(string)
 			if !ok {
@@ -83,10 +83,18 @@ func parseRealtime(payload any, symbol string, now int64) *Quote {
 			q.Time = textx.Slice(text, 5)
 		}
 	} else {
-		q.Price = parseFloat(at(info, "y"))
+		q.Price = price(at(info, "y"))
 	}
 	q.Date = slashDate(at(info, "d"))
 	return q
+}
+
+// price 去掉千分位逗號再轉成數字，1,050 不能變成 1。
+func price(v any) float64 {
+	if s, ok := v.(string); ok {
+		v = strings.ReplaceAll(s, ",", "")
+	}
+	return parseFloat(v)
 }
 
 // slashDate 對應 formatTwseDate，把 20260112 寫成 2026/01/12。長度不是 8 的內容（例如民國年）是空字串。
@@ -169,12 +177,16 @@ func parseTWSEDay(payload any, symbol, ymd string, listed any) (*Quote, error) {
 	if at(payload, "stat") != "OK" || len(rows) == 0 {
 		return nil, nil
 	}
+	columns, ok := dayColumns(at(payload, "fields"))
+	if !ok {
+		return nil, errColumns
+	}
 	row, target := rows[len(rows)-1], rocDay(ymd)
 	for _, r := range rows {
 		if r == nil {
 			return nil, errShape
 		}
-		if at(r, 0) == target {
+		if at(r, columns.date) == target {
 			row = r
 			break
 		}
@@ -196,7 +208,7 @@ func parseTWSEDay(payload any, symbol, ymd string, listed any) (*Quote, error) {
 			name = m[1]
 		}
 	}
-	return dailyQuote(row, symbol, name, "收盤價")
+	return dailyQuote(row, columns, symbol, name, "收盤價")
 }
 
 func parseTPExDay(payload any, symbol string) (*Quote, error) {
@@ -208,12 +220,13 @@ func parseTPExDay(payload any, symbol string) (*Quote, error) {
 	if !truthy(name) {
 		name = symbol
 	}
-	return dailyQuote(rows[len(rows)-1], symbol, name, "收盤價（櫃買）")
+	columns, _ := dayColumns(nil) // 這個來源沒有欄位名稱
+	return dailyQuote(rows[len(rows)-1], columns, symbol, name, "收盤價（櫃買）")
 }
 
-// dailyQuote 讀取一列日成交資訊：日期、成交股數、成交金額、開盤、最高、最低、收盤。
-func dailyQuote(row any, symbol string, name any, kind string) (*Quote, error) {
-	date, ok := at(row, 0).(string)
+// dailyQuote 讀取一列日成交資訊。
+func dailyQuote(row any, columns columns, symbol string, name any, kind string) (*Quote, error) {
+	date, ok := at(row, columns.date).(string)
 	if !ok {
 		return nil, errShape
 	}
@@ -227,9 +240,9 @@ func dailyQuote(row any, symbol string, name any, kind string) (*Quote, error) {
 		name: name, realtime: false,
 	}
 	q.Name, _ = name.(string)
-	for i, target := range []*float64{&q.Open, &q.High, &q.Low, &q.Price} {
+	for target, column := range map[*float64]int{&q.Open: columns.open, &q.High: columns.high, &q.Low: columns.low, &q.Price: columns.close} {
 		var err error
-		if *target, err = amount(at(row, 3+i)); err != nil {
+		if *target, err = amount(at(row, column)); err != nil {
 			return nil, err
 		}
 	}

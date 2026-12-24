@@ -2,7 +2,6 @@ package backup
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -26,6 +25,8 @@ const (
 	rowBatch    = 256 << 10
 	// tableLockWait 是等其他交易結束的上限。超過就放棄還原，不讓整個網站一直等。
 	tableLockWait = 30 * time.Second
+	// restoreLimit 是一次還原的總期限。最大的備份約十幾秒，超過這麼久一定有問題，網站不能一直停用。
+	restoreLimit = 30 * time.Minute
 )
 
 // RestoreSQL 對應 restorePostgresBackupSql：全部成功，或完全不變。
@@ -81,9 +82,18 @@ var (
 	errTablesChanged = fmt.Errorf("%w，可以重試", errTablesBusy)
 )
 
-func (s *Service) restore(ctx context.Context, src SQLSource, created []string, o RestoreOptions) error {
-	undone := func(err error) error { return &TransactionError{RolledBack: true, Err: err} }
-	tx, err := s.d.Store.Pool.Begin(ctx)
+func (s *Service) restore(parent context.Context, src SQLSource, created []string, o RestoreOptions) error {
+	// 資料庫自己先停下，這裡多等一下才中斷連線，才拿得到原因。COMMIT 不受期限影響。
+	ctx, cancel := context.WithTimeout(parent, s.restoreLimit+stopGrace)
+	defer cancel()
+	undone := func(err error) error {
+		if remaining(ctx) <= 0 && parent.Err() == nil {
+			err = &RefusedError{fmt.Sprintf("這份備份在 %s內沒有還原完成，所以取消了。原因可能是備份裡有計算太久的檢查條件或索引，或資料庫太忙。請確認備份的來源，或在資料庫較空閒時再試一次。", limitText(s.restoreLimit)), err}
+		}
+		return &TransactionError{RolledBack: true, Err: err}
+	}
+	// 拿到資料表的鎖之後才能決定看到哪個時間點的資料，否則還原前的副本會少掉等鎖時寫入的內容。
+	tx, err := s.d.Store.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return undone(err)
 	}
@@ -93,23 +103,36 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 		defer cancel()
 		_ = tx.Rollback(ctx)
 	}()
-	for _, setting := range []string{
-		// 資料庫設成 off 時，字串裡的反斜線有特殊意義，檢查時看到的和實際執行的就不一樣。
-		"standard_conforming_strings = on",
-		"statement_timeout = 0",
-		"idle_in_transaction_session_timeout = 0",
-	} {
-		if _, err := tx.Exec(ctx, "SET LOCAL "+setting); err != nil {
-			return undone(err)
-		}
+	if err := pin(ctx, tx); err != nil {
+		return undone(err)
+	}
+	if err := writable(ctx, tx); err != nil {
+		return undone(err)
+	}
+	if err := noticeDisconnect(ctx, tx); err != nil {
+		return undone(err)
+	}
+	if err := limitStatement(ctx, tx); err != nil {
+		return undone(err)
 	}
 	if err := lockTables(ctx, tx, s.lockWait); err != nil {
 		return undone(err)
 	}
 	if o.BeforeApply != nil {
 		if err := o.BeforeApply(ctx, tx, created); err != nil {
+			if remaining(ctx) <= 0 {
+				return undone(err)
+			}
 			return err
 		}
+		if err := limitStatement(ctx, tx); err != nil { // 匯出副本時會取消期限
+			return undone(err)
+		}
+	}
+	// 執行備份時，沒有寫 schema 的函式、型別與運算子只會找到系統內建的，資料表則逐一補上 public。
+	// 每一段都明確設定：部署者可能改過 search_path，也可能有和登入帳號同名的 schema。
+	if err := searchPath(ctx, tx, "pg_catalog"); err != nil {
+		return undone(err)
 	}
 	access, err := readAccess(ctx, tx)
 	if err != nil {
@@ -122,7 +145,13 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	if err := apply(ctx, tx, src, created, o.DropIntroducedTables); err != nil {
 		return undone(err)
 	}
+	if err := searchPath(ctx, tx, "pg_catalog"); err != nil { // 和讀取政策時相同
+		return undone(err)
+	}
 	if err := restoreAccess(ctx, tx, access); err != nil {
+		return undone(err)
+	}
+	if err := searchPath(ctx, tx, "public"); err != nil {
 		return undone(err)
 	}
 	adopt, err := s.verifyResult(ctx, tx, attached, created)
@@ -133,12 +162,12 @@ func (s *Service) restore(ctx context.Context, src SQLSource, created []string, 
 	if err := tx.QueryRow(ctx, "SELECT pg_current_xact_id()::text").Scan(&xid); err != nil {
 		return undone(err)
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := tx.Commit(parent); err != nil {
 		// 資料庫明確拒絕才確定沒有寫入。連線中斷時可能已經完成，要再問一次。
 		var refused *pgconn.PgError
 		rolledBack := errors.Is(err, pgx.ErrTxCommitRollback) || errors.As(err, &refused) && !store.IsUnavailable(err)
 		if !rolledBack {
-			committed, known := s.outcome(ctx, xid)
+			committed, known := s.outcome(parent, xid)
 			if committed {
 				adopt()
 				return nil
@@ -206,30 +235,6 @@ func (s *Service) verifyResult(ctx context.Context, tx pgx.Tx, attached []depend
 	return adopt, err
 }
 
-func lockTables(ctx context.Context, tx pgx.Tx, wait time.Duration) error {
-	tables, err := backupTables(ctx, tx)
-	if err != nil || len(tables) == 0 {
-		return err
-	}
-	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL lock_timeout = %d", wait.Milliseconds())); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, "LOCK TABLE "+idents(tables)+" IN ACCESS EXCLUSIVE MODE"); err != nil {
-		var pg *pgconn.PgError
-		if errors.As(err, &pg) {
-			switch pg.Code {
-			case "40P01", "42P01": // 死結，或列出後才被刪除
-				return errors.Join(errTablesChanged, err)
-			case "55P03":
-				return errors.Join(errTablesBusy, err)
-			}
-		}
-		return err
-	}
-	_, err = tx.Exec(ctx, "SET LOCAL lock_timeout = 0")
-	return err
-}
-
 // inspect 檢查整份備份，不碰資料庫。回傳備份會建立的資料表。
 func inspect(src SQLSource) ([]string, error) {
 	r, err := src()
@@ -244,7 +249,7 @@ func inspect(src SQLSource) ([]string, error) {
 		return nil, &ValidationError{"檔案不是 AssetPilot PostgreSQL SQL 備份"}
 	}
 	check := newChecker(nil)
-	if _, err := io.Copy(check, b); err != nil {
+	if _, err := io.Copy(check, plainReader{b}); err != nil {
 		return nil, err
 	}
 	return check.created, check.finish()
@@ -296,6 +301,12 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 	if err := run(ctx, tx, src); err != nil {
 		return err
 	}
+	if err := searchPath(ctx, tx, "public"); err != nil {
+		return err
+	}
+	if err := limitStatement(ctx, tx); err != nil {
+		return err
+	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.columns
 		WHERE table_schema = current_schema() AND table_name = 'report_schedules' AND column_name = 'notify_email')`).Scan(&exists); err != nil {
@@ -321,102 +332,6 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 	return nil
 }
 
-// statementBatch 累積到一定大小再送出。
-//
-// 用擴充查詢協定，伺服器規定每次只能有一句，檢查有漏洞時也不能夾帶第二句。
-type statementBatch struct {
-	conn  *pgconn.PgConn
-	batch pgconn.Batch
-	size  int
-	rows  []byte // 還沒送出的資料列，已經併成一句
-	head  int    // rows 裡資料表與欄位名稱的長度
-}
-
-// addRow 把同一張表連續的資料列併成一句，減少往返。內容都逐字檢查過，每一列就是一組括號。
-func (b *statementBatch) addRow(ctx context.Context, statement []byte, row int) error {
-	if len(b.rows) > 0 && len(b.rows) < rowBatch && bytes.Equal(b.rows[:b.head], statement[:row]) {
-		b.rows = append(append(b.rows, ",\n"...), statement[row:]...)
-		return nil
-	}
-	if err := b.endRows(ctx); err != nil {
-		return err
-	}
-	b.rows, b.head = append(b.rows, statement...), row
-	return nil
-}
-
-func (b *statementBatch) endRows(ctx context.Context) error {
-	if len(b.rows) == 0 {
-		return nil
-	}
-	rows := b.rows
-	b.rows = b.rows[:0]
-	return b.send(ctx, rows)
-}
-
-func (b *statementBatch) add(ctx context.Context, statement []byte) error {
-	if err := b.endRows(ctx); err != nil {
-		return err
-	}
-	return b.send(ctx, statement)
-}
-
-func (b *statementBatch) send(ctx context.Context, statement []byte) error {
-	b.batch.ExecParams(string(statement), nil, nil, nil, nil)
-	if b.size += len(statement); b.size < applyBatch {
-		return nil
-	}
-	return b.exec(ctx)
-}
-
-func (b *statementBatch) flush(ctx context.Context) error {
-	return errors.Join(b.endRows(ctx), b.exec(ctx))
-}
-
-func (b *statementBatch) exec(ctx context.Context) error {
-	if b.size == 0 {
-		return nil
-	}
-	err := b.conn.ExecBatch(ctx, &b.batch).Close()
-	b.batch, b.size = pgconn.Batch{}, 0
-	return err
-}
-
-// run 執行備份的陳述式。再檢查一次，執行的才一定是檢查過的內容。
-//
-// 外部鍵留到最後：較舊的匯出程式依名稱排序，可能排在它要用到的唯一限制前面。
-func run(ctx context.Context, tx pgx.Tx, src SQLSource) error {
-	r, err := src()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = r.Close() }()
-	batch := &statementBatch{conn: tx.Conn().PgConn()}
-	var foreignKeys [][]byte
-	check := newChecker(func(k kind, statement []byte, row int) error {
-		switch k {
-		case kindInsert:
-			return batch.addRow(ctx, statement, row)
-		case kindForeignKey:
-			foreignKeys = append(foreignKeys, bytes.Clone(statement))
-			return nil
-		}
-		return batch.add(ctx, statement)
-	})
-	if _, err := io.Copy(check, r); err != nil {
-		return err
-	}
-	if err := check.finish(); err != nil {
-		return err
-	}
-	for _, statement := range foreignKeys {
-		if err := batch.add(ctx, statement); err != nil {
-			return err
-		}
-	}
-	return batch.flush(ctx)
-}
-
 // errLockLost 是 WithRestoreLock 取消 ctx 的原因。
 var errLockLost = errors.New("持有還原鎖的資料庫連線中斷")
 
@@ -439,7 +354,7 @@ func (s *Service) WithRestoreLock(ctx context.Context, run func(context.Context)
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, "SET LOCAL idle_in_transaction_session_timeout = 0"); err != nil {
+	if err := pin(ctx, tx); err != nil {
 		return err
 	}
 	var locked bool

@@ -2,6 +2,7 @@ package oauthlogin
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -19,11 +20,15 @@ import (
 
 var epoch = time.Unix(0, 0)
 
-// link 在鎖內確認這個第三方帳號沒有被別人綁定，再寫入。google_id 與 apple_id 沒有唯一索引，
+// link 在鎖內確認這個第三方帳號沒有被別人綁定，再寫入。google_id 沒有唯一索引，
 // 不上鎖的話兩個帳號可以同時綁到同一個身分。鎖的名稱與登入時相同，登入也不會同時建立另一個帳號。
-func (s *Service) link(ctx context.Context, domain, providerID, takenMessage string, taken func(*dbq.Queries) (bool, error), save func(*dbq.Queries) (int64, error)) error {
+// 向 Google 查證期間帳號可能已經復原，所以寫入前再確認一次登入。
+func (s *Service) link(ctx context.Context, id auth.Identity, domain, providerID, takenMessage string, taken func(*dbq.Queries) (bool, error), save func(*dbq.Queries) (int64, error)) error {
 	return s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		if err := store.LockOwner(ctx, tx, domain, providerID); err != nil {
+			return err
+		}
+		if err := auth.HoldLogin(ctx, tx, id); err != nil {
 			return err
 		}
 		q := dbq.New(tx)
@@ -35,49 +40,48 @@ func (s *Service) link(ctx context.Context, domain, providerID, takenMessage str
 			return httpapi.Reject(http.StatusBadRequest, takenMessage)
 		}
 		n, err := save(q)
-		if err == nil && n == 0 {
-			return httpapi.Reject(http.StatusNotFound, "使用者不存在")
+		if err == nil && n == 0 { // 登入仍有效，使用者一定存在
+			return coded(http.StatusConflict, "google_already_linked", "已綁定另一個 Google 帳號，請先解除綁定")
 		}
 		return err
 	})
 }
 
+// linkGoogle 綁定 Google。網頁送授權碼 code，App 送 ID token credential。
+//
+// 已經綁定另一個 Google 帳號時要先解除，解除會確認還留有別的登入方式。
 func (s *Service) linkGoogle(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	ctx, credential := r.Context(), jsin.Read(r.Body, maxBody)["credential"]
-	if !jsin.Truthy(credential) {
+	ctx, body := r.Context(), jsin.Read(r.Body, maxBody)
+	byCredential := jsin.Truthy(body["credential"])
+	if !byCredential && !jsin.Truthy(body["code"]) {
 		return nil, httpapi.Reject(http.StatusBadRequest, "缺少 Google 憑證")
 	}
-	clientID := s.d.Env.Get("GOOGLE_CLIENT_ID")
-	if clientID == "" {
+	if s.d.Env.Get("GOOGLE_CLIENT_ID") == "" {
 		return nil, httpapi.Reject(http.StatusBadRequest, "Google SSO 未設定")
 	}
-	// 簽章由 Google 的 tokeninfo 檢查，不通過時回 400。
-	req, err := http.NewRequest(http.MethodGet, googleTokeninfoURL+"?id_token="+url.QueryEscape(jsin.String(credential)), nil)
-	if err != nil {
-		return nil, err
+	var (
+		p   googleProfile
+		err error
+	)
+	if byCredential {
+		p, err = s.credentialProfile(r, body, id)
+	} else {
+		p, err = s.codeProfile(r, body, id)
 	}
-	status, info, err := s.callJSON(ctx, req)
-	invalid := httpapi.Reject(http.StatusUnauthorized, "Google 憑證驗證失敗")
 	switch {
-	case err != nil:
+	case errors.Is(err, errFetch) || errors.Is(err, errReply):
 		return nil, httpapi.Reject(http.StatusInternalServerError, "綁定失敗："+err.Error())
-	case !succeeded(status):
-		return nil, invalid
-	case info["aud"] != clientID:
-		return nil, httpapi.Reject(http.StatusUnauthorized, "Google 憑證 audience 不符")
-	case !googleIssued(info, s.d.Now()):
-		return nil, invalid
+	case err != nil:
+		return nil, err
+	case !p.verified:
+		return nil, httpapi.Reject(http.StatusForbidden, msgUnverified)
 	}
-	googleID, picture := jsin.String(info["sub"]), jsin.String(info["picture"])
-	if googleID == "" {
-		return nil, invalid
-	}
-	err = s.link(ctx, "google-login", googleID, "此 Google 帳號已被其他使用者綁定",
+	err = s.link(ctx, id, "google-login", p.id, "此 Google 帳號已被其他使用者綁定",
 		func(q *dbq.Queries) (bool, error) {
-			return q.OauthloginGoogleTaken(ctx, dbq.OauthloginGoogleTakenParams{GoogleID: googleID, UserID: id.ActorID})
+			return q.OauthloginGoogleTaken(ctx, dbq.OauthloginGoogleTakenParams{GoogleID: p.id, UserID: id.ActorID})
 		},
 		func(q *dbq.Queries) (int64, error) {
-			return q.OauthloginLinkGoogle(ctx, dbq.OauthloginLinkGoogleParams{GoogleID: googleID, AvatarUrl: picture, UserID: id.ActorID})
+			return q.OauthloginLinkGoogle(ctx, dbq.OauthloginLinkGoogleParams{GoogleID: p.id, AvatarUrl: p.picture, UserID: id.ActorID})
 		})
 	if err != nil {
 		return nil, err
@@ -86,7 +90,65 @@ func (s *Service) linkGoogle(r *http.Request, id auth.Identity) (*httpapi.Respon
 		Success     bool   `json:"success"`
 		GoogleEmail string `json:"googleEmail,omitzero"`
 		AvatarURL   string `json:"avatarUrl"`
-	}{true, auth.NormalizeEmail(jsin.String(info["email"])), picture})
+	}{true, p.email, p.picture})
+}
+
+// codeProfile 用網頁授權視窗拿到的授權碼換取 Google 帳號資料。state 要由同一次登入為了綁定而取得。
+func (s *Service) codeProfile(r *http.Request, body jsin.Body, id auth.Identity) (googleProfile, error) {
+	if s.d.Env.Get("GOOGLE_CLIENT_SECRET") == "" {
+		return googleProfile{}, httpapi.Reject(http.StatusBadRequest, "Google SSO 需設定 GOOGLE_CLIENT_SECRET")
+	}
+	redirect := jsin.Trim(jsin.String(body["redirect_uri"]))
+	if !allowedRedirect(s.d.Env, redirect) {
+		return googleProfile{}, coded(http.StatusBadRequest, "invalid_redirect_uri", "這個網址不能用來綁定 Google，請聯絡管理員")
+	}
+	entry, ok := s.google.take(body["state"])
+	if !ok || !entry.linksFor(id) {
+		return googleProfile{}, coded(http.StatusBadRequest, "state_mismatch", "Google 授權已失效，請重新操作")
+	}
+	if !entry.fresh {
+		if err := login.From(s.d).RequireReauth(r, id, body); err != nil {
+			return googleProfile{}, err
+		}
+	}
+	p, err := s.exchange(r.Context(), jsin.String(body["code"]), redirect)
+	// 網頁收到 401 會當成登入失效而離開頁面，這裡只是 Google 不接受授權碼。
+	if rejected, ok := errors.AsType[*httpapi.RejectError](err); ok && rejected.Response.Status == http.StatusUnauthorized {
+		rejected.Response.Status = http.StatusBadRequest
+	}
+	return p, err
+}
+
+// credentialProfile 查證 ID token。簽章由 Google 的 tokeninfo 檢查，不通過時回 400。
+func (s *Service) credentialProfile(r *http.Request, body jsin.Body, id auth.Identity) (googleProfile, error) {
+	if err := login.From(s.d).RequireReauth(r, id, body); err != nil {
+		return googleProfile{}, err
+	}
+	ctx, credential := r.Context(), jsin.String(body["credential"])
+	req, err := http.NewRequest(http.MethodGet, googleTokeninfoURL+"?id_token="+url.QueryEscape(credential), nil)
+	if err != nil {
+		return googleProfile{}, err
+	}
+	status, info, err := s.callJSON(ctx, req)
+	invalid := httpapi.Reject(http.StatusUnauthorized, "Google 憑證驗證失敗")
+	switch {
+	case err != nil:
+		return googleProfile{}, err
+	case !succeeded(status):
+		return googleProfile{}, invalid
+	case info["aud"] != s.d.Env.Get("GOOGLE_CLIENT_ID"):
+		return googleProfile{}, httpapi.Reject(http.StatusUnauthorized, "Google 憑證 audience 不符")
+	case !googleIssued(info, s.d.Now()):
+		return googleProfile{}, invalid
+	}
+	p := googleProfile{
+		id: jsin.String(info["sub"]), email: auth.NormalizeEmail(jsin.String(info["email"])),
+		picture: jsin.String(info["picture"]), verified: verified(info),
+	}
+	if p.id == "" {
+		return googleProfile{}, invalid
+	}
+	return p, nil
 }
 
 // googleIssued 再檢查一次簽發者與期限。tokeninfo 已經檢查過，Node 也只依賴它，
@@ -97,37 +159,6 @@ func googleIssued(info map[string]any, now time.Time) bool {
 	}
 	exp, ok := info["exp"]
 	return !ok || jsin.Number(exp)*1000 > float64(now.UnixMilli())
-}
-
-// linkApple 只接受同一個人用 flow=link 取得的 state，別人的 state 或登入流程的 state 都不能用。
-func (s *Service) linkApple(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	ctx, body := r.Context(), jsin.Read(r.Body, maxBody)
-	if !jsin.Truthy(body["identityToken"]) {
-		return nil, httpapi.Reject(http.StatusBadRequest, "缺少 Apple 身分憑證")
-	}
-	entry, ok := s.apple.take(body["state"])
-	if !ok || entry.linkFor == "" || entry.linkFor != id.ActorID || !entry.boundTo(jsin.String(body["bindingToken"])) {
-		return nil, httpapi.Reject(http.StatusBadRequest, "state_mismatch")
-	}
-	claims, err := s.verifyApple(ctx, body["identityToken"], entry.nonce)
-	if err != nil {
-		return nil, httpapi.Reject(http.StatusUnauthorized, err.Error())
-	}
-	err = s.link(ctx, "apple-login", claims.sub, "此 Apple 帳號已被其他使用者綁定",
-		func(q *dbq.Queries) (bool, error) {
-			return q.OauthloginAppleTaken(ctx, dbq.OauthloginAppleTakenParams{AppleID: claims.sub, UserID: id.ActorID})
-		},
-		func(q *dbq.Queries) (int64, error) {
-			return q.OauthloginLinkApple(ctx, dbq.OauthloginLinkAppleParams{AppleID: claims.sub, UserID: id.ActorID})
-		})
-	if err != nil {
-		return nil, err
-	}
-	return httpapi.JSON(http.StatusOK, struct {
-		Success    bool   `json:"success"`
-		AppleEmail string `json:"appleEmail"`
-		AppleID    string `json:"appleId"`
-	}{true, claims.email, claims.sub})
 }
 
 // unlink 解除綁定。field 是成功時的欄位名稱，新舊網址不同。

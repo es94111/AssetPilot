@@ -611,6 +611,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccountAddPasskey => '+ 新增 Passkey';
 
   @override
+  String get settingsAccountReauthPasskeyHint =>
+      '為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。';
+
+  @override
+  String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
+  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
+
+  @override
+  String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
+
+  @override
+  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。';
+
+  @override
+  String get settingsAccountReauthRelogin => '重新登入';
+
+  @override
+  String get settingsAccountReauthFailed => '沒有完成確認，請再試一次，或改用重新登入。';
+
+  @override
   String get settingsAccountGoogleTitle => 'Google 綁定';
 
   @override
@@ -621,6 +643,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAccountNotLinkedGoogle => '尚未綁定 Google 帳號';
+
+  @override
+  String get settingsAccountGoogleSwitchHint =>
+      '要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。';
+
+  @override
+  String get settingsAccountGoogleUnavailable => '這個網站還沒有設定 Google 登入，目前無法綁定。';
 
   @override
   String get settingsAccountLinkGoogle => '綁定 Google 帳號';
@@ -775,10 +804,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccountMessagesPasskeyRegisterFailed => 'Passkey 註冊失敗';
 
   @override
-  String get settingsAccountMessagesGoogleTokenPrompt =>
-      '請貼上 Google ID Token 以模擬綁定流程';
-
-  @override
   String get settingsAccountMessagesGoogleLinked => 'Google 帳號已綁定';
 
   @override
@@ -924,13 +949,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 12 月 14 日';
+  String get publicCommonDatesPrivacy => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesTerms => '2026 年 11 月 30 日';
+  String get publicCommonDatesTerms => '2026 年 12 月 24 日';
 
   @override
   String get publicHomeTagline => '個人資產管理';
@@ -1071,8 +1096,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicHomePillarsSecurityItemsOne => '提供加密備份及搬遷，照片加密可由部署者啟用';
 
   @override
-  String get publicHomePillarsSecurityItemsTwo =>
-      'Passkey、Google 登入，iOS 可選用 Apple 登入';
+  String get publicHomePillarsSecurityItemsTwo => 'Passkey 與 Google 登入';
 
   @override
   String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
@@ -1182,7 +1206,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicApiCreditsPageUsageNotesLoginText =>
-      '登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。';
+      '登入或綁定帳號時會與 Google 交換驗證資料。';
 
   @override
   String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
@@ -1596,7 +1620,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String featuresDataTransferSkipped(Object count) {
-    return '略過：$count 筆';
+    return '略過（帳本已經有）：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferErrorCount(Object count) {
+    return '錯誤：$count 筆';
   }
 
   @override
@@ -1618,6 +1647,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String featuresDataTransferRowIssue(Object row, Object reason) {
     return '第 $row 列：$reason';
+  }
+
+  @override
+  String featuresDataTransferMoreIssues(Object count) {
+    return '還有 $count 筆，全部顯示';
+  }
+
+  @override
+  String featuresDataTransferFewerIssues(Object count) {
+    return '只顯示前 $count 筆';
   }
 
   @override
@@ -1651,6 +1690,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresDataTransferMessagesImportFailed => '匯入失敗';
+
+  @override
+  String get featuresDataTransferMessagesImportNotWritten =>
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+
+  @override
+  String get featuresDataTransferMessagesImportTooLarge =>
+      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
+
+  @override
+  String get featuresDataTransferMessagesImportOffline =>
+      '連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。';
 
   @override
   String get featuresDataTransferMessagesBundleExportDone => '完整備份下載完成';
@@ -1698,7 +1749,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresDataTransferBundleDescription1 =>
-      '一鍵打包下載你個人的全部資料（交易、帳戶、分類、預算、週期、匯率、股票，以及交易憑證圖片）為單一 ZIP。';
+      '一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。';
 
   @override
   String get featuresDataTransferBundleDescription2 => '上傳同一份 ZIP 即可還原。';
@@ -1877,6 +1928,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。';
 
   @override
+  String get featuresDataTransferDatabaseSignInAgain =>
+      '為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。';
+
+  @override
   String get featuresDataTransferDatabaseDownload => '下載加密備份';
 
   @override
@@ -1913,43 +1968,8 @@ class AppLocalizationsZh extends AppLocalizations {
       '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
 
   @override
-  String get featuresDataTransferDatabaseDecryptFailed =>
-      '無法解密備份。請確認密語及檔案是否完整。';
-
-  @override
-  String get featuresDataTransferDatabaseUploadIncomplete =>
-      '備份未完整上傳。請確認檔案及部署的上傳大小限制。';
-
-  @override
-  String get featuresDataTransferDatabaseRestoreInProgress =>
-      '已有資料庫還原正在執行，請稍後再試。';
-
-  @override
   String get featuresDataTransferDatabaseUploadTooLarge =>
       '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseTooLarge =>
-      '目前資料庫超過可備份的 SQL 大小或陳述式數量上限。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseResultTooLarge =>
-      '資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。';
-
-  @override
-  String get featuresDataTransferDatabaseTooManyStatements =>
-      '備份超過 50 萬條 SQL 陳述式的上限。';
-
-  @override
-  String get featuresDataTransferDatabaseSnapshotFailed =>
-      '無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。';
-
-  @override
-  String get featuresDataTransferDatabaseRolledBack => '還原失敗，資料庫已回復至還原前的狀態。';
-
-  @override
-  String get featuresDataTransferDatabaseRollbackFailed =>
-      '無法自動回復。請用還原前的加密副本復原。';
 
   @override
   String featuresDataTransferDatabaseSnapshotLocation(Object path) {
@@ -2921,8 +2941,19 @@ class AppLocalizationsZh extends AppLocalizations {
     Object skipped,
     Object failed,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，$failed 筆失敗。';
+    return '新增 $synced 筆，跳過 $skipped 筆，其中 $failed 筆需要確認。';
   }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesTitle => '需要確認的項目';
+
+  @override
+  String featuresStocksDividendsSyncIssuesExpand(Object count) {
+    return '顯示全部 $count 項';
+  }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesCollapse => '收合';
 
   @override
   String get featuresStocksDividendsCashDividendLabel => '現金股利 (NT\$)';
@@ -3035,6 +3066,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresStocksSettingsLastGenerated => '上次產生';
+
+  @override
+  String get featuresStocksSettingsLastBought => '上次買進';
+
+  @override
+  String get featuresStocksSettingsStopReasonsAccount =>
+      '扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。';
+
+  @override
+  String featuresStocksSettingsStopReasonsWaiting(Object date) {
+    return '停在 $date 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsAmount(Object date) {
+    return '從 $date 這一期起沒有買進：每期金額不夠買一股。請提高金額。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsSkipped(Object date) {
+    return '$date 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsNoPrice(Object date) {
+    return '從 $date 這一期起連續幾期都沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。恢復交易後會自動繼續；不想繼續請按暫停。';
+  }
 
   @override
   String get featuresStocksSettingsActive => '啟用中';
@@ -4935,6 +4993,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminMakeAdmin => '設為管理員';
 
   @override
+  String get adminRoleChangeTitle => '調整使用者角色';
+
+  @override
+  String adminRoleChangeQuestion(Object email, Object role) {
+    return '確定將「$email」設為$role？';
+  }
+
+  @override
+  String get adminRoleChangeUser => '一般使用者';
+
+  @override
+  String get adminRoleChangeReadonly => '一般管理員';
+
+  @override
+  String get adminRoleChangeSuper => '超級管理員';
+
+  @override
+  String get adminRoleChangeLastAdmin => '無法撤銷：這是系統最後一位管理員。';
+
+  @override
+  String get adminRoleChangeLastSuperAdmin =>
+      '無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。';
+
+  @override
+  String get adminUserDeleteTitle => '刪除使用者';
+
+  @override
+  String adminUserDeleteQuestion(Object email) {
+    return '確定要刪除「$email」嗎？其所有資料將一併刪除，無法復原。';
+  }
+
+  @override
+  String get adminUserDeleteLastAdmin => '無法刪除：這是系統最後一位管理員。';
+
+  @override
+  String get adminUserDeleteLastSuperAdmin =>
+      '無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。';
+
+  @override
   String get adminPasswordTooShort => '密碼至少 8 個字元';
 
   @override
@@ -6493,7 +6590,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authRecoveryRegisterHint =>
-      '復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。';
+      '完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。';
 
   @override
   String get authRecoveryDeviceName => '裝置名稱';
@@ -6511,13 +6608,66 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authRecoveryInvalid => '帳號或復原碼不正確';
 
   @override
+  String get authRecoveryTryLater => '目前無法驗證，請稍後再試';
+
+  @override
   String get authRecoveryFailed => '復原失敗，請重新開始';
+
+  @override
+  String get authRecoveryCompleteFailed => '復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。';
 
   @override
   String get authRecoveryUnsupported => '此瀏覽器不支援 Passkey';
 
   @override
   String get authRecoveryBack => '返回登入';
+
+  @override
+  String get authRecoveryDoneTitle => '復原完成';
+
+  @override
+  String authRecoveryRevokedTokens(Object tokens) {
+    return '已撤銷 $tokens 個 API Token';
+  }
+
+  @override
+  String authRecoveryRevokedConnections(Object connections) {
+    return '已撤銷 $connections 個 AI 工具連線';
+  }
+
+  @override
+  String authRecoveryRevokedBoth(Object tokens, Object connections) {
+    return '已撤銷 $tokens 個 API Token、$connections 個 AI 工具連線';
+  }
+
+  @override
+  String get authRecoveryUnlinkedGoogle =>
+      '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
+
+  @override
+  String get authRecoveryGoogleOtherEmail => 'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。';
+
+  @override
+  String authRecoveryDisabledWebhooks(Object webhooks) {
+    return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
+  }
+
+  @override
+  String authRecoveryRemovedPushes(Object pushes) {
+    return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
+  }
+
+  @override
+  String get authRecoveryAdminCheck => '你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。';
+
+  @override
+  String get authRecoveryGoHome => '前往首頁';
+
+  @override
+  String get authRecoveryRecreate => '重新建立';
+
+  @override
+  String get authRecoveryOpenSettings => '前往設定';
 
   @override
   String get settingsAccountRecoveryTitle => '帳號復原碼';
@@ -6561,9 +6711,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAccountRecoveryFailed => '操作失敗，請重試';
-
-  @override
-  String get settingsAccountRecoveryReauthFailed => '重新驗證失敗';
 
   @override
   String get setupTitle => '初始化 AssetPilot';
@@ -8009,6 +8156,28 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsAccountAddPasskey => '+ 新增 Passkey';
 
   @override
+  String get settingsAccountReauthPasskeyHint =>
+      '為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。';
+
+  @override
+  String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
+  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
+
+  @override
+  String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
+
+  @override
+  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。';
+
+  @override
+  String get settingsAccountReauthRelogin => '重新登入';
+
+  @override
+  String get settingsAccountReauthFailed => '沒有完成確認，請再試一次，或改用重新登入。';
+
+  @override
   String get settingsAccountGoogleTitle => 'Google 綁定';
 
   @override
@@ -8019,6 +8188,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsAccountNotLinkedGoogle => '尚未綁定 Google 帳號';
+
+  @override
+  String get settingsAccountGoogleSwitchHint =>
+      '要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。';
+
+  @override
+  String get settingsAccountGoogleUnavailable => '這個網站還沒有設定 Google 登入，目前無法綁定。';
 
   @override
   String get settingsAccountLinkGoogle => '綁定 Google 帳號';
@@ -8173,10 +8349,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsAccountMessagesPasskeyRegisterFailed => 'Passkey 註冊失敗';
 
   @override
-  String get settingsAccountMessagesGoogleTokenPrompt =>
-      '請貼上 Google ID Token 以模擬綁定流程';
-
-  @override
   String get settingsAccountMessagesGoogleLinked => 'Google 帳號已綁定';
 
   @override
@@ -8322,13 +8494,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 11 月 30 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 12 月 14 日';
+  String get publicCommonDatesPrivacy => '2026 年 12 月 24 日';
 
   @override
-  String get publicCommonDatesTerms => '2026 年 11 月 30 日';
+  String get publicCommonDatesTerms => '2026 年 12 月 24 日';
 
   @override
   String get publicHomeTagline => '個人資產管理';
@@ -8469,8 +8641,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicHomePillarsSecurityItemsOne => '提供加密備份及搬遷，照片加密可由部署者啟用';
 
   @override
-  String get publicHomePillarsSecurityItemsTwo =>
-      'Passkey、Google 登入，iOS 可選用 Apple 登入';
+  String get publicHomePillarsSecurityItemsTwo => 'Passkey 與 Google 登入';
 
   @override
   String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
@@ -8580,7 +8751,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get publicApiCreditsPageUsageNotesLoginText =>
-      '登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。';
+      '登入或綁定帳號時會與 Google 交換驗證資料。';
 
   @override
   String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
@@ -8994,7 +9165,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String featuresDataTransferSkipped(Object count) {
-    return '略過：$count 筆';
+    return '略過（帳本已經有）：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferErrorCount(Object count) {
+    return '錯誤：$count 筆';
   }
 
   @override
@@ -9016,6 +9192,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String featuresDataTransferRowIssue(Object row, Object reason) {
     return '第 $row 列：$reason';
+  }
+
+  @override
+  String featuresDataTransferMoreIssues(Object count) {
+    return '還有 $count 筆，全部顯示';
+  }
+
+  @override
+  String featuresDataTransferFewerIssues(Object count) {
+    return '只顯示前 $count 筆';
   }
 
   @override
@@ -9049,6 +9235,18 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresDataTransferMessagesImportFailed => '匯入失敗';
+
+  @override
+  String get featuresDataTransferMessagesImportNotWritten =>
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+
+  @override
+  String get featuresDataTransferMessagesImportTooLarge =>
+      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
+
+  @override
+  String get featuresDataTransferMessagesImportOffline =>
+      '連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。';
 
   @override
   String get featuresDataTransferMessagesBundleExportDone => '完整備份下載完成';
@@ -9096,7 +9294,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresDataTransferBundleDescription1 =>
-      '一鍵打包下載你個人的全部資料（交易、帳戶、分類、預算、週期、匯率、股票，以及交易憑證圖片）為單一 ZIP。';
+      '一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。';
 
   @override
   String get featuresDataTransferBundleDescription2 => '上傳同一份 ZIP 即可還原。';
@@ -9275,6 +9473,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。';
 
   @override
+  String get featuresDataTransferDatabaseSignInAgain =>
+      '為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。';
+
+  @override
   String get featuresDataTransferDatabaseDownload => '下載加密備份';
 
   @override
@@ -9311,43 +9513,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
 
   @override
-  String get featuresDataTransferDatabaseDecryptFailed =>
-      '無法解密備份。請確認密語及檔案是否完整。';
-
-  @override
-  String get featuresDataTransferDatabaseUploadIncomplete =>
-      '備份未完整上傳。請確認檔案及部署的上傳大小限制。';
-
-  @override
-  String get featuresDataTransferDatabaseRestoreInProgress =>
-      '已有資料庫還原正在執行，請稍後再試。';
-
-  @override
   String get featuresDataTransferDatabaseUploadTooLarge =>
       '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseTooLarge =>
-      '目前資料庫超過可備份的 SQL 大小或陳述式數量上限。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseResultTooLarge =>
-      '資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。';
-
-  @override
-  String get featuresDataTransferDatabaseTooManyStatements =>
-      '備份超過 50 萬條 SQL 陳述式的上限。';
-
-  @override
-  String get featuresDataTransferDatabaseSnapshotFailed =>
-      '無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。';
-
-  @override
-  String get featuresDataTransferDatabaseRolledBack => '還原失敗，資料庫已回復至還原前的狀態。';
-
-  @override
-  String get featuresDataTransferDatabaseRollbackFailed =>
-      '無法自動回復。請用還原前的加密副本復原。';
 
   @override
   String featuresDataTransferDatabaseSnapshotLocation(Object path) {
@@ -10319,8 +10486,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
     Object skipped,
     Object failed,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，$failed 筆失敗。';
+    return '新增 $synced 筆，跳過 $skipped 筆，其中 $failed 筆需要確認。';
   }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesTitle => '需要確認的項目';
+
+  @override
+  String featuresStocksDividendsSyncIssuesExpand(Object count) {
+    return '顯示全部 $count 項';
+  }
+
+  @override
+  String get featuresStocksDividendsSyncIssuesCollapse => '收合';
 
   @override
   String get featuresStocksDividendsCashDividendLabel => '現金股利 (NT\$)';
@@ -10433,6 +10611,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresStocksSettingsLastGenerated => '上次產生';
+
+  @override
+  String get featuresStocksSettingsLastBought => '上次買進';
+
+  @override
+  String get featuresStocksSettingsStopReasonsAccount =>
+      '扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。';
+
+  @override
+  String featuresStocksSettingsStopReasonsWaiting(Object date) {
+    return '停在 $date 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsAmount(Object date) {
+    return '從 $date 這一期起沒有買進：每期金額不夠買一股。請提高金額。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsSkipped(Object date) {
+    return '$date 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。';
+  }
+
+  @override
+  String featuresStocksSettingsStopReasonsNoPrice(Object date) {
+    return '從 $date 這一期起連續幾期都沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。恢復交易後會自動繼續；不想繼續請按暫停。';
+  }
 
   @override
   String get featuresStocksSettingsActive => '啟用中';
@@ -12333,6 +12538,45 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get adminMakeAdmin => '設為管理員';
 
   @override
+  String get adminRoleChangeTitle => '調整使用者角色';
+
+  @override
+  String adminRoleChangeQuestion(Object email, Object role) {
+    return '確定將「$email」設為$role？';
+  }
+
+  @override
+  String get adminRoleChangeUser => '一般使用者';
+
+  @override
+  String get adminRoleChangeReadonly => '一般管理員';
+
+  @override
+  String get adminRoleChangeSuper => '超級管理員';
+
+  @override
+  String get adminRoleChangeLastAdmin => '無法撤銷：這是系統最後一位管理員。';
+
+  @override
+  String get adminRoleChangeLastSuperAdmin =>
+      '無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。';
+
+  @override
+  String get adminUserDeleteTitle => '刪除使用者';
+
+  @override
+  String adminUserDeleteQuestion(Object email) {
+    return '確定要刪除「$email」嗎？其所有資料將一併刪除，無法復原。';
+  }
+
+  @override
+  String get adminUserDeleteLastAdmin => '無法刪除：這是系統最後一位管理員。';
+
+  @override
+  String get adminUserDeleteLastSuperAdmin =>
+      '無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。';
+
+  @override
   String get adminPasswordTooShort => '密碼至少 8 個字元';
 
   @override
@@ -13891,7 +14135,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authRecoveryRegisterHint =>
-      '復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。';
+      '完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。';
 
   @override
   String get authRecoveryDeviceName => '裝置名稱';
@@ -13909,13 +14153,66 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get authRecoveryInvalid => '帳號或復原碼不正確';
 
   @override
+  String get authRecoveryTryLater => '目前無法驗證，請稍後再試';
+
+  @override
   String get authRecoveryFailed => '復原失敗，請重新開始';
+
+  @override
+  String get authRecoveryCompleteFailed => '復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。';
 
   @override
   String get authRecoveryUnsupported => '此瀏覽器不支援 Passkey';
 
   @override
   String get authRecoveryBack => '返回登入';
+
+  @override
+  String get authRecoveryDoneTitle => '復原完成';
+
+  @override
+  String authRecoveryRevokedTokens(Object tokens) {
+    return '已撤銷 $tokens 個 API Token';
+  }
+
+  @override
+  String authRecoveryRevokedConnections(Object connections) {
+    return '已撤銷 $connections 個 AI 工具連線';
+  }
+
+  @override
+  String authRecoveryRevokedBoth(Object tokens, Object connections) {
+    return '已撤銷 $tokens 個 API Token、$connections 個 AI 工具連線';
+  }
+
+  @override
+  String get authRecoveryUnlinkedGoogle =>
+      '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
+
+  @override
+  String get authRecoveryGoogleOtherEmail => 'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。';
+
+  @override
+  String authRecoveryDisabledWebhooks(Object webhooks) {
+    return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
+  }
+
+  @override
+  String authRecoveryRemovedPushes(Object pushes) {
+    return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
+  }
+
+  @override
+  String get authRecoveryAdminCheck => '你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。';
+
+  @override
+  String get authRecoveryGoHome => '前往首頁';
+
+  @override
+  String get authRecoveryRecreate => '重新建立';
+
+  @override
+  String get authRecoveryOpenSettings => '前往設定';
 
   @override
   String get settingsAccountRecoveryTitle => '帳號復原碼';
@@ -13959,9 +14256,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsAccountRecoveryFailed => '操作失敗，請重試';
-
-  @override
-  String get settingsAccountRecoveryReauthFailed => '重新驗證失敗';
 
   @override
   String get setupTitle => '初始化 AssetPilot';

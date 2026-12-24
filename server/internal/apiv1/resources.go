@@ -98,14 +98,9 @@ type accountBody struct {
 	Account accounts.Account `json:"account"`
 }
 
-// createAccount 只從標頭或網址選帳本，而且在讀本文之前，和其他寫入的路由不同。本文的 ledgerId 沒有作用。
-func (h handlers) createAccount(r *http.Request, _ apitoken.Token, scope ledger.Scope) (*httpapi.Response, error) {
-	body, err := apitoken.ReadBody(r)
-	if err != nil {
-		return nil, err
-	}
+func (h handlers) createAccount(r *http.Request, scope ledger.Scope, body jsin.Body) (*httpapi.Response, error) {
 	var out accountBody
-	err = h.inTx(r.Context(), func(tx pgx.Tx) (err error) {
+	err := h.inTx(r.Context(), func(tx pgx.Tx) (err error) {
 		out.Account, err = accounts.Create(r.Context(), tx, scope.OwnerID, body, h.d.Now())
 		return err
 	})

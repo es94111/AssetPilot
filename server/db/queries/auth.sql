@@ -9,6 +9,10 @@ SELECT count(*) FROM users;
 SELECT token_hash, expires_at, last_seen_at
 FROM login_sessions WHERE id = $1 AND user_id = $2 AND revoked_at = 0;
 
+-- name: AuthHoldUser :exec
+-- 和復原流程的 FOR UPDATE 互斥，同一個人的其他請求可以同時進行。
+SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE;
+
 -- name: AuthTouchSession :exec
 -- 條件在上鎖後會重新檢查，同時送出的請求只有一個會寫入。別人正在改這一列時直接略過，不排隊。
 UPDATE login_sessions SET last_seen_at = sqlc.arg(now)::bigint

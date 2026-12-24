@@ -3,12 +3,14 @@ package userdata
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
@@ -34,13 +36,29 @@ func restoreRows(ctx context.Context, tx pgx.Tx, scope ledger.Scope, files bundl
 	for _, name := range restoreOrder {
 		summary, err := m.table(ctx, bundleTable{name, keys[name]}, files)
 		if err != nil {
-			return nil, fmt.Errorf("還原 %s: %w", name, err)
+			return nil, rejected(name, err)
 		}
 		out[name] = summary
 	}
 	// 照片在交易之後才還原，先確認清單讀得完，格式錯誤時整份都不寫入。
 	_, err := files.each(attachmentsTable, photoColumns, func(row) error { return nil })
 	return out, err
+}
+
+// rejected 說明資料庫為什麼不接受備份的內容，例如舊資料庫留下的無限大金額，或自己改過的檔案。
+func rejected(table string, err error) error {
+	pg, ok := errors.AsType[*pgconn.PgError](err)
+	if !ok || !strings.HasPrefix(pg.Code, "22") && !strings.HasPrefix(pg.Code, "23") {
+		return fmt.Errorf("還原 %s: %w", table, err)
+	}
+	reason := "內容不符合規定"
+	if store.IsUnique(err) {
+		reason = "和目前的資料重複"
+	}
+	if pg.ColumnName != "" {
+		reason += "（" + pg.ColumnName + "）"
+	}
+	return bundleError(dataFile(table) + " 有一列" + reason + "，沒有還原任何資料")
 }
 
 // merger 把備份的資料列合併到目前的資料。

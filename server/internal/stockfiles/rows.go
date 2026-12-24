@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/quotes"
@@ -77,13 +76,8 @@ func parseBool(v any, fallback bool) bool {
 	return false
 }
 
-// date 讀取日期，看不懂時是空字串。2 月 31 日會通過，見 audit.IsValidISO8601Date。
-func date(v any) string {
-	if s, ok := v.(string); ok && audit.IsValidISO8601Date(s) {
-		return s
-	}
-	return usertime.NormalizeDate(text(v))
-}
+// date 讀取日期，看不懂或不存在（例如 2 月 31 日）時是空字串。
+func date(v any) string { return usertime.NormalizeDate(text(v)) }
 
 // createdAt 讀取先進先出的排序時間。keep 為 false 代表檔案沒有提供可用的值，要用現在的時間；
 // 有這一欄但留白是匯出時就沒有時間，要存成 NULL 才能還原原本的順序。

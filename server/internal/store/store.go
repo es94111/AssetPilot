@@ -65,8 +65,44 @@ func LockOwner(ctx context.Context, tx pgx.Tx, domain, ownerID string) error {
 	return err
 }
 
+// ErrBusy 代表 LockBriefly 等不到鎖。
+var ErrBusy = errors.New("資料正在由其他人寫入")
+
+// LockBriefly 執行 lock，最多等半秒，等不到時回傳 ErrBusy，這個交易就不能再使用。
+//
+// 用在看畫面時順便做的工作。匯入與還原會拿著鎖好幾秒，只是看畫面的人不用等它。
+func LockBriefly(ctx context.Context, tx pgx.Tx, lock func() error) error {
+	if _, err := tx.Exec(ctx, "SET LOCAL lock_timeout = '500ms'"); err != nil {
+		return err
+	}
+	if err := lock(); err != nil {
+		var pg *pgconn.PgError
+		if errors.As(err, &pg) && pg.Code == "55P03" {
+			return ErrBusy
+		}
+		return err
+	}
+	_, err := tx.Exec(ctx, "SET LOCAL lock_timeout TO DEFAULT")
+	return err
+}
+
+// BeforeBulkCommit 在大量寫入交易（transactions）之後、提交之前呼叫。
+//
+// 發票配對的觸發器在提交時對每一筆交易各執行一次，而 PostgreSQL 預設每次都重新規劃裡面的查詢，
+// 時間幾乎都花在規劃上。這裡讓它們沿用同一份計畫。只影響這個交易剩下的部分，配對結果不變。
+func BeforeBulkCommit(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, "SET LOCAL plan_cache_mode = force_generic_plan")
+	return err
+}
+
 // IsUnique 判斷是否撞到唯一索引。一律看錯誤代碼，不比對錯誤文字。
 func IsUnique(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "23505"
+}
+
+// IsBadText 代表內容有資料庫存不下的字元，也就是空字元（網址的 %00、JSON 的 \u0000）。
+func IsBadText(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "22021"
 }

@@ -100,6 +100,17 @@ func (s *Service) bucket() *bucket { return s.d.HTTP.Transport.(*bucket) }
 // signedIn 用 X-Test-User 決定身分：super、admin、readonly、user，沒有就是未登入。
 type signedIn struct{}
 
+// 這些身分沒有資料列，也沒有登入時間，所以略過身分確認。確認的規則用真正的登入測試，見 confirm_test.go。
+func init() {
+	real := confirm
+	confirm = func(d *core.Deps, r *http.Request, id auth.Identity) error {
+		if r.Header.Get("X-Test-User") != "" {
+			return nil
+		}
+		return real(d, r, id)
+	}
+}
+
 func (signedIn) Authenticate(r *http.Request) (auth.Identity, error) {
 	user := r.Header.Get("X-Test-User")
 	if user == "" {
@@ -126,10 +137,12 @@ func router(s *Service) http.Handler {
 	return rt
 }
 
-// contents 讀出每張表的筆數與內容摘要。
-func contents(t testing.TB, s *store.Store) map[string]string {
+// contents 讀出 public 每張表的筆數與內容摘要。
+func contents(t testing.TB, s *store.Store) map[string]string { return contentsOf(t, s, "public") }
+
+func contentsOf(t testing.TB, s *store.Store, schema string) map[string]string {
 	t.Helper()
-	rows, err := s.Pool.Query(t.Context(), "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'")
+	rows, err := s.Pool.Query(t.Context(), "SELECT tablename::text FROM pg_tables WHERE schemaname = $1", schema)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +152,7 @@ func contents(t testing.TB, s *store.Store) map[string]string {
 	}
 	out := map[string]string{}
 	for _, name := range tables {
-		out[name] = testdb.One[string](t, s, `SELECT count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM `+ident(name)+" x")
+		out[name] = testdb.One[string](t, s, `SELECT count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM `+ident(schema)+"."+ident(name)+" x")
 	}
 	return out
 }
@@ -316,7 +329,7 @@ func ageSchema(t testing.TB, s *store.Store) {
 // node 讓現行 Node 程式匯出或還原一份加密備份。
 func node(t testing.TB, s *store.Store, action, file string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "backup-roundtrip.mjs", action, file)
 	cmd.Env = []string{

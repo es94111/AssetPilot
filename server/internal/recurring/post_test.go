@@ -31,22 +31,24 @@ func TestOriginalAmount(t *testing.T) {
 }
 
 // 時點與結果和 server/testdata/parity/recurring.mjs 用 Node 路由驗證的相同。
-func TestResumeAfterHalfYear(t *testing.T) { // REC-02
+// 伺服器停機半年要補記，使用者自己暫停半年則不補記。
+func TestCatchUpAfterHalfYear(t *testing.T) { // REC-02
 	t.Parallel()
 	st := start(t, testdb.New(t), "")
 	st.person("rec02", pacific)
 	st.rule("rec02", "r", "monthly", "2025-10-30", "")
 	st.set("2025-10-30T12:00:00Z")
-	st.process("rec02", "1")
-	st.want("rec02", "PATCH", "/api/recurring/r/toggle", "", 200, `{"isActive":false}`)
+	st.rule("rec02", "paused", "monthly", "2025-10-30", "")
+	st.process("rec02", "2")
+	st.want("rec02", "PATCH", "/api/recurring/paused/toggle", "", 200, `{"isActive":false}`)
 	st.set("2026-05-01T06:59:59.999Z")
-	st.process("rec02", "0")
-	st.wantDates("r", "2025-10-30")
-	st.want("rec02", "PATCH", "/api/recurring/r/toggle", "", 200, `{"isActive":true}`)
 	st.process("rec02", "6")
+	st.want("rec02", "PATCH", "/api/recurring/paused/toggle", "", 200, `{"isActive":true}`)
+	st.process("rec02", "1")
+	st.wantDates("paused", "2025-10-30", "2026-04-30")
 	st.process("rec02", "0")
-	st.wantDates("r", "2025-10-30", "2025-11-30", "2025-12-30", "2026-01-30", "2026-02-28", "2026-03-28", "2026-04-28")
-	if got := st.state("r"); got != "2026-04-28/0" {
+	st.wantDates("r", "2025-10-30", "2025-11-30", "2025-12-30", "2026-01-30", "2026-02-28", "2026-03-30", "2026-04-30")
+	if got := st.state("r"); got != "2026-04-30/0" {
 		t.Error(got)
 	}
 }
@@ -132,8 +134,8 @@ func TestMonthEnds(t *testing.T) { // REC-01
 	st.rule("u", "leap", "yearly", "2024-02-29", "")
 	st.rule("u", "weekly", "weekly", "2028-02-23", "")
 	st.process("u", "15")
-	st.wantDates("31", "2027-12-31", "2028-01-31", "2028-02-29", "2028-03-29")
-	st.wantDates("leap", "2024-02-29", "2025-02-28", "2026-02-28", "2027-02-28", "2028-02-28")
+	st.wantDates("31", "2027-12-31", "2028-01-31", "2028-02-29", "2028-03-31")
+	st.wantDates("leap", "2024-02-29", "2025-02-28", "2026-02-28", "2027-02-28", "2028-02-29")
 	st.wantDates("weekly", "2028-02-23", "2028-03-01", "2028-03-08", "2028-03-15", "2028-03-22", "2028-03-29")
 }
 
@@ -209,7 +211,9 @@ func TestPostingTimes(t *testing.T) {
 	for _, id := range []string{"a", "b"} {
 		st.want("u", "PUT", "/api/recurring/"+id, `{"type":"expense","amount":70,"frequency":"daily","startDate":"2026-12-22"}`, 200, `{"ok":true}`)
 	}
-	st.process("u", "4")
+	st.process("u", "0")
+	st.set("2026-12-24T04:00:00Z")
+	st.process("u", "2")
 }
 
 // 舊資料庫沒有檢查條件。不能入帳的那一筆略過並留下紀錄，其餘照常，兩種帳本都一樣。

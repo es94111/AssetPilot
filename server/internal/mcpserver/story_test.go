@@ -161,7 +161,12 @@ func writes(s *story) {
 	s.call("u", "create_transaction", with(obj{"idempotencyKey": "k2", "type": "transfer", "fromAccountId": "bank", "toAccountId": "card1", "date": "2026-04-03"}))
 	s.call("u", "create_credit_card_repayment", obj{"fromAccountId": "bank", "totalAmount": 5, "idempotencyKey": "k2"})
 	s.sql(`UPDATE mcp_transaction_idempotency SET expires_at = 5 WHERE idempotency_key = 'k'`)
-	s.call("u", "create_transaction", with(obj{"idempotencyKey": "k", "date": "2026-04-04"}))
+	s.call("u", "create_transaction", with(obj{"idempotencyKey": "k", "date": "2026-04-04"})) // 過期後是新的一筆
+	s.call("u", "create_transaction", with(obj{"idempotencyKey": "k", "date": "2026-04-05"})) // 再重送會拿到新的結果
+	s.sql(`UPDATE mcp_transaction_idempotency SET expires_at = 5 WHERE idempotency_key = 'k2'`)
+	for range 2 {
+		s.call("u", "create_credit_card_repayment", obj{"fromAccountId": "bank", "totalAmount": 6, "idempotencyKey": "k2"})
+	}
 
 	for _, args := range repayments {
 		s.call("u", "create_credit_card_repayment", args)

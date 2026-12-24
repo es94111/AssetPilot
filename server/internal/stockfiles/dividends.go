@@ -91,7 +91,7 @@ func (v *dividendImport) add(row any) (reason string, err error) {
 	}
 	day := date(rawDate)
 	if day == "" {
-		return "日期格式必須為 YYYY-MM-DD", nil
+		return "日期不存在，或格式不是 YYYY-MM-DD", nil
 	}
 	amount := func(keys ...string) float64 {
 		raw := cell(row, keys...)
@@ -107,9 +107,7 @@ func (v *dividendImport) add(row any) (reason string, err error) {
 		return "股利數值必須為有限且不可為負的數值", nil
 	case cash == 0 && shares == 0:
 		return "現金股利與股票股利至少填一項（" + s.symbol + " " + day + "）", nil
-	case cash > 0 && !jsin.Truthy(accountName):
-		return "現金股利 > 0 時必填帳戶", nil
-	}
+	} // 帳戶留白就照樣留白：帳戶刪除之後，匯出檔裡的股利沒有帳戶，仍然要能還原
 	hash := stocks.DividendHash(day, s.symbol, cash, shares, s.market)
 	if v.seen[hash] {
 		v.skipped++ // 重複的資料不算錯誤
@@ -142,6 +140,7 @@ func (v *dividendImport) add(row any) (reason string, err error) {
 		case buyAccount != "" || len(v.brokers) == 0:
 		case len(v.brokers) == 1:
 			buyAccount = v.brokers[0]
+		case cash > 0:
 		default:
 			return "純股票股利合成交易無法判定所屬帳戶，請於 CSV 帳戶欄位明示", nil
 		}

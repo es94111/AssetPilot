@@ -101,6 +101,10 @@ func TestFailureLeavesNothing(t *testing.T) {
 	s := testdb.New(t)
 	h := newAPI(t, s)
 	seed(t, s, "u")
+	testdb.Exec(t, s, `CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'row refused'; END $$`)
+	for _, table := range []string{"stock_transactions", "stock_dividends"} {
+		testdb.Exec(t, s, `CREATE TRIGGER refuse AFTER INSERT ON `+table+` FOR EACH ROW WHEN (NEW.note LIKE '%壞') EXECUTE FUNCTION refuse()`)
+	}
 	for path, row := range map[string]func(i int) object{
 		tradesPath: func(i int) object { return sellRow(i+1, object{"symbol": "9999"}) },
 		dividendsPath: func(i int) object {
@@ -111,14 +115,31 @@ func TestFailureLeavesNothing(t *testing.T) {
 		for i := range rows {
 			rows[i] = row(i)
 		}
-		rows[len(rows)-1].(object)["note"] = "壞\x00"
+		rows[len(rows)-1].(object)["note"] = "壞"
 		h.Want("u", "POST", path+"/import", rowsBody(t, rows...), 500,
-			`{"error":"匯入失敗","message":"invalid byte sequence for encoding \"UTF8\": 0x00","failedAt":"writing"}`)
+			`{"error":"匯入失敗","message":"row refused","failedAt":"writing"}`)
 		if got := testdb.One[string](t, s, `SELECT concat_ws(' ', (SELECT count(*) FROM stocks WHERE user_id = 'u'), (SELECT count(*) FROM stock_transactions), (SELECT count(*) FROM stock_dividends))`); got != "2 0 0" {
 			t.Errorf("失敗後留下資料：%s", got)
 		}
 		h.Want("u", "POST", path+"/import", rowsBody(t, rows[0]), 200, `{"imported":1,"skipped":0,"errors":[],"warnings":[]}`)
 		testdb.Exec(t, s, `DELETE FROM stocks WHERE symbol IN ('9998', '9999')`)
+	}
+}
+
+// 損壞的檔案可能含空字元。說明是哪一列，不帶出資料庫的英文訊息，也不寫入任何資料。
+func TestNulCharacter(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	h := newAPI(t, s)
+	seed(t, s, "u")
+	for path, row := range map[string]string{
+		tradesPath:    `{"date":"2026-03-02","type":"buy","symbol":"7777","shares":1,"price":1,"note":"a\u0000b"}`,
+		dividendsPath: `{"date":"2026-03-02","symbol":"7777","cashDividend":1,"accountName":"元大","note":"a\u0000b"}`,
+	} {
+		h.Want("u", "POST", path+"/import", `{"rows":[{},`+row+`]}`, 400, `{"error":"第 3 列含有空字元，檔案可能已經損壞。請用試算表重新另存成 CSV，再匯入一次"}`)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM stocks WHERE symbol = '7777'"); n != 0 {
+		t.Error("留下了股票")
 	}
 }
 
@@ -153,6 +174,33 @@ func TestImportsIgnoreColumnDefaults(t *testing.T) {
 }
 
 // 唯讀成員不能匯入，但可以匯出。共用帳本的資料歸帳本所有，不是操作的人。
+// 配股沒有指定帳戶時，沿用最近一次買進的帳戶。同一天有好幾筆時是最後輸入的那一筆，和資料的實體順序無關。
+func TestStockDividendUsesLastBuyAccount(t *testing.T) {
+	t.Parallel()
+	for name, order := range map[string][2]string{"先寫入較早的": {"early", "late"}, "先寫入較晚的": {"late", "early"}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := testdb.New(t)
+			seed(t, s, "u")
+			for _, id := range order {
+				account, created := "u-sec", 1
+				if id == "late" {
+					account, created = "u-bank", 2
+				}
+				testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, account_id, created_at)
+					VALUES ($1, 'u', 'u-tw', '2026-06-01', 'buy', 1000, 500, $2, $3)`, id, account, created)
+			}
+			w := newAPI(t, s).Do("u", "POST", dividendsPath+"/import", rowsBody(t, object{"date": "2026-07-01", "symbol": "2330", "cashDividend": 0, "股票股利": 5}))
+			if w.Code != 200 || !strings.Contains(w.Body.String(), `"imported":1`) {
+				t.Fatal(w.Code, w.Body)
+			}
+			if got := testdb.One[string](t, s, "SELECT account_id FROM stock_transactions WHERE date = '2026-07-01'"); got != "u-bank" {
+				t.Errorf("用了 %s，應為最後輸入的 u-bank", got)
+			}
+		})
+	}
+}
+
 func TestSharedLedger(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)

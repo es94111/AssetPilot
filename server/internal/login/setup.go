@@ -89,7 +89,7 @@ func (s *Service) setupChallenge(r *http.Request) (*httpapi.Response, error) {
 	}
 	userID := ids.New()
 	key, value := s.challenges.issue(forSetup, userID, tokenHash)
-	return httpapi.JSON(http.StatusOK, challengeResponse{key, value, &challengeUser{userID, who.email, who.displayName}})
+	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value, User: &challengeUser{userID, who.email, who.displayName}})
 }
 
 func (s *Service) setupRegister(r *http.Request) (*httpapi.Response, error) {
@@ -147,7 +147,7 @@ func (s *Service) setupRegister(r *http.Request) (*httpapi.Response, error) {
 		return nil, s.setupFailed(r, action, "internal_error", http.StatusInternalServerError, "初始化失敗，請重試")
 	}
 	s.auditSetup(r, action, "success", user.ID, nil)
-	return s.signedIn(r, user, session, nil)
+	return s.signedInAnyway(r, user, session, nil)
 }
 
 // setupError 對應 SetupError。

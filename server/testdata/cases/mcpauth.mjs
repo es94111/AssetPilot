@@ -140,7 +140,7 @@ save('mcp-client-assertion', series(2500, (i) => {
   const signer = header.kid === 'b' ? pairs[1] : header.kid === 'weak' ? weak : pairs[0];
   const input = segment(header) + '.' + change(0.03, segment(claims), ['', '****', segment('[1]'), segment('null'), segment('{')]);
   const signature = crypto.sign('RSA-SHA256', Buffer.from(input), signer.privateKey).toString('base64url');
-  const assertion = input + change(0.08, '.' + signature, ['', '.', '.' + signature + '.x', '.' + signature.slice(0, -3) + 'AAA', '.' + signature + '=', '.' + signature + 'x'.repeat(16384)]);
+  const assertion = input + change(0.08, '.' + signature, ['', '.', '.' + signature + '.x', '.' + signature.slice(0, -3) + (signature.endsWith('AAA') ? 'BAA' : 'AAA'), '.' + signature + '=', '.' + signature + 'x'.repeat(16384)]);
   return { claims: JSON.parse(JSON.stringify(claims)), header, $assertion: assertion, $jwks: jwks, client, audience, now,
     ...ask(() => oauth.verifyMcpOAuthClientAssertion({ assertion, clientId: client, audience, jwks: { keys: jwks }, nowMs: now })) };
 }));

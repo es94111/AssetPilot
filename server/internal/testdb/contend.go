@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -15,9 +16,10 @@ import (
 
 // LockCases 用同一段測試跑兩組：不上鎖的對照組與正常上鎖。
 //
-// 每組都有自己的資料庫和開滿的 Workers 條連線，寫入 tables 前會先停 20 毫秒，
-// 讓「讀完還沒寫」的空檔每次都出現。locked 為 false 時，run 要確認真的出錯，
-// 才能證明這個測試抓得到問題：
+// 每組都有自己的資料庫和開滿的 Workers 條連線。Contend 與 Race 會擋住第一個 tables 的寫入，
+// 等每一個請求都讀完、卡在寫入前才一起放行，所以電腦再忙也會重現錯誤（見 Held）。
+// 寫入 tables 前另外停 20 毫秒，給不經過 Contend 與 Race 的測試使用。
+// locked 為 false 時，run 要確認真的出錯，才能證明這個測試抓得到問題：
 //
 //	testdb.LockCases(t, []string{"stock_transactions"}, func(t *testing.T, s *store.Store, locked bool) {
 //		responses := testdb.Contend(t, s, handler(s), newRequest)
@@ -36,10 +38,27 @@ func LockCases(t *testing.T, tables []string, run func(t *testing.T, s *store.St
 				DisableLocks(t, s)
 			}
 			SlowWrites(t, s, tables...)
+			if len(tables) > 0 {
+				gates.Store(s, tables[0])
+				defer gates.Delete(s)
+			}
 			Warm(t, s, Workers)
 			run(t, s, locked)
 		})
 	}
+}
+
+// gates 記住 LockCases 的測試庫要擋住哪一張資料表。
+var gates sync.Map
+
+// Race 同時執行 Workers 個 fn。在 LockCases 裡會等每一個都走到寫入前才放行。
+func Race(t testing.TB, s *store.Store, fn func(i int)) {
+	t.Helper()
+	if table, ok := gates.Load(s); ok {
+		Held(t, s, table.(string), fn)
+		return
+	}
+	Together(Workers, fn)
 }
 
 // Contend 同時送出 Workers 個請求，依編號回傳回應。先用 Warm 開滿連線，LockCases 已經做好。
@@ -54,7 +73,7 @@ func Contend(t testing.TB, s *store.Store, h http.Handler, request func(i int) *
 		requests[i] = request(i)
 	}
 	responses := make([]*httptest.ResponseRecorder, Workers)
-	Together(Workers, func(i int) {
+	Race(t, s, func(i int) {
 		responses[i] = httptest.NewRecorder()
 		h.ServeHTTP(responses[i], requests[i])
 	})
@@ -68,6 +87,12 @@ func Contend(t testing.TB, s *store.Store, h http.Handler, request func(i int) *
 // 連線池要有 Workers+2 條，另外兩條用來擋住寫入和查看等待中的連線。LockCases 已經準備好。
 func Held(t testing.TB, s *store.Store, table string, fn func(i int)) {
 	t.Helper()
+	HeldBy(t, s, "LOCK TABLE "+pgx.Identifier{table}.Sanitize()+" IN SHARE MODE", fn)
+}
+
+// HeldBy 和 Held 相同，但自己指定要用哪個鎖擋住，例如測試用觸發器裡的諮詢鎖。
+func HeldBy(t testing.TB, s *store.Store, lock string, fn func(i int)) {
+	t.Helper()
 	if n := s.Pool.Config().MaxConns; n < Workers+2 {
 		t.Fatalf("連線池只有 %d 條，請用 NewSize(t, Workers+2)", n)
 	}
@@ -76,7 +101,7 @@ func Held(t testing.TB, s *store.Store, table string, fn func(i int)) {
 		t.Fatal(err)
 	}
 	defer func() { _ = gate.Rollback(context.WithoutCancel(t.Context())) }()
-	if _, err := gate.Exec(t.Context(), "LOCK TABLE "+pgx.Identifier{table}.Sanitize()+" IN SHARE MODE"); err != nil {
+	if _, err := gate.Exec(t.Context(), lock); err != nil {
 		t.Fatal(err)
 	}
 	var done atomic.Int64

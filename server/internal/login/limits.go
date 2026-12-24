@@ -8,21 +8,20 @@ import (
 
 const throttleWindow = 15 * time.Minute
 
-// recoveryLimits 限制猜測復原碼的次數。
-type recoveryLimits struct{ ip, account, code *httpapi.Limiter }
+// recoveryLimits 限制猜測復原碼的次數。復原碼是 160 位元的亂數，猜不到，限制來源 IP 就夠。
+// 不以信箱計次：信箱不是秘密，那樣任何人都能擋住別人復原。
+type recoveryLimits struct{ ip, code *httpapi.Limiter }
 
 func newRecoveryLimits() recoveryLimits {
 	return recoveryLimits{
-		ip: httpapi.NewLimiter(10, throttleWindow), account: httpapi.NewLimiter(5, throttleWindow), code: httpapi.NewLimiter(3, throttleWindow),
+		ip: httpapi.NewLimiter(10, throttleWindow), code: httpapi.NewLimiter(3, throttleWindow),
 	}
 }
 
-// allow 對應 checkRecoveryThrottle。三種額度每次都要計入，不能前一項不通過就略過後面的。
-func (l recoveryLimits) allow(ip, email, code string) bool {
-	byIP := l.ip.Allow(ip)
-	byAccount := l.account.Allow(sha256Hex(email)) // 存雜湊，很長的輸入才不會佔用記憶體
-	byCode := l.code.Allow(hashRecoveryCode(code))
-	return byIP && byAccount && byCode
+// allow 對應 checkRecoveryThrottle。兩種額度每次都要計入，不能前一項不通過就略過後面的。
+func (l recoveryLimits) allow(ip, code string) bool {
+	byIP, byCode := l.ip.Allow(ip), l.code.Allow(hashRecoveryCode(code))
+	return byIP && byCode
 }
 
 // setupLimits 限制猜測首次設定憑證的次數，換來源 IP 也會受全站額度限制。

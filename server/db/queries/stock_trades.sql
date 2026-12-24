@@ -4,32 +4,30 @@ SELECT fee_rate, fee_discount, fee_min_lot, fee_min_odd,
 FROM stock_settings WHERE user_id = $1;
 
 -- name: StockTradesStock :one
-SELECT stock_type, market FROM stocks WHERE id = $1 AND user_id = $2;
+SELECT symbol, stock_type, market FROM stocks WHERE id = $1 AND user_id = $2;
 
 -- name: StockTradesAccount :one
 SELECT category, account_type FROM accounts WHERE id = $1 AND user_id = $2;
 
--- name: StockTradesSharesAt :one
-SELECT COALESCE(SUM(CASE WHEN type = 'buy' THEN shares ELSE -shares END), 0)::numeric AS shares
-FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND date <= @date AND id <> @exclude_id::text;
+-- name: StockTradesForHoldings :many
+SELECT id, stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
+WHERE user_id = @user_id AND stock_id = ANY(@stock_ids::text[]) ORDER BY date, id;
 
--- name: StockTradesAfter :many
-SELECT date, type, shares FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND date > @date AND id <> @exclude_id::text
-ORDER BY date, created_at, id;
+-- name: StockTradesDividendSharesOf :many
+SELECT id, stock_id, date, stock_dividend_shares::numeric AS shares FROM stock_dividends
+WHERE user_id = @user_id AND stock_id = ANY(@stock_ids::text[]) AND stock_dividend_shares > 0 ORDER BY date, id;
+
+-- name: StockTradesDividendShares :many
+SELECT id, stock_id, date, stock_dividend_shares::numeric AS shares FROM stock_dividends
+WHERE user_id = @user_id AND date <= @through AND stock_dividend_shares > 0 ORDER BY date, id;
 
 -- name: StockTradesOnDay :many
-SELECT id, type, shares, day_trade, price, note, linked_dividend_id FROM stock_transactions
+SELECT id, type, shares, day_trade, price, linked_dividend_id FROM stock_transactions
 WHERE user_id = @user_id AND stock_id = @stock_id AND date = @date AND account_id = @account_id::text;
 
 -- name: StockTradesDays :many
 SELECT DISTINCT stock_id, date, COALESCE(account_id, '')::text AS account_id FROM stock_transactions
 WHERE user_id = @user_id AND id = ANY(@ids::text[]);
-
--- name: StockTradesChain :many
-SELECT id, date, type, shares, created_at FROM stock_transactions
-WHERE user_id = @user_id AND stock_id = @stock_id AND NOT (id = ANY(@removed::text[]));
 
 -- name: StockTradesLegacyBuys :many
 SELECT date, shares FROM stock_transactions
@@ -52,13 +50,22 @@ WHERE sd.user_id = $1 AND sd.stock_id = $2 AND sd.stock_dividend_shares > 0
 SELECT id, symbol, name, market FROM stocks WHERE user_id = $1;
 
 -- name: StockTradesHistory :many
-SELECT id, stock_id, date, type, shares, price, fee, tax FROM stock_transactions
+SELECT id, stock_id, date, type, shares, price, fee, tax, note, linked_dividend_id FROM stock_transactions
 WHERE user_id = @user_id AND (@stock_id::text = '' OR stock_id = @stock_id::text)
 ORDER BY date, created_at, id;
 
 -- name: StockTradesOne :one
-SELECT stock_id, account_id, note, day_trade, linked_dividend_id FROM stock_transactions
-WHERE id = $1 AND user_id = $2 FOR UPDATE;
+-- from_dividend 和 stocks.FromDividend 是同一段條件，要一起改。
+SELECT st.stock_id, st.account_id, st.date, st.type, st.shares, st.price, st.day_trade, st.linked_dividend_id,
+(st.type = 'buy' AND EXISTS (
+  SELECT 1 FROM stock_dividends sd WHERE sd.user_id = st.user_id AND (sd.id = st.linked_dividend_id
+    OR (COALESCE(st.linked_dividend_id, '') = '' AND COALESCE(st.price, 0) = 0
+      AND sd.stock_id = st.stock_id AND sd.date = st.date AND sd.stock_dividend_shares > 0 AND ABS(sd.stock_dividend_shares - st.shares) < 0.001
+      AND NOT EXISTS (SELECT 1 FROM stock_transactions own WHERE own.user_id = sd.user_id AND own.linked_dividend_id = sd.id AND own.type = 'buy' AND own.price = 0)))))::boolean AS from_dividend
+FROM stock_transactions st WHERE st.id = $1 AND st.user_id = $2 FOR UPDATE;
+
+-- name: StockTradesZeroPriceBuy :one
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE id = $1 AND user_id = $2 AND type = 'buy' AND price = 0);
 
 -- name: StockTradesInsert :exec
 INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, tax, account_id, note, created_at,

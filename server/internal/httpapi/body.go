@@ -81,9 +81,32 @@ type timedBody struct {
 	io.ReadCloser
 	c       *http.ResponseController
 	expired atomic.Bool // 期限到了還沒收完。轉送時由另一個 goroutine 讀取
+	// idle 與 until 由 AllowSlowUpload 設定。
+	idle  time.Duration
+	until time.Time
+}
+
+// AllowSlowUpload 放寬收取內容的期限，給確認過身分、要收很大檔案的端點使用。
+//
+// 最多收 total，但超過 idle 沒有收到任何內容就停止，斷線的手機才不會占著位置。
+// 期限到了，讀取會得到 os.ErrDeadlineExceeded。
+func AllowSlowUpload(r *http.Request, idle, total time.Duration) {
+	if b, ok := r.Body.(*timedBody); ok {
+		b.idle, b.until = idle, time.Now().Add(total)
+	}
 }
 
 func (b *timedBody) Read(p []byte) (int, error) {
+	if b.expired.Load() { // 不能再等一次，否則使用者要多等一個期限才收得到回應
+		return 0, os.ErrDeadlineExceeded
+	}
+	if b.idle > 0 {
+		next := time.Now().Add(b.idle)
+		if next.After(b.until) {
+			next = b.until
+		}
+		_ = b.c.SetReadDeadline(next)
+	}
 	n, err := b.ReadCloser.Read(p)
 	switch {
 	case errors.Is(err, io.EOF):

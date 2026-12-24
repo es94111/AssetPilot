@@ -29,7 +29,6 @@ import (
 const (
 	maxRows   = 20000
 	maxBody   = 10 << 20 // 和入口的上限相同
-	maxErrors = 50       // 回應最多列出的錯誤列數，稽核仍記錄全部筆數
 	batchSize = 1000
 	// importTimeout 是整個匯入的期限，資料庫一直沒有回應時才會用到，避免匯入鎖永遠不放。
 	importTimeout = 5 * time.Minute
@@ -132,6 +131,9 @@ func (h handlers) importRows(action string, work func(context.Context, pgx.Tx, *
 		if len(rows) > maxRows {
 			return nil, httpapi.Reject(http.StatusRequestEntityTooLarge, "單次最多匯入 "+strconv.Itoa(maxRows)+" 筆，請分批上傳")
 		}
+		if row := imports.NulRow(rows); row > 0 {
+			return nil, httpapi.Reject(http.StatusBadRequest, imports.NulMessage(row))
+		}
 		release, ok := runningFrom(h.d).begin(action, id.OwnerID)
 		if !ok {
 			return httpapi.JSON(http.StatusConflict, map[string]string{
@@ -165,7 +167,7 @@ func (h handlers) importRows(action string, work func(context.Context, pgx.Tx, *
 			err = h.d.Store.InTx(ctx, run)
 		}
 
-		entry := audit.Entry{UserID: id.OwnerID, Role: "user", Action: action} // 管理員也記為 user，和 Node 相同
+		entry := audit.Entry{UserID: id.ActorID, LedgerID: id.SharedLedgerID(), Role: "user", Action: action} // 管理員也記為 user，和 Node 相同
 		entry.IPAddress, entry.UserAgent = h.d.Audit.Client(r)
 		if err != nil {
 			stage := imports.PhaseValidating
@@ -182,7 +184,7 @@ func (h handlers) importRows(action string, work func(context.Context, pgx.Tx, *
 		entry.Result = "success"
 		entry.Metadata = successAudit{Rows: len(rows), Imported: j.imported, Skipped: j.skipped, Errors: len(j.errors)}
 		h.d.Audit.WriteOperation(ctx, entry)
-		return httpapi.JSON(http.StatusOK, importBody{j.imported, j.skipped, j.errors[:min(len(j.errors), maxErrors)], []string{}})
+		return httpapi.JSON(http.StatusOK, importBody{j.imported, j.skipped, j.errors, []string{}})
 	}
 }
 

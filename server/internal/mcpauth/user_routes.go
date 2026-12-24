@@ -65,7 +65,7 @@ func (h userHandlers) create(r *http.Request, id auth.Identity) (*httpapi.Respon
 			return nil, httpapi.Reject(http.StatusBadRequest, "到期時間必須為未來時間")
 		}
 	}
-	credential, token, err := h.s.createCredential(r.Context(), id.OwnerID, name, expiresAt)
+	credential, token, err := h.s.createCredential(r.Context(), id, name, expiresAt)
 	if errors.Is(err, errTooManyCredentials) {
 		return nil, httpapi.Reject(http.StatusBadRequest, err.Error())
 	}

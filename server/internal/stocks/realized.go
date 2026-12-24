@@ -2,10 +2,13 @@ package stocks
 
 import (
 	"context"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/cockroachdb/apd/v3"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/money"
@@ -59,7 +62,11 @@ type holding struct {
 	trades []dbq.StockTradesHistoryRow
 }
 
-// loadHoldings 讀取擁有者的股票與交易。stockID 留空代表全部。
+func sharesOf(t dbq.StockTradesHistoryRow) TradeShares {
+	return TradeShares{t.Date, t.Type, t.Shares, t.Price, value(t.Note), value(t.LinkedDividendID)}
+}
+
+// loadHoldings 讀取擁有者的股票與交易，包含只有股利紀錄、沒有買進的配股。stockID 留空代表全部。
 func loadHoldings(ctx context.Context, db dbq.DBTX, ownerID, stockID string) ([]holding, error) {
 	q := dbq.New(db)
 	rows, err := q.StockTradesStocks(ctx, ownerID)
@@ -74,21 +81,45 @@ func loadHoldings(ctx context.Context, db dbq.DBTX, ownerID, stockID string) ([]
 	for _, t := range history {
 		trades[t.StockID] = append(trades[t.StockID], t)
 	}
+	dividends, err := LoadDividendShares(ctx, db, ownerID, "")
+	if err != nil {
+		return nil, err
+	}
 	var out []holding
 	for _, s := range rows {
-		if stockID == "" || s.ID == stockID {
-			out = append(out, holding{s, trades[s.ID]})
+		if stockID != "" && s.ID != stockID {
+			continue
 		}
+		list, err := WithUnbooked(trades[s.ID], dividends[s.ID], sharesOf,
+			func(d DividendShares) dbq.StockTradesHistoryRow {
+				return dbq.StockTradesHistoryRow{Date: d.Date, Type: "buy", Shares: d.Shares}
+			})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, holding{s, list})
 	}
 	return out, nil
 }
 
 // roundMoney 對應 roundStockMoney：台幣取整數，其他取兩位小數。
-func roundMoney(x float64, currency string) float64 {
+func roundMoney(d *apd.Decimal, currency string) float64 {
 	if currency == "TWD" {
-		return money.JSRound(x)
+		return RoundPlaces(d, 0)
 	}
-	return money.Round2(x)
+	return RoundPlaces(d, 2)
+}
+
+// RoundPlaces 是 money.RoundHalfCeil 轉成浮點數的結果。d 是有限的數值，一定能取整。
+func RoundPlaces(d *apd.Decimal, places int32) float64 {
+	rounded, err := money.RoundHalfCeil(d, places)
+	if err != nil {
+		return math.NaN()
+	}
+	if rounded.IsZero() {
+		return 0 // JSON.stringify(-0) 是 0
+	}
+	return number(rounded)
 }
 
 // LoadRealized 對應 getStockRealizedPl。now 決定「今年」，和 Node 一樣用伺服器所在時區。
@@ -116,16 +147,21 @@ func LoadRealized(ctx context.Context, db dbq.DBTX, now time.Time, ownerID strin
 			if (o.DateFrom != "" && t.Date < o.DateFrom) || (o.DateTo != "" && t.Date > o.DateTo) {
 				continue
 			}
-			cost, gain := number(s.TotalCost), number(s.RealizedPL)
+			var c calc
+			feeAndTax := c.add(decimal(value(t.Fee)), decimal(value(t.Tax)))
+			costTWD, gainTWD := c.mul(s.TotalCost, decimal(fx[currency])), c.mul(s.RealizedPL, decimal(fx[currency]))
+			if c.err != nil {
+				return RealizedReport{}, c.err
+			}
 			report.Entries = append(report.Entries, RealizedEntry{
 				TransactionID: t.ID, SellDate: t.Date, StockID: h.ID, Market: market, Currency: currency, Symbol: h.Symbol, Name: h.Name,
 				Shares: finite(t.Shares), SellPrice: finite(t.Price),
-				CostPrice:   money.Round2(number(s.CostPerShare)),
-				FeeAndTax:   roundMoney(finite(value(t.Fee))+finite(value(t.Tax)), currency),
-				SellRevenue: roundMoney(number(s.SellRevenue), currency),
-				TotalCost:   roundMoney(cost, currency), TotalCostTWD: money.JSRound(cost * fx[currency]),
-				RealizedPL: roundMoney(gain, currency), RealizedPLTWD: money.JSRound(gain * fx[currency]),
-				ReturnRate: money.Round2(number(s.ReturnRate)),
+				CostPrice:   RoundPlaces(s.CostPerShare, 2),
+				FeeAndTax:   roundMoney(feeAndTax, currency),
+				SellRevenue: roundMoney(s.SellRevenue, currency),
+				TotalCost:   roundMoney(s.TotalCost, currency), TotalCostTWD: RoundPlaces(costTWD, 0),
+				RealizedPL: roundMoney(s.RealizedPL, currency), RealizedPLTWD: RoundPlaces(gainTWD, 0),
+				ReturnRate: RoundPlaces(s.ReturnRate, 2),
 			})
 		}
 	}
@@ -148,7 +184,7 @@ func (h holding) sales() ([]sale, error) {
 			continue
 		}
 		trades = append(trades, Trade{
-			Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
+			Date: t.Date, Sell: t.Type == "sell", Shares: decimal(t.Shares), Price: decimal(t.Price),
 			Fee: decimal(value(t.Fee)), Tax: decimal(value(t.Tax)),
 		})
 		source = append(source, t)

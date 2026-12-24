@@ -1,6 +1,6 @@
 'use client';
 
-import { getActiveLedgerHeaders } from '@/lib/clientApi';
+import { errorText, getActiveLedgerHeaders, isNetworkError } from '@/lib/clientApi';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
@@ -11,8 +11,13 @@ import Modal from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPassphrase';
+import { parseCsv } from '@/lib/csvRows';
+import { readTextFile } from '@/lib/textFile';
 import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
+import ImportResult, { type CsvImportResult } from './ImportResult';
 import ResticBackupPanel from './ResticBackupPanel';
+import { Relogin, StepUpError } from '@/components/features/settings/Reauth';
+import { ReauthNeeded, confirmIdentity, mustSignInAgain } from '@/lib/reauthClient';
 import {
   KawaiiCoinBadge,
   KawaiiDividendCoinIcon,
@@ -37,16 +42,6 @@ type BackupResult = {
   beforeRestorePath?: string;
 };
 
-type CsvImportResult = {
-  imported?: number;
-  skipped?: number;
-  errors?: Array<{ row?: number; reason?: string }>;
-  warnings?: Array<{ row?: number; reason?: string; type?: string }>;
-  created?: { categories?: string[]; accounts?: string[] };
-  message?: string;
-  beforeRestorePath?: string;
-};
-
 type MegaS4Status = {
   configured: boolean;
   missing: string[];
@@ -62,14 +57,14 @@ const CSV_MODULES = [
     labelKey: 'features.dataTransfer.modules.accounts',
     exportUrl: '/api/accounts/export',
     importUrl: '/api/accounts/import',
-    columns: ['name', 'category', 'accountType', 'initialBalance', 'currency', 'icon', 'excludeFromTotal', 'linkedBankName', 'overseasFeeRate', 'note'],
+    columns: ['name', 'category', 'accountType', 'initialBalance', 'currency', 'icon', 'excludeFromTotal', 'linkedBankName', 'overseasFeeRate', 'note', 'inactive', 'statementClosingDay'],
   },
   {
     key: 'transactions',
     labelKey: 'features.dataTransfer.modules.transactions',
     exportUrl: '/api/transactions/export',
     importUrl: '/api/transactions/import',
-    columns: ['date', 'type', 'category', 'amount', 'currency', 'originalAmount', 'fxRate', 'twdAmount', 'fxFee', 'account', 'transferToAccount', 'excludeFromStats', 'tags', 'note'],
+    columns: ['date', 'type', 'category', 'amount', 'currency', 'originalAmount', 'fxRate', 'twdAmount', 'fxFee', 'account', 'transferToAccount', 'excludeFromStats', 'tags', 'note', 'feeOf'],
   },
   {
     key: 'categories',
@@ -93,75 +88,6 @@ const CSV_MODULES = [
     columns: ['date', 'symbol', 'name', 'cashDividend', 'stockDividend', 'accountName', 'note'],
   },
 ] as const;
-
-function parseCsvLine(line: string) {
-  const cells: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i += 1) {
-    const char = line[i];
-    const next = line[i + 1];
-    if (char === '"') {
-      if (inQuotes && next === '"') {
-        current += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-    if (char === ',' && !inQuotes) {
-      cells.push(current);
-      current = '';
-      continue;
-    }
-    current += char;
-  }
-
-  cells.push(current);
-  return cells.map((cell) => cell.trim());
-}
-
-function parseCsv(text: string) {
-  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const rows: string[][] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < normalized.length; i += 1) {
-    const char = normalized[i];
-    const next = normalized[i + 1];
-    if (char === '"') {
-      if (inQuotes && next === '"') {
-        current += '""';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-        current += char;
-      }
-      continue;
-    }
-    if (char === '\n' && !inQuotes) {
-      if (current.trim()) rows.push(parseCsvLine(current));
-      current = '';
-      continue;
-    }
-    current += char;
-  }
-
-  if (current.trim()) rows.push(parseCsvLine(current));
-  if (rows.length === 0) return [];
-
-  const headers = rows[0];
-  return rows.slice(1).map((cells) => {
-    const row: Record<string, string> = {};
-    headers.forEach((header, index) => {
-      row[header] = cells[index] ?? '';
-    });
-    return row;
-  });
-}
 
 type SaveFilePickerWindow = Window & {
   showSaveFilePicker?: (options?: { suggestedName?: string; types?: Array<{ description: string; accept: Record<string, string[]> }> }) => Promise<{
@@ -236,12 +162,15 @@ export default function DataTransferClient() {
   const [backupAction, setBackupAction] = useState<BackupAction | null>(null);
   const [backupPassphrase, setBackupPassphrase] = useState('');
   const [backupConfirmation, setBackupConfirmation] = useState('');
-  const [backupError, setBackupError] = useState('');
+  const [backupError, setBackupError] = useState<string | ReauthNeeded>('');
   const [backupSubmitting, setBackupSubmitting] = useState(false);
   const [bundleStatus, setBundleStatus] = useState('');
   const [bundleError, setBundleError] = useState(false);
   const [megaS4Status, setMegaS4Status] = useState<MegaS4Status | null>(null);
   const [megaS4Message, setMegaS4Message] = useState('');
+  // 要先重新登入才能繼續的地方。離開頁面會失去選好的檔案和填好的欄位，所以在開始以前就說明。
+  const [signInAgain, setSignInAgain] = useState(false);
+  const [stepUp, setStepUp] = useState<{ place: 'database' | 'mega'; error: ReauthNeeded } | null>(null);
   const [showMegaS4Form, setShowMegaS4Form] = useState(false);
   const [megaS4Saving, setMegaS4Saving] = useState(false);
   const [megaS4FormData, setMegaS4FormData] = useState({
@@ -273,6 +202,18 @@ export default function DataTransferClient() {
     };
   }, [user?.isAdmin]);
 
+  useEffect(() => {
+    if (user?.isSuperAdmin) mustSignInAgain().then(setSignInAgain, () => {});
+  }, [user?.isSuperAdmin]);
+
+  /** 開始填寫或選檔以前先確認不必離開頁面重新登入。讀不到時照常繼續，送出時還會再檢查。 */
+  async function mayStart(place: 'database' | 'mega') {
+    setStepUp(null);
+    if (!(await mustSignInAgain().catch(() => false))) return true;
+    setStepUp({ place, error: new ReauthNeeded('login') });
+    return false;
+  }
+
   async function handleCsvExport(url: string, key: string) {
     setBusyKey(key);
     setStatus('');
@@ -291,13 +232,21 @@ export default function DataTransferClient() {
     setBusyKey('');
   }
 
+  /** 匯入沒有完成的原因與下一步。伺服器寫給人看的說明優先，資料庫的英文訊息與錯誤代碼不顯示。 */
+  function importFailure(status: number, data: { error?: string; message?: string }): string {
+    if (status >= 500) return t('features.dataTransfer.messages.importNotWritten');
+    const reason = [data.message, data.error].find((text) => text && !/^[\w-]+$/.test(text));
+    return reason || t(status === 413 ? 'features.dataTransfer.messages.importTooLarge' : 'features.dataTransfer.messages.importNotWritten');
+  }
+
   async function handleCsvImport(moduleKey: string, importUrl: string, file: File | null) {
     if (!file) return;
+    const show = (result: CsvImportResult | null) => setImportResults((prev) => ({ ...prev, [moduleKey]: result }));
     setBusyKey(moduleKey);
     setStatus('');
+    show(null);
     try {
-      const text = await file.text();
-      const rows = parseCsv(text);
+      const rows = parseCsv(await readTextFile(file));
       if (rows.length === 0) throw new Error(t('features.dataTransfer.messages.emptyCsv'));
       const res = await fetch(importUrl, {
         method: 'POST',
@@ -306,12 +255,13 @@ export default function DataTransferClient() {
         body: JSON.stringify({ rows, autoCreate: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      setImportResults((prev) => ({ ...prev, [moduleKey]: data }));
+      if (!res.ok) throw new Error(importFailure(res.status, data));
+      show(data);
       setStatus(t('features.dataTransfer.messages.importComplete', { name: file.name }));
-    } catch (e: any) {
-      setImportResults((prev) => ({ ...prev, [moduleKey]: { message: e.message || t('features.dataTransfer.messages.importFailed') } }));
-      setStatus(e.message || t('features.dataTransfer.messages.importFailed'));
+    } catch (e: unknown) {
+      const offline = isNetworkError(e);
+      const reason = e instanceof Error && !offline ? e.message : t(offline ? 'features.dataTransfer.messages.importOffline' : 'features.dataTransfer.messages.importFailed');
+      show({ failure: reason });
     }
     setBusyKey('');
   }
@@ -375,6 +325,7 @@ export default function DataTransferClient() {
 
   async function selectRestoreFile(file: File) {
     try {
+      if (!(await mayStart('database'))) return;
       const prefix = await file.slice(0, BACKUP_ARCHIVE_PREFIX.length).text();
       openBackupDialog({ kind: 'restore', file, encrypted: prefix === BACKUP_ARCHIVE_PREFIX });
     } catch {
@@ -382,37 +333,9 @@ export default function DataTransferClient() {
     }
   }
 
+  // 伺服器會說明是備份檔的哪裡有問題、資料庫為什麼不能寫入，直接顯示。
   function backupErrorMessage(status: number, data: BackupResult, fallback: string): string {
-    if (status === 413) return t('features.dataTransfer.database.uploadTooLarge');
-    switch (data.code || data.error) {
-      case 'invalid_passphrase':
-        return t('features.dataTransfer.database.passphraseHelp');
-      case 'invalid_request':
-      case 'invalid_file':
-      case 'invalid_sql':
-      case 'unsupported_version':
-        return t('features.dataTransfer.database.invalidBackup');
-      case 'decryption_failed':
-        return t('features.dataTransfer.database.decryptFailed');
-      case 'incomplete_upload':
-        return t('features.dataTransfer.database.uploadIncomplete');
-      case 'restore_in_progress':
-        return t('features.dataTransfer.database.restoreInProgress');
-      case 'snapshot_failed':
-        return t('features.dataTransfer.database.snapshotFailed');
-      case 'database_too_large':
-        return t('features.dataTransfer.database.databaseTooLarge');
-      case 'database_result_too_large':
-        return t('features.dataTransfer.database.databaseResultTooLarge');
-      case 'too_many_statements':
-        return t('features.dataTransfer.database.tooManyStatements');
-      case 'RESTORE_FAILED_ROLLED_BACK':
-        return t('features.dataTransfer.database.rolledBack');
-      case 'RESTORE_FAILED_DB_UNKNOWN':
-        return t('features.dataTransfer.database.rollbackFailed');
-      default:
-        return fallback;
-    }
+    return status === 413 ? t('features.dataTransfer.database.uploadTooLarge') : errorText(data, status, fallback);
   }
 
   function restoreStatus(message: string, result: BackupResult) {
@@ -449,6 +372,15 @@ export default function DataTransferClient() {
     const passphrase = backupPassphrase;
     setBackupSubmitting(true);
     setBackupError('');
+    if (action.kind !== 'cloud') {
+      try {
+        await confirmIdentity();
+      } catch (error) {
+        setBackupError(error instanceof ReauthNeeded ? error : (error as Error).message);
+        setBackupSubmitting(false);
+        return;
+      }
+    }
     setBackupPassphrase('');
     setBackupConfirmation('');
     const jsonRequest: RequestInit = {
@@ -509,6 +441,7 @@ export default function DataTransferClient() {
     e.preventDefault();
     setMegaS4Saving(true);
     setMegaS4Message('');
+    setStepUp(null);
     try {
       const payload: Record<string, string> = {};
       if (megaS4FormData.bucket)          payload.bucket          = megaS4FormData.bucket;
@@ -518,6 +451,9 @@ export default function DataTransferClient() {
       if (megaS4FormData.accessKeyId)     payload.accessKeyId     = megaS4FormData.accessKeyId;
       if (megaS4FormData.secretAccessKey) payload.secretAccessKey = megaS4FormData.secretAccessKey;
       if (Object.keys(payload).length === 0) { setMegaS4Message(t('features.dataTransfer.messages.requireOneField')); setMegaS4Saving(false); return; }
+      // 備份會送到別的地方時要先確認身分，只改前綴不用。伺服器用相同的規則檢查。
+      const moved = (['bucket', 'region', 'endpoint'] as const).some((field) => payload[field] && payload[field].trim() !== megaS4Status?.[field]);
+      if (moved || payload.accessKeyId || payload.secretAccessKey) await confirmIdentity();
       const res = await fetch('/api/database/mega-s4', {
         method: 'PUT', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -530,7 +466,8 @@ export default function DataTransferClient() {
       setMegaS4FormData(prev => ({ ...prev, accessKeyId: '', secretAccessKey: '' }));
       setMegaS4Message(t('features.dataTransfer.messages.saved'));
     } catch (e: any) {
-      setMegaS4Message(e.message || t('features.dataTransfer.messages.saveFailed'));
+      if (e instanceof ReauthNeeded) setStepUp({ place: 'mega', error: e });
+      else setMegaS4Message(e.message || t('features.dataTransfer.messages.saveFailed'));
     }
     setMegaS4Saving(false);
   }
@@ -598,40 +535,14 @@ export default function DataTransferClient() {
                     type="file"
                     accept=".csv,text/csv"
                     className="hidden"
-                    onChange={(e) => handleCsvImport(module.key, module.importUrl, e.target.files?.[0] || null)}
+                    disabled={busyKey === module.key}
+                    // 選完就清空，再選同一個檔案才會有反應。
+                    onChange={(e) => { handleCsvImport(module.key, module.importUrl, e.target.files?.[0] || null); e.target.value = ''; }}
                   />
                 </label>
               </div>
 
-              {result && (
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm space-y-2 text-[var(--text)]">
-                  {result.message && <p>{result.message}</p>}
-                  {result.imported != null && <p className="tabular-nums">{t('features.dataTransfer.imported', { count: result.imported })}</p>}
-                  {result.skipped != null && <p className="tabular-nums">{t('features.dataTransfer.skipped', { count: result.skipped })}</p>}
-                  {!!result.created?.categories?.length && <p>{t('features.dataTransfer.createdCategories', { items: result.created.categories.join(', ') })}</p>}
-                  {!!result.created?.accounts?.length && <p>{t('features.dataTransfer.createdAccounts', { items: result.created.accounts.join(', ') })}</p>}
-                  {!!result.warnings?.length && (
-                    <div>
-                      <p className="font-medium">{t('features.dataTransfer.warning')}</p>
-                      <ul className="list-disc pl-5 space-y-1">
-                        {result.warnings.slice(0, 5).map((warning, index) => (
-                          <li key={`${warning.row}-${index}`}>{t('features.dataTransfer.rowIssue', { row: warning.row || '?', reason: warning.reason || warning.type || t('features.dataTransfer.warning') })}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {!!result.errors?.length && (
-                    <div>
-                      <p className="font-medium text-[var(--danger)]">{t('features.dataTransfer.error')}</p>
-                      <ul className="list-disc pl-5 space-y-1 text-[var(--danger)]">
-                        {result.errors.slice(0, 5).map((error, index) => (
-                          <li key={`${error.row}-${index}`}>{t('features.dataTransfer.rowIssue', { row: error.row || '?', reason: error.reason || t('features.dataTransfer.messages.importFailed') })}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
+              {result && <ImportResult result={result} />}
             </section>
           );
         })}
@@ -694,8 +605,16 @@ export default function DataTransferClient() {
             <p className="text-sm text-[var(--text-secondary)] mt-1">{t('features.dataTransfer.database.description')}</p>
           </div>
 
+          {signInAgain && !stepUp && (
+            <div className="space-y-3">
+              <p role="status" className="text-sm text-[var(--text-secondary)]">{t('features.dataTransfer.database.signInAgain')}</p>
+              <Relogin variant="outline" returnTo="/settings/export" />
+            </div>
+          )}
+          {stepUp?.place === 'database' && <StepUpError error={stepUp.error} returnTo="/settings/export" />}
+
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => openBackupDialog({ kind: 'download' })} className="gap-1.5">
+            <Button onClick={async () => { if (await mayStart('database')) openBackupDialog({ kind: 'download' }); }} className="gap-1.5">
               <Download size={15} aria-hidden="true" />
               {t('features.dataTransfer.database.download')}
             </Button>
@@ -756,7 +675,10 @@ export default function DataTransferClient() {
             </Button>
             <Button
               variant="outline"
+              disabled={!user.isSuperAdmin}
               onClick={() => {
+                // 只改前綴不用確認，所以說明之後仍然打開表單。
+                if (!showMegaS4Form) void mayStart('mega');
                 if (!showMegaS4Form && megaS4Status) {
                   setMegaS4FormData(prev => ({
                     ...prev,
@@ -811,6 +733,7 @@ export default function DataTransferClient() {
             </form>
           )}
 
+          {stepUp?.place === 'mega' && <StepUpError error={stepUp.error} returnTo="/settings/export" />}
           {megaS4Message && <div role="status" className="break-all rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">{megaS4Message}</div>}
         </section>
       )}
@@ -850,7 +773,7 @@ export default function DataTransferClient() {
                 disabled={backupSubmitting}
               />
             )}
-            {backupError && <p role="alert" className="text-sm text-destructive">{backupError}</p>}
+            <StepUpError error={backupError} returnTo="/settings/export" />
             <div className="flex justify-end gap-3 pt-1">
               <Button type="button" variant="outline" onClick={closeBackupDialog} disabled={backupSubmitting}>
                 {t('common.cancel')}

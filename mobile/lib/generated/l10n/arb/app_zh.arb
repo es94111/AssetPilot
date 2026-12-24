@@ -974,6 +974,41 @@
     "description": "Web path: settings.account.addPasskey",
     "x-webPath": "settings.account.addPasskey"
   },
+  "settingsAccountReauthPasskeyHint": "為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。",
+  "@settingsAccountReauthPasskeyHint": {
+    "description": "Web path: settings.account.reauth.passkeyHint",
+    "x-webPath": "settings.account.reauth.passkeyHint"
+  },
+  "settingsAccountReauthConfirm": "用 Passkey 確認",
+  "@settingsAccountReauthConfirm": {
+    "description": "Web path: settings.account.reauth.confirm",
+    "x-webPath": "settings.account.reauth.confirm"
+  },
+  "settingsAccountReauthConfirmed": "已確認是你本人，請在五分鐘內按下面的按鈕繼續。",
+  "@settingsAccountReauthConfirmed": {
+    "description": "Web path: settings.account.reauth.confirmed",
+    "x-webPath": "settings.account.reauth.confirmed"
+  },
+  "settingsAccountReauthCreatePasskey": "建立新的 Passkey",
+  "@settingsAccountReauthCreatePasskey": {
+    "description": "Web path: settings.account.reauth.createPasskey",
+    "x-webPath": "settings.account.reauth.createPasskey"
+  },
+  "settingsAccountReauthLoginHint": "為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。",
+  "@settingsAccountReauthLoginHint": {
+    "description": "Web path: settings.account.reauth.loginHint",
+    "x-webPath": "settings.account.reauth.loginHint"
+  },
+  "settingsAccountReauthRelogin": "重新登入",
+  "@settingsAccountReauthRelogin": {
+    "description": "Web path: settings.account.reauth.relogin",
+    "x-webPath": "settings.account.reauth.relogin"
+  },
+  "settingsAccountReauthFailed": "沒有完成確認，請再試一次，或改用重新登入。",
+  "@settingsAccountReauthFailed": {
+    "description": "Web path: settings.account.reauth.failed",
+    "x-webPath": "settings.account.reauth.failed"
+  },
   "settingsAccountGoogleTitle": "Google 綁定",
   "@settingsAccountGoogleTitle": {
     "description": "Web path: settings.account.googleTitle",
@@ -993,6 +1028,16 @@
   "@settingsAccountNotLinkedGoogle": {
     "description": "Web path: settings.account.notLinkedGoogle",
     "x-webPath": "settings.account.notLinkedGoogle"
+  },
+  "settingsAccountGoogleSwitchHint": "要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。",
+  "@settingsAccountGoogleSwitchHint": {
+    "description": "Web path: settings.account.googleSwitchHint",
+    "x-webPath": "settings.account.googleSwitchHint"
+  },
+  "settingsAccountGoogleUnavailable": "這個網站還沒有設定 Google 登入，目前無法綁定。",
+  "@settingsAccountGoogleUnavailable": {
+    "description": "Web path: settings.account.googleUnavailable",
+    "x-webPath": "settings.account.googleUnavailable"
   },
   "settingsAccountLinkGoogle": "綁定 Google 帳號",
   "@settingsAccountLinkGoogle": {
@@ -1242,11 +1287,6 @@
     "description": "Web path: settings.account.messages.passkeyRegisterFailed",
     "x-webPath": "settings.account.messages.passkeyRegisterFailed"
   },
-  "settingsAccountMessagesGoogleTokenPrompt": "請貼上 Google ID Token 以模擬綁定流程",
-  "@settingsAccountMessagesGoogleTokenPrompt": {
-    "description": "Web path: settings.account.messages.googleTokenPrompt",
-    "x-webPath": "settings.account.messages.googleTokenPrompt"
-  },
   "settingsAccountMessagesGoogleLinked": "Google 帳號已綁定",
   "@settingsAccountMessagesGoogleLinked": {
     "description": "Web path: settings.account.messages.googleLinked",
@@ -1486,17 +1526,17 @@
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription"
   },
-  "publicCommonDatesApiCredits": "2026 年 11 月 30 日",
+  "publicCommonDatesApiCredits": "2026 年 12 月 24 日",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
   },
-  "publicCommonDatesPrivacy": "2026 年 12 月 14 日",
+  "publicCommonDatesPrivacy": "2026 年 12 月 24 日",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy"
   },
-  "publicCommonDatesTerms": "2026 年 11 月 30 日",
+  "publicCommonDatesTerms": "2026 年 12 月 24 日",
   "@publicCommonDatesTerms": {
     "description": "Web path: public.common.dates.terms",
     "x-webPath": "public.common.dates.terms"
@@ -1731,7 +1771,7 @@
     "description": "Web path: public.home.pillars.security.items.one",
     "x-webPath": "public.home.pillars.security.items.one"
   },
-  "publicHomePillarsSecurityItemsTwo": "Passkey、Google 登入，iOS 可選用 Apple 登入",
+  "publicHomePillarsSecurityItemsTwo": "Passkey 與 Google 登入",
   "@publicHomePillarsSecurityItemsTwo": {
     "description": "Web path: public.home.pillars.security.items.two",
     "x-webPath": "public.home.pillars.security.items.two"
@@ -1901,7 +1941,7 @@
     "description": "Web path: public.apiCreditsPage.usageNotes.login.title",
     "x-webPath": "public.apiCreditsPage.usageNotes.login.title"
   },
-  "publicApiCreditsPageUsageNotesLoginText": "登入或綁定帳號時會與 Google 或 Apple 交換驗證資料。Apple 登入限已啟用且支援的 iOS App。",
+  "publicApiCreditsPageUsageNotesLoginText": "登入或綁定帳號時會與 Google 交換驗證資料。",
   "@publicApiCreditsPageUsageNotesLoginText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.login.text",
     "x-webPath": "public.apiCreditsPage.usageNotes.login.text"
@@ -2584,10 +2624,18 @@
       "count": {}
     }
   },
-  "featuresDataTransferSkipped": "略過：{count} 筆",
+  "featuresDataTransferSkipped": "略過（帳本已經有）：{count} 筆",
   "@featuresDataTransferSkipped": {
     "description": "Web path: features.dataTransfer.skipped",
     "x-webPath": "features.dataTransfer.skipped",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferErrorCount": "錯誤：{count} 筆",
+  "@featuresDataTransferErrorCount": {
+    "description": "Web path: features.dataTransfer.errorCount",
+    "x-webPath": "features.dataTransfer.errorCount",
     "placeholders": {
       "count": {}
     }
@@ -2625,6 +2673,22 @@
     "placeholders": {
       "row": {},
       "reason": {}
+    }
+  },
+  "featuresDataTransferMoreIssues": "還有 {count} 筆，全部顯示",
+  "@featuresDataTransferMoreIssues": {
+    "description": "Web path: features.dataTransfer.moreIssues",
+    "x-webPath": "features.dataTransfer.moreIssues",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferFewerIssues": "只顯示前 {count} 筆",
+  "@featuresDataTransferFewerIssues": {
+    "description": "Web path: features.dataTransfer.fewerIssues",
+    "x-webPath": "features.dataTransfer.fewerIssues",
+    "placeholders": {
+      "count": {}
     }
   },
   "featuresDataTransferModulesAccounts": "帳戶",
@@ -2679,6 +2743,21 @@
   "@featuresDataTransferMessagesImportFailed": {
     "description": "Web path: features.dataTransfer.messages.importFailed",
     "x-webPath": "features.dataTransfer.messages.importFailed"
+  },
+  "featuresDataTransferMessagesImportNotWritten": "匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。",
+  "@featuresDataTransferMessagesImportNotWritten": {
+    "description": "Web path: features.dataTransfer.messages.importNotWritten",
+    "x-webPath": "features.dataTransfer.messages.importNotWritten"
+  },
+  "featuresDataTransferMessagesImportTooLarge": "檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。",
+  "@featuresDataTransferMessagesImportTooLarge": {
+    "description": "Web path: features.dataTransfer.messages.importTooLarge",
+    "x-webPath": "features.dataTransfer.messages.importTooLarge"
+  },
+  "featuresDataTransferMessagesImportOffline": "連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。",
+  "@featuresDataTransferMessagesImportOffline": {
+    "description": "Web path: features.dataTransfer.messages.importOffline",
+    "x-webPath": "features.dataTransfer.messages.importOffline"
   },
   "featuresDataTransferMessagesBundleExportDone": "完整備份下載完成",
   "@featuresDataTransferMessagesBundleExportDone": {
@@ -2754,7 +2833,7 @@
     "description": "Web path: features.dataTransfer.bundle.title",
     "x-webPath": "features.dataTransfer.bundle.title"
   },
-  "featuresDataTransferBundleDescription1": "一鍵打包下載你個人的全部資料（交易、帳戶、分類、預算、週期、匯率、股票，以及交易憑證圖片）為單一 ZIP。",
+  "featuresDataTransferBundleDescription1": "一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。",
   "@featuresDataTransferBundleDescription1": {
     "description": "Web path: features.dataTransfer.bundle.description1",
     "x-webPath": "features.dataTransfer.bundle.description1"
@@ -3020,6 +3099,11 @@
     "description": "Web path: features.dataTransfer.database.description",
     "x-webPath": "features.dataTransfer.database.description"
   },
+  "featuresDataTransferDatabaseSignInAgain": "為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。",
+  "@featuresDataTransferDatabaseSignInAgain": {
+    "description": "Web path: features.dataTransfer.database.signInAgain",
+    "x-webPath": "features.dataTransfer.database.signInAgain"
+  },
   "featuresDataTransferDatabaseDownload": "下載加密備份",
   "@featuresDataTransferDatabaseDownload": {
     "description": "Web path: features.dataTransfer.database.download",
@@ -3075,55 +3159,10 @@
     "description": "Web path: features.dataTransfer.database.invalidBackup",
     "x-webPath": "features.dataTransfer.database.invalidBackup"
   },
-  "featuresDataTransferDatabaseDecryptFailed": "無法解密備份。請確認密語及檔案是否完整。",
-  "@featuresDataTransferDatabaseDecryptFailed": {
-    "description": "Web path: features.dataTransfer.database.decryptFailed",
-    "x-webPath": "features.dataTransfer.database.decryptFailed"
-  },
-  "featuresDataTransferDatabaseUploadIncomplete": "備份未完整上傳。請確認檔案及部署的上傳大小限制。",
-  "@featuresDataTransferDatabaseUploadIncomplete": {
-    "description": "Web path: features.dataTransfer.database.uploadIncomplete",
-    "x-webPath": "features.dataTransfer.database.uploadIncomplete"
-  },
-  "featuresDataTransferDatabaseRestoreInProgress": "已有資料庫還原正在執行，請稍後再試。",
-  "@featuresDataTransferDatabaseRestoreInProgress": {
-    "description": "Web path: features.dataTransfer.database.restoreInProgress",
-    "x-webPath": "features.dataTransfer.database.restoreInProgress"
-  },
   "featuresDataTransferDatabaseUploadTooLarge": "備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。",
   "@featuresDataTransferDatabaseUploadTooLarge": {
     "description": "Web path: features.dataTransfer.database.uploadTooLarge",
     "x-webPath": "features.dataTransfer.database.uploadTooLarge"
-  },
-  "featuresDataTransferDatabaseDatabaseTooLarge": "目前資料庫超過可備份的 SQL 大小或陳述式數量上限。",
-  "@featuresDataTransferDatabaseDatabaseTooLarge": {
-    "description": "Web path: features.dataTransfer.database.databaseTooLarge",
-    "x-webPath": "features.dataTransfer.database.databaseTooLarge"
-  },
-  "featuresDataTransferDatabaseDatabaseResultTooLarge": "資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。",
-  "@featuresDataTransferDatabaseDatabaseResultTooLarge": {
-    "description": "Web path: features.dataTransfer.database.databaseResultTooLarge",
-    "x-webPath": "features.dataTransfer.database.databaseResultTooLarge"
-  },
-  "featuresDataTransferDatabaseTooManyStatements": "備份超過 50 萬條 SQL 陳述式的上限。",
-  "@featuresDataTransferDatabaseTooManyStatements": {
-    "description": "Web path: features.dataTransfer.database.tooManyStatements",
-    "x-webPath": "features.dataTransfer.database.tooManyStatements"
-  },
-  "featuresDataTransferDatabaseSnapshotFailed": "無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。",
-  "@featuresDataTransferDatabaseSnapshotFailed": {
-    "description": "Web path: features.dataTransfer.database.snapshotFailed",
-    "x-webPath": "features.dataTransfer.database.snapshotFailed"
-  },
-  "featuresDataTransferDatabaseRolledBack": "還原失敗，資料庫已回復至還原前的狀態。",
-  "@featuresDataTransferDatabaseRolledBack": {
-    "description": "Web path: features.dataTransfer.database.rolledBack",
-    "x-webPath": "features.dataTransfer.database.rolledBack"
-  },
-  "featuresDataTransferDatabaseRollbackFailed": "無法自動回復。請用還原前的加密副本復原。",
-  "@featuresDataTransferDatabaseRollbackFailed": {
-    "description": "Web path: features.dataTransfer.database.rollbackFailed",
-    "x-webPath": "features.dataTransfer.database.rollbackFailed"
   },
   "featuresDataTransferDatabaseSnapshotLocation": "還原前的加密副本位於 {path}。",
   "@featuresDataTransferDatabaseSnapshotLocation": {
@@ -4692,7 +4731,7 @@
       "skipped": {}
     }
   },
-  "featuresStocksDividendsSyncResultWithFailed": "新增 {synced} 筆，跳過 {skipped} 筆，{failed} 筆失敗。",
+  "featuresStocksDividendsSyncResultWithFailed": "新增 {synced} 筆，跳過 {skipped} 筆，其中 {failed} 筆需要確認。",
   "@featuresStocksDividendsSyncResultWithFailed": {
     "description": "Web path: features.stocks.dividends.syncResultWithFailed",
     "x-webPath": "features.stocks.dividends.syncResultWithFailed",
@@ -4701,6 +4740,24 @@
       "skipped": {},
       "failed": {}
     }
+  },
+  "featuresStocksDividendsSyncIssuesTitle": "需要確認的項目",
+  "@featuresStocksDividendsSyncIssuesTitle": {
+    "description": "Web path: features.stocks.dividends.syncIssuesTitle",
+    "x-webPath": "features.stocks.dividends.syncIssuesTitle"
+  },
+  "featuresStocksDividendsSyncIssuesExpand": "顯示全部 {count} 項",
+  "@featuresStocksDividendsSyncIssuesExpand": {
+    "description": "Web path: features.stocks.dividends.syncIssuesExpand",
+    "x-webPath": "features.stocks.dividends.syncIssuesExpand",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresStocksDividendsSyncIssuesCollapse": "收合",
+  "@featuresStocksDividendsSyncIssuesCollapse": {
+    "description": "Web path: features.stocks.dividends.syncIssuesCollapse",
+    "x-webPath": "features.stocks.dividends.syncIssuesCollapse"
   },
   "featuresStocksDividendsCashDividendLabel": "現金股利 (NT$)",
   "@featuresStocksDividendsCashDividendLabel": {
@@ -4886,6 +4943,48 @@
   "@featuresStocksSettingsLastGenerated": {
     "description": "Web path: features.stocks.settings.lastGenerated",
     "x-webPath": "features.stocks.settings.lastGenerated"
+  },
+  "featuresStocksSettingsLastBought": "上次買進",
+  "@featuresStocksSettingsLastBought": {
+    "description": "Web path: features.stocks.settings.lastBought",
+    "x-webPath": "features.stocks.settings.lastBought"
+  },
+  "featuresStocksSettingsStopReasonsAccount": "扣款帳戶已經刪除，所以沒有買進。請編輯這個計畫，重新選擇帳戶。",
+  "@featuresStocksSettingsStopReasonsAccount": {
+    "description": "Web path: features.stocks.settings.stopReasons.account",
+    "x-webPath": "features.stocks.settings.stopReasons.account"
+  },
+  "featuresStocksSettingsStopReasonsWaiting": "停在 {date} 這一期，還沒有取得股價：可能是連假還沒開市，或暫時連不上資料來源。會自動再試，不用重新設定。",
+  "@featuresStocksSettingsStopReasonsWaiting": {
+    "description": "Web path: features.stocks.settings.stopReasons.waiting",
+    "x-webPath": "features.stocks.settings.stopReasons.waiting",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "featuresStocksSettingsStopReasonsAmount": "從 {date} 這一期起沒有買進：每期金額不夠買一股。請提高金額。",
+  "@featuresStocksSettingsStopReasonsAmount": {
+    "description": "Web path: features.stocks.settings.stopReasons.amount",
+    "x-webPath": "features.stocks.settings.stopReasons.amount",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "featuresStocksSettingsStopReasonsSkipped": "{date} 這一期沒有買進：當天這檔股票沒有成交（例如停牌），或計畫那時是暫停的。不會補買。",
+  "@featuresStocksSettingsStopReasonsSkipped": {
+    "description": "Web path: features.stocks.settings.stopReasons.skipped",
+    "x-webPath": "features.stocks.settings.stopReasons.skipped",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "featuresStocksSettingsStopReasonsNoPrice": "從 {date} 這一期起連續幾期都沒有買進：這檔股票可能停牌、下市或代號有誤，或計畫那時是暫停的。恢復交易後會自動繼續；不想繼續請按暫停。",
+  "@featuresStocksSettingsStopReasonsNoPrice": {
+    "description": "Web path: features.stocks.settings.stopReasons.noPrice",
+    "x-webPath": "features.stocks.settings.stopReasons.noPrice",
+    "placeholders": {
+      "date": {}
+    }
   },
   "featuresStocksSettingsActive": "啟用中",
   "@featuresStocksSettingsActive": {
@@ -7912,6 +8011,68 @@
     "description": "Web path: admin.adminMakeAdmin",
     "x-webPath": "admin.adminMakeAdmin"
   },
+  "adminRoleChangeTitle": "調整使用者角色",
+  "@adminRoleChangeTitle": {
+    "description": "Web path: admin.roleChange.title",
+    "x-webPath": "admin.roleChange.title"
+  },
+  "adminRoleChangeQuestion": "確定將「{email}」設為{role}？",
+  "@adminRoleChangeQuestion": {
+    "description": "Web path: admin.roleChange.question",
+    "x-webPath": "admin.roleChange.question",
+    "placeholders": {
+      "email": {},
+      "role": {}
+    }
+  },
+  "adminRoleChangeUser": "一般使用者",
+  "@adminRoleChangeUser": {
+    "description": "Web path: admin.roleChange.user",
+    "x-webPath": "admin.roleChange.user"
+  },
+  "adminRoleChangeReadonly": "一般管理員",
+  "@adminRoleChangeReadonly": {
+    "description": "Web path: admin.roleChange.readonly",
+    "x-webPath": "admin.roleChange.readonly"
+  },
+  "adminRoleChangeSuper": "超級管理員",
+  "@adminRoleChangeSuper": {
+    "description": "Web path: admin.roleChange.super",
+    "x-webPath": "admin.roleChange.super"
+  },
+  "adminRoleChangeLastAdmin": "無法撤銷：這是系統最後一位管理員。",
+  "@adminRoleChangeLastAdmin": {
+    "description": "Web path: admin.roleChange.lastAdmin",
+    "x-webPath": "admin.roleChange.lastAdmin"
+  },
+  "adminRoleChangeLastSuperAdmin": "無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。",
+  "@adminRoleChangeLastSuperAdmin": {
+    "description": "Web path: admin.roleChange.lastSuperAdmin",
+    "x-webPath": "admin.roleChange.lastSuperAdmin"
+  },
+  "adminUserDeleteTitle": "刪除使用者",
+  "@adminUserDeleteTitle": {
+    "description": "Web path: admin.userDelete.title",
+    "x-webPath": "admin.userDelete.title"
+  },
+  "adminUserDeleteQuestion": "確定要刪除「{email}」嗎？其所有資料將一併刪除，無法復原。",
+  "@adminUserDeleteQuestion": {
+    "description": "Web path: admin.userDelete.question",
+    "x-webPath": "admin.userDelete.question",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "adminUserDeleteLastAdmin": "無法刪除：這是系統最後一位管理員。",
+  "@adminUserDeleteLastAdmin": {
+    "description": "Web path: admin.userDelete.lastAdmin",
+    "x-webPath": "admin.userDelete.lastAdmin"
+  },
+  "adminUserDeleteLastSuperAdmin": "無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。",
+  "@adminUserDeleteLastSuperAdmin": {
+    "description": "Web path: admin.userDelete.lastSuperAdmin",
+    "x-webPath": "admin.userDelete.lastSuperAdmin"
+  },
   "adminPasswordTooShort": "密碼至少 8 個字元",
   "@adminPasswordTooShort": {
     "description": "Web path: admin.adminPasswordTooShort",
@@ -10414,7 +10575,7 @@
     "description": "Web path: auth.recovery.registerTitle",
     "x-webPath": "auth.recovery.registerTitle"
   },
-  "authRecoveryRegisterHint": "復原碼在新 Passkey 註冊成功後才會失效。完成後所有舊的登入階段會被登出。",
+  "authRecoveryRegisterHint": "完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。",
   "@authRecoveryRegisterHint": {
     "description": "Web path: auth.recovery.registerHint",
     "x-webPath": "auth.recovery.registerHint"
@@ -10444,10 +10605,20 @@
     "description": "Web path: auth.recovery.invalid",
     "x-webPath": "auth.recovery.invalid"
   },
+  "authRecoveryTryLater": "目前無法驗證，請稍後再試",
+  "@authRecoveryTryLater": {
+    "description": "Web path: auth.recovery.tryLater",
+    "x-webPath": "auth.recovery.tryLater"
+  },
   "authRecoveryFailed": "復原失敗，請重新開始",
   "@authRecoveryFailed": {
     "description": "Web path: auth.recovery.failed",
     "x-webPath": "auth.recovery.failed"
+  },
+  "authRecoveryCompleteFailed": "復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。",
+  "@authRecoveryCompleteFailed": {
+    "description": "Web path: auth.recovery.completeFailed",
+    "x-webPath": "auth.recovery.completeFailed"
   },
   "authRecoveryUnsupported": "此瀏覽器不支援 Passkey",
   "@authRecoveryUnsupported": {
@@ -10458,6 +10629,82 @@
   "@authRecoveryBack": {
     "description": "Web path: auth.recovery.back",
     "x-webPath": "auth.recovery.back"
+  },
+  "authRecoveryDoneTitle": "復原完成",
+  "@authRecoveryDoneTitle": {
+    "description": "Web path: auth.recovery.doneTitle",
+    "x-webPath": "auth.recovery.doneTitle"
+  },
+  "authRecoveryRevokedTokens": "已撤銷 {tokens} 個 API Token",
+  "@authRecoveryRevokedTokens": {
+    "description": "Web path: auth.recovery.revokedTokens",
+    "x-webPath": "auth.recovery.revokedTokens",
+    "placeholders": {
+      "tokens": {}
+    }
+  },
+  "authRecoveryRevokedConnections": "已撤銷 {connections} 個 AI 工具連線",
+  "@authRecoveryRevokedConnections": {
+    "description": "Web path: auth.recovery.revokedConnections",
+    "x-webPath": "auth.recovery.revokedConnections",
+    "placeholders": {
+      "connections": {}
+    }
+  },
+  "authRecoveryRevokedBoth": "已撤銷 {tokens} 個 API Token、{connections} 個 AI 工具連線",
+  "@authRecoveryRevokedBoth": {
+    "description": "Web path: auth.recovery.revokedBoth",
+    "x-webPath": "auth.recovery.revokedBoth",
+    "placeholders": {
+      "tokens": {},
+      "connections": {}
+    }
+  },
+  "authRecoveryUnlinkedGoogle": "已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。",
+  "@authRecoveryUnlinkedGoogle": {
+    "description": "Web path: auth.recovery.unlinkedGoogle",
+    "x-webPath": "auth.recovery.unlinkedGoogle"
+  },
+  "authRecoveryGoogleOtherEmail": "Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。",
+  "@authRecoveryGoogleOtherEmail": {
+    "description": "Web path: auth.recovery.googleOtherEmail",
+    "x-webPath": "auth.recovery.googleOtherEmail"
+  },
+  "authRecoveryDisabledWebhooks": "已停用 {webhooks} 個 Webhook，請確認網址後再開啟。",
+  "@authRecoveryDisabledWebhooks": {
+    "description": "Web path: auth.recovery.disabledWebhooks",
+    "x-webPath": "auth.recovery.disabledWebhooks",
+    "placeholders": {
+      "webhooks": {}
+    }
+  },
+  "authRecoveryRemovedPushes": "已關閉 {pushes} 個裝置的推播通知，需要時請重新開啟。",
+  "@authRecoveryRemovedPushes": {
+    "description": "Web path: auth.recovery.removedPushes",
+    "x-webPath": "auth.recovery.removedPushes",
+    "placeholders": {
+      "pushes": {}
+    }
+  },
+  "authRecoveryAdminCheck": "你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。",
+  "@authRecoveryAdminCheck": {
+    "description": "Web path: auth.recovery.adminCheck",
+    "x-webPath": "auth.recovery.adminCheck"
+  },
+  "authRecoveryGoHome": "前往首頁",
+  "@authRecoveryGoHome": {
+    "description": "Web path: auth.recovery.goHome",
+    "x-webPath": "auth.recovery.goHome"
+  },
+  "authRecoveryRecreate": "重新建立",
+  "@authRecoveryRecreate": {
+    "description": "Web path: auth.recovery.recreate",
+    "x-webPath": "auth.recovery.recreate"
+  },
+  "authRecoveryOpenSettings": "前往設定",
+  "@authRecoveryOpenSettings": {
+    "description": "Web path: auth.recovery.openSettings",
+    "x-webPath": "auth.recovery.openSettings"
   },
   "settingsAccountRecoveryTitle": "帳號復原碼",
   "@settingsAccountRecoveryTitle": {
@@ -10526,11 +10773,6 @@
   "@settingsAccountRecoveryFailed": {
     "description": "Web path: settings.account.recovery.failed",
     "x-webPath": "settings.account.recovery.failed"
-  },
-  "settingsAccountRecoveryReauthFailed": "重新驗證失敗",
-  "@settingsAccountRecoveryReauthFailed": {
-    "description": "Web path: settings.account.recovery.reauthFailed",
-    "x-webPath": "settings.account.recovery.reauthFailed"
   },
   "setupTitle": "初始化 AssetPilot",
   "@setupTitle": {

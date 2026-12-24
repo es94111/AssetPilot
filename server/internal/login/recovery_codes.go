@@ -55,9 +55,9 @@ func (s *Service) recoveryRegenerate(r *http.Request, id auth.Identity) (*httpap
 			return nil, httpapi.RejectBody(check.Status, struct {
 				Error          string `json:"error"`
 				ReauthRequired bool   `json:"reauthRequired"`
-			}{check.Error, true})
+			}{check.Error, check.ReauthRequired})
 		}
-		status, again, err := s.regenerateCodes(r.Context(), id.ActorID)
+		status, again, err := s.regenerateCodes(r.Context(), id)
 		if err != nil {
 			return nil, err
 		}
@@ -72,16 +72,19 @@ func (s *Service) recoveryRegenerate(r *http.Request, id auth.Identity) (*httpap
 
 // regenerateCodes 對應 regenerateRecoveryCodes：作廢舊的一組和進行中的復原，再產生新的。
 // again 表示先前已經產生過。鎖住使用者，同時按兩次才不會留下兩組都有效的復原碼。
-func (s *Service) regenerateCodes(ctx context.Context, userID string) (status recoveryCodeStatus, again bool, err error) {
+func (s *Service) regenerateCodes(ctx context.Context, id auth.Identity) (status recoveryCodeStatus, again bool, err error) {
 	codes := make([]string, recoveryCodeCount)
-	batch := dbq.LoginInsertRecoveryCodesParams{UserID: userID, Now: s.d.NowMS()}
+	batch := dbq.LoginInsertRecoveryCodesParams{UserID: id.ActorID, Now: s.d.NowMS()}
 	for i := range codes {
 		codes[i] = generateRecoveryCode()
 		batch.Ids = append(batch.Ids, ids.New())
 		batch.CodeHashes = append(batch.CodeHashes, hashRecoveryCode(normalizeRecoveryCode(codes[i])))
 	}
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
-		if _, err := dbq.New(tx).LoginLockUser(ctx, userID); err != nil {
+		if _, err := dbq.New(tx).LoginLockUser(ctx, id.ActorID); err != nil {
+			return err
+		}
+		if err := auth.HoldLogin(ctx, tx, id); err != nil {
 			return err
 		}
 		status, again, err = replaceCodes(ctx, tx, batch)

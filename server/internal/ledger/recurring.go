@@ -11,6 +11,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
@@ -50,11 +51,12 @@ func (j *Recurring) state(ownerID, timezone string) func(context.Context) (strin
 			return "", err
 		}
 		version, err := j.s.queries().LedgerRecurringVersion(ctx, ownerID)
-		return fmt.Sprintf("%s:%d", today, version), err
+		return fmt.Sprintf("%s:%d:%d", today, version.Plans, version.UpdatedAt), err
 	}
 }
 
 // Personal 對應 processDueRecurringOncePerDay，做完才回傳，請求才讀得到新交易。
+// 帳本正在匯入或還原時不等，之後的請求再補記。
 func (j *Recurring) Personal(ctx context.Context, userID, timezone string) {
 	if !config.GoRuns(j.s.env, config.JobRecurring) {
 		return
@@ -62,7 +64,7 @@ func (j *Recurring) Personal(ctx context.Context, userID, timezone string) {
 	err := j.personal.run(ctx, userID, j.state(userID, timezone), func(ctx context.Context) error {
 		return j.forUser(ctx, userID, timezone)
 	})
-	if err != nil && ctx.Err() == nil {
+	if err != nil && ctx.Err() == nil && !errors.Is(err, store.ErrBusy) {
 		j.s.log.Error("個人帳本的固定收支處理失敗", "userId", userID, "err", err)
 	}
 }
@@ -75,14 +77,14 @@ func (j *Recurring) Ledger(ctx context.Context, ownerID, timezone string, by acc
 	err := j.shared.run(ctx, ownerID, j.state(ownerID, timezone), func(ctx context.Context) error {
 		return j.s.store.InTx(ctx, func(tx pgx.Tx) error { return j.generate(ctx, tx, ownerID, timezone, by) })
 	})
-	if err != nil && ctx.Err() == nil {
+	if err != nil && ctx.Err() == nil && !errors.Is(err, store.ErrBusy) {
 		j.s.log.Error("共用帳本的固定收支處理失敗", "ledgerId", by.LedgerID, "err", err)
 	}
 }
 
 func (j *Recurring) generate(ctx context.Context, tx pgx.Tx, ownerID, timezone string, by access.LedgerActor) error {
 	q := dbq.New(tx)
-	if err := q.LedgerLock(ctx, by.LedgerID); err != nil {
+	if err := store.LockBriefly(ctx, tx, func() error { return q.LedgerLock(ctx, by.LedgerID) }); err != nil {
 		return err
 	}
 	// 等鎖的時候可能剛被移除或降為唯讀，要以上鎖後的角色為準。

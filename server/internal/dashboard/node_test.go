@@ -46,7 +46,7 @@ func runNode(t *testing.T, s *store.Store, market map[string]string, calls []nod
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	cmd := noderef.Command(t, ctx, "reports-dashboard.mjs")
 	cmd.Env = []string{

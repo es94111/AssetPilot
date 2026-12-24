@@ -30,6 +30,12 @@ func Slice(s string, max int) string {
 	return s
 }
 
+// Storable 把外部來的文字（對方主機的錯誤、回應內容）改成資料庫存得下的樣子，再截短。
+// PostgreSQL 的文字不能有空字元或無效的 UTF-8，寫不進去就會遺失整筆結果。
+func Storable(s string, max int) string {
+	return Slice(strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", "\ufffd"), "\ufffd"), max)
+}
+
 // NFKC 對應 str.normalize("NFKC")。
 func NFKC(s string) string { return norm.NFKC.String(s) }
 

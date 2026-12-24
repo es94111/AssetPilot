@@ -38,9 +38,12 @@ UPDATE report_schedules SET last_summary = @summary::text, updated_at = @now_ms:
 UPDATE report_schedules SET last_run = @now_ms::bigint, last_summary = @summary::text, updated_at = @now_ms::bigint WHERE id = @id;
 
 -- name: StatsReportClaimMonth :execrows
+-- 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
 INSERT INTO monthly_report_send_log (id, user_id, ledger_id, year_month, schedule_id, sent_at_utc, send_status, error_message)
 VALUES (@id, @user_id, @ledger_id, @year_month, @schedule_id, @sent_at, 'success', '')
-ON CONFLICT (user_id, ledger_id, year_month) DO NOTHING;
+ON CONFLICT (user_id, ledger_id, year_month) DO UPDATE
+   SET id = EXCLUDED.id, schedule_id = EXCLUDED.schedule_id, sent_at_utc = EXCLUDED.sent_at_utc, send_status = 'success', error_message = ''
+ WHERE monthly_report_send_log.send_status = 'failed';
 
 -- name: StatsReportMonthFailed :exec
 UPDATE monthly_report_send_log SET send_status = 'failed', error_message = @message::text WHERE id = @id;
@@ -94,11 +97,6 @@ SELECT id, COALESCE(initial_balance, 0)::numeric AS initial_balance, COALESCE(cu
        COALESCE(exclude_from_total, 0)::bigint AS exclude_from_total
   FROM accounts WHERE user_id = @user_id;
 
--- name: StatsReportAccountTotals :many
-SELECT COALESCE(account_id, '')::text AS account_id,
-       COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0)::numeric AS total
-  FROM transactions WHERE user_id = @user_id GROUP BY account_id;
-
 -- 日報與週報列出本月（只看 pattern），月報列出上個月（只看頭尾日期）。
 -- name: StatsReportTopCategories :many
 SELECT COALESCE(pc.name, c.name, '未分類')::text AS name,
@@ -131,8 +129,8 @@ SELECT date,
  GROUP BY date ORDER BY date;
 
 -- name: StatsReportStocks :many
-SELECT id, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = @user_id;
+SELECT id, COALESCE(market, '')::text AS market, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = @user_id;
 
 -- name: StatsReportStockTrades :many
-SELECT stock_id, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax
+SELECT stock_id, date, type, shares, price, COALESCE(fee, 0)::numeric AS fee, COALESCE(tax, 0)::numeric AS tax, COALESCE(note, '')::text AS note, COALESCE(linked_dividend_id, '')::text AS linked_dividend_id
   FROM stock_transactions WHERE user_id = @user_id ORDER BY date, created_at, id;

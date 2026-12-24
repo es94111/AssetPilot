@@ -22,6 +22,8 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
+	"github.com/es94111/AssetPilot/server/internal/appauth"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -29,9 +31,12 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
+	"github.com/es94111/AssetPilot/server/internal/mcpauth"
+	"github.com/es94111/AssetPilot/server/internal/push"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
+	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
 
 const (
@@ -60,13 +65,17 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 	if db == nil {
 		db = testdb.New(t)
 	}
-	env := map[string]string{"JWT_SECRET": "login-tests-only-secret-not-real", "NODE_ENV": "production", "ALLOWED_ORIGINS": site}
+	env := map[string]string{"JWT_SECRET": "login-tests-only-secret-not-real", "NODE_ENV": "production", "ALLOWED_ORIGINS": site, "GOOGLE_CLIENT_ID": "google-client",
+		"API_TOKEN_ENCRYPTION_KEY": strings.Repeat("ab", 32)}
 	maps.Copy(env, extra)
 	f := &fixture{db: db, now: new(atomic.Int64)}
 	f.now.Store(begin.UnixMilli())
 	now := func() time.Time { return time.UnixMilli(f.now.Load()) }
 	e, log := config.FromMap(env), slog.New(slog.DiscardHandler)
 	client := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "oauth2.googleapis.com" { // 連結 Google 時的憑證查證
+			return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"aud":"google-client","sub":"g1","email_verified":"true"}`))}, nil
+		}
 		answer := f.turnstile.Load()
 		if answer == nil || r.URL.Host != "challenges.cloudflare.com" {
 			t.Errorf("不應對外連線：%s", r.URL.Host)
@@ -83,10 +92,18 @@ func setup(t *testing.T, db *store.Store, extra map[string]string) *fixture {
 		Audit: audit.New(audit.Options{Store: db, Env: e, Now: now, Log: log}), ClientIP: clientIP,
 	}
 	f.Service = From(d)
-	rt := httpapi.NewRouter("login,account", http.NotFoundHandler())
+	rt := httpapi.NewRouter("login,account,oauth,integrations,push,v1", http.NotFoundHandler())
 	rt.Log = log
 	RegisterLogin(rt, d)
 	RegisterAccount(rt, d)
+	appauth.Register(rt, d)
+	apitoken.RegisterSettings(rt, d)
+	mcpauth.RegisterOAuth(rt, d)
+	mcpauth.RegisterUser(rt, d)
+	webhooks.Register(rt, d)
+	webhooks.RegisterV1(rt, d)
+	push.Register(rt, d)
+	RegisterMore(rt, d)
 	f.http = rt
 	return f
 }
@@ -110,6 +127,7 @@ func newRequest(ctx context.Context, method, path, cookie string, body any) *htt
 		panic(err)
 	}
 	r := httptest.NewRequestWithContext(ctx, method, path, bytes.NewReader(b))
+	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Origin", site)
 	r.Header.Set("X-Forwarded-For", "203.0.113.9")
 	r.Header.Set("Cf-Ipcountry", "TW")

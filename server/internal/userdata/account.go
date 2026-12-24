@@ -25,7 +25,7 @@ func (h handlers) deleteAccount(r *http.Request, id auth.Identity) (*httpapi.Res
 		return nil, httpapi.RejectBody(verified.Status, struct {
 			Error          string `json:"error"`
 			ReauthRequired bool   `json:"reauthRequired"`
-		}{verified.Error, true})
+		}{verified.Error, verified.ReauthRequired})
 	}
 	confirm := auth.NormalizeEmail(jsin.String(body["confirmEmail"]))
 	removed, err := DeleteUser(r.Context(), h.d, id.OwnerID, func(tx pgx.Tx, user dbq.AdminUserRow) error {
@@ -41,6 +41,9 @@ func (h handlers) deleteAccount(r *http.Request, id auth.Identity) (*httpapi.Res
 			return httpapi.Reject(http.StatusBadRequest, "請輸入正確的帳號電子信箱以確認刪除")
 		}
 		return nil
+	}, func(tx pgx.Tx) error {
+		// 等鎖的期間本人可能已經復原帳號，被撤銷的登入不能刪除。刪除無法還原。
+		return auth.HoldLogin(r.Context(), tx, id)
 	})
 	if err != nil {
 		return nil, err

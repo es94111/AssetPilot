@@ -80,13 +80,12 @@ go test -race -count=1 -v -run '^Test(RecurringGeneratedOnce|NoOversell|Concurre
 
 | 案例 | 未上鎖的對照組 | 上鎖後 |
 | --- | --- | --- |
-| `TestRecurringGeneratedOnce` | 多個請求寫入，總筆數超過 11 筆 | 只有 1 個請求寫入，1 月 31 日及 2 至 11 月各月 28 日各一筆 |
 | `TestNoOversell` | 成功賣出的總股數超過原有的 1,000 股 | 只賣出 1 筆 1,000 股，庫存為 0 |
 | `TestConcurrentStockDeletion` | 已買 20 股、賣 19 股，同時刪除不同買進紀錄後持股為負 | 只刪除 1 筆 1 股的買進，剩餘 19 股買進與 19 股賣出，持股為 0 |
 
-固定收支兩組都呼叫 `GenerateOne`。只有測試用的交易包裝會在對照組移除排程查詢末尾的 `FOR UPDATE`，兩組都核對 11 個日期、請求回報和資料庫筆數，再以一般連線池執行一次，必須新增 0 筆。持股測試另核對資料庫賣出筆數和剩餘股數。這些案例使用簡化資料表，完整 API 移植時仍須驗證實際路由。
+持股測試另核對資料庫賣出筆數和剩餘股數，使用簡化的資料表。固定收支入帳的併發測試在 `internal/recurring/contend_test.go`，使用正式的資料表與路由。
 
-要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`。在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestRecurringGeneratedOnce$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends`，再通過 11 期各一筆的檢查。只在拋棄式測試容器使用這個延遲參數。
+要重現較慢的初次連線，可在一次性 PostgreSQL 17 測試容器的啟動參數加入 `-c pre_auth_delay=6`，在 `server/` 以該庫的 `TEST_DATABASE_URL` 執行 `go test -race -count=1 -v -run '^TestNoOversell$/^locked$' ./internal/store`。應先印出 `ready: 20 PostgreSQL backends` 再通過。只在拋棄式測試容器使用這個延遲參數。
 
 ### STK-04 股票交易刪除
 
@@ -435,7 +434,7 @@ node server/testdata/parity/local.mjs --go=all --partial
 | 組名 | 額外核對項目 |
 | --- | --- |
 | `admin` | 本機信件、暫存憑證、固定時間與模擬 NTP。只清理測試庫的過期稽核資料 |
-| `providers` | Google 和 Apple 的綁定與登入使用本機回應、一次性測試簽章與獨立的授權流程。另檢查兩名成員的登入紀錄 |
+| `providers` | Google 的綁定與登入使用本機回應與獨立的授權流程，Apple 登入確認回 410。另檢查兩名成員的登入紀錄 |
 | `oauth` | 擁有者與唯讀者使用各自的授權碼與權杖，檢查 MCP 初始化事件及撤銷紀錄 |
 | `identity` | 退役登入與 LINE 端點、登入挑戰、裝置交接、推播與帳號移除。每個刪除路徑使用獨立測試帳號 |
 | `recovery` | 兩名成員以各自的復原碼、Cookie 和新 Passkey 完成復原，檢查舊登入失效與新工作階段 |
@@ -454,7 +453,7 @@ Go CI 在兩個 Linux 架構上執行下方完整測試。比對器從專案根�
 
 在 `server/` 執行 `go test -count=1 ./cmd/parity ./internal/parity` 可單獨重跑。`TestResponseVariants` 涵蓋合法分支、遺漏欄位、型別錯誤和多餘憑證等反例。結構檢查只涵蓋規格列出的狀態和欄位，實際請求另由雙站比對及劇本的 `expect` 檢查。加上 `--go=all` 時，右站由 Go 回應。
 
-兩站各有 1,278 個基本情境。另送 6 次 Excel 匯出、1 次股票績效 CSV 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求、5 次 STK-04 請求、15 次 TXN-01 外幣支出、16 次 TXN-02 轉帳、9 次 TXN-03 金額驗證、8 次 TXN-04 備註驗證、4 次 IMP-01 CSV 對帳匯入、6 次 OFX 對帳匯入、4 次 IMP-02／03 交易匯入、13 次 INV-01／02 發票驗證、1 次資訊看板、15 次固定收支入帳、30 次定期定額入帳、14 次股利連帶買進、57 次報表與儀表板，以及 32 次公開 API，每站共 1,531 次。固定收支入帳的案例會真的補記交易，涵蓋海外手續費、分類被刪除後標記需要處理、停用，以及改起始日後重新補記。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
+兩站各有 1,282 個基本情境。另送 6 次 Excel 匯出、1 次股票績效 CSV 匯出、6 次 Passkey 挑戰、6 次登入或綁定準備、5 次邊界請求、5 次 STK-04 請求、15 次 TXN-01 外幣支出、16 次 TXN-02 轉帳、9 次 TXN-03 金額驗證、8 次 TXN-04 備註驗證、4 次 IMP-01 CSV 對帳匯入、6 次 OFX 對帳匯入、4 次 IMP-02／03 交易匯入、13 次 INV-01／02 發票驗證、1 次資訊看板、15 次固定收支入帳、30 次定期定額入帳、14 次股利連帶買進、57 次報表與儀表板，以及 32 次公開 API，每站共 1,531 次。固定收支入帳的案例會真的補記交易，涵蓋海外手續費、分類被刪除後標記需要處理、停用，以及改起始日後重新補記。邊界請求使用合成資料，包含一個查無代號的台股報價，以及一般登入和 API Token 各自送出 65,536 與 65,537 位元組的發票編輯請求。前者應進入欄位驗證並回傳 400，後者應在讀取本文時回傳 413。STK-04 建立一筆買進和一筆賣出，驗證單筆與混合批次都拒絕刪除必要買進，再驗證兩筆一起刪除成功。這些請求不增加基本情境的覆蓋數。
 
 TXN-01 使用費率 1.5% 的測試信用卡。先刷 12.34 美元，匯率 32.125，分別讀回台幣 396 元的主交易和 6 元手續費，核對雙向連結。改成 0.29 美元、匯率 50、手續費 3 元後，原兩筆交易的金額應為 15 元與 3 元，日期同步變更。回到第一筆金額並指定零手續費時，必須解除連結且查不到舊手續費。同一筆交易改回自動計費，以 1.67 美元乘以 20，先按 33.40 元計費得到 1 元，若先把本金捨入成 33 元會誤算成零。最後刪除主交易，兩筆查詢均須回 404，並在兩個測試庫各自確認沒有殘留交易。
 
@@ -896,3 +895,32 @@ cat "$out/run-1.json" "$out/run-2.json" "$out/run-3.json" > "$out/images.jsonl"
 ```sh
 node --test server/testdata/benchmark/metrics.test.mjs server/testdata/benchmark/heap.test.mjs server/testdata/benchmark/live.test.mjs server/testdata/benchmark/plans.test.mjs server/testdata/benchmark/waits.test.mjs server/testdata/node-baseline.test.mjs server/testdata/verify-soak.test.mjs
 ```
+
+## Node 與 Go 的比較與長測
+
+結論與表格在 [go-results.md](testdata/benchmark/go-results.md)。這組工具讓兩站同時開著，每個項目緊接著各量一次，用來回答三件事：Go 有沒有比較慢、一個人做重操作時會不會擋住別人、長時間執行後記憶體會不會一直增加。
+
+需要 Linux、Docker、Go 和 Node。工作樹不能有環境檔。每個使用者用自己的來源 IP，沒有關掉或更改限流。容器網路不能對外連線，外部服務都由 [stub.mjs](testdata/benchmark/stub.mjs) 回應，S3 則是本機的 versitygw。
+
+```sh
+npm run build
+docker build -f Dockerfile.go -t ap49-go:bench .
+node server/testdata/benchmark/prepare.mjs up             # 建立資料庫、替身與帶有量測埠的 Go 執行檔
+node server/testdata/benchmark/compare.mjs core           # 頁面速度、CSV 匯出、啟動與記憶體，約 15 分鐘
+node server/testdata/benchmark/compare.mjs heavy          # 八種重操作，約 20 分鐘，電腦忙碌時要一小時
+node server/testdata/benchmark/explain.mjs                # 37 個 API 的時間、SQL 次數、查詢計畫與 pprof
+node server/testdata/benchmark/soak-go.mjs 5              # 長測先跑五分鐘，確認每個自動工作都成功
+node server/testdata/benchmark/soak-go.mjs 120
+node server/testdata/benchmark/prepare.mjs down           # 清掉所有 ap49- 開頭的容器與 ~/bench-ap49
+```
+
+- 結果逐行寫到 `~/bench-ap49/results/`，中斷時看得出跑到哪裡。`compare-summary.mjs <檔案>` 與 `soak-summary.mjs <檔案>` 產生表格。`down` 會一併刪掉結果，要保留的先複製出來。
+- 加上 `--smoke` 只跑一輪，用來確認工具能動，不能拿來下結論。
+- 要比較修改前後，先把舊的執行檔存成 `~/bench-ap49/assetpilot-old`，再用 `prepare.mjs go` 編譯新的，然後執行 `compare.mjs heavy --pair=old,go --ops=csv,import`。
+- 量測用的 pprof 與執行階段數字由 `go build -overlay` 加進去，見 [instrument.go.txt](testdata/benchmark/overlay/instrument.go.txt)。正式的執行檔沒有這個埠。
+- 比較、查詢計畫與長測共用同一個 PostgreSQL 容器，請依序執行。長測期間不要做大量建置。
+- 長測每分鐘讀寫一次，並輪流做匯出、備份與績效計算。每分鐘記錄剛做完事與閒置約 30 秒後的數字。自動工作的到期時間會用資料庫調回來，讓它們每隔幾分鐘就真的執行。
+- 兩小時長測請用不會被時限停掉的方式執行，例如 `setsid nohup`。量測程式中途停掉而站台還在時，用 `soak-go.mjs --resume=<紀錄檔>` 接續。
+- `soak-go.mjs --fast=240` 做同樣的工作但不等待，每 20 輪強制回收後取樣，約 3 分鐘。長測的記憶體有上升時，用它分辨是洩漏還是還沒歸還的空間。
+- `soak-summary.mjs` 的結束碼：0 是沒有持續上升，3 是需要複查，1 是紀錄不完整。
+- [v71-suggestions.sql](testdata/benchmark/v71-suggestions.sql) 實測之後可以加的索引，只能在拋棄式副本執行。

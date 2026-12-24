@@ -71,6 +71,11 @@ func TestMegaSettings(t *testing.T) {
 			t.Errorf("%q：%d %s", body, w.Code, w.Body)
 		}
 	}
+	for _, bucket := range []string{`photos\nJWT_SECRET=x`, `photos\rA=1`, `a\u0000b`, `a\u2028b`} {
+		if w := h.json("admin", "PUT", "/api/database/mega-s4", `{"region":"r","bucket":"`+bucket+`"}`); w.Code != 400 || w.Body.String() != `{"error":"設定不能包含換行或控制字元"}` {
+			t.Errorf("%s 得到 %d %s", bucket, w.Code, w.Body)
+		}
+	}
 	if w := h.json("admin", "PUT", "/api/database/mega-s4", `{"endpoint":"http://127.0.0.1","bucket":"changed"}`); w.Code != 400 {
 		t.Error("不安全的端點應拒絕：", w.Code, w.Body)
 	}

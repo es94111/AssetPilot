@@ -4,7 +4,8 @@ name: CI
 # 只依改動範圍跳過用不到的 job，跳過算通過，失敗或取消就擋下合併。
 #
 #   改動範圍 ─┬─ Web：型別檢查＋瀏覽器端程式的單元測試
-#             ├─ Go 測試：兩種 Linux 架構，含 Node 參考版本產生的標準答案與資料表
+#             ├─ Go 測試：兩種 Linux 架構，含 Node 參考版本產生的標準答案與資料表；
+#             │           另外用正式站的舊資料庫結構與 PostgreSQL 19 再測一次
 #             ├─ Go 靜態檢查：兩種 Linux 架構的套件、vet、sqlc、lint 與漏洞檢查
 #             ├─ 雙站比對：兩種 Linux 架構，同一批請求送給 Go 與固定的 Node 參考版本
 #             ├─ E2E：Go 送出靜態網頁，跑 Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
@@ -75,18 +76,32 @@ jobs:
           fi
 
   server:
-    name: Go 測試 (${{ matrix.runner }})
+    name: Go 測試 (${{ matrix.name }})
     needs: changes
     if: needs.changes.outputs.server == 'true'
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - name: ubuntu-24.04
+            runner: ubuntu-24.04
+            postgres: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+            schema: fresh
+          - name: ubuntu-24.04-arm
+            runner: ubuntu-24.04-arm
+            postgres: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+            schema: fresh
+          # 和正式站相同：由 SQLite 時代一路升級上來的資料庫結構（server/internal/testdb/legacy.sql），
+          # 映像和 server/cmd/acceptance/main.go 的 postgres19 相同。
+          - name: 舊結構、PostgreSQL 19
+            runner: ubuntu-24.04
+            postgres: postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61
+            schema: legacy
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+        image: ${{ matrix.postgres }}
         env:
           POSTGRES_DB: assetpilot_go_test
           POSTGRES_USER: assetpilot
@@ -100,6 +115,7 @@ jobs:
           --health-retries 10
     env:
       TEST_DATABASE_URL: postgres://assetpilot:assetpilot@127.0.0.1:5432/assetpilot_go_test
+      TEST_SCHEMA: ${{ matrix.schema }}
       GOTOOLCHAIN: local
     steps:
       - name: Checkout
@@ -114,6 +130,7 @@ jobs:
           node-version: ${{ env.REFERENCE_NODE_VERSION }}
 
       - name: Verify API scenario coverage and benchmark evidence
+        if: matrix.schema == 'fresh' # 和資料庫無關，不必重複
         working-directory: server
         run: |
           node --import ./testdata/reference-hooks.mjs --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs \
@@ -143,6 +160,7 @@ jobs:
 
       # db/schema.sql 要和參考版本的 initDB() 相同，v6 與 v7 才能共用同一個資料庫。
       - name: Check schema files against Node
+        if: matrix.schema == 'fresh'
         working-directory: server
         run: go run ./cmd/schema drift
 

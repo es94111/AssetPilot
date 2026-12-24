@@ -147,7 +147,7 @@ export function buildDashboardModules(data: DashboardResponse, locale: string, t
             <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl shadow-xs" style={{ background: surface, color: tone }}><Icon size={26} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{label}</span>
-              <strong className="mt-1 block truncate text-2xl font-bold tracking-tight tabular-nums" style={{ color: 'var(--text)' }}>{value}</strong>
+              <strong className="mt-1 block break-words text-xl font-bold tracking-tight tabular-nums" style={{ color: 'var(--text)' }}>{value}</strong>
             </span>
             <ArrowRight size={19} className="shrink-0 transition-transform group-hover:translate-x-1" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
           </Link>

@@ -23,6 +23,7 @@ import {
   KawaiiSparkleIcon,
   KawaiiStockSproutIcon,
 } from "@/components/icons/KawaiiIcons";
+import { sharePrice, stockGain, stockMoney } from "@/lib/stockMoney";
 
 const STOCK_TYPE_VALUES = ["stock", "etf", "warrant"] as const;
 
@@ -36,16 +37,6 @@ const EMPTY_FORM = {
 
 function fmt(n: number | string, locale: string) {
   return "NT$ " + Math.round(Number(n) || 0).toLocaleString(localeTag(locale));
-}
-function fmtCurrency(n: number | string, currency: string, locale: string) {
-  const code = String(currency || "TWD").toUpperCase();
-  const digits = code === "TWD" ? 0 : 2;
-  const value = Number(n) || 0;
-  return `${code === "TWD" ? "NT$" : "$"} ${value.toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
-function fmtPL(n: number | string, locale: string, currency = "TWD") {
-  const num = Number(n) || 0;
-  return `${num > 0 ? "+" : ""}${fmtCurrency(num, currency, locale)}`;
 }
 function plClass(n: number | string) {
   const num = Number(n) || 0;
@@ -398,7 +389,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
           },
           {
             label: t("features.stocks.common.estimatedPL"),
-            value: fmtPL(totalPL, locale),
+            value: stockGain(totalPL, "TWD", locale),
             color: plClass(totalPL),
           },
           {
@@ -602,7 +593,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
               >
                 {/* Header */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
                     <span
                       className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${typeBadge.cls}`}
                     >
@@ -614,10 +605,10 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                         ? t("features.stocks.common.marketUs")
                         : t("features.stocks.common.marketTaiwan")}
                     </span>
-                    <h3 className="text-xl font-bold tracking-tight text-[var(--text)] truncate">
+                    <h3 className="shrink-0 text-xl font-bold tracking-tight text-[var(--text)]">
                       {s.symbol}
                     </h3>
-                    <span className="text-sm text-[var(--text-secondary)] truncate">
+                    <span className="min-w-0 text-sm text-[var(--text-secondary)] break-words">
                       {s.name}
                     </span>
                   </div>
@@ -693,7 +684,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     </span>
                     <p className="font-medium text-[var(--text)] tabular-nums">
                       {s.currentPrice > 0
-                        ? fmtCurrency(s.currentPrice, s.currency, locale)
+                        ? sharePrice(s.currentPrice, s.currency, locale)
                         : t("features.common.notRecorded")}
                     </p>
                   </div>
@@ -702,7 +693,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                       {t("features.stocks.common.costAverage")}
                     </span>
                     <p className="font-medium text-[var(--text)] tabular-nums">
-                      {fmtCurrency(s.avgCost || 0, s.currency, locale)}
+                      {sharePrice(s.avgCost || 0, s.currency, locale)}
                     </p>
                   </div>
                   <div>
@@ -710,7 +701,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                       {t("features.stocks.portfolio.marketValue")}
                     </span>
                     <p className="font-medium text-[var(--text)] tabular-nums">
-                      {fmtCurrency(s.marketValue, s.currency, locale)}
+                      {stockMoney(s.marketValue, s.currency, locale)}
                     </p>
                   </div>
                 </div>
@@ -725,7 +716,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className={`text-base font-bold tabular-nums ${plClass(ep)}`}>
-                        {fmtPL(ep, locale, s.currency)}
+                        {stockGain(ep, s.currency, locale)}
                       </p>
                       {ep !== 0 && (
                         <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${plBadgeClass(ep)}`}>
@@ -740,7 +731,7 @@ export default function PortfolioClient(_props: { user?: any } = {}) {
                       {t("features.stocks.portfolio.totalDividend")}
                     </p>
                     <p className="text-sm font-semibold text-[var(--today-text)] tabular-nums">
-                      {fmtCurrency(s.totalDividend, s.currency, locale)}
+                      {stockMoney(s.totalDividend, s.currency, locale)}
                     </p>
                   </div>
                 </div>

@@ -38,12 +38,8 @@ import {
   KawaiiIncomeLeafIcon,
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
+import { sharePrice, stockMoney } from "@/lib/stockMoney";
 
-function fmtCurrency(n: number | string, currency: string, locale: string) {
-  const code = String(currency || "TWD").toUpperCase();
-  const digits = code === "TWD" ? 0 : 2;
-  return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
 
 const EMPTY_FORM = {
   stockId: "",
@@ -589,12 +585,12 @@ export default function StockTxClient(_props: { user?: any } = {}) {
                     {Number(tx.shares).toLocaleString(localeTag(locale))}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {fmtCurrency(tx.price, tx.currency, locale)}
+                    {sharePrice(tx.price, tx.currency, locale)}
                   </TableCell>
                   <TableCell
                     className={`font-semibold tabular-nums ${isBuy ? "text-[var(--expense)]" : "text-[var(--income)]"}`}
                   >
-                    {fmtCurrency(total, tx.currency, locale)}
+                    {stockMoney(total, tx.currency, locale)}
                   </TableCell>
                   <TableCell className="flex gap-2">
                     {canWrite && <>

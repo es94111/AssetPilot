@@ -286,6 +286,10 @@ void main() {
     expect(money(-1260, ' TWD '), '-NT\$ 1,260');
     expect(money(1260, 'twd'), twd(1260));
     expect(money(26.5, 'USD'), contains('26.50'));
+    // 台股的每股價格有小數，不能取整數。
+    expect(sharePrice(68.4, 'TWD'), 'NT\$ 68.40');
+    expect(sharePrice(1465, 'TWD'), 'NT\$ 1,465');
+    expect(sharePrice(271.3, 'USD'), money(271.3, 'USD'));
   });
 
   testWidgets('外幣支出先顯示臺幣金額，再顯示有負號的原幣', (tester) async {

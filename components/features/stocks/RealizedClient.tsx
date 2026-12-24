@@ -26,16 +26,8 @@ import {
   KawaiiSparkleIcon,
   KawaiiTrendUpIcon,
 } from "@/components/icons/KawaiiIcons";
+import { sharePrice, stockGain, stockMoney } from "@/lib/stockMoney";
 
-function fmtCurrency(n: number | string, currency: string, locale: string) {
-  const code = String(currency || "TWD").toUpperCase();
-  const digits = code === "TWD" ? 0 : 2;
-  return `${code === "TWD" ? "NT$" : "$"} ${(Number(n) || 0).toLocaleString(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
-function fmtPL(n: number | string, locale: string, currency = "TWD") {
-  const num = Number(n) || 0;
-  return `${num > 0 ? "+" : ""}${fmtCurrency(num, currency, locale)}`;
-}
 function plClass(n: number | string) {
   const num = Number(n) || 0;
   return num > 0 ? "text-[var(--income)]" : num < 0 ? "text-[var(--expense)]" : "text-[var(--text)]";
@@ -148,7 +140,7 @@ export default function RealizedClient(_props: { user?: any } = {}) {
   const summaryCards = [
     {
       label: t("features.stocks.common.totalRealizedPL"),
-      value: fmtPL(totalPL, locale),
+      value: stockGain(totalPL, "TWD", locale),
       color: plClass(totalPL),
       Icon: KawaiiCoinBadge,
       medallionBg: totalPL >= 0 ? "bg-[var(--income-bg)]" : "bg-[var(--expense-bg)]",
@@ -165,7 +157,7 @@ export default function RealizedClient(_props: { user?: any } = {}) {
     },
     {
       label: t("features.stocks.common.yearRealizedPL"),
-      value: fmtPL(yearPL, locale),
+      value: stockGain(yearPL, "TWD", locale),
       color: plClass(yearPL),
       Icon: KawaiiCalendarSakuraIcon,
       medallionBg: "bg-[var(--today-bg)]",
@@ -290,20 +282,20 @@ export default function RealizedClient(_props: { user?: any } = {}) {
                     {Number(r.shares).toLocaleString(localeTag(locale))}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {fmtCurrency(r.sellPrice, r.currency, locale)}
+                    {sharePrice(r.sellPrice, r.currency, locale)}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {fmtCurrency(r.costPerShare || 0, r.currency, locale)}
+                    {sharePrice(r.costPerShare || 0, r.currency, locale)}
                   </TableCell>
                   <TableCell className="tabular-nums">
-                    {fmtCurrency(
+                    {stockMoney(
                       r.feeAndTax ?? (r.fee || 0) + (r.tax || 0),
                       r.currency,
                       locale,
                     )}
                   </TableCell>
                   <TableCell className={`font-semibold tabular-nums ${plClass(plNum)}`}>
-                    {fmtPL(r.realizedPL, locale, r.currency)}
+                    {stockGain(r.realizedPL, r.currency, locale)}
                   </TableCell>
                   <TableCell>
                     <span

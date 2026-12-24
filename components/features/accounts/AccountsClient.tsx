@@ -540,9 +540,9 @@ export default function AccountsClient() {
             </Button>
           </div>}
         </div>
-        {fxSettings.lastSyncedAt && (
+        {fxSettings.lastSyncedAt ? (
           <p className="text-xs text-slate-500">{t('features.accounts.fx.lastSynced', { date: new Date(fxSettings.lastSyncedAt).toLocaleString(localeTag(locale)) })}</p>
-        )}
+        ) : null}
         {fxRates.filter((r) => r.currency !== 'TWD').length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

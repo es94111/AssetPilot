@@ -526,8 +526,8 @@ class _HoldingTile extends StatelessWidget {
         subtitle: Text(
           trKey('mobileDynamicStockHoldingSubtitle', {
             'shares': intFmt(s.totalShares),
-            'avgCost': money(s.avgCost, s.currency),
-            'currentPrice': money(s.currentPrice, s.currency),
+            'avgCost': sharePrice(s.avgCost, s.currency),
+            'currentPrice': sharePrice(s.currentPrice, s.currency),
           }),
         ),
         trailing: Column(
@@ -683,7 +683,7 @@ class _StockTxnTabState extends State<_StockTxnTab> {
                           trKey('mobileDynamicStockTransactionSubtitle', {
                             'date': t.date,
                             'shares': intFmt(t.shares),
-                            'price': money(t.price, t.currency),
+                            'price': sharePrice(t.price, t.currency),
                           }),
                         ),
                         trailing: Text(

@@ -21,6 +21,7 @@ import {
   KawaiiPlusHeartIcon,
   KawaiiSparkleIcon,
 } from '@/components/icons/KawaiiIcons';
+import { budgetTotals, isTotalBudget } from '@/lib/budgetTotals';
 
 const EMPTY_FORM = { categoryId: '', amount: '', period: 'monthly' };
 
@@ -103,8 +104,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
   };
 
-  const totalBudget = budgets.reduce((s, b) => s + (Number(b.amount) || 0), 0);
-  const totalSpent = budgets.reduce((s, b) => s + (Number(b.used) || 0), 0);
+  const { amount: totalBudget, used: totalSpent } = budgetTotals(budgets);
 
   const content = (
     <div className="space-y-6">
@@ -192,8 +192,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
           {budgets.map(b => {
             const used = pct(b.used, b.amount);
             const overBudget = Number(b.used) > Number(b.amount);
-            const isTotalBudget = !(b.category_id || b.categoryId);
-            const catName = !isTotalBudget ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
+            const catName = !isTotalBudget(b) ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
             return (
               <div key={b.id} className="p-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs space-y-3">
                 <div className="flex justify-between items-start gap-2">
@@ -203,7 +202,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
                       style={{ background: overBudget ? 'var(--expense-bg)' : 'var(--primary-light-bg)' }}
                       aria-hidden="true"
                     >
-                      {isTotalBudget
+                      {isTotalBudget(b)
                         ? <KawaiiBudgetJarIcon size={19} />
                         : <KawaiiCategoryIcon category={catName} type="expense" size={19} />}
                     </span>

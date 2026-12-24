@@ -198,3 +198,25 @@ func TestCategorySuggestions(t *testing.T) {
 	e.exec("INSERT INTO user_settings (user_id, ai_assist_enabled, updated_at) VALUES ('viewer', 0, 1)")
 	e.want("viewer", "POST", path, body, 200, `{"enabled":false,`+empty)
 }
+
+// 正式站的交易帳戶不可以是 NULL。沒有指定帳戶也要能新增、讀取、改分類與刪除，回應和全新的結構相同。
+func TestCreateWithoutAccountInLegacyDatabase(t *testing.T) {
+	e := prepare(t, testdb.NewLegacy(t, 5))
+	e.basics("u", "")
+	for _, body := range []string{`{"type":"expense","amount":5,"date":"2026-11-20"}`, `{"type":"income","amount":5,"date":"2026-11-20","accountId":null}`, `{"type":"expense","amount":5,"date":"2026-11-20","accountId":""}`} {
+		made := e.read(201, "u", "POST", "/transactions", body)["transaction"].(obj)
+		at := "/transactions/" + made["id"].(string)
+		read := e.read(200, "u", "GET", at, "")["transaction"].(obj)
+		if made["accountId"] != nil || read["accountId"] != nil || read["amount"] != 5.0 {
+			t.Errorf("%s 得到 %v，讀回 %v", body, made, read)
+		}
+		if e.count("transactions WHERE id = $1 AND account_id = ''", made["id"]) != 1 {
+			t.Errorf("%s 沒有存成空字串", body)
+		}
+		patch := fmt.Sprintf(`{"categoryId":%q,"expectedCategoryId":null,"expectedUpdatedAt":%.0f}`, map[any]string{"expense": "lunch", "income": "salary"}[made["type"]], read["updatedAt"])
+		e.read(200, "u", "PATCH", at+"/category", patch)
+	}
+	if n := len(e.read(200, "u", "GET", "/transactions", "")["transactions"].([]any)); n != 3 {
+		t.Errorf("清單有 %d 筆，應為 3 筆", n)
+	}
+}

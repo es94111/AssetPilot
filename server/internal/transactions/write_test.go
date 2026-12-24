@@ -2,6 +2,7 @@ package transactions_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -229,5 +230,34 @@ func TestFindEditBlock(t *testing.T) {
 	}
 	if b := transactions.FindEditBlock(new(int64(1))); b == nil || b.Code != "FxFeeImmutable" || b.Status != 422 {
 		t.Errorf("%+v", b)
+	}
+}
+
+// 正式站的交易帳戶不可以是 NULL。新增時沒有帳戶、修改與批次修改時清除帳戶都要成功，手續費跟著清除。
+func TestNoAccountInLegacyDatabase(t *testing.T) {
+	e := prepare(t, testdb.NewLegacy(t, 5)).batch()
+	none := map[string]any{"account_id": ""}
+	made := e.create(`{"type":"income","amount":100,"date":"2026-01-02"}`)
+	e.wantRow(made.ID, none)
+
+	card := `{"type":"expense","accountId":"card","currency":"USD","amount":10,"fxRate":32,"fxFee":5,"date":"2026-01-02"}`
+	one, many := e.create(card), e.create(card)
+	if one.FeeID == nil || many.FeeID == nil {
+		t.Fatal("沒有產生手續費")
+	}
+	e.put(one.ID, `{"type":"expense","accountId":"","currency":"USD","amount":10,"fxRate":32,"fxFee":5,"date":"2026-01-03"}`)
+	e.wantRow(one.ID, map[string]any{"account_id": "", "date": "2026-01-03"})
+	if n := e.count("linked_id = $1 AND is_fx_fee = 1 AND account_id <> ''", one.ID); n != 0 {
+		t.Error("手續費還留在原本的帳戶")
+	}
+	for _, account := range []string{`""`, "null"} {
+		if w := e.Do("u", "POST", path+"/batch-update", `{"ids":["`+many.ID+`"],"patch":{"accountId":`+account+`}}`); w.Code != 200 {
+			t.Fatalf("%s 得到 %d %s", account, w.Code, w.Body)
+		}
+		e.wantRow(many.ID, none)
+		e.wantRow(*many.FeeID, none)
+	}
+	if w := e.Do("u", "GET", path, ""); w.Code != 200 || strings.Contains(w.Body.String(), `"accountId":"card"`) {
+		t.Errorf("清單得到 %d %s", w.Code, w.Body)
 	}
 }

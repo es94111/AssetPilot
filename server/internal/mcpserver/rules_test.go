@@ -71,3 +71,19 @@ func TestWebhookEvents(t *testing.T) {
 		t.Errorf("得到 %s\n應為 %s", got, want)
 	}
 }
+
+// 正式站的交易帳戶不可以是 NULL。MCP 省略帳戶時自動代入唯一的帳戶，沒有帳戶或有好幾個時拒絕，不會留下沒有帳戶的交易。
+func TestCreateInLegacyDatabase(t *testing.T) {
+	s := setup(t, testdb.NewLegacy(t, 5))
+	income := obj{"type": "income", "amount": 5}
+	s.refuse("u", "create_transaction", income, errAccount.Error())
+	s.account("u", "bank", "bank", "銀行", "TWD", 1000, "")
+	first := s.must("u", "create_transaction", income)["id"].(string)
+	s.account("u", "cash", "cash", "現金", "TWD", 0, "")
+	s.refuse("u", "create_transaction", income, "使用者名下有多個帳戶，請指定 accountId")
+	s.must("u", "create_transaction", obj{"type": "transfer", "amount": 5, "fromAccountId": "bank", "toAccountId": "cash"})
+	s.must("u", "update_transaction_note", obj{"transactionId": first, "note": "薪水"})
+	if got := s.text("SELECT string_agg(concat_ws('|', type, account_id, transfer_to_account_id, note), ' ' ORDER BY type) FROM transactions"); got != "income|bank||薪水 transfer_in|cash|bank|轉帳 transfer_out|bank|cash|轉帳" {
+		t.Error(got)
+	}
+}

@@ -290,3 +290,24 @@ func TestLongBacklogContinuesInBackground(t *testing.T) {
 		t.Errorf("背景補了 %d 與 %d 筆", b, c)
 	}
 }
+
+// 正式站的交易帳戶不可以是 NULL。沒有指定帳戶的固定收支照常補登，手續費也一樣，再處理一次不能重複。
+func TestPostWithoutAccountInLegacyDatabase(t *testing.T) {
+	t.Parallel()
+	st := start(t, testdb.NewLegacy(t, 5), "")
+	st.person("u", "Asia/Taipei")
+	st.want("u", "POST", "/api/recurring/process", "", 200, `{"generated":0}`)
+	id := created(t, st.send("u", "POST", api, `{"type":"income","amount":280,"frequency":"daily","startDate":"2026-12-22"}`))
+	st.rule("u", "empty", "monthly", "2026-12-23", "account_id = ''")
+	st.rule("u", "null", "monthly", "2026-12-23", "account_id = NULL, fx_fee = 3")
+	st.process("u", "4")
+	st.process("u", "0")
+	st.wantDates(id, "2026-12-22", "2026-12-23")
+	got := st.column("SELECT concat_ws('|', source_recurring_id, is_fx_fee, account_id, amount) FROM transactions WHERE source_recurring_id <> $1 ORDER BY 1", id)
+	if want := []string{"empty|0||70", "null|0||70", "null|1||3"}; !slices.Equal(got, want) {
+		t.Errorf("得到 %v，應為 %v", got, want)
+	}
+	if st.log() != "" {
+		t.Error(st.log())
+	}
+}

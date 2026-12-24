@@ -5,11 +5,13 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -62,6 +64,47 @@ func TestQueriesFitLegacySchema(t *testing.T) {
 				t.Errorf("%s 的結果 %s：全新的結構是 %s，舊結構是 %s", name, f.Name, typeName(f.DataTypeOID), typeName(got.Fields[i].DataTypeOID))
 			}
 		}
+	}
+}
+
+var insertInto = regexp.MustCompile(`(?i)INSERT INTO (?:public\.)?(\w+)(?: AS \w+)?\s*\(([^)]*)\)`)
+
+// 新增資料時沒有寫入的欄位會用預設值，兩種結構的預設值不同時，結果就不一樣。
+func TestInsertsDoNotDependOnDefaults(t *testing.T) {
+	t.Parallel()
+	defaults := func(s *store.Store) map[string]string {
+		rows, err := s.Pool.Query(t.Context(), `SELECT table_name || '.' || column_name, COALESCE(column_default, CASE is_nullable WHEN 'NO' THEN '一定要寫入' ELSE 'NULL' END)
+			FROM information_schema.columns WHERE table_schema = 'public'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]string{}
+		var name, value string
+		if _, err := pgx.ForEachRow(rows, []any{&name, &value}, func() error { out[name] = value; return nil }); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	fresh, old := defaults(testdb.NewFresh(t)), defaults(testdb.NewLegacy(t, 5))
+	// 這兩欄的預設值不同，但讀取時當成一樣，而且兩種結構都和 Node 寫入的相同。
+	harmless := []string{"stock_recurring.next_date", "user_settings.pinned_currencies"}
+	checked := 0
+	for query, sql := range generatedQueries(t) {
+		for _, m := range insertInto.FindAllStringSubmatch(sql, -1) {
+			checked++
+			written := map[string]bool{}
+			for name := range strings.SplitSeq(m[2], ",") {
+				written[strings.Trim(strings.TrimSpace(name), `"`)] = true
+			}
+			for column, value := range old {
+				if name, ok := strings.CutPrefix(column, m[1]+"."); ok && !written[name] && fresh[column] != "" && fresh[column] != value && !slices.Contains(harmless, column) {
+					t.Errorf("%s 沒有寫入 %s：全新的結構是 %s，舊結構是 %s", query, column, fresh[column], value)
+				}
+			}
+		}
+	}
+	if checked < 70 {
+		t.Errorf("只檢查了 %d 條", checked)
 	}
 }
 

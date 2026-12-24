@@ -679,6 +679,11 @@
     "description": "Web path: offlineDrafts.postedPhotoHint",
     "x-webPath": "offlineDrafts.postedPhotoHint"
   },
+  "offlineDraftsPostedNoPhotoHint": "交易已經記好，但照片沒有上傳，也沒辦法先存在手機。請到這筆交易重新加照片。",
+  "@offlineDraftsPostedNoPhotoHint": {
+    "description": "Web path: offlineDrafts.postedNoPhotoHint",
+    "x-webPath": "offlineDrafts.postedNoPhotoHint"
+  },
   "offlineDraftsSavedAt": "儲存於 {time}",
   "@offlineDraftsSavedAt": {
     "description": "Web path: offlineDrafts.savedAt",
@@ -703,6 +708,11 @@
   "@offlineDraftsDiscardHint": {
     "description": "Web path: offlineDrafts.discardHint",
     "x-webPath": "offlineDrafts.discardHint"
+  },
+  "offlineDraftsDiscardPostedHint": "這筆交易已經在帳上，不會受影響。捨棄後，還沒上傳的照片不會補傳。",
+  "@offlineDraftsDiscardPostedHint": {
+    "description": "Web path: offlineDrafts.discardPostedHint",
+    "x-webPath": "offlineDrafts.discardPostedHint"
   },
   "offlineDraftsPendingHint": "有 {count} 筆草稿等待確認。草稿不會自動入帳，請確認後再送出。",
   "@offlineDraftsPendingHint": {
@@ -8206,6 +8216,11 @@
   "@featuresOfflineSaveFailed": {
     "description": "Web path: features.offline.saveFailed",
     "x-webPath": "features.offline.saveFailed"
+  },
+  "featuresOfflineUnsureRetry": "剛才那次沒有收到回應，而你改過內容。請在連線後再按一次儲存，才不會留下兩筆。",
+  "@featuresOfflineUnsureRetry": {
+    "description": "Web path: features.offline.unsureRetry",
+    "x-webPath": "features.offline.unsureRetry"
   },
   "featuresOfflineQueuedPhotosSkipped": "已離線儲存；已選 {count} 張照片不會上傳，恢復連線後可再補上",
   "@featuresOfflineQueuedPhotosSkipped": {

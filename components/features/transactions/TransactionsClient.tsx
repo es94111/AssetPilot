@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerId, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
+import { ApiResponseError, apiGet, apiPost, apiPut, apiDelete, activeLedgerFileUrl, getActiveLedgerId, getActiveLedgerHeaders, notifyDataChanged, isNetworkError, DATA_CHANGED_EVENT } from '../../../lib/clientApi';
 import { enqueueOffline } from '../../../lib/clientOfflineQueue';
 import { newQueueId } from '../../../lib/offlineQueueCore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -151,7 +151,12 @@ function readFilters(searchParams: QueryParams) {
   };
 }
 
-const newCreateAttempt = () => ({ clientRef: newQueueId(), transferRef: newQueueId(), transferSent: false });
+type CreateRequest = { url: string; body: Record<string, unknown> };
+
+/** 一次新增。unsure 是送出後沒有收到回應的內容，伺服器可能已經記好。 */
+const newCreateAttempt = (): { ref: string; unsure: CreateRequest | null } => ({ ref: newQueueId(), unsure: null });
+
+const sameRequest = (a: CreateRequest, b: CreateRequest) => JSON.stringify(a) === JSON.stringify(b);
 
 function labelForType(type: string, t: (path: string) => string) {
   if (type === 'income') return t('features.transactions.typeLabels.income');
@@ -190,7 +195,7 @@ export default function TransactionsClient() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterDraft, setFilterDraft] = useState(EMPTY_FILTERS);
   const [modal, setModal] = useState(false);
-  // 重按儲存沿用同一個識別碼，伺服器才認得是同一筆，不會記成兩筆。每次開啟表單換新的。
+  // 內容沒改時，重按儲存沿用同一個識別碼，伺服器才認得是同一筆。每次開啟表單換新的。
   const createAttempt = useRef(newCreateAttempt());
   const formOrigin = useRef<HTMLElement | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
@@ -734,7 +739,6 @@ export default function TransactionsClient() {
     setOcrState(null);
     setSaving(true);
     setFormError('');
-    const { clientRef } = createAttempt.current;
     const isForex = form.currency && form.currency !== 'TWD';
     const body = {
       date: form.date,
@@ -769,13 +773,11 @@ export default function TransactionsClient() {
         }
       } else {
         try {
-          saved = await apiPost('/api/transactions', { ...body, clientRef });
-          // 上次其實已經記好，只是回應沒有送回來。伺服器不會再新增，改用這次的內容更新。
-          if (saved.inserted === false) await apiPut(`/api/transactions/${saved.id}`, body);
+          saved = await create({ url: '/api/transactions', body });
         } catch (networkError: any) {
           if (!isNetworkError(networkError)) throw networkError;
           // 離線（或連線中斷）：改存本機佇列，恢復連線後由 OfflineSyncStatus 自動送出。
-          const { persisted } = enqueueOffline('transaction', body, clientRef);
+          const { persisted } = enqueueOffline('transaction', body, createAttempt.current.ref);
           if (!persisted) {
             // 本機儲存不可用（隱私模式／配額用盡）：不可謊稱已儲存，必須讓使用者知道。
             setFormError(t('features.offline.saveFailed'));
@@ -811,6 +813,34 @@ export default function TransactionsClient() {
     setSaving(false);
   }
 
+  /**
+   * 送出新增。上次沒有收到回應時，伺服器可能已經記好：
+   * 內容沒改就用同一個識別碼重送，伺服器不會再新增。內容改過就先把上次那一筆刪掉，再記新的。
+   */
+  async function create(request: CreateRequest): Promise<any> {
+    const { unsure } = createAttempt.current;
+    try {
+      if (unsure && !sameRequest(unsure, request)) {
+        const earlier = await apiPost(unsure.url, { ...unsure.body, clientRef: createAttempt.current.ref });
+        await apiDelete(`/api/transactions/${earlier.id ?? earlier.transferOut.id}`);
+        createAttempt.current = newCreateAttempt();
+      }
+    } catch (error) {
+      // 離線佇列不知道要先刪掉上次那一筆，所以留在表單，請使用者連線後再存。
+      throw isNetworkError(error) ? new Error(t('features.offline.unsureRetry')) : error;
+    }
+    try {
+      return await apiPost(request.url, { ...request.body, clientRef: createAttempt.current.ref });
+    } catch (error) {
+      const refused = error instanceof ApiResponseError && error.status >= 400 && error.status < 500;
+      if (!refused && !isNetworkError(error)) {
+        createAttempt.current.unsure = request;
+        void load(page); // 其實已經記好時，後面的清單看得到
+      }
+      throw error;
+    }
+  }
+
   async function handleTransferSave() {
     if (!transferAccounts.fromAccountId || !transferAccounts.toAccountId) {
       setFormError(t('features.transactions.messages.transferAccountsRequired'));
@@ -822,9 +852,6 @@ export default function TransactionsClient() {
     }
     setSaving(true);
     setFormError('');
-    const { transferRef } = createAttempt.current;
-    const retry = createAttempt.current.transferSent;
-    createAttempt.current.transferSent = true;
     const transferPayload = {
       date: form.date,
       amount: Number(form.amount),
@@ -833,21 +860,14 @@ export default function TransactionsClient() {
       note: form.note,
     };
     try {
-      const { transferOut } = await apiPost('/api/transactions/transfer', { ...transferPayload, clientRef: transferRef });
-      // 上次可能已經記好，只是回應沒有送回來。伺服器會回原本那一筆，改用這次的內容更新。
-      if (retry && transferOut?.id) {
-        await apiPut(`/api/transactions/${transferOut.id}`, {
-          type: 'transfer_out', date: transferPayload.date, amount: transferPayload.amount, note: transferPayload.note,
-          accountId: transferPayload.fromAccountId, toAccountId: transferPayload.toAccountId,
-        });
-      }
+      await create({ url: '/api/transactions/transfer', body: transferPayload });
       closeTransactionModal();
       await load(page);
       notifyDataChanged('transactions');
     } catch (e: any) {
       if (isNetworkError(e)) {
         // 離線：整筆轉帳（含配對兩腳）排入佇列，恢復連線後一次送出。
-        const { persisted } = enqueueOffline('transfer', transferPayload, transferRef);
+        const { persisted } = enqueueOffline('transfer', transferPayload, createAttempt.current.ref);
         if (!persisted) {
           setFormError(t('features.offline.saveFailed'));
         } else {

@@ -869,7 +869,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     String? postedId,
   }) async {
     final service = OfflineDraftService.instance;
-    await service.save(
+    final draft = await service.save(
       payload: body,
       clientRef: isTransfer ? _transferRef : _transactionRef,
       postedTransactionId: postedId,
@@ -878,15 +878,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           : OfflineDraftKind.transaction,
       photoPaths: _photos.map((p) => p.path).toList(),
     );
+    // 交易已經入帳，照片又存不下來（例如空間不足）：草稿沒有東西可以補傳。
+    final nothingLeft = postedId != null && draft.photoPaths.isEmpty;
+    if (nothingLeft) await service.discard(draft);
     if (!mounted) return;
     setState(() => _saving = false);
     toast(
       context,
-      trKey(
-        postedId == null
-            ? 'offlineDraftsSavedHint'
-            : 'offlineDraftsPostedPhotoHint',
-      ),
+      trKey(switch ((postedId, nothingLeft)) {
+        (null, _) => 'offlineDraftsSavedHint',
+        (_, true) => 'offlineDraftsPostedNoPhotoHint',
+        _ => 'offlineDraftsPostedPhotoHint',
+      }),
+      isError: nothingLeft,
     );
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (mounted) Navigator.pop(context, true);

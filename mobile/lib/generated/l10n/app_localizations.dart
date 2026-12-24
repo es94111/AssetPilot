@@ -899,6 +899,12 @@ abstract class AppLocalizations {
   /// **'交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。'**
   String get offlineDraftsPostedPhotoHint;
 
+  /// Web path: offlineDrafts.postedNoPhotoHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易已經記好，但照片沒有上傳，也沒辦法先存在手機。請到這筆交易重新加照片。'**
+  String get offlineDraftsPostedNoPhotoHint;
+
   /// Web path: offlineDrafts.savedAt
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -928,6 +934,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'捨棄後無法復原，且不會計入任何帳目。'**
   String get offlineDraftsDiscardHint;
+
+  /// Web path: offlineDrafts.discardPostedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這筆交易已經在帳上，不會受影響。捨棄後，還沒上傳的照片不會補傳。'**
+  String get offlineDraftsDiscardPostedHint;
 
   /// Web path: offlineDrafts.pendingHint
   ///
@@ -9274,6 +9286,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'無法在此瀏覽器儲存離線資料（可能為隱私模式或儲存空間已滿），請檢查網路後重試。'**
   String get featuresOfflineSaveFailed;
+
+  /// Web path: features.offline.unsureRetry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才那次沒有收到回應，而你改過內容。請在連線後再按一次儲存，才不會留下兩筆。'**
+  String get featuresOfflineUnsureRetry;
 
   /// Web path: features.offline.queuedPhotosSkipped
   ///

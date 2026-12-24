@@ -113,7 +113,13 @@ class _OfflineDraftsScreenState extends State<OfflineDraftsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(trKey('offlineDraftsDiscardTitle')),
-        content: Text(trKey('offlineDraftsDiscardHint')),
+        content: Text(
+          trKey(
+            draft.postedTransactionId == null
+                ? 'offlineDraftsDiscardHint'
+                : 'offlineDraftsDiscardPostedHint',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

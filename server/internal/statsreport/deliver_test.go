@@ -188,10 +188,14 @@ func TestInterruptedDelivery(t *testing.T) {
 
 // 兩個程式各收到 10 個執行同一份報表的請求，只能寄出一封。
 func TestDeliveredOnce(t *testing.T) {
-	for _, freq := range []string{"daily", "monthly"} {
+	for _, freq := range []string{"daily", "monthly", "monthly/舊結構"} {
 		for _, locked := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/上鎖=%v", freq, locked), func(t *testing.T) {
 				db := testdb.NewSize(t, testdb.Workers+2)
+				freq, legacy := strings.CutSuffix(freq, "/舊結構")
+				if legacy || testdb.Legacy() { // 沒有不重複的索引
+					db, legacy = testdb.NewLegacy(t, testdb.Workers+2), true
+				}
 				users(t, db)
 				if !locked {
 					testdb.DisableLocks(t, db)
@@ -215,8 +219,8 @@ func TestDeliveredOnce(t *testing.T) {
 				if letters != count["completed"] {
 					t.Errorf("寄出 %d 封，結果是 %v", letters, count)
 				}
-				// 月報另有唯一索引，不上鎖也只寄一次，所以不當作對照組。
-				if once := letters == 1; once != (locked || freq == "monthly") {
+				// 全新的結構另有唯一索引，月報不上鎖也只寄一次，所以不當作對照組。
+				if once := letters == 1; once != (locked || freq == "monthly" && !legacy) {
 					t.Errorf("上鎖=%v 時寄出 %d 封：%v", locked, letters, count)
 				}
 			})

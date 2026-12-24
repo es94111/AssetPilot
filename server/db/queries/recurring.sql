@@ -40,9 +40,9 @@ SELECT COALESCE((SELECT COALESCE(u.timezone, '') FROM users u WHERE u.id = @owne
 
 -- name: RecurringInsert :exec
 INSERT INTO recurring (id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note,
-                       is_active, last_generated, needs_attention, updated_at, created_at, fx_fee, exclude_from_stats)
+                       is_active, last_generated, needs_attention, updated_at, fx_fee, exclude_from_stats)
 VALUES (@id, @user_id, @type, @amount, @currency::text, @fx_rate::text, sqlc.narg(category_id), sqlc.narg(account_id),
-        @frequency, @start_date::text, @note::text, 1, NULL, 0, @now_ms::bigint, NULL, @fx_fee::numeric, @exclude_from_stats::bigint);
+        @frequency, @start_date::text, @note::text, 1, NULL, 0, @now_ms::bigint, @fx_fee::numeric, @exclude_from_stats::bigint);
 
 -- name: RecurringUpdate :exec
 UPDATE recurring

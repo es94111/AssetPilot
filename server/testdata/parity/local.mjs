@@ -32,7 +32,10 @@ for (const name of ['.env', '.env.local', '.env.production', '.env.production.lo
 }
 if (!existsSync(join(reference, 'build/BUILD_ID'))) throw new Error('參考版本還沒有建置，請執行 node tools/node-reference.mjs --build');
 
-const image = 'postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73';
+// TEST_POSTGRES=19 改用 PostgreSQL 19，TEST_SCHEMA=legacy 改用從早期版本升級上來的資料庫結構。
+const image = process.env.TEST_POSTGRES === '19'
+  ? 'postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61'
+  : 'postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73';
 for (const name of only ? [only] : suites.keys()) {
   for (const [index, cases] of runsFor(name).entries()) {
     console.log('Comparing suite', name + (index ? '-initialized' : ''), requestsFor(cases).length, 'requests per station');
@@ -79,7 +82,7 @@ async function runSuite(name, index) {
     }
     const flags = ['--experimental-transform-types', '--import', script('reference-hooks.mjs'), '--import', './tests/setup/register.mjs'];
     const env = {
-      PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1',
+      PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', TEST_SCHEMA: process.env.TEST_SCHEMA ?? '',
       ASSETPILOT_GO_JOBS: 'invoice-match,recurring,stock-recurring,stock-price,webhook,reports,restic,push,keyring,audit-prune',
     };
     if (name === 'core') {

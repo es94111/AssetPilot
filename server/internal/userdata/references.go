@@ -110,6 +110,13 @@ func (m *merger) check(ctx context.Context, table string, rows []row) ([]row, er
 		}
 		rows = kept
 	}
+	if table == "transactions" && m.needAccount {
+		for _, v := range rows {
+			if v["account_id"] == nil {
+				v["account_id"] = ""
+			}
+		}
+	}
 	return rows, nil
 }
 

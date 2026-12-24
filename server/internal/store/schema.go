@@ -93,7 +93,7 @@ var kindNames = map[string]string{
 //
 // 多出來的東西不擋啟動，部署者可能自己加過，Node 版也照常運作。其中限制和觸發器
 // 會影響寫入結果，所以用 extra 回傳名稱，讓呼叫端寫進紀錄。
-// db/schema.upgraded 列出的舊版升級差異也不算錯誤。
+// db/schema.upgraded 與 db/schema.legacy 列出的舊版差異也不算錯誤。
 func (s *Store) VerifySchema(ctx context.Context) (extra []string, err error) {
 	objects, err := SchemaObjects(ctx, s.Pool)
 	if err != nil {
@@ -120,16 +120,17 @@ func VerifySchemaIn(ctx context.Context, tx pgx.Tx) error {
 }
 
 func checkSchema(objects []SchemaObject) (extra []string, err error) {
-	expected, upgraded := schemaLines(db.Fingerprint), schemaLines(db.Upgraded)
+	expected, upgraded := schemaLines(db.Fingerprint), upgradedLines()
 	actual := schemaLines(SchemaFingerprint(objects))
 	e := &SchemaError{}
 	for _, o := range slices.SortedFunc(maps.Keys(expected), schemaKey.compare) {
 		if table := o.table(); table.name != "" && actual[table] == "" {
 			continue // 整張表都沒有，不必再列出它的每個欄位
 		}
-		got, old := actual[o], upgraded[o]
+		got := actual[o]
+		known := func(old string) bool { return got == "" && old == "-" || got != "" && got == digest(old) }
 		switch {
-		case got == expected[o], got == "" && old == "-", got != "" && got == digest(old):
+		case got == expected[o], slices.ContainsFunc(upgraded[o], known):
 		case got == "":
 			e.Missing = append(e.Missing, o.String())
 		default:
@@ -167,10 +168,21 @@ func (k schemaKey) table() schemaKey {
 // schemaLines 讀取「種類、名稱、內容」三欄的文字，略過註解。
 func schemaLines(text string) map[schemaKey]string {
 	m := map[schemaKey]string{}
+	eachSchemaLine(text, func(k schemaKey, content string) { m[k] = content })
+	return m
+}
+
+// upgradedLines 是舊資料庫裡可以接受的定義。同一項可能有好幾種，不同時期開始使用的資料庫不一樣。
+func upgradedLines() map[schemaKey][]string {
+	m := map[schemaKey][]string{}
+	eachSchemaLine(db.Upgraded+db.Legacy, func(k schemaKey, content string) { m[k] = append(m[k], content) })
+	return m
+}
+
+func eachSchemaLine(text string, fn func(k schemaKey, content string)) {
 	for line := range strings.Lines(text) {
 		if fields := strings.SplitN(strings.TrimSuffix(line, "\n"), "\t", 3); len(fields) == 3 && !strings.HasPrefix(line, "#") {
-			m[schemaKey{fields[0], fields[1]}] = fields[2]
+			fn(schemaKey{fields[0], fields[1]}, fields[2])
 		}
 	}
-	return m
 }

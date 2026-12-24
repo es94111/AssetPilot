@@ -7,6 +7,7 @@ package testdb
 import (
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"fmt"
 	// nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- 只用來打散測試的重試時間
 	"math/rand/v2"
@@ -29,6 +30,25 @@ import (
 // Workers 是併發測試同時送出的請求數。
 const Workers = 20
 
+// legacy 是從 SQLite 時代一路升級上來的資料庫結構，欄位的型別、預設值、限制都和全新安裝不同，
+// 還少了幾個沒有用到的欄位。v6 不會補齊，正式站就是這一種，所以兩種結構都要能用。
+//
+//go:embed legacy.sql
+var legacy string
+
+//go:embed legacy_defaults.sql
+var legacyDefaults string
+
+// Legacy 表示這次測試使用舊結構：TEST_SCHEMA=legacy go test ./...
+func Legacy() bool { return os.Getenv("TEST_SCHEMA") == "legacy" }
+
+func schema() string {
+	if Legacy() {
+		return legacy + legacyDefaults
+	}
+	return db.Schema
+}
+
 var allowed = regexp.MustCompile(`^/[a-zA-Z0-9_]+_(test|e2e)$`)
 
 // New 複製一個只給這個測試用的資料庫，結構和預設資料與 Node 的 initDB() 相同。
@@ -41,8 +61,19 @@ func New(t testing.TB) *store.Store {
 // NewSize 可以指定連線池大小。併發測試用 Workers，並先呼叫 Warm。
 func NewSize(t testing.TB, conns int32) *store.Store {
 	t.Helper()
+	return open(t, conns, schema())
+}
+
+// NewLegacy 和 NewSize 相同，但一律使用舊結構，見 legacy。
+func NewLegacy(t testing.TB, conns int32) *store.Store {
+	t.Helper()
+	return open(t, conns, legacy)
+}
+
+func open(t testing.TB, conns int32, structure string) *store.Store {
+	t.Helper()
 	base := baseURL(t)
-	source := template(t, base)
+	source := template(t, base, structure)
 	name := "ap_" + ids.New() + "_test"
 	admin(t, base, "CREATE DATABASE "+quote(name)+" TEMPLATE "+quote(source))
 	t.Cleanup(func() { admin(t, base, "DROP DATABASE IF EXISTS "+quote(name)+" WITH (FORCE)") })
@@ -93,19 +124,19 @@ func admin(t testing.TB, base *url.URL, sql string) {
 }
 
 var (
-	templateMu   sync.Mutex
-	templateName string
+	templateMu sync.Mutex
+	templates  = map[string]string{} // 結構 → 已經建好的範本名稱
 )
 
 // template 準備範本資料庫。名稱含結構檔的雜湊，結構改變時會自動建立新的。
-func template(t testing.TB, base *url.URL) string {
+func template(t testing.TB, base *url.URL, structure string) string {
 	t.Helper()
 	templateMu.Lock()
 	defer templateMu.Unlock()
-	if templateName != "" {
-		return templateName
+	if name := templates[structure]; name != "" {
+		return name
 	}
-	sum := sha256.Sum256([]byte(db.Schema + "\x00" + db.Seed))
+	sum := sha256.Sum256([]byte(structure + "\x00" + db.Seed))
 	name := fmt.Sprintf("ap_template_%x_test", sum[:8])
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -122,14 +153,14 @@ func template(t testing.TB, base *url.URL) string {
 		script(ctx, t, c, "DROP DATABASE IF EXISTS "+quote(name)+" WITH (FORCE)")
 		script(ctx, t, c, "CREATE DATABASE "+quote(name))
 		fill := connect(ctx, t, named(base, name))
-		script(ctx, t, fill, db.Schema)
+		script(ctx, t, fill, structure)
 		script(ctx, t, fill, db.Seed)
 		if err := fill.Close(ctx); err != nil {
 			t.Fatal(err)
 		}
 		script(ctx, t, c, "ALTER DATABASE "+quote(name)+" WITH ALLOW_CONNECTIONS false")
 	}
-	templateName = name
+	templates[structure] = name
 	return name
 }
 

@@ -2,12 +2,17 @@
 
 -- name: TransactionsInsert :exec
 -- 每一欄都明確寫入，不依賴資料表的預設值。
+--
+-- 沒有帳戶時寫 NULL。從 SQLite 搬來的資料庫不允許 NULL，改寫空字串，v6 在這種資料庫會寫入失敗。
+-- 讀取時兩種都當成沒有帳戶。其他寫入帳戶的查詢也這樣做。
 INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, fx_rate, fx_fee, twd_amount, date,
                           category_id, account_id, transfer_to_account_id, note, tags, exclude_from_stats, linked_id,
                           is_fx_fee, source_recurring_id, scheduled_date, repayment_summary_id, ai_created,
                           note_ai_modified, pre_ai_note, client_ref, created_at, updated_at)
 VALUES (@id, @user_id, @type, @twd_amount::numeric, @currency::text, @original_amount::numeric, @fx_rate::text, 0,
-        @twd_amount::numeric, @date, sqlc.narg(category_id), sqlc.narg(account_id), @transfer_to_account_id::text,
+        @twd_amount::numeric, @date, sqlc.narg(category_id),
+        COALESCE(sqlc.narg(account_id)::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull)),
+        @transfer_to_account_id::text,
         @note::text, '[]', @exclude_from_stats::bigint, @linked_id::text, @is_fx_fee::bigint,
         @source_recurring_id::text, sqlc.narg(scheduled_date), '', @ai_created, 0, '', @client_ref,
         @now_ms::bigint, @now_ms::bigint);
@@ -45,7 +50,8 @@ SELECT id FROM transactions WHERE user_id = @user_id AND id = ANY(@ids::text[]) 
 UPDATE transactions
    SET type = @type, amount = @twd_amount::numeric, currency = @currency::text, original_amount = @original_amount::numeric,
        fx_rate = @fx_rate::text, fx_fee = 0, twd_amount = @twd_amount::numeric, date = @date,
-       category_id = sqlc.narg(category_id), account_id = sqlc.narg(account_id), note = @note::text,
+       category_id = sqlc.narg(category_id), note = @note::text,
+       account_id = COALESCE(sqlc.narg(account_id)::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull)),
        exclude_from_stats = @exclude_from_stats::bigint, note_ai_modified = @note_ai_modified,
        pre_ai_note = @pre_ai_note, updated_at = @now_ms::bigint
  WHERE id = @id AND user_id = @user_id;
@@ -53,7 +59,8 @@ UPDATE transactions
 -- name: TransactionsUpdateFee :exec
 UPDATE transactions
    SET amount = @fee::numeric, original_amount = @fee::numeric, twd_amount = @fee::numeric, date = @date,
-       category_id = sqlc.narg(category_id), account_id = sqlc.narg(account_id),
+       category_id = sqlc.narg(category_id),
+       account_id = COALESCE(sqlc.narg(account_id)::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull)),
        exclude_from_stats = @exclude_from_stats::bigint, updated_at = @now_ms::bigint
  WHERE id = @id AND user_id = @user_id AND is_fx_fee = 1;
 
@@ -89,7 +96,9 @@ SELECT t.id, t.type, COALESCE(t.linked_id, '')::text AS linked_id, COALESCE(t.ac
 -- linked_ids 是各自連動的那一筆，只會改到其中的手續費，不會改到另一筆轉帳。轉帳沒有分類。
 UPDATE transactions
    SET category_id = CASE WHEN @set_category::boolean AND type NOT IN ('transfer_in', 'transfer_out') THEN sqlc.narg(category_id)::text ELSE category_id END,
-       account_id = CASE WHEN @set_account::boolean THEN sqlc.narg(account_id)::text ELSE account_id END,
+       account_id = CASE WHEN @set_account::boolean
+         THEN COALESCE(sqlc.narg(account_id)::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull))
+         ELSE account_id END,
        date = CASE WHEN @set_date::boolean THEN @date::text ELSE date END,
        updated_at = @now_ms::bigint
  WHERE user_id = @user_id AND (id = ANY(@ids::text[]) OR is_fx_fee = 1 AND id = ANY(@linked_ids::text[]));

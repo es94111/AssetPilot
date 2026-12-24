@@ -31,8 +31,8 @@ SELECT EXISTS (SELECT 1 FROM budgets
                   AND category_id IS NOT DISTINCT FROM sqlc.narg(category_id)::text AND id <> @except_id::text);
 
 -- name: BudgetsInsert :exec
-INSERT INTO budgets (id, user_id, category_id, amount, year_month, period, created_at, updated_at)
-VALUES (@id, @user_id, @category_id, @amount, @year_month::text, 'monthly', @now_ms::bigint, @now_ms::bigint);
+INSERT INTO budgets (id, user_id, category_id, amount, year_month, created_at, updated_at)
+VALUES (@id, @user_id, @category_id, @amount, @year_month::text, @now_ms::bigint, @now_ms::bigint);
 
 -- name: BudgetsUpdate :exec
 UPDATE budgets SET category_id = @category_id, amount = @amount, year_month = @year_month::text, updated_at = @now_ms::bigint

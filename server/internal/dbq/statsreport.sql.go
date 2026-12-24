@@ -49,10 +49,10 @@ func (q *Queries) StatsReportAccounts(ctx context.Context, userID string) ([]Sta
 
 const statsReportClaimMonth = `-- name: StatsReportClaimMonth :execrows
 INSERT INTO monthly_report_send_log (id, user_id, ledger_id, year_month, schedule_id, sent_at_utc, send_status, error_message)
-VALUES ($1, $2, $3, $4, $5, $6, 'success', '')
-ON CONFLICT (user_id, ledger_id, year_month) DO UPDATE
-   SET id = EXCLUDED.id, schedule_id = EXCLUDED.schedule_id, sent_at_utc = EXCLUDED.sent_at_utc, send_status = 'success', error_message = ''
- WHERE monthly_report_send_log.send_status = 'failed'
+SELECT $1, $2, $3, $4, $5, $6, 'success', ''
+ WHERE NOT EXISTS (SELECT 1 FROM monthly_report_send_log m
+   WHERE m.user_id = $2 AND m.ledger_id = $3 AND m.year_month = $4)
+ON CONFLICT DO NOTHING
 `
 
 type StatsReportClaimMonthParams struct {
@@ -64,7 +64,8 @@ type StatsReportClaimMonthParams struct {
 	SentAt     string
 }
 
-// 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
+// 舊版曾經在同一個月重複寄送，留下重複的紀錄，那種資料庫建不出不重複的索引，不能依賴 ON CONFLICT。
+// 所以呼叫端要先鎖住這個月，見 claim。
 func (q *Queries) StatsReportClaimMonth(ctx context.Context, arg StatsReportClaimMonthParams) (int64, error) {
 	result, err := q.db.Exec(ctx, statsReportClaimMonth,
 		arg.ID,
@@ -439,6 +440,38 @@ func (q *Queries) StatsReportRecent(ctx context.Context, arg StatsReportRecentPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const statsReportRetryMonth = `-- name: StatsReportRetryMonth :execrows
+UPDATE monthly_report_send_log
+   SET id = $1, schedule_id = $2, sent_at_utc = $3, send_status = 'success', error_message = ''
+ WHERE monthly_report_send_log.id = (SELECT max(m.id) FROM monthly_report_send_log m
+   WHERE m.user_id = $4 AND m.ledger_id = $5 AND m.year_month = $6 HAVING bool_and(m.send_status = 'failed'))
+`
+
+type StatsReportRetryMonthParams struct {
+	ID         string
+	ScheduleID string
+	SentAt     string
+	UserID     string
+	LedgerID   string
+	YearMonth  string
+}
+
+// 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
+func (q *Queries) StatsReportRetryMonth(ctx context.Context, arg StatsReportRetryMonthParams) (int64, error) {
+	result, err := q.db.Exec(ctx, statsReportRetryMonth,
+		arg.ID,
+		arg.ScheduleID,
+		arg.SentAt,
+		arg.UserID,
+		arg.LedgerID,
+		arg.YearMonth,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const statsReportSchedule = `-- name: StatsReportSchedule :one

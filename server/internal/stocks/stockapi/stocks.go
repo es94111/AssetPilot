@@ -58,7 +58,7 @@ func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		}
 		now := h.d.NowMS()
 		return q.StockAPIInsert(r.Context(), dbq.StockAPIInsertParams{
-			ID: stockID, UserID: id.OwnerID, Symbol: symbol, Market: &market, Name: name, Currency: &currency, UpdatedAt: &now, StockType: &kind,
+			ID: stockID, UserID: id.OwnerID, Symbol: symbol, Market: &market, Name: name, Currency: &currency, UpdatedAt: now, StockType: &kind,
 		})
 	})
 	if err != nil {
@@ -99,7 +99,7 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		}
 		kind, now := cmp.Or(stockType(body), before, "stock"), h.d.NowMS()
 		if err := q.StockAPIUpdate(ctx, dbq.StockAPIUpdateParams{
-			ID: stockID, UserID: id.OwnerID, Name: text(body["name"]), CurrentPrice: price, StockType: &kind, UpdatedAt: &now,
+			ID: stockID, UserID: id.OwnerID, Name: text(body["name"]), CurrentPrice: price, StockType: &kind, UpdatedAt: now,
 		}); err != nil || kind == before {
 			return err
 		}

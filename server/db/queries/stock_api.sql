@@ -65,9 +65,8 @@ SELECT id, stock_id, date, cash_dividend, stock_dividend_shares FROM stock_divid
 SELECT EXISTS (SELECT 1 FROM stocks WHERE user_id = $1 AND market = $2 AND symbol = $3);
 
 -- name: StockAPIInsert :exec
--- Node 沒有寫 created_at，留空才會相同。
-INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, account_id, created_at, updated_at, current_price, stock_type, delisted)
-VALUES (@id, @user_id, @symbol, @market, @name, 0, 0, @currency, '', NULL, @updated_at, 0, @stock_type, 0);
+INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, updated_at, current_price, stock_type, delisted)
+VALUES (@id, @user_id, @symbol, @market, @name, 0, 0, @currency, @updated_at::bigint, 0, @stock_type, 0);
 
 -- name: StockAPILock :one
 -- 自動更新股價時不拿 stocks 鎖，所以另外鎖住這一列，改名稱才不會把剛更新的股價蓋回去。
@@ -76,7 +75,7 @@ SELECT symbol, market, stock_type FROM stocks WHERE id = $1 AND user_id = $2 FOR
 -- name: StockAPIUpdate :exec
 -- name 是空字串、current_price 是 NULL 時不改。股價以原始文字傳入，由資料庫判斷格式。
 UPDATE stocks SET name = COALESCE(NULLIF(@name::text, ''), name), current_price = COALESCE(sqlc.narg(current_price)::text::numeric, current_price),
-  stock_type = @stock_type, updated_at = @updated_at
+  stock_type = @stock_type, updated_at = @updated_at::bigint
 WHERE id = @id AND user_id = @user_id;
 
 -- name: StockAPIAutoTaxedSales :many
@@ -120,8 +119,8 @@ SELECT EXISTS (SELECT 1 FROM stocks s WHERE s.id = @stock_id::text AND s.user_id
 
 -- name: StockAPIInsertPlan :exec
 INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, account_id, note, is_active, last_generated,
-  created_at, updated_at, freq, shares, price, next_date)
-VALUES (@id, @user_id, @stock_id, @amount, @frequency, @start_date, @account_id, @note, 1, NULL, @created_at, @created_at, '', 0, 0, NULL);
+  created_at, updated_at, freq, shares, price)
+VALUES (@id, @user_id, @stock_id, @amount, @frequency, @start_date, @account_id, @note, 1, NULL, @created_at::bigint, @created_at::bigint, '', 0, 0);
 
 -- name: StockAPIUpdatePlan :exec
 -- 不清空 last_generated，已經執行過的期數才不會再買一次。

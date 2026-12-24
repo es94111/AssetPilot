@@ -200,7 +200,7 @@ func (u *Updater) refresh(ctx context.Context, started time.Time, by string) (Su
 		return Summary{}, "", err
 	}
 	finished, ms := usertime.ISO(u.d.Now()), started.UnixMilli()
-	arg := dbq.QuotesUpdateMarketPricesParams{UpdatedAt: &ms}
+	arg := dbq.QuotesUpdateMarketPricesParams{UpdatedAt: ms}
 	for item, price := range prices {
 		arg.Markets, arg.Symbols, arg.Prices = append(arg.Markets, item.market), append(arg.Symbols, item.symbol), append(arg.Prices, price)
 	}

@@ -47,6 +47,17 @@ const adminClock = Math.ceil(Date.now() / 1000) * 1000 + 10000;
 
 async function seed() {
   await admin.query('CREATE DATABASE parity_seed_test');
+  // TEST_SCHEMA=legacy：先放入從早期版本升級上來的結構，兩站都在這種資料庫上比對。
+  if (process.env.TEST_SCHEMA === 'legacy') {
+    const old = new pg.Client({ connectionString: url + 'parity_seed_test' });
+    await old.connect();
+    await old.query(readFileSync(new URL('../../internal/testdb/legacy.sql', import.meta.url), 'utf8'));
+    // 這四欄 Node 沒有寫入，舊結構會留下 NULL。Go 明確寫入空字串，和全新的結構相同，兩個版本讀取時也都當成一樣。
+    // 只改預設值，其他欄位仍然要求完全相同。
+    await old.query(`ALTER TABLE public.transactions ALTER COLUMN scheduled_date SET DEFAULT '', ALTER COLUMN source_recurring_id SET DEFAULT '';
+      ALTER TABLE public.stock_transactions ALTER COLUMN recurring_plan_id SET DEFAULT '', ALTER COLUMN period_start_date SET DEFAULT ''`);
+    await old.end();
+  }
   process.env.DATABASE_URL = url + 'parity_seed_test';
   const { initDB, getDB } = await import('../../../lib/db.ts');
   await initDB();

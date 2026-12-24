@@ -62,7 +62,7 @@ func (q *Queries) RecurringFlag(ctx context.Context, arg RecurringFlagParams) er
 }
 
 const recurringForPosting = `-- name: RecurringForPosting :one
-SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, created_at, fx_fee, exclude_from_stats FROM recurring WHERE id = $1 AND user_id = $2 AND is_active = 1 AND needs_attention = 0 FOR UPDATE
+SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, fx_fee, exclude_from_stats FROM recurring WHERE id = $1 AND user_id = $2 AND is_active = 1 AND needs_attention = 0 FOR UPDATE
 `
 
 type RecurringForPostingParams struct {
@@ -90,7 +90,6 @@ func (q *Queries) RecurringForPosting(ctx context.Context, arg RecurringForPosti
 		&i.LastGenerated,
 		&i.NeedsAttention,
 		&i.UpdatedAt,
-		&i.CreatedAt,
 		&i.FxFee,
 		&i.ExcludeFromStats,
 	)
@@ -98,7 +97,7 @@ func (q *Queries) RecurringForPosting(ctx context.Context, arg RecurringForPosti
 }
 
 const recurringGet = `-- name: RecurringGet :one
-SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, created_at, fx_fee, exclude_from_stats FROM recurring WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, fx_fee, exclude_from_stats FROM recurring WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type RecurringGetParams struct {
@@ -125,7 +124,6 @@ func (q *Queries) RecurringGet(ctx context.Context, arg RecurringGetParams) (Rec
 		&i.LastGenerated,
 		&i.NeedsAttention,
 		&i.UpdatedAt,
-		&i.CreatedAt,
 		&i.FxFee,
 		&i.ExcludeFromStats,
 	)
@@ -173,9 +171,9 @@ func (q *Queries) RecurringHalfPosted(ctx context.Context, arg RecurringHalfPost
 
 const recurringInsert = `-- name: RecurringInsert :exec
 INSERT INTO recurring (id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note,
-                       is_active, last_generated, needs_attention, updated_at, created_at, fx_fee, exclude_from_stats)
+                       is_active, last_generated, needs_attention, updated_at, fx_fee, exclude_from_stats)
 VALUES ($1, $2, $3, $4, $5::text, $6::text, $7, $8,
-        $9, $10::text, $11::text, 1, NULL, 0, $12::bigint, NULL, $13::numeric, $14::bigint)
+        $9, $10::text, $11::text, 1, NULL, 0, $12::bigint, $13::numeric, $14::bigint)
 `
 
 type RecurringInsertParams struct {
@@ -234,7 +232,7 @@ func (q *Queries) RecurringLastPosted(ctx context.Context, arg RecurringLastPost
 }
 
 const recurringList = `-- name: RecurringList :many
-SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, created_at, fx_fee, exclude_from_stats FROM recurring WHERE user_id = $1 ORDER BY start_date DESC
+SELECT id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at, fx_fee, exclude_from_stats FROM recurring WHERE user_id = $1 ORDER BY start_date DESC
 `
 
 func (q *Queries) RecurringList(ctx context.Context, userID string) ([]Recurring, error) {
@@ -262,7 +260,6 @@ func (q *Queries) RecurringList(ctx context.Context, userID string) ([]Recurring
 			&i.LastGenerated,
 			&i.NeedsAttention,
 			&i.UpdatedAt,
-			&i.CreatedAt,
 			&i.FxFee,
 			&i.ExcludeFromStats,
 		); err != nil {

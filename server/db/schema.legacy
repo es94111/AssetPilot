@@ -1,0 +1,129 @@
+# 更早期、由 SQLite 搬到 PostgreSQL 的資料庫，和全新資料庫之間已知的差異。格式和 schema.upgraded 相同。
+#
+# SQLite 的整數搬過來變成 double precision，也沒有後來才寫進 CREATE TABLE 的欄位與限制，v6 不會補齊。
+# idx_monthly_report_send_log_user_ledger_month 缺少，是因為舊版曾經在同一個月重複寄出月報，有重複的紀錄就建不起來。
+# 完整的結構在 internal/testdb/legacy.sql，用 TEST_SCHEMA=legacy 執行測試與雙站比對。
+column	accounts.account_type	text DEFAULT '現金'::text
+column	accounts.category	text NOT NULL DEFAULT 'cash'::text
+column	accounts.currency	text NOT NULL DEFAULT 'TWD'::text
+column	accounts.exclude_from_total	double precision NOT NULL DEFAULT 0
+column	accounts.icon	text NOT NULL DEFAULT 'fa-wallet'::text
+column	accounts.initial_balance	numeric NOT NULL DEFAULT 0
+column	accounts.is_active	double precision DEFAULT 1
+column	accounts.linked_bank_id	text
+column	accounts.overseas_fee_rate	numeric
+column	accounts.sort_order	double precision DEFAULT 0
+column	accounts.updated_at	double precision NOT NULL DEFAULT 0
+column	budgets.created_at	double precision DEFAULT 0
+column	budgets.month	-
+column	budgets.period	-
+column	budgets.updated_at	double precision DEFAULT 0
+column	budgets.year	-
+column	budgets.year_month	text NOT NULL
+column	categories.is_default	double precision DEFAULT 0
+column	categories.sort_order	double precision DEFAULT 0
+column	data_operation_audit_log.is_admin_operation	double precision DEFAULT 0
+column	deleted_defaults.deleted_at	double precision DEFAULT 0
+column	exchange_rate_settings.auto_update	double precision DEFAULT 0
+column	exchange_rate_settings.last_synced_at	double precision DEFAULT 0
+column	exchange_rate_settings.updated_at	double precision
+column	exchange_rates.updated_at	double precision
+column	line_bot_states.updated_at	double precision NOT NULL
+column	line_expense_reminders.created_at	double precision NOT NULL DEFAULT 0
+column	line_expense_reminders.day_of_month	double precision NOT NULL DEFAULT 1
+column	line_expense_reminders.enabled	double precision NOT NULL DEFAULT 1
+column	line_expense_reminders.hour	double precision NOT NULL DEFAULT 21
+column	line_expense_reminders.last_run	double precision NOT NULL DEFAULT 0
+column	line_expense_reminders.minute	integer NOT NULL DEFAULT 0
+column	line_expense_reminders.updated_at	double precision NOT NULL DEFAULT 0
+column	line_expense_reminders.weekday	double precision NOT NULL DEFAULT 0
+column	login_attempt_logs.is_admin_login	double precision DEFAULT 0
+column	login_attempt_logs.is_success	double precision DEFAULT 0
+column	login_attempt_logs.login_at	double precision NOT NULL
+column	login_audit_logs.is_admin_login	double precision DEFAULT 0
+column	login_audit_logs.login_at	double precision NOT NULL
+column	login_sessions.expires_at	double precision DEFAULT 0
+column	login_sessions.last_seen_at	double precision DEFAULT 0
+column	login_sessions.login_at	double precision NOT NULL
+column	login_sessions.revoked_at	double precision DEFAULT 0
+column	monthly_report_send_log.error_message	text DEFAULT ''::text
+column	monthly_report_send_log.schedule_id	text
+column	passkey_credentials.counter	double precision DEFAULT 0
+column	passkey_credentials.device_name	text DEFAULT ''::text
+column	recurring.created_at	-
+column	recurring.currency	text NOT NULL DEFAULT 'TWD'::text
+column	recurring.fx_rate	text NOT NULL DEFAULT '1'::text
+column	recurring.is_active	double precision NOT NULL DEFAULT 1
+column	recurring.needs_attention	double precision NOT NULL DEFAULT 0
+column	recurring.note	text NOT NULL DEFAULT ''::text
+column	recurring.start_date	text NOT NULL
+column	recurring.updated_at	double precision NOT NULL DEFAULT 0
+column	report_schedules.created_at	double precision NOT NULL DEFAULT 0
+column	report_schedules.day_of_month	double precision NOT NULL DEFAULT 1
+column	report_schedules.enabled	double precision NOT NULL DEFAULT 1
+column	report_schedules.hour	double precision NOT NULL DEFAULT 9
+column	report_schedules.last_run	double precision NOT NULL DEFAULT 0
+column	report_schedules.minute	integer NOT NULL DEFAULT 0
+column	report_schedules.notify_email	double precision NOT NULL DEFAULT 1
+column	report_schedules.notify_line	double precision NOT NULL DEFAULT 0
+column	report_schedules.updated_at	double precision NOT NULL DEFAULT 0
+column	report_schedules.weekday	double precision NOT NULL DEFAULT 1
+column	stock_dividends.account_id	text
+column	stock_dividends.amount	numeric DEFAULT 0
+column	stock_dividends.created_at	double precision
+column	stock_recurring.account_id	text
+column	stock_recurring.amount	numeric NOT NULL
+column	stock_recurring.created_at	double precision
+column	stock_recurring.is_active	double precision DEFAULT 1
+column	stock_recurring.next_date	text DEFAULT ''::text
+column	stock_recurring.start_date	text NOT NULL
+column	stock_settings.fee_min_lot	double precision DEFAULT 20
+column	stock_settings.fee_min_odd	double precision DEFAULT 1
+column	stock_settings.sell_tax_min	double precision DEFAULT 1
+column	stock_settings.updated_at	double precision
+column	stock_transactions.account_id	text
+column	stock_transactions.created_at	double precision
+column	stock_transactions.period_start_date	text
+column	stock_transactions.recurring_plan_id	text
+column	stock_transactions.tax_auto_calculated	double precision DEFAULT 1
+column	stocks.account_id	-
+column	stocks.created_at	-
+column	stocks.delisted	double precision DEFAULT 0
+column	stocks.updated_at	text
+column	system_settings.line_login_enabled	double precision DEFAULT 0
+column	system_settings.public_registration	double precision DEFAULT 1
+column	system_settings.report_schedule_day_of_month	double precision DEFAULT 1
+column	system_settings.report_schedule_hour	double precision DEFAULT 9
+column	system_settings.report_schedule_last_run	double precision DEFAULT 0
+column	system_settings.report_schedule_weekday	double precision DEFAULT 1
+column	system_settings.server_time_offset	double precision DEFAULT 0
+column	system_settings.transaction_photo_max_bytes	double precision DEFAULT 0
+column	system_settings.updated_at	double precision DEFAULT 0
+column	transaction_attachments.byte_size	double precision DEFAULT 0
+column	transaction_attachments.created_at	double precision NOT NULL
+column	transactions.account_id	text NOT NULL
+column	transactions.created_at	double precision
+column	transactions.currency	text NOT NULL DEFAULT 'TWD'::text
+column	transactions.exclude_from_stats	double precision NOT NULL DEFAULT 0
+column	transactions.fx_fee	numeric NOT NULL DEFAULT 0
+column	transactions.fx_rate	text NOT NULL DEFAULT '1'::text
+column	transactions.linked_id	text NOT NULL DEFAULT ''::text
+column	transactions.note	text NOT NULL DEFAULT ''::text
+column	transactions.scheduled_date	text
+column	transactions.source_recurring_id	text
+column	transactions.twd_amount	numeric NOT NULL DEFAULT 0
+column	transactions.updated_at	double precision NOT NULL
+column	user_settings.pinned_currencies	text NOT NULL DEFAULT '["TWD"]'::text
+column	user_settings.updated_at	double precision NOT NULL
+column	users.has_password	double precision DEFAULT 0
+column	users.is_active	double precision DEFAULT 1
+column	users.is_admin	double precision DEFAULT 0
+column	users.timezone	text NOT NULL DEFAULT 'Asia/Taipei'::text
+column	users.token_version	double precision DEFAULT 0
+column	users.updated_at	double precision DEFAULT 0
+constraint	categories.categories_type_check	-
+constraint	monthly_report_send_log.monthly_report_send_log_send_status_check	-
+constraint	monthly_report_send_log.monthly_report_send_log_user_fk	FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE NOT VALID
+constraint	system_settings.system_settings_id_check	-
+constraint	users.users_email_key	-
+index	idx_monthly_report_send_log_user_ledger_month	-

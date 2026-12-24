@@ -120,9 +120,9 @@ func (q *Queries) StockFilesDividendKeys(ctx context.Context, userID string) ([]
 }
 
 const stockFilesInsertStocks = `-- name: StockFilesInsertStocks :exec
-INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, account_id, created_at, updated_at, current_price, stock_type, delisted)
+INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, updated_at, current_price, stock_type, delisted)
 SELECT unnest($1::text[]), $2::text, unnest($3::text[]), unnest($4::text[]), unnest($5::text[]), 0, 0,
-  unnest($6::text[]), '', NULL, $7::bigint, unnest($8::text[])::numeric, unnest($9::text[]), 0
+  unnest($6::text[]), $7::bigint, unnest($8::text[])::numeric, unnest($9::text[]), 0
 `
 
 type StockFilesInsertStocksParams struct {

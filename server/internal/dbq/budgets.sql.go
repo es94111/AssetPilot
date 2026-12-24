@@ -77,8 +77,8 @@ func (q *Queries) BudgetsGet(ctx context.Context, arg BudgetsGetParams) (Budgets
 }
 
 const budgetsInsert = `-- name: BudgetsInsert :exec
-INSERT INTO budgets (id, user_id, category_id, amount, year_month, period, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5::text, 'monthly', $6::bigint, $6::bigint)
+INSERT INTO budgets (id, user_id, category_id, amount, year_month, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5::text, $6::bigint, $6::bigint)
 `
 
 type BudgetsInsertParams struct {

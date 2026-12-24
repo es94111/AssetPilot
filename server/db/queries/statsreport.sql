@@ -37,13 +37,21 @@ UPDATE report_schedules SET last_summary = @summary::text, updated_at = @now_ms:
 -- name: StatsReportSetRun :exec
 UPDATE report_schedules SET last_run = @now_ms::bigint, last_summary = @summary::text, updated_at = @now_ms::bigint WHERE id = @id;
 
--- name: StatsReportClaimMonth :execrows
+-- name: StatsReportRetryMonth :execrows
 -- 上次寄送失敗的月份可以重新領取，否則那個月就再也寄不出去。
+UPDATE monthly_report_send_log
+   SET id = @id, schedule_id = @schedule_id, sent_at_utc = @sent_at, send_status = 'success', error_message = ''
+ WHERE monthly_report_send_log.id = (SELECT max(m.id) FROM monthly_report_send_log m
+   WHERE m.user_id = @user_id AND m.ledger_id = @ledger_id AND m.year_month = @year_month HAVING bool_and(m.send_status = 'failed'));
+
+-- name: StatsReportClaimMonth :execrows
+-- 舊版曾經在同一個月重複寄送，留下重複的紀錄，那種資料庫建不出不重複的索引，不能依賴 ON CONFLICT。
+-- 所以呼叫端要先鎖住這個月，見 claim。
 INSERT INTO monthly_report_send_log (id, user_id, ledger_id, year_month, schedule_id, sent_at_utc, send_status, error_message)
-VALUES (@id, @user_id, @ledger_id, @year_month, @schedule_id, @sent_at, 'success', '')
-ON CONFLICT (user_id, ledger_id, year_month) DO UPDATE
-   SET id = EXCLUDED.id, schedule_id = EXCLUDED.schedule_id, sent_at_utc = EXCLUDED.sent_at_utc, send_status = 'success', error_message = ''
- WHERE monthly_report_send_log.send_status = 'failed';
+SELECT @id, @user_id, @ledger_id, @year_month, @schedule_id, @sent_at, 'success', ''
+ WHERE NOT EXISTS (SELECT 1 FROM monthly_report_send_log m
+   WHERE m.user_id = @user_id AND m.ledger_id = @ledger_id AND m.year_month = @year_month)
+ON CONFLICT DO NOTHING;
 
 -- name: StatsReportMonthFailed :exec
 UPDATE monthly_report_send_log SET send_status = 'failed', error_message = @message::text WHERE id = @id;

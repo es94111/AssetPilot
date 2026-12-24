@@ -35,9 +35,9 @@ SELECT id FROM stock_transactions WHERE id = ANY(@ids::text[]);
 
 -- name: StockFilesInsertStocks :exec
 -- 各陣列長度相同。Node 沒有寫 created_at，留空才會相同。
-INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, account_id, created_at, updated_at, current_price, stock_type, delisted)
+INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, updated_at, current_price, stock_type, delisted)
 SELECT unnest(@ids::text[]), @user_id::text, unnest(@symbols::text[]), unnest(@markets::text[]), unnest(@names::text[]), 0, 0,
-  unnest(@currencies::text[]), '', NULL, @updated_at::bigint, unnest(@prices::text[])::numeric, unnest(@stock_types::text[]), 0;
+  unnest(@currencies::text[]), @updated_at::bigint, unnest(@prices::text[])::numeric, unnest(@stock_types::text[]), 0;
 
 -- name: StockFilesRenameStocks :exec
 UPDATE stocks SET name = n.name FROM (SELECT unnest(@ids::text[]) AS id, unnest(@names::text[]) AS name) AS n

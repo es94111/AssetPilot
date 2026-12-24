@@ -175,7 +175,7 @@ func (h handlers) batchPrice(r *http.Request, id auth.Identity) (*httpapi.Respon
 		if err != nil {
 			return err
 		}
-		arg := dbq.QuotesSetPricesParams{UserID: id.OwnerID, UpdatedAt: &now, Ids: []string{}, Prices: []float64{}, Delisted: []int64{}}
+		arg := dbq.QuotesSetPricesParams{UserID: id.OwnerID, UpdatedAt: now, Ids: []string{}, Prices: []float64{}, Delisted: []int64{}}
 		current := map[string]float64{}
 		for _, row := range rows {
 			current[row.ID] = 0

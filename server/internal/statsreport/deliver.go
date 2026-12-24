@@ -177,7 +177,7 @@ func (s *Service) claim(ctx context.Context, a attempt, seen dbq.ReportSchedule,
 			}
 		}
 		if row.Freq == monthly {
-			n, err := q.StatsReportClaimMonth(ctx, dbq.StatsReportClaimMonthParams{
+			n, err := claimMonth(ctx, tx, dbq.StatsReportClaimMonthParams{
 				ID: logID, UserID: user.ID, LedgerID: ledgerID, YearMonth: month, ScheduleID: a.id, SentAt: usertime.ISO(a.at),
 			})
 			if err != nil {
@@ -196,6 +196,21 @@ func (s *Service) claim(ctx context.Context, a attempt, seen dbq.ReportSchedule,
 		})
 	})
 	return monthID, stopped, err
+}
+
+// claimMonth 領取這個月的月報，回傳 0 代表已經寄過。同一個人在同一個帳本可能有兩個月報排程，所以另外鎖住這個月。
+func claimMonth(ctx context.Context, tx pgx.Tx, p dbq.StatsReportClaimMonthParams) (int64, error) {
+	if err := store.LockOwner(ctx, tx, "monthly-report", p.UserID+":"+p.LedgerID+":"+p.YearMonth); err != nil {
+		return 0, err
+	}
+	q := dbq.New(tx)
+	n, err := q.StatsReportRetryMonth(ctx, dbq.StatsReportRetryMonthParams{
+		ID: p.ID, UserID: p.UserID, LedgerID: p.LedgerID, YearMonth: p.YearMonth, ScheduleID: p.ScheduleID, SentAt: p.SentAt,
+	})
+	if err != nil || n > 0 {
+		return n, err
+	}
+	return q.StatsReportClaimMonth(ctx, p)
 }
 
 // lockSchedule 讓同一個排程的修改與領取排隊。

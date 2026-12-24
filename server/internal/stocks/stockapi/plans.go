@@ -28,7 +28,7 @@ func (h handlers) createPlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 		now := h.d.NowMS()
 		return q.StockAPIInsertPlan(ctx, dbq.StockAPIInsertPlanParams{
 			ID: planID, UserID: id.OwnerID, StockID: f.stockID, Amount: &f.amount, Frequency: f.frequency, StartDate: &f.start,
-			AccountID: &f.accountID, Note: &f.note, CreatedAt: &now,
+			AccountID: &f.accountID, Note: &f.note, CreatedAt: now,
 		})
 	})
 	if err != nil {

@@ -69,7 +69,9 @@ func (q *Queries) TransactionsBatchPeers(ctx context.Context, arg TransactionsBa
 const transactionsBatchUpdate = `-- name: TransactionsBatchUpdate :exec
 UPDATE transactions
    SET category_id = CASE WHEN $1::boolean AND type NOT IN ('transfer_in', 'transfer_out') THEN $2::text ELSE category_id END,
-       account_id = CASE WHEN $3::boolean THEN $4::text ELSE account_id END,
+       account_id = CASE WHEN $3::boolean
+         THEN COALESCE($4::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull))
+         ELSE account_id END,
        date = CASE WHEN $5::boolean THEN $6::text ELSE date END,
        updated_at = $7::bigint
  WHERE user_id = $8 AND (id = ANY($9::text[]) OR is_fx_fee = 1 AND id = ANY($10::text[]))
@@ -314,7 +316,9 @@ INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, 
                           is_fx_fee, source_recurring_id, scheduled_date, repayment_summary_id, ai_created,
                           note_ai_modified, pre_ai_note, client_ref, created_at, updated_at)
 VALUES ($1, $2, $3, $4::numeric, $5::text, $6::numeric, $7::text, 0,
-        $4::numeric, $8, $9, $10, $11::text,
+        $4::numeric, $8, $9,
+        COALESCE($10::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull)),
+        $11::text,
         $12::text, '[]', $13::bigint, $14::text, $15::bigint,
         $16::text, $17, '', $18, 0, '', $19,
         $20::bigint, $20::bigint)
@@ -345,6 +349,9 @@ type TransactionsInsertParams struct {
 
 // 交易的讀寫。清單的篩選與排序是組出來的，見 internal/transactions/list.go。
 // 每一欄都明確寫入，不依賴資料表的預設值。
+//
+// 沒有帳戶時寫 NULL。從 SQLite 搬來的資料庫不允許 NULL，改寫空字串，v6 在這種資料庫會寫入失敗。
+// 讀取時兩種都當成沒有帳戶。其他寫入帳戶的查詢也這樣做。
 func (q *Queries) TransactionsInsert(ctx context.Context, arg TransactionsInsertParams) error {
 	_, err := q.db.Exec(ctx, transactionsInsert,
 		arg.ID,
@@ -679,7 +686,8 @@ const transactionsUpdate = `-- name: TransactionsUpdate :exec
 UPDATE transactions
    SET type = $1, amount = $2::numeric, currency = $3::text, original_amount = $4::numeric,
        fx_rate = $5::text, fx_fee = 0, twd_amount = $2::numeric, date = $6,
-       category_id = $7, account_id = $8, note = $9::text,
+       category_id = $7, note = $8::text,
+       account_id = COALESCE($9::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull)),
        exclude_from_stats = $10::bigint, note_ai_modified = $11,
        pre_ai_note = $12, updated_at = $13::bigint
  WHERE id = $14 AND user_id = $15
@@ -693,8 +701,8 @@ type TransactionsUpdateParams struct {
 	FxRate           string
 	Date             string
 	CategoryID       *string
-	AccountID        *string
 	Note             string
+	AccountID        *string
 	ExcludeFromStats int64
 	NoteAiModified   int64
 	PreAiNote        string
@@ -712,8 +720,8 @@ func (q *Queries) TransactionsUpdate(ctx context.Context, arg TransactionsUpdate
 		arg.FxRate,
 		arg.Date,
 		arg.CategoryID,
-		arg.AccountID,
 		arg.Note,
+		arg.AccountID,
 		arg.ExcludeFromStats,
 		arg.NoteAiModified,
 		arg.PreAiNote,
@@ -727,7 +735,8 @@ func (q *Queries) TransactionsUpdate(ctx context.Context, arg TransactionsUpdate
 const transactionsUpdateFee = `-- name: TransactionsUpdateFee :exec
 UPDATE transactions
    SET amount = $1::numeric, original_amount = $1::numeric, twd_amount = $1::numeric, date = $2,
-       category_id = $3, account_id = $4,
+       category_id = $3,
+       account_id = COALESCE($4::text, (SELECT '' FROM pg_catalog.pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull)),
        exclude_from_stats = $5::bigint, updated_at = $6::bigint
  WHERE id = $7 AND user_id = $8 AND is_fx_fee = 1
 `

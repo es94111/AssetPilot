@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"strconv"
@@ -248,6 +249,11 @@ func appendValue(out []byte, v any) ([]byte, error) {
 			return jsontext.AppendQuote(out, strconv.FormatInt(x, 10))
 		}
 		return append(out, store.JSNumber(float64(x))...), nil
+	case float64: // 從 SQLite 搬來的資料庫，整數欄位是 double precision
+		if math.IsNaN(x) || math.IsInf(x, 0) {
+			return append(out, "null"...), nil
+		}
+		return append(out, store.JSNumber(x)...), nil
 	case pgtype.Numeric:
 		return appendNumeric(out, x)
 	}

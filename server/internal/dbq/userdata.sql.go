@@ -257,3 +257,16 @@ func (q *Queries) UserDataTransactionExists(ctx context.Context, arg UserDataTra
 	err := row.Scan(&exists)
 	return exists, err
 }
+
+const userDataTransactionsNeedAccount = `-- name: UserDataTransactionsNeedAccount :one
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'transactions'
+  AND column_name = 'account_id' AND is_nullable = 'NO')
+`
+
+// 從 SQLite 搬來的資料庫，交易的帳戶不可以是 NULL。
+func (q *Queries) UserDataTransactionsNeedAccount(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, userDataTransactionsNeedAccount)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

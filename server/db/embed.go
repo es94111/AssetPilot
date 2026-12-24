@@ -23,6 +23,11 @@ var Fingerprint string
 //go:embed schema.upgraded
 var Upgraded string
 
+// Legacy 是由 SQLite 搬來的資料庫已知的結構差異。
+//
+//go:embed schema.legacy
+var Legacy string
+
 // LedgerOwner 和 Invoices 是還原舊備份時補齊結構用的 SQL，可以重複執行。
 //
 //go:embed ledger_owner.sql

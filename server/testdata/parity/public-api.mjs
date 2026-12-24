@@ -100,6 +100,8 @@ export function withPublicApiChecks(request) {
   const badList = (name, query, field) => step('getV1Transactions', name, 'GET', tx + '?' + query, 400, {
     expect: { '/code': 'ValidationError', '/field': field },
   });
+  // 舊結構的交易一定要有帳戶，Node 沒有指定帳戶會回 400。
+  const place = process.env.TEST_SCHEMA === 'legacy' ? (own) => ({ accountId: own ? '{{personalFrom}}' : '{{account}}' }) : () => ({});
   const create = (name, body, more = {}) => step('createV1Transaction', name, 'POST', tx, 201, { body, ...more });
   const badCreate = (name, body, status, code, more = {}) => create(name, { type: 'expense', amount: 1, date: '2026-08-15', ...body }, {
     expectStatus: status, expect: { '/code': code }, ...more,
@@ -114,10 +116,10 @@ export function withPublicApiChecks(request) {
       expectStatus: 400, timestamps: undefined, expect: { '/field': 'categoryId' } },
     create('foreign', foreign, { save: { apiForeign: '/transaction/id' },
       expect: { '/transaction/amount': 396, '/transaction/currency': 'USD', '/transaction/excludeFromStats': true } }),
-    create('income', { type: 'income', amount: '99.5', date: ' 2026-08-16 ' }, { save: { apiIncome: '/transaction/id' }, expect: { '/transaction/amount': 100 } }),
-    create('plain', { type: 'expense', amount: 7, date: '2026-08-15', note: 'coffee' }, { save: { apiPlain: '/transaction/id' } }),
+    create('income', { type: 'income', amount: '99.5', date: ' 2026-08-16 ', ...place() }, { save: { apiIncome: '/transaction/id' }, expect: { '/transaction/amount': 100 } }),
+    create('plain', { type: 'expense', amount: 7, date: '2026-08-15', note: 'coffee', ...place() }, { save: { apiPlain: '/transaction/id' } }),
     // 個人帳本沒有填日期時，用帳本時區的今天。
-    create('today', { type: 'income', amount: 1 }, { headers: personal, save: { apiToday: '/transaction/id' } }),
+    create('today', { type: 'income', amount: 1, ...place(true) }, { headers: personal, save: { apiToday: '/transaction/id' } }),
     remove('today', 'apiToday', { headers: personal }),
     badCreate('missing-category', { categoryId: 'missing', accountId: 'missing' }, 400, 'ValidationError'),
     badCreate('parent-category', { categoryId: '{{parent}}' }, 400, 'ValidationError'),
@@ -136,7 +138,7 @@ export function withPublicApiChecks(request) {
     step('updateV1Transaction', 'stale', 'PATCH', tx + '/{{apiPlain}}', 409, {
       body: { type: 'expense', amount: 1, date: '2026-08-15', expectedUpdatedAt: 1 }, expect: { '/code': 'OptimisticLockConflict' } }),
     step('deleteV1Transaction', 'no-version', 'DELETE', tx + '/{{apiPlain}}?expectedUpdatedAt=', 400, { expect: { '/code': 'MissingExpectedUpdatedAt' } }),
-    step('deleteV1Account', 'in-use', 'DELETE', '/api/v1/accounts/{{account}}', 422, { expect: { '/code': 'AccountInUse', '/referenceCount': 3 } }),
+    step('deleteV1Account', 'in-use', 'DELETE', '/api/v1/accounts/{{account}}', 422, { expect: { '/code': 'AccountInUse', '/referenceCount': 3 + 2 * Object.keys(place()).length } }),
     step('createV1Tag', 'duplicate', 'POST', '/api/v1/tags', 409, { body: { name: '日常通勤' }, expect: { '/code': 'TagNameDuplicate' } }),
     step('getV1StatsSummary', 'this-month', 'GET', '/api/v1/stats/summary', 200),
     step('getV1StatsSummary', 'personal', 'GET', '/api/v1/stats/summary', 200, { headers: personal }),

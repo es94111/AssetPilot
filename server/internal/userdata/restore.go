@@ -67,6 +67,8 @@ type merger struct {
 	q     *dbq.Queries
 	scope ledger.Scope
 	tags  map[string]string // 備份的標籤 → 目前同名的標籤
+
+	needAccount bool // 交易的帳戶不可以是 NULL，沒有帳戶時改寫空字串
 }
 
 // 每一批的上限。大小另外限制，每一列都很長時才不會放進太多。
@@ -84,6 +86,11 @@ func (m *merger) table(ctx context.Context, t bundleTable, files bundleReader) (
 	columns := make(map[string]bool, len(names))
 	for _, name := range names {
 		columns[name] = true
+	}
+	if t.name == "transactions" {
+		if m.needAccount, err = m.q.UserDataTransactionsNeedAccount(ctx); err != nil {
+			return nil, err
+		}
 	}
 	prepare := map[string]func(context.Context, row) (bool, error){
 		invoicesTable: m.invoice, invoiceItemsTable: m.invoiceItem, tagsTable: m.tag, tagLinksTable: m.tagLink,

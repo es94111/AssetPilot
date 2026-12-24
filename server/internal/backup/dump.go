@@ -5,12 +5,15 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 // CreateSQL 對應 createPostgresBackupSql，邊讀資料庫邊寫到 w，不會整份放在記憶體。
@@ -305,6 +308,11 @@ func writeLiteral(w *bufio.Writer, kind string, v []byte) {
 	case "bigint", "integer", "smallint":
 		_, _ = w.Write(v)
 		return
+	case "double precision": // 從 SQLite 搬來的資料庫，整數欄位都是這個型別
+		if f, err := strconv.ParseFloat(string(v), 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+			_, _ = w.Write(store.JSNumber(f))
+			return
+		}
 	case "boolean":
 		if bytes.Equal(v, []byte("t")) {
 			_, _ = w.WriteString("TRUE")

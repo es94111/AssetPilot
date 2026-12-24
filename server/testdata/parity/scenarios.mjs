@@ -208,7 +208,9 @@ const recSteps = [];
   send('createCategory', 'POST', '/api/categories', { name: 'REC 會刪除', type: 'expense', color: '#112233' }, { save: { recGone: '/id' } });
   const usd = { type: 'expense', accountId: '{{recCard}}', categoryId: '{{recCat}}', amount: 12.34, currency: 'USD', fxRate: 32.125, frequency: 'weekly', startDate: day(20), note: '訂閱' };
   send('createRecurring', 'POST', '/api/recurring', usd, { save: { recUsd: '/id' } });
-  send('createRecurring', 'POST', '/api/recurring', { type: 'income', amount: '99.5', frequency: 'daily', startDate: day(40), includeInStats: false }, { save: { recDaily: '/id' } });
+  // 舊結構的交易一定要有帳戶，Node 沒有指定帳戶就無法入帳。Go 可以，由 internal/recurring 的測試檢查。
+  const place = globalThis.process.env.TEST_SCHEMA === 'legacy' ? { accountId: '{{recCard}}' } : {};
+  send('createRecurring', 'POST', '/api/recurring', { type: 'income', amount: '99.5', frequency: 'daily', startDate: day(40), includeInStats: false, ...place }, { save: { recDaily: '/id' } });
   send('createRecurring', 'POST', '/api/recurring', { ...usd, categoryId: '{{recGone}}' }, { save: { recBad: '/id' } });
   send('deleteCategory', 'DELETE', '/api/categories/{{recGone}}');
   process(44);

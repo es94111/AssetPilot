@@ -67,9 +67,6 @@ type Budget struct {
 	UserID     string
 	CategoryID *string
 	Amount     float64
-	Period     *string
-	Year       *int64
-	Month      *int64
 	CreatedAt  *int64
 	UpdatedAt  *int64
 	YearMonth  *string
@@ -565,7 +562,6 @@ type Recurring struct {
 	LastGenerated    *string
 	NeedsAttention   *int64
 	UpdatedAt        *int64
-	CreatedAt        *int64
 	FxFee            *float64
 	ExcludeFromStats *int64
 }
@@ -653,8 +649,6 @@ type Stock struct {
 	Shares       *float64
 	AvgCost      *float64
 	Currency     *string
-	AccountID    *string
-	CreatedAt    *int64
 	UpdatedAt    *int64
 	CurrentPrice *float64
 	StockType    *string

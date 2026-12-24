@@ -154,14 +154,14 @@ func (q *Queries) QuotesSchedule(ctx context.Context) (QuotesScheduleRow, error)
 }
 
 const quotesSetPrices = `-- name: QuotesSetPrices :exec
-UPDATE stocks SET current_price = p.price, updated_at = $1,
+UPDATE stocks SET current_price = p.price, updated_at = $1::bigint,
   delisted = CASE WHEN p.delisted < 0 THEN stocks.delisted ELSE p.delisted END
 FROM (SELECT unnest($3::text[]) AS id, unnest($4::numeric[]) AS price, unnest($5::bigint[]) AS delisted) AS p
 WHERE stocks.id = p.id AND stocks.user_id = $2
 `
 
 type QuotesSetPricesParams struct {
-	UpdatedAt *int64
+	UpdatedAt int64
 	UserID    string
 	Ids       []string
 	Prices    []float64
@@ -268,11 +268,11 @@ WITH target AS (
   WHERE COALESCE(s.delisted, 0) = 0
   ORDER BY s.id FOR UPDATE OF s
 )
-UPDATE stocks SET current_price = target.price, updated_at = $1 FROM target WHERE stocks.id = target.id
+UPDATE stocks SET current_price = target.price, updated_at = $1::bigint FROM target WHERE stocks.id = target.id
 `
 
 type QuotesUpdateMarketPricesParams struct {
-	UpdatedAt *int64
+	UpdatedAt int64
 	Markets   []string
 	Symbols   []string
 	Prices    []float64

@@ -67,6 +67,8 @@ func number(v any) float64 {
 	switch x := v.(type) {
 	case int64:
 		return float64(x)
+	case float64: // 從 SQLite 搬來的資料庫，整數欄位是 double precision
+		return x
 	case jsontext.Value:
 		n, _ := strconv.ParseFloat(string(x), 64) // NUMERIC 的 NaN 是 null，當成 0
 		return n

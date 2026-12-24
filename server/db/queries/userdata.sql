@@ -57,5 +57,10 @@ SELECT EXISTS (SELECT 1 FROM transactions WHERE id = $1 AND user_id = $2);
 -- 還原時只接受資料表真正有的欄位。資料表不存在時沒有任何一列。
 SELECT column_name::text FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = sqlc.arg(name)::text;
 
+-- name: UserDataTransactionsNeedAccount :one
+-- 從 SQLite 搬來的資料庫，交易的帳戶不可以是 NULL。
+SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'transactions'
+  AND column_name = 'account_id' AND is_nullable = 'NO');
+
 -- name: UserDataAttachmentExists :one
 SELECT EXISTS (SELECT 1 FROM transaction_attachments WHERE id = $1);

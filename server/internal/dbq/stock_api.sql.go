@@ -249,8 +249,8 @@ func (q *Queries) StockAPIDuePlans(ctx context.Context, userID string) ([]StockA
 }
 
 const stockAPIInsert = `-- name: StockAPIInsert :exec
-INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, account_id, created_at, updated_at, current_price, stock_type, delisted)
-VALUES ($1, $2, $3, $4, $5, 0, 0, $6, '', NULL, $7, 0, $8, 0)
+INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, updated_at, current_price, stock_type, delisted)
+VALUES ($1, $2, $3, $4, $5, 0, 0, $6, $7::bigint, 0, $8, 0)
 `
 
 type StockAPIInsertParams struct {
@@ -260,11 +260,10 @@ type StockAPIInsertParams struct {
 	Market    *string
 	Name      string
 	Currency  *string
-	UpdatedAt *int64
+	UpdatedAt int64
 	StockType *string
 }
 
-// Node 沒有寫 created_at，留空才會相同。
 func (q *Queries) StockAPIInsert(ctx context.Context, arg StockAPIInsertParams) error {
 	_, err := q.db.Exec(ctx, stockAPIInsert,
 		arg.ID,
@@ -326,8 +325,8 @@ func (q *Queries) StockAPIInsertPeriod(ctx context.Context, arg StockAPIInsertPe
 
 const stockAPIInsertPlan = `-- name: StockAPIInsertPlan :exec
 INSERT INTO stock_recurring (id, user_id, stock_id, amount, frequency, start_date, account_id, note, is_active, last_generated,
-  created_at, updated_at, freq, shares, price, next_date)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1, NULL, $9, $9, '', 0, 0, NULL)
+  created_at, updated_at, freq, shares, price)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1, NULL, $9::bigint, $9::bigint, '', 0, 0)
 `
 
 type StockAPIInsertPlanParams struct {
@@ -339,7 +338,7 @@ type StockAPIInsertPlanParams struct {
 	StartDate *string
 	AccountID *string
 	Note      *string
-	CreatedAt *int64
+	CreatedAt int64
 }
 
 func (q *Queries) StockAPIInsertPlan(ctx context.Context, arg StockAPIInsertPlanParams) error {
@@ -731,7 +730,7 @@ func (q *Queries) StockAPITrades(ctx context.Context, userID string) ([]StockAPI
 
 const stockAPIUpdate = `-- name: StockAPIUpdate :exec
 UPDATE stocks SET name = COALESCE(NULLIF($1::text, ''), name), current_price = COALESCE($2::text::numeric, current_price),
-  stock_type = $3, updated_at = $4
+  stock_type = $3, updated_at = $4::bigint
 WHERE id = $5 AND user_id = $6
 `
 
@@ -739,7 +738,7 @@ type StockAPIUpdateParams struct {
 	Name         string
 	CurrentPrice *string
 	StockType    *string
-	UpdatedAt    *int64
+	UpdatedAt    int64
 	ID           string
 	UserID       string
 }

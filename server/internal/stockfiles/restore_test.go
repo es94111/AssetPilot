@@ -164,8 +164,9 @@ func TestImportsIgnoreColumnDefaults(t *testing.T) {
 		} {
 			h.Want("u", "POST", path+"/import", rowsBody(t, row), 200, `{"imported":1,"skipped":0,"errors":[],"warnings":[]}`)
 		}
+		// stocks.account_id 沒有人使用，舊結構也沒有這一欄，所以匯入時不寫入。
 		got[i] = testdb.One[string](t, s, `SELECT string_agg(x, chr(10) ORDER BY x) FROM (
-			SELECT (to_jsonb(s) - 'id' - 'updated_at')::text AS x FROM stocks s UNION ALL SELECT (to_jsonb(t) - 'id' - 'stock_id' - 'created_at' - 'linked_dividend_id')::text FROM stock_transactions t
+			SELECT (to_jsonb(s) - 'id' - 'updated_at' - 'account_id')::text AS x FROM stocks s UNION ALL SELECT (to_jsonb(t) - 'id' - 'stock_id' - 'created_at' - 'linked_dividend_id')::text FROM stock_transactions t
 			UNION ALL SELECT (to_jsonb(d) - 'id' - 'stock_id' - 'created_at')::text FROM stock_dividends d) y`)
 	}
 	if got[0] != got[1] || strings.Count(got[0], "\n") != 7 {

@@ -216,7 +216,7 @@ WEB_DIR=web-dist ALLOWED_ORIGINS=http://localhost:3000 ./server/assetpilot
 
 v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金鑰都不變，沿用同一個資料庫與資料磁碟區。API 維持相容，少數行為的改變列在[差異紀錄](server/PARITY.md)。
 
-1. 先確認已經是 v6.19.0，並啟動過一次。更舊版本匯出的整庫備份也不能直接還原到 v7，要先用原本的版本還原再升級。更舊的版本要先更新到 v6.19.0，由它把資料庫升級完。資料庫結構不符時，v7 會停止並說明原因，不會自行修改。
+1. 先確認已經是 v6.18.0 以上的版本，並啟動過一次。更舊的版本要先更新到 v6.19.0，由它把資料庫升級完。更舊版本匯出的整庫備份也不能直接還原到 v7，要先用原本的版本還原再升級。由 SQLite 搬來的舊資料庫可以直接升級。資料庫結構不符時，v7 會停止並說明原因，不會自行修改。
 2. 確認 `DIRECT_URL` 可以連線。沒有使用連線池代理時請留空。v6 只在備份與還原時使用它，v7 啟動時也會用到，連不上時網站會一直回 503。
 3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。Android App 有設定 `PLAY_INTEGRITY_ENFORCE=true` 時請先改成 `false`：v6 的 App 在登入前拿不到檢查碼，這項檢查在 v7 才會第一次真正執行。觀察幾天，登入稽核沒有 `integrity_` 開頭的失敗之後再打開。
 4. 下載一份加密的整庫備份，並保留到確認新版正常為止。
@@ -268,6 +268,10 @@ v7 不修改既有的資料表，換回 v6 的映像就能繼續使用，v7 期�
 2. 執行 `docker compose up -d`，再登入確認。
 
 修正問題後，可以用同樣的方式再換回 v7。
+
+### 同時執行多個副本
+
+一般自架執行一個副本就夠，啟動不到一秒。登入用的一次性驗證碼、「剛確認過身分」的紀錄與匯入進度只存在各個副本的記憶體裡，執行兩個以上的副本時，反向代理要讓同一個人固定連到同一個副本（sticky session），否則登入與敏感操作會隨機失敗。排程、寄信、推播與備份由資料庫協調，不會重複執行。
 
 ### 反向代理
 
@@ -326,7 +330,7 @@ Caddy 自動申請並續期 HTTPS 憑證，最省事。
 <details>
 <summary><b>Cloudflare Tunnel（可配 API Shield）</b></summary>
 
-Cloudflare Tunnel 可作為反向代理。若另用 API Shield 驗證請求，請使用符合其 OpenAPI 3.0 語意的結構。專案提供的 [OpenAPI 3.2 契約](asset_openapi.yaml) 可作為編寫請求驗證結構的參考。[Cloudflare Schema Validation 規格](https://developers.cloudflare.com/api-shield/security/schema-validation/#specifications)
+Cloudflare Tunnel 可作為反向代理。請設定 `TRUST_PROXY=cloudflare`，否則登入紀錄只會看到內部位址，所有人也會共用同一份請求次數上限。若另用 API Shield 驗證請求，請使用符合其 OpenAPI 3.0 語意的結構。專案提供的 [OpenAPI 3.2 契約](asset_openapi.yaml) 可作為編寫請求驗證結構的參考。[Cloudflare Schema Validation 規格](https://developers.cloudflare.com/api-shield/security/schema-validation/#specifications)
 </details>
 
 ---
@@ -385,6 +389,7 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `GOOGLE_CLIENT_SECRET` | SSO | Google OAuth Client Secret | — |
 | `ALLOWED_ORIGINS` | 安全 | CORS 白名單，逗號分隔（正式環境建議設定） | — |
 | `ADMIN_IP_ALLOWLIST` | 安全 | 管理員 IP 白名單，逗號分隔 | — |
+| `TRUST_PROXY` | 安全 | 怎麼判斷訪客的 IP，用於限流、管理員 IP 白名單與登入紀錄。留空取 `X-Forwarded-For` 的最後一段，適合一層反向代理。`cloudflare` 取 `CF-Connecting-IP`，適合只能經過 Cloudflare 連到的網站，例如 Cloudflare Tunnel。`true` 取第一段，只有最外層的代理會覆寫這個標頭時才能用，否則訪客可以造假 | — |
 | `SETUP_BOOTSTRAP_TOKEN` / `SETUP_BOOTSTRAP_TTL_MINUTES` | 安全 | 首次部署 Passkey 初始化憑證（至少 32 字元；留空則啟動時自動產生並於日誌顯示一次）與有效分鐘數 | `1440` |
 | `EXCHANGE_RATE_API_KEY` | 選配 | exchangerate-api.com Key | `free` |
 | `IPINFO_TOKEN` | 選配 | ipinfo.io Token，提升 IP 查詢配額 | — |

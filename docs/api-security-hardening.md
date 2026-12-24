@@ -61,6 +61,7 @@
 3. **Bot Management**：對 `/api/v1/*` 啟用 Bot 分析，對自動機器人以外的流量記錄觀察。
 4. **Transform Rules**：確認到源站的 `X-Forwarded-For` 由代理覆寫（見 `nginx.conf`），
    並依部署拓撲設定 `TRUST_PROXY`，否則 per-IP 限流可被偽造標頭繞過。不設定時取這個標頭的最後一段，適合只有一層代理。
+   Cloudflare 後面還有自己的代理（例如 Cloudflare Tunnel 接 Traefik）時設為 `cloudflare`，改用訪客無法造假的 `CF-Connecting-IP`。
    設為 `true` 時取第一段，只有最外層代理會覆寫或清洗這個標頭時才能使用。
 5. **TLS**：最低 TLS 1.2；啟用 HSTS 與 Automatic HTTPS Rewrites。
 6. **觀測**：對 `429`／`401`／`413` 設告警儀表板；定期稽核 Token 使用紀錄（`last_used_at`）。

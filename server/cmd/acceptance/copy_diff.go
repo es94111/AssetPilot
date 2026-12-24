@@ -105,6 +105,7 @@ func bundle(body []byte) (any, error) {
 		}
 		if m, ok := value.(map[string]any); ok && f.Name == "manifest.json" {
 			delete(m, "exportedAt") // 匯出的時間
+			delete(m, "appVersion") // 匯出時的版本，本來就不同
 		}
 		out[f.Name] = value
 	}

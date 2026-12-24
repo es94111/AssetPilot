@@ -7,6 +7,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -278,6 +279,9 @@ func compareExchanges(l *lab, before, after []exchange) {
 		if !slices.Equal(a.header, b.header) {
 			bad = append(bad, fmt.Sprintf("%s：標頭 v6=%q v7=%q", where, a.header, b.header))
 		}
+		if strings.HasPrefix(a.name, "更新紀錄") {
+			b.body = withoutNewer(a.body, b.body)
+		}
 		for _, d := range differences("", a.body, b.body) {
 			if !slices.ContainsFunc(expected, func(e [2]string) bool { return e[0] == a.name && e[1] == d.field }) {
 				bad = append(bad, fmt.Sprintf("%s：欄位 %s %s", where, d.field, d.what))
@@ -293,6 +297,27 @@ func compareExchanges(l *lab, before, after []exchange) {
 	}
 	l.check(len(bad) == 0, "App 會看到不同的結果：\n%s", strings.Join(bad, "\n"))
 	l.say("%d 個 App 請求在 v6 與 v7 的狀態碼、標頭、Cookie、欄位、型別與內容都相同，其中 %d 個是兩個版本都會拒絕的請求。另外有 %d 個是已經決定改變的規則", len(before)-changed, refused, changed)
+}
+
+// withoutNewer 去掉 v7 比 v6 新的版本紀錄，剩下的要和 v6 完全相同。版本欄位等於最新的一筆時才換成 v6 的。
+func withoutNewer(old, now any) any {
+	before, _ := old.(map[string]any)
+	after, _ := now.(map[string]any)
+	was, _ := before["releases"].([]any)
+	list, _ := after["releases"].([]any)
+	newer := len(list) - len(was)
+	if newer <= 0 {
+		return now
+	}
+	out := maps.Clone(after)
+	out["releases"] = list[newer:]
+	latest, _ := list[0].(map[string]any)
+	for _, name := range []string{"currentVersion", "latestVersion", "localCurrentVersion"} {
+		if after[name] == latest["version"] {
+			out[name] = before[name]
+		}
+	}
+	return out
 }
 
 // expected 是確認過、App 不受影響的差異：步驟名稱與欄位。App 只讀取認得的欄位，多出來的不影響。

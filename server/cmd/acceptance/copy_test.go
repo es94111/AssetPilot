@@ -56,6 +56,33 @@ func TestDifferences(t *testing.T) {
 	}
 }
 
+// 發布新版本以後，更新紀錄會多出 v6 沒有的那幾筆，其他差異仍然要抓得到。
+func TestWithoutNewer(t *testing.T) {
+	parse := func(version, releases string) any {
+		var v any
+		if err := json.Unmarshal([]byte(`{"currentVersion":"`+version+`","latestVersion":"`+version+`","localCurrentVersion":"`+version+`","releases":[`+releases+`]}`), &v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	const r1, r2, changed = `{"version":"1","title":"一"}`, `{"version":"2","title":"二"}`, `{"version":"1","title":"改過"}`
+	old := parse("1", r1)
+	for _, c := range []struct {
+		name string
+		now  any
+		want int
+	}{
+		{"沒有新版本", parse("1", r1), 0},
+		{"多一個新版本", parse("2", r2+","+r1), 0},
+		{"舊紀錄被改掉", parse("2", r2+","+changed), 1},
+		{"版本欄位和最新的一筆不同", parse("3", r2+","+r1), 3},
+	} {
+		if got := differences("", old, withoutNewer(old, c.now)); len(got) != c.want {
+			t.Errorf("%s：得到 %d 個差異 %v，應為 %d 個", c.name, len(got), got, c.want)
+		}
+	}
+}
+
 func TestSafeName(t *testing.T) {
 	spec, err := os.ReadFile("../../../asset_openapi.yaml")
 	if err != nil {

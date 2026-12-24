@@ -19,14 +19,20 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testapp"
 )
 
-// TestMain 換到專案根目錄：資料包的版本號取自執行目錄的 changelog.json，
-// Node 也從目前目錄尋找 lib/pgSyncWorker.cjs。
+// TestMain 換到 Node 參考版本的資料夾：資料包的版本號取自執行目錄的 changelog.json，
+// 兩邊要讀到同一份，發布新版本以後仍然可以逐位元組比對。
 func TestMain(m *testing.M) {
-	if err := os.Chdir("../../.."); err != nil {
+	if err := os.Chdir(noderef.Dir(setup{})); err != nil {
 		panic(err)
 	}
 	os.Exit(m.Run())
 }
+
+// setup 讓 noderef 在還沒有 testing.T 的時候也能回報錯誤。
+type setup struct{}
+
+func (setup) Helper()             {}
+func (setup) Fatal(reason ...any) { panic(fmt.Sprint(reason...)) }
 
 type step struct {
 	Action   string `json:"action"`

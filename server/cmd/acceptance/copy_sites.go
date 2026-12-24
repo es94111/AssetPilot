@@ -123,7 +123,10 @@ func (r *copyRun) startSites() {
 func (s *site) reason() string {
 	out := ""
 	for line := range strings.Lines(s.logs()) {
-		var entry struct{ Level, Err string }
+		var entry struct {
+			Level string `json:"level"`
+			Err   string `json:"err"`
+		}
 		if json.Unmarshal([]byte(line), &entry) == nil && entry.Level == "ERROR" {
 			out = entry.Err
 		}

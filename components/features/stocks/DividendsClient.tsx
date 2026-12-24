@@ -32,6 +32,7 @@ import {
   KawaiiSparkleIcon,
 } from "@/components/icons/KawaiiIcons";
 import { sharePrice, stockMoney } from "@/lib/stockMoney";
+import { todayInUserTz } from "@/lib/userTime";
 
 
 const SYNC_ISSUES_SHOWN = 5; // 超過時先收合
@@ -60,7 +61,7 @@ function readPageSizeParam(searchParams: QueryParams) {
 }
 
 export default function DividendsClient(_props: { user?: any } = {}) {
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const { t, locale } = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -322,7 +323,7 @@ export default function DividendsClient(_props: { user?: any } = {}) {
             onClick={() => {
               setForm({
                 ...EMPTY_FORM,
-                date: new Date().toISOString().slice(0, 10),
+                date: todayInUserTz(timezone),
                 stockId: stocks[0]?.id || "",
               });
               setEditId(null);

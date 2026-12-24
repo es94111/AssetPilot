@@ -10,6 +10,8 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { KawaiiCreditCardIcon, KawaiiShieldCheckIcon } from '@/components/icons/KawaiiIcons';
 import { localeTag } from '@/lib/i18n/localeTag';
 import { allocateRepayment, type AllocationCard } from '@/lib/creditCardRepaymentAllocation';
+import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
+import { todayInUserTz } from '@/lib/userTime';
 
 interface BankAccount {
   id: string;
@@ -50,8 +52,9 @@ function fmt(n: number | string, currency = 'TWD', locale = 'zh-TW') {
 
 export default function CreditCardRepaymentDialog({ open, onClose, bankAccounts, defaultCurrency, onDone }: Props) {
   const { t, locale } = useT();
+  const { timezone } = useActiveLedger();
   const [fromAccountId, setFromAccountId] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => todayInUserTz(timezone));
   const [totalAmount, setTotalAmount] = useState('');
   const [cards, setCards] = useState<PayableCard[]>([]);
   const [snapshotLoading, setSnapshotLoading] = useState(false);
@@ -81,7 +84,7 @@ export default function CreditCardRepaymentDialog({ open, onClose, bankAccounts,
     if (open) {
       const firstBank = bankAccounts[0]?.id || '';
       setFromAccountId(firstBank);
-      setDate(new Date().toISOString().slice(0, 10));
+      setDate(todayInUserTz(timezone));
       setTotalAmount('');
       setResult(null);
       setSubmitError('');

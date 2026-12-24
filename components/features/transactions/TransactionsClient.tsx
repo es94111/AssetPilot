@@ -34,6 +34,7 @@ import { isCalendarIsoDate } from '@/lib/calendarDates';
 import { applyReceiptOcrPrefill, createReceiptOcrRequestGate } from '@/lib/receiptOcrPrefill';
 import type { LinkedInvoiceSummary } from '@/types/api';
 import TransactionInvoiceDialog, { TransactionInvoiceButton, type TransactionInvoiceSelection } from './TransactionInvoiceDialog';
+import { todayInUserTz } from '@/lib/userTime';
 
 const EMPTY_FORM = { date: '', type: 'expense', amount: '', categoryId: '', accountId: '', note: '', excludeFromStats: false, currency: 'TWD', fxRate: '', fxFee: '' };
 const EMPTY_TRANSFER_ACCOUNTS = { fromAccountId: '', toAccountId: '' };
@@ -150,10 +151,6 @@ function readFilters(searchParams: QueryParams) {
   };
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function labelForType(type: string, t: (path: string) => string) {
   if (type === 'income') return t('features.transactions.typeLabels.income');
   if (type === 'expense') return t('features.transactions.typeLabels.expense');
@@ -166,7 +163,8 @@ function labelForType(type: string, t: (path: string) => string) {
 export default function TransactionsClient() {
   const { t, locale } = useT();
   const showToast = useToast();
-  const { activeId, canWrite } = useActiveLedger();
+  const { activeId, canWrite, timezone } = useActiveLedger();
+  const today = () => todayInUserTz(timezone);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -1236,7 +1234,7 @@ export default function TransactionsClient() {
           <>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => setBatchModal('category')}><Tags size={17} aria-hidden="true" /> {t('features.transactions.batchCategory')}</Button>
             <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => { setBatchTagIds([]); setBatchTagAction('add'); setBatchModal('tags'); }}><Tags size={17} aria-hidden="true" /> {t('features.tags.batchTitle')}</Button>
-            <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => setBatchModal('date')}><CalendarDays size={17} aria-hidden="true" /> {t('features.transactions.batchDate')}</Button>
+            <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => { setBatchDate(today()); setBatchModal('date'); }}><CalendarDays size={17} aria-hidden="true" /> {t('features.transactions.batchDate')}</Button>
             <Button type="button" variant="destructive" className="min-h-11 gap-2" onClick={handleBatchDelete}><Trash2 size={17} aria-hidden="true" /> {t('features.transactions.deleteSelected', { count: selected.size })}</Button>
             {atBatchLimit && <span role="status">{t('features.transactions.batchLimit', { count: TRANSACTION_BATCH_LIMIT })}</span>}
           </>

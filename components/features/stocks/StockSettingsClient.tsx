@@ -32,6 +32,7 @@ import {
   KawaiiSettingsFlowerIcon,
 } from "@/components/icons/KawaiiIcons";
 import { stockMoney } from "@/lib/stockMoney";
+import { todayInUserTz } from "@/lib/userTime";
 
 const FREQUENCY_VALUES = ["daily", "weekly", "monthly", "yearly"] as const;
 const DEFAULT_SETTINGS = {
@@ -55,7 +56,7 @@ const EMPTY_REC_FORM = {
 
 
 export default function StockSettingsClient(_props: { user?: any } = {}) {
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const { t, locale } = useT();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -163,7 +164,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
   function openRecCreate() {
     setRecForm({
       ...EMPTY_REC_FORM,
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: todayInUserTz(timezone),
       stockId: stocks[0]?.id || "",
     });
     setRecEditId(null);

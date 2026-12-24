@@ -21,6 +21,7 @@ import {
   KawaiiSparkleIcon,
   KawaiiWalletIcon,
 } from '@/components/icons/KawaiiIcons';
+import { todayInUserTz } from '@/lib/userTime';
 
 const FREQUENCY_VALUES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
 const EMPTY_FORM = { type: 'expense', amount: '', currency: 'TWD', fxRate: '', categoryId: '', accountId: '', frequency: 'monthly', startDate: '', note: '', excludeFromStats: false, fxFee: '' };
@@ -35,7 +36,7 @@ function fmtAmountForEdit(n: number): string {
 }
 
 export default function RecurringClient(_props: { user?: any } = {}) {
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const { t, locale } = useT();
   const [recs, setRecs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -231,7 +232,7 @@ export default function RecurringClient(_props: { user?: any } = {}) {
       categoryId: suggestion.categoryId || '',
       accountId: suggestion.accountId || '',
       frequency: suggestion.frequency,
-      startDate: suggestion.suggestedStartDate || new Date().toISOString().slice(0, 10),
+      startDate: suggestion.suggestedStartDate || todayInUserTz(timezone),
       note: suggestion.sampleNote || '',
     });
     setEditId(null);
@@ -259,7 +260,7 @@ export default function RecurringClient(_props: { user?: any } = {}) {
     fxRateRequestGuard.current.invalidate();
     preservedHistoricalCurrencyRef.current = null;
     fxRateManuallyEditedRef.current = false;
-    setForm({ ...EMPTY_FORM, startDate: new Date().toISOString().slice(0, 10), accountId: defaultAccountId, currency: nextCurrency, fxRate: '' });
+    setForm({ ...EMPTY_FORM, startDate: todayInUserTz(timezone), accountId: defaultAccountId, currency: nextCurrency, fxRate: '' });
     setEditId(null);
     setPrefillSignature(null);
     setPrefillCurrency(null);

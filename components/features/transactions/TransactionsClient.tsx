@@ -158,6 +158,9 @@ const newCreateAttempt = (): { ref: string; unsure: CreateRequest | null } => ({
 
 const sameRequest = (a: CreateRequest, b: CreateRequest) => JSON.stringify(a) === JSON.stringify(b);
 
+/** 伺服器看過內容後拒絕，確定沒有記下來。登入過期或太頻繁不算，因為還沒看內容。 */
+const isRefused = (error: unknown) => error instanceof ApiResponseError && [400, 404, 409, 413, 422].includes(error.status);
+
 function labelForType(type: string, t: (path: string) => string) {
   if (type === 'income') return t('features.transactions.typeLabels.income');
   if (type === 'expense') return t('features.transactions.typeLabels.expense');
@@ -815,30 +818,51 @@ export default function TransactionsClient() {
 
   /**
    * 送出新增。上次沒有收到回應時，伺服器可能已經記好：
-   * 內容沒改就用同一個識別碼重送，伺服器不會再新增。內容改過就先把上次那一筆刪掉，再記新的。
+   * 內容沒改就用同一個識別碼重送，伺服器不會再新增。內容改過就先處理上次那一筆。
    */
   async function create(request: CreateRequest): Promise<any> {
     const { unsure } = createAttempt.current;
-    try {
-      if (unsure && !sameRequest(unsure, request)) {
-        const earlier = await apiPost(unsure.url, { ...unsure.body, clientRef: createAttempt.current.ref });
-        await apiDelete(`/api/transactions/${earlier.id ?? earlier.transferOut.id}`);
-        createAttempt.current = newCreateAttempt();
-      }
-    } catch (error) {
-      // 離線佇列不知道要先刪掉上次那一筆，所以留在表單，請使用者連線後再存。
-      throw isNetworkError(error) ? new Error(t('features.offline.unsureRetry')) : error;
+    if (unsure && !sameRequest(unsure, request)) {
+      const updated = await settleUnsure(unsure, request);
+      if (updated) return updated;
     }
     try {
       return await apiPost(request.url, { ...request.body, clientRef: createAttempt.current.ref });
     } catch (error) {
-      const refused = error instanceof ApiResponseError && error.status >= 400 && error.status < 500;
-      if (!refused && !isNetworkError(error)) {
+      if (isRefused(error)) {
+        createAttempt.current.unsure = null;
+      } else if (error instanceof ApiResponseError && error.status >= 500) {
         createAttempt.current.unsure = request;
         void load(page); // 其實已經記好時，後面的清單看得到
       }
       throw error;
     }
+  }
+
+  /** 弄清楚上次那一筆有沒有記好。直接更新成新內容時回傳那一筆，否則回傳 null，由呼叫端重新新增。 */
+  async function settleUnsure(unsure: CreateRequest, request: CreateRequest): Promise<any> {
+    try {
+      let earlier: any;
+      try {
+        earlier = await apiPost(unsure.url, { ...unsure.body, clientRef: createAttempt.current.ref });
+      } catch (error) {
+        if (!isRefused(error)) throw error;
+        createAttempt.current.unsure = null; // 舊的內容不合規定，表示沒有記下來
+        return null;
+      }
+      if (unsure.url === request.url && !earlier.transferOut) {
+        await apiPut(`/api/transactions/${earlier.id}`, request.body); // 發票與照片留在同一筆
+        return earlier;
+      }
+      // 轉帳不能改幣別與對方帳戶，收支也不能改成轉帳，所以刪掉重記。
+      await apiDelete(`/api/transactions/${earlier.id ?? earlier.transferOut.id}`);
+    } catch (error) {
+      // 離線佇列不知道要先處理上次那一筆，所以留在表單，請使用者連線後再存。
+      throw isNetworkError(error) ? new Error(t('features.offline.unsureRetry')) : error;
+    }
+    createAttempt.current = newCreateAttempt();
+    void load(page);
+    return null;
   }
 
   async function handleTransferSave() {

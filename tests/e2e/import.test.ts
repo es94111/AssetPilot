@@ -11,6 +11,7 @@ async function openTransactions(page: Page): Promise<Locator> {
   await page.goto('/settings/export');
   const section = page.locator('section').filter({ has: page.getByRole('heading', { name: '交易記錄' }) });
   await expect(section).toBeVisible();
+  await page.waitForLoadState('networkidle'); // 靜態網頁先看得到畫面，程式載入之後選檔案才有反應
   return section;
 }
 

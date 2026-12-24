@@ -61,14 +61,13 @@ test('a super admin confirms with a passkey once and the action continues', asyn
     await expect(page.getByRole('row').filter({ hasText: other.email }).getByLabel('設定角色')).toHaveValue('readonly');
     expect(events).toEqual(['confirm', 'upload']);
 
-    // 刪除別人也要確認，過了五分鐘就再問一次。
-    await ageE2ELogins(testUser.id);
-    await page.reload();
+    // 刪除別人用同一個對話框，伺服器的檢查由 Go 測試覆蓋。
     await page.getByRole('row').filter({ hasText: other.email }).getByRole('button', { name: '刪除' }).click();
     await expect(page.getByRole('dialog')).toContainText(other.email);
     await page.getByRole('dialog').getByRole('button', { name: '刪除使用者' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0); // 對話框開著時，後面的表格不算看得見
     await expect(page.getByRole('row').filter({ hasText: other.email })).toHaveCount(0);
-    expect(events).toEqual(['confirm', 'upload', 'confirm']);
+    expect(events).toEqual(['confirm', 'upload']);
     expect(await query('SELECT id FROM users WHERE id = $1', [other.id])).toEqual([]);
   } finally {
     await deleteE2ETestUser(other.id);

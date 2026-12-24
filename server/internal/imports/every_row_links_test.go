@@ -13,12 +13,17 @@ import (
 // every_row_* 的判斷不看匯入怎麼配對，只比對匯入前後資料庫的每一列。
 
 // storedRow 是資料庫的一列。content 是連結與更新時間以外的全部欄位。
-type storedRow struct{ ID, Kind, Linked, Content string }
+type storedRow struct {
+	ID      string `json:"id"`
+	Kind    string `json:"kind"`
+	Linked  string `json:"linked"`
+	Content string `json:"content"`
+}
 
 func storedRows(v trip, user string) map[string]storedRow {
 	v.t.Helper()
-	raw := testdb.One[string](v.t, v.s, `SELECT COALESCE(json_agg(json_build_object('ID', id, 'Kind', CASE WHEN is_fx_fee = 1 THEN 'fee' ELSE type END,
-		'Linked', COALESCE(linked_id, ''), 'Content', (to_jsonb(t) - 'linked_id' - 'updated_at')::text)), '[]')::text FROM transactions t WHERE user_id = $1`, user)
+	raw := testdb.One[string](v.t, v.s, `SELECT COALESCE(json_agg(json_build_object('id', id, 'kind', CASE WHEN is_fx_fee = 1 THEN 'fee' ELSE type END,
+		'linked', COALESCE(linked_id, ''), 'content', (to_jsonb(t) - 'linked_id' - 'updated_at')::text)), '[]')::text FROM transactions t WHERE user_id = $1`, user)
 	var list []storedRow
 	if err := json.Unmarshal([]byte(raw), &list); err != nil {
 		v.t.Fatal(err)

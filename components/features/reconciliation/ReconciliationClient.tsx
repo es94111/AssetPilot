@@ -25,6 +25,7 @@ import {
   type ReconciliationDiffRow,
 } from '@/lib/reconciliationUi';
 import type { ReconciliationCsvProfile, ReconciliationDateFormat } from '@/lib/csvReconciliationParser';
+import { readTextFile } from '@/lib/textFile';
 import { FileSpreadsheet, History, UploadCloud } from 'lucide-react';
 import {
   KawaiiEmptyState,
@@ -277,7 +278,7 @@ export default function ReconciliationClient() {
     setResult(null);
     setSessionItems([]);
     try {
-      const content = await file.text();
+      const content = await readTextFile(file);
       const payload: Record<string, unknown> = {
         format: fileFormat,
         content,

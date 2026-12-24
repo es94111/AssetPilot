@@ -177,6 +177,7 @@ func (m matcher) transfers(all pool) {
 		case oldOut != nil && oldIn != nil:
 			same(o, oldOut)
 			same(i, oldIn)
+			link(oldOut, oldIn) // 帳本裡兩筆都有，只是沒有連結。不接上的話，之後刪除一筆會留下另一筆
 		case oldOut != nil:
 			same(o, oldOut)
 			link(oldOut, i)

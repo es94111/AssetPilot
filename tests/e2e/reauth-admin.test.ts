@@ -131,3 +131,11 @@ test('promoting someone with only Google returns to the user list after signing 
     await deleteE2ETestUser(other.id);
   }
 });
+
+test('a read-only admin cannot open the cloud backup settings they are not allowed to save', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'readonly');
+  await page.goto('/settings/export');
+  await expect(page.getByText('Prefix：')).toBeVisible();
+  await expect(page.getByRole('button', { name: '設定', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '重新登入' })).toHaveCount(0);
+});

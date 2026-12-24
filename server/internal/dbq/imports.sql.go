@@ -276,10 +276,11 @@ func (q *Queries) ImportsInsertTransactions(ctx context.Context, arg ImportsInse
 
 const importsLedger = `-- name: ImportsLedger :many
 SELECT id, type, date, amount, COALESCE(category_id, '')::text AS category_id, COALESCE(account_id, '')::text AS account_id,
-       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id, COALESCE(note, '')::text AS note, COALESCE(linked_id, '')::text AS linked_id,
+       COALESCE(transfer_to_account_id, '')::text AS transfer_to_account_id, COALESCE(note, '')::text AS note,
+       (CASE WHEN EXISTS (SELECT 1 FROM transactions o WHERE o.id = t.linked_id AND o.user_id = t.user_id AND o.linked_id = t.id) THEN t.linked_id ELSE '' END)::text AS linked_id,
        COALESCE(is_fx_fee, 0)::bigint AS is_fx_fee, COALESCE(currency, '')::text AS currency,
        COALESCE(NULLIF(original_amount, 0), amount)::numeric AS original_amount, COALESCE(fx_fee, 0)::numeric AS fx_fee
-FROM transactions WHERE user_id = $1 AND date = ANY($2::text[]) ORDER BY created_at, note COLLATE "C", id
+FROM transactions t WHERE t.user_id = $1 AND t.date = ANY($2::text[]) ORDER BY t.created_at, t.note COLLATE "C", t.id
 `
 
 type ImportsLedgerParams struct {
@@ -304,6 +305,7 @@ type ImportsLedgerRow struct {
 }
 
 // 和檔案同一天的交易，用來判斷重複與配對。同時匯入的建立時間相同，再用備註排序，結果才不會每次不同。
+// 連結要互相指著對方才算。v6 用 API 修改轉帳時只清掉其中一邊，對方也可能已經刪除。
 func (q *Queries) ImportsLedger(ctx context.Context, arg ImportsLedgerParams) ([]ImportsLedgerRow, error) {
 	rows, err := q.db.Query(ctx, importsLedger, arg.UserID, arg.Dates)
 	if err != nil {

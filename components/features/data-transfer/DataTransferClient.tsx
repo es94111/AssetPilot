@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/components/i18n/I18nProvider';
 import { BACKUP_ARCHIVE_PREFIX, isValidBackupPassphrase } from '@/lib/backupPassphrase';
 import { parseCsv } from '@/lib/csvRows';
+import { readTextFile } from '@/lib/textFile';
 import { Archive, CloudUpload, Download, Upload } from 'lucide-react';
 import ImportResult, { type CsvImportResult } from './ImportResult';
 import ResticBackupPanel from './ResticBackupPanel';
@@ -245,7 +246,7 @@ export default function DataTransferClient() {
     setStatus('');
     show(null);
     try {
-      const rows = parseCsv(await file.text());
+      const rows = parseCsv(await readTextFile(file));
       if (rows.length === 0) throw new Error(t('features.dataTransfer.messages.emptyCsv'));
       const res = await fetch(importUrl, {
         method: 'POST',
@@ -674,6 +675,7 @@ export default function DataTransferClient() {
             </Button>
             <Button
               variant="outline"
+              disabled={!user.isSuperAdmin}
               onClick={() => {
                 // 只改前綴不用確認，所以說明之後仍然打開表單。
                 if (!showMegaS4Form) void mayStart('mega');

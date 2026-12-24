@@ -86,3 +86,15 @@ test('分號分隔、有千分位的檔案可以直接匯入', async ({ authedPa
   await expect(section.getByText('匯入成功：1 筆')).toBeVisible();
   expect(await query('SELECT amount::float8 AS amount, date FROM transactions WHERE user_id = $1', [testUser.id])).toEqual([{ amount: 1234, date: '2026-01-02' }]);
 });
+
+test('Excel 存成 Big5 的檔案也能匯入', async ({ authedPage, testUser }) => {
+  const section = await openTransactions(authedPage);
+  // 「日期,類型,金額,備註」與「2026/1/2,支出,"1,234.00",許功蓋」
+  const big5 = Buffer.concat([
+    Buffer.from('a4e9b4c12cc3feabac2caaf7c3422cb3c6b5f90d0a', 'hex'), Buffer.from('2026/1/2,'), Buffer.from('a4e4a558', 'hex'),
+    Buffer.from(',"1,234.00",'), Buffer.from('b35ca55cbb5c', 'hex'), Buffer.from('\r\n'),
+  ]);
+  await section.locator('input[type=file]').setInputFiles({ name: '交易.csv', mimeType: 'text/csv', buffer: big5 });
+  await expect(section.getByText('匯入成功：1 筆')).toBeVisible();
+  expect(await query('SELECT amount::float8 AS amount, note FROM transactions WHERE user_id = $1', [testUser.id])).toEqual([{ amount: 1234, note: '許功蓋' }]);
+});

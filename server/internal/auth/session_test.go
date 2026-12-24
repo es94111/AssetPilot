@@ -340,6 +340,13 @@ func TestListSessions(t *testing.T) {
 	if want := (auth.SessionInfo{ID: first.ID, DeviceName: "AssetPilot App（iOS） · ID abcdef12", LoginAt: start.UnixMilli(), IPAddress: "203.0.113.9", DeviceID: appID}); got[1] != want {
 		t.Errorf("得到 %+v，應為 %+v", got[1], want)
 	}
+	// App 換票登入沿用瀏覽器的登入時間，時間相同時最近使用的在前面。
+	for _, recent := range []string{first.ID, second.ID} {
+		testdb.Exec(t, f.db, "UPDATE login_sessions SET login_at = 5, last_seen_at = CASE WHEN id = $1 THEN 7 ELSE 6 END WHERE user_id = 'u1'", recent)
+		if got = list(); len(got) != 2 || got[0].ID != recent {
+			t.Errorf("最近使用的是 %s，得到 %+v", recent, got)
+		}
+	}
 	f.clock.Add(8 * day) // 瀏覽器的登入到期，App 的還有效
 	if got = list(); len(got) != 1 || got[0].ID != first.ID {
 		t.Errorf("到期的登入不列出，得到 %+v", got)

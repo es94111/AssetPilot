@@ -28,9 +28,10 @@ INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, us
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0);
 
 -- name: AuthListSessions :many
+-- App 換票登入沿用瀏覽器的登入時間，時間相同時最近使用的在前面。
 SELECT id, device_name, ip_address, login_at, device_id FROM login_sessions
 WHERE user_id = sqlc.arg(user_id) AND revoked_at = 0 AND (expires_at = 0 OR expires_at > sqlc.arg(now)::bigint)
-ORDER BY login_at DESC;
+ORDER BY login_at DESC, COALESCE(last_seen_at, 0) DESC, id;
 
 -- name: AuthRevokeSession :execrows
 UPDATE login_sessions SET revoked_at = sqlc.arg(now)::bigint

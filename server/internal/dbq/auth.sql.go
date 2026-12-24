@@ -140,7 +140,7 @@ func (q *Queries) AuthInsertSession(ctx context.Context, arg AuthInsertSessionPa
 const authListSessions = `-- name: AuthListSessions :many
 SELECT id, device_name, ip_address, login_at, device_id FROM login_sessions
 WHERE user_id = $1 AND revoked_at = 0 AND (expires_at = 0 OR expires_at > $2::bigint)
-ORDER BY login_at DESC
+ORDER BY login_at DESC, COALESCE(last_seen_at, 0) DESC, id
 `
 
 type AuthListSessionsParams struct {
@@ -156,6 +156,7 @@ type AuthListSessionsRow struct {
 	DeviceID   *string
 }
 
+// App 換票登入沿用瀏覽器的登入時間，時間相同時最近使用的在前面。
 func (q *Queries) AuthListSessions(ctx context.Context, arg AuthListSessionsParams) ([]AuthListSessionsRow, error) {
 	rows, err := q.db.Query(ctx, authListSessions, arg.UserID, arg.Now)
 	if err != nil {

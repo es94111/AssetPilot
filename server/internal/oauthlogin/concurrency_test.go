@@ -16,8 +16,19 @@ import (
 // crowd 建立開滿連線的站台。locks 為 false 時諮詢鎖失去作用，用來做對照組。
 func crowd(t *testing.T, locks bool) *fixture {
 	t.Helper()
+	return crowdOn(t, locks, true)
+}
+
+// crowdOn 的 indexed 為 false 時使用舊結構，信箱沒有唯一索引。
+func crowdOn(t *testing.T, locks, indexed bool) *fixture {
+	t.Helper()
 	const conns = testdb.Workers + 2 // 多的兩條給 send 自己用
 	s := testdb.NewSize(t, conns)
+	if !indexed { // 正式站的資料庫沒有信箱的唯一索引
+		s = testdb.NewLegacy(t, conns)
+	} else if testdb.Legacy() {
+		testdb.Exec(t, s, "ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE (email)")
+	}
 	if !locks {
 		testdb.DisableLocks(t, s)
 	}
@@ -88,13 +99,11 @@ func duplicates(t *testing.T, s *store.Store) int {
 //
 // 不上鎖的那一組模擬 Node 或後台同時建立同一個信箱：20 個請求都停在新增前，
 // 信箱的唯一索引只讓一個通過，其餘要改成登入既有帳號。拿掉索引就會出現 20 個帳號。
+// 正式站沒有這個索引，只靠註冊鎖也要只有一個帳號。
 func TestSamePersonSignsInTogether(t *testing.T) {
-	for _, c := range []struct{ locks, indexed bool }{{false, false}, {false, true}, {true, true}} {
+	for _, c := range []struct{ locks, indexed bool }{{false, false}, {false, true}, {true, false}, {true, true}} {
 		t.Run(fmt.Sprintf("上鎖=%v/唯一索引=%v", c.locks, c.indexed), func(t *testing.T) {
-			f := crowd(t, c.locks)
-			if !c.indexed {
-				testdb.Exec(t, f.db, "ALTER TABLE users DROP CONSTRAINT users_email_key")
-			}
+			f := crowdOn(t, c.locks, c.indexed)
 			f.provider.profiles["a"] = person("g1", "a@example.test", true)
 			got := testdb.Statuses(f.send(t, func(int) *http.Request {
 				return newRequest(t.Context(), "POST", "/api/auth/google", "", f.googleBody("a"))
@@ -103,7 +112,7 @@ func TestSamePersonSignsInTogether(t *testing.T) {
 			if got[200] != testdb.Workers {
 				t.Fatalf("全部都要登入成功：%v", got)
 			}
-			if !c.indexed {
+			if !c.indexed && !c.locks {
 				if users < 2 {
 					t.Error("對照組沒有重現重複的帳號")
 				}
@@ -144,15 +153,12 @@ func TestOneFirstAdmin(t *testing.T) {
 // 等到鎖的人會重新讀到別人剛寫入的 google_id。對照組拿掉註冊鎖與唯一索引，每個人都會登入成功。
 func TestOneGooglePerEmail(t *testing.T) {
 	for _, c := range []struct{ exists, locks, indexed bool }{
-		{false, false, false}, {false, false, true}, {false, true, true}, {true, false, true}, {true, true, true},
+		{false, false, false}, {false, false, true}, {false, true, false}, {false, true, true}, {true, false, true}, {true, true, false}, {true, true, true},
 	} {
 		t.Run(fmt.Sprintf("已有帳號=%v/上鎖=%v/唯一索引=%v", c.exists, c.locks, c.indexed), func(t *testing.T) {
-			f := crowd(t, c.locks)
+			f := crowdOn(t, c.locks, c.indexed)
 			if c.exists {
 				testdb.User(t, f.db, "a")
-			}
-			if !c.indexed {
-				testdb.Exec(t, f.db, "ALTER TABLE users DROP CONSTRAINT users_email_key")
 			}
 			for i := range testdb.Workers {
 				f.provider.profiles[fmt.Sprint(i)] = person(fmt.Sprintf("g%d", i), "a@example.test", true)
@@ -160,7 +166,7 @@ func TestOneGooglePerEmail(t *testing.T) {
 			got := testdb.Statuses(f.send(t, func(i int) *http.Request {
 				return newRequest(t.Context(), "POST", "/api/auth/google", "", f.googleBody(fmt.Sprint(i)))
 			}))
-			if !c.indexed {
+			if !c.indexed && !c.locks {
 				if got[200] < 2 {
 					t.Errorf("對照組沒有重現多人登入：%v", got)
 				}

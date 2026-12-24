@@ -188,13 +188,11 @@ class _BudgetTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = budget.progress;
     final tokens = apTokens(context);
-    final color = p >= 1
-        ? tokens.expense
-        : p >= 0.9
-        ? tokens.warning
-        : p >= 0.7
-        ? tokens.loss
-        : tokens.income;
+    final color = switch (budget.status) {
+      BudgetStatus.ok => tokens.income,
+      BudgetStatus.near => tokens.warning,
+      BudgetStatus.over => tokens.expense,
+    };
     return LedgerCard(
       margin: const EdgeInsets.only(bottom: ApSpace.md),
       child: Column(

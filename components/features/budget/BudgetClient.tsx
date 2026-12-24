@@ -21,7 +21,8 @@ import {
   KawaiiPlusHeartIcon,
   KawaiiSparkleIcon,
 } from '@/components/icons/KawaiiIcons';
-import { budgetTotals, isTotalBudget } from '@/lib/budgetTotals';
+import { budgetProgress, budgetTotals, isTotalBudget } from '@/lib/budgetTotals';
+import { monthInUserTz } from '@/lib/userTime';
 
 const EMPTY_FORM = { categoryId: '', amount: '', period: 'monthly' };
 
@@ -34,18 +35,21 @@ function formatMonthLabel(month: string, locale: string, t: (path: string, vars?
   return t('features.budget.monthLabel', { year, month: monthNumber });
 }
 
-function pct(spent: number, budget: number) {
-  if (!budget || budget <= 0) return 0;
-  return Math.min(100, Math.round((spent / budget) * 100));
-}
+// 長條與下方的標籤用同一組顏色。
+const STATUS_TONE = {
+  ok: { color: 'var(--income)', background: 'var(--income-bg)', icon: KawaiiGoalStarIcon },
+  near: { color: 'var(--net)', background: 'var(--net-bg)', icon: KawaiiBellIcon },
+  over: { color: 'var(--expense)', background: 'var(--expense-bg)', icon: KawaiiExpenseBerryIcon },
+};
 
 const subscribeNothing = () => () => {};
 
 export default function BudgetClient(_props: { user?: any } = {}) {
   const { t, locale } = useT();
-  const { canWrite } = useActiveLedger();
+  const { canWrite, timezone } = useActiveLedger();
   const [budgets, setBudgets] = useState<any[]>([]);
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [pickedMonth, setMonth] = useState(''); // 空字串是這個月
+  const month = pickedMonth || monthInUserTz(timezone);
   const isBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState<any[]>([]);
@@ -104,7 +108,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
   };
 
-  const { amount: totalBudget, used: totalSpent } = budgetTotals(budgets);
+  const { amount: totalBudget, used: totalSpent } = budgetTotals(budgets, categories);
 
   const content = (
     <div className="space-y-6">
@@ -190,8 +194,9 @@ export default function BudgetClient(_props: { user?: any } = {}) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {budgets.map(b => {
-            const used = pct(b.used, b.amount);
-            const overBudget = Number(b.used) > Number(b.amount);
+            const { percent, bar, status } = budgetProgress(b.used, b.amount);
+            const overBudget = status === 'over';
+            const tone = STATUS_TONE[status];
             const catName = !isTotalBudget(b) ? (categories.find(c => c.id === (b.category_id || b.categoryId))?.name || t('features.common.notRecorded')) : t('features.budget.totalBudgetName');
             return (
               <div key={b.id} className="p-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xs space-y-3">
@@ -217,15 +222,12 @@ export default function BudgetClient(_props: { user?: any } = {}) {
                 </div>
                 <div className={`text-lg font-bold tabular-nums ${overBudget ? 'text-[var(--expense)]' : 'text-[var(--text)]'}`}>{fmt(b.used, locale)} / {fmt(b.amount, locale)}</div>
                 <div className="w-full rounded-full h-3 overflow-hidden" style={{ background: 'var(--surface-hover)' }}>
-                  <div className="h-3 rounded-full transition-colors" style={{ width: `${used}%`, background: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--primary)' }}></div>
+                  <div className="h-3 rounded-full transition-colors" style={{ width: `${bar}%`, background: tone.color }}></div>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums" style={{
-                    background: overBudget ? 'var(--expense-bg)' : used >= 80 ? 'var(--net-bg)' : 'var(--income-bg)',
-                    color: overBudget ? 'var(--expense)' : used >= 80 ? 'var(--net)' : 'var(--income)',
-                  }}>
-                    {overBudget ? <KawaiiExpenseBerryIcon size={13} aria-hidden="true" /> : used >= 80 ? <KawaiiBellIcon size={13} aria-hidden="true" /> : <KawaiiGoalStarIcon size={13} aria-hidden="true" />}
-                    <span>{used}% {overBudget ? t('features.budget.overBudget') : ''}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums" style={{ background: tone.background, color: tone.color }}>
+                    <tone.icon size={13} aria-hidden="true" />
+                    <span>{percent}% {overBudget ? t('features.budget.overBudget') : ''}</span>
                   </span>
                   <KawaiiSparkleIcon size={15} style={{ color: overBudget ? 'var(--expense)' : 'var(--primary)' }} aria-hidden="true" />
                 </div>

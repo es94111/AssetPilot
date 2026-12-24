@@ -282,6 +282,24 @@ void main() {
     }
   });
 
+  test('預算越接近上限，提醒越強，超過才算超出', () {
+    Budget budget(num used, [num amount = 6000]) => Budget(
+      id: 'b',
+      categoryId: 'food',
+      yearMonth: '2026-12',
+      amount: amount,
+      used: used,
+    );
+    expect(budget(4200).status, BudgetStatus.ok); // 70%
+    expect(budget(4799).status, BudgetStatus.ok);
+    expect(budget(4800).status, BudgetStatus.near); // 80%
+    expect(budget(5700).status, BudgetStatus.near);
+    expect(budget(6000).status, BudgetStatus.near); // 剛好用完不算超出
+    expect(budget(6001).status, BudgetStatus.over);
+    expect(budget(50, 0).status, BudgetStatus.over);
+    expect(budget(0, 0).status, BudgetStatus.ok);
+  });
+
   test('臺幣明細與摘要共用負號、幣別和千分位', () {
     expect(money(-1260, ' TWD '), '-NT\$ 1,260');
     expect(money(1260, 'twd'), twd(1260));

@@ -6,9 +6,14 @@ export const ACTIVE_LEDGER_STORAGE_KEY = 'assetpilot.active-ledger-id';
 export const LEDGER_CHANGED_EVENT = 'assetpilot:ledger-changed';
 
 export class ApiResponseError extends Error {
-  /** code 是伺服器的錯誤代碼。程式要判斷原因時用它，不要比對給人看的 message。 */
-  constructor(public readonly status: number, message: string, public readonly code = '') {
+  readonly status: number;
+  /** 伺服器的錯誤代碼。程式要判斷原因時用它，不要比對給人看的 message。 */
+  readonly code: string;
+
+  constructor(status: number, message: string, code = '') {
     super(message);
+    this.status = status;
+    this.code = code;
   }
 }
 

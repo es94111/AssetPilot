@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
@@ -157,8 +158,15 @@ type stock struct {
 // seedStock 對應 createE2EStock。
 func (k *kit) seedStock(ctx context.Context, user string, s stock) (*stock, error) {
 	s = stock{ids.New(), cmp.Or(s.Symbol, "2330"), cmp.Or(s.Name, "台積電"), cmp.Or(s.Market, "TW")}
-	_, err := k.store.Pool.Exec(ctx, `INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency, created_at) VALUES ($1,$2,$3,$4,$5,0,0,'TWD',$6)`,
-		s.ID, user, s.Symbol, s.Market, s.Name, k.now().UnixMilli())
+	if _, err := k.store.Pool.Exec(ctx, `INSERT INTO stocks (id, user_id, symbol, market, name, shares, avg_cost, currency) VALUES ($1,$2,$3,$4,$5,0,0,'TWD')`,
+		s.ID, user, s.Symbol, s.Market, s.Name); err != nil {
+		return nil, err
+	}
+	// 從 SQLite 搬來的資料庫沒有這個欄位。
+	_, err := k.store.Pool.Exec(ctx, `UPDATE stocks SET created_at = $1 WHERE id = $2`, k.now().UnixMilli(), s.ID)
+	if pg, ok := errors.AsType[*pgconn.PgError](err); ok && pg.Code == "42703" {
+		err = nil
+	}
 	return &s, err
 }
 
@@ -199,8 +207,9 @@ func (k *kit) seedTransactions(ctx context.Context, user string, list []transact
 				excluded = 1
 			}
 			id := ids.New()
-			if _, err := tx.Exec(ctx, `INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, date, note, category_id, exclude_from_stats, created_at, updated_at)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`, id, user, cmp.Or(item.Type, "expense"), amount, currency, item.OriginalAmount,
+			if _, err := tx.Exec(ctx, `INSERT INTO transactions (id, user_id, type, amount, currency, original_amount, date, note, category_id, account_id, exclude_from_stats, created_at, updated_at)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,
+					(SELECT '' FROM pg_attribute WHERE attrelid = 'transactions'::regclass AND attname = 'account_id' AND attnotnull),$10,$11,$11)`, id, user, cmp.Or(item.Type, "expense"), amount, currency, item.OriginalAmount,
 				cmp.Or(item.Date, now.UTC().Format(time.DateOnly)), cmp.Or(item.Note, "E2E seed"), item.CategoryID, excluded, now.UnixMilli()); err != nil {
 				return err
 			}

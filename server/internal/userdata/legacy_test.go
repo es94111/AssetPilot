@@ -82,8 +82,8 @@ func TestLegacyBundleBothWays(t *testing.T) {
 func TestBundleBetweenStructures(t *testing.T) {
 	t.Parallel()
 	for name, open := range map[string][2]func() *store.Store{
-		"舊結構到全新的結構": {func() *store.Store { return testdb.NewLegacy(t, 5) }, func() *store.Store { return testdb.New(t) }},
-		"全新的結構到舊結構": {func() *store.Store { return testdb.New(t) }, func() *store.Store { return testdb.NewLegacy(t, 5) }},
+		"舊結構到全新的結構": {func() *store.Store { return testdb.NewLegacy(t, 5) }, func() *store.Store { return testdb.NewFresh(t) }},
+		"全新的結構到舊結構": {func() *store.Store { return testdb.NewFresh(t) }, func() *store.Store { return testdb.NewLegacy(t, 5) }},
 	} {
 		from, to := open[0](), open[1]()
 		person(t, from)

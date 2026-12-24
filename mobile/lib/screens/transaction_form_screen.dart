@@ -705,10 +705,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           final created = await api.createTransaction(submitted);
           final id = '${created['id'] ?? ''}';
           if (_photos.isNotEmpty && id.isNotEmpty) {
-            await api.uploadTransactionPhotos(
-              id,
-              _photos.map((p) => p.path).toList(),
-            );
+            try {
+              await api.uploadTransactionPhotos(
+                id,
+                _photos.map((p) => p.path).toList(),
+              );
+            } on ApiException catch (e) {
+              if (isRetryableStatus(e.statusCode)) rethrow;
+              // 交易已經記好，只有照片不被接受。留在表單會讓人以為沒存到，
+              // 改了內容再按一次，伺服器認得同一個識別碼，也不會更新。
+              if (mounted) {
+                toast(
+                  context,
+                  '${trKey('featuresTransactionsMessagesPhotoUploadFailed')}：$e',
+                  isError: true,
+                );
+              }
+            }
           }
         }
       } on ApiException catch (e) {

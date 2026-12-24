@@ -1,12 +1,13 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:assetpilot/api_client.dart';
-import 'package:assetpilot/app.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/offline/offline_draft_core.dart';
 import 'package:assetpilot/offline/offline_draft_service.dart';
 import 'package:assetpilot/offline/offline_draft_store.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -18,11 +19,13 @@ http.Response _json(Object value, [int status = 200]) => http.Response.bytes(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
-/// 伺服器收到新增交易後，回應沒有送回手機（逾時或閘道錯誤）。
-Future<List<Map<String, dynamic>>> _saveWithLostReply(
+/// 開啟記一筆的表單並按下儲存。[reply] 是伺服器對新增與上傳照片的回應，回傳所有新增的內容。
+Future<List<Map<String, dynamic>>> _save(
   WidgetTester tester,
-  String type,
-) async {
+  String type, {
+  http.Response Function(String path)? reply,
+  bool photo = false,
+}) async {
   final posted = <Map<String, dynamic>>[];
   ApiClient.testClientFactory = () => MockClient((request) async {
     switch ((request.method, request.url.path)) {
@@ -38,12 +41,15 @@ Future<List<Map<String, dynamic>>> _saveWithLostReply(
         ]);
       case ('POST', '/api/transactions' || '/api/transactions/transfer'):
         posted.add(jsonDecode(request.body) as Map<String, dynamic>);
-        return _json({'error': 'gateway timeout'}, 504);
+        return reply?.call(request.url.path) ??
+            _json({'error': 'gateway timeout'}, 504);
+      case ('POST', _) when request.url.path.endsWith('/attachments'):
+        return reply!(request.url.path);
       default:
         return _json({'error': 'not found'}, 404);
     }
   });
-  await tester.pumpWidget(const AssetPilotApp());
+  await tester.pumpWidget(const MaterialApp(home: Scaffold()));
   tester
       .state<NavigatorState>(find.byType(Navigator).first)
       .push<void>(
@@ -65,9 +71,29 @@ Future<List<Map<String, dynamic>>> _saveWithLostReply(
     await tester.tap(find.textContaining('bank').last);
     await tester.pumpAndSettle();
   }
+  if (photo) {
+    final details = find.text(trKey('uxTransactionDetails'));
+    await tester.ensureVisible(details);
+    await tester.tap(details);
+    await tester.pumpAndSettle();
+    final add = find.byIcon(Icons.photo_library_outlined);
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(trKey('mobileLegacyChooseFromGallery')));
+    await tester.pumpAndSettle();
+  }
   final save = find.text(trKey('commonSave'));
   await tester.ensureVisible(save.last);
   await tester.tap(save.last);
+  // 讀取照片是真的檔案，要離開模擬的時間才會完成。
+  for (var i = 0; photo && i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+  }
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
   return posted;
@@ -86,7 +112,7 @@ void main() {
 
   for (final type in ['expense', 'transfer']) {
     testWidgets('$type：伺服器可能已經記好時，草稿沿用同一個識別碼，不會記成兩筆', (tester) async {
-      final posted = await _saveWithLostReply(tester, type);
+      final posted = await _save(tester, type);
 
       expect(posted, hasLength(1));
       expect(posted.single['clientRef'], matches(RegExp(r'^[a-f0-9]{32}$')));
@@ -95,4 +121,31 @@ void main() {
       expect(buildSubmitBody(draft), posted.single);
     });
   }
+
+  testWidgets('已經記好、只有照片被拒絕時，關閉表單並說明，不會讓人再存一次', (tester) async {
+    final photo = File(
+      '${Directory.systemTemp.createTempSync('submit-photo').path}/a.png',
+    )..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+      );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/image_picker'),
+      (call) async => call.method == 'pickMultiImage' ? [photo.path] : null,
+    );
+    http.Response reply(String path) => path.endsWith('/attachments')
+        ? _json({'error': '照片超過大小上限'}, 413)
+        : _json({'id': 'created', 'inserted': true}, 201);
+
+    final posted = await http.runWithClient(
+      () => _save(tester, 'expense', reply: reply, photo: true),
+      () => ApiClient.testClientFactory!(),
+    );
+
+    expect(posted, hasLength(1));
+    expect(find.byType(TransactionFormScreen), findsNothing);
+    expect(find.textContaining('照片超過大小上限'), findsOneWidget);
+    expect(await OfflineDraftService.instance.list(), isEmpty);
+  });
 }

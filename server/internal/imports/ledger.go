@@ -32,6 +32,7 @@ func loadLedger(ctx context.Context, q *dbq.Queries, j *job, categories []dbq.Im
 		h.money, h.detail = h.currency, h.to
 		list[i], byID[h.id] = h, h
 	}
+	relink(rows, list, byID)
 	for _, h := range list {
 		other := byID[h.linkedID]
 		if other == nil || other.linkedID != h.id {
@@ -43,6 +44,22 @@ func loadLedger(ctx context.Context, q *dbq.Queries, j *job, categories []dbq.Im
 		}
 	}
 	return list, nil
+}
+
+// relink 處理只有一邊指著另一邊的舊連結：對方也沒有別的對象時接回來，其他的當成沒有連結。
+func relink(rows []dbq.ImportsLedgerRow, list []*half, byID map[string]*half) {
+	wanted := map[*half]*half{}
+	for i, h := range list {
+		if h.linkedID != "" && !rows[i].Mutual {
+			wanted[h] = byID[h.linkedID]
+			h.linkedID = ""
+		}
+	}
+	for _, h := range list {
+		if o := wanted[h]; o != nil && h.linkedID == "" && o.linkedID == "" && (h.transfer() && o.transfer() && h.kind != o.kind || h.isFee != o.isFee && h.kind == "expense" && o.kind == "expense") {
+			link(h, o)
+		}
+	}
 }
 
 // fileDates 列出檔案裡看得懂的日期，不重複。

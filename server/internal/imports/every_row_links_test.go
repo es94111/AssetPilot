@@ -102,8 +102,23 @@ func TestEveryRowOneSidedLinkHalfFile(t *testing.T) {
 	// 帳本的轉出改過備註，檔案是改之前的轉入，加上另一筆備註不同的轉入。
 	send(t, newDeps(v.s), "transactions", "to", fileBody(t, map[string]string{
 		"日期": "2026-01-01", "類型": "轉入", "金額": "100", "台幣金額": "100", "帳戶": "現金", "轉入帳戶": "銀行", "備註": "新的"}))
-	if n := testdb.One[int](t, v.s, "SELECT count(*) FROM transactions WHERE linked_id = 'o'"); n > 1 {
-		t.Errorf("帳本的轉出有 %d 筆指向它，三筆交易互相連結", n)
+	got := testdb.One[string](t, v.s, "SELECT string_agg(CASE id WHEN 'o' THEN 'o' WHEN 'i' THEN 'i' ELSE '新的' END || '→' || linked_id, ' ' ORDER BY id IN ('o', 'i') DESC, id) FROM transactions WHERE user_id = 'to'")
+	if got != "i→o o→i 新的→" {
+		t.Errorf("連結是 %s，帳本原本的兩筆要接回來", got)
+	}
+}
+
+// 對方在別的日期、檔案裡卻有它的另一半時，接好之後只能有一個對象，舊的單向連結要清掉。
+func TestEveryRowStaleLinkOnAnotherDay(t *testing.T) {
+	v := newTrip(t, testdb.New(t))
+	fill(t, v, `INSERT INTO accounts (id, user_id, name) VALUES ('a', 'to', '銀行'), ('b', 'to', '現金')`,
+		`INSERT INTO transactions (id, user_id, type, amount, twd_amount, original_amount, currency, fx_rate, date, category_id, account_id, transfer_to_account_id, linked_id) VALUES
+				('o', 'to', 'transfer_out', 100, 100, 100, 'TWD', '1', '2026-01-01', '', 'a', 'b', ''),
+				('i', 'to', 'transfer_in', 100, 100, 100, 'TWD', '1', '2026-01-05', '', 'b', 'a', 'o')`)
+	send(t, newDeps(v.s), "transactions", "to", fileBody(t, map[string]string{
+		"日期": "2026-01-01", "類型": "轉入", "金額": "100", "台幣金額": "100", "帳戶": "現金", "轉入帳戶": "銀行"}))
+	if bad := brokenRules(nil, storedRows(v, "to")); len(bad) > 0 {
+		t.Error(strings.Join(bad, "\n"))
 	}
 }
 

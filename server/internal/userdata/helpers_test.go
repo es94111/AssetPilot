@@ -129,7 +129,7 @@ var fixed = map[string]string{
 	"financial_ledgers.is_shared": "0", "users.is_admin": "0", "login_attempt_logs.is_success": "0", "users.timezone": "Asia/Taipei",
 	"expense_invoices.details_discount_total": "0.5", "expense_invoice_items.subtotal": "1.25", "expense_invoice_items.adjusted_subtotal": "1",
 	"expense_invoices.auto_match_blocked": "true", "monthly_report_send_log.send_status": "success", "web_push_send_log.send_status": "success",
-	"web_push_send_log.category": "dividend",
+	"web_push_send_log.category": "dividend", "invoice_carriers.status": "active", "invoice_imports.status": "draft",
 }
 
 // impersonal 是沒有個人資料的資料表。
@@ -138,7 +138,7 @@ var impersonal = []string{
 	"keyring_control", "keyring_keys", "keyring_rotation_instances", "keyring_rotation_readiness", "keyring_rotation_schedules",
 	"keyring_rotation_settings", "keyring_rotations", "mcp_oauth_client_assertions", "mcp_oauth_clients", "notification_ai_settings",
 	"restic_backup_runs", "restic_backup_settings", "stock_month_close_prices", "system_bootstrap", "system_settings",
-	"web_push_scheduler_locks", "web_push_vapid_config",
+	"web_push_scheduler_locks", "web_push_vapid_config", "exchange_rates_global",
 }
 
 type column struct {

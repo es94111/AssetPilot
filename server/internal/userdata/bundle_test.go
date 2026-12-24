@@ -45,7 +45,12 @@ func source(t *testing.T) (s *store.Store, photos string) {
 	testdb.Exec(t, s, `UPDATE credit_card_repayment_summaries SET from_account_id = 'accounts-id-source'`)
 	testdb.Exec(t, s, `UPDATE recurring SET account_id = 'accounts-id-source', category_id = 'categories-id-source'`)
 	testdb.Exec(t, s, `UPDATE budgets SET category_id = 'categories-id-source'`)
-	testdb.Exec(t, s, `UPDATE stocks SET account_id = 'accounts-id-source'`)
+	if testdb.Legacy() {
+		testdb.Exec(t, s, `UPDATE transactions SET to_account_id = 'accounts-id-source'`)
+		testdb.Exec(t, s, `UPDATE invoice_imports SET carrier_id = 'invoice_carriers-id-source', transaction_id = 'transactions-id-source'`)
+	} else {
+		testdb.Exec(t, s, `UPDATE stocks SET account_id = 'accounts-id-source'`)
+	}
 	testdb.Exec(t, s, `UPDATE stock_dividends SET account_id = 'accounts-id-source'`)
 	testdb.Exec(t, s, `UPDATE stock_recurring SET account_id = 'accounts-id-source'`)
 	testdb.Exec(t, s, `UPDATE stock_transactions SET account_id = 'accounts-id-source', linked_dividend_id = 'stock_dividends-id-source', recurring_plan_id = 'stock_recurring-id-source'`)

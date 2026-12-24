@@ -15,18 +15,19 @@ import (
 // 列進 references 或 otherIDs，否則還原時就不會核對，能用來接到別人的資料。
 func TestEveryReferenceIsChecked(t *testing.T) {
 	t.Parallel()
-	s := testdb.New(t)
+	fresh, old := testdb.NewFresh(t), testdb.NewLegacy(t, 5) // 有些欄位只有其中一種結構才有
 	tables := append(userdata.BundleTables(), "transaction_attachments")
 	known := userdata.KnownIDs()
-	for _, column := range query(t, s, `SELECT table_name || '.' || column_name FROM information_schema.columns
-		WHERE table_schema = 'public' AND column_name LIKE '%\_id' AND column_name <> 'user_id' ORDER BY 1`) {
+	const all = `SELECT table_name || '.' || column_name FROM information_schema.columns
+		WHERE table_schema = 'public' AND column_name LIKE '%\_id' AND column_name <> 'user_id' ORDER BY 1`
+	columns := append(query(t, fresh, all), query(t, old, all)...)
+	for _, column := range columns {
 		if table, _, _ := strings.Cut(column, "."); slices.Contains(tables, table) && !slices.Contains(known, column) {
 			t.Errorf("%s 沒有列進 references 或 otherIDs", column)
 		}
 	}
 	for _, column := range known { // 改名或移除後，清單也要跟著改
-		if table, name, _ := strings.Cut(column, "."); !strings.HasPrefix(table, "invoice_") && testdb.One[int](t, s,
-			"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2", table, name) != 1 {
+		if !slices.Contains(columns, column) {
 			t.Errorf("%s 已經不存在", column)
 		}
 	}
@@ -89,6 +90,11 @@ func TestReferencesToOthers(t *testing.T) {
 			t.Errorf("還原的資料指向乙：%s", row)
 		}
 	}
+	if !testdb.Legacy() { // 舊結構的股票沒有這一欄
+		if got := testdb.One[string](t, s, "SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stocks WHERE user_id = 'jia'"); got != "s1=" {
+			t.Errorf("股票的帳戶是 %s", got)
+		}
+	}
 	for sql, want := range map[string]string{
 		"SELECT string_agg(id || '=' || parent_id, ' ' ORDER BY id) FROM categories WHERE user_id = 'jia'":                                                                                                                                    "c1= c2=c3 c3=",
 		"SELECT string_agg(id || '=' || linked_bank_id, ' ' ORDER BY id) FROM accounts WHERE user_id = 'jia'":                                                                                                                                 "a1= a2=a3 a3=",
@@ -97,7 +103,6 @@ func TestReferencesToOthers(t *testing.T) {
 		"SELECT string_agg(concat_ws(',', id, COALESCE(category_id, '-'), COALESCE(account_id, '-'), transfer_to_account_id, linked_id, source_recurring_id, repayment_summary_id), ' ' ORDER BY id) FROM transactions WHERE user_id = 'jia'": "t1,-,-,,,, t2,c1,a1,a2,t3,p2,r2 t3,-,a2,,t2,,",
 		"SELECT string_agg(transaction_id || tag_id, ' ') FROM transaction_tag_links WHERE user_id = 'jia'":                                                                                                                                   "t1g1",
 		"SELECT string_agg(id || COALESCE(category_id, '-'), ' ' ORDER BY id) FROM budgets WHERE user_id = 'jia'":                                                                                                                             "b2- b3c1",
-		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stocks WHERE user_id = 'jia'":                                                                                                                                       "s1=",
 		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stock_dividends WHERE user_id = 'jia'":                                                                                                                              "d2=",
 		"SELECT string_agg(id || '=' || account_id, ' ' ORDER BY id) FROM stock_recurring WHERE user_id = 'jia'":                                                                                                                              "q2=gone",
 		"SELECT string_agg(concat_ws(',', id, account_id, linked_dividend_id, recurring_plan_id), ' ' ORDER BY id) FROM stock_transactions WHERE user_id = 'jia'":                                                                             "k2,,, k3,a1,d2,q2",
@@ -136,5 +141,40 @@ func TestUnknownColumnsAreIgnored(t *testing.T) {
 	}
 	if got := testdb.One[string](t, s, "SELECT name || user_id FROM accounts WHERE id = 'a1'"); got != "xjia" {
 		t.Error(got)
+	}
+}
+
+// 正式站的交易多了一個 to_account_id，而且帳戶不可以是 NULL。這一欄沒有人使用，但匯出的備份裡有，
+// 一樣不能接到別人的帳戶。沒有帳戶的交易、帳戶屬於別人的交易都要還原得回來。
+func TestRestoreIntoLegacyDatabase(t *testing.T) {
+	t.Parallel()
+	s := testdb.NewLegacy(t, 5)
+	testapp.User(t, s, "jia", "")
+	testapp.User(t, s, "yi", "")
+	testdb.Exec(t, s, "INSERT INTO accounts (id, user_id, name) VALUES ('yi-cash', 'yi', '乙的現金')")
+	a := testapp.New(t, s, testapp.Options{})
+	row := func(id, more string) string {
+		return `{"id":"` + id + `","type":"expense","amount":1,"date":"2026-01-01","updated_at":1` + more + `}`
+	}
+	file := makeZip(t, entry{"manifest.json", manifest}, entry{"data/accounts.json", `[{"id":"cash","name":"現金"}]`}, entry{"data/transactions.json", "[" + strings.Join([]string{
+		row("absent", ""), row("null", `,"account_id":null,"to_account_id":null`), row("empty", `,"account_id":""`),
+		row("stolen", `,"account_id":"yi-cash","to_account_id":"yi-cash"`), row("own", `,"account_id":"cash","to_account_id":"cash"`),
+	}, ",") + "]"})
+	if code, got := restore(t, a, "jia", "", file); code != 200 || got.PerTable["transactions"]["inserted"] != 5 {
+		t.Fatal(code, got)
+	}
+	const rows = "SELECT string_agg(concat_ws(',', id, account_id, COALESCE(to_account_id, '-')), ' ' ORDER BY id) FROM transactions"
+	if got, want := testdb.One[string](t, s, rows), "absent,,- empty,,- null,,- own,cash,cash stolen,,-"; got != want {
+		t.Errorf("得到 %s\n應為 %s", got, want)
+	}
+	// 自己匯出的完整備份，刪除之後還原得回來。
+	before := testdb.One[string](t, s, "SELECT string_agg(to_jsonb(t)::text, ' ' ORDER BY id) FROM transactions t")
+	file = a.Do("jia", "GET", bundlePath, nil).Body.Bytes()
+	testdb.Exec(t, s, "DELETE FROM transactions")
+	if code, got := restore(t, a, "jia", "", file); code != 200 {
+		t.Fatal(code, got)
+	}
+	if after := testdb.One[string](t, s, "SELECT string_agg(to_jsonb(t)::text, ' ' ORDER BY id) FROM transactions t"); after != before {
+		t.Errorf("還原後 %s\n原本是 %s", after, before)
 	}
 }

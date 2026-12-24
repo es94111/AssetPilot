@@ -21,6 +21,9 @@ func TestBundleUnderDeployerSettings(t *testing.T) {
 			"IntervalStyle = sql_standard", "TimeZone = 'Asia/Taipei'", "bytea_output = escape", "client_encoding = BIG5",
 			"array_nulls = off", "xmloption = document", "row_security = off", "default_transaction_isolation = 'repeatable read'",
 		} {
+			if setting == "standard_conforming_strings = off" && !testdb.StringRules(t, s) {
+				continue
+			}
 			testdb.Exec(t, s, "ALTER DATABASE "+name+" SET "+setting)
 		}
 		s.Pool.Reset() // 設定只對新的連線有效

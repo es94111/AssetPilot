@@ -151,8 +151,12 @@ func TestOddBundlesMatchNode(t *testing.T) {
 			t.Errorf("%s\nGo   %d %+v\nNode 200 %+v", c.name, code, got, node)
 		}
 	}
-	if want := []string{"缺少識別碼", "布林值寫進整數欄位", "分類的類型不對", "發票的交易識別碼是空白", "發票品項的順序不是整數"}; !slices.Equal(broken, want) {
-		t.Errorf("資料庫拒絕的案例是 %q，應為 %q", broken, want)
+	rejected := []string{"缺少識別碼", "布林值寫進整數欄位", "分類的類型不對", "發票的交易識別碼是空白", "發票品項的順序不是整數"}
+	if testdb.Legacy() { // 舊結構還有舊版發票的資料表，也沒有分類類型的限制，兩個版本都照原樣還原
+		rejected[2] = "舊版發票"
+	}
+	if !slices.Equal(broken, rejected) {
+		t.Errorf("資料庫拒絕的案例是 %q，應為 %q", broken, rejected)
 	}
 	same(t, byGo, byNode)
 }

@@ -92,7 +92,7 @@ func TestBundleWithOldAmounts(t *testing.T) {
 	testapp.User(t, s, "u", "")
 	a := testapp.New(t, s, testapp.Options{})
 	const check = "ALTER TABLE recurring ADD CONSTRAINT recurring_amount_check CHECK (amount > 0 AND amount::text <> ALL (ARRAY['NaN', 'Infinity', '-Infinity']))"
-	testdb.Exec(t, s, "ALTER TABLE recurring DROP CONSTRAINT recurring_amount_check")
+	testdb.Exec(t, s, "ALTER TABLE recurring DROP CONSTRAINT IF EXISTS recurring_amount_check")
 	testdb.Exec(t, s, "INSERT INTO recurring (id, user_id, type, amount, frequency, is_active) VALUES ('r', 'u', 'expense', 'Infinity', 'monthly', 0), ('n', 'u', 'expense', 'NaN', 'monthly', 0)")
 	testdb.Exec(t, s, "INSERT INTO accounts (id, user_id, name) VALUES ('a', 'u', '現金')")
 	file := a.Do("u", "GET", bundlePath, nil).Body.Bytes()

@@ -43,6 +43,7 @@ var references = map[string][]reference{
 		{"category_id", "categories", clearNull}, {"account_id", "accounts", clearNull}, {"transfer_to_account_id", "accounts", clearEmpty},
 		{"source_recurring_id", "recurring", clearEmpty}, {"repayment_summary_id", "credit_card_repayment_summaries", clearEmpty},
 		{"linked_id", "transactions", clearEmpty},
+		{"to_account_id", "accounts", clearNull}, // 只有從 SQLite 搬來的資料庫才有，已經沒有人使用
 	},
 	tagLinksTable: {{"transaction_id", "transactions", required}, {"tag_id", tagsTable, required}},
 	// 沒有分類代表總預算，不能把別的預算清成總預算。分類刪除後預算仍然保留，畫面顯示「—」。

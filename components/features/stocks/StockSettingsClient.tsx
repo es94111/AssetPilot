@@ -31,7 +31,7 @@ import {
   KawaiiEmptyState,
   KawaiiSettingsFlowerIcon,
 } from "@/components/icons/KawaiiIcons";
-import { stockMoney } from "@/lib/stockMoney";
+import { sharePrice, stockMoney } from "@/lib/stockMoney";
 import { todayInUserTz } from "@/lib/userTime";
 
 const FREQUENCY_VALUES = ["daily", "weekly", "monthly", "yearly"] as const;
@@ -399,7 +399,7 @@ export default function StockSettingsClient(_props: { user?: any } = {}) {
                   </span>
                 </TableCell>
                 <TableCell className="tabular-nums">
-                  {stockMoney(
+                  {sharePrice(
                     stock.currentPrice || stock.current_price || 0,
                     stock.currency,
                     locale,

@@ -151,6 +151,8 @@ function readFilters(searchParams: QueryParams) {
   };
 }
 
+const newCreateAttempt = () => ({ clientRef: newQueueId(), transferRef: newQueueId(), transferSent: false });
+
 function labelForType(type: string, t: (path: string) => string) {
   if (type === 'income') return t('features.transactions.typeLabels.income');
   if (type === 'expense') return t('features.transactions.typeLabels.expense');
@@ -188,6 +190,8 @@ export default function TransactionsClient() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterDraft, setFilterDraft] = useState(EMPTY_FILTERS);
   const [modal, setModal] = useState(false);
+  // 重按儲存沿用同一個識別碼，伺服器才認得是同一筆，不會記成兩筆。每次開啟表單換新的。
+  const createAttempt = useRef(newCreateAttempt());
   const formOrigin = useRef<HTMLElement | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -433,6 +437,7 @@ export default function TransactionsClient() {
     if (!canWrite) return;
     formOrigin.current = trigger ?? null;
     ocrRequestGate.invalidate();
+    createAttempt.current = newCreateAttempt();
     const preferredAccount = accounts.find((account: any) => String(account.currency || 'TWD').toUpperCase() === defaultCurrency) || accounts[0];
     const defaultAccountId = preferredAccount?.id || '';
     const nextCurrency = String(preferredAccount?.currency || defaultCurrency || 'TWD').toUpperCase();
@@ -729,10 +734,9 @@ export default function TransactionsClient() {
     setOcrState(null);
     setSaving(true);
     setFormError('');
-    const clientRef = editId ? undefined : newQueueId();
+    const { clientRef } = createAttempt.current;
     const isForex = form.currency && form.currency !== 'TWD';
     const body = {
-      ...(clientRef ? { clientRef } : {}),
       date: form.date,
       type: form.type,
       amount: Number(form.amount),
@@ -765,7 +769,9 @@ export default function TransactionsClient() {
         }
       } else {
         try {
-          saved = await apiPost('/api/transactions', body);
+          saved = await apiPost('/api/transactions', { ...body, clientRef });
+          // 上次其實已經記好，只是回應沒有送回來。伺服器不會再新增，改用這次的內容更新。
+          if (saved.inserted === false) await apiPut(`/api/transactions/${saved.id}`, body);
         } catch (networkError: any) {
           if (!isNetworkError(networkError)) throw networkError;
           // 離線（或連線中斷）：改存本機佇列，恢復連線後由 OfflineSyncStatus 自動送出。
@@ -816,7 +822,9 @@ export default function TransactionsClient() {
     }
     setSaving(true);
     setFormError('');
-    const clientRef = newQueueId();
+    const { transferRef } = createAttempt.current;
+    const retry = createAttempt.current.transferSent;
+    createAttempt.current.transferSent = true;
     const transferPayload = {
       date: form.date,
       amount: Number(form.amount),
@@ -825,14 +833,21 @@ export default function TransactionsClient() {
       note: form.note,
     };
     try {
-      await apiPost('/api/transactions/transfer', { ...transferPayload, clientRef });
+      const { transferOut } = await apiPost('/api/transactions/transfer', { ...transferPayload, clientRef: transferRef });
+      // 上次可能已經記好，只是回應沒有送回來。伺服器會回原本那一筆，改用這次的內容更新。
+      if (retry && transferOut?.id) {
+        await apiPut(`/api/transactions/${transferOut.id}`, {
+          type: 'transfer_out', date: transferPayload.date, amount: transferPayload.amount, note: transferPayload.note,
+          accountId: transferPayload.fromAccountId, toAccountId: transferPayload.toAccountId,
+        });
+      }
       closeTransactionModal();
       await load(page);
       notifyDataChanged('transactions');
     } catch (e: any) {
       if (isNetworkError(e)) {
         // 離線：整筆轉帳（含配對兩腳）排入佇列，恢復連線後一次送出。
-        const { persisted } = enqueueOffline('transfer', transferPayload, clientRef);
+        const { persisted } = enqueueOffline('transfer', transferPayload, transferRef);
         if (!persisted) {
           setFormError(t('features.offline.saveFailed'));
         } else {

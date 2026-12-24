@@ -472,6 +472,12 @@ class Budget {
 
   double get progress => amount > 0 ? (used / amount).toDouble() : 0;
 
+  /// 顯示用的百分比。只超出一點也不能寫成 100%。
+  int get percent {
+    final rounded = (progress * 100).round();
+    return status == BudgetStatus.over && rounded <= 100 ? 101 : rounded;
+  }
+
   /// 與網頁 `lib/budgetTotals.ts` 相同：80% 起提醒，超過才算超出。
   BudgetStatus get status => used > amount
       ? BudgetStatus.over

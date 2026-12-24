@@ -92,7 +92,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   /// 這次新增的識別碼。伺服器可能已經記好，只是回應沒有送回來或照片上傳失敗；
   /// 之後重按儲存、改存草稿再送出都沿用同一個，才不會記成兩筆。
-  final _clientRef = newClientRef(Random.secure());
+  /// 收支與轉帳各用一個，伺服器不接受同一個識別碼換種類。
+  final _transactionRef = newClientRef(Random.secure());
+  final _transferRef = newClientRef(Random.secure());
   bool _ocrRunning = false;
   final _picker = ImagePicker();
   final List<XFile> _photos = [];
@@ -697,13 +699,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         return;
       }
 
+      String? postedId;
       try {
-        final submitted = {...body, 'clientRef': _clientRef};
         if (isTransfer) {
-          await api.transfer(submitted);
+          await api.transfer({...body, 'clientRef': _transferRef});
         } else {
-          final created = await api.createTransaction(submitted);
+          final created = await _create(body, _transactionRef);
           final id = '${created['id'] ?? ''}';
+          postedId = id.isEmpty ? null : id;
           if (_photos.isNotEmpty && id.isNotEmpty) {
             try {
               await api.uploadTransactionPhotos(
@@ -729,7 +732,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         if (!isRetryableStatus(e.statusCode)) {
           rethrow;
         }
-        await _saveAsDraft(body, isTransfer: isTransfer);
+        await _saveAsDraft(body, isTransfer: isTransfer, postedId: postedId);
         return;
       }
       await _refreshDashboardWidgets();
@@ -740,6 +743,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         toast(context, '$e');
       }
     }
+  }
+
+  /// 新增一筆收支。伺服器認得 [ref]、沒有再新增時，表示上一次其實已經記好，
+  /// 改用這次的內容更新，否則使用者後來改的金額會不見。
+  Future<Map<String, dynamic>> _create(
+    Map<String, dynamic> body,
+    String ref,
+  ) async {
+    final api = ApiClient.instance;
+    final created = await api.createTransaction({...body, 'clientRef': ref});
+    final id = '${created['id'] ?? ''}';
+    if (created['inserted'] == false && id.isNotEmpty) {
+      await api.updateTransaction(id, body);
+    }
+    return created;
   }
 
   Future<void> _confirmNotificationDraft(
@@ -762,7 +780,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     final Map<String, dynamic> created;
     try {
-      created = await api.createTransaction({...body, 'clientRef': draft.id});
+      created = await _create(body, draft.id);
     } on ApiException catch (error) {
       if (!isRetryableStatus(error.statusCode)) rethrow;
       if (mounted) {
@@ -841,18 +859,20 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
   }
 
-  /// 把這次輸入存成離線草稿（尚未入帳）。
+  /// 把這次輸入存成離線草稿。[postedId] 有值時交易已經入帳，草稿只用來補傳照片。
   ///
   /// 草稿帶穩定的冪等識別，之後送出時用同一識別，因此不會重複入帳。
   /// 照片一併複製到 App 私有目錄，避免使用者以為照片已遺失。
   Future<void> _saveAsDraft(
     Map<String, dynamic> body, {
     required bool isTransfer,
+    String? postedId,
   }) async {
     final service = OfflineDraftService.instance;
     await service.save(
       payload: body,
-      clientRef: _clientRef,
+      clientRef: isTransfer ? _transferRef : _transactionRef,
+      postedTransactionId: postedId,
       kind: isTransfer
           ? OfflineDraftKind.transfer
           : OfflineDraftKind.transaction,
@@ -860,7 +880,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    toast(context, trKey('offlineDraftsSavedHint'));
+    toast(
+      context,
+      trKey(
+        postedId == null
+            ? 'offlineDraftsSavedHint'
+            : 'offlineDraftsPostedPhotoHint',
+      ),
+    );
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (mounted) Navigator.pop(context, true);
   }

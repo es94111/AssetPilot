@@ -418,6 +418,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineDraftsSavedHint => '已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。';
 
   @override
+  String get offlineDraftsPostedPhotoHint => '交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。';
+
+  @override
   String offlineDraftsSavedAt(Object time) {
     return '儲存於 $time';
   }
@@ -7961,6 +7964,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get offlineDraftsSavedHint => '已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。';
+
+  @override
+  String get offlineDraftsPostedPhotoHint => '交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。';
 
   @override
   String offlineDraftsSavedAt(Object time) {

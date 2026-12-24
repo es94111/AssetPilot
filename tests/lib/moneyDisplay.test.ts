@@ -24,9 +24,10 @@ test('預算超出時寫出真正的百分比，長條最多畫滿', () => {
   assert.deepEqual(budgetProgress(8400, 6000), { percent: 140, bar: 100, status: 'over' });
   assert.deepEqual(budgetProgress(6000, 6000), { percent: 100, bar: 100, status: 'near' }); // 剛好用完不算超出
   assert.deepEqual(budgetProgress(6010, 6000), { percent: 101, bar: 100, status: 'over' }); // 超出就不能寫 100%
+  for (let percent = 101; percent <= 300; percent++) assert.equal(budgetProgress(percent * 100, 10000).percent, percent); // 浮點數誤差不能多出 1%
   assert.deepEqual(budgetProgress(4800, 6000), { percent: 80, bar: 80, status: 'near' });
   assert.deepEqual(budgetProgress('4790', '6000'), { percent: 80, bar: 80, status: 'ok' });
-  assert.deepEqual(budgetProgress(50, 0), { percent: 0, bar: 0, status: 'over' });
+  assert.deepEqual(budgetProgress(50, 0), { percent: 101, bar: 100, status: 'over' });
   assert.deepEqual(budgetProgress(0, 6000), { percent: 0, bar: 0, status: 'ok' });
 });
 

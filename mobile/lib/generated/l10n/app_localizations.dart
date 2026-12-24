@@ -893,6 +893,12 @@ abstract class AppLocalizations {
   /// **'已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。'**
   String get offlineDraftsSavedHint;
 
+  /// Web path: offlineDrafts.postedPhotoHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。'**
+  String get offlineDraftsPostedPhotoHint;
+
   /// Web path: offlineDrafts.savedAt
   ///
   /// In zh_Hant_TW, this message translates to:

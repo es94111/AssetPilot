@@ -99,7 +99,7 @@ class AppWidgetSync {
     };
     for (var i = 0; i < top.length; i++) {
       final budget = top[i];
-      final progress = (budget.progress * 100).round();
+      final progress = budget.percent;
       args['budgetName$i'] = budget.categoryId == null
           ? '月度總預算'
           : (categoryNames[budget.categoryId] ?? '未知分類');

@@ -298,6 +298,10 @@ void main() {
     expect(budget(6001).status, BudgetStatus.over);
     expect(budget(50, 0).status, BudgetStatus.over);
     expect(budget(0, 0).status, BudgetStatus.ok);
+    // 超出一點點也不能寫成 100%，剛好 110% 不能多出 1%。
+    expect(budget(6010).percent, 101);
+    expect(budget(6600).percent, 110);
+    expect(budget(4799).percent, 80);
   });
 
   test('臺幣明細與摘要共用負號、幣別和千分位', () {

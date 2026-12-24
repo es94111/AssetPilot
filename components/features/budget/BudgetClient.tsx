@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/clientApi';
 import { Button } from '@/components/ui/button';
@@ -60,12 +60,17 @@ export default function BudgetClient(_props: { user?: any } = {}) {
   const [formError, setFormError] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  const latestLoad = useRef(0);
   const load = useCallback(async () => {
+    const id = ++latestLoad.current;
     setLoading(true);
+    let rows: any[] | null = null;
     try {
       const data = await apiGet(`/api/budgets?yearMonth=${encodeURIComponent(month)}`);
-      setBudgets(data.budgets || data || []);
+      rows = data.budgets || data || [];
     } catch (_) {}
+    if (id !== latestLoad.current) return; // 已經換月份，晚回來的不能蓋掉
+    if (rows) setBudgets(rows);
     setLoading(false);
   }, [month]);
 
@@ -80,6 +85,7 @@ export default function BudgetClient(_props: { user?: any } = {}) {
     setForm(budget ? { categoryId: budget.category_id || budget.categoryId || '', amount: budget.amount, period: budget.period } : EMPTY_FORM);
     setEditId(budget?.id ?? null);
     setFormError('');
+    setMonth(month); // 填寫時跨過月底午夜，仍存到開啟時的月份
   }
 
   async function handleSave(e: React.FormEvent) {

@@ -674,6 +674,11 @@
     "description": "Web path: offlineDrafts.savedHint",
     "x-webPath": "offlineDrafts.savedHint"
   },
+  "offlineDraftsPostedPhotoHint": "交易已經記好，照片還沒上傳。連線後請到「離線草稿」補傳。",
+  "@offlineDraftsPostedPhotoHint": {
+    "description": "Web path: offlineDrafts.postedPhotoHint",
+    "x-webPath": "offlineDrafts.postedPhotoHint"
+  },
   "offlineDraftsSavedAt": "儲存於 {time}",
   "@offlineDraftsSavedAt": {
     "description": "Web path: offlineDrafts.savedAt",

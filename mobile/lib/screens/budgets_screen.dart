@@ -244,7 +244,7 @@ class _BudgetTile extends StatelessWidget {
                   ),
                 ),
                 TextSpan(
-                  text: '　(${(p * 100).round()}%)',
+                  text: '　(${budget.percent}%)',
                   style: TextStyle(
                     fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

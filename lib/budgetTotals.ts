@@ -25,6 +25,6 @@ export function budgetProgress(used: number | string | null | undefined, amount:
   const limit = Number(amount) || 0;
   const over = spent > limit;
   const ratio = limit > 0 ? (spent / limit) * 100 : 0;
-  const percent = over ? Math.ceil(ratio) : Math.round(ratio); // 只超出一點也不能寫成 100%
+  const percent = over ? Math.max(101, Math.round(ratio)) : Math.round(ratio); // 只超出一點也不能寫成 100%
   return { percent, bar: Math.min(100, percent), status: over ? 'over' as const : ratio >= 80 ? 'near' as const : 'ok' as const };
 }

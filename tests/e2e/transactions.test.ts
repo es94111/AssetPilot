@@ -299,3 +299,48 @@ test('cross-page batch selection stops at the server limit and can be reduced', 
   await page.getByRole('button', { name: '批次改日期' }).click();
   await expect(page.getByRole('button', { name: '套用到 500 筆' })).toBeVisible();
 });
+
+test('伺服器已經記好但回應變成 504，改了金額重按儲存，只有一筆而且是新的金額', async ({ authedPage: page }) => {
+  let lost = false;
+  await page.route('**/api/transactions', async (route) => {
+    if (route.request().method() !== 'POST' || lost) return route.fallback();
+    lost = true;
+    await route.fetch(); // 伺服器有收到
+    await route.fulfill({ status: 504, json: { error: 'gateway timeout' } });
+  });
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#transaction-amount').fill('120');
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { amount: number }) => Number(item.amount))).toEqual([150]);
+});
+
+test('轉帳也一樣：回應遺失後改了金額重按儲存，兩邊都是新的金額', async ({ authedPage: page, baseURL }) => {
+  const created = await page.request.post('/api/accounts', {
+    headers: { Origin: new URL(baseURL!).origin }, data: { name: '第二個帳戶', category: 'bank', currency: 'TWD', initialBalance: 0 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  let lost = false;
+  await page.route('**/api/transactions/transfer', async (route) => {
+    if (lost) return route.fallback();
+    lost = true;
+    await route.fetch();
+    await route.fulfill({ status: 504, json: { error: 'gateway timeout' } });
+  });
+  await page.goto('/finance/transactions?action=add');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '轉帳', exact: true }).click();
+  await dialog.locator('#transaction-amount').fill('120');
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog.getByText('gateway timeout')).toBeVisible();
+  await dialog.locator('#transaction-amount').fill('150');
+  await dialog.getByRole('button', { name: '確認轉帳' }).click();
+  await expect(dialog).toBeHidden();
+  const { items } = await (await page.request.get('/api/transactions')).json();
+  expect(items.map((item: { type: string; amount: number }) => `${item.type} ${Number(item.amount)}`).sort()).toEqual(['transfer_in 150', 'transfer_out 150']);
+});

@@ -12,6 +12,7 @@ import {
 } from "@/components/icons/KawaiiIcons";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useApiData } from "@/hooks/useApiData";
+import { errorText } from "@/lib/clientApi";
 import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOfflineQueue";
 import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
@@ -154,7 +155,7 @@ export default function LoginClient() {
         body: JSON.stringify({ ...google, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("auth.errors.googleFailed"));
+      if (!res.ok) throw new Error(errorText(data, res.status, t("auth.errors.googleFailed")));
       enterApp();
     } catch (e: any) {
       setError(e.message || t("auth.errors.googleFailed"));
@@ -203,7 +204,7 @@ export default function LoginClient() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok)
-        throw new Error(data.error || t("auth.errors.passkeyFailed"));
+        throw new Error(errorText(data, res.status, t("auth.errors.passkeyFailed")));
       enterApp();
     } catch (e: any) {
       setError(e.message || t("auth.errors.passkeyFailed"));

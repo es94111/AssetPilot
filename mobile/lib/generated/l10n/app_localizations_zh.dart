@@ -1968,43 +1968,8 @@ class AppLocalizationsZh extends AppLocalizations {
       '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
 
   @override
-  String get featuresDataTransferDatabaseDecryptFailed =>
-      '無法解密備份。請確認密語及檔案是否完整。';
-
-  @override
-  String get featuresDataTransferDatabaseUploadIncomplete =>
-      '備份未完整上傳。請確認檔案及部署的上傳大小限制。';
-
-  @override
-  String get featuresDataTransferDatabaseRestoreInProgress =>
-      '已有資料庫還原正在執行，請稍後再試。';
-
-  @override
   String get featuresDataTransferDatabaseUploadTooLarge =>
       '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseTooLarge =>
-      '目前資料庫超過可備份的 SQL 大小或陳述式數量上限。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseResultTooLarge =>
-      '資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。';
-
-  @override
-  String get featuresDataTransferDatabaseTooManyStatements =>
-      '備份超過 50 萬條 SQL 陳述式的上限。';
-
-  @override
-  String get featuresDataTransferDatabaseSnapshotFailed =>
-      '無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。';
-
-  @override
-  String get featuresDataTransferDatabaseRolledBack => '還原失敗，資料庫已回復至還原前的狀態。';
-
-  @override
-  String get featuresDataTransferDatabaseRollbackFailed =>
-      '無法自動回復。請用還原前的加密副本復原。';
 
   @override
   String featuresDataTransferDatabaseSnapshotLocation(Object path) {
@@ -5050,6 +5015,21 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get adminRoleChangeLastSuperAdmin =>
       '無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。';
+
+  @override
+  String get adminUserDeleteTitle => '刪除使用者';
+
+  @override
+  String adminUserDeleteQuestion(Object email) {
+    return '確定要刪除「$email」嗎？其所有資料將一併刪除，無法復原。';
+  }
+
+  @override
+  String get adminUserDeleteLastAdmin => '無法刪除：這是系統最後一位管理員。';
+
+  @override
+  String get adminUserDeleteLastSuperAdmin =>
+      '無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。';
 
   @override
   String get adminPasswordTooShort => '密碼至少 8 個字元';
@@ -9533,43 +9513,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
 
   @override
-  String get featuresDataTransferDatabaseDecryptFailed =>
-      '無法解密備份。請確認密語及檔案是否完整。';
-
-  @override
-  String get featuresDataTransferDatabaseUploadIncomplete =>
-      '備份未完整上傳。請確認檔案及部署的上傳大小限制。';
-
-  @override
-  String get featuresDataTransferDatabaseRestoreInProgress =>
-      '已有資料庫還原正在執行，請稍後再試。';
-
-  @override
   String get featuresDataTransferDatabaseUploadTooLarge =>
       '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseTooLarge =>
-      '目前資料庫超過可備份的 SQL 大小或陳述式數量上限。';
-
-  @override
-  String get featuresDataTransferDatabaseDatabaseResultTooLarge =>
-      '資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。';
-
-  @override
-  String get featuresDataTransferDatabaseTooManyStatements =>
-      '備份超過 50 萬條 SQL 陳述式的上限。';
-
-  @override
-  String get featuresDataTransferDatabaseSnapshotFailed =>
-      '無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。';
-
-  @override
-  String get featuresDataTransferDatabaseRolledBack => '還原失敗，資料庫已回復至還原前的狀態。';
-
-  @override
-  String get featuresDataTransferDatabaseRollbackFailed =>
-      '無法自動回復。請用還原前的加密副本復原。';
 
   @override
   String featuresDataTransferDatabaseSnapshotLocation(Object path) {
@@ -12615,6 +12560,21 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get adminRoleChangeLastSuperAdmin =>
       '無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。';
+
+  @override
+  String get adminUserDeleteTitle => '刪除使用者';
+
+  @override
+  String adminUserDeleteQuestion(Object email) {
+    return '確定要刪除「$email」嗎？其所有資料將一併刪除，無法復原。';
+  }
+
+  @override
+  String get adminUserDeleteLastAdmin => '無法刪除：這是系統最後一位管理員。';
+
+  @override
+  String get adminUserDeleteLastSuperAdmin =>
+      '無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。';
 
   @override
   String get adminPasswordTooShort => '密碼至少 8 個字元';

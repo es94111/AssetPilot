@@ -6,18 +6,19 @@ export const ACTIVE_LEDGER_STORAGE_KEY = 'assetpilot.active-ledger-id';
 export const LEDGER_CHANGED_EVENT = 'assetpilot:ledger-changed';
 
 export class ApiResponseError extends Error {
-  constructor(public readonly status: number, message: string) {
+  /** code 是伺服器的錯誤代碼。程式要判斷原因時用它，不要比對給人看的 message。 */
+  constructor(public readonly status: number, message: string, public readonly code = '') {
     super(message);
   }
 }
 
 /**
  * 回應裡給人看的錯誤說明。有些回應的 error 是英文代碼（例如 OptimisticLockConflict），說明放在 message。
- * 只有代碼時也要讓人知道下一步。
+ * 只有代碼時用 fallback 說明，再附上代碼。
  */
-export function errorText(data: { error?: unknown; message?: unknown }, status: number): string {
+export function errorText(data: { error?: unknown; message?: unknown }, status: number, fallback = '操作失敗，請重新整理後再試'): string {
   const text = String(data.message || data.error || `HTTP ${status}`);
-  return /[^\x00-\x7f]/.test(text) ? text : `操作失敗，請重新整理後再試（${text}）`;
+  return /[^\x00-\x7f]/.test(text) ? text : `${fallback}（${text}）`;
 }
 
 /** 登入頁網址。帳本邀請與 OAuth 授權頁會帶上原網址，登入後才能接著完成。 */
@@ -67,7 +68,7 @@ export async function apiFetch(
   });
   if (res.status === 401) { window.location.href = loginUrl(); throw new ApiResponseError(401, '請先登入'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiResponseError(res.status, errorText(data, res.status));
+  if (!res.ok) throw new ApiResponseError(res.status, errorText(data, res.status), String(data.code || data.error || ''));
   return data;
 }
 

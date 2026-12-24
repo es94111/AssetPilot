@@ -15316,7 +15316,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/ReauthRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -15507,6 +15507,18 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ReauthRequired'
+        '409':
+          description: 另一個還原正在執行，或 Restic 正在備份
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: 備份檔超過約 200 MiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '422':
           description: 內容無法處理
           content:
@@ -15515,6 +15527,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServerError'
+          description: 資料庫忙碌（database_busy）或唯讀（database_read_only），資料沒有改變
 
   /api/database/mega-s4:
     get:

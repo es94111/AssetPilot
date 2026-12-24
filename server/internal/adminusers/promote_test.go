@@ -8,8 +8,8 @@ import (
 )
 
 // 偷到超級管理員的舊登入時，不能把自己的帳號升成管理員。本人之後撤銷登入也沒有用，
-// 攻擊者的帳號仍是超級管理員，還能降級本人、匯出整個資料庫。降級與維持原狀不必確認。
-func TestOldLoginCannotPromote(t *testing.T) {
+// 攻擊者的帳號仍是超級管理員，還能降級本人、匯出整個資料庫。刪除別人也要確認。降級與維持原狀不必確認。
+func TestOldLoginCannotPromoteOrDelete(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
 	testapp.User(t, s, "root", "super")
@@ -43,10 +43,15 @@ func TestOldLoginCannotPromote(t *testing.T) {
 			t.Errorf("%s：得到 %d %s", c.name, w.Code, w.Body)
 		}
 	}
+	a.Want("root", "DELETE", "/api/admin/users/friendh", nil, 403, refused)
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM users WHERE id = 'friendh'"); n != 1 {
+		t.Error("沒有確認身分就刪除了別人的帳號")
+	}
 	a.Want("root", "PUT", "/api/admin/users/friendb", map[string]any{"isAdmin": true, "adminRole": "bad"}, 400, reject("adminRole 必須為 readonly 或 super"))
 	a.Want("root", "PUT", "/api/admin/users/nobody", map[string]any{"isAdmin": true}, 404, reject("使用者不存在"))
 	testdb.Exec(t, s, "UPDATE login_sessions SET login_at = login_at + 1")
 	if w := a.Do("root", "PUT", "/api/admin/users/frienda", map[string]any{"isAdmin": true, "adminRole": "super"}); w.Code != 200 {
 		t.Errorf("五分鐘內登入過：得到 %d %s", w.Code, w.Body)
 	}
+	a.Want("root", "DELETE", "/api/admin/users/friendh", nil, 200, `{"ok":true}`)
 }

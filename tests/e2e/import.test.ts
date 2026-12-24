@@ -2,7 +2,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
-import { queryAll } from '../../lib/db';
+import { query } from './support/db';
 
 const HEADER = '日期,類型,金額,帳戶,備註\r\n';
 const row = (amount: string, note: string) => `2026-01-02,支出,${amount},錢包,${note}\r\n`;
@@ -48,7 +48,7 @@ test('同一個檔案可以連續選兩次', async ({ authedPage, testUser }) =>
   await choose(section, file);
   await expect(section.getByText('匯入成功：0 筆')).toBeVisible();
   await expect(section.getByText('略過（帳本已經有）：1 筆')).toBeVisible();
-  expect(queryAll('SELECT id FROM transactions WHERE user_id = ?', [testUser.id])).toHaveLength(1);
+  expect(await query('SELECT id FROM transactions WHERE user_id = $1', [testUser.id])).toHaveLength(1);
 });
 
 test('匯入失敗時說明原因與下一步', async ({ authedPage }) => {
@@ -83,5 +83,5 @@ test('分號分隔、有千分位的檔案可以直接匯入', async ({ authedPa
   const section = await openTransactions(authedPage);
   await choose(section, '日期;類型;金額;帳戶;備註\r\n2026/1/2;支出;1,234.00;錢包;另存的檔案\r\n');
   await expect(section.getByText('匯入成功：1 筆')).toBeVisible();
-  expect(queryAll('SELECT amount, date FROM transactions WHERE user_id = ?', [testUser.id])).toMatchObject([{ amount: 1234, date: '2026-01-02' }]);
+  expect(await query('SELECT amount::float8 AS amount, date FROM transactions WHERE user_id = $1', [testUser.id])).toEqual([{ amount: 1234, date: '2026-01-02' }]);
 });

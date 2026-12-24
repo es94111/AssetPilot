@@ -1,6 +1,6 @@
 'use client';
 
-import { getActiveLedgerHeaders, isNetworkError } from '@/lib/clientApi';
+import { errorText, getActiveLedgerHeaders, isNetworkError } from '@/lib/clientApi';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
@@ -332,37 +332,9 @@ export default function DataTransferClient() {
     }
   }
 
+  // 伺服器會說明是備份檔的哪裡有問題、資料庫為什麼不能寫入，直接顯示。
   function backupErrorMessage(status: number, data: BackupResult, fallback: string): string {
-    if (status === 413) return t('features.dataTransfer.database.uploadTooLarge');
-    switch (data.code || data.error) {
-      case 'invalid_passphrase':
-        return t('features.dataTransfer.database.passphraseHelp');
-      case 'invalid_request':
-      case 'invalid_file':
-      case 'invalid_sql':
-      case 'unsupported_version':
-        return t('features.dataTransfer.database.invalidBackup');
-      case 'decryption_failed':
-        return t('features.dataTransfer.database.decryptFailed');
-      case 'incomplete_upload':
-        return t('features.dataTransfer.database.uploadIncomplete');
-      case 'restore_in_progress':
-        return t('features.dataTransfer.database.restoreInProgress');
-      case 'snapshot_failed':
-        return t('features.dataTransfer.database.snapshotFailed');
-      case 'database_too_large':
-        return t('features.dataTransfer.database.databaseTooLarge');
-      case 'database_result_too_large':
-        return t('features.dataTransfer.database.databaseResultTooLarge');
-      case 'too_many_statements':
-        return t('features.dataTransfer.database.tooManyStatements');
-      case 'RESTORE_FAILED_ROLLED_BACK':
-        return t('features.dataTransfer.database.rolledBack');
-      case 'RESTORE_FAILED_DB_UNKNOWN':
-        return t('features.dataTransfer.database.rollbackFailed');
-      default:
-        return fallback;
-    }
+    return status === 413 ? t('features.dataTransfer.database.uploadTooLarge') : errorText(data, status, fallback);
   }
 
   function restoreStatus(message: string, result: BackupResult) {

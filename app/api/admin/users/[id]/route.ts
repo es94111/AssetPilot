@@ -144,6 +144,9 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
+  // 刪除無法復原，偷到舊登入的人不能清掉所有人的資料。
+  const denied = await rejectWithoutReauth(auth, {}, request.headers);
+  if (denied) return denied;
 
   const { id } = await params;
 

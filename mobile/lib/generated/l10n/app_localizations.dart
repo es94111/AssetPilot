@@ -3761,65 +3761,11 @@ abstract class AppLocalizations {
   /// **'請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。'**
   String get featuresDataTransferDatabaseInvalidBackup;
 
-  /// Web path: features.dataTransfer.database.decryptFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'無法解密備份。請確認密語及檔案是否完整。'**
-  String get featuresDataTransferDatabaseDecryptFailed;
-
-  /// Web path: features.dataTransfer.database.uploadIncomplete
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'備份未完整上傳。請確認檔案及部署的上傳大小限制。'**
-  String get featuresDataTransferDatabaseUploadIncomplete;
-
-  /// Web path: features.dataTransfer.database.restoreInProgress
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已有資料庫還原正在執行，請稍後再試。'**
-  String get featuresDataTransferDatabaseRestoreInProgress;
-
   /// Web path: features.dataTransfer.database.uploadTooLarge
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。'**
   String get featuresDataTransferDatabaseUploadTooLarge;
-
-  /// Web path: features.dataTransfer.database.databaseTooLarge
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'目前資料庫超過可備份的 SQL 大小或陳述式數量上限。'**
-  String get featuresDataTransferDatabaseDatabaseTooLarge;
-
-  /// Web path: features.dataTransfer.database.databaseResultTooLarge
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。'**
-  String get featuresDataTransferDatabaseDatabaseResultTooLarge;
-
-  /// Web path: features.dataTransfer.database.tooManyStatements
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'備份超過 50 萬條 SQL 陳述式的上限。'**
-  String get featuresDataTransferDatabaseTooManyStatements;
-
-  /// Web path: features.dataTransfer.database.snapshotFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。'**
-  String get featuresDataTransferDatabaseSnapshotFailed;
-
-  /// Web path: features.dataTransfer.database.rolledBack
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還原失敗，資料庫已回復至還原前的狀態。'**
-  String get featuresDataTransferDatabaseRolledBack;
-
-  /// Web path: features.dataTransfer.database.rollbackFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'無法自動回復。請用還原前的加密副本復原。'**
-  String get featuresDataTransferDatabaseRollbackFailed;
 
   /// Web path: features.dataTransfer.database.snapshotLocation
   ///
@@ -9154,6 +9100,30 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'無法降級：這是系統最後一位超級管理員，降級後將無人能執行變更操作。'**
   String get adminRoleChangeLastSuperAdmin;
+
+  /// Web path: admin.userDelete.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除使用者'**
+  String get adminUserDeleteTitle;
+
+  /// Web path: admin.userDelete.question
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確定要刪除「{email}」嗎？其所有資料將一併刪除，無法復原。'**
+  String adminUserDeleteQuestion(Object email);
+
+  /// Web path: admin.userDelete.lastAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法刪除：這是系統最後一位管理員。'**
+  String get adminUserDeleteLastAdmin;
+
+  /// Web path: admin.userDelete.lastSuperAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。'**
+  String get adminUserDeleteLastSuperAdmin;
 
   /// Web path: admin.adminPasswordTooShort
   ///

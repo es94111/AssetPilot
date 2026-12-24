@@ -208,6 +208,10 @@ func (h handlers) updateUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 
 func (h handlers) deleteUser(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	target := r.PathValue("id")
+	// 刪除無法復原，偷到舊登入的人不能清掉所有人的資料。
+	if err := login.From(h.d).RequireReauth(r, id, nil); err != nil {
+		return nil, err
+	}
 	removed, err := userdata.DeleteUser(r.Context(), h.d, target, func(tx pgx.Tx, user dbq.AdminUserRow) error {
 		if err := recheckActor(r.Context(), tx, id.ActorID); err != nil {
 			return err

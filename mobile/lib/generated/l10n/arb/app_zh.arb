@@ -3159,55 +3159,10 @@
     "description": "Web path: features.dataTransfer.database.invalidBackup",
     "x-webPath": "features.dataTransfer.database.invalidBackup"
   },
-  "featuresDataTransferDatabaseDecryptFailed": "無法解密備份。請確認密語及檔案是否完整。",
-  "@featuresDataTransferDatabaseDecryptFailed": {
-    "description": "Web path: features.dataTransfer.database.decryptFailed",
-    "x-webPath": "features.dataTransfer.database.decryptFailed"
-  },
-  "featuresDataTransferDatabaseUploadIncomplete": "備份未完整上傳。請確認檔案及部署的上傳大小限制。",
-  "@featuresDataTransferDatabaseUploadIncomplete": {
-    "description": "Web path: features.dataTransfer.database.uploadIncomplete",
-    "x-webPath": "features.dataTransfer.database.uploadIncomplete"
-  },
-  "featuresDataTransferDatabaseRestoreInProgress": "已有資料庫還原正在執行，請稍後再試。",
-  "@featuresDataTransferDatabaseRestoreInProgress": {
-    "description": "Web path: features.dataTransfer.database.restoreInProgress",
-    "x-webPath": "features.dataTransfer.database.restoreInProgress"
-  },
   "featuresDataTransferDatabaseUploadTooLarge": "備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。",
   "@featuresDataTransferDatabaseUploadTooLarge": {
     "description": "Web path: features.dataTransfer.database.uploadTooLarge",
     "x-webPath": "features.dataTransfer.database.uploadTooLarge"
-  },
-  "featuresDataTransferDatabaseDatabaseTooLarge": "目前資料庫超過可備份的 SQL 大小或陳述式數量上限。",
-  "@featuresDataTransferDatabaseDatabaseTooLarge": {
-    "description": "Web path: features.dataTransfer.database.databaseTooLarge",
-    "x-webPath": "features.dataTransfer.database.databaseTooLarge"
-  },
-  "featuresDataTransferDatabaseDatabaseResultTooLarge": "資料庫回傳的資料超過讀取緩衝區。請核對 POSTGRES_SYNC_RESULT_BUFFER_BYTES。",
-  "@featuresDataTransferDatabaseDatabaseResultTooLarge": {
-    "description": "Web path: features.dataTransfer.database.databaseResultTooLarge",
-    "x-webPath": "features.dataTransfer.database.databaseResultTooLarge"
-  },
-  "featuresDataTransferDatabaseTooManyStatements": "備份超過 50 萬條 SQL 陳述式的上限。",
-  "@featuresDataTransferDatabaseTooManyStatements": {
-    "description": "Web path: features.dataTransfer.database.tooManyStatements",
-    "x-webPath": "features.dataTransfer.database.tooManyStatements"
-  },
-  "featuresDataTransferDatabaseSnapshotFailed": "無法建立還原前的加密副本。請檢查備份目錄的權限及可用空間。",
-  "@featuresDataTransferDatabaseSnapshotFailed": {
-    "description": "Web path: features.dataTransfer.database.snapshotFailed",
-    "x-webPath": "features.dataTransfer.database.snapshotFailed"
-  },
-  "featuresDataTransferDatabaseRolledBack": "還原失敗，資料庫已回復至還原前的狀態。",
-  "@featuresDataTransferDatabaseRolledBack": {
-    "description": "Web path: features.dataTransfer.database.rolledBack",
-    "x-webPath": "features.dataTransfer.database.rolledBack"
-  },
-  "featuresDataTransferDatabaseRollbackFailed": "無法自動回復。請用還原前的加密副本復原。",
-  "@featuresDataTransferDatabaseRollbackFailed": {
-    "description": "Web path: features.dataTransfer.database.rollbackFailed",
-    "x-webPath": "features.dataTransfer.database.rollbackFailed"
   },
   "featuresDataTransferDatabaseSnapshotLocation": "還原前的加密副本位於 {path}。",
   "@featuresDataTransferDatabaseSnapshotLocation": {
@@ -8094,6 +8049,29 @@
   "@adminRoleChangeLastSuperAdmin": {
     "description": "Web path: admin.roleChange.lastSuperAdmin",
     "x-webPath": "admin.roleChange.lastSuperAdmin"
+  },
+  "adminUserDeleteTitle": "刪除使用者",
+  "@adminUserDeleteTitle": {
+    "description": "Web path: admin.userDelete.title",
+    "x-webPath": "admin.userDelete.title"
+  },
+  "adminUserDeleteQuestion": "確定要刪除「{email}」嗎？其所有資料將一併刪除，無法復原。",
+  "@adminUserDeleteQuestion": {
+    "description": "Web path: admin.userDelete.question",
+    "x-webPath": "admin.userDelete.question",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "adminUserDeleteLastAdmin": "無法刪除：這是系統最後一位管理員。",
+  "@adminUserDeleteLastAdmin": {
+    "description": "Web path: admin.userDelete.lastAdmin",
+    "x-webPath": "admin.userDelete.lastAdmin"
+  },
+  "adminUserDeleteLastSuperAdmin": "無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。",
+  "@adminUserDeleteLastSuperAdmin": {
+    "description": "Web path: admin.userDelete.lastSuperAdmin",
+    "x-webPath": "admin.userDelete.lastSuperAdmin"
   },
   "adminPasswordTooShort": "密碼至少 8 個字元",
   "@adminPasswordTooShort": {

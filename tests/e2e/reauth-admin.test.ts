@@ -2,17 +2,12 @@
 //
 // 還原會取代整個測試資料庫，所以攔下還原的請求，只看它有沒有在確認之後才送出。
 import type { Page } from '@playwright/test';
-import { getDB, saveDB } from '@/lib/db';
+import { query, setAdminRole } from './support/db';
 import { test, expect } from './support/fixtures';
 import { addAuthenticator, googleOnly, openSecuritySettings, signInAgain } from './support/reauth';
 import { ageE2ELogins, countE2EPasskeys, createE2ETestUser, deleteE2ETestUser } from './support/testUser';
 
 const PASSPHRASE = 'correct horse battery staple';
-
-function makeSuperAdmin(userId: string) {
-  getDB().run("UPDATE users SET is_admin = 1, admin_role = 'super' WHERE id = ?", [userId]);
-  saveDB();
-}
 
 async function chooseBackup(page: Page) {
   await page.locator('input[accept=".apb,.sql"]').setInputFiles({ name: 'old.sql', mimeType: 'application/sql', buffer: Buffer.from('-- AssetPilot') });
@@ -31,7 +26,7 @@ async function promote(page: Page, email: string) {
 }
 
 test('a super admin confirms with a passkey once and the action continues', async ({ authedPage: page, testUser }) => {
-  makeSuperAdmin(testUser.id);
+  await setAdminRole(testUser.id, 'super');
   const other = await createE2ETestUser();
   try {
     const { cdp, authenticatorId } = await addAuthenticator(page);
@@ -65,13 +60,23 @@ test('a super admin confirms with a passkey once and the action continues', asyn
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('row').filter({ hasText: other.email }).getByLabel('設定角色')).toHaveValue('readonly');
     expect(events).toEqual(['confirm', 'upload']);
+
+    // 刪除別人也要確認，過了五分鐘就再問一次。
+    await ageE2ELogins(testUser.id);
+    await page.reload();
+    await page.getByRole('row').filter({ hasText: other.email }).getByRole('button', { name: '刪除' }).click();
+    await expect(page.getByRole('dialog')).toContainText(other.email);
+    await page.getByRole('dialog').getByRole('button', { name: '刪除使用者' }).click();
+    await expect(page.getByRole('row').filter({ hasText: other.email })).toHaveCount(0);
+    expect(events).toEqual(['confirm', 'upload', 'confirm']);
+    expect(await query('SELECT id FROM users WHERE id = $1', [other.id])).toEqual([]);
   } finally {
     await deleteE2ETestUser(other.id);
   }
 });
 
 test('a super admin with only Google is told before choosing a file and comes back to the same page', async ({ authedPage: page, testUser, baseURL }) => {
-  makeSuperAdmin(testUser.id);
+  await setAdminRole(testUser.id, 'super');
   await googleOnly(page, testUser.id);
   await page.goto('/settings/export');
   await expect(page.getByText('要先重新登入', { exact: false })).toBeVisible();
@@ -90,7 +95,7 @@ test('a super admin with only Google is told before choosing a file and comes ba
 });
 
 test('changing the cloud backup location explains before the form is filled in', async ({ authedPage: page, testUser }) => {
-  makeSuperAdmin(testUser.id);
+  await setAdminRole(testUser.id, 'super');
   await googleOnly(page, testUser.id);
   let sent = 0;
   await page.route('**/api/database/mega-s4', route => {
@@ -113,7 +118,7 @@ test('changing the cloud backup location explains before the form is filled in',
 });
 
 test('promoting someone with only Google returns to the user list after signing in again', async ({ authedPage: page, testUser, baseURL }) => {
-  makeSuperAdmin(testUser.id);
+  await setAdminRole(testUser.id, 'super');
   const other = await createE2ETestUser();
   try {
     await googleOnly(page, testUser.id);

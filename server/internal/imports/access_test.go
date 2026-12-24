@@ -33,7 +33,7 @@ func TestSharedLedgerRoles(t *testing.T) {
 				"transactions": `{"autoCreate":true,"rows":[{"日期":"2026-01-01","類型":"支出","金額":"1","帳戶":"錢包"}]}`,
 			} {
 				w := a.Do("jia", "POST", "/api/"+kind+"/import", body, "X-Ledger-Id", "shared")
-				if w.Code != want && !(role == "" && w.Code == 403) {
+				if w.Code != want && (role != "" || w.Code != 403) {
 					t.Errorf("%s 得到 %d %s", kind, w.Code, w.Body)
 				}
 				if n := testdb.One[int](t, s, "SELECT count(*) FROM "+kind+" WHERE user_id = 'jia'"); n != 0 {

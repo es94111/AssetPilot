@@ -121,9 +121,18 @@ func readEntries(v trip, user string) (list []entry) {
 		FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id LEFT JOIN accounts b ON b.id = t.transfer_to_account_id
 		LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN categories p ON p.id = c.parent_id WHERE t.user_id = $1`, user)
 	var rows []struct {
-		ID, Linked, Date, Kind, Currency, Note, Account, To, Category string
-		Amount, Original                                              float64
-		Fee                                                           bool
+		ID       string  `json:"id"`
+		Linked   string  `json:"linked"`
+		Date     string  `json:"date"`
+		Kind     string  `json:"kind"`
+		Currency string  `json:"currency"`
+		Note     string  `json:"note"`
+		Account  string  `json:"account"`
+		To       string  `json:"to"`
+		Category string  `json:"category"`
+		Amount   float64 `json:"amount"`
+		Original float64 `json:"original"`
+		Fee      bool    `json:"fee"`
 	}
 	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
 		v.t.Fatal(err)

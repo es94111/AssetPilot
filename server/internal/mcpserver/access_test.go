@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,6 +40,28 @@ func (s *site) digest() string {
 		out += s.text("SELECT md5(COALESCE(string_agg(t::text, ',' ORDER BY t.id), '')) FROM " + table + " t")
 	}
 	return out
+}
+
+func TestReadToolSelection(t *testing.T) {
+	var names []string
+	for _, tool := range catalog {
+		if tool.needs == canRead {
+			names = append(names, tool.name)
+		}
+	}
+	if !slices.Equal(names, mcpauth.ReadToolNames) {
+		t.Fatal("設定頁與工具清單不符")
+	}
+	for _, name := range names {
+		who := &mcpauth.Credential{ReadTools: &[]string{name}}
+		if tools := visible(who); len(tools) != 1 || tools[0].name != name {
+			t.Errorf("只允許 %s", name)
+		}
+	}
+	who := &mcpauth.Credential{ReadTools: &[]string{}}
+	if len(visible(who)) != 0 {
+		t.Fatal("停用查詢後仍有工具")
+	}
 }
 
 // 清單沒有列出來還不夠，工具本身也要檢查權限。這裡跳過清單，直接執行。

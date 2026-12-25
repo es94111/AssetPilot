@@ -58,6 +58,7 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
   const used = (item: { lastUsedAt: string | null }) => (item.lastUsedAt ? t('ui.api.lastUsedAt', { time: when(item.lastUsedAt) }) : t('ui.api.neverUsed'));
   const can = (item: AiLink) => {
     const extra = [item.allowCreate && t('ui.ai.can.createShort'), item.allowUpdateNote && t('ui.ai.can.noteShort')].filter(Boolean).join('、');
+    if (item.readTools) return [`${t('ui.ai.sheet.read')} ${item.readTools.length}`, extra].filter(Boolean).join('・');
     return extra ? t('ui.ai.can.readAnd', { list: extra }) : t('ui.ai.can.read');
   };
 

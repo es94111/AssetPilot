@@ -62,7 +62,19 @@ func (s *Store) Migrate(ctx context.Context, env config.Env) error {
 			return err
 		}
 		if found { // 動手之前先確認，不符時連版本紀錄都不留
-			if _, err := s.VerifySchema(ctx); err != nil {
+			// 在回滾的子交易預演新增欄位，先核對其餘舊結構。
+			preview, err := lock.Begin(ctx)
+			if err != nil {
+				return err
+			}
+			if _, err = preview.Exec(ctx, db.Grants); err != nil {
+				return err
+			}
+			err = VerifySchemaIn(ctx, preview)
+			if rollbackErr := preview.Rollback(ctx); rollbackErr != nil {
+				return rollbackErr
+			}
+			if err != nil {
 				return err
 			}
 		}
@@ -72,7 +84,11 @@ func (s *Store) Migrate(ctx context.Context, env config.Env) error {
 	defer func() { _ = pool.Close() }()
 	provider, err := goose.NewProvider(goose.DialectPostgres, pool, nil,
 		goose.WithTableName(versionTable), goose.WithDisableGlobalRegistry(true), goose.WithSlog(slog.New(slog.NewTextHandler(io.Discard, nil))),
-		goose.WithGoMigrations(goose.NewGoMigration(1, &goose.GoFunc{RunTx: baseline}, nil)))
+		goose.WithGoMigrations(goose.NewGoMigration(1, &goose.GoFunc{RunTx: baseline}, nil),
+			goose.NewGoMigration(2, &goose.GoFunc{RunTx: func(ctx context.Context, tx *sql.Tx) error {
+				_, err := tx.ExecContext(ctx, db.Grants)
+				return err
+			}}, nil)))
 	if err != nil {
 		return err
 	}

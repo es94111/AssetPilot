@@ -151,7 +151,7 @@ func (c *caller) execute(ctx context.Context, t *tool, args arguments) (out outc
 			err = fmt.Errorf("工具異常中止: %v\n%s", p, debug.Stack())
 		}
 	}()
-	if !t.needs.allows(c.who) {
+	if !t.permitted(c.who) {
 		return outcome{}, errNotPermitted
 	}
 	return t.run(c, ctx, args)

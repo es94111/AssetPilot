@@ -293,8 +293,7 @@
   "commonSave": "儲存",
   "@commonSave": {
     "description": "Web path: common.save",
-    "x-webPath": "common.save",
-    "x-only": "app"
+    "x-webPath": "common.save"
   },
   "commonCancel": "取消",
   "@commonCancel": {
@@ -309,8 +308,7 @@
   "commonEdit": "編輯",
   "@commonEdit": {
     "description": "Web path: common.edit",
-    "x-webPath": "common.edit",
-    "x-only": "app"
+    "x-webPath": "common.edit"
   },
   "commonClose": "關閉",
   "@commonClose": {
@@ -17221,13 +17219,13 @@
     "x-webPath": "ui.ai.sheet.can",
     "x-only": "web"
   },
-  "uiAiSheetRead": "一定可以看",
+  "uiAiSheetRead": "可用的查詢工具",
   "@uiAiSheetRead": {
     "description": "Web path: ui.ai.sheet.read",
     "x-webPath": "ui.ai.sheet.read",
     "x-only": "web"
   },
-  "uiAiSheetReadWhat": "你能看到的帳本裡的交易、帳戶、分類、標籤、預算、儲蓄目標、還款計畫、固定收支、信用卡還款與股票。",
+  "uiAiSheetReadWhat": "寫入開關立即生效。修改期限或勾選下方的查詢工具後，請按儲存。不同工具可能查到相同資料。",
   "@uiAiSheetReadWhat": {
     "description": "Web path: ui.ai.sheet.readWhat",
     "x-webPath": "ui.ai.sheet.readWhat",

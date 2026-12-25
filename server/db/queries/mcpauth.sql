@@ -9,15 +9,15 @@ INSERT INTO mcp_credentials (id, user_id, name, token_hash, created_at, last_use
 VALUES (sqlc.arg(id), sqlc.arg(user_id), sqlc.arg(name), sqlc.arg(token_hash), sqlc.arg(created_at), 0, sqlc.arg(expires_at)::bigint, 0, 0, 0);
 
 -- name: McpAuthUseCredential :one
--- 檢查與更新寫在同一句，撤銷和停用帳號會立刻生效。剛好到期的那一毫秒仍有效，與 Node 相同。
+-- 檢查與更新寫在同一句，撤銷和停用帳號會立刻生效。到期時立即失效。
 UPDATE mcp_credentials mc SET last_used_at = sqlc.arg(now)::bigint
 FROM users u
 WHERE mc.token_hash = sqlc.arg(token_hash) AND u.id = mc.user_id AND u.is_active = 1
-  AND COALESCE(mc.revoked_at, 0) = 0 AND (COALESCE(mc.expires_at, 0) = 0 OR mc.expires_at >= sqlc.arg(now)::bigint)
-RETURNING mc.id, mc.user_id, mc.name, mc.allow_create, mc.allow_update_note;
+  AND COALESCE(mc.revoked_at, 0) = 0 AND (COALESCE(mc.expires_at, 0) = 0 OR mc.expires_at > sqlc.arg(now)::bigint)
+RETURNING mc.id, mc.user_id, mc.name, mc.allow_create, mc.allow_update_note, mc.read_tools;
 
 -- name: McpAuthListCredentials :many
-SELECT id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note
+SELECT id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note, read_tools
 FROM mcp_credentials WHERE user_id = $1 ORDER BY created_at DESC;
 
 -- name: McpAuthRevokeCredential :execrows
@@ -27,10 +27,12 @@ WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND COALESCE(revoked_at,
 -- name: McpAuthSetCredentialPermissions :one
 -- 沒有送的權限傳 NULL，維持原狀。
 UPDATE mcp_credentials
-SET allow_create = COALESCE(sqlc.narg(allow_create)::bigint, allow_create),
+SET expires_at = COALESCE(sqlc.narg(new_expiry)::bigint, expires_at),
+    read_tools = COALESCE(sqlc.narg(tools)::text, read_tools),
+    allow_create = COALESCE(sqlc.narg(allow_create)::bigint, allow_create),
     allow_update_note = COALESCE(sqlc.narg(allow_update_note)::bigint, allow_update_note)
-WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0
-RETURNING id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note;
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at,0)=0 OR expires_at > sqlc.arg(now)::bigint)
+RETURNING id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note, read_tools;
 
 -- MCP 的 OAuth（lib/mcpOAuth.ts）
 
@@ -101,6 +103,8 @@ INSERT INTO mcp_oauth_tokens (
 INSERT INTO mcp_oauth_connections (user_id, client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at)
 VALUES (sqlc.arg(user_id), sqlc.arg(client_id), sqlc.arg(client_name), 0, 0, sqlc.arg(now)::bigint, sqlc.arg(now)::bigint)
 ON CONFLICT (user_id, client_id) DO UPDATE SET
+  read_tools = CASE WHEN sqlc.arg(keep_permissions)::boolean THEN mcp_oauth_connections.read_tools ELSE '*' END,
+  expires_at = CASE WHEN sqlc.arg(keep_permissions)::boolean THEN mcp_oauth_connections.expires_at ELSE 0 END,
   client_name = EXCLUDED.client_name, last_used_at = EXCLUDED.last_used_at,
   allow_create = CASE WHEN sqlc.arg(keep_permissions)::boolean THEN mcp_oauth_connections.allow_create ELSE 0 END,
   allow_update_note = CASE WHEN sqlc.arg(keep_permissions)::boolean THEN mcp_oauth_connections.allow_update_note ELSE 0 END;
@@ -110,8 +114,9 @@ SELECT user_id, client_id, family_id FROM mcp_oauth_tokens WHERE token_hash = $1
 
 -- name: McpAuthRefreshToken :one
 SELECT t.family_id, t.user_id, t.client_id, t.client_name, t.resource, t.scope, t.expires_at, t.revoked_at, t.replaced_by_hash,
-  COALESCE(u.is_active, 0)::bigint AS user_is_active
+  COALESCE(u.is_active, 0)::bigint AS user_is_active, COALESCE(c.expires_at,0)::bigint AS grant_expiry
 FROM mcp_oauth_tokens t LEFT JOIN users u ON u.id = t.user_id
+LEFT JOIN mcp_oauth_connections c ON c.user_id=t.user_id AND c.client_id=t.client_id
 WHERE t.token_hash = $1 AND t.token_type = 'refresh';
 
 -- name: McpAuthRotateRefreshToken :execrows
@@ -133,25 +138,29 @@ WITH used AS (
   RETURNING t.family_id, t.user_id, t.client_id, t.client_name
 )
 SELECT used.family_id, used.user_id, used.client_id, used.client_name,
-  COALESCE(c.allow_create, 0)::bigint AS allow_create, COALESCE(c.allow_update_note, 0)::bigint AS allow_update_note
-FROM used LEFT JOIN mcp_oauth_connections c ON c.user_id = used.user_id AND c.client_id = used.client_id;
+  COALESCE(c.allow_create, 0)::bigint AS allow_create, COALESCE(c.allow_update_note, 0)::bigint AS allow_update_note,
+  COALESCE(c.read_tools, '*')::text AS read_tools
+FROM used LEFT JOIN mcp_oauth_connections c ON c.user_id = used.user_id AND c.client_id = used.client_id
+WHERE COALESCE(c.expires_at,0)=0 OR c.expires_at > sqlc.arg(now)::bigint;
 
 -- name: McpAuthListConnections :many
-SELECT c.client_id, c.client_name, c.allow_create, c.allow_update_note, c.first_connected_at, c.last_used_at
+SELECT c.client_id, c.client_name, c.allow_create, c.allow_update_note, c.first_connected_at, c.last_used_at, c.read_tools, c.expires_at
 FROM mcp_oauth_connections c
-WHERE c.user_id = sqlc.arg(user_id) AND EXISTS (
+WHERE c.user_id = sqlc.arg(user_id) AND (c.expires_at = 0 OR c.expires_at > sqlc.arg(now)::bigint) AND EXISTS (
   SELECT 1 FROM mcp_oauth_tokens t
   WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND COALESCE(t.revoked_at, 0) = 0 AND t.expires_at > sqlc.arg(now)::bigint
 )
 ORDER BY c.last_used_at DESC;
 
 -- name: McpAuthSetConnectionPermissions :one
--- 沒有送的權限傳 NULL，維持原狀。授權已失效的連線仍可修改。
+-- 沒有送的權限傳 NULL，維持原狀。到期的連線不能延長。
 UPDATE mcp_oauth_connections
-SET allow_create = COALESCE(sqlc.narg(allow_create)::bigint, allow_create),
+SET expires_at = COALESCE(sqlc.narg(new_expiry)::bigint, expires_at),
+    read_tools = COALESCE(sqlc.narg(tools)::text, read_tools),
+    allow_create = COALESCE(sqlc.narg(allow_create)::bigint, allow_create),
     allow_update_note = COALESCE(sqlc.narg(allow_update_note)::bigint, allow_update_note)
-WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id)
-RETURNING client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at;
+WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id) AND (expires_at = 0 OR expires_at > sqlc.arg(now)::bigint)
+RETURNING client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at, read_tools, expires_at;
 
 -- 復原帳號時撤銷所有 AI 工具（lib/accountRecovery.ts）。呼叫前要先鎖住使用者。
 

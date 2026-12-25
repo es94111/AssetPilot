@@ -76,6 +76,13 @@ export function goStation(value, home, suite) {
       settleFees(right);
       settleRecurring(right);
       settleCloses(left);
+      // v8.1 不再記錄可能含密鑰的 Webhook 網址。只從 Node 的稽核對照值移去這一欄。
+      for (const row of left.get('public.data_operation_audit_log').rows) {
+        if (!['webhook_subscription_create', 'webhook_subscription_update'].includes(row.action)) continue;
+        const metadata = JSON.parse(row.metadata);
+        delete metadata.webhook_url;
+        row.metadata = JSON.stringify(metadata);
+      }
       settleVersions([left, right], fixed);
       return compareIssued(left, right, a, b, (index) => index < 0 ? '啟動時' : cases[index].name);
     },

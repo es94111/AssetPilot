@@ -37,6 +37,18 @@ test('權杖：只顯示一次，複製到才能關；真的能用，撤銷後�
   expect(made).toMatchObject({ name: '家裡的自動化', status: 'active' });
   expect(Math.round((Date.parse(made.expiresAt!) - Date.now()) / 86_400_000)).toBe(30);
   await page.getByRole('button', { name: '家裡的自動化' }).click();
+  await page.getByRole('dialog', { name: '家裡的自動化' }).getByRole('button', { name: '編輯' }).click();
+  const edit = page.getByRole('dialog', { name: /編輯.*家裡的自動化/ });
+  const unchecked = edit.getByRole('checkbox', { checked: false }).first();
+  await unchecked.check();
+  await edit.getByLabel('可以用多久').selectOption('365');
+  await edit.getByRole('button', { name: '儲存' }).click();
+  await expect(edit).toBeHidden();
+  const { tokens: [updated] } = await callApi<{ tokens: Token[] }>(page, 'GET', TOKENS);
+  expect(updated.id).toBe(made.id);
+  expect(updated.scopes).toHaveLength(made.scopes.length + 1);
+  expect(Math.round((Date.parse(updated.expiresAt!) - Date.now()) / 86_400_000)).toBe(365);
+  await page.getByRole('button', { name: '家裡的自動化' }).click();
   await page.getByRole('dialog', { name: '家裡的自動化' }).getByRole('button', { name: '撤銷' }).click();
   const confirm = page.getByRole('dialog', { name: '撤銷這個權杖？' });
   await expect(confirm).toContainText('家裡的自動化');

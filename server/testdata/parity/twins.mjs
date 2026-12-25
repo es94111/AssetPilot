@@ -23,7 +23,7 @@ import { verifyPerformanceAudits } from './investments.mjs';
 import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { goStation } from './go-station.mjs';
-import { repository } from '../reference.mjs';
+import { repository, referenceDir } from '../reference.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
@@ -61,6 +61,10 @@ async function seed() {
   process.env.DATABASE_URL = url + 'parity_seed_test';
   const { initDB, getDB } = await import('../../../lib/db.ts');
   await initDB();
+  const grants = new pg.Client({ connectionString: url + 'parity_seed_test' });
+  await grants.connect();
+  try { await grants.query(readFileSync(new URL('../../db/grants.sql', import.meta.url), 'utf8')); }
+  finally { await grants.end(); }
   const db = getDB();
   try {
     const { initializeKeyring } = await import('../../../lib/keyring.ts');
@@ -400,7 +404,7 @@ try {
   const runner = spawn(join(home, 'parity'), [], {
     cwd: repository, // 讀取現在的 asset_openapi.yaml
     stdio: ['pipe', 'inherit', 'inherit', 'pipe', ...(go ? [go.ids('parity_a_test'), go.ids('parity_b_test')] : [])], timeout: 180_000,
-    env: { ...process.env, PARITY_RECEIPTS: '1' },
+    env: { ...process.env, PARITY_RECEIPTS: '1', PARITY_NODE_SPEC: join(referenceDir(), 'asset_openapi.yaml') },
   });
   const stopped = once(runner, 'close');
   const fingerprints = text(runner.stdio[3]);

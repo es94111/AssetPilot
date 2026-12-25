@@ -192,6 +192,12 @@ func (s *Service) exchangeCode(ctx context.Context, c *Client, in codeExchange, 
 		} else if !active {
 			return fail("invalid_grant", "The AssetPilot account is unavailable")
 		}
+		// 再次同意時，先讓已過期的舊授權整組失效，避免舊權杖復活。
+		if _, err := tx.Exec(ctx, `UPDATE mcp_oauth_tokens t SET revoked_at=$3
+           FROM mcp_oauth_connections c WHERE t.user_id=$1 AND t.client_id=$2 AND c.user_id=t.user_id
+           AND c.client_id=t.client_id AND c.expires_at>0 AND c.expires_at<=$3 AND COALESCE(t.revoked_at,0)=0`, row.UserID, row.ClientID, now); err != nil {
+			return err
+		}
 		live, err := q.McpAuthHasLiveToken(ctx, dbq.McpAuthHasLiveTokenParams{UserID: row.UserID, ClientID: row.ClientID, Now: now})
 		if err != nil {
 			return err
@@ -265,7 +271,7 @@ func (s *Service) exchangeRefresh(ctx context.Context, c *Client, token, scope, 
 			}
 			return q.McpAuthRevokeFamily(ctx, dbq.McpAuthRevokeFamilyParams{Now: now, FamilyID: row.FamilyID})
 		}
-		if row.ExpiresAt <= now || row.UserIsActive != 1 {
+		if row.ExpiresAt <= now || row.UserIsActive != 1 || (row.GrantExpiry != 0 && row.GrantExpiry <= now) {
 			return fail("invalid_grant", "Refresh token is expired or its AssetPilot account is unavailable")
 		}
 		granted, err := parseScopes(row.Scope)
@@ -348,5 +354,5 @@ func (s *Service) VerifyOAuthAccessToken(ctx context.Context, token, resource st
 	if name == "" {
 		name = row.ClientID
 	}
-	return &Credential{ID: "oauth:" + row.FamilyID, UserID: row.UserID, Name: name, AllowCreate: row.AllowCreate == 1, AllowUpdateNote: row.AllowUpdateNote == 1}, nil
+	return &Credential{ReadTools: selectedTools(row.ReadTools), ID: "oauth:" + row.FamilyID, UserID: row.UserID, Name: name, AllowCreate: row.AllowCreate == 1, AllowUpdateNote: row.AllowUpdateNote == 1}, nil
 }

@@ -67,7 +67,7 @@ func init() {
 
 func schema() string {
 	if Legacy() {
-		return legacy + legacyDefaults
+		return legacy + legacyDefaults + db.Grants
 	}
 	return db.Schema
 }
@@ -96,7 +96,7 @@ func NewFresh(t testing.TB) *store.Store {
 // NewLegacy 和 NewSize 相同，但一律使用舊結構，見 legacy。
 func NewLegacy(t testing.TB, conns int32) *store.Store {
 	t.Helper()
-	return open(t, conns, legacy)
+	return open(t, conns, legacy+db.Grants)
 }
 
 func open(t testing.TB, conns int32, structure string) *store.Store {

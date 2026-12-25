@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -76,6 +77,7 @@ func newSite(t testing.TB, db *store.Store) *site {
 		Now:    func() time.Time { return time.UnixMilli(s.clock.Load()) },
 		Access: &access.Guard{Auth: people{db: db}, Ledgers: people{}},
 	}
+	d.Audit = audit.New(audit.Options{Store: db, Env: d.Env, Log: d.Log, Now: d.Now})
 	s.Service = From(d)
 	rt := httpapi.NewRouter("oauth,integrations", http.NotFoundHandler())
 	rt.Log = d.Log

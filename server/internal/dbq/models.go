@@ -377,6 +377,7 @@ type McpCredential struct {
 	RevokedAt       *int64
 	AllowCreate     int64
 	AllowUpdateNote int64
+	ReadTools       string
 }
 
 type McpOauthAuthorizationCode struct {
@@ -426,6 +427,8 @@ type McpOauthConnection struct {
 	AllowUpdateNote  int64
 	FirstConnectedAt int64
 	LastUsedAt       int64
+	ReadTools        string
+	ExpiresAt        int64
 }
 
 type McpOauthToken struct {

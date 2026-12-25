@@ -114,6 +114,7 @@ var isoCases = map[string]isoCase{
 	"PUT /api/account/passkey/{id}":                                {path: []string{"<passkey_credentials-id>"}, body: `{"deviceName":"n"}`},
 	"DELETE /api/passkeys/{id}":                                    isoPath("<passkey_credentials-id>"),
 	"DELETE /api/account/sessions/{id}":                            isoPath("<login_sessions-id>"),
+	"PATCH /api/user/api-tokens/{id}":                              {path: []string{"<api_tokens-id>"}, body: `{"scopes":["accounts:read"]}`},
 	"DELETE /api/user/api-tokens/{id}":                             isoPath("<api_tokens-id>"),
 	"PATCH /api/user/mcp-credentials/{id}":                         {path: []string{"<mcp_credentials-id>"}, body: `{"allowCreate":true}`},
 	"DELETE /api/user/mcp-credentials/{id}":                        isoPath("<mcp_credentials-id>"),

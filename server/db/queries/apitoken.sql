@@ -23,6 +23,13 @@ VALUES (@id, @user_id, @name, @token_hash, @token_prefix, @scopes, @created_at, 
 SELECT id, name, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at
   FROM api_tokens WHERE user_id = @user_id ORDER BY created_at DESC;
 
+-- name: ApiTokenEdit :one
+UPDATE api_tokens SET scopes = COALESCE(sqlc.narg(new_scopes)::text, scopes),
+    expires_at = COALESCE(sqlc.narg(new_expiry)::bigint, expires_at)
+ WHERE id = @id AND user_id = @user_id AND COALESCE(revoked_at, 0) = 0
+   AND (COALESCE(expires_at, 0) = 0 OR expires_at > @now_ms::bigint)
+RETURNING id, name, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at;
+
 -- name: ApiTokenRevoke :one
 UPDATE api_tokens SET revoked_at = @now_ms::bigint
  WHERE id = @id AND user_id = @user_id AND COALESCE(revoked_at, 0) = 0

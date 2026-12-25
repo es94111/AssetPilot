@@ -4,6 +4,7 @@ export interface AiLink {
   kind: 'oauth' | 'pat';
   id: string;
   name: string;
+  readTools?: string[];
   allowCreate: boolean;
   allowUpdateNote: boolean;
   since: string;
@@ -11,8 +12,8 @@ export interface AiLink {
   expiresAt: string | null;
 }
 
-export interface Connection { clientId: string; clientName: string; allowCreate: boolean; allowUpdateNote: boolean; firstConnectedAt: string; lastUsedAt: string }
-export interface Credential { id: string; name: string; status: string; allowCreate: boolean; allowUpdateNote: boolean; createdAt: string; lastUsedAt: string | null; expiresAt: string | null }
+export interface Connection { readTools?: string[]; expiresAt?: string | null; clientId: string; clientName: string; allowCreate: boolean; allowUpdateNote: boolean; firstConnectedAt: string; lastUsedAt: string }
+export interface Credential { readTools?: string[]; id: string; name: string; status: string; allowCreate: boolean; allowUpdateNote: boolean; createdAt: string; lastUsedAt: string | null; expiresAt: string | null }
 
 export const CONNECTIONS_URL = '/api/user/mcp-oauth-connections';
 export const CREDENTIALS_URL = '/api/user/mcp-credentials';
@@ -24,7 +25,7 @@ export const linkUrl = ({ kind, id }: Pick<AiLink, 'kind' | 'id'>) => `${kind ==
 export function aiLinks(connections: readonly Connection[], credentials: readonly Credential[]): AiLink[] {
   const used = (link: AiLink) => Date.parse(link.lastUsedAt ?? link.since) || 0;
   return [
-    ...connections.map(({ clientId, clientName, firstConnectedAt, ...rest }): AiLink => ({ ...rest, key: `oauth:${clientId}`, kind: 'oauth', id: clientId, name: clientName || clientId, since: firstConnectedAt, expiresAt: null })),
-    ...credentials.filter(({ status }) => status === 'active').map(({ id, name, allowCreate, allowUpdateNote, createdAt, lastUsedAt, expiresAt }): AiLink => ({ key: `pat:${id}`, kind: 'pat', id, name, allowCreate, allowUpdateNote, since: createdAt, lastUsedAt, expiresAt })),
+    ...connections.map(({ clientId, clientName, firstConnectedAt, ...rest }): AiLink => ({ ...rest, key: `oauth:${clientId}`, kind: 'oauth', id: clientId, name: clientName || clientId, since: firstConnectedAt, expiresAt: rest.expiresAt ?? null })),
+    ...credentials.filter(({ status }) => status === 'active').map(({ id, name, readTools, allowCreate, allowUpdateNote, createdAt, lastUsedAt, expiresAt }): AiLink => ({ key: `pat:${id}`, kind: 'pat', id, name, readTools, allowCreate, allowUpdateNote, since: createdAt, lastUsedAt, expiresAt })),
   ].sort((a, b) => used(b) - used(a));
 }

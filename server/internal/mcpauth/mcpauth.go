@@ -29,6 +29,7 @@ const AccessTokenPrefix = "ap_mcp_oauth_access_"
 
 // Credential 對應 VerifyMcpTokenResult，是通過驗證的憑證。
 type Credential struct {
+	ReadTools *[]string
 	// ID 對應 credentialId。OAuth 連線是 "oauth:" 加上權杖家族的識別碼，換發後不變。
 	ID              string
 	UserID          string

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"slices"
 
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
 )
@@ -380,11 +381,15 @@ func (t *tool) descriptor() descriptor {
 	return d
 }
 
-// visible 是這個憑證看得到的工具，沒有權限的當成不存在。
+// 清單與直接呼叫工具共用同一個檢查。
+func (t *tool) permitted(who *mcpauth.Credential) bool {
+	return t.needs.allows(who) && (t.needs != canRead || who.ReadTools == nil || slices.Contains(*who.ReadTools, t.name))
+}
+
 func visible(who *mcpauth.Credential) []*tool {
 	var out []*tool
 	for _, t := range catalog {
-		if t.needs.allows(who) {
+		if t.permitted(who) {
 			out = append(out, t)
 		}
 	}

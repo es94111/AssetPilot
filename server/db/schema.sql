@@ -704,7 +704,8 @@ CREATE TABLE public.mcp_credentials (
     expires_at bigint DEFAULT 0,
     revoked_at bigint DEFAULT 0,
     allow_create bigint DEFAULT 0 NOT NULL,
-    allow_update_note bigint DEFAULT 0 NOT NULL
+    allow_update_note bigint DEFAULT 0 NOT NULL,
+    read_tools text DEFAULT '*'::text NOT NULL
 );
 
 
@@ -773,7 +774,9 @@ CREATE TABLE public.mcp_oauth_connections (
     allow_create bigint DEFAULT 0 NOT NULL,
     allow_update_note bigint DEFAULT 0 NOT NULL,
     first_connected_at bigint NOT NULL,
-    last_used_at bigint NOT NULL
+    last_used_at bigint NOT NULL,
+    read_tools text DEFAULT '*'::text NOT NULL,
+    expires_at bigint DEFAULT 0 NOT NULL
 );
 
 

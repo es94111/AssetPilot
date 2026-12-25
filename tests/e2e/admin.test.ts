@@ -281,7 +281,7 @@ test('a report schedule can be added once, paused and deleted, and an uncertain 
     await expect(form).toContainText('已經有一份一模一樣的');
     await expect(form.getByRole('button', { name: '存好' })).toBeDisabled();
     await form.getByRole('button', { name: '取消' }).click();
-    expect(await query('SELECT freq, hour, minute, weekday FROM report_schedules WHERE user_id = $1', [testUser.id])).toEqual([{ freq: 'weekly', hour: '21', minute: '30', weekday: '0' }]);
+    expect(await query('SELECT freq, hour::int, minute::int, weekday::int FROM report_schedules WHERE user_id = $1', [testUser.id])).toEqual([{ freq: 'weekly', hour: 21, minute: 30, weekday: 0 }]);
 
     await page.getByRole('button', { name: testUser.email }).click();
     const sheet = page.getByRole('dialog', { name: testUser.email });

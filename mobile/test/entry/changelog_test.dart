@@ -11,7 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../ui/tx_fixture.dart' show Json;
 import 'more_fixture.dart';
 
-/// 專案真正的更新紀錄，加上伺服器會補的欄位
+/// 專案真正的更新紀錄，停在 v7.0.1，之後發布新版時測試不用跟著改。加上伺服器會補的欄位
 /// （server/internal/publicapi/changelog.go）。
 Json realNotes({List<Json> newer = const []}) {
   final file = [
@@ -19,13 +19,15 @@ Json realNotes({List<Json> newer = const []}) {
     'changelog.json',
   ].map(File.new).firstWhere((file) => file.existsSync());
   final data = jsonDecode(file.readAsStringSync()) as Json;
-  final latest = newer.isEmpty
-      ? data['currentVersion']
-      : newer.first['version'];
+  const local = '7.0.1';
+  final releases = (data['releases'] as List).skipWhile(
+    (release) => (release as Json)['version'] != local,
+  );
+  final latest = newer.isEmpty ? local : newer.first['version'];
   return {
     'currentVersion': latest,
-    'releases': [...newer, ...data['releases'] as List],
-    'localCurrentVersion': data['currentVersion'],
+    'releases': [...newer, ...releases],
+    'localCurrentVersion': local,
     'latestVersion': latest,
     'updateAvailable': newer.isNotEmpty,
     'availableReleases': newer,

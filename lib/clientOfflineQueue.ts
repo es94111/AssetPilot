@@ -51,7 +51,7 @@ function publishAuthSignal(userId: string | null): void {
   try {
     window.localStorage.setItem(
       OFFLINE_QUEUE_AUTH_SIGNAL,
-      JSON.stringify({ userId, nonce: `${Date.now()}-${Math.random()}` }),
+      JSON.stringify({ userId, nonce: `${Date.now()}-${performance.now()}` }),
     );
   } catch {
     /* 無法跨分頁通知時，本分頁仍依 activeUserId 停止同步 */

@@ -135,7 +135,8 @@ export function thin(points: readonly Gap[], limit = 500): Gap[] {
 export function textWidth(text: string, size: number): number {
   let em = 0;
   for (const ch of text) {
-    if (/[⺀-鿿豈-﫿︰-￯]/.test(ch)) em += 1;
+    // 中日韓文字與全形符號，表情符號（前後兩半各一個碼位）也算一個字寬。
+    if (/[\u2e80-\ufaff\ufe30-\uffef]/.test(ch)) em += 1;
     else if (/[.,:'|\s]/.test(ch)) em += 0.29;
     else em += 0.6;
   }

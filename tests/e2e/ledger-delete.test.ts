@@ -12,7 +12,7 @@ const test = base.extend<{ book: { id: string; name: string } }>({
     const id = randomUUID(), name = `我們家 ${id.slice(0, 6)}`, now = Date.now();
     await query('INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at) VALUES ($1, $2, $3, $4, 1, $5, $5)', [id, name, testUser.id, `ledger-data:${id}`, now]);
     await query("INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ($1, $2, 'owner', $3)", [id, testUser.id, now]);
-    for (const n of [1, 2]) await query("INSERT INTO transactions (id, user_id, type, amount, original_amount, twd_amount, currency, date, note, created_at, updated_at) VALUES ($1, $2, 'expense', 10, 10, 10, 'TWD', '2026-12-01', '共用午餐', $3, $3)", [`${id}-${n}`, `ledger-data:${id}`, now]);
+    for (const n of [1, 2]) await query("INSERT INTO transactions (id, user_id, type, amount, original_amount, twd_amount, currency, date, account_id, note, created_at, updated_at) VALUES ($1, $2, 'expense', 10, 10, 10, 'TWD', '2026-12-01', '', '共用午餐', $3, $3)", [`${id}-${n}`, `ledger-data:${id}`, now]);
     await use({ id, name });
     await query('DELETE FROM transactions WHERE user_id = $1', [`ledger-data:${id}`]);
     await query('DELETE FROM financial_ledgers WHERE id = $1', [id]);

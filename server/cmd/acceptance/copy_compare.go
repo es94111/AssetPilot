@@ -199,6 +199,8 @@ func (r *copyRun) compare(p *person, l ledgerRef, q question) {
 			f.known = deliberate(q, d)
 			switch {
 			case f.known != "" || d.what != "數字不同":
+			case r.foreignCents(p, ledger, q, d):
+				f.known = "刻意的差異：外幣帳戶的餘額保留兩位小數，取整後和 v6 相同"
 			case r.cardConversion(p, ledger, q, d):
 				f.known = "刻意的差異：台幣卡的外幣消費改用台幣計算，差額和那一期外幣消費的換算完全相同"
 			case r.dividendRounding(p, ledger, l.owner, q, d):
@@ -246,19 +248,68 @@ func (r *copyRun) differ(x, y *site, p *person, ledger string, q question) (foun
 }
 
 var (
-	cyclesPath  = regexp.MustCompile(`^/api/accounts/([^/]+)/cycles$`)
-	cyclesField = regexp.MustCompile(`^/cycles\[(\d+)\]/`)
+	cyclesPath   = regexp.MustCompile(`^/api/accounts/([^/]+)/cycles$`)
+	cyclesField  = regexp.MustCompile(`^/cycles\[(\d+)\]/`)
+	accountCycle = regexp.MustCompile(`^\[(\d+)\]/(cycleSpending|lastCycleSpending)$`)
+	accountPath  = regexp.MustCompile(`^/api/accounts/[^/]+$`)
 )
 
-// cardConversion 確認帳單週期的差額來自外幣消費的換算：v6 把原幣金額直接當成台幣加總，台幣卡刷 100 美元會算成 100 元。
-// 差額要剛好等於那一期外幣消費的台幣金額減原幣金額，對不上就仍然是錯誤。
-func (r *copyRun) cardConversion(p *person, ledger string, q question, d delta) bool {
-	path, field := cyclesPath.FindStringSubmatch(q.path), cyclesField.FindStringSubmatch(d.field)
-	if path == nil || field == nil {
+// amounts 是一個數字差異的前後兩個值。
+func amounts(d delta) (before, after float64, ok bool) {
+	before, err1 := strconv.ParseFloat(d.old, 64)
+	after, err2 := strconv.ParseFloat(d.new, 64)
+	return before, after, err1 == nil && err2 == nil
+}
+
+// foreignCents 確認單一帳戶的餘額只是多了小數，而且是外幣帳戶。台幣帳戶仍然要是整數。
+func (r *copyRun) foreignCents(p *person, ledger string, q question, d delta) bool {
+	before, after, ok := amounts(d)
+	if !ok || d.field != "/currentBalance" || !accountPath.MatchString(q.path) || math.Abs(after-before) > 0.5 || before != math.Trunc(before) {
 		return false
 	}
 	resp, err := r.new.get(q.path, p, ledger)
 	r.must(err, "讀取"+q.label)
+	var body struct {
+		Currency string `json:"currency"`
+	}
+	return json.Unmarshal(resp.body, &body) == nil && body.Currency != "" && body.Currency != "TWD"
+}
+
+// cardAndCycle 找出這個差異是哪一張卡的第幾期，0 是這一期。
+func (r *copyRun) cardAndCycle(p *person, ledger string, q question, d delta) (card string, cycle int) {
+	if path, field := cyclesPath.FindStringSubmatch(q.path), cyclesField.FindStringSubmatch(d.field); path != nil && field != nil {
+		n, _ := strconv.Atoi(field[1])
+		return path[1], n - 1 // 報告的編號從 1 開始
+	}
+	field := accountCycle.FindStringSubmatch(d.field)
+	if q.path != "/api/accounts" || field == nil {
+		return "", -1
+	}
+	resp, err := r.old.get(q.path, p, ledger)
+	r.must(err, "讀取"+q.label)
+	var list []struct {
+		ID string `json:"id"`
+	}
+	n, _ := strconv.Atoi(field[1])
+	if json.Unmarshal(resp.body, &list) != nil || n < 1 || n > len(list) {
+		return "", -1
+	}
+	if field[2] == "lastCycleSpending" {
+		return list[n-1].ID, 1
+	}
+	return list[n-1].ID, 0
+}
+
+// cardConversion 確認帳單週期的差額來自外幣消費的換算：v6 把原幣金額直接當成台幣加總，台幣卡刷 100 美元會算成 100 元。
+// 差額要剛好等於那一期外幣消費的台幣金額減原幣金額，對不上就仍然是錯誤。
+func (r *copyRun) cardConversion(p *person, ledger string, q question, d delta) bool {
+	card, at := r.cardAndCycle(p, ledger, q, d)
+	before, after, ok := amounts(d)
+	if card == "" || at < 0 || !ok {
+		return false
+	}
+	resp, err := r.new.get("/api/accounts/"+card+"/cycles", p, ledger)
+	r.must(err, "讀取帳單週期")
 	var body struct {
 		Currency string `json:"currency"`
 		Cycles   []struct {
@@ -266,18 +317,14 @@ func (r *copyRun) cardConversion(p *person, ledger string, q question, d delta) 
 			End   string `json:"end"`
 		} `json:"cycles"`
 	}
-	at, _ := strconv.Atoi(field[1])
-	at-- // 報告的編號從 1 開始
-	if json.Unmarshal(resp.body, &body) != nil || body.Currency != "TWD" || at < 0 || at >= len(body.Cycles) {
+	if json.Unmarshal(resp.body, &body) != nil || body.Currency != "TWD" || at >= len(body.Cycles) {
 		return false
 	}
-	before, err1 := strconv.ParseFloat(d.old, 64)
-	after, err2 := strconv.ParseFloat(d.new, 64)
 	type gap struct{ Sum float64 }
 	foreign := collect[gap](r, dbNew, `SELECT COALESCE(SUM(amount - original_amount), 0)::float8 FROM transactions
 		WHERE account_id = $1 AND type = 'expense' AND date >= $2 AND date <= $3 AND original_amount > 0 AND upper(COALESCE(NULLIF(currency, ''), 'TWD')) <> 'TWD'`,
-		path[1], body.Cycles[at].Start, body.Cycles[at].End)[0].Sum
-	return err1 == nil && err2 == nil && foreign != 0 && math.Abs(after-before-foreign) < 0.011
+		card, body.Cycles[at].Start, body.Cycles[at].End)[0].Sum
+	return foreign != 0 && math.Abs(after-before-foreign) < 0.011
 }
 
 var dividendField = regexp.MustCompile(`^/(portfolioSummary|stocks\[(\d+)\])/totalDividendTwd$`)
@@ -290,7 +337,7 @@ func (r *copyRun) dividendRounding(p *person, ledger, owner string, q question, 
 	}
 	stock := ""
 	if field[2] != "" {
-		resp, err := r.new.get(q.path, p, ledger)
+		resp, err := r.old.get(q.path, p, ledger) // 報告的編號照 v6 的順序
 		r.must(err, "讀取"+q.label)
 		var body struct {
 			Stocks []struct {
@@ -335,6 +382,8 @@ var deliberates = []struct {
 	{regexp.MustCompile(`^/api/stocks$`), regexp.MustCompile(`^/stocks\[\d+\]/(previousClose|quoteDate|dayChange|dayChangePercent|dayGainTwd|fxRateMissing|realizedPLTwd)$`), "v7 多了這個欄位", newInV8},
 	{regexp.MustCompile(`^/api/invoices$`), regexp.MustCompile(`^/(counts/pending|invoices\[\d+\]/ignored)$`), "v7 多了這個欄位", newInV8},
 	{regexp.MustCompile(`^/api/recurring$`), regexp.MustCompile(`^\[\d+\]/originalAmount$`), "v7 多了這個欄位", newInV8},
+	{regexp.MustCompile(`^/api/goals(/[^/]+)?$`), regexp.MustCompile(`(^|/)savedAtStart$`), "v7 多了這個欄位", newInV8},
+	{regexp.MustCompile(`^/api/categories$`), regexp.MustCompile(`^$`), "順序不同", "不是差異：順位相同的分類 v6 沒有固定的先後，v8 照名稱排，內容都相同"},
 	{regexp.MustCompile(`^/api/budgets`), regexp.MustCompile(`(amount|percentage)$`), "型別不同（空值 → 數字）", "刻意的差異：無法計算的預算金額顯示 0，v6 是空白（17 號）"},
 }
 

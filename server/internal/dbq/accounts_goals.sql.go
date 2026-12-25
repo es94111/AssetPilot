@@ -73,36 +73,6 @@ func (q *Queries) AccountsGoalAccountEntries(ctx context.Context, arg AccountsGo
 	return items, nil
 }
 
-const accountsGoalCategorySpent = `-- name: AccountsGoalCategorySpent :one
-SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)::numeric AS total
-  FROM transactions t
-  JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
-  JOIN categories bound ON bound.id = $1 AND bound.user_id = t.user_id
- WHERE t.user_id = $2 AND t.type = 'expense' AND t.exclude_from_stats = 0
-   AND t.date >= $3 AND t.date <= $4
-   AND (c.id = bound.id OR (c.parent_id = bound.id AND COALESCE(bound.parent_id, '') = ''))
-`
-
-type AccountsGoalCategorySpentParams struct {
-	CategoryID string
-	UserID     string
-	StartDate  string
-	Today      string
-}
-
-// 分類不存在時為 0。綁定父分類時包含子分類。
-func (q *Queries) AccountsGoalCategorySpent(ctx context.Context, arg AccountsGoalCategorySpentParams) (float64, error) {
-	row := q.db.QueryRow(ctx, accountsGoalCategorySpent,
-		arg.CategoryID,
-		arg.UserID,
-		arg.StartDate,
-		arg.Today,
-	)
-	var total float64
-	err := row.Scan(&total)
-	return total, err
-}
-
 const accountsGoalGet = `-- name: AccountsGoalGet :one
 SELECT id, user_id, name, target_amount, target_date, start_date, account_id, category_id, created_at, updated_at FROM savings_goals WHERE id = $1 AND user_id = $2
 `

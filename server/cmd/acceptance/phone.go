@@ -326,10 +326,19 @@ var expected = [][2]string{
 	{"登入畫面的設定", "/appleClientId"}, // Apple 登入關閉後是空值，App 不會顯示按鈕
 	{"登入畫面的設定", "/appleEnabled"},
 	{"固定收支清單", "[1]/isActive"},       // 前一步的切換在 v7 才會成功
+	{"固定收支清單", "[1]/originalAmount"}, // 外幣的原幣金額，新的介面才讀
 	{"定期定額清單", "[1]/lastBoughtDate"}, // 網頁用來說明停住的原因，App 沒有讀取
 	{"定期定額清單", "[1]/stopReason"},
 	{"定期定額清單", "[1]/stopSince"},
 	{"帳本清單", "[1]/createdAt"}, // v6.19.0 的個人帳本沒有記錄建立時間，App 不使用這個欄位
+	// 外幣帳戶的期初餘額保留兩位小數，v6 會變成整數。
+	{"新增美元帳戶", "/initialBalance"},
+	{"帳戶清單", "[3]/initialBalance"}, {"帳戶清單", "[3]/initial_balance"}, {"帳戶清單", "[3]/balance"}, {"帳戶清單", "[3]/twdAccumulated"},
+	// 新介面用的漲跌與合計。
+	{"持股", "/portfolioSummary/bookProfitTwd"}, {"持股", "/portfolioSummary/realizedTwd"}, {"持股", "/portfolioSummary/totalReturnTwd"},
+	{"持股", "/portfolioSummary/dayChangeTwd"}, {"持股", "/portfolioSummary/dayChangePercent"}, {"持股", "/portfolioSummary/dayChangeComplete"}, {"持股", "/portfolioSummary/dayDate"}, {"持股", "/portfolioSummary/dayChangePending"},
+	{"持股", "/stocks[1]/previousClose"}, {"持股", "/stocks[1]/quoteDate"}, {"持股", "/stocks[1]/dayChange"}, {"持股", "/stocks[1]/dayChangePercent"}, {"持股", "/stocks[1]/dayGainTwd"},
+	{"持股", "/stocks[1]/fxRateMissing"}, {"持股", "/stocks[1]/realizedPLTwd"},
 }
 
 // refusals 是兩個版本都該拒絕的步驟。不在這裡的步驟都要成功，否則等於沒有測到。

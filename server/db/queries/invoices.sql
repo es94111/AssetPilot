@@ -46,7 +46,9 @@ WHERE i.user_id = @user_id
 ORDER BY i.issue_date DESC, i.issued_at DESC, i.id DESC LIMIT @page_limit OFFSET @page_offset;
 
 -- name: InvoicesCounts :one
-SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE transaction_id IS NULL) AS unlinked
+SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE transaction_id IS NULL) AS unlinked,
+  COUNT(*) FILTER (WHERE transaction_id IS NULL AND NOT fully_voucher_covered
+    AND (auto_match_blocked AND bound_amount = 0) IS NOT TRUE) AS pending
 FROM expense_invoices WHERE user_id = @user_id;
 
 -- name: InvoicesItems :many
@@ -74,6 +76,11 @@ SELECT EXISTS (SELECT 1 FROM expense_invoices WHERE transaction_id = @transactio
 -- name: InvoicesBind :exec
 UPDATE expense_invoices SET transaction_id = @transaction_id, bound_amount = @bound_amount, auto_match_blocked = TRUE, retry_match_at = NULL
 WHERE id = @invoice_id AND user_id = @user_id;
+
+-- InvoicesSetIgnored 的存法說明在 invoices.ignored。
+-- name: InvoicesSetIgnored :exec
+UPDATE expense_invoices SET auto_match_blocked = TRUE, retry_match_at = NULL, bound_amount = CASE WHEN @ignored::boolean THEN 0 END
+WHERE id = @invoice_id AND user_id = @user_id AND transaction_id IS NULL;
 
 -- name: InvoicesMatch :one
 SELECT match_expense_invoices(@user_id)::integer AS matched;

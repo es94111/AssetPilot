@@ -73,6 +73,14 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			if slices.Contains(c.Messages, field) && before != "" && after != "" {
 				return
 			}
+			if x == (missing{}) && slices.ContainsFunc(c.Added, func(p string) bool { return matches(p, field) }) {
+				return
+			}
+			_, wasNumber := x.(jsontext.Value)
+			_, isNumber := y.(jsontext.Value)
+			if wasNumber && isNumber && slices.ContainsFunc(c.Changed, func(p string) bool { return matches(p, field) }) {
+				return
+			}
 			report(fmt.Sprintf("欄位 %s：%s", cmp.Or(field, "（整份內容）"), contrast(leftName, x, rightName, y)))
 		})
 	}
@@ -111,6 +119,15 @@ func reveal(b []byte, vars map[string]string) []byte {
 }
 
 type missing struct{}
+
+// matches 判斷欄位路徑符不符合 pattern，pattern 裡的 * 是清單的任何一個位置。
+func matches(pattern, field string) bool {
+	want, got := strings.Split(pattern, "/"), strings.Split(field, "/")
+	return slices.EqualFunc(want, got, func(p, f string) bool {
+		_, err := strconv.ParseUint(f, 10, 32)
+		return p == f || p == "*" && err == nil
+	})
+}
 
 // walk 逐欄比較，會分辨「null」與「沒有這個欄位」、"1" 與 1。
 func walk(p string, a, b any, diff func(string, any, any)) {

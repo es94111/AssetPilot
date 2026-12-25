@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
@@ -26,6 +27,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/tasks"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 	"github.com/es94111/AssetPilot/server/internal/usersettings"
 )
@@ -214,18 +216,23 @@ func TestSameAsNode(t *testing.T) {
 		}
 	})
 	t.Logf("Go 核對 %d 次呼叫，%v", len(calls), time.Since(start).Round(time.Millisecond))
-	if got := testdb.One[string](t, s, closes); got != saved {
-		t.Errorf("收盤價快取\n得到 %s\n應為 %s", got, saved)
+	// Node 連還沒持有的月份也抓，Go 只抓月底有持股的，抓到的內容要相同。
+	got, all := strings.Split(testdb.One[string](t, s, closes), "\n"), strings.Split(saved, "\n")
+	for _, row := range got {
+		if !slices.Contains(all, row) {
+			t.Errorf("收盤價快取多了 %s，Node 存的是\n%s", row, saved)
+		}
 	}
-	if n := strings.Count(saved, "\n"); n < 20 {
-		t.Errorf("只補抓了 %d 筆收盤價", n)
+	if len(got) < 20 {
+		t.Errorf("只補抓了 %d 筆收盤價，Node 有 %d 筆", len(got), len(all))
 	}
 }
 
 func compareCalls(t *testing.T, s *store.Store, market map[string]string, calls []nodeCall, want []any, indexes []int) {
 	now := time.Time{}
+	log := slog.New(slog.NewTextHandler(t.Output(), nil))
 	d := &core.Deps{
-		Env: config.FromMap(nil), Store: s, Log: slog.New(slog.NewTextHandler(t.Output(), nil)), Now: func() time.Time { return now },
+		Env: config.FromMap(nil), Store: s, Log: log, Tasks: tasks.New(log), Now: func() time.Time { return now },
 		HTTP: &http.Client{Transport: marketStub{market}},
 	}
 	seen := map[string]int{}
@@ -235,7 +242,18 @@ func compareCalls(t *testing.T, s *store.Store, market map[string]string, calls 
 		var got any
 		var err error
 		if c.Name == "getFullMoonInfoBoardData" {
-			got, err = reports.LoadInfoBoard(t.Context(), d, c.user)
+			var board reports.InfoBoard
+			board, err = reports.LoadInfoBoard(t.Context(), d, c.user)
+			d.Tasks.Wait()
+			if err == nil && board.PricesPending { // 機器太忙，超過等待時間
+				board, err = reports.LoadInfoBoard(t.Context(), d, c.user)
+			}
+			fields := plain(t, board).(map[string]any)
+			delete(fields, "incompleteMonths") // 這四個 Node 沒有
+			delete(fields, "pricesPending")
+			delete(fields, "missingRates")
+			delete(fields, "unpricedStocks")
+			got = fields
 		} else {
 			err = s.ReadSnapshot(t.Context(), func(tx pgx.Tx) error {
 				var err error
@@ -250,12 +268,75 @@ func compareCalls(t *testing.T, s *store.Store, market map[string]string, calls 
 				t.Errorf("第 %d 個 %s %v：%v", i, c.Name, c.Args, err)
 			}
 		}
-		if lines := diff("", plain(t, got), want[i]); len(lines) > 0 {
+		expected := want[i]
+		if c.Name == "getFullMoonInfoBoardData" {
+			expected = settleBoard(t, got.(map[string]any), expected.(map[string]any))
+		}
+		if lines := diff("", plain(t, got), expected); len(lines) > 0 {
 			t.Errorf("第 %d 個 %s %v 在 %s\n%s", i, c.Name, c.Args, now.UTC().Format(time.RFC3339), strings.Join(lines[:min(len(lines), 8)], "\n"))
 		}
 		seen[c.Name]++
 	}
 	t.Logf("核對 %v", seen)
+}
+
+// settleBoard 處理年度月表刻意和 Node 不同的地方，見 PARITY.md。其他欄位照常逐一核對。
+//
+// 2026-12-25 起：
+//   - 支出照發票拆到各分類，所以只核對每個月的合計，各類由 internal/consistency 核對。
+//   - 資產與負債改用總資產的算法。Go 每個帳戶一列、順序不變，已經結束的月份仍要和 Node 差不到 1 元。
+//     Node 在帳戶建立以前是 0、沒有匯率當成 1 比 1，這兩種不核對，股票由 internal/consistency 核對。
+func settleBoard(t *testing.T, got, want map[string]any) map[string]any {
+	t.Helper()
+	out := plain(t, want).(map[string]any) // 同一份答案可能用到兩次，不能改到原本的
+	section := func(board map[string]any, i int) map[string]any { return board["sections"].([]any)[i].(map[string]any) }
+	columns := func(rows []any) (sums [12]float64) {
+		for _, r := range rows {
+			for m, v := range r.(map[string]any)["values"].([]any) {
+				sums[m] += v.(float64)
+			}
+		}
+		return sums
+	}
+	mine, theirs := section(got, 3)["rows"].([]any), section(out, 3)["rows"].([]any)
+	a, b := columns(mine), columns(theirs)
+	for m := range a {
+		if math.Abs(a[m]-b[m]) > float64(len(mine)+len(theirs))/2 { // 每一列各自取整
+			t.Errorf("%d 月的支出合計是 %v，應為 %v", m+1, a[m], b[m])
+		}
+	}
+	section(out, 3)["rows"] = mine
+	last := int(out["visibleThroughMonthIndex"].(float64))
+	for _, i := range []int{0, 2} {
+		mine, theirs := section(got, i)["rows"].([]any), section(out, i)["rows"].([]any)
+		for n, r := range theirs {
+			want := r.(map[string]any)
+			if want["group"] == "投資" {
+				break
+			}
+			got := mine[n].(map[string]any)
+			if got["group"] != want["group"] || got["item"] != want["item"] {
+				t.Fatalf("第 %d 個帳戶是 %v %v，應為 %v %v", n, got["group"], got["item"], want["group"], want["item"])
+			}
+			a, b := got["values"].([]any), want["values"].([]any)
+			known := slices.ContainsFunc(a, func(v any) bool { return v.(float64) != 0 })
+			for m := range last {
+				if x, y := a[m].(float64), b[m].(float64); known && y != 0 && math.Abs(x-y) > 1 {
+					t.Errorf("%v %v 的 %d 月是 %v，應為 %v", got["group"], got["item"], m+1, x, y)
+				}
+			}
+		}
+		section(out, i)["rows"] = mine
+	}
+	// 現金股利只算到今天，幣別依市場而不是股票的 currency 欄位，和持股頁相同，由 internal/consistency 核對。其他收入照常。
+	for _, b := range []map[string]any{got, out} {
+		rows := section(b, 1)["rows"].([]any)
+		if n := len(rows); n > 0 && rows[n-1].(map[string]any)["item"] == "現金股利" {
+			section(b, 1)["rows"] = rows[:n-1]
+		}
+	}
+	out["hasRecordedData"] = got["hasRecordedData"]
+	return out
 }
 
 func keys[V any](b reports.Buckets[V]) []string {

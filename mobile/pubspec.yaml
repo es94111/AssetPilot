@@ -37,6 +37,8 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
   flutter_svg: ^2.5.1
+  # 介面圖示（Lucide）。正式版只會打包用到的圖示，見 lib/ui/icons.dart。
+  lucide_icons_flutter: ^4.0.5
 
   # 與 AssetPilot 後端 REST API 溝通
   http: ^1.3.0
@@ -48,8 +50,6 @@ dependencies:
   connectivity_plus: ^7.3.2
   # 金額格式化（千分位、貨幣）
   intl: ^0.20.2
-  # 圓餅圖／趨勢圖（對應 Web 的 Chart.js）
-  fl_chart: ^1.3.2
   # 登入頁的 Cloudflare Turnstile（真人驗證）以 WebView 呈現
   webview_flutter: ^4.10.0
   # Google SSO：以系統瀏覽器開授權頁
@@ -114,26 +114,30 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/brand/logo.svg
     - assets/brand/pilot.svg
     - assets/brand/empty.svg
     - assets/brand/google.svg
     - assets/icons/
     - assets/fonts/NotoSansTC-OFL.txt
-    - assets/fonts/Nunito-OFL.txt
+    - assets/fonts/Barlow-OFL.txt
 
-  # 與 Web 共用繁中介面字型和拉丁金額樣式。
+  # 中文用 Noto Sans TC，數字與英文用 Barlow（和網頁相同）。
   fonts:
+    # 可變字重，一個檔案包含 400 到 700。FontWeight 會直接選到對應的粗細。
     - family: Noto Sans TC
       fonts:
-        - asset: assets/fonts/NotoSansTC-UI-400.ttf
-          weight: 400
-        - asset: assets/fonts/NotoSansTC-UI-500.ttf
-          weight: 500
-        - asset: assets/fonts/NotoSansTC-UI-700.ttf
-          weight: 700
-    - family: Nunito
+        - asset: assets/fonts/NotoSansTC.ttf
+    - family: Barlow
       fonts:
-        - asset: assets/fonts/Nunito-Variable.ttf
+        - asset: assets/fonts/Barlow-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Barlow-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Barlow-Bold.ttf
+          weight: 700
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

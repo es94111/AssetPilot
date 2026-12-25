@@ -6,25 +6,10 @@
 // 事件經同源 /monitoring tunnel 轉送（CSP connect-src 維持 'self'，
 // 伺服器不轉送 IP／Cookie 標頭）。不啟用 Session Replay；
 // 隱私遮蔽見 lib/sentryPrivacy.ts。
+//
+// SDK 不小（壓縮後約 80 KB），啟用時才下載，沒有啟用的網站不必負擔，畫面也不用等它。
 
-import * as Sentry from '@sentry/nextjs';
-import {
-  SENTRY_DATA_COLLECTION,
-  scrubSentryBreadcrumb,
-  scrubSentryEvent,
-  scrubSentrySpan,
-} from './lib/sentryPrivacy';
-import {
-  captureClientException,
-  markSentryClientDisabled,
-  markSentryClientReady,
-} from './lib/sentryClientCapture';
-
-interface SentryBrowserConfig {
-  dsn: string | null;
-  environment: string;
-  tracesSampleRate: number;
-}
+import { captureClientException, markSentryClientDisabled, markSentryClientReady } from './lib/sentryClientCapture';
 
 // runtime 設定載入前先緩衝全域錯誤，初始化後重播（未啟用則丟棄）。
 function onWindowError(event: ErrorEvent): void {
@@ -36,56 +21,29 @@ function onUnhandledRejection(event: PromiseRejectionEvent): void {
 window.addEventListener('error', onWindowError);
 window.addEventListener('unhandledrejection', onUnhandledRejection);
 
-function stopBufferingStartupErrors(): void {
-  window.removeEventListener('error', onWindowError);
-  window.removeEventListener('unhandledrejection', onUnhandledRejection);
-}
+let transition: ((href: string, navigationType: string) => void) | null = null;
 
 async function initSentryFromRuntimeConfig(): Promise<void> {
-  let config: SentryBrowserConfig;
   try {
-    const response = await fetch('/api/sentry-config', {
-      credentials: 'same-origin',
-      cache: 'no-store',
-    });
-    if (!response.ok) {
-      stopBufferingStartupErrors();
+    const response = await fetch('/api/sentry-config', { credentials: 'same-origin', cache: 'no-store' });
+    const config = response.ok ? await response.json() : null;
+    if (!config?.dsn) {
       markSentryClientDisabled();
       return;
     }
-    config = (await response.json()) as SentryBrowserConfig;
+    const { startSentry } = await import('./lib/sentryClient');
+    const sentry = startSentry(config);
+    transition = sentry.captureRouterTransitionStart;
+    markSentryClientReady(sentry.captureException);
   } catch {
-    stopBufferingStartupErrors();
-    markSentryClientDisabled();
-    return;
+    markSentryClientDisabled(); // 讀不到設定，或下載不到 SDK
+  } finally {
+    // 啟用之後由 SDK 自己接手全域錯誤。
+    window.removeEventListener('error', onWindowError);
+    window.removeEventListener('unhandledrejection', onUnhandledRejection);
   }
-  if (!config.dsn) {
-    stopBufferingStartupErrors();
-    markSentryClientDisabled();
-    return;
-  }
-
-  Sentry.init({
-    dsn: config.dsn,
-    environment: config.environment,
-    release: process.env.NEXT_PUBLIC_SENTRY_RELEASE || undefined,
-    tracesSampleRate: config.tracesSampleRate,
-    // 財務 App：不錄製畫面回溯，也不收集身分／Cookie／標頭／內文／query。
-    replaysSessionSampleRate: 0,
-    replaysOnErrorSampleRate: 0,
-    dataCollection: SENTRY_DATA_COLLECTION,
-    // 不擷取 console 輸出為麵包屑（log 可能含機敏內容）。
-    integrations: (defaults) =>
-      defaults.filter((integration) => integration.name !== 'Console'),
-    tunnel: '/monitoring',
-    beforeSend: scrubSentryEvent,
-    beforeBreadcrumb: scrubSentryBreadcrumb,
-    beforeSendSpan: scrubSentrySpan,
-  });
-  stopBufferingStartupErrors();
-  markSentryClientReady();
 }
 
 void initSentryFromRuntimeConfig();
 
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+export const onRouterTransitionStart = (href: string, navigationType: string) => transition?.(href, navigationType);

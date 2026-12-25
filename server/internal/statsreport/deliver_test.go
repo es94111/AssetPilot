@@ -1,6 +1,7 @@
 package statsreport_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -275,5 +276,123 @@ func TestRunDue(t *testing.T) {
 	}
 	if n := due("Asia/Taipei"); n == 0 {
 		t.Error("失敗後的下一個請求應再檢查")
+	}
+}
+
+// 沒有人打開網站也要準時寄：背景排程檢查所有人，各自用自己的時區。
+func TestRunAll(t *testing.T) {
+	db := testdb.New(t)
+	users(t, db)
+	s := open(t, db, nil)
+	schedule(t, db, "daily", "u1", "daily")
+	schedule(t, db, "weekly", "u1", "weekly") // 星期三
+	schedule(t, db, "other", "u2", "daily")
+	schedule(t, db, "off", "u2", "weekly")
+	testdb.Exec(t, db, "UPDATE report_schedules SET enabled = 0 WHERE id = 'off'")
+	all := func() int {
+		t.Helper()
+		if err := s.service().RunAll(t.Context()); err != nil {
+			t.Error(err)
+		}
+		return len(s.sent())
+	}
+	testdb.Exec(t, db, "UPDATE users SET timezone = 'America/New_York' WHERE id = 'u2'") // 那裡還是前一天晚上，時間早就過了
+	testdb.Exec(t, db, "UPDATE report_schedules SET hour = 23, minute = 59 WHERE id = 'other'")
+	if n := all(); n != 2 {
+		t.Fatalf("u1 的兩份到期，寄了 %d 封\n%s", n, s.logs.String())
+	}
+	if got := row(t, db, "daily", "last_summary"); !strings.HasPrefix(got, at+" 定時：Email 成功(resend)") {
+		t.Errorf("摘要是 %s", got)
+	}
+	if n := all(); n != 0 {
+		t.Errorf("同一天又寄了 %d 封", n)
+	}
+	testdb.Exec(t, db, "UPDATE users SET timezone = 'Asia/Taipei' WHERE id = 'u2'")
+	testdb.Exec(t, db, "UPDATE report_schedules SET hour = 0, minute = 0 WHERE id = 'other'")
+	testdb.Exec(t, db, "UPDATE users SET is_active = 0 WHERE id = 'u2'")
+	if n := all(); n != 0 {
+		t.Errorf("停用的帳號收到 %d 封", n)
+	}
+	testdb.Exec(t, db, "UPDATE users SET is_active = 1, timezone = 'not/a-zone' WHERE id = 'u2'")
+	if n := all(); n != 0 || !strings.Contains(s.logs.String(), "排程報表執行失敗") {
+		t.Errorf("時區無效的不能寄，也不能讓別人的停下來，寄了 %d 封", n)
+	}
+
+	// 收件信箱不對時留下原因，但不會每分鐘改寫。恢復後過一陣子會補寄。
+	testdb.Exec(t, db, "UPDATE users SET timezone = 'Asia/Taipei', email = 'x' WHERE id = 'u2'")
+	testdb.Exec(t, db, "INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at) VALUES ('gone', '別人的', 'u1', 'gone-data', 1, 1)")
+	testdb.Exec(t, db, "UPDATE report_schedules SET ledger_id = 'gone' WHERE id = 'other'")
+	if n := all(); n != 0 || !strings.Contains(row(t, db, "other", "last_summary"), "已失去此帳本權限") {
+		t.Errorf("寄了 %d 封，摘要是 %s", n, row(t, db, "other", "last_summary"))
+	}
+	testdb.Exec(t, db, "UPDATE report_schedules SET last_summary = '' WHERE id = 'other'")
+	s.ms.Add(time.Minute.Milliseconds())
+	if all(); row(t, db, "other", "last_summary") != "" {
+		t.Error("不能寄的排程不該每分鐘都再試")
+	}
+	testdb.Exec(t, db, "UPDATE users SET email = 'u2@example.com' WHERE id = 'u2'")
+	testdb.Exec(t, db, "UPDATE report_schedules SET ledger_id = '' WHERE id = 'other'")
+	s.ms.Add(10 * time.Minute.Milliseconds())
+	if n := all(); n != 1 {
+		t.Errorf("恢復後應補寄 1 封，寄了 %d 封\n%s", n, s.logs.String())
+	}
+}
+
+// 背景排程、另一個執行個體與使用者的請求同時檢查，每一份還是只寄一次。
+func TestRunAllTogether(t *testing.T) {
+	db := testdb.NewSize(t, testdb.Workers+2)
+	users(t, db)
+	sites := []*site{open(t, db, nil), open(t, db, nil)}
+	schedule(t, db, "daily", "u1", "daily")
+	schedule(t, db, "other", "u2", "daily")
+	testdb.Together(testdb.Workers, func(i int) {
+		if i%3 == 0 {
+			sites[i%2].service().RunDue("u1", "Asia/Taipei")
+		} else if err := sites[i%2].service().RunAll(t.Context()); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, s := range sites {
+		s.Deps.Tasks.Wait()
+	}
+	if n := len(sites[0].sent()) + len(sites[1].sent()); n != 2 {
+		t.Errorf("兩份寄了 %d 封", n)
+	}
+}
+
+// 帳本刪到一半、還沒提交時，背景排程正好要寄這本帳的月報：不寄，也不留下寄送紀錄。
+func TestLedgerDeletedWhileClaiming(t *testing.T) {
+	db := testdb.New(t)
+	users(t, db)
+	s := open(t, db, nil)
+	shared(t, db)
+	schedule(t, db, "m", "u1", "monthly")
+	testdb.Exec(t, db, "UPDATE report_schedules SET ledger_id = 'team'")
+	deleting, err := db.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = deleting.Rollback(context.WithoutCancel(t.Context())) }()
+	for _, sql := range []string{"DELETE FROM financial_ledgers WHERE id = 'team'", "DELETE FROM report_schedules WHERE ledger_id = 'team'"} {
+		if _, err := deleting.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	done := make(chan error, 1)
+	go func() { done <- s.service().RunAll(t.Context()) }()
+	for i := 0; testdb.Waiting(t, db) == 0; i++ {
+		if i == 1000 {
+			t.Fatal("沒有走到等鎖的地方")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := deleting.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil || strings.Contains(s.logs.String(), "level=ERROR") {
+		t.Errorf("%v %s", err, s.logs.String())
+	}
+	if n := testdb.One[int](t, db, "SELECT count(*) FROM monthly_report_send_log"); n != 0 || len(s.sent()) != 0 {
+		t.Errorf("留下 %d 筆寄送紀錄", n)
 	}
 }

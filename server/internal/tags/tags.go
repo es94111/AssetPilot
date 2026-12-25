@@ -60,6 +60,9 @@ func FindByName(ctx context.Context, db dbq.DBTX, ownerID, name string) (*Tag, e
 //
 // 名稱重複由資料庫的唯一索引判斷，回傳 TagNameDuplicate 之後呼叫端的交易仍然可以繼續使用。
 func Create(ctx context.Context, tx pgx.Tx, ownerID, name, color string, nowMS int64) (Tag, error) {
+	if err := store.HoldOwner(ctx, tx, ownerID); err != nil {
+		return Tag{}, err
+	}
 	id := ids.New()
 	n, err := dbq.New(tx).TagsInsert(ctx, dbq.TagsInsertParams{
 		ID: id, UserID: ownerID, Name: name, NameKey: NameKey(name), Color: color, NowMs: nowMS,

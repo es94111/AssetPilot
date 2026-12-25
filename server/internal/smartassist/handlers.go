@@ -3,12 +3,15 @@ package smartassist
 import (
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
@@ -90,8 +93,13 @@ func (h handlers) dismiss(r *http.Request, id auth.Identity) (*httpapi.Response,
 	if signature == "" || textx.Len(signature) > maxSignature {
 		return nil, httpapi.RejectBody(http.StatusBadRequest, invalidField{"ValidationError", "signature", "signature 格式無效"})
 	}
-	err := dbq.New(h.d.Store.Pool).SmartassistDismiss(r.Context(), dbq.SmartassistDismissParams{
-		UserID: id.OwnerID, Signature: signature, DismissedAt: h.d.NowMS(),
+	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
+		if err := store.HoldOwner(r.Context(), tx, id.OwnerID); err != nil {
+			return err
+		}
+		return dbq.New(tx).SmartassistDismiss(r.Context(), dbq.SmartassistDismissParams{
+			UserID: id.OwnerID, Signature: signature, DismissedAt: h.d.NowMS(),
+		})
 	})
 	if err != nil {
 		return nil, err

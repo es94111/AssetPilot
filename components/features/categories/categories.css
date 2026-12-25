@@ -1,0 +1,19 @@
+/* 分類清單：每個父分類一張卡，子分類往內縮，一眼看得出誰在誰底下。 */
+.cat-list { --pad: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 37.5em) { .cat-list { --pad: 1.25rem; } }
+@media (min-width: 75em) { .cat-list { --pad: 1.5rem; } }
+.cat-list .ui-row { padding-inline: var(--pad); }
+.cat-children { padding-bottom: 0.5rem; }
+.cat-children .ui-row { min-height: 3rem; padding-block: 0.25rem; padding-inline-start: calc(var(--pad) + 3.25rem); }
+.cat-children li + li > .ui-row::before { content: none; }
+.cat-children .ui-row .type-row { font-weight: 400; }
+
+/* 選色盤：看到的是 32，按得到的是 48。 */
+.cat-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); max-width: 21rem; margin-inline: -0.5rem; }
+.cat-swatches label { position: relative; display: grid; place-items: center; min-height: 3rem; cursor: pointer; }
+.cat-swatches input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cat-swatches span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--tone); color: var(--surface); pointer-events: none; forced-color-adjust: none; }
+.cat-swatches svg { width: 1.125rem; height: 1.125rem; opacity: 0; }
+.cat-swatches input:checked + span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.cat-swatches input:checked + span svg { opacity: 1; }
+.cat-swatches input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 5px; }

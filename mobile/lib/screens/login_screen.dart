@@ -1,15 +1,26 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../apple_auth.dart';
 import '../brand.dart';
 import '../google_auth.dart';
+import '../l10n.dart';
 import '../passkey_auth.dart';
 import '../platform/platform_info.dart';
-import '../theme.dart';
-import '../widgets.dart';
+import '../ui/charts/charts.dart';
+import '../ui/ui.dart';
 import '../widgets/turnstile_widget.dart';
-import '../l10n.dart';
+import 'entry/entry_sky.dart';
+import 'entry/first_run.dart';
+import 'entry/login_help.dart';
+import 'entry/login_problem.dart';
+import 'entry/problem_note.dart';
+import 'entry/provider_button.dart';
+import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+
+/// 登入。天空跟著時段變，只有 Google 與 Passkey 兩條路。
 
 class LoginScreen extends StatefulWidget {
   /// 登入成功後呼叫，由 AuthGate 切換到主畫面。
@@ -21,22 +32,31 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  String? _error;
+  LoginProblem? _problem;
 
   // 後端設定（來自 /api/config）
   bool _configLoading = true;
+  bool _configFailed = false;
+  LoginFirstTime? _firstTime;
   bool _turnstileEnabled = false;
   String? _siteKey;
   bool _googleEnabled = false;
   String? _googleClientId;
-  bool _googleLoading = false;
-  bool _passkeyLoading = false;
   bool _appleEnabled = false;
   String? _appleClientId;
-  bool _appleLoading = false;
+
+  /// 為什麼要登入。這一頁打開之後就不變，按了登入也不會換掉。
+  final _line = trKey(
+    ApiClient.instance.sessionLapsed ? 'uiAppEntryLapsed' : 'uiEntryLoginLine',
+  );
+
+  /// 正在等哪一種登入，用它看不出原因時的說法代表。
+  LoginTrouble? _waitingFor;
+  Completer<void>? _cancelled;
 
   // Turnstile 狀態
   String? _turnstileToken;
+  bool _turnstileBlocked = false; // 驗證沒有載入，不是使用者沒勾
   int _turnstileNonce = 0; // 改變即強制重建 widget（重新取得 token）
 
   @override
@@ -64,13 +84,22 @@ class _LoginScreenState extends State<LoginScreen> {
             (cfg['appleClientId'] is String) &&
             (cfg['appleClientId'] as String).isNotEmpty;
         _appleClientId = cfg['appleClientId'] as String?;
+        _configFailed = false;
+        _firstTime = !_googleEnabled || cfg['oauthRegistrationEnabled'] == false
+            ? LoginFirstTime.closed
+            : cfg['publicRegistration'] == true
+            ? LoginFirstTime.open
+            : LoginFirstTime.list;
         _turnstileToken = null;
         _turnstileNonce++;
       });
     } catch (_) {
-      // 取不到設定（舊後端或網路問題）→ 當作無 Turnstile、不顯示提供者按鈕。
+      // 取不到設定（舊後端或網路問題）→ 當作無 Turnstile、不顯示提供者按鈕，
+      // 並說出來，讓使用者可以再載入一次。
       if (!mounted) return;
       setState(() {
+        _configFailed = true;
+        _firstTime = null;
         _turnstileEnabled = false;
         _googleEnabled = false;
         _appleEnabled = false;
@@ -82,290 +111,297 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _resetTurnstile() => setState(() {
     _turnstileToken = null;
+    _turnstileBlocked = false;
     _turnstileNonce++;
   });
 
   bool _requireTurnstile() {
     if (!_turnstileEnabled || _turnstileToken != null) return true;
     setState(
-      () => _error = trKey('mobileLegacyCompleteTheVerificationBelowFirst'),
+      () => _problem = LoginProblem(
+        _turnstileBlocked ? LoginTrouble.humanDown : LoginTrouble.human,
+      ),
     );
     return false;
   }
 
-  Future<void> _googleSignIn() async {
-    if (_googleClientId == null) return;
-    if (!_requireTurnstile()) return;
-    final turnstileToken = _turnstileToken;
-    setState(() {
-      _googleLoading = true;
-      _error = null;
-    });
-    try {
-      await GoogleAuth.signIn(
-        clientId: _googleClientId!,
-        baseUrl: ApiClient.instance.baseUrl,
-        turnstileToken: turnstileToken,
-      );
-      if (mounted) widget.onLoggedIn();
-    } on ApiException catch (e) {
-      if (!mounted) return; // await 期間畫面可能已被 dispose，避免 setState 崩潰
-      setState(() => _error = e.message);
-      if (_turnstileEnabled) _resetTurnstile();
-    } catch (e) {
-      if (!mounted) return;
-      setState(
-        () => _error = trKey('mobileDynamicProviderLoginFailed', {
-          'provider': 'Google',
-          'error': e,
-        }),
-      );
-      if (_turnstileEnabled) _resetTurnstile();
-    } finally {
-      if (mounted) setState(() => _googleLoading = false);
-    }
+  /// 瀏覽器被關掉時 App 不會知道，要能自己取消，不必等五分鐘。
+  void _cancelSignIn() {
+    _cancelled?.complete();
+    _cancelled = null;
+    setState(() => _waitingFor = null);
+    if (_turnstileEnabled) _resetTurnstile();
   }
 
-  Future<void> _passkeySignIn() async {
+  /// [way] 是看不出失敗原因時的說法。
+  Future<void> _signIn(
+    LoginTrouble way,
+    Future<void> Function(String? turnstileToken, Future<void> cancelled) start,
+  ) async {
     if (!_requireTurnstile()) return;
-    final turnstileToken = _turnstileToken;
+    _cancelled?.complete(); // 換一種方式登入，前一種就不等了
+    final cancelled = _cancelled = Completer<void>();
+    // 登入成功時這一頁就不在了，先記下導覽，才能打開使用教學。
+    final navigator = Navigator.of(context);
     setState(() {
-      _passkeyLoading = true;
-      _error = null;
+      _waitingFor = way;
+      _problem = null;
     });
+    Object? error;
     try {
-      await PasskeyAuth.signIn(
-        baseUrl: ApiClient.instance.baseUrl,
-        turnstileToken: turnstileToken,
-      );
+      await start(_turnstileToken, cancelled.future);
       if (mounted) widget.onLoggedIn();
-    } on ApiException catch (e) {
-      if (!mounted) return; // await 期間畫面可能已被 dispose，避免 setState 崩潰
-      setState(() => _error = e.message);
-      if (_turnstileEnabled) _resetTurnstile();
+      unawaited(offerFirstRun(navigator));
     } catch (e) {
-      if (!mounted) return;
-      setState(
-        () => _error = trKey('mobileDynamicProviderLoginFailed', {
-          'provider': 'Passkey',
-          'error': e,
-        }),
-      );
-      if (_turnstileEnabled) _resetTurnstile();
-    } finally {
-      if (mounted) setState(() => _passkeyLoading = false);
+      error = e;
     }
-  }
-
-  Future<void> _appleSignIn() async {
-    if (_appleClientId == null) return;
-    if (!_requireTurnstile()) return;
-    final turnstileToken = _turnstileToken;
+    // 已經取消或換了一種方式，這一次的結果不再影響畫面。
+    if (!mounted || cancelled.isCompleted) return;
+    _cancelled = null;
     setState(() {
-      _appleLoading = true;
-      _error = null;
-    });
-    try {
-      await AppleAuth.signIn(
-        clientId: _appleClientId!,
-        baseUrl: ApiClient.instance.baseUrl,
-        turnstileToken: turnstileToken,
-      );
-      if (mounted) widget.onLoggedIn();
-    } on ApiException catch (e) {
-      if (!mounted) return; // await 期間畫面可能已被 dispose，避免 setState 崩潰
-      // 使用者主動取消時不顯示紅色錯誤框。
-      if (!AppleAuth.isUserCancelled(e)) {
-        setState(() => _error = e.message);
+      _waitingFor = null;
+      // Apple 的視窗是使用者自己關掉的話，不用說明。
+      if (error != null &&
+          !(way == LoginTrouble.apple && AppleAuth.isUserCancelled(error))) {
+        _problem = LoginProblem.from(error, way);
       }
-      if (_turnstileEnabled) _resetTurnstile();
-    } catch (e) {
-      if (!mounted) return;
-      setState(
-        () => _error = trKey('mobileDynamicProviderLoginFailed', {
-          'provider': 'Apple',
-          'error': e,
-        }),
-      );
-      if (_turnstileEnabled) _resetTurnstile();
-    } finally {
-      if (mounted) setState(() => _appleLoading = false);
-    }
+    });
+    if (error != null && _turnstileEnabled) _resetTurnstile();
+  }
+
+  void _googleSignIn() => _signIn(
+    LoginTrouble.google,
+    (turnstileToken, cancelled) => GoogleAuth.signIn(
+      clientId: _googleClientId!,
+      baseUrl: ApiClient.instance.baseUrl,
+      turnstileToken: turnstileToken,
+      cancelled: cancelled,
+    ),
+  );
+
+  void _passkeySignIn() => _signIn(
+    LoginTrouble.passkey,
+    (turnstileToken, cancelled) => PasskeyAuth.signIn(
+      baseUrl: ApiClient.instance.baseUrl,
+      turnstileToken: turnstileToken,
+      cancelled: cancelled,
+    ),
+  );
+
+  void _appleSignIn() => _signIn(
+    LoginTrouble.apple,
+    (turnstileToken, cancelled) => AppleAuth.signIn(
+      clientId: _appleClientId!,
+      baseUrl: ApiClient.instance.baseUrl,
+      turnstileToken: turnstileToken,
+      cancelled: cancelled,
+    ),
+  );
+
+  @override
+  void dispose() {
+    _cancelled?.complete();
+    super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final providerButton = OutlinedButton.styleFrom(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      foregroundColor: scheme.onSurface,
-    );
-    return Scaffold(
-      body: BrandBackdrop(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(ApSpace.lg),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: LedgerCard(
-                  borderRadius: ApRadius.rXl,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ApSpace.lg,
-                    vertical: ApSpace.xxl,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Center(child: AssetPilotMark()),
-                      const SizedBox(height: ApSpace.lg),
-                      Text(
-                        'AssetPilot',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: ApSpace.xs),
-                      Text(
-                        // 副標要對應實際的平台：iOS 版顯示「iOS 客戶端」，
-                        // 直接沿用 Android 字串會讓 iOS 使用者誤以為裝錯版本。
-                        PlatformInfo.isIOS
-                            ? trKey('mobileLegacyPersonalFinanceIosApp')
-                            : trKey('mobileLegacyPersonalFinanceAndroidApp'),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: ApSpace.xl),
-                      if (_turnstileEnabled && _siteKey != null) ...[
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final compact = constraints.maxWidth < 300;
-                            return TurnstileWidget(
-                              key: ValueKey((
-                                _turnstileNonce,
-                                compact,
-                                scheme.brightness,
-                              )),
-                              siteKey: _siteKey!,
-                              baseUrl: ApiClient.instance.baseUrl,
-                              action: 'login',
-                              compact: compact,
-                              brightness: scheme.brightness,
-                              onToken: (t) => setState(() {
-                                _turnstileToken = t;
-                                _error = null;
-                              }),
-                              onError: (_) =>
-                                  setState(() => _turnstileToken = null),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: ApSpace.lg),
-                      ],
-                      if (_error != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(ApSpace.md),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.errorContainer,
-                            borderRadius: ApRadius.rMd,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.error_outline,
-                                color: theme.colorScheme.onErrorContainer,
-                                size: 20,
-                              ),
-                              const SizedBox(width: ApSpace.sm),
-                              Expanded(
-                                child: Text(
-                                  _error!,
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onErrorContainer,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: ApSpace.lg),
-                      ],
-                      // Apple 規範要求使用 Sign in with Apple 時，該按鈕在畫面上的
-                      // 優先順序不得低於其他第三方登入按鈕，因此放在最上方。
-                      if (_appleEnabled) ...[
-                        OutlinedButton.icon(
-                          onPressed: _appleLoading ? null : _appleSignIn,
-                          style: providerButton,
-                          icon: _appleLoading
-                              ? const SizedBox(
-                                  height: 18,
-                                  width: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.apple_rounded),
-                          label: Text(trKey('authAppleButton')),
-                        ),
-                        const SizedBox(height: ApSpace.md),
-                      ],
-                      FilledButton.icon(
-                        onPressed: _passkeyLoading ? null : _passkeySignIn,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        icon: _passkeyLoading
-                            ? const SizedBox(
-                                height: 18,
-                                width: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const ApIcon(ApIconName.shield, size: 20),
-                        label: Text(trKey('authPasskeyButton')),
-                      ),
-                      if (_googleEnabled) ...[
-                        const SizedBox(height: ApSpace.md),
-                        OutlinedButton.icon(
-                          onPressed: _googleLoading ? null : _googleSignIn,
-                          style: providerButton,
-                          icon: _googleLoading
-                              ? const SizedBox(
-                                  height: 18,
-                                  width: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const ApIcon(ApIconName.google, size: 18),
-                          label: Text(trKey('authGoogleButton')),
-                        ),
-                      ],
-                      if (_configLoading)
-                        const Padding(
-                          padding: EdgeInsets.only(top: ApSpace.md),
-                          child: Center(
-                            child: SizedBox(
-                              height: 16,
-                              width: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                        ),
-                    ],
+  Widget build(BuildContext context) => EntryPage(
+    footer: const _Footer(),
+    child: Builder(
+      builder: (context) {
+        final sky = ApSkyScope.of(context);
+        final quiet = ApType.body.copyWith(color: sky.text2);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: EntryMark()),
+            const SizedBox(height: 16),
+            Semantics(
+              header: true,
+              child: Text(
+                'AssetPilot',
+                textAlign: TextAlign.center,
+                style: ApType.title.copyWith(color: sky.text),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _line,
+              textAlign: TextAlign.center,
+              style: ApType.row.copyWith(color: sky.text2),
+            ),
+            const SizedBox(height: 28),
+            if (_turnstileEnabled && _siteKey != null) ...[
+              _turnstile(context),
+              const SizedBox(height: 12),
+            ],
+            if (_problem case final problem?) ...[
+              ProblemNote.login(problem),
+              const SizedBox(height: 12),
+            ],
+            // Apple 規範要求使用 Sign in with Apple 時，該按鈕在畫面上的
+            // 優先順序不得低於其他第三方登入按鈕，因此放在最上方。
+            if (_appleEnabled) ...[
+              ProviderButton(
+                label: trKey('authAppleButton'),
+                icon: Icons.apple_rounded,
+                busy: _waitingFor == LoginTrouble.apple,
+                onPressed: _appleSignIn,
+              ),
+              const SizedBox(height: 12),
+            ],
+            ApButton(
+              label: trKey('authPasskeyButton'),
+              // 字放很大時，留給字，才不會只剩一個字掉到下一行。
+              icon: MediaQuery.textScalerOf(context).scale(17) > 28
+                  ? null
+                  : ApIcons.fingerprintPattern,
+              large: true,
+              busy: _waitingFor == LoginTrouble.passkey,
+              onPressed: _passkeySignIn,
+            ),
+            if (_googleEnabled) ...[
+              const SizedBox(height: 12),
+              ProviderButton(
+                label: trKey('authGoogleButton'),
+                brand: ApIconName.google,
+                busy: _waitingFor == LoginTrouble.google,
+                onPressed: _googleSignIn,
+              ),
+            ] else if (_configLoading) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                label: trKey('commonLoading'),
+                child: Container(
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: context.ap.surface.withValues(alpha: .4),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
               ),
+            ],
+            if (_waitingFor case final LoginTrouble way
+                when way != LoginTrouble.apple) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '${trKey(way == LoginTrouble.google ? 'uiAppEntryWaitGoogle' : 'uiAppEntryWaitPasskey')}\n'
+                  '${trKey('uiAppEntryWaitClosed')}',
+                  textAlign: TextAlign.center,
+                  style: quiet,
+                ),
+              ),
+              Center(
+                child: TextButton(
+                  onPressed: _cancelSignIn,
+                  style: TextButton.styleFrom(
+                    foregroundColor: sky.text,
+                    minimumSize: const Size(88, ApLayout.touch),
+                  ),
+                  child: Text(
+                    trKey('commonCancel'),
+                    style: ApType.row.copyWith(
+                      color: sky.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (_configFailed && !_configLoading) ...[
+              const SizedBox(height: 12),
+              ProblemNote(
+                title: trKey('uiEntryLoginConfigTitle'),
+                hint: trKey('uiEntryLoginConfigHint'),
+                action: ApButton.outline(
+                  label: trKey('uiAppRetry'),
+                  onPressed: _loadConfig,
+                ),
+              ),
+            ] else if (!_configLoading && !_googleEnabled) ...[
+              const SizedBox(height: 12),
+              Text(
+                trKey('uiEntryLoginNoGoogle'),
+                textAlign: TextAlign.center,
+                style: quiet,
+              ),
+            ],
+            const SizedBox(height: 8),
+            LoginHelp(
+              firstTime: _firstTime,
+              host: Uri.parse(ApiClient.instance.baseUrl).host,
+              // iOS 版沿用 Android 的說法，會讓人以為裝錯版本。
+              edition: PlatformInfo.isIOS
+                  ? trKey('mobileLegacyPersonalFinanceIosApp')
+                  : trKey('mobileLegacyPersonalFinanceAndroidApp'),
             ),
-          ),
-        ),
-      ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _turnstile(BuildContext context) {
+    // 欄位兩邊各留 20，太窄時改用直的那一種。
+    final compact = MediaQuery.sizeOf(context).width - 40 < 300;
+    final brightness = Theme.of(context).brightness;
+    return TurnstileWidget(
+      key: ValueKey((_turnstileNonce, compact, brightness)),
+      siteKey: _siteKey!,
+      baseUrl: ApiClient.instance.baseUrl,
+      action: 'login',
+      compact: compact,
+      brightness: brightness,
+      onToken: (token) => setState(() {
+        _turnstileToken = token;
+        _turnstileBlocked = false;
+        // 登入失敗後驗證會自動重來，那時不能把失敗的原因收掉。
+        if (const [
+          LoginTrouble.human,
+          LoginTrouble.humanDown,
+        ].contains(_problem?.trouble)) {
+          _problem = null;
+        }
+      }),
+      onError: (reason) => setState(() {
+        _turnstileToken = null;
+        _turnstileBlocked = reason == 'error';
+      }),
     );
   }
+}
+
+/// 天空下面：帳目放在哪裡，以及條款。
+class _Footer extends StatelessWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+    child: Column(
+      children: [
+        Text(
+          trKey('uiEntryPlace'),
+          textAlign: TextAlign.center,
+          style: ApType.sub.copyWith(color: context.ap.text2),
+        ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            ApButton.text(
+              label: trKey('uiShellMorePrivacy'),
+              onPressed: () => txOpenWeb(context, '/privacy'),
+            ),
+            ApButton.text(
+              label: trKey('uiShellMoreTerms'),
+              onPressed: () => txOpenWeb(context, '/terms'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

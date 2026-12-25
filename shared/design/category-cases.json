@@ -1,0 +1,594 @@
+[
+ {
+  "name": "餐飲",
+  "parent": "",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "utensils",
+  "tone": 1
+ },
+ {
+  "name": "早餐",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "egg-fried",
+  "tone": 1
+ },
+ {
+  "name": "午餐",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "soup",
+  "tone": 1
+ },
+ {
+  "name": "晚餐",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "soup",
+  "tone": 1
+ },
+ {
+  "name": "飲料",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "cup-soda",
+  "tone": 1
+ },
+ {
+  "name": "點心",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "cookie",
+  "tone": 1
+ },
+ {
+  "name": "交通",
+  "parent": "",
+  "color": "#f97316",
+  "kind": "expense",
+  "icon": "car",
+  "tone": 2
+ },
+ {
+  "name": "大眾運輸",
+  "parent": "交通",
+  "color": "#f97316",
+  "kind": "expense",
+  "icon": "tram-front",
+  "tone": 2
+ },
+ {
+  "name": "計程車",
+  "parent": "交通",
+  "color": "#f97316",
+  "kind": "expense",
+  "icon": "car-taxi-front",
+  "tone": 2
+ },
+ {
+  "name": "加油",
+  "parent": "交通",
+  "color": "#f97316",
+  "kind": "expense",
+  "icon": "fuel",
+  "tone": 2
+ },
+ {
+  "name": "停車費",
+  "parent": "交通",
+  "color": "#f97316",
+  "kind": "expense",
+  "icon": "square-parking",
+  "tone": 2
+ },
+ {
+  "name": "高鐵/火車",
+  "parent": "交通",
+  "color": "#f97316",
+  "kind": "expense",
+  "icon": "train-front",
+  "tone": 2
+ },
+ {
+  "name": "購物",
+  "parent": "",
+  "color": "#eab308",
+  "kind": "expense",
+  "icon": "shopping-bag",
+  "tone": 3
+ },
+ {
+  "name": "日用品",
+  "parent": "購物",
+  "color": "#eab308",
+  "kind": "expense",
+  "icon": "shopping-basket",
+  "tone": 3
+ },
+ {
+  "name": "服飾",
+  "parent": "購物",
+  "color": "#eab308",
+  "kind": "expense",
+  "icon": "shirt",
+  "tone": 3
+ },
+ {
+  "name": "3C用品",
+  "parent": "購物",
+  "color": "#eab308",
+  "kind": "expense",
+  "icon": "laptop",
+  "tone": 3
+ },
+ {
+  "name": "家電",
+  "parent": "購物",
+  "color": "#eab308",
+  "kind": "expense",
+  "icon": "refrigerator",
+  "tone": 3
+ },
+ {
+  "name": "美妝保養",
+  "parent": "購物",
+  "color": "#eab308",
+  "kind": "expense",
+  "icon": "sparkles",
+  "tone": 3
+ },
+ {
+  "name": "娛樂",
+  "parent": "",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "party-popper",
+  "tone": 5
+ },
+ {
+  "name": "電影/影音",
+  "parent": "娛樂",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "clapperboard",
+  "tone": 5
+ },
+ {
+  "name": "遊戲",
+  "parent": "娛樂",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "gamepad-2",
+  "tone": 5
+ },
+ {
+  "name": "旅遊",
+  "parent": "娛樂",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "plane",
+  "tone": 5
+ },
+ {
+  "name": "運動健身",
+  "parent": "娛樂",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "dumbbell",
+  "tone": 5
+ },
+ {
+  "name": "訂閱服務",
+  "parent": "娛樂",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "tv",
+  "tone": 5
+ },
+ {
+  "name": "居住",
+  "parent": "",
+  "color": "#06b6d4",
+  "kind": "expense",
+  "icon": "house",
+  "tone": 4
+ },
+ {
+  "name": "房租/房貸",
+  "parent": "居住",
+  "color": "#06b6d4",
+  "kind": "expense",
+  "icon": "house",
+  "tone": 4
+ },
+ {
+  "name": "水電費",
+  "parent": "居住",
+  "color": "#06b6d4",
+  "kind": "expense",
+  "icon": "droplets",
+  "tone": 4
+ },
+ {
+  "name": "瓦斯費",
+  "parent": "居住",
+  "color": "#06b6d4",
+  "kind": "expense",
+  "icon": "flame",
+  "tone": 4
+ },
+ {
+  "name": "網路費",
+  "parent": "居住",
+  "color": "#06b6d4",
+  "kind": "expense",
+  "icon": "wifi",
+  "tone": 4
+ },
+ {
+  "name": "管理費",
+  "parent": "居住",
+  "color": "#06b6d4",
+  "kind": "expense",
+  "icon": "building-2",
+  "tone": 4
+ },
+ {
+  "name": "醫療",
+  "parent": "",
+  "color": "#ec4899",
+  "kind": "expense",
+  "icon": "heart-pulse",
+  "tone": 10
+ },
+ {
+  "name": "掛號費",
+  "parent": "醫療",
+  "color": "#ec4899",
+  "kind": "expense",
+  "icon": "stethoscope",
+  "tone": 10
+ },
+ {
+  "name": "藥品",
+  "parent": "醫療",
+  "color": "#ec4899",
+  "kind": "expense",
+  "icon": "pill",
+  "tone": 10
+ },
+ {
+  "name": "保健食品",
+  "parent": "醫療",
+  "color": "#ec4899",
+  "kind": "expense",
+  "icon": "leaf",
+  "tone": 10
+ },
+ {
+  "name": "牙科",
+  "parent": "醫療",
+  "color": "#ec4899",
+  "kind": "expense",
+  "icon": "smile",
+  "tone": 10
+ },
+ {
+  "name": "健檢",
+  "parent": "醫療",
+  "color": "#ec4899",
+  "kind": "expense",
+  "icon": "clipboard-plus",
+  "tone": 10
+ },
+ {
+  "name": "教育",
+  "parent": "",
+  "color": "#3b82f6",
+  "kind": "expense",
+  "icon": "graduation-cap",
+  "tone": 6
+ },
+ {
+  "name": "學費",
+  "parent": "教育",
+  "color": "#3b82f6",
+  "kind": "expense",
+  "icon": "graduation-cap",
+  "tone": 6
+ },
+ {
+  "name": "書籍",
+  "parent": "教育",
+  "color": "#3b82f6",
+  "kind": "expense",
+  "icon": "book-open",
+  "tone": 6
+ },
+ {
+  "name": "線上課程",
+  "parent": "教育",
+  "color": "#3b82f6",
+  "kind": "expense",
+  "icon": "monitor-play",
+  "tone": 6
+ },
+ {
+  "name": "補習費",
+  "parent": "教育",
+  "color": "#3b82f6",
+  "kind": "expense",
+  "icon": "pencil",
+  "tone": 6
+ },
+ {
+  "name": "其他",
+  "parent": "",
+  "color": "#64748b",
+  "kind": "expense",
+  "icon": "circle-ellipsis",
+  "tone": 0
+ },
+ {
+  "name": "雜支",
+  "parent": "其他",
+  "color": "#64748b",
+  "kind": "expense",
+  "icon": "circle-ellipsis",
+  "tone": 0
+ },
+ {
+  "name": "禮金/紅包",
+  "parent": "其他",
+  "color": "#64748b",
+  "kind": "expense",
+  "icon": "gift",
+  "tone": 0
+ },
+ {
+  "name": "捐款",
+  "parent": "其他",
+  "color": "#64748b",
+  "kind": "expense",
+  "icon": "hand-heart",
+  "tone": 0
+ },
+ {
+  "name": "罰款",
+  "parent": "其他",
+  "color": "#64748b",
+  "kind": "expense",
+  "icon": "triangle-alert",
+  "tone": 0
+ },
+ {
+  "name": "薪資",
+  "parent": "",
+  "color": "#10b981",
+  "kind": "income",
+  "icon": "banknote",
+  "tone": 7
+ },
+ {
+  "name": "月薪",
+  "parent": "薪資",
+  "color": "#10b981",
+  "kind": "income",
+  "icon": "banknote",
+  "tone": 7
+ },
+ {
+  "name": "加班費",
+  "parent": "薪資",
+  "color": "#10b981",
+  "kind": "income",
+  "icon": "clock",
+  "tone": 7
+ },
+ {
+  "name": "獎金",
+  "parent": "",
+  "color": "#14b8a6",
+  "kind": "income",
+  "icon": "trophy",
+  "tone": 7
+ },
+ {
+  "name": "年終獎金",
+  "parent": "獎金",
+  "color": "#14b8a6",
+  "kind": "income",
+  "icon": "trophy",
+  "tone": 7
+ },
+ {
+  "name": "績效獎金",
+  "parent": "獎金",
+  "color": "#14b8a6",
+  "kind": "income",
+  "icon": "trophy",
+  "tone": 7
+ },
+ {
+  "name": "節日禮金",
+  "parent": "獎金",
+  "color": "#14b8a6",
+  "kind": "income",
+  "icon": "gift",
+  "tone": 7
+ },
+ {
+  "name": "投資",
+  "parent": "",
+  "color": "#6366f1",
+  "kind": "income",
+  "icon": "chart-line",
+  "tone": 7
+ },
+ {
+  "name": "股利",
+  "parent": "投資",
+  "color": "#6366f1",
+  "kind": "income",
+  "icon": "sprout",
+  "tone": 7
+ },
+ {
+  "name": "利息",
+  "parent": "投資",
+  "color": "#6366f1",
+  "kind": "income",
+  "icon": "piggy-bank",
+  "tone": 7
+ },
+ {
+  "name": "資本利得",
+  "parent": "投資",
+  "color": "#6366f1",
+  "kind": "income",
+  "icon": "chart-line",
+  "tone": 7
+ },
+ {
+  "name": "兼職",
+  "parent": "",
+  "color": "#f59e0b",
+  "kind": "income",
+  "icon": "laptop-minimal",
+  "tone": 7
+ },
+ {
+  "name": "接案",
+  "parent": "兼職",
+  "color": "#f59e0b",
+  "kind": "income",
+  "icon": "laptop-minimal",
+  "tone": 7
+ },
+ {
+  "name": "家教",
+  "parent": "兼職",
+  "color": "#f59e0b",
+  "kind": "income",
+  "icon": "laptop-minimal",
+  "tone": 7
+ },
+ {
+  "name": "打工",
+  "parent": "兼職",
+  "color": "#f59e0b",
+  "kind": "income",
+  "icon": "laptop-minimal",
+  "tone": 7
+ },
+ {
+  "name": "其他",
+  "parent": "",
+  "color": "#71717a",
+  "kind": "income",
+  "icon": "circle-ellipsis",
+  "tone": 0
+ },
+ {
+  "name": "退稅",
+  "parent": "其他",
+  "color": "#71717a",
+  "kind": "income",
+  "icon": "landmark",
+  "tone": 0
+ },
+ {
+  "name": "贈與/紅包",
+  "parent": "其他",
+  "color": "#71717a",
+  "kind": "income",
+  "icon": "gift",
+  "tone": 0
+ },
+ {
+  "name": "雜項",
+  "parent": "其他",
+  "color": "#71717a",
+  "kind": "income",
+  "icon": "circle-ellipsis",
+  "tone": 0
+ },
+ {
+  "name": "咖啡",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "coffee",
+  "tone": 1
+ },
+ {
+  "name": "毛小孩",
+  "parent": "",
+  "color": "#0f766e",
+  "kind": "expense",
+  "icon": "paw-print",
+  "tone": 2
+ },
+ {
+  "name": "Netflix",
+  "parent": "娛樂",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "tv",
+  "tone": 5
+ },
+ {
+  "name": "自訂綠",
+  "parent": "",
+  "color": "#22c55e",
+  "kind": "expense",
+  "icon": "tag",
+  "tone": 7
+ },
+ {
+  "name": "沒看過的名字",
+  "parent": "",
+  "color": "#8b5cf6",
+  "kind": "expense",
+  "icon": "tag",
+  "tone": 4
+ },
+ {
+  "name": "沒看過的名字",
+  "parent": "",
+  "color": "",
+  "kind": "income",
+  "icon": "banknote",
+  "tone": 0
+ },
+ {
+  "name": "Uber Eats",
+  "parent": "餐飲",
+  "color": "#ef4444",
+  "kind": "expense",
+  "icon": "bike",
+  "tone": 1
+ },
+ {
+  "name": "機票",
+  "parent": "旅遊",
+  "color": "#26567f",
+  "kind": "expense",
+  "icon": "plane",
+  "tone": 9
+ },
+ {
+  "name": "車貸",
+  "parent": "交通",
+  "color": "",
+  "kind": "expense",
+  "icon": "car",
+  "tone": 2
+ }
+]

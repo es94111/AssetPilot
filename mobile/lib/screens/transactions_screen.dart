@@ -1,34 +1,47 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
-import '../app_widget_sync.dart';
-import '../format.dart';
-import '../models.dart';
-import '../offline/offline_draft_service.dart';
-import '../platform/notification_capture.dart';
-import '../widgets.dart';
-import '../theme.dart';
-import 'transaction_form_screen.dart';
-import 'transaction_detail_screen.dart';
-import 'transaction_invoice_sheet.dart';
-import 'notification_capture_screens.dart';
-import 'offline_drafts_screen.dart';
 import '../l10n.dart';
+import '../ledger_changes.dart';
+import '../ledger_clock.dart';
+import '../models.dart';
+import '../offline/connectivity_service.dart';
+import '../ui/ui.dart';
+import 'calendar/calendar_screen.dart';
+import 'first_entry_card.dart';
+import 'ledger_title.dart';
+import 'transaction_detail_screen.dart';
+import 'transaction_form_screen.dart';
+import 'transactions/tx_actions.dart';
+import 'transactions/tx_drafts.dart';
+import 'transactions/tx_filter.dart';
+import 'transactions/tx_header.dart';
+import 'transactions/tx_list.dart';
+import 'transactions/tx_refs.dart';
+import 'transactions/tx_selection_bar.dart';
+import 'transactions/tx_store.dart';
+import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 
 enum CashFlowType { income, expense }
 
+/// 交易清單。寬度夠時左邊是清單、右邊是明細。
+///
+/// 從首頁的收支、日期或分類點進來時，用 `initial…` 帶入條件。
 class TransactionsScreen extends StatefulWidget {
   final ({DateTime month, CashFlowType type})? initialCashFlow;
   final DateTime? initialDateFrom;
   final DateTime? initialDateTo;
   final String? initialCategoryId;
+
+  /// 從帳戶點進來時，看這個帳戶全部日期、全部類型的交易。
+  final String? initialAccountId;
   final bool categorySourceReport;
+
+  /// 從報表、行事曆點進來時，直接給整組條件。
+  final TxFilter? initialFilter;
   final VoidCallback? onLedgerChanged;
-  final VoidCallback? onTransactionsChanged;
-  final int transactionsRevision;
 
   const TransactionsScreen({
     super.key,
@@ -36,1303 +49,523 @@ class TransactionsScreen extends StatefulWidget {
     this.initialDateFrom,
     this.initialDateTo,
     this.initialCategoryId,
+    this.initialAccountId,
     this.categorySourceReport = false,
+    this.initialFilter,
     this.onLedgerChanged,
-    this.onTransactionsChanged,
-    this.transactionsRevision = 0,
   });
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _TransactionsData {
-  final List<Txn> items;
-  final Map<String, String> catName;
-  final List<Account> accounts;
-  final List<Category> categories; // 篩選下拉用：父分類 + 其子分類（依序）
-  final List<Category> expenseCategories; // 發票品項分類下拉用
-  final int page;
-  final int pages;
-  const _TransactionsData(
-    this.items,
-    this.catName,
-    this.accounts,
-    this.categories,
-    this.expenseCategories,
-    this.page,
-    this.pages,
-  );
-}
+class _TransactionsScreenState extends State<TransactionsScreen>
+    with WidgetsBindingObserver {
+  /// 內容寬度到這裡才分兩欄，明細那一半才放得下。
+  static const _splitWidth = 700.0;
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
-  late Future<_TransactionsData> _future;
-  final _invalidatedInvoiceLinks = <LinkedInvoiceSummary>{};
-  int _invoiceRefreshId = 0;
-  String _filter = 'all';
+  late final _store = TxStore(_initialFilter());
   final _search = TextEditingController();
-  Timer? _searchDebounce;
-  // 進階篩選
-  DateTime? _dateFrom;
-  DateTime? _dateTo;
-  String? _filterAccountId;
-  String? _filterCategoryId;
-  String _keyword = '';
-  bool _includedInStats = false;
-  int _page = 1;
+  final _listKey = GlobalKey();
+  bool _searching = false;
 
-  bool get _hasFilters => _activeFilterCount > 0 || _keyword.isNotEmpty;
+  TxRefs? _refs;
+  Map<String, String> _tagNames = const {};
+  final _selected = <String, Txn>{};
 
-  int get _activeFilterCount => [
-    _filter != 'all',
-    _includedInStats,
-    _dateFrom != null || _dateTo != null,
-    _filterAccountId != null,
-    _filterCategoryId != null,
-  ].where((active) => active).length;
+  /// 按了「選取」。長按開始的多選，全部取消就結束，所以不算在這裡。
+  bool _picking = false;
+  bool get _selecting => _picking || _selected.isNotEmpty;
+  Txn? _current;
+  bool _split = false;
+  bool _busy = false;
+
+  /// 上次重讀時，帳目變過幾次。之後沒有再變就不用重讀第二遍。
+  int _seen = ledgerChanges.value;
+
+  /// 畫面上的「今天」。沒有自己選過日期時，換月之後清單跟著換。
+  DateTime _today = txToday();
+  bool _pickedDates = false;
+
+  /// 畫面可能和帳上不一樣，連得上時要重讀。
+  bool _stale = false;
+  final _online = ConnectivityService.instance.isOnline;
+
+  bool get _drilldown =>
+      widget.initialFilter != null ||
+      widget.initialCashFlow != null ||
+      widget.initialDateFrom != null ||
+      widget.initialDateTo != null ||
+      (widget.initialCategoryId ?? '').isNotEmpty ||
+      (widget.initialAccountId ?? '').isNotEmpty;
+
+  TxFilter _initialFilter() {
+    if (widget.initialFilter case final filter?) return filter;
+    if (!_drilldown) return TxFilter.month(txToday());
+    if (widget.initialAccountId case final id? when id.isNotEmpty) {
+      return TxFilter(accountId: id);
+    }
+    final flow = widget.initialCashFlow;
+    var filter = TxFilter(
+      type: flow?.type.name ?? 'expense',
+      statsOnly: true,
+      categoryId: widget.initialCategoryId ?? '',
+      reportShare: widget.categorySourceReport,
+    );
+    if (flow != null) {
+      final month = TxFilter.month(flow.month);
+      filter = filter.withDates(month.from, month.to);
+    }
+    if (widget.initialDateFrom != null || widget.initialDateTo != null) {
+      filter = filter.withDates(widget.initialDateFrom, widget.initialDateTo);
+    }
+    return filter;
+  }
 
   @override
   void initState() {
     super.initState();
-    final cashFlow = widget.initialCashFlow;
-    if (cashFlow != null) {
-      final month = cashFlow.month;
-      _filter = cashFlow.type.name;
-      _dateFrom = DateTime(month.year, month.month);
-      _dateTo = DateTime(month.year, month.month + 1, 0);
-      _includedInStats = true;
-    }
-    if (widget.initialDateFrom != null || widget.initialDateTo != null) {
-      _dateFrom = widget.initialDateFrom;
-      _dateTo = widget.initialDateTo;
-      _filter = 'expense';
-      _includedInStats = true;
-    }
-    if (widget.initialCategoryId != null &&
-        widget.initialCategoryId!.isNotEmpty) {
-      _filterCategoryId = widget.initialCategoryId;
-      _filter = 'expense';
-      _includedInStats = true;
-    }
-    _future = _load();
-  }
-
-  static String _ymd(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  @override
-  void didUpdateWidget(covariant TransactionsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.transactionsRevision != oldWidget.transactionsRevision) {
-      _invalidatedInvoiceLinks.clear();
-      _future = _load();
-    }
+    WidgetsBinding.instance.addObserver(this);
+    _online.addListener(_catchUp);
+    ledgerRevision.addListener(_onLedgerRevision);
+    LedgerClock.day.addListener(_followToday);
+    _store.addListener(_syncCurrent);
+    unawaited(_store.load());
+    unawaited(_loadRefs());
   }
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _online.removeListener(_catchUp);
+    ledgerRevision.removeListener(_onLedgerRevision);
+    LedgerClock.day.removeListener(_followToday);
     _search.dispose();
+    _store.dispose();
     super.dispose();
   }
 
-  void _updateSearch(String value) {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
-      if (!mounted || value.trim() == _keyword) return;
-      _keyword = value.trim();
-      _reload(page: 1);
-    });
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_followToday()) _catchUp();
   }
 
-  void _transactionsChanged() {
-    if (!mounted) return;
-    final onChanged = widget.onTransactionsChanged;
-    // A pushed detail route is outside HomeShell's revision-based tab rebuild.
-    if (onChanged == null || _isDashboardDrilldown) _reload();
-    onChanged?.call();
-  }
-
-  bool get _isDashboardDrilldown =>
-      widget.initialCashFlow != null ||
-      widget.initialDateFrom != null ||
-      widget.initialDateTo != null ||
-      widget.initialCategoryId != null;
-
-  Future<({List<Txn> items, int page, int pages})>
-  _loadTransactionPage() async {
-    final result = await ApiClient.instance.transactions(
-      page: _page,
-      type: _filter,
-      dateFrom: _dateFrom != null ? _ymd(_dateFrom!) : null,
-      dateTo: _dateTo != null ? _ymd(_dateTo!) : null,
-      accountId: _filterAccountId,
-      categoryId: _filterCategoryId,
-      categorySource: widget.categorySourceReport ? 'report' : null,
-      keyword: _keyword,
-      includedInStats: _includedInStats,
-      includeLinkedInvoice: true,
-    );
-    final items = result.items
-        .map((e) => Txn.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-    return (items: items, page: result.page, pages: result.pages);
-  }
-
-  Future<_TransactionsData> _load() async {
-    final result = await _loadTransactionPage();
-    final api = ApiClient.instance;
-    final catsRaw = await api.categories();
-    final accsRaw = await api.accounts();
-    final categories = catsRaw
-        .map((e) => Category.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-    final accounts = accsRaw
-        .map((e) => Account.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-    final parentNames = {
-      for (final c in categories.where((c) => c.isParent)) c.id: c.name,
-    };
-    final catName = {
-      for (final c in categories)
-        c.id: c.parentId.isNotEmpty && parentNames[c.parentId] != null
-            ? '${parentNames[c.parentId]} › ${c.name}'
-            : c.name,
-    };
-    // 篩選下拉用清單：父分類（可選＝該父分類底下全部）後接其子分類，與 WEB 一致。
-    // 選父分類時送出父分類 id，後端會自動展開為其所有子分類。無子分類的父分類略過
-    // （交易只會掛在子分類，選了也篩不到任何結果）。
-    final filterCats = <Category>[];
-    for (final p in categories.where((c) => c.isParent)) {
-      final children = categories.where((c) => c.parentId == p.id).toList();
-      if (children.isEmpty) continue;
-      filterCats.add(p);
-      filterCats.addAll(children);
-    }
-    return _TransactionsData(
-      result.items,
-      catName,
-      accounts,
-      filterCats,
-      categories.where((c) => c.type == 'expense').toList(),
-      result.page,
-      result.pages,
-    );
-  }
-
-  void _reload({int? page}) {
-    if (!mounted) return;
-    setState(() {
-      if (page != null) _page = page;
-      _invalidatedInvoiceLinks.clear();
-      _future = _load();
-    });
-  }
-
-  Future<bool> _refreshInvoiceLinks(
-    LinkedInvoiceSummary invoice,
-    String ledgerId,
-  ) async {
-    if (!mounted || ApiClient.instance.activeLedgerId != ledgerId) return false;
-    final initialFuture = _future;
-    final refreshId = ++_invoiceRefreshId;
-    bool isCurrent() =>
-        mounted &&
-        refreshId == _invoiceRefreshId &&
-        identical(_future, initialFuture) &&
-        ApiClient.instance.activeLedgerId == ledgerId;
-
-    // Hide the invalid summary on the visible page, including when its reload fails.
-    setState(() {
-      _invalidatedInvoiceLinks.add(invoice);
-    });
-    try {
-      final current = await initialFuture;
-      if (!isCurrent()) return false;
-      final result = await _loadTransactionPage();
-      if (!isCurrent()) return false;
-      setState(() {
-        _invalidatedInvoiceLinks.clear();
-        _future = SynchronousFuture(
-          _TransactionsData(
-            result.items,
-            current.catName,
-            current.accounts,
-            current.categories,
-            current.expenseCategories,
-            result.page,
-            result.pages,
-          ),
-        );
+  /// 過了一天就更新「今天、昨天」。沒有自己選日期的人，換月時換到新的月份。
+  /// 回傳有沒有因此重新讀取。
+  bool _followToday() {
+    final before = _today;
+    _today = txToday();
+    if (before == _today) return false;
+    final moved =
+        !_drilldown &&
+        !_pickedDates &&
+        (before.year != _today.year || before.month != _today.month);
+    if (!moved) {
+      // 可能正在建立畫面，下一格再更新。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
       });
-      return true;
-    } catch (_) {
       return false;
     }
-  }
-
-  void _openInvoice(Txn transaction, _TransactionsData data) {
-    final invoice = transaction.linkedInvoice;
-    if (invoice == null) return;
-    final ledgerId = ApiClient.instance.activeLedgerId;
-    var categoriesChanged = false;
-    unawaited(() async {
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => TransactionInvoiceSheet(
-          invoice: invoice,
-          transactionId: transaction.id,
-          ledgerId: ledgerId,
-          categoryNames: data.catName,
-          categories: data.expenseCategories,
-          canWrite: !ApiClient.instance.activeLedgerReadOnly,
-          onBindingChanged: () => _refreshInvoiceLinks(invoice, ledgerId),
-          onItemCategoriesChanged: () => categoriesChanged = true,
-        ),
-      );
-      // Item categories feed the report-category amounts, so refresh the
-      // list once the sheet is gone instead of rebuilding it underneath.
-      if (categoriesChanged &&
-          mounted &&
-          ApiClient.instance.activeLedgerId == ledgerId) {
-        _reload();
-      }
-    }());
-  }
-
-  Future<void> _refreshDashboardWidget() async {
-    try {
-      final now = DateTime.now();
-      final ym = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-      final json = await ApiClient.instance.dashboard(ym);
-      await AppWidgetSync.updateDashboard(Dashboard.fromJson(json));
-    } catch (_) {
-      // 小工具同步失敗不應阻斷交易操作。
-    }
-  }
-
-  Future<void> _openFilters(_TransactionsData data) async {
-    final applied = await showModalBottomSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _TxnFilterSheet(
-        accounts: data.accounts,
-        categories: data.categories,
-        dateFrom: _dateFrom,
-        dateTo: _dateTo,
-        accountId: _filterAccountId,
-        categoryId: _filterCategoryId,
-        type: _filter,
-        includedInStats: _includedInStats,
-        onClear: _clearFilters,
-        onApply: (type, from, to, accountId, categoryId, includedInStats) {
-          setState(() {
-            _filter = type;
-            _dateFrom = from;
-            _dateTo = to;
-            _filterAccountId = accountId;
-            _filterCategoryId = categoryId;
-            _includedInStats = includedInStats;
-          });
-        },
-      ),
-    );
-    if (applied == true && mounted) _reload(page: 1);
-  }
-
-  void _clearFilters() {
-    _searchDebounce?.cancel();
-    _search.clear();
-    setState(() {
-      _filter = 'all';
-      _includedInStats = false;
-      _dateFrom = null;
-      _dateTo = null;
-      _filterAccountId = null;
-      _filterCategoryId = null;
-      _keyword = '';
+    final month = TxFilter.month(_today);
+    final next = _store.filter.withDates(month.from, month.to);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _filter(next);
     });
-    _reload(page: 1);
+    WidgetsBinding.instance.ensureVisualUpdate();
+    return true;
   }
 
-  Future<void> _openForm([Txn? txn]) async {
-    if (ApiClient.instance.activeLedgerReadOnly) return;
-    final changed = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(builder: (_) => TransactionFormScreen(existing: txn)),
-    );
-    if (changed == true) _transactionsChanged();
+  /// 別的地方改了帳。自己剛改完、已經重讀過的不算。
+  void _onLedgerRevision() {
+    if (_seen != ledgerChanges.value) unawaited(_refresh(quiet: true));
   }
 
-  void _openDetails(Txn transaction, _TransactionsData data) {
-    final readOnly = ApiClient.instance.activeLedgerReadOnly;
-    final account = data.accounts.where(
-      (item) => item.id == transaction.accountId,
-    );
-    final transferAccount = data.accounts.where(
-      (item) => item.id == transaction.toAccountId,
-    );
-    final accountName = account.isEmpty
-        ? trKey('featuresCommonNotRecorded')
-        : account.first.name;
-    final transferAccountName = transferAccount.isEmpty
-        ? ''
-        : transferAccount.first.name;
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => TransactionDetailScreen(
-          transaction: transaction,
-          categoryName:
-              data.catName[transaction.categoryId] ??
-              transaction.catName ??
-              trKey('dashboardUncategorized'),
-          accountName: accountName,
-          transferAccountName: transferAccountName,
-          onEdit: readOnly
-              ? null
-              : () async {
-                  Navigator.of(context).pop();
-                  await _openForm(transaction);
-                },
-        ),
-      ),
-    );
+  void _catchUp() {
+    if (_stale && _online.value) unawaited(_refresh(quiet: true));
   }
 
-  /// 刪除一筆交易（需確認）。回傳是否真的刪除成功，供滑動刪除判斷是否移除列項。
-  Future<bool> _delete(Txn t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('mobileLegacyDeleteTransaction')),
-        content: Text(
-          trKey('mobileDynamicDeleteTransactionCompact', {'date': t.date}),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('commonDelete')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || ApiClient.instance.activeLedgerReadOnly) return false;
+  /// 重新讀取之後，右邊的明細與選取的項目換成最新的內容。
+  void _syncCurrent() {
+    if (_store.loading || !mounted) return;
+    final fresh = {for (final item in _store.items) item.id: item};
+    setState(() {
+      if (_current case final current?) {
+        // 篩選帳戶時打開的是轉入那一筆，拿掉篩選後清單只剩轉出那一筆。
+        _current =
+            fresh[current.id] ??
+            (current.isTransfer ? fresh[current.linkedId] : null) ??
+            current;
+      }
+      for (final id in _selected.keys.toList()) {
+        if (fresh[id] case final item?) _selected[id] = item;
+      }
+    });
+  }
+
+  Future<bool> _loadRefs() async {
     try {
-      await ApiClient.instance.deleteTransaction(t.id);
-      await _refreshDashboardWidget();
-      if (mounted) toast(context, trKey('mobileLegacyDeleted'));
-      _transactionsChanged();
+      final refs = await TxRefs.load();
+      if (mounted) setState(() => _refs = refs);
       return true;
-    } catch (e) {
-      if (mounted) toast(context, '$e');
+    } catch (_) {
+      // 之前讀到的還能用；第一次就失敗時先只顯示備註與金額。
+      if (mounted) setState(() => _refs ??= TxRefs.empty);
       return false;
     }
   }
 
-  /// 還原「AI 建立」的交易（需確認）：整組移除（含連動的轉帳／手續費交易）。
-  Future<void> _openRepaymentSummary(String summaryId) async {
+  Future<void> _refresh({bool quiet = false}) async {
+    _seen = ledgerChanges.value;
+    final (read, _) = await (_store.refresh(), _loadRefs()).wait;
+    _stale = !read;
+    if (!read && !quiet && mounted && _store.error == null) {
+      apToast(context, trKey('uiAppTxRefreshFailed'), kind: ApToastKind.error);
+    }
+  }
+
+  /// 自己改過資料，馬上更新這一頁。其他地方由 [ledgerRevision] 通知。
+  void _changed({bool quiet = false}) {
+    if (mounted) unawaited(_refresh(quiet: quiet));
+  }
+
+  /// 使用者改了條件。
+  void _choose(TxFilter next) {
+    final now = _store.filter;
+    if (next.from != now.from || next.to != now.to) _pickedDates = true;
+    _filter(next);
+  }
+
+  void _filter(TxFilter next) {
+    if (next.keyword != _search.text.trim()) _search.text = next.keyword;
+    if (next.tagIds.isNotEmpty) unawaited(_loadTagNames(next.tagIds));
+    setState(_endSelecting);
+    if (_listKey.currentContext case final context? when context.mounted) {
+      final scroll = PrimaryScrollController.maybeOf(context);
+      if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
+    }
+    unawaited(_store.apply(next));
+  }
+
+  Future<void> _loadTagNames(List<String> ids) async {
+    if (ids.every(_tagNames.containsKey)) return;
     try {
-      final data = await ApiClient.instance.getRepaymentSummary(summaryId);
-      final summary = RepaymentSummary.fromJson(data);
+      final tags = TxnTag.listFrom(await ApiClient.instance.tags());
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(trKey('featuresTransactionsRepaymentSummaryTitle')),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (summary.stale)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      trKey('featuresTransactionsRepaymentSummaryStale'),
-                      style: TextStyle(color: apTokens(context).warning),
-                    ),
-                  ),
-                Text('${trKey('dashboardTableDate')}：${summary.date}'),
-                Text(
-                  '${trKey('featuresAccountsRepaymentPaymentAccount')}：${summary.fromAccountName}',
-                ),
-                Text(
-                  '${trKey('featuresTransactionsRepaymentSummaryTotal')}：${summary.totalAmount} ${summary.fromAccountCurrency}',
-                ),
-                SizedBox(height: 12),
-                for (final a in summary.allocations)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(a.cardName),
-                    subtitle: Text(_summaryStatusKey(a.status)),
-                    trailing: Text('${a.amount} ${a.cardCurrency}'),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(trKey('commonClose')),
-            ),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (mounted) toast(context, '$e');
+      setState(() => _tagNames = {for (final tag in tags) tag.id: tag.name});
+    } catch (_) {
+      // 標籤那一顆先寫「標籤」。
     }
   }
 
-  String _summaryStatusKey(String status) {
-    switch (status) {
-      case 'modified':
-        return trKey('featuresTransactionsRepaymentSummaryStatusModified');
-      case 'deleted':
-        return trKey('featuresTransactionsRepaymentSummaryStatusDeleted');
-      default:
-        return trKey('featuresTransactionsRepaymentSummaryStatusIntact');
+  // ── 搜尋 ───────────────────────────────────────────────────
+
+  void _toggleSearch() {
+    if (_searching && _store.filter.keyword.isNotEmpty) {
+      _search.clear();
+      _filter(_store.filter.copyWith(keyword: ''));
+    } else if (_searching) {
+      _search.clear();
     }
+    setState(() => _searching = !_searching);
   }
 
-  Future<void> _restoreAiCreated(Txn t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('featuresTransactionsRestoreCreatedTitle')),
-        content: Text(trKey('featuresTransactionsRestoreCreatedMessage')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('commonConfirm')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ApiClient.instance.restoreAiCreatedTransaction(t.id);
-      await _refreshDashboardWidget();
-      if (mounted) toast(context, trKey('mobileLegacyDeleted'));
-      _transactionsChanged();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
+  // ── 單筆 ───────────────────────────────────────────────────
 
-  /// 還原「備註經 AI 修改」的交易（需確認）：先抓取預覽快照，備註復原為 AI 修改前的文字。
-  Future<void> _restoreAiNote(Txn t) async {
-    Map<String, dynamic> snapshot;
-    try {
-      snapshot = await ApiClient.instance.getAiNoteSnapshot(t.id);
-    } catch (e) {
-      if (mounted) toast(context, '$e');
+  void _open(Txn tx) {
+    if (_split) {
+      setState(() => _current = tx);
       return;
     }
-    if (!mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('featuresTransactionsRestoreNoteTitle')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(trKey('featuresTransactionsRestoreNoteConfirmMessage')),
-            const SizedBox(height: 12),
-            Text(
-              trKey('featuresTransactionsRestoreNoteCurrentLabel'),
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            Text('${snapshot['currentNote'] ?? ''}'),
-            const SizedBox(height: 8),
-            Text(
-              trKey('featuresTransactionsRestoreNotePreviewLabel'),
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            Text('${snapshot['preAiNote'] ?? ''}'),
-          ],
+    // 蓋住底部導覽，明細的按鈕才放得下。
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TransactionDetailScreen(
+          transaction: tx,
+          refs: _refs,
+          linkedOf: _store.linkedOf,
+          onChanged: _changed,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('commonConfirm')),
-          ),
-        ],
       ),
     );
-    if (ok != true) return;
-    try {
-      await ApiClient.instance.restoreAiNote(
-        t.id,
-        snapshot['updatedAt'] as num,
+  }
+
+  Future<void> _after(Future<TxOutcome> action) async {
+    final outcome = await action;
+    if (outcome == TxOutcome.none) return;
+    if (mounted) setState(_endSelecting);
+    // 剛說過沒收到回應，重讀又失敗時不要再跳一次提示。
+    _changed(quiet: outcome == TxOutcome.unsure);
+  }
+
+  Future<TxOutcome> _delete(List<Txn> items) async {
+    final outcome = await txDelete(
+      context,
+      items,
+      _refs ?? TxRefs.empty,
+      linkedOf: _store.linkedOf,
+    );
+    // 右邊正在看的可能是一起刪掉的另一邊。
+    if (_current case final current?
+        when outcome == TxOutcome.changed &&
+            items.any((item) => txSameGroup(item, current))) {
+      _current = null;
+    }
+    return outcome;
+  }
+
+  // ── 多選 ───────────────────────────────────────────────────
+
+  void _endSelecting() {
+    _picking = false;
+    _selected.clear();
+  }
+
+  void _toggle(Txn tx) {
+    if (!_selected.containsKey(tx.id) && _selected.length >= txBatchLimit) {
+      apToast(
+        context,
+        trKey('featuresTransactionsBatchLimit', {'count': txBatchLimit}),
+        kind: ApToastKind.plain,
       );
-      await _refreshDashboardWidget();
-      if (mounted) toast(context, trKey('mobileLegacyDeleted'));
-      _transactionsChanged();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
+      return;
+    }
+    setState(() {
+      if (_selected.remove(tx.id) == null) _selected[tx.id] = tx;
+    });
+  }
+
+  Future<void> _batch(
+    Future<TxOutcome> Function(List<Txn> items) action,
+  ) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _after(action(_selected.values.toList()));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
+  // ── 草稿 ───────────────────────────────────────────────────
+
   Future<void> _openDrafts() async {
-    final source = !NotificationCapturePlatform.supported.value
-        ? 'offline'
-        : await showModalBottomSheet<String>(
-            context: context,
-            useRootNavigator: true,
-            useSafeArea: true,
-            builder: (context) => SafeArea(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.all(ApSpace.lg),
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      trKey('uxDrafts'),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.edit_note_outlined),
-                    title: Text(trKey('offlineDraftsTitle')),
-                    onTap: () => Navigator.pop(context, 'offline'),
-                  ),
-                  if (NotificationCapturePlatform.supported.value)
-                    ListTile(
-                      leading: const Icon(Icons.receipt_long_outlined),
-                      title: Text(trKey('notificationCaptureDrafts')),
-                      onTap: () => Navigator.pop(context, 'notification'),
-                    ),
-                ],
-              ),
-            ),
-          );
-    if (!mounted || source == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => source == 'offline'
-            ? const OfflineDraftsScreen()
-            : NotificationDraftsScreen(
-                onLedgerChanged: widget.onLedgerChanged,
-                onPosted: _transactionsChanged,
-              ),
-      ),
+    final opened = await txOpenDrafts(
+      context,
+      onLedgerChanged: widget.onLedgerChanged,
+      onPosted: _changed,
     );
-    _transactionsChanged();
+    if (opened && mounted) _changed();
   }
 
+  // ── 畫面 ───────────────────────────────────────────────────
+
   @override
-  Widget build(BuildContext context) {
-    final readOnly = ApiClient.instance.activeLedgerReadOnly;
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacyTransactions8084a8ea'))),
-      // viewer 帳本不顯示新增入口（伺服器端同樣會拒絕寫入）。
-      floatingActionButton: ApiClient.instance.activeLedgerReadOnly
-          ? null
-          : RecordButton(onPressed: () => _openForm()),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ApSpace.lg,
-              0,
-              ApSpace.lg,
-              ApSpace.sm,
-            ),
-            child: Column(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: ApiClient.instance.activeLedgerReadOnlyChanges,
+    builder: (context, readOnly, _) => PopScope(
+      // 多選中按返回，是離開多選。
+      canPop: !_selecting,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) setState(_endSelecting);
+      },
+      child: Builder(builder: (context) => _page(context, readOnly)),
+    ),
+  );
+
+  Widget _page(BuildContext context, bool readOnly) {
+    final selecting = _selecting;
+    final covers = TxNavCover.applies(context);
+    final bar = selecting ? _selectionBar() : null;
+    return TxNavCover(
+      bar: covers ? bar : null,
+      child: ApScaffold(
+        titleWidget: selecting
+            ? LedgerTitle(
+                canSwitch: false,
+                child: TxSelectionTitle(
+                  items: _selected.values.toList(),
+                  oneAccount: _store.filter.accountId.isNotEmpty,
+                ),
+              )
+            : TxTitle(readOnly: readOnly),
+        actions: selecting
+            ? [
+                ApIconButton(
+                  icon: ApIcons.x,
+                  label: trKey('uiAppTxSelectEnd'),
+                  onPressed: () => setState(_endSelecting),
+                ),
+              ]
+            : _actions(),
+        body: LayoutBuilder(
+          builder: (context, box) {
+            _split = box.maxWidth >= _splitWidth;
+            final list = _list(readOnly);
+            if (!_split) return list;
+            return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (readOnly)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: ApSpace.sm),
-                    child: Text(trKey('ledgerReadOnlyNotice')),
-                  ),
-                TextField(
-                  controller: _search,
-                  onChanged: _updateSearch,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    labelText: trKey('mobileLegacyNoteKeyword'),
-                    prefixIcon: const Icon(Icons.search),
-                  ),
+                SizedBox(
+                  width: (box.maxWidth * .5).clamp(360, 480),
+                  child: list,
                 ),
-                const SizedBox(height: ApSpace.sm),
-                FutureBuilder<_TransactionsData>(
-                  future: _future,
-                  builder: (context, snapshot) {
-                    final data =
-                        snapshot.connectionState == ConnectionState.done
-                        ? snapshot.data
-                        : null;
-                    final count = _activeFilterCount;
-                    final summary = [
-                      if (_filter != 'all') _typeLabel(_filter),
-                      if (_includedInStats) trKey('uxIncludedInStats'),
-                      if (_dateFrom case final from?) _ymd(from),
-                      if (_dateTo case final to?) _ymd(to),
-                      if (_filterAccountId != null && data != null)
-                        ...data.accounts
-                            .where((item) => item.id == _filterAccountId)
-                            .map((item) => item.name),
-                      if (_filterCategoryId != null && data != null)
-                        ...data.categories
-                            .where((item) => item.id == _filterCategoryId)
-                            .map((item) => item.name),
-                    ];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: ApSpace.sm,
-                          runSpacing: ApSpace.xs,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: data == null
-                                  ? null
-                                  : () => _openFilters(data),
-                              icon: const Icon(Icons.tune),
-                              label: Text(
-                                count == 0
-                                    ? trKey('mobileLegacyFilter')
-                                    : "${trKey('mobileLegacyFilter')} ($count)",
-                              ),
-                            ),
-                            ValueListenableBuilder<int>(
-                              valueListenable:
-                                  OfflineDraftService.instance.pendingCount,
-                              builder: (context, offlineCount, _) =>
-                                  ValueListenableBuilder(
-                                    valueListenable:
-                                        NotificationCapturePlatform.snapshot,
-                                    builder: (context, snapshot, _) {
-                                      final draftCount =
-                                          (OfflineDraftService
-                                                      .instance
-                                                      .ledgerId ==
-                                                  ApiClient
-                                                      .instance
-                                                      .activeLedgerId
-                                              ? offlineCount
-                                              : 0) +
-                                          (NotificationCapturePlatform
-                                                  .supported
-                                                  .value
-                                              ? snapshot.drafts.length
-                                              : 0);
-                                      final label = trKey('uxDrafts');
-                                      return TextButton.icon(
-                                        onPressed: _openDrafts,
-                                        icon: const Icon(
-                                          Icons.edit_note_outlined,
-                                        ),
-                                        label: Text(
-                                          draftCount == 0
-                                              ? label
-                                              : '$label ($draftCount)',
-                                        ),
-                                      );
-                                    },
-                                  ),
-                            ),
-                            if (data != null && data.pages > 1)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: trKey('commonPreviousPage'),
-                                    onPressed: data.page > 1
-                                        ? () => _reload(page: data.page - 1)
-                                        : null,
-                                    icon: const Icon(Icons.chevron_left),
-                                  ),
-                                  Text('${data.page} / ${data.pages}'),
-                                  IconButton(
-                                    tooltip: trKey('commonNextPage'),
-                                    onPressed: data.page < data.pages
-                                        ? () => _reload(page: data.page + 1)
-                                        : null,
-                                    icon: const Icon(Icons.chevron_right),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        if (summary.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: ApSpace.sm),
-                            child: Text(summary.join(' · ')),
-                          ),
-                      ],
-                    );
-                  },
-                ),
+                VerticalDivider(width: 1, color: context.ap.line),
+                Expanded(child: _pane()),
               ],
-            ),
-          ),
-          Expanded(
-            child: AsyncView<_TransactionsData>(
-              future: _future,
-              onRetry: _reload,
-              builder: (context, data) {
-                final list = data.items;
-                if (list.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.receipt_long,
-                    message: trKey(
-                      _hasFilters
-                          ? 'mobileLegacyNoTransactionsMatchTheseFilters'
-                          : readOnly
-                          ? 'ledgerReadOnlyNotice'
-                          : 'uxEmptyLedgerHint',
-                    ),
-                    onAction: _hasFilters ? _clearFilters : null,
-                    actionLabel: _hasFilters
-                        ? trKey('mobileLegacyClearFilters')
-                        : null,
-                  );
-                }
-                return RefreshIndicator(
-                  onRefresh: () async => _reload(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      ApSpace.md + 2,
-                      ApSpace.sm,
-                      ApSpace.md + 2,
-                      96,
-                    ),
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    itemCount: list.length,
-                    itemBuilder: (context, i) {
-                      final t = list[i];
-                      return StaggerIn(
-                        index: i,
-                        child: Dismissible(
-                          key: ValueKey(t.id),
-                          direction: readOnly
-                              ? DismissDirection.none
-                              : DismissDirection.endToStart,
-                          // 由 confirmDismiss 跳出確認並執行刪除；回傳 false 時列項不會被移除。
-                          confirmDismiss: (_) => _delete(t),
-                          background: Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.error,
-                              borderRadius: ApRadius.rMd,
-                            ),
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: ApSpace.xl,
-                            ),
-                            child: const Icon(
-                              Icons.delete,
-                              color: Colors.white,
-                            ),
-                          ),
-                          child: _TxnTile(
-                            t: t,
-                            categoryName: data.catName[t.categoryId],
-                            onViewInvoice:
-                                t.linkedInvoice == null ||
-                                    _invalidatedInvoiceLinks.contains(
-                                      t.linkedInvoice,
-                                    )
-                                ? null
-                                : () => _openInvoice(t, data),
-                            onTap: _isDashboardDrilldown
-                                ? () => _openDetails(t, data)
-                                : readOnly
-                                ? null
-                                : () {
-                                    if (t.type == 'transfer') {
-                                      toast(
-                                        context,
-                                        trKey(
-                                          'mobileLegacyEditTransfersInTheWebApp',
-                                        ),
-                                      );
-                                    } else if (t.isFxFee) {
-                                      toast(
-                                        context,
-                                        trKey(
-                                          'mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe',
-                                        ),
-                                      );
-                                    } else {
-                                      _openForm(t);
-                                    }
-                                  },
-                            onLongPress: readOnly ? null : () => _delete(t),
-                            onDelete: readOnly ? null : () => _delete(t),
-                            onRestoreCreated: !readOnly && t.aiCreated
-                                ? () => _restoreAiCreated(t)
-                                : null,
-                            onRestoreNote: !readOnly && t.noteAiModified
-                                ? () => _restoreAiNote(t)
-                                : null,
-                            onViewRepaymentSummary:
-                                t.repaymentSummaryId.isNotEmpty
-                                ? () => _openRepaymentSummary(
-                                    t.repaymentSummaryId,
-                                  )
-                                : null,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+            );
+          },
+        ),
+        bottom: bar == null || covers
+            ? null
+            : ApCard(padding: const EdgeInsets.all(4), child: bar),
       ),
     );
   }
-}
 
-class _TxnTile extends StatelessWidget {
-  final Txn t;
-  final String? categoryName;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  final VoidCallback? onDelete;
-  final VoidCallback? onRestoreCreated;
-  final VoidCallback? onRestoreNote;
-  final VoidCallback? onViewRepaymentSummary;
-  final VoidCallback? onViewInvoice;
-  const _TxnTile({
-    required this.t,
-    required this.categoryName,
-    required this.onTap,
-    required this.onLongPress,
-    required this.onDelete,
-    required this.onViewInvoice,
-    this.onRestoreCreated,
-    this.onRestoreNote,
-    this.onViewRepaymentSummary,
-  });
+  List<Widget> _actions() => [
+    ApIconButton(
+      icon: _searching ? ApIcons.searchX : ApIcons.search,
+      label: trKey(_searching ? 'uiAppTxSearchClose' : 'uiAppTxSearch'),
+      onPressed: _toggleSearch,
+    ),
+    const ApHideAmountsButton(),
+    TxDraftWatcher(
+      builder: (context, count) => ApIconButton(
+        icon: ApIcons.inbox,
+        label: count.total == 0
+            ? trKey('uiAppTxDrafts')
+            : trKey('uiAppTxDraftsN', {'count': count.total}),
+        badge: count.total,
+        onPressed: _openDrafts,
+      ),
+    ),
+  ];
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final invoice = t.linkedInvoice;
-    final onOpenInvoice = onViewInvoice;
-    final isIncome = t.type == 'income';
-    final isTransfer = switch (t.type) {
-      'transfer' || 'transfer_in' || 'transfer_out' => true,
-      _ => false,
-    };
-    final color = isTransfer
-        ? scheme.onSurfaceVariant
-        : flowColor(income: isIncome, context: context);
-    final icon = isTransfer
-        ? Icons.swap_horiz
-        : (isIncome ? Icons.south_west : Icons.north_east);
-    final title = categoryName?.isNotEmpty == true
-        ? categoryName!
-        : t.catName?.isNotEmpty == true
-        ? t.catName!
-        : (isTransfer
-              ? trKey('featuresTransactionsTransfer')
-              : (t.note.isEmpty ? trKey('dashboardUncategorized') : t.note));
+  Widget _selectionBar() => TxSelectionBar(
+    busy: _busy || _selected.isEmpty,
+    onCategory: () => _batch(
+      (items) => txChangeCategory(context, items, _refs ?? TxRefs.empty),
+    ),
+    onDate: () => _batch((items) => txChangeDate(context, items)),
+    onTags: () => _batch((items) => txChangeTags(context, items)),
+    onDelete: () => _batch(_delete),
+  );
 
-    return LedgerCard(
-      margin: const EdgeInsets.only(bottom: ApSpace.sm),
-      padding: EdgeInsets.zero,
-      onTap: onTap,
-      child: ListTile(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: ApSpace.md + 2,
-          vertical: ApSpace.xs,
+  Widget _list(bool readOnly) => Column(
+    children: [
+      if (_searching)
+        TxSearchBox(
+          controller: _search,
+          onSearch: (keyword) {
+            if (keyword == _store.filter.keyword) return;
+            _filter(_store.filter.copyWith(keyword: keyword));
+          },
         ),
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.14),
-          child: Icon(icon, color: color, size: 20),
-        ),
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Wrap(
-          spacing: 6,
-          runSpacing: 2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(t.date),
-            if (t.reportCategoryAmount != null &&
-                t.reportCategoryAmount != t.amount)
-              _TxnMeta(
-                icon: Icons.pie_chart_outline,
-                label: trKey('featuresTransactionsReportCategoryAmount', {
-                  'amount': twd(t.reportCategoryAmount!),
-                }),
+      Expanded(
+        child: TxList(
+          key: _listKey,
+          store: _store,
+          refs: _refs,
+          header: [
+            ListenableBuilder(
+              listenable: _store,
+              builder: (context, _) => TxFilterBar(
+                filter: _store.filter,
+                refs: _refs ?? TxRefs.empty,
+                tags: _tagNames,
+                onChanged: _choose,
               ),
-            if (t.note.isNotEmpty &&
-                (categoryName?.isNotEmpty == true ||
-                    t.catName?.isNotEmpty == true))
-              Text(t.note, maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (t.attachmentCount > 0)
-              _TxnMeta(
-                icon: Icons.image_outlined,
-                label: '${t.attachmentCount}',
+            ),
+            const SizedBox(height: 8),
+            if (!_drilldown) TxDraftNotice(onTap: _openDrafts),
+            ListenableBuilder(
+              listenable: _store,
+              builder: (context, _) => TxListBar(
+                count: _store.loaded && _store.error == null
+                    ? _store.shownTotal
+                    : null,
+                canSelect: !readOnly && _store.items.isNotEmpty,
+                onSelect: _selecting
+                    ? null
+                    : () => setState(() => _picking = true),
+                onCalendar: _drilldown ? null : _openCalendar,
               ),
-            if (t.aiCreated)
-              _TxnMeta(
-                icon: Icons.auto_awesome_outlined,
-                label: trKey('featuresTransactionsAiCreated'),
-              ),
-            if (t.noteAiModified)
-              _TxnMeta(
-                icon: Icons.edit_note_outlined,
-                label: trKey('featuresTransactionsNoteAiModified'),
-              ),
-            if (t.repaymentSummaryId.isNotEmpty)
-              _TxnMeta(
-                icon: Icons.account_balance_wallet_outlined,
-                label: trKey('featuresTransactionsViewRepaymentAllocation'),
-              ),
-            if (invoice != null && onOpenInvoice != null)
-              SizedBox(
-                width: double.infinity,
-                child: TransactionInvoiceButton(
-                  invoice: invoice,
-                  onOpen: onOpenInvoice,
-                ),
-              ),
+            ),
           ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TransactionAmount(t, color: color),
-            if (onDelete != null ||
-                onRestoreCreated != null ||
-                onRestoreNote != null ||
-                onViewRepaymentSummary != null)
-              PopupMenuButton<String>(
-                tooltip: trKey('mobileLegacyMore'),
-                onSelected: (value) {
-                  switch (value) {
-                    case 'delete':
-                      onDelete?.call();
-                      break;
-                    case 'restore-created':
-                      onRestoreCreated?.call();
-                      break;
-                    case 'restore-note':
-                      onRestoreNote?.call();
-                      break;
-                    case 'repayment':
-                      onViewRepaymentSummary?.call();
-                      break;
-                  }
-                },
-                itemBuilder: (_) => [
-                  if (onRestoreCreated != null)
-                    PopupMenuItem(
-                      value: 'restore-created',
-                      child: Text(trKey('featuresTransactionsRestoreCreated')),
-                    ),
-                  if (onRestoreNote != null)
-                    PopupMenuItem(
-                      value: 'restore-note',
-                      child: Text(trKey('featuresTransactionsRestoreNote')),
-                    ),
-                  if (onViewRepaymentSummary != null)
-                    PopupMenuItem(
-                      value: 'repayment',
-                      child: Text(
-                        trKey('featuresTransactionsViewRepaymentAllocation'),
-                      ),
-                    ),
-                  if (onDelete != null)
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text(
-                        trKey('commonDelete'),
-                        style: TextStyle(color: scheme.error),
-                      ),
-                    ),
-                ],
-              ),
-          ],
+          newcomer: _drilldown ? null : _newcomer(readOnly),
+          selecting: _selecting,
+          onAdd: _add,
+          selected: _selected.keys.toSet(),
+          current: _split ? _current : null,
+          readOnly: readOnly,
+          monthly: !_drilldown,
+          onRefresh: _refresh,
+          onOpen: _open,
+          onSelect: _toggle,
+          onCategory: (tx) =>
+              _after(txChangeCategory(context, [tx], _refs ?? TxRefs.empty)),
+          onDelete: (tx) => _after(_delete([tx])),
+          onFilter: _choose,
         ),
       ),
-    );
-  }
-}
+    ],
+  );
 
-class _TxnMeta extends StatelessWidget {
-  final IconData icon;
-  final String label;
+  void _openCalendar() => unawaited(
+    Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => const CalendarScreen())),
+  );
 
-  const _TxnMeta({required this.icon, required this.label});
+  void _add() => unawaited(
+    Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const TransactionFormScreen(),
+      ),
+    ),
+  );
 
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+  /// 整本帳還沒有交易：只有一張大卡，和還沒送出的草稿。
+  Widget _newcomer(bool readOnly) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 2),
-        Text(label, style: TextStyle(fontSize: 12, color: color)),
-      ],
-    );
-  }
-}
-
-String _typeLabel(String type) => trKey(switch (type) {
-  'expense' => 'dashboardOverviewExpense',
-  'income' => 'dashboardOverviewIncome',
-  'transfer' => 'featuresTransactionsTransfer',
-  _ => 'mobileLegacyAll',
-});
-
-/// 交易進階篩選：類型、日期區間、帳戶與分類。
-class _TxnFilterSheet extends StatefulWidget {
-  final List<Account> accounts;
-  final List<Category> categories; // 父分類 + 其子分類（依序）
-  final DateTime? dateFrom;
-  final DateTime? dateTo;
-  final String? accountId;
-  final String? categoryId;
-  final String type;
-  final bool includedInStats;
-  final VoidCallback onClear;
-  final void Function(
-    String type,
-    DateTime? from,
-    DateTime? to,
-    String? accountId,
-    String? categoryId,
-    bool includedInStats,
-  )
-  onApply;
-
-  const _TxnFilterSheet({
-    required this.accounts,
-    required this.categories,
-    required this.dateFrom,
-    required this.dateTo,
-    required this.accountId,
-    required this.categoryId,
-    required this.type,
-    required this.includedInStats,
-    required this.onClear,
-    required this.onApply,
-  });
-
-  @override
-  State<_TxnFilterSheet> createState() => _TxnFilterSheetState();
-}
-
-class _TxnFilterSheetState extends State<_TxnFilterSheet> {
-  late DateTime? _from = widget.dateFrom;
-  late DateTime? _to = widget.dateTo;
-  late String? _accountId = widget.accountId;
-  late String? _categoryId = widget.categoryId;
-  late String _type = widget.type;
-  late bool _includedInStats = widget.includedInStats;
-
-  static String _ymd(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  Future<void> _pick(bool isFrom) async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: (isFrom ? _from : _to) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (d != null && mounted) setState(() => isFrom ? _from = d : _to = d);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    // 下拉值需存在於選項中，否則重設為 null（全部）。
-    final accountId = widget.accounts.any((a) => a.id == _accountId)
-        ? _accountId
-        : null;
-    final categoryId = widget.categories.any((c) => c.id == _categoryId)
-        ? _categoryId
-        : null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, bottom + 16),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              trKey('mobileLegacyFilterTransactions'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: ApSpace.md),
-            DropdownButtonFormField<String>(
-              initialValue: _type,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: trKey('featuresCommonType'),
-              ),
-              items: [
-                for (final type in ['all', 'expense', 'income', 'transfer'])
-                  DropdownMenuItem(
-                    value: type,
-                    enabled: type != 'transfer' || !_includedInStats,
-                    child: Text(_typeLabel(type)),
-                  ),
-              ],
-              onChanged: (type) {
-                if (type != null) setState(() => _type = type);
-              },
-            ),
-            SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: Icon(Icons.calendar_today, size: 18),
-                    label: Text(
-                      _from == null
-                          ? trKey('mobileLegacyStartDate')
-                          : _ymd(_from!),
-                    ),
-                    onPressed: () => _pick(true),
-                  ),
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: Icon(Icons.event, size: 18),
-                    label: Text(
-                      _to == null ? trKey('mobileLegacyEndDate') : _ymd(_to!),
-                    ),
-                    onPressed: () => _pick(false),
-                  ),
-                ),
-                if (_from != null || _to != null)
-                  IconButton(
-                    icon: Icon(Icons.clear),
-                    tooltip: trKey('mobileLegacyClearDates'),
-                    onPressed: () => setState(() {
-                      _from = null;
-                      _to = null;
-                    }),
-                  ),
-              ],
-            ),
-            SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              initialValue: accountId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: trKey('featuresCommonAccount'),
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: null,
-                  child: Text(trKey('mobileLegacyAllAccounts')),
-                ),
-                for (final a in widget.accounts)
-                  DropdownMenuItem(value: a.id, child: Text(a.name)),
-              ],
-              onChanged: (v) => setState(() => _accountId = v),
-            ),
-            SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              initialValue: categoryId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: trKey('dashboardTableCategory'),
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: null,
-                  child: Text(trKey('mobileLegacyAllCategories')),
-                ),
-                // 父分類顯示「名稱（全部）」並可選；選了會篩出該父分類底下所有交易。
-                // 子分類縮排顯示於所屬父分類之下。
-                for (final c in widget.categories)
-                  DropdownMenuItem(
-                    value: c.id,
-                    child: Text(
-                      c.isParent
-                          ? trKey('mobileDynamicAllForName', {'name': c.name})
-                          : '  ${c.name}',
-                      style: c.isParent
-                          ? TextStyle(fontWeight: FontWeight.w600)
-                          : null,
-                    ),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _categoryId = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(trKey('uxIncludedInStats')),
-              value: _includedInStats,
-              onChanged: (value) => setState(() {
-                _includedInStats = value;
-                if (value && _type == 'transfer') _type = 'all';
-              }),
-            ),
-            SizedBox(height: 12),
-            TextButton(
-              onPressed: () {
-                widget.onClear();
-                Navigator.pop(context);
-              },
-              child: Text(trKey('mobileLegacyClearFilters')),
-            ),
-            FilledButton(
-              onPressed: (_from != null && _to != null && _from!.isAfter(_to!))
-                  ? null
-                  : () {
-                      widget.onApply(
-                        _type,
-                        _from,
-                        _to,
-                        _accountId,
-                        _categoryId,
-                        _includedInStats,
-                      );
-                      Navigator.pop(context, true);
-                    },
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: Text(trKey('mobileLegacyApply')),
-            ),
-          ],
+        TxDraftNotice(onTap: _openDrafts),
+        FirstEntryCard(
+          title: trKey('uiAppTxEmpty'),
+          onAdd: readOnly ? null : _add,
+          onImport: readOnly
+              ? null
+              : () => unawaited(txOpenWeb(context, '/settings/export')),
         ),
-      ),
+      ],
+    ),
+  );
+
+  Widget _pane() {
+    final current = _current;
+    if (current == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            trKey('uiAppTxPickOne'),
+            textAlign: TextAlign.center,
+            style: ApType.body.copyWith(color: context.ap.text3),
+          ),
+        ),
+      );
+    }
+    return TxDetailView(
+      key: ValueKey(current.id),
+      transaction: current,
+      refs: _refs,
+      linkedOf: _store.linkedOf,
+      onChanged: _changed,
+      onClose: () => setState(() => _current = null),
     );
   }
 }

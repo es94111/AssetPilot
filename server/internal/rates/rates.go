@@ -33,6 +33,16 @@ func Load(ctx context.Context, db dbq.DBTX, ownerID string) (Map, error) {
 	return m, nil
 }
 
+// Lookup 依序採用使用者設定與內建的預設匯率，和 ToTWD 相同，但兩個都沒有時回傳 false，不當成 1。
+func (m Map) Lookup(currency string) (float64, bool) {
+	currency = money.NormalizeCurrency(currency)
+	rate := m[currency]
+	if rate <= 0 {
+		rate = money.DefaultExchangeRates()[currency]
+	}
+	return rate, rate > 0 && !math.IsInf(rate, 0)
+}
+
 func stored(ctx context.Context, db dbq.DBTX, ownerID, currency string) (string, error) {
 	text, err := dbq.New(db).RatesOne(ctx, dbq.RatesOneParams{UserID: ownerID, Currency: currency})
 	if errors.Is(err, pgx.ErrNoRows) {

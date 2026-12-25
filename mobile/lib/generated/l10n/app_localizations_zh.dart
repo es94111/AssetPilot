@@ -144,9 +144,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationCaptureStorageError => '這支 iPhone 暫時無法更新通知草稿。請稍後重試。';
 
   @override
-  String get notificationCaptureChooseDate => '選擇交易日期';
-
-  @override
   String get notificationCaptureReviewTitle => '確認通知草稿';
 
   @override
@@ -174,9 +171,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonEdit => '編輯';
 
   @override
-  String get commonConfirm => '確認';
-
-  @override
   String get commonClose => '關閉';
 
   @override
@@ -186,68 +180,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonAdd => '新增';
 
   @override
-  String get commonBack => '返回';
-
-  @override
-  String get commonSearch => '搜尋';
-
-  @override
-  String get commonLanguage => '語言';
-
-  @override
   String get commonClear => '清除';
 
   @override
   String get commonSaving => '儲存中...';
 
   @override
-  String get commonConfirmDelete => '確認刪除';
-
-  @override
-  String get commonPreviousPage => '上一頁';
-
-  @override
-  String get commonNextPage => '下一頁';
-
-  @override
-  String commonTotalRecords(Object count) {
-    return '共 $count 筆';
-  }
-
-  @override
-  String get commonPerPage => '每頁';
-
-  @override
-  String commonRecordsUnit(Object count) {
-    return '$count 筆';
-  }
-
-  @override
-  String get commonNoData => '尚無資料';
-
-  @override
-  String get navSectionsFinance => '財務管理';
-
-  @override
-  String get navSectionsStocks => '股票投資';
-
-  @override
-  String get navSectionsSystem => '系統設定';
-
-  @override
-  String get navDashboard => '儀表板';
-
-  @override
-  String get navTransactions => '交易記錄';
-
-  @override
   String get navReports => '統計報表';
-
-  @override
-  String get navBudget => '預算管理';
-
-  @override
-  String get navInfoBoard => '資訊版';
 
   @override
   String get navAccounts => '帳戶管理';
@@ -259,52 +198,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navRecurring => '固定收支';
 
   @override
-  String get navStocksPortfolio => '持股總覽';
-
-  @override
-  String get navStocksTransactions => '股票交易紀錄';
-
-  @override
-  String get navStocksDividends => '股利紀錄';
-
-  @override
-  String get navStocksRealized => '實現損益';
-
-  @override
-  String get navStocksSettings => '股票設定';
-
-  @override
-  String get navExportImport => '資料匯出匯入';
-
-  @override
-  String get navAccount => '帳號設定';
-
-  @override
-  String get navApiCredits => 'API 授權';
-
-  @override
   String get navAdmin => '管理員';
-
-  @override
-  String get navTitleStocks => '持股總覽';
-
-  @override
-  String get navTitleStockTransactions => '股票交易紀錄';
-
-  @override
-  String get navTitleStockDividends => '股票股利紀錄';
-
-  @override
-  String get navTitleStockRealized => '股票實現損益';
-
-  @override
-  String get navTitleStockSettings => '股票交易設定';
-
-  @override
-  String get navTitleApiCredits => 'API 使用與授權';
-
-  @override
-  String get shellFallbackUser => '使用者';
 
   @override
   String get shellLogout => '登出';
@@ -313,85 +207,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shellVersionInfo => '版本資訊';
 
   @override
-  String get shellOpenMenu => '開啟選單';
-
-  @override
-  String get shellSkipToContent => '跳至主要內容';
-
-  @override
-  String get shellThemeLight => '亮色';
-
-  @override
-  String get shellThemeSystem => '系統';
-
-  @override
-  String get shellThemeDark => '暗色';
-
-  @override
-  String get shellChangelogLoading => '正在讀取版本資訊...';
-
-  @override
   String get shellChangelogLoadFailed => '讀取版本資訊失敗';
-
-  @override
-  String get shellChangelogUnknownVersion => '未知';
-
-  @override
-  String get shellChangelogCurrentVersion => '目前版本';
-
-  @override
-  String get shellChangelogUpdatableVersion => '可更新版本';
 
   @override
   String get shellChangelogUpToDate => '已是最新版本';
 
   @override
-  String get shellChangelogUpdatableContent => '可更新內容';
-
-  @override
   String get shellChangelogRecentContent => '最近更新內容';
 
   @override
-  String get authLoginTab => '登入';
-
-  @override
-  String get authRegisterTab => '註冊';
-
-  @override
-  String get authSubtitleLogin => '歡迎回來，請登入您的帳號';
-
-  @override
-  String get authSubtitleRegister => '建立您的帳號，開始記帳';
-
-  @override
-  String get authEmailLabel => '電子信箱';
-
-  @override
-  String get authPasswordLabel => '密碼';
-
-  @override
-  String get authPasswordPlaceholder => '請輸入密碼';
-
-  @override
-  String get authDisplayNameLabel => '顯示名稱';
-
-  @override
-  String get authDisplayNamePlaceholder => '您的暱稱';
-
-  @override
-  String get authRegisterPasswordPlaceholder => '至少 8 位，含大小寫英文與數字';
-
-  @override
-  String get authTogglePassword => '切換密碼顯示';
-
-  @override
-  String get authTurnstileAria => 'Cloudflare Turnstile 真人驗證';
-
-  @override
   String get authLoginButton => '登入';
-
-  @override
-  String get authLoggingIn => '登入中…';
 
   @override
   String get authPasskeyButton => '使用 Passkey 登入';
@@ -406,15 +231,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineDraftsEmpty => '目前沒有離線草稿。';
 
   @override
-  String get offlineDraftsOnline => '已連線';
-
-  @override
-  String get offlineDraftsOffline => '離線中';
-
-  @override
-  String get offlineDraftsNotPostedYet => '尚未入帳';
-
-  @override
   String get offlineDraftsSavedHint => '已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。';
 
   @override
@@ -425,40 +241,16 @@ class AppLocalizationsZh extends AppLocalizations {
       '交易已經記好，但照片沒有上傳，也沒辦法先存在手機。請到這筆交易重新加照片。';
 
   @override
-  String offlineDraftsSavedAt(Object time) {
-    return '儲存於 $time';
-  }
-
-  @override
   String offlineDraftsPhotoPending(Object count) {
     return '另有 $count 張照片待補上傳';
   }
-
-  @override
-  String get offlineDraftsSubmit => '送出';
-
-  @override
-  String get offlineDraftsDiscardTitle => '捨棄這筆草稿？';
-
-  @override
-  String get offlineDraftsDiscardHint => '捨棄後無法復原，且不會計入任何帳目。';
 
   @override
   String get offlineDraftsDiscardPostedHint =>
       '這筆交易已經在帳上，不會受影響。捨棄後，還沒上傳的照片不會補傳。';
 
   @override
-  String offlineDraftsPendingHint(Object count) {
-    return '有 $count 筆草稿等待確認。草稿不會自動入帳，請確認後再送出。';
-  }
-
-  @override
   String get offlineDraftsSubmitAll => '全部送出';
-
-  @override
-  String offlineDraftsSubmitAllHint(Object count) {
-    return '將送出 $count 筆草稿。送出後才會計入帳目。';
-  }
 
   @override
   String get offlineDraftsConfirmSubmitAll => '確認送出全部草稿？';
@@ -472,406 +264,576 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String offlineDraftsFailedCount(Object count) {
-    return '$count 筆送出失敗，請手動處理';
-  }
-
-  @override
-  String get authPasskeyVerifying => 'Passkey 驗證中…';
-
-  @override
   String get authGoogleButton => '使用 Google 登入';
-
-  @override
-  String get authGoogleVerifying => 'Google 驗證中…';
-
-  @override
-  String get authRegisterSubmit => '立即註冊';
-
-  @override
-  String get authRegistering => '註冊中…';
-
-  @override
-  String get authErrorsTurnstileRequired => '請先完成真人驗證';
 
   @override
   String get authErrorsLoginFailed => '登入失敗';
 
   @override
-  String get authErrorsRegisterFailed => '註冊失敗';
-
-  @override
-  String get authErrorsGoogleNotConfigured => 'Google 登入尚未設定完成';
-
-  @override
-  String get authErrorsGoogleComponentNotLoaded => 'Google 登入元件尚未載入';
-
-  @override
   String get authErrorsGoogleStateFailed => '無法建立 Google 登入狀態';
 
   @override
-  String get authErrorsGoogleNoCode => '未收到 Google 授權碼';
+  String get uiSettingsReload => '重新讀取';
 
   @override
-  String get authErrorsGoogleFailed => 'Google 登入失敗';
+  String get uiSettingsNotNow => '先不要';
 
   @override
-  String get authErrorsGoogleCancelled => 'Google 登入已取消';
+  String get uiSettingsOffline => '現在沒有網路，什麼都沒有改。連上後再試一次。';
 
   @override
-  String get authErrorsPasskeyUnsupported => '此瀏覽器不支援 Passkey';
+  String get uiSettingsUnsure => '沒收到回應，不確定有沒有改好。請重新讀取，看看現在的樣子再決定。';
 
   @override
-  String get authErrorsPasskeyChallengeFailed => '無法建立 Passkey 登入挑戰';
+  String get uiSettingsFailed => '沒有完成，什麼都沒有改。請過一會兒再試一次。';
 
   @override
-  String get authErrorsPasskeyFailed => 'Passkey 登入失敗';
+  String get uiSettingsUnread => '讀不到';
 
   @override
-  String get settingsTitle => '設定';
+  String uiSettingsShowAll(Object count) {
+    return '顯示全部 $count 筆';
+  }
 
   @override
-  String get settingsLanguageTitle => '語言';
+  String get uiSettingsShowLess => '收起來';
 
   @override
-  String get settingsLanguageDescription => '選擇介面與通知（Email）使用的語言。';
+  String uiSettingsWhen(Object day, Object time) {
+    return '$day $time';
+  }
 
   @override
-  String get settingsLanguageSaved => '語言偏好已更新';
+  String get uiSettingsDeviceUnknown => '認不出來的裝置';
 
   @override
-  String get settingsAccountTitle => '帳號設定';
+  String get uiSettingsSafetyTitle => '現在安不安全';
 
   @override
-  String get settingsAccountProfileInfo => '帳號資訊';
+  String get uiSettingsSafetyGood => '目前安全';
 
   @override
-  String get settingsAccountEmail => '電子郵件';
+  String uiSettingsSafetyGoodHint(Object methods) {
+    return '有 $methods 種方式可以登入，也有復原碼。弄丟一台裝置還是進得來。';
+  }
 
   @override
-  String get settingsAccountDisplayName => '顯示名稱';
+  String get uiSettingsSafetySingle => '目前安全，但只有一種登入方式';
 
   @override
-  String get settingsAccountEditDisplayName => '修改顯示名稱';
+  String get uiSettingsSafetySingleHint => '弄丟的話，要用復原碼救回帳號。多加一把 Passkey 會更方便。';
 
   @override
-  String get settingsAccountUpdateName => '更新名稱';
+  String get uiSettingsSafetyLow => '復原碼快用完了';
 
   @override
-  String get settingsAccountSaving => '儲存中...';
+  String uiSettingsSafetyLowHint(Object count) {
+    return '只剩 $count 組。換一批新的，把舊的丟掉。';
+  }
 
   @override
-  String get settingsAccountSetLocalPassword => '設定本機密碼';
+  String get uiSettingsSafetyNoCodes => '還差一步：沒有復原碼';
 
   @override
-  String get settingsAccountChangePassword => '修改密碼';
+  String get uiSettingsSafetyNoCodesHint => '手機或 Passkey 弄丟時，要靠復原碼才救得回帳號。';
 
   @override
-  String get settingsAccountOauthOnlyPasswordHelp =>
-      '目前帳號僅支援第三方登入。設定本機密碼後，即可使用電子信箱與密碼登入。';
+  String get uiSettingsSafetyRisk => '弄丟就進不來了';
 
   @override
-  String get settingsAccountCurrentPassword => '目前密碼';
+  String get uiSettingsSafetyRiskHint => '只有一種登入方式，也沒有復原碼。現在就補一樣。';
 
   @override
-  String get settingsAccountNewPassword => '新密碼';
+  String get uiSettingsSafetyNone => '登出後會進不來';
 
   @override
-  String get settingsAccountConfirmNewPassword => '確認新密碼';
+  String get uiSettingsSafetyNoneHint => '這個帳號還沒有登入方式。請先新增一把 Passkey，再登出或換裝置。';
 
   @override
-  String get settingsAccountPasswordPlaceholder => '至少8碼，含大小寫英文、數字、特殊符號';
+  String get uiSettingsSafetyUnknown => '暫時沒辦法判斷';
 
   @override
-  String get settingsAccountUpdating => '更新中...';
+  String get uiSettingsSafetyUnknownHint => '登入方式或復原碼讀不到。你的帳號沒有改變。';
 
   @override
-  String get settingsAccountSetPassword => '設定密碼';
+  String get uiSettingsSafetyMethods => '登入方式';
 
   @override
-  String get settingsAccountUpdatePassword => '更新密碼';
+  String get uiSettingsSafetyCodes => '復原碼';
 
   @override
-  String get settingsAccountThemeTitle => '顯示主題';
+  String get uiSettingsSafetyDevices => '登入中的裝置';
 
   @override
-  String get settingsAccountThemeSystem => '跟隨系統';
+  String uiSettingsSafetyMethodCount(Object count) {
+    return '$count 種';
+  }
 
   @override
-  String get settingsAccountThemeLight => '淺色模式';
+  String uiSettingsSafetyCodeCount(Object count) {
+    return '剩 $count 組';
+  }
 
   @override
-  String get settingsAccountThemeDark => '深色模式';
+  String uiSettingsSafetyDeviceCount(Object count) {
+    return '$count 台';
+  }
 
   @override
-  String get settingsAccountDefaultCurrency => '預設貨幣';
+  String get uiSettingsSafetyZero => '沒有';
 
   @override
-  String get settingsAccountCurrencyCode => '幣別代碼';
+  String get uiSettingsSafetyAddPasskey => '現在新增 Passkey';
 
   @override
-  String get settingsAccountUpdateDefaultCurrency => '更新預設貨幣';
+  String get uiSettingsSafetyMakeCodes => '現在產生復原碼';
+
+  @override
+  String get uiSettingsMethodsTitle => '登入方式';
+
+  @override
+  String get uiSettingsMethodsHint => '用其中一種就能登入，這裡不用密碼。';
+
+  @override
+  String get uiSettingsMethodsGoogleOn => '已綁定。要換成另一個 Google 帳號時，請先解除綁定。';
+
+  @override
+  String get uiSettingsMethodsGoogleOff => '還沒綁定';
+
+  @override
+  String get uiSettingsMethodsGoogleClosed => '這個網站沒有開放 Google 登入，目前不能綁定。';
+
+  @override
+  String get uiSettingsMethodsGoogleIdle =>
+      '以前綁定過，但這個網站現在沒有開放 Google 登入，不能用來登入。';
+
+  @override
+  String get uiSettingsMethodsGoogleUnread => '讀不到這個網站的登入設定。';
+
+  @override
+  String get uiSettingsMethodsLink => '綁定 Google 帳號';
+
+  @override
+  String get uiSettingsMethodsUnlink => '解除綁定';
+
+  @override
+  String get uiSettingsMethodsUnlinkTitle => '解除綁定 Google？';
+
+  @override
+  String get uiSettingsMethodsUnlinkEffectsLogin => '之後不能再用這個 Google 帳號登入';
+
+  @override
+  String get uiSettingsMethodsUnlinkEffectsKeep => 'Passkey、已登入的裝置和帳目都不會變';
+
+  @override
+  String get uiSettingsMethodsUnlinkEffectsAgain =>
+      '隨時可以再綁定回來，或綁定另一個 Google 帳號';
+
+  @override
+  String get uiSettingsMethodsUnlinkBlocked =>
+      'Google 是你唯一的登入方式，解除後就進不來了。請先新增一把 Passkey。';
+
+  @override
+  String get uiSettingsMethodsUnlinked => '已解除綁定 Google';
+
+  @override
+  String get uiSettingsPasskeyNone => '還沒有 Passkey';
+
+  @override
+  String get uiSettingsPasskeyNoneHint => '建立後，用指紋、臉部或螢幕鎖就能登入。';
+
+  @override
+  String get uiSettingsPasskeyAdd => '新增 Passkey';
+
+  @override
+  String uiSettingsPasskeyMade(Object day) {
+    return '$day建立';
+  }
+
+  @override
+  String get uiSettingsPasskeySheetHint => 'Passkey 存在你的手機、電腦或密碼管理工具裡。';
+
+  @override
+  String get uiSettingsPasskeyName => '名稱';
+
+  @override
+  String get uiSettingsPasskeyNameHint => '寫下是哪一台裝置，之後才認得出來。';
+
+  @override
+  String get uiSettingsPasskeyNameNeeded => '請寫一個名稱。';
+
+  @override
+  String get uiSettingsPasskeySave => '存好名稱';
+
+  @override
+  String get uiSettingsPasskeyRenamed => '名稱改好了';
+
+  @override
+  String get uiSettingsPasskeyDelete => '刪除';
+
+  @override
+  String uiSettingsPasskeyDeleteTitle(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String get uiSettingsPasskeyEffectLogin => '之後不能再用它登入';
+
+  @override
+  String get uiSettingsPasskeyEffectDevices => '已經登入的裝置不會被登出';
+
+  @override
+  String get uiSettingsPasskeyEffectLocal => '裝置或密碼管理工具裡的那一份要自己刪';
+
+  @override
+  String get uiSettingsPasskeyLastBlocked =>
+      '這是你唯一的登入方式，刪掉就進不來了。請先新增另一把 Passkey，或綁定 Google。';
+
+  @override
+  String uiSettingsPasskeyDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiSettingsPasskeyUnread => '讀不到 Passkey 清單';
+
+  @override
+  String get uiSettingsCodesTitle => '復原碼';
+
+  @override
+  String get uiSettingsCodesHint => '手機弄丟、Passkey 不見時，用一組復原碼就能救回帳號。每組只能用一次。';
+
+  @override
+  String get uiSettingsCodesNone => '還沒有復原碼';
+
+  @override
+  String uiSettingsCodesLeft(Object count) {
+    return '還有 $count 組可以用';
+  }
+
+  @override
+  String uiSettingsCodesLeftHint(Object total, Object day) {
+    return '共 $total 組，$day產生';
+  }
+
+  @override
+  String get uiSettingsCodesUsedUp => '復原碼都用完了';
+
+  @override
+  String get uiSettingsCodesMake => '產生復原碼';
+
+  @override
+  String get uiSettingsCodesAgain => '換一批新的';
+
+  @override
+  String get uiSettingsCodesAgainTitle => '換一批新的復原碼？';
+
+  @override
+  String get uiSettingsSessionsTitle => '登入中的裝置';
+
+  @override
+  String get uiSettingsSessionsHint => '有不認得的，就把它登出。';
+
+  @override
+  String get uiSettingsSessionsHere => '這台裝置';
+
+  @override
+  String uiSettingsSessionsAt(Object when) {
+    return '$when 登入';
+  }
+
+  @override
+  String uiSettingsSessionsIp(Object ip) {
+    return 'IP $ip';
+  }
+
+  @override
+  String get uiSettingsSessionsEnd => '登出';
+
+  @override
+  String uiSettingsSessionsEndName(Object name) {
+    return '登出 $name';
+  }
+
+  @override
+  String get uiSettingsSessionsEndTitle => '登出這台裝置？';
+
+  @override
+  String get uiSettingsSessionsEffectNow => '那台裝置馬上要重新登入才能用';
+
+  @override
+  String get uiSettingsSessionsEffectUnsent =>
+      '它如果有還沒上傳的帳，會留在那台裝置，重新登入同一個帳號後再送出';
+
+  @override
+  String get uiSettingsSessionsEffectMethod => '不是你的裝置時，也要刪掉不認得的 Passkey，它才進不來';
+
+  @override
+  String uiSettingsSessionsDone(Object name) {
+    return '已登出「$name」';
+  }
+
+  @override
+  String get uiSettingsSessionsUnread => '讀不到登入中的裝置';
+
+  @override
+  String uiSettingsSessionsAll(Object count) {
+    return '顯示全部 $count 台';
+  }
+
+  @override
+  String get uiSettingsLoginsTitle => '登入紀錄';
+
+  @override
+  String uiSettingsLoginsHint(Object count) {
+    return '最近 $count 次成功的登入。';
+  }
+
+  @override
+  String get uiSettingsLoginsNone => '還沒有登入紀錄';
+
+  @override
+  String get uiSettingsLoginsUnread => '讀不到登入紀錄';
+
+  @override
+  String get uiSettingsLoginsAdmin => '管理員身分';
+
+  @override
+  String get uiSettingsLoginsLocal => '內部網路';
+
+  @override
+  String get uiSettingsLoginsPassword => '密碼';
+
+  @override
+  String get uiSettingsLoginsRecovery => '復原碼';
+
+  @override
+  String uiSettingsLoginsWith(Object method) {
+    return '用$method';
+  }
+
+  @override
+  String get uiSettingsProfileTitle => '個人資料';
+
+  @override
+  String get uiSettingsProfileName => '顯示名稱';
+
+  @override
+  String get uiSettingsProfileNameHint => '共用帳本的成員會看到';
+
+  @override
+  String get uiSettingsProfileNameSheet => '改顯示名稱';
+
+  @override
+  String get uiSettingsProfileNameNeeded => '請寫一個名稱。';
+
+  @override
+  String get uiSettingsProfileNameSaved => '名稱改好了';
+
+  @override
+  String get uiSettingsProfileEmail => '電子郵件';
+
+  @override
+  String get uiSettingsProfileEmailHint => '登入和邀請都認這個信箱，不能改';
+
+  @override
+  String get uiSettingsProfileUnset => '沒有設定';
+
+  @override
+  String get uiSettingsProfileSave => '存好';
+
+  @override
+  String get uiSettingsPrefsTitle => '記帳習慣';
+
+  @override
+  String get uiSettingsPrefsTimezone => '時區';
+
+  @override
+  String get uiSettingsPrefsTimezoneHint => '決定個人帳本的「今天」和每個月從哪裡算起';
+
+  @override
+  String get uiSettingsPrefsTimezoneSheet => '改時區';
+
+  @override
+  String get uiSettingsPrefsTimezoneBody =>
+      '個人帳本的今天、本月和固定收支的日期，都照這個時區算。已經記的帳不會改日期。共用帳本有自己的時區，不受影響。';
+
+  @override
+  String get uiSettingsPrefsTimezoneSaved => '時區改好了';
+
+  @override
+  String get uiSettingsPrefsCurrency => '預設幣別';
+
+  @override
+  String get uiSettingsPrefsCurrencyHint => '新增帳戶時先選這個';
+
+  @override
+  String get uiSettingsPrefsCurrencySheet => '改預設幣別';
+
+  @override
+  String get uiSettingsPrefsCurrencyBody => '只是新增時先幫你選好，已經有的帳戶和交易不會換幣別。';
+
+  @override
+  String get uiSettingsPrefsCurrencyBad => '請寫三個英文字母，例如 THB。';
+
+  @override
+  String get uiSettingsPrefsCurrencySaved => '預設幣別改好了';
+
+  @override
+  String get uiSettingsPrefsAssist => '智慧輔助';
+
+  @override
+  String get uiSettingsPrefsAssistHint => '記帳時建議分類，找出可能是固定收支的帳';
+
+  @override
+  String get uiSettingsPrefsAssistOn => '智慧輔助已打開';
+
+  @override
+  String get uiSettingsPrefsAssistOff => '智慧輔助已關閉';
+
+  @override
+  String get uiSettingsDataTitle => '我的資料';
+
+  @override
+  String get uiSettingsDataExport => '匯出與備份';
+
+  @override
+  String get uiSettingsDataExportHint => '下載交易，或把整份資料存成加密檔';
+
+  @override
+  String get uiSettingsLeaveTitle => '登出與刪除';
+
+  @override
+  String get uiSettingsLeaveSignOutHint => '登出後，這台裝置要重新登入才能看帳。';
+
+  @override
+  String get uiSettingsLeaveSignOutRisk => '你還沒有登入方式，登出後會進不來。請先新增一把 Passkey。';
+
+  @override
+  String get uiSettingsLeaveDelete => '刪除我的帳號';
+
+  @override
+  String get uiSettingsLeaveDeleteHint => '帳號和所有帳目都會永久刪除，無法救回。';
+
+  @override
+  String get uiSettingsLeaveDeleteTitle => '刪除我的帳號？';
+
+  @override
+  String get uiSettingsLeaveDeleteBody => '帳號和所有帳目都會永久刪除，無法救回。建議先下載備份。';
+
+  @override
+  String get uiSettingsLeaveEffectBooks => '個人帳本的交易、帳戶、投資、發票與照片全部刪除';
+
+  @override
+  String get uiSettingsLeaveEffectShared => '你會離開共用的帳本，那些帳會留給其他成員';
+
+  @override
+  String get uiSettingsLeaveEffectTools =>
+      'Passkey、復原碼、通知、API 權杖和 AI 工具的連線全部失效';
+
+  @override
+  String get uiSettingsLeaveBackup => '先下載備份';
+
+  @override
+  String uiSettingsLeaveConfirm(Object email) {
+    return '輸入 $email 來確認';
+  }
+
+  @override
+  String get uiSettingsLeaveConfirmHint => '輸入一樣的信箱，才能按刪除。';
+
+  @override
+  String get uiSettingsLeaveForever => '永久刪除帳號';
+
+  @override
+  String get uiSettingsHomeYou => '你和一起記帳的人';
+
+  @override
+  String get uiSettingsHomeAccountHint => '登入方式、復原碼、裝置、時區、登出';
+
+  @override
+  String get uiSettingsHomeLedgersHint => '和誰一起記帳、每個人能做什麼';
+
+  @override
+  String get uiSettingsHomeSafetyGood => '安全';
+
+  @override
+  String get uiSettingsHomeSafetySingle => '安全';
+
+  @override
+  String get uiSettingsHomeSafetyLow => '復原碼快用完';
+
+  @override
+  String get uiSettingsHomeSafetyNoCodes => '沒有復原碼';
+
+  @override
+  String get uiSettingsHomeSafetyRisk => '需要處理';
+
+  @override
+  String get uiSettingsHomeSafetyNone => '需要處理';
+
+  @override
+  String get uiSettingsHomePushOn => '已打開';
+
+  @override
+  String get uiSettingsHomePushOff => '沒有打開';
+
+  @override
+  String get uiSettingsHomeLook => '畫面';
+
+  @override
+  String get uiSettingsHomeLookHint => '馬上生效，只影響這台裝置。';
+
+  @override
+  String get uiSettingsHomeBooks => '記帳';
+
+  @override
+  String get uiSettingsHomeCategoriesHint => '收入和支出怎麼分';
+
+  @override
+  String get uiSettingsHomeTagsHint => '替交易加上自己的記號';
+
+  @override
+  String get uiSettingsHomeTransferHint => '下載備份，或把別處的資料放進來';
+
+  @override
+  String get uiSettingsHomeLinks => '和其他工具連線';
+
+  @override
+  String get uiSettingsHomeAiHint => '讓 ChatGPT、Claude 查帳或記帳';
+
+  @override
+  String get uiSettingsHomeApiHint => '用自己的程式或捷徑記帳';
+
+  @override
+  String get uiSettingsHomeSite => '這個網站';
+
+  @override
+  String get uiSettingsHomeAdminHint => '使用者、註冊、寄信與排程';
+
+  @override
+  String get uiSettingsHomeAccount => '帳號與安全';
+
+  @override
+  String get uiSettingsHomeLedgers => '帳本與成員';
 
   @override
   String get settingsAccountPasskeyTitle => 'Passkey 管理';
 
   @override
-  String get settingsAccountNoPasskeys => '尚未註冊任何 Passkey';
-
-  @override
-  String get settingsAccountAddPasskey => '+ 新增 Passkey';
-
-  @override
-  String get settingsAccountReauthPasskeyHint =>
-      '為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。';
-
-  @override
-  String get settingsAccountReauthConfirm => '用 Passkey 確認';
-
-  @override
-  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
-
-  @override
-  String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
-
-  @override
-  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。';
-
-  @override
   String get settingsAccountReauthRelogin => '重新登入';
-
-  @override
-  String get settingsAccountReauthFailed => '沒有完成確認，請再試一次，或改用重新登入。';
-
-  @override
-  String get settingsAccountGoogleTitle => 'Google 綁定';
-
-  @override
-  String get settingsAccountStatusPrefix => '目前狀態：';
-
-  @override
-  String get settingsAccountLinkedGoogle => '已綁定 Google 帳號';
-
-  @override
-  String get settingsAccountNotLinkedGoogle => '尚未綁定 Google 帳號';
-
-  @override
-  String get settingsAccountGoogleSwitchHint =>
-      '要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。';
-
-  @override
-  String get settingsAccountGoogleUnavailable => '這個網站還沒有設定 Google 登入，目前無法綁定。';
-
-  @override
-  String get settingsAccountLinkGoogle => '綁定 Google 帳號';
-
-  @override
-  String get settingsAccountUnlink => '解除綁定';
-
-  @override
-  String get settingsAccountSessionsTitle => '目前登入裝置';
-
-  @override
-  String get settingsAccountRefresh => '重新整理';
-
-  @override
-  String get settingsAccountDeviceName => '裝置名稱';
-
-  @override
-  String get settingsAccountLoginTime => '登入時間';
-
-  @override
-  String get settingsAccountLoginIp => '登入 IP';
-
-  @override
-  String get settingsAccountActions => '操作';
 
   @override
   String get settingsAccountUnknownDevice => '未知裝置';
 
   @override
-  String get settingsAccountCurrentDeviceSuffix => '（目前裝置）';
-
-  @override
-  String get settingsAccountSignOut => '登出';
-
-  @override
   String get settingsAccountNoSessions => '尚無登入裝置紀錄';
-
-  @override
-  String get settingsAccountAuditTitle => '登入稽核紀錄';
-
-  @override
-  String get settingsAccountCountry => '國家';
-
-  @override
-  String get settingsAccountMethod => '方式';
-
-  @override
-  String get settingsAccountDevice => '裝置';
-
-  @override
-  String get settingsAccountAdminLogin => '管理員登入';
-
-  @override
-  String get settingsAccountYes => '是';
-
-  @override
-  String get settingsAccountNo => '否';
 
   @override
   String get settingsAccountDeleteTitle => '刪除帳號';
 
   @override
-  String get settingsAccountDeleteDescription =>
-      '刪除帳號後，您的交易、帳戶、股票、Passkey 與設定資料都會永久移除，且無法復原。';
-
-  @override
-  String get settingsAccountDeleteButton => '刪除我的帳號';
-
-  @override
-  String get settingsAccountDeleteModalTitle => '確認刪除帳號';
-
-  @override
-  String get settingsAccountDeleteModalWarning =>
-      '此操作將永久刪除您的帳號與所有資料（交易、帳戶、股票、Passkey 與設定），且無法復原。';
-
-  @override
-  String get settingsAccountDeletePasswordLabel => '請輸入密碼以確認刪除';
-
-  @override
-  String settingsAccountDeleteEmailLabel(Object email) {
-    return '請輸入您的帳號電子信箱「$email」以確認刪除';
-  }
-
-  @override
-  String get settingsAccountDeleting => '刪除中…';
-
-  @override
-  String get settingsAccountDeletePermanently => '永久刪除帳號';
-
-  @override
-  String get settingsAccountMessagesCurrentPasswordRequired => '請輸入目前密碼';
-
-  @override
-  String get settingsAccountMessagesNewPasswordRequired => '請輸入新密碼';
-
-  @override
-  String get settingsAccountMessagesPasswordTooShort => '新密碼長度至少 8 字元';
-
-  @override
-  String get settingsAccountMessagesPasswordComplexity =>
-      '新密碼需包含大寫字母、小寫字母、數字與特殊符號';
-
-  @override
-  String get settingsAccountMessagesConfirmPasswordMismatch => '兩次輸入的新密碼不一致';
-
-  @override
-  String get settingsAccountMessagesLocalPasswordSet => '密碼已設定，現在可使用密碼登入';
-
-  @override
-  String get settingsAccountMessagesPasswordUpdated => '密碼已更新';
-
-  @override
-  String get settingsAccountMessagesPasswordUpdateFailed => '更新密碼失敗';
-
-  @override
-  String get settingsAccountMessagesDisplayNameRequired => '顯示名稱不可空白';
-
-  @override
-  String get settingsAccountMessagesDisplayNameUpdated => '顯示名稱已更新';
-
-  @override
-  String get settingsAccountMessagesUpdateFailed => '更新失敗';
-
-  @override
-  String get settingsAccountMessagesDeletePasskeyConfirm => '確定要刪除此 Passkey 嗎？';
-
-  @override
-  String get settingsAccountMessagesCurrencyInvalid => '幣別格式需為 3 碼英文字母';
-
-  @override
-  String get settingsAccountMessagesCurrencyUpdated => '預設貨幣已更新';
-
-  @override
-  String get settingsAccountMessagesCurrencyUpdateFailed => '更新預設貨幣失敗';
-
-  @override
-  String get settingsAccountMessagesSessionLoggedOut => '已登出該裝置';
-
-  @override
-  String get settingsAccountMessagesSessionLogoutFailed => '登出裝置失敗';
-
-  @override
-  String get settingsAccountMessagesPasskeyUnsupported => '此瀏覽器不支援 Passkey';
-
-  @override
-  String get settingsAccountMessagesAndroidDevice => 'Android 裝置';
-
-  @override
-  String get settingsAccountMessagesComputerDevice => '電腦';
-
-  @override
-  String get settingsAccountMessagesPasskeyRegisterFailed => 'Passkey 註冊失敗';
-
-  @override
-  String get settingsAccountMessagesGoogleLinked => 'Google 帳號已綁定';
-
-  @override
-  String get settingsAccountMessagesGoogleLinkFailed => 'Google 綁定失敗';
-
-  @override
-  String get settingsAccountMessagesGoogleUnlinked => 'Google 帳號已解除綁定';
-
-  @override
-  String get settingsAccountMessagesGoogleUnlinkFailed => 'Google 解除綁定失敗';
-
-  @override
-  String get settingsAccountMessagesDeletePasswordRequired => '請輸入密碼以確認刪除';
-
-  @override
-  String get settingsAccountMessagesDeleteEmailMismatch => '請輸入正確的帳號電子信箱以確認刪除';
-
-  @override
-  String get settingsAccountMessagesDeleteFailed => '刪除帳號失敗';
-
-  @override
-  String get dashboardTitle => '儀表板';
-
-  @override
-  String dashboardSubtitle(Object month) {
-    return '$month 的收支摘要、分類分布與最近交易。';
-  }
-
-  @override
   String get dashboardUncategorized => '未分類';
-
-  @override
-  String get dashboardKpiTotalIncome => '總收入';
-
-  @override
-  String get dashboardKpiTotalExpense => '總支出';
-
-  @override
-  String get dashboardKpiNet => '淨額';
-
-  @override
-  String get dashboardKpiTodayExpense => '今日支出';
-
-  @override
-  String get dashboardKpiBankAccounts => '銀行帳戶';
-
-  @override
-  String get dashboardKpiStockMarketValue => '股票總市值';
-
-  @override
-  String get dashboardOverviewTitle => '本月收支概覽';
-
-  @override
-  String get dashboardOverviewBalance => '本月結餘';
-
-  @override
-  String get dashboardOverviewDeficit => '本月赤字';
 
   @override
   String get dashboardOverviewIncome => '收入';
@@ -880,48 +842,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashboardOverviewExpense => '支出';
 
   @override
-  String get dashboardOverviewNet => '淨額';
-
-  @override
-  String get dashboardRatioTitle => '收支比例';
-
-  @override
-  String get dashboardRatioIncomeShare => '收入佔比';
-
-  @override
-  String get dashboardRatioExpenseShare => '支出佔比';
-
-  @override
-  String get dashboardSectionsExpenseCategories => '支出分類';
-
-  @override
-  String get dashboardSectionsIncomeCategories => '收入分類';
-
-  @override
-  String get dashboardSectionsRecentTransactions => '最近交易';
-
-  @override
-  String dashboardSectionsRecentCount(Object count) {
-    return '最近 $count 筆';
-  }
-
-  @override
-  String get dashboardEmptyNoExpense => '本月尚無支出資料';
-
-  @override
-  String get dashboardEmptyNoIncome => '本月尚無收入資料';
-
-  @override
-  String get dashboardEmptyNoTransactions => '本月尚無交易資料';
-
-  @override
   String get dashboardTableDate => '日期';
 
   @override
   String get dashboardTableCategory => '分類';
-
-  @override
-  String get dashboardTableNote => '備註';
 
   @override
   String get dashboardTableAmount => '金額';
@@ -933,364 +857,278 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashboardFiltersNextMonth => '下一月';
 
   @override
-  String get dashboardFiltersCurrentMonth => '本月';
-
-  @override
-  String get publicCommonBackHome => '返回首頁';
-
-  @override
-  String get publicCommonPrivacy => '隱私權政策';
-
-  @override
-  String get publicCommonTerms => '服務條款';
-
-  @override
-  String get publicCommonApiCredits => 'API 使用與授權';
-
-  @override
-  String publicCommonLastUpdated(Object date) {
-    return '最後更新日期：$date';
+  String uiEntrySteps(Object step, Object total) {
+    return '第 $step 步，共 $total 步';
   }
 
   @override
-  String get publicCommonMetadataTitle => 'AssetPilot - 個人財務指揮中心';
+  String get uiEntryPlace => '帳目存在這個網站自己的資料庫，由管理員保管。';
 
   @override
-  String get publicCommonMetadataDescription =>
-      '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
+  String get uiEntryLoginLine => '登入後繼續記帳';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
+  String get uiEntryLoginNoGoogle => '這個網站沒有開放 Google 登入，請用 Passkey。';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 12 月 24 日';
+  String get uiEntryLoginStuck => '登不進去？';
 
   @override
-  String get publicCommonDatesTerms => '2026 年 12 月 24 日';
+  String get uiEntryLoginRecoverTitle => '用復原碼救回帳號';
+
+  @override
+  String get uiEntryLoginRecoverHint => '換了手機，或 Passkey 不見了。要有之前存好的復原碼。';
+
+  @override
+  String get uiEntryLoginPasskeyTitle => '什麼是 Passkey';
+
+  @override
+  String get uiEntryLoginPasskeyHint =>
+      '用指紋、臉部或螢幕鎖登入，不用記密碼。只能在建立過的裝置，或有同步的裝置上使用。';
+
+  @override
+  String get uiEntryLoginFirstTitle => '第一次來';
+
+  @override
+  String get uiEntryLoginFirstOpen => '用 Google 登入，就會幫你建立帳號。';
+
+  @override
+  String get uiEntryLoginFirstList => '請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。';
+
+  @override
+  String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號，請聯絡管理員。';
+
+  @override
+  String get uiEntryLoginAskTitle => '還是不行';
+
+  @override
+  String get uiEntryLoginAskHint => '聯絡管理這個網站的人，他看得到你登入失敗的紀錄。';
+
+  @override
+  String get uiEntryLoginConfigTitle => '登入方式沒有全部載入';
+
+  @override
+  String get uiEntryLoginConfigHint => '可能少了 Google 登入。你的帳目都還在。';
+
+  @override
+  String get uiEntryProblemNetworkTitle => '連不上網站';
+
+  @override
+  String get uiEntryProblemNetworkHint => '檢查網路後再試一次。你的帳目都還在。';
+
+  @override
+  String get uiEntryProblemServerTitle => '伺服器暫時沒有回應';
+
+  @override
+  String get uiEntryProblemServerHint => '你的帳目都還在，請過一會兒再試一次。';
+
+  @override
+  String get uiEntryProblemTooManyTitle => '試太多次了';
+
+  @override
+  String get uiEntryProblemTooManyHint => '為了安全先暫停一下，請 15 分鐘後再試。';
+
+  @override
+  String get uiEntryProblemDisabledTitle => '這個帳號被停用了';
+
+  @override
+  String get uiEntryProblemDisabledHint => '帳目沒有刪除。請聯絡管理員重新啟用。';
+
+  @override
+  String get uiEntryProblemSetupUnfinishedTitle => '這個網站還沒有設定好';
+
+  @override
+  String get uiEntryProblemSetupUnfinishedHint => '請架設的人先完成首次設定。';
+
+  @override
+  String get uiEntryProblemHumanTitle => '請先完成真人驗證';
+
+  @override
+  String get uiEntryProblemHumanHint => '勾選按鈕上方的方塊，再登入一次。';
+
+  @override
+  String get uiEntryProblemHumanDownTitle => '真人驗證暫時不能用';
+
+  @override
+  String get uiEntryProblemGoogleExpiredTitle => 'Google 登入放太久了';
+
+  @override
+  String get uiEntryProblemGoogleExpiredHint => '視窗開太久，或同時開了兩個登入頁。再按一次就可以。';
+
+  @override
+  String get uiEntryProblemGoogleRejectedTitle => 'Google 沒有完成登入';
+
+  @override
+  String get uiEntryProblemGoogleRejectedHint =>
+      '請再試一次。一直這樣的話，請管理員檢查 Google 登入的設定。';
+
+  @override
+  String get uiEntryProblemGoogleSetupTitle => 'Google 登入還沒有設定好';
+
+  @override
+  String get uiEntryProblemGoogleSetupHint => '請先用 Passkey 登入，並通知管理員。';
+
+  @override
+  String get uiEntryProblemGoogleUnverifiedTitle => 'Google 帳號的信箱還沒有驗證';
+
+  @override
+  String get uiEntryProblemGoogleUnverifiedHint => '先到 Google 完成信箱驗證，再回來登入。';
+
+  @override
+  String get uiEntryProblemOtherGoogleTitle => '這個信箱連結的是另一個 Google 帳號';
+
+  @override
+  String get uiEntryProblemOtherGoogleHint =>
+      '請換成原本的 Google 帳號，或用 Passkey 登入，再到帳號設定更換。';
+
+  @override
+  String get uiEntryProblemEmailNotAllowedTitle => '這個 Google 信箱還不能使用這裡';
+
+  @override
+  String get uiEntryProblemEmailNotAllowedHint =>
+      '已經有帳號的話，換成當初用的 Google 帳號。第一次來的話，請管理員加入你的信箱。';
+
+  @override
+  String get uiEntryProblemRegistrationClosedTitle => '這裡目前不開放新帳號';
+
+  @override
+  String get uiEntryProblemRegistrationClosedHint =>
+      '這個 Google 帳號在這裡沒有帳本。已經有帳號的話，換成當初用的 Google 帳號；第一次來的話，請聯絡管理員。';
+
+  @override
+  String get uiEntryProblemGoogleTitle => 'Google 登入沒有成功';
+
+  @override
+  String get uiEntryProblemGoogleHint => '請再試一次，或改用 Passkey。';
+
+  @override
+  String get uiEntryProblemPasskeyCancelledTitle => 'Passkey 登入沒有完成';
+
+  @override
+  String get uiEntryProblemPasskeyExpiredTitle => '這次登入放太久了';
+
+  @override
+  String get uiEntryProblemPasskeyExpiredHint => '再按一次就可以。';
+
+  @override
+  String get uiEntryProblemPasskeyUnknownTitle => '這把 Passkey 在這裡不能用';
+
+  @override
+  String get uiEntryProblemPasskeyUnknownHint =>
+      '它可能已經被移除。請換另一把 Passkey，或用復原碼救回帳號。';
+
+  @override
+  String get uiEntryProblemPasskeyRejectedTitle => 'Passkey 沒有通過檢查';
+
+  @override
+  String get uiEntryProblemPasskeyRejectedHint =>
+      '請再試一次。還是不行的話，換另一把 Passkey，或用復原碼救回帳號。';
+
+  @override
+  String get uiEntryProblemPasskeyTitle => 'Passkey 登入沒有成功';
+
+  @override
+  String get uiEntryProblemPasskeyHint => '請再試一次。還是不行的話，用復原碼救回帳號。';
+
+  @override
+  String get uiAppEntryWaitGoogle => '請在瀏覽器完成 Google 登入，完成後會回到這裡。';
+
+  @override
+  String get uiAppEntryWaitPasskey => '請在瀏覽器完成確認，完成後會回到這裡。';
+
+  @override
+  String get uiAppEntryWaitClosed => '瀏覽器已經關掉的話，按「取消」再登入一次。';
+
+  @override
+  String get uiAppEntryLapsed => '登入已經失效，再登入一次就能繼續';
+
+  @override
+  String get uiAppEntryServerTitle => 'App 連到哪裡';
+
+  @override
+  String uiAppEntryServerHint(Object host) {
+    return '$host。這是固定的，不能在 App 裡更改。';
+  }
+
+  @override
+  String get uiAppEntryProblemBrowserTitle => '瀏覽器沒有打開';
+
+  @override
+  String get uiAppEntryProblemBrowserHint =>
+      '請確認手機裝了瀏覽器，例如 Chrome 或 Safari，再按一次。';
+
+  @override
+  String get uiAppEntryProblemGoogleUnfinishedTitle => 'Google 登入沒有完成';
+
+  @override
+  String get uiAppEntryProblemGoogleUnfinishedHint =>
+      '可能是取消了，或等超過五分鐘。要登入就再按一次。';
+
+  @override
+  String get uiAppEntryProblemPasskeyUnfinishedHint =>
+      '可能是取消了，或等超過五分鐘。再按一次，或看下面的「登不進去？」。';
+
+  @override
+  String get uiAppEntryProblemHumanDownHint => '可能是網路擋住了。換個網路，或過一會兒再試。';
+
+  @override
+  String get uiAppEntryProblemOriginSetupTitle => '伺服器還沒有開放 App 登入';
+
+  @override
+  String get uiAppEntryProblemOriginSetupHint => '請通知管理員檢查伺服器的網址設定。你的帳目都還在。';
+
+  @override
+  String get uiAppEntryProblemIntegrityTitle => '這個 App 沒有通過安全檢查';
+
+  @override
+  String get uiAppEntryProblemIntegrityHint =>
+      '請從 Google Play 安裝官方的 AssetPilot 再試一次，或改用 Passkey。';
+
+  @override
+  String get uiAppEntryProblemAppleTitle => 'Apple 登入沒有成功';
+
+  @override
+  String get uiAppEntryProblemAppleHint => '請再試一次，或改用 Passkey。';
+
+  @override
+  String get uiAppStartAddTitle => '記一筆，幾秒就好';
+
+  @override
+  String get uiAppStartAddBody => '按＋，打金額、選分類，就記好了。沒有網路也能先記下來。';
+
+  @override
+  String get uiAppStartHomeTitle => '打開就知道還剩多少';
+
+  @override
+  String get uiAppStartHomeBody => '首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。';
+
+  @override
+  String get uiAppStartMoreTitle => '其他的，想用再用';
+
+  @override
+  String get uiAppStartMoreBody =>
+      '帳戶、預算、固定收支、台股和美股都已經準備好，不用先設定。這份教學在「更多」的「使用教學」。';
+
+  @override
+  String get uiAppStartFirst => '記第一筆';
+
+  @override
+  String get uiAppStartLook => '先看看';
 
   @override
   String get publicHomeTagline => '個人資產管理';
 
   @override
-  String get publicHomeLogin => '立即登入';
-
-  @override
-  String get publicHomeBadge => '自架部署 · AGPL v3 開源';
-
-  @override
-  String get publicHomeHeadline1 => '錢花在哪裡，';
-
-  @override
-  String get publicHomeHeadline2 => '翻開就知道。';
-
-  @override
-  String get publicHomeLeadBefore => '把日常收支、每月預算和持股放進同一本帳。';
-
-  @override
-  String get publicHomeLeadStrong => '資料保存在自己的伺服器';
-
-  @override
-  String get publicHomeLeadAfter => '，需要時也能匯出。';
-
-  @override
   String get publicHomeStartUsing => '開始使用';
-
-  @override
-  String get publicHomeCreateFirst => '查看自架步驟';
-
-  @override
-  String get publicHomeChipsOpenSource => '開源 AGPL v3';
-
-  @override
-  String get publicHomeChipsEncrypted => '支援照片與備份加密';
-
-  @override
-  String get publicHomeChipsNoCloudLock => '不綁外部雲端';
-
-  @override
-  String get publicHomeChipsDocker => 'Docker Compose 部署';
-
-  @override
-  String get publicHomeChipsOpenapi => 'OpenAPI 3.2';
-
-  @override
-  String get publicHomeStatsModulesValue => '6+';
-
-  @override
-  String get publicHomeStatsModulesLabel => '核心模組';
-
-  @override
-  String get publicHomeStatsModulesSublabel => '記帳、股票、報表、治理';
-
-  @override
-  String get publicHomeStatsEncryptionValue => 'AES-256-GCM';
-
-  @override
-  String get publicHomeStatsEncryptionLabel => '加密範圍';
-
-  @override
-  String get publicHomeStatsEncryptionSublabel => '加密備份、搬遷檔與選用的照片加密';
-
-  @override
-  String get publicHomeStatsStockSourceValue => 'TWSE／TPEx';
-
-  @override
-  String get publicHomeStatsStockSourceLabel => '臺股資料來源';
-
-  @override
-  String get publicHomeStatsStockSourceSublabel => '上市櫃股價與除權息資料';
-
-  @override
-  String get publicHomeStatsPrecisionValue => 'FIFO';
-
-  @override
-  String get publicHomeStatsPrecisionLabel => '精度計算';
-
-  @override
-  String get publicHomeStatsPrecisionSublabel => 'decimal.js 逐筆損益';
-
-  @override
-  String get publicHomePreLoginNote => '整理收支、追蹤投資，也能自行備份和搬移資料。';
-
-  @override
-  String get publicHomeWhyLabel => 'AssetPilot 功能概要';
-
-  @override
-  String get publicHomeWhyTitle => '這本帳能做什麼？';
-
-  @override
-  String get publicHomeWhyDescription => '從一筆午餐費到整個月的預算，選一項看看怎麼記。';
-
-  @override
-  String get publicHomePillarsFinanceTitle => '收支與預算管理';
-
-  @override
-  String get publicHomePillarsFinanceTag => '記帳核心';
-
-  @override
-  String get publicHomePillarsFinanceItemsOne => '多帳戶餘額追蹤與跨帳戶轉帳';
-
-  @override
-  String get publicHomePillarsFinanceItemsTwo => '月度與分類預算進度條控管';
-
-  @override
-  String get publicHomePillarsFinanceItemsThree => '固定收支自動產生交易';
-
-  @override
-  String get publicHomePillarsFinanceItemsFour => '批次調整分類、日期與刪除';
-
-  @override
-  String get publicHomePillarsStocksTitle => '台股投資追蹤';
-
-  @override
-  String get publicHomePillarsStocksTag => '股票模組';
-
-  @override
-  String get publicHomePillarsStocksItemsOne => '查詢上市櫃股價及除權息資料';
-
-  @override
-  String get publicHomePillarsStocksItemsTwo => 'FIFO 全精度實現損益計算';
-
-  @override
-  String get publicHomePillarsStocksItemsThree => '股利紀錄與帳戶入款追蹤';
-
-  @override
-  String get publicHomePillarsStocksItemsFour => '定期定額與下市標記管理';
-
-  @override
-  String get publicHomePillarsSecurityTitle => '登入、備份與資料管理';
-
-  @override
-  String get publicHomePillarsSecurityTag => '治理能力';
-
-  @override
-  String get publicHomePillarsSecurityItemsOne => '提供加密備份及搬遷，照片加密可由部署者啟用';
-
-  @override
-  String get publicHomePillarsSecurityItemsTwo => 'Passkey 與 Google 登入';
-
-  @override
-  String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
-
-  @override
-  String get publicHomePillarsSecurityItemsFour => '請求速率限制、內容安全政策與匯出防護';
-
-  @override
-  String get publicHomePillarsSelfHostedTitle => '在自己的伺服器架設';
-
-  @override
-  String get publicHomePillarsSelfHostedTag => '自架部署';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsOne =>
-      '使用 Docker Compose 啟動 PostgreSQL 與應用服務';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsTwo => '支援 amd64 與 arm64';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsThree => 'OpenAPI 3.2 契約文件';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsFour => '支援自有網域與 HTTPS 反向代理';
-
-  @override
-  String get publicHomeQuickStartTitle => '在自己的伺服器部署';
-
-  @override
-  String get publicHomeQuickStartDescription =>
-      'Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。';
-
-  @override
-  String get publicHomeTechTitle => '技術規格與資料來源';
-
-  @override
-  String get publicHomeTechDescription =>
-      '清楚列出主要技術、外部資料來源與授權資訊，讓使用者在開始使用前就能掌握服務如何運作。';
-
-  @override
-  String get publicHomeFooter => 'AssetPilot 採用 GNU AGPL v3 授權。';
-
-  @override
-  String get publicApiCreditsPageTitle => 'API 使用與授權';
-
-  @override
-  String get publicApiCreditsPageMetadataTitle => 'API 使用與授權 — AssetPilot';
-
-  @override
-  String get publicApiCreditsPageBadge => '外部 API 透明揭露';
-
-  @override
-  String get publicApiCreditsPageDescription =>
-      '這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。';
-
-  @override
-  String get publicApiCreditsPageStatsExternalServices => '外部服務';
-
-  @override
-  String get publicApiCreditsPageStatsAttributionRequired => '需標示來源';
-
-  @override
-  String get publicApiCreditsPageServiceKindsData => '資料查詢';
-
-  @override
-  String get publicApiCreditsPageServiceKindsAuth => '身份驗證';
-
-  @override
-  String get publicApiCreditsPageServiceKindsEmail => 'Email 通道';
-
-  @override
-  String get publicApiCreditsPageServiceKindsBackup => '雲端備份';
-
-  @override
-  String get publicApiCreditsPageTransparencyTitle => '資料透明度';
-
-  @override
-  String get publicApiCreditsPageTransparencyText =>
-      '不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。';
-
-  @override
-  String get publicApiCreditsPageMinNecessary => '最小必要資料原則';
-
-  @override
-  String get publicApiCreditsPageUsageNotesFxTitle => '匯率同步';
-
-  @override
-  String get publicApiCreditsPageUsageNotesFxText => '只查詢公開匯率資料，不會送出個人財務明細。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesStockTitle => '股票資料';
-
-  @override
-  String get publicApiCreditsPageUsageNotesStockText =>
-      '僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesAuditTitle => '登入稽核';
-
-  @override
-  String get publicApiCreditsPageUsageNotesAuditText =>
-      '登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesLoginTitle => '第三方登入';
-
-  @override
-  String get publicApiCreditsPageUsageNotesLoginText =>
-      '登入或綁定帳號時會與 Google 交換驗證資料。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
-
-  @override
-  String get publicApiCreditsPageUsageNotesBackupText =>
-      '管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。';
-
-  @override
-  String get publicApiCreditsPageServiceListTitle => '外部服務清單';
-
-  @override
-  String publicApiCreditsPageServiceSummary(Object total) {
-    return '此清單共 $total 項。服務方案與授權條款請查閱各官方網站。';
-  }
-
-  @override
-  String get publicApiCreditsPageOfficialSite => '官方網站';
-
-  @override
-  String get publicAppCallbackReturningTitle => '正在返回 AssetPilot App...';
-
-  @override
-  String get publicAppCallbackReturningBody =>
-      '如果沒有自動返回，請確認已安裝最新版 AssetPilot App。';
-
-  @override
-  String get publicAppCallbackPasskeyTitle => 'AssetPilot Passkey 登入';
-
-  @override
-  String get publicAppCallbackPasskeyStarting => '正在啟動 Passkey 登入...';
-
-  @override
-  String get publicAppCallbackPasskeyUnsupported => '此瀏覽器不支援 Passkey';
-
-  @override
-  String get publicAppCallbackPasskeyChallengeFailed => '無法建立 Passkey 登入挑戰';
-
-  @override
-  String get publicAppCallbackPasskeyVerify => '請完成裝置上的 Passkey 驗證...';
-
-  @override
-  String get publicAppCallbackPasskeyLoginFailed => 'Passkey 登入失敗';
-
-  @override
-  String get publicAppCallbackReturningApp => '正在返回 App...';
-
-  @override
-  String get publicAppCallbackAppTicketFailed => '無法建立 App 登入憑證';
-
-  @override
-  String get featuresCommonActions => '操作';
 
   @override
   String get featuresCommonAccount => '帳戶';
 
   @override
-  String get featuresCommonAmount => '金額';
-
-  @override
   String get featuresCommonDate => '日期';
 
   @override
-  String get featuresCommonEndDate => '結束';
-
-  @override
   String get featuresCommonNote => '備註';
-
-  @override
-  String get featuresCommonStartDate => '起始';
-
-  @override
-  String get featuresCommonStatus => '狀態';
 
   @override
   String get featuresCommonStock => '股票';
@@ -1299,13 +1137,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresCommonType => '類型';
 
   @override
-  String get featuresCommonName => '名稱';
-
-  @override
   String get featuresCommonCurrency => '幣別';
-
-  @override
-  String get featuresCommonExchangeRate => '匯率';
 
   @override
   String get featuresCommonIncome => '收入';
@@ -1314,193 +1146,283 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresCommonExpense => '支出';
 
   @override
-  String get featuresCommonUncategorized => '未分類';
-
-  @override
-  String get featuresCommonUnspecified => '未指定';
-
-  @override
-  String get featuresCommonAutoCalculate => '自動計算';
-
-  @override
   String get featuresCommonExcludeFromStats => '不計入統計';
 
   @override
-  String get featuresCommonTopLevelCategory => '— 頂層分類 —';
+  String get uiCategoriesAdd => '新增分類';
 
   @override
-  String get featuresCommonNotRecorded => '—';
+  String get uiCategoriesEdit => '編輯分類';
 
   @override
-  String get featuresCategoriesTitle => '分類管理';
+  String get uiCategoriesCountHead => '今年用了幾筆';
 
   @override
-  String get featuresCategoriesExpenseTab => '支出分類';
-
-  @override
-  String get featuresCategoriesIncomeTab => '收入分類';
-
-  @override
-  String get featuresCategoriesAddCategory => '新增分類';
-
-  @override
-  String get featuresCategoriesEditCategory => '編輯分類';
-
-  @override
-  String get featuresCategoriesNewCategory => '新增分類';
-
-  @override
-  String get featuresCategoriesNameLabel => '名稱 *';
-
-  @override
-  String get featuresCategoriesTypeLabel => '類型';
-
-  @override
-  String get featuresCategoriesParentLabel => '父分類';
-
-  @override
-  String get featuresCategoriesColorLabel => '顏色';
-
-  @override
-  String get featuresCategoriesExpense => '支出';
-
-  @override
-  String get featuresCategoriesIncome => '收入';
-
-  @override
-  String get featuresCategoriesDeleteMessage => '確定要刪除此分類嗎？其子分類也將一併刪除。';
-
-  @override
-  String get featuresCategoriesMessagesNameRequired => '請輸入分類名稱';
-
-  @override
-  String get featuresCategoriesMessagesDeleteFailed => '刪除失敗';
-
-  @override
-  String get featuresBudgetTitle => '預算管理';
-
-  @override
-  String featuresBudgetMonthLabel(Object year, Object month) {
-    return '$year 年 $month 月';
+  String uiCategoriesCount(Object count) {
+    return '$count 筆';
   }
 
   @override
-  String get featuresBudgetTotalBudget => '本月總預算';
+  String get uiCategoriesCountNote => '父分類的筆數包含底下的子分類。';
 
   @override
-  String get featuresBudgetSpent => '已使用';
+  String get uiCategoriesSearch => '搜尋分類';
 
   @override
-  String get featuresBudgetAddBudget => '新增預算';
-
-  @override
-  String get featuresBudgetEditBudget => '編輯預算';
-
-  @override
-  String get featuresBudgetNewBudget => '新增預算';
-
-  @override
-  String get featuresBudgetCategoryLabel => '分類（留空為總預算）';
-
-  @override
-  String get featuresBudgetTotalBudgetOption => '— 總預算 —';
-
-  @override
-  String get featuresBudgetAmountLabel => '預算金額 *';
-
-  @override
-  String get featuresBudgetTotalBudgetName => '（總預算）';
-
-  @override
-  String get featuresBudgetOverBudget => '超出預算';
-
-  @override
-  String get featuresBudgetDeleteMessage => '確定要刪除此預算設定嗎？';
-
-  @override
-  String get featuresBudgetMessagesAmountRequired => '請輸入有效預算金額';
-
-  @override
-  String get featuresReportsTitle => '統計報表';
-
-  @override
-  String get featuresReportsTabsCategory => '分類統計';
-
-  @override
-  String get featuresReportsTabsTrend => '趨勢分析';
-
-  @override
-  String get featuresReportsTabsDaily => '每日消費';
-
-  @override
-  String get featuresReportsTabsHeatmap => '收支熱力圖';
-
-  @override
-  String get featuresReportsPeriodsThisMonth => '本月';
-
-  @override
-  String get featuresReportsPeriodsLastMonth => '上月';
-
-  @override
-  String get featuresReportsPeriodsLast3 => '近3個月';
-
-  @override
-  String get featuresReportsPeriodsLast6 => '近6個月';
-
-  @override
-  String get featuresReportsPeriodsThisYear => '今年';
-
-  @override
-  String get featuresReportsPeriodsCustom => '自訂';
-
-  @override
-  String get featuresReportsPeriodLabel => '期間';
-
-  @override
-  String get featuresReportsStart => '開始';
-
-  @override
-  String get featuresReportsEnd => '結束';
-
-  @override
-  String get featuresReportsCurrentTotal => '本期合計';
-
-  @override
-  String get featuresReportsComparedPrevious => '相較前期';
-
-  @override
-  String featuresReportsPreviousNoData(Object delta) {
-    return '$delta，前期無資料';
+  String uiCategoriesSearchNone(Object keyword) {
+    return '找不到「$keyword」';
   }
 
   @override
-  String featuresReportsCompareWithRate(Object delta, Object rate) {
-    return '$delta ($rate%)';
+  String get uiCategoriesSearchClear => '清除搜尋';
+
+  @override
+  String get uiCategoriesSort => '調整順序';
+
+  @override
+  String get uiCategoriesEmptyExpense => '還沒有支出分類';
+
+  @override
+  String get uiCategoriesEmptyIncome => '還沒有收入分類';
+
+  @override
+  String get uiCategoriesEmptyHint => '新增之後，記帳時就能選。';
+
+  @override
+  String get uiCategoriesEmptyViewer => '帳本的人新增之後，就會出現在這裡。';
+
+  @override
+  String get uiCategoriesRestore => '加回預設分類';
+
+  @override
+  String uiCategoriesRestored(Object count) {
+    return '加回了 $count 個分類';
   }
 
   @override
-  String featuresReportsDetailTitle(Object type) {
-    return '$type明細';
+  String get uiCategoriesRestoredNone => '預設分類都在，沒有需要加回的。';
+
+  @override
+  String get uiCategoriesFormName => '名稱';
+
+  @override
+  String get uiCategoriesFormNeedName => '請輸入名稱';
+
+  @override
+  String uiCategoriesFormNameUsed(Object name) {
+    return '已經有「$name」了，換一個名稱';
   }
 
   @override
-  String featuresReportsTotal(Object amount) {
-    return '合計：$amount';
+  String get uiCategoriesFormIconHint => '圖示會依名稱自動換';
+
+  @override
+  String get uiCategoriesFormParent => '放在哪裡';
+
+  @override
+  String get uiCategoriesFormTop => '最上層';
+
+  @override
+  String uiCategoriesFormUnder(Object name) {
+    return '「$name」底下';
   }
 
   @override
-  String get featuresReportsSelectedCategory => '已選取分類：';
+  String get uiCategoriesFormParentHint => '只能分兩層。';
 
   @override
-  String featuresReportsSelectedCategoryAmount(Object amount) {
-    return '，金額 $amount';
+  String get uiCategoriesFormHasChildren => '底下有子分類，不能再放到別的分類底下。';
+
+  @override
+  String get uiCategoriesFormColor => '顏色';
+
+  @override
+  String get uiCategoriesFormAuto => '自動，依名稱';
+
+  @override
+  String get uiCategoriesFormOther => '灰色';
+
+  @override
+  String get uiCategoriesFormCustom => '目前的顏色';
+
+  @override
+  String get uiCategoriesFormColor1 => '橘色';
+
+  @override
+  String get uiCategoriesFormColor2 => '藍綠色';
+
+  @override
+  String get uiCategoriesFormColor3 => '莓紅色';
+
+  @override
+  String get uiCategoriesFormColor4 => '天藍色';
+
+  @override
+  String get uiCategoriesFormColor5 => '橄欖色';
+
+  @override
+  String get uiCategoriesFormColor6 => '紫色';
+
+  @override
+  String get uiCategoriesFormColor7 => '草綠色';
+
+  @override
+  String get uiCategoriesFormColor8 => '咖啡色';
+
+  @override
+  String get uiCategoriesFormColor9 => '深藍色';
+
+  @override
+  String get uiCategoriesFormColor10 => '淡紫色';
+
+  @override
+  String uiCategoriesFormUsed(Object year, Object total) {
+    return '今年 $year 筆，全部 $total 筆';
   }
 
   @override
-  String get featuresReportsViewTransactions => '查看對應交易';
+  String uiCategoriesFormUsedAll(Object total) {
+    return '全部 $total 筆';
+  }
 
   @override
-  String get featuresRecurringTitle => '固定收支';
+  String get uiCategoriesFormUnused => '還沒有交易用到';
+
+  @override
+  String get uiCategoriesFormSee => '看這些交易';
+
+  @override
+  String get uiCategoriesFormAddChild => '新增子分類';
+
+  @override
+  String get uiCategoriesFormGone => '這個分類已經被刪掉了';
+
+  @override
+  String uiCategoriesFormUpdated(Object name) {
+    return '已改好「$name」';
+  }
+
+  @override
+  String uiCategoriesFormCreated(Object name) {
+    return '已新增「$name」';
+  }
+
+  @override
+  String get uiCategoriesArrangeHint => '記帳選分類時，也照這個順序。';
+
+  @override
+  String get uiCategoriesArrangeWhich => '要排哪一層';
+
+  @override
+  String get uiCategoriesArrangeTop => '最上層的分類';
+
+  @override
+  String uiCategoriesArrangeToTop(Object name) {
+    return '把「$name」移到最上面';
+  }
+
+  @override
+  String uiCategoriesArrangeUp(Object name) {
+    return '把「$name」往上移';
+  }
+
+  @override
+  String uiCategoriesArrangeDown(Object name) {
+    return '把「$name」往下移';
+  }
+
+  @override
+  String get uiCategoriesArrangeDone => '順序存好了';
+
+  @override
+  String get uiCategoriesArrangeNone => '這一層不到兩個分類，不用排。';
+
+  @override
+  String uiCategoriesDelTitle(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String get uiCategoriesDelChecking => '正在看有沒有交易用到…';
+
+  @override
+  String get uiCategoriesDelFailed => '讀不到這個分類有幾筆交易，先不刪。';
+
+  @override
+  String uiCategoriesDelUsed(Object count, Object name) {
+    return '有 $count 筆交易用到「$name」，要先改到別的分類才能刪。只改分類，日期和金額都不變。';
+  }
+
+  @override
+  String uiCategoriesDelUsedChildren(Object name, Object count) {
+    return '「$name」和底下的子分類共有 $count 筆交易，要先改到別的分類才能刪。只改分類，日期和金額都不變。';
+  }
+
+  @override
+  String get uiCategoriesDelTarget => '改到哪個分類';
+
+  @override
+  String get uiCategoriesDelNeedTarget => '先選要改到哪個分類';
+
+  @override
+  String get uiCategoriesDelNoTarget => '沒有其他同類的分類可以改。先新增一個，再回來刪除。';
+
+  @override
+  String get uiCategoriesDelMoveAndDelete => '改好並刪除';
+
+  @override
+  String uiCategoriesDelMoving(Object done, Object left) {
+    return '已改 $done 筆，還有 $left 筆…';
+  }
+
+  @override
+  String uiCategoriesDelChildren(Object count, Object names) {
+    return '會一起刪除 $count 個子分類：$names';
+  }
+
+  @override
+  String get uiCategoriesDelNoTransactions => '沒有交易用到它，記好的帳都不受影響。';
+
+  @override
+  String get uiCategoriesDelInvoice => '發票品項如果選了它，會變成還沒分類。';
+
+  @override
+  String uiCategoriesDelRules(Object names) {
+    return '固定收支「$names」也用這個分類，刪掉後會停止自動記帳。請先換一個分類。';
+  }
+
+  @override
+  String get uiCategoriesDelRulesLink => '去換分類';
+
+  @override
+  String uiCategoriesDelPlans(Object names) {
+    return '用到它的預算和存錢目標（$names）會找不到分類，要重新選。';
+  }
+
+  @override
+  String get uiCategoriesDelBudget => '這個月的預算';
+
+  @override
+  String uiCategoriesDelPartly(Object count) {
+    return '還有 $count 筆不能從這裡改，分類還沒刪。請到交易頁修改後再試一次。';
+  }
+
+  @override
+  String get uiCategoriesDelConflict => '有交易剛被別人改過，分類還沒刪。已經改好的會留著，再試一次會接著改。';
+
+  @override
+  String get uiCategoriesDelUnsure => '沒收到回應，不確定做到哪裡。再試一次會先核對，接著做完。';
+
+  @override
+  String uiCategoriesDelDone(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiCategoriesHeadExpense => '支出分類';
+
+  @override
+  String get uiCategoriesHeadIncome => '收入分類';
 
   @override
   String get featuresRecurringAdd => '新增固定收支';
@@ -1509,67 +1431,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresRecurringEdit => '編輯固定收支';
 
   @override
-  String get featuresRecurringCreate => '新增固定收支';
-
-  @override
-  String get featuresRecurringAmountLabel => '金額 *';
-
-  @override
   String get featuresRecurringFxFeeLabel => '海外手續費（TWD）';
-
-  @override
-  String get featuresRecurringFxFeePlaceholder => '留空則由系統依卡片費率自動計算';
-
-  @override
-  String featuresRecurringFxFeeHint(Object rate, Object suggestion) {
-    return '卡片海外手續費率 $rate%$suggestion';
-  }
-
-  @override
-  String featuresRecurringFxFeeSuggestion(Object amount) {
-    return '，建議值 NT\$ $amount';
-  }
-
-  @override
-  String get featuresRecurringLatestRateLoading => '查詢最新匯率中...';
-
-  @override
-  String get featuresRecurringCategory => '分類';
 
   @override
   String get featuresRecurringFrequency => '頻率';
 
   @override
   String get featuresRecurringStartDate => '起始日期';
-
-  @override
-  String featuresRecurringNextRun(Object date) {
-    return '下次執行：$date';
-  }
-
-  @override
-  String featuresRecurringCategoryLine(Object name) {
-    return '分類：$name';
-  }
-
-  @override
-  String featuresRecurringAccountLine(Object name) {
-    return '帳戶：$name';
-  }
-
-  @override
-  String featuresRecurringFxFeeLine(Object amount) {
-    return '海外手續費：NT\$ $amount';
-  }
-
-  @override
-  String get featuresRecurringDeleteMessage => '確定要刪除此固定收支設定嗎？';
-
-  @override
-  String get featuresRecurringCreatingTransfer => '建立中...';
-
-  @override
-  String get featuresRecurringConfirmTransfer => '確認轉帳';
 
   @override
   String get featuresRecurringFrequencyLabelsDaily => '每日';
@@ -1584,463 +1452,103 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresRecurringFrequencyLabelsYearly => '每年';
 
   @override
-  String get featuresRecurringMessagesAmountRequired => '請輸入有效金額';
-
-  @override
-  String get featuresDataTransferTitle => '資料匯出匯入';
-
-  @override
-  String get featuresDataTransferExportStartDate => '匯出起始日';
-
-  @override
-  String get featuresDataTransferExportEndDate => '匯出結束日';
-
-  @override
-  String featuresDataTransferCsvColumns(Object columns) {
-    return '支援 CSV 匯出與匯入。欄位：$columns';
+  String uiPlanDay(Object month, Object day) {
+    return '$month 月 $day 日';
   }
 
   @override
-  String get featuresDataTransferExportCsv => '匯出 CSV';
-
-  @override
-  String get featuresDataTransferExportFormat => '匯出格式';
-
-  @override
-  String get featuresDataTransferExportFormatCsv => 'CSV（.csv）';
-
-  @override
-  String get featuresDataTransferExportFormatXlsx => 'Excel（.xlsx）';
-
-  @override
-  String get featuresDataTransferExportXlsx => '匯出 Excel';
-
-  @override
-  String get featuresDataTransferExporting => '匯出中...';
-
-  @override
-  String get featuresDataTransferChooseCsv => '選擇 CSV 匯入';
-
-  @override
-  String get featuresDataTransferImporting => '匯入中...';
-
-  @override
-  String featuresDataTransferImported(Object count) {
-    return '匯入成功：$count 筆';
+  String uiPlanDayYear(Object year, Object month, Object day) {
+    return '$year 年 $month 月 $day 日';
   }
 
   @override
-  String featuresDataTransferSkipped(Object count) {
-    return '略過（帳本已經有）：$count 筆';
+  String get uiPlanSave => '存好';
+
+  @override
+  String get uiPlanSaveChanges => '存好修改';
+
+  @override
+  String get uiPlanDelete => '刪除';
+
+  @override
+  String get uiPlanNoUndo => '刪除後不能復原。';
+
+  @override
+  String get uiBudgetTotalName => '總預算';
+
+  @override
+  String get uiBudgetFixedTitle => '固定支出';
+
+  @override
+  String uiBudgetFixedShare(Object amount, Object percent) {
+    return '平均每月 $amount，占總預算的 $percent%';
   }
 
   @override
-  String featuresDataTransferErrorCount(Object count) {
-    return '錯誤：$count 筆';
+  String uiBudgetFixedOver(Object amount, Object over) {
+    return '平均每月 $amount，比總預算多 $over';
   }
 
   @override
-  String featuresDataTransferCreatedCategories(Object items) {
-    return '自動建立分類：$items';
+  String uiBudgetFixedMonthly(Object amount) {
+    return '平均每月 $amount';
   }
 
   @override
-  String featuresDataTransferCreatedAccounts(Object items) {
-    return '自動建立帳戶：$items';
+  String uiBudgetFixedStopped(Object count) {
+    return '$count 筆固定支出停住了，不會自動記帳。';
   }
 
   @override
-  String get featuresDataTransferWarning => '警告';
-
-  @override
-  String get featuresDataTransferError => '錯誤';
-
-  @override
-  String featuresDataTransferRowIssue(Object row, Object reason) {
-    return '第 $row 列：$reason';
+  String uiBudgetFixedMore(Object count, Object amount) {
+    return '還有 $count 筆，共 $amount';
   }
 
   @override
-  String featuresDataTransferMoreIssues(Object count) {
-    return '還有 $count 筆，全部顯示';
+  String get uiBudgetFixedAllPaid => '這個月的都扣完了。';
+
+  @override
+  String get uiGoalsEmpty => '還沒有存錢目標';
+
+  @override
+  String uiGoalsRemaining(Object amount) {
+    return '還差 $amount';
   }
 
   @override
-  String featuresDataTransferFewerIssues(Object count) {
-    return '只顯示前 $count 筆';
+  String uiGoalsFinish(Object month) {
+    return '$month存到';
   }
 
   @override
-  String get featuresDataTransferModulesAccounts => '帳戶';
+  String get uiGoalsOnTime => '和目標同一個月';
 
   @override
-  String get featuresDataTransferModulesTransactions => '交易記錄';
+  String get uiGoalsPaceSoon => '滿兩週後估算';
 
   @override
-  String get featuresDataTransferModulesCategories => '分類';
+  String get uiGoalsPaceNone => '還沒開始存';
 
   @override
-  String get featuresDataTransferModulesStockTransactions => '股票交易';
+  String get uiGoalsPaceFar => '50 年內存不到';
 
   @override
-  String get featuresDataTransferModulesStockDividends => '股利紀錄';
+  String get uiGoalsPlanEmpty => '還沒有貸款';
 
   @override
-  String get featuresDataTransferMessagesExportSuccess => '匯出成功';
+  String get uiGoalsPaceFlat => '設定目標後沒有變多';
 
   @override
-  String get featuresDataTransferMessagesExportFailed => '匯出失敗';
+  String get uiRecurringStatsOut => '不計入統計';
 
   @override
-  String get featuresDataTransferMessagesEmptyCsv => 'CSV 沒有可匯入資料';
+  String get uiRecurringStatsIn => '計入統計';
 
   @override
-  String featuresDataTransferMessagesImportComplete(Object name) {
-    return '$name 匯入完成';
-  }
+  String get uiRecurringSoon => '接下來 7 天';
 
   @override
-  String get featuresDataTransferMessagesImportFailed => '匯入失敗';
-
-  @override
-  String get featuresDataTransferMessagesImportNotWritten =>
-      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
-
-  @override
-  String get featuresDataTransferMessagesImportTooLarge =>
-      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
-
-  @override
-  String get featuresDataTransferMessagesImportOffline =>
-      '連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。';
-
-  @override
-  String get featuresDataTransferMessagesBundleExportDone => '完整備份下載完成';
-
-  @override
-  String get featuresDataTransferMessagesBundleExportFailed => '完整備份下載失敗';
-
-  @override
-  String get featuresDataTransferMessagesRestoreDone => '還原完成';
-
-  @override
-  String get featuresDataTransferMessagesBundleRestoreFailed => '備份還原失敗';
-
-  @override
-  String get featuresDataTransferMessagesDbExportDone => '資料庫備份下載完成';
-
-  @override
-  String get featuresDataTransferMessagesDbExportFailed => '資料庫備份失敗';
-
-  @override
-  String get featuresDataTransferMessagesDbRestoreDone => '資料庫還原成功，請重新登入。';
-
-  @override
-  String get featuresDataTransferMessagesDbRestoreFailed => '資料庫還原失敗';
-
-  @override
-  String featuresDataTransferMessagesUploadedTo(Object bucket, Object key) {
-    return '已上傳至 $bucket/$key';
-  }
-
-  @override
-  String get featuresDataTransferMessagesMegaBackupFailed => 'MEGA S4 備份失敗';
-
-  @override
-  String get featuresDataTransferMessagesRequireOneField => '請至少填寫一個欄位';
-
-  @override
-  String get featuresDataTransferMessagesSaved => '設定已儲存';
-
-  @override
-  String get featuresDataTransferMessagesSaveFailed => '設定儲存失敗';
-
-  @override
-  String get featuresDataTransferBundleTitle => '完整資料備份（含圖片）';
-
-  @override
-  String get featuresDataTransferBundleDescription1 =>
-      '一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。';
-
-  @override
-  String get featuresDataTransferBundleDescription2 => '上傳同一份 ZIP 即可還原。';
-
-  @override
-  String get featuresDataTransferBundleRestorePrefix => '還原採';
-
-  @override
-  String get featuresDataTransferBundleMergeMode => '合併方式';
-
-  @override
-  String get featuresDataTransferBundleRestoreMiddle => '：已存在的資料會自動略過，只補回缺少的；';
-
-  @override
-  String get featuresDataTransferBundleNoOverwrite => '不會刪除或覆蓋你現有的資料';
-
-  @override
-  String get featuresDataTransferBundleDownload => '下載完整備份';
-
-  @override
-  String get featuresDataTransferBundleDownloading => '打包下載中...';
-
-  @override
-  String get featuresDataTransferBundleRestore => '上傳備份還原';
-
-  @override
-  String get featuresDataTransferBundleRestoring => '還原中...';
-
-  @override
-  String get featuresDataTransferResticTitle => 'Restic 定期備份';
-
-  @override
-  String get featuresDataTransferResticConfigurationNeeded =>
-      '請在部署環境設定 MEGA S4 專用備份庫與 Restic 密語。';
-
-  @override
-  String get featuresDataTransferResticLastResult => '上次執行';
-
-  @override
-  String get featuresDataTransferResticLastSuccess => '最近成功快照';
-
-  @override
-  String get featuresDataTransferResticNextRun => '下次執行（臺北時間）';
-
-  @override
-  String get featuresDataTransferResticNone => '—';
-
-  @override
-  String get featuresDataTransferResticStatusQueued => '等待執行';
-
-  @override
-  String get featuresDataTransferResticStatusRunning => '備份中';
-
-  @override
-  String get featuresDataTransferResticStatusSuccess => '成功';
-
-  @override
-  String get featuresDataTransferResticStatusFailed => '失敗';
-
-  @override
-  String get featuresDataTransferResticEnabled => '啟用自動備份';
-
-  @override
-  String get featuresDataTransferResticInterval => '備份頻率（臺北時間）';
-
-  @override
-  String featuresDataTransferResticHours(Object count) {
-    return '每 $count 小時';
-  }
-
-  @override
-  String get featuresDataTransferResticRetention => '保留天數';
-
-  @override
-  String get featuresDataTransferResticMinimum => '最低保留份數';
-
-  @override
-  String get featuresDataTransferResticSave => '儲存備份條件';
-
-  @override
-  String get featuresDataTransferResticSaved => '已儲存備份條件。';
-
-  @override
-  String get featuresDataTransferResticStart => '立即備份';
-
-  @override
-  String get featuresDataTransferResticEnqueued => '已排入備份。';
-
-  @override
-  String featuresDataTransferResticKnownGaps(Object count) {
-    return '最近成功的快照有 $count 筆已知歷史缺件，詳情已寫入備份清單。';
-  }
-
-  @override
-  String get featuresDataTransferResticMaintenanceFailed =>
-      '快照已備份，清理或檢查備份庫時發生錯誤。';
-
-  @override
-  String get featuresDataTransferResticLoadFailed => '無法取得 Restic 備份狀態。';
-
-  @override
-  String get featuresDataTransferResticLoading => '正在載入備份狀態…';
-
-  @override
-  String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
-
-  @override
-  String get featuresDataTransferResticErrorsDatabase_connection_failed =>
-      '無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。';
-
-  @override
-  String get featuresDataTransferResticErrorsDatabase_export_failed =>
-      '資料庫匯出失敗，請檢查維護連線及匯出權限。';
-
-  @override
-  String get featuresDataTransferResticErrorsApp_data_read_failed =>
-      '無法完整讀取應用資料目錄。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_missing =>
-      '新發現的附件原檔缺失，這次快照未列為成功。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_read_failed =>
-      '無法讀取附件原檔，請檢查照片儲存設定。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_size_changed =>
-      '附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_decryption_failed =>
-      '新發現的照片無法解密，請檢查應用金鑰。';
-
-  @override
-  String get featuresDataTransferResticErrorsInvalid_known_gaps =>
-      '已知歷史缺件的部署設定格式錯誤。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_unavailable =>
-      '無法完成 MEGA S4 備份庫操作。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_locked =>
-      '備份庫正被其他工作鎖定。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_credentials_invalid =>
-      '備份庫密語不正確。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_not_initialized =>
-      'MEGA S4 的 Restic 備份庫尚未初始化。';
-
-  @override
-  String get featuresDataTransferResticErrorsRestic_unavailable =>
-      '執行環境缺少 Restic。';
-
-  @override
-  String get featuresDataTransferResticErrorsSnapshot_incomplete =>
-      'Restic 建立的快照不完整。';
-
-  @override
-  String get featuresDataTransferResticErrorsSnapshot_verification_failed =>
-      'MEGA S4 上的快照或清單驗證失敗。';
-
-  @override
-  String get featuresDataTransferResticErrorsRestore_in_progress =>
-      '資料庫正在還原，請等還原完成後再備份。';
-
-  @override
-  String get featuresDataTransferDatabaseTitle => '資料庫加密備份／還原';
-
-  @override
-  String get featuresDataTransferDatabaseDescription =>
-      '整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。';
-
-  @override
-  String get featuresDataTransferDatabaseSignInAgain =>
-      '為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。';
-
-  @override
-  String get featuresDataTransferDatabaseDownload => '下載加密備份';
-
-  @override
-  String get featuresDataTransferDatabaseDownloading => '下載中...';
-
-  @override
-  String get featuresDataTransferDatabaseRestore => '選擇備份還原';
-
-  @override
-  String get featuresDataTransferDatabaseRestoring => '還原中...';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseLabel => '備份密語';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseConfirmation => '再次輸入密語';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseHelp =>
-      '請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseMismatch => '兩次輸入的密語不一致。';
-
-  @override
-  String get featuresDataTransferDatabaseRestoreHelp => '還原會取代目前的資料庫。';
-
-  @override
-  String get featuresDataTransferDatabaseLegacyPassphraseHelp =>
-      '請設定一組新密語，保護還原前建立的回復副本。';
-
-  @override
-  String get featuresDataTransferDatabaseInvalidBackup =>
-      '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
-
-  @override
-  String get featuresDataTransferDatabaseUploadTooLarge =>
-      '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
-
-  @override
-  String featuresDataTransferDatabaseSnapshotLocation(Object path) {
-    return '還原前的加密副本位於 $path。';
-  }
-
-  @override
-  String get featuresDataTransferMegaTitle => 'MEGA S4 雲端備份';
-
-  @override
-  String get featuresDataTransferMegaDescription =>
-      '將加密的 PostgreSQL 備份上傳至已設定的 MEGA S4 bucket。';
-
-  @override
-  String get featuresDataTransferMegaState => '狀態：';
-
-  @override
-  String get featuresDataTransferMegaConfigured => '已設定';
-
-  @override
-  String get featuresDataTransferMegaNotConfigured => '尚未完整設定';
-
-  @override
-  String get featuresDataTransferMegaBucket => 'Bucket：';
-
-  @override
-  String featuresDataTransferMegaMissing(Object items) {
-    return '缺少環境變數：$items';
-  }
-
-  @override
-  String get featuresDataTransferMegaUpload => '上傳加密備份至 MEGA S4';
-
-  @override
-  String get featuresDataTransferMegaUploading => '上傳中...';
-
-  @override
-  String get featuresDataTransferMegaConfigure => '設定';
-
-  @override
-  String get featuresDataTransferMegaCancelConfigure => '取消設定';
-
-  @override
-  String get featuresDataTransferMegaFormHelp =>
-      '設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。';
-
-  @override
-  String get featuresDataTransferMegaBucketName => 'Bucket 名稱';
-
-  @override
-  String get featuresDataTransferMegaPrefix => 'Prefix（選填）';
-
-  @override
-  String get featuresDataTransferMegaEndpoint => 'Endpoint（選填，留空自動推算）';
-
-  @override
-  String get featuresDataTransferMegaSaveSettings => '儲存設定';
-
-  @override
-  String get featuresAccountsTitle => '帳戶管理';
+  String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
   String get featuresAccountsTypeLabelsSecurities => '證券帳戶';
@@ -2061,106 +1569,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresAccountsTypeLabelsOther => '其他';
 
   @override
-  String get featuresAccountsTotalAssets => '總資產';
-
-  @override
-  String get featuresAccountsCreditOutstanding => '信用卡待還總額';
-
-  @override
-  String get featuresAccountsAddAccount => '新增帳戶';
-
-  @override
-  String get featuresAccountsEditAccount => '編輯帳戶';
-
-  @override
-  String get featuresAccountsNewAccount => '新增帳戶';
-
-  @override
-  String get featuresAccountsAccountName => '帳戶名稱 *';
-
-  @override
-  String get featuresAccountsInitialBalance => '初始餘額';
-
-  @override
-  String get featuresAccountsInitialBalanceEdit => '初始餘額 / 目前設定';
-
-  @override
-  String get featuresAccountsLinkedBank => '所屬銀行';
-
-  @override
-  String get featuresAccountsUngrouped => '不分組';
-
-  @override
-  String get featuresAccountsOverseasFeeRate => '海外手續費率（%）';
-
-  @override
-  String get featuresAccountsStatementClosingDay => '結帳日（每月幾號，1~31）';
-
-  @override
-  String get featuresAccountsStatementClosingDayPlaceholder =>
-      '例如 15，留空則不統計本期消費';
-
-  @override
-  String get featuresAccountsCardActive => '信用卡啟用';
-
-  @override
-  String get featuresAccountsCardActiveHint => '啟用後才能記錄此卡的新消費';
-
-  @override
   String get featuresAccountsCardDisabled => '信用卡已停用';
-
-  @override
-  String get featuresAccountsEnableCard => '啟用卡片';
-
-  @override
-  String get featuresAccountsDisableCard => '停用卡片';
-
-  @override
-  String get featuresAccountsExcludeFromTotal => '不計入總資產';
-
-  @override
-  String get featuresAccountsOtherAccounts => '其他帳戶';
-
-  @override
-  String featuresAccountsConvertedTotal(Object amount) {
-    return '折算總額：$amount';
-  }
-
-  @override
-  String featuresAccountsLinkedBankLine(Object name) {
-    return '關聯銀行：$name';
-  }
-
-  @override
-  String featuresAccountsOverseasFeeRateLine(Object rate) {
-    return '海外手續費率：$rate%';
-  }
-
-  @override
-  String featuresAccountsClosingDayLine(Object day) {
-    return '每月結帳日：$day 號';
-  }
-
-  @override
-  String featuresAccountsCycleSpending(Object amount) {
-    return '本期消費：$amount';
-  }
-
-  @override
-  String get featuresAccountsLastCycleBill => '上期帳單：';
-
-  @override
-  String featuresAccountsBillSpending(Object amount) {
-    return '消費 $amount';
-  }
-
-  @override
-  String featuresAccountsBillPaid(Object amount) {
-    return '已繳 $amount';
-  }
-
-  @override
-  String get featuresAccountsViewCycles => '查看每期明細 ›';
 
   @override
   String get featuresAccountsRepaymentTitle => '信用卡還款';
@@ -2169,174 +1578,796 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresAccountsRepaymentPaymentAccount => '付款帳戶';
 
   @override
-  String get featuresAccountsRepaymentPaymentDate => '還款日期';
-
-  @override
-  String get featuresAccountsRepaymentNoLinkedCards =>
-      '此付款帳戶目前沒有可還款的信用卡；請確認卡片已設定關聯銀行，且關聯的正是此付款帳戶';
-
-  @override
-  String featuresAccountsRepaymentCurrentBalance(Object amount) {
-    return '目前餘額：$amount';
-  }
-
-  @override
-  String get featuresAccountsRepaymentRepaymentAmount => '還款金額';
-
-  @override
-  String get featuresAccountsRepaymentConfirm => '確認還款';
-
-  @override
-  String get featuresAccountsRepaymentTotalAmount => '還款總金額';
-
-  @override
-  String get featuresAccountsRepaymentTotalAmountHint =>
-      '以付款帳戶幣別輸入整數，系統依各卡欠款等比例分配';
-
-  @override
-  String featuresAccountsRepaymentTotalDebt(Object amount) {
-    return '目前欠款合計：$amount（包含還沒出帳的消費）';
-  }
-
-  @override
-  String get featuresAccountsRepaymentAllocationPreviewTitle => '分配預覽';
-
-  @override
-  String get featuresAccountsRepaymentColCard => '卡片';
-
-  @override
-  String get featuresAccountsRepaymentColAllocated => '分配金額';
-
-  @override
-  String get featuresAccountsRepaymentColBalanceAfter => '還款後餘額';
-
-  @override
-  String get featuresAccountsRepaymentPrepaidBadge => '預繳';
-
-  @override
-  String featuresAccountsRepaymentPrepaidAmount(Object amount) {
-    return '預繳 $amount';
-  }
-
-  @override
-  String get featuresAccountsRepaymentResultTitle => '還款完成';
-
-  @override
-  String get featuresAccountsRepaymentResultDone => '完成';
-
-  @override
-  String get featuresAccountsDeleteMessage => '確定要刪除此帳戶嗎？';
-
-  @override
-  String get featuresAccountsCyclesTitle => '每期帳單明細';
-
-  @override
-  String featuresAccountsCyclesClosingDay(Object name, Object day) {
-    return '$name　每月結帳日 $day 號';
-  }
-
-  @override
-  String get featuresAccountsCyclesHelp =>
-      '「繳款」已對應回它所清償的帳單（結帳後下一期繳清的金額算回該期帳單）。';
-
-  @override
-  String get featuresAccountsCyclesPeriod => '期間';
-
-  @override
-  String get featuresAccountsCyclesSpending => '消費';
-
-  @override
-  String get featuresAccountsCyclesPayment => '實際繳款';
-
-  @override
-  String get featuresAccountsCyclesCurrent => '本期';
-
-  @override
-  String get featuresAccountsFxTitle => '匯率管理';
-
-  @override
-  String get featuresAccountsFxAutoUpdate => '自動更新匯率';
-
-  @override
-  String get featuresAccountsFxSyncNow => '立即同步';
-
-  @override
-  String get featuresAccountsFxSyncing => '同步中...';
-
-  @override
-  String featuresAccountsFxLastSynced(Object date) {
-    return '上次同步：$date';
-  }
-
-  @override
-  String get featuresAccountsFxCurrency => '幣別';
-
-  @override
-  String get featuresAccountsFxUnitToTwd => '1 單位 = TWD';
-
-  @override
-  String get featuresAccountsFxEmpty => '尚未設定任何外幣匯率';
-
-  @override
-  String get featuresAccountsFxCurrencyLabel => '幣別（如 USD）';
-
-  @override
-  String get featuresAccountsFxRateToTwd => '對 TWD 匯率';
-
-  @override
-  String get featuresAccountsFxAddOrUpdate => '新增 / 更新';
-
-  @override
-  String get featuresAccountsMessagesNameRequired => '請輸入帳戶名稱';
-
-  @override
-  String get featuresAccountsMessagesRepaymentAccountRequired => '請選擇付款帳戶';
-
-  @override
-  String get featuresAccountsMessagesRepaymentAmountRequired =>
-      '請至少輸入一張信用卡的還款金額';
-
-  @override
-  String get featuresAccountsMessagesRepaymentTotalAmountInvalid =>
-      '還款總金額須為大於 0 的整數';
-
-  @override
-  String featuresAccountsMessagesRepaymentTotalAmountTooSmall(Object min) {
-    return '金額過小，至少需 $min 才能讓每張卡都分配到';
-  }
-
-  @override
   String get featuresAccountsMessagesCurrencyInvalid => '幣別格式錯誤（需為 3 碼英文字母）';
 
   @override
-  String get featuresAccountsMessagesRateInvalid => '請輸入有效匯率';
+  String get uiAppAccTitle => '帳戶';
 
   @override
-  String get featuresAccountsMessagesSaved => '已儲存';
+  String get uiAppAccReadOnly => '唯讀';
 
   @override
-  String get featuresAccountsMessagesSaveFailed => '儲存失敗';
+  String get uiAppAccPickOne => '選一個帳戶，這裡會顯示明細';
 
   @override
-  String get featuresAccountsMessagesDeleteFailed => '刪除失敗';
+  String get uiAppAccTotal => '總資產';
 
   @override
-  String get featuresAccountsMessagesRatesUpdated => '匯率已更新';
+  String get uiAppAccInvest => '投資';
 
   @override
-  String get featuresAccountsMessagesSyncFailed => '同步失敗';
+  String get uiAppAccDebt => '負債';
 
   @override
-  String get featuresAccountsMessagesLoadFailed => '載入失敗';
+  String get uiAppAccSetRate => '設定匯率';
 
   @override
-  String get featuresTransactionsTitle => '交易記錄';
+  String get uiAppAccGroupCash => '現金與銀行';
 
   @override
-  String get featuresTransactionsSearchPlaceholder => '搜尋備註...';
+  String get uiAppAccGroupCard => '信用卡';
 
   @override
-  String get featuresTransactionsAllTypes => '所有類型';
+  String get uiAppAccGroupSecurities => '證券';
+
+  @override
+  String get uiAppAccGroupOther => '其他';
+
+  @override
+  String get uiAppAccGroupDisabled => '已停用的信用卡';
+
+  @override
+  String get uiAppAccOwed => '目前欠款';
+
+  @override
+  String get uiAppAccPrepaid => '多繳';
+
+  @override
+  String get uiAppAccNoDebt => '沒有欠款';
+
+  @override
+  String get uiAppAccBalance => '餘額';
+
+  @override
+  String get uiAppAccInTwd => '約當台幣';
+
+  @override
+  String get uiAppAccNoRate => '沒有匯率';
+
+  @override
+  String uiAppAccNoRateLong(Object currency) {
+    return '還沒有 $currency 的匯率，所以這個帳戶沒有算進總資產。';
+  }
+
+  @override
+  String uiAppAccCloseToday(Object date) {
+    return '今天 $date 結帳';
+  }
+
+  @override
+  String uiAppAccCloseIn(Object date, Object days) {
+    return '$date 結帳，還有 $days 天';
+  }
+
+  @override
+  String uiAppAccCycleSpent(Object amount) {
+    return '這一期刷了 $amount';
+  }
+
+  @override
+  String get uiAppAccNoClosing => '沒有設定結帳日';
+
+  @override
+  String get uiAppAccExcluded => '不計入總資產';
+
+  @override
+  String get uiAppAccIncluded => '計入總資產';
+
+  @override
+  String get uiAppAccRates => '匯率';
+
+  @override
+  String get uiAppAccRatesHint => '外幣換成台幣用的';
+
+  @override
+  String get uiAppAccEmpty => '先加第一個帳戶';
+
+  @override
+  String get uiAppAccEmptyHint => '錢包、銀行、信用卡都可以。加好就能看到總共有多少。';
+
+  @override
+  String get uiAppAccEmptyViewer => '這本帳本還沒有帳戶';
+
+  @override
+  String get uiAppAccNoTotal => '總資產暫時讀不到';
+
+  @override
+  String uiAppAccStale(Object reason, Object time) {
+    return '$reason先顯示 $time 的資料。';
+  }
+
+  @override
+  String get uiAppAccOffline => '沒有網路，你的資料都還在。';
+
+  @override
+  String get uiAppAccServerDown => '伺服器暫時沒有回應，你的資料都還在。';
+
+  @override
+  String get uiAppAccForbidden => '你沒有權限看這本帳。';
+
+  @override
+  String get uiAppAccYear => '近一年餘額';
+
+  @override
+  String get uiAppAccYearDebt => '近一年欠款';
+
+  @override
+  String get uiAppAccRecent => '最近交易';
+
+  @override
+  String get uiAppAccSeeAll => '看全部';
+
+  @override
+  String get uiAppAccNoTx => '這個帳戶還沒有交易';
+
+  @override
+  String get uiAppAccCycles => '每期帳單';
+
+  @override
+  String get uiAppAccCycleNow => '這一期';
+
+  @override
+  String uiAppAccPaid(Object amount) {
+    return '已還 $amount';
+  }
+
+  @override
+  String uiAppAccCyclesMore(Object count) {
+    return '看全部 $count 期';
+  }
+
+  @override
+  String get uiAppAccCyclesLess => '只看最近幾期';
+
+  @override
+  String get uiAppAccCyclesHelp => '結帳後下一期內還的錢，算回那一期帳單。';
+
+  @override
+  String get uiAppAccCyclesEmpty => '還沒有帳單';
+
+  @override
+  String get uiAppAccSetClosing => '設定結帳日';
+
+  @override
+  String get uiAppAccSetClosingHint => '設定結帳日之後，這裡會寫哪天結帳、這一期刷了多少，也看得到每期帳單。';
+
+  @override
+  String get uiAppAccCardsHere => '從這裡扣款的信用卡';
+
+  @override
+  String get uiAppAccRepay => '記錄還款';
+
+  @override
+  String get uiAppAccEdit => '編輯帳戶';
+
+  @override
+  String get uiAppAccGone => '這個帳戶已經不在這本帳裡了';
+
+  @override
+  String get uiAppAccAdd => '新增帳戶';
+
+  @override
+  String get uiAppAccEditTitle => '編輯帳戶';
+
+  @override
+  String get uiAppAccName => '帳戶名稱';
+
+  @override
+  String get uiAppAccNameHint => '例如 薪轉戶';
+
+  @override
+  String get uiAppAccType => '類型';
+
+  @override
+  String get uiAppAccCurrency => '幣別';
+
+  @override
+  String get uiAppAccCurrencyLocked => '已經有交易，不能換幣別';
+
+  @override
+  String get uiAppAccOpening => '期初餘額';
+
+  @override
+  String get uiAppAccOpeningHint => '開始記帳那天，帳戶裡有多少錢。';
+
+  @override
+  String get uiAppAccOpeningDebt => '期初欠款';
+
+  @override
+  String get uiAppAccOpeningDebtHint => '開始記帳那天欠多少。已經繳清就留空，多繳的寫負數。';
+
+  @override
+  String get uiAppAccInclude => '計入總資產';
+
+  @override
+  String get uiAppAccIncludeHint => '代管的錢或公款可以關掉';
+
+  @override
+  String get uiAppAccActive => '使用中';
+
+  @override
+  String get uiAppAccActiveHint => '停用後不能記新的消費，舊的紀錄都還在';
+
+  @override
+  String get uiAppAccInUse => '使用中';
+
+  @override
+  String get uiAppAccStopped => '停用中';
+
+  @override
+  String get uiAppAccPayFrom => '扣款帳戶';
+
+  @override
+  String get uiAppAccPayFromHint => '卡費從哪個銀行帳戶扣，記錄還款時會用到';
+
+  @override
+  String get uiAppAccPayFromNone => '沒有設定';
+
+  @override
+  String get uiAppAccClosingDay => '結帳日';
+
+  @override
+  String uiAppAccClosingDayN(Object day) {
+    return '每月 $day 號';
+  }
+
+  @override
+  String get uiAppAccClosingDayExample => '例如 5';
+
+  @override
+  String get uiAppAccClosingDayHint => '每月幾號，1 到 31。那個月沒有這一天時算月底';
+
+  @override
+  String get uiAppAccFeeRate => '海外手續費';
+
+  @override
+  String get uiAppAccFeeRateExample => '例如 1.5';
+
+  @override
+  String get uiAppAccFeeRateHint => '刷外幣時加收的百分比';
+
+  @override
+  String get uiAppAccNeedName => '請寫帳戶名稱';
+
+  @override
+  String get uiAppAccBadOpening => '請寫數字';
+
+  @override
+  String get uiAppAccBadOpeningWhole => '只能寫整數';
+
+  @override
+  String get uiAppAccBadOpeningCents => '最多到小數第二位';
+
+  @override
+  String get uiAppAccBadClosing => '請寫 1 到 31 的數字';
+
+  @override
+  String get uiAppAccBadFee => '請寫 0 到 100 的數字';
+
+  @override
+  String get uiAppAccSaved => '帳戶存好了';
+
+  @override
+  String get uiAppAccChanged => '改好了';
+
+  @override
+  String get uiAppAccNotSaved => '沒有存到，可以再試一次。';
+
+  @override
+  String get uiAppAccUnsure => '沒有收到回應，不確定有沒有存到。';
+
+  @override
+  String get uiAppAccCheck => '確認有沒有存到';
+
+  @override
+  String get uiAppAccChangedElsewhere => '這個帳戶剛才在別的地方改過，先看現在的內容再改一次。';
+
+  @override
+  String get uiAppAccConflictTitle => '這個帳戶剛才被改過';
+
+  @override
+  String get uiAppAccConflictHint => '先看現在的內容，再決定要留哪一個。';
+
+  @override
+  String get uiAppAccLeave => '改的內容還沒存，要離開嗎？';
+
+  @override
+  String get uiAppAccLeaveUnsure => '還不確定有沒有存到，要離開嗎？';
+
+  @override
+  String get uiAppAccLeaveYes => '離開';
+
+  @override
+  String get uiAppAccLeaveNo => '留在這裡';
+
+  @override
+  String uiAppAccInUseTitle(Object name) {
+    return '「$name」不能刪除';
+  }
+
+  @override
+  String uiAppAccInUseCard(Object count) {
+    return '還有 $count 筆交易用到這張卡。不再使用時，可以把它停用。';
+  }
+
+  @override
+  String uiAppAccInUseOther(Object count) {
+    return '還有 $count 筆交易用到這個帳戶。要先把那些交易刪掉或改到別的帳戶。';
+  }
+
+  @override
+  String get uiAppAccSeeTx => '看交易';
+
+  @override
+  String uiAppAccDeleteAsk(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String uiAppAccDeleteBalance(Object amount) {
+    return '餘額 $amount，沒有交易用到它。';
+  }
+
+  @override
+  String uiAppAccDeleteCards(Object names) {
+    return '$names 會變成沒有設定扣款帳戶。';
+  }
+
+  @override
+  String get uiAppAccDeleteNote => '刪除後不能復原。';
+
+  @override
+  String uiAppAccDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiAppAccCurTWD => '台幣 TWD';
+
+  @override
+  String get uiAppAccCurUSD => '美元 USD';
+
+  @override
+  String get uiAppAccCurJPY => '日圓 JPY';
+
+  @override
+  String get uiAppAccCurEUR => '歐元 EUR';
+
+  @override
+  String get uiAppAccCurCNY => '人民幣 CNY';
+
+  @override
+  String get uiAppAccCurHKD => '港幣 HKD';
+
+  @override
+  String get uiAppAccCurGBP => '英鎊 GBP';
+
+  @override
+  String get uiAppAccCurAUD => '澳幣 AUD';
+
+  @override
+  String get uiAppAccThisTime => '這次還';
+
+  @override
+  String uiAppAccThisTimeIn(Object currency) {
+    return '這次還（$currency，整數）';
+  }
+
+  @override
+  String uiAppAccTooSmall(Object amount) {
+    return '至少要 $amount，每張卡才分得到';
+  }
+
+  @override
+  String get uiAppAccPayFromHere => '從這裡扣';
+
+  @override
+  String get uiAppAccPayFromAsk => '從哪個帳戶扣';
+
+  @override
+  String get uiAppAccPayerNow => '現在有';
+
+  @override
+  String get uiAppAccPayerLeft => '扣完剩';
+
+  @override
+  String get uiAppAccPayerShort => '餘額不夠';
+
+  @override
+  String uiAppAccToday(Object date) {
+    return '今天 $date';
+  }
+
+  @override
+  String get uiAppAccRepayDate => '還款日期';
+
+  @override
+  String get uiAppAccOnlyRecord => '這裡只記帳，不會真的付款';
+
+  @override
+  String uiAppAccSplitNote(Object bank) {
+    return '都從$bank扣款，依欠款比例分配';
+  }
+
+  @override
+  String get uiAppAccWillOwe => '還完還欠';
+
+  @override
+  String get uiAppAccWillPrepay => '還完多繳';
+
+  @override
+  String get uiAppAccWillClear => '還清了';
+
+  @override
+  String uiAppAccPays(Object amount) {
+    return '還 $amount';
+  }
+
+  @override
+  String uiAppAccPaysBoth(Object amount, Object from) {
+    return '還 $amount，扣 $from';
+  }
+
+  @override
+  String get uiAppAccLinkThis => '設定扣款帳戶';
+
+  @override
+  String get uiAppAccAllPaid => '目前沒有要還的卡';
+
+  @override
+  String get uiAppAccAllPaidHint => '有欠款的信用卡才會出現在這裡。';
+
+  @override
+  String get uiAppAccRepayUnsure => '沒有收到回應，不確定有沒有記到。先確認，才不會記成兩筆。';
+
+  @override
+  String get uiAppAccRepayCheck => '確認有沒有記到';
+
+  @override
+  String get uiAppAccRepayNotSaved => '沒有記到，金額還留著，可以再試一次。';
+
+  @override
+  String get uiAppAccRepayDone => '還款記好了';
+
+  @override
+  String uiAppAccRepayDoneFrom(Object date, Object name) {
+    return '$date 從「$name」扣';
+  }
+
+  @override
+  String get uiAppAccDone => '完成';
+
+  @override
+  String get uiAppAccRatesIntro => '1 塊外幣換多少台幣。總資產和「約當台幣」都用這裡的數字。';
+
+  @override
+  String get uiAppAccRatesEmpty => '還沒有外幣匯率';
+
+  @override
+  String get uiAppAccRateAdd => '新增匯率';
+
+  @override
+  String uiAppAccRateOne(Object currency) {
+    return '1 $currency 等於多少台幣';
+  }
+
+  @override
+  String get uiAppAccForeign => '外幣';
+
+  @override
+  String get uiAppAccRateCodeHint => '三個英文字母，例如 USD';
+
+  @override
+  String get uiAppAccRateBadCode => '請寫三個英文字母，例如 USD';
+
+  @override
+  String get uiAppAccRateTaken => '這個幣別已經有了';
+
+  @override
+  String get uiAppAccRateTwd => '台幣固定是 1，不用設定';
+
+  @override
+  String get uiAppAccRateBad => '請寫大於 0 的數字，例如 31.5';
+
+  @override
+  String uiAppAccRateSaved(Object currency) {
+    return '$currency 匯率存好了';
+  }
+
+  @override
+  String uiAppAccRateDeleteAsk(Object currency) {
+    return '刪除 $currency 匯率？';
+  }
+
+  @override
+  String get uiAppAccRateDeleteUsed => '這個幣別的帳戶會改用內建的匯率換算；沒有內建匯率的，就不算進總資產。';
+
+  @override
+  String get uiAppAccRateDeleteNote => '之後要用再新增就好。';
+
+  @override
+  String uiAppAccRateDeleted(Object currency) {
+    return '已刪除 $currency 匯率';
+  }
+
+  @override
+  String get uiAppAccRatesAuto => '自動更新';
+
+  @override
+  String get uiAppAccRatesSync => '現在更新';
+
+  @override
+  String get uiAppAccRatesSynced => '匯率更新好了';
+
+  @override
+  String uiAppAccSynced(Object time) {
+    return '更新於 $time';
+  }
+
+  @override
+  String get uiAppAccNeverSynced => '還沒有自動更新過';
+
+  @override
+  String get uiAppAccRateBuiltIn => '用內建的匯率';
+
+  @override
+  String get uiAppAccWhich => '還哪一張';
+
+  @override
+  String uiAppAccTogether(Object count) {
+    return '$count 張一起還';
+  }
+
+  @override
+  String get uiAppAccOtherCard => '換一張';
+
+  @override
+  String uiAppAccPayerHas(Object amount) {
+    return '餘額 $amount';
+  }
+
+  @override
+  String uiAppAccPayBill(Object amount) {
+    return '上一期還差 $amount';
+  }
+
+  @override
+  String uiAppAccThisTimeCur(Object currency) {
+    return '這次還（$currency）';
+  }
+
+  @override
+  String get uiAppAccRepaySave => '存好還款';
+
+  @override
+  String get uiAppAccRepayNote => '信用卡還款';
+
+  @override
+  String get uiAppAccDebtChanged => '欠款剛才變了，所以先沒有存。請看一下新的數字，再按一次。';
+
+  @override
+  String get uiAppAccDebtCleared => '這張卡剛才已經還清了，所以沒有再存一筆。';
+
+  @override
+  String uiAppAccExtraAsk(Object amount) {
+    return '會多繳 $amount，確定嗎？';
+  }
+
+  @override
+  String get uiAppAccExtraNote => '超過目前欠款。多的會留在卡片裡，抵之後的消費。';
+
+  @override
+  String get uiAppAccNoPayer => '找不到可以還這張卡的帳戶';
+
+  @override
+  String uiAppAccNoPayerLink(Object currency) {
+    return '設定這張卡從哪個銀行帳戶扣款，或新增 $currency 帳戶。';
+  }
+
+  @override
+  String uiAppAccNoPayerAdd(Object currency) {
+    return '還款要從帳戶扣。請先新增 $currency 帳戶或銀行帳戶。';
+  }
+
+  @override
+  String get uiAppAccOwedTotal => '共欠';
+
+  @override
+  String get uiAppAccSubtotal => '小計';
+
+  @override
+  String uiAppAccTrendMore(Object amount) {
+    return '比上個月底多 $amount';
+  }
+
+  @override
+  String uiAppAccTrendLess(Object amount) {
+    return '比上個月底少 $amount';
+  }
+
+  @override
+  String uiAppAccTrendMoreDebt(Object amount) {
+    return '比上個月底多欠 $amount';
+  }
+
+  @override
+  String uiAppAccTrendLessDebt(Object amount) {
+    return '比上個月底少欠 $amount';
+  }
+
+  @override
+  String get uiAppAccTrendSame => '和上個月底一樣';
+
+  @override
+  String get uiAppAccInvestHint => '股票市值';
+
+  @override
+  String get uiAppAccDebtHint => '信用卡欠款';
+
+  @override
+  String uiAppAccInside(Object list) {
+    return '含$list';
+  }
+
+  @override
+  String uiAppAccInSecurities(Object amount) {
+    return '證券帳戶 $amount';
+  }
+
+  @override
+  String uiAppAccInOther(Object amount) {
+    return '其他帳戶 $amount';
+  }
+
+  @override
+  String uiAppAccInPrepaid(Object amount) {
+    return '信用卡多繳 $amount';
+  }
+
+  @override
+  String uiAppAccExcludedNames(Object names) {
+    return '不計入總資產：$names';
+  }
+
+  @override
+  String uiAppAccExcludedMany(Object names, Object count) {
+    return '不計入總資產：$names 等 $count 個';
+  }
+
+  @override
+  String get uiAppAccNoRateShort => '沒有匯率，沒算進去';
+
+  @override
+  String uiAppAccRateIs(Object currency, Object rate) {
+    return '（1 $currency = $rate）';
+  }
+
+  @override
+  String get uiAppAccClosingUnset => '設定結帳日，就能看這一期刷了多少';
+
+  @override
+  String uiAppAccCloseInShort(Object days) {
+    return '結帳日，還有 $days 天';
+  }
+
+  @override
+  String get uiAppAccCloseTodayShort => '結帳日，就是今天';
+
+  @override
+  String get uiAppAccSpent => '這一期刷了';
+
+  @override
+  String get uiAppAccLastBill => '上一期帳單';
+
+  @override
+  String get uiAppAccNoDue => '依你的記帳計算。繳款截止日和最低應繳請看銀行帳單。';
+
+  @override
+  String get uiAppAccNotYet => '還沒結帳';
+
+  @override
+  String uiAppAccCount(Object count) {
+    return '$count 個';
+  }
+
+  @override
+  String get uiAppAccRepayShort => '還款';
+
+  @override
+  String get uiAppAccTrendEmpty => '這一年都是 0，還沒有走勢';
+
+  @override
+  String get uiAppAccTrendShort => '下個月就能看到走勢';
+
+  @override
+  String get uiAppAccSettings => '帳戶資料';
+
+  @override
+  String get uiAppAccReconcile => '對帳';
+
+  @override
+  String get uiAppAccReconcileHint => '用銀行明細核對，找出漏記的';
+
+  @override
+  String get uiAppAccReconcileViewer => '看這個帳戶的對帳結果';
+
+  @override
+  String get uiAppAccDelete => '刪除帳戶';
+
+  @override
+  String get uiAppAccDisable => '停用卡片';
+
+  @override
+  String get uiAppAccEnable => '啟用卡片';
+
+  @override
+  String uiAppAccDisabled(Object name) {
+    return '已停用「$name」，記帳時不會再出現';
+  }
+
+  @override
+  String uiAppAccEnabled(Object name) {
+    return '已啟用「$name」';
+  }
+
+  @override
+  String uiAccountsSortLabel(Object name) {
+    return '排序：$name';
+  }
+
+  @override
+  String get uiAccountsSortTitle => '每一組怎麼排';
+
+  @override
+  String get uiAccountsSortManual => '自己排';
+
+  @override
+  String get uiAccountsSortAdded => '依種類';
+
+  @override
+  String get uiAccountsSortBalance => '餘額多到少';
+
+  @override
+  String get uiAccountsSortName => '名稱';
+
+  @override
+  String get uiAccountsSortArrange => '調整順序';
+
+  @override
+  String get uiAccountsSortDevice => '同一組裡可以上下移動。順序存在這台裝置。';
+
+  @override
+  String uiAccountsSortTop(Object name) {
+    return '把「$name」移到最上面';
+  }
+
+  @override
+  String uiAccountsSortUp(Object name) {
+    return '把「$name」往上移';
+  }
+
+  @override
+  String uiAccountsSortDown(Object name) {
+    return '把「$name」往下移';
+  }
+
+  @override
+  String uiAccountsRepayAll(Object amount) {
+    return '全部 $amount';
+  }
+
+  @override
+  String get uiAccountsRatesAutoHint => '打開帳戶頁時，超過半小時就更新一次。自己填的也會換成最新的。';
 
   @override
   String get featuresTransactionsAllAccounts => '所有帳戶';
@@ -2348,76 +2379,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresTransactionsTransfer => '轉帳';
 
   @override
-  String get featuresTransactionsFuture => '未來交易';
-
-  @override
-  String get featuresTransactionsExcludeTransfer => '排除轉帳';
-
-  @override
-  String featuresTransactionsParentAll(Object name) {
-    return '$name（全部）';
-  }
-
-  @override
-  String get featuresTransactionsStartDateTitle => '開始日期';
-
-  @override
-  String get featuresTransactionsEndDateTitle => '結束日期';
-
-  @override
-  String get featuresTransactionsAdd => '新增交易';
-
-  @override
-  String get featuresTransactionsEdit => '編輯交易';
-
-  @override
-  String get featuresTransactionsCreate => '新增交易';
-
-  @override
-  String get featuresTransactionsAccountTransfer => '帳戶轉帳';
-
-  @override
-  String get featuresTransactionsBatchCategory => '批次改分類';
-
-  @override
-  String get featuresTransactionsBatchDate => '批次改日期';
-
-  @override
-  String featuresTransactionsDeleteSelected(Object count) {
-    return '刪除選取 ($count)';
-  }
-
-  @override
   String featuresTransactionsBatchLimit(Object count) {
     return '每批最多 $count 筆。可先處理這一批，或取消勾選後重選。';
-  }
-
-  @override
-  String get featuresTransactionsPageIncome => '當頁收入';
-
-  @override
-  String get featuresTransactionsPageExpense => '當頁支出';
-
-  @override
-  String get featuresTransactionsPageReportExpense => '當頁分類支出';
-
-  @override
-  String featuresTransactionsReportCategoryAmount(Object amount) {
-    return '本分類計入 $amount';
-  }
-
-  @override
-  String get featuresTransactionsPageTotal => '當頁合計';
-
-  @override
-  String get featuresTransactionsPageSummaryAria => '當頁交易統計';
-
-  @override
-  String get featuresTransactionsEmpty => '尚無符合條件的交易記錄';
-
-  @override
-  String featuresTransactionsSource(Object name) {
-    return '來源：$name';
   }
 
   @override
@@ -2428,9 +2391,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresTransactionsNoteAiModified => '備註經 AI 修改';
-
-  @override
-  String get featuresTransactionsRestoreCreated => '還原建立';
 
   @override
   String get featuresTransactionsRestoreNote => '還原備註';
@@ -2457,13 +2417,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresTransactionsRepaymentSummaryStatusDeleted => '已刪除';
 
   @override
-  String get featuresTransactionsRestoreCreatedTitle => '還原 AI 建立的交易';
-
-  @override
-  String get featuresTransactionsRestoreCreatedMessage =>
-      '還原後這筆交易（含連動的轉帳或手續費交易）將被移除，且無法復原。確定要還原嗎？';
-
-  @override
   String get featuresTransactionsRestoreNoteTitle => '還原備註';
 
   @override
@@ -2477,143 +2430,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresTransactionsRestoreNotePreviewLabel => '還原後備註';
 
   @override
-  String get featuresTransactionsPhotoOne => '照片 1';
-
-  @override
   String featuresTransactionsPhotoCount(Object count) {
     return '照片 $count';
-  }
-
-  @override
-  String get featuresTransactionsDateRequiredLabel => '日期 *';
-
-  @override
-  String get featuresTransactionsAmountRequiredLabel => '金額 *';
-
-  @override
-  String featuresTransactionsFxRateLabel(Object currency) {
-    return '匯率（1 $currency = ? TWD）';
   }
 
   @override
   String get featuresTransactionsFxRatePlaceholder => '留空則使用系統匯率';
 
   @override
-  String get featuresTransactionsLatestRateLoading => '查詢最新匯率中...';
-
-  @override
-  String get featuresTransactionsFxFeePlaceholder => '留空則由系統依卡片費率自動計算';
-
-  @override
-  String featuresTransactionsFxFeeHint(Object rate, Object suggestion) {
-    return '卡片海外手續費率 $rate%$suggestion';
-  }
-
-  @override
-  String featuresTransactionsFxFeeSuggestion(Object amount) {
-    return '，建議值 NT\$ $amount';
-  }
-
-  @override
   String get featuresTransactionsPhotos => '照片';
-
-  @override
-  String get featuresTransactionsLoadingPhotos => '載入照片中...';
 
   @override
   String get featuresTransactionsTakePhoto => '拍照';
 
   @override
-  String get featuresTransactionsChooseImage => '選擇圖片';
-
-  @override
-  String featuresTransactionsPhotoHelp(Object maxMb) {
-    return '手機可直接拍照或從相簿選圖。最多 5 張，每張上限 $maxMb MB。';
-  }
-
-  @override
-  String featuresTransactionsNewPhotos(Object count) {
-    return '新增照片 $count';
-  }
-
-  @override
   String get featuresTransactionsRemove => '移除';
 
   @override
-  String get featuresTransactionsChoosePhoto => '選擇照片';
-
-  @override
-  String get featuresTransactionsTransferOut => '轉出帳戶 *';
-
-  @override
-  String get featuresTransactionsTransferIn => '轉入帳戶 *';
-
-  @override
-  String get featuresTransactionsSelectPlaceholder => '請選擇';
-
-  @override
-  String get featuresTransactionsCreating => '建立中...';
-
-  @override
-  String get featuresTransactionsConfirmTransfer => '確認轉帳';
-
-  @override
-  String get featuresTransactionsBatchCategoryTitle => '批次變更分類';
-
-  @override
-  String get featuresTransactionsBatchDateTitle => '批次變更日期';
-
-  @override
-  String get featuresTransactionsNewCategory => '新分類';
-
-  @override
-  String get featuresTransactionsNewDate => '新日期';
-
-  @override
-  String featuresTransactionsApplyTo(Object count) {
-    return '套用到 $count 筆';
-  }
-
-  @override
-  String get featuresTransactionsDeleteMessage => '確定要刪除這筆交易記錄嗎？此操作無法復原。';
-
-  @override
-  String featuresTransactionsBatchDeleteConfirm(Object count) {
-    return '確定要刪除選取的 $count 筆交易嗎？';
-  }
-
-  @override
-  String featuresTransactionsUpdatedWithWarning(Object message) {
-    return '交易已更新，但$message';
-  }
-
-  @override
-  String featuresTransactionsCreatedWithWarning(Object message) {
-    return '交易已建立，但$message';
-  }
-
-  @override
-  String get featuresTransactionsMessagesEditTransferBlocked => '轉帳交易請改用刪除後重建';
-
-  @override
-  String get featuresTransactionsMessagesEditFxFeeBlocked =>
-      '國外刷卡手續費為自動產生，請編輯對應的國外交易（修改後手續費會自動同步）';
-
-  @override
   String get featuresTransactionsMessagesPhotoUploadFailed => '照片上傳失敗';
-
-  @override
-  String get featuresTransactionsMessagesDateRequired => '請選擇日期';
-
-  @override
-  String get featuresTransactionsMessagesAmountRequired => '請輸入有效金額';
-
-  @override
-  String get featuresTransactionsMessagesTransferAccountsRequired =>
-      '請選擇轉出與轉入帳戶';
-
-  @override
-  String get featuresTransactionsMessagesTransferSameAccount => '轉出與轉入帳戶不可相同';
 
   @override
   String get featuresTransactionsTypeLabelsIncome => '收入';
@@ -2622,40 +2456,1763 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresTransactionsTypeLabelsExpense => '支出';
 
   @override
-  String get featuresTransactionsTypeLabelsTransfer_in => '轉入';
+  String get uiAppTxTitle => '交易';
 
   @override
-  String get featuresTransactionsTypeLabelsTransfer_out => '轉出';
+  String get uiAppTxDetail => '交易明細';
 
   @override
-  String get featuresStocksTabsPortfolio => '持股總覽';
+  String get uiAppTxReadOnly => '唯讀';
 
   @override
-  String get featuresStocksTabsTransactions => '交易紀錄';
+  String get uiAppTxOpenWeb => '到網頁版';
 
   @override
-  String get featuresStocksTabsDividends => '股利紀錄';
+  String get uiAppTxSearch => '搜尋';
 
   @override
-  String get featuresStocksTabsRealized => '實現損益';
+  String get uiAppTxSearchClose => '關閉搜尋';
 
   @override
-  String get featuresStocksTabsSettings => '交易設定';
+  String get uiAppTxSearchHint => '店名、分類、帳戶或金額';
 
   @override
-  String get featuresStocksCommonStockLabel => '股票';
+  String get uiAppTxDrafts => '草稿';
 
   @override
-  String get featuresStocksCommonMarket => '市場';
+  String uiAppTxDraftsN(Object count) {
+    return '草稿，$count 筆';
+  }
+
+  @override
+  String uiAppTxMonth(Object month) {
+    return '$month 月';
+  }
+
+  @override
+  String uiAppTxYearMonth(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String uiAppTxYear(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String uiAppTxSince(Object date) {
+    return '$date 起';
+  }
+
+  @override
+  String uiAppTxUntil(Object date) {
+    return '到 $date';
+  }
+
+  @override
+  String get uiAppTxAllTime => '全部期間';
+
+  @override
+  String get uiAppTxLast3Months => '近 3 個月';
+
+  @override
+  String get uiAppTxThisYear => '今年';
+
+  @override
+  String get uiAppTxPickMonth => '選擇月份';
+
+  @override
+  String get uiAppTxPreviousYear => '前一年';
+
+  @override
+  String get uiAppTxNextYear => '後一年';
+
+  @override
+  String get uiAppTxCustomDateHint => '要指定起訖日期，請到「更多」';
+
+  @override
+  String get uiAppTxCustomDate => '自訂日期';
+
+  @override
+  String get uiAppTxDateOrder => '結束日期要在開始日期之後';
+
+  @override
+  String get uiAppTxInactiveAccount => '已停用';
+
+  @override
+  String get uiAppTxUnknownAccount => '找不到這個帳戶';
+
+  @override
+  String get uiAppTxTags => '標籤';
+
+  @override
+  String get uiAppTxNoTags => '還沒有標籤';
+
+  @override
+  String get uiAppTxNoTagsHint => '標籤要先在網頁版建立，之後就能在這裡選。';
+
+  @override
+  String get uiAppTxTagsFailed => '標籤沒有讀到，再試一次';
+
+  @override
+  String uiAppTxTagPartly(Object name) {
+    return '$name（部分）';
+  }
+
+  @override
+  String get uiAppTxTagsChanged => '標籤已更新';
+
+  @override
+  String get uiAppTxStats => '統計';
+
+  @override
+  String get uiAppTxCounted => '計入統計';
+
+  @override
+  String get uiAppTxStatsOnly => '只看計入統計的';
+
+  @override
+  String get uiAppTxStatsOnlyHint => '不含轉帳和你設為不計入的交易';
+
+  @override
+  String get uiAppTxClearFilters => '清除條件';
+
+  @override
+  String get uiAppTxNet => '結餘';
+
+  @override
+  String uiAppTxCount(Object count) {
+    return '共 $count 筆';
+  }
+
+  @override
+  String get uiAppTxLoadingMore => '讀取更多…';
+
+  @override
+  String get uiAppTxMoreFailed => '後面的交易沒有讀到';
+
+  @override
+  String get uiAppTxRefreshFailed => '更新失敗，先顯示剛才的資料';
+
+  @override
+  String get uiAppTxEmpty => '還沒有交易';
+
+  @override
+  String uiAppTxEmptyMonth(Object month) {
+    return '$month還沒有交易';
+  }
+
+  @override
+  String get uiAppTxNoMatch => '找不到符合的交易';
+
+  @override
+  String get uiAppTxNoMatchHint => '換個條件，或清除條件看全部。';
+
+  @override
+  String uiAppTxNoMatchKeyword(Object keyword) {
+    return '沒有和「$keyword」符合的店名、分類、帳戶、標籤或金額。';
+  }
+
+  @override
+  String uiAppTxNoMatchIn(Object date, Object keyword) {
+    return '$date沒有和「$keyword」符合的交易。';
+  }
+
+  @override
+  String get uiAppTxSearchAll => '找全部期間';
+
+  @override
+  String uiAppTxMoreN(Object count) {
+    return '更多（$count）';
+  }
+
+  @override
+  String get uiAppTxAiMade => '建立了這筆';
+
+  @override
+  String get uiAppTxAiNote => '改過備註';
+
+  @override
+  String get uiAppTxPickOne => '選一筆交易，明細會顯示在這裡';
+
+  @override
+  String get uiAppTxAbout => '約';
+
+  @override
+  String get uiAppTxCategoryShare => '本分類計入';
+
+  @override
+  String get uiAppTxExcludedShort => '不計入';
+
+  @override
+  String get uiAppTxChangeCategory => '改分類';
+
+  @override
+  String get uiAppTxChangeDate => '改日期';
+
+  @override
+  String get uiAppTxPickCategory => '選擇分類';
+
+  @override
+  String uiAppTxWholeGroup(Object name) {
+    return '全部$name';
+  }
+
+  @override
+  String get uiAppTxNoCategories => '還沒有可以選的分類';
+
+  @override
+  String uiAppTxSelected(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get uiAppTxTotal => '合計';
+
+  @override
+  String get uiAppTxSelectEnd => '結束多選';
+
+  @override
+  String uiAppTxWillChange(Object count) {
+    return '會改 $count 筆。';
+  }
+
+  @override
+  String uiAppTxSkipIncome(Object count) {
+    return '略過 $count 筆收入，分類不同，要分開改。';
+  }
+
+  @override
+  String uiAppTxSkipExpense(Object count) {
+    return '略過 $count 筆支出，分類不同，要分開改。';
+  }
+
+  @override
+  String uiAppTxSkipLinked(Object count) {
+    return '略過 $count 筆轉帳或手續費，它們不能改這一項。';
+  }
+
+  @override
+  String uiAppTxSkipFee(Object count) {
+    return '略過 $count 筆手續費，它的日期跟著原本那筆。';
+  }
+
+  @override
+  String get uiAppTxNoCategoryHere => '轉帳和手續費沒有分類可以改';
+
+  @override
+  String get uiAppTxNoDateHere => '手續費的日期跟著原本那筆，請改原本那筆';
+
+  @override
+  String get uiAppTxNoTagsHere => '轉帳和手續費不能加標籤';
+
+  @override
+  String uiAppTxCategoryChanged(Object name) {
+    return '分類改成「$name」了';
+  }
+
+  @override
+  String uiAppTxCategoryChangedMany(Object count, Object name) {
+    return '$count 筆的分類改成「$name」了';
+  }
+
+  @override
+  String uiAppTxDateChanged(Object date) {
+    return '日期改成 $date 了';
+  }
+
+  @override
+  String uiAppTxMoveTitle(Object count, Object date) {
+    return '把 $count 筆改到 $date？';
+  }
+
+  @override
+  String get uiAppTxMoveTransfer => '轉帳的兩邊會一起改。';
+
+  @override
+  String get uiAppTxOutdated => '這筆剛在別的地方改過，這次沒有存。已經換成最新的內容，請再改一次。';
+
+  @override
+  String get uiAppTxOffline => '連不上伺服器，這次沒有存。確認網路後再試一次。';
+
+  @override
+  String uiAppTxDeleteOne(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String uiAppTxDeleteMany(Object count) {
+    return '刪除 $count 筆交易？';
+  }
+
+  @override
+  String uiAppTxDeletedMany(Object count) {
+    return '已刪除 $count 筆';
+  }
+
+  @override
+  String get uiAppTxDeleteTransfer => '轉出和轉入兩邊會一起刪除，兩個帳戶的餘額都會變回來。';
+
+  @override
+  String uiAppTxDeleteTogether(Object items) {
+    return '會一起刪除：$items。';
+  }
+
+  @override
+  String get uiAppTxDeleteInvoice => '綁定的發票會留著，變回還沒綁定。';
+
+  @override
+  String uiAppTxDeleteFee(Object name, Object amount) {
+    return '這是「$name」的手續費，原本那筆 $amount 也會一起刪除。';
+  }
+
+  @override
+  String get uiAppTxDeleteFeeUnknown => '這是手續費，原本那筆消費也會一起刪除。';
+
+  @override
+  String get uiAppTxDeleteFinal => '刪除後無法復原。';
+
+  @override
+  String uiAppTxFees(Object count) {
+    return '$count 筆手續費';
+  }
+
+  @override
+  String uiAppTxOriginals(Object count) {
+    return '$count 筆手續費原本的消費';
+  }
+
+  @override
+  String uiAppTxPhotos(Object count) {
+    return '$count 張照片';
+  }
+
+  @override
+  String uiAppTxCountExpense(Object count, Object amount) {
+    return '支出 $count 筆 $amount';
+  }
+
+  @override
+  String uiAppTxCountIncome(Object count, Object amount) {
+    return '收入 $count 筆 $amount';
+  }
+
+  @override
+  String uiAppTxCountTransfer(Object count) {
+    return '轉帳 $count 筆';
+  }
+
+  @override
+  String get uiAppTxGone => '這筆已經不在帳上，可能剛被刪除。';
+
+  @override
+  String get uiAppTxStale => '沒有讀到最新的內容，先顯示清單上的資料。';
+
+  @override
+  String get uiAppTxFrom => '轉出';
+
+  @override
+  String get uiAppTxTo => '轉入';
+
+  @override
+  String get uiAppTxOriginal => '原本那筆';
+
+  @override
+  String get uiAppTxSeeOriginal => '看原本那筆';
+
+  @override
+  String get uiAppTxAddTag => '加標籤';
+
+  @override
+  String get uiAppTxAddNote => '加一句備註';
+
+  @override
+  String get uiAppTxEmptyNote => '（沒有備註）';
+
+  @override
+  String get uiAppTxTransferHint => '轉帳的金額和帳戶不能直接改。要改的話，請刪除後再記一筆。';
+
+  @override
+  String get uiAppTxRate => '匯率';
+
+  @override
+  String get uiAppTxInTwd => '約當台幣';
+
+  @override
+  String get uiAppTxFee => '手續費';
+
+  @override
+  String get uiAppTxWithFee => '含手續費';
+
+  @override
+  String uiAppTxItemCount(Object count) {
+    return '$count 項';
+  }
+
+  @override
+  String get uiAppTxOriginalPrice => '原價';
+
+  @override
+  String get uiAppTxAddPhoto => '加照片';
+
+  @override
+  String uiAppTxPhotoN(Object n) {
+    return '第 $n 張照片';
+  }
+
+  @override
+  String get uiAppTxPhotoAdded => '照片已上傳';
+
+  @override
+  String get uiAppTxPhotoFailed => '照片沒有傳上去，交易不受影響。確認網路後再試一次。';
+
+  @override
+  String get uiAppTxPhotoAccess => '打不開相機或相簿，請到手機設定允許 AssetPilot 使用。';
+
+  @override
+  String get uiAppTxPhotoDelete => '刪除這張照片';
+
+  @override
+  String get uiAppTxPhotoDeleteHint => '只會刪除照片，交易不受影響。刪除後無法復原。';
+
+  @override
+  String get uiAppTxSource => '來源';
+
+  @override
+  String uiAppTxScheduled(Object date) {
+    return '應付日 $date';
+  }
+
+  @override
+  String get uiAppTxAi => 'AI';
+
+  @override
+  String get uiAppTxDeleteThis => '刪除這筆';
+
+  @override
+  String uiAppTxAiDeleteTitle(Object name) {
+    return '刪除 AI 記的「$name」？';
+  }
+
+  @override
+  String get uiAppTxAiDeleteHint => '這筆是 AI 工具記的。';
+
+  @override
+  String get uiAppTxAlreadyGone => '這筆已經在別的地方刪掉了';
+
+  @override
+  String get uiAppTxSomeGone => '有交易剛在別的地方刪掉了，這次沒有存。已經換成最新的內容。';
+
+  @override
+  String get uiAppTxNotDeleted => '連線中斷，這筆沒有刪掉。請再試一次。';
+
+  @override
+  String get uiAppTxUnsure => '沒有收到回應，不確定有沒有存好。連上網路後會換成帳上的內容。';
+
+  @override
+  String get uiAppTxFeeUnread => '手續費還沒有讀到，先不能編輯。確認網路後再試一次。';
+
+  @override
+  String get uiAppTxNoteRestored => '備註已還原';
+
+  @override
+  String get uiAppTxRepayment => '信用卡還款';
+
+  @override
+  String get uiAppTxCreatedAt => '記下的時間';
+
+  @override
+  String get uiAppTxEdit => '編輯這筆';
+
+  @override
+  String get uiAppTxAgain => '再記一筆';
+
+  @override
+  String uiAppTxDraftWaiting(Object count) {
+    return '$count 筆還沒入帳';
+  }
+
+  @override
+  String get uiAppTxDraftWaitingHint => '確認後才會計入帳目';
+
+  @override
+  String uiAppTxDraftAlsoPhotos(Object count) {
+    return '另有 $count 筆已入帳，只差照片';
+  }
+
+  @override
+  String uiAppTxDraftPhotos(Object count) {
+    return '$count 筆只差照片';
+  }
+
+  @override
+  String get uiAppTxDraftPhotosHint => '交易已經在帳上，不受影響';
+
+  @override
+  String get uiAppTxDraftOfflineHint => '沒有網路時記下的';
+
+  @override
+  String get uiAppTxDraftNoticeHint => '從手機通知帶進來的';
+
+  @override
+  String get uiAppTxDraftOnline => '已連線，可以送出';
+
+  @override
+  String get uiAppTxDraftOffline => '目前沒有網路。草稿存在這支手機，連線後再送出。';
+
+  @override
+  String get uiAppTxDraftEmptyHint => '沒有網路時記的帳，會先放在這裡。';
+
+  @override
+  String uiAppTxDraftNotPosted(Object count) {
+    return '等你送出（$count）';
+  }
+
+  @override
+  String get uiAppTxDraftNotPostedHint => '還沒記到帳本。不會自己送出，要你按送出才會記。';
+
+  @override
+  String uiAppDraftRefused(Object count) {
+    return '沒有送成功（$count）';
+  }
+
+  @override
+  String get uiAppDraftRefusedHint => '沒有記到帳本。改好再送，或再試一次。';
+
+  @override
+  String get uiAppDraftFix => '改好再送';
+
+  @override
+  String get uiAppDraftChange => '修改';
+
+  @override
+  String uiAppDraftLast(Object reason) {
+    return '上次沒送到：$reason';
+  }
+
+  @override
+  String get uiAppDraftNoServer => '連不上伺服器，不確定有沒有送到。再送一次不會變成兩筆。';
+
+  @override
+  String get uiAppDraftBusy => '伺服器暫時沒有回應，過一會兒再試一次。';
+
+  @override
+  String get uiAppDraftPhotosFailed => '照片沒有傳上去。';
+
+  @override
+  String uiAppDraftPhotos(Object count) {
+    return '$count 張照片';
+  }
+
+  @override
+  String uiAppDraftPhotosToo(Object count) {
+    return '附的 $count 張照片也會一起刪掉。';
+  }
+
+  @override
+  String get uiAppDraftSavedAt => '記下的時間';
+
+  @override
+  String uiAppDraftSendNote(Object count) {
+    return '將送出 $count 筆，送出後才會記到帳本。';
+  }
+
+  @override
+  String uiAppDraftSendSkip(Object count) {
+    return '沒有送成功的 $count 筆不會一起送。';
+  }
+
+  @override
+  String uiAppDraftLeft(Object count) {
+    return '還有 $count 筆沒有送出';
+  }
+
+  @override
+  String get uiAppDraftViewer => '你在這本帳本只能看，所以這些帳送不出去。要送出，請管理帳本的人改成可以編輯。';
+
+  @override
+  String get uiAppDraftNeedsChoice => '從別本帳本改記過來的。選好帳戶與分類才能送出。';
+
+  @override
+  String get uiAppDraftHereNone => '這一本沒有還沒送出的草稿。';
+
+  @override
+  String uiAppDraftHere(Object name) {
+    return '$name（目前使用）';
+  }
+
+  @override
+  String uiAppDraftPlace(Object name, Object count) {
+    return '$name（$count）';
+  }
+
+  @override
+  String uiAppDraftPlaceCount(Object name, Object count) {
+    return '$name $count 筆';
+  }
+
+  @override
+  String uiAppDraftPlaceGone(Object name) {
+    return '$name（已經不在）';
+  }
+
+  @override
+  String get uiAppDraftSomeLedger => '別的共用帳本';
+
+  @override
+  String get uiAppDraftElsewhereHint => '要先切到這本帳本才能送出。';
+
+  @override
+  String get uiAppDraftElsewhereViewer => '你在這本帳本只能看，所以這些帳送不出去。';
+
+  @override
+  String get uiAppDraftGoneHint => '這本帳本已經刪除，或你不再是成員，所以這些帳送不出去。可以改記到個人帳本，或刪除。';
+
+  @override
+  String get uiAppDraftUnsureHint => '還不知道這本帳本在不在，連上網路就會更新。';
+
+  @override
+  String get uiAppDraftSwitch => '切到這本帳本';
+
+  @override
+  String get uiAppDraftMove => '改記到個人帳本';
+
+  @override
+  String get uiAppDraftMoveAll => '全部改記到個人帳本';
+
+  @override
+  String uiAppDraftMoveTitle(Object count) {
+    return '把 $count 筆改記到個人帳本？';
+  }
+
+  @override
+  String get uiAppDraftMoveBody => '金額、日期、備註和照片會留著。帳戶與分類是原本那本的，要重新選好才能送出。';
+
+  @override
+  String uiAppDraftMoved(Object count) {
+    return '$count 筆已改到個人帳本，選好帳戶與分類就能送出';
+  }
+
+  @override
+  String get uiAppDraftDeleteAll => '全部刪除';
+
+  @override
+  String uiAppDraftDeleteTitle(Object name, Object count) {
+    return '刪除「$name」的 $count 筆草稿？';
+  }
+
+  @override
+  String uiAppDraftDeletePosted(Object count) {
+    return '其中 $count 筆已經記在那本帳本，只會捨棄還沒傳的照片。';
+  }
+
+  @override
+  String uiAppDraftDeletedN(Object count) {
+    return '已刪除 $count 筆，沒有記到帳本';
+  }
+
+  @override
+  String get uiAppDraftEditTitle => '修改草稿';
+
+  @override
+  String uiAppDraftSendPhotosToo(Object count) {
+    return '$count 張照片會一起送出';
+  }
+
+  @override
+  String get uiAppDraftKeep => '先存著';
+
+  @override
+  String get uiAppDraftKept => '改好了，還沒記到帳本。連上網路後再按送出。';
+
+  @override
+  String get uiAppDraftUnsure => '這筆上次可能已經送到，要連上網路才能確認。修改還沒存，連線後再按一次送出，不會變成兩筆。';
+
+  @override
+  String get uiAppNoticeLoading => '正在確認辨識服務有沒有開放…';
+
+  @override
+  String get uiAppNoticeLoadFailed => '讀不到辨識服務的設定，現在不能開啟。已經開啟的還是可以關閉。';
+
+  @override
+  String get uiAppNoticeNetwork => '連不上伺服器，沒有開啟成功。檢查網路後再試一次。';
+
+  @override
+  String get uiAppNoticeShare => '會分享哪些內容';
+
+  @override
+  String get uiAppNoticeSources => '可以接收的 App';
+
+  @override
+  String get uiAppNoticeEmptyTitle => '沒有要確認的通知';
+
+  @override
+  String get uiAppNoticeIntro => '不會自己記到帳本。看過內容，按確認入帳才會記。';
+
+  @override
+  String get uiAppNoticeOpen => '看過再入帳';
+
+  @override
+  String get uiAppNoticeFill => '補上資料';
+
+  @override
+  String get uiAppNoticeQueuedHint => '辨識好以後，就能在這裡確認。往下拉可以再試一次。';
+
+  @override
+  String uiAppTxDraftPosted(Object count) {
+    return '只差照片（$count）';
+  }
+
+  @override
+  String get uiAppTxDraftPostedHint => '交易已經在帳上，不會重複記。這裡只是把照片補傳上去。';
+
+  @override
+  String get uiAppTxDraftSend => '送出';
+
+  @override
+  String get uiAppTxDraftSendPhotos => '補傳照片';
+
+  @override
+  String get uiAppTxDraftDiscard => '捨棄';
+
+  @override
+  String get uiAppTxDraftDropPhotos => '不補傳這些照片？';
+
+  @override
+  String get uiAppPlanNotSent => '沒有網路，還沒有送出。連上後再試一次';
+
+  @override
+  String get uiAppPlanUnsure => '沒有收到回應，還不確定有沒有存好。再按一次會先確認，不會存兩次';
+
+  @override
+  String get uiAppPlanOffline => '沒有網路';
+
+  @override
+  String get uiAppPlanOfflineBody => '連上網路後就看得到，你的資料都還在';
+
+  @override
+  String get uiAppPlanDenied => '沒有權限看這一頁';
+
+  @override
+  String get uiAppPlanDeniedBody => '請帳本的擁有者幫你開權限';
+
+  @override
+  String get uiAppPlanServer => '伺服器暫時沒有回應';
+
+  @override
+  String get uiAppPlanServerBody => '你的資料都還在，過一下再試一次';
+
+  @override
+  String get uiAppPlanLeave => '要離開嗎？';
+
+  @override
+  String get uiAppPlanLeaveBody => '剛才改的內容還沒有存';
+
+  @override
+  String get uiAppPlanLeaveDo => '不存，離開';
+
+  @override
+  String uiAppPlanMax(Object amount) {
+    return '最多 $amount';
+  }
+
+  @override
+  String uiAppPlanMonth(Object month) {
+    return '$month 月';
+  }
+
+  @override
+  String uiAppPlanMonthYear(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String uiAppPlanDay(Object month, Object day) {
+    return '$month 月 $day 日';
+  }
+
+  @override
+  String uiAppPlanDayYear(Object year, Object month, Object day) {
+    return '$year 年 $month 月 $day 日';
+  }
+
+  @override
+  String uiAppPlanDaysAgo(Object days) {
+    return '$days 天前';
+  }
+
+  @override
+  String get uiAppPlanGone => '這一筆已經在別的裝置刪掉了';
+
+  @override
+  String get uiAppPlanConflictForm => '別的裝置剛改過這一筆，選好要用哪一邊的再存';
+
+  @override
+  String get uiAppPlanConflictTitle => '兩邊的內容不一樣';
+
+  @override
+  String get uiAppPlanTheirs => '那邊剛存的';
+
+  @override
+  String get uiAppPlanMine => '這裡填的';
+
+  @override
+  String get uiAppPlanUseTheirs => '改用那邊的';
+
+  @override
+  String get uiAppPlanSaveMine => '用這裡填的存';
+
+  @override
+  String uiAppPlanAdded(Object name) {
+    return '已新增「$name」';
+  }
+
+  @override
+  String uiAppPlanUpdated(Object name) {
+    return '已改好「$name」';
+  }
+
+  @override
+  String uiAppPlanDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiAppPlanMissing => '已經刪除';
+
+  @override
+  String get uiAppPlanName => '名稱';
+
+  @override
+  String get uiAppPlanNeedName => '先寫名稱';
+
+  @override
+  String get uiAppPlanSetTotal => '設定總預算';
+
+  @override
+  String get uiAppPlanOverHint => '看下面哪些分類超出，再決定要不要調整';
+
+  @override
+  String uiAppPlanSpent(Object amount) {
+    return '已花 $amount';
+  }
+
+  @override
+  String uiAppPlanKept(Object amount) {
+    return '固定支出先留 $amount';
+  }
+
+  @override
+  String uiAppPlanBudgetOf(Object amount) {
+    return '預算 $amount';
+  }
+
+  @override
+  String uiAppPlanTotalOf(Object amount) {
+    return '總預算 $amount';
+  }
+
+  @override
+  String get uiAppPlanSum => '各分類合計';
+
+  @override
+  String get uiAppPlanUnknownCategory => '已刪除的分類';
+
+  @override
+  String uiAppPlanOverBy(Object amount) {
+    return '超出 $amount';
+  }
+
+  @override
+  String uiAppPlanLeft(Object amount) {
+    return '還剩 $amount';
+  }
+
+  @override
+  String uiAppPlanLeftPast(Object amount) {
+    return '剩下 $amount';
+  }
+
+  @override
+  String uiAppPlanAhead(Object amount) {
+    return '照這個速度會超出 $amount';
+  }
+
+  @override
+  String uiAppPlanShort(Object amount) {
+    return '扣完固定支出會超出 $amount';
+  }
+
+  @override
+  String get uiAppPlanUsedUp => '剛好用完';
+
+  @override
+  String get uiAppPlanEnough => '照這個速度夠用';
+
+  @override
+  String uiAppPlanUsed(Object percent) {
+    return '用了 $percent%';
+  }
+
+  @override
+  String get uiAppPlanFixedGroup => '固定支出';
+
+  @override
+  String get uiAppPlanAddCategory => '新增分類預算';
+
+  @override
+  String get uiAppPlanPickCategory => '選一個分類';
+
+  @override
+  String uiAppPlanFixedDue(Object paid, Object due) {
+    return '已付 $paid 筆，還有 $due 筆';
+  }
+
+  @override
+  String uiAppPlanFixedNone(Object due) {
+    return '還有 $due 筆沒扣';
+  }
+
+  @override
+  String uiAppPlanFixedPaid(Object paid) {
+    return '$paid 筆都付完了';
+  }
+
+  @override
+  String uiAppPlanSpentOf(Object used, Object amount) {
+    return '$used／$amount';
+  }
+
+  @override
+  String uiAppPlanInside(Object name) {
+    return '已算在$name裡';
+  }
+
+  @override
+  String get uiAppPlanAdjust => '調整預算';
+
+  @override
+  String get uiAppPlanOthers => '沒有設預算的分類';
+
+  @override
+  String uiAppPlanOthersMore(Object count) {
+    return '還有 $count 個分類';
+  }
+
+  @override
+  String get uiAppPlanOthersPartial => '不含已設預算的子分類';
+
+  @override
+  String uiAppPlanSetFor(Object name) {
+    return '設定$name的預算';
+  }
+
+  @override
+  String get uiAppPlanCategories => '各分類的預算';
+
+  @override
+  String uiAppPlanAdjustAll(Object month) {
+    return '重新設定 $month 月的預算';
+  }
+
+  @override
+  String get uiAppPlanNoLines => '這個月只設了總預算';
+
+  @override
+  String get uiAppPlanOnlyTotal => '只設總預算就可以用。想知道錢花在哪裡，再分到各分類';
+
+  @override
+  String get uiAppPlanAddLines => '分到各分類';
+
+  @override
+  String get uiAppPlanAdjustTotal => '調整總預算';
+
+  @override
+  String uiAppPlanEmpty(Object month) {
+    return '$month 月還沒有預算';
+  }
+
+  @override
+  String get uiAppPlanEmptyBody => '照上個月花的帶入，再改幾個數字就好';
+
+  @override
+  String get uiAppPlanSetUp => '設定預算';
+
+  @override
+  String uiAppPlanCopy(Object month, Object count) {
+    return '沿用 $month 月的預算（$count 個）';
+  }
+
+  @override
+  String uiAppPlanCopyMissing(Object month, Object count) {
+    return '補上 $month 月有、這裡還沒設的 $count 個';
+  }
+
+  @override
+  String get uiAppPlanHintEnough => '剛好夠用';
+
+  @override
+  String get uiAppPlanHintUsual => '平常';
+
+  @override
+  String get uiAppPlanHintLast => '上個月花的';
+
+  @override
+  String get uiAppPlanHintLastBudget => '上個月的預算';
+
+  @override
+  String uiAppPlanBudgetTitle(Object month, Object name) {
+    return '$month 月$name';
+  }
+
+  @override
+  String uiAppPlanBudgetSaved(Object name, Object amount) {
+    return '$name的預算存好了，$amount';
+  }
+
+  @override
+  String uiAppPlanTotalSaved(Object amount) {
+    return '總預算存好了，$amount';
+  }
+
+  @override
+  String uiAppPlanPast(Object count, Object amounts) {
+    return '近 $count 個月：$amounts';
+  }
+
+  @override
+  String uiAppPlanDeleteBudget(Object month, Object name, Object amount) {
+    return '刪除 $month 月$name的預算 $amount？';
+  }
+
+  @override
+  String get uiAppPlanDeleteBudgetBody => '只刪掉預算，記過的支出都會留著';
+
+  @override
+  String uiAppPlanBudgetDeleted(Object name) {
+    return '已刪除$name的預算';
+  }
+
+  @override
+  String uiAppPlanCopied(Object count) {
+    return '複製好了，$count 個';
+  }
+
+  @override
+  String get uiAppPlanRestored => '已經復原';
+
+  @override
+  String get uiAppPlanChanged => '預算剛在別的裝置改過，看過最新的再試一次';
+
+  @override
+  String uiAppPlanPartial(Object done, Object left) {
+    return '存好 $done 個，還有 $left 個沒存。';
+  }
+
+  @override
+  String uiAppPlanAllSaved(Object month) {
+    return '$month 月的預算存好了';
+  }
+
+  @override
+  String get uiAppPlanFactBudget => '預算';
+
+  @override
+  String get uiAppPlanFactSpent => '已花';
+
+  @override
+  String get uiAppPlanFactPercent => '用了';
+
+  @override
+  String get uiAppPlanFactDue => '還沒付的固定支出';
+
+  @override
+  String uiAppPlanFactPerDay(Object days) {
+    return '還有 $days 天，平均一天';
+  }
+
+  @override
+  String uiAppPlanAbout(Object amount) {
+    return '約 $amount';
+  }
+
+  @override
+  String get uiAppPlanFactBefore => '上月同期';
+
+  @override
+  String get uiAppPlanFactPrevious => '前一個月';
+
+  @override
+  String get uiAppPlanSeeTransactions => '看這些支出';
+
+  @override
+  String get uiAppPlanDeleteThis => '刪除這個預算';
+
+  @override
+  String uiAppPlanSetUpTitle(Object month) {
+    return '設定 $month 月預算';
+  }
+
+  @override
+  String get uiAppPlanNext => '下一步';
+
+  @override
+  String get uiAppPlanStepAmounts => '調整金額';
+
+  @override
+  String get uiAppPlanStepTotal => '總預算多少';
+
+  @override
+  String get uiAppPlanStepCheck => '確認';
+
+  @override
+  String get uiAppPlanGoneShort => '已刪除';
+
+  @override
+  String get uiAppPlanScope => '要設哪些';
+
+  @override
+  String get uiAppPlanScopeTotal => '只設總預算';
+
+  @override
+  String get uiAppPlanScopeTotalHint => '一個數字，管整個月';
+
+  @override
+  String get uiAppPlanScopeAll => '再分到各分類';
+
+  @override
+  String get uiAppPlanScopeAllHint => '看得出錢花在哪裡';
+
+  @override
+  String get uiAppPlanBasis => '金額從哪裡來';
+
+  @override
+  String get uiAppPlanBasisNow => '從現在的預算改';
+
+  @override
+  String get uiAppPlanBasisNowHint => '只改幾個數字';
+
+  @override
+  String get uiAppPlanBasisUsual => '照平常花的';
+
+  @override
+  String get uiAppPlanBasisUsualHint => '近三個月排在中間的數字，一次大筆不會影響';
+
+  @override
+  String get uiAppPlanBasisLast => '照上個月花的';
+
+  @override
+  String get uiAppPlanBasisLastHint => '上個月實際花了多少';
+
+  @override
+  String get uiAppPlanBasisAverage => '照平均';
+
+  @override
+  String get uiAppPlanBasisAverageHint => '近三個月平均一個月花的';
+
+  @override
+  String get uiAppPlanBasisBlank => '自己填';
+
+  @override
+  String get uiAppPlanBasisBlankHint => '從空白開始';
+
+  @override
+  String get uiAppPlanNoHistory => '前三個月沒有支出紀錄，所以沒有可以參考的金額';
+
+  @override
+  String uiAppPlanShortHistory(Object count) {
+    return '只有 $count 個月的紀錄，先用這些算';
+  }
+
+  @override
+  String uiAppPlanSumIs(Object amount) {
+    return '各分類合計 $amount';
+  }
+
+  @override
+  String uiAppPlanSumUnder(Object amount) {
+    return '總預算還有 $amount 沒分';
+  }
+
+  @override
+  String uiAppPlanSumOver(Object amount) {
+    return '比總預算多 $amount';
+  }
+
+  @override
+  String get uiAppPlanSumSame => '剛好等於總預算';
+
+  @override
+  String get uiAppPlanNoSpend => '近三個月沒有花費';
+
+  @override
+  String get uiAppPlanNotSet => '不設';
+
+  @override
+  String get uiAppPlanIncome => '平均每月收入';
+
+  @override
+  String get uiAppPlanCanSave => '照這樣一個月可以存';
+
+  @override
+  String get uiAppPlanNoChange => '金額都沒有變，不用再存';
+
+  @override
+  String uiAppPlanChanges(Object count) {
+    return '會改 $count 個';
+  }
+
+  @override
+  String get uiAppPlanWillDelete => '會刪掉這個預算';
+
+  @override
+  String get uiAppPlanNew => '新設定';
+
+  @override
+  String uiAppPlanFrom(Object amount) {
+    return '原本 $amount';
+  }
+
+  @override
+  String uiAppPlanOnlyThisMonth(Object month) {
+    return '只改 $month 月，其他月份不受影響';
+  }
+
+  @override
+  String get uiAppPlanMonthlyFixed => '平均每月固定支出';
+
+  @override
+  String uiAppPlanMonthlyIncome(Object amount) {
+    return '固定收入平均每月 $amount';
+  }
+
+  @override
+  String uiAppPlanWeek(Object count, Object amount) {
+    return '接下來 7 天 $count 筆，共 $amount';
+  }
+
+  @override
+  String get uiAppPlanWeekNone => '接下來 7 天沒有要付的';
+
+  @override
+  String uiAppPlanItems(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiAppPlanStuck => '需要處理';
+
+  @override
+  String get uiAppPlanWithinWeek => '接下來 7 天';
+
+  @override
+  String get uiAppPlanLater => '之後';
+
+  @override
+  String get uiAppPlanPaused => '已暫停';
+
+  @override
+  String get uiAppPlanPausedNote => '已暫停・不會自動記帳';
+
+  @override
+  String get uiAppPlanPausedForm => '現在是暫停的，恢復以後才會照這些日期記';
+
+  @override
+  String get uiAppPlanPause => '暫停';
+
+  @override
+  String get uiAppPlanResume => '恢復';
+
+  @override
+  String uiAppPlanResumed(Object name) {
+    return '已恢復「$name」，暫停期間的不會補記';
+  }
+
+  @override
+  String uiAppPlanPausedDone(Object name) {
+    return '已暫停「$name」，不會再自動記帳';
+  }
+
+  @override
+  String get uiAppPlanFix => '去修正';
+
+  @override
+  String get uiAppPlanNoCategory => '原本的分類已經刪除，選一個新的才會繼續記。';
+
+  @override
+  String get uiAppPlanNoAccount => '原本的帳戶已經刪除，選一個新的才會繼續記。';
+
+  @override
+  String get uiAppPlanCardOff => '這張信用卡已經停用，換一個帳戶才會繼續記。';
+
+  @override
+  String get uiAppPlanCannotPost => '分類或帳戶不能用了，重新選過才會繼續記。';
+
+  @override
+  String uiAppPlanWillCatchUp(Object date) {
+    return '修好後會從 $date那一筆開始補記。';
+  }
+
+  @override
+  String get uiAppPlanEnterAmount => '輸入金額';
+
+  @override
+  String get uiAppPlanSuggested => '可能是固定收支';
+
+  @override
+  String get uiAppPlanSuggestionOld => '這則建議已經過期。再按一次，會存成你自己新增的固定收支';
+
+  @override
+  String uiAppPlanSeen(Object count) {
+    return '出現過 $count 次';
+  }
+
+  @override
+  String get uiAppPlanOnlyRecords => '這裡只管自動記帳。要停掉訂閱，還是要到原本的服務取消。';
+
+  @override
+  String get uiAppPlanRecurringEmpty => '還沒有固定收支';
+
+  @override
+  String get uiAppPlanRecurringEmptyBody => '房租、訂閱、薪水設一次，時間到就會自動記好';
+
+  @override
+  String uiAppPlanDeleteRecurring(
+    Object name,
+    Object frequency,
+    Object amount,
+  ) {
+    return '刪除「$name」（$frequency $amount）？';
+  }
+
+  @override
+  String get uiAppPlanDeleteRecurringBody => '之後不會再自動記帳，已經記好的交易都會留著';
+
+  @override
+  String get uiAppPlanUnnamed => '沒有名稱';
+
+  @override
+  String get uiAppPlanNameOptional => '名稱（選填）';
+
+  @override
+  String get uiAppPlanNameHint => '例如 Netflix、房租。沒寫會用分類的名稱';
+
+  @override
+  String uiAppPlanAboutTwd(Object amount) {
+    return '約當台幣 $amount';
+  }
+
+  @override
+  String get uiAppPlanInTwd => '約當台幣';
+
+  @override
+  String get uiAppPlanCardFee => '海外手續費';
+
+  @override
+  String uiAppPlanOtherCurrency(Object account, Object currency) {
+    return '帳戶是 $account，這筆用 $currency 記';
+  }
+
+  @override
+  String get uiAppPlanExcludeHint => '會記到帳上，但不算進支出、收入和預算';
+
+  @override
+  String get uiAppPlanStats => '統計';
+
+  @override
+  String get uiAppPlanLastPosted => '上次記帳';
+
+  @override
+  String get uiAppPlanNextThree => '接下來三次';
+
+  @override
+  String uiAppPlanMonthEnd(Object day) {
+    return '沒有 $day 日的月份，會記在最後一天';
+  }
+
+  @override
+  String uiAppPlanBackfill(Object date, Object count) {
+    return '起始日期在過去，存好後會從 $date起補記 $count 筆';
+  }
+
+  @override
+  String get uiAppPlanLoans => '貸款';
+
+  @override
+  String get uiAppPlanAddLoan => '新增貸款';
+
+  @override
+  String get uiAppPlanAddGoal => '新增目標';
+
+  @override
+  String get uiAppPlanEditLoan => '編輯貸款';
+
+  @override
+  String get uiAppPlanNoGoals => '還沒有目標。旅行、換車、緊急備用金都可以設';
+
+  @override
+  String get uiAppPlanNoLoans => '還沒有貸款。填好本金和利率，就看得到什麼時候還清';
+
+  @override
+  String get uiAppPlanGoalsEmpty => '還沒有目標或貸款';
+
+  @override
+  String get uiAppPlanGoalsEmptyBody => '設一個想存到的金額，這裡會算出每個月要存多少';
+
+  @override
+  String get uiAppPlanSaved => '已存';
+
+  @override
+  String get uiAppPlanGoalDone => '已經存到了';
+
+  @override
+  String get uiAppPlanGoalUnlinked => '還沒連結帳戶或分類，所以不知道存了多少';
+
+  @override
+  String uiAppPlanGoalMonthly(Object amount, Object date) {
+    return '每月再存 $amount，$date就能達成';
+  }
+
+  @override
+  String uiAppPlanGoalLastMonth(Object amount, Object date) {
+    return '再存 $amount，$date就能達成';
+  }
+
+  @override
+  String uiAppPlanGoalPast(Object date, Object amount) {
+    return '$date到期了，還差 $amount';
+  }
+
+  @override
+  String uiAppPlanGoalLate(Object months) {
+    return '照現在的速度會晚 $months 個月';
+  }
+
+  @override
+  String uiAppPlanPaceLine(Object what) {
+    return '照現在的速度：$what';
+  }
+
+  @override
+  String uiAppPlanGoalBehind(Object amount) {
+    return '比平均進度少存 $amount';
+  }
+
+  @override
+  String get uiAppPlanGoalLeft => '還差';
+
+  @override
+  String uiAppPlanGoalOf(Object saved, Object target, Object percent) {
+    return '已存 $saved／$target（$percent%）';
+  }
+
+  @override
+  String get uiAppPlanGoalName => '目標名稱';
+
+  @override
+  String get uiAppPlanGoalNameHint => '例如：日本旅行';
+
+  @override
+  String get uiAppPlanGoalAmount => '目標金額';
+
+  @override
+  String get uiAppPlanAlready => '這個帳戶現在的餘額已經夠了';
+
+  @override
+  String uiAppPlanNeedMonthly(Object left, Object amount) {
+    return '還差 $left，每個月大約要存 $amount';
+  }
+
+  @override
+  String get uiAppPlanLink => '存在哪裡';
+
+  @override
+  String get uiAppPlanLinkHow => '怎麼知道存了多少';
+
+  @override
+  String get uiAppPlanLinkAccount => '看帳戶餘額';
+
+  @override
+  String get uiAppPlanLinkCategory => '看分類支出';
+
+  @override
+  String get uiAppPlanLinkAccountHint => '帳戶現在的餘額就是已經存的';
+
+  @override
+  String get uiAppPlanLinkCategoryHint => '從設定目標那天起，記在這個分類的都算已經存的';
+
+  @override
+  String get uiAppPlanLinkNoneHint => '只看得到目標金額和日期，不會自己更新進度';
+
+  @override
+  String get uiAppPlanPace => '目前平均';
+
+  @override
+  String get uiAppPlanPaceSoon => '再過兩週才看得出來';
+
+  @override
+  String uiAppPlanPerMonth(Object amount) {
+    return '每月 $amount';
+  }
+
+  @override
+  String get uiAppPlanAtThisPace => '照現在的速度';
+
+  @override
+  String uiAppPlanReach(Object date) {
+    return '$date達成';
+  }
+
+  @override
+  String get uiAppPlanNever => '這樣還存不到';
+
+  @override
+  String uiAppPlanDeleteGoal(Object name, Object amount) {
+    return '刪除目標「$name」（$amount）？';
+  }
+
+  @override
+  String get uiAppPlanDeleteGoalBody => '只刪掉目標，帳戶和記過的交易都不會變';
+
+  @override
+  String get uiAppPlanTrialTitle => '試算：每個月存';
+
+  @override
+  String get uiAppPlanTrialNote => '只是試算，不會改變目標';
+
+  @override
+  String get uiAppPlanOnTime => '剛好趕上';
+
+  @override
+  String uiAppPlanEarlier(Object months) {
+    return '比目標早 $months 個月';
+  }
+
+  @override
+  String uiAppPlanLaterThan(Object months) {
+    return '比目標晚 $months 個月';
+  }
+
+  @override
+  String uiAppPlanLess(Object amount) {
+    return '減少 $amount';
+  }
+
+  @override
+  String uiAppPlanMore(Object amount) {
+    return '增加 $amount';
+  }
+
+  @override
+  String get uiAppPlanLoanName => '貸款名稱';
+
+  @override
+  String get uiAppPlanLoanNameHint => '例如：車貸';
+
+  @override
+  String get uiAppPlanLoanAmount => '借款金額';
+
+  @override
+  String get uiAppPlanLoanRate => '年利率';
+
+  @override
+  String get uiAppPlanLoanPeriods => '期數（月）';
+
+  @override
+  String get uiAppPlanLoanStart => '第一次繳款日';
+
+  @override
+  String get uiAppPlanLoanStartHint => '之後每個月同一天繳';
+
+  @override
+  String get uiAppPlanNeedRate => '填 0 到 100，沒有利息就填 0';
+
+  @override
+  String get uiAppPlanNeedPeriods => '填 1 到 600';
+
+  @override
+  String uiAppPlanYears(Object years) {
+    return '$years 年';
+  }
+
+  @override
+  String uiAppPlanYearsMonths(Object years, Object months) {
+    return '$years 年 $months 個月';
+  }
+
+  @override
+  String get uiAppPlanLoanImpossible => '這樣算不出每月金額，請確認金額、利率和期數';
+
+  @override
+  String get uiAppPlanLoanInvalid => '這樣算不出每月金額，要調整金額、利率或期數';
+
+  @override
+  String get uiAppPlanLoanEstimate => '試算，實際以銀行為準';
+
+  @override
+  String get uiAppPlanLoanInterest => '利息總共';
+
+  @override
+  String get uiAppPlanLoanInterestLeft => '還沒付的利息';
+
+  @override
+  String get uiAppPlanLoanNote => '照本金、利率和日期推算，沒有記錄實際的還款，以銀行為準';
+
+  @override
+  String uiAppPlanLoanEnds(Object date) {
+    return '預計 $date還清';
+  }
+
+  @override
+  String get uiAppPlanLoanDone => '最後一期的日期已經過了';
+
+  @override
+  String uiAppPlanLoanElapsed(Object elapsed, Object periods) {
+    return '依時程應已還 $elapsed／$periods 期';
+  }
+
+  @override
+  String uiAppPlanLoanLeft(Object amount) {
+    return '剩餘本金 $amount';
+  }
+
+  @override
+  String uiAppPlanLoanNext(Object date, Object away, Object amount) {
+    return '下次 $date（$away）繳 $amount';
+  }
+
+  @override
+  String uiAppPlanNextPayment(Object date, Object away) {
+    return '下次繳款，$date（$away）';
+  }
+
+  @override
+  String uiAppPlanDeleteLoan(Object name, Object amount) {
+    return '刪除貸款「$name」（借款 $amount）？';
+  }
+
+  @override
+  String get uiAppPlanDeleteLoanBody => '只刪掉這份試算，帳戶和記過的交易都不會變';
+
+  @override
+  String get uiAppPlanFaster => '試算：每個月多還';
+
+  @override
+  String uiAppPlanFasterResult(Object date, Object months, Object interest) {
+    return '$date還清，早 $months 個月，少付 $interest 利息';
+  }
+
+  @override
+  String uiAppPlanFasterNoInterest(Object date, Object months) {
+    return '$date還清，早 $months 個月';
+  }
+
+  @override
+  String get uiAppPlanFasterNone => '多還這些還不會提早一個月';
+
+  @override
+  String uiAppPlanShowPast(Object count) {
+    return '看前面 $count 期';
+  }
+
+  @override
+  String uiAppPlanHidePast(Object count) {
+    return '收起前面 $count 期';
+  }
+
+  @override
+  String uiAppPlanPeriod(Object period) {
+    return '第 $period 期';
+  }
+
+  @override
+  String get uiAppPlanPeriodNext => '下一次';
+
+  @override
+  String uiAppPlanPeriodParts(
+    Object principal,
+    Object interest,
+    Object balance,
+  ) {
+    return '本金 $principal・利息 $interest・剩 $balance';
+  }
+
+  @override
+  String get uiAppPlanDeleteChanged => '這一筆剛在別的裝置改過，還沒有刪除。看過現在的內容再刪一次';
+
+  @override
+  String get uiAppMoreCalendar => '行事曆';
+
+  @override
+  String get uiAppMoreReconcile => '對帳';
+
+  @override
+  String get uiAppMoreWeb => '在網頁版使用';
+
+  @override
+  String get uiAppMoreWebHint => 'App 還沒有這些頁面，會打開瀏覽器。';
+
+  @override
+  String get uiAppMoreSettings => '帳號與偏好';
+
+  @override
+  String get uiAppMoreHideHint => '金額改成圓點，在外面看也放心';
+
+  @override
+  String uiAppMoreLedgerReadOnly(Object name) {
+    return '$name，只能查看';
+  }
+
+  @override
+  String get uiAppMoreLogoutTitle => '要登出嗎？';
+
+  @override
+  String get uiAppMoreLogoutHint => '記好的帳都存在伺服器上，下次登入就看得到。';
+
+  @override
+  String get uiAppNewsFresh => '新版本改了什麼';
+
+  @override
+  String get uiAppNewsHad => '你的版本已經有的';
+
+  @override
+  String get uiAppNewsUpdatePlay => '到 Google Play 更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
+
+  @override
+  String get uiAppNewsUpdateApple =>
+      '打開你當初安裝 AssetPilot 的地方（TestFlight 或 App Store）就能更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
+
+  @override
+  String get uiAppNewsOpenPlay => '到 Google Play 更新';
+
+  @override
+  String get uiAppNewsPlayFailed => '打不開 Google Play。請自己打開它，搜尋 AssetPilot。';
+
+  @override
+  String get uiAppNewsCheckFailed => '現在查不到有沒有新版本，請確認網路後再試一次。';
+
+  @override
+  String get uiAppNewsServerOnly => '只更新伺服器和網頁';
+
+  @override
+  String get uiAppNewsSecurity => '安全性';
+
+  @override
+  String get uiAppNewsOther => '其他變更';
+
+  @override
+  String uiAppNewsShowAll(Object count) {
+    return '看全部 $count 項';
+  }
+
+  @override
+  String get uiAppNewsEarlier => '看更早的版本';
 
   @override
   String get featuresStocksCommonMarketTaiwan => '台股';
 
   @override
   String get featuresStocksCommonMarketUs => '美股';
-
-  @override
-  String get featuresStocksCommonStockRequired => '股票 *';
 
   @override
   String get featuresStocksCommonStockTypeStock => '股票';
@@ -2667,419 +4224,202 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresStocksCommonStockTypeWarrant => '權證';
 
   @override
-  String get featuresStocksCommonDate => '日期';
-
-  @override
-  String get featuresStocksCommonShares => '股數';
-
-  @override
-  String get featuresStocksCommonPrice => '價格';
-
-  @override
-  String get featuresStocksCommonTotal => '合計';
-
-  @override
-  String get featuresStocksCommonReturnRate => '報酬率';
-
-  @override
-  String get featuresStocksCommonOverallReturnRate => '整體報酬率';
-
-  @override
-  String get featuresStocksCommonEstimatedPL => '預估損益';
-
-  @override
-  String get featuresStocksCommonRealizedPL => '實現損益';
-
-  @override
-  String get featuresStocksCommonTotalRealizedPL => '總實現損益';
-
-  @override
-  String get featuresStocksCommonYearRealizedPL => '今年實現損益';
-
-  @override
-  String get featuresStocksCommonRealizedCount => '已實現筆數';
-
-  @override
-  String featuresStocksCommonRecordsCount(Object count) {
-    return '$count 筆';
-  }
-
-  @override
-  String get featuresStocksCommonSellAverage => '賣出均價';
-
-  @override
-  String get featuresStocksCommonCostAverage => '成本均價';
-
-  @override
-  String get featuresStocksCommonFeeAndTax => '手續費+稅';
-
-  @override
-  String get featuresStocksCommonCashDividend => '現金股利';
-
-  @override
-  String get featuresStocksCommonStockDividend => '股票股利';
-
-  @override
-  String get featuresStocksCommonStockSymbol => '股票代碼 *';
-
-  @override
   String get featuresStocksCommonStockName => '股票名稱';
 
   @override
   String get featuresStocksCommonSearching => '查詢中...';
 
   @override
-  String get featuresStocksCommonCancelAccounting => '— 不入帳（純股票股利）—';
+  String get uiAppChartToday => '今天';
 
   @override
-  String get featuresStocksCommonAutoCalculate => '自動計算';
+  String get uiAppChartLastMonth => '上月';
 
   @override
-  String get featuresStocksCommonBuy => '買進';
-
-  @override
-  String get featuresStocksCommonSell => '賣出';
-
-  @override
-  String get featuresStocksPortfolioTitle => '持股總覽';
-
-  @override
-  String get featuresStocksPortfolioTotalMarketValue => '股票總市值';
-
-  @override
-  String get featuresStocksPortfolioTotalCost => '總投入成本';
-
-  @override
-  String get featuresStocksPortfolioTotalDividend => '累計股利';
-
-  @override
-  String get featuresStocksPortfolioAddStock => '新增股票';
-
-  @override
-  String get featuresStocksPortfolioEditStock => '編輯股票';
-
-  @override
-  String get featuresStocksPortfolioNewStock => '新增股票';
-
-  @override
-  String get featuresStocksPortfolioUpdatePrices => '更新股價';
-
-  @override
-  String get featuresStocksPortfolioBatchUpdate => '批次自動更新';
-
-  @override
-  String get featuresStocksPortfolioUpdating => '更新中...';
-
-  @override
-  String get featuresStocksPortfolioPriceModalDescription =>
-      '台股由 TWSE 查詢，美股由 Yahoo Finance 查詢；查價失敗時不會覆蓋原有價格。';
-
-  @override
-  String featuresStocksPortfolioPriceResult(Object updated) {
-    return '更新完成：$updated 支成功。';
+  String uiAppChartMonthName(Object month) {
+    return '$month 月';
   }
 
   @override
-  String featuresStocksPortfolioPriceResultWithFailed(
-    Object updated,
-    Object failed,
+  String uiAppChartMonthSameDay(Object month) {
+    return '$month 月同日';
+  }
+
+  @override
+  String uiAppChartDayOfMonth(Object day) {
+    return '$day 日';
+  }
+
+  @override
+  String uiAppChartBudget(Object amount) {
+    return '預算 $amount';
+  }
+
+  @override
+  String uiAppChartLessThanLast(Object amount) {
+    return '比上月同期少花 $amount';
+  }
+
+  @override
+  String uiAppChartMoreThanLast(Object amount) {
+    return '比上月同期多花 $amount';
+  }
+
+  @override
+  String get uiAppChartSameThanLast => '和上月同期一樣';
+
+  @override
+  String uiAppChartLessThanPrevious(Object amount) {
+    return '比前一個月少花 $amount';
+  }
+
+  @override
+  String uiAppChartMoreThanPrevious(Object amount) {
+    return '比前一個月多花 $amount';
+  }
+
+  @override
+  String get uiAppChartSameThanPrevious => '和前一個月一樣';
+
+  @override
+  String get uiAppChartSpent => '已花';
+
+  @override
+  String get uiAppChartKept => '固定支出先留';
+
+  @override
+  String get uiAppChartCanSpend => '還能花';
+
+  @override
+  String get uiAppChartRemaining => '剩下';
+
+  @override
+  String get uiAppChartWillExceed => '預計超出';
+
+  @override
+  String get uiAppChartExceeded => '超出預算';
+
+  @override
+  String get uiAppChartCumulative => '累計';
+
+  @override
+  String get uiAppChartThatDay => '當天';
+
+  @override
+  String get uiAppChartLastMonthSameDay => '上月同日';
+
+  @override
+  String uiAppChartRouteSummary(Object amount) {
+    return '本月累計花了 $amount';
+  }
+
+  @override
+  String uiAppChartRouteSummaryPast(Object month, Object amount) {
+    return '$month 月累計花了 $amount';
+  }
+
+  @override
+  String get uiAppChartHiddenNote => '金額已隱藏';
+
+  @override
+  String get uiAppChartShowTable => '看表格';
+
+  @override
+  String get uiAppChartShowChart => '看圖';
+
+  @override
+  String get uiAppChartUpdating => '更新中';
+
+  @override
+  String get uiAppChartStale => '更新失敗，先顯示上次的資料';
+
+  @override
+  String get uiAppChartLoading => '讀取中';
+
+  @override
+  String get uiAppChartNoData => '這段期間沒有資料';
+
+  @override
+  String get uiAppChartNoSpending => '這段期間沒有支出';
+
+  @override
+  String get uiAppChartSingleHint => '再多一筆紀錄，就能看走勢';
+
+  @override
+  String get uiAppChartFailed => '圖表沒有讀到資料，你的紀錄沒有受影響';
+
+  @override
+  String get uiAppChartRetry => '再試一次';
+
+  @override
+  String get uiAppChartDate => '日期';
+
+  @override
+  String get uiAppChartMonth => '月份';
+
+  @override
+  String get uiAppChartMissing => '沒有資料';
+
+  @override
+  String uiAppChartOthers(Object count) {
+    return '其他 $count 類';
+  }
+
+  @override
+  String uiAppChartAllOne(Object name) {
+    return '全部都是$name';
+  }
+
+  @override
+  String uiAppChartShare(Object percent) {
+    return '占 $percent';
+  }
+
+  @override
+  String get uiAppChartBuy => '買';
+
+  @override
+  String get uiAppChartSell => '賣';
+
+  @override
+  String get uiAppChartDividend => '除息';
+
+  @override
+  String get uiAppChartExpense => '支出';
+
+  @override
+  String get uiAppChartNoneThatDay => '沒有花錢';
+
+  @override
+  String get uiAppChartNotYet => '還沒到';
+
+  @override
+  String uiAppChartLineSummary(
+    Object name,
+    Object latest,
+    Object high,
+    Object low,
   ) {
-    return '更新完成：$updated 支成功，$failed 支失敗。';
+    return '$name最新 $latest，最高是 $high，最低是 $low';
   }
 
   @override
-  String get featuresStocksPortfolioBrowserQuoteUnavailable =>
-      '瀏覽器端無法取得台灣證交所行情資料';
-
-  @override
-  String get featuresStocksPortfolioHeldShares => '持有股數';
-
-  @override
-  String featuresStocksPortfolioShareUnit(Object count) {
-    return '$count 股';
+  String uiAppChartBarSummary(Object name, Object high) {
+    return '$name最高是 $high';
   }
 
   @override
-  String get featuresStocksPortfolioCurrentPrice => '目前股價';
-
-  @override
-  String get featuresStocksPortfolioHistoryChart => '歷史 K 線';
-
-  @override
-  String get featuresStocksPortfolioIntervalDay => '日';
-
-  @override
-  String get featuresStocksPortfolioIntervalWeek => '週';
-
-  @override
-  String get featuresStocksPortfolioIntervalMonth => '月';
-
-  @override
-  String get featuresStocksPortfolioChartInterval => 'K 線週期';
-
-  @override
-  String get featuresStocksPortfolioChartLoading => '載入歷史股價中...';
-
-  @override
-  String get featuresStocksPortfolioChartNoData => '此期間沒有歷史股價資料';
-
-  @override
-  String get featuresStocksPortfolioChartUnavailable => '歷史股價暫時無法取得，請稍後再試。';
-
-  @override
-  String get featuresStocksPortfolioChartOpen => '開盤';
-
-  @override
-  String get featuresStocksPortfolioChartHigh => '最高';
-
-  @override
-  String get featuresStocksPortfolioChartLow => '最低';
-
-  @override
-  String get featuresStocksPortfolioChartClose => '收盤';
-
-  @override
-  String get featuresStocksPortfolioChartBuy => '買進';
-
-  @override
-  String get featuresStocksPortfolioChartSell => '賣出';
-
-  @override
-  String get featuresStocksPortfolioChartRising => '收漲';
-
-  @override
-  String get featuresStocksPortfolioChartFalling => '收跌';
-
-  @override
-  String get featuresStocksPortfolioMarketValue => '市值';
-
-  @override
-  String featuresStocksPortfolioDividendMonths(Object months) {
-    return '配息月份：$months';
-  }
-
-  @override
-  String get featuresStocksPortfolioDividendMonthsEmpty => '尚無配息紀錄';
-
-  @override
-  String get featuresStocksPortfolioMessagesSymbolRequired => '請輸入股票代碼';
-
-  @override
-  String get featuresStocksTransactionsTitle => '股票交易紀錄';
-
-  @override
-  String get featuresStocksTransactionsAddTransaction => '新增交易';
-
-  @override
-  String get featuresStocksTransactionsEditTransaction => '編輯交易';
-
-  @override
-  String get featuresStocksTransactionsNewTransaction => '新增交易';
-
-  @override
-  String get featuresStocksTransactionsTypeLabel => '類型';
-
-  @override
-  String get featuresStocksTransactionsDateLabel => '日期 *';
-
-  @override
-  String get featuresStocksTransactionsSharesLabel => '股數 *';
-
-  @override
-  String get featuresStocksTransactionsPriceLabel => '單價 *';
-
-  @override
-  String get featuresStocksTransactionsFeeLabel => '手續費';
-
-  @override
-  String get featuresStocksTransactionsTaxLabel => '交易稅';
-
-  @override
-  String get featuresStocksTransactionsDeleteMessage => '確定要刪除此交易記錄嗎？';
-
-  @override
-  String get featuresStocksTransactionsMessagesStockRequired => '請選擇股票';
-
-  @override
-  String get featuresStocksTransactionsMessagesSharesRequired => '請輸入有效股數';
-
-  @override
-  String get featuresStocksTransactionsMessagesPriceRequired => '請輸入有效價格';
-
-  @override
-  String get featuresStocksTransactionsDayTradeLabel => '現股當沖（稅率減半）';
-
-  @override
-  String get featuresStocksTransactionsDayTradeHint =>
-      '同一帳戶同日現款買進與現券賣出同種類同數量，賣出證交稅依證交稅條例第 2 條之 2 以 0.15% 計算。';
-
-  @override
-  String get featuresStocksTransactionsDayTradeBadge => '當沖';
-
-  @override
-  String get featuresStocksDividendsTitle => '股利紀錄';
-
-  @override
-  String get featuresStocksDividendsAddDividend => '新增股利';
-
-  @override
-  String get featuresStocksDividendsEditDividend => '編輯股利';
-
-  @override
-  String get featuresStocksDividendsNewDividend => '新增股利';
-
-  @override
-  String get featuresStocksDividendsSyncExDividends => '同步除權息';
-
-  @override
-  String get featuresStocksDividendsSyncDescription =>
-      '依照您的持股紀錄，自動同步台股 TWSE 與美股 Yahoo Finance 的現金股利資料。';
-
-  @override
-  String get featuresStocksDividendsSyncStart => '開始同步';
-
-  @override
-  String get featuresStocksDividendsSyncing => '同步中...';
-
-  @override
-  String featuresStocksDividendsSyncResult(Object synced, Object skipped) {
-    return '新增 $synced 筆，跳過 $skipped 筆。';
-  }
-
-  @override
-  String featuresStocksDividendsSyncResultWithFailed(
-    Object synced,
-    Object skipped,
-    Object failed,
+  String uiAppChartHeatSummary(
+    Object month,
+    Object days,
+    Object date,
+    Object amount,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，其中 $failed 筆需要確認。';
+    return '$month 月有 $days 天花錢，最多是 $date 日的 $amount';
   }
-
-  @override
-  String get featuresStocksDividendsSyncIssuesTitle => '需要確認的項目';
-
-  @override
-  String featuresStocksDividendsSyncIssuesExpand(Object count) {
-    return '顯示全部 $count 項';
-  }
-
-  @override
-  String get featuresStocksDividendsSyncIssuesCollapse => '收合';
-
-  @override
-  String get featuresStocksDividendsCashDividendLabel => '現金股利 (NT\$)';
-
-  @override
-  String get featuresStocksDividendsStockDividendLabel => '股票股利 (股)';
-
-  @override
-  String get featuresStocksDividendsDepositAccount => '入款帳戶';
-
-  @override
-  String get featuresStocksDividendsDeleteMessage => '確定要刪除此股利記錄嗎？';
-
-  @override
-  String get featuresStocksDividendsMessagesStockRequired => '請選擇股票';
-
-  @override
-  String get featuresStocksDividendsMessagesDividendRequired => '請輸入現金股利或股票股利';
-
-  @override
-  String get featuresStocksDividendsReinvestLabel => '股利再投資（DRIP）';
-
-  @override
-  String get featuresStocksDividendsReinvestHint =>
-      '以現金股利再買入同一標的，系統會自動產生一筆買進紀錄並計入 FIFO 成本基礎。';
-
-  @override
-  String get featuresStocksDividendsReinvestSharesLabel => '再投資股數';
-
-  @override
-  String get featuresStocksDividendsReinvestPriceLabel => '再投資每股價格';
-
-  @override
-  String get featuresStocksDividendsReinvestBadge => '再投資';
-
-  @override
-  String get featuresStocksRealizedTitle => '實現損益';
-
-  @override
-  String get featuresStocksSettingsTitle => '交易設定';
-
-  @override
-  String get featuresStocksSettingsFeeTitle => '手續費 / 交易稅設定';
-
-  @override
-  String get featuresStocksSettingsFeeRate => '手續費率';
-
-  @override
-  String get featuresStocksSettingsFeeDiscount => '折扣 (0~1)';
-
-  @override
-  String get featuresStocksSettingsFeeMinLot => '最低手續費（整股）';
-
-  @override
-  String get featuresStocksSettingsFeeMinOdd => '最低手續費（零股）';
-
-  @override
-  String get featuresStocksSettingsSellTaxRateStock => '賣出稅率（股票）';
-
-  @override
-  String get featuresStocksSettingsSellTaxRateEtf => '賣出稅率（ETF）';
-
-  @override
-  String get featuresStocksSettingsSellTaxRateWarrant => '賣出稅率（權證）';
-
-  @override
-  String get featuresStocksSettingsSellTaxMin => '最低交易稅';
-
-  @override
-  String get featuresStocksSettingsSaveSettings => '儲存設定';
 
   @override
   String get featuresStocksSettingsStockStatusTitle => '股票狀態管理';
-
-  @override
-  String get featuresStocksSettingsCurrentPrice => '目前價格';
-
-  @override
-  String get featuresStocksSettingsNormalTracking => '正常追蹤';
-
-  @override
-  String get featuresStocksSettingsDelisted => '已下市';
-
-  @override
-  String get featuresStocksSettingsRestoreTracking => '恢復追蹤';
-
-  @override
-  String get featuresStocksSettingsMarkDelisted => '標記下市';
-
-  @override
-  String get featuresStocksSettingsRecurringTitle => '股票定期定額';
-
-  @override
-  String get featuresStocksSettingsAddRecurringShort => '新增';
-
-  @override
-  String get featuresStocksSettingsEditRecurring => '編輯定期定額';
-
-  @override
-  String get featuresStocksSettingsNewRecurring => '新增定期定額';
-
-  @override
-  String get featuresStocksSettingsRecurringAmountLabel => '金額 (NT\$) *';
-
-  @override
-  String get featuresStocksSettingsFrequency => '頻率';
-
-  @override
-  String get featuresStocksSettingsStartDate => '起始日期';
-
-  @override
-  String get featuresStocksSettingsLastGenerated => '上次產生';
-
-  @override
-  String get featuresStocksSettingsLastBought => '上次買進';
 
   @override
   String get featuresStocksSettingsStopReasonsAccount =>
@@ -3106,15 +4446,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get featuresStocksSettingsActive => '啟用中';
-
-  @override
-  String get featuresStocksSettingsInactive => '已停用';
-
-  @override
-  String get featuresStocksSettingsDeleteRecurringConfirm => '確定要刪除此定期定額設定嗎？';
-
-  @override
   String get featuresStocksSettingsFrequencyLabelsDaily => '每日';
 
   @override
@@ -3127,329 +4458,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresStocksSettingsFrequencyLabelsYearly => '每年';
 
   @override
-  String get featuresStocksSettingsMessagesSaved => '設定已儲存';
-
-  @override
-  String featuresStocksSettingsMessagesSaveFailed(Object message) {
-    return '儲存失敗：$message';
-  }
-
-  @override
-  String get featuresStocksSettingsMessagesStockRequired => '請選擇股票';
-
-  @override
-  String get featuresStocksSettingsMessagesAmountRequired => '請輸入有效金額';
-
-  @override
-  String featuresStocksSettingsMessagesStockStatusUpdated(
-    Object symbol,
-    Object status,
-  ) {
-    return '$symbol 已$status';
-  }
-
-  @override
-  String get featuresStocksSettingsMessagesRestoredStatus => '恢復為正常追蹤';
-
-  @override
-  String get featuresStocksSettingsMessagesDelistedStatus => '標記為下市';
-
-  @override
-  String get featuresStocksSettingsMessagesDelistedUpdateFailed => '更新下市狀態失敗';
-
-  @override
-  String get notificationsBrand => 'AssetPilot';
-
-  @override
-  String get notificationsReportTypeDaily => '每日收支報表';
-
-  @override
-  String get notificationsReportTypeWeekly => '每週收支報表';
-
-  @override
-  String get notificationsReportTypeMonthly => '每月收支報表';
-
-  @override
-  String notificationsSubjectDaily(Object date, Object weekday) {
-    return '每日收支報表｜$date（週$weekday）';
-  }
-
-  @override
-  String notificationsSubjectWeekly(Object start, Object end) {
-    return '每週收支報表｜$start ~ $end';
-  }
-
-  @override
-  String notificationsSubjectMonthly(Object month) {
-    return '每月收支報表｜$month';
-  }
-
-  @override
-  String notificationsHeaderTitleDaily(
-    Object name,
-    Object date,
-    Object weekday,
-  ) {
-    return '$name，$date（週$weekday）的收支';
-  }
-
-  @override
-  String notificationsHeaderTitleWeekly(Object name, Object start, Object end) {
-    return '$name，$start ~ $end 的收支';
-  }
-
-  @override
-  String notificationsHeaderTitleMonthly(Object name, Object month) {
-    return '$name，$month 月的收支';
-  }
-
-  @override
-  String notificationsHeaderMetaDaily(Object date, Object sendDate) {
-    return '📅 報表日 $date　·　寄送日 $sendDate';
-  }
-
-  @override
-  String notificationsHeaderMetaWeekly(
-    Object start,
-    Object end,
-    Object sendDate,
-  ) {
-    return '📅 報表區間 $start ~ $end　·　寄送日 $sendDate';
-  }
-
-  @override
-  String notificationsHeaderMetaMonthly(Object month, Object sendDate) {
-    return '📅 報表月 $month　·　寄送日 $sendDate';
-  }
-
-  @override
-  String notificationsBannerDaily(
-    Object date,
-    Object weekday,
-    Object sendDate,
-  ) {
-    return '統計昨日（$date 週$weekday）整日收支，今日（$sendDate）寄出';
-  }
-
-  @override
-  String notificationsBannerWeekly(Object start, Object end, Object sendDate) {
-    return '統計過去 7 日（$start ~ $end，共 7 天）收支，今日（$sendDate）寄出';
-  }
-
-  @override
-  String notificationsBannerMonthly(
-    Object month,
-    Object start,
-    Object end,
-    Object sendDate,
-  ) {
-    return '統計上月（$month，$start ~ $end）整月收支，本月（$sendDate）寄出';
-  }
-
-  @override
-  String get notificationsLeadDaily => '昨日';
-
-  @override
-  String get notificationsLeadWeekly => '本週';
-
-  @override
-  String get notificationsLeadMonthly => '上月';
-
-  @override
-  String notificationsKpiIncome(Object lead) {
-    return '$lead收入';
-  }
-
-  @override
-  String notificationsKpiExpense(Object lead) {
-    return '$lead支出';
-  }
-
-  @override
-  String notificationsKpiNet(Object lead) {
-    return '$lead淨額';
-  }
-
-  @override
-  String get notificationsCompareLabelDaily => '對比前日';
-
-  @override
-  String get notificationsCompareLabelWeekly => '對比上週';
-
-  @override
-  String get notificationsCompareLabelMonthly => '對比上月';
-
-  @override
-  String notificationsPeriodLabelDaily(Object date) {
-    return '昨日（$date）';
-  }
-
-  @override
-  String notificationsPeriodLabelWeekly(Object start, Object end) {
-    return '過去 7 日（$start ~ $end）';
-  }
-
-  @override
-  String notificationsPeriodLabelMonthly(Object month) {
-    return '上月（$month）';
-  }
-
-  @override
-  String get notificationsSectionsBalance => '帳戶餘額';
-
-  @override
-  String get notificationsSectionsTopCategories => '本月支出 Top 5';
-
-  @override
-  String notificationsSectionsTopCategoriesMonthly(Object month) {
-    return '$month 月支出 Top 5';
-  }
-
-  @override
-  String get notificationsSectionsDailyDetail => '每日明細';
-
-  @override
-  String notificationsSectionsMonthlyAccrual(Object month) {
-    return '本月累計（$month）';
-  }
-
-  @override
-  String get notificationsSectionsStock => '股票投資';
-
-  @override
-  String get notificationsSectionsRecentDaily => '昨日交易';
-
-  @override
-  String get notificationsSectionsRecentWeekly => '本週交易';
-
-  @override
-  String get notificationsSectionsRecentMonthly => '上月交易';
-
-  @override
-  String get notificationsLabelsIncome => '收入';
-
-  @override
-  String get notificationsLabelsExpense => '支出';
-
-  @override
-  String get notificationsLabelsNet => '淨額';
-
-  @override
-  String get notificationsLabelsCost => '總成本';
-
-  @override
-  String get notificationsLabelsMarketValue => '市值';
-
-  @override
-  String get notificationsLabelsUnrealizedPL => '未實現損益';
-
-  @override
-  String get notificationsLabelsReturnRate => '報酬率';
-
-  @override
-  String get notificationsLabelsUncategorized => '未分類';
-
-  @override
-  String get notificationsTableDate => '日期';
-
-  @override
-  String get notificationsEmptyNoAccount => '尚無帳戶';
-
-  @override
-  String get notificationsEmptyNoExpense => '尚無支出紀錄';
-
-  @override
-  String notificationsEmptyNoTx(Object label) {
-    return '$label沒有交易';
-  }
-
-  @override
-  String notificationsStockInline(Object marketValue, Object pl) {
-    return '股票投資：市值 $marketValue，未實現損益 $pl';
-  }
-
-  @override
-  String get notificationsCtaViewFullReport => '查看完整報表';
-
-  @override
-  String get notificationsReminderAltText => '記錄支出提醒';
-
-  @override
-  String get notificationsReminderTitle => '記得記錄今天的支出';
-
-  @override
-  String notificationsReminderBody(Object name) {
-    return '$name，花 10 秒把今天的支出補上，月底比較不會漏帳。';
-  }
-
-  @override
-  String get notificationsReminderHint => '按下新增支出後，直接輸入：金額 備註 日期（日期可省略）';
-
-  @override
-  String get notificationsReminderFallbackName => '你';
-
-  @override
-  String get notificationsReminderAddExpense => '新增支出';
-
-  @override
-  String get notificationsReminderViewToday => '查看今天紀錄';
-
-  @override
-  String get notificationsFallbackUser => '使用者';
-
-  @override
-  String get mobileLegacyMessagebde18a20 => '・不計入總資產';
-
-  @override
-  String get mobileLegacyNoneCreateAsParent => '（無，作為父分類）';
-
-  @override
-  String get mobileLegacyHomeShowsMonthlyIncomeExpensesNetCashFlow =>
-      '「首頁」依月份顯示收入、支出、淨額與支出分類圓餅圖，左右切換月份，一眼看懂錢花到哪裡。';
-
-  @override
-  String get mobileLegacyPaymentsAreAssignedToTheStatementTheySettle =>
-      '「繳款」已對應回它所清償的帳單（結帳後下一期繳清的金額算回該期）。';
-
-  @override
-  String get mobileLegacy0NoPayment => '0＝不還';
-
-  @override
-  String get mobileLegacyMon => '一';
-
-  @override
-  String get mobileLegacyStock => '一般股票';
-
-  @override
-  String get mobileLegacyStocks => '一般股票（%）';
-
-  @override
-  String get mobileLegacyTue => '二';
-
-  @override
-  String get mobileLegacyDepositAccountRequiredForCashDividends =>
-      '入款帳戶（含現金股利時必填）';
-
-  @override
-  String get mobileLegacyWed => '三';
-
-  @override
-  String get mobileLegacyPreviousStatement => '上期帳單 ';
-
-  @override
   String get mobileLegacyNext => '下一步';
 
   @override
-  String get mobileLegacyDelisted => '下市';
-
-  @override
-  String get mobileLegacySubcategory => '子分類';
-
-  @override
   String get mobileLegacyDeleted => '已刪除';
-
-  @override
-  String get mobileLegacyUpdated => '已更新';
 
   @override
   String get mobileLegacyLinked => '已綁定';
@@ -3458,81 +4470,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyUnlinked => '已解除綁定';
 
   @override
-  String get mobileLegacyTotalRealizedPL => '已實現損益合計';
-
-  @override
-  String get mobileLegacyFri => '五';
-
-  @override
-  String get mobileLegacyStandardRate01 => '公定 0.1%';
-
-  @override
-  String get mobileLegacyStandardRate03 => '公定 0.3%';
-
-  @override
-  String get mobileLegacySat => '六';
-
-  @override
-  String get mobileLegacyCategoryName => '分類名稱';
-
-  @override
-  String get mobileLegacyFeeOptional => '手續費（選填）';
-
-  @override
-  String get mobileLegacyLeaveFeeAndTaxBlankToCalculateThem =>
-      '手續費／證交稅留空則由後端自動計算';
-
-  @override
-  String get mobileLegacyCommissionRate => '手續費率（%）';
-
-  @override
-  String get mobileLegacyDay => '日';
-
-  @override
-  String get mobileLegacyMonthlyBudget => '月度總預算';
-
-  @override
-  String get mobileLegacyParentCategoryNoneCreatesAParent => '父分類（不選＝建立父分類）';
-
-  @override
   String get mobileLegacyTheme => '主題';
-
-  @override
-  String get mobileLegacyThu => '四';
 
   @override
   String get mobileLegacyUnnamedPasskey => '未命名 Passkey';
 
   @override
-  String get mobileLegacyUnknownCategory => '未知分類';
-
-  @override
   String get mobileLegacyNotLinked => '未綁定';
 
   @override
-  String get mobileLegacyNoTransactionsThisMonth => '本月尚無交易';
-
-  @override
-  String get mobileLegacyNoBudgetThisMonth => '本月尚無預算';
-
-  @override
-  String get mobileLegacyNetThisMonth => '本月淨額';
-
-  @override
-  String get mobileLegacyPositiveWholeNumber => '正整數';
-
-  @override
-  String get mobileLegacyDeletePermanently => '永久刪除';
-
-  @override
-  String get mobileLegacyPermanentlyDeleteYourAccountAndAllData =>
-      '永久刪除帳號與所有資料，無法復原';
-
-  @override
   String get mobileLegacyNoReleaseNotesAvailable => '目前沒有更新內容';
-
-  @override
-  String get mobileLegacyCurrentDevice => '目前裝置';
 
   @override
   String get mobileLegacyTransactions => '交易';
@@ -3541,87 +4488,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyAll => '全部';
 
   @override
-  String get mobileLegacyAllCategories => '全部分類';
-
-  @override
-  String get mobileLegacyAllAccounts => '全部帳戶';
-
-  @override
-  String get mobileLegacyPaymentAmountForEachCardInCardCurrency =>
-      '各卡還款金額（以卡片幣別計）';
-
-  @override
-  String get mobileLegacySyncDividends => '同步股利';
-
-  @override
-  String get mobileLegacyNameOptionalFilledAutomatically => '名稱（選填，留空自動帶入）';
-
-  @override
-  String get mobileLegacyAddATickerSuchAs2330OnThe =>
-      '在「股票」分頁輸入股票代號（例如 2330）即可追蹤即時股價、未實現與已實現損益，系統還會自動同步除權息。';
-
-  @override
-  String get mobileLegacyTapOnTheTransactionsTabToAddIncome =>
-      '在底部「記帳」分頁點右下角的「＋」即可新增收入或支出，支援多幣別與帳戶轉帳。交易往左滑可刪除、點一下可編輯。';
-
-  @override
-  String get mobileLegacyNoDataForThisPeriod => '此區間無資料';
-
-  @override
-  String get mobileLegacyThisPermanentlyDeletesYourAccountAndAllData =>
-      '此操作將永久刪除您的帳號與所有資料（交易、帳戶、股票與設定），且無法復原。';
-
-  @override
-  String get mobileLegacyCustomizeScheduledCashFlowReports => '自訂定期收支報表寄送時間';
-
-  @override
-  String get mobileLegacyAutomatic => '自動';
-
-  @override
-  String get mobileLegacyAtLeast8Characters => '至少 8 字元';
-
-  @override
-  String get mobileLegacyAtLeast8CharactersWithUppercaseLowercaseNumbers =>
-      '至少 8 字元，含大小寫、數字與特殊符號';
-
-  @override
-  String
-  get mobileLegacyYourPersonalFinanceCompanionForTransactionsBudgetsTaiwan =>
-      '你的個人資產管家——記帳、預算、台股投資與統計報表，一個 App 全部搞定。花一分鐘快速認識主要功能。';
-
-  @override
-  String get mobileLegacyDeletePasskey => '刪除 Passkey';
-
-  @override
-  String get mobileLegacyDeleteCategory => '刪除分類';
-
-  @override
   String get mobileLegacyDeleteTransaction => '刪除交易';
 
   @override
-  String get mobileLegacyDeleteDividend => '刪除股利';
-
-  @override
-  String get mobileLegacyDeleteStock => '刪除股票';
-
-  @override
-  String get mobileLegacyDeleteAccount => '刪除帳戶';
-
-  @override
-  String get mobileLegacyDeleteSchedule => '刪除排程';
-
-  @override
   String get mobileLegacyDeletePhoto => '刪除照片';
-
-  @override
-  String get mobileLegacyADepositAccountIsRequiredForCashDividends =>
-      '含現金股利時，入款帳戶為必填';
-
-  @override
-  String get mobileLegacyNoTransactionsMatchTheseFilters => '找不到符合篩選的交易';
-
-  @override
-  String get mobileLegacyDiscount01 => '折讓（0~1）';
 
   @override
   String get mobileLegacyImproved => '改進';
@@ -3630,16 +4500,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyMore => '更多';
 
   @override
-  String get mobileLegacyUpdatedd9db02d0 => '更新';
-
-  @override
   String get mobileLegacyLastDayOfEachMonth => '每月最後一天';
-
-  @override
-  String get mobileLegacyNoPricesToUpdate => '沒有可更新的股價';
-
-  @override
-  String get mobileLegacyNoNewDividendsToSync => '沒有新的股利可同步';
 
   @override
   String get mobileLegacySignedOutAndClearedTheLocalSession => '使用者登出，已清除本機登入';
@@ -3648,81 +4509,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyGettingStarted => '使用教學';
 
   @override
-  String get mobileLegacyExample06MeansA40Discount => '例：0.6 代表 6 折';
-
-  @override
-  String get mobileLegacyExample15Means15FeesAre =>
-      '例：1.5 代表 1.5%，外幣刷卡時自動計算手續費';
-
-  @override
-  String get mobileLegacyUseMoreToSetMonthlyBudgetsViewReports =>
-      '到「更多」設定每月預算、查看統計報表、管理帳戶與分類，還能設定固定收支與報表通知。準備好了，開始記錄吧！';
-
-  @override
-  String get mobileLegacyStandardBrokerageRate01425 => '券商公定 0.1425%';
-
-  @override
-  String get mobileLegacyNotSentYet => '尚未寄送';
-
-  @override
-  String get mobileLegacyNoRealizedReturns => '尚無已實現損益';
-
-  @override
-  String get mobileLegacyNoCategoriesYet => '尚無分類';
-
-  @override
-  String get mobileLegacyNoTransactionsYetTapAddTransactionToBegin =>
-      '尚無交易，點右下角記一筆';
-
-  @override
-  String get mobileLegacyNoRecurringTransactions => '尚無固定收支';
-
-  @override
-  String get mobileLegacyNoDividendRecords => '尚無股利紀錄';
-
-  @override
-  String get mobileLegacyNoStockTransactions => '尚無股票交易';
-
-  @override
-  String get mobileLegacyNoHoldingsYet => '尚無持股';
-
-  @override
-  String get mobileLegacyN => '尚無排程，點右下角新增\\n可設定每日／每週／每月定時收到收支報表';
-
-  @override
-  String get mobileLegacyNoSignInHistory => '尚無登入紀錄';
-
-  @override
-  String
-  get mobileLegacyCompleteRegistrationInTheBrowserDeviceBiometricsRequired =>
-      '於瀏覽器完成註冊（需裝置生物辨識）';
-
-  @override
   String get mobileLegacyNotice => '注意';
 
   @override
-  String get mobileLegacyDividends => '股利';
-
-  @override
   String get mobileLegacyDividendSyncCompleted => '股利同步完成';
-
-  @override
-  String get mobileLegacyTickerEG2330 => '股票代號（如 2330）';
-
-  @override
-  String get mobileLegacyStockMarketValue => '股票市值';
-
-  @override
-  String get mobileLegacyHoldings => '持股';
-
-  @override
-  String get mobileLegacyDayOfWeek => '星期';
-
-  @override
-  String get mobileLegacyViewTheCurrentVersionAndReleaseNotes => '查看目前版本與更新內容';
-
-  @override
-  String get mobileLegacyRename => '重新命名';
 
   @override
   String get mobileLegacyCheckAgain => '重新檢查';
@@ -3740,41 +4530,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyApply => '套用';
 
   @override
-  String get mobileLegacyTime => '時間';
-
-  @override
   String get mobileLegacyForeignTransactionFeeInTwdOptional => '海外手續費 TWD（選填）';
 
   @override
   String get mobileLegacyAddTransaction => '記一筆';
 
   @override
-  String get mobileLegacyTransactions8084a8ea => '記帳';
-
-  @override
   String get mobileLegacyStartDate => '起始日';
 
   @override
-  String get mobileLegacyTrackTaiwanStocks => '追蹤台股投資';
-
-  @override
-  String get mobileLegacyStockDividendSharesOptional => '配股股數（選填）';
-
-  @override
-  String get mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe =>
-      '國外刷卡手續費由原交易自動產生，請編輯對應的國外交易';
-
-  @override
-  String get mobileLegacyPasswordMustBeAtLeast8Characters => '密碼長度至少 8 字元';
-
-  @override
-  String get mobileLegacyAccountName => '帳戶名稱';
-
-  @override
   String get mobileLegacyAccountDeleted => '帳號已刪除';
-
-  @override
-  String get mobileLegacyAccountSecurity => '帳號安全';
 
   @override
   String get mobileLegacyLinkedAccounts => '帳號綁定';
@@ -3786,47 +4551,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyChooseFromGallery => '從相簿選擇';
 
   @override
-  String get mobileLegacyEnabled => '啟用';
-
-  @override
-  String get mobileLegacyDark => '深色';
-
-  @override
-  String get mobileLegacyLight => '淺色';
-
-  @override
   String get mobileLegacyClearDates => '清除日期';
 
   @override
-  String get mobileLegacyClearFilters => '清除篩選';
-
-  @override
-  String get mobileLegacyCashDividendTotalOptional => '現金股利（總額，選填）';
-
-  @override
-  String get mobileLegacyEnterACashOrStockDividend => '現金股利與配股至少填一項';
-
-  @override
-  String get mobileLegacyWhenSetTheAccountCardShowsSpendingFor =>
-      '設定後帳戶卡片會顯示本期帳單消費，留空則不統計';
-
-  @override
   String get mobileLegacyNoteOptional => '備註（選填）';
-
-  @override
-  String get mobileLegacyNoteKeyword => '備註關鍵字';
-
-  @override
-  String get mobileLegacyMinimumTransactionTax => '最低證交稅';
 
   @override
   String get mobileLegacyUpTo5PhotosPerTransaction => '單筆交易最多上傳 5 張照片';
 
   @override
   String get mobileLegacyReportNotifications => '報表通知';
-
-  @override
-  String get mobileLegacySeeYourCompleteCashFlow => '掌握收支全貌';
 
   @override
   String get mobileLegacyUnableToOpenBrowser => '無法開啟瀏覽器';
@@ -3843,70 +4577,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacyYourSessionExpiredSignInAgain => '登入已過期，請重新登入';
 
   @override
-  String get mobileLegacyTheSignInResponseDidNotIncludeAn =>
-      '登入回應未包含認證 Cookie，請確認後端設定';
-
-  @override
-  String get mobileLegacySignedIn => '登入成功';
-
-  @override
-  String get mobileLegacySignInHistory => '登入紀錄';
-
-  @override
   String get mobileLegacySignedInDevices => '登入裝置';
-
-  @override
-  String get mobileLegacySignInRequestConnectionFailed => '登入請求連線失敗';
 
   @override
   String get mobileLegacyEndDate => '結束日';
 
   @override
-  String get mobileLegacyTheSignUpResponseDidNotIncludeAn =>
-      '註冊回應未包含認證 Cookie，請確認後端設定';
-
-  @override
-  String get mobileLegacySignUpAndSignIn => '註冊並登入';
-
-  @override
-  String get mobileLegacyBuy => '買';
-
-  @override
-  String get mobileLegacyFrequency => '週期';
-
-  @override
   String get mobileLegacyExchangeRateMustBeGreaterThan0 => '匯率須大於 0';
-
-  @override
-  String get mobileLegacyReturns => '損益';
-
-  @override
-  String get mobileLegacyAddPasskey => '新增 Passkey';
-
-  @override
-  String get mobileLegacyAddStockTransaction => '新增股票交易';
-
-  @override
-  String get mobileLegacyAddSchedule => '新增排程';
-
-  @override
-  String get mobileLegacyAddReportSchedule => '新增報表排程';
-
-  @override
-  String get mobileLegacyAddPhotosOptional => '新增照片（選填）';
 
   @override
   String get mobileLegacyFailedToLoadPhoto => '照片載入失敗';
 
   @override
   String get mobileLegacyLink => '綁定';
-
-  @override
-  String get mobileLegacyLinkingIsCompletedInTheBrowserBeforeUnlinking =>
-      '綁定需於瀏覽器完成授權；解除綁定前請確認仍可用其他方式登入。';
-
-  @override
-  String get mobileLegacyUnlink => '解除';
 
   @override
   String get mobileLegacyPersonalFinanceAndroidApp => '資產管理 · 安卓客戶端';
@@ -3918,149 +4601,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileLegacySkip => '跳過';
 
   @override
-  String get mobileLegacyMinimumOddLotCommission => '零股最低手續費';
-
-  @override
-  String get mobileLegacyIncorrectEmailOrPassword => '電子郵件或密碼錯誤';
-
-  @override
-  String get mobileLegacyDefaultCurrency => '預設幣別';
-
-  @override
-  String get mobileLegacyDefaultAndFrequentlyUsedCurrencies => '預設幣別與常用幣別';
-
-  @override
   String get mobileLegacyBudgets => '預算';
 
   @override
-  String get mobileLegacyBudgetsReportsAndMore => '預算、報表與更多';
-
-  @override
-  String get mobileLegacyBudgetAmount => '預算金額';
-
-  @override
   String get mobileLegacyCurrencySettings => '幣別設定';
-
-  @override
-  String get mobileLegacyBank => '銀行';
-
-  @override
-  String get mobileLegacyBankBalance => '銀行餘額';
-
-  @override
-  String get mobileLegacyACreditCardAndANonCreditCard =>
-      '需至少一張信用卡與一個非信用卡帳戶才能還款';
-
-  @override
-  String get mobileLegacyIncludeUppercaseLowercaseNumbersAndSymbols =>
-      '需含大小寫、數字與特殊符號';
-
-  @override
-  String get mobileLegacyIncludeUppercaseLowercaseNumbersAndSymbols21fb52f3 =>
-      '需含大寫、小寫、數字與特殊符號';
-
-  @override
-  String get mobileLegacyDeleteThisReportNotificationSchedule => '確定刪除此報表通知排程？';
 
   @override
   String get mobileLegacyDeleteThisUploadedPhotoThisCannotBeUndone =>
       '確定要刪除這張已上傳的照片嗎？此動作無法復原。';
 
   @override
-  String get mobileLegacyEditStockTransaction => '編輯股票交易';
-
-  @override
-  String get mobileLegacyEditReportSchedule => '編輯報表排程';
-
-  @override
-  String get mobileLegacyCompleteTheVerificationBelowFirst => '請先完成下方的真人驗證';
-
-  @override
-  String get mobileLegacyAddAStockOnTheHoldingsTabFirst => '請先到「持股」分頁新增股票';
-
-  @override
-  String get mobileLegacySelectAParentCategoryFirst => '請先選擇父分類';
-
-  @override
-  String get mobileLegacyEnterAPaymentForAtLeastOneCard => '請至少填一張卡的還款金額';
-
-  @override
-  String get mobileLegacySelectAtLeastOneNotificationMethod => '請至少選擇一種通知方式';
-
-  @override
-  String get mobileLegacyEnterANumberGreaterThanOrEqualTo => '請輸入 ≥ 0 的數字';
-
-  @override
-  String get mobileLegacyEnterAValueFrom1To31 => '請輸入 1~31';
-
-  @override
-  String get mobileLegacyEnterAnAmountGreaterThan0 => '請輸入大於 0 的金額';
-
-  @override
-  String get mobileLegacyEnterATicker => '請輸入代號';
-
-  @override
-  String get mobileLegacyEnterAPositiveWholeNumber => '請輸入正整數';
-
-  @override
-  String get mobileLegacyEnterAName => '請輸入名稱';
-
-  @override
-  String get mobileLegacyEnterAValidEmailAddress => '請輸入有效的電子郵件';
-
-  @override
-  String get mobileLegacyEnterYourPasswordToConfirm => '請輸入密碼以確認';
-
-  @override
-  String get mobileLegacyEnterTheAccountEmailToConfirm => '請輸入帳號電子信箱以確認';
-
-  @override
-  String get mobileLegacyEnterADisplayName => '請輸入顯示名稱';
-
-  @override
-  String get mobileLegacySelectASubcategory => '請選擇子分類';
-
-  @override
   String get mobileLegacySelectACategory => '請選擇分類';
-
-  @override
-  String get mobileLegacySelectAParentCategory => '請選擇父分類';
 
   @override
   String get mobileLegacySelectAnAccount => '請選擇帳戶';
 
   @override
-  String get mobileLegacySelectADestinationAccount => '請選擇轉入帳戶';
-
-  @override
-  String get mobileLegacySell => '賣';
-
-  @override
-  String get mobileLegacyMinimumBoardLotCommission => '整股最低手續費';
-
-  @override
-  String get mobileLegacyFilter => '篩選';
-
-  @override
   String get mobileLegacyFilterTransactions => '篩選交易';
-
-  @override
-  String get mobileLegacyChooseTheme => '選擇主題';
-
-  @override
-  String get mobileLegacyLogTransactionsInSeconds => '隨手記一筆';
-
-  @override
-  String get mobileLegacyMarketValue => '總市值';
-
-  @override
-  String get mobileLegacyTotalAssetsInTwd => '總資產（換算 TWD）';
-
-  @override
-  String get mobileLegacyDonTHaveAnAccountSignUp => '還沒有帳號？註冊';
-
-  @override
-  String get mobileLegacyPaymentRecorded => '還款已記錄';
 
   @override
   String get mobileLegacyToAccount => '轉入帳戶';
@@ -4071,27 +4628,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get mobileLegacyTheSourceAndDestinationAccountsMustDiffer =>
       '轉出與轉入不可相同';
-
-  @override
-  String get mobileLegacyEditTransfersInTheWebApp => '轉帳請於網頁版編輯';
-
-  @override
-  String get mobileLegacyTransactionTaxSell => '證交稅（賣出）';
-
-  @override
-  String get mobileLegacyTransactionTaxOptional => '證交稅（選填）';
-
-  @override
-  String get mobileLegacyTypeAffectsTransactionTax => '類型（影響證交稅率）';
-
-  @override
-  String get mobileLegacyWarrants => '權證（%）';
-
-  @override
-  String get mobileLegacyWelcomeToAssetpilot => '歡迎使用 AssetPilot';
-
-  @override
-  String get mobileLegacyOtherDevicesWillBeSignedOutAfterThis => '變更後其他裝置將被登出。';
 
   @override
   String get mobileLegacyTestSentryConfiguration => '驗證 Sentry 設定（測試用）';
@@ -4111,9 +4647,6 @@ class AppLocalizationsZh extends AppLocalizations {
       'App 登入回應未包含認證 Cookie';
 
   @override
-  String get mobileLegacyEmailNotifications => 'Email 通知';
-
-  @override
   String get mobileLegacyTheGoogleSignInResponseDidNotInclude =>
       'Google 登入回應未包含認證 Cookie';
 
@@ -4130,17 +4663,8 @@ class AppLocalizationsZh extends AppLocalizations {
       'Passkey 登入逾時或已取消';
 
   @override
-  String get mobileLegacyTwdIsAlwaysIncludedSelectedCurrenciesAppearFirst =>
-      'TWD 一律包含。勾選的幣別會出現在交易/固定收支的幣別清單前段。';
-
-  @override
   String mobileDynamicDayOfMonth(Object day) {
     return '$day 號';
-  }
-
-  @override
-  String mobileDynamicLastSent(Object value) {
-    return '上次寄送 $value';
   }
 
   @override
@@ -4154,73 +4678,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String mobileDynamicMonthlyOnDay(Object day) {
-    return '每月 $day 號';
-  }
-
-  @override
-  String mobileDynamicEveryWeekday(Object weekday) {
-    return '每週$weekday';
-  }
-
-  @override
-  String mobileDynamicWeekday(Object weekday) {
-    return '星期$weekday';
-  }
-
-  @override
-  String mobileDynamicCreatedAt(Object value) {
-    return '建立於 $value';
-  }
-
-  @override
-  String mobileDynamicFailedToLoad(Object value) {
-    return '載入失敗：$value';
-  }
-
-  @override
-  String mobileDynamicUnexpectedError(Object value) {
-    return '發生未預期的錯誤：$value';
-  }
-
-  @override
   String mobileDynamicProviderLoginFailed(Object provider, Object error) {
     return '$provider 登入失敗：$error';
-  }
-
-  @override
-  String mobileDynamicFailedUpdatePrices(Object value) {
-    return '更新股價失敗：$value';
-  }
-
-  @override
-  String mobileDynamicFailedSyncDividends(Object value) {
-    return '同步股利失敗：$value';
-  }
-
-  @override
-  String mobileDynamicPhotoUploadFailed(Object value) {
-    return '照片上傳失敗：$value';
-  }
-
-  @override
-  String mobileDynamicRequestFailed(Object code) {
-    return '請求失敗（HTTP $code）';
-  }
-
-  @override
-  String mobileDynamicLoginHttpFailed(Object code) {
-    return '登入失敗（HTTP $code）';
-  }
-
-  @override
-  String mobileDynamicBackendConnectFailed(Object target, Object error) {
-    return '無法連線到後端（$target）：$error';
-  }
-
-  @override
-  String mobileDynamicConfirmDeleteNamed(Object name) {
-    return '確定刪除「$name」？';
   }
 
   @override
@@ -4234,77 +4693,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String mobileDynamicProviderBinding(Object provider) {
-    return '$provider 綁定';
-  }
-
-  @override
-  String mobileDynamicAllForName(Object name) {
-    return '$name（全部）';
-  }
-
-  @override
   String mobileDynamicUnknownHttpMethod(Object method) {
     return '未知的 HTTP method: $method';
   }
 
   @override
-  String mobileDynamicDeleteAccountName(Object name) {
-    return '確定刪除「$name」？相關交易可能一併受影響。';
-  }
-
-  @override
-  String mobileDynamicCurrentSpending(Object amount, Object range) {
-    return '本期消費 $amount$range';
-  }
-
-  @override
-  String mobileDynamicSpentAmount(Object amount) {
-    return '消費 $amount';
-  }
-
-  @override
-  String mobileDynamicPaidAmount(Object amount) {
-    return '已繳 $amount';
-  }
-
-  @override
-  String mobileDynamicStatementCloses(Object name, Object day) {
-    return '$name　每月結帳日 $day 號';
-  }
-
-  @override
-  String mobileDynamicAddBudgetForMonth(Object month) {
-    return '新增預算（$month）';
-  }
-
-  @override
-  String mobileDynamicRecurringSubtitle(
-    Object frequency,
-    Object account,
-    Object startDate,
-  ) {
-    return '$frequency・$account・自 $startDate';
-  }
-
-  @override
-  String mobileDynamicReportTotalExpense(Object total) {
-    return '總支出：$total';
-  }
-
-  @override
-  String mobileDynamicReportTotalIncome(Object total) {
-    return '總收入：$total';
-  }
-
-  @override
   String mobileDynamicDeleteTransactionDate(Object date) {
     return '確定刪除這筆 $date 的交易？此動作無法復原。';
-  }
-
-  @override
-  String mobileDynamicDeleteTransactionCompact(Object date) {
-    return '確定刪除這筆$date的交易？';
   }
 
   @override
@@ -4318,707 +4713,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String mobileDynamicUploadedPhotosCount(Object count) {
-    return '已上傳照片（$count）';
-  }
-
-  @override
-  String mobileDynamicAddPhotosCount(Object count) {
-    return '新增照片（$count/5）';
-  }
-
-  @override
-  String mobileDynamicStockPricesUpdated(Object count) {
-    return '已更新 $count 檔股價';
-  }
-
-  @override
-  String mobileDynamicStockPricesUpdatedWithFailed(
-    Object count,
-    Object failed,
-  ) {
-    return '已更新 $count 檔股價，$failed 檔查詢失敗';
-  }
-
-  @override
-  String mobileDynamicDeleteStock(Object symbol, Object name) {
-    return '確定刪除「$symbol $name」？其所有交易與股利紀錄將一併刪除，無法復原。';
-  }
-
-  @override
-  String mobileDynamicStockHoldingSubtitle(
-    Object shares,
-    Object avgCost,
-    Object currentPrice,
-  ) {
-    return '$shares 股・均價 $avgCost・現價 $currentPrice';
-  }
-
-  @override
-  String mobileDynamicStockTransactionSubtitle(
-    Object date,
-    Object shares,
-    Object price,
-  ) {
-    return '$date・$shares 股 @ $price';
-  }
-
-  @override
-  String mobileDynamicDeleteDividend(Object symbol, Object date) {
-    return '確定刪除 $symbol 於 $date 的股利紀錄？';
-  }
-
-  @override
-  String mobileDynamicDividendsSynced(Object count) {
-    return '已同步 $count 筆股利';
-  }
-
-  @override
-  String mobileDynamicDividendsSyncedWithSkipped(Object count, Object skipped) {
-    return '已同步 $count 筆股利，略過 $skipped 筆';
-  }
-
-  @override
-  String mobileDynamicCashDividend(Object amount) {
-    return '現金 $amount';
-  }
-
-  @override
-  String mobileDynamicStockDividendShares(Object shares) {
-    return '配股 $shares 股';
-  }
-
-  @override
-  String mobileDynamicRealizedTransactionSubtitle(Object date, Object shares) {
-    return '$date・賣 $shares 股';
-  }
-
-  @override
-  String dashboardDataStatusQueriedAt(Object time) {
-    return '資料查詢時間 $time';
-  }
-
-  @override
-  String get dashboardAttentionTitle => '待處理';
-
-  @override
-  String get dashboardAttentionAllClear => '目前沒有需要處理的事項';
-
-  @override
-  String dashboardAttentionRecurring(Object count) {
-    return '$count 筆固定收支需要檢查';
-  }
-
-  @override
-  String dashboardAttentionUncategorized(Object count, Object amount) {
-    return '$count 筆未分類交易 · $amount';
-  }
-
-  @override
-  String dashboardAttentionUnpriced(Object count) {
-    return '$count 檔持倉尚無價格';
-  }
-
-  @override
-  String get dashboardDriversTitle => '本月 Top 3 驅動因素';
-
-  @override
-  String dashboardDriversSubtitle(Object month) {
-    return '$month 金額最高的收入與支出項目';
-  }
-
-  @override
-  String dashboardDriversShare(Object share) {
-    return '占此類型 $share%';
-  }
-
-  @override
-  String get dashboardPersonalizeTrigger => '編輯首頁';
-
-  @override
-  String get dashboardPersonalizeTitle => '自訂首頁';
-
-  @override
-  String get dashboardPersonalizeDescription => '選擇要顯示的模組，並依你的使用順序排列。';
-
-  @override
-  String get dashboardPersonalizeModulesAssets => '資產概覽';
-
-  @override
-  String get dashboardPersonalizeModulesAttention => '需要處理';
-
-  @override
-  String get dashboardPersonalizeModulesWhyChanged => '現金流為何變動';
-
-  @override
-  String get dashboardPersonalizeModulesSummary => '每月收支總覽';
-
-  @override
-  String get dashboardPersonalizeModulesHeatmap => '每日消費';
-
-  @override
-  String get dashboardPersonalizeModulesRecent => '近期交易';
-
-  @override
-  String get dashboardPersonalizeModulesSpending => '支出分類';
-
-  @override
-  String get dashboardPersonalizeModulesPortfolioHealth => '投資組合健檢';
-
-  @override
-  String get dashboardPersonalizeModulesIncomeRecent => '收入與近期交易';
-
-  @override
-  String dashboardPersonalizeMoveUp(Object module) {
-    return '將「$module」上移';
-  }
-
-  @override
-  String dashboardPersonalizeMoveDown(Object module) {
-    return '將「$module」下移';
-  }
-
-  @override
-  String get dashboardPersonalizeSaved => '首頁配置已儲存';
-
-  @override
-  String get dashboardPersonalizeSaveError => '無法儲存首頁配置';
-
-  @override
-  String get dashboardPersonalizeReset => '重設';
-
-  @override
-  String get dashboardPersonalizeApply => '套用';
-
-  @override
-  String get dashboardComparisonTitle => '現金流為何變動';
-
-  @override
-  String dashboardComparisonMtd(
-    Object currentStart,
-    Object currentEnd,
-    Object previousStart,
-    Object previousEnd,
-  ) {
-    return '$currentStart～$currentEnd，對比 $previousStart～$previousEnd';
-  }
-
-  @override
-  String dashboardComparisonFull(Object previousStart, Object previousEnd) {
-    return '完整月份，對比 $previousStart～$previousEnd';
-  }
-
-  @override
-  String get dashboardComparisonUnavailable => '這個月份沒有可比較的上一期間。';
-
-  @override
-  String get dashboardComparisonNoChanges => '已記錄的現金流與可比期間相同。';
-
-  @override
-  String get dashboardComparisonPreviousNet => '上期淨現金流';
-
-  @override
-  String get dashboardComparisonNetChange => '淨現金流變動';
-
-  @override
-  String get dashboardComparisonNewThisPeriod => '本期新增';
-
-  @override
-  String get dashboardComparisonIncreased => '金額增加';
-
-  @override
-  String get dashboardComparisonDecreased => '金額減少';
-
-  @override
-  String get dashboardPortfolioHealthTitle => '投資成本基礎健檢';
-
-  @override
-  String get dashboardPortfolioHealthSubtitle => '目前市值與 FIFO 剩餘成本比較';
-
-  @override
-  String get dashboardPortfolioHealthNoHoldings => '新增持股後即可查看成本基礎洞察。';
-
-  @override
-  String get dashboardPortfolioHealthMissingPrices => '需要目前價格才能提供這項比較。';
-
-  @override
-  String get dashboardPortfolioHealthMixedCurrencies => '持股包含多種幣別，暫不提供合併百分比。';
-
-  @override
-  String get dashboardPortfolioHealthMarketValue => '已有價格的市值';
-
-  @override
-  String get dashboardPortfolioHealthCost => '已有價格持股成本';
-
-  @override
-  String get dashboardPortfolioHealthUnrealizedGross => '未實現毛損益';
-
-  @override
-  String dashboardPortfolioHealthLargestHolding(Object name, Object share) {
-    return '最大持股：$name · 佔已有價格市值 $share%';
-  }
-
-  @override
-  String get dashboardPortfolioHealthDisclaimer =>
-      '這裡比較目前價格與已記錄的 FIFO 成本，不是市場指數基準或時間加權績效。';
-
-  @override
-  String dashboardPortfolioHealthCoverage(Object priced, Object total) {
-    return '價格涵蓋：$total 檔持股中有 $priced 檔';
-  }
-
-  @override
-  String get dashboardPersonalizeModulesCashOutlook => '排程現金展望';
-
-  @override
-  String get dashboardPersonalizeModulesSavingsScenario => '儲蓄情境';
-
-  @override
-  String get dashboardCashOutlookTitle => '未來 30 天・排程現金';
-
-  @override
-  String get dashboardCashOutlookSubtitle => '依已確認的固定收支估算';
-
-  @override
-  String dashboardCashOutlookWindow(Object start, Object end) {
-    return '$start～$end・排程估算';
-  }
-
-  @override
-  String get dashboardCashOutlookInvalidDate => '無法計算估算期間。';
-
-  @override
-  String get dashboardCashOutlookNoBankAccounts => '請先新增並納入銀行帳戶，才能估算排程現金。';
-
-  @override
-  String get dashboardCashOutlookNoSchedules => '建立固定收入或支出後，即可查看即將發生的排程現金。';
-
-  @override
-  String get dashboardCashOutlookNoCoveredSchedules => '請檢查固定收支，並連結至已納入的銀行帳戶。';
-
-  @override
-  String get dashboardCashOutlookStartingBalance => '截至今日的銀行餘額';
-
-  @override
-  String get dashboardCashOutlookScheduledNet => '排程淨變動';
-
-  @override
-  String get dashboardCashOutlookClosingBalance => '30 天後估算現金';
-
-  @override
-  String get dashboardCashOutlookLowestBalance => '最低估算現金';
-
-  @override
-  String dashboardCashOutlookFlowSummary(
-    Object count,
-    Object income,
-    Object expense,
-  ) {
-    return '$count 筆排程・收入 $income・支出 $expense';
-  }
-
-  @override
-  String get dashboardCashOutlookShortfallTitle => '合併估算現金可能低於零';
-
-  @override
-  String dashboardCashOutlookShortfallBody(Object date, Object amount) {
-    return '約在 $date，估算可能低於零 $amount。採取行動前請先檢查日期與金額。';
-  }
-
-  @override
-  String get dashboardCashOutlookUpcoming => '即將發生的排程';
-
-  @override
-  String dashboardCashOutlookShowing(Object shown, Object total) {
-    return '顯示 $shown／$total 筆';
-  }
-
-  @override
-  String get dashboardCashOutlookNoUpcoming => '這個 30 天期間內沒有排程項目。';
-
-  @override
-  String dashboardCashOutlookCoverage(
-    Object included,
-    Object total,
-    Object uncovered,
-  ) {
-    return '已涵蓋 $included／$total 筆固定收支；請檢查其餘 $uncovered 筆。';
-  }
-
-  @override
-  String get dashboardCashOutlookDisclaimer =>
-      '估算合併所有已納入銀行帳戶，採用截至今日的餘額與已確認連結固定收支。它不會顯示單一帳戶可能透支，也不會改變實際餘額；到期交易會在服務下次處理時建立。TWD 估算一致使用目前匯率。';
-
-  @override
-  String dashboardCashOutlookAttentionShortfall(Object amount, Object date) {
-    return '約在 $date，排程現金可能短缺 $amount';
-  }
-
-  @override
-  String get dashboardScenarioTitle => '儲蓄情境試算';
-
-  @override
-  String get dashboardScenarioSubtitle => '試算一項每月調整的累積影響';
-
-  @override
-  String get dashboardScenarioMonthlyAdjustment => '每月儲蓄調整（TWD）';
-
-  @override
-  String get dashboardScenarioDecrease => '每月調整減少 500';
-
-  @override
-  String get dashboardScenarioIncrease => '每月調整增加 500';
-
-  @override
-  String get dashboardScenarioHorizon => '試算期間';
-
-  @override
-  String dashboardScenarioMonths(Object count) {
-    return '$count 個月';
-  }
-
-  @override
-  String get dashboardScenarioDifference => '累積差額';
-
-  @override
-  String dashboardScenarioSummary(
-    Object monthly,
-    Object months,
-    Object difference,
-  ) {
-    return '每月調整 $monthly，持續 $months 個月，累積差額為 $difference。';
-  }
-
-  @override
-  String get dashboardScenarioDisclaimer =>
-      '簡易情境：每月調整 × 月數。不包含利息、市場報酬、通膨與稅務，也不保證未來結果。';
-
-  @override
-  String get navMcp => 'MCP 連線';
-
-  @override
-  String get navMcpConnections => '已連接 AI 工具';
-
-  @override
-  String get settingsMcpTitle => 'MCP 連線設定';
-
-  @override
-  String get settingsMcpDescription =>
-      '透過 OAuth 連接支援 MCP 的 AI 工具，或為需要手動憑證的 client 建立個人化存取權杖。';
-
-  @override
-  String get settingsMcpOauthTitle => '使用 OAuth 連線';
-
-  @override
-  String get settingsMcpOauthDescription =>
-      '在支援 MCP OAuth 的 AI 工具中輸入下方連線位址，AssetPilot 會開啟安全的登入與授權頁，不需手動建立權杖。';
-
-  @override
-  String get settingsMcpCreateNew => '建立新憑證';
-
-  @override
-  String get settingsMcpNameLabel => '名稱';
-
-  @override
-  String get settingsMcpNamePlaceholder => '例如：我的 ChatGPT';
-
-  @override
-  String get settingsMcpExpiresAtLabel => '到期時間（選填）';
-
-  @override
-  String get settingsMcpCreateButton => '建立憑證';
-
-  @override
-  String get settingsMcpCreating => '建立中…';
-
-  @override
-  String get settingsMcpCreateFailed => '建立憑證失敗';
-
-  @override
-  String get settingsMcpNameRequired => '請輸入名稱';
-
-  @override
-  String get settingsMcpNameTooLong => '名稱不可超過 100 字元';
-
-  @override
-  String get settingsMcpListTitle => '我的 MCP 憑證';
-
-  @override
-  String get settingsMcpRefresh => '重新整理';
-
-  @override
-  String get settingsMcpNoCredentials => '尚未建立任何憑證';
-
-  @override
-  String get settingsMcpLoadFailed => '載入憑證清單失敗';
-
-  @override
-  String get settingsMcpColName => '名稱';
-
-  @override
-  String get settingsMcpColCreatedAt => '建立時間';
-
-  @override
-  String get settingsMcpColLastUsedAt => '最後使用時間';
-
-  @override
-  String get settingsMcpColStatus => '狀態';
-
-  @override
-  String get settingsMcpColActions => '操作';
-
-  @override
-  String get settingsMcpNeverUsed => '尚未使用';
-
-  @override
-  String get settingsMcpStatusActive => '啟用中';
-
-  @override
-  String get settingsMcpStatusExpired => '已過期';
-
-  @override
-  String get settingsMcpStatusRevoked => '已撤銷';
-
-  @override
-  String get settingsMcpRevokeButton => '撤銷';
-
-  @override
-  String get settingsMcpRevokeConfirm => '確定要撤銷這組憑證嗎？撤銷後所有使用此憑證的查詢將立即被拒絕。';
-
-  @override
-  String get settingsMcpRevokeFailed => '撤銷憑證失敗';
-
-  @override
-  String get settingsMcpTokenModalTitle => 'MCP 存取權杖';
-
-  @override
-  String get settingsMcpTokenWarning => '此權杖僅顯示這一次，請立即複製並妥善保存；關閉後將無法再次查看明文。';
-
-  @override
-  String get settingsMcpTokenLabel => '存取權杖';
-
-  @override
-  String get settingsMcpConnectionUrlLabel => 'MCP 連線位址';
-
-  @override
-  String get settingsMcpCopyButton => '複製';
-
-  @override
-  String get settingsMcpCopied => '已複製！';
-
-  @override
-  String get settingsMcpCloseConfirm => '我已複製，關閉視窗';
-
-  @override
-  String get settingsMcpConnectionsTitle => '已連接 AI 工具';
-
-  @override
-  String get settingsMcpConnectionsDescription =>
-      '管理透過 MCP OAuth 連接的 AI 工具，是否允許代替你新增交易紀錄。';
-
-  @override
-  String get settingsMcpConnectionsListTitle => '已連接 AI 工具';
-
-  @override
-  String get settingsMcpConnectionsRefresh => '重新整理';
-
-  @override
-  String get settingsMcpConnectionsColClientName => 'AI 工具';
-
-  @override
-  String get settingsMcpConnectionsColFirstConnectedAt => '首次連接時間';
-
-  @override
-  String get settingsMcpConnectionsColLastUsedAt => '最後使用時間';
-
-  @override
-  String get settingsMcpConnectionsColAllowCreate => '允許新增資料';
-
-  @override
-  String get settingsMcpConnectionsAllowCreateLabel => '允許新增資料';
-
-  @override
-  String get settingsMcpConnectionsNoConnections => '尚未連接任何 AI 工具';
-
-  @override
-  String get settingsMcpConnectionsLoadFailed => '載入已連接工具清單失敗';
-
-  @override
-  String get settingsMcpConnectionsUpdateFailed => '更新新增資料權限失敗';
-
-  @override
-  String get settingsMcpConnectionsColAllowUpdateNote => '允許更新備註';
-
-  @override
-  String get settingsMcpConnectionsAllowUpdateNoteLabel => '允許更新備註';
-
-  @override
-  String get settingsMcpConnectionsAllowUpdateNoteUpdateFailed => '更新備註權限更新失敗';
-
-  @override
-  String get settingsMcpColAllowCreate => '允許新增資料';
-
-  @override
-  String get settingsMcpAllowCreateLabel => '允許新增資料';
-
-  @override
-  String get settingsMcpAllowCreateUpdateFailed => '更新新增資料權限失敗';
-
-  @override
-  String get settingsMcpColAllowUpdateNote => '允許更新備註';
-
-  @override
-  String get settingsMcpAllowUpdateNoteLabel => '允許更新備註';
-
-  @override
-  String get settingsMcpAllowUpdateNoteUpdateFailed => '更新備註權限更新失敗';
-
-  @override
-  String get adminSystemSettingsTitle => '系統設定';
-
-  @override
-  String get adminReadOnlyNotice => '你目前只能檢視管理設定。變更設定須使用超級管理員帳號。';
-
-  @override
-  String get adminUsersTitle => '使用者管理';
-
-  @override
-  String get adminLoginAuditTitle => '登入稽核';
-
-  @override
-  String get adminPublicRegistration => '開放註冊';
-
-  @override
-  String get adminAllowedRegistrationEmails => '允許註冊的 Email（每行一個）';
-
-  @override
-  String get adminAdminIpAllowlist => '管理員 IP 白名單（每行一個）';
-
-  @override
-  String get adminRouteAuditMode => '稽核模式';
-
-  @override
-  String get adminRouteAuditSecurity => '安全';
-
-  @override
-  String get adminRouteAuditExtended => '完整';
-
-  @override
-  String get adminRouteAuditMinimal => '精簡';
-
-  @override
-  String get adminTransactionPhotoStorage => '交易照片儲存';
-
-  @override
-  String get adminPhotoStorageDefault => '預設';
-
-  @override
-  String get adminPhotoStorageLocal => '本機';
-
-  @override
-  String get adminPhotoStorageS3 => 'S3';
-
-  @override
-  String get adminTransactionPhotoMaxMb => '交易照片上限（MB）';
-
-  @override
-  String get adminStockAutoUpdateEnabled => '股價自動更新';
-
-  @override
-  String get adminStockAutoUpdateIntervalMin => '更新間隔（分鐘）';
-
-  @override
-  String get adminSaved => '已儲存';
-
-  @override
-  String get adminOperationsTitle => '維運動作';
-
-  @override
-  String get adminRunStockUpdate => '立即更新股價';
-
-  @override
-  String get adminCompressPhotos => '壓縮照片';
-
-  @override
-  String get adminEncryptPhotos => '加密照片';
-
-  @override
-  String get adminServerTime => '伺服器時間';
-
-  @override
-  String get adminNtpSync => 'NTP 同步';
-
-  @override
-  String adminStockUpdateResult(Object updated) {
-    return '更新完成：$updated 筆';
-  }
-
-  @override
-  String adminPhotoCompressResult(Object recompressed) {
-    return '壓縮完成：$recompressed 張';
-  }
-
-  @override
-  String adminPhotoEncryptResult(Object encrypted) {
-    return '加密完成：$encrypted 張';
-  }
-
-  @override
-  String adminNtpSynced(Object offset) {
-    return '已同步，偏移 $offset ms';
-  }
-
-  @override
-  String get adminAddUser => '新增使用者';
-
-  @override
-  String get adminUserCreated => '已建立使用者';
-
-  @override
-  String get adminResetPassword => '重設密碼';
-
-  @override
-  String get adminPasswordReset => '密碼已重設';
-
-  @override
-  String get adminRoleChanged => '已更新權限';
-
-  @override
-  String get adminDeleteUser => '刪除使用者';
-
-  @override
-  String adminDeleteUserConfirm(Object email) {
-    return '確定要刪除「$email」嗎？';
-  }
-
-  @override
-  String get adminUserDeleted => '已刪除使用者';
-
-  @override
-  String get adminNoUsers => '尚無使用者';
-
-  @override
-  String get adminRemoveAdmin => '取消管理員';
-
-  @override
-  String get adminMakeAdmin => '設為管理員';
-
-  @override
   String get adminRoleChangeTitle => '調整使用者角色';
-
-  @override
-  String adminRoleChangeQuestion(Object email, Object role) {
-    return '確定將「$email」設為$role？';
-  }
-
-  @override
-  String get adminRoleChangeUser => '一般使用者';
-
-  @override
-  String get adminRoleChangeReadonly => '一般管理員';
-
-  @override
-  String get adminRoleChangeSuper => '超級管理員';
 
   @override
   String get adminRoleChangeLastAdmin => '無法撤銷：這是系統最後一位管理員。';
@@ -5031,11 +4726,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminUserDeleteTitle => '刪除使用者';
 
   @override
-  String adminUserDeleteQuestion(Object email) {
-    return '確定要刪除「$email」嗎？其所有資料將一併刪除，無法復原。';
-  }
-
-  @override
   String get adminUserDeleteLastAdmin => '無法刪除：這是系統最後一位管理員。';
 
   @override
@@ -5043,103 +4733,1161 @@ class AppLocalizationsZh extends AppLocalizations {
       '無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。';
 
   @override
-  String get adminPasswordTooShort => '密碼至少 8 個字元';
+  String get uiAdminOn => '開';
 
   @override
-  String get adminNoLoginAudit => '尚無登入紀錄';
+  String get uiAdminOff => '關';
 
   @override
-  String get adminLoginSuccess => '成功';
+  String get uiAdminUndo => '放棄修改';
 
   @override
-  String get adminLoginFailed => '失敗';
+  String get uiAdminToTransfer => '到匯入匯出';
 
   @override
-  String get adminScreenSubtitle => '系統設定與使用者管理';
+  String get uiAdminReadOnly => '你是一般管理員，可以看全部的狀態，不能修改。要改的話，請找超級管理員。';
 
   @override
-  String get shellCloseMenu => '關閉選單';
+  String get uiAdminReadOnlyHere => '你是一般管理員，這裡只能看。';
 
   @override
-  String get shellMainNav => '主導覽列';
+  String get uiAdminGroupsPeople => '使用者';
 
   @override
-  String get shellCollapseSidebar => '收合側邊欄';
+  String get uiAdminGroupsService => '服務';
 
   @override
-  String get shellExpandSidebar => '展開側邊欄';
+  String get uiAdminGroupsData => '資料';
 
   @override
-  String get featuresOfflineOfflineQueued => '已離線儲存，恢復連線後會自動同步';
+  String get uiAdminGroupsSecurity => '安全';
 
   @override
-  String get featuresOfflineOfflineNotice => '目前離線中，新增的交易會先存在本機';
+  String get uiAdminSectionsUsers => '使用者與權限';
 
   @override
-  String featuresOfflinePendingSync(Object count) {
-    return '待同步 $count 筆交易';
+  String get uiAdminSectionsSignup => '註冊與登入';
+
+  @override
+  String get uiAdminSectionsLogins => '登入紀錄';
+
+  @override
+  String get uiAdminSectionsEmail => '寄信';
+
+  @override
+  String get uiAdminSectionsPush => '推播';
+
+  @override
+  String get uiAdminSectionsReports => '報表寄送';
+
+  @override
+  String get uiAdminSectionsStocks => '股價更新';
+
+  @override
+  String get uiAdminSectionsAi => '通知辨識';
+
+  @override
+  String get uiAdminSectionsPhotos => '照片';
+
+  @override
+  String get uiAdminSectionsBackup => '備份';
+
+  @override
+  String get uiAdminSectionsAudit => '操作紀錄';
+
+  @override
+  String get uiAdminSectionsKeys => '金鑰輪替';
+
+  @override
+  String get uiAdminSectionsCerts => '網站憑證';
+
+  @override
+  String get uiAdminSectionsTime => '伺服器時間';
+
+  @override
+  String get uiAdminAboutUsers => '按一個人看明細、改角色或刪除。';
+
+  @override
+  String get uiAdminAboutSignup => '決定誰可以註冊，以及管理員可以從哪些網路位址進來。';
+
+  @override
+  String get uiAdminAboutLogins => '成功和失敗的登入都會記下來，保留 90 天。';
+
+  @override
+  String get uiAdminAboutStocks => '台股開盤時，定時更新所有人持股的現價。';
+
+  @override
+  String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
+
+  @override
+  String get uiAdminAboutTime => '時鐘差太多，登入和 Passkey 可能會失敗。';
+
+  @override
+  String get uiAdminActSaved => '已存好';
+
+  @override
+  String get uiAdminActJobUnsure => '沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。';
+
+  @override
+  String get uiAdminTimeNone => '不到 1 秒';
+
+  @override
+  String uiAdminTimeSeconds(Object count) {
+    return '$count 秒';
   }
 
   @override
-  String featuresOfflineSyncFailedToast(Object count) {
-    return '有 $count 筆交易同步失敗，請選擇重試或捨棄';
+  String uiAdminTimeMinutes(Object count) {
+    return '$count 分鐘';
   }
 
   @override
-  String featuresOfflineItemFailed(Object message) {
-    return '同步失敗：$message';
+  String uiAdminTimeHours(Object count) {
+    return '$count 小時';
   }
 
   @override
-  String get featuresOfflineRetry => '重試';
-
-  @override
-  String get featuresOfflineDiscard => '捨棄';
-
-  @override
-  String get featuresOfflinePageTitle => '目前離線';
-
-  @override
-  String get featuresOfflinePageBody =>
-      '請在網路恢復後再開啟其他頁面。如果交易畫面已開啟，可先儲存支援離線的交易，瀏覽器會在恢復連線後同步。';
-
-  @override
-  String get featuresOfflinePageAction => '連線後返回交易記錄';
-
-  @override
-  String get featuresPwaInstallTitle => '安裝 AssetPilot';
-
-  @override
-  String get featuresPwaInstallHint => '安裝到主畫面，像 App 一樣開啟並支援離線記帳';
-
-  @override
-  String get featuresPwaInstallAction => '安裝';
-
-  @override
-  String get featuresOfflineListUnavailable =>
-      '目前離線，無法載入交易清單；離線新增的交易會在恢復連線後自動同步。';
-
-  @override
-  String get featuresOfflineSaveFailed =>
-      '無法在此瀏覽器儲存離線資料（可能為隱私模式或儲存空間已滿），請檢查網路後重試。';
-
-  @override
-  String get featuresOfflineUnsureRetry =>
-      '剛才那次沒有收到回應，而你改過內容。請在連線後再按一次儲存，才不會留下兩筆。';
-
-  @override
-  String featuresOfflineQueuedPhotosSkipped(Object count) {
-    return '已離線儲存；已選 $count 張照片不會上傳，恢復連線後可再補上';
+  String uiAdminTimeDays(Object count) {
+    return '$count 天';
   }
 
   @override
-  String get navCalendar => '行事曆';
+  String uiAdminStatusTodo(Object count) {
+    return '有 $count 件事要處理';
+  }
+
+  @override
+  String uiAdminStatusTodoViewer(Object count) {
+    return '有 $count 件事要注意';
+  }
+
+  @override
+  String get uiAdminStatusChecking => '正在檢查…';
+
+  @override
+  String get uiAdminStatusUnknown => '還不能確定都正常';
+
+  @override
+  String get uiAdminStatusFine => '都正常';
+
+  @override
+  String get uiAdminStatusCheckingHint => '時間、備份、寄信、金鑰和登入';
+
+  @override
+  String uiAdminStatusFineHint(Object time) {
+    return '時間、備份、寄信、金鑰和登入都沒有問題。$time 檢查。';
+  }
+
+  @override
+  String uiAdminStatusChecked(Object time) {
+    return '$time 檢查';
+  }
+
+  @override
+  String get uiAdminStatusAgain => '重新檢查';
+
+  @override
+  String uiAdminStatusOffline(Object count) {
+    return '連不上網路，有 $count 項沒有讀到。';
+  }
+
+  @override
+  String uiAdminStatusPartly(Object count) {
+    return '有 $count 項沒有讀到，按「重新檢查」再試一次。資料都還在。';
+  }
+
+  @override
+  String get uiAdminStatusNoBackupView => '自動備份的狀態只有超級管理員看得到。';
+
+  @override
+  String get uiAdminTodoBackupFailedTitle => '自動備份失敗';
+
+  @override
+  String uiAdminTodoBackupFailedHint(Object time) {
+    return '$time 那次沒有做完。看看原因，再備份一次。';
+  }
+
+  @override
+  String get uiAdminTodoBackupStaleTitle => '自動備份停了';
+
+  @override
+  String uiAdminTodoBackupStaleHint(Object time) {
+    return '上次成功是 $time，之後都沒有新的備份。';
+  }
+
+  @override
+  String get uiAdminTodoBackupNoneTitle => '還沒有備份過';
+
+  @override
+  String get uiAdminTodoBackupNoneHint => '已經設定好位置，但沒有任何一次成功的備份。';
+
+  @override
+  String get uiAdminTodoBackupUnsetTitle => '還沒有備份';
+
+  @override
+  String get uiAdminTodoBackupUnsetHint => '主機壞掉時，所有人的帳都救不回來。先下載一份，或設定自動備份。';
+
+  @override
+  String uiAdminTodoBackupOldTitle(Object days) {
+    return '$days 天沒有備份了';
+  }
+
+  @override
+  String uiAdminTodoBackupOldHint(Object time) {
+    return '上次是 $time。沒有開自動備份，要自己記得做。';
+  }
+
+  @override
+  String get uiAdminTodoKeysBrokenTitle => '讀不到加密用的金鑰';
+
+  @override
+  String get uiAdminTodoKeysBrokenHint => '登入、API 金鑰或照片可能會打不開，要檢查主機上的設定。';
+
+  @override
+  String uiAdminTodoKeysFailedTitle(Object name) {
+    return '「$name」的金鑰輪替出錯';
+  }
+
+  @override
+  String get uiAdminTodoKeysFailedHint => '舊的金鑰還能用，資料沒有事。看看原因再繼續。';
+
+  @override
+  String uiAdminTodoKeysPausedTitle(Object name) {
+    return '「$name」的金鑰換到一半';
+  }
+
+  @override
+  String get uiAdminTodoKeysPausedHint => '已經暫停。舊的金鑰還能用，記得回來按「恢復」。';
+
+  @override
+  String uiAdminTodoKeysRunningTitle(Object name) {
+    return '正在換「$name」的金鑰';
+  }
+
+  @override
+  String get uiAdminTodoKeysRunningHint => '會自己做完，不用處理。';
+
+  @override
+  String get uiAdminTodoCertBrokenTitle => '網站憑證壞了';
+
+  @override
+  String get uiAdminTodoCertBrokenHint => '檔案讀不懂，要重新貼上一份。';
+
+  @override
+  String uiAdminTodoCertExpiredTitle(Object date) {
+    return '網站憑證 $date 已經過期';
+  }
+
+  @override
+  String get uiAdminTodoCertExpiredHint => '網站可能打不開，要換一份新的。';
+
+  @override
+  String uiAdminTodoCertSoonTitle(Object date) {
+    return '網站憑證 $date 到期';
+  }
+
+  @override
+  String get uiAdminTodoCertSoonHint => '到期以前換一份新的，網站才不會打不開。';
+
+  @override
+  String uiAdminTodoClockAheadTitle(Object gap) {
+    return '伺服器時間快了 $gap';
+  }
+
+  @override
+  String get uiAdminTodoClockAheadHint => '和這台裝置比的。用「和標準時間比對」確認是哪一邊不準。';
+
+  @override
+  String uiAdminTodoClockBehindTitle(Object gap) {
+    return '伺服器時間慢了 $gap';
+  }
+
+  @override
+  String get uiAdminTodoClockBehindHint => '和這台裝置比的。用「和標準時間比對」確認是哪一邊不準。';
+
+  @override
+  String uiAdminTodoClockOffsetTitle(Object gap) {
+    return '伺服器時間不準，差 $gap';
+  }
+
+  @override
+  String get uiAdminTodoClockOffsetHint => '上次和標準時間比對的結果。要到主機上校時。';
+
+  @override
+  String uiAdminTodoMailNeededTitle(Object count) {
+    return '有 $count 份報表寄不出去';
+  }
+
+  @override
+  String get uiAdminTodoMailNeededHint => '還沒設定寄信服務。';
+
+  @override
+  String get uiAdminTodoMailUnsetTitle => '還沒設定寄信';
+
+  @override
+  String get uiAdminTodoMailUnsetHint => '帳本邀請和報表都寄不出去。';
+
+  @override
+  String uiAdminTodoReportsFailedTitle(Object count) {
+    return '$count 份報表上次沒有寄成功';
+  }
+
+  @override
+  String get uiAdminTodoReportsFailedHint => '看看原因，再寄一次。';
+
+  @override
+  String get uiAdminTodoPushUnsetTitle => '推播不能用';
+
+  @override
+  String get uiAdminTodoPushUnsetHint => '這台伺服器的推播金鑰和資料庫登記的不同，或還沒有金鑰。';
+
+  @override
+  String get uiAdminTodoStocksFailedTitle => '股價更新失敗';
+
+  @override
+  String uiAdminTodoStocksFailedHint(Object time) {
+    return '$time 那次沒有更新，持股還是之前的價格。';
+  }
+
+  @override
+  String uiAdminTodoLoginsFailedTitle(Object count) {
+    return '過去一天有 $count 次登入失敗';
+  }
+
+  @override
+  String uiAdminTodoLoginsFailedHint(Object ip, Object most) {
+    return '最多的來源是 $ip，$most 次。看看是不是你認識的人。';
+  }
+
+  @override
+  String get uiAdminValueUnread => '沒有讀到';
+
+  @override
+  String get uiAdminValueSet => '已設定';
+
+  @override
+  String get uiAdminValueUnset => '還沒設定';
+
+  @override
+  String get uiAdminValueOff => '關';
+
+  @override
+  String uiAdminValueUsers(Object count, Object admins) {
+    return '$count 位，$admins 位管理員';
+  }
+
+  @override
+  String get uiAdminValueSignupOpen => '誰都可以';
+
+  @override
+  String uiAdminValueSignupList(Object count) {
+    return '名單上 $count 個';
+  }
+
+  @override
+  String get uiAdminValueSignupClosed => '沒有開放';
+
+  @override
+  String uiAdminValueLogins(Object count) {
+    return '一天內 $count 次失敗';
+  }
+
+  @override
+  String get uiAdminValueLoginsNone => '一天內沒有失敗';
+
+  @override
+  String get uiAdminValuePushOn => '可以用';
+
+  @override
+  String get uiAdminValuePushOff => '不能用';
+
+  @override
+  String uiAdminValueReports(Object count, Object on) {
+    return '$count 份，$on 份啟用';
+  }
+
+  @override
+  String get uiAdminValueReportsNone => '沒有排程';
+
+  @override
+  String uiAdminValueStocks(Object minutes) {
+    return '每 $minutes 分鐘';
+  }
+
+  @override
+  String get uiAdminValueAiOn => '開放中';
+
+  @override
+  String get uiAdminValueAiOff => '沒有開放';
+
+  @override
+  String get uiAdminValuePhotosHere => '這台主機';
+
+  @override
+  String get uiAdminValuePhotosCloud => '雲端';
+
+  @override
+  String get uiAdminValuePhotosLocked => '有加密';
+
+  @override
+  String get uiAdminValuePhotosOpen => '沒有加密';
+
+  @override
+  String get uiAdminValueBackupNone => '沒有備份過';
+
+  @override
+  String get uiAdminValueBackupManualNone => '沒有手動備份過';
+
+  @override
+  String uiAdminValueAudit(Object days) {
+    return '保留 $days 天';
+  }
+
+  @override
+  String get uiAdminValueAuditForever => '一直保留';
+
+  @override
+  String get uiAdminValueKeysOff => '沒有啟用';
+
+  @override
+  String get uiAdminValueKeysBroken => '讀不到';
+
+  @override
+  String get uiAdminValueKeysRunning => '正在換';
+
+  @override
+  String uiAdminValueKeysAuto(Object count) {
+    return '$count 種自動換';
+  }
+
+  @override
+  String get uiAdminValueKeysManual => '沒有自動換';
+
+  @override
+  String uiAdminValueCerts(Object date) {
+    return '$date 到期';
+  }
+
+  @override
+  String get uiAdminValueCertsNone => '沒有放';
+
+  @override
+  String get uiAdminValueCertsBroken => '讀不懂';
+
+  @override
+  String get uiAdminValueTimeFine => '和這台裝置一致';
+
+  @override
+  String uiAdminValueTimeGap(Object gap) {
+    return '差 $gap';
+  }
+
+  @override
+  String uiAdminRecordsMore(Object count) {
+    return '再看 $count 筆';
+  }
+
+  @override
+  String get uiAdminRecordsClear => '清除條件';
+
+  @override
+  String get uiAdminRecordsAnyResult => '全部結果';
+
+  @override
+  String get uiAdminRoleUser => '一般使用者';
+
+  @override
+  String get uiAdminRoleReadonly => '一般管理員';
+
+  @override
+  String get uiAdminRoleSuper => '超級管理員';
+
+  @override
+  String get uiAdminRoleHintUser => '只能用自己的帳和受邀的共用帳本，進不來管理後台。';
+
+  @override
+  String get uiAdminRoleHintReadonly => '看得到後台的全部狀態與紀錄，不能修改、匯出，也不能動別人的權限。';
+
+  @override
+  String get uiAdminRoleHintSuper => '什麼都能改，包含還原整個資料庫和刪除使用者。';
+
+  @override
+  String get uiAdminUsersSearch => '找信箱或名稱';
+
+  @override
+  String get uiAdminUsersAll => '全部';
+
+  @override
+  String get uiAdminUsersAdmins => '管理員';
+
+  @override
+  String uiAdminUsersCount(Object count) {
+    return '$count 位';
+  }
+
+  @override
+  String get uiAdminUsersNone => '找不到符合的人';
+
+  @override
+  String get uiAdminUsersName => '名稱';
+
+  @override
+  String get uiAdminUsersNoName => '沒有填名稱';
+
+  @override
+  String get uiAdminUsersRole => '角色';
+
+  @override
+  String get uiAdminUsersGoogle => 'Google 帳號';
+
+  @override
+  String get uiAdminUsersLinked => '已連結';
+
+  @override
+  String get uiAdminUsersNotLinked => '沒有連結';
+
+  @override
+  String get uiAdminUsersJoined => '加入日期';
+
+  @override
+  String get uiAdminUsersSelf => '這是你自己的帳號';
+
+  @override
+  String get uiAdminUsersOnlySuper =>
+      '這是唯一的超級管理員，不能降級或刪除。先把另一個人改成超級管理員，才能改這一位。';
+
+  @override
+  String get uiAdminUsersChangeRole => '改角色';
+
+  @override
+  String get uiAdminUsersToUser => '改成一般使用者';
+
+  @override
+  String get uiAdminUsersToReadonly => '改成一般管理員';
+
+  @override
+  String get uiAdminUsersToSuper => '改成超級管理員';
+
+  @override
+  String get uiAdminUsersRemove => '刪除這個使用者';
+
+  @override
+  String get uiAdminUsersRemoveHint => '連同這個人的全部資料一起刪除，不能復原。';
+
+  @override
+  String get uiAdminUsersRemoveAsk => '刪除這個使用者？';
+
+  @override
+  String uiAdminUsersRoleAsk(Object from, Object to) {
+    return '從$from改成$to，馬上生效。';
+  }
+
+  @override
+  String get uiAdminUsersRaise => '提高權限前要先確認是你本人。';
+
+  @override
+  String get uiAdminUsersSelfRole => '這是你自己的帳號，改了以後可能不能自己改回來。';
+
+  @override
+  String get uiAdminUsersRemoveData => '帳戶、交易、投資、照片和設定全部刪除。';
+
+  @override
+  String get uiAdminUsersRemoveAccess => '這個人會馬上登出，API 金鑰與 AI 工具的連線也會失效。';
+
+  @override
+  String get uiAdminUsersRemoveShared => '他加入的共用帳本不受影響。他自己擁有的共用帳本要先移交，不然不能刪除。';
+
+  @override
+  String get uiAdminUsersSelfRemove => '這是你自己的帳號，刪除後你會馬上登出。';
+
+  @override
+  String get uiAdminUsersTypeEmail => '輸入這個人的信箱';
+
+  @override
+  String get uiAdminUsersBackupFirst => '想留一份的話，先下載整站備份。';
+
+  @override
+  String uiAdminUsersChanged(Object email) {
+    return '已更新 $email 的角色';
+  }
+
+  @override
+  String uiAdminUsersRemoved(Object email) {
+    return '已刪除 $email';
+  }
+
+  @override
+  String get uiAdminSignupTitle => '誰可以註冊';
+
+  @override
+  String get uiAdminSignupHint => '已經有帳號的人不受影響。';
+
+  @override
+  String get uiAdminSignupNow => '現在';
+
+  @override
+  String get uiAdminSignupNowOpen => '任何有 Google 帳號的人都能註冊。';
+
+  @override
+  String uiAdminSignupNowList(Object count) {
+    return '只有名單上的 $count 個信箱或網域能註冊。';
+  }
+
+  @override
+  String get uiAdminSignupNowClosed => '沒有開放，誰都不能註冊。';
+
+  @override
+  String get uiAdminSignupOpen => '開放註冊';
+
+  @override
+  String get uiAdminSignupOpenHint => '有填名單時以名單為準，這個開關不會用到。';
+
+  @override
+  String get uiAdminSignupEmails => '可以註冊的信箱';
+
+  @override
+  String get uiAdminSignupEmailsHint => '一行一個。整個網域寫 *@example.com。留空就是不限定名單。';
+
+  @override
+  String get uiAdminSignupNoList => '沒有名單';
+
+  @override
+  String uiAdminSignupWrongEmails(Object items) {
+    return '看不懂 $items，改成 name@example.com 或 *@example.com。';
+  }
+
+  @override
+  String get uiAdminSignupIpTitle => '管理員從哪裡進來';
+
+  @override
+  String get uiAdminSignupIpHint => '填了以後，只有這些網路位址打得開管理後台、下載和還原整站備份。';
+
+  @override
+  String get uiAdminSignupIps => '允許的網路位址';
+
+  @override
+  String get uiAdminSignupIpsHint => '一行一個完整的位址，不支援網段。留空就是哪裡都可以。';
+
+  @override
+  String get uiAdminSignupNoIps => '沒有限制';
+
+  @override
+  String uiAdminSignupYourIp(Object ip, Object time) {
+    return '你上次以管理員登入的位址是 $ip（$time）。';
+  }
+
+  @override
+  String uiAdminSignupWrongIps(Object items) {
+    return '看不懂 $items，要寫完整的位址，例如 203.0.113.5。';
+  }
+
+  @override
+  String get uiAdminSignupLockTitle => '存好後，你可能進不來';
+
+  @override
+  String get uiAdminSignupLockHint => '只有下面這些位址打得開管理後台。';
+
+  @override
+  String get uiAdminSignupLockAll => '所有管理員都受限制，其他人記帳不受影響。';
+
+  @override
+  String uiAdminSignupLockYou(Object ip) {
+    return '名單裡沒有你上次登入的 $ip。';
+  }
+
+  @override
+  String get uiAdminSignupLockUnknown => '查不到你現在的位址，不能確定你在不在名單裡。';
+
+  @override
+  String get uiAdminSignupLockFix => '進不來的話，要直接改資料庫才能解除。';
+
+  @override
+  String get uiAdminSignupLockGo => '還是要存';
+
+  @override
+  String get uiAdminLoginsTime => '時間';
+
+  @override
+  String get uiAdminLoginsHow => '方式';
+
+  @override
+  String get uiAdminLoginsIp => '網路位址';
+
+  @override
+  String get uiAdminLoginsPlace => '國家';
+
+  @override
+  String get uiAdminLoginsDevice => '裝置';
+
+  @override
+  String get uiAdminLoginsResult => '結果';
+
+  @override
+  String get uiAdminLoginsOk => '成功';
+
+  @override
+  String get uiAdminLoginsFailed => '失敗';
+
+  @override
+  String get uiAdminLoginsOnlyFailed => '只看失敗';
+
+  @override
+  String get uiAdminLoginsNobody => '沒有對應的帳號';
+
+  @override
+  String get uiAdminLoginsNone => '沒有符合的登入紀錄';
+
+  @override
+  String get uiAdminLoginsMethodPassword => '密碼（已停用）';
+
+  @override
+  String get uiAdminLoginsMethodApple => 'Apple（已停用）';
+
+  @override
+  String get uiAdminLoginsMethodRecovery => '復原碼';
+
+  @override
+  String get uiAdminLoginsMethodOther => '其他';
+
+  @override
+  String get uiAdminLoginsReasonAccountDisabled => '帳號已停用';
+
+  @override
+  String get uiAdminLoginsReasonCredentialNotFound => '沒有登記過這把 Passkey';
+
+  @override
+  String get uiAdminLoginsReasonVerificationFailed => 'Passkey 沒有通過';
+
+  @override
+  String get uiAdminLoginsReasonTurnstileFailed => '沒有通過真人驗證';
+
+  @override
+  String get uiAdminLoginsReasonEmailUnverified => '信箱沒有驗證過';
+
+  @override
+  String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
+
+  @override
+  String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
+
+  @override
+  String get uiAdminStocksTitle => '自動更新';
+
+  @override
+  String get uiAdminStocksHint => '台股開盤時（台北時間週一到週五 9 點到 14 點）更新所有人的持股現價。';
+
+  @override
+  String get uiAdminStocksOn => '自動更新股價';
+
+  @override
+  String get uiAdminStocksOnHint => '關掉後，現價只會在有人手動更新時改變。';
+
+  @override
+  String get uiAdminStocksEvery => '多久更新一次';
+
+  @override
+  String get uiAdminStocksEveryHint => '1 到 1440 分鐘。';
+
+  @override
+  String get uiAdminStocksMinutes => '分鐘';
+
+  @override
+  String get uiAdminStocksWrong => '填 1 到 1440 的整數。';
+
+  @override
+  String get uiAdminStocksLast => '上次更新';
+
+  @override
+  String get uiAdminStocksNowHint => '不管現在有沒有開盤，馬上更新所有人的持股。';
+
+  @override
+  String get uiAdminStocksLastAt => '時間';
+
+  @override
+  String get uiAdminStocksLastResult => '結果';
+
+  @override
+  String get uiAdminStocksNever => '還沒更新過';
+
+  @override
+  String get uiAdminStocksNow => '現在更新';
+
+  @override
+  String get uiAdminStocksWorking => '正在更新，可以先離開這一頁。';
+
+  @override
+  String get uiAdminStocksRunning => '已經有一次更新在進行，等它做完。';
+
+  @override
+  String get uiAdminStocksFailed => '沒有更新成功，持股還是之前的價格。';
+
+  @override
+  String get uiAdminStocksNothing => '沒有人有持股，不用更新。';
+
+  @override
+  String uiAdminStocksDone(Object updated, Object rows) {
+    return '更新了 $updated 檔，共 $rows 筆持股。';
+  }
+
+  @override
+  String uiAdminStocksPartly(Object total, Object updated, Object failed) {
+    return '$total 檔裡更新了 $updated 檔，$failed 檔沒有抓到，維持之前的價格。';
+  }
+
+  @override
+  String get uiAdminPhotosTitle => '新照片放哪裡';
+
+  @override
+  String get uiAdminPhotosHint => '只影響之後上傳的照片，已經有的留在原本的地方。';
+
+  @override
+  String get uiAdminPhotosPlace => '存放位置';
+
+  @override
+  String get uiAdminPhotosPlaceHint => '套用到所有人。';
+
+  @override
+  String get uiAdminPhotosDefault => '預設（這台主機）';
+
+  @override
+  String get uiAdminPhotosHere => '這台主機';
+
+  @override
+  String get uiAdminPhotosCloud => 'S3 雲端';
+
+  @override
+  String get uiAdminPhotosNoCloud => '還沒設定 S3 的位置，照片會先存在這台主機。';
+
+  @override
+  String get uiAdminPhotosMax => '一張最大';
+
+  @override
+  String get uiAdminPhotosMaxHint => '留空是 10 MiB。';
+
+  @override
+  String get uiAdminPhotosDefaultMax => '10 MiB（預設）';
+
+  @override
+  String get uiAdminPhotosWrongMax => '填大於 0 的數字。';
+
+  @override
+  String get uiAdminPhotosLock => '照片加密';
+
+  @override
+  String get uiAdminPhotosLockHint => '加密之後，就算檔案被拿走也打不開。';
+
+  @override
+  String get uiAdminPhotosLockKey => '照片金鑰';
+
+  @override
+  String get uiAdminPhotosLockNew => '新上傳的照片會自動加密。';
+
+  @override
+  String get uiAdminPhotosLockNone => '照片沒有加密。';
+
+  @override
+  String get uiAdminPhotosEncrypt => '加密以前的照片';
+
+  @override
+  String get uiAdminPhotosEncryptHint => '把還沒加密的照片都加密，已經加密的會跳過。';
+
+  @override
+  String get uiAdminPhotosWorking => '正在處理，可能要幾分鐘。離開這一頁也會繼續做完。';
+
+  @override
+  String get uiAdminPhotosEncryptAsk => '加密以前的照片？';
+
+  @override
+  String get uiAdminPhotosEncryptWhat => '主機和雲端上還沒加密的照片都會加密。';
+
+  @override
+  String get uiAdminPhotosOverwrite => '直接蓋掉原本的檔案，不能再變回沒有加密。';
+
+  @override
+  String get uiAdminPhotosKeepKey => '照片金鑰要另外收好。弄丟的話，所有照片都打不開。';
+
+  @override
+  String get uiAdminPhotosLeave => '處理期間不能備份或還原資料庫。';
+
+  @override
+  String uiAdminPhotosEncryptDone(
+    Object scanned,
+    Object encrypted,
+    Object already,
+  ) {
+    return '看了 $scanned 張，加密了 $encrypted 張，$already 張本來就有加密。';
+  }
+
+  @override
+  String uiAdminPhotosEncryptPartly(
+    Object scanned,
+    Object encrypted,
+    Object already,
+    Object failed,
+  ) {
+    return '看了 $scanned 張，加密了 $encrypted 張，$already 張本來就有加密，$failed 張沒有成功。沒成功的還是原本的樣子。';
+  }
+
+  @override
+  String get uiAdminPhotosCompressTitle => '壓縮雲端上的照片';
+
+  @override
+  String get uiAdminPhotosCompressHint => '把以前的大照片縮小，節省雲端空間。縮小後不能變回原本的清晰度。';
+
+  @override
+  String get uiAdminPhotosCompress => '壓縮照片';
+
+  @override
+  String get uiAdminPhotosCompressAsk => '壓縮雲端上的照片？';
+
+  @override
+  String get uiAdminPhotosCompressWhat => '最長的一邊縮到 1,600 點，再重新存成 JPEG。';
+
+  @override
+  String get uiAdminPhotosCompressLoss => '直接蓋掉原本的檔案，不能復原。';
+
+  @override
+  String get uiAdminPhotosCompressAll => '所有人放在雲端、還沒壓縮過的照片都會處理。';
+
+  @override
+  String uiAdminPhotosCompressDone(
+    Object scanned,
+    Object done,
+    Object skipped,
+    Object size,
+  ) {
+    return '看了 $scanned 張，壓縮了 $done 張，略過 $skipped 張，省下 $size。';
+  }
+
+  @override
+  String uiAdminPhotosCompressPartly(
+    Object scanned,
+    Object done,
+    Object skipped,
+    Object failed,
+    Object size,
+  ) {
+    return '看了 $scanned 張，壓縮了 $done 張，略過 $skipped 張，$failed 張沒有成功，省下 $size。';
+  }
+
+  @override
+  String get uiAdminKeysPurposeJwt => '登入';
+
+  @override
+  String get uiAdminKeysPurposeApiToken => 'API 金鑰與 Webhook';
+
+  @override
+  String get uiAdminKeysPurposePhoto => '照片';
+
+  @override
+  String get uiAdminClockTitle => '時鐘';
+
+  @override
+  String get uiAdminClockHint => '和標準時間比對只會量出差多少，不會改主機的時鐘，也不會動到帳目。';
+
+  @override
+  String uiAdminClockOff(Object gap) {
+    return '伺服器和這台裝置差 $gap。先和標準時間比對，看是哪一邊不準。';
+  }
+
+  @override
+  String get uiAdminClockOffset => '上次比對時，伺服器的時鐘不準，要到主機上校時。';
+
+  @override
+  String get uiAdminClockNow => '伺服器時間';
+
+  @override
+  String get uiAdminClockDevice => '和這台裝置比';
+
+  @override
+  String uiAdminClockAhead(Object gap) {
+    return '伺服器快 $gap';
+  }
+
+  @override
+  String uiAdminClockBehind(Object gap) {
+    return '伺服器慢 $gap';
+  }
+
+  @override
+  String get uiAdminClockStandard => '和標準時間比';
+
+  @override
+  String get uiAdminClockNever => '還沒比過，或沒有誤差';
+
+  @override
+  String get uiAdminClockExact => '差不到 1 秒';
+
+  @override
+  String uiAdminClockSlow(Object gap) {
+    return '伺服器慢 $gap';
+  }
+
+  @override
+  String uiAdminClockFast(Object gap) {
+    return '伺服器快 $gap';
+  }
+
+  @override
+  String get uiAdminClockZone => '主機的時區';
+
+  @override
+  String get uiAdminClockUp => '已經執行';
+
+  @override
+  String get uiAdminClockCompare => '和標準時間比對';
+
+  @override
+  String get uiAdminClockClear => '清除比對結果';
+
+  @override
+  String get uiAdminClockCleared => '已清除比對結果';
+
+  @override
+  String uiAdminClockResult(Object host, Object result) {
+    return '問過 $host：$result。';
+  }
+
+  @override
+  String get uiAdminClockFix => '時鐘不準怎麼辦';
+
+  @override
+  String get uiAdminClockHowTo =>
+      '到主機上打開自動校時。Linux 執行 timedatectl set-ntp true，Windows 在「日期和時間」打開自動設定時間。容器用的是主機的時鐘，不用另外設定。';
+
+  @override
+  String get uiShellNavHome => '首頁';
+
+  @override
+  String get uiShellNavTransactions => '交易';
+
+  @override
+  String get uiShellNavAccounts => '帳戶';
+
+  @override
+  String get uiShellNavInvest => '投資';
+
+  @override
+  String get uiShellNavPlanning => '規劃';
+
+  @override
+  String get uiShellNavAnalysis => '分析';
+
+  @override
+  String get uiShellNavSettings => '設定';
+
+  @override
+  String get uiShellTabsList => '明細';
+
+  @override
+  String get uiShellTabsHoldings => '持股';
+
+  @override
+  String get uiShellTabsTrades => '交易';
+
+  @override
+  String get uiShellTabsDividends => '股利';
+
+  @override
+  String get uiShellTabsRealized => '損益';
+
+  @override
+  String get uiShellTabsPerformance => '績效';
+
+  @override
+  String get uiShellTabsPlans => '定期定額';
+
+  @override
+  String get uiShellTabsBudget => '預算';
+
+  @override
+  String get uiShellTabsGoals => '目標與貸款';
+
+  @override
+  String get uiShellTabsRecurring => '固定收支';
+
+  @override
+  String get uiShellTabsReports => '報表';
+
+  @override
+  String get uiShellTabsYearly => '年度月表';
+
+  @override
+  String get uiShellTabsLedgers => '帳本與成員';
+
+  @override
+  String get uiShellTabsCategories => '分類';
+
+  @override
+  String get uiShellTabsTags => '標籤';
+
+  @override
+  String get uiShellTabsAi => 'AI 工具';
+
+  @override
+  String get uiShellTabsApi => 'API 與 Webhook';
+
+  @override
+  String get uiShellTabsTransfer => '匯入匯出';
+
+  @override
+  String get uiShellTabsAdmin => '管理後台';
+
+  @override
+  String get uiShellReadOnly => '唯讀';
+
+  @override
+  String get uiShellThemeTitle => '外觀';
+
+  @override
+  String get uiShellThemeLight => '淺色';
+
+  @override
+  String get uiShellThemeDark => '深色';
+
+  @override
+  String get uiShellThemeSystem => '跟隨系統';
+
+  @override
+  String uiShellMonthLabel(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String get uiShellUnsentDescription => '這些只存在這台裝置，還沒有記到帳本。';
+
+  @override
+  String get uiShellUnsentNoReason => '伺服器沒有說明原因。';
+
+  @override
+  String get uiShellUnsentTrying => '正在送出…';
+
+  @override
+  String get uiShellUnsentRetryAll => '全部再試一次';
+
+  @override
+  String get uiShellUnsentDeleteTitle => '刪除這一筆？';
+
+  @override
+  String get uiShellUnsentDeleteBody => '它只存在這台裝置，刪除後不能復原。';
+
+  @override
+  String get uiShellUnsentDeleted => '已刪除，沒有記到帳本';
+
+  @override
+  String get uiShellMoreAbout => '關於';
+
+  @override
+  String get uiShellMoreCredits => '資料來源與授權';
+
+  @override
+  String get uiShellMorePrivacy => '隱私權政策';
+
+  @override
+  String get uiShellMoreTerms => '服務條款';
 
   @override
   String get featuresCalendarTitle => '行事曆';
-
-  @override
-  String get featuresCalendarSubtitle => '查看交易、股利日期與固定收支排程';
 
   @override
   String get featuresCalendarMonth => '月';
@@ -5154,462 +5902,531 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresCalendarViewMode => '行事曆檢視模式';
 
   @override
-  String get featuresCalendarPrevious => '上一個期間';
-
-  @override
-  String get featuresCalendarNext => '下一個期間';
-
-  @override
-  String get featuresCalendarLoadFailed => '行事曆資料載入失敗，請稍後重試。';
-
-  @override
-  String featuresCalendarEventCount(Object count) {
-    return '共 $count 個項目';
-  }
-
-  @override
-  String get featuresCalendarNoEvents => '當天沒有項目';
-
-  @override
-  String get featuresCalendarAddTransaction => '新增當日交易';
-
-  @override
-  String featuresCalendarTransactionCount(Object count) {
-    return '$count 筆交易';
-  }
-
-  @override
   String featuresCalendarDividendCount(Object count) {
     return '$count 筆股利';
   }
 
   @override
-  String featuresCalendarRecurringCount(Object count) {
-    return '$count 筆排程';
-  }
-
-  @override
-  String featuresCalendarIncomeAmount(Object amount) {
-    return '收入 $amount';
-  }
-
-  @override
-  String featuresCalendarExpenseAmount(Object amount) {
-    return '支出 $amount';
-  }
-
-  @override
-  String get featuresCalendarTransaction => '交易';
-
-  @override
   String get featuresCalendarDividend => '股利';
 
   @override
-  String get featuresCalendarReadOnlySchedule => '固定收支（唯讀）';
+  String get uiCalendarThisMonth => '本月';
 
   @override
-  String get featuresCalendarRecurringIncome => '預計收入';
+  String get uiCalendarThisWeek => '本週';
 
   @override
-  String get featuresCalendarRecurringExpense => '預計支出';
+  String get uiCalendarPreviousMonth => '上個月';
 
   @override
-  String get featuresCalendarShares => '股';
+  String get uiCalendarPreviousWeek => '上一週';
 
   @override
-  String get featuresCalendarEventTypesIncome => '收入';
+  String get uiCalendarNextMonth => '下個月';
 
   @override
-  String get featuresCalendarEventTypesExpense => '支出';
+  String get uiCalendarNextWeek => '下一週';
 
   @override
-  String get featuresCalendarEventTypesTransfer => '轉帳';
+  String get uiCalendarSpent => '花了';
 
   @override
-  String get navApiIntegration => 'API 整合';
+  String get uiCalendarEarned => '，收入';
 
   @override
-  String get commonRefresh => '重新整理';
+  String uiCalendarNothing(Object name) {
+    return '$name還沒有收支';
+  }
 
   @override
-  String get commonCopy => '複製';
+  String get uiCalendarPlanned => '，預計';
 
   @override
-  String get commonCopied => '已複製！';
+  String uiCalendarForeign(Object count) {
+    return '（外幣 $count 筆另計）';
+  }
 
   @override
-  String get settingsApiIntegrationTitle => 'API 整合設定';
+  String uiCalendarAheadExpense(Object count) {
+    return '接下來還有 $count 筆支出';
+  }
 
   @override
-  String get settingsApiIntegrationDescription =>
-      '建立 API Token 供第三方服務呼叫 REST API，並透過 Webhook 訂閱交易異動事件。';
+  String uiCalendarAheadIncome(Object count) {
+    return '還有 $count 筆收入';
+  }
 
   @override
-  String get settingsApiIntegrationTokenTitle => 'API Token';
+  String uiCalendarFutureExpense(Object count) {
+    return '已經排了 $count 筆支出';
+  }
 
   @override
-  String get settingsApiIntegrationTokenDescription =>
-      '權杖可設定權限範圍，明文僅顯示一次，請在建立後立即妥善保存。每個帳號最多 20 組啟用中的權杖。';
+  String uiCalendarFutureIncome(Object count) {
+    return '$count 筆收入';
+  }
 
   @override
-  String get settingsApiIntegrationTokenCreateTitle => '建立新 Token';
+  String get uiCalendarNothingAhead => '還沒有排好的收支';
 
   @override
-  String get settingsApiIntegrationTokenNameLabel => '名稱';
+  String uiCalendarDue(Object count) {
+    return '$count 筆固定收支到期了，還沒入帳';
+  }
 
   @override
-  String get settingsApiIntegrationTokenNamePlaceholder => '例如：個人自動化腳本';
+  String uiCalendarPlannedCount(Object count) {
+    return '預計 $count 筆固定收支';
+  }
 
   @override
-  String get settingsApiIntegrationTokenExpiresAtLabel => '到期時間（未填預設 90 天）';
+  String uiCalendarDueCount(Object count) {
+    return '$count 筆固定收支還沒入帳';
+  }
 
   @override
-  String get settingsApiIntegrationTokenScopesLabel => '權限範圍';
+  String get uiCalendarNoEvents => '沒有項目';
 
   @override
-  String get settingsApiIntegrationTokenCreateButton => '建立 Token';
+  String uiCalendarAndMore(Object count) {
+    return '等 $count 筆';
+  }
 
   @override
-  String get settingsApiIntegrationTokenCreating => '建立中…';
+  String get uiCalendarLegendPlanned => '固定收支（預計）';
 
   @override
-  String get settingsApiIntegrationTokenListTitle => '我的 API Token';
+  String get uiCalendarPlannedTag => '預計';
 
   @override
-  String get settingsApiIntegrationTokenNoItems => '尚未建立任何 API Token';
+  String get uiCalendarDueTag => '還沒入帳';
 
   @override
-  String get settingsApiIntegrationTokenStatusActive => '啟用中';
+  String get uiCalendarAddHere => '記在這天';
 
   @override
-  String get settingsApiIntegrationTokenStatusExpired => '已過期';
+  String get uiCalendarSeeDay => '看這天的交易';
 
   @override
-  String get settingsApiIntegrationTokenStatusRevoked => '已撤銷';
+  String uiCalendarShares(Object count) {
+    return '$count 股';
+  }
 
   @override
-  String get settingsApiIntegrationTokenRevokeButton => '撤銷';
+  String get uiCalendarTransferIn => '轉入';
 
   @override
-  String get settingsApiIntegrationTokenRevokeConfirm =>
-      '確定要撤銷這個 API Token 嗎？撤銷後使用此權杖的呼叫將立即被拒絕。';
+  String get uiCalendarTransferOut => '轉出';
 
   @override
-  String get settingsApiIntegrationTokenRevoked => 'API Token 已撤銷';
+  String get uiLedgersList => '我的帳本';
 
   @override
-  String get settingsApiIntegrationTokenModalTitle => 'API Token 已建立';
+  String get uiLedgersActive => '現在用這本';
 
   @override
-  String get settingsApiIntegrationTokenModalWarning =>
-      '此權杖僅顯示這一次，請立即複製並妥善保存；關閉後將無法再次查看明文。';
+  String uiLedgersPeople(Object count) {
+    return '$count 個人';
+  }
 
   @override
-  String get settingsApiIntegrationTokenNameRequired => '請輸入名稱';
+  String get uiLedgersOnlyYou => '只有你';
 
   @override
-  String get settingsApiIntegrationTokenScopeRequired => '請至少勾選一個權限範圍';
+  String get uiLedgersCreate => '建立共用帳本';
 
   @override
-  String get settingsApiIntegrationColName => '名稱';
+  String get uiLedgersCreateHint => '會是一本空的帳，你的個人帳本不會被複製過去。';
 
   @override
-  String get settingsApiIntegrationColPrefix => '權杖前綴';
+  String get uiLedgersCreateName => '帳本名稱';
 
   @override
-  String get settingsApiIntegrationColScopes => '權限範圍';
+  String get uiLedgersCreateNeeded => '請寫一個名稱。';
 
   @override
-  String get settingsApiIntegrationColStatus => '狀態';
+  String get uiLedgersCreateButton => '建立帳本';
 
   @override
-  String get settingsApiIntegrationColCreatedAt => '建立時間';
+  String get uiLedgersCreateUnsure => '沒收到回應，不確定有沒有建立。清單裡有它就是好了，沒有再按一次。';
 
   @override
-  String get settingsApiIntegrationColLastUsedAt => '最後使用時間';
+  String get uiLedgersUse => '改用這本記帳';
 
   @override
-  String get settingsApiIntegrationColExpiresAt => '到期時間';
+  String get uiLedgersRoleOwner => '擁有者';
 
   @override
-  String get settingsApiIntegrationColActions => '操作';
+  String get uiLedgersRoleEditor => '可編輯';
 
   @override
-  String get settingsApiIntegrationNeverUsed => '尚未使用';
+  String get uiLedgersRoleViewer => '只能看';
 
   @override
-  String get settingsApiIntegrationNeverExpires => '永不過期';
+  String get uiLedgersYouOwner => '你是擁有者：可以記帳、修改，也能邀請和移除成員。';
 
   @override
-  String get settingsApiIntegrationScopeTransactionsRead => '讀取交易';
+  String get uiLedgersYouEditor => '你可以記帳和修改，不能邀請或移除成員。';
 
   @override
-  String get settingsApiIntegrationScopeTransactionsWrite => '新增交易';
+  String get uiLedgersYouViewer => '你只能看，不能新增或修改。';
 
   @override
-  String get settingsApiIntegrationScopeAccountsRead => '讀取帳戶';
+  String get uiLedgersDoesOwner => '可以記帳、修改、管理成員';
 
   @override
-  String get settingsApiIntegrationScopeAccountsWrite => '新增帳戶';
+  String get uiLedgersDoesEditor => '可以記帳和修改';
 
   @override
-  String get settingsApiIntegrationScopeCategoriesRead => '讀取分類';
+  String get uiLedgersDoesViewer => '只能看，不能改';
 
   @override
-  String get settingsApiIntegrationScopeCategoriesWrite => '管理分類';
+  String get uiLedgersPersonalBody => '個人帳本不能和別人共用。想和家人一起記帳，建立一本共用帳本，再邀請對方。';
 
   @override
-  String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
+  String get uiLedgersMembers => '成員';
 
   @override
-  String get settingsApiIntegrationWebhookTitle => 'Webhook 訂閱';
+  String get uiLedgersMembersUnread => '讀不到成員';
 
   @override
-  String get settingsApiIntegrationWebhookDescription =>
-      '訂閱交易異動事件；目標網址必須為公開 HTTPS，且不得指向本機或內部網路。';
+  String get uiLedgersInvite => '邀請成員';
 
   @override
-  String get settingsApiIntegrationWebhookCreateTitle => '建立新訂閱';
+  String get uiLedgersInviteBody => '寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。';
 
   @override
-  String get settingsApiIntegrationWebhookUrlLabel => '目標網址';
+  String get uiLedgersInviteEmail => '對方的電子郵件';
 
   @override
-  String get settingsApiIntegrationWebhookUrlPlaceholder =>
-      '例如：https://example.com/hooks/assetpilot';
+  String get uiLedgersInviteNeeded => '請寫對方的信箱，例如 name@example.com。';
 
   @override
-  String get settingsApiIntegrationWebhookEventsLabel => '事件類型';
+  String get uiLedgersInviteRole => '對方能做什麼';
 
   @override
-  String get settingsApiIntegrationWebhookActiveLabel => '啟用此訂閱';
+  String get uiLedgersInviteSend => '寄出邀請';
 
   @override
-  String get settingsApiIntegrationWebhookCreateButton => '建立訂閱';
+  String uiLedgersInviteSent(Object email) {
+    return '邀請寄給 $email 了';
+  }
 
   @override
-  String get settingsApiIntegrationWebhookSaveButton => '儲存變更';
+  String get uiLedgersInviteUnsure => '沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。';
 
   @override
-  String get settingsApiIntegrationWebhookCancelEdit => '取消編輯';
+  String get uiLedgersInviteMailDown => '邀請信寄不出去，對方沒有收到。可能是這個網站還沒有設定寄信，請找管理員。';
 
   @override
-  String get settingsApiIntegrationWebhookListTitle => '我的 Webhook 訂閱';
+  String get uiLedgersCanSee => '加入後，對方看得到這本帳全部的內容，包含以前記的。';
 
   @override
-  String get settingsApiIntegrationWebhookNoItems => '尚未建立任何 Webhook 訂閱';
+  String get uiLedgersPending => '等對方加入';
 
   @override
-  String get settingsApiIntegrationColUrl => '目標網址';
+  String get uiLedgersPendingHint => '過期的邀請不會列在這裡，再邀請一次就好。';
 
   @override
-  String get settingsApiIntegrationColEvents => '事件類型';
+  String get uiLedgersPendingNone => '沒有等待中的邀請';
 
   @override
-  String get settingsApiIntegrationColEnabled => '狀態';
+  String get uiLedgersPendingUnread => '讀不到邀請';
 
   @override
-  String get settingsApiIntegrationColLastSuccess => '上次成功';
+  String uiLedgersExpires(Object role, Object when) {
+    return '$role・$when 到期';
+  }
 
   @override
-  String get settingsApiIntegrationColLastFailure => '上次失敗';
+  String get uiLedgersResend => '重寄';
 
   @override
-  String get settingsApiIntegrationWebhookEnabled => '啟用中';
+  String uiLedgersResendName(Object email) {
+    return '重寄給 $email';
+  }
 
   @override
-  String get settingsApiIntegrationWebhookDisabled => '已停用';
+  String get uiLedgersRevoke => '收回';
 
   @override
-  String get settingsApiIntegrationWebhookEditButton => '編輯';
+  String uiLedgersRevokeName(Object email) {
+    return '收回給 $email 的邀請';
+  }
 
   @override
-  String get settingsApiIntegrationWebhookDeleteButton => '刪除';
+  String get uiLedgersResendTitle => '再寄一次邀請？';
 
   @override
-  String get settingsApiIntegrationWebhookDeleteConfirm =>
-      '確定要刪除這個 Webhook 訂閱嗎？相關投遞紀錄也會一併刪除，且無法復原。';
+  String get uiLedgersResendOld => '上一封信的連結會失效，以新的為準';
 
   @override
-  String get settingsApiIntegrationWebhookSecretModalTitle => 'Webhook 簽章密鑰';
+  String get uiLedgersResendNew => '新的連結再有效七天';
 
   @override
-  String get settingsApiIntegrationWebhookSecretModalWarning =>
-      '此簽章密鑰僅顯示這一次，請立即複製並妥善保存；關閉後將無法再次取回。';
+  String get uiLedgersRevokeTitle => '收回這個邀請？';
 
   @override
-  String get settingsApiIntegrationWebhookSignatureHeaderLabel => '簽章標頭格式';
+  String get uiLedgersRevokeEffect => '信裡的連結馬上失效，對方不能用它加入';
 
   @override
-  String get settingsApiIntegrationWebhookSignatureHint =>
-      '簽章內容為時間戳、半角句點與原始請求內容的 HMAC-SHA256；請比對時間戳（容忍 5 分鐘）以抵抗重放攻擊。';
+  String get uiLedgersRevokeAgain => '想再邀請，重新寄一次就好';
 
   @override
-  String get settingsApiIntegrationDeliveryTitle => '投遞紀錄';
+  String get uiLedgersRevoked => '邀請收回了';
 
   @override
-  String get settingsApiIntegrationDeliveryDescription =>
-      '查看最近的 Webhook 投遞結果與失敗原因。';
+  String get uiLedgersSaveRole => '存好權限';
 
   @override
-  String get settingsApiIntegrationDeliveryFilterLabel => '篩選訂閱';
+  String uiLedgersRoleSaved(Object name, Object role) {
+    return '「$name」改成$role了';
+  }
 
   @override
-  String get settingsApiIntegrationDeliveryAllSubscriptions => '全部訂閱';
+  String get uiLedgersHand => '把帳本交給這個人';
 
   @override
-  String get settingsApiIntegrationDeliveryNoItems => '尚無投遞紀錄';
+  String uiLedgersHandTitle(Object name) {
+    return '把帳本交給「$name」？';
+  }
 
   @override
-  String get settingsApiIntegrationDeliveryStatusPending => '待投遞';
+  String get uiLedgersHandThem => '對方會變成擁有者，可以邀請和移除成員，包含你';
 
   @override
-  String get settingsApiIntegrationDeliveryStatusSuccess => '成功';
+  String get uiLedgersHandYou => '你會變成「可編輯」，只有對方能再交還給你';
 
   @override
-  String get settingsApiIntegrationDeliveryStatusFailed => '失敗';
+  String get uiLedgersHandKeep => '帳目不會變';
 
   @override
-  String get settingsApiIntegrationColEventType => '事件類型';
+  String get uiLedgersHandAction => '交給這個人';
 
   @override
-  String get settingsApiIntegrationColAttempts => '嘗試次數';
+  String uiLedgersHanded(Object name) {
+    return '「$name」現在是擁有者';
+  }
 
   @override
-  String get settingsApiIntegrationColStatusCode => '狀態碼';
+  String get uiLedgersRemove => '移除';
 
   @override
-  String get settingsApiIntegrationColDeliveredAt => '投遞時間';
+  String uiLedgersRemoveTitle(Object name) {
+    return '移除「$name」？';
+  }
 
   @override
-  String get settingsApiIntegrationColError => '錯誤訊息';
+  String get uiLedgersRemoveNow => '對方馬上看不到這本帳';
 
   @override
-  String get settingsApiIntegrationEventCreated => '交易新增';
+  String get uiLedgersRemoveKeep => '對方記過的帳會留在這本帳裡，不會消失';
 
   @override
-  String get settingsApiIntegrationEventUpdated => '交易修改';
+  String get uiLedgersRemoveAgain => '想再加入，要重新邀請';
 
   @override
-  String get settingsApiIntegrationEventDeleted => '交易刪除';
+  String uiLedgersRemoved(Object name) {
+    return '已移除「$name」';
+  }
 
   @override
-  String get settingsApiIntegrationLoadTokensFailed => '載入 API Token 失敗';
+  String get uiLedgersLeaveTitle => '離開這本帳';
 
   @override
-  String get settingsApiIntegrationLoadWebhooksFailed => '載入 Webhook 訂閱失敗';
+  String get uiLedgersLeaveHint => '你記過的帳會留給其他成員。';
 
   @override
-  String get settingsApiIntegrationLoadDeliveriesFailed => '載入投遞紀錄失敗';
+  String get uiLedgersLeave => '離開帳本';
 
   @override
-  String get settingsApiIntegrationCreateTokenFailed => '建立 API Token 失敗';
+  String uiLedgersLeaveAsk(Object name) {
+    return '離開「$name」？';
+  }
 
   @override
-  String get settingsApiIntegrationRevokeTokenFailed => '撤銷 API Token 失敗';
+  String get uiLedgersLeaveNow => '你馬上看不到這本帳，也不能再記帳';
 
   @override
-  String get settingsApiIntegrationCreateWebhookFailed => '建立 Webhook 訂閱失敗';
+  String get uiLedgersLeaveKeep => '你記過的帳會留在裡面，其他成員照樣看得到';
 
   @override
-  String get settingsApiIntegrationUpdateWebhookFailed => '更新 Webhook 訂閱失敗';
+  String get uiLedgersLeaveAgain => '想再加入，要由擁有者重新邀請';
 
   @override
-  String get settingsApiIntegrationDeleteWebhookFailed => '刪除 Webhook 訂閱失敗';
+  String get uiLedgersLeaveBack => '接下來會換回你的個人帳本';
 
   @override
-  String get settingsApiIntegrationUrlRequired => '請輸入目標網址';
+  String uiLedgersLeft(Object name) {
+    return '你離開「$name」了';
+  }
 
   @override
-  String get settingsApiIntegrationEventRequired => '請至少勾選一個事件類型';
+  String get uiLedgersLog => '操作紀錄';
 
   @override
-  String get settingsApiIntegrationCloseConfirm => '我已複製，關閉視窗';
+  String uiLedgersLogHint(Object count) {
+    return '最近 $count 筆，只有擁有者看得到。';
+  }
 
   @override
-  String get settingsApiIntegrationCopyFailed =>
-      '複製失敗（此環境可能不允許自動複製），請手動選取上方內容複製';
+  String get uiLedgersLogNone => '還沒有紀錄';
 
   @override
-  String get navLedgers => '共享帳本';
+  String get uiLedgersLogUnread => '讀不到操作紀錄';
 
   @override
-  String get ledgerTitle => '帳本共享管理';
+  String get uiLedgersLogFailed => '沒有成功';
 
   @override
-  String get ledgerDescription => '建立空白共享帳本、邀請成員並管理存取權限。';
+  String get uiLedgersLogDenied => '沒有權限，已擋下';
 
   @override
-  String get ledgerActiveLedger => '目前帳本';
+  String get uiLedgersLogSomeone => '一位成員';
+
+  @override
+  String get uiLedgersActCreated => '建立了帳本';
+
+  @override
+  String uiLedgersActInvited(Object email, Object role) {
+    return '邀請 $email（$role）';
+  }
+
+  @override
+  String uiLedgersActRoleChanged(Object name, Object role) {
+    return '把「$name」改成$role';
+  }
+
+  @override
+  String uiLedgersActRemoved(Object name) {
+    return '移除「$name」';
+  }
+
+  @override
+  String get uiLedgersActLeft => '離開帳本';
+
+  @override
+  String uiLedgersActHanded(Object name) {
+    return '把帳本交給「$name」';
+  }
+
+  @override
+  String get uiLedgersActRevoked => '收回一個邀請';
+
+  @override
+  String get uiLedgersActAccepted => '接受邀請，加入帳本';
+
+  @override
+  String get uiLedgersActRecurring => '自動記下固定收支';
+
+  @override
+  String get uiLedgersActStockRecurring => '自動記下定期定額';
+
+  @override
+  String uiLedgersActAdd(Object what) {
+    return '新增$what';
+  }
+
+  @override
+  String uiLedgersActEdit(Object what) {
+    return '修改$what';
+  }
+
+  @override
+  String uiLedgersActDelete(Object what) {
+    return '刪除$what';
+  }
+
+  @override
+  String uiLedgersActTool(Object what) {
+    return '用 AI 工具改了$what';
+  }
+
+  @override
+  String get uiLedgersWhatTransactions => '交易';
+
+  @override
+  String get uiLedgersWhatAccounts => '帳戶';
+
+  @override
+  String get uiLedgersWhatCategories => '分類';
+
+  @override
+  String get uiLedgersWhatTags => '標籤';
+
+  @override
+  String get uiLedgersWhatBudgets => '預算';
+
+  @override
+  String get uiLedgersWhatGoals => '目標';
+
+  @override
+  String get uiLedgersWhatRecurring => '固定收支';
+
+  @override
+  String get uiLedgersWhatStocks => '股票';
+
+  @override
+  String get uiLedgersWhatOther => '資料';
+
+  @override
+  String get uiLedgersJoinTitle => '有人邀請你一起記帳';
+
+  @override
+  String get uiLedgersJoinBody => '加入後，你看得到那本帳的內容。你的個人帳本還是只有你看得到。';
+
+  @override
+  String get uiLedgersJoinAccept => '加入帳本';
+
+  @override
+  String get uiLedgersJoinJoined => '已經加入帳本，現在用這本記帳';
+
+  @override
+  String get uiLedgersJoinGoneTitle => '這個邀請不能用了';
+
+  @override
+  String get uiLedgersJoinGone => '可能已經過期、被收回，或是用過了。請對方再寄一次邀請。';
+
+  @override
+  String get uiLedgersJoinWrongTitle => '這封邀請是寄給別的信箱';
+
+  @override
+  String uiLedgersJoinWrong(Object email) {
+    return '你現在用 $email 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。';
+  }
+
+  @override
+  String get uiLedgersJoinAlreadyTitle => '你已經在這本帳裡';
+
+  @override
+  String get uiLedgersJoinAlready => '不用再加入，在下面的清單就找得到。';
+
+  @override
+  String get uiLedgersJoinUnsure => '沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。';
+
+  @override
+  String get uiLedgersJoinClose => '知道了';
+
+  @override
+  String get uiLedgersJoinAccount => '去登出';
+
+  @override
+  String get uiLedgersUseView => '改看這本';
+
+  @override
+  String get uiLedgersHandHint => '你會變成「可編輯」，由對方管理成員。';
+
+  @override
+  String get uiLedgersLeaveHintView => '離開後就看不到這本帳了。';
+
+  @override
+  String get uiLedgersLeaveNowView => '你馬上看不到這本帳';
+
+  @override
+  String get uiLedgersLeaveUnsure => '沒收到回應，不確定離開了沒有。清單裡沒有這本帳了，就是已經離開。';
 
   @override
   String get ledgerPersonal => '個人帳本';
-
-  @override
-  String get ledgerManage => '管理帳本';
-
-  @override
-  String get ledgerLoadError => '無法載入帳本。';
-
-  @override
-  String get ledgerCreate => '建立空白共享帳本';
-
-  @override
-  String get ledgerCreateName => '帳本名稱';
-
-  @override
-  String get ledgerCreateButton => '建立帳本';
-
-  @override
-  String get ledgerCreated => '共享帳本已建立。';
-
-  @override
-  String get ledgerCreateError => '無法建立帳本。';
-
-  @override
-  String get ledgerInvited => '邀請信已寄出。';
-
-  @override
-  String get ledgerInviteAccepted => '已接受帳本邀請。';
-
-  @override
-  String get ledgerError => '無法完成此操作。';
-
-  @override
-  String get ledgerRemoveConfirm => '確定要將此成員移出帳本嗎？';
-
-  @override
-  String get ledgerTransferConfirm => '確定將帳本擁有權移交給此成員？你將改為編輯者。';
-
-  @override
-  String get ledgerOwnerTransferred => '帳本擁有權已移交。';
-
-  @override
-  String get ledgerLeaveConfirm => '確定離開此帳本？離開後將立即失去存取權。';
-
-  @override
-  String get ledgerLeft => '你已離開帳本。';
-
-  @override
-  String get ledgerInviteInstructions => '你收到共享帳本邀請。請使用收到邀請的電子郵件帳號登入。';
-
-  @override
-  String get ledgerAcceptInvite => '接受邀請';
-
-  @override
-  String get ledgerEmptySharedNotice => '共享帳本不會自動複製個人資料。選取此帳本時新增的投資資料會對其成員可見。';
-
-  @override
-  String get ledgerMembers => '成員';
-
-  @override
-  String get ledgerLeave => '離開帳本';
-
-  @override
-  String get ledgerInviteEmail => '成員電子郵件';
-
-  @override
-  String get ledgerRole => '存取權限';
 
   @override
   String get ledgerOwner => '擁有者';
@@ -5621,533 +6438,917 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ledgerViewer => '檢視者（唯讀）';
 
   @override
-  String get ledgerSendInvite => '寄送邀請';
-
-  @override
-  String get ledgerPersonalOnly => '這是你的私人帳本。建立共享帳本後即可邀請成員。';
-
-  @override
-  String get ledgerNoMembers => '找不到成員。';
-
-  @override
-  String get ledgerChangeRole => '變更角色';
-
-  @override
-  String get ledgerTransferOwner => '移交擁有權';
-
-  @override
-  String get ledgerRemove => '移除';
-
-  @override
-  String get ledgerPendingInvitations => '待處理邀請';
-
-  @override
-  String get ledgerNoInvitations => '目前沒有待處理邀請。';
-
-  @override
-  String get ledgerInvitationExpires => '到期日';
-
-  @override
-  String get ledgerRevoke => '撤銷邀請';
-
-  @override
-  String get ledgerAudit => '近期活動';
-
-  @override
-  String get ledgerNoAudit => '尚無活動紀錄。';
-
-  @override
-  String get ledgerLastOwnerNotice => '擁有者離開帳本或刪除帳號前，必須先移交擁有權。';
-
-  @override
   String get ledgerSwitchTitle => '切換帳本';
-
-  @override
-  String get ledgerSwitchHint => '切換後的新增與查詢都會套用到這個帳本。';
-
-  @override
-  String get ledgerCurrent => '目前帳本';
-
-  @override
-  String get ledgerRoleLabel => '我的角色';
 
   @override
   String get ledgerReadOnlyNotice => '此帳本為唯讀，你只能檢視資料。';
 
   @override
-  String get ledgerSwitchFailed => '無法切換帳本，請稍後再試。';
-
-  @override
   String get ledgerNoLedger => '找不到可存取的帳本。';
 
   @override
-  String get navReconciliation => '銀行對帳匯入';
+  String get uiReportsViewHeatmap => '熱力圖';
 
   @override
-  String get featuresReconciliationTitle => '銀行／券商對帳匯入';
+  String get uiReportsPeriodLabel => '期間';
 
   @override
-  String get featuresReconciliationSubtitle =>
-      '匯入 OFX 或 CSV 對帳檔，與帳本交易比對並列出三類差異：帳本有對帳單無、對帳單有帳本無、金額不符。';
+  String get uiReportsPeriodThisMonth => '本月';
 
   @override
-  String get featuresReconciliationImportSection => '匯入對帳檔';
+  String get uiReportsPeriodLastMonth => '上月';
 
   @override
-  String get featuresReconciliationImportHint =>
-      '支援 OFX 1.x／2.x 與銀行、券商 CSV；匯入為整批原子化，任何一列解析失敗即整批取消。';
+  String get uiReportsPeriodLast3 => '近 3 個月';
 
   @override
-  String get featuresReconciliationImportFile => '對帳檔';
+  String get uiReportsPeriodLast6 => '近 6 個月';
 
   @override
-  String get featuresReconciliationImportFileFormats =>
-      '可接受 .ofx、.qfx、.csv、.txt';
+  String get uiReportsPeriodThisYear => '今年';
 
   @override
-  String get featuresReconciliationImportAccount => '限定帳戶';
+  String get uiReportsPeriodCustom => '自訂';
 
   @override
-  String get featuresReconciliationImportAllAccounts => '全部帳戶';
+  String get uiReportsPrevious => '看前一段期間';
 
   @override
-  String get featuresReconciliationImportSubmit => '開始匯入並比對';
+  String get uiReportsNext => '看後一段期間';
 
   @override
-  String get featuresReconciliationImportRunning => '匯入中…';
-
-  @override
-  String get featuresReconciliationImportAtomicNote =>
-      '整批原子化：失敗會全部回滾，不會留下半套資料。';
-
-  @override
-  String get featuresReconciliationProfileSection => 'CSV 欄位對應';
-
-  @override
-  String get featuresReconciliationProfileSaved => '已儲存的對應設定';
-
-  @override
-  String get featuresReconciliationProfileUseDraft => '使用下方設定（不儲存）';
-
-  @override
-  String get featuresReconciliationProfileTemplate => '常用樣板';
-
-  @override
-  String get featuresReconciliationProfileChooseTemplate => '選擇樣板…';
-
-  @override
-  String get featuresReconciliationProfileAmountSign => '金額正負號語意';
-
-  @override
-  String get featuresReconciliationProfileAmountSignSigned => '負值為支出（銀行對帳單）';
-
-  @override
-  String get featuresReconciliationProfileAmountSignCreditCard =>
-      '正值為消費（信用卡帳單）';
-
-  @override
-  String get featuresReconciliationProfileDateFormat => '日期格式';
-
-  @override
-  String get featuresReconciliationProfileDateFormatAuto => '自動判定';
-
-  @override
-  String get featuresReconciliationProfileDelimiter => '分隔符號';
-
-  @override
-  String get featuresReconciliationProfileDelimiterComma => '逗號（,）';
-
-  @override
-  String get featuresReconciliationProfileDelimiterSemicolon => '分號（;）';
-
-  @override
-  String get featuresReconciliationProfileDelimiterTab => 'Tab';
-
-  @override
-  String get featuresReconciliationProfileSkipRows => '略過前導列數';
-
-  @override
-  String get featuresReconciliationProfileHasHeader => '第一列為標題列';
-
-  @override
-  String get featuresReconciliationProfileDateColumn => '日期欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileAmountColumn => '金額欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileDescriptionColumn => '摘要欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileDebitColumn => '借方金額欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileCreditColumn => '貸方金額欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileFitidColumn => '交易識別碼欄位名稱（選填）';
-
-  @override
-  String get featuresReconciliationProfileColumnHint =>
-      '金額可填單一「金額」欄，或改用「借方／貸方」兩個欄位（二選一）。欄位名稱需與 CSV 標題完全一致。';
-
-  @override
-  String get featuresReconciliationProfileName => '設定名稱';
-
-  @override
-  String get featuresReconciliationProfileNamePlaceholder => '例如：某銀行信用卡帳單';
-
-  @override
-  String get featuresReconciliationProfileSave => '儲存此對應';
-
-  @override
-  String get featuresReconciliationProfileDelete => '刪除此對應';
-
-  @override
-  String get featuresReconciliationResultTitle => '對帳結果摘要';
-
-  @override
-  String get featuresReconciliationResultFilename => '檔案';
-
-  @override
-  String get featuresReconciliationResultPeriod => '對帳期間';
-
-  @override
-  String get featuresReconciliationResultMatched => '配對情形';
-
-  @override
-  String featuresReconciliationResultMatchedValue(
-    Object ledger,
-    Object matched,
-    Object statement,
-  ) {
-    return '成功配對 $matched 筆（對帳單 $statement 筆、帳本 $ledger 筆）';
+  String uiReportsWhenMonth(Object month) {
+    return '$month 月';
   }
 
   @override
-  String featuresReconciliationResultSkipped(Object detail) {
-    return '略過的交易型別：$detail';
+  String uiReportsWhenMonthOfYear(Object year, Object month) {
+    return '$year 年 $month 月';
   }
 
   @override
-  String get featuresReconciliationDiffTitle => '差異明細';
+  String get uiReportsWhenLast3 => '近 3 個月';
 
   @override
-  String get featuresReconciliationDiffEmpty => '沒有差異：帳本與對帳單完全一致。';
+  String get uiReportsWhenLast6 => '近 6 個月';
 
   @override
-  String featuresReconciliationDiffCount(Object count) {
-    return '$count 筆';
-  }
+  String get uiReportsWhenThisYear => '今年';
 
   @override
-  String get featuresReconciliationDiffNone => '此類別沒有差異。';
-
-  @override
-  String get featuresReconciliationDiffColumnsDate => '日期';
-
-  @override
-  String get featuresReconciliationDiffColumnsLedger => '帳本金額';
-
-  @override
-  String get featuresReconciliationDiffColumnsStatement => '對帳單金額';
-
-  @override
-  String get featuresReconciliationDiffColumnsDifference => '差額';
-
-  @override
-  String get featuresReconciliationDiffColumnsReference => '來源';
-
-  @override
-  String featuresReconciliationDiffStatementLine(Object line) {
-    return '對帳單第 $line 列';
-  }
-
-  @override
-  String get featuresReconciliationDiffLedgerRecord => '帳本紀錄';
-
-  @override
-  String get featuresReconciliationDiffLedgerOnly => '帳本有、對帳單無';
-
-  @override
-  String get featuresReconciliationDiffStatementOnly => '對帳單有、帳本無';
-
-  @override
-  String get featuresReconciliationDiffAmountMismatch => '金額不符';
-
-  @override
-  String get featuresReconciliationSourceBank => '銀行';
-
-  @override
-  String get featuresReconciliationSourceCreditCard => '信用卡';
-
-  @override
-  String get featuresReconciliationSourceInvestment => '券商';
-
-  @override
-  String get featuresReconciliationHistoryTitle => '對帳歷史';
-
-  @override
-  String get featuresReconciliationHistoryEmpty => '尚無對帳紀錄。';
-
-  @override
-  String get featuresReconciliationHistoryColumnsTime => '時間';
-
-  @override
-  String get featuresReconciliationHistoryColumnsSource => '來源';
-
-  @override
-  String get featuresReconciliationHistoryColumnsPeriod => '期間';
-
-  @override
-  String get featuresReconciliationHistoryColumnsCounts => '差異筆數';
-
-  @override
-  String get featuresReconciliationHistoryColumnsActions => '操作';
-
-  @override
-  String featuresReconciliationHistoryCountsValue(
-    Object ledgerOnly,
-    Object mismatch,
-    Object statementOnly,
-  ) {
-    return '金額不符 $mismatch、對帳單獨有 $statementOnly、帳本獨有 $ledgerOnly';
-  }
-
-  @override
-  String get featuresReconciliationHistoryView => '查看差異';
-
-  @override
-  String get featuresReconciliationHistoryViewing => '檢視中';
-
-  @override
-  String featuresReconciliationMessagesImportDone(Object filename) {
-    return '已匯入並完成比對：$filename';
-  }
-
-  @override
-  String get featuresReconciliationMessagesImportFailed => '匯入失敗，未寫入任何資料。';
-
-  @override
-  String featuresReconciliationMessagesRowError(Object line, Object reason) {
-    return '第 $line 列：$reason';
-  }
-
-  @override
-  String get featuresReconciliationMessagesChooseFile => '請先選擇對帳檔。';
-
-  @override
-  String get featuresReconciliationMessagesMissingDateColumn => '請設定日期欄位名稱。';
-
-  @override
-  String get featuresReconciliationMessagesMissingAmountColumn =>
-      '請設定金額欄位，或借方／貸方欄位。';
-
-  @override
-  String get featuresReconciliationMessagesConflictingAmountColumn =>
-      '金額欄與借方／貸方欄只能二選一。';
-
-  @override
-  String get featuresReconciliationMessagesProfileNameRequired => '請輸入對應設定的名稱。';
-
-  @override
-  String featuresReconciliationMessagesProfileSaved(Object name) {
-    return '已儲存對應設定：$name';
-  }
-
-  @override
-  String get featuresReconciliationMessagesProfileSaveFailed => '儲存對應設定失敗。';
-
-  @override
-  String get featuresReconciliationMessagesProfileDeleted => '已刪除對應設定。';
-
-  @override
-  String get featuresReconciliationMessagesProfileDeleteFailed => '刪除對應設定失敗。';
-
-  @override
-  String get featuresReconciliationMessagesSessionLoadFailed => '讀取對帳結果失敗。';
-
-  @override
-  String get featuresReconciliationTemplatesSignedAmount => '單一金額欄（負值為支出）';
-
-  @override
-  String get featuresReconciliationTemplatesDebitCredit => '借方／貸方兩欄';
-
-  @override
-  String get featuresReconciliationTemplatesCreditCard => '信用卡帳單（正值為消費）';
-
-  @override
-  String get featuresReportsBaseCurrencyLabel => '基準幣別';
-
-  @override
-  String featuresReportsRateSource(Object source, Object time) {
-    return '匯率來源：$source（$time）';
-  }
-
-  @override
-  String get featuresReportsRateSourceIdentity => '基準幣別為 TWD，無須換算';
-
-  @override
-  String get featuresReportsRateSourceManual => '手動輸入匯率';
-
-  @override
-  String get featuresReportsRateSourceApi => '全球即時匯率 API（沿用既有快取）';
-
-  @override
-  String get featuresReportsRateSourceDefault => '系統預設匯率（尚未設定該幣別）';
-
-  @override
-  String get featuresReportsExportCsv => '匯出 CSV';
-
-  @override
-  String get featuresReportsExporting => '匯出中...';
-
-  @override
-  String get featuresReportsRateTimestampUnavailable => '未提供時間戳（系統預設匯率）';
-
-  @override
-  String get featuresReportsHeatmapRangeLabel => '顯示範圍';
-
-  @override
-  String get featuresReportsHeatmapRollingYear => '最近一年';
-
-  @override
-  String featuresReportsHeatmapYearOption(Object year) {
+  String uiReportsWhenYear(Object year) {
     return '$year 年';
   }
 
   @override
-  String get featuresReportsHeatmapExpenseTitle => '消費熱力圖';
-
-  @override
-  String get featuresReportsHeatmapIncomeTitle => '收入熱力圖';
-
-  @override
-  String featuresReportsHeatmapSummary(Object days, Object total) {
-    return '$days 天有紀錄，合計 $total';
+  String uiReportsWhenDay(Object month, Object day) {
+    return '$month/$day';
   }
 
   @override
-  String featuresReportsHeatmapMaxDay(Object amount, Object date) {
-    return '單日最高 $amount（$date）';
+  String uiReportsWhenDayOfYear(Object year, Object month, Object day) {
+    return '$year/$month/$day';
   }
 
   @override
-  String get featuresReportsHeatmapLess => '少';
+  String get uiReportsThanLastMonthSame => '上月同期';
 
   @override
-  String get featuresReportsHeatmapMore => '多';
+  String get uiReportsThanLastMonth => '上個月';
 
   @override
-  String get featuresReportsHeatmapNoRecord => '沒有紀錄';
-
-  @override
-  String featuresReportsHeatmapCellLabel(Object date, Object amount) {
-    return '$date：$amount';
+  String uiReportsThanMonthSame(Object month) {
+    return '$month 月同期';
   }
 
   @override
-  String featuresReportsHeatmapCellActionLabel(
-    Object date,
-    Object amount,
-    Object action,
-  ) {
-    return '$date：$amount，$action';
+  String uiReportsThanMonth(Object month) {
+    return '$month 月';
   }
 
   @override
-  String featuresReportsHeatmapChartLabel(
-    Object title,
-    Object from,
-    Object to,
-  ) {
-    return '$title，$from 至 $to';
+  String get uiReportsThanLastYearSame => '去年同期';
+
+  @override
+  String uiReportsThanYearSame(Object year) {
+    return '$year 年同期';
   }
 
   @override
-  String get featuresReportsHeatmapHint =>
-      '顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。';
+  String uiReportsThanYear(Object year) {
+    return '$year 年';
+  }
 
   @override
-  String get featuresReportsHeatmapLoadFailed => '熱力圖載入失敗，請稍後再試。';
+  String uiReportsThanMonths(Object count) {
+    return '前 $count 個月';
+  }
 
   @override
-  String get navGoals => '目標儲蓄';
+  String uiReportsThanMonthsSame(Object count) {
+    return '前 $count 個月同期';
+  }
 
   @override
-  String get featuresGoalsSavingsTitle => '儲蓄目標';
+  String uiReportsThanDays(Object count) {
+    return '前 $count 天';
+  }
 
   @override
-  String get featuresGoalsRepaymentTitle => '還款計畫';
+  String uiReportsTotalExpense(Object when) {
+    return '$when花了';
+  }
 
   @override
-  String get featuresGoalsAddGoal => '新增目標';
+  String uiReportsTotalIncome(Object when) {
+    return '$when收入';
+  }
 
   @override
-  String get featuresGoalsAddPlan => '新增還款計畫';
+  String uiReportsChangeExpenseMore(Object than, Object amount) {
+    return '比$than多花 $amount';
+  }
+
+  @override
+  String uiReportsChangeExpenseLess(Object than, Object amount) {
+    return '比$than少花 $amount';
+  }
+
+  @override
+  String uiReportsChangeIncomeMore(Object than, Object amount) {
+    return '比$than多收 $amount';
+  }
+
+  @override
+  String uiReportsChangeIncomeLess(Object than, Object amount) {
+    return '比$than少收 $amount';
+  }
+
+  @override
+  String uiReportsChangeSame(Object than) {
+    return '和$than一樣';
+  }
+
+  @override
+  String uiReportsMainly(Object name) {
+    return '，主要是$name';
+  }
+
+  @override
+  String get uiReportsNothingBefore => '前一段期間沒有紀錄，還不能比較';
+
+  @override
+  String uiReportsBasis(Object now, Object before) {
+    return '用 $now 和 $before 比';
+  }
+
+  @override
+  String get uiReportsNoneExpense => '這段期間沒有支出';
+
+  @override
+  String get uiReportsNoneIncome => '這段期間沒有收入';
+
+  @override
+  String get uiReportsNoneHint => '換一段期間看看，或記下第一筆。';
+
+  @override
+  String get uiReportsAverageExpense => '平均每天花';
+
+  @override
+  String get uiReportsAverageIncome => '平均每天';
+
+  @override
+  String get uiReportsDaysExpense => '有花錢的日子';
+
+  @override
+  String get uiReportsDaysIncome => '有收入的日子';
+
+  @override
+  String uiReportsDayCount(Object count) {
+    return '$count 天';
+  }
+
+  @override
+  String get uiReportsTrendExpenseDay => '每天花多少';
+
+  @override
+  String get uiReportsTrendExpenseMonth => '每月花多少';
+
+  @override
+  String get uiReportsTrendIncomeDay => '每天收入多少';
+
+  @override
+  String get uiReportsTrendIncomeMonth => '每月收入多少';
+
+  @override
+  String get uiReportsGrainDay => '每日';
+
+  @override
+  String get uiReportsGrainMonth => '每月';
+
+  @override
+  String get uiReportsMost => '最多的是';
+
+  @override
+  String get uiReportsSeeMonth => '看這個月';
+
+  @override
+  String get uiReportsOneMonth => '這段期間只有一個月。選長一點，才看得出每月的變化。';
+
+  @override
+  String get uiReportsSeeLonger => '看近 6 個月';
+
+  @override
+  String get uiReportsIncomeTitle => '錢從哪裡來';
+
+  @override
+  String uiReportsDirect(Object name) {
+    return '只記在$name的';
+  }
+
+  @override
+  String uiReportsSeeAll(Object name) {
+    return '看$name的全部交易';
+  }
+
+  @override
+  String uiReportsNew(Object than) {
+    return '$than沒有';
+  }
+
+  @override
+  String uiReportsMore(Object amount) {
+    return '多 $amount';
+  }
+
+  @override
+  String uiReportsLess(Object amount) {
+    return '少 $amount';
+  }
+
+  @override
+  String uiReportsMovesTitleExpense(Object than) {
+    return '和$than比，差在哪裡';
+  }
+
+  @override
+  String uiReportsMovesTitleIncome(Object than) {
+    return '和$than比，差在哪裡';
+  }
+
+  @override
+  String get uiReportsSchedule => '定期寄送報表';
+
+  @override
+  String get uiAppReportsCustomHint => '自己選開始和結束的日子';
+
+  @override
+  String get uiAppReportsCustomDone => '看這段期間';
+
+  @override
+  String get uiAppReportsTapMonth => '點一個月看金額，再點一次看明細';
+
+  @override
+  String get uiAppReportsNoneRead => '換一段期間看看。';
+
+  @override
+  String get uiAppReportsScheduleHint => '每天、每週或每月寄到你的信箱';
+
+  @override
+  String get uiAppReportsHeatmap => '在網頁版看熱力圖';
+
+  @override
+  String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多，也可以匯出成檔案';
+
+  @override
+  String get uiAppReportsBoard => '在網頁版看年度月表';
+
+  @override
+  String get uiAppReportsBoardHint => '一整年每個月的收支與資產，放在同一張表';
+
+  @override
+  String uiAppSendTo(Object email) {
+    return '寄到 $email';
+  }
+
+  @override
+  String get uiAppSendToYou => '寄到你登入用的信箱';
+
+  @override
+  String get uiAppSendPrivate => '這些設定只有你和網站管理員看得到，帳本的其他成員看不到，也不會收到信。';
+
+  @override
+  String get uiAppSendWhen => '時間到了就會寄出，不用打開 App。';
+
+  @override
+  String get uiAppSendAdd => '新增寄送';
+
+  @override
+  String get uiAppSendEdit => '修改寄送';
+
+  @override
+  String get uiAppSendChange => '修改';
+
+  @override
+  String get uiAppSendEmpty => '還沒有定期寄送';
+
+  @override
+  String get uiAppSendEmptyBody => '選一個開始，之後都可以改。';
+
+  @override
+  String uiAppSendDaily(Object time) {
+    return '每天 $time';
+  }
+
+  @override
+  String uiAppSendWeekly(Object weekday, Object time) {
+    return '每$weekday $time';
+  }
+
+  @override
+  String uiAppSendMonthly(Object day, Object time) {
+    return '每月 $day 日 $time';
+  }
+
+  @override
+  String uiAppSendMonthEnd(Object time) {
+    return '每月最後一天 $time';
+  }
+
+  @override
+  String get uiAppSendDailyWhat => '寄前一天的收支';
+
+  @override
+  String get uiAppSendWeeklyWhat => '寄前 7 天的收支，和再前 7 天比';
+
+  @override
+  String get uiAppSendMonthlyWhat => '寄上個月的收支，和再前一個月比';
+
+  @override
+  String get uiAppSendHowOften => '多久寄一次';
+
+  @override
+  String get uiAppSendLedger => '哪一本帳';
+
+  @override
+  String get uiAppSendLedgerLost => '這本帳你現在只能查看或已經離開，選另一本才能寄';
+
+  @override
+  String get uiAppSendDay => '哪一天';
+
+  @override
+  String get uiAppSendTime => '幾點';
+
+  @override
+  String get uiAppSendTimeHint => '照你帳號設定的時區';
+
+  @override
+  String get uiAppSendOn => '開啟寄送';
+
+  @override
+  String get uiAppSendOnHint => '關掉後設定會留著，但不會寄';
+
+  @override
+  String get uiAppSendStateOn => '會寄';
+
+  @override
+  String get uiAppSendStateOff => '先不寄';
+
+  @override
+  String uiAppSendLast(Object time) {
+    return '上次寄出 $time';
+  }
+
+  @override
+  String get uiAppSendNever => '還沒寄過';
+
+  @override
+  String uiAppSendFailed(Object reason) {
+    return '上次沒有寄成：$reason';
+  }
+
+  @override
+  String uiAppSendSaved(Object when) {
+    return '存好了，$when 寄出';
+  }
+
+  @override
+  String get uiAppSendSavedOff => '存好了，目前不會寄';
+
+  @override
+  String uiAppSendTurnedOn(Object when) {
+    return '開啟了，$when 寄出';
+  }
+
+  @override
+  String get uiAppSendTurnedOff => '關掉了，不會再寄';
+
+  @override
+  String get uiAppSendNotChanged => '沒有改成功，再試一次';
+
+  @override
+  String uiAppSendDelete(Object when) {
+    return '刪除「$when」的寄送？';
+  }
+
+  @override
+  String get uiAppSendDeleteBody => '之後不會再寄，帳目不會變';
+
+  @override
+  String get uiAppSendDeleted => '刪除了，不會再寄';
+
+  @override
+  String get uiAppSendTest => '寄一封測試信';
+
+  @override
+  String uiAppSendTestTo(Object email) {
+    return '現在寄一封到 $email？';
+  }
+
+  @override
+  String get uiAppSendTestToYou => '現在寄一封到你的信箱？';
+
+  @override
+  String get uiAppSendTestBody => '內容和平常寄的一樣。寄出後，今天不會再自動寄。';
+
+  @override
+  String get uiAppSendTestMonth => '內容和平常寄的一樣。這一封就算這個月的月報，這個月不會再寄。';
+
+  @override
+  String get uiAppSendTestGo => '寄出';
+
+  @override
+  String get uiAppSendTestDone => '寄出了。沒看到的話，找一下垃圾信匣';
+
+  @override
+  String get uiAppSendTestBusy => '正在寄，過一下再看信箱';
+
+  @override
+  String uiAppSendTestFailed(Object reason) {
+    return '沒有寄出：$reason';
+  }
+
+  @override
+  String get uiAppSendTestNoMail => '這個網站還沒有設定寄信服務';
+
+  @override
+  String get uiAppSendTestUnsure => '沒有收到回應，不確定有沒有寄出。先看信箱，再決定要不要重寄';
+
+  @override
+  String get uiAppSendTestAdmin => '想先看看信的樣子，可以請網站管理員寄一封測試信。';
+
+  @override
+  String uiAppSettingsDevices(Object count) {
+    return '$count 台裝置登入中';
+  }
+
+  @override
+  String get uiAppSettingsMailHint => '到了時間，把收支報表寄到你的信箱';
+
+  @override
+  String get uiAppSettingsMailNone => '沒有寄送';
+
+  @override
+  String uiAppSettingsMailCount(Object count) {
+    return '$count 份寄送中';
+  }
+
+  @override
+  String get uiAppSettingsPush => '推播通知';
+
+  @override
+  String get uiAppSettingsPushHint => '用這支手機的瀏覽器打開網頁版，在「設定 → 通知」打開';
+
+  @override
+  String get uiAppSettingsPushHintIos => '先把網頁版加到主畫面，再從那裡的「設定 → 通知」打開';
+
+  @override
+  String get uiAppSettingsCaptureHint => '把刷卡通知變成等你確認的草稿';
+
+  @override
+  String get uiAppSettingsWidget => '桌面小工具隱藏金額';
+
+  @override
+  String get uiAppSettingsWidgetHint => '和 App 裡的隱藏金額分開設定';
+
+  @override
+  String get uiAppSettingsVersionHint => '現在是哪一版、更新了什麼';
+
+  @override
+  String get uiAppSettingsReauth =>
+      '為了安全，要先確認是你本人。請重新登入，五分鐘內回到這裡再做一次。這次什麼都還沒有改。';
+
+  @override
+  String get uiAppSettingsOpenWeb => '打開瀏覽器';
+
+  @override
+  String get uiAppSettingsPasskeyWeb =>
+      '這件事要在瀏覽器裡做，會先離開 App。登入後按「新增 Passkey」，再用指紋、臉部或螢幕鎖確認。做完回到 App 就看得到。';
+
+  @override
+  String get uiAppSettingsCodesWeb =>
+      '這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。';
+
+  @override
+  String uiAppSettingsCodesOld(Object count) {
+    return '產生新的以後，現在這 $count 組會馬上失效。';
+  }
+
+  @override
+  String get uiAppSettingsCodesUnread => '讀不到復原碼的狀態';
+
+  @override
+  String get uiAppSettingsGoogleWeb =>
+      '這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。';
+
+  @override
+  String get uiAppSettingsCountries =>
+      'TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非';
+
+  @override
+  String get uiAppSettingsZones =>
+      'Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間';
+
+  @override
+  String get uiAppSettingsZoneOther => '其他時區，到網頁版選';
+
+  @override
+  String get uiAppSettingsPinnedHint => '選幣別時排在最前面';
+
+  @override
+  String get uiAppSettingsPinnedBody => '選好的會排在幣別清單最前面。台幣一定會在裡面。';
+
+  @override
+  String get uiAppSettingsPinnedSaved => '常用幣別改好了';
+
+  @override
+  String uiAppSettingsOwns(Object names) {
+    return '你是「$names」的擁有者。要先把它交給其他成員，或刪除這本帳，才能刪除帳號。';
+  }
+
+  @override
+  String get uiAppSettingsOwnsGo => '去看帳本';
+
+  @override
+  String get uiAppSettingsDeleteUnsure =>
+      '沒收到回應，不確定刪除了沒有。關掉 App 再打開，要你重新登入的話，就是已經刪除。';
+
+  @override
+  String get uiAppSettingsLedgersHint => '按「切換」馬上換過去。點一本可以看有誰、能做什麼。';
+
+  @override
+  String get uiAppSettingsSwitch => '切換';
+
+  @override
+  String uiAppSettingsSwitchTo(Object name) {
+    return '切換到「$name」';
+  }
+
+  @override
+  String uiAppSettingsNowUsing(Object name) {
+    return '現在用「$name」記帳';
+  }
+
+  @override
+  String uiAppSettingsNowViewing(Object name) {
+    return '現在看的是「$name」，你只能看，不能修改';
+  }
+
+  @override
+  String uiAppSettingsMemberMe(Object name) {
+    return '$name（你）';
+  }
+
+  @override
+  String get uiAppSettingsLedgerNameHint => '例如「我們家」。之後可以再改。';
+
+  @override
+  String uiAppSettingsLedgerCreated(Object name) {
+    return '「$name」建立好了，現在用這本記帳';
+  }
+
+  @override
+  String get uiAppSettingsRename => '改名';
+
+  @override
+  String get uiAppSettingsRenameHint => '每一位成員看到的名稱都會一起改。';
+
+  @override
+  String uiAppSettingsRenamed(Object name) {
+    return '已改名為「$name」';
+  }
+
+  @override
+  String get uiAppSettingsLogRenamed => '改了帳本名稱';
+
+  @override
+  String get uiAppSettingsLedgerTooOld =>
+      '這個網站的伺服器版本比較舊，還不能改名或刪除帳本。請管理員更新伺服器後再試，帳本沒有改變。';
+
+  @override
+  String get uiAppSettingsLedgerEnd => '刪除這本帳';
+
+  @override
+  String get uiAppSettingsLedgerEndOthers =>
+      '還有其他成員，現在不能刪除，也不能離開。想離開的話，點一位成員，選「把帳本交給這個人」。想刪除的話，要先移除其他成員。';
+
+  @override
+  String get uiAppSettingsLedgerEndAlone => '只剩你一個人，可以刪除。裡面的帳會全部永久刪除，不能復原。';
+
+  @override
+  String get uiAppSettingsLedgerDelete => '刪除帳本';
+
+  @override
+  String uiAppSettingsLedgerDeleteAsk(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String uiAppSettingsLedgerDeleteCount(Object count) {
+    return '$count 筆交易，連同帳戶、分類、投資和照片，全部永久刪除';
+  }
+
+  @override
+  String get uiAppSettingsLedgerDeleteAll => '讀不到有幾筆交易。所有交易、帳戶、分類、投資和照片都會永久刪除';
+
+  @override
+  String get uiAppSettingsLedgerDeleteForever => '刪除後不能復原，等待中的邀請也會一起取消';
+
+  @override
+  String get uiAppSettingsLedgerExport => '先匯出一份';
+
+  @override
+  String uiAppSettingsLedgerDeleteType(Object name) {
+    return '輸入帳本名稱「$name」';
+  }
+
+  @override
+  String get uiAppSettingsLedgerDeleteTypeHint => '輸入一樣的名稱，才能按刪除。';
+
+  @override
+  String get uiAppSettingsLedgerDeleteUnsure =>
+      '沒收到回應，不確定刪除了沒有。清單裡沒有這本帳了，就是已經刪除。';
+
+  @override
+  String uiAppSettingsLedgerDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiAppSettingsLedgerHasMembers =>
+      '這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。';
+
+  @override
+  String get uiAppAdminWebHint => '有向外箭頭的，會打開瀏覽器到網頁版處理。';
+
+  @override
+  String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
+
+  @override
+  String get uiAppAdminLoginsMore => '更多';
+
+  @override
+  String get uiAppAdminLoginsWeb => '到網頁版處理';
+
+  @override
+  String get uiAppAdminLoginsWebHint => '依日期和人篩選、匯出或刪除紀錄';
+
+  @override
+  String get uiChartShowTable => '看表格';
+
+  @override
+  String get uiChartShowChart => '看圖';
+
+  @override
+  String get uiChartItem => '項目';
+
+  @override
+  String get uiChartAmount => '金額';
+
+  @override
+  String get uiChartShare => '占比';
+
+  @override
+  String get uiChartTotal => '合計';
+
+  @override
+  String get uiChartIncome => '收入';
+
+  @override
+  String get uiChartExpense => '支出';
+
+  @override
+  String uiChartMonth(Object month) {
+    return '$month月';
+  }
+
+  @override
+  String uiChartSpentDays(Object count) {
+    return '$count 天有花錢';
+  }
+
+  @override
+  String get uiChartNow => '這段期間';
+
+  @override
+  String get uiChartChange => '增減';
+
+  @override
+  String uiRouteMonthLeft(Object month) {
+    return '$month 月還能花';
+  }
+
+  @override
+  String uiRoutePerDay(Object amount, Object days) {
+    return '平均每天約 $amount，還有 $days 天';
+  }
+
+  @override
+  String uiRouteDaysLeft(Object days) {
+    return '還有 $days 天';
+  }
+
+  @override
+  String get uiRouteOverTitle => '本月超出';
+
+  @override
+  String get uiRouteWillOverTitle => '本月預計超出';
+
+  @override
+  String get uiRouteWhichCategories => '看是哪些分類';
+
+  @override
+  String get uiRouteBalance => '本月結餘';
+
+  @override
+  String uiRouteMonthBalance(Object month) {
+    return '$month 月結餘';
+  }
+
+  @override
+  String get uiRouteSetBudget => '設定預算，就能看到還能花多少';
+
+  @override
+  String get uiRouteFirstEntry => '記下第一筆，就會看到這個月的狀況';
+
+  @override
+  String get uiRouteNoEntry => '這個月還沒有紀錄';
+
+  @override
+  String get uiRouteSoFar => '到今天為止的收入減支出';
+
+  @override
+  String get uiRoutePastPlain => '整個月的收入減支出';
+
+  @override
+  String uiRoutePastUnder(Object amount) {
+    return '比預算少花 $amount';
+  }
+
+  @override
+  String uiRoutePastOver(Object amount) {
+    return '比預算多花 $amount';
+  }
+
+  @override
+  String get uiRouteCanSpendShort => '還能花';
+
+  @override
+  String get uiRouteSpent => '已花';
+
+  @override
+  String get uiRouteFixed => '固定支出先留';
+
+  @override
+  String uiRouteTable(Object month) {
+    return '$month 月每天的累計花費';
+  }
+
+  @override
+  String get uiHomeTitle => '首頁';
+
+  @override
+  String get uiHomeUncategorized => '沒有分類';
+
+  @override
+  String uiHomeUpdated(Object time) {
+    return '更新於 $time';
+  }
+
+  @override
+  String get uiHomeRecentAll => '全部交易';
+
+  @override
+  String get uiHomeSpendingTitle => '花在哪裡';
+
+  @override
+  String uiHomeSpendingExpenseMoreSame(Object amount) {
+    return '比上月同期多花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingExpenseLessSame(Object amount) {
+    return '比上月同期少花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingExpenseMoreLast(Object amount) {
+    return '比上個月多花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingExpenseLessLast(Object amount) {
+    return '比上個月少花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeMoreSame(Object amount) {
+    return '比上月同期多收 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeLessSame(Object amount) {
+    return '比上月同期少收 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeMoreLast(Object amount) {
+    return '比上個月多收 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeLessLast(Object amount) {
+    return '比上個月少收 $amount';
+  }
+
+  @override
+  String get uiHomeSpendingEqualSame => '和上月同期一樣';
+
+  @override
+  String get uiHomeSpendingEqualLast => '和上個月一樣';
+
+  @override
+  String get uiHomeSpendingSame => '相同';
+
+  @override
+  String get uiHomeNetWorthDebt => '信用卡欠款';
+
+  @override
+  String get uiHomeUpcomingTitle => '接下來 7 天';
+
+  @override
+  String uiHomeUpcomingCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String uiHomeUpcomingOut(Object amount) {
+    return '要付 $amount';
+  }
+
+  @override
+  String uiHomeUpcomingIn(Object amount) {
+    return '會收到 $amount';
+  }
+
+  @override
+  String get uiHomeHeatmapCalendar => '行事曆';
+
+  @override
+  String get uiHomeHeatmapOpen => '看這天';
+
+  @override
+  String get uiHomeWelcomeTitle => '先記一筆今天花的錢';
+
+  @override
+  String get uiHomeWelcomeHint => '之前用別的方式記帳，也可以把檔案匯入。';
+
+  @override
+  String get uiHomeWelcomeAdd => '記第一筆';
+
+  @override
+  String get uiHomeWelcomeImport => '匯入以前的紀錄';
+
+  @override
+  String get uiHomeWelcomeViewer => '這本帳還沒有紀錄';
+
+  @override
+  String get featuresGoalsSavingsTitle => '存錢目標';
 
   @override
   String get featuresGoalsEditGoal => '編輯目標';
 
   @override
-  String get featuresGoalsDeleteGoal => '刪除目標';
-
-  @override
-  String get featuresGoalsEditPlan => '編輯還款計畫';
-
-  @override
-  String get featuresGoalsDeletePlan => '刪除還款計畫';
-
-  @override
-  String get featuresGoalsNewGoal => '新增儲蓄目標';
-
-  @override
-  String get featuresGoalsNewPlan => '新增還款計畫';
-
-  @override
-  String get featuresGoalsNoGoals => '尚未建立儲蓄目標';
-
-  @override
-  String get featuresGoalsNoPlans => '尚未建立還款計畫';
-
-  @override
-  String get featuresGoalsGoalNameLabel => '目標名稱 *';
-
-  @override
-  String get featuresGoalsPlanNameLabel => '計畫名稱 *';
-
-  @override
-  String get featuresGoalsTargetAmountLabel => '目標金額 *';
-
-  @override
-  String get featuresGoalsTargetDateInputLabel => '目標日期 *';
+  String get featuresGoalsNewGoal => '新增存錢目標';
 
   @override
   String get featuresGoalsTargetDateLabel => '目標日期';
 
   @override
-  String get featuresGoalsPrincipalLabel => '本金 *';
-
-  @override
   String get featuresGoalsRateLabel => '年利率（%）';
 
   @override
-  String get featuresGoalsPeriodsLabel => '期數（月）*';
-
-  @override
-  String get featuresGoalsStartDateLabel => '首次應繳日 *';
-
-  @override
-  String get featuresGoalsLinkTypeLabel => '綁定來源';
-
-  @override
   String get featuresGoalsLinkNone => '不綁定';
-
-  @override
-  String get featuresGoalsLinkAccountOption => '綁定帳戶餘額';
-
-  @override
-  String get featuresGoalsLinkCategoryOption => '綁定分類支出';
 
   @override
   String featuresGoalsLinkAccount(Object name) {
@@ -6160,377 +7361,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get featuresGoalsAccountLabel => '帳戶';
-
-  @override
-  String get featuresGoalsCategoryLabel => '分類';
-
-  @override
-  String get featuresGoalsSelectPlaceholder => '請選擇';
-
-  @override
-  String featuresGoalsProgressLabel(Object name) {
-    return '$name 進度';
-  }
-
-  @override
-  String featuresGoalsPlanProgressLabel(Object name) {
-    return '$name 還款進度';
-  }
-
-  @override
-  String featuresGoalsProgressSummary(Object percent, Object remaining) {
-    return '已存 $percent%（尚缺 $remaining）';
-  }
-
-  @override
-  String featuresGoalsPlanProgressSummary(Object elapsed, Object total) {
-    return '時程已到期 $elapsed／$total 期';
-  }
-
-  @override
-  String get featuresGoalsBadgeAchieved => '已達成';
-
-  @override
-  String get featuresGoalsBadgeBehind => '進度落後';
-
-  @override
-  String get featuresGoalsBadgeOverdue => '已逾期';
-
-  @override
-  String get featuresGoalsBadgeOnTrack => '進度正常';
-
-  @override
-  String get featuresGoalsBadgeRepaid => '期程結束';
-
-  @override
-  String featuresGoalsProjectedDate(Object date) {
-    return '預估達成日：$date';
-  }
-
-  @override
-  String get featuresGoalsProjectedUnavailable => '需有存款進度';
-
-  @override
-  String featuresGoalsRequiredDaily(Object amount) {
-    return '每日需存 $amount';
-  }
-
-  @override
-  String featuresGoalsPlanTerms(Object principal, Object rate, Object periods) {
-    return '本金 $principal · 年利率 $rate% · $periods 期';
-  }
-
-  @override
   String get featuresGoalsMonthlyPayment => '每月應繳';
 
   @override
   String get featuresGoalsTotalPayment => '還款總額';
 
   @override
-  String featuresGoalsTotalInterest(Object amount) {
-    return '利息總額 $amount';
-  }
-
-  @override
   String get featuresGoalsRemainingBalance => '剩餘本金';
-
-  @override
-  String featuresGoalsNextDue(Object date, Object amount) {
-    return '下期 $date · $amount';
-  }
 
   @override
   String get featuresGoalsFinalDue => '最後一期';
 
   @override
-  String get featuresGoalsViewSchedule => '查看攤還表';
-
-  @override
-  String featuresGoalsScheduleTitle(Object name) {
-    return '$name 攤還表';
-  }
-
-  @override
   String get featuresGoalsScheduleTitleFallback => '攤還表';
-
-  @override
-  String featuresGoalsScheduleCaption(Object name) {
-    return '$name 各期還款明細';
-  }
-
-  @override
-  String get featuresGoalsTablePeriod => '期數';
-
-  @override
-  String get featuresGoalsTableDueDate => '應繳月';
-
-  @override
-  String get featuresGoalsTablePayment => '應繳金額';
-
-  @override
-  String get featuresGoalsTablePrincipal => '本金';
-
-  @override
-  String get featuresGoalsTableInterest => '利息';
-
-  @override
-  String get featuresGoalsTableBalance => '剩餘本金';
-
-  @override
-  String get featuresGoalsPreviewTitle => '攤還試算';
-
-  @override
-  String get featuresGoalsSaveError => '儲存失敗，請稍後再試';
-
-  @override
-  String featuresGoalsDeleteGoalConfirm(Object name) {
-    return '確定刪除「$name」？';
-  }
-
-  @override
-  String featuresGoalsDeletePlanConfirm(Object name) {
-    return '確定刪除「$name」？';
-  }
-
-  @override
-  String get dashboardGoalRemindersTitle => '目標進度提醒';
-
-  @override
-  String get dashboardGoalRemindersSubtitle => '進度落後的儲蓄目標會在此提醒';
-
-  @override
-  String get dashboardGoalRemindersAllOnTrack => '所有儲蓄目標進度正常';
-
-  @override
-  String dashboardGoalRemindersBehind(
-    Object percent,
-    Object amount,
-    Object days,
-  ) {
-    return '已存 $percent%，尚缺 $amount，剩 $days 天';
-  }
-
-  @override
-  String dashboardGoalRemindersOverdue(
-    Object percent,
-    Object amount,
-    Object date,
-  ) {
-    return '已存 $percent%，尚缺 $amount，已過目標日 $date';
-  }
-
-  @override
-  String get dashboardGoalRemindersManage => '管理目標儲蓄';
-
-  @override
-  String get dashboardPersonalizeModulesGoalReminders => '目標進度提醒';
-
-  @override
-  String get featuresGoalsPlanProgressNote => '期數依首次應繳日推算；此計畫尚未記錄實際還款。';
-
-  @override
-  String get featuresGoalsScheduleInvalid => '計畫需調整';
-
-  @override
-  String get featuresGoalsScheduleInvalidShort => '計畫需調整';
-
-  @override
-  String get settingsNotificationsTitle => '推播通知';
-
-  @override
-  String get settingsNotificationsDescription =>
-      '開啟後，符合條件的事件會即時推播到已訂閱的裝置。此設定不影響 Email 報表通知。';
-
-  @override
-  String get settingsNotificationsUnsupported =>
-      '此瀏覽器不支援推播通知（需支援 Service Worker 與 Push API）。';
-
-  @override
-  String get settingsNotificationsDisabledOnServer =>
-      '伺服器尚未啟用 Web Push（缺少 VAPID 金鑰設定）。';
-
-  @override
-  String get settingsNotificationsPermissionDenied =>
-      '瀏覽器已封鎖通知權限，請在瀏覽器設定中允許本站通知後再試。';
-
-  @override
-  String get settingsNotificationsSubscribe => '在此裝置啟用推播';
-
-  @override
-  String get settingsNotificationsSubscribing => '啟用中…';
-
-  @override
-  String get settingsNotificationsSubscribed => '此裝置已訂閱推播通知。';
-
-  @override
-  String get settingsNotificationsSubscribeSuccess => '已在此裝置啟用推播通知。';
-
-  @override
-  String settingsNotificationsSubscribeFailed(Object error) {
-    return '啟用推播失敗：$error';
-  }
-
-  @override
-  String get settingsNotificationsUnsubscribe => '解除此裝置訂閱';
-
-  @override
-  String get settingsNotificationsUnsubscribeSuccess => '已解除此裝置的推播訂閱。';
-
-  @override
-  String settingsNotificationsUnsubscribeFailed(Object error) {
-    return '解除訂閱失敗：$error';
-  }
-
-  @override
-  String get settingsNotificationsCategoriesTitle => '通知類型';
-
-  @override
-  String get settingsNotificationsBillDue => '帳單到期';
-
-  @override
-  String get settingsNotificationsBillDueHint => '信用卡每月結帳日當天，若當期有新消費就提醒。';
-
-  @override
-  String get settingsNotificationsBudgetExceeded => '預算超標';
-
-  @override
-  String get settingsNotificationsBudgetExceededHint =>
-      '當月某項預算的已用金額超過預算時提醒（每項預算每月一次）。';
-
-  @override
-  String get settingsNotificationsDividend => '股利發放';
-
-  @override
-  String get settingsNotificationsDividendHint => '股利紀錄的發放日當天提醒。';
-
-  @override
-  String get settingsNotificationsDevicesTitle => '已訂閱裝置';
-
-  @override
-  String get settingsNotificationsNoDevices => '尚無訂閱裝置。';
-
-  @override
-  String get settingsNotificationsDeviceUnknown => '未知裝置';
-
-  @override
-  String settingsNotificationsDeviceSubscribedAt(Object date) {
-    return '訂閱於 $date';
-  }
-
-  @override
-  String get settingsNotificationsDeviceDisabled => '已停用（多次發送失敗，請重新訂閱）';
-
-  @override
-  String get settingsNotificationsRemoveDevice => '刪除';
-
-  @override
-  String get settingsNotificationsDeviceRemoved => '已刪除訂閱裝置。';
-
-  @override
-  String settingsNotificationsDeviceRemoveFailed(Object error) {
-    return '刪除裝置失敗：$error';
-  }
-
-  @override
-  String get settingsNotificationsTestTitle => '測試通知';
-
-  @override
-  String get settingsNotificationsTestButton => '傳送測試通知';
-
-  @override
-  String get settingsNotificationsTestSending => '傳送中…';
-
-  @override
-  String settingsNotificationsTestSent(Object delivered) {
-    return '測試通知已送出（成功 $delivered 個裝置）。';
-  }
-
-  @override
-  String get settingsNotificationsTestNoDevice => '請先在此裝置啟用推播，再傳送測試通知。';
-
-  @override
-  String settingsNotificationsTestFailed(Object error) {
-    return '測試通知發送失敗：$error';
-  }
-
-  @override
-  String get notificationsPushBillDueTitle => '帳單到期提醒';
-
-  @override
-  String get notificationsPushBillDueBody => '有帳單到期，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get notificationsPushBudgetExceededTitle => '預算超標提醒';
-
-  @override
-  String get notificationsPushBudgetExceededBody => '有預算超標，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get notificationsPushDividendTitle => '股利發放提醒';
-
-  @override
-  String get notificationsPushDividendBody => '有股利發放，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get notificationsPushTestTitle => '測試推播通知';
-
-  @override
-  String get notificationsPushTestBody => '如果你看到這則通知，代表此裝置的推播設定正確。';
-
-  @override
-  String get navNotifications => '通知設定';
-
-  @override
-  String get notificationsPushGenericTitle => 'AssetPilot 通知';
-
-  @override
-  String get notificationsPushGenericBody => '有一則通知，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get featuresStocksTransactionsAccountLabel => '交易帳戶';
-
-  @override
-  String get featuresStocksTransactionsAccountUnspecified => '未指定';
-
-  @override
-  String get featuresSmartAssistLoading => '正在產生分類建議…';
-
-  @override
-  String get featuresSmartAssistSuggestionTitle => '分類建議';
-
-  @override
-  String get featuresSmartAssistHideSuggestions => '隱藏建議';
-
-  @override
-  String get featuresSmartAssistSuggestionNote => '建議僅為提示，不會自動套用；請確認後再選擇分類。';
-
-  @override
-  String featuresSmartAssistConfidenceHint(Object percent, Object count) {
-    return '信心度 $percent%（依據 $count 筆歷史交易）';
-  }
-
-  @override
-  String get featuresSmartAssistRecurringTitle => '疑似固定收支';
-
-  @override
-  String get featuresSmartAssistRecurringHint =>
-      '系統偵測到下列重複交易，可能適合設為固定收支。按下按鈕只會帶入表單，仍需你確認儲存。';
-
-  @override
-  String featuresSmartAssistRecurringDetail(
-    Object category,
-    Object account,
-    Object count,
-    Object lastDate,
-  ) {
-    return '分類：$category · 帳戶：$account · 共 $count 筆 · 最近一筆 $lastDate';
-  }
-
-  @override
-  String featuresSmartAssistConfidenceLabel(Object percent) {
-    return '信心度 $percent%';
-  }
 
   @override
   String get featuresSmartAssistDismiss => '不再提示';
@@ -6539,31 +7382,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresSmartAssistCreateRecurring => '設為固定收支';
 
   @override
-  String get featuresSmartAssistDisabledNotice =>
-      '智慧輔助已關閉。你可以在「設定 › 帳號」重新開啟分類建議與固定收支偵測。';
-
-  @override
-  String get settingsAccountSmartAssistTitle => '智慧輔助';
-
-  @override
-  String get settingsAccountSmartAssistDescription =>
-      '新增交易時顯示分類建議，並在固定收支頁提示疑似週期性的交易。建議僅為提示，需你確認後才會寫入。';
-
-  @override
-  String get settingsAccountSmartAssistEnable => '啟用分類建議與固定收支偵測';
-
-  @override
-  String get featuresSmartAssistFxRateRequired => '請輸入有效匯率後再儲存。';
-
-  @override
-  String get featuresTransactionsScanReceipt => '辨識收據';
-
-  @override
   String get featuresTransactionsScanningReceipt => '辨識中…';
-
-  @override
-  String get featuresTransactionsOcrHelp =>
-      '上傳收據影像後自動辨識金額、日期與店家，結果僅為草稿，確認後才會儲存。';
 
   @override
   String get featuresTransactionsOcrApplied => '已帶入辨識結果，請確認後儲存';
@@ -6580,682 +7399,2027 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get authRecoveryLink => '無法使用 Passkey？改用復原碼';
+  String get uiTxSelect => '選取';
 
   @override
-  String get authRecoveryTitle => '帳號復原';
+  String get uiTxTypeAll => '全部';
 
   @override
-  String get authRecoverySubtitle => '輸入電子郵件與復原碼，驗證後綁定新的 Passkey。';
+  String get uiTxPresetMonth => '本月';
 
   @override
-  String get authRecoveryEmail => '電子郵件';
+  String get uiTxPresetLastMonth => '上月';
 
   @override
-  String get authRecoveryCode => '復原碼';
+  String get uiTxFrom => '從哪一天';
 
   @override
-  String get authRecoveryVerify => '驗證復原碼';
+  String get uiTxTo => '到哪一天';
 
   @override
-  String get authRecoveryVerifying => '驗證中…';
+  String get uiTxReversed => '結束日期要在開始日期之後';
 
   @override
-  String get authRecoveryRegisterTitle => '綁定新的 Passkey';
-
-  @override
-  String get authRecoveryRegisterHint =>
-      '完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。';
-
-  @override
-  String get authRecoveryDeviceName => '裝置名稱';
-
-  @override
-  String get authRecoveryRemoveOthers => '同時移除其他（可能遺失裝置上的）Passkey';
-
-  @override
-  String get authRecoveryRegister => '註冊 Passkey 並完成復原';
-
-  @override
-  String get authRecoveryRegistering => '處理中…';
-
-  @override
-  String get authRecoveryInvalid => '帳號或復原碼不正確';
-
-  @override
-  String get authRecoveryTryLater => '目前無法驗證，請稍後再試';
-
-  @override
-  String get authRecoveryFailed => '復原失敗，請重新開始';
-
-  @override
-  String get authRecoveryCompleteFailed => '復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。';
-
-  @override
-  String get authRecoveryUnsupported => '此瀏覽器不支援 Passkey';
-
-  @override
-  String get authRecoveryBack => '返回登入';
-
-  @override
-  String get authRecoveryDoneTitle => '復原完成';
-
-  @override
-  String authRecoveryRevokedTokens(Object tokens) {
-    return '已撤銷 $tokens 個 API Token';
+  String uiTxSeeMonth(Object month) {
+    return '看 $month 月';
   }
 
   @override
-  String authRecoveryRevokedConnections(Object connections) {
-    return '已撤銷 $connections 個 AI 工具連線';
+  String uiInvestSplitOthers(Object count) {
+    return '其他 $count 檔';
   }
 
   @override
-  String authRecoveryRevokedBoth(Object tokens, Object connections) {
-    return '已撤銷 $tokens 個 API Token、$connections 個 AI 工具連線';
+  String get uiInvestSplitTitle => '分布';
+
+  @override
+  String get uiInvestSplitStock => '個股';
+
+  @override
+  String get uiInvestSplitMarket => '市場';
+
+  @override
+  String get uiInvestSplitType => '類型';
+
+  @override
+  String get uiInvestListStock => '股票';
+
+  @override
+  String get uiInvestListUnknownStock => '已選的股票';
+
+  @override
+  String get uiInvestListDate => '日期';
+
+  @override
+  String get uiInvestListAllDates => '全部日期';
+
+  @override
+  String uiInvestListYear(Object year) {
+    return '$year 年';
   }
 
   @override
-  String get authRecoveryUnlinkedGoogle =>
-      '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
-
-  @override
-  String get authRecoveryGoogleOtherEmail => 'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。';
-
-  @override
-  String authRecoveryDisabledWebhooks(Object webhooks) {
-    return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
+  String uiInvestListSince(Object date) {
+    return '$date 以後';
   }
 
   @override
-  String authRecoveryRemovedPushes(Object pushes) {
-    return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
+  String uiInvestListUntil(Object date) {
+    return '$date 以前';
   }
 
   @override
-  String get authRecoveryAdminCheck => '你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。';
+  String get uiInvestListNoMatch => '沒有符合的紀錄';
 
   @override
-  String get authRecoveryGoHome => '前往首頁';
+  String get uiInvestListClear => '清除篩選';
 
   @override
-  String get authRecoveryRecreate => '重新建立';
-
-  @override
-  String get authRecoveryOpenSettings => '前往設定';
-
-  @override
-  String get settingsAccountRecoveryTitle => '帳號復原碼';
-
-  @override
-  String get settingsAccountRecoveryDesc =>
-      '當所有 Passkey 遺失時，可用復原碼重新綁定新的 Passkey。每組碼僅能使用一次。';
-
-  @override
-  String get settingsAccountRecoveryNotGenerated => '尚未產生復原碼';
-
-  @override
-  String settingsAccountRecoveryRemaining(Object count) {
-    return '剩餘 $count 組可用';
+  String uiInvestListFound(Object count) {
+    return '符合的一共 $count 筆';
   }
 
   @override
-  String get settingsAccountRecoveryGenerate => '產生復原碼';
-
-  @override
-  String get settingsAccountRecoveryRegenerate => '重新產生';
-
-  @override
-  String get settingsAccountRecoveryConfirmRegenerate =>
-      '重新產生後，舊的復原碼會立即失效。確定繼續？';
-
-  @override
-  String get settingsAccountRecoveryShownOnce => '請立即妥善保存，這些復原碼只會顯示這一次。';
-
-  @override
-  String get settingsAccountRecoveryCopy => '複製';
-
-  @override
-  String get settingsAccountRecoveryDownload => '下載';
-
-  @override
-  String get settingsAccountRecoveryCopied => '已複製';
-
-  @override
-  String get settingsAccountRecoveryDone => '我已保存';
-
-  @override
-  String get settingsAccountRecoveryFailed => '操作失敗，請重試';
-
-  @override
-  String get setupTitle => '初始化 AssetPilot';
-
-  @override
-  String get setupSubtitle => '建立第一位管理員並註冊 Passkey。請輸入啟動日誌中顯示的一次性初始化憑證。';
-
-  @override
-  String get setupToken => '初始化憑證';
-
-  @override
-  String get setupEmail => '管理員 Email';
-
-  @override
-  String get setupDisplayName => '顯示名稱';
-
-  @override
-  String get setupDeviceName => 'Passkey 裝置名稱（選填）';
-
-  @override
-  String get setupBackupReminder => '完成後請至設定頁新增備用 Passkey 或復原碼，避免遺失裝置後無法登入。';
-
-  @override
-  String get setupSubmit => '建立管理員並註冊 Passkey';
-
-  @override
-  String get setupSubmitting => '初始化中…';
-
-  @override
-  String get setupInvalidToken => '初始化憑證不正確或已失效';
-
-  @override
-  String get setupTooMany => '嘗試次數過多，請稍後再試';
-
-  @override
-  String get setupFailed => '初始化失敗，請重試';
-
-  @override
-  String get setupUnsupported => '此瀏覽器或裝置不支援 Passkey';
-
-  @override
-  String get setupClosed => '系統已完成初始化';
-
-  @override
-  String get setupBackToLogin => '返回登入';
-
-  @override
-  String get navTags => '標籤管理';
-
-  @override
-  String get featuresTagsTitle => '標籤管理';
-
-  @override
-  String get featuresTagsSubtitle => '為收入與支出交易加上多個標籤，跨分類篩選與統計';
-
-  @override
-  String get featuresTagsAdd => '新增標籤';
-
-  @override
-  String get featuresTagsEdit => '編輯標籤';
-
-  @override
-  String get featuresTagsName => '標籤名稱';
-
-  @override
-  String get featuresTagsColor => '顏色';
-
-  @override
-  String featuresTagsUsage(Object count) {
-    return '使用 $count 筆';
+  String uiInvestListTotal(Object count) {
+    return '一共 $count 筆';
   }
 
   @override
-  String get featuresTagsDisabled => '已停用';
+  String get uiInvestTradesCost => '費用與稅';
 
   @override
-  String get featuresTagsDisable => '停用';
+  String get uiInvestDivEmptyNoStock => '先加入股票，才能記股利。';
 
   @override
-  String get featuresTagsEnable => '啟用';
+  String get uiInvestSoldThisYear => '今年';
 
   @override
-  String get featuresTagsEmpty => '尚無標籤';
+  String get uiInvestSoldCount => '賣出';
 
   @override
-  String get featuresTagsSave => '儲存';
+  String get uiAppStockNoData => '沒有資料';
 
   @override
-  String get featuresTagsNameRequired => '請輸入標籤名稱';
+  String get uiAppStockTotalValue => '總市值';
 
   @override
-  String get featuresTagsDeleteTitle => '刪除標籤';
+  String get uiAppStockDayPending => '正在查今天的漲跌…';
 
   @override
-  String featuresTagsDeleteConfirm(Object name, Object count) {
-    return '刪除「$name」只會移除 $count 筆交易上的標籤，不會刪除任何交易。';
+  String get uiAppStockNoDayChange => '今天的漲跌還沒有資料';
+
+  @override
+  String uiAppStockDayPartial(Object count) {
+    return '少了 $count 檔的漲跌，還沒有資料';
   }
 
   @override
-  String get featuresTagsLoadFailed => '載入標籤失敗';
-
-  @override
-  String get featuresTagsV1Note => 'v1 僅支援收入與支出交易；轉帳、信用卡還款與股利不支援標籤。';
-
-  @override
-  String get featuresTagsPicker => '標籤';
-
-  @override
-  String get featuresTagsPickerEmpty => '尚無可用標籤，請先至標籤管理建立';
-
-  @override
-  String get featuresTagsFilterLabel => '標籤篩選';
-
-  @override
-  String get featuresTagsModeAny => '符合任一（Any）';
-
-  @override
-  String get featuresTagsModeAll => '同時符合（All）';
-
-  @override
-  String featuresTagsFilterSummary(Object tags, Object mode, Object count) {
-    return '標籤條件：$tags（$mode），共 $count 筆';
+  String uiAppStockUnpricedNote(Object count) {
+    return '不含 $count 檔沒有股價的股票';
   }
 
   @override
-  String get featuresTagsBatchAdd => '加標籤';
-
-  @override
-  String get featuresTagsBatchRemove => '移除標籤';
-
-  @override
-  String get featuresTagsBatchTitle => '批次標籤';
-
-  @override
-  String get featuresTagsBatchApply => '套用';
-
-  @override
-  String featuresTagsBatchResult(Object changed, Object skipped) {
-    return '已更新 $changed 筆，略過 $skipped 筆（不支援的交易類型）';
+  String uiAppStockDividendNoRate(Object currency) {
+    return '還沒有 $currency 的匯率，這些股利沒有算進去';
   }
 
   @override
-  String get featuresTagsStatsTitle => '標籤統計';
-
-  @override
-  String get featuresTagsStatsDateFrom => '起始日期';
-
-  @override
-  String get featuresTagsStatsDateTo => '結束日期';
-
-  @override
-  String get featuresTagsStatsRun => '查詢';
-
-  @override
-  String get featuresTagsStatsPerTag => '各標籤小計';
-
-  @override
-  String get featuresTagsStatsCombined => '去重合計';
-
-  @override
-  String get featuresTagsStatsCount => '筆數';
-
-  @override
-  String get featuresTagsStatsExpense => '支出';
-
-  @override
-  String get featuresTagsStatsIncome => '收入';
-
-  @override
-  String get featuresTagsStatsCross => '月份 × 分類';
-
-  @override
-  String get featuresTagsStatsMonth => '月份';
-
-  @override
-  String get featuresTagsStatsCategory => '分類';
-
-  @override
-  String get featuresTagsStatsNote =>
-      '各標籤小計中，同一筆交易會在它的每個標籤各計一次；去重合計以交易為單位只計一次，因此不等於各標籤小計相加。已排除「不計入統計」的交易。';
-
-  @override
-  String get featuresStocksTabsPerformance => '績效分析';
-
-  @override
-  String get featuresStocksPerformanceTitle => '投資組合績效分析';
-
-  @override
-  String get featuresStocksPerformanceSubtitle =>
-      '依時間加權 (TWR)、金額加權 (XIRR) 與大盤基準計算投資表現，並提供五因子收益歸因分析。';
-
-  @override
-  String get featuresStocksPerformanceExportCsv => '匯出 CSV';
-
-  @override
-  String get featuresStocksPerformanceExportXlsx => '匯出 Excel';
-
-  @override
-  String get featuresStocksPerformanceFilterMarket => '市場';
-
-  @override
-  String get featuresStocksPerformanceFilterFrom => '起始日期';
-
-  @override
-  String get featuresStocksPerformanceFilterTo => '結束日期';
-
-  @override
-  String get featuresStocksPerformanceFilterBaseCurrency => '基準幣別';
-
-  @override
-  String get featuresStocksPerformanceQuery => '查詢績效';
-
-  @override
-  String get featuresStocksPerformancePreset1m => '近 1 個月';
-
-  @override
-  String get featuresStocksPerformancePreset3m => '近 3 個月';
-
-  @override
-  String get featuresStocksPerformancePreset6m => '近 6 個月';
-
-  @override
-  String get featuresStocksPerformancePreset1y => '近 1 年';
-
-  @override
-  String get featuresStocksPerformancePresetYtd => '今年以來 (YTD)';
-
-  @override
-  String get featuresStocksPerformancePreset3y => '近 3 年';
-
-  @override
-  String get featuresStocksPerformanceMissingPriceWarning =>
-      '部分持股缺乏歷史收盤價，TWR 及部分時點可能以近似估值計算。';
-
-  @override
-  String get featuresStocksPerformanceXirr => '年化內部報酬率 (XIRR)';
-
-  @override
-  String get featuresStocksPerformanceXirrUnavailable => '無法收斂或無現金流';
-
-  @override
-  String get featuresStocksPerformanceXirrDesc =>
-      '金額加權報酬率，反映考量資金進出時點與金額後的實質年化複利回報。';
-
-  @override
-  String get featuresStocksPerformanceTwr => '時間加權報酬率 (TWR)';
-
-  @override
-  String get featuresStocksPerformanceTwrIncomplete => '缺少部分收盤價';
-
-  @override
-  String get featuresStocksPerformanceTwrDesc =>
-      '消除資金進出規模影響，客觀評估投資組合資產配置與選股決策能力。';
-
-  @override
-  String featuresStocksPerformanceBenchmark(Object symbol) {
-    return '大盤基準報酬 ($symbol)';
+  String uiAppStockMissingRateNote(Object count) {
+    return '不含 $count 檔沒有匯率的股票';
   }
 
   @override
-  String get featuresStocksPerformanceExcessReturn => '超額報酬 (Alpha)';
+  String get uiAppStockTotalReturn => '總報酬（含股利）';
 
   @override
-  String get featuresStocksPerformanceTotalGain => '區間總收益';
+  String get uiAppStockTotalReturnParts => '帳面、已賣出、股利加總';
 
   @override
-  String get featuresStocksPerformanceNetFlow => '淨注入資金';
+  String get uiAppStockTotalReturnSum => '上面三項相加';
 
   @override
-  String get featuresStocksPerformanceAttributionTitle => '收益歸因分析（五因子）';
+  String get uiAppStockProfit => '帳面損益';
 
   @override
-  String get featuresStocksPerformanceAttributionDesc =>
-      '期末資產 = 期初資產 + 淨注入資金 + 總收益（已實現 + 未實現變動 + 股利 - 手續費與稅）';
+  String get uiAppStockProfitHint => '還沒賣。如果現在全賣，扣掉手續費和稅，大約賺賠多少';
 
   @override
-  String get featuresStocksPerformanceRealizedPl => '已實現損益';
+  String get uiAppStockRealized => '已賣出損益';
 
   @override
-  String get featuresStocksPerformanceUnrealizedChange => '未實現損益變動';
+  String get uiAppStockRealizedHint => '已經賣掉、確定的賺賠';
 
   @override
-  String get featuresStocksPerformanceDividends => '股利收入';
+  String uiAppStockRealizedIn(Object year) {
+    return '$year 年已賣出損益';
+  }
 
   @override
-  String get featuresStocksPerformanceFeesAndTaxes => '手續費與交易稅';
+  String get uiAppStockRealizedUnknown => '還沒有已賣出損益，所以先不算總報酬';
 
   @override
-  String get featuresStocksPerformanceStartValue => '期初資產市值';
+  String get uiAppStockDividend => '已領股利';
 
   @override
-  String get featuresStocksPerformanceContributions => '資金轉入／買入投入';
+  String get uiAppStockDividendHint => '已經入帳的現金股利';
 
   @override
-  String get featuresStocksPerformanceWithdrawals => '資金轉出／賣出取回';
+  String uiAppStockShares(Object count) {
+    return '$count 股';
+  }
 
   @override
-  String get featuresStocksPerformanceEndValue => '期末資產市值';
+  String get uiAppStockShareUnit => '股';
 
   @override
-  String get featuresStocksPerformanceTrendTitle => '資產市值與累計淨投入走勢';
+  String get uiAppStockShareCount => '股數';
 
   @override
-  String get featuresStocksPerformanceTrendMarketValue => '資產總市值';
+  String get uiAppStockDelisted => '已下市';
 
   @override
-  String get featuresStocksPerformanceTrendNetContributions => '累計淨投入資金';
+  String uiAppStockStalePrice(Object date) {
+    return '$date的價格';
+  }
 
   @override
-  String get featuresStocksPerformanceTrendNoData => '此區間尚無足夠走勢資料';
+  String get uiAppStockNoPrice => '沒有股價';
 
   @override
-  String get featuresStocksPerformanceFlowsTitle => '現金流與進出紀錄';
+  String get uiAppStockNoPriceHint => '還沒有股價，算不出市值和損益。可以按「更新股價」再查一次。';
 
   @override
-  String get featuresStocksPerformanceFlowDate => '日期';
+  String get uiAppStockNoPriceDelisted => '已經下市，沒有股價，算不出市值和損益。';
 
   @override
-  String get featuresStocksPerformanceFlowKind => '類別';
+  String get uiAppStockNoPriceReadOnly => '還沒有股價，算不出市值和損益。';
 
   @override
-  String get featuresStocksPerformanceFlowSymbol => '標的';
+  String get uiAppStockNoRate => '沒有匯率';
 
   @override
-  String get featuresStocksPerformanceFlowDirection => '方向';
+  String get uiAppStockNoDay => '沒有漲跌資料';
 
   @override
-  String get featuresStocksPerformanceFlowAmount => '金額';
+  String get uiAppStockNeverHeld => '還沒有買賣';
 
   @override
-  String get featuresStocksPerformanceFlowIn => '投入 (+)';
+  String get uiAppStockSortTitle => '排序';
 
   @override
-  String get featuresStocksPerformanceFlowOut => '取回 (-)';
+  String uiAppStockSortAgain(Object order) {
+    return '$order，再按一次反過來';
+  }
 
   @override
-  String get featuresStocksPerformanceFlowsEmpty => '此區間內無資金進出與交易紀錄';
+  String uiAppStockSortIs(Object name, Object order) {
+    return '排序：$name，$order';
+  }
+
+  @override
+  String get uiAppStockSeePrice => '換看現價';
+
+  @override
+  String get uiAppStockSeeProfit => '換看損益';
+
+  @override
+  String get uiAppStockMarketValue => '市值';
+
+  @override
+  String get uiAppStockReturnRate => '報酬率';
+
+  @override
+  String get uiAppStockDayChange => '今天漲跌';
+
+  @override
+  String get uiAppStockSymbol => '股票代號';
+
+  @override
+  String get uiAppStockSymbolOrName => '股票代號或名稱';
+
+  @override
+  String get uiAppStockEmpty => '記下買進，就能看到市值和損益';
+
+  @override
+  String get uiAppStockEmptyHint => '先加入一檔股票，再記買進。';
+
+  @override
+  String get uiAppStockEmptyReadOnly => '這本帳本還沒有股票。';
+
+  @override
+  String get uiAppStockAddStock => '加入股票';
+
+  @override
+  String get uiAppStockAddStockHint => '還沒有買，先放進清單';
+
+  @override
+  String get uiAppStockAddTitle => '要記什麼';
+
+  @override
+  String uiAppStockAddedStock(Object name) {
+    return '已加入 $name';
+  }
+
+  @override
+  String uiAppStockSavedStock(Object name) {
+    return '已改好 $name';
+  }
+
+  @override
+  String get uiAppStockEditStock => '改名稱與類型';
+
+  @override
+  String get uiAppStockNoMatch => '沒有符合的股票';
+
+  @override
+  String uiAppStockNoMatchHint(Object query) {
+    return '找不到「$query」。可以試試代號或名稱的一部分。';
+  }
+
+  @override
+  String get uiAppStockHoldings => '持股';
+
+  @override
+  String get uiAppStockTrades => '交易';
+
+  @override
+  String get uiAppStockDividends => '股利';
+
+  @override
+  String get uiAppStockProfitTab => '損益';
+
+  @override
+  String get uiAppStockPlans => '定期定額';
+
+  @override
+  String uiAppStockSoldOut(Object count) {
+    return '目前沒有持股 $count 檔';
+  }
+
+  @override
+  String get uiAppStockHide => '收起';
+
+  @override
+  String get uiAppStockShow => '展開';
+
+  @override
+  String get uiAppStockHideSold => '收起沒有持股的股票';
+
+  @override
+  String get uiAppStockShowSold => '展開沒有持股的股票';
+
+  @override
+  String get uiAppStockUpdatePrices => '更新股價';
+
+  @override
+  String get uiAppStockUpdatingPrices => '更新中';
+
+  @override
+  String uiAppStockPricesUpdated(Object count) {
+    return '$count 檔股價更新好了';
+  }
+
+  @override
+  String uiAppStockPricesPartly(Object count, Object names) {
+    return '更新了 $count 檔。查不到的保留原本的價格：$names';
+  }
+
+  @override
+  String get uiAppStockPricesFailed => '暫時查不到股價，保留原本的價格，等一下再試一次';
+
+  @override
+  String get uiAppStockNothingToUpdate => '沒有需要更新的股票，已下市的不會查';
+
+  @override
+  String get uiAppStockSettings => '股票設定';
+
+  @override
+  String get uiAppStockSettingsHint => '漲跌顏色、手續費、稅率、下市';
+
+  @override
+  String get uiAppStockSearch => '搜尋股票名稱或代號';
+
+  @override
+  String get uiAppStockSearchClose => '關閉搜尋';
+
+  @override
+  String get uiAppStockReadOnly => '唯讀';
+
+  @override
+  String get uiAppStockMyProfit => '我的帳面損益';
+
+  @override
+  String uiAppStockPriceIs(Object price) {
+    return '現價 $price';
+  }
+
+  @override
+  String uiAppStockUpSpoken(Object amount) {
+    return '上漲 $amount';
+  }
+
+  @override
+  String uiAppStockDownSpoken(Object amount) {
+    return '下跌 $amount';
+  }
+
+  @override
+  String get uiAppStockAvgCost => '平均成本';
+
+  @override
+  String get uiAppStockShareOfAll => '占全部股票';
+
+  @override
+  String get uiAppStockSellNet => '現在賣出，大約拿回';
+
+  @override
+  String get uiAppStockDividendRate => '含股利報酬率';
+
+  @override
+  String get uiAppStockChart => '股價走勢';
+
+  @override
+  String get uiAppStockMyCost => '我的成本';
+
+  @override
+  String get uiAppStockChartTwOnly => '走勢圖目前只有台股。';
+
+  @override
+  String get uiAppStockChartFailed => '暫時讀不到股價走勢';
+
+  @override
+  String get uiAppStockChartEmpty => '這段期間沒有股價';
+
+  @override
+  String get uiAppStockRange => '期間';
+
+  @override
+  String get uiAppStockSpan1m => '近 1 個月';
+
+  @override
+  String get uiAppStockSpan3m => '近 3 個月';
+
+  @override
+  String get uiAppStockSpan6m => '近 6 個月';
+
+  @override
+  String get uiAppStockSpan1y => '近 1 年';
+
+  @override
+  String get uiAppStockSpanAll => '這段期間';
+
+  @override
+  String get uiAppStockRange1m => '1月';
+
+  @override
+  String get uiAppStockRange3m => '3月';
+
+  @override
+  String get uiAppStockRange6m => '6月';
+
+  @override
+  String get uiAppStockRangeYtd => '今年';
+
+  @override
+  String get uiAppStockRange1y => '1年';
+
+  @override
+  String get uiAppStockRangeAll => '全部';
+
+  @override
+  String uiAppStockRangeUp(Object range, Object percent) {
+    return '$range漲了 $percent';
+  }
+
+  @override
+  String uiAppStockRangeDown(Object range, Object percent) {
+    return '$range跌了 $percent';
+  }
+
+  @override
+  String uiAppStockRangeFlat(Object range) {
+    return '$range持平';
+  }
+
+  @override
+  String get uiAppStockStockGone => '這檔股票已經不在清單裡';
+
+  @override
+  String get uiAppStockStockGoneHint => '可能在別的地方刪掉了。';
+
+  @override
+  String uiAppStockStockMenu(Object name) {
+    return '$name 的更多動作';
+  }
+
+  @override
+  String get uiAppStockRecordBuy => '記買進';
+
+  @override
+  String get uiAppStockRecordSell => '記賣出';
+
+  @override
+  String get uiAppStockRecordDividend => '記股利';
+
+  @override
+  String get uiAppStockRecords => '紀錄';
+
+  @override
+  String get uiAppStockNoRecords => '還沒有買賣或股利紀錄';
+
+  @override
+  String get uiAppStockRecordsFailed => '讀不到買賣和股利紀錄';
+
+  @override
+  String uiAppStockCountRecords(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String uiAppStockBoughtShares(Object count) {
+    return '買進 $count 股';
+  }
+
+  @override
+  String uiAppStockSoldShares(Object count) {
+    return '賣出 $count 股';
+  }
+
+  @override
+  String get uiAppStockDayTrade => '現股當沖';
+
+  @override
+  String get uiAppStockDayTradeHint => '同一天、同一個帳戶先買再賣，交易稅減半';
+
+  @override
+  String get uiAppStockFromDividend => '股利產生';
+
+  @override
+  String get uiAppStockFromDividendHint => '這一筆是股利產生的，請從股利紀錄修改。';
+
+  @override
+  String get uiAppStockFree => '配股';
+
+  @override
+  String get uiAppStockCashDividend => '現金股利';
+
+  @override
+  String uiAppStockPlusShares(Object count) {
+    return '配股 $count 股';
+  }
+
+  @override
+  String uiAppStockReinvested(Object count) {
+    return '再投入買 $count 股';
+  }
+
+  @override
+  String get uiAppStockWaiting => '等入帳';
+
+  @override
+  String get uiAppStockBuy => '買進';
+
+  @override
+  String get uiAppStockSell => '賣出';
+
+  @override
+  String uiAppStockInCurrency(Object what, Object currency) {
+    return '$what（$currency）';
+  }
+
+  @override
+  String get uiAppStockPriceEach => '每股價格';
+
+  @override
+  String get uiAppStockPickStock => '選一檔股票';
+
+  @override
+  String get uiAppStockSellAll => '全部賣出';
+
+  @override
+  String get uiAppStockOneLot => '1 張（1,000 股）';
+
+  @override
+  String uiAppStockCloseOn(Object date, Object price) {
+    return '用$date的價格 $price';
+  }
+
+  @override
+  String uiAppStockUsePrice(Object price) {
+    return '用現價 $price';
+  }
+
+  @override
+  String get uiAppStockFee => '手續費';
+
+  @override
+  String get uiAppStockTax => '交易稅';
+
+  @override
+  String get uiAppStockAuto => '自動';
+
+  @override
+  String get uiAppStockAutoLater => '自動計算';
+
+  @override
+  String get uiAppStockBackToAuto => '改回自動';
+
+  @override
+  String get uiAppStockOldAccount => '原本的帳戶（已停用或刪除）';
+
+  @override
+  String uiAppStockAmountIs(Object amount) {
+    return '成交 $amount';
+  }
+
+  @override
+  String uiAppStockFeeIs(Object amount) {
+    return '手續費 $amount';
+  }
+
+  @override
+  String uiAppStockTaxIs(Object amount) {
+    return '稅 $amount';
+  }
+
+  @override
+  String get uiAppStockYouPay => '要付';
+
+  @override
+  String get uiAppStockYouGet => '會拿回';
+
+  @override
+  String get uiAppStockAboutOutcome => '大約賺賠';
+
+  @override
+  String get uiAppStockNeedStock => '選一檔股票';
+
+  @override
+  String get uiAppStockNeedShares => '輸入大於 0 的股數';
+
+  @override
+  String get uiAppStockNeedPrice => '輸入大於 0 的價格';
+
+  @override
+  String get uiAppStockFeeInvalid => '手續費要是 0 以上的數字';
+
+  @override
+  String get uiAppStockTaxInvalid => '交易稅要是 0 以上的數字';
+
+  @override
+  String uiAppStockTooMany(Object count) {
+    return '超過持股，這天最多可以賣 $count 股';
+  }
+
+  @override
+  String get uiAppStockLoadingRecords => '還在讀取之前的紀錄，讀到就會存';
+
+  @override
+  String get uiAppStockRecordsNeeded => '讀不到帳戶或之前的紀錄，要先讀到才能存。內容都留著，等一下再按一次。';
+
+  @override
+  String get uiAppStockFormLoadFailed => '讀不到帳戶或之前的紀錄，要先讀到才能存。';
+
+  @override
+  String uiAppStockSavedBuy(Object name, Object count) {
+    return '已記 $name 買進 $count 股';
+  }
+
+  @override
+  String uiAppStockSavedSell(Object name, Object count) {
+    return '已記 $name 賣出 $count 股';
+  }
+
+  @override
+  String uiAppStockSavedEdit(Object name) {
+    return '已改好 $name';
+  }
+
+  @override
+  String uiAppStockSavedDividend(Object name) {
+    return '已記 $name 股利';
+  }
+
+  @override
+  String get uiAppStockDeleteBuy => '刪除這筆買進？';
+
+  @override
+  String get uiAppStockDeleteSell => '刪除這筆賣出？';
+
+  @override
+  String uiAppStockDeleteTradeHint(
+    Object name,
+    Object date,
+    Object count,
+    Object price,
+  ) {
+    return '$name，$date，$count 股，每股 $price。股數、成本和損益會重新計算。';
+  }
+
+  @override
+  String get uiAppStockSaveUnsure =>
+      '已經送出，但還不確定有沒有存好。先不要重新輸入，連線後按「查一下有沒有存好」，不會變成兩筆。';
+
+  @override
+  String get uiAppStockSaveAbsent => '剛才那次沒有存到。內容都留著，再按一次就會重新送出。';
+
+  @override
+  String get uiAppStockSaveOffline => '連不上網路，還沒有存。內容都留著，連線後再按一次。';
+
+  @override
+  String get uiAppStockSaveNotSent => '伺服器暫時沒有回應，還沒有存。內容都留著，等一下再試一次。';
+
+  @override
+  String get uiAppStockChangeUnsure => '還不確定有沒有改好。請再按一次，重複按結果也一樣。';
+
+  @override
+  String get uiAppStockChangedElsewhere => '這筆剛才在別的地方改過，所以沒有存。請關掉後重新打開再改。';
+
+  @override
+  String get uiAppStockGone => '這筆已經在別的地方刪掉了，沒有存到。';
+
+  @override
+  String get uiAppStockCheckAgain => '查一下有沒有存好';
+
+  @override
+  String get uiAppStockLeaveUnsure => '還不確定有沒有存好，要先離開嗎？';
+
+  @override
+  String get uiAppStockLeaveUnsureHint => '離開後請到紀錄看看，沒有的話再記一次。';
+
+  @override
+  String get uiAppStockLeave => '先離開';
+
+  @override
+  String get uiAppStockCashTotalHint => '填實際入帳的金額';
+
+  @override
+  String get uiAppStockGiftShares => '配股';
+
+  @override
+  String uiAppStockHeldThen(Object count) {
+    return '這天有 $count 股';
+  }
+
+  @override
+  String uiAppStockPerShare(Object amount) {
+    return '平均每股 $amount 元';
+  }
+
+  @override
+  String uiAppStockPerShareIn(Object amount) {
+    return '平均每股 $amount';
+  }
+
+  @override
+  String get uiAppStockPaidOn => '日期';
+
+  @override
+  String get uiAppStockPaidInto => '入款帳戶';
+
+  @override
+  String get uiAppStockNotFilled => '還沒填';
+
+  @override
+  String get uiAppStockNeedDividend => '現金股利和配股至少填一個';
+
+  @override
+  String get uiAppStockNeedPaidInto => '選股利入帳的帳戶';
+
+  @override
+  String get uiAppStockNeedReinvest => '填再買進的股數和價格，金額不能超過現金股利';
+
+  @override
+  String get uiAppStockReinvest => '用股利再買進';
+
+  @override
+  String get uiAppStockReinvestHint => '會自動加一筆買進';
+
+  @override
+  String get uiAppStockReinvestShares => '買進股數';
+
+  @override
+  String get uiAppStockReinvestPrice => '買進價格';
+
+  @override
+  String get uiAppStockEditDividend => '編輯股利';
+
+  @override
+  String get uiAppStockDeleteDividend => '刪除這筆股利？';
+
+  @override
+  String uiAppStockDeleteDividendHint(Object name, Object date, Object amount) {
+    return '$name，$date，$amount。入帳帳戶的餘額會扣回這筆股利。';
+  }
+
+  @override
+  String uiAppStockDeleteDividendGiftHint(
+    Object name,
+    Object date,
+    Object amount,
+  ) {
+    return '$name，$date，$amount。這筆股利產生的買進也會一起刪掉，股數會變少。';
+  }
+
+  @override
+  String get uiAppStockNeedSymbol => '輸入股票代號';
+
+  @override
+  String get uiAppStockTwSymbolWrong => '台股代號是 1 到 8 個數字或英文字母';
+
+  @override
+  String get uiAppStockUsSymbolWrong => '美股代號是英文字母開頭，例如 AAPL';
+
+  @override
+  String get uiAppStockSymbolMissing => '查不到這個代號，請確認有沒有打錯。名稱可以自己填。';
+
+  @override
+  String get uiAppStockStockType => '類型';
+
+  @override
+  String get uiAppStockStockTypeHint => '賣出時的交易稅率不同';
+
+  @override
+  String get uiAppStockStockTypeEditHint => '改類型後，沒有自己填過的交易稅會重新計算。';
+
+  @override
+  String get uiAppStockMarkDelisted => '標示為已下市';
+
+  @override
+  String get uiAppStockDelistHint => '之後不會再查股價';
+
+  @override
+  String get uiAppStockRelist => '取消已下市';
+
+  @override
+  String uiAppStockDelistedDone(Object name) {
+    return '$name 標示為已下市，之後不會再查股價';
+  }
+
+  @override
+  String uiAppStockRelistedDone(Object name) {
+    return '$name 取消已下市，之後會再查股價';
+  }
+
+  @override
+  String get uiAppStockDeleteStock => '刪除這檔股票';
+
+  @override
+  String uiAppStockDeleteStockTitle(Object name) {
+    return '刪除 $name？';
+  }
+
+  @override
+  String uiAppStockDeleteStockHint(Object trades, Object dividends) {
+    return '$trades 筆買賣、$dividends 筆股利和它的定期定額會一起刪掉，不能復原。';
+  }
+
+  @override
+  String get uiAppStockDeleteStockAll => '所有買賣、股利和它的定期定額會一起刪掉，不能復原。';
+
+  @override
+  String get uiAppStockAddPlan => '新增定期定額';
+
+  @override
+  String get uiAppStockEditPlan => '編輯定期定額';
+
+  @override
+  String get uiAppStockPlanAmount => '每次扣款';
+
+  @override
+  String get uiAppStockNeedPlanAmount => '輸入每次要扣的金額';
+
+  @override
+  String get uiAppStockStartsOn => '從哪天開始';
+
+  @override
+  String get uiAppStockPaidFrom => '從哪個帳戶扣';
+
+  @override
+  String get uiAppStockEveryDay => '每天';
+
+  @override
+  String uiAppStockEveryWeek(Object day) {
+    return '每$day';
+  }
+
+  @override
+  String uiAppStockEveryMonth(Object day) {
+    return '每月 $day 日';
+  }
+
+  @override
+  String uiAppStockEveryYear(Object date) {
+    return '每年 $date';
+  }
+
+  @override
+  String get uiAppStockWeekday1 => '週一';
+
+  @override
+  String get uiAppStockWeekday2 => '週二';
+
+  @override
+  String get uiAppStockWeekday3 => '週三';
+
+  @override
+  String get uiAppStockWeekday4 => '週四';
+
+  @override
+  String get uiAppStockWeekday5 => '週五';
+
+  @override
+  String get uiAppStockWeekday6 => '週六';
+
+  @override
+  String get uiAppStockWeekday7 => '週日';
+
+  @override
+  String uiAppStockEachTime(Object amount) {
+    return '每次 $amount';
+  }
+
+  @override
+  String uiAppStockNextOn(Object date) {
+    return '下次 $date';
+  }
+
+  @override
+  String get uiAppStockNextSoon => '等收盤價出來就會記下買進';
+
+  @override
+  String uiAppStockAboutShares(Object count) {
+    return '照現價大約買 $count 股';
+  }
+
+  @override
+  String uiAppStockPlanTooSmall(Object price) {
+    return '現價 $price，這個金額買不到 1 股，那次就不會買。';
+  }
+
+  @override
+  String uiAppStockWillCatchUp(Object count) {
+    return '開始日在今天以前，會一次補記 $count 次買進。';
+  }
+
+  @override
+  String uiAppStockSavedPlan(Object name) {
+    return '已存好 $name 的定期定額';
+  }
+
+  @override
+  String get uiAppStockDeletePlan => '刪除這個定期定額？';
+
+  @override
+  String uiAppStockDeletePlanHint(Object name, Object amount) {
+    return '$name，每次 $amount。已經買進的紀錄會留著，之後不再買。';
+  }
+
+  @override
+  String get uiAppStockPlansActive => '使用中';
+
+  @override
+  String get uiAppStockPlansPaused => '已暫停';
+
+  @override
+  String get uiAppStockPaused => '已暫停';
+
+  @override
+  String get uiAppStockPausedHint => '恢復後從下一次開始買，暫停期間的不會補買。';
+
+  @override
+  String uiAppStockPlanSwitch(Object name) {
+    return '$name 定期定額';
+  }
+
+  @override
+  String uiAppStockPlanPaused(Object name) {
+    return '已暫停 $name 的定期定額';
+  }
+
+  @override
+  String uiAppStockPlanResumed(Object name) {
+    return '已恢復 $name 的定期定額';
+  }
+
+  @override
+  String get uiAppStockNoPlans => '固定時間買進，會自動幫你記下來';
+
+  @override
+  String get uiAppStockNoPlansHint => '設定金額和日期，到了那天就照收盤價記一筆買進。';
+
+  @override
+  String get uiAppStockNoPlansNoStock => '先加入一檔股票，再設定定期定額。';
+
+  @override
+  String get uiAppStockNoPlansReadOnly => '這本帳本還沒有定期定額。';
+
+  @override
+  String get uiAppStockNext30Days => '接下來 30 天會扣';
+
+  @override
+  String get uiAppStockNothingComing => '沒有要扣的';
+
+  @override
+  String get uiAppStockAll => '全部';
+
+  @override
+  String get uiAppStockAllStocks => '全部股票';
+
+  @override
+  String get uiAppStockNoTrades => '還沒有買賣紀錄';
+
+  @override
+  String get uiAppStockNoTradesHint => '記下第一筆買進，就會列在這裡。';
+
+  @override
+  String uiAppStockMonth(Object month) {
+    return '$month月';
+  }
+
+  @override
+  String uiAppStockYearMonth(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String uiAppStockYear(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String get uiAppStockEarlierYear => '前一年';
+
+  @override
+  String get uiAppStockLaterYear => '後一年';
+
+  @override
+  String get uiAppStockNoDividends => '還沒有股利紀錄';
+
+  @override
+  String get uiAppStockNoDividendsHint => '可以自己記，或自動查持有期間發過的股利。';
+
+  @override
+  String get uiAppStockNoDividendsReadOnly => '這本帳本還沒有股利紀錄。';
+
+  @override
+  String uiAppStockNoDividendYear(Object year) {
+    return '$year 年還沒有股利';
+  }
+
+  @override
+  String uiAppStockReceivedIn(Object year) {
+    return '$year 年已領';
+  }
+
+  @override
+  String get uiAppStockStillComing => '預計還會領 ';
+
+  @override
+  String get uiAppStockReceived => '已領';
+
+  @override
+  String get uiAppStockEstimated => '預估';
+
+  @override
+  String get uiAppStockEstimatedHint => '預估是照去年同一個月每股發的金額，乘上現在的股數。不是公司公告的。';
+
+  @override
+  String get uiAppStockByMonth => '每個月';
+
+  @override
+  String get uiAppStockSyncDividends => '自動查股利';
+
+  @override
+  String get uiAppStockSyncing => '正在查股利';
+
+  @override
+  String get uiAppStockSyncHint => '照你持有的期間，把發過的股利補進來';
+
+  @override
+  String get uiAppStockSyncingHint => '要幾分鐘，可以先看別頁';
+
+  @override
+  String uiAppStockSynced(Object count) {
+    return '補了 $count 筆股利';
+  }
+
+  @override
+  String get uiAppStockSyncedNone => '沒有要補的股利';
+
+  @override
+  String get uiAppStockSyncUnsure => '還沒收到結果，伺服器可能還在查。過幾分鐘往下拉更新看看。';
+
+  @override
+  String uiAppStockReviewCount(Object count) {
+    return '$count 筆要你確認';
+  }
+
+  @override
+  String get uiAppStockReviewHint => '自動查的時候沒有記下來';
+
+  @override
+  String get uiAppStockReviewTitle => '要確認的股利';
+
+  @override
+  String get uiAppStockNoSales => '還沒有賣出紀錄';
+
+  @override
+  String get uiAppStockNoSalesHint => '賣出股票後，賺賠會列在這裡。';
+
+  @override
+  String get uiAppStockByStock => '依個股';
+
+  @override
+  String get uiAppStockByYear => '依年份';
+
+  @override
+  String get uiAppStockBySale => '每一筆';
+
+  @override
+  String get uiAppStockAllYears => '全部年份';
+
+  @override
+  String uiAppStockSoldTimes(Object count) {
+    return '賣出 $count 次';
+  }
+
+  @override
+  String get uiAppStockFeeTitle => '手續費';
+
+  @override
+  String get uiAppStockTaxTitle => '賣出的交易稅';
+
+  @override
+  String get uiAppStockFeeRate => '手續費率';
+
+  @override
+  String get uiAppStockFeeDiscount => '折扣';
+
+  @override
+  String get uiAppStockFeeMinLot => '整股最低';
+
+  @override
+  String get uiAppStockFeeMinOdd => '零股最低';
+
+  @override
+  String get uiAppStockTaxStock => '股票';
+
+  @override
+  String get uiAppStockTaxEtf => 'ETF';
+
+  @override
+  String get uiAppStockTaxWarrant => '權證';
+
+  @override
+  String get uiAppStockTaxMin => '最低';
+
+  @override
+  String get uiAppStockZheUnit => '折';
+
+  @override
+  String get uiAppStockYuanUnit => '元';
+
+  @override
+  String uiAppStockFeeExample(Object fee, Object tax) {
+    return '例如成交 100,000 元：手續費 $fee 元，賣出股票再加交易稅 $tax 元。';
+  }
+
+  @override
+  String uiAppStockSettingPositive(Object most) {
+    return '要大於 0，最多 $most';
+  }
+
+  @override
+  String uiAppStockSettingRange(Object most) {
+    return '要是 0 到 $most';
+  }
+
+  @override
+  String uiAppStockSettingWhole(Object most) {
+    return '要是 0 到 $most 的整數';
+  }
+
+  @override
+  String get uiAppStockSettingsSaved => '已存好股票設定';
+
+  @override
+  String get uiAppStockDayPartialUnknown => '有股票的漲跌還沒有資料，沒有算進去';
+
+  @override
+  String uiAppStockDayGain(Object day) {
+    return '$day賺賠';
+  }
+
+  @override
+  String get uiAppStockDividendUnknown => '有外幣股利還沒有匯率，所以先不算總報酬';
+
+  @override
+  String uiAppStockNoRateHint(Object currency) {
+    return '還沒有 $currency 的匯率，所以沒有算進總市值和總報酬。';
+  }
+
+  @override
+  String get uiAppStockFalling => '由大到小';
+
+  @override
+  String get uiAppStockRising => '由小到大';
+
+  @override
+  String get uiAppStockFirstBuy => '記第一筆買進';
+
+  @override
+  String get uiAppStockAddOnly => '只加入股票';
+
+  @override
+  String get uiAppStockNotHeld => '目前沒有持股';
+
+  @override
+  String uiAppStockStockCount(Object count) {
+    return '$count 檔';
+  }
+
+  @override
+  String uiAppStockPricesNone(Object names) {
+    return '查不到股價，都保留原本的價格：$names';
+  }
+
+  @override
+  String get uiAppStockPricesOffline => '連不上網路，股價沒有更新';
+
+  @override
+  String uiAppStockAndMore(Object count) {
+    return '等 $count 檔';
+  }
+
+  @override
+  String get uiAppStockCostAll => '總成本';
+
+  @override
+  String get uiAppStockProfitRate => '帳面報酬率';
+
+  @override
+  String get uiAppStockAboutTwd => '約當台幣';
+
+  @override
+  String get uiAppStockPrice => '現價';
+
+  @override
+  String get uiAppStockUs => '美股';
+
+  @override
+  String uiAppStockDividendMonths(Object months) {
+    return '$months配息';
+  }
+
+  @override
+  String get uiAppStockNetFee => '已扣手續費';
+
+  @override
+  String get uiAppStockNetTax => '、稅';
+
+  @override
+  String uiAppStockEachPrice(Object price) {
+    return '每股 $price';
+  }
+
+  @override
+  String uiAppStockAllRecords(Object count) {
+    return '看全部 $count 筆';
+  }
+
+  @override
+  String uiAppStockCanSell(Object count) {
+    return '最多可以賣 $count 股';
+  }
+
+  @override
+  String uiAppStockCanSellLater(Object count) {
+    return '之後還有賣出，這天最多可以賣 $count 股';
+  }
+
+  @override
+  String get uiAppStockNothingToSell => '這天沒有持股可以賣';
+
+  @override
+  String uiAppStockAfterShares(Object count) {
+    return '之後持有 $count 股';
+  }
+
+  @override
+  String get uiAppStockStatusHint => '已下市的不會再查股價';
 
   @override
   String get offlineDraftsLogoutWarningTitle => '仍有未送出的草稿';
 
   @override
   String offlineDraftsLogoutWarningHint(Object count) {
-    return '你有 $count 筆草稿尚未入帳。登出後草稿會保留在本機，以同一個帳號登入時可以再次找到；它們不會自動入帳。';
+    return '你有 $count 筆草稿尚未入帳。登出後草稿會保留在這台裝置，以同一個帳號登入時可以再次找到；它們不會自動入帳。';
   }
-
-  @override
-  String get settingsWidgetHideAmountsTitle => 'Widget 隱藏金額';
-
-  @override
-  String get settingsWidgetHideAmountsSubtitle => '桌面 Widget 預設不顯示金額，避免財務資訊外洩';
 
   @override
   String get uxBookkeeping => '記帳';
 
   @override
-  String get uxLedgerTools => '帳務管理';
+  String get uiAppInvest => '投資';
 
   @override
-  String get uxBudgetsAndReports => '預算與報表';
+  String get uiAppReports => '報表';
 
   @override
-  String get uxSettingsAndHelp => '設定與說明';
+  String get uiAppNavigation => '主要導覽';
 
   @override
-  String get uxPreferences => '個人偏好';
+  String get uiAppAddHint => '長按可選支出、收入或轉帳';
 
   @override
-  String get uxSecurity => '帳號與安全';
+  String get uiAppAddReadOnly => '這本帳本是唯讀，不能記帳。可以切換到其他帳本，或請擁有者開放編輯。';
 
   @override
-  String get uxNotificationsAndIntegrations => '通知與整合';
+  String get uiAppLedgerShared => '共用帳本';
 
   @override
-  String get uxDataAndAdmin => '資料與管理';
+  String uiAppLedgerNow(Object name) {
+    return '目前帳本：$name';
+  }
 
   @override
-  String get uxTransactionDetails => '交易細節';
+  String uiAppAddToLedger(Object name) {
+    return '記到$name';
+  }
 
   @override
-  String get uxIncludedInStats => '僅顯示計入統計的交易';
+  String get uiAppEditNavTitle => '選擇底部的兩格';
 
   @override
-  String get uxAdvancedOptions => '進階選項';
+  String get uiAppEditNavHint => '首頁、記一筆和更多的位置固定。沒選的項目都在「更多」裡。';
 
   @override
-  String get uxDrafts => '待處理草稿';
+  String get uiAppNavLeft => '左邊';
 
   @override
-  String get uxStockTools => '股票工具';
+  String get uiAppNavRight => '右邊';
 
   @override
-  String get uxStockView => '股票頁面';
+  String get uiAppNavSwap => '左右對調';
 
   @override
-  String get uxReportOptions => '報表選項';
+  String get uiAppHideAmounts => '隱藏金額';
 
   @override
-  String get uxViewReports => '查看報表';
+  String get uiAppShowAmounts => '顯示金額';
 
   @override
-  String get uxViewAllTransactions => '查看全部交易';
+  String get uiAppAmountHidden => '金額已隱藏';
 
   @override
-  String get uxDashboardDetails => '財務分析';
+  String uiAppUp(Object amount) {
+    return '上漲 $amount';
+  }
+
+  @override
+  String uiAppDown(Object amount) {
+    return '下跌 $amount';
+  }
+
+  @override
+  String get uiAppUndo => '復原';
+
+  @override
+  String get uiAppRetry => '再試一次';
+
+  @override
+  String get uiAppDone => '完成';
+
+  @override
+  String get uiAppYesterday => '昨天';
+
+  @override
+  String get uiAppWeekdays => '週一,週二,週三,週四,週五,週六,週日';
+
+  @override
+  String get uiAppPickDate => '選擇日期';
+
+  @override
+  String get uiAppLoading => '讀取中';
+
+  @override
+  String uiAppRemoveFilter(Object name) {
+    return '移除「$name」';
+  }
+
+  @override
+  String get uiAppErrorTitle => '暫時讀不到資料';
+
+  @override
+  String get uiAppErrorBody => '你的資料沒有受影響。確認網路後再試一次。';
+
+  @override
+  String uiAppProgressUsed(Object used) {
+    return '已用 $used%';
+  }
+
+  @override
+  String uiAppProgressKept(Object kept) {
+    return '固定支出先留 $kept%';
+  }
+
+  @override
+  String uiAppProgressOver(Object over) {
+    return '超出 $over%';
+  }
+
+  @override
+  String get uiAppGainColor => '漲跌顏色';
+
+  @override
+  String get uiAppGainRed => '紅漲綠跌';
+
+  @override
+  String get uiAppGainGreen => '綠漲紅跌';
+
+  @override
+  String get uiAppChoose => '請選擇';
+
+  @override
+  String get uiAddSave => '存好';
+
+  @override
+  String get uiAddSaveEdit => '存好修改';
+
+  @override
+  String get uiAddEditExpense => '編輯支出';
+
+  @override
+  String get uiAddEditIncome => '編輯收入';
+
+  @override
+  String get uiAddEditTransfer => '編輯轉帳';
+
+  @override
+  String uiAddAmountIs(Object amount, Object currency) {
+    return '金額 $amount $currency';
+  }
+
+  @override
+  String get uiAddNeedAmount => '先輸入金額';
+
+  @override
+  String get uiAddNotPositive => '金額要大於 0';
+
+  @override
+  String get uiAddDivideByZero => '不能除以 0';
+
+  @override
+  String get uiAddTooBig => '金額超過上限';
+
+  @override
+  String get uiAddNowCommon => '這個時間常用';
+
+  @override
+  String get uiAddCommon => '常用分類';
+
+  @override
+  String get uiAddAllCategories => '全部分類';
+
+  @override
+  String get uiAddNeedCategory => '選一個分類';
+
+  @override
+  String get uiAddNoCategories => '還沒有可以選的子分類。到「更多」的「分類管理」新增後就能記帳。';
+
+  @override
+  String get uiAddNoChildren => '這個分類底下還沒有子分類';
+
+  @override
+  String get uiAddSearchCategory => '搜尋分類或店名';
+
+  @override
+  String get uiAddCategoryNotFound => '沒有符合的分類';
+
+  @override
+  String uiAddUsedAt(Object shop) {
+    return '記過「$shop」';
+  }
+
+  @override
+  String get uiAddPickAccount => '選擇帳戶';
+
+  @override
+  String get uiAddPickDate => '選日期';
+
+  @override
+  String get uiAddNote => '店名或備註';
+
+  @override
+  String get uiAddTags => '標籤';
+
+  @override
+  String get uiAddPhotos => '照片';
+
+  @override
+  String uiAddPhotoCount(Object count) {
+    return '照片 $count';
+  }
+
+  @override
+  String get uiAddScan => '掃收據';
+
+  @override
+  String get uiAddMore => '更多';
+
+  @override
+  String get uiAddExcludeHint => '不算進收支、預算和報表，帳戶餘額仍會變動';
+
+  @override
+  String get uiAddSearchTag => '搜尋或新增標籤';
+
+  @override
+  String uiAddCreateTag(Object name) {
+    return '新增「$name」';
+  }
+
+  @override
+  String get uiAddNoTags => '還沒有標籤，輸入名稱就能新增';
+
+  @override
+  String uiAddTagsFull(Object count) {
+    return '一筆最多 $count 個標籤';
+  }
+
+  @override
+  String get uiAddMorePhotos => '再加照片';
+
+  @override
+  String get uiAddViewPhoto => '看大圖';
+
+  @override
+  String get uiAddRemovePhoto => '移除照片';
+
+  @override
+  String get uiAddPhotoDenied => '沒有相機或相簿的權限。到手機的設定開啟後再試一次。';
+
+  @override
+  String get uiAddPhotosLost => '上次選的照片已經不在手機的暫存區，請重新加入。';
+
+  @override
+  String uiAddPhotosRejected(Object reason) {
+    return '交易已經記好，但照片沒有上傳：$reason';
+  }
+
+  @override
+  String uiAddAboutTwd(Object amount) {
+    return '約 NT\$$amount';
+  }
+
+  @override
+  String get uiAddSystemRate => '用系統匯率';
+
+  @override
+  String uiAddRate(Object rate) {
+    return '匯率 $rate';
+  }
+
+  @override
+  String uiAddRateManual(Object rate) {
+    return '自訂匯率 $rate';
+  }
+
+  @override
+  String uiAddFeeRate(Object rate) {
+    return '手續費 $rate%';
+  }
+
+  @override
+  String uiAddFeeManual(Object amount) {
+    return '手續費 $amount';
+  }
+
+  @override
+  String get uiAddRateTitle => '匯率與手續費';
+
+  @override
+  String get uiAddFeeInvalid => '手續費要是 0 以上的數字';
+
+  @override
+  String get uiAddSearchCurrency => '搜尋或輸入三個字母的代碼';
+
+  @override
+  String uiAddUseCurrency(Object currency) {
+    return '使用 $currency';
+  }
+
+  @override
+  String uiAddCurrencyFollowed(Object currency) {
+    return '幣別跟著帳戶改成 $currency 了';
+  }
+
+  @override
+  String uiAddCurrencyBack(Object currency) {
+    return '改回 $currency';
+  }
+
+  @override
+  String get uiAddFrom => '轉出';
+
+  @override
+  String get uiAddTo => '轉入';
+
+  @override
+  String get uiAddSwap => '轉出和轉入對調';
+
+  @override
+  String get uiAddNeedFrom => '選擇轉出帳戶';
+
+  @override
+  String get uiAddNeedTo => '選擇轉入帳戶';
+
+  @override
+  String get uiAddCrossCurrency => '兩個帳戶的幣別不同，請分開記一筆支出和一筆收入';
+
+  @override
+  String uiAddAfter(Object name) {
+    return '轉出後 $name 剩下';
+  }
+
+  @override
+  String get uiAddTransferLocked => '要換帳戶，請刪掉這筆轉帳後重新記。';
+
+  @override
+  String get uiAddTransferNoExtras => '轉帳不能加標籤和照片，剛才選的不會存進去。';
+
+  @override
+  String get uiAddContinuous => '連續記帳';
+
+  @override
+  String get uiAddContinuousOn => '連續記帳中';
+
+  @override
+  String uiAddTally(Object count) {
+    return '已記 $count 筆';
+  }
+
+  @override
+  String uiAddTallyDrafts(Object count) {
+    return '草稿 $count 筆';
+  }
+
+  @override
+  String uiAddSaved(Object item) {
+    return '已記 $item';
+  }
+
+  @override
+  String uiAddEdited(Object item) {
+    return '已改好 $item';
+  }
+
+  @override
+  String uiAddTodayTotal(Object amount) {
+    return '今天共 $amount';
+  }
+
+  @override
+  String uiAddUndone(Object item) {
+    return '已復原 $item';
+  }
+
+  @override
+  String get uiAddUndoGone => '這一筆已經不在帳上了';
+
+  @override
+  String get uiAddUndoOtherLedger => '已經換到別的帳本，沒有復原。切回原本的帳本後再刪除這一筆。';
+
+  @override
+  String get uiAddUndoFailed => '沒有復原成功，這一筆可能還在帳上。請到交易清單確認。';
+
+  @override
+  String get uiAddUnsure => '上次可能已經記好，目前無法確認。內容都留著，連線後再按一次「存好」，不會變成兩筆。';
+
+  @override
+  String uiAddLast(Object item) {
+    return '上次還沒存：$item';
+  }
+
+  @override
+  String get uiAddResume => '接續';
+
+  @override
+  String get uiAddOffline => '連不上伺服器，還不確定有沒有存到。內容都留著，連線後再按一次就好。';
+
+  @override
+  String get uiAddServerBusy => '伺服器暫時沒有回應。內容都留著，等一下再試一次。';
+
+  @override
+  String get uiAddRefused => '伺服器沒有接受這次的內容。請檢查金額、分類與帳戶，再試一次。';
+
+  @override
+  String get uiAddOddReply =>
+      '收到的回應不對，可能是公共 Wi-Fi 要先登入。內容都留著，連上網路後再按一次，不會變成兩筆。';
+
+  @override
+  String get uiAddScanFailed => '沒有辨識成功，請自己輸入金額。';
+
+  @override
+  String get uiAddOtherLedger => '你已經換到別的帳本，這一筆記在原本的帳本。';
+
+  @override
+  String get uiAddEditGone => '這筆已經在別的地方刪掉了，沒有存到。';
+
+  @override
+  String get uiAddConflictTitle => '這筆剛才在別的地方改過';
+
+  @override
+  String get uiAddConflictHint => '先看現在的內容，再決定要留哪一個。';
+
+  @override
+  String get uiAddConflictLatest => '現在的內容';
+
+  @override
+  String get uiAddConflictMine => '你改的';
+
+  @override
+  String get uiAddConflictUseLatest => '改用現在的內容';
+
+  @override
+  String get uiAddConflictUseMine => '存我改的';
+
+  @override
+  String get uiAddDiscardTitle => '放棄這次的修改？';
+
+  @override
+  String get uiAddDiscard => '放棄修改';
+
+  @override
+  String get uiAddKeepEditing => '繼續編輯';
+
+  @override
+  String get uiAddKeyAdd => '加';
+
+  @override
+  String get uiAddKeySubtract => '減';
+
+  @override
+  String get uiAddKeyMultiply => '乘以';
+
+  @override
+  String get uiAddKeyDivide => '除以';
+
+  @override
+  String get uiAddKeyPoint => '小數點';
+
+  @override
+  String get uiAddKeyDelete => '刪除一個數字，長按全部清除';
+
+  @override
+  String get uiAddKeyDoubleZero => '兩個零';
+
+  @override
+  String get uiAddOtherCurrency => '其他幣別';
+
+  @override
+  String get uiAddCurrencyCode => '三個字母的幣別代碼';
+
+  @override
+  String get uiAddNoAccount => '不指定帳戶';
+
+  @override
+  String get uiAppHomeReadOnly => '唯讀';
+
+  @override
+  String get uiAppHomeSearch => '搜尋交易';
+
+  @override
+  String get uiAppHomeTodo => '待處理';
+
+  @override
+  String uiAppHomeTodoCount(Object count) {
+    return '待處理，$count 件';
+  }
+
+  @override
+  String get uiAppHomeTodoEmpty => '目前沒有要處理的事';
+
+  @override
+  String uiAppHomeTodoMore(Object count) {
+    return '還有 $count 件';
+  }
+
+  @override
+  String get uiAppHomeNetWorth => '總資產';
+
+  @override
+  String get uiAppHomeMonthExpense => '本月支出';
+
+  @override
+  String uiAppHomeUnpriced(Object count) {
+    return '$count 檔股票沒有股價，沒算進去';
+  }
+
+  @override
+  String uiAppHomeNoRate(Object codes) {
+    return '$codes 沒有匯率，沒算進去';
+  }
+
+  @override
+  String uiAppHomeInvoices(Object count) {
+    return '$count 張發票待確認';
+  }
+
+  @override
+  String get uiAppHomeInvoicesDo => '去確認';
+
+  @override
+  String get uiAppHomeInvoicesWeb => '會打開網頁版';
+
+  @override
+  String uiAppHomeUncategorized(Object count) {
+    return '$count 筆還沒分類';
+  }
+
+  @override
+  String get uiAppHomeUncategorizedDo => '去分類';
+
+  @override
+  String uiAppHomeRecurring(Object count) {
+    return '$count 筆固定收支停住了';
+  }
+
+  @override
+  String get uiAppHomeRecurringDo => '去修正';
+
+  @override
+  String uiAppHomeShortfall(Object date) {
+    return '$date 銀行餘額可能不夠';
+  }
+
+  @override
+  String get uiAppHomeShortfallDo => '看帳戶';
+
+  @override
+  String get uiAppHomeRecent => '最近交易';
+
+  @override
+  String get uiAppHomeAll => '全部';
+
+  @override
+  String get uiAppHomeRecentEmpty => '這個月還沒有紀錄';
+
+  @override
+  String get uiAppHomeSpending => '花在哪裡';
+
+  @override
+  String get uiAppHomeSpendingEmpty => '這個月還沒有支出';
+
+  @override
+  String get uiAppHomeIncomeEmpty => '這個月還沒有收入';
+
+  @override
+  String uiAppHomeTotal(Object amount) {
+    return '共 $amount';
+  }
+
+  @override
+  String uiAppHomeRowMore(Object amount) {
+    return '多 $amount';
+  }
+
+  @override
+  String uiAppHomeRowLess(Object amount) {
+    return '少 $amount';
+  }
+
+  @override
+  String get uiAppHomeRowSame => '一樣';
+
+  @override
+  String uiAppHomeUpcoming(Object days) {
+    return '接下來 $days 天';
+  }
+
+  @override
+  String uiAppHomeUpcomingEmpty(Object days) {
+    return '接下來 $days 天沒有固定收支';
+  }
+
+  @override
+  String uiAppHomeInDays(Object days) {
+    return '$days 天後';
+  }
+
+  @override
+  String get uiAppHomeTomorrow => '明天';
+
+  @override
+  String get uiAppHomeCash => '現金與銀行';
+
+  @override
+  String get uiAppHomeStocks => '投資';
+
+  @override
+  String get uiAppHomeDebt => '信用卡欠款';
+
+  @override
+  String get uiAppHomeVsMonthEnd => '比上月底';
+
+  @override
+  String get uiAppHomeWorthMissing => '有些月份缺股價或匯率，沒有畫出來';
+
+  @override
+  String get uiAppHomeAccounts => '帳戶';
+
+  @override
+  String get uiAppHomeHeatmap => '每日消費';
+
+  @override
+  String get uiAppHomeHeatmapHint => '點一天看金額，再點一次看明細';
+
+  @override
+  String get uiAppHomeMarketValue => '總市值';
+
+  @override
+  String get uiAppHomeBookProfit => '帳面損益';
+
+  @override
+  String get uiAppHomeHoldings => '持股';
+
+  @override
+  String get uiAppHomeInvestEmpty => '還沒有持股';
+
+  @override
+  String get uiAppHomeGoals => '目標';
+
+  @override
+  String get uiAppHomeGoalsEmpty => '還沒有目標';
+
+  @override
+  String get uiAppHomeGoalDone => '達成了';
+
+  @override
+  String get uiAppHomeGoalBehind => '進度落後';
+
+  @override
+  String uiAppHomeGoalBy(Object date) {
+    return '$date 前';
+  }
+
+  @override
+  String get uiAppHomeFailed => '這一塊暫時讀不到';
+
+  @override
+  String get uiAppHomeEdit => '編輯首頁';
+
+  @override
+  String get uiAppHomeEditHint => '大數字、小卡和待處理固定在最上面。按住左邊的點可以拉動，也可以按上下鍵換順序。';
+
+  @override
+  String get uiAppHomeEditReset => '恢復預設';
+
+  @override
+  String uiAppHomeEditUp(Object name) {
+    return '$name往上移';
+  }
+
+  @override
+  String uiAppHomeEditDown(Object name) {
+    return '$name往下移';
+  }
+
+  @override
+  String uiAppHomeEditShow(Object name) {
+    return '顯示$name';
+  }
+
+  @override
+  String uiAppHomeEditDrag(Object name) {
+    return '拉動$name';
+  }
+
+  @override
+  String get uiAppHomeEditSaved => '首頁改好了';
+
+  @override
+  String get uiAppHomeEditSavedHere => '先存在這台裝置，連上網路後會同步';
+
+  @override
+  String get uiAppHomeEditRestored => '已改回原本的樣子';
+
+  @override
+  String uiAppHomeStale(Object time) {
+    return '更新失敗，先顯示 $time 的資料';
+  }
+
+  @override
+  String uiAppHomeOffline(Object time) {
+    return '沒有網路，先顯示 $time 的資料';
+  }
+
+  @override
+  String uiAppHomeWaiting(Object time) {
+    return '更新中，先顯示 $time 的資料';
+  }
+
+  @override
+  String get uiAppHomeFirstFailed => '讀不到首頁，你的紀錄沒有受影響';
+
+  @override
+  String get uiAppOldServerTitle => '這裡還讀不到';
+
+  @override
+  String get uiAppOldServerBody =>
+      '伺服器還是舊的版本，要等它更新才看得到這裡。你的資料都還在，請稍後再試，或請管理員更新。';
+
+  @override
+  String get uiAppOldServerAct => '伺服器還是舊的版本，還不能這樣做，什麼都沒有改變。請稍後再試，或請管理員更新。';
+
+  @override
+  String get uiAppOldServerHome =>
+      '伺服器還是舊的版本，所以讀不到首頁。請稍後再試，或請管理員更新。記帳和其他頁面照常能用。';
+
+  @override
+  String uiAppOldServerStale(Object time) {
+    return '伺服器還是舊的版本，這是 $time 的內容。請稍後再試，或請管理員更新。';
+  }
+
+  @override
+  String get uiAppOldServerTotal => '伺服器還是舊的版本，暫時算不出總資產。帳戶和記帳照常能用。';
+
+  @override
+  String get uiAppHomeFirstOffline => '沒有網路，連上後會自動更新';
+
+  @override
+  String uiAppHomeCalc(Object month) {
+    return '$month 月怎麼算的';
+  }
+
+  @override
+  String get uiAppHomeCalcOpen => '看怎麼算的';
+
+  @override
+  String get uiAppHomeCalcBudget => '總預算';
+
+  @override
+  String get uiAppHomeBalance => '結餘';
+
+  @override
+  String uiAppHomeMonth(Object month) {
+    return '$month 月';
+  }
+
+  @override
+  String get uiAppHomePartial => '有些沒算進去';
+
+  @override
+  String get uiAppHomeWorthYear => '近一年';
+
+  @override
+  String get uiAppHomeWorthEmpty => '加入帳戶後，就能看到走勢';
+
+  @override
+  String get uiAppHomeManageLedgers => '管理帳本';
 
   @override
   String get uxEditPrimaryNavigation => '編輯常用導覽';
-
-  @override
-  String get uxEditPrimaryNavigationDescription =>
-      '選出四個常用目的地並調整順序；其他目的地保留在「更多」。';
-
-  @override
-  String uxPrimaryNavigationSelected(Object count) {
-    return '常用項目：$count / 4';
-  }
-
-  @override
-  String uxPrimaryNavigationShown(Object name) {
-    return '顯示 $name';
-  }
-
-  @override
-  String uxPrimaryNavigationMoveUp(Object name) {
-    return '$name 上移';
-  }
-
-  @override
-  String uxPrimaryNavigationMoveDown(Object name) {
-    return '$name 下移';
-  }
-
-  @override
-  String get uxPrimaryNavigationAvailable => '更多目的地';
-
-  @override
-  String uxPrimaryNavigationAdd(Object name) {
-    return '加入 $name';
-  }
-
-  @override
-  String get uxPrimaryNavigationLimitError => '常用導覽最多四個，請先移除一項。';
-
-  @override
-  String get uxPrimaryNavigationMinimumError => '請至少保留一個常用目的地。';
-
-  @override
-  String dashboardCategoryTransactionsAriaLabel(
-    Object category,
-    Object amount,
-    Object share,
-  ) {
-    return '$category，$amount$share，查看該分類交易';
-  }
-
-  @override
-  String get uxPrimaryDestinations => '其他常用目的地';
-
-  @override
-  String get uxEmptyLedgerHint => '點「記一筆」新增第一筆收支。';
-
-  @override
-  String get uxExport => '匯出';
-
-  @override
-  String get publicHomeQuickStartDocs => '完整部署步驟';
-
-  @override
-  String get publicApiCreditsPageUsageNotesEmailTitle => '電子郵件';
-
-  @override
-  String get publicApiCreditsPageUsageNotesEmailText =>
-      '寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesReceiptTitle => '收據辨識';
-
-  @override
-  String get publicApiCreditsPageUsageNotesReceiptText =>
-      '由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesNotificationsTitle => '手機通知辨識';
-
-  @override
-  String get publicApiCreditsPageUsageNotesNotificationsText =>
-      '啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。';
-
-  @override
-  String get publicHomeFeaturesLink => '探索功能';
-
-  @override
-  String get publicHomePreviewCash => '收支';
-
-  @override
-  String get publicHomePreviewSwitchPage => '切換示範帳頁';
-
-  @override
-  String get publicHomePreviewSample => '示範帳本';
-
-  @override
-  String get publicHomePreviewFoodRemaining => '餐飲預算剩餘';
-
-  @override
-  String get publicHomePreviewFoodBudget => '餐飲預算';
-
-  @override
-  String get uxPeriodBalance => '本期結餘';
-
-  @override
-  String get uxPeriodSurplus => '這個月收入多於支出，留下的餘裕也值得好好安排。';
-
-  @override
-  String get uxPeriodDeficit => '這個月支出比收入多，先看清每筆支出，不用急著責怪自己。';
-
-  @override
-  String get uxPeriodEven => '收入和支出剛好相抵，帳目已經更清楚一些。';
-
-  @override
-  String get uxPeriodEmpty => '這個月還沒有計入統計的收支，開始記錄後就能慢慢看見日常節奏。';
-
-  @override
-  String get uxViewTransactionDetails => '查看交易明細';
-
-  @override
-  String get uxTransactionDetailTitle => '交易明細';
-
-  @override
-  String get uxCloseTransactionDetails => '關閉交易明細';
 
   @override
   String get uxFindTool => '搜尋功能';
@@ -7264,148 +9428,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uxNoToolMatches => '找不到符合的功能，換個關鍵字試試。';
 
   @override
-  String uxToolMatches(Object count) {
-    return '找到 $count 個功能';
-  }
-
-  @override
-  String get uxTransactionLoadFailed => '交易記錄載入失敗，請再試一次。';
-
-  @override
-  String get navInvoices => '發票';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesWrite => '綁定發票與編輯品項';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesSettingsWrite =>
-      '管理發票存摺連線與預設分攤';
-
-  @override
   String get featuresInvoicesTitle => '發票';
 
   @override
-  String get featuresInvoicesElectronicInvoice => '電子發票';
-
-  @override
-  String featuresInvoicesUnlinkedCount(Object count) {
-    return '$count 張未綁定';
-  }
-
-  @override
-  String get featuresInvoicesConnection => '發票存摺連線';
-
-  @override
-  String get featuresInvoicesServerSetup => '需要管理員設定伺服器的金鑰加密設定。';
-
-  @override
-  String get featuresInvoicesDefaultMethod => '新發票的預設分攤方式';
-
-  @override
-  String get featuresInvoicesProportional => '按比例分攤';
-
-  @override
-  String get featuresInvoicesManual => '手動填寫';
-
-  @override
-  String get featuresInvoicesProviderToken => '發票存摺唯讀金鑰';
-
-  @override
-  String get featuresInvoicesTokenSaved => '已儲存金鑰';
-
-  @override
-  String get featuresInvoicesTokenPlaceholder => '在發票存摺 App 建立';
-
-  @override
-  String get featuresInvoicesSaveSettings => '儲存設定';
-
-  @override
-  String get featuresInvoicesDisconnect => '解除連線';
-
-  @override
-  String get featuresInvoicesSyncTitle => '同步發票';
-
-  @override
-  String get featuresInvoicesPeriod => '民國期別';
-
-  @override
-  String get featuresInvoicesPeriodPlaceholder => '留白同步當期，例如 11512';
-
-  @override
-  String get featuresInvoicesSync => '同步';
-
-  @override
-  String featuresInvoicesSynced(Object imported, Object matched) {
-    return '匯入 $imported 張，綁定 $matched 張。';
-  }
-
-  @override
-  String get featuresInvoicesList => '發票清單';
-
-  @override
-  String get featuresInvoicesFilter => '按綁定狀態篩選';
-
-  @override
-  String get featuresInvoicesAll => '全部';
-
-  @override
-  String get featuresInvoicesUnlinked => '未綁定';
-
-  @override
-  String get featuresInvoicesLinked => '已綁定';
-
-  @override
-  String get featuresInvoicesNoMatch => '沒有同日同額支出';
-
-  @override
-  String get featuresInvoicesMultipleMatches => '有多筆候選，待選擇';
-
-  @override
-  String get featuresInvoicesReleased => '已解除綁定';
-
-  @override
-  String get featuresInvoicesFullyCovered => '已全額使用禮券，實付為零';
-
-  @override
-  String get featuresInvoicesPending => '待確認配對';
-
-  @override
-  String get featuresInvoicesPersonalOnly => '切換到個人帳本即可使用發票功能。';
-
-  @override
-  String get featuresInvoicesEmpty => '這個分頁目前沒有發票。';
-
-  @override
-  String get featuresInvoicesEmptyUnlinked => '目前沒有未綁定的發票。';
-
-  @override
   String get featuresInvoicesUnknownSeller => '店家未提供';
-
-  @override
-  String get featuresInvoicesPagination => '發票清單分頁';
-
-  @override
-  String get featuresInvoicesPrevious => '上一頁';
-
-  @override
-  String get featuresInvoicesNext => '下一頁';
-
-  @override
-  String get featuresInvoicesLoading => '載入中';
-
-  @override
-  String get featuresInvoicesDetailTitle => '發票明細';
-
-  @override
-  String featuresInvoicesOpenDetail(Object number, Object seller) {
-    return '查看發票 $number（$seller）明細';
-  }
 
   @override
   String get featuresInvoicesDetailUnavailable => '目前無法載入發票明細。';
@@ -7425,9 +9451,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get featuresInvoicesCloseDetail => '關閉發票明細';
-
-  @override
   String get featuresInvoicesInvoiceTotal => '發票總額';
 
   @override
@@ -7435,36 +9458,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresInvoicesVoucherAmount => '禮券折抵';
-
-  @override
-  String get featuresInvoicesMarkFullyVoucherCovered => '全額以禮券折抵';
-
-  @override
-  String get featuresInvoicesMatchTitle => '支出配對';
-
-  @override
-  String get featuresInvoicesTransactionDate => '支出日期';
-
-  @override
-  String get featuresInvoicesTransaction => '記帳支出';
-
-  @override
-  String get featuresInvoicesChooseExpense => '選擇支出';
-
-  @override
-  String get featuresInvoicesNoExpenses => '這天沒有可綁定的支出';
-
-  @override
-  String get featuresInvoicesBindExpense => '綁定支出';
-
-  @override
-  String get featuresInvoicesUnbindExpense => '解除綁定';
-
-  @override
-  String get featuresInvoicesAllocation => '品項分攤';
-
-  @override
-  String get featuresInvoicesAllocationMethod => '這張發票的分攤方式';
 
   @override
   String get featuresInvoicesNoItems => '店家未提供品項明細，支出按原交易分類計入。';
@@ -7476,92 +9469,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresInvoicesUseTransactionCategory => '沿用原交易分類';
 
   @override
-  String get featuresInvoicesItemsTitle => '品項明細';
-
-  @override
-  String featuresInvoicesItemQuantity(Object quantity) {
-    return '數量 $quantity';
-  }
-
-  @override
-  String featuresInvoicesItemUnitPrice(Object amount) {
-    return '單價 $amount';
-  }
-
-  @override
-  String featuresInvoicesItemSubtotal(Object amount) {
-    return '原小計 $amount';
-  }
-
-  @override
-  String get featuresInvoicesUnknownSubtotal => '小計未提供';
-
-  @override
-  String featuresInvoicesItemAmount(Object amount) {
-    return '實付 $amount';
-  }
-
-  @override
-  String featuresInvoicesItemAmountInput(Object name) {
-    return '$name 實付金額';
-  }
-
-  @override
-  String featuresInvoicesItemCategoryInput(Object name) {
-    return '$name 支出分類';
-  }
-
-  @override
-  String featuresInvoicesAmountProgress(Object amount, Object total) {
-    return '已分攤 $amount ／ 實付 $total';
-  }
-
-  @override
-  String featuresInvoicesUnallocatedAmount(Object amount) {
-    return '有 $amount 尚未分攤，這筆支出暫按原交易分類計入。';
-  }
-
-  @override
-  String get featuresInvoicesSaveAllocation => '儲存分攤';
-
-  @override
   String get featuresInvoicesSaved => '已儲存';
 
   @override
   String get asyncStateFailedTitle => '暫時無法載入';
 
   @override
-  String get asyncStateFailedHint => '請確認網路連線後重試。';
+  String get asyncStateFailedHint => '你的資料都還在，可能是伺服器暫時沒有回應。';
 
   @override
-  String get asyncStateExpiredTitle => '登入已過期';
+  String get asyncStateOfflineTitle => '連不上網路';
 
   @override
-  String get asyncStateExpiredHint => '正在前往登入頁。若沒有自動跳轉，請按下方按鈕。';
-
-  @override
-  String get asyncStateGoToLogin => '前往登入';
+  String get asyncStateOfflineHint => '你的資料都還在。確認網路連線後再試一次。';
 
   @override
   String get asyncStateForbiddenTitle => '沒有權限';
 
   @override
-  String get asyncStateForbiddenHint => '這個帳號無法查看此頁內容。';
+  String get uiCoreToday => '今天';
 
   @override
-  String get asyncStateBackHome => '回到首頁';
+  String get uiCoreYesterday => '昨天';
 
   @override
-  String get asyncStateRetry => '重試';
-
-  @override
-  String get asyncStateIdentityFailed => '無法確認登入身分，離線記帳暫停同步。';
-
-  @override
-  String get asyncStateLedgersFailed => '無法載入帳本清單，目前不能新增或修改資料。';
-
-  @override
-  String get authConfigFailed => '無法載入登入設定，部分登入方式可能沒有顯示。';
+  String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -7704,9 +9636,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get notificationCaptureStorageError => '這支 iPhone 暫時無法更新通知草稿。請稍後重試。';
 
   @override
-  String get notificationCaptureChooseDate => '選擇交易日期';
-
-  @override
   String get notificationCaptureReviewTitle => '確認通知草稿';
 
   @override
@@ -7734,9 +9663,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get commonEdit => '編輯';
 
   @override
-  String get commonConfirm => '確認';
-
-  @override
   String get commonClose => '關閉';
 
   @override
@@ -7746,68 +9672,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get commonAdd => '新增';
 
   @override
-  String get commonBack => '返回';
-
-  @override
-  String get commonSearch => '搜尋';
-
-  @override
-  String get commonLanguage => '語言';
-
-  @override
   String get commonClear => '清除';
 
   @override
   String get commonSaving => '儲存中...';
 
   @override
-  String get commonConfirmDelete => '確認刪除';
-
-  @override
-  String get commonPreviousPage => '上一頁';
-
-  @override
-  String get commonNextPage => '下一頁';
-
-  @override
-  String commonTotalRecords(Object count) {
-    return '共 $count 筆';
-  }
-
-  @override
-  String get commonPerPage => '每頁';
-
-  @override
-  String commonRecordsUnit(Object count) {
-    return '$count 筆';
-  }
-
-  @override
-  String get commonNoData => '尚無資料';
-
-  @override
-  String get navSectionsFinance => '財務管理';
-
-  @override
-  String get navSectionsStocks => '股票投資';
-
-  @override
-  String get navSectionsSystem => '系統設定';
-
-  @override
-  String get navDashboard => '儀表板';
-
-  @override
-  String get navTransactions => '交易記錄';
-
-  @override
   String get navReports => '統計報表';
-
-  @override
-  String get navBudget => '預算管理';
-
-  @override
-  String get navInfoBoard => '資訊版';
 
   @override
   String get navAccounts => '帳戶管理';
@@ -7819,52 +9690,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get navRecurring => '固定收支';
 
   @override
-  String get navStocksPortfolio => '持股總覽';
-
-  @override
-  String get navStocksTransactions => '股票交易紀錄';
-
-  @override
-  String get navStocksDividends => '股利紀錄';
-
-  @override
-  String get navStocksRealized => '實現損益';
-
-  @override
-  String get navStocksSettings => '股票設定';
-
-  @override
-  String get navExportImport => '資料匯出匯入';
-
-  @override
-  String get navAccount => '帳號設定';
-
-  @override
-  String get navApiCredits => 'API 授權';
-
-  @override
   String get navAdmin => '管理員';
-
-  @override
-  String get navTitleStocks => '持股總覽';
-
-  @override
-  String get navTitleStockTransactions => '股票交易紀錄';
-
-  @override
-  String get navTitleStockDividends => '股票股利紀錄';
-
-  @override
-  String get navTitleStockRealized => '股票實現損益';
-
-  @override
-  String get navTitleStockSettings => '股票交易設定';
-
-  @override
-  String get navTitleApiCredits => 'API 使用與授權';
-
-  @override
-  String get shellFallbackUser => '使用者';
 
   @override
   String get shellLogout => '登出';
@@ -7873,85 +9699,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get shellVersionInfo => '版本資訊';
 
   @override
-  String get shellOpenMenu => '開啟選單';
-
-  @override
-  String get shellSkipToContent => '跳至主要內容';
-
-  @override
-  String get shellThemeLight => '亮色';
-
-  @override
-  String get shellThemeSystem => '系統';
-
-  @override
-  String get shellThemeDark => '暗色';
-
-  @override
-  String get shellChangelogLoading => '正在讀取版本資訊...';
-
-  @override
   String get shellChangelogLoadFailed => '讀取版本資訊失敗';
-
-  @override
-  String get shellChangelogUnknownVersion => '未知';
-
-  @override
-  String get shellChangelogCurrentVersion => '目前版本';
-
-  @override
-  String get shellChangelogUpdatableVersion => '可更新版本';
 
   @override
   String get shellChangelogUpToDate => '已是最新版本';
 
   @override
-  String get shellChangelogUpdatableContent => '可更新內容';
-
-  @override
   String get shellChangelogRecentContent => '最近更新內容';
 
   @override
-  String get authLoginTab => '登入';
-
-  @override
-  String get authRegisterTab => '註冊';
-
-  @override
-  String get authSubtitleLogin => '歡迎回來，請登入您的帳號';
-
-  @override
-  String get authSubtitleRegister => '建立您的帳號，開始記帳';
-
-  @override
-  String get authEmailLabel => '電子信箱';
-
-  @override
-  String get authPasswordLabel => '密碼';
-
-  @override
-  String get authPasswordPlaceholder => '請輸入密碼';
-
-  @override
-  String get authDisplayNameLabel => '顯示名稱';
-
-  @override
-  String get authDisplayNamePlaceholder => '您的暱稱';
-
-  @override
-  String get authRegisterPasswordPlaceholder => '至少 8 位，含大小寫英文與數字';
-
-  @override
-  String get authTogglePassword => '切換密碼顯示';
-
-  @override
-  String get authTurnstileAria => 'Cloudflare Turnstile 真人驗證';
-
-  @override
   String get authLoginButton => '登入';
-
-  @override
-  String get authLoggingIn => '登入中…';
 
   @override
   String get authPasskeyButton => '使用 Passkey 登入';
@@ -7966,15 +9723,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get offlineDraftsEmpty => '目前沒有離線草稿。';
 
   @override
-  String get offlineDraftsOnline => '已連線';
-
-  @override
-  String get offlineDraftsOffline => '離線中';
-
-  @override
-  String get offlineDraftsNotPostedYet => '尚未入帳';
-
-  @override
   String get offlineDraftsSavedHint => '已儲存為離線草稿 — 尚未入帳。稍後請前往「離線草稿」確認。';
 
   @override
@@ -7985,40 +9733,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '交易已經記好，但照片沒有上傳，也沒辦法先存在手機。請到這筆交易重新加照片。';
 
   @override
-  String offlineDraftsSavedAt(Object time) {
-    return '儲存於 $time';
-  }
-
-  @override
   String offlineDraftsPhotoPending(Object count) {
     return '另有 $count 張照片待補上傳';
   }
-
-  @override
-  String get offlineDraftsSubmit => '送出';
-
-  @override
-  String get offlineDraftsDiscardTitle => '捨棄這筆草稿？';
-
-  @override
-  String get offlineDraftsDiscardHint => '捨棄後無法復原，且不會計入任何帳目。';
 
   @override
   String get offlineDraftsDiscardPostedHint =>
       '這筆交易已經在帳上，不會受影響。捨棄後，還沒上傳的照片不會補傳。';
 
   @override
-  String offlineDraftsPendingHint(Object count) {
-    return '有 $count 筆草稿等待確認。草稿不會自動入帳，請確認後再送出。';
-  }
-
-  @override
   String get offlineDraftsSubmitAll => '全部送出';
-
-  @override
-  String offlineDraftsSubmitAllHint(Object count) {
-    return '將送出 $count 筆草稿。送出後才會計入帳目。';
-  }
 
   @override
   String get offlineDraftsConfirmSubmitAll => '確認送出全部草稿？';
@@ -8032,406 +9756,576 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String offlineDraftsFailedCount(Object count) {
-    return '$count 筆送出失敗，請手動處理';
-  }
-
-  @override
-  String get authPasskeyVerifying => 'Passkey 驗證中…';
-
-  @override
   String get authGoogleButton => '使用 Google 登入';
-
-  @override
-  String get authGoogleVerifying => 'Google 驗證中…';
-
-  @override
-  String get authRegisterSubmit => '立即註冊';
-
-  @override
-  String get authRegistering => '註冊中…';
-
-  @override
-  String get authErrorsTurnstileRequired => '請先完成真人驗證';
 
   @override
   String get authErrorsLoginFailed => '登入失敗';
 
   @override
-  String get authErrorsRegisterFailed => '註冊失敗';
-
-  @override
-  String get authErrorsGoogleNotConfigured => 'Google 登入尚未設定完成';
-
-  @override
-  String get authErrorsGoogleComponentNotLoaded => 'Google 登入元件尚未載入';
-
-  @override
   String get authErrorsGoogleStateFailed => '無法建立 Google 登入狀態';
 
   @override
-  String get authErrorsGoogleNoCode => '未收到 Google 授權碼';
+  String get uiSettingsReload => '重新讀取';
 
   @override
-  String get authErrorsGoogleFailed => 'Google 登入失敗';
+  String get uiSettingsNotNow => '先不要';
 
   @override
-  String get authErrorsGoogleCancelled => 'Google 登入已取消';
+  String get uiSettingsOffline => '現在沒有網路，什麼都沒有改。連上後再試一次。';
 
   @override
-  String get authErrorsPasskeyUnsupported => '此瀏覽器不支援 Passkey';
+  String get uiSettingsUnsure => '沒收到回應，不確定有沒有改好。請重新讀取，看看現在的樣子再決定。';
 
   @override
-  String get authErrorsPasskeyChallengeFailed => '無法建立 Passkey 登入挑戰';
+  String get uiSettingsFailed => '沒有完成，什麼都沒有改。請過一會兒再試一次。';
 
   @override
-  String get authErrorsPasskeyFailed => 'Passkey 登入失敗';
+  String get uiSettingsUnread => '讀不到';
 
   @override
-  String get settingsTitle => '設定';
+  String uiSettingsShowAll(Object count) {
+    return '顯示全部 $count 筆';
+  }
 
   @override
-  String get settingsLanguageTitle => '語言';
+  String get uiSettingsShowLess => '收起來';
 
   @override
-  String get settingsLanguageDescription => '選擇介面與通知（Email）使用的語言。';
+  String uiSettingsWhen(Object day, Object time) {
+    return '$day $time';
+  }
 
   @override
-  String get settingsLanguageSaved => '語言偏好已更新';
+  String get uiSettingsDeviceUnknown => '認不出來的裝置';
 
   @override
-  String get settingsAccountTitle => '帳號設定';
+  String get uiSettingsSafetyTitle => '現在安不安全';
 
   @override
-  String get settingsAccountProfileInfo => '帳號資訊';
+  String get uiSettingsSafetyGood => '目前安全';
 
   @override
-  String get settingsAccountEmail => '電子郵件';
+  String uiSettingsSafetyGoodHint(Object methods) {
+    return '有 $methods 種方式可以登入，也有復原碼。弄丟一台裝置還是進得來。';
+  }
 
   @override
-  String get settingsAccountDisplayName => '顯示名稱';
+  String get uiSettingsSafetySingle => '目前安全，但只有一種登入方式';
 
   @override
-  String get settingsAccountEditDisplayName => '修改顯示名稱';
+  String get uiSettingsSafetySingleHint => '弄丟的話，要用復原碼救回帳號。多加一把 Passkey 會更方便。';
 
   @override
-  String get settingsAccountUpdateName => '更新名稱';
+  String get uiSettingsSafetyLow => '復原碼快用完了';
 
   @override
-  String get settingsAccountSaving => '儲存中...';
+  String uiSettingsSafetyLowHint(Object count) {
+    return '只剩 $count 組。換一批新的，把舊的丟掉。';
+  }
 
   @override
-  String get settingsAccountSetLocalPassword => '設定本機密碼';
+  String get uiSettingsSafetyNoCodes => '還差一步：沒有復原碼';
 
   @override
-  String get settingsAccountChangePassword => '修改密碼';
+  String get uiSettingsSafetyNoCodesHint => '手機或 Passkey 弄丟時，要靠復原碼才救得回帳號。';
 
   @override
-  String get settingsAccountOauthOnlyPasswordHelp =>
-      '目前帳號僅支援第三方登入。設定本機密碼後，即可使用電子信箱與密碼登入。';
+  String get uiSettingsSafetyRisk => '弄丟就進不來了';
 
   @override
-  String get settingsAccountCurrentPassword => '目前密碼';
+  String get uiSettingsSafetyRiskHint => '只有一種登入方式，也沒有復原碼。現在就補一樣。';
 
   @override
-  String get settingsAccountNewPassword => '新密碼';
+  String get uiSettingsSafetyNone => '登出後會進不來';
 
   @override
-  String get settingsAccountConfirmNewPassword => '確認新密碼';
+  String get uiSettingsSafetyNoneHint => '這個帳號還沒有登入方式。請先新增一把 Passkey，再登出或換裝置。';
 
   @override
-  String get settingsAccountPasswordPlaceholder => '至少8碼，含大小寫英文、數字、特殊符號';
+  String get uiSettingsSafetyUnknown => '暫時沒辦法判斷';
 
   @override
-  String get settingsAccountUpdating => '更新中...';
+  String get uiSettingsSafetyUnknownHint => '登入方式或復原碼讀不到。你的帳號沒有改變。';
 
   @override
-  String get settingsAccountSetPassword => '設定密碼';
+  String get uiSettingsSafetyMethods => '登入方式';
 
   @override
-  String get settingsAccountUpdatePassword => '更新密碼';
+  String get uiSettingsSafetyCodes => '復原碼';
 
   @override
-  String get settingsAccountThemeTitle => '顯示主題';
+  String get uiSettingsSafetyDevices => '登入中的裝置';
 
   @override
-  String get settingsAccountThemeSystem => '跟隨系統';
+  String uiSettingsSafetyMethodCount(Object count) {
+    return '$count 種';
+  }
 
   @override
-  String get settingsAccountThemeLight => '淺色模式';
+  String uiSettingsSafetyCodeCount(Object count) {
+    return '剩 $count 組';
+  }
 
   @override
-  String get settingsAccountThemeDark => '深色模式';
+  String uiSettingsSafetyDeviceCount(Object count) {
+    return '$count 台';
+  }
 
   @override
-  String get settingsAccountDefaultCurrency => '預設貨幣';
+  String get uiSettingsSafetyZero => '沒有';
 
   @override
-  String get settingsAccountCurrencyCode => '幣別代碼';
+  String get uiSettingsSafetyAddPasskey => '現在新增 Passkey';
 
   @override
-  String get settingsAccountUpdateDefaultCurrency => '更新預設貨幣';
+  String get uiSettingsSafetyMakeCodes => '現在產生復原碼';
+
+  @override
+  String get uiSettingsMethodsTitle => '登入方式';
+
+  @override
+  String get uiSettingsMethodsHint => '用其中一種就能登入，這裡不用密碼。';
+
+  @override
+  String get uiSettingsMethodsGoogleOn => '已綁定。要換成另一個 Google 帳號時，請先解除綁定。';
+
+  @override
+  String get uiSettingsMethodsGoogleOff => '還沒綁定';
+
+  @override
+  String get uiSettingsMethodsGoogleClosed => '這個網站沒有開放 Google 登入，目前不能綁定。';
+
+  @override
+  String get uiSettingsMethodsGoogleIdle =>
+      '以前綁定過，但這個網站現在沒有開放 Google 登入，不能用來登入。';
+
+  @override
+  String get uiSettingsMethodsGoogleUnread => '讀不到這個網站的登入設定。';
+
+  @override
+  String get uiSettingsMethodsLink => '綁定 Google 帳號';
+
+  @override
+  String get uiSettingsMethodsUnlink => '解除綁定';
+
+  @override
+  String get uiSettingsMethodsUnlinkTitle => '解除綁定 Google？';
+
+  @override
+  String get uiSettingsMethodsUnlinkEffectsLogin => '之後不能再用這個 Google 帳號登入';
+
+  @override
+  String get uiSettingsMethodsUnlinkEffectsKeep => 'Passkey、已登入的裝置和帳目都不會變';
+
+  @override
+  String get uiSettingsMethodsUnlinkEffectsAgain =>
+      '隨時可以再綁定回來，或綁定另一個 Google 帳號';
+
+  @override
+  String get uiSettingsMethodsUnlinkBlocked =>
+      'Google 是你唯一的登入方式，解除後就進不來了。請先新增一把 Passkey。';
+
+  @override
+  String get uiSettingsMethodsUnlinked => '已解除綁定 Google';
+
+  @override
+  String get uiSettingsPasskeyNone => '還沒有 Passkey';
+
+  @override
+  String get uiSettingsPasskeyNoneHint => '建立後，用指紋、臉部或螢幕鎖就能登入。';
+
+  @override
+  String get uiSettingsPasskeyAdd => '新增 Passkey';
+
+  @override
+  String uiSettingsPasskeyMade(Object day) {
+    return '$day建立';
+  }
+
+  @override
+  String get uiSettingsPasskeySheetHint => 'Passkey 存在你的手機、電腦或密碼管理工具裡。';
+
+  @override
+  String get uiSettingsPasskeyName => '名稱';
+
+  @override
+  String get uiSettingsPasskeyNameHint => '寫下是哪一台裝置，之後才認得出來。';
+
+  @override
+  String get uiSettingsPasskeyNameNeeded => '請寫一個名稱。';
+
+  @override
+  String get uiSettingsPasskeySave => '存好名稱';
+
+  @override
+  String get uiSettingsPasskeyRenamed => '名稱改好了';
+
+  @override
+  String get uiSettingsPasskeyDelete => '刪除';
+
+  @override
+  String uiSettingsPasskeyDeleteTitle(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String get uiSettingsPasskeyEffectLogin => '之後不能再用它登入';
+
+  @override
+  String get uiSettingsPasskeyEffectDevices => '已經登入的裝置不會被登出';
+
+  @override
+  String get uiSettingsPasskeyEffectLocal => '裝置或密碼管理工具裡的那一份要自己刪';
+
+  @override
+  String get uiSettingsPasskeyLastBlocked =>
+      '這是你唯一的登入方式，刪掉就進不來了。請先新增另一把 Passkey，或綁定 Google。';
+
+  @override
+  String uiSettingsPasskeyDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiSettingsPasskeyUnread => '讀不到 Passkey 清單';
+
+  @override
+  String get uiSettingsCodesTitle => '復原碼';
+
+  @override
+  String get uiSettingsCodesHint => '手機弄丟、Passkey 不見時，用一組復原碼就能救回帳號。每組只能用一次。';
+
+  @override
+  String get uiSettingsCodesNone => '還沒有復原碼';
+
+  @override
+  String uiSettingsCodesLeft(Object count) {
+    return '還有 $count 組可以用';
+  }
+
+  @override
+  String uiSettingsCodesLeftHint(Object total, Object day) {
+    return '共 $total 組，$day產生';
+  }
+
+  @override
+  String get uiSettingsCodesUsedUp => '復原碼都用完了';
+
+  @override
+  String get uiSettingsCodesMake => '產生復原碼';
+
+  @override
+  String get uiSettingsCodesAgain => '換一批新的';
+
+  @override
+  String get uiSettingsCodesAgainTitle => '換一批新的復原碼？';
+
+  @override
+  String get uiSettingsSessionsTitle => '登入中的裝置';
+
+  @override
+  String get uiSettingsSessionsHint => '有不認得的，就把它登出。';
+
+  @override
+  String get uiSettingsSessionsHere => '這台裝置';
+
+  @override
+  String uiSettingsSessionsAt(Object when) {
+    return '$when 登入';
+  }
+
+  @override
+  String uiSettingsSessionsIp(Object ip) {
+    return 'IP $ip';
+  }
+
+  @override
+  String get uiSettingsSessionsEnd => '登出';
+
+  @override
+  String uiSettingsSessionsEndName(Object name) {
+    return '登出 $name';
+  }
+
+  @override
+  String get uiSettingsSessionsEndTitle => '登出這台裝置？';
+
+  @override
+  String get uiSettingsSessionsEffectNow => '那台裝置馬上要重新登入才能用';
+
+  @override
+  String get uiSettingsSessionsEffectUnsent =>
+      '它如果有還沒上傳的帳，會留在那台裝置，重新登入同一個帳號後再送出';
+
+  @override
+  String get uiSettingsSessionsEffectMethod => '不是你的裝置時，也要刪掉不認得的 Passkey，它才進不來';
+
+  @override
+  String uiSettingsSessionsDone(Object name) {
+    return '已登出「$name」';
+  }
+
+  @override
+  String get uiSettingsSessionsUnread => '讀不到登入中的裝置';
+
+  @override
+  String uiSettingsSessionsAll(Object count) {
+    return '顯示全部 $count 台';
+  }
+
+  @override
+  String get uiSettingsLoginsTitle => '登入紀錄';
+
+  @override
+  String uiSettingsLoginsHint(Object count) {
+    return '最近 $count 次成功的登入。';
+  }
+
+  @override
+  String get uiSettingsLoginsNone => '還沒有登入紀錄';
+
+  @override
+  String get uiSettingsLoginsUnread => '讀不到登入紀錄';
+
+  @override
+  String get uiSettingsLoginsAdmin => '管理員身分';
+
+  @override
+  String get uiSettingsLoginsLocal => '內部網路';
+
+  @override
+  String get uiSettingsLoginsPassword => '密碼';
+
+  @override
+  String get uiSettingsLoginsRecovery => '復原碼';
+
+  @override
+  String uiSettingsLoginsWith(Object method) {
+    return '用$method';
+  }
+
+  @override
+  String get uiSettingsProfileTitle => '個人資料';
+
+  @override
+  String get uiSettingsProfileName => '顯示名稱';
+
+  @override
+  String get uiSettingsProfileNameHint => '共用帳本的成員會看到';
+
+  @override
+  String get uiSettingsProfileNameSheet => '改顯示名稱';
+
+  @override
+  String get uiSettingsProfileNameNeeded => '請寫一個名稱。';
+
+  @override
+  String get uiSettingsProfileNameSaved => '名稱改好了';
+
+  @override
+  String get uiSettingsProfileEmail => '電子郵件';
+
+  @override
+  String get uiSettingsProfileEmailHint => '登入和邀請都認這個信箱，不能改';
+
+  @override
+  String get uiSettingsProfileUnset => '沒有設定';
+
+  @override
+  String get uiSettingsProfileSave => '存好';
+
+  @override
+  String get uiSettingsPrefsTitle => '記帳習慣';
+
+  @override
+  String get uiSettingsPrefsTimezone => '時區';
+
+  @override
+  String get uiSettingsPrefsTimezoneHint => '決定個人帳本的「今天」和每個月從哪裡算起';
+
+  @override
+  String get uiSettingsPrefsTimezoneSheet => '改時區';
+
+  @override
+  String get uiSettingsPrefsTimezoneBody =>
+      '個人帳本的今天、本月和固定收支的日期，都照這個時區算。已經記的帳不會改日期。共用帳本有自己的時區，不受影響。';
+
+  @override
+  String get uiSettingsPrefsTimezoneSaved => '時區改好了';
+
+  @override
+  String get uiSettingsPrefsCurrency => '預設幣別';
+
+  @override
+  String get uiSettingsPrefsCurrencyHint => '新增帳戶時先選這個';
+
+  @override
+  String get uiSettingsPrefsCurrencySheet => '改預設幣別';
+
+  @override
+  String get uiSettingsPrefsCurrencyBody => '只是新增時先幫你選好，已經有的帳戶和交易不會換幣別。';
+
+  @override
+  String get uiSettingsPrefsCurrencyBad => '請寫三個英文字母，例如 THB。';
+
+  @override
+  String get uiSettingsPrefsCurrencySaved => '預設幣別改好了';
+
+  @override
+  String get uiSettingsPrefsAssist => '智慧輔助';
+
+  @override
+  String get uiSettingsPrefsAssistHint => '記帳時建議分類，找出可能是固定收支的帳';
+
+  @override
+  String get uiSettingsPrefsAssistOn => '智慧輔助已打開';
+
+  @override
+  String get uiSettingsPrefsAssistOff => '智慧輔助已關閉';
+
+  @override
+  String get uiSettingsDataTitle => '我的資料';
+
+  @override
+  String get uiSettingsDataExport => '匯出與備份';
+
+  @override
+  String get uiSettingsDataExportHint => '下載交易，或把整份資料存成加密檔';
+
+  @override
+  String get uiSettingsLeaveTitle => '登出與刪除';
+
+  @override
+  String get uiSettingsLeaveSignOutHint => '登出後，這台裝置要重新登入才能看帳。';
+
+  @override
+  String get uiSettingsLeaveSignOutRisk => '你還沒有登入方式，登出後會進不來。請先新增一把 Passkey。';
+
+  @override
+  String get uiSettingsLeaveDelete => '刪除我的帳號';
+
+  @override
+  String get uiSettingsLeaveDeleteHint => '帳號和所有帳目都會永久刪除，無法救回。';
+
+  @override
+  String get uiSettingsLeaveDeleteTitle => '刪除我的帳號？';
+
+  @override
+  String get uiSettingsLeaveDeleteBody => '帳號和所有帳目都會永久刪除，無法救回。建議先下載備份。';
+
+  @override
+  String get uiSettingsLeaveEffectBooks => '個人帳本的交易、帳戶、投資、發票與照片全部刪除';
+
+  @override
+  String get uiSettingsLeaveEffectShared => '你會離開共用的帳本，那些帳會留給其他成員';
+
+  @override
+  String get uiSettingsLeaveEffectTools =>
+      'Passkey、復原碼、通知、API 權杖和 AI 工具的連線全部失效';
+
+  @override
+  String get uiSettingsLeaveBackup => '先下載備份';
+
+  @override
+  String uiSettingsLeaveConfirm(Object email) {
+    return '輸入 $email 來確認';
+  }
+
+  @override
+  String get uiSettingsLeaveConfirmHint => '輸入一樣的信箱，才能按刪除。';
+
+  @override
+  String get uiSettingsLeaveForever => '永久刪除帳號';
+
+  @override
+  String get uiSettingsHomeYou => '你和一起記帳的人';
+
+  @override
+  String get uiSettingsHomeAccountHint => '登入方式、復原碼、裝置、時區、登出';
+
+  @override
+  String get uiSettingsHomeLedgersHint => '和誰一起記帳、每個人能做什麼';
+
+  @override
+  String get uiSettingsHomeSafetyGood => '安全';
+
+  @override
+  String get uiSettingsHomeSafetySingle => '安全';
+
+  @override
+  String get uiSettingsHomeSafetyLow => '復原碼快用完';
+
+  @override
+  String get uiSettingsHomeSafetyNoCodes => '沒有復原碼';
+
+  @override
+  String get uiSettingsHomeSafetyRisk => '需要處理';
+
+  @override
+  String get uiSettingsHomeSafetyNone => '需要處理';
+
+  @override
+  String get uiSettingsHomePushOn => '已打開';
+
+  @override
+  String get uiSettingsHomePushOff => '沒有打開';
+
+  @override
+  String get uiSettingsHomeLook => '畫面';
+
+  @override
+  String get uiSettingsHomeLookHint => '馬上生效，只影響這台裝置。';
+
+  @override
+  String get uiSettingsHomeBooks => '記帳';
+
+  @override
+  String get uiSettingsHomeCategoriesHint => '收入和支出怎麼分';
+
+  @override
+  String get uiSettingsHomeTagsHint => '替交易加上自己的記號';
+
+  @override
+  String get uiSettingsHomeTransferHint => '下載備份，或把別處的資料放進來';
+
+  @override
+  String get uiSettingsHomeLinks => '和其他工具連線';
+
+  @override
+  String get uiSettingsHomeAiHint => '讓 ChatGPT、Claude 查帳或記帳';
+
+  @override
+  String get uiSettingsHomeApiHint => '用自己的程式或捷徑記帳';
+
+  @override
+  String get uiSettingsHomeSite => '這個網站';
+
+  @override
+  String get uiSettingsHomeAdminHint => '使用者、註冊、寄信與排程';
+
+  @override
+  String get uiSettingsHomeAccount => '帳號與安全';
+
+  @override
+  String get uiSettingsHomeLedgers => '帳本與成員';
 
   @override
   String get settingsAccountPasskeyTitle => 'Passkey 管理';
 
   @override
-  String get settingsAccountNoPasskeys => '尚未註冊任何 Passkey';
-
-  @override
-  String get settingsAccountAddPasskey => '+ 新增 Passkey';
-
-  @override
-  String get settingsAccountReauthPasskeyHint =>
-      '為了安全，新增登入方式之前，請先用現有的 Passkey 確認是你本人。';
-
-  @override
-  String get settingsAccountReauthConfirm => '用 Passkey 確認';
-
-  @override
-  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
-
-  @override
-  String get settingsAccountReauthCreatePasskey => '建立新的 Passkey';
-
-  @override
-  String get settingsAccountReauthLoginHint => '為了安全，請重新登入，五分鐘內再操作一次。登入後會回到這裡。';
-
-  @override
   String get settingsAccountReauthRelogin => '重新登入';
-
-  @override
-  String get settingsAccountReauthFailed => '沒有完成確認，請再試一次，或改用重新登入。';
-
-  @override
-  String get settingsAccountGoogleTitle => 'Google 綁定';
-
-  @override
-  String get settingsAccountStatusPrefix => '目前狀態：';
-
-  @override
-  String get settingsAccountLinkedGoogle => '已綁定 Google 帳號';
-
-  @override
-  String get settingsAccountNotLinkedGoogle => '尚未綁定 Google 帳號';
-
-  @override
-  String get settingsAccountGoogleSwitchHint =>
-      '要換成另一個 Google 帳號時，請先解除綁定。解除前要有 Passkey，才能繼續登入。';
-
-  @override
-  String get settingsAccountGoogleUnavailable => '這個網站還沒有設定 Google 登入，目前無法綁定。';
-
-  @override
-  String get settingsAccountLinkGoogle => '綁定 Google 帳號';
-
-  @override
-  String get settingsAccountUnlink => '解除綁定';
-
-  @override
-  String get settingsAccountSessionsTitle => '目前登入裝置';
-
-  @override
-  String get settingsAccountRefresh => '重新整理';
-
-  @override
-  String get settingsAccountDeviceName => '裝置名稱';
-
-  @override
-  String get settingsAccountLoginTime => '登入時間';
-
-  @override
-  String get settingsAccountLoginIp => '登入 IP';
-
-  @override
-  String get settingsAccountActions => '操作';
 
   @override
   String get settingsAccountUnknownDevice => '未知裝置';
 
   @override
-  String get settingsAccountCurrentDeviceSuffix => '（目前裝置）';
-
-  @override
-  String get settingsAccountSignOut => '登出';
-
-  @override
   String get settingsAccountNoSessions => '尚無登入裝置紀錄';
-
-  @override
-  String get settingsAccountAuditTitle => '登入稽核紀錄';
-
-  @override
-  String get settingsAccountCountry => '國家';
-
-  @override
-  String get settingsAccountMethod => '方式';
-
-  @override
-  String get settingsAccountDevice => '裝置';
-
-  @override
-  String get settingsAccountAdminLogin => '管理員登入';
-
-  @override
-  String get settingsAccountYes => '是';
-
-  @override
-  String get settingsAccountNo => '否';
 
   @override
   String get settingsAccountDeleteTitle => '刪除帳號';
 
   @override
-  String get settingsAccountDeleteDescription =>
-      '刪除帳號後，您的交易、帳戶、股票、Passkey 與設定資料都會永久移除，且無法復原。';
-
-  @override
-  String get settingsAccountDeleteButton => '刪除我的帳號';
-
-  @override
-  String get settingsAccountDeleteModalTitle => '確認刪除帳號';
-
-  @override
-  String get settingsAccountDeleteModalWarning =>
-      '此操作將永久刪除您的帳號與所有資料（交易、帳戶、股票、Passkey 與設定），且無法復原。';
-
-  @override
-  String get settingsAccountDeletePasswordLabel => '請輸入密碼以確認刪除';
-
-  @override
-  String settingsAccountDeleteEmailLabel(Object email) {
-    return '請輸入您的帳號電子信箱「$email」以確認刪除';
-  }
-
-  @override
-  String get settingsAccountDeleting => '刪除中…';
-
-  @override
-  String get settingsAccountDeletePermanently => '永久刪除帳號';
-
-  @override
-  String get settingsAccountMessagesCurrentPasswordRequired => '請輸入目前密碼';
-
-  @override
-  String get settingsAccountMessagesNewPasswordRequired => '請輸入新密碼';
-
-  @override
-  String get settingsAccountMessagesPasswordTooShort => '新密碼長度至少 8 字元';
-
-  @override
-  String get settingsAccountMessagesPasswordComplexity =>
-      '新密碼需包含大寫字母、小寫字母、數字與特殊符號';
-
-  @override
-  String get settingsAccountMessagesConfirmPasswordMismatch => '兩次輸入的新密碼不一致';
-
-  @override
-  String get settingsAccountMessagesLocalPasswordSet => '密碼已設定，現在可使用密碼登入';
-
-  @override
-  String get settingsAccountMessagesPasswordUpdated => '密碼已更新';
-
-  @override
-  String get settingsAccountMessagesPasswordUpdateFailed => '更新密碼失敗';
-
-  @override
-  String get settingsAccountMessagesDisplayNameRequired => '顯示名稱不可空白';
-
-  @override
-  String get settingsAccountMessagesDisplayNameUpdated => '顯示名稱已更新';
-
-  @override
-  String get settingsAccountMessagesUpdateFailed => '更新失敗';
-
-  @override
-  String get settingsAccountMessagesDeletePasskeyConfirm => '確定要刪除此 Passkey 嗎？';
-
-  @override
-  String get settingsAccountMessagesCurrencyInvalid => '幣別格式需為 3 碼英文字母';
-
-  @override
-  String get settingsAccountMessagesCurrencyUpdated => '預設貨幣已更新';
-
-  @override
-  String get settingsAccountMessagesCurrencyUpdateFailed => '更新預設貨幣失敗';
-
-  @override
-  String get settingsAccountMessagesSessionLoggedOut => '已登出該裝置';
-
-  @override
-  String get settingsAccountMessagesSessionLogoutFailed => '登出裝置失敗';
-
-  @override
-  String get settingsAccountMessagesPasskeyUnsupported => '此瀏覽器不支援 Passkey';
-
-  @override
-  String get settingsAccountMessagesAndroidDevice => 'Android 裝置';
-
-  @override
-  String get settingsAccountMessagesComputerDevice => '電腦';
-
-  @override
-  String get settingsAccountMessagesPasskeyRegisterFailed => 'Passkey 註冊失敗';
-
-  @override
-  String get settingsAccountMessagesGoogleLinked => 'Google 帳號已綁定';
-
-  @override
-  String get settingsAccountMessagesGoogleLinkFailed => 'Google 綁定失敗';
-
-  @override
-  String get settingsAccountMessagesGoogleUnlinked => 'Google 帳號已解除綁定';
-
-  @override
-  String get settingsAccountMessagesGoogleUnlinkFailed => 'Google 解除綁定失敗';
-
-  @override
-  String get settingsAccountMessagesDeletePasswordRequired => '請輸入密碼以確認刪除';
-
-  @override
-  String get settingsAccountMessagesDeleteEmailMismatch => '請輸入正確的帳號電子信箱以確認刪除';
-
-  @override
-  String get settingsAccountMessagesDeleteFailed => '刪除帳號失敗';
-
-  @override
-  String get dashboardTitle => '儀表板';
-
-  @override
-  String dashboardSubtitle(Object month) {
-    return '$month 的收支摘要、分類分布與最近交易。';
-  }
-
-  @override
   String get dashboardUncategorized => '未分類';
-
-  @override
-  String get dashboardKpiTotalIncome => '總收入';
-
-  @override
-  String get dashboardKpiTotalExpense => '總支出';
-
-  @override
-  String get dashboardKpiNet => '淨額';
-
-  @override
-  String get dashboardKpiTodayExpense => '今日支出';
-
-  @override
-  String get dashboardKpiBankAccounts => '銀行帳戶';
-
-  @override
-  String get dashboardKpiStockMarketValue => '股票總市值';
-
-  @override
-  String get dashboardOverviewTitle => '本月收支概覽';
-
-  @override
-  String get dashboardOverviewBalance => '本月結餘';
-
-  @override
-  String get dashboardOverviewDeficit => '本月赤字';
 
   @override
   String get dashboardOverviewIncome => '收入';
@@ -8440,48 +10334,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get dashboardOverviewExpense => '支出';
 
   @override
-  String get dashboardOverviewNet => '淨額';
-
-  @override
-  String get dashboardRatioTitle => '收支比例';
-
-  @override
-  String get dashboardRatioIncomeShare => '收入佔比';
-
-  @override
-  String get dashboardRatioExpenseShare => '支出佔比';
-
-  @override
-  String get dashboardSectionsExpenseCategories => '支出分類';
-
-  @override
-  String get dashboardSectionsIncomeCategories => '收入分類';
-
-  @override
-  String get dashboardSectionsRecentTransactions => '最近交易';
-
-  @override
-  String dashboardSectionsRecentCount(Object count) {
-    return '最近 $count 筆';
-  }
-
-  @override
-  String get dashboardEmptyNoExpense => '本月尚無支出資料';
-
-  @override
-  String get dashboardEmptyNoIncome => '本月尚無收入資料';
-
-  @override
-  String get dashboardEmptyNoTransactions => '本月尚無交易資料';
-
-  @override
   String get dashboardTableDate => '日期';
 
   @override
   String get dashboardTableCategory => '分類';
-
-  @override
-  String get dashboardTableNote => '備註';
 
   @override
   String get dashboardTableAmount => '金額';
@@ -8493,364 +10349,278 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get dashboardFiltersNextMonth => '下一月';
 
   @override
-  String get dashboardFiltersCurrentMonth => '本月';
-
-  @override
-  String get publicCommonBackHome => '返回首頁';
-
-  @override
-  String get publicCommonPrivacy => '隱私權政策';
-
-  @override
-  String get publicCommonTerms => '服務條款';
-
-  @override
-  String get publicCommonApiCredits => 'API 使用與授權';
-
-  @override
-  String publicCommonLastUpdated(Object date) {
-    return '最後更新日期：$date';
+  String uiEntrySteps(Object step, Object total) {
+    return '第 $step 步，共 $total 步';
   }
 
   @override
-  String get publicCommonMetadataTitle => 'AssetPilot - 個人財務指揮中心';
+  String get uiEntryPlace => '帳目存在這個網站自己的資料庫，由管理員保管。';
 
   @override
-  String get publicCommonMetadataDescription =>
-      '自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。';
+  String get uiEntryLoginLine => '登入後繼續記帳';
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
+  String get uiEntryLoginNoGoogle => '這個網站沒有開放 Google 登入，請用 Passkey。';
 
   @override
-  String get publicCommonDatesPrivacy => '2026 年 12 月 24 日';
+  String get uiEntryLoginStuck => '登不進去？';
 
   @override
-  String get publicCommonDatesTerms => '2026 年 12 月 24 日';
+  String get uiEntryLoginRecoverTitle => '用復原碼救回帳號';
+
+  @override
+  String get uiEntryLoginRecoverHint => '換了手機，或 Passkey 不見了。要有之前存好的復原碼。';
+
+  @override
+  String get uiEntryLoginPasskeyTitle => '什麼是 Passkey';
+
+  @override
+  String get uiEntryLoginPasskeyHint =>
+      '用指紋、臉部或螢幕鎖登入，不用記密碼。只能在建立過的裝置，或有同步的裝置上使用。';
+
+  @override
+  String get uiEntryLoginFirstTitle => '第一次來';
+
+  @override
+  String get uiEntryLoginFirstOpen => '用 Google 登入，就會幫你建立帳號。';
+
+  @override
+  String get uiEntryLoginFirstList => '請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。';
+
+  @override
+  String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號，請聯絡管理員。';
+
+  @override
+  String get uiEntryLoginAskTitle => '還是不行';
+
+  @override
+  String get uiEntryLoginAskHint => '聯絡管理這個網站的人，他看得到你登入失敗的紀錄。';
+
+  @override
+  String get uiEntryLoginConfigTitle => '登入方式沒有全部載入';
+
+  @override
+  String get uiEntryLoginConfigHint => '可能少了 Google 登入。你的帳目都還在。';
+
+  @override
+  String get uiEntryProblemNetworkTitle => '連不上網站';
+
+  @override
+  String get uiEntryProblemNetworkHint => '檢查網路後再試一次。你的帳目都還在。';
+
+  @override
+  String get uiEntryProblemServerTitle => '伺服器暫時沒有回應';
+
+  @override
+  String get uiEntryProblemServerHint => '你的帳目都還在，請過一會兒再試一次。';
+
+  @override
+  String get uiEntryProblemTooManyTitle => '試太多次了';
+
+  @override
+  String get uiEntryProblemTooManyHint => '為了安全先暫停一下，請 15 分鐘後再試。';
+
+  @override
+  String get uiEntryProblemDisabledTitle => '這個帳號被停用了';
+
+  @override
+  String get uiEntryProblemDisabledHint => '帳目沒有刪除。請聯絡管理員重新啟用。';
+
+  @override
+  String get uiEntryProblemSetupUnfinishedTitle => '這個網站還沒有設定好';
+
+  @override
+  String get uiEntryProblemSetupUnfinishedHint => '請架設的人先完成首次設定。';
+
+  @override
+  String get uiEntryProblemHumanTitle => '請先完成真人驗證';
+
+  @override
+  String get uiEntryProblemHumanHint => '勾選按鈕上方的方塊，再登入一次。';
+
+  @override
+  String get uiEntryProblemHumanDownTitle => '真人驗證暫時不能用';
+
+  @override
+  String get uiEntryProblemGoogleExpiredTitle => 'Google 登入放太久了';
+
+  @override
+  String get uiEntryProblemGoogleExpiredHint => '視窗開太久，或同時開了兩個登入頁。再按一次就可以。';
+
+  @override
+  String get uiEntryProblemGoogleRejectedTitle => 'Google 沒有完成登入';
+
+  @override
+  String get uiEntryProblemGoogleRejectedHint =>
+      '請再試一次。一直這樣的話，請管理員檢查 Google 登入的設定。';
+
+  @override
+  String get uiEntryProblemGoogleSetupTitle => 'Google 登入還沒有設定好';
+
+  @override
+  String get uiEntryProblemGoogleSetupHint => '請先用 Passkey 登入，並通知管理員。';
+
+  @override
+  String get uiEntryProblemGoogleUnverifiedTitle => 'Google 帳號的信箱還沒有驗證';
+
+  @override
+  String get uiEntryProblemGoogleUnverifiedHint => '先到 Google 完成信箱驗證，再回來登入。';
+
+  @override
+  String get uiEntryProblemOtherGoogleTitle => '這個信箱連結的是另一個 Google 帳號';
+
+  @override
+  String get uiEntryProblemOtherGoogleHint =>
+      '請換成原本的 Google 帳號，或用 Passkey 登入，再到帳號設定更換。';
+
+  @override
+  String get uiEntryProblemEmailNotAllowedTitle => '這個 Google 信箱還不能使用這裡';
+
+  @override
+  String get uiEntryProblemEmailNotAllowedHint =>
+      '已經有帳號的話，換成當初用的 Google 帳號。第一次來的話，請管理員加入你的信箱。';
+
+  @override
+  String get uiEntryProblemRegistrationClosedTitle => '這裡目前不開放新帳號';
+
+  @override
+  String get uiEntryProblemRegistrationClosedHint =>
+      '這個 Google 帳號在這裡沒有帳本。已經有帳號的話，換成當初用的 Google 帳號；第一次來的話，請聯絡管理員。';
+
+  @override
+  String get uiEntryProblemGoogleTitle => 'Google 登入沒有成功';
+
+  @override
+  String get uiEntryProblemGoogleHint => '請再試一次，或改用 Passkey。';
+
+  @override
+  String get uiEntryProblemPasskeyCancelledTitle => 'Passkey 登入沒有完成';
+
+  @override
+  String get uiEntryProblemPasskeyExpiredTitle => '這次登入放太久了';
+
+  @override
+  String get uiEntryProblemPasskeyExpiredHint => '再按一次就可以。';
+
+  @override
+  String get uiEntryProblemPasskeyUnknownTitle => '這把 Passkey 在這裡不能用';
+
+  @override
+  String get uiEntryProblemPasskeyUnknownHint =>
+      '它可能已經被移除。請換另一把 Passkey，或用復原碼救回帳號。';
+
+  @override
+  String get uiEntryProblemPasskeyRejectedTitle => 'Passkey 沒有通過檢查';
+
+  @override
+  String get uiEntryProblemPasskeyRejectedHint =>
+      '請再試一次。還是不行的話，換另一把 Passkey，或用復原碼救回帳號。';
+
+  @override
+  String get uiEntryProblemPasskeyTitle => 'Passkey 登入沒有成功';
+
+  @override
+  String get uiEntryProblemPasskeyHint => '請再試一次。還是不行的話，用復原碼救回帳號。';
+
+  @override
+  String get uiAppEntryWaitGoogle => '請在瀏覽器完成 Google 登入，完成後會回到這裡。';
+
+  @override
+  String get uiAppEntryWaitPasskey => '請在瀏覽器完成確認，完成後會回到這裡。';
+
+  @override
+  String get uiAppEntryWaitClosed => '瀏覽器已經關掉的話，按「取消」再登入一次。';
+
+  @override
+  String get uiAppEntryLapsed => '登入已經失效，再登入一次就能繼續';
+
+  @override
+  String get uiAppEntryServerTitle => 'App 連到哪裡';
+
+  @override
+  String uiAppEntryServerHint(Object host) {
+    return '$host。這是固定的，不能在 App 裡更改。';
+  }
+
+  @override
+  String get uiAppEntryProblemBrowserTitle => '瀏覽器沒有打開';
+
+  @override
+  String get uiAppEntryProblemBrowserHint =>
+      '請確認手機裝了瀏覽器，例如 Chrome 或 Safari，再按一次。';
+
+  @override
+  String get uiAppEntryProblemGoogleUnfinishedTitle => 'Google 登入沒有完成';
+
+  @override
+  String get uiAppEntryProblemGoogleUnfinishedHint =>
+      '可能是取消了，或等超過五分鐘。要登入就再按一次。';
+
+  @override
+  String get uiAppEntryProblemPasskeyUnfinishedHint =>
+      '可能是取消了，或等超過五分鐘。再按一次，或看下面的「登不進去？」。';
+
+  @override
+  String get uiAppEntryProblemHumanDownHint => '可能是網路擋住了。換個網路，或過一會兒再試。';
+
+  @override
+  String get uiAppEntryProblemOriginSetupTitle => '伺服器還沒有開放 App 登入';
+
+  @override
+  String get uiAppEntryProblemOriginSetupHint => '請通知管理員檢查伺服器的網址設定。你的帳目都還在。';
+
+  @override
+  String get uiAppEntryProblemIntegrityTitle => '這個 App 沒有通過安全檢查';
+
+  @override
+  String get uiAppEntryProblemIntegrityHint =>
+      '請從 Google Play 安裝官方的 AssetPilot 再試一次，或改用 Passkey。';
+
+  @override
+  String get uiAppEntryProblemAppleTitle => 'Apple 登入沒有成功';
+
+  @override
+  String get uiAppEntryProblemAppleHint => '請再試一次，或改用 Passkey。';
+
+  @override
+  String get uiAppStartAddTitle => '記一筆，幾秒就好';
+
+  @override
+  String get uiAppStartAddBody => '按＋，打金額、選分類，就記好了。沒有網路也能先記下來。';
+
+  @override
+  String get uiAppStartHomeTitle => '打開就知道還剩多少';
+
+  @override
+  String get uiAppStartHomeBody => '首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。';
+
+  @override
+  String get uiAppStartMoreTitle => '其他的，想用再用';
+
+  @override
+  String get uiAppStartMoreBody =>
+      '帳戶、預算、固定收支、台股和美股都已經準備好，不用先設定。這份教學在「更多」的「使用教學」。';
+
+  @override
+  String get uiAppStartFirst => '記第一筆';
+
+  @override
+  String get uiAppStartLook => '先看看';
 
   @override
   String get publicHomeTagline => '個人資產管理';
 
   @override
-  String get publicHomeLogin => '立即登入';
-
-  @override
-  String get publicHomeBadge => '自架部署 · AGPL v3 開源';
-
-  @override
-  String get publicHomeHeadline1 => '錢花在哪裡，';
-
-  @override
-  String get publicHomeHeadline2 => '翻開就知道。';
-
-  @override
-  String get publicHomeLeadBefore => '把日常收支、每月預算和持股放進同一本帳。';
-
-  @override
-  String get publicHomeLeadStrong => '資料保存在自己的伺服器';
-
-  @override
-  String get publicHomeLeadAfter => '，需要時也能匯出。';
-
-  @override
   String get publicHomeStartUsing => '開始使用';
-
-  @override
-  String get publicHomeCreateFirst => '查看自架步驟';
-
-  @override
-  String get publicHomeChipsOpenSource => '開源 AGPL v3';
-
-  @override
-  String get publicHomeChipsEncrypted => '支援照片與備份加密';
-
-  @override
-  String get publicHomeChipsNoCloudLock => '不綁外部雲端';
-
-  @override
-  String get publicHomeChipsDocker => 'Docker Compose 部署';
-
-  @override
-  String get publicHomeChipsOpenapi => 'OpenAPI 3.2';
-
-  @override
-  String get publicHomeStatsModulesValue => '6+';
-
-  @override
-  String get publicHomeStatsModulesLabel => '核心模組';
-
-  @override
-  String get publicHomeStatsModulesSublabel => '記帳、股票、報表、治理';
-
-  @override
-  String get publicHomeStatsEncryptionValue => 'AES-256-GCM';
-
-  @override
-  String get publicHomeStatsEncryptionLabel => '加密範圍';
-
-  @override
-  String get publicHomeStatsEncryptionSublabel => '加密備份、搬遷檔與選用的照片加密';
-
-  @override
-  String get publicHomeStatsStockSourceValue => 'TWSE／TPEx';
-
-  @override
-  String get publicHomeStatsStockSourceLabel => '臺股資料來源';
-
-  @override
-  String get publicHomeStatsStockSourceSublabel => '上市櫃股價與除權息資料';
-
-  @override
-  String get publicHomeStatsPrecisionValue => 'FIFO';
-
-  @override
-  String get publicHomeStatsPrecisionLabel => '精度計算';
-
-  @override
-  String get publicHomeStatsPrecisionSublabel => 'decimal.js 逐筆損益';
-
-  @override
-  String get publicHomePreLoginNote => '整理收支、追蹤投資，也能自行備份和搬移資料。';
-
-  @override
-  String get publicHomeWhyLabel => 'AssetPilot 功能概要';
-
-  @override
-  String get publicHomeWhyTitle => '這本帳能做什麼？';
-
-  @override
-  String get publicHomeWhyDescription => '從一筆午餐費到整個月的預算，選一項看看怎麼記。';
-
-  @override
-  String get publicHomePillarsFinanceTitle => '收支與預算管理';
-
-  @override
-  String get publicHomePillarsFinanceTag => '記帳核心';
-
-  @override
-  String get publicHomePillarsFinanceItemsOne => '多帳戶餘額追蹤與跨帳戶轉帳';
-
-  @override
-  String get publicHomePillarsFinanceItemsTwo => '月度與分類預算進度條控管';
-
-  @override
-  String get publicHomePillarsFinanceItemsThree => '固定收支自動產生交易';
-
-  @override
-  String get publicHomePillarsFinanceItemsFour => '批次調整分類、日期與刪除';
-
-  @override
-  String get publicHomePillarsStocksTitle => '台股投資追蹤';
-
-  @override
-  String get publicHomePillarsStocksTag => '股票模組';
-
-  @override
-  String get publicHomePillarsStocksItemsOne => '查詢上市櫃股價及除權息資料';
-
-  @override
-  String get publicHomePillarsStocksItemsTwo => 'FIFO 全精度實現損益計算';
-
-  @override
-  String get publicHomePillarsStocksItemsThree => '股利紀錄與帳戶入款追蹤';
-
-  @override
-  String get publicHomePillarsStocksItemsFour => '定期定額與下市標記管理';
-
-  @override
-  String get publicHomePillarsSecurityTitle => '登入、備份與資料管理';
-
-  @override
-  String get publicHomePillarsSecurityTag => '治理能力';
-
-  @override
-  String get publicHomePillarsSecurityItemsOne => '提供加密備份及搬遷，照片加密可由部署者啟用';
-
-  @override
-  String get publicHomePillarsSecurityItemsTwo => 'Passkey 與 Google 登入';
-
-  @override
-  String get publicHomePillarsSecurityItemsThree => '匯出匯入、備份還原與稽核日誌';
-
-  @override
-  String get publicHomePillarsSecurityItemsFour => '請求速率限制、內容安全政策與匯出防護';
-
-  @override
-  String get publicHomePillarsSelfHostedTitle => '在自己的伺服器架設';
-
-  @override
-  String get publicHomePillarsSelfHostedTag => '自架部署';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsOne =>
-      '使用 Docker Compose 啟動 PostgreSQL 與應用服務';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsTwo => '支援 amd64 與 arm64';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsThree => 'OpenAPI 3.2 契約文件';
-
-  @override
-  String get publicHomePillarsSelfHostedItemsFour => '支援自有網域與 HTTPS 反向代理';
-
-  @override
-  String get publicHomeQuickStartTitle => '在自己的伺服器部署';
-
-  @override
-  String get publicHomeQuickStartDescription =>
-      'Docker Compose 會啟動 AssetPilot 和 PostgreSQL。設定實際 HTTPS 網址與反向代理後，從日誌取得一次性初始化憑證，再前往該網址的 /setup 建立管理員 Passkey。';
-
-  @override
-  String get publicHomeTechTitle => '技術規格與資料來源';
-
-  @override
-  String get publicHomeTechDescription =>
-      '清楚列出主要技術、外部資料來源與授權資訊，讓使用者在開始使用前就能掌握服務如何運作。';
-
-  @override
-  String get publicHomeFooter => 'AssetPilot 採用 GNU AGPL v3 授權。';
-
-  @override
-  String get publicApiCreditsPageTitle => 'API 使用與授權';
-
-  @override
-  String get publicApiCreditsPageMetadataTitle => 'API 使用與授權 — AssetPilot';
-
-  @override
-  String get publicApiCreditsPageBadge => '外部 API 透明揭露';
-
-  @override
-  String get publicApiCreditsPageDescription =>
-      '這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。';
-
-  @override
-  String get publicApiCreditsPageStatsExternalServices => '外部服務';
-
-  @override
-  String get publicApiCreditsPageStatsAttributionRequired => '需標示來源';
-
-  @override
-  String get publicApiCreditsPageServiceKindsData => '資料查詢';
-
-  @override
-  String get publicApiCreditsPageServiceKindsAuth => '身份驗證';
-
-  @override
-  String get publicApiCreditsPageServiceKindsEmail => 'Email 通道';
-
-  @override
-  String get publicApiCreditsPageServiceKindsBackup => '雲端備份';
-
-  @override
-  String get publicApiCreditsPageTransparencyTitle => '資料透明度';
-
-  @override
-  String get publicApiCreditsPageTransparencyText =>
-      '不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。';
-
-  @override
-  String get publicApiCreditsPageMinNecessary => '最小必要資料原則';
-
-  @override
-  String get publicApiCreditsPageUsageNotesFxTitle => '匯率同步';
-
-  @override
-  String get publicApiCreditsPageUsageNotesFxText => '只查詢公開匯率資料，不會送出個人財務明細。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesStockTitle => '股票資料';
-
-  @override
-  String get publicApiCreditsPageUsageNotesStockText =>
-      '僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesAuditTitle => '登入稽核';
-
-  @override
-  String get publicApiCreditsPageUsageNotesAuditText =>
-      '登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesLoginTitle => '第三方登入';
-
-  @override
-  String get publicApiCreditsPageUsageNotesLoginText =>
-      '登入或綁定帳號時會與 Google 交換驗證資料。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
-
-  @override
-  String get publicApiCreditsPageUsageNotesBackupText =>
-      '管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。';
-
-  @override
-  String get publicApiCreditsPageServiceListTitle => '外部服務清單';
-
-  @override
-  String publicApiCreditsPageServiceSummary(Object total) {
-    return '此清單共 $total 項。服務方案與授權條款請查閱各官方網站。';
-  }
-
-  @override
-  String get publicApiCreditsPageOfficialSite => '官方網站';
-
-  @override
-  String get publicAppCallbackReturningTitle => '正在返回 AssetPilot App...';
-
-  @override
-  String get publicAppCallbackReturningBody =>
-      '如果沒有自動返回，請確認已安裝最新版 AssetPilot App。';
-
-  @override
-  String get publicAppCallbackPasskeyTitle => 'AssetPilot Passkey 登入';
-
-  @override
-  String get publicAppCallbackPasskeyStarting => '正在啟動 Passkey 登入...';
-
-  @override
-  String get publicAppCallbackPasskeyUnsupported => '此瀏覽器不支援 Passkey';
-
-  @override
-  String get publicAppCallbackPasskeyChallengeFailed => '無法建立 Passkey 登入挑戰';
-
-  @override
-  String get publicAppCallbackPasskeyVerify => '請完成裝置上的 Passkey 驗證...';
-
-  @override
-  String get publicAppCallbackPasskeyLoginFailed => 'Passkey 登入失敗';
-
-  @override
-  String get publicAppCallbackReturningApp => '正在返回 App...';
-
-  @override
-  String get publicAppCallbackAppTicketFailed => '無法建立 App 登入憑證';
-
-  @override
-  String get featuresCommonActions => '操作';
 
   @override
   String get featuresCommonAccount => '帳戶';
 
   @override
-  String get featuresCommonAmount => '金額';
-
-  @override
   String get featuresCommonDate => '日期';
 
   @override
-  String get featuresCommonEndDate => '結束';
-
-  @override
   String get featuresCommonNote => '備註';
-
-  @override
-  String get featuresCommonStartDate => '起始';
-
-  @override
-  String get featuresCommonStatus => '狀態';
 
   @override
   String get featuresCommonStock => '股票';
@@ -8859,13 +10629,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresCommonType => '類型';
 
   @override
-  String get featuresCommonName => '名稱';
-
-  @override
   String get featuresCommonCurrency => '幣別';
-
-  @override
-  String get featuresCommonExchangeRate => '匯率';
 
   @override
   String get featuresCommonIncome => '收入';
@@ -8874,193 +10638,283 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresCommonExpense => '支出';
 
   @override
-  String get featuresCommonUncategorized => '未分類';
-
-  @override
-  String get featuresCommonUnspecified => '未指定';
-
-  @override
-  String get featuresCommonAutoCalculate => '自動計算';
-
-  @override
   String get featuresCommonExcludeFromStats => '不計入統計';
 
   @override
-  String get featuresCommonTopLevelCategory => '— 頂層分類 —';
+  String get uiCategoriesAdd => '新增分類';
 
   @override
-  String get featuresCommonNotRecorded => '—';
+  String get uiCategoriesEdit => '編輯分類';
 
   @override
-  String get featuresCategoriesTitle => '分類管理';
+  String get uiCategoriesCountHead => '今年用了幾筆';
 
   @override
-  String get featuresCategoriesExpenseTab => '支出分類';
-
-  @override
-  String get featuresCategoriesIncomeTab => '收入分類';
-
-  @override
-  String get featuresCategoriesAddCategory => '新增分類';
-
-  @override
-  String get featuresCategoriesEditCategory => '編輯分類';
-
-  @override
-  String get featuresCategoriesNewCategory => '新增分類';
-
-  @override
-  String get featuresCategoriesNameLabel => '名稱 *';
-
-  @override
-  String get featuresCategoriesTypeLabel => '類型';
-
-  @override
-  String get featuresCategoriesParentLabel => '父分類';
-
-  @override
-  String get featuresCategoriesColorLabel => '顏色';
-
-  @override
-  String get featuresCategoriesExpense => '支出';
-
-  @override
-  String get featuresCategoriesIncome => '收入';
-
-  @override
-  String get featuresCategoriesDeleteMessage => '確定要刪除此分類嗎？其子分類也將一併刪除。';
-
-  @override
-  String get featuresCategoriesMessagesNameRequired => '請輸入分類名稱';
-
-  @override
-  String get featuresCategoriesMessagesDeleteFailed => '刪除失敗';
-
-  @override
-  String get featuresBudgetTitle => '預算管理';
-
-  @override
-  String featuresBudgetMonthLabel(Object year, Object month) {
-    return '$year 年 $month 月';
+  String uiCategoriesCount(Object count) {
+    return '$count 筆';
   }
 
   @override
-  String get featuresBudgetTotalBudget => '本月總預算';
+  String get uiCategoriesCountNote => '父分類的筆數包含底下的子分類。';
 
   @override
-  String get featuresBudgetSpent => '已使用';
+  String get uiCategoriesSearch => '搜尋分類';
 
   @override
-  String get featuresBudgetAddBudget => '新增預算';
-
-  @override
-  String get featuresBudgetEditBudget => '編輯預算';
-
-  @override
-  String get featuresBudgetNewBudget => '新增預算';
-
-  @override
-  String get featuresBudgetCategoryLabel => '分類（留空為總預算）';
-
-  @override
-  String get featuresBudgetTotalBudgetOption => '— 總預算 —';
-
-  @override
-  String get featuresBudgetAmountLabel => '預算金額 *';
-
-  @override
-  String get featuresBudgetTotalBudgetName => '（總預算）';
-
-  @override
-  String get featuresBudgetOverBudget => '超出預算';
-
-  @override
-  String get featuresBudgetDeleteMessage => '確定要刪除此預算設定嗎？';
-
-  @override
-  String get featuresBudgetMessagesAmountRequired => '請輸入有效預算金額';
-
-  @override
-  String get featuresReportsTitle => '統計報表';
-
-  @override
-  String get featuresReportsTabsCategory => '分類統計';
-
-  @override
-  String get featuresReportsTabsTrend => '趨勢分析';
-
-  @override
-  String get featuresReportsTabsDaily => '每日消費';
-
-  @override
-  String get featuresReportsTabsHeatmap => '收支熱力圖';
-
-  @override
-  String get featuresReportsPeriodsThisMonth => '本月';
-
-  @override
-  String get featuresReportsPeriodsLastMonth => '上月';
-
-  @override
-  String get featuresReportsPeriodsLast3 => '近3個月';
-
-  @override
-  String get featuresReportsPeriodsLast6 => '近6個月';
-
-  @override
-  String get featuresReportsPeriodsThisYear => '今年';
-
-  @override
-  String get featuresReportsPeriodsCustom => '自訂';
-
-  @override
-  String get featuresReportsPeriodLabel => '期間';
-
-  @override
-  String get featuresReportsStart => '開始';
-
-  @override
-  String get featuresReportsEnd => '結束';
-
-  @override
-  String get featuresReportsCurrentTotal => '本期合計';
-
-  @override
-  String get featuresReportsComparedPrevious => '相較前期';
-
-  @override
-  String featuresReportsPreviousNoData(Object delta) {
-    return '$delta，前期無資料';
+  String uiCategoriesSearchNone(Object keyword) {
+    return '找不到「$keyword」';
   }
 
   @override
-  String featuresReportsCompareWithRate(Object delta, Object rate) {
-    return '$delta ($rate%)';
+  String get uiCategoriesSearchClear => '清除搜尋';
+
+  @override
+  String get uiCategoriesSort => '調整順序';
+
+  @override
+  String get uiCategoriesEmptyExpense => '還沒有支出分類';
+
+  @override
+  String get uiCategoriesEmptyIncome => '還沒有收入分類';
+
+  @override
+  String get uiCategoriesEmptyHint => '新增之後，記帳時就能選。';
+
+  @override
+  String get uiCategoriesEmptyViewer => '帳本的人新增之後，就會出現在這裡。';
+
+  @override
+  String get uiCategoriesRestore => '加回預設分類';
+
+  @override
+  String uiCategoriesRestored(Object count) {
+    return '加回了 $count 個分類';
   }
 
   @override
-  String featuresReportsDetailTitle(Object type) {
-    return '$type明細';
+  String get uiCategoriesRestoredNone => '預設分類都在，沒有需要加回的。';
+
+  @override
+  String get uiCategoriesFormName => '名稱';
+
+  @override
+  String get uiCategoriesFormNeedName => '請輸入名稱';
+
+  @override
+  String uiCategoriesFormNameUsed(Object name) {
+    return '已經有「$name」了，換一個名稱';
   }
 
   @override
-  String featuresReportsTotal(Object amount) {
-    return '合計：$amount';
+  String get uiCategoriesFormIconHint => '圖示會依名稱自動換';
+
+  @override
+  String get uiCategoriesFormParent => '放在哪裡';
+
+  @override
+  String get uiCategoriesFormTop => '最上層';
+
+  @override
+  String uiCategoriesFormUnder(Object name) {
+    return '「$name」底下';
   }
 
   @override
-  String get featuresReportsSelectedCategory => '已選取分類：';
+  String get uiCategoriesFormParentHint => '只能分兩層。';
 
   @override
-  String featuresReportsSelectedCategoryAmount(Object amount) {
-    return '，金額 $amount';
+  String get uiCategoriesFormHasChildren => '底下有子分類，不能再放到別的分類底下。';
+
+  @override
+  String get uiCategoriesFormColor => '顏色';
+
+  @override
+  String get uiCategoriesFormAuto => '自動，依名稱';
+
+  @override
+  String get uiCategoriesFormOther => '灰色';
+
+  @override
+  String get uiCategoriesFormCustom => '目前的顏色';
+
+  @override
+  String get uiCategoriesFormColor1 => '橘色';
+
+  @override
+  String get uiCategoriesFormColor2 => '藍綠色';
+
+  @override
+  String get uiCategoriesFormColor3 => '莓紅色';
+
+  @override
+  String get uiCategoriesFormColor4 => '天藍色';
+
+  @override
+  String get uiCategoriesFormColor5 => '橄欖色';
+
+  @override
+  String get uiCategoriesFormColor6 => '紫色';
+
+  @override
+  String get uiCategoriesFormColor7 => '草綠色';
+
+  @override
+  String get uiCategoriesFormColor8 => '咖啡色';
+
+  @override
+  String get uiCategoriesFormColor9 => '深藍色';
+
+  @override
+  String get uiCategoriesFormColor10 => '淡紫色';
+
+  @override
+  String uiCategoriesFormUsed(Object year, Object total) {
+    return '今年 $year 筆，全部 $total 筆';
   }
 
   @override
-  String get featuresReportsViewTransactions => '查看對應交易';
+  String uiCategoriesFormUsedAll(Object total) {
+    return '全部 $total 筆';
+  }
 
   @override
-  String get featuresRecurringTitle => '固定收支';
+  String get uiCategoriesFormUnused => '還沒有交易用到';
+
+  @override
+  String get uiCategoriesFormSee => '看這些交易';
+
+  @override
+  String get uiCategoriesFormAddChild => '新增子分類';
+
+  @override
+  String get uiCategoriesFormGone => '這個分類已經被刪掉了';
+
+  @override
+  String uiCategoriesFormUpdated(Object name) {
+    return '已改好「$name」';
+  }
+
+  @override
+  String uiCategoriesFormCreated(Object name) {
+    return '已新增「$name」';
+  }
+
+  @override
+  String get uiCategoriesArrangeHint => '記帳選分類時，也照這個順序。';
+
+  @override
+  String get uiCategoriesArrangeWhich => '要排哪一層';
+
+  @override
+  String get uiCategoriesArrangeTop => '最上層的分類';
+
+  @override
+  String uiCategoriesArrangeToTop(Object name) {
+    return '把「$name」移到最上面';
+  }
+
+  @override
+  String uiCategoriesArrangeUp(Object name) {
+    return '把「$name」往上移';
+  }
+
+  @override
+  String uiCategoriesArrangeDown(Object name) {
+    return '把「$name」往下移';
+  }
+
+  @override
+  String get uiCategoriesArrangeDone => '順序存好了';
+
+  @override
+  String get uiCategoriesArrangeNone => '這一層不到兩個分類，不用排。';
+
+  @override
+  String uiCategoriesDelTitle(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String get uiCategoriesDelChecking => '正在看有沒有交易用到…';
+
+  @override
+  String get uiCategoriesDelFailed => '讀不到這個分類有幾筆交易，先不刪。';
+
+  @override
+  String uiCategoriesDelUsed(Object count, Object name) {
+    return '有 $count 筆交易用到「$name」，要先改到別的分類才能刪。只改分類，日期和金額都不變。';
+  }
+
+  @override
+  String uiCategoriesDelUsedChildren(Object name, Object count) {
+    return '「$name」和底下的子分類共有 $count 筆交易，要先改到別的分類才能刪。只改分類，日期和金額都不變。';
+  }
+
+  @override
+  String get uiCategoriesDelTarget => '改到哪個分類';
+
+  @override
+  String get uiCategoriesDelNeedTarget => '先選要改到哪個分類';
+
+  @override
+  String get uiCategoriesDelNoTarget => '沒有其他同類的分類可以改。先新增一個，再回來刪除。';
+
+  @override
+  String get uiCategoriesDelMoveAndDelete => '改好並刪除';
+
+  @override
+  String uiCategoriesDelMoving(Object done, Object left) {
+    return '已改 $done 筆，還有 $left 筆…';
+  }
+
+  @override
+  String uiCategoriesDelChildren(Object count, Object names) {
+    return '會一起刪除 $count 個子分類：$names';
+  }
+
+  @override
+  String get uiCategoriesDelNoTransactions => '沒有交易用到它，記好的帳都不受影響。';
+
+  @override
+  String get uiCategoriesDelInvoice => '發票品項如果選了它，會變成還沒分類。';
+
+  @override
+  String uiCategoriesDelRules(Object names) {
+    return '固定收支「$names」也用這個分類，刪掉後會停止自動記帳。請先換一個分類。';
+  }
+
+  @override
+  String get uiCategoriesDelRulesLink => '去換分類';
+
+  @override
+  String uiCategoriesDelPlans(Object names) {
+    return '用到它的預算和存錢目標（$names）會找不到分類，要重新選。';
+  }
+
+  @override
+  String get uiCategoriesDelBudget => '這個月的預算';
+
+  @override
+  String uiCategoriesDelPartly(Object count) {
+    return '還有 $count 筆不能從這裡改，分類還沒刪。請到交易頁修改後再試一次。';
+  }
+
+  @override
+  String get uiCategoriesDelConflict => '有交易剛被別人改過，分類還沒刪。已經改好的會留著，再試一次會接著改。';
+
+  @override
+  String get uiCategoriesDelUnsure => '沒收到回應，不確定做到哪裡。再試一次會先核對，接著做完。';
+
+  @override
+  String uiCategoriesDelDone(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiCategoriesHeadExpense => '支出分類';
+
+  @override
+  String get uiCategoriesHeadIncome => '收入分類';
 
   @override
   String get featuresRecurringAdd => '新增固定收支';
@@ -9069,67 +10923,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresRecurringEdit => '編輯固定收支';
 
   @override
-  String get featuresRecurringCreate => '新增固定收支';
-
-  @override
-  String get featuresRecurringAmountLabel => '金額 *';
-
-  @override
   String get featuresRecurringFxFeeLabel => '海外手續費（TWD）';
-
-  @override
-  String get featuresRecurringFxFeePlaceholder => '留空則由系統依卡片費率自動計算';
-
-  @override
-  String featuresRecurringFxFeeHint(Object rate, Object suggestion) {
-    return '卡片海外手續費率 $rate%$suggestion';
-  }
-
-  @override
-  String featuresRecurringFxFeeSuggestion(Object amount) {
-    return '，建議值 NT\$ $amount';
-  }
-
-  @override
-  String get featuresRecurringLatestRateLoading => '查詢最新匯率中...';
-
-  @override
-  String get featuresRecurringCategory => '分類';
 
   @override
   String get featuresRecurringFrequency => '頻率';
 
   @override
   String get featuresRecurringStartDate => '起始日期';
-
-  @override
-  String featuresRecurringNextRun(Object date) {
-    return '下次執行：$date';
-  }
-
-  @override
-  String featuresRecurringCategoryLine(Object name) {
-    return '分類：$name';
-  }
-
-  @override
-  String featuresRecurringAccountLine(Object name) {
-    return '帳戶：$name';
-  }
-
-  @override
-  String featuresRecurringFxFeeLine(Object amount) {
-    return '海外手續費：NT\$ $amount';
-  }
-
-  @override
-  String get featuresRecurringDeleteMessage => '確定要刪除此固定收支設定嗎？';
-
-  @override
-  String get featuresRecurringCreatingTransfer => '建立中...';
-
-  @override
-  String get featuresRecurringConfirmTransfer => '確認轉帳';
 
   @override
   String get featuresRecurringFrequencyLabelsDaily => '每日';
@@ -9144,463 +10944,103 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresRecurringFrequencyLabelsYearly => '每年';
 
   @override
-  String get featuresRecurringMessagesAmountRequired => '請輸入有效金額';
-
-  @override
-  String get featuresDataTransferTitle => '資料匯出匯入';
-
-  @override
-  String get featuresDataTransferExportStartDate => '匯出起始日';
-
-  @override
-  String get featuresDataTransferExportEndDate => '匯出結束日';
-
-  @override
-  String featuresDataTransferCsvColumns(Object columns) {
-    return '支援 CSV 匯出與匯入。欄位：$columns';
+  String uiPlanDay(Object month, Object day) {
+    return '$month 月 $day 日';
   }
 
   @override
-  String get featuresDataTransferExportCsv => '匯出 CSV';
-
-  @override
-  String get featuresDataTransferExportFormat => '匯出格式';
-
-  @override
-  String get featuresDataTransferExportFormatCsv => 'CSV（.csv）';
-
-  @override
-  String get featuresDataTransferExportFormatXlsx => 'Excel（.xlsx）';
-
-  @override
-  String get featuresDataTransferExportXlsx => '匯出 Excel';
-
-  @override
-  String get featuresDataTransferExporting => '匯出中...';
-
-  @override
-  String get featuresDataTransferChooseCsv => '選擇 CSV 匯入';
-
-  @override
-  String get featuresDataTransferImporting => '匯入中...';
-
-  @override
-  String featuresDataTransferImported(Object count) {
-    return '匯入成功：$count 筆';
+  String uiPlanDayYear(Object year, Object month, Object day) {
+    return '$year 年 $month 月 $day 日';
   }
 
   @override
-  String featuresDataTransferSkipped(Object count) {
-    return '略過（帳本已經有）：$count 筆';
+  String get uiPlanSave => '存好';
+
+  @override
+  String get uiPlanSaveChanges => '存好修改';
+
+  @override
+  String get uiPlanDelete => '刪除';
+
+  @override
+  String get uiPlanNoUndo => '刪除後不能復原。';
+
+  @override
+  String get uiBudgetTotalName => '總預算';
+
+  @override
+  String get uiBudgetFixedTitle => '固定支出';
+
+  @override
+  String uiBudgetFixedShare(Object amount, Object percent) {
+    return '平均每月 $amount，占總預算的 $percent%';
   }
 
   @override
-  String featuresDataTransferErrorCount(Object count) {
-    return '錯誤：$count 筆';
+  String uiBudgetFixedOver(Object amount, Object over) {
+    return '平均每月 $amount，比總預算多 $over';
   }
 
   @override
-  String featuresDataTransferCreatedCategories(Object items) {
-    return '自動建立分類：$items';
+  String uiBudgetFixedMonthly(Object amount) {
+    return '平均每月 $amount';
   }
 
   @override
-  String featuresDataTransferCreatedAccounts(Object items) {
-    return '自動建立帳戶：$items';
+  String uiBudgetFixedStopped(Object count) {
+    return '$count 筆固定支出停住了，不會自動記帳。';
   }
 
   @override
-  String get featuresDataTransferWarning => '警告';
-
-  @override
-  String get featuresDataTransferError => '錯誤';
-
-  @override
-  String featuresDataTransferRowIssue(Object row, Object reason) {
-    return '第 $row 列：$reason';
+  String uiBudgetFixedMore(Object count, Object amount) {
+    return '還有 $count 筆，共 $amount';
   }
 
   @override
-  String featuresDataTransferMoreIssues(Object count) {
-    return '還有 $count 筆，全部顯示';
+  String get uiBudgetFixedAllPaid => '這個月的都扣完了。';
+
+  @override
+  String get uiGoalsEmpty => '還沒有存錢目標';
+
+  @override
+  String uiGoalsRemaining(Object amount) {
+    return '還差 $amount';
   }
 
   @override
-  String featuresDataTransferFewerIssues(Object count) {
-    return '只顯示前 $count 筆';
+  String uiGoalsFinish(Object month) {
+    return '$month存到';
   }
 
   @override
-  String get featuresDataTransferModulesAccounts => '帳戶';
+  String get uiGoalsOnTime => '和目標同一個月';
 
   @override
-  String get featuresDataTransferModulesTransactions => '交易記錄';
+  String get uiGoalsPaceSoon => '滿兩週後估算';
 
   @override
-  String get featuresDataTransferModulesCategories => '分類';
+  String get uiGoalsPaceNone => '還沒開始存';
 
   @override
-  String get featuresDataTransferModulesStockTransactions => '股票交易';
+  String get uiGoalsPaceFar => '50 年內存不到';
 
   @override
-  String get featuresDataTransferModulesStockDividends => '股利紀錄';
+  String get uiGoalsPlanEmpty => '還沒有貸款';
 
   @override
-  String get featuresDataTransferMessagesExportSuccess => '匯出成功';
+  String get uiGoalsPaceFlat => '設定目標後沒有變多';
 
   @override
-  String get featuresDataTransferMessagesExportFailed => '匯出失敗';
+  String get uiRecurringStatsOut => '不計入統計';
 
   @override
-  String get featuresDataTransferMessagesEmptyCsv => 'CSV 沒有可匯入資料';
+  String get uiRecurringStatsIn => '計入統計';
 
   @override
-  String featuresDataTransferMessagesImportComplete(Object name) {
-    return '$name 匯入完成';
-  }
+  String get uiRecurringSoon => '接下來 7 天';
 
   @override
-  String get featuresDataTransferMessagesImportFailed => '匯入失敗';
-
-  @override
-  String get featuresDataTransferMessagesImportNotWritten =>
-      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
-
-  @override
-  String get featuresDataTransferMessagesImportTooLarge =>
-      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
-
-  @override
-  String get featuresDataTransferMessagesImportOffline =>
-      '連不上伺服器，不確定有沒有寫入。請確認網路後再匯入同一個檔案，帳本已經有的會自動略過。';
-
-  @override
-  String get featuresDataTransferMessagesBundleExportDone => '完整備份下載完成';
-
-  @override
-  String get featuresDataTransferMessagesBundleExportFailed => '完整備份下載失敗';
-
-  @override
-  String get featuresDataTransferMessagesRestoreDone => '還原完成';
-
-  @override
-  String get featuresDataTransferMessagesBundleRestoreFailed => '備份還原失敗';
-
-  @override
-  String get featuresDataTransferMessagesDbExportDone => '資料庫備份下載完成';
-
-  @override
-  String get featuresDataTransferMessagesDbExportFailed => '資料庫備份失敗';
-
-  @override
-  String get featuresDataTransferMessagesDbRestoreDone => '資料庫還原成功，請重新登入。';
-
-  @override
-  String get featuresDataTransferMessagesDbRestoreFailed => '資料庫還原失敗';
-
-  @override
-  String featuresDataTransferMessagesUploadedTo(Object bucket, Object key) {
-    return '已上傳至 $bucket/$key';
-  }
-
-  @override
-  String get featuresDataTransferMessagesMegaBackupFailed => 'MEGA S4 備份失敗';
-
-  @override
-  String get featuresDataTransferMessagesRequireOneField => '請至少填寫一個欄位';
-
-  @override
-  String get featuresDataTransferMessagesSaved => '設定已儲存';
-
-  @override
-  String get featuresDataTransferMessagesSaveFailed => '設定儲存失敗';
-
-  @override
-  String get featuresDataTransferBundleTitle => '完整資料備份（含圖片）';
-
-  @override
-  String get featuresDataTransferBundleDescription1 =>
-      '一鍵打包下載你個人的記帳資料（交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及交易憑證圖片）為單一 ZIP。不包含儲蓄目標、還款計畫、對帳紀錄與報表排程，需要時請管理員備份整個資料庫。';
-
-  @override
-  String get featuresDataTransferBundleDescription2 => '上傳同一份 ZIP 即可還原。';
-
-  @override
-  String get featuresDataTransferBundleRestorePrefix => '還原採';
-
-  @override
-  String get featuresDataTransferBundleMergeMode => '合併方式';
-
-  @override
-  String get featuresDataTransferBundleRestoreMiddle => '：已存在的資料會自動略過，只補回缺少的；';
-
-  @override
-  String get featuresDataTransferBundleNoOverwrite => '不會刪除或覆蓋你現有的資料';
-
-  @override
-  String get featuresDataTransferBundleDownload => '下載完整備份';
-
-  @override
-  String get featuresDataTransferBundleDownloading => '打包下載中...';
-
-  @override
-  String get featuresDataTransferBundleRestore => '上傳備份還原';
-
-  @override
-  String get featuresDataTransferBundleRestoring => '還原中...';
-
-  @override
-  String get featuresDataTransferResticTitle => 'Restic 定期備份';
-
-  @override
-  String get featuresDataTransferResticConfigurationNeeded =>
-      '請在部署環境設定 MEGA S4 專用備份庫與 Restic 密語。';
-
-  @override
-  String get featuresDataTransferResticLastResult => '上次執行';
-
-  @override
-  String get featuresDataTransferResticLastSuccess => '最近成功快照';
-
-  @override
-  String get featuresDataTransferResticNextRun => '下次執行（臺北時間）';
-
-  @override
-  String get featuresDataTransferResticNone => '—';
-
-  @override
-  String get featuresDataTransferResticStatusQueued => '等待執行';
-
-  @override
-  String get featuresDataTransferResticStatusRunning => '備份中';
-
-  @override
-  String get featuresDataTransferResticStatusSuccess => '成功';
-
-  @override
-  String get featuresDataTransferResticStatusFailed => '失敗';
-
-  @override
-  String get featuresDataTransferResticEnabled => '啟用自動備份';
-
-  @override
-  String get featuresDataTransferResticInterval => '備份頻率（臺北時間）';
-
-  @override
-  String featuresDataTransferResticHours(Object count) {
-    return '每 $count 小時';
-  }
-
-  @override
-  String get featuresDataTransferResticRetention => '保留天數';
-
-  @override
-  String get featuresDataTransferResticMinimum => '最低保留份數';
-
-  @override
-  String get featuresDataTransferResticSave => '儲存備份條件';
-
-  @override
-  String get featuresDataTransferResticSaved => '已儲存備份條件。';
-
-  @override
-  String get featuresDataTransferResticStart => '立即備份';
-
-  @override
-  String get featuresDataTransferResticEnqueued => '已排入備份。';
-
-  @override
-  String featuresDataTransferResticKnownGaps(Object count) {
-    return '最近成功的快照有 $count 筆已知歷史缺件，詳情已寫入備份清單。';
-  }
-
-  @override
-  String get featuresDataTransferResticMaintenanceFailed =>
-      '快照已備份，清理或檢查備份庫時發生錯誤。';
-
-  @override
-  String get featuresDataTransferResticLoadFailed => '無法取得 Restic 備份狀態。';
-
-  @override
-  String get featuresDataTransferResticLoading => '正在載入備份狀態…';
-
-  @override
-  String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
-
-  @override
-  String get featuresDataTransferResticErrorsDatabase_connection_failed =>
-      '無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。';
-
-  @override
-  String get featuresDataTransferResticErrorsDatabase_export_failed =>
-      '資料庫匯出失敗，請檢查維護連線及匯出權限。';
-
-  @override
-  String get featuresDataTransferResticErrorsApp_data_read_failed =>
-      '無法完整讀取應用資料目錄。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_missing =>
-      '新發現的附件原檔缺失，這次快照未列為成功。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_read_failed =>
-      '無法讀取附件原檔，請檢查照片儲存設定。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_size_changed =>
-      '附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。';
-
-  @override
-  String get featuresDataTransferResticErrorsAttachment_decryption_failed =>
-      '新發現的照片無法解密，請檢查應用金鑰。';
-
-  @override
-  String get featuresDataTransferResticErrorsInvalid_known_gaps =>
-      '已知歷史缺件的部署設定格式錯誤。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_unavailable =>
-      '無法完成 MEGA S4 備份庫操作。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_locked =>
-      '備份庫正被其他工作鎖定。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_credentials_invalid =>
-      '備份庫密語不正確。';
-
-  @override
-  String get featuresDataTransferResticErrorsRepository_not_initialized =>
-      'MEGA S4 的 Restic 備份庫尚未初始化。';
-
-  @override
-  String get featuresDataTransferResticErrorsRestic_unavailable =>
-      '執行環境缺少 Restic。';
-
-  @override
-  String get featuresDataTransferResticErrorsSnapshot_incomplete =>
-      'Restic 建立的快照不完整。';
-
-  @override
-  String get featuresDataTransferResticErrorsSnapshot_verification_failed =>
-      'MEGA S4 上的快照或清單驗證失敗。';
-
-  @override
-  String get featuresDataTransferResticErrorsRestore_in_progress =>
-      '資料庫正在還原，請等還原完成後再備份。';
-
-  @override
-  String get featuresDataTransferDatabaseTitle => '資料庫加密備份／還原';
-
-  @override
-  String get featuresDataTransferDatabaseDescription =>
-      '整庫備份會輸出為加密的 .apb 檔。還原支援 .apb 和舊版 AssetPilot .sql。';
-
-  @override
-  String get featuresDataTransferDatabaseSignInAgain =>
-      '為了安全，下載、還原資料庫或更換雲端備份位置以前，要先重新登入。登入後會回到這裡。';
-
-  @override
-  String get featuresDataTransferDatabaseDownload => '下載加密備份';
-
-  @override
-  String get featuresDataTransferDatabaseDownloading => '下載中...';
-
-  @override
-  String get featuresDataTransferDatabaseRestore => '選擇備份還原';
-
-  @override
-  String get featuresDataTransferDatabaseRestoring => '還原中...';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseLabel => '備份密語';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseConfirmation => '再次輸入密語';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseHelp =>
-      '請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。';
-
-  @override
-  String get featuresDataTransferDatabasePassphraseMismatch => '兩次輸入的密語不一致。';
-
-  @override
-  String get featuresDataTransferDatabaseRestoreHelp => '還原會取代目前的資料庫。';
-
-  @override
-  String get featuresDataTransferDatabaseLegacyPassphraseHelp =>
-      '請設定一組新密語，保護還原前建立的回復副本。';
-
-  @override
-  String get featuresDataTransferDatabaseInvalidBackup =>
-      '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
-
-  @override
-  String get featuresDataTransferDatabaseUploadTooLarge =>
-      '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
-
-  @override
-  String featuresDataTransferDatabaseSnapshotLocation(Object path) {
-    return '還原前的加密副本位於 $path。';
-  }
-
-  @override
-  String get featuresDataTransferMegaTitle => 'MEGA S4 雲端備份';
-
-  @override
-  String get featuresDataTransferMegaDescription =>
-      '將加密的 PostgreSQL 備份上傳至已設定的 MEGA S4 bucket。';
-
-  @override
-  String get featuresDataTransferMegaState => '狀態：';
-
-  @override
-  String get featuresDataTransferMegaConfigured => '已設定';
-
-  @override
-  String get featuresDataTransferMegaNotConfigured => '尚未完整設定';
-
-  @override
-  String get featuresDataTransferMegaBucket => 'Bucket：';
-
-  @override
-  String featuresDataTransferMegaMissing(Object items) {
-    return '缺少環境變數：$items';
-  }
-
-  @override
-  String get featuresDataTransferMegaUpload => '上傳加密備份至 MEGA S4';
-
-  @override
-  String get featuresDataTransferMegaUploading => '上傳中...';
-
-  @override
-  String get featuresDataTransferMegaConfigure => '設定';
-
-  @override
-  String get featuresDataTransferMegaCancelConfigure => '取消設定';
-
-  @override
-  String get featuresDataTransferMegaFormHelp =>
-      '設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。';
-
-  @override
-  String get featuresDataTransferMegaBucketName => 'Bucket 名稱';
-
-  @override
-  String get featuresDataTransferMegaPrefix => 'Prefix（選填）';
-
-  @override
-  String get featuresDataTransferMegaEndpoint => 'Endpoint（選填，留空自動推算）';
-
-  @override
-  String get featuresDataTransferMegaSaveSettings => '儲存設定';
-
-  @override
-  String get featuresAccountsTitle => '帳戶管理';
+  String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
   String get featuresAccountsTypeLabelsSecurities => '證券帳戶';
@@ -9621,106 +11061,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresAccountsTypeLabelsOther => '其他';
 
   @override
-  String get featuresAccountsTotalAssets => '總資產';
-
-  @override
-  String get featuresAccountsCreditOutstanding => '信用卡待還總額';
-
-  @override
-  String get featuresAccountsAddAccount => '新增帳戶';
-
-  @override
-  String get featuresAccountsEditAccount => '編輯帳戶';
-
-  @override
-  String get featuresAccountsNewAccount => '新增帳戶';
-
-  @override
-  String get featuresAccountsAccountName => '帳戶名稱 *';
-
-  @override
-  String get featuresAccountsInitialBalance => '初始餘額';
-
-  @override
-  String get featuresAccountsInitialBalanceEdit => '初始餘額 / 目前設定';
-
-  @override
-  String get featuresAccountsLinkedBank => '所屬銀行';
-
-  @override
-  String get featuresAccountsUngrouped => '不分組';
-
-  @override
-  String get featuresAccountsOverseasFeeRate => '海外手續費率（%）';
-
-  @override
-  String get featuresAccountsStatementClosingDay => '結帳日（每月幾號，1~31）';
-
-  @override
-  String get featuresAccountsStatementClosingDayPlaceholder =>
-      '例如 15，留空則不統計本期消費';
-
-  @override
-  String get featuresAccountsCardActive => '信用卡啟用';
-
-  @override
-  String get featuresAccountsCardActiveHint => '啟用後才能記錄此卡的新消費';
-
-  @override
   String get featuresAccountsCardDisabled => '信用卡已停用';
-
-  @override
-  String get featuresAccountsEnableCard => '啟用卡片';
-
-  @override
-  String get featuresAccountsDisableCard => '停用卡片';
-
-  @override
-  String get featuresAccountsExcludeFromTotal => '不計入總資產';
-
-  @override
-  String get featuresAccountsOtherAccounts => '其他帳戶';
-
-  @override
-  String featuresAccountsConvertedTotal(Object amount) {
-    return '折算總額：$amount';
-  }
-
-  @override
-  String featuresAccountsLinkedBankLine(Object name) {
-    return '關聯銀行：$name';
-  }
-
-  @override
-  String featuresAccountsOverseasFeeRateLine(Object rate) {
-    return '海外手續費率：$rate%';
-  }
-
-  @override
-  String featuresAccountsClosingDayLine(Object day) {
-    return '每月結帳日：$day 號';
-  }
-
-  @override
-  String featuresAccountsCycleSpending(Object amount) {
-    return '本期消費：$amount';
-  }
-
-  @override
-  String get featuresAccountsLastCycleBill => '上期帳單：';
-
-  @override
-  String featuresAccountsBillSpending(Object amount) {
-    return '消費 $amount';
-  }
-
-  @override
-  String featuresAccountsBillPaid(Object amount) {
-    return '已繳 $amount';
-  }
-
-  @override
-  String get featuresAccountsViewCycles => '查看每期明細 ›';
 
   @override
   String get featuresAccountsRepaymentTitle => '信用卡還款';
@@ -9729,174 +11070,796 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresAccountsRepaymentPaymentAccount => '付款帳戶';
 
   @override
-  String get featuresAccountsRepaymentPaymentDate => '還款日期';
-
-  @override
-  String get featuresAccountsRepaymentNoLinkedCards =>
-      '此付款帳戶目前沒有可還款的信用卡；請確認卡片已設定關聯銀行，且關聯的正是此付款帳戶';
-
-  @override
-  String featuresAccountsRepaymentCurrentBalance(Object amount) {
-    return '目前餘額：$amount';
-  }
-
-  @override
-  String get featuresAccountsRepaymentRepaymentAmount => '還款金額';
-
-  @override
-  String get featuresAccountsRepaymentConfirm => '確認還款';
-
-  @override
-  String get featuresAccountsRepaymentTotalAmount => '還款總金額';
-
-  @override
-  String get featuresAccountsRepaymentTotalAmountHint =>
-      '以付款帳戶幣別輸入整數，系統依各卡欠款等比例分配';
-
-  @override
-  String featuresAccountsRepaymentTotalDebt(Object amount) {
-    return '目前欠款合計：$amount（包含還沒出帳的消費）';
-  }
-
-  @override
-  String get featuresAccountsRepaymentAllocationPreviewTitle => '分配預覽';
-
-  @override
-  String get featuresAccountsRepaymentColCard => '卡片';
-
-  @override
-  String get featuresAccountsRepaymentColAllocated => '分配金額';
-
-  @override
-  String get featuresAccountsRepaymentColBalanceAfter => '還款後餘額';
-
-  @override
-  String get featuresAccountsRepaymentPrepaidBadge => '預繳';
-
-  @override
-  String featuresAccountsRepaymentPrepaidAmount(Object amount) {
-    return '預繳 $amount';
-  }
-
-  @override
-  String get featuresAccountsRepaymentResultTitle => '還款完成';
-
-  @override
-  String get featuresAccountsRepaymentResultDone => '完成';
-
-  @override
-  String get featuresAccountsDeleteMessage => '確定要刪除此帳戶嗎？';
-
-  @override
-  String get featuresAccountsCyclesTitle => '每期帳單明細';
-
-  @override
-  String featuresAccountsCyclesClosingDay(Object name, Object day) {
-    return '$name　每月結帳日 $day 號';
-  }
-
-  @override
-  String get featuresAccountsCyclesHelp =>
-      '「繳款」已對應回它所清償的帳單（結帳後下一期繳清的金額算回該期帳單）。';
-
-  @override
-  String get featuresAccountsCyclesPeriod => '期間';
-
-  @override
-  String get featuresAccountsCyclesSpending => '消費';
-
-  @override
-  String get featuresAccountsCyclesPayment => '實際繳款';
-
-  @override
-  String get featuresAccountsCyclesCurrent => '本期';
-
-  @override
-  String get featuresAccountsFxTitle => '匯率管理';
-
-  @override
-  String get featuresAccountsFxAutoUpdate => '自動更新匯率';
-
-  @override
-  String get featuresAccountsFxSyncNow => '立即同步';
-
-  @override
-  String get featuresAccountsFxSyncing => '同步中...';
-
-  @override
-  String featuresAccountsFxLastSynced(Object date) {
-    return '上次同步：$date';
-  }
-
-  @override
-  String get featuresAccountsFxCurrency => '幣別';
-
-  @override
-  String get featuresAccountsFxUnitToTwd => '1 單位 = TWD';
-
-  @override
-  String get featuresAccountsFxEmpty => '尚未設定任何外幣匯率';
-
-  @override
-  String get featuresAccountsFxCurrencyLabel => '幣別（如 USD）';
-
-  @override
-  String get featuresAccountsFxRateToTwd => '對 TWD 匯率';
-
-  @override
-  String get featuresAccountsFxAddOrUpdate => '新增 / 更新';
-
-  @override
-  String get featuresAccountsMessagesNameRequired => '請輸入帳戶名稱';
-
-  @override
-  String get featuresAccountsMessagesRepaymentAccountRequired => '請選擇付款帳戶';
-
-  @override
-  String get featuresAccountsMessagesRepaymentAmountRequired =>
-      '請至少輸入一張信用卡的還款金額';
-
-  @override
-  String get featuresAccountsMessagesRepaymentTotalAmountInvalid =>
-      '還款總金額須為大於 0 的整數';
-
-  @override
-  String featuresAccountsMessagesRepaymentTotalAmountTooSmall(Object min) {
-    return '金額過小，至少需 $min 才能讓每張卡都分配到';
-  }
-
-  @override
   String get featuresAccountsMessagesCurrencyInvalid => '幣別格式錯誤（需為 3 碼英文字母）';
 
   @override
-  String get featuresAccountsMessagesRateInvalid => '請輸入有效匯率';
+  String get uiAppAccTitle => '帳戶';
 
   @override
-  String get featuresAccountsMessagesSaved => '已儲存';
+  String get uiAppAccReadOnly => '唯讀';
 
   @override
-  String get featuresAccountsMessagesSaveFailed => '儲存失敗';
+  String get uiAppAccPickOne => '選一個帳戶，這裡會顯示明細';
 
   @override
-  String get featuresAccountsMessagesDeleteFailed => '刪除失敗';
+  String get uiAppAccTotal => '總資產';
 
   @override
-  String get featuresAccountsMessagesRatesUpdated => '匯率已更新';
+  String get uiAppAccInvest => '投資';
 
   @override
-  String get featuresAccountsMessagesSyncFailed => '同步失敗';
+  String get uiAppAccDebt => '負債';
 
   @override
-  String get featuresAccountsMessagesLoadFailed => '載入失敗';
+  String get uiAppAccSetRate => '設定匯率';
 
   @override
-  String get featuresTransactionsTitle => '交易記錄';
+  String get uiAppAccGroupCash => '現金與銀行';
 
   @override
-  String get featuresTransactionsSearchPlaceholder => '搜尋備註...';
+  String get uiAppAccGroupCard => '信用卡';
 
   @override
-  String get featuresTransactionsAllTypes => '所有類型';
+  String get uiAppAccGroupSecurities => '證券';
+
+  @override
+  String get uiAppAccGroupOther => '其他';
+
+  @override
+  String get uiAppAccGroupDisabled => '已停用的信用卡';
+
+  @override
+  String get uiAppAccOwed => '目前欠款';
+
+  @override
+  String get uiAppAccPrepaid => '多繳';
+
+  @override
+  String get uiAppAccNoDebt => '沒有欠款';
+
+  @override
+  String get uiAppAccBalance => '餘額';
+
+  @override
+  String get uiAppAccInTwd => '約當台幣';
+
+  @override
+  String get uiAppAccNoRate => '沒有匯率';
+
+  @override
+  String uiAppAccNoRateLong(Object currency) {
+    return '還沒有 $currency 的匯率，所以這個帳戶沒有算進總資產。';
+  }
+
+  @override
+  String uiAppAccCloseToday(Object date) {
+    return '今天 $date 結帳';
+  }
+
+  @override
+  String uiAppAccCloseIn(Object date, Object days) {
+    return '$date 結帳，還有 $days 天';
+  }
+
+  @override
+  String uiAppAccCycleSpent(Object amount) {
+    return '這一期刷了 $amount';
+  }
+
+  @override
+  String get uiAppAccNoClosing => '沒有設定結帳日';
+
+  @override
+  String get uiAppAccExcluded => '不計入總資產';
+
+  @override
+  String get uiAppAccIncluded => '計入總資產';
+
+  @override
+  String get uiAppAccRates => '匯率';
+
+  @override
+  String get uiAppAccRatesHint => '外幣換成台幣用的';
+
+  @override
+  String get uiAppAccEmpty => '先加第一個帳戶';
+
+  @override
+  String get uiAppAccEmptyHint => '錢包、銀行、信用卡都可以。加好就能看到總共有多少。';
+
+  @override
+  String get uiAppAccEmptyViewer => '這本帳本還沒有帳戶';
+
+  @override
+  String get uiAppAccNoTotal => '總資產暫時讀不到';
+
+  @override
+  String uiAppAccStale(Object reason, Object time) {
+    return '$reason先顯示 $time 的資料。';
+  }
+
+  @override
+  String get uiAppAccOffline => '沒有網路，你的資料都還在。';
+
+  @override
+  String get uiAppAccServerDown => '伺服器暫時沒有回應，你的資料都還在。';
+
+  @override
+  String get uiAppAccForbidden => '你沒有權限看這本帳。';
+
+  @override
+  String get uiAppAccYear => '近一年餘額';
+
+  @override
+  String get uiAppAccYearDebt => '近一年欠款';
+
+  @override
+  String get uiAppAccRecent => '最近交易';
+
+  @override
+  String get uiAppAccSeeAll => '看全部';
+
+  @override
+  String get uiAppAccNoTx => '這個帳戶還沒有交易';
+
+  @override
+  String get uiAppAccCycles => '每期帳單';
+
+  @override
+  String get uiAppAccCycleNow => '這一期';
+
+  @override
+  String uiAppAccPaid(Object amount) {
+    return '已還 $amount';
+  }
+
+  @override
+  String uiAppAccCyclesMore(Object count) {
+    return '看全部 $count 期';
+  }
+
+  @override
+  String get uiAppAccCyclesLess => '只看最近幾期';
+
+  @override
+  String get uiAppAccCyclesHelp => '結帳後下一期內還的錢，算回那一期帳單。';
+
+  @override
+  String get uiAppAccCyclesEmpty => '還沒有帳單';
+
+  @override
+  String get uiAppAccSetClosing => '設定結帳日';
+
+  @override
+  String get uiAppAccSetClosingHint => '設定結帳日之後，這裡會寫哪天結帳、這一期刷了多少，也看得到每期帳單。';
+
+  @override
+  String get uiAppAccCardsHere => '從這裡扣款的信用卡';
+
+  @override
+  String get uiAppAccRepay => '記錄還款';
+
+  @override
+  String get uiAppAccEdit => '編輯帳戶';
+
+  @override
+  String get uiAppAccGone => '這個帳戶已經不在這本帳裡了';
+
+  @override
+  String get uiAppAccAdd => '新增帳戶';
+
+  @override
+  String get uiAppAccEditTitle => '編輯帳戶';
+
+  @override
+  String get uiAppAccName => '帳戶名稱';
+
+  @override
+  String get uiAppAccNameHint => '例如 薪轉戶';
+
+  @override
+  String get uiAppAccType => '類型';
+
+  @override
+  String get uiAppAccCurrency => '幣別';
+
+  @override
+  String get uiAppAccCurrencyLocked => '已經有交易，不能換幣別';
+
+  @override
+  String get uiAppAccOpening => '期初餘額';
+
+  @override
+  String get uiAppAccOpeningHint => '開始記帳那天，帳戶裡有多少錢。';
+
+  @override
+  String get uiAppAccOpeningDebt => '期初欠款';
+
+  @override
+  String get uiAppAccOpeningDebtHint => '開始記帳那天欠多少。已經繳清就留空，多繳的寫負數。';
+
+  @override
+  String get uiAppAccInclude => '計入總資產';
+
+  @override
+  String get uiAppAccIncludeHint => '代管的錢或公款可以關掉';
+
+  @override
+  String get uiAppAccActive => '使用中';
+
+  @override
+  String get uiAppAccActiveHint => '停用後不能記新的消費，舊的紀錄都還在';
+
+  @override
+  String get uiAppAccInUse => '使用中';
+
+  @override
+  String get uiAppAccStopped => '停用中';
+
+  @override
+  String get uiAppAccPayFrom => '扣款帳戶';
+
+  @override
+  String get uiAppAccPayFromHint => '卡費從哪個銀行帳戶扣，記錄還款時會用到';
+
+  @override
+  String get uiAppAccPayFromNone => '沒有設定';
+
+  @override
+  String get uiAppAccClosingDay => '結帳日';
+
+  @override
+  String uiAppAccClosingDayN(Object day) {
+    return '每月 $day 號';
+  }
+
+  @override
+  String get uiAppAccClosingDayExample => '例如 5';
+
+  @override
+  String get uiAppAccClosingDayHint => '每月幾號，1 到 31。那個月沒有這一天時算月底';
+
+  @override
+  String get uiAppAccFeeRate => '海外手續費';
+
+  @override
+  String get uiAppAccFeeRateExample => '例如 1.5';
+
+  @override
+  String get uiAppAccFeeRateHint => '刷外幣時加收的百分比';
+
+  @override
+  String get uiAppAccNeedName => '請寫帳戶名稱';
+
+  @override
+  String get uiAppAccBadOpening => '請寫數字';
+
+  @override
+  String get uiAppAccBadOpeningWhole => '只能寫整數';
+
+  @override
+  String get uiAppAccBadOpeningCents => '最多到小數第二位';
+
+  @override
+  String get uiAppAccBadClosing => '請寫 1 到 31 的數字';
+
+  @override
+  String get uiAppAccBadFee => '請寫 0 到 100 的數字';
+
+  @override
+  String get uiAppAccSaved => '帳戶存好了';
+
+  @override
+  String get uiAppAccChanged => '改好了';
+
+  @override
+  String get uiAppAccNotSaved => '沒有存到，可以再試一次。';
+
+  @override
+  String get uiAppAccUnsure => '沒有收到回應，不確定有沒有存到。';
+
+  @override
+  String get uiAppAccCheck => '確認有沒有存到';
+
+  @override
+  String get uiAppAccChangedElsewhere => '這個帳戶剛才在別的地方改過，先看現在的內容再改一次。';
+
+  @override
+  String get uiAppAccConflictTitle => '這個帳戶剛才被改過';
+
+  @override
+  String get uiAppAccConflictHint => '先看現在的內容，再決定要留哪一個。';
+
+  @override
+  String get uiAppAccLeave => '改的內容還沒存，要離開嗎？';
+
+  @override
+  String get uiAppAccLeaveUnsure => '還不確定有沒有存到，要離開嗎？';
+
+  @override
+  String get uiAppAccLeaveYes => '離開';
+
+  @override
+  String get uiAppAccLeaveNo => '留在這裡';
+
+  @override
+  String uiAppAccInUseTitle(Object name) {
+    return '「$name」不能刪除';
+  }
+
+  @override
+  String uiAppAccInUseCard(Object count) {
+    return '還有 $count 筆交易用到這張卡。不再使用時，可以把它停用。';
+  }
+
+  @override
+  String uiAppAccInUseOther(Object count) {
+    return '還有 $count 筆交易用到這個帳戶。要先把那些交易刪掉或改到別的帳戶。';
+  }
+
+  @override
+  String get uiAppAccSeeTx => '看交易';
+
+  @override
+  String uiAppAccDeleteAsk(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String uiAppAccDeleteBalance(Object amount) {
+    return '餘額 $amount，沒有交易用到它。';
+  }
+
+  @override
+  String uiAppAccDeleteCards(Object names) {
+    return '$names 會變成沒有設定扣款帳戶。';
+  }
+
+  @override
+  String get uiAppAccDeleteNote => '刪除後不能復原。';
+
+  @override
+  String uiAppAccDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiAppAccCurTWD => '台幣 TWD';
+
+  @override
+  String get uiAppAccCurUSD => '美元 USD';
+
+  @override
+  String get uiAppAccCurJPY => '日圓 JPY';
+
+  @override
+  String get uiAppAccCurEUR => '歐元 EUR';
+
+  @override
+  String get uiAppAccCurCNY => '人民幣 CNY';
+
+  @override
+  String get uiAppAccCurHKD => '港幣 HKD';
+
+  @override
+  String get uiAppAccCurGBP => '英鎊 GBP';
+
+  @override
+  String get uiAppAccCurAUD => '澳幣 AUD';
+
+  @override
+  String get uiAppAccThisTime => '這次還';
+
+  @override
+  String uiAppAccThisTimeIn(Object currency) {
+    return '這次還（$currency，整數）';
+  }
+
+  @override
+  String uiAppAccTooSmall(Object amount) {
+    return '至少要 $amount，每張卡才分得到';
+  }
+
+  @override
+  String get uiAppAccPayFromHere => '從這裡扣';
+
+  @override
+  String get uiAppAccPayFromAsk => '從哪個帳戶扣';
+
+  @override
+  String get uiAppAccPayerNow => '現在有';
+
+  @override
+  String get uiAppAccPayerLeft => '扣完剩';
+
+  @override
+  String get uiAppAccPayerShort => '餘額不夠';
+
+  @override
+  String uiAppAccToday(Object date) {
+    return '今天 $date';
+  }
+
+  @override
+  String get uiAppAccRepayDate => '還款日期';
+
+  @override
+  String get uiAppAccOnlyRecord => '這裡只記帳，不會真的付款';
+
+  @override
+  String uiAppAccSplitNote(Object bank) {
+    return '都從$bank扣款，依欠款比例分配';
+  }
+
+  @override
+  String get uiAppAccWillOwe => '還完還欠';
+
+  @override
+  String get uiAppAccWillPrepay => '還完多繳';
+
+  @override
+  String get uiAppAccWillClear => '還清了';
+
+  @override
+  String uiAppAccPays(Object amount) {
+    return '還 $amount';
+  }
+
+  @override
+  String uiAppAccPaysBoth(Object amount, Object from) {
+    return '還 $amount，扣 $from';
+  }
+
+  @override
+  String get uiAppAccLinkThis => '設定扣款帳戶';
+
+  @override
+  String get uiAppAccAllPaid => '目前沒有要還的卡';
+
+  @override
+  String get uiAppAccAllPaidHint => '有欠款的信用卡才會出現在這裡。';
+
+  @override
+  String get uiAppAccRepayUnsure => '沒有收到回應，不確定有沒有記到。先確認，才不會記成兩筆。';
+
+  @override
+  String get uiAppAccRepayCheck => '確認有沒有記到';
+
+  @override
+  String get uiAppAccRepayNotSaved => '沒有記到，金額還留著，可以再試一次。';
+
+  @override
+  String get uiAppAccRepayDone => '還款記好了';
+
+  @override
+  String uiAppAccRepayDoneFrom(Object date, Object name) {
+    return '$date 從「$name」扣';
+  }
+
+  @override
+  String get uiAppAccDone => '完成';
+
+  @override
+  String get uiAppAccRatesIntro => '1 塊外幣換多少台幣。總資產和「約當台幣」都用這裡的數字。';
+
+  @override
+  String get uiAppAccRatesEmpty => '還沒有外幣匯率';
+
+  @override
+  String get uiAppAccRateAdd => '新增匯率';
+
+  @override
+  String uiAppAccRateOne(Object currency) {
+    return '1 $currency 等於多少台幣';
+  }
+
+  @override
+  String get uiAppAccForeign => '外幣';
+
+  @override
+  String get uiAppAccRateCodeHint => '三個英文字母，例如 USD';
+
+  @override
+  String get uiAppAccRateBadCode => '請寫三個英文字母，例如 USD';
+
+  @override
+  String get uiAppAccRateTaken => '這個幣別已經有了';
+
+  @override
+  String get uiAppAccRateTwd => '台幣固定是 1，不用設定';
+
+  @override
+  String get uiAppAccRateBad => '請寫大於 0 的數字，例如 31.5';
+
+  @override
+  String uiAppAccRateSaved(Object currency) {
+    return '$currency 匯率存好了';
+  }
+
+  @override
+  String uiAppAccRateDeleteAsk(Object currency) {
+    return '刪除 $currency 匯率？';
+  }
+
+  @override
+  String get uiAppAccRateDeleteUsed => '這個幣別的帳戶會改用內建的匯率換算；沒有內建匯率的，就不算進總資產。';
+
+  @override
+  String get uiAppAccRateDeleteNote => '之後要用再新增就好。';
+
+  @override
+  String uiAppAccRateDeleted(Object currency) {
+    return '已刪除 $currency 匯率';
+  }
+
+  @override
+  String get uiAppAccRatesAuto => '自動更新';
+
+  @override
+  String get uiAppAccRatesSync => '現在更新';
+
+  @override
+  String get uiAppAccRatesSynced => '匯率更新好了';
+
+  @override
+  String uiAppAccSynced(Object time) {
+    return '更新於 $time';
+  }
+
+  @override
+  String get uiAppAccNeverSynced => '還沒有自動更新過';
+
+  @override
+  String get uiAppAccRateBuiltIn => '用內建的匯率';
+
+  @override
+  String get uiAppAccWhich => '還哪一張';
+
+  @override
+  String uiAppAccTogether(Object count) {
+    return '$count 張一起還';
+  }
+
+  @override
+  String get uiAppAccOtherCard => '換一張';
+
+  @override
+  String uiAppAccPayerHas(Object amount) {
+    return '餘額 $amount';
+  }
+
+  @override
+  String uiAppAccPayBill(Object amount) {
+    return '上一期還差 $amount';
+  }
+
+  @override
+  String uiAppAccThisTimeCur(Object currency) {
+    return '這次還（$currency）';
+  }
+
+  @override
+  String get uiAppAccRepaySave => '存好還款';
+
+  @override
+  String get uiAppAccRepayNote => '信用卡還款';
+
+  @override
+  String get uiAppAccDebtChanged => '欠款剛才變了，所以先沒有存。請看一下新的數字，再按一次。';
+
+  @override
+  String get uiAppAccDebtCleared => '這張卡剛才已經還清了，所以沒有再存一筆。';
+
+  @override
+  String uiAppAccExtraAsk(Object amount) {
+    return '會多繳 $amount，確定嗎？';
+  }
+
+  @override
+  String get uiAppAccExtraNote => '超過目前欠款。多的會留在卡片裡，抵之後的消費。';
+
+  @override
+  String get uiAppAccNoPayer => '找不到可以還這張卡的帳戶';
+
+  @override
+  String uiAppAccNoPayerLink(Object currency) {
+    return '設定這張卡從哪個銀行帳戶扣款，或新增 $currency 帳戶。';
+  }
+
+  @override
+  String uiAppAccNoPayerAdd(Object currency) {
+    return '還款要從帳戶扣。請先新增 $currency 帳戶或銀行帳戶。';
+  }
+
+  @override
+  String get uiAppAccOwedTotal => '共欠';
+
+  @override
+  String get uiAppAccSubtotal => '小計';
+
+  @override
+  String uiAppAccTrendMore(Object amount) {
+    return '比上個月底多 $amount';
+  }
+
+  @override
+  String uiAppAccTrendLess(Object amount) {
+    return '比上個月底少 $amount';
+  }
+
+  @override
+  String uiAppAccTrendMoreDebt(Object amount) {
+    return '比上個月底多欠 $amount';
+  }
+
+  @override
+  String uiAppAccTrendLessDebt(Object amount) {
+    return '比上個月底少欠 $amount';
+  }
+
+  @override
+  String get uiAppAccTrendSame => '和上個月底一樣';
+
+  @override
+  String get uiAppAccInvestHint => '股票市值';
+
+  @override
+  String get uiAppAccDebtHint => '信用卡欠款';
+
+  @override
+  String uiAppAccInside(Object list) {
+    return '含$list';
+  }
+
+  @override
+  String uiAppAccInSecurities(Object amount) {
+    return '證券帳戶 $amount';
+  }
+
+  @override
+  String uiAppAccInOther(Object amount) {
+    return '其他帳戶 $amount';
+  }
+
+  @override
+  String uiAppAccInPrepaid(Object amount) {
+    return '信用卡多繳 $amount';
+  }
+
+  @override
+  String uiAppAccExcludedNames(Object names) {
+    return '不計入總資產：$names';
+  }
+
+  @override
+  String uiAppAccExcludedMany(Object names, Object count) {
+    return '不計入總資產：$names 等 $count 個';
+  }
+
+  @override
+  String get uiAppAccNoRateShort => '沒有匯率，沒算進去';
+
+  @override
+  String uiAppAccRateIs(Object currency, Object rate) {
+    return '（1 $currency = $rate）';
+  }
+
+  @override
+  String get uiAppAccClosingUnset => '設定結帳日，就能看這一期刷了多少';
+
+  @override
+  String uiAppAccCloseInShort(Object days) {
+    return '結帳日，還有 $days 天';
+  }
+
+  @override
+  String get uiAppAccCloseTodayShort => '結帳日，就是今天';
+
+  @override
+  String get uiAppAccSpent => '這一期刷了';
+
+  @override
+  String get uiAppAccLastBill => '上一期帳單';
+
+  @override
+  String get uiAppAccNoDue => '依你的記帳計算。繳款截止日和最低應繳請看銀行帳單。';
+
+  @override
+  String get uiAppAccNotYet => '還沒結帳';
+
+  @override
+  String uiAppAccCount(Object count) {
+    return '$count 個';
+  }
+
+  @override
+  String get uiAppAccRepayShort => '還款';
+
+  @override
+  String get uiAppAccTrendEmpty => '這一年都是 0，還沒有走勢';
+
+  @override
+  String get uiAppAccTrendShort => '下個月就能看到走勢';
+
+  @override
+  String get uiAppAccSettings => '帳戶資料';
+
+  @override
+  String get uiAppAccReconcile => '對帳';
+
+  @override
+  String get uiAppAccReconcileHint => '用銀行明細核對，找出漏記的';
+
+  @override
+  String get uiAppAccReconcileViewer => '看這個帳戶的對帳結果';
+
+  @override
+  String get uiAppAccDelete => '刪除帳戶';
+
+  @override
+  String get uiAppAccDisable => '停用卡片';
+
+  @override
+  String get uiAppAccEnable => '啟用卡片';
+
+  @override
+  String uiAppAccDisabled(Object name) {
+    return '已停用「$name」，記帳時不會再出現';
+  }
+
+  @override
+  String uiAppAccEnabled(Object name) {
+    return '已啟用「$name」';
+  }
+
+  @override
+  String uiAccountsSortLabel(Object name) {
+    return '排序：$name';
+  }
+
+  @override
+  String get uiAccountsSortTitle => '每一組怎麼排';
+
+  @override
+  String get uiAccountsSortManual => '自己排';
+
+  @override
+  String get uiAccountsSortAdded => '依種類';
+
+  @override
+  String get uiAccountsSortBalance => '餘額多到少';
+
+  @override
+  String get uiAccountsSortName => '名稱';
+
+  @override
+  String get uiAccountsSortArrange => '調整順序';
+
+  @override
+  String get uiAccountsSortDevice => '同一組裡可以上下移動。順序存在這台裝置。';
+
+  @override
+  String uiAccountsSortTop(Object name) {
+    return '把「$name」移到最上面';
+  }
+
+  @override
+  String uiAccountsSortUp(Object name) {
+    return '把「$name」往上移';
+  }
+
+  @override
+  String uiAccountsSortDown(Object name) {
+    return '把「$name」往下移';
+  }
+
+  @override
+  String uiAccountsRepayAll(Object amount) {
+    return '全部 $amount';
+  }
+
+  @override
+  String get uiAccountsRatesAutoHint => '打開帳戶頁時，超過半小時就更新一次。自己填的也會換成最新的。';
 
   @override
   String get featuresTransactionsAllAccounts => '所有帳戶';
@@ -9908,76 +11871,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresTransactionsTransfer => '轉帳';
 
   @override
-  String get featuresTransactionsFuture => '未來交易';
-
-  @override
-  String get featuresTransactionsExcludeTransfer => '排除轉帳';
-
-  @override
-  String featuresTransactionsParentAll(Object name) {
-    return '$name（全部）';
-  }
-
-  @override
-  String get featuresTransactionsStartDateTitle => '開始日期';
-
-  @override
-  String get featuresTransactionsEndDateTitle => '結束日期';
-
-  @override
-  String get featuresTransactionsAdd => '新增交易';
-
-  @override
-  String get featuresTransactionsEdit => '編輯交易';
-
-  @override
-  String get featuresTransactionsCreate => '新增交易';
-
-  @override
-  String get featuresTransactionsAccountTransfer => '帳戶轉帳';
-
-  @override
-  String get featuresTransactionsBatchCategory => '批次改分類';
-
-  @override
-  String get featuresTransactionsBatchDate => '批次改日期';
-
-  @override
-  String featuresTransactionsDeleteSelected(Object count) {
-    return '刪除選取 ($count)';
-  }
-
-  @override
   String featuresTransactionsBatchLimit(Object count) {
     return '每批最多 $count 筆。可先處理這一批，或取消勾選後重選。';
-  }
-
-  @override
-  String get featuresTransactionsPageIncome => '當頁收入';
-
-  @override
-  String get featuresTransactionsPageExpense => '當頁支出';
-
-  @override
-  String get featuresTransactionsPageReportExpense => '當頁分類支出';
-
-  @override
-  String featuresTransactionsReportCategoryAmount(Object amount) {
-    return '本分類計入 $amount';
-  }
-
-  @override
-  String get featuresTransactionsPageTotal => '當頁合計';
-
-  @override
-  String get featuresTransactionsPageSummaryAria => '當頁交易統計';
-
-  @override
-  String get featuresTransactionsEmpty => '尚無符合條件的交易記錄';
-
-  @override
-  String featuresTransactionsSource(Object name) {
-    return '來源：$name';
   }
 
   @override
@@ -9988,9 +11883,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresTransactionsNoteAiModified => '備註經 AI 修改';
-
-  @override
-  String get featuresTransactionsRestoreCreated => '還原建立';
 
   @override
   String get featuresTransactionsRestoreNote => '還原備註';
@@ -10017,13 +11909,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresTransactionsRepaymentSummaryStatusDeleted => '已刪除';
 
   @override
-  String get featuresTransactionsRestoreCreatedTitle => '還原 AI 建立的交易';
-
-  @override
-  String get featuresTransactionsRestoreCreatedMessage =>
-      '還原後這筆交易（含連動的轉帳或手續費交易）將被移除，且無法復原。確定要還原嗎？';
-
-  @override
   String get featuresTransactionsRestoreNoteTitle => '還原備註';
 
   @override
@@ -10037,143 +11922,24 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresTransactionsRestoreNotePreviewLabel => '還原後備註';
 
   @override
-  String get featuresTransactionsPhotoOne => '照片 1';
-
-  @override
   String featuresTransactionsPhotoCount(Object count) {
     return '照片 $count';
-  }
-
-  @override
-  String get featuresTransactionsDateRequiredLabel => '日期 *';
-
-  @override
-  String get featuresTransactionsAmountRequiredLabel => '金額 *';
-
-  @override
-  String featuresTransactionsFxRateLabel(Object currency) {
-    return '匯率（1 $currency = ? TWD）';
   }
 
   @override
   String get featuresTransactionsFxRatePlaceholder => '留空則使用系統匯率';
 
   @override
-  String get featuresTransactionsLatestRateLoading => '查詢最新匯率中...';
-
-  @override
-  String get featuresTransactionsFxFeePlaceholder => '留空則由系統依卡片費率自動計算';
-
-  @override
-  String featuresTransactionsFxFeeHint(Object rate, Object suggestion) {
-    return '卡片海外手續費率 $rate%$suggestion';
-  }
-
-  @override
-  String featuresTransactionsFxFeeSuggestion(Object amount) {
-    return '，建議值 NT\$ $amount';
-  }
-
-  @override
   String get featuresTransactionsPhotos => '照片';
-
-  @override
-  String get featuresTransactionsLoadingPhotos => '載入照片中...';
 
   @override
   String get featuresTransactionsTakePhoto => '拍照';
 
   @override
-  String get featuresTransactionsChooseImage => '選擇圖片';
-
-  @override
-  String featuresTransactionsPhotoHelp(Object maxMb) {
-    return '手機可直接拍照或從相簿選圖。最多 5 張，每張上限 $maxMb MB。';
-  }
-
-  @override
-  String featuresTransactionsNewPhotos(Object count) {
-    return '新增照片 $count';
-  }
-
-  @override
   String get featuresTransactionsRemove => '移除';
 
   @override
-  String get featuresTransactionsChoosePhoto => '選擇照片';
-
-  @override
-  String get featuresTransactionsTransferOut => '轉出帳戶 *';
-
-  @override
-  String get featuresTransactionsTransferIn => '轉入帳戶 *';
-
-  @override
-  String get featuresTransactionsSelectPlaceholder => '請選擇';
-
-  @override
-  String get featuresTransactionsCreating => '建立中...';
-
-  @override
-  String get featuresTransactionsConfirmTransfer => '確認轉帳';
-
-  @override
-  String get featuresTransactionsBatchCategoryTitle => '批次變更分類';
-
-  @override
-  String get featuresTransactionsBatchDateTitle => '批次變更日期';
-
-  @override
-  String get featuresTransactionsNewCategory => '新分類';
-
-  @override
-  String get featuresTransactionsNewDate => '新日期';
-
-  @override
-  String featuresTransactionsApplyTo(Object count) {
-    return '套用到 $count 筆';
-  }
-
-  @override
-  String get featuresTransactionsDeleteMessage => '確定要刪除這筆交易記錄嗎？此操作無法復原。';
-
-  @override
-  String featuresTransactionsBatchDeleteConfirm(Object count) {
-    return '確定要刪除選取的 $count 筆交易嗎？';
-  }
-
-  @override
-  String featuresTransactionsUpdatedWithWarning(Object message) {
-    return '交易已更新，但$message';
-  }
-
-  @override
-  String featuresTransactionsCreatedWithWarning(Object message) {
-    return '交易已建立，但$message';
-  }
-
-  @override
-  String get featuresTransactionsMessagesEditTransferBlocked => '轉帳交易請改用刪除後重建';
-
-  @override
-  String get featuresTransactionsMessagesEditFxFeeBlocked =>
-      '國外刷卡手續費為自動產生，請編輯對應的國外交易（修改後手續費會自動同步）';
-
-  @override
   String get featuresTransactionsMessagesPhotoUploadFailed => '照片上傳失敗';
-
-  @override
-  String get featuresTransactionsMessagesDateRequired => '請選擇日期';
-
-  @override
-  String get featuresTransactionsMessagesAmountRequired => '請輸入有效金額';
-
-  @override
-  String get featuresTransactionsMessagesTransferAccountsRequired =>
-      '請選擇轉出與轉入帳戶';
-
-  @override
-  String get featuresTransactionsMessagesTransferSameAccount => '轉出與轉入帳戶不可相同';
 
   @override
   String get featuresTransactionsTypeLabelsIncome => '收入';
@@ -10182,40 +11948,1763 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresTransactionsTypeLabelsExpense => '支出';
 
   @override
-  String get featuresTransactionsTypeLabelsTransfer_in => '轉入';
+  String get uiAppTxTitle => '交易';
 
   @override
-  String get featuresTransactionsTypeLabelsTransfer_out => '轉出';
+  String get uiAppTxDetail => '交易明細';
 
   @override
-  String get featuresStocksTabsPortfolio => '持股總覽';
+  String get uiAppTxReadOnly => '唯讀';
 
   @override
-  String get featuresStocksTabsTransactions => '交易紀錄';
+  String get uiAppTxOpenWeb => '到網頁版';
 
   @override
-  String get featuresStocksTabsDividends => '股利紀錄';
+  String get uiAppTxSearch => '搜尋';
 
   @override
-  String get featuresStocksTabsRealized => '實現損益';
+  String get uiAppTxSearchClose => '關閉搜尋';
 
   @override
-  String get featuresStocksTabsSettings => '交易設定';
+  String get uiAppTxSearchHint => '店名、分類、帳戶或金額';
 
   @override
-  String get featuresStocksCommonStockLabel => '股票';
+  String get uiAppTxDrafts => '草稿';
 
   @override
-  String get featuresStocksCommonMarket => '市場';
+  String uiAppTxDraftsN(Object count) {
+    return '草稿，$count 筆';
+  }
+
+  @override
+  String uiAppTxMonth(Object month) {
+    return '$month 月';
+  }
+
+  @override
+  String uiAppTxYearMonth(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String uiAppTxYear(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String uiAppTxSince(Object date) {
+    return '$date 起';
+  }
+
+  @override
+  String uiAppTxUntil(Object date) {
+    return '到 $date';
+  }
+
+  @override
+  String get uiAppTxAllTime => '全部期間';
+
+  @override
+  String get uiAppTxLast3Months => '近 3 個月';
+
+  @override
+  String get uiAppTxThisYear => '今年';
+
+  @override
+  String get uiAppTxPickMonth => '選擇月份';
+
+  @override
+  String get uiAppTxPreviousYear => '前一年';
+
+  @override
+  String get uiAppTxNextYear => '後一年';
+
+  @override
+  String get uiAppTxCustomDateHint => '要指定起訖日期，請到「更多」';
+
+  @override
+  String get uiAppTxCustomDate => '自訂日期';
+
+  @override
+  String get uiAppTxDateOrder => '結束日期要在開始日期之後';
+
+  @override
+  String get uiAppTxInactiveAccount => '已停用';
+
+  @override
+  String get uiAppTxUnknownAccount => '找不到這個帳戶';
+
+  @override
+  String get uiAppTxTags => '標籤';
+
+  @override
+  String get uiAppTxNoTags => '還沒有標籤';
+
+  @override
+  String get uiAppTxNoTagsHint => '標籤要先在網頁版建立，之後就能在這裡選。';
+
+  @override
+  String get uiAppTxTagsFailed => '標籤沒有讀到，再試一次';
+
+  @override
+  String uiAppTxTagPartly(Object name) {
+    return '$name（部分）';
+  }
+
+  @override
+  String get uiAppTxTagsChanged => '標籤已更新';
+
+  @override
+  String get uiAppTxStats => '統計';
+
+  @override
+  String get uiAppTxCounted => '計入統計';
+
+  @override
+  String get uiAppTxStatsOnly => '只看計入統計的';
+
+  @override
+  String get uiAppTxStatsOnlyHint => '不含轉帳和你設為不計入的交易';
+
+  @override
+  String get uiAppTxClearFilters => '清除條件';
+
+  @override
+  String get uiAppTxNet => '結餘';
+
+  @override
+  String uiAppTxCount(Object count) {
+    return '共 $count 筆';
+  }
+
+  @override
+  String get uiAppTxLoadingMore => '讀取更多…';
+
+  @override
+  String get uiAppTxMoreFailed => '後面的交易沒有讀到';
+
+  @override
+  String get uiAppTxRefreshFailed => '更新失敗，先顯示剛才的資料';
+
+  @override
+  String get uiAppTxEmpty => '還沒有交易';
+
+  @override
+  String uiAppTxEmptyMonth(Object month) {
+    return '$month還沒有交易';
+  }
+
+  @override
+  String get uiAppTxNoMatch => '找不到符合的交易';
+
+  @override
+  String get uiAppTxNoMatchHint => '換個條件，或清除條件看全部。';
+
+  @override
+  String uiAppTxNoMatchKeyword(Object keyword) {
+    return '沒有和「$keyword」符合的店名、分類、帳戶、標籤或金額。';
+  }
+
+  @override
+  String uiAppTxNoMatchIn(Object date, Object keyword) {
+    return '$date沒有和「$keyword」符合的交易。';
+  }
+
+  @override
+  String get uiAppTxSearchAll => '找全部期間';
+
+  @override
+  String uiAppTxMoreN(Object count) {
+    return '更多（$count）';
+  }
+
+  @override
+  String get uiAppTxAiMade => '建立了這筆';
+
+  @override
+  String get uiAppTxAiNote => '改過備註';
+
+  @override
+  String get uiAppTxPickOne => '選一筆交易，明細會顯示在這裡';
+
+  @override
+  String get uiAppTxAbout => '約';
+
+  @override
+  String get uiAppTxCategoryShare => '本分類計入';
+
+  @override
+  String get uiAppTxExcludedShort => '不計入';
+
+  @override
+  String get uiAppTxChangeCategory => '改分類';
+
+  @override
+  String get uiAppTxChangeDate => '改日期';
+
+  @override
+  String get uiAppTxPickCategory => '選擇分類';
+
+  @override
+  String uiAppTxWholeGroup(Object name) {
+    return '全部$name';
+  }
+
+  @override
+  String get uiAppTxNoCategories => '還沒有可以選的分類';
+
+  @override
+  String uiAppTxSelected(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get uiAppTxTotal => '合計';
+
+  @override
+  String get uiAppTxSelectEnd => '結束多選';
+
+  @override
+  String uiAppTxWillChange(Object count) {
+    return '會改 $count 筆。';
+  }
+
+  @override
+  String uiAppTxSkipIncome(Object count) {
+    return '略過 $count 筆收入，分類不同，要分開改。';
+  }
+
+  @override
+  String uiAppTxSkipExpense(Object count) {
+    return '略過 $count 筆支出，分類不同，要分開改。';
+  }
+
+  @override
+  String uiAppTxSkipLinked(Object count) {
+    return '略過 $count 筆轉帳或手續費，它們不能改這一項。';
+  }
+
+  @override
+  String uiAppTxSkipFee(Object count) {
+    return '略過 $count 筆手續費，它的日期跟著原本那筆。';
+  }
+
+  @override
+  String get uiAppTxNoCategoryHere => '轉帳和手續費沒有分類可以改';
+
+  @override
+  String get uiAppTxNoDateHere => '手續費的日期跟著原本那筆，請改原本那筆';
+
+  @override
+  String get uiAppTxNoTagsHere => '轉帳和手續費不能加標籤';
+
+  @override
+  String uiAppTxCategoryChanged(Object name) {
+    return '分類改成「$name」了';
+  }
+
+  @override
+  String uiAppTxCategoryChangedMany(Object count, Object name) {
+    return '$count 筆的分類改成「$name」了';
+  }
+
+  @override
+  String uiAppTxDateChanged(Object date) {
+    return '日期改成 $date 了';
+  }
+
+  @override
+  String uiAppTxMoveTitle(Object count, Object date) {
+    return '把 $count 筆改到 $date？';
+  }
+
+  @override
+  String get uiAppTxMoveTransfer => '轉帳的兩邊會一起改。';
+
+  @override
+  String get uiAppTxOutdated => '這筆剛在別的地方改過，這次沒有存。已經換成最新的內容，請再改一次。';
+
+  @override
+  String get uiAppTxOffline => '連不上伺服器，這次沒有存。確認網路後再試一次。';
+
+  @override
+  String uiAppTxDeleteOne(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String uiAppTxDeleteMany(Object count) {
+    return '刪除 $count 筆交易？';
+  }
+
+  @override
+  String uiAppTxDeletedMany(Object count) {
+    return '已刪除 $count 筆';
+  }
+
+  @override
+  String get uiAppTxDeleteTransfer => '轉出和轉入兩邊會一起刪除，兩個帳戶的餘額都會變回來。';
+
+  @override
+  String uiAppTxDeleteTogether(Object items) {
+    return '會一起刪除：$items。';
+  }
+
+  @override
+  String get uiAppTxDeleteInvoice => '綁定的發票會留著，變回還沒綁定。';
+
+  @override
+  String uiAppTxDeleteFee(Object name, Object amount) {
+    return '這是「$name」的手續費，原本那筆 $amount 也會一起刪除。';
+  }
+
+  @override
+  String get uiAppTxDeleteFeeUnknown => '這是手續費，原本那筆消費也會一起刪除。';
+
+  @override
+  String get uiAppTxDeleteFinal => '刪除後無法復原。';
+
+  @override
+  String uiAppTxFees(Object count) {
+    return '$count 筆手續費';
+  }
+
+  @override
+  String uiAppTxOriginals(Object count) {
+    return '$count 筆手續費原本的消費';
+  }
+
+  @override
+  String uiAppTxPhotos(Object count) {
+    return '$count 張照片';
+  }
+
+  @override
+  String uiAppTxCountExpense(Object count, Object amount) {
+    return '支出 $count 筆 $amount';
+  }
+
+  @override
+  String uiAppTxCountIncome(Object count, Object amount) {
+    return '收入 $count 筆 $amount';
+  }
+
+  @override
+  String uiAppTxCountTransfer(Object count) {
+    return '轉帳 $count 筆';
+  }
+
+  @override
+  String get uiAppTxGone => '這筆已經不在帳上，可能剛被刪除。';
+
+  @override
+  String get uiAppTxStale => '沒有讀到最新的內容，先顯示清單上的資料。';
+
+  @override
+  String get uiAppTxFrom => '轉出';
+
+  @override
+  String get uiAppTxTo => '轉入';
+
+  @override
+  String get uiAppTxOriginal => '原本那筆';
+
+  @override
+  String get uiAppTxSeeOriginal => '看原本那筆';
+
+  @override
+  String get uiAppTxAddTag => '加標籤';
+
+  @override
+  String get uiAppTxAddNote => '加一句備註';
+
+  @override
+  String get uiAppTxEmptyNote => '（沒有備註）';
+
+  @override
+  String get uiAppTxTransferHint => '轉帳的金額和帳戶不能直接改。要改的話，請刪除後再記一筆。';
+
+  @override
+  String get uiAppTxRate => '匯率';
+
+  @override
+  String get uiAppTxInTwd => '約當台幣';
+
+  @override
+  String get uiAppTxFee => '手續費';
+
+  @override
+  String get uiAppTxWithFee => '含手續費';
+
+  @override
+  String uiAppTxItemCount(Object count) {
+    return '$count 項';
+  }
+
+  @override
+  String get uiAppTxOriginalPrice => '原價';
+
+  @override
+  String get uiAppTxAddPhoto => '加照片';
+
+  @override
+  String uiAppTxPhotoN(Object n) {
+    return '第 $n 張照片';
+  }
+
+  @override
+  String get uiAppTxPhotoAdded => '照片已上傳';
+
+  @override
+  String get uiAppTxPhotoFailed => '照片沒有傳上去，交易不受影響。確認網路後再試一次。';
+
+  @override
+  String get uiAppTxPhotoAccess => '打不開相機或相簿，請到手機設定允許 AssetPilot 使用。';
+
+  @override
+  String get uiAppTxPhotoDelete => '刪除這張照片';
+
+  @override
+  String get uiAppTxPhotoDeleteHint => '只會刪除照片，交易不受影響。刪除後無法復原。';
+
+  @override
+  String get uiAppTxSource => '來源';
+
+  @override
+  String uiAppTxScheduled(Object date) {
+    return '應付日 $date';
+  }
+
+  @override
+  String get uiAppTxAi => 'AI';
+
+  @override
+  String get uiAppTxDeleteThis => '刪除這筆';
+
+  @override
+  String uiAppTxAiDeleteTitle(Object name) {
+    return '刪除 AI 記的「$name」？';
+  }
+
+  @override
+  String get uiAppTxAiDeleteHint => '這筆是 AI 工具記的。';
+
+  @override
+  String get uiAppTxAlreadyGone => '這筆已經在別的地方刪掉了';
+
+  @override
+  String get uiAppTxSomeGone => '有交易剛在別的地方刪掉了，這次沒有存。已經換成最新的內容。';
+
+  @override
+  String get uiAppTxNotDeleted => '連線中斷，這筆沒有刪掉。請再試一次。';
+
+  @override
+  String get uiAppTxUnsure => '沒有收到回應，不確定有沒有存好。連上網路後會換成帳上的內容。';
+
+  @override
+  String get uiAppTxFeeUnread => '手續費還沒有讀到，先不能編輯。確認網路後再試一次。';
+
+  @override
+  String get uiAppTxNoteRestored => '備註已還原';
+
+  @override
+  String get uiAppTxRepayment => '信用卡還款';
+
+  @override
+  String get uiAppTxCreatedAt => '記下的時間';
+
+  @override
+  String get uiAppTxEdit => '編輯這筆';
+
+  @override
+  String get uiAppTxAgain => '再記一筆';
+
+  @override
+  String uiAppTxDraftWaiting(Object count) {
+    return '$count 筆還沒入帳';
+  }
+
+  @override
+  String get uiAppTxDraftWaitingHint => '確認後才會計入帳目';
+
+  @override
+  String uiAppTxDraftAlsoPhotos(Object count) {
+    return '另有 $count 筆已入帳，只差照片';
+  }
+
+  @override
+  String uiAppTxDraftPhotos(Object count) {
+    return '$count 筆只差照片';
+  }
+
+  @override
+  String get uiAppTxDraftPhotosHint => '交易已經在帳上，不受影響';
+
+  @override
+  String get uiAppTxDraftOfflineHint => '沒有網路時記下的';
+
+  @override
+  String get uiAppTxDraftNoticeHint => '從手機通知帶進來的';
+
+  @override
+  String get uiAppTxDraftOnline => '已連線，可以送出';
+
+  @override
+  String get uiAppTxDraftOffline => '目前沒有網路。草稿存在這支手機，連線後再送出。';
+
+  @override
+  String get uiAppTxDraftEmptyHint => '沒有網路時記的帳，會先放在這裡。';
+
+  @override
+  String uiAppTxDraftNotPosted(Object count) {
+    return '等你送出（$count）';
+  }
+
+  @override
+  String get uiAppTxDraftNotPostedHint => '還沒記到帳本。不會自己送出，要你按送出才會記。';
+
+  @override
+  String uiAppDraftRefused(Object count) {
+    return '沒有送成功（$count）';
+  }
+
+  @override
+  String get uiAppDraftRefusedHint => '沒有記到帳本。改好再送，或再試一次。';
+
+  @override
+  String get uiAppDraftFix => '改好再送';
+
+  @override
+  String get uiAppDraftChange => '修改';
+
+  @override
+  String uiAppDraftLast(Object reason) {
+    return '上次沒送到：$reason';
+  }
+
+  @override
+  String get uiAppDraftNoServer => '連不上伺服器，不確定有沒有送到。再送一次不會變成兩筆。';
+
+  @override
+  String get uiAppDraftBusy => '伺服器暫時沒有回應，過一會兒再試一次。';
+
+  @override
+  String get uiAppDraftPhotosFailed => '照片沒有傳上去。';
+
+  @override
+  String uiAppDraftPhotos(Object count) {
+    return '$count 張照片';
+  }
+
+  @override
+  String uiAppDraftPhotosToo(Object count) {
+    return '附的 $count 張照片也會一起刪掉。';
+  }
+
+  @override
+  String get uiAppDraftSavedAt => '記下的時間';
+
+  @override
+  String uiAppDraftSendNote(Object count) {
+    return '將送出 $count 筆，送出後才會記到帳本。';
+  }
+
+  @override
+  String uiAppDraftSendSkip(Object count) {
+    return '沒有送成功的 $count 筆不會一起送。';
+  }
+
+  @override
+  String uiAppDraftLeft(Object count) {
+    return '還有 $count 筆沒有送出';
+  }
+
+  @override
+  String get uiAppDraftViewer => '你在這本帳本只能看，所以這些帳送不出去。要送出，請管理帳本的人改成可以編輯。';
+
+  @override
+  String get uiAppDraftNeedsChoice => '從別本帳本改記過來的。選好帳戶與分類才能送出。';
+
+  @override
+  String get uiAppDraftHereNone => '這一本沒有還沒送出的草稿。';
+
+  @override
+  String uiAppDraftHere(Object name) {
+    return '$name（目前使用）';
+  }
+
+  @override
+  String uiAppDraftPlace(Object name, Object count) {
+    return '$name（$count）';
+  }
+
+  @override
+  String uiAppDraftPlaceCount(Object name, Object count) {
+    return '$name $count 筆';
+  }
+
+  @override
+  String uiAppDraftPlaceGone(Object name) {
+    return '$name（已經不在）';
+  }
+
+  @override
+  String get uiAppDraftSomeLedger => '別的共用帳本';
+
+  @override
+  String get uiAppDraftElsewhereHint => '要先切到這本帳本才能送出。';
+
+  @override
+  String get uiAppDraftElsewhereViewer => '你在這本帳本只能看，所以這些帳送不出去。';
+
+  @override
+  String get uiAppDraftGoneHint => '這本帳本已經刪除，或你不再是成員，所以這些帳送不出去。可以改記到個人帳本，或刪除。';
+
+  @override
+  String get uiAppDraftUnsureHint => '還不知道這本帳本在不在，連上網路就會更新。';
+
+  @override
+  String get uiAppDraftSwitch => '切到這本帳本';
+
+  @override
+  String get uiAppDraftMove => '改記到個人帳本';
+
+  @override
+  String get uiAppDraftMoveAll => '全部改記到個人帳本';
+
+  @override
+  String uiAppDraftMoveTitle(Object count) {
+    return '把 $count 筆改記到個人帳本？';
+  }
+
+  @override
+  String get uiAppDraftMoveBody => '金額、日期、備註和照片會留著。帳戶與分類是原本那本的，要重新選好才能送出。';
+
+  @override
+  String uiAppDraftMoved(Object count) {
+    return '$count 筆已改到個人帳本，選好帳戶與分類就能送出';
+  }
+
+  @override
+  String get uiAppDraftDeleteAll => '全部刪除';
+
+  @override
+  String uiAppDraftDeleteTitle(Object name, Object count) {
+    return '刪除「$name」的 $count 筆草稿？';
+  }
+
+  @override
+  String uiAppDraftDeletePosted(Object count) {
+    return '其中 $count 筆已經記在那本帳本，只會捨棄還沒傳的照片。';
+  }
+
+  @override
+  String uiAppDraftDeletedN(Object count) {
+    return '已刪除 $count 筆，沒有記到帳本';
+  }
+
+  @override
+  String get uiAppDraftEditTitle => '修改草稿';
+
+  @override
+  String uiAppDraftSendPhotosToo(Object count) {
+    return '$count 張照片會一起送出';
+  }
+
+  @override
+  String get uiAppDraftKeep => '先存著';
+
+  @override
+  String get uiAppDraftKept => '改好了，還沒記到帳本。連上網路後再按送出。';
+
+  @override
+  String get uiAppDraftUnsure => '這筆上次可能已經送到，要連上網路才能確認。修改還沒存，連線後再按一次送出，不會變成兩筆。';
+
+  @override
+  String get uiAppNoticeLoading => '正在確認辨識服務有沒有開放…';
+
+  @override
+  String get uiAppNoticeLoadFailed => '讀不到辨識服務的設定，現在不能開啟。已經開啟的還是可以關閉。';
+
+  @override
+  String get uiAppNoticeNetwork => '連不上伺服器，沒有開啟成功。檢查網路後再試一次。';
+
+  @override
+  String get uiAppNoticeShare => '會分享哪些內容';
+
+  @override
+  String get uiAppNoticeSources => '可以接收的 App';
+
+  @override
+  String get uiAppNoticeEmptyTitle => '沒有要確認的通知';
+
+  @override
+  String get uiAppNoticeIntro => '不會自己記到帳本。看過內容，按確認入帳才會記。';
+
+  @override
+  String get uiAppNoticeOpen => '看過再入帳';
+
+  @override
+  String get uiAppNoticeFill => '補上資料';
+
+  @override
+  String get uiAppNoticeQueuedHint => '辨識好以後，就能在這裡確認。往下拉可以再試一次。';
+
+  @override
+  String uiAppTxDraftPosted(Object count) {
+    return '只差照片（$count）';
+  }
+
+  @override
+  String get uiAppTxDraftPostedHint => '交易已經在帳上，不會重複記。這裡只是把照片補傳上去。';
+
+  @override
+  String get uiAppTxDraftSend => '送出';
+
+  @override
+  String get uiAppTxDraftSendPhotos => '補傳照片';
+
+  @override
+  String get uiAppTxDraftDiscard => '捨棄';
+
+  @override
+  String get uiAppTxDraftDropPhotos => '不補傳這些照片？';
+
+  @override
+  String get uiAppPlanNotSent => '沒有網路，還沒有送出。連上後再試一次';
+
+  @override
+  String get uiAppPlanUnsure => '沒有收到回應，還不確定有沒有存好。再按一次會先確認，不會存兩次';
+
+  @override
+  String get uiAppPlanOffline => '沒有網路';
+
+  @override
+  String get uiAppPlanOfflineBody => '連上網路後就看得到，你的資料都還在';
+
+  @override
+  String get uiAppPlanDenied => '沒有權限看這一頁';
+
+  @override
+  String get uiAppPlanDeniedBody => '請帳本的擁有者幫你開權限';
+
+  @override
+  String get uiAppPlanServer => '伺服器暫時沒有回應';
+
+  @override
+  String get uiAppPlanServerBody => '你的資料都還在，過一下再試一次';
+
+  @override
+  String get uiAppPlanLeave => '要離開嗎？';
+
+  @override
+  String get uiAppPlanLeaveBody => '剛才改的內容還沒有存';
+
+  @override
+  String get uiAppPlanLeaveDo => '不存，離開';
+
+  @override
+  String uiAppPlanMax(Object amount) {
+    return '最多 $amount';
+  }
+
+  @override
+  String uiAppPlanMonth(Object month) {
+    return '$month 月';
+  }
+
+  @override
+  String uiAppPlanMonthYear(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String uiAppPlanDay(Object month, Object day) {
+    return '$month 月 $day 日';
+  }
+
+  @override
+  String uiAppPlanDayYear(Object year, Object month, Object day) {
+    return '$year 年 $month 月 $day 日';
+  }
+
+  @override
+  String uiAppPlanDaysAgo(Object days) {
+    return '$days 天前';
+  }
+
+  @override
+  String get uiAppPlanGone => '這一筆已經在別的裝置刪掉了';
+
+  @override
+  String get uiAppPlanConflictForm => '別的裝置剛改過這一筆，選好要用哪一邊的再存';
+
+  @override
+  String get uiAppPlanConflictTitle => '兩邊的內容不一樣';
+
+  @override
+  String get uiAppPlanTheirs => '那邊剛存的';
+
+  @override
+  String get uiAppPlanMine => '這裡填的';
+
+  @override
+  String get uiAppPlanUseTheirs => '改用那邊的';
+
+  @override
+  String get uiAppPlanSaveMine => '用這裡填的存';
+
+  @override
+  String uiAppPlanAdded(Object name) {
+    return '已新增「$name」';
+  }
+
+  @override
+  String uiAppPlanUpdated(Object name) {
+    return '已改好「$name」';
+  }
+
+  @override
+  String uiAppPlanDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiAppPlanMissing => '已經刪除';
+
+  @override
+  String get uiAppPlanName => '名稱';
+
+  @override
+  String get uiAppPlanNeedName => '先寫名稱';
+
+  @override
+  String get uiAppPlanSetTotal => '設定總預算';
+
+  @override
+  String get uiAppPlanOverHint => '看下面哪些分類超出，再決定要不要調整';
+
+  @override
+  String uiAppPlanSpent(Object amount) {
+    return '已花 $amount';
+  }
+
+  @override
+  String uiAppPlanKept(Object amount) {
+    return '固定支出先留 $amount';
+  }
+
+  @override
+  String uiAppPlanBudgetOf(Object amount) {
+    return '預算 $amount';
+  }
+
+  @override
+  String uiAppPlanTotalOf(Object amount) {
+    return '總預算 $amount';
+  }
+
+  @override
+  String get uiAppPlanSum => '各分類合計';
+
+  @override
+  String get uiAppPlanUnknownCategory => '已刪除的分類';
+
+  @override
+  String uiAppPlanOverBy(Object amount) {
+    return '超出 $amount';
+  }
+
+  @override
+  String uiAppPlanLeft(Object amount) {
+    return '還剩 $amount';
+  }
+
+  @override
+  String uiAppPlanLeftPast(Object amount) {
+    return '剩下 $amount';
+  }
+
+  @override
+  String uiAppPlanAhead(Object amount) {
+    return '照這個速度會超出 $amount';
+  }
+
+  @override
+  String uiAppPlanShort(Object amount) {
+    return '扣完固定支出會超出 $amount';
+  }
+
+  @override
+  String get uiAppPlanUsedUp => '剛好用完';
+
+  @override
+  String get uiAppPlanEnough => '照這個速度夠用';
+
+  @override
+  String uiAppPlanUsed(Object percent) {
+    return '用了 $percent%';
+  }
+
+  @override
+  String get uiAppPlanFixedGroup => '固定支出';
+
+  @override
+  String get uiAppPlanAddCategory => '新增分類預算';
+
+  @override
+  String get uiAppPlanPickCategory => '選一個分類';
+
+  @override
+  String uiAppPlanFixedDue(Object paid, Object due) {
+    return '已付 $paid 筆，還有 $due 筆';
+  }
+
+  @override
+  String uiAppPlanFixedNone(Object due) {
+    return '還有 $due 筆沒扣';
+  }
+
+  @override
+  String uiAppPlanFixedPaid(Object paid) {
+    return '$paid 筆都付完了';
+  }
+
+  @override
+  String uiAppPlanSpentOf(Object used, Object amount) {
+    return '$used／$amount';
+  }
+
+  @override
+  String uiAppPlanInside(Object name) {
+    return '已算在$name裡';
+  }
+
+  @override
+  String get uiAppPlanAdjust => '調整預算';
+
+  @override
+  String get uiAppPlanOthers => '沒有設預算的分類';
+
+  @override
+  String uiAppPlanOthersMore(Object count) {
+    return '還有 $count 個分類';
+  }
+
+  @override
+  String get uiAppPlanOthersPartial => '不含已設預算的子分類';
+
+  @override
+  String uiAppPlanSetFor(Object name) {
+    return '設定$name的預算';
+  }
+
+  @override
+  String get uiAppPlanCategories => '各分類的預算';
+
+  @override
+  String uiAppPlanAdjustAll(Object month) {
+    return '重新設定 $month 月的預算';
+  }
+
+  @override
+  String get uiAppPlanNoLines => '這個月只設了總預算';
+
+  @override
+  String get uiAppPlanOnlyTotal => '只設總預算就可以用。想知道錢花在哪裡，再分到各分類';
+
+  @override
+  String get uiAppPlanAddLines => '分到各分類';
+
+  @override
+  String get uiAppPlanAdjustTotal => '調整總預算';
+
+  @override
+  String uiAppPlanEmpty(Object month) {
+    return '$month 月還沒有預算';
+  }
+
+  @override
+  String get uiAppPlanEmptyBody => '照上個月花的帶入，再改幾個數字就好';
+
+  @override
+  String get uiAppPlanSetUp => '設定預算';
+
+  @override
+  String uiAppPlanCopy(Object month, Object count) {
+    return '沿用 $month 月的預算（$count 個）';
+  }
+
+  @override
+  String uiAppPlanCopyMissing(Object month, Object count) {
+    return '補上 $month 月有、這裡還沒設的 $count 個';
+  }
+
+  @override
+  String get uiAppPlanHintEnough => '剛好夠用';
+
+  @override
+  String get uiAppPlanHintUsual => '平常';
+
+  @override
+  String get uiAppPlanHintLast => '上個月花的';
+
+  @override
+  String get uiAppPlanHintLastBudget => '上個月的預算';
+
+  @override
+  String uiAppPlanBudgetTitle(Object month, Object name) {
+    return '$month 月$name';
+  }
+
+  @override
+  String uiAppPlanBudgetSaved(Object name, Object amount) {
+    return '$name的預算存好了，$amount';
+  }
+
+  @override
+  String uiAppPlanTotalSaved(Object amount) {
+    return '總預算存好了，$amount';
+  }
+
+  @override
+  String uiAppPlanPast(Object count, Object amounts) {
+    return '近 $count 個月：$amounts';
+  }
+
+  @override
+  String uiAppPlanDeleteBudget(Object month, Object name, Object amount) {
+    return '刪除 $month 月$name的預算 $amount？';
+  }
+
+  @override
+  String get uiAppPlanDeleteBudgetBody => '只刪掉預算，記過的支出都會留著';
+
+  @override
+  String uiAppPlanBudgetDeleted(Object name) {
+    return '已刪除$name的預算';
+  }
+
+  @override
+  String uiAppPlanCopied(Object count) {
+    return '複製好了，$count 個';
+  }
+
+  @override
+  String get uiAppPlanRestored => '已經復原';
+
+  @override
+  String get uiAppPlanChanged => '預算剛在別的裝置改過，看過最新的再試一次';
+
+  @override
+  String uiAppPlanPartial(Object done, Object left) {
+    return '存好 $done 個，還有 $left 個沒存。';
+  }
+
+  @override
+  String uiAppPlanAllSaved(Object month) {
+    return '$month 月的預算存好了';
+  }
+
+  @override
+  String get uiAppPlanFactBudget => '預算';
+
+  @override
+  String get uiAppPlanFactSpent => '已花';
+
+  @override
+  String get uiAppPlanFactPercent => '用了';
+
+  @override
+  String get uiAppPlanFactDue => '還沒付的固定支出';
+
+  @override
+  String uiAppPlanFactPerDay(Object days) {
+    return '還有 $days 天，平均一天';
+  }
+
+  @override
+  String uiAppPlanAbout(Object amount) {
+    return '約 $amount';
+  }
+
+  @override
+  String get uiAppPlanFactBefore => '上月同期';
+
+  @override
+  String get uiAppPlanFactPrevious => '前一個月';
+
+  @override
+  String get uiAppPlanSeeTransactions => '看這些支出';
+
+  @override
+  String get uiAppPlanDeleteThis => '刪除這個預算';
+
+  @override
+  String uiAppPlanSetUpTitle(Object month) {
+    return '設定 $month 月預算';
+  }
+
+  @override
+  String get uiAppPlanNext => '下一步';
+
+  @override
+  String get uiAppPlanStepAmounts => '調整金額';
+
+  @override
+  String get uiAppPlanStepTotal => '總預算多少';
+
+  @override
+  String get uiAppPlanStepCheck => '確認';
+
+  @override
+  String get uiAppPlanGoneShort => '已刪除';
+
+  @override
+  String get uiAppPlanScope => '要設哪些';
+
+  @override
+  String get uiAppPlanScopeTotal => '只設總預算';
+
+  @override
+  String get uiAppPlanScopeTotalHint => '一個數字，管整個月';
+
+  @override
+  String get uiAppPlanScopeAll => '再分到各分類';
+
+  @override
+  String get uiAppPlanScopeAllHint => '看得出錢花在哪裡';
+
+  @override
+  String get uiAppPlanBasis => '金額從哪裡來';
+
+  @override
+  String get uiAppPlanBasisNow => '從現在的預算改';
+
+  @override
+  String get uiAppPlanBasisNowHint => '只改幾個數字';
+
+  @override
+  String get uiAppPlanBasisUsual => '照平常花的';
+
+  @override
+  String get uiAppPlanBasisUsualHint => '近三個月排在中間的數字，一次大筆不會影響';
+
+  @override
+  String get uiAppPlanBasisLast => '照上個月花的';
+
+  @override
+  String get uiAppPlanBasisLastHint => '上個月實際花了多少';
+
+  @override
+  String get uiAppPlanBasisAverage => '照平均';
+
+  @override
+  String get uiAppPlanBasisAverageHint => '近三個月平均一個月花的';
+
+  @override
+  String get uiAppPlanBasisBlank => '自己填';
+
+  @override
+  String get uiAppPlanBasisBlankHint => '從空白開始';
+
+  @override
+  String get uiAppPlanNoHistory => '前三個月沒有支出紀錄，所以沒有可以參考的金額';
+
+  @override
+  String uiAppPlanShortHistory(Object count) {
+    return '只有 $count 個月的紀錄，先用這些算';
+  }
+
+  @override
+  String uiAppPlanSumIs(Object amount) {
+    return '各分類合計 $amount';
+  }
+
+  @override
+  String uiAppPlanSumUnder(Object amount) {
+    return '總預算還有 $amount 沒分';
+  }
+
+  @override
+  String uiAppPlanSumOver(Object amount) {
+    return '比總預算多 $amount';
+  }
+
+  @override
+  String get uiAppPlanSumSame => '剛好等於總預算';
+
+  @override
+  String get uiAppPlanNoSpend => '近三個月沒有花費';
+
+  @override
+  String get uiAppPlanNotSet => '不設';
+
+  @override
+  String get uiAppPlanIncome => '平均每月收入';
+
+  @override
+  String get uiAppPlanCanSave => '照這樣一個月可以存';
+
+  @override
+  String get uiAppPlanNoChange => '金額都沒有變，不用再存';
+
+  @override
+  String uiAppPlanChanges(Object count) {
+    return '會改 $count 個';
+  }
+
+  @override
+  String get uiAppPlanWillDelete => '會刪掉這個預算';
+
+  @override
+  String get uiAppPlanNew => '新設定';
+
+  @override
+  String uiAppPlanFrom(Object amount) {
+    return '原本 $amount';
+  }
+
+  @override
+  String uiAppPlanOnlyThisMonth(Object month) {
+    return '只改 $month 月，其他月份不受影響';
+  }
+
+  @override
+  String get uiAppPlanMonthlyFixed => '平均每月固定支出';
+
+  @override
+  String uiAppPlanMonthlyIncome(Object amount) {
+    return '固定收入平均每月 $amount';
+  }
+
+  @override
+  String uiAppPlanWeek(Object count, Object amount) {
+    return '接下來 7 天 $count 筆，共 $amount';
+  }
+
+  @override
+  String get uiAppPlanWeekNone => '接下來 7 天沒有要付的';
+
+  @override
+  String uiAppPlanItems(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiAppPlanStuck => '需要處理';
+
+  @override
+  String get uiAppPlanWithinWeek => '接下來 7 天';
+
+  @override
+  String get uiAppPlanLater => '之後';
+
+  @override
+  String get uiAppPlanPaused => '已暫停';
+
+  @override
+  String get uiAppPlanPausedNote => '已暫停・不會自動記帳';
+
+  @override
+  String get uiAppPlanPausedForm => '現在是暫停的，恢復以後才會照這些日期記';
+
+  @override
+  String get uiAppPlanPause => '暫停';
+
+  @override
+  String get uiAppPlanResume => '恢復';
+
+  @override
+  String uiAppPlanResumed(Object name) {
+    return '已恢復「$name」，暫停期間的不會補記';
+  }
+
+  @override
+  String uiAppPlanPausedDone(Object name) {
+    return '已暫停「$name」，不會再自動記帳';
+  }
+
+  @override
+  String get uiAppPlanFix => '去修正';
+
+  @override
+  String get uiAppPlanNoCategory => '原本的分類已經刪除，選一個新的才會繼續記。';
+
+  @override
+  String get uiAppPlanNoAccount => '原本的帳戶已經刪除，選一個新的才會繼續記。';
+
+  @override
+  String get uiAppPlanCardOff => '這張信用卡已經停用，換一個帳戶才會繼續記。';
+
+  @override
+  String get uiAppPlanCannotPost => '分類或帳戶不能用了，重新選過才會繼續記。';
+
+  @override
+  String uiAppPlanWillCatchUp(Object date) {
+    return '修好後會從 $date那一筆開始補記。';
+  }
+
+  @override
+  String get uiAppPlanEnterAmount => '輸入金額';
+
+  @override
+  String get uiAppPlanSuggested => '可能是固定收支';
+
+  @override
+  String get uiAppPlanSuggestionOld => '這則建議已經過期。再按一次，會存成你自己新增的固定收支';
+
+  @override
+  String uiAppPlanSeen(Object count) {
+    return '出現過 $count 次';
+  }
+
+  @override
+  String get uiAppPlanOnlyRecords => '這裡只管自動記帳。要停掉訂閱，還是要到原本的服務取消。';
+
+  @override
+  String get uiAppPlanRecurringEmpty => '還沒有固定收支';
+
+  @override
+  String get uiAppPlanRecurringEmptyBody => '房租、訂閱、薪水設一次，時間到就會自動記好';
+
+  @override
+  String uiAppPlanDeleteRecurring(
+    Object name,
+    Object frequency,
+    Object amount,
+  ) {
+    return '刪除「$name」（$frequency $amount）？';
+  }
+
+  @override
+  String get uiAppPlanDeleteRecurringBody => '之後不會再自動記帳，已經記好的交易都會留著';
+
+  @override
+  String get uiAppPlanUnnamed => '沒有名稱';
+
+  @override
+  String get uiAppPlanNameOptional => '名稱（選填）';
+
+  @override
+  String get uiAppPlanNameHint => '例如 Netflix、房租。沒寫會用分類的名稱';
+
+  @override
+  String uiAppPlanAboutTwd(Object amount) {
+    return '約當台幣 $amount';
+  }
+
+  @override
+  String get uiAppPlanInTwd => '約當台幣';
+
+  @override
+  String get uiAppPlanCardFee => '海外手續費';
+
+  @override
+  String uiAppPlanOtherCurrency(Object account, Object currency) {
+    return '帳戶是 $account，這筆用 $currency 記';
+  }
+
+  @override
+  String get uiAppPlanExcludeHint => '會記到帳上，但不算進支出、收入和預算';
+
+  @override
+  String get uiAppPlanStats => '統計';
+
+  @override
+  String get uiAppPlanLastPosted => '上次記帳';
+
+  @override
+  String get uiAppPlanNextThree => '接下來三次';
+
+  @override
+  String uiAppPlanMonthEnd(Object day) {
+    return '沒有 $day 日的月份，會記在最後一天';
+  }
+
+  @override
+  String uiAppPlanBackfill(Object date, Object count) {
+    return '起始日期在過去，存好後會從 $date起補記 $count 筆';
+  }
+
+  @override
+  String get uiAppPlanLoans => '貸款';
+
+  @override
+  String get uiAppPlanAddLoan => '新增貸款';
+
+  @override
+  String get uiAppPlanAddGoal => '新增目標';
+
+  @override
+  String get uiAppPlanEditLoan => '編輯貸款';
+
+  @override
+  String get uiAppPlanNoGoals => '還沒有目標。旅行、換車、緊急備用金都可以設';
+
+  @override
+  String get uiAppPlanNoLoans => '還沒有貸款。填好本金和利率，就看得到什麼時候還清';
+
+  @override
+  String get uiAppPlanGoalsEmpty => '還沒有目標或貸款';
+
+  @override
+  String get uiAppPlanGoalsEmptyBody => '設一個想存到的金額，這裡會算出每個月要存多少';
+
+  @override
+  String get uiAppPlanSaved => '已存';
+
+  @override
+  String get uiAppPlanGoalDone => '已經存到了';
+
+  @override
+  String get uiAppPlanGoalUnlinked => '還沒連結帳戶或分類，所以不知道存了多少';
+
+  @override
+  String uiAppPlanGoalMonthly(Object amount, Object date) {
+    return '每月再存 $amount，$date就能達成';
+  }
+
+  @override
+  String uiAppPlanGoalLastMonth(Object amount, Object date) {
+    return '再存 $amount，$date就能達成';
+  }
+
+  @override
+  String uiAppPlanGoalPast(Object date, Object amount) {
+    return '$date到期了，還差 $amount';
+  }
+
+  @override
+  String uiAppPlanGoalLate(Object months) {
+    return '照現在的速度會晚 $months 個月';
+  }
+
+  @override
+  String uiAppPlanPaceLine(Object what) {
+    return '照現在的速度：$what';
+  }
+
+  @override
+  String uiAppPlanGoalBehind(Object amount) {
+    return '比平均進度少存 $amount';
+  }
+
+  @override
+  String get uiAppPlanGoalLeft => '還差';
+
+  @override
+  String uiAppPlanGoalOf(Object saved, Object target, Object percent) {
+    return '已存 $saved／$target（$percent%）';
+  }
+
+  @override
+  String get uiAppPlanGoalName => '目標名稱';
+
+  @override
+  String get uiAppPlanGoalNameHint => '例如：日本旅行';
+
+  @override
+  String get uiAppPlanGoalAmount => '目標金額';
+
+  @override
+  String get uiAppPlanAlready => '這個帳戶現在的餘額已經夠了';
+
+  @override
+  String uiAppPlanNeedMonthly(Object left, Object amount) {
+    return '還差 $left，每個月大約要存 $amount';
+  }
+
+  @override
+  String get uiAppPlanLink => '存在哪裡';
+
+  @override
+  String get uiAppPlanLinkHow => '怎麼知道存了多少';
+
+  @override
+  String get uiAppPlanLinkAccount => '看帳戶餘額';
+
+  @override
+  String get uiAppPlanLinkCategory => '看分類支出';
+
+  @override
+  String get uiAppPlanLinkAccountHint => '帳戶現在的餘額就是已經存的';
+
+  @override
+  String get uiAppPlanLinkCategoryHint => '從設定目標那天起，記在這個分類的都算已經存的';
+
+  @override
+  String get uiAppPlanLinkNoneHint => '只看得到目標金額和日期，不會自己更新進度';
+
+  @override
+  String get uiAppPlanPace => '目前平均';
+
+  @override
+  String get uiAppPlanPaceSoon => '再過兩週才看得出來';
+
+  @override
+  String uiAppPlanPerMonth(Object amount) {
+    return '每月 $amount';
+  }
+
+  @override
+  String get uiAppPlanAtThisPace => '照現在的速度';
+
+  @override
+  String uiAppPlanReach(Object date) {
+    return '$date達成';
+  }
+
+  @override
+  String get uiAppPlanNever => '這樣還存不到';
+
+  @override
+  String uiAppPlanDeleteGoal(Object name, Object amount) {
+    return '刪除目標「$name」（$amount）？';
+  }
+
+  @override
+  String get uiAppPlanDeleteGoalBody => '只刪掉目標，帳戶和記過的交易都不會變';
+
+  @override
+  String get uiAppPlanTrialTitle => '試算：每個月存';
+
+  @override
+  String get uiAppPlanTrialNote => '只是試算，不會改變目標';
+
+  @override
+  String get uiAppPlanOnTime => '剛好趕上';
+
+  @override
+  String uiAppPlanEarlier(Object months) {
+    return '比目標早 $months 個月';
+  }
+
+  @override
+  String uiAppPlanLaterThan(Object months) {
+    return '比目標晚 $months 個月';
+  }
+
+  @override
+  String uiAppPlanLess(Object amount) {
+    return '減少 $amount';
+  }
+
+  @override
+  String uiAppPlanMore(Object amount) {
+    return '增加 $amount';
+  }
+
+  @override
+  String get uiAppPlanLoanName => '貸款名稱';
+
+  @override
+  String get uiAppPlanLoanNameHint => '例如：車貸';
+
+  @override
+  String get uiAppPlanLoanAmount => '借款金額';
+
+  @override
+  String get uiAppPlanLoanRate => '年利率';
+
+  @override
+  String get uiAppPlanLoanPeriods => '期數（月）';
+
+  @override
+  String get uiAppPlanLoanStart => '第一次繳款日';
+
+  @override
+  String get uiAppPlanLoanStartHint => '之後每個月同一天繳';
+
+  @override
+  String get uiAppPlanNeedRate => '填 0 到 100，沒有利息就填 0';
+
+  @override
+  String get uiAppPlanNeedPeriods => '填 1 到 600';
+
+  @override
+  String uiAppPlanYears(Object years) {
+    return '$years 年';
+  }
+
+  @override
+  String uiAppPlanYearsMonths(Object years, Object months) {
+    return '$years 年 $months 個月';
+  }
+
+  @override
+  String get uiAppPlanLoanImpossible => '這樣算不出每月金額，請確認金額、利率和期數';
+
+  @override
+  String get uiAppPlanLoanInvalid => '這樣算不出每月金額，要調整金額、利率或期數';
+
+  @override
+  String get uiAppPlanLoanEstimate => '試算，實際以銀行為準';
+
+  @override
+  String get uiAppPlanLoanInterest => '利息總共';
+
+  @override
+  String get uiAppPlanLoanInterestLeft => '還沒付的利息';
+
+  @override
+  String get uiAppPlanLoanNote => '照本金、利率和日期推算，沒有記錄實際的還款，以銀行為準';
+
+  @override
+  String uiAppPlanLoanEnds(Object date) {
+    return '預計 $date還清';
+  }
+
+  @override
+  String get uiAppPlanLoanDone => '最後一期的日期已經過了';
+
+  @override
+  String uiAppPlanLoanElapsed(Object elapsed, Object periods) {
+    return '依時程應已還 $elapsed／$periods 期';
+  }
+
+  @override
+  String uiAppPlanLoanLeft(Object amount) {
+    return '剩餘本金 $amount';
+  }
+
+  @override
+  String uiAppPlanLoanNext(Object date, Object away, Object amount) {
+    return '下次 $date（$away）繳 $amount';
+  }
+
+  @override
+  String uiAppPlanNextPayment(Object date, Object away) {
+    return '下次繳款，$date（$away）';
+  }
+
+  @override
+  String uiAppPlanDeleteLoan(Object name, Object amount) {
+    return '刪除貸款「$name」（借款 $amount）？';
+  }
+
+  @override
+  String get uiAppPlanDeleteLoanBody => '只刪掉這份試算，帳戶和記過的交易都不會變';
+
+  @override
+  String get uiAppPlanFaster => '試算：每個月多還';
+
+  @override
+  String uiAppPlanFasterResult(Object date, Object months, Object interest) {
+    return '$date還清，早 $months 個月，少付 $interest 利息';
+  }
+
+  @override
+  String uiAppPlanFasterNoInterest(Object date, Object months) {
+    return '$date還清，早 $months 個月';
+  }
+
+  @override
+  String get uiAppPlanFasterNone => '多還這些還不會提早一個月';
+
+  @override
+  String uiAppPlanShowPast(Object count) {
+    return '看前面 $count 期';
+  }
+
+  @override
+  String uiAppPlanHidePast(Object count) {
+    return '收起前面 $count 期';
+  }
+
+  @override
+  String uiAppPlanPeriod(Object period) {
+    return '第 $period 期';
+  }
+
+  @override
+  String get uiAppPlanPeriodNext => '下一次';
+
+  @override
+  String uiAppPlanPeriodParts(
+    Object principal,
+    Object interest,
+    Object balance,
+  ) {
+    return '本金 $principal・利息 $interest・剩 $balance';
+  }
+
+  @override
+  String get uiAppPlanDeleteChanged => '這一筆剛在別的裝置改過，還沒有刪除。看過現在的內容再刪一次';
+
+  @override
+  String get uiAppMoreCalendar => '行事曆';
+
+  @override
+  String get uiAppMoreReconcile => '對帳';
+
+  @override
+  String get uiAppMoreWeb => '在網頁版使用';
+
+  @override
+  String get uiAppMoreWebHint => 'App 還沒有這些頁面，會打開瀏覽器。';
+
+  @override
+  String get uiAppMoreSettings => '帳號與偏好';
+
+  @override
+  String get uiAppMoreHideHint => '金額改成圓點，在外面看也放心';
+
+  @override
+  String uiAppMoreLedgerReadOnly(Object name) {
+    return '$name，只能查看';
+  }
+
+  @override
+  String get uiAppMoreLogoutTitle => '要登出嗎？';
+
+  @override
+  String get uiAppMoreLogoutHint => '記好的帳都存在伺服器上，下次登入就看得到。';
+
+  @override
+  String get uiAppNewsFresh => '新版本改了什麼';
+
+  @override
+  String get uiAppNewsHad => '你的版本已經有的';
+
+  @override
+  String get uiAppNewsUpdatePlay => '到 Google Play 更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
+
+  @override
+  String get uiAppNewsUpdateApple =>
+      '打開你當初安裝 AssetPilot 的地方（TestFlight 或 App Store）就能更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
+
+  @override
+  String get uiAppNewsOpenPlay => '到 Google Play 更新';
+
+  @override
+  String get uiAppNewsPlayFailed => '打不開 Google Play。請自己打開它，搜尋 AssetPilot。';
+
+  @override
+  String get uiAppNewsCheckFailed => '現在查不到有沒有新版本，請確認網路後再試一次。';
+
+  @override
+  String get uiAppNewsServerOnly => '只更新伺服器和網頁';
+
+  @override
+  String get uiAppNewsSecurity => '安全性';
+
+  @override
+  String get uiAppNewsOther => '其他變更';
+
+  @override
+  String uiAppNewsShowAll(Object count) {
+    return '看全部 $count 項';
+  }
+
+  @override
+  String get uiAppNewsEarlier => '看更早的版本';
 
   @override
   String get featuresStocksCommonMarketTaiwan => '台股';
 
   @override
   String get featuresStocksCommonMarketUs => '美股';
-
-  @override
-  String get featuresStocksCommonStockRequired => '股票 *';
 
   @override
   String get featuresStocksCommonStockTypeStock => '股票';
@@ -10227,419 +13716,202 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresStocksCommonStockTypeWarrant => '權證';
 
   @override
-  String get featuresStocksCommonDate => '日期';
-
-  @override
-  String get featuresStocksCommonShares => '股數';
-
-  @override
-  String get featuresStocksCommonPrice => '價格';
-
-  @override
-  String get featuresStocksCommonTotal => '合計';
-
-  @override
-  String get featuresStocksCommonReturnRate => '報酬率';
-
-  @override
-  String get featuresStocksCommonOverallReturnRate => '整體報酬率';
-
-  @override
-  String get featuresStocksCommonEstimatedPL => '預估損益';
-
-  @override
-  String get featuresStocksCommonRealizedPL => '實現損益';
-
-  @override
-  String get featuresStocksCommonTotalRealizedPL => '總實現損益';
-
-  @override
-  String get featuresStocksCommonYearRealizedPL => '今年實現損益';
-
-  @override
-  String get featuresStocksCommonRealizedCount => '已實現筆數';
-
-  @override
-  String featuresStocksCommonRecordsCount(Object count) {
-    return '$count 筆';
-  }
-
-  @override
-  String get featuresStocksCommonSellAverage => '賣出均價';
-
-  @override
-  String get featuresStocksCommonCostAverage => '成本均價';
-
-  @override
-  String get featuresStocksCommonFeeAndTax => '手續費+稅';
-
-  @override
-  String get featuresStocksCommonCashDividend => '現金股利';
-
-  @override
-  String get featuresStocksCommonStockDividend => '股票股利';
-
-  @override
-  String get featuresStocksCommonStockSymbol => '股票代碼 *';
-
-  @override
   String get featuresStocksCommonStockName => '股票名稱';
 
   @override
   String get featuresStocksCommonSearching => '查詢中...';
 
   @override
-  String get featuresStocksCommonCancelAccounting => '— 不入帳（純股票股利）—';
+  String get uiAppChartToday => '今天';
 
   @override
-  String get featuresStocksCommonAutoCalculate => '自動計算';
+  String get uiAppChartLastMonth => '上月';
 
   @override
-  String get featuresStocksCommonBuy => '買進';
-
-  @override
-  String get featuresStocksCommonSell => '賣出';
-
-  @override
-  String get featuresStocksPortfolioTitle => '持股總覽';
-
-  @override
-  String get featuresStocksPortfolioTotalMarketValue => '股票總市值';
-
-  @override
-  String get featuresStocksPortfolioTotalCost => '總投入成本';
-
-  @override
-  String get featuresStocksPortfolioTotalDividend => '累計股利';
-
-  @override
-  String get featuresStocksPortfolioAddStock => '新增股票';
-
-  @override
-  String get featuresStocksPortfolioEditStock => '編輯股票';
-
-  @override
-  String get featuresStocksPortfolioNewStock => '新增股票';
-
-  @override
-  String get featuresStocksPortfolioUpdatePrices => '更新股價';
-
-  @override
-  String get featuresStocksPortfolioBatchUpdate => '批次自動更新';
-
-  @override
-  String get featuresStocksPortfolioUpdating => '更新中...';
-
-  @override
-  String get featuresStocksPortfolioPriceModalDescription =>
-      '台股由 TWSE 查詢，美股由 Yahoo Finance 查詢；查價失敗時不會覆蓋原有價格。';
-
-  @override
-  String featuresStocksPortfolioPriceResult(Object updated) {
-    return '更新完成：$updated 支成功。';
+  String uiAppChartMonthName(Object month) {
+    return '$month 月';
   }
 
   @override
-  String featuresStocksPortfolioPriceResultWithFailed(
-    Object updated,
-    Object failed,
+  String uiAppChartMonthSameDay(Object month) {
+    return '$month 月同日';
+  }
+
+  @override
+  String uiAppChartDayOfMonth(Object day) {
+    return '$day 日';
+  }
+
+  @override
+  String uiAppChartBudget(Object amount) {
+    return '預算 $amount';
+  }
+
+  @override
+  String uiAppChartLessThanLast(Object amount) {
+    return '比上月同期少花 $amount';
+  }
+
+  @override
+  String uiAppChartMoreThanLast(Object amount) {
+    return '比上月同期多花 $amount';
+  }
+
+  @override
+  String get uiAppChartSameThanLast => '和上月同期一樣';
+
+  @override
+  String uiAppChartLessThanPrevious(Object amount) {
+    return '比前一個月少花 $amount';
+  }
+
+  @override
+  String uiAppChartMoreThanPrevious(Object amount) {
+    return '比前一個月多花 $amount';
+  }
+
+  @override
+  String get uiAppChartSameThanPrevious => '和前一個月一樣';
+
+  @override
+  String get uiAppChartSpent => '已花';
+
+  @override
+  String get uiAppChartKept => '固定支出先留';
+
+  @override
+  String get uiAppChartCanSpend => '還能花';
+
+  @override
+  String get uiAppChartRemaining => '剩下';
+
+  @override
+  String get uiAppChartWillExceed => '預計超出';
+
+  @override
+  String get uiAppChartExceeded => '超出預算';
+
+  @override
+  String get uiAppChartCumulative => '累計';
+
+  @override
+  String get uiAppChartThatDay => '當天';
+
+  @override
+  String get uiAppChartLastMonthSameDay => '上月同日';
+
+  @override
+  String uiAppChartRouteSummary(Object amount) {
+    return '本月累計花了 $amount';
+  }
+
+  @override
+  String uiAppChartRouteSummaryPast(Object month, Object amount) {
+    return '$month 月累計花了 $amount';
+  }
+
+  @override
+  String get uiAppChartHiddenNote => '金額已隱藏';
+
+  @override
+  String get uiAppChartShowTable => '看表格';
+
+  @override
+  String get uiAppChartShowChart => '看圖';
+
+  @override
+  String get uiAppChartUpdating => '更新中';
+
+  @override
+  String get uiAppChartStale => '更新失敗，先顯示上次的資料';
+
+  @override
+  String get uiAppChartLoading => '讀取中';
+
+  @override
+  String get uiAppChartNoData => '這段期間沒有資料';
+
+  @override
+  String get uiAppChartNoSpending => '這段期間沒有支出';
+
+  @override
+  String get uiAppChartSingleHint => '再多一筆紀錄，就能看走勢';
+
+  @override
+  String get uiAppChartFailed => '圖表沒有讀到資料，你的紀錄沒有受影響';
+
+  @override
+  String get uiAppChartRetry => '再試一次';
+
+  @override
+  String get uiAppChartDate => '日期';
+
+  @override
+  String get uiAppChartMonth => '月份';
+
+  @override
+  String get uiAppChartMissing => '沒有資料';
+
+  @override
+  String uiAppChartOthers(Object count) {
+    return '其他 $count 類';
+  }
+
+  @override
+  String uiAppChartAllOne(Object name) {
+    return '全部都是$name';
+  }
+
+  @override
+  String uiAppChartShare(Object percent) {
+    return '占 $percent';
+  }
+
+  @override
+  String get uiAppChartBuy => '買';
+
+  @override
+  String get uiAppChartSell => '賣';
+
+  @override
+  String get uiAppChartDividend => '除息';
+
+  @override
+  String get uiAppChartExpense => '支出';
+
+  @override
+  String get uiAppChartNoneThatDay => '沒有花錢';
+
+  @override
+  String get uiAppChartNotYet => '還沒到';
+
+  @override
+  String uiAppChartLineSummary(
+    Object name,
+    Object latest,
+    Object high,
+    Object low,
   ) {
-    return '更新完成：$updated 支成功，$failed 支失敗。';
+    return '$name最新 $latest，最高是 $high，最低是 $low';
   }
 
   @override
-  String get featuresStocksPortfolioBrowserQuoteUnavailable =>
-      '瀏覽器端無法取得台灣證交所行情資料';
-
-  @override
-  String get featuresStocksPortfolioHeldShares => '持有股數';
-
-  @override
-  String featuresStocksPortfolioShareUnit(Object count) {
-    return '$count 股';
+  String uiAppChartBarSummary(Object name, Object high) {
+    return '$name最高是 $high';
   }
 
   @override
-  String get featuresStocksPortfolioCurrentPrice => '目前股價';
-
-  @override
-  String get featuresStocksPortfolioHistoryChart => '歷史 K 線';
-
-  @override
-  String get featuresStocksPortfolioIntervalDay => '日';
-
-  @override
-  String get featuresStocksPortfolioIntervalWeek => '週';
-
-  @override
-  String get featuresStocksPortfolioIntervalMonth => '月';
-
-  @override
-  String get featuresStocksPortfolioChartInterval => 'K 線週期';
-
-  @override
-  String get featuresStocksPortfolioChartLoading => '載入歷史股價中...';
-
-  @override
-  String get featuresStocksPortfolioChartNoData => '此期間沒有歷史股價資料';
-
-  @override
-  String get featuresStocksPortfolioChartUnavailable => '歷史股價暫時無法取得，請稍後再試。';
-
-  @override
-  String get featuresStocksPortfolioChartOpen => '開盤';
-
-  @override
-  String get featuresStocksPortfolioChartHigh => '最高';
-
-  @override
-  String get featuresStocksPortfolioChartLow => '最低';
-
-  @override
-  String get featuresStocksPortfolioChartClose => '收盤';
-
-  @override
-  String get featuresStocksPortfolioChartBuy => '買進';
-
-  @override
-  String get featuresStocksPortfolioChartSell => '賣出';
-
-  @override
-  String get featuresStocksPortfolioChartRising => '收漲';
-
-  @override
-  String get featuresStocksPortfolioChartFalling => '收跌';
-
-  @override
-  String get featuresStocksPortfolioMarketValue => '市值';
-
-  @override
-  String featuresStocksPortfolioDividendMonths(Object months) {
-    return '配息月份：$months';
-  }
-
-  @override
-  String get featuresStocksPortfolioDividendMonthsEmpty => '尚無配息紀錄';
-
-  @override
-  String get featuresStocksPortfolioMessagesSymbolRequired => '請輸入股票代碼';
-
-  @override
-  String get featuresStocksTransactionsTitle => '股票交易紀錄';
-
-  @override
-  String get featuresStocksTransactionsAddTransaction => '新增交易';
-
-  @override
-  String get featuresStocksTransactionsEditTransaction => '編輯交易';
-
-  @override
-  String get featuresStocksTransactionsNewTransaction => '新增交易';
-
-  @override
-  String get featuresStocksTransactionsTypeLabel => '類型';
-
-  @override
-  String get featuresStocksTransactionsDateLabel => '日期 *';
-
-  @override
-  String get featuresStocksTransactionsSharesLabel => '股數 *';
-
-  @override
-  String get featuresStocksTransactionsPriceLabel => '單價 *';
-
-  @override
-  String get featuresStocksTransactionsFeeLabel => '手續費';
-
-  @override
-  String get featuresStocksTransactionsTaxLabel => '交易稅';
-
-  @override
-  String get featuresStocksTransactionsDeleteMessage => '確定要刪除此交易記錄嗎？';
-
-  @override
-  String get featuresStocksTransactionsMessagesStockRequired => '請選擇股票';
-
-  @override
-  String get featuresStocksTransactionsMessagesSharesRequired => '請輸入有效股數';
-
-  @override
-  String get featuresStocksTransactionsMessagesPriceRequired => '請輸入有效價格';
-
-  @override
-  String get featuresStocksTransactionsDayTradeLabel => '現股當沖（稅率減半）';
-
-  @override
-  String get featuresStocksTransactionsDayTradeHint =>
-      '同一帳戶同日現款買進與現券賣出同種類同數量，賣出證交稅依證交稅條例第 2 條之 2 以 0.15% 計算。';
-
-  @override
-  String get featuresStocksTransactionsDayTradeBadge => '當沖';
-
-  @override
-  String get featuresStocksDividendsTitle => '股利紀錄';
-
-  @override
-  String get featuresStocksDividendsAddDividend => '新增股利';
-
-  @override
-  String get featuresStocksDividendsEditDividend => '編輯股利';
-
-  @override
-  String get featuresStocksDividendsNewDividend => '新增股利';
-
-  @override
-  String get featuresStocksDividendsSyncExDividends => '同步除權息';
-
-  @override
-  String get featuresStocksDividendsSyncDescription =>
-      '依照您的持股紀錄，自動同步台股 TWSE 與美股 Yahoo Finance 的現金股利資料。';
-
-  @override
-  String get featuresStocksDividendsSyncStart => '開始同步';
-
-  @override
-  String get featuresStocksDividendsSyncing => '同步中...';
-
-  @override
-  String featuresStocksDividendsSyncResult(Object synced, Object skipped) {
-    return '新增 $synced 筆，跳過 $skipped 筆。';
-  }
-
-  @override
-  String featuresStocksDividendsSyncResultWithFailed(
-    Object synced,
-    Object skipped,
-    Object failed,
+  String uiAppChartHeatSummary(
+    Object month,
+    Object days,
+    Object date,
+    Object amount,
   ) {
-    return '新增 $synced 筆，跳過 $skipped 筆，其中 $failed 筆需要確認。';
+    return '$month 月有 $days 天花錢，最多是 $date 日的 $amount';
   }
-
-  @override
-  String get featuresStocksDividendsSyncIssuesTitle => '需要確認的項目';
-
-  @override
-  String featuresStocksDividendsSyncIssuesExpand(Object count) {
-    return '顯示全部 $count 項';
-  }
-
-  @override
-  String get featuresStocksDividendsSyncIssuesCollapse => '收合';
-
-  @override
-  String get featuresStocksDividendsCashDividendLabel => '現金股利 (NT\$)';
-
-  @override
-  String get featuresStocksDividendsStockDividendLabel => '股票股利 (股)';
-
-  @override
-  String get featuresStocksDividendsDepositAccount => '入款帳戶';
-
-  @override
-  String get featuresStocksDividendsDeleteMessage => '確定要刪除此股利記錄嗎？';
-
-  @override
-  String get featuresStocksDividendsMessagesStockRequired => '請選擇股票';
-
-  @override
-  String get featuresStocksDividendsMessagesDividendRequired => '請輸入現金股利或股票股利';
-
-  @override
-  String get featuresStocksDividendsReinvestLabel => '股利再投資（DRIP）';
-
-  @override
-  String get featuresStocksDividendsReinvestHint =>
-      '以現金股利再買入同一標的，系統會自動產生一筆買進紀錄並計入 FIFO 成本基礎。';
-
-  @override
-  String get featuresStocksDividendsReinvestSharesLabel => '再投資股數';
-
-  @override
-  String get featuresStocksDividendsReinvestPriceLabel => '再投資每股價格';
-
-  @override
-  String get featuresStocksDividendsReinvestBadge => '再投資';
-
-  @override
-  String get featuresStocksRealizedTitle => '實現損益';
-
-  @override
-  String get featuresStocksSettingsTitle => '交易設定';
-
-  @override
-  String get featuresStocksSettingsFeeTitle => '手續費 / 交易稅設定';
-
-  @override
-  String get featuresStocksSettingsFeeRate => '手續費率';
-
-  @override
-  String get featuresStocksSettingsFeeDiscount => '折扣 (0~1)';
-
-  @override
-  String get featuresStocksSettingsFeeMinLot => '最低手續費（整股）';
-
-  @override
-  String get featuresStocksSettingsFeeMinOdd => '最低手續費（零股）';
-
-  @override
-  String get featuresStocksSettingsSellTaxRateStock => '賣出稅率（股票）';
-
-  @override
-  String get featuresStocksSettingsSellTaxRateEtf => '賣出稅率（ETF）';
-
-  @override
-  String get featuresStocksSettingsSellTaxRateWarrant => '賣出稅率（權證）';
-
-  @override
-  String get featuresStocksSettingsSellTaxMin => '最低交易稅';
-
-  @override
-  String get featuresStocksSettingsSaveSettings => '儲存設定';
 
   @override
   String get featuresStocksSettingsStockStatusTitle => '股票狀態管理';
-
-  @override
-  String get featuresStocksSettingsCurrentPrice => '目前價格';
-
-  @override
-  String get featuresStocksSettingsNormalTracking => '正常追蹤';
-
-  @override
-  String get featuresStocksSettingsDelisted => '已下市';
-
-  @override
-  String get featuresStocksSettingsRestoreTracking => '恢復追蹤';
-
-  @override
-  String get featuresStocksSettingsMarkDelisted => '標記下市';
-
-  @override
-  String get featuresStocksSettingsRecurringTitle => '股票定期定額';
-
-  @override
-  String get featuresStocksSettingsAddRecurringShort => '新增';
-
-  @override
-  String get featuresStocksSettingsEditRecurring => '編輯定期定額';
-
-  @override
-  String get featuresStocksSettingsNewRecurring => '新增定期定額';
-
-  @override
-  String get featuresStocksSettingsRecurringAmountLabel => '金額 (NT\$) *';
-
-  @override
-  String get featuresStocksSettingsFrequency => '頻率';
-
-  @override
-  String get featuresStocksSettingsStartDate => '起始日期';
-
-  @override
-  String get featuresStocksSettingsLastGenerated => '上次產生';
-
-  @override
-  String get featuresStocksSettingsLastBought => '上次買進';
 
   @override
   String get featuresStocksSettingsStopReasonsAccount =>
@@ -10666,15 +13938,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get featuresStocksSettingsActive => '啟用中';
-
-  @override
-  String get featuresStocksSettingsInactive => '已停用';
-
-  @override
-  String get featuresStocksSettingsDeleteRecurringConfirm => '確定要刪除此定期定額設定嗎？';
-
-  @override
   String get featuresStocksSettingsFrequencyLabelsDaily => '每日';
 
   @override
@@ -10687,329 +13950,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresStocksSettingsFrequencyLabelsYearly => '每年';
 
   @override
-  String get featuresStocksSettingsMessagesSaved => '設定已儲存';
-
-  @override
-  String featuresStocksSettingsMessagesSaveFailed(Object message) {
-    return '儲存失敗：$message';
-  }
-
-  @override
-  String get featuresStocksSettingsMessagesStockRequired => '請選擇股票';
-
-  @override
-  String get featuresStocksSettingsMessagesAmountRequired => '請輸入有效金額';
-
-  @override
-  String featuresStocksSettingsMessagesStockStatusUpdated(
-    Object symbol,
-    Object status,
-  ) {
-    return '$symbol 已$status';
-  }
-
-  @override
-  String get featuresStocksSettingsMessagesRestoredStatus => '恢復為正常追蹤';
-
-  @override
-  String get featuresStocksSettingsMessagesDelistedStatus => '標記為下市';
-
-  @override
-  String get featuresStocksSettingsMessagesDelistedUpdateFailed => '更新下市狀態失敗';
-
-  @override
-  String get notificationsBrand => 'AssetPilot';
-
-  @override
-  String get notificationsReportTypeDaily => '每日收支報表';
-
-  @override
-  String get notificationsReportTypeWeekly => '每週收支報表';
-
-  @override
-  String get notificationsReportTypeMonthly => '每月收支報表';
-
-  @override
-  String notificationsSubjectDaily(Object date, Object weekday) {
-    return '每日收支報表｜$date（週$weekday）';
-  }
-
-  @override
-  String notificationsSubjectWeekly(Object start, Object end) {
-    return '每週收支報表｜$start ~ $end';
-  }
-
-  @override
-  String notificationsSubjectMonthly(Object month) {
-    return '每月收支報表｜$month';
-  }
-
-  @override
-  String notificationsHeaderTitleDaily(
-    Object name,
-    Object date,
-    Object weekday,
-  ) {
-    return '$name，$date（週$weekday）的收支';
-  }
-
-  @override
-  String notificationsHeaderTitleWeekly(Object name, Object start, Object end) {
-    return '$name，$start ~ $end 的收支';
-  }
-
-  @override
-  String notificationsHeaderTitleMonthly(Object name, Object month) {
-    return '$name，$month 月的收支';
-  }
-
-  @override
-  String notificationsHeaderMetaDaily(Object date, Object sendDate) {
-    return '📅 報表日 $date　·　寄送日 $sendDate';
-  }
-
-  @override
-  String notificationsHeaderMetaWeekly(
-    Object start,
-    Object end,
-    Object sendDate,
-  ) {
-    return '📅 報表區間 $start ~ $end　·　寄送日 $sendDate';
-  }
-
-  @override
-  String notificationsHeaderMetaMonthly(Object month, Object sendDate) {
-    return '📅 報表月 $month　·　寄送日 $sendDate';
-  }
-
-  @override
-  String notificationsBannerDaily(
-    Object date,
-    Object weekday,
-    Object sendDate,
-  ) {
-    return '統計昨日（$date 週$weekday）整日收支，今日（$sendDate）寄出';
-  }
-
-  @override
-  String notificationsBannerWeekly(Object start, Object end, Object sendDate) {
-    return '統計過去 7 日（$start ~ $end，共 7 天）收支，今日（$sendDate）寄出';
-  }
-
-  @override
-  String notificationsBannerMonthly(
-    Object month,
-    Object start,
-    Object end,
-    Object sendDate,
-  ) {
-    return '統計上月（$month，$start ~ $end）整月收支，本月（$sendDate）寄出';
-  }
-
-  @override
-  String get notificationsLeadDaily => '昨日';
-
-  @override
-  String get notificationsLeadWeekly => '本週';
-
-  @override
-  String get notificationsLeadMonthly => '上月';
-
-  @override
-  String notificationsKpiIncome(Object lead) {
-    return '$lead收入';
-  }
-
-  @override
-  String notificationsKpiExpense(Object lead) {
-    return '$lead支出';
-  }
-
-  @override
-  String notificationsKpiNet(Object lead) {
-    return '$lead淨額';
-  }
-
-  @override
-  String get notificationsCompareLabelDaily => '對比前日';
-
-  @override
-  String get notificationsCompareLabelWeekly => '對比上週';
-
-  @override
-  String get notificationsCompareLabelMonthly => '對比上月';
-
-  @override
-  String notificationsPeriodLabelDaily(Object date) {
-    return '昨日（$date）';
-  }
-
-  @override
-  String notificationsPeriodLabelWeekly(Object start, Object end) {
-    return '過去 7 日（$start ~ $end）';
-  }
-
-  @override
-  String notificationsPeriodLabelMonthly(Object month) {
-    return '上月（$month）';
-  }
-
-  @override
-  String get notificationsSectionsBalance => '帳戶餘額';
-
-  @override
-  String get notificationsSectionsTopCategories => '本月支出 Top 5';
-
-  @override
-  String notificationsSectionsTopCategoriesMonthly(Object month) {
-    return '$month 月支出 Top 5';
-  }
-
-  @override
-  String get notificationsSectionsDailyDetail => '每日明細';
-
-  @override
-  String notificationsSectionsMonthlyAccrual(Object month) {
-    return '本月累計（$month）';
-  }
-
-  @override
-  String get notificationsSectionsStock => '股票投資';
-
-  @override
-  String get notificationsSectionsRecentDaily => '昨日交易';
-
-  @override
-  String get notificationsSectionsRecentWeekly => '本週交易';
-
-  @override
-  String get notificationsSectionsRecentMonthly => '上月交易';
-
-  @override
-  String get notificationsLabelsIncome => '收入';
-
-  @override
-  String get notificationsLabelsExpense => '支出';
-
-  @override
-  String get notificationsLabelsNet => '淨額';
-
-  @override
-  String get notificationsLabelsCost => '總成本';
-
-  @override
-  String get notificationsLabelsMarketValue => '市值';
-
-  @override
-  String get notificationsLabelsUnrealizedPL => '未實現損益';
-
-  @override
-  String get notificationsLabelsReturnRate => '報酬率';
-
-  @override
-  String get notificationsLabelsUncategorized => '未分類';
-
-  @override
-  String get notificationsTableDate => '日期';
-
-  @override
-  String get notificationsEmptyNoAccount => '尚無帳戶';
-
-  @override
-  String get notificationsEmptyNoExpense => '尚無支出紀錄';
-
-  @override
-  String notificationsEmptyNoTx(Object label) {
-    return '$label沒有交易';
-  }
-
-  @override
-  String notificationsStockInline(Object marketValue, Object pl) {
-    return '股票投資：市值 $marketValue，未實現損益 $pl';
-  }
-
-  @override
-  String get notificationsCtaViewFullReport => '查看完整報表';
-
-  @override
-  String get notificationsReminderAltText => '記錄支出提醒';
-
-  @override
-  String get notificationsReminderTitle => '記得記錄今天的支出';
-
-  @override
-  String notificationsReminderBody(Object name) {
-    return '$name，花 10 秒把今天的支出補上，月底比較不會漏帳。';
-  }
-
-  @override
-  String get notificationsReminderHint => '按下新增支出後，直接輸入：金額 備註 日期（日期可省略）';
-
-  @override
-  String get notificationsReminderFallbackName => '你';
-
-  @override
-  String get notificationsReminderAddExpense => '新增支出';
-
-  @override
-  String get notificationsReminderViewToday => '查看今天紀錄';
-
-  @override
-  String get notificationsFallbackUser => '使用者';
-
-  @override
-  String get mobileLegacyMessagebde18a20 => '・不計入總資產';
-
-  @override
-  String get mobileLegacyNoneCreateAsParent => '（無，作為父分類）';
-
-  @override
-  String get mobileLegacyHomeShowsMonthlyIncomeExpensesNetCashFlow =>
-      '「首頁」依月份顯示收入、支出、淨額與支出分類圓餅圖，左右切換月份，一眼看懂錢花到哪裡。';
-
-  @override
-  String get mobileLegacyPaymentsAreAssignedToTheStatementTheySettle =>
-      '「繳款」已對應回它所清償的帳單（結帳後下一期繳清的金額算回該期）。';
-
-  @override
-  String get mobileLegacy0NoPayment => '0＝不還';
-
-  @override
-  String get mobileLegacyMon => '一';
-
-  @override
-  String get mobileLegacyStock => '一般股票';
-
-  @override
-  String get mobileLegacyStocks => '一般股票（%）';
-
-  @override
-  String get mobileLegacyTue => '二';
-
-  @override
-  String get mobileLegacyDepositAccountRequiredForCashDividends =>
-      '入款帳戶（含現金股利時必填）';
-
-  @override
-  String get mobileLegacyWed => '三';
-
-  @override
-  String get mobileLegacyPreviousStatement => '上期帳單 ';
-
-  @override
   String get mobileLegacyNext => '下一步';
 
   @override
-  String get mobileLegacyDelisted => '下市';
-
-  @override
-  String get mobileLegacySubcategory => '子分類';
-
-  @override
   String get mobileLegacyDeleted => '已刪除';
-
-  @override
-  String get mobileLegacyUpdated => '已更新';
 
   @override
   String get mobileLegacyLinked => '已綁定';
@@ -11018,81 +13962,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyUnlinked => '已解除綁定';
 
   @override
-  String get mobileLegacyTotalRealizedPL => '已實現損益合計';
-
-  @override
-  String get mobileLegacyFri => '五';
-
-  @override
-  String get mobileLegacyStandardRate01 => '公定 0.1%';
-
-  @override
-  String get mobileLegacyStandardRate03 => '公定 0.3%';
-
-  @override
-  String get mobileLegacySat => '六';
-
-  @override
-  String get mobileLegacyCategoryName => '分類名稱';
-
-  @override
-  String get mobileLegacyFeeOptional => '手續費（選填）';
-
-  @override
-  String get mobileLegacyLeaveFeeAndTaxBlankToCalculateThem =>
-      '手續費／證交稅留空則由後端自動計算';
-
-  @override
-  String get mobileLegacyCommissionRate => '手續費率（%）';
-
-  @override
-  String get mobileLegacyDay => '日';
-
-  @override
-  String get mobileLegacyMonthlyBudget => '月度總預算';
-
-  @override
-  String get mobileLegacyParentCategoryNoneCreatesAParent => '父分類（不選＝建立父分類）';
-
-  @override
   String get mobileLegacyTheme => '主題';
-
-  @override
-  String get mobileLegacyThu => '四';
 
   @override
   String get mobileLegacyUnnamedPasskey => '未命名 Passkey';
 
   @override
-  String get mobileLegacyUnknownCategory => '未知分類';
-
-  @override
   String get mobileLegacyNotLinked => '未綁定';
 
   @override
-  String get mobileLegacyNoTransactionsThisMonth => '本月尚無交易';
-
-  @override
-  String get mobileLegacyNoBudgetThisMonth => '本月尚無預算';
-
-  @override
-  String get mobileLegacyNetThisMonth => '本月淨額';
-
-  @override
-  String get mobileLegacyPositiveWholeNumber => '正整數';
-
-  @override
-  String get mobileLegacyDeletePermanently => '永久刪除';
-
-  @override
-  String get mobileLegacyPermanentlyDeleteYourAccountAndAllData =>
-      '永久刪除帳號與所有資料，無法復原';
-
-  @override
   String get mobileLegacyNoReleaseNotesAvailable => '目前沒有更新內容';
-
-  @override
-  String get mobileLegacyCurrentDevice => '目前裝置';
 
   @override
   String get mobileLegacyTransactions => '交易';
@@ -11101,87 +13980,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyAll => '全部';
 
   @override
-  String get mobileLegacyAllCategories => '全部分類';
-
-  @override
-  String get mobileLegacyAllAccounts => '全部帳戶';
-
-  @override
-  String get mobileLegacyPaymentAmountForEachCardInCardCurrency =>
-      '各卡還款金額（以卡片幣別計）';
-
-  @override
-  String get mobileLegacySyncDividends => '同步股利';
-
-  @override
-  String get mobileLegacyNameOptionalFilledAutomatically => '名稱（選填，留空自動帶入）';
-
-  @override
-  String get mobileLegacyAddATickerSuchAs2330OnThe =>
-      '在「股票」分頁輸入股票代號（例如 2330）即可追蹤即時股價、未實現與已實現損益，系統還會自動同步除權息。';
-
-  @override
-  String get mobileLegacyTapOnTheTransactionsTabToAddIncome =>
-      '在底部「記帳」分頁點右下角的「＋」即可新增收入或支出，支援多幣別與帳戶轉帳。交易往左滑可刪除、點一下可編輯。';
-
-  @override
-  String get mobileLegacyNoDataForThisPeriod => '此區間無資料';
-
-  @override
-  String get mobileLegacyThisPermanentlyDeletesYourAccountAndAllData =>
-      '此操作將永久刪除您的帳號與所有資料（交易、帳戶、股票與設定），且無法復原。';
-
-  @override
-  String get mobileLegacyCustomizeScheduledCashFlowReports => '自訂定期收支報表寄送時間';
-
-  @override
-  String get mobileLegacyAutomatic => '自動';
-
-  @override
-  String get mobileLegacyAtLeast8Characters => '至少 8 字元';
-
-  @override
-  String get mobileLegacyAtLeast8CharactersWithUppercaseLowercaseNumbers =>
-      '至少 8 字元，含大小寫、數字與特殊符號';
-
-  @override
-  String
-  get mobileLegacyYourPersonalFinanceCompanionForTransactionsBudgetsTaiwan =>
-      '你的個人資產管家——記帳、預算、台股投資與統計報表，一個 App 全部搞定。花一分鐘快速認識主要功能。';
-
-  @override
-  String get mobileLegacyDeletePasskey => '刪除 Passkey';
-
-  @override
-  String get mobileLegacyDeleteCategory => '刪除分類';
-
-  @override
   String get mobileLegacyDeleteTransaction => '刪除交易';
 
   @override
-  String get mobileLegacyDeleteDividend => '刪除股利';
-
-  @override
-  String get mobileLegacyDeleteStock => '刪除股票';
-
-  @override
-  String get mobileLegacyDeleteAccount => '刪除帳戶';
-
-  @override
-  String get mobileLegacyDeleteSchedule => '刪除排程';
-
-  @override
   String get mobileLegacyDeletePhoto => '刪除照片';
-
-  @override
-  String get mobileLegacyADepositAccountIsRequiredForCashDividends =>
-      '含現金股利時，入款帳戶為必填';
-
-  @override
-  String get mobileLegacyNoTransactionsMatchTheseFilters => '找不到符合篩選的交易';
-
-  @override
-  String get mobileLegacyDiscount01 => '折讓（0~1）';
 
   @override
   String get mobileLegacyImproved => '改進';
@@ -11190,16 +13992,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyMore => '更多';
 
   @override
-  String get mobileLegacyUpdatedd9db02d0 => '更新';
-
-  @override
   String get mobileLegacyLastDayOfEachMonth => '每月最後一天';
-
-  @override
-  String get mobileLegacyNoPricesToUpdate => '沒有可更新的股價';
-
-  @override
-  String get mobileLegacyNoNewDividendsToSync => '沒有新的股利可同步';
 
   @override
   String get mobileLegacySignedOutAndClearedTheLocalSession => '使用者登出，已清除本機登入';
@@ -11208,81 +14001,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyGettingStarted => '使用教學';
 
   @override
-  String get mobileLegacyExample06MeansA40Discount => '例：0.6 代表 6 折';
-
-  @override
-  String get mobileLegacyExample15Means15FeesAre =>
-      '例：1.5 代表 1.5%，外幣刷卡時自動計算手續費';
-
-  @override
-  String get mobileLegacyUseMoreToSetMonthlyBudgetsViewReports =>
-      '到「更多」設定每月預算、查看統計報表、管理帳戶與分類，還能設定固定收支與報表通知。準備好了，開始記錄吧！';
-
-  @override
-  String get mobileLegacyStandardBrokerageRate01425 => '券商公定 0.1425%';
-
-  @override
-  String get mobileLegacyNotSentYet => '尚未寄送';
-
-  @override
-  String get mobileLegacyNoRealizedReturns => '尚無已實現損益';
-
-  @override
-  String get mobileLegacyNoCategoriesYet => '尚無分類';
-
-  @override
-  String get mobileLegacyNoTransactionsYetTapAddTransactionToBegin =>
-      '尚無交易，點右下角記一筆';
-
-  @override
-  String get mobileLegacyNoRecurringTransactions => '尚無固定收支';
-
-  @override
-  String get mobileLegacyNoDividendRecords => '尚無股利紀錄';
-
-  @override
-  String get mobileLegacyNoStockTransactions => '尚無股票交易';
-
-  @override
-  String get mobileLegacyNoHoldingsYet => '尚無持股';
-
-  @override
-  String get mobileLegacyN => '尚無排程，點右下角新增\\n可設定每日／每週／每月定時收到收支報表';
-
-  @override
-  String get mobileLegacyNoSignInHistory => '尚無登入紀錄';
-
-  @override
-  String
-  get mobileLegacyCompleteRegistrationInTheBrowserDeviceBiometricsRequired =>
-      '於瀏覽器完成註冊（需裝置生物辨識）';
-
-  @override
   String get mobileLegacyNotice => '注意';
 
   @override
-  String get mobileLegacyDividends => '股利';
-
-  @override
   String get mobileLegacyDividendSyncCompleted => '股利同步完成';
-
-  @override
-  String get mobileLegacyTickerEG2330 => '股票代號（如 2330）';
-
-  @override
-  String get mobileLegacyStockMarketValue => '股票市值';
-
-  @override
-  String get mobileLegacyHoldings => '持股';
-
-  @override
-  String get mobileLegacyDayOfWeek => '星期';
-
-  @override
-  String get mobileLegacyViewTheCurrentVersionAndReleaseNotes => '查看目前版本與更新內容';
-
-  @override
-  String get mobileLegacyRename => '重新命名';
 
   @override
   String get mobileLegacyCheckAgain => '重新檢查';
@@ -11300,41 +14022,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyApply => '套用';
 
   @override
-  String get mobileLegacyTime => '時間';
-
-  @override
   String get mobileLegacyForeignTransactionFeeInTwdOptional => '海外手續費 TWD（選填）';
 
   @override
   String get mobileLegacyAddTransaction => '記一筆';
 
   @override
-  String get mobileLegacyTransactions8084a8ea => '記帳';
-
-  @override
   String get mobileLegacyStartDate => '起始日';
 
   @override
-  String get mobileLegacyTrackTaiwanStocks => '追蹤台股投資';
-
-  @override
-  String get mobileLegacyStockDividendSharesOptional => '配股股數（選填）';
-
-  @override
-  String get mobileLegacyForeignCardFeesAreGeneratedAutomaticallyEditThe =>
-      '國外刷卡手續費由原交易自動產生，請編輯對應的國外交易';
-
-  @override
-  String get mobileLegacyPasswordMustBeAtLeast8Characters => '密碼長度至少 8 字元';
-
-  @override
-  String get mobileLegacyAccountName => '帳戶名稱';
-
-  @override
   String get mobileLegacyAccountDeleted => '帳號已刪除';
-
-  @override
-  String get mobileLegacyAccountSecurity => '帳號安全';
 
   @override
   String get mobileLegacyLinkedAccounts => '帳號綁定';
@@ -11346,47 +14043,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyChooseFromGallery => '從相簿選擇';
 
   @override
-  String get mobileLegacyEnabled => '啟用';
-
-  @override
-  String get mobileLegacyDark => '深色';
-
-  @override
-  String get mobileLegacyLight => '淺色';
-
-  @override
   String get mobileLegacyClearDates => '清除日期';
 
   @override
-  String get mobileLegacyClearFilters => '清除篩選';
-
-  @override
-  String get mobileLegacyCashDividendTotalOptional => '現金股利（總額，選填）';
-
-  @override
-  String get mobileLegacyEnterACashOrStockDividend => '現金股利與配股至少填一項';
-
-  @override
-  String get mobileLegacyWhenSetTheAccountCardShowsSpendingFor =>
-      '設定後帳戶卡片會顯示本期帳單消費，留空則不統計';
-
-  @override
   String get mobileLegacyNoteOptional => '備註（選填）';
-
-  @override
-  String get mobileLegacyNoteKeyword => '備註關鍵字';
-
-  @override
-  String get mobileLegacyMinimumTransactionTax => '最低證交稅';
 
   @override
   String get mobileLegacyUpTo5PhotosPerTransaction => '單筆交易最多上傳 5 張照片';
 
   @override
   String get mobileLegacyReportNotifications => '報表通知';
-
-  @override
-  String get mobileLegacySeeYourCompleteCashFlow => '掌握收支全貌';
 
   @override
   String get mobileLegacyUnableToOpenBrowser => '無法開啟瀏覽器';
@@ -11403,70 +14069,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacyYourSessionExpiredSignInAgain => '登入已過期，請重新登入';
 
   @override
-  String get mobileLegacyTheSignInResponseDidNotIncludeAn =>
-      '登入回應未包含認證 Cookie，請確認後端設定';
-
-  @override
-  String get mobileLegacySignedIn => '登入成功';
-
-  @override
-  String get mobileLegacySignInHistory => '登入紀錄';
-
-  @override
   String get mobileLegacySignedInDevices => '登入裝置';
-
-  @override
-  String get mobileLegacySignInRequestConnectionFailed => '登入請求連線失敗';
 
   @override
   String get mobileLegacyEndDate => '結束日';
 
   @override
-  String get mobileLegacyTheSignUpResponseDidNotIncludeAn =>
-      '註冊回應未包含認證 Cookie，請確認後端設定';
-
-  @override
-  String get mobileLegacySignUpAndSignIn => '註冊並登入';
-
-  @override
-  String get mobileLegacyBuy => '買';
-
-  @override
-  String get mobileLegacyFrequency => '週期';
-
-  @override
   String get mobileLegacyExchangeRateMustBeGreaterThan0 => '匯率須大於 0';
-
-  @override
-  String get mobileLegacyReturns => '損益';
-
-  @override
-  String get mobileLegacyAddPasskey => '新增 Passkey';
-
-  @override
-  String get mobileLegacyAddStockTransaction => '新增股票交易';
-
-  @override
-  String get mobileLegacyAddSchedule => '新增排程';
-
-  @override
-  String get mobileLegacyAddReportSchedule => '新增報表排程';
-
-  @override
-  String get mobileLegacyAddPhotosOptional => '新增照片（選填）';
 
   @override
   String get mobileLegacyFailedToLoadPhoto => '照片載入失敗';
 
   @override
   String get mobileLegacyLink => '綁定';
-
-  @override
-  String get mobileLegacyLinkingIsCompletedInTheBrowserBeforeUnlinking =>
-      '綁定需於瀏覽器完成授權；解除綁定前請確認仍可用其他方式登入。';
-
-  @override
-  String get mobileLegacyUnlink => '解除';
 
   @override
   String get mobileLegacyPersonalFinanceAndroidApp => '資產管理 · 安卓客戶端';
@@ -11478,149 +14093,23 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobileLegacySkip => '跳過';
 
   @override
-  String get mobileLegacyMinimumOddLotCommission => '零股最低手續費';
-
-  @override
-  String get mobileLegacyIncorrectEmailOrPassword => '電子郵件或密碼錯誤';
-
-  @override
-  String get mobileLegacyDefaultCurrency => '預設幣別';
-
-  @override
-  String get mobileLegacyDefaultAndFrequentlyUsedCurrencies => '預設幣別與常用幣別';
-
-  @override
   String get mobileLegacyBudgets => '預算';
 
   @override
-  String get mobileLegacyBudgetsReportsAndMore => '預算、報表與更多';
-
-  @override
-  String get mobileLegacyBudgetAmount => '預算金額';
-
-  @override
   String get mobileLegacyCurrencySettings => '幣別設定';
-
-  @override
-  String get mobileLegacyBank => '銀行';
-
-  @override
-  String get mobileLegacyBankBalance => '銀行餘額';
-
-  @override
-  String get mobileLegacyACreditCardAndANonCreditCard =>
-      '需至少一張信用卡與一個非信用卡帳戶才能還款';
-
-  @override
-  String get mobileLegacyIncludeUppercaseLowercaseNumbersAndSymbols =>
-      '需含大小寫、數字與特殊符號';
-
-  @override
-  String get mobileLegacyIncludeUppercaseLowercaseNumbersAndSymbols21fb52f3 =>
-      '需含大寫、小寫、數字與特殊符號';
-
-  @override
-  String get mobileLegacyDeleteThisReportNotificationSchedule => '確定刪除此報表通知排程？';
 
   @override
   String get mobileLegacyDeleteThisUploadedPhotoThisCannotBeUndone =>
       '確定要刪除這張已上傳的照片嗎？此動作無法復原。';
 
   @override
-  String get mobileLegacyEditStockTransaction => '編輯股票交易';
-
-  @override
-  String get mobileLegacyEditReportSchedule => '編輯報表排程';
-
-  @override
-  String get mobileLegacyCompleteTheVerificationBelowFirst => '請先完成下方的真人驗證';
-
-  @override
-  String get mobileLegacyAddAStockOnTheHoldingsTabFirst => '請先到「持股」分頁新增股票';
-
-  @override
-  String get mobileLegacySelectAParentCategoryFirst => '請先選擇父分類';
-
-  @override
-  String get mobileLegacyEnterAPaymentForAtLeastOneCard => '請至少填一張卡的還款金額';
-
-  @override
-  String get mobileLegacySelectAtLeastOneNotificationMethod => '請至少選擇一種通知方式';
-
-  @override
-  String get mobileLegacyEnterANumberGreaterThanOrEqualTo => '請輸入 ≥ 0 的數字';
-
-  @override
-  String get mobileLegacyEnterAValueFrom1To31 => '請輸入 1~31';
-
-  @override
-  String get mobileLegacyEnterAnAmountGreaterThan0 => '請輸入大於 0 的金額';
-
-  @override
-  String get mobileLegacyEnterATicker => '請輸入代號';
-
-  @override
-  String get mobileLegacyEnterAPositiveWholeNumber => '請輸入正整數';
-
-  @override
-  String get mobileLegacyEnterAName => '請輸入名稱';
-
-  @override
-  String get mobileLegacyEnterAValidEmailAddress => '請輸入有效的電子郵件';
-
-  @override
-  String get mobileLegacyEnterYourPasswordToConfirm => '請輸入密碼以確認';
-
-  @override
-  String get mobileLegacyEnterTheAccountEmailToConfirm => '請輸入帳號電子信箱以確認';
-
-  @override
-  String get mobileLegacyEnterADisplayName => '請輸入顯示名稱';
-
-  @override
-  String get mobileLegacySelectASubcategory => '請選擇子分類';
-
-  @override
   String get mobileLegacySelectACategory => '請選擇分類';
-
-  @override
-  String get mobileLegacySelectAParentCategory => '請選擇父分類';
 
   @override
   String get mobileLegacySelectAnAccount => '請選擇帳戶';
 
   @override
-  String get mobileLegacySelectADestinationAccount => '請選擇轉入帳戶';
-
-  @override
-  String get mobileLegacySell => '賣';
-
-  @override
-  String get mobileLegacyMinimumBoardLotCommission => '整股最低手續費';
-
-  @override
-  String get mobileLegacyFilter => '篩選';
-
-  @override
   String get mobileLegacyFilterTransactions => '篩選交易';
-
-  @override
-  String get mobileLegacyChooseTheme => '選擇主題';
-
-  @override
-  String get mobileLegacyLogTransactionsInSeconds => '隨手記一筆';
-
-  @override
-  String get mobileLegacyMarketValue => '總市值';
-
-  @override
-  String get mobileLegacyTotalAssetsInTwd => '總資產（換算 TWD）';
-
-  @override
-  String get mobileLegacyDonTHaveAnAccountSignUp => '還沒有帳號？註冊';
-
-  @override
-  String get mobileLegacyPaymentRecorded => '還款已記錄';
 
   @override
   String get mobileLegacyToAccount => '轉入帳戶';
@@ -11631,27 +14120,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get mobileLegacyTheSourceAndDestinationAccountsMustDiffer =>
       '轉出與轉入不可相同';
-
-  @override
-  String get mobileLegacyEditTransfersInTheWebApp => '轉帳請於網頁版編輯';
-
-  @override
-  String get mobileLegacyTransactionTaxSell => '證交稅（賣出）';
-
-  @override
-  String get mobileLegacyTransactionTaxOptional => '證交稅（選填）';
-
-  @override
-  String get mobileLegacyTypeAffectsTransactionTax => '類型（影響證交稅率）';
-
-  @override
-  String get mobileLegacyWarrants => '權證（%）';
-
-  @override
-  String get mobileLegacyWelcomeToAssetpilot => '歡迎使用 AssetPilot';
-
-  @override
-  String get mobileLegacyOtherDevicesWillBeSignedOutAfterThis => '變更後其他裝置將被登出。';
 
   @override
   String get mobileLegacyTestSentryConfiguration => '驗證 Sentry 設定（測試用）';
@@ -11671,9 +14139,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       'App 登入回應未包含認證 Cookie';
 
   @override
-  String get mobileLegacyEmailNotifications => 'Email 通知';
-
-  @override
   String get mobileLegacyTheGoogleSignInResponseDidNotInclude =>
       'Google 登入回應未包含認證 Cookie';
 
@@ -11690,17 +14155,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       'Passkey 登入逾時或已取消';
 
   @override
-  String get mobileLegacyTwdIsAlwaysIncludedSelectedCurrenciesAppearFirst =>
-      'TWD 一律包含。勾選的幣別會出現在交易/固定收支的幣別清單前段。';
-
-  @override
   String mobileDynamicDayOfMonth(Object day) {
     return '$day 號';
-  }
-
-  @override
-  String mobileDynamicLastSent(Object value) {
-    return '上次寄送 $value';
   }
 
   @override
@@ -11714,73 +14170,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String mobileDynamicMonthlyOnDay(Object day) {
-    return '每月 $day 號';
-  }
-
-  @override
-  String mobileDynamicEveryWeekday(Object weekday) {
-    return '每週$weekday';
-  }
-
-  @override
-  String mobileDynamicWeekday(Object weekday) {
-    return '星期$weekday';
-  }
-
-  @override
-  String mobileDynamicCreatedAt(Object value) {
-    return '建立於 $value';
-  }
-
-  @override
-  String mobileDynamicFailedToLoad(Object value) {
-    return '載入失敗：$value';
-  }
-
-  @override
-  String mobileDynamicUnexpectedError(Object value) {
-    return '發生未預期的錯誤：$value';
-  }
-
-  @override
   String mobileDynamicProviderLoginFailed(Object provider, Object error) {
     return '$provider 登入失敗：$error';
-  }
-
-  @override
-  String mobileDynamicFailedUpdatePrices(Object value) {
-    return '更新股價失敗：$value';
-  }
-
-  @override
-  String mobileDynamicFailedSyncDividends(Object value) {
-    return '同步股利失敗：$value';
-  }
-
-  @override
-  String mobileDynamicPhotoUploadFailed(Object value) {
-    return '照片上傳失敗：$value';
-  }
-
-  @override
-  String mobileDynamicRequestFailed(Object code) {
-    return '請求失敗（HTTP $code）';
-  }
-
-  @override
-  String mobileDynamicLoginHttpFailed(Object code) {
-    return '登入失敗（HTTP $code）';
-  }
-
-  @override
-  String mobileDynamicBackendConnectFailed(Object target, Object error) {
-    return '無法連線到後端（$target）：$error';
-  }
-
-  @override
-  String mobileDynamicConfirmDeleteNamed(Object name) {
-    return '確定刪除「$name」？';
   }
 
   @override
@@ -11794,77 +14185,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String mobileDynamicProviderBinding(Object provider) {
-    return '$provider 綁定';
-  }
-
-  @override
-  String mobileDynamicAllForName(Object name) {
-    return '$name（全部）';
-  }
-
-  @override
   String mobileDynamicUnknownHttpMethod(Object method) {
     return '未知的 HTTP method: $method';
   }
 
   @override
-  String mobileDynamicDeleteAccountName(Object name) {
-    return '確定刪除「$name」？相關交易可能一併受影響。';
-  }
-
-  @override
-  String mobileDynamicCurrentSpending(Object amount, Object range) {
-    return '本期消費 $amount$range';
-  }
-
-  @override
-  String mobileDynamicSpentAmount(Object amount) {
-    return '消費 $amount';
-  }
-
-  @override
-  String mobileDynamicPaidAmount(Object amount) {
-    return '已繳 $amount';
-  }
-
-  @override
-  String mobileDynamicStatementCloses(Object name, Object day) {
-    return '$name　每月結帳日 $day 號';
-  }
-
-  @override
-  String mobileDynamicAddBudgetForMonth(Object month) {
-    return '新增預算（$month）';
-  }
-
-  @override
-  String mobileDynamicRecurringSubtitle(
-    Object frequency,
-    Object account,
-    Object startDate,
-  ) {
-    return '$frequency・$account・自 $startDate';
-  }
-
-  @override
-  String mobileDynamicReportTotalExpense(Object total) {
-    return '總支出：$total';
-  }
-
-  @override
-  String mobileDynamicReportTotalIncome(Object total) {
-    return '總收入：$total';
-  }
-
-  @override
   String mobileDynamicDeleteTransactionDate(Object date) {
     return '確定刪除這筆 $date 的交易？此動作無法復原。';
-  }
-
-  @override
-  String mobileDynamicDeleteTransactionCompact(Object date) {
-    return '確定刪除這筆$date的交易？';
   }
 
   @override
@@ -11878,707 +14205,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String mobileDynamicUploadedPhotosCount(Object count) {
-    return '已上傳照片（$count）';
-  }
-
-  @override
-  String mobileDynamicAddPhotosCount(Object count) {
-    return '新增照片（$count/5）';
-  }
-
-  @override
-  String mobileDynamicStockPricesUpdated(Object count) {
-    return '已更新 $count 檔股價';
-  }
-
-  @override
-  String mobileDynamicStockPricesUpdatedWithFailed(
-    Object count,
-    Object failed,
-  ) {
-    return '已更新 $count 檔股價，$failed 檔查詢失敗';
-  }
-
-  @override
-  String mobileDynamicDeleteStock(Object symbol, Object name) {
-    return '確定刪除「$symbol $name」？其所有交易與股利紀錄將一併刪除，無法復原。';
-  }
-
-  @override
-  String mobileDynamicStockHoldingSubtitle(
-    Object shares,
-    Object avgCost,
-    Object currentPrice,
-  ) {
-    return '$shares 股・均價 $avgCost・現價 $currentPrice';
-  }
-
-  @override
-  String mobileDynamicStockTransactionSubtitle(
-    Object date,
-    Object shares,
-    Object price,
-  ) {
-    return '$date・$shares 股 @ $price';
-  }
-
-  @override
-  String mobileDynamicDeleteDividend(Object symbol, Object date) {
-    return '確定刪除 $symbol 於 $date 的股利紀錄？';
-  }
-
-  @override
-  String mobileDynamicDividendsSynced(Object count) {
-    return '已同步 $count 筆股利';
-  }
-
-  @override
-  String mobileDynamicDividendsSyncedWithSkipped(Object count, Object skipped) {
-    return '已同步 $count 筆股利，略過 $skipped 筆';
-  }
-
-  @override
-  String mobileDynamicCashDividend(Object amount) {
-    return '現金 $amount';
-  }
-
-  @override
-  String mobileDynamicStockDividendShares(Object shares) {
-    return '配股 $shares 股';
-  }
-
-  @override
-  String mobileDynamicRealizedTransactionSubtitle(Object date, Object shares) {
-    return '$date・賣 $shares 股';
-  }
-
-  @override
-  String dashboardDataStatusQueriedAt(Object time) {
-    return '資料查詢時間 $time';
-  }
-
-  @override
-  String get dashboardAttentionTitle => '待處理';
-
-  @override
-  String get dashboardAttentionAllClear => '目前沒有需要處理的事項';
-
-  @override
-  String dashboardAttentionRecurring(Object count) {
-    return '$count 筆固定收支需要檢查';
-  }
-
-  @override
-  String dashboardAttentionUncategorized(Object count, Object amount) {
-    return '$count 筆未分類交易 · $amount';
-  }
-
-  @override
-  String dashboardAttentionUnpriced(Object count) {
-    return '$count 檔持倉尚無價格';
-  }
-
-  @override
-  String get dashboardDriversTitle => '本月 Top 3 驅動因素';
-
-  @override
-  String dashboardDriversSubtitle(Object month) {
-    return '$month 金額最高的收入與支出項目';
-  }
-
-  @override
-  String dashboardDriversShare(Object share) {
-    return '占此類型 $share%';
-  }
-
-  @override
-  String get dashboardPersonalizeTrigger => '編輯首頁';
-
-  @override
-  String get dashboardPersonalizeTitle => '自訂首頁';
-
-  @override
-  String get dashboardPersonalizeDescription => '選擇要顯示的模組，並依你的使用順序排列。';
-
-  @override
-  String get dashboardPersonalizeModulesAssets => '資產概覽';
-
-  @override
-  String get dashboardPersonalizeModulesAttention => '需要處理';
-
-  @override
-  String get dashboardPersonalizeModulesWhyChanged => '現金流為何變動';
-
-  @override
-  String get dashboardPersonalizeModulesSummary => '每月收支總覽';
-
-  @override
-  String get dashboardPersonalizeModulesHeatmap => '每日消費';
-
-  @override
-  String get dashboardPersonalizeModulesRecent => '近期交易';
-
-  @override
-  String get dashboardPersonalizeModulesSpending => '支出分類';
-
-  @override
-  String get dashboardPersonalizeModulesPortfolioHealth => '投資組合健檢';
-
-  @override
-  String get dashboardPersonalizeModulesIncomeRecent => '收入與近期交易';
-
-  @override
-  String dashboardPersonalizeMoveUp(Object module) {
-    return '將「$module」上移';
-  }
-
-  @override
-  String dashboardPersonalizeMoveDown(Object module) {
-    return '將「$module」下移';
-  }
-
-  @override
-  String get dashboardPersonalizeSaved => '首頁配置已儲存';
-
-  @override
-  String get dashboardPersonalizeSaveError => '無法儲存首頁配置';
-
-  @override
-  String get dashboardPersonalizeReset => '重設';
-
-  @override
-  String get dashboardPersonalizeApply => '套用';
-
-  @override
-  String get dashboardComparisonTitle => '現金流為何變動';
-
-  @override
-  String dashboardComparisonMtd(
-    Object currentStart,
-    Object currentEnd,
-    Object previousStart,
-    Object previousEnd,
-  ) {
-    return '$currentStart～$currentEnd，對比 $previousStart～$previousEnd';
-  }
-
-  @override
-  String dashboardComparisonFull(Object previousStart, Object previousEnd) {
-    return '完整月份，對比 $previousStart～$previousEnd';
-  }
-
-  @override
-  String get dashboardComparisonUnavailable => '這個月份沒有可比較的上一期間。';
-
-  @override
-  String get dashboardComparisonNoChanges => '已記錄的現金流與可比期間相同。';
-
-  @override
-  String get dashboardComparisonPreviousNet => '上期淨現金流';
-
-  @override
-  String get dashboardComparisonNetChange => '淨現金流變動';
-
-  @override
-  String get dashboardComparisonNewThisPeriod => '本期新增';
-
-  @override
-  String get dashboardComparisonIncreased => '金額增加';
-
-  @override
-  String get dashboardComparisonDecreased => '金額減少';
-
-  @override
-  String get dashboardPortfolioHealthTitle => '投資成本基礎健檢';
-
-  @override
-  String get dashboardPortfolioHealthSubtitle => '目前市值與 FIFO 剩餘成本比較';
-
-  @override
-  String get dashboardPortfolioHealthNoHoldings => '新增持股後即可查看成本基礎洞察。';
-
-  @override
-  String get dashboardPortfolioHealthMissingPrices => '需要目前價格才能提供這項比較。';
-
-  @override
-  String get dashboardPortfolioHealthMixedCurrencies => '持股包含多種幣別，暫不提供合併百分比。';
-
-  @override
-  String get dashboardPortfolioHealthMarketValue => '已有價格的市值';
-
-  @override
-  String get dashboardPortfolioHealthCost => '已有價格持股成本';
-
-  @override
-  String get dashboardPortfolioHealthUnrealizedGross => '未實現毛損益';
-
-  @override
-  String dashboardPortfolioHealthLargestHolding(Object name, Object share) {
-    return '最大持股：$name · 佔已有價格市值 $share%';
-  }
-
-  @override
-  String get dashboardPortfolioHealthDisclaimer =>
-      '這裡比較目前價格與已記錄的 FIFO 成本，不是市場指數基準或時間加權績效。';
-
-  @override
-  String dashboardPortfolioHealthCoverage(Object priced, Object total) {
-    return '價格涵蓋：$total 檔持股中有 $priced 檔';
-  }
-
-  @override
-  String get dashboardPersonalizeModulesCashOutlook => '排程現金展望';
-
-  @override
-  String get dashboardPersonalizeModulesSavingsScenario => '儲蓄情境';
-
-  @override
-  String get dashboardCashOutlookTitle => '未來 30 天・排程現金';
-
-  @override
-  String get dashboardCashOutlookSubtitle => '依已確認的固定收支估算';
-
-  @override
-  String dashboardCashOutlookWindow(Object start, Object end) {
-    return '$start～$end・排程估算';
-  }
-
-  @override
-  String get dashboardCashOutlookInvalidDate => '無法計算估算期間。';
-
-  @override
-  String get dashboardCashOutlookNoBankAccounts => '請先新增並納入銀行帳戶，才能估算排程現金。';
-
-  @override
-  String get dashboardCashOutlookNoSchedules => '建立固定收入或支出後，即可查看即將發生的排程現金。';
-
-  @override
-  String get dashboardCashOutlookNoCoveredSchedules => '請檢查固定收支，並連結至已納入的銀行帳戶。';
-
-  @override
-  String get dashboardCashOutlookStartingBalance => '截至今日的銀行餘額';
-
-  @override
-  String get dashboardCashOutlookScheduledNet => '排程淨變動';
-
-  @override
-  String get dashboardCashOutlookClosingBalance => '30 天後估算現金';
-
-  @override
-  String get dashboardCashOutlookLowestBalance => '最低估算現金';
-
-  @override
-  String dashboardCashOutlookFlowSummary(
-    Object count,
-    Object income,
-    Object expense,
-  ) {
-    return '$count 筆排程・收入 $income・支出 $expense';
-  }
-
-  @override
-  String get dashboardCashOutlookShortfallTitle => '合併估算現金可能低於零';
-
-  @override
-  String dashboardCashOutlookShortfallBody(Object date, Object amount) {
-    return '約在 $date，估算可能低於零 $amount。採取行動前請先檢查日期與金額。';
-  }
-
-  @override
-  String get dashboardCashOutlookUpcoming => '即將發生的排程';
-
-  @override
-  String dashboardCashOutlookShowing(Object shown, Object total) {
-    return '顯示 $shown／$total 筆';
-  }
-
-  @override
-  String get dashboardCashOutlookNoUpcoming => '這個 30 天期間內沒有排程項目。';
-
-  @override
-  String dashboardCashOutlookCoverage(
-    Object included,
-    Object total,
-    Object uncovered,
-  ) {
-    return '已涵蓋 $included／$total 筆固定收支；請檢查其餘 $uncovered 筆。';
-  }
-
-  @override
-  String get dashboardCashOutlookDisclaimer =>
-      '估算合併所有已納入銀行帳戶，採用截至今日的餘額與已確認連結固定收支。它不會顯示單一帳戶可能透支，也不會改變實際餘額；到期交易會在服務下次處理時建立。TWD 估算一致使用目前匯率。';
-
-  @override
-  String dashboardCashOutlookAttentionShortfall(Object amount, Object date) {
-    return '約在 $date，排程現金可能短缺 $amount';
-  }
-
-  @override
-  String get dashboardScenarioTitle => '儲蓄情境試算';
-
-  @override
-  String get dashboardScenarioSubtitle => '試算一項每月調整的累積影響';
-
-  @override
-  String get dashboardScenarioMonthlyAdjustment => '每月儲蓄調整（TWD）';
-
-  @override
-  String get dashboardScenarioDecrease => '每月調整減少 500';
-
-  @override
-  String get dashboardScenarioIncrease => '每月調整增加 500';
-
-  @override
-  String get dashboardScenarioHorizon => '試算期間';
-
-  @override
-  String dashboardScenarioMonths(Object count) {
-    return '$count 個月';
-  }
-
-  @override
-  String get dashboardScenarioDifference => '累積差額';
-
-  @override
-  String dashboardScenarioSummary(
-    Object monthly,
-    Object months,
-    Object difference,
-  ) {
-    return '每月調整 $monthly，持續 $months 個月，累積差額為 $difference。';
-  }
-
-  @override
-  String get dashboardScenarioDisclaimer =>
-      '簡易情境：每月調整 × 月數。不包含利息、市場報酬、通膨與稅務，也不保證未來結果。';
-
-  @override
-  String get navMcp => 'MCP 連線';
-
-  @override
-  String get navMcpConnections => '已連接 AI 工具';
-
-  @override
-  String get settingsMcpTitle => 'MCP 連線設定';
-
-  @override
-  String get settingsMcpDescription =>
-      '透過 OAuth 連接支援 MCP 的 AI 工具，或為需要手動憑證的 client 建立個人化存取權杖。';
-
-  @override
-  String get settingsMcpOauthTitle => '使用 OAuth 連線';
-
-  @override
-  String get settingsMcpOauthDescription =>
-      '在支援 MCP OAuth 的 AI 工具中輸入下方連線位址，AssetPilot 會開啟安全的登入與授權頁，不需手動建立權杖。';
-
-  @override
-  String get settingsMcpCreateNew => '建立新憑證';
-
-  @override
-  String get settingsMcpNameLabel => '名稱';
-
-  @override
-  String get settingsMcpNamePlaceholder => '例如：我的 ChatGPT';
-
-  @override
-  String get settingsMcpExpiresAtLabel => '到期時間（選填）';
-
-  @override
-  String get settingsMcpCreateButton => '建立憑證';
-
-  @override
-  String get settingsMcpCreating => '建立中…';
-
-  @override
-  String get settingsMcpCreateFailed => '建立憑證失敗';
-
-  @override
-  String get settingsMcpNameRequired => '請輸入名稱';
-
-  @override
-  String get settingsMcpNameTooLong => '名稱不可超過 100 字元';
-
-  @override
-  String get settingsMcpListTitle => '我的 MCP 憑證';
-
-  @override
-  String get settingsMcpRefresh => '重新整理';
-
-  @override
-  String get settingsMcpNoCredentials => '尚未建立任何憑證';
-
-  @override
-  String get settingsMcpLoadFailed => '載入憑證清單失敗';
-
-  @override
-  String get settingsMcpColName => '名稱';
-
-  @override
-  String get settingsMcpColCreatedAt => '建立時間';
-
-  @override
-  String get settingsMcpColLastUsedAt => '最後使用時間';
-
-  @override
-  String get settingsMcpColStatus => '狀態';
-
-  @override
-  String get settingsMcpColActions => '操作';
-
-  @override
-  String get settingsMcpNeverUsed => '尚未使用';
-
-  @override
-  String get settingsMcpStatusActive => '啟用中';
-
-  @override
-  String get settingsMcpStatusExpired => '已過期';
-
-  @override
-  String get settingsMcpStatusRevoked => '已撤銷';
-
-  @override
-  String get settingsMcpRevokeButton => '撤銷';
-
-  @override
-  String get settingsMcpRevokeConfirm => '確定要撤銷這組憑證嗎？撤銷後所有使用此憑證的查詢將立即被拒絕。';
-
-  @override
-  String get settingsMcpRevokeFailed => '撤銷憑證失敗';
-
-  @override
-  String get settingsMcpTokenModalTitle => 'MCP 存取權杖';
-
-  @override
-  String get settingsMcpTokenWarning => '此權杖僅顯示這一次，請立即複製並妥善保存；關閉後將無法再次查看明文。';
-
-  @override
-  String get settingsMcpTokenLabel => '存取權杖';
-
-  @override
-  String get settingsMcpConnectionUrlLabel => 'MCP 連線位址';
-
-  @override
-  String get settingsMcpCopyButton => '複製';
-
-  @override
-  String get settingsMcpCopied => '已複製！';
-
-  @override
-  String get settingsMcpCloseConfirm => '我已複製，關閉視窗';
-
-  @override
-  String get settingsMcpConnectionsTitle => '已連接 AI 工具';
-
-  @override
-  String get settingsMcpConnectionsDescription =>
-      '管理透過 MCP OAuth 連接的 AI 工具，是否允許代替你新增交易紀錄。';
-
-  @override
-  String get settingsMcpConnectionsListTitle => '已連接 AI 工具';
-
-  @override
-  String get settingsMcpConnectionsRefresh => '重新整理';
-
-  @override
-  String get settingsMcpConnectionsColClientName => 'AI 工具';
-
-  @override
-  String get settingsMcpConnectionsColFirstConnectedAt => '首次連接時間';
-
-  @override
-  String get settingsMcpConnectionsColLastUsedAt => '最後使用時間';
-
-  @override
-  String get settingsMcpConnectionsColAllowCreate => '允許新增資料';
-
-  @override
-  String get settingsMcpConnectionsAllowCreateLabel => '允許新增資料';
-
-  @override
-  String get settingsMcpConnectionsNoConnections => '尚未連接任何 AI 工具';
-
-  @override
-  String get settingsMcpConnectionsLoadFailed => '載入已連接工具清單失敗';
-
-  @override
-  String get settingsMcpConnectionsUpdateFailed => '更新新增資料權限失敗';
-
-  @override
-  String get settingsMcpConnectionsColAllowUpdateNote => '允許更新備註';
-
-  @override
-  String get settingsMcpConnectionsAllowUpdateNoteLabel => '允許更新備註';
-
-  @override
-  String get settingsMcpConnectionsAllowUpdateNoteUpdateFailed => '更新備註權限更新失敗';
-
-  @override
-  String get settingsMcpColAllowCreate => '允許新增資料';
-
-  @override
-  String get settingsMcpAllowCreateLabel => '允許新增資料';
-
-  @override
-  String get settingsMcpAllowCreateUpdateFailed => '更新新增資料權限失敗';
-
-  @override
-  String get settingsMcpColAllowUpdateNote => '允許更新備註';
-
-  @override
-  String get settingsMcpAllowUpdateNoteLabel => '允許更新備註';
-
-  @override
-  String get settingsMcpAllowUpdateNoteUpdateFailed => '更新備註權限更新失敗';
-
-  @override
-  String get adminSystemSettingsTitle => '系統設定';
-
-  @override
-  String get adminReadOnlyNotice => '你目前只能檢視管理設定。變更設定須使用超級管理員帳號。';
-
-  @override
-  String get adminUsersTitle => '使用者管理';
-
-  @override
-  String get adminLoginAuditTitle => '登入稽核';
-
-  @override
-  String get adminPublicRegistration => '開放註冊';
-
-  @override
-  String get adminAllowedRegistrationEmails => '允許註冊的 Email（每行一個）';
-
-  @override
-  String get adminAdminIpAllowlist => '管理員 IP 白名單（每行一個）';
-
-  @override
-  String get adminRouteAuditMode => '稽核模式';
-
-  @override
-  String get adminRouteAuditSecurity => '安全';
-
-  @override
-  String get adminRouteAuditExtended => '完整';
-
-  @override
-  String get adminRouteAuditMinimal => '精簡';
-
-  @override
-  String get adminTransactionPhotoStorage => '交易照片儲存';
-
-  @override
-  String get adminPhotoStorageDefault => '預設';
-
-  @override
-  String get adminPhotoStorageLocal => '本機';
-
-  @override
-  String get adminPhotoStorageS3 => 'S3';
-
-  @override
-  String get adminTransactionPhotoMaxMb => '交易照片上限（MB）';
-
-  @override
-  String get adminStockAutoUpdateEnabled => '股價自動更新';
-
-  @override
-  String get adminStockAutoUpdateIntervalMin => '更新間隔（分鐘）';
-
-  @override
-  String get adminSaved => '已儲存';
-
-  @override
-  String get adminOperationsTitle => '維運動作';
-
-  @override
-  String get adminRunStockUpdate => '立即更新股價';
-
-  @override
-  String get adminCompressPhotos => '壓縮照片';
-
-  @override
-  String get adminEncryptPhotos => '加密照片';
-
-  @override
-  String get adminServerTime => '伺服器時間';
-
-  @override
-  String get adminNtpSync => 'NTP 同步';
-
-  @override
-  String adminStockUpdateResult(Object updated) {
-    return '更新完成：$updated 筆';
-  }
-
-  @override
-  String adminPhotoCompressResult(Object recompressed) {
-    return '壓縮完成：$recompressed 張';
-  }
-
-  @override
-  String adminPhotoEncryptResult(Object encrypted) {
-    return '加密完成：$encrypted 張';
-  }
-
-  @override
-  String adminNtpSynced(Object offset) {
-    return '已同步，偏移 $offset ms';
-  }
-
-  @override
-  String get adminAddUser => '新增使用者';
-
-  @override
-  String get adminUserCreated => '已建立使用者';
-
-  @override
-  String get adminResetPassword => '重設密碼';
-
-  @override
-  String get adminPasswordReset => '密碼已重設';
-
-  @override
-  String get adminRoleChanged => '已更新權限';
-
-  @override
-  String get adminDeleteUser => '刪除使用者';
-
-  @override
-  String adminDeleteUserConfirm(Object email) {
-    return '確定要刪除「$email」嗎？';
-  }
-
-  @override
-  String get adminUserDeleted => '已刪除使用者';
-
-  @override
-  String get adminNoUsers => '尚無使用者';
-
-  @override
-  String get adminRemoveAdmin => '取消管理員';
-
-  @override
-  String get adminMakeAdmin => '設為管理員';
-
-  @override
   String get adminRoleChangeTitle => '調整使用者角色';
-
-  @override
-  String adminRoleChangeQuestion(Object email, Object role) {
-    return '確定將「$email」設為$role？';
-  }
-
-  @override
-  String get adminRoleChangeUser => '一般使用者';
-
-  @override
-  String get adminRoleChangeReadonly => '一般管理員';
-
-  @override
-  String get adminRoleChangeSuper => '超級管理員';
 
   @override
   String get adminRoleChangeLastAdmin => '無法撤銷：這是系統最後一位管理員。';
@@ -12591,11 +14218,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get adminUserDeleteTitle => '刪除使用者';
 
   @override
-  String adminUserDeleteQuestion(Object email) {
-    return '確定要刪除「$email」嗎？其所有資料將一併刪除，無法復原。';
-  }
-
-  @override
   String get adminUserDeleteLastAdmin => '無法刪除：這是系統最後一位管理員。';
 
   @override
@@ -12603,103 +14225,1161 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '無法刪除：這是系統最後一位超級管理員，刪除後將無人能執行變更操作。';
 
   @override
-  String get adminPasswordTooShort => '密碼至少 8 個字元';
+  String get uiAdminOn => '開';
 
   @override
-  String get adminNoLoginAudit => '尚無登入紀錄';
+  String get uiAdminOff => '關';
 
   @override
-  String get adminLoginSuccess => '成功';
+  String get uiAdminUndo => '放棄修改';
 
   @override
-  String get adminLoginFailed => '失敗';
+  String get uiAdminToTransfer => '到匯入匯出';
 
   @override
-  String get adminScreenSubtitle => '系統設定與使用者管理';
+  String get uiAdminReadOnly => '你是一般管理員，可以看全部的狀態，不能修改。要改的話，請找超級管理員。';
 
   @override
-  String get shellCloseMenu => '關閉選單';
+  String get uiAdminReadOnlyHere => '你是一般管理員，這裡只能看。';
 
   @override
-  String get shellMainNav => '主導覽列';
+  String get uiAdminGroupsPeople => '使用者';
 
   @override
-  String get shellCollapseSidebar => '收合側邊欄';
+  String get uiAdminGroupsService => '服務';
 
   @override
-  String get shellExpandSidebar => '展開側邊欄';
+  String get uiAdminGroupsData => '資料';
 
   @override
-  String get featuresOfflineOfflineQueued => '已離線儲存，恢復連線後會自動同步';
+  String get uiAdminGroupsSecurity => '安全';
 
   @override
-  String get featuresOfflineOfflineNotice => '目前離線中，新增的交易會先存在本機';
+  String get uiAdminSectionsUsers => '使用者與權限';
 
   @override
-  String featuresOfflinePendingSync(Object count) {
-    return '待同步 $count 筆交易';
+  String get uiAdminSectionsSignup => '註冊與登入';
+
+  @override
+  String get uiAdminSectionsLogins => '登入紀錄';
+
+  @override
+  String get uiAdminSectionsEmail => '寄信';
+
+  @override
+  String get uiAdminSectionsPush => '推播';
+
+  @override
+  String get uiAdminSectionsReports => '報表寄送';
+
+  @override
+  String get uiAdminSectionsStocks => '股價更新';
+
+  @override
+  String get uiAdminSectionsAi => '通知辨識';
+
+  @override
+  String get uiAdminSectionsPhotos => '照片';
+
+  @override
+  String get uiAdminSectionsBackup => '備份';
+
+  @override
+  String get uiAdminSectionsAudit => '操作紀錄';
+
+  @override
+  String get uiAdminSectionsKeys => '金鑰輪替';
+
+  @override
+  String get uiAdminSectionsCerts => '網站憑證';
+
+  @override
+  String get uiAdminSectionsTime => '伺服器時間';
+
+  @override
+  String get uiAdminAboutUsers => '按一個人看明細、改角色或刪除。';
+
+  @override
+  String get uiAdminAboutSignup => '決定誰可以註冊，以及管理員可以從哪些網路位址進來。';
+
+  @override
+  String get uiAdminAboutLogins => '成功和失敗的登入都會記下來，保留 90 天。';
+
+  @override
+  String get uiAdminAboutStocks => '台股開盤時，定時更新所有人持股的現價。';
+
+  @override
+  String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
+
+  @override
+  String get uiAdminAboutTime => '時鐘差太多，登入和 Passkey 可能會失敗。';
+
+  @override
+  String get uiAdminActSaved => '已存好';
+
+  @override
+  String get uiAdminActJobUnsure => '沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。';
+
+  @override
+  String get uiAdminTimeNone => '不到 1 秒';
+
+  @override
+  String uiAdminTimeSeconds(Object count) {
+    return '$count 秒';
   }
 
   @override
-  String featuresOfflineSyncFailedToast(Object count) {
-    return '有 $count 筆交易同步失敗，請選擇重試或捨棄';
+  String uiAdminTimeMinutes(Object count) {
+    return '$count 分鐘';
   }
 
   @override
-  String featuresOfflineItemFailed(Object message) {
-    return '同步失敗：$message';
+  String uiAdminTimeHours(Object count) {
+    return '$count 小時';
   }
 
   @override
-  String get featuresOfflineRetry => '重試';
-
-  @override
-  String get featuresOfflineDiscard => '捨棄';
-
-  @override
-  String get featuresOfflinePageTitle => '目前離線';
-
-  @override
-  String get featuresOfflinePageBody =>
-      '請在網路恢復後再開啟其他頁面。如果交易畫面已開啟，可先儲存支援離線的交易，瀏覽器會在恢復連線後同步。';
-
-  @override
-  String get featuresOfflinePageAction => '連線後返回交易記錄';
-
-  @override
-  String get featuresPwaInstallTitle => '安裝 AssetPilot';
-
-  @override
-  String get featuresPwaInstallHint => '安裝到主畫面，像 App 一樣開啟並支援離線記帳';
-
-  @override
-  String get featuresPwaInstallAction => '安裝';
-
-  @override
-  String get featuresOfflineListUnavailable =>
-      '目前離線，無法載入交易清單；離線新增的交易會在恢復連線後自動同步。';
-
-  @override
-  String get featuresOfflineSaveFailed =>
-      '無法在此瀏覽器儲存離線資料（可能為隱私模式或儲存空間已滿），請檢查網路後重試。';
-
-  @override
-  String get featuresOfflineUnsureRetry =>
-      '剛才那次沒有收到回應，而你改過內容。請在連線後再按一次儲存，才不會留下兩筆。';
-
-  @override
-  String featuresOfflineQueuedPhotosSkipped(Object count) {
-    return '已離線儲存；已選 $count 張照片不會上傳，恢復連線後可再補上';
+  String uiAdminTimeDays(Object count) {
+    return '$count 天';
   }
 
   @override
-  String get navCalendar => '行事曆';
+  String uiAdminStatusTodo(Object count) {
+    return '有 $count 件事要處理';
+  }
+
+  @override
+  String uiAdminStatusTodoViewer(Object count) {
+    return '有 $count 件事要注意';
+  }
+
+  @override
+  String get uiAdminStatusChecking => '正在檢查…';
+
+  @override
+  String get uiAdminStatusUnknown => '還不能確定都正常';
+
+  @override
+  String get uiAdminStatusFine => '都正常';
+
+  @override
+  String get uiAdminStatusCheckingHint => '時間、備份、寄信、金鑰和登入';
+
+  @override
+  String uiAdminStatusFineHint(Object time) {
+    return '時間、備份、寄信、金鑰和登入都沒有問題。$time 檢查。';
+  }
+
+  @override
+  String uiAdminStatusChecked(Object time) {
+    return '$time 檢查';
+  }
+
+  @override
+  String get uiAdminStatusAgain => '重新檢查';
+
+  @override
+  String uiAdminStatusOffline(Object count) {
+    return '連不上網路，有 $count 項沒有讀到。';
+  }
+
+  @override
+  String uiAdminStatusPartly(Object count) {
+    return '有 $count 項沒有讀到，按「重新檢查」再試一次。資料都還在。';
+  }
+
+  @override
+  String get uiAdminStatusNoBackupView => '自動備份的狀態只有超級管理員看得到。';
+
+  @override
+  String get uiAdminTodoBackupFailedTitle => '自動備份失敗';
+
+  @override
+  String uiAdminTodoBackupFailedHint(Object time) {
+    return '$time 那次沒有做完。看看原因，再備份一次。';
+  }
+
+  @override
+  String get uiAdminTodoBackupStaleTitle => '自動備份停了';
+
+  @override
+  String uiAdminTodoBackupStaleHint(Object time) {
+    return '上次成功是 $time，之後都沒有新的備份。';
+  }
+
+  @override
+  String get uiAdminTodoBackupNoneTitle => '還沒有備份過';
+
+  @override
+  String get uiAdminTodoBackupNoneHint => '已經設定好位置，但沒有任何一次成功的備份。';
+
+  @override
+  String get uiAdminTodoBackupUnsetTitle => '還沒有備份';
+
+  @override
+  String get uiAdminTodoBackupUnsetHint => '主機壞掉時，所有人的帳都救不回來。先下載一份，或設定自動備份。';
+
+  @override
+  String uiAdminTodoBackupOldTitle(Object days) {
+    return '$days 天沒有備份了';
+  }
+
+  @override
+  String uiAdminTodoBackupOldHint(Object time) {
+    return '上次是 $time。沒有開自動備份，要自己記得做。';
+  }
+
+  @override
+  String get uiAdminTodoKeysBrokenTitle => '讀不到加密用的金鑰';
+
+  @override
+  String get uiAdminTodoKeysBrokenHint => '登入、API 金鑰或照片可能會打不開，要檢查主機上的設定。';
+
+  @override
+  String uiAdminTodoKeysFailedTitle(Object name) {
+    return '「$name」的金鑰輪替出錯';
+  }
+
+  @override
+  String get uiAdminTodoKeysFailedHint => '舊的金鑰還能用，資料沒有事。看看原因再繼續。';
+
+  @override
+  String uiAdminTodoKeysPausedTitle(Object name) {
+    return '「$name」的金鑰換到一半';
+  }
+
+  @override
+  String get uiAdminTodoKeysPausedHint => '已經暫停。舊的金鑰還能用，記得回來按「恢復」。';
+
+  @override
+  String uiAdminTodoKeysRunningTitle(Object name) {
+    return '正在換「$name」的金鑰';
+  }
+
+  @override
+  String get uiAdminTodoKeysRunningHint => '會自己做完，不用處理。';
+
+  @override
+  String get uiAdminTodoCertBrokenTitle => '網站憑證壞了';
+
+  @override
+  String get uiAdminTodoCertBrokenHint => '檔案讀不懂，要重新貼上一份。';
+
+  @override
+  String uiAdminTodoCertExpiredTitle(Object date) {
+    return '網站憑證 $date 已經過期';
+  }
+
+  @override
+  String get uiAdminTodoCertExpiredHint => '網站可能打不開，要換一份新的。';
+
+  @override
+  String uiAdminTodoCertSoonTitle(Object date) {
+    return '網站憑證 $date 到期';
+  }
+
+  @override
+  String get uiAdminTodoCertSoonHint => '到期以前換一份新的，網站才不會打不開。';
+
+  @override
+  String uiAdminTodoClockAheadTitle(Object gap) {
+    return '伺服器時間快了 $gap';
+  }
+
+  @override
+  String get uiAdminTodoClockAheadHint => '和這台裝置比的。用「和標準時間比對」確認是哪一邊不準。';
+
+  @override
+  String uiAdminTodoClockBehindTitle(Object gap) {
+    return '伺服器時間慢了 $gap';
+  }
+
+  @override
+  String get uiAdminTodoClockBehindHint => '和這台裝置比的。用「和標準時間比對」確認是哪一邊不準。';
+
+  @override
+  String uiAdminTodoClockOffsetTitle(Object gap) {
+    return '伺服器時間不準，差 $gap';
+  }
+
+  @override
+  String get uiAdminTodoClockOffsetHint => '上次和標準時間比對的結果。要到主機上校時。';
+
+  @override
+  String uiAdminTodoMailNeededTitle(Object count) {
+    return '有 $count 份報表寄不出去';
+  }
+
+  @override
+  String get uiAdminTodoMailNeededHint => '還沒設定寄信服務。';
+
+  @override
+  String get uiAdminTodoMailUnsetTitle => '還沒設定寄信';
+
+  @override
+  String get uiAdminTodoMailUnsetHint => '帳本邀請和報表都寄不出去。';
+
+  @override
+  String uiAdminTodoReportsFailedTitle(Object count) {
+    return '$count 份報表上次沒有寄成功';
+  }
+
+  @override
+  String get uiAdminTodoReportsFailedHint => '看看原因，再寄一次。';
+
+  @override
+  String get uiAdminTodoPushUnsetTitle => '推播不能用';
+
+  @override
+  String get uiAdminTodoPushUnsetHint => '這台伺服器的推播金鑰和資料庫登記的不同，或還沒有金鑰。';
+
+  @override
+  String get uiAdminTodoStocksFailedTitle => '股價更新失敗';
+
+  @override
+  String uiAdminTodoStocksFailedHint(Object time) {
+    return '$time 那次沒有更新，持股還是之前的價格。';
+  }
+
+  @override
+  String uiAdminTodoLoginsFailedTitle(Object count) {
+    return '過去一天有 $count 次登入失敗';
+  }
+
+  @override
+  String uiAdminTodoLoginsFailedHint(Object ip, Object most) {
+    return '最多的來源是 $ip，$most 次。看看是不是你認識的人。';
+  }
+
+  @override
+  String get uiAdminValueUnread => '沒有讀到';
+
+  @override
+  String get uiAdminValueSet => '已設定';
+
+  @override
+  String get uiAdminValueUnset => '還沒設定';
+
+  @override
+  String get uiAdminValueOff => '關';
+
+  @override
+  String uiAdminValueUsers(Object count, Object admins) {
+    return '$count 位，$admins 位管理員';
+  }
+
+  @override
+  String get uiAdminValueSignupOpen => '誰都可以';
+
+  @override
+  String uiAdminValueSignupList(Object count) {
+    return '名單上 $count 個';
+  }
+
+  @override
+  String get uiAdminValueSignupClosed => '沒有開放';
+
+  @override
+  String uiAdminValueLogins(Object count) {
+    return '一天內 $count 次失敗';
+  }
+
+  @override
+  String get uiAdminValueLoginsNone => '一天內沒有失敗';
+
+  @override
+  String get uiAdminValuePushOn => '可以用';
+
+  @override
+  String get uiAdminValuePushOff => '不能用';
+
+  @override
+  String uiAdminValueReports(Object count, Object on) {
+    return '$count 份，$on 份啟用';
+  }
+
+  @override
+  String get uiAdminValueReportsNone => '沒有排程';
+
+  @override
+  String uiAdminValueStocks(Object minutes) {
+    return '每 $minutes 分鐘';
+  }
+
+  @override
+  String get uiAdminValueAiOn => '開放中';
+
+  @override
+  String get uiAdminValueAiOff => '沒有開放';
+
+  @override
+  String get uiAdminValuePhotosHere => '這台主機';
+
+  @override
+  String get uiAdminValuePhotosCloud => '雲端';
+
+  @override
+  String get uiAdminValuePhotosLocked => '有加密';
+
+  @override
+  String get uiAdminValuePhotosOpen => '沒有加密';
+
+  @override
+  String get uiAdminValueBackupNone => '沒有備份過';
+
+  @override
+  String get uiAdminValueBackupManualNone => '沒有手動備份過';
+
+  @override
+  String uiAdminValueAudit(Object days) {
+    return '保留 $days 天';
+  }
+
+  @override
+  String get uiAdminValueAuditForever => '一直保留';
+
+  @override
+  String get uiAdminValueKeysOff => '沒有啟用';
+
+  @override
+  String get uiAdminValueKeysBroken => '讀不到';
+
+  @override
+  String get uiAdminValueKeysRunning => '正在換';
+
+  @override
+  String uiAdminValueKeysAuto(Object count) {
+    return '$count 種自動換';
+  }
+
+  @override
+  String get uiAdminValueKeysManual => '沒有自動換';
+
+  @override
+  String uiAdminValueCerts(Object date) {
+    return '$date 到期';
+  }
+
+  @override
+  String get uiAdminValueCertsNone => '沒有放';
+
+  @override
+  String get uiAdminValueCertsBroken => '讀不懂';
+
+  @override
+  String get uiAdminValueTimeFine => '和這台裝置一致';
+
+  @override
+  String uiAdminValueTimeGap(Object gap) {
+    return '差 $gap';
+  }
+
+  @override
+  String uiAdminRecordsMore(Object count) {
+    return '再看 $count 筆';
+  }
+
+  @override
+  String get uiAdminRecordsClear => '清除條件';
+
+  @override
+  String get uiAdminRecordsAnyResult => '全部結果';
+
+  @override
+  String get uiAdminRoleUser => '一般使用者';
+
+  @override
+  String get uiAdminRoleReadonly => '一般管理員';
+
+  @override
+  String get uiAdminRoleSuper => '超級管理員';
+
+  @override
+  String get uiAdminRoleHintUser => '只能用自己的帳和受邀的共用帳本，進不來管理後台。';
+
+  @override
+  String get uiAdminRoleHintReadonly => '看得到後台的全部狀態與紀錄，不能修改、匯出，也不能動別人的權限。';
+
+  @override
+  String get uiAdminRoleHintSuper => '什麼都能改，包含還原整個資料庫和刪除使用者。';
+
+  @override
+  String get uiAdminUsersSearch => '找信箱或名稱';
+
+  @override
+  String get uiAdminUsersAll => '全部';
+
+  @override
+  String get uiAdminUsersAdmins => '管理員';
+
+  @override
+  String uiAdminUsersCount(Object count) {
+    return '$count 位';
+  }
+
+  @override
+  String get uiAdminUsersNone => '找不到符合的人';
+
+  @override
+  String get uiAdminUsersName => '名稱';
+
+  @override
+  String get uiAdminUsersNoName => '沒有填名稱';
+
+  @override
+  String get uiAdminUsersRole => '角色';
+
+  @override
+  String get uiAdminUsersGoogle => 'Google 帳號';
+
+  @override
+  String get uiAdminUsersLinked => '已連結';
+
+  @override
+  String get uiAdminUsersNotLinked => '沒有連結';
+
+  @override
+  String get uiAdminUsersJoined => '加入日期';
+
+  @override
+  String get uiAdminUsersSelf => '這是你自己的帳號';
+
+  @override
+  String get uiAdminUsersOnlySuper =>
+      '這是唯一的超級管理員，不能降級或刪除。先把另一個人改成超級管理員，才能改這一位。';
+
+  @override
+  String get uiAdminUsersChangeRole => '改角色';
+
+  @override
+  String get uiAdminUsersToUser => '改成一般使用者';
+
+  @override
+  String get uiAdminUsersToReadonly => '改成一般管理員';
+
+  @override
+  String get uiAdminUsersToSuper => '改成超級管理員';
+
+  @override
+  String get uiAdminUsersRemove => '刪除這個使用者';
+
+  @override
+  String get uiAdminUsersRemoveHint => '連同這個人的全部資料一起刪除，不能復原。';
+
+  @override
+  String get uiAdminUsersRemoveAsk => '刪除這個使用者？';
+
+  @override
+  String uiAdminUsersRoleAsk(Object from, Object to) {
+    return '從$from改成$to，馬上生效。';
+  }
+
+  @override
+  String get uiAdminUsersRaise => '提高權限前要先確認是你本人。';
+
+  @override
+  String get uiAdminUsersSelfRole => '這是你自己的帳號，改了以後可能不能自己改回來。';
+
+  @override
+  String get uiAdminUsersRemoveData => '帳戶、交易、投資、照片和設定全部刪除。';
+
+  @override
+  String get uiAdminUsersRemoveAccess => '這個人會馬上登出，API 金鑰與 AI 工具的連線也會失效。';
+
+  @override
+  String get uiAdminUsersRemoveShared => '他加入的共用帳本不受影響。他自己擁有的共用帳本要先移交，不然不能刪除。';
+
+  @override
+  String get uiAdminUsersSelfRemove => '這是你自己的帳號，刪除後你會馬上登出。';
+
+  @override
+  String get uiAdminUsersTypeEmail => '輸入這個人的信箱';
+
+  @override
+  String get uiAdminUsersBackupFirst => '想留一份的話，先下載整站備份。';
+
+  @override
+  String uiAdminUsersChanged(Object email) {
+    return '已更新 $email 的角色';
+  }
+
+  @override
+  String uiAdminUsersRemoved(Object email) {
+    return '已刪除 $email';
+  }
+
+  @override
+  String get uiAdminSignupTitle => '誰可以註冊';
+
+  @override
+  String get uiAdminSignupHint => '已經有帳號的人不受影響。';
+
+  @override
+  String get uiAdminSignupNow => '現在';
+
+  @override
+  String get uiAdminSignupNowOpen => '任何有 Google 帳號的人都能註冊。';
+
+  @override
+  String uiAdminSignupNowList(Object count) {
+    return '只有名單上的 $count 個信箱或網域能註冊。';
+  }
+
+  @override
+  String get uiAdminSignupNowClosed => '沒有開放，誰都不能註冊。';
+
+  @override
+  String get uiAdminSignupOpen => '開放註冊';
+
+  @override
+  String get uiAdminSignupOpenHint => '有填名單時以名單為準，這個開關不會用到。';
+
+  @override
+  String get uiAdminSignupEmails => '可以註冊的信箱';
+
+  @override
+  String get uiAdminSignupEmailsHint => '一行一個。整個網域寫 *@example.com。留空就是不限定名單。';
+
+  @override
+  String get uiAdminSignupNoList => '沒有名單';
+
+  @override
+  String uiAdminSignupWrongEmails(Object items) {
+    return '看不懂 $items，改成 name@example.com 或 *@example.com。';
+  }
+
+  @override
+  String get uiAdminSignupIpTitle => '管理員從哪裡進來';
+
+  @override
+  String get uiAdminSignupIpHint => '填了以後，只有這些網路位址打得開管理後台、下載和還原整站備份。';
+
+  @override
+  String get uiAdminSignupIps => '允許的網路位址';
+
+  @override
+  String get uiAdminSignupIpsHint => '一行一個完整的位址，不支援網段。留空就是哪裡都可以。';
+
+  @override
+  String get uiAdminSignupNoIps => '沒有限制';
+
+  @override
+  String uiAdminSignupYourIp(Object ip, Object time) {
+    return '你上次以管理員登入的位址是 $ip（$time）。';
+  }
+
+  @override
+  String uiAdminSignupWrongIps(Object items) {
+    return '看不懂 $items，要寫完整的位址，例如 203.0.113.5。';
+  }
+
+  @override
+  String get uiAdminSignupLockTitle => '存好後，你可能進不來';
+
+  @override
+  String get uiAdminSignupLockHint => '只有下面這些位址打得開管理後台。';
+
+  @override
+  String get uiAdminSignupLockAll => '所有管理員都受限制，其他人記帳不受影響。';
+
+  @override
+  String uiAdminSignupLockYou(Object ip) {
+    return '名單裡沒有你上次登入的 $ip。';
+  }
+
+  @override
+  String get uiAdminSignupLockUnknown => '查不到你現在的位址，不能確定你在不在名單裡。';
+
+  @override
+  String get uiAdminSignupLockFix => '進不來的話，要直接改資料庫才能解除。';
+
+  @override
+  String get uiAdminSignupLockGo => '還是要存';
+
+  @override
+  String get uiAdminLoginsTime => '時間';
+
+  @override
+  String get uiAdminLoginsHow => '方式';
+
+  @override
+  String get uiAdminLoginsIp => '網路位址';
+
+  @override
+  String get uiAdminLoginsPlace => '國家';
+
+  @override
+  String get uiAdminLoginsDevice => '裝置';
+
+  @override
+  String get uiAdminLoginsResult => '結果';
+
+  @override
+  String get uiAdminLoginsOk => '成功';
+
+  @override
+  String get uiAdminLoginsFailed => '失敗';
+
+  @override
+  String get uiAdminLoginsOnlyFailed => '只看失敗';
+
+  @override
+  String get uiAdminLoginsNobody => '沒有對應的帳號';
+
+  @override
+  String get uiAdminLoginsNone => '沒有符合的登入紀錄';
+
+  @override
+  String get uiAdminLoginsMethodPassword => '密碼（已停用）';
+
+  @override
+  String get uiAdminLoginsMethodApple => 'Apple（已停用）';
+
+  @override
+  String get uiAdminLoginsMethodRecovery => '復原碼';
+
+  @override
+  String get uiAdminLoginsMethodOther => '其他';
+
+  @override
+  String get uiAdminLoginsReasonAccountDisabled => '帳號已停用';
+
+  @override
+  String get uiAdminLoginsReasonCredentialNotFound => '沒有登記過這把 Passkey';
+
+  @override
+  String get uiAdminLoginsReasonVerificationFailed => 'Passkey 沒有通過';
+
+  @override
+  String get uiAdminLoginsReasonTurnstileFailed => '沒有通過真人驗證';
+
+  @override
+  String get uiAdminLoginsReasonEmailUnverified => '信箱沒有驗證過';
+
+  @override
+  String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
+
+  @override
+  String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
+
+  @override
+  String get uiAdminStocksTitle => '自動更新';
+
+  @override
+  String get uiAdminStocksHint => '台股開盤時（台北時間週一到週五 9 點到 14 點）更新所有人的持股現價。';
+
+  @override
+  String get uiAdminStocksOn => '自動更新股價';
+
+  @override
+  String get uiAdminStocksOnHint => '關掉後，現價只會在有人手動更新時改變。';
+
+  @override
+  String get uiAdminStocksEvery => '多久更新一次';
+
+  @override
+  String get uiAdminStocksEveryHint => '1 到 1440 分鐘。';
+
+  @override
+  String get uiAdminStocksMinutes => '分鐘';
+
+  @override
+  String get uiAdminStocksWrong => '填 1 到 1440 的整數。';
+
+  @override
+  String get uiAdminStocksLast => '上次更新';
+
+  @override
+  String get uiAdminStocksNowHint => '不管現在有沒有開盤，馬上更新所有人的持股。';
+
+  @override
+  String get uiAdminStocksLastAt => '時間';
+
+  @override
+  String get uiAdminStocksLastResult => '結果';
+
+  @override
+  String get uiAdminStocksNever => '還沒更新過';
+
+  @override
+  String get uiAdminStocksNow => '現在更新';
+
+  @override
+  String get uiAdminStocksWorking => '正在更新，可以先離開這一頁。';
+
+  @override
+  String get uiAdminStocksRunning => '已經有一次更新在進行，等它做完。';
+
+  @override
+  String get uiAdminStocksFailed => '沒有更新成功，持股還是之前的價格。';
+
+  @override
+  String get uiAdminStocksNothing => '沒有人有持股，不用更新。';
+
+  @override
+  String uiAdminStocksDone(Object updated, Object rows) {
+    return '更新了 $updated 檔，共 $rows 筆持股。';
+  }
+
+  @override
+  String uiAdminStocksPartly(Object total, Object updated, Object failed) {
+    return '$total 檔裡更新了 $updated 檔，$failed 檔沒有抓到，維持之前的價格。';
+  }
+
+  @override
+  String get uiAdminPhotosTitle => '新照片放哪裡';
+
+  @override
+  String get uiAdminPhotosHint => '只影響之後上傳的照片，已經有的留在原本的地方。';
+
+  @override
+  String get uiAdminPhotosPlace => '存放位置';
+
+  @override
+  String get uiAdminPhotosPlaceHint => '套用到所有人。';
+
+  @override
+  String get uiAdminPhotosDefault => '預設（這台主機）';
+
+  @override
+  String get uiAdminPhotosHere => '這台主機';
+
+  @override
+  String get uiAdminPhotosCloud => 'S3 雲端';
+
+  @override
+  String get uiAdminPhotosNoCloud => '還沒設定 S3 的位置，照片會先存在這台主機。';
+
+  @override
+  String get uiAdminPhotosMax => '一張最大';
+
+  @override
+  String get uiAdminPhotosMaxHint => '留空是 10 MiB。';
+
+  @override
+  String get uiAdminPhotosDefaultMax => '10 MiB（預設）';
+
+  @override
+  String get uiAdminPhotosWrongMax => '填大於 0 的數字。';
+
+  @override
+  String get uiAdminPhotosLock => '照片加密';
+
+  @override
+  String get uiAdminPhotosLockHint => '加密之後，就算檔案被拿走也打不開。';
+
+  @override
+  String get uiAdminPhotosLockKey => '照片金鑰';
+
+  @override
+  String get uiAdminPhotosLockNew => '新上傳的照片會自動加密。';
+
+  @override
+  String get uiAdminPhotosLockNone => '照片沒有加密。';
+
+  @override
+  String get uiAdminPhotosEncrypt => '加密以前的照片';
+
+  @override
+  String get uiAdminPhotosEncryptHint => '把還沒加密的照片都加密，已經加密的會跳過。';
+
+  @override
+  String get uiAdminPhotosWorking => '正在處理，可能要幾分鐘。離開這一頁也會繼續做完。';
+
+  @override
+  String get uiAdminPhotosEncryptAsk => '加密以前的照片？';
+
+  @override
+  String get uiAdminPhotosEncryptWhat => '主機和雲端上還沒加密的照片都會加密。';
+
+  @override
+  String get uiAdminPhotosOverwrite => '直接蓋掉原本的檔案，不能再變回沒有加密。';
+
+  @override
+  String get uiAdminPhotosKeepKey => '照片金鑰要另外收好。弄丟的話，所有照片都打不開。';
+
+  @override
+  String get uiAdminPhotosLeave => '處理期間不能備份或還原資料庫。';
+
+  @override
+  String uiAdminPhotosEncryptDone(
+    Object scanned,
+    Object encrypted,
+    Object already,
+  ) {
+    return '看了 $scanned 張，加密了 $encrypted 張，$already 張本來就有加密。';
+  }
+
+  @override
+  String uiAdminPhotosEncryptPartly(
+    Object scanned,
+    Object encrypted,
+    Object already,
+    Object failed,
+  ) {
+    return '看了 $scanned 張，加密了 $encrypted 張，$already 張本來就有加密，$failed 張沒有成功。沒成功的還是原本的樣子。';
+  }
+
+  @override
+  String get uiAdminPhotosCompressTitle => '壓縮雲端上的照片';
+
+  @override
+  String get uiAdminPhotosCompressHint => '把以前的大照片縮小，節省雲端空間。縮小後不能變回原本的清晰度。';
+
+  @override
+  String get uiAdminPhotosCompress => '壓縮照片';
+
+  @override
+  String get uiAdminPhotosCompressAsk => '壓縮雲端上的照片？';
+
+  @override
+  String get uiAdminPhotosCompressWhat => '最長的一邊縮到 1,600 點，再重新存成 JPEG。';
+
+  @override
+  String get uiAdminPhotosCompressLoss => '直接蓋掉原本的檔案，不能復原。';
+
+  @override
+  String get uiAdminPhotosCompressAll => '所有人放在雲端、還沒壓縮過的照片都會處理。';
+
+  @override
+  String uiAdminPhotosCompressDone(
+    Object scanned,
+    Object done,
+    Object skipped,
+    Object size,
+  ) {
+    return '看了 $scanned 張，壓縮了 $done 張，略過 $skipped 張，省下 $size。';
+  }
+
+  @override
+  String uiAdminPhotosCompressPartly(
+    Object scanned,
+    Object done,
+    Object skipped,
+    Object failed,
+    Object size,
+  ) {
+    return '看了 $scanned 張，壓縮了 $done 張，略過 $skipped 張，$failed 張沒有成功，省下 $size。';
+  }
+
+  @override
+  String get uiAdminKeysPurposeJwt => '登入';
+
+  @override
+  String get uiAdminKeysPurposeApiToken => 'API 金鑰與 Webhook';
+
+  @override
+  String get uiAdminKeysPurposePhoto => '照片';
+
+  @override
+  String get uiAdminClockTitle => '時鐘';
+
+  @override
+  String get uiAdminClockHint => '和標準時間比對只會量出差多少，不會改主機的時鐘，也不會動到帳目。';
+
+  @override
+  String uiAdminClockOff(Object gap) {
+    return '伺服器和這台裝置差 $gap。先和標準時間比對，看是哪一邊不準。';
+  }
+
+  @override
+  String get uiAdminClockOffset => '上次比對時，伺服器的時鐘不準，要到主機上校時。';
+
+  @override
+  String get uiAdminClockNow => '伺服器時間';
+
+  @override
+  String get uiAdminClockDevice => '和這台裝置比';
+
+  @override
+  String uiAdminClockAhead(Object gap) {
+    return '伺服器快 $gap';
+  }
+
+  @override
+  String uiAdminClockBehind(Object gap) {
+    return '伺服器慢 $gap';
+  }
+
+  @override
+  String get uiAdminClockStandard => '和標準時間比';
+
+  @override
+  String get uiAdminClockNever => '還沒比過，或沒有誤差';
+
+  @override
+  String get uiAdminClockExact => '差不到 1 秒';
+
+  @override
+  String uiAdminClockSlow(Object gap) {
+    return '伺服器慢 $gap';
+  }
+
+  @override
+  String uiAdminClockFast(Object gap) {
+    return '伺服器快 $gap';
+  }
+
+  @override
+  String get uiAdminClockZone => '主機的時區';
+
+  @override
+  String get uiAdminClockUp => '已經執行';
+
+  @override
+  String get uiAdminClockCompare => '和標準時間比對';
+
+  @override
+  String get uiAdminClockClear => '清除比對結果';
+
+  @override
+  String get uiAdminClockCleared => '已清除比對結果';
+
+  @override
+  String uiAdminClockResult(Object host, Object result) {
+    return '問過 $host：$result。';
+  }
+
+  @override
+  String get uiAdminClockFix => '時鐘不準怎麼辦';
+
+  @override
+  String get uiAdminClockHowTo =>
+      '到主機上打開自動校時。Linux 執行 timedatectl set-ntp true，Windows 在「日期和時間」打開自動設定時間。容器用的是主機的時鐘，不用另外設定。';
+
+  @override
+  String get uiShellNavHome => '首頁';
+
+  @override
+  String get uiShellNavTransactions => '交易';
+
+  @override
+  String get uiShellNavAccounts => '帳戶';
+
+  @override
+  String get uiShellNavInvest => '投資';
+
+  @override
+  String get uiShellNavPlanning => '規劃';
+
+  @override
+  String get uiShellNavAnalysis => '分析';
+
+  @override
+  String get uiShellNavSettings => '設定';
+
+  @override
+  String get uiShellTabsList => '明細';
+
+  @override
+  String get uiShellTabsHoldings => '持股';
+
+  @override
+  String get uiShellTabsTrades => '交易';
+
+  @override
+  String get uiShellTabsDividends => '股利';
+
+  @override
+  String get uiShellTabsRealized => '損益';
+
+  @override
+  String get uiShellTabsPerformance => '績效';
+
+  @override
+  String get uiShellTabsPlans => '定期定額';
+
+  @override
+  String get uiShellTabsBudget => '預算';
+
+  @override
+  String get uiShellTabsGoals => '目標與貸款';
+
+  @override
+  String get uiShellTabsRecurring => '固定收支';
+
+  @override
+  String get uiShellTabsReports => '報表';
+
+  @override
+  String get uiShellTabsYearly => '年度月表';
+
+  @override
+  String get uiShellTabsLedgers => '帳本與成員';
+
+  @override
+  String get uiShellTabsCategories => '分類';
+
+  @override
+  String get uiShellTabsTags => '標籤';
+
+  @override
+  String get uiShellTabsAi => 'AI 工具';
+
+  @override
+  String get uiShellTabsApi => 'API 與 Webhook';
+
+  @override
+  String get uiShellTabsTransfer => '匯入匯出';
+
+  @override
+  String get uiShellTabsAdmin => '管理後台';
+
+  @override
+  String get uiShellReadOnly => '唯讀';
+
+  @override
+  String get uiShellThemeTitle => '外觀';
+
+  @override
+  String get uiShellThemeLight => '淺色';
+
+  @override
+  String get uiShellThemeDark => '深色';
+
+  @override
+  String get uiShellThemeSystem => '跟隨系統';
+
+  @override
+  String uiShellMonthLabel(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String get uiShellUnsentDescription => '這些只存在這台裝置，還沒有記到帳本。';
+
+  @override
+  String get uiShellUnsentNoReason => '伺服器沒有說明原因。';
+
+  @override
+  String get uiShellUnsentTrying => '正在送出…';
+
+  @override
+  String get uiShellUnsentRetryAll => '全部再試一次';
+
+  @override
+  String get uiShellUnsentDeleteTitle => '刪除這一筆？';
+
+  @override
+  String get uiShellUnsentDeleteBody => '它只存在這台裝置，刪除後不能復原。';
+
+  @override
+  String get uiShellUnsentDeleted => '已刪除，沒有記到帳本';
+
+  @override
+  String get uiShellMoreAbout => '關於';
+
+  @override
+  String get uiShellMoreCredits => '資料來源與授權';
+
+  @override
+  String get uiShellMorePrivacy => '隱私權政策';
+
+  @override
+  String get uiShellMoreTerms => '服務條款';
 
   @override
   String get featuresCalendarTitle => '行事曆';
-
-  @override
-  String get featuresCalendarSubtitle => '查看交易、股利日期與固定收支排程';
 
   @override
   String get featuresCalendarMonth => '月';
@@ -12714,462 +15394,531 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresCalendarViewMode => '行事曆檢視模式';
 
   @override
-  String get featuresCalendarPrevious => '上一個期間';
-
-  @override
-  String get featuresCalendarNext => '下一個期間';
-
-  @override
-  String get featuresCalendarLoadFailed => '行事曆資料載入失敗，請稍後重試。';
-
-  @override
-  String featuresCalendarEventCount(Object count) {
-    return '共 $count 個項目';
-  }
-
-  @override
-  String get featuresCalendarNoEvents => '當天沒有項目';
-
-  @override
-  String get featuresCalendarAddTransaction => '新增當日交易';
-
-  @override
-  String featuresCalendarTransactionCount(Object count) {
-    return '$count 筆交易';
-  }
-
-  @override
   String featuresCalendarDividendCount(Object count) {
     return '$count 筆股利';
   }
 
   @override
-  String featuresCalendarRecurringCount(Object count) {
-    return '$count 筆排程';
-  }
-
-  @override
-  String featuresCalendarIncomeAmount(Object amount) {
-    return '收入 $amount';
-  }
-
-  @override
-  String featuresCalendarExpenseAmount(Object amount) {
-    return '支出 $amount';
-  }
-
-  @override
-  String get featuresCalendarTransaction => '交易';
-
-  @override
   String get featuresCalendarDividend => '股利';
 
   @override
-  String get featuresCalendarReadOnlySchedule => '固定收支（唯讀）';
+  String get uiCalendarThisMonth => '本月';
 
   @override
-  String get featuresCalendarRecurringIncome => '預計收入';
+  String get uiCalendarThisWeek => '本週';
 
   @override
-  String get featuresCalendarRecurringExpense => '預計支出';
+  String get uiCalendarPreviousMonth => '上個月';
 
   @override
-  String get featuresCalendarShares => '股';
+  String get uiCalendarPreviousWeek => '上一週';
 
   @override
-  String get featuresCalendarEventTypesIncome => '收入';
+  String get uiCalendarNextMonth => '下個月';
 
   @override
-  String get featuresCalendarEventTypesExpense => '支出';
+  String get uiCalendarNextWeek => '下一週';
 
   @override
-  String get featuresCalendarEventTypesTransfer => '轉帳';
+  String get uiCalendarSpent => '花了';
 
   @override
-  String get navApiIntegration => 'API 整合';
+  String get uiCalendarEarned => '，收入';
 
   @override
-  String get commonRefresh => '重新整理';
+  String uiCalendarNothing(Object name) {
+    return '$name還沒有收支';
+  }
 
   @override
-  String get commonCopy => '複製';
+  String get uiCalendarPlanned => '，預計';
 
   @override
-  String get commonCopied => '已複製！';
+  String uiCalendarForeign(Object count) {
+    return '（外幣 $count 筆另計）';
+  }
 
   @override
-  String get settingsApiIntegrationTitle => 'API 整合設定';
+  String uiCalendarAheadExpense(Object count) {
+    return '接下來還有 $count 筆支出';
+  }
 
   @override
-  String get settingsApiIntegrationDescription =>
-      '建立 API Token 供第三方服務呼叫 REST API，並透過 Webhook 訂閱交易異動事件。';
+  String uiCalendarAheadIncome(Object count) {
+    return '還有 $count 筆收入';
+  }
 
   @override
-  String get settingsApiIntegrationTokenTitle => 'API Token';
+  String uiCalendarFutureExpense(Object count) {
+    return '已經排了 $count 筆支出';
+  }
 
   @override
-  String get settingsApiIntegrationTokenDescription =>
-      '權杖可設定權限範圍，明文僅顯示一次，請在建立後立即妥善保存。每個帳號最多 20 組啟用中的權杖。';
+  String uiCalendarFutureIncome(Object count) {
+    return '$count 筆收入';
+  }
 
   @override
-  String get settingsApiIntegrationTokenCreateTitle => '建立新 Token';
+  String get uiCalendarNothingAhead => '還沒有排好的收支';
 
   @override
-  String get settingsApiIntegrationTokenNameLabel => '名稱';
+  String uiCalendarDue(Object count) {
+    return '$count 筆固定收支到期了，還沒入帳';
+  }
 
   @override
-  String get settingsApiIntegrationTokenNamePlaceholder => '例如：個人自動化腳本';
+  String uiCalendarPlannedCount(Object count) {
+    return '預計 $count 筆固定收支';
+  }
 
   @override
-  String get settingsApiIntegrationTokenExpiresAtLabel => '到期時間（未填預設 90 天）';
+  String uiCalendarDueCount(Object count) {
+    return '$count 筆固定收支還沒入帳';
+  }
 
   @override
-  String get settingsApiIntegrationTokenScopesLabel => '權限範圍';
+  String get uiCalendarNoEvents => '沒有項目';
 
   @override
-  String get settingsApiIntegrationTokenCreateButton => '建立 Token';
+  String uiCalendarAndMore(Object count) {
+    return '等 $count 筆';
+  }
 
   @override
-  String get settingsApiIntegrationTokenCreating => '建立中…';
+  String get uiCalendarLegendPlanned => '固定收支（預計）';
 
   @override
-  String get settingsApiIntegrationTokenListTitle => '我的 API Token';
+  String get uiCalendarPlannedTag => '預計';
 
   @override
-  String get settingsApiIntegrationTokenNoItems => '尚未建立任何 API Token';
+  String get uiCalendarDueTag => '還沒入帳';
 
   @override
-  String get settingsApiIntegrationTokenStatusActive => '啟用中';
+  String get uiCalendarAddHere => '記在這天';
 
   @override
-  String get settingsApiIntegrationTokenStatusExpired => '已過期';
+  String get uiCalendarSeeDay => '看這天的交易';
 
   @override
-  String get settingsApiIntegrationTokenStatusRevoked => '已撤銷';
+  String uiCalendarShares(Object count) {
+    return '$count 股';
+  }
 
   @override
-  String get settingsApiIntegrationTokenRevokeButton => '撤銷';
+  String get uiCalendarTransferIn => '轉入';
 
   @override
-  String get settingsApiIntegrationTokenRevokeConfirm =>
-      '確定要撤銷這個 API Token 嗎？撤銷後使用此權杖的呼叫將立即被拒絕。';
+  String get uiCalendarTransferOut => '轉出';
 
   @override
-  String get settingsApiIntegrationTokenRevoked => 'API Token 已撤銷';
+  String get uiLedgersList => '我的帳本';
 
   @override
-  String get settingsApiIntegrationTokenModalTitle => 'API Token 已建立';
+  String get uiLedgersActive => '現在用這本';
 
   @override
-  String get settingsApiIntegrationTokenModalWarning =>
-      '此權杖僅顯示這一次，請立即複製並妥善保存；關閉後將無法再次查看明文。';
+  String uiLedgersPeople(Object count) {
+    return '$count 個人';
+  }
 
   @override
-  String get settingsApiIntegrationTokenNameRequired => '請輸入名稱';
+  String get uiLedgersOnlyYou => '只有你';
 
   @override
-  String get settingsApiIntegrationTokenScopeRequired => '請至少勾選一個權限範圍';
+  String get uiLedgersCreate => '建立共用帳本';
 
   @override
-  String get settingsApiIntegrationColName => '名稱';
+  String get uiLedgersCreateHint => '會是一本空的帳，你的個人帳本不會被複製過去。';
 
   @override
-  String get settingsApiIntegrationColPrefix => '權杖前綴';
+  String get uiLedgersCreateName => '帳本名稱';
 
   @override
-  String get settingsApiIntegrationColScopes => '權限範圍';
+  String get uiLedgersCreateNeeded => '請寫一個名稱。';
 
   @override
-  String get settingsApiIntegrationColStatus => '狀態';
+  String get uiLedgersCreateButton => '建立帳本';
 
   @override
-  String get settingsApiIntegrationColCreatedAt => '建立時間';
+  String get uiLedgersCreateUnsure => '沒收到回應，不確定有沒有建立。清單裡有它就是好了，沒有再按一次。';
 
   @override
-  String get settingsApiIntegrationColLastUsedAt => '最後使用時間';
+  String get uiLedgersUse => '改用這本記帳';
 
   @override
-  String get settingsApiIntegrationColExpiresAt => '到期時間';
+  String get uiLedgersRoleOwner => '擁有者';
 
   @override
-  String get settingsApiIntegrationColActions => '操作';
+  String get uiLedgersRoleEditor => '可編輯';
 
   @override
-  String get settingsApiIntegrationNeverUsed => '尚未使用';
+  String get uiLedgersRoleViewer => '只能看';
 
   @override
-  String get settingsApiIntegrationNeverExpires => '永不過期';
+  String get uiLedgersYouOwner => '你是擁有者：可以記帳、修改，也能邀請和移除成員。';
 
   @override
-  String get settingsApiIntegrationScopeTransactionsRead => '讀取交易';
+  String get uiLedgersYouEditor => '你可以記帳和修改，不能邀請或移除成員。';
 
   @override
-  String get settingsApiIntegrationScopeTransactionsWrite => '新增交易';
+  String get uiLedgersYouViewer => '你只能看，不能新增或修改。';
 
   @override
-  String get settingsApiIntegrationScopeAccountsRead => '讀取帳戶';
+  String get uiLedgersDoesOwner => '可以記帳、修改、管理成員';
 
   @override
-  String get settingsApiIntegrationScopeAccountsWrite => '新增帳戶';
+  String get uiLedgersDoesEditor => '可以記帳和修改';
 
   @override
-  String get settingsApiIntegrationScopeCategoriesRead => '讀取分類';
+  String get uiLedgersDoesViewer => '只能看，不能改';
 
   @override
-  String get settingsApiIntegrationScopeCategoriesWrite => '管理分類';
+  String get uiLedgersPersonalBody => '個人帳本不能和別人共用。想和家人一起記帳，建立一本共用帳本，再邀請對方。';
 
   @override
-  String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
+  String get uiLedgersMembers => '成員';
 
   @override
-  String get settingsApiIntegrationWebhookTitle => 'Webhook 訂閱';
+  String get uiLedgersMembersUnread => '讀不到成員';
 
   @override
-  String get settingsApiIntegrationWebhookDescription =>
-      '訂閱交易異動事件；目標網址必須為公開 HTTPS，且不得指向本機或內部網路。';
+  String get uiLedgersInvite => '邀請成員';
 
   @override
-  String get settingsApiIntegrationWebhookCreateTitle => '建立新訂閱';
+  String get uiLedgersInviteBody => '寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。';
 
   @override
-  String get settingsApiIntegrationWebhookUrlLabel => '目標網址';
+  String get uiLedgersInviteEmail => '對方的電子郵件';
 
   @override
-  String get settingsApiIntegrationWebhookUrlPlaceholder =>
-      '例如：https://example.com/hooks/assetpilot';
+  String get uiLedgersInviteNeeded => '請寫對方的信箱，例如 name@example.com。';
 
   @override
-  String get settingsApiIntegrationWebhookEventsLabel => '事件類型';
+  String get uiLedgersInviteRole => '對方能做什麼';
 
   @override
-  String get settingsApiIntegrationWebhookActiveLabel => '啟用此訂閱';
+  String get uiLedgersInviteSend => '寄出邀請';
 
   @override
-  String get settingsApiIntegrationWebhookCreateButton => '建立訂閱';
+  String uiLedgersInviteSent(Object email) {
+    return '邀請寄給 $email 了';
+  }
 
   @override
-  String get settingsApiIntegrationWebhookSaveButton => '儲存變更';
+  String get uiLedgersInviteUnsure => '沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。';
 
   @override
-  String get settingsApiIntegrationWebhookCancelEdit => '取消編輯';
+  String get uiLedgersInviteMailDown => '邀請信寄不出去，對方沒有收到。可能是這個網站還沒有設定寄信，請找管理員。';
 
   @override
-  String get settingsApiIntegrationWebhookListTitle => '我的 Webhook 訂閱';
+  String get uiLedgersCanSee => '加入後，對方看得到這本帳全部的內容，包含以前記的。';
 
   @override
-  String get settingsApiIntegrationWebhookNoItems => '尚未建立任何 Webhook 訂閱';
+  String get uiLedgersPending => '等對方加入';
 
   @override
-  String get settingsApiIntegrationColUrl => '目標網址';
+  String get uiLedgersPendingHint => '過期的邀請不會列在這裡，再邀請一次就好。';
 
   @override
-  String get settingsApiIntegrationColEvents => '事件類型';
+  String get uiLedgersPendingNone => '沒有等待中的邀請';
 
   @override
-  String get settingsApiIntegrationColEnabled => '狀態';
+  String get uiLedgersPendingUnread => '讀不到邀請';
 
   @override
-  String get settingsApiIntegrationColLastSuccess => '上次成功';
+  String uiLedgersExpires(Object role, Object when) {
+    return '$role・$when 到期';
+  }
 
   @override
-  String get settingsApiIntegrationColLastFailure => '上次失敗';
+  String get uiLedgersResend => '重寄';
 
   @override
-  String get settingsApiIntegrationWebhookEnabled => '啟用中';
+  String uiLedgersResendName(Object email) {
+    return '重寄給 $email';
+  }
 
   @override
-  String get settingsApiIntegrationWebhookDisabled => '已停用';
+  String get uiLedgersRevoke => '收回';
 
   @override
-  String get settingsApiIntegrationWebhookEditButton => '編輯';
+  String uiLedgersRevokeName(Object email) {
+    return '收回給 $email 的邀請';
+  }
 
   @override
-  String get settingsApiIntegrationWebhookDeleteButton => '刪除';
+  String get uiLedgersResendTitle => '再寄一次邀請？';
 
   @override
-  String get settingsApiIntegrationWebhookDeleteConfirm =>
-      '確定要刪除這個 Webhook 訂閱嗎？相關投遞紀錄也會一併刪除，且無法復原。';
+  String get uiLedgersResendOld => '上一封信的連結會失效，以新的為準';
 
   @override
-  String get settingsApiIntegrationWebhookSecretModalTitle => 'Webhook 簽章密鑰';
+  String get uiLedgersResendNew => '新的連結再有效七天';
 
   @override
-  String get settingsApiIntegrationWebhookSecretModalWarning =>
-      '此簽章密鑰僅顯示這一次，請立即複製並妥善保存；關閉後將無法再次取回。';
+  String get uiLedgersRevokeTitle => '收回這個邀請？';
 
   @override
-  String get settingsApiIntegrationWebhookSignatureHeaderLabel => '簽章標頭格式';
+  String get uiLedgersRevokeEffect => '信裡的連結馬上失效，對方不能用它加入';
 
   @override
-  String get settingsApiIntegrationWebhookSignatureHint =>
-      '簽章內容為時間戳、半角句點與原始請求內容的 HMAC-SHA256；請比對時間戳（容忍 5 分鐘）以抵抗重放攻擊。';
+  String get uiLedgersRevokeAgain => '想再邀請，重新寄一次就好';
 
   @override
-  String get settingsApiIntegrationDeliveryTitle => '投遞紀錄';
+  String get uiLedgersRevoked => '邀請收回了';
 
   @override
-  String get settingsApiIntegrationDeliveryDescription =>
-      '查看最近的 Webhook 投遞結果與失敗原因。';
+  String get uiLedgersSaveRole => '存好權限';
 
   @override
-  String get settingsApiIntegrationDeliveryFilterLabel => '篩選訂閱';
+  String uiLedgersRoleSaved(Object name, Object role) {
+    return '「$name」改成$role了';
+  }
 
   @override
-  String get settingsApiIntegrationDeliveryAllSubscriptions => '全部訂閱';
+  String get uiLedgersHand => '把帳本交給這個人';
 
   @override
-  String get settingsApiIntegrationDeliveryNoItems => '尚無投遞紀錄';
+  String uiLedgersHandTitle(Object name) {
+    return '把帳本交給「$name」？';
+  }
 
   @override
-  String get settingsApiIntegrationDeliveryStatusPending => '待投遞';
+  String get uiLedgersHandThem => '對方會變成擁有者，可以邀請和移除成員，包含你';
 
   @override
-  String get settingsApiIntegrationDeliveryStatusSuccess => '成功';
+  String get uiLedgersHandYou => '你會變成「可編輯」，只有對方能再交還給你';
 
   @override
-  String get settingsApiIntegrationDeliveryStatusFailed => '失敗';
+  String get uiLedgersHandKeep => '帳目不會變';
 
   @override
-  String get settingsApiIntegrationColEventType => '事件類型';
+  String get uiLedgersHandAction => '交給這個人';
 
   @override
-  String get settingsApiIntegrationColAttempts => '嘗試次數';
+  String uiLedgersHanded(Object name) {
+    return '「$name」現在是擁有者';
+  }
 
   @override
-  String get settingsApiIntegrationColStatusCode => '狀態碼';
+  String get uiLedgersRemove => '移除';
 
   @override
-  String get settingsApiIntegrationColDeliveredAt => '投遞時間';
+  String uiLedgersRemoveTitle(Object name) {
+    return '移除「$name」？';
+  }
 
   @override
-  String get settingsApiIntegrationColError => '錯誤訊息';
+  String get uiLedgersRemoveNow => '對方馬上看不到這本帳';
 
   @override
-  String get settingsApiIntegrationEventCreated => '交易新增';
+  String get uiLedgersRemoveKeep => '對方記過的帳會留在這本帳裡，不會消失';
 
   @override
-  String get settingsApiIntegrationEventUpdated => '交易修改';
+  String get uiLedgersRemoveAgain => '想再加入，要重新邀請';
 
   @override
-  String get settingsApiIntegrationEventDeleted => '交易刪除';
+  String uiLedgersRemoved(Object name) {
+    return '已移除「$name」';
+  }
 
   @override
-  String get settingsApiIntegrationLoadTokensFailed => '載入 API Token 失敗';
+  String get uiLedgersLeaveTitle => '離開這本帳';
 
   @override
-  String get settingsApiIntegrationLoadWebhooksFailed => '載入 Webhook 訂閱失敗';
+  String get uiLedgersLeaveHint => '你記過的帳會留給其他成員。';
 
   @override
-  String get settingsApiIntegrationLoadDeliveriesFailed => '載入投遞紀錄失敗';
+  String get uiLedgersLeave => '離開帳本';
 
   @override
-  String get settingsApiIntegrationCreateTokenFailed => '建立 API Token 失敗';
+  String uiLedgersLeaveAsk(Object name) {
+    return '離開「$name」？';
+  }
 
   @override
-  String get settingsApiIntegrationRevokeTokenFailed => '撤銷 API Token 失敗';
+  String get uiLedgersLeaveNow => '你馬上看不到這本帳，也不能再記帳';
 
   @override
-  String get settingsApiIntegrationCreateWebhookFailed => '建立 Webhook 訂閱失敗';
+  String get uiLedgersLeaveKeep => '你記過的帳會留在裡面，其他成員照樣看得到';
 
   @override
-  String get settingsApiIntegrationUpdateWebhookFailed => '更新 Webhook 訂閱失敗';
+  String get uiLedgersLeaveAgain => '想再加入，要由擁有者重新邀請';
 
   @override
-  String get settingsApiIntegrationDeleteWebhookFailed => '刪除 Webhook 訂閱失敗';
+  String get uiLedgersLeaveBack => '接下來會換回你的個人帳本';
 
   @override
-  String get settingsApiIntegrationUrlRequired => '請輸入目標網址';
+  String uiLedgersLeft(Object name) {
+    return '你離開「$name」了';
+  }
 
   @override
-  String get settingsApiIntegrationEventRequired => '請至少勾選一個事件類型';
+  String get uiLedgersLog => '操作紀錄';
 
   @override
-  String get settingsApiIntegrationCloseConfirm => '我已複製，關閉視窗';
+  String uiLedgersLogHint(Object count) {
+    return '最近 $count 筆，只有擁有者看得到。';
+  }
 
   @override
-  String get settingsApiIntegrationCopyFailed =>
-      '複製失敗（此環境可能不允許自動複製），請手動選取上方內容複製';
+  String get uiLedgersLogNone => '還沒有紀錄';
 
   @override
-  String get navLedgers => '共享帳本';
+  String get uiLedgersLogUnread => '讀不到操作紀錄';
 
   @override
-  String get ledgerTitle => '帳本共享管理';
+  String get uiLedgersLogFailed => '沒有成功';
 
   @override
-  String get ledgerDescription => '建立空白共享帳本、邀請成員並管理存取權限。';
+  String get uiLedgersLogDenied => '沒有權限，已擋下';
 
   @override
-  String get ledgerActiveLedger => '目前帳本';
+  String get uiLedgersLogSomeone => '一位成員';
+
+  @override
+  String get uiLedgersActCreated => '建立了帳本';
+
+  @override
+  String uiLedgersActInvited(Object email, Object role) {
+    return '邀請 $email（$role）';
+  }
+
+  @override
+  String uiLedgersActRoleChanged(Object name, Object role) {
+    return '把「$name」改成$role';
+  }
+
+  @override
+  String uiLedgersActRemoved(Object name) {
+    return '移除「$name」';
+  }
+
+  @override
+  String get uiLedgersActLeft => '離開帳本';
+
+  @override
+  String uiLedgersActHanded(Object name) {
+    return '把帳本交給「$name」';
+  }
+
+  @override
+  String get uiLedgersActRevoked => '收回一個邀請';
+
+  @override
+  String get uiLedgersActAccepted => '接受邀請，加入帳本';
+
+  @override
+  String get uiLedgersActRecurring => '自動記下固定收支';
+
+  @override
+  String get uiLedgersActStockRecurring => '自動記下定期定額';
+
+  @override
+  String uiLedgersActAdd(Object what) {
+    return '新增$what';
+  }
+
+  @override
+  String uiLedgersActEdit(Object what) {
+    return '修改$what';
+  }
+
+  @override
+  String uiLedgersActDelete(Object what) {
+    return '刪除$what';
+  }
+
+  @override
+  String uiLedgersActTool(Object what) {
+    return '用 AI 工具改了$what';
+  }
+
+  @override
+  String get uiLedgersWhatTransactions => '交易';
+
+  @override
+  String get uiLedgersWhatAccounts => '帳戶';
+
+  @override
+  String get uiLedgersWhatCategories => '分類';
+
+  @override
+  String get uiLedgersWhatTags => '標籤';
+
+  @override
+  String get uiLedgersWhatBudgets => '預算';
+
+  @override
+  String get uiLedgersWhatGoals => '目標';
+
+  @override
+  String get uiLedgersWhatRecurring => '固定收支';
+
+  @override
+  String get uiLedgersWhatStocks => '股票';
+
+  @override
+  String get uiLedgersWhatOther => '資料';
+
+  @override
+  String get uiLedgersJoinTitle => '有人邀請你一起記帳';
+
+  @override
+  String get uiLedgersJoinBody => '加入後，你看得到那本帳的內容。你的個人帳本還是只有你看得到。';
+
+  @override
+  String get uiLedgersJoinAccept => '加入帳本';
+
+  @override
+  String get uiLedgersJoinJoined => '已經加入帳本，現在用這本記帳';
+
+  @override
+  String get uiLedgersJoinGoneTitle => '這個邀請不能用了';
+
+  @override
+  String get uiLedgersJoinGone => '可能已經過期、被收回，或是用過了。請對方再寄一次邀請。';
+
+  @override
+  String get uiLedgersJoinWrongTitle => '這封邀請是寄給別的信箱';
+
+  @override
+  String uiLedgersJoinWrong(Object email) {
+    return '你現在用 $email 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。';
+  }
+
+  @override
+  String get uiLedgersJoinAlreadyTitle => '你已經在這本帳裡';
+
+  @override
+  String get uiLedgersJoinAlready => '不用再加入，在下面的清單就找得到。';
+
+  @override
+  String get uiLedgersJoinUnsure => '沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。';
+
+  @override
+  String get uiLedgersJoinClose => '知道了';
+
+  @override
+  String get uiLedgersJoinAccount => '去登出';
+
+  @override
+  String get uiLedgersUseView => '改看這本';
+
+  @override
+  String get uiLedgersHandHint => '你會變成「可編輯」，由對方管理成員。';
+
+  @override
+  String get uiLedgersLeaveHintView => '離開後就看不到這本帳了。';
+
+  @override
+  String get uiLedgersLeaveNowView => '你馬上看不到這本帳';
+
+  @override
+  String get uiLedgersLeaveUnsure => '沒收到回應，不確定離開了沒有。清單裡沒有這本帳了，就是已經離開。';
 
   @override
   String get ledgerPersonal => '個人帳本';
-
-  @override
-  String get ledgerManage => '管理帳本';
-
-  @override
-  String get ledgerLoadError => '無法載入帳本。';
-
-  @override
-  String get ledgerCreate => '建立空白共享帳本';
-
-  @override
-  String get ledgerCreateName => '帳本名稱';
-
-  @override
-  String get ledgerCreateButton => '建立帳本';
-
-  @override
-  String get ledgerCreated => '共享帳本已建立。';
-
-  @override
-  String get ledgerCreateError => '無法建立帳本。';
-
-  @override
-  String get ledgerInvited => '邀請信已寄出。';
-
-  @override
-  String get ledgerInviteAccepted => '已接受帳本邀請。';
-
-  @override
-  String get ledgerError => '無法完成此操作。';
-
-  @override
-  String get ledgerRemoveConfirm => '確定要將此成員移出帳本嗎？';
-
-  @override
-  String get ledgerTransferConfirm => '確定將帳本擁有權移交給此成員？你將改為編輯者。';
-
-  @override
-  String get ledgerOwnerTransferred => '帳本擁有權已移交。';
-
-  @override
-  String get ledgerLeaveConfirm => '確定離開此帳本？離開後將立即失去存取權。';
-
-  @override
-  String get ledgerLeft => '你已離開帳本。';
-
-  @override
-  String get ledgerInviteInstructions => '你收到共享帳本邀請。請使用收到邀請的電子郵件帳號登入。';
-
-  @override
-  String get ledgerAcceptInvite => '接受邀請';
-
-  @override
-  String get ledgerEmptySharedNotice => '共享帳本不會自動複製個人資料。選取此帳本時新增的投資資料會對其成員可見。';
-
-  @override
-  String get ledgerMembers => '成員';
-
-  @override
-  String get ledgerLeave => '離開帳本';
-
-  @override
-  String get ledgerInviteEmail => '成員電子郵件';
-
-  @override
-  String get ledgerRole => '存取權限';
 
   @override
   String get ledgerOwner => '擁有者';
@@ -13181,533 +15930,917 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get ledgerViewer => '檢視者（唯讀）';
 
   @override
-  String get ledgerSendInvite => '寄送邀請';
-
-  @override
-  String get ledgerPersonalOnly => '這是你的私人帳本。建立共享帳本後即可邀請成員。';
-
-  @override
-  String get ledgerNoMembers => '找不到成員。';
-
-  @override
-  String get ledgerChangeRole => '變更角色';
-
-  @override
-  String get ledgerTransferOwner => '移交擁有權';
-
-  @override
-  String get ledgerRemove => '移除';
-
-  @override
-  String get ledgerPendingInvitations => '待處理邀請';
-
-  @override
-  String get ledgerNoInvitations => '目前沒有待處理邀請。';
-
-  @override
-  String get ledgerInvitationExpires => '到期日';
-
-  @override
-  String get ledgerRevoke => '撤銷邀請';
-
-  @override
-  String get ledgerAudit => '近期活動';
-
-  @override
-  String get ledgerNoAudit => '尚無活動紀錄。';
-
-  @override
-  String get ledgerLastOwnerNotice => '擁有者離開帳本或刪除帳號前，必須先移交擁有權。';
-
-  @override
   String get ledgerSwitchTitle => '切換帳本';
-
-  @override
-  String get ledgerSwitchHint => '切換後的新增與查詢都會套用到這個帳本。';
-
-  @override
-  String get ledgerCurrent => '目前帳本';
-
-  @override
-  String get ledgerRoleLabel => '我的角色';
 
   @override
   String get ledgerReadOnlyNotice => '此帳本為唯讀，你只能檢視資料。';
 
   @override
-  String get ledgerSwitchFailed => '無法切換帳本，請稍後再試。';
-
-  @override
   String get ledgerNoLedger => '找不到可存取的帳本。';
 
   @override
-  String get navReconciliation => '銀行對帳匯入';
+  String get uiReportsViewHeatmap => '熱力圖';
 
   @override
-  String get featuresReconciliationTitle => '銀行／券商對帳匯入';
+  String get uiReportsPeriodLabel => '期間';
 
   @override
-  String get featuresReconciliationSubtitle =>
-      '匯入 OFX 或 CSV 對帳檔，與帳本交易比對並列出三類差異：帳本有對帳單無、對帳單有帳本無、金額不符。';
+  String get uiReportsPeriodThisMonth => '本月';
 
   @override
-  String get featuresReconciliationImportSection => '匯入對帳檔';
+  String get uiReportsPeriodLastMonth => '上月';
 
   @override
-  String get featuresReconciliationImportHint =>
-      '支援 OFX 1.x／2.x 與銀行、券商 CSV；匯入為整批原子化，任何一列解析失敗即整批取消。';
+  String get uiReportsPeriodLast3 => '近 3 個月';
 
   @override
-  String get featuresReconciliationImportFile => '對帳檔';
+  String get uiReportsPeriodLast6 => '近 6 個月';
 
   @override
-  String get featuresReconciliationImportFileFormats =>
-      '可接受 .ofx、.qfx、.csv、.txt';
+  String get uiReportsPeriodThisYear => '今年';
 
   @override
-  String get featuresReconciliationImportAccount => '限定帳戶';
+  String get uiReportsPeriodCustom => '自訂';
 
   @override
-  String get featuresReconciliationImportAllAccounts => '全部帳戶';
+  String get uiReportsPrevious => '看前一段期間';
 
   @override
-  String get featuresReconciliationImportSubmit => '開始匯入並比對';
+  String get uiReportsNext => '看後一段期間';
 
   @override
-  String get featuresReconciliationImportRunning => '匯入中…';
-
-  @override
-  String get featuresReconciliationImportAtomicNote =>
-      '整批原子化：失敗會全部回滾，不會留下半套資料。';
-
-  @override
-  String get featuresReconciliationProfileSection => 'CSV 欄位對應';
-
-  @override
-  String get featuresReconciliationProfileSaved => '已儲存的對應設定';
-
-  @override
-  String get featuresReconciliationProfileUseDraft => '使用下方設定（不儲存）';
-
-  @override
-  String get featuresReconciliationProfileTemplate => '常用樣板';
-
-  @override
-  String get featuresReconciliationProfileChooseTemplate => '選擇樣板…';
-
-  @override
-  String get featuresReconciliationProfileAmountSign => '金額正負號語意';
-
-  @override
-  String get featuresReconciliationProfileAmountSignSigned => '負值為支出（銀行對帳單）';
-
-  @override
-  String get featuresReconciliationProfileAmountSignCreditCard =>
-      '正值為消費（信用卡帳單）';
-
-  @override
-  String get featuresReconciliationProfileDateFormat => '日期格式';
-
-  @override
-  String get featuresReconciliationProfileDateFormatAuto => '自動判定';
-
-  @override
-  String get featuresReconciliationProfileDelimiter => '分隔符號';
-
-  @override
-  String get featuresReconciliationProfileDelimiterComma => '逗號（,）';
-
-  @override
-  String get featuresReconciliationProfileDelimiterSemicolon => '分號（;）';
-
-  @override
-  String get featuresReconciliationProfileDelimiterTab => 'Tab';
-
-  @override
-  String get featuresReconciliationProfileSkipRows => '略過前導列數';
-
-  @override
-  String get featuresReconciliationProfileHasHeader => '第一列為標題列';
-
-  @override
-  String get featuresReconciliationProfileDateColumn => '日期欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileAmountColumn => '金額欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileDescriptionColumn => '摘要欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileDebitColumn => '借方金額欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileCreditColumn => '貸方金額欄位名稱';
-
-  @override
-  String get featuresReconciliationProfileFitidColumn => '交易識別碼欄位名稱（選填）';
-
-  @override
-  String get featuresReconciliationProfileColumnHint =>
-      '金額可填單一「金額」欄，或改用「借方／貸方」兩個欄位（二選一）。欄位名稱需與 CSV 標題完全一致。';
-
-  @override
-  String get featuresReconciliationProfileName => '設定名稱';
-
-  @override
-  String get featuresReconciliationProfileNamePlaceholder => '例如：某銀行信用卡帳單';
-
-  @override
-  String get featuresReconciliationProfileSave => '儲存此對應';
-
-  @override
-  String get featuresReconciliationProfileDelete => '刪除此對應';
-
-  @override
-  String get featuresReconciliationResultTitle => '對帳結果摘要';
-
-  @override
-  String get featuresReconciliationResultFilename => '檔案';
-
-  @override
-  String get featuresReconciliationResultPeriod => '對帳期間';
-
-  @override
-  String get featuresReconciliationResultMatched => '配對情形';
-
-  @override
-  String featuresReconciliationResultMatchedValue(
-    Object ledger,
-    Object matched,
-    Object statement,
-  ) {
-    return '成功配對 $matched 筆（對帳單 $statement 筆、帳本 $ledger 筆）';
+  String uiReportsWhenMonth(Object month) {
+    return '$month 月';
   }
 
   @override
-  String featuresReconciliationResultSkipped(Object detail) {
-    return '略過的交易型別：$detail';
+  String uiReportsWhenMonthOfYear(Object year, Object month) {
+    return '$year 年 $month 月';
   }
 
   @override
-  String get featuresReconciliationDiffTitle => '差異明細';
+  String get uiReportsWhenLast3 => '近 3 個月';
 
   @override
-  String get featuresReconciliationDiffEmpty => '沒有差異：帳本與對帳單完全一致。';
+  String get uiReportsWhenLast6 => '近 6 個月';
 
   @override
-  String featuresReconciliationDiffCount(Object count) {
-    return '$count 筆';
-  }
+  String get uiReportsWhenThisYear => '今年';
 
   @override
-  String get featuresReconciliationDiffNone => '此類別沒有差異。';
-
-  @override
-  String get featuresReconciliationDiffColumnsDate => '日期';
-
-  @override
-  String get featuresReconciliationDiffColumnsLedger => '帳本金額';
-
-  @override
-  String get featuresReconciliationDiffColumnsStatement => '對帳單金額';
-
-  @override
-  String get featuresReconciliationDiffColumnsDifference => '差額';
-
-  @override
-  String get featuresReconciliationDiffColumnsReference => '來源';
-
-  @override
-  String featuresReconciliationDiffStatementLine(Object line) {
-    return '對帳單第 $line 列';
-  }
-
-  @override
-  String get featuresReconciliationDiffLedgerRecord => '帳本紀錄';
-
-  @override
-  String get featuresReconciliationDiffLedgerOnly => '帳本有、對帳單無';
-
-  @override
-  String get featuresReconciliationDiffStatementOnly => '對帳單有、帳本無';
-
-  @override
-  String get featuresReconciliationDiffAmountMismatch => '金額不符';
-
-  @override
-  String get featuresReconciliationSourceBank => '銀行';
-
-  @override
-  String get featuresReconciliationSourceCreditCard => '信用卡';
-
-  @override
-  String get featuresReconciliationSourceInvestment => '券商';
-
-  @override
-  String get featuresReconciliationHistoryTitle => '對帳歷史';
-
-  @override
-  String get featuresReconciliationHistoryEmpty => '尚無對帳紀錄。';
-
-  @override
-  String get featuresReconciliationHistoryColumnsTime => '時間';
-
-  @override
-  String get featuresReconciliationHistoryColumnsSource => '來源';
-
-  @override
-  String get featuresReconciliationHistoryColumnsPeriod => '期間';
-
-  @override
-  String get featuresReconciliationHistoryColumnsCounts => '差異筆數';
-
-  @override
-  String get featuresReconciliationHistoryColumnsActions => '操作';
-
-  @override
-  String featuresReconciliationHistoryCountsValue(
-    Object ledgerOnly,
-    Object mismatch,
-    Object statementOnly,
-  ) {
-    return '金額不符 $mismatch、對帳單獨有 $statementOnly、帳本獨有 $ledgerOnly';
-  }
-
-  @override
-  String get featuresReconciliationHistoryView => '查看差異';
-
-  @override
-  String get featuresReconciliationHistoryViewing => '檢視中';
-
-  @override
-  String featuresReconciliationMessagesImportDone(Object filename) {
-    return '已匯入並完成比對：$filename';
-  }
-
-  @override
-  String get featuresReconciliationMessagesImportFailed => '匯入失敗，未寫入任何資料。';
-
-  @override
-  String featuresReconciliationMessagesRowError(Object line, Object reason) {
-    return '第 $line 列：$reason';
-  }
-
-  @override
-  String get featuresReconciliationMessagesChooseFile => '請先選擇對帳檔。';
-
-  @override
-  String get featuresReconciliationMessagesMissingDateColumn => '請設定日期欄位名稱。';
-
-  @override
-  String get featuresReconciliationMessagesMissingAmountColumn =>
-      '請設定金額欄位，或借方／貸方欄位。';
-
-  @override
-  String get featuresReconciliationMessagesConflictingAmountColumn =>
-      '金額欄與借方／貸方欄只能二選一。';
-
-  @override
-  String get featuresReconciliationMessagesProfileNameRequired => '請輸入對應設定的名稱。';
-
-  @override
-  String featuresReconciliationMessagesProfileSaved(Object name) {
-    return '已儲存對應設定：$name';
-  }
-
-  @override
-  String get featuresReconciliationMessagesProfileSaveFailed => '儲存對應設定失敗。';
-
-  @override
-  String get featuresReconciliationMessagesProfileDeleted => '已刪除對應設定。';
-
-  @override
-  String get featuresReconciliationMessagesProfileDeleteFailed => '刪除對應設定失敗。';
-
-  @override
-  String get featuresReconciliationMessagesSessionLoadFailed => '讀取對帳結果失敗。';
-
-  @override
-  String get featuresReconciliationTemplatesSignedAmount => '單一金額欄（負值為支出）';
-
-  @override
-  String get featuresReconciliationTemplatesDebitCredit => '借方／貸方兩欄';
-
-  @override
-  String get featuresReconciliationTemplatesCreditCard => '信用卡帳單（正值為消費）';
-
-  @override
-  String get featuresReportsBaseCurrencyLabel => '基準幣別';
-
-  @override
-  String featuresReportsRateSource(Object source, Object time) {
-    return '匯率來源：$source（$time）';
-  }
-
-  @override
-  String get featuresReportsRateSourceIdentity => '基準幣別為 TWD，無須換算';
-
-  @override
-  String get featuresReportsRateSourceManual => '手動輸入匯率';
-
-  @override
-  String get featuresReportsRateSourceApi => '全球即時匯率 API（沿用既有快取）';
-
-  @override
-  String get featuresReportsRateSourceDefault => '系統預設匯率（尚未設定該幣別）';
-
-  @override
-  String get featuresReportsExportCsv => '匯出 CSV';
-
-  @override
-  String get featuresReportsExporting => '匯出中...';
-
-  @override
-  String get featuresReportsRateTimestampUnavailable => '未提供時間戳（系統預設匯率）';
-
-  @override
-  String get featuresReportsHeatmapRangeLabel => '顯示範圍';
-
-  @override
-  String get featuresReportsHeatmapRollingYear => '最近一年';
-
-  @override
-  String featuresReportsHeatmapYearOption(Object year) {
+  String uiReportsWhenYear(Object year) {
     return '$year 年';
   }
 
   @override
-  String get featuresReportsHeatmapExpenseTitle => '消費熱力圖';
-
-  @override
-  String get featuresReportsHeatmapIncomeTitle => '收入熱力圖';
-
-  @override
-  String featuresReportsHeatmapSummary(Object days, Object total) {
-    return '$days 天有紀錄，合計 $total';
+  String uiReportsWhenDay(Object month, Object day) {
+    return '$month/$day';
   }
 
   @override
-  String featuresReportsHeatmapMaxDay(Object amount, Object date) {
-    return '單日最高 $amount（$date）';
+  String uiReportsWhenDayOfYear(Object year, Object month, Object day) {
+    return '$year/$month/$day';
   }
 
   @override
-  String get featuresReportsHeatmapLess => '少';
+  String get uiReportsThanLastMonthSame => '上月同期';
 
   @override
-  String get featuresReportsHeatmapMore => '多';
+  String get uiReportsThanLastMonth => '上個月';
 
   @override
-  String get featuresReportsHeatmapNoRecord => '沒有紀錄';
-
-  @override
-  String featuresReportsHeatmapCellLabel(Object date, Object amount) {
-    return '$date：$amount';
+  String uiReportsThanMonthSame(Object month) {
+    return '$month 月同期';
   }
 
   @override
-  String featuresReportsHeatmapCellActionLabel(
-    Object date,
-    Object amount,
-    Object action,
-  ) {
-    return '$date：$amount，$action';
+  String uiReportsThanMonth(Object month) {
+    return '$month 月';
   }
 
   @override
-  String featuresReportsHeatmapChartLabel(
-    Object title,
-    Object from,
-    Object to,
-  ) {
-    return '$title，$from 至 $to';
+  String get uiReportsThanLastYearSame => '去年同期';
+
+  @override
+  String uiReportsThanYearSame(Object year) {
+    return '$year 年同期';
   }
 
   @override
-  String get featuresReportsHeatmapHint =>
-      '顏色越濃代表當天金額越高。點有顏色的格子可查看當天交易（觸控螢幕先點一下看金額，再點一下開啟），也可以用方向鍵選日期、按 Enter 開啟。';
+  String uiReportsThanYear(Object year) {
+    return '$year 年';
+  }
 
   @override
-  String get featuresReportsHeatmapLoadFailed => '熱力圖載入失敗，請稍後再試。';
+  String uiReportsThanMonths(Object count) {
+    return '前 $count 個月';
+  }
 
   @override
-  String get navGoals => '目標儲蓄';
+  String uiReportsThanMonthsSame(Object count) {
+    return '前 $count 個月同期';
+  }
 
   @override
-  String get featuresGoalsSavingsTitle => '儲蓄目標';
+  String uiReportsThanDays(Object count) {
+    return '前 $count 天';
+  }
 
   @override
-  String get featuresGoalsRepaymentTitle => '還款計畫';
+  String uiReportsTotalExpense(Object when) {
+    return '$when花了';
+  }
 
   @override
-  String get featuresGoalsAddGoal => '新增目標';
+  String uiReportsTotalIncome(Object when) {
+    return '$when收入';
+  }
 
   @override
-  String get featuresGoalsAddPlan => '新增還款計畫';
+  String uiReportsChangeExpenseMore(Object than, Object amount) {
+    return '比$than多花 $amount';
+  }
+
+  @override
+  String uiReportsChangeExpenseLess(Object than, Object amount) {
+    return '比$than少花 $amount';
+  }
+
+  @override
+  String uiReportsChangeIncomeMore(Object than, Object amount) {
+    return '比$than多收 $amount';
+  }
+
+  @override
+  String uiReportsChangeIncomeLess(Object than, Object amount) {
+    return '比$than少收 $amount';
+  }
+
+  @override
+  String uiReportsChangeSame(Object than) {
+    return '和$than一樣';
+  }
+
+  @override
+  String uiReportsMainly(Object name) {
+    return '，主要是$name';
+  }
+
+  @override
+  String get uiReportsNothingBefore => '前一段期間沒有紀錄，還不能比較';
+
+  @override
+  String uiReportsBasis(Object now, Object before) {
+    return '用 $now 和 $before 比';
+  }
+
+  @override
+  String get uiReportsNoneExpense => '這段期間沒有支出';
+
+  @override
+  String get uiReportsNoneIncome => '這段期間沒有收入';
+
+  @override
+  String get uiReportsNoneHint => '換一段期間看看，或記下第一筆。';
+
+  @override
+  String get uiReportsAverageExpense => '平均每天花';
+
+  @override
+  String get uiReportsAverageIncome => '平均每天';
+
+  @override
+  String get uiReportsDaysExpense => '有花錢的日子';
+
+  @override
+  String get uiReportsDaysIncome => '有收入的日子';
+
+  @override
+  String uiReportsDayCount(Object count) {
+    return '$count 天';
+  }
+
+  @override
+  String get uiReportsTrendExpenseDay => '每天花多少';
+
+  @override
+  String get uiReportsTrendExpenseMonth => '每月花多少';
+
+  @override
+  String get uiReportsTrendIncomeDay => '每天收入多少';
+
+  @override
+  String get uiReportsTrendIncomeMonth => '每月收入多少';
+
+  @override
+  String get uiReportsGrainDay => '每日';
+
+  @override
+  String get uiReportsGrainMonth => '每月';
+
+  @override
+  String get uiReportsMost => '最多的是';
+
+  @override
+  String get uiReportsSeeMonth => '看這個月';
+
+  @override
+  String get uiReportsOneMonth => '這段期間只有一個月。選長一點，才看得出每月的變化。';
+
+  @override
+  String get uiReportsSeeLonger => '看近 6 個月';
+
+  @override
+  String get uiReportsIncomeTitle => '錢從哪裡來';
+
+  @override
+  String uiReportsDirect(Object name) {
+    return '只記在$name的';
+  }
+
+  @override
+  String uiReportsSeeAll(Object name) {
+    return '看$name的全部交易';
+  }
+
+  @override
+  String uiReportsNew(Object than) {
+    return '$than沒有';
+  }
+
+  @override
+  String uiReportsMore(Object amount) {
+    return '多 $amount';
+  }
+
+  @override
+  String uiReportsLess(Object amount) {
+    return '少 $amount';
+  }
+
+  @override
+  String uiReportsMovesTitleExpense(Object than) {
+    return '和$than比，差在哪裡';
+  }
+
+  @override
+  String uiReportsMovesTitleIncome(Object than) {
+    return '和$than比，差在哪裡';
+  }
+
+  @override
+  String get uiReportsSchedule => '定期寄送報表';
+
+  @override
+  String get uiAppReportsCustomHint => '自己選開始和結束的日子';
+
+  @override
+  String get uiAppReportsCustomDone => '看這段期間';
+
+  @override
+  String get uiAppReportsTapMonth => '點一個月看金額，再點一次看明細';
+
+  @override
+  String get uiAppReportsNoneRead => '換一段期間看看。';
+
+  @override
+  String get uiAppReportsScheduleHint => '每天、每週或每月寄到你的信箱';
+
+  @override
+  String get uiAppReportsHeatmap => '在網頁版看熱力圖';
+
+  @override
+  String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多，也可以匯出成檔案';
+
+  @override
+  String get uiAppReportsBoard => '在網頁版看年度月表';
+
+  @override
+  String get uiAppReportsBoardHint => '一整年每個月的收支與資產，放在同一張表';
+
+  @override
+  String uiAppSendTo(Object email) {
+    return '寄到 $email';
+  }
+
+  @override
+  String get uiAppSendToYou => '寄到你登入用的信箱';
+
+  @override
+  String get uiAppSendPrivate => '這些設定只有你和網站管理員看得到，帳本的其他成員看不到，也不會收到信。';
+
+  @override
+  String get uiAppSendWhen => '時間到了就會寄出，不用打開 App。';
+
+  @override
+  String get uiAppSendAdd => '新增寄送';
+
+  @override
+  String get uiAppSendEdit => '修改寄送';
+
+  @override
+  String get uiAppSendChange => '修改';
+
+  @override
+  String get uiAppSendEmpty => '還沒有定期寄送';
+
+  @override
+  String get uiAppSendEmptyBody => '選一個開始，之後都可以改。';
+
+  @override
+  String uiAppSendDaily(Object time) {
+    return '每天 $time';
+  }
+
+  @override
+  String uiAppSendWeekly(Object weekday, Object time) {
+    return '每$weekday $time';
+  }
+
+  @override
+  String uiAppSendMonthly(Object day, Object time) {
+    return '每月 $day 日 $time';
+  }
+
+  @override
+  String uiAppSendMonthEnd(Object time) {
+    return '每月最後一天 $time';
+  }
+
+  @override
+  String get uiAppSendDailyWhat => '寄前一天的收支';
+
+  @override
+  String get uiAppSendWeeklyWhat => '寄前 7 天的收支，和再前 7 天比';
+
+  @override
+  String get uiAppSendMonthlyWhat => '寄上個月的收支，和再前一個月比';
+
+  @override
+  String get uiAppSendHowOften => '多久寄一次';
+
+  @override
+  String get uiAppSendLedger => '哪一本帳';
+
+  @override
+  String get uiAppSendLedgerLost => '這本帳你現在只能查看或已經離開，選另一本才能寄';
+
+  @override
+  String get uiAppSendDay => '哪一天';
+
+  @override
+  String get uiAppSendTime => '幾點';
+
+  @override
+  String get uiAppSendTimeHint => '照你帳號設定的時區';
+
+  @override
+  String get uiAppSendOn => '開啟寄送';
+
+  @override
+  String get uiAppSendOnHint => '關掉後設定會留著，但不會寄';
+
+  @override
+  String get uiAppSendStateOn => '會寄';
+
+  @override
+  String get uiAppSendStateOff => '先不寄';
+
+  @override
+  String uiAppSendLast(Object time) {
+    return '上次寄出 $time';
+  }
+
+  @override
+  String get uiAppSendNever => '還沒寄過';
+
+  @override
+  String uiAppSendFailed(Object reason) {
+    return '上次沒有寄成：$reason';
+  }
+
+  @override
+  String uiAppSendSaved(Object when) {
+    return '存好了，$when 寄出';
+  }
+
+  @override
+  String get uiAppSendSavedOff => '存好了，目前不會寄';
+
+  @override
+  String uiAppSendTurnedOn(Object when) {
+    return '開啟了，$when 寄出';
+  }
+
+  @override
+  String get uiAppSendTurnedOff => '關掉了，不會再寄';
+
+  @override
+  String get uiAppSendNotChanged => '沒有改成功，再試一次';
+
+  @override
+  String uiAppSendDelete(Object when) {
+    return '刪除「$when」的寄送？';
+  }
+
+  @override
+  String get uiAppSendDeleteBody => '之後不會再寄，帳目不會變';
+
+  @override
+  String get uiAppSendDeleted => '刪除了，不會再寄';
+
+  @override
+  String get uiAppSendTest => '寄一封測試信';
+
+  @override
+  String uiAppSendTestTo(Object email) {
+    return '現在寄一封到 $email？';
+  }
+
+  @override
+  String get uiAppSendTestToYou => '現在寄一封到你的信箱？';
+
+  @override
+  String get uiAppSendTestBody => '內容和平常寄的一樣。寄出後，今天不會再自動寄。';
+
+  @override
+  String get uiAppSendTestMonth => '內容和平常寄的一樣。這一封就算這個月的月報，這個月不會再寄。';
+
+  @override
+  String get uiAppSendTestGo => '寄出';
+
+  @override
+  String get uiAppSendTestDone => '寄出了。沒看到的話，找一下垃圾信匣';
+
+  @override
+  String get uiAppSendTestBusy => '正在寄，過一下再看信箱';
+
+  @override
+  String uiAppSendTestFailed(Object reason) {
+    return '沒有寄出：$reason';
+  }
+
+  @override
+  String get uiAppSendTestNoMail => '這個網站還沒有設定寄信服務';
+
+  @override
+  String get uiAppSendTestUnsure => '沒有收到回應，不確定有沒有寄出。先看信箱，再決定要不要重寄';
+
+  @override
+  String get uiAppSendTestAdmin => '想先看看信的樣子，可以請網站管理員寄一封測試信。';
+
+  @override
+  String uiAppSettingsDevices(Object count) {
+    return '$count 台裝置登入中';
+  }
+
+  @override
+  String get uiAppSettingsMailHint => '到了時間，把收支報表寄到你的信箱';
+
+  @override
+  String get uiAppSettingsMailNone => '沒有寄送';
+
+  @override
+  String uiAppSettingsMailCount(Object count) {
+    return '$count 份寄送中';
+  }
+
+  @override
+  String get uiAppSettingsPush => '推播通知';
+
+  @override
+  String get uiAppSettingsPushHint => '用這支手機的瀏覽器打開網頁版，在「設定 → 通知」打開';
+
+  @override
+  String get uiAppSettingsPushHintIos => '先把網頁版加到主畫面，再從那裡的「設定 → 通知」打開';
+
+  @override
+  String get uiAppSettingsCaptureHint => '把刷卡通知變成等你確認的草稿';
+
+  @override
+  String get uiAppSettingsWidget => '桌面小工具隱藏金額';
+
+  @override
+  String get uiAppSettingsWidgetHint => '和 App 裡的隱藏金額分開設定';
+
+  @override
+  String get uiAppSettingsVersionHint => '現在是哪一版、更新了什麼';
+
+  @override
+  String get uiAppSettingsReauth =>
+      '為了安全，要先確認是你本人。請重新登入，五分鐘內回到這裡再做一次。這次什麼都還沒有改。';
+
+  @override
+  String get uiAppSettingsOpenWeb => '打開瀏覽器';
+
+  @override
+  String get uiAppSettingsPasskeyWeb =>
+      '這件事要在瀏覽器裡做，會先離開 App。登入後按「新增 Passkey」，再用指紋、臉部或螢幕鎖確認。做完回到 App 就看得到。';
+
+  @override
+  String get uiAppSettingsCodesWeb =>
+      '這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。';
+
+  @override
+  String uiAppSettingsCodesOld(Object count) {
+    return '產生新的以後，現在這 $count 組會馬上失效。';
+  }
+
+  @override
+  String get uiAppSettingsCodesUnread => '讀不到復原碼的狀態';
+
+  @override
+  String get uiAppSettingsGoogleWeb =>
+      '這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。';
+
+  @override
+  String get uiAppSettingsCountries =>
+      'TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非';
+
+  @override
+  String get uiAppSettingsZones =>
+      'Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間';
+
+  @override
+  String get uiAppSettingsZoneOther => '其他時區，到網頁版選';
+
+  @override
+  String get uiAppSettingsPinnedHint => '選幣別時排在最前面';
+
+  @override
+  String get uiAppSettingsPinnedBody => '選好的會排在幣別清單最前面。台幣一定會在裡面。';
+
+  @override
+  String get uiAppSettingsPinnedSaved => '常用幣別改好了';
+
+  @override
+  String uiAppSettingsOwns(Object names) {
+    return '你是「$names」的擁有者。要先把它交給其他成員，或刪除這本帳，才能刪除帳號。';
+  }
+
+  @override
+  String get uiAppSettingsOwnsGo => '去看帳本';
+
+  @override
+  String get uiAppSettingsDeleteUnsure =>
+      '沒收到回應，不確定刪除了沒有。關掉 App 再打開，要你重新登入的話，就是已經刪除。';
+
+  @override
+  String get uiAppSettingsLedgersHint => '按「切換」馬上換過去。點一本可以看有誰、能做什麼。';
+
+  @override
+  String get uiAppSettingsSwitch => '切換';
+
+  @override
+  String uiAppSettingsSwitchTo(Object name) {
+    return '切換到「$name」';
+  }
+
+  @override
+  String uiAppSettingsNowUsing(Object name) {
+    return '現在用「$name」記帳';
+  }
+
+  @override
+  String uiAppSettingsNowViewing(Object name) {
+    return '現在看的是「$name」，你只能看，不能修改';
+  }
+
+  @override
+  String uiAppSettingsMemberMe(Object name) {
+    return '$name（你）';
+  }
+
+  @override
+  String get uiAppSettingsLedgerNameHint => '例如「我們家」。之後可以再改。';
+
+  @override
+  String uiAppSettingsLedgerCreated(Object name) {
+    return '「$name」建立好了，現在用這本記帳';
+  }
+
+  @override
+  String get uiAppSettingsRename => '改名';
+
+  @override
+  String get uiAppSettingsRenameHint => '每一位成員看到的名稱都會一起改。';
+
+  @override
+  String uiAppSettingsRenamed(Object name) {
+    return '已改名為「$name」';
+  }
+
+  @override
+  String get uiAppSettingsLogRenamed => '改了帳本名稱';
+
+  @override
+  String get uiAppSettingsLedgerTooOld =>
+      '這個網站的伺服器版本比較舊，還不能改名或刪除帳本。請管理員更新伺服器後再試，帳本沒有改變。';
+
+  @override
+  String get uiAppSettingsLedgerEnd => '刪除這本帳';
+
+  @override
+  String get uiAppSettingsLedgerEndOthers =>
+      '還有其他成員，現在不能刪除，也不能離開。想離開的話，點一位成員，選「把帳本交給這個人」。想刪除的話，要先移除其他成員。';
+
+  @override
+  String get uiAppSettingsLedgerEndAlone => '只剩你一個人，可以刪除。裡面的帳會全部永久刪除，不能復原。';
+
+  @override
+  String get uiAppSettingsLedgerDelete => '刪除帳本';
+
+  @override
+  String uiAppSettingsLedgerDeleteAsk(Object name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String uiAppSettingsLedgerDeleteCount(Object count) {
+    return '$count 筆交易，連同帳戶、分類、投資和照片，全部永久刪除';
+  }
+
+  @override
+  String get uiAppSettingsLedgerDeleteAll => '讀不到有幾筆交易。所有交易、帳戶、分類、投資和照片都會永久刪除';
+
+  @override
+  String get uiAppSettingsLedgerDeleteForever => '刪除後不能復原，等待中的邀請也會一起取消';
+
+  @override
+  String get uiAppSettingsLedgerExport => '先匯出一份';
+
+  @override
+  String uiAppSettingsLedgerDeleteType(Object name) {
+    return '輸入帳本名稱「$name」';
+  }
+
+  @override
+  String get uiAppSettingsLedgerDeleteTypeHint => '輸入一樣的名稱，才能按刪除。';
+
+  @override
+  String get uiAppSettingsLedgerDeleteUnsure =>
+      '沒收到回應，不確定刪除了沒有。清單裡沒有這本帳了，就是已經刪除。';
+
+  @override
+  String uiAppSettingsLedgerDeleted(Object name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get uiAppSettingsLedgerHasMembers =>
+      '這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。';
+
+  @override
+  String get uiAppAdminWebHint => '有向外箭頭的，會打開瀏覽器到網頁版處理。';
+
+  @override
+  String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
+
+  @override
+  String get uiAppAdminLoginsMore => '更多';
+
+  @override
+  String get uiAppAdminLoginsWeb => '到網頁版處理';
+
+  @override
+  String get uiAppAdminLoginsWebHint => '依日期和人篩選、匯出或刪除紀錄';
+
+  @override
+  String get uiChartShowTable => '看表格';
+
+  @override
+  String get uiChartShowChart => '看圖';
+
+  @override
+  String get uiChartItem => '項目';
+
+  @override
+  String get uiChartAmount => '金額';
+
+  @override
+  String get uiChartShare => '占比';
+
+  @override
+  String get uiChartTotal => '合計';
+
+  @override
+  String get uiChartIncome => '收入';
+
+  @override
+  String get uiChartExpense => '支出';
+
+  @override
+  String uiChartMonth(Object month) {
+    return '$month月';
+  }
+
+  @override
+  String uiChartSpentDays(Object count) {
+    return '$count 天有花錢';
+  }
+
+  @override
+  String get uiChartNow => '這段期間';
+
+  @override
+  String get uiChartChange => '增減';
+
+  @override
+  String uiRouteMonthLeft(Object month) {
+    return '$month 月還能花';
+  }
+
+  @override
+  String uiRoutePerDay(Object amount, Object days) {
+    return '平均每天約 $amount，還有 $days 天';
+  }
+
+  @override
+  String uiRouteDaysLeft(Object days) {
+    return '還有 $days 天';
+  }
+
+  @override
+  String get uiRouteOverTitle => '本月超出';
+
+  @override
+  String get uiRouteWillOverTitle => '本月預計超出';
+
+  @override
+  String get uiRouteWhichCategories => '看是哪些分類';
+
+  @override
+  String get uiRouteBalance => '本月結餘';
+
+  @override
+  String uiRouteMonthBalance(Object month) {
+    return '$month 月結餘';
+  }
+
+  @override
+  String get uiRouteSetBudget => '設定預算，就能看到還能花多少';
+
+  @override
+  String get uiRouteFirstEntry => '記下第一筆，就會看到這個月的狀況';
+
+  @override
+  String get uiRouteNoEntry => '這個月還沒有紀錄';
+
+  @override
+  String get uiRouteSoFar => '到今天為止的收入減支出';
+
+  @override
+  String get uiRoutePastPlain => '整個月的收入減支出';
+
+  @override
+  String uiRoutePastUnder(Object amount) {
+    return '比預算少花 $amount';
+  }
+
+  @override
+  String uiRoutePastOver(Object amount) {
+    return '比預算多花 $amount';
+  }
+
+  @override
+  String get uiRouteCanSpendShort => '還能花';
+
+  @override
+  String get uiRouteSpent => '已花';
+
+  @override
+  String get uiRouteFixed => '固定支出先留';
+
+  @override
+  String uiRouteTable(Object month) {
+    return '$month 月每天的累計花費';
+  }
+
+  @override
+  String get uiHomeTitle => '首頁';
+
+  @override
+  String get uiHomeUncategorized => '沒有分類';
+
+  @override
+  String uiHomeUpdated(Object time) {
+    return '更新於 $time';
+  }
+
+  @override
+  String get uiHomeRecentAll => '全部交易';
+
+  @override
+  String get uiHomeSpendingTitle => '花在哪裡';
+
+  @override
+  String uiHomeSpendingExpenseMoreSame(Object amount) {
+    return '比上月同期多花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingExpenseLessSame(Object amount) {
+    return '比上月同期少花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingExpenseMoreLast(Object amount) {
+    return '比上個月多花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingExpenseLessLast(Object amount) {
+    return '比上個月少花 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeMoreSame(Object amount) {
+    return '比上月同期多收 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeLessSame(Object amount) {
+    return '比上月同期少收 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeMoreLast(Object amount) {
+    return '比上個月多收 $amount';
+  }
+
+  @override
+  String uiHomeSpendingIncomeLessLast(Object amount) {
+    return '比上個月少收 $amount';
+  }
+
+  @override
+  String get uiHomeSpendingEqualSame => '和上月同期一樣';
+
+  @override
+  String get uiHomeSpendingEqualLast => '和上個月一樣';
+
+  @override
+  String get uiHomeSpendingSame => '相同';
+
+  @override
+  String get uiHomeNetWorthDebt => '信用卡欠款';
+
+  @override
+  String get uiHomeUpcomingTitle => '接下來 7 天';
+
+  @override
+  String uiHomeUpcomingCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String uiHomeUpcomingOut(Object amount) {
+    return '要付 $amount';
+  }
+
+  @override
+  String uiHomeUpcomingIn(Object amount) {
+    return '會收到 $amount';
+  }
+
+  @override
+  String get uiHomeHeatmapCalendar => '行事曆';
+
+  @override
+  String get uiHomeHeatmapOpen => '看這天';
+
+  @override
+  String get uiHomeWelcomeTitle => '先記一筆今天花的錢';
+
+  @override
+  String get uiHomeWelcomeHint => '之前用別的方式記帳，也可以把檔案匯入。';
+
+  @override
+  String get uiHomeWelcomeAdd => '記第一筆';
+
+  @override
+  String get uiHomeWelcomeImport => '匯入以前的紀錄';
+
+  @override
+  String get uiHomeWelcomeViewer => '這本帳還沒有紀錄';
+
+  @override
+  String get featuresGoalsSavingsTitle => '存錢目標';
 
   @override
   String get featuresGoalsEditGoal => '編輯目標';
 
   @override
-  String get featuresGoalsDeleteGoal => '刪除目標';
-
-  @override
-  String get featuresGoalsEditPlan => '編輯還款計畫';
-
-  @override
-  String get featuresGoalsDeletePlan => '刪除還款計畫';
-
-  @override
-  String get featuresGoalsNewGoal => '新增儲蓄目標';
-
-  @override
-  String get featuresGoalsNewPlan => '新增還款計畫';
-
-  @override
-  String get featuresGoalsNoGoals => '尚未建立儲蓄目標';
-
-  @override
-  String get featuresGoalsNoPlans => '尚未建立還款計畫';
-
-  @override
-  String get featuresGoalsGoalNameLabel => '目標名稱 *';
-
-  @override
-  String get featuresGoalsPlanNameLabel => '計畫名稱 *';
-
-  @override
-  String get featuresGoalsTargetAmountLabel => '目標金額 *';
-
-  @override
-  String get featuresGoalsTargetDateInputLabel => '目標日期 *';
+  String get featuresGoalsNewGoal => '新增存錢目標';
 
   @override
   String get featuresGoalsTargetDateLabel => '目標日期';
 
   @override
-  String get featuresGoalsPrincipalLabel => '本金 *';
-
-  @override
   String get featuresGoalsRateLabel => '年利率（%）';
 
   @override
-  String get featuresGoalsPeriodsLabel => '期數（月）*';
-
-  @override
-  String get featuresGoalsStartDateLabel => '首次應繳日 *';
-
-  @override
-  String get featuresGoalsLinkTypeLabel => '綁定來源';
-
-  @override
   String get featuresGoalsLinkNone => '不綁定';
-
-  @override
-  String get featuresGoalsLinkAccountOption => '綁定帳戶餘額';
-
-  @override
-  String get featuresGoalsLinkCategoryOption => '綁定分類支出';
 
   @override
   String featuresGoalsLinkAccount(Object name) {
@@ -13720,377 +16853,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get featuresGoalsAccountLabel => '帳戶';
-
-  @override
-  String get featuresGoalsCategoryLabel => '分類';
-
-  @override
-  String get featuresGoalsSelectPlaceholder => '請選擇';
-
-  @override
-  String featuresGoalsProgressLabel(Object name) {
-    return '$name 進度';
-  }
-
-  @override
-  String featuresGoalsPlanProgressLabel(Object name) {
-    return '$name 還款進度';
-  }
-
-  @override
-  String featuresGoalsProgressSummary(Object percent, Object remaining) {
-    return '已存 $percent%（尚缺 $remaining）';
-  }
-
-  @override
-  String featuresGoalsPlanProgressSummary(Object elapsed, Object total) {
-    return '時程已到期 $elapsed／$total 期';
-  }
-
-  @override
-  String get featuresGoalsBadgeAchieved => '已達成';
-
-  @override
-  String get featuresGoalsBadgeBehind => '進度落後';
-
-  @override
-  String get featuresGoalsBadgeOverdue => '已逾期';
-
-  @override
-  String get featuresGoalsBadgeOnTrack => '進度正常';
-
-  @override
-  String get featuresGoalsBadgeRepaid => '期程結束';
-
-  @override
-  String featuresGoalsProjectedDate(Object date) {
-    return '預估達成日：$date';
-  }
-
-  @override
-  String get featuresGoalsProjectedUnavailable => '需有存款進度';
-
-  @override
-  String featuresGoalsRequiredDaily(Object amount) {
-    return '每日需存 $amount';
-  }
-
-  @override
-  String featuresGoalsPlanTerms(Object principal, Object rate, Object periods) {
-    return '本金 $principal · 年利率 $rate% · $periods 期';
-  }
-
-  @override
   String get featuresGoalsMonthlyPayment => '每月應繳';
 
   @override
   String get featuresGoalsTotalPayment => '還款總額';
 
   @override
-  String featuresGoalsTotalInterest(Object amount) {
-    return '利息總額 $amount';
-  }
-
-  @override
   String get featuresGoalsRemainingBalance => '剩餘本金';
-
-  @override
-  String featuresGoalsNextDue(Object date, Object amount) {
-    return '下期 $date · $amount';
-  }
 
   @override
   String get featuresGoalsFinalDue => '最後一期';
 
   @override
-  String get featuresGoalsViewSchedule => '查看攤還表';
-
-  @override
-  String featuresGoalsScheduleTitle(Object name) {
-    return '$name 攤還表';
-  }
-
-  @override
   String get featuresGoalsScheduleTitleFallback => '攤還表';
-
-  @override
-  String featuresGoalsScheduleCaption(Object name) {
-    return '$name 各期還款明細';
-  }
-
-  @override
-  String get featuresGoalsTablePeriod => '期數';
-
-  @override
-  String get featuresGoalsTableDueDate => '應繳月';
-
-  @override
-  String get featuresGoalsTablePayment => '應繳金額';
-
-  @override
-  String get featuresGoalsTablePrincipal => '本金';
-
-  @override
-  String get featuresGoalsTableInterest => '利息';
-
-  @override
-  String get featuresGoalsTableBalance => '剩餘本金';
-
-  @override
-  String get featuresGoalsPreviewTitle => '攤還試算';
-
-  @override
-  String get featuresGoalsSaveError => '儲存失敗，請稍後再試';
-
-  @override
-  String featuresGoalsDeleteGoalConfirm(Object name) {
-    return '確定刪除「$name」？';
-  }
-
-  @override
-  String featuresGoalsDeletePlanConfirm(Object name) {
-    return '確定刪除「$name」？';
-  }
-
-  @override
-  String get dashboardGoalRemindersTitle => '目標進度提醒';
-
-  @override
-  String get dashboardGoalRemindersSubtitle => '進度落後的儲蓄目標會在此提醒';
-
-  @override
-  String get dashboardGoalRemindersAllOnTrack => '所有儲蓄目標進度正常';
-
-  @override
-  String dashboardGoalRemindersBehind(
-    Object percent,
-    Object amount,
-    Object days,
-  ) {
-    return '已存 $percent%，尚缺 $amount，剩 $days 天';
-  }
-
-  @override
-  String dashboardGoalRemindersOverdue(
-    Object percent,
-    Object amount,
-    Object date,
-  ) {
-    return '已存 $percent%，尚缺 $amount，已過目標日 $date';
-  }
-
-  @override
-  String get dashboardGoalRemindersManage => '管理目標儲蓄';
-
-  @override
-  String get dashboardPersonalizeModulesGoalReminders => '目標進度提醒';
-
-  @override
-  String get featuresGoalsPlanProgressNote => '期數依首次應繳日推算；此計畫尚未記錄實際還款。';
-
-  @override
-  String get featuresGoalsScheduleInvalid => '計畫需調整';
-
-  @override
-  String get featuresGoalsScheduleInvalidShort => '計畫需調整';
-
-  @override
-  String get settingsNotificationsTitle => '推播通知';
-
-  @override
-  String get settingsNotificationsDescription =>
-      '開啟後，符合條件的事件會即時推播到已訂閱的裝置。此設定不影響 Email 報表通知。';
-
-  @override
-  String get settingsNotificationsUnsupported =>
-      '此瀏覽器不支援推播通知（需支援 Service Worker 與 Push API）。';
-
-  @override
-  String get settingsNotificationsDisabledOnServer =>
-      '伺服器尚未啟用 Web Push（缺少 VAPID 金鑰設定）。';
-
-  @override
-  String get settingsNotificationsPermissionDenied =>
-      '瀏覽器已封鎖通知權限，請在瀏覽器設定中允許本站通知後再試。';
-
-  @override
-  String get settingsNotificationsSubscribe => '在此裝置啟用推播';
-
-  @override
-  String get settingsNotificationsSubscribing => '啟用中…';
-
-  @override
-  String get settingsNotificationsSubscribed => '此裝置已訂閱推播通知。';
-
-  @override
-  String get settingsNotificationsSubscribeSuccess => '已在此裝置啟用推播通知。';
-
-  @override
-  String settingsNotificationsSubscribeFailed(Object error) {
-    return '啟用推播失敗：$error';
-  }
-
-  @override
-  String get settingsNotificationsUnsubscribe => '解除此裝置訂閱';
-
-  @override
-  String get settingsNotificationsUnsubscribeSuccess => '已解除此裝置的推播訂閱。';
-
-  @override
-  String settingsNotificationsUnsubscribeFailed(Object error) {
-    return '解除訂閱失敗：$error';
-  }
-
-  @override
-  String get settingsNotificationsCategoriesTitle => '通知類型';
-
-  @override
-  String get settingsNotificationsBillDue => '帳單到期';
-
-  @override
-  String get settingsNotificationsBillDueHint => '信用卡每月結帳日當天，若當期有新消費就提醒。';
-
-  @override
-  String get settingsNotificationsBudgetExceeded => '預算超標';
-
-  @override
-  String get settingsNotificationsBudgetExceededHint =>
-      '當月某項預算的已用金額超過預算時提醒（每項預算每月一次）。';
-
-  @override
-  String get settingsNotificationsDividend => '股利發放';
-
-  @override
-  String get settingsNotificationsDividendHint => '股利紀錄的發放日當天提醒。';
-
-  @override
-  String get settingsNotificationsDevicesTitle => '已訂閱裝置';
-
-  @override
-  String get settingsNotificationsNoDevices => '尚無訂閱裝置。';
-
-  @override
-  String get settingsNotificationsDeviceUnknown => '未知裝置';
-
-  @override
-  String settingsNotificationsDeviceSubscribedAt(Object date) {
-    return '訂閱於 $date';
-  }
-
-  @override
-  String get settingsNotificationsDeviceDisabled => '已停用（多次發送失敗，請重新訂閱）';
-
-  @override
-  String get settingsNotificationsRemoveDevice => '刪除';
-
-  @override
-  String get settingsNotificationsDeviceRemoved => '已刪除訂閱裝置。';
-
-  @override
-  String settingsNotificationsDeviceRemoveFailed(Object error) {
-    return '刪除裝置失敗：$error';
-  }
-
-  @override
-  String get settingsNotificationsTestTitle => '測試通知';
-
-  @override
-  String get settingsNotificationsTestButton => '傳送測試通知';
-
-  @override
-  String get settingsNotificationsTestSending => '傳送中…';
-
-  @override
-  String settingsNotificationsTestSent(Object delivered) {
-    return '測試通知已送出（成功 $delivered 個裝置）。';
-  }
-
-  @override
-  String get settingsNotificationsTestNoDevice => '請先在此裝置啟用推播，再傳送測試通知。';
-
-  @override
-  String settingsNotificationsTestFailed(Object error) {
-    return '測試通知發送失敗：$error';
-  }
-
-  @override
-  String get notificationsPushBillDueTitle => '帳單到期提醒';
-
-  @override
-  String get notificationsPushBillDueBody => '有帳單到期，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get notificationsPushBudgetExceededTitle => '預算超標提醒';
-
-  @override
-  String get notificationsPushBudgetExceededBody => '有預算超標，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get notificationsPushDividendTitle => '股利發放提醒';
-
-  @override
-  String get notificationsPushDividendBody => '有股利發放，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get notificationsPushTestTitle => '測試推播通知';
-
-  @override
-  String get notificationsPushTestBody => '如果你看到這則通知，代表此裝置的推播設定正確。';
-
-  @override
-  String get navNotifications => '通知設定';
-
-  @override
-  String get notificationsPushGenericTitle => 'AssetPilot 通知';
-
-  @override
-  String get notificationsPushGenericBody => '有一則通知，開啟 AssetPilot 查看詳情。';
-
-  @override
-  String get featuresStocksTransactionsAccountLabel => '交易帳戶';
-
-  @override
-  String get featuresStocksTransactionsAccountUnspecified => '未指定';
-
-  @override
-  String get featuresSmartAssistLoading => '正在產生分類建議…';
-
-  @override
-  String get featuresSmartAssistSuggestionTitle => '分類建議';
-
-  @override
-  String get featuresSmartAssistHideSuggestions => '隱藏建議';
-
-  @override
-  String get featuresSmartAssistSuggestionNote => '建議僅為提示，不會自動套用；請確認後再選擇分類。';
-
-  @override
-  String featuresSmartAssistConfidenceHint(Object percent, Object count) {
-    return '信心度 $percent%（依據 $count 筆歷史交易）';
-  }
-
-  @override
-  String get featuresSmartAssistRecurringTitle => '疑似固定收支';
-
-  @override
-  String get featuresSmartAssistRecurringHint =>
-      '系統偵測到下列重複交易，可能適合設為固定收支。按下按鈕只會帶入表單，仍需你確認儲存。';
-
-  @override
-  String featuresSmartAssistRecurringDetail(
-    Object category,
-    Object account,
-    Object count,
-    Object lastDate,
-  ) {
-    return '分類：$category · 帳戶：$account · 共 $count 筆 · 最近一筆 $lastDate';
-  }
-
-  @override
-  String featuresSmartAssistConfidenceLabel(Object percent) {
-    return '信心度 $percent%';
-  }
 
   @override
   String get featuresSmartAssistDismiss => '不再提示';
@@ -14099,31 +16874,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresSmartAssistCreateRecurring => '設為固定收支';
 
   @override
-  String get featuresSmartAssistDisabledNotice =>
-      '智慧輔助已關閉。你可以在「設定 › 帳號」重新開啟分類建議與固定收支偵測。';
-
-  @override
-  String get settingsAccountSmartAssistTitle => '智慧輔助';
-
-  @override
-  String get settingsAccountSmartAssistDescription =>
-      '新增交易時顯示分類建議，並在固定收支頁提示疑似週期性的交易。建議僅為提示，需你確認後才會寫入。';
-
-  @override
-  String get settingsAccountSmartAssistEnable => '啟用分類建議與固定收支偵測';
-
-  @override
-  String get featuresSmartAssistFxRateRequired => '請輸入有效匯率後再儲存。';
-
-  @override
-  String get featuresTransactionsScanReceipt => '辨識收據';
-
-  @override
   String get featuresTransactionsScanningReceipt => '辨識中…';
-
-  @override
-  String get featuresTransactionsOcrHelp =>
-      '上傳收據影像後自動辨識金額、日期與店家，結果僅為草稿，確認後才會儲存。';
 
   @override
   String get featuresTransactionsOcrApplied => '已帶入辨識結果，請確認後儲存';
@@ -14140,682 +16891,2027 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get authRecoveryLink => '無法使用 Passkey？改用復原碼';
+  String get uiTxSelect => '選取';
 
   @override
-  String get authRecoveryTitle => '帳號復原';
+  String get uiTxTypeAll => '全部';
 
   @override
-  String get authRecoverySubtitle => '輸入電子郵件與復原碼，驗證後綁定新的 Passkey。';
+  String get uiTxPresetMonth => '本月';
 
   @override
-  String get authRecoveryEmail => '電子郵件';
+  String get uiTxPresetLastMonth => '上月';
 
   @override
-  String get authRecoveryCode => '復原碼';
+  String get uiTxFrom => '從哪一天';
 
   @override
-  String get authRecoveryVerify => '驗證復原碼';
+  String get uiTxTo => '到哪一天';
 
   @override
-  String get authRecoveryVerifying => '驗證中…';
+  String get uiTxReversed => '結束日期要在開始日期之後';
 
   @override
-  String get authRecoveryRegisterTitle => '綁定新的 Passkey';
-
-  @override
-  String get authRecoveryRegisterHint =>
-      '完成後會登出所有裝置、解除 Google 連結，並停用 API Token、AI 工具連線、Webhook 與推播通知，需要時可以重新設定。復原碼在新 Passkey 註冊成功後才會失效。';
-
-  @override
-  String get authRecoveryDeviceName => '裝置名稱';
-
-  @override
-  String get authRecoveryRemoveOthers => '同時移除其他（可能遺失裝置上的）Passkey';
-
-  @override
-  String get authRecoveryRegister => '註冊 Passkey 並完成復原';
-
-  @override
-  String get authRecoveryRegistering => '處理中…';
-
-  @override
-  String get authRecoveryInvalid => '帳號或復原碼不正確';
-
-  @override
-  String get authRecoveryTryLater => '目前無法驗證，請稍後再試';
-
-  @override
-  String get authRecoveryFailed => '復原失敗，請重新開始';
-
-  @override
-  String get authRecoveryCompleteFailed => '復原失敗，請重新開始，也可以先試試用剛建立的 Passkey 登入。';
-
-  @override
-  String get authRecoveryUnsupported => '此瀏覽器不支援 Passkey';
-
-  @override
-  String get authRecoveryBack => '返回登入';
-
-  @override
-  String get authRecoveryDoneTitle => '復原完成';
-
-  @override
-  String authRecoveryRevokedTokens(Object tokens) {
-    return '已撤銷 $tokens 個 API Token';
+  String uiTxSeeMonth(Object month) {
+    return '看 $month 月';
   }
 
   @override
-  String authRecoveryRevokedConnections(Object connections) {
-    return '已撤銷 $connections 個 AI 工具連線';
+  String uiInvestSplitOthers(Object count) {
+    return '其他 $count 檔';
   }
 
   @override
-  String authRecoveryRevokedBoth(Object tokens, Object connections) {
-    return '已撤銷 $tokens 個 API Token、$connections 個 AI 工具連線';
+  String get uiInvestSplitTitle => '分布';
+
+  @override
+  String get uiInvestSplitStock => '個股';
+
+  @override
+  String get uiInvestSplitMarket => '市場';
+
+  @override
+  String get uiInvestSplitType => '類型';
+
+  @override
+  String get uiInvestListStock => '股票';
+
+  @override
+  String get uiInvestListUnknownStock => '已選的股票';
+
+  @override
+  String get uiInvestListDate => '日期';
+
+  @override
+  String get uiInvestListAllDates => '全部日期';
+
+  @override
+  String uiInvestListYear(Object year) {
+    return '$year 年';
   }
 
   @override
-  String get authRecoveryUnlinkedGoogle =>
-      '已解除 Google 連結。用相同信箱的 Google 帳號登入就會自動連回。';
-
-  @override
-  String get authRecoveryGoogleOtherEmail => 'Google 信箱和帳號信箱不同時，請到帳號設定重新綁定。';
-
-  @override
-  String authRecoveryDisabledWebhooks(Object webhooks) {
-    return '已停用 $webhooks 個 Webhook，請確認網址後再開啟。';
+  String uiInvestListSince(Object date) {
+    return '$date 以後';
   }
 
   @override
-  String authRecoveryRemovedPushes(Object pushes) {
-    return '已關閉 $pushes 個裝置的推播通知，需要時請重新開啟。';
+  String uiInvestListUntil(Object date) {
+    return '$date 以前';
   }
 
   @override
-  String get authRecoveryAdminCheck => '你是超級管理員，請檢查備份目的地、AI 服務網址與其他管理員。';
+  String get uiInvestListNoMatch => '沒有符合的紀錄';
 
   @override
-  String get authRecoveryGoHome => '前往首頁';
+  String get uiInvestListClear => '清除篩選';
 
   @override
-  String get authRecoveryRecreate => '重新建立';
-
-  @override
-  String get authRecoveryOpenSettings => '前往設定';
-
-  @override
-  String get settingsAccountRecoveryTitle => '帳號復原碼';
-
-  @override
-  String get settingsAccountRecoveryDesc =>
-      '當所有 Passkey 遺失時，可用復原碼重新綁定新的 Passkey。每組碼僅能使用一次。';
-
-  @override
-  String get settingsAccountRecoveryNotGenerated => '尚未產生復原碼';
-
-  @override
-  String settingsAccountRecoveryRemaining(Object count) {
-    return '剩餘 $count 組可用';
+  String uiInvestListFound(Object count) {
+    return '符合的一共 $count 筆';
   }
 
   @override
-  String get settingsAccountRecoveryGenerate => '產生復原碼';
-
-  @override
-  String get settingsAccountRecoveryRegenerate => '重新產生';
-
-  @override
-  String get settingsAccountRecoveryConfirmRegenerate =>
-      '重新產生後，舊的復原碼會立即失效。確定繼續？';
-
-  @override
-  String get settingsAccountRecoveryShownOnce => '請立即妥善保存，這些復原碼只會顯示這一次。';
-
-  @override
-  String get settingsAccountRecoveryCopy => '複製';
-
-  @override
-  String get settingsAccountRecoveryDownload => '下載';
-
-  @override
-  String get settingsAccountRecoveryCopied => '已複製';
-
-  @override
-  String get settingsAccountRecoveryDone => '我已保存';
-
-  @override
-  String get settingsAccountRecoveryFailed => '操作失敗，請重試';
-
-  @override
-  String get setupTitle => '初始化 AssetPilot';
-
-  @override
-  String get setupSubtitle => '建立第一位管理員並註冊 Passkey。請輸入啟動日誌中顯示的一次性初始化憑證。';
-
-  @override
-  String get setupToken => '初始化憑證';
-
-  @override
-  String get setupEmail => '管理員 Email';
-
-  @override
-  String get setupDisplayName => '顯示名稱';
-
-  @override
-  String get setupDeviceName => 'Passkey 裝置名稱（選填）';
-
-  @override
-  String get setupBackupReminder => '完成後請至設定頁新增備用 Passkey 或復原碼，避免遺失裝置後無法登入。';
-
-  @override
-  String get setupSubmit => '建立管理員並註冊 Passkey';
-
-  @override
-  String get setupSubmitting => '初始化中…';
-
-  @override
-  String get setupInvalidToken => '初始化憑證不正確或已失效';
-
-  @override
-  String get setupTooMany => '嘗試次數過多，請稍後再試';
-
-  @override
-  String get setupFailed => '初始化失敗，請重試';
-
-  @override
-  String get setupUnsupported => '此瀏覽器或裝置不支援 Passkey';
-
-  @override
-  String get setupClosed => '系統已完成初始化';
-
-  @override
-  String get setupBackToLogin => '返回登入';
-
-  @override
-  String get navTags => '標籤管理';
-
-  @override
-  String get featuresTagsTitle => '標籤管理';
-
-  @override
-  String get featuresTagsSubtitle => '為收入與支出交易加上多個標籤，跨分類篩選與統計';
-
-  @override
-  String get featuresTagsAdd => '新增標籤';
-
-  @override
-  String get featuresTagsEdit => '編輯標籤';
-
-  @override
-  String get featuresTagsName => '標籤名稱';
-
-  @override
-  String get featuresTagsColor => '顏色';
-
-  @override
-  String featuresTagsUsage(Object count) {
-    return '使用 $count 筆';
+  String uiInvestListTotal(Object count) {
+    return '一共 $count 筆';
   }
 
   @override
-  String get featuresTagsDisabled => '已停用';
+  String get uiInvestTradesCost => '費用與稅';
 
   @override
-  String get featuresTagsDisable => '停用';
+  String get uiInvestDivEmptyNoStock => '先加入股票，才能記股利。';
 
   @override
-  String get featuresTagsEnable => '啟用';
+  String get uiInvestSoldThisYear => '今年';
 
   @override
-  String get featuresTagsEmpty => '尚無標籤';
+  String get uiInvestSoldCount => '賣出';
 
   @override
-  String get featuresTagsSave => '儲存';
+  String get uiAppStockNoData => '沒有資料';
 
   @override
-  String get featuresTagsNameRequired => '請輸入標籤名稱';
+  String get uiAppStockTotalValue => '總市值';
 
   @override
-  String get featuresTagsDeleteTitle => '刪除標籤';
+  String get uiAppStockDayPending => '正在查今天的漲跌…';
 
   @override
-  String featuresTagsDeleteConfirm(Object name, Object count) {
-    return '刪除「$name」只會移除 $count 筆交易上的標籤，不會刪除任何交易。';
+  String get uiAppStockNoDayChange => '今天的漲跌還沒有資料';
+
+  @override
+  String uiAppStockDayPartial(Object count) {
+    return '少了 $count 檔的漲跌，還沒有資料';
   }
 
   @override
-  String get featuresTagsLoadFailed => '載入標籤失敗';
-
-  @override
-  String get featuresTagsV1Note => 'v1 僅支援收入與支出交易；轉帳、信用卡還款與股利不支援標籤。';
-
-  @override
-  String get featuresTagsPicker => '標籤';
-
-  @override
-  String get featuresTagsPickerEmpty => '尚無可用標籤，請先至標籤管理建立';
-
-  @override
-  String get featuresTagsFilterLabel => '標籤篩選';
-
-  @override
-  String get featuresTagsModeAny => '符合任一（Any）';
-
-  @override
-  String get featuresTagsModeAll => '同時符合（All）';
-
-  @override
-  String featuresTagsFilterSummary(Object tags, Object mode, Object count) {
-    return '標籤條件：$tags（$mode），共 $count 筆';
+  String uiAppStockUnpricedNote(Object count) {
+    return '不含 $count 檔沒有股價的股票';
   }
 
   @override
-  String get featuresTagsBatchAdd => '加標籤';
-
-  @override
-  String get featuresTagsBatchRemove => '移除標籤';
-
-  @override
-  String get featuresTagsBatchTitle => '批次標籤';
-
-  @override
-  String get featuresTagsBatchApply => '套用';
-
-  @override
-  String featuresTagsBatchResult(Object changed, Object skipped) {
-    return '已更新 $changed 筆，略過 $skipped 筆（不支援的交易類型）';
+  String uiAppStockDividendNoRate(Object currency) {
+    return '還沒有 $currency 的匯率，這些股利沒有算進去';
   }
 
   @override
-  String get featuresTagsStatsTitle => '標籤統計';
-
-  @override
-  String get featuresTagsStatsDateFrom => '起始日期';
-
-  @override
-  String get featuresTagsStatsDateTo => '結束日期';
-
-  @override
-  String get featuresTagsStatsRun => '查詢';
-
-  @override
-  String get featuresTagsStatsPerTag => '各標籤小計';
-
-  @override
-  String get featuresTagsStatsCombined => '去重合計';
-
-  @override
-  String get featuresTagsStatsCount => '筆數';
-
-  @override
-  String get featuresTagsStatsExpense => '支出';
-
-  @override
-  String get featuresTagsStatsIncome => '收入';
-
-  @override
-  String get featuresTagsStatsCross => '月份 × 分類';
-
-  @override
-  String get featuresTagsStatsMonth => '月份';
-
-  @override
-  String get featuresTagsStatsCategory => '分類';
-
-  @override
-  String get featuresTagsStatsNote =>
-      '各標籤小計中，同一筆交易會在它的每個標籤各計一次；去重合計以交易為單位只計一次，因此不等於各標籤小計相加。已排除「不計入統計」的交易。';
-
-  @override
-  String get featuresStocksTabsPerformance => '績效分析';
-
-  @override
-  String get featuresStocksPerformanceTitle => '投資組合績效分析';
-
-  @override
-  String get featuresStocksPerformanceSubtitle =>
-      '依時間加權 (TWR)、金額加權 (XIRR) 與大盤基準計算投資表現，並提供五因子收益歸因分析。';
-
-  @override
-  String get featuresStocksPerformanceExportCsv => '匯出 CSV';
-
-  @override
-  String get featuresStocksPerformanceExportXlsx => '匯出 Excel';
-
-  @override
-  String get featuresStocksPerformanceFilterMarket => '市場';
-
-  @override
-  String get featuresStocksPerformanceFilterFrom => '起始日期';
-
-  @override
-  String get featuresStocksPerformanceFilterTo => '結束日期';
-
-  @override
-  String get featuresStocksPerformanceFilterBaseCurrency => '基準幣別';
-
-  @override
-  String get featuresStocksPerformanceQuery => '查詢績效';
-
-  @override
-  String get featuresStocksPerformancePreset1m => '近 1 個月';
-
-  @override
-  String get featuresStocksPerformancePreset3m => '近 3 個月';
-
-  @override
-  String get featuresStocksPerformancePreset6m => '近 6 個月';
-
-  @override
-  String get featuresStocksPerformancePreset1y => '近 1 年';
-
-  @override
-  String get featuresStocksPerformancePresetYtd => '今年以來 (YTD)';
-
-  @override
-  String get featuresStocksPerformancePreset3y => '近 3 年';
-
-  @override
-  String get featuresStocksPerformanceMissingPriceWarning =>
-      '部分持股缺乏歷史收盤價，TWR 及部分時點可能以近似估值計算。';
-
-  @override
-  String get featuresStocksPerformanceXirr => '年化內部報酬率 (XIRR)';
-
-  @override
-  String get featuresStocksPerformanceXirrUnavailable => '無法收斂或無現金流';
-
-  @override
-  String get featuresStocksPerformanceXirrDesc =>
-      '金額加權報酬率，反映考量資金進出時點與金額後的實質年化複利回報。';
-
-  @override
-  String get featuresStocksPerformanceTwr => '時間加權報酬率 (TWR)';
-
-  @override
-  String get featuresStocksPerformanceTwrIncomplete => '缺少部分收盤價';
-
-  @override
-  String get featuresStocksPerformanceTwrDesc =>
-      '消除資金進出規模影響，客觀評估投資組合資產配置與選股決策能力。';
-
-  @override
-  String featuresStocksPerformanceBenchmark(Object symbol) {
-    return '大盤基準報酬 ($symbol)';
+  String uiAppStockMissingRateNote(Object count) {
+    return '不含 $count 檔沒有匯率的股票';
   }
 
   @override
-  String get featuresStocksPerformanceExcessReturn => '超額報酬 (Alpha)';
+  String get uiAppStockTotalReturn => '總報酬（含股利）';
 
   @override
-  String get featuresStocksPerformanceTotalGain => '區間總收益';
+  String get uiAppStockTotalReturnParts => '帳面、已賣出、股利加總';
 
   @override
-  String get featuresStocksPerformanceNetFlow => '淨注入資金';
+  String get uiAppStockTotalReturnSum => '上面三項相加';
 
   @override
-  String get featuresStocksPerformanceAttributionTitle => '收益歸因分析（五因子）';
+  String get uiAppStockProfit => '帳面損益';
 
   @override
-  String get featuresStocksPerformanceAttributionDesc =>
-      '期末資產 = 期初資產 + 淨注入資金 + 總收益（已實現 + 未實現變動 + 股利 - 手續費與稅）';
+  String get uiAppStockProfitHint => '還沒賣。如果現在全賣，扣掉手續費和稅，大約賺賠多少';
 
   @override
-  String get featuresStocksPerformanceRealizedPl => '已實現損益';
+  String get uiAppStockRealized => '已賣出損益';
 
   @override
-  String get featuresStocksPerformanceUnrealizedChange => '未實現損益變動';
+  String get uiAppStockRealizedHint => '已經賣掉、確定的賺賠';
 
   @override
-  String get featuresStocksPerformanceDividends => '股利收入';
+  String uiAppStockRealizedIn(Object year) {
+    return '$year 年已賣出損益';
+  }
 
   @override
-  String get featuresStocksPerformanceFeesAndTaxes => '手續費與交易稅';
+  String get uiAppStockRealizedUnknown => '還沒有已賣出損益，所以先不算總報酬';
 
   @override
-  String get featuresStocksPerformanceStartValue => '期初資產市值';
+  String get uiAppStockDividend => '已領股利';
 
   @override
-  String get featuresStocksPerformanceContributions => '資金轉入／買入投入';
+  String get uiAppStockDividendHint => '已經入帳的現金股利';
 
   @override
-  String get featuresStocksPerformanceWithdrawals => '資金轉出／賣出取回';
+  String uiAppStockShares(Object count) {
+    return '$count 股';
+  }
 
   @override
-  String get featuresStocksPerformanceEndValue => '期末資產市值';
+  String get uiAppStockShareUnit => '股';
 
   @override
-  String get featuresStocksPerformanceTrendTitle => '資產市值與累計淨投入走勢';
+  String get uiAppStockShareCount => '股數';
 
   @override
-  String get featuresStocksPerformanceTrendMarketValue => '資產總市值';
+  String get uiAppStockDelisted => '已下市';
 
   @override
-  String get featuresStocksPerformanceTrendNetContributions => '累計淨投入資金';
+  String uiAppStockStalePrice(Object date) {
+    return '$date的價格';
+  }
 
   @override
-  String get featuresStocksPerformanceTrendNoData => '此區間尚無足夠走勢資料';
+  String get uiAppStockNoPrice => '沒有股價';
 
   @override
-  String get featuresStocksPerformanceFlowsTitle => '現金流與進出紀錄';
+  String get uiAppStockNoPriceHint => '還沒有股價，算不出市值和損益。可以按「更新股價」再查一次。';
 
   @override
-  String get featuresStocksPerformanceFlowDate => '日期';
+  String get uiAppStockNoPriceDelisted => '已經下市，沒有股價，算不出市值和損益。';
 
   @override
-  String get featuresStocksPerformanceFlowKind => '類別';
+  String get uiAppStockNoPriceReadOnly => '還沒有股價，算不出市值和損益。';
 
   @override
-  String get featuresStocksPerformanceFlowSymbol => '標的';
+  String get uiAppStockNoRate => '沒有匯率';
 
   @override
-  String get featuresStocksPerformanceFlowDirection => '方向';
+  String get uiAppStockNoDay => '沒有漲跌資料';
 
   @override
-  String get featuresStocksPerformanceFlowAmount => '金額';
+  String get uiAppStockNeverHeld => '還沒有買賣';
 
   @override
-  String get featuresStocksPerformanceFlowIn => '投入 (+)';
+  String get uiAppStockSortTitle => '排序';
 
   @override
-  String get featuresStocksPerformanceFlowOut => '取回 (-)';
+  String uiAppStockSortAgain(Object order) {
+    return '$order，再按一次反過來';
+  }
 
   @override
-  String get featuresStocksPerformanceFlowsEmpty => '此區間內無資金進出與交易紀錄';
+  String uiAppStockSortIs(Object name, Object order) {
+    return '排序：$name，$order';
+  }
+
+  @override
+  String get uiAppStockSeePrice => '換看現價';
+
+  @override
+  String get uiAppStockSeeProfit => '換看損益';
+
+  @override
+  String get uiAppStockMarketValue => '市值';
+
+  @override
+  String get uiAppStockReturnRate => '報酬率';
+
+  @override
+  String get uiAppStockDayChange => '今天漲跌';
+
+  @override
+  String get uiAppStockSymbol => '股票代號';
+
+  @override
+  String get uiAppStockSymbolOrName => '股票代號或名稱';
+
+  @override
+  String get uiAppStockEmpty => '記下買進，就能看到市值和損益';
+
+  @override
+  String get uiAppStockEmptyHint => '先加入一檔股票，再記買進。';
+
+  @override
+  String get uiAppStockEmptyReadOnly => '這本帳本還沒有股票。';
+
+  @override
+  String get uiAppStockAddStock => '加入股票';
+
+  @override
+  String get uiAppStockAddStockHint => '還沒有買，先放進清單';
+
+  @override
+  String get uiAppStockAddTitle => '要記什麼';
+
+  @override
+  String uiAppStockAddedStock(Object name) {
+    return '已加入 $name';
+  }
+
+  @override
+  String uiAppStockSavedStock(Object name) {
+    return '已改好 $name';
+  }
+
+  @override
+  String get uiAppStockEditStock => '改名稱與類型';
+
+  @override
+  String get uiAppStockNoMatch => '沒有符合的股票';
+
+  @override
+  String uiAppStockNoMatchHint(Object query) {
+    return '找不到「$query」。可以試試代號或名稱的一部分。';
+  }
+
+  @override
+  String get uiAppStockHoldings => '持股';
+
+  @override
+  String get uiAppStockTrades => '交易';
+
+  @override
+  String get uiAppStockDividends => '股利';
+
+  @override
+  String get uiAppStockProfitTab => '損益';
+
+  @override
+  String get uiAppStockPlans => '定期定額';
+
+  @override
+  String uiAppStockSoldOut(Object count) {
+    return '目前沒有持股 $count 檔';
+  }
+
+  @override
+  String get uiAppStockHide => '收起';
+
+  @override
+  String get uiAppStockShow => '展開';
+
+  @override
+  String get uiAppStockHideSold => '收起沒有持股的股票';
+
+  @override
+  String get uiAppStockShowSold => '展開沒有持股的股票';
+
+  @override
+  String get uiAppStockUpdatePrices => '更新股價';
+
+  @override
+  String get uiAppStockUpdatingPrices => '更新中';
+
+  @override
+  String uiAppStockPricesUpdated(Object count) {
+    return '$count 檔股價更新好了';
+  }
+
+  @override
+  String uiAppStockPricesPartly(Object count, Object names) {
+    return '更新了 $count 檔。查不到的保留原本的價格：$names';
+  }
+
+  @override
+  String get uiAppStockPricesFailed => '暫時查不到股價，保留原本的價格，等一下再試一次';
+
+  @override
+  String get uiAppStockNothingToUpdate => '沒有需要更新的股票，已下市的不會查';
+
+  @override
+  String get uiAppStockSettings => '股票設定';
+
+  @override
+  String get uiAppStockSettingsHint => '漲跌顏色、手續費、稅率、下市';
+
+  @override
+  String get uiAppStockSearch => '搜尋股票名稱或代號';
+
+  @override
+  String get uiAppStockSearchClose => '關閉搜尋';
+
+  @override
+  String get uiAppStockReadOnly => '唯讀';
+
+  @override
+  String get uiAppStockMyProfit => '我的帳面損益';
+
+  @override
+  String uiAppStockPriceIs(Object price) {
+    return '現價 $price';
+  }
+
+  @override
+  String uiAppStockUpSpoken(Object amount) {
+    return '上漲 $amount';
+  }
+
+  @override
+  String uiAppStockDownSpoken(Object amount) {
+    return '下跌 $amount';
+  }
+
+  @override
+  String get uiAppStockAvgCost => '平均成本';
+
+  @override
+  String get uiAppStockShareOfAll => '占全部股票';
+
+  @override
+  String get uiAppStockSellNet => '現在賣出，大約拿回';
+
+  @override
+  String get uiAppStockDividendRate => '含股利報酬率';
+
+  @override
+  String get uiAppStockChart => '股價走勢';
+
+  @override
+  String get uiAppStockMyCost => '我的成本';
+
+  @override
+  String get uiAppStockChartTwOnly => '走勢圖目前只有台股。';
+
+  @override
+  String get uiAppStockChartFailed => '暫時讀不到股價走勢';
+
+  @override
+  String get uiAppStockChartEmpty => '這段期間沒有股價';
+
+  @override
+  String get uiAppStockRange => '期間';
+
+  @override
+  String get uiAppStockSpan1m => '近 1 個月';
+
+  @override
+  String get uiAppStockSpan3m => '近 3 個月';
+
+  @override
+  String get uiAppStockSpan6m => '近 6 個月';
+
+  @override
+  String get uiAppStockSpan1y => '近 1 年';
+
+  @override
+  String get uiAppStockSpanAll => '這段期間';
+
+  @override
+  String get uiAppStockRange1m => '1月';
+
+  @override
+  String get uiAppStockRange3m => '3月';
+
+  @override
+  String get uiAppStockRange6m => '6月';
+
+  @override
+  String get uiAppStockRangeYtd => '今年';
+
+  @override
+  String get uiAppStockRange1y => '1年';
+
+  @override
+  String get uiAppStockRangeAll => '全部';
+
+  @override
+  String uiAppStockRangeUp(Object range, Object percent) {
+    return '$range漲了 $percent';
+  }
+
+  @override
+  String uiAppStockRangeDown(Object range, Object percent) {
+    return '$range跌了 $percent';
+  }
+
+  @override
+  String uiAppStockRangeFlat(Object range) {
+    return '$range持平';
+  }
+
+  @override
+  String get uiAppStockStockGone => '這檔股票已經不在清單裡';
+
+  @override
+  String get uiAppStockStockGoneHint => '可能在別的地方刪掉了。';
+
+  @override
+  String uiAppStockStockMenu(Object name) {
+    return '$name 的更多動作';
+  }
+
+  @override
+  String get uiAppStockRecordBuy => '記買進';
+
+  @override
+  String get uiAppStockRecordSell => '記賣出';
+
+  @override
+  String get uiAppStockRecordDividend => '記股利';
+
+  @override
+  String get uiAppStockRecords => '紀錄';
+
+  @override
+  String get uiAppStockNoRecords => '還沒有買賣或股利紀錄';
+
+  @override
+  String get uiAppStockRecordsFailed => '讀不到買賣和股利紀錄';
+
+  @override
+  String uiAppStockCountRecords(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String uiAppStockBoughtShares(Object count) {
+    return '買進 $count 股';
+  }
+
+  @override
+  String uiAppStockSoldShares(Object count) {
+    return '賣出 $count 股';
+  }
+
+  @override
+  String get uiAppStockDayTrade => '現股當沖';
+
+  @override
+  String get uiAppStockDayTradeHint => '同一天、同一個帳戶先買再賣，交易稅減半';
+
+  @override
+  String get uiAppStockFromDividend => '股利產生';
+
+  @override
+  String get uiAppStockFromDividendHint => '這一筆是股利產生的，請從股利紀錄修改。';
+
+  @override
+  String get uiAppStockFree => '配股';
+
+  @override
+  String get uiAppStockCashDividend => '現金股利';
+
+  @override
+  String uiAppStockPlusShares(Object count) {
+    return '配股 $count 股';
+  }
+
+  @override
+  String uiAppStockReinvested(Object count) {
+    return '再投入買 $count 股';
+  }
+
+  @override
+  String get uiAppStockWaiting => '等入帳';
+
+  @override
+  String get uiAppStockBuy => '買進';
+
+  @override
+  String get uiAppStockSell => '賣出';
+
+  @override
+  String uiAppStockInCurrency(Object what, Object currency) {
+    return '$what（$currency）';
+  }
+
+  @override
+  String get uiAppStockPriceEach => '每股價格';
+
+  @override
+  String get uiAppStockPickStock => '選一檔股票';
+
+  @override
+  String get uiAppStockSellAll => '全部賣出';
+
+  @override
+  String get uiAppStockOneLot => '1 張（1,000 股）';
+
+  @override
+  String uiAppStockCloseOn(Object date, Object price) {
+    return '用$date的價格 $price';
+  }
+
+  @override
+  String uiAppStockUsePrice(Object price) {
+    return '用現價 $price';
+  }
+
+  @override
+  String get uiAppStockFee => '手續費';
+
+  @override
+  String get uiAppStockTax => '交易稅';
+
+  @override
+  String get uiAppStockAuto => '自動';
+
+  @override
+  String get uiAppStockAutoLater => '自動計算';
+
+  @override
+  String get uiAppStockBackToAuto => '改回自動';
+
+  @override
+  String get uiAppStockOldAccount => '原本的帳戶（已停用或刪除）';
+
+  @override
+  String uiAppStockAmountIs(Object amount) {
+    return '成交 $amount';
+  }
+
+  @override
+  String uiAppStockFeeIs(Object amount) {
+    return '手續費 $amount';
+  }
+
+  @override
+  String uiAppStockTaxIs(Object amount) {
+    return '稅 $amount';
+  }
+
+  @override
+  String get uiAppStockYouPay => '要付';
+
+  @override
+  String get uiAppStockYouGet => '會拿回';
+
+  @override
+  String get uiAppStockAboutOutcome => '大約賺賠';
+
+  @override
+  String get uiAppStockNeedStock => '選一檔股票';
+
+  @override
+  String get uiAppStockNeedShares => '輸入大於 0 的股數';
+
+  @override
+  String get uiAppStockNeedPrice => '輸入大於 0 的價格';
+
+  @override
+  String get uiAppStockFeeInvalid => '手續費要是 0 以上的數字';
+
+  @override
+  String get uiAppStockTaxInvalid => '交易稅要是 0 以上的數字';
+
+  @override
+  String uiAppStockTooMany(Object count) {
+    return '超過持股，這天最多可以賣 $count 股';
+  }
+
+  @override
+  String get uiAppStockLoadingRecords => '還在讀取之前的紀錄，讀到就會存';
+
+  @override
+  String get uiAppStockRecordsNeeded => '讀不到帳戶或之前的紀錄，要先讀到才能存。內容都留著，等一下再按一次。';
+
+  @override
+  String get uiAppStockFormLoadFailed => '讀不到帳戶或之前的紀錄，要先讀到才能存。';
+
+  @override
+  String uiAppStockSavedBuy(Object name, Object count) {
+    return '已記 $name 買進 $count 股';
+  }
+
+  @override
+  String uiAppStockSavedSell(Object name, Object count) {
+    return '已記 $name 賣出 $count 股';
+  }
+
+  @override
+  String uiAppStockSavedEdit(Object name) {
+    return '已改好 $name';
+  }
+
+  @override
+  String uiAppStockSavedDividend(Object name) {
+    return '已記 $name 股利';
+  }
+
+  @override
+  String get uiAppStockDeleteBuy => '刪除這筆買進？';
+
+  @override
+  String get uiAppStockDeleteSell => '刪除這筆賣出？';
+
+  @override
+  String uiAppStockDeleteTradeHint(
+    Object name,
+    Object date,
+    Object count,
+    Object price,
+  ) {
+    return '$name，$date，$count 股，每股 $price。股數、成本和損益會重新計算。';
+  }
+
+  @override
+  String get uiAppStockSaveUnsure =>
+      '已經送出，但還不確定有沒有存好。先不要重新輸入，連線後按「查一下有沒有存好」，不會變成兩筆。';
+
+  @override
+  String get uiAppStockSaveAbsent => '剛才那次沒有存到。內容都留著，再按一次就會重新送出。';
+
+  @override
+  String get uiAppStockSaveOffline => '連不上網路，還沒有存。內容都留著，連線後再按一次。';
+
+  @override
+  String get uiAppStockSaveNotSent => '伺服器暫時沒有回應，還沒有存。內容都留著，等一下再試一次。';
+
+  @override
+  String get uiAppStockChangeUnsure => '還不確定有沒有改好。請再按一次，重複按結果也一樣。';
+
+  @override
+  String get uiAppStockChangedElsewhere => '這筆剛才在別的地方改過，所以沒有存。請關掉後重新打開再改。';
+
+  @override
+  String get uiAppStockGone => '這筆已經在別的地方刪掉了，沒有存到。';
+
+  @override
+  String get uiAppStockCheckAgain => '查一下有沒有存好';
+
+  @override
+  String get uiAppStockLeaveUnsure => '還不確定有沒有存好，要先離開嗎？';
+
+  @override
+  String get uiAppStockLeaveUnsureHint => '離開後請到紀錄看看，沒有的話再記一次。';
+
+  @override
+  String get uiAppStockLeave => '先離開';
+
+  @override
+  String get uiAppStockCashTotalHint => '填實際入帳的金額';
+
+  @override
+  String get uiAppStockGiftShares => '配股';
+
+  @override
+  String uiAppStockHeldThen(Object count) {
+    return '這天有 $count 股';
+  }
+
+  @override
+  String uiAppStockPerShare(Object amount) {
+    return '平均每股 $amount 元';
+  }
+
+  @override
+  String uiAppStockPerShareIn(Object amount) {
+    return '平均每股 $amount';
+  }
+
+  @override
+  String get uiAppStockPaidOn => '日期';
+
+  @override
+  String get uiAppStockPaidInto => '入款帳戶';
+
+  @override
+  String get uiAppStockNotFilled => '還沒填';
+
+  @override
+  String get uiAppStockNeedDividend => '現金股利和配股至少填一個';
+
+  @override
+  String get uiAppStockNeedPaidInto => '選股利入帳的帳戶';
+
+  @override
+  String get uiAppStockNeedReinvest => '填再買進的股數和價格，金額不能超過現金股利';
+
+  @override
+  String get uiAppStockReinvest => '用股利再買進';
+
+  @override
+  String get uiAppStockReinvestHint => '會自動加一筆買進';
+
+  @override
+  String get uiAppStockReinvestShares => '買進股數';
+
+  @override
+  String get uiAppStockReinvestPrice => '買進價格';
+
+  @override
+  String get uiAppStockEditDividend => '編輯股利';
+
+  @override
+  String get uiAppStockDeleteDividend => '刪除這筆股利？';
+
+  @override
+  String uiAppStockDeleteDividendHint(Object name, Object date, Object amount) {
+    return '$name，$date，$amount。入帳帳戶的餘額會扣回這筆股利。';
+  }
+
+  @override
+  String uiAppStockDeleteDividendGiftHint(
+    Object name,
+    Object date,
+    Object amount,
+  ) {
+    return '$name，$date，$amount。這筆股利產生的買進也會一起刪掉，股數會變少。';
+  }
+
+  @override
+  String get uiAppStockNeedSymbol => '輸入股票代號';
+
+  @override
+  String get uiAppStockTwSymbolWrong => '台股代號是 1 到 8 個數字或英文字母';
+
+  @override
+  String get uiAppStockUsSymbolWrong => '美股代號是英文字母開頭，例如 AAPL';
+
+  @override
+  String get uiAppStockSymbolMissing => '查不到這個代號，請確認有沒有打錯。名稱可以自己填。';
+
+  @override
+  String get uiAppStockStockType => '類型';
+
+  @override
+  String get uiAppStockStockTypeHint => '賣出時的交易稅率不同';
+
+  @override
+  String get uiAppStockStockTypeEditHint => '改類型後，沒有自己填過的交易稅會重新計算。';
+
+  @override
+  String get uiAppStockMarkDelisted => '標示為已下市';
+
+  @override
+  String get uiAppStockDelistHint => '之後不會再查股價';
+
+  @override
+  String get uiAppStockRelist => '取消已下市';
+
+  @override
+  String uiAppStockDelistedDone(Object name) {
+    return '$name 標示為已下市，之後不會再查股價';
+  }
+
+  @override
+  String uiAppStockRelistedDone(Object name) {
+    return '$name 取消已下市，之後會再查股價';
+  }
+
+  @override
+  String get uiAppStockDeleteStock => '刪除這檔股票';
+
+  @override
+  String uiAppStockDeleteStockTitle(Object name) {
+    return '刪除 $name？';
+  }
+
+  @override
+  String uiAppStockDeleteStockHint(Object trades, Object dividends) {
+    return '$trades 筆買賣、$dividends 筆股利和它的定期定額會一起刪掉，不能復原。';
+  }
+
+  @override
+  String get uiAppStockDeleteStockAll => '所有買賣、股利和它的定期定額會一起刪掉，不能復原。';
+
+  @override
+  String get uiAppStockAddPlan => '新增定期定額';
+
+  @override
+  String get uiAppStockEditPlan => '編輯定期定額';
+
+  @override
+  String get uiAppStockPlanAmount => '每次扣款';
+
+  @override
+  String get uiAppStockNeedPlanAmount => '輸入每次要扣的金額';
+
+  @override
+  String get uiAppStockStartsOn => '從哪天開始';
+
+  @override
+  String get uiAppStockPaidFrom => '從哪個帳戶扣';
+
+  @override
+  String get uiAppStockEveryDay => '每天';
+
+  @override
+  String uiAppStockEveryWeek(Object day) {
+    return '每$day';
+  }
+
+  @override
+  String uiAppStockEveryMonth(Object day) {
+    return '每月 $day 日';
+  }
+
+  @override
+  String uiAppStockEveryYear(Object date) {
+    return '每年 $date';
+  }
+
+  @override
+  String get uiAppStockWeekday1 => '週一';
+
+  @override
+  String get uiAppStockWeekday2 => '週二';
+
+  @override
+  String get uiAppStockWeekday3 => '週三';
+
+  @override
+  String get uiAppStockWeekday4 => '週四';
+
+  @override
+  String get uiAppStockWeekday5 => '週五';
+
+  @override
+  String get uiAppStockWeekday6 => '週六';
+
+  @override
+  String get uiAppStockWeekday7 => '週日';
+
+  @override
+  String uiAppStockEachTime(Object amount) {
+    return '每次 $amount';
+  }
+
+  @override
+  String uiAppStockNextOn(Object date) {
+    return '下次 $date';
+  }
+
+  @override
+  String get uiAppStockNextSoon => '等收盤價出來就會記下買進';
+
+  @override
+  String uiAppStockAboutShares(Object count) {
+    return '照現價大約買 $count 股';
+  }
+
+  @override
+  String uiAppStockPlanTooSmall(Object price) {
+    return '現價 $price，這個金額買不到 1 股，那次就不會買。';
+  }
+
+  @override
+  String uiAppStockWillCatchUp(Object count) {
+    return '開始日在今天以前，會一次補記 $count 次買進。';
+  }
+
+  @override
+  String uiAppStockSavedPlan(Object name) {
+    return '已存好 $name 的定期定額';
+  }
+
+  @override
+  String get uiAppStockDeletePlan => '刪除這個定期定額？';
+
+  @override
+  String uiAppStockDeletePlanHint(Object name, Object amount) {
+    return '$name，每次 $amount。已經買進的紀錄會留著，之後不再買。';
+  }
+
+  @override
+  String get uiAppStockPlansActive => '使用中';
+
+  @override
+  String get uiAppStockPlansPaused => '已暫停';
+
+  @override
+  String get uiAppStockPaused => '已暫停';
+
+  @override
+  String get uiAppStockPausedHint => '恢復後從下一次開始買，暫停期間的不會補買。';
+
+  @override
+  String uiAppStockPlanSwitch(Object name) {
+    return '$name 定期定額';
+  }
+
+  @override
+  String uiAppStockPlanPaused(Object name) {
+    return '已暫停 $name 的定期定額';
+  }
+
+  @override
+  String uiAppStockPlanResumed(Object name) {
+    return '已恢復 $name 的定期定額';
+  }
+
+  @override
+  String get uiAppStockNoPlans => '固定時間買進，會自動幫你記下來';
+
+  @override
+  String get uiAppStockNoPlansHint => '設定金額和日期，到了那天就照收盤價記一筆買進。';
+
+  @override
+  String get uiAppStockNoPlansNoStock => '先加入一檔股票，再設定定期定額。';
+
+  @override
+  String get uiAppStockNoPlansReadOnly => '這本帳本還沒有定期定額。';
+
+  @override
+  String get uiAppStockNext30Days => '接下來 30 天會扣';
+
+  @override
+  String get uiAppStockNothingComing => '沒有要扣的';
+
+  @override
+  String get uiAppStockAll => '全部';
+
+  @override
+  String get uiAppStockAllStocks => '全部股票';
+
+  @override
+  String get uiAppStockNoTrades => '還沒有買賣紀錄';
+
+  @override
+  String get uiAppStockNoTradesHint => '記下第一筆買進，就會列在這裡。';
+
+  @override
+  String uiAppStockMonth(Object month) {
+    return '$month月';
+  }
+
+  @override
+  String uiAppStockYearMonth(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String uiAppStockYear(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String get uiAppStockEarlierYear => '前一年';
+
+  @override
+  String get uiAppStockLaterYear => '後一年';
+
+  @override
+  String get uiAppStockNoDividends => '還沒有股利紀錄';
+
+  @override
+  String get uiAppStockNoDividendsHint => '可以自己記，或自動查持有期間發過的股利。';
+
+  @override
+  String get uiAppStockNoDividendsReadOnly => '這本帳本還沒有股利紀錄。';
+
+  @override
+  String uiAppStockNoDividendYear(Object year) {
+    return '$year 年還沒有股利';
+  }
+
+  @override
+  String uiAppStockReceivedIn(Object year) {
+    return '$year 年已領';
+  }
+
+  @override
+  String get uiAppStockStillComing => '預計還會領 ';
+
+  @override
+  String get uiAppStockReceived => '已領';
+
+  @override
+  String get uiAppStockEstimated => '預估';
+
+  @override
+  String get uiAppStockEstimatedHint => '預估是照去年同一個月每股發的金額，乘上現在的股數。不是公司公告的。';
+
+  @override
+  String get uiAppStockByMonth => '每個月';
+
+  @override
+  String get uiAppStockSyncDividends => '自動查股利';
+
+  @override
+  String get uiAppStockSyncing => '正在查股利';
+
+  @override
+  String get uiAppStockSyncHint => '照你持有的期間，把發過的股利補進來';
+
+  @override
+  String get uiAppStockSyncingHint => '要幾分鐘，可以先看別頁';
+
+  @override
+  String uiAppStockSynced(Object count) {
+    return '補了 $count 筆股利';
+  }
+
+  @override
+  String get uiAppStockSyncedNone => '沒有要補的股利';
+
+  @override
+  String get uiAppStockSyncUnsure => '還沒收到結果，伺服器可能還在查。過幾分鐘往下拉更新看看。';
+
+  @override
+  String uiAppStockReviewCount(Object count) {
+    return '$count 筆要你確認';
+  }
+
+  @override
+  String get uiAppStockReviewHint => '自動查的時候沒有記下來';
+
+  @override
+  String get uiAppStockReviewTitle => '要確認的股利';
+
+  @override
+  String get uiAppStockNoSales => '還沒有賣出紀錄';
+
+  @override
+  String get uiAppStockNoSalesHint => '賣出股票後，賺賠會列在這裡。';
+
+  @override
+  String get uiAppStockByStock => '依個股';
+
+  @override
+  String get uiAppStockByYear => '依年份';
+
+  @override
+  String get uiAppStockBySale => '每一筆';
+
+  @override
+  String get uiAppStockAllYears => '全部年份';
+
+  @override
+  String uiAppStockSoldTimes(Object count) {
+    return '賣出 $count 次';
+  }
+
+  @override
+  String get uiAppStockFeeTitle => '手續費';
+
+  @override
+  String get uiAppStockTaxTitle => '賣出的交易稅';
+
+  @override
+  String get uiAppStockFeeRate => '手續費率';
+
+  @override
+  String get uiAppStockFeeDiscount => '折扣';
+
+  @override
+  String get uiAppStockFeeMinLot => '整股最低';
+
+  @override
+  String get uiAppStockFeeMinOdd => '零股最低';
+
+  @override
+  String get uiAppStockTaxStock => '股票';
+
+  @override
+  String get uiAppStockTaxEtf => 'ETF';
+
+  @override
+  String get uiAppStockTaxWarrant => '權證';
+
+  @override
+  String get uiAppStockTaxMin => '最低';
+
+  @override
+  String get uiAppStockZheUnit => '折';
+
+  @override
+  String get uiAppStockYuanUnit => '元';
+
+  @override
+  String uiAppStockFeeExample(Object fee, Object tax) {
+    return '例如成交 100,000 元：手續費 $fee 元，賣出股票再加交易稅 $tax 元。';
+  }
+
+  @override
+  String uiAppStockSettingPositive(Object most) {
+    return '要大於 0，最多 $most';
+  }
+
+  @override
+  String uiAppStockSettingRange(Object most) {
+    return '要是 0 到 $most';
+  }
+
+  @override
+  String uiAppStockSettingWhole(Object most) {
+    return '要是 0 到 $most 的整數';
+  }
+
+  @override
+  String get uiAppStockSettingsSaved => '已存好股票設定';
+
+  @override
+  String get uiAppStockDayPartialUnknown => '有股票的漲跌還沒有資料，沒有算進去';
+
+  @override
+  String uiAppStockDayGain(Object day) {
+    return '$day賺賠';
+  }
+
+  @override
+  String get uiAppStockDividendUnknown => '有外幣股利還沒有匯率，所以先不算總報酬';
+
+  @override
+  String uiAppStockNoRateHint(Object currency) {
+    return '還沒有 $currency 的匯率，所以沒有算進總市值和總報酬。';
+  }
+
+  @override
+  String get uiAppStockFalling => '由大到小';
+
+  @override
+  String get uiAppStockRising => '由小到大';
+
+  @override
+  String get uiAppStockFirstBuy => '記第一筆買進';
+
+  @override
+  String get uiAppStockAddOnly => '只加入股票';
+
+  @override
+  String get uiAppStockNotHeld => '目前沒有持股';
+
+  @override
+  String uiAppStockStockCount(Object count) {
+    return '$count 檔';
+  }
+
+  @override
+  String uiAppStockPricesNone(Object names) {
+    return '查不到股價，都保留原本的價格：$names';
+  }
+
+  @override
+  String get uiAppStockPricesOffline => '連不上網路，股價沒有更新';
+
+  @override
+  String uiAppStockAndMore(Object count) {
+    return '等 $count 檔';
+  }
+
+  @override
+  String get uiAppStockCostAll => '總成本';
+
+  @override
+  String get uiAppStockProfitRate => '帳面報酬率';
+
+  @override
+  String get uiAppStockAboutTwd => '約當台幣';
+
+  @override
+  String get uiAppStockPrice => '現價';
+
+  @override
+  String get uiAppStockUs => '美股';
+
+  @override
+  String uiAppStockDividendMonths(Object months) {
+    return '$months配息';
+  }
+
+  @override
+  String get uiAppStockNetFee => '已扣手續費';
+
+  @override
+  String get uiAppStockNetTax => '、稅';
+
+  @override
+  String uiAppStockEachPrice(Object price) {
+    return '每股 $price';
+  }
+
+  @override
+  String uiAppStockAllRecords(Object count) {
+    return '看全部 $count 筆';
+  }
+
+  @override
+  String uiAppStockCanSell(Object count) {
+    return '最多可以賣 $count 股';
+  }
+
+  @override
+  String uiAppStockCanSellLater(Object count) {
+    return '之後還有賣出，這天最多可以賣 $count 股';
+  }
+
+  @override
+  String get uiAppStockNothingToSell => '這天沒有持股可以賣';
+
+  @override
+  String uiAppStockAfterShares(Object count) {
+    return '之後持有 $count 股';
+  }
+
+  @override
+  String get uiAppStockStatusHint => '已下市的不會再查股價';
 
   @override
   String get offlineDraftsLogoutWarningTitle => '仍有未送出的草稿';
 
   @override
   String offlineDraftsLogoutWarningHint(Object count) {
-    return '你有 $count 筆草稿尚未入帳。登出後草稿會保留在本機，以同一個帳號登入時可以再次找到；它們不會自動入帳。';
+    return '你有 $count 筆草稿尚未入帳。登出後草稿會保留在這台裝置，以同一個帳號登入時可以再次找到；它們不會自動入帳。';
   }
-
-  @override
-  String get settingsWidgetHideAmountsTitle => 'Widget 隱藏金額';
-
-  @override
-  String get settingsWidgetHideAmountsSubtitle => '桌面 Widget 預設不顯示金額，避免財務資訊外洩';
 
   @override
   String get uxBookkeeping => '記帳';
 
   @override
-  String get uxLedgerTools => '帳務管理';
+  String get uiAppInvest => '投資';
 
   @override
-  String get uxBudgetsAndReports => '預算與報表';
+  String get uiAppReports => '報表';
 
   @override
-  String get uxSettingsAndHelp => '設定與說明';
+  String get uiAppNavigation => '主要導覽';
 
   @override
-  String get uxPreferences => '個人偏好';
+  String get uiAppAddHint => '長按可選支出、收入或轉帳';
 
   @override
-  String get uxSecurity => '帳號與安全';
+  String get uiAppAddReadOnly => '這本帳本是唯讀，不能記帳。可以切換到其他帳本，或請擁有者開放編輯。';
 
   @override
-  String get uxNotificationsAndIntegrations => '通知與整合';
+  String get uiAppLedgerShared => '共用帳本';
 
   @override
-  String get uxDataAndAdmin => '資料與管理';
+  String uiAppLedgerNow(Object name) {
+    return '目前帳本：$name';
+  }
 
   @override
-  String get uxTransactionDetails => '交易細節';
+  String uiAppAddToLedger(Object name) {
+    return '記到$name';
+  }
 
   @override
-  String get uxIncludedInStats => '僅顯示計入統計的交易';
+  String get uiAppEditNavTitle => '選擇底部的兩格';
 
   @override
-  String get uxAdvancedOptions => '進階選項';
+  String get uiAppEditNavHint => '首頁、記一筆和更多的位置固定。沒選的項目都在「更多」裡。';
 
   @override
-  String get uxDrafts => '待處理草稿';
+  String get uiAppNavLeft => '左邊';
 
   @override
-  String get uxStockTools => '股票工具';
+  String get uiAppNavRight => '右邊';
 
   @override
-  String get uxStockView => '股票頁面';
+  String get uiAppNavSwap => '左右對調';
 
   @override
-  String get uxReportOptions => '報表選項';
+  String get uiAppHideAmounts => '隱藏金額';
 
   @override
-  String get uxViewReports => '查看報表';
+  String get uiAppShowAmounts => '顯示金額';
 
   @override
-  String get uxViewAllTransactions => '查看全部交易';
+  String get uiAppAmountHidden => '金額已隱藏';
 
   @override
-  String get uxDashboardDetails => '財務分析';
+  String uiAppUp(Object amount) {
+    return '上漲 $amount';
+  }
+
+  @override
+  String uiAppDown(Object amount) {
+    return '下跌 $amount';
+  }
+
+  @override
+  String get uiAppUndo => '復原';
+
+  @override
+  String get uiAppRetry => '再試一次';
+
+  @override
+  String get uiAppDone => '完成';
+
+  @override
+  String get uiAppYesterday => '昨天';
+
+  @override
+  String get uiAppWeekdays => '週一,週二,週三,週四,週五,週六,週日';
+
+  @override
+  String get uiAppPickDate => '選擇日期';
+
+  @override
+  String get uiAppLoading => '讀取中';
+
+  @override
+  String uiAppRemoveFilter(Object name) {
+    return '移除「$name」';
+  }
+
+  @override
+  String get uiAppErrorTitle => '暫時讀不到資料';
+
+  @override
+  String get uiAppErrorBody => '你的資料沒有受影響。確認網路後再試一次。';
+
+  @override
+  String uiAppProgressUsed(Object used) {
+    return '已用 $used%';
+  }
+
+  @override
+  String uiAppProgressKept(Object kept) {
+    return '固定支出先留 $kept%';
+  }
+
+  @override
+  String uiAppProgressOver(Object over) {
+    return '超出 $over%';
+  }
+
+  @override
+  String get uiAppGainColor => '漲跌顏色';
+
+  @override
+  String get uiAppGainRed => '紅漲綠跌';
+
+  @override
+  String get uiAppGainGreen => '綠漲紅跌';
+
+  @override
+  String get uiAppChoose => '請選擇';
+
+  @override
+  String get uiAddSave => '存好';
+
+  @override
+  String get uiAddSaveEdit => '存好修改';
+
+  @override
+  String get uiAddEditExpense => '編輯支出';
+
+  @override
+  String get uiAddEditIncome => '編輯收入';
+
+  @override
+  String get uiAddEditTransfer => '編輯轉帳';
+
+  @override
+  String uiAddAmountIs(Object amount, Object currency) {
+    return '金額 $amount $currency';
+  }
+
+  @override
+  String get uiAddNeedAmount => '先輸入金額';
+
+  @override
+  String get uiAddNotPositive => '金額要大於 0';
+
+  @override
+  String get uiAddDivideByZero => '不能除以 0';
+
+  @override
+  String get uiAddTooBig => '金額超過上限';
+
+  @override
+  String get uiAddNowCommon => '這個時間常用';
+
+  @override
+  String get uiAddCommon => '常用分類';
+
+  @override
+  String get uiAddAllCategories => '全部分類';
+
+  @override
+  String get uiAddNeedCategory => '選一個分類';
+
+  @override
+  String get uiAddNoCategories => '還沒有可以選的子分類。到「更多」的「分類管理」新增後就能記帳。';
+
+  @override
+  String get uiAddNoChildren => '這個分類底下還沒有子分類';
+
+  @override
+  String get uiAddSearchCategory => '搜尋分類或店名';
+
+  @override
+  String get uiAddCategoryNotFound => '沒有符合的分類';
+
+  @override
+  String uiAddUsedAt(Object shop) {
+    return '記過「$shop」';
+  }
+
+  @override
+  String get uiAddPickAccount => '選擇帳戶';
+
+  @override
+  String get uiAddPickDate => '選日期';
+
+  @override
+  String get uiAddNote => '店名或備註';
+
+  @override
+  String get uiAddTags => '標籤';
+
+  @override
+  String get uiAddPhotos => '照片';
+
+  @override
+  String uiAddPhotoCount(Object count) {
+    return '照片 $count';
+  }
+
+  @override
+  String get uiAddScan => '掃收據';
+
+  @override
+  String get uiAddMore => '更多';
+
+  @override
+  String get uiAddExcludeHint => '不算進收支、預算和報表，帳戶餘額仍會變動';
+
+  @override
+  String get uiAddSearchTag => '搜尋或新增標籤';
+
+  @override
+  String uiAddCreateTag(Object name) {
+    return '新增「$name」';
+  }
+
+  @override
+  String get uiAddNoTags => '還沒有標籤，輸入名稱就能新增';
+
+  @override
+  String uiAddTagsFull(Object count) {
+    return '一筆最多 $count 個標籤';
+  }
+
+  @override
+  String get uiAddMorePhotos => '再加照片';
+
+  @override
+  String get uiAddViewPhoto => '看大圖';
+
+  @override
+  String get uiAddRemovePhoto => '移除照片';
+
+  @override
+  String get uiAddPhotoDenied => '沒有相機或相簿的權限。到手機的設定開啟後再試一次。';
+
+  @override
+  String get uiAddPhotosLost => '上次選的照片已經不在手機的暫存區，請重新加入。';
+
+  @override
+  String uiAddPhotosRejected(Object reason) {
+    return '交易已經記好，但照片沒有上傳：$reason';
+  }
+
+  @override
+  String uiAddAboutTwd(Object amount) {
+    return '約 NT\$$amount';
+  }
+
+  @override
+  String get uiAddSystemRate => '用系統匯率';
+
+  @override
+  String uiAddRate(Object rate) {
+    return '匯率 $rate';
+  }
+
+  @override
+  String uiAddRateManual(Object rate) {
+    return '自訂匯率 $rate';
+  }
+
+  @override
+  String uiAddFeeRate(Object rate) {
+    return '手續費 $rate%';
+  }
+
+  @override
+  String uiAddFeeManual(Object amount) {
+    return '手續費 $amount';
+  }
+
+  @override
+  String get uiAddRateTitle => '匯率與手續費';
+
+  @override
+  String get uiAddFeeInvalid => '手續費要是 0 以上的數字';
+
+  @override
+  String get uiAddSearchCurrency => '搜尋或輸入三個字母的代碼';
+
+  @override
+  String uiAddUseCurrency(Object currency) {
+    return '使用 $currency';
+  }
+
+  @override
+  String uiAddCurrencyFollowed(Object currency) {
+    return '幣別跟著帳戶改成 $currency 了';
+  }
+
+  @override
+  String uiAddCurrencyBack(Object currency) {
+    return '改回 $currency';
+  }
+
+  @override
+  String get uiAddFrom => '轉出';
+
+  @override
+  String get uiAddTo => '轉入';
+
+  @override
+  String get uiAddSwap => '轉出和轉入對調';
+
+  @override
+  String get uiAddNeedFrom => '選擇轉出帳戶';
+
+  @override
+  String get uiAddNeedTo => '選擇轉入帳戶';
+
+  @override
+  String get uiAddCrossCurrency => '兩個帳戶的幣別不同，請分開記一筆支出和一筆收入';
+
+  @override
+  String uiAddAfter(Object name) {
+    return '轉出後 $name 剩下';
+  }
+
+  @override
+  String get uiAddTransferLocked => '要換帳戶，請刪掉這筆轉帳後重新記。';
+
+  @override
+  String get uiAddTransferNoExtras => '轉帳不能加標籤和照片，剛才選的不會存進去。';
+
+  @override
+  String get uiAddContinuous => '連續記帳';
+
+  @override
+  String get uiAddContinuousOn => '連續記帳中';
+
+  @override
+  String uiAddTally(Object count) {
+    return '已記 $count 筆';
+  }
+
+  @override
+  String uiAddTallyDrafts(Object count) {
+    return '草稿 $count 筆';
+  }
+
+  @override
+  String uiAddSaved(Object item) {
+    return '已記 $item';
+  }
+
+  @override
+  String uiAddEdited(Object item) {
+    return '已改好 $item';
+  }
+
+  @override
+  String uiAddTodayTotal(Object amount) {
+    return '今天共 $amount';
+  }
+
+  @override
+  String uiAddUndone(Object item) {
+    return '已復原 $item';
+  }
+
+  @override
+  String get uiAddUndoGone => '這一筆已經不在帳上了';
+
+  @override
+  String get uiAddUndoOtherLedger => '已經換到別的帳本，沒有復原。切回原本的帳本後再刪除這一筆。';
+
+  @override
+  String get uiAddUndoFailed => '沒有復原成功，這一筆可能還在帳上。請到交易清單確認。';
+
+  @override
+  String get uiAddUnsure => '上次可能已經記好，目前無法確認。內容都留著，連線後再按一次「存好」，不會變成兩筆。';
+
+  @override
+  String uiAddLast(Object item) {
+    return '上次還沒存：$item';
+  }
+
+  @override
+  String get uiAddResume => '接續';
+
+  @override
+  String get uiAddOffline => '連不上伺服器，還不確定有沒有存到。內容都留著，連線後再按一次就好。';
+
+  @override
+  String get uiAddServerBusy => '伺服器暫時沒有回應。內容都留著，等一下再試一次。';
+
+  @override
+  String get uiAddRefused => '伺服器沒有接受這次的內容。請檢查金額、分類與帳戶，再試一次。';
+
+  @override
+  String get uiAddOddReply =>
+      '收到的回應不對，可能是公共 Wi-Fi 要先登入。內容都留著，連上網路後再按一次，不會變成兩筆。';
+
+  @override
+  String get uiAddScanFailed => '沒有辨識成功，請自己輸入金額。';
+
+  @override
+  String get uiAddOtherLedger => '你已經換到別的帳本，這一筆記在原本的帳本。';
+
+  @override
+  String get uiAddEditGone => '這筆已經在別的地方刪掉了，沒有存到。';
+
+  @override
+  String get uiAddConflictTitle => '這筆剛才在別的地方改過';
+
+  @override
+  String get uiAddConflictHint => '先看現在的內容，再決定要留哪一個。';
+
+  @override
+  String get uiAddConflictLatest => '現在的內容';
+
+  @override
+  String get uiAddConflictMine => '你改的';
+
+  @override
+  String get uiAddConflictUseLatest => '改用現在的內容';
+
+  @override
+  String get uiAddConflictUseMine => '存我改的';
+
+  @override
+  String get uiAddDiscardTitle => '放棄這次的修改？';
+
+  @override
+  String get uiAddDiscard => '放棄修改';
+
+  @override
+  String get uiAddKeepEditing => '繼續編輯';
+
+  @override
+  String get uiAddKeyAdd => '加';
+
+  @override
+  String get uiAddKeySubtract => '減';
+
+  @override
+  String get uiAddKeyMultiply => '乘以';
+
+  @override
+  String get uiAddKeyDivide => '除以';
+
+  @override
+  String get uiAddKeyPoint => '小數點';
+
+  @override
+  String get uiAddKeyDelete => '刪除一個數字，長按全部清除';
+
+  @override
+  String get uiAddKeyDoubleZero => '兩個零';
+
+  @override
+  String get uiAddOtherCurrency => '其他幣別';
+
+  @override
+  String get uiAddCurrencyCode => '三個字母的幣別代碼';
+
+  @override
+  String get uiAddNoAccount => '不指定帳戶';
+
+  @override
+  String get uiAppHomeReadOnly => '唯讀';
+
+  @override
+  String get uiAppHomeSearch => '搜尋交易';
+
+  @override
+  String get uiAppHomeTodo => '待處理';
+
+  @override
+  String uiAppHomeTodoCount(Object count) {
+    return '待處理，$count 件';
+  }
+
+  @override
+  String get uiAppHomeTodoEmpty => '目前沒有要處理的事';
+
+  @override
+  String uiAppHomeTodoMore(Object count) {
+    return '還有 $count 件';
+  }
+
+  @override
+  String get uiAppHomeNetWorth => '總資產';
+
+  @override
+  String get uiAppHomeMonthExpense => '本月支出';
+
+  @override
+  String uiAppHomeUnpriced(Object count) {
+    return '$count 檔股票沒有股價，沒算進去';
+  }
+
+  @override
+  String uiAppHomeNoRate(Object codes) {
+    return '$codes 沒有匯率，沒算進去';
+  }
+
+  @override
+  String uiAppHomeInvoices(Object count) {
+    return '$count 張發票待確認';
+  }
+
+  @override
+  String get uiAppHomeInvoicesDo => '去確認';
+
+  @override
+  String get uiAppHomeInvoicesWeb => '會打開網頁版';
+
+  @override
+  String uiAppHomeUncategorized(Object count) {
+    return '$count 筆還沒分類';
+  }
+
+  @override
+  String get uiAppHomeUncategorizedDo => '去分類';
+
+  @override
+  String uiAppHomeRecurring(Object count) {
+    return '$count 筆固定收支停住了';
+  }
+
+  @override
+  String get uiAppHomeRecurringDo => '去修正';
+
+  @override
+  String uiAppHomeShortfall(Object date) {
+    return '$date 銀行餘額可能不夠';
+  }
+
+  @override
+  String get uiAppHomeShortfallDo => '看帳戶';
+
+  @override
+  String get uiAppHomeRecent => '最近交易';
+
+  @override
+  String get uiAppHomeAll => '全部';
+
+  @override
+  String get uiAppHomeRecentEmpty => '這個月還沒有紀錄';
+
+  @override
+  String get uiAppHomeSpending => '花在哪裡';
+
+  @override
+  String get uiAppHomeSpendingEmpty => '這個月還沒有支出';
+
+  @override
+  String get uiAppHomeIncomeEmpty => '這個月還沒有收入';
+
+  @override
+  String uiAppHomeTotal(Object amount) {
+    return '共 $amount';
+  }
+
+  @override
+  String uiAppHomeRowMore(Object amount) {
+    return '多 $amount';
+  }
+
+  @override
+  String uiAppHomeRowLess(Object amount) {
+    return '少 $amount';
+  }
+
+  @override
+  String get uiAppHomeRowSame => '一樣';
+
+  @override
+  String uiAppHomeUpcoming(Object days) {
+    return '接下來 $days 天';
+  }
+
+  @override
+  String uiAppHomeUpcomingEmpty(Object days) {
+    return '接下來 $days 天沒有固定收支';
+  }
+
+  @override
+  String uiAppHomeInDays(Object days) {
+    return '$days 天後';
+  }
+
+  @override
+  String get uiAppHomeTomorrow => '明天';
+
+  @override
+  String get uiAppHomeCash => '現金與銀行';
+
+  @override
+  String get uiAppHomeStocks => '投資';
+
+  @override
+  String get uiAppHomeDebt => '信用卡欠款';
+
+  @override
+  String get uiAppHomeVsMonthEnd => '比上月底';
+
+  @override
+  String get uiAppHomeWorthMissing => '有些月份缺股價或匯率，沒有畫出來';
+
+  @override
+  String get uiAppHomeAccounts => '帳戶';
+
+  @override
+  String get uiAppHomeHeatmap => '每日消費';
+
+  @override
+  String get uiAppHomeHeatmapHint => '點一天看金額，再點一次看明細';
+
+  @override
+  String get uiAppHomeMarketValue => '總市值';
+
+  @override
+  String get uiAppHomeBookProfit => '帳面損益';
+
+  @override
+  String get uiAppHomeHoldings => '持股';
+
+  @override
+  String get uiAppHomeInvestEmpty => '還沒有持股';
+
+  @override
+  String get uiAppHomeGoals => '目標';
+
+  @override
+  String get uiAppHomeGoalsEmpty => '還沒有目標';
+
+  @override
+  String get uiAppHomeGoalDone => '達成了';
+
+  @override
+  String get uiAppHomeGoalBehind => '進度落後';
+
+  @override
+  String uiAppHomeGoalBy(Object date) {
+    return '$date 前';
+  }
+
+  @override
+  String get uiAppHomeFailed => '這一塊暫時讀不到';
+
+  @override
+  String get uiAppHomeEdit => '編輯首頁';
+
+  @override
+  String get uiAppHomeEditHint => '大數字、小卡和待處理固定在最上面。按住左邊的點可以拉動，也可以按上下鍵換順序。';
+
+  @override
+  String get uiAppHomeEditReset => '恢復預設';
+
+  @override
+  String uiAppHomeEditUp(Object name) {
+    return '$name往上移';
+  }
+
+  @override
+  String uiAppHomeEditDown(Object name) {
+    return '$name往下移';
+  }
+
+  @override
+  String uiAppHomeEditShow(Object name) {
+    return '顯示$name';
+  }
+
+  @override
+  String uiAppHomeEditDrag(Object name) {
+    return '拉動$name';
+  }
+
+  @override
+  String get uiAppHomeEditSaved => '首頁改好了';
+
+  @override
+  String get uiAppHomeEditSavedHere => '先存在這台裝置，連上網路後會同步';
+
+  @override
+  String get uiAppHomeEditRestored => '已改回原本的樣子';
+
+  @override
+  String uiAppHomeStale(Object time) {
+    return '更新失敗，先顯示 $time 的資料';
+  }
+
+  @override
+  String uiAppHomeOffline(Object time) {
+    return '沒有網路，先顯示 $time 的資料';
+  }
+
+  @override
+  String uiAppHomeWaiting(Object time) {
+    return '更新中，先顯示 $time 的資料';
+  }
+
+  @override
+  String get uiAppHomeFirstFailed => '讀不到首頁，你的紀錄沒有受影響';
+
+  @override
+  String get uiAppOldServerTitle => '這裡還讀不到';
+
+  @override
+  String get uiAppOldServerBody =>
+      '伺服器還是舊的版本，要等它更新才看得到這裡。你的資料都還在，請稍後再試，或請管理員更新。';
+
+  @override
+  String get uiAppOldServerAct => '伺服器還是舊的版本，還不能這樣做，什麼都沒有改變。請稍後再試，或請管理員更新。';
+
+  @override
+  String get uiAppOldServerHome =>
+      '伺服器還是舊的版本，所以讀不到首頁。請稍後再試，或請管理員更新。記帳和其他頁面照常能用。';
+
+  @override
+  String uiAppOldServerStale(Object time) {
+    return '伺服器還是舊的版本，這是 $time 的內容。請稍後再試，或請管理員更新。';
+  }
+
+  @override
+  String get uiAppOldServerTotal => '伺服器還是舊的版本，暫時算不出總資產。帳戶和記帳照常能用。';
+
+  @override
+  String get uiAppHomeFirstOffline => '沒有網路，連上後會自動更新';
+
+  @override
+  String uiAppHomeCalc(Object month) {
+    return '$month 月怎麼算的';
+  }
+
+  @override
+  String get uiAppHomeCalcOpen => '看怎麼算的';
+
+  @override
+  String get uiAppHomeCalcBudget => '總預算';
+
+  @override
+  String get uiAppHomeBalance => '結餘';
+
+  @override
+  String uiAppHomeMonth(Object month) {
+    return '$month 月';
+  }
+
+  @override
+  String get uiAppHomePartial => '有些沒算進去';
+
+  @override
+  String get uiAppHomeWorthYear => '近一年';
+
+  @override
+  String get uiAppHomeWorthEmpty => '加入帳戶後，就能看到走勢';
+
+  @override
+  String get uiAppHomeManageLedgers => '管理帳本';
 
   @override
   String get uxEditPrimaryNavigation => '編輯常用導覽';
-
-  @override
-  String get uxEditPrimaryNavigationDescription =>
-      '選出四個常用目的地並調整順序；其他目的地保留在「更多」。';
-
-  @override
-  String uxPrimaryNavigationSelected(Object count) {
-    return '常用項目：$count / 4';
-  }
-
-  @override
-  String uxPrimaryNavigationShown(Object name) {
-    return '顯示 $name';
-  }
-
-  @override
-  String uxPrimaryNavigationMoveUp(Object name) {
-    return '$name 上移';
-  }
-
-  @override
-  String uxPrimaryNavigationMoveDown(Object name) {
-    return '$name 下移';
-  }
-
-  @override
-  String get uxPrimaryNavigationAvailable => '更多目的地';
-
-  @override
-  String uxPrimaryNavigationAdd(Object name) {
-    return '加入 $name';
-  }
-
-  @override
-  String get uxPrimaryNavigationLimitError => '常用導覽最多四個，請先移除一項。';
-
-  @override
-  String get uxPrimaryNavigationMinimumError => '請至少保留一個常用目的地。';
-
-  @override
-  String dashboardCategoryTransactionsAriaLabel(
-    Object category,
-    Object amount,
-    Object share,
-  ) {
-    return '$category，$amount$share，查看該分類交易';
-  }
-
-  @override
-  String get uxPrimaryDestinations => '其他常用目的地';
-
-  @override
-  String get uxEmptyLedgerHint => '點「記一筆」新增第一筆收支。';
-
-  @override
-  String get uxExport => '匯出';
-
-  @override
-  String get publicHomeQuickStartDocs => '完整部署步驟';
-
-  @override
-  String get publicApiCreditsPageUsageNotesEmailTitle => '電子郵件';
-
-  @override
-  String get publicApiCreditsPageUsageNotesEmailText =>
-      '寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesReceiptTitle => '收據辨識';
-
-  @override
-  String get publicApiCreditsPageUsageNotesReceiptText =>
-      '由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。';
-
-  @override
-  String get publicApiCreditsPageUsageNotesNotificationsTitle => '手機通知辨識';
-
-  @override
-  String get publicApiCreditsPageUsageNotesNotificationsText =>
-      '啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。';
-
-  @override
-  String get publicHomeFeaturesLink => '探索功能';
-
-  @override
-  String get publicHomePreviewCash => '收支';
-
-  @override
-  String get publicHomePreviewSwitchPage => '切換示範帳頁';
-
-  @override
-  String get publicHomePreviewSample => '示範帳本';
-
-  @override
-  String get publicHomePreviewFoodRemaining => '餐飲預算剩餘';
-
-  @override
-  String get publicHomePreviewFoodBudget => '餐飲預算';
-
-  @override
-  String get uxPeriodBalance => '本期結餘';
-
-  @override
-  String get uxPeriodSurplus => '這個月收入多於支出，留下的餘裕也值得好好安排。';
-
-  @override
-  String get uxPeriodDeficit => '這個月支出比收入多，先看清每筆支出，不用急著責怪自己。';
-
-  @override
-  String get uxPeriodEven => '收入和支出剛好相抵，帳目已經更清楚一些。';
-
-  @override
-  String get uxPeriodEmpty => '這個月還沒有計入統計的收支，開始記錄後就能慢慢看見日常節奏。';
-
-  @override
-  String get uxViewTransactionDetails => '查看交易明細';
-
-  @override
-  String get uxTransactionDetailTitle => '交易明細';
-
-  @override
-  String get uxCloseTransactionDetails => '關閉交易明細';
 
   @override
   String get uxFindTool => '搜尋功能';
@@ -14824,148 +18920,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uxNoToolMatches => '找不到符合的功能，換個關鍵字試試。';
 
   @override
-  String uxToolMatches(Object count) {
-    return '找到 $count 個功能';
-  }
-
-  @override
-  String get uxTransactionLoadFailed => '交易記錄載入失敗，請再試一次。';
-
-  @override
-  String get navInvoices => '發票';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesWrite => '綁定發票與編輯品項';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
-
-  @override
-  String get settingsApiIntegrationScopeInvoicesSettingsWrite =>
-      '管理發票存摺連線與預設分攤';
-
-  @override
   String get featuresInvoicesTitle => '發票';
 
   @override
-  String get featuresInvoicesElectronicInvoice => '電子發票';
-
-  @override
-  String featuresInvoicesUnlinkedCount(Object count) {
-    return '$count 張未綁定';
-  }
-
-  @override
-  String get featuresInvoicesConnection => '發票存摺連線';
-
-  @override
-  String get featuresInvoicesServerSetup => '需要管理員設定伺服器的金鑰加密設定。';
-
-  @override
-  String get featuresInvoicesDefaultMethod => '新發票的預設分攤方式';
-
-  @override
-  String get featuresInvoicesProportional => '按比例分攤';
-
-  @override
-  String get featuresInvoicesManual => '手動填寫';
-
-  @override
-  String get featuresInvoicesProviderToken => '發票存摺唯讀金鑰';
-
-  @override
-  String get featuresInvoicesTokenSaved => '已儲存金鑰';
-
-  @override
-  String get featuresInvoicesTokenPlaceholder => '在發票存摺 App 建立';
-
-  @override
-  String get featuresInvoicesSaveSettings => '儲存設定';
-
-  @override
-  String get featuresInvoicesDisconnect => '解除連線';
-
-  @override
-  String get featuresInvoicesSyncTitle => '同步發票';
-
-  @override
-  String get featuresInvoicesPeriod => '民國期別';
-
-  @override
-  String get featuresInvoicesPeriodPlaceholder => '留白同步當期，例如 11512';
-
-  @override
-  String get featuresInvoicesSync => '同步';
-
-  @override
-  String featuresInvoicesSynced(Object imported, Object matched) {
-    return '匯入 $imported 張，綁定 $matched 張。';
-  }
-
-  @override
-  String get featuresInvoicesList => '發票清單';
-
-  @override
-  String get featuresInvoicesFilter => '按綁定狀態篩選';
-
-  @override
-  String get featuresInvoicesAll => '全部';
-
-  @override
-  String get featuresInvoicesUnlinked => '未綁定';
-
-  @override
-  String get featuresInvoicesLinked => '已綁定';
-
-  @override
-  String get featuresInvoicesNoMatch => '沒有同日同額支出';
-
-  @override
-  String get featuresInvoicesMultipleMatches => '有多筆候選，待選擇';
-
-  @override
-  String get featuresInvoicesReleased => '已解除綁定';
-
-  @override
-  String get featuresInvoicesFullyCovered => '已全額使用禮券，實付為零';
-
-  @override
-  String get featuresInvoicesPending => '待確認配對';
-
-  @override
-  String get featuresInvoicesPersonalOnly => '切換到個人帳本即可使用發票功能。';
-
-  @override
-  String get featuresInvoicesEmpty => '這個分頁目前沒有發票。';
-
-  @override
-  String get featuresInvoicesEmptyUnlinked => '目前沒有未綁定的發票。';
-
-  @override
   String get featuresInvoicesUnknownSeller => '店家未提供';
-
-  @override
-  String get featuresInvoicesPagination => '發票清單分頁';
-
-  @override
-  String get featuresInvoicesPrevious => '上一頁';
-
-  @override
-  String get featuresInvoicesNext => '下一頁';
-
-  @override
-  String get featuresInvoicesLoading => '載入中';
-
-  @override
-  String get featuresInvoicesDetailTitle => '發票明細';
-
-  @override
-  String featuresInvoicesOpenDetail(Object number, Object seller) {
-    return '查看發票 $number（$seller）明細';
-  }
 
   @override
   String get featuresInvoicesDetailUnavailable => '目前無法載入發票明細。';
@@ -14985,9 +18943,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get featuresInvoicesCloseDetail => '關閉發票明細';
-
-  @override
   String get featuresInvoicesInvoiceTotal => '發票總額';
 
   @override
@@ -14995,36 +18950,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresInvoicesVoucherAmount => '禮券折抵';
-
-  @override
-  String get featuresInvoicesMarkFullyVoucherCovered => '全額以禮券折抵';
-
-  @override
-  String get featuresInvoicesMatchTitle => '支出配對';
-
-  @override
-  String get featuresInvoicesTransactionDate => '支出日期';
-
-  @override
-  String get featuresInvoicesTransaction => '記帳支出';
-
-  @override
-  String get featuresInvoicesChooseExpense => '選擇支出';
-
-  @override
-  String get featuresInvoicesNoExpenses => '這天沒有可綁定的支出';
-
-  @override
-  String get featuresInvoicesBindExpense => '綁定支出';
-
-  @override
-  String get featuresInvoicesUnbindExpense => '解除綁定';
-
-  @override
-  String get featuresInvoicesAllocation => '品項分攤';
-
-  @override
-  String get featuresInvoicesAllocationMethod => '這張發票的分攤方式';
 
   @override
   String get featuresInvoicesNoItems => '店家未提供品項明細，支出按原交易分類計入。';
@@ -15036,90 +18961,29 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresInvoicesUseTransactionCategory => '沿用原交易分類';
 
   @override
-  String get featuresInvoicesItemsTitle => '品項明細';
-
-  @override
-  String featuresInvoicesItemQuantity(Object quantity) {
-    return '數量 $quantity';
-  }
-
-  @override
-  String featuresInvoicesItemUnitPrice(Object amount) {
-    return '單價 $amount';
-  }
-
-  @override
-  String featuresInvoicesItemSubtotal(Object amount) {
-    return '原小計 $amount';
-  }
-
-  @override
-  String get featuresInvoicesUnknownSubtotal => '小計未提供';
-
-  @override
-  String featuresInvoicesItemAmount(Object amount) {
-    return '實付 $amount';
-  }
-
-  @override
-  String featuresInvoicesItemAmountInput(Object name) {
-    return '$name 實付金額';
-  }
-
-  @override
-  String featuresInvoicesItemCategoryInput(Object name) {
-    return '$name 支出分類';
-  }
-
-  @override
-  String featuresInvoicesAmountProgress(Object amount, Object total) {
-    return '已分攤 $amount ／ 實付 $total';
-  }
-
-  @override
-  String featuresInvoicesUnallocatedAmount(Object amount) {
-    return '有 $amount 尚未分攤，這筆支出暫按原交易分類計入。';
-  }
-
-  @override
-  String get featuresInvoicesSaveAllocation => '儲存分攤';
-
-  @override
   String get featuresInvoicesSaved => '已儲存';
 
   @override
   String get asyncStateFailedTitle => '暫時無法載入';
 
   @override
-  String get asyncStateFailedHint => '請確認網路連線後重試。';
+  String get asyncStateFailedHint => '你的資料都還在，可能是伺服器暫時沒有回應。';
 
   @override
-  String get asyncStateExpiredTitle => '登入已過期';
+  String get asyncStateOfflineTitle => '連不上網路';
 
   @override
-  String get asyncStateExpiredHint => '正在前往登入頁。若沒有自動跳轉，請按下方按鈕。';
-
-  @override
-  String get asyncStateGoToLogin => '前往登入';
+  String get asyncStateOfflineHint => '你的資料都還在。確認網路連線後再試一次。';
 
   @override
   String get asyncStateForbiddenTitle => '沒有權限';
 
   @override
-  String get asyncStateForbiddenHint => '這個帳號無法查看此頁內容。';
+  String get uiCoreToday => '今天';
 
   @override
-  String get asyncStateBackHome => '回到首頁';
+  String get uiCoreYesterday => '昨天';
 
   @override
-  String get asyncStateRetry => '重試';
-
-  @override
-  String get asyncStateIdentityFailed => '無法確認登入身分，離線記帳暫停同步。';
-
-  @override
-  String get asyncStateLedgersFailed => '無法載入帳本清單，目前不能新增或修改資料。';
-
-  @override
-  String get authConfigFailed => '無法載入登入設定，部分登入方式可能沒有顯示。';
+  String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
 }

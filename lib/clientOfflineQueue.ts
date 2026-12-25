@@ -27,7 +27,10 @@ import {
   type OfflineQueueKind,
   type QueueSummary,
 } from './offlineQueueCore';
-import { getActiveLedgerId, notifyDataChanged } from './clientApi';
+import { bookedId, justInserted, matchesBooked } from './bookedContent';
+import { badReply, getActiveLedgerId, notifyDataChanged } from './clientApi';
+import { forgetReference } from './referenceData';
+import { clearTransactionDrafts, removeTransactionDraft } from './transactionDraft';
 
 const STORAGE_PREFIX = 'assetpilot.offlineQueue';
 /** 舊版未區分使用者的固定鍵；登入時一次性清除，避免跨使用者殘留財務資料。 */
@@ -96,16 +99,25 @@ export function setOfflineQueueUser(
           }
         }
         for (const key of staleKeys) window.localStorage.removeItem(key);
+        clearTransactionDrafts(window.localStorage, next);
+      } else if (activeUserId) {
+        removeTransactionDraft(activeUserId); // 登出後不留下沒記完的內容
       }
     } catch {
       /* 儲存空間不可用時仍切換記憶體身分；未綁定 user id 時同步會 fail closed */
     }
     activeUserId = next;
+    forgetReference(next);
     window.dispatchEvent(new CustomEvent(OFFLINE_QUEUE_EVENT));
   } else {
     activeUserId = next;
   }
   if (broadcast) publishAuthSignal(next);
+}
+
+/** 這一頁已經向伺服器確認、而且還沒登出的使用者。 */
+export function boundUserId(): string | null {
+  return activeUserId;
 }
 
 /**
@@ -191,8 +203,10 @@ export function enqueueOffline(
   // 共用 base key，否則下一位使用者可能在不知情下收到這筆離線交易。
   if (!activeUserId) return { item, persisted: false };
   const current = readQueue();
-  if (current.some((existing) => existing.id === item.id)) return { item, persisted: true };
-  const next = enqueue(current, item);
+  // 兩個分頁接續同一筆時識別碼相同。後存的內容要換上去，不能只說已經存好。
+  const next = current.some((existing) => existing.id === item.id)
+    ? current.map((existing) => (existing.id === item.id ? { ...item, attempts: existing.attempts } : existing))
+    : enqueue(current, item);
   if (next === current) return { item, persisted: false };
   const persisted = writeQueue(next, item.id);
   return { item, persisted };
@@ -202,8 +216,20 @@ export function discardItem(id: string): void {
   writeQueue(removeItem(readQueue(), id));
 }
 
+/**
+ * 收回還沒送出的項目。已經送出、試過送出或正在送出時回傳 false，因為伺服器可能已經記好。
+ */
+export function cancelQueuedItem(id: string): boolean {
+  if (flushInFlight) return false;
+  const queue = readQueue();
+  const item = queue.find((entry) => entry.id === id);
+  return !!item && item.attempts === 0 && writeQueue(removeItem(queue, id));
+}
+
+/** 再送一次被拒絕的那一筆。 */
 export function retryItem(id: string): void {
-  writeQueue(resetForRetry(readQueue(), id));
+  // 帶著 id 通知，正在送別筆時，自動同步會等它做完再送這一筆，不會漏掉。
+  writeQueue(resetForRetry(readQueue(), id), id);
   void flushOfflineQueue(new Set([id]));
 }
 
@@ -221,6 +247,28 @@ interface SendOutcome {
   scope?: string;
 }
 
+/**
+ * 伺服器說早就有這個識別碼時，核對帳上的內容。
+ * 記好之後又被人改過的，以帳上為準；沒有人動過、內容卻不同，是另一個分頁用同一個識別碼記的，換成佇列裡這次的。
+ */
+async function settleExisting(item: OfflineQueueItem, id: string, fxFee: unknown, headers: Record<string, string>): Promise<SendOutcome> {
+  const url = `/api/transactions/${encodeURIComponent(id)}`;
+  const done: SendOutcome = { ok: true, status: 200, retryable: false, scope: ENDPOINTS[item.kind].scope };
+  const read = await fetch(url, { credentials: 'include', headers, cache: 'no-store' });
+  if (!read.ok) return { ok: false, status: read.status, retryable: true, message: `HTTP ${read.status}` };
+  const booked = await read.json();
+  if (matchesBooked({ ...booked, fxFee }, item.payload) || booked.updatedAt !== booked.createdAt) return done;
+  if (item.kind === 'transfer') {
+    return { ok: false, status: 409, retryable: false, message: '帳上已經有這一筆轉帳，但內容不同。請到交易清單確認要留哪一個。' };
+  }
+  const update = await fetch(url, {
+    method: 'PUT', credentials: 'include', headers, body: JSON.stringify({ ...item.payload, expectedUpdatedAt: booked.updatedAt }),
+  });
+  if (update.ok) return done;
+  // 409 是剛好有人改了，下次重送時再核對一次。
+  return { ok: false, status: update.status, retryable: update.status === 409 || update.status === 401 || isRetryableStatus(update.status), message: `HTTP ${update.status}` };
+}
+
 async function sendItem(item: OfflineQueueItem): Promise<SendOutcome> {
   const endpoint = ENDPOINTS[item.kind];
   try {
@@ -233,7 +281,14 @@ async function sendItem(item: OfflineQueueItem): Promise<SendOutcome> {
       // clientRef 同時作為伺服器端 (user_id, client_ref) 唯一鍵。
       body: JSON.stringify({ ...item.payload, clientRef: item.id }),
     });
-    if (res.ok) return { ok: true, status: res.status, retryable: false, scope: endpoint.scope };
+    if (res.ok) {
+      // 公共 Wi-Fi 的登入頁也會回 200。沒有拿到識別碼，就不能把這一筆當成已經記好而丟掉。
+      const reply = await res.json().catch(() => null);
+      const id = bookedId(reply);
+      if (!id) return { ok: false, status: 0, retryable: true, message: badReply().message };
+      if (!justInserted(reply, item.payload)) return await settleExisting(item, id, reply.fxFee, headers);
+      return { ok: true, status: res.status, retryable: false, scope: endpoint.scope };
+    }
     // 401 代表登入階段已失效，留在佇列等使用者重新登入（不標記為失敗）。
     const retryable = res.status === 401 || isRetryableStatus(res.status);
     let message = `HTTP ${res.status}`;
@@ -266,7 +321,7 @@ export async function flushOfflineQueue(onlyIds?: Set<string>): Promise<QueueSum
   flushInFlight = (async () => {
     const ownerId = activeUserId;
     const changedScopes = new Set<string>();
-    const successfulIds: string[] = [];
+    const successful: OfflineQueueItem[] = [];
     const candidates = ownerId
       ? pendingItems(readQueue()).filter((item) => !onlyIds || onlyIds.has(item.id))
       : [];
@@ -277,7 +332,7 @@ export async function flushOfflineQueue(onlyIds?: Set<string>): Promise<QueueSum
       const outcome = await sendItem(item);
       if (activeUserId !== ownerId) break;
       if (outcome.ok) {
-        successfulIds.push(item.id);
+        successful.push(item);
         if (outcome.scope) changedScopes.add(outcome.scope);
         continue;
       }
@@ -290,9 +345,13 @@ export async function flushOfflineQueue(onlyIds?: Set<string>): Promise<QueueSum
       }
     }
 
-    if (successfulIds.length > 0 && activeUserId === ownerId) {
+    if (successful.length > 0 && activeUserId === ownerId) {
       let remaining = readQueue();
-      for (const id of successfulIds) remaining = removeItem(remaining, id);
+      for (const sent of successful) {
+        // 送出途中內容又換過的留著，下一輪再送。
+        const now = remaining.find((item) => item.id === sent.id);
+        if (now && JSON.stringify(now.payload) === JSON.stringify(sent.payload)) remaining = removeItem(remaining, sent.id);
+      }
       writeQueue(remaining);
       // 僅在離線同步成功時派送專用 scope：TransactionsClient 會刷新交易清單；
       // 一般線上儲存路徑已自行 reload，不能共用同一個 scope 以免重複請求／舊頁覆寫。
@@ -367,10 +426,9 @@ export function startOfflineSync(onSummary: (summary: QueueSummary) => void): ()
     // If an enqueue happened while an unrelated flush was already in-flight, that flush's
     // candidate snapshot cannot contain the new id. Wait for it, then send this item alone
     // so transient network failures do not leave it pending until a future `online` event.
+    // 同時有好幾筆在等時，一筆做完才輪到下一筆，不能搭到別筆的那一次。
     void (async () => {
-      const currentFlush = flushInFlight;
-      if (currentFlush) await currentFlush.catch(() => undefined);
-      await Promise.resolve();
+      while (flushInFlight) await flushInFlight.catch(() => undefined);
       if (disposed || isOffline() || !pendingItems(readQueue()).some((item) => item.id === syncItemId)) return;
       const next = await flushOfflineQueue(new Set([syncItemId]));
       onSummary(next);

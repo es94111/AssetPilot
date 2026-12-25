@@ -1,0 +1,389 @@
+/* 記一筆與編輯交易。顏色、圓角都用 app/tokens.css 的名稱，尺寸用 rem，字放大時一起變大。 */
+@layer components {
+  /* ── 共用的小零件 ── */
+  .txf-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    min-height: 3rem;
+    padding-inline: 0.6875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-control);
+    background: var(--surface);
+    color: var(--text2);
+    font: 500 0.875rem/1.25rem var(--font);
+    white-space: nowrap;
+  }
+  .txf-chip > svg { width: 1.125rem; height: 1.125rem; flex: none; stroke-width: 1.75; }
+  .txf-chip > svg:last-of-type:not(:first-child) { width: 1rem; height: 1rem; }
+  .txf-chip:hover { border-color: var(--text2); }
+  .txf-chip:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .txf-chip-still { border-color: transparent; background: none; padding-inline: 0; }
+  .txf-chip-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+  /* 系統原生的選單蓋在自己畫的外觀上。字級 16px 以上，iPhone 才不會放大畫面。 */
+  .txf-cover { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+  .txf-cover option { color: CanvasText; background: Canvas; }
+
+  .txf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    border-radius: var(--r-tag);
+    color: var(--accent-text);
+    font: 600 0.875rem/1.25rem var(--font);
+    white-space: nowrap;
+  }
+  .txf-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .txf-label { color: var(--text2); font: 500 0.875rem/1.25rem var(--font); }
+
+  .txf-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: var(--r-control);
+    background: var(--accent-soft);
+    color: var(--text);
+    font: 500 0.875rem/1.25rem var(--font);
+    font-variant-numeric: tabular-nums;
+  }
+  .txf-notice > span { padding-block: 0.5rem; }
+
+  .txf-rate {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    border-radius: var(--r-tag);
+    color: var(--text2);
+    font: 500 0.8125rem/1.125rem var(--font);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+  .txf-rate:hover { color: var(--text); }
+
+  .txf-extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.25rem; }
+  .txf-extra {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 3rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--r-control);
+    color: var(--text2);
+    font: 500 0.875rem/1.25rem var(--font);
+    cursor: pointer;
+  }
+  .txf-extra > svg { width: 1.125rem; height: 1.125rem; stroke-width: 1.75; }
+  .txf-extra:hover { color: var(--text); background: var(--surface2); }
+  .txf-extra[data-filled] { color: var(--accent-text); font-weight: 700; }
+
+  .txf-option, .txf-parent {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: var(--r-control);
+    font: 400 0.9375rem/1.375rem var(--font);
+    text-align: start;
+  }
+  .txf-option:hover, .txf-parent:hover { background-color: var(--surface2); }
+  .txf-option[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+
+  .txf-shake { animation: txf-shake 320ms var(--ease); }
+  @media (prefers-reduced-motion: reduce) { .txf-shake { animation: none; } }
+
+  /* ── 分類方格：最多五個一排，字放大就變四個、三個 ── */
+  .txf-tiles {
+    --gap: 0.25rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(3.75rem, (100% - 4 * var(--gap)) / 5), 1fr));
+    gap: 0.5rem var(--gap);
+  }
+  .txf-tiles-scroll {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 4.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+  .txf-tile {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.375rem;
+    min-height: 4.5rem;
+    padding: 0.375rem 0.125rem;
+    border-radius: 1rem;
+    color: var(--text2);
+    font: 500 0.8125rem/1.125rem var(--font);
+    text-align: center;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+    transition: background-color var(--m-press);
+  }
+  .txf-tile:hover { background: var(--surface2); color: var(--text); }
+  .txf-tile[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  /* ── 手機：全螢幕 ── */
+  .txf-screen { height: 100dvh; background: linear-gradient(180deg, var(--page-tint), var(--bg) 11rem) var(--bg); overflow: hidden; }
+  .txf-phone {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: env(safe-area-inset-top) 1rem 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  /* 直的時候這一層不算，裡面每一塊和鍵盤直接上下排；橫的時候是左邊那一欄。 */
+  .txf-main { display: contents; }
+  .txf-main > *, .txf-foot { flex: none; }
+  /* 只給報讀軟體的輸入框是絕對定位，要算在捲動的這一塊裡，整個畫面才不會被撐高。 */
+  .txf-main, .txf-foot, .txf-scroll { position: relative; }
+  .txf-bar { container-type: inline-size; display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; margin-inline: -0.75rem; min-height: 3.5rem; }
+  /* 字放大時圖示按鈕不跟著變大，位置留給中間的文字。 */
+  .txf-bar > button { flex: none; width: 48px !important; height: 48px !important; }
+  /* 字放大時標題仍是一行，圖示不跟著變大，位置留給文字。 */
+  .txf-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 3rem;
+    margin-inline-end: auto;
+    padding-inline: 0.25rem;
+    border-radius: var(--r-tag);
+    color: var(--accent-text);
+    font: var(--t-section);
+    font-size: min(1.0625rem, 34px);
+    white-space: nowrap;
+  }
+  .txf-title > svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; }
+  /* 200% 字級的手機：拿掉鉛筆，標題才不會壓到刪除鈕。 */
+  @container (max-width: 16em) { .txf-title > svg:first-child { display: none; } }
+  .txf-title:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .txf-amount { display: flex; align-items: center; gap: 0.75rem; min-height: 6.5rem; }
+  .txf-figure { container-type: inline-size; display: grid; flex: 1; min-width: 0; justify-items: end; }
+  .txf-figure > input { width: 100%; border: 0; background: none; color: var(--text); text-align: end; outline: none; caret-color: var(--accent); }
+  .txf-figure > input::placeholder { color: var(--text3); }
+  /* 金額不截斷：位數多就縮小。0.6 是一個數字的寬度約占字級的比例。 */
+  .txf-figure > .txf-big {
+    max-width: 100%;
+    font: 600 min(3.75rem, 100cqw / (var(--chars) * 0.6))/4rem var(--font);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .txf-figure > .txf-formula { color: var(--text2); font: 500 1.0625rem/1.75rem var(--font); font-variant-numeric: tabular-nums; }
+  .txf-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 0.375rem 0.25rem; }
+  /* 窄手機拿掉錢包圖示，「店名或備註」才放得下。 */
+  @media (max-width: 24rem) { .txf-chip-account > svg:first-child { display: none; } }
+  .txf-chip-account { max-width: max(52%, 11rem); }
+  .txf-chip-note { flex: 1 1 6.75rem; }
+  .txf-chip-note > input { width: 100%; min-width: 0; min-height: 2.75rem; border: 0; background: none; outline: none; color: var(--text); font: 500 1rem/1.25rem var(--font); }
+  .txf-chip-note > input::placeholder { color: var(--text2); font-size: 0.875rem; }
+  /* 金額和鍵盤固定，中間放不下時自己捲動，展開匯率也不會把鍵盤推出畫面。 */
+  .txf-main > .txf-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 11rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .txf-scroll > * { flex: none; }
+  .txf-main > .txf-notice { margin-block-start: 0.25rem; }
+  .txf-scroll > .txf-middle { display: flex; flex-direction: column; justify-content: space-between; gap: 0.25rem; flex: 1 0 auto; padding-block: 0.25rem; }
+  .txf-foot {
+    margin-inline: -1rem;
+    padding: 0.625rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .txf-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  .txf-key {
+    display: grid;
+    place-items: center;
+    min-height: 3.375rem;
+    border-radius: var(--r-control);
+    background: var(--surface);
+    box-shadow: 0 1px 0 var(--line);
+    color: var(--text);
+    font: 500 1.5rem/1.75rem var(--font);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  .txf-key-side { background: var(--surface2); box-shadow: none; color: var(--text2); }
+  .txf-key > svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.75; }
+  .txf-key:active { background: var(--line); }
+  .txf-save { width: 100%; min-height: 3.5rem; margin-block-start: 0.5rem; border-radius: var(--r-card); font-size: 1.0625rem; font-weight: 700; }
+
+  /* 矮螢幕：分類一排、鍵盤矮一點，整頁不用捲動。 */
+  @media (max-height: 43.74rem) {
+    .txf-bar { min-height: 3rem; }
+    /* 多了「記到我們家」這一行，中間少留一點，存好才不會被擠出畫面。 */
+    .txf-main:has(> .txf-ledger) > .txf-scroll { min-height: 9.5rem; }
+    .txf-amount { min-height: 4.75rem; }
+    .txf-figure > .txf-big { font-size: min(2.875rem, 100cqw / (var(--chars) * 0.6)); line-height: 3rem; }
+    .txf-figure > .txf-formula { line-height: 1.375rem; }
+    .txf-scroll > .txf-middle { gap: 0; padding-block: 0; }
+    .txf-tile { min-height: 4.25rem; }
+    .txf-key { min-height: 3rem; }
+    .txf-save { min-height: 3.25rem; }
+  }
+  /* 橫放的手機：左邊填內容，右邊是數字鍵與「存好」。兩欄各自捲動。 */
+  @media (orientation: landscape) and (max-height: 30em) {
+    .txf-phone {
+      flex-direction: row;
+      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+      overflow: hidden;
+    }
+    .txf-main {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-width: 0;
+      padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom);
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+    }
+    .txf-main > .txf-scroll { flex-basis: auto; min-height: auto; overflow: visible; }
+    .txf-foot {
+      display: flex;
+      flex-direction: column;
+      width: clamp(16rem, 46%, 26rem);
+      margin: 0;
+      padding-block-start: calc(0.625rem + env(safe-area-inset-top));
+      border-top: 0;
+      border-inline-start: 1px solid var(--line);
+      overflow-y: auto;
+    }
+    .txf-keys { flex: 1 0 auto; }
+    .txf-save { flex: none; margin-block-start: auto; }
+    .txf-keys + .txf-save { margin-block-start: 0.5rem; }
+  }
+  /* 系統鍵盤打開時（打店名、改匯率），收起數字鍵盤，把位置讓出來。 */
+  [data-keyboard] .txf-screen { height: var(--shell-view, 100dvh); }
+  [data-keyboard] .txf-keys { display: none; }
+
+  /* ── 平板與電腦 ── */
+  .txf-wide { display: grid; gap: 1rem; min-width: 0; }
+  .txf-wide .txf-extras { justify-content: flex-start; margin-inline: -0.5rem; }
+  .txf-wide-amount {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-control);
+    background: var(--surface);
+  }
+  .txf-wide-amount:focus-within { border-color: var(--accent-text); outline: 2px solid var(--focus); outline-offset: -1px; }
+  .txf-wide-amount > input {
+    flex: 1;
+    min-width: 0;
+    min-height: 3.25rem;
+    border: 0;
+    background: none;
+    outline: none;
+    color: var(--text);
+    font: var(--t-amount-mid);
+    font-variant-numeric: tabular-nums;
+  }
+  /* 長算式縮小，整條看得到。 */
+  .txf-wide-amount > .txf-long { font-size: 1.0625rem; }
+  .txf-wide-amount > input::placeholder { color: var(--text3); }
+  .txf-quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--surface);
+    font: 500 0.875rem/1.25rem var(--font);
+  }
+  .txf-quick:hover { background: var(--surface2); }
+  .txf-quick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+  .txf-quick kbd, .txf-kbd {
+    min-width: 1.25rem;
+    padding: 0 0.25rem;
+    border-radius: 0.375rem;
+    background: var(--surface2);
+    color: var(--text2);
+    font: 500 0.75rem/1.25rem var(--font);
+    text-align: center;
+  }
+  .txf-wide-foot {
+    position: sticky;
+    inset-block-end: -1.5rem;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 -1.5rem -1.5rem;
+    padding: 0.875rem 1.5rem 1.25rem;
+    border-top: 1px solid var(--line);
+    background: var(--raised);
+  }
+
+  /* 別的地方改過同一筆：並排比較。 */
+  .txf-compare { width: 100%; table-layout: fixed; border-collapse: collapse; font: var(--t-body); }
+  .txf-compare :is(th, td) { padding: 0.5rem 0.375rem 0.5rem 0; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+  .txf-compare tr > :first-child { width: 28%; color: var(--text2); font-weight: 400; }
+  .txf-compare thead th { color: var(--text2); font-weight: 600; }
+  .txf-compare tbody tr { border-top: 1px solid var(--line); }
+  .txf-compare tbody td { font-variant-numeric: tabular-nums; }
+  /* 200% 字級的手機放不下三欄，改成上下排，金額才不會斷成兩行。 */
+  @media (max-width: 18em) {
+    .txf-compare thead { display: none; }
+    .txf-compare :is(tbody, tr), .txf-compare tr > :is(th, td) { display: block; width: auto !important; }
+    .txf-choice { padding-inline: 0.25rem !important; white-space: normal !important; }
+    .txf-compare tbody tr { padding-block: 0.375rem; }
+    .txf-compare :is(th, td) { padding: 0.125rem 0; }
+    .txf-compare tbody td::before { content: attr(data-label); display: block; color: var(--text2); font: var(--t-sub); }
+  }
+
+  /* 高對比模式會拿掉底色和陰影，選到的改用系統的「已選取」顏色，按鍵補上框線。 */
+  @media (forced-colors: active) {
+    .txf-tile[aria-pressed="true"], .txf-quick[aria-pressed="true"], .txf-option[aria-pressed="true"],
+    .txf-parent[aria-pressed="true"], .txf-bar > button[aria-pressed="true"] {
+      /* 部分顏色來自 Tailwind 的類別，要蓋過去。 */
+      forced-color-adjust: none;
+      background: Highlight !important;
+      color: HighlightText !important;
+    }
+    .txf-quick[aria-pressed="true"] > kbd { background: none; color: inherit; }
+    .txf-key, .txf-extra[data-filled] { border: 1px solid ButtonBorder; }
+  }
+}
+
+@keyframes txf-shake {
+  25% { transform: translateX(-0.375rem); }
+  50% { transform: translateX(0.3125rem); }
+  75% { transform: translateX(-0.1875rem); }
+}

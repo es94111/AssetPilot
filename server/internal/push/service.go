@@ -165,7 +165,7 @@ func (s *Service) runUser(ctx context.Context, keys vapid, userID, timezone stri
 	if !s.cooldown.TryAcquire(userID, now) {
 		return nil
 	}
-	events, err := scan(ctx, dbq.New(s.d.Store.Pool), userID, timezone, now)
+	events, err := scan(ctx, s.d.Store.Pool, userID, timezone, now)
 	if err != nil {
 		return err
 	}

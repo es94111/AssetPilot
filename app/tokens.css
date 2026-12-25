@@ -1,0 +1,164 @@
+/* 由 tools/generate-design-tokens.mjs 從 shared/design/tokens.json 產生，不要手改。 */
+:root {
+  --bg: #f0f5f9;
+  --surface: #ffffff;
+  --surface2: #e8eff5;
+  --raised: #ffffff;
+  --line: #dce5ed;
+  --line-strong: #71859a;
+  --text: #11263b;
+  --text2: #3d5469;
+  --text3: #54697d;
+  --accent: #6a3a92;
+  --accent-text: #6a3a92;
+  --on-accent: #ffffff;
+  --accent-soft: #efe9f7;
+  --income: #0a6690;
+  --expense-chart: #a8581c;
+  --up: #c3281e;
+  --up-soft: #fcebe8;
+  --down: #12704a;
+  --down-soft: #e3f3eb;
+  --warn: #735400;
+  --warn-soft: #fbf0cf;
+  --danger: #a31c3a;
+  --danger-soft: #fbe9ec;
+  --danger-solid: #a31c3a;
+  --focus: #6a3a92;
+  --cat1: #b86713;
+  --cat2: #279584;
+  --cat3: #8b3368;
+  --cat4: #6b7bd4;
+  --cat5: #5e5307;
+  --cat6: #794e9a;
+  --cat7: #718a43;
+  --cat8: #885036;
+  --cat9: #26567f;
+  --cat10: #ab73a7;
+  --cat-other: #7e8fa0;
+  --page-tint: #dcecf8;
+  --plane-wing: #ffcf5c;
+  --plane-body: #fffaf0;
+  --plane-line: #0d2740;
+  --shadow-card: 0px 1px 2px rgb(17 38 59 / 4%), 0px 6px 20px rgb(17 38 59 / 5%);
+  --shadow-float: 0px 2px 6px rgb(17 38 59 / 8%), 0px 12px 32px rgb(17 38 59 / 14%);
+  --r-tag: 8px;
+  --r-control: 12px;
+  --r-card: 18px;
+  --r-sheet: 24px;
+  --r-pill: 999px;
+  --t-hero: 600 4.5rem/4.75rem var(--font);
+  --t-hero-mobile: 600 3.25rem/3.5rem var(--font);
+  --t-amount-large: 600 2.125rem/2.5rem var(--font);
+  --t-amount-mid: 600 1.625rem/2rem var(--font);
+  --t-title: 700 1.5rem/2rem var(--font);
+  --t-section: 700 1.0625rem/1.5rem var(--font);
+  --t-row: 500 1rem/1.5rem var(--font);
+  --t-amount-row: 600 1.0625rem/1.5rem var(--font);
+  --t-body: 400 0.9375rem/1.375rem var(--font);
+  --t-sub: 400 0.8125rem/1.125rem var(--font);
+  --t-tiny: 500 0.75rem/1rem var(--font);
+  --m-press: 100ms;
+  --m-toggle: 150ms;
+  --m-expand: 200ms;
+  --m-dialog: 220ms;
+  --m-sheet: 280ms;
+  --m-exit: 150ms;
+  --m-chart: 300ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --l-sidebar: 240px;
+  --l-rail: 80px;
+  --l-topbar: 64px;
+  --l-content: 1200px;
+  --l-form: 720px;
+  --l-wide: 1560px;
+  --l-panel: 420px;
+  --l-tablet: 600px;
+  --l-desktop: 1200px;
+  --l-touch: 48px;
+  --l-row-phone: 64px;
+  --l-row-desktop: 52px;
+}
+
+.dark-mode {
+  --bg: #0b1322;
+  --surface: #141e30;
+  --surface2: #1c283c;
+  --raised: #233148;
+  --line: #27354b;
+  --line-strong: #71819b;
+  --text: #edf3fa;
+  --text2: #b9c7d9;
+  --text3: #94a5bc;
+  --accent: #d8b0ee;
+  --accent-text: #dcb9f0;
+  --on-accent: #2a1238;
+  --accent-soft: #2d2645;
+  --income: #7cc6ee;
+  --expense-chart: #eda873;
+  --up: #ff8379;
+  --up-soft: #3a2229;
+  --down: #7fdcab;
+  --down-soft: #17332f;
+  --warn: #e9c964;
+  --warn-soft: #332e1e;
+  --danger: #ff9bab;
+  --danger-soft: #3a202c;
+  --danger-solid: #b92f4d;
+  --focus: #dcb9f0;
+  --cat1: #f0ab62;
+  --cat2: #46c7b2;
+  --cat3: #c9709f;
+  --cat4: #7aaef4;
+  --cat5: #a4952c;
+  --cat6: #a98be0;
+  --cat7: #b7ce9c;
+  --cat8: #d5805a;
+  --cat9: #5f97b8;
+  --cat10: #d6b6e4;
+  --cat-other: #8494a9;
+  --page-tint: #14213b;
+  --plane-line: #0b1322;
+  --shadow-card: none;
+  --shadow-float: 0px 12px 32px rgb(0 0 0 / 40%);
+}
+
+[data-sky="dawn"] {
+  --sky: linear-gradient(180deg, #f9c6d3 0%, #fcd6cb 45%, #ffe6cd 78%, #fff3df 100%);
+  --sky-text: #3b1c33;
+  --sky-text2: #653f56;
+  --route: #3b1c33;
+  --route-soft: #8b5f76;
+  --ridge-far: #f3d3d0;
+  --ridge-near: #f0dcd8;
+}
+
+[data-sky="day"] {
+  --sky: linear-gradient(180deg, #9ccdf1 0%, #bfe0f6 42%, #dfeffa 76%, #fdf4e6 100%);
+  --sky-text: #0d2740;
+  --sky-text2: #2b4a67;
+  --route: #0d2740;
+  --route-soft: #4a6c8c;
+  --ridge-far: #d3e2ed;
+  --ridge-near: #e2ebf2;
+}
+
+[data-sky="dusk"] {
+  --sky: linear-gradient(180deg, #c3b3dc 0%, #e9b3c4 42%, #ffc3a8 76%, #ffdcae 100%);
+  --sky-text: #2f1739;
+  --sky-text2: #4f3154;
+  --route: #2f1739;
+  --route-soft: #77506f;
+  --ridge-far: #e8b5aa;
+  --ridge-near: #e9c8bd;
+}
+
+[data-sky="night"] {
+  --sky: linear-gradient(180deg, #090f2b 0%, #13204a 42%, #1e3460 76%, #2a4567 100%);
+  --sky-text: #f4f8ff;
+  --sky-text2: #c8d6ec;
+  --route: #f4f8ff;
+  --route-soft: #93abd0;
+  --ridge-far: #24395a;
+  --ridge-near: #16233a;
+}

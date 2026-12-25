@@ -142,6 +142,58 @@ func TestUpdateRejects(t *testing.T) {
 	e.wantRow(tx.ID, map[string]any{"amount": 10, "updated_at": int(tx.UpdatedAt)})
 }
 
+// 沒有送手續費、金額與帳戶也沒改時，自己填的手續費要留著。舊版 App 讀不到手續費，改備註時不會帶上它。
+func TestUpdateKeepsFeeWhenNotSent(t *testing.T) {
+	e := setup(t)
+	const money = `"type":"expense","accountId":"card","currency":"USD","amount":10,"fxRate":32`
+	fee := func(id string) any {
+		row := e.row(id)
+		linked, _ := row["linked_id"].(string)
+		if linked == "" {
+			return nil
+		}
+		return e.row(linked)["amount"]
+	}
+	custom := e.create(`{` + money + `,"fxFee":88,"date":"2026-11-16"}`)
+	if got := e.put(custom.ID, `{`+money+`,"date":"2026-11-17","categoryId":"lunch","note":"改備註"}`); got.FXFee != 88 {
+		t.Errorf("改備註後手續費是 %v", got.FXFee)
+	}
+	e.wantRow(*custom.FeeID, map[string]any{"amount": 88, "date": "2026-11-17", "category_id": "lunch", "linked_id": custom.ID})
+
+	free := e.create(`{` + money + `,"fxFee":0,"date":"2026-11-16"}`)
+	if got := e.put(free.ID, `{`+money+`,"date":"2026-11-16","note":"不收手續費"}`); got.FXFee != 0 || fee(free.ID) != nil {
+		t.Errorf("自己填 0 的手續費變成 %v", got.FXFee)
+	}
+
+	// 金額、匯率、帳戶或類型改了，或明確要求重新計算，就照帳戶的費率算。
+	auto := e.create(`{` + money + `,"date":"2026-11-16"}`).FXFee
+	if auto <= 0 || auto == 88 {
+		t.Fatalf("自動計算的手續費是 %v", auto)
+	}
+	for _, body := range []string{
+		`{` + money + `,"fxFee":null,"date":"2026-11-16"}`,
+		`{` + money + `,"fxFee":"","date":"2026-11-16"}`,
+	} {
+		e.put(custom.ID, `{`+money+`,"fxFee":88,"date":"2026-11-16"}`)
+		if got := e.put(custom.ID, body); got.FXFee != auto {
+			t.Errorf("%s 得到 %v，應重新計算成 %v", body, got.FXFee, auto)
+		}
+	}
+	for _, body := range []string{
+		`{"type":"expense","accountId":"card","currency":"USD","amount":20,"fxRate":32,"date":"2026-11-16"}`,
+		`{"type":"expense","accountId":"card","currency":"USD","amount":10,"fxRate":64,"date":"2026-11-16"}`,
+	} {
+		e.put(custom.ID, `{`+money+`,"fxFee":88,"date":"2026-11-16"}`)
+		if got := e.put(custom.ID, body); got.FXFee == 88 || got.FXFee == 0 {
+			t.Errorf("%s 得到 %v，應重新計算", body, got.FXFee)
+		}
+	}
+	e.put(custom.ID, `{`+money+`,"fxFee":88,"date":"2026-11-16"}`)
+	if got := e.put(custom.ID, `{"type":"expense","accountId":"cash","currency":"USD","amount":10,"fxRate":32,"date":"2026-11-16"}`); got.FXFee != 0 {
+		t.Errorf("換到沒有手續費的帳戶後是 %v", got.FXFee)
+	}
+}
+
 // 手續費交易要跟著原交易修改、消失、再出現。
 func TestUpdateKeepsFeeInSync(t *testing.T) {
 	e := setup(t)

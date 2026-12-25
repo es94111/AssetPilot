@@ -94,7 +94,12 @@ func checkGoal(ctx context.Context, q *dbq.Queries, ownerID string, in accounts.
 }
 
 func (h handlers) createGoal(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	in, err := accounts.ParseGoalRequest(jsin.Read(r.Body, maxBody))
+	body := jsin.Read(r.Body, maxBody)
+	in, err := accounts.ParseGoalRequest(body)
+	if err != nil {
+		return nil, err
+	}
+	ref, err := clientRef(body)
 	if err != nil {
 		return nil, err
 	}
@@ -103,8 +108,24 @@ func (h handlers) createGoal(r *http.Request, id auth.Identity) (*httpapi.Respon
 		return nil, err
 	}
 	goalID, now := ids.New(), h.d.NowMS()
-	var view accounts.GoalView
+	if ref != "" {
+		goalID = ids.FromRef("goal", id.OwnerID, ref)
+	}
+	var view struct {
+		accounts.GoalView
+		Inserted *bool `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一個
+	}
 	err = h.write(r.Context(), "goals", id.OwnerID, func(tx pgx.Tx, q *dbq.Queries) error {
+		if ref != "" {
+			goal, found, err := accounts.FindGoal(r.Context(), tx, id.OwnerID, goalID)
+			if view.Inserted = new(!found); err != nil {
+				return err
+			}
+			if found {
+				view.GoalView, err = accounts.ViewGoal(r.Context(), tx, id.OwnerID, goal, today)
+				return err
+			}
+		}
 		if err := checkGoal(r.Context(), q, id.OwnerID, in); err != nil {
 			return err
 		}
@@ -115,7 +136,7 @@ func (h handlers) createGoal(r *http.Request, id auth.Identity) (*httpapi.Respon
 		if err != nil {
 			return err
 		}
-		view, err = accounts.ViewGoal(r.Context(), tx, id.OwnerID, goal, today)
+		view.GoalView, err = accounts.ViewGoal(r.Context(), tx, id.OwnerID, goal, today)
 		return err
 	})
 	if err != nil {
@@ -125,14 +146,18 @@ func (h handlers) createGoal(r *http.Request, id auth.Identity) (*httpapi.Respon
 }
 
 func (h handlers) updateGoal(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	body, goalID, now := jsin.Read(r.Body, maxBody), r.PathValue("id"), h.d.NowMS()
+	body, goalID := jsin.Read(r.Body, maxBody), r.PathValue("id")
 	today, err := usertime.Today(h.d.Now(), id.Timezone)
 	if err != nil {
 		return nil, err
 	}
 	var view accounts.GoalView
 	err = h.write(r.Context(), "goals", id.OwnerID, func(tx pgx.Tx, q *dbq.Queries) error {
-		if _, err := findGoal(r.Context(), tx, id.OwnerID, goalID); err != nil { // 不存在要比輸入錯誤先回報
+		old, err := findGoal(r.Context(), tx, id.OwnerID, goalID)
+		if err != nil { // 不存在要比輸入錯誤先回報
+			return err
+		}
+		if err := httpapi.CheckIfSent(old.UpdatedAt, body); err != nil {
 			return err
 		}
 		in, err := accounts.ParseGoalRequest(body)
@@ -144,7 +169,7 @@ func (h handlers) updateGoal(r *http.Request, id auth.Identity) (*httpapi.Respon
 		}
 		goal, err := q.BudgetsGoalUpdate(r.Context(), dbq.BudgetsGoalUpdateParams{
 			ID: goalID, UserID: id.OwnerID, Name: in.Name, TargetAmount: in.TargetAmount, TargetDate: in.TargetDate,
-			AccountID: in.AccountID, CategoryID: in.CategoryID, NowMs: now,
+			AccountID: in.AccountID, CategoryID: in.CategoryID, NowMs: httpapi.NextVersion(h.d.NowMS(), old.UpdatedAt),
 		})
 		if err != nil {
 			return err
@@ -159,8 +184,16 @@ func (h handlers) updateGoal(r *http.Request, id auth.Identity) (*httpapi.Respon
 }
 
 func (h handlers) removeGoal(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	err := h.write(r.Context(), "goals", id.OwnerID, func(_ pgx.Tx, q *dbq.Queries) error {
-		n, err := q.BudgetsGoalDelete(r.Context(), dbq.BudgetsGoalDeleteParams{ID: r.PathValue("id"), UserID: id.OwnerID})
+	body := jsin.Read(r.Body, maxBody)
+	err := h.write(r.Context(), "goals", id.OwnerID, func(tx pgx.Tx, q *dbq.Queries) error {
+		old, err := findGoal(r.Context(), tx, id.OwnerID, r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		if err := httpapi.CheckIfSent(old.UpdatedAt, body); err != nil {
+			return err
+		}
+		n, err := q.BudgetsGoalDelete(r.Context(), dbq.BudgetsGoalDeleteParams{ID: old.ID, UserID: id.OwnerID})
 		if err == nil && n == 0 {
 			err = missing(noGoal)
 		}

@@ -8,6 +8,7 @@
 // 已登入後可存取頁面的情境由 dashboard.test.ts 等其他 spec 覆蓋
 // （透過 tests/e2e/support/testUser.ts 注入可重現的測試 session）。
 import { test, expect } from './support/fixtures';
+import { forceTheme } from './support/theme';
 
 test.describe('login', () => {
   test('unauthenticated users are redirected to /login', async ({ page, testUser }) => {
@@ -22,7 +23,7 @@ test.describe('login', () => {
     await page.goto('/login');
     expect((await config).status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'AssetPilot' })).toBeVisible();
-    await expect(page.getByText('歡迎回來，請登入您的帳號')).toBeVisible();
+    await expect(page.getByText('登入後繼續記帳')).toBeVisible();
     // Passkey 登入在未設定 Google 的測試環境下必定渲染。
     await expect(page.getByRole('button', { name: '使用 Passkey 登入' })).toBeVisible();
   });
@@ -42,14 +43,14 @@ test.describe('login', () => {
     await page.goto('/');
     await page.getByRole('link', { name: '開始使用', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
-    const failure = page.getByRole('alert').filter({ hasText: '無法載入登入設定' });
+    const failure = page.getByRole('alert').filter({ hasText: '登入方式沒有全部載入' });
     await expect(failure).toBeVisible();
     await page.getByRole('button', { name: '使用 Passkey 登入' }).click();
     await expect(page.getByRole('alert').filter({ hasText: challengeError })).toBeVisible();
     await expect(page.locator('.splash-overlay')).toHaveCount(0);
 
     configAvailable = true;
-    await failure.getByRole('button', { name: '重試' }).click();
+    await page.getByRole('button', { name: '再試一次' }).click();
     await expect(failure).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Google/ })).toBeVisible();
   });
@@ -62,7 +63,7 @@ for (const language of ['en', 'zh-CN']) {
 
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
-    await expect(page.getByRole('link', { name: '立即登入' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '登入', exact: true })).toBeVisible();
     await expect(page.getByRole('combobox', { name: '語言' })).toHaveCount(0);
 
     for (const [link, route] of [
@@ -110,18 +111,37 @@ test('version history requires an authenticated session', async ({ request, auth
   expect((await current.json()).currentVersion).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
-test('sample ledger switches pages with the keyboard and works with reduced motion', async ({ page }) => {
+test('real screenshots switch with the keyboard and work with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
-  const cash = page.getByRole('radio', { name: '收支' });
-  await expect(cash).toBeChecked();
-  await expect(page.getByRole('heading', { name: '本月結餘' })).toBeVisible();
-  await cash.focus();
+  const home = page.getByRole('radio', { name: '首頁' });
+  await expect(home).toBeChecked();
+  const shot = (name: string) => page.getByRole('img', { name: `手機上的「${name}」畫面，示範資料` });
+  await shot('首頁').scrollIntoViewIfNeeded();
+  await expect(shot('首頁')).toBeVisible();
+  await expect.poll(() => shot('首頁').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await home.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: '預算' })).toBeChecked();
-  await expect(page.getByRole('heading', { name: '餐飲預算剩餘' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: '交易' })).toBeChecked();
+  await expect(shot('交易')).toBeVisible();
+  await expect(shot('首頁')).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('heading', { name: '未實現損益' })).toBeVisible();
+  await expect(shot('記一筆')).toBeVisible();
+  await expect(page.getByText('金額可以直接打算式', { exact: false })).toBeVisible();
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('the introduction page only downloads the screenshots it shows', async ({ page }) => {
+  await forceTheme(page, 'dark');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const images: string[] = [];
+  page.on('request', request => { if (request.url().includes('.webp')) images.push(new URL(request.url()).pathname.split('/').at(-1)!.split('.')[0]); });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  expect(images).toEqual(['home-phone-dark']);
+});
+
+test('someone who is signed in goes straight to the ledger', async ({ authedPage }) => {
+  await authedPage.goto('/');
+  await expect(authedPage).toHaveURL(/\/dashboard$/);
 });

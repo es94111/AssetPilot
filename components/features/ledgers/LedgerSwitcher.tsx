@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useId, useState, type ReactNode } from 'react';
-import { KawaiiLedgerBookIcon } from '@/components/icons/KawaiiIcons';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { BookOpen, ChevronDown, ChevronsUpDown, Users } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useT } from '@/components/i18n/I18nProvider';
 import {
   ACTIVE_LEDGER_STORAGE_KEY, LEDGER_CHANGED_EVENT, apiGet, getActiveLedgerId, setActiveLedgerId,
@@ -39,12 +40,21 @@ export function useActiveLedger() {
   return useContext(ActiveLedgerContext);
 }
 
+const FRESH_MS = 60_000;
+
 export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
   const [ledgers, setLedgers] = useState<LedgerOption[]>([]);
   const [activeId, setActiveId] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
+
+  // 別人可能改了權限或邀請加入新的帳本，換頁時隔一陣子重讀一次。讀到以前照原本的用。
+  const pathname = usePathname();
+  const readAt = useRef(0);
+  useEffect(() => {
+    if (readAt.current && Date.now() - readAt.current > FRESH_MS) retry();
+  }, [pathname, retry]);
 
   useEffect(() => {
     let mounted = true;
@@ -61,7 +71,8 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
         const selected = rows.find(ledger => ledger.id === stored)
           ?? rows.find(ledger => ledger.isPersonal)
           ?? rows[0];
-        setLedgers(rows);
+        readAt.current = Date.now();
+        setLedgers(old => JSON.stringify(old) === JSON.stringify(rows) ? old : rows);
         setActiveId(selected?.id ?? '');
         if (!selected) return;
 
@@ -125,53 +136,37 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export default function LedgerSwitcher({ compact = false, inline = false }: { compact?: boolean; inline?: boolean }) {
+/** 選單是系統原生的 select，蓋在自己畫的外觀上：手機會用系統的選擇器，鍵盤與報讀也不必另外處理。 */
+export default function LedgerSwitcher({ place }: { place: 'side' | 'bar' }) {
   const { t } = useT();
   const { ledgers, activeId, selectLedger } = useActiveLedger();
-  const id = useId();
+  const tagId = useId();
   const label = t('ledger.activeLedger');
-  const picker = (
-    <select
-      id={id}
-      aria-label={compact ? label : undefined}
-      value={activeId}
-      onChange={event => selectLedger(event.target.value)}
-      className={compact
-        ? 'absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default'
-        : 'min-h-10 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]'}
-      disabled={ledgers.length === 0}
-    >
-      {ledgers.length === 0 && <option value="">{t('features.common.unspecified')}</option>}
-      {ledgers.map(ledger => (
-        <option key={ledger.id} value={ledger.id}>
-          {ledger.isShared ? ledger.name : t('ledger.personal')}
-        </option>
-      ))}
-    </select>
-  );
-  if (compact) {
-    return (
-      <div className="px-3 pt-2">
-        <div
-          title={label}
-          className="nav-link relative min-h-11 justify-center rounded-2xl bg-[var(--surface-subtle)]/70 focus-within:outline-2 focus-within:outline-[var(--focus-ring)]"
-        >
-          <KawaiiLedgerBookIcon size={20} aria-hidden="true" />
-          {picker}
-        </div>
-      </div>
-    );
-  }
+  const active = ledgers.find(ledger => ledger.id === activeId);
+  const nameOf = (ledger: LedgerOption) => ledger.isShared ? ledger.name : t('ledger.personal');
+  const name = active && nameOf(active);
+  const readOnly = active?.role === 'viewer';
+  const Icon = active?.isShared ? Users : BookOpen;
+  const Arrow = place === 'side' ? ChevronsUpDown : ChevronDown;
 
   return (
-    <div className={inline ? 'flex min-h-12 min-w-0 flex-1 items-center gap-2' : 'space-y-1.5 border-b border-[var(--border)] p-3'}>
-      <label htmlFor={id} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--primary-light-bg)] text-[var(--primary-solid)] dark:text-[var(--primary)]">
-          <KawaiiLedgerBookIcon size={15} aria-hidden="true" />
-        </span>
-        <span>{label}</span>
-      </label>
-      {picker}
+    <div className="ledger-switch" data-place={place} title={name}>
+      {place === 'side' && <Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
+      <span className="ledger-text">
+        <span className="ledger-name" aria-hidden="true">{name}</span>
+        {readOnly && <span className="ledger-tag" id={tagId}>{t('ui.shell.readOnly')}</span>}
+      </span>
+      <Arrow size={place === 'side' ? 16 : 18} strokeWidth={1.75} className="ledger-arrow" aria-hidden="true" />
+      <select
+        aria-label={label}
+        aria-describedby={readOnly ? tagId : undefined}
+        value={activeId}
+        onChange={event => selectLedger(event.target.value)}
+        disabled={ledgers.length === 0}
+      >
+        {ledgers.length === 0 && <option value="">{t('features.common.unspecified')}</option>}
+        {ledgers.map(ledger => <option key={ledger.id} value={ledger.id}>{nameOf(ledger)}</option>)}
+      </select>
     </div>
   );
 }

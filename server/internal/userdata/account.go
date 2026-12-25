@@ -14,6 +14,14 @@ import (
 
 const maxBody = 1 << 20
 
+// notVerified 是沒有通過 VerifyStepUpReauth 的回應。
+func notVerified(result login.StepUpReauthResult) error {
+	return httpapi.RejectBody(result.Status, struct {
+		Error          string `json:"error"`
+		ReauthRequired bool   `json:"reauthRequired"`
+	}{result.Error, result.ReauthRequired})
+}
+
 // deleteAccount 對應 POST /api/account/delete。刪除無法復原，所以先重新驗證本人，再核對信箱。
 func (h handlers) deleteAccount(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	body := jsin.Read(r.Body, maxBody)
@@ -22,10 +30,7 @@ func (h handlers) deleteAccount(r *http.Request, id auth.Identity) (*httpapi.Res
 		return nil, err
 	}
 	if !verified.OK {
-		return nil, httpapi.RejectBody(verified.Status, struct {
-			Error          string `json:"error"`
-			ReauthRequired bool   `json:"reauthRequired"`
-		}{verified.Error, verified.ReauthRequired})
+		return nil, notVerified(verified)
 	}
 	confirm := auth.NormalizeEmail(jsin.String(body["confirmEmail"]))
 	removed, err := DeleteUser(r.Context(), h.d, id.OwnerID, func(tx pgx.Tx, user dbq.AdminUserRow) error {

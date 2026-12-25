@@ -69,6 +69,11 @@ func Events(ctx context.Context, db dbq.DBTX, ownerID string, r usertime.Calenda
 	if err != nil {
 		return nil, err
 	}
+	stopped, err := recurring.Stopped(ctx, db, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	schedules = slices.DeleteFunc(schedules, func(s dbq.CalendarSchedulesRow) bool { return stopped[s.ID] })
 	return build(r, entries, dividends, schedules), nil
 }
 

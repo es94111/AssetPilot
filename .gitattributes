@@ -6,6 +6,7 @@
 
 # ── 原始碼 / 設定：強制 LF（跨平台工具鏈皆可處理）──
 *.ts   text eol=lf
+*.sql  text eol=lf
 *.tsx  text eol=lf
 *.js   text eol=lf
 *.mjs  text eol=lf

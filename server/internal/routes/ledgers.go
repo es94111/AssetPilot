@@ -6,6 +6,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/mailer"
+	"github.com/es94111/AssetPilot/server/internal/userdata"
 )
 
 func init() {
@@ -16,4 +17,5 @@ func init() {
 			return err
 		})
 	})
+	add("ledgers", userdata.RegisterLedgers)
 }

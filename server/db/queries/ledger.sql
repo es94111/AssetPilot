@@ -27,7 +27,8 @@ SELECT l.id, l.name, l.is_shared, m.role
  ORDER BY l.is_shared DESC, l.created_at DESC, l.id;
 
 -- name: LedgerLock :exec
-SELECT id FROM financial_ledgers WHERE id = @ledger_id FOR UPDATE;
+-- FOR NO KEY UPDATE 只和成員、邀請、改名與刪除排隊，不擋住一般的寫入（store.HoldOwner 用 FOR KEY SHARE）。
+SELECT id FROM financial_ledgers WHERE id = @ledger_id FOR NO KEY UPDATE;
 
 -- name: LedgerMemberRole :one
 SELECT role FROM ledger_members WHERE ledger_id = @ledger_id AND user_id = @user_id;
@@ -72,7 +73,20 @@ VALUES (@id, @name, @owner_id, @data_owner_id, @timezone, 1, @now_ms, @now_ms);
 INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES (@ledger_id, @user_id, @role, @joined_at);
 
 -- name: LedgerLockShared :one
-SELECT is_shared FROM financial_ledgers WHERE id = @ledger_id FOR UPDATE;
+SELECT is_shared FROM financial_ledgers WHERE id = @ledger_id FOR NO KEY UPDATE;
+
+-- name: LedgerSeal :one
+-- 刪除前等所有進行中的寫入（store.HoldOwner）做完。
+SELECT id FROM financial_ledgers WHERE id = @ledger_id FOR UPDATE;
+
+-- name: LedgerName :one
+SELECT name FROM financial_ledgers WHERE id = @ledger_id;
+
+-- name: LedgerRename :exec
+UPDATE financial_ledgers SET name = @name, updated_at = @now_ms WHERE id = @id;
+
+-- name: LedgerMemberCount :one
+SELECT COUNT(*) FROM ledger_members WHERE ledger_id = @ledger_id;
 
 -- name: LedgerMemberList :many
 SELECT u.id, u.email, u.display_name, m.role, m.joined_at

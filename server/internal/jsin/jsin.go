@@ -19,6 +19,21 @@ import (
 
 type Body map[string]any
 
+var clientRef = regexp.MustCompile(`\A[a-f0-9]{32}\z`)
+
+// BadClientRef 是 clientRef 格式不對時的說明。不能當成沒有送，否則重送就會多記一次。
+const BadClientRef = "clientRef 須為 32 個小寫十六進位字元"
+
+// ClientRef 讀取重送用的識別碼。沒有送時是空字串，格式不對時 ok 是 false。
+func (b Body) ClientRef() (ref string, ok bool) {
+	v := b["clientRef"]
+	if v == nil || v == "" {
+		return "", true
+	}
+	ref, _ = v.(string)
+	return ref, clientRef.MatchString(ref)
+}
+
 // Read 對應 request.json().catch(() => ({}))：格式錯誤時回傳空物件。
 // limit 是位元組上限，避免過大的請求吃光記憶體。
 //

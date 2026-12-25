@@ -1,7 +1,9 @@
 package web_test
 
 import (
+	"maps"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -33,16 +35,30 @@ func TestAuthorizePage(t *testing.T) {
 		t.Errorf("得到 %d %v", w.Code, w.Header())
 	}
 	for _, want := range []string{
-		"<html><head><title>外框</title>", "允許 MCP 讀取財務資料？", "AI &#34;工具&#34;", "&lt;i&gt;王小明&lt;/i&gt;", "完成後返回：client.example",
-		`action="/api/oauth/authorize" method="post"`, `value="deny" class="login-btn-google" name="decision"`, `value="allow" class="login-btn-primary" name="decision"`,
+		"<html><head><title>外框</title>", "讓 AI &#34;工具&#34; 看你的帳本？", "&lt;i&gt;王小明&lt;/i&gt;", `<dt>完成後回到</dt><dd class="break-all">client.example</dd>`,
+		"<dt>可以看</dt>", "只能查詢（mcp:read）", "<dt>不能做</dt><dd>新增、修改或刪除紀錄。", "<dt>怎麼收回</dt>", `action="/api/oauth/authorize" method="post"`,
 		`name="redirect_uri" value="https://client.example/callback"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("授權頁沒有 %s", want)
 		}
 	}
-	if strings.Contains(body, "<script>alert") || strings.Contains(body, "本機 callback") {
+	if strings.Contains(body, "<script>alert") || strings.Contains(body, "這台電腦上的程式") {
 		t.Errorf("授權頁的內容不對：%s", body)
+	}
+	// 按 Enter 送出時用的是第一顆按鈕，一定要是「不允許」。
+	buttons := regexp.MustCompile(`<button type="submit" value="(\w+)" class="[^"]*" name="decision">([^<]+)</button>`).FindAllStringSubmatch(body, -1)
+	if len(buttons) != 2 || buttons[0][1] != "deny" || buttons[0][2] != "不允許" || buttons[1][1] != "allow" || buttons[1][2] != "允許連接" {
+		t.Errorf("按鈕不對：%q", buttons)
+	}
+
+	// 會回到這台電腦的程式時要提醒。
+	testdb.Exec(t, s.db, `INSERT INTO mcp_oauth_clients (client_id, client_name, redirect_uris, client_id_issued_at, created_at)
+		VALUES ('local', '本機工具', '["http://127.0.0.1:7777/callback"]', 1, 1)`)
+	local := maps.Clone(q)
+	local["client_id"], local["redirect_uri"] = []string{"local"}, []string{"http://127.0.0.1:7777/callback"}
+	if w = s.do("GET", "/oauth/authorize?"+local.Encode(), token); w.Code != 200 || !strings.Contains(w.Body.String(), "會回到這台電腦上的程式") || !strings.Contains(w.Body.String(), "127.0.0.1:7777") {
+		t.Errorf("本機程式的授權頁得到 %d %s", w.Code, w.Body)
 	}
 
 	q.Set("redirect_uri", "https://evil.example/")

@@ -287,7 +287,7 @@ func TestHistoryCachesMonths(t *testing.T) {
 		u.set("date=20250101&stockNo=2330", january)
 		for range 2 {
 			got, err := s.History(t.Context(), "2330", "2025-01-03", "2025-01-31")
-			if err != nil || len(got) != 1 || got[0] != (Candle{"2025-01-03", 104, 106, 101, 102, 2300}) {
+			if err != nil || len(got) != 1 || got[0] != (Candle{Date: "2025-01-03", Open: 104, High: 106, Low: 101, Close: 102, Volume: 2300}) {
 				t.Fatalf("得到 %v %v", got, err)
 			}
 		}
@@ -323,7 +323,7 @@ func TestHistoryFallsBackToTPEx(t *testing.T) {
 		u.set(twseDay, object{"stat": "NO DATA", "data": []any{}})
 		u.set(tpexMonth, object{"stat": "ok", "tables": []object{{"data": [][]string{{"114/01/02", "10", "10", "20", "22", "19", "21"}}}}})
 		got, err := s.History(t.Context(), "6488", "2025-01-01", "2025-01-31")
-		if err != nil || len(got) != 1 || got[0] != (Candle{"2025-01-02", 20, 22, 19, 21, 10_000}) {
+		if err != nil || len(got) != 1 || got[0] != (Candle{Date: "2025-01-02", Open: 20, High: 22, Low: 19, Close: 21, Volume: 10_000}) {
 			t.Errorf("得到 %v %v", got, err)
 		}
 		if len(u.seen) != 2 || !strings.Contains(u.seen[1], "code=6488&date=2025%2F01%2F01") {

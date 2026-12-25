@@ -73,7 +73,7 @@ func TestPortfolioAgainstFractions(t *testing.T) {
 		}
 		current := float64(1+r.IntN(150000)) / 100
 		s := object{values: map[string]any{"current_price": store.JSNumber(current), "stock_type": kind, "symbol": "2330"}}
-		if _, err := evaluate(&s, market, 31.5, "2026-12-23", settings, trades, nil); err != nil {
+		if _, err := evaluate(&s, market, 31.5, "2026-12-23", settings, trades, nil, dayQuote{}); err != nil {
 			t.Fatal(err)
 		}
 		value := mul(shares, rat(current))

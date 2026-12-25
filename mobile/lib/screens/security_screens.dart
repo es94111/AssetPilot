@@ -1,649 +1,203 @@
-import 'package:intl/intl.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api_client.dart';
-import '../apple_auth.dart';
-import '../models.dart';
-import '../widgets.dart';
 import '../l10n.dart';
+import '../models.dart';
+import '../ui/ui.dart';
+import 'entry/log_out.dart';
+import 'ledger_screen.dart';
+import 'plan/plan_widgets.dart' show PlanFailed, PlanStale;
+import 'settings/account_safety.dart';
+import 'settings/delete_account.dart';
+import 'settings/login_devices.dart';
+import 'settings/login_methods.dart';
+import 'settings/profile_settings.dart';
+import 'settings/safety_card.dart';
+import 'settings/settings_feed.dart';
+import 'settings/settings_parts.dart';
+import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 
-const _kCommonCurrencies = [
-  'TWD',
-  'USD',
-  'JPY',
-  'EUR',
-  'CNY',
-  'HKD',
-  'GBP',
-  'AUD',
-  'CAD',
-  'SGD',
-  'KRW',
-  'THB',
-];
+/// 帳號與安全：先說現在安不安全，再列登入方式、復原碼、裝置與紀錄，
+/// 最後是個人資料、記帳習慣、登出與刪除帳號。順序和網頁相同。
+class AccountSecurityScreen extends StatefulWidget {
+  const AccountSecurityScreen({
+    super.key,
+    required this.onLoggedOut,
+    this.onLedgerChanged,
+  });
 
-String _fmtTs(num ms) {
-  if (ms <= 0) return '—';
-  return DateFormat(
-    'yyyy-MM-dd HH:mm',
-  ).format(DateTime.fromMillisecondsSinceEpoch(ms.toInt()));
-}
-
-Future<void> _openWeb(BuildContext context, String path) async {
-  final url = Uri.parse('${ApiClient.instance.baseUrl}$path');
-  final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
-  if (!ok && context.mounted) {
-    toast(context, trKey('mobileLegacyUnableToOpenBrowser'));
-  }
-}
-
-// ── 幣別設定（預設 + 常用） ───────────────────────────────────
-
-class CurrencySettingsScreen extends StatefulWidget {
-  const CurrencySettingsScreen({super.key});
+  final VoidCallback onLoggedOut;
+  final VoidCallback? onLedgerChanged;
 
   @override
-  State<CurrencySettingsScreen> createState() => _CurrencySettingsScreenState();
+  State<AccountSecurityScreen> createState() => _AccountSecurityScreenState();
 }
 
-class _CurrencySettingsScreenState extends State<CurrencySettingsScreen> {
-  late Future<void> _future;
-  String _default = 'TWD';
-  Set<String> _pinned = {'TWD'};
-  bool _saving = false;
+class _AccountSecurityScreenState extends State<AccountSecurityScreen>
+    with WidgetsBindingObserver {
+  final _feeds = AccountFeeds();
+  late final _logins = Feed(
+    () async => [
+      for (final row in await ApiClient.instance.loginAudit())
+        LoginAuditLog.fromJson((row as Map).cast<String, dynamic>()),
+    ],
+  );
+  bool _leaving = false;
+
+  /// 去瀏覽器新增 Passkey、產生復原碼了，回來時要重讀。
+  bool _away = false;
+
+  List<Feed<Object?>> get _all => [..._feeds.all, _logins];
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
-  }
-
-  Future<void> _load() async {
-    final api = ApiClient.instance;
-    final def = await api.defaultCurrency();
-    final pin = await api.pinnedCurrencies();
-    _default = '${def['defaultCurrency'] ?? 'TWD'}';
-    final list = (pin['pinnedCurrencies'] as List? ?? ['TWD'])
-        .map((e) => '$e')
-        .toSet();
-    _pinned = list.isEmpty ? {'TWD'} : list;
-  }
-
-  List<String> get _options =>
-      <String>{..._kCommonCurrencies, _default, ..._pinned}.toList();
-
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    try {
-      final api = ApiClient.instance;
-      await api.setDefaultCurrency(_default);
-      final pinned = {'TWD', ..._pinned}.toList();
-      await api.setPinnedCurrencies(pinned);
-      if (mounted) {
-        toast(context, trKey('featuresAccountsMessagesSaved'));
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        toast(context, '$e');
-      }
-    }
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(loadAll(_all));
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacyCurrencySettings'))),
-      body: AsyncView<void>(
-        future: _future,
-        onRetry: () => setState(() {
-          _future = _load();
-        }),
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              trKey('mobileLegacyDefaultCurrency'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _options.contains(_default) ? _default : 'TWD',
-              decoration: InputDecoration(border: OutlineInputBorder()),
-              items: [
-                for (final c in _options)
-                  DropdownMenuItem(value: c, child: Text(c)),
-              ],
-              onChanged: (v) => setState(() => _default = v ?? 'TWD'),
-            ),
-            SizedBox(height: 24),
-            Text(
-              trKey('mobileLegacyFrequentlyUsedCurrencies'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              trKey(
-                'mobileLegacyTwdIsAlwaysIncludedSelectedCurrenciesAppearFirst',
-              ),
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final c in <String>{..._kCommonCurrencies, ..._pinned})
-                  FilterChip(
-                    label: Text(c),
-                    selected: c == 'TWD' || _pinned.contains(c),
-                    onSelected: c == 'TWD'
-                        ? null
-                        : (sel) => setState(() {
-                            if (sel) {
-                              _pinned.add(c);
-                            } else {
-                              _pinned.remove(c);
-                            }
-                          }),
-                  ),
-              ],
-            ),
-            SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: _saving
-                  ? SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(trKey('commonSave')),
-            ),
-          ],
-        ),
-      ),
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _feeds.dispose();
+    _logins.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_away) return;
+    _away = false;
+    unawaited(loadAll(_all));
+  }
+
+  /// 要在瀏覽器做的事：先說會打開瀏覽器、為什麼，同意才離開 App。
+  Future<void> _onWeb(String title, String body) async {
+    final go = await apConfirm(
+      context,
+      title: title,
+      message: body,
+      confirmLabel: trKey('uiAppSettingsOpenWeb'),
+    );
+    if (!go || !mounted) return;
+    _away = true;
+    await txOpenWeb(context, '/settings/account?open=security');
+  }
+
+  Future<void> _addPasskey() =>
+      _onWeb(trKey('uiSettingsPasskeyAdd'), trKey('uiAppSettingsPasskeyWeb'));
+
+  Future<void> _makeCodes() {
+    final status = _feeds.codes.data;
+    final again = status != null && status.generated && status.remaining > 0;
+    return _onWeb(
+      trKey(again ? 'uiSettingsCodesAgainTitle' : 'uiSettingsCodesMake'),
+      [
+        if (again) trKey('uiAppSettingsCodesOld', {'count': status.remaining}),
+        trKey('uiAppSettingsCodesWeb'),
+      ].join('\n'),
     );
   }
-}
 
-// ── Passkey 管理 ─────────────────────────────────────────────
+  Future<void> _linkGoogle() =>
+      _onWeb(trKey('uiSettingsMethodsLink'), trKey('uiAppSettingsGoogleWeb'));
 
-class PasskeysScreen extends StatefulWidget {
-  const PasskeysScreen({super.key});
-
-  @override
-  State<PasskeysScreen> createState() => _PasskeysScreenState();
-}
-
-class _PasskeysScreenState extends State<PasskeysScreen> {
-  late Future<List<Passkey>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
-  }
-
-  Future<List<Passkey>> _load() async {
-    final list = await ApiClient.instance.passkeys();
-    return list
-        .map((e) => Passkey.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
-
-  void _reload() {
-    if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
-
-  Future<void> _rename(Passkey p) async {
-    final ctrl = TextEditingController(text: p.deviceName);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('mobileLegacyRename')),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: InputDecoration(border: OutlineInputBorder()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, ctrl.text.trim()),
-            child: Text(trKey('commonSave')),
-          ),
-        ],
-      ),
+  Future<void> _logOut() async {
+    await confirmLogOut(
+      context,
+      onStart: () => setState(() => _leaving = true),
+      onLoggedOut: widget.onLoggedOut,
     );
-    if (name == null || name.isEmpty) return;
-    try {
-      await ApiClient.instance.renamePasskey(p.id, name);
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
+    if (mounted) setState(() => _leaving = false);
   }
 
-  Future<void> _delete(Passkey p) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('mobileLegacyDeletePasskey')),
-        content: Text(
-          trKey('mobileDynamicConfirmDeleteNamed', {'name': p.deviceName}),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('commonDelete')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ApiClient.instance.deletePasskey(p.id);
-      if (mounted) toast(context, trKey('mobileLegacyDeleted'));
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('settingsAccountPasskeyTitle'))),
-      body: AsyncView<List<Passkey>>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, list) => RefreshIndicator(
-          onRefresh: () async => _reload(),
-          child: ListView(
-            children: [
-              ListTile(
-                leading: Icon(Icons.add),
-                title: Text(trKey('mobileLegacyAddPasskey')),
-                subtitle: Text(
-                  trKey(
-                    'mobileLegacyCompleteRegistrationInTheBrowserDeviceBiometricsRequired',
-                  ),
-                ),
-                onTap: () => _openWeb(context, '/settings/account'),
-              ),
-              Divider(),
-              if (list.isEmpty)
-                Padding(
-                  padding: EdgeInsets.all(24),
-                  child: EmptyState(
-                    icon: Icons.key_outlined,
-                    message: trKey('settingsAccountNoPasskeys'),
-                  ),
-                )
-              else
-                for (final p in list)
-                  ListTile(
-                    leading: Icon(Icons.key),
-                    title: Text(p.deviceName),
-                    subtitle: Text(
-                      trKey('mobileDynamicCreatedAt', {
-                        'value': _fmtTs(p.createdAt),
-                      }),
-                    ),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) =>
-                          v == 'rename' ? _rename(p) : _delete(p),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'rename',
-                          child: Text(trKey('mobileLegacyRename')),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(trKey('commonDelete')),
-                        ),
-                      ],
-                    ),
-                  ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── 帳號綁定（Google / Apple） ─────────────────────────────────
-
-class AccountBindingsScreen extends StatefulWidget {
-  const AccountBindingsScreen({super.key});
-
-  @override
-  State<AccountBindingsScreen> createState() => _AccountBindingsScreenState();
-}
-
-class _AccountBindingsScreenState extends State<AccountBindingsScreen> {
-  late Future<AppUser> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
-  }
-
-  Future<AppUser> _load() async =>
-      AppUser.fromJson(await ApiClient.instance.me());
-
-  void _reload() {
-    if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
-
-  Future<void> _unlink(String provider) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          trKey('mobileDynamicUnlinkProvider', {'provider': provider}),
-        ),
-        content: Text(
-          trKey('mobileDynamicConfirmUnlinkProvider', {'provider': provider}),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('mobileLegacyUnlink')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      if (provider == 'Google') {
-        await ApiClient.instance.unlinkGoogle();
-      } else {
-        await ApiClient.instance.appleUnlink();
-      }
-      if (mounted) toast(context, trKey('mobileLegacyUnlinked'));
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  /// 在 App 內以系統授權視窗把 Apple 身分綁到目前帳號。
-  ///
-  /// 其他供應商仍在瀏覽器完成綁定；Apple 因為 iOS 端可直接呼叫
-  /// `ASAuthorizationAppleIDProvider`，可在 App 內完成，不必離開 App。
-  Future<void> _linkApple() async {
-    try {
-      final clientId = await ApiClient.instance.appleClientId();
-      if (clientId == null) {
-        if (mounted) {
-          toast(context, trKey('mobileDynamicProviderLoginFailed', {
-            'provider': 'Apple',
-            'error': '後端尚未設定 Apple 登入',
-          }));
-        }
-        return;
-      }
-      await AppleAuth.link(
-        clientId: clientId,
-        baseUrl: ApiClient.instance.baseUrl,
-      );
-      if (mounted) toast(context, trKey('mobileLegacyLinked'));
-      _reload();
-    } catch (e) {
-      if (mounted && !AppleAuth.isUserCancelled(e)) toast(context, '$e');
-    }
-  }
-
-  Widget _tile(String provider, bool linked) => ListTile(
-    leading: Icon(provider == 'Google' ? Icons.account_circle : Icons.apple),
-    title: Text(trKey('mobileDynamicProviderBinding', {'provider': provider})),
-    subtitle: Text(
-      linked ? trKey('mobileLegacyLinked') : trKey('mobileLegacyNotLinked'),
+  void _openLedgers() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => LedgerScreen(onLedgerChanged: widget.onLedgerChanged),
     ),
-    trailing: linked
-        ? OutlinedButton(
-            onPressed: () => _unlink(provider),
-            child: Text(trKey('mobileLegacyUnlink')),
-          )
-        : OutlinedButton(
-            onPressed: () {
-              if (provider == 'Apple' && AppleAuth.isSupported) {
-                _linkApple();
-              } else {
-                _openWeb(context, '/settings/account');
-              }
-            },
-            child: Text(trKey('mobileLegacyLink')),
-          ),
   );
 
+  Future<List<LedgerOption>> _ledgers() async => [
+    for (final row in await ApiClient.instance.ledgers())
+      LedgerOption.fromJson((row as Map).cast<String, dynamic>()),
+  ];
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacyLinkedAccounts'))),
-      body: AsyncView<AppUser>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, user) => ListView(
-          children: [
-            _tile('Google', user.googleLinked),
-            if (AppleAuth.isSupported) ...[
-              Divider(height: 1),
-              _tile('Apple', user.appleLinked),
+  Widget build(BuildContext context) => ApScaffold(
+    title: trKey('uiSettingsHomeAccount'),
+    body: ListenableBuilder(
+      listenable: Listenable.merge(_feeds.all),
+      builder: (context, _) {
+        final me = _feeds.me;
+        final user = me.data;
+        if (user == null) {
+          return SettingsBody(
+            onRefresh: () => loadAll(_all),
+            first: [
+              if (me.error != null)
+                PlanFailed(error: me.error, onRetry: () => loadAll(_all))
+              else ...[
+                const ApCard(child: SettingBones(count: 2)),
+                const ApCard(child: SettingBones(count: 4)),
+              ],
             ],
-            Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                trKey(
-                  'mobileLegacyLinkingIsCompletedInTheBrowserBeforeUnlinking',
+          );
+        }
+        return SettingsBody(
+          flex: const (3, 2),
+          onRefresh: () => loadAll(_all),
+          first: [
+            if (me.error != null)
+              PlanStale(
+                error: me.error,
+                at: me.savedAt,
+                onRetry: me.loading ? null : me.load,
+              ),
+            SafetyCard(
+              feeds: _feeds,
+              onAddPasskey: _addPasskey,
+              onMakeCodes: _makeCodes,
+            ),
+            LoginMethods(
+              feeds: _feeds,
+              onAddPasskey: _addPasskey,
+              onLinkGoogle: _linkGoogle,
+            ),
+            RecoveryCodes(feed: _feeds.codes, onMake: _makeCodes),
+            LoginDevices(feed: _feeds.sessions),
+            LoginHistory(feed: _logins),
+          ],
+          second: [
+            ProfileSettings(feed: me),
+            HabitSettings(user: me),
+            SettingGroup(
+              title: trKey('uiSettingsDataTitle'),
+              rows: [
+                SettingRow(
+                  name: trKey('uiSettingsDataExport'),
+                  hint: trKey('uiSettingsDataExportHint'),
+                  web: true,
+                  onTap: () => txOpenWeb(context, '/settings/export'),
                 ),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              ],
+            ),
+            LeaveGroup(
+              risky: _feeds.methods == 0,
+              leaving: _leaving,
+              onLogOut: _logOut,
+              onDelete: () => deleteMyAccount(
+                context,
+                user: user,
+                ledgers: _ledgers,
+                onOpenLedgers: _openLedgers,
+                onLoggedOut: widget.onLoggedOut,
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── 登入裝置（工作階段） ──────────────────────────────────────
-
-class SessionsScreen extends StatefulWidget {
-  const SessionsScreen({super.key});
-
-  @override
-  State<SessionsScreen> createState() => _SessionsScreenState();
-}
-
-class _SessionsScreenState extends State<SessionsScreen> {
-  late Future<List<LoginSession>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
-  }
-
-  Future<List<LoginSession>> _load() async {
-    final list = await ApiClient.instance.sessions();
-    return list
-        .map((e) => LoginSession.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
-
-  void _reload() {
-    if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
-
-  Future<void> _revoke(LoginSession s) async {
-    try {
-      await ApiClient.instance.revokeSession(s.id);
-      if (mounted) {
-        toast(context, trKey('settingsAccountMessagesSessionLoggedOut'));
-      }
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacySignedInDevices'))),
-      body: AsyncView<List<LoginSession>>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, list) {
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.devices_outlined,
-              message: trKey('settingsAccountNoSessions'),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => _reload(),
-            child: ListView.separated(
-              itemCount: list.length,
-              separatorBuilder: (_, _) => Divider(height: 1),
-              itemBuilder: (context, i) {
-                final s = list[i];
-                return ListTile(
-                  leading: Icon(Icons.devices),
-                  title: Text(s.deviceName),
-                  subtitle: Text(
-                    '${s.ip.isEmpty ? '—' : s.ip}・${_fmtTs(s.loginAt)}',
-                  ),
-                  trailing: s.current
-                      ? Chip(
-                          label: Text(trKey('mobileLegacyCurrentDevice')),
-                          visualDensity: VisualDensity.compact,
-                        )
-                      : TextButton(
-                          onPressed: () => _revoke(s),
-                          child: Text(trKey('shellLogout')),
-                        ),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ── 登入紀錄（稽核） ──────────────────────────────────────────
-
-class LoginAuditScreen extends StatefulWidget {
-  const LoginAuditScreen({super.key});
-
-  @override
-  State<LoginAuditScreen> createState() => _LoginAuditScreenState();
-}
-
-class _LoginAuditScreenState extends State<LoginAuditScreen> {
-  late Future<List<LoginAuditLog>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
-  }
-
-  Future<List<LoginAuditLog>> _load() async {
-    final list = await ApiClient.instance.loginAudit();
-    return list
-        .map((e) => LoginAuditLog.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
-
-  void _reload() {
-    if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
-
-  String _method(String m) => switch (m) {
-    'google' => 'Google',
-    'line' => 'LINE',
-    'passkey' => 'Passkey',
-    _ => '—',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacySignInHistory'))),
-      body: AsyncView<List<LoginAuditLog>>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, list) {
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.history,
-              message: trKey('mobileLegacyNoSignInHistory'),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => _reload(),
-            child: ListView.separated(
-              itemCount: list.length,
-              separatorBuilder: (_, _) => Divider(height: 1),
-              itemBuilder: (context, i) {
-                final l = list[i];
-                return ListTile(
-                  isThreeLine: l.device.isNotEmpty,
-                  leading: Icon(
-                    l.isAdminLogin ? Icons.shield_outlined : Icons.login,
-                  ),
-                  title: Text(_fmtTs(l.loginAt)),
-                  subtitle: Text(
-                    '${_method(l.loginMethod)}・${l.ipAddress}'
-                    '${l.country.isNotEmpty && l.country != '-' ? '・${l.country}' : ''}'
-                    '${l.device.isNotEmpty ? '\n${l.device}' : ''}',
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
+        );
+      },
+    ),
+  );
 }

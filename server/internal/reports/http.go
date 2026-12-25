@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"encoding/json/jsontext"
 	"errors"
 	"net/http"
 
@@ -28,9 +29,10 @@ type CurrencyError struct {
 // page 沒有要求基準幣別時不能多出 currency 與 availableCurrencies 兩個欄位。
 type page struct {
 	Summary
-	Currency            *RateInfo  `json:"currency,omitzero"`
-	AvailableCurrencies []string   `json:"availableCurrencies,omitzero"`
-	InfoBoard           *InfoBoard `json:"infoBoard,omitzero"`
+	Currency            *RateInfo      `json:"currency,omitzero"`
+	AvailableCurrencies []string       `json:"availableCurrencies,omitzero"`
+	InfoBoard           *InfoBoard     `json:"infoBoard,omitzero"`
+	Comparison          jsontext.Value `json:"comparison,omitzero"` // 只有 compare=1 時才有
 }
 
 func (h handlers) show(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -49,9 +51,15 @@ func (h handlers) show(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		out.InfoBoard = &b
 	}
 	var currency *CurrencyContext
+	var comparison *Comparison
+	var previous Summary
+	now, compare := h.d.Now(), query.Get("compare") == "1"
 	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) error {
 		var err error
-		out.Summary, err = LoadSummary(r.Context(), tx, h.d.Now(), id.OwnerID, SummaryOptions{query.Get("type"), query.Get("from"), query.Get("to")}, id.Timezone)
+		out.Summary, err = LoadSummary(r.Context(), tx, now, id.OwnerID, SummaryOptions{query.Get("type"), query.Get("from"), query.Get("to")}, id.Timezone)
+		if err == nil && compare {
+			comparison, previous, err = loadComparison(r.Context(), tx, now, id.OwnerID, query.Get("type"), out.Summary, id.Timezone)
+		}
 		if err != nil || !query.Has("baseCurrency") {
 			return err
 		}
@@ -71,7 +79,15 @@ func (h handlers) show(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		if out.Summary, err = ConvertSummary(out.Summary, currency.Rate.RateToBase, base); err != nil {
 			return nil, err
 		}
+		if previous, err = ConvertSummary(previous, currency.Rate.RateToBase, base); err != nil {
+			return nil, err
+		}
 		out.Currency, out.AvailableCurrencies = &currency.Rate, currency.AvailableCurrencies
+	}
+	if compare {
+		if out.Comparison, err = comparison.value(previous); err != nil {
+			return nil, err
+		}
 	}
 	return httpapi.JSON(http.StatusOK, out)
 }

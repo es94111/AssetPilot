@@ -1,53 +1,19 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
-import '../models.dart';
-import '../theme.dart';
-import '../widgets.dart';
 import '../l10n.dart';
-import 'ledger_screen.dart' show LedgerOption;
+import '../models.dart';
+import '../ui/ui.dart';
+import 'plan/plan_form.dart';
+import 'plan/plan_save.dart';
+import 'plan/plan_widgets.dart';
+import 'reports/schedule_form.dart';
+import 'reports/schedule_source.dart';
+import 'reports/schedule_words.dart';
 
-Map<String, String> get _freqLabels => {
-  'daily': trKey('featuresRecurringFrequencyLabelsDaily'),
-  'weekly': trKey('featuresRecurringFrequencyLabelsWeekly'),
-  'monthly': trKey('featuresRecurringFrequencyLabelsMonthly'),
-};
-List<String> get _weekdays => [
-  trKey('mobileLegacyDay'),
-  trKey('mobileLegacyMon'),
-  trKey('mobileLegacyTue'),
-  trKey('mobileLegacyWed'),
-  trKey('mobileLegacyThu'),
-  trKey('mobileLegacyFri'),
-  trKey('mobileLegacySat'),
-];
-
-String _two(int n) => n.toString().padLeft(2, '0');
-
-String _fmtDate(num ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms.toInt());
-  return '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}';
-}
-
-String _scheduleSummary(ReportSchedule s) {
-  final time = '${_two(s.hour)}:${_two(s.minute)}';
-  final when = switch (s.freq) {
-    'weekly' => trKey('mobileDynamicEveryWeekday', {
-      'weekday': _weekdays[s.weekday.clamp(0, 6)],
-    }),
-    'monthly' =>
-      s.dayOfMonth == 0
-          ? trKey('mobileLegacyLastDayOfEachMonth')
-          : trKey('mobileDynamicMonthlyOnDay', {'day': s.dayOfMonth}),
-    _ => trKey('featuresRecurringFrequencyLabelsDaily'),
-  };
-  final scheduleTime = '$when $time';
-  return s.notifyEmail
-      ? '$scheduleTime・Email'
-      : scheduleTime;
-}
-
-/// 定期報表通知排程：使用者自訂何時、以何種方式收到收支報表。
+/// 定期寄送報表：哪些會寄、寄給誰、上次有沒有寄成，也能馬上寄一封看看。
 class ReportScheduleScreen extends StatefulWidget {
   const ReportScheduleScreen({super.key});
 
@@ -56,410 +22,362 @@ class ReportScheduleScreen extends StatefulWidget {
 }
 
 class _ReportScheduleScreenState extends State<ReportScheduleScreen> {
-  late Future<List<ReportSchedule>> _future;
-  Map<String, String> _ledgerNames = const {};
+  final _source = ScheduleSource();
+
+  /// 剛按下、還在存的開關。
+  final _switching = <String, bool>{};
+
+  /// 正在寄測試信的那一個。
+  String? _sending;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    // 頂欄也看這份資料，要在第一次排版之前就開始讀。
+    _source.start();
   }
 
-  Future<List<ReportSchedule>> _load() async {
-    final api = ApiClient.instance;
-    final values = await Future.wait([api.reportSchedules(), api.ledgers()]);
-    final list = values[0];
-    final ledgers = values[1]
-        .map((e) => LedgerOption.fromJson((e as Map).cast<String, dynamic>()));
-    _ledgerNames = {for (final ledger in ledgers) ledger.id: ledger.displayName};
-    return list
-        .map((e) => ReportSchedule.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
+  @override
+  void dispose() {
+    _source.dispose();
+    super.dispose();
   }
 
-  void _reload() {
+  void _say(String text, {bool failed = false}) {
     if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
-
-  Future<void> _openForm([ReportSchedule? existing]) async {
-    final changed = await showModalBottomSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _ReportScheduleForm(existing: existing),
+    apToast(
+      context,
+      text,
+      kind: failed ? ApToastKind.error : ApToastKind.success,
     );
-    if (changed == true) _reload();
   }
 
-  Future<void> _toggle(ReportSchedule s) async {
-    try {
-      await ApiClient.instance.updateReportSchedule(s.id, {
-        'enabled': !s.enabled,
-      });
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  Future<void> _delete(ReportSchedule s) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('mobileLegacyDeleteSchedule')),
-        content: Text(
-          trKey('mobileLegacyDeleteThisReportNotificationSchedule'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(trKey('commonCancel')),
+  Future<void> _open(
+    ScheduleBook book, {
+    ReportSchedule? existing,
+    String freq = 'monthly',
+  }) async {
+    final message = await Navigator.of(context, rootNavigator: true)
+        .push<String>(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) =>
+                ScheduleFormScreen(book: book, existing: existing, freq: freq),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('commonDelete')),
+        );
+    if (message == null || !mounted) return;
+    _say(message);
+    await _source.load();
+  }
+
+  Future<void> _toggle(ReportSchedule item, bool on) async {
+    if (_switching.containsKey(item.id)) return;
+    setState(() => _switching[item.id] = on);
+    Object? problem;
+    try {
+      await ApiClient.instance.updateReportSchedule(item.id, {
+        'enabled': on,
+        if (on) 'notifyEmail': true,
+      });
+    } catch (error) {
+      problem = error;
+    }
+    // 沒收到回應時，看帳上的才知道有沒有改到。
+    await _source.load();
+    if (!mounted) return;
+    setState(() => _switching.remove(item.id));
+    final now = _source.error != null
+        ? null
+        : _source.data?.schedules.where((s) => s.id == item.id).firstOrNull;
+    if (problem == null || now?.enabled == on) {
+      return _say(
+        on
+            ? trKey('uiAppSendTurnedOn', {'when': sendWhen(item)})
+            : trKey('uiAppSendTurnedOff'),
+      );
+    }
+    _say(
+      planUncertain(problem)
+          ? trKey('uiAppSendNotChanged')
+          : planSaveError(problem),
+      failed: true,
+    );
+  }
+
+  Future<void> _test(ScheduleBook book, ReportSchedule item) async {
+    if (_sending != null) return;
+    final email = book.user?.email ?? '';
+    final confirmed = await apConfirm(
+      context,
+      title: email.isEmpty
+          ? trKey('uiAppSendTestToYou')
+          : trKey('uiAppSendTestTo', {'email': email}),
+      message: trKey(
+        item.freq == 'monthly' ? 'uiAppSendTestMonth' : 'uiAppSendTestBody',
+      ),
+      confirmLabel: trKey('uiAppSendTestGo'),
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _sending = item.id);
+    String text;
+    var failed = true;
+    try {
+      final result = await ApiClient.instance.runReportSchedule(item.id);
+      switch (result['status']) {
+        case 'completed':
+          text = trKey('uiAppSendTestDone');
+          failed = false;
+        case 'already_running':
+          text = trKey('uiAppSendTestBusy');
+        default:
+          text = trKey('uiAppSendTestFailed', {
+            'reason': '${result['reason'] ?? result['status']}',
+          });
+      }
+    } on ApiException catch (error) {
+      text = error.statusCode == 503 && error.message.contains('寄信服務')
+          ? trKey('uiAppSendTestFailed', {
+              'reason': trKey('uiAppSendTestNoMail'),
+            })
+          : planUncertain(error)
+          ? trKey('uiAppSendTestUnsure')
+          : trKey('uiAppSendTestFailed', {'reason': error.message});
+    } catch (_) {
+      text = trKey('uiAppSendTestUnsure');
+    }
+    if (!mounted) return;
+    setState(() => _sending = null);
+    _say(text, failed: failed);
+    await _source.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _source,
+    builder: (context, _) {
+      final book = _source.data;
+      return ApScaffold(
+        title: trKey('uiReportsSchedule'),
+        actions: [
+          if (book != null && book.schedules.isNotEmpty)
+            ApIconButton(
+              icon: ApIcons.plus,
+              label: trKey('uiAppSendAdd'),
+              onPressed: () => unawaited(_open(book)),
+            ),
+        ],
+        body: PlanBody<ScheduleBook>(
+          source: _source,
+          storage: 'report-schedules',
+          builder: _content,
+        ),
+      );
+    },
+  );
+
+  List<Widget> _content(BuildContext context, ScheduleBook book, bool wide) {
+    final cards = [
+      for (final item in book.schedules)
+        _ScheduleCard(
+          key: ValueKey('schedule-${item.id}'),
+          item: item,
+          ledger: book.ledger(item.ledgerId)?.displayName ?? '',
+          enabled: _switching[item.id] ?? item.enabled,
+          switching: _switching.containsKey(item.id),
+          sending: _sending == item.id,
+          onToggle: (on) => unawaited(_toggle(item, on)),
+          onEdit: () => unawaited(_open(book, existing: item)),
+          // 停用中的不會寄。
+          onTest: book.canTest && item.enabled
+              ? () => unawaited(_test(book, item))
+              : null,
+        ),
+    ];
+    final list = cards.isEmpty ? [_start(book)] : cards;
+    // 手機先說寄給誰、誰看得到，再列出每一個寄送。
+    if (!wide) {
+      return [_About(book, who: true), ...list, _About(book, how: true)];
+    }
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 3, child: PlanColumn(list)),
+          const SizedBox(width: 16),
+          Expanded(flex: 2, child: _About(book, who: true, how: true)),
+        ],
+      ),
+    ];
+  }
+
+  /// 還沒有任何寄送：直接選多久一次。
+  Widget _start(ScheduleBook book) => ApCard.rows(
+    header: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(trKey('uiAppSendEmpty'), style: ApType.section),
+          ),
+          Text(
+            trKey('uiAppSendEmptyBody'),
+            style: ApType.body.copyWith(color: context.ap.text2),
+          ),
+        ],
+      ),
+    ),
+    dividerInset: 16,
+    rows: [
+      for (final (freq, name) in [
+        ('monthly', trKey('featuresRecurringFrequencyLabelsMonthly')),
+        ('weekly', trKey('featuresRecurringFrequencyLabelsWeekly')),
+        ('daily', trKey('featuresRecurringFrequencyLabelsDaily')),
+      ])
+        ApRow(
+          title: name,
+          subtitle: sendWhat(freq),
+          chevron: true,
+          onTap: () => unawaited(_open(book, freq: freq)),
+        ),
+    ],
+  );
+}
+
+/// 一個寄送：什麼時候、寄哪一本帳的什麼內容、上次的結果、開關。
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({
+    super.key,
+    required this.item,
+    required this.ledger,
+    required this.enabled,
+    required this.switching,
+    required this.sending,
+    required this.onToggle,
+    required this.onEdit,
+    required this.onTest,
+  });
+
+  final ReportSchedule item;
+  final String ledger;
+  final bool enabled, switching, sending;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
+  final VoidCallback? onTest;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.ap;
+    final when = sendWhen(item);
+    final problem = sendProblem(item);
+    final quiet = ApType.body.copyWith(color: p.text2);
+    return ApCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    when,
+                    style: ApType.section.copyWith(
+                      color: enabled ? null : p.text2,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              ApSwitch(
+                label: '$when，${trKey('uiAppSendOn')}',
+                value: enabled,
+                onChanged: switching ? null : onToggle,
+              ),
+            ],
+          ),
+          if (ledger.isNotEmpty) Text(ledger, style: ApType.row),
+          Text(sendWhat(item.freq), style: quiet),
+          const SizedBox(height: 4),
+          if (problem != null)
+            PlanNotice(trKey('uiAppSendFailed', {'reason': problem}))
+          else
+            Text(sendLast(item), style: quiet),
+          const SizedBox(height: 4),
+          Transform.translate(
+            // 文字按鈕左邊有 12 的內距，往左移才和上面的字對齊。
+            offset: const Offset(-12, 0),
+            child: Wrap(
+              children: [
+                ApButton.text(
+                  label: trKey('uiAppSendChange'),
+                  onPressed: onEdit,
+                ),
+                if (onTest != null)
+                  ApButton.text(
+                    label: trKey('uiAppSendTest'),
+                    busy: sending,
+                    onPressed: onTest,
+                  ),
+              ],
+            ),
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      await ApiClient.instance.deleteReportSchedule(s.id);
-      if (mounted) toast(context, trKey('mobileLegacyDeleted'));
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('mobileLegacyReportNotifications'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: Icon(Icons.add),
-        label: Text(trKey('mobileLegacyAddSchedule')),
-      ),
-      body: AsyncView<List<ReportSchedule>>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, list) {
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.notifications_none,
-              message: trKey('mobileLegacyN'),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => _reload(),
-            child: ListView.separated(
-              padding: const EdgeInsets.only(bottom: 88),
-              itemCount: list.length,
-              separatorBuilder: (_, _) => Divider(height: 1),
-              itemBuilder: (context, i) {
-                final s = list[i];
-                final ledgerName = _ledgerNames[s.ledgerId] ??
-                    (s.ledgerId.startsWith('personal:')
-                        ? trKey('ledgerPersonal')
-                        : trKey('ledgerCurrent'));
-                return ListTile(
-                  leading: Icon(
-                    Icons.schedule,
-                    color: s.enabled
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  title: Text(_scheduleSummary(s)),
-                  subtitle: Text(
-                    '$ledgerName · ${s.lastRun > 0 ? trKey('mobileDynamicLastSent', {'value': _fmtDate(s.lastRun)}) : trKey('mobileLegacyNotSentYet')}',
-                  ),
-                  trailing: Switch(
-                    value: s.enabled,
-                    onChanged: (_) => _toggle(s),
-                  ),
-                  onTap: () => _openForm(s),
-                  onLongPress: () => _delete(s),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
   }
 }
 
-class _ReportScheduleForm extends StatefulWidget {
-  final ReportSchedule? existing;
-  const _ReportScheduleForm({this.existing});
+/// 寄給誰、誰看得到、什麼時候真的會寄。
+class _About extends StatelessWidget {
+  const _About(this.book, {this.who = false, this.how = false});
 
-  @override
-  State<_ReportScheduleForm> createState() => _ReportScheduleFormState();
-}
-
-class _ReportScheduleFormState extends State<_ReportScheduleForm> {
-  String _freq = 'monthly';
-  int _hour = 9;
-  int _minute = 0;
-  int _weekday = 1;
-  int _dayOfMonth = 1;
-  bool _notifyEmail = true;
-  bool _enabled = true;
-  bool _saving = false;
-  String _ledgerId = '';
-  late Future<List<LedgerOption>> _ledgersFuture;
-
-  bool get _isEdit => widget.existing != null;
-
-  @override
-  void initState() {
-    super.initState();
-    _ledgerId = widget.existing?.ledgerId ?? ApiClient.instance.activeLedgerId;
-    _ledgersFuture = _loadLedgers();
-    final e = widget.existing;
-    if (e != null) {
-      _freq = _freqLabels.containsKey(e.freq) ? e.freq : 'monthly';
-      _hour = e.hour;
-      _minute = e.minute;
-      _weekday = e.weekday.clamp(0, 6);
-      _dayOfMonth = e.dayOfMonth.clamp(0, 28);
-      _notifyEmail = e.notifyEmail;
-      _enabled = e.enabled;
-    }
-  }
-
-  Future<List<LedgerOption>> _loadLedgers() async {
-    final rows = await ApiClient.instance.ledgers();
-    return rows
-        .map((e) => LedgerOption.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
-
-  Future<void> _pickTime() async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: _hour, minute: _minute),
-    );
-    if (t != null) {
-      setState(() {
-        _hour = t.hour;
-        _minute = t.minute;
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    if (!_notifyEmail && (_enabled || !_isEdit)) {
-      toast(context, trKey('mobileLegacySelectAtLeastOneNotificationMethod'));
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      final ledgers = await _ledgersFuture;
-      LedgerOption? selectedLedger;
-      for (final ledger in ledgers) {
-        if (ledger.id == _ledgerId) selectedLedger = ledger;
-      }
-      selectedLedger ??= ledgers.where((ledger) => ledger.isPersonal).firstOrNull;
-      if (selectedLedger == null || selectedLedger.readOnly) {
-        throw ApiException(403, trKey('ledgerReadOnlyNotice'));
-      }
-      final body = <String, dynamic>{
-        'ledgerId': selectedLedger.id,
-        'freq': _freq,
-        'hour': _hour,
-        'minute': _minute,
-        'weekday': _weekday,
-        'dayOfMonth': _dayOfMonth,
-        'notifyEmail': _notifyEmail,
-        'enabled': _enabled,
-      };
-      final api = ApiClient.instance;
-      if (_isEdit) {
-        await api.updateReportSchedule(widget.existing!.id, body);
-      } else {
-        await api.createReportSchedule(body);
-      }
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        toast(context, '$e');
-      }
-    }
-  }
+  final ScheduleBook book;
+  final bool who, how;
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, bottom + 16),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _isEdit
-                  ? trKey('mobileLegacyEditReportSchedule')
-                  : trKey('mobileLegacyAddReportSchedule'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            SizedBox(height: 16),
-            FutureBuilder<List<LedgerOption>>(
-              future: _ledgersFuture,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: LinearProgressIndicator(),
-                  );
-                }
-                final options = snapshot.data!
-                    .where((ledger) => !ledger.readOnly)
-                    .toList();
-                String? selected;
-                for (final ledger in options) {
-                  if (ledger.id == _ledgerId) selected = ledger.id;
-                }
-                if (selected == null) {
-                  for (final ledger in options) {
-                    if (ledger.isPersonal) {
-                      selected = ledger.id;
-                      break;
-                    }
-                  }
-                }
-                if (options.isEmpty) {
-                  return Text(trKey('ledgerNoLedger'));
-                }
-                return DropdownButtonFormField<String>(
-                  initialValue: selected,
-                  decoration: InputDecoration(
-                    labelText: trKey('ledgerCurrent'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final ledger in options)
-                      DropdownMenuItem(
-                        value: ledger.id,
-                        child: Text('${ledger.displayName} · ${ledger.roleLabel}'),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _ledgerId = value ?? ''),
-                );
-              },
-            ),
-            SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                  value: 'daily',
-                  label: Text(trKey('featuresRecurringFrequencyLabelsDaily')),
-                ),
-                ButtonSegment(
-                  value: 'weekly',
-                  label: Text(trKey('featuresRecurringFrequencyLabelsWeekly')),
-                ),
-                ButtonSegment(
-                  value: 'monthly',
-                  label: Text(trKey('featuresRecurringFrequencyLabelsMonthly')),
-                ),
-              ],
-              selected: {_freq},
-              onSelectionChanged: (s) => setState(() => _freq = s.first),
-            ),
-            SizedBox(height: 12),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-                borderRadius: ApRadius.rSm,
-              ),
-              leading: Icon(Icons.access_time),
-              title: Text(trKey('mobileLegacyTime')),
-              trailing: Text('${_two(_hour)}:${_two(_minute)}'),
-              onTap: _pickTime,
-            ),
-            if (_freq == 'weekly') ...[
-              SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: _weekday,
-                decoration: InputDecoration(
-                  labelText: trKey('mobileLegacyDayOfWeek'),
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (var i = 0; i < 7; i++)
-                    DropdownMenuItem(
-                      value: i,
-                      child: Text(
-                        trKey('mobileDynamicWeekday', {
-                          'weekday': _weekdays[i],
-                        }),
-                      ),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _weekday = v ?? 1),
-              ),
-            ],
-            if (_freq == 'monthly') ...[
-              SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: _dayOfMonth,
-                decoration: InputDecoration(
-                  labelText: trKey('dashboardTableDate'),
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: 0,
-                    child: Text(trKey('mobileLegacyLastDayOfEachMonth')),
-                  ),
-                  for (var d = 1; d <= 28; d++)
-                    DropdownMenuItem(
-                      value: d,
-                      child: Text(trKey('mobileDynamicDayOfMonth', {'day': d})),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _dayOfMonth = v ?? 1),
-              ),
-            ],
-            SizedBox(height: 4),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(trKey('mobileLegacyEmailNotifications')),
-              value: _notifyEmail,
-              onChanged: (v) => setState(() => _notifyEmail = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(trKey('mobileLegacyEnabled')),
-              value: _enabled,
-              onChanged: (v) => setState(() => _enabled = v),
-            ),
-            SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: _saving
-                  ? SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(trKey('commonSave')),
-            ),
-          ],
+    final p = context.ap;
+    final email = book.user?.email ?? '';
+    Widget line(IconData icon, String text, {bool strong = false}) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 20, color: p.text2),
         ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: strong ? ApType.row : ApType.body.copyWith(color: p.text2),
+          ),
+        ),
+      ],
+    );
+    return ApCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (who) ...[
+            line(
+              ApIcons.mail,
+              email.isEmpty
+                  ? trKey('uiAppSendToYou')
+                  : trKey('uiAppSendTo', {'email': email}),
+              strong: true,
+            ),
+            line(ApIcons.eye, trKey('uiAppSendPrivate')),
+          ],
+          if (how) ...[
+            line(ApIcons.clock, trKey('uiAppSendWhen')),
+            if (book.user != null && !book.canTest)
+              line(ApIcons.info, trKey('uiAppSendTestAdmin')),
+          ],
+        ],
       ),
     );
   }

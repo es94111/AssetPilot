@@ -2,7 +2,7 @@ export type LedgerRole = "owner" | "editor" | "viewer";
 
 const LEDGER_DATA_API_PREFIXES = [
   "/api/accounts", "/api/calendar", "/api/categories",
-  "/api/credit-card-repayment-summaries", "/api/dashboard", "/api/budgets",
+  "/api/credit-card-repayment-summaries", "/api/dashboard", "/api/home", "/api/net-worth", "/api/budgets",
   "/api/goals", "/api/repayment-plans", "/api/recurring", "/api/reports", "/api/transactions", "/api/tags", "/api/imports/progress",
   "/api/stocks", "/api/stock-transactions", "/api/stock-dividends",
   "/api/stock-recurring", "/api/stock-realized", "/api/stock-realized-pl",

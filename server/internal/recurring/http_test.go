@@ -98,7 +98,7 @@ func TestCreateUpdateList(t *testing.T) {
 	for _, c := range [][2]string{
 		{`{"type":"income","amount":"280.5","frequency":"weekly","startDate":"2030/1/2"}`, "u|income|281|TWD|1|0|null|null|weekly|2030-01-02||1|null|0|0"},
 		{`{"type":"expense","amount":10,"currency":" usd","fxRate":32.123456789,"accountId":"u-card","categoryId":"u-food","frequency":"daily","startDate":20300102,"note":"訂閱","includeInStats":false}`,
-			"u|expense|321|USD|32.12345679|5|u-food|u-card|daily|2030-01-02|訂閱|1|null|0|1"},
+			"u|expense|321.2345679|USD|32.12345679|5|u-food|u-card|daily|2030-01-02|訂閱|1|null|0|1"},
 		{`{"type":"expense","amount":10,"currency":"USD","fxRate":"","fxFee":0,"accountId":"u-card","frequency":"yearly","startDate":"2030-01-02","excludeFromStats":false,"includeInStats":false}`,
 			"u|expense|315|USD|31.5|0|null|u-card|yearly|2030-01-02||1|null|0|0"},
 		{`{"type":"expense","amount":10,"currency":"??","fxRate":9,"fxFee":"2.5","frequency":"monthly","startDate":"2030-01-02","note":7}`,
@@ -112,8 +112,8 @@ func TestCreateUpdateList(t *testing.T) {
 	st.exec("DELETE FROM recurring")
 	st.rule("u", "r", "monthly", "2026-01-31", "last_generated = '2026-01-31', exclude_from_stats = 1, needs_attention = 1, is_active = 0, updated_at = 5, fx_rate = NULL, currency = NULL, note = NULL")
 	st.rule("u", "new", "daily", "2030-01-01", "category_id = 'gone', account_id = '', currency = 'USD', fx_rate = '32.5', fx_fee = 3, amount = 10.5, note = '備註', updated_at = NULL")
-	st.want("u", "GET", api, "", 200, `[{"id":"new","type":"expense","amount":10.5,"categoryId":"gone","accountId":null,"frequency":"daily","startDate":"2030-01-01","note":"備註","isActive":true,"lastGenerated":null,"currency":"USD","fxRate":"32.5","fxFee":3,"excludeFromStats":false,"includeInStats":true,"needsAttention":false,"nextDate":"2030-01-01","updatedAt":null},`+
-		`{"id":"r","type":"expense","amount":70,"categoryId":null,"accountId":null,"frequency":"monthly","startDate":"2026-01-31","note":"","isActive":false,"lastGenerated":"2026-01-31","currency":"TWD","fxRate":"1","fxFee":0,"excludeFromStats":true,"includeInStats":false,"needsAttention":true,"nextDate":"2026-02-28","updatedAt":5}]`)
+	st.want("u", "GET", api, "", 200, `[{"id":"new","type":"expense","amount":11,"originalAmount":0.32,"categoryId":"gone","accountId":null,"frequency":"daily","startDate":"2030-01-01","note":"備註","isActive":true,"lastGenerated":null,"currency":"USD","fxRate":"32.5","fxFee":3,"excludeFromStats":false,"includeInStats":true,"needsAttention":true,"nextDate":"2030-01-01","updatedAt":null},`+ // 分類已經刪除
+		`{"id":"r","type":"expense","amount":70,"originalAmount":70,"categoryId":null,"accountId":null,"frequency":"monthly","startDate":"2026-01-31","note":"","isActive":false,"lastGenerated":"2026-01-31","currency":"TWD","fxRate":"1","fxFee":0,"excludeFromStats":true,"includeInStats":false,"needsAttention":true,"nextDate":"2026-02-28","updatedAt":5}]`)
 	// 改了起始日或週期仍保留實際入帳到 1/31，下一期才依新的日子推算。沒送統計欄位時沿用原值，停用狀態不變。
 	st.want("u", "PUT", api+"/r", `{"type":"expense","frequency":"weekly","startDate":"20260131","amount":80}`, 200, `{"ok":true}`)
 	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-01-31||0|2026-01-31|0|1" {
@@ -123,7 +123,7 @@ func TestCreateUpdateList(t *testing.T) {
 	if got := st.saved("r"); got != "u|expense|80|TWD|1|0|null|null|weekly|2026-02-01||0|2026-01-31|0|0" {
 		t.Error(got)
 	}
-	if got := testdb.One[int64](t, st.s, "SELECT updated_at FROM recurring WHERE id = 'r'"); got != st.now().UnixMilli() {
+	if got := testdb.One[int64](t, st.s, "SELECT updated_at FROM recurring WHERE id = 'r'"); got != st.now().UnixMilli()+1 { // 同一毫秒的第二次修改
 		t.Errorf("updated_at 是 %d", got)
 	}
 	st.want("u", "DELETE", api+"/r", "", 200, `{"ok":true}`)

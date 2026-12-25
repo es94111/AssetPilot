@@ -109,7 +109,9 @@ func validateProfile(v any) string {
 	if !isObject(v) {
 		return "缺少欄位對應設定"
 	}
-	_, err := imports.ParseReconciliationCSV("date,amount\n2026-01-01,1\n2026-01-02,-1", csvProfile(v))
+	profile := csvProfile(v)
+	profile.SkipRows = 0 // 樣本前面沒有說明列。銀行的檔案有幾列都可以存
+	_, err := imports.ParseReconciliationCSV("date,amount\n2026-01-01,1\n2026-01-02,-1", profile)
 	// 樣本的欄位名稱和使用者的檔案本來就不同，只有結構錯誤才回報。
 	if err == nil || strings.Contains(err.Error(), "缺少對應欄位") {
 		return ""

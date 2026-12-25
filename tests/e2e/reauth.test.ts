@@ -7,7 +7,7 @@ import { test, expect } from './support/fixtures';
 import { addAuthenticator, googleOnly, openSecuritySettings, signInAgain } from './support/reauth';
 import { ageE2ELogins, countE2EPasskeys } from './support/testUser';
 
-const add = (page: Page) => page.getByRole('button', { name: '+ 新增 Passkey' });
+const add = (page: Page) => page.getByRole('button', { name: '新增 Passkey', exact: true });
 
 test('someone without any sign-in method adds a passkey in one step', async ({ authedPage: page, testUser }) => {
   await addAuthenticator(page);
@@ -15,7 +15,7 @@ test('someone without any sign-in method adds a passkey in one step', async ({ a
   await openSecuritySettings(page);
   await add(page).click();
   await expect.poll(() => countE2EPasskeys(testUser.id)).toBe(1);
-  await expect(page.getByText('尚未註冊任何 Passkey')).toHaveCount(0);
+  await expect(page.getByText('還沒有 Passkey', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '用 Passkey 確認' })).toHaveCount(0);
 });
 
@@ -97,10 +97,10 @@ test('recovery codes and account deletion offer to sign in again when there is n
   await expect(dialog.getByRole('button', { name: '重新登入' })).toBeEnabled();
   await dialog.getByRole('button', { name: '取消' }).click();
 
-  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await page.getByRole('button', { name: '產生復原碼', exact: true }).click();
   await expect(page.getByText('請重新登入，五分鐘內再操作一次', { exact: false })).toBeVisible();
   await signInAgain(page, baseURL);
-  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await page.getByRole('button', { name: '產生復原碼', exact: true }).click();
   await expect(page.getByText('請立即妥善保存', { exact: false })).toBeVisible();
 });
 
@@ -113,12 +113,12 @@ test('recovery codes are confirmed with a passkey in the same click', async ({ a
 
   // 取消或沒有通過時，說明原因並提供重新登入，不顯示瀏覽器的英文訊息。
   await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false });
-  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await page.getByRole('button', { name: '產生復原碼', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: '沒有完成確認' })).toBeVisible();
   await expect(page.getByRole('button', { name: '重新登入' })).toBeEnabled();
 
   await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true });
-  await page.getByRole('button', { name: '產生復原碼' }).click();
+  await page.getByRole('button', { name: '產生復原碼', exact: true }).click();
   await expect(page.getByText('請立即妥善保存', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: '重新登入' })).toHaveCount(0);
 });
@@ -129,7 +129,7 @@ for (const action of ['產生復原碼', '刪除我的帳號']) {
     await addAuthenticator(page);
     await ageE2ELogins(testUser.id);
     await openSecuritySettings(page);
-    await page.getByRole('button', { name: action }).click();
+    await page.getByRole('button', { name: action, exact: true }).click();
     if (action === '刪除我的帳號') {
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('textbox').fill(testUser.email);

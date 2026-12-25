@@ -1,0 +1,2 @@
+/* 卡片裡的清單，左右和卡片的文字對齊。 */
+.tag-rows .ui-row { --row-inset: 0px; padding-inline: 0; min-height: 3.25rem; }

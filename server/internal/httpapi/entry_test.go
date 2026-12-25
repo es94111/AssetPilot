@@ -192,25 +192,31 @@ func TestEntryRateLimits(t *testing.T) {
 		{"/oauth/authorize", 30, quarter, `{"error":"too_many_requests","error_description":"OAuth 授權請求過於頻繁，請稍後再試"}`},
 		{"/api/oauth/register", 20, time.Hour, `{"error":"too_many_requests","error_description":"MCP client 註冊請求過於頻繁，請稍後再試"}`},
 		{"/api/health", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/auth/google/state", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/transactions/receipt-ocr", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/ledgers/a/invitations", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/accounts", 3000, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/v1/accounts", 3000, quarter, `{"error":"請求過於頻繁，請稍後再試"}`}, // 另有自己的額度
 	} {
 		e := newEntry(t, nil)
+		signedIn := []string{"Cookie", "authToken=x"} // 帶著假的登入，也不能換到比較寬的額度
 		for i := range c.max {
-			if w := e.do("GET", c.path); w.Code != 200 {
+			if w := e.do("GET", c.path, signedIn...); w.Code != 200 {
 				t.Fatalf("%s 第 %d 次得到 %d", c.path, i+1, w.Code)
 			}
 		}
-		if w := e.do("GET", c.path); w.Code != 429 || w.Body.String() != c.body {
+		if w := e.do("GET", c.path, signedIn...); w.Code != 429 || w.Body.String() != c.body {
 			t.Errorf("%s 第 %d 次得到 %d %s", c.path, c.max+1, w.Code, w.Body)
 		}
-		if w := e.do("GET", c.path, "X-Forwarded-For", "203.0.113.9"); w.Code != 200 { // SEC-05
+		if w := e.do("GET", c.path, append(signedIn, "X-Forwarded-For", "203.0.113.9")...); w.Code != 200 { // SEC-05
 			t.Errorf("%s 其他來源也被擋：%d", c.path, w.Code)
 		}
 		e.now = e.now.Add(c.window)
-		if w := e.do("GET", c.path); w.Code != 429 {
+		if w := e.do("GET", c.path, signedIn...); w.Code != 429 {
 			t.Errorf("%s 剛好到期仍應擋下，得到 %d", c.path, w.Code)
 		}
 		e.now = e.now.Add(time.Millisecond)
-		if w := e.do("GET", c.path); w.Code != 200 {
+		if w := e.do("GET", c.path, signedIn...); w.Code != 200 {
 			t.Errorf("%s 時間窗過後應恢復，得到 %d", c.path, w.Code)
 		}
 	}
@@ -222,7 +228,7 @@ func TestEntryRateLimitOrder(t *testing.T) {
 	for range 100 {
 		e.do("POST", "/api/auth/login")
 	}
-	for i := range 580 {
+	for i := range 2980 {
 		if w := e.do("GET", "/api/accounts"); w.Code != 401 {
 			t.Fatalf("第 %d 次得到 %d", i+1, w.Code)
 		}

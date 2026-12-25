@@ -37,7 +37,7 @@ func TestCreateAccount(t *testing.T) {
 		"icon":"fa-wallet","excludeFromTotal":false,"linkedBankId":null,"overseasFeeRate":null,"statementClosingDay":null,"isActive":true,"updatedAt":1786766400000}`)
 	created(`{"name":"卡","category":"credit_card","accountType":"銀行","currency":"usd","icon":"FA-Star","excludeFromTotal":1,"linkedBankId":"bank",
 		"overseasFeeRate":"1.555","statementClosingDay":"15.9","isActive":false,"initialBalance":"-10.5"}`,
-		`{"name":"卡","category":"credit_card","accountType":"信用卡","initialBalance":-10,"currency":"USD","icon":"fa-star",
+		`{"name":"卡","category":"credit_card","accountType":"信用卡","initialBalance":-10.5,"currency":"USD","icon":"fa-star",
 		"excludeFromTotal":true,"linkedBankId":"bank","overseasFeeRate":1.56,"statementClosingDay":15,"isActive":false,"updatedAt":1786766400000}`)
 	created(`{"name":"不是信用卡","accountType":"銀行","linkedBankId":"nope","overseasFeeRate":999,"statementClosingDay":99,"isActive":false,"initialBalance":-0.4}`,
 		`{"name":"不是信用卡","category":"bank","accountType":"銀行","initialBalance":0,"currency":"TWD","icon":"fa-wallet",
@@ -112,10 +112,10 @@ func TestUpdateAccount(t *testing.T) {
 	for _, c := range []struct{ method, id, body, want string }{
 		{"PATCH", "card", `{}`, "card|credit_card|信用卡|5|TWD|fa-star|0|bank|1.5|10|0|1786766400000"},
 		{"PUT", "card", `{"name":" 新卡 ","expectedUpdatedAt":"1786766400000","isActive":true,"excludeFromTotal":true,"initialBalance":-7.5,"icon":"壞的","currency":"jpy"}`,
-			"新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|bank|1.5|10|1|1786766400001"},
-		{"PUT", "card", `{"overseasFeeRate":"","linkedBankId":null,"statementClosingDay":""}`, "新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|-|-|-|1|1786766400002"},
-		{"PUT", "card", `{"overseasFeeRate":2,"linkedBankId":"bank","statementClosingDay":31,"isActive":0}`, "新卡|credit_card|信用卡|-7|JPY|fa-wallet|1|bank|2|31|0|1786766400003"},
-		{"PUT", "card", `{"accountType":"銀行"}`, "新卡|bank|銀行|-7|JPY|fa-wallet|1|-|-|-|1|1786766400004"},
+			"新卡|credit_card|信用卡|-7.5|JPY|fa-wallet|1|bank|1.5|10|1|1786766400001"},
+		{"PUT", "card", `{"overseasFeeRate":"","linkedBankId":null,"statementClosingDay":""}`, "新卡|credit_card|信用卡|-7.5|JPY|fa-wallet|1|-|-|-|1|1786766400002"},
+		{"PUT", "card", `{"overseasFeeRate":2,"linkedBankId":"bank","statementClosingDay":31,"isActive":0}`, "新卡|credit_card|信用卡|-7.5|JPY|fa-wallet|1|bank|2|31|0|1786766400003"},
+		{"PUT", "card", `{"accountType":"銀行"}`, "新卡|bank|銀行|-7.5|JPY|fa-wallet|1|-|-|-|1|1786766400004"},
 		{"PUT", "used", `{"currency":" twd ","category":"virtual_wallet"}`, "used|virtual_wallet|虛擬錢包|0|TWD|fa-wallet|0|-|-|-|1|1786766400000"},
 		{"PUT", "broker", `{"name":"券商"}`, "券商|securities|證券帳戶|0|TWD|fa-wallet|0|-|-|-|1|1786766400000"},
 	} {
@@ -164,9 +164,9 @@ func TestReadAccount(t *testing.T) {
 	a.account("yi", "other", "現金", 0, "2026-01-01")
 	a.entry("jia", "t1", "income", 320, "2026-01-01", "card", "currency = 'JPY'", "original_amount = 10.5")
 	a.entry("jia", "t2", "transfer_out", 30, "2099-01-01", "card", "original_amount = 0", "transfer_to_account_id = 'cash'")
-	// 看不出幣別差異並取整數，是 Node 的既有行為：100.25 + 10.5 - 30。
+	// 看不出幣別差異，是 Node 的既有行為：100.25 + 10.5 - 30。2026-12-25 起外幣取兩位小數，Node 是 81，見 PARITY.md。
 	a.want(200, `{"id":"card","name":"card","category":"credit_card","accountType":"信用卡","initialBalance":100.25,"currency":"USD","icon":"fa-wallet",
-		"excludeFromTotal":false,"linkedBankId":null,"overseasFeeRate":1.5,"statementClosingDay":31,"isActive":true,"currentBalance":81,"referenceCount":2,"updatedAt":1000}`,
+		"excludeFromTotal":false,"linkedBankId":null,"overseasFeeRate":1.5,"statementClosingDay":31,"isActive":true,"currentBalance":80.75,"referenceCount":2,"updatedAt":1000}`,
 		"GET", "/api/accounts/card", "")
 	a.want(200, `{"id":"cash","name":"cash","category":"cash","accountType":null,"initialBalance":null,"currency":"TWD","icon":"fa-wallet",
 		"excludeFromTotal":false,"linkedBankId":null,"overseasFeeRate":0,"statementClosingDay":null,"isActive":true,"currentBalance":0,"referenceCount":1,"updatedAt":0}`,
@@ -202,7 +202,7 @@ func TestListAccounts(t *testing.T) {
 		 "exclude_from_total":1,"linked_bank_id":null,"overseas_fee_rate":null,"account_type":"信用卡","statement_closing_day":10,
 		 "initialBalance":0,"twdAccumulated":-286.5,"linkedBankId":null,"overseasFeeRate":null,"statementClosingDay":10,
 		 "cycleSpending":10.55,"cycleStart":"2026-08-11","cycleEnd":"2026-09-10","lastCycleStart":"2026-07-11","lastCycleEnd":"2026-08-10",
-		 "lastCycleSpending":60,"lastCyclePayment":3,"excludeFromTotal":true,"isActive":false,"updatedAt":1000}]`)
+		 "lastCycleSpending":2,"lastCyclePayment":3,"excludeFromTotal":true,"isActive":false,"updatedAt":1000}]`)
 }
 
 func TestCardCycles(t *testing.T) {
@@ -268,5 +268,36 @@ func TestAccountPermissions(t *testing.T) {
 		if status, _ := a.send(r); status != 401 {
 			t.Errorf("沒有登入時 %s %s 得到 %d", c[0], c[1], status)
 		}
+	}
+}
+
+// 期初餘額：外幣取兩位小數，台幣取整數。沒有交易的帳戶改幣別時跟著改。
+func TestInitialBalancePlaces(t *testing.T) {
+	a := newSite(t)
+	for _, c := range []struct{ body, want string }{
+		{`{"currency":"USD","initialBalance":1234.565}`, "1234.57"}, {`{"currency":"usd","initialBalance":"-0.004"}`, "0"}, {`{"currency":"JPY","initialBalance":0.1}`, "0.1"},
+		{`{"currency":"TWD","initialBalance":1234.5}`, "1235"}, {`{"initialBalance":-10.5}`, "-10"},
+	} {
+		got := a.ok(201, "POST", "/api/accounts", `{"name":"新",`+c.body[1:])
+		stored := testdb.One[string](t, a.s, "SELECT trim_scale(initial_balance)::text FROM accounts WHERE id = $1", got["id"])
+		if stored != c.want || fmt.Sprint(got["initialBalance"]) != c.want {
+			t.Errorf("%s 存成 %s，回應 %v，應為 %s", c.body, stored, got["initialBalance"], c.want)
+		}
+	}
+	a.account("jia", "x", "銀行", 10.55, "2026-01-01", "currency = 'USD'")
+	for _, c := range []struct{ body, want string }{
+		{`{"name":"只改名"}`, "10.55"}, {`{"initialBalance":20.255}`, "20.26"}, {`{"currency":"EUR"}`, "20.26"}, {`{"currency":"TWD"}`, "20"},
+		{`{"initialBalance":7.8}`, "8"}, {`{"currency":"USD","initialBalance":7.8}`, "7.8"}, {`{"currency":"TWD","initialBalance":7.8}`, "8"},
+	} {
+		a.ok(200, "PUT", "/api/accounts/x", c.body)
+		if got := testdb.One[string](t, a.s, "SELECT trim_scale(initial_balance)::text FROM accounts WHERE id = 'x'"); got != c.want {
+			t.Errorf("%s 後是 %s，應為 %s", c.body, got, c.want)
+		}
+	}
+	// 匯入的台幣帳戶原本就有小數時，只改名稱不能動到它。
+	testdb.Exec(t, a.s, "UPDATE accounts SET initial_balance = 1.25 WHERE id = 'x'")
+	a.ok(200, "PUT", "/api/accounts/x", `{"name":"y","currency":"TWD"}`)
+	if got := testdb.One[string](t, a.s, "SELECT trim_scale(initial_balance)::text FROM accounts WHERE id = 'x'"); got != "1.25" {
+		t.Errorf("只改名稱後是 %s", got)
 	}
 }

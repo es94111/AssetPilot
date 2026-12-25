@@ -1,0 +1,25 @@
+/* 資料匯出匯入。 */
+.tr-page { padding-bottom: 2rem; }
+/* 手機字級放大時，長的按鈕換行，不會把整頁撐寬。 */
+.tr-page :is([data-slot="button"], .group\/button) { max-width: 100%; white-space: normal; }
+.tr-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 3.5rem; padding: 7px 5px 7px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-control); transition: background-color var(--m-toggle), border-color var(--m-toggle); }
+.tr-drop:not([data-picked]) { justify-content: center; padding: 20px 14px; border: 1.5px dashed var(--line-strong); }
+.tr-drop[data-dragging] { border-color: var(--accent-text); background: var(--accent-soft); }
+.tr-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 16px; align-items: start; }
+.tr-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 10px; border-top: 1px solid var(--line); }
+.tr-list > li:first-child { border-top: 0; }
+.tr-points { display: grid; gap: 6px; padding-inline-start: 1.25rem; list-style: disc; color: var(--text2); font: var(--t-body); }
+.tr-points b { color: var(--text); font-weight: 600; }
+.tr-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 12px 24px; font: var(--t-body); font-variant-numeric: tabular-nums; }
+.tr-facts > div { min-width: 0; overflow-wrap: anywhere; }
+.tr-facts dt { color: var(--text2); font: var(--t-sub); }
+.tr-facts dd { font-weight: 500; }
+.tr-check { display: flex; align-items: center; gap: 12px; min-height: 3rem; font: var(--t-body); font-weight: 600; cursor: pointer; }
+.tr-check input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+.dark-mode .tr-check input { color-scheme: dark; }
+.tr-table { margin-top: 16px; overflow-x: auto; border-radius: var(--r-tag, 6px); }
+.tr-table table { width: 100%; font: var(--t-body); font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.tr-table th { padding: 6px 16px 6px 0; border-bottom: 1px solid var(--line); color: var(--text2); font: var(--t-sub); font-weight: 600; text-align: start; white-space: nowrap; }
+.tr-table td { max-width: 18rem; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
+.tr-table tr:last-child td { border-bottom: 0; }
+.tr-table td:not(:last-child) { min-width: 4.5rem; }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -35,6 +36,32 @@ func TestRepaymentCannotOverpay(t *testing.T) {
 		}
 		if !locked && paid <= 10_000 {
 			t.Error("對照組沒有重現超額還款，這個測試抓不到問題")
+		}
+	})
+}
+
+// 同一個 clientRef 同時送出 20 次，每次都成功，但只記一次。金額只還一部分，沒有擋住的話會記很多次。
+func TestRepaymentSameRef(t *testing.T) {
+	testdb.LockCases(t, []string{"transactions"}, func(t *testing.T, s *store.Store, locked bool) {
+		a := contendSite(t, s)
+		debts(a)
+		responses := testdb.Contend(t, s, a.h, func(int) *http.Request { return request("jia", "POST", repayPath, repayBody(refA, 1000)) })
+		got, inserted := testdb.Statuses(responses), 0
+		for _, w := range responses {
+			if strings.Contains(w.Body.String(), `"inserted":true`) {
+				inserted++
+			}
+		}
+		paid := testdb.One[int](t, s, "SELECT COALESCE(SUM(amount), 0)::bigint FROM transactions WHERE type = 'transfer_in'")
+		t.Logf("上鎖=%v：%v，新增 %d 次，共還款 %d", locked, got, inserted, paid)
+		if inserted != 1 || paid != 1000 { // 沒有鎖時由主鍵擋下，其餘的會失敗，但也不會多記
+			t.Error("應該只記一次")
+		}
+		if locked && got[200] != testdb.Workers {
+			t.Error("上鎖後每一次重送都要得到第一次的結果")
+		}
+		if !locked && got[200] == testdb.Workers {
+			t.Error("對照組沒有同時寫入，這個測試抓不到問題")
 		}
 	})
 }

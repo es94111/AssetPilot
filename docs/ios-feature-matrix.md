@@ -41,7 +41,7 @@
 | 收入／支出／淨額 | 本月彙總 | `dashboard_screen.dart` | 共碼 | 共碼 | 與後端金額一致 |
 | 帳戶餘額 | 各帳戶餘額清單 | `dashboard_screen.dart` | 共碼 | 共碼 | 多幣別顯示 |
 | 資產／股票摘要 | 銀行餘額 + 股票市值 | `dashboard_screen.dart` | 共碼 | 共碼 | — |
-| 圖表 | 圓餅圖／趨勢圖 | `fl_chart` | 共碼 | 共碼 | 深淺色皆可讀 |
+| 圖表 | 長條、趨勢、比例與熱力圖 | `lib/ui/charts/` | 共碼 | 共碼 | 深淺色皆可讀 |
 | 快捷入口 | 帳戶／預算等 | `dashboard_screen.dart` | 共碼 | 共碼 | — |
 | 預算進度警示 | 顯示預算使用情形 | `dashboard_screen.dart` | 共碼 | 共碼 | — |
 

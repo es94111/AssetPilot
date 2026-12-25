@@ -10,6 +10,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/keyring"
+	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 // 每個使用者有一把自己的 DEK，由主金鑰包起來存在 user_photo_keys。
@@ -121,6 +122,9 @@ func (s *Service) insertDEK(ctx context.Context, userID string, key keyring.Key)
 		return row, err
 	}
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		if err := store.HoldOwner(ctx, tx, userID); err != nil {
+			return err
+		}
 		q := dbq.New(tx)
 		if err := q.AttachmentsLockKeyRotation(ctx); err != nil {
 			return err

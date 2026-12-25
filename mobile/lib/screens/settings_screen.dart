@@ -1,419 +1,359 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../app.dart';
-import '../models.dart';
-import '../offline/offline_draft_core.dart';
-import '../offline/offline_draft_service.dart';
-import '../offline/offline_draft_store.dart';
-import '../platform/platform_info.dart';
+import '../l10n.dart';
 import '../platform/notification_capture.dart';
+import '../platform/platform_info.dart';
 import '../platform/widget_snapshot_service.dart';
-import '../widgets.dart';
-import '../theme.dart';
+import '../ui/ui.dart';
 import 'admin_screen.dart';
+import 'categories_screen.dart';
+import 'changelog_screen.dart';
+import 'ledger_screen.dart';
 import 'notification_capture_screens.dart';
 import 'report_schedule_screen.dart';
 import 'security_screens.dart';
-import '../l10n.dart';
+import 'settings/account_safety.dart';
+import 'settings/settings_feed.dart';
+import 'settings/settings_parts.dart';
+import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 
+/// 設定的首頁：每一項在哪裡、現在是什麼。分組和順序與網頁相同；
+/// 外觀、漲跌顏色、隱藏金額在這裡就能改。
 class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.onLoggedOut,
+    this.onLedgerChanged,
+  });
+
   final VoidCallback onLoggedOut;
-  const SettingsScreen({super.key, required this.onLoggedOut});
+
+  /// 換了帳本，App 其他頁要重新讀取。
+  final VoidCallback? onLedgerChanged;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late Future<AppUser> _future;
+  final _api = ApiClient.instance;
+  final _account = AccountFeeds();
+  late final _ledgers = Feed(
+    () async => [
+      for (final row in await _api.ledgers())
+        LedgerOption.fromJson((row as Map).cast<String, dynamic>()),
+    ],
+  );
+
+  /// 啟用中的報表寄送有幾份。
+  late final _mails = Feed(
+    () async => (await _api.reportSchedules())
+        .where((row) => row is Map && row['enabled'] == true)
+        .length,
+  );
+
+  /// 桌面小工具要不要隱藏金額，只有 iPhone 有。
+  late final _widgetHidden = Feed(WidgetSnapshotService.readHideAmounts);
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    if (PlatformInfo.isIOS) unawaited(_widgetHidden.load());
+    unawaited(_load());
   }
-
-  Future<AppUser> _load() async =>
-      AppUser.fromJson(await ApiClient.instance.me());
-
-  Future<void> _editName(AppUser user) async {
-    final ctrl = TextEditingController(text: user.displayName);
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('settingsAccountEditDisplayName')),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: InputDecoration(border: OutlineInputBorder()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, ctrl.text.trim()),
-            child: Text(trKey('commonSave')),
-          ),
-        ],
-      ),
-    );
-    if (newName == null || newName.isEmpty) return;
-    try {
-      await ApiClient.instance.updateDisplayName(newName);
-      if (mounted) {
-        toast(context, trKey('mobileLegacyUpdated'));
-        setState(() {
-          _future = _load();
-        });
-      }
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  Future<void> _logout() async {
-    // 登出前若還有未送出的離線草稿，先明確告知使用者（計畫書 5.5／第 10 節）。
-    // 草稿會保留在本機的加密儲存中，以同一帳號登入可再次找回；
-    // **不會**自動入帳，也不會在這裡直接丟棄。
-    final pending = await OfflineDraftService.instance.list();
-    final outstanding = pending.where(isOutstanding).length;
-    if (outstanding > 0 && mounted) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(trKey('offlineDraftsLogoutWarningTitle')),
-          content: Text(
-            trKey('offlineDraftsLogoutWarningHint', {'count': outstanding}),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(trKey('commonCancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(trKey('shellLogout')),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
-
-    await ApiClient.instance.logout();
-    if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      widget.onLoggedOut();
-    }
-  }
-
-  Future<void> _deleteAccount(AppUser user) async {
-    final ctrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        String? error;
-        bool busy = false;
-        return StatefulBuilder(
-          builder: (dialogCtx, setLocal) => AlertDialog(
-            title: Text(trKey('settingsAccountDeleteTitle')),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  trKey(
-                    'mobileLegacyThisPermanentlyDeletesYourAccountAndAllData',
-                  ),
-                ),
-                SizedBox(height: 16),
-                TextField(
-                  controller: ctrl,
-                  autofocus: true,
-                  obscureText: false,
-                  enabled: !busy,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: trKey(
-                      'mobileLegacyEnterTheAccountEmailToConfirm',
-                    ),
-                    hintText: user.email,
-                    errorText: error,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: busy ? null : () => Navigator.pop(dialogCtx, false),
-                child: Text(trKey('commonCancel')),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(dialogCtx).colorScheme.error,
-                ),
-                onPressed: busy
-                    ? null
-                    : () async {
-                        final input = ctrl.text.trim();
-                        if (input.toLowerCase() != user.email.toLowerCase()) {
-                          setLocal(
-                            () => error = trKey(
-                              'settingsAccountMessagesDeleteEmailMismatch',
-                            ),
-                          );
-                          return;
-                        }
-                        setLocal(() {
-                          busy = true;
-                          error = null;
-                        });
-                        final nav = Navigator.of(dialogCtx);
-                        try {
-                          await ApiClient.instance.deleteMyAccount(
-                            confirmEmail: input,
-                          );
-                          nav.pop(true);
-                        } catch (e) {
-                          setLocal(() {
-                            busy = false;
-                            error = '$e';
-                          });
-                        }
-                      },
-                child: busy
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(trKey('mobileLegacyDeletePermanently')),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (confirmed == true && mounted) {
-      await OfflineDraftStore.clearUser(user.id);
-      if (!mounted) return;
-      toast(context, trKey('mobileLegacyAccountDeleted'));
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      widget.onLoggedOut();
-    }
-  }
-
-  String _themeLabel(ThemeMode m) => switch (m) {
-    ThemeMode.light => trKey('mobileLegacyLight'),
-    ThemeMode.dark => trKey('mobileLegacyDark'),
-    ThemeMode.system => trKey('settingsAccountThemeSystem'),
-  };
-
-  void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('settingsTitle'))),
-      body: AsyncView<AppUser>(
-        future: _future,
-        onRetry: () => setState(() {
-          _future = _load();
-        }),
-        builder: (context, user) => ListView(
-          padding: const EdgeInsets.all(ApSpace.lg),
-          children: [
-            ListTile(
-              leading: CircleAvatar(
-                child: Text(
-                  user.displayName.isNotEmpty
-                      ? user.displayName.characters.first.toUpperCase()
-                      : '?',
-                ),
-              ),
-              title: Text(user.displayName),
-              subtitle: Text(user.email),
-              trailing: user.isAdmin
-                  ? Chip(
-                      label: Text(trKey('navAdmin')),
-                      visualDensity: VisualDensity.compact,
-                    )
-                  : null,
+  void dispose() {
+    _account.dispose();
+    _ledgers.dispose();
+    _mails.dispose();
+    _widgetHidden.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() => loadAll([..._account.all, _ledgers, _mails]);
+
+  /// 打開下一頁，回來時重讀，右邊的值才會是新的。
+  Future<void> _push(Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    if (mounted) unawaited(_load());
+  }
+
+  void _web(String path) => txOpenWeb(context, path);
+
+  String _ledgerName() {
+    final id = _api.activeLedgerId;
+    if (_api.isPersonalLedger) return trKey('ledgerPersonal');
+    return _ledgers.data
+            ?.where((ledger) => ledger.id == id)
+            .firstOrNull
+            ?.displayName ??
+        trKey('uiShellTabsLedgers');
+  }
+
+  @override
+  Widget build(BuildContext context) => ApScaffold(
+    title: trKey('uiShellNavSettings'),
+    body: ListenableBuilder(
+      listenable: Listenable.merge([
+        ..._account.all,
+        _ledgers,
+        _mails,
+        NotificationCapturePlatform.supported,
+        NotificationCapturePlatform.snapshot,
+        _api.activeLedgerReadOnlyChanges,
+      ]),
+      builder: (context, _) => SettingsBody(
+        onRefresh: _load,
+        first: [_you(), _look(), _books()],
+        second: [_links(), _site()],
+      ),
+    ),
+  );
+
+  Widget _you() {
+    final safety = _account.safety;
+    final devices = _account.sessions.data?.length;
+    final mails = _mails.data;
+    final owner = _account.me.data?.id;
+    return SettingGroup(
+      title: trKey('uiSettingsHomeYou'),
+      rows: [
+        SettingRow(
+          name: trKey('uiSettingsHomeAccount'),
+          hint: trKey('uiSettingsHomeAccountHint'),
+          value: safety?.short,
+          warn: safety != null && !safety.fine,
+          valueNote: devices == null || devices == 0
+              ? null
+              : trKey('uiAppSettingsDevices', {'count': devices}),
+          onTap: () => _push(
+            AccountSecurityScreen(
+              onLoggedOut: widget.onLoggedOut,
+              onLedgerChanged: widget.onLedgerChanged,
             ),
-            const SizedBox(height: ApSpace.md),
-            OptionGroup(
-              label: trKey('uxPreferences'),
-              children: [
-                ListTile(
-                  leading: Icon(Icons.badge_outlined),
-                  title: Text(trKey('authDisplayNameLabel')),
-                  subtitle: Text(user.displayName),
-                  onTap: () => _editName(user),
-                ),
-                ValueListenableBuilder<ThemeMode>(
-                  valueListenable: themeMode,
-                  builder: (context, mode, _) => ListTile(
-                    leading: Icon(Icons.brightness_6_outlined),
-                    title: Text(trKey('mobileLegacyTheme')),
-                    subtitle: Text(_themeLabel(mode)),
-                    onTap: () async {
-                      final picked = await showDialog<ThemeMode>(
-                        context: context,
-                        builder: (context) => SimpleDialog(
-                          title: Text(trKey('mobileLegacyChooseTheme')),
-                          children: [
-                            for (final m in ThemeMode.values)
-                              ListTile(
-                                title: Text(_themeLabel(m)),
-                                trailing: mode == m ? Icon(Icons.check) : null,
-                                onTap: () => Navigator.pop(context, m),
-                              ),
-                          ],
-                        ),
-                      );
-                      if (picked != null) await setThemeMode(picked);
-                    },
-                  ),
-                ),
-                ListTile(
-                  leading: Icon(Icons.payments_outlined),
-                  title: Text(trKey('mobileLegacyCurrencySettings')),
-                  subtitle: Text(
-                    trKey('mobileLegacyDefaultAndFrequentlyUsedCurrencies'),
-                  ),
-                  onTap: () => _push(CurrencySettingsScreen()),
-                ),
-              ],
+          ),
+        ),
+        SettingRow(
+          name: trKey('uiReportsSchedule'),
+          hint: trKey('uiAppSettingsMailHint'),
+          value: mails == null
+              ? null
+              : mails == 0
+              ? trKey('uiAppSettingsMailNone')
+              : trKey('uiAppSettingsMailCount', {'count': mails}),
+          onTap: () => _push(const ReportScheduleScreen()),
+        ),
+        // App 沒有自己的推播，寫清楚這支手機的提醒要到哪裡開。
+        SettingRow(
+          name: trKey('uiAppSettingsPush'),
+          hint: trKey(
+            PlatformInfo.isIOS
+                ? 'uiAppSettingsPushHintIos'
+                : 'uiAppSettingsPushHint',
+          ),
+          web: true,
+          onTap: () => _web('/settings/notifications'),
+        ),
+        if (NotificationCapturePlatform.supported.value && owner != null)
+          SettingRow(
+            name: trKey('notificationCaptureTitle'),
+            hint: trKey('uiAppSettingsCaptureHint'),
+            value: trKey(
+              NotificationCapturePlatform.snapshot.value.revision != null
+                  ? 'uiSettingsHomePushOn'
+                  : 'uiSettingsHomePushOff',
             ),
-            const SizedBox(height: ApSpace.md),
-            OptionGroup(
-              label: trKey('uxSecurity'),
-              children: [
-                ListTile(
-                  leading: Icon(Icons.key_outlined),
-                  title: Text(trKey('settingsAccountPasskeyTitle')),
-                  onTap: () => _push(PasskeysScreen()),
-                ),
-                ListTile(
-                  leading: Icon(Icons.link),
-                  title: Text(trKey('mobileLegacyLinkedAccounts')),
-                  subtitle: Text('Google / Apple'),
-                  onTap: () => _push(AccountBindingsScreen()),
-                ),
-                ListTile(
-                  leading: Icon(Icons.devices_outlined),
-                  title: Text(trKey('mobileLegacySignedInDevices')),
-                  onTap: () => _push(SessionsScreen()),
-                ),
-                ListTile(
-                  leading: Icon(Icons.history),
-                  title: Text(trKey('mobileLegacySignInHistory')),
-                  onTap: () => _push(LoginAuditScreen()),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.logout,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    trKey('shellLogout'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                  onTap: _logout,
-                ),
-                Divider(),
-                ListTile(
-                  leading: Icon(
-                    Icons.delete_forever_outlined,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    trKey('settingsAccountDeleteTitle'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                  subtitle: Text(
-                    trKey('mobileLegacyPermanentlyDeleteYourAccountAndAllData'),
-                  ),
-                  onTap: () => _deleteAccount(user),
-                ),
-              ],
+            onTap: () =>
+                _push(NotificationCaptureSettingsScreen(ownerId: owner)),
+          ),
+        SettingRow(
+          name: trKey('uiSettingsHomeLedgers'),
+          hint: trKey('uiSettingsHomeLedgersHint'),
+          value: _ledgerName(),
+          valueNote: _api.activeLedgerReadOnly
+              ? trKey('uiShellReadOnly')
+              : null,
+          onTap: () =>
+              _push(LedgerScreen(onLedgerChanged: widget.onLedgerChanged)),
+        ),
+      ],
+    );
+  }
+
+  /// 按了馬上生效，只記在這台裝置。
+  Widget _look() => SettingGroup(
+    title: trKey('uiSettingsHomeLook'),
+    hint: trKey('uiSettingsHomeLookHint'),
+    rows: [
+      const _ThemeRow(),
+      const ApGainColorSetting(),
+      ValueListenableBuilder(
+        valueListenable: amountsHidden,
+        builder: (_, hidden, _) => ApSwitchRow(
+          title: trKey('uiAppHideAmounts'),
+          subtitle: trKey('uiAppMoreHideHint'),
+          value: hidden,
+          onChanged: setAmountsHidden,
+        ),
+      ),
+      if (PlatformInfo.isIOS)
+        ListenableBuilder(
+          listenable: _widgetHidden,
+          builder: (_, _) => ApSwitchRow(
+            title: trKey('uiAppSettingsWidget'),
+            subtitle: trKey('uiAppSettingsWidgetHint'),
+            value: _widgetHidden.data ?? true,
+            onChanged: (hide) async {
+              _widgetHidden.put(hide);
+              await WidgetSnapshotService.setHideAmounts(hide);
+              if (mounted) unawaited(_widgetHidden.load());
+            },
+          ),
+        ),
+    ],
+  );
+
+  Widget _books() => SettingGroup(
+    title: trKey('uiSettingsHomeBooks'),
+    rows: [
+      SettingRow(
+        name: trKey('uiShellTabsCategories'),
+        hint: trKey('uiSettingsHomeCategoriesHint'),
+        onTap: () => _push(const CategoriesScreen()),
+      ),
+      SettingRow(
+        name: trKey('uiShellTabsTags'),
+        hint: trKey('uiSettingsHomeTagsHint'),
+        web: true,
+        onTap: () => _web('/finance/tags'),
+      ),
+      SettingRow(
+        name: trKey('uiShellTabsTransfer'),
+        hint: trKey('uiSettingsHomeTransferHint'),
+        web: true,
+        onTap: () => _web('/settings/export'),
+      ),
+    ],
+  );
+
+  Widget _links() => SettingGroup(
+    title: trKey('uiSettingsHomeLinks'),
+    rows: [
+      SettingRow(
+        name: trKey('uiShellTabsAi'),
+        hint: trKey('uiSettingsHomeAiHint'),
+        web: true,
+        onTap: () => _web('/settings/mcp'),
+      ),
+      SettingRow(
+        name: trKey('uiShellTabsApi'),
+        hint: trKey('uiSettingsHomeApiHint'),
+        web: true,
+        onTap: () => _web('/settings/api-integration'),
+      ),
+    ],
+  );
+
+  Widget _site() {
+    final user = _account.me.data;
+    return SettingGroup(
+      title: trKey('uiSettingsHomeSite'),
+      rows: [
+        if (user != null && user.isAdmin)
+          SettingRow(
+            name: trKey('uiShellTabsAdmin'),
+            hint: trKey('uiSettingsHomeAdminHint'),
+            value: trKey(
+              user.isSuperAdmin ? 'uiAdminRoleSuper' : 'uiAdminRoleReadonly',
             ),
-            const SizedBox(height: ApSpace.md),
-            OptionGroup(
-              label: trKey('uxNotificationsAndIntegrations'),
-              children: [
-                ListTile(
-                  leading: Icon(Icons.notifications_outlined),
-                  title: Text(trKey('mobileLegacyReportNotifications')),
-                  subtitle: Text(
-                    trKey('mobileLegacyCustomizeScheduledCashFlowReports'),
-                  ),
-                  onTap: () => _push(ReportScheduleScreen()),
-                ),
-                ValueListenableBuilder(
-                  valueListenable: NotificationCapturePlatform.supported,
-                  builder: (context, supported, _) => supported
-                      ? ListTile(
-                          leading: const Icon(Icons.receipt_long_outlined),
-                          title: Text(trKey('notificationCaptureTitle')),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _push(
-                            NotificationCaptureSettingsScreen(ownerId: user.id),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                if (PlatformInfo.isIOS)
-                  FutureBuilder<bool>(
-                    future: WidgetSnapshotService.readHideAmounts(),
-                    builder: (context, snapshot) {
-                      final hide = snapshot.data ?? true;
-                      return SwitchListTile(
-                        secondary: Icon(Icons.widgets_outlined),
-                        title: Text(trKey('settingsWidgetHideAmountsTitle')),
-                        subtitle: Text(
-                          trKey('settingsWidgetHideAmountsSubtitle'),
-                        ),
-                        value: hide,
-                        onChanged: (v) async {
-                          await WidgetSnapshotService.setHideAmounts(v);
-                          if (!context.mounted) return;
-                          setState(() {});
-                        },
-                      );
-                    },
-                  ),
-              ],
-            ),
-            if (user.isAdmin) ...[
-              const SizedBox(height: ApSpace.md),
-              OptionGroup(
-                label: trKey('uxDataAndAdmin'),
+            onTap: () => _push(AdminScreen(canWrite: user.isSuperAdmin)),
+          ),
+        SettingRow(
+          name: trKey('shellVersionInfo'),
+          hint: trKey('uiAppSettingsVersionHint'),
+          onTap: () => _push(const ChangelogScreen()),
+        ),
+        SettingRow(
+          name: trKey('uiShellMoreCredits'),
+          web: true,
+          onTap: () => _web('/api-credits'),
+        ),
+        SettingRow(
+          name: trKey('uiShellMorePrivacy'),
+          web: true,
+          onTap: () => _web('/privacy'),
+        ),
+        SettingRow(
+          name: trKey('uiShellMoreTerms'),
+          web: true,
+          onTap: () => _web('/terms'),
+        ),
+      ],
+    );
+  }
+}
+
+/// 淺色、深色、跟隨系統。
+class _ThemeRow extends StatelessWidget {
+  const _ThemeRow();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: themeMode,
+    builder: (context, mode, _) {
+      final name = Text(trKey('uiShellThemeTitle'), style: ApType.row);
+      final options = [
+        (ThemeMode.light, trKey('uiShellThemeLight')),
+        (ThemeMode.dark, trKey('uiShellThemeDark')),
+        (ThemeMode.system, trKey('uiShellThemeSystem')),
+      ];
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: bigText(context)
+            // 字放得很大時三個字詞擠不進一排，改成一項一行。
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ListTile(
-                    leading: Icon(Icons.admin_panel_settings_outlined),
-                    title: Text(trKey('navAdmin')),
-                    subtitle: Text(trKey('adminScreenSubtitle')),
-                    trailing: Icon(Icons.chevron_right),
-                    onTap: () =>
-                        _push(AdminScreen(canWrite: user.isSuperAdmin)),
+                  name,
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (option, label) in options)
+                        ApChip(
+                          label: label,
+                          selected: option == mode,
+                          onTap: () => setThemeMode(option),
+                        ),
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  name,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 280),
+                        child: ApSegmented<ThemeMode>(
+                          options: options,
+                          value: mode,
+                          onChanged: setThemeMode,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

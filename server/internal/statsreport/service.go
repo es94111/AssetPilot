@@ -3,6 +3,7 @@
 //
 // 其他套件的用法：
 //
+//	statsreport.From(d).RunAll(ctx)              // 背景排程檢查所有人，到時間就寄
 //	statsreport.From(d).RunDue(userID, timezone) // 已登入的請求順便檢查到期的排程
 //
 // 要不要由 Go 執行（config.GoRuns(d.Env, config.JobReports)）由呼叫端判斷。
@@ -22,6 +23,12 @@ import (
 // checkInterval 是同一位使用者兩次檢查的最短間隔，對應 USER_SCHEDULE_CHECK_COOLDOWN_MS。
 const checkInterval = 30 * time.Second
 
+// Interval 是背景排程多久檢查一次所有人的排程，retryInterval 是同一份不能寄時隔多久再試。
+const (
+	Interval      = time.Minute
+	retryInterval = 10 * time.Minute
+)
+
 // sender 由 mailer.Service 實作，測試換成記憶體裡的替身。
 type sender interface {
 	ActiveProviders() mailer.Providers
@@ -32,13 +39,14 @@ type sender interface {
 type Service struct {
 	d       *core.Deps
 	mail    sender
-	checked *httpapi.Cooldown
+	checked *httpapi.Cooldown // 每位使用者
+	tried   *httpapi.Cooldown // 每一份排程，只有背景排程用
 }
 
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
 
 func New(d *core.Deps) *Service {
-	return &Service{d: d, mail: mailer.From(d), checked: httpapi.NewCooldown(checkInterval, 10_000)}
+	return &Service{d: d, mail: mailer.From(d), checked: httpapi.NewCooldown(checkInterval, 10_000), tried: httpapi.NewCooldown(retryInterval, 10_000)}
 }
 
 func (s *Service) queries() *dbq.Queries { return dbq.New(s.d.Store.Pool) }
@@ -68,6 +76,32 @@ func (s *Service) RunDue(userID, timezone string) {
 	})
 }
 
+// RunAll 寄出所有人到期的排程，由背景排程每分鐘呼叫。v6 只有 RunDue，那天沒有人打開網站就不會寄。
+//
+// 和 RunDue 同時執行也不會重複，每一份都要先領取，見 run。一份排程不能寄時（例如還沒設定寄信服務），
+// 隔一段時間才再試，不會每分鐘改寫一次摘要。
+func (s *Service) RunAll(ctx context.Context) error {
+	now := s.d.Now()
+	rows, err := s.queries().StatsReportEveryEnabled(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		schedule, timezone := row.ReportSchedule, row.Timezone
+		due, err := ShouldRun(schedule, timezone, now)
+		if err == nil && due && s.tried.TryAcquire(schedule.ID, now) {
+			_, err = s.run(ctx, schedule.ID, "定時", func(row dbq.ReportSchedule) (bool, error) { return ShouldRun(row, timezone, now) })
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			s.d.Log.Error("排程報表執行失敗", "schedule", schedule.ID, "err", err)
+		}
+	}
+	return nil
+}
+
 // Due 列出這位使用者在 now 已經到期的排程。
 func (s *Service) Due(ctx context.Context, userID, timezone string, now time.Time) ([]dbq.ReportSchedule, error) {
 	rows, err := s.queries().StatsReportEnabledSchedules(ctx, userID)
@@ -89,7 +123,8 @@ func (s *Service) Due(ctx context.Context, userID, timezone string, now time.Tim
 
 // ShouldRun 對應 shouldRunSchedule：這個排程在 now 是否該寄出。時區無效時回傳錯誤。
 //
-// 當地時間要到排定的時分，而且今天（當地 00:00 起）還沒有執行過。
+// 當地時間要到排定的時分，而且當地的今天還沒有執行過。比日期而不是比時刻：Node 推算的當地 00:00，
+// 在調整夏令時間的那一天會差一小時，每分鐘檢查時就會重寄或漏寄。
 func ShouldRun(row dbq.ReportSchedule, timezone string, now time.Time) (bool, error) {
 	if row.Enabled == 0 || row.NotifyEmail == 0 {
 		return false, nil
@@ -119,18 +154,8 @@ func ShouldRun(row dbq.ReportSchedule, timezone string, now time.Time) (bool, er
 	default:
 		return false, nil
 	}
-	start, err := localMidnight(local, timezone)
-	return err == nil && row.LastRun < start.UnixMilli(), err
+	last, err := usertime.Parts(time.UnixMilli(row.LastRun), timezone)
+	return err == nil && dayNumber(last) < dayNumber(local), err
 }
 
-// localMidnight 對應 localDayStartMs：用當天 UTC 00:00 的時差推算當地 00:00。
-// 剛好在那天調整夏令時間的地方會差一小時，與 Node 相同。
-func localMidnight(local usertime.TimeParts, timezone string) (time.Time, error) {
-	utc := time.Date(local.Year, time.Month(local.Month), local.Day, 0, 0, 0, 0, time.UTC)
-	p, err := usertime.Parts(utc, timezone)
-	if err != nil {
-		return time.Time{}, err
-	}
-	offset := time.Date(p.Year, time.Month(p.Month), p.Day, p.Hour, p.Minute, 0, 0, time.UTC).Sub(utc)
-	return utc.Add(-offset), nil
-}
+func dayNumber(p usertime.TimeParts) int { return p.Year*10000 + p.Month*100 + p.Day }

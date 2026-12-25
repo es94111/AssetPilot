@@ -1,26 +1,38 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../format.dart';
-import '../models.dart';
-import '../theme.dart';
-import '../widgets.dart';
 import '../l10n.dart';
+import '../ledger_clock.dart';
+import '../models.dart';
+import '../ui/ui.dart';
+import 'categories/category_arrange.dart';
+import 'categories/category_delete.dart';
+import 'categories/category_form.dart';
+import 'categories/category_model.dart';
+import 'ledger_title.dart';
+import 'plan/plan_source.dart';
+import 'plan/plan_widgets.dart' show PlanFailed, PlanStale;
+import 'settings/settings_act.dart';
+import 'settings/settings_parts.dart';
+import 'transactions/tx_filter.dart';
+import 'transactions_screen.dart';
 
-const _palette = [
-  // 分類色盤跟隨 Warm Console 暖色階（與 Web 圖表色盤同組）。
-  '#B0521C',
-  '#1E6B52',
-  '#8A5A1F',
-  '#B3372F',
-  '#D98A4A',
-  '#5F8D7A',
-  '#C98A3D',
-  '#9C4A3A',
-  '#7D9464',
-  '#A8683A',
-];
+/// 分類不多時一眼就看完，不用搜尋。
+const _searchFrom = 15;
 
+class _CategorySource extends PlanSource<List<Category>> {
+  @override
+  Future<List<Category>> fetch() async => [
+    for (final row in await api.categories(usage: true))
+      Category.fromJson((row as Map).cast<String, dynamic>()),
+  ];
+}
+
+/// 分類：支出與收入各有哪些、今年各用了幾筆。能修改的人點一個打開表單，
+/// 只能看的人點了去看今年的交易。
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
 
@@ -28,384 +40,370 @@ class CategoriesScreen extends StatefulWidget {
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 2, vsync: this);
-  late Future<List<Category>> _future;
+class _CategoriesScreenState extends State<CategoriesScreen> {
+  final _source = _CategorySource();
+  final _search = TextEditingController();
+  final _restoring = Act();
+  String _kind = 'expense';
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _source.start();
   }
 
   @override
   void dispose() {
-    _tab.dispose();
+    _source.dispose();
+    _search.dispose();
+    _restoring.dispose();
     super.dispose();
   }
 
-  Future<List<Category>> _load() async {
-    final list = await ApiClient.instance.categories();
-    return list
-        .map((e) => Category.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
+  void _say(String text, [ApToastKind kind = ApToastKind.success]) {
+    if (mounted) apToast(context, text, kind: kind);
   }
 
-  void _reload() {
-    if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
+  Future<T?> _push<T>(Widget page) => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push<T>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => page));
 
-  Future<void> _openForm({Category? existing, List<Category>? all}) async {
-    if (ApiClient.instance.activeLedgerReadOnly) return;
-    final changed = await showModalBottomSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _CategoryForm(
+  Future<void> _openForm({Category? existing, String parentId = ''}) async {
+    final all = _source.data;
+    if (all == null || ApiClient.instance.activeLedgerReadOnly) return;
+    final result = await _push<CategoryResult>(
+      CategoryFormScreen(
         existing: existing,
-        type: _tab.index == 0 ? 'expense' : 'income',
-        allCategories: all ?? [],
+        type: _kind,
+        parentId: parentId,
+        all: all,
       ),
     );
-    if (changed == true) _reload();
+    if (!mounted) return;
+    switch (result) {
+      case CategorySaved(:final message):
+        _say(message);
+      case CategoryAddChild(:final parent):
+        await _openForm(parentId: parent.id);
+      case CategoryDelete(:final category):
+        await showCategoryDelete(context, category: category, all: all);
+      case null:
+    }
   }
 
-  Future<void> _delete(Category c) async {
-    if (ApiClient.instance.activeLedgerReadOnly) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(trKey('mobileLegacyDeleteCategory')),
-        content: Text(
-          trKey('mobileDynamicConfirmDeleteNamed', {'name': c.name}),
+  Future<void> _arrange(List<CategoryGroup> groups) async {
+    final done = await _push<bool>(
+      CategoryArrangeScreen(kind: _kind, groups: groups),
+    );
+    if (done == true) _say(trKey('uiCategoriesArrangeDone'));
+  }
+
+  Future<void> _restore() async {
+    var restored = 0;
+    final done = await _restoring.run(() async {
+      final reply = await ApiClient.instance.restoreDefaultCategories();
+      restored = (reply['restored'] as num? ?? 0).toInt();
+    }, onUnsure: _source.load);
+    if (!done) return;
+    _say(
+      restored > 0
+          ? trKey('uiCategoriesRestored', {'count': restored})
+          : trKey('uiCategoriesRestoredNone'),
+      restored > 0 ? ApToastKind.success : ApToastKind.plain,
+    );
+  }
+
+  /// 今年用這個分類記的交易，和右邊的筆數相同。
+  void _seeTransactions(Category category) {
+    final year = LedgerClock.today().year;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TransactionsScreen(
+          initialFilter: TxFilter(
+            from: DateTime(year),
+            to: DateTime(year, 12, 31),
+            categoryId: category.id,
+          ),
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      _source,
+      _restoring,
+      _search,
+      ApiClient.instance.activeLedgerReadOnlyChanges,
+    ]),
+    builder: (context, _) {
+      final canWrite = !ApiClient.instance.activeLedgerReadOnly;
+      final all = _source.data;
+      final groups = all == null
+          ? const <CategoryGroup>[]
+          : groupCategories(all, _kind);
+      return ApScaffold(
+        titleWidget: LedgerPageTitle(trKey('uiShellTabsCategories')),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(trKey('commonDelete')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted || ApiClient.instance.activeLedgerReadOnly) {
-      return;
-    }
-    try {
-      await ApiClient.instance.deleteCategory(c.id);
-      if (mounted) toast(context, trKey('mobileLegacyDeleted'));
-      _reload();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: ApiClient.instance.activeLedgerReadOnlyChanges,
-    builder: (context, readOnly, _) => _buildScreen(readOnly),
-  );
-
-  Widget _buildScreen(bool readOnly) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(trKey('dashboardTableCategory')),
-        bottom: TabBar(
-          controller: _tab,
-          onTap: (_) => setState(() {}),
-          tabs: [
-            Tab(text: trKey('dashboardOverviewExpense')),
-            Tab(text: trKey('dashboardOverviewIncome')),
-          ],
-        ),
-      ),
-      floatingActionButton: readOnly
-          ? null
-          : AsyncFab(
-              future: _future,
-              onPressed: (all) => _openForm(all: all),
+          if (canWrite && groups.isNotEmpty)
+            ApIconButton(
+              icon: ApIcons.plus,
+              label: trKey('uiCategoriesAdd'),
+              onPressed: _openForm,
             ),
-      body: AsyncView<List<Category>>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, all) => TabBarView(
-          controller: _tab,
-          children: [
-            _buildList(all, 'expense', readOnly),
-            _buildList(all, 'income', readOnly),
+        ],
+        body: SettingsBody(
+          onRefresh: _source.load,
+          first: [
+            if (all != null && _source.error != null)
+              PlanStale(
+                error: _source.error,
+                at: _source.savedAt,
+                onRetry: _source.loading ? null : _source.load,
+              ),
+            if (all == null && _source.error != null)
+              PlanFailed(error: _source.error, onRetry: _source.load)
+            else ...[
+              _tools(groups, canWrite),
+              if (all == null)
+                ApCard(child: ApSkeleton.rows(count: 8))
+              else if (groups.isEmpty)
+                _empty(canWrite)
+              else
+                ..._list(all, groups, canWrite),
+            ],
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildList(List<Category> all, String type, bool readOnly) {
-    final parents = all.where((c) => c.type == type && c.isParent).toList();
-    if (parents.isEmpty) {
-      return EmptyState(
-        icon: Icons.category,
-        message: trKey('mobileLegacyNoCategoriesYet'),
       );
-    }
-    return RefreshIndicator(
-      onRefresh: () async => _reload(),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          ApSpace.lg,
-          ApSpace.sm,
-          ApSpace.lg,
-          88,
-        ),
-        children: [
-          for (final p in parents) ...[
-            LedgerCard(
-              margin: const EdgeInsets.only(bottom: ApSpace.xs + 2),
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: _dot(p.color),
-                title: Text(
-                  p.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: readOnly ? null : () => _openForm(existing: p, all: all),
-                onLongPress: readOnly ? null : () => _delete(p),
-              ),
-            ),
-            for (final child in all.where((c) => c.parentId == p.id))
-              LedgerCard(
-                margin: const EdgeInsets.only(bottom: ApSpace.xs + 2),
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.only(
-                    left: 56,
-                    right: ApSpace.lg,
-                  ),
-                  leading: _dot(child.color),
-                  title: Text(child.name),
-                  onTap: readOnly
-                      ? null
-                      : () => _openForm(existing: child, all: all),
-                  onLongPress: readOnly ? null : () => _delete(child),
-                ),
-              ),
-            const SizedBox(height: ApSpace.sm),
-          ],
+    },
+  );
+
+  int _size(List<CategoryGroup> groups) =>
+      groups.fold(0, (sum, group) => sum + 1 + group.children.length);
+
+  Widget _tools(List<CategoryGroup> groups, bool canWrite) {
+    final size = _size(groups);
+    final kinds = ApSegmented<String>(
+      options: [
+        ('expense', trKey('featuresCommonExpense')),
+        ('income', trKey('featuresCommonIncome')),
+      ],
+      value: _kind,
+      onChanged: (kind) {
+        _search.clear();
+        setState(() => _kind = kind);
+      },
+    );
+    final sort = canWrite && size > 1
+        ? ApButton.text(
+            label: trKey('uiCategoriesSort'),
+            icon: ApIcons.arrowDownUp,
+            onPressed: () => _arrange(groups),
+          )
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (bigText(context)) ...[
+          kinds,
+          if (sort != null)
+            Align(alignment: AlignmentDirectional.centerEnd, child: sort),
+        ] else
+          Row(
+            children: [
+              Expanded(child: kinds),
+              if (sort != null) ...[const SizedBox(width: 8), sort],
+            ],
+          ),
+        if (size >= _searchFrom) ...[
+          const SizedBox(height: 8),
+          ApSearchField(
+            label: trKey('uiCategoriesSearch'),
+            controller: _search,
+          ),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _dot(String color) => Container(
-    width: 16,
-    height: 16,
-    decoration: BoxDecoration(color: parseColor(color), shape: BoxShape.circle),
+  List<Widget> _list(
+    List<Category> all,
+    List<CategoryGroup> groups,
+    bool canWrite,
+  ) {
+    final p = context.ap;
+    final shown = _size(groups) >= _searchFrom
+        ? searchGroups(groups, _search.text)
+        : groups;
+    final counted = all.every((c) => c.usedThisYear != null);
+    final quiet = ApType.sub.copyWith(color: p.text2);
+    if (shown.isEmpty) {
+      return [
+        ApCard(
+          child: ApEmptyState(
+            title: trKey('uiCategoriesSearchNone', {
+              'keyword': _search.text.trim(),
+            }),
+            actionLabel: trKey('uiCategoriesSearchClear'),
+            onAction: _search.clear,
+          ),
+        ),
+      ];
+    }
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 12,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                trKey(
+                  _kind == 'income'
+                      ? 'uiCategoriesHeadIncome'
+                      : 'uiCategoriesHeadExpense',
+                ),
+                style: ApType.section,
+              ),
+            ),
+            if (counted) Text(trKey('uiCategoriesCountHead'), style: quiet),
+          ],
+        ),
+      ),
+      for (final group in shown)
+        _GroupCard(
+          key: ValueKey('category-${group.parent.id}'),
+          group: group,
+          all: all,
+          onTap: canWrite
+              ? (category) => unawaited(_openForm(existing: category))
+              : _seeTransactions,
+        ),
+      if (counted)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(trKey('uiCategoriesCountNote'), style: quiet),
+        ),
+    ];
+  }
+
+  Widget _empty(bool canWrite) => ApCard(
+    child: Column(
+      children: [
+        ApEmptyState(
+          title: trKey(
+            _kind == 'income'
+                ? 'uiCategoriesEmptyIncome'
+                : 'uiCategoriesEmptyExpense',
+          ),
+          message: trKey(
+            canWrite ? 'uiCategoriesEmptyHint' : 'uiCategoriesEmptyViewer',
+          ),
+          actionLabel: canWrite ? trKey('uiCategoriesAdd') : null,
+          onAction: canWrite ? _openForm : null,
+        ),
+        if (canWrite)
+          ApButton.outline(
+            label: trKey('uiCategoriesRestore'),
+            busy: _restoring.busy,
+            onPressed: _restore,
+          ),
+        if (_restoring.problem != null) ...[
+          const SizedBox(height: 12),
+          ProblemNotice(_restoring.problem!),
+        ],
+      ],
+    ),
   );
 }
 
-/// FAB 需要分類清單才能在表單裡選父分類，因此等 future 完成才啟用。
-class AsyncFab extends StatelessWidget {
-  final Future<List<Category>> future;
-  final void Function(List<Category>) onPressed;
-  const AsyncFab({super.key, required this.future, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<List<Category>>(
-      future: future,
-      builder: (context, snap) => FloatingActionButton.extended(
-        onPressed: snap.hasData ? () => onPressed(snap.data!) : null,
-        icon: Icon(Icons.add),
-        label: Text(trKey('featuresCategoriesAddCategory')),
-      ),
-    );
-  }
-}
-
-class _CategoryForm extends StatefulWidget {
-  final Category? existing;
-  final String type;
-  final List<Category> allCategories;
-  const _CategoryForm({
-    required this.existing,
-    required this.type,
-    required this.allCategories,
+/// 一個父分類和底下的子分類。
+class _GroupCard extends StatelessWidget {
+  const _GroupCard({
+    super.key,
+    required this.group,
+    required this.all,
+    required this.onTap,
   });
 
-  @override
-  State<_CategoryForm> createState() => _CategoryFormState();
-}
-
-class _CategoryFormState extends State<_CategoryForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.existing?.name ?? '');
-  late String _type = widget.existing?.type ?? widget.type;
-  late String _color = widget.existing?.color ?? _palette.first;
-  late String? _parentId = widget.existing?.parentId.isNotEmpty == true
-      ? widget.existing!.parentId
-      : null;
-  bool _saving = false;
-
-  bool get _isEdit => widget.existing != null;
+  final CategoryGroup group;
+  final List<Category> all;
+  final ValueChanged<Category> onTap;
 
   @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) => ApCard(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _row(context, group.parent),
+        for (final child in group.children)
+          _row(context, child, parent: group.parent),
+      ],
+    ),
+  );
 
-  List<Category> get _parentOptions => widget.allCategories
-      .where(
-        (c) => c.type == _type && c.isParent && c.id != widget.existing?.id,
-      )
-      .toList();
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
-    final body = {
-      'name': _name.text.trim(),
-      'type': _type,
-      'color': _color,
-      'parentId': _parentId ?? '',
-    };
-    try {
-      final api = ApiClient.instance;
-      if (_isEdit) {
-        await api.updateCategory(widget.existing!.id, body);
-      } else {
-        await api.createCategory(body);
-      }
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        toast(context, '$e');
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, bottom + 16),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _isEdit
-                  ? trKey('featuresCategoriesEditCategory')
-                  : trKey('featuresCategoriesAddCategory'),
-              style: Theme.of(context).textTheme.titleLarge,
+  Widget _row(BuildContext context, Category category, {Category? parent}) {
+    final count = usedThisYear(all, category);
+    final big = bigText(context);
+    final amount = count == null
+        ? null
+        : Text(
+            trKey('uiCategoriesCount', {'count': intFmt(count)}),
+            style: ApType.body.copyWith(
+              color: context.ap.text2,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            SizedBox(height: 16),
-            TextFormField(
-              controller: _name,
-              decoration: InputDecoration(
-                labelText: trKey('mobileLegacyCategoryName'),
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? trKey('mobileLegacyEnterAName')
-                  : null,
+          );
+    final name = Text(
+      category.name,
+      style: parent == null
+          ? ApType.row.copyWith(fontWeight: FontWeight.w600)
+          : ApType.row,
+    );
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: () => onTap(category),
+          child: Container(
+            constraints: BoxConstraints(minHeight: parent == null ? 56 : 48),
+            padding: EdgeInsets.fromLTRB(
+              parent == null ? 16 : (big ? 32 : 60),
+              6,
+              16,
+              6,
             ),
-            SizedBox(height: 12),
-            if (!_isEdit)
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(
-                    value: 'expense',
-                    label: Text(trKey('dashboardOverviewExpense')),
-                  ),
-                  ButtonSegment(
-                    value: 'income',
-                    label: Text(trKey('dashboardOverviewIncome')),
-                  ),
-                ],
-                selected: {_type},
-                onSelectionChanged: (s) => setState(() {
-                  _type = s.first;
-                  _parentId = null;
-                }),
-              ),
-            SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              initialValue: _parentId,
-              decoration: InputDecoration(
-                labelText: trKey(
-                  'mobileLegacyParentCategoryNoneCreatesAParent',
-                ),
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: null,
-                  child: Text(trKey('mobileLegacyNoneCreateAsParent')),
-                ),
-                for (final p in _parentOptions)
-                  DropdownMenuItem(value: p.id, child: Text(p.name)),
-              ],
-              onChanged: (v) => setState(() => _parentId = v),
-            ),
-            SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                trKey('featuresCategoriesColorLabel'),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            SizedBox(height: 8),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            child: Row(
               children: [
-                for (final c in _palette)
-                  GestureDetector(
-                    onTap: () => setState(() => _color = c),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: parseColor(c),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _color == c
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.transparent,
-                          width: 3,
-                        ),
-                      ),
-                    ),
-                  ),
+                ApCategoryBadge(
+                  name: category.name,
+                  parent: parent?.name ?? '',
+                  color: category.color,
+                  kind: category.type,
+                  small: parent != null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: big && amount != null
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [name, amount],
+                        )
+                      : name,
+                ),
+                if (!big && amount != null) ...[
+                  const SizedBox(width: 12),
+                  amount,
+                ],
               ],
             ),
-            SizedBox(height: 20),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: _saving
-                  ? SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(trKey('commonSave')),
-            ),
-          ],
+          ),
         ),
       ),
     );

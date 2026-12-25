@@ -29,6 +29,7 @@ func RegisterUser(rt *httpapi.Router, d *core.Deps) {
 	rt.API("integrations", "DELETE /api/user/mcp-credentials/{id}", d.Access.User(h.remove))
 	rt.API("integrations", "GET /api/user/mcp-oauth-connections", d.Access.User(h.connections))
 	rt.API("integrations", "PATCH /api/user/mcp-oauth-connections/{clientId}", d.Access.User(h.updateConnection))
+	rt.API("integrations", "DELETE /api/user/mcp-oauth-connections/{clientId}", d.Access.User(h.removeConnection)) // 2026-12-25 新增，Node 沒有
 }
 
 type userHandlers struct {
@@ -152,6 +153,17 @@ func (h userHandlers) updateConnection(r *http.Request, id auth.Identity) (*http
 		return nil, errNoConnection
 	}
 	return httpapi.JSON(http.StatusOK, map[string]any{"connection": connection})
+}
+
+func (h userHandlers) removeConnection(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	found, err := h.s.disconnect(r.Context(), id.OwnerID, r.PathValue("clientId"))
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, errNoConnection
+	}
+	return httpapi.JSON(http.StatusOK, map[string]any{"ok": true})
 }
 
 var isoDate = regexp.MustCompile(`^(\d{4})(?:-(\d\d)(?:-(\d\d))?)?(?:T(\d\d:\d\d)(:\d\d)?(?:\.(\d+))?(Z|[+-]\d\d:\d\d)?)?$`)

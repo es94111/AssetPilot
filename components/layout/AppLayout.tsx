@@ -1,144 +1,156 @@
 'use client';
 
-import Link from 'next/link';
-import { ChevronLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { KawaiiGridBentoIcon } from '@/components/icons/KawaiiIcons';
+import { Suspense, useEffect, useRef } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
-import { Button } from '@/components/ui/button';
 import { ApiResponseError } from '@/lib/clientApi';
-import { CurrentUserProvider, useCurrentUser } from './CurrentUserProvider';
-import Sidebar from './Sidebar';
-import TopNav from './TopNav';
-import MobileNav from './MobileNav';
-import { activeMainSection } from './navigation';
 import { ActiveLedgerProvider, useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import OfflineSyncStatus from '@/components/features/offline/OfflineSyncStatus';
+import UnsentSheet from '@/components/features/offline/UnsentSheet';
 import PwaRegistrar from '@/components/features/pwa/PwaRegistrar';
 import { useT } from '@/components/i18n/I18nProvider';
-import { useMainNavigation } from './useMainNavigation';
+import { CurrentUserProvider, useCurrentUser } from './CurrentUserProvider';
+import MobileNav from './MobileNav';
+import { FallbackHeader } from './PageHeader';
+import QuickAddHost from './QuickAddHost';
+import QuickNavEditor from './QuickNavEditor';
+import ReadOnlyDialog from './ReadOnlyDialog';
+import SearchPanel from './SearchPanel';
+import { ShellProvider, useIsDark, useShell } from './ShellContext';
+import Sidebar from './Sidebar';
+import TopNav from './TopNav';
+import './shell.css';
 
-// 頁首標題對應的譯文鍵，於 render 時用 t() 解析。
-const PAGE_TITLE_KEYS: Record<string, string> = {
-  '/more': 'mobileLegacy.more',
-  '/stocks/performance': 'features.stocks.tabs.performance',
-  '/dashboard':            'nav.dashboard',
-  '/finance/info-board':   'nav.infoBoard',
+/**
+ * 還沒改用 PageHeader 的頁面，補一個只給報讀軟體的 <h1>。
+ * 頁面改版時不必來這裡刪：宣告 PageHeader 之後這一份會自動藏起來。
+ */
+const LEGACY_HEADINGS: Record<string, string> = {
   '/finance/transactions': 'nav.transactions',
-  '/finance/calendar':     'nav.calendar',
-  '/finance/reports':      'nav.reports',
-  '/finance/budget':       'nav.budget',
-  '/finance/goals':        'nav.goals',
-  '/finance/accounts':     'nav.accounts',
-  '/finance/categories':   'nav.categories',
-  '/finance/tags':         'nav.tags',
-  '/finance/recurring':    'nav.recurring',
-  '/finance/invoices':     'nav.invoices',
-  '/finance/reconciliation': 'nav.reconciliation',
-  '/stocks':               'nav.titleStocks',
-  '/stocks/portfolio':     'nav.stocksPortfolio',
-  '/stocks/transactions':  'nav.titleStockTransactions',
-  '/stocks/dividends':     'nav.titleStockDividends',
-  '/stocks/realized':      'nav.titleStockRealized',
-  '/stocks/settings':      'nav.titleStockSettings',
-  '/api-credits':          'nav.titleApiCredits',
-  '/settings/account':     'nav.account',
-  '/settings/admin':       'nav.admin',
-  '/settings/export':      'nav.exportImport',
-  '/settings/ledgers':       'nav.ledgers',
-  '/settings/mcp':           'nav.mcp',
+  '/finance/calendar': 'nav.calendar',
+  '/finance/reports': 'nav.reports',
+  '/finance/budget': 'nav.budget',
+  '/finance/goals': 'nav.goals',
+  '/finance/accounts': 'nav.accounts',
+  '/finance/categories': 'nav.categories',
+  '/finance/tags': 'nav.tags',
+  '/finance/recurring': 'nav.recurring',
+  '/stocks/portfolio': 'nav.stocksPortfolio',
+  '/stocks/transactions': 'nav.titleStockTransactions',
+  '/stocks/dividends': 'nav.titleStockDividends',
+  '/stocks/realized': 'nav.titleStockRealized',
+  '/stocks/performance': 'features.stocks.tabs.performance',
+  '/stocks/settings': 'nav.titleStockSettings',
+  '/settings/account': 'nav.account',
+  '/settings/admin': 'nav.admin',
+  '/settings/mcp': 'nav.mcp',
   '/settings/mcp-connections': 'nav.mcpConnections',
   '/settings/api-integration': 'nav.apiIntegration',
-  '/settings/notifications':   'nav.notifications',
+  '/settings/notifications': 'nav.notifications',
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <CurrentUserProvider>
       <ActiveLedgerProvider>
-        <AppShell>{children}</AppShell>
+        <ShellProvider>
+          <AppShell>{children}</AppShell>
+        </ShellProvider>
       </ActiveLedgerProvider>
     </CurrentUserProvider>
   );
 }
 
-/** 身分或帳本清單讀取失敗時，說明哪些功能暫停並提供重試。頁面其他內容照常顯示。 */
-function ShellNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const { t } = useT();
-  return (
-    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-2 text-sm text-[var(--text)]">
-      <span className="min-w-0 flex-1">{message}</span>
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>{t('asyncState.retry')}</Button>
-    </div>
-  );
+/** 往下捲之後，頂欄換成有底色的樣子。直接改屬性，捲動時不必重畫 React。 */
+function useScrolled() {
+  const column = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const mark = () => column.current?.toggleAttribute('data-scrolled', window.scrollY > 4);
+    mark();
+    window.addEventListener('scroll', mark, { passive: true });
+    return () => window.removeEventListener('scroll', mark);
+  }, []);
+  return column;
+}
+
+/** 手機打開鍵盤時收起底部導覽，並記下看得到的高度給搜尋面板用。 */
+function useKeyboardInset() {
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const root = document.documentElement;
+    const update = () => {
+      // 兩指放大也會讓可視範圍變小，要先除掉。
+      const height = view.height * view.scale;
+      const typing = document.activeElement?.matches('input, textarea, select, [contenteditable="true"]') === true;
+      root.toggleAttribute('data-keyboard', typing && window.innerHeight - height > 150);
+      root.style.setProperty('--shell-view', `${Math.round(height)}px`);
+    };
+    update();
+    view.addEventListener('resize', update);
+    return () => {
+      view.removeEventListener('resize', update);
+      root.removeAttribute('data-keyboard');
+      root.style.removeProperty('--shell-view');
+    };
+  }, []);
+}
+
+let focusKey: string | null = null;
+
+/** 分頁列跟著每一頁重新畫，按了以後鍵盤焦點會掉回頁首。記住剛才按的是哪一個連結，換頁後放回去。 */
+function useKeepFocus(pathname: string) {
+  useEffect(() => {
+    if (!focusKey || document.activeElement !== document.body) return;
+    const targets = document.querySelectorAll<HTMLElement>(`[data-focus-key="${CSS.escape(focusKey)}"]`);
+    [...targets].find(node => node.offsetParent !== null)?.focus({ preventScroll: true });
+  }, [pathname]);
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      focusKey = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-focus-key]')?.dataset.focusKey ?? null;
+    };
+    document.addEventListener('focusin', remember);
+    return () => document.removeEventListener('focusin', remember);
+  }, []);
 }
 
 function AppShell({ children }: { children: React.ReactNode }) {
   const { user, error: userError, retry: retryUser } = useCurrentUser();
-  const { readOnly, error: ledgerError, retry: retryLedgers } = useActiveLedger();
-  const { ids } = useMainNavigation();
+  const { error: ledgerError } = useActiveLedger();
+  const { sky, panel, setPanel } = useShell();
   const sessionExpired = [userError, ledgerError].find(error => error instanceof ApiResponseError && error.status === 401);
   const pathname = usePathname();
   const { t } = useT();
-  const titleKey = PAGE_TITLE_KEYS[pathname];
-  const isLedgerView = pathname === '/dashboard' || pathname === '/more'
-    || pathname.startsWith('/finance/') || pathname.startsWith('/stocks/')
-    || pathname === '/settings/ledgers';
-  const title = titleKey ? t(titleKey) : 'AssetPilot';
-  const contentProvidesHeading = pathname === '/dashboard'
-    || pathname === '/more'
-    || pathname === '/finance/info-board'
-    || pathname === '/settings/export'
-    || pathname === '/settings/ledgers'
-    // 對帳頁面自行渲染 <h1>（標題層級由頁面內容決定），避免與 layout 的標題重複。
-    || pathname === '/finance/invoices'
-    || pathname === '/finance/reconciliation';
+  const dark = useIsDark();
+  const column = useScrolled();
+  useKeyboardInset();
+  useKeepFocus(pathname);
+  const close = () => setPanel(null);
 
   // 綁定目前登入使用者由 OfflineSyncStatus 在啟動同步前完成，避免 child effect
   // 先於此 layout effect 執行、使舊佇列以未綁定使用者的 key 開始同步。
   return (
-    <div className="flex min-h-dvh" style={{ background: 'var(--app-bg)' }}>
-      <a
-        href="#main-content"
-        className="fixed start-4 top-4 z-[100] -translate-y-24 rounded-full bg-[var(--primary-solid)] px-4 py-2 font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
-      >
-        {t('shell.skipToContent')}
-      </a>
+    <div className="shell">
+      <a href="#main-content" className="shell-skip">{t('shell.skipToContent')}</a>
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopNav pageTitle={title} />
-        <main id="main-content" tabIndex={-1} className="app-main w-full max-w-[1560px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
-          {activeMainSection(pathname, ids) === 'more'
-            && pathname !== '/more'
-            && pathname !== '/finance/transactions' && (
-            <Link
-              href="/more"
-              className="mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-sm font-semibold text-[var(--primary-solid)] shadow-xs transition-colors hover:bg-[var(--primary-light-bg)] dark:text-[var(--primary)]"
-            >
-              <ChevronLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
-              <KawaiiGridBentoIcon size={16} aria-hidden="true" />
-              <span>{t('mobileLegacy.more')}</span>
-            </Link>
-          )}
-          {readOnly && isLedgerView && (
-            <p className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 text-sm text-[var(--text-secondary)]">
-              {t('ledger.readOnlyNotice')}
-            </p>
-          )}
-          {!contentProvidesHeading && <h1 className="sr-only">{title}</h1>}
-          {sessionExpired ? <LoadErrorState error={sessionExpired} onRetry={retryUser} /> : (
-            <>
-              {!!userError && <ShellNotice message={t('asyncState.identityFailed')} onRetry={retryUser} />}
-              {/* 帳本管理頁自己會顯示清單的讀取失敗。 */}
-              {!!ledgerError && pathname !== '/settings/ledgers' && <ShellNotice message={t('asyncState.ledgersFailed')} onRetry={retryLedgers} />}
-              {children}
-            </>
-          )}
+      {/* 首頁會在程式載入前先填上 data-sky，第一眼就是對的天空。 */}
+      <div ref={column} className="shell-col" suppressHydrationWarning data-sky={sky ? (dark ? 'night' : sky) : undefined}>
+        <TopNav />
+        <main id="main-content" tabIndex={-1} className="shell-main">
+          <FallbackHeader heading={LEGACY_HEADINGS[pathname] ? t(LEGACY_HEADINGS[pathname]) : null} />
+          {sessionExpired ? <LoadErrorState error={sessionExpired} onRetry={retryUser} /> : children}
         </main>
+        <MobileNav />
+        <div className="shell-floats">
+          <OfflineSyncStatus userId={user?.id ?? null} />
+          <PwaRegistrar />
+        </div>
       </div>
-      <MobileNav />
-      <OfflineSyncStatus userId={user?.id ?? null} />
-      <PwaRegistrar />
+      <SearchPanel open={panel === 'search'} onClose={close} />
+      <Suspense fallback={null}><QuickAddHost /></Suspense>
+      <ReadOnlyDialog open={panel === 'readOnly'} onClose={close} />
+      <UnsentSheet open={panel === 'unsent'} onClose={close} />
+      <QuickNavEditor open={panel === 'quickNav'} onClose={close} />
     </div>
   );
 }

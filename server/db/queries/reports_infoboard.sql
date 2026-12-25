@@ -4,16 +4,8 @@
 SELECT id, name, category, account_type, initial_balance, currency, exclude_from_total, created_at
   FROM accounts WHERE user_id = @user_id ORDER BY sort_order, created_at, name;
 
--- name: ReportsBoardEntries :many
--- 一次讀出所有帳戶的交易，每個帳戶內的先後和逐一查詢相同。
-SELECT account_id::text AS account_id, date, type, amount, COALESCE(currency, '')::text AS currency,
-       COALESCE(original_amount, 0)::numeric AS original_amount
-  FROM transactions
- WHERE user_id = @user_id AND account_id = ANY(@account_ids::text[]) AND date <= @through_date
- ORDER BY date, created_at;
-
 -- name: ReportsBoardCategories :many
-SELECT t.date, t.amount, c.name AS cat_name, c.sort_order AS cat_sort_order,
+SELECT t.id, t.date, t.amount, c.name AS cat_name, c.sort_order AS cat_sort_order,
        p.name AS cat_parent_name, p.sort_order AS cat_parent_sort_order
   FROM transactions t
   LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
@@ -22,16 +14,14 @@ SELECT t.date, t.amount, c.name AS cat_name, c.sort_order AS cat_sort_order,
    AND COALESCE(t.exclude_from_stats, 0) = 0
  ORDER BY COALESCE(p.sort_order, c.sort_order, 9999), COALESCE(c.sort_order, 9999), c.name;
 
--- name: ReportsBoardStocks :many
-SELECT id, symbol, market, name, current_price, currency
-  FROM stocks WHERE user_id = @user_id AND COALESCE(delisted, 0) = 0 ORDER BY symbol, name;
-
--- name: ReportsBoardTrades :many
-SELECT stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
- WHERE user_id = @user_id ORDER BY date, created_at, id;
+-- name: ReportsBoardExpenseCategories :many
+-- 發票品項指定的分類。
+SELECT c.id, c.name AS cat_name, c.sort_order AS cat_sort_order, p.name AS cat_parent_name, p.sort_order AS cat_parent_sort_order
+  FROM categories c LEFT JOIN categories p ON p.id = c.parent_id AND p.user_id = c.user_id
+ WHERE c.user_id = @user_id AND c.type = 'expense';
 
 -- name: ReportsBoardDividends :many
-SELECT sd.date, sd.cash_dividend, s.currency
+SELECT sd.date, sd.cash_dividend, s.market
   FROM stock_dividends sd JOIN stocks s ON s.id = sd.stock_id AND s.user_id = sd.user_id
  WHERE sd.user_id = @user_id AND sd.date >= @from_date AND sd.date <= @to_date;
 

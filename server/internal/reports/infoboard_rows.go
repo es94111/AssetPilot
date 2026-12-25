@@ -7,11 +7,14 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/cockroachdb/apd/v3"
+
 	"github.com/es94111/AssetPilot/server/internal/accounts"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/invoices"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/spending"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
-	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 var (
@@ -25,105 +28,10 @@ type boardReader struct {
 	db     dbq.DBTX
 	q      *dbq.Queries
 	userID string
-	rate   func(code *string) (currency string, rate float64, err error)
+	rate   func(currency string) (float64, error)
 }
 
 func (r *boardReader) lastDay() string { return LastDate(r.months[r.visible]) }
-
-// accounts 對應 buildAccountRows，計算每個帳戶各月底的餘額。信用卡列在負債，只看欠款。
-func (r *boardReader) accounts(ctx context.Context) error {
-	r.assets, r.debts = []BoardRow{}, []BoardRow{}
-	rows, err := r.q.ReportsBoardAccounts(ctx, r.userID)
-	if err != nil {
-		return err
-	}
-	rows = slices.DeleteFunc(rows, func(a dbq.ReportsBoardAccountsRow) bool { return deref(a.ExcludeFromTotal) == 1 })
-	ids := make([]string, len(rows))
-	for i, a := range rows {
-		ids[i] = a.ID
-	}
-	all, err := r.q.ReportsBoardEntries(ctx, dbq.ReportsBoardEntriesParams{UserID: r.userID, AccountIds: ids, ThroughDate: r.lastDay()})
-	if err != nil {
-		return err
-	}
-	entries := map[string][]dbq.ReportsBoardEntriesRow{}
-	for _, e := range all {
-		entries[e.AccountID] = append(entries[e.AccountID], e)
-	}
-	for _, a := range rows {
-		currency, rate, err := r.rate(a.Currency)
-		if err != nil {
-			return err
-		}
-		category := cmp.Or(deref(a.Category), accounts.CategoryFromType(deref(a.AccountType)))
-		row := BoardRow{Group: cmp.Or(accountGroups[category], "帳戶"), Item: a.Name}
-		created := textx.Slice(deref(a.CreatedAt), 10)
-		changes := make([]float64, len(entries[a.ID]))
-		for i, e := range entries[a.ID] {
-			changes[i] = accounts.Delta(accounts.Entry{Type: e.Type, Amount: e.Amount, Currency: e.Currency, OriginalAmount: e.OriginalAmount}, currency, rate)
-		}
-		for m := range r.visible + 1 {
-			end := LastDate(r.months[m])
-			if boardDate.MatchString(created) && created > end {
-				continue // 還沒有這個帳戶
-			}
-			balance := deref(a.InitialBalance)
-			for i, e := range entries[a.ID] {
-				if e.Date <= end {
-					balance += changes[i]
-				}
-			}
-			row.Values[m] = money.JSRound(float64(balance * rate))
-			if category == accounts.CreditCard {
-				row.Values[m] = max(0, -row.Values[m])
-			}
-		}
-		if category == accounts.CreditCard {
-			r.debts = append(r.debts, row)
-		} else {
-			r.assets = append(r.assets, row)
-		}
-	}
-	return nil
-}
-
-// stocks 讀取股票與交易，市值等取得收盤價以後才計算。
-func (r *boardReader) stocks(ctx context.Context) error {
-	rows, err := r.q.ReportsBoardStocks(ctx, r.userID)
-	if err != nil || len(rows) == 0 {
-		return err
-	}
-	all, err := r.q.ReportsBoardTrades(ctx, r.userID)
-	if err != nil {
-		return err
-	}
-	trades := map[string][]dbq.ReportsBoardTradesRow{}
-	for _, t := range all {
-		trades[t.StockID] = append(trades[t.StockID], t)
-	}
-	dividends, err := stocks.LoadDividendShares(ctx, r.db, r.userID, "")
-	if err != nil {
-		return err
-	}
-	for _, s := range rows {
-		_, rate, err := r.rate(s.Currency)
-		if err != nil {
-			return err
-		}
-		list, err := stocks.WithUnbooked(trades[s.ID], dividends[s.ID],
-			func(t dbq.ReportsBoardTradesRow) stocks.TradeShares {
-				return stocks.TradeShares{Date: t.Date, Type: t.Type, Shares: t.Shares, Price: t.Price, Note: deref(t.Note), DividendID: deref(t.LinkedDividendID)}
-			},
-			func(d stocks.DividendShares) dbq.ReportsBoardTradesRow {
-				return dbq.ReportsBoardTradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
-			})
-		if err != nil {
-			return err
-		}
-		r.board.stocks = append(r.board.stocks, boardStock{s, rate, list})
-	}
-	return nil
-}
 
 // monthIndex 對應 monthIndexFor，不是今年的有效月份時回傳 -1。
 func (r *boardReader) monthIndex(date string) int {
@@ -151,6 +59,11 @@ func (r *boardReader) categories(ctx context.Context, kind string) ([]BoardRow, 
 	})
 	if err != nil {
 		return nil, err
+	}
+	if kind == "expense" {
+		if rows, err = r.splitCategories(ctx, rows); err != nil {
+			return nil, err
+		}
 	}
 	var list []*boardCategory
 	byName := map[[2]string]*boardCategory{}
@@ -199,6 +112,31 @@ func (r *boardReader) categories(ctx context.Context, kind string) ([]BoardRow, 
 	return out, nil
 }
 
+// splitCategories 照發票把支出拆到各分類，和報表相同。
+func (r *boardReader) splitCategories(ctx context.Context, rows []dbq.ReportsBoardCategoriesRow) ([]dbq.ReportsBoardCategoriesRow, error) {
+	shares, err := invoices.CategoryShares(ctx, r.db, r.userID, r.months[0]+"-01", r.lastDay())
+	if err != nil || len(shares) == 0 {
+		return rows, err
+	}
+	list, err := r.q.ReportsBoardExpenseCategories(ctx, r.userID)
+	if err != nil {
+		return nil, err
+	}
+	categories := map[string]dbq.ReportsBoardExpenseCategoriesRow{}
+	for _, c := range list {
+		categories[c.ID] = c
+	}
+	return spending.Split(rows, shares, func(t dbq.ReportsBoardCategoriesRow) string { return t.ID },
+		func(t dbq.ReportsBoardCategoriesRow) *apd.Decimal { return Decimal(t.Amount) },
+		func(t dbq.ReportsBoardCategoriesRow, category string, amount int64) dbq.ReportsBoardCategoriesRow {
+			if c, ok := categories[category]; ok {
+				t.CatName, t.CatSortOrder, t.CatParentName, t.CatParentSortOrder = &c.CatName, c.CatSortOrder, c.CatParentName, c.CatParentSortOrder
+			}
+			t.Amount = float64(amount)
+			return t
+		}), nil
+}
+
 // nameOrder 取得名稱在 zh-Hant 語系的順位，對應 localeCompare(name, "zh-Hant")。
 func (r *boardReader) nameOrder(ctx context.Context, names []string) (map[string]int64, error) {
 	order := map[string]int64{}
@@ -212,9 +150,9 @@ func (r *boardReader) nameOrder(ctx context.Context, names []string) (map[string
 	return order, err
 }
 
-// dividends 對應 buildCashDividendRow，現金股利接在收入的最後一列。
+// dividends 對應 buildCashDividendRow，現金股利接在收入的最後一列。只算到今天，還沒發放的不是收入，和持股頁的已領股利相同。
 func (r *boardReader) dividends(ctx context.Context) error {
-	rows, err := r.q.ReportsBoardDividends(ctx, dbq.ReportsBoardDividendsParams{UserID: r.userID, FromDate: r.months[0] + "-01", ToDate: r.lastDay()})
+	rows, err := r.q.ReportsBoardDividends(ctx, dbq.ReportsBoardDividendsParams{UserID: r.userID, FromDate: r.months[0] + "-01", ToDate: r.today})
 	if err != nil {
 		return err
 	}
@@ -224,14 +162,18 @@ func (r *boardReader) dividends(ctx context.Context) error {
 		if m < 0 {
 			continue
 		}
-		_, rate, err := r.rate(d.Currency)
+		rate, err := r.rate(stocks.Currency(deref(d.Market)))
 		if err != nil {
 			return err
 		}
-		row.Values[m] += float64(deref(d.CashDividend) * rate)
+		twd, err := stocks.DividendTWD(deref(d.CashDividend), rate)
+		if err != nil {
+			return err
+		}
+		row.Values[m] += twd
 	}
 	if row.Values != (monthValues{}) {
-		r.income = append(r.income, row.rounded())
+		r.income = append(r.income, row)
 	}
 	return nil
 }

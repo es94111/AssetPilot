@@ -117,7 +117,7 @@ func TestEstimatesUseDecimals(t *testing.T) {
 		}
 		wrong++
 		s := object{values: map[string]any{"current_price": store.JSNumber(price), "stock_type": "stock", "symbol": "2330"}}
-		if _, err := evaluate(&s, "TW", 1, "2026-12-23", settings, []dbq.StockAPITradesRow{{Type: "buy", Shares: shares, Price: 1}}, nil); err != nil {
+		if _, err := evaluate(&s, "TW", 1, "2026-12-23", settings, []dbq.StockAPITradesRow{{Type: "buy", Shares: shares, Price: 1}}, nil, dayQuote{}); err != nil {
 			t.Fatal(err)
 		}
 		if got := number(s.values["estSellTax"]); got != want {

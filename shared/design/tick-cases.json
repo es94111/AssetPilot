@@ -1,0 +1,18 @@
+[
+ {"low":0,"high":5200,"count":4,"zero":true,"integer":true,"ticks":[0,2000,4000,6000]},
+ {"low":0,"high":18185,"count":4,"zero":true,"integer":true,"ticks":[0,5000,10000,15000,20000]},
+ {"low":0,"high":17800,"count":4,"zero":true,"integer":true,"ticks":[0,5000,10000,15000,20000]},
+ {"low":0,"high":68500,"count":4,"zero":true,"integer":true,"ticks":[0,20000,40000,60000,80000]},
+ {"low":-31000,"high":33263,"count":4,"zero":true,"integer":true,"ticks":[-40000,-20000,0,20000,40000]},
+ {"low":0,"high":4000,"count":4,"zero":true,"integer":true,"ticks":[0,1000,2000,3000,4000]},
+ {"low":0,"high":3,"count":4,"zero":true,"integer":true,"ticks":[0,1,2,3]},
+ {"low":0,"high":0,"count":4,"zero":true,"integer":true,"ticks":[0,1]},
+ {"low":0,"high":1,"count":2,"zero":true,"integer":true,"ticks":[0,1]},
+ {"low":0,"high":45000,"count":3,"zero":true,"integer":true,"ticks":[0,20000,40000,60000]},
+ {"low":0,"high":12500,"count":2,"zero":true,"integer":true,"ticks":[0,10000,20000]},
+ {"low":0,"high":987654321,"count":4,"zero":true,"integer":true,"ticks":[0,250000000,500000000,750000000,1000000000]},
+ {"low":0,"high":7,"count":4,"zero":true,"integer":true,"ticks":[0,2,4,6,8]},
+ {"low":0,"high":0.7,"count":4,"zero":true,"integer":false,"ticks":[0,0.2,0.4,0.6,0.8]},
+ {"low":-500,"high":0,"count":4,"zero":true,"integer":true,"ticks":[-600,-400,-200,0]},
+ {"low":0,"high":30000,"count":4,"zero":true,"integer":true,"ticks":[0,10000,20000,30000]}
+]

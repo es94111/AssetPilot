@@ -72,6 +72,15 @@ func (q *Queries) UserDataDeleteAttempts(ctx context.Context, userID string) err
 	return err
 }
 
+const userDataDeleteLedger = `-- name: UserDataDeleteLedger :exec
+DELETE FROM financial_ledgers WHERE id = $1
+`
+
+func (q *Queries) UserDataDeleteLedger(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, userDataDeleteLedger, id)
+	return err
+}
+
 const userDataDeleteLedgers = `-- name: UserDataDeleteLedgers :exec
 DELETE FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 0
 `
@@ -240,6 +249,17 @@ func (q *Queries) UserDataTagByNameKey(ctx context.Context, arg UserDataTagByNam
 	var id string
 	err := row.Scan(&id)
 	return id, err
+}
+
+const userDataTransactionCount = `-- name: UserDataTransactionCount :one
+SELECT COUNT(*) FROM transactions WHERE user_id = $1
+`
+
+func (q *Queries) UserDataTransactionCount(ctx context.Context, userID string) (int64, error) {
+	row := q.db.QueryRow(ctx, userDataTransactionCount, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const userDataTransactionExists = `-- name: UserDataTransactionExists :one

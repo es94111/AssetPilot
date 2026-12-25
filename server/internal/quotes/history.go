@@ -35,6 +35,9 @@ type Candle struct {
 	Low    float64 `json:"low"`
 	Close  float64 `json:"close"`
 	Volume float64 `json:"volume"`
+
+	change  float64 // 和前一個交易日相比的漲跌
+	changed bool    // 除權息的日子不比較，是 false
 }
 
 // History 對應 fetchStockHistory：台股從 from 到 to（YYYY-MM-DD，包含頭尾）的每日股價，依日期排序。
@@ -271,6 +274,9 @@ func parseCandles(table any, lot float64) []Candle {
 		c := Candle{
 			Date: rocDate(at(row, columns.date)), Open: number(at(row, columns.open)), High: number(at(row, columns.high)),
 			Low: number(at(row, columns.low)), Close: number(at(row, columns.close)), Volume: number(at(row, columns.volume)) * lot,
+		}
+		if columns.change >= 0 && columns.change < len(list(row)) {
+			c.change, c.changed = parseChange(at(row, columns.change))
 		}
 		if c.Date != "" && c.Open > 0 && c.High > 0 && c.Low > 0 && c.Close > 0 {
 			candles = append(candles, c)

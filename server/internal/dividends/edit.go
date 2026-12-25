@@ -12,6 +12,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -96,6 +97,7 @@ type createdBody struct {
 	ID         string  `json:"id"`
 	StockBuyID *string `json:"synthTxId"`
 	DripBuyID  *string `json:"dripTxId"`
+	Inserted   *bool   `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一筆
 }
 
 func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -109,13 +111,29 @@ func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	if f.cash == 0 && f.shares == 0 {
 		return nil, badRequest("現金股利與股票股利至少填一項")
 	}
+	ref, ok := f.body.ClientRef()
+	if !ok {
+		return nil, badRequest(jsin.BadClientRef)
+	}
+	dividendID := ""
+	if ref != "" {
+		dividendID = ids.FromRef("stock-dividend", id.OwnerID, ref)
+	}
 	var saved Saved
+	var inserted *bool
 	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
 		if err := f.lock(r.Context(), tx, id.OwnerID); err != nil {
 			return err
 		}
+		if ref != "" {
+			found, booked, err := findSaved(r.Context(), tx, id.OwnerID, dividendID)
+			if inserted = new(!booked); err != nil || booked {
+				saved = found
+				return err
+			}
+		}
 		var err error
-		saved, err = f.insert(r.Context(), tx, id.OwnerID, NewClock(h.d.NowMS))
+		saved, err = f.insert(r.Context(), tx, id.OwnerID, dividendID, NewClock(h.d.NowMS))
 		return err
 	})
 	if err != nil {
@@ -127,11 +145,33 @@ func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		}
 		return &id
 	}
-	return httpapi.JSON(http.StatusCreated, createdBody{saved.ID, optional(saved.StockBuyID), optional(saved.DripBuyID)})
+	return httpapi.JSON(http.StatusCreated, createdBody{saved.ID, optional(saved.StockBuyID), optional(saved.DripBuyID), inserted})
 }
 
-// insert 要在取得鎖之後呼叫。檢查順序和 Node 相同。
-func (f *form) insert(ctx context.Context, tx pgx.Tx, ownerID string, clock *Clock) (Saved, error) {
+// findSaved 找出帶同一個 clientRef 存好的股利與它的合成買進。要在取得鎖之後呼叫，同時送出的兩次才會有先後。
+func findSaved(ctx context.Context, tx pgx.Tx, ownerID, id string) (saved Saved, booked bool, err error) {
+	q := dbq.New(tx)
+	_, err = q.DividendsOne(ctx, dbq.DividendsOneParams{ID: id, UserID: ownerID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Saved{}, false, nil
+	}
+	if err != nil {
+		return Saved{}, false, err
+	}
+	buys, err := q.DividendsLinkedBuys(ctx, dbq.DividendsLinkedBuysParams{UserID: ownerID, DividendIds: []string{id}})
+	saved.ID = id
+	for _, b := range buys {
+		if b.Price == 0 {
+			saved.StockBuyID = b.ID
+		} else {
+			saved.DripBuyID = b.ID
+		}
+	}
+	return saved, true, err
+}
+
+// insert 要在取得鎖之後呼叫。檢查順序和 Node 相同。id 是空字串時產生新的識別碼。
+func (f *form) insert(ctx context.Context, tx pgx.Tx, ownerID, id string, clock *Clock) (Saved, error) {
 	stockID := jsin.String(f.body["stockId"])
 	stock, err := dbq.New(tx).StockTradesStock(ctx, dbq.StockTradesStockParams{ID: stockID, UserID: ownerID})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -153,7 +193,9 @@ func (f *form) insert(ctx context.Context, tx pgx.Tx, ownerID string, clock *Clo
 	if err != nil {
 		return Saved{}, err
 	}
-	return Insert(ctx, tx, ownerID, f.record(stockID, drip), clock)
+	record := f.record(stockID, drip)
+	record.ID = id
+	return Insert(ctx, tx, ownerID, record, clock)
 }
 
 type okBody struct {

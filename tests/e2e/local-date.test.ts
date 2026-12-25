@@ -10,8 +10,8 @@ const TODAY = '2027-01-01';
 
 test('早上 8 點以前，每個新增表單預設今天，不是昨天', async ({ authedPage: page, baseURL, testUser }) => {
   await createE2EStock(testUser.id);
-  for (const account of [{ name: '薪轉戶', category: 'bank' }, { name: '信用卡', category: 'credit_card' }]) {
-    const created = await page.request.post('/api/accounts', { headers: { Origin: new URL(baseURL!).origin }, data: { ...account, currency: 'TWD', initialBalance: 0 } });
+  for (const account of [{ name: '薪轉戶', category: 'bank' }, { name: '信用卡', category: 'credit_card', initialBalance: -500 }]) {
+    const created = await page.request.post('/api/accounts', { headers: { Origin: new URL(baseURL!).origin }, data: { currency: 'TWD', initialBalance: 0, ...account } });
     expect(created.ok(), await created.text()).toBeTruthy();
   }
   await page.clock.setFixedTime(NOW);
@@ -29,17 +29,16 @@ test('早上 8 點以前，每個新增表單預設今天，不是昨天', async
   await expect(dialog.getByLabel('起始日期')).toHaveValue(TODAY);
 
   await page.goto('/stocks/transactions');
-  await page.getByRole('button', { name: '新增交易' }).click();
-  await expect(dialog.getByLabel('日期 *')).toHaveValue(TODAY);
+  await page.getByRole('main').getByRole('button', { name: '記買進' }).click();
+  await expect(dialog.getByLabel('日期')).toHaveValue(TODAY);
 
   await page.goto('/stocks/dividends');
-  await page.getByRole('button', { name: '新增股利' }).click();
+  await page.getByRole('main').getByRole('button', { name: '記股利' }).first().click();
   await expect(dialog.getByLabel('日期', { exact: true })).toHaveValue(TODAY);
 
   await page.goto('/stocks/settings');
-  await page.getByText('定期定額').first().click();
-  await page.getByRole('button', { name: '新增', exact: true }).click();
-  await expect(dialog.getByLabel('起始日期')).toHaveValue(TODAY);
+  await page.getByRole('main').getByRole('button', { name: '新增定期定額' }).first().click();
+  await expect(dialog.getByLabel('從哪天開始')).toHaveValue(TODAY);
 });
 
 test('早上 8 點以前，今天的交易不標成未來，預算頁開在這個月', async ({ authedPage: page, testUser }) => {

@@ -165,8 +165,8 @@ func (r *copyRun) checkSwitch() {
 	same := func(when string, want, got map[string]any) {
 		var bad []string
 		for _, name := range sortedKeys(want, strings.Compare) {
-			if len(differences("", want[name], got[name])) > 0 {
-				bad = append(bad, name)
+			if found := slices.DeleteFunc(differences("", want[name], got[name]), momentary); len(found) > 0 {
+				bad = append(bad, fmt.Sprintf("%s（%s，%s）", name, found[0].field, found[0].what))
 			}
 		}
 		if len(bad) > 0 {

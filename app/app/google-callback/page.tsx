@@ -5,7 +5,7 @@ export default function MobileGoogleCallbackPage() {
   const t = getTranslator();
 
   return (
-    <AppCallbackStatus title={t('public.appCallback.returningTitle')} message={t('public.appCallback.returningBody')}>
+    <AppCallbackStatus title={t('ui.entry.app.googleTitle')} message={t('ui.entry.app.googleBody')}>
       <script
         dangerouslySetInnerHTML={{
           __html: `

@@ -36,7 +36,7 @@ node tools/node-reference.mjs --build    # 另外建置 Next.js，雙站比對�
 1. 先確認差異是刻意的，並在 [PARITY.md](PARITY.md) 的差異紀錄加一列，寫明原因與決定的人。
 2. **標準答案。** 不改 `testdata/reference.json` 與 `testdata/cases/*.json`，那是參考版本的輸出。在 Go 測試裡只把受影響的案例換成新的期望值，條件寫得越窄越好，並註明日期、原因與 PARITY.md 的項目。例如 `if c.Fee == "" { want = 計算後的手續費 } // 2027-01-05 起留白會自動計算，見 PARITY.md`。
 3. **直接執行 Node 的對照測試。** 同樣在 Go 測試裡換掉受影響的那幾筆，並另外寫一個只測新行為的測試。
-4. **雙站比對。** 在該請求的劇本標出刻意不同的欄位，寫法見 `testdata/parity` 現有的例子。兩站的值仍都要檢查，不能整筆略過。
+4. **雙站比對。** 在該請求的劇本標出刻意不同的欄位，寫法見 `testdata/parity` 現有的例子。兩站的值仍都要檢查，不能整筆略過。Go 新增的欄位列在 `added`，只放行 Node 沒有、Go 有的情況，例如 `scenarios.mjs` 的 `dayChange`。刻意改變算法的金額列在 `changed`，兩邊都要是數字。
 5. 整組都不再有意義時才刪除案例，並在提交訊息說明由哪個 Go 測試接手。
 
 新功能沒有參考答案，直接寫 Go 測試。要補測舊行為時，仍可新增 `testdata/cases/<群組>.mjs`，答案由參考版本產生。

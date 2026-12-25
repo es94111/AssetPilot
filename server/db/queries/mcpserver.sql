@@ -63,21 +63,10 @@ SELECT id, name, type, color, COALESCE(parent_id, '')::text AS parent_id
 SELECT COUNT(*) FROM categories WHERE user_id = @user_id;
 
 -- name: MCPBudgets :many
--- 計算範圍和預算頁（BudgetsList）相同：父分類包含子分類。Node 只算分類本身，AI 說的數字會和畫面不同。
-SELECT b.id, COALESCE(b.category_id, '')::text AS category_id, b.year_month, b.amount,
-       (SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)
-          FROM transactions t
-         WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE COALESCE(b.year_month, 'null') || '%'
-           AND t.exclude_from_stats = 0
-           AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id
-                OR t.category_id IN (
-                     SELECT child.id FROM categories child
-                      WHERE child.user_id = b.user_id AND child.parent_id = b.category_id
-                        AND NOT EXISTS (SELECT 1 FROM categories own
-                                         WHERE own.id = b.category_id AND own.user_id = b.user_id
-                                           AND COALESCE(own.parent_id, '') <> ''))))::numeric AS used
-  FROM budgets b WHERE b.user_id = @user_id AND (@year_month::text = '' OR b.year_month = @year_month)
- ORDER BY b.year_month DESC, b.id LIMIT @page_size::bigint OFFSET @skip::bigint;
+-- 已用金額由 budgets.FillUsed 計算，和預算頁相同。
+SELECT id, category_id, year_month, amount FROM budgets
+ WHERE user_id = @user_id AND (@year_month::text = '' OR year_month = @year_month)
+ ORDER BY year_month DESC, id LIMIT @page_size::bigint OFFSET @skip::bigint;
 
 -- name: MCPCountBudgets :one
 SELECT COUNT(*) FROM budgets WHERE user_id = @user_id AND (@year_month::text = '' OR year_month = @year_month);

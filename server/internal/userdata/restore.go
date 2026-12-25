@@ -93,7 +93,7 @@ func (m *merger) table(ctx context.Context, t bundleTable, files bundleReader) (
 		}
 	}
 	prepare := map[string]func(context.Context, row) (bool, error){
-		invoicesTable: m.invoice, invoiceItemsTable: m.invoiceItem, tagsTable: m.tag, tagLinksTable: m.tagLink,
+		invoicesTable: m.invoice, invoiceItemsTable: m.invoiceItem, tagsTable: m.tag, tagLinksTable: m.tagLink, "user_settings": m.settings,
 	}[t.name]
 	// 發票、品項與標籤的檢查會用到前一列寫入的結果，所以一列一列寫。
 	oneByOne := prepare != nil && t.name != tagLinksTable

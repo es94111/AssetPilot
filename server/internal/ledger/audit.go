@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
+	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 const auditTimeout = 5 * time.Second
@@ -34,6 +36,7 @@ type AuditEntry struct {
 
 // WriteAudit 對應 writeLedgerAudit。db 可以是連線池或交易；寫入失敗會回傳錯誤，
 // 和 audit 套件只留紀錄的作法不同。
+// 帳本已經刪除時回傳 store.ErrLedgerGone。
 func WriteAudit(ctx context.Context, db dbq.DBTX, nowMS int64, e AuditEntry) error {
 	metadata := []byte("{}")
 	if e.Metadata != nil {
@@ -42,17 +45,27 @@ func WriteAudit(ctx context.Context, db dbq.DBTX, nowMS int64, e AuditEntry) err
 			return err
 		}
 	}
-	return dbq.New(db).LedgerInsertAudit(ctx, dbq.LedgerInsertAuditParams{
+	err := dbq.New(db).LedgerInsertAudit(ctx, dbq.LedgerInsertAuditParams{
 		ID: ids.New(), LedgerID: e.LedgerID,
 		ActorUserID: e.ActorID, ActorEmail: e.ActorEmail, ActorRole: string(e.ActorRole),
 		Action: e.Action, ResourceType: e.ResourceType, ResourceID: e.ResourceID, Result: e.Result,
 		IpAddress: e.IPAddress, UserAgent: e.UserAgent, Metadata: string(metadata), CreatedAt: nowMS,
 	})
+	if store.IsMissingParent(err) { // 只有 ledger_id 一個外鍵
+		return store.ErrLedgerGone
+	}
+	return err
 }
 
 // Audit 實作 access.Ledgers，由 Guard.LedgerWrite 在處理完請求後呼叫。
+//
+// 處理期間帳本剛好被刪除時，操作紀錄也一起刪除了，不影響原本的回應。
 func (s *Service) Audit(ctx context.Context, r *http.Request, id auth.Identity, result string) error {
-	return s.auditRequest(ctx, r, id.Ledger.ID, id, id.Ledger.Role, result)
+	err := s.auditRequest(ctx, r, id.Ledger.ID, id, id.Ledger.Role, result)
+	if errors.Is(err, store.ErrLedgerGone) {
+		return nil
+	}
+	return err
 }
 
 // AuditClient 記錄 API Token 與 AI 工具寫入共用帳本，包含失敗與被拒絕的，擁有者在帳本管理頁才看得到。
@@ -74,7 +87,7 @@ func (s *Service) AuditClient(ctx context.Context, r *http.Request, scope Scope,
 		}
 		err = WriteAudit(ctx, s.store.Pool, s.now().UnixMilli(), e)
 	}
-	if err != nil {
+	if err != nil && !errors.Is(err, store.ErrLedgerGone) {
 		s.log.Error("帳本稽核寫入失敗", "event", "ledger_audit_failed", "ledgerId", scope.LedgerID, "userId", e.ActorID, "action", e.Action, "err", err)
 	}
 }

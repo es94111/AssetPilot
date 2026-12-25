@@ -139,6 +139,41 @@ func TestRevocationCatchesConcurrentRotation(t *testing.T) {
 	})
 }
 
+// 使用者按下中斷時，那個工具正好在換發。換好的那一組也要失效。
+func TestDisconnectCatchesConcurrentRotation(t *testing.T) {
+	testdb.LockCases(t, nil, func(t *testing.T, db *store.Store, locked bool) {
+		s := newSite(t, db)
+		newUsers(t, db, "u1")
+		id := s.newClient(t, nil)["client_id"]
+		tokens := s.newTokens(t, "u1", id)
+		testdb.Exec(t, db, `CREATE FUNCTION public.test_hold_rotation() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_advisory_xact_lock_shared(20261225); RETURN NULL; END'`)
+		testdb.Exec(t, db, `CREATE TRIGGER test_hold_rotation AFTER UPDATE ON mcp_oauth_tokens FOR EACH ROW
+			WHEN (NEW.replaced_by_hash <> OLD.replaced_by_hash) EXECUTE FUNCTION public.test_hold_rotation()`)
+		responses := make([]*httptest.ResponseRecorder, testdb.Workers)
+		testdb.HeldBy(t, db, "SELECT pg_catalog.pg_advisory_xact_lock(20261225)", func(i int) {
+			request := newRequest("POST", "/api/oauth/token", "", refreshForm(id, tokens["refresh_token"]))
+			if i > 0 {
+				request = newRequest("DELETE", "/api/user/mcp-oauth-connections/"+id.(string), "u1", nil)
+				for testdb.Waiting(t, db) == 0 && t.Context().Err() == nil {
+					time.Sleep(10 * time.Millisecond)
+				}
+			}
+			responses[i] = httptest.NewRecorder()
+			s.ServeHTTP(responses[i], request)
+		})
+		if responses[0].Code != 200 {
+			t.Fatalf("換發得到 %d", responses[0].Code)
+		}
+		live := liveTokens(t, db)
+		if locked && live != 0 {
+			t.Errorf("中斷後還有 %d 個權杖有效", live)
+		}
+		if !locked && live == 0 {
+			t.Error("對照組沒有重現逃過中斷的權杖，這個測試抓不到問題")
+		}
+	})
+}
+
 func liveTokens(t *testing.T, db *store.Store) int {
 	t.Helper()
 	return testdb.One[int](t, db, "SELECT count(*) FROM mcp_oauth_tokens WHERE revoked_at = 0")

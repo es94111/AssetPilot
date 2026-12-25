@@ -1,0 +1,45 @@
+/* 發票頁：摘要、篩選、清單與明細。明細的外框和收據沿用交易頁的 tx.css。 */
+
+.inv-page { padding-bottom: 2rem; }
+/* 手機字級放大時，長的按鈕換行，不會把整頁撐寬。 */
+.inv-page :is([data-slot="button"], .group\/button) { max-width: 100%; white-space: normal; }
+.inv-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 4px 20px; }
+.inv-headline { font: var(--t-amount-mid); font-size: 1.5rem; line-height: 2rem; text-wrap: balance; }
+.inv-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.inv-period { flex: 1 1 11rem; }
+.inv-period > label, .inv-item label:has(> span > .sr-only) { margin: 0; }
+.inv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 12px; }
+.inv-filters > [role="radiogroup"] { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); }
+.inv-filters > [role="radiogroup"] > label { padding-inline: 4px; }
+.inv-find { display: flex; flex: 1 1 26rem; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.inv-search { flex: 1 1 12rem; }
+.inv-group-head { position: sticky; top: var(--sticky-top, 0px); z-index: 5; padding: 8px 16px; background: color-mix(in srgb, var(--surface2) 62%, var(--surface)); color: var(--text2); font: var(--t-sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+.inv-group li > .inv-row { min-height: 4.5rem; scroll-margin-block: 8rem; }
+
+.inv-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; scroll-margin-top: 1rem; }
+.inv-shop { font: var(--t-section); font-size: 1.25rem; line-height: 1.75rem; overflow-wrap: anywhere; outline: none; }
+.inv-total { font: var(--t-amount-large); font-size: 2.5rem; line-height: 3rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.inv-detail .inv-slip { margin-top: 0; }
+.inv-match { padding: 12px 14px 14px; border-radius: var(--r-control); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.inv-match[data-best] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+.inv-found > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; padding-block: 10px; border-top: 1px solid var(--line); }
+.inv-found > li:first-child { border-top: 0; }
+.inv-linked { display: flex; align-items: center; gap: 12px; min-height: 4rem; padding-block: 10px; border-block: 1px solid var(--line); }
+.inv-linked:hover .type-row { text-decoration: underline; text-underline-offset: 4px; }
+.inv-item { display: grid; gap: 6px; }
+.inv-item label.mb-1\.5 { margin: 0; }
+.inv-check { display: flex; align-items: flex-start; gap: 12px; min-height: 3rem; padding-block: 4px; font: var(--t-body); cursor: pointer; }
+.inv-check b { font-weight: 600; }
+.inv-check input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 1px; accent-color: var(--accent); }
+.dark-mode .inv-check input { color-scheme: dark; }
+
+@media (min-width: 37.5em) {
+  .inv-period { flex: 0 0 11.5rem; }
+  .inv-filters > [role="radiogroup"] { display: inline-flex; flex: 0 1 auto; }
+  .inv-filters > [role="radiogroup"] > label { padding-inline: 14px; }
+}
+@media (min-width: 75em) { .inv-group-head { padding-inline: 20px; } .inv-group li > .inv-row { padding-inline: 20px; } }
+@media (forced-colors: active) {
+  .inv-match { border: 1px solid CanvasText; }
+  .inv-match[data-best], .inv-row[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+}

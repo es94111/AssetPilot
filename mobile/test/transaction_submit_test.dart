@@ -72,18 +72,13 @@ Future<List<Map<String, dynamic>>> _save(
   await tester.pumpAndSettle();
   if (type == 'transfer') {
     // 轉入帳戶沒有預設值。
-    final to = find.byType(DropdownButtonFormField<String>).last;
-    await tester.tap(to);
+    await tester.tap(find.byKey(const ValueKey('add-to')));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('bank').last);
     await tester.pumpAndSettle();
   }
   if (photo) {
-    final details = find.text(trKey('uxTransactionDetails'));
-    await tester.ensureVisible(details);
-    await tester.tap(details);
-    await tester.pumpAndSettle();
-    final add = find.byIcon(Icons.photo_library_outlined);
+    final add = find.byKey(const ValueKey('add-photo'));
     await tester.ensureVisible(add);
     await tester.pumpAndSettle();
     await tester.tap(add);
@@ -91,7 +86,7 @@ Future<List<Map<String, dynamic>>> _save(
     await tester.tap(find.text(trKey('mobileLegacyChooseFromGallery')));
     await tester.pumpAndSettle();
   }
-  final save = find.text(trKey('commonSave'));
+  final save = find.text(trKey('uiAddSave'));
   await tester.ensureVisible(save.last);
   await tester.tap(save.last);
   // 讀取照片是真的檔案，要離開模擬的時間才會完成。

@@ -10,6 +10,12 @@ SELECT * FROM report_schedules WHERE user_id = @user_id ORDER BY created_at DESC
 -- name: StatsReportEnabledSchedules :many
 SELECT * FROM report_schedules WHERE enabled = 1 AND notify_email <> 0 AND user_id = @user_id;
 
+-- name: StatsReportEveryEnabled :many
+-- 背景排程用：所有人啟用中的排程，以及那個人的時區。
+SELECT sqlc.embed(s), COALESCE(u.timezone, '')::text AS timezone
+  FROM report_schedules s JOIN users u ON u.id = s.user_id
+ WHERE s.enabled = 1 AND s.notify_email <> 0 AND COALESCE(u.is_active, 1) <> 0 ORDER BY s.id;
+
 -- name: StatsReportInsertSchedule :one
 INSERT INTO report_schedules
   (id, user_id, ledger_id, freq, hour, minute, weekday, day_of_month, notify_email, notify_line, enabled,
@@ -104,21 +110,6 @@ SELECT
 SELECT id, COALESCE(initial_balance, 0)::numeric AS initial_balance, COALESCE(currency, '')::text AS currency,
        COALESCE(exclude_from_total, 0)::bigint AS exclude_from_total
   FROM accounts WHERE user_id = @user_id;
-
--- 日報與週報列出本月（只看 pattern），月報列出上個月（只看頭尾日期）。
--- name: StatsReportTopCategories :many
-SELECT COALESCE(pc.name, c.name, '未分類')::text AS name,
-       COALESCE(pc.color, c.color, '#94a3b8')::text AS color,
-       COALESCE(SUM(t.amount), 0)::numeric AS total
-  FROM transactions t
-  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
-  LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
- WHERE t.user_id = @user_id AND t.type = 'expense' AND t.exclude_from_stats = 0
-   AND CASE WHEN @month_pattern::text <> '' THEN t.date LIKE @month_pattern::text
-            ELSE t.date >= @period_start::text AND t.date <= @period_end::text END
- GROUP BY COALESCE(pc.name, c.name, '未分類'), COALESCE(pc.color, c.color, '#94a3b8')
- ORDER BY total DESC
- LIMIT 5;
 
 -- name: StatsReportRecent :many
 SELECT t.type, t.amount, t.date, COALESCE(t.note, '')::text AS note, COALESCE(c.name, '')::text AS category

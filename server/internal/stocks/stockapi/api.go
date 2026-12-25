@@ -24,11 +24,12 @@ const maxBody = 10 << 20 // 和入口的上限相同
 type handlers struct {
 	d    *core.Deps
 	jobs *Jobs
+	days *dayQuotes
 }
 
 // Register 登記持股、股票設定與定期定額的 API，群組名稱 stocks。
 func Register(rt *httpapi.Router, d *core.Deps) {
-	h := handlers{d, Recurring(d)}
+	h := handlers{d, Recurring(d), newDays(d)}
 	const group, stock, plan = "stocks", "/api/stocks/{id}", "/api/stock-recurring/{id}"
 	rt.API(group, "GET /api/stocks", d.Access.User(h.list))
 	rt.API(group, "POST /api/stocks", d.Access.LedgerWrite(h.create))

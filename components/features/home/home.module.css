@@ -1,0 +1,51 @@
+/* 首頁的版面。斷點和外框相同：平板 37.5em、電腦 75em，橫放的手機算手機。 */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* 手機的月份箭頭在標題右邊，上面留一點，才不會按到頂欄。 */
+.hero { min-width: 0; padding-block: 8px 28px; }
+.notices, .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.notices:empty { display: none; }
+/* 讀取中還不知道是手機還是電腦，兩種都畫，由樣式決定看哪一個。 */
+.phoneOnly { display: block; }
+
+@media ((min-width: 37.5em) and (min-height: 480px)) or (min-width: 75em) {
+  .phoneOnly { display: none; }
+  .hero { padding-top: 0; }
+  .grid { column-gap: 24px; row-gap: 16px; }
+  .notices, .stack { gap: 16px; }
+  .grid[data-columns="2"] { grid-template: "hero hero" auto "notices notices" auto "left right" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .grid[data-columns="2"] > .hero { grid-area: hero; }
+  .grid[data-columns="2"] > .notices { grid-area: notices; }
+  .grid[data-columns="2"] > .left { grid-area: left; }
+  .grid[data-columns="2"] > .right { grid-area: right; }
+}
+@media (min-width: 75em) {
+  .grid { padding-top: 8px; }
+  .hero { padding-bottom: 32px; }
+  /* 1136 寬時是 749＋363。右邊從最上面開始，和主視覺並排。 */
+  .grid[data-columns="2"] { grid-template: "hero right" auto "notices right" auto "left right" 1fr / minmax(0, 749fr) minmax(0, 363fr); }
+}
+
+/* 清單的左右和卡片標題對齊，分隔線從文字開始、到內距為止。 */
+.rows { --pad: 1rem; }
+@media ((min-width: 37.5em) and (min-height: 480px)) or (min-width: 75em) { .rows { --pad: 1.25rem; } }
+@media (min-width: 75em) { .rows { --pad: 1.5rem; --row: 3.625rem; } }
+.rows li > *, .rows[data-wait] > * > div { min-height: var(--row, 4rem); padding-inline: var(--pad); }
+.rows li > * { --row-inset: var(--pad); }
+.rows li > [data-icon] { --row-inset: calc(var(--pad) + 3.25rem); }
+.rows li + li > *::before { inset-inline-end: var(--pad); }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin-top: 24px; color: var(--text2); }
+
+/* ── 編輯 ── */
+.editBar { padding: 16px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-card); }
+.editStack { position: relative; display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.editItem { position: relative; overflow: clip; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.editItem[data-dragging] { z-index: 5; box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-float); }
+.grip { display: grid; flex: none; place-items: center; width: 2.5rem; min-height: 3rem; border-radius: var(--r-control); color: var(--text2); cursor: grab; touch-action: none; user-select: none; }
+.grip:hover { background: var(--surface2); }
+.editItem[data-dragging] .grip { cursor: grabbing; }
+/* 只露出上半部，下緣淡出。裡面不能操作。 */
+.preview { max-height: 8.5rem; margin: -0.5rem 1px 0; overflow: hidden; pointer-events: none; mask-image: linear-gradient(black 55%, transparent); }
+/* 名稱已經寫在上面那一列。 */
+.preview div:has(> h2[id^="home-"]) { display: none; }
+.preview > * { box-shadow: none; border: 0; filter: none; }

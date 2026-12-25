@@ -31,6 +31,7 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("profile", "PATCH /api/users/me/timezone", d.Access.User(h.timezone))
 	rt.API("profile", "GET /api/user/settings/dashboard", d.Access.User(h.dashboard))
 	rt.API("profile", "PUT /api/user/settings/dashboard", d.Access.User(h.saveDashboard))
+	rt.API("profile", "PUT /api/user/settings/home", d.Access.User(h.saveHome))
 	rt.API("profile", "GET /api/user/settings/default-currency", d.Access.User(h.defaultCurrency))
 	rt.API("profile", "PUT /api/user/settings/default-currency", d.Access.User(h.saveDefaultCurrency))
 	rt.API("profile", "GET /api/user/settings/pinned-currencies", d.Access.User(h.pinned))

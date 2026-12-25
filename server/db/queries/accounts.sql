@@ -49,19 +49,10 @@ SELECT account_id::text AS account_id, type, amount, COALESCE(currency, '')::tex
        COALESCE(original_amount, 0)::numeric AS original_amount
   FROM transactions WHERE user_id = @user_id AND account_id IS NOT NULL;
 
--- name: AccountsSpanTotals :many
--- 每個區間各算一種交易類型的合計，依陣列順序回傳。原幣金額為 0 的舊資料改用 amount。
-WITH spans AS (
-  SELECT unnest(@types::text[]) AS type, unnest(@starts::text[]) AS from_date, unnest(@ends::text[]) AS to_date,
-         generate_subscripts(@types::text[], 1) AS n
-)
-SELECT COALESCE((
-         SELECT SUM(CASE WHEN t.original_amount > 0 THEN t.original_amount ELSE t.amount END)
-           FROM transactions t
-          WHERE t.user_id = @user_id AND t.account_id = @account_id::text AND t.type = spans.type
-            AND t.date >= spans.from_date AND t.date <= spans.to_date
-       ), 0)::numeric AS total
-  FROM spans ORDER BY spans.n;
+-- name: AccountsSpanEntries :many
+-- 一段期間的交易，用來計算信用卡這一期和上一期。金額由 accounts.Delta 換算，和餘額相同。
+SELECT date, type, amount, COALESCE(currency, '')::text AS currency, COALESCE(original_amount, 0)::numeric AS original_amount
+  FROM transactions WHERE user_id = @user_id AND account_id = @account_id::text AND date >= @from_date AND date <= @to_date;
 
 -- name: AccountsPayableCards :many
 SELECT card.id, card.name, card.currency, card.initial_balance, card.created_at

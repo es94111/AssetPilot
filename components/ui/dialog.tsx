@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { isInsideToast } from "@/components/ui/Toast"
 import { useT } from "@/components/i18n/I18nProvider"
 import { XIcon } from "lucide-react"
 
@@ -17,8 +18,19 @@ type DialogRootProps = {
   onOpenChange?: (open: boolean) => void
 }
 
-function Dialog({ ...props }: DialogRootProps) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+/** 需要馬上回答的小視窗：確認刪除、短表單。看明細或長表單用 <Sheet>。 */
+function Dialog({ onOpenChange, ...props }: DialogRootProps) {
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      onOpenChange={(open: boolean, details: { event: Event; cancel: () => void }) => {
+        // 按通知上的「復原」不算點到外面。
+        if (!open && isInsideToast(details.event.target)) details.cancel()
+        else onOpenChange?.(open)
+      }}
+      {...props}
+    />
+  )
 }
 
 type AsChildProps = { asChild?: boolean; children?: React.ReactNode }
@@ -49,10 +61,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
-      className={cn(
-        "fixed inset-0 isolate z-50 bg-black/45 transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none",
-        className
-      )}
+      className={cn("ui-scrim", className)}
       {...props}
     />
   )
@@ -76,7 +85,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-popover p-5 text-sm text-popover-foreground shadow-[var(--shadow-lg)] transition-[translate] duration-150 outline-none motion-safe:data-starting-style:-translate-y-[calc(50%-4px)] motion-safe:data-ending-style:-translate-y-[calc(50%-4px)] motion-reduce:transition-none sm:max-w-sm",
+          "ui-dialog fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-sheet bg-raised p-5 text-sm text-text shadow-float outline-none dark:border dark:border-line sm:max-w-sm",
           className
         )}
         {...props}
@@ -89,7 +98,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2.5 end-2.5"
+                className="absolute top-2 end-2"
                 size="icon-sm"
               />
             }
@@ -120,7 +129,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-5 -mb-5 flex flex-col-reverse gap-2 rounded-b-[var(--radius-lg)] border-t border-dashed border-[var(--border)] bg-[var(--surface-subtle)] p-4 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -136,11 +145,11 @@ function DialogFooter({
 }
 
 function DialogTitle({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
-  return <DialogPrimitive.Title data-slot="dialog-title" className={cn("font-[family-name:var(--font-display)] text-base leading-snug font-bold", className)} {...props} />
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn("type-section pe-10", className)} {...props} />
 }
 
 function DialogDescription({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
-  return <DialogPrimitive.Description data-slot="dialog-description" className={cn("text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground", className)} {...props} />
+  return <DialogPrimitive.Description data-slot="dialog-description" className={cn("type-body text-text2 *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-text", className)} {...props} />
 }
 
 export {

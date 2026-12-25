@@ -13,6 +13,10 @@ export async function assertNoSeriousA11yViolations(
   testInfo: TestInfo,
   label: string,
 ): Promise<void> {
+  // 視窗淡入到一半時文字是半透明的，對比會不夠。等會結束的動畫都播完再量。
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+    .map((animation) => animation.finished.catch(() => undefined))));
   const results = await new AxeBuilder({ page })
     // Turnstile/Google 等第三方 widget 於測試環境未啟用，無需掃描。
     .exclude('[data-nosnippet="third-party"]')

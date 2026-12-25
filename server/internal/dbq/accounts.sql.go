@@ -539,48 +539,51 @@ func (q *Queries) AccountsRepaymentSummary(ctx context.Context, arg AccountsRepa
 	return i, err
 }
 
-const accountsSpanTotals = `-- name: AccountsSpanTotals :many
-WITH spans AS (
-  SELECT unnest($3::text[]) AS type, unnest($4::text[]) AS from_date, unnest($5::text[]) AS to_date,
-         generate_subscripts($3::text[], 1) AS n
-)
-SELECT COALESCE((
-         SELECT SUM(CASE WHEN t.original_amount > 0 THEN t.original_amount ELSE t.amount END)
-           FROM transactions t
-          WHERE t.user_id = $1 AND t.account_id = $2::text AND t.type = spans.type
-            AND t.date >= spans.from_date AND t.date <= spans.to_date
-       ), 0)::numeric AS total
-  FROM spans ORDER BY spans.n
+const accountsSpanEntries = `-- name: AccountsSpanEntries :many
+SELECT date, type, amount, COALESCE(currency, '')::text AS currency, COALESCE(original_amount, 0)::numeric AS original_amount
+  FROM transactions WHERE user_id = $1 AND account_id = $2::text AND date >= $3 AND date <= $4
 `
 
-type AccountsSpanTotalsParams struct {
+type AccountsSpanEntriesParams struct {
 	UserID    string
 	AccountID string
-	Types     []string
-	Starts    []string
-	Ends      []string
+	FromDate  string
+	ToDate    string
 }
 
-// 每個區間各算一種交易類型的合計，依陣列順序回傳。原幣金額為 0 的舊資料改用 amount。
-func (q *Queries) AccountsSpanTotals(ctx context.Context, arg AccountsSpanTotalsParams) ([]float64, error) {
-	rows, err := q.db.Query(ctx, accountsSpanTotals,
+type AccountsSpanEntriesRow struct {
+	Date           string
+	Type           string
+	Amount         float64
+	Currency       string
+	OriginalAmount float64
+}
+
+// 一段期間的交易，用來計算信用卡這一期和上一期。金額由 accounts.Delta 換算，和餘額相同。
+func (q *Queries) AccountsSpanEntries(ctx context.Context, arg AccountsSpanEntriesParams) ([]AccountsSpanEntriesRow, error) {
+	rows, err := q.db.Query(ctx, accountsSpanEntries,
 		arg.UserID,
 		arg.AccountID,
-		arg.Types,
-		arg.Starts,
-		arg.Ends,
+		arg.FromDate,
+		arg.ToDate,
 	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []float64{}
+	items := []AccountsSpanEntriesRow{}
 	for rows.Next() {
-		var total float64
-		if err := rows.Scan(&total); err != nil {
+		var i AccountsSpanEntriesRow
+		if err := rows.Scan(
+			&i.Date,
+			&i.Type,
+			&i.Amount,
+			&i.Currency,
+			&i.OriginalAmount,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, total)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

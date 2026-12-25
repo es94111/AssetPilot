@@ -1,6 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'generated/design_tokens.dart';
+import 'ui/palette.dart';
+import 'ui/preferences.dart';
+
+export 'generated/design_tokens.dart';
+export 'ui/palette.dart';
+
 // ── Design scales (theme-independent) ──────────────────────────
 
 /// 4/8 點距系統。所有版面間距請由此取值，不要散落 magic number。
@@ -46,12 +53,10 @@ bool apReduceMotion(BuildContext context) =>
 
 // ── Semantic token extension ──────────────────────────────────
 
-/// 語義色 token：收支、淨額、損益、提示與玻璃質感表面。
+/// 舊頁面用的語意色。名稱保留，顏色全部來自 [ApPalette]。
 ///
-/// 補充 [ColorScheme] 讓 income / expense / net / success / warning 等語義色
-/// 在淺色與深色主題各自使用對比度足夠的色階（深色模式為去飽和的 tonal 色，
-/// 不是反色）。金額一律使用語義色，不可任意替換（品牌規範：
-/// 收入抹茶綠、支出莓果紅、淨值焦糖金。參照「網站配色風格.md」）。
+/// 新的頁面請直接用 `context.ap`。支出是一般文字色、收入是藍色、
+/// 股票漲跌是 up／down（預設紅漲綠跌，可在設定對調）。
 @immutable
 class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 收入金額、正向現金流。
@@ -87,16 +92,16 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
   /// 輸入框、表頭等需要更明顯分隔的邊框。
   final Color borderStrong;
 
-  /// 玻璃卡片上的淡淡品牌染色（低透明度 primary）。
+  /// 選取中的淡底。
   final Color glassTint;
 
-  /// 和紙與暖可可卡片的陰影。
+  /// 卡片的陰影。
   final Color shadow;
 
-  /// App 外層的奶霜和紙與暖可可背景。
+  /// App 外層的背景。
   final List<Color> pageGradient;
 
-  /// 類別圖表的主題色盤。
+  /// 分類圖的顏色，順序固定。
   final List<Color> chartPalette;
 
   const AssetPilotTheme({
@@ -117,65 +122,29 @@ class AssetPilotTheme extends ThemeExtension<AssetPilotTheme> {
     required this.chartPalette,
   });
 
-  static AssetPilotTheme forBrightness(Brightness brightness) {
-    return brightness == Brightness.dark
-        ? const AssetPilotTheme(
-            income: Color(0xFF7DD3AE),
-            expense: Color(0xFFF2949E),
-            profit: Color(0xFF7DD3AE),
-            loss: Color(0xFFF2949E),
-            warning: Color(0xFFF0C078),
-            stale: Color(0xFFB5A19D),
-            net: Color(0xFFEAB86E),
-            success: Color(0xFF7DD3AE),
-            info: Color(0xFFF09AB0),
-            glassBorder: Color(0x1CF5EBE8),
-            borderStrong: Color(0xFF4F4046),
-            glassTint: Color(0x26F09AB0),
-            shadow: Color(0x00000000),
-            pageGradient: [Color(0xFF191416), Color(0xFF191416)],
-            chartPalette: [
-              Color(0xFFF09AB0),
-              Color(0xFF7DD3AE),
-              Color(0xFFEAB86E),
-              Color(0xFFC8B6FF),
-              Color(0xFF82B4F8),
-              Color(0xFFFF9EBB),
-              Color(0xFF98DEC0),
-              Color(0xFFF2949E),
-              Color(0xFFB5D68D),
-              Color(0xFFF5B895),
-            ],
-          )
-        : const AssetPilotTheme(
-            income: Color(0xFF1F6F54),
-            expense: Color(0xFFBD3B4B),
-            profit: Color(0xFF1F6F54),
-            loss: Color(0xFFBD3B4B),
-            warning: Color(0xFF85480D),
-            stale: Color(0xFF786366),
-            net: Color(0xFF8C581A),
-            success: Color(0xFF1F6F54),
-            info: apPrimarySolid,
-            glassBorder: Color(0x1738282B),
-            borderStrong: Color(0xFFDCC5BD),
-            glassTint: Color(0x1ABD3F60),
-            shadow: Color(0x0E000000),
-            pageGradient: [Color(0xFFFDF8F3), Color(0xFFFDF8F3)],
-            chartPalette: [
-              Color(0xFFBD3F60),
-              Color(0xFF1F6F54),
-              Color(0xFFC97A2B),
-              Color(0xFF7B5EA7),
-              Color(0xFF3D7AB5),
-              Color(0xFFD96B86),
-              Color(0xFF4A9B7F),
-              Color(0xFFB56576),
-              Color(0xFF6D8A4E),
-              Color(0xFFE08E6D),
-            ],
-          );
-  }
+  static AssetPilotTheme forBrightness(Brightness brightness) =>
+      AssetPilotTheme.fromPalette(apPaletteFor(brightness), brightness);
+
+  factory AssetPilotTheme.fromPalette(ApPalette p, Brightness brightness) =>
+      AssetPilotTheme(
+        income: p.income,
+        expense: p.text,
+        profit: p.up,
+        loss: p.down,
+        warning: p.warn,
+        stale: p.text3,
+        net: p.text,
+        success: p.income,
+        info: p.accentText,
+        glassBorder: p.line,
+        borderStrong: p.lineStrong,
+        glassTint: p.accentSoft,
+        shadow: brightness == Brightness.dark
+            ? Colors.transparent
+            : ApShadow.card.first.color,
+        pageGradient: [p.bg, p.bg],
+        chartPalette: p.categories,
+      );
 
   @override
   AssetPilotTheme copyWith({
@@ -263,11 +232,9 @@ AssetPilotTheme assetPilotThemeFor(Brightness brightness) =>
 
 // ── Typography helpers ────────────────────────────────────────
 
-const String apBodyFontFamily = 'Nunito';
+/// 數字與英文用 Barlow，中文字由 Noto Sans TC 補上。
+const String apBodyFontFamily = 'Barlow';
 const apFontFallback = ['Noto Sans TC'];
-
-/// 雙主題皆使用莓果色實心主按鈕。
-const apPrimarySolid = Color(0xFFB83D5D);
 
 /// 系統列透明，依 App 主題選用可讀的前景。
 SystemUiOverlayStyle apSystemOverlayStyle(Brightness brightness) {
@@ -304,196 +271,180 @@ TextStyle apMoneyStyle(
 
 // ── Theme builder ─────────────────────────────────────────────
 
-/// 奶霜和紙與暖可可夜配色，對應 Web 的 app/globals.css。
-ThemeData buildAssetPilotTheme(Brightness brightness) {
+/// 主題的顏色全部來自 `shared/design/tokens.json`。
+ThemeData buildAssetPilotTheme(Brightness brightness, {ApGainColor? gain}) {
   final isDark = brightness == Brightness.dark;
-  final tokens = apTokensFor(brightness);
-  final surface = isDark ? const Color(0xFF231C1F) : const Color(0xFFFFFCF8);
-  final primary = isDark ? const Color(0xFFF09AB0) : const Color(0xFFBD3F60);
-  final text = isDark ? const Color(0xFFF5EBE8) : const Color(0xFF38282B);
-  final subtle = isDark ? const Color(0xFF2D2428) : const Color(0xFFF7EDE5);
-  final primaryContainer = isDark
-      ? Color.alphaBlend(tokens.glassTint, surface)
-      : const Color(0xFFFDEEF2);
+  final p = apPaletteFor(brightness, gain);
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: primary,
-    onPrimary: isDark ? surface : Colors.white,
-    primaryContainer: primaryContainer,
-    onPrimaryContainer: isDark ? primary : apPrimarySolid,
-    secondary: tokens.net,
-    onSecondary: isDark ? surface : Colors.white,
-    secondaryContainer: isDark
-        ? const Color(0xFF2E2417)
-        : const Color(0xFFFCF2DF),
-    onSecondaryContainer: tokens.net,
-    tertiary: tokens.income,
-    onTertiary: isDark ? surface : Colors.white,
-    tertiaryContainer: isDark
-        ? const Color(0xFF1A2C24)
-        : const Color(0xFFEAF5EE),
-    onTertiaryContainer: tokens.income,
-    error: tokens.expense,
-    onError: isDark ? surface : Colors.white,
-    errorContainer: isDark ? const Color(0xFF311D21) : const Color(0xFFFDEEF0),
-    onErrorContainer: tokens.expense,
-    surface: surface,
-    onSurface: text,
-    surfaceContainerLowest: surface,
-    surfaceContainerLow: tokens.pageGradient.first,
-    surfaceContainer: isDark ? subtle : tokens.pageGradient.last,
-    surfaceContainerHigh: subtle,
-    surfaceContainerHighest: isDark
-        ? const Color(0xFF3D3136)
-        : const Color(0xFFF1E2DA),
-    onSurfaceVariant: isDark
-        ? const Color(0xFFCBB9B5)
-        : const Color(0xFF6B5659),
-    outline: tokens.borderStrong,
-    outlineVariant: isDark ? const Color(0xFF3D3136) : const Color(0xFFEADAD4),
-    inverseSurface: isDark ? const Color(0xFFF5EBE8) : const Color(0xFF38282B),
-    onInverseSurface: isDark
-        ? const Color(0xFF38282B)
-        : const Color(0xFFF5EBE8),
-    inversePrimary: isDark ? apPrimarySolid : const Color(0xFFF09AB0),
-    shadow: Colors.black,
-    scrim: Colors.black,
-    surfaceTint: primary,
+    primary: p.accentText,
+    onPrimary: p.onAccent,
+    primaryContainer: p.accentSoft,
+    onPrimaryContainer: p.accentText,
+    secondary: p.text2,
+    onSecondary: p.surface,
+    secondaryContainer: p.surface2,
+    onSecondaryContainer: p.text,
+    tertiary: p.income,
+    onTertiary: p.surface,
+    tertiaryContainer: p.surface2,
+    onTertiaryContainer: p.income,
+    error: p.danger,
+    onError: isDark ? p.bg : p.surface,
+    errorContainer: p.dangerSoft,
+    onErrorContainer: p.danger,
+    surface: p.surface,
+    onSurface: p.text,
+    surfaceContainerLowest: p.surface,
+    surfaceContainerLow: p.bg,
+    surfaceContainer: p.surface2,
+    surfaceContainerHigh: p.surface2,
+    surfaceContainerHighest: p.line,
+    onSurfaceVariant: p.text2,
+    outline: p.lineStrong,
+    outlineVariant: p.line,
+    inverseSurface: ApPalette.dark.raised,
+    onInverseSurface: ApPalette.dark.text,
+    inversePrimary: ApPalette.dark.accentText,
+    surfaceTint: Colors.transparent,
   );
 
-  const controlShape = RoundedRectangleBorder(borderRadius: ApRadius.rSm);
-  const fieldRadius = ApRadius.rSm;
-
-  TextStyle titleStyle({double? size, FontWeight? weight}) => TextStyle(
-    fontSize: size,
-    fontWeight: weight ?? FontWeight.w700,
-    color: scheme.onSurface,
-    height: 1.25,
+  // 中文與英文數字的字型高度不同，上下平均分配行距才會落在同一條線上。
+  TextStyle type(TextStyle base, [Color? color]) => base.copyWith(
+    color: color ?? p.text,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
     fontFamily: apBodyFontFamily,
     fontFamilyFallback: apFontFallback,
   );
+
+  const controlShape = RoundedRectangleBorder(borderRadius: ApRadius.rMd);
+  final buttonText = type(ApType.body).copyWith(fontWeight: FontWeight.w600);
+  OutlineInputBorder field(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: ApRadius.rMd,
+        borderSide: BorderSide(color: color, width: width),
+      );
+  // 鍵盤移到按鈕上時的外框。
+  WidgetStateProperty<BorderSide?> focusSide([BorderSide? normal]) =>
+      WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? BorderSide(color: p.focus, width: 2)
+            : states.contains(WidgetState.disabled) && normal != null
+            ? BorderSide(color: p.line)
+            : normal,
+      );
 
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: tokens.pageGradient.first,
+    scaffoldBackgroundColor: p.bg,
+    canvasColor: p.surface,
     fontFamily: apBodyFontFamily,
     fontFamilyFallback: apFontFallback,
     useMaterial3: true,
-    extensions: [tokens],
+    extensions: [ApColors(p), AssetPilotTheme.fromPalette(p, brightness)],
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: InkRipple.splashFactory,
+    focusColor: p.accentSoft,
     textTheme: TextTheme(
-      displaySmall: titleStyle(size: 34),
-      headlineMedium: titleStyle(size: 26),
-      headlineSmall: titleStyle(size: 22),
-      titleLarge: titleStyle(size: 19),
-      titleMedium: titleStyle(size: 16),
-      titleSmall: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: scheme.onSurface,
-        height: 1.25,
-      ),
-      bodyLarge: TextStyle(
-        color: scheme.onSurface,
-        height: 1.55,
-        letterSpacing: 0,
-      ),
-      bodyMedium: TextStyle(
-        color: scheme.onSurface,
-        height: 1.5,
-        letterSpacing: 0,
-      ),
-      bodySmall: TextStyle(
-        color: scheme.onSurfaceVariant,
-        height: 1.5,
-        letterSpacing: 0,
-      ),
-      labelLarge: TextStyle(
-        color: scheme.onSurface,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0,
-      ),
-      labelMedium: TextStyle(
-        color: scheme.onSurfaceVariant,
-        fontWeight: FontWeight.w500,
-      ),
-      labelSmall: TextStyle(
-        color: scheme.onSurfaceVariant,
-        fontWeight: FontWeight.w500,
-      ),
+      displayLarge: type(ApType.hero),
+      displayMedium: type(ApType.heroMobile),
+      displaySmall: type(ApType.amountLarge),
+      headlineLarge: type(ApType.amountLarge),
+      headlineMedium: type(ApType.amountMid),
+      headlineSmall: type(ApType.title),
+      titleLarge: type(ApType.title),
+      titleMedium: type(ApType.section),
+      titleSmall: type(ApType.body).copyWith(fontWeight: FontWeight.w700),
+      bodyLarge: type(ApType.row).copyWith(fontWeight: FontWeight.w400),
+      bodyMedium: type(ApType.body),
+      bodySmall: type(ApType.sub, p.text2),
+      labelLarge: type(ApType.body).copyWith(fontWeight: FontWeight.w600),
+      labelMedium: type(ApType.sub, p.text2),
+      labelSmall: type(ApType.tiny, p.text2),
     ),
+    iconTheme: IconThemeData(color: p.text2, size: 24),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       systemOverlayStyle: apSystemOverlayStyle(brightness),
-      foregroundColor: scheme.onSurface,
+      foregroundColor: p.text,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 21,
-        fontWeight: FontWeight.w700,
-        fontFamily: apBodyFontFamily,
-        fontFamilyFallback: apFontFallback,
-        // 中文不套負字距（品牌規範）；負字距只限拉丁 display 標題。
-        height: 1.25,
-      ),
+      titleTextStyle: type(ApType.title),
     ),
     cardTheme: CardThemeData(
-      color: scheme.surface,
+      color: p.surface,
       surfaceTintColor: Colors.transparent,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: ApRadius.rLg,
-        side: BorderSide(color: scheme.outlineVariant),
+        borderRadius: const BorderRadius.all(Radius.circular(ApCorner.card)),
+        side: isDark ? BorderSide(color: p.line) : BorderSide.none,
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surface,
+      backgroundColor: p.raised,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: ApRadius.rXl),
-      titleTextStyle: titleStyle(size: 22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(ApCorner.sheet)),
+      ),
+      titleTextStyle: type(ApType.title).copyWith(fontSize: 20, height: 1.4),
+      contentTextStyle: type(ApType.body, p.text2),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.raised,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(ApCorner.card)),
+        side: isDark ? BorderSide(color: p.line) : BorderSide.none,
+      ),
+      textStyle: type(ApType.row),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: p.raised,
+      surfaceTintColor: Colors.transparent,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: ApPalette.dark.raised,
+        borderRadius: ApRadius.rSm,
+      ),
+      textStyle: type(ApType.sub, ApPalette.dark.text),
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: scheme.primary,
-      selectionColor: scheme.primary.withValues(alpha: .22),
-      selectionHandleColor: scheme.primary,
+      cursorColor: p.accentText,
+      selectionColor: p.accentText.withValues(alpha: .22),
+      selectionHandleColor: p.accentText,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: scheme.surface,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: ApSpace.lg,
-        vertical: ApSpace.lg,
-      ),
-      border: OutlineInputBorder(borderRadius: fieldRadius),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: fieldRadius,
-        borderSide: BorderSide(color: tokens.borderStrong),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: fieldRadius,
-        borderSide: BorderSide(color: scheme.primary, width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: fieldRadius,
-        borderSide: BorderSide(color: scheme.error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: fieldRadius,
-        borderSide: BorderSide(color: scheme.error, width: 2),
-      ),
+      fillColor: p.surface,
+      contentPadding: const EdgeInsets.all(ApSpace.lg),
+      labelStyle: type(ApType.body, p.text2),
+      hintStyle: type(ApType.body, p.text3),
+      helperStyle: type(ApType.sub, p.text2),
+      errorStyle: type(ApType.sub, p.danger),
+      errorMaxLines: 3,
+      helperMaxLines: 3,
+      border: field(p.lineStrong),
+      enabledBorder: field(p.lineStrong),
+      disabledBorder: field(p.line),
+      focusedBorder: field(p.focus, 2),
+      errorBorder: field(p.danger),
+      focusedErrorBorder: field(p.danger, 2),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: apPrimarySolid,
-        foregroundColor: Colors.white,
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: controlShape,
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: buttonText,
+        backgroundColor: p.accent,
+        foregroundColor: p.onAccent,
+        disabledBackgroundColor: p.surface2,
+        disabledForegroundColor: p.text3,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -501,31 +452,33 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: controlShape,
-        side: BorderSide(color: scheme.outline),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
-      ),
+        foregroundColor: p.text,
+        textStyle: buttonText,
+      ).copyWith(side: focusSide(BorderSide(color: p.lineStrong))),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: controlShape,
-        foregroundColor: scheme.primary,
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
-      ),
+        foregroundColor: p.accentText,
+        textStyle: buttonText,
+      ).copyWith(side: focusSide()),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
-      ),
+        shape: controlShape,
+      ).copyWith(side: focusSide()),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: scheme.surfaceContainerHigh,
-      selectedColor: scheme.primaryContainer,
-      labelStyle: TextStyle(color: scheme.onSurface, fontSize: 12),
-      secondaryLabelStyle: TextStyle(color: scheme.onPrimaryContainer),
-      side: BorderSide(color: tokens.glassBorder),
+      backgroundColor: p.surface,
+      selectedColor: p.accentSoft,
+      checkmarkColor: p.accentText,
+      labelStyle: type(ApType.sub),
+      secondaryLabelStyle: type(ApType.sub, p.accentText),
+      side: BorderSide(color: p.line),
       shape: controlShape,
       padding: const EdgeInsets.symmetric(
         horizontal: ApSpace.md,
@@ -533,99 +486,79 @@ ThemeData buildAssetPilotTheme(Brightness brightness) {
       ),
     ),
     listTileTheme: ListTileThemeData(
-      iconColor: scheme.onSurfaceVariant,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-      ),
-      subtitleTextStyle: TextStyle(
-        color: scheme.onSurfaceVariant,
-        fontSize: 13,
-        height: 1.35,
-      ),
+      iconColor: p.text2,
+      titleTextStyle: type(ApType.row),
+      subtitleTextStyle: type(ApType.sub, p.text2),
       contentPadding: const EdgeInsets.symmetric(horizontal: ApSpace.lg),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? Colors.white
-            : scheme.outline,
+        (states) =>
+            states.contains(WidgetState.selected) ? p.onAccent : p.lineStrong,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? apPrimarySolid
-            : scheme.surfaceContainerHighest,
+        (states) =>
+            states.contains(WidgetState.selected) ? p.accent : p.surface2,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? p.accent : p.lineStrong,
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: scheme.surface,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: scheme.surface,
+      modalBackgroundColor: p.surface,
+      constraints: const BoxConstraints(maxWidth: 640),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(ApRadius.xl)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ApCorner.sheet),
+        ),
       ),
       showDragHandle: true,
-      dragHandleColor: scheme.outline,
+      dragHandleColor: p.lineStrong,
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: ApRadius.rMd),
-      elevation: 2,
+      backgroundColor: ApPalette.dark.raised,
+      contentTextStyle: type(ApType.body, ApPalette.dark.text),
+      actionTextColor: ApPalette.dark.accentText,
+      closeIconColor: ApPalette.dark.text2,
+      shape: const RoundedRectangleBorder(borderRadius: ApRadius.rMd),
+      elevation: 0,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surface,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      indicatorColor: scheme.primaryContainer,
-      height: 72,
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontSize: 12,
-          fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w700
-              : FontWeight.w500,
-          color: states.contains(WidgetState.selected)
-              ? scheme.onPrimaryContainer
-              : scheme.onSurfaceVariant,
-        ),
-      ),
+      indicatorColor: p.accentSoft,
     ),
-    navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: scheme.surface,
-      elevation: 0,
-      indicatorColor: scheme.primaryContainer,
-      useIndicator: true,
-      selectedIconTheme: IconThemeData(color: scheme.onPrimaryContainer),
-      unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
-      selectedLabelTextStyle: TextStyle(
-        color: scheme.onPrimaryContainer,
-        fontWeight: FontWeight.w700,
-      ),
-      unselectedLabelTextStyle: TextStyle(color: scheme.onSurfaceVariant),
+    tabBarTheme: TabBarThemeData(
+      labelColor: p.text,
+      unselectedLabelColor: p.text2,
+      labelStyle: type(ApType.body).copyWith(fontWeight: FontWeight.w700),
+      unselectedLabelStyle: type(ApType.body),
+      indicatorColor: p.accentText,
+      dividerColor: p.line,
     ),
-    dividerTheme: DividerThemeData(
-      color: tokens.glassBorder,
-      space: 1,
-      thickness: 1,
-    ),
+    dividerTheme: DividerThemeData(color: p.line, space: 1, thickness: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: scheme.primary,
-      linearTrackColor: scheme.surfaceContainerHighest,
-      circularTrackColor: scheme.surfaceContainerHighest,
+      color: p.accentText,
+      linearTrackColor: p.surface2,
+      circularTrackColor: Colors.transparent,
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: apPrimarySolid,
-      foregroundColor: Colors.white,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: p.accent,
+      foregroundColor: p.onAccent,
       elevation: 1,
-      shape: controlShape,
+      shape: const RoundedRectangleBorder(borderRadius: ApRadius.rLg),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         shape: controlShape,
-        side: BorderSide(color: scheme.outlineVariant),
-        selectedForegroundColor: scheme.onPrimaryContainer,
-        selectedBackgroundColor: scheme.primaryContainer,
+        side: BorderSide(color: p.lineStrong),
+        selectedForegroundColor: p.accentText,
+        selectedBackgroundColor: p.accentSoft,
       ),
     ),
   );

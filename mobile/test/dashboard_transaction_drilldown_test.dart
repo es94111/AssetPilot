@@ -1,140 +1,128 @@
 import 'dart:convert';
 
 import 'package:assetpilot/api_client.dart';
-import 'package:assetpilot/format.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/screens/dashboard_screen.dart';
 import 'package:assetpilot/screens/transaction_detail_screen.dart';
-import 'package:assetpilot/screens/transaction_form_screen.dart';
+import 'package:assetpilot/screens/transactions/tx_filter.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
+import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/ui/charts/charts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-http.Response _jsonResponse(Object? body) => http.Response(
-  jsonEncode(body),
-  200,
-  headers: {'content-type': 'application/json; charset=utf-8'},
-);
+import 'home/fixture.dart';
+
+const _ledger = 'personal:widget-fixture';
+
+/// 示範資料的上個月。
+final _month = DateTime(2026, 11);
 
 String _ymd(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-DateTime _previousMonth() {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month - 1);
+/// 篩選標籤上寫的日期。
+String _chipDate(DateTime day) =>
+    const TxFilter().withDates(day, day).dateLabel(DateTime.now())!;
+
+/// 比分兩欄的寬度窄，明細會是另一頁。
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(690, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }
 
-List<Map<String, dynamic>> _transactions(DateTime day) => [
-  for (var index = 1; index <= 20; index++)
-    {
-      'id': 'fixture-$index',
-      'type': 'expense',
-      'date': _ymd(day),
-      'amount': 100 + index,
-      'categoryId': 'food-child',
-      'accountId': 'cash',
-      'note': '假資料交易 $index',
+FakeHomeServer _server() {
+  final rows = [
+    for (var index = 1; index <= 20; index++)
+      {
+        'id': 'fixture-$index',
+        'type': 'expense',
+        'date': '2026-11-12',
+        'amount': 100 + index,
+        'categoryId': 'food-child',
+        'accountId': 'cash',
+        'note': '假資料交易 $index',
+      },
+  ];
+  final server = FakeHomeServer();
+  server.past
+    ..['categories'] = [
+      {
+        'categoryId': 'food-parent',
+        'name': '餐飲',
+        'color': '#AA4455',
+        'amount': 120,
+        'previous': 100,
+      },
+    ]
+    ..['recent'] = [
+      {
+        'id': 'home-recent',
+        'type': 'expense',
+        'date': '2026-11-12',
+        'amount': 120,
+        'currency': 'TWD',
+        'categoryId': 'food-child',
+        'categoryName': '早餐',
+        'parentCategoryName': '餐飲',
+        'accountId': 'cash',
+        'accountName': '現金',
+        'note': '首頁最近交易',
+      },
+    ];
+  (server.past['daily'] as List)[10] = 0;
+  Object? inLedger(http.Request request, Object? body) {
+    expect(request.headers[ApiClient.ledgerHeader], _ledger);
+    return body;
+  }
+
+  server.others.addAll({
+    '/api/transactions': (request) =>
+        inLedger(request, {'data': rows, 'totalPages': 1}),
+    '/api/transactions/fixture-12': (request) {
+      if (request.method == 'GET') return rows[11];
+      expect(request.method, 'PUT');
+      rows[11]['note'] = (jsonDecode(request.body) as Map)['note'] as String;
+      return {'ok': true};
     },
-];
-
-void _installFakeApi(DateTime day, List<http.Request> transactionRequests) {
-  final transactionRows = _transactions(day);
-  ApiClient.testClientFactory = () => MockClient((request) async {
-    switch (request.url.path) {
-      case '/api/dashboard':
-        return _jsonResponse({
-          'yearMonth': request.url.queryParameters['yearMonth'],
-          'income': 0,
-          'expense': 120,
-          'net': -120,
-          'todayExpense': 0,
-          'bankBalance': 10000,
-          'stockMarketValue': 0,
-          'catBreakdown': [
-            {
-              'categoryId': 'food-child',
-              'name': '早餐',
-              'color': '#AA4455',
-              'total': 120,
-              'parentId': 'food-parent',
-              'parentName': '餐飲',
-              'parentColor': '#AA4455',
-            },
-          ],
-          'recent': [
-            {
-              'id': 'home-recent',
-              'type': 'expense',
-              'date': _ymd(day),
-              'amount': 120,
-              'currency': 'TWD',
-              'categoryId': 'food-child',
-              'cat_name': '早餐',
-              'accountId': 'cash',
-              'note': '首頁最近交易',
-            },
-          ],
-        });
-      case '/api/reports':
-        return _jsonResponse({
-          'dailyMap': {_ymd(day): 120},
-        });
-      case '/api/transactions':
-        transactionRequests.add(request);
-        expect(
-          request.headers[ApiClient.ledgerHeader],
-          'personal:widget-fixture',
-        );
-        return _jsonResponse({'data': transactionRows, 'totalPages': 1});
-      case '/api/transactions/fixture-12':
-        expect(request.method, 'PUT');
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        transactionRows[11]['note'] = body['note'];
-        return _jsonResponse({'ok': true});
-      case '/api/transactions/fixture-12/attachments':
-        return _jsonResponse([]);
-      case '/api/categories':
-        return _jsonResponse([
-          {
-            'id': 'food-parent',
-            'name': '餐飲',
-            'type': 'expense',
-            'color': '#AA4455',
-            'parentId': '',
-          },
-          {
-            'id': 'food-child',
-            'name': '早餐',
-            'type': 'expense',
-            'color': '#AA4455',
-            'parentId': 'food-parent',
-          },
-        ]);
-      case '/api/accounts':
-        expect(
-          request.headers[ApiClient.ledgerHeader],
-          'personal:widget-fixture',
-        );
-        return _jsonResponse([
-          {
-            'id': 'cash',
-            'name': '現金',
-            'type': 'cash',
-            'balance': 10000,
-            'currency': 'TWD',
-          },
-        ]);
-      case '/api/budgets':
-        return _jsonResponse([]);
-      default:
-        throw StateError('Unexpected fixture request ${request.url}');
-    }
+    '/api/transactions/fixture-1': (_) => rows.first,
+    '/api/transactions/fixture-1/attachments': (_) => <Object>[],
+    '/api/transactions/fixture-12/attachments': (_) => <Object>[],
+    '/api/categories': (_) => [
+      {
+        'id': 'food-parent',
+        'name': '餐飲',
+        'type': 'expense',
+        'color': '#AA4455',
+        'parentId': '',
+      },
+      {
+        'id': 'food-child',
+        'name': '早餐',
+        'type': 'expense',
+        'color': '#AA4455',
+        'parentId': 'food-parent',
+      },
+    ],
+    '/api/accounts': (request) => inLedger(request, [
+      {
+        'id': 'cash',
+        'name': '現金',
+        'type': 'cash',
+        'balance': 10000,
+        'currency': 'TWD',
+      },
+    ]),
   });
+  return server;
 }
+
+/// 每日消費裡的某一天。
+Finder _day(int day) =>
+    find.descendant(of: find.byType(ApHeatmap), matching: find.text('$day'));
 
 double _scrollOffset(WidgetTester tester, Type pageType) {
   final page = find.byType(pageType, skipOffstage: false).last;
@@ -148,40 +136,65 @@ double _scrollOffset(WidgetTester tester, Type pageType) {
   return tester.state<ScrollableState>(scrollable).position.pixels;
 }
 
-Future<List<http.Request>> _openPreviousMonthDashboard(
+Future<FakeHomeServer> _openPreviousMonthDashboard(
   WidgetTester tester, {
   bool readOnly = false,
 }) async {
+  _phone(tester);
   await initializeDateFormatting(appIntlLocaleTag);
-  SharedPreferences.setMockInitialValues({});
-  await ApiClient.instance.setActiveLedgerId(
-    'personal:widget-fixture',
-    readOnly: readOnly,
-  );
-  final day = DateTime(_previousMonth().year, _previousMonth().month, 12);
-  final requests = <http.Request>[];
-  _installFakeApi(day, requests);
-  addTearDown(() async {
-    ApiClient.testClientFactory = null;
-    await ApiClient.instance.clearActiveLedger();
-  });
+  final server = _server()..install();
+  await ApiClient.instance.setActiveLedgerId(_ledger, readOnly: readOnly);
 
-  await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildAssetPilotTheme(Brightness.light),
+      home: const DashboardScreen(),
+    ),
+  );
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip(trKey('dashboardFiltersPreviousMonth')));
   await tester.pumpAndSettle();
-  return requests;
+  return server;
+}
+
+Future<void> _show(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+}
+
+/// 第一下看數字，第二下打開那天的交易。
+Future<void> _openDay(WidgetTester tester, int day) async {
+  await _show(tester, _day(day));
+  await tester.tap(_day(day));
+  await tester.pumpAndSettle();
+  expect(find.byType(TransactionsScreen), findsNothing);
+  await tester.tap(_day(day));
+  await tester.pumpAndSettle();
+  expect(find.byType(TransactionsScreen), findsOneWidget);
+}
+
+Future<void> _openRow(WidgetTester tester, Finder target) async {
+  // 清單捲到才建立列，要慢慢捲到看得見為止。
+  await tester.dragUntilVisible(
+    target,
+    find.byType(CustomScrollView).last,
+    const Offset(0, -150),
+  );
+  await tester.pumpAndSettle();
+  await _show(tester, target);
+  await tester.tap(target);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _openAndReturnFromDetail(
   WidgetTester tester,
-  List<http.Request> requests, {
+  FakeHomeServer server, {
   required String expectedDate,
   required String? expectedCategoryId,
   DateTime? expectedMonth,
 }) async {
-  expect(requests, hasLength(1));
-  final query = requests.single.url.queryParameters;
+  expect(server.to('/api/transactions'), hasLength(1));
+  final query = server.to('/api/transactions').single.url.queryParameters;
   expect(query['type'], 'expense');
   expect(query['includedInStats'], '1');
   if (expectedDate.isNotEmpty) {
@@ -205,7 +218,12 @@ Future<void> _openAndReturnFromDetail(
   }
 
   final target = find.text('假資料交易 12');
-  await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+  // 清單捲到才建立列，要慢慢捲到看得見為止。
+  await tester.dragUntilVisible(
+    target,
+    find.byType(CustomScrollView).last,
+    const Offset(0, -150),
+  );
   await tester.pumpAndSettle();
   expect(target, findsOneWidget);
   await tester.ensureVisible(target);
@@ -223,14 +241,21 @@ Future<void> _openAndReturnFromDetail(
   expect(find.byType(TransactionsScreen), findsOneWidget);
   expect(target, findsOneWidget);
   if (expectedDate.isNotEmpty) {
-    expect(find.textContaining(expectedDate), findsWidgets);
+    expect(
+      find.textContaining(_chipDate(DateTime.parse(expectedDate))),
+      findsWidgets,
+    );
   }
   if (expectedCategoryId != null) {
-    expect(find.textContaining('餐飲'), findsWidgets);
+    expect(find.textContaining('餐飲', skipOffstage: false), findsWidgets);
   }
   expect(tester.getTopLeft(target).dy, closeTo(listTop, 0.1));
   expect(_scrollOffset(tester, TransactionsScreen), closeTo(listOffset, 0.1));
-  expect(requests, hasLength(1), reason: 'popping detail must keep list state');
+  expect(
+    server.to('/api/transactions'),
+    hasLength(1),
+    reason: 'popping detail must keep list state',
+  );
 
   await tester.pageBack();
   await tester.pumpAndSettle();
@@ -238,162 +263,111 @@ Future<void> _openAndReturnFromDetail(
 }
 
 void main() {
-  testWidgets('一般交易清單點擊仍開啟編輯表單', (tester) async {
+  testWidgets('一般交易清單點擊開啟明細，不直接進編輯', (tester) async {
+    _phone(tester);
     await initializeDateFormatting(appIntlLocaleTag);
-    SharedPreferences.setMockInitialValues({});
-    await ApiClient.instance.setActiveLedgerId('personal:widget-fixture');
-    final requests = <http.Request>[];
-    final day = DateTime(_previousMonth().year, _previousMonth().month, 12);
-    _installFakeApi(day, requests);
-    addTearDown(() async {
-      ApiClient.testClientFactory = null;
-      await ApiClient.instance.clearActiveLedger();
-    });
+    _server().install();
+    await ApiClient.instance.setActiveLedgerId(_ledger);
 
     await tester.pumpWidget(const MaterialApp(home: TransactionsScreen()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('假資料交易 1'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(TransactionFormScreen), findsOneWidget);
-    expect(find.byType(TransactionDetailScreen), findsNothing);
+    expect(find.byType(TransactionDetailScreen), findsOneWidget);
+    expect(find.text(trKey('uiAppTxEdit')), findsOneWidget);
   });
 
-  testWidgets('日期熱力圖到明細逐層返回，保留月份、帳本與捲動狀態', (tester) async {
-    final requests = await _openPreviousMonthDashboard(tester);
-    final month = _previousMonth();
-    final day = DateTime(month.year, month.month, 12);
-    final date = _ymd(day);
-    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
-    await tester.ensureVisible(dateCell);
-    await tester.pumpAndSettle();
-    final dashboardTop = tester.getTopLeft(dateCell).dy;
-    final dashboardOffset = _scrollOffset(tester, DashboardScreen);
+  testWidgets('每日消費到明細逐層返回，保留月份、帳本與捲動狀態', (tester) async {
+    final server = await _openPreviousMonthDashboard(tester);
+    await _show(tester, _day(12));
+    final top = tester.getTopLeft(_day(12)).dy;
+    final offset = _scrollOffset(tester, DashboardScreen);
 
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-    expect(find.byType(TransactionsScreen), findsNothing);
-    expect(
-      find.text(
-        trKey('featuresReportsHeatmapCellLabel', {
-          'date': date,
-          'amount': twd(120),
-        }),
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-    expect(find.byType(TransactionsScreen), findsOneWidget);
-    expect(find.textContaining(date), findsWidgets);
+    await _openDay(tester, 12);
     await _openAndReturnFromDetail(
       tester,
-      requests,
-      expectedDate: date,
+      server,
+      expectedDate: '2026-11-12',
       expectedCategoryId: null,
     );
-    expect(find.byType(DashboardScreen), findsOneWidget);
-    expect(tester.getTopLeft(dateCell).dy, closeTo(dashboardTop, 0.1));
+    expect(tester.getTopLeft(_day(12)).dy, closeTo(top, 0.1));
+    expect(_scrollOffset(tester, DashboardScreen), closeTo(offset, 0.1));
     expect(
-      _scrollOffset(tester, DashboardScreen),
-      closeTo(dashboardOffset, 0.1),
-    );
-    expect(
-      find.text('${month.year}-${month.month.toString().padLeft(2, '0')}'),
-      findsWidgets,
+      find.text(trKey('uiRouteMonthBalance', {'month': 11})),
+      findsOneWidget,
     );
   });
 
   testWidgets('日期下鑽的交易明細編輯後重新載入相同篩選清單', (tester) async {
-    final requests = await _openPreviousMonthDashboard(tester);
-    final month = _previousMonth();
-    final date = _ymd(DateTime(month.year, month.month, 12));
-    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
-    await tester.ensureVisible(dateCell);
-    await tester.pumpAndSettle();
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-    await tester.tap(dateCell);
+    final server = await _openPreviousMonthDashboard(tester);
+    await _openDay(tester, 12);
+    await _openRow(tester, find.text('假資料交易 12'));
+    await tester.tap(find.text(trKey('uiAppTxEdit')));
     await tester.pumpAndSettle();
 
-    final target = find.text('假資料交易 12');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.tap(find.byKey(const ValueKey('add-note')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(target);
+    await tester.enterText(find.byType(TextField), '編輯後的交易');
+    await tester.tap(find.text(trKey('uiAppDone')));
     await tester.pumpAndSettle();
-    await tester.tap(target);
+    final homeReads = server.to('/api/home').length;
+    await tester.tap(find.text(trKey('uiAddSaveEdit')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(trKey('commonEdit')));
-    await tester.pumpAndSettle();
-
-    final noteField = find.bySemanticsLabel(trKey('mobileLegacyNoteOptional'));
-    await tester.enterText(noteField, '編輯後的交易');
-    await tester.tap(find.text(trKey('commonSave')));
+    // 首頁等 300 毫秒，把連續的修改合成一次讀取。
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
+    // 存好之後留在明細，返回才是清單。
+    expect(find.byType(TransactionDetailScreen), findsOneWidget);
+    expect(find.text('編輯後的交易'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.byType(TransactionsScreen), findsOneWidget);
     expect(find.text('編輯後的交易'), findsOneWidget);
+    final requests = server.to('/api/transactions');
     expect(requests.length, greaterThan(1));
-    expect(requests.last.url.queryParameters['dateFrom'], date);
-    expect(requests.last.url.queryParameters['dateTo'], date);
+    expect(requests.last.url.queryParameters['dateFrom'], '2026-11-12');
+    expect(requests.last.url.queryParameters['dateTo'], '2026-11-12');
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(
+      server.to('/api/home').length,
+      greaterThan(homeReads),
+      reason: '改了交易，首頁要重讀',
+    );
+    expect([
+      for (final request in server.to('/api/home').skip(homeReads))
+        request.url.queryParameters['yearMonth'],
+    ], contains('2026-11'));
   });
 
   testWidgets('唯讀帳本的首頁下鑽仍可查看交易明細且不提供編輯', (tester) async {
-    final requests = await _openPreviousMonthDashboard(tester, readOnly: true);
-    final month = _previousMonth();
-    final date = _ymd(DateTime(month.year, month.month, 12));
-    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
-    await tester.ensureVisible(dateCell);
-    await tester.pumpAndSettle();
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-
-    final target = find.text('假資料交易 12');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(target);
-    await tester.pumpAndSettle();
-    await tester.tap(target);
-    await tester.pumpAndSettle();
+    final server = await _openPreviousMonthDashboard(tester, readOnly: true);
+    expect(find.text(trKey('uiAppHomeReadOnly')), findsOneWidget);
+    await _openDay(tester, 12);
+    await _openRow(tester, find.text('假資料交易 12'));
 
     expect(find.byType(TransactionDetailScreen), findsOneWidget);
     expect(find.text('假資料交易 12'), findsOneWidget);
-    expect(find.byTooltip(trKey('commonEdit')), findsNothing);
-    expect(requests, hasLength(1));
+    expect(find.text(trKey('uiAppTxEdit')), findsNothing);
+    expect(server.to('/api/transactions'), hasLength(1));
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(TransactionsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(DashboardScreen), findsOneWidget);
   });
 
   testWidgets('分類金額到明細逐層返回，保留帳本、篩選與清單捲動', (tester) async {
-    final requests = await _openPreviousMonthDashboard(tester);
-    final month = _previousMonth();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
-    await tester.pumpAndSettle();
-    final category = find.textContaining('餐飲');
-    expect(
-      category,
-      findsWidgets,
-      reason: tester
-          .widgetList<Text>(find.byType(Text))
-          .map((widget) => widget.data ?? '')
-          .join(' | '),
-    );
-    await tester.ensureVisible(category);
-    await tester.pumpAndSettle();
-    final dashboardTop = tester.getTopLeft(category).dy;
-    final dashboardOffset = _scrollOffset(tester, DashboardScreen);
+    final server = await _openPreviousMonthDashboard(tester);
+    final category = find.text('餐飲');
+    await _show(tester, category);
+    final top = tester.getTopLeft(category).dy;
+    final offset = _scrollOffset(tester, DashboardScreen);
 
     await tester.tap(category);
     await tester.pumpAndSettle();
@@ -401,62 +375,29 @@ void main() {
     expect(find.textContaining('餐飲'), findsWidgets);
     await _openAndReturnFromDetail(
       tester,
-      requests,
+      server,
       expectedDate: '',
       expectedCategoryId: 'food-parent',
-      expectedMonth: month,
+      expectedMonth: _month,
     );
 
-    expect(tester.getTopLeft(category).dy, closeTo(dashboardTop, 0.1));
-    expect(
-      _scrollOffset(tester, DashboardScreen),
-      closeTo(dashboardOffset, 0.1),
-    );
-    expect(
-      find.text('${month.year}-${month.month.toString().padLeft(2, '0')}'),
-      findsWidgets,
-    );
+    expect(tester.getTopLeft(category).dy, closeTo(top, 0.1));
+    expect(_scrollOffset(tester, DashboardScreen), closeTo(offset, 0.1));
   });
 
-  testWidgets('熱力圖中的零消費日期仍可開啟當日交易清單', (tester) async {
-    final requests = await _openPreviousMonthDashboard(tester);
-    final month = _previousMonth();
-    final date = _ymd(DateTime(month.year, month.month, 11));
-    final dateCell = find.byKey(ValueKey('dashboard-heatmap-date-$date'));
-    await tester.ensureVisible(dateCell);
-    await tester.pumpAndSettle();
-
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-    expect(find.byType(TransactionsScreen), findsNothing);
-    expect(
-      find.text(
-        trKey('featuresReportsHeatmapCellLabel', {
-          'date': date,
-          'amount': twd(0),
-        }),
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(dateCell);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TransactionsScreen), findsOneWidget);
-    expect(requests, hasLength(1));
-    expect(requests.single.url.queryParameters['dateFrom'], date);
-    expect(requests.single.url.queryParameters['dateTo'], date);
+  testWidgets('每日消費中沒花錢的日子仍可開啟當日交易清單', (tester) async {
+    final server = await _openPreviousMonthDashboard(tester);
+    await _openDay(tester, 11);
+    final query = server.to('/api/transactions').single.url.queryParameters;
+    expect(query['dateFrom'], '2026-11-11');
+    expect(query['dateTo'], '2026-11-11');
   });
 
-  testWidgets('首頁近期交易明細顯示實際帳戶名稱並返回首頁', (tester) async {
+  testWidgets('首頁最近交易明細顯示實際帳戶名稱並返回首頁', (tester) async {
     await _openPreviousMonthDashboard(tester);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
-    await tester.pumpAndSettle();
-    final recentTransaction = find.widgetWithText(ListTile, '早餐');
-    await tester.ensureVisible(recentTransaction);
-    await tester.pumpAndSettle();
-
-    await tester.tap(recentTransaction);
+    final recent = find.text('首頁最近交易');
+    await _show(tester, recent);
+    await tester.tap(recent);
     await tester.pumpAndSettle();
 
     expect(find.byType(TransactionDetailScreen), findsOneWidget);
@@ -467,20 +408,19 @@ void main() {
     expect(find.byType(DashboardScreen), findsOneWidget);
   });
 
-  testWidgets('首頁查看全部使用目前導覽堆疊並可返回首頁', (tester) async {
+  testWidgets('首頁「全部」與搜尋打開交易頁，返回還在首頁', (tester) async {
     await _openPreviousMonthDashboard(tester);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
-    await tester.pumpAndSettle();
-    final viewAll = find.text(trKey('uxViewAllTransactions'));
-    await tester.ensureVisible(viewAll);
-    await tester.pumpAndSettle();
-
-    await tester.tap(viewAll);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TransactionsScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(DashboardScreen), findsOneWidget);
+    for (final open in [
+      find.text(trKey('uiHomeRecentAll')),
+      find.byTooltip(trKey('uiAppHomeSearch')),
+    ]) {
+      await _show(tester, open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionsScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardScreen), findsOneWidget);
+    }
   });
 }

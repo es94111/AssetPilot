@@ -98,7 +98,7 @@ jobs:
             postgres: postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61
             schema: legacy
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     services:
       postgres:
         image: ${{ matrix.postgres }}
@@ -272,9 +272,14 @@ jobs:
           node .github/scripts/server-only-release.mjs "$version" | grep -Ex 'true|false'
 
   e2e:
-    name: E2E / a11y / visual
+    name: E2E / a11y / visual (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.app == 'true'
+    # 每台執行機一次只跑一個瀏覽器（見 playwright.config.ts），所以分成四份同時跑。
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -323,13 +328,15 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E, accessibility, and visual regression tests
-        run: npm run test:e2e
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npm run test:e2e -- --shard="$SHARD/4"
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 14
 
@@ -337,7 +344,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results
+          name: test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 14
 

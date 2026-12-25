@@ -2,10 +2,13 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -194,6 +197,13 @@ func (r *copyRun) compare(p *person, l ledgerRef, q question) {
 			f.known = "已知的修正：套用修正的 Node 版也得到相同的結果"
 		} else {
 			f.known = deliberate(q, d)
+			switch {
+			case f.known != "" || d.what != "數字不同":
+			case r.cardConversion(p, ledger, q, d):
+				f.known = "刻意的差異：台幣卡的外幣消費改用台幣計算，差額和那一期外幣消費的換算完全相同"
+			case r.dividendRounding(p, ledger, l.owner, q, d):
+				f.known = "刻意的差異：已領股利每一筆先換成整數台幣再加總，和逐筆計算的結果完全相同"
+			}
 		}
 		r.report.difference(f)
 	}
@@ -235,15 +245,83 @@ func (r *copyRun) differ(x, y *site, p *person, ledger string, q question) (foun
 	return slices.DeleteFunc(differences("", left, right), momentary), ""
 }
 
-// momentary 是回應裡記錄當下時間的欄位。
+var (
+	cyclesPath  = regexp.MustCompile(`^/api/accounts/([^/]+)/cycles$`)
+	cyclesField = regexp.MustCompile(`^/cycles\[(\d+)\]/`)
+)
+
+// cardConversion 確認帳單週期的差額來自外幣消費的換算：v6 把原幣金額直接當成台幣加總，台幣卡刷 100 美元會算成 100 元。
+// 差額要剛好等於那一期外幣消費的台幣金額減原幣金額，對不上就仍然是錯誤。
+func (r *copyRun) cardConversion(p *person, ledger string, q question, d delta) bool {
+	path, field := cyclesPath.FindStringSubmatch(q.path), cyclesField.FindStringSubmatch(d.field)
+	if path == nil || field == nil {
+		return false
+	}
+	resp, err := r.new.get(q.path, p, ledger)
+	r.must(err, "讀取"+q.label)
+	var body struct {
+		Currency string `json:"currency"`
+		Cycles   []struct {
+			Start string `json:"start"`
+			End   string `json:"end"`
+		} `json:"cycles"`
+	}
+	at, _ := strconv.Atoi(field[1])
+	at-- // 報告的編號從 1 開始
+	if json.Unmarshal(resp.body, &body) != nil || body.Currency != "TWD" || at < 0 || at >= len(body.Cycles) {
+		return false
+	}
+	before, err1 := strconv.ParseFloat(d.old, 64)
+	after, err2 := strconv.ParseFloat(d.new, 64)
+	type gap struct{ Sum float64 }
+	foreign := collect[gap](r, dbNew, `SELECT COALESCE(SUM(amount - original_amount), 0)::float8 FROM transactions
+		WHERE account_id = $1 AND type = 'expense' AND date >= $2 AND date <= $3 AND original_amount > 0 AND upper(COALESCE(NULLIF(currency, ''), 'TWD')) <> 'TWD'`,
+		path[1], body.Cycles[at].Start, body.Cycles[at].End)[0].Sum
+	return err1 == nil && err2 == nil && foreign != 0 && math.Abs(after-before-foreign) < 0.011
+}
+
+var dividendField = regexp.MustCompile(`^/(portfolioSummary|stocks\[(\d+)\])/totalDividendTwd$`)
+
+// dividendRounding 用資料庫逐筆重算已領股利：每一筆先換成整數台幣，日期到今天為止。
+func (r *copyRun) dividendRounding(p *person, ledger, owner string, q question, d delta) bool {
+	field := dividendField.FindStringSubmatch(d.field)
+	if q.path != "/api/stocks" || field == nil {
+		return false
+	}
+	stock := ""
+	if field[2] != "" {
+		resp, err := r.new.get(q.path, p, ledger)
+		r.must(err, "讀取"+q.label)
+		var body struct {
+			Stocks []struct {
+				ID string `json:"id"`
+			} `json:"stocks"`
+		}
+		at, _ := strconv.Atoi(field[2])
+		if json.Unmarshal(resp.body, &body) != nil || at < 1 || at > len(body.Stocks) {
+			return false
+		}
+		stock = body.Stocks[at-1].ID
+	}
+	type total struct{ Sum float64 }
+	want := collect[total](r, dbNew, `SELECT COALESCE(SUM(round((d.cash_dividend * CASE WHEN s.market = 'US' THEN COALESCE(NULLIF(x.rate_to_twd, '')::numeric, 31.5) ELSE 1 END)::numeric)), 0)::float8
+		FROM stock_dividends d JOIN stocks s ON s.id = d.stock_id AND s.user_id = d.user_id LEFT JOIN exchange_rates x ON x.user_id = d.user_id AND x.currency = 'USD'
+		WHERE d.user_id = $1 AND ($2 = '' OR d.stock_id = $2) AND d.date <= to_char(now() AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD')`, owner, stock)[0].Sum
+	after, err := strconv.ParseFloat(d.new, 64)
+	return err == nil && after == want
+}
+
+// momentary 是回應裡記錄當下時間或背景工作狀態的欄位。
 func momentary(d delta) bool {
-	return d.field == "/dataStatus/generatedAt" || d.field == "/snapshotAt" && d.what == "文字不同"
+	return d.field == "/dataStatus/generatedAt" || d.field == "/portfolioSummary/dayChangePending" && d.what != "v7 多了這個欄位" || d.field == "/snapshotAt" && d.what == "文字不同"
 }
 
 func media(r reply) string {
 	kind, _, _ := strings.Cut(r.header.Get("Content-Type"), ";")
 	return kind
 }
+
+const newInV8 = "刻意的差異：v8 的新介面要用的欄位，舊的 App 不會讀"
 
 // deliberates 是交接文件第 4 節列出、讀取時看得到的刻意差異。只寫確認過的欄位，其他一律當成真正的差異。
 var deliberates = []struct {
@@ -253,6 +331,10 @@ var deliberates = []struct {
 	{regexp.MustCompile(`^/api/ledgers$`), regexp.MustCompile(`^\[\d+\]/timezone$`), "v7 多了這個欄位", "刻意的差異：帳本清單多附上時區，網頁改由 API 取得（7.1）"},
 	{regexp.MustCompile(`^/api/stock-(dividends|transactions)\?`), regexp.MustCompile(`^/data$`), "同一天的順序不同", "不是差異：v6 對同一天的紀錄本來就沒有固定的先後，內容都相同"},
 	{regexp.MustCompile(`^/api/account/data-bundle`), regexp.MustCompile(`^/data/[a-z_]+\.json$`), "順序不同", "不是差異：資料包裡的資料列本來就沒有固定的先後，內容都相同"},
+	{regexp.MustCompile(`^/api/stocks$`), regexp.MustCompile(`^/portfolioSummary/(dayChangeTwd|dayChangePercent|dayChangeComplete|dayDate|dayChangePending|bookProfitTwd|realizedTwd|totalReturnTwd)$`), "v7 多了這個欄位", newInV8},
+	{regexp.MustCompile(`^/api/stocks$`), regexp.MustCompile(`^/stocks\[\d+\]/(previousClose|quoteDate|dayChange|dayChangePercent|dayGainTwd|fxRateMissing|realizedPLTwd)$`), "v7 多了這個欄位", newInV8},
+	{regexp.MustCompile(`^/api/invoices$`), regexp.MustCompile(`^/(counts/pending|invoices\[\d+\]/ignored)$`), "v7 多了這個欄位", newInV8},
+	{regexp.MustCompile(`^/api/recurring$`), regexp.MustCompile(`^\[\d+\]/originalAmount$`), "v7 多了這個欄位", newInV8},
 	{regexp.MustCompile(`^/api/budgets`), regexp.MustCompile(`(amount|percentage)$`), "型別不同（空值 → 數字）", "刻意的差異：無法計算的預算金額顯示 0，v6 是空白（17 號）"},
 }
 

@@ -21,6 +21,7 @@ import UIKit
     let registry = engineBridge.pluginRegistry
     GeneratedPluginRegistrant.register(with: registry)
     AppGroupChannel.register(with: registry.registrar(forPlugin: "AppGroupChannel"))
+    AccessibilityChannel.register(with: registry.registrar(forPlugin: "AccessibilityChannel"))
     AppleAuthChannel.register(with: registry.registrar(forPlugin: "AppleAuthChannel"))
     OfflineFileCryptoChannel.register(with: registry.registrar(forPlugin: "OfflineFileCryptoChannel"))
     WidgetReloadChannel.register(with: registry.registrar(forPlugin: "WidgetReloadChannel"))
@@ -74,6 +75,31 @@ final class AppGroupChannel: NSObject, FlutterPlugin {
         return
       }
       result(url.path)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/// 告訴 Flutter 使用者有沒有開「減少透明度」（ui/platform.dart 的 ApTransparency）。
+///
+/// Flutter 只提供「提高對比」，沒有提供這一項；開啟時底部導覽改為不透明。
+final class AccessibilityChannel: NSObject, FlutterPlugin {
+  private static let channelName = "assetpilot/accessibility"
+
+  static func register(with registrar: FlutterPluginRegistrar?) {
+    guard let registrar else { return }
+    let channel = FlutterMethodChannel(
+      name: channelName,
+      binaryMessenger: registrar.messenger()
+    )
+    registrar.addMethodCallDelegate(AccessibilityChannel(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "reduceTransparency":
+      result(UIAccessibility.isReduceTransparencyEnabled)
     default:
       result(FlutterMethodNotImplemented)
     }

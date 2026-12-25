@@ -54,6 +54,7 @@ func (s *Service) Realtime(ctx context.Context, symbol string) *Quote {
 				continue
 			}
 			if q := parseRealtime(payload, symbol, now.UnixMilli()); q != nil {
+				s.sawTaiwan(q, at(payload, "msgArray", 0), now)
 				return q, now.Add(realtimeTTL), nil
 			}
 		}

@@ -1,6 +1,6 @@
 {
   "name": "bookkeeping-app",
-  "version": "7.0.1",
+  "version": "8.0.0",
   "private": true,
   "scripts": {
     "dev": "node tools/dev.mjs",
@@ -8,16 +8,17 @@
     "build:web": "node tools/build-web.mjs",
     "start": "node tools/start.mjs",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit --pretty false",
-    "test": "npm run test:unit && npm run check:i18n",
+    "test": "npm run test:unit && npm run check:i18n && npm run check:design",
     "test:unit": "node --import ./tests/setup/register.mjs --test \"tests/lib/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:update-snapshots": "playwright test --update-snapshots=all",
     "test:e2e:ui": "playwright test --ui",
     "test:a11y": "playwright test tests/e2e/accessibility.test.ts",
     "test:visual": "playwright test tests/e2e/visual.test.ts",
-    "i18n:generate": "node tools/generate-shared-i18n.mjs && cd mobile && flutter gen-l10n && cd .. && node tools/generate-shared-i18n.mjs --normalize-flutter-dart",
-    "check:contrast": "node tools/check-contrast.mjs",
-    "check:i18n": "node tools/generate-shared-i18n.mjs --check && node tools/check-i18n-parity.ts",
+    "i18n:generate": "node tools/i18n-usage.mjs --write && node tools/generate-shared-i18n.mjs && cd mobile && flutter gen-l10n && cd .. && node tools/generate-shared-i18n.mjs --normalize-flutter-dart",
+    "design:generate": "node tools/generate-design-tokens.mjs",
+    "check:design": "node tools/generate-design-tokens.mjs --check",
+    "check:i18n": "node tools/i18n-usage.mjs --check && node tools/generate-shared-i18n.mjs --check && node tools/check-i18n-parity.ts",
     "reference": "node tools/node-reference.mjs"
   },
   "engines": {
@@ -28,7 +29,6 @@
     "@passwordless-id/webauthn": "^2.5.0",
     "@sentry/nextjs": "^11.29.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "chart.js": "^4.6.3",
     "class-variance-authority": "^0.7.1",
     "decimal.js": "^10.6.0",
     "lucide-react": "^1.94.0",

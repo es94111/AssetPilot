@@ -9,18 +9,15 @@ export const metadata: Metadata = {
 const content: LegalDocumentContent = {
   title: 'AssetPilot MCP / OAuth',
   subtitle: '供 ChatGPT、Codex 與其他 MCP 客戶端使用的連線與授權說明。',
-  icon: 'plug',
-  heroClass: 'bg-gradient-to-br from-indigo-700 via-violet-700 to-slate-900',
   tocTitle: '連線文件',
   updatedLabel: '更新日期：2026 年 11 月 30 日 · MCP Authorization 2025-11-25',
   links: [
-    { href: '/', icon: 'house', label: '首頁' },
-    { href: '/settings/mcp', icon: 'settings', label: '登入後管理 MCP' },
-    { href: '/privacy', icon: 'shield-check', label: '隱私權政策' },
+    { href: '/', label: '首頁' },
+    { href: '/settings/mcp', label: '登入後管理 MCP' },
+    { href: '/privacy', label: '隱私權政策' },
   ],
   sections: [
     {
-      icon: 'link',
       title: '連線設定',
       blocks: [
         { type: 'p', text: 'MCP 的 Streamable HTTP 端點為本站的 /api/mcp。所有 MCP 請求都必須使用 Authorization: Bearer 存取權杖。' },
@@ -37,7 +34,6 @@ const content: LegalDocumentContent = {
       ],
     },
     {
-      icon: 'compass',
       title: 'OAuth 探索',
       blocks: [
         {
@@ -55,7 +51,6 @@ const content: LegalDocumentContent = {
       ],
     },
     {
-      icon: 'id-card',
       title: '客戶端註冊',
       blocks: [
         { type: 'p', text: 'Authorization Server 同時宣告 Client ID Metadata Documents（CIMD）與 Dynamic Client Registration（DCR）。OpenAI host 可優先使用 CIMD，或在 plugin builder 選用 DCR。' },
@@ -72,7 +67,6 @@ const content: LegalDocumentContent = {
       ],
     },
     {
-      icon: 'lock',
       title: '安全限制',
       blocks: [
         {

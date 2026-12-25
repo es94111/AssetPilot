@@ -1,42 +1,13 @@
 'use client';
 
-// components/i18n/I18nProvider.tsx — client 端譯文 context
-//
-// 由 root layout（server）解析 locale + 字典後，以 props 傳入此 Provider。
-// client component 透過 useT() 取得 t() 與目前 locale。
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config';
+import { zhTW } from '@/lib/i18n/dictionaries/zh-TW';
+import { createTranslator, type TranslateFn } from '@/lib/i18n/translate';
 
-import { createContext, useContext, useMemo } from 'react';
-import { createTranslator, type Dictionary, type TranslateFn } from '@/lib/i18n/translate';
-import type { Locale } from '@/lib/i18n/config';
+/**
+ * 畫面上的文字。字典跟著程式一起下載，瀏覽器會一直留著；
+ * 不要從伺服器元件當成 props 傳進來，那樣整份字典會寫進每一個網頁檔，每次開頁都要重新下載。
+ */
+const value: { locale: Locale; t: TranslateFn } = { locale: DEFAULT_LOCALE, t: createTranslator(zhTW) };
 
-interface I18nContextValue {
-  locale: Locale;
-  t: TranslateFn;
-  dict: Dictionary;
-}
-
-const I18nContext = createContext<I18nContextValue | null>(null);
-
-export function I18nProvider({
-  locale,
-  dict,
-  children,
-}: {
-  locale: Locale;
-  dict: Dictionary;
-  children: React.ReactNode;
-}) {
-  const value = useMemo<I18nContextValue>(
-    () => ({ locale, dict, t: createTranslator(dict) }),
-    [locale, dict]
-  );
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
-}
-
-export function useT(): I18nContextValue {
-  const ctx = useContext(I18nContext);
-  if (!ctx) {
-    throw new Error('useT() 必須在 <I18nProvider> 內使用');
-  }
-  return ctx;
-}
+export const useT = () => value;

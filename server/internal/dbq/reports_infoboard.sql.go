@@ -57,7 +57,7 @@ func (q *Queries) ReportsBoardAccounts(ctx context.Context, userID string) ([]Re
 }
 
 const reportsBoardCategories = `-- name: ReportsBoardCategories :many
-SELECT t.date, t.amount, c.name AS cat_name, c.sort_order AS cat_sort_order,
+SELECT t.id, t.date, t.amount, c.name AS cat_name, c.sort_order AS cat_sort_order,
        p.name AS cat_parent_name, p.sort_order AS cat_parent_sort_order
   FROM transactions t
   LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
@@ -75,6 +75,7 @@ type ReportsBoardCategoriesParams struct {
 }
 
 type ReportsBoardCategoriesRow struct {
+	ID                 string
 	Date               string
 	Amount             float64
 	CatName            *string
@@ -98,6 +99,7 @@ func (q *Queries) ReportsBoardCategories(ctx context.Context, arg ReportsBoardCa
 	for rows.Next() {
 		var i ReportsBoardCategoriesRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.Date,
 			&i.Amount,
 			&i.CatName,
@@ -116,7 +118,7 @@ func (q *Queries) ReportsBoardCategories(ctx context.Context, arg ReportsBoardCa
 }
 
 const reportsBoardDividends = `-- name: ReportsBoardDividends :many
-SELECT sd.date, sd.cash_dividend, s.currency
+SELECT sd.date, sd.cash_dividend, s.market
   FROM stock_dividends sd JOIN stocks s ON s.id = sd.stock_id AND s.user_id = sd.user_id
  WHERE sd.user_id = $1 AND sd.date >= $2 AND sd.date <= $3
 `
@@ -130,7 +132,7 @@ type ReportsBoardDividendsParams struct {
 type ReportsBoardDividendsRow struct {
 	Date         string
 	CashDividend *float64
-	Currency     *string
+	Market       *string
 }
 
 func (q *Queries) ReportsBoardDividends(ctx context.Context, arg ReportsBoardDividendsParams) ([]ReportsBoardDividendsRow, error) {
@@ -142,7 +144,7 @@ func (q *Queries) ReportsBoardDividends(ctx context.Context, arg ReportsBoardDiv
 	items := []ReportsBoardDividendsRow{}
 	for rows.Next() {
 		var i ReportsBoardDividendsRow
-		if err := rows.Scan(&i.Date, &i.CashDividend, &i.Currency); err != nil {
+		if err := rows.Scan(&i.Date, &i.CashDividend, &i.Market); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -153,130 +155,36 @@ func (q *Queries) ReportsBoardDividends(ctx context.Context, arg ReportsBoardDiv
 	return items, nil
 }
 
-const reportsBoardEntries = `-- name: ReportsBoardEntries :many
-SELECT account_id::text AS account_id, date, type, amount, COALESCE(currency, '')::text AS currency,
-       COALESCE(original_amount, 0)::numeric AS original_amount
-  FROM transactions
- WHERE user_id = $1 AND account_id = ANY($2::text[]) AND date <= $3
- ORDER BY date, created_at
+const reportsBoardExpenseCategories = `-- name: ReportsBoardExpenseCategories :many
+SELECT c.id, c.name AS cat_name, c.sort_order AS cat_sort_order, p.name AS cat_parent_name, p.sort_order AS cat_parent_sort_order
+  FROM categories c LEFT JOIN categories p ON p.id = c.parent_id AND p.user_id = c.user_id
+ WHERE c.user_id = $1 AND c.type = 'expense'
 `
 
-type ReportsBoardEntriesParams struct {
-	UserID      string
-	AccountIds  []string
-	ThroughDate string
+type ReportsBoardExpenseCategoriesRow struct {
+	ID                 string
+	CatName            string
+	CatSortOrder       *int64
+	CatParentName      *string
+	CatParentSortOrder *int64
 }
 
-type ReportsBoardEntriesRow struct {
-	AccountID      string
-	Date           string
-	Type           string
-	Amount         float64
-	Currency       string
-	OriginalAmount float64
-}
-
-// 一次讀出所有帳戶的交易，每個帳戶內的先後和逐一查詢相同。
-func (q *Queries) ReportsBoardEntries(ctx context.Context, arg ReportsBoardEntriesParams) ([]ReportsBoardEntriesRow, error) {
-	rows, err := q.db.Query(ctx, reportsBoardEntries, arg.UserID, arg.AccountIds, arg.ThroughDate)
+// 發票品項指定的分類。
+func (q *Queries) ReportsBoardExpenseCategories(ctx context.Context, userID string) ([]ReportsBoardExpenseCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, reportsBoardExpenseCategories, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ReportsBoardEntriesRow{}
+	items := []ReportsBoardExpenseCategoriesRow{}
 	for rows.Next() {
-		var i ReportsBoardEntriesRow
-		if err := rows.Scan(
-			&i.AccountID,
-			&i.Date,
-			&i.Type,
-			&i.Amount,
-			&i.Currency,
-			&i.OriginalAmount,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const reportsBoardStocks = `-- name: ReportsBoardStocks :many
-SELECT id, symbol, market, name, current_price, currency
-  FROM stocks WHERE user_id = $1 AND COALESCE(delisted, 0) = 0 ORDER BY symbol, name
-`
-
-type ReportsBoardStocksRow struct {
-	ID           string
-	Symbol       string
-	Market       *string
-	Name         string
-	CurrentPrice *float64
-	Currency     *string
-}
-
-func (q *Queries) ReportsBoardStocks(ctx context.Context, userID string) ([]ReportsBoardStocksRow, error) {
-	rows, err := q.db.Query(ctx, reportsBoardStocks, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ReportsBoardStocksRow{}
-	for rows.Next() {
-		var i ReportsBoardStocksRow
+		var i ReportsBoardExpenseCategoriesRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.Symbol,
-			&i.Market,
-			&i.Name,
-			&i.CurrentPrice,
-			&i.Currency,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const reportsBoardTrades = `-- name: ReportsBoardTrades :many
-SELECT stock_id, date, type, shares, price, note, linked_dividend_id FROM stock_transactions
- WHERE user_id = $1 ORDER BY date, created_at, id
-`
-
-type ReportsBoardTradesRow struct {
-	StockID          string
-	Date             string
-	Type             string
-	Shares           float64
-	Price            float64
-	Note             *string
-	LinkedDividendID *string
-}
-
-func (q *Queries) ReportsBoardTrades(ctx context.Context, userID string) ([]ReportsBoardTradesRow, error) {
-	rows, err := q.db.Query(ctx, reportsBoardTrades, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ReportsBoardTradesRow{}
-	for rows.Next() {
-		var i ReportsBoardTradesRow
-		if err := rows.Scan(
-			&i.StockID,
-			&i.Date,
-			&i.Type,
-			&i.Shares,
-			&i.Price,
-			&i.Note,
-			&i.LinkedDividendID,
+			&i.CatName,
+			&i.CatSortOrder,
+			&i.CatParentName,
+			&i.CatParentSortOrder,
 		); err != nil {
 			return nil, err
 		}

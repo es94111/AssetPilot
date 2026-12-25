@@ -397,16 +397,17 @@ func (q *Queries) LedgerList(ctx context.Context, userID string) ([]LedgerListRo
 }
 
 const ledgerLock = `-- name: LedgerLock :exec
-SELECT id FROM financial_ledgers WHERE id = $1 FOR UPDATE
+SELECT id FROM financial_ledgers WHERE id = $1 FOR NO KEY UPDATE
 `
 
+// FOR NO KEY UPDATE 只和成員、邀請、改名與刪除排隊，不擋住一般的寫入（store.HoldOwner 用 FOR KEY SHARE）。
 func (q *Queries) LedgerLock(ctx context.Context, ledgerID string) error {
 	_, err := q.db.Exec(ctx, ledgerLock, ledgerID)
 	return err
 }
 
 const ledgerLockShared = `-- name: LedgerLockShared :one
-SELECT is_shared FROM financial_ledgers WHERE id = $1 FOR UPDATE
+SELECT is_shared FROM financial_ledgers WHERE id = $1 FOR NO KEY UPDATE
 `
 
 func (q *Queries) LedgerLockShared(ctx context.Context, ledgerID string) (int64, error) {
@@ -414,6 +415,17 @@ func (q *Queries) LedgerLockShared(ctx context.Context, ledgerID string) (int64,
 	var is_shared int64
 	err := row.Scan(&is_shared)
 	return is_shared, err
+}
+
+const ledgerMemberCount = `-- name: LedgerMemberCount :one
+SELECT COUNT(*) FROM ledger_members WHERE ledger_id = $1
+`
+
+func (q *Queries) LedgerMemberCount(ctx context.Context, ledgerID string) (int64, error) {
+	row := q.db.QueryRow(ctx, ledgerMemberCount, ledgerID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const ledgerMemberDetail = `-- name: LedgerMemberDetail :one
@@ -499,6 +511,17 @@ func (q *Queries) LedgerMemberRole(ctx context.Context, arg LedgerMemberRolePara
 	return role, err
 }
 
+const ledgerName = `-- name: LedgerName :one
+SELECT name FROM financial_ledgers WHERE id = $1
+`
+
+func (q *Queries) LedgerName(ctx context.Context, ledgerID string) (string, error) {
+	row := q.db.QueryRow(ctx, ledgerName, ledgerID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const ledgerPendingInvitations = `-- name: LedgerPendingInvitations :many
 SELECT id, email, role, created_at, expires_at
   FROM ledger_invitations
@@ -576,6 +599,21 @@ func (q *Queries) LedgerRemoveMember(ctx context.Context, arg LedgerRemoveMember
 	return err
 }
 
+const ledgerRename = `-- name: LedgerRename :exec
+UPDATE financial_ledgers SET name = $1, updated_at = $2 WHERE id = $3
+`
+
+type LedgerRenameParams struct {
+	Name  string
+	NowMs int64
+	ID    string
+}
+
+func (q *Queries) LedgerRename(ctx context.Context, arg LedgerRenameParams) error {
+	_, err := q.db.Exec(ctx, ledgerRename, arg.Name, arg.NowMs, arg.ID)
+	return err
+}
+
 const ledgerRevokeInvitation = `-- name: LedgerRevokeInvitation :execrows
 UPDATE ledger_invitations SET revoked_at = $1
  WHERE id = $2 AND ledger_id = $3 AND accepted_at = 0 AND revoked_at = 0
@@ -623,6 +661,18 @@ type LedgerRevokeUndeliveredParams struct {
 func (q *Queries) LedgerRevokeUndelivered(ctx context.Context, arg LedgerRevokeUndeliveredParams) error {
 	_, err := q.db.Exec(ctx, ledgerRevokeUndelivered, arg.NowMs, arg.ID)
 	return err
+}
+
+const ledgerSeal = `-- name: LedgerSeal :one
+SELECT id FROM financial_ledgers WHERE id = $1 FOR UPDATE
+`
+
+// 刪除前等所有進行中的寫入（store.HoldOwner）做完。
+func (q *Queries) LedgerSeal(ctx context.Context, ledgerID string) (string, error) {
+	row := q.db.QueryRow(ctx, ledgerSeal, ledgerID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
 }
 
 const ledgerSetOwner = `-- name: LedgerSetOwner :execrows

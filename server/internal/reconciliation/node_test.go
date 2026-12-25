@@ -88,7 +88,7 @@ var nodeCases = []struct {
 	{"欄位設定", [][3]string{
 		{"GET", "profiles", ""}, {"POST", "profiles", ``}, {"POST", "profiles", `{"name":"  "}`}, {"POST", "profiles", `{"name":"a"}`}, {"POST", "profiles", `{"name":"a","profile":"x"}`},
 		{"POST", "profiles", `{"name":"a","profile":[]}`}, {"POST", "profiles", `{"name":"a","profile":{"columns":null}}`}, {"POST", "profiles", `{"name":"a","profile":{"columns":{"amount":"x"}}}`},
-		{"POST", "profiles", `{"name":"a","profile":{"skipRows":3,"columns":{"date":"d","amount":"x"}}}`}, {"POST", "profiles", `{"name":"a","profile":{"skipRows":2,"columns":{"date":"d","amount":"x"}}}`},
+		{"POST", "profiles", `{"name":"a","profile":{"skipRows":2,"columns":{"date":"d","amount":"x"}}}`},
 		{"POST", "profiles", `{"name":" 銀行 ","profile": { "columns" : {"amount":"金額","date":"日期","2":"摘要","1":null}, "備註":[1.50,1e21,{"b":true}], "skipRows":0 }}`},
 		{"POST", "import", `{"content":"日期,金額,摘要\n2026-09-10,-100,x","profileId":"{{profile}}","profile":1}`},
 		{"POST", "profiles", `{"name":"銀行","profile":{"amountSign":"credit_card","columns":{"date":"日期","amount":"金額"}}}`},

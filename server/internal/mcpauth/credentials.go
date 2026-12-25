@@ -185,6 +185,30 @@ func (s *Service) setConnectionPermissions(ctx context.Context, userID, clientID
 	return new(viewConnection(dbq.McpAuthListConnectionsRow(row))), nil
 }
 
+// disconnect 切斷一個 AI 工具：權杖、還沒兌換的授權碼與連線紀錄。沒有這個連線時回傳 false。
+// 和換發用同一把鎖，正在換發的那一組也會失效；使用者關掉網頁也要做完。
+func (s *Service) disconnect(ctx context.Context, userID, clientID string) (found bool, err error) {
+	ctx, cancel := detached(ctx)
+	defer cancel()
+	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		if err := lockGrants(ctx, tx, userID); err != nil {
+			return err
+		}
+		q, now := dbq.New(tx), s.d.NowMS()
+		if err := q.McpAuthConsumeClientCodes(ctx, dbq.McpAuthConsumeClientCodesParams{Now: now, UserID: userID, ClientID: clientID}); err != nil {
+			return err
+		}
+		tokens, err := q.McpAuthRevokeClientTokens(ctx, dbq.McpAuthRevokeClientTokensParams{Now: now, UserID: userID, ClientID: clientID})
+		if err != nil {
+			return err
+		}
+		known, err := q.McpAuthForgetConnection(ctx, dbq.McpAuthForgetConnectionParams{UserID: userID, ClientID: clientID})
+		found = tokens+known > 0
+		return err
+	})
+	return found, err
+}
+
 // RevokeAll 切斷一個人所有的 AI 工具：手動憑證、OAuth 權杖、還沒兌換的授權碼與連線紀錄。
 // 回傳原本有效的連線數，也就是手動憑證數加上仍有授權的 AI 工具數。
 // 呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。

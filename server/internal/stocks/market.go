@@ -30,6 +30,14 @@ func Currency(market string) string {
 	return "TWD"
 }
 
+// CloseKey 是這檔股票在 stock_month_close_prices 的 symbol。美股加上市場，不會和台股的代號混在一起。
+func CloseKey(market, symbol string) string {
+	if NormalizeMarket(market) != TW {
+		return market + ":" + symbol
+	}
+	return symbol
+}
+
 // AllowsFractionalShares 對應 allowsFractionalShares，只有美股可以買零點幾股。
 func AllowsFractionalShares(market string) bool { return NormalizeMarket(market) == US }
 

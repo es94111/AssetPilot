@@ -28,6 +28,7 @@ func isoPath(ids ...string) isoCase { return isoCase{path: ids} }
 var isoCases = map[string]isoCase{
 	"GET /api/accounts/{id}":                                       isoPath("<accounts-id>"),
 	"GET /api/accounts/{id}/cycles":                                isoPath("<accounts-card>"),
+	"GET /api/accounts/{id}/history":                               isoPath("<accounts-id>"),
 	"GET /api/accounts/{id}/repayment-cards":                       isoPath("<accounts-id>"),
 	"POST /api/accounts":                                           {body: `{"name":"n","category":"credit_card","currency":"TWD","linkedBankId":"<accounts-id>"}`},
 	"PUT /api/accounts/{id}":                                       {path: []string{"<accounts-card>"}, body: `{"name":"n","linkedBankId":"<accounts-id>"}`},
@@ -117,6 +118,7 @@ var isoCases = map[string]isoCase{
 	"PATCH /api/user/mcp-credentials/{id}":                         {path: []string{"<mcp_credentials-id>"}, body: `{"allowCreate":true}`},
 	"DELETE /api/user/mcp-credentials/{id}":                        isoPath("<mcp_credentials-id>"),
 	"PATCH /api/user/mcp-oauth-connections/{clientId}":             {path: []string{"<mcp-client>"}, body: `{"allowCreate":true}`},
+	"DELETE /api/user/mcp-oauth-connections/{clientId}":            isoPath("<mcp-client>"),
 	"PATCH /api/user/webhooks/{id}":                                {path: []string{"<webhook_subscriptions-id>"}, body: `{` + isoWebhook + `,"active":false}`},
 	"DELETE /api/user/webhooks/{id}":                               isoPath("<webhook_subscriptions-id>"),
 	"GET /api/user/webhooks/deliveries":                            {query: "subscriptionId=<webhook_subscriptions-id>"},
@@ -151,6 +153,8 @@ var isoCases = map[string]isoCase{
 
 // isoLedgerCases 的對照組要用共用帳本。memberyi 是乙帳本裡的另一位成員。
 var isoLedgerCases = map[string]isoCase{
+	"PATCH /api/ledgers/{ledgerId}":              {path: []string{"<ledger>"}, body: `{"name":"n"}`},
+	"DELETE /api/ledgers/{ledgerId}":             {path: []string{"<ledger>"}, body: `{"confirmName":"<financial_ledgers-name>"}`}, // 還有別的成員，對照組會是 409
 	"GET /api/ledgers/{ledgerId}/audit":          isoPath("<ledger>"),
 	"GET /api/ledgers/{ledgerId}/invitations":    isoPath("<ledger>"),
 	"GET /api/ledgers/{ledgerId}/members":        isoPath("<ledger>"),

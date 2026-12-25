@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-7.0.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-8.0.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
@@ -54,63 +54,36 @@
 | 🤖 **AI 助理整合** | 支援 **MCP OAuth 2.1**，可將 ChatGPT、Claude 等 AI 工具直接連到你的帳本，讓 AI 幫你記帳；PAT 相容模式與逐憑證寫入權限控制。 |
 | 🧭 **URL-first SPA** | 任何頁面可直連、可書籤、可分享；F5 重整不掉頁；上一頁／下一頁完整還原。 |
 | 📦 **純伺服端 CSV** | 匯出含 UTF-8 BOM + Formula Injection 防護；匯入採 DB transaction 原子化，失敗整批回滾。 |
-| 🌗 **三模式主題** | system / light / dark 跨裝置同步；登入頁無 FOUC 樂觀渲染。 |
-| 📱 **響應式 + PWA + Android App** | 桌機側欄和手機底部導覽各有四個可自訂常用入口與「更多」；偏好依登入帳號保存在裝置。可安裝為 PWA、已載入交易畫面時可離線記帳，恢復連線後同步；另有 Android 原生 App，隨時隨地記帳。 |
+| 🌗 **自己的看法** | 跟隨系統、淺色或深色；股票紅漲綠跌或綠漲紅跌；在外面可以一鍵隱藏金額。每台裝置各自記住。 |
+| 📱 **電腦、手機、App 同一套介面** | 電腦是側欄，手機是底部五格，其中兩格可以自己選。網頁可以安裝成 PWA，離線記的帳在恢復連線後自動送出；另有 Android 與 iPhone App。 |
 
 ---
 
 ## 螢幕截圖
 
-> 以下為 Google Play 商店行銷截圖（App 深色／淺色）與網頁版行銷截圖，皆為真實 AssetPilot 介面搭配標題文案，深色／淺色主題皆為系統內建即時切換，非後製合成。
-
-### App（Android）— 深色主題
+> 都是示範帳本的實際畫面。電腦、手機與 App 是同一套介面，首頁的天空會跟著時間變化。
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/01-device-bottom.png" width="200" alt="儀表板"><br><sub><b>儀表板</b><br>資產全貌，一手掌握</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/02-device-bottom.png" width="200" alt="記帳"><br><sub><b>記帳</b><br>3 秒記一筆帳</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/03-device-bottom.png" width="200" alt="預算"><br><sub><b>預算</b><br>設定預算，避免超支</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/04-device-bottom.png" width="200" alt="持股"><br><sub><b>持股</b><br>台股持股，一手掌握</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/05-device-bottom.png" width="200" alt="已實現損益"><br><sub><b>已實現損益</b><br>清楚透明</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/06-device-bottom.png" width="200" alt="統計報表"><br><sub><b>統計報表</b><br>圖表看懂現金流向</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/07-device-bottom.png" width="200" alt="登入"><br><sub><b>登入</b><br>使用 Passkey 或已啟用的 Google 帳號</sub></td>
-    <td align="center" width="25%"><img src="docs/android-dark/zh-TW/08-no-device.png" width="200" alt="總結"><br><sub><b>一站掌握</b><br>記帳、預算、股票、報表</sub></td>
+    <td align="center" width="50%"><img src="components/public/shots/home-desktop-light.webp" width="100%" alt="首頁（淺色）"><br><sub>淺色</sub></td>
+    <td align="center" width="50%"><img src="components/public/shots/home-desktop-dark.webp" width="100%" alt="首頁（深色）"><br><sub>深色</sub></td>
   </tr>
 </table>
 
-### App（Android）— 淺色主題
-
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/01-device-bottom.png" width="200" alt="儀表板"><br><sub><b>儀表板</b><br>資產全貌，一手掌握</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/02-device-bottom.png" width="200" alt="記帳"><br><sub><b>記帳</b><br>3 秒記一筆帳</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/03-device-bottom.png" width="200" alt="預算"><br><sub><b>預算</b><br>設定預算，避免超支</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/04-device-bottom.png" width="200" alt="持股"><br><sub><b>持股</b><br>台股持股，一手掌握</sub></td>
+    <td align="center" width="20%"><img src="components/public/shots/home-phone-light.webp" width="160" alt="首頁"><br><sub><b>首頁</b><br>這個月還能花多少</sub></td>
+    <td align="center" width="20%"><img src="components/public/shots/add-phone-light.webp" width="160" alt="記一筆"><br><sub><b>記一筆</b><br>可以直接打算式</sub></td>
+    <td align="center" width="20%"><img src="components/public/shots/transactions-phone-light.webp" width="160" alt="交易"><br><sub><b>交易</b><br>用店名、備註、金額找</sub></td>
+    <td align="center" width="20%"><img src="components/public/shots/invest-phone-light.webp" width="160" alt="投資"><br><sub><b>投資</b><br>今天的漲跌與總報酬</sub></td>
+    <td align="center" width="20%"><img src="components/public/shots/accounts-phone-light.webp" width="160" alt="帳戶"><br><sub><b>帳戶</b><br>總資產與信用卡欠款</sub></td>
   </tr>
   <tr>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/05-device-bottom.png" width="200" alt="已實現損益"><br><sub><b>已實現損益</b><br>清楚透明</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/06-device-bottom.png" width="200" alt="統計報表"><br><sub><b>統計報表</b><br>圖表看懂現金流向</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/07-device-bottom.png" width="200" alt="登入"><br><sub><b>登入</b><br>使用 Passkey 或已啟用的 Google 帳號</sub></td>
-    <td align="center" width="25%"><img src="docs/android-light/zh-TW/08-no-device.png" width="200" alt="總結"><br><sub><b>一站掌握</b><br>記帳、預算、股票、報表</sub></td>
-  </tr>
-</table>
-
-### Web 行銷截圖
-
-<table>
-  <tr>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/01-device-bottom.png" width="280" alt="儀表板"><br><sub><b>儀表板</b><br>資產全貌，一手掌握</sub></td>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/02-device-bottom.png" width="280" alt="記帳"><br><sub><b>記帳</b><br>3 秒記一筆帳</sub></td>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/03-device-bottom.png" width="280" alt="預算"><br><sub><b>預算</b><br>設定預算，避免超支</sub></td>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/04-device-bottom.png" width="280" alt="持股"><br><sub><b>持股</b><br>台股持股，一手掌握</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/05-device-bottom.png" width="280" alt="已實現損益"><br><sub><b>已實現損益</b><br>清楚透明</sub></td>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/06-device-bottom.png" width="280" alt="統計報表"><br><sub><b>統計報表</b><br>圖表看懂現金流向</sub></td>
-    <td align="center" width="25%"><img src="docs/web-marketing/zh-TW/07-device-bottom.png" width="280" alt="登入"><br><sub><b>登入</b><br>使用 Passkey 或已啟用的 Google 帳號</sub></td>
-    <td align="center" width="25%"></td>
+    <td align="center" width="20%"><img src="components/public/shots/home-phone-dark.webp" width="160" alt="首頁（深色）"></td>
+    <td align="center" width="20%"><img src="components/public/shots/add-phone-dark.webp" width="160" alt="記一筆（深色）"></td>
+    <td align="center" width="20%"><img src="components/public/shots/transactions-phone-dark.webp" width="160" alt="交易（深色）"></td>
+    <td align="center" width="20%"><img src="components/public/shots/invest-phone-dark.webp" width="160" alt="投資（深色）"></td>
+    <td align="center" width="20%"><img src="components/public/shots/accounts-phone-dark.webp" width="160" alt="帳戶（深色）"></td>
   </tr>
 </table>
 
@@ -211,6 +184,14 @@ WEB_DIR=web-dist ALLOWED_ORIGINS=http://localhost:3000 ./server/assetpilot
 請在專案的根目錄啟動，程式會讀取這裡的 `.env` 與 `changelog.json`。網頁資料夾用 `WEB_DIR` 指定，預設是 `web`，找不到就不會啟動。要使用 Restic 備份時，`PATH` 需要有 `restic` 與和資料庫相符的 `pg_dump`。
 
 建置容器映像使用 `docker build -t assetpilot .`。
+
+### 從 v7 升級到 v8
+
+v8 換成全新的介面，資料庫結構、登入狀態與設定都不變，備份後換成新的映像就可以。
+
+1. 按一次「立即備份」，再執行 `docker compose pull assetpilot` 與 `docker compose up -d`。
+2. **先更新伺服器，再更新手機 App。** 新的 App 連到 v7 的伺服器時，首頁會說明伺服器還沒更新，記帳與其他頁面照常能用。舊的 App 可以繼續連 v8 的伺服器。
+3. 需要時把映像換回 `es94111/assetpilot:7.0.1` 就能退回，v8 期間新增的資料都會保留。
 
 ### 從 v6 升級到 v7
 
@@ -469,7 +450,7 @@ docker compose exec assetpilot assetpilot rotate:key --rollback --rotation=<rota
 
 ### 管理後台自動輪換
 
-Keyring 啟用後，可在「管理員設定 → 系統設定 → 金鑰自動輪換」為各用途設定 1–3650 天的週期、設定預期副本數，並暫停或恢復排程。排程預設停用；啟用任一用途前，管理員必須確認資料庫備份已設定並測試。這是管理員確認，不是系統即時驗證備份健康狀態。
+Keyring 啟用後，可在「設定 → 管理後台 → 金鑰輪替」為各用途設定 1–3650 天的週期、設定預期副本數，並暫停或恢復排程。排程預設停用；啟用任一用途前，管理員必須確認資料庫備份已設定並測試。這是管理員確認，不是系統即時驗證備份健康狀態。
 
 每個副本會定期回報心跳，並針對 pending key 執行自我測試；所有近期副本均通過 readiness 且數量達預期值後才會切換金鑰。副本不足或安全檢查失敗時不會啟用金鑰，排程會暫停並在管理後台及伺服器日誌顯示狀態；短暫錯誤最多重試三次。舊 key 不會自動銷毀，須由管理員在確認資料、備份和匯出不再依賴它之後另行處理。外部通知尚未設定，請定期檢查管理後台與伺服器日誌。
 
@@ -504,7 +485,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### Passkey（WebAuthn）
 
-登入後可至「個人設定 → 安全」綁定。支援 Touch ID / Face ID / Windows Hello / 硬體金鑰。
+登入後到「設定 → 帳號」的登入方式新增。支援 Touch ID / Face ID / Windows Hello / 硬體金鑰。
 
 ---
 
@@ -512,17 +493,20 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### 收支與預算
 
-- **儀表板**：月份切換、總資產／收入／支出／淨額卡片、雙圓餅（含「（其他）」群組）、最近交易
-- **交易管理**：CRUD、跨帳戶轉帳（雙向配對）、批次刪除／變更分類／變更日期、未來交易標記
-- **預算管理**：月度總預算 + 分類預算；四段配色進度條；歷史與未來月份切換
-- **帳戶管理**：多幣別、銀行／信用卡／證券／現金，可排除特定帳戶於總資產統計
-- **分類管理**：父子兩層、自訂顏色、CSV 匯出匯入
-- **固定收支**：週期性收支自動產生交易，支援外幣；登入時 server-side 觸發、並發冪等保護
+- **首頁**：這個月還能花多少、比上月同期多花還是少花、總資產走勢、接下來七天要付的錢與待處理的事。區塊可以自己排順序或收起來
+- **記一筆**：任何頁面都能打開。金額可以直接打算式，依時間與習慣建議分類；沒收到伺服器回應時會說「不確定」，再送一次也不會變成兩筆
+- **交易**：依日期分組，可用帳戶、分類、標籤、金額與關鍵字篩選，條件都在網址上；轉帳是一列；可以批次改分類、改日期或刪除
+- **預算**：總預算加上分類預算，超過時標示出來；可以沿用上個月或照平常花的設定
+- **帳戶**：銀行、信用卡、證券、現金、電子錢包與多幣別；信用卡寫出這一期刷了多少、哪天結帳、還欠多少；可以不計入總資產
+- **目標與貸款**：存錢目標依實際存的速度估算哪天達成；貸款列出每期本金與利息
+- **分類與標籤**：父子兩層分類，可以自選顏色與順序；刪除前可以先把交易改到別的分類
+- **固定收支**：房租、薪水、訂閱到期時自動入帳，支援外幣，同一期不會記兩次
+- **行事曆**：每天花多少、哪天有固定收支與股利
 
 
 ### iPhone 手機通知自動記帳
 
-1. 在伺服器設定 `NOTIFICATION_AI_SETTINGS_KEY`。以超級管理員開啟 Web **管理後台 → 系統設定 → 手機通知自動記帳**，填入 OpenAI 相容的公開 HTTPS Base URL 或完整 `/chat/completions` 網址、API Key 和模型名稱。畫面預填 Gemini 官方相容端點與 `gemini-3.5-flash-lite`，請使用已開啟計費的 Gemini 專案。 [Gemini 相容 API](https://ai.google.dev/gemini-api/docs/openai) · [Gemini 資料使用條款](https://ai.google.dev/gemini-api/terms)
+1. 在伺服器設定 `NOTIFICATION_AI_SETTINGS_KEY`。以超級管理員開啟 Web **設定 → 管理後台 → 通知辨識**，填入 OpenAI 相容的公開 HTTPS Base URL 或完整 `/chat/completions` 網址、API Key 和模型名稱。畫面預填 Gemini 官方相容端點與 `gemini-3.5-flash-lite`，請使用已開啟計費的 Gemini 專案。 [Gemini 相容 API](https://ai.google.dev/gemini-api/docs/openai) · [Gemini 資料使用條款](https://ai.google.dev/gemini-api/terms)
 2. 儲存後用「測試連線」驗證合成消費通知。後端預設關閉，完成 App 端驗收後再開放使用。更換網址時重新輸入 Key。更換網址或模型後，iPhone 會要求重新同意。
 3. 在 iOS 27 或更新版本的 iPhone 開啟 **更多 → 設定與說明 → 設定 → 手機通知自動記帳**，確認辨識服務資料後啟用。在捷徑加入「收到通知」自動化和 AssetPilot 的「從通知建立記帳草稿」動作，設定來源及通知變數。已首次解鎖的 iPhone 可在允許鎖定時執行後由捷徑呼叫背景動作。 [Apple 通知觸發器](https://support.apple.com/en-us/guide/shortcuts/apd932ff833f/10.0/ios/27)
 4. 付款後在 **記帳 → 草稿 → 通知草稿** 核對幣別、金額、日期、商家及帳戶，於個人帳本確認入帳。草稿加密留在接收通知的 iPhone。若離線或遇到供應商限流，App 在前景連線時會到期重試。下次開啟 App 或執行捷徑也會處理等待重試的通知及清除逾期文字。
@@ -533,12 +517,12 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### 共享帳本（家庭／情侶）
 
-- 在「系統設定 → 共享帳本」建立**全新的空白帳本**；既有個人帳戶、分類與交易不會自動分享。
-- 每個共享帳本有一位 `owner`，可邀請 `editor`（可編輯）或 `viewer`（唯讀）、變更角色、移除成員、撤銷邀請與移交擁有權。邀請以 Email 寄送，7 天失效且只能由受邀信箱登入後接受一次。
+- 在「設定 → 共用帳本」建立**全新的空白帳本**；既有個人帳戶、分類與交易不會自動分享。
+- 每個共享帳本有一位 `owner`，可邀請 `editor`（可編輯）或 `viewer`（唯讀）、變更角色、移除成員、撤銷邀請、改名與移交擁有權。沒有其他成員時可以刪除帳本。邀請以 Email 寄送，7 天失效且只能由受邀信箱登入後接受一次。
 - 帳本邀請使用已設定的 SMTP 或 Resend 通道。正式部署請將 `APP_URL` 設為可信任的 HTTPS 公開網址。未設定寄信服務或寄送失敗時，API 回覆 503 並撤銷邀請。
 - 左側帳本選單切換帳戶、分類、交易（含附件／轉帳／還款）、預算、固定收支、CSV 匯入匯出及記帳報表的資料範圍。API 使用 `X-Ledger-Id`；直接開啟附件連結可使用 `ledgerId` query，兩者皆須通過即時成員授權。未指定時仍使用個人帳本。
 - 所有記帳寫入會記錄帳本、操作者 ID／Email／角色及成功、失敗或拒絕結果；擁有者可查閱近期活動。共享帳本的自動固定收支採建立時的帳本時區，viewer 的唯讀請求不會觸發共享帳本自動記帳。
-- **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，必須移交給另一位有效成員。
+- **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，要先移交給另一位成員，或刪除帳本。
 - Web 與行動 App 可切換已加入的帳本。MCP、API Token 及報表排程可使用已有相應權限的共享帳本；登入憑證、使用者偏好與個人搬遷包仍依帳號管理。離線記帳同步至建立佇列時所選的帳本。
 - 驗證：`server/internal/ledger` 的測試使用 PostgreSQL 驗證認證路由、邀請、角色、跨帳本參照及離開／移交／刪除。
 
@@ -562,14 +546,14 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### 統計與排程
 
-- **統計報表**：分類圓餅（單／雙）+ 月度趨勢 + 每日消費 + 自訂時間範圍；同型前一段對比 pill；圓餅扇區可點擊跳轉。Web 版另有收支熱力圖，可按日期查看交易
-- **排程寄送**支援多筆每日、每週和每月排程。每月可選 1–28 日或最後一天。主要寄信通道無法使用時，會採用已設定的備援。
+- **報表**：花在哪裡、每天或每月花多少，和前一段同樣長的期間比，並寫出主要差在哪一類；點分類或日期就能看是哪幾筆。網頁另有收支熱力圖與年度月表
+- **定期寄送報表**：每天、每週或每月寄到自己的信箱，時間到了就寄。每月可選 1–28 日或最後一天。主要寄信通道無法使用時，會採用已設定的備援
 
 ### AI 助理整合（MCP）
 
 - **MCP OAuth 2.1**：在 ChatGPT、Claude 等工具輸入 `https://<你的網域>/api/mcp`，透過瀏覽器登入 AssetPilot、確認權限並完成連線；完整支援 PKCE S256、rotating refresh token
 - **AI 記帳寫入**（可選）：在個別憑證開啟允許建立後，AI 可使用 `create_transaction` 或 `create_credit_card_repayment`。開啟允許更新備註則可使用 `update_transaction_note`。工具沒有刪除權限。
-- **逐憑證權限**：寫入能力預設關閉，於「設定 → MCP 連線」逐憑證開關
+- **逐憑證權限**：寫入能力預設關閉，在「設定 → AI 工具」逐一開關，也可以在這裡中斷連線
 - **AI 標記與還原**：交易列表為 AI 建立的交易顯示徽章，可一鍵還原
 
 > 正式環境啟用 MCP OAuth 前，務必將 `APP_URL` 設為對外 HTTPS origin。
@@ -661,17 +645,22 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 
 ### URL 直連
 
-任何頁面皆可直連、加入書籤；未登入訪客導向 `/login?next=<原 URL>`，登入後自動跳回。
+任何頁面都可以直接打開、加入書籤，篩選條件也在網址上。用到一半登入過期時，重新登入後會回到原本的頁面。
 
 | URL | 說明 |
 | --- | --- |
 | `/` | 公開首頁 |
 | `/login` | 登入頁 |
-| `/dashboard` | 儀表板 |
-| `/finance/transactions`, `/finance/reports`, `/finance/budget`, `/finance/accounts`, `/finance/categories`, `/finance/recurring`, `/finance/goals` | 收支管理與目標儲蓄 |
-| `/stocks`, `/stocks/transactions`, `/stocks/dividends`, `/stocks/realized` | 股票投資 |
-| `/settings/account`, `/settings/admin`, `/settings/export` | 設定（admin 僅管理員可見） |
-| `/settings/mcp`, `/settings/mcp-connections`, `/settings/api-integration` | MCP 連線、已連接 AI 工具、API 整合（Token 與 Webhook） |
+| `/dashboard` | 首頁 |
+| `/finance/transactions`, `/finance/calendar`, `/finance/invoices`, `/finance/reconciliation` | 交易、行事曆、發票、對帳 |
+| `/finance/accounts` | 帳戶 |
+| `/finance/budget`, `/finance/goals`, `/finance/recurring` | 預算、目標與貸款、固定收支 |
+| `/finance/reports`, `/finance/info-board` | 報表、年度月表 |
+| `/finance/categories`, `/finance/tags` | 分類、標籤
+| `/stocks/portfolio`, `/stocks/transactions`, `/stocks/dividends`, `/stocks/realized`, `/stocks/performance`, `/stocks/settings` | 持股、交易、股利、損益、績效、定期定額 |
+| `/settings`, `/settings/account`, `/settings/notifications`, `/settings/ledgers`, `/settings/export` | 設定總覽、帳號、通知、共用帳本、匯入匯出 |
+| `/settings/mcp`, `/settings/api-integration` | AI 工具、API 與 Webhook |
+| `/settings/admin` | 管理後台，只有管理員看得到 |
 | `/api-credits` | API 使用與授權 |
 
 ### 信用卡繳費

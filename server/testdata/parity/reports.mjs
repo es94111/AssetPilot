@@ -44,7 +44,7 @@ export function withReportChecks(request) {
     category('earned', '比對收入', 'income'),
     category('salary', '比對薪資', 'income', { parentId: '{{rep_earned}}' }),
     account('bank', { name: '比對銀行', category: 'bank', initialBalance: 1000.55 }),
-    account('usd', { name: '比對美元', category: 'bank', initialBalance: 12.34, currency: 'USD' }),
+    account('usd', { name: '比對美元', category: 'bank', initialBalance: 12, currency: 'USD' }),
     account('card', { name: '比對信用卡', category: 'credit_card', overseasFeeRate: 1.5 }),
     // 時鐘固定時同一天的交易沒有先後，所以每天一筆。外幣消費會多一筆手續費，放在最前面。
     entry('foreign', 20, monthsAgo(1, '02'), 'lunch', { currency: 'USD', originalAmount: 20, fxRate: 31.5, accountId: '{{rep_card}}' }, { rep_fee: '/feeId' }),

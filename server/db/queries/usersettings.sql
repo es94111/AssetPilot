@@ -35,3 +35,10 @@ SELECT timezone FROM users WHERE id = $1 FOR NO KEY UPDATE;
 
 -- name: UsersettingsSetTimezone :exec
 UPDATE users SET timezone = @timezone WHERE id = @id;
+
+-- name: UsersettingsLockDashboard :one
+SELECT dashboard_layout FROM user_settings WHERE user_id = $1 FOR UPDATE;
+
+-- name: UsersettingsSetDashboard :exec
+-- 首頁的設定沒有版本，也不動 updated_at：那是幣別設定的版本。
+UPDATE user_settings SET dashboard_layout = @dashboard_layout::text WHERE user_id = @user_id;

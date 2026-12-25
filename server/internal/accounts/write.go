@@ -94,12 +94,21 @@ func closingDay(v any) (*int64, error) {
 	return day, nil
 }
 
-func initialBalance(v any) (float64, error) {
+// initialBalance 讀取期初餘額。台幣是整數，外幣有兩位小數。v6 的外幣也只存整數。
+func initialBalance(v any, currency string) (float64, error) {
 	n := jsin.Number(v)
 	if math.IsNaN(n) || math.IsInf(n, 0) {
 		return 0, invalid("initialBalance", "初始餘額必須為有限數值")
 	}
-	return money.JSRound(n) + 0, nil
+	return roundBalance(n, currency), nil
+}
+
+// roundBalance 把金額取到帳戶幣別的位數。加 0 讓 -0 變成 0。
+func roundBalance(n float64, currency string) float64 {
+	if currency == "TWD" {
+		return money.JSRound(n) + 0
+	}
+	return money.Round2(n) + 0
 }
 
 func linkedBank(ctx context.Context, q *dbq.Queries, ownerID, id string) (*string, error) {
@@ -126,13 +135,40 @@ func Create(ctx context.Context, tx pgx.Tx, ownerID string, body jsin.Body, now 
 	if err := lock(ctx, tx, ownerID, "accounts"); err != nil {
 		return Account{}, err
 	}
+	return insert(ctx, tx, ownerID, ids.New(), body, now)
+}
+
+type createdAccount struct {
+	Account
+	Inserted *bool `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一個
+}
+
+// createOnce 用同一個 ref 再送一次時，回傳第一次存好的那個帳戶現在的內容，不檢查也不修改。
+func createOnce(ctx context.Context, tx pgx.Tx, ownerID, ref string, body jsin.Body, now time.Time) (out createdAccount, err error) {
+	if err := lock(ctx, tx, ownerID, "accounts"); err != nil {
+		return out, err
+	}
+	id := ids.FromRef("account", ownerID, ref)
+	row, err := dbq.New(tx).AccountsGet(ctx, dbq.AccountsGetParams{ID: id, UserID: ownerID})
+	if err == nil {
+		return createdAccount{fromRow(row), new(false)}, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return out, err
+	}
+	a, err := insert(ctx, tx, ownerID, id, body, now)
+	return createdAccount{a, new(true)}, err
+}
+
+// insert 要在取得 accounts 鎖之後呼叫。
+func insert(ctx context.Context, tx pgx.Tx, ownerID, id string, body jsin.Body, now time.Time) (Account, error) {
 	q := dbq.New(tx)
 	name, err := accountName(truthyText(body["name"]))
 	if err != nil {
 		return Account{}, err
 	}
 	a := Account{
-		ID: ids.New(), Name: name, Category: CategoryOf(body["category"], truthyText(body["accountType"])),
+		ID: id, Name: name, Category: CategoryOf(body["category"], truthyText(body["accountType"])),
 		Currency: money.NormalizeCurrency(truthyText(body["currency"])), Icon: NormalizeIcon(truthyText(body["icon"])),
 		ExcludeFromTotal: jsin.Truthy(body["excludeFromTotal"]), UpdatedAt: now.UnixMilli(),
 	}
@@ -154,7 +190,7 @@ func Create(ctx context.Context, tx pgx.Tx, ownerID string, body jsin.Body, now 
 			}
 		}
 	}
-	if a.InitialBalance, err = initialBalance(body["initialBalance"]); err != nil {
+	if a.InitialBalance, err = initialBalance(body["initialBalance"], a.Currency); err != nil {
 		return Account{}, err
 	}
 	return a, q.AccountsInsert(ctx, dbq.AccountsInsertParams{
@@ -235,11 +271,13 @@ func Update(ctx context.Context, tx pgx.Tx, ownerID, id string, body jsin.Body, 
 		}
 	}
 	if v, ok := body["initialBalance"]; ok {
-		balance, err := initialBalance(v)
+		balance, err := initialBalance(v, currency)
 		if err != nil {
 			return Account{}, err
 		}
 		next.InitialBalance = &balance
+	} else if currency != oldCurrency { // 外幣改成台幣時，原本的小數也要取整
+		next.InitialBalance = new(roundBalance(deref(old.InitialBalance), currency))
 	}
 	row, err := q.AccountsUpdate(ctx, next)
 	if err != nil {

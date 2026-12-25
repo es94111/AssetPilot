@@ -11,6 +11,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/recurring"
 	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/usersettings"
@@ -205,6 +207,9 @@ func loadSchedules(ctx context.Context, q *dbq.Queries, ownerID string, bank ban
 		usable := false
 		if isBank {
 			in.AccountCurrency, in.AccountRate = account.currency, account.rate
+			if money.NormalizeCurrency(in.Currency) != money.NormalizeCurrency(account.currency) {
+				in.Amount = recurring.InTWD(r.Amount, r.Currency) // 幣別不同時，帳戶扣的是入帳的台幣金額
+			}
 			if s.Amount, usable, err = accountImpact(in); err != nil {
 				return nil, 0, err
 			}

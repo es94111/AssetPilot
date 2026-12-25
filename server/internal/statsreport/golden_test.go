@@ -21,7 +21,7 @@ func TestEmailMatchesNode(t *testing.T) {
 		Totals      dbq.StatsReportTotalsRow
 		Accounts    []dbq.StatsReportAccountsRow
 		Entries     []dbq.AccountsOwnerEntriesRow
-		Categories  []dbq.StatsReportTopCategoriesRow
+		Categories  []topCategory
 		Recent      []dbq.StatsReportRecentRow
 		Days        []dbq.StatsReportDailyRow
 		Stocks      []dbq.StatsReportStocksRow

@@ -1,0 +1,809 @@
+{
+ "comment": "分類的圖示與顏色，網頁和 App 共用。icons 與 tones 由上往下比對，名稱（轉小寫）包含任何一個詞就採用。圖示先看自己的名稱，再看父分類。顏色看父分類（沒有才看自己）：正好是新的分類色就用它；是舊的預設色或沒有顏色時依名稱；其他自訂顏色取最接近的一格。0 是「其他」。",
+ "icons": [
+  {
+   "icon": "bike",
+   "words": [
+    "uber eats",
+    "foodpanda",
+    "外送"
+   ]
+  },
+  {
+   "icon": "coffee",
+   "words": [
+    "咖啡",
+    "coffee",
+    "cafe",
+    "拿鐵"
+   ]
+  },
+  {
+   "icon": "cup-soda",
+   "words": [
+    "飲料",
+    "飲品",
+    "手搖",
+    "茶",
+    "drink",
+    "tea",
+    "boba"
+   ]
+  },
+  {
+   "icon": "beer",
+   "words": [
+    "酒",
+    "beer",
+    "wine",
+    "bar"
+   ]
+  },
+  {
+   "icon": "cookie",
+   "words": [
+    "點心",
+    "甜點",
+    "零食",
+    "蛋糕",
+    "snack",
+    "dessert"
+   ]
+  },
+  {
+   "icon": "egg-fried",
+   "words": [
+    "早餐",
+    "breakfast"
+   ]
+  },
+  {
+   "icon": "soup",
+   "words": [
+    "午餐",
+    "晚餐",
+    "宵夜",
+    "lunch",
+    "dinner"
+   ]
+  },
+  {
+   "icon": "carrot",
+   "words": [
+    "食材",
+    "買菜",
+    "蔬果",
+    "市場",
+    "grocery",
+    "groceries"
+   ]
+  },
+  {
+   "icon": "store",
+   "words": [
+    "超市",
+    "便利商店",
+    "超商",
+    "量販"
+   ]
+  },
+  {
+   "icon": "car-taxi-front",
+   "words": [
+    "計程車",
+    "taxi",
+    "uber"
+   ]
+  },
+  {
+   "icon": "fuel",
+   "words": [
+    "加油",
+    "油錢",
+    "充電",
+    "fuel",
+    "gas"
+   ]
+  },
+  {
+   "icon": "square-parking",
+   "words": [
+    "停車",
+    "parking"
+   ]
+  },
+  {
+   "icon": "train-front",
+   "words": [
+    "高鐵",
+    "火車",
+    "台鐵",
+    "train"
+   ]
+  },
+  {
+   "icon": "tram-front",
+   "words": [
+    "大眾運輸",
+    "捷運",
+    "公車",
+    "輕軌",
+    "mrt",
+    "metro",
+    "bus",
+    "subway"
+   ]
+  },
+  {
+   "icon": "bike",
+   "words": [
+    "單車",
+    "腳踏車",
+    "youbike",
+    "bike"
+   ]
+  },
+  {
+   "icon": "wrench",
+   "words": [
+    "保養廠",
+    "維修",
+    "修車",
+    "修繕",
+    "repair"
+   ]
+  },
+  {
+   "icon": "sparkles",
+   "words": [
+    "美妝",
+    "保養",
+    "美容",
+    "美髮",
+    "剪髮",
+    "化妝",
+    "beauty"
+   ]
+  },
+  {
+   "icon": "shopping-basket",
+   "words": [
+    "日用品",
+    "生活用品",
+    "daily"
+   ]
+  },
+  {
+   "icon": "shirt",
+   "words": [
+    "服飾",
+    "衣服",
+    "鞋",
+    "cloth",
+    "fashion"
+   ]
+  },
+  {
+   "icon": "laptop",
+   "words": [
+    "3c",
+    "電腦",
+    "手機",
+    "相機",
+    "電子"
+   ]
+  },
+  {
+   "icon": "refrigerator",
+   "words": [
+    "家電",
+    "家具",
+    "傢俱",
+    "appliance"
+   ]
+  },
+  {
+   "icon": "clapperboard",
+   "words": [
+    "電影",
+    "影音",
+    "演唱會",
+    "展覽",
+    "movie",
+    "concert"
+   ]
+  },
+  {
+   "icon": "gamepad-2",
+   "words": [
+    "遊戲",
+    "game"
+   ]
+  },
+  {
+   "icon": "plane",
+   "words": [
+    "旅遊",
+    "旅行",
+    "機票",
+    "飯店",
+    "住宿",
+    "出國",
+    "travel",
+    "flight",
+    "hotel"
+   ]
+  },
+  {
+   "icon": "dumbbell",
+   "words": [
+    "運動",
+    "健身",
+    "球",
+    "gym",
+    "fitness",
+    "sport"
+   ]
+  },
+  {
+   "icon": "tv",
+   "words": [
+    "訂閱",
+    "串流",
+    "會員",
+    "netflix",
+    "subscription",
+    "stream"
+   ]
+  },
+  {
+   "icon": "music",
+   "words": [
+    "音樂",
+    "music"
+   ]
+  },
+  {
+   "icon": "flame",
+   "words": [
+    "瓦斯",
+    "gas費"
+   ]
+  },
+  {
+   "icon": "droplets",
+   "words": [
+    "水電",
+    "水費",
+    "電費",
+    "water",
+    "electric"
+   ]
+  },
+  {
+   "icon": "wifi",
+   "words": [
+    "網路",
+    "電信",
+    "電話",
+    "手機費",
+    "internet",
+    "phone"
+   ]
+  },
+  {
+   "icon": "building-2",
+   "words": [
+    "管理費",
+    "社區"
+   ]
+  },
+  {
+   "icon": "house",
+   "words": [
+    "房租",
+    "房貸",
+    "租金",
+    "居住",
+    "住宅",
+    "住家",
+    "rent",
+    "mortgage",
+    "housing"
+   ]
+  },
+  {
+   "icon": "pill",
+   "words": [
+    "藥",
+    "pharmacy",
+    "medicine"
+   ]
+  },
+  {
+   "icon": "smile",
+   "words": [
+    "牙",
+    "dental"
+   ]
+  },
+  {
+   "icon": "clipboard-plus",
+   "words": [
+    "健檢",
+    "檢查"
+   ]
+  },
+  {
+   "icon": "leaf",
+   "words": [
+    "保健",
+    "維他命",
+    "營養"
+   ]
+  },
+  {
+   "icon": "stethoscope",
+   "words": [
+    "掛號",
+    "看病",
+    "門診",
+    "醫生",
+    "醫院",
+    "診所",
+    "doctor",
+    "clinic",
+    "hospital"
+   ]
+  },
+  {
+   "icon": "book-open",
+   "words": [
+    "書",
+    "雜誌",
+    "book"
+   ]
+  },
+  {
+   "icon": "monitor-play",
+   "words": [
+    "線上課程",
+    "課程",
+    "course"
+   ]
+  },
+  {
+   "icon": "pencil",
+   "words": [
+    "補習",
+    "才藝",
+    "文具"
+   ]
+  },
+  {
+   "icon": "graduation-cap",
+   "words": [
+    "學費",
+    "教育",
+    "學習",
+    "考試",
+    "education",
+    "tuition",
+    "study"
+   ]
+  },
+  {
+   "icon": "paw-print",
+   "words": [
+    "寵物",
+    "貓",
+    "狗",
+    "毛小孩",
+    "pet"
+   ]
+  },
+  {
+   "icon": "baby",
+   "words": [
+    "小孩",
+    "孩子",
+    "育兒",
+    "寶寶",
+    "尿布",
+    "baby",
+    "kid"
+   ]
+  },
+  {
+   "icon": "shield-check",
+   "words": [
+    "保險",
+    "insurance"
+   ]
+  },
+  {
+   "icon": "landmark",
+   "words": [
+    "稅",
+    "規費",
+    "tax"
+   ]
+  },
+  {
+   "icon": "hand-heart",
+   "words": [
+    "捐款",
+    "奉獻",
+    "donation",
+    "charity"
+   ]
+  },
+  {
+   "icon": "gift",
+   "words": [
+    "禮",
+    "紅包",
+    "贈",
+    "gift"
+   ]
+  },
+  {
+   "icon": "triangle-alert",
+   "words": [
+    "罰"
+   ]
+  },
+  {
+   "icon": "percent",
+   "words": [
+    "手續費",
+    "fee"
+   ]
+  },
+  {
+   "icon": "trophy",
+   "words": [
+    "獎金",
+    "年終",
+    "bonus"
+   ]
+  },
+  {
+   "icon": "clock",
+   "words": [
+    "加班"
+   ]
+  },
+  {
+   "icon": "sprout",
+   "words": [
+    "股利",
+    "配息",
+    "股息",
+    "dividend"
+   ]
+  },
+  {
+   "icon": "piggy-bank",
+   "words": [
+    "利息",
+    "存款",
+    "interest"
+   ]
+  },
+  {
+   "icon": "chart-line",
+   "words": [
+    "投資",
+    "股票",
+    "資本利得",
+    "基金",
+    "etf",
+    "invest",
+    "stock"
+   ]
+  },
+  {
+   "icon": "laptop-minimal",
+   "words": [
+    "接案",
+    "兼職",
+    "打工",
+    "家教",
+    "freelance",
+    "part-time"
+   ]
+  },
+  {
+   "icon": "banknote",
+   "words": [
+    "薪",
+    "工資",
+    "收入",
+    "salary",
+    "wage",
+    "payroll",
+    "income"
+   ]
+  },
+  {
+   "icon": "credit-card",
+   "words": [
+    "信用卡",
+    "卡費",
+    "還款",
+    "credit",
+    "repay"
+   ]
+  },
+  {
+   "icon": "arrow-left-right",
+   "words": [
+    "轉帳",
+    "transfer"
+   ]
+  },
+  {
+   "icon": "utensils",
+   "words": [
+    "餐飲",
+    "飲食",
+    "食",
+    "吃",
+    "外食",
+    "餐",
+    "food",
+    "meal",
+    "eat",
+    "restaurant"
+   ]
+  },
+  {
+   "icon": "car",
+   "words": [
+    "交通",
+    "車",
+    "transport",
+    "car"
+   ]
+  },
+  {
+   "icon": "shopping-bag",
+   "words": [
+    "購物",
+    "網購",
+    "百貨",
+    "shop",
+    "mall"
+   ]
+  },
+  {
+   "icon": "party-popper",
+   "words": [
+    "娛樂",
+    "休閒",
+    "興趣",
+    "entertain",
+    "fun",
+    "hobby"
+   ]
+  },
+  {
+   "icon": "heart-pulse",
+   "words": [
+    "醫療",
+    "健康",
+    "health",
+    "medical"
+   ]
+  },
+  {
+   "icon": "circle-ellipsis",
+   "words": [
+    "其他",
+    "雜",
+    "misc",
+    "other"
+   ]
+  }
+ ],
+ "tones": [
+  {
+   "tone": 1,
+   "words": [
+    "餐飲",
+    "飲食",
+    "食",
+    "吃",
+    "外食",
+    "早餐",
+    "午餐",
+    "晚餐",
+    "飲料",
+    "咖啡",
+    "點心",
+    "food",
+    "meal",
+    "restaurant"
+   ]
+  },
+  {
+   "tone": 2,
+   "words": [
+    "交通",
+    "車",
+    "通勤",
+    "捷運",
+    "加油",
+    "停車",
+    "transport"
+   ]
+  },
+  {
+   "tone": 4,
+   "words": [
+    "居住",
+    "住",
+    "房",
+    "水電",
+    "瓦斯",
+    "網路",
+    "電信",
+    "管理費",
+    "家",
+    "housing",
+    "rent",
+    "utility"
+   ]
+  },
+  {
+   "tone": 10,
+   "words": [
+    "醫療",
+    "健康",
+    "藥",
+    "牙",
+    "保健",
+    "health",
+    "medical"
+   ]
+  },
+  {
+   "tone": 6,
+   "words": [
+    "教育",
+    "學",
+    "書",
+    "課程",
+    "education"
+   ]
+  },
+  {
+   "tone": 9,
+   "words": [
+    "旅遊",
+    "旅行",
+    "出國",
+    "travel"
+   ]
+  },
+  {
+   "tone": 5,
+   "words": [
+    "娛樂",
+    "休閒",
+    "遊戲",
+    "訂閱",
+    "運動",
+    "興趣",
+    "entertain",
+    "fun"
+   ]
+  },
+  {
+   "tone": 3,
+   "words": [
+    "購物",
+    "服飾",
+    "美妝",
+    "網購",
+    "日用",
+    "生活",
+    "shop"
+   ]
+  },
+  {
+   "tone": 8,
+   "words": [
+    "寵物",
+    "小孩",
+    "孩子",
+    "家人",
+    "孝親",
+    "pet",
+    "kid"
+   ]
+  },
+  {
+   "tone": 7,
+   "words": [
+    "薪",
+    "工資",
+    "獎金",
+    "兼職",
+    "接案",
+    "投資",
+    "股利",
+    "利息",
+    "收入",
+    "保險",
+    "稅",
+    "salary",
+    "bonus",
+    "income",
+    "invest"
+   ]
+  },
+  {
+   "tone": 0,
+   "words": [
+    "其他",
+    "雜",
+    "other"
+   ]
+  }
+ ],
+ "oldDefaults": [
+  "#06b6d4",
+  "#0891b2",
+  "#0e7490",
+  "#10b981",
+  "#14b8a6",
+  "#155e75",
+  "#22d3ee",
+  "#2563eb",
+  "#2dd4bf",
+  "#334155",
+  "#34d399",
+  "#3b82f6",
+  "#475569",
+  "#52525b",
+  "#5b21b6",
+  "#5eead4",
+  "#60a5fa",
+  "#6366f1",
+  "#64748b",
+  "#6d28d9",
+  "#71717a",
+  "#7c3aed",
+  "#818cf8",
+  "#8b5cf6",
+  "#93c5fd",
+  "#94a3b8",
+  "#a16207",
+  "#a1a1aa",
+  "#a5b4fc",
+  "#a78bfa",
+  "#be185d",
+  "#c2410c",
+  "#ca8a04",
+  "#d97706",
+  "#db2777",
+  "#dc2626",
+  "#ea580c",
+  "#eab308",
+  "#ec4899",
+  "#ef4444",
+  "#f472b6",
+  "#f59e0b",
+  "#f87171",
+  "#f97316",
+  "#f9a8d4",
+  "#facc15",
+  "#fb923c",
+  "#fbbf24",
+  "#fca5a5",
+  "#fdba74",
+  "#fde047"
+ ]
+}

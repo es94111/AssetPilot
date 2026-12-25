@@ -20,6 +20,10 @@ SELECT t.id, t.amount::text AS amount, t.date, t.category_id, t.type,
  WHERE t.user_id = @user_id AND t.date >= @from_date AND t.date <= @to_date AND t.exclude_from_stats = 0 AND t.type IN ('income', 'expense')
  ORDER BY t.date;
 
+-- name: ReportsAnyEntry :one
+-- 這段期間有沒有記過帳，不分類型，也包含不列入統計的。
+SELECT EXISTS (SELECT FROM transactions WHERE user_id = @user_id AND date >= @from_date AND date <= @to_date);
+
 -- name: ReportsExpenseCategories :many
 SELECT c.id, c.name AS cat_name, c.color AS cat_color, c.parent_id AS cat_parent_id,
        p.name AS cat_parent_name, p.color AS cat_parent_color

@@ -67,6 +67,10 @@ FROM stock_transactions st WHERE st.id = $1 AND st.user_id = $2 FOR UPDATE;
 -- name: StockTradesZeroPriceBuy :one
 SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE id = $1 AND user_id = $2 AND type = 'buy' AND price = 0);
 
+-- name: StockTradesBooked :one
+-- 帶 clientRef 重送時，看第一次有沒有存好。
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE id = $1 AND user_id = $2);
+
 -- name: StockTradesInsert :exec
 INSERT INTO stock_transactions (id, user_id, stock_id, date, type, shares, price, fee, tax, account_id, note, created_at,
   tax_auto_calculated, day_trade, linked_dividend_id, realized_pl, recurring_plan_id, period_start_date)

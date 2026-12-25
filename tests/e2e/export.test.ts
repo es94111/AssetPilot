@@ -7,12 +7,12 @@ test('user can export transactions as CSV', async ({ authedPage, testUser }) => 
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 999, note: 'E2E 匯出測試' });
 
   await authedPage.goto('/settings/export');
-  await expect(authedPage.getByRole('heading', { name: '資料匯出匯入' }).first()).toBeVisible();
+  await expect(authedPage.getByRole('heading', { name: '設定', level: 1 })).toBeVisible();
   await expect(authedPage.getByRole('heading', { name: 'Restic 定期備份' })).toHaveCount(0);
 
-  const transactionsSection = authedPage.locator('section').filter({ hasText: '交易記錄' }).first();
+  const transactionsSection = authedPage.getByRole('region', { name: '拿去試算表看' });
   const downloadPromise = authedPage.waitForEvent('download');
-  await transactionsSection.getByRole('button', { name: '匯出 CSV' }).click();
+  await transactionsSection.getByRole('button', { name: '匯出 CSV：交易記錄' }).click();
   const download = await downloadPromise;
 
   expect(download.suggestedFilename()).toMatch(/\.csv$/i);
@@ -71,13 +71,13 @@ test('user can export transactions as XLSX', async ({ authedPage, testUser }) =>
   });
 
   await authedPage.goto('/settings/export');
-  await expect(authedPage.getByRole('heading', { name: '資料匯出匯入' }).first()).toBeVisible();
+  await expect(authedPage.getByRole('heading', { name: '設定', level: 1 })).toBeVisible();
 
   // 匯出頁可選擇 CSV 或 XLSX。
   await authedPage.getByLabel('匯出格式').selectOption('xlsx');
 
-  const transactionsSection = authedPage.locator('section').filter({ hasText: '交易記錄' }).first();
-  await transactionsSection.getByRole('button', { name: '匯出 Excel' }).click();
+  const transactionsSection = authedPage.getByRole('region', { name: '拿去試算表看' });
+  await transactionsSection.getByRole('button', { name: '匯出 Excel：交易記錄' }).click();
 
   await expect.poll(() => authedPage.evaluate(() => (window as typeof window & { __xlsxBytes?: number }).__xlsxBytes || 0)).toBeGreaterThan(0);
   const suggestedName = await authedPage.evaluate(() => (window as typeof window & { __xlsxName?: string }).__xlsxName || '');

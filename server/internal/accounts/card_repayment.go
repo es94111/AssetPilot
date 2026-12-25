@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"math"
 	"slices"
 
@@ -194,6 +195,8 @@ type RepaymentOrder struct {
 	InputMode       string
 	Details         []AllocationDetail
 	AICreated       bool // 由 MCP 建立時為 true
+	// SummaryID 是摘要的識別碼，留空時自動產生。同一次還款的重送用 RepaymentID，才找得到第一次的結果。
+	SummaryID string
 }
 
 // RepaymentResult 對應 ExecuteRepaymentResult。
@@ -212,13 +215,15 @@ type repaymentSnapshot struct {
 	DebtAtWrite          float64 `json:"debtAtWrite"`
 	TransferOutID        string  `json:"transferOutId"`
 	TransferInID         string  `json:"transferInId"`
+	// BalanceAfter 是當時回傳的還款後餘額，重送時才能回傳一樣的結果。只有帶 clientRef 的還款才有。
+	BalanceAfter *float64 `json:"balanceAfter,omitempty"`
 }
 
 // ExecuteRepayment 對應 executeRepayment，每張卡寫入轉出、轉入各一筆，再寫一筆摘要。
 // 必須先呼叫 LockRepayment，並在上鎖後才算出 Details。
 func ExecuteRepayment(ctx context.Context, tx pgx.Tx, o RepaymentOrder, nowMS int64) (RepaymentResult, error) {
 	q := dbq.New(tx)
-	result := RepaymentResult{SummaryID: ids.New(), Allocations: []PublicAllocation{}}
+	result := RepaymentResult{SummaryID: cmp.Or(o.SummaryID, ids.New()), Allocations: []PublicAllocation{}}
 	snapshots := []repaymentSnapshot{}
 	for _, d := range o.Details {
 		out := dbq.AccountsInsertRepaymentEntryParams{
@@ -237,9 +242,14 @@ func ExecuteRepayment(ctx context.Context, tx pgx.Tx, o RepaymentOrder, nowMS in
 				return RepaymentResult{}, err
 			}
 		}
-		snapshots = append(snapshots, repaymentSnapshot{
-			d.Card.ID, d.Card.Name, d.Card.Currency, d.Amount, d.InOriginal, d.Card.Debt, out.ID, in.ID,
-		})
+		snapshot := repaymentSnapshot{
+			CardID: d.Card.ID, CardName: d.Card.Name, CardCurrency: d.Card.Currency, Amount: d.Amount, AmountInCardCurrency: d.InOriginal,
+			DebtAtWrite: d.Card.Debt, TransferOutID: out.ID, TransferInID: in.ID,
+		}
+		if o.SummaryID != "" {
+			snapshot.BalanceAfter = &d.BalanceAfter
+		}
+		snapshots = append(snapshots, snapshot)
 		result.Allocations = append(result.Allocations, d.Public())
 	}
 	allocations, err := json.Marshal(snapshots)
@@ -251,6 +261,38 @@ func ExecuteRepayment(ctx context.Context, tx pgx.Tx, o RepaymentOrder, nowMS in
 		FromAccountName: o.FromAccountName, FromCurrency: o.FromCurrency, TotalAmount: o.Total,
 		InputMode: o.InputMode, Allocations: string(allocations), NowMs: nowMS,
 	})
+}
+
+// RepaymentID 是帶 clientRef 的還款摘要。不用交易的 client_ref 記，因為刪掉那筆交易以後就認不出重送了。
+func RepaymentID(ownerID, clientRef string) string {
+	return ids.FromRef("credit-card-repayment", ownerID, clientRef)
+}
+
+// BookedRepayment 是已經寫入的還款，內容是第一次的結果，不受之後的修改或刪除影響。
+type BookedRepayment struct {
+	RepaymentResult
+	Date, FromAccountID, Currency string
+	Total                         float64
+}
+
+// FindRepayment 找出已經寫入的還款，沒有時是 nil。要在 LockRepayment 之後呼叫，同時送出的兩次才會有先後。
+func FindRepayment(ctx context.Context, tx pgx.Tx, ownerID, summaryID string) (*BookedRepayment, error) {
+	s, err := dbq.New(tx).AccountsRepaymentSummary(ctx, dbq.AccountsRepaymentSummaryParams{ID: summaryID, UserID: ownerID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var snapshots []repaymentSnapshot
+	if err := json.Unmarshal([]byte(s.Allocations), &snapshots); err != nil {
+		return nil, err
+	}
+	out := &BookedRepayment{RepaymentResult{s.ID, []PublicAllocation{}}, s.Date, s.FromAccountID, s.FromCurrency, s.TotalAmount}
+	for _, a := range snapshots {
+		out.Allocations = append(out.Allocations, PublicAllocation{a.CardID, a.CardName, a.CardCurrency, a.Amount, a.AmountInCardCurrency, deref(a.BalanceAfter)})
+	}
+	return out, nil
 }
 
 // AllocationStatus 是還款摘要裡一張卡的現況。

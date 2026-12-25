@@ -49,6 +49,7 @@ var allowedMetadata = set(
 	"unlinked_google", "disabled_webhook_count", "removed_push_subscription_count",
 	"purpose", "rotation_id", "error_code",
 	"provider", "status", "source", "fields", "enabled",
+	"ledger_name",
 	"intervalHours", "retentionDays", "minimumSnapshots", "runId",
 )
 

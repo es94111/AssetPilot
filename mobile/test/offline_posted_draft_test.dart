@@ -39,10 +39,18 @@ void main() {
     );
     await tester.pumpWidget(const MaterialApp(home: OfflineDraftsScreen()));
     await tester.pumpAndSettle();
-    expect(find.text(trKey('offlineDraftsSynced')), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.delete_outline));
+    expect(
+      find.text(trKey('uiAppTxDraftPosted', {'count': 1})),
+      findsOneWidget,
+    );
+    expect(find.text(trKey('uiAppTxDraftPostedHint')), findsOneWidget);
+    await tester.tap(find.text(trKey('uiAppTxDraftDiscard')));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    // 說明前面還寫了是哪一筆。
+    expect(
+      find.textContaining(trKey('offlineDraftsDiscardPostedHint')),
+      findsOneWidget,
+    );
     expect(find.textContaining('不會計入任何帳目'), findsNothing);
   });
 
@@ -99,13 +107,11 @@ void main() {
             ),
           );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('uxTransactionDetails')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.photo_library_outlined));
+      await tester.tap(find.byKey(const ValueKey('add-photo')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(trKey('mobileLegacyChooseFromGallery')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('commonSave')).last);
+      await tester.tap(find.text(trKey('uiAddSave')));
       var said = false;
       for (var i = 0; i < 40; i++) {
         await tester.runAsync(

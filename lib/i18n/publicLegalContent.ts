@@ -7,26 +7,22 @@ function links(t: TranslateFn) {
   return [
     {
       href: "/privacy",
-      icon: "shield-check",
       label: t("public.common.privacy"),
     },
     {
       href: "/terms",
-      icon: "file-text",
       label: t("public.common.terms"),
     },
     {
       href: "/api-credits",
-      icon: "plug",
       label: t("public.common.apiCredits"),
     },
-    { href: "/", icon: "house", label: t("public.common.backHome") },
+    { href: "/", label: t("public.common.backHome") },
   ];
 }
 
 const zhTermsSections: LegalDocumentContent["sections"] = [
   {
-    icon: "info",
     title: "服務說明",
     blocks: [
       {
@@ -44,7 +40,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "lock-keyhole",
     title: "帳號與存取",
     blocks: [
       { type: "h3", text: "帳號建立" },
@@ -69,7 +64,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "user-check",
     title: "使用者責任",
     blocks: [
       { type: "p", text: "使用本服務時，您同意：" },
@@ -85,7 +79,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "ban",
     title: "禁止行為",
     blocks: [
       { type: "p", text: "使用本服務時，嚴格禁止以下行為：" },
@@ -108,7 +101,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "database",
     title: "資料所有權",
     blocks: [
       { type: "h3", text: "您的資料" },
@@ -134,7 +126,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "server",
     title: "服務可用性",
     blocks: [
       {
@@ -149,7 +140,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "circle-alert",
     title: "免責聲明",
     blocks: [
       {
@@ -163,7 +153,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "scale",
     title: "責任限制",
     blocks: [
       {
@@ -177,7 +166,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "file-pen-line",
     title: "條款修改",
     blocks: [
       {
@@ -191,7 +179,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "power",
     title: "終止服務",
     blocks: [
       { type: "h3", text: "使用者終止" },
@@ -207,7 +194,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "mail",
     title: "聯絡方式",
     blocks: [
       {
@@ -220,7 +206,6 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
 
 const zhPrivacySections: LegalDocumentContent["sections"] = [
   {
-    icon: "globe",
     title: "適用範圍",
     blocks: [
       {
@@ -238,7 +223,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "database",
     title: "收集的資料",
     blocks: [
       { type: "h3", text: "帳號資料" },
@@ -280,7 +264,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "target",
     title: "資料使用目的",
     blocks: [
       {
@@ -300,7 +283,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "lock",
     title: "資料儲存與安全",
     blocks: [
       { type: "h3", text: "加密儲存" },
@@ -330,7 +312,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "share-2",
     title: "資料分享",
     blocks: [
       {
@@ -359,7 +340,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "cookie",
     title: "Cookie 與本地儲存",
     blocks: [
       {
@@ -373,7 +353,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "plug",
     title: "第三方服務整合",
     blocks: [
       {
@@ -391,7 +370,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "shield-user",
     title: "您的權利",
     blocks: [
       {
@@ -410,7 +388,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "history",
     title: "資料保留期限",
     blocks: [
       {
@@ -420,7 +397,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "file-pen-line",
     title: "政策更新",
     blocks: [
       {
@@ -431,7 +407,6 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
     ],
   },
   {
-    icon: "mail",
     title: "聯絡我們",
     blocks: [
       {
@@ -450,8 +425,6 @@ export function getLegalContent(
     return {
       title: t("public.common.terms"),
       subtitle: "使用本服務前，請詳細閱讀以下條款。繼續使用即表示您同意本條款之內容。",
-      icon: "file-text",
-      heroClass: "bg-gradient-to-br from-slate-800 to-slate-700",
       tocTitle: "目錄",
       updatedLabel: t("public.common.lastUpdated", {
         date: t("public.common.dates.terms"),
@@ -464,8 +437,6 @@ export function getLegalContent(
   return {
     title: t("public.common.privacy"),
     subtitle: "本政策說明我們如何收集、使用及保護您的個人資料，請詳細閱讀。",
-    icon: "shield-check",
-    heroClass: "bg-gradient-to-br from-indigo-600 to-indigo-400",
     tocTitle: "目錄",
     updatedLabel: t("public.common.lastUpdated", {
       date: t("public.common.dates.privacy"),

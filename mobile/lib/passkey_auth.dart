@@ -23,12 +23,23 @@ class PasskeyAuth {
   /// 避免把 Widget／Siri 的記帳連結誤當成登入回呼。
   static const List<String> _callbackHosts = [callbackHost];
 
+  /// 瀏覽器被關掉時 App 不會知道，由使用者按「取消」來完成 [cancelled]，
+  /// 這時不再等下去，拋 [SignInCancelled]。
   static Future<void> signIn({
     required String baseUrl,
     String? turnstileToken,
+    Future<void>? cancelled,
   }) async {
     final appLinks = AppLinkService.instance;
-    final completer = Completer<Uri>();
+    // 還沒開始等就取消時，錯誤留給下面的 await。
+    final completer = Completer<Uri>()..future.ignore();
+    var dropped = false;
+    cancelled?.then((_) {
+      dropped = true;
+      if (!completer.isCompleted) {
+        completer.completeError(const SignInCancelled());
+      }
+    });
     void completeIfCallback(Uri uri) {
       if (uri.scheme == callbackScheme &&
           uri.host == callbackHost &&
@@ -43,8 +54,18 @@ class PasskeyAuth {
     // 兌換時仍需由本 App 從記憶體中原樣附上才能通過驗證（見安全報告 AUTHZ-VULN-07）。
     final deviceNonce = _generateDeviceNonce();
 
+    // Android 的 initial link 在 App 執行期間一直都在：App 如果是被上一次的票券
+    // 喚起的，每次都會讀到那一張。開瀏覽器以前就有的都不是這一次的。
+    final stale = <String>{};
+    Future<Uri?> next() => appLinks.takeInitialLink(hosts: _callbackHosts);
+    for (var uri = await next(); uri != null; uri = await next()) {
+      if (!stale.add('$uri')) break;
+    }
+
     final sub = appLinks.links.listen(completeIfCallback);
+    final Uri cb;
     try {
+      if (completer.isCompleted) await completer.future;
       final passkeyUri = Uri.parse('$baseUrl/app/passkey-login');
       final launched = await launchUrl(
         passkeyUri.replace(
@@ -57,25 +78,35 @@ class PasskeyAuth {
         ),
         mode: LaunchMode.externalApplication,
       );
-      if (!launched) throw ApiException(0, trKey('mobileLegacyUnableToOpenTheBrowserForPasskeySign'));
+      if (!launched) {
+        throw ApiException(
+          0,
+          trKey('mobileLegacyUnableToOpenTheBrowserForPasskeySign'),
+        );
+      }
 
       // 冷啟動回呼：App 被 assetpilot://auth-ticket 喚起時，連結只會出現一次。
-      final initialUri = await appLinks.takeInitialLink(hosts: _callbackHosts);
-      if (initialUri != null) completeIfCallback(initialUri);
+      final initialUri = await next();
+      if (initialUri != null && !stale.contains('$initialUri')) {
+        completeIfCallback(initialUri);
+      }
 
-      final Uri cb;
       try {
         cb = await completer.future.timeout(Duration(minutes: 5));
       } on TimeoutException {
-        throw ApiException(0, trKey('mobileLegacyPasskeySignInTimedOutOrWasCancelled'));
+        throw ApiException(
+          0,
+          trKey('mobileLegacyPasskeySignInTimedOutOrWasCancelled'),
+        );
       }
-
-      await ApiClient.instance.exchangeAppAuthTicket(
-        cb.queryParameters['ticket']!,
-        deviceNonce: deviceNonce,
-      );
     } finally {
       await sub.cancel();
     }
+    if (dropped) throw const SignInCancelled();
+    await ApiClient.instance.exchangeAppAuthTicket(
+      cb.queryParameters['ticket']!,
+      deviceNonce: deviceNonce,
+      abandoned: () => dropped,
+    );
   }
 }

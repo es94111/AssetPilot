@@ -15,6 +15,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/brand.dart';
+import 'package:assetpilot/screens/accounts/accounts_header.dart';
 import 'package:assetpilot/screens/accounts_screen.dart';
 import 'package:assetpilot/screens/admin_screen.dart';
 import 'package:assetpilot/screens/login_screen.dart';
@@ -24,7 +25,18 @@ import 'package:assetpilot/sentry_config.dart';
 import 'package:assetpilot/format.dart';
 import 'package:assetpilot/models.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/ui/preferences.dart';
 import 'package:assetpilot/widgets.dart';
+
+/// 文字分成好幾段時，第一個有顏色的那一段。
+Color? _spanColor(InlineSpan span) {
+  Color? color;
+  span.visitChildren((part) {
+    color ??= part.style?.color;
+    return color == null;
+  });
+  return color;
+}
 
 double _contrastRatio(Color foreground, Color background) {
   final foregroundLuma = foreground.computeLuminance() + .05;
@@ -239,15 +251,23 @@ void main() {
     expect(light.income, isNot(dark.income));
     expect(light.profit, isNot(light.loss));
 
-    // 與網站配色風格一致的語意色、圓角和字體。
-    expect(light.income, const Color(0xFF1F6F54));
-    expect(light.expense, const Color(0xFFBD3B4B));
-    expect(light.net, const Color(0xFF8C581A));
-    expect(dark.income, const Color(0xFF7DD3AE));
-    expect(dark.expense, const Color(0xFFF2949E));
-    expect(dark.net, const Color(0xFFEAB86E));
-    expect(light.chartPalette.first, const Color(0xFFBD3F60));
-    expect(dark.chartPalette.first, const Color(0xFFF09AB0));
+    // 錢的顏色：收入藍、支出和一般文字同色；股票預設紅漲綠跌，可以對調。
+    for (final (tokens, p) in [
+      (light, ApPalette.light),
+      (dark, ApPalette.dark),
+    ]) {
+      expect(tokens.income, p.income);
+      expect(tokens.expense, p.text);
+      expect(tokens.profit, p.up);
+      expect(tokens.loss, p.down);
+    }
+    final swapped = buildAssetPilotTheme(
+      Brightness.light,
+      gain: ApGainColor.green,
+    ).extension<AssetPilotTheme>()!;
+    expect(swapped.profit, ApPalette.light.down);
+    expect(swapped.loss, ApPalette.light.up);
+    expect(swapped.income, light.income);
     expect(light.chartPalette.length, dark.chartPalette.length);
     expect(
       [ApRadius.sm, ApRadius.md, ApRadius.lg, ApRadius.xl],
@@ -265,15 +285,18 @@ void main() {
           : Brightness.light;
       expect(systemBars.statusBarIconBrightness, iconBrightness);
       expect(systemBars.systemNavigationBarIconBrightness, iconBrightness);
-      expect(theme.textTheme.titleLarge?.fontFamily, 'Nunito');
+      expect(theme.textTheme.titleLarge?.fontFamily, 'Barlow');
       expect(
         theme.textTheme.titleLarge?.fontFamilyFallback,
         contains('Noto Sans TC'),
       );
-      expect(theme.textTheme.bodyMedium?.fontFamily, 'Nunito');
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'Barlow');
       expect(button.shape?.resolve({}), isA<RoundedRectangleBorder>());
-      expect(button.backgroundColor?.resolve({}), const Color(0xFFB83D5D));
-      expect(button.foregroundColor?.resolve({}), Colors.white);
+      final palette = brightness == Brightness.light
+          ? ApPalette.light
+          : ApPalette.dark;
+      expect(button.backgroundColor?.resolve({}), palette.accent);
+      expect(button.foregroundColor?.resolve({}), palette.onAccent);
 
       for (final slice in apTokensFor(brightness).chartPalette) {
         final ratio = _contrastRatio(apChartLabelColor(slice), slice);
@@ -358,7 +381,8 @@ void main() {
           {'id': 'fixture', 'displayName': '合成一般使用者'},
         ],
         '/api/admin/login-audit' => {'logs': []},
-        _ => throw StateError('Unexpected path ${request.url.path}'),
+        // 首頁其他格的狀態，這裡不看。
+        _ => const <String, Object>{},
       };
       return http.Response(
         jsonEncode(response),
@@ -369,27 +393,46 @@ void main() {
     addTearDown(() => ApiClient.testClientFactory = null);
 
     await tester.pumpWidget(
-      MaterialApp(home: const AdminScreen(canWrite: false)),
+      MaterialApp(
+        theme: buildAssetPilotTheme(Brightness.light),
+        home: const AdminScreen(canWrite: false),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(trKey('adminReadOnlyNotice')), findsOneWidget);
-    expect(
-      tester
-          .widget<SwitchListTile>(find.byType(SwitchListTile).first)
-          .onChanged,
-      isNull,
-    );
-    expect(
-      tester.widget<TextField>(find.byType(TextField).first).readOnly,
-      isTrue,
-    );
-    expect(find.text(trKey('commonSave')), findsNothing);
+    expect(find.text(trKey('uiAdminReadOnly')), findsOneWidget);
 
-    await tester.tap(find.text(trKey('adminUsersTitle')));
+    Future<void> open(String key) async {
+      await tester.scrollUntilVisible(
+        find.text(trKey(key)),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text(trKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(trKey(key)));
+      await tester.pumpAndSettle();
+    }
+
+    // 只看得到目前的值，沒有開關、輸入框與儲存。
+    await open('uiAdminSectionsSignup');
+    expect(find.text(trKey('uiAdminReadOnlyHere')), findsOneWidget);
+    expect(find.text(trKey('uiAdminSignupOpen')), findsOneWidget);
+    expect(find.text(trKey('uiAdminOn')), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(trKey('uiPlanSaveChanges')), findsNothing);
+    await tester.pageBack();
     await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await open('uiAdminSectionsUsers');
     expect(find.text('合成一般使用者'), findsOneWidget);
-    expect(find.byTooltip(trKey('adminDeleteUser')), findsNothing);
-    expect(find.byTooltip(trKey('adminMakeAdmin')), findsNothing);
+    await tester.tap(find.text('合成一般使用者'));
+    await tester.pumpAndSettle();
+    expect(find.text(trKey('uiAdminUsersRole')), findsOneWidget);
+    expect(find.text(trKey('uiAdminUsersRemove')), findsNothing);
+    expect(find.text(trKey('uiAdminUsersToReadonly')), findsNothing);
     expect(requestedMethods, isNotEmpty);
     expect(requestedMethods, everyElement('GET'));
   });
@@ -400,12 +443,42 @@ void main() {
         '/api/accounts' => [
           {'id': 'bank', 'name': '測試帳戶', 'twdAccumulated': 10000},
         ],
+        '/api/categories' => const <Object>[],
+        '/api/home' => {
+          'today': '2026-12-24',
+          'hour': 14.5,
+          'netWorth': {
+            'total': 30000,
+            'cash': 10000,
+            'stocks': 25000,
+            'debt': -5000,
+            'unpricedStocks': 0,
+            'missingRates': const <String>[],
+          },
+        },
         '/api/stocks' => {
           'portfolioSummary': {
             'totalMarketValue': 20000,
-            'totalPL': -1234,
-            'totalReturnRate': -5.81,
+            'totalDividendTwd': 0,
           },
+          'stocks': [
+            {
+              'id': 's',
+              'symbol': '2884',
+              'name': '玉山金',
+              'market': 'TW',
+              'currency': 'TWD',
+              'totalShares': 500,
+              'currentPrice': 40,
+              'totalCost': 21234,
+              'totalCostTwd': 21234,
+              'marketValue': 20000,
+              'marketValueTwd': 20000,
+              'estimatedProfit': -1234,
+              'estimatedProfitTwd': -1234,
+              'returnRate': -5.81,
+            },
+          ],
         },
         _ => throw StateError('Unexpected path ${request.url.path}'),
       };
@@ -417,38 +490,68 @@ void main() {
     });
     addTearDown(() => ApiClient.testClientFactory = null);
 
-    final scenarios = [
-      (
-        const AccountsScreen(),
-        [trKey('mobileLegacyTotalAssetsInTwd'), twd(10000)],
-      ),
-      (
-        const StocksScreen(),
-        [trKey('mobileLegacyMarketValue'), twd(20000), signed(-1234), '-5.81%'],
-      ),
-    ];
     for (final brightness in Brightness.values) {
       final theme = buildAssetPilotTheme(brightness);
-      for (final (screen, labels) in scenarios) {
-        await tester.pumpWidget(MaterialApp(theme: theme, home: screen));
-        await tester.pumpAndSettle();
+      // 持股頁：總市值在頁面上，總報酬在卡片裡。
+      await tester.pumpWidget(
+        MaterialApp(theme: theme, home: const StocksScreen()),
+      );
+      await tester.pumpAndSettle();
+      final page = theme.scaffoldBackgroundColor;
+      final card = theme.colorScheme.surface;
+      for (final (label, background) in [
+        ('總市值', page),
+        ('20,000', page),
+        ('−1,234', card),
+        ('5.81%', card),
+      ]) {
+        final text = tester.widget<Text>(find.textContaining(label).first);
+        final color = text.style?.color ?? _spanColor(text.textSpan!)!;
+        expect(
+          _contrastRatio(color, background),
+          greaterThanOrEqualTo(4.5),
+          reason: '$brightness $label',
+        );
+      }
 
-        for (final label in labels) {
-          final textFinder = find.text(label);
-          final text = tester.widget<Text>(textFinder);
-          final card = tester.widget<LedgerCard>(
-            find.ancestor(of: textFinder, matching: find.byType(LedgerCard)),
-          );
-          expect(card.gradient, isNull);
-          expect(
-            _contrastRatio(
-              text.style!.color!,
-              card.color ?? theme.colorScheme.surface,
-            ),
-            greaterThanOrEqualTo(4.5),
-            reason: '$brightness $label',
-          );
+      // 新的帳戶頁：總資產直接放在頁面上，沒有卡片，上面有一層天空的底色。
+      await tester.pumpWidget(
+        MaterialApp(theme: theme, home: const AccountsScreen()),
+      );
+      await tester.pumpAndSettle();
+      final p = brightness == Brightness.dark
+          ? ApPalette.dark
+          : ApPalette.light;
+      // 補充說明和名稱寫在同一段，所以逐段字檢查，不只看整句。
+      final seen = StringBuffer();
+      void check(InlineSpan span, TextStyle? outer) {
+        if (span is! TextSpan) return;
+        final style = outer?.merge(span.style) ?? span.style;
+        if (span.text case final text?) {
+          seen.write(text);
+          for (final background in [p.bg, p.pageTint, p.surface]) {
+            expect(
+              _contrastRatio(style!.color!, background),
+              greaterThanOrEqualTo(4.5),
+              reason: '$brightness $text',
+            );
+          }
         }
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          check(child, style);
+        }
+      }
+
+      for (final text in tester.widgetList<RichText>(
+        find.descendant(
+          of: find.byType(AccountsHeader),
+          matching: find.byType(RichText),
+        ),
+      )) {
+        check(text.text, null);
+      }
+      for (final label in ['總資產', '現金與銀行', '投資', '股票市值', '負債', '−5,000']) {
+        expect('$seen', contains(label));
       }
     }
   });
@@ -482,6 +585,24 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('切換隱藏金額時，直接呼叫 twd() 的舊頁面也會立刻更新', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => setAmountsHidden(false));
+    await tester.pumpWidget(const AssetPilotApp());
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push<void>(MaterialPageRoute(builder: (_) => const _OldAmount()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final shown = twd(1234);
+    expect(find.text(shown), findsOneWidget);
+    await setAmountsHidden(true);
+    await tester.pump();
+    expect(find.text(shown), findsNothing);
+    expect(find.text(twd(1234)), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('未登入時顯示登入頁', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(onLoggedIn: () {})));
     await tester.pump();
@@ -491,4 +612,11 @@ void main() {
     expect(find.text('AssetPilot'), findsOneWidget);
     expect(find.text('使用 Passkey 登入'), findsOneWidget);
   });
+}
+
+class _OldAmount extends StatelessWidget {
+  const _OldAmount();
+
+  @override
+  Widget build(BuildContext context) => Text(twd(1234));
 }

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { query } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2ETestUser, createE2ETransaction, deleteE2ETestUser } from './support/testUser';
+import { pickAnyCategory, saveButton } from './support/transactionForm';
 
 const transactionCount = async (userId: string) => {
   const [{ count }] = await query<{ count: number }>('SELECT COUNT(*)::int AS count FROM transactions WHERE user_id = $1', [userId]);
@@ -15,21 +16,19 @@ const queueKeys = (page: Page) => page.evaluate(() =>
 async function recordOffline(page: Page, userId: string) {
   await page.route('**/api/transactions', route => route.request().method() === 'POST' ? route.abort() : route.continue());
   await page.goto('/finance/transactions');
-  const create = page.getByRole('button', { name: '記一筆', exact: true });
+  const create = page.getByRole('banner').getByRole('button', { name: '記一筆', exact: true });
   await expect(create).toBeEnabled();
   await create.click();
   const form = page.getByRole('dialog', { name: '記一筆' });
   await form.locator('#transaction-amount').fill('987');
-  await form.getByRole('button', { name: '儲存', exact: true }).click();
+  await pickAnyCategory(form);
+  await saveButton(form).click();
   await expect.poll(() => queueKeys(page)).toEqual([`assetpilot.offlineQueue.${userId}`]);
 }
 
 async function signOut(page: Page) {
   await page.goto('/settings/account');
-  const security = page.locator('details').filter({ hasText: '刪除帳號' });
-  await security.locator('summary').click();
-  // 同一區的登入裝置清單也有「登出」，最後一個才是登出目前帳號。
-  await security.getByRole('button', { name: '登出', exact: true }).last().click();
+  await page.getByRole('region', { name: '登出與刪除' }).getByRole('button', { name: '登出', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
 
@@ -87,23 +86,57 @@ test('the same user gets offline records synced after identity is confirmed', as
 test('going back after signing out does not show the previous data', async ({ authedPage: page, testUser }) => {
   await createE2ETransaction(testUser.id, { amount: 7654, date: '2026-02-10', note: '前一位的交易' });
   await page.goto('/dashboard?month=2026-02');
-  await expect(page.getByText('NT$ 7,654').first()).toBeVisible();
+  await expect(page.getByText('7,654').first()).toBeVisible();
   await signOut(page);
   for (let step = 0; step < 2; step++) {
     await page.goBack();
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByText('NT$ 7,654')).toHaveCount(0);
+    await expect(page.getByText('7,654')).toHaveCount(0);
     await expect(page.getByText(testUser.email)).toHaveCount(0);
   }
 });
 
 test('a page restored from the browser back cache loads again', async ({ authedPage: page }) => {
   await page.goto('/dashboard');
-  await expect(page.locator('.dashboard-hero')).toBeVisible();
+  await expect(page.locator('[data-home="ready"]')).toBeVisible();
   await page.evaluate(() => { (window as unknown as { restored: boolean }).restored = true; });
   const reloaded = page.waitForEvent('load');
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
   await reloaded;
-  await expect(page.locator('.dashboard-hero')).toBeVisible();
+  await expect(page.locator('[data-home="ready"]')).toBeVisible();
   expect(await page.evaluate(() => 'restored' in window)).toBe(false);
+});
+
+const ledger = (page: Page) => page.getByRole('combobox', { name: '目前帳本', exact: true });
+
+test('signing in as someone else on another tab replaces what this tab shows', async ({ authedPage: page, testUser, baseURL }) => {
+  const next = await createE2ETestUser();
+  try {
+    await page.goto('/finance/transactions');
+    await expect(ledger(page)).toHaveValue(`personal:${testUser.id}`);
+    await page.context().addCookies([{ name: 'authToken', value: next.token, url: baseURL }]);
+    const other = await page.context().newPage();
+    await other.goto('/dashboard');
+    await expect(ledger(other)).toHaveValue(`personal:${next.id}`);
+    await expect(ledger(page)).toHaveValue(`personal:${next.id}`);
+    // 新的那一頁不會跟著重新載入，來回觸發。
+    await expect(ledger(other)).toHaveValue(`personal:${next.id}`);
+  } finally {
+    await deleteE2ETestUser(next.id);
+  }
+});
+
+test('a changed account is noticed on the next page even without a signal', async ({ authedPage: page, testUser, baseURL }) => {
+  const next = await createE2ETestUser();
+  try {
+    await page.goto('/finance/transactions');
+    await expect(ledger(page)).toHaveValue(`personal:${testUser.id}`);
+    await page.waitForLoadState('networkidle');
+    await page.context().addCookies([{ name: 'authToken', value: next.token, url: baseURL }]);
+    await page.getByRole('navigation', { name: '主導覽列' }).getByRole('link', { name: '分析' }).click();
+    await expect(page).toHaveURL(/\/finance\/reports$/);
+    await expect(ledger(page)).toHaveValue(`personal:${next.id}`);
+  } finally {
+    await deleteE2ETestUser(next.id);
+  }
 });

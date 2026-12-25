@@ -169,6 +169,8 @@ func (c *caller) explain(r *http.Request, t *tool, err error) string {
 		return input.Error()
 	case errors.Is(err, reports.ErrInvalidDateRange):
 		return reports.ErrInvalidDateRange.Error()
+	case errors.Is(err, store.ErrLedgerGone):
+		return "找不到帳本或沒有存取權"
 	case r.Context().Err() != nil:
 		c.d.Log.Debug("使用者已離開，MCP 工具中止", "tool", t.name)
 	case store.IsUnavailable(err):

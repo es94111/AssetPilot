@@ -107,12 +107,13 @@ func hasAny(body map[string]any, keys ...string) int {
 	return 0
 }
 
-// Change 對應 changeInvoiceResponse：綁定、品項分類、分攤設定三選一。
+// Change 對應 changeInvoiceResponse：綁定、不處理、品項分類、分攤設定四選一。
 // 混在一起時拒絕，才不會默默漏掉沒有套用的欄位。
 func (s *Service) Change(r *http.Request, ownerID, invoiceID string, body map[string]any) (*httpapi.Response, error) {
 	binding, categories := hasAny(body, "transactionId"), hasAny(body, "itemCategories")
+	ignoring := hasAny(body, "ignored")
 	allocation := hasAny(body, "allocationMethod", "voucherAmount", "fullyVoucherCovered", "items")
-	if binding+categories+allocation > 1 {
+	if binding+categories+allocation+ignoring > 1 {
 		return nil, Invalid("請分開更新發票綁定、品項分類與分攤設定")
 	}
 	var err error
@@ -123,6 +124,12 @@ func (s *Service) Change(r *http.Request, ownerID, invoiceID string, body map[st
 			return nil, Invalid("請確認品項分類")
 		}
 		err = s.categorize(r.Context(), ownerID, invoiceID, edits)
+	case ignoring == 1:
+		want, ok := body["ignored"].(bool)
+		if !ok {
+			return nil, Invalid("ignored 必須是 true 或 false")
+		}
+		err = s.setIgnored(r.Context(), ownerID, invoiceID, want)
 	case binding == 1:
 		id, ok := nullableID(body, "transactionId")
 		if !ok {

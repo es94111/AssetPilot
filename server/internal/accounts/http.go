@@ -32,6 +32,7 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("accounts", "PATCH /api/accounts/{id}", a.LedgerWrite(h.update))
 	rt.API("accounts", "DELETE /api/accounts/{id}", a.LedgerWrite(h.remove))
 	rt.API("accounts", "GET /api/accounts/{id}/cycles", a.User(h.cycles))
+	rt.API("accounts", "GET /api/accounts/{id}/history", a.User(h.history))
 	rt.API("accounts", "GET /api/accounts/{id}/repayment-cards", a.User(h.repaymentCards))
 	rt.API("accounts", "POST /api/accounts/credit-card-repayment", a.LedgerWrite(h.repay))
 	rt.API("accounts", "GET /api/credit-card-repayment-summaries/{id}", a.User(h.repaymentSummary))
@@ -123,7 +124,7 @@ func decorate(ctx context.Context, db dbq.DBTX, row map[string]any, a dbq.Accoun
 		}
 	}
 	category := storedCategory(a.Category, a.AccountType)
-	card, err := cardCycles(ctx, db, a, category, today)
+	card, err := cardCycles(ctx, db, a, category, today, rate)
 	if err != nil {
 		return err
 	}
@@ -164,7 +165,8 @@ type cardSummary struct {
 	spending, lastSpending, lastPayment *float64
 }
 
-func cardCycles(ctx context.Context, db dbq.DBTX, a dbq.Account, category, today string) (cardSummary, error) {
+// cardCycles 的 rate 是卡片幣別的匯率，和計算餘額的相同。
+func cardCycles(ctx context.Context, db dbq.DBTX, a dbq.Account, category, today string, rate float64) (cardSummary, error) {
 	day := ClosingDay(a.StatementClosingDay)
 	if category != CreditCard || day == nil {
 		return cardSummary{}, nil
@@ -174,7 +176,7 @@ func cardCycles(ctx context.Context, db dbq.DBTX, a dbq.Account, category, today
 		return cardSummary{closingDay: day}, nil
 	}
 	current, last := recent[0], recent[1]
-	totals, err := spanTotals(ctx, db, a.UserID, a.ID, []span{
+	totals, err := spanTotals(ctx, db, a, rate, []span{
 		{"expense", current}, {"expense", last},
 		{"transfer_in", current}, // 上期帳單在這一期內繳款
 	})
@@ -184,35 +186,25 @@ func cardCycles(ctx context.Context, db dbq.DBTX, a dbq.Account, category, today
 	return cardSummary{day, &current, &last, &totals[0], &totals[1], &totals[2]}, nil
 }
 
-type span struct {
-	kind string
-	Cycle
-}
-
-func spanTotals(ctx context.Context, db dbq.DBTX, ownerID, accountID string, spans []span) ([]float64, error) {
-	arg := dbq.AccountsSpanTotalsParams{UserID: ownerID, AccountID: accountID}
-	for _, s := range spans {
-		arg.Types, arg.Starts, arg.Ends = append(arg.Types, s.kind), append(arg.Starts, s.Start), append(arg.Ends, s.End)
-	}
-	totals, err := dbq.New(db).AccountsSpanTotals(ctx, arg)
-	for i := range totals {
-		totals[i] = money.Round2(totals[i])
-	}
-	return totals, err
-}
-
 func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	body, now := jsin.Read(r.Body, maxBody), h.d.Now()
-	var a Account
-	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
-		var err error
-		a, err = Create(r.Context(), tx, id.OwnerID, body, now)
+	ref, ok := body.ClientRef()
+	if !ok {
+		return nil, invalid("clientRef", jsin.BadClientRef)
+	}
+	var out createdAccount
+	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) (err error) {
+		if ref != "" {
+			out, err = createOnce(r.Context(), tx, id.OwnerID, ref, body, now)
+		} else {
+			out.Account, err = Create(r.Context(), tx, id.OwnerID, body, now)
+		}
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return httpapi.JSON(http.StatusCreated, a)
+	return httpapi.JSON(http.StatusCreated, out)
 }
 
 func (h handlers) get(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -232,7 +224,7 @@ func (h handlers) get(r *http.Request, id auth.Identity) (*httpapi.Response, err
 		if err != nil {
 			return err
 		}
-		// 這裡不看交易幣別，有原幣金額就直接採用，並四捨五入到整數，和清單的 balance 不同。
+		// 這裡不看交易幣別，有原幣金額就直接採用，和清單的 balance 不同。台幣取整數，外幣取兩位小數。
 		balance := deref(a.InitialBalance)
 		for _, e := range entries {
 			balance += Delta(Entry(e), money.NormalizeCurrency(e.Currency), 1)
@@ -247,7 +239,7 @@ func (h handlers) get(r *http.Request, id auth.Identity) (*httpapi.Response, err
 			Currency: money.NormalizeCurrency(deref(a.Currency)), Icon: NormalizeIcon(deref(a.Icon)),
 			ExcludeFromTotal: deref(a.ExcludeFromTotal) == 1, LinkedBankID: presence(a.LinkedBankID),
 			OverseasFeeRate: a.OverseasFeeRate, StatementClosingDay: day, IsActive: a.IsActive == nil || *a.IsActive != 0,
-			CurrentBalance: money.JSRound(balance), ReferenceCount: references, UpdatedAt: deref(a.UpdatedAt),
+			CurrentBalance: roundBalance(balance, money.NormalizeCurrency(deref(a.Currency))), ReferenceCount: references, UpdatedAt: deref(a.UpdatedAt),
 		}
 		return nil
 	})
@@ -340,7 +332,11 @@ func (h handlers) cycles(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		window, _ := PaymentWindow(day, c.End)
 		spans = append(spans, span{"expense", c}, span{"transfer_in", window})
 	}
-	totals, err := spanTotals(ctx, h.d.Store.Pool, id.OwnerID, a.ID, spans)
+	rate, err := rates.ToTWD(ctx, h.d.Store.Pool, id.OwnerID, deref(a.Currency))
+	if err != nil {
+		return nil, err
+	}
+	totals, err := spanTotals(ctx, h.d.Store.Pool, a, rate, spans)
 	if err != nil {
 		return nil, err
 	}

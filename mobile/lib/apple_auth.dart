@@ -25,7 +25,10 @@ class AppleAuth {
     required String clientId,
     required String baseUrl,
     String? turnstileToken,
+    Future<void>? cancelled,
   }) async {
+    var dropped = false;
+    cancelled?.then((_) => dropped = true);
     if (!isSupported) {
       throw ApiException(0, trKey('mobileDynamicProviderLoginFailed', {
         'provider': 'Apple',
@@ -58,6 +61,7 @@ class AppleAuth {
       bindingToken: bindingToken,
       fullName: fullName,
       turnstileToken: turnstileToken,
+      abandoned: () => dropped,
     );
   }
 

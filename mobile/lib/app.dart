@@ -12,7 +12,6 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
-import 'brand.dart';
 import 'home_preferences.dart';
 import 'generated/l10n/app_localizations.dart';
 import 'offline/connectivity_service.dart';
@@ -24,6 +23,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/budgets_screen.dart';
 import 'screens/ledger_screen.dart';
+import 'screens/ledger_title.dart';
 import 'screens/login_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/reports_screen.dart';
@@ -32,7 +32,15 @@ import 'screens/stocks_screen.dart';
 import 'screens/transaction_form_screen.dart';
 import 'screens/transactions_screen.dart';
 import 'l10n.dart';
+import 'ledger_clock.dart';
 import 'theme.dart';
+import 'ui/feedback.dart';
+import 'ui/nav_bar.dart';
+import 'ui/nav_editor.dart';
+import 'ui/platform.dart';
+import 'ui/preferences.dart';
+import 'ui/scaffold.dart';
+import 'ui/shell.dart';
 
 /// 全域主題模式（system / light / dark），可在設定頁切換並持久化。
 final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
@@ -59,17 +67,43 @@ Future<void> setThemeMode(ThemeMode mode) async {
   await p.setString(_kThemeKey, mode.name);
 }
 
-ThemeData _buildTheme(Brightness brightness) =>
-    buildAssetPilotTheme(brightness);
-
-class AssetPilotApp extends StatelessWidget {
+class AssetPilotApp extends StatefulWidget {
   const AssetPilotApp({super.key});
 
   @override
+  State<AssetPilotApp> createState() => _AssetPilotAppState();
+}
+
+class _AssetPilotAppState extends State<AssetPilotApp> {
+  final Listenable _appearance = Listenable.merge([themeMode, gainColor]);
+
+  @override
+  void initState() {
+    super.initState();
+    amountsHidden.addListener(_rebuildEverything);
+  }
+
+  @override
+  void dispose() {
+    amountsHidden.removeListener(_rebuildEverything);
+    super.dispose();
+  }
+
+  /// 還沒改版的頁面直接呼叫 `twd()` 等函式，不會知道隱藏金額變了，所以整棵重建。
+  void _rebuildEverything() {
+    void visit(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(visit);
+    }
+
+    if (mounted) (context as Element).visitChildren(visit);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeMode,
-      builder: (context, mode, _) => MaterialApp(
+    return ListenableBuilder(
+      listenable: _appearance,
+      builder: (context, _) => MaterialApp(
         title: 'AssetPilot',
         debugShowCheckedModeBanner: false,
         locale: appLocale,
@@ -80,12 +114,12 @@ class AssetPilotApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
         ],
-        themeMode: mode,
+        themeMode: themeMode.value,
         // 監控畫面切換的效能：為每次導覽建立 Sentry 交易，量測畫面顯示耗時與
         // 卡頓／凍結畫格（slow/frozen frames），用於發現效能下降。
         navigatorObservers: [SentryNavigatorObserver()],
-        theme: _buildTheme(Brightness.light),
-        darkTheme: _buildTheme(Brightness.dark),
+        theme: buildAssetPilotTheme(Brightness.light, gain: gainColor.value),
+        darkTheme: buildAssetPilotTheme(Brightness.dark, gain: gainColor.value),
         builder: (context, child) {
           final content = AnnotatedRegion<SystemUiOverlayStyle>(
             value: apSystemOverlayStyle(Theme.of(context).brightness),
@@ -192,7 +226,7 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
-/// 手機使用底部導覽，較大視窗使用 NavigationRail。
+/// 登入後的主畫面：帳本、深層連結、離線草稿，以及導覽外框 [ApShell]。
 class HomeShell extends StatefulWidget {
   final VoidCallback onLoggedOut;
   const HomeShell({super.key, required this.onLoggedOut});
@@ -202,7 +236,8 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
-  int _index = 0;
+  /// 目前的分頁，[apSectionIds] 其中一個。
+  String _section = 'home';
   final _preferenceStore = const HomePreferenceStore();
   String _preferenceUserId = '';
   MobileNavigationPreference _navigation =
@@ -210,10 +245,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   /// 帳本切換時遞增，讓 IndexedStack 內的分頁全部重建（不保留舊帳本快取）。
   int _homeEpoch = 0;
-  int _transactionsRevision = 0;
+
+  /// 上一次的待送草稿數，以及是誰的哪一本帳。
+  Timer? _dayTimer;
   final Map<String, GlobalKey<NavigatorState>> _sectionNavigators = {
-    for (final id in [...mobileNavigationIds, 'more'])
-      id: GlobalKey<NavigatorState>(),
+    for (final id in apSectionIds) id: GlobalKey<NavigatorState>(),
   };
   final DeepLinkService _deepLinks = DeepLinkService.instance;
   StreamSubscription<Uri>? _linkSubscription;
@@ -227,7 +263,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ApiClient.instance.activeLedgerReadOnlyChanges.addListener(
       _updateLedgerPermissions,
     );
+    ApiClient.instance.activeLedgerChanges.addListener(_onLedgerSwitched);
     unawaited(_restoreActiveLedger());
+    unawaited(LedgerClock.restore());
+    _watchNextDay();
     ConnectivityService.instance.isOnline.addListener(
       _scheduleNotificationRetry,
     );
@@ -256,69 +295,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _editNavigationPreference() async {
     if (_preferenceUserId.trim().isEmpty) return;
-    final navigation = await showDialog<MobileNavigationPreference>(
-      context: context,
-      builder: (_) => _MobileNavigationEditor(initial: _navigation),
-    );
+    final navigation = await apEditNavigation(context, _navigation);
     if (navigation == null) return;
     await _preferenceStore.saveNavigation(
       navigation,
       userId: _preferenceUserId,
     );
-    if (!mounted) return;
-    setState(() {
-      // Stay on the section the user was viewing (usually More) after the
-      // bottom bar is reordered; More always sits after the pinned entries.
-      final currentId = _sectionIdAt(_index);
-      _navigation = navigation;
-      _index = _sectionIndexOf(currentId);
-    });
+    // 留在原本的分頁（通常是「更多」），只換底部的格子。
+    if (mounted) setState(() => _navigation = navigation);
   }
-
-  List<String> get _sectionIds => [..._navigation.destinationIds, 'more'];
-
-  String _sectionIdAt(int index) {
-    final ids = _sectionIds;
-    return ids[index.clamp(0, ids.length - 1)];
-  }
-
-  int _sectionIndexOf(String id) {
-    final index = _sectionIds.indexOf(id);
-    return index >= 0 ? index : _navigation.destinationIds.length;
-  }
-
-  String _destinationLabel(String id) => switch (id) {
-    'home' => trKey('mobileLegacyHome'),
-    'transactions' => trKey('uxBookkeeping'),
-    'stocks' => trKey('featuresCommonStock'),
-    'budget' => trKey('mobileLegacyBudgets'),
-    'accounts' => trKey('navAccounts'),
-    'reports' => trKey('navReports'),
-    _ => trKey('mobileLegacyMore'),
-  };
-
-  ApIconName _destinationIcon(String id) => switch (id) {
-    'home' => ApIconName.home,
-    'transactions' => ApIconName.wallet,
-    'stocks' => ApIconName.stocks,
-    'budget' => ApIconName.budget,
-    'accounts' => ApIconName.bank,
-    'reports' => ApIconName.report,
-    _ => ApIconName.more,
-  };
 
   Widget _destinationPage(String id) => switch (id) {
     'home' => DashboardScreen(
       key: ValueKey('dashboard-$_homeEpoch'),
-      transactionsRevision: _transactionsRevision,
       preferenceUserId: _preferenceUserId,
-      onTransactionsChanged: _refreshTransactionViews,
+      onLedgerChanged: _canSwitchLedger,
     ),
     'transactions' => TransactionsScreen(
       key: ValueKey('transactions-$_homeEpoch'),
-      transactionsRevision: _transactionsRevision,
-      onTransactionsChanged: _refreshTransactionViews,
-      onLedgerChanged: () => _reloadAll(keepDestination: 'transactions'),
+      onLedgerChanged: _canSwitchLedger,
     ),
     'stocks' => StocksScreen(key: ValueKey('stocks-$_homeEpoch')),
     'budget' => BudgetsScreen(key: ValueKey('budget-$_homeEpoch')),
@@ -327,19 +322,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _ => MoreScreen(
       key: ValueKey('more-$_homeEpoch'),
       onLoggedOut: widget.onLoggedOut,
-      onLedgerChanged: () => _reloadAll(keepDestination: 'more'),
-      pinnedDestinationIds: _navigation.destinationIds,
+      onLedgerChanged: _canSwitchLedger,
+      pinnedDestinationIds: ApShell.visibleIds(
+        context,
+        _navigation.destinationIds,
+      ),
       onEditNavigation: _editNavigationPreference,
       onNavigate: _openDestinationFromMore,
     ),
   };
 
   void _openDestinationFromMore(String id) {
-    final index = _navigation.destinationIds.indexOf(id);
-    if (index >= 0) {
-      setState(() => _index = index);
-      return;
-    }
+    final visible = ApShell.visibleIds(context, _navigation.destinationIds);
+    if (visible.contains(id)) return setState(() => _section = id);
     _sectionNavigators['more']!.currentState?.push<void>(
       MaterialPageRoute(builder: (_) => _destinationPage(id)),
     );
@@ -347,12 +342,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _restoreActiveLedger() async {
     final api = ApiClient.instance;
+    // 個人帳本也要讀：有第二本帳的人，每個分頁左上都寫著現在是哪一本。
     final savedId = api.activeLedgerId;
-    if (savedId.isEmpty) return;
     try {
       final ledgers = await api.ledgers();
       if (!mounted) return;
-      if (await api.resetMissingActiveLedger(savedId, ledgers)) _reloadAll();
+      await api.resetMissingActiveLedger(savedId, ledgers);
     } catch (_) {
       // 離線無法確認權限時，保留目前帳本選取。
     }
@@ -394,6 +389,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _scheduleNotificationRetry();
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ApTransparency.refresh());
+      _watchNextDay(); // 放到隔天才回來，首頁與清單會跟著換
+    }
     if (state == AppLifecycleState.resumed && ApiClient.instance.isLoggedIn) {
       unawaited(NotificationCapturePlatform.retry());
     }
@@ -428,6 +427,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _dayTimer?.cancel();
+    ApiClient.instance.activeLedgerChanges.removeListener(_onLedgerSwitched);
     ApiClient.instance.activeLedgerReadOnlyChanges.removeListener(
       _updateLedgerPermissions,
     );
@@ -464,7 +465,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             builder: (_) => LedgerScreen(
               invitationToken:
                   uri.queryParameters['token'] ?? uri.queryParameters['invite'],
-              onLedgerChanged: _reloadAll,
             ),
           ),
         );
@@ -491,9 +491,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           : ApiClient.instance.activeLedgerReadOnly;
       if (!mounted) return;
       if (readOnly) {
-        ScaffoldMessenger.of(
+        apToast(
           context,
-        ).showSnackBar(SnackBar(content: Text(trKey('ledgerReadOnlyNotice'))));
+          trKey('ledgerReadOnlyNotice'),
+          kind: ApToastKind.plain,
+        );
         return;
       }
       final changed = await Navigator.of(context).push<bool>(
@@ -509,10 +511,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       );
       if (changed == true && mounted) {
         _backToSectionRoot('home');
-        setState(() {
-          _index = _sectionIndexOf('home');
-          _transactionsRevision++;
-        });
+        setState(() => _section = 'home');
       }
     } finally {
       _openingDeepLink = false;
@@ -553,6 +552,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  /// 帳本不管在哪一頁換的，都從這裡更新，不必靠每個入口自己通知。
+  /// 正在看的那一頁留著（換帳本的畫面就在上面），其他分頁回到最上層。
+  void _onLedgerSwitched() => _reloadAll(keepDestination: _section);
+
+  /// 有給它，畫面才會出現換帳本的入口。更新由 [_onLedgerSwitched] 負責。
+  static void _canSwitchLedger() {}
+
   /// 清除舊帳本的子頁與快取，並把離線草稿服務繫結到新帳本。
   void _reloadAll({String? keepDestination}) {
     if (!mounted) return;
@@ -560,6 +566,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (section != keepDestination) _backToSectionRoot(section);
     }
     setState(() => _homeEpoch += 1);
+    unawaited(LedgerClock.restore());
     unawaited(
       OfflineDraftService.instance.bindLedger(
         ApiClient.instance.activeLedgerId,
@@ -571,253 +578,43 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  void _refreshTransactionViews() {
-    if (mounted) setState(() => _transactionsRevision++);
+  /// 導覽上的＋。[type] 是長按選的類型，短按是 null。
+  Future<void> _addTransaction(ApAddType? type) async {
+    if (ApiClient.instance.activeLedgerReadOnly) {
+      apToast(context, trKey('uiAppAddReadOnly'), kind: ApToastKind.plain);
+      return;
+    }
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TransactionFormScreen(
+          initialType: (type ?? ApAddType.expense).name,
+        ),
+      ),
+    );
+  }
+
+  /// 更新帳本的今天，並在下一次換日時再來。時差可能中途才學到，最多隔一小時。
+  void _watchNextDay() {
+    LedgerClock.tick();
+    _dayTimer?.cancel();
+    final wait = LedgerClock.untilTomorrow;
+    const longest = Duration(hours: 1);
+    _dayTimer = Timer(wait < longest ? wait : longest, _watchNextDay);
   }
 
   @override
   Widget build(BuildContext context) {
-    final sectionIds = _sectionIds;
-    final pages = sectionIds.map(_destinationPage).toList();
-    final labels = sectionIds.map(_destinationLabel).toList();
-    final icons = sectionIds.map(_destinationIcon).toList();
-    final activeIndex = _index.clamp(0, pages.length - 1);
-    final size = MediaQuery.sizeOf(context);
-    final phonePlatform =
-        !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.android);
-    final compact =
-        size.width < 600 || (phonePlatform && size.shortestSide < 600);
-    final extended = size.width >= 840;
-    final content = Expanded(
-      child: IndexedStack(
-        index: activeIndex,
-        children: [
-          for (var section = 0; section < pages.length; section++)
-            NavigatorPopHandler<Object?>(
-              enabled: section == activeIndex,
-              onPopWithResult: (_) {
-                if (section == activeIndex) {
-                  _sectionNavigators[sectionIds[section]]?.currentState
-                      ?.maybePop();
-                }
-              },
-              child: HeroControllerScope.none(
-                child: Navigator(
-                  key: _sectionNavigators[sectionIds[section]],
-                  pages: [MaterialPage<void>(child: pages[section])],
-                  onDidRemovePage: (_) {},
-                ),
-              ),
-            ),
-        ],
+    return ApRootTitle(
+      wrap: (title) => LedgerTitle(child: title),
+      child: ApShell(
+        selected: _section,
+        pinned: _navigation.destinationIds,
+        navigators: _sectionNavigators,
+        pageBuilder: _destinationPage,
+        onSelected: (id) => setState(() => _section = id),
+        onAdd: _addTransaction,
       ),
-    );
-
-    return Scaffold(
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: compact
-            ? Row(children: [content])
-            : Row(
-                children: [
-                  NavigationRail(
-                    selectedIndex: activeIndex,
-                    onDestinationSelected: (i) => setState(() => _index = i),
-                    extended: extended,
-                    groupAlignment: -0.85,
-                    leading: Padding(
-                      padding: const EdgeInsets.only(
-                        top: ApSpace.lg,
-                        bottom: ApSpace.xl,
-                      ),
-                      child: extended
-                          ? Text(
-                              'AssetPilot',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            )
-                          : const Tooltip(
-                              message: 'AssetPilot',
-                              child: ApIcon(ApIconName.ledger, size: 24),
-                            ),
-                    ),
-                    destinations: [
-                      for (var i = 0; i < labels.length; i++)
-                        NavigationRailDestination(
-                          icon: ApIcon(icons[i]),
-                          label: Text(labels[i]),
-                        ),
-                    ],
-                  ),
-                  content,
-                ],
-              ),
-      ),
-      bottomNavigationBar: compact
-          ? NavigationBar(
-              selectedIndex: activeIndex,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              destinations: [
-                for (var i = 0; i < labels.length; i++)
-                  NavigationDestination(
-                    icon: ApIcon(icons[i]),
-                    label: labels[i],
-                  ),
-              ],
-            )
-          : null,
-    );
-  }
-}
-
-class _MobileNavigationEditor extends StatefulWidget {
-  final MobileNavigationPreference initial;
-  const _MobileNavigationEditor({required this.initial});
-
-  @override
-  State<_MobileNavigationEditor> createState() =>
-      _MobileNavigationEditorState();
-}
-
-class _MobileNavigationEditorState extends State<_MobileNavigationEditor> {
-  late List<String> _draft = [...widget.initial.destinationIds];
-
-  String _label(String id) => switch (id) {
-    'home' => trKey('mobileLegacyHome'),
-    'transactions' => trKey('uxBookkeeping'),
-    'stocks' => trKey('featuresCommonStock'),
-    'budget' => trKey('mobileLegacyBudgets'),
-    'accounts' => trKey('navAccounts'),
-    'reports' => trKey('navReports'),
-    _ => id,
-  };
-
-  ApIconName _icon(String id) => switch (id) {
-    'home' => ApIconName.home,
-    'transactions' => ApIconName.wallet,
-    'stocks' => ApIconName.stocks,
-    'budget' => ApIconName.budget,
-    'accounts' => ApIconName.bank,
-    'reports' => ApIconName.report,
-    _ => ApIconName.more,
-  };
-
-  void _toggle(String id, bool enabled) {
-    setState(() {
-      if (enabled && _draft.length < 4 && !_draft.contains(id)) _draft.add(id);
-      if (!enabled && _draft.length > 1) _draft.remove(id);
-    });
-  }
-
-  void _move(String id, int delta) {
-    final next = [..._draft];
-    final index = next.indexOf(id);
-    final target = index + delta;
-    if (target < 0 || target >= next.length) return;
-    final value = next[index];
-    next[index] = next[target];
-    next[target] = value;
-    setState(() => _draft = next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final available = mobileNavigationIds.where((id) => !_draft.contains(id));
-    return AlertDialog(
-      title: Text(trKey('uxEditPrimaryNavigation')),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Text(
-              trKey('uxPrimaryNavigationSelected', {'count': _draft.length}),
-            ),
-            const SizedBox(height: ApSpace.sm),
-            for (var index = 0; index < _draft.length; index++)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Checkbox(
-                  value: true,
-                  onChanged: (_) => _toggle(_draft[index], false),
-                ),
-                title: Row(
-                  children: [
-                    ApIcon(_icon(_draft[index]), size: 18),
-                    const SizedBox(width: ApSpace.sm),
-                    Expanded(child: Text(_label(_draft[index]))),
-                  ],
-                ),
-                trailing: SizedBox(
-                  width: 88,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: trKey('uxPrimaryNavigationMoveUp', {
-                          'name': _label(_draft[index]),
-                        }),
-                        onPressed: index == 0
-                            ? null
-                            : () => _move(_draft[index], -1),
-                        icon: const Icon(Icons.arrow_upward, size: 18),
-                      ),
-                      IconButton(
-                        tooltip: trKey('uxPrimaryNavigationMoveDown', {
-                          'name': _label(_draft[index]),
-                        }),
-                        onPressed: index == _draft.length - 1
-                            ? null
-                            : () => _move(_draft[index], 1),
-                        icon: const Icon(Icons.arrow_downward, size: 18),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (available.isNotEmpty) ...[
-              const Divider(),
-              Text(trKey('uxPrimaryNavigationAvailable')),
-              for (final id in available)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: false,
-                  onChanged: _draft.length >= 4
-                      ? null
-                      : (value) => _toggle(id, value == true),
-                  title: Row(
-                    children: [
-                      ApIcon(_icon(id), size: 18),
-                      const SizedBox(width: ApSpace.sm),
-                      Expanded(child: Text(_label(id))),
-                    ],
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () =>
-              setState(() => _draft = [...defaultMobileNavigationIds]),
-          child: Text(trKey('dashboardPersonalizeReset')),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(trKey('commonCancel')),
-        ),
-        FilledButton(
-          onPressed: _draft.isNotEmpty
-              ? () => Navigator.pop(
-                  context,
-                  MobileNavigationPreference.fromIds(_draft),
-                )
-              : null,
-          child: Text(trKey('dashboardPersonalizeApply')),
-        ),
-      ],
     );
   }
 }

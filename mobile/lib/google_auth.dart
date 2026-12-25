@@ -25,10 +25,14 @@ class GoogleAuth {
   static const List<String> _callbackHosts = [callbackHost];
 
   /// 執行 Google 登入；成功則 [ApiClient] 已持有 Cookie。失敗拋 [ApiException]。
+  ///
+  /// 瀏覽器被關掉時 App 不會知道，由使用者按「取消」來完成 [cancelled]，
+  /// 這時不再等下去，拋 [SignInCancelled]。
   static Future<void> signIn({
     required String clientId,
     required String baseUrl,
     String? turnstileToken,
+    Future<void>? cancelled,
   }) async {
     final redirectUri = '$baseUrl$callbackPath';
     final stateData = await ApiClient.instance.googleState();
@@ -45,17 +49,30 @@ class GoogleAuth {
     });
 
     final appLinks = AppLinkService.instance;
-    final completer = Completer<Uri>();
+    // 還沒開始等就取消時，錯誤留給下面的 await。
+    final completer = Completer<Uri>()..future.ignore();
+    var dropped = false;
     void completeIfCallback(Uri uri) {
       final isHttpsAppLink = uri.path == callbackPath;
       final isCustomScheme =
           uri.scheme == callbackScheme && uri.host == callbackHost;
+      // 在 Google 的頁面按取消時沒有 code，只有 error。
+      final answered =
+          uri.queryParameters['code'] != null ||
+          uri.queryParameters['error'] != null;
       if ((isHttpsAppLink || isCustomScheme) &&
-          uri.queryParameters['code'] != null &&
+          answered &&
           !completer.isCompleted) {
         completer.complete(uri);
       }
     }
+
+    cancelled?.then((_) {
+      dropped = true;
+      if (!completer.isCompleted) {
+        completer.completeError(const SignInCancelled());
+      }
+    });
 
     // 啟動瀏覽器前先記錄目前的 initial link。initial link 會回傳「最初喚起 App
     // 的 URI」且具持久性：上一次 Google 登入的回呼會殘留於此。若直接拿來比對，
@@ -64,7 +81,9 @@ class GoogleAuth {
 
     final sub = appLinks.links.listen(completeIfCallback);
 
+    final Uri cb;
     try {
+      if (completer.isCompleted) await completer.future;
       // 用 in-app 瀏覽器分頁（Android Custom Tab）開授權頁，登入完成後可由
       // closeInAppWebView() 主動關閉；外部瀏覽器（externalApplication）無法被關閉，
       // 會在導回 App 後殘留。
@@ -84,29 +103,35 @@ class GoogleAuth {
         completeIfCallback(initialUri);
       }
 
-      final Uri cb;
       try {
         cb = await completer.future.timeout(Duration(minutes: 5));
       } on TimeoutException {
         throw ApiException(0, trKey('mobileLegacyGoogleSignInTimedOutOrWasCancelled'));
       }
-
-      final returnedState = cb.queryParameters['state'] ?? '';
-      if (returnedState != state) {
-        throw ApiException(0, trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'));
-      }
-      final code = cb.queryParameters['code']!;
-      await ApiClient.instance.googleLogin(
-        code: code,
-        redirectUri: redirectUri,
-        state: state,
-        bindingToken: bindingToken,
-        turnstileToken: turnstileToken,
-      );
     } finally {
       await sub.cancel();
       // 收到回呼導回 App 後，關閉殘留的 in-app 瀏覽器分頁（未開啟時為 no-op）。
+      // 要在換登入資料以前關：那一步可能很久，取消後改用別的方式登入時，
+      // 才不會關掉後來打開的那一個。
       await closeInAppWebView();
     }
+
+    final returnedState = cb.queryParameters['state'] ?? '';
+    if (returnedState != state) {
+      throw ApiException(0, trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'));
+    }
+    final code = cb.queryParameters['code'];
+    if (code == null) {
+      throw ApiException(0, trKey('mobileLegacyGoogleSignInTimedOutOrWasCancelled'));
+    }
+    if (dropped) throw const SignInCancelled();
+    await ApiClient.instance.googleLogin(
+      code: code,
+      redirectUri: redirectUri,
+      state: state,
+      bindingToken: bindingToken,
+      turnstileToken: turnstileToken,
+      abandoned: () => dropped,
+    );
   }
 }

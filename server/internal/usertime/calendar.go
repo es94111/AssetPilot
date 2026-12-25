@@ -51,6 +51,11 @@ func AddDays(date string, days int) (string, bool) {
 
 // RangeFor 對應 getCalendarRange。每週從星期日開始，月檢視固定六週。
 func RangeFor(anchor string, view CalendarView) (CalendarRange, bool) {
+	return RangeFrom(anchor, view, time.Sunday)
+}
+
+// RangeFrom 和 RangeFor 相同，另外指定每週從星期幾開始。
+func RangeFrom(anchor string, view CalendarView, first time.Weekday) (CalendarRange, bool) {
 	start, ok := parseDate(anchor)
 	length := 6
 	switch view {
@@ -64,7 +69,7 @@ func RangeFor(anchor string, view CalendarView) (CalendarRange, bool) {
 	if !ok {
 		return CalendarRange{}, false
 	}
-	start = start.AddDate(0, 0, -int(start.Weekday()))
+	start = start.AddDate(0, 0, -(int(start.Weekday()-first)+7)%7)
 	from, okFrom := formatDate(start)
 	to, okTo := formatDate(start.AddDate(0, 0, length))
 	if !okFrom || !okTo {

@@ -1,97 +1,84 @@
 "use client";
 
-import { useState } from "react";
 import Script from "next/script";
+import { useState } from "react";
 import { useT } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
-import { useApiData } from "@/hooks/useApiData";
-import { apiDelete, apiGet, apiPost } from "@/lib/clientApi";
+import { Row } from "@/components/ui/Row";
+import { useToast } from "@/components/ui/Toast";
 import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
+import { GoogleCodeError } from "@/lib/loginProblem";
 import { ReauthNeeded } from "@/lib/reauthClient";
-import type { WebLoginConfig } from '@/types/api';
-import { ReauthGate, useReauth } from "./Reauth";
-
-const loadConfig = (): Promise<WebLoginConfig> => apiGet("/api/config");
+import { ReauthGate, StepUpError, useReauth } from "./Reauth";
+import { googleOpen, type LoginConfig } from "./account/safety";
+import { send, useAct } from "./shared/act";
+import type { Confirmation } from "./shared/Confirm";
 
 /** 帳號設定的 Google 綁定。更換時要先解除，解除會確認還留有 Passkey。 */
-export default function GoogleLinkSettings({ linked, onChange }: { linked: boolean; onChange: (linked: boolean) => void }) {
+export default function GoogleLinkSettings({ linked: known, config, configFailed, onlyMethod, onChange, onConfirm }: {
+  linked: boolean;
+  /** null 代表還沒讀到。 */
+  config: LoginConfig | null;
+  configFailed: boolean;
+  /** Google 是唯一的登入方式。 */
+  onlyMethod: boolean;
+  onChange: () => void;
+  onConfirm: (item: Confirmation) => void;
+}) {
   const { t } = useT();
-  const ta = (key: string) => t(`settings.account.${key}`);
-  const [busy, setBusy] = useState(false);
+  const tm = (key: string) => t(`ui.settings.methods.${key}`);
+  const toast = useToast();
   const reauth = useReauth();
-  const [message, setMessage] = useState({ text: "", error: false });
-  const { data: config, error: configError } = useApiData(loadConfig);
-  const clientId = config?.googleCodeFlow ? config.googleClientId : null;
+  // 伺服器回答成功就先照新的樣子顯示，不等帳號資料重新讀完。
+  const [changed, setChanged] = useState<boolean | null>(null);
+  const linked = changed ?? known;
+  const { busy, error, run } = useAct(onChange);
+  const clientId = config && googleOpen(config) ? config.googleClientId : null;
 
-  async function run(action: () => Promise<void>, done: string, failed: string) {
-    setMessage({ text: "", error: false });
-    setBusy(true);
-    try {
-      await action();
-      setMessage({ text: ta(done), error: false });
-      reauth.start("none");
-      onChange(!linked);
-    } catch (error) {
-      if (error instanceof ReauthNeeded) return reauth.start(error.kind);
-      setMessage({ text: (error instanceof Error && error.message) || ta(failed), error: true });
-    } finally {
-      setBusy(false);
-    }
-  }
+  const link = async (id: string) => {
+    let asked = false;
+    const done = await run(async () => {
+      try {
+        const code = await requestGoogleCode(id, t, { link: true });
+        await send("POST", "/api/account/link-google", code);
+      } catch (reason) {
+        if (!(reason instanceof ReauthNeeded)) throw reason instanceof GoogleCodeError ? new Error(reason.message || tm("linkFailed")) : reason;
+        // 先確認身分，還沒有打開 Google 視窗。
+        reauth.start(reason.kind);
+        asked = true;
+      }
+    });
+    if (!done || asked) return;
+    reauth.start("none");
+    setChanged(true);
+    toast(tm("linked"), "success");
+    onChange();
+  };
 
-  const link = (id: string) =>
-    run(
-      async () => {
-        await apiPost("/api/account/link-google", await requestGoogleCode(id, t, { link: true }));
-      },
-      "messages.googleLinked",
-      "messages.googleLinkFailed",
-    );
-  const unlink = () =>
-    run(
-      async () => {
-        await apiDelete("/api/account/settings/google");
-      },
-      "messages.googleUnlinked",
-      "messages.googleUnlinkFailed",
-    );
+  const unlink = () => onConfirm({
+    title: tm("unlinkTitle"), action: tm("unlink"), danger: true,
+    effects: [tm("unlinkEffects.login"), tm("unlinkEffects.keep"), tm("unlinkEffects.again")],
+    blocked: onlyMethod ? tm("unlinkBlocked") : undefined,
+    run: () => send("DELETE", "/api/account/settings/google"),
+    done: tm("unlinked"), onDone: () => { setChanged(false); onChange(); }, onUnsure: onChange, focusAfter: "sign-in-methods",
+  });
 
+  const status = linked ? (config && !clientId ? "googleIdle" : "googleOn") : clientId || (!config && !configFailed) ? "googleOff" : config ? "googleClosed" : "googleUnread";
+  const asking = reauth.step !== "none";
   return (
-    <div className="py-4">
+    <li>
       {!linked && clientId && <Script src={GOOGLE_SCRIPT} strategy="afterInteractive" />}
-      <h3 className="text-lg font-semibold mb-4">{ta("googleTitle")}</h3>
-      <p className="text-sm text-slate-500 mb-4">
-        {ta("statusPrefix")}
-        {linked ? ta("linkedGoogle") : ta("notLinkedGoogle")}
-      </p>
-      {linked ? (
-        <>
-          <p className="text-sm text-slate-500 mb-4">{ta("googleSwitchHint")}</p>
-          <Button variant="outline" onClick={unlink} disabled={busy}>
-            {ta("unlink")}
-          </Button>
-        </>
-      ) : clientId ? (
-        <ReauthGate reauth={reauth}>
-          <Button onClick={() => link(clientId)} disabled={busy}>
-            {ta("linkGoogle")}
-          </Button>
-        </ReauthGate>
-      ) : (
-        Boolean(config || configError) && (
-          <p className="text-sm text-slate-500">
-            {config ? ta("googleUnavailable") : t("auth.configFailed")}
-          </p>
-        )
+      <Row
+        title="Google" detail={tm(status)}
+        amount={linked ? <Button type="button" variant="outline" size="sm" onClick={unlink}>{tm("unlink")}</Button>
+          : clientId && !asking ? <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => link(clientId)}>{tm("link")}</Button> : undefined}
+      />
+      {!linked && clientId && (asking || error) && (
+        <div className="grid gap-3 px-(--pad) pb-3">
+          <StepUpError flush error={error} />
+          {asking && <ReauthGate reauth={reauth}><Button type="button" loading={busy} onClick={() => link(clientId)}>{tm("link")}</Button></ReauthGate>}
+        </div>
       )}
-      {message.text && (
-        <p
-          role={message.error ? "alert" : "status"}
-          className={`text-sm mt-3 ${message.error ? "text-[var(--danger)]" : "text-slate-600"}`}
-        >
-          {message.text}
-        </p>
-      )}
-    </div>
+    </li>
   );
 }

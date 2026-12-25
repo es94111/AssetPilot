@@ -1,0 +1,99 @@
+/* 投資總覽。數值只用 app/tokens.css 的變數。清單和數字格看自己有多寬（rem）來排，字級放大時會自己換成窄的版面。 */
+
+.page { display: grid; gap: 16px; }
+
+/* ── 頁首 ── */
+.summary { display: grid; gap: 16px; }
+.worth { min-width: 0; }
+.wideOnly { display: none; }
+.total { font: var(--t-amount-large); font-size: 2.75rem; line-height: 3.25rem; }
+.equation { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 14px; margin-bottom: 6px; }
+.term[data-sign] { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 14px; }
+.term[data-sign] > * { grid-column: 2; }
+/* 符號和後面那一項綁在一起，換行時不會落單。報讀軟體不念。 */
+.term[data-sign]::before { content: attr(data-sign); content: attr(data-sign) / ""; grid-column: 1; grid-row: 2; color: var(--text3); font: var(--t-section); line-height: 1.75rem; }
+.part { font: var(--t-amount-row); font-size: 1.25rem; line-height: 1.75rem; }
+
+/* ── 清單 ── */
+.list { display: flex; flex-direction: column; container-type: inline-size; }
+.head { display: none; }
+/* 窄的時候兩行：名稱和市值、現價和損益。兩行各自分配寬度，數字很長時也不會把名稱擠成一欄。 */
+.row {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; width: 100%; padding: 10px 16px; text-align: start; color: var(--text);
+  transition: background-color var(--m-press);
+}
+@media (hover: hover) { .row:hover { background-color: color-mix(in srgb, var(--surface2) 60%, transparent); } }
+.row:focus-visible { outline-offset: -2px; }
+li > .selected, li > .selected:hover { background-color: var(--accent-soft); }
+.name { grid-area: name; flex: 1 1 calc(100% - 9rem); display: grid; min-width: 0; overflow-wrap: anywhere; }
+.price { grid-area: price; order: 2; flex: 1 1 42%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.value { grid-area: value; order: 1; margin-inline-start: auto; text-align: end; }
+.profit { grid-area: profit; order: 3; margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; min-width: 0; text-align: end; }
+/* 分隔線停在卡片的內側，和 App 相同。 */
+.rows > li + li > .row { background-image: linear-gradient(var(--line), var(--line)); background-position: 16px 0; background-size: calc(100% - 32px) 1px; background-repeat: no-repeat; }
+.rows > li { content-visibility: auto; contain-intrinsic-block-size: auto 5.5rem; }
+
+/* 字放很大、欄很窄：一項一行，數字才不會疊在一起。 */
+@container (max-width: 17rem) {
+  .row > * { flex-basis: 100%; }
+  .value, .profit { justify-content: flex-start; text-align: start; }
+}
+/* 夠寬就排成表格。 */
+@container (min-width: 34rem) {
+  .head, .row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); grid-template-areas: "name price value profit"; gap: 0 16px; padding-inline: 20px; }
+  .head { display: grid; min-height: 2rem; align-items: center; border-bottom: 1px solid var(--line); }
+  .head > :not(:first-child) { text-align: end; }
+  .rows > li + li > .row { background-position: 20px 0; background-size: calc(100% - 40px) 1px; }
+  .row { display: grid; min-height: 4rem; align-items: center; }
+  .price, .profit { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; }
+  .rows > li { contain-intrinsic-block-size: auto 4rem; }
+}
+@container (min-width: 22rem) {
+  @media (min-width: 75em) {
+    .head, .row { grid-template-columns: minmax(0, 1.25fr) minmax(0, .95fr) minmax(0, 1fr); grid-template-areas: "name price profit"; gap: 0 12px; padding-inline: 20px; }
+    .value, .valueHead { display: none; }
+    .head { display: grid; min-height: 2rem; align-items: center; border-bottom: 1px solid var(--line); }
+    .head > :not(:first-child) { text-align: end; }
+    .rows > li + li > .row { background-position: 20px 0; background-size: calc(100% - 40px) 1px; }
+    .row { display: grid; min-height: 4rem; align-items: center; }
+    .price, .profit { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; }
+    .rows > li { contain-intrinsic-block-size: auto 4rem; }
+  }
+}
+
+/* ── 個股 ── */
+.factsBox { container-type: inline-size; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: 14px 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr)); gap: 4px; }
+.period { position: relative; display: grid; place-items: center; min-height: 2.75rem; border-radius: var(--r-control); color: var(--text2); font: var(--t-body); font-size: .875rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.period:hover { color: var(--text); background: var(--surface2); }
+.period:has(:checked) { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+.period:has(:focus-visible) { outline: 2px solid var(--focus); }
+.period input { position: absolute; opacity: 0; pointer-events: none; }
+
+@container (min-width: 24rem) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 34rem) { .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+@media (min-width: 37.5em) {
+  .phoneOnly { display: none; }
+  .wideOnly { display: block; }
+  .page { gap: 24px; }
+}
+
+@media (min-width: 75em) {
+  .summary { grid-template-columns: min(19rem, 50%) minmax(0, 1fr); align-items: end; gap: 24px; }
+  .columns { display: grid; grid-template-columns: min(26.25rem, 46%) minmax(0, 1fr); align-items: start; gap: 24px; }
+  .side { display: grid; gap: 24px; min-width: 0; }
+  .detail { display: grid; gap: 24px; min-width: 0; }
+  /* 三十檔時清單自己捲動，右邊的個股才不會離太遠。最後一列露出一半，看得出下面還有。 */
+  .rows { max-height: max(26rem, calc(100dvh - 20rem)); max-height: calc(max(24rem, round(down, 100dvh - 22rem, 4rem)) + 2.25rem); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (min-width: 85em) { .summary { grid-template-columns: min(26.25rem, 46%) minmax(0, 1fr); } }
+@media (min-width: 75em) and (max-height: 40em) { .rows { max-height: none; } }
+
+@media not (min-width: 75em) { .side { display: grid; gap: 16px; } }
+
+@media (forced-colors: active) {
+  .rows > li + li > .row { border-top: 1px solid; }
+  .selected, .period:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+}

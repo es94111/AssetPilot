@@ -1,5 +1,5 @@
-export const lightFrameColor = '#b83d5d';
-export const darkFrameColor = '#191416';
+export const lightFrameColor = '#dcecf8';
+export const darkFrameColor = '#14213b';
 export const frameColorId = 'assetpilot-theme-color';
 
 export const themeInitScript = `

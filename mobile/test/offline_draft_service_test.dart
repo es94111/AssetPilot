@@ -17,7 +17,14 @@ class _FakeDraftApi implements OfflineDraftApi {
   final uploadedContents = <String>[];
 
   @override
-  Future<void> transfer(Map<String, dynamic> body) async {}
+  Future<Map<String, dynamic>> transfer(Map<String, dynamic> body) async =>
+      const {};
+
+  @override
+  Future<void> updateTransaction(String id, Map<String, dynamic> body) async {}
+
+  @override
+  Future<void> deleteTransaction(String id) async {}
 
   @override
   Future<Map<String, dynamic>> createTransaction(

@@ -1,6 +1,7 @@
 // npm run build:web [-- --out <資料夾>]
 // 把網頁匯出成靜態檔，由 Go 直接送出，正式環境不需要 Node。預設輸出到 web-dist。
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -42,6 +43,16 @@ function writeShell(dir) {
   writeFileSync(path.join(dir, 'shell.html'), `${parts[1]}${head}${parts[3]}<!--content--></body></html>`);
 }
 
+// 離線快取的名稱跟著內容變，使用者的裝置才會清掉上一版的檔案，不會越積越多。
+function stampServiceWorker(dir) {
+  const { version } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const names = readdirSync(path.join(dir, '_next', 'static'), { recursive: true }).map(String).sort().join();
+  const file = path.join(dir, 'sw.js'), code = readFileSync(file, 'utf8');
+  const stamped = code.replace("const VERSION = 'dev';", `const VERSION = '${version}-${createHash('sha256').update(names).digest('hex').slice(0, 8)}';`);
+  if (stamped === code) fail('sw.js 找不到要填入版本的地方');
+  writeFileSync(file, stamped);
+}
+
 const out = outputDir();
 if (!existsSync(path.join(ROOT, GO_PAGES))) fail(`找不到 ${GO_PAGES}，授權頁會缺少樣式`);
 rmSync(EXPORTED, { recursive: true, force: true });
@@ -52,6 +63,7 @@ const { status } = spawnSync(process.execPath, [next, 'build', '--webpack'], {
 if (status !== 0) fail('next build 失敗');
 if (!existsSync(path.join(EXPORTED, 'index.html'))) fail('匯出後沒有 index.html');
 writeShell(EXPORTED);
+stampServiceWorker(EXPORTED);
 
 const files = readdirSync(EXPORTED, { recursive: true }).filter((name) => statSync(path.join(EXPORTED, name)).isFile());
 const map = files.find((name) => name.endsWith('.map'));

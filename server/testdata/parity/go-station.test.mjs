@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkGroups, failures, settleFees, settleVersions, summarize } from './go-station.mjs';
+import { settleCloses, settleRecurring } from './intended.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const uuid = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -99,10 +100,36 @@ test('版本只多前進幾毫秒時還原，其他時間差仍算差異', () =>
     settleVersions([new Map([['public.' + name, { rows }]]), new Map()], 1000);
     return rows[0].updated_at;
   };
-  for (const name of ['accounts', 'transactions', 'user_settings']) {
+  for (const name of ['accounts', 'transactions', 'user_settings', 'recurring', 'budgets', 'savings_goals', 'repayment_plans']) {
     assert.deepEqual(['1000', '1001', '1050', '1051', '999', null].map((v) => settle(name, v)), ['1000', '1000', '1000', '1051', '999', null]);
   }
   assert.equal(settle('stocks', '1001'), '1001');
+});
+
+test('外幣固定收支的小數只還原剛好由它入帳的，其他金額不動', () => {
+  const settle = (currency, amount, original, source = 'r') => {
+    const rule = { id: 'r', currency, amount, fx_rate: '31' };
+    const posted = { source_recurring_id: source, original_amount: original };
+    settleRecurring(new Map([['public.recurring', { rows: [rule] }], ['public.transactions', { rows: [posted] }]]));
+    return [rule.amount, posted.original_amount];
+  };
+  assert.deepEqual(settle('USD', '309.69', '9.99'), ['310', '10']);
+  assert.deepEqual(settle('USD', '309.69', '9.98'), ['310', '9.98']);
+  assert.deepEqual(settle('USD', '309.69', '9.99', 'other'), ['310', '9.99']);
+  assert.deepEqual(settle('USD', '310', '9.99'), ['310', '9.99']);
+  assert.deepEqual(settle('TWD', '309.69', '9.99'), ['309.69', '9.99']);
+  settleRecurring(new Map());
+});
+
+test('只拿掉月底沒有持股的收盤價', () => {
+  const tables = new Map([
+    ['public.stock_month_close_prices', { rows: ['2026-01', '2026-02', '2026-03'].map((year_month) => ({ symbol: '2330', year_month })) }],
+    ['public.stocks', { rows: [{ id: 's', symbol: '2330' }] }],
+    ['public.stock_transactions', { rows: [{ stock_id: 's', type: 'buy', shares: '5', date: '2026-02-28' }, { stock_id: 's', type: 'sell', shares: '5', date: '2026-03-01' }] }],
+  ]);
+  settleCloses(tables);
+  assert.deepEqual(tables.get('public.stock_month_close_prices').rows.map((row) => row.year_month), ['2026-02']);
+  settleCloses(new Map());
 });
 
 test('資料表結構不同要指出來', () => {

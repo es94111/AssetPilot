@@ -14,6 +14,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
@@ -35,6 +36,7 @@ func (s *Service) Register(rt *httpapi.Router, guard *access.Guard, mail SendMai
 	for pattern, h := range map[string]access.Handler{
 		"GET /api/ledgers":                           a.list,
 		"POST /api/ledgers":                          a.create,
+		"PATCH /api/ledgers/{ledgerId}":              a.rename,
 		"GET /api/ledgers/{ledgerId}/audit":          a.auditLog,
 		"GET /api/ledgers/{ledgerId}/members":        a.members,
 		"POST /api/ledgers/{ledgerId}/members":       a.invite,
@@ -92,18 +94,27 @@ type created struct {
 	MemberCount int       `json:"memberCount"`
 }
 
-func (a api) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	name := jsin.Trim(jsin.String(jsin.Read(r.Body, maxBody)["name"]))
+// ledgerName 讀出並檢查帳本名稱，建立與改名的規則相同。
+func ledgerName(body jsin.Body) (string, error) {
+	name := jsin.Trim(jsin.String(body["name"]))
 	if name == "" || textx.Len(name) > 80 {
-		return nil, httpapi.Reject(http.StatusBadRequest, "帳本名稱必須為 1 至 80 個字元")
+		return "", httpapi.Reject(http.StatusBadRequest, "帳本名稱必須為 1 至 80 個字元")
+	}
+	return name, nil
+}
+
+func (a api) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	name, err := ledgerName(jsin.Read(r.Body, maxBody))
+	if err != nil {
+		return nil, err
 	}
 	now, ledgerID := a.now().UnixMilli(), ids.New()
 	entry := a.entry(id, ledgerID, auth.RoleOwner, "ledger.created", "ledgers", ledgerID)
 	entry.IPAddress, entry.UserAgent = forwardedFor(r), httpapi.Header(r.Header, "User-Agent")
-	err := a.store.InTx(r.Context(), func(tx pgx.Tx) error {
+	err = a.store.InTx(r.Context(), func(tx pgx.Tx) error {
 		q := dbq.New(tx)
 		if err := q.LedgerCreate(r.Context(), dbq.LedgerCreateParams{
-			ID: ledgerID, Name: name, OwnerID: id.ActorID, DataOwnerID: "ledger-data:" + ids.New(), Timezone: id.Timezone, NowMs: now,
+			ID: ledgerID, Name: name, OwnerID: id.ActorID, DataOwnerID: store.LedgerOwnerPrefix + ids.New(), Timezone: id.Timezone, NowMs: now,
 		}); err != nil {
 			return err
 		}

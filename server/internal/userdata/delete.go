@@ -56,11 +56,13 @@ type PhotosLeft struct {
 	Errors    int    `json:"errors,omitzero"`     // 沒刪掉的張數
 }
 
-func (d Deleted) PhotosLeft() PhotosLeft {
-	if d.Photos.S3Failed == 0 {
+func (d Deleted) PhotosLeft() PhotosLeft { return photosLeft(d.Photos) }
+
+func photosLeft(p attachments.Purged) PhotosLeft {
+	if p.S3Failed == 0 {
 		return PhotosLeft{}
 	}
-	return PhotosLeft{"s3", d.Photos.S3Prefix, d.Photos.S3Failed}
+	return PhotosLeft{"s3", p.S3Prefix, p.S3Failed}
 }
 
 // DeleteUser 對應 deleteUserCompletely：在同一個交易刪除一個人的所有資料，提交後才刪照片實體檔。
@@ -120,7 +122,7 @@ func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow, confirm f
 		return nil, err
 	}
 	if shared {
-		return nil, httpapi.Reject(http.StatusConflict, "請先將共享帳本移交給其他成員，再刪除帳號")
+		return nil, httpapi.Reject(http.StatusConflict, "請先移交或刪除共用帳本，再刪除帳號")
 	}
 	photos, err := attachments.ForUser(ctx, tx, user.ID)
 	if err != nil {

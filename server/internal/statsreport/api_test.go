@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -112,6 +114,44 @@ func TestOwnSchedules(t *testing.T) {
 	}
 	if w := s.do("u1", "DELETE", one, ""); w.Code != 204 {
 		t.Errorf("%d %s", w.Code, w.Body)
+	}
+}
+
+// 沒收到回應時用同一個 clientRef 再送，不會多一個排程，也就不會每次寄兩封。
+func TestCreateScheduleOnce(t *testing.T) {
+	db := testdb.NewSize(t, testdb.Workers+2)
+	users(t, db)
+	s := open(t, db, nil)
+	ref := strings.Repeat("ab", 16)
+	body := `{"freq":"daily","hour":8,"clientRef":"` + ref + `"}`
+	var inserted atomic.Int64
+	testdb.Together(testdb.Workers, func(int) {
+		w := s.do("u1", "POST", mine, body)
+		if w.Code != 201 {
+			t.Errorf("%d %s", w.Code, w.Body)
+		}
+		if strings.Contains(w.Body.String(), `"inserted":true`) {
+			inserted.Add(1)
+		}
+	})
+	if inserted.Load() != 1 {
+		t.Errorf("有 %d 次說是新增的", inserted.Load())
+	}
+	// 內容改過再送，回傳的仍是第一次的，由畫面決定要不要更新。
+	w := s.do("u1", "POST", mine, `{"freq":"weekly","hour":20,"clientRef":"`+ref+`"}`)
+	if w.Code != 201 || !strings.Contains(w.Body.String(), `"freq":"daily"`) || !strings.Contains(w.Body.String(), `"inserted":false`) {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if w := s.do("u2", "POST", mine, body); w.Code != 201 || !strings.Contains(w.Body.String(), `"inserted":true`) { // 別人用同一個編號互不相干
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	var n int
+	if err := db.Pool.QueryRow(t.Context(), "SELECT count(*) FROM report_schedules").Scan(&n); err != nil || n != 2 {
+		t.Errorf("應有 2 個排程，得到 %d %v", n, err)
+	}
+	s.want("u1", "POST", mine, `{"freq":"daily","clientRef":"x"}`, 400, fail(jsin.BadClientRef))
+	if w := s.do("u1", "POST", mine, `{"freq":"daily"}`); strings.Contains(w.Body.String(), "inserted") {
+		t.Errorf("沒有送 clientRef 時回應不變：%s", w.Body)
 	}
 }
 

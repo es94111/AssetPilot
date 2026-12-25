@@ -4,28 +4,30 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// 首頁的模組，順序就是預設順序。編號和伺服器的 `/api/user/settings/home` 相同。
 const List<String> homeModuleIds = [
-  'summary',
-  'heatmap',
-  'categories',
   'recent',
-  'assets',
+  'spending',
+  'netWorth',
+  'upcoming',
+  'heatmap',
+  'invest',
+  'goals',
 ];
 
+/// 手機底部可以自選的目的地。首頁、記一筆、更多的位置固定，不在這裡。
 const List<String> mobileNavigationIds = [
-  'home',
   'transactions',
+  'accounts',
   'stocks',
   'budget',
-  'accounts',
   'reports',
 ];
 
-const List<String> defaultMobileNavigationIds = [
-  'home',
-  'transactions',
-  'stocks',
-];
+const List<String> defaultMobileNavigationIds = ['transactions', 'stocks'];
+
+/// 底部有幾格可以自選。
+const int mobileNavigationSlots = 2;
 
 String? _preferenceKey(String key, String userId) {
   final normalizedId = userId.trim();
@@ -36,57 +38,39 @@ String? _preferenceKey(String key, String userId) {
 class HomePreferenceStore {
   const HomePreferenceStore();
 
-  Future<HomeLayoutPreference?> loadSavedHomeLayout({
+  static const _homeKey = 'assetpilot.home-layout.v2';
+
+  /// 這台裝置上次用的首頁版面。伺服器才是準的，這份給還沒連上時先用。
+  /// `pending` 是改過但還沒存到伺服器。
+  Future<({HomeLayoutPreference layout, bool pending})?> loadHomeLayout({
     String userId = '',
   }) async {
-    final key = _preferenceKey('assetpilot.home-layout.v1', userId);
+    final key = _preferenceKey(_homeKey, userId);
     if (key == null) return null;
-    final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(key);
+    final raw = (await SharedPreferences.getInstance()).getString(key);
     if (raw == null) return null;
     try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map ||
-          decoded['moduleOrder'] is! List ||
-          decoded['hiddenModules'] is! List) {
-        return null;
-      }
-      return HomeLayoutPreference.fromJson(decoded);
+      final json = jsonDecode(raw);
+      final layout = HomeLayoutPreference.tryParse(json);
+      if (layout == null) return null;
+      return (layout: layout, pending: json['pending'] == true);
     } catch (_) {
       return null;
     }
   }
 
-  Future<HomeLayoutPreference> loadHomeLayout({
-    String userId = '',
-    Future<dynamic> Function()? loadLegacyLayout,
-  }) async {
-    if (_preferenceKey('assetpilot.home-layout.v1', userId) == null) {
-      return HomeLayoutPreference.defaults();
-    }
-    final saved = await loadSavedHomeLayout(userId: userId);
-    if (saved != null) return saved;
-    if (loadLegacyLayout != null) {
-      try {
-        final legacy = HomeLayoutPreference.fromLegacyDashboardLayout(
-          await loadLegacyLayout(),
-        );
-        if (legacy != null) return legacy;
-      } catch (_) {
-        // Offline or unavailable legacy settings keep the app on its defaults.
-      }
-    }
-    return HomeLayoutPreference.defaults();
-  }
-
   Future<void> saveHomeLayout(
-    HomeLayoutPreference preference, {
+    HomeLayoutPreference layout, {
+    required bool pending,
     String userId = '',
   }) async {
-    final key = _preferenceKey('assetpilot.home-layout.v1', userId);
+    final key = _preferenceKey(_homeKey, userId);
     if (key == null) return;
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(key, jsonEncode(preference.toJson()));
+    await preferences.setString(
+      key,
+      jsonEncode({...layout.toJson(), 'pending': pending}),
+    );
   }
 
   Future<MobileNavigationPreference> loadNavigation({
@@ -115,124 +99,56 @@ class HomePreferenceStore {
   }
 }
 
-dynamic legacyDashboardLayoutFromPreferenceResponse(dynamic response) {
-  if (response is! Map || response['layout'] is! Map) return null;
-  final layout = response['layout'];
-  final converted = HomeLayoutPreference.fromLegacyDashboardLayout(layout);
-  if (converted == null) return null;
-
-  // Without a saved row the server answers with the Web first-run defaults.
-  // Rows created before personalization also carry a timestamp, so the
-  // timestamp cannot tell them apart; the converted Web defaults are never a
-  // Flutter preference and keep the native defaults instead.
-  return converted == _webFirstRunLayout ? null : layout;
-}
-
-final _webFirstRunLayout = HomeLayoutPreference(
-  moduleOrder: homeModuleIds,
-  hiddenModules: const {'recent'},
-);
-
-List<String> _normalizedIds(
-  dynamic value,
-  List<String> allowed,
-  List<String> defaults,
-) {
-  final raw = value is List ? value : const [];
-  final result = <String>[];
-  for (final item in raw) {
-    if (item is String && allowed.contains(item) && !result.contains(item)) {
-      result.add(item);
-    }
-  }
-  for (final item in defaults) {
-    if (result.length == defaults.length) break;
-    if (!result.contains(item)) result.add(item);
-  }
-  for (final item in allowed) {
-    if (result.length == allowed.length) break;
-    if (!result.contains(item)) result.add(item);
-  }
-  return result;
-}
-
+/// 首頁有哪些模組、怎麼排。主數字、小卡與待處理固定在最上面，不在這裡。
 class HomeLayoutPreference {
-  final List<String> moduleOrder;
-  final Set<String> hiddenModules;
+  /// 全部模組的順序，包含沒有打開的。
+  final List<String> order;
+  final Set<String> hidden;
 
   HomeLayoutPreference({
-    required List<String> moduleOrder,
-    required Set<String> hiddenModules,
-  }) : moduleOrder = List.unmodifiable(moduleOrder),
-       hiddenModules = Set.unmodifiable(hiddenModules);
+    required List<String> order,
+    required Set<String> hidden,
+  }) : order = List.unmodifiable(order),
+       hidden = Set.unmodifiable(hidden);
 
-  factory HomeLayoutPreference.defaults() =>
-      HomeLayoutPreference(moduleOrder: homeModuleIds, hiddenModules: const {});
+  /// 和伺服器的預設相同：投資與目標要自己打開。
+  factory HomeLayoutPreference.defaults() => HomeLayoutPreference(
+    order: homeModuleIds,
+    hidden: const {'invest', 'goals'},
+  );
 
-  factory HomeLayoutPreference.fromJson(dynamic json) {
-    final map = json is Map ? json : const {};
-    final order = _normalizedIds(
-      map['moduleOrder'],
-      homeModuleIds,
-      homeModuleIds,
-    );
-    final rawHidden = map['hiddenModules'] is List
-        ? map['hiddenModules'] as List
-        : const [];
-    final hidden = rawHidden
-        .whereType<String>()
-        .where(homeModuleIds.contains)
-        .toSet();
-    return HomeLayoutPreference(moduleOrder: order, hiddenModules: hidden);
-  }
-
-  static HomeLayoutPreference? fromLegacyDashboardLayout(dynamic json) {
-    if (json is! Map ||
-        json['moduleOrder'] is! List ||
-        json['hiddenModules'] is! List) {
+  /// 看不懂的編號略過，少掉的補在後面。格式不對時回傳 null。
+  static HomeLayoutPreference? tryParse(dynamic json) {
+    if (json is! Map || json['order'] is! List || json['hidden'] is! List) {
       return null;
     }
-    List<String> mapIds(dynamic value) => (value as List)
-        .whereType<String>()
-        .map(
-          (id) => switch (id) {
-            'spending' => 'categories',
-            'incomeRecent' => 'recent',
-            _ => id,
-          },
-        )
-        .toList();
-    final mapped = HomeLayoutPreference.fromJson({
-      'moduleOrder': mapIds(json['moduleOrder']),
-      'hiddenModules': mapIds(json['hiddenModules']),
-    });
+    Iterable<String> known(dynamic value) =>
+        (value as List).whereType<String>().where(homeModuleIds.contains);
     return HomeLayoutPreference(
-      moduleOrder: [
-        'summary',
-        ...mapped.moduleOrder.where((id) => id != 'summary'),
-      ],
-      hiddenModules: mapped.hiddenModules,
+      order: {...known(json['order']), ...homeModuleIds}.toList(),
+      hidden: known(json['hidden']).toSet(),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'moduleOrder': moduleOrder,
-    'hiddenModules': hiddenModules.toList(),
-  };
+  Map<String, dynamic> toJson() => {'order': order, 'hidden': hidden.toList()};
 
-  bool isVisible(String id) => !hiddenModules.contains(id);
+  bool isVisible(String id) => !hidden.contains(id);
+
+  /// 打開的模組，照順序。
+  Iterable<String> get visible => order.where(isVisible);
 
   @override
   bool operator ==(Object other) =>
       other is HomeLayoutPreference &&
-      listEquals(other.moduleOrder, moduleOrder) &&
-      setEquals(other.hiddenModules, hiddenModules);
+      listEquals(other.order, order) &&
+      setEquals(other.hidden, hidden);
 
   @override
   int get hashCode =>
-      Object.hash(Object.hashAll(moduleOrder), Object.hashAll(hiddenModules));
+      Object.hash(Object.hashAll(order), Object.hashAllUnordered(hidden));
 }
 
+/// 手機底部自選的兩格，左邊在前。
 class MobileNavigationPreference {
   final List<String> destinationIds;
 
@@ -245,21 +161,16 @@ class MobileNavigationPreference {
   factory MobileNavigationPreference.fromIds(List<String> ids) =>
       MobileNavigationPreference.fromJson(ids);
 
+  /// 舊版存的是 1～4 個、可能包含首頁。這裡去掉首頁後取前兩個，不夠的用預設補滿。
   factory MobileNavigationPreference.fromJson(dynamic value) {
-    final allowed = mobileNavigationIds.toSet();
-    final result = <String>[];
-    if (value is List) {
-      for (final item in value) {
-        if (item is String &&
-            allowed.contains(item) &&
-            !result.contains(item) &&
-            result.length < 4) {
-          result.add(item);
-        }
-      }
-    }
+    final saved = value is List
+        ? value.whereType<String>().where(mobileNavigationIds.contains)
+        : const <String>[];
     return MobileNavigationPreference._(
-      result.isEmpty ? defaultMobileNavigationIds : result,
+      {
+        ...saved,
+        ...defaultMobileNavigationIds,
+      }.take(mobileNavigationSlots).toList(),
     );
   }
 

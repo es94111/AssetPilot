@@ -9,6 +9,24 @@ import (
 	"context"
 )
 
+const reportsAnyEntry = `-- name: ReportsAnyEntry :one
+SELECT EXISTS (SELECT FROM transactions WHERE user_id = $1 AND date >= $2 AND date <= $3)
+`
+
+type ReportsAnyEntryParams struct {
+	UserID   string
+	FromDate string
+	ToDate   string
+}
+
+// 這段期間有沒有記過帳，不分類型，也包含不列入統計的。
+func (q *Queries) ReportsAnyEntry(ctx context.Context, arg ReportsAnyEntryParams) (bool, error) {
+	row := q.db.QueryRow(ctx, reportsAnyEntry, arg.UserID, arg.FromDate, arg.ToDate)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const reportsExpenseCategories = `-- name: ReportsExpenseCategories :many
 SELECT c.id, c.name AS cat_name, c.color AS cat_color, c.parent_id AS cat_parent_id,
        p.name AS cat_parent_name, p.color AS cat_parent_color

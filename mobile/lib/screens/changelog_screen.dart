@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api_client.dart';
-import '../theme.dart';
-import '../widgets.dart';
 import '../l10n.dart';
+import '../ui/ui.dart';
+import 'entry/release_notes.dart';
 
-/// 版本資訊頁：顯示目前 App 版本、是否有可更新版本，以及各版本的更新內容。
+export 'entry/release_notes.dart' show compareVersions;
+
+/// 版本資訊：現在是哪一版、有沒有新的、去哪裡更新，以及每一版改了什麼。
 class ChangelogScreen extends StatefulWidget {
   const ChangelogScreen({super.key});
 
@@ -15,299 +18,210 @@ class ChangelogScreen extends StatefulWidget {
 }
 
 class _ChangelogScreenState extends State<ChangelogScreen> {
-  late Future<_VersionInfo> _future;
+  static const _page = 10;
+
+  PackageInfo? _app;
+  ReleaseNotes? _notes;
+  bool _failed = false;
+  bool _checking = false;
+  int _shown = _page;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _load();
   }
 
-  Future<_VersionInfo> _load({bool refresh = false}) async {
-    final info = await PackageInfo.fromPlatform();
+  Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
+    try {
+      await _fetch(refresh: false);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _fetch({required bool refresh}) async {
+    final app = _app ?? await PackageInfo.fromPlatform();
+    if (!mounted) return;
+    setState(() => _app = app);
     final data = await ApiClient.instance.changelog(refresh: refresh);
-    return _VersionInfo.from(appVersion: info.version, data: data);
+    if (!mounted) return;
+    setState(() => _notes = ReleaseNotes.from(app.version, data));
   }
 
-  Future<void> _refresh() async {
-    setState(() {
-      _future = _load(refresh: true);
-    });
-    await _future;
+  /// 重新檢查時留著原本的內容，查完說一聲結果。
+  Future<void> _check() async {
+    if (_checking) return;
+    if (_notes == null) return _load();
+    setState(() => _checking = true);
+    try {
+      await _fetch(refresh: true);
+      if (!mounted) return;
+      if (!_notes!.updateAvailable) {
+        apToast(context, trKey('shellChangelogUpToDate'));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      apToast(context, trKey('uiAppNewsCheckFailed'), kind: ApToastKind.error);
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _openPlay() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.https('play.google.com', '/store/apps/details', {
+          'id': _app!.packageName,
+        }),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // 下面會說明。
+    }
+    if (opened || !mounted) return;
+    apToast(context, trKey('uiAppNewsPlayFailed'), kind: ApToastKind.error);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(trKey('shellVersionInfo')),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh),
-            tooltip: trKey('mobileLegacyCheckAgain'),
-            onPressed: _refresh,
-          ),
-        ],
+  Widget build(BuildContext context) => ApScaffold(
+    title: trKey('shellVersionInfo'),
+    actions: [
+      ApIconButton(
+        icon: ApIcons.refreshCw,
+        label: trKey('mobileLegacyCheckAgain'),
+        onPressed: _checking ? null : _check,
       ),
-      body: AsyncView<_VersionInfo>(
-        future: _future,
-        onRetry: () => setState(() {
-          _future = _load();
-        }),
-        builder: (context, info) => RefreshIndicator(
-          onRefresh: _refresh,
+    ],
+    body: LayoutBuilder(
+      builder: (context, box) {
+        final side = ((box.maxWidth - ApLayout.form) / 2).clamp(
+          0.0,
+          double.infinity,
+        );
+        return ApRefresh(
+          onRefresh: _check,
           child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _header(context, info),
-              SizedBox(height: 16),
-              Text(
-                info.updateAvailable
-                    ? trKey('shellChangelogUpdatableContent')
-                    : trKey('shellChangelogRecentContent'),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              SizedBox(height: 8),
-              if (info.releasesToShow.isEmpty)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(
-                    child: Text(trKey('mobileLegacyNoReleaseNotesAvailable')),
-                  ),
-                )
-              else
-                for (final r in info.releasesToShow) _releaseCard(context, r),
-            ],
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              side + 16,
+              4,
+              side + 16,
+              ApScaffold.bottomPadding(context),
+            ),
+            children: [if (_app != null) _versionCard(), ..._content()],
           ),
-        ),
-      ),
-    );
-  }
+        );
+      },
+    ),
+  );
 
-  Widget _header(BuildContext context, _VersionInfo info) {
-    final scheme = Theme.of(context).colorScheme;
-    final upToDate = !info.updateAvailable;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(
-              upToDate ? Icons.check_circle : Icons.system_update,
-              color: upToDate ? scheme.primary : scheme.tertiary,
-              size: 36,
+  Widget _versionCard() {
+    final p = context.ap;
+    final notes = _notes;
+    final update = notes != null && notes.updateAvailable;
+    final apple = apIsApple(context);
+    return ApCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            trKey('mobileDynamicCurrentVersion', {'version': _app!.version}),
+            style: update
+                ? ApType.sub.copyWith(color: p.text2)
+                : ApType.section,
+          ),
+          if (update) ...[
+            const SizedBox(height: 4),
+            Text(
+              trKey('mobileDynamicVersionAvailable', {'version': notes.latest}),
+              style: ApType.section,
             ),
-            SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    trKey('mobileDynamicCurrentVersion', {
-                      'version': info.appVersion,
-                    }),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    upToDate
-                        ? trKey('shellChangelogUpToDate')
-                        : trKey('mobileDynamicVersionAvailable', {
-                            'version': info.latestVersion,
-                          }),
-                    style: TextStyle(
-                      color: upToDate ? scheme.primary : scheme.tertiary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 8),
+            Text(
+              trKey(apple ? 'uiAppNewsUpdateApple' : 'uiAppNewsUpdatePlay'),
+              style: ApType.body.copyWith(color: p.text2),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _releaseCard(BuildContext context, _Release r) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  'v${r.version}',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Text(
-                  r.date,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).hintColor,
-                  ),
-                ),
-              ],
-            ),
-            if (r.title.isNotEmpty) ...[
-              SizedBox(height: 4),
-              Text(
-                r.title,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            if (!apple) ...[
+              const SizedBox(height: 16),
+              ApButton(
+                label: trKey('uiAppNewsOpenPlay'),
+                large: true,
+                onPressed: _openPlay,
               ),
             ],
-            SizedBox(height: 8),
-            for (final c in r.changes) _changeRow(context, c),
+          ] else if (notes != null && notes.releases.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              trKey('shellChangelogUpToDate'),
+              style: ApType.body.copyWith(color: p.text2),
+            ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _changeRow(BuildContext context, _Change c) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _tagChip(context, c.tag),
-          SizedBox(width: 8),
-          Expanded(child: Text(c.text, style: TextStyle(height: 1.45))),
         ],
       ),
     );
   }
 
-  Widget _tagChip(BuildContext context, String tag) {
-    final tokens = apTokens(context);
-    final scheme = Theme.of(context).colorScheme;
-    final (label, color) = switch (tag) {
-      'new' => (trKey('commonAdd'), tokens.income),
-      'improved' => (trKey('mobileLegacyImproved'), tokens.net),
-      'fixed' || 'fix' => (trKey('mobileLegacyFixed'), tokens.warning),
-      'removed' => (
-        trKey('featuresTransactionsRemove'),
-        scheme.onSurfaceVariant,
-      ),
-      'warning' => (trKey('mobileLegacyNotice'), tokens.expense),
-      _ => (
-        tag.isEmpty ? trKey('mobileLegacyUpdatedd9db02d0') : tag,
-        scheme.onSurfaceVariant,
-      ),
-    };
-    return Container(
-      margin: const EdgeInsets.only(top: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: color,
+  List<Widget> _content() {
+    final notes = _notes;
+    if (notes == null) {
+      return [
+        const SizedBox(height: 16),
+        if (_failed)
+          ApErrorState(title: trKey('shellChangelogLoadFailed'), onRetry: _load)
+        else
+          ApCard(padding: EdgeInsets.zero, child: ApSkeleton.rows()),
+      ];
+    }
+    if (notes.releases.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 32),
+          child: Text(
+            trKey('mobileLegacyNoReleaseNotesAvailable'),
+            textAlign: TextAlign.center,
+            style: ApType.body.copyWith(color: context.ap.text2),
+          ),
         ),
-      ),
-    );
+      ];
+    }
+    bool fresh(Release r) => notes.updateAvailable && notes.isNew(r.version);
+    final shown = notes.releases.take(_shown).toList();
+    return [
+      for (final (index, release) in shown.indexed) ...[
+        if (index == 0 || fresh(shown[index - 1]) != fresh(release))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
+            child: Semantics(
+              header: true,
+              child: Text(
+                trKey(
+                  fresh(release)
+                      ? 'uiAppNewsFresh'
+                      : notes.updateAvailable
+                      ? 'uiAppNewsHad'
+                      : 'shellChangelogRecentContent',
+                ),
+                style: ApType.sub.copyWith(
+                  color: context.ap.text2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        ReleaseCard(release, key: ValueKey(release.version)),
+      ],
+      if (notes.releases.length > _shown) ...[
+        const SizedBox(height: 16),
+        ApButton.outline(
+          label: trKey('uiAppNewsEarlier'),
+          large: true,
+          onPressed: () => setState(() => _shown += _page),
+        ),
+      ],
+    ];
   }
-}
-
-/// 比較語意化版號（如 4.56.0），回傳 >0 / 0 / <0。
-int compareVersions(String a, String b) {
-  List<int> parse(String v) =>
-      v.split('.').map((n) => int.tryParse(n) ?? 0).toList();
-  final pa = parse(a), pb = parse(b);
-  final len = pa.length > pb.length ? pa.length : pb.length;
-  for (var i = 0; i < len; i++) {
-    final diff = (i < pa.length ? pa[i] : 0) - (i < pb.length ? pb[i] : 0);
-    if (diff != 0) return diff;
-  }
-  return 0;
-}
-
-class _VersionInfo {
-  final String appVersion;
-  final String latestVersion;
-  final bool updateAvailable;
-  final List<_Release> releasesToShow;
-
-  _VersionInfo({
-    required this.appVersion,
-    required this.latestVersion,
-    required this.updateAvailable,
-    required this.releasesToShow,
-  });
-
-  factory _VersionInfo.from({
-    required String appVersion,
-    required Map<String, dynamic> data,
-  }) {
-    final releases =
-        (data['releases'] as List? ?? [])
-            .whereType<Map>()
-            .map((m) => _Release.from(m.cast<String, dynamic>()))
-            .toList()
-          ..sort((a, b) => compareVersions(b.version, a.version));
-    final latest =
-        (data['latestVersion'] ?? data['currentVersion'] ?? appVersion)
-            .toString();
-    final updateAvailable = compareVersions(latest, appVersion) > 0;
-    // 有新版時只列比目前 App 版本新的；否則列最近數筆已包含的更新內容。
-    final toShow = updateAvailable
-        ? releases
-              .where((r) => compareVersions(r.version, appVersion) > 0)
-              .toList()
-        : releases.take(10).toList();
-    return _VersionInfo(
-      appVersion: appVersion,
-      latestVersion: latest,
-      updateAvailable: updateAvailable,
-      releasesToShow: toShow,
-    );
-  }
-}
-
-class _Release {
-  final String version;
-  final String date;
-  final String title;
-  final List<_Change> changes;
-
-  _Release({
-    required this.version,
-    required this.date,
-    required this.title,
-    required this.changes,
-  });
-
-  factory _Release.from(Map<String, dynamic> m) => _Release(
-    version: '${m['version'] ?? ''}',
-    date: '${m['date'] ?? ''}',
-    title: '${m['title'] ?? ''}',
-    changes: (m['changes'] as List? ?? [])
-        .whereType<Map>()
-        .map((c) => _Change.from(c.cast<String, dynamic>()))
-        .toList(),
-  );
-}
-
-class _Change {
-  final String tag;
-  final String text;
-  _Change({required this.tag, required this.text});
-
-  factory _Change.from(Map<String, dynamic> m) =>
-      _Change(tag: '${m['tag'] ?? ''}', text: '${m['text'] ?? ''}');
 }

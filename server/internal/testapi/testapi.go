@@ -21,6 +21,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
+	"github.com/es94111/AssetPilot/server/internal/tasks"
 )
 
 const userHeader = "X-Test-User"
@@ -51,13 +52,21 @@ type API struct {
 // New 建立伺服器，register 傳各套件的 Register。
 func New(t testing.TB, s *store.Store, register ...func(*httpapi.Router, *core.Deps)) *API {
 	t.Helper()
+	return NewAt(t, s, Start, register...)
+}
+
+// NewAt 和 New 相同，另外指定現在的時間，用來測試月初、月底與跨日。
+func NewAt(t testing.TB, s *store.Store, start time.Time, register ...func(*httpapi.Router, *core.Deps)) *API {
+	t.Helper()
 	log := slog.New(slog.NewTextHandler(t.Output(), &slog.HandlerOptions{Level: slog.LevelWarn}))
 	var ticks atomic.Int64
-	now := func() time.Time { return Start.Add(time.Duration(ticks.Add(1)) * time.Millisecond) }
+	now := func() time.Time { return start.Add(time.Duration(ticks.Add(1)) * time.Millisecond) }
 	env := config.FromMap(map[string]string{"NODE_ENV": "test"})
 	ledgers := ledger.New(ledger.Options{Store: s, Env: env, Now: now, Log: log})
+	background := tasks.New(log)
+	t.Cleanup(background.Wait) // 測試結束後才寫紀錄會 panic
 	d := &core.Deps{
-		Env: env, Store: s, Log: log, Now: now, Ledger: ledgers, ClientIP: httpapi.ClientIPFunc(env),
+		Env: env, Store: s, Log: log, Now: now, Tasks: background, Ledger: ledgers, ClientIP: httpapi.ClientIPFunc(env),
 		Access: &access.Guard{Auth: login{}, Ledgers: ledgers},
 	}
 	rt := httpapi.NewRouter("all", http.NotFoundHandler())

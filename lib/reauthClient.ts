@@ -1,6 +1,6 @@
 // lib/reauthClient.ts — 新增登入方式、更換復原碼、刪除帳號與超級管理員的危險操作前，重新驗證身分的瀏覽器端流程。
 import { client as webauthnClient } from "@passwordless-id/webauthn";
-import { apiGet, apiPost } from "@/lib/clientApi";
+import { apiGet, ApiResponseError, apiPost, badReply, errorText } from "@/lib/clientApi";
 
 export type Reauth = "none" | "passkey" | "login";
 
@@ -33,16 +33,18 @@ export class ReauthNeeded extends Error {
  */
 export async function withStepUp(send: (proof: object) => Promise<Response>): Promise<any> {
   let response = await send({});
-  let data = await response.json().catch(() => ({}));
-  if (response.status === 403 && data.reauthRequired) {
+  let data = await response.json().catch(() => null);
+  if (response.status === 403 && data?.reauthRequired) {
     const { key, challenge, reauth } = await passkeyChallenge();
     if (reauth === "login" || !webauthnClient.isAvailable()) throw new ReauthNeeded("login");
     const authentication = await webauthnClient.authenticate({ challenge, userVerification: "required", timeout: 60000 })
       .catch(() => { throw new ReauthNeeded("passkey"); });
     response = await send({ authentication, challengeKey: key });
-    data = await response.json().catch(() => ({}));
+    data = await response.json().catch(() => null);
   }
-  if (!response.ok) throw new Error(data.error);
+  // 5xx 或看不懂的內容代表不知道有沒有做完，畫面要說「不確定」，不能說失敗。
+  if (!response.ok) throw new ApiResponseError(response.status, errorText(data ?? {}, response.status));
+  if (data === null) throw badReply();
   return data;
 }
 

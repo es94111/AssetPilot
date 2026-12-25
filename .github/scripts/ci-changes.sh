@@ -53,6 +53,10 @@ else
       mobile/*)
         mobile=true web=true
         ;;
+      # 介面文字、設計數值與兩端共用的測試例子，App 也用同一份。
+      shared/* | tools/generate-shared-i18n.mjs | tools/generate-design-tokens.mjs | tools/i18n-usage.mjs)
+        web=true app=true mobile=true
+        ;;
       server/*)
         app=true
         ;;

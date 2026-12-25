@@ -9,6 +9,18 @@ bool _asBool(dynamic v) => v == true || v == 1 || v == '1';
 num? _asNumOrNull(dynamic v) =>
     v == null ? null : (v is num ? v : num.tryParse('$v'));
 int? _asIntOrNull(dynamic v) => _asNumOrNull(v)?.toInt();
+
+/// 時間戳（毫秒）或 ISO 文字。
+DateTime? _asMoment(dynamic v) {
+  final ms = _asIntOrNull(v);
+  if (ms != null) {
+    return ms <= 0
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+  }
+  return DateTime.tryParse('$v')?.toUtc();
+}
+
 String? _asStrOrNull(dynamic v) {
   if (v == null) return null;
   final s = '$v';
@@ -77,6 +89,15 @@ class Account {
   final String? lastCycleStart;
   final String? lastCycleEnd;
 
+  /// 信用卡從哪個銀行帳戶扣款，沒設定時是空字串。
+  final String linkedBankId;
+
+  /// 伺服器的版本，修改與刪除時一起送回去，才知道有沒有被別的裝置改過。
+  final num updatedAt;
+
+  /// 建立的日期，只用來排先後。
+  final String createdAt;
+
   Account({
     required this.id,
     required this.name,
@@ -96,6 +117,9 @@ class Account {
     this.lastCyclePayment,
     this.lastCycleStart,
     this.lastCycleEnd,
+    this.linkedBankId = '',
+    this.updatedAt = 0,
+    this.createdAt = '',
   });
 
   factory Account.fromJson(Map<String, dynamic> j) => Account(
@@ -119,6 +143,9 @@ class Account {
     lastCyclePayment: _asNumOrNull(j['lastCyclePayment']),
     lastCycleStart: _asStrOrNull(j['lastCycleStart']),
     lastCycleEnd: _asStrOrNull(j['lastCycleEnd']),
+    linkedBankId: _asStr(j['linkedBankId'] ?? j['linked_bank_id']),
+    updatedAt: _asNum(j['updatedAt'] ?? j['updated_at']),
+    createdAt: _asStr(j['created_at'] ?? j['createdAt']),
   );
 }
 
@@ -156,6 +183,10 @@ class Category {
   final String parentId; // '' 代表父分類
   final bool isDefault;
 
+  /// 直接記在這個分類的交易有幾筆：全部、今年。沒有要求或舊的伺服器時是 null。
+  final num? usedCount;
+  final num? usedThisYear;
+
   Category({
     required this.id,
     required this.name,
@@ -163,6 +194,8 @@ class Category {
     required this.color,
     required this.parentId,
     required this.isDefault,
+    this.usedCount,
+    this.usedThisYear,
   });
 
   bool get isParent => parentId.isEmpty;
@@ -174,9 +207,12 @@ class Category {
     color: _asStr(j['color']).isEmpty ? '#888888' : _asStr(j['color']),
     parentId: _asStr(j['parentId']),
     isDefault: _asBool(j['isDefault']),
+    usedCount: j['usedCount'] as num?,
+    usedThisYear: j['usedThisYear'] as num?,
   );
 }
 
+/// 交易標籤，也是 `GET /api/tags` 的陣列項目。
 class LinkedInvoiceSummary {
   final String id;
   final String invoiceNumber;
@@ -243,6 +279,58 @@ class TransactionInvoiceDetail {
   }
 }
 
+/// 交易標籤，`GET /api/tags` 與交易的 `tags`。
+class TxnTag {
+  final String id;
+  final String name;
+  final bool isActive;
+
+  const TxnTag({required this.id, required this.name, this.isActive = true});
+
+  factory TxnTag.fromJson(Map<String, dynamic> j) => TxnTag(
+    id: _asStr(j['id']),
+    name: _asStr(j['name']),
+    isActive: j['isActive'] == null || _asBool(j['isActive']),
+  );
+
+  static List<TxnTag> listFrom(Object? json) => [
+    for (final item in json is List ? json : const [])
+      if (item is Map) TxnTag.fromJson(item.cast<String, dynamic>()),
+  ];
+}
+
+/// `summary=1` 時，全部符合條件的交易的合計。
+class TxnSummary {
+  final num income;
+  final num expense;
+  final num net;
+
+  /// 日期 → 當日支出，包含落在其他頁的交易。
+  final Map<String, num> dayExpenses;
+
+  const TxnSummary({
+    required this.income,
+    required this.expense,
+    required this.net,
+    this.dayExpenses = const {},
+  });
+
+  static TxnSummary? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final days = json['days'];
+    return TxnSummary(
+      income: _asNum(json['income']),
+      expense: _asNum(json['expense']),
+      net: _asNum(json['net']),
+      dayExpenses: {
+        if (days is Map)
+          for (final MapEntry(:key, :value) in days.entries)
+            if (value is Map) '$key': _asNum(value['expense']),
+      },
+    );
+  }
+}
+
 /// `GET /api/transactions` → `data[]`
 class Txn {
   final String id;
@@ -269,6 +357,15 @@ class Txn {
   final num updatedAt; // 樂觀鎖版本值（Unix ms），供還原備註端點帶回
   // 以報表分類來源篩選時，這筆交易計入該分類的 TWD 金額（發票拆分後的份額）。
   final num? reportCategoryAmount;
+  final String linkedId; // 手續費、原交易，或轉帳的另一筆；沒有時是空字串
+  final String sourceRecurringName; // 由哪個固定收支產生
+  final String scheduledDate;
+  final DateTime? createdAt; // 記下這筆的時間（UTC），不是消費時間
+  final bool fromRecurring; // 由固定收支自動產生
+  final List<TxnTag> tags;
+
+  /// 來源有沒有回答「綁了哪張發票」。首頁的最近交易不會回答。
+  final bool invoiceKnown;
 
   Txn({
     required this.id,
@@ -294,7 +391,91 @@ class Txn {
     this.repaymentSummaryId = '',
     this.updatedAt = 0,
     this.reportCategoryAmount,
+    this.linkedId = '',
+    this.sourceRecurringName = '',
+    this.scheduledDate = '',
+    this.createdAt,
+    this.fromRecurring = false,
+    this.tags = const [],
+    this.invoiceKnown = false,
   });
+
+  bool get isTransfer =>
+      type == 'transfer' || type == 'transfer_in' || type == 'transfer_out';
+
+  /// 帶上記在另一筆的國外刷卡手續費，給編輯表單用。
+  Txn withFxFee(num fee) => Txn(
+    id: id,
+    type: type,
+    amount: amount,
+    originalAmount: originalAmount,
+    hasRecordedOriginalAmount: hasRecordedOriginalAmount,
+    currency: currency,
+    fxRate: fxRate,
+    date: date,
+    categoryId: categoryId,
+    accountId: accountId,
+    toAccountId: toAccountId,
+    note: note,
+    catName: catName,
+    linkedInvoice: linkedInvoice,
+    attachmentCount: attachmentCount,
+    excludeFromStats: excludeFromStats,
+    fxFee: fee,
+    isFxFee: isFxFee,
+    aiCreated: aiCreated,
+    noteAiModified: noteAiModified,
+    repaymentSummaryId: repaymentSummaryId,
+    updatedAt: updatedAt,
+    reportCategoryAmount: reportCategoryAmount,
+    linkedId: linkedId,
+    sourceRecurringName: sourceRecurringName,
+    scheduledDate: scheduledDate,
+    createdAt: createdAt,
+    fromRecurring: fromRecurring,
+    tags: tags,
+    invoiceKnown: invoiceKnown,
+  );
+
+  /// 用 `GET /api/transactions/{id}` 的內容更新。那個 API 沒有回傳的欄位沿用清單的。
+  Txn withDetail(Map<String, dynamic> json) {
+    final next = Txn.fromJson(json);
+    return Txn(
+      id: next.id,
+      type: next.type,
+      amount: next.amount,
+      originalAmount: next.originalAmount,
+      hasRecordedOriginalAmount: next.hasRecordedOriginalAmount,
+      currency: next.currency,
+      fxRate: next.fxRate,
+      date: next.date,
+      categoryId: next.categoryId,
+      accountId: next.accountId,
+      toAccountId: next.toAccountId,
+      note: next.note,
+      catName: next.categoryId == categoryId ? catName : null,
+      linkedInvoice: linkedInvoice,
+      attachmentCount: json['attachments'] is List
+          ? (json['attachments'] as List).length
+          : attachmentCount,
+      excludeFromStats: next.excludeFromStats,
+      fxFee: next.fxFee,
+      isFxFee: next.isFxFee,
+      aiCreated: aiCreated,
+      // 備註改過之後，伺服器就不再當成 AI 寫的。
+      noteAiModified: noteAiModified && next.note == note,
+      repaymentSummaryId: repaymentSummaryId,
+      updatedAt: next.updatedAt,
+      reportCategoryAmount: reportCategoryAmount,
+      linkedId: next.linkedId,
+      sourceRecurringName: next.sourceRecurringName,
+      scheduledDate: next.scheduledDate,
+      createdAt: next.createdAt,
+      fromRecurring: next.fromRecurring,
+      tags: next.tags,
+      invoiceKnown: invoiceKnown,
+    );
+  }
 
   factory Txn.fromJson(Map<String, dynamic> j) {
     final amount = _asNum(j['amount']);
@@ -328,9 +509,17 @@ class Txn {
         j['repaymentSummaryId'] ?? j['repayment_summary_id'],
       ),
       updatedAt: _asNum(j['updatedAt'] ?? j['updated_at']),
+      linkedId: _asStr(j['linkedId'] ?? j['linked_id']),
+      sourceRecurringName: _asStr(j['sourceRecurringName']),
+      scheduledDate: _asStr(j['scheduledDate'] ?? j['scheduled_date']),
+      tags: TxnTag.listFrom(j['tags']),
+      invoiceKnown: j.containsKey('linkedInvoice'),
       reportCategoryAmount: j['reportCategoryAmount'] == null
           ? null
           : _asNum(j['reportCategoryAmount']),
+      createdAt: _asMoment(j['createdAt'] ?? j['created_at']),
+      fromRecurring: _asStr(j['sourceRecurringId'] ?? j['source_recurring_id'])
+          .isNotEmpty,
       catName:
           (j['cat_name'] ??
                   j['catName'] ??
@@ -462,12 +651,16 @@ class Budget {
   final num amount;
   final num used;
 
+  /// 修改與刪除時送回去，伺服器用它看有沒有被別的裝置改過。
+  final num updatedAt;
+
   Budget({
     required this.id,
     required this.categoryId,
     required this.yearMonth,
     required this.amount,
     required this.used,
+    this.updatedAt = 0,
   });
 
   double get progress => amount > 0 ? (used / amount).toDouble() : 0;
@@ -491,6 +684,7 @@ class Budget {
     yearMonth: _asStr(j['yearMonth']),
     amount: _asNum(j['amount']),
     used: _asNum(j['used']),
+    updatedAt: _asNum(j['updatedAt']),
   );
 }
 
@@ -499,6 +693,9 @@ class Recurring {
   final String id;
   final String type; // income / expense
   final num amount;
+
+  /// 原幣金額，到小數第 2 位。舊的伺服器沒有，是 null。
+  final num? originalAmount;
   final String categoryId;
   final String accountId;
   final String frequency; // daily / weekly / monthly / yearly
@@ -509,6 +706,14 @@ class Recurring {
   final String fxRate; // 1 外幣 = ? TWD；TWD 為 '1'
   final bool excludeFromStats;
   final num fxFee;
+
+  /// 上一次入帳的那一期、下一次要入帳的日期，`YYYY-MM-DD`；沒有時是空字串。
+  final String lastGenerated;
+  final String nextDate;
+
+  /// 分類或帳戶已經不能用，補好以前不會入帳。
+  final bool needsAttention;
+  final num updatedAt;
 
   Recurring({
     required this.id,
@@ -524,11 +729,18 @@ class Recurring {
     required this.fxRate,
     this.excludeFromStats = false,
     this.fxFee = 0,
+    this.lastGenerated = '',
+    this.nextDate = '',
+    this.needsAttention = false,
+    this.updatedAt = 0,
+    this.originalAmount,
   });
 
   factory Recurring.fromJson(Map<String, dynamic> j) {
     final rate = _asStr(j['fxRate'] ?? j['fx_rate']);
+    final original = j['originalAmount'];
     return Recurring(
+      originalAmount: original == null ? null : _asNum(original),
       id: _asStr(j['id']),
       type: _asStr(j['type']),
       amount: _asNum(j['amount']),
@@ -544,6 +756,10 @@ class Recurring {
         j['excludeFromStats'] ?? j['exclude_from_stats'],
       ),
       fxFee: _asNum(j['fxFee'] ?? j['fx_fee']),
+      lastGenerated: _asStr(j['lastGenerated']),
+      nextDate: _asStr(j['nextDate']),
+      needsAttention: _asBool(j['needsAttention']),
+      updatedAt: _asNum(j['updatedAt']),
     );
   }
 }
@@ -877,12 +1093,14 @@ class LoginAuditLog {
 class Passkey {
   final String id;
   final String deviceName;
-  final num createdAt;
+
+  /// 建立的日期 `2026-12-24`，不知道時是空字串。伺服器只記世界標準時間的日期。
+  final String createdOn;
 
   Passkey({
     required this.id,
     required this.deviceName,
-    required this.createdAt,
+    required this.createdOn,
   });
 
   factory Passkey.fromJson(Map<String, dynamic> j) => Passkey(
@@ -890,7 +1108,8 @@ class Passkey {
     deviceName: _asStr(j['deviceName']).isEmpty
         ? trKey('mobileLegacyUnnamedPasskey')
         : _asStr(j['deviceName']),
-    createdAt: _asNum(j['createdAt']),
+    createdOn:
+        RegExp(r'^\d{4}-\d{2}-\d{2}').stringMatch(_asStr(j['createdAt'])) ?? '',
   );
 }
 
@@ -907,6 +1126,9 @@ class ReportSchedule {
   final bool notifyEmail;
   final num lastRun;
 
+  /// 上次執行的結果：`時間 觸發來源：內容`。沒執行過是空字串。
+  final String lastSummary;
+
   ReportSchedule({
     required this.id,
     required this.ledgerId,
@@ -918,6 +1140,7 @@ class ReportSchedule {
     required this.enabled,
     required this.notifyEmail,
     required this.lastRun,
+    this.lastSummary = '',
   });
 
   factory ReportSchedule.fromJson(Map<String, dynamic> j) => ReportSchedule(
@@ -931,6 +1154,7 @@ class ReportSchedule {
     enabled: _asBool(j['enabled']),
     notifyEmail: _asBool(j['notifyEmail']),
     lastRun: _asNum(j['lastRun']),
+    lastSummary: _asStr(j['lastSummary']),
   );
 }
 

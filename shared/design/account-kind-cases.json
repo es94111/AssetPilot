@@ -1,0 +1,51 @@
+{
+ "comment": "帳戶種類與順序的例子，網頁 tests/lib/accounts.test.ts 與 App 都要通過。kinds 是一個種類的分組、圖示與顏色；order 是整份清單從上到下的順序，arranged 是使用者自己排過的 id。",
+ "kinds": [
+  { "category": "bank", "group": "cash", "icon": "landmark", "tone": 9 },
+  { "category": "cash", "group": "cash", "icon": "banknote", "tone": 7 },
+  { "category": "virtual_wallet", "group": "cash", "icon": "smartphone", "tone": 2 },
+  { "category": "credit_card", "group": "cards", "icon": "credit-card", "tone": 4 },
+  { "category": "securities", "group": "securities", "icon": "chart-line", "tone": 1 },
+  { "category": "以前的種類", "group": "other", "icon": "circle-ellipsis", "tone": 0 },
+  { "category": "", "group": "other", "icon": "circle-ellipsis", "tone": 0 }
+ ],
+ "order": [
+  {
+   "name": "沒有排過：銀行、現金、電子錢包、信用卡、證券、其他，停用的信用卡最後",
+   "arranged": [],
+   "accounts": [
+    { "id": "stopped", "category": "credit_card", "isActive": false, "createdAt": "2026-01-01" },
+    { "id": "old", "category": "以前的種類", "isActive": true, "createdAt": "2026-01-02" },
+    { "id": "broker", "category": "securities", "isActive": true, "createdAt": "2026-01-03" },
+    { "id": "visa", "category": "credit_card", "isActive": true, "createdAt": "2026-01-04" },
+    { "id": "epay", "category": "virtual_wallet", "isActive": true, "createdAt": "2026-01-05" },
+    { "id": "wallet", "category": "cash", "isActive": true, "createdAt": "2026-01-06" },
+    { "id": "salary", "category": "bank", "isActive": true, "createdAt": "2026-01-07" }
+   ],
+   "expected": ["salary", "wallet", "epay", "visa", "broker", "old", "stopped"]
+  },
+  {
+   "name": "同一種照建立的先後，同時建立的看 id",
+   "arranged": [],
+   "accounts": [
+    { "id": "c", "category": "bank", "isActive": true, "createdAt": "2026-01-03" },
+    { "id": "b", "category": "bank", "isActive": true, "createdAt": "2026-01-02" },
+    { "id": "a", "category": "bank", "isActive": true, "createdAt": "2026-01-03" }
+   ],
+   "expected": ["b", "a", "c"]
+  },
+  {
+   "name": "自己排過的在同一組的最前面，後來才加的放後面；已經刪掉的 id 不影響",
+   "arranged": ["epay", "gone", "salary", "master"],
+   "accounts": [
+    { "id": "salary", "category": "bank", "isActive": true, "createdAt": "2026-01-01" },
+    { "id": "epay", "category": "virtual_wallet", "isActive": true, "createdAt": "2026-01-02" },
+    { "id": "visa", "category": "credit_card", "isActive": true, "createdAt": "2026-01-03" },
+    { "id": "master", "category": "credit_card", "isActive": true, "createdAt": "2026-01-04" },
+    { "id": "wallet", "category": "cash", "isActive": true, "createdAt": "2026-01-05" },
+    { "id": "savings", "category": "bank", "isActive": true, "createdAt": "2026-01-06" }
+   ],
+   "expected": ["epay", "salary", "savings", "wallet", "master", "visa"]
+  }
+ ]
+}

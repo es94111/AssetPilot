@@ -142,6 +142,9 @@ func (h handlers) importRows(action, stage string, work func(context.Context, pg
 			entry.Result = "failed"
 			entry.Metadata = failureAudit{len(in.rows), j.stage, textx.Slice(message, 200)}
 			h.d.Audit.WriteOperation(ctx, entry)
+			if errors.Is(err, store.ErrLedgerGone) {
+				return nil, err
+			}
 			return httpapi.JSON(http.StatusInternalServerError, failureBody{"匯入失敗", message, j.stage})
 		}
 		run.Finish(out.processed, len(in.rows), PhaseFinalizing)

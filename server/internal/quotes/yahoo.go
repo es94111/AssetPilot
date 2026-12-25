@@ -73,6 +73,7 @@ func (s *Service) USQuote(ctx context.Context, symbol string) (USQuote, error) {
 		}
 		q := parseUSQuote(payload, symbol)
 		if q.Price > 0 {
+			s.sawUS(payload, symbol, q.Price)
 			return q, s.d.Now().Add(usQuoteTTL), nil
 		}
 		return q, time.Time{}, nil

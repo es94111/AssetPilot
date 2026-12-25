@@ -1,0 +1,218 @@
+/*
+ * 共用元件裡，用 Tailwind class 寫不清楚的部分。
+ * 都放在 components 層，頁面加的 class 可以蓋過。
+ */
+@layer components {
+  /* ── 金額 ── */
+  .ui-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* 清單裡的幣別和數字一樣大，才看得清楚是哪一種錢。 */
+  .ui-money-cur { margin-inline-end: 0.08em; }
+  /* 主數字的幣別是數字的一半大，但不小於 11px。大小要和 Money.tsx 的 currencySize 一樣。 */
+  :is(.ui-money-fit, .type-hero, .type-hero-mobile, .type-amount-large, .type-amount-mid) .ui-money-cur { font-size: max(0.5em, 0.6875rem); font-weight: 500; opacity: 0.78; margin-inline-end: 0.16em; }
+  .ui-money-fit { display: block; width: 100%; min-width: 0; }
+  .ui-money-dots { letter-spacing: 0.08em; }
+  /* 設定是隱藏，但 React 還沒接手的那一瞬間：先不要顯示。 */
+  [data-amounts="hidden"] .ui-money:not([data-hidden]) { visibility: hidden; }
+
+  /* ── 漲跌的三角形 ── */
+  .ui-tri {
+    display: inline-block;
+    width: 0.62em;
+    height: 0.56em;
+    margin-inline-end: 0.28em;
+    vertical-align: 0.08em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .ui-tri[data-down] { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  @media (forced-colors: active) {
+    .ui-tri { background: CanvasText; }
+    /* 圖示的顏色不會自動換，淺色主題的深色圖示會看不見。 */
+    svg[class*="text-"] { color: inherit !important; }
+  }
+
+  /* ── 清單的內縮分隔線：左右都停在內側 ── */
+  .ui-row { --row-inset: 1rem; position: relative; }
+  .ui-row[data-icon] { --row-inset: 4.25rem; }
+  .ui-row + .ui-row::before,
+  li + li > .ui-row::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: var(--row-inset) 1rem;
+    height: 1px;
+    background: var(--line);
+    pointer-events: none;
+  }
+
+  /* ── 進度條 ── */
+  .ui-progress { position: relative; height: var(--progress-size, 0.625rem); }
+  .ui-progress-track {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 2px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 14%, transparent);
+  }
+  .ui-progress-track > i { display: block; height: 100%; flex: none; transition: width var(--m-chart) var(--ease); }
+  .ui-progress-fill { background: var(--progress); }
+  .ui-progress-kept,
+  .ui-progress-over {
+    background: repeating-linear-gradient(115deg, var(--stripe) 0 2px, transparent 2px 5px);
+  }
+  .ui-progress-kept { --stripe: var(--text3); }
+  .ui-progress-over { --stripe: var(--progress); }
+  .ui-progress-mark {
+    position: absolute;
+    inset-block: -0.25rem;
+    width: 2px;
+    margin-inline-start: -1px;
+    border-radius: 1px;
+    background: var(--text);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  /* 高對比模式會把底色都換成背景色。填滿、斜線、外框與刻度改用系統文字色，才看得出花了多少。 */
+  @media (forced-colors: active) {
+    .ui-progress-track, .ui-progress-track > i, .ui-progress-mark { forced-color-adjust: none; }
+    .ui-progress-track { background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+    .ui-progress-fill { background: CanvasText; }
+    .ui-progress-kept, .ui-progress-over { --stripe: CanvasText; }
+    .ui-progress-over { --stripe: Mark; }
+    .ui-progress-mark { background: CanvasText; box-shadow: 0 0 0 2px Canvas; }
+  }
+
+  /* ── 票券：段落之間是撕線，兩側有缺口 ── */
+  .ui-ticket { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 5%)) drop-shadow(0 5px 12px rgb(0 0 0 / 7%)); }
+  .dark-mode .ui-ticket { filter: none; }
+  .ui-ticket-part { --notch: 7px; position: relative; background: var(--surface); }
+  .ui-ticket-part:first-child { border-radius: var(--r-card) var(--r-card) 0 0; }
+  .ui-ticket-part:last-child { border-radius: 0 0 var(--r-card) var(--r-card); }
+  .ui-ticket-part:only-child { border-radius: var(--r-card); }
+  /* 每一段只挖自己的角，段落多高都對得起來。 */
+  .ui-ticket-part:not(:only-child) {
+    --cut: transparent calc(var(--notch) - 0.5px), black var(--notch);
+    --top-left: radial-gradient(circle at 0 0, var(--cut));
+    --top-right: radial-gradient(circle at 100% 0, var(--cut));
+    --bottom-left: radial-gradient(circle at 0 100%, var(--cut));
+    --bottom-right: radial-gradient(circle at 100% 100%, var(--cut));
+    --full: linear-gradient(black, black);
+    mask-image: var(--top-left), var(--top-right), var(--bottom-left), var(--bottom-right);
+    mask-size: 51% 51%;
+    mask-position: 0 0, 100% 0, 0 100%, 100% 100%;
+    mask-repeat: no-repeat;
+  }
+  .ui-ticket-part:first-child:not(:only-child) { --top-left: var(--full); --top-right: var(--full); }
+  .ui-ticket-part:last-child:not(:only-child) { --bottom-left: var(--full); --bottom-right: var(--full); }
+  /* 疊 1px，高度有小數時段落之間才不會透出一條縫。 */
+  .ui-ticket-part + .ui-ticket-part { margin-block-start: -1px; }
+  .ui-ticket-part + .ui-ticket-part::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: 1rem;
+    height: 2px;
+    background: radial-gradient(circle, var(--line-strong) 1px, transparent 1.3px) 0 0 / 7px 2px;
+  }
+
+  /* ── 載入中：300 毫秒內載完就不會閃出灰塊 ── */
+  .ui-skeleton {
+    min-height: 1rem;
+    border-radius: var(--r-tag);
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--line) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: ui-appear 1ms linear 300ms both, ui-shimmer 1.6s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-skeleton { animation: ui-appear 1ms linear 300ms both !important; }
+  }
+
+  /* ── 對話框與側邊面板 ── */
+  .ui-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--scrim);
+    transition: opacity var(--m-dialog) var(--ease);
+  }
+  .ui-scrim:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+  .ui-scrim[data-ending-style] { transition-duration: var(--m-exit); }
+  .ui-scrim[data-swiping] { transition-duration: 0ms; }
+  .ui-scrim[data-sheet] { opacity: calc(1 - var(--drawer-swipe-progress, 0)); }
+  .ui-scrim[data-sheet]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+
+  .ui-sheet-viewport {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    /* 螢幕鍵盤打開時，整張面板連同底部按鈕一起往上移。 */
+    padding-block-end: var(--drawer-keyboard-inset, 0px);
+  }
+  .ui-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    /* 手機上方留一點，看得出後面還有頁面。 */
+    max-height: calc(100dvh - 2.5rem - var(--drawer-keyboard-inset, 0px));
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--raised);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+    outline: none;
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition: transform var(--m-sheet) var(--ease);
+    touch-action: auto;
+    /* 往上拉過頭時，下面不會露出縫。 */
+    margin-block-end: -3rem;
+    padding-block-end: 3rem;
+  }
+  .ui-sheet[data-swiping] { transition-duration: 0ms; user-select: none; }
+  .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: translateY(100%); }
+  .ui-sheet[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--m-sheet)); }
+  @media (min-width: 37.5rem) {
+    .ui-sheet-viewport { align-items: stretch; justify-content: flex-end; padding-block-end: 0; }
+    .ui-sheet {
+      width: min(var(--l-panel), 100vw - 3rem);
+      max-height: none;
+      margin-block-end: 0;
+      margin-inline-end: -3rem;
+      padding-block-end: 0;
+      padding-inline-end: 3rem;
+      box-sizing: content-box;
+      border-radius: var(--r-sheet) 0 0 var(--r-sheet);
+      transform: translateX(var(--drawer-swipe-movement-x, 0px));
+    }
+    .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: translateX(100%); }
+  }
+
+  .ui-dialog { transition: transform var(--m-dialog) var(--ease), opacity var(--m-dialog) var(--ease); }
+  .ui-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: scale(0.97); }
+  .ui-dialog[data-ending-style] { transition-duration: var(--m-exit); }
+
+  /* ── 通知 ── */
+  .ui-toasts {
+    position: fixed;
+    z-index: 60;
+    /* 外框有底部導覽時會設定 --shell-bottom（含安全區），通知就不會被蓋住。 */
+    inset-block-end: calc(var(--shell-bottom, env(safe-area-inset-bottom, 0px)) + 1rem);
+    inset-inline: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+  @media (min-width: 37.5rem) {
+    .ui-toasts { inset-inline: auto 1.5rem; align-items: flex-end; }
+  }
+  .ui-toast { pointer-events: auto; animation: ui-toast-in var(--m-dialog) var(--ease) both; }
+}
+
+@keyframes ui-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes ui-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }

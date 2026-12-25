@@ -1,82 +1,55 @@
 'use client';
 
-// components/features/pwa/PwaRegistrar.tsx — Service Worker 註冊 + 安裝提示
-//
-// 掛載於 AppLayout（登入後的畫面），職責：
-//   1. 註冊 /sw.js（僅 production；dev 下 Next 的 HMR chunk 無穩定雜湊，快取會造成
-//      開發時載入到舊程式碼，因此 dev 一律不註冊）。
-//   2. 監聽 beforeinstallprompt，提供使用者在 App 內一鍵「安裝」的提示——
-//      對應驗收條件「加入 Web App Manifest 與安裝提示」。
-
-import { useCallback, useEffect, useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import { useInstall } from './install';
 
 const DISMISS_KEY = 'assetpilot.installPromptDismissed';
+const FIRST_KEY = 'assetpilot.firstSeen';
+const WAIT_MS = 20 * 60 * 60 * 1000;
 
+/** 第一天先讓人熟悉，隔天才提一次。按過「不用了」就不再提，之後可以從「更多」安裝。 */
+function mayAsk(): boolean {
+  try {
+    if (localStorage.getItem(DISMISS_KEY) === '1') return false;
+    const first = Number(localStorage.getItem(FIRST_KEY));
+    if (!first) localStorage.setItem(FIRST_KEY, String(Date.now()));
+    return first > 0 && Date.now() - first > WAIT_MS;
+  } catch {
+    return false; // 瀏覽器不給用儲存空間，記不住答案，就不問
+  }
+}
+
+/** 註冊 Service Worker，並提醒可以裝到這台裝置。 */
 export default function PwaRegistrar() {
   const { t } = useT();
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const install = useInstall();
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (process.env.NODE_ENV !== 'production') return;
-    if (!('serviceWorker' in navigator)) return;
-    // 註冊失敗不影響任何既有功能，僅記錄以便除錯。
-    navigator.serviceWorker.register('/sw.js').catch((error) => {
-      console.warn('[pwa] service worker registration failed', error);
-    });
+    setAsking(mayAsk());
+    // 開發時的檔名沒有雜湊，快取會讀到舊程式，所以只在正式版註冊。
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('[pwa] service worker registration failed', error));
   }, []);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (window.localStorage.getItem(DISMISS_KEY) === '1') return;
-    const handler = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  const install = useCallback(async () => {
-    if (!installEvent) return;
-    await installEvent.prompt();
-    await installEvent.userChoice.catch(() => undefined);
-    setInstallEvent(null);
-  }, [installEvent]);
-
-  const dismiss = useCallback(() => {
-    window.localStorage.setItem(DISMISS_KEY, '1');
-    setInstallEvent(null);
-  }, []);
-
-  if (!installEvent) return null;
-
+  if (!install || !asking) return null;
+  const done = () => {
+    try { localStorage.setItem(DISMISS_KEY, '1'); } catch { /* 記不住時，這次先收起來 */ }
+    setAsking(false);
+  };
   return (
-    <div
-      className="fixed inset-x-3 top-16 z-40 mx-auto flex max-w-xl items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium shadow-[var(--shadow-glass-lg)] md:inset-x-auto md:end-6 md:mx-0"
-      style={{ background: 'var(--surface-glass)', border: '1px solid var(--glass-border)', color: 'var(--text)' }}
-      role="dialog"
-      aria-label={t('features.pwa.installTitle')}
-    >
-      <Download size={18} aria-hidden="true" className="shrink-0" />
-      <span className="min-w-0 flex-1">{t('features.pwa.installHint')}</span>
-      <Button type="button" size="sm" onClick={install}>{t('features.pwa.installAction')}</Button>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label={t('common.close')}
-        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[var(--surface-hover)]"
-      >
-        <X size={18} aria-hidden="true" />
-      </button>
+    <div role="status">
+      <div className="shell-float">
+        <Download size={20} strokeWidth={1.75} aria-hidden="true" />
+        <p>{t('ui.shell.install.hint')}</p>
+        <div className="shell-float-actions">
+          <Button type="button" variant="ghost" onClick={done}>{t('ui.shell.install.no')}</Button>
+          <Button type="button" onClick={() => { done(); void install(); }}>{t('ui.shell.install.do')}</Button>
+        </div>
+      </div>
     </div>
   );
 }

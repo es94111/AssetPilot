@@ -1,0 +1,74 @@
+/* 管理後台。數值只用 app/tokens.css 的變數，斷點用 em，字級放大時會自己換成窄的版面。 */
+.ad-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 32px; }
+.ad-main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; min-width: 0; }
+.ad-side { display: none; }
+/* 字級放大時，長的按鈕換行，不會把整頁撐寬。 */
+.ad-layout :is([data-slot="button"], .group\/button) { max-width: 100%; white-space: normal; }
+/* 字級放大到兩倍時，圖示讓位給文字。用容器的寬度判斷，不管是瀏覽器或系統放大的都有效。 */
+.ad-rows { container-type: inline-size; }
+@container (max-width: 15rem) { .ad-icon { display: none; } .ad-rows .ui-row[data-icon] { --row-inset: 1rem; } }
+
+@media (min-width: 75em) {
+  .ad-layout { grid-template-columns: 13.5rem minmax(0, 1fr); padding-top: 8px; }
+  .ad-side { display: block; position: sticky; top: calc(var(--sticky-top, 0px) + 16px); align-self: start; max-height: calc(100dvh - var(--sticky-top, 0px) - 32px); overflow-y: auto; }
+  .ad-back { display: none; }
+  .ad-main { max-width: 60rem; }
+  .ad-rows > li + li > .ui-row::before { inset-inline-end: 1.5rem; }
+}
+.ad-side h2 { padding: 12px 12px 4px; color: var(--text2); font: var(--t-sub); font-weight: 600; }
+.ad-side a { position: relative; display: flex; align-items: center; gap: 10px; min-height: 2.75rem; padding: 6px 12px; border-radius: var(--r-control); color: var(--text2); font: var(--t-body); font-weight: 500; transition: background-color var(--m-press); }
+.ad-side a:hover { background: var(--surface2); color: var(--text); }
+.ad-side a[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+.ad-side a svg { flex: none; width: 1.25rem; height: 1.25rem; }
+.ad-side a i { flex: none; width: .5rem; height: .5rem; margin-inline-start: auto; border-radius: 50%; background: var(--warn); forced-color-adjust: none; }
+.ad-side a i[data-tone="bad"] { background: var(--danger); }
+
+.ad-values { display: grid; font: var(--t-body); font-variant-numeric: tabular-nums; }
+.ad-values > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding-block: 10px; border-top: 1px solid var(--line); }
+.ad-values > div:first-child { border-top: 0; padding-top: 0; }
+.ad-values > div:last-child { padding-bottom: 0; }
+.ad-values dt { flex: 0 1 auto; color: var(--text2); }
+.ad-values dd { flex: 1 1 10rem; min-width: 0; text-align: end; font-weight: 500; overflow-wrap: anywhere; }
+.ad-values small { display: block; color: var(--text2); font: var(--t-sub); }
+
+.ad-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 16px; align-items: start; }
+.ad-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr)); gap: 12px; }
+.ad-check { display: flex; align-items: flex-start; gap: 12px; min-height: 3rem; padding-block: 10px; cursor: pointer; }
+.ad-check:has(:disabled) { cursor: not-allowed; opacity: .55; }
+.ad-check input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 2px; accent-color: var(--accent); cursor: inherit; }
+.dark-mode :is(.ad-check, .ad-tick) input { color-scheme: dark; }
+.ad-tick { display: grid; place-items: center; width: 3rem; min-height: 3rem; cursor: pointer; }
+.ad-tick input { width: 1.125rem; height: 1.125rem; accent-color: var(--accent); cursor: inherit; }
+
+.ad-howto > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; min-height: 2.75rem; border-radius: var(--r-tag); color: var(--accent-text); font: var(--t-body); font-weight: 600; cursor: pointer; }
+.ad-howto > summary::-webkit-details-marker { display: none; }
+.ad-howto > summary svg { flex: none; width: 1.125rem; height: 1.125rem; transition: rotate var(--m-expand); }
+.ad-howto[open] > summary svg { rotate: 180deg; }
+.ad-howto > summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ad-code { display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: var(--r-tag); background: var(--surface2); color: var(--text); font: var(--t-sub); font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+
+/* 無法復原的動作，和一般設定分開放在最下面。 */
+.ad-danger { display: grid; gap: 4px; padding-top: 4px; }
+.ad-danger > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 14px; border-top: 1px solid var(--line); }
+.ad-danger > li:first-child { border-top: 0; }
+.ad-danger > li > div { flex: 1 1 15rem; min-width: 0; }
+
+/* 金鑰輪替停在哪一步。 */
+.ad-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr)); gap: 6px; }
+.ad-steps li { padding-top: 8px; border-top: 4px solid var(--line-strong); color: var(--text2); font: var(--t-sub); overflow-wrap: anywhere; }
+.ad-steps li[data-state="done"] { border-color: var(--text); }
+.ad-steps li[data-state="now"] { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.ad-steps li[data-state="stuck"] { border-color: var(--warn); color: var(--text); font-weight: 700; }
+@media (forced-colors: active) {
+  .ad-side a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .ad-steps li:is([data-state="now"], [data-state="stuck"]) { border-color: Highlight; }
+}
+
+/* 表格的一列：第一格的按鈕蓋住整列。 */
+.ad-table tr { position: relative; }
+.ad-table td:first-child button::after { content: ""; position: absolute; inset: 0; }
+.ad-table .ad-tick { position: relative; z-index: 1; }
+.ad-table td { max-width: 12.5rem; }
+.ad-table td > :is(span, button) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ad-table [data-dim] { opacity: .5; }
+.ad-pick { position: sticky; bottom: calc(var(--shell-bottom, 0px) + 12px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--raised); box-shadow: var(--shadow-float); }

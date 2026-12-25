@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useT } from '@/components/i18n/I18nProvider';
+import { StopPage } from '@/components/public/Stop';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { captureClientException } from '@/lib/sentryClientCapture';
 
 export default function Error({
@@ -10,6 +13,7 @@ export default function Error({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  const { t } = useT();
   useEffect(() => {
     // 路由層級錯誤邊界攔下的錯誤不會進 global-error 或 onRequestError，
     // 須在此上報（未啟用 Sentry 時 captureClientException 為 no-op）。
@@ -18,23 +22,12 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-slate-950 px-6 text-center text-white">
-      <div className="max-w-md">
-        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-sky-300">
-          AssetPilot
-        </p>
-        <h1 className="mt-4 text-3xl font-semibold">服務暫時無法使用</h1>
-        <p className="mt-4 leading-7 text-slate-300">
-          資料庫連線可能暫時中斷，系統正在自動重試。連線恢復後，請重新載入此頁面。
-        </p>
-        <button
-          type="button"
-          onClick={() => retry()}
-          className="mt-8 rounded-2xl bg-white px-5 py-3 font-medium text-slate-950 transition hover:bg-slate-200"
-        >
-          重新載入
-        </button>
-      </div>
-    </main>
+    <div role="alert">
+      <StopPage title={t('ui.outside.error.title')} hint={t('ui.outside.error.hint')}>
+        <Button type="button" size="lg" onClick={() => retry()}>{t('ui.outside.error.retry')}</Button>
+        {/* 畫面已經壞掉，用一般連結整頁重新載入。 */}
+        <a href="/" className={buttonVariants({ size: 'lg', variant: 'outline' })}>{t('ui.outside.error.home')}</a>
+      </StopPage>
+    </div>
   );
 }

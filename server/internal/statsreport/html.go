@@ -224,7 +224,7 @@ func (r report) balanceRows() string {
 
 var hexColor = regexp.MustCompile(`(?i)^#[0-9a-f]{3,8}$`)
 
-func categoryRows(categories []dbq.StatsReportTopCategoriesRow) string {
+func categoryRows(categories []topCategory) string {
 	if len(categories) == 0 {
 		return `<tr><td style="padding:14px;text-align:center;color:#94a3b8">尚無支出紀錄</td></tr>`
 	}

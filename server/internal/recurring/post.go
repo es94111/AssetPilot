@@ -4,8 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
-	"math"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -124,6 +122,11 @@ func lock(ctx context.Context, tx pgx.Tx, ownerID string) error {
 // 再加上 RecurringHalfPosted 略過 Node 寫到一半的那一期。Node 讀完之後才輪到 Go 入帳時仍會重複，
 // 所以 ASSETPILOT_GO_JOBS 和路由必須在同一次重啟切換。
 func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone string) (int, error) {
+	return h.postFrom(ctx, tx, ownerID, id, timezone, nil)
+}
+
+// postFrom 和 post 相同。again 是收回之後重新入帳的範圍，見 takeBack，nil 代表接著上次的進度。
+func (h handlers) postFrom(ctx context.Context, tx pgx.Tx, ownerID, id, timezone string, again *redo) (int, error) {
 	q := dbq.New(tx)
 	r, err := q.RecurringForPosting(ctx, dbq.RecurringForPostingParams{ID: id, UserID: ownerID})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -161,6 +164,9 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 	if last != "" {
 		next = NextDate(last, r.Frequency, start)
 	}
+	if again != nil {
+		next = again.from
+	}
 	if next == "" || next > today {
 		return 0, nil
 	}
@@ -175,6 +181,9 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 	if err != nil {
 		return 0, err
 	}
+	if again != nil {
+		posted = again.skip
+	}
 	fee := max(0, money.JSRound(finite(deref(r.FxFee))))
 	excluded := int64(0)
 	if deref(r.ExcludeFromStats) != 0 {
@@ -188,7 +197,7 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 		}
 		mainID, at := ids.New(), h.d.NowMS()
 		if err := q.TransactionsInsert(ctx, dbq.TransactionsInsertParams{
-			ID: mainID, UserID: ownerID, Type: r.Type, TwdAmount: r.Amount, OriginalAmount: original, Currency: currency, FxRate: rate,
+			ID: mainID, UserID: ownerID, Type: r.Type, TwdAmount: InTWD(r.Amount, r.Currency), OriginalAmount: original, Currency: currency, FxRate: rate,
 			Date: next, CategoryID: presence(r.CategoryID), AccountID: presence(r.AccountID), Note: deref(r.Note) + " (自動)",
 			ExcludeFromStats: excluded, SourceRecurringID: id, ScheduledDate: &next, NowMs: at,
 		}); err != nil {
@@ -212,23 +221,4 @@ func (h handlers) post(ctx context.Context, tx pgx.Tx, ownerID, id, timezone str
 		count++
 	}
 	return count, q.RecurringPosted(ctx, dbq.RecurringPostedParams{ID: id, LastGenerated: last, NowMs: h.d.NowMS()})
-}
-
-// originalAmount 把固定收支的台幣金額換回原幣，四捨五入到小數第 2 位。
-//
-// 從舊版升級的資料庫沒有限制金額，這裡要自己擋下交易不能存的值。
-func originalAmount(twd float64, currency, rate string) (float64, error) {
-	original := twd
-	if currency != "TWD" {
-		var err error
-		if original, err = money.FromTWD(twd, rate); err != nil {
-			return 0, err
-		}
-	}
-	for _, v := range []float64{twd, original} {
-		if !(v >= 0) || math.IsInf(v, 0) {
-			return 0, fmt.Errorf("金額 %v（%s，匯率 %s）不能入帳", twd, currency, rate)
-		}
-	}
-	return original, nil
 }

@@ -1,0 +1,12 @@
+[
+  { "name": "帳戶原有 24,000，半年只多存 6,000", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 30000, "savedAtStart": 24000, "pace": 998, "finish": "2029-07-24", "gap": 19 },
+  { "name": "從零開始存", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 24000, "savedAtStart": 0, "pace": 3992, "finish": "2027-10-24", "gap": -2 },
+  { "name": "舊伺服器沒有這個欄位，照舊用已存的全部", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 24000, "pace": 3992, "finish": "2027-10-24", "gap": -2 },
+  { "name": "不知道當時有多少", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 24000, "savedAtStart": null, "pace": 3992, "finish": "2027-10-24", "gap": -2 },
+  { "name": "設定目標後沒有變多", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 24000, "savedAtStart": 24000, "pace": 0, "finish": null, "gap": 0 },
+  { "name": "設定目標後領出來用了", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 6000, "savedAtStart": 24000, "pace": -2994, "finish": null, "gap": 0 },
+  { "name": "不到兩週還看不出來", "today": "2026-12-24", "startDate": "2026-12-11", "targetDate": "2027-12-24", "targetAmount": 60000, "saved": 24000, "savedAtStart": 20000, "pace": null, "finish": null, "gap": 0 },
+  { "name": "剛滿兩週", "today": "2026-12-25", "startDate": "2026-12-11", "targetDate": "2027-01-24", "targetAmount": 60000, "saved": 24000, "savedAtStart": 20000, "pace": 8696, "finish": "2027-05-25", "gap": 4 },
+  { "name": "月底加幾個月停在最後一天", "today": "2027-01-31", "startDate": "2026-07-31", "targetDate": "2027-02-28", "targetAmount": 60000, "saved": 55000, "savedAtStart": 10000, "pace": 7444, "finish": "2027-02-28", "gap": 0 },
+  { "name": "50 年內存不到", "today": "2026-12-24", "startDate": "2026-06-24", "targetDate": "2027-12-24", "targetAmount": 1000000, "saved": 1006, "savedAtStart": 1000, "pace": 1, "finish": null, "gap": 0 }
+]

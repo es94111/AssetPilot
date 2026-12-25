@@ -175,3 +175,16 @@ WHERE user_id = sqlc.arg(user_id) AND COALESCE(consumed_at, 0) = 0;
 
 -- name: McpAuthForgetConnections :exec
 DELETE FROM mcp_oauth_connections WHERE user_id = $1;
+
+-- 使用者中斷一個 AI 工具。呼叫前要先用 lockGrants 上鎖。
+
+-- name: McpAuthRevokeClientTokens :execrows
+UPDATE mcp_oauth_tokens SET revoked_at = sqlc.arg(now)::bigint
+WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id) AND COALESCE(revoked_at, 0) = 0;
+
+-- name: McpAuthConsumeClientCodes :exec
+UPDATE mcp_oauth_authorization_codes SET consumed_at = sqlc.arg(now)::bigint
+WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id) AND COALESCE(consumed_at, 0) = 0;
+
+-- name: McpAuthForgetConnection :execrows
+DELETE FROM mcp_oauth_connections WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id);

@@ -1,0 +1,40 @@
+/* 年度月表。數值只用 app/tokens.css 的變數。 */
+.ib-page > .ib-card + .ib-card { margin-top: 20px; }
+.ib-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 20px; }
+.ib-hero > section:first-child { display: grid; align-content: center; gap: 4px; min-width: 0; padding-block: 4px; }
+.ib-net { font: var(--t-hero-mobile); letter-spacing: -.01em; }
+.ib-hero dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-block: 8px; }
+.ib-hero dt { color: var(--text2); font: var(--t-sub); }
+.ib-hero dd { font: var(--t-amount-mid); font-variant-numeric: tabular-nums; }
+
+.ib-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 4rem; padding: 8px 8px 8px 16px; }
+.ib-card > header > div { flex: 1 1 10rem; min-width: 0; }
+.ib-table { width: 100%; border-collapse: separate; border-spacing: 0; font: var(--t-body); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.ib-table :is(th, td) { height: 2.75rem; padding: 4px 10px; border-top: 1px solid var(--line); background: var(--surface); text-align: end; white-space: nowrap; }
+.ib-table thead th { height: 2.25rem; color: var(--text2); font: var(--t-tiny); font-weight: 600; }
+/* 第一欄固定，左右滑時看得到是哪一項。 */
+.ib-table tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 7rem; max-width: 9rem; padding-inline: 16px 8px; box-shadow: inset -1px 0 0 var(--line); font-weight: 400; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.ib-table tr > :last-child { padding-inline-end: 16px; color: var(--text2); }
+.ib-table [data-now] { background: color-mix(in srgb, var(--surface2) 45%, var(--surface)); }
+.ib-table thead [data-now] { color: var(--text); }
+.ib-table .ib-total { font-weight: 600; }
+.ib-table tr[data-level="0"] > * { background: color-mix(in srgb, var(--surface2) 62%, var(--surface)); font-weight: 700; }
+.ib-table tr[data-level="0"] > :last-child { font-weight: 500; }
+.ib-table tr[data-income] > td:not(:last-child) { color: var(--income); }
+.ib-table tbody:not(.ib-result) tr[data-level="1"] > :first-child:not(:has(button)) { padding-inline-start: 2.625rem; }
+.ib-table th small { display: block; color: var(--text2); font: var(--t-tiny); }
+.ib-table tr[data-level="2"] > :first-child { padding-inline-start: 3.5rem; }
+.ib-table tr[data-level="2"] > * { color: var(--text2); }
+.ib-table th button { display: flex; align-items: center; gap: 8px; width: calc(100% + 24px); min-height: 2.75rem; margin: -4px -8px -4px -16px; padding-inline-start: 16px; text-align: start; cursor: pointer; }
+.ib-table th button svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--text3); rotate: -90deg; }
+.ib-table th button[aria-expanded="true"] svg { rotate: none; }
+.ib-table th button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.shell .ib-table th button:focus-visible { outline-offset: -3px; }
+.ib-result + .ib-result tr > * { font-weight: 500; }
+
+@media (min-width: 37.5em) {
+  .ib-table tr > :first-child { min-width: 11rem; max-width: 14rem; }
+  .ib-card > header { padding-inline: 20px 12px; }
+}
+@media (min-width: 64em) { .ib-hero { grid-template-columns: minmax(18rem, 5fr) minmax(0, 8fr); gap: 32px; } }
+@media (forced-colors: active) { .ib-table [data-now] { border-inline: 1px solid CanvasText; } }

@@ -1,6 +1,11 @@
-<main class="flex min-h-dvh items-center justify-center bg-slate-950 px-6 text-center text-white"><div class="max-w-md">
-<p class="text-sm font-semibold uppercase tracking-[0.24em] text-sky-300">AssetPilot</p>
-<h1 class="mt-4 text-3xl font-semibold">服務暫時無法使用</h1>
-<p class="mt-4 leading-7 text-slate-300">資料庫連線可能暫時中斷，系統正在自動重試。連線恢復後，請重新載入此頁面。</p>
-<a href="" class="mt-8 inline-block rounded-2xl bg-white px-5 py-3 font-medium text-slate-950 transition hover:bg-slate-200">重新載入</a>
-</div></main>
+{{- /* 天空與山的樣式在 app/brand-entrance.css，結構和 components/public/Stop.tsx 相同。開頭的程式和 lib/entrySky.ts 相同。 */ -}}
+<div class="entry" data-sky="day"><script>(()=>{const d=new Date,h=d.getHours()+d.getMinutes()/60;document.currentScript.parentElement.dataset.sky=document.documentElement.classList.contains('dark-mode')||h<5||h>=18.5?'night':h<8?'dawn':h<16.5?'day':'dusk'})()</script>
+<main class="entry-air entry-full"><div class="entry-sky" aria-hidden="true"><span class="entry-glow"></span><span class="entry-stars"></span><i class="entry-cloud"></i><i class="entry-cloud"></i><i class="entry-cloud"></i><b class="entry-ridge"></b><b class="entry-ridge"></b><b class="entry-ridge"></b><b class="entry-ridge"></b></div>
+<div class="mx-auto flex w-full max-w-[26rem] flex-1 flex-col items-center justify-center px-5 pt-10 pb-4 text-center">
+<p class="type-row mb-4 inline-flex items-center gap-2.5 font-semibold"><img src="/logo.svg" alt="" width="36" height="36" class="size-9"/>AssetPilot</p>
+<h1 class="type-title text-balance">服務暫時無法使用</h1>
+<p class="type-row mt-3 font-normal text-balance text-sky-text2">資料庫連線可能暫時中斷，系統正在自動重試。連線恢復後，請重新載入此頁面。</p>
+<div class="mt-7 flex flex-wrap justify-center gap-3"><a href="" class="inline-flex min-h-13 items-center justify-center rounded-control border border-transparent bg-accent px-6 py-2 text-base font-semibold text-on-accent">重新載入</a></div></div>
+<div class="entry-flight" aria-hidden="true"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="flown" d="M0 104C40 100 60 78 96 72S190 66 250 60 330 46 410 42 520 38 590 32 690 22 760 21"/></svg>
+<svg class="plane" viewBox="0 0 48 48" stroke="var(--plane-line)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.6 21.8 6.8 14.6H3.6L5.6 24 3.6 33.4H6.8L10.6 26.2Z" fill="var(--plane-wing)"/><path d="M30 21.2 18.8 4.2H13.8L18.4 21.2Z" fill="var(--plane-wing)"/><path d="M30 26.8 18.8 43.8H13.8L18.4 26.8Z" fill="var(--plane-wing)"/><path d="M4.4 24C4.4 21.7 6.2 20.3 8.8 20.3H33.2C39.8 20.3 45.2 22.1 45.2 24S39.8 27.7 33.2 27.7H8.8C6.2 27.7 4.4 26.3 4.4 24Z" fill="var(--plane-body)"/></svg></div>
+</main></div>

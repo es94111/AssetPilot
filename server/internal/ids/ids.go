@@ -3,6 +3,7 @@ package ids
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 )
 
@@ -14,6 +15,15 @@ func New() string {
 	s := hex.EncodeToString(b[:])
 	issued(s)
 	return s
+}
+
+// FromRef 由 clientRef 算出識別碼，同一本帳本的同一個 clientRef 一定相同，重送時才認得出是同一次。
+//
+// 主鍵是整個資料庫共用的，所以要加上擁有者：別人用了相同的 clientRef 也不會撞在一起，
+// 更不能拿來試探別人有沒有這筆資料。kind 是資料的種類，不同種類也不會相同。
+func FromRef(kind, ownerID, clientRef string) string {
+	sum := sha256.Sum256([]byte(kind + "\x00" + ownerID + "\x00" + clientRef))
+	return hex.EncodeToString(sum[:16])
 }
 
 // UUID 對應 crypto.randomUUID()，保留連字號。

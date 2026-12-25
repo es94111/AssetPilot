@@ -43,30 +43,30 @@ export function addCalendarDays(value: string, days: number): string | null {
   return isoDate(date);
 }
 
+/** 一週從星期一開始。全站的「本週」都用這個。日期無效時是 null。 */
+export function startOfWeek(value: string): string | null {
+  const parts = parseIsoDate(value);
+  if (!parts) return null;
+  const weekday = new Date(Date.UTC(2000, 0, 1));
+  weekday.setUTCFullYear(parts.year, parts.month - 1, parts.day);
+  return addCalendarDays(value, -((weekday.getUTCDay() + 6) % 7));
+}
+
+const monthOffset = (value: string, offset: number) => {
+  const [year, month] = value.split('-').map(Number);
+  const index = year * 12 + month - 1 + offset;
+  return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
+};
+/** 那個月的 1 日，offset 是往後幾個月。value 要是有效的日期。 */
+export const startOfMonth = (value: string, offset = 0) => `${monthOffset(value, offset)}-01`;
+/** 那個月的最後一天。 */
+export const endOfMonth = (value: string, offset = 0) => addCalendarDays(startOfMonth(value, offset + 1), -1)!;
+
+/** 行事曆要畫的日期：月是從星期一開始的 6 週，週是星期一到星期日。 */
 export function getCalendarRange(anchor: string, view: CalendarView): CalendarRange | null {
-  const parts = parseIsoDate(anchor);
-  if (!parts || (view !== 'month' && view !== 'week')) return null;
-
-  if (view === 'week') {
-    const selectedDay = new Date(Date.UTC(2000, 0, 1));
-    selectedDay.setUTCFullYear(parts.year, parts.month - 1, parts.day);
-    const start = new Date(selectedDay);
-    start.setUTCDate(start.getUTCDate() - selectedDay.getUTCDay());
-    const end = new Date(start);
-    end.setUTCDate(end.getUTCDate() + 6);
-    const from = isoDate(start);
-    const to = isoDate(end);
-    return from && to ? { from, to } : null;
-  }
-
-  const firstDay = new Date(Date.UTC(2000, 0, 1));
-  firstDay.setUTCFullYear(parts.year, parts.month - 1, 1);
-  const start = new Date(firstDay);
-  start.setUTCDate(start.getUTCDate() - firstDay.getUTCDay());
-  const end = new Date(start);
-  end.setUTCDate(end.getUTCDate() + 41);
-  const from = isoDate(start);
-  const to = isoDate(end);
+  if (!isCalendarIsoDate(anchor) || (view !== 'month' && view !== 'week')) return null;
+  const from = startOfWeek(view === 'month' ? startOfMonth(anchor) : anchor);
+  const to = from && addCalendarDays(from, view === 'month' ? 41 : 6);
   return from && to ? { from, to } : null;
 }
 

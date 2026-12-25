@@ -1,0 +1,148 @@
+/* 卡片裡的圖表。顏色只用 app/tokens.css 的變數，字級跟著系統放大。 */
+.root { position: relative; container-type: inline-size; min-width: 0; color: var(--text); font-family: var(--font); font-variant-numeric: tabular-nums; }
+.frame { margin: 0; }
+.say { font: var(--t-row); margin-bottom: 0.25rem; }
+.bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
+.tools { display: flex; align-items: center; gap: 0.5rem; flex: none; }
+.updating { white-space: nowrap; font: var(--t-sub); color: var(--text2); }
+.readout { display: flex; flex-wrap: wrap; gap: 0 0.875rem; font: var(--t-body); color: var(--text2); min-height: 1.375rem; }
+.readout b { font-weight: 600; color: var(--text); }
+.readout[data-tall] { min-height: 2.75rem; }
+.readout[data-tall] .when { flex-basis: 100%; }
+/* 兩行時，數字那一行可以用到「看表格」按鈕下方的寬度。 */
+.bar:has([data-tall]) { position: relative; }
+.bar:has([data-tall]) .tools { position: absolute; right: 0; top: 0; }
+.swatch { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 3px; margin-right: 0.375rem; }
+.toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-width: 2.75rem; min-height: 3rem; margin: -0.8125rem -0.5rem -0.8125rem 0; padding: 0 0.5rem; border-radius: var(--r-control); font: var(--t-sub); font-weight: 500; color: var(--text2); white-space: nowrap; }
+.icon { width: 1.125rem; height: 1.125rem; }
+.toggle:hover { color: var(--accent-text); }
+.toggle:focus-visible, .retry:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+
+.plot { position: relative; touch-action: pan-y pinch-zoom; cursor: crosshair; border-radius: var(--r-tag); -webkit-tap-highlight-color: transparent; }
+.plot[data-pick], .segments[data-pick], .days[data-pick], .year[data-pick] { cursor: pointer; }
+.plot:focus, .segments:focus, .days:focus, .year:focus, .tableBox:focus { outline: none; }
+.plot:focus-visible, .segments:focus-visible, .days:focus-visible, .year:focus-visible, .tableBox:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.svg { display: block; position: absolute; left: 0; top: 0; overflow: visible; user-select: none; }
+.svg text { font: var(--t-tiny); fill: var(--text3); }
+.svg .strong { font: var(--t-sub); font-weight: 600; fill: var(--text); }
+.grid { stroke: var(--line); }
+.zero { stroke: var(--line-strong); }
+.reference { stroke: var(--text2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.mainLine, .otherLine { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.otherLine { stroke-width: 1.75; }
+.areaTop { stop-opacity: 0.16; }
+:global(.dark-mode) .areaTop { stop-opacity: 0.22; }
+.dot { stroke: var(--surface); stroke-width: 2; }
+.cursor { stroke: var(--line-strong); }
+.mark { fill: var(--accent); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
+.mark[data-kind="sell"] { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.mark[data-kind="dividend"] { fill: var(--income); }
+.column { fill: var(--surface2); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.5rem; padding: 0; list-style: none; font: var(--t-sub); color: var(--text2); }
+.legend li { display: inline-flex; align-items: center; gap: 0.375rem; }
+.legend i { width: 1rem; height: 0; border-top: 2.5px solid currentColor; }
+.legend i[data-dashed] { border-top-style: dashed; border-top-width: 2px; }
+.legend i[data-block] { width: 0.75rem; height: 0.75rem; border: 0; border-radius: 3px; background: currentColor; }
+.legend i[data-hatched] { background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px currentColor; }
+.note { font: var(--t-sub); color: var(--text2); margin-top: 0.5rem; }
+
+.segments { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; touch-action: pan-y pinch-zoom; position: relative; }
+.segments:focus-visible { overflow: visible; }
+.segments i { flex: 1 1 0; border-radius: 2px; transition: opacity var(--m-toggle); }
+.segments i:first-child { border-radius: 7px 2px 2px 7px; }
+.segments i:last-child { border-radius: 2px 7px 7px 2px; }
+.segments i[data-dim] { opacity: 0.32; }
+.ranking { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; list-style: none; padding: 0; margin: 0.5rem -0.5rem 0; }
+.ranking li, .ranking li > * { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 0.625rem; }
+.ranking li > * { align-items: center; min-height: 2.75rem; padding: 0.25rem 0.5rem; border-radius: var(--r-tag); text-align: left; font: var(--t-body); }
+.ranking button { min-height: 3rem; }
+.ranking i { width: 0.625rem; height: 0.625rem; border-radius: 3px; }
+.ranking span { overflow-wrap: anywhere; }
+.ranking small { font: var(--t-sub); color: var(--text2); min-width: 2.75rem; text-align: right; }
+.ranking b { font: var(--t-amount-row); text-align: right; }
+.ranking li[data-on] > * { background: var(--surface2); }
+/* 字級放大到一行放不下時：金額換到第二行，「看表格」自己一行，都不截斷。 */
+@container (max-width: 17rem) {
+  .ranking { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ranking b { grid-column: 1 / -1; }
+  .ranking small { min-width: 0; }
+  .bar { display: block; }
+  .bar .tools, .bar:has([data-tall]) .tools { position: static; justify-content: flex-end; margin-top: 0.5rem; }
+}
+.ranking button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekdays { font: var(--t-tiny); color: var(--text2); text-align: center; margin-bottom: 0.25rem; }
+.days { touch-action: pan-y pinch-zoom; border-radius: var(--r-tag); -webkit-tap-highlight-color: transparent; }
+.days span { display: grid; place-items: center; border-radius: var(--r-tag); font: var(--t-sub); font-weight: 500; font-size: min(0.8125rem, 9.5cqi); color: var(--text); background: var(--heat); user-select: none; }
+.root { --heat-color: var(--expense-chart); }
+.root[data-tone="income"] { --heat-color: var(--income); }
+.root [data-level="0"] { --heat: var(--surface2); }
+.root [data-level="1"] { --heat: color-mix(in srgb, var(--heat-color) 9%, var(--surface)); }
+.root [data-level="2"] { --heat: color-mix(in srgb, var(--heat-color) 18%, var(--surface)); }
+.root [data-level="3"] { --heat: color-mix(in srgb, var(--heat-color) 28%, var(--surface)); }
+.root [data-level="4"] { --heat: color-mix(in srgb, var(--heat-color) 39%, var(--surface)); }
+.root [data-level="5"] { --heat: color-mix(in srgb, var(--heat-color) 51%, var(--surface)); }
+.days span[data-level="0"] { color: var(--text2); }
+.days span[data-later][data-level="0"] { background: none; color: var(--text3); }
+.days span[data-today] { box-shadow: inset 0 0 0 2px var(--text); font-weight: 700; }
+.days span[data-on] { box-shadow: inset 0 0 0 2px var(--accent); }
+/* 高對比模式不會換掉 SVG 的顏色，要自己改用系統色。代表分類的色塊照原樣。 */
+@media (forced-colors: active) {
+  .root, .spark { --text: CanvasText; --text2: CanvasText; --text3: CanvasText; --line: GrayText; --line-strong: GrayText; --surface: Canvas; --surface2: Canvas; --accent: Highlight; }
+  .segments i, .ranking i, .legend i, .swatch, .deltas li > i { forced-color-adjust: none; }
+  .days span[data-today] { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .days span[data-on] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+.year { position: relative; touch-action: pan-y pinch-zoom; }
+.year rect { fill: var(--heat); }
+.year rect[data-later][data-level="0"] { fill: none; stroke: var(--line); }
+.year rect[data-today] { stroke: var(--text); stroke-width: 2; }
+.year rect[data-on] { stroke: var(--accent); stroke-width: 2.5; }
+.scale { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 0.25rem; font: var(--t-tiny); color: var(--text3); }
+.scale i { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--heat); }
+.scale i:first-of-type { margin-left: 0.375rem; }
+.scale i:last-of-type { margin-right: 0.375rem; }
+
+/* 增減長條：名稱和多少寫在上面，長條在下面，中間的直線是 0。 */
+.deltas ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.deltaTools { position: absolute; right: 0; top: -2.125rem; }
+.deltaTools:has(+ div) { position: static; display: flex; justify-content: flex-end; }
+.deltas li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; font: var(--t-body); }
+.deltas li > span { min-width: 0; overflow-wrap: anywhere; }
+.deltas li > b { margin-left: auto; font-weight: 600; }
+.deltas li > i { position: relative; flex: 0 0 100%; height: 0.625rem; }
+.deltas li > i::before { content: ""; position: absolute; inset: -0.1875rem auto; left: calc(var(--zero) - 0.5px); width: 1px; background: var(--line-strong); }
+.deltas li > i > i { position: absolute; top: 0; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: currentColor; }
+.deltas li > i > i[data-less] { border-radius: 4px 0 0 4px; background: color-mix(in srgb, currentColor 16%, var(--surface)); box-shadow: inset 0 0 0 1.5px currentColor; }
+
+.spark { display: block; flex: none; }
+
+.tableBox { overflow: auto; border-radius: var(--r-control); background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.table { width: 100%; border-collapse: collapse; font: var(--t-body); font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 0.5rem 0.75rem; text-align: right; font-weight: 500; white-space: nowrap; }
+.table th:first-child { text-align: left; font-weight: 400; color: var(--text2); }
+.table thead th { position: sticky; top: 0; background: var(--surface2); font: var(--t-sub); font-weight: 600; color: var(--text2); }
+.table tbody tr + tr > * { border-top: 1px solid var(--line); }
+
+.blank { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; text-align: center; font: var(--t-body); color: var(--text2); }
+.blank p { position: relative; background: var(--surface); padding: 0 0.75rem; }
+.blank b { display: block; font: var(--t-row); font-weight: 600; color: var(--text); }
+.blank > i { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); opacity: 0; }
+.blank[data-late] > i { opacity: 1; }
+.blank > i:nth-of-type(1) { top: 8%; }
+.blank > i:nth-of-type(2) { top: 36%; }
+.blank > i:nth-of-type(3) { top: 64%; }
+.blank > i:nth-of-type(4) { top: 92%; }
+.retry { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-control); font: var(--t-body); font-weight: 600; color: var(--text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal var(--m-chart) var(--ease) both; }
+  .deltas ul[data-entering] > li > i { animation: reveal var(--m-chart) var(--ease) both; }
+  .segments[data-entering] { animation: reveal var(--m-chart) var(--ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .segments i { transition: none; }
+}
+@keyframes reveal { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }

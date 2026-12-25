@@ -40,7 +40,7 @@ func seed(s *site) {
 		s.exec(`INSERT INTO budgets (id, user_id, category_id, amount, year_month, created_at, updated_at) VALUES ($1 || 'b1', $2, NULL, 5000.5, '2026-10', 1, 1),
 			($1 || 'b2', $2, $1 || 'food', 300, '2026-11', 1, 1), ($1 || 'b3', $2, $1 || 'lunch', 1, '2026-12', 1, 1)`, p, owner)
 		s.exec(`INSERT INTO recurring (id, user_id, type, amount, currency, category_id, account_id, frequency, start_date, note, is_active) VALUES
-			($1 || 'r1', $2, 'expense', 99.5, 'USD', $1 || 'food', $1 || 'usd', 'monthly', '2026-01-31', '訂閱', 1), ($1 || 'r2', $2, 'income', 1, NULL, NULL, NULL, 'yearly', NULL, NULL, 0)`, p, owner)
+			($1 || 'r1', $2, 'expense', 99, 'USD', $1 || 'food', $1 || 'usd', 'monthly', '2026-01-31', '訂閱', 1), ($1 || 'r2', $2, 'income', 1, NULL, NULL, NULL, 'yearly', NULL, NULL, 0)`, p, owner)
 		s.exec(`INSERT INTO stocks (id, user_id, symbol, market, name, currency, current_price, updated_at) VALUES
 			($1 || 's1', $2, '2330', 'TW', '台積電', 'TWD', 1050.5, 1), ($1 || 's2', $2, 'AAPL', 'US', 'Apple', 'USD', 230.123, 2), ($1 || 's3', $2, '0050', 'TW', '元大台灣50', 'TWD', 0, 3)`, p, owner)
 		s.exec(`INSERT INTO stock_transactions (id, user_id, stock_id, type, shares, price, fee, tax, date, note, day_trade, created_at) VALUES

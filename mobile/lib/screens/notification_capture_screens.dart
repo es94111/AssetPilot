@@ -3,10 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import '../api_client.dart';
 import '../l10n.dart';
 import '../platform/notification_capture.dart';
-import '../widgets.dart';
-import 'ledger_screen.dart';
-import 'transaction_form_screen.dart';
+import '../ui/ui.dart';
+import 'drafts/draft_info.dart';
+import 'transactions/tx_filter.dart';
+import 'transactions/tx_source.dart';
 
+export 'drafts/notice_drafts_screen.dart';
+
+/// 用 iPhone 捷徑把消費通知變成待確認的草稿：開關、同意、設定步驟與可用的 App。
+///
+/// 同意、授權與關閉的流程由 [_NotificationCaptureSettingsScreenState._change]
+/// 負責，登入或使用者中途換掉時會收回剛拿到的授權。
 class NotificationCaptureSettingsScreen extends StatefulWidget {
   final String ownerId;
   const NotificationCaptureSettingsScreen({super.key, required this.ownerId});
@@ -36,30 +43,7 @@ class _NotificationCaptureSettingsScreenState
   Future<void> _change(bool enabled, Map<String, dynamic> configuration) async {
     if (_busy) return;
     if (enabled) {
-      final agreed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(trKey('notificationCaptureConsentTitle')),
-          content: SingleChildScrollView(
-            child: Text(
-              trKey('notificationCaptureConsentBody', {
-                'service': configuration['origin'],
-                'model': configuration['model'],
-              }),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(trKey('commonCancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(trKey('notificationCaptureAgree')),
-            ),
-          ],
-        ),
-      );
+      final agreed = await _askConsent(configuration);
       if (agreed != true || !mounted) return;
     }
 
@@ -111,13 +95,7 @@ class _NotificationCaptureSettingsScreenState
         } catch (_) {}
       }
       if (mounted) {
-        toast(
-          context,
-          error is ApiException
-              ? error.message
-              : trKey('notificationCaptureStorageError'),
-          isError: true,
-        );
+        apToast(context, _problem(error), kind: ApToastKind.error);
         _reload();
       }
     } finally {
@@ -127,289 +105,275 @@ class _NotificationCaptureSettingsScreenState
 
   Future<void> _openShortcuts() async {
     if (!await NotificationCapturePlatform.openShortcuts() && mounted) {
-      toast(context, trKey('notificationCaptureShortcutsError'), isError: true);
+      apToast(
+        context,
+        trKey('notificationCaptureShortcutsError'),
+        kind: ApToastKind.error,
+      );
     }
   }
 
+  String _problem(Object error) => switch (error) {
+    ApiException(statusCode: 0) => trKey('uiAppNoticeNetwork'),
+    ApiException(:final message) => plainDraftReason(message),
+    _ => trKey('notificationCaptureStorageError'),
+  };
+
+  String _consent(Map<String, dynamic> configuration) => trKey(
+    'notificationCaptureConsentBody',
+    {'service': configuration['origin'], 'model': configuration['model']},
+  );
+
+  /// 先看完會分享什麼、給誰，再決定要不要開啟。關掉面板等於不同意。
+  Future<bool?> _askConsent(Map<String, dynamic> configuration) =>
+      apShowSheet<bool>(
+        context,
+        title: trKey('notificationCaptureConsentTitle'),
+        builder: (context) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(_consent(configuration), style: ApType.body),
+              const SizedBox(height: 20),
+              ApButton(
+                label: trKey('notificationCaptureAgree'),
+                large: true,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+              const SizedBox(height: 4),
+              ApButton.text(
+                label: trKey('commonCancel'),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(trKey('notificationCaptureTitle'))),
+  Widget build(BuildContext context) => ApScaffold(
+    title: trKey('notificationCaptureTitle'),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _configuration,
       builder: (context, response) => ValueListenableBuilder(
         valueListenable: NotificationCapturePlatform.snapshot,
-        builder: (context, snapshot, _) {
-          final configuration = response.data ?? const <String, dynamic>{};
-          final available = configuration['available'] == true;
-          final belongsToOwner = snapshot.ownerId == widget.ownerId;
-          final active = belongsToOwner && snapshot.revision != null;
-          final changed =
-              active &&
-              available &&
-              snapshot.revision != configuration['revision'];
-          final sources = (configuration['sources'] as List? ?? const [])
-              .whereType<Map>()
-              .toList();
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(trKey('notificationCaptureEnable')),
-                subtitle: Text(
-                  trKey(
-                    !available
-                        ? 'notificationCaptureUnavailable'
-                        : changed
-                        ? 'notificationCaptureConsentChanged'
-                        : 'notificationCaptureEnableHint',
-                  ),
-                ),
-                value: active && !changed,
-                onChanged: !_busy && (available || active)
-                    ? (value) => _change(value, configuration)
-                    : null,
+        builder: (context, snapshot, _) => LayoutBuilder(
+          builder: (context, box) {
+            final side = ((box.maxWidth - ApLayout.form) / 2).clamp(
+              0.0,
+              double.infinity,
+            );
+            return ListView(
+              padding: EdgeInsets.fromLTRB(
+                side + 16,
+                4,
+                side + 16,
+                ApScaffold.bottomPadding(context),
               ),
-              if (_busy || response.connectionState == ConnectionState.waiting)
-                const LinearProgressIndicator(),
-              if (response.hasError)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _reload,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(trKey('mobileLegacyRetry')),
-                  ),
-                ),
-              if (available)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(trKey('notificationCaptureService')),
-                  subtitle: Text(
-                    '${configuration['origin']}\n${configuration['model']}',
-                  ),
-                ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(trKey('notificationCaptureRecent')),
-                subtitle: Text(
-                  [
-                    if (snapshot.lastReceivedAt case final DateTime time
-                        when belongsToOwner)
-                      _displayTime(context, time),
-                    trKey(
-                      _captureStatusKey(
-                        belongsToOwner ? snapshot.lastStatus : null,
-                      ),
-                    ),
-                  ].join('\n'),
-                ),
+              children: _content(context, response, snapshot),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  List<Widget> _content(
+    BuildContext context,
+    AsyncSnapshot<Map<String, dynamic>> response,
+    NotificationCaptureSnapshot snapshot,
+  ) {
+    final configuration = response.data ?? const <String, dynamic>{};
+    final available = configuration['available'] == true;
+    final belongsToOwner = snapshot.ownerId == widget.ownerId;
+    final active = belongsToOwner && snapshot.revision != null;
+    final changed =
+        active && available && snapshot.revision != configuration['revision'];
+    final loading = response.connectionState == ConnectionState.waiting;
+    final sources = (configuration['sources'] as List? ?? const [])
+        .whereType<Map>()
+        .toList();
+    return [
+      ApCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ApSwitchRow(
+              title: trKey('notificationCaptureEnable'),
+              subtitle: trKey(
+                changed
+                    ? 'notificationCaptureConsentChanged'
+                    : available
+                    ? 'notificationCaptureEnableHint'
+                    : loading
+                    ? 'uiAppNoticeLoading'
+                    : response.hasError
+                    ? 'uiAppNoticeLoadFailed'
+                    : 'notificationCaptureUnavailable',
               ),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  trKey('notificationCaptureSetup'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              for (final step in [
-                'notificationCaptureStepTrigger',
-                'notificationCaptureStepAction',
-                'notificationCaptureStepInput',
-                'notificationCaptureStepRun',
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(trKey(step)),
-                ),
+              value: active && !changed,
+              onChanged: !_busy && (available || active)
+                  ? (value) => _change(value, configuration)
+                  : null,
+            ),
+            if (_busy || loading)
+              const LinearProgressIndicator(minHeight: 2)
+            else if (response.hasError)
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  onPressed: _openShortcuts,
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(trKey('notificationCaptureOpenShortcuts')),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 16, 4),
+                  child: ApButton.text(
+                    label: trKey('uiAppRetry'),
+                    icon: ApIcons.refreshCw,
+                    onPressed: _reload,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              for (final group in ['payment', 'bank'])
-                ExpansionTile(
-                  title: Text(
-                    trKey(
-                      group == 'bank'
-                          ? 'notificationCaptureBanks'
-                          : 'notificationCapturePayments',
-                    ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      ApCard.rows(
+        dividerInset: 16,
+        rows: [
+          ApRow(
+            title: trKey('notificationCaptureRecent'),
+            subtitle: [
+              if (snapshot.lastReceivedAt case final DateTime time
+                  when belongsToOwner)
+                txTimeLabel(time.toLocal(), txToday()),
+              trKey(
+                _captureStatusKey(belongsToOwner ? snapshot.lastStatus : null),
+              ),
+            ].join('\n'),
+          ),
+          if (available) ...[
+            ApRow(
+              title: trKey('notificationCaptureService'),
+              subtitle: '${configuration['origin']}\n${configuration['model']}',
+            ),
+            _Fold(
+              title: trKey('uiAppNoticeShare'),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Text(
+                    _consent(configuration),
+                    style: ApType.body.copyWith(color: context.ap.text2),
                   ),
-                  tilePadding: EdgeInsets.zero,
-                  children: [
-                    for (final source in sources.where(
-                      (row) => row['group'] == group,
-                    ))
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(source['name'] as String),
-                        subtitle: Text(
-                          [
-                            if ((source['appNames'] as List).isNotEmpty)
-                              (source['appNames'] as List).join('、'),
-                            trKey(switch (source['availability']) {
-                              'unavailable' => 'notificationCaptureNoIosSource',
-                              'verified' => 'notificationCaptureVerified',
-                              _ => 'notificationCaptureUnverified',
-                            }),
-                          ].join('\n'),
-                        ),
-                      ),
-                  ],
                 ),
-            ],
-          );
-        },
-      ),
-    ),
-  );
-}
-
-class NotificationDraftsScreen extends StatefulWidget {
-  final VoidCallback? onLedgerChanged;
-  final VoidCallback onPosted;
-
-  const NotificationDraftsScreen({
-    super.key,
-    this.onLedgerChanged,
-    required this.onPosted,
-  });
-
-  @override
-  State<NotificationDraftsScreen> createState() =>
-      _NotificationDraftsScreenState();
-}
-
-class _NotificationDraftsScreenState extends State<NotificationDraftsScreen> {
-  @override
-  void initState() {
-    super.initState();
-    NotificationCapturePlatform.retry();
-  }
-
-  Future<void> _openLedgerPicker() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => LedgerScreen(onLedgerChanged: widget.onLedgerChanged),
-      ),
-    );
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _review(NotificationDraft draft) async {
-    final saved = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => TransactionFormScreen(notificationDraft: draft),
-      ),
-    );
-    if (mounted && saved == true) widget.onPosted();
-  }
-
-  Future<void> _discard(NotificationDraft draft) async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(trKey('notificationCaptureDiscard')),
-        content: Text(trKey('notificationCaptureDiscardHint')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(trKey('commonCancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(trKey('commonDelete')),
-          ),
+              ],
+            ),
+          ],
         ],
       ),
-    );
-    if (discard != true || !mounted) return;
-    try {
-      await NotificationCapturePlatform.discard(draft);
-    } catch (_) {
-      if (mounted) {
-        toast(context, trKey('notificationCaptureStorageError'), isError: true);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(trKey('notificationCaptureDrafts'))),
-    body: ValueListenableBuilder(
-      valueListenable: NotificationCapturePlatform.snapshot,
-      builder: (context, snapshot, _) {
-        final personal =
-            snapshot.ownerId != null &&
-            ApiClient.instance.isPersonalLedgerFor(snapshot.ownerId!);
-        return RefreshIndicator(
-          onRefresh: NotificationCapturePlatform.retry,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              if (snapshot.drafts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(trKey('notificationCaptureEmptyDrafts')),
-                ),
-              if (!personal && snapshot.drafts.isNotEmpty)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.book_outlined),
-                  title: Text(trKey('notificationCapturePersonalLedger')),
-                  subtitle: Text(trKey('notificationCapturePickLedger')),
-                  onTap: _openLedgerPicker,
-                ),
-              for (final draft in snapshot.drafts)
-                Card(
-                  child: ListTile(
-                    title: Text(draft.merchant ?? draft.sourceName),
-                    subtitle: Text(
-                      [
-                        if (draft.merchant != null) draft.sourceName,
-                        if ((draft.occurredAt ?? draft.receivedAt)
-                            case final DateTime time)
-                          _displayTime(context, time),
-                        if (draft.amount != null)
-                          [draft.currency, draft.amount].nonNulls.join(' '),
-                        trKey(switch (draft.status) {
-                          'ready' => 'notificationCaptureDraftReady',
-                          'queued' => 'notificationCaptureQueued',
-                          _ => 'notificationCaptureReview',
+      _Heading(trKey('notificationCaptureSetup')),
+      ApCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final step in [
+              trKey('notificationCaptureStepTrigger'),
+              trKey('notificationCaptureStepAction'),
+              trKey('notificationCaptureStepInput'),
+              trKey('notificationCaptureStepRun'),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(step, style: ApType.body),
+              ),
+            ApButton.outline(
+              label: trKey('notificationCaptureOpenShortcuts'),
+              icon: ApIcons.externalLink,
+              onPressed: _openShortcuts,
+            ),
+          ],
+        ),
+      ),
+      if (sources.isNotEmpty) ...[
+        _Heading(trKey('uiAppNoticeSources')),
+        ApCard.rows(
+          dividerInset: 16,
+          rows: [
+            for (final (group, name) in [
+              ('payment', trKey('notificationCapturePayments')),
+              ('bank', trKey('notificationCaptureBanks')),
+            ])
+              _Fold(
+                title: name,
+                children: [
+                  for (final source in sources.where(
+                    (row) => row['group'] == group,
+                  ))
+                    ApRow(
+                      title: source['name'] as String,
+                      subtitle: [
+                        if ((source['appNames'] as List).isNotEmpty)
+                          (source['appNames'] as List).join('、'),
+                        trKey(switch (source['availability']) {
+                          'unavailable' => 'notificationCaptureNoIosSource',
+                          'verified' => 'notificationCaptureVerified',
+                          _ => 'notificationCaptureUnverified',
                         }),
-                        if (draft.possibleDuplicate)
-                          trKey('notificationCaptureCompare'),
                       ].join('\n'),
                     ),
-                    onTap: personal && !draft.pendingRecognition
-                        ? () => _review(draft)
-                        : null,
-                    trailing: IconButton(
-                      tooltip: trKey('notificationCaptureDiscard'),
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _discard(draft),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    ];
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Semantics(header: true, child: Text(text, style: ApType.section)),
   );
 }
 
-String _displayTime(BuildContext context, DateTime instant) {
-  final local = instant.toLocal();
-  final labels = MaterialLocalizations.of(context);
-  return '${labels.formatShortDate(local)} ${labels.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
+/// 點一下展開的一列，內容很長、平常不用看的放這裡。
+class _Fold extends StatefulWidget {
+  const _Fold({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  State<_Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<_Fold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        expanded: _open,
+        child: ApRow(
+          title: widget.title,
+          trailing: Icon(
+            _open ? ApIcons.chevronUp : ApIcons.chevronDown,
+            size: 20,
+            color: context.ap.text3,
+          ),
+          onTap: () => setState(() => _open = !_open),
+        ),
+      ),
+      if (_open) ...widget.children,
+    ],
+  );
 }
 
 String _captureStatusKey(String? status) => switch (status) {

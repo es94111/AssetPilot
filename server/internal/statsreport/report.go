@@ -1,6 +1,7 @@
 package statsreport
 
 import (
+	"cmp"
 	"context"
 	"math"
 	"slices"
@@ -22,7 +23,7 @@ type figures struct {
 	totals     dbq.StatsReportTotalsRow
 	accounts   []dbq.StatsReportAccountsRow
 	entries    []dbq.AccountsOwnerEntriesRow // 所有帳戶的交易
-	categories []dbq.StatsReportTopCategoriesRow
+	categories []topCategory
 	recent     []dbq.StatsReportRecentRow
 	days       []dbq.StatsReportDailyRow // 只有週報需要
 	stocks     []dbq.StatsReportStocksRow
@@ -94,12 +95,11 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 		return f, err
 	}
 	// 月報列出上個月的支出分類，日報與週報列出本月。
+	from, to := c.month+"-01", c.month+"-31"
 	if c.kind == monthly {
-		month = ""
+		from, to = c.period.start, c.period.end
 	}
-	if f.categories, err = q.StatsReportTopCategories(ctx, dbq.StatsReportTopCategoriesParams{
-		UserID: owner, MonthPattern: month, PeriodStart: c.period.start, PeriodEnd: c.period.end,
-	}); err != nil {
+	if f.categories, err = topCategories(ctx, tx, owner, from, to); err != nil {
 		return f, err
 	}
 	if f.recent, err = q.StatsReportRecent(ctx, dbq.StatsReportRecentParams{
@@ -130,6 +130,39 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 		}
 	}
 	return f, nil
+}
+
+// topCategory 是花最多的父分類。
+type topCategory struct {
+	Name, Color string
+	Total       float64
+}
+
+const topCount = 5
+
+// topCategories 列出花最多的父分類，照發票拆分，和報表、首頁相同。
+func topCategories(ctx context.Context, tx pgx.Tx, owner, from, to string) ([]topCategory, error) {
+	period, err := reports.LoadPeriod(ctx, tx, owner, from, to)
+	if err != nil {
+		return nil, err
+	}
+	var out []topCategory
+	for _, c := range period.Categories {
+		if c.Type != "expense" {
+			continue
+		}
+		amount, err := reports.Decimal(c.Amount).Float64()
+		if err != nil {
+			return nil, err
+		}
+		i := slices.IndexFunc(out, func(t topCategory) bool { return t.Name == c.Name && t.Color == c.Color })
+		if i < 0 {
+			i, out = len(out), append(out, topCategory{Name: c.Name, Color: c.Color})
+		}
+		out[i].Total += amount
+	}
+	slices.SortStableFunc(out, func(a, b topCategory) int { return cmp.Compare(b.Total, a.Total) })
+	return out[:min(len(out), topCount)], nil
 }
 
 // currencies 列出需要換算匯率的幣別。

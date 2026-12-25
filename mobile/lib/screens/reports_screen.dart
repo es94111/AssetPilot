@@ -1,258 +1,255 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
-import '../format.dart';
-import '../models.dart';
-import '../theme.dart';
-import '../widgets.dart';
 import '../l10n.dart';
+import '../ui/ui.dart';
+import 'ledger_title.dart';
+import 'plan/plan_widgets.dart';
+import 'report_schedule_screen.dart';
+import 'reports/report_categories.dart';
+import 'reports/report_hero.dart';
+import 'reports/report_model.dart';
+import 'reports/report_moves.dart';
+import 'reports/report_source.dart';
+import 'reports/report_toolbar.dart';
+import 'reports/report_trend.dart';
+import 'transaction_form_screen.dart';
+import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 
-class _ReportData {
-  final List<CatNode> breakdown;
-  final num total;
-  _ReportData(this.breakdown, this.total);
-}
-
+/// 報表：一句話的答案、每天花多少、花在哪裡、和上一段比差在哪裡。
 class ReportsScreen extends StatefulWidget {
-  final DateTimeRange? initialRange;
   const ReportsScreen({super.key, this.initialRange});
+
+  /// 從首頁點進來時，看首頁的那個月。
+  final DateTimeRange? initialRange;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
 class _ReportsScreenState extends State<ReportsScreen> {
-  String _type = 'expense';
-  late DateTimeRange _range;
-  late Future<_ReportData> _future;
+  late final _source = ReportSource(switch (widget.initialRange) {
+    final range? => ReportRange(isoDay(range.start), isoDay(range.end)),
+    null => null,
+  });
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _range =
-        widget.initialRange ??
-        DateTimeRange(start: DateTime(now.year, now.month, 1), end: now);
-    _future = _load();
-  }
-
-  String _fmt(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  Future<_ReportData> _load() async {
-    final json = await ApiClient.instance.reports(
-      type: _type,
-      from: _fmt(_range.start),
-      to: _fmt(_range.end),
-    );
-    final breakdown = (json['categoryBreakdown'] as List? ?? [])
-        .map((e) => CatNode.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-    num total = 0;
-    final t = json['total'];
-    if (t is num) total = t;
-    return _ReportData(breakdown, total);
-  }
-
-  void _reload() {
-    if (!mounted) return;
-    setState(() {
-      _future = _load();
-    });
-  }
-
-  Future<void> _pickRange() async {
-    final r = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-      initialDateRange: _range,
-    );
-    if (r != null && mounted) {
-      setState(() {
-        _range = r;
-        _future = _load();
-      });
-    }
+    _source.start();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final tokens = apTokens(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(trKey('navReports'))),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ApSpace.lg,
-              ApSpace.md,
-              ApSpace.lg,
-              ApSpace.sm,
-            ),
-            child: Column(
-              children: [
-                Wrap(
-                  spacing: ApSpace.sm,
-                  runSpacing: ApSpace.sm,
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _pickRange,
-                      icon: const Icon(Icons.date_range),
-                      label: Text(
-                        '${_fmt(_range.start)} – ${_fmt(_range.end)}',
-                      ),
-                    ),
-                    SegmentedButton<String>(
-                      segments: [
-                        ButtonSegment(
-                          value: 'expense',
-                          label: Text(trKey('dashboardOverviewExpense')),
-                        ),
-                        ButtonSegment(
-                          value: 'income',
-                          label: Text(trKey('dashboardOverviewIncome')),
-                        ),
-                      ],
-                      selected: {_type},
-                      onSelectionChanged: (selection) {
-                        setState(() {
-                          _type = selection.first;
-                          _future = _load();
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
+  void dispose() {
+    _source.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ApScaffold(
+    titleWidget: LedgerPageTitle(trKey('uiAppReports')),
+    actions: const [ApHideAmountsButton()],
+    body: ListenableBuilder(
+      listenable: Listenable.merge([
+        _source,
+        ApiClient.instance.activeLedgerReadOnlyChanges,
+      ]),
+      builder: (context, _) => LayoutBuilder(builder: _body),
+    ),
+  );
+
+  Widget _body(BuildContext context, BoxConstraints box) {
+    final wide =
+        box.maxWidth >= planTwoColumns &&
+        MediaQuery.textScalerOf(context).scale(16) < 22;
+    final width = wide ? ApLayout.content : ApLayout.form;
+    final side = ((box.maxWidth - width) / 2).clamp(0.0, double.infinity);
+    final view = _source.failed ? null : _source.data;
+    final children = [
+      ReportToolbar(source: _source, wide: wide),
+      if (_source.failed)
+        PlanFailed(error: _source.error, onRetry: _source.load)
+      else if (view == null)
+        const _Loading()
+      else ...[
+        if (_source.error != null)
+          PlanStale(
+            error: _source.error,
+            at: _source.savedAt,
+            onRetry: _source.loading ? null : _source.load,
           ),
-          Expanded(
-            child: AsyncView<_ReportData>(
-              future: _future,
-              onRetry: _reload,
-              loadingBuilder: (_) => ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  ApSpace.lg,
-                  0,
-                  ApSpace.lg,
-                  ApSpace.xl,
-                ),
-                children: const [SkeletonSummary()],
+        // 換條件時舊的內容變淡留著，讀好再換掉。
+        AnimatedOpacity(
+          opacity: _source.stale ? .5 : 1,
+          duration: ApTime.toggle,
+          child: IgnorePointer(
+            ignoring: _source.stale,
+            child: _content(view, wide),
+          ),
+        ),
+      ],
+      _more(),
+    ];
+    return ApRefresh(
+      onRefresh: _source.load,
+      child: ListView.separated(
+        key: const PageStorageKey('reports'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          side + 16,
+          8,
+          side + 16,
+          ApScaffold.bottomPadding(context),
+        ),
+        itemCount: children.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 16),
+        itemBuilder: (_, index) => children[index],
+      ),
+    );
+  }
+
+  Widget _content(ReportView view, bool wide) {
+    final data = view.data;
+    final trend = ReportTrend(
+      view: view,
+      monthly: _source.monthly,
+      onMonthly: (value) => _source.monthly = value,
+      onLonger: _longer,
+    );
+    final moves = reportMoves(view).isEmpty ? null : ReportMoves(view);
+    final categories = data.categories.isEmpty
+        ? null
+        // 換成收入時，展開的分類重新收起來。
+        : ReportCategories(view, key: ValueKey(view.kind));
+    final parts = data.isEmpty
+        // 去年同期或上個月有紀錄時，差多少仍然有用。
+        ? [_nothing(view), ?moves]
+        : [if (data.daily.isNotEmpty) trend, ?categories, ?moves];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ReportHero(view, wide: wide),
+        const SizedBox(height: 16),
+        if (wide && !data.isEmpty && categories != null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: PlanColumn([if (data.daily.isNotEmpty) trend, ?moves]),
               ),
-              builder: (context, data) {
-                if (data.breakdown.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.bar_chart,
-                    message: trKey('mobileLegacyNoDataForThisPeriod'),
-                    onAction: _pickRange,
-                    actionLabel: trKey('featuresReportsPeriodLabel'),
-                  );
-                }
-                final sorted = [...data.breakdown]
-                  ..sort((a, b) => b.total.compareTo(a.total));
-                final totalColor = _type == 'expense'
-                    ? tokens.expense
-                    : tokens.income;
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    ApSpace.lg,
-                    ApSpace.sm,
-                    ApSpace.lg,
-                    ApSpace.xl,
-                  ),
-                  children: [
-                    Center(
-                      child: AnimatedTextSwap(
-                        text: trKey(
-                          _type == 'expense'
-                              ? 'mobileDynamicReportTotalExpense'
-                              : 'mobileDynamicReportTotalIncome',
-                          {'total': twd(data.total)},
-                        ),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: totalColor,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(height: ApSpace.lg),
-                    LedgerCard(
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            height: 220,
-                            child: PieChart(
-                              PieChartData(
-                                sectionsSpace: 2,
-                                centerSpaceRadius: 50,
-                                sections: [
-                                  for (final n in sorted.take(10))
-                                    PieChartSectionData(
-                                      value: n.total.toDouble(),
-                                      color: parseColor(n.color),
-                                      title: data.total > 0
-                                          ? '${(n.total / data.total * 100).round()}%'
-                                          : '',
-                                      radius: 60,
-                                      titleStyle: TextStyle(
-                                        fontSize: 11,
-                                        color: apChartLabelColor(
-                                          parseColor(n.color),
-                                        ),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: ApSpace.md),
-                    ...sorted.toList().asMap().entries.map(
-                      (e) => StaggerIn(
-                        index: e.key,
-                        child: LedgerCard(
-                          margin: const EdgeInsets.only(bottom: ApSpace.sm),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: ApSpace.lg,
-                            vertical: ApSpace.xs,
-                          ),
-                          child: ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: Container(
-                              width: 16,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                color: parseColor(e.value.color),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            title: Text(e.value.name),
-                            trailing: AnimatedTextSwap(
-                              text: twd(e.value.total),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+              const SizedBox(width: 16),
+              Expanded(child: categories),
+            ],
+          )
+        else
+          PlanColumn(parts),
+      ],
+    );
+  }
+
+  void _longer() => _source.show(period: ReportPeriod.last6);
+
+  /// 這段期間什麼都沒有：不畫空的圖，直接給下一步。
+  Widget _nothing(ReportView view) {
+    final canAdd =
+        !ApiClient.instance.activeLedgerReadOnly &&
+        view.range.to.compareTo(view.today) >= 0;
+    return ApCard(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        children: [
+          ApEmptyState(
+            title: trKey(
+              view.kind == ReportKind.expense
+                  ? 'uiReportsNoneExpense'
+                  : 'uiReportsNoneIncome',
+            ),
+            message: trKey(
+              canAdd ? 'uiReportsNoneHint' : 'uiAppReportsNoneRead',
+            ),
+            actionLabel: canAdd ? trKey('uiHomeWelcomeAdd') : null,
+            onAction: () => unawaited(
+              Navigator.of(context, rootNavigator: true).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      TransactionFormScreen(initialType: view.kind.name),
+                ),
+              ),
             ),
           ),
+          if (view.query.period != ReportPeriod.last6)
+            ApButton.outline(
+              label: trKey('uiReportsSeeLonger'),
+              onPressed: _longer,
+            ),
         ],
       ),
     );
   }
+
+  /// 不常用的：定期寄送、只有網頁才有的熱力圖與年度月表。
+  Widget _more() => ApCard.rows(
+    rows: [
+      ApRow(
+        leading: Icon(ApIcons.mail, size: 22, color: context.ap.text2),
+        title: trKey('uiReportsSchedule'),
+        subtitle: trKey('uiAppReportsScheduleHint'),
+        chevron: true,
+        onTap: () => unawaited(
+          Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const ReportScheduleScreen()),
+          ),
+        ),
+      ),
+      ApRow(
+        leading: Icon(ApIcons.grid3x3, size: 22, color: context.ap.text2),
+        title: trKey('uiAppReportsHeatmap'),
+        subtitle: trKey('uiAppReportsHeatmapHint'),
+        trailing: Icon(ApIcons.externalLink, size: 18, color: context.ap.text3),
+        onTap: () => unawaited(txOpenWeb(context, '/finance/reports')),
+      ),
+      ApRow(
+        leading: Icon(ApIcons.table2, size: 22, color: context.ap.text2),
+        title: trKey('uiAppReportsBoard'),
+        subtitle: trKey('uiAppReportsBoardHint'),
+        trailing: Icon(ApIcons.externalLink, size: 18, color: context.ap.text3),
+        onTap: () => unawaited(txOpenWeb(context, '/finance/info-board')),
+      ),
+    ],
+  );
+}
+
+/// 第一次讀取的骨架，位置和讀好之後一樣。
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => ApSkeleton(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ApBone(width: 90),
+        const SizedBox(height: 14),
+        const ApBone(width: 210, height: 40, radius: 10),
+        const SizedBox(height: 14),
+        const ApBone(width: 260),
+        const SizedBox(height: 28),
+        for (var i = 0; i < 2; i++) ...[
+          const ApCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ApBone(width: 110, height: 18),
+                SizedBox(height: 18),
+                ApBone(height: 170, radius: 12),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    ),
+  );
 }

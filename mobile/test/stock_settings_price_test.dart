@@ -37,9 +37,13 @@ void main() {
     });
     await tester.pumpWidget(const MaterialApp(home: StockSettingsScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(trKey('featuresStocksSettingsStockStatusTitle')));
+    final status = find.text(
+      trKey('featuresStocksSettingsStockStatusTitle'),
+    );
+    await tester.scrollUntilVisible(status, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(status);
     await tester.pumpAndSettle();
-    expect(find.textContaining('玉山金'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('玉山金'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('22.85'), findsOneWidget);
   });
 }

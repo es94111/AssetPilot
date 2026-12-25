@@ -5,6 +5,8 @@ import 'theme.dart';
 
 /// App glyphs exported from the matching Web components.
 enum ApIconName {
+  /// 連暖色的圓角底一起，和網頁的 `public/logo.svg` 是同一張。
+  logo,
   pilot,
   home,
   wallet,
@@ -29,7 +31,7 @@ enum ApIconName {
 
   String get assetPath {
     final folder = switch (this) {
-      pilot || empty || google => 'brand',
+      logo || pilot || empty || google => 'brand',
       _ => 'icons',
     };
     return 'assets/$folder/$name.svg';

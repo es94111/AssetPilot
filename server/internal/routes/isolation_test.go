@@ -25,6 +25,7 @@ type isoSite struct {
 	s      *store.Store
 	serial atomic.Int64
 	tokens map[string]string
+	photos string // 本機照片的資料夾
 }
 
 type isoOffline struct{}
@@ -50,7 +51,7 @@ func isoNew(t testing.TB) *isoSite {
 	testdb.User(t, s, "memberyi")
 	testdb.Exec(t, s, "INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ('ledger-yishared', 'memberyi', 'editor', 1)")
 	a := testapp.New(t, s, testapp.Options{Env: map[string]string{"APP_URL": "https://app.example.test", "TRANSACTION_PHOTO_LOCAL_DIR": root, "API_TOKEN_ENCRYPTION_KEY": strings.Repeat("a1", 32)}, HTTP: isoOffline{}})
-	return &isoSite{App: a, t: t, s: s, tokens: map[string]string{}}
+	return &isoSite{App: a, t: t, s: s, tokens: map[string]string{}, photos: root}
 }
 
 const isoPNG = "\x89PNG\r\n\x1a\niso"
@@ -142,7 +143,7 @@ func TestIsolationControl(t *testing.T) {
 	t.Parallel()
 	// 這些操作在測試環境不可能成功，但拒絕的原因證明已經通過擁有權檢查。
 	expected := map[string]int{
-		"POST /api/ledgers/{ledgerId}/leave": 409, "POST /api/ledgers/{ledgerId}/members": 503, "GET /api/stocks/{id}/history": 503,
+		"POST /api/ledgers/{ledgerId}/leave": 409, "DELETE /api/ledgers/{ledgerId}": 409, "POST /api/ledgers/{ledgerId}/members": 503, "GET /api/stocks/{id}/history": 503,
 	}
 	for _, op := range isoOperations(t) {
 		c, owner, ok := isoFind(op)
@@ -171,7 +172,8 @@ func TestIsolationControl(t *testing.T) {
 				}
 			}
 			// 讀取的操作還要看得到乙的內容，證明外洩的判斷方式抓得到。
-			if quiet := map[string]bool{"GET /api/stocks/{id}/history": true, "GET /api/transactions/{txId}/restore-ai-note": true}; strings.HasPrefix(op, "GET ") && !quiet[op] &&
+			// 帳戶走勢只有日期與金額，看別人的帳戶要得到 404，由 accounts 的 TestHistory 與 TestHistoryShared 核對。
+			if quiet := map[string]bool{"GET /api/stocks/{id}/history": true, "GET /api/accounts/{id}/history": true, "GET /api/transactions/{txId}/restore-ai-note": true}; strings.HasPrefix(op, "GET ") && !quiet[op] &&
 				len(isoLeaks(w.Body.String(), "")) == 0 {
 				t.Errorf("對照組的回應沒有可辨識的內容，外洩時會測不出來：%s", w.Body)
 			}

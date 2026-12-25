@@ -11,6 +11,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/tags"
+	"github.com/es94111/AssetPilot/server/internal/usersettings"
 )
 
 // 發票的小計與折扣是字串，格式不對時改成預設值。
@@ -102,4 +103,14 @@ func (m *merger) tagLink(_ context.Context, v row) (bool, error) {
 		v["tag_id"] = same
 	}
 	return true, nil
+}
+
+// settings 帶回新首頁的版面。新帳號一開始就有設定，整列會被略過，版面因此要另外處理。
+// 版面是個人的，還原到共用帳本時不處理。
+func (m *merger) settings(ctx context.Context, v row) (bool, error) {
+	layout, ok := v["dashboard_layout"].(string)
+	if !ok || m.scope.Shared {
+		return true, nil
+	}
+	return true, usersettings.RestoreHome(ctx, m.tx, m.scope.OwnerID, layout)
 }

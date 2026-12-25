@@ -16,11 +16,11 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/budgets"
 	"github.com/es94111/AssetPilot/server/internal/core"
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/export"
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/reports"
+	"github.com/es94111/AssetPilot/server/internal/spending"
 	"github.com/es94111/AssetPilot/server/internal/tags"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -126,17 +126,16 @@ func TestOldZeroTWDIsCountedElsewhere(t *testing.T) {
 	testdb.Exec(t, s, `INSERT INTO categories (id, user_id, name, type) VALUES ('c', 'u', '聚餐', 'expense')`)
 	testdb.Exec(t, s, `INSERT INTO budgets (id, user_id, category_id, year_month, amount, created_at, updated_at) VALUES ('b', 'u', 'c', '2026-12', 1600, 1, 1)`)
 	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, type, amount, twd_amount, category_id, date) VALUES ('old', 'u', 'expense', 1500, 0, 'c', '2026-12-05'), ('new', 'u', 'expense', 200, 200, 'c', '2026-12-06')`)
-	q, ctx := dbq.New(s.Pool), t.Context()
-	spent, err := q.AccountsGoalCategorySpent(ctx, dbq.AccountsGoalCategorySpentParams{CategoryID: "c", UserID: "u", StartDate: "2026-12-01", Today: "2026-12-31"})
-	if err != nil || spent != 1700 {
-		t.Errorf("儲蓄目標算到 %v（%v），應為 1700", spent, err)
+	// 三個地方都用 spending 計算。
+	spent, err := spending.Load(t.Context(), s.Pool, "u", "2026-12-01", "2026-12-31")
+	if err != nil {
+		t.Fatal(err)
 	}
-	month := "2026-12"
-	if exceeded, err := q.PushExceededBudgets(ctx, dbq.PushExceededBudgetsParams{UserID: "u", YearMonth: &month}); err != nil || len(exceeded) != 1 {
+	if total, err := spent.Total("c", ""); err != nil || total != 1700 {
+		t.Errorf("這一類花了 %v（%v），應為 1700", total, err)
+	}
+	if exceeded, err := budgets.Exceeded(t.Context(), s.Pool, "u", "2026-12"); err != nil || len(exceeded) != 1 {
 		t.Errorf("花了 1700 元、預算 1600 元，應推播一筆，得到 %v（%v）", exceeded, err)
-	}
-	if list, err := q.MCPBudgets(ctx, dbq.MCPBudgetsParams{UserID: "u", YearMonth: month, PageSize: 10}); err != nil || len(list) != 1 || list[0].Used != 1700 {
-		t.Errorf("MCP 預算得到 %+v（%v），應為 1700", list, err)
 	}
 }
 

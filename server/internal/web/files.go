@@ -114,6 +114,10 @@ func pageOf(name string) string {
 	return ""
 }
 
+// asSent 是瀏覽器不會編碼、標準庫卻會編碼的字元。Next.js 的分組資料夾就叫 (shell)，
+// 預先載入用的檔名裡還有 !，沒有換回來就會找不到檔案。
+var asSent = strings.NewReplacer("%21", "!", "%27", "'", "%28", "(", "%29", ")", "%2A", "*")
+
 // address 是檔案對外的網址，還沒解碼的寫法。不對外的檔案回傳空字串。
 //
 // 頁面只有 /login 這種網址，/login.html 和現在一樣是 404。
@@ -124,7 +128,7 @@ func address(f *file) string {
 	case f.page != "" && strings.HasSuffix(f.name, ".html"):
 		return (&url.URL{Path: f.page}).EscapedPath()
 	}
-	return (&url.URL{Path: "/" + f.name}).EscapedPath()
+	return asSent.Replace((&url.URL{Path: "/" + f.name}).EscapedPath())
 }
 
 // 與 Next.js 送出的寫法相同，包含大小寫。

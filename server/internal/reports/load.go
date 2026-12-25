@@ -14,6 +14,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/invoices"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/spending"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
@@ -184,7 +185,7 @@ func categoryRows(entries []entry) []CategoryRow {
 }
 
 // splitByInvoice 對應 expandExpenseCategories，把綁有發票明細的支出依品項拆到各分類。
-// 品項沒有分類時沿用交易的分類。拆出來的合計和交易金額不同時，整筆交易維持原樣。
+// 規則在 spending.Split，預算和這裡相同。
 func splitByInvoice(ctx context.Context, db dbq.DBTX, ownerID, from, to string, entries []entry) ([]CategoryRow, error) {
 	shares, err := invoices.CategoryShares(ctx, db, ownerID, from, to)
 	if err != nil {
@@ -204,26 +205,14 @@ func splitByInvoice(ctx context.Context, db dbq.DBTX, ownerID, from, to string, 
 			ParentID: deref(r.CatParentID), ParentName: deref(r.CatParentName), ParentColor: deref(r.CatParentColor),
 		}
 	}
-	out := make([]CategoryRow, 0, len(entries))
-	for _, e := range entries {
-		var total int64
-		for _, s := range shares[e.id] {
-			total += s.Amount
-		}
-		if len(shares[e.id]) == 0 || e.amount.Cmp(apd.New(total, 0)) != 0 {
-			out = append(out, e.CategoryRow)
-			continue
-		}
-		for _, s := range shares[e.id] {
-			row, ok := categories[deref(s.CategoryID)]
-			if !ok {
-				row = e.CategoryRow
+	return categoryRows(spending.Split(entries, shares, func(e entry) string { return e.id }, func(e entry) *apd.Decimal { return e.amount },
+		func(e entry, category string, amount int64) entry {
+			if row, ok := categories[category]; ok {
+				e.CategoryRow = row
 			}
-			row.Amount = strconv.FormatInt(s.Amount, 10)
-			out = append(out, row)
-		}
-	}
-	return out, nil
+			e.Amount = strconv.FormatInt(amount, 10)
+			return e
+		})), nil
 }
 
 func totalsByName(rows []CategoryRow) (Buckets[CategoryTotal], error) {

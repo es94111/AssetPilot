@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { apiGet } from '@/lib/clientApi';
 import { OFFLINE_QUEUE_AUTH_SIGNAL } from '@/lib/clientOfflineQueue';
@@ -20,25 +21,30 @@ export function useCurrentUser() {
   return useContext(CurrentUserContext);
 }
 
+async function readUser(): Promise<CurrentUser> {
+  const me = await apiGet('/api/users/me') as { id?: unknown; timezone?: unknown };
+  const id = String(me?.id || '');
+  if (!id) throw new Error('使用者資料缺少 id');
+  const timezone = String(me.timezone || '');
+  return { id, timezone: isValidIanaTimezone(timezone) ? timezone : 'Asia/Taipei' };
+}
+
 /**
- * 每次進入頁面都向伺服器確認登入者，不沿用前一頁的結果：共用 Cookie 的其他分頁
- * 可能已經換人登入，拿舊的身分去同步會把前一個人的離線資料送到現在的帳號。
+ * 每次換頁都向伺服器確認登入者：共用 Cookie 的其他分頁可能已經換人登入，拿舊的身分
+ * 去同步會把前一個人的離線資料送到現在的帳號。確認時畫面照常使用，發現換了人就整頁重新載入。
  */
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CurrentUserState>({ user: null, error: null });
   const request = useRef(0);
-  const verified = useRef(false);
+  const verified = useRef('');
 
   const load = useCallback(() => {
     const current = ++request.current;
     setState({ user: null, error: null });
-    apiGet('/api/users/me').then((me: { id?: unknown; timezone?: unknown }) => {
+    readUser().then((user) => {
       if (current !== request.current) return;
-      const id = String(me?.id || '');
-      if (!id) throw new Error('使用者資料缺少 id');
-      const timezone = String(me.timezone || '');
-      verified.current = true;
-      setState({ user: { id, timezone: isValidIanaTimezone(timezone) ? timezone : 'Asia/Taipei' }, error: null });
+      verified.current = user.id;
+      setState({ user, error: null });
     }).catch((error: unknown) => {
       if (current === request.current) setState({ user: null, error });
     });
@@ -65,6 +71,18 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('pageshow', onPageShow);
     };
   }, [load]);
+
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!verified.current) return; // 剛打開，上面已經在確認
+    let live = true;
+    readUser().then((user) => {
+      if (!live) return;
+      if (user.id !== verified.current) window.location.reload();
+      else setState((old) => (old.user?.timezone === user.timezone ? old : { user, error: null }));
+    }).catch(() => {}); // 登入過期會自己轉去登入頁；連不上時沿用剛才確認過的
+    return () => { live = false; };
+  }, [pathname]);
 
   return <CurrentUserContext.Provider value={{ ...state, retry: load }}>{children}</CurrentUserContext.Provider>;
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
+	"github.com/es94111/AssetPilot/server/internal/spending"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
@@ -105,10 +106,36 @@ type GoalView struct {
 	CategoryID *string `json:"categoryId"`
 	CreatedAt  int64   `json:"createdAt"`
 	UpdatedAt  int64   `json:"updatedAt"`
+	// SavedAtStart 是設定目標那天結束時已經有多少，算法和 ContributedAmount 相同。沒有綁定或帳戶不在時是 null。
+	// ProjectedCompletionDate 仍和 Node 一樣把原有的餘額算進速度，新介面用這個欄位自己算。
+	SavedAtStart *float64 `json:"savedAtStart"`
 }
 
-// ViewGoal 對應 buildSavingsGoalView，today 是使用者當地的日期。
+// ViewGoal 對應 buildSavingsGoalView，另外加上 SavedAtStart。today 是使用者當地的日期。
 func ViewGoal(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.SavingsGoal, today string) (GoalView, error) {
+	view, err := viewGoal(ctx, db, ownerID, goal, today)
+	if err == nil {
+		view.SavedAtStart, err = savedAtStart(ctx, db, ownerID, goal, today)
+	}
+	return view, err
+}
+
+func savedAtStart(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.SavingsGoal, today string) (*float64, error) {
+	if id := deref(goal.AccountID); id != "" {
+		saved, err := accountSavings(ctx, db, ownerID, id, min(goal.StartDate, today)) // 換時區後，起算日可能是明天
+		if err != nil || saved == nil {
+			return nil, err
+		}
+		n, err := saved.Float64()
+		return &n, err
+	}
+	if deref(goal.CategoryID) != "" {
+		return new(float64), nil // 分類只算起算日起的支出
+	}
+	return nil, nil
+}
+
+func viewGoal(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.SavingsGoal, today string) (GoalView, error) {
 	saved, err := contributed(ctx, db, ownerID, goal, today)
 	if err != nil {
 		return GoalView{}, err
@@ -131,26 +158,38 @@ func ViewGoal(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.Savings
 // 綁定分類時是建立日起的支出，父分類包含子分類。
 func contributed(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.SavingsGoal, today string) (*apd.Decimal, error) {
 	if id := deref(goal.AccountID); id != "" {
-		return accountSavings(ctx, db, ownerID, id, today)
+		saved, err := accountSavings(ctx, db, ownerID, id, today)
+		if saved == nil {
+			saved = apd.New(0, 0)
+		}
+		return saved, err
 	}
 	id := deref(goal.CategoryID)
 	if id == "" {
 		return apd.New(0, 0), nil
 	}
-	spent, err := dbq.New(db).AccountsGoalCategorySpent(ctx, dbq.AccountsGoalCategorySpentParams{
-		CategoryID: id, UserID: ownerID, StartDate: goal.StartDate, Today: today,
-	})
+	spent, err := categorySpent(ctx, db, ownerID, id, goal.StartDate, today)
 	if err != nil {
 		return nil, err
 	}
 	return new(apd.Decimal).SetFloat64(money.JSRound(spent))
 }
 
+// categorySpent 是一段期間某一類的支出，照發票拆分，和預算、報表相同。分類已經刪除時是 0。
+func categorySpent(ctx context.Context, db dbq.DBTX, ownerID, categoryID, from, to string) (float64, error) {
+	spent, err := spending.Load(ctx, db, ownerID, from, to)
+	if err != nil || !spent.Exists(categoryID) {
+		return 0, err
+	}
+	return spent.Total(categoryID, "")
+}
+
+// accountSavings 是帳戶在 today 結束時的餘額，換成台幣整數，負的算 0。帳戶不存在時是 nil。
 func accountSavings(ctx context.Context, db dbq.DBTX, ownerID, accountID, today string) (*apd.Decimal, error) {
 	q, zero := dbq.New(db), apd.New(0, 0)
 	account, err := q.AccountsGoalAccount(ctx, dbq.AccountsGoalAccountParams{ID: accountID, UserID: ownerID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return zero, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err
@@ -230,7 +269,7 @@ func GoalReminders(ctx context.Context, db dbq.DBTX, ownerID, today string, limi
 	}
 	views := make([]GoalView, len(goals))
 	for i, goal := range goals {
-		if views[i], err = ViewGoal(ctx, db, ownerID, goal, today); err != nil {
+		if views[i], err = viewGoal(ctx, db, ownerID, goal, today); err != nil {
 			return nil, err
 		}
 	}

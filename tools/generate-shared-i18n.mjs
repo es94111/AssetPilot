@@ -358,9 +358,12 @@ function entriesFromArb(sourceArb) {
       if (!webPath || webPath === String(meta.description ?? '')) {
         throw new Error(`ARB key ${key} is missing x-webPath metadata`);
       }
-      return { key, webPath, description: meta.description };
+      return { key, webPath, description: meta.description, only: meta['x-only'] };
     });
 }
+
+/** 只有另一個平台在用的不必帶。標記由 tools/i18n-usage.mjs 產生。 */
+const entriesFor = (entries, platform) => entries.filter(({ only }) => !only || only === platform);
 
 function tsString(value) {
   return JSON.stringify(String(value));
@@ -485,7 +488,8 @@ function androidLocaleConfigOutput() {
 
 function flutterArbOutputs(arbs) {
   const outputs = {};
-  const writeArb = (fileLocale, arb) => {
+  const writeArb = (fileLocale, whole) => {
+    const arb = Object.fromEntries(Object.entries(whole).filter(([key]) => whole[`@${key.replace(/^@/, '')}`]?.['x-only'] !== 'web'));
     outputs[path.join(MOBILE_FLUTTER_ARB_DIR, `app_${fileLocale}.arb`)] = `${JSON.stringify(arb, null, 2)}\n`;
   };
 
@@ -512,10 +516,10 @@ function allOutputs() {
   const arbs = readArbs();
   const entries = entriesFromArb(arbs[sourceLocale]);
   return {
-    ...webDictionaryOutputs(arbs, entries),
+    ...webDictionaryOutputs(arbs, entriesFor(entries, 'web')),
     ...webConfigOutput(),
     ...dartLocaleOutput(),
-    ...dartTranslationsOutput(arbs, entries),
+    ...dartTranslationsOutput(arbs, entriesFor(entries, 'app')),
     ...androidLocaleConfigOutput(),
     ...flutterArbOutputs(arbs),
   };

@@ -78,7 +78,7 @@ type isoColumn struct{ Table, Name, Type string }
 func isoColumns(t testing.TB, s *store.Store) [][]isoColumn {
 	t.Helper()
 	rows, err := s.Pool.Query(t.Context(), `SELECT table_name::text, column_name::text, data_type::text FROM information_schema.columns
-		WHERE table_schema = 'public' AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE')
+		WHERE table_schema = 'public' AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name NOT LIKE 'assetpilot_migration_%')
 		ORDER BY table_name, ordinal_position`)
 	if err != nil {
 		t.Fatal(err)

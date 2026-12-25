@@ -5,213 +5,73 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:assetpilot/home_preferences.dart';
 
 void main() {
-  test('homepage defaults put amounts, the heatmap, categories, and recent entries first', () {
-    final preference = HomeLayoutPreference.defaults();
-
-    expect(preference.moduleOrder.take(4), [
-      'summary',
-      'heatmap',
-      'categories',
+  test('首頁預設：最近交易在最前面，投資與目標要自己打開', () {
+    final layout = HomeLayoutPreference.defaults();
+    expect(layout.order, homeModuleIds);
+    expect(layout.visible, [
       'recent',
+      'spending',
+      'netWorth',
+      'upcoming',
+      'heatmap',
     ]);
-    expect(preference.hiddenModules, isEmpty);
   });
 
-  test('homepage preference roundtrip keeps edits and adds newly supported modules', () {
-    final preference = HomeLayoutPreference.fromJson({
-      'moduleOrder': ['categories', 'heatmap', 'categories', 'future'],
-      'hiddenModules': ['heatmap', 'future'],
+  test('首頁版面：看不懂的編號略過，少掉的補在後面', () {
+    final layout = HomeLayoutPreference.tryParse({
+      'order': ['goals', 'future', 'recent', 'goals', 7],
+      'hidden': ['recent', 'future', null],
+    })!;
+    expect(layout.order.take(2), ['goals', 'recent']);
+    expect(layout.order.toSet(), homeModuleIds.toSet());
+    expect(layout.order, hasLength(homeModuleIds.length));
+    expect(layout.hidden, {'recent'});
+    expect(
+      HomeLayoutPreference.tryParse(jsonDecode(jsonEncode(layout.toJson()))),
+      layout,
+    );
+  });
+
+  test('首頁版面格式不對就當作沒有', () {
+    for (final bad in [
+      null,
+      'x',
+      <String, Object>{},
+      {'order': 'recent', 'hidden': <String>[]},
+      {'order': <String>[]},
+    ]) {
+      expect(HomeLayoutPreference.tryParse(bad), isNull, reason: '$bad');
+    }
+  });
+
+  test('這台裝置存的首頁版面壞掉時不會出錯', () async {
+    SharedPreferences.setMockInitialValues({
+      'assetpilot.home-layout.v2.user-a': '{invalid',
+      'assetpilot.home-layout.v2.user-b': '{"order":1}',
     });
-
-    expect(preference.moduleOrder.take(2), ['categories', 'heatmap']);
-    expect(preference.moduleOrder.toSet(), homeModuleIds.toSet());
-    expect(preference.hiddenModules, {'heatmap'});
-    final roundtrip = HomeLayoutPreference.fromJson(
-      jsonDecode(jsonEncode(preference.toJson())) as Map<String, dynamic>,
-    );
-    expect(roundtrip, preference);
-  });
-
-  test('legacy dashboard layout is used only when this account has no saved layout', () async {
-    SharedPreferences.setMockInitialValues({});
     const store = HomePreferenceStore();
-    var legacyReads = 0;
-    final legacy = {
-      'moduleOrder': ['spending', 'summary', 'recent'],
-      'hiddenModules': ['assets'],
-    };
-
-    final imported = await store.loadHomeLayout(
-      userId: 'user-a',
-      loadLegacyLayout: () async {
-        legacyReads++;
-        return legacy;
-      },
-    );
-    expect(imported.moduleOrder.take(3), ['summary', 'categories', 'recent']);
-    expect(imported.hiddenModules, {'assets'});
-    expect(legacyReads, 1);
-
-    final restoredDefaults = HomeLayoutPreference.defaults();
-    await store.saveHomeLayout(restoredDefaults, userId: 'user-a');
-    final savedDefaults = await store.loadHomeLayout(
-      userId: 'user-a',
-      loadLegacyLayout: () async {
-        legacyReads++;
-        return legacy;
-      },
-    );
-    expect(savedDefaults, restoredDefaults);
-    expect(legacyReads, 1);
+    expect(await store.loadHomeLayout(userId: 'user-a'), isNull);
+    expect(await store.loadHomeLayout(userId: 'user-b'), isNull);
   });
 
-  test(
-    'server first-run fallback does not hide Flutter recent transactions',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      const store = HomePreferenceStore();
-      final response = {
-        // Rows created before personalization carry a timestamp too.
-        'updatedAt': 1734567890000,
-        'layout': {
-          'moduleOrder': [
-            'summary',
-            'heatmap',
-            'spending',
-            'recent',
-            'assets',
-            'attention',
-            'whyChanged',
-            'cashOutlook',
-            'savingsScenario',
-            'goalReminders',
-            'portfolioHealth',
-            'incomeRecent',
-          ],
-          'hiddenModules': [
-            'attention',
-            'whyChanged',
-            'cashOutlook',
-            'savingsScenario',
-            'goalReminders',
-            'portfolioHealth',
-            'incomeRecent',
-          ],
-        },
-      };
+  test('不知道是誰的時候，不讀也不寫首頁與導覽設定', () async {
+    const homeKey = 'assetpilot.home-layout.v2.anonymous';
+    const navigationKey = 'assetpilot.primary-navigation.v1.anonymous';
+    SharedPreferences.setMockInitialValues({
+      homeKey: 'home',
+      navigationKey: 'navigation',
+    });
+    const store = HomePreferenceStore();
+    expect(await store.loadHomeLayout(), isNull);
+    expect(await store.loadNavigation(), MobileNavigationPreference.defaults());
+    await store.saveHomeLayout(HomeLayoutPreference.defaults(), pending: false);
+    await store.saveNavigation(MobileNavigationPreference.defaults());
 
-      final loaded = await store.loadHomeLayout(
-        userId: 'user-a',
-        loadLegacyLayout: () async =>
-            legacyDashboardLayoutFromPreferenceResponse(response),
-      );
-
-      expect(loaded, HomeLayoutPreference.defaults());
-      expect(loaded.isVisible('recent'), isTrue);
-    },
-  );
-
-  test('valid saved and pre-timestamp legacy layouts remain available', () {
-    final legacy = {
-      'moduleOrder': ['spending', 'summary', 'recent'],
-      'hiddenModules': ['assets'],
-    };
-
-    expect(
-      legacyDashboardLayoutFromPreferenceResponse({
-        'layout': legacy,
-        'updatedAt': 42,
-      }),
-      legacy,
-    );
-    expect(
-      legacyDashboardLayoutFromPreferenceResponse({
-        'layout': legacy,
-        'updatedAt': 0,
-      }),
-      legacy,
-    );
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getKeys(), {homeKey, navigationKey});
+    expect(preferences.getString(homeKey), 'home');
+    expect(preferences.getString(navigationKey), 'navigation');
   });
-
-  test(
-    'invalid local dashboard layout falls back to the validated legacy layout',
-    () async {
-      SharedPreferences.setMockInitialValues({
-        'assetpilot.home-layout.v1.user-a': '{invalid',
-      });
-      final layout = await const HomePreferenceStore().loadHomeLayout(
-        userId: 'user-a',
-        loadLegacyLayout: () async => {
-          'moduleOrder': ['assets', 'spending'],
-          'hiddenModules': ['recent'],
-        },
-      );
-
-      expect(layout.moduleOrder.take(3), ['summary', 'assets', 'categories']);
-      expect(layout.hiddenModules, {'recent'});
-    },
-  );
-
-  test(
-    'legacy incomeRecent is mapped to the recent module and stays hidden',
-    () {
-      final layout = HomeLayoutPreference.fromLegacyDashboardLayout({
-        'moduleOrder': ['assets', 'incomeRecent', 'spending'],
-        'hiddenModules': ['incomeRecent'],
-      });
-
-      expect(layout, isNotNull);
-      final mapped = layout!;
-      expect(mapped.moduleOrder.take(4), [
-        'summary',
-        'assets',
-        'recent',
-        'categories',
-      ]);
-      expect(mapped.hiddenModules, {'recent'});
-    },
-  );
-
-  test(
-    'unknown account never reads or writes shared anonymous preferences',
-    () async {
-      const anonymousHomeKey = 'assetpilot.home-layout.v1.anonymous';
-      const anonymousNavigationKey =
-          'assetpilot.primary-navigation.v1.anonymous';
-      final previousLayout = jsonEncode({
-        'moduleOrder': ['assets'],
-        'hiddenModules': ['summary'],
-      });
-      final previousNavigation = jsonEncode(['accounts', 'reports']);
-      SharedPreferences.setMockInitialValues({
-        anonymousHomeKey: previousLayout,
-        anonymousNavigationKey: previousNavigation,
-      });
-
-      const store = HomePreferenceStore();
-      var legacyReads = 0;
-      final layout = await store.loadHomeLayout(
-        userId: '',
-        loadLegacyLayout: () async {
-          legacyReads++;
-          return {
-            'moduleOrder': ['spending'],
-            'hiddenModules': [],
-          };
-        },
-      );
-      final navigation = await store.loadNavigation(userId: '');
-      await store.saveHomeLayout(layout, userId: '');
-      await store.saveNavigation(navigation, userId: '');
-
-      final preferences = await SharedPreferences.getInstance();
-      expect(layout, HomeLayoutPreference.defaults());
-      expect(navigation, MobileNavigationPreference.defaults());
-      expect(legacyReads, 0);
-      expect(preferences.getString(anonymousHomeKey), previousLayout);
-      expect(preferences.getString(anonymousNavigationKey), previousNavigation);
-    },
-  );
 
   test('navigation preference keeps supported destinations in saved order', () {
     final preference = MobileNavigationPreference.fromJson([
@@ -229,78 +89,61 @@ void main() {
     );
   });
 
-  test('default navigation preserves the existing home, bookkeeping, and stock entries', () {
+  test('底部兩格預設是交易與投資', () {
     expect(MobileNavigationPreference.defaults().destinationIds, [
-      'home',
       'transactions',
       'stocks',
     ]);
   });
 
-  test('custom navigation keeps a shorter saved selection', () {
+  test('舊的導覽設定去掉首頁後取前兩個，不夠用預設補滿', () {
+    for (final (saved, expected) in [
+      (['home', 'transactions', 'stocks'], ['transactions', 'stocks']),
+      (['home', 'stocks', 'reports'], ['stocks', 'reports']),
+      (['reports', 'home', 'budget', 'accounts'], ['reports', 'budget']),
+      (['home'], ['transactions', 'stocks']),
+      (['home', 'stocks'], ['stocks', 'transactions']),
+      (['budget'], ['budget', 'transactions']),
+    ]) {
+      expect(
+        MobileNavigationPreference.fromJson(saved).destinationIds,
+        expected,
+        reason: '$saved',
+      );
+    }
     expect(
-      MobileNavigationPreference.fromJson(['home', 'stocks', 'reports'])
-          .destinationIds,
-      ['home', 'stocks', 'reports'],
+      MobileNavigationPreference.fromJson('壞掉的資料'),
+      MobileNavigationPreference.defaults(),
     );
   });
 
-  test('preferences survive a new store instance on this device', () async {
+  test('首頁與導覽設定存在這台裝置，每個人分開', () async {
     SharedPreferences.setMockInitialValues({});
     const store = HomePreferenceStore();
-    final layout = HomeLayoutPreference.fromJson({
-      'moduleOrder': ['recent', 'summary', 'heatmap', 'categories', 'assets'],
-      'hiddenModules': ['assets'],
-    });
+    final layout = HomeLayoutPreference(
+      order: homeModuleIds.reversed.toList(),
+      hidden: const {'heatmap'},
+    );
     final navigation = MobileNavigationPreference.fromIds([
       'reports',
-      'transactions',
       'budget',
-      'accounts',
     ]);
-
-    await store.saveHomeLayout(layout, userId: 'user-a');
+    await store.saveHomeLayout(layout, pending: true, userId: 'user-a');
     await store.saveNavigation(navigation, userId: 'user-a');
 
+    const again = HomePreferenceStore();
+    expect(await again.loadHomeLayout(userId: 'user-a'), (
+      layout: layout,
+      pending: true,
+    ));
+    expect(await again.loadNavigation(userId: 'user-a'), navigation);
+    expect(await again.loadHomeLayout(userId: 'user-b'), isNull);
     expect(
-      await const HomePreferenceStore().loadHomeLayout(userId: 'user-a'),
-      layout,
+      await again.loadNavigation(userId: 'user-b'),
+      MobileNavigationPreference.defaults(),
     );
-    expect(
-      await const HomePreferenceStore().loadNavigation(userId: 'user-a'),
-      navigation,
-    );
+
+    await store.saveHomeLayout(layout, pending: false, userId: 'user-a');
+    expect((await again.loadHomeLayout(userId: 'user-a'))!.pending, isFalse);
   });
-
-  test(
-    'different users have separate homepage and navigation preferences',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      const store = HomePreferenceStore();
-      final layout = HomeLayoutPreference.fromJson({
-        'moduleOrder': ['recent', 'summary', 'heatmap', 'categories', 'assets'],
-        'hiddenModules': ['assets'],
-      });
-      final navigation = MobileNavigationPreference.fromIds([
-        'reports',
-        'transactions',
-        'budget',
-        'accounts',
-      ]);
-
-      await store.saveHomeLayout(layout, userId: 'user-a');
-      await store.saveNavigation(navigation, userId: 'user-a');
-
-      expect(
-        await store.loadHomeLayout(userId: 'user-b'),
-        HomeLayoutPreference.defaults(),
-      );
-      expect(
-        await store.loadNavigation(userId: 'user-b'),
-        MobileNavigationPreference.defaults(),
-      );
-      expect(await store.loadHomeLayout(userId: 'user-a'), layout);
-      expect(await store.loadNavigation(userId: 'user-a'), navigation);
-    },
-  );
 }

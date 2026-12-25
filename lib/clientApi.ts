@@ -17,6 +17,11 @@ export class ApiResponseError extends Error {
   }
 }
 
+/** 成功的狀態碼，內容卻不是 JSON。多半是公共 Wi-Fi 的登入頁，我們的伺服器根本沒有收到。 */
+export const BAD_REPLY = 'BadReply';
+/** 狀態碼用 502：寫入的呼叫端本來就把 5xx 當成「不知道有沒有做完」。 */
+export const badReply = () => new ApiResponseError(502, '收到的回應不對，可能是公共 Wi-Fi 要先登入。連上網路後再試一次。', BAD_REPLY);
+
 /**
  * 回應裡給人看的錯誤說明。有些回應的 error 是英文代碼（例如 OptimisticLockConflict），說明放在 message；
  * 有些相反，message 是英文原文。顯示有中文的那一個，都沒有時用 fallback 說明，再附上代碼。
@@ -31,6 +36,10 @@ export function loginUrl(): string {
   const returnTo = safeOAuthReturnTo(window.location.pathname + window.location.search);
   return returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : '/login';
 }
+
+let redirectPaused = false;
+/** 登出前先呼叫。還在路上的其他請求會收到 401，不能讓它們搶先帶著 returnTo 跳頁，否則下一位登入的人會被帶到上一位的頁面。 */
+export function pauseLoginRedirect(paused: boolean) { redirectPaused = paused; }
 
 export function setActiveLedgerId(ledgerId: string): void {
   window.localStorage.setItem(ACTIVE_LEDGER_STORAGE_KEY, ledgerId);
@@ -56,6 +65,17 @@ export function activeLedgerFileUrl(url: string): string {
   return ledgerFileUrl(url, getActiveLedgerId());
 }
 
+/**
+ * 多久沒有回應就不再等。公共 Wi-Fi 常常連得上卻沒有回應，不設的話畫面會一直轉圈。
+ * 只用在本來就很快的記帳、清單與首頁；AI 辨識、匯入、同步股價可能比較久，不設上限。
+ */
+export const TIMEOUT_MS = 30_000;
+const QUICK_PATH = /^\/api\/(?:home|net-worth|accounts|categories|tags|budgets|goals|transactions)(?!\/(?:import|export|receipt-ocr|category-suggestions))(?=[/?]|$)/;
+
+let writes = 0;
+/** 到現在為止結束了幾次寫入。讀取送出之後這個數字變了，讀到的就可能是舊的。 */
+export const finishedWrites = () => writes;
+
 export async function apiFetch(
   url: string,
   options: RequestInit & { skipActiveLedger?: boolean } = {},
@@ -66,15 +86,35 @@ export async function apiFetch(
     const ledgerId = getActiveLedgerHeaders()['x-ledger-id'];
     if (ledgerId && !headers.has('x-ledger-id')) headers.set('x-ledger-id', ledgerId);
   }
-  const res = await fetch(url, {
-    ...fetchOptions,
-    credentials: fetchOptions.credentials || 'include',
-    headers,
-  });
-  if (res.status === 401) { window.location.href = loginUrl(); throw new ApiResponseError(401, '請先登入'); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiResponseError(res.status, errorText(data, res.status), String(data.code || data.error || ''));
-  return data;
+  // 呼叫端自己會取消的（例如換頁就不要了），不另外計時。
+  const wait = !fetchOptions.signal && QUICK_PATH.test(url) ? new AbortController() : null;
+  const timer = wait ? setTimeout(() => wait.abort(), TIMEOUT_MS) : undefined;
+  try {
+    const res = await fetch(url, {
+      ...fetchOptions,
+      credentials: fetchOptions.credentials || 'include',
+      headers,
+      signal: wait?.signal ?? fetchOptions.signal,
+    }).finally(() => {
+      if ((fetchOptions.method ?? 'GET') === 'GET') return;
+      // 沒收到回應時也可能已經改好，一樣要重讀。
+      writes += 1;
+      if (REFERENCE_PATH.test(url)) notifyDataChanged(REFERENCE_SCOPE);
+    });
+    if (res.status === 401) { if (!redirectPaused) window.location.href = loginUrl(); throw new ApiResponseError(401, '請先登入'); }
+    if (res.status === 204) return {};
+    // 讀到一半斷線也會走到這裡，和內容不是 JSON 一樣，不能當成已經成功。
+    const data = await res.json().catch((error) => { if (error?.name === 'AbortError') throw error; });
+    if (!res.ok) throw new ApiResponseError(res.status, errorText(data ?? {}, res.status), String(data?.code || data?.error || ''));
+    if (data === undefined) throw badReply();
+    return data;
+  } catch (error) {
+    // 等太久和斷線一樣處理：讀取的就是讀不到，寫入的不知道有沒有做完。
+    if (wait?.signal.aborted) throw new TypeError('伺服器沒有回應');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -88,6 +128,9 @@ export async function apiFetch(
 export function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError;
 }
+
+/** 不知道伺服器有沒有做完：沒收到回應，或回應是伺服器端的錯誤。 */
+export const isUncertain = (error: unknown) => isNetworkError(error) || (error instanceof ApiResponseError && (error.status >= 500 || error.status === 408));
 
 export async function apiGet(url: string) {
   return apiFetch(url, { cache: 'no-store' });
@@ -115,6 +158,9 @@ export async function apiPatch(url: string, body?: any) {
 }
 
 export const DATA_CHANGED_EVENT = 'assetpilot:data-changed';
+/** 帳戶、分類或標籤改過了，由 apiFetch 送出，lib/referenceData.ts 會重讀。 */
+export const REFERENCE_SCOPE = 'reference';
+const REFERENCE_PATH = /^\/api\/(accounts|categories|tags)(?=[/?]|$)/;
 
 export function notifyDataChanged(scope: string) {
   if (typeof window === 'undefined') return;

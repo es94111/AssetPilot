@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/money"
@@ -104,7 +105,7 @@ func ParseReconciliationCSV(text string, profile CSVProfile) (CSVResult, error) 
 	profile.SkipRows = max(0, profile.SkipRows)
 	profile.DateFormat = cmp.Or(profile.DateFormat, "auto")
 	profile.AmountSign = cmp.Or(profile.AmountSign, "signed")
-	rows := parseDelimited(text, profile.Delimiter)
+	rows, broken := parseDelimited(text, profile.Delimiter)
 	if len(rows) == 0 {
 		return CSVResult{}, errors.New("CSV 檔案為空")
 	}
@@ -114,12 +115,23 @@ func ParseReconciliationCSV(text string, profile CSVProfile) (CSVResult, error) 
 	rows = rows[profile.SkipRows:]
 	out := CSVResult{Profile: profile}
 	line := profile.SkipRows + 1
+	first := line
+	if *profile.HasHeader {
+		first++
+	}
+	if len(broken) > 0 && broken[0] < first {
+		return CSVResult{}, fmt.Errorf("第 %d 列%s", broken[0], openQuote)
+	}
 	if *profile.HasHeader {
 		out.Headers, rows = rows[0], rows[1:]
 		line++
 	}
+	column := func(name string) int { return slices.Index(out.Headers, name) }
+	if !*profile.HasHeader {
+		column = nthColumn
+	}
 	for _, name := range referenced {
-		if !slices.Contains(out.Headers, name) {
+		if column(name) < 0 {
 			out.MissingColumns = append(out.MissingColumns, name)
 		}
 	}
@@ -128,10 +140,16 @@ func ParseReconciliationCSV(text string, profile CSVProfile) (CSVResult, error) 
 	}
 	indices := make(map[string]int, len(columns))
 	for key, name := range columns {
-		indices[key] = slices.Index(out.Headers, name)
+		indices[key] = column(name)
 	}
+	extra := *profile.HasHeader && fewExtra(rows, len(out.Headers))
 	for i, cells := range rows {
 		row, reason := csvRow(line+i, cells, indices, profile)
+		if slices.Contains(broken, line+i) {
+			reason = "這一列" + openQuote
+		} else if reason == "" && extra && hasExtra(cells, len(out.Headers)) {
+			reason = "欄位比標題多，可能是內容裡的分隔符號沒有加引號"
+		}
 		if reason != "" {
 			out.Errors = append(out.Errors, CSVRowError{Line: line + i, Reason: reason})
 			continue
@@ -142,6 +160,34 @@ func ParseReconciliationCSV(text string, profile CSVProfile) (CSVResult, error) 
 		out.Rows = append(out.Rows, row)
 	}
 	return out, nil
+}
+
+const openQuote = "的引號沒有關起來，後面的內容分不清楚。請用試算表打開，重新另存成 CSV"
+
+// hasExtra 判斷比標題多出來的那幾格有沒有內容。
+func hasExtra(cells []string, width int) bool {
+	return len(cells) > width && slices.ContainsFunc(cells[width:], func(c string) bool { return c != "" })
+}
+
+// fewExtra：一半以上的列都比標題寬時，是標題少寫了，不是哪一列出錯。
+func fewExtra(rows [][]string, width int) bool {
+	n := 0
+	for _, cells := range rows {
+		if hasExtra(cells, width) {
+			n++
+		}
+	}
+	return n*2 <= len(rows)
+}
+
+// nthColumn 是沒有標題列時的欄名，#1 是第一欄。不是這種寫法時回傳 -1。
+func nthColumn(name string) int {
+	number, ok := strings.CutPrefix(name, "#")
+	n, err := strconv.Atoi(number)
+	if !ok || err != nil || n < 1 {
+		return -1
+	}
+	return n - 1
 }
 
 func csvRow(line int, cells []string, indices map[string]int, profile CSVProfile) (CSVRow, string) {

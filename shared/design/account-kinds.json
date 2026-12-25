@@ -1,0 +1,12 @@
+{
+ "comment": "帳戶種類的順序、分組、圖示與顏色，網頁和 App 共用。改完執行 npm run design:generate，會產生 lib/generated/accountKinds.ts 與 mobile/lib/generated/account_kinds.dart。icon 是 Lucide 的名稱；tone 是分類色 1～10，0 是「其他」。種類的名稱在文字檔 features.accounts.typeLabels.<id>。順序的規則：先照 groups 分組，停用的信用卡一律在 inactive；同一組裡，使用者自己排過的在前面、照他排的順序，沒有排過的依 kinds 的順序，再照建立的先後，最後看 id。例子在 account-kind-cases.json，兩邊都要通過。",
+ "groups": ["cash", "cards", "securities", "other", "inactive"],
+ "kinds": [
+  { "id": "bank", "group": "cash", "icon": "landmark", "tone": 9 },
+  { "id": "cash", "group": "cash", "icon": "banknote", "tone": 7 },
+  { "id": "virtual_wallet", "group": "cash", "icon": "smartphone", "tone": 2 },
+  { "id": "credit_card", "group": "cards", "icon": "credit-card", "tone": 4 },
+  { "id": "securities", "group": "securities", "icon": "chart-line", "tone": 1 }
+ ],
+ "other": { "id": "other", "group": "other", "icon": "circle-ellipsis", "tone": 0 }
+}

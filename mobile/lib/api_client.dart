@@ -11,23 +11,48 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_widget_sync.dart';
 import 'play_integrity.dart';
+import 'platform/app_link_service.dart' show SignInCancelled;
 import 'platform/platform_info.dart';
 import 'platform/deep_link_service.dart';
 import 'platform/notification_capture.dart';
 import 'platform/secure_store.dart';
 import 'platform/widget_snapshot_service.dart';
+import 'offline/form_draft_store.dart';
+import 'offline/home_cache.dart';
+import 'offline/offline_draft_core.dart' show isPersonalLedgerId;
 import 'offline/offline_draft_store.dart';
 import 'l10n.dart';
+import 'ledger_changes.dart';
+import 'ledger_clock.dart';
 
 /// API 呼叫失敗時拋出，保留伺服器提供的錯誤訊息。
 class ApiException implements Exception {
   final int statusCode;
   final String message;
-  ApiException(this.statusCode, this.message);
+
+  /// 伺服器給程式看的原因，例如 `ledger_has_members`。沒有時是空字串。
+  final String code;
+
+  /// 要先確認是本人（五分鐘內登入過）才能做，這一次什麼都還沒做。
+  final bool reauthRequired;
+
+  /// 伺服器還沒有這個功能：App 比伺服器新。不是資料不見，也不是沒有權限。
+  final bool serverOld;
+
+  ApiException(
+    this.statusCode,
+    this.message, {
+    this.code = '',
+    this.reauthRequired = false,
+    this.serverOld = false,
+  });
 
   @override
   String toString() => message;
 }
+
+/// 帳本清單裡的一本。
+typedef KnownLedger = ({String name, bool readOnly});
 
 /// 與 AssetPilot Next.js 後端溝通的單例 client。
 ///
@@ -56,10 +81,15 @@ class ApiClient {
     '/api/categories',
     '/api/credit-card-repayment-summaries',
     '/api/dashboard',
+    '/api/home',
+    '/api/goals',
+    '/api/repayment-plans',
+    '/api/net-worth',
     '/api/budgets',
     '/api/recurring',
     '/api/reports',
     '/api/transactions',
+    '/api/tags',
     '/api/imports/progress',
     '/api/stocks',
     '/api/stock-transactions',
@@ -84,10 +114,31 @@ class ApiClient {
 
   String get activeLedgerId => _activeLedgerId;
 
+  /// 目前的帳本換了就通知。不管在哪一頁換的，主畫面和帶著條件打開的清單都聽這個。
+  ValueListenable<String> get activeLedgerChanges => _activeLedgerChanges;
+  final _activeLedgerChanges = ValueNotifier<String>('');
+
+  /// 最近一次讀到的帳本清單，還沒讀到或登出後是空的。畫面用它寫帳本名稱，不用每頁都問。
+  ValueListenable<List<dynamic>> get ledgerRows => _ledgerRows;
+  final _ledgerRows = ValueNotifier<List<dynamic>>(const []);
+
+  /// 這個請求屬於哪本帳：[inLedger] 裡是指定的那本，其餘是目前選的。
+  String get requestLedgerId =>
+      Zone.current[ledgerZone] as String? ?? _activeLedgerId;
+
+  /// 在 [body] 裡（包含它等待之後）發出的請求都屬於 [ledgerId]，
+  /// 就算這段時間 App 換到了別本帳。
+  T inLedger<T>(String ledgerId, T Function() body) =>
+      runZoned(body, zoneValues: {ledgerZone: ledgerId});
+
   bool get activeLedgerReadOnly => _activeLedgerReadOnly.value;
 
   ValueListenable<bool> get activeLedgerReadOnlyChanges =>
       _activeLedgerReadOnly;
+
+  /// 目前是不是個人帳本。沒選過帳本時是空字串，選過之後是 `personal:<使用者>`。
+  bool get isPersonalLedger =>
+      _activeLedgerId.isEmpty || _activeLedgerId.startsWith('personal:');
 
   bool isPersonalLedgerFor(String userId) =>
       _activeLedgerId.isEmpty || _activeLedgerId == 'personal:$userId';
@@ -113,6 +164,11 @@ class ApiClient {
 
   String get baseUrl => _baseUrl;
   bool get isLoggedIn => _cookie != null;
+
+  /// 上一次是伺服器不再承認這個登入（太久沒用、被移除、帳號停用），不是自己登出。
+  /// 登入頁用來說明為什麼要再登入一次。
+  bool get sessionLapsed => _sessionLapsed;
+  bool _sessionLapsed = false;
 
   /// 顯示受認證保護的媒體（如交易照片）時，提供給 `Image.network` 的標頭。
   /// `/file` 端點走與一般 GET 相同的 Cookie 認證。
@@ -156,6 +212,7 @@ class ApiClient {
       await p.remove(_kCookie);
     }
     _activeLedgerId = p.getString(_kActiveLedger) ?? '';
+    _activeLedgerChanges.value = _activeLedgerId;
     if (_cookie == null) await NotificationCapturePlatform.endSession();
     authState.value = isLoggedIn;
   }
@@ -178,15 +235,20 @@ class ApiClient {
       // 切換帳本時清除 iOS Widget 快照：快照只反映個人帳本，切到共享帳本
       // 後不能繼續顯示另一個帳本的收支金額（計畫書 5.3）。
       await WidgetSnapshotService.clear();
+      // 都存好了才通知，聽到的畫面會馬上重新讀取。
+      _activeLedgerChanges.value = _activeLedgerId;
+      ledgerChanges.value++;
     }
   }
 
   /// 登出時回到個人帳本，避免下一位使用者沿用前一位的共享帳本選取。
   Future<void> clearActiveLedger() async {
+    _ledgerRows.value = const [];
     _activeLedgerId = '';
     _activeLedgerReadOnly.value = false;
     final p = await SharedPreferences.getInstance();
     await p.remove(_kActiveLedger);
+    _activeLedgerChanges.value = _activeLedgerId;
   }
 
   // ── 低階請求 ────────────────────────────────────────────────
@@ -217,6 +279,8 @@ class ApiClient {
   }();
 
   void _ensureLedgerWritable(String path) {
+    // 唯讀旗標只說明目前選的帳本；別本帳由伺服器判斷。
+    if (requestLedgerId != _activeLedgerId) return;
     if (activeLedgerReadOnly && isLedgerDataPath(path)) {
       throw ApiException(403, trKey('ledgerReadOnlyNotice'));
     }
@@ -225,8 +289,8 @@ class ApiClient {
   Map<String, String> _headers({bool json = false, String path = ''}) => {
     if (json) 'Content-Type': 'application/json',
     // 只有記帳資料端點帶帳本範圍；未選取帳本（個人帳本）時完全不帶標頭。
-    if (_activeLedgerId.isNotEmpty && isLedgerDataPath(path))
-      ledgerHeader: _activeLedgerId,
+    if (requestLedgerId.isNotEmpty && isLedgerDataPath(path))
+      ledgerHeader: requestLedgerId,
     // 後端對帶 cookie 的寫入請求做 CSRF 來源檢查（middleware）。原生 App 不會
     // 自動帶 Origin，缺少時 isOriginAllowed('') 會回 false → 403。送出與後端
     // 同源的 Origin 讓寫入操作通過 CSRF 防護。
@@ -237,11 +301,11 @@ class ApiClient {
     'Cookie': ?_cookie,
   };
 
-  void _captureCookie(http.Response res) {
+  static String? _cookieOf(http.Response res) {
     final raw = res.headers['set-cookie'];
-    if (raw == null) return;
+    if (raw == null) return null;
     final m = RegExp(r'authToken=([^;,\s]+)').firstMatch(raw);
-    if (m != null) _cookie = 'authToken=${m.group(1)}';
+    return m == null ? null : 'authToken=${m.group(1)}';
   }
 
   Future<void> _persistCookie() async {
@@ -256,7 +320,8 @@ class ApiClient {
     _cookie = null;
     await NotificationCapturePlatform.endSession();
     await _persistCookie();
-    authState.value = false;
+    authState.value = isLoggedIn;
+    _knownLedgers.value = null;
     await clearActiveLedger();
     await AppWidgetSync.clearDashboard();
     // 清除 iOS Widget 快照，避免登出後桌面仍顯示上一個帳號的收支金額。
@@ -266,13 +331,73 @@ class ApiClient {
     // 會在下一個帳號登入後被取出，等於把別人的輸入帶進新帳號。
     await DeepLinkService.instance.clearPending();
     await OfflineDraftStore.clearRememberedUserId();
+    await HomeCache.clear();
+    await LedgerClock.forget();
   }
 
-  Future<void> _persistLogin() async {
-    await NotificationCapturePlatform.endSession();
-    await _persistCookie();
-    authState.value = isLoggedIn;
+  /// 收下伺服器給的登入。[abandoned] 是使用者已經按了取消：這時不能留在手機上，
+  /// 也要請伺服器登出，不然畫面說取消了，之後卻自己登入。
+  Future<void> _acceptLogin(
+    http.Response res, {
+    required String missing,
+    bool Function()? abandoned,
+  }) async {
+    final given = _cookieOf(res);
+    if (given == null && _cookie == null) throw ApiException(200, missing);
+    final cookie = given ?? _cookie!;
+    bool dropped() => given != null && (abandoned?.call() ?? false);
+    if (!dropped()) {
+      _cookie = cookie;
+      _loginCount++;
+      _sessionLapsed = false;
+      await NotificationCapturePlatform.endSession();
+      await _persistCookie();
+      if (!dropped()) {
+        authState.value = isLoggedIn;
+        return;
+      }
+      // 存到一半才按取消。這時可能已經換另一種方式登入，那一個要留著。
+      if (_cookie == cookie) {
+        _cookie = null;
+        _loginCount++;
+        await _persistCookie();
+      }
+    }
+    await _revoke(cookie);
+    throw const SignInCancelled();
   }
+
+  /// 請伺服器登出 [cookie] 這個登入，不影響手機上現在的登入。
+  Future<void> _revoke(String cookie) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final res = await http
+            .post(
+              _uri('/api/auth/logout'),
+              headers: {..._headers(), 'Cookie': cookie},
+            )
+            .timeout(_timeout);
+        if (res.statusCode < 500) return;
+      } catch (_) {
+        // 連不上就再試一次。手機上已經沒有這個登入了。
+      }
+    }
+  }
+
+  /// 第幾次登入。登出再登入就不同，用來分辨途中是不是換了人。
+  int get loginCount => _loginCount;
+  int _loginCount = 0;
+
+  /// [sent] 是送出請求時的登入。401 說的是那一個，之後重新登入過就不能清掉新的。
+  Future<void> _sessionRejected(String? sent) async {
+    if (sent != _cookie) return;
+    if (isLoggedIn) _sessionLapsed = true;
+    await _clearAuth();
+  }
+
+  /// 有可能其實已經存到：逾時或伺服器出錯。其他的 4xx 是確定沒有存。
+  static bool _maybeSaved(int statusCode) =>
+      statusCode == 408 || statusCode >= 500;
 
   /// 統一發送請求，回傳已解碼的 JSON（Map 或 List）。
   Future<dynamic> _send(
@@ -291,10 +416,12 @@ class ApiClient {
     // 通常就能成功。寫入請求不得自動重試，以免造成重複交易。
     Object? lastTransientGetError;
     int? retriedStatusCode;
+    var sentCookie = _cookie;
     for (var attempt = 0; ; attempt++) {
       try {
         final uri = _uri(path);
         final headers = _headers(json: hasBody, path: path);
+        sentCookie = _cookie;
         final encoded = hasBody ? jsonEncode(body) : null;
         // 以 SentryHttpClient 包裝，讓每個 API 請求自動產生效能 span 與麵包屑
         // （方法／路徑／狀態碼／耗時），用於監控 API 延遲造成的效能下降。
@@ -359,6 +486,8 @@ class ApiClient {
               ),
           },
         );
+        // 沒收到回應的寫入可能已經成功，畫面也要重讀。
+        if (method != 'GET' && _changesLedger(path)) ledgerChanges.value++;
         throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
       }
 
@@ -378,7 +507,7 @@ class ApiClient {
     }
 
     if (res.statusCode == 401) {
-      await _clearAuth();
+      await _sessionRejected(sentCookie);
       Sentry.logger.info(
         trKey('mobileLegacyApiReturned401TheExpiredLocalSessionWas'),
         attributes: {'http.path': SentryAttribute.string(_logPath(path))},
@@ -402,11 +531,22 @@ class ApiClient {
             'http.previous_status_code': SentryAttribute.int(retriedStatusCode),
         },
       );
-      throw ApiException(res.statusCode, _errorMessage(res));
+      if (method != 'GET' &&
+          _maybeSaved(res.statusCode) &&
+          _changesLedger(path)) {
+        ledgerChanges.value++;
+      }
+      throw _failure(res, path);
     }
-    if (res.bodyBytes.isEmpty) return null;
-    return jsonDecode(utf8.decode(res.bodyBytes));
+    if (method != 'GET' && _changesLedger(path)) ledgerChanges.value++;
+    return res.bodyBytes.isEmpty
+        ? null
+        : jsonDecode(utf8.decode(res.bodyBytes));
   }
+
+  /// 這個寫入會不會改到帳。辨識收據只回傳內容，沒有存任何東西。
+  static bool _changesLedger(String path) =>
+      isLedgerDataPath(path) && path != '/api/transactions/receipt-ocr';
 
   static const _timeout = Duration(seconds: 25);
   static const _retryDelay = Duration(seconds: 2);
@@ -440,6 +580,39 @@ class ApiClient {
   static bool _isSingleUseGetPath(String path) =>
       path.startsWith('/api/app/integrity/nonce') ||
       path.startsWith('/api/auth/google/state');
+
+  /// v7.0.1 還沒有的路徑。它們自己只有在帳本不能看時才會回 404。
+  static const _newPaths = {
+    '/api/home',
+    '/api/net-worth',
+    '/api/user/settings/home',
+  };
+
+  /// 伺服器不認得的路徑，回的是 404 網頁；路徑對、方法不對是 405。
+  /// 資料不在了的 404 一定是 JSON，會說是什麼不在。
+  static bool _missingApi(int status, Object? body, String path) =>
+      status == 405 ||
+      status == 404 &&
+          (body is! Map ||
+              _newPaths.contains(path.split('?').first) &&
+                  !'${body['error']}'.contains('帳本'));
+
+  ApiException _failure(http.Response res, [String path = '']) {
+    Object? body;
+    try {
+      body = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      // 不是 JSON 時只有狀態碼。
+    }
+    final code = body is Map ? body['code'] ?? body['error'] : null;
+    return ApiException(
+      res.statusCode,
+      _errorMessage(res),
+      code: code is String && code.runes.every((c) => c < 0x80) ? code : '',
+      reauthRequired: body is Map && body['reauthRequired'] == true,
+      serverOld: _missingApi(res.statusCode, body, path),
+    );
+  }
 
   String _errorMessage(http.Response res) {
     try {
@@ -531,8 +704,10 @@ class ApiClient {
     required String state,
     required String bindingToken,
     String? turnstileToken,
+    bool Function()? abandoned,
   }) async {
     final integrity = await _integrityFields();
+    if (abandoned?.call() ?? false) throw const SignInCancelled();
     late http.Response res;
     try {
       res = await http
@@ -553,15 +728,11 @@ class ApiClient {
       throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
     }
     if (res.statusCode == 200) {
-      _captureCookie(res);
-      if (_cookie == null) {
-        throw ApiException(
-          200,
-          trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
-        );
-      }
-      await _persistLogin();
-      return;
+      return _acceptLogin(
+        res,
+        missing: trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
+        abandoned: abandoned,
+      );
     }
     throw ApiException(res.statusCode, _errorMessage(res));
   }
@@ -635,6 +806,7 @@ class ApiClient {
     required String bindingToken,
     String? fullName,
     String? turnstileToken,
+    bool Function()? abandoned,
   }) async {
     late http.Response res;
     try {
@@ -655,15 +827,11 @@ class ApiClient {
       throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
     }
     if (res.statusCode == 200) {
-      _captureCookie(res);
-      if (_cookie == null) {
-        throw ApiException(
-          200,
-          trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
-        );
-      }
-      await _persistLogin();
-      return;
+      return _acceptLogin(
+        res,
+        missing: trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
+        abandoned: abandoned,
+      );
     }
     throw ApiException(res.statusCode, _errorMessage(res));
   }
@@ -671,6 +839,7 @@ class ApiClient {
   Future<void> exchangeAppAuthTicket(
     String ticket, {
     String? deviceNonce,
+    bool Function()? abandoned,
   }) async {
     late http.Response res;
     try {
@@ -685,15 +854,11 @@ class ApiClient {
       throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
     }
     if (res.statusCode == 200) {
-      _captureCookie(res);
-      if (_cookie == null) {
-        throw ApiException(
-          200,
-          trKey('mobileLegacyTheAppSignInResponseDidNotInclude'),
-        );
-      }
-      await _persistLogin();
-      return;
+      return _acceptLogin(
+        res,
+        missing: trKey('mobileLegacyTheAppSignInResponseDidNotInclude'),
+        abandoned: abandoned,
+      );
     }
     throw ApiException(res.statusCode, _errorMessage(res));
   }
@@ -703,6 +868,7 @@ class ApiClient {
     try {
       await _send('POST', '/api/auth/logout');
     } catch (_) {}
+    _sessionLapsed = false;
     await _clearAuth();
     Sentry.logger.info(trKey('mobileLegacySignedOutAndClearedTheLocalSession'));
   }
@@ -733,6 +899,8 @@ class ApiClient {
     } catch (_) {
       // The server has already deleted the account and revoked every session.
     }
+    final userId = await OfflineDraftStore.readRememberedUserId();
+    if (userId != null) await FormDraftStore.clearUser(userId);
     await _clearAuth();
   }
 
@@ -753,13 +921,32 @@ class ApiClient {
 
   Future<List<dynamic>> accounts() => _getList('/api/accounts');
 
-  Future<void> createAccount(Map<String, dynamic> body) =>
-      _send('POST', '/api/accounts', body: body);
+  /// 回傳新增的帳戶。有送 `clientRef` 時另外有 `inserted`，false 是上一次就存好的那一個。
+  Future<Map<String, dynamic>> createAccount(Map<String, dynamic> body) =>
+      _getMapFromSend('POST', '/api/accounts', body: body);
 
   Future<void> updateAccount(String id, Map<String, dynamic> body) =>
       _send('PUT', '/api/accounts/$id', body: body);
 
-  Future<void> deleteAccount(String id) => _send('DELETE', '/api/accounts/$id');
+  /// 單一帳戶。`referenceCount` 是用到它的交易筆數；餘額是整數，不要拿來顯示。
+  Future<Map<String, dynamic>> accountDetail(String id) =>
+      _getMap('/api/accounts/${Uri.encodeComponent(id)}');
+
+  Future<void> deleteAccount(String id, {num? expectedUpdatedAt}) =>
+      _deleteSeen('/api/accounts/$id', expectedUpdatedAt);
+
+  /// [version] 是畫面上那一版。別的裝置剛改過時伺服器會回 409，不會刪掉。
+  Future<void> _deleteSeen(String path, num? version) => _send(
+    'DELETE',
+    path,
+    body: version == null ? null : {'expectedUpdatedAt': version},
+  );
+
+  /// 每個月底的餘額，最後一點是今天。舊的伺服器沒有這個路徑，會丟出錯誤。
+  Future<Map<String, dynamic>> accountHistory(String id, {int months = 12}) =>
+      _getMap(
+        '/api/accounts/${Uri.encodeComponent(id)}/history?months=$months',
+      );
 
   /// 信用卡每期帳單明細（消費／實際繳款），需該卡已設結帳日。
   Future<Map<String, dynamic>> accountStatementCycles(
@@ -769,7 +956,26 @@ class ApiClient {
 
   // ── 分類 ────────────────────────────────────────────────────
 
-  Future<List<dynamic>> categories() => _getList('/api/categories');
+  /// [usage] 會多出每個分類用了幾筆（`usedCount`、`usedThisYear`），舊的伺服器沒有。
+  Future<List<dynamic>> categories({bool usage = false}) =>
+      _getList(usage ? '/api/categories?usage=1' : '/api/categories');
+
+  /// 存一層的順序。[scope] 是 `parents:expense`、`parents:income` 或 `children:<父分類>`。
+  Future<void> reorderCategories(String scope, List<String> ids) => _send(
+    'POST',
+    '/api/categories/reorder',
+    body: {
+      'scope': scope,
+      'items': [
+        for (final (index, id) in ids.indexed)
+          {'id': id, 'sortOrder': index + 1},
+      ],
+    },
+  );
+
+  /// 加回刪掉的預設分類，回傳 `{ ok, restored }`。
+  Future<Map<String, dynamic>> restoreDefaultCategories() =>
+      _getMapFromSend('POST', '/api/categories/restore-defaults');
 
   Future<void> createCategory(Map<String, dynamic> body) =>
       _send('POST', '/api/categories', body: body);
@@ -782,22 +988,33 @@ class ApiClient {
 
   // ── 交易 ────────────────────────────────────────────────────
 
-  Future<({List<dynamic> items, int page, int pages})> transactions({
+  /// [summary] 是全部符合條件的合計，要帶 `summary: true` 才有。
+  Future<
+    ({List<dynamic> items, int page, int pages, int total, Object? summary})
+  >
+  transactions({
     String? dateFrom,
     String? dateTo,
     String? type,
     String? accountId,
     String? categoryId,
     String? categorySource,
+    bool categoryExact = false,
     String? keyword,
     int page = 1,
     int pageSize = 100,
     bool includedInStats = false,
     bool includeLinkedInvoice = false,
+    List<String> tagIds = const [],
+    bool summary = false,
+    bool mergeTransfers = false,
   }) async {
     final q = <String, String>{'limit': '$pageSize', 'sort': 'date_desc'};
+    if (mergeTransfers) q['mergeTransfers'] = '1';
     if (includedInStats) q['includedInStats'] = '1';
     if (includeLinkedInvoice) q['includeLinkedInvoice'] = '1';
+    if (summary) q['summary'] = '1';
+    if (tagIds.isNotEmpty) q['tagIds'] = tagIds.join(',');
     if (dateFrom != null) q['dateFrom'] = dateFrom;
     if (dateTo != null) q['dateTo'] = dateTo;
     if (type != null && type != 'all') q['type'] = type;
@@ -808,6 +1025,8 @@ class ApiClient {
     if (categorySource != null && categorySource.isNotEmpty) {
       q['categorySource'] = categorySource;
     }
+    // 只看直接記在這個分類的，不包含子分類。
+    if (categoryExact) q['categoryMatch'] = 'exact';
     if (keyword != null && keyword.trim().isNotEmpty) {
       q['keyword'] = keyword.trim();
     }
@@ -815,11 +1034,27 @@ class ApiClient {
       q['page'] = '$page';
       final path = Uri(path: '/api/transactions', queryParameters: q);
       final response = await _send('GET', path.toString());
-      if (response is List) return (items: response, page: 1, pages: 1);
+      if (response is List) {
+        return (
+          items: response,
+          page: 1,
+          pages: 1,
+          total: response.length,
+          summary: null,
+        );
+      }
       final items = response['data'] as List;
       final pages = (response['totalPages'] as int?) ?? 1;
       final last = pages < 1 ? 1 : pages;
-      if (page <= last) return (items: items, page: page, pages: last);
+      if (page <= last) {
+        return (
+          items: items,
+          page: page,
+          pages: last,
+          total: (response['total'] as num?)?.toInt() ?? items.length,
+          summary: response['summary'],
+        );
+      }
       // A deletion on the final page can move the last record to an earlier page.
       page = last;
     }
@@ -855,6 +1090,50 @@ class ApiClient {
   }) async => (await _send(method, path, body: body, timeout: timeout) as Map)
       .cast<String, dynamic>();
 
+  Future<Map<String, dynamic>> transactionDetail(String id) =>
+      _getMap('/api/transactions/${Uri.encodeComponent(id)}');
+
+  /// 一次最多 500 筆。[versions] 是每一筆看到的 `updatedAt`，別的裝置改過時整批都不執行。
+  Future<Map<String, dynamic>> batchUpdateTransactions(
+    Map<String, num> versions,
+    Map<String, dynamic> fields,
+  ) => _getMapFromSend(
+    'POST',
+    '/api/transactions/batch-update',
+    body: {
+      'ids': versions.keys.toList(),
+      'fields': fields,
+      'expected_updated_at': _knownVersions(versions),
+    },
+  );
+
+  /// 連同手續費、轉帳的另一筆與照片一起刪除。
+  Future<Map<String, dynamic>> batchDeleteTransactions(
+    Map<String, num> versions,
+  ) => _getMapFromSend(
+    'POST',
+    '/api/transactions/batch-delete',
+    body: {
+      'ids': versions.keys.toList(),
+      'expected_updated_at': _knownVersions(versions),
+    },
+  );
+
+  Map<String, num> _knownVersions(Map<String, num> versions) => {
+    for (final MapEntry(:key, :value) in versions.entries)
+      if (value > 0) key: value,
+  };
+
+  Future<Map<String, dynamic>> batchTagTransactions(
+    List<String> ids,
+    List<String> tagIds, {
+    required bool add,
+  }) => _getMapFromSend(
+    'POST',
+    '/api/transactions/batch-tags',
+    body: {'ids': ids, 'tagIds': tagIds, 'action': add ? 'add' : 'remove'},
+  );
+
   Future<void> updateTransaction(String id, Map<String, dynamic> body) =>
       _send('PUT', '/api/transactions/$id', body: body);
 
@@ -882,6 +1161,8 @@ class ApiClient {
   ) async {
     if (paths.isEmpty) return [];
     _ensureLedgerWritable('/api/transactions/$transactionId/attachments');
+    final sentCookie = _cookie;
+    var sent = false;
     late http.Response res;
     try {
       final req = http.MultipartRequest(
@@ -900,22 +1181,27 @@ class ApiClient {
           ),
         );
       }
+      sent = true;
       final streamed = await req.send().timeout(_timeout);
       res = await http.Response.fromStream(streamed);
     } catch (e) {
+      // 沒收到回應的照片可能已經存好，畫面也要重讀。
+      if (sent) ledgerChanges.value++;
       throw ApiException(0, '照片上傳失敗：$e');
     }
 
     if (res.statusCode == 401) {
-      await _clearAuth();
+      await _sessionRejected(sentCookie);
       throw ApiException(
         401,
         trKey('mobileLegacyYourSessionExpiredSignInAgain'),
       );
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
+      if (_maybeSaved(res.statusCode)) ledgerChanges.value++;
       throw ApiException(res.statusCode, _errorMessage(res));
     }
+    ledgerChanges.value++;
     final body = jsonDecode(utf8.decode(res.bodyBytes));
     return body is Map && body['attachments'] is List
         ? body['attachments'] as List
@@ -967,16 +1253,66 @@ class ApiClient {
     return MediaType('image', 'jpeg');
   }
 
-  Future<void> transfer(Map<String, dynamic> body) =>
-      _send('POST', '/api/transactions/transfer', body: body);
+  /// 轉帳會記成轉出、轉入兩筆，回傳 `{ transferOut, transferIn }`。
+  Future<Map<String, dynamic>> transfer(Map<String, dynamic> body) async {
+    final reply = await _send('POST', '/api/transactions/transfer', body: body);
+    return reply is Map<String, dynamic> ? reply : const {};
+  }
+
+  // ── 標籤 ────────────────────────────────────────────────────
+
+  /// 這本帳本的標籤 `[{ id, name, color, isActive }]`，包含停用的。
+  Future<List<dynamic>> tags() => _getList('/api/tags');
+
+  Future<Map<String, dynamic>> createTag(String name) =>
+      _getMapFromSend('POST', '/api/tags', body: {'name': name});
+
+  /// 帳本時區現在的日期與時間：`today` 是 YYYY-MM-DD，`hour` 是有小數的小時。
+  Future<Map<String, dynamic>> ledgerNow() => _getMap('/api/home');
 
   // ── 儀表板 ──────────────────────────────────────────────────
 
   Future<Map<String, dynamic>> dashboard(String yearMonth) =>
       _getMap('/api/dashboard?yearMonth=$yearMonth');
 
-  Future<Map<String, dynamic>> dashboardLayoutPreference() =>
-      _getMap('/api/user/settings/dashboard');
+  // ── 首頁 ────────────────────────────────────────────────────
+
+  /// 首頁一次要用的全部數字。沒給月份就是使用者時區的這個月。
+  Future<Map<String, dynamic>> home([String? yearMonth]) => yearMonth == null
+      ? ledgerNow()
+      : _getMap('/api/home?yearMonth=$yearMonth');
+
+  /// 每個月底的總資產，最後一點是現在。
+  Future<Map<String, dynamic>> netWorth({int months = 12}) =>
+      _getMap('/api/net-worth?months=$months');
+
+  // ── 目標與貸款 ──────────────────────────────────────────────
+
+  Future<List<dynamic>> goals() => _getList('/api/goals');
+
+  Future<void> createGoal(Map<String, dynamic> body) =>
+      _send('POST', '/api/goals', body: body);
+
+  Future<void> updateGoal(String id, Map<String, dynamic> body) =>
+      _send('PUT', '/api/goals/$id', body: body);
+
+  Future<void> deleteGoal(String id, {num? expectedUpdatedAt}) =>
+      _deleteSeen('/api/goals/$id', expectedUpdatedAt);
+
+  Future<List<dynamic>> repaymentPlans() => _getList('/api/repayment-plans');
+
+  Future<void> createRepaymentPlan(Map<String, dynamic> body) =>
+      _send('POST', '/api/repayment-plans', body: body);
+
+  Future<void> updateRepaymentPlan(String id, Map<String, dynamic> body) =>
+      _send('PUT', '/api/repayment-plans/$id', body: body);
+
+  Future<void> deleteRepaymentPlan(String id, {num? expectedUpdatedAt}) =>
+      _deleteSeen('/api/repayment-plans/$id', expectedUpdatedAt);
+
+  /// 首頁版面跟著登入的人，不跟帳本，所以唯讀帳本也可以存。
+  Future<Map<String, dynamic>> saveHomeLayout(Map<String, dynamic> layout) =>
+      _getMapFromSend('PUT', '/api/user/settings/home', body: layout);
 
   // ── 預算 ────────────────────────────────────────────────────
 
@@ -989,7 +1325,8 @@ class ApiClient {
   Future<void> updateBudget(String id, Map<String, dynamic> body) =>
       _send('PUT', '/api/budgets/$id', body: body);
 
-  Future<void> deleteBudget(String id) => _send('DELETE', '/api/budgets/$id');
+  Future<void> deleteBudget(String id, {num? expectedUpdatedAt}) =>
+      _deleteSeen('/api/budgets/$id', expectedUpdatedAt);
 
   // ── 固定收支 ────────────────────────────────────────────────
 
@@ -998,31 +1335,74 @@ class ApiClient {
   Future<void> createRecurring(Map<String, dynamic> body) =>
       _send('POST', '/api/recurring', body: body);
 
-  Future<void> deleteRecurring(String id) =>
-      _send('DELETE', '/api/recurring/$id');
+  Future<void> deleteRecurring(String id, {num? expectedUpdatedAt}) =>
+      _deleteSeen('/api/recurring/$id', expectedUpdatedAt);
 
   Future<void> toggleRecurring(String id) =>
       _send('POST', '/api/recurring/$id/toggle');
+
+  /// 看起來每隔一段時間就會有的交易，`{ enabled, suggestions: [...] }`。
+  Future<Map<String, dynamic>> recurringSuggestions() =>
+      _getMap('/api/recurring/suggestions');
+
+  Future<void> dismissRecurringSuggestion(String signature) => _send(
+    'POST',
+    '/api/recurring/suggestions/dismiss',
+    body: {'signature': signature},
+  );
 
   // ── 股票 ────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>> stocks() => _getMap('/api/stocks');
 
-  Future<void> createStock(Map<String, dynamic> body) =>
-      _send('POST', '/api/stocks', body: body);
+  /// 新增股票，回傳 `{ id, market, currency, stockType }`。
+  Future<Map<String, dynamic>> createStock(Map<String, dynamic> body) =>
+      _getMapFromSend('POST', '/api/stocks', body: body);
 
   Future<void> deleteStock(String id) => _send('DELETE', '/api/stocks/$id');
 
-  Future<List<dynamic>> stockTransactions() =>
-      _getList('/api/stock-transactions');
+  /// 一檔股票的每日股價，只有台股。日期是 `YYYY-MM-DD`，最長五年。
+  Future<Map<String, dynamic>> stockHistory(
+    String id, {
+    required String from,
+    required String to,
+  }) => _getMap(
+    '/api/stocks/${Uri.encodeComponent(id)}/history?from=$from&to=$to',
+  );
 
-  Future<void> createStockTransaction(Map<String, dynamic> body) =>
-      _send('POST', '/api/stock-transactions', body: body);
+  /// 目前的報價，回傳 `{ status, name, stockType, currentPrice, dataDate, … }`。
+  Future<Map<String, dynamic>> stockQuote({
+    required String symbol,
+    required String market,
+  }) => _getMap(
+    '/api/stocks/quote?symbol=${Uri.encodeQueryComponent(symbol)}&market=$market',
+  );
+
+  /// 用代號或名稱找台股，回傳 `[{ symbol, name, closingPrice }]`。
+  Future<List<dynamic>> searchTwStocks(String query) =>
+      _getList('/api/twse/search?q=${Uri.encodeQueryComponent(query)}');
+
+  /// 買賣紀錄，新的在前。給 [stockId] 時只回那一檔。
+  Future<List<dynamic>> stockTransactions({String? stockId}) => stockId == null
+      ? _getList('/api/stock-transactions')
+      : _getList(
+          '/api/stock-transactions?stockId=${Uri.encodeQueryComponent(stockId)}',
+        );
+
+  /// 記一筆買賣，回傳 `{ id }`。
+  Future<Map<String, dynamic>> createStockTransaction(
+    Map<String, dynamic> body,
+  ) => _getMapFromSend('POST', '/api/stock-transactions', body: body);
 
   Future<void> deleteStockTransaction(String id) =>
       _send('DELETE', '/api/stock-transactions/$id');
 
-  Future<List<dynamic>> stockDividends() => _getList('/api/stock-dividends');
+  /// 股利紀錄，新的在前。給 [stockId] 時只回那一檔。
+  Future<List<dynamic>> stockDividends({String? stockId}) => stockId == null
+      ? _getList('/api/stock-dividends')
+      : _getList(
+          '/api/stock-dividends?stockId=${Uri.encodeQueryComponent(stockId)}',
+        );
 
   // 從 TWSE 依持有期間自動同步股利，回傳 { synced, skipped, errors }。
   // 後端會逐年查詢並含節流延遲，故放寬逾時。
@@ -1048,8 +1428,13 @@ class ApiClient {
   Future<List<dynamic>> stockRealized() => _getList('/api/stock-realized');
 
   // 批次查詢所有持股最新股價（TWSE/TPEx 三段策略），回傳 { results: [...] }
-  Future<Map<String, dynamic>> batchFetchStockPrices() =>
-      _getMapFromSend('POST', '/api/stocks/batch-fetch');
+  Future<Map<String, dynamic>> batchFetchStockPrices([
+    List<String>? stockIds,
+  ]) => _getMapFromSend(
+    'POST',
+    '/api/stocks/batch-fetch',
+    body: {'stockIds': ?stockIds},
+  );
 
   // 批次寫回現價，updates: [{ stockId, currentPrice, delisted? }]
   Future<Map<String, dynamic>> batchUpdateStockPrices(
@@ -1066,8 +1451,10 @@ class ApiClient {
   /// frequency, startDate, accountId, note, isActive, lastGenerated }, ...]`。
   Future<List<dynamic>> stockRecurring() => _getList('/api/stock-recurring');
 
-  Future<void> createStockRecurring(Map<String, dynamic> body) =>
-      _send('POST', '/api/stock-recurring', body: body);
+  /// 新增定期定額，回傳 `{ id }`。
+  Future<Map<String, dynamic>> createStockRecurring(
+    Map<String, dynamic> body,
+  ) => _getMapFromSend('POST', '/api/stock-recurring', body: body);
 
   Future<void> updateStockRecurring(String id, Map<String, dynamic> body) =>
       _send('PUT', '/api/stock-recurring/$id', body: body);
@@ -1085,15 +1472,49 @@ class ApiClient {
 
   // ── 報表 ────────────────────────────────────────────────────
 
+  /// [compare] 是 true 時多回傳 `comparison`：和前一段期間比，沒有紀錄時是 null。
   Future<Map<String, dynamic>> reports({
     required String type,
     required String from,
     required String to,
-  }) => _getMap('/api/reports?type=$type&from=$from&to=$to');
+    bool compare = false,
+  }) => _getMap(
+    '/api/reports?type=$type&from=$from&to=$to${compare ? '&compare=1' : ''}',
+  );
+
+  /// [date] 所在的那個月或那一週，從星期一開始。[view] 是 `month` 或 `week`。
+  Future<Map<String, dynamic>> calendar({
+    required String date,
+    required String view,
+  }) => _getMap('/api/calendar?date=$date&view=$view&weekStart=monday');
 
   // ── 匯率 ────────────────────────────────────────────────────
 
-  Future<List<dynamic>> exchangeRates() => _getList('/api/exchange-rates');
+  /// `{ rates: [{ currency, rateToTwd }], settings: { autoUpdate, lastSyncedAt,
+  /// sharedLedger } }`。
+  Future<Map<String, dynamic>> exchangeRateBook() =>
+      _getMap('/api/exchange-rates');
+
+  /// 只改一種幣別，其他的不動。
+  Future<void> setExchangeRate(String currency, num rateToTwd) => _send(
+    'PUT',
+    '/api/exchange-rates/${Uri.encodeComponent(currency)}',
+    body: {'rateToTwd': rateToTwd},
+  );
+
+  Future<void> deleteExchangeRate(String currency) =>
+      _send('DELETE', '/api/exchange-rates/${Uri.encodeComponent(currency)}');
+
+  Future<void> setExchangeRateAutoUpdate(bool on) =>
+      _send('PUT', '/api/exchange-rates/settings', body: {'autoUpdate': on});
+
+  /// 立即抓最新匯率。回傳和 [exchangeRateBook] 相同，另外有 `message`。
+  Future<Map<String, dynamic>> refreshExchangeRates(List<String> currencies) =>
+      _getMapFromSend(
+        'POST',
+        '/api/exchange-rates/refresh',
+        body: {'currencies': currencies},
+      );
 
   // ── 版本資訊 ────────────────────────────────────────────────
 
@@ -1114,8 +1535,9 @@ class ApiClient {
   Future<void> updateStockTransaction(String id, Map<String, dynamic> body) =>
       _send('PUT', '/api/stock-transactions/$id', body: body);
 
-  Future<void> createStockDividend(Map<String, dynamic> body) =>
-      _send('POST', '/api/stock-dividends', body: body);
+  /// 記一筆股利，回傳 `{ id }`。
+  Future<Map<String, dynamic>> createStockDividend(Map<String, dynamic> body) =>
+      _getMapFromSend('POST', '/api/stock-dividends', body: body);
 
   Future<void> updateStockDividend(String id, Map<String, dynamic> body) =>
       _send('PUT', '/api/stock-dividends/$id', body: body);
@@ -1166,7 +1588,30 @@ class ApiClient {
         body: {'pinnedCurrencies': list},
       );
 
+  /// 記帳時建議分類、找出可能是固定收支的帳。
+  Future<Map<String, dynamic>> smartAssist() =>
+      _getMap('/api/user/settings/smart-assist');
+
+  Future<void> setSmartAssist(bool enabled) => _send(
+    'PUT',
+    '/api/user/settings/smart-assist',
+    body: {'enabled': enabled},
+  );
+
+  /// 完整的使用者資料，比 [me] 多了 `timezone`。
+  Future<Map<String, dynamic>> userProfile() => _getMap('/api/users/me');
+
+  Future<void> setTimezone(String timezone) => _send(
+    'PATCH',
+    '/api/users/me/timezone',
+    body: {'timezone': timezone, 'source': 'manual'},
+  );
+
   // ── 帳號安全 ────────────────────────────────────────────────
+  /// 復原碼還剩幾組，不含內容：`{ generated, remaining, total, createdAt }`。
+  Future<Map<String, dynamic>> recoveryCodes() =>
+      _getMap('/api/account/recovery-codes');
+
   Future<List<dynamic>> sessions() async {
     final r = await _send('GET', '/api/account/sessions');
     return r is Map && r['sessions'] is List ? r['sessions'] as List : [];
@@ -1200,11 +1645,30 @@ class ApiClient {
   // ── 共享帳本（issue #281）────────────────────────────────────
   /// 列出目前仍是成員的帳本（含角色），同時更新目前帳本的唯讀狀態。
   Future<List<dynamic>> ledgers() async {
+    final login = _loginCount, signedIn = isLoggedIn;
     final rows = await _send('GET', '/api/ledgers');
     if (rows is! List) throw const FormatException('Invalid ledger list');
     updateLedgerRoleState(rows);
+    // 等的時候登出或換人登入，這份清單就不是現在這個人的。
+    if (login == _loginCount && isLoggedIn == signedIn) {
+      _ledgerRows.value = rows;
+      if (signedIn && rows.isNotEmpty) {
+        _knownLedgers.value = {
+          for (final row in rows.whereType<Map>())
+            '${row['id'] ?? ''}': (
+              name: '${row['name'] ?? ''}',
+              readOnly: row['role'] == 'viewer',
+            ),
+        };
+      }
+    }
     return rows;
   }
+
+  /// 這次登入以來最近一次讀到的帳本，用識別碼查。還沒讀到時是 null，
+  /// 這時不能說哪一本已經不在了。
+  ValueListenable<Map<String, KnownLedger>?> get knownLedgers => _knownLedgers;
+  final _knownLedgers = ValueNotifier<Map<String, KnownLedger>?>(null);
 
   /// 只有成功載入清單，且期間沒有另選帳本時，才回到個人帳本。
   Future<bool> resetMissingActiveLedger(
@@ -1235,6 +1699,20 @@ class ApiClient {
     return _activeLedgerReadOnly.value;
   }
 
+  /// 向伺服器確認 [ledgerId] 是不是唯讀。等的時候可能換了帳本，所以看的是指定的那本，
+  /// 不是目前選的。問不到時，還在同一本就用已經知道的，不然交給伺服器把關。
+  Future<bool> isLedgerReadOnly(String ledgerId) async {
+    if (isPersonalLedgerId(ledgerId)) return false;
+    try {
+      return _roleOf(ledgerId, await ledgers()) == 'viewer';
+    } catch (_) {
+      return ledgerId == _activeLedgerId && activeLedgerReadOnly;
+    }
+  }
+
+  static String _roleOf(String ledgerId, List<dynamic> rows) =>
+      '${rows.whereType<Map>().where((row) => '${row['id'] ?? ''}' == ledgerId).firstOrNull?['role'] ?? ''}';
+
   /// 依帳本清單更新目前帳本的唯讀狀態；選取的帳本已不在清單中時視為
   /// 個人帳本（可寫），避免殘留的 viewer 狀態永久鎖住寫入。
   void updateLedgerRoleState(List<dynamic> rows) {
@@ -1243,12 +1721,7 @@ class ApiClient {
       _activeLedgerReadOnly.value = false;
       return;
     }
-    final selected = rows
-        .where((e) => e is Map && '${e['id'] ?? ''}' == active)
-        .toList();
-    _activeLedgerReadOnly.value =
-        selected.isNotEmpty &&
-        '${(selected.first as Map)['role'] ?? ''}' == 'viewer';
+    _activeLedgerReadOnly.value = _roleOf(active, rows) == 'viewer';
   }
 
   /// 建立空白共享帳本。
@@ -1266,6 +1739,52 @@ class ApiClient {
   /// 帳本成員清單。
   Future<Map<String, dynamic>> ledgerMembers(String ledgerId) =>
       _getMap('/api/ledgers/${Uri.encodeComponent(ledgerId)}/members');
+
+  String _ledgerPath(String id, [String rest = '']) =>
+      '/api/ledgers/${Uri.encodeComponent(id)}$rest';
+
+  /// 改名，只有擁有者可以。舊的伺服器沒有這個路徑。
+  Future<void> renameLedger(String id, String name) =>
+      _send('PATCH', _ledgerPath(id), body: {'name': name});
+
+  /// 永久刪除，只有擁有者可以。每一次都要五分鐘內登入過，舊的伺服器沒有這個路徑。
+  Future<void> deleteLedger(String id, String confirmName) =>
+      _send('DELETE', _ledgerPath(id), body: {'confirmName': confirmName});
+
+  /// 寄邀請信。[role] 是 `editor` 或 `viewer`。寄信可能要等一陣子。
+  Future<void> inviteLedgerMember(String id, String email, String role) =>
+      _send(
+        'POST',
+        _ledgerPath(id, '/members'),
+        body: {'email': email, 'role': role},
+        timeout: const Duration(seconds: 60),
+      );
+
+  Future<void> setLedgerMemberRole(String id, String userId, String role) =>
+      _send(
+        'PATCH',
+        _ledgerPath(id, '/members'),
+        body: {'userId': userId, 'role': role},
+      );
+
+  Future<void> removeLedgerMember(String id, String userId) =>
+      _send('DELETE', _ledgerPath(id, '/members'), body: {'userId': userId});
+
+  Future<void> transferLedger(String id, String userId) =>
+      _send('POST', _ledgerPath(id, '/transfer'), body: {'userId': userId});
+
+  Future<List<dynamic>> ledgerInvitations(String id) =>
+      _getList(_ledgerPath(id, '/invitations'));
+
+  Future<void> revokeLedgerInvitation(String id, String invitationId) => _send(
+    'DELETE',
+    _ledgerPath(id, '/invitations'),
+    body: {'invitationId': invitationId},
+  );
+
+  /// 誰做了什麼，只有擁有者看得到。
+  Future<List<dynamic>> ledgerAudit(String id) =>
+      _getList(_ledgerPath(id, '/audit?limit=50'));
 
   /// 離開共享帳本（owner 需先移交）。
   Future<void> leaveLedger(String ledgerId) =>
@@ -1285,6 +1804,14 @@ class ApiClient {
 
   Future<void> deleteReportSchedule(String id) =>
       _send('DELETE', '/api/user/report-schedules/$id');
+
+  /// 立刻寄一封（僅管理員）。回傳 `{ status, sent, failed, skipped, reason }`；
+  /// 寄信可能要等一陣子。
+  Future<Map<String, dynamic>> runReportSchedule(String id) => _getMapFromSend(
+    'POST',
+    '/api/admin/report-schedules/$id/run-now',
+    timeout: const Duration(seconds: 60),
+  );
 
   // ── 管理員：系統設定 ────────────────────────────────────────
   /// 取得系統設定（僅管理員）。回傳 `{ publicRegistration,
@@ -1312,9 +1839,13 @@ class ApiClient {
     Map<String, dynamic> body,
   ) => _getMapFromSend('PUT', '/api/admin/users/$id', body: body);
 
-  /// 刪除使用者（僅管理員）。
-  Future<void> adminDeleteUser(String id) =>
-      _send('DELETE', '/api/admin/users/$id');
+  /// 刪除使用者（僅超級管理員）。有照片沒刪乾淨時回傳 `warning`。
+  /// 照片要一起清掉，多的時候比較久。
+  Future<Map<String, dynamic>> adminDeleteUser(String id) => _getMapFromSend(
+    'DELETE',
+    '/api/admin/users/${Uri.encodeComponent(id)}',
+    timeout: _long,
+  );
 
   // ── 管理員：登入稽核 ────────────────────────────────────────
   /// 管理員登入稽核（僅管理員）。回傳 `{ logs: [...] }`。
@@ -1323,18 +1854,36 @@ class ApiClient {
     return r is Map && r['logs'] is List ? r['logs'] as List : [];
   }
 
+  /// 後台首頁要看的狀態，只能讀。[path] 是 `/api/admin/` 之後的部分或完整路徑。
+  Future<dynamic> adminStatus(String path) =>
+      _send('GET', path.startsWith('/') ? path : '/api/admin/$path');
+
   // ── 管理員：維運動作 ────────────────────────────────────────
+  /// 照片和股價可能要做好幾分鐘，太早放棄會看不到結果。
+  static const _long = Duration(minutes: 10);
+
   /// 立即觸發一次股價更新（略過交易時段閘門，僅管理員）。
-  Future<Map<String, dynamic>> adminRunStockPriceUpdate() =>
-      _getMapFromSend('POST', '/api/admin/stock-price-update/run-now');
+  Future<Map<String, dynamic>> adminRunStockPriceUpdate() => _getMapFromSend(
+    'POST',
+    '/api/admin/stock-price-update/run-now',
+    timeout: _long,
+  );
 
   /// 重新壓縮 S3 交易照片（僅管理員）。
   Future<Map<String, dynamic>> adminCompressTransactionPhotos() =>
-      _getMapFromSend('POST', '/api/admin/transaction-photos/compress');
+      _getMapFromSend(
+        'POST',
+        '/api/admin/transaction-photos/compress',
+        timeout: _long,
+      );
 
   /// 批次加密既有明文交易照片（僅管理員）。
   Future<Map<String, dynamic>> adminEncryptTransactionPhotos() =>
-      _getMapFromSend('POST', '/api/admin/transaction-photos/encrypt');
+      _getMapFromSend(
+        'POST',
+        '/api/admin/transaction-photos/encrypt',
+        timeout: _long,
+      );
 
   /// 伺服器時間快照（僅管理員）。
   Future<Map<String, dynamic>> adminServerTime() =>
@@ -1343,4 +1892,8 @@ class ApiClient {
   /// NTP 同步伺服器時間（僅管理員）。
   Future<Map<String, dynamic>> adminNtpSync() =>
       _getMapFromSend('POST', '/api/admin/server-time/ntp-sync');
+
+  /// 清除上次和標準時間比對的結果。
+  Future<void> adminResetTimeOffset() =>
+      _send('PUT', '/api/admin/server-time', body: {'mode': 'reset'});
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"regexp"
@@ -44,6 +45,12 @@ var orderBy = map[string]string{
 	"category": "cat.name %s, t.date DESC",
 }
 
+// rowColumns 是清單每一列的欄位，還要經過 addFields。t 是交易，r 是產生它的固定收支。
+const rowColumns = `t.*,
+			COALESCE(NULLIF(r.note, ''), '（未命名配方）') AS source_recurring_name,
+			(SELECT COUNT(*) FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id) AS attachment_count,
+			(SELECT ta.id FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id ORDER BY ta.created_at ASC LIMIT 1) AS first_attachment_id`
+
 type listResponse struct {
 	Data       []map[string]any `json:"data"`
 	Items      []map[string]any `json:"items"`
@@ -52,6 +59,7 @@ type listResponse struct {
 	PageSize   int              `json:"pageSize"`
 	TotalPages int64            `json:"totalPages"`
 	Sort       string           `json:"sort"`
+	Summary    *listSummary     `json:"summary,omitempty"` // summary=1 才有
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -103,10 +111,7 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 			return err
 		}
 		columns, join := invoiceColumns(q, id)
-		rows, err := tx.Query(r.Context(), fmt.Sprintf(`SELECT t.*,
-			COALESCE(NULLIF(r.note, ''), '（未命名配方）') AS source_recurring_name,
-			(SELECT COUNT(*) FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id) AS attachment_count,
-			(SELECT ta.id FROM transaction_attachments ta WHERE ta.transaction_id = t.id AND ta.user_id = t.user_id ORDER BY ta.created_at ASC LIMIT 1) AS first_attachment_id%s
+		rows, err := tx.Query(r.Context(), fmt.Sprintf(`SELECT `+rowColumns+`%s
 			FROM %s%s WHERE %s ORDER BY %s, t.id ASC LIMIT %d OFFSET %s`,
 			columns, from, join, f.where, fmt.Sprintf(orderBy[field], direction), size, store.JSNumber(offset)), f.args...)
 		if err != nil {
@@ -114,6 +119,11 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 		}
 		if out.Items, err = pgx.CollectRows(rows, store.RowMap); err != nil {
 			return err
+		}
+		if q.get("summary") == "1" {
+			if out.Summary, err = f.summarize(r.Context(), tx, out.Items); err != nil {
+				return err
+			}
 		}
 		return addFields(r.Context(), tx, id.OwnerID, out.Items, f.reportAmount)
 	})
@@ -142,8 +152,9 @@ func invoiceColumns(q query, id auth.Identity) (columns, join string) {
 type filter struct {
 	where string
 	args  []any
-	// reportAmount 只有依報表分類篩選時才有：發票拆到這些分類的金額。
+	// reportAmount 只有依報表分類篩選時才有：發票拆到這些分類的金額。splitIDs 是有拆分的交易。
 	reportAmount func(row map[string]any) float64
+	splitIDs     []string
 }
 
 // add 接上一個條件，clause 的 ? 會換成參數編號。
@@ -187,7 +198,7 @@ func newFilter(ctx context.Context, tx pgx.Tx, ownerID, today string, q query) (
 		f.add(" AND t.account_id = ?", account)
 	}
 	if keyword := jsin.Trim(q.get("keyword")); keyword != "" {
-		f.add(" AND LOWER(t.note) LIKE LOWER(?)", "%"+keyword+"%") // Node 沒有跳脫 % 與 _，可以當萬用字元
+		f.addKeyword(ownerID, keyword)
 	}
 	if ids := tags.DedupeIDs(strings.Split(q.get("tagIds"), ",")); len(ids) > 0 {
 		if err := tags.AssertUsable(ctx, tx, ownerID, ids, false); err != nil {
@@ -197,7 +208,37 @@ func newFilter(ctx context.Context, tx pgx.Tx, ownerID, today string, q query) (
 		f.where += sql
 		f.args = append(f.args, args...)
 	}
+	if q.get("mergeTransfers") == "1" {
+		f.mergeTransfers()
+	}
 	return f, nil
+}
+
+// mergeTransfers 讓一筆轉帳只列一次。轉出那一列也符合條件時，略過轉入那一列；
+// 只看某個帳戶之類只有一邊符合的情況照樣列出。子查詢裡的 t 是另一邊，條件與參數完全相同。
+func (f *filter) mergeTransfers() {
+	f.where += ` AND NOT (t.type = 'transfer_in' AND COALESCE(t.linked_id, '') IN (
+		SELECT t.id FROM transactions t WHERE ` + f.where + ` AND t.type = 'transfer_out'))`
+}
+
+var amountPattern = regexp.MustCompile(`\A[0-9][0-9,]*(\.[0-9]+)?\z`)
+
+// addKeyword 找備註、分類、父分類、帳戶與標籤的名稱，輸入數字時也找相同的金額。
+// % 與 _ 沒有跳脫，可以當萬用字元（和 v6 相同）。
+func (f *filter) addKeyword(ownerID, keyword string) {
+	like := "%" + keyword + "%"
+	clause, args := `LOWER(t.note) LIKE LOWER(?)
+		OR t.category_id IN (SELECT k.id FROM categories k LEFT JOIN categories up ON up.id = k.parent_id AND up.user_id = k.user_id
+			WHERE k.user_id = ? AND (LOWER(k.name) LIKE LOWER(?) OR LOWER(up.name) LIKE LOWER(?)))
+		OR t.account_id IN (SELECT k.id FROM accounts k WHERE k.user_id = ? AND LOWER(k.name) LIKE LOWER(?))
+		OR t.id IN (SELECT l.transaction_id FROM transaction_tag_links l JOIN transaction_tags k ON k.id = l.tag_id AND k.user_id = l.user_id
+			WHERE k.user_id = ? AND LOWER(k.name) LIKE LOWER(?))`, []any{like, ownerID, like, like, ownerID, like, ownerID, like}
+	if amountPattern.MatchString(keyword) {
+		amount := strings.ReplaceAll(keyword, ",", "")
+		clause += " OR t.amount = ?::text::numeric OR t.original_amount = ?::text::numeric"
+		args = append(args, amount, amount)
+	}
+	f.add(" AND ("+clause+")", args...)
 }
 
 func (f *filter) addCategory(ctx context.Context, tx pgx.Tx, ownerID, from, to string, q query) error {
@@ -226,6 +267,7 @@ func (f *filter) addCategory(ctx context.Context, tx pgx.Tx, ownerID, from, to s
 		report := splitShares(shares, ids)
 		args = append(append([]any{report.matches}, args...), report.classified)
 		f.add(" AND (t.id = ANY(?::text[]) OR ("+original+" AND NOT (t.id = ANY(?::text[]))))", args...)
+		f.splitIDs = slices.AppendSeq([]string{}, maps.Keys(report.amounts)) // 不能是 nil，SQL 會當成 NULL
 		f.reportAmount = func(row map[string]any) float64 {
 			split, ok := report.amounts[text(row["id"])]
 			if !ok {

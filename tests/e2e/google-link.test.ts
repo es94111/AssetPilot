@@ -11,7 +11,7 @@ const component = (result: string) => `window.google = { accounts: { oauth2: { i
 
 async function openSecuritySettings(page: Page) {
   await page.goto('/settings/account');
-  await page.getByText('帳號與安全', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: '登入方式', exact: true })).toBeVisible();
 }
 
 test.beforeEach(async ({ authedPage: page }) => {

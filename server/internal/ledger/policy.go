@@ -8,10 +8,10 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 )
 
-// dataPaths 對應 LEDGER_DATA_API_PREFIXES：這些 API 的資料屬於帳本，不屬於登入者。
+// dataPaths 對應 LEDGER_DATA_API_PREFIXES：這些 API 的資料屬於帳本，不屬於登入者。/api/home 與 /api/net-worth 是 Node 沒有的。
 var dataPaths = []string{
 	"/api/accounts", "/api/calendar", "/api/categories",
-	"/api/credit-card-repayment-summaries", "/api/dashboard", "/api/budgets",
+	"/api/credit-card-repayment-summaries", "/api/dashboard", "/api/home", "/api/net-worth", "/api/budgets",
 	"/api/goals", "/api/repayment-plans", "/api/recurring", "/api/reports", "/api/transactions", "/api/tags", "/api/imports/progress",
 	"/api/stocks", "/api/stock-transactions", "/api/stock-dividends",
 	"/api/stock-recurring", "/api/stock-realized", "/api/stock-realized-pl",

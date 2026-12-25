@@ -25,6 +25,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/invoices"
 	"github.com/es94111/AssetPilot/server/internal/keyrotation"
 	"github.com/es94111/AssetPilot/server/internal/push"
+	"github.com/es94111/AssetPilot/server/internal/statsreport"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/webhooks"
 )
@@ -82,6 +83,8 @@ func New(d *core.Deps, o Options) *Scheduler {
 		_, err := push.From(d).RunAll(ctx)
 		return err
 	}})
+	// Node 要等本人打開網站才會寄，那天沒打開就收不到。
+	add(config.JobReports, job{every: statsreport.Interval, atStart: true, limit: time.Hour, run: statsreport.From(d).RunAll})
 	if backups := backup.From(d); backups.ResticConfigured() {
 		// 備份的時間由 backup 自己限制，大型備份庫的第一次備份可能要好幾個小時。
 		add(config.JobRestic, job{every: resticInterval, atStart: true, wake: backups.ResticWake(), run: backups.ResticTick})

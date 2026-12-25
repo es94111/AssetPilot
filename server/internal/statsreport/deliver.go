@@ -176,6 +176,12 @@ func (s *Service) claim(ctx context.Context, a attempt, seen dbq.ReportSchedule,
 				return err
 			}
 		}
+		if err := store.HoldLedger(ctx, tx, ledgerID); errors.Is(err, store.ErrLedgerGone) { // 帳本剛被刪除，排程也一起刪了
+			stopped = &Result{Status: "not_found", Reason: "排程不存在"}
+			return nil
+		} else if err != nil {
+			return err
+		}
 		if row.Freq == monthly {
 			n, err := claimMonth(ctx, tx, dbq.StatsReportClaimMonthParams{
 				ID: logID, UserID: user.ID, LedgerID: ledgerID, YearMonth: month, ScheduleID: a.id, SentAt: usertime.ISO(a.at),

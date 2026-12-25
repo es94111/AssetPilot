@@ -50,6 +50,10 @@ type Case struct {
 	Timestamps   []string          `json:"timestamps,omitempty"` // 格式檢查與逐欄比對都要通過
 	// Messages 是 Go 刻意換成固定訊息的欄位，例如不送出資料庫的原文。兩邊都要有文字，但不必相同。
 	Messages []string `json:"messages,omitempty"`
+	// Added 是 Go 新增、Node 沒有的欄位，清單的位置寫成 *，例如 /stocks/*/quoteDate。只放行 Node 沒有而 Go 有的情況。
+	Added []string `json:"added,omitempty"`
+	// Changed 是 Go 刻意改變算法的金額，寫法和 Added 相同，也可以指定清單的某個位置。兩邊都要是數字，但不必相同。
+	Changed []string `json:"changed,omitempty"`
 }
 
 type Side struct {

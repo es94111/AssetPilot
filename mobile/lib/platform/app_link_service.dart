@@ -5,6 +5,11 @@ import 'package:flutter/services.dart';
 
 import 'platform_info.dart';
 
+/// 使用者在等瀏覽器時按了「取消」。不是登入失敗，不用說明原因。
+class SignInCancelled implements Exception {
+  const SignInCancelled();
+}
+
 /// 跨平台的深層連結／App Link 收發點。
 ///
 /// ## 為什麼 iOS 要自己走原生通道
@@ -54,8 +59,9 @@ class AppLinkService {
   static const EventChannel _nativeChannel = EventChannel(eventChannelName);
 
   /// iOS 原生方法通道（取回冷啟動連結）。
-  static const MethodChannel _nativeMethodChannel =
-      MethodChannel(methodChannelName);
+  static const MethodChannel _nativeMethodChannel = MethodChannel(
+    methodChannelName,
+  );
 
   StreamSubscription<dynamic>? _subscription;
   final StreamController<Uri> _controller = StreamController<Uri>.broadcast();
@@ -81,10 +87,7 @@ class AppLinkService {
     }
 
     // Android／其他平台：沿用 app_links。
-    _subscription = _appLinks.uriLinkStream.listen(
-      _handle,
-      onError: (_) {},
-    );
+    _subscription = _appLinks.uriLinkStream.listen(_handle, onError: (_) {});
   }
 
   /// 取回冷啟動時系統帶來的連結（App 尚未執行就被喚醒）。

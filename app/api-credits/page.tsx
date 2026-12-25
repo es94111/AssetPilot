@@ -1,231 +1,93 @@
-import {
-  ArrowLeft, ArrowUpRight, ChartLine, CloudUpload, Copyright,
-  Database, FileText, House, Info, Key, Layers, Mail, MapPin, Plug,
-  ShieldCheck, TrendingUp, UserCheck
-} from 'lucide-react';
-import type { ComponentType, SVGProps } from 'react';
-
-type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string; strokeWidth?: number | string }>;
-
-import externalApisData from '../../lib/external-apis.json';
+import { ArrowUpRight, Info } from 'lucide-react';
+import Link from 'next/link';
+import externalApisData from '@/lib/external-apis.json';
+import { EntryPage, EntrySky } from '@/components/public/EntrySky';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 
-// 資料端以 kebab 名稱字串描述圖示，於此解析為 lucide 元件。
-const API_CREDIT_ICONS: Record<string, LucideIcon> = {
-  'arrow-left': ArrowLeft,
-  'chart-line': ChartLine,
-  'cloud-upload': CloudUpload,
-  'copyright': Copyright,
-  'database': Database,
-  'file-text': FileText,
-  'house': House,
-  'key': Key,
-  'layers': Layers,
-  'mail': Mail,
-  'map-pin': MapPin,
-  'plug': Plug,
-  'shield-check': ShieldCheck,
-  'trending-up': TrendingUp,
-  'user-check': UserCheck,
-};
-
-function ApiCreditIcon({ name, size = 15 }: { name: string; size?: number }) {
-  const Icon = API_CREDIT_ICONS[name] ?? Info;
-  return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />;
-}
-
 export async function generateMetadata() {
-  const t = getTranslator();
-  return {
-    title: t('public.apiCreditsPage.metadataTitle'),
-  };
+  return { title: getTranslator()('public.apiCreditsPage.metadataTitle') };
 }
 
-type T = ReturnType<typeof getTranslator>;
+const USES = ['fx', 'stock', 'audit', 'login', 'backup', 'email', 'receipt', 'notifications'] as const;
+const KINDS = ['data', 'auth', 'email', 'backup'] as const;
+const of = (kind: string) => externalApisData.filter((api) => api.category === kind);
 
-function getUsageNotes(t: T) {
-  return [
-    { icon: 'trending-up', title: t('public.apiCreditsPage.usageNotes.fx.title'), text: t('public.apiCreditsPage.usageNotes.fx.text') },
-    { icon: 'chart-line', title: t('public.apiCreditsPage.usageNotes.stock.title'), text: t('public.apiCreditsPage.usageNotes.stock.text') },
-    { icon: 'map-pin', title: t('public.apiCreditsPage.usageNotes.audit.title'), text: t('public.apiCreditsPage.usageNotes.audit.text') },
-    { icon: 'user-check', title: t('public.apiCreditsPage.usageNotes.login.title'), text: t('public.apiCreditsPage.usageNotes.login.text') },
-    { icon: 'cloud-upload', title: t('public.apiCreditsPage.usageNotes.backup.title'), text: t('public.apiCreditsPage.usageNotes.backup.text') },
-    { icon: 'mail', title: t('public.apiCreditsPage.usageNotes.email.title'), text: t('public.apiCreditsPage.usageNotes.email.text') },
-    { icon: 'file-text', title: t('public.apiCreditsPage.usageNotes.receipt.title'), text: t('public.apiCreditsPage.usageNotes.receipt.text') },
-    { icon: 'plug', title: t('public.apiCreditsPage.usageNotes.notifications.title'), text: t('public.apiCreditsPage.usageNotes.notifications.text') },
-  ];
-}
-
-const SERVICE_KINDS = [
-  { id: 'data', icon: 'database' },
-  { id: 'auth', icon: 'key' },
-  { id: 'email', icon: 'mail' },
-  { id: 'backup', icon: 'cloud-upload' },
-] as const;
-
+/** 會連到哪些外部服務、什麼時候連、送出什麼。版面和條款、隱私權相同：上面一條天空，標題在左、內容在右。 */
 export default function ApiCreditsPage() {
   const t = getTranslator();
-  const usageNotes = getUsageNotes(t);
-  const attributionServices = externalApisData.filter((api) => api.attribution).length;
-
+  const page = (key: string, vars?: Record<string, string | number>) => t(`public.apiCreditsPage.${key}` as Parameters<typeof t>[0], vars);
+  const kinds = KINDS.map((kind) => t('ui.outside.credits.kind', { name: page(`serviceKinds.${kind}`), count: of(kind).length })).join('、');
   return (
-    <div className="public-info-page min-h-screen bg-slate-950 text-slate-100">
-      <nav className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-5 sm:px-6">
-          <a href="/" className="inline-flex items-center gap-2.5 text-base font-bold text-white">
-            <img src="/logo.svg" alt="AssetPilot" className="h-7 w-7" />
+    <EntryPage>
+      <header className="entry-air entry-band">
+        <EntrySky />
+        <div className="mx-auto max-w-content px-4 pt-2 tablet:px-8">
+          <Link href="/" className="type-row inline-flex min-h-11 items-center gap-2.5 font-semibold" aria-label={`AssetPilot ${t('public.common.backHome')}`}>
+            <img src="/logo.svg" alt="" width="32" height="32" className="size-8" />
             AssetPilot
-          </a>
-          <a
-            href="/"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-sky-300/30 px-3.5 text-xs font-semibold text-sky-200 transition hover:border-sky-200/50 hover:bg-white/5 hover:text-white"
-          >
-            <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
-            {t('public.common.backHome')}
-          </a>
-        </div>
-      </nav>
-
-      <header className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12 sm:px-6 sm:pb-10 sm:pt-16">
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
-          <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--success-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--success)]">
-              <Plug size={14} strokeWidth={1.8} aria-hidden="true" />
-              {t('public.apiCreditsPage.badge')}
-            </div>
-            <h1 className="max-w-3xl text-3xl font-extrabold leading-tight text-white sm:text-4xl">
-              {t('public.apiCreditsPage.title')}
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm/7 text-slate-300 sm:text-base/8">
-              {t('public.apiCreditsPage.description')}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { label: t('public.apiCreditsPage.stats.externalServices'), value: externalApisData.length, icon: 'layers' },
-
-              { label: t('public.apiCreditsPage.stats.attributionRequired'), value: attributionServices, icon: 'copyright' },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-4 text-center shadow-sm backdrop-blur">
-                <ApiCreditIcon name={item.icon} />
-                <p className="mt-2 text-2xl font-bold text-white">{item.value}</p>
-                <p className="mt-1 text-[11px] font-medium text-slate-400">{item.label}</p>
-              </div>
-            ))}
-          </div>
+          </Link>
+          <h1 className="entry-heading mt-8">{page('title')}</h1>
+          <p className="type-row mt-2 max-w-[38em] font-normal text-pretty text-sky-text2">{page('description')}</p>
+          <p className="type-sub mt-2 text-sky-text2">{t('public.common.lastUpdated', { date: t('public.common.dates.apiCredits') })}</p>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-6">
-        <section className="mb-5 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-          {SERVICE_KINDS.map((kind) => (
-            <div key={kind.id} className="rounded-xl border border-white/10 bg-white/[0.05] p-5 shadow-sm backdrop-blur">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-slate-400">{t(`public.apiCreditsPage.serviceKinds.${kind.id}`)}</p>
-                  <p className="mt-1 text-2xl font-bold text-white">{externalApisData.filter((api) => api.category === kind.id).length}</p>
-                </div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-300/10 text-sky-200">
-                  <ApiCreditIcon name={kind.icon} />
-                </span>
-              </div>
-            </div>
-          ))}
-        </section>
-
-        <section className="mb-5 rounded-xl border border-white/10 bg-white/[0.05] p-5 shadow-sm backdrop-blur sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-white">{t('public.apiCreditsPage.transparencyTitle')}</h2>
-              <p className="mt-2 max-w-2xl text-sm/7 text-slate-300">
-                {t('public.apiCreditsPage.transparencyText')}
-              </p>
-            </div>
-            <span data-tone="success" className="inline-flex w-fit items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--success-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--success)]">
-              <ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />
-              {t('public.apiCreditsPage.minNecessary')}
-            </span>
-          </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {usageNotes.map((note) => (
-              <div key={note.title} className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-sky-300/10 text-sky-200">
-                  <ApiCreditIcon name={note.icon} />
-                </div>
-                <h3 className="text-sm font-bold text-white">{note.title}</h3>
-                <p className="mt-2 text-sm/6 text-slate-300">{note.text}</p>
+      <main className="mx-auto grid w-full max-w-content gap-y-14 px-4 pt-6 tablet:px-8 desktop:pt-10">
+        <Part id="uses" title={t('ui.outside.credits.when')} hint={page('transparencyText')}>
+          <dl>
+            {USES.map((use) => (
+              <div key={use} className="grid gap-x-8 gap-y-1 border-t border-line py-4 first:border-t-0 first:pt-0 tablet:grid-cols-[9rem_minmax(0,1fr)]">
+                <dt className="type-section">{page(`usageNotes.${use}.title`)}</dt>
+                <dd className="type-row max-w-[38em] font-normal text-pretty text-text2">{page(`usageNotes.${use}.text`)}</dd>
               </div>
             ))}
-          </div>
-        </section>
-
-        <section className="mb-5 rounded-xl border border-white/10 bg-white/[0.05] p-5 shadow-sm backdrop-blur sm:p-6">
-          <div className="flex flex-col gap-3 border-b border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-white">{t('public.apiCreditsPage.serviceListTitle')}</h2>
-              <p className="mt-2 text-sm/7 text-slate-300">
-                {t('public.apiCreditsPage.serviceSummary', { total: externalApisData.length })}
-              </p>
-            </div>
-            <a
-              href="/privacy"
-              className="inline-flex min-h-9 w-fit items-center gap-2 rounded-lg border border-sky-300/25 px-3.5 text-xs font-semibold text-sky-200 transition hover:border-sky-200/50 hover:bg-white/5 hover:text-white"
-            >
-              <ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />
-              {t('public.common.privacy')}
-            </a>
-          </div>
-
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {externalApisData.map((api) => (
-              <article key={api.name} className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-bold text-white">{api.name}</h3>
-                    <p className="mt-2 text-sm/7 text-slate-300">{api.description}</p>
-                  </div>
-                  <a
-                    href={api.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-sky-200 transition hover:border-sky-200/50 hover:bg-white/5 hover:text-white"
-                  >
-                    {t('public.apiCreditsPage.officialSite')}
-                    <ArrowUpRight size={11} strokeWidth={1.8} aria-hidden="true" />
-                  </a>
-                </div>
-
-                {api.attribution && (
-                  <div className="mt-4 rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-sm/6 text-[var(--today-text)]">
-                    <Info size={14} strokeWidth={1.8} aria-hidden="true" className="me-2 inline" />
-                    {api.attribution}
-                  </div>
-                )}
-              </article>
+          </dl>
+        </Part>
+        <Part id="services" title={t('ui.outside.credits.list')} hint={t('ui.outside.credits.counts', { total: externalApisData.length, kinds, marked: externalApisData.filter((api) => api.attribution).length })}>
+          <div className="grid gap-6">
+            {KINDS.map((kind) => (
+              <section key={kind} aria-labelledby={`kind-${kind}`}>
+                <h3 id={`kind-${kind}`} className="type-body mb-2 font-semibold text-text2">{page(`serviceKinds.${kind}`)}</h3>
+                <ul className="rounded-card bg-surface px-4 shadow-card tablet:px-5 dark:border dark:border-line forced-colors:border">
+                  {of(kind).map((api) => (
+                    <li key={api.name} className="flex flex-wrap items-center gap-x-6 border-t border-line py-3 first:border-t-0">
+                      <div className="min-w-0 flex-1 basis-60">
+                        <h4 className="type-section [overflow-wrap:anywhere]">{api.name}</h4>
+                        <p className="type-row mt-0.5 font-normal text-pretty text-text2">{api.description}</p>
+                        {api.attribution && <p className="type-body mt-2 flex gap-2 text-text"><Info aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-[1.125rem] shrink-0 text-text2" />{api.attribution}</p>}
+                      </div>
+                      <a href={api.url} target="_blank" rel="noreferrer" aria-label={t('ui.outside.credits.site', { name: api.name })} className="type-body inline-flex min-h-12 items-center gap-1 rounded-tag font-semibold text-accent-text underline-offset-4 hover:underline">
+                        {page('officialSite')}<ArrowUpRight aria-hidden="true" className="size-4" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
           </div>
-        </section>
-
-        <footer className="border-t border-white/10 pt-6 text-center text-xs text-slate-400">
-          <p>{t('public.common.lastUpdated', { date: t('public.common.dates.apiCredits') })}</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-5">
-            <a href="/privacy" className="inline-flex items-center gap-1.5 text-sky-200">
-              <ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />
-              {t('public.common.privacy')}
-            </a>
-            <a href="/terms" className="inline-flex items-center gap-1.5 text-sky-200">
-              <FileText size={14} strokeWidth={1.8} aria-hidden="true" />
-              {t('public.common.terms')}
-            </a>
-            <a href="/" className="inline-flex items-center gap-1.5 text-sky-200">
-              <House size={14} strokeWidth={1.8} aria-hidden="true" />
-              {t('public.common.backHome')}
-            </a>
-          </div>
-        </footer>
+          <p className="type-body mt-4 text-text2">{page('serviceSummary', { total: externalApisData.length })}</p>
+        </Part>
       </main>
-    </div>
+
+      <footer className="mx-auto mt-14 w-full max-w-content px-4 pb-6 tablet:px-8">
+        <nav aria-label={t('ui.entry.home.footerNav')} className="type-body flex flex-wrap gap-x-6 border-t border-line pt-3 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-accent-text [&_a:hover]:underline [&_a]:underline-offset-4">
+          <Link href="/privacy">{t('public.common.privacy')}</Link>
+          <Link href="/terms">{t('public.common.terms')}</Link>
+          <Link href="/">{t('public.common.backHome')}</Link>
+        </nav>
+      </footer>
+    </EntryPage>
+  );
+}
+
+function Part({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid gap-x-12 gap-y-5 desktop:grid-cols-[18rem_minmax(0,1fr)]">
+      <div>
+        <h2 id={id} className="entry-heading scroll-mt-8">{title}</h2>
+        <p className="type-body mt-2 max-w-[38em] text-pretty text-text2">{hint}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }

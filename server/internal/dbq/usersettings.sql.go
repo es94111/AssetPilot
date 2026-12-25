@@ -99,6 +99,17 @@ func (q *Queries) UsersettingsLockCurrency(ctx context.Context, userID string) (
 	return i, err
 }
 
+const usersettingsLockDashboard = `-- name: UsersettingsLockDashboard :one
+SELECT dashboard_layout FROM user_settings WHERE user_id = $1 FOR UPDATE
+`
+
+func (q *Queries) UsersettingsLockDashboard(ctx context.Context, userID string) (*string, error) {
+	row := q.db.QueryRow(ctx, usersettingsLockDashboard, userID)
+	var dashboard_layout *string
+	err := row.Scan(&dashboard_layout)
+	return dashboard_layout, err
+}
+
 const usersettingsLockTimezone = `-- name: UsersettingsLockTimezone :one
 SELECT timezone FROM users WHERE id = $1 FOR NO KEY UPDATE
 `
@@ -170,6 +181,21 @@ func (q *Queries) UsersettingsRepairDefaultCurrency(ctx context.Context, arg Use
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const usersettingsSetDashboard = `-- name: UsersettingsSetDashboard :exec
+UPDATE user_settings SET dashboard_layout = $1::text WHERE user_id = $2
+`
+
+type UsersettingsSetDashboardParams struct {
+	DashboardLayout string
+	UserID          string
+}
+
+// 首頁的設定沒有版本，也不動 updated_at：那是幣別設定的版本。
+func (q *Queries) UsersettingsSetDashboard(ctx context.Context, arg UsersettingsSetDashboardParams) error {
+	_, err := q.db.Exec(ctx, usersettingsSetDashboard, arg.DashboardLayout, arg.UserID)
+	return err
 }
 
 const usersettingsSetDefaultCurrency = `-- name: UsersettingsSetDefaultCurrency :exec

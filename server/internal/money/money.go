@@ -124,6 +124,22 @@ func TWD(original float64, rate string) (float64, error) {
 	return total.Float64()
 }
 
+// Product 是原幣金額乘上匯率，不取整。只用在要能換回原幣的地方，見 recurring.stored。
+func Product(original float64, rate string) (float64, error) {
+	amount, err := new(apd.Decimal).SetFloat64(original)
+	if err != nil {
+		return 0, err
+	}
+	parsed, err := ParseDecimal(rate)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := Default.Mul(amount, amount, parsed); err != nil {
+		return 0, err
+	}
+	return amount.Float64()
+}
+
 // FromTWD 用這筆交易自己的匯率，把台幣金額換回原幣，四捨五入到小數第 2 位。
 func FromTWD(twd float64, rate string) (float64, error) {
 	divisor, err := ParseDecimal(rate)

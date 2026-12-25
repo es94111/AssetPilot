@@ -110,6 +110,40 @@ func TestReplacedMessages(t *testing.T) {
 	}
 }
 
+// 只放行 Node 沒有、Go 有的指定欄位。
+func TestAddedFields(t *testing.T) {
+	const node = `{"list":[{"id":1},{"id":2}],"sum":{"a":1}}`
+	for body, want := range map[string]int{
+		`{"list":[{"id":1,"day":null},{"id":2,"day":3}],"sum":{"a":1,"b":true}}`: 0, node: 0,
+		`{"list":[{"id":1,"other":1},{"id":2}],"sum":{"a":1}}`:       1,
+		`{"list":[{"id":1,"day":1},{"id":3,"day":1}],"sum":{"a":2}}`: 2, `{"list":[{"day":1},{"id":2}],"sum":{"a":1}}`: 1,
+		`{"list":[{"id":1},{"id":2}],"sum":{"a":1},"day":1}`: 1,
+	} {
+		added := []string{"/list/*/day", "/sum/b"}
+		got, err := Run(responseSide(t, nil, node), responseSide(t, nil, body), []Case{{Name: "a", Method: "GET", Path: "/", Added: added}})
+		if err != nil || len(got) != want {
+			t.Errorf("%s 得到 %v %v", body, got, err)
+		}
+	}
+	if got, err := Run(responseSide(t, nil, `{"day":1}`), responseSide(t, nil, `{}`), []Case{{Name: "a", Method: "GET", Path: "/", Added: []string{"/day"}}}); err != nil || len(got) != 1 {
+		t.Errorf("Go 少了欄位仍是差異，得到 %v %v", got, err)
+	}
+}
+
+// 刻意改變的金額只放行指定的位置，而且兩邊都要是數字。
+func TestChangedNumbers(t *testing.T) {
+	const node = `{"sections":[{"values":[1,2]},{"values":[3]}]}`
+	for body, want := range map[string]int{
+		`{"sections":[{"values":[9,2.5]},{"values":[3]}]}`: 0, `{"sections":[{"values":[1,2]},{"values":[4]}]}`: 1,
+		`{"sections":[{"values":[null,2]},{"values":[3]}]}`: 1, `{"sections":[{"values":["1",2]},{"values":[3]}]}`: 1, `{"sections":[{"values":[1]},{"values":[3]}]}`: 1,
+	} {
+		got, err := Run(responseSide(t, nil, node), responseSide(t, nil, body), []Case{{Name: "c", Method: "GET", Path: "/", Changed: []string{"/sections/0/values/*"}}})
+		if err != nil || len(got) != want {
+			t.Errorf("%s 得到 %v %v", body, got, err)
+		}
+	}
+}
+
 func TestExpectedStatusAndInputs(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Cookie") != "authToken=fixture" {

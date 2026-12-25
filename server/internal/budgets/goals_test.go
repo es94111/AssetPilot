@@ -11,6 +11,7 @@ type goal struct {
 	ID, Name, StartDate, TargetDate                  string
 	AccountID, CategoryID                            *string
 	TargetAmount, ContributedAmount, RemainingAmount float64
+	SavedAtStart                                     *float64
 	Achieved                                         bool
 	CreatedAt, UpdatedAt                             int64
 }
@@ -21,7 +22,7 @@ func TestGoalReadAndWrite(t *testing.T) {
 	pay(t, s, "u", "income", "2026-12-24", "pay", 9000, "account_id = 'bank', amount = 9000") // 未來的收入不能提前計入
 	g := testapi.Read[goal](t, a.Do("u", "POST", "/api/goals", `{"name":" 裝潢 ","targetAmount":"5000","targetDate":"2027-12-31","accountId":"bank"}`), 201)
 	if g.Name != "裝潢" || g.StartDate != "2026-12-23" || g.TargetAmount != 5000 || g.ContributedAmount != 1050 || g.RemainingAmount != 3950 ||
-		g.AccountID == nil || *g.AccountID != "bank" || g.CategoryID != nil || g.CreatedAt == 0 || g.CreatedAt != g.UpdatedAt {
+		g.AccountID == nil || *g.AccountID != "bank" || g.CategoryID != nil || g.CreatedAt == 0 || g.CreatedAt != g.UpdatedAt || g.SavedAtStart == nil || *g.SavedAtStart != 1050 {
 		t.Errorf("新增得到 %+v", g)
 	}
 	path := "/api/goals/" + g.ID
@@ -33,7 +34,7 @@ func TestGoalReadAndWrite(t *testing.T) {
 	pay(t, s, "u", "expense", "2026-12-24", "food", 16, "")
 	edited := testapi.Read[goal](t, a.Do("u", "PUT", path, `{"name":"進修","targetAmount":60,"targetDate":"2027-06-30","categoryId":"food"}`), 200)
 	if edited.Name != "進修" || edited.StartDate != "2026-11-01" || edited.ContributedAmount != 6 || edited.AccountID != nil ||
-		edited.CategoryID == nil || *edited.CategoryID != "food" || edited.CreatedAt != 5 || edited.UpdatedAt <= g.UpdatedAt {
+		edited.CategoryID == nil || *edited.CategoryID != "food" || edited.CreatedAt != 5 || edited.UpdatedAt <= g.UpdatedAt || edited.SavedAtStart == nil || *edited.SavedAtStart != 0 {
 		t.Errorf("修改得到 %+v", edited)
 	}
 	same := func(got string) {

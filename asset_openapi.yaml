@@ -319,6 +319,8 @@ components:
         isDefault: { type: boolean }
         sortOrder: { type: integer }
         parentId: { type: string }
+        usedCount: { type: integer, minimum: 0, description: 有送 usage=1 才有。全部幾筆交易直接記在這個分類，不含子分類 }
+        usedThisYear: { type: integer, minimum: 0, description: 有送 usage=1 才有。日期在今年（帳本的時區）的有幾筆，不含子分類 }
     RateSettings:
       type: object
       required: [autoUpdate, lastSyncedAt]
@@ -439,8 +441,8 @@ components:
       type: object
       required: [id, name, accountId, categoryId, startDate, targetDate, targetAmount, contributedAmount,
                  remainingAmount, progressPercent, expectedAmount, shortfallAmount, behind, achieved,
-                 overdue, daysRemaining, requiredDailyAmount, projectedCompletionDate, createdAt,
-                 updatedAt]
+                 overdue, daysRemaining, requiredDailyAmount, projectedCompletionDate,
+                 createdAt, updatedAt]
       properties:
         id: { type: string }
         name: { type: string }
@@ -459,7 +461,8 @@ components:
         overdue: { type: boolean }
         daysRemaining: { type: integer }
         requiredDailyAmount: { type: number }
-        projectedCompletionDate: { type: [string, "null"] }
+        projectedCompletionDate: { type: [string, "null"], description: 把帳戶原有的餘額也算進速度。要排除時改用 savedAtStart 計算 }
+        savedAtStart: { type: [number, "null"], description: 設定目標那天結束時已經有多少。綁定分類時是 0，沒有綁定或帳戶不在時是 null }
         createdAt: { type: integer }
         updatedAt: { type: integer }
     RepaymentPlanView:
@@ -538,7 +541,8 @@ components:
       properties:
         id: { type: string }
         type: { type: string }
-        amount: { type: number }
+        amount: { type: number, description: 入帳的台幣金額，外幣取整數 }
+        originalAmount: { type: number, description: currency 的金額，到小數第 2 位。修改時送回這個金額，不要用 amount 除以匯率 }
         categoryId: { type: [string, "null"] }
         accountId: { type: [string, "null"] }
         frequency: { type: string }
@@ -581,6 +585,140 @@ components:
         recurringNeedsAttentionCount: { type: integer }
         uncategorizedAmount: { type: number }
         uncategorizedTransactionCount: { type: integer }
+    HomeCategory:
+      type: object
+      required: [categoryId, name, color, amount, previous]
+      properties:
+        categoryId: { type: [string, "null"], description: 父分類。沒有分類時是 null }
+        name: { type: string }
+        color: { type: string }
+        amount: { type: number }
+        previous: { type: number, description: 上期同一段期間的金額，期間和 previous.through 相同 }
+    HomeLayout:
+      type: object
+      required: [order, hidden]
+      properties:
+        order:
+          type: array
+          description: 全部模組的順序
+          items: { $ref: '#/components/schemas/HomeModule' }
+        hidden:
+          type: array
+          items: { $ref: '#/components/schemas/HomeModule' }
+    HomeModule:
+      type: string
+      enum: [recent, spending, netWorth, upcoming, heatmap, invest, goals]
+    Home:
+      type: object
+      required: [today, hour, yearMonth, current, daysInMonth, daysLeft, income, expense, net, expenseAfterToday, budget, previous,
+                 daily, previousDaily, categories, incomeCategories, recent, upcoming, netWorth, todo, layout]
+      properties:
+        today: { type: string, format: date, description: 帳本時區的今天 }
+        hour: { type: number, description: 帳本時區現在幾點，14.5 是下午 2 點半 }
+        yearMonth: { type: string }
+        current: { type: boolean, description: 是不是本月 }
+        daysInMonth: { type: integer }
+        daysLeft: { type: integer, description: 含今天。過去的月份是 0，未來的月份是整個月 }
+        income: { type: number }
+        expense: { type: number, description: 整個月的支出，包含日期在今天以後的 }
+        net: { type: number }
+        expenseAfterToday: { type: number, description: expense 裡日期在今天以後的部分。daily 的合計加上它等於 expense }
+        budget:
+          type: [object, "null"]
+          description: 沒有設定總預算時是 null
+          required: [total, fixedLeft, left, perDay]
+          properties:
+            total: { type: number }
+            fixedLeft: { type: number, description: 到月底以前還沒入帳、會計入統計的固定支出 }
+            left: { type: number, description: total − expense − fixedLeft，可以是負數 }
+            perDay: { type: [number, "null"], description: left ÷ daysLeft，取整到 10 元。left 是負數或過去的月份時是 null }
+        previous:
+          type: [object, "null"]
+          description: 本月比上個月同一天為止，過去的月份比整月。未來的月份是 null
+          required: [through, income, expense]
+          properties:
+            through: { type: string, format: date }
+            income: { type: number }
+            expense: { type: number }
+        daily:
+          type: array
+          description: 從 1 日起每天的支出，到今天為止。過去的月份到月底，未來的月份是空的
+          items: { type: number }
+        previousDaily:
+          type: array
+          description: 上個月整月每天的支出
+          items: { type: number }
+        categories:
+          type: array
+          description: 支出的父分類，由大到小
+          items: { $ref: '#/components/schemas/HomeCategory' }
+        incomeCategories:
+          type: array
+          items: { $ref: '#/components/schemas/HomeCategory' }
+        recent:
+          type: array
+          description: 這個月最近的 5 筆收支
+          items:
+            allOf:
+              - $ref: '#/components/schemas/TransactionSummary'
+              - type: object
+                required: [categoryName, parentCategoryName, categoryColor, accountName]
+                properties:
+                  categoryName: { type: [string, "null"] }
+                  parentCategoryName: { type: [string, "null"] }
+                  categoryColor: { type: [string, "null"] }
+                  accountName: { type: [string, "null"] }
+        upcoming:
+          type: object
+          description: 今天到 7 天後會入帳的固定收支，和選的月份無關
+          required: [days, expense, income, items]
+          properties:
+            days: { type: integer }
+            expense: { type: number }
+            income: { type: number }
+            items:
+              type: array
+              items:
+                type: object
+                required: [id, kind, date, daysAway, title, type, amount, accountName]
+                properties:
+                  id: { type: string, description: 固定收支的識別碼。每天入帳的會重複出現，清單要用 id 加 date 區分 }
+                  kind: { type: string, enum: [recurring] }
+                  date: { type: string, format: date }
+                  daysAway: { type: integer }
+                  title: { type: string }
+                  type: { type: string, enum: [income, expense] }
+                  amount: { type: number, description: 包含國外刷卡手續費 }
+                  accountName: { type: [string, "null"] }
+        netWorth:
+          type: object
+          description: 現在的總資產，和選的月份無關
+          required: [total, cash, stocks, debt, unpricedStocks, missingRates]
+          properties:
+            total: { type: number }
+            cash: { type: number, description: 信用卡欠款以外的所有帳戶，透支的銀行帳戶是負的 }
+            stocks: { type: number }
+            debt: { type: number, description: 信用卡欠款，是負數或 0 }
+            unpricedStocks: { type: integer, description: 沒有股價、沒有算進去的持股檔數 }
+            missingRates:
+              type: array
+              description: 有餘額但沒有匯率、沒有算進去的幣別
+              items: { type: string }
+        todo:
+          type: object
+          required: [invoices, uncategorized, recurring, shortfall]
+          properties:
+            invoices: { type: integer, description: 等使用者決定的發票，不含不處理與全額折抵的。共用帳本是 0 }
+            uncategorized: { type: integer, description: 選的月份沒有分類的收支 }
+            recurring: { type: integer, description: 需要處理的固定收支 }
+            shortfall:
+              type: [object, "null"]
+              description: 30 天內銀行餘額第一次變成負數的那一天
+              required: [date, balance]
+              properties:
+                date: { type: string, format: date }
+                balance: { type: number }
+        layout: { $ref: '#/components/schemas/HomeLayout' }
     DashboardRecent:
       type: object
       required: [id, user_id, type, amount, date]
@@ -728,13 +866,29 @@ components:
         marketValueTwd: { type: number }
         estimatedProfit: { type: number }
         estimatedProfitTwd: { type: number }
-        totalDividend: { type: number }
-        totalDividendTwd: { type: number }
+        totalDividend: { type: number, description: 已領的現金股利，只算日期到帳本的今天為止的 }
+        totalDividendTwd: { type: number, description: 已領的現金股利換算台幣，每一筆先取整再加總 }
         dividendMonths: { type: array, items: { type: integer } }
         currentPrice: { type: [number, "null"] }
         delisted: { type: boolean }
         updatedAt: { type: [integer, string, "null"] }
         priceSource: { type: [string, "null"] }
+        previousClose:
+          type: [number, "null"]
+          description: |
+            前一個交易日的收盤價，和 currentPrice 同一種幣別。現價不是最近一個交易日的、自己填的、停牌、下市、
+            當天除權息或分割，或伺服器還沒查到時是 null，dayChange 與 dayChangePercent 也是。
+        dayChange: { type: [number, "null"], description: 每股漲跌，現價減 previousClose }
+        dayChangePercent: { type: [number, "null"], description: 漲跌百分比，取兩位小數 }
+        dayGainTwd:
+          type: [number, "null"]
+          description: |
+            最近一個交易日（quoteDate）真正賺賠多少，換算台幣取整，不含手續費與稅。前一天就有的股數從昨收算起，
+            當天買進的從買價算起，賣出的算到賣價。不知道昨收、當天有配股或減資（單價 0 的異動）、下市，
+            或那天沒有持股也沒有買賣時是 null。
+        quoteDate: { type: [string, "null"], format: date, description: 現價是哪一個交易日的，以交易所當地的日期計。不知道漲跌時仍可能有日期 }
+        realizedPLTwd: { type: [number, "null"], description: 已賣出損益換算台幣。每一筆賣出先取整再加總，和 /api/stock-realized-pl 相同。賣過卻沒有匯率時是 null }
+        fxRateMissing: { type: boolean, description: 外幣沒有匯率可用（不能用或剛好是 1）。這一檔其他的台幣欄位是用 1 換算的，不能當成台幣 }
     PortfolioSummary:
       type: object
       required: [totalCost, totalDividendTwd, totalMarketValue, totalPL, totalReturnRate]
@@ -744,6 +898,20 @@ components:
         totalMarketValue: { type: number }
         totalPL: { type: number }
         totalReturnRate: { type: [number, "null"] }
+        dayChangeTwd:
+          type: [number, "null"]
+          description: 每一檔 dayGainTwd 的合計，包含當天賣光的。只加知道的。全部不知道、沒有持股，或有一檔知道漲跌卻沒有匯率時是 null。
+        dayChangePercent: { type: [number, "null"], description: 和前一個交易日的市值加上當天買進的金額相比 }
+        dayChangeComplete: { type: boolean, description: 每一檔都知道賺賠時是 true。下市的股票沒有當天的漲跌，不影響 }
+        dayDate: { type: [string, "null"], format: date, description: 漲跌是哪一個交易日的。台股和美股不同時是比較晚的，各檔看 quoteDate }
+        dayChangePending: { type: boolean, description: 還有股票在背景補查漲跌時是 true，過幾秒再讀一次就會有。查不到、不需要查時是 false }
+        bookProfitTwd:
+          type: [number, "null"]
+          description: |
+            帳面損益，各檔 estimatedProfitTwd 的合計，已經扣掉賣出的手續費與稅（totalPL 沒有扣）。
+            沒有股價或沒有匯率的持股不算進去，全部都是這樣時是 null，沒有持股時是 0。
+        realizedTwd: { type: [number, "null"], description: 全部已賣出損益，等於 /api/stock-realized-pl 的 totalRealizedPLTwd。有賣過的外幣股票沒有匯率時是 null }
+        totalReturnTwd: { type: [number, "null"], description: bookProfitTwd ＋ realizedTwd ＋ totalDividendTwd。少一項，或領過股利的外幣股票沒有匯率時是 null }
     StockTransactionRow:
       type: object
       required: [id, stock_id, type, shares, price, date, fee, tax, symbol, stock_name, market, currency]
@@ -882,6 +1050,7 @@ components:
           type: [string, "null"]
           enum: [no_match, multiple_matches, released, pending, fully_covered, null]
         allocationMethod: {type: string, enum: [proportional, manual]}
+        ignored: {type: boolean, description: 使用者選了不處理，不列在待確認}
     InvoiceDetail:
       allOf:
         - $ref: "#/components/schemas/InvoiceSummary"
@@ -918,6 +1087,7 @@ components:
             total: {type: integer}
             linked: {type: integer}
             unlinked: {type: integer}
+            pending: {type: integer, description: 還沒綁定，而且不是不處理或全額折抵的}
         page: {type: integer}
         limit: {type: integer}
     InvoiceSyncInput:
@@ -1017,6 +1187,20 @@ components:
                 minLength: 1
                 maxLength: 128
                 description: 本人個人帳本的支出分類 ID，null 代表沿用原交易分類。
+    InvoiceIgnoreInput:
+      type: object
+      required: [ignored]
+      description: true 是不處理這張發票，false 是放回待確認。已經綁定支出的發票要先解除綁定。綁定支出後自動變回 false。
+      properties:
+        ignored: {type: boolean}
+      not:
+        anyOf:
+          - required: [transactionId]
+          - required: [allocationMethod]
+          - required: [voucherAmount]
+          - required: [fullyVoucherCovered]
+          - required: [items]
+          - required: [itemCategories]
     InvoiceUpdateInput:
       type: object
       properties:
@@ -1043,6 +1227,7 @@ components:
               - required: [voucherAmount]
               - required: [fullyVoucherCovered]
               - required: [items]
+        - $ref: "#/components/schemas/InvoiceIgnoreInput"
     Ledger:
       type: object
       properties:
@@ -1082,6 +1267,13 @@ components:
         visibleThroughMonthIndex: { type: integer, minimum: 0, maximum: 11 }
         sections: { type: array, items: { $ref: '#/components/schemas/InfoBoardSection' } }
         hasRecordedData: { type: boolean }
+        incompleteMonths:
+          type: array
+          items: { type: integer, minimum: 0, maximum: 11 }
+          description: 月底有持股卻沒有當月收盤價的月份，1 月是 0。這些月份用目前的股價計算
+        missingRates: { type: array, items: { type: string }, description: 本月有餘額但沒有匯率的幣別，沒有算進去 }
+        unpricedStocks: { type: integer, minimum: 0, description: 有持股但沒有股價的檔數，沒有算進去 }
+        pricesPending: { type: boolean, description: 收盤價最多等 3 秒，沒抓完的在背景繼續。是 true 時過幾秒再讀就有 }
     LedgerMemberRole:
       type: object
       required: [userId, role]
@@ -1249,6 +1441,12 @@ components:
       type: object
       required: [name]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+            回傳第一次存好的那個帳戶現在的內容與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
         name:
           type: string
         initialBalance:
@@ -1335,6 +1533,12 @@ components:
       type: object
       required: [amount, yearMonth]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+            回傳第一次存好的那一筆的 id 與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
         categoryId:
           type: string
         amount:
@@ -1347,6 +1551,12 @@ components:
       type: object
       required: [name, targetAmount, targetDate]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+            回傳第一次存好的那一筆的 id 與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
         name:
           type: string
           maxLength: 60
@@ -1369,6 +1579,12 @@ components:
       type: object
       required: [name, principal, periods, startDate]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+            回傳第一次存好的那一筆的 id 與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
         name:
           type: string
           maxLength: 60
@@ -1399,6 +1615,20 @@ components:
       type: object
       required: [type, amount, categoryId, accountId, frequency, startDate]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會多一筆，回傳 inserted: false。
+            帶著不同的內容再送，代表使用者以為上次沒有存到：那一筆在 24 小時內、還沒有被編輯或暫停過時，會收回上次自動入的帳，
+            換成這次的內容重新入帳，並回傳 current: true。使用者改過、綁了發票、附了照片或加了標籤的帳不收回，只更新金額。
+            其他情況什麼都不改，回傳 current: false，內容要換成這次的就再送一次修改。格式不對時回 400。
+        clientRefAt:
+          type: integer
+          minimum: 1
+          description: |
+            用戶端送出這次內容的時間（毫秒）。只和同一個 clientRef 的其他次比較，分辨哪一次比較新，先送的晚到時不會蓋回舊的內容。
+            沒有送時當成剛剛送出。
         type:
           type: string
           enum: [income, expense]
@@ -1453,6 +1683,12 @@ components:
       type: object
       required: [stockId, date, type, shares, price]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+            回傳第一次存好的那一筆的 id 與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
         stockId:
           type: string
         date:
@@ -1480,6 +1716,12 @@ components:
       type: object
       required: [stockId, date]
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+            回傳第一次存好的那一筆的 id 與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
         stockId:
           type: string
         date:
@@ -1622,6 +1864,12 @@ components:
       description: |
         totalAmount 與 repayments 至少擇一；兩者同時出現時以 totalAmount 為準（FR-019）。
       properties:
+        clientRef:
+          type: string
+          pattern: '^[a-f0-9]{32}$'
+          description: |
+            重送用的識別碼，每次還款由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再記帳，一律回傳第一次的結果，
+            即使這次的內容不同，或第一次的交易後來被修改、刪除。格式不對時回 400。
         fromAccountId:
           type: string
           description: 付款帳戶 id，不可為信用卡帳戶（FR-010）
@@ -1689,6 +1937,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RepaymentAllocation"
+        inserted:
+          type: boolean
+          description: 有送 clientRef 才有。false 代表這次沒有記帳，內容是第一次的結果，請以回傳的金額為準
       required:
         - ok
         - summaryId
@@ -1915,7 +2166,9 @@ components:
           description: 自訂匯率；省略時使用使用者匯率設定
         fxFee:
           type: [number, "null"]
-          description: 海外手續費（TWD 金額）；省略時依帳戶設定自動計提，連動手續費交易會同步建立／更新／刪除
+          description: |
+            海外手續費（TWD 金額），連動的手續費交易會同步建立／更新／刪除。
+            省略時，金額、匯率與帳戶都沒改就保留原本的手續費，否則依帳戶設定自動計提；null 代表重新計算。
         date:
           type: string
           description: 嚴格 ISO `YYYY-MM-DD`
@@ -2001,7 +2254,7 @@ components:
           description: 中文帳戶類型（與 category 二擇一）
         initialBalance:
           type: number
-          description: 初始餘額（寫入時取整數）
+          description: 初始餘額。台幣四捨五入到整數，外幣到小數第 2 位
         currency:
           type: string
           description: ISO 4217 幣別代碼，預設 TWD
@@ -2121,7 +2374,7 @@ components:
         amount: { type: number }
         used:
           type: number
-          description: 當月已用（父分類涵蓋子分類，排除 exclude_from_stats 交易）
+          description: 當月已用（父分類涵蓋子分類，排除 exclude_from_stats 交易）。綁有發票明細的支出照品項拆到各分類，和報表相同
         createdAt: { type: [integer, "null"], format: int64 }
         updatedAt: { type: [integer, "null"], format: int64 }
 
@@ -2461,6 +2714,87 @@ paths:
           description: 帳本名稱無效
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /api/ledgers/{ledgerId}:
+    parameters:
+      - { $ref: "#/components/parameters/LedgerId" }
+    patch:
+      operationId: renameLedger
+      tags: [Ledgers]
+      summary: owner 修改共享帳本的名稱
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "200":
+          description: 已改名
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+        "400":
+          $ref: '#/components/responses/ValidationError'
+          description: 名稱無效，或是個人帳本
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 找不到帳本或非成員
+    delete:
+      operationId: deleteLedger
+      tags: [Ledgers]
+      summary: owner 永久刪除共享帳本與裡面的所有資料
+      description: |
+        無法復原。帳本不能還有其他成員，等待中的邀請會一起取消。
+        每次都要確認身分：五分鐘內登入過就直接通過，否則附上 authentication 與 challengeKey（取自 /api/account/passkey/challenge）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmName]
+              properties:
+                confirmName: { type: string, description: 帳本名稱，必須完全相同 }
+                authentication: { type: object }
+                challengeKey: { type: string }
+      responses:
+        "200":
+          description: 已刪除
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        "400":
+          $ref: '#/components/responses/ValidationError'
+          description: 名稱不符，或是個人帳本
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 非 owner，或需要確認身分（reauthRequired）
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 找不到帳本或非成員
+        "409":
+          $ref: '#/components/responses/Conflict'
+          description: 還有其他成員（code 為 ledger_has_members）
 
   /api/ledgers/{ledgerId}/members:
     parameters:
@@ -3550,6 +3884,12 @@ paths:
       operationId: getCategories
       tags: [Categories]
       summary: 取得分類清單
+      parameters:
+        - name: usage
+          in: query
+          required: false
+          schema: { type: string, enum: ['1'] }
+          description: 填 1 時每一列多 usedCount 與 usedThisYear。沒有填時回應不變
       responses:
         "200":
           description: 分類陣列
@@ -3849,6 +4189,7 @@ paths:
                   statementClosingDay: { type: [integer, "null"] }
                   isActive: { type: boolean }
                   updatedAt: { type: integer }
+                  inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，內容是第一次存好的那個帳戶 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4194,8 +4535,21 @@ paths:
             type: string
         - name: keyword
           in: query
+          description: 搜尋備註、分類、父分類、帳戶與標籤的名稱。輸入數字時也找相同的金額。
           schema:
             type: string
+        - name: mergeTransfers
+          in: query
+          description: 指定 1 時，一筆轉帳的兩邊都符合條件就只列轉出那一列，筆數與分頁也這樣算。只有一邊符合時照樣列出。
+          schema:
+            type: string
+            enum: ["1"]
+        - name: summary
+          in: query
+          description: 指定 1 時回傳全部符合條件的合計，以及這一頁每天的小計。
+          schema:
+            type: string
+            enum: ["1"]
         - name: page
           in: query
           schema:
@@ -4225,6 +4579,23 @@ paths:
                   total: { type: integer }
                   totalPages: { type: integer }
                   sort: { type: string }
+                  summary:
+                    type: object
+                    description: 只有 summary=1 才有。涵蓋每一頁，不含轉帳與不計入統計的交易。
+                    required: [income, expense, net, days]
+                    properties:
+                      income: { type: number }
+                      expense: { type: number }
+                      net: { type: number }
+                      days:
+                        type: object
+                        description: 這一頁出現的日期，小計包含落在其他頁的交易。沒有收支的日期不會出現。
+                        additionalProperties:
+                          type: object
+                          required: [income, expense]
+                          properties:
+                            income: { type: number }
+                            expense: { type: number }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4301,6 +4672,9 @@ paths:
                   type: string
                 excludeFromStats:
                   type: boolean
+                fxFee:
+                  type: [number, "null"]
+                  description: 海外刷卡手續費（TWD）。省略時，金額、匯率與帳戶都沒改就保留原本的手續費，否則依帳戶設定重新計算；null 代表重新計算。
       responses:
         "200":
           description: 更新成功
@@ -4928,7 +5302,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SavedId'
+                allOf:
+                  - $ref: '#/components/schemas/SavedId'
+                  - type: object
+                    properties:
+                      inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4947,6 +5325,16 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedUpdatedAt:
+                  type: [integer, 'null']
+                  description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
       responses:
         "200":
           description: 刪除成功
@@ -4962,6 +5350,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     get:
       operationId: getBudgetsId
       tags:
@@ -5007,6 +5397,9 @@ paths:
             schema:
               type: object
               properties:
+                expectedUpdatedAt:
+                  type: [integer, 'null']
+                  description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
                 amount:
                   type: number
                 categoryId:
@@ -5083,9 +5476,13 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/SavingsGoalView'
-                  - $ref: '#/components/schemas/SavedId'
+                allOf:
+                  - oneOf:
+                      - $ref: '#/components/schemas/SavingsGoalView'
+                      - $ref: '#/components/schemas/SavedId'
+                  - type: object
+                    properties:
+                      inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
         "400":
           $ref: '#/components/responses/ValidationError'
           description: 驗證失敗
@@ -5132,7 +5529,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SavingsGoalInput"
+              allOf:
+                - $ref: "#/components/schemas/SavingsGoalInput"
+                - type: object
+                  properties:
+                    expectedUpdatedAt:
+                      type: [integer, 'null']
+                      description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
       responses:
         "200":
           description: 更新成功
@@ -5152,6 +5555,8 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
           description: 目標不存在或無權限
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       operationId: deleteSavingsGoal
       tags: [Goals]
@@ -5162,6 +5567,16 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedUpdatedAt:
+                  type: [integer, 'null']
+                  description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
       responses:
         "200":
           description: 刪除成功
@@ -5176,6 +5591,8 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
           description: 目標不存在或無權限
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/repayment-plans:
     get:
@@ -5216,6 +5633,7 @@ paths:
                   ok: { type: boolean }
                   id: { type: string }
                   createdAt: { type: integer }
+                  inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
         "400":
           $ref: '#/components/responses/ValidationError'
           description: 驗證失敗
@@ -5272,7 +5690,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RepaymentPlanInput"
+              allOf:
+                - $ref: "#/components/schemas/RepaymentPlanInput"
+                - type: object
+                  properties:
+                    expectedUpdatedAt:
+                      type: [integer, 'null']
+                      description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
       responses:
         "200":
           description: 更新成功
@@ -5292,6 +5716,8 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
           description: 計畫不存在或無權限
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       operationId: deleteRepaymentPlan
       tags: [Goals]
@@ -5302,6 +5728,16 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedUpdatedAt:
+                  type: [integer, 'null']
+                  description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
       responses:
         "200":
           description: 刪除成功
@@ -5316,6 +5752,8 @@ paths:
         "404":
           $ref: '#/components/responses/NotFound'
           description: 計畫不存在或無權限
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   # ── 固定收支 ──────────────────────────
   /api/recurring:
@@ -5351,7 +5789,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreatedId'
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+                  inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
+                  current: { type: boolean, description: 有送 clientRef 才有。帳上已經是這次的內容。false 時要換成這次的就再送一次修改 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -5377,6 +5820,21 @@ paths:
             schema:
               type: object
               properties:
+                clientRef:
+                  type: string
+                  pattern: '^[a-f0-9]{32}$'
+                  description: |
+                    新增時用的識別碼。清單裡找到上次其實存好的那一筆，要換成新的內容時帶上，已經自動入的帳會一起換掉，規則和新增相同。
+                    不是同一筆，或之後被編輯過時，就是一般的修改。比較早送出的晚到時回 409。
+                clientRefAt:
+                  type: integer
+                  minimum: 1
+                  description: |
+                    用戶端送出這次內容的時間（毫秒）。只和同一個 clientRef 的其他次比較，分辨哪一次比較新，先送的晚到時不會蓋回舊的內容。
+                    沒有送時當成剛剛送出。
+                expectedUpdatedAt:
+                  type: [integer, 'null']
+                  description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
                 type:
                   type: string
                   enum: [income, expense]
@@ -5410,6 +5868,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       operationId: deleteRecurring
       tags: [Recurring]
@@ -5420,6 +5880,16 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedUpdatedAt:
+                  type: [integer, 'null']
+                  description: 打開時看到的 updatedAt。有送才核對，和現在不同時回 409 OptimisticLockConflict
       responses:
         "200":
           description: 刪除成功
@@ -5431,6 +5901,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/recurring/{id}/toggle:
     patch:
@@ -5632,6 +6104,76 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/home:
+    get:
+      operationId: getHome
+      tags: [Dashboard]
+      summary: 取得首頁資料
+      description: |
+        一次回傳新首頁需要的全部資料，金額都是台幣。收支等於 /api/dashboard，分類等於 /api/reports，
+        現金與欠款等於 /api/accounts，股票等於 /api/stocks。股票屬於所選的帳本；layout 跟著登入的人。
+      parameters:
+        - { $ref: "#/components/parameters/LedgerId" }
+        - name: yearMonth
+          in: query
+          description: YYYY-MM。沒有指定或看不懂時是帳本時區的本月。
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+      responses:
+        "200":
+          description: 首頁資料
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Home' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/net-worth:
+    get:
+      operationId: getNetWorth
+      tags: [Dashboard]
+      summary: 取得總資產走勢
+      description: |
+        由早到晚列出每個月底，最後一點是今天，和 /api/home 的 netWorth 相同。
+        過去的月底：帳戶是期初餘額加上到那一天為止的交易；股票是當天的持股乘上當月收盤價；
+        外幣沒有過去的匯率，一律用現在的。設定不計入總資產的帳戶不算。
+      parameters:
+        - { $ref: "#/components/parameters/LedgerId" }
+        - name: months
+          in: query
+          description: 要幾個點，包含今天。看不懂時是 12，超出範圍時取最接近的。
+          schema: { type: integer, minimum: 1, maximum: 60, default: 12 }
+      responses:
+        "200":
+          description: 總資產走勢
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points]
+                properties:
+                  points:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, total, cash, stocks, debt, complete]
+                      properties:
+                        date: { type: string, format: date }
+                        total: { type: number, description: cash + stocks + debt }
+                        cash: { type: number }
+                        stocks: { type: number }
+                        debt: { type: number, description: 信用卡欠款，是負數或 0 }
+                        complete:
+                          type: boolean
+                          description: |
+                            false 代表這一點是估計的：有持股沒有當月收盤價（改用目前的股價）、完全沒有股價，
+                            或有幣別沒有匯率（沒有算進去）。
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/reports:
     get:
       operationId: getReports
@@ -5666,6 +6208,10 @@ paths:
           schema:
             type: string
             enum: [infoBoard]
+        - name: compare
+          in: query
+          description: 帶 1 時，回應另含可以比較的前一段期間
+          schema: { type: string, enum: ['1'] }
       responses:
         "200":
           description: 報表資料；指定非 TWD 基準時另含匯率來源、ISO 8601 UTC 時間戳與可用幣別
@@ -5685,6 +6231,30 @@ paths:
                   infoBoard:
                     $ref: '#/components/schemas/InfoBoard'
                     description: 只有 include=infoBoard 時才有
+                  comparison:
+                    description: |
+                      只有 compare=1 時才有。比較期完全沒有記過帳、本期還沒開始，或看不懂日期時是 null。依序採用第一個符合的：
+                      1. 某個月的 1 日開始、同一個月結束：上個月的同一段日期。
+                      2. 1 月 1 日開始、同一年結束：去年的同一段日期。
+                      3. 連續幾個完整的月：前面同樣個數的月。
+                      4. 其他：緊接在前面、同樣天數的期間。
+                      還沒過完時只比到今天（帳本時區，今天也算還沒過完），對方那個月沒有那一天時到月底。
+                    oneOf:
+                      - type: "null"
+                      - type: object
+                        required: [from, to, through, total, categories]
+                        properties:
+                          from: { type: string, format: date }
+                          to: { type: string, format: date }
+                          through:
+                            type: string
+                            format: date
+                            description: 本期實際比到哪一天。total 是整段本期，日期在這之後的交易也在裡面，要用 dailyMap 加到這一天才能和比較期比
+                          total: { type: number, description: 比較期的合計，幣別和本期相同 }
+                          categories:
+                            type: array
+                            description: 層級與發票拆分和 categoryBreakdown 相同。直接記在父分類的那一列 categoryId 是 null，用 parentId 對應
+                            items: { $ref: '#/components/schemas/CategoryBreakdownItem' }
         "400":
           $ref: '#/components/responses/ValidationError'
           description: 日期區間無效、基準幣別不在 ISO 4217 白名單或匯率不可用
@@ -5795,6 +6365,9 @@ paths:
       operationId: getStocks
       tags: [Stocks]
       summary: 取得持股清單（含損益）
+      description: |
+        不會等外部網站。每日漲跌取自更新股價時記在記憶體的報價，缺少的在背景補查，之後的請求才會有，
+        所以伺服器重新啟動後會暫時是 null。
       responses:
         "200":
           description: 股票陣列
@@ -6122,6 +6695,7 @@ paths:
                 required: [id]
                 properties:
                   id: { type: string }
+                  inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -6340,6 +6914,7 @@ paths:
                   id: { type: string }
                   synthTxId: { type: [string, "null"] }
                   dripTxId: { type: [string, "null"] }
+                  inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -6653,6 +7228,12 @@ paths:
               type: object
               required: [stockId, amount, frequency, startDate]
               properties:
+                clientRef:
+                  type: string
+                  pattern: '^[a-f0-9]{32}$'
+                  description: |
+                    只有新增時使用。重送用的識別碼，每次新增由用戶端產生一個。同一本帳本用同一個 clientRef 再送一次不會再新增，
+                    回傳第一次存好的那一筆的 id 與 inserted: false，即使這次的內容不同；內容要換成這次的就再送一次修改。格式不對時回 400。
                 stockId:
                   type: string
                 amount:
@@ -6672,7 +7253,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreatedId'
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+                  inserted: { type: boolean, description: 有送 clientRef 才有。false 代表這次沒有新增，id 是第一次存好的那一筆 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -6938,6 +7523,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteMcpOAuthConnection
+      tags: [McpOAuthConnections]
+      summary: 中斷指定的 AI 工具
+      description: |
+        撤銷這個工具的所有 access／refresh token 與還沒兌換的授權碼，並刪除連線紀錄。立即生效，之後要重新授權才能再讀取，
+        寫入權限也會回到關閉。僅能操作使用者本人名下的連線，找不到時回傳 404。
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已中斷
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          description: 找不到此連線
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /api/transactions/receipt-ocr:
     post:
@@ -7098,8 +7714,8 @@ paths:
     patch:
       operationId: patchInvoice
       tags: [Transactions]
-      summary: 綁定支出、儲存品項分攤或單獨調整品項分類
-      description: 包含 transactionId 時執行支出綁定或解除綁定；包含 itemCategories 時只調整指定品項的分類。三種更新須分開送出。
+      summary: 綁定支出、不處理、儲存品項分攤或單獨調整品項分類
+      description: 包含 transactionId 時執行支出綁定或解除綁定；包含 itemCategories 時只調整指定品項的分類；包含 ignored 時設定或取消不處理。四種更新須分開送出。
       parameters:
         - name: id
           in: path
@@ -7132,6 +7748,7 @@ paths:
                       - required: [voucherAmount]
                       - required: [fullyVoucherCovered]
                       - required: [items]
+                - $ref: "#/components/schemas/InvoiceIgnoreInput"
       responses:
         "200":
           description: 成功
@@ -7157,7 +7774,7 @@ paths:
           $ref: '#/components/responses/NotFound'
           description: 找不到發票或支出
         "409":
-          description: 發票品項或支出綁定已變更
+          description: 發票品項或支出綁定已變更，或不處理的發票已經綁定支出
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InvoiceBindingConflict' }
@@ -9626,6 +10243,47 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/accounts/{id}/history:
+    get:
+      operationId: getAccountHistory
+      tags: [Account]
+      summary: 取得帳戶餘額走勢
+      description: |
+        由早到晚列出每個月底，最後一點是今天。月底的餘額只算到那一天，最後一點和 /api/accounts 的 balance 完全相同，
+        包含日期在今天以後的交易。帳戶建立日或第一筆交易（取較早的）以前沒有點。
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/LedgerId" }
+        - name: months
+          in: query
+          description: 要幾個點，包含今天。看不懂時是 12，超出範圍時取最接近的。
+          schema: { type: integer, minimum: 1, maximum: 60, default: 12 }
+      responses:
+        "200":
+          description: 餘額走勢
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currency, points]
+                properties:
+                  currency: { type: string, description: 帳戶的幣別 }
+                  points:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, balance, balanceTwd]
+                      properties:
+                        date: { type: string, format: date }
+                        balance: { type: number, description: 帳戶幣別的餘額 }
+                        balanceTwd: { type: [number, "null"], description: 用現在的匯率換算，沒有匯率時是 null }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/app/auth-ticket:
     post:
       operationId: createAppAuthTicket
@@ -10095,6 +10753,11 @@ paths:
         required: false
         schema:
           type: string
+      - name: weekStart
+        in: query
+        required: false
+        description: 週與月曆從星期幾開始，沒有帶時是星期日
+        schema: { type: string, enum: [sunday, monday], default: sunday }
       responses:
         '200':
           description: 成功
@@ -11269,7 +11932,9 @@ paths:
                 profile:
                   type: object
                   additionalProperties: true
-                  description: 對帳欄位對應設定
+                  description: |
+                    對帳欄位對應設定。skipRows 是標題（或第一筆）前面有幾列說明，幾列都可以。
+                    hasHeader 為 false 時沒有標題列，columns 用 #1、#2 指定第幾欄，例如 {"date":"#1","amount":"#3"}。
                 profileId:
                   type: string
                 sourceKind:
@@ -11409,7 +12074,9 @@ paths:
                 profile:
                   type: object
                   additionalProperties: true
-                  description: 對帳欄位對應設定
+                  description: |
+                    對帳欄位對應設定。skipRows 是標題（或第一筆）前面有幾列說明，幾列都可以。
+                    hasHeader 為 false 時沒有標題列，columns 用 #1、#2 指定第幾欄，例如 {"date":"#1","amount":"#3"}。
             example:
               name: example
               profile: {}
@@ -12844,6 +13511,10 @@ paths:
             schema:
               type: object
               properties:
+                clientRef:
+                  type: string
+                  pattern: '^[a-f0-9]{32}$'
+                  description: 重送用的識別碼，每次新增由用戶端產生一個。同一個 clientRef 再送一次不會多一個排程，回傳第一次存好的那一個，inserted 是 false
                 dayOfMonth:
                   type: number
                 enabled:
@@ -13080,6 +13751,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /api/user/settings/home:
+    put:
+      operationId: updateUserSettingsHome
+      tags:
+      - Account
+      summary: 儲存首頁的模組順序與隱藏的模組
+      description: |
+        跟著登入的人，每個裝置都相同，由 /api/home 的 layout 讀取。不影響 /api/user/settings/dashboard 的設定。
+        不認得和重複的模組會去掉，order 沒有列出的接在最後面。
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HomeLayout' }
+            example:
+              order: [recent, spending, netWorth, upcoming, heatmap, invest, goals]
+              hidden: [invest, goals]
+      responses:
+        '200':
+          description: 儲存後的版面
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeLayout' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/user/settings/default-currency:
     get:

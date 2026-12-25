@@ -5,10 +5,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapp"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 	"github.com/es94111/AssetPilot/server/internal/userdata"
 )
+
+// waitForLock 等到有一條連線卡在鎖上。
+func waitForLock(t *testing.T, s *store.Store) {
+	t.Helper()
+	for i := 0; testdb.Waiting(t, s) == 0; i++ {
+		if i == 1000 {
+			t.Fatal("請求沒有走到等鎖的地方")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
 
 // 刪除帳號通過登入檢查之後在等鎖，這時本人完成復原，所有登入都已撤銷。
 //
@@ -34,12 +46,7 @@ func TestRevokedSessionCannotDeleteAccount(t *testing.T) {
 		a.Handler.ServeHTTP(w, r)
 		done <- w
 	}()
-	for i := 0; testdb.Waiting(t, s) == 0; i++ {
-		if i == 1000 {
-			t.Fatal("刪除沒有走到等鎖的地方")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitForLock(t, s)
 	if err := a.Deps.Auth.RevokeAllSessions(t.Context(), s.Pool, "u1"); err != nil { // 復原在提交前做的事
 		t.Fatal(err)
 	}

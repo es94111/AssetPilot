@@ -355,6 +355,44 @@ func TestConnections(t *testing.T) {
 	}
 }
 
+// 使用者在設定頁中斷一個 AI 工具：立刻不能再讀，也不能換發，只影響自己的這一個。
+func TestDisconnect(t *testing.T) {
+	t.Parallel()
+	db := testdb.New(t)
+	s := newSite(t, db)
+	newUsers(t, db, "u1", "u2")
+	id, other := s.newClient(t, nil)["client_id"], s.newClient(t, nil)["client_id"]
+	const path = "/api/user/mcp-oauth-connections"
+	remove := func(user, clientID string) int {
+		status, body, _ := s.send(t, newRequest("DELETE", path+"/"+url.PathEscape(clientID), user, nil))
+		if ok := status == 200 && body["ok"] == true; !ok && status != 404 {
+			t.Errorf("中斷得到 %d %v", status, body)
+		}
+		return status
+	}
+	works := func(tokens object) bool { return s.works(t, tokens["access_token"]) != nil }
+	first, second, mine, theirs := s.newTokens(t, "u1", id), s.newTokens(t, "u1", id), s.newTokens(t, "u1", other), s.newTokens(t, "u2", id)
+	if s.send(t, newRequest("PATCH", path+"/"+id.(string), "u1", object{"allowCreate": true})); !works(first) || !works(second) {
+		t.Fatal("中斷以前應該能用")
+	}
+	if remove("u2", other.(string)) != 404 || remove("u1", "沒有這個工具") != 404 || remove("u1", id.(string)) != 200 {
+		t.Error("只能中斷自己連過的工具")
+	}
+	if works(first) || works(second) || !works(mine) || !works(theirs) {
+		t.Errorf("中斷後：%v %v，自己的另一個工具 %v，別人的 %v", works(first), works(second), works(mine), works(theirs))
+	}
+	if status, _, _ := s.send(t, newRequest("POST", "/api/oauth/token", "", refreshForm(id, second["refresh_token"]))); status != 400 {
+		t.Errorf("中斷後用更新權杖換發得到 %d", status)
+	}
+	if n := testdb.One[int](t, db, "SELECT count(*) FROM mcp_oauth_connections WHERE user_id = 'u1'"); n != 1 || remove("u1", id.(string)) != 404 {
+		t.Errorf("連線紀錄還有 %d 筆", n)
+	}
+	// 重新授權就能再用，寫入權限回到關閉。
+	if c := s.works(t, s.newTokens(t, "u1", id)["access_token"]); c.AllowCreate {
+		t.Error("重新連線後不該還有寫入權限")
+	}
+}
+
 // 註冊時清理過期資料，保留還在使用的用戶端，並且遵守總數上限。
 func TestRegistrationPrunesAndCaps(t *testing.T) {
 	t.Parallel()

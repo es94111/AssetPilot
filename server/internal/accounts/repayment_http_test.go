@@ -265,3 +265,105 @@ func TestRepaymentCards(t *testing.T) {
 	a.want(400, `{"error":"付款帳戶不可為信用卡","code":"NotCreditCardPayer"}`, "GET", "/api/accounts/card1/repayment-cards", "")
 	a.want(404, `{"error":"NotFound","code":"NotFound"}`, "GET", "/api/accounts/nonexistent/repayment-cards", "")
 }
+
+const (
+	refA = "0123456789abcdef0123456789abcdef"
+	refB = "0123456789abcdef0123456789abcdee"
+)
+
+func repayBody(ref string, total int) string {
+	return fmt.Sprintf(`{"fromAccountId":"bank","date":"2026-08-14","totalAmount":%d,"clientRef":%q}`, total, ref)
+}
+
+// 送出後斷線再重送，要得到第一次的結果，不會多還一次。
+func TestRepaymentReplay(t *testing.T) {
+	a := newSite(t)
+	debts(a)
+	testdb.Exec(t, a.s, "UPDATE accounts SET initial_balance = -0.25 WHERE id = 'card1'") // 欠款有零頭，還款後餘額不能由摘要的整數推回來
+	written := func(name string, repayments int) {
+		t.Helper()
+		if n, m := a.count("credit_card_repayment_summaries"), a.count("transactions WHERE type = 'transfer_in'"); n != repayments || m != 3*repayments {
+			t.Errorf("%s：有 %d 次還款、%d 筆轉入", name, n, m)
+		}
+	}
+	first := a.ok(200, "POST", repayPath, repayBody(refA, 10000))
+	if first["inserted"] != true || first["summaryId"] == refA || first["date"] != "2026-08-14" {
+		t.Fatalf("第一次得到 %v", first)
+	}
+	first["inserted"] = false
+	want, _ := json.Marshal(first)
+	// 已經還清，沒有 clientRef 的重送會被拒絕，有的要說清楚第一次成功了。
+	for name, body := range map[string]string{
+		"相同": repayBody(refA, 10000), "金額不同": repayBody(refA, 10), "金額看不懂": `{"fromAccountId":"bank","totalAmount":"x","clientRef":"` + refA + `"}`,
+		"帳戶與日期不同": `{"fromAccountId":"card1","date":"2026-01-01","totalAmount":3,"clientRef":"` + refA + `"}`,
+	} {
+		a.want(200, string(want), "POST", repayPath, body)
+		written(name, 1)
+	}
+	a.want(400, `{"error":"還款總金額須為大於 0 的整數","code":"InvalidTotalAmount"}`, "POST", repayPath, repayBody(refB, 0))
+	// 第一次之後改過或刪掉那幾筆交易，重送仍不會再記一次。
+	testdb.Exec(t, a.s, "UPDATE accounts SET name = '改名' WHERE id = 'card1'")
+	testdb.Exec(t, a.s, "DELETE FROM transactions WHERE type LIKE 'transfer%'")
+	a.want(200, string(want), "POST", repayPath, repayBody(refA, 10000))
+	if n := a.count("transactions WHERE type LIKE 'transfer%'"); n != 0 {
+		t.Errorf("刪除後重送又記了 %d 筆", n)
+	}
+	// 不同的 clientRef 是新的一次。
+	second := a.ok(200, "POST", repayPath, repayBody(refB, 3000))
+	if second["inserted"] != true || second["summaryId"] == first["summaryId"] || a.count("credit_card_repayment_summaries") != 2 {
+		t.Errorf("換了 clientRef 得到 %v", second)
+	}
+	if status := a.ok(200, "GET", "/api/credit-card-repayment-summaries/"+second["summaryId"].(string), "")["stale"]; status != false {
+		t.Error("帶 clientRef 的摘要應該能照常核對")
+	}
+}
+
+// 第一次失敗時什麼都沒有寫入，同一個 clientRef 可以再送。沒有送時回應不變，格式不對時拒絕。
+func TestRepaymentRefAfterFailure(t *testing.T) {
+	a := newSite(t)
+	debts(a)
+	testdb.Exec(t, a.s, `CREATE FUNCTION fail_summary() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''模擬寫入失敗''; END'`)
+	testdb.Exec(t, a.s, "CREATE TRIGGER fail_summary BEFORE INSERT ON credit_card_repayment_summaries FOR EACH ROW EXECUTE FUNCTION fail_summary()")
+	a.want(500, `{"error":"還款寫入失敗，本次全部未寫入"}`, "POST", repayPath, repayBody(refA, 5000))
+	testdb.Exec(t, a.s, "DROP TRIGGER fail_summary ON credit_card_repayment_summaries")
+	a.want(400, `{"error":"金額過小，至少需 3 才能讓每張卡都分配到","code":"TotalAmountTooSmall"}`, "POST", repayPath, repayBody(refA, 1))
+	if got := a.ok(200, "POST", repayPath, repayBody(refA, 5000)); got["inserted"] != true || a.count("transactions") != 9 {
+		t.Errorf("失敗後再送得到 %v", got)
+	}
+	for _, ref := range []string{`"abc"`, `"0123456789ABCDEF0123456789ABCDEF"`, `7`, `["` + refA + `"]`} {
+		a.want(400, validation("clientRef", "clientRef 須為 32 個小寫十六進位字元"), "POST", repayPath, `{"fromAccountId":"bank","totalAmount":100,"clientRef":`+ref+`}`)
+	}
+	for _, ref := range []string{`null`, `""`} {
+		got := a.ok(200, "POST", repayPath, `{"fromAccountId":"bank","totalAmount":100,"clientRef":`+ref+`}`)
+		if _, ok := got["inserted"]; ok {
+			t.Errorf("沒有送 clientRef 時不該有 inserted：%v", got)
+		}
+	}
+	if n := a.count("credit_card_repayment_summaries WHERE allocations LIKE '%balanceAfter%'"); n != 1 {
+		t.Errorf("有 %d 份摘要存了還款後餘額，沒有 clientRef 的要和以前相同", n)
+	}
+}
+
+// 別人或別的帳本用了同一個 clientRef，各自記一次，看不到對方的結果。
+func TestRepaymentRefIsPrivate(t *testing.T) {
+	a := newSite(t)
+	debts(a)
+	a.sharedLedger("editor")
+	for owner, prefix := range map[string]string{"yi": "y", "shared-data": "s"} {
+		a.account(owner, prefix+"bank", "銀行", 0, "2026-01-01")
+		a.account(owner, prefix+"card", "信用卡", -500, "2026-01-01", "linked_bank_id = '"+prefix+"bank'")
+	}
+	seen := map[any]bool{}
+	for _, c := range []struct{ user, bank, ledger string }{{"jia", "bank", ""}, {"yi", "ybank", ""}, {"jia", "sbank", "shared"}} {
+		r := request(c.user, "POST", repayPath, `{"fromAccountId":"`+c.bank+`","totalAmount":400,"clientRef":"`+refA+`"}`)
+		if c.ledger != "" {
+			r.Header.Set("X-Ledger-Id", c.ledger)
+		}
+		status, out := a.send(r)
+		got, _ := out.(object)
+		if status != 200 || got["inserted"] != true || got["fromAccountId"] != c.bank || seen[got["summaryId"]] {
+			t.Errorf("%+v 得到 %d %v", c, status, got)
+		}
+		seen[got["summaryId"]] = true
+	}
+}

@@ -180,19 +180,22 @@ func (q *Queries) InvoicesConnection(ctx context.Context, userID string) (Invoic
 }
 
 const invoicesCounts = `-- name: InvoicesCounts :one
-SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE transaction_id IS NULL) AS unlinked
+SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE transaction_id IS NULL) AS unlinked,
+  COUNT(*) FILTER (WHERE transaction_id IS NULL AND NOT fully_voucher_covered
+    AND (auto_match_blocked AND bound_amount = 0) IS NOT TRUE) AS pending
 FROM expense_invoices WHERE user_id = $1
 `
 
 type InvoicesCountsRow struct {
 	Total    int64
 	Unlinked int64
+	Pending  int64
 }
 
 func (q *Queries) InvoicesCounts(ctx context.Context, userID string) (InvoicesCountsRow, error) {
 	row := q.db.QueryRow(ctx, invoicesCounts, userID)
 	var i InvoicesCountsRow
-	err := row.Scan(&i.Total, &i.Unlinked)
+	err := row.Scan(&i.Total, &i.Unlinked, &i.Pending)
 	return i, err
 }
 
@@ -722,6 +725,23 @@ type InvoicesSetDiscountParams struct {
 
 func (q *Queries) InvoicesSetDiscount(ctx context.Context, arg InvoicesSetDiscountParams) error {
 	_, err := q.db.Exec(ctx, invoicesSetDiscount, arg.DetailsDiscountTotal, arg.UserID, arg.InvoiceID)
+	return err
+}
+
+const invoicesSetIgnored = `-- name: InvoicesSetIgnored :exec
+UPDATE expense_invoices SET auto_match_blocked = TRUE, retry_match_at = NULL, bound_amount = CASE WHEN $1::boolean THEN 0 END
+WHERE id = $2 AND user_id = $3 AND transaction_id IS NULL
+`
+
+type InvoicesSetIgnoredParams struct {
+	Ignored   bool
+	InvoiceID string
+	UserID    string
+}
+
+// InvoicesSetIgnored 的存法說明在 invoices.ignored。
+func (q *Queries) InvoicesSetIgnored(ctx context.Context, arg InvoicesSetIgnoredParams) error {
+	_, err := q.db.Exec(ctx, invoicesSetIgnored, arg.Ignored, arg.InvoiceID, arg.UserID)
 	return err
 }
 

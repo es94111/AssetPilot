@@ -6,7 +6,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/budgets"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/recurring"
 	"github.com/es94111/AssetPilot/server/internal/reports"
 )
 
@@ -200,11 +202,23 @@ func (c *caller) listBudgets(ctx context.Context, args arguments) (outcome, erro
 		func(q *queries, owner string) (int64, error) {
 			return q.MCPCountBudgets(ctx, dbq.MCPCountBudgetsParams{UserID: owner, YearMonth: month})
 		},
-		func(q *queries, owner string, p page) ([]dbq.MCPBudgetsRow, error) {
-			return q.MCPBudgets(ctx, dbq.MCPBudgetsParams{UserID: owner, YearMonth: month, PageSize: p.limit(), Skip: p.skip()})
+		func(q *queries, owner string, p page) ([]budgets.Budget, error) {
+			rows, err := q.MCPBudgets(ctx, dbq.MCPBudgetsParams{UserID: owner, YearMonth: month, PageSize: p.limit(), Skip: p.skip()})
+			if err != nil {
+				return nil, err
+			}
+			list := make([]budgets.Budget, len(rows))
+			for i, r := range rows {
+				list[i] = budgets.Budget{ID: r.ID, CategoryID: r.CategoryID, YearMonth: r.YearMonth, Amount: r.Amount}
+			}
+			return list, budgets.FillUsed(ctx, q.db, owner, list)
 		},
-		func(b dbq.MCPBudgetsRow) budgetItem {
-			return budgetItem{b.ID, orNull(b.CategoryID), b.YearMonth, b.Amount, b.Used}
+		func(b budgets.Budget) budgetItem {
+			category := ""
+			if b.CategoryID != nil {
+				category = *b.CategoryID
+			}
+			return budgetItem{b.ID, orNull(category), b.YearMonth, b.Amount, b.Used}
 		})
 }
 
@@ -228,6 +242,6 @@ func (c *caller) listRecurring(ctx context.Context, args arguments) (outcome, er
 			return q.MCPRecurring(ctx, dbq.MCPRecurringParams{UserID: owner, PageSize: p.limit(), Skip: p.skip()})
 		},
 		func(r dbq.MCPRecurringRow) recurringItem {
-			return recurringItem{r.ID, r.Type, r.Amount, r.Currency, orNull(r.CategoryID), orNull(r.AccountID), r.Frequency, r.StartDate, r.Note, r.IsActive}
+			return recurringItem{r.ID, r.Type, recurring.InTWD(r.Amount, &r.Currency), r.Currency, orNull(r.CategoryID), orNull(r.AccountID), r.Frequency, r.StartDate, r.Note, r.IsActive}
 		})
 }

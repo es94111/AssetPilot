@@ -172,7 +172,36 @@ func parseChange(ctx context.Context, tx pgx.Tx, in UpdateInput, old *dbq.Transa
 		c.kept, c.twd = true, old.Amount
 		c.money = rates.Conversion{Currency: c.money.Currency, OriginalAmount: original(old), FxRate: cmp.Or(deText(old.FxRate), "1")}
 	}
+	if err == nil && feeStays(old, body, c) {
+		c.fee, err = currentFee(ctx, tx, in.OwnerID, old)
+	}
 	return c, err
+}
+
+// feeStays 代表這次沒有送手續費，算手續費的條件也都沒有改，原本的手續費要留著。
+// 舊版 App 讀不到手續費那一筆，改備註時不會帶上它；重新計算會蓋掉使用者自己填的金額，包括 0。
+// 送 null 或空字串代表要重新計算。
+func feeStays(old *dbq.Transaction, body jsin.Body, c change) bool {
+	_, sent := body["fxFee"]
+	return !sent && old.Type == "expense" && c.kind == "expense" && c.accountID == deText(old.AccountID) &&
+		sameMoney(old, body, c.money) && jsin.Number(c.money.FxRate) == jsin.Number(cmp.Or(deText(old.FxRate), "1"))
+}
+
+// currentFee 是這筆支出目前的手續費。舊資料可能存在原交易的 fx_fee，沒有另外一筆。
+func currentFee(ctx context.Context, tx pgx.Tx, ownerID string, old *dbq.Transaction) (float64, error) {
+	if id := deText(old.LinkedID); id != "" {
+		fee, err := dbq.New(tx).TransactionsGet(ctx, dbq.TransactionsGetParams{ID: id, UserID: ownerID})
+		if err == nil && deInt(fee.IsFxFee) == 1 {
+			return fee.Amount, nil
+		}
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return 0, err
+		}
+	}
+	if old.FxFee == nil {
+		return 0, nil
+	}
+	return money.JSRound(*old.FxFee), nil
 }
 
 // original 是這筆交易的原幣金額，舊資料沒有寫時就是台幣金額。

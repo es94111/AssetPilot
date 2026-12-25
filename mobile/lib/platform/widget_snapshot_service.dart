@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_widget_sync.dart';
 import '../models.dart';
 import 'app_group_store.dart';
+import '../ledger_clock.dart';
 
 /// iOS WidgetKit 快照服務：把主 App 已取得的 Dashboard 摘要寫入 App Group，
 /// 供 Widget 擴充唯讀顯示「本月收支摘要」。
@@ -98,7 +99,7 @@ class WidgetSnapshotService {
   }
 
   static String _currentYearMonth() {
-    final now = DateTime.now();
+    final now = LedgerClock.today();
     return '${now.year.toString().padLeft(4, '0')}-'
         '${now.month.toString().padLeft(2, '0')}';
   }

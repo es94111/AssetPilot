@@ -1,39 +1,37 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { CloudOff } from 'lucide-react';
+import { EntryFlight, EntryPage, EntrySky } from '@/components/public/EntrySky';
+import { buttonVariants } from '@/components/ui/button';
 import { getTranslator } from '@/lib/i18n/getDictionary';
 
 // 離線頁：Service Worker 在導覽請求失敗時回退至此頁（見 public/sw.js）。
-// 刻意不使用任何 client JS，讓它在沒有網路時也能從快取完整顯示。
+// 只用全站的樣式和寫在頁面裡的圖，不需要其他檔案；按鈕是一般連結，JavaScript 沒有載入也能用。
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getTranslator();
   return {
-    title: t('features.offline.pageTitle'),
+    title: t('ui.entry.offline.title'),
     robots: { index: false, follow: false },
   };
 }
 
 export default function OfflinePage() {
   const t = getTranslator();
-
   return (
-    <main
-      className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center"
-      style={{ background: 'var(--app-bg)', color: 'var(--text)' }}
-    >
-      <CloudOff size={48} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
-      <h1 className="text-xl font-semibold">{t('features.offline.pageTitle')}</h1>
-      <p className="max-w-md text-sm" style={{ color: 'var(--text-secondary)' }}>
-        {t('features.offline.pageBody')}
-      </p>
-      <Link
-        href="/finance/transactions"
-        className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium"
-        style={{ background: 'var(--primary-solid)', color: 'var(--text-on-primary)' }}
-      >
-        {t('features.offline.pageAction')}
-      </Link>
-    </main>
+    <EntryPage>
+      <main className="entry-air entry-full">
+        <EntrySky />
+        <div className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col items-center justify-center px-5 pt-10 pb-4 text-center">
+          <h1 className="type-title">{t('ui.entry.offline.title')}</h1>
+          <p className="type-row mt-3 text-pretty text-sky-text2">{t('ui.entry.offline.body')}</p>
+          <p className="type-body mt-2 text-pretty text-sky-text2">{t('ui.entry.offline.draft')}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            {/* 空的網址就是重新讀取現在這一頁：離線時網址列仍是原本要去的地方。 */}
+            <a href="" className={buttonVariants({ size: 'lg' })}>{t('ui.entry.offline.retry')}</a>
+            <a href="/finance/transactions" className={buttonVariants({ size: 'lg', variant: 'outline' })}>{t('ui.entry.offline.transactions')}</a>
+          </div>
+        </div>
+        <EntryFlight landed />
+      </main>
+    </EntryPage>
   );
 }

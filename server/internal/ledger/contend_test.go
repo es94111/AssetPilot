@@ -23,7 +23,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
-// racingTx 在第一次寫入前呼叫 pause。對照組另外拿掉 FOR UPDATE。
+// racingTx 在第一次寫入前呼叫 pause。對照組另外拿掉帳本的列鎖。
 type racingTx struct {
 	pgx.Tx
 	locked bool
@@ -32,7 +32,7 @@ type racingTx struct {
 
 func (tx *racingTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	if !tx.locked {
-		sql = strings.ReplaceAll(sql, "FOR UPDATE", "")
+		sql = strings.ReplaceAll(sql, "FOR NO KEY UPDATE", "")
 	}
 	return tx.Tx.QueryRow(ctx, sql, args...)
 }

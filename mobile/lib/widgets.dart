@@ -6,6 +6,7 @@ import 'format.dart';
 import 'l10n.dart';
 import 'models.dart';
 import 'theme.dart';
+import 'ui/feedback.dart' show ApToastKind, apToast;
 
 /// 統一的非同步載入畫面：處理 loading（骨架屏）/ error（含重試）/ 成功。
 ///
@@ -492,103 +493,31 @@ class NoticeBanner extends StatelessWidget {
 
 enum ApNoticeKind { info, success, warning, error }
 
-/// 顯示 SnackBar 提示。成功／錯誤狀態以語義色與 live region 宣告，
-/// 呼叫端仍可使用原本的 [toast(context, message)] API。
+/// 舊頁面的提示，外觀與停留時間同 [apToast]。新的頁面直接用 [apToast]。
 void toast(
   BuildContext context,
   String msg, {
   bool isError = false,
   bool isSuccess = false,
-}) {
-  final scheme = Theme.of(context).colorScheme;
-  final background = isError
-      ? scheme.errorContainer
+}) => apToast(
+  context,
+  msg,
+  kind: isError
+      ? ApToastKind.error
       : isSuccess
-      ? scheme.primaryContainer
-      : scheme.inverseSurface;
-  final foreground = isError
-      ? scheme.onErrorContainer
-      : isSuccess
-      ? scheme.onPrimaryContainer
-      : scheme.onInverseSurface;
-  ScaffoldMessenger.of(context)
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        backgroundColor: background,
-        content: Semantics(
-          liveRegion: true,
-          container: true,
-          label: msg,
-          child: Text(msg, style: TextStyle(color: foreground)),
-        ),
-      ),
-    );
-}
+      ? ApToastKind.success
+      : ApToastKind.plain,
+);
 
-/// 清單項目進場動畫：淡入＋上移，逐項延遲 [ApMotion.stagger]。
-/// 尊重系統「減少動態」設定（直接顯示，不做位移）。
-class StaggerIn extends StatefulWidget {
+/// 以前的清單進場動畫。新介面的清單沒有進場動畫，所以直接顯示 [child]；
+/// 留著類別是讓還沒改版的頁面不用改，新的頁面不要用。
+class StaggerIn extends StatelessWidget {
   final int index;
   final Widget child;
   const StaggerIn({super.key, required this.index, required this.child});
 
   @override
-  State<StaggerIn> createState() => _StaggerInState();
-}
-
-class _StaggerInState extends State<StaggerIn>
-    with SingleTickerProviderStateMixin {
-  // 注意：initializer 不能呼叫 apReduceMotion(context)——它相依 MediaQuery，
-  // 而 late final 欄位會在 initState 期間被首次求值，此時相依尚未建立
-  // （debug 模式直接拋錯）。改在 didChangeDependencies 才讀取。
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: ApMotion.slow,
-  );
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (apReduceMotion(context)) {
-      // 尊重系統「減少動態」：直接顯示，不做位移。
-      _controller.value = 1;
-      return;
-    }
-    // 上限 600ms 延遲，長清單不會無限遞增。
-    final delay = Duration(milliseconds: (widget.index * 40).clamp(0, 600));
-    Future<void>.delayed(delay, () {
-      if (mounted) _controller.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (apReduceMotion(context)) return widget.child;
-    final curved = CurvedAnimation(
-      parent: _controller,
-      curve: ApMotion.easeOut,
-    );
-    return FadeTransition(
-      opacity: curved,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.04),
-          end: Offset.zero,
-        ).animate(curved),
-        child: widget.child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 /// 顯示本位幣金額與資料中確實保存的原幣金額。

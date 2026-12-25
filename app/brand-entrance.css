@@ -1,19 +1,149 @@
-/* The brand mark moves independently of the page and its controls. */
-@keyframes brand-entrance {
-  from {
-    opacity: 0.85;
-    transform: scale(0.94) rotate(-2deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
+/*
+ * 還沒登入時看得到的頁面共用的天空：介紹首頁、登入、首次設定、救回帳號、離線、App 轉接、授權頁。
+ *
+ * 放在全站的樣式裡，因為離線頁要從快取打開，授權頁由 Go 產生（server/internal/web/pages/authorize.html），
+ * 兩者都拿不到頁面自己的樣式檔。class 名稱在那裡也有用到，改名要一起改。
+ * 天空的元素在 components/public/EntrySky.tsx。
+ */
+:root {
+  /* 山稜線與星星，和首頁的 lib/skyArt.ts 同一組形狀，只是點數比較少。 */
+  --entry-far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120L0 58L9 54L18 52L27 48L36 45L45 43L54 42L63 42L72 43L81 41L90 40L100 41L110 44L121 47L131 50L142 51L152 54L163 55L173 53L184 53L194 53L205 56L216 55L228 53L240 51L252 47L264 44L276 41L288 40L300 38L312 37L324 36L336 33L345 34L354 36L363 36L372 35L381 35L390 36L399 39L408 41L417 42L426 43L435 43L444 41L453 39L462 38L471 39L480 38L489 36L498 34L507 32L516 30L525 27L534 29L543 33L552 35L561 35L570 37L579 40L588 42L597 43L606 46L615 47L624 48L641 50L657 51L674 51L690 52L707 51L723 53L740 55L756 56L773 58L789 59L804 59L816 60L828 60L840 59L852 57L864 54L876 53L888 52L900 49L912 45L924 42L934 42L943 43L952 43L961 44L970 46L979 47L988 47L997 46L1006 46L1015 47L1024 47L1035 45L1045 44L1056 43L1066 40L1077 37L1087 35L1098 33L1108 30L1119 29L1129 28L1139 25L1148 26L1157 28L1166 31L1175 35L1184 37L1193 37L1202 39L1211 41L1220 42L1229 44L1241 45L1255 43L1268 44L1282 42L1295 42L1309 43L1322 43L1336 40L1349 38L1363 38L1376 38L1387 42L1397 44L1408 47L1418 47L1429 49L1439 50L1450 52L1460 52L1471 53L1481 54L1492 53L1502 51L1513 51L1523 51L1534 47L1544 45L1555 46L1565 46L1576 46L1586 45L1597 43L1600 42L1600 120Z'/%3E%3C/svg%3E");
+  --entry-middle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120L0 64L15 63L30 63L45 63L60 63L75 63L90 64L105 66L120 69L135 71L150 72L164 72L176 70L188 69L200 65L212 63L224 60L236 59L248 58L260 57L272 59L284 58L300 59L318 60L336 62L354 62L372 62L390 63L408 64L426 65L444 67L462 69L480 70L498 69L516 68L534 66L552 66L570 66L588 64L606 64L624 62L642 62L660 61L679 60L698 60L718 61L737 62L757 64L776 65L796 67L815 69L835 71L854 72L874 74L891 72L908 70L924 68L941 65L957 64L974 62L990 61L1007 61L1023 61L1040 61L1056 60L1077 62L1098 63L1119 62L1140 62L1161 61L1182 62L1203 64L1224 66L1245 68L1266 69L1285 71L1300 71L1315 69L1330 68L1345 67L1360 67L1375 66L1390 65L1405 64L1420 63L1435 61L1450 61L1465 61L1480 62L1495 64L1510 66L1525 67L1540 67L1555 67L1570 68L1585 69L1600 70L1600 120Z'/%3E%3C/svg%3E");
+  --entry-near: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120L0 86L18 85L36 84L54 83L72 81L90 79L108 78L126 77L144 78L162 77L180 77L199 77L218 78L238 80L257 81L277 81L296 82L316 84L335 85L355 86L374 88L394 90L420 90L450 90L480 90L510 90L540 89L570 87L600 85L630 84L660 83L690 82L720 80L743 81L765 82L788 83L810 85L833 87L855 88L878 89L900 89L923 90L945 91L969 90L996 89L1023 88L1050 88L1077 87L1104 87L1131 86L1158 85L1185 83L1212 81L1239 79L1270 80L1303 82L1336 83L1369 85L1402 86L1435 86L1468 86L1501 86L1534 86L1567 86L1600 87L1600 120Z'/%3E%3C/svg%3E");
+  --entry-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120L0 95L15 93L30 92L45 91L60 89L75 88L90 87L105 87L120 87L135 87L150 86L167 86L188 88L209 90L230 90L251 92L272 93L293 95L314 95L335 96L356 97L377 97L400 97L424 97L448 96L472 95L496 94L520 93L544 92L568 91L592 91L616 89L640 88L664 88L688 90L712 91L736 92L760 94L784 95L808 96L832 96L856 97L880 97L903 98L924 97L945 96L966 95L987 94L1008 94L1029 93L1050 92L1071 91L1092 89L1113 88L1136 88L1160 89L1184 90L1208 91L1232 92L1256 93L1280 94L1304 95L1328 95L1352 96L1376 96L1397 95L1418 94L1439 93L1460 92L1481 91L1502 90L1523 91L1544 91L1565 90L1586 89L1600 89L1600 120Z'/%3E%3C/svg%3E");
+  --entry-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMin slice' fill='white'%3E%3Ccircle cx='0' cy='243' r='0.5' opacity='0.26'/%3E%3Ccircle cx='1377' cy='215' r='0.6' opacity='0.47'/%3E%3Ccircle cx='756' cy='130' r='0.5' opacity='0.62'/%3E%3Ccircle cx='225' cy='195' r='0.7' opacity='0.65'/%3E%3Ccircle cx='612' cy='26' r='0.5' opacity='0.67'/%3E%3Ccircle cx='948' cy='325' r='0.6' opacity='0.33'/%3E%3Ccircle cx='493' cy='529' r='0.5' opacity='0.26'/%3E%3Ccircle cx='922' cy='456' r='0.5' opacity='0.35'/%3E%3Ccircle cx='1419' cy='299' r='0.5' opacity='0.50'/%3E%3Ccircle cx='1534' cy='155' r='1.3' opacity='0.26'/%3E%3Ccircle cx='1148' cy='540' r='1.5' opacity='0.29'/%3E%3Ccircle cx='267' cy='532' r='1.5' opacity='0.46'/%3E%3Ccircle cx='1600' cy='533' r='0.6' opacity='0.28'/%3E%3Ccircle cx='985' cy='5' r='1.5' opacity='0.74'/%3E%3Ccircle cx='563' cy='601' r='0.5' opacity='0.41'/%3E%3Ccircle cx='1522' cy='321' r='0.8' opacity='0.45'/%3E%3Ccircle cx='1365' cy='233' r='1.4' opacity='0.71'/%3E%3Ccircle cx='681' cy='543' r='0.6' opacity='0.27'/%3E%3Ccircle cx='77' cy='13' r='1.1' opacity='0.34'/%3E%3Ccircle cx='561' cy='322' r='0.5' opacity='0.43'/%3E%3Ccircle cx='170' cy='194' r='0.5' opacity='0.52'/%3E%3Ccircle cx='881' cy='648' r='0.5' opacity='0.49'/%3E%3Ccircle cx='1590' cy='510' r='0.6' opacity='0.33'/%3E%3Ccircle cx='1378' cy='399' r='0.6' opacity='0.34'/%3E%3Ccircle cx='853' cy='115' r='1.6' opacity='0.55'/%3E%3Ccircle cx='1457' cy='54' r='0.5' opacity='0.78'/%3E%3Ccircle cx='1105' cy='134' r='1.1' opacity='0.44'/%3E%3Ccircle cx='1406' cy='270' r='0.6' opacity='0.34'/%3E%3Ccircle cx='161' cy='531' r='1.2' opacity='0.29'/%3E%3Ccircle cx='1212' cy='168' r='1.2' opacity='0.47'/%3E%3Ccircle cx='1' cy='4' r='0.5' opacity='0.59'/%3E%3Ccircle cx='473' cy='540' r='0.5' opacity='0.42'/%3E%3Ccircle cx='1584' cy='277' r='0.9' opacity='0.31'/%3E%3Ccircle cx='1046' cy='278' r='0.5' opacity='0.35'/%3E%3Ccircle cx='795' cy='380' r='0.6' opacity='0.34'/%3E%3Ccircle cx='786' cy='290' r='0.5' opacity='0.52'/%3E%3Ccircle cx='1306' cy='280' r='0.6' opacity='0.33'/%3E%3Ccircle cx='1237' cy='191' r='0.5' opacity='0.53'/%3E%3Ccircle cx='618' cy='81' r='0.6' opacity='0.75'/%3E%3Ccircle cx='630' cy='63' r='1.1' opacity='0.71'/%3E%3Ccircle cx='1162' cy='105' r='0.5' opacity='0.38'/%3E%3Ccircle cx='499' cy='642' r='0.8' opacity='0.36'/%3E%3Ccircle cx='676' cy='293' r='0.6' opacity='0.57'/%3E%3Ccircle cx='22' cy='519' r='1.0' opacity='0.20'/%3E%3Ccircle cx='1254' cy='272' r='0.7' opacity='0.24'/%3E%3Ccircle cx='1352' cy='696' r='1.3' opacity='0.24'/%3E%3Ccircle cx='269' cy='187' r='0.6' opacity='0.73'/%3E%3Ccircle cx='1202' cy='259' r='0.5' opacity='0.50'/%3E%3Ccircle cx='967' cy='713' r='0.5' opacity='0.18'/%3E%3Ccircle cx='744' cy='682' r='1.1' opacity='0.19'/%3E%3Ccircle cx='926' cy='466' r='1.2' opacity='0.40'/%3E%3Ccircle cx='582' cy='72' r='1.4' opacity='0.61'/%3E%3Ccircle cx='220' cy='325' r='0.5' opacity='0.51'/%3E%3Ccircle cx='1345' cy='6' r='0.6' opacity='0.76'/%3E%3Ccircle cx='1293' cy='508' r='0.5' opacity='0.27'/%3E%3Ccircle cx='1194' cy='510' r='0.5' opacity='0.46'/%3E%3Ccircle cx='1356' cy='194' r='0.5' opacity='0.49'/%3E%3Ccircle cx='312' cy='25' r='0.6' opacity='0.70'/%3E%3Ccircle cx='1573' cy='306' r='1.5' opacity='0.62'/%3E%3Ccircle cx='593' cy='630' r='0.6' opacity='0.40'/%3E%3Ccircle cx='1114' cy='566' r='0.5' opacity='0.50'/%3E%3Ccircle cx='27' cy='159' r='1.7' opacity='0.60'/%3E%3Ccircle cx='1497' cy='515' r='0.5' opacity='0.20'/%3E%3Ccircle cx='811' cy='0' r='0.6' opacity='0.61'/%3E%3Ccircle cx='812' cy='272' r='0.5' opacity='0.33'/%3E%3Ccircle cx='1277' cy='39' r='0.5' opacity='0.76'/%3E%3Ccircle cx='646' cy='648' r='0.5' opacity='0.28'/%3E%3Ccircle cx='1427' cy='127' r='0.6' opacity='0.47'/%3E%3Ccircle cx='461' cy='683' r='0.7' opacity='0.20'/%3E%3Ccircle cx='873' cy='380' r='0.7' opacity='0.26'/%3E%3Ccircle cx='214' cy='43' r='0.5' opacity='0.71'/%3E%3Ccircle cx='1095' cy='3' r='0.6' opacity='0.49'/%3E%3Ccircle cx='978' cy='668' r='0.5' opacity='0.41'/%3E%3Ccircle cx='1388' cy='559' r='0.7' opacity='0.23'/%3E%3Ccircle cx='662' cy='702' r='0.7' opacity='0.39'/%3E%3Ccircle cx='1054' cy='131' r='0.5' opacity='0.75'/%3E%3Ccircle cx='993' cy='345' r='0.6' opacity='0.44'/%3E%3Ccircle cx='1117' cy='137' r='0.6' opacity='0.65'/%3E%3Ccircle cx='149' cy='258' r='0.7' opacity='0.58'/%3E%3Ccircle cx='918' cy='514' r='0.5' opacity='0.37'/%3E%3C/svg%3E");
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home-brand img,
-  .login-home-link .login-logo-ring,
-  .dashboard-hero-mark {
-    animation: brand-entrance 280ms var(--ease-spring);
+@layer components {
+  .entry { position: relative; display: flex; min-height: 100svh; flex-direction: column; }
+  /* 天空的範圍。裡面的文字用天空的顏色，焦點框也要在天空上看得見。 */
+  .entry-air { position: relative; isolation: isolate; color: var(--sky-text); }
+  .entry-air :focus-visible:not(.entry-paper, .entry-paper *) { outline-color: var(--route); }
+
+  .entry-sky {
+    --ridge: 7.5rem;
+    --mist: color-mix(in srgb, var(--ridge-near) 78%, var(--plane-body));
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--sky);
+    pointer-events: none;
   }
+  :where(.entry-sky > *) { position: absolute; display: block; }
+  [data-sky="night"] .entry-sky { --mist: var(--ridge-near); }
+
+  /* 遠的淡、近的深，山腳有薄霧。最前面一道和下面的頁面同色，天空到這裡結束。 */
+  .entry-ridge {
+    inset: auto 0 0;
+    height: var(--ridge);
+    mask: var(--shape) 50% 100% / max(100%, 75rem) 100% no-repeat;
+  }
+  .entry-ridge:nth-last-child(4) { --shape: var(--entry-far); background: linear-gradient(var(--ridge-far) 22%, var(--mist) 54%); }
+  .entry-ridge:nth-last-child(3) { --shape: var(--entry-middle); background: linear-gradient(color-mix(in srgb, var(--ridge-far), var(--ridge-near)) 48%, var(--mist) 80%); }
+  .entry-ridge:nth-last-child(2) { --shape: var(--entry-near); background: linear-gradient(var(--ridge-near) 63%, var(--mist) 95%); }
+  .entry-ridge:nth-last-child(1) { --shape: var(--entry-front); background: var(--bg); }
+
+  /* 日出在左、日落在右。 */
+  .entry-glow {
+    display: none;
+    bottom: calc(var(--ridge) * -0.4);
+    width: max(30rem, 60%);
+    height: 70%;
+    translate: -50% 0;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--plane-wing) 50%, transparent), color-mix(in srgb, var(--plane-wing) 16%, transparent) 50%, transparent);
+  }
+  [data-sky="dawn"] .entry-glow { display: block; left: 16%; }
+  [data-sky="dusk"] .entry-glow { display: block; left: 82%; }
+
+  /* 星星不放在中間的文字後面。 */
+  .entry-stars {
+    display: none;
+    inset: 0 0 auto;
+    height: min(100%, 56rem);
+    background: var(--entry-stars) 50% 0 / cover no-repeat;
+    mask-image: radial-gradient(ellipse 15rem 17rem at 50% var(--quiet, 45%), transparent 82%, black);
+  }
+  [data-sky="night"] .entry-stars { display: block; }
+
+  /* 捲雲：幾片很扁的橢圓疊在一起。 */
+  .entry-cloud {
+    --puff: rgb(255 255 255 / 62%), rgb(255 255 255 / 36%) 45%, transparent;
+    width: 16rem;
+    height: 3rem;
+    rotate: -4deg;
+    background:
+      radial-gradient(50% 12% at 50% 50%, var(--puff)),
+      radial-gradient(33% 8% at 65% 32%, var(--puff)),
+      radial-gradient(26% 6% at 33% 66%, var(--puff)),
+      radial-gradient(19% 5% at 78% 18%, var(--puff)),
+      radial-gradient(21% 10% at 55% 56%, var(--puff));
+  }
+  .entry-cloud:nth-of-type(1) { left: 9%; top: 24%; }
+  .entry-cloud:nth-of-type(2) { right: 8%; top: 13%; width: 21rem; }
+  .entry-cloud:nth-of-type(3) { right: 17%; top: 44%; width: 11rem; opacity: 0.7; }
+  [data-sky="night"] .entry-cloud { display: none; }
+  @media (max-width: 37.5em) {
+    .entry-cloud:nth-of-type(1) { left: -22%; top: 31%; width: 11rem; }
+    .entry-cloud:nth-of-type(2) { right: -10%; top: 6%; width: 13rem; }
+    .entry-cloud:nth-of-type(3) { display: none; }
+  }
+
+  /* 航線：飛過的是實線，還沒飛的是點線。飛機停在 76% 的地方，和 EntryFlight 的路徑一致。 */
+  .entry-flight { position: relative; height: clamp(3.5rem, 13svh, 8rem); pointer-events: none; }
+  .entry-flight > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .entry-flight :is(.flown, .ahead) { fill: none; stroke: var(--route); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .entry-flight .ahead { stroke-dasharray: 0.1 9; }
+  .entry-flight .plane { position: absolute; left: 76%; top: 21%; width: 3.25rem; translate: -50% -50%; rotate: -6deg; overflow: visible; }
+
+  /* 直接放在天空上的內容要離山和航線遠一點；矮的畫面不畫航線。 */
+  .entry-full { flex: 1; display: flex; flex-direction: column; }
+  .entry-full > .entry-sky { --ridge: clamp(6rem, 21svh, 13rem); }
+  .entry-full > .entry-flight { flex: none; margin-block-end: clamp(3.75rem, 13svh, 8.25rem); }
+  @media (max-height: 30em) {
+    .entry-full > .entry-flight { height: 0; visibility: hidden; }
+  }
+
+  /* 介紹首頁：天空後面接畫面，畫面的上半伸進天空裡。標題比內頁大，只有這一頁用。 */
+  .entry-hero { padding-block-end: clamp(9rem, 26vw, 22rem); }
+  .entry-hero > .entry-sky { --ridge: clamp(7rem, 14vw, 13rem); }
+  .entry-hero .entry-cloud:nth-of-type(1) { display: none; }
+  .entry-hero > .entry-flight { margin-block: 0.5rem -1rem; height: clamp(4rem, 8vw, 7rem); }
+  /* 條款這類長文章，只留上面一條天空。 */
+  .entry-band { padding-block-end: 6.25rem; }
+  .entry-band > .entry-sky { --ridge: 6.5rem; }
+  .entry-band .entry-cloud:nth-of-type(n + 2):nth-of-type(-n + 3) { top: 18%; }
+  .entry-band .entry-cloud:is(:nth-of-type(1), :nth-of-type(3)) { display: none; }
+  .entry-shots { position: relative; margin-block-start: calc(clamp(9rem, 26vw, 22rem) * -1); }
+  .entry-headline { font: 700 clamp(2.125rem, 5.4vw, 3.75rem) / 1.2 var(--font); }
+  .entry-lead { font: var(--t-section); font-weight: 500; line-height: 1.75; }
+  .entry-heading { font: 700 clamp(1.5rem, 2.6vw, 2rem) / 1.35 var(--font); }
+  .entry-stops { counter-reset: stop; }
+  .entry-stops > li { counter-increment: stop; position: relative; min-width: 0; padding: 0.125rem 0 1.5rem 3rem; }
+  .entry-stops > li::before { content: counter(stop); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border: 2px solid var(--text); border-radius: 999px; background: var(--bg); font: var(--t-row); font-weight: 600; line-height: 1; }
+  .entry-stops > li:not(:last-child)::after { content: ""; position: absolute; left: calc(0.9375rem - 1px); top: 2.25rem; bottom: 0.375rem; width: 2px; background: radial-gradient(circle, var(--line-strong) 1px, transparent 1.3px) 0 0 / 2px 8px; }
+
+  /* 第幾步：停靠點之間走過的是實線，還沒到的是點線。 */
+  .entry-steps { position: relative; display: flex; align-items: center; justify-content: space-between; height: 1.75rem; margin-inline: 0.875rem; }
+  .entry-steps::before, .entry-steps::after { content: ""; position: absolute; top: calc(50% - 1px); height: 2px; }
+  .entry-steps::before { left: 0; width: var(--at); background: var(--text); }
+  .entry-steps::after { left: var(--at); right: 0; background: radial-gradient(circle, var(--line-strong) 1px, transparent 1.3px) 0 0 / 8px 2px; }
+  .entry-steps i { position: relative; z-index: 1; width: 0.625rem; height: 0.625rem; margin-inline: -0.3125rem; border: 2px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
+  .entry-steps i[data-done] { border-color: var(--text); background: var(--text); }
+  .entry-steps svg { position: absolute; z-index: 2; left: var(--at); width: 1.875rem; translate: -50% 0; }
+}
+
+/* 飛機起飛只播一次。減少動態效果時直接畫好。 */
+@media (prefers-reduced-motion: no-preference) {
+  .entry-flight .flown { animation: entry-takeoff var(--m-chart) var(--ease) both; }
+  .entry-mark { animation: entry-mark var(--m-sheet) var(--ease) both; }
+}
+@keyframes entry-takeoff { from { clip-path: inset(-3rem 100% -3rem 0); } to { clip-path: inset(-3rem 0 -3rem 0); } }
+@keyframes entry-mark { from { opacity: 0.85; transform: scale(0.94) rotate(-2deg); } to { opacity: 1; transform: none; } }
+
+/* 高對比模式：不畫天空，文字與航線用系統的顏色。 */
+@media (forced-colors: active) {
+  .entry-air { --sky-text: CanvasText; --sky-text2: CanvasText; --route: CanvasText; }
+  .entry-sky { visibility: hidden; }
+  .entry .ui-ticket { filter: none; border: 1px solid CanvasText; border-radius: var(--r-card); }
 }

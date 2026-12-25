@@ -11,14 +11,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
 func found(t *testing.T, s *store.Store, user, zone string, now time.Time) []string {
 	t.Helper()
-	events, err := scan(t.Context(), dbq.New(s.Pool), user, zone, now)
+	events, err := scan(t.Context(), s.Pool, user, zone, now)
 	if err != nil {
 		t.Fatal(err)
 	}

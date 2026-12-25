@@ -1,0 +1,165 @@
+// tests/e2e/reconciliation.test.ts — 對帳頁：先說差多少，再列出差在哪幾筆
+import type { Page } from '@playwright/test';
+import { assertNoSeriousA11yViolations } from './support/a11y';
+import { callApi, createSharedLedger } from './support/api';
+import { query } from './support/db';
+import { test, expect } from './support/fixtures';
+import { createE2ETransaction } from './support/testUser';
+import { forceTheme } from './support/theme';
+
+const HEAD = '戶名,測試\n交易日期,摘要,支出金額,存入金額\n';
+
+/** 一個銀行帳戶，帳上有全聯 185、計程車 240、早餐 65。 */
+async function seed(page: Page, userId: string) {
+  const { id } = await callApi<{ id: string }>(page, 'POST', '/api/accounts', { name: '台新', category: 'bank', initialBalance: 0, currency: 'TWD' });
+  for (const [date, amount, note] of [['2026-11-03', 185, '全聯'], ['2026-11-05', 240, '計程車'], ['2026-11-07', 65, '早餐']] as const) {
+    const tx = await createE2ETransaction(userId, { date, amount, note });
+    await query('UPDATE transactions SET account_id = $2 WHERE id = $1', [tx, id]);
+  }
+  return id;
+}
+const pick = (page: Page, text: string, name = '台新.csv') => page.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
+const compare = (page: Page) => page.getByRole('button', { name: '開始比對' }).click();
+
+test('從帳戶頁帶入帳戶，找出差額、補記、改金額、標示，最後完成並能重新打開', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  await page.goto('/finance/accounts');
+  await page.getByRole('button', { name: /台新/ }).or(page.getByRole('link', { name: /台新/ })).first().click();
+  await page.locator('a[href^="/finance/reconciliation"]').click();
+  await expect(page.getByLabel('是哪個帳戶的明細')).toHaveValue(account);
+
+  await pick(page, `${HEAD}2026/11/03,全聯福利中心,185,\n2026/11/05,台灣大車隊,320,\n2026/11/09,利息,,20\n合計,,505,20\n`);
+  await expect(page.getByRole('heading', { name: '讀到 3 筆' })).toBeVisible();
+  // 看不懂的列要自己決定略過，才能送出。
+  await expect(page.getByRole('button', { name: '開始比對' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: /略過這 1 列/ }).check();
+  await compare(page);
+
+  // 計程車少記 80（帳上多），早餐銀行沒有（帳上少 65），利息沒記（帳上少 20）。
+  await expect(page.getByRole('heading', { name: '帳上比銀行少 5 元' })).toBeVisible();
+  await expect(page.getByText('對上了 1 筆')).toBeVisible();
+  await page.getByRole('button', { name: '補記這一筆：利息' }).click();
+  const sheet = page.getByRole('dialog', { name: '補記一筆收入' });
+  await expect(sheet.getByLabel('帳戶')).toHaveValue(account);
+  await sheet.getByRole('button', { name: '存好' }).click();
+  await expect(page.getByRole('heading', { name: '帳上比銀行多 15 元' })).toBeVisible();
+  expect(await query("SELECT amount::float8 AS amount, type, date, account_id FROM transactions WHERE user_id = $1 AND note = '利息'", [testUser.id])).toEqual([{ amount: 20, type: 'income', date: '2026-11-09', account_id: account }]);
+
+  // 去改這一筆，改好回來會自己認出來。
+  await page.getByRole('link', { name: '去改這一筆：台灣大車隊' }).click();
+  await expect(page).toHaveURL(/finance\/transactions\?tx=/);
+  await query("UPDATE transactions SET amount = 320, original_amount = 320, twd_amount = 320 WHERE user_id = $1 AND note = '計程車'", [testUser.id]);
+  await page.goBack();
+  await expect(page.getByText('帳上已經改好')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '帳上比銀行少 65 元' })).toBeVisible();
+  await page.getByRole('button', { name: /^標示沒問題/ }).click();
+  await page.getByRole('button', { name: '完成對帳' }).click();
+  await expect(page.getByText('這一期對完了')).toBeVisible();
+
+  await page.getByRole('button', { name: '歷次對帳' }).click();
+  await page.getByRole('button', { name: /台新\.csv.*已完成/ }).click();
+  await expect(page.getByText('這一期對完了')).toBeVisible();
+  await expect(page.getByText('明細第 5 列', { exact: false })).toBeVisible(); // 利息在原檔的第 5 列
+});
+
+test('存好的格式下次自動使用，沒有標題列和民國年也能比對', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await pick(page, '115/11/03,全聯,-185\n115/11/05,計程車,-240\n115/11/07,早餐,-65\n');
+  // 認不出哪一欄是金額時先打開設定，不讓人猜為什麼不能按。
+  await expect(page.getByText('還不知道哪一欄是金額', { exact: false })).toBeVisible();
+  await page.getByLabel('金額欄', { exact: true }).selectOption({ label: '第 3 欄' });
+  await page.getByLabel('把這個格式存起來').fill('台新網銀');
+  await page.getByRole('button', { name: '存好格式' }).click();
+  await expect(page.getByText('存好格式「台新網銀」')).toBeVisible();
+  await compare(page);
+  await expect(page.getByRole('heading', { name: '帳上和銀行完全一致' })).toBeVisible();
+
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await expect(page.getByRole('button', { name: /完全一致/ })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await pick(page, '115/11/03,全聯,-185\n');
+  await expect(page.getByText('用了「台新網銀」')).toBeVisible();
+  await page.getByText('檔案格式', { exact: true }).click();
+  await page.getByRole('button', { name: '刪除這個格式' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '刪除', exact: true }).click();
+  await expect(page.getByText('已刪除格式「台新網銀」')).toBeVisible();
+});
+
+test('標題前面有很多列說明、沒有標題列的檔案，都能存成格式並比對', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  const bodies: { content: string; profile: { skipRows: number; hasHeader: boolean } }[] = [];
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/api/reconciliation/import')) bodies.push(request.postDataJSON()); });
+  const rows = '2026/11/03,全聯,-185\n2026/11/05,計程車,-240\n2026/11/07,早餐,-65\n';
+  for (const [name, text, skipRows, hasHeader] of [
+    ['很多說明', `戶名：測試\n帳號：123\n幣別：台幣\n查詢期間：11 月\n日期,摘要,金額\n${rows}`, 4, true],
+    ['沒有標題', `戶名：測試\n帳號：123\n幣別：台幣\n${rows}`, 3, false],
+  ] as const) {
+    await page.goto(`/finance/reconciliation?accountId=${account}`);
+    await page.waitForLoadState('networkidle');
+    await pick(page, text);
+    if (hasHeader) await page.getByText('檔案格式', { exact: true }).click();
+    else await page.getByLabel('金額欄', { exact: true }).selectOption({ label: '第 3 欄' });
+    await page.getByLabel('把這個格式存起來').fill(name);
+    await page.getByRole('button', { name: '存好格式' }).click();
+    await expect(page.getByText(`存好格式「${name}」`)).toBeVisible();
+    await compare(page);
+    await expect(page.getByRole('heading', { name: '帳上和銀行完全一致' })).toBeVisible();
+    // 伺服器讀得懂，送的是原本的檔案。
+    expect(bodies.at(-1)).toMatchObject({ content: text, profile: { skipRows, hasHeader } });
+    const { profiles } = await callApi<{ profiles: { name: string; profile: object }[] }>(page, 'GET', '/api/reconciliation/profiles');
+    expect(profiles.find((saved) => saved.name === name)?.profile).toMatchObject({ skipRows, hasHeader });
+  }
+});
+
+test('回應遺失時直接打開已經比對好的結果，伺服器拒絕時列出哪一列', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  const file = `${HEAD}2026/11/03,全聯,185,\n2026/11/07,早餐,65,\n`;
+  await page.route('**/api/reconciliation/import', (route) => route.fulfill({ status: 400, json: { error: '有 1 列無法解析', errors: [{ line: 4, reason: '日期無法解析：abc' }] } }));
+  await pick(page, file);
+  await compare(page);
+  await expect(page.getByRole('alert').filter({ hasText: '第 4 列：日期無法解析：abc' })).toBeVisible();
+  await page.unroute('**/api/reconciliation/import');
+  await page.route('**/api/reconciliation/import', async (route) => { await route.fetch(); await route.abort('connectionreset'); });
+  await compare(page);
+  await expect(page.getByRole('heading', { name: '帳上比銀行少 240 元' })).toBeVisible();
+  expect((await callApi<{ sessions: unknown[] }>(page, 'GET', '/api/reconciliation/sessions')).sessions).toHaveLength(1);
+});
+
+test('檢視者看得到歷次結果，不能匯入也不能標示', async ({ authedPage: page, testUser }) => {
+  const ledger = await createSharedLedger(page, '家用');
+  const reply = await page.request.post('/api/reconciliation/import', {
+    headers: { Origin: new URL(process.env.E2E_BASE_URL!).origin, 'x-ledger-id': ledger.id },
+    data: { format: 'csv', filename: '家用.csv', content: '日期,金額\n2026-11-03,-185\n', profile: { columns: { date: '日期', amount: '金額' } } },
+  });
+  expect(reply.ok()).toBe(true);
+  await query("UPDATE ledger_members SET role = 'viewer' WHERE ledger_id = $1 AND user_id = $2", [ledger.id, testUser.id]);
+  await page.addInitScript((id) => localStorage.setItem('assetpilot.active-ledger-id', id), ledger.id);
+  await page.goto('/finance/reconciliation');
+  await expect(page.getByText('你在這本帳本只能查看')).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await page.getByRole('button', { name: /家用\.csv/ }).click();
+  await expect(page.getByRole('heading', { name: '帳上比銀行多 185 元' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /補記這一筆|標示沒問題/ })).toHaveCount(0);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`對帳與匯出匯入頁沒有重大無障礙問題（${theme}）`, async ({ authedPage: page, testUser }, info) => {
+    const account = await seed(page, testUser.id);
+    await forceTheme(page, theme);
+    await page.goto(`/finance/reconciliation?accountId=${account}`);
+    await pick(page, `${HEAD}2026/11/03,全聯,185,\n2026/11/05,計程車,320,\n合計,,505,\n`);
+    await page.getByRole('checkbox', { name: /略過這 1 列/ }).check();
+    await page.getByText('檔案格式', { exact: true }).click();
+    await assertNoSeriousA11yViolations(page, info, `reconcile-import-${theme}`);
+    await compare(page);
+    await expect(page.getByRole('heading', { name: /帳上比銀行/ })).toBeVisible();
+    await assertNoSeriousA11yViolations(page, info, `reconcile-result-${theme}`);
+    await page.goto('/settings/export');
+    await page.waitForLoadState('networkidle');
+    await pick(page, '日期,類型,金額\n2026-11-03,支出,5\n壞,支出,5\n');
+    await expect(page.getByRole('heading', { name: '會新增 1 筆' })).toBeVisible();
+    await assertNoSeriousA11yViolations(page, info, `transfer-${theme}`);
+  });
+}

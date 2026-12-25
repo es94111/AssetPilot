@@ -1,7 +1,9 @@
 // tests/e2e/import.test.ts — 匯出匯入頁的 CSV 匯入
+import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
+import { createSharedLedger } from './support/api';
 import { query } from './support/db';
 
 const HEADER = '日期,類型,金額,帳戶,備註\r\n';
@@ -9,14 +11,18 @@ const row = (amount: string, note: string) => `2026-01-02,支出,${amount},錢�
 
 async function openTransactions(page: Page): Promise<Locator> {
   await page.goto('/settings/export');
-  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: '交易記錄' }) });
+  const section = page.getByRole('region', { name: '把試算表或別的 App 的資料放進來' });
   await expect(section).toBeVisible();
   await page.waitForLoadState('networkidle'); // 靜態網頁先看得到畫面，程式載入之後選檔案才有反應
   return section;
 }
 
-const choose = (section: Locator, text: string, name = '交易.csv') =>
-  section.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from('\uFEFF' + text) });
+/** 選檔案，看過預覽再按匯入。 */
+async function choose(section: Locator, text: string | Buffer, name = '交易.csv') {
+  await section.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/csv', buffer: typeof text === 'string' ? Buffer.from('\uFEFF' + text) : text });
+  await expect(section.getByLabel('檔案裡是什麼資料')).toHaveValue('transactions');
+  await section.getByRole('button', { name: /^(匯入 \d+ 筆|仍然匯入)$/ }).click();
+}
 
 test('成功、略過與錯誤分開顯示，錯誤可以全部展開', async ({ authedPage, testUser }) => {
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 5, note: '已經有', date: '2026-01-02' });
@@ -94,7 +100,61 @@ test('Excel 存成 Big5 的檔案也能匯入', async ({ authedPage, testUser })
     Buffer.from('a4e9b4c12cc3feabac2caaf7c3422cb3c6b5f90d0a', 'hex'), Buffer.from('2026/1/2,'), Buffer.from('a4e4a558', 'hex'),
     Buffer.from(',"1,234.00",'), Buffer.from('b35ca55cbb5c', 'hex'), Buffer.from('\r\n'),
   ]);
-  await section.locator('input[type=file]').setInputFiles({ name: '交易.csv', mimeType: 'text/csv', buffer: big5 });
+  await choose(section, big5);
   await expect(section.getByText('匯入成功：1 筆')).toBeVisible();
   expect(await query('SELECT amount::float8 AS amount, note FROM transactions WHERE user_id = $1', [testUser.id])).toEqual([{ amount: 1234, note: '許功蓋' }]);
+});
+
+test('先預覽再匯入，沒成功的可以下載回去改', async ({ authedPage, testUser }) => {
+  const section = await openTransactions(authedPage);
+  const file = '交易日,花費金額,說明\r\n115/12/24,120,午餐\r\n看不懂,80,=晚餐\r\n';
+  await section.locator('input[type=file]').setInputFiles({ name: '別的 App.csv', mimeType: 'text/csv', buffer: Buffer.from(file) });
+  // 沒有類型的欄位，選好之前不能匯入，也沒有改到帳。
+  await expect(section.getByRole('button', { name: '匯入', exact: true })).toBeDisabled();
+  await section.getByLabel('類型').selectOption({ label: '每一筆都是支出' });
+  await expect(section.getByRole('heading', { name: '會新增 1 筆' })).toBeVisible();
+  await expect(section.getByText('第 3 列：日期看不懂', { exact: false })).toBeVisible();
+  expect(await query('SELECT id FROM transactions WHERE user_id = $1', [testUser.id])).toHaveLength(0);
+
+  // 隱藏金額時，預覽也不顯示檔案裡的金額。
+  await authedPage.getByRole('button', { name: '隱藏金額' }).click();
+  await expect(section.getByRole('table')).toContainText('•••••');
+  await expect(section.getByRole('table')).not.toContainText('120');
+  await section.getByRole('button', { name: '匯入 1 筆' }).click();
+  await expect(section.getByText('匯入成功：1 筆')).toBeVisible();
+  expect(await query('SELECT amount::float8 AS amount, date, note, type FROM transactions WHERE user_id = $1', [testUser.id])).toEqual([{ amount: 120, date: '2026-12-24', note: '午餐', type: 'expense' }]);
+  const downloading = authedPage.waitForEvent('download');
+  await section.getByRole('button', { name: '下載沒成功的 1 列' }).click();
+  const saved = await readFile(await (await downloading).path(), 'utf8');
+  expect(saved.split('\r\n').slice(0, 2)).toEqual(['\ufeff交易日,花費金額,說明,錯誤原因', "看不懂,80,'=晚餐,日期不存在，或格式不是 YYYY-MM-DD"]);
+});
+
+test('檢視者不能匯入，仍然可以匯出', async ({ authedPage, testUser }) => {
+  const ledger = await createSharedLedger(authedPage, '家用');
+  await query("UPDATE ledger_members SET role = 'viewer' WHERE ledger_id = $1 AND user_id = $2", [ledger.id, testUser.id]);
+  await authedPage.addInitScript((id) => localStorage.setItem('assetpilot.active-ledger-id', id), ledger.id);
+  await authedPage.goto('/settings/export');
+  await expect(authedPage.getByText('你在這本帳本只能查看，所以不能匯入')).toBeVisible();
+  await expect(authedPage.getByRole('button', { name: '選擇 CSV 檔案' })).toHaveCount(0);
+  await expect(authedPage.getByRole('button', { name: '匯出 CSV：交易記錄' })).toBeEnabled();
+});
+
+test('手機字級兩倍時，預覽表格不會把整頁撐寬', async ({ authedPage }) => {
+  await authedPage.setViewportSize({ width: 390, height: 844 });
+  const section = await openTransactions(authedPage);
+  await authedPage.addStyleTag({ content: 'html{font-size:200%!important}' });
+  await section.locator('input[type=file]').setInputFiles({ name: '交易.csv', mimeType: 'text/csv', buffer: Buffer.from(HEADER + row('12', '一段很長的備註'.repeat(6))) });
+  await expect(section.getByRole('table')).toBeVisible();
+  expect(await authedPage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('帳本晚一點才讀到時，選好的檔案不會不見', async ({ authedPage: page }) => {
+  await page.route('**/api/ledgers', async (route) => { await new Promise((done) => setTimeout(done, 2500)); await route.continue(); });
+  await page.goto('/settings/export');
+  await expect(page.getByRole('region', { name: '拿去試算表看' })).toBeVisible();
+  const section = page.getByRole('region', { name: '把試算表或別的 App 的資料放進來' });
+  await section.locator('input[type=file]').setInputFiles({ name: '交易.csv', mimeType: 'text/csv', buffer: Buffer.from(HEADER + row('12', '咖啡')) });
+  await expect(section.getByRole('heading', { name: '會新增 1 筆' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(section.getByText('交易.csv')).toBeVisible();
 });

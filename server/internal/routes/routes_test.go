@@ -24,7 +24,7 @@ var undocumented = map[string]bool{
 	"POST /monitoring": true,
 }
 
-// 所有登記的路由必須彼此不衝突，而且是現有 API 的一部分。改寫期間不加新 API。
+// 所有登記的路由必須彼此不衝突，而且寫在 API 文件裡。
 func TestRegisteredOperationsExist(t *testing.T) {
 	rt := httpapi.NewRouter("all", http.NotFoundHandler())
 	Register(rt, &core.Deps{}) // 同一個操作登記兩次，或樣式互相衝突時，標準庫會直接 panic
@@ -83,8 +83,8 @@ func documented(t *testing.T) map[string]bool {
 			ops[shape(strings.ToUpper(key)+" "+path)] = true
 		}
 	}
-	if len(ops) != 354 {
-		t.Fatalf("OpenAPI 應有 354 個操作，讀到 %d 個", len(ops))
+	if len(ops) != 361 {
+		t.Fatalf("OpenAPI 應有 361 個操作，讀到 %d 個", len(ops))
 	}
 	return ops
 }

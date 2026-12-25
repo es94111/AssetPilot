@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'format.dart';
 import 'models.dart';
 import 'platform/platform_info.dart';
+import 'ledger_clock.dart';
+import 'screens/plan/plan_words.dart' show originalAmount;
 
 /// 將 App 內已取得的 Dashboard 快照同步給 Android 桌面小工具。
 ///
@@ -30,13 +32,13 @@ class AppWidgetSync {
       'period': dashboard.yearMonth.isEmpty
           ? _currentYearMonth()
           : dashboard.yearMonth,
-      'incomeLabel': twd(dashboard.income),
-      'expenseLabel': twd(dashboard.expense),
+      'incomeLabel': plainTwd(dashboard.income),
+      'expenseLabel': plainTwd(dashboard.expense),
       'netLabel': _signedTwd(dashboard.net),
-      'todayExpenseLabel': twd(dashboard.todayExpense),
-      'bankBalanceLabel': twd(dashboard.bankBalance),
-      'stockMarketValueLabel': twd(dashboard.stockMarketValue),
-      'totalAssetLabel': twd(
+      'todayExpenseLabel': plainTwd(dashboard.todayExpense),
+      'bankBalanceLabel': plainTwd(dashboard.bankBalance),
+      'stockMarketValueLabel': plainTwd(dashboard.stockMarketValue),
+      'totalAssetLabel': plainTwd(
         dashboard.bankBalance + dashboard.stockMarketValue,
       ),
       'expenseProgress': progress,
@@ -103,7 +105,8 @@ class AppWidgetSync {
       args['budgetName$i'] = budget.categoryId == null
           ? '月度總預算'
           : (categoryNames[budget.categoryId] ?? '未知分類');
-      args['budgetDetail$i'] = '${twd(budget.used)} / ${twd(budget.amount)}';
+      args['budgetDetail$i'] =
+          '${plainTwd(budget.used)} / ${plainTwd(budget.amount)}';
       args['budgetPercent$i'] = '$progress%';
       args['budgetProgress$i'] = progress.clamp(0, 100);
       args['budgetStatus$i'] = budget.status.index;
@@ -139,7 +142,8 @@ class AppWidgetSync {
         _WidgetReminder(
           title: title,
           detail: detail,
-          amount: '-${money(item.amount, item.currency)}',
+          // [Recurring.amount] 是台幣，外幣要換回原本的金額。
+          amount: '-${plainMoney(originalAmount(item), item.currency)}',
           dateLabel: '${_relativeDateLabel(today, dueDate)}扣款',
           dueDate: dueDate,
           status: _reminderStatus(today, dueDate),
@@ -232,7 +236,7 @@ class AppWidgetSync {
     final sign = tx.type == 'income' || tx.type == 'transfer_in'
         ? '+'
         : (tx.type == 'expense' || tx.type == 'transfer_out' ? '-' : '');
-    return '$sign${money(tx.originalAmount, tx.currency)}';
+    return '$sign${plainMoney(tx.originalAmount, tx.currency)}';
   }
 
   static int _transactionTone(Txn tx) {
@@ -263,10 +267,13 @@ class AppWidgetSync {
     return _WidgetReminder(
       title: '${account.name} 繳款',
       detail: period,
-      amount: money(unpaid, account.currency),
-      dateLabel: '${_relativeDateLabel(today, dueDate)}截止',
+      amount: plainMoney(unpaid, account.currency),
+      // 帳上只有結帳日，沒有繳款期限，不能寫成截止，也不能標成逾期。
+      dateLabel: dueDate.isBefore(today)
+          ? '${_mdFromDate(dueDate)}結帳'
+          : '${_relativeDateLabel(today, dueDate)}結帳',
       dueDate: dueDate,
-      status: _reminderStatus(today, dueDate),
+      status: math.min(1, _reminderStatus(today, dueDate)),
     );
   }
 
@@ -349,10 +356,7 @@ class AppWidgetSync {
     }
   }
 
-  static DateTime _todayDate() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
-  }
+  static DateTime _todayDate() => LedgerClock.today();
 
   static DateTime? _parseDate(String? value) {
     if (value == null || value.length < 10) return null;
@@ -370,7 +374,7 @@ class AppWidgetSync {
   static String _mdFromDate(DateTime date) => '${date.month}/${date.day}';
 
   static String _signedTwd(num value) =>
-      value < 0 ? '-${twd(value.abs())}' : '+${twd(value)}';
+      value < 0 ? '-${plainTwd(value.abs())}' : '+${plainTwd(value)}';
 
   static String _timeLabel() {
     final now = DateTime.now();
@@ -378,7 +382,7 @@ class AppWidgetSync {
   }
 
   static String _currentYearMonth() {
-    final now = DateTime.now();
+    final now = LedgerClock.today();
     return '${now.year}-${now.month.toString().padLeft(2, '0')}';
   }
 }

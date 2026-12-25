@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../brand.dart';
 import '../l10n.dart';
-import '../theme.dart';
+import '../theme.dart' show ApMotion, apReduceMotion;
+import '../ui/charts/charts.dart';
+import '../ui/ui.dart';
+import 'entry/entry_sky.dart';
 
+/// 打開 App 的第一個畫面，和登入頁同一片天空。
 class SplashScreen extends StatefulWidget {
   final VoidCallback onDone;
 
@@ -45,41 +48,32 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: BrandBackdrop(
-        child: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(ApSpace.lg),
-              child: FadeTransition(
-                opacity: Tween(begin: .8, end: 1.0).animate(_controller),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AssetPilotMark(),
-                    const SizedBox(height: ApSpace.lg),
-                    Text(
-                      'AssetPilot',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.displaySmall,
-                    ),
-                    const SizedBox(height: ApSpace.xs),
-                    Text(
-                      trKey('publicHomeTagline'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+  Widget build(BuildContext context) => EntryPage(
+    child: FadeTransition(
+      opacity: Tween(begin: .8, end: 1.0).animate(_controller),
+      child: Builder(
+        builder: (context) {
+          final sky = ApSkyScope.of(context);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const EntryMark(),
+              const SizedBox(height: 16),
+              Text(
+                'AssetPilot',
+                textAlign: TextAlign.center,
+                style: ApType.title.copyWith(color: sky.text),
               ),
-            ),
-          ),
-        ),
+              const SizedBox(height: 4),
+              Text(
+                trKey('publicHomeTagline'),
+                textAlign: TextAlign.center,
+                style: ApType.row.copyWith(color: sky.text2),
+              ),
+            ],
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
 }

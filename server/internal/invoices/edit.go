@@ -60,6 +60,20 @@ func (s *Service) bind(ctx context.Context, ownerID, invoiceID string, transacti
 	})
 }
 
+// setIgnored 記下或取消「不處理」。取消後仍不自動配對，由使用者決定。
+func (s *Service) setIgnored(ctx context.Context, ownerID, invoiceID string, want bool) error {
+	return s.write(ctx, ownerID, func(q *dbq.Queries) error {
+		r, err := getRow(ctx, q, ownerID, invoiceID)
+		if err != nil || ignored(r) == want {
+			return err
+		}
+		if r.TransactionID != nil {
+			return Error(http.StatusConflict, "InvoiceAlreadyLinked", "這張發票已綁定支出，請先解除綁定")
+		}
+		return q.InvoicesSetIgnored(ctx, dbq.InvoicesSetIgnoredParams{Ignored: want, InvoiceID: invoiceID, UserID: ownerID})
+	})
+}
+
 type itemEdit struct {
 	id         string
 	categoryID *string
@@ -168,6 +182,9 @@ func (s *Service) allocate(ctx context.Context, ownerID, invoiceID string, e all
 			}
 		}
 		var bound *int64
+		if ignored(r) {
+			bound = r.BoundAmount // 改品項不影響「不處理」
+		}
 		if r.PaidAmount != nil {
 			// 綁定後才把交易改成有小數的金額時，Node 寫入整數欄位會失敗並回 500。
 			if v := *r.PaidAmount; v != math.Trunc(v) || math.Abs(v) >= 1<<63 {

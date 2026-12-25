@@ -1,0 +1,503 @@
+[
+ {
+  "name": "沒有紀錄：照原本的順序，證券放最後",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [],
+  "order": [
+   "錢包",
+   "薪轉戶",
+   "玉山卡",
+   "悠遊卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "用越多次的越前面，沒用過的照原本的順序",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "悠遊卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "悠遊卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "悠遊卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "玉山卡"
+   }
+  ],
+  "order": [
+   "悠遊卡",
+   "玉山卡",
+   "錢包",
+   "薪轉戶",
+   "證券"
+  ]
+ },
+ {
+  "name": "次數相同時照原本的順序，不看哪一個比較晚用",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "悠遊卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-01",
+    "accountId": "薪轉戶"
+   }
+  ],
+  "order": [
+   "薪轉戶",
+   "悠遊卡",
+   "錢包",
+   "玉山卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "證券交割戶用過也放最後",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "證券"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "證券"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "證券"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "證券"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "玉山卡"
+   }
+  ],
+  "order": [
+   "玉山卡",
+   "錢包",
+   "薪轉戶",
+   "悠遊卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "收入也算",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "income",
+    "date": "2026-12-24",
+    "accountId": "薪轉戶"
+   }
+  ],
+  "order": [
+   "薪轉戶",
+   "錢包",
+   "玉山卡",
+   "悠遊卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "剛好 30 天前的算，31 天前的不算",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "expense",
+    "date": "2026-11-24",
+    "accountId": "悠遊卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-11-23",
+    "accountId": "玉山卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-11-23",
+    "accountId": "玉山卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-11-23",
+    "accountId": "玉山卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-11-23",
+    "accountId": "玉山卡"
+   },
+   {
+    "type": "expense",
+    "date": "2026-11-23",
+    "accountId": "玉山卡"
+   }
+  ],
+  "order": [
+   "悠遊卡",
+   "錢包",
+   "薪轉戶",
+   "玉山卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "未來的不算",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "expense",
+    "date": "2026-12-25",
+    "accountId": "悠遊卡"
+   }
+  ],
+  "order": [
+   "錢包",
+   "薪轉戶",
+   "玉山卡",
+   "悠遊卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "轉帳、手續費、固定收支都不算",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "transfer_in",
+    "date": "2026-12-24",
+    "accountId": "悠遊卡"
+   },
+   {
+    "type": "transfer_out",
+    "date": "2026-12-24",
+    "accountId": "薪轉戶"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "玉山卡",
+    "isFxFee": true
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "薪轉戶",
+    "sourceRecurringId": "房租"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "悠遊卡"
+   }
+  ],
+  "order": [
+   "悠遊卡",
+   "錢包",
+   "薪轉戶",
+   "玉山卡",
+   "證券"
+  ]
+ },
+ {
+  "name": "兩個證券戶都放最後，彼此也照次數；已經刪掉的帳戶不影響",
+  "today": "2026-12-24",
+  "accounts": [
+   {
+    "id": "美股",
+    "category": "securities"
+   },
+   {
+    "id": "證券",
+    "category": "securities"
+   },
+   {
+    "id": "錢包",
+    "category": "cash"
+   },
+   {
+    "id": "薪轉戶",
+    "category": "bank"
+   },
+   {
+    "id": "玉山卡",
+    "category": "credit_card"
+   },
+   {
+    "id": "悠遊卡",
+    "category": "virtual_wallet"
+   }
+  ],
+  "rows": [
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "證券"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "證券"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "刪掉的"
+   },
+   {
+    "type": "expense",
+    "date": "2026-12-24",
+    "accountId": "錢包"
+   }
+  ],
+  "order": [
+   "錢包",
+   "薪轉戶",
+   "玉山卡",
+   "悠遊卡",
+   "證券",
+   "美股"
+  ]
+ }
+]

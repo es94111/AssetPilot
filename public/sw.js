@@ -12,7 +12,8 @@
  *（iOS Safari 尚未支援，且前端已有 online 事件重送機制）。
  */
 
-const VERSION = 'v6.6.0';
+// 建置時由 tools/build-web.mjs 換成版本與檔案的摘要。每次改版都不同，啟用時才會清掉舊版的檔案。
+const VERSION = 'dev';
 const SHELL_CACHE = `assetpilot-shell-${VERSION}`;
 const OFFLINE_URL = '/offline';
 // 每次 service worker 啟用週期至多 revalidate 一次離線頁，避免已安裝用戶在
@@ -146,7 +147,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     // 每次 SW 啟用週期成功後至多 revalidate 一次離線頁；失敗（例如使用者離線）時
-    // 不標記完成，下一次導覽仍會重試。Cache key 版本另於每次 release 同步更新。
+    // 不標記完成，下一次導覽仍會重試。
     if (!shellRevalidated && !shellRevalidationInFlight) {
       shellRevalidationInFlight = true;
       event.waitUntil(

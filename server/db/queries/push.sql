@@ -105,23 +105,8 @@ WHERE u.is_active = 1 AND u.id > @after
 ORDER BY u.id LIMIT @page_size;
 
 -- name: PushCards :many
-SELECT id, category, account_type, statement_closing_day FROM accounts
+SELECT id, category, account_type, statement_closing_day, currency FROM accounts
 WHERE user_id = @user_id AND is_active <> 0 AND statement_closing_day IS NOT NULL;
-
--- name: PushCardSpending :one
-SELECT COALESCE(SUM(CASE WHEN original_amount > 0 THEN original_amount ELSE amount END), 0)::float8 AS total
-FROM transactions
-WHERE user_id = @user_id AND account_id = @account_id AND type = 'expense' AND date >= @from_date::text AND date <= @to_date::text;
-
--- name: PushExceededBudgets :many
--- 沒有指定分類的是總預算。父分類（包括已刪除的分類）連同底下的子分類一起計算。
-SELECT b.id FROM budgets b
-WHERE b.user_id = @user_id AND b.year_month = @year_month AND b.amount > 0 AND b.amount::float8 < (
-  SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)::float8 FROM transactions t
-  WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE @year_month || '%' AND t.exclude_from_stats = 0
-    AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id OR (
-      t.category_id IN (SELECT c.id FROM categories c WHERE c.parent_id = b.category_id AND c.user_id = b.user_id)
-      AND NOT EXISTS (SELECT FROM categories p WHERE p.id = b.category_id AND p.user_id = b.user_id AND COALESCE(p.parent_id, '') <> ''))));
 
 -- name: PushDividends :many
 SELECT id FROM stock_dividends

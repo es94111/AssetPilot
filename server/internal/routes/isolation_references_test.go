@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/reports"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -82,9 +83,13 @@ func TestForeignReferencesStayHidden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	top, err := q.StatsReportTopCategories(ctx, dbq.StatsReportTopCategoriesParams{UserID: "jia", PeriodStart: from, PeriodEnd: to})
+	top, err := reports.LoadPeriod(ctx, v.s.Pool, "jia", from, to)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var shown []string // 信裡只寫出名稱與顏色
+	for _, c := range top.Categories {
+		shown = append(shown, c.Name, c.Color)
 	}
 	recent, err := q.StatsReportRecent(ctx, dbq.StatsReportRecentParams{UserID: "jia", PeriodStart: from, PeriodEnd: to})
 	if err != nil {
@@ -94,7 +99,7 @@ func TestForeignReferencesStayHidden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, rows := range map[string]any{"滿月資訊版": board, "統計信件的分類": top, "統計信件的近期交易": recent, "對帳": entries} {
+	for name, rows := range map[string]any{"滿月資訊版": board, "統計信件的分類": shown, "統計信件的近期交易": recent, "對帳": entries} {
 		body, err := json.Marshal(rows)
 		if err != nil {
 			t.Fatal(err)

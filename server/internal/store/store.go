@@ -58,11 +58,16 @@ func (s *Store) ReadSnapshot(ctx context.Context, fn func(pgx.Tx) error) error {
 
 // LockOwner 讓同一個資料擁有者（個人或共用帳本）的寫入排隊，交易結束自動放開。
 // domain 例如 "transactions"、"stocks"、"expense-invoices"。
+//
+// 共用帳本已經刪除時回傳 ErrLedgerGone，見 HoldOwner。
 func LockOwner(ctx context.Context, tx pgx.Tx, domain, ownerID string) error {
 	_, err := tx.Exec(ctx,
 		`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 		"assetpilot:"+domain+":"+ownerID)
-	return err
+	if err != nil {
+		return err
+	}
+	return HoldOwner(ctx, tx, ownerID)
 }
 
 // ErrBusy 代表 LockBriefly 等不到鎖。
@@ -99,6 +104,12 @@ func BeforeBulkCommit(ctx context.Context, tx pgx.Tx) error {
 func IsUnique(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "23505"
+}
+
+// IsMissingParent 判斷外鍵指到的那一列是不是已經不在。
+func IsMissingParent(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23503"
 }
 
 // IsBadText 代表內容有資料庫存不下的字元，也就是空字元（網址的 %00、JSON 的 \u0000）。

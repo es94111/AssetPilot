@@ -86,20 +86,9 @@ func (q *Queries) MCPAccounts(ctx context.Context, arg MCPAccountsParams) ([]MCP
 }
 
 const mCPBudgets = `-- name: MCPBudgets :many
-SELECT b.id, COALESCE(b.category_id, '')::text AS category_id, b.year_month, b.amount,
-       (SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)
-          FROM transactions t
-         WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE COALESCE(b.year_month, 'null') || '%'
-           AND t.exclude_from_stats = 0
-           AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id
-                OR t.category_id IN (
-                     SELECT child.id FROM categories child
-                      WHERE child.user_id = b.user_id AND child.parent_id = b.category_id
-                        AND NOT EXISTS (SELECT 1 FROM categories own
-                                         WHERE own.id = b.category_id AND own.user_id = b.user_id
-                                           AND COALESCE(own.parent_id, '') <> ''))))::numeric AS used
-  FROM budgets b WHERE b.user_id = $1 AND ($2::text = '' OR b.year_month = $2)
- ORDER BY b.year_month DESC, b.id LIMIT $4::bigint OFFSET $3::bigint
+SELECT id, category_id, year_month, amount FROM budgets
+ WHERE user_id = $1 AND ($2::text = '' OR year_month = $2)
+ ORDER BY year_month DESC, id LIMIT $4::bigint OFFSET $3::bigint
 `
 
 type MCPBudgetsParams struct {
@@ -111,13 +100,12 @@ type MCPBudgetsParams struct {
 
 type MCPBudgetsRow struct {
 	ID         string
-	CategoryID string
+	CategoryID *string
 	YearMonth  *string
 	Amount     float64
-	Used       float64
 }
 
-// 計算範圍和預算頁（BudgetsList）相同：父分類包含子分類。Node 只算分類本身，AI 說的數字會和畫面不同。
+// 已用金額由 budgets.FillUsed 計算，和預算頁相同。
 func (q *Queries) MCPBudgets(ctx context.Context, arg MCPBudgetsParams) ([]MCPBudgetsRow, error) {
 	rows, err := q.db.Query(ctx, mCPBudgets,
 		arg.UserID,
@@ -137,7 +125,6 @@ func (q *Queries) MCPBudgets(ctx context.Context, arg MCPBudgetsParams) ([]MCPBu
 			&i.CategoryID,
 			&i.YearMonth,
 			&i.Amount,
-			&i.Used,
 		); err != nil {
 			return nil, err
 		}

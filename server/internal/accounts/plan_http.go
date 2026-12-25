@@ -138,12 +138,30 @@ func checkPlanAccount(ctx context.Context, q *dbq.Queries, ownerID, accountID st
 }
 
 func (h handlers) createPlan(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	in, err := parsePlan(jsin.Read(r.Body, maxBody))
+	body := jsin.Read(r.Body, maxBody)
+	in, err := parsePlan(body)
 	if err != nil {
 		return nil, err
 	}
+	ref, ok := body.ClientRef()
+	if !ok {
+		return nil, invalid("clientRef", jsin.BadClientRef)
+	}
 	now, planID := h.d.NowMS(), ids.New()
+	if ref != "" {
+		planID = ids.FromRef("repayment-plan", id.OwnerID, ref)
+	}
+	createdAt, inserted := now, (*bool)(nil)
 	err = h.writePlan(r.Context(), id.OwnerID, func(_ pgx.Tx, q *dbq.Queries) error {
+		if ref != "" {
+			first, err := q.AccountsPlanGet(r.Context(), dbq.AccountsPlanGetParams{ID: planID, UserID: id.OwnerID})
+			missing := errors.Is(err, pgx.ErrNoRows)
+			if inserted = new(missing); !missing {
+				createdAt = first.CreatedAt
+				return err
+			}
+			createdAt = now
+		}
 		if err := checkPlanAccount(r.Context(), q, id.OwnerID, in.accountID); err != nil {
 			return err
 		}
@@ -159,15 +177,19 @@ func (h handlers) createPlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 		OK        bool   `json:"ok"`
 		ID        string `json:"id"`
 		CreatedAt int64  `json:"createdAt"`
-	}{true, planID, now})
+		Inserted  *bool  `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一個
+	}{true, planID, createdAt, inserted})
 }
 
 func (h handlers) updatePlan(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	body, now := jsin.Read(r.Body, maxBody), h.d.NowMS()
+	body := jsin.Read(r.Body, maxBody)
 	var plan dbq.RepaymentPlan
 	err := h.writePlan(r.Context(), id.OwnerID, func(tx pgx.Tx, q *dbq.Queries) error {
 		old, err := findPlan(r.Context(), tx, id.OwnerID, r.PathValue("id")) // 不存在要比輸入錯誤先回報
 		if err != nil {
+			return err
+		}
+		if err := httpapi.CheckIfSent(old.UpdatedAt, body); err != nil {
 			return err
 		}
 		in, err := parsePlan(body)
@@ -179,7 +201,8 @@ func (h handlers) updatePlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 		}
 		plan, err = q.AccountsPlanUpdate(r.Context(), dbq.AccountsPlanUpdateParams{
 			ID: old.ID, UserID: id.OwnerID, Name: in.name, Principal: in.principal, AnnualRate: in.annualRate,
-			Periods: in.periods, StartDate: in.startDate, AccountID: &in.accountID, UpdatedAt: now,
+			Periods: in.periods, StartDate: in.startDate, AccountID: &in.accountID,
+			UpdatedAt: httpapi.NextVersion(h.d.NowMS(), old.UpdatedAt),
 		})
 		return err
 	})
@@ -190,9 +213,17 @@ func (h handlers) updatePlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 }
 
 func (h handlers) deletePlan(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	err := h.writePlan(r.Context(), id.OwnerID, func(_ pgx.Tx, q *dbq.Queries) error {
-		// 直接看刪除的筆數，同時送出的刪除只有一個會成功。
-		n, err := q.AccountsPlanDelete(r.Context(), dbq.AccountsPlanDeleteParams{ID: r.PathValue("id"), UserID: id.OwnerID})
+	body := jsin.Read(r.Body, maxBody)
+	err := h.writePlan(r.Context(), id.OwnerID, func(tx pgx.Tx, q *dbq.Queries) error {
+		old, err := findPlan(r.Context(), tx, id.OwnerID, r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		if err := httpapi.CheckIfSent(old.UpdatedAt, body); err != nil {
+			return err
+		}
+		// 仍然看刪除的筆數，v6 不拿這個鎖。
+		n, err := q.AccountsPlanDelete(r.Context(), dbq.AccountsPlanDeleteParams{ID: old.ID, UserID: id.OwnerID})
 		if err == nil && n == 0 {
 			err = missing(noPlan)
 		}

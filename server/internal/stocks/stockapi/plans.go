@@ -16,12 +16,28 @@ import (
 const noPlan = "定期定額不存在"
 
 func (h handlers) createPlan(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	f, err := readPlan(jsin.Read(r.Body, maxBody))
+	body := jsin.Read(r.Body, maxBody)
+	f, err := readPlan(body)
 	if err != nil {
 		return nil, err
 	}
+	ref, ok := body.ClientRef()
+	if !ok {
+		return nil, httpapi.Reject(http.StatusBadRequest, jsin.BadClientRef)
+	}
 	ctx, planID := r.Context(), ids.New()
+	if ref != "" {
+		planID = ids.FromRef("stock-recurring", id.OwnerID, ref)
+	}
+	var inserted *bool
 	err = h.locked(ctx, id, func(_ pgx.Tx, q *dbq.Queries) error {
+		if ref != "" {
+			_, err := q.StockAPIPlanActive(ctx, dbq.StockAPIPlanActiveParams{ID: planID, UserID: id.OwnerID})
+			missing := errors.Is(err, pgx.ErrNoRows)
+			if inserted = new(missing); !missing {
+				return err
+			}
+		}
 		if err := f.check(ctx, q, id.OwnerID); err != nil {
 			return err
 		}
@@ -35,8 +51,9 @@ func (h handlers) createPlan(r *http.Request, id auth.Identity) (*httpapi.Respon
 		return nil, err
 	}
 	return httpapi.JSON(http.StatusOK, struct {
-		ID string `json:"id"`
-	}{planID})
+		ID       string `json:"id"`
+		Inserted *bool  `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一個
+	}{planID, inserted})
 }
 
 func (h handlers) updatePlan(r *http.Request, id auth.Identity) (*httpapi.Response, error) {

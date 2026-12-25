@@ -1,147 +1,101 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
-import { useState } from 'react';
-import { KawaiiSparkleIcon } from '@/components/icons/KawaiiIcons';
+import { useCallback, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
-import Modal from '@/components/ui/Modal';
+import { ErrorState } from '@/components/ui/AsyncState';
+import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/Sheet';
+import { Loading, Skeleton } from '@/components/ui/Skeleton';
+import { apiGet } from '@/lib/clientApi';
+import type { NavIcon } from './navIcons';
+import { readChangelog, type ChangeKind, type Release } from './releaseNotes';
 
-type ChangelogItem = {
-  tag?: string;
-  text?: string;
+const PAGE = 10;
+/** 一版超過 MOST 項才收，收起來時留 FEW 項，不會按了只多一項。 */
+const MOST = 6, FEW = 4;
+const KIND_LABEL: Record<ChangeKind, string> = {
+  notice: 'mobileLegacy.notice', added: 'common.add', improved: 'mobileLegacy.improved', fixed: 'mobileLegacy.fixed',
+  security: 'ui.appNews.security', removed: 'features.transactions.remove', other: 'ui.appNews.other',
 };
 
-type ChangelogRelease = {
-  version?: string;
-  date?: string;
-  title?: string;
-  type?: string;
-  changes?: ChangelogItem[];
-};
-
-type ChangelogData = {
-  currentVersion?: string;
-  localCurrentVersion?: string;
-  latestVersion?: string;
-  updateAvailable?: boolean;
-  availableReleases?: ChangelogRelease[];
-  releases?: ChangelogRelease[];
-};
-
-export default function VersionInfoButton({ variant = 'row' }: { variant?: 'row' | 'tile' }) {
+/** 版本資訊：現在是哪一版、有沒有新的，以及每一版改了什麼。說法和 App 的同一頁相同。 */
+export default function VersionInfoButton({ icon: Icon }: { icon: NavIcon }) {
   const { t } = useT();
-  const [changelogOpen, setChangelogOpen] = useState(false);
-  const [changelog, setChangelog] = useState<ChangelogData | null>(null);
-  const [changelogLoading, setChangelogLoading] = useState(false);
-  const [changelogError, setChangelogError] = useState('');
+  const [open, setOpen] = useState(false);
+  const [notes, setNotes] = useState<ReturnType<typeof readChangelog> | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [shown, setShown] = useState(PAGE);
 
-  async function handleOpenChangelog() {
-    setChangelogOpen(true);
-    setChangelogError('');
-    if (changelog) return;
+  const load = useCallback(() => {
+    setError(null);
+    apiGet('/api/changelog').then((data) => setNotes(readChangelog(data)), setError);
+  }, []);
+  const show = () => {
+    setOpen(true);
+    if (!notes) load();
+  };
 
-    setChangelogLoading(true);
-    try {
-      const resp = await fetch('/api/changelog', { cache: 'no-store' });
-      if (!resp.ok) throw new Error(t('shell.changelog.loadFailed'));
-      setChangelog(await resp.json());
-    } catch (error) {
-      setChangelogError(error instanceof Error ? error.message : t('shell.changelog.loadFailed'));
-    } finally {
-      setChangelogLoading(false);
-    }
-  }
-
-  const currentVersion = changelog?.localCurrentVersion || changelog?.currentVersion || t('shell.changelog.unknownVersion');
-  const latestVersion = changelog?.latestVersion || changelog?.currentVersion || t('shell.changelog.unknownVersion');
-  const releasesToShow = (
-    changelog?.availableReleases?.length
-      ? changelog.availableReleases
-      : changelog?.releases || []
-  ).slice(0, 10);
-
+  const releases = notes?.releases.slice(0, shown) ?? [];
   return (
     <>
-      {variant === 'tile' ? (
-        <button
-          type="button"
-          onClick={handleOpenChangelog}
-          className="group flex min-h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-center shadow-xs transition-colors duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--net-bg)] text-[var(--net)] shadow-xs transition-transform duration-150 group-hover:scale-105"
-          >
-            <KawaiiSparkleIcon size={24} aria-hidden="true" />
-          </span>
-          <span className="text-xs font-semibold leading-snug text-[var(--text)]">
-            {t('shell.versionInfo')}
-          </span>
-        </button>
-      ) : (
-        <button type="button" onClick={handleOpenChangelog} className="nav-link w-full rounded-2xl text-start">
-          <KawaiiSparkleIcon size={18} aria-hidden="true" className="me-1 shrink-0 text-[var(--primary)]" />
-          <span className="min-w-0 flex-1">{t('shell.versionInfo')}</span>
-          <ChevronRight size={16} aria-hidden="true" className="rtl:rotate-180" />
-        </button>
-      )}
-      <Modal
-        open={changelogOpen}
-        onClose={() => setChangelogOpen(false)}
-        title={t('shell.versionInfo')}
-        className="max-h-[85vh] overflow-hidden"
-      >
-        {changelogLoading ? (
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('shell.changelog.loading')}</p>
-        ) : changelogError ? (
-          <p className="text-sm" style={{ color: 'var(--danger)' }}>{changelogError}</p>
+      <button type="button" onClick={show} className="more-item">
+        <Icon size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t('shell.versionInfo')}</span>
+      </button>
+      <Sheet open={open} onOpenChange={setOpen} title={t('shell.versionInfo')}>
+        {error ? <ErrorState error={error} title={t('shell.changelog.loadFailed')} onRetry={load} /> : !notes ? (
+          <Loading className="grid gap-3"><Skeleton className="h-20 rounded-card" /><Skeleton className="h-40 rounded-card" /></Loading>
         ) : (
-          <div className="max-h-[65vh] overflow-y-auto pr-1">
-            <div className="mb-4 grid gap-2 sm:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--border)] px-3.5 py-2.5" style={{ background: 'var(--surface-subtle)' }}>
-                <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{t('shell.changelog.currentVersion')}</p>
-                <p className="text-lg font-semibold" style={{ color: 'var(--text)' }}>{currentVersion}</p>
-              </div>
-              <div className="rounded-2xl border border-[var(--border)] px-3.5 py-2.5" style={{ background: 'var(--primary-light-bg)', color: 'var(--primary-solid)' }}>
-                <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{t('shell.changelog.updatableVersion')}</p>
-                <p className="text-lg font-semibold dark:text-[var(--primary)]">{changelog?.updateAvailable ? latestVersion : t('shell.changelog.upToDate')}</p>
-              </div>
+          <div className="grid gap-5">
+            <div className="rounded-card bg-surface2 px-4 py-3">
+              <p className={notes.update ? 'type-sub text-text2' : 'type-section'}>{t('mobile.dynamic.currentVersion', { version: notes.current })}</p>
+              {notes.update ? (
+                <>
+                  <p className="type-section mt-0.5">{t('mobile.dynamic.versionAvailable', { version: notes.latest })}</p>
+                  <p className="type-body mt-1 text-text2">{t('ui.shell.news.updateHint')}</p>
+                </>
+              ) : <p className="type-body mt-0.5 text-text2">{t('shell.changelog.upToDate')}</p>}
             </div>
-            <p className="mb-3 text-sm font-medium" style={{ color: 'var(--text)' }}>
-              {changelog?.updateAvailable ? t('shell.changelog.updatableContent') : t('shell.changelog.recentContent')}
-            </p>
-            <div className="space-y-4">
-              {releasesToShow.map(release => (
-                <section key={release.version} className="border-b pb-4 last:border-b-0 last:pb-0" style={{ borderColor: 'var(--border)' }}>
-                  <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <h3 className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                      v{release.version}
-                    </h3>
-                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{release.date}</span>
-                  </div>
-                  {release.title && (
-                    <p className="mb-2 text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-                      {release.title}
-                    </p>
-                  )}
-                  <ul className="space-y-1.5">
-                    {(release.changes || []).map((change, index) => (
-                      <li key={`${release.version}-${index}`} className="flex gap-2 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
-                        {change.tag && (
-                          <span className="mt-0.5 h-fit rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase" style={{ background: 'var(--surface-subtle)', color: 'var(--text-muted)' }}>
-                            {change.tag}
-                          </span>
-                        )}
-                        <span>{change.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
+            {releases.map((release, index) => (
+              <section key={release.version} className="grid gap-3">
+                {(index === 0 || releases[index - 1].fresh !== release.fresh) && (
+                  <h3 className="type-sub font-semibold text-text2">
+                    {t(release.fresh ? 'ui.appNews.fresh' : notes.update ? 'ui.appNews.had' : 'shell.changelog.recentContent')}
+                  </h3>
+                )}
+                <ReleaseCard release={release} />
+              </section>
+            ))}
+            {notes.releases.length > shown && <Button type="button" variant="outline" onClick={() => setShown(shown + PAGE)}>{t('ui.appNews.earlier')}</Button>}
           </div>
         )}
-      </Modal>
+      </Sheet>
     </>
+  );
+}
+
+function ReleaseCard({ release }: { release: Release }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const count = release.groups.reduce((sum, group) => sum + group.items.length, 0);
+  const folded = !open && count > MOST;
+  let left = folded ? FEW : count;
+  return (
+    <article className="rounded-card border border-line px-4 py-3">
+      <h4 className="type-section text-balance">{release.title || `v${release.version}`}</h4>
+      <p className="type-sub mt-0.5 text-text2">{[release.title && `v${release.version}`, release.date].filter(Boolean).join(' · ')}</p>
+      {release.groups.map(({ kind, items }) => {
+        const visible = items.slice(0, Math.max(0, left));
+        left -= visible.length;
+        return visible.length > 0 && (
+          <div key={kind} className="mt-3">
+            <h5 className="type-sub font-semibold text-text2">{t(KIND_LABEL[kind])}</h5>
+            <ul className="type-body mt-1 grid list-disc gap-1 ps-5 marker:text-text3">
+              {visible.map((text) => <li key={text}>{text}</li>)}
+            </ul>
+          </div>
+        );
+      })}
+      {folded && <Button type="button" variant="ghost" size="sm" className="mt-2 -ms-3" onClick={() => setOpen(true)}>{t('ui.appNews.showAll', { count })}</Button>}
+    </article>
   );
 }

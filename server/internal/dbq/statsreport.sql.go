@@ -174,6 +174,55 @@ func (q *Queries) StatsReportEnabledSchedules(ctx context.Context, userID string
 	return items, nil
 }
 
+const statsReportEveryEnabled = `-- name: StatsReportEveryEnabled :many
+SELECT s.id, s.user_id, s.freq, s.hour, s.minute, s.weekday, s.day_of_month, s.notify_email, s.notify_line, s.enabled, s.last_run, s.last_summary, s.created_at, s.updated_at, s.ledger_id, COALESCE(u.timezone, '')::text AS timezone
+  FROM report_schedules s JOIN users u ON u.id = s.user_id
+ WHERE s.enabled = 1 AND s.notify_email <> 0 AND COALESCE(u.is_active, 1) <> 0 ORDER BY s.id
+`
+
+type StatsReportEveryEnabledRow struct {
+	ReportSchedule ReportSchedule
+	Timezone       string
+}
+
+// 背景排程用：所有人啟用中的排程，以及那個人的時區。
+func (q *Queries) StatsReportEveryEnabled(ctx context.Context) ([]StatsReportEveryEnabledRow, error) {
+	rows, err := q.db.Query(ctx, statsReportEveryEnabled)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StatsReportEveryEnabledRow{}
+	for rows.Next() {
+		var i StatsReportEveryEnabledRow
+		if err := rows.Scan(
+			&i.ReportSchedule.ID,
+			&i.ReportSchedule.UserID,
+			&i.ReportSchedule.Freq,
+			&i.ReportSchedule.Hour,
+			&i.ReportSchedule.Minute,
+			&i.ReportSchedule.Weekday,
+			&i.ReportSchedule.DayOfMonth,
+			&i.ReportSchedule.NotifyEmail,
+			&i.ReportSchedule.NotifyLine,
+			&i.ReportSchedule.Enabled,
+			&i.ReportSchedule.LastRun,
+			&i.ReportSchedule.LastSummary,
+			&i.ReportSchedule.CreatedAt,
+			&i.ReportSchedule.UpdatedAt,
+			&i.ReportSchedule.LedgerID,
+			&i.Timezone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const statsReportHoldUser = `-- name: StatsReportHoldUser :one
 SELECT id FROM users WHERE id = $1 FOR KEY SHARE
 `
@@ -678,60 +727,6 @@ func (q *Queries) StatsReportStocks(ctx context.Context, userID string) ([]Stats
 	for rows.Next() {
 		var i StatsReportStocksRow
 		if err := rows.Scan(&i.ID, &i.Market, &i.CurrentPrice); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const statsReportTopCategories = `-- name: StatsReportTopCategories :many
-SELECT COALESCE(pc.name, c.name, '未分類')::text AS name,
-       COALESCE(pc.color, c.color, '#94a3b8')::text AS color,
-       COALESCE(SUM(t.amount), 0)::numeric AS total
-  FROM transactions t
-  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
-  LEFT JOIN categories pc ON c.parent_id = pc.id AND pc.user_id = t.user_id
- WHERE t.user_id = $1 AND t.type = 'expense' AND t.exclude_from_stats = 0
-   AND CASE WHEN $2::text <> '' THEN t.date LIKE $2::text
-            ELSE t.date >= $3::text AND t.date <= $4::text END
- GROUP BY COALESCE(pc.name, c.name, '未分類'), COALESCE(pc.color, c.color, '#94a3b8')
- ORDER BY total DESC
- LIMIT 5
-`
-
-type StatsReportTopCategoriesParams struct {
-	UserID       string
-	MonthPattern string
-	PeriodStart  string
-	PeriodEnd    string
-}
-
-type StatsReportTopCategoriesRow struct {
-	Name  string
-	Color string
-	Total float64
-}
-
-// 日報與週報列出本月（只看 pattern），月報列出上個月（只看頭尾日期）。
-func (q *Queries) StatsReportTopCategories(ctx context.Context, arg StatsReportTopCategoriesParams) ([]StatsReportTopCategoriesRow, error) {
-	rows, err := q.db.Query(ctx, statsReportTopCategories,
-		arg.UserID,
-		arg.MonthPattern,
-		arg.PeriodStart,
-		arg.PeriodEnd,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []StatsReportTopCategoriesRow{}
-	for rows.Next() {
-		var i StatsReportTopCategoriesRow
-		if err := rows.Scan(&i.Name, &i.Color, &i.Total); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

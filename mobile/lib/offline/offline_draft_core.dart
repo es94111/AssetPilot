@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 /// 離線記帳草稿的純邏輯：資料形狀、狀態機與送出決策。
@@ -53,6 +54,13 @@ class OfflineDraft {
   /// 後端已建立的交易 ID；有值時重試只補傳照片，不會再建立交易。
   final String? postedTransactionId;
 
+  /// 上次送出、可能已經在帳上的內容。沒送出過是 null；用同一個識別碼送過不只一種、
+  /// 不知道帳上是哪一種時是空的，和任何內容都不相同。
+  final Map<String, dynamic>? sentPayload;
+
+  /// 從別本帳移過來的，帳戶與分類還沒重新選。選好以前不能送出。
+  final bool needsChoice;
+
   /// 照片附件的路徑。離線草稿以文字為主（計畫書 5.5），
   /// 附件另存於 App 私有目錄並於此記錄，避免使用者以為照片已保存。
   final List<String> photoPaths;
@@ -68,14 +76,21 @@ class OfflineDraft {
     this.attempts = 0,
     this.lastError,
     this.postedTransactionId,
+    this.sentPayload,
+    this.needsChoice = false,
     this.photoPaths = const [],
   });
+
+  /// 帳上可能有的內容和現在的不同，送出時要換成現在的。
+  bool get changedSinceSent =>
+      sentPayload != null && jsonEncode(sentPayload) != jsonEncode(payload);
 
   OfflineDraft copyWith({
     OfflineDraftStatus? status,
     int? attempts,
     String? lastError,
     String? postedTransactionId,
+    Map<String, dynamic>? sentPayload,
     List<String>? photoPaths,
     Map<String, dynamic>? payload,
   }) {
@@ -90,6 +105,8 @@ class OfflineDraft {
       attempts: attempts ?? this.attempts,
       lastError: lastError,
       postedTransactionId: postedTransactionId ?? this.postedTransactionId,
+      sentPayload: sentPayload ?? this.sentPayload,
+      needsChoice: needsChoice,
       photoPaths: photoPaths ?? this.photoPaths,
     );
   }
@@ -105,6 +122,8 @@ class OfflineDraft {
     'attempts': attempts,
     if (lastError != null) 'lastError': lastError,
     if (postedTransactionId != null) 'postedTransactionId': postedTransactionId,
+    if (sentPayload != null) 'sentPayload': sentPayload,
+    if (needsChoice) 'needsChoice': true,
     'photoPaths': photoPaths,
   };
 
@@ -130,6 +149,7 @@ class OfflineDraft {
         DateTime.tryParse('${value['updatedAt'] ?? ''}') ?? createdAt;
     final attempts = value['attempts'];
     final photoPaths = value['photoPaths'];
+    final sent = value['sentPayload'];
     return OfflineDraft(
       clientRef: clientRef,
       kind: kind,
@@ -145,6 +165,8 @@ class OfflineDraft {
       postedTransactionId: value['postedTransactionId'] is String
           ? value['postedTransactionId'] as String
           : null,
+      sentPayload: sent is Map ? sent.cast<String, dynamic>() : null,
+      needsChoice: value['needsChoice'] == true,
       photoPaths: photoPaths is List
           ? photoPaths.map((e) => '$e').toList(growable: false)
           : const [],
@@ -173,12 +195,47 @@ bool isRetryableStatus(int statusCode) {
   return statusCode >= 500;
 }
 
+/// 屬於某一本帳、換到別本帳就對不上的欄位。
+const _ledgerFields = {
+  'accountId',
+  'fromAccountId',
+  'toAccountId',
+  'fromId',
+  'toId',
+  'categoryId',
+  'tagIds',
+};
+
+/// 改記到個人帳本的一筆。金額、日期、備註和照片留著，帳戶、分類與標籤是原本那本
+/// 的，要重新選。這是新的一筆，所以用新的識別碼 [clientRef]。
+OfflineDraft movedToPersonal(OfflineDraft draft, String clientRef) =>
+    OfflineDraft(
+      clientRef: clientRef,
+      kind: draft.kind,
+      ledgerId: '',
+      payload: {
+        for (final MapEntry(:key, :value) in draft.payload.entries)
+          if (!_ledgerFields.contains(key)) key: value,
+      },
+      status: OfflineDraftStatus.failed,
+      createdAt: draft.createdAt,
+      updatedAt: DateTime.now(),
+      needsChoice: true,
+      photoPaths: draft.photoPaths,
+    );
+
 /// 草稿是否屬於目前使用中的帳本；空字串代表個人帳本。
 ///
 /// 送出一律使用全域的 `x-ledger-id`，草稿所屬帳本與目前帳本不同時必須拒絕，
 /// 避免把 A 帳本的草稿寫進 B 帳本（計畫書 5.5）。
 bool isDraftForLedger(String draftLedgerId, String activeLedgerId) =>
-    draftLedgerId.trim() == activeLedgerId.trim();
+    isSameLedger(draftLedgerId.trim(), activeLedgerId.trim());
+
+/// 個人帳本有兩種寫法：剛登入時是空字串，從清單選回來是 `personal:<使用者>`。
+bool isPersonalLedgerId(String id) => id.isEmpty || id.startsWith('personal:');
+
+bool isSameLedger(String a, String b) =>
+    a == b || isPersonalLedgerId(a) && isPersonalLedgerId(b);
 
 /// 送出前檢查的結果（計畫書 5.5「送出前重新驗證登入、帳本權限」）。
 enum DraftSendGate { ok, notLoggedIn, otherLedger, readOnly }

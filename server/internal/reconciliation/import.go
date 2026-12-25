@@ -163,6 +163,9 @@ func (h handlers) importStatement(r *http.Request, id auth.Identity) (*httpapi.R
 		status, response, failed := j.failure(err)
 		entry.Result, entry.Metadata = "failed", failed
 		h.d.Audit.WriteOperation(ctx, entry)
+		if errors.Is(err, store.ErrLedgerGone) {
+			return nil, err
+		}
 		return httpapi.JSON(status, response)
 	}
 	n := len(j.st.entries)

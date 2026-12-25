@@ -134,7 +134,13 @@ func (h handlers) repay(r *http.Request, id auth.Identity) (*httpapi.Response, e
 		}
 	}
 	order := RepaymentOrder{OwnerID: id.OwnerID, FromAccountID: text(body["fromAccountId"]), Date: date}
+	if ref, ok := body.ClientRef(); !ok {
+		return nil, invalid("clientRef", jsin.BadClientRef)
+	} else if ref != "" {
+		order.SummaryID = RepaymentID(id.OwnerID, ref)
+	}
 	var result RepaymentResult
+	var booked *BookedRepayment
 	writing := false
 	err := h.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		writing = false // InTx 可能重跑，第二次被拒絕時不能當成寫入失敗
@@ -142,11 +148,17 @@ func (h handlers) repay(r *http.Request, id auth.Identity) (*httpapi.Response, e
 		if err := LockRepayment(ctx, tx, id.OwnerID); err != nil {
 			return err
 		}
+		// 重送要先找第一次的結果。第一次可能已經還清，照平常檢查會說沒有可還款的信用卡。
+		var err error
+		if order.SummaryID != "" {
+			if booked, err = FindRepayment(ctx, tx, id.OwnerID, order.SummaryID); err != nil || booked != nil {
+				return err
+			}
+		}
 		if err := prepare(ctx, tx, &order, body); err != nil {
 			return err
 		}
 		writing = true
-		var err error
 		result, err = ExecuteRepayment(ctx, tx, order, now)
 		return err
 	})
@@ -158,15 +170,25 @@ func (h handlers) repay(r *http.Request, id auth.Identity) (*httpapi.Response, e
 	if err != nil {
 		return nil, err
 	}
-	return httpapi.JSON(http.StatusOK, struct {
-		OK            bool               `json:"ok"`
-		SummaryID     string             `json:"summaryId"`
-		Date          string             `json:"date"`
-		FromAccountID any                `json:"fromAccountId"`
-		Currency      string             `json:"currency"`
-		TotalAmount   float64            `json:"totalAmount"`
-		Allocations   []PublicAllocation `json:"allocations"`
-	}{true, result.SummaryID, date, body["fromAccountId"], order.FromCurrency, order.Total, result.Allocations})
+	out := repaymentReply{true, result.SummaryID, date, body["fromAccountId"], order.FromCurrency, order.Total, result.Allocations, nil}
+	if booked != nil {
+		out = repaymentReply{true, booked.SummaryID, booked.Date, booked.FromAccountID, booked.Currency, booked.Total, booked.Allocations, nil}
+	}
+	if order.SummaryID != "" {
+		out.Inserted = new(booked == nil)
+	}
+	return httpapi.JSON(http.StatusOK, out)
+}
+
+type repaymentReply struct {
+	OK            bool               `json:"ok"`
+	SummaryID     string             `json:"summaryId"`
+	Date          string             `json:"date"`
+	FromAccountID any                `json:"fromAccountId"`
+	Currency      string             `json:"currency"`
+	TotalAmount   float64            `json:"totalAmount"`
+	Allocations   []PublicAllocation `json:"allocations"`
+	Inserted      *bool              `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次的結果
 }
 
 // prepare 依 Node 的順序檢查還款請求，並算出分配結果。

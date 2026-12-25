@@ -1,0 +1,674 @@
+{
+ "home": {
+  "today": "2026-12-24",
+  "hour": 14.53,
+  "yearMonth": "2026-12",
+  "current": true,
+  "daysInMonth": 31,
+  "daysLeft": 8,
+  "income": 68500,
+  "expense": 35237,
+  "net": 33263,
+  "expenseAfterToday": 0,
+  "budget": {
+   "total": 45000,
+   "fixedLeft": 1200,
+   "left": 8563,
+   "perDay": 1070
+  },
+  "previous": {
+   "through": "2026-11-24",
+   "income": 82865,
+   "expense": 31647
+  },
+  "daily": [
+   457,
+   298,
+   663,
+   776,
+   17965,
+   974,
+   349,
+   467,
+   2823,
+   1561,
+   502,
+   455,
+   387,
+   1055,
+   317,
+   546,
+   970,
+   2175,
+   705,
+   190,
+   486,
+   256,
+   554,
+   306
+  ],
+  "previousDaily": [
+   2733,
+   406,
+   661,
+   290,
+   17110,
+   324,
+   640,
+   296,
+   283,
+   1615,
+   791,
+   433,
+   339,
+   108,
+   511,
+   450,
+   150,
+   493,
+   426,
+   621,
+   201,
+   1058,
+   1407,
+   301,
+   627,
+   302,
+   30,
+   596,
+   364,
+   198
+  ],
+  "categories": [
+   {
+    "categoryId": "c5",
+    "name": "居住",
+    "color": "#06b6d4",
+    "amount": 19449,
+    "previous": 17599
+   },
+   {
+    "categoryId": "c6",
+    "name": "餐飲",
+    "color": "#ef4444",
+    "amount": 9194,
+    "previous": 8175
+   },
+   {
+    "categoryId": "c7",
+    "name": "其他",
+    "color": "#64748b",
+    "amount": 2429,
+    "previous": 0
+   },
+   {
+    "categoryId": "c8",
+    "name": "娛樂",
+    "color": "#8b5cf6",
+    "amount": 1456,
+    "previous": 390
+   },
+   {
+    "categoryId": "c9",
+    "name": "交通",
+    "color": "#f97316",
+    "amount": 965,
+    "previous": 597
+   },
+   {
+    "categoryId": "c10",
+    "name": "購物",
+    "color": "#eab308",
+    "amount": 921,
+    "previous": 4578
+   },
+   {
+    "categoryId": "c11",
+    "name": "教育",
+    "color": "#3b82f6",
+    "amount": 629,
+    "previous": 0
+   },
+   {
+    "categoryId": "c12",
+    "name": "醫療",
+    "color": "#ec4899",
+    "amount": 194,
+    "previous": 308
+   }
+  ],
+  "incomeCategories": [
+   {
+    "categoryId": "c13",
+    "name": "薪資",
+    "color": "#10b981",
+    "amount": 68500,
+    "previous": 68500
+   }
+  ],
+  "recent": [
+   {
+    "id": "d-t1526",
+    "type": "expense",
+    "date": "2026-12-24",
+    "amount": 54,
+    "originalAmount": 54,
+    "original_amount": 54,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c1",
+    "categoryName": "大眾運輸",
+    "parentCategoryName": "交通",
+    "categoryColor": "#fdba74",
+    "accountId": "d-epay",
+    "accountName": "行動支付",
+    "toAccountId": null,
+    "note": "公車"
+   },
+   {
+    "id": "d-t1525",
+    "type": "expense",
+    "date": "2026-12-24",
+    "amount": 170,
+    "originalAmount": 170,
+    "original_amount": 170,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c2",
+    "categoryName": "午餐",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#f87171",
+    "accountId": "d-epay",
+    "accountName": "行動支付",
+    "toAccountId": null,
+    "note": "水餃"
+   },
+   {
+    "id": "d-t1524",
+    "type": "expense",
+    "date": "2026-12-24",
+    "amount": 82,
+    "originalAmount": 82,
+    "original_amount": 82,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c3",
+    "categoryName": "早餐",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#fca5a5",
+    "accountId": "d-cash",
+    "accountName": "錢包",
+    "toAccountId": null,
+    "note": "巷口早餐店"
+   },
+   {
+    "id": "d-t1520",
+    "type": "expense",
+    "date": "2026-12-23",
+    "amount": 59,
+    "originalAmount": 59,
+    "original_amount": 59,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c3",
+    "categoryName": "早餐",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#fca5a5",
+    "accountId": "d-cash",
+    "accountName": "錢包",
+    "toAccountId": null,
+    "note": "蛋餅加豆漿"
+   },
+   {
+    "id": "d-t1523",
+    "type": "expense",
+    "date": "2026-12-23",
+    "amount": 63,
+    "originalAmount": 63,
+    "original_amount": 63,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c4",
+    "categoryName": "飲料",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#fb923c",
+    "accountId": "d-epay",
+    "accountName": "行動支付",
+    "toAccountId": null,
+    "note": "手搖飲"
+   }
+  ],
+  "upcoming": {
+   "days": 7,
+   "expense": 1200,
+   "income": 0,
+   "items": [
+    {
+     "id": "d-r5",
+     "kind": "recurring",
+     "date": "2026-12-28",
+     "daysAway": 4,
+     "title": "健身房",
+     "type": "expense",
+     "amount": 1200,
+     "accountName": "現金回饋卡"
+    }
+   ]
+  },
+  "netWorth": {
+   "total": 2470593.11,
+   "cash": 1293425.11,
+   "stocks": 1177168,
+   "debt": 0,
+   "unpricedStocks": 0,
+   "missingRates": []
+  },
+  "todo": {
+   "invoices": 6,
+   "uncategorized": 0,
+   "recurring": 0,
+   "shortfall": null
+  },
+  "layout": {
+   "order": [
+    "recent",
+    "spending",
+    "netWorth",
+    "upcoming",
+    "heatmap",
+    "invest",
+    "goals"
+   ],
+   "hidden": [
+    "invest",
+    "goals"
+   ]
+  }
+ },
+ "past": {
+  "today": "2026-12-24",
+  "hour": 14.53,
+  "yearMonth": "2026-11",
+  "current": false,
+  "daysInMonth": 30,
+  "daysLeft": 0,
+  "income": 82865,
+  "expense": 33764,
+  "net": 49101,
+  "expenseAfterToday": 0,
+  "budget": {
+   "total": 45000,
+   "fixedLeft": 0,
+   "left": 11236,
+   "perDay": null
+  },
+  "previous": {
+   "through": "2026-10-31",
+   "income": 68500,
+   "expense": 37432
+  },
+  "daily": [
+   2733,
+   406,
+   661,
+   290,
+   17110,
+   324,
+   640,
+   296,
+   283,
+   1615,
+   791,
+   433,
+   339,
+   108,
+   511,
+   450,
+   150,
+   493,
+   426,
+   621,
+   201,
+   1058,
+   1407,
+   301,
+   627,
+   302,
+   30,
+   596,
+   364,
+   198
+  ],
+  "previousDaily": [
+   347,
+   274,
+   56,
+   569,
+   17812,
+   700,
+   1093,
+   256,
+   636,
+   1351,
+   173,
+   875,
+   165,
+   221,
+   672,
+   634,
+   344,
+   1557,
+   2674,
+   576,
+   287,
+   195,
+   485,
+   312,
+   677,
+   545,
+   864,
+   1083,
+   711,
+   576,
+   712
+  ],
+  "categories": [
+   {
+    "categoryId": "c6",
+    "name": "居住",
+    "color": "#06b6d4",
+    "amount": 17599,
+    "previous": 19008
+   },
+   {
+    "categoryId": "c7",
+    "name": "餐飲",
+    "color": "#ef4444",
+    "amount": 9871,
+    "previous": 10384
+   },
+   {
+    "categoryId": "c8",
+    "name": "購物",
+    "color": "#eab308",
+    "amount": 4578,
+    "previous": 6176
+   },
+   {
+    "categoryId": "c9",
+    "name": "交通",
+    "color": "#f97316",
+    "amount": 690,
+    "previous": 1474
+   },
+   {
+    "categoryId": "c10",
+    "name": "醫療",
+    "color": "#ec4899",
+    "amount": 636,
+    "previous": 0
+   },
+   {
+    "categoryId": "c11",
+    "name": "娛樂",
+    "color": "#8b5cf6",
+    "amount": 390,
+    "previous": 390
+   }
+  ],
+  "incomeCategories": [
+   {
+    "categoryId": "c12",
+    "name": "薪資",
+    "color": "#10b981",
+    "amount": 68500,
+    "previous": 68500
+   },
+   {
+    "categoryId": "c13",
+    "name": "兼職",
+    "color": "#f59e0b",
+    "amount": 14365,
+    "previous": 0
+   }
+  ],
+  "recent": [
+   {
+    "id": "d-t1437",
+    "type": "expense",
+    "date": "2026-11-30",
+    "amount": 47,
+    "originalAmount": 47,
+    "original_amount": 47,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c1",
+    "categoryName": "點心",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#fdba74",
+    "accountId": "d-cash",
+    "accountName": "錢包",
+    "toAccountId": null,
+    "note": "下午茶"
+   },
+   {
+    "id": "d-t1436",
+    "type": "expense",
+    "date": "2026-11-30",
+    "amount": 63,
+    "originalAmount": 63,
+    "original_amount": 63,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c2",
+    "categoryName": "大眾運輸",
+    "parentCategoryName": "交通",
+    "categoryColor": "#fdba74",
+    "accountId": "d-epay",
+    "accountName": "行動支付",
+    "toAccountId": null,
+    "note": "捷運轉公車"
+   },
+   {
+    "id": "d-t1435",
+    "type": "expense",
+    "date": "2026-11-30",
+    "amount": 88,
+    "originalAmount": 88,
+    "original_amount": 88,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c3",
+    "categoryName": "早餐",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#fca5a5",
+    "accountId": "d-cash",
+    "accountName": "錢包",
+    "toAccountId": null,
+    "note": "巷口早餐店"
+   },
+   {
+    "id": "d-t1434",
+    "type": "expense",
+    "date": "2026-11-29",
+    "amount": 53,
+    "originalAmount": 53,
+    "original_amount": 53,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c4",
+    "categoryName": "飲料",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#fb923c",
+    "accountId": "d-epay",
+    "accountName": "行動支付",
+    "toAccountId": null,
+    "note": "拿鐵"
+   },
+   {
+    "id": "d-t1433",
+    "type": "expense",
+    "date": "2026-11-29",
+    "amount": 120,
+    "originalAmount": 120,
+    "original_amount": 120,
+    "currency": "TWD",
+    "fxRate": "1",
+    "categoryId": "c5",
+    "categoryName": "晚餐",
+    "parentCategoryName": "餐飲",
+    "categoryColor": "#dc2626",
+    "accountId": "d-card1",
+    "accountName": "現金回饋卡",
+    "toAccountId": null,
+    "note": "拉麵"
+   }
+  ],
+  "upcoming": {
+   "days": 7,
+   "expense": 1200,
+   "income": 0,
+   "items": [
+    {
+     "id": "d-r5",
+     "kind": "recurring",
+     "date": "2026-12-28",
+     "daysAway": 4,
+     "title": "健身房",
+     "type": "expense",
+     "amount": 1200,
+     "accountName": "現金回饋卡"
+    }
+   ]
+  },
+  "netWorth": {
+   "total": 2470593.11,
+   "cash": 1293425.11,
+   "stocks": 1177168,
+   "debt": 0,
+   "unpricedStocks": 0,
+   "missingRates": []
+  },
+  "todo": {
+   "invoices": 6,
+   "uncategorized": 0,
+   "recurring": 0,
+   "shortfall": null
+  },
+  "layout": {
+   "order": [
+    "recent",
+    "spending",
+    "netWorth",
+    "upcoming",
+    "heatmap",
+    "invest",
+    "goals"
+   ],
+   "hidden": [
+    "invest",
+    "goals"
+   ]
+  }
+ },
+ "netWorth": {
+  "points": [
+   {
+    "date": "2026-01-31",
+    "total": 1380983.11,
+    "cash": 903127.11,
+    "stocks": 479399,
+    "debt": -1543,
+    "complete": true
+   },
+   {
+    "date": "2026-02-28",
+    "total": 1471225.11,
+    "cash": 921511.11,
+    "stocks": 549714,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-03-31",
+    "total": 1522687.11,
+    "cash": 967712.11,
+    "stocks": 554975,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-04-30",
+    "total": 1775198.11,
+    "cash": 1001414.11,
+    "stocks": 773784,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-05-31",
+    "total": 1880689.11,
+    "cash": 1030687.11,
+    "stocks": 850002,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-06-30",
+    "total": 1939540.11,
+    "cash": 1082045.11,
+    "stocks": 857495,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-07-31",
+    "total": 2201504.11,
+    "cash": 1109237.11,
+    "stocks": 1092267,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-08-31",
+    "total": 2315719.11,
+    "cash": 1148862.11,
+    "stocks": 1166857,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-09-30",
+    "total": 2280558.11,
+    "cash": 1179993.11,
+    "stocks": 1100565,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-10-31",
+    "total": 2361004.11,
+    "cash": 1211061.11,
+    "stocks": 1149943,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-11-30",
+    "total": 2420208.11,
+    "cash": 1260162.11,
+    "stocks": 1160046,
+    "debt": 0,
+    "complete": true
+   },
+   {
+    "date": "2026-12-24",
+    "total": 2470593.11,
+    "cash": 1293425.11,
+    "stocks": 1177168,
+    "debt": 0,
+    "complete": true
+   }
+  ]
+ }
+}

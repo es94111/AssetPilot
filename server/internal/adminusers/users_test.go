@@ -132,7 +132,7 @@ func TestDeleteUser(t *testing.T) {
 	a := testapp.New(t, s, testapp.Options{})
 	a.Want("root", "DELETE", "/api/admin/users/absent", nil, 404, reject("使用者不存在"))
 	testdb.Exec(t, s, "INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at) VALUES ('l', '家', 'plain', 'ledger-data:l', 1, 0, 0)")
-	a.Want("root", "DELETE", "/api/admin/users/plain", nil, 409, reject("請先將共享帳本移交給其他成員，再刪除帳號"))
+	a.Want("root", "DELETE", "/api/admin/users/plain", nil, 409, reject("請先移交或刪除共用帳本，再刪除帳號"))
 	testdb.Exec(t, s, "UPDATE financial_ledgers SET owner_user_id = 'root' WHERE id = 'l'")
 	a.Want("root", "DELETE", "/api/admin/users/plain", nil, 200, `{"ok":true}`)
 	if got := lastAudit(t, s, "admin.user.delete"); got != `root super_admin 1 {"target_user_id":"plain","target_email":"plain@example.test","was_admin":false}` {

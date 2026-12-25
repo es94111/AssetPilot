@@ -80,39 +80,48 @@ func neutralizeCSV(s string) string {
 	return s
 }
 
-// Node 接受引號前的空白、不等長的列和未閉合的尾欄。空行不計入列號。
-func parseDelimited(text, delimiter string) [][]string {
+// parseDelimited 把文字切成一列一列。接受引號前的空白和不等長的列，空行不計入列號。
+//
+// 只有在一格最前面的引號才算開頭。broken 是引號沒有關好的列，從 1 起算：檔案結束時還沒關，
+// 或跨了好幾列才關、後面又不是接著分隔符號，也就是關到別列的引號。這時中間幾列都被併進來了，不能當成一筆。
+// 規則和網頁 lib/csvRows.ts 的 splitRecords 相同。Node 不檢查，會默默少掉後面的資料。
+func parseDelimited(text, delimiter string) (rows [][]string, broken []int) {
 	text = strings.TrimPrefix(text, "\ufeff")
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
-	var rows [][]string
 	var cells []string
 	var field strings.Builder
 	quoted, escaped := false, false
+	wrapped, closed, bad := false, false, false // 這一格的引號裡換過行、引號已經關了、這一列有問題
 	endField := func() {
 		cells = append(cells, jsin.Trim(field.String()))
 		field.Reset()
+		wrapped, closed = false, false
 	}
 	endRow := func() {
 		endField()
-		if len(cells) > 1 || cells[0] != "" {
+		if len(cells) > 1 || cells[0] != "" || bad {
 			rows = append(rows, cells)
+			if bad {
+				broken = append(broken, len(rows))
+			}
 		}
-		cells = nil
+		cells, bad = nil, false
 	}
 	for i, r := range text {
 		switch {
 		case escaped:
 			escaped = false
 		case quoted:
+			wrapped = wrapped || r == '\n'
 			if r != '"' {
 				field.WriteRune(r)
 			} else if i+1 < len(text) && text[i+1] == '"' {
 				field.WriteByte('"')
 				escaped = true
 			} else {
-				quoted = false
+				quoted, closed = false, true
 			}
-		case r == '"' && jsin.Trim(field.String()) == "":
+		case r == '"' && !closed && jsin.Trim(field.String()) == "":
 			quoted = true
 			field.Reset()
 		case r <= 0xffff && string(r) == delimiter:
@@ -120,9 +129,11 @@ func parseDelimited(text, delimiter string) [][]string {
 		case r == '\n':
 			endRow()
 		default:
+			bad = bad || closed && wrapped && !jsin.IsSpace(r)
 			field.WriteRune(r)
 		}
 	}
+	bad = bad || quoted
 	endRow()
-	return rows
+	return rows, broken
 }

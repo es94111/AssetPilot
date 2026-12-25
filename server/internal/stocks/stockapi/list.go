@@ -1,9 +1,11 @@
 package stockapi
 
 import (
+	"cmp"
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -17,6 +19,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/money"
+	"github.com/es94111/AssetPilot/server/internal/quotes"
 	"github.com/es94111/AssetPilot/server/internal/rates"
 	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -84,8 +87,12 @@ func optional(p *float64) float64 {
 }
 
 func decimal(x float64) *apd.Decimal {
+	x = finite(x)
+	if whole := int64(x); math.Abs(x) < 1<<53 && float64(whole) == x { // 股數、手續費大多是整數，不必經過文字
+		return apd.New(whole, 0)
+	}
 	d := new(apd.Decimal)
-	_, _ = d.SetFloat64(finite(x)) // 有限的浮點數一定能轉換
+	_, _ = d.SetFloat64(x) // 有限的浮點數一定能轉換
 	return d
 }
 
@@ -95,11 +102,23 @@ type summary struct {
 	PL          jsontext.Value `json:"totalPL"`
 	DividendTWD jsontext.Value `json:"totalDividendTwd"`
 	ReturnRate  jsontext.Value `json:"totalReturnRate"`
+
+	// 以下是 v7 新增的，Node 沒有。
+	DayChangeTWD      jsontext.Value `json:"dayChangeTwd"`
+	DayChangePercent  jsontext.Value `json:"dayChangePercent"`
+	DayChangeComplete bool           `json:"dayChangeComplete"`
+	DayDate           *string        `json:"dayDate"`
+	DayChangePending  bool           `json:"dayChangePending"` // 還有股票在背景補查漲跌，過幾秒再讀就會有
+	BookTWD           jsontext.Value `json:"bookProfitTwd"`
+	RealizedTWD       jsontext.Value `json:"realizedTwd"`
+	TotalReturnTWD    jsontext.Value `json:"totalReturnTwd"`
 }
 
 type listBody struct {
 	Stocks  []object `json:"stocks"`
 	Summary summary  `json:"portfolioSummary"`
+
+	stale []quotes.Symbol // 有持股、但不知道漲跌的股票，要在背景補查
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -109,17 +128,18 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	}
 	var out listBody
 	err = h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
-		out, err = portfolio(r.Context(), tx, id.OwnerID, today)
+		out, err = portfolio(r.Context(), tx, id.OwnerID, today, h.days.board())
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	out.Summary.DayChangePending = h.days.want(out.stale)
 	return httpapi.JSON(http.StatusOK, out)
 }
 
 // portfolio 讀取全部持股。Node 每檔股票各查一次交易與股利，這裡一次讀完再分組，每檔裡的先後不變。
-func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string) (listBody, error) {
+func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string, day board) (listBody, error) {
 	settings, err := stocks.LoadSettings(ctx, tx, ownerID)
 	if err != nil {
 		return listBody{}, err
@@ -149,7 +169,9 @@ func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string) (listBody,
 		dividends[d.StockID] = append(dividends[d.StockID], d)
 	}
 	fx := map[string]float64{}
-	var total holding // 只用台幣的四個合計
+	var total holding // 只用台幣的合計
+	var move dayTotal
+	var returns returnTotal
 	for i := range out.Stocks {
 		s := &out.Stocks[i]
 		stockID, _ := s.values["id"].(string)
@@ -161,13 +183,21 @@ func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string) (listBody,
 				return listBody{}, err
 			}
 		}
-		held, err := evaluate(s, market, fx[currency], today, settings, trades[stockID], dividends[stockID])
+		quote := day.quote(s, market, today)
+		held, err := evaluate(s, market, fx[currency], today, settings, trades[stockID], dividends[stockID], quote)
 		if err != nil {
 			return listBody{}, err
 		}
 		total.valueTWD += finite(held.valueTWD)
 		total.costTWD += finite(held.costTWD)
 		total.dividendTWD += finite(held.dividendTWD)
+		returns.add(held)
+		if held.today {
+			move.add(held.move, quote.Date)
+			if quote.stale {
+				out.stale = append(out.stale, quote.symbol)
+			}
+		}
 	}
 	n := store.JSNumber
 	gain := total.valueTWD - total.costTWD
@@ -178,16 +208,27 @@ func portfolio(ctx context.Context, tx pgx.Tx, ownerID, today string) (listBody,
 	if total.costTWD > 0 {
 		out.Summary.ReturnRate = n(money.JSRound(float64(gain/total.costTWD)*10000) / 100)
 	}
+	move.fill(&out.Summary)
+	returns.fill(&out.Summary)
 	return out, nil
 }
 
 // holding 是一檔股票換算成台幣並取整後的金額，用來加總。
-type holding struct{ valueTWD, costTWD, dividendTWD float64 }
+type holding struct {
+	valueTWD, costTWD, dividendTWD, realizedTWD float64
+
+	profitTWD      float64 // 帳面損益，已經扣掉賣出的手續費與稅
+	shares, price  float64
+	realized, paid bool     // 有沒有賣過而且有賺賠、領過股利
+	noRate         bool     // 外幣沒有匯率，台幣金額都不能用
+	today          bool     // 最近的交易日有持股或買賣，要算進當天的漲跌
+	move           *dayMove // 不知道昨收時是 nil
+}
 
 // evaluate 計算一檔股票的持股與損益，並把結果接在 s 後面。
 //
 // 運算順序和 Node 相同，十進位的最後一位才會一樣。
-func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow) (holding, error) {
+func evaluate(s *object, market string, fx float64, today string, settings stocks.Settings, trades []dbq.StockAPITradesRow, dividends []dbq.StockAPIDividendsRow, quote dayQuote) (holding, error) {
 	var list []stocks.Trade
 	var recorded []stocks.DividendShares
 	dividend := new(apd.Decimal)
@@ -213,11 +254,18 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 			Fee: decimal(optional(t.Fee)), Tax: decimal(optional(t.Tax)),
 		})
 	}
-	months := []float64{}
+	months, received := []float64{}, 0.0
 	for _, d := range dividends {
 		cash, shares := optional(d.CashDividend), optional(d.StockDividendShares)
-		if _, err := money.Default.Add(dividend, dividend, decimal(cash)); err != nil {
-			return holding{}, err
+		if cash != 0 && cmp.Or(usertime.NormalizeDate(d.Date), d.Date) <= today { // 還沒發放的不是已領股利
+			if _, err := money.Default.Add(dividend, dividend, decimal(cash)); err != nil {
+				return holding{}, err
+			}
+			twd, err := stocks.DividendTWD(cash, fx)
+			if err != nil {
+				return holding{}, err
+			}
+			received += twd
 		}
 		month := jsin.Number(strings.TrimPrefix(textx.Slice(d.Date, 7), textx.Slice(d.Date, 5)))
 		if (cash > 0 || shares > 0) && month >= 1 && month <= 12 && !slices.Contains(months, month) {
@@ -247,25 +295,39 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	// 金額全部用十進位計算，剛好在整數或半分邊界時才不會少 1 元或 1 分。
 	c := apd.MakeErrDecimal(money.Default)
 	cost, realized, rateTWD := fifo.TotalCost, fifo.RealizedPL, decimal(fx)
-	var average, value, net, profit, rate, valueTWD, costTWD, profitTWD, dividendTWD apd.Decimal
+	var average, net, profit, rate, costTWD, profitTWD apd.Decimal
 	if shares > 0 {
 		c.Quo(&average, cost, decimal(shares))
 	}
-	// 賣超的舊帳沒有市值，和儀表板、報表信相同。它不列在持股裡，算成負的會讓總市值和看得到的對不起來。
-	c.Mul(&value, decimal(max(0, shares)), decimal(price))
-	c.Sub(&net, c.Sub(&net, &value, decimal(fee)), decimal(tax))
+	value, valueTWD, err := stocks.MarketValue(shares, price, fx)
+	if err != nil {
+		return holding{}, err
+	}
+	c.Sub(&net, c.Sub(&net, value, decimal(fee)), decimal(tax))
 	c.Sub(&profit, &net, cost)
 	if cost.Sign() > 0 {
 		c.Mul(&rate, c.Quo(&rate, &profit, cost), apd.New(100, 0))
 	}
-	c.Mul(&valueTWD, &value, rateTWD)
 	c.Mul(&costTWD, cost, rateTWD)
 	c.Mul(&profitTWD, &profit, rateTWD)
-	c.Mul(&dividendTWD, dividend, rateTWD)
 	if err := c.Err(); err != nil {
 		return holding{}, err
 	}
-	out := holding{stocks.RoundPlaces(&valueTWD, 0), stocks.RoundPlaces(&costTWD, 0), stocks.RoundPlaces(&dividendTWD, 0)}
+	out := holding{valueTWD: stocks.RoundPlaces(valueTWD, 0), costTWD: stocks.RoundPlaces(&costTWD, 0), dividendTWD: received,
+		profitTWD: stocks.RoundPlaces(&profitTWD, 0), shares: shares, price: price, noRate: rateMissing(market, fx),
+		realized: stocks.RoundPlaces(realized, 2) != 0, paid: stocks.RoundPlaces(dividend, 2) != 0}
+	if out.realizedTWD, err = realizedTWD(fifo.Sells, rateTWD); err != nil {
+		return holding{}, err
+	}
+	position, err := positionOn(list, quote.session)
+	if err != nil {
+		return holding{}, err
+	}
+	// 下市的股價不會再變，沒有當天的漲跌，也不影響合計完不完整。
+	out.today = !quote.delisted && (shares > 0 || position.before.Sign() > 0 || position.traded)
+	if out.move, err = newDayMove(position, price, quote.Previous, fx, out.noRate); err != nil {
+		return holding{}, err
+	}
 	cents := func(d *apd.Decimal) any { return store.JSNumber(stocks.RoundPlaces(d, 2)) }
 	delisted := number(s.values["delisted"]) != 0
 	var source any
@@ -279,7 +341,7 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	}{
 		{"market", market}, {"currency", stocks.Currency(market)}, {"fxRateToTwd", n(fx)}, {"totalShares", n(shares)},
 		{"avgCost", cents(&average)}, {"totalCost", cents(cost)}, {"totalCostTwd", n(out.costTWD)},
-		{"marketValue", cents(&value)}, {"marketValueTwd", n(out.valueTWD)}, {"estSellFee", n(fee)}, {"estSellTax", n(tax)},
+		{"marketValue", cents(value)}, {"marketValueTwd", n(out.valueTWD)}, {"estSellFee", n(fee)}, {"estSellTax", n(tax)},
 		{"estimatedNet", cents(&net)}, {"estimatedProfit", cents(&profit)}, {"estimatedProfitTwd", n(stocks.RoundPlaces(&profitTWD, 0))},
 		{"returnRate", cents(&rate)}, {"realizedPL", cents(realized)}, {"totalDividend", cents(dividend)},
 		{"totalDividendTwd", n(out.dividendTWD)}, {"dividendMonths", months}, {"currentPrice", n(price)}, {"updatedAt", s.values["updated_at"]},
@@ -287,6 +349,9 @@ func evaluate(s *object, market string, fx float64, today string, settings stock
 	} {
 		s.set(f.name, f.value)
 	}
+	describeDay(s, quote, out)
+	s.set("realizedPLTwd", out.realizedValue())
+	s.set("fxRateMissing", out.noRate)
 	return out, nil
 }
 

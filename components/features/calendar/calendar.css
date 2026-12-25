@@ -1,0 +1,88 @@
+/* 行事曆。數值只用 app/tokens.css 的變數。深淺和 components/charts 的每日消費相同。 */
+.cal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cal-step { display: flex; align-items: center; margin-inline-start: -10px; }
+.cal-step h2 { min-width: 6rem; font: var(--t-section); font-variant-numeric: tabular-nums; text-align: center; }
+.cal-bar + [role="alert"] { margin-top: 12px; }
+.cal-say { display: flex; flex-wrap: wrap; gap: 0 1.25rem; min-height: 1.5rem; margin-block: 10px 16px; font: var(--t-row); }
+.cal-say b { font-weight: 700; }
+
+.cal-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.cal-card { padding: 12px 8px; }
+/* 很窄的手機或字級放大：月曆貼齊畫面兩邊，一格才有 44 寬，按得到也寫得下金額。 */
+@media (max-width: 22.4em) { .cal-card { margin-inline: calc(-1 * var(--gutter)); padding-inline: 4px; border-radius: 0; } .cal-legend { padding-inline: 12px; } }
+.cal-weekdays, .cal-grid[data-columns] .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-weekdays { padding-bottom: 6px; color: var(--text2); font: var(--t-tiny); text-align: center; }
+
+.cal-day { --heat: var(--surface2); display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 5.75rem; padding: 8px; overflow: hidden; border-radius: var(--r-control); background: color-mix(in srgb, var(--surface2) 55%, var(--surface)); color: var(--text); font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; transition: box-shadow var(--m-press); }
+.cal-day[data-level] { background: var(--heat); }
+.cal-day[data-level="1"] { --heat: color-mix(in srgb, var(--expense-chart) 9%, var(--surface)); }
+.cal-day[data-level="2"] { --heat: color-mix(in srgb, var(--expense-chart) 18%, var(--surface)); }
+.cal-day[data-level="3"] { --heat: color-mix(in srgb, var(--expense-chart) 28%, var(--surface)); }
+.cal-day[data-level="4"] { --heat: color-mix(in srgb, var(--expense-chart) 39%, var(--surface)); }
+.cal-day[data-level="5"] { --heat: color-mix(in srgb, var(--expense-chart) 51%, var(--surface)); }
+.cal-day[data-later]:not([data-level]) { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+/* 虛線：預計的，還沒發生。 */
+.cal-day[data-planned]:not([data-level], [data-outside]) { outline: 1.5px dashed var(--line-strong); outline-offset: -1.5px; box-shadow: none; }
+.cal-day.cal-day[data-outside] { background: none; box-shadow: none; color: var(--text3); }
+.cal-day[data-outside] .cal-sums b { color: inherit; font-weight: 500; }
+.cal-planned-sum { color: var(--text2); text-decoration: underline dashed 1px; text-underline-offset: 3px; }
+.cal-day.cal-day:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.cal-day[data-today] .cal-date > span:first-child { margin: -2px -4px; padding: 2px 5px; border-radius: var(--r-tag); background: var(--text); color: var(--surface); }
+.cal-day.cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.shell .cal-day:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cal-date { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: var(--t-body); font-weight: 600; }
+.cal-day[data-outside] .cal-date { font-weight: 400; }
+.cal-marks { display: inline-flex; gap: 3px; color: var(--text2); }
+.cal-marks svg, .cal-legend svg { width: .9375rem; height: .9375rem; }
+.cal-sums { display: grid; margin-top: auto; font: var(--t-body); font-size: .875rem; line-height: 1.1875rem; }
+.cal-sums b { font-weight: 600; white-space: nowrap; }
+/* 收入的藍字在深的格子上不夠清楚，改用一般文字色，仍然有「+」。 */
+.cal-day:is([data-level="3"], [data-level="4"], [data-level="5"]) .text-income { color: var(--text); }
+
+/* 格子之間的空隙是透明的外框，也按得到。 */
+.cal-grid[data-small][data-view="month"] :is(.cal-weekdays, .cal-days) { gap: 0; }
+.cal-grid[data-small][data-view="month"] .cal-day { gap: 0; min-height: 4.25rem; padding: 4px 1px; border: 1px solid transparent; background-clip: padding-box; border-radius: var(--r-tag); text-align: center; }
+.cal-grid[data-small][data-view="month"] .cal-day[data-planned] { outline-offset: -2.5px; }
+.cal-grid[data-small][data-view="month"] .cal-date { flex-direction: column; justify-content: flex-start; gap: 1px; font: var(--t-sub); font-weight: 600; }
+.cal-grid[data-small][data-view="month"] .cal-marks svg { width: .75rem; height: .75rem; }
+.cal-grid[data-small][data-view="month"] .cal-sums { font: var(--t-tiny); font-weight: 600; justify-items: center; }
+
+/* 週：欄 */
+.cal-grid[data-view="week"][data-columns] .cal-day { min-height: 18rem; }
+.cal-items { display: grid; gap: 2px; min-width: 0; margin-top: 6px; font: var(--t-sub); }
+.cal-grid[data-columns] .cal-items > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-items > [data-planned] { color: var(--text2); text-decoration: underline dashed; text-underline-offset: 3px; }
+/* 週：一天一列 */
+.cal-grid[data-view="week"]:not([data-columns]) .cal-days { display: grid; gap: 6px; }
+.cal-grid[data-view="week"]:not([data-columns]) .cal-day { flex-flow: row wrap; align-items: center; gap: 0 12px; min-height: 3.5rem; padding: 8px 12px; }
+.cal-grid[data-view="week"]:not([data-columns]) .cal-date { flex: none; justify-content: flex-start; width: 3.25rem; }
+.cal-grid[data-view="week"]:not([data-columns]) .cal-date small { color: var(--text2); font: var(--t-sub); }
+.cal-grid[data-view="week"]:not([data-columns]) .cal-items { display: block; flex: 1 1 7rem; margin: 0; }
+.cal-grid[data-view="week"]:not([data-columns]) .cal-sums { justify-items: end; margin: 0 0 0 auto; }
+
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; color: var(--text2); font: var(--t-sub); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── 那一天 ── */
+.cal-panel > header { padding: 16px 16px 8px; }
+.cal-panel-sums { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 2px; color: var(--text2); font: var(--t-body); }
+.cal-panel > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.cal-link { display: inline-flex; align-items: center; gap: 2px; min-height: 3rem; margin-inline-start: auto; padding-inline: 4px; border-radius: var(--r-tag); color: var(--accent-text); font: var(--t-body); font-weight: 500; }
+.cal-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cal-link svg { width: 1rem; height: 1rem; }
+.cal-mark { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border: 1.5px dashed var(--line-strong); border-radius: var(--r-control); color: var(--text2); }
+.cal-mark svg { width: 1.375rem; height: 1.375rem; }
+
+@media (min-width: 37.5em) { .cal-card { padding: 16px; } }
+@media (min-width: 64em) {
+  .cal-layout { grid-template-columns: minmax(0, 1fr) 21rem; gap: 20px; }
+  /* 選了很下面的日子，那天的內容也在畫面裡。項目很多時自己捲。 */
+  .cal-panel { position: sticky; top: calc(var(--sticky-top) + 12px); max-height: calc(100dvh - var(--sticky-top) - 24px); overflow-y: auto; }
+}
+@media (min-width: 75em) { .cal-layout { grid-template-columns: minmax(0, 1fr) 22.5rem; gap: 24px; } }
+
+@media (forced-colors: active) {
+  .cal-day { border: 1px solid GrayText; }
+  .cal-day[data-today] .cal-date > span:first-child { border: 1px solid CanvasText; }
+  .cal-grid .cal-day.cal-day.cal-day[aria-pressed="true"] { border: 3px solid Highlight; }
+}

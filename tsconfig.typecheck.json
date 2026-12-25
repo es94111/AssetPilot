@@ -5,6 +5,7 @@
   },
   "exclude": [
     "node_modules",
+    ".next",
     "tests/e2e",
     "pull-backups",
     "docs/marketing-screenshots",

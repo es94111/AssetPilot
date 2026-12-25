@@ -43,10 +43,14 @@ func TestAccountWrites(t *testing.T) {
 	if card["linkedBankId"] != id || card["statementClosingDay"] != 25.0 || card["overseasFeeRate"] != 1.5 {
 		t.Errorf("得到 %v", card)
 	}
+	usd := e.read(201, "other", "POST", "/accounts", `{"name":"美元","currency":"USD","initialBalance":10.555}`)["account"].(obj)
+	if usd["initialBalance"] != 10.56 || testdb.One[string](t, e.s, "SELECT trim_scale(initial_balance)::text FROM accounts WHERE name = '美元'") != "10.56" {
+		t.Errorf("外幣的期初餘額應有兩位小數，得到 %v", usd)
+	}
 	e.want("u", "POST", "/accounts", `{"name":"`+strings.Repeat("x", 65)+`"}`, 400, badField("name", "名稱必須為 1~64 字元"))
 	e.want("u", "POST", "/accounts", `{"name":"a","initialBalance":"abc"}`, 400, badField("initialBalance", "初始餘額必須為有限數值"))
 	e.want("u", "POST", "/accounts", `{"name":"卡","category":"credit_card","linkedBankId":"nope"}`, 400, `{"error":"指定的銀行帳戶不存在"}`)
-	if n := e.count("accounts"); n != 2 {
+	if n := e.count("accounts WHERE user_id = 'u'"); n != 2 {
 		t.Errorf("被拒絕的請求寫入了資料，共 %d 個帳戶", n)
 	}
 	// 帳本可以放在本文或網址，和其他寫入的路由相同。
@@ -164,7 +168,7 @@ func TestBudgetsAndRecurring(t *testing.T) {
 
 	e.exec(`INSERT INTO recurring (id, user_id, type, amount, category_id, account_id, frequency, start_date, note, is_active, currency, fx_rate, fx_fee, exclude_from_stats, needs_attention, updated_at)
 		VALUES ('r', 'u', 'expense', 500, 'lunch', NULL, 'monthly', '2026-11-01', '房租', 1, 'TWD', '1', 0, 0, 0, 3)`)
-	e.want("u", "GET", "/recurring", "", 200, `{"recurring":[{"id":"r","type":"expense","amount":500,"categoryId":"lunch","accountId":null,"frequency":"monthly","startDate":"2026-11-01",
+	e.want("u", "GET", "/recurring", "", 200, `{"recurring":[{"id":"r","type":"expense","amount":500,"originalAmount":500,"categoryId":"lunch","accountId":null,"frequency":"monthly","startDate":"2026-11-01",
 		"note":"房租","isActive":true,"lastGenerated":null,"currency":"TWD","fxRate":"1","fxFee":0,"excludeFromStats":false,"includeInStats":true,"needsAttention":false,"nextDate":"2026-11-01","updatedAt":3}]}`)
 	e.want("other", "GET", "/recurring", "", 200, `{"recurring":[]}`)
 	if e.count("transactions") != 1 {

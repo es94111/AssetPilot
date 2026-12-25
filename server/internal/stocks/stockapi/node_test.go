@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -232,6 +233,46 @@ func TestStocksMatchNode(t *testing.T) {
 	}
 }
 
+var (
+	dayFields     = regexp.MustCompile(`,"previousClose":null,"dayChange":null,"dayChangePercent":null,"dayGainTwd":null,"quoteDate":null,"realizedPLTwd":-?\d+,"fxRateMissing":false`)
+	summaryFields = regexp.MustCompile(`,"dayChangeTwd":null,"dayChangePercent":null,"dayChangeComplete":(true|false),"dayDate":null,"dayChangePending":(?:true|false),"bookProfitTwd":(-?\d+|null),"realizedTwd":-?\d+,"totalReturnTwd":(-?\d+|null)`)
+)
+
+// withoutDayChange 拿掉 Node 沒有的欄位。每一檔和合計都要剛好有一組。
+func withoutDayChange(t *testing.T, body string) *bytes.Buffer {
+	t.Helper()
+	if stocks, days := strings.Count(body, `"lastQuotedAt"`), len(dayFields.FindAllString(body, -1)); stocks != days || len(summaryFields.FindAllString(body, -1)) != 1 {
+		t.Fatalf("%d 檔股票有 %d 組漲跌：%.600s", stocks, days, body)
+	}
+	return bytes.NewBufferString(summaryFields.ReplaceAllString(dayFields.ReplaceAllString(body, ""), ""))
+}
+
+var dividendTWD = regexp.MustCompile(`"totalDividendTwd":(\d+)`)
+
+// settleDividends 把台幣股利換成 Node 的。2026-12-25 起每一筆先換算取整再加總，和股利頁相同，見 PARITY.md。
+// 這裡一檔最多三筆，所以每檔最多差 1 元，合計最多差檔數。
+func settleDividends(t *testing.T, got, want string) string {
+	t.Helper()
+	mine, theirs := dividendTWD.FindAllStringSubmatch(got, -1), dividendTWD.FindAllStringSubmatch(want, -1)
+	if len(mine) != len(theirs) {
+		return got
+	}
+	i := -1
+	return dividendTWD.ReplaceAllStringFunc(got, func(string) string {
+		i++
+		x, _ := strconv.Atoi(mine[i][1])
+		y, _ := strconv.Atoi(theirs[i][1])
+		limit := 1
+		if i == len(mine)-1 { // 最後一個是合計
+			limit = len(mine)
+		}
+		if x-y > limit || y-x > limit {
+			t.Errorf("第 %d 個台幣股利是 %d，應為 %d", i, x, y)
+		}
+		return theirs[i][0]
+	})
+}
+
 func matchNode(t *testing.T, seed uint64) {
 	goDB, nodeDB := testdb.New(t), testdb.New(t)
 	seedRandom(t, goDB, rand.New(rand.NewPCG(seed, 1)))
@@ -282,12 +323,18 @@ func matchNode(t *testing.T, seed uint64) {
 	seen := map[string]int{}
 	for i, q := range requests {
 		w := h.Do("u", q.Method, fill(q.Path), fill(q.Body))
+		if q.Method == "GET" && q.Path == "/api/stocks" { // 2026-12-24 起多了每日漲跌與總報酬，見 PARITY.md。內容由 day_test.go 核對
+			w.Body = withoutDayChange(t, w.Body.String())
+		}
 		want := responses[i]
 		if id, ok := want.ID.(string); ok && w.Code == want.Status {
 			created[i] = testapi.Read[struct{ ID string }](t, w, want.Status).ID
 			goIDs, nodeIDs = append(goIDs, created[i], fmt.Sprintf("新%d", i)), append(nodeIDs, id, fmt.Sprintf("新%d", i))
 		}
 		got, expected := settle(same(w.Body.String(), goIDs)), settle(same(want.Text, nodeIDs))
+		if q.Method == "GET" && q.Path == "/api/stocks" {
+			got = settleDividends(t, got, expected)
+		}
 		if w.Code != want.Status || w.Code != 500 && got != expected {
 			at := 0
 			for at < min(len(got), len(expected)) && got[at] == expected[at] {

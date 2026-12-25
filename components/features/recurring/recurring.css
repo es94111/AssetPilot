@@ -1,0 +1,2 @@
+/* 右邊留位置給「恢復」。它是另一顆按鈕，不能放在整列的按鈕裡。 */
+.plan-rows > li > .ui-row.recurring-paused { padding-inline-end: calc(var(--pad) + 5.25rem); }

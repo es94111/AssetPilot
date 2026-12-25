@@ -47,6 +47,15 @@ func invalid(field, message string) error {
 	return httpapi.RejectBody(http.StatusBadRequest, apiError{message, "ValidationError", field})
 }
 
+// clientRef 讀取重送用的識別碼，沒有送時是空字串。
+func clientRef(body jsin.Body) (string, error) {
+	ref, ok := body.ClientRef()
+	if !ok {
+		return "", invalid("clientRef", jsin.BadClientRef)
+	}
+	return ref, nil
+}
+
 func missing(message string) error {
 	return httpapi.RejectBody(http.StatusNotFound, apiError{Error: message, Code: "NotFound"})
 }
@@ -61,7 +70,11 @@ func ok() (*httpapi.Response, error) {
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	budgets, err := List(r.Context(), h.d.Store.Pool, id.OwnerID, r.URL.Query().Get("yearMonth"))
+	var budgets []Budget
+	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
+		budgets, err = List(r.Context(), tx, id.OwnerID, r.URL.Query().Get("yearMonth"))
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -90,6 +103,14 @@ func (h handlers) get(r *http.Request, id auth.Identity) (*httpapi.Response, err
 		CreatedAt  *int64  `json:"createdAt"`
 		UpdatedAt  *int64  `json:"updatedAt"`
 	}{row.ID, row.CategoryID, row.YearMonth, finite(row.Amount), row.CreatedAt, row.UpdatedAt})
+}
+
+// version 是資料列的版本。很舊的資料沒有修改時間，視為 0。
+func version(updatedAt *int64) int64 {
+	if updatedAt == nil {
+		return 0
+	}
+	return *updatedAt
 }
 
 type fields struct {
@@ -154,12 +175,28 @@ func (h handlers) write(ctx context.Context, domain, ownerID string, fn func(pgx
 }
 
 func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	in, err := parse(jsin.Read(r.Body, maxBody), nil)
+	body := jsin.Read(r.Body, maxBody)
+	in, err := parse(body, nil)
+	if err != nil {
+		return nil, err
+	}
+	ref, err := clientRef(body)
 	if err != nil {
 		return nil, err
 	}
 	budgetID, now := ids.New(), h.d.NowMS()
+	if ref != "" {
+		budgetID = ids.FromRef("budget", id.OwnerID, ref)
+	}
+	var inserted *bool
 	err = h.write(r.Context(), "budgets", id.OwnerID, func(_ pgx.Tx, q *dbq.Queries) error {
+		if ref != "" {
+			_, err := q.BudgetsGet(r.Context(), dbq.BudgetsGetParams{ID: budgetID, UserID: id.OwnerID})
+			missing := errors.Is(err, pgx.ErrNoRows)
+			if inserted = new(missing); !missing {
+				return err
+			}
+		}
 		if err := in.check(r.Context(), q, id.OwnerID, ""); err != nil {
 			return err
 		}
@@ -171,15 +208,20 @@ func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		return nil, err
 	}
 	return httpapi.JSON(http.StatusOK, struct {
-		OK bool   `json:"ok"`
-		ID string `json:"id"`
-	}{true, budgetID})
+		OK       bool   `json:"ok"`
+		ID       string `json:"id"`
+		Inserted *bool  `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一筆
+	}{true, budgetID, inserted})
 }
 
 func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	body, budgetID, now := jsin.Read(r.Body, maxBody), r.PathValue("id"), h.d.NowMS()
+	body, budgetID, now := jsin.Read(r.Body, maxBody), r.PathValue("id"), int64(0)
 	err := h.write(r.Context(), "budgets", id.OwnerID, func(_ pgx.Tx, q *dbq.Queries) error {
-		if _, err := find(r.Context(), q, id.OwnerID, budgetID); err != nil { // 不存在要比輸入錯誤先回報
+		old, err := find(r.Context(), q, id.OwnerID, budgetID)
+		if err != nil { // 不存在要比輸入錯誤先回報
+			return err
+		}
+		if err := httpapi.CheckIfSent(version(old.UpdatedAt), body); err != nil {
 			return err
 		}
 		in, err := parse(body, body["month"])
@@ -189,6 +231,7 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		if err := in.check(r.Context(), q, id.OwnerID, budgetID); err != nil {
 			return err
 		}
+		now = httpapi.NextVersion(h.d.NowMS(), version(old.UpdatedAt))
 		return q.BudgetsUpdate(r.Context(), dbq.BudgetsUpdateParams{
 			ID: budgetID, UserID: id.OwnerID, CategoryID: in.categoryID, Amount: in.amount, YearMonth: in.yearMonth, NowMs: now,
 		})
@@ -204,9 +247,17 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 }
 
 func (h handlers) remove(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	// 直接看刪除的筆數，同時送出的刪除只有一個會成功。
+	body := jsin.Read(r.Body, maxBody)
 	err := h.write(r.Context(), "budgets", id.OwnerID, func(_ pgx.Tx, q *dbq.Queries) error {
-		n, err := q.BudgetsDelete(r.Context(), dbq.BudgetsDeleteParams{ID: r.PathValue("id"), UserID: id.OwnerID})
+		old, err := find(r.Context(), q, id.OwnerID, r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		if err := httpapi.CheckIfSent(version(old.UpdatedAt), body); err != nil {
+			return err
+		}
+		// 仍然看刪除的筆數，v6 不拿這個鎖。
+		n, err := q.BudgetsDelete(r.Context(), dbq.BudgetsDeleteParams{ID: old.ID, UserID: id.OwnerID})
 		if err == nil && n == 0 {
 			err = missing(noBudget)
 		}

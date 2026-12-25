@@ -5,6 +5,7 @@
 package dividends
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
@@ -50,6 +51,7 @@ type Buy struct {
 
 // Record 是要新增的一筆股利。內容要先檢查過，再投資用 stocks.ValidateDrip 的結果。
 type Record struct {
+	ID          string // 空字串時產生新的
 	StockID     string
 	Date        string // YYYY-MM-DD
 	Cash        float64
@@ -69,7 +71,7 @@ type Saved struct{ ID, StockBuyID, DripBuyID string }
 // 要先用 store.LockOwner 取得 stocks 鎖，再確認股票存在。任何一筆失敗都要還原整個交易。
 // clock 由同一個交易裡的所有寫入共用，見 Clock。
 func Insert(ctx context.Context, tx pgx.Tx, ownerID string, r Record, clock *Clock) (Saved, error) {
-	id, now := ids.New(), clock.Next()
+	id, now := cmp.Or(r.ID, ids.New()), clock.Next()
 	stock, drip := r.buys(clock)
 	err := dbq.New(tx).DividendsInsert(ctx, dbq.DividendsInsertParams{
 		ID: id, UserID: ownerID, StockID: r.StockID, Date: r.Date, CashDividend: &r.Cash, StockDividendShares: &r.StockShares,

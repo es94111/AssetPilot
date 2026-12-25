@@ -98,6 +98,17 @@ type pathLimit struct {
 	body    string
 }
 
+const tooMany = `{"error":"請求過於頻繁，請稍後再試"}`
+
+// isPublic 是不必登入，或由路由自己檢查憑證的路徑。
+func isPublic(path string) bool { return publicPaths[path] || hasAnyPrefix(path, publicPrefixes) }
+
+// isCostly 是每一次都要用到外部服務的：收據辨識可能要付費，邀請、測試信與立即寄送會寄到別人的信箱。
+func isCostly(path string) bool {
+	return path == "/api/transactions/receipt-ocr" || path == "/api/admin/test-email" || strings.HasSuffix(path, "/run-now") ||
+		strings.HasPrefix(path, "/api/ledgers/") && strings.HasSuffix(path, "/invitations")
+}
+
 type gate struct {
 	limits   []pathLimit
 	origins  OriginRules
@@ -113,6 +124,10 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 		return pathLimit{applies, l, body}
 	}
 	in := func(paths map[string]bool) func(string) bool { return func(p string) bool { return paths[p] } }
+	// 公開 API 在驗證憑證以前就有自己的額度（APIRules），比這裡細。
+	open := func(p string) bool {
+		return strings.HasPrefix(p, "/api/") && !strings.HasPrefix(p, "/api/v1/") && isPublic(p)
+	}
 	return &gate{
 		origins: NewOriginRules(o.Env), clientIP: o.ClientIP, next: next,
 		// 順序與 proxy.ts 相同：被前一項擋下的請求不會消耗後面的額度。
@@ -121,7 +136,10 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 			limit(in(oauthLimitedPaths), 100, quarter, `{"error":"too_many_requests","error_description":"OAuth 請求過於頻繁，請稍後再試"}`),
 			limit(in(authorizePage), 30, quarter, `{"error":"too_many_requests","error_description":"OAuth 授權請求過於頻繁，請稍後再試"}`),
 			limit(in(registerPath), 20, time.Hour, `{"error":"too_many_requests","error_description":"MCP client 註冊請求過於頻繁，請稍後再試"}`),
-			limit(under("/api/"), 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`),
+			limit(open, 600, quarter, tooMany),
+			limit(isCostly, 600, quarter, tooMany),
+			// 要登入的 API 比 proxy.ts 寬。新的畫面換一頁要讀五、六次，一家人共用一個 IP 時 600 次不夠用。
+			limit(under("/api/"), 3000, quarter, tooMany),
 		},
 	}
 }
@@ -140,7 +158,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	api := strings.HasPrefix(path, "/api/")
-	public := publicPaths[path] || hasAnyPrefix(path, publicPrefixes)
+	public := isPublic(path)
 	signedIn := CookieValue(r.Header, "authToken") != ""
 	if api && !public && signedIn && g.origins.Blocks(r) {
 		reject(w, r, failure(http.StatusForbidden, `{"error":"請求來源不被允許（CSRF 防護）"}`))

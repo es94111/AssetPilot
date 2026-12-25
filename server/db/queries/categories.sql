@@ -1,6 +1,18 @@
 -- name: CategoriesList :many
+-- 順位相同時照名稱排，每次讀到的次序才會一樣。
 SELECT id, name, type, color, is_default, sort_order, parent_id
-FROM categories WHERE user_id = @user_id ORDER BY sort_order;
+FROM categories WHERE user_id = @user_id ORDER BY sort_order, name, id;
+
+-- name: CategoriesListUsed :many
+-- 多算直接記在這個分類的交易：全部幾筆，以及 date_from 到 date_to 幾筆。交易只讀一次，不逐個分類查。
+SELECT c.id, c.name, c.type, c.color, c.is_default, c.sort_order, c.parent_id,
+       COALESCE(u.used_count, 0)::bigint AS used_count, COALESCE(u.used_this_year, 0)::bigint AS used_this_year
+FROM categories c
+LEFT JOIN (
+  SELECT t.category_id, count(*) AS used_count, count(*) FILTER (WHERE t.date >= @date_from::text AND t.date <= @date_to::text) AS used_this_year
+  FROM transactions t WHERE t.user_id = @user_id GROUP BY t.category_id
+) u ON u.category_id = c.id
+WHERE c.user_id = @user_id ORDER BY c.sort_order, c.name, c.id;
 
 -- name: CategoriesGet :one
 SELECT id, name, type, color, is_default, sort_order, parent_id

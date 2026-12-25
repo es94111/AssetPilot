@@ -301,7 +301,7 @@ func TestInvoicesArePersonal(t *testing.T) {
 	s.call("u2", "GET", "/api/invoices/"+id, nil, 404)
 	s.call("u2", "PATCH", "/api/invoices/"+id, obj{"transactionId": nil}, 404)
 	s.call("u2", "GET", "/api/invoices/"+id+"/candidates", nil, 404)
-	if got := s.call("u2", "GET", "/api/invoices", nil, 200)["counts"]; fmt.Sprint(got) != "map[linked:0 total:0 unlinked:0]" {
+	if got := s.call("u2", "GET", "/api/invoices", nil, 200)["counts"]; fmt.Sprint(got) != "map[linked:0 pending:0 total:0 unlinked:0]" {
 		t.Errorf("別人的清單得到 %v", got)
 	}
 
@@ -341,7 +341,7 @@ func TestList(t *testing.T) {
 		for _, v := range got["invoices"].([]any) {
 			order = append(order, strings.TrimLeft(v.(obj)["invoiceNumber"].(string), "AB0"))
 		}
-		if fmt.Sprint(order) != want || fmt.Sprint(got["counts"]) != "map[linked:1 total:3 unlinked:2]" {
+		if fmt.Sprint(order) != want || fmt.Sprint(got["counts"]) != "map[linked:1 pending:2 total:3 unlinked:2]" {
 			t.Errorf("%q 得到 %v %v，應為 %s", query, order, got["counts"], want)
 		}
 	}

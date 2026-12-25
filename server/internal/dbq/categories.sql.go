@@ -180,7 +180,7 @@ func (q *Queries) CategoriesInsert(ctx context.Context, arg CategoriesInsertPara
 
 const categoriesList = `-- name: CategoriesList :many
 SELECT id, name, type, color, is_default, sort_order, parent_id
-FROM categories WHERE user_id = $1 ORDER BY sort_order
+FROM categories WHERE user_id = $1 ORDER BY sort_order, name, id
 `
 
 type CategoriesListRow struct {
@@ -193,6 +193,7 @@ type CategoriesListRow struct {
 	ParentID  *string
 }
 
+// 順位相同時照名稱排，每次讀到的次序才會一樣。
 func (q *Queries) CategoriesList(ctx context.Context, userID string) ([]CategoriesListRow, error) {
 	rows, err := q.db.Query(ctx, categoriesList, userID)
 	if err != nil {
@@ -210,6 +211,66 @@ func (q *Queries) CategoriesList(ctx context.Context, userID string) ([]Categori
 			&i.IsDefault,
 			&i.SortOrder,
 			&i.ParentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const categoriesListUsed = `-- name: CategoriesListUsed :many
+SELECT c.id, c.name, c.type, c.color, c.is_default, c.sort_order, c.parent_id,
+       COALESCE(u.used_count, 0)::bigint AS used_count, COALESCE(u.used_this_year, 0)::bigint AS used_this_year
+FROM categories c
+LEFT JOIN (
+  SELECT t.category_id, count(*) AS used_count, count(*) FILTER (WHERE t.date >= $1::text AND t.date <= $2::text) AS used_this_year
+  FROM transactions t WHERE t.user_id = $3 GROUP BY t.category_id
+) u ON u.category_id = c.id
+WHERE c.user_id = $3 ORDER BY c.sort_order, c.name, c.id
+`
+
+type CategoriesListUsedParams struct {
+	DateFrom string
+	DateTo   string
+	UserID   string
+}
+
+type CategoriesListUsedRow struct {
+	ID           string
+	Name         string
+	Type         string
+	Color        *string
+	IsDefault    *int64
+	SortOrder    *int64
+	ParentID     *string
+	UsedCount    int64
+	UsedThisYear int64
+}
+
+// 多算直接記在這個分類的交易：全部幾筆，以及 date_from 到 date_to 幾筆。交易只讀一次，不逐個分類查。
+func (q *Queries) CategoriesListUsed(ctx context.Context, arg CategoriesListUsedParams) ([]CategoriesListUsedRow, error) {
+	rows, err := q.db.Query(ctx, categoriesListUsed, arg.DateFrom, arg.DateTo, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CategoriesListUsedRow{}
+	for rows.Next() {
+		var i CategoriesListUsedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Type,
+			&i.Color,
+			&i.IsDefault,
+			&i.SortOrder,
+			&i.ParentID,
+			&i.UsedCount,
+			&i.UsedThisYear,
 		); err != nil {
 			return nil, err
 		}

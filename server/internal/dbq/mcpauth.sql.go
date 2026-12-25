@@ -117,6 +117,22 @@ func (q *Queries) McpAuthConsumeAllCodes(ctx context.Context, arg McpAuthConsume
 	return err
 }
 
+const mcpAuthConsumeClientCodes = `-- name: McpAuthConsumeClientCodes :exec
+UPDATE mcp_oauth_authorization_codes SET consumed_at = $1::bigint
+WHERE user_id = $2 AND client_id = $3 AND COALESCE(consumed_at, 0) = 0
+`
+
+type McpAuthConsumeClientCodesParams struct {
+	Now      int64
+	UserID   string
+	ClientID string
+}
+
+func (q *Queries) McpAuthConsumeClientCodes(ctx context.Context, arg McpAuthConsumeClientCodesParams) error {
+	_, err := q.db.Exec(ctx, mcpAuthConsumeClientCodes, arg.Now, arg.UserID, arg.ClientID)
+	return err
+}
+
 const mcpAuthConsumeCode = `-- name: McpAuthConsumeCode :execrows
 UPDATE mcp_oauth_authorization_codes SET consumed_at = $1::bigint
 WHERE code_hash = $2 AND consumed_at = 0
@@ -129,6 +145,23 @@ type McpAuthConsumeCodeParams struct {
 
 func (q *Queries) McpAuthConsumeCode(ctx context.Context, arg McpAuthConsumeCodeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, mcpAuthConsumeCode, arg.Now, arg.CodeHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const mcpAuthForgetConnection = `-- name: McpAuthForgetConnection :execrows
+DELETE FROM mcp_oauth_connections WHERE user_id = $1 AND client_id = $2
+`
+
+type McpAuthForgetConnectionParams struct {
+	UserID   string
+	ClientID string
+}
+
+func (q *Queries) McpAuthForgetConnection(ctx context.Context, arg McpAuthForgetConnectionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, mcpAuthForgetConnection, arg.UserID, arg.ClientID)
 	if err != nil {
 		return 0, err
 	}
@@ -547,6 +580,27 @@ func (q *Queries) McpAuthRevokeAllTokens(ctx context.Context, arg McpAuthRevokeA
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const mcpAuthRevokeClientTokens = `-- name: McpAuthRevokeClientTokens :execrows
+
+UPDATE mcp_oauth_tokens SET revoked_at = $1::bigint
+WHERE user_id = $2 AND client_id = $3 AND COALESCE(revoked_at, 0) = 0
+`
+
+type McpAuthRevokeClientTokensParams struct {
+	Now      int64
+	UserID   string
+	ClientID string
+}
+
+// 使用者中斷一個 AI 工具。呼叫前要先用 lockGrants 上鎖。
+func (q *Queries) McpAuthRevokeClientTokens(ctx context.Context, arg McpAuthRevokeClientTokensParams) (int64, error) {
+	result, err := q.db.Exec(ctx, mcpAuthRevokeClientTokens, arg.Now, arg.UserID, arg.ClientID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const mcpAuthRevokeCredential = `-- name: McpAuthRevokeCredential :execrows

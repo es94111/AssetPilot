@@ -1,9 +1,93 @@
 // API 回應的型別。伺服器在 server/（Go），欄位要和 asset_openapi.yaml 相同。
-import type { DashboardLayoutPreference } from '../lib/dashboardPreferences';
+import type { HomeLayout } from '../lib/dashboardPreferences';
 import type { ReportRateSource } from '../lib/reportCurrency';
 import type { GoalReminder } from '../lib/savingsGoal';
 
-// ── 儀表板 ──
+// ── 首頁 ──
+
+export interface HomeCategory {
+  categoryId: string | null;
+  name: string;
+  color: string;
+  amount: number;
+  /** 上期同一段期間的金額，期間和 previous.through 相同。 */
+  previous: number;
+}
+
+export interface HomeTransaction {
+  id: string;
+  type: string;
+  amount: number;
+  date: string;
+  note: string | null;
+  currency: string | null;
+  /** 原幣金額。舊交易沒有記時是 0；camelCase 的 originalAmount 會改填台幣金額，不能拿來顯示。 */
+  original_amount: number | null;
+  categoryName: string | null;
+  parentCategoryName: string | null;
+  categoryColor: string | null;
+  accountName: string | null;
+}
+
+export interface HomeUpcoming {
+  id: string;
+  kind: 'recurring';
+  date: string;
+  daysAway: number;
+  title: string;
+  type: 'income' | 'expense';
+  amount: number;
+  accountName: string | null;
+}
+
+/** GET /api/home */
+export interface HomeData {
+  today: string;
+  /** 帳本時區現在幾點，14.5 是下午 2 點半。 */
+  hour: number;
+  yearMonth: string;
+  current: boolean;
+  daysInMonth: number;
+  daysLeft: number;
+  income: number;
+  expense: number;
+  net: number;
+  expenseAfterToday: number;
+  budget: { total: number; fixedLeft: number; left: number; perDay: number | null } | null;
+  previous: { through: string; income: number; expense: number } | null;
+  daily: number[];
+  previousDaily: number[];
+  categories: HomeCategory[];
+  incomeCategories: HomeCategory[];
+  recent: HomeTransaction[];
+  upcoming: { days: number; expense: number; income: number; items: HomeUpcoming[] };
+  netWorth: { total: number; cash: number; stocks: number; debt: number; unpricedStocks: number; missingRates: string[] };
+  todo: { invoices: number; uncategorized: number; recurring: number; shortfall: { date: string; balance: number } | null };
+  layout: HomeLayout;
+}
+
+/** GET /api/net-worth，最後一點是今天，其他是月底。 */
+export interface NetWorthHistory {
+  points: { date: string; total: number; cash: number; stocks: number; debt: number; complete: boolean }[];
+}
+
+/** GET /api/goals 裡首頁用到的欄位。 */
+export interface HomeGoal {
+  id: string;
+  name: string;
+  targetDate: string;
+  targetAmount: number;
+  contributedAmount: number;
+  remainingAmount: number;
+  progressPercent: number;
+  shortfallAmount: number;
+  behind: boolean;
+  achieved: boolean;
+  overdue: boolean;
+  daysRemaining: number;
+}
+
+// ── 舊的儀表板（頂欄的待處理還在用） ──
 
 export interface DashboardComparisonWindow {
   currentStart: string;
@@ -107,7 +191,7 @@ export interface DashboardResponse {
   };
   goalReminders: GoalReminder[];
   preferences: {
-    layout: DashboardLayoutPreference;
+    layout: { version: number; moduleOrder: string[]; hiddenModules: string[] };
     updatedAt: number;
   };
   comparison: {
@@ -196,6 +280,13 @@ export type FullMoonInfoBoardData = {
   visibleThroughMonthIndex: number;
   sections: BoardSection[];
   hasRecordedData: boolean;
+  /** 有持股卻沒有當月收盤價、用現在的股價代替的月份，1 月是 0。 */
+  incompleteMonths: number[];
+  /** 伺服器還在背景查收盤價，過幾秒再讀就有。 */
+  pricesPending: boolean;
+  /** 本月有餘額但沒有匯率的幣別、有持股但沒有股價的檔數，都沒有算進去，和首頁的總資產相同。 */
+  missingRates?: string[];
+  unpricedStocks?: number;
 };
 
 // ── 報表 ──
@@ -296,6 +387,8 @@ export interface InvoiceSummary {
   bindingStatus: InvoiceBindingStatus;
   matchReason: InvoiceMatchReason | null;
   allocationMethod: InvoiceAllocationMethod;
+  /** 使用者選了「不處理」。 */
+  ignored: boolean;
 }
 
 export interface InvoiceDetail extends InvoiceSummary {
@@ -316,7 +409,8 @@ export interface InvoiceDetail extends InvoiceSummary {
 
 export interface InvoiceList {
   invoices: InvoiceSummary[];
-  counts: { total: number; linked: number; unlinked: number };
+  /** pending 是等使用者決定的，不含不處理與全額折抵的。 */
+  counts: { total: number; linked: number; unlinked: number; pending: number };
   page: number;
   limit: number;
 }

@@ -1,18 +1,33 @@
-<main class="login-bg min-h-screen grid place-items-center p-6"><div class="login-card max-w-lg"><div class="login-brand"><div class="login-logo-ring"><img src="/favicon.svg" alt="AssetPilot" width="32" height="32" loading="lazy" decoding="async"/></div>
+{{- /* 天空、山與票券的樣式在 app/brand-entrance.css 和 components/ui/ui.css，結構和 components/public/EntrySky.tsx 相同。開頭的程式和 lib/entrySky.ts 相同。 */ -}}
+<div class="entry" data-sky="day"><script>(()=>{const d=new Date,h=d.getHours()+d.getMinutes()/60;document.currentScript.parentElement.dataset.sky=document.documentElement.classList.contains('dark-mode')||h<5||h>=18.5?'night':h<8?'dawn':h<16.5?'day':'dusk'})()</script>
+<main class="entry-air entry-full"><div class="entry-sky" aria-hidden="true"><span class="entry-glow"></span><span class="entry-stars"></span><i class="entry-cloud"></i><i class="entry-cloud"></i><i class="entry-cloud"></i><b class="entry-ridge"></b><b class="entry-ridge"></b><b class="entry-ridge"></b><b class="entry-ridge"></b></div>
+<div class="mx-auto flex w-full max-w-[29rem] flex-1 flex-col justify-center px-4 pt-6 pb-[clamp(5rem,16svh,9rem)]">
+<p class="type-row mx-auto mb-4 inline-flex min-h-11 items-center gap-2.5"><img src="/logo.svg" alt="" width="36" height="36" class="size-9"/>AssetPilot</p>
+<div class="entry-paper ui-ticket min-w-0 text-text">
 {{- if .Message -}}
+<div class="ui-ticket-part p-6"><h1 class="type-title">這次沒有連上 AI 工具</h1>
+<p class="type-body mt-2 text-text2">什麼都沒有開放。請回到 AI 工具，重新連接一次。</p>
+<p class="type-body mt-4 rounded-control bg-surface2 px-3.5 py-3 break-words"><span class="font-semibold">原因：</span>{{.Message}}</p>
 {{- /* nosemgrep: generic.html-templates.security.var-in-href.var-in-href -- LoginURL 一定以 /login?returnTo= 開頭，由 mcpauth 產生 */ -}}
-<h1 class="login-title">無法授權 MCP 連線</h1><p class="login-subtitle">{{.Message}}</p><p class="mt-4 text-sm text-slate-500 dark:text-slate-400">如果授權已失效，請<a class="font-medium text-indigo-600 underline dark:text-indigo-400" href="{{.LoginURL}}">重新登入</a>，再回到 AI 工具重新連線。</p></div>
+<p class="type-body mt-4 text-text2">重新連接還是不行的話，<a class="font-semibold text-accent-text underline underline-offset-4" href="{{.LoginURL}}">重新登入</a>再試一次。</p></div>
 {{- else -}}
-<h1 class="login-title">允許 MCP 讀取財務資料？</h1><p class="login-subtitle"><strong>{{.ClientName}}</strong> 要以 {{.UserName}} 的身分連接 AssetPilot。</p></div>
-{{- /**/ -}}
-<div class="my-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"><p class="font-semibold">允許的權限</p><p class="mt-1">唯讀查詢交易、帳戶、預算、固定收支及股票資料（{{.Scope}}）。</p><p class="mt-3 break-all text-xs text-slate-500 dark:text-slate-400">完成後返回：{{.RedirectHost}}</p>
-{{- if .ClientHost}}<p class="mt-2 break-all text-xs text-slate-500 dark:text-slate-400">Client metadata：{{.ClientHost}}</p>{{end}}
-{{- if .Loopback}}<p class="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">這是本機 callback；請確認是你剛啟動的 MCP client，避免其他本機程式接收授權結果。</p>{{end -}}
-<p class="mt-2 text-xs text-slate-500 dark:text-slate-400">此連線無法新增、修改或刪除任何財務紀錄。</p></div>
-{{- /**/ -}}
+<div class="ui-ticket-part p-6"><h1 class="type-title break-words">讓 {{.ClientName}} 看你的帳本？</h1>
+{{- /* 像登機證一樣寫清楚從哪裡到哪裡。 */ -}}
+<div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1"><p class="min-w-0 flex-1 basis-24"><span class="type-sub block text-text2">AI 工具</span><strong class="type-section block break-words">{{.ClientName}}</strong></p>
+<svg class="w-10 shrink-0" viewBox="0 0 48 48" aria-hidden="true" stroke="var(--plane-line)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.6 21.8 6.8 14.6H3.6L5.6 24 3.6 33.4H6.8L10.6 26.2Z" fill="var(--plane-wing)"/><path d="M30 21.2 18.8 4.2H13.8L18.4 21.2Z" fill="var(--plane-wing)"/><path d="M30 26.8 18.8 43.8H13.8L18.4 26.8Z" fill="var(--plane-wing)"/><path d="M4.4 24C4.4 21.7 6.2 20.3 8.8 20.3H33.2C39.8 20.3 45.2 22.1 45.2 24S39.8 27.7 33.2 27.7H8.8C6.2 27.7 4.4 26.3 4.4 24Z" fill="var(--plane-body)"/></svg>
+<p class="min-w-0 flex-1 basis-24 text-end"><span class="type-sub block text-text2">你的帳號</span><strong class="type-section block break-words">{{.UserName}}</strong></p></div></div>
+<div class="ui-ticket-part p-6"><dl class="type-body divide-y divide-line [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0 [&_dt]:font-semibold [&_dd]:mt-0.5 [&_dd]:text-text2">
+<div><dt>可以看</dt><dd>交易、帳戶、預算、固定收支和股票，包括你有權限的共用帳本。只能查詢（{{.Scope}}）。</dd></div>
+<div><dt>不能做</dt><dd>新增、修改或刪除紀錄。要讓它新增紀錄或改備註，只有你能在「設定」→「AI 工具」打開；以前打開過的會繼續有效。</dd></div>
+<div><dt>怎麼收回</dt><dd>在「設定」→「AI 工具」按「中斷」，立刻生效。30 天沒有使用，授權也會自動失效。</dd></div>
+<div><dt>完成後回到</dt><dd class="break-all">{{.RedirectHost}}{{if .ClientHost}}<span class="block">工具的來源：{{.ClientHost}}</span>{{end}}</dd></div></dl>
+{{- if .Loopback}}<p class="type-body mt-4 rounded-control bg-warn-soft px-3.5 py-3 forced-colors:border">會回到這台電腦上的程式。請確認是你剛才自己啟動的 {{.ClientName}}，不是的話請按「不允許」。</p>{{end -}}
+</div>
 {{- /* nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- 送出時由入口與路由檢查 Origin，不靠表單裡的權杖 */ -}}
-<form class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end" action="/api/oauth/authorize" method="post">
+{{- /* 「不允許」排在前面：按 Enter 送出時，瀏覽器用的是第一顆按鈕。 */ -}}
+<div class="ui-ticket-part p-6"><form class="grid gap-4 tablet:grid-cols-2" action="/api/oauth/authorize" method="post">
 {{- range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}"/>{{end -}}
-<button type="submit" value="deny" class="login-btn-google" name="decision">取消</button><button type="submit" value="allow" class="login-btn-primary" name="decision">允許連線</button></form>
+<button type="submit" value="deny" class="min-h-13 cursor-pointer rounded-control border border-line-strong bg-surface px-4 py-2 text-base font-semibold hover:bg-surface2" name="decision">不允許</button><button type="submit" value="allow" class="min-h-13 cursor-pointer rounded-control border border-transparent bg-accent px-4 py-2 text-base font-semibold text-on-accent" name="decision">允許連接</button></form>
+<p class="type-sub mt-3 text-center text-text2">不認識這個工具，就按「不允許」。</p></div>
 {{- end -}}
-</div></main>
+</div></div></main></div>

@@ -15,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/userdefaults"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 const maxBody = 10 << 20
@@ -45,7 +46,17 @@ type siteCategory struct {
 	ParentID  string  `json:"parentId"`
 }
 
+// usedCategory 只在 usage=1 時使用。兩個數字都不含子分類，由畫面自己加總。
+type usedCategory struct {
+	siteCategory
+	UsedCount    int64 `json:"usedCount"`
+	UsedThisYear int64 `json:"usedThisYear"`
+}
+
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	if r.URL.Query().Get("usage") == "1" {
+		return h.listUsed(r, id)
+	}
 	rows, err := dbq.New(h.d.Store.Pool).CategoriesList(r.Context(), id.OwnerID)
 	if err != nil {
 		return nil, err
@@ -53,6 +64,29 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	out := make([]siteCategory, len(rows))
 	for i, c := range rows {
 		out[i] = siteCategory{c.ID, c.Name, c.Type, c.Color, c.IsDefault != nil && *c.IsDefault != 0, c.SortOrder, deref(c.ParentID)}
+	}
+	return httpapi.JSON(http.StatusOK, out)
+}
+
+// listUsed 的今年照帳本的時區，範圍和交易頁的日期篩選相同，點過去看到的筆數才會一樣。
+func (h handlers) listUsed(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	today, err := usertime.Today(h.d.Now(), id.Timezone)
+	if err != nil {
+		return nil, err
+	}
+	year := today[:4]
+	rows, err := dbq.New(h.d.Store.Pool).CategoriesListUsed(r.Context(), dbq.CategoriesListUsedParams{
+		UserID: id.OwnerID, DateFrom: year + "-01-01", DateTo: year + "-12-31",
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]usedCategory, len(rows))
+	for i, c := range rows {
+		out[i] = usedCategory{
+			siteCategory{c.ID, c.Name, c.Type, c.Color, c.IsDefault != nil && *c.IsDefault != 0, c.SortOrder, deref(c.ParentID)},
+			c.UsedCount, c.UsedThisYear,
+		}
 	}
 	return httpapi.JSON(http.StatusOK, out)
 }

@@ -276,7 +276,37 @@ const staleAdmin = {
   createDatabaseExport: [['export', '/api/database/export', { passphrase: '{{backupPhrase}}' }], ['restore', '/api/database/import', {}]],
 };
 
+// 2026-12-24 起 Go 的持股清單多了每日漲跌與總報酬，見 PARITY.md。內容由 internal/stocks/stockapi 的 day_test.go 核對。
+const dayChange = [
+  ...['previousClose', 'dayChange', 'dayChangePercent', 'dayGainTwd', 'quoteDate', 'realizedPLTwd', 'fxRateMissing'].map((name) => '/stocks/*/' + name),
+  ...['dayChangeTwd', 'dayChangePercent', 'dayChangeComplete', 'dayDate', 'dayChangePending', 'bookProfitTwd', 'realizedTwd', 'totalReturnTwd'].map((name) => '/portfolioSummary/' + name),
+];
+
+// 新介面需要、Node 沒有的欄位，見 PARITY.md。每個劇本裡符合的請求都標示，不分方法。
+const additions = [
+  [/^\/api\/stocks$/, dayChange],
+  [/^\/api\/recurring$/, ['/*/originalAmount']],
+  [/^\/api\/v1\/recurring$/, ['/recurring/*/originalAmount']],
+  [/^\/api\/reports$/, ['/infoBoard/incompleteMonths', '/infoBoard/pricesPending', '/infoBoard/missingRates', '/infoBoard/unpricedStocks']],
+  [/^\/api\/goals(\/|$)/, ['/*/savedAtStart', '/savedAtStart']],
+  [/^\/api\/(v1\/)?invoices$/, ['/invoices/*/ignored', '/counts/pending']],
+  [/^\/api\/(v1\/)?invoices\/[^/]+$/, ['/ignored']],
+];
+
+// 刻意改變算法的金額，見 PARITY.md。年度月表的資產（0）與負債（2）和首頁的總資產相同，內容由 internal/consistency 核對。
+const recalculated = [
+  [/^\/api\/reports\?include=infoBoard/, ['/infoBoard/sections/0/rows/*/values/*', '/infoBoard/sections/2/rows/*/values/*']],
+];
+
 export function requestsFor(cases) {
+  return expand(cases).map((request) => {
+    const added = additions.find(([path]) => path.test(request.path.split('?')[0]))?.[1];
+    const changed = recalculated.find(([path]) => path.test(request.path))?.[1];
+    return { ...request, ...(added && { added }), ...(changed && { changed }) };
+  });
+}
+
+function expand(cases) {
   return cases.flatMap(({ operation, kind, workbook, ...request }) => {
     if (request.provider) return withProviderState(operation, request);
     if (request.passkey) return withChallenge(operation, request);

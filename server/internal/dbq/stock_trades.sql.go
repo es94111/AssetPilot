@@ -30,6 +30,23 @@ func (q *Queries) StockTradesAccount(ctx context.Context, arg StockTradesAccount
 	return i, err
 }
 
+const stockTradesBooked = `-- name: StockTradesBooked :one
+SELECT EXISTS (SELECT 1 FROM stock_transactions WHERE id = $1 AND user_id = $2)
+`
+
+type StockTradesBookedParams struct {
+	ID     string
+	UserID string
+}
+
+// 帶 clientRef 重送時，看第一次有沒有存好。
+func (q *Queries) StockTradesBooked(ctx context.Context, arg StockTradesBookedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, stockTradesBooked, arg.ID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const stockTradesDays = `-- name: StockTradesDays :many
 SELECT DISTINCT stock_id, date, COALESCE(account_id, '')::text AS account_id FROM stock_transactions
 WHERE user_id = $1 AND id = ANY($2::text[])

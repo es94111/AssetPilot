@@ -1,98 +1,82 @@
 'use client';
 
 import Link from 'next/link';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import LedgerSwitcher from '@/components/features/ledgers/LedgerSwitcher';
-import MainNavigationPersonalization from './MainNavigationPersonalization';
-import { activeMainSection, getMainNavItems, MORE_NAV_ITEM } from './navigation';
-import { useMainNavigation } from './useMainNavigation';
+import AccountMenu from './AccountMenu';
+import { MAIN_SECTIONS, sectionOf, SETTINGS_SECTION, type NavSection } from './navigation';
+import { SECTION_ICONS } from './navIcons';
 
-const SIDEBAR_COLLAPSED_KEY = 'sidebar-collapsed';
+const COLLAPSED_KEY = 'sidebar-collapsed';
+const listeners = new Set<() => void>();
+let collapsedNow: boolean | null = null;
 
+function readCollapsed() {
+  if (collapsedNow === null) {
+    try {
+      collapsedNow = window.localStorage.getItem(COLLAPSED_KEY) === '1';
+    } catch {
+      collapsedNow = false;
+    }
+  }
+  return collapsedNow;
+}
+
+function setCollapsed(next: boolean) {
+  collapsedNow = next;
+  try {
+    window.localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+  } catch {
+    // 瀏覽器不給存時，這次開啟期間仍然有效。
+  }
+  listeners.forEach(listener => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** 電腦 240 寬，平板與收合時 80 寬。兩種寬度是同一份內容，只差樣式。 */
 export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useT();
-  const { ids } = useMainNavigation();
-  const [collapsed, setCollapsed] = useState(false);
-  const activeSection = activeMainSection(pathname, ids);
-  const navItems = [...getMainNavItems(ids), MORE_NAV_ITEM];
+  const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
+  const active = sectionOf(pathname)?.id;
 
-  useEffect(() => {
-    try {
-      setCollapsed(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1');
-    } catch {
-      // Storage can be unavailable in a private browser session.
-    }
-  }, []);
+  const link = (section: NavSection) => {
+    const Icon = SECTION_ICONS[section.id];
+    return (
+      <Link
+        key={section.id}
+        href={section.path}
+        className="side-link"
+        data-focus-key={`side:${section.id}`}
+        aria-current={pathname === section.path ? 'page' : active === section.id ? 'location' : undefined}
+      >
+        <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span>{t(section.label)}</span>
+      </Link>
+    );
+  };
 
-  const toggleLabel = t(collapsed ? 'shell.expandSidebar' : 'shell.collapseSidebar');
   return (
-    <aside
-      data-collapsed={collapsed}
-      className="app-sidebar hidden min-h-dvh w-64 shrink-0 flex-col border-e border-[var(--border)] bg-[var(--surface)] lg:flex lg:data-[collapsed=true]:w-[4.75rem]"
-    >
-      <div className={`flex min-h-[4.25rem] items-center gap-3 border-b border-[var(--border)] px-3.5 ${collapsed ? 'justify-center px-2' : ''}`}>
-        <Link
-          href="/dashboard"
-          aria-label={collapsed ? 'AssetPilot' : undefined}
-          className="group flex min-w-0 items-center gap-2 rounded-[var(--radius-sm)] p-1 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
-        >
-          <img src="/logo.svg" width="36" height="36" alt="" className="shrink-0 rounded-[var(--radius-sm)]" />
-          {!collapsed && (
-            <span className="min-w-0">
-              <span className="flex items-center gap-1 text-base font-bold text-[var(--text)]">
-                AssetPilot
-              </span>
-              <span className="block truncate text-[11px] font-medium text-[var(--text-secondary)]">
-                {t('public.home.tagline')}
-              </span>
-            </span>
-          )}
-        </Link>
-      </div>
-      {pathname !== '/settings/ledgers' && <LedgerSwitcher compact={collapsed} />}
-      <nav className="flex-1 space-y-1 px-3 py-4" aria-label={t('shell.mainNav')}>
-        {navItems.map(({ id, path, label, icon: Icon }) => {
-          return (
-            <Link
-              key={id}
-              href={path}
-              aria-current={pathname === path ? 'page' : activeSection === id ? 'location' : undefined}
-              aria-label={collapsed ? t(label) : undefined}
-              title={collapsed ? t(label) : undefined}
-              className={`nav-link min-h-11 gap-3 rounded-[var(--radius-sm)] ${collapsed ? 'justify-center px-0' : ''}`}
-            >
-              <Icon size={18} aria-hidden="true" className="shrink-0" />
-              {!collapsed && <span className="min-w-0 flex-1 truncate">{t(label)}</span>}
-            </Link>
-          );
-        })}
+    <aside className="shell-side" data-collapsed={collapsed || undefined}>
+      <Link href="/dashboard" className="side-brand" aria-label="AssetPilot" tabIndex={-1}>
+        <img src="/logo.svg" width="36" height="36" alt="" decoding="sync" />
+        <span>AssetPilot</span>
+      </Link>
+      <LedgerSwitcher place="side" />
+      <nav className="side-nav" aria-label={t('shell.mainNav')}>
+        {MAIN_SECTIONS.map(link)}
+        <span className="side-gap" />
+        <div className="side-foot">
+          {link(SETTINGS_SECTION)}
+          <AccountMenu collapsed={collapsed} onCollapse={setCollapsed} />
+        </div>
       </nav>
-      <div className="space-y-2 border-t border-[var(--border)] p-3">
-        <MainNavigationPersonalization compact={collapsed} />
-        <button
-          type="button"
-          className={`nav-link min-h-11 w-full gap-2.5 rounded-2xl text-start ${collapsed ? 'justify-center px-0' : ''}`}
-          title={toggleLabel}
-          aria-label={toggleLabel}
-          aria-expanded={!collapsed}
-          onClick={() => {
-            const next = !collapsed;
-            setCollapsed(next);
-            try {
-              window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
-            } catch {
-              // Keep the current preference for this session.
-            }
-          }}
-        >
-          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
-          {!collapsed && <span>{toggleLabel}</span>}
-        </button>
-      </div>
     </aside>
   );
 }

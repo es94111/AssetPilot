@@ -1,0 +1,18 @@
+/* 規劃區三頁的版面。寬度分配和首頁相同：電腦 749＋363。 */
+.plan-grid, .plan-stack { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
+@media (min-width: 37.5em) {
+  .plan-grid { gap: 16px 24px; }
+  .plan-stack { gap: 16px; }
+}
+@media (min-width: 75em) {
+  .plan-grid { padding-top: 8px; }
+  .plan-grid[data-columns="2"] { grid-template-columns: minmax(0, 749fr) minmax(0, 363fr); }
+}
+
+/* 清單的左右和卡片標題對齊，分隔線從文字開始、到內距為止。 */
+.plan-rows { --pad: 1rem; padding-bottom: 0.5rem; }
+@media (min-width: 37.5em) { .plan-rows { --pad: 1.25rem; } }
+@media (min-width: 75em) { .plan-rows { --pad: 1.5rem; } }
+.plan-rows > li > .ui-row { --row-inset: var(--pad); padding-inline: var(--pad); }
+.plan-rows > li > .ui-row[data-icon] { --row-inset: calc(var(--pad) + 3.25rem); }
+.plan-rows > li + li > .ui-row::before { inset-inline-end: var(--pad); }

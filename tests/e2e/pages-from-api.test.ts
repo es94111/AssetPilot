@@ -20,14 +20,14 @@ type PageCase = {
 };
 
 const PAGES: PageCase[] = [
-  { path: `/dashboard?month=${MONTH}`, api: /\/api\/dashboard\?/, ready: page => page.getByRole('link', { name: '支出 NT$ 1,234' }) },
-  { path: '/finance/info-board', api: /\/api\/reports\?include=infoBoard$/, ready: page => page.getByRole('region', { name: '滿月資訊版年度月表' }) },
-  { path: '/finance/goals', api: /\/api\/goals$/, ready: page => page.getByText('尚未建立儲蓄目標') },
-  { path: `/finance/reports?period=custom&from=${MONTH}-01&to=${MONTH}-28`, api: /\/api\/reports\?type=/, ready: page => page.getByText('NT$ 1,234').first() },
-  { path: '/finance/calendar', api: /\/api\/calendar\?/, ready: page => page.getByRole('heading', { name: /\d{4}年\d+月\d+日/ }) },
-  { path: '/settings/ledgers', api: /\/api\/ledgers$/, ready: page => page.locator('#ledger-select') },
+  { path: `/dashboard?month=${MONTH}`, api: /\/api\/home\?/, ready: page => page.getByRole('link', { name: '支出 1,234' }) },
+  { path: '/finance/info-board', api: /\/api\/reports\?include=infoBoard$/, ready: page => page.getByRole('table', { name: /每月收支$/ }) },
+  { path: '/finance/goals', api: /\/api\/goals$/, ready: page => page.getByText('還沒有存錢目標') },
+  { path: `/finance/reports?period=custom&from=${MONTH}-01&to=${MONTH}-28`, api: /\/api\/reports\?type=/, ready: page => page.getByTestId('report-total').getByText('1,234') },
+  { path: '/finance/calendar', api: /\/api\/calendar\?/, ready: page => page.getByTestId('calendar-summary').getByText(/花了|還沒有收支/) },
+  { path: '/settings/ledgers', api: /\/api\/ledgers$/, ready: page => page.locator('[data-ledger]').first() },
   { path: '/settings/account', api: /\/api\/auth\/me$/, ready: page => page.getByText(/@e2e\.assetpilot\.test$/).first() },
-  { path: '/settings/admin', api: /\/api\/auth\/me$/, ready: page => page.getByRole('button', { name: '登入稽核', exact: true }), admin: true },
+  { path: '/settings/admin', api: /\/api\/auth\/me$/, ready: page => page.getByRole('main').getByRole('list').getByRole('link', { name: /^登入紀錄/ }), admin: true },
 ];
 
 const busy = (page: Page) => page.locator('#main-content [aria-busy="true"]');
@@ -61,7 +61,7 @@ for (const { path, api, ready, admin } of PAGES) {
       await expect(panel).toBeVisible();
       await expect(ready(page)).toHaveCount(0);
       failing = false;
-      await panel.getByRole('button', { name: '重試' }).click();
+      await panel.getByRole('button', { name: '再試一次' }).click();
       await expect(ready(page)).toBeVisible();
       await expect(failedPanel(page)).toHaveCount(0);
     });
@@ -85,10 +85,10 @@ test('an expired session keeps the ledger invitation for after login', async ({ 
 
 test('moving between pages after the session is revoked returns to login', async ({ authedPage: page, testUser }) => {
   await page.goto('/dashboard');
-  await expect(page.locator('.dashboard-hero')).toBeVisible();
+  await expect(page.locator('[data-home="ready"]')).toBeVisible();
   await expect(busy(page)).toHaveCount(0);
   await query('UPDATE login_sessions SET revoked_at = $1 WHERE user_id = $2', [Date.now(), testUser.id]);
-  await page.getByRole('navigation', { name: '主導覽列' }).getByRole('link', { name: '記帳' }).click();
+  await page.getByRole('navigation', { name: '主導覽列' }).getByRole('link', { name: '交易' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: '使用 Passkey 登入' })).toBeVisible();
 });
@@ -100,13 +100,14 @@ test('an unverified identity pauses offline sync but keeps the page usable', asy
   await page.goto('/finance/transactions');
   const notice = page.getByRole('alert').filter({ hasText: '無法確認登入身分' });
   await expect(notice).toBeVisible();
+  // 電腦的標題疊在頂欄裡，不能蓋住提示。
+  const title = await page.locator('.page-head-row').filter({ visible: true }).first().boundingBox();
+  expect((await notice.boundingBox())!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
   await expect(page.getByText('身分確認失敗仍可查看').filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: '編輯常用導覽' }).first()).toBeDisabled();
   await assertNoSeriousA11yViolations(page, testInfo, 'identity-notice');
   failing = false;
-  await notice.getByRole('button', { name: '重試' }).click();
+  await notice.getByRole('button', { name: '再試一次' }).click();
   await expect(notice).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '編輯常用導覽' }).first()).toBeEnabled();
 });
 
 test('non-admin users see why the admin page is unavailable', async ({ authedPage: page }, testInfo) => {
@@ -126,9 +127,9 @@ test('export keeps personal tools available when the admin role cannot be read',
   await page.goto('/settings/export');
   const panel = failedPanel(page);
   await expect(panel).toBeVisible();
-  await expect(page.getByRole('heading', { name: '資料匯出匯入' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '設定', level: 1 })).toBeVisible();
   failing = false;
-  await panel.getByRole('button', { name: '重試' }).click();
+  await panel.getByRole('button', { name: '再試一次' }).click();
   await expect(page.getByRole('heading', { name: /Restic/ }).first()).toBeVisible();
 });
 
@@ -144,8 +145,8 @@ test('calendar opens on the user date and goals use the shared ledger date', asy
 
     await page.goto('/finance/goals');
     await page.getByRole('combobox', { name: '目前帳本', exact: true }).selectOption(ledger.id);
-    await page.getByRole('button', { name: '新增還款計畫' }).click();
-    await expect(page.getByRole('dialog').getByLabel('首次應繳日 *')).toHaveValue(dateIn('Pacific/Kiritimati'));
+    await page.getByRole('button', { name: '新增貸款' }).click();
+    await expect(page.getByRole('dialog').getByLabel('第一次繳款日')).toHaveValue(dateIn('Pacific/Kiritimati'));
   } finally {
     await query('DELETE FROM financial_ledgers WHERE id = $1', [ledger.id]);
   }
@@ -167,8 +168,8 @@ test('switching ledgers replaces the previous ledger content on every page', asy
   const personal = `personal:${testUser.id}`;
   try {
     for (const [path, before, after] of [
-      [`/dashboard?month=${MONTH}`, 'NT$ 1,111', 'NT$ 2,222'],
-      [`/finance/reports?period=custom&from=${date}&to=${date}`, 'NT$ 1,111', 'NT$ 2,222'],
+      [`/dashboard?month=${MONTH}`, '1,111', '2,222'],
+      [`/finance/reports?period=custom&from=${date}&to=${date}`, '1,111', '2,222'],
       ['/finance/goals', '個人旅遊', '共享旅遊'],
     ]) {
       await page.goto(path);
@@ -186,7 +187,7 @@ test('switching ledgers replaces the previous ledger content on every page', asy
     await active.selectOption(ledger.id);
     await expect(active).toHaveValue(ledger.id);
     await page.goto('/finance/info-board');
-    const board = page.getByRole('region', { name: '滿月資訊版年度月表' });
+    const board = page.getByRole('table', { name: /每月收支$/ });
     await expect(board.getByText('1,111').first()).toBeVisible();
     await expect(board.getByText('2,222')).toHaveCount(0);
   } finally {

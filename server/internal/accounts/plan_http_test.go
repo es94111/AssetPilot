@@ -119,6 +119,8 @@ func TestGoalContributions(t *testing.T) {
 	testdb.Exec(t, a.s, "INSERT INTO exchange_rates (user_id, currency, rate_to_twd, updated_at) VALUES ('jia', 'USD', '30.125', 1)")
 	testdb.Exec(t, a.s, `INSERT INTO categories (id, user_id, name, type, parent_id) VALUES
 		('study', 'jia', '教育金', 'expense', ''), ('books', 'jia', '書', 'expense', 'study')`)
+	a.entry("jia", "before", "income", 40_000, "2026-08-01", "saving") // 起算日當天的算原本就有
+	a.entry("jia", "after", "income", 7_000, "2026-08-02", "saving")
 	a.entry("jia", "future", "income", 50_000, "2099-01-01", "saving")
 	a.entry("jia", "spent", "expense", 5000, "2026-08-15", "debt")
 	a.entry("jia", "usd1", "income", 100, "2026-08-01", "usd") // 台幣交易，換成 3.32 美元
@@ -135,13 +137,14 @@ func TestGoalContributions(t *testing.T) {
 	for i, c := range []struct {
 		name, account, category string
 		want                    float64
+		start                   any
 	}{
-		{"帳戶餘額，未來收入不得提前計入", "saving", "", 250_000},
-		{"負數餘額不得成為負儲蓄進度", "debt", "", 0},
-		{"外幣帳戶換成台幣整數", "usd", "", 3113},
-		{"別人的帳戶", "other", "", 0},
-		{"分類支出，包含子分類、不含排除統計與起算日前", "", "study", 12_500},
-		{"沒有綁定", "", "", 0},
+		{"帳戶餘額，未來收入不得提前計入", "saving", "", 297_000, 290_000.0},
+		{"負數餘額不得成為負儲蓄進度", "debt", "", 0, 0.0},
+		{"外幣帳戶換成台幣整數", "usd", "", 3113, 3113.0},
+		{"別人的帳戶", "other", "", 0, nil},
+		{"分類支出，包含子分類、不含排除統計與起算日前", "", "study", 12_500, 0.0},
+		{"沒有綁定", "", "", 0, nil},
 	} {
 		id := fmt.Sprint("goal", i)
 		testdb.Exec(t, a.s, `INSERT INTO savings_goals (id, user_id, name, target_amount, target_date, start_date, account_id, category_id, created_at, updated_at)
@@ -153,6 +156,13 @@ func TestGoalContributions(t *testing.T) {
 		view, err := ViewGoal(t.Context(), a.s.Pool, "jia", goal, "2026-08-15")
 		if err != nil {
 			t.Fatal(err)
+		}
+		var start any
+		if view.SavedAtStart != nil {
+			start = *view.SavedAtStart
+		}
+		if start != c.start {
+			t.Errorf("%s設定目標時已有 %v，應為 %v", c.name, start, c.start)
 		}
 		if view.ContributedAmount != c.want || view.RemainingAmount != 500_000-c.want || view.Name != c.name || deref(view.AccountID) != c.account || deref(view.CategoryID) != c.category {
 			t.Errorf("%s得到 %+v，已存應為 %v", c.name, view, c.want)

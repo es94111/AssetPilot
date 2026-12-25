@@ -5,11 +5,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/calendar"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 // setup 建立使用者 u、viewer，以及兩人共用的帳本 L。帳本資料屬於 data，時區是洛杉磯。
@@ -73,6 +75,7 @@ func TestCalendarQuery(t *testing.T) {
 		"view=day":                 bad("view", "檢視模式無效"),
 		"date=9999-12-31":          bad("date", "日期範圍無效"),
 		"date=0000-01-01":          bad("date", "日期範圍無效"),
+		"weekStart=mon":            bad("weekStart", "每週的第一天無效"),
 	} {
 		a.Want("u", "GET", "/api/calendar?"+query, "", 400, want)
 	}
@@ -80,6 +83,42 @@ func TestCalendarQuery(t *testing.T) {
 	const month = `{"anchor":"2026-12-23","view":"month","range":{"from":"2026-11-29","to":"2027-01-09"},"timezone":"Asia/Taipei","today":"2026-12-23","events":[],"dailyTotals":{}}`
 	a.Want("u", "GET", "/api/calendar", "", 200, month)
 	a.Want("u", "GET", "/api/calendar?date=&view=", "", 200, month)
+	a.Want("u", "GET", "/api/calendar?weekStart=sunday", "", 200, month)
+	a.Want("u", "GET", "/api/calendar?weekStart=", "", 200, month)
+	a.Want("u", "GET", "/api/calendar?weekStart=monday", "", 200, strings.Replace(month, `"from":"2026-11-29","to":"2027-01-09"`, `"from":"2026-11-30","to":"2027-01-10"`, 1))
+}
+
+// 從星期一開始：每一天都落在自己那一週，月曆六週都包含整個月，頭尾多出來的那一天資料也換過來。
+func TestCalendarFromMonday(t *testing.T) {
+	s, a := setup(t)
+	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, type, amount, currency, date, exclude_from_stats) SELECT to_char(d, 'MMDD'), 'u', 'expense', 1, 'TWD', to_char(d, 'YYYY-MM-DD'), 0
+		FROM generate_series(date '2026-01-20', date '2026-04-20', '1 day') d`)
+	type body struct {
+		Range       usertime.CalendarRange
+		DailyTotals map[string]any
+	}
+	get := func(query string) body {
+		t.Helper()
+		got := testapi.Read[body](t, a.Do("u", "GET", "/api/calendar?weekStart=monday&"+query, ""), 200)
+		if n := len(got.DailyTotals); n != 42 && n != 7 || got.DailyTotals[got.Range.From] == nil || got.DailyTotals[got.Range.To] == nil {
+			t.Errorf("%s 有 %d 天的合計", query, n)
+		}
+		return got
+	}
+	for day := time.Date(2026, 2, 20, 0, 0, 0, 0, time.UTC); day.Before(time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)); day = day.AddDate(0, 0, 1) {
+		date := day.Format(time.DateOnly)
+		r := get("view=week&date=" + date).Range
+		from, _ := time.Parse(time.DateOnly, r.From)
+		if from.Weekday() != time.Monday || date < r.From || date > r.To || from.AddDate(0, 0, 6).Format(time.DateOnly) != r.To {
+			t.Errorf("%s 那一週是 %v", date, r)
+		}
+	}
+	// 2026 年 2 月 1 日是星期日，3 月也是：從星期一開始時，1 日排在第一列的最後一格。
+	for month, want := range map[string]usertime.CalendarRange{"02": {From: "2026-01-26", To: "2026-03-08"}, "03": {From: "2026-02-23", To: "2026-04-05"}} {
+		if got := get("date=2026-" + month + "-15").Range; got != want {
+			t.Errorf("%s 月得到 %v，應為 %v", month, got, want)
+		}
+	}
 }
 
 // 共用帳本：交易、固定收支、股利和時區都屬於帳本，不會出現檢視的人自己的資料。

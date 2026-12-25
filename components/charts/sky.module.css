@@ -1,0 +1,111 @@
+/* 天空、主視覺、航線。顏色只用 app/tokens.css 的變數。 */
+.stage { position: relative; isolation: isolate; }
+.sky, .hero { --sky-warn: var(--warn); --mist: color-mix(in srgb, var(--ridge-near) 78%, var(--plane-body)); }
+/* 夜空上的琥珀色要夠亮，用翅膀的金色。 */
+[data-sky="night"] :is(.sky, .hero) { --sky-warn: var(--plane-wing); --mist: var(--ridge-near); }
+.alone { padding: 1.5rem 1rem 3.5rem; }
+.sky { position: absolute; inset: 0 0 auto; z-index: -1; overflow: hidden; background: var(--sky); pointer-events: none; }
+.sky[data-flow] { position: relative; z-index: auto; }
+.veil, .ridges { position: absolute; display: block; }
+.veil { inset: 0; }
+.ridges { left: 0; bottom: 0; width: 100%; }
+
+/* 最前面的山和頁面同色，天空到這裡就結束，不用漸層淡出：深色淡到淺色，中間一定會有一段灰。 */
+.front { fill: var(--bg); }
+/* 還沒量到以前，先用和量到之後一樣的高度：頂欄、主視覺的骨架、山腳。 */
+.first { height: calc(17.75rem + 120px); }
+@media (min-width: 600px) { .first { height: calc(22.75rem + 120px); } }
+.edge { position: absolute; inset: auto 0 0; display: block; width: 100%; height: 56px; }
+/* 高對比模式：不畫天空，航線改用系統色。 */
+@media (forced-colors: active) {
+  .sky { visibility: hidden; }
+  .hero { --sky-text: CanvasText; --sky-text2: CanvasText; --route: CanvasText; --route-soft: GrayText; }
+  .hero, [data-sky="night"] .hero { --sky-warn: CanvasText; --warn: CanvasText; --warn-soft: Canvas; }
+}
+
+.hero { position: relative; color: var(--sky-text); font-family: var(--font); font-variant-numeric: tabular-nums; }
+.measure { position: relative; }
+.top { display: flex; flex-direction: column; gap: 0.75rem; }
+.top[data-beside] { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
+.title, .big { width: fit-content; }
+.main { min-width: 0; }
+.titleRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.corner { position: absolute; inset: 0.25rem 0 auto auto; }
+.title { font: var(--t-row); font-weight: 600; }
+.big { font: var(--t-hero); letter-spacing: -0.015em; white-space: nowrap; margin-top: 0.125rem; }
+.big[data-size="52"] { font: var(--t-hero-mobile); }
+.big[data-size="34"] { font: var(--t-amount-large); }
+.currency { font-size: 0.5em; font-weight: 500; opacity: 0.78; margin-right: 0.16em; }
+.flows { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; text-align: right; }
+.top:not([data-beside]) .flows { text-align: left; }
+.flows dt { font: var(--t-sub); font-weight: 500; color: var(--sky-text2); }
+.flows dd { font: var(--t-amount-row); }
+.flows > div { position: relative; }
+.flows a::after { content: ""; position: absolute; inset: -0.25rem -0.75rem; }
+.flows a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.flows a:focus-visible { outline: 2px solid var(--route); outline-offset: 4px; border-radius: var(--r-tag); }
+.say { font: var(--t-body); font-weight: 500; color: var(--sky-text2); }
+.say b { color: var(--sky-text); font-weight: 600; }
+.say a { color: var(--sky-text); font-weight: 600; display: inline-block; padding: 0.75rem 0; margin: -0.75rem 0; text-underline-offset: 0.25em; }
+.say a:hover { text-decoration: underline; }
+.say a:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; border-radius: var(--r-tag); }
+
+/* 拖曳時換成數值，疊在同一格，高度不變 */
+.route { position: relative; }
+.readout { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 0.25rem; }
+.readout > * { grid-area: 1 / 1; min-width: 0; justify-self: start; }
+.readout [data-off] { visibility: hidden; }
+.readout p { color: var(--sky-text2); }
+.readout p b { color: var(--sky-text); }
+
+.flight { position: relative; touch-action: pan-y pinch-zoom; cursor: crosshair; border-radius: var(--r-tag); -webkit-tap-highlight-color: transparent; }
+.flight:focus { outline: none; }
+.flight:focus-visible { outline: 2px solid var(--route); outline-offset: 6px; }
+.flight svg { display: block; position: absolute; left: 0; top: 0; overflow: visible; user-select: none; }
+.flight text { font: var(--t-sub); font-weight: 500; fill: var(--sky-text2); }
+.flight .strong { font-weight: 600; fill: var(--sky-text); }
+.flight text[data-over] { fill: var(--warn); }
+.pill { fill: var(--warn-soft); }
+.grid { stroke: var(--route); stroke-opacity: 0.12; }
+.limit { stroke: var(--route-soft); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.limitTick { stroke: var(--route); stroke-width: 2; }
+.previous { fill: none; stroke: var(--route-soft); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.flown { fill: none; stroke: var(--route); stroke-linecap: round; stroke-linejoin: round; }
+.plan { fill: none; stroke: var(--route); stroke-linecap: round; }
+.amber .flown, .amber .plan { stroke: var(--sky-warn); }
+.today { stroke: var(--route); stroke-width: 1.5; }
+.goal, .end { fill: var(--plane-body); stroke: var(--route); stroke-width: 2.5; }
+.endOver { fill: var(--plane-body); stroke: var(--sky-warn); stroke-width: 2.5; }
+.track { fill: var(--route); opacity: 0.14; }
+.done, .horizon { fill: var(--route); }
+.horizon { opacity: 0.45; }
+.gone { opacity: 0; }
+.cursor { stroke: var(--route); stroke-opacity: 0.6; }
+.cursorMine { fill: var(--route); stroke: var(--plane-body); stroke-width: 2; }
+[data-sky="night"] .cursorMine { stroke: var(--plane-line); }
+[data-sky="night"] .goal, [data-sky="night"] .end { fill: var(--plane-line); stroke: var(--route); }
+.cursorLast { fill: var(--route-soft); }
+
+.legend { margin-top: 0.25rem; display: flex; align-items: flex-start; gap: 0.25rem; font: var(--t-sub); font-weight: 500; color: var(--sky-text2); }
+.legend b { color: var(--sky-text); font-weight: 600; }
+.legendText { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.legendEnd { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.legend button { color: var(--sky-text2); margin: -0.9375rem max(-0.75rem, -12px) -0.9375rem 0; }
+.legend button:focus-visible { outline-color: var(--route); }
+
+/* 和讀完之後的高度相近，內容出現時下面的卡片不會跳。 */
+.wait { position: relative; min-height: 17.75rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+.wait i { display: block; border-radius: var(--r-control); background: var(--route); opacity: 0; }
+.wait[data-late] i { opacity: 0.1; }
+.wait i:nth-of-type(1) { width: 6rem; height: 1.25rem; }
+.wait i:nth-of-type(2) { width: 14rem; max-width: 80%; height: 3.5rem; }
+.wait i:nth-of-type(3) { width: 11rem; height: 1.25rem; }
+.wait i:nth-of-type(4) { width: 100%; height: 0.625rem; margin-top: auto; }
+@media (min-width: 600px) { .wait { min-height: 22.75rem; } }
+.retry { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--route-soft); border-radius: var(--r-control); font: var(--t-body); font-weight: 600; color: var(--sky-text); }
+.retry:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .takeoff { animation: takeoff var(--m-chart) var(--ease) both; }
+}
+@keyframes takeoff { from { clip-path: inset(-40px 100% -40px 0); } to { clip-path: inset(-40px 0 -40px 0); } }

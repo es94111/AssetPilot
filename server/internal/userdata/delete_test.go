@@ -142,7 +142,7 @@ func TestDeleteAccount(t *testing.T) {
 	a.Want("late", "POST", path, confirm("late"), 403, `{"error":"為了安全，請重新登入，並在五分鐘內再操作一次","reauthRequired":true}`)
 	a.Want("plain", "POST", path, nil, 400, reject("請輸入正確的帳號電子信箱以確認刪除"))
 	a.Want("plain", "POST", path, confirm("late"), 400, reject("請輸入正確的帳號電子信箱以確認刪除"))
-	a.Want("owner", "POST", path, confirm("owner"), 409, reject("請先將共享帳本移交給其他成員，再刪除帳號"))
+	a.Want("owner", "POST", path, confirm("owner"), 409, reject("請先移交或刪除共用帳本，再刪除帳號"))
 	a.Want("root", "POST", path, confirm("root"), 400, reject("系統至少需保留一位超級管理員，請先指定其他超級管理員"))
 	a.Want("viewer", "DELETE", "/api/account/settings/delete", confirm("viewer"), 200, `{"success":true}`)
 	if got := testdb.One[string](t, s, "SELECT user_id || ' ' || role || ' ' || is_admin_operation || ' ' || metadata FROM data_operation_audit_log WHERE action = 'account.self_delete'"); got !=

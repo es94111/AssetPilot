@@ -1,54 +1,51 @@
 'use client';
 
+import { Ellipsis, House, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { activeMainSection, getMainNavItems, MORE_NAV_ITEM } from './navigation';
 import { useT } from '@/components/i18n/I18nProvider';
-import { useMainNavigation } from './useMainNavigation';
+import type { QuickNavId } from '@/lib/navigationPreferences';
+import { activeQuickNav, MORE_PATH, QUICK_NAV } from './navigation';
+import { pageIcon, SECTION_ICONS, type NavIcon } from './navIcons';
+import { useShell } from './ShellContext';
+import { useQuickNav } from './useQuickNav';
 
+export function quickNavIcon(id: QuickNavId): NavIcon {
+  const { section, path } = QUICK_NAV[id];
+  return section ? SECTION_ICONS[section] : pageIcon(path);
+}
+
+/** 手機底部五格：首頁、自選、＋、自選、更多。＋永遠是記一筆，它是按鈕，不算分頁。 */
 export default function MobileNav() {
   const pathname = usePathname();
   const { t } = useT();
-  const { ids } = useMainNavigation();
-  const activeSection = activeMainSection(pathname, ids);
-  const navItems = [...getMainNavItems(ids), MORE_NAV_ITEM];
+  const { slots } = useQuickNav();
+  const { quickAdd } = useShell();
+  const active = activeQuickNav(pathname, slots);
+
+  const link = (id: string, path: string, label: string, Icon: NavIcon) => (
+    <Link
+      key={id}
+      href={path}
+      className="dock-link"
+      data-focus-key={`dock:${id}`}
+      aria-current={pathname === path ? 'page' : active === id ? 'location' : undefined}
+    >
+      <span className="dock-icon"><Icon size={24} strokeWidth={active === id ? 2.25 : 1.75} aria-hidden="true" /></span>
+      <span>{t(label)}</span>
+    </Link>
+  );
+  const slot = (id: QuickNavId) => link(id, QUICK_NAV[id].path, QUICK_NAV[id].label, quickNavIcon(id));
 
   return (
-    <nav
-      aria-label={t('shell.mainNav')}
-      className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 grid border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-      style={{
-        gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
-        background: 'var(--surface-glass)',
-        borderColor: 'var(--glass-border)',
-      }}
-    >
-      {navItems.map(({ id, path, label, icon: Icon }) => {
-        const active = activeSection === id;
-        return (
-          <Link
-            key={path}
-            href={path}
-            aria-current={pathname === path ? 'page' : active ? 'location' : undefined}
-            className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-[10.5px] font-semibold transition-colors duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
-              active
-                ? 'text-[var(--primary-solid)] dark:text-[var(--primary)]'
-                : 'text-[var(--text-muted)]'
-            }`}
-          >
-            <span
-              className={`flex h-8 w-12 items-center justify-center rounded-full border transition-colors duration-150 ${
-                active
-                  ? 'border-[var(--border)] bg-[var(--primary-light-bg)] shadow-xs scale-105'
-                  : 'border-transparent bg-transparent'
-              }`}
-            >
-              <Icon size={20} aria-hidden="true" />
-            </span>
-            <span className="max-w-full break-words text-center leading-tight">{t(label)}</span>
-          </Link>
-        );
-      })}
+    <nav className="shell-dock" aria-label={t('shell.mainNav')}>
+      {link('home', '/dashboard', 'ui.shell.nav.home', House)}
+      {slot(slots[0])}
+      <button type="button" className="dock-add" aria-label={t('ui.shell.add')} onClick={() => quickAdd()}>
+        <Plus size={26} strokeWidth={2} aria-hidden="true" />
+      </button>
+      {slot(slots[1])}
+      {link('more', MORE_PATH, 'ui.shell.nav.more', Ellipsis)}
     </nav>
   );
 }

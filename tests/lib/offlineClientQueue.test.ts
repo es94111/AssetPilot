@@ -18,7 +18,10 @@ function installBrowserShim() {
   const listeners = new Map<string, Set<(event: unknown) => void>>();
   const calls: Array<{ url: string; body: Record<string, unknown>; headers?: Record<string, string> }> = [];
   let responder: (url: string, body: Record<string, unknown>) => { status: number; json?: unknown; throws?: boolean } =
-    () => ({ status: 201, json: { id: 'server-id' } });
+    // 和伺服器一樣：收支回那一筆，轉帳回兩筆。
+    (url, body) => ({ status: 201, json: url.endsWith('/transfer')
+      ? { ok: true, transferOut: { id: 'server-out', accountId: body.fromAccountId, toAccountId: body.toAccountId, date: body.date, amount: body.amount } }
+      : { id: 'server-id', inserted: true } });
 
   const windowShim = {
     localStorage: {
@@ -278,6 +281,32 @@ test('retryItem 讓使用者重試失敗項目並在成功後清空', async () =
   }
 });
 
+test('連續重試兩筆：第一筆又被拒絕，第二筆也會接著送出，不會停在等待中', async () => {
+  const shim = installBrowserShim();
+  let stop = () => {};
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser('retry-two');
+    shim.setOnline(true);
+    shim.setResponder(() => ({ status: 400, json: { error: '分類不存在' } }));
+    const first = mod.enqueueOffline('transaction', { amount: 1 }).item;
+    await mod.flushOfflineQueue();
+    const second = mod.enqueueOffline('transaction', { amount: 2 }).item;
+    await mod.flushOfflineQueue();
+    assert.equal(mod.getFailedItems().length, 2);
+
+    shim.setResponder((_, body) => (body.amount === 2 ? { status: 201, json: { id: 'ok', inserted: true } } : { status: 400, json: { error: '分類不存在' } }));
+    stop = mod.startOfflineSync(() => {});
+    mod.retryItem(first.id);
+    mod.retryItem(second.id);
+    for (let i = 0; i < 50 && mod.getPendingItems().length; i += 1) await new Promise((resolve) => { setTimeout(resolve, 5); });
+    assert.deepEqual(mod.getQueue().map(({ id, status }) => [id, status]), [[first.id, 'failed']]);
+  } finally {
+    stop();
+    shim.restore();
+  }
+});
+
 test('discardItem 由使用者放棄項目', async () => {
   const shim = installBrowserShim();
   try {
@@ -353,6 +382,55 @@ test('切換使用者會清除前一位使用者尚未同步的佇列（避免�
   }
 });
 
+test('沒記完的內容：同一個人留著，登出或換人登入就清掉', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    const { readTransactionDraft, writeTransactionDraft } = await import('../../lib/transactionDraft.ts');
+    const draft = { ledgerId: 'book', savedAt: Date.now() };
+    mod.setOfflineQueueUser('draft-a');
+    writeTransactionDraft('draft-a', draft);
+    mod.setOfflineQueueUser('draft-a');
+    assert.deepEqual(readTransactionDraft('draft-a', 'book'), draft);
+    assert.equal(readTransactionDraft('draft-a', 'other-book'), null, '別的帳本不能接續');
+    assert.equal(readTransactionDraft('draft-b', 'book'), null, '別人看不到');
+
+    mod.notifyOfflineQueueLogout();
+    assert.equal(readTransactionDraft('draft-a', 'book'), null, '登出就清掉');
+
+    // 登入過期、沒有按登出就換人登入
+    writeTransactionDraft('draft-a', draft);
+    mod.setOfflineQueueUser('draft-b');
+    assert.ok(![...shim.store.keys()].some((key) => key.includes('draft-a')));
+    writeTransactionDraft('draft-b', { ...draft, savedAt: Date.now() - 8 * 86400_000 });
+    assert.equal(readTransactionDraft('draft-b', 'book'), null, '太久以前的不再提醒');
+  } finally {
+    shim.restore();
+  }
+});
+
+test('收回離線的那一筆：還沒試過送出才算收回', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser('undo-user');
+    const { item } = mod.enqueueOffline('transaction', { amount: 1 });
+    assert.equal(mod.cancelQueuedItem(item.id), true);
+    assert.equal(mod.getQueue().length, 0);
+    assert.equal(mod.cancelQueuedItem(item.id), false, '已經不在佇列裡');
+
+    const { item: tried } = mod.enqueueOffline('transaction', { amount: 2 });
+    shim.setResponder(() => ({ status: 0, throws: true }));
+    const flushing = mod.flushOfflineQueue();
+    assert.equal(mod.cancelQueuedItem(tried.id), false, '正在送出');
+    await flushing;
+    assert.equal(mod.cancelQueuedItem(tried.id), false, '試過送出，伺服器可能已經記好');
+    assert.equal(mod.getQueue().length, 1);
+  } finally {
+    shim.restore();
+  }
+});
+
 test('setOfflineQueueUser 亦清除舊版未區分使用者的殘留鍵', async () => {
   const shim = installBrowserShim();
   try {
@@ -380,6 +458,77 @@ test('本機儲存不可用時 enqueueOffline 回報未持久化（不可謊稱�
     const result = mod.enqueueOffline('transaction', { amount: 1 });
     assert.equal(result.persisted, false, '無法寫入時應回報 persisted=false');
     assert.equal(mod.getQueue().length, 0, '未持久化即代表資料不在佇列中');
+  } finally {
+    shim.restore();
+  }
+});
+
+test('回應是 200 卻沒有識別碼（公共 Wi-Fi 的登入頁）：不能當成已經送出，留著再送', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser('portal-user');
+    shim.setResponder(() => ({ status: 200, json: {} }));
+    const { item } = mod.enqueueOffline('transaction', { amount: 1 });
+    const summary = await mod.flushOfflineQueue();
+    assert.deepEqual([summary.pending, summary.failed], [1, 0]);
+    assert.equal(mod.getQueue()[0].id, item.id);
+    shim.setResponder(() => ({ status: 201, json: { id: 'ok' } }));
+    await mod.flushOfflineQueue();
+    assert.equal(mod.getQueue().length, 0);
+  } finally {
+    shim.restore();
+  }
+});
+
+test('兩個分頁離線接續同一筆：後存的內容換上去，仍只有一筆', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser('two-tabs-user');
+    const ref = 'b'.repeat(32);
+    mod.enqueueOffline('transaction', { amount: 120 }, ref);
+    assert.equal(mod.enqueueOffline('transaction', { amount: 200 }, ref).persisted, true);
+    assert.deepEqual(mod.getQueue().map((item) => item.payload.amount), [200]);
+  } finally {
+    shim.restore();
+  }
+});
+
+test('送出途中內容又換過：舊的送完仍留著新的，下一輪再送', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser('swap-user');
+    const ref = 'c'.repeat(32);
+    mod.enqueueOffline('transaction', { amount: 120 }, ref);
+    shim.setResponder(() => { mod.enqueueOffline('transaction', { amount: 200 }, ref); return { status: 201, json: { id: 'x', inserted: true } }; });
+    await mod.flushOfflineQueue();
+    assert.deepEqual(mod.getQueue().map((item) => item.payload.amount), [200]);
+  } finally {
+    shim.restore();
+  }
+});
+
+test('伺服器說早就有這個識別碼：內容不同就更新，被人改過就以帳上為準', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser('existing-user');
+    const payload = { type: 'expense', date: '2026-10-05', amount: 200, currency: 'TWD', categoryId: 'c', accountId: null, note: '' };
+    const booked = { ...payload, id: 'x', amount: 120, createdAt: 5, updatedAt: 5 };
+    const run = async (row: typeof booked) => {
+      const from = shim.calls.length;
+      // 新增、讀取、更新依序回應。
+      shim.setResponder((url) => (url === '/api/transactions' ? { status: 200, json: { id: 'x', inserted: false } } : { status: 200, json: row }));
+      mod.enqueueOffline('transaction', payload);
+      await mod.flushOfflineQueue();
+      assert.equal(mod.getQueue().length, 0);
+      return shim.calls.slice(from).map((call) => call.body).filter((body) => 'expectedUpdatedAt' in body);
+    };
+    assert.deepEqual(await run(booked), [{ ...payload, expectedUpdatedAt: 5 }]);
+    assert.deepEqual(await run({ ...booked, amount: 200 }), [], '內容相同，不必更新');
+    assert.deepEqual(await run({ ...booked, updatedAt: 9 }), [], '記好之後有人改過');
   } finally {
     shim.restore();
   }

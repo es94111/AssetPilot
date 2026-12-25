@@ -6,6 +6,7 @@ import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { settleDividendBuys } from './dividends.mjs';
 import { settleImportedDividends } from './stock-files.mjs';
+import { settleCloses, settleRecurring } from './intended.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const databases = ['parity_a_test', 'parity_b_test'];
@@ -73,6 +74,8 @@ export function goStation(value, home, suite) {
       settleDividendBuys(right);
       const [a, b] = databases.map((name) => readIssued(readFileSync(files[name], 'utf8')));
       settleFees(right);
+      settleRecurring(right);
+      settleCloses(left);
       settleVersions([left, right], fixed);
       return compareIssued(left, right, a, b, (index) => index < 0 ? '啟動時' : cases[index].name);
     },
@@ -105,7 +108,7 @@ export function settleFees(tables) {
 // 只處理有版本檢查的資料表。回應的部分在 internal/parity 的 laterVersion，會核對兩邊的先後。
 export function settleVersions(sides, now) {
   for (const tables of sides) {
-    for (const name of ['accounts', 'transactions', 'user_settings']) {
+    for (const name of ['accounts', 'transactions', 'user_settings', 'budgets', 'savings_goals', 'repayment_plans', 'recurring']) {
       for (const row of tables.get('public.' + name)?.rows ?? []) {
         if (Number(row.updated_at) > now && Number(row.updated_at) <= now + 50) row.updated_at = String(now);
       }

@@ -1,6 +1,8 @@
 'use client';
 
 import { forwardRef, SelectHTMLAttributes, useId } from 'react';
+import { controlClass } from '@/components/ui/Field';
+import { cn } from '@/lib/utils';
 
 type Option = { label: string; value: string | number } | string;
 
@@ -10,6 +12,7 @@ type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   options: Option[];
 };
 
+/** 舊寫法，下方固定留白，給還沒改版的頁面。新的程式用 Field.tsx 的 <SelectField>。 */
 const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({
   label,
   error,
@@ -27,17 +30,14 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({
 
   return (
     <div className="mb-4">
-      {label && <label htmlFor={id} className="block text-sm font-semibold text-[var(--text)] mb-1.5">{label}</label>}
+      {label && <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-text">{label}</label>}
       <select
         ref={ref}
         id={id}
+        data-ui=""
         aria-describedby={describedByValue}
         aria-invalid={error ? true : ariaInvalid}
-        className={`min-h-11 w-full px-3.5 py-2 border-[1.5px] rounded-[var(--radius-sm)] shadow-xs bg-[var(--surface)] text-[var(--text)] dark:[color-scheme:dark] transition-colors duration-150 focus:outline-none focus:ring-3 ${
-          error
-            ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[color-mix(in_srgb,var(--danger)_18%,transparent)]'
-            : 'border-[var(--border-strong)] focus:border-[var(--primary)] focus:ring-[var(--primary-soft)]'
-        } ${className}`}
+        className={cn(controlClass, className)}
         {...rest}
       >
         {options.map(opt =>
@@ -46,7 +46,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({
             : <option key={opt.value} value={opt.value}>{opt.label}</option>
         )}
       </select>
-      {error && <span id={errorId} role="alert" className="block text-[var(--danger)] text-xs font-medium mt-1.5">{error}</span>}
+      {error && <span id={errorId} role="alert" className="mt-1.5 block text-xs font-medium text-danger">{error}</span>}
     </div>
   );
 });

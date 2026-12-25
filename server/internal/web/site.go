@@ -41,7 +41,7 @@ var (
 // redirects 是改版前的網址。和現在一樣不保留查詢參數。
 var redirects = map[string]string{
 	"/accounts": "/finance/accounts", "/admin": "/settings/admin", "/budgets": "/finance/budget",
-	"/categories": "/finance/categories", "/reports": "/finance/reports", "/settings": "/settings/account",
+	"/categories": "/finance/categories", "/reports": "/finance/reports",
 	"/stocks": "/stocks/portfolio", "/transactions": "/finance/transactions",
 }
 
@@ -56,7 +56,7 @@ func New(files *Files, d *core.Deps) *Site { return &Site{files, d, d.Log} }
 
 func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.EscapedPath() // 不解碼，和入口檢查看到的一樣
-	f, to := s.files.byURL[path], redirects[path]
+	f, to := s.files.byURL[asSent.Replace(path)], redirects[path]
 	switch {
 	case f == nil && to == "" && path != authorizePath:
 		s.notFound(w, r, path)

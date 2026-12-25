@@ -1,0 +1,37 @@
+/* 斜線：固定支出先留。和長條裡的一樣。 */
+.budget-stripe { width: 0.875rem; height: 0.625rem; border-radius: 3px; background: repeating-linear-gradient(115deg, var(--text3) 0 2px, transparent 2px 5px); }
+
+/* 預算的一列。分隔線從文字開始。 */
+.budget-row { position: relative; display: block; width: 100%; min-height: 4.5rem; padding: 0.875rem var(--pad); text-align: start; color: var(--text); }
+.budget-row:is(button) { transition: background-color var(--m-press); }
+.budget-row:is(button):hover { background: color-mix(in srgb, var(--surface2) 60%, transparent); }
+.budget-row:is(button):active { background: var(--surface2); }
+.budget-row:focus-visible { outline-offset: -2px; }
+.budget-list { --pad: 1rem; }
+.budget-list > li { position: relative; }
+.budget-list > li + li::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: calc(var(--pad) + 3.25rem) var(--pad); height: 1px; background: var(--line); }
+@media (min-width: 37.5em) { .budget-list { --pad: 1.25rem; } }
+@media (min-width: 75em) { .budget-list { --pad: 1.5rem; } }
+/* 一段清單的小標題。 */
+.budget-list > li.budget-group { padding: 1rem var(--pad) 0.25rem; font: var(--t-sub); font-weight: 600; color: var(--text2); }
+.budget-list > li.budget-group + li::before { display: none; }
+.budget-list > li.budget-group::before { inset-inline: var(--pad); }
+
+/* 設定時的合計固定在按鈕上面。字放很大時面板放不下，改放在內容裡。 */
+.budget-sum { container-type: inline-size; width: 100%; }
+.budget-sum > * { display: none; }
+@container (min-width: 17rem) { .budget-sum[data-at="foot"] > * { display: block; } }
+@container (max-width: 16.99rem) { .budget-sum[data-at="body"] > * { display: block; } }
+@container (max-width: 16.99rem) { .budget-sum[data-at="body"] > * { margin-top: 1rem; } }
+
+/* 選項。整塊都能按。 */
+.budget-choice { display: flex; align-items: flex-start; gap: 0.75rem; min-height: 4rem; padding: 0.75rem 0.875rem; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--surface); cursor: pointer; }
+.budget-choice:hover { background: var(--surface2); }
+.budget-choice:has(:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.budget-choice:has(:disabled) { cursor: not-allowed; opacity: 0.6; }
+.budget-choice:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.budget-choice input { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.1875rem; accent-color: var(--accent); }
+@media (forced-colors: active) {
+  .budget-choice:has(:checked) { border: 3px solid Highlight; }
+  .budget-stripe { forced-color-adjust: none; }
+}

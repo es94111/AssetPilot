@@ -3,6 +3,7 @@ package calendar
 import (
 	"cmp"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -62,8 +63,16 @@ func (h handlers) show(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	if p.View != usertime.MonthView && p.View != usertime.WeekView {
 		return nil, invalid("view", "檢視模式無效")
 	}
+	first := time.Sunday
+	switch query.Get("weekStart") {
+	case "", "sunday":
+	case "monday": // 2026-12-25 新增，Node 沒有
+		first = time.Monday
+	default:
+		return nil, invalid("weekStart", "每週的第一天無效")
+	}
 	var ok bool
-	if p.Range, ok = usertime.RangeFor(p.Anchor, p.View); !ok {
+	if p.Range, ok = usertime.RangeFrom(p.Anchor, p.View, first); !ok {
 		return nil, invalid("date", "日期範圍無效") // 超出西元 0 到 9999 年
 	}
 	err = h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) error {

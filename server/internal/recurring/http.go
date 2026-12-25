@@ -17,7 +17,6 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
-	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
@@ -76,7 +75,7 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 type plan struct {
 	frequency, categoryID, accountID, start, note string
 
-	amount, fee float64 // 台幣整數
+	amount, fee float64 // amount 見 stored，fee 是台幣整數
 	converted   rates.Conversion
 }
 
@@ -116,44 +115,95 @@ func (p *plan) price(ctx context.Context, tx pgx.Tx, ownerID string, body jsin.B
 	if err != nil {
 		return err
 	}
-	if p.amount = money.JSRound(p.converted.TWD); !(p.amount >= 1) {
+	if p.amount, err = stored(p.converted); err != nil {
+		return err
+	}
+	twd := InTWD(p.amount, &p.converted.Currency)
+	if !(twd >= 1) {
 		return invalid("amount", "金額必須為正整數（本幣）")
 	}
 	p.fee, err = accounts.OverseasFee(ctx, tx, ownerID, accounts.FeeInput{
-		AccountID: p.accountID, Currency: p.converted.Currency, TWDBase: p.amount, Client: body["fxFee"],
+		AccountID: p.accountID, Currency: p.converted.Currency, TWDBase: twd, Client: body["fxFee"],
 	})
 	return err
 }
 
+func kindOf(body jsin.Body) (string, error) {
+	kind, _ := body["type"].(string)
+	if kind != "income" && kind != "expense" {
+		return "", invalid("type", "類型無效（需為 income 或 expense）")
+	}
+	return kind, nil
+}
+
+// created 是新增的回應。Inserted 和 Current 有送 clientRef 才有。
+type created struct {
+	ID       string `json:"id"`
+	Inserted *bool  `json:"inserted,omitempty"` // false 代表是第一次送出時存好的那一筆
+	Current  *bool  `json:"current,omitempty"`  // 帳上已經是這次的內容。false 時要自己修改那一筆
+}
+
 func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	ctx, body, recurringID := r.Context(), jsin.Read(r.Body, bodyLimit), ids.New()
-	err := h.locked(ctx, id, func(tx pgx.Tx) error {
-		kind, _ := body["type"].(string)
-		if kind != "income" && kind != "expense" {
-			return invalid("type", "類型無效（需為 income 或 expense）")
+	ctx, body := r.Context(), jsin.Read(r.Body, bodyLimit)
+	this, err := attemptOf(body, h.d.NowMS())
+	if err != nil {
+		return nil, err
+	}
+	out := created{ID: ids.New()}
+	if this.ref != "" {
+		out.ID = refID(id.OwnerID, this.ref)
+	}
+	var after []func()
+	err = h.locked(ctx, id, func(tx pgx.Tx) error {
+		after = nil // InTx 可能重跑
+		if this.ref != "" {
+			old, err := dbq.New(tx).RecurringGet(ctx, dbq.RecurringGetParams{ID: out.ID, UserID: id.OwnerID})
+			missing := errors.Is(err, pgx.ErrNoRows)
+			if err != nil && !missing {
+				return err
+			}
+			if out.Inserted, out.Current = new(missing), new(missing); !missing {
+				var result outcome
+				result, after, err = h.resend(ctx, tx, id, old, body, this.at)
+				*out.Current = result == current
+				return err
+			}
 		}
-		p, err := schedule(ctx, tx, id.OwnerID, body)
-		if err != nil {
-			return err
-		}
-		if err := h.checkSuggestion(ctx, tx, id, body, p.start); err != nil {
-			return err
-		}
-		if err := p.price(ctx, tx, id.OwnerID, body); err != nil {
-			return err
-		}
-		return dbq.New(tx).RecurringInsert(ctx, dbq.RecurringInsertParams{
-			ID: recurringID, UserID: id.OwnerID, Type: kind, Amount: p.amount, Currency: p.converted.Currency, FxRate: p.converted.FxRate,
-			CategoryID: presence(&p.categoryID), AccountID: presence(&p.accountID), Frequency: p.frequency, StartDate: p.start,
-			Note: p.note, FxFee: p.fee, ExcludeFromStats: flag(excluded(body, false)), NowMs: h.d.NowMS(),
-		})
+		return h.insert(ctx, tx, id, body, out.ID, this)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return httpapi.JSON(http.StatusOK, struct {
-		ID string `json:"id"`
-	}{recurringID})
+	for _, fn := range after {
+		fn()
+	}
+	return httpapi.JSON(http.StatusOK, out)
+}
+
+func (h handlers) insert(ctx context.Context, tx pgx.Tx, id auth.Identity, body jsin.Body, recurringID string, this attempt) error {
+	kind, err := kindOf(body)
+	if err != nil {
+		return err
+	}
+	p, err := schedule(ctx, tx, id.OwnerID, body)
+	if err != nil {
+		return err
+	}
+	if err := h.checkSuggestion(ctx, tx, id, body, p.start); err != nil {
+		return err
+	}
+	if err := p.price(ctx, tx, id.OwnerID, body); err != nil {
+		return err
+	}
+	q, now := dbq.New(tx), h.d.NowMS()
+	if err := q.RecurringInsert(ctx, dbq.RecurringInsertParams{
+		ID: recurringID, UserID: id.OwnerID, Type: kind, Amount: p.amount, Currency: p.converted.Currency, FxRate: p.converted.FxRate,
+		CategoryID: presence(&p.categoryID), AccountID: presence(&p.accountID), Frequency: p.frequency, StartDate: p.start,
+		Note: p.note, FxFee: p.fee, ExcludeFromStats: flag(excluded(body, false)), NowMs: now,
+	}); err != nil || this.ref == "" {
+		return err
+	}
+	return remember(ctx, q, id.OwnerID, recurringID, this.at, now)
 }
 
 // checkSuggestion 重新核對由建議帶入的內容，畫面可能停留到建議過期之後才送出。
@@ -186,7 +236,13 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	if body["accountId"] == "__deleted_account__" {
 		return nil, invalid("accountId", "請先選擇有效帳戶")
 	}
-	err := h.locked(ctx, id, func(tx pgx.Tx) error {
+	this, err := attemptOf(body, h.d.NowMS())
+	if err != nil {
+		return nil, err
+	}
+	var after []func()
+	err = h.locked(ctx, id, func(tx pgx.Tx) error {
+		after = nil
 		q := dbq.New(tx)
 		old, err := q.RecurringGet(ctx, dbq.RecurringGetParams{ID: r.PathValue("id"), UserID: id.OwnerID})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -194,6 +250,19 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 		}
 		if err != nil {
 			return err
+		}
+		if err := httpapi.CheckIfSent(deref(old.UpdatedAt), body); err != nil {
+			return err
+		}
+		// 畫面在清單裡找到上次其實存好的那一筆，要換成這次的內容，規則和再新增一次相同。
+		if this.ref != "" && old.ID == refID(id.OwnerID, this.ref) {
+			var result outcome
+			if result, after, err = h.resend(ctx, tx, id, old, body, this.at); err != nil || result == current {
+				return err
+			}
+			if result == late {
+				return httpapi.CheckVersion(deref(old.UpdatedAt), float64(deref(old.UpdatedAt)+1)) // 和別處剛改過相同的 409
+			}
 		}
 		if kind := body["type"]; kind != nil {
 			if text, ok := kind.(string); !ok || text != old.Type {
@@ -216,20 +285,43 @@ func (h handlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, 
 			// 保留實際入帳到哪一天，下一期依新的日子與週期推算，見 NextDate。
 			last = presence(new(max(deref(old.LastGenerated), posted)))
 		}
+		if err := forget(ctx, q, id.OwnerID, old.ID, h.d.NowMS()); err != nil {
+			return err
+		}
 		return q.RecurringUpdate(ctx, dbq.RecurringUpdateParams{
-			ID: old.ID, UserID: id.OwnerID, Amount: p.amount, Currency: p.converted.Currency, FxRate: p.converted.FxRate,
+			ID: old.ID, UserID: id.OwnerID, Type: old.Type, Amount: p.amount, Currency: p.converted.Currency, FxRate: p.converted.FxRate,
 			CategoryID: presence(&p.categoryID), AccountID: presence(&p.accountID), Frequency: p.frequency, StartDate: p.start,
 			Note: p.note, FxFee: p.fee, ExcludeFromStats: flag(excluded(body, deref(old.ExcludeFromStats) != 0)),
-			LastGenerated: last, NowMs: h.d.NowMS(),
+			LastGenerated: last, NowMs: httpapi.NextVersion(h.d.NowMS(), deref(old.UpdatedAt)),
 		})
 	})
+	if err == nil {
+		for _, fn := range after {
+			fn()
+		}
+	}
 	return done(err)
 }
 
 // remove 刪除不存在的項目也回 200，和 Node 相同。
 func (h handlers) remove(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	body := jsin.Read(r.Body, bodyLimit)
 	return done(h.locked(r.Context(), id, func(tx pgx.Tx) error {
-		return dbq.New(tx).RecurringDelete(r.Context(), dbq.RecurringDeleteParams{ID: r.PathValue("id"), UserID: id.OwnerID})
+		q := dbq.New(tx)
+		old, err := q.RecurringGet(r.Context(), dbq.RecurringGetParams{ID: r.PathValue("id"), UserID: id.OwnerID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err := httpapi.CheckIfSent(deref(old.UpdatedAt), body); err != nil {
+			return err
+		}
+		if err := forget(r.Context(), q, id.OwnerID, old.ID, h.d.NowMS()); err != nil {
+			return err
+		}
+		return q.RecurringDelete(r.Context(), dbq.RecurringDeleteParams{ID: old.ID, UserID: id.OwnerID})
 	}))
 }
 
@@ -251,8 +343,11 @@ func (h handlers) toggle(r *http.Request, id auth.Identity) (*httpapi.Response, 
 				return err
 			}
 		}
+		if err := forget(r.Context(), q, id.OwnerID, old.ID, h.d.NowMS()); err != nil {
+			return err
+		}
 		return q.RecurringSetActive(r.Context(), dbq.RecurringSetActiveParams{
-			ID: old.ID, UserID: id.OwnerID, IsActive: flag(active), LastGenerated: progress, NowMs: h.d.NowMS()})
+			ID: old.ID, UserID: id.OwnerID, IsActive: flag(active), LastGenerated: progress, NowMs: httpapi.NextVersion(h.d.NowMS(), deref(old.UpdatedAt))})
 	})
 	if err != nil {
 		return nil, err

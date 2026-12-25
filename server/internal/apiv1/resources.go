@@ -173,7 +173,11 @@ func (h handlers) budgets(r *http.Request, _ apitoken.Token, scope ledger.Scope)
 	if month != "" && !yearMonth.MatchString(month) {
 		return nil, invalid("yearMonth", "月份格式無效（需為 YYYY-MM）")
 	}
-	list, err := budgets.List(r.Context(), h.d.Store.Pool, scope.OwnerID, month)
+	var list []budgets.Budget
+	err := h.d.Store.ReadSnapshot(r.Context(), func(tx pgx.Tx) (err error) {
+		list, err = budgets.List(r.Context(), tx, scope.OwnerID, month)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

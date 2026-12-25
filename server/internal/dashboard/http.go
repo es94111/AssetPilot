@@ -14,8 +14,10 @@ import (
 
 type handlers struct{ d *core.Deps }
 
-// Register 登記 GET /api/dashboard，屬於 reports 群組。
+// Register 登記儀表板、新首頁與總資產走勢，屬於 reports 群組。
 func Register(rt *httpapi.Router, d *core.Deps) {
+	rt.API("reports", "GET /api/home", d.Access.User(handlers{d}.home))
+	rt.API("reports", "GET /api/net-worth", d.Access.User(handlers{d}.netWorth))
 	rt.API("reports", "GET /api/dashboard", d.Access.User(handlers{d}.show))
 }
 

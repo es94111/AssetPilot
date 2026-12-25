@@ -29,19 +29,35 @@ func (h tradeHandlers) create(r *http.Request, id auth.Identity) (*httpapi.Respo
 	if err := f.readNumbers(); err != nil {
 		return nil, err
 	}
-	trade := ids.New()
+	ref, ok := f.body.ClientRef()
+	if !ok {
+		return nil, badRequest(jsin.BadClientRef)
+	}
+	out := createdTrade{ID: ids.New()}
+	if ref != "" {
+		out.ID = ids.FromRef("stock-transaction", id.OwnerID, ref)
+	}
 	err := h.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
 		if err := store.LockOwner(r.Context(), tx, "stocks", id.OwnerID); err != nil {
 			return err
 		}
-		return f.insert(r.Context(), tx, id.OwnerID, trade, h.d.NowMS())
+		if ref != "" { // 要在檢查以前：第一次可能已經賣光，再檢查一次會說股數不夠
+			booked, err := dbq.New(tx).StockTradesBooked(r.Context(), dbq.StockTradesBookedParams{ID: out.ID, UserID: id.OwnerID})
+			if out.Inserted = new(!booked); err != nil || booked {
+				return err
+			}
+		}
+		return f.insert(r.Context(), tx, id.OwnerID, out.ID, h.d.NowMS())
 	})
 	if err != nil {
 		return nil, err
 	}
-	return httpapi.JSON(http.StatusCreated, struct {
-		ID string `json:"id"`
-	}{trade})
+	return httpapi.JSON(http.StatusCreated, out)
+}
+
+type createdTrade struct {
+	ID       string `json:"id"`
+	Inserted *bool  `json:"inserted,omitempty"` // 有送 clientRef 才有，false 代表這是第一次送出時存好的那一筆
 }
 
 // insert 要在取得 stocks 鎖之後呼叫。檢查順序和 Node 相同。

@@ -2,6 +2,7 @@ import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/platform/notification_capture.dart';
 import 'package:assetpilot/screens/notification_capture_screens.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -45,11 +46,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final toggle = find.byType(SwitchListTile);
-      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      final toggle = find.byType(ApSwitchRow);
+      expect(tester.widget<ApSwitchRow>(toggle).value, isTrue);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(tester.widget<ApSwitchRow>(toggle).value, isFalse);
       expect(active, isFalse);
     }, () => MockClient((_) async => http.Response('{}', 500)));
   });
@@ -116,7 +117,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Cedar Shop'), findsOneWidget);
-        expect(find.textContaining('USD 12.34'), findsOneWidget);
+        expect(find.textContaining(r'US$12.34'), findsOneWidget);
         expect(
           find.textContaining(trKey('notificationCaptureCompare')),
           findsOneWidget,

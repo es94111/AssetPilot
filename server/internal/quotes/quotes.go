@@ -45,6 +45,8 @@ type Service struct {
 
 	historySlots chan struct{} // 歷史股價同時最多 4 個連線
 
+	days dayMemory // 現價的日期與昨收，見 day.go
+
 	mu         sync.Mutex // 保護下面兩份清單
 	all, tpex  []Listing  // 過期後仍保留，抓取失敗時沿用
 	allAt      time.Time

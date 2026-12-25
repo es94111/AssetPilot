@@ -1,0 +1,28 @@
+/* 對帳頁。 */
+.rec-page { padding-bottom: 2rem; }
+/* 手機字級放大時，長的按鈕換行，不會把整頁撐寬。 */
+.rec-page :is([data-slot="button"], .group\/button) { max-width: 100%; white-space: normal; }
+.rec-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 3.5rem; padding: 5px 5px 5px 14px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-control); transition: background-color var(--m-toggle), border-color var(--m-toggle); }
+.rec-drop:not([data-picked]) { justify-content: center; padding: 20px 14px; }
+.rec-drop[data-picked] { border-style: solid; border-width: 1px; }
+.rec-drop[data-dragging] { border-color: var(--accent-text); background: var(--accent-soft); }
+.rec-preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding-block: 8px; border-top: 1px solid var(--line); }
+.rec-preview:first-child { border-top: 0; }
+.rec-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 16px; align-items: start; }
+.rec-check { display: flex; align-items: flex-start; gap: 12px; min-height: 3rem; padding-block: 12px; font: var(--t-body); cursor: pointer; }
+.rec-check input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 1px; accent-color: var(--accent); }
+.dark-mode .rec-check input { color-scheme: dark; }
+
+.rec-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 8px; }
+.rec-headline { font: var(--t-amount-mid); font-size: 1.5rem; line-height: 2rem; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.rec-sides { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.rec-item { padding: 12px 16px 10px; border-top: 1px solid var(--line); scroll-margin-block: 8rem; }
+.rec-item:first-child { border-top: 0; }
+.rec-item[data-handled] { background: color-mix(in srgb, var(--surface2) 55%, var(--surface)); }
+.rec-plain { margin-inline: -16px; margin-top: 8px; }
+.rec-compare { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 6px; font: var(--t-body); font-variant-numeric: tabular-nums; }
+.rec-compare > div { display: flex; align-items: baseline; gap: 8px; }
+.rec-compare dt { color: var(--text2); }
+.rec-compare dd { font-weight: 600; }
+@media (min-width: 56em) { .rec-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rec-item { padding-inline: 20px; } }
+@media (forced-colors: active) { .rec-item[data-handled] { border-inline-start: 4px solid GrayText; } }

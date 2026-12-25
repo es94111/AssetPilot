@@ -17,7 +17,7 @@ export async function addAuthenticator(page: Page): Promise<{ cdp: CDPSession; a
 
 export async function openSecuritySettings(page: Page) {
   await page.goto('/settings/account');
-  await page.getByText('帳號與安全', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: '登入方式', exact: true })).toBeVisible();
 }
 
 /** 只有 Google 的人。按下重新登入時，Google 的部分由測試代替，回來就是新的登入。 */

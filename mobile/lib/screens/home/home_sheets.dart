@@ -1,0 +1,261 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n.dart';
+import '../../ui/charts/charts.dart';
+import '../../ui/ui.dart';
+import '../ledger_screen.dart' show LedgerOption;
+import '../transactions_screen.dart' show CashFlowType;
+import 'home_actions.dart';
+import 'home_cards.dart';
+import 'home_data.dart';
+import 'home_hero.dart' show routeDataOf;
+
+/// 「12 月怎麼算的」：大數字與結餘的算式，收入與支出可以點進去看明細。
+Future<void> showHomeBreakdown(
+  BuildContext context,
+  HomeData data,
+  HomeActions actions,
+) => apShowSheet(
+  context,
+  title: trKey('uiAppHomeCalc', {'month': data.month.month}),
+  builder: (context) {
+    final budget = data.budget;
+    void go(CashFlowType type) {
+      Navigator.pop(context);
+      actions.openCashFlow(type);
+    }
+
+    final over = budget != null && data.expense > budget.total;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ApRow(
+          title: trKey('featuresCommonIncome'),
+          amount: ApMoney.flow(data.income, ApFlow.income),
+          chevron: true,
+          onTap: () => go(CashFlowType.income),
+        ),
+        ApRow(
+          title: trKey('featuresCommonExpense'),
+          amount: ApMoney.flow(data.expense, ApFlow.expense),
+          chevron: true,
+          onTap: () => go(CashFlowType.expense),
+        ),
+        _Sum(trKey('uiAppHomeBalance'), data.net),
+        if (budget != null) ...[
+          const SizedBox(height: 16),
+          ApRow(
+            title: trKey('uiAppHomeCalcBudget'),
+            amount: ApMoney(budget.total),
+          ),
+          ApRow(
+            title: trKey('uiRouteSpent'),
+            amount: ApMoney.flow(data.expense, ApFlow.expense),
+          ),
+          // 已經超出時固定支出不算進大數字，算式也不放。
+          if (budget.fixedLeft > 0 && !over)
+            ApRow(
+              title: trKey('uiRouteFixed'),
+              amount: ApMoney.flow(budget.fixedLeft, ApFlow.expense),
+            ),
+          _Sum(
+            trKey(
+              over
+                  ? 'uiRouteOverTitle'
+                  : budget.left < 0
+                  ? 'uiRouteWillOverTitle'
+                  : data.current
+                  ? 'uiRouteCanSpendShort'
+                  : 'uiAppChartRemaining',
+            ),
+            over ? data.expense - budget.total : budget.left.abs(),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  },
+);
+
+class _Sum extends StatelessWidget {
+  const _Sum(this.label, this.value);
+
+  final String label;
+  final num value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Divider(
+        height: 1,
+        indent: 16,
+        endIndent: 16,
+        color: context.ap.lineStrong,
+      ),
+      ApRow(
+        title: label,
+        amount: ApMoney(value, style: ApType.amountRow),
+      ),
+    ],
+  );
+}
+
+/// 航線的表格版。
+Future<void> showHomeRouteTable(BuildContext context, HomeData data) =>
+    apShowSheet(
+      context,
+      title: trKey('uiRouteTable', {'month': data.month.month}),
+      scrollable: false,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: ApRouteTable(
+          data: routeDataOf(data),
+          hidden: amountsHidden.value,
+        ),
+      ),
+    );
+
+/// 全部要處理的事。
+Future<void> showHomeTodos(
+  BuildContext context,
+  HomeTodo? todo,
+  HomeActions actions,
+) => apShowSheet(
+  context,
+  title: trKey('uiAppHomeTodo'),
+  builder: (context) {
+    final kinds = todo == null ? const <HomeTodoKind>[] : todoKinds(todo);
+    if (kinds.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        child: Text(
+          trKey('uiAppHomeTodoEmpty'),
+          textAlign: TextAlign.center,
+          style: ApType.body.copyWith(color: context.ap.text2),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final kind in kinds)
+          if (todoText(kind, todo!) case final item)
+            ApRow(
+              leading: Icon(item.icon, size: 22, color: context.ap.warn),
+              title: item.text,
+              // App 還沒有發票清單，會離開 App 要先講。
+              subtitle: kind == HomeTodoKind.invoices
+                  ? trKey('uiAppHomeInvoicesWeb')
+                  : null,
+              trailing: Text(
+                item.action,
+                style: ApType.body.copyWith(
+                  color: context.ap.accentText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                actions.openTodo(kind);
+              },
+            ),
+      ],
+    );
+  },
+);
+
+/// 切換帳本。
+Future<void> showHomeLedgers(
+  BuildContext context, {
+  required Future<List<LedgerOption>> Function() load,
+  required String activeId,
+  required ValueChanged<LedgerOption> onSelect,
+  required VoidCallback onManage,
+}) => apShowSheet(
+  context,
+  title: trKey('ledgerSwitchTitle'),
+  builder: (_) => _Ledgers(
+    load: load,
+    activeId: activeId,
+    onSelect: onSelect,
+    onManage: onManage,
+  ),
+);
+
+class _Ledgers extends StatefulWidget {
+  const _Ledgers({
+    required this.load,
+    required this.activeId,
+    required this.onSelect,
+    required this.onManage,
+  });
+
+  final Future<List<LedgerOption>> Function() load;
+  final String activeId;
+  final ValueChanged<LedgerOption> onSelect;
+  final VoidCallback onManage;
+
+  @override
+  State<_Ledgers> createState() => _LedgersState();
+}
+
+class _LedgersState extends State<_Ledgers> {
+  late Future<List<LedgerOption>> _rows = widget.load();
+
+  // 個人帳本沒有選過時，記住的編號是空的。
+  bool _active(LedgerOption ledger) =>
+      ledger.id == widget.activeId ||
+      (widget.activeId.isEmpty && ledger.isPersonal);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _rows,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return ApSkeleton.rows(count: 2);
+      }
+      if (snapshot.hasError) {
+        return ApErrorState(
+          onRetry: () => setState(() => _rows = widget.load()),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final ledger in snapshot.data!)
+            Semantics(
+              selected: _active(ledger),
+              child: ApRow(
+                title: ledger.displayName,
+                subtitle: ledger.readOnly ? trKey('uiAppHomeReadOnly') : null,
+                trailing: SizedBox.square(
+                  dimension: 22,
+                  child: _active(ledger)
+                      ? Icon(
+                          ApIcons.check,
+                          size: 22,
+                          color: context.ap.accentText,
+                        )
+                      : null,
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  if (!_active(ledger)) widget.onSelect(ledger);
+                },
+              ),
+            ),
+          Divider(height: 1, color: context.ap.line),
+          ApRow(
+            title: trKey('uiAppHomeManageLedgers'),
+            chevron: true,
+            onTap: () {
+              Navigator.pop(context);
+              widget.onManage();
+            },
+          ),
+        ],
+      );
+    },
+  );
+}

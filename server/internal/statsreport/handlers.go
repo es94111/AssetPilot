@@ -15,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
+	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
 // Register 登記排程報表的 API，屬於 admin 群組。
@@ -53,6 +54,7 @@ type schedule struct {
 	LastSummary string  `json:"lastSummary"`
 	CreatedAt   int64   `json:"createdAt"`
 	UpdatedAt   int64   `json:"updatedAt"`
+	Inserted    *bool   `json:"inserted,omitzero"` // 新增時有送 clientRef 才有，false 代表這是第一次送出時存好的那一個
 }
 
 func serialize(row dbq.ReportSchedule) schedule {
@@ -146,10 +148,26 @@ func (s *Service) writable(r *http.Request, id auth.Identity, value any, readOnl
 }
 
 // insert 建立排程。後台建立的排程沒有 ledgerID，寄送時使用收件人的個人帳本。
+//
+// 同一個人用同一個 clientRef 再送一次不會多一個排程，回傳第一次存好的那一個。
 func (s *Service) insert(r *http.Request, body jsin.Body, user, ledgerID, freq string, view func(dbq.ReportSchedule) schedule) (*httpapi.Response, error) {
+	ref, ok := body.ClientRef()
+	if !ok {
+		return nil, badRequest(jsin.BadClientRef)
+	}
 	now := s.d.NowMS()
+	id := newID(now)
+	if ref != "" {
+		id = ids.FromRef("report-schedule", user, ref)
+	}
 	var row dbq.ReportSchedule
+	var inserted *bool
 	err := s.d.Store.InTx(r.Context(), func(tx pgx.Tx) error {
+		if ref != "" {
+			if err := lockSchedule(r.Context(), tx, id); err != nil {
+				return err
+			}
+		}
 		q := dbq.New(tx)
 		if _, err := q.StatsReportHoldUser(r.Context(), user); errors.Is(err, pgx.ErrNoRows) {
 			return badRequest("指定的使用者不存在")
@@ -159,9 +177,19 @@ func (s *Service) insert(r *http.Request, body jsin.Body, user, ledgerID, freq s
 		if body["notifyEmail"] == false {
 			return badRequest("請啟用 Email 報表")
 		}
+		if err := store.HoldLedger(r.Context(), tx, ledgerID); err != nil {
+			return err
+		}
 		var err error
+		if ref != "" {
+			row, err = q.StatsReportSchedule(r.Context(), id)
+			missing := errors.Is(err, pgx.ErrNoRows)
+			if inserted = new(missing); !missing {
+				return err
+			}
+		}
 		row, err = q.StatsReportInsertSchedule(r.Context(), dbq.StatsReportInsertScheduleParams{
-			ID: newID(now), UserID: user, LedgerID: ledgerID, Freq: freq,
+			ID: id, UserID: user, LedgerID: ledgerID, Freq: freq,
 			Hour: clampInt(body["hour"], 0, 23, 9), Minute: clampInt(body["minute"], 0, 59, 0), Weekday: clampInt(body["weekday"], 0, 6, 1),
 			DayOfMonth: clampInt(body["dayOfMonth"], 0, 28, 1), Enabled: flag(body["enabled"] != false), NowMs: now,
 		})
@@ -170,7 +198,9 @@ func (s *Service) insert(r *http.Request, body jsin.Body, user, ledgerID, freq s
 	if err != nil {
 		return nil, err
 	}
-	return httpapi.JSON(http.StatusCreated, view(row))
+	out := view(row)
+	out.Inserted = inserted
+	return httpapi.JSON(http.StatusCreated, out)
 }
 
 func newID(now int64) string { return "rs_" + strconv.FormatInt(now, 10) + "_" + ids.New()[:8] }
@@ -290,6 +320,11 @@ func (s *Service) save(r *http.Request, body jsin.Body, id, owner, missing strin
 		if set.Enabled == nil && row.Enabled == 1 && !active(row) {
 			off := int64(0) // 舊的 LINE 排程補開 Email 時先維持停用，等使用者自己啟用
 			set.Enabled = &off
+		}
+		if set.LedgerID != nil {
+			if err := store.HoldLedger(r.Context(), tx, *set.LedgerID); err != nil {
+				return err
+			}
 		}
 		set.NowMs = s.d.NowMS()
 		row, err = q.StatsReportUpdateSchedule(r.Context(), set)

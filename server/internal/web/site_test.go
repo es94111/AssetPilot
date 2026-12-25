@@ -167,7 +167,7 @@ func nodePages(t *testing.T) (protected, public []string, moved map[string]strin
 func TestPagesMatchNode(t *testing.T) {
 	t.Parallel()
 	protected, public, moved := nodePages(t)
-	s := newSite(t, export(t, append(append([]string{"/brand-new", "/brand/new"}, protected...), public...), map[string]string{"notes.json": "{}"}))
+	s := newSite(t, export(t, append(append([]string{"/brand-new", "/brand/new", "/settings"}, protected...), public...), map[string]string{"notes.json": "{}"}))
 	token := s.signIn(t)
 	for _, page := range append(protected, "/brand-new", "/brand/new") {
 		for _, path := range threeFiles(page) {
@@ -201,12 +201,42 @@ func TestPagesMatchNode(t *testing.T) {
 	if w := s.do("GET", "/notes.json", token); w.Code != 200 || w.Header().Get("Cache-Control") != private {
 		t.Errorf("登入後讀取沒有列為公開的檔案得到 %d %v", w.Code, w.Header())
 	}
+	// v7 的 /settings 是設定的首頁，不再轉到帳號頁。
+	if w := s.do("GET", "/settings", ""); w.Code != 307 || w.Header().Get("Location") != "/login" {
+		t.Errorf("沒有登入時 /settings 得到 %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if w := s.do("GET", "/settings", token); w.Code != 200 || w.Header().Get("Cache-Control") != private {
+		t.Errorf("/settings 得到 %d %v", w.Code, w.Header())
+	}
+	delete(moved, "/settings")
 	for from, to := range moved {
 		if w := s.do("GET", from+"?a=1", ""); w.Code != 307 || w.Header().Get("Location") != "/login" {
 			t.Errorf("沒有登入時 %s 得到 %d %s", from, w.Code, w.Header().Get("Location"))
 		}
 		if w := s.do("GET", from+"?a=1", token); w.Code != 307 || w.Header().Get("Location") != to || w.Header().Get("Cache-Control") != shared {
 			t.Errorf("%s 得到 %d %v", from, w.Code, w.Header())
+		}
+	}
+}
+
+// Next.js 把 app/(shell)/ 裡的頁面放進同名的資料夾，檔名還有 !，瀏覽器都不會編碼。
+func TestGroupedPages(t *testing.T) {
+	t.Parallel()
+	const code, segment = "/_next/static/chunks/app/(shell)/page-1.js", "/dashboard/__next.!KHNoZWxsKQ.dashboard.__PAGE__.txt"
+	s := newSite(t, export(t, []string{"/dashboard"}, map[string]string{code[1:]: "程式", segment[1:]: "片段"}))
+	token := s.signIn(t)
+	encode := strings.NewReplacer("(", "%28", ")", "%29", "!", "%21").Replace
+	for _, path := range []string{code, encode(code)} { // 有些代理會先編碼
+		if w := s.do("GET", path, ""); w.Code != 200 || w.Body.String() != "程式" {
+			t.Errorf("%s 得到 %d %s", path, w.Code, w.Body)
+		}
+	}
+	for _, path := range []string{segment, encode(segment)} {
+		if w := s.do("GET", path, token); w.Code != 200 || w.Body.String() != "片段" {
+			t.Errorf("%s 得到 %d %s", path, w.Code, w.Body)
+		}
+		if w := s.do("GET", path, ""); w.Code != 307 || w.Header().Get("Location") != "/login" {
+			t.Errorf("沒有登入時 %s 得到 %d %s", path, w.Code, w.Header().Get("Location"))
 		}
 	}
 }

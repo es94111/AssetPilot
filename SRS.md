@@ -1,6 +1,6 @@
 # 資產管理 系統規格說明書 (SSD)
 
-**版本：** 7.0.1
+**版本：** 8.0.0
 **日期：** 2026-12-24
 **狀態：** 已實作
 
@@ -46,7 +46,7 @@
 
 | 層級     | 技術                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------- |
-| 前端     | Next.js 16、React、TypeScript、Tailwind CSS、Chart.js                                              |
+| 前端     | Next.js 16、React、TypeScript、Tailwind CSS（圖表是自己畫的 SVG，在 components/charts）            |
 | 後端     | Go 1.27（`server/`）                                                                               |
 | 資料庫   | PostgreSQL                                                                                         |
 | 驗證     | JWT（httpOnly Cookie）、Google OAuth、Passkey（WebAuthn）；不提供本機 Email／密碼登入註冊 |
@@ -583,87 +583,54 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 
 **公開（無需登入）：**
 
-- `/` — 網站介紹首頁（Public Home）
-- `/login` — 登入／註冊頁
-- `/privacy` — 隱私權政策
-- `/terms` — 服務條款
+- `/` — 介紹首頁
+- `/login`、`/login/recovery` — 登入與註冊、用復原碼救回帳號
+- `/setup` — 第一次架設時建立管理員
+- `/mcp`、`/oauth/authorize` — AI 工具的說明與授權
+- `/privacy`、`/terms`、`/api-credits` — 隱私權政策、服務條款、資料來源與授權
+- `/offline` — 沒有網路時的說明
 
 **主應用程式（需登入）：**
 
-| URL | 頁面 |
-| ----- | ------ |
-| `/dashboard` | 儀表板 |
-| `/finance/transactions` | 交易記錄 |
-| `/finance/calendar` | 行事曆（交易、股利與固定收支） |
-| `/finance/reports` | 統計報表 |
-| `/finance/budget` | 預算管理 |
-| `/finance/goals` | 目標儲蓄與還款計畫 |
-| `/finance/accounts` | 帳戶管理（含匯率設定） |
-| `/finance/categories` | 分類管理 |
-| `/finance/recurring` | 固定收支 |
-| `/finance/reconciliation` | 銀行／券商對帳匯入與差異比對 |
-| `/stocks`、`/stocks/portfolio` | 持股總覽（預設） |
-| `/stocks/transactions` | 股票交易紀錄 |
-| `/stocks/dividends` | 股票股利紀錄 |
-| `/stocks/realized` | 股票實現損益紀錄 |
-| `/stocks/performance` | 投資組合績效分析（XIRR／TWR／歸因） |
-| `/api-credits` | API 使用與授權 |
-| `/settings/account` | 帳號設定（含個人登入稽核） |
-| `/settings/mcp` | MCP 連線（OAuth 位址與個人存取權杖） |
-| `/settings/mcp-connections` | 已連接 AI 工具 |
-| `/settings/api-integration` | API 整合（API Token 與 Webhook 訂閱、投遞紀錄） |
-| `/settings/admin` | 管理員面板（含全站登入稽核、寄信通道狀態、排程、伺服器時間） |
-| `/settings/export` | 資料匯出匯入 |
+| 區 | URL | 頁面 |
+| --- | --- | --- |
+| 首頁 | `/dashboard` | 本月還能花、總資產、接下來 7 天、花在哪裡 |
+| 交易 | `/finance/transactions`、`/finance/calendar`、`/finance/invoices`、`/finance/reconciliation` | 明細、行事曆、發票、對帳 |
+| 帳戶 | `/finance/accounts` | 帳戶、信用卡還款、匯率 |
+| 投資 | `/stocks/portfolio`、`/stocks/transactions`、`/stocks/dividends`、`/stocks/realized`、`/stocks/performance`、`/stocks/settings` | 持股與股票設定、買賣、股利、損益、績效（XIRR／TWR）、定期定額 |
+| 規劃 | `/finance/budget`、`/finance/goals`、`/finance/recurring` | 預算、目標與貸款、固定收支 |
+| 分析 | `/finance/reports`、`/finance/info-board` | 報表與熱力圖、年度月表 |
+| 設定 | `/settings`、`/settings/account`、`/settings/notifications`、`/settings/ledgers`、`/finance/categories`、`/finance/tags`、`/settings/mcp`、`/settings/mcp-connections`、`/settings/api-integration`、`/settings/export`、`/settings/admin` | 外觀、帳號與安全、通知、帳本與成員、分類、標籤、AI 工具、API 與 Webhook、匯入匯出、管理後台 |
+| 更多 | `/more` | 手機上的全部功能 |
 
 #### 實作
 
-- 前端以 `history.pushState` 實作 SPA 路由，支援瀏覽器上一頁／下一頁（`popstate` 事件）
-- 伺服器端有 catch-all 路由，對任何未知路徑都回傳 `index.html`，讓使用者直接輸入 URL 也能正確導航
-- 靜態檔僅允許白名單公開資源（`index.html`、`app.js`、`style.css`、`favicon.svg`、`logo.svg`、`changelog.json`、`privacy.html`、`terms.html` 等），避免專案根目錄敏感檔案外洩
-- 登入後依當前 URL 自動導航至對應頁面（不是一律跳儀表板），確保頁面重整時使用者還在原本的地方
+- Next.js App Router 靜態匯出，由 Go 伺服器送出，正式環境不需要 Node.js。登入後的頁面都在 `app/(shell)/`，換頁時外框不重新載入
+- 導覽、分頁與搜尋的項目只有一個來源：`components/layout/navigation.ts` 與 `searchIndex.ts`
+- 未知的網址顯示「找不到頁面」，單一頁面出錯時只換掉內容，外框仍可操作
+- 登入後回到原本要開的網址，重新整理時留在同一頁
 
 #### 介面設計原則
 
-- 側邊欄為主要導航，桌面常駐、手機漢堡選單展開
-- 金額統一格式 `NT$ 1,234`（千分位逗號）搭配 tabular-nums；日期統一 `YYYY-MM-DD`
-- 色彩系統：收入綠、支出紅、轉帳藍、主色調紫（`#6366f1`）
-- 所有 Toast 通知：成功綠色、錯誤紅色
-- 刪除一律二次確認 Modal
-- 動畫：spring 動畫、iOS 風格分段控件、focus-visible 無障礙焦點環
-- 無障礙：prefers-reduced-motion 支援、深色模式下所有對比度通過 WCAG AA（≥ 4.5:1）
+- 網頁、iPhone 與 Android 用同一套設計「晴空航線」。顏色、字級、圓角與動作時間都在 `shared/design/tokens.json`，規則見 [網站配色風格](網站配色風格.md)
+- 電腦是左側導覽，手機是底部五格，其中兩格可以自己選
+- 金額有千分位與等寬數字，台幣不寫小數。支出用「−」、收入用「+」，股票另外加 ▲▼
+- 支出不用警告的顏色。紅色只給股票上漲與刪除，要留意的事用琥珀色
+- 每個錯誤都說明原因（沒有網路、伺服器出錯、沒有權限）並提供「再試一次」
+- 刪除前說明會影響什麼，能復原的動作提供「復原」
+- 只用鍵盤、字放大到 200%、高對比與減少動態效果時都能操作，文字對比至少 4.5:1
 
-#### 右下角快速新增按鈕（情境式）
+#### 記一筆
 
-浮動 FAB（Floating Action Button）依頁面情境顯示：
-
-- 收支管理相關頁（`transactions` / `reports` / `budget` / `accounts` / `categories` / `recurring`）：顯示「新增交易」，點擊開 `modalTransaction`
-- 股票相關頁（`stocks` 含子分頁）：顯示「新增股票交易紀錄」，點擊開 `modalStockTx`
-- 其他頁面（儀表板、設定、API 使用與授權）：不顯示
+每一頁都能從頂欄或底部中間的按鈕打開，網頁也可以按 Alt+N。金額可以輸入算式，常用的分類與帳戶排在前面。沒有存的內容會留在裝置上，下次可以接著寫。檢視者會看到為什麼不能記。
 
 #### 外觀模式
 
-使用者可在設定切換三種外觀：跟隨系統、強制淺色、強制深色。偏好同步跨瀏覽器儲存於後端（JSON 欄位），登入後自動套用。
-
-#### Modal 一覽
-
-| Modal            | 用途                              |
-| ---------------- | --------------------------------- |
-| modalTransaction | 新增／編輯交易記錄                |
-| modalTransfer    | 新增轉帳記錄                      |
-| modalCategory    | 新增／編輯分類（含上層分類選擇） |
-| modalAccount     | 新增／編輯帳戶                    |
-| modalBudget      | 新增／編輯預算                    |
-| modalRecurring   | 新增／編輯固定收支                |
-| modalBatchChange | 批次變更（分類／日期／標籤）     |
-| modalConfirm     | 刪除確認                          |
-| modalStock       | 新增／編輯股票持倉（含 TWSE 查詢）|
-| modalStockTx     | 新增／編輯股票交易（含費用試算） |
-| modalStockDiv    | 新增／編輯股票股利                |
-| modalPriceUpdate | 批次更新股價（含 TWSE 批次取得） |
+可以選擇跟隨系統、淺色或深色，也可以選擇紅漲綠跌或綠漲紅跌，以及隱藏金額。這些設定記在每一台裝置上。
 
 #### 不做什麼
 
-- 不做使用者自訂主題色，主色調鎖定紫色
+- 不做使用者自訂主題色
 
 ### 2.9 PWA 與離線記帳
 
@@ -671,24 +638,24 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 
 #### Web App Manifest 與安裝
 
-- `public/manifest.webmanifest` 定義 `name`、`short_name`、`theme_color`（`#b0521c`，與亮色主題一致）、`background_color`、`display: standalone`、`start_url: /dashboard`、192／512 一般圖示與 512 maskable 圖示，以及「新增交易」「儀表板」兩個快捷方式
+- `public/manifest.webmanifest` 定義 `name`、`short_name`、`theme_color`（與亮色主題的天空一致）、`background_color`、`display: standalone`、`start_url: /dashboard`、192／512 一般圖示與 512 maskable 圖示，以及「新增交易」「儀表板」兩個快捷方式
 - `app/layout.tsx` 輸出 `<link rel="manifest">` 與 `theme-color`（由 `generateViewport` 依 `prefers-color-scheme` 切換亮／暗色），並設定 `appleWebApp`
 - 登入後畫面掛載 `components/features/pwa/PwaRegistrar.tsx`：production 下註冊 `/sw.js`，並監聽 `beforeinstallprompt` 提供 App 內一鍵安裝提示（可關閉，記錄於 `localStorage`）
 
 #### Service Worker 快取策略
 
-- `public/sw.js`（手寫，無建置相依）於 install 階段 pre-cache 公開資源：`/offline`、manifest、圖示、`logo.svg`、`favicon.svg`；固定路徑資源以 stale-while-revalidate 更新快取，每個 SW 啟用週期至少重驗證一次離線頁，cache version 須隨 `changelog.json.currentVersion` 更新
+- `public/sw.js`（手寫，無建置相依）於 install 階段 pre-cache 公開資源：`/offline`、manifest、圖示、`logo.svg`、`favicon.svg`；固定路徑資源以 stale-while-revalidate 更新快取，每個 SW 啟用週期至少重驗證一次離線頁，快取名稱每次建置都不同
 - 導覽請求採 network-first；離線時僅回退至公開的 `/offline` 說明頁
 - **絕不快取 `/api/` 回應**：財務資料一律即時取得，避免顯示過期餘額
 - **絕不快取已登入的 HTML 頁面**：本系統為財務工具，共用裝置上若把帳戶畫面寫入 Cache Storage，下一位使用者離線時可能看到前一位的資料
 - 靜態資源（`/_next/static/`、圖示、manifest）採 cache-first；`sw.js` 本身以 `no-cache, no-store` 送出，確保新版立即生效
-- `next.config.ts` 的 CSP 新增 `worker-src 'self'` 與 `manifest-src 'self'`，維持既有 `default-src 'self'` 政策不變
+- 伺服器送出的 CSP 包含 `worker-src 'self'` 與 `manifest-src 'self'`
 
 #### 離線記帳佇列
 
 - 純邏輯模組 `lib/offlineQueueCore.ts`（不依賴瀏覽器或伺服器端 API，可獨立單元測試）定義佇列項目形狀、解析／序列化、去重、容量上限（200 筆；已滿時拒絕新項目並保留全部未同步交易，不淘汰舊項目）、重試與指數退避（5 秒起、上限 5 分鐘、最多自動重試 5 次）與 `isRetryableStatus`
 - 瀏覽器 I/O 模組 `lib/clientOfflineQueue.ts` 以使用者分隔的 `localStorage` key（`assetpilot.offlineQueue.<userId>`）持久化；`OfflineSyncStatus` 會先綁定 user id 再啟動同步。登出會停用本頁並透過 `storage` event 通知其他分頁停止同步，同一使用者重新登入可恢復佇列，不同使用者登入會清除其他 user keys；舊版未分隔 key 會移除。寫入後回讀驗證，儲存空間不可用時回報失敗、前端不得顯示「已離線儲存」。佇列變更／恢復連線時自動送出，網路層錯誤即使 `navigator.onLine` 誤報在線也會立即重試。
-- `components/features/transactions/TransactionsClient.tsx` 於新增收支／轉帳遇上連線層失敗（`isNetworkError`）時改存入佇列，並以 Toast 提示
+- `components/features/transactions/form/` 於新增收支／轉帳遇上連線層失敗（`isNetworkError`）時改存入佇列並說明
 - `components/features/offline/OfflineSyncStatus.tsx`（掛載於 `AppLayout`）顯示離線／待同步筆數，並對失敗項目提供「重試」與「捨棄」
 
 #### 同步衝突處理策略
@@ -738,7 +705,7 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 - CSP 另含 `worker-src 'self'` 與 `manifest-src 'self'` 供 PWA 使用；Service Worker 僅快取公開靜態資源，不快取 API 回應與已登入頁面（v4.113.0 新增）
 - 外部 CDN 腳本 SRI `integrity` 屬性
 - `/api/auth/login`、`/api/auth/register`、`/api/auth/google` 套用較嚴格速率限制（每 IP 每 15 分鐘 20 次）；`/privacy`、`/terms` 沿用既有靜態頁桶
-- 全域 `/api` 速率限制：每 IP 每 15 分鐘 600 次（v4.31.0 新增；CodeQL `js/missing-rate-limiting`）
+- 全域 `/api` 速率限制：需要登入的每 IP 每 15 分鐘 3,000 次，其他與收據辨識、寄信合計 600 次
 - CSRF 防護：對所有狀態變更請求（POST/PUT/PATCH/DELETE）若使用 Cookie 登入，必須附帶來源於 `ALLOWED_ORIGINS` 白名單的 `Origin` 或 `Referer`；Bearer Token 流程不受影響（v4.31.0 新增；CodeQL `js/missing-token-validation`）
 - 路由轉址參數 `?next=` 在後端 `normalizeRoutePath` 內限制最大長度 2048 字元（v4.31.0 新增；CodeQL `js/polynomial-redos`）
 - 資料庫匯入端點 `/api/database/import` 嚴格收斂 `req.body` 為 `Buffer`（CodeQL `js/type-confusion-through-parameter-tampering`）
@@ -752,7 +719,7 @@ XLSX 具備欄位標題列，日期寫入為 UTC 午夜對應的 Excel 日期序
 - Web、Android、iOS、系統通知與寄信使用繁體中文（zh-TW）
 - 操作流程直覺化：新增一筆記錄不超過 3 個步驟
 - 重要操作提供 Toast 通知回饋
-- 刪除操作需二次確認（確認 Modal）
+- 刪除操作需二次確認，或提供「復原」
 - 深色模式對比度通過 WCAG AA（≥ 4.5:1）
 
 #### 可靠性
@@ -1224,6 +1191,7 @@ API 路徑統一以 `/api/` 為前綴。所有需認證的路由自動套用 aut
 
 | 版本 | 日期 | 變更說明 |
 | --- | --- | --- |
+| 8.0.0 | 2026-12-25 | 網頁、iPhone 與 Android 換成同一套全新介面，設計數值、分類與帳戶種類、介面文字都由 `shared/` 的同一份來源產生。新增首頁、淨值、帳戶走勢、報表比較、帳本改名與刪除、中斷 AI 工具等 API，資料庫結構不變。報表信改由背景排程準時寄出。和 v7 的行為差異見 `server/PARITY.md`。 |
 | 7.0.1 | 2026-12-24 | 網頁的「今天」與「這個月」改用帳本時區。App 新增交易一律帶識別碼，逾時重送不會重複記帳。修正預算合計與顏色、台股股價小數與被截斷的文字。 |
 | 7.0.0 | 2026-12-24 | 伺服器改用 Go 重寫，正式環境不再需要 Node.js，沿用同一個資料庫，不改資料表。只提供 Google 與 Passkey 登入。修正股利、定期定額、先進先出、證交稅與報表信的計算規則。和 v6.19.0 的行為差異見 `server/PARITY.md`。 |
 | 6.19.0 | 2026-12-21 | 方案 B 首頁與常用導覽自訂化：Web 與 App 首頁可調整模組顯示、順序並還原預設，偏好依帳號存在裝置，僅唯讀回退舊 `dashboard_layout`；Web 側欄與 App 底列可自選最多四個常用入口；熱力圖與分類下鑽逐層返回並顯示分類計入金額。伺服器映像修補 glibc 與 Restic（Go 1.27.5）高風險漏洞。 |

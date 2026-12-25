@@ -8,6 +8,7 @@ import (
 	"github.com/cockroachdb/apd/v3"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/money"
 )
 
 // 這個檔案的檢查都接受呼叫端的 pgx.Tx。檢查後還要寫入時，必須先在同一個交易裡
@@ -118,6 +119,57 @@ func SharesAtClose(ctx context.Context, db dbq.DBTX, ownerID, stockID, date stri
 		return 0, err
 	}
 	return number(heldAt(days, date)), nil
+}
+
+// History 是一檔股票每天收盤的持股。
+type History struct{ days []closing }
+
+// LoadHistories 一次讀出多檔股票的持股，查詢次數固定。股數和持股頁相同，包含只有股利紀錄、沒有買進的配股。
+func LoadHistories(ctx context.Context, db dbq.DBTX, ownerID string, stockIDs []string) (map[string]History, error) {
+	books, _, err := loadBooks(ctx, db, ownerID, stockIDs, HoldingChanges{})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]History, len(books))
+	for id, b := range books {
+		days, err := closings(b.trades, b.dividends)
+		if err != nil {
+			return nil, err
+		}
+		out[id] = History{days}
+	}
+	return out, nil
+}
+
+// At 是 date 當天收盤的持股。
+func (h History) At(date string) float64 { return number(heldAt(h.days, date)) }
+
+// Latest 是全部交易加總的持股，包含日期在未來的，和持股頁相同。
+func (h History) Latest() float64 {
+	if len(h.days) == 0 {
+		return 0
+	}
+	return number(h.days[len(h.days)-1].held)
+}
+
+// MarketValue 是市值的原幣與台幣金額，都還沒四捨五入。用十進位計算，剛好在整數邊界時才不會少 1 元。
+//
+// 賣超的舊帳沒有市值，和儀表板、報表信相同。它不列在持股裡，算成負的會讓總市值和看得到的對不起來。
+func MarketValue(shares, price, fx float64) (value, twd *apd.Decimal, err error) {
+	c := apd.MakeErrDecimal(money.Default)
+	value, twd = new(apd.Decimal), new(apd.Decimal)
+	c.Mul(value, decimal(max(0, shares)), decimal(price))
+	c.Mul(twd, value, decimal(fx))
+	return value, twd, c.Err()
+}
+
+// DividendTWD 是一筆現金股利換算成台幣，取到整數。每一筆先取整再加總，持股頁、股利頁與年度月表才會是同一個數字。
+func DividendTWD(cash, fx float64) (float64, error) {
+	var out apd.Decimal
+	if _, err := money.Default.Mul(&out, decimal(cash), decimal(fx)); err != nil {
+		return 0, err
+	}
+	return RoundPlaces(&out, 0), nil
 }
 
 // HoldingChanges 是即將寫入的一次變更，新增的都屬於 FindWorsenedHolding 的第一檔股票。

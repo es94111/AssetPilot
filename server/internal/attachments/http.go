@@ -204,7 +204,7 @@ func (h handlers) file(r *http.Request, id auth.Identity) (*httpapi.Response, er
 // 資料庫的錯誤交給外層，才會依情況回 503，也不會帶出 SQL。
 func (h handlers) failed(r *http.Request, err error) (*httpapi.Response, error) {
 	var pg *pgconn.PgError
-	if store.IsUnavailable(err) || errors.As(err, &pg) || errors.Is(err, context.Canceled) {
+	if store.IsUnavailable(err) || errors.Is(err, store.ErrLedgerGone) || errors.As(err, &pg) || errors.Is(err, context.Canceled) {
 		return nil, err
 	}
 	if bad, ok := errors.AsType[badPhoto](err); ok {

@@ -9,48 +9,37 @@ import { createE2EStock } from './support/testUser';
 test('recording a buy transaction surfaces the holding in the portfolio', async ({ authedPage, testUser }) => {
   await createE2EStock(testUser.id, { symbol: '2330', name: '台積電', market: 'TW' });
 
-  // StockTxClient 掛載時非同步呼叫 GET /api/stocks 取得股票清單，「新增交易」
-  // 對話框開啟時用 stocks[0]?.id 預選股票；若在該請求完成前就點擊新增，
-  // stockId 會是空字串，送出時觸發「請選擇股票」驗證錯誤（即使下拉選單因
-  // HTML <select> 的預設行為而「看起來」已選到唯一一個選項）。明確等待這個
-  // 請求完成，確保互動時 stocks 狀態已就緒，不是用延遲掩蓋競態。
-  await Promise.all([
-    authedPage.waitForResponse((resp) => resp.url().includes('/api/stocks') && resp.request().method() === 'GET'),
-    authedPage.goto('/stocks/transactions'),
-  ]);
-  await expect(authedPage.getByRole('heading', { name: '股票交易紀錄' }).first()).toBeVisible();
+  await authedPage.goto('/stocks/transactions');
+  await expect(authedPage.getByRole('heading', { name: '投資', level: 1 }).first()).toBeVisible();
 
-  await authedPage.getByRole('button', { name: '新增交易' }).click();
-  const dialog = authedPage.getByRole('dialog');
-  await expect(dialog.getByText('新增交易')).toBeVisible();
+  // 帳本是空的，用空白畫面的按鈕。股票要自己選，不會猜。
+  await authedPage.getByRole('button', { name: '記第一筆買進' }).click();
+  const dialog = authedPage.getByRole('dialog', { name: '記買進' });
+  await dialog.getByLabel('股票', { exact: true }).selectOption({ label: '台積電 2330' });
+  await dialog.getByLabel('股數').fill('1000');
+  await dialog.getByLabel('每股價格').fill('600');
+  await dialog.getByRole('button', { name: '存好' }).click();
+  await expect(dialog).toHaveCount(0); // 沒有任何錯誤才會關閉
 
-  // 對話框開啟時已預先帶入唯一一檔股票（stockId = stocks[0].id），不需再手動選擇。
-  await dialog.getByLabel('股數 *').fill('1000');
-  await dialog.getByLabel('單價 *').fill('600');
-  await dialog.getByRole('button', { name: '儲存' }).click();
-
-  // 確認送出沒有顯示任何表單錯誤（而非等對話框自動關閉——此表單送出成功後不會自動關閉對話框）。
-  await expect(dialog.locator('p.text-red-500')).toHaveCount(0);
-  await authedPage.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-
-  const txTable = authedPage.getByRole('table');
-  await expect(txTable.getByText('台積電')).toBeVisible();
-  await expect(txTable.getByText('NT$ 600').first()).toBeVisible();
+  const row = authedPage.locator('[data-trade]');
+  await expect(row).toContainText('台積電');
+  await expect(row).toContainText('買進 1,000 股');
+  await expect(row).toContainText('600');
 
   await authedPage.goto('/stocks/portfolio');
-  await expect(authedPage.getByRole('heading', { name: '持股總覽' }).first()).toBeVisible();
-  await expect(authedPage.getByText('2330')).toBeVisible();
-  await expect(authedPage.getByText('台積電').first()).toBeVisible();
+  await expect(authedPage.getByRole('heading', { name: '投資', level: 1 }).first()).toBeVisible();
+  const held = authedPage.locator('[data-stock="2330"]');
+  await expect(held).toContainText('台積電');
+  await expect(held).toContainText('1,000 股');
 });
 
-test('股票設定頁的台股現價保留小數', async ({ authedPage: page }) => {
-  const stockSettings = { stocks: [{ id: 's', symbol: '2884', name: '玉山金', market: 'TW', currency: 'TWD', currentPrice: 22.85, delisted: false }] };
+test('股票設定的台股現價保留小數', async ({ authedPage: page }) => {
+  const stockSettings = { portfolioSummary: { totalMarketValue: 0, totalCost: 0, totalDividendTwd: 0 }, stocks: [{ id: 's', symbol: '2884', name: '玉山金', market: 'TW', currency: 'TWD', currentPrice: 22.85, delisted: false }] };
   await page.route('**/api/stocks?*', (route) => route.fulfill({ json: stockSettings }));
   await page.route('**/api/stocks', (route) => route.fulfill({ json: stockSettings }));
-  await page.goto('/stocks/settings');
-  await page.getByText('股票狀態管理').first().click();
-  const row = page.getByRole('row').filter({ hasText: '玉山金' });
+  await page.goto('/stocks/portfolio');
+  const row = page.locator('[data-status="2884"]');
   await expect(row).toBeVisible();
+  await expect(row).toContainText('玉山金');
   await expect(row).toContainText('22.85');
 });

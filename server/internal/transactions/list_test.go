@@ -2,7 +2,9 @@ package transactions_test
 
 import (
 	"fmt"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,6 +19,22 @@ type page struct {
 	PageSize    int
 	TotalPages  int
 	Sort        string
+	Summary     *struct {
+		Income, Expense, Net float64
+		Days                 map[string]struct{ Income, Expense float64 }
+	}
+}
+
+// summary 寫成「收入 支出 結餘」，再依日期列出這一頁每天的「收入/支出」。
+func (p page) summary() string {
+	if p.Summary == nil {
+		return "沒有合計"
+	}
+	out := fmt.Sprint(p.Summary.Income, p.Summary.Expense, p.Summary.Net)
+	for _, day := range slices.Sorted(maps.Keys(p.Summary.Days)) {
+		out += fmt.Sprintf(" %s:%v/%v", day[5:], p.Summary.Days[day].Income, p.Summary.Days[day].Expense)
+	}
+	return out
 }
 
 func (e env) list(query string) (page, string) {
@@ -90,6 +108,15 @@ func TestListFilterAndSort(t *testing.T) {
 		"keyword=100%":                                      "a", // 錯誤的 % 編碼照原樣使用
 		"keyword=c_ffee":                                    "d,a",
 		"keyword=a;b":                                       "",
+		"keyword=lunch":                                     "h,a",     // 分類
+		"keyword=FOOD":                                      "g,h,b,a", // 父分類
+		"keyword=cash":                                      "f,b",     // 帳戶
+		"keyword=gift":                                      "a",       // 標籤
+		"keyword=300":                                       "a",       // 金額
+		"keyword=0,300.00":                                  "a",
+		"keyword=30":                                        "",  // 金額要完全相同
+		"keyword=food&accountId=cash":                       "b", // 仍要符合其他條件
+		"keyword=their-cat":                                 "",
 		"tagIds=trip":                                       "b,a",
 		"tagIds=trip,gift":                                  "b,a",
 		"tagIds=trip,gift&tagMode=ALL":                      "a",
@@ -105,6 +132,96 @@ func TestListFilterAndSort(t *testing.T) {
 	e.Want("u", "GET", path+"?limit=501&sort=date", "", 400, `{"error":"每頁最多 500 筆","code":"PageSizeOutOfRange"}`)
 	e.Want("u", "GET", path+"?tagIds=none", "", 400, `{"error":"標籤不存在或無權限","code":"TagNotFound"}`)
 	e.Want("", "GET", path, "", 401, `{"error":"未登入"}`)
+}
+
+func TestListSummary(t *testing.T) {
+	e := seedList(t)
+	for query, want := range map[string]string{
+		"": "沒有合計", // 沒有要求就維持原本的回應
+		// 轉帳與不計入統計的交易不算，和首頁、報表的收支一致。
+		"summary=1": "200 570 -370 01-01:0/300 01-02:200/100 01-03:0/100 12-24:0/70",
+		// 合計涵蓋每一頁。這一頁只有 b，同一天的 c 在別頁，小計仍要算進去。
+		"summary=1&limit=1&page=7":                "200 570 -370 01-02:200/100",
+		"summary=1&limit=1&page=99":               "200 570 -370",
+		"summary=1&accountId=bank":                "200 370 -170 01-01:0/300 01-02:200/0 12-24:0/70",
+		"summary=1&type=transfer":                 "0 0 0",
+		"summary=1&keyword=lunch":                 "0 300 -300 01-01:0/300",
+		"summary=1&tagIds=trip&dateTo=2026-01-01": "0 300 -300 01-01:0/300",
+	} {
+		if p, _ := e.list(query); p.summary() != want {
+			t.Errorf("%q 得到 %s，應為 %s", query, p.summary(), want)
+		}
+	}
+}
+
+func TestListSummarySplitsInvoices(t *testing.T) {
+	e := seedList(t)
+	const report = "summary=1&type=expense&includedInStats=1&categorySource=report&categoryId="
+	if p, _ := e.list(report + "food"); p.summary() != "0 470 -470 01-01:0/300 01-02:0/100 12-24:0/70" {
+		t.Errorf("沒有發票時得到 %s", p.summary())
+	}
+	// a 的 300 元有兩個品項：200 屬於 lunch、100 另外指定 dinner。b 沒有發票。
+	testdb.Exec(t, e.s, `INSERT INTO expense_invoices (id, user_id, invoice_number, issue_date, issued_at, period, seller_name, seller_id, invoice_total, transaction_id, bound_amount, allocation_method)
+		VALUES ('i', 'u', 'AB12345678', '2026-01-01', '2026-01-01T00:00:00Z', '11502', '商店', '1', 300, 'a', 300, 'proportional')`)
+	for i, item := range [][2]any{{200, nil}, {100, "dinner"}} {
+		testdb.Exec(t, e.s, `INSERT INTO expense_invoice_items (id, user_id, invoice_id, position, name, subtotal, adjusted_subtotal, category_id)
+			VALUES ($1, 'u', 'i', $2, '品項', $3, $3, $4)`, fmt.Sprint("item-", i), i, fmt.Sprint(item[0]), item[1])
+	}
+	if p, _ := e.list(strings.Replace(report, "summary=1&", "dateTo=2025-12-31&", 1) + "food&summary=1"); p.summary() != "0 0 0" {
+		t.Errorf("沒有交易的期間得到 %s", p.summary())
+	}
+	for category, want := range map[string]string{
+		"lunch":  "0 200 -200 01-01:0/200",
+		"dinner": "0 200 -200 01-01:0/100 01-02:0/100",
+		"food":   "0 470 -470 01-01:0/300 01-02:0/100 12-24:0/70",
+	} {
+		if p, _ := e.list(report + category); p.summary() != want {
+			t.Errorf("%s 得到 %s，應為 %s", category, p.summary(), want)
+		}
+	}
+}
+
+// 一筆轉帳存成轉出與轉入兩列。兩邊都符合條件時只列轉出，筆數與分頁也跟著算；只有一邊符合時照樣列出。
+func TestListMergesTransfers(t *testing.T) {
+	e := setup(t)
+	const out, in = "to", "from"
+	lunch := e.create(`{"type":"expense","accountId":"bank","amount":10,"date":"2026-01-02","categoryId":"lunch"}`).ID
+	testdb.Exec(t, e.s, `INSERT INTO transactions (id, user_id, type, amount, date, account_id, linked_id, created_at) VALUES
+		('to', 'u', 'transfer_out', 5, '2026-01-02', 'bank', 'from', 1),
+		('from', 'u', 'transfer_in', 5, '2026-01-02', 'cash', 'to', 1),
+		('half', 'u', 'transfer_in', 7, '2026-01-01', 'cash', '', 1),
+		('null', 'u', 'transfer_in', 8, '2026-01-01', 'cash', NULL, 0),
+		('lost', 'u', 'transfer_in', 9, '2025-12-31', 'cash', 'gone', 1)`) // 舊版留下、找不到另一邊的
+	for query, want := range map[string]string{
+		"":                                            lunch + "," + in + "," + out + ",half,null,lost",
+		"mergeTransfers=0":                            lunch + "," + in + "," + out + ",half,null,lost",
+		"mergeTransfers=1":                            lunch + "," + out + ",half,null,lost",
+		"mergeTransfers=1&type=transfer":              out + ",half,null,lost",
+		"mergeTransfers=1&type=transfer_in":           in + ",half,null,lost",
+		"mergeTransfers=1&accountId=cash":             in + ",half,null,lost",
+		"mergeTransfers=1&accountId=bank":             lunch + "," + out,
+		"mergeTransfers=1&keyword=cash":               in + ",half,null,lost",
+		"mergeTransfers=1&keyword=5":                  out,
+		"mergeTransfers=1&limit=1&page=2":             out,
+		"mergeTransfers=1&limit=1&page=3":             "half",
+		"mergeTransfers=1&summary=1&limit=2":          lunch + "," + out,
+		"mergeTransfers=1&excludeTransfer=1":          lunch,
+		"mergeTransfers=1&sort=account_asc&limit=500": "",
+	} {
+		p, got := e.list(query)
+		if want == "" { // 只確認可以和其他排序一起用
+			want = got
+			if len(p.Data) != 5 {
+				t.Errorf("%q 得到 %d 筆", query, len(p.Data))
+			}
+		}
+		if got != want || !strings.Contains(query, "limit") && p.Total != len(p.Data) || strings.Contains(query, "limit") && p.Total != 5 {
+			t.Errorf("%q 得到 %s（共 %d 筆），應為 %s", query, got, p.Total, want)
+		}
+	}
+	if p, _ := e.list("mergeTransfers=1&summary=1"); p.summary() != "0 10 -10 01-02:0/10" {
+		t.Errorf("合計是 %s", p.summary())
+	}
 }
 
 func TestListPages(t *testing.T) {

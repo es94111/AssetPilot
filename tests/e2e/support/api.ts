@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { ledgerDataOwner, query } from './db';
 
-export async function callApi<Result>(page: Page, method: 'GET' | 'POST' | 'PATCH', path: string, data?: unknown): Promise<Result> {
+export async function callApi<Result>(page: Page, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, data?: unknown): Promise<Result> {
   const { origin } = new URL(process.env.E2E_BASE_URL!);
   const response = await page.request.fetch(path, { method, data, headers: { Origin: origin } });
   if (!response.ok()) throw new Error(`${method} ${path} 回應 ${response.status()}：${await response.text()}`);

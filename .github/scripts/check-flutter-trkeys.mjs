@@ -7,7 +7,8 @@ const root = process.cwd();
 const sourceArb = JSON.parse(
   fs.readFileSync(path.join(root, 'shared/i18n/app_zh_Hant_TW.arb'), 'utf8'),
 );
-const keys = new Set(Object.keys(sourceArb).filter((key) => !key.startsWith('@')));
+// 標成只有網頁用的不會放進 App，由 tools/i18n-usage.mjs 標記。
+const keys = new Set(Object.keys(sourceArb).filter((key) => !key.startsWith('@') && sourceArb[`@${key}`]?.['x-only'] !== 'web'));
 const files = [];
 
 function walk(dir) {

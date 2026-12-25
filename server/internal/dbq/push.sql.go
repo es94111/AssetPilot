@@ -66,33 +66,8 @@ func (q *Queries) PushActive(ctx context.Context, userID string) ([]PushActiveRo
 	return items, nil
 }
 
-const pushCardSpending = `-- name: PushCardSpending :one
-SELECT COALESCE(SUM(CASE WHEN original_amount > 0 THEN original_amount ELSE amount END), 0)::float8 AS total
-FROM transactions
-WHERE user_id = $1 AND account_id = $2 AND type = 'expense' AND date >= $3::text AND date <= $4::text
-`
-
-type PushCardSpendingParams struct {
-	UserID    string
-	AccountID *string
-	FromDate  string
-	ToDate    string
-}
-
-func (q *Queries) PushCardSpending(ctx context.Context, arg PushCardSpendingParams) (float64, error) {
-	row := q.db.QueryRow(ctx, pushCardSpending,
-		arg.UserID,
-		arg.AccountID,
-		arg.FromDate,
-		arg.ToDate,
-	)
-	var total float64
-	err := row.Scan(&total)
-	return total, err
-}
-
 const pushCards = `-- name: PushCards :many
-SELECT id, category, account_type, statement_closing_day FROM accounts
+SELECT id, category, account_type, statement_closing_day, currency FROM accounts
 WHERE user_id = $1 AND is_active <> 0 AND statement_closing_day IS NOT NULL
 `
 
@@ -101,6 +76,7 @@ type PushCardsRow struct {
 	Category            *string
 	AccountType         *string
 	StatementClosingDay *int64
+	Currency            *string
 }
 
 func (q *Queries) PushCards(ctx context.Context, userID string) ([]PushCardsRow, error) {
@@ -117,6 +93,7 @@ func (q *Queries) PushCards(ctx context.Context, userID string) ([]PushCardsRow,
 			&i.Category,
 			&i.AccountType,
 			&i.StatementClosingDay,
+			&i.Currency,
 		); err != nil {
 			return nil, err
 		}
@@ -180,42 +157,6 @@ type PushDividendsParams struct {
 
 func (q *Queries) PushDividends(ctx context.Context, arg PushDividendsParams) ([]string, error) {
 	rows, err := q.db.Query(ctx, pushDividends, arg.UserID, arg.Date)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const pushExceededBudgets = `-- name: PushExceededBudgets :many
-SELECT b.id FROM budgets b
-WHERE b.user_id = $1 AND b.year_month = $2 AND b.amount > 0 AND b.amount::float8 < (
-  SELECT COALESCE(SUM(COALESCE(NULLIF(t.twd_amount, 0), t.amount)), 0)::float8 FROM transactions t
-  WHERE t.user_id = b.user_id AND t.type = 'expense' AND t.date LIKE $2 || '%' AND t.exclude_from_stats = 0
-    AND (COALESCE(b.category_id, '') = '' OR t.category_id = b.category_id OR (
-      t.category_id IN (SELECT c.id FROM categories c WHERE c.parent_id = b.category_id AND c.user_id = b.user_id)
-      AND NOT EXISTS (SELECT FROM categories p WHERE p.id = b.category_id AND p.user_id = b.user_id AND COALESCE(p.parent_id, '') <> ''))))
-`
-
-type PushExceededBudgetsParams struct {
-	UserID    string
-	YearMonth *string
-}
-
-// 沒有指定分類的是總預算。父分類（包括已刪除的分類）連同底下的子分類一起計算。
-func (q *Queries) PushExceededBudgets(ctx context.Context, arg PushExceededBudgetsParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, pushExceededBudgets, arg.UserID, arg.YearMonth)
 	if err != nil {
 		return nil, err
 	}

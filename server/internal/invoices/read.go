@@ -39,6 +39,7 @@ type invoice struct {
 	BindingStatus       string   `json:"bindingStatus"`
 	MatchReason         *string  `json:"matchReason"`
 	AllocationMethod    string   `json:"allocationMethod"`
+	Ignored             bool     `json:"ignored"`
 }
 
 type detailItem struct {
@@ -77,13 +78,22 @@ func matchReason(r row) *string {
 	return &reason
 }
 
+// ignored 是使用者選了「不處理」。資料表沒有這個欄位，記成沒有綁定、不再自動配對、綁定金額是 0。
+//
+// 綁定時一定大於 0，刪除交易後留下的也是當時的金額，所以 0 只會是這裡寫的。綁定、解除綁定會改掉它，
+// 其他流程不會。不能記在 retry_match_at：match_expense_invoices 遇到有值的發票會清成 NULL，
+// 而且每 10 秒的 RetryMatches 就是用它找要補做的帳本。v6 看到的是解除過綁定的發票。
+func ignored(r row) bool {
+	return r.TransactionID == nil && r.AutoMatchBlocked && r.BoundAmount != nil && *r.BoundAmount == 0
+}
+
 func serialize(r row) invoice {
 	out := invoice{
 		ID: r.ID, InvoiceNumber: r.InvoiceNumber, IssueDate: r.IssueDate, IssuedAt: r.IssuedAt, Period: r.Period,
 		SellerName: r.SellerName, SellerID: r.SellerID, Currency: "TWD", InvoiceTotal: r.InvoiceTotal,
 		TransactionID: r.TransactionID, PaidAmount: r.PaidAmount, VoucherAmount: r.VoucherAmount,
 		FullyVoucherCovered: r.FullyVoucherCovered, BindingStatus: "unlinked", MatchReason: matchReason(r),
-		AllocationMethod: r.AllocationMethod,
+		AllocationMethod: r.AllocationMethod, Ignored: ignored(r),
 	}
 	if r.TransactionID != nil {
 		out.BindingStatus = "linked"
@@ -230,6 +240,7 @@ type counts struct {
 	Total    int64 `json:"total"`
 	Linked   int64 `json:"linked"`
 	Unlinked int64 `json:"unlinked"`
+	Pending  int64 `json:"pending"` // 還要使用者決定的，不含不處理與全額折抵
 }
 
 type list struct {
@@ -248,7 +259,7 @@ func (s *Service) list(ctx context.Context, ownerID, status string, page, limit 
 		if err != nil {
 			return err
 		}
-		out.Counts = counts{n.Total, n.Total - n.Unlinked, n.Unlinked}
+		out.Counts = counts{n.Total, n.Total - n.Unlinked, n.Unlinked, n.Pending}
 		rows, err := q.InvoicesPage(ctx, dbq.InvoicesPageParams{
 			UserID: ownerID, Status: status, PageLimit: int32(limit), PageOffset: int32((page - 1) * limit),
 		})

@@ -22,6 +22,12 @@ UPDATE system_settings SET report_schedule_user_ids = sqlc.arg(targets)::text WH
 -- name: UserDataDeleteLedgers :exec
 DELETE FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 0;
 
+-- name: UserDataDeleteLedger :exec
+DELETE FROM financial_ledgers WHERE id = $1;
+
+-- name: UserDataTransactionCount :one
+SELECT COUNT(*) FROM transactions WHERE user_id = $1;
+
 -- name: UserDataDeleteUser :exec
 DELETE FROM users WHERE id = $1;
 

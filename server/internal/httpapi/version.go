@@ -30,6 +30,16 @@ func CheckVersion(updatedAt int64, expected any) error {
 	return nil
 }
 
+// CheckIfSent 只在請求帶了 expectedUpdatedAt 時核對版本，用在後來才加上版本檢查的 API。
+// 已經上架的 App 和 v6 的網頁不會送，照舊直接修改。
+func CheckIfSent(updatedAt int64, body jsin.Body) error {
+	expected := body["expectedUpdatedAt"]
+	if expected == nil {
+		return nil
+	}
+	return CheckVersion(updatedAt, expected)
+}
+
 // NextVersion 是修改之後的 updatedAt。一定比目前的大，同一毫秒內的兩次修改或主機往回校時，
 // 才不會讓拿著舊版本的人蓋掉別人的修改。
 func NextVersion(nowMS, updatedAt int64) int64 { return max(nowMS, updatedAt+1) }

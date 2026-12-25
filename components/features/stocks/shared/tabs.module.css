@@ -1,0 +1,101 @@
+/* 投資的交易、股利、損益、績效、定期定額。數值只用 app/tokens.css 的變數。
+   清單看自己有多寬（rem）來排，字級放大時會自己換成窄的版面。 */
+
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.hero { font: var(--t-amount-large); font-size: 2.75rem; line-height: 3.25rem; min-width: 0; }
+/* 股票設定：寬的時候兩欄。 */
+.settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin-top: 8px; container-type: inline-size; }
+.settingsCards { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; min-width: 0; }
+@container (min-width: 46rem) { .settingsCards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } }
+.sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+
+/* ── 頂端的幾個數字 ── */
+.sums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding-inline: 4px; }
+.sums > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.sums dt { font: var(--t-body); color: var(--text2); }
+.sums dd { font: var(--t-amount-row); font-size: 1.125rem; }
+
+/* ── 依月份分組的清單 ── */
+.month { min-width: 0; }
+.monthHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 0 4px 8px; }
+.list { container-type: inline-size; }
+.rows > li { content-visibility: auto; contain-intrinsic-block-size: auto 4.25rem; }
+.rows > li + li { background-image: linear-gradient(var(--line), var(--line)); background-position: 16px 0; background-size: calc(100% - 32px) 1px; background-repeat: no-repeat; }
+.line { display: flex; align-items: stretch; }
+
+/* 窄的時候兩行：名稱與金額，下面一行是其他內容，用「・」隔開。 */
+.row { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-width: 0; min-height: 4rem; padding: 8px 16px; text-align: start; color: var(--text); transition: background-color var(--m-press); }
+button.row, a.row { cursor: pointer; }
+@media (hover: hover) { :is(button, a).row:hover { background-color: color-mix(in srgb, var(--surface2) 60%, transparent); } }
+.row:focus-visible { outline-offset: -2px; }
+.name { grid-area: 1 / 1; align-self: end; min-width: 0; font: var(--t-row); overflow-wrap: anywhere; }
+.symbol { color: var(--text2); font: var(--t-sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meta { grid-area: 2 / 1; align-self: start; min-width: 0; color: var(--text2); font: var(--t-sub); font-variant-numeric: tabular-nums; }
+.meta > * { overflow-wrap: anywhere; }
+.meta > :not(:first-child)::before { content: "・"; content: "・" / ""; }
+.amount { grid-area: 1 / 2 / span 2; max-width: 100%; text-align: end; font: var(--t-amount-row); }
+.note { display: block; color: var(--text2); font: var(--t-sub); font-variant-numeric: tabular-nums; }
+.wide, .head { display: none; }
+
+/* 字放很大、欄很窄：一項一行，數字才不會疊在一起。 */
+@container (max-width: 17rem) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .amount { grid-area: auto; text-align: start; }
+}
+/* 夠寬就排成一行。欄寬由各頁用 --cols 決定。 */
+@container (min-width: 46rem) {
+  .row, .head { display: grid; grid-template-columns: var(--cols); gap: 0 16px; padding-inline: 20px; }
+  .row { min-height: 3.25rem; }
+  .head { min-height: 2.25rem; align-items: center; color: var(--text2); font: var(--t-tiny); }
+  .head > [data-end] { text-align: end; }
+  .head[data-inset] { padding-inline-start: calc(3rem + 20px); }
+  .row > .name, .row > .amount { grid-area: auto; align-self: center; }
+  .meta { display: contents; color: var(--text2); }
+  .meta > * { font: var(--t-body); font-variant-numeric: tabular-nums; }
+  .meta > :not(:first-child)::before { content: none; }
+  .meta > [data-end] { text-align: end; }
+  .meta > [data-strong] { color: var(--text); }
+  .meta > [data-first] { order: -1; }
+  .wide { display: block; }
+  .narrow { display: none; }
+  .rows > li { contain-intrinsic-block-size: auto 3.25rem; }
+  .rows > li + li { background-position: 20px 0; background-size: calc(100% - 40px) 1px; }
+}
+.trades { --cols: 4.5rem minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1fr); }
+.dividends { --cols: 4.5rem minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+.sales { --cols: 4rem minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, .85fr) minmax(0, 1.3fr); }
+
+/* ── 選取 ── */
+.pick { display: grid; flex: none; place-items: center; width: 3rem; cursor: pointer; }
+.pick input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); cursor: inherit; }
+.pick:has(:disabled) { cursor: default; opacity: .45; }
+.line:has(:checked) { background: var(--accent-soft); }
+.bar { position: sticky; bottom: calc(var(--shell-bottom) + 12px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 8px; border-radius: var(--r-card); background: var(--raised); box-shadow: var(--shadow-float), 0 0 0 1px var(--line); }
+
+/* ── 左右兩欄 ── */
+.columns, .year, .report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+@media (min-width: 37.5em) {
+  .page { gap: 20px; }
+  .sections { gap: 20px; }
+}
+@media (min-width: 75em) {
+  .page { gap: 24px; }
+  .columns { align-items: start; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .columns[data-lead="main"] { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .sections { gap: 24px; }
+  .report { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 24px; }
+  .report > :first-child { grid-area: 1 / 1; }
+  .report > :nth-child(2) { grid-area: 1 / 2 / span 2; }
+  .report > :nth-child(3) { grid-area: 2 / 1; }
+  /* 股利：左邊是長條和自動查，右邊是紀錄。手機照順序往下排，自動查在最後。 */
+  .year { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 24px; }
+  .year > :first-child { grid-area: 1 / 1; }
+  .year > :nth-child(2) { grid-area: 1 / 2 / span 2; }
+  .year > :nth-child(3) { grid-area: 2 / 1; }
+}
+@media (forced-colors: active) {
+  .rows > li + li { border-top: 1px solid; }
+  .line:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .bar { border: 1px solid; }
+}

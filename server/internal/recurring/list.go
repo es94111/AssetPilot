@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/money"
 )
 
 // Summary 對應 RecurringSummary，是站內 GET /api/recurring 與公開 API
@@ -13,7 +14,8 @@ import (
 type Summary struct {
 	ID               string  `json:"id"`
 	Type             string  `json:"type"`
-	Amount           float64 `json:"amount"` // 台幣
+	Amount           float64 `json:"amount"`         // 入帳的台幣金額
+	OriginalAmount   float64 `json:"originalAmount"` // Currency 的金額，到小數第 2 位
 	CategoryID       *string `json:"categoryId"`
 	AccountID        *string `json:"accountId"`
 	Frequency        string  `json:"frequency"`
@@ -26,7 +28,7 @@ type Summary struct {
 	FxFee            float64 `json:"fxFee"`
 	ExcludeFromStats bool    `json:"excludeFromStats"`
 	IncludeInStats   bool    `json:"includeInStats"`
-	// NeedsAttention 表示分類或帳戶已經不能使用，修改後才會繼續入帳。
+	// NeedsAttention 表示分類或帳戶已經不能使用，修改後才會繼續入帳，見 Stopped。
 	NeedsAttention bool    `json:"needsAttention"`
 	NextDate       *string `json:"nextDate"`
 	UpdatedAt      *int64  `json:"updatedAt"`
@@ -36,6 +38,10 @@ type Summary struct {
 // 只讀資料，不會補記到期項目。
 func List(ctx context.Context, db dbq.DBTX, ownerID string) ([]Summary, error) {
 	rows, err := dbq.New(db).RecurringList(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	stopped, err := Stopped(ctx, db, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -53,16 +59,33 @@ func List(ctx context.Context, db dbq.DBTX, ownerID string) ([]Summary, error) {
 		if r.FxRate != nil {
 			fxRate = *r.FxRate
 		}
+		original, err := originalAmount(finite(r.Amount), money.NormalizeCurrency(deref(r.Currency)), fxRate)
+		if err != nil { // 匯率或金額無效的舊資料，入帳時也會略過
+			original = finite(r.Amount)
+		}
 		excluded := deref(r.ExcludeFromStats) != 0
 		out[i] = Summary{
-			ID: r.ID, Type: r.Type, Amount: finite(r.Amount), CategoryID: presence(r.CategoryID), AccountID: presence(r.AccountID),
+			ID: r.ID, Type: r.Type, Amount: InTWD(finite(r.Amount), r.Currency), OriginalAmount: original, CategoryID: presence(r.CategoryID), AccountID: presence(r.AccountID),
 			Frequency: r.Frequency, StartDate: start, Note: deref(r.Note), IsActive: deref(r.IsActive) != 0,
 			LastGenerated: presence(r.LastGenerated), Currency: cmp.Or(deref(r.Currency), "TWD"), FxRate: fxRate, FxFee: finite(deref(r.FxFee)),
-			ExcludeFromStats: excluded, IncludeInStats: !excluded, NeedsAttention: deref(r.NeedsAttention) != 0,
+			ExcludeFromStats: excluded, IncludeInStats: !excluded, NeedsAttention: stopped[r.ID],
 			NextDate: nextDate, UpdatedAt: r.UpdatedAt,
 		}
 	}
 	return out, nil
+}
+
+// Stopped 找出不會入帳的固定收支：已經標示要處理的、分類或帳戶已經刪除的，以及用停用的信用卡支出的。
+// 後面幾種要到入帳那天才會標示，在那之前就不能算進「接下來還有」或「還能花」。
+//
+// 固定收支頁、預算頁、首頁與行事曆都用這裡判斷。停用的規則不在此限，要另外看 is_active。
+func Stopped(ctx context.Context, db dbq.DBTX, ownerID string) (map[string]bool, error) {
+	ids, err := dbq.New(db).RecurringStopped(ctx, ownerID)
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, err
 }
 
 func deref[T any](p *T) T {

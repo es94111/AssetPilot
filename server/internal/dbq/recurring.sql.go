@@ -47,6 +47,24 @@ func (q *Queries) RecurringDelete(ctx context.Context, arg RecurringDeleteParams
 	return err
 }
 
+const recurringFirstSent = `-- name: RecurringFirstSent :one
+SELECT created_at FROM mcp_transaction_idempotency
+ WHERE credential_id = 'recurring' AND ledger_id = '' AND idempotency_key = $1::text AND expires_at > $2::bigint
+`
+
+type RecurringFirstSentParams struct {
+	ID    string
+	NowMs int64
+}
+
+// 用 clientRef 建立、之後沒有被編輯過的固定收支，傳回目前內容的送出時間。編輯過或超過期限的沒有。
+func (q *Queries) RecurringFirstSent(ctx context.Context, arg RecurringFirstSentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, recurringFirstSent, arg.ID, arg.NowMs)
+	var created_at int64
+	err := row.Scan(&created_at)
+	return created_at, err
+}
+
 const recurringFlag = `-- name: RecurringFlag :exec
 UPDATE recurring SET needs_attention = 1, updated_at = $1::bigint WHERE id = $2
 `
@@ -94,6 +112,23 @@ func (q *Queries) RecurringForPosting(ctx context.Context, arg RecurringForPosti
 		&i.ExcludeFromStats,
 	)
 	return i, err
+}
+
+const recurringForget = `-- name: RecurringForget :exec
+DELETE FROM mcp_transaction_idempotency
+ WHERE credential_id = 'recurring' AND ledger_id = '' AND (idempotency_key = $1::text OR user_id = $2 AND expires_at <= $3::bigint)
+`
+
+type RecurringForgetParams struct {
+	ID     string
+	UserID string
+	NowMs  int64
+}
+
+// 這一筆被編輯或刪除了。順便清掉同一個擁有者過期的。
+func (q *Queries) RecurringForget(ctx context.Context, arg RecurringForgetParams) error {
+	_, err := q.db.Exec(ctx, recurringForget, arg.ID, arg.UserID, arg.NowMs)
+	return err
 }
 
 const recurringGet = `-- name: RecurringGet :one
@@ -298,7 +333,7 @@ func (q *Queries) RecurringPlaces(ctx context.Context, arg RecurringPlacesParams
 }
 
 const recurringPosted = `-- name: RecurringPosted :exec
-UPDATE recurring SET last_generated = $1::text, updated_at = $2::bigint WHERE id = $3
+UPDATE recurring SET last_generated = $1::text, updated_at = GREATEST(updated_at, $2::bigint) WHERE id = $3
 `
 
 type RecurringPostedParams struct {
@@ -307,8 +342,97 @@ type RecurringPostedParams struct {
 	ID            string
 }
 
+// 版本只往前。剛換過內容就入帳時，兩次在同一毫秒，不能蓋回比較小的時間。
 func (q *Queries) RecurringPosted(ctx context.Context, arg RecurringPostedParams) error {
 	_, err := q.db.Exec(ctx, recurringPosted, arg.LastGenerated, arg.NowMs, arg.ID)
+	return err
+}
+
+const recurringPostings = `-- name: RecurringPostings :many
+SELECT t.id, t.type, COALESCE(t.scheduled_date, '')::text AS scheduled_date, COALESCE(t.linked_id, '')::text AS linked_id,
+       COALESCE(t.twd_amount, 0)::float8 AS twd_amount, COALESCE(t.original_amount, 0)::float8 AS original_amount, COALESCE(t.currency, '')::text AS currency,
+       COALESCE((SELECT f.twd_amount FROM transactions f WHERE f.id = NULLIF(t.linked_id, '') AND f.is_fx_fee = 1), 0)::float8 AS fee,
+       (t.updated_at IS DISTINCT FROM t.created_at
+        OR EXISTS (SELECT 1 FROM expense_invoices i WHERE i.transaction_id = t.id)
+        OR EXISTS (SELECT 1 FROM transaction_attachments a WHERE a.transaction_id IN (t.id, NULLIF(t.linked_id, '')))
+        OR EXISTS (SELECT 1 FROM transaction_tag_links l WHERE l.transaction_id = t.id))::boolean AS touched
+  FROM transactions t
+ WHERE t.user_id = $1 AND t.source_recurring_id = $2::text AND t.is_fx_fee = 0
+ ORDER BY t.scheduled_date, t.id
+`
+
+type RecurringPostingsParams struct {
+	UserID string
+	ID     string
+}
+
+type RecurringPostingsRow struct {
+	ID             string
+	Type           string
+	ScheduledDate  string
+	LinkedID       string
+	TwdAmount      float64
+	OriginalAmount float64
+	Currency       string
+	Fee            float64
+	Touched        bool
+}
+
+// 一筆固定收支入過的帳，不含手續費。touched 代表使用者改過、綁了發票、附了照片或加了標籤，不能收回。
+// 手續費只能跟著原交易改，照片可以附在手續費上。金額用來分辨使用者有沒有改成實際扣的數字。
+func (q *Queries) RecurringPostings(ctx context.Context, arg RecurringPostingsParams) ([]RecurringPostingsRow, error) {
+	rows, err := q.db.Query(ctx, recurringPostings, arg.UserID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecurringPostingsRow{}
+	for rows.Next() {
+		var i RecurringPostingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.ScheduledDate,
+			&i.LinkedID,
+			&i.TwdAmount,
+			&i.OriginalAmount,
+			&i.Currency,
+			&i.Fee,
+			&i.Touched,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recurringRemember = `-- name: RecurringRemember :exec
+INSERT INTO mcp_transaction_idempotency
+  (id, credential_id, ledger_id, user_id, idempotency_key, transaction_id, linked_transaction_id, response_json, created_at, expires_at)
+VALUES ('recurring:' || $1::text, 'recurring', '', $2, $1::text, $1::text, '', '{}', $3::bigint, $4::bigint)
+ON CONFLICT (credential_id, ledger_id, idempotency_key) DO UPDATE
+   SET user_id = EXCLUDED.user_id, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at
+`
+
+type RecurringRememberParams struct {
+	ID        string
+	UserID    string
+	SentAt    int64
+	ExpiresAt int64
+}
+
+// 固定收支沒有欄位可以記這件事，舊的資料庫也不能加，所以借用 MCP 防重複的表。credential_id 固定是 recurring，不會和 MCP 的憑證相同。
+func (q *Queries) RecurringRemember(ctx context.Context, arg RecurringRememberParams) error {
+	_, err := q.db.Exec(ctx, recurringRemember,
+		arg.ID,
+		arg.UserID,
+		arg.SentAt,
+		arg.ExpiresAt,
+	)
 	return err
 }
 
@@ -335,6 +459,39 @@ func (q *Queries) RecurringSetActive(ctx context.Context, arg RecurringSetActive
 	return err
 }
 
+const recurringStopped = `-- name: RecurringStopped :many
+SELECT r.id FROM recurring r
+  LEFT JOIN categories c ON c.id = r.category_id AND c.user_id = r.user_id
+  LEFT JOIN accounts a ON a.id = r.account_id AND a.user_id = r.user_id
+ WHERE r.user_id = $1
+   AND (COALESCE(r.needs_attention, 0) <> 0
+        OR (COALESCE(r.category_id, '') <> '' AND c.id IS NULL)
+        OR (COALESCE(r.account_id, '') <> '' AND a.id IS NULL)
+        OR (r.type = 'expense' AND a.is_active IS NOT DISTINCT FROM 0 AND a.id IS NOT NULL
+            AND (COALESCE(a.category, '') = 'credit_card' OR COALESCE(a.account_type, '') = '信用卡')))
+`
+
+// 不會入帳的固定收支，見 recurring.Stopped。條件和 post.go 入帳時相同。
+func (q *Queries) RecurringStopped(ctx context.Context, userID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, recurringStopped, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recurringTimezone = `-- name: RecurringTimezone :one
 SELECT COALESCE((SELECT COALESCE(u.timezone, '') FROM users u WHERE u.id = $1),
                 (SELECT l.timezone FROM financial_ledgers l WHERE l.data_owner_id = $1 LIMIT 1), '')::text
@@ -350,14 +507,15 @@ func (q *Queries) RecurringTimezone(ctx context.Context, ownerID string) (string
 
 const recurringUpdate = `-- name: RecurringUpdate :exec
 UPDATE recurring
-   SET amount = $1, category_id = $2, account_id = $3, frequency = $4,
-       start_date = $5::text, note = $6::text, currency = $7::text, fx_rate = $8::text,
-       fx_fee = $9::numeric, exclude_from_stats = $10::bigint, last_generated = $11,
-       needs_attention = 0, updated_at = $12::bigint
- WHERE id = $13 AND user_id = $14
+   SET type = $1, amount = $2, category_id = $3, account_id = $4, frequency = $5,
+       start_date = $6::text, note = $7::text, currency = $8::text, fx_rate = $9::text,
+       fx_fee = $10::numeric, exclude_from_stats = $11::bigint, last_generated = $12,
+       needs_attention = 0, updated_at = $13::bigint
+ WHERE id = $14 AND user_id = $15
 `
 
 type RecurringUpdateParams struct {
+	Type             string
 	Amount           float64
 	CategoryID       *string
 	AccountID        *string
@@ -376,6 +534,7 @@ type RecurringUpdateParams struct {
 
 func (q *Queries) RecurringUpdate(ctx context.Context, arg RecurringUpdateParams) error {
 	_, err := q.db.Exec(ctx, recurringUpdate,
+		arg.Type,
 		arg.Amount,
 		arg.CategoryID,
 		arg.AccountID,

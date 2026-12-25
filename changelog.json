@@ -1,6 +1,27 @@
 {
-  "currentVersion": "8.0.0",
+  "currentVersion": "8.0.1",
   "releases": [
+    {
+      "version": "8.0.1",
+      "date": "2026-12-25",
+      "title": "大螢幕排滿整個畫面",
+      "type": "fixed",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "視窗放到最大時，右上角的「記一筆」等按鈕會貼齊右邊，內容也用滿整個寬度。以前大螢幕的右邊會空一大塊。"
+        },
+        {
+          "tag": "improved",
+          "text": "大螢幕會多排一欄：首頁的最近交易與花在哪裡並排，分類、帳戶、預算、報表、投資與後台也不用捲那麼多。"
+        },
+        {
+          "tag": "improved",
+          "text": "熱力圖在大螢幕會放大，一整年剛好排滿。"
+        }
+      ]
+    },
     {
       "version": "8.0.0",
       "date": "2026-12-25",

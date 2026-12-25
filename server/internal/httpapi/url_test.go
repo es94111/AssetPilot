@@ -41,6 +41,20 @@ func TestCleanURLRedirects(t *testing.T) {
 	}
 }
 
+func TestRedirectQueryIsNotCached(t *testing.T) {
+	e := newEntry(t, nil)
+	for _, target := range []string{"/settings/ledgers?invite=sample", "/settings/ledgers/?invite=sample", "//login?code=sample"} {
+		w := e.do("GET", target)
+		h := w.Result().Header
+		if !strings.Contains(h.Get("Location"), "sample") || h.Get("Cache-Control") != "private, no-store" {
+			t.Errorf("%s 的轉址應保留參數並禁止快取，得到 %v", target, h)
+		}
+	}
+	if w := e.do("GET", "/icons/"); w.Code != 308 || w.Result().Header.Get("Cache-Control") != "" {
+		t.Errorf("不帶參數的永久轉址應保留原有標頭，得到 %v", w.Header())
+	}
+}
+
 func TestCleanURLNormalizes(t *testing.T) {
 	e := newEntry(t, nil)
 	for target, want := range map[string]string{

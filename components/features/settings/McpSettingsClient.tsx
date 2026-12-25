@@ -38,7 +38,9 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
   const origin = useOrigin(), address = `${origin}/api/mcp`;
   const connections = useHomeData<{ connections: Connection[] | null }>(CONNECTIONS_URL);
   const credentials = useHomeData<{ credentials: Credential[] | null }>(CREDENTIALS_URL);
-  const [opened, setOpened] = useState('');
+  // 每次打開都重新載入該連線的設定。關閉時保留元件，讓抽屜完成動畫與焦點復原。
+  const [editor, setEditor] = useState({ id: '', revision: 0 });
+  const closeEditor = () => setEditor((state) => ({ ...state, id: '' }));
   const [form, setForm] = useState<{ key: number; open: boolean } | null>(null);
   const [secret, setSecret] = useState<Secret | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
@@ -58,12 +60,13 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
   const used = (item: { lastUsedAt: string | null }) => (item.lastUsedAt ? t('ui.api.lastUsedAt', { time: when(item.lastUsedAt) }) : t('ui.api.neverUsed'));
   const can = (item: AiLink) => {
     const extra = [item.allowCreate && t('ui.ai.can.createShort'), item.allowUpdateNote && t('ui.ai.can.noteShort')].filter(Boolean).join('、');
+    if (item.readTools) return [`${t('ui.ai.sheet.read')} ${item.readTools.length}`, extra].filter(Boolean).join('・');
     return extra ? t('ui.ai.can.readAnd', { list: extra }) : t('ui.ai.can.read');
   };
 
   const askCut = (item: AiLink) => {
     const oauth = item.kind === 'oauth';
-    setOpened('');
+    closeEditor();
     setConfirm({
       title: t(oauth ? 'ui.ai.cut.title' : 'ui.ai.pat.revokeTitle'), name: item.name, detail: used(item), action: t(oauth ? 'ui.ai.cut.action' : 'ui.api.revoke'),
       effects: oauth ? [t('ui.ai.cut.effect'), t('ui.ai.cut.again'), t('ui.ai.cut.keep')] : [t('ui.ai.pat.revokeEffect'), t('ui.ai.pat.revokeNoUndo'), t('ui.ai.cut.keep')],
@@ -84,7 +87,7 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
             {links.map((item) => (
               <li key={item.key}>
                 <Row
-                  icon={<Glyph icon={item.kind === 'oauth' ? Bot : KeyRound} />} title={item.name} onClick={() => setOpened(item.key)}
+                  icon={<Glyph icon={item.kind === 'oauth' ? Bot : KeyRound} />} title={item.name} onClick={() => setEditor(({ revision }) => ({ id: item.key, revision: revision + 1 }))}
                   detail={<>{can(item)}<br />{item.kind === 'pat' && <>{t('ui.ai.list.personal')}・</>}{used(item)}</>}
                 />
               </li>
@@ -135,7 +138,7 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
           </Disclosure>
         </div>
       </Columns>
-      <AiSheet item={links.find(({ key }) => key === opened) ?? null} onClose={() => setOpened('')} onCut={askCut} />
+      <AiSheet key={editor.revision} item={links.find(({ key }) => key === editor.id) ?? null} onClose={closeEditor} onCut={askCut} />
       {form && (
         <CredentialForm
           key={form.key} open={form.open} onClose={() => setForm((now) => now && { ...now, open: false })}

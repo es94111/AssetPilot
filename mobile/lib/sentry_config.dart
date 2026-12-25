@@ -136,18 +136,8 @@ FutureOr<SentryEvent?> _scrubSensitiveData(SentryEvent event, Hint hint) {
 
   final request = event.request;
   if (request != null) {
-    // headers getter 為不可變副本，須整份替換才能移除機敏標頭。
-    request.headers = Map<String, String>.of(request.headers)
-      ..removeWhere((key, _) {
-        final lower = key.toLowerCase();
-        return lower == 'authorization' ||
-            lower == 'cookie' ||
-            lower == 'set-cookie';
-      });
-    // SentryHttpClient 擷取失敗請求（如 5xx）為事件時，會把查詢字串放進
-    // request.queryString，可能挾帶使用者搜尋關鍵字；一律清除不送第三方。
-    request.queryString = null;
-    request.fragment = null;
+    // 只保留診斷需要的欄位。網址路徑、Cookie、帳本標頭與請求本文都可能含個資。
+    event.request = SentryRequest(method: request.method);
   }
   return event;
 }
@@ -167,13 +157,21 @@ bool _isTransientHandshakeFailure(SentryEvent event) {
   });
 }
 
-/// 移除 HTTP 麵包屑中的查詢字串與片段（搜尋關鍵字等可能機敏內容），
-/// 保留路徑／方法／狀態碼／耗時等效能診斷所需資訊。
+/// HTTP 診斷只記錄方法、狀態和耗時，避免 URL 的路徑攜帶帳本或交易編號。
 Breadcrumb? _scrubHttpBreadcrumb(Breadcrumb? breadcrumb, Hint hint) {
-  if (breadcrumb?.category == 'http') {
-    breadcrumb?.data
-      ?..remove('http.query')
-      ..remove('http.fragment');
+  if (breadcrumb != null && breadcrumb.category == 'http') {
+    breadcrumb.message = null;
+    breadcrumb.data = {
+      for (final entry
+          in breadcrumb.data?.entries ?? const <MapEntry<String, dynamic>>[])
+        if (const {
+          'method',
+          'status_code',
+          'duration',
+          'duration_ms',
+        }.contains(entry.key))
+          entry.key: entry.value,
+    };
   }
   return breadcrumb;
 }
@@ -185,6 +183,17 @@ FutureOr<SentryTransaction?> _scrubHttpSpans(
   Hint hint,
 ) {
   for (final span in transaction.spans) {
+    if (span.context.operation.startsWith('http')) {
+      span.context.description = 'HTTP';
+      span.data.removeWhere(
+        (key, _) =>
+            key.startsWith('url.') ||
+            key == 'url' ||
+            key == 'http.url' ||
+            key == 'http.target' ||
+            key == 'http.route',
+      );
+    }
     span.data
       ..remove('http.query')
       ..remove('http.fragment');

@@ -65,16 +65,16 @@ func Settle(log *slog.Logger, r *http.Request, resp *Response, err error) *Respo
 	case errors.As(err, &reject):
 		return reject.Response
 	case r.Context().Err() == nil && store.IsUnavailable(err):
-		log.Warn("資料庫無法連線", "method", r.Method, "path", r.URL.Path, "err", err)
+		log.Warn("資料庫無法連線", "method", r.Method, "path", obs.RequestPath(r), "err", err)
 		return failure(http.StatusServiceUnavailable, `{"error":"資料庫目前無法連線，請稍後再試","code":"DATABASE_UNAVAILABLE"}`)
 	case errors.Is(err, store.ErrLedgerGone):
 		return failure(http.StatusNotFound, `{"error":"找不到帳本或沒有存取權"}`)
 	case store.IsBadText(err): // 正常的輸入不會有空字元，不必當成伺服器錯誤。Node 會回 500
 		return failure(http.StatusBadRequest, `{"error":"內容含有無法儲存的字元"}`)
 	case r.Context().Err() != nil:
-		log.Debug("使用者已離開，請求中止", "method", r.Method, "path", r.URL.Path)
+		log.Debug("使用者已離開，請求中止", "method", r.Method, "path", obs.RequestPath(r))
 	default:
-		log.Error("請求處理失敗", "method", r.Method, "path", r.URL.Path, "err", err)
+		log.Error("請求處理失敗", "method", r.Method, "path", obs.RequestPath(r), "err", err)
 		obs.Capture(r, err)
 	}
 	return failure(http.StatusInternalServerError, `{"error":"伺服器發生錯誤，請稍後再試"}`)
@@ -90,7 +90,7 @@ func Serve(log *slog.Logger, h Handler) http.HandlerFunc {
 		resp, err := Call(h, r)
 		drain(r)
 		if err := compress(r, Settle(log, r, resp, err)).send(w); err != nil {
-			log.Debug("回應沒有完整送出", "method", r.Method, "path", r.URL.Path, "err", err)
+			log.Debug("回應沒有完整送出", "method", r.Method, "path", obs.RequestPath(r), "err", err)
 		}
 	}
 }

@@ -97,7 +97,7 @@ func TestNodeClientConnects(t *testing.T) {
 	if err := json.Unmarshal(out, &v); err != nil {
 		t.Fatal(err)
 	}
-	if v.Server != (implementation{serverName, serverVersion}) || v.Version != supportedVersions[0] || len(v.Tools) != len(catalog) || len(v.Capabilities) != 1 || v.Created.IsError || len(v.Created.Content) != 1 {
+	if v.Server != (implementation{serverName, "0.0"}) || v.Version != supportedVersions[0] || len(v.Tools) != len(catalog) || len(v.Capabilities) != 1 || v.Created.IsError || len(v.Created.Content) != 1 {
 		t.Errorf("得到 %s", out)
 	}
 }

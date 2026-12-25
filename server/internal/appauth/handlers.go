@@ -2,8 +2,8 @@ package appauth
 
 import (
 	"errors"
+	"mime"
 	"net/http"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -43,7 +43,8 @@ func (s *Service) create(r *http.Request, id auth.Identity) (*httpapi.Response, 
 // exchange 用票券換取登入。只收 JSON 可以擋掉其他網站用表單送來的請求；
 // 來源的檢查見 config.SignInOrigin。
 func (s *Service) exchange(r *http.Request) (*httpapi.Response, error) {
-	if !strings.Contains(strings.ToLower(httpapi.Header(r.Header, "Content-Type")), "application/json") {
+	mediaType, _, err := mime.ParseMediaType(httpapi.Header(r.Header, "Content-Type"))
+	if len(r.Header.Values("Content-Type")) != 1 || err != nil || mediaType != "application/json" {
 		return nil, httpapi.Reject(http.StatusUnsupportedMediaType, "不支援的請求格式")
 	}
 	if !config.SignInOrigin(s.d.Env, r.Header) {

@@ -117,6 +117,20 @@ test('scrubSentryBreadcrumb 與 scrubSentrySpan 清除 query／fragment／user �
   });
 });
 
+test('換頁記錄、來源標頭與效能描述不保留登入回呼或邀請參數', () => {
+  const event = scrubSentryEvent({
+    request: { headers: { Referer: 'https://asset.example/login?returnTo=private', 'X-Ledger-Id': 'personal:private' } },
+    breadcrumbs: [{
+      category: 'navigation',
+      data: { from: '/app/google-callback?code=private#frag', to: '/settings/ledgers?invite=private' },
+    }],
+  });
+  assert.deepEqual(event.request.headers, { Referer: 'https://asset.example/login' });
+  assert.deepEqual(event.breadcrumbs[0].data, { from: '/app/google-callback', to: '/settings/ledgers' });
+  const span = scrubSentrySpan({ description: 'POST /api/app/auth-ticket?deviceNonce=private#frag' });
+  assert.equal(span.description, 'POST /api/app/auth-ticket');
+});
+
 test('parseSentryTracesSampleRate 預設與夾值', () => {
   assert.equal(parseSentryTracesSampleRate(undefined), 0.1);
   assert.equal(parseSentryTracesSampleRate(''), 0.1);

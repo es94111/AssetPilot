@@ -2,6 +2,8 @@ package webhooks
 
 import (
 	"context"
+	"crypto/tls"
+	"encoding/json/v2"
 	"io"
 	"net"
 	"net/http"
@@ -85,6 +87,42 @@ func sender(n *network) *Service {
 
 func testMessage(url string) message {
 	return message{url: url, secret: "whsec_test", id: "dl_1", event: "transaction.updated", body: `{"id":"tx1","note":"午餐 <&>"}`}
+}
+
+func TestAuditMetadataOmitsWebhookURL(t *testing.T) {
+	sub := subscription{ID: "sub", URL: "https://hooks.example.test/private-path?token=private-query", Events: []string{"transaction.created"}}
+	got, err := json.Marshal(metadata(sub))
+	if err != nil || string(got) != `{"webhook_subscription_id":"sub","webhook_events":"transaction.created"}` {
+		t.Error("稽核只能記錄訂閱編號與事件名稱")
+	}
+}
+
+func TestEmbeddedIPv4Prefixes(t *testing.T) {
+	for _, ip := range []string{"::808:808", "::ffff:808:808", "::ffff:0:808:808", "64:ff9b::808:808"} {
+		if IsBlockedIPAddress(ip) {
+			t.Errorf("誤擋公開位址 %s", ip)
+		}
+	}
+	if !IsBlockedIPAddress("::1234:808:808") {
+		t.Error("其他保留前綴不能只看最後 32 位元")
+	}
+}
+
+func TestPinnedTransportIsolatesTLSSettings(t *testing.T) {
+	base := &http.Transport{
+		DialTLS: func(string, string) (net.Conn, error) { return nil, net.ErrClosed }, //nolint:staticcheck // 確認舊版連線函式也不會被沿用
+		TLSClientConfig: &tls.Config{
+			ServerName: "unrelated.example.test", Certificates: []tls.Certificate{{}}, MinVersion: tls.VersionTLS13,
+		},
+	}
+	pinned := newTransport(base, netip.MustParseAddr(publicIPv4), nil)
+	cfg := pinned.TLSClientConfig
+	if pinned.DialTLS != nil || pinned.DialTLSContext != nil { //nolint:staticcheck // 同上
+		t.Error("自訂 TLS 連線不能略過已檢查的位址")
+	}
+	if cfg.ServerName != "" || len(cfg.Certificates) != 0 || cfg.MinVersion != tls.VersionTLS13 || base.TLSClientConfig.ServerName == "" {
+		t.Error("必須驗證實際主機，不得外送共用用戶端憑證或修改其設定")
+	}
 }
 
 func TestDeliveredRequest(t *testing.T) {

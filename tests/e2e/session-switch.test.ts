@@ -126,6 +126,30 @@ test('signing in as someone else on another tab replaces what this tab shows', a
   }
 });
 
+test('signing in again as the same person on another tab keeps what is being typed here', async ({ authedPage: page, testUser }) => {
+  await page.goto('/finance/transactions');
+  await expect(ledger(page)).toHaveValue(`personal:${testUser.id}`);
+  await page.getByRole('banner').getByRole('button', { name: '記一筆', exact: true }).click();
+  const amount = page.getByRole('dialog', { name: '記一筆' }).locator('#transaction-amount');
+  await amount.fill('321');
+  const other = await page.context().newPage();
+  await other.goto('/offline');
+  // 登入頁登入成功後送出的訊號，和 LoginClient 的 enterApp 相同。
+  const asked = page.waitForResponse('**/api/users/me');
+  await other.evaluate(() => localStorage.setItem('assetpilot.offlineQueue.auth', JSON.stringify({ userId: null, nonce: 'again' })));
+  await asked;
+  await expect.poll(() => other.evaluate(() => JSON.parse(localStorage.getItem('assetpilot.offlineQueue.auth')!).userId)).toBe(testUser.id);
+  await expect(amount).toHaveValue('321');
+});
+
+test('signing out on another tab takes this tab away from the data', async ({ authedPage: page, testUser }) => {
+  await page.goto('/finance/transactions');
+  await expect(ledger(page)).toHaveValue(`personal:${testUser.id}`);
+  const other = await page.context().newPage();
+  await signOut(other);
+  await expect(page).toHaveURL(/\/login(\?|$)/);
+});
+
 test('a changed account is noticed on the next page even without a signal', async ({ authedPage: page, testUser, baseURL }) => {
   const next = await createE2ETestUser();
   try {

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-8.0.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-8.1.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
@@ -201,7 +201,7 @@ v7 的伺服器改用 Go，資料庫結構、登入狀態、Passkey 與加密金
 2. 確認 `DIRECT_URL` 可以連線。沒有使用連線池代理時請留空。v6 只在備份與還原時使用它，v7 啟動時也會用到，連不上時網站會一直回 503。
 3. 確認每個帳號都有 Google 或 Passkey 登入。v7 不提供 Apple 登入，只用 Apple 的帳號要先新增 Passkey 或連結 Google。Android App 有設定 `PLAY_INTEGRITY_ENFORCE=true` 時請先改成 `false`：v6 的 App 在登入前拿不到檢查碼，這項檢查在 v7 才會第一次真正執行。觀察幾天，登入稽核沒有 `integrity_` 開頭的失敗之後再打開。
 4. 下載一份加密的整庫備份，並保留到確認新版正常為止。
-5. 把交易照片移到磁碟區。照片預設存在容器裡，只有自己設定過 S3 的人不用做這一步。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會**永久消失**。
+5. 把交易照片移到磁碟區。照片預設存在容器裡，只有自己設定過 S3 的人不用做這一步。v6 的 Compose 設定沒有掛載照片資料夾，重新建立容器時照片會**永久消失**。照片資料夾本身可以是符號連結，但裡面不能有指向外面的連結，v8.1.0 起會拒絕讀取，請改用掛載。
 
    先停止網站，之後才不會有人再上傳漏掉的照片。停止的容器仍然可以複製檔案，第 6 步會用新版重新啟動。`assetpilot_` 是 Compose 專案的名稱，請用 `docker volume ls` 核對。
 
@@ -551,6 +551,8 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### AI 助理整合（MCP）
 
+[遠端 MCP 操作手冊](docs/mcp-tools.md)列出 17 個查詢與 3 個選用的寫入工具，包含每項工具的參數、範例和錯誤處理。既有的讀取授權也能查詢標籤、儲蓄目標及還款計畫。需要維護更多帳本資料時，支援本機程式的用戶端可以改用[本機 MCP 轉接器](docs/ledger-api.md)，依 API Token 權限提供最多 133 個工具。下列權限開關適用於遠端連線。
+
 - **MCP OAuth 2.1**：在 ChatGPT、Claude 等工具輸入 `https://<你的網域>/api/mcp`，透過瀏覽器登入 AssetPilot、確認權限並完成連線；完整支援 PKCE S256、rotating refresh token
 - **AI 記帳寫入**（可選）：在個別憑證開啟允許建立後，AI 可使用 `create_transaction` 或 `create_credit_card_repayment`。開啟允許更新備註則可使用 `update_transaction_note`。工具沒有刪除權限。
 - **逐憑證權限**：寫入能力預設關閉，在「設定 → AI 工具」逐一開關，也可以在這裡中斷連線
@@ -593,10 +595,10 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 
 ### API Token 與 Webhook（第三方自動化整合）
 
-除 MCP 之外，也提供通用 REST 整合介面，讓使用者自行串接自動化流程（issue #258）。
+先用[操作手冊](docs/ledger-api.md)查詢權限和帳本，再查[150 個公開操作與網頁對照表](docs/api-index.md)和 [OpenAPI 欄位規格](asset_openapi.yaml)。既有 37 個操作保留原有權限。新增的 113 個帳本操作使用 `/api/v1/ledger/`，須另外選取對應權限。v8.1.0 起提供。
 
 - **API Token**：於 `POST /api/user/api-tokens` 建立，明文僅回傳一次，儲存時只留 SHA-256 雜湊；
-  逐 Token 的權限範圍（`transactions:read`／`transactions:write`／`webhooks:manage`），以
+  各 Token 可選擇 28 種權限中的必要項目，以
   `Authorization: Bearer ap_api_…` 呼叫。每個帳號最多 20 組啟用中的 Token，可設定到期時間與撤銷。
 - **公開 REST 端點**：`GET /api/v1/transactions`（需 `transactions:read`）列出交易、
   `POST /api/v1/transactions`（需 `transactions:write`）新增交易並觸發 `transaction.created` Webhook。

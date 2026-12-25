@@ -134,6 +134,9 @@ func parseEndpoint(value string) (target, error) {
 	case port != "" && number != 443:
 		return target{}, invalid("推播端點必須使用 HTTPS 標準連接埠")
 	}
+	if strings.ContainsFunc(host, func(r rune) bool { return r > 127 }) {
+		return target{}, invalid("不支援此推播服務端點")
+	}
 	if host = strings.ToLower(host); !supported(host) {
 		return target{}, invalid("不支援此推播服務端點")
 	}

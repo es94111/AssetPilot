@@ -18,6 +18,38 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
+func TestRestoreFormLimit(t *testing.T) {
+	whole := upload(t, []byte("backup"), testPhrase)
+	body, err := io.ReadAll(whole.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 多一個不使用的欄位，檔案和密語都已經收完。
+	prefix := string(body[:len(body)-4]) + "\r\nContent-Disposition: form-data; name=\"extra\"\r\n\r\n"
+	for _, c := range []struct {
+		body  string
+		limit int64
+		code  string
+	}{
+		{string(body), int64(len(body)), ""},
+		{string(body) + "x", int64(len(body)), "too_large"},
+		{prefix + strings.Repeat("x", 4096), int64(len(prefix)) + 10, "too_large"},
+		{prefix + "cut", int64(len(prefix)) + 10, "incomplete_upload"},
+	} {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/database/import", strings.NewReader(c.body))
+		r.ContentLength = -1
+		r.Header.Set("Content-Type", whole.Header.Get("Content-Type"))
+		file, phrase, err := readRestoreLimited(r, c.limit)
+		if c.code == "" {
+			if err != nil || string(file) != "backup" || phrase != testPhrase {
+				t.Errorf("剛好到上限應可讀取：%v", err)
+			}
+		} else if input, ok := errors.AsType[*InputError](err); !ok || input.Code != c.code || file != nil || phrase != "" {
+			t.Errorf("應拒絕整份表單，預期 %s，得到 %v", c.code, err)
+		}
+	}
+}
+
 // sending 是用真正的連線上傳到一半的還原檔。
 type sending struct {
 	t testing.TB

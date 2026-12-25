@@ -146,7 +146,7 @@ func (s *Service) VerifyStepUpReauth(r *http.Request, id auth.Identity, body jsi
 		return stepUpDenied(http.StatusForbidden, msgReauth)
 	}
 	issued, ok := s.challenges.take(forAccount, key)
-	if !ok || issued.userID != id.ActorID {
+	if !ok || !issued.matchesSession(id) {
 		return stepUpDenied(http.StatusBadRequest, msgBadChallenge)
 	}
 	assertion, parseErr := passkey.ParseAssertion(body["authentication"])

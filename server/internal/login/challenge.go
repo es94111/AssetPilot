@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 )
@@ -14,7 +15,7 @@ type purpose int
 
 const (
 	forLogin    purpose = iota
-	forAccount          // 已登入的人新增 Passkey，或重新驗證身分
+	forAccount          // 新增 Passkey 或重新驗證身分，binding 是登入工作階段的 ID
 	forRecovery         // binding 是復原工作階段的 ID
 	forSetup            // binding 是首次設定憑證的雜湊
 	purposes
@@ -29,6 +30,11 @@ type challenge struct {
 	value, userID, binding string
 	// fresh 表示發出時已經確認過是本人，用它登記 Passkey 不必再驗證，中途超過五分鐘也能完成。
 	fresh bool
+}
+
+// 挑戰碼和發出當下的身分確認只適用於同一次登入。
+func (c challenge) matchesSession(id auth.Identity) bool {
+	return c.userID == id.ActorID && c.binding != "" && c.binding == id.SessionID
 }
 
 type challenges [purposes]*httpapi.TTLMap[string, challenge]

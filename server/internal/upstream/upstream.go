@@ -4,6 +4,7 @@ package upstream
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 	"unicode/utf16"
 )
@@ -33,6 +35,11 @@ type Error struct {
 func (e *Error) Error() string { return e.Message }
 func (e *Error) Unwrap() error { return e.Cause }
 
+// sameHost 比對主機與連接埠。大小寫不同、有沒有寫出 :443，都是同一台。
+func sameHost(a, b *url.URL) bool {
+	return strings.EqualFold(a.Hostname(), b.Hostname()) && cmp.Or(a.Port(), "443") == cmp.Or(b.Port(), "443")
+}
+
 // Get 送出 GET 並讀完內容，對應 fetch(url, { headers, signal: AbortSignal.timeout(timeout) })。
 // 期限包含讀取內容的時間。狀態碼不是 2xx 時回傳 StatusError。
 func Get(ctx context.Context, client *http.Client, timeout time.Duration, address string, headers map[string]string) ([]byte, error) {
@@ -47,7 +54,22 @@ func Get(ctx context.Context, client *http.Client, timeout time.Duration, addres
 	for name, value := range headers {
 		req.Header.Set(name, value)
 	}
-	res, err := client.Do(req)
+	// 報價服務可能在同一站調整路徑。不能換站、降級為 HTTP，或讓標準庫把
+	// 含有匯率金鑰的網址當作 Referer。保留呼叫端的限制與標準庫的轉址上限。
+	local := *client
+	local.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 10 || next.URL.Scheme != "https" || !sameHost(next.URL, req.URL) || next.URL.User != nil {
+			return http.ErrUseLastResponse
+		}
+		if req.Header.Get("Referer") == "" {
+			next.Header.Del("Referer")
+		}
+		if client.CheckRedirect != nil {
+			return client.CheckRedirect(next, via)
+		}
+		return nil
+	}
+	res, err := local.Do(req)
 	if err != nil {
 		return nil, failed(err)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -18,6 +19,8 @@ type handlers struct{ d *core.Deps }
 // Register 登記 GET /api/calendar，屬於 reports 群組。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("reports", "GET /api/calendar", d.Access.User(handlers{d}.show))
+
+	apitoken.BindLedger(rt, d, "GET /api/calendar", handlers{d}.show, apitoken.ReportsRead, apitoken.PlanningRead, apitoken.TransactionsRead, apitoken.InvestmentsRead) // 有固定收支的排程
 }
 
 type apiError struct {

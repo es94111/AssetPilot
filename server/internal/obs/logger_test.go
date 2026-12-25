@@ -44,6 +44,8 @@ func TestScrub(t *testing.T) {
 		"redis":         "redis://:" + hush + "@cache:6379",
 		"網址帳密":          "GET https://user:" + hush + "@example.com/path",
 		"Bearer":        "sent Bearer " + hush,
+		"Bearer 與定位字元":  "Bearer\t" + hush,
+		"單獨編碼的參數":       "invite%3D" + hush,
 		"Authorization": "Authorization: Basic " + hush + "==",
 		"Cookie":        "Cookie: theme=dark; authToken=" + hush + "; other=1",
 		"標頭 map":        fmt.Sprint(http.Header{"Cookie": {"a=" + hush}}),

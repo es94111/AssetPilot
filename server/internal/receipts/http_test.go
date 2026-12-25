@@ -173,6 +173,34 @@ func TestProviderReplies(t *testing.T) {
 	}
 }
 
+func TestProviderKeepsReceiptAtConfiguredEndpoint(t *testing.T) {
+	for _, name := range []string{"http", "ocrspace"} {
+		p := load(config.FromMap(map[string]string{
+			"RECEIPT_OCR_PROVIDER": name, "RECEIPT_OCR_ENDPOINT": "https://ocr.example.test/api", "RECEIPT_OCR_API_KEY": "test-key",
+		}))
+		s := &site{}
+		client := &http.Client{Transport: s}
+		s.answer(http.StatusTemporaryRedirect, "text/plain", "")
+		s.reply.Header.Set("Location", "https://other.example.test/scan")
+		_, err := p.recognize(t.Context(), client, []byte(photo), "image/png")
+		if err == nil || err.Error() != "OCR 供應商回應 307" || s.sent == nil || s.sent.URL.String() != p.endpoint || client.CheckRedirect != nil {
+			t.Errorf("%s 不應重送收據或更改共用用戶端：%v", name, err)
+		}
+	}
+}
+
+func TestProviderHidesReflectedSettings(t *testing.T) {
+	p := load(config.FromMap(map[string]string{"RECEIPT_OCR_PROVIDER": "ocrspace", "RECEIPT_OCR_API_KEY": "test-key"}))
+	for _, detail := range []string{p.key, p.endpoint, strings.Repeat("x", 118) + p.key} {
+		s := &site{}
+		s.answer(http.StatusOK, "application/json", `{"IsErroredOnProcessing":true,"ErrorMessage":"`+detail+`"}`)
+		_, err := p.recognize(t.Context(), &http.Client{Transport: s}, []byte(photo), "image/png")
+		if err == nil || err.Error() != "OCR.space 處理失敗" {
+			t.Error("供應商複述設定時應改用通用的錯誤訊息")
+		}
+	}
+}
+
 func TestConfiguration(t *testing.T) {
 	for _, c := range []struct {
 		provider, endpoint, key string

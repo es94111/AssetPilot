@@ -133,3 +133,23 @@ func NormalizeDate(s string) string {
 	}
 	return s
 }
+
+// time.Parse 單獨使用時也接受一位數的時、逗號小數點與超出範圍的時區。
+var grantTime = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$`)
+
+// GrantDeadline 解析編輯授權時明確指定的時間。null 表示清除期限。
+// 不沿用建立舊憑證時的寬鬆日期轉換，避免不存在的日期被順延。
+func GrantDeadline(raw any, now int64) (int64, bool) {
+	if raw == nil {
+		return 0, true
+	}
+	text, ok := raw.(string)
+	if !ok || !grantTime.MatchString(text) {
+		return 0, false
+	}
+	at, err := time.Parse(time.RFC3339Nano, text)
+	if err != nil || at.UnixMilli() <= now || at.UTC().Year() > 9999 {
+		return 0, false
+	}
+	return at.UnixMilli(), true
+}

@@ -63,7 +63,20 @@ func run(r io.Reader, spec []byte) error {
 		return err
 	}
 	defer check.validator.Release()
-	left.Inspect, right.Inspect = check.inspect("A"), check.inspect("B")
+	// Node 使用當時發布的契約，Go 仍須完整通過現行契約。兩站的內容也會逐項比對。
+	legacy := check
+	if path := os.Getenv("PARITY_NODE_SPEC"); path != "" && s.GoRoutes != "" {
+		original, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return readErr
+		}
+		legacy, err = newContract(original)
+		if err != nil {
+			return err
+		}
+		defer legacy.validator.Release()
+	}
+	left.Inspect, right.Inspect = legacy.inspect("A"), check.inspect("B")
 	left.Name, right.Name = "A 站（Node）", "B 站（Node）"
 	if s.GoRoutes != "" {
 		left.Name, right.Name = "Node", "Go"
@@ -105,6 +118,12 @@ func run(r io.Reader, spec []byte) error {
 		if closeErr := pipe.Close(); writeErr != nil || closeErr != nil {
 			return fmt.Errorf("無法傳送測試比對摘要")
 		}
+	}
+	if legacy != check {
+		if err := errors.Join(different, legacy.result(len(s.Cases)), check.result(len(s.Cases))); err != nil {
+			return err
+		}
+		check.total += legacy.total
 	}
 	if err := errors.Join(different, check.result(2*len(s.Cases))); err != nil {
 		return err

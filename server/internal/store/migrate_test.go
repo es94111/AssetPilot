@@ -85,6 +85,22 @@ func TestMigrateKeepsExistingData(t *testing.T) {
 	}
 }
 
+func TestUpgradeGrants(t *testing.T) {
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	testdb.Exec(t, s, "ALTER TABLE mcp_credentials DROP COLUMN read_tools")
+	testdb.Exec(t, s, "ALTER TABLE mcp_oauth_connections DROP COLUMN read_tools, DROP COLUMN expires_at")
+	testdb.Exec(t, s, `INSERT INTO mcp_oauth_connections(user_id,client_id,client_name,first_connected_at,last_used_at,allow_create,allow_update_note) VALUES ('u','c','AI',1,2,1,0)`)
+	for range 2 {
+		if err := s.Migrate(t.Context(), environment(s)); err != nil {
+			t.Fatal(err)
+		}
+		if !testdb.One[bool](t, s, `SELECT read_tools='*' AND expires_at=0 AND allow_create=1 AND allow_update_note=0 FROM mcp_oauth_connections WHERE user_id='u' AND client_id='c'`) {
+			t.Fatal("升級改變既有權限")
+		}
+	}
+}
+
 // ADM-07：結構不符時停止，連版本紀錄表都不建立。
 func TestMigrateRefusesOtherStructure(t *testing.T) {
 	t.Parallel()

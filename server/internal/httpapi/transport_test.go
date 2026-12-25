@@ -355,10 +355,12 @@ func TestAccessLogHasNoSecrets(t *testing.T) {
 	e.do("GET", "/login?code=SECRET1&invite=SECRET2", "Cookie", "authToken=SECRET3", "Authorization", "Bearer SECRET4", "X-Forwarded-For", "203.0.113.55")
 	e.do("GET", "/settings/ledgers?invite=SECRET5")
 	e.do("GET", "//login?code=SECRET6")
+	e.do("GET", "/login%3Fcode=SECRET7")
+	e.do("GET", "/login%23SECRET8")
 	if got := e.log.String(); strings.Contains(got, "SECRET") || strings.Contains(got, "203.0.113.55") {
 		t.Errorf("紀錄含有機密：%s", got)
 	}
-	if got := e.log.String(); !strings.Contains(got, `"method":"GET","path":"/login","status":201,"bytes":5`) || strings.Count(got, "\n") != 3 {
+	if got := e.log.String(); !strings.Contains(got, `"method":"GET","path":"/login","status":201,"bytes":5`) || strings.Count(got, "\n") != 5 {
 		t.Errorf("每個請求要有一筆紀錄：%s", got)
 	}
 	e.log.Reset()

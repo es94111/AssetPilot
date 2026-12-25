@@ -15,14 +15,16 @@
 //   - SDK 不支援新協定的批次請求。Node 任何版本都接受。
 //
 // 新增或修改工具時改 tools.go 的 catalog。同一份定義產生給 AI 工具看的 JSON Schema，也用來檢查參數。
-// AI 工具會記住這些內容，要和 Node 相同，由 testdata/cases/mcp.mjs 的標準答案核對。
+// 原有工具由 testdata/cases/mcp.mjs 的標準答案逐字核對。新增工具和說明調整見 PARITY.md。
 package mcpserver
 
 import (
+	"cmp"
 	"net/http"
 	"regexp"
 	"strings"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
@@ -31,8 +33,9 @@ import (
 // Register 登記 mcp 群組。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d, mcpauth.From(d)}
+	version := cmp.Or(config.AppVersion(), "0.0") // 映像裡的檔案不會變，啟動時讀一次
 	rt.API("mcp", "POST /api/mcp", h.guard(func(r *http.Request, who *mcpauth.Credential) (*httpapi.Response, error) {
-		return newEndpoint(d, who).respond(r), nil
+		return newEndpoint(d, who, version).respond(r), nil
 	}))
 	rt.API("mcp", "GET /api/mcp", h.guard(notAllowed))
 	rt.API("mcp", "DELETE /api/mcp", h.guard(notAllowed))

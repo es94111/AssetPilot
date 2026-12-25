@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -37,6 +38,11 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 		d.Access.LedgerWrite(h.importRows("import_categories", PhaseValidating, importCategories)))
 	rt.API("imports", "POST /api/transactions/import",
 		d.Access.LedgerWrite(h.importRows("import_transactions", stageUnknown, importTransactions)))
+
+	apitoken.BindLedger(rt, d, "GET /api/imports/progress", h.progress, apitoken.ActivityRead)
+	apitoken.BindLedger(rt, d, "POST /api/accounts/import", h.importRows("import_accounts", PhaseValidating, importAccounts), apitoken.BatchWrite, apitoken.AccountsWrite)
+	apitoken.BindLedger(rt, d, "POST /api/categories/import", h.importRows("import_categories", PhaseValidating, importCategories), apitoken.BatchWrite, apitoken.CategoriesWrite)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/import", h.importRows("import_transactions", stageUnknown, importTransactions), apitoken.BatchWrite, apitoken.TransactionsWrite, apitoken.AccountsWrite, apitoken.CategoriesWrite, apitoken.ActivityWrite)
 }
 
 func (h handlers) progress(_ *http.Request, id auth.Identity) (*httpapi.Response, error) {

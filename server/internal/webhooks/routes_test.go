@@ -156,8 +156,8 @@ func TestManagement(t *testing.T) {
 		}
 		s.expect("刪除", s.call("u1", "DELETE", base+"/"+sub.ID, ""), 200, deleted)
 		s.expect("再刪一次", s.call("u1", "DELETE", base+"/"+sub.ID, ""), 404, missing)
-		wantAudit := `webhook_subscription_create {"webhook_subscription_id":"` + sub.ID + `","webhook_url":"https://example.com/a%20b","webhook_events":"transaction.created transaction.deleted"}` + "\n" +
-			`webhook_subscription_update {"webhook_subscription_id":"` + sub.ID + `","webhook_url":"https://example.com/a%20b","webhook_events":"transaction.created transaction.updated transaction.deleted"}` + "\n" +
+		wantAudit := `webhook_subscription_create {"webhook_subscription_id":"` + sub.ID + `","webhook_events":"transaction.created transaction.deleted"}` + "\n" +
+			`webhook_subscription_update {"webhook_subscription_id":"` + sub.ID + `","webhook_events":"transaction.created transaction.updated transaction.deleted"}` + "\n" +
 			`webhook_subscription_delete {"webhook_subscription_id":"` + sub.ID + `"}`
 		if got := testdb.One[string](t, s.db, `SELECT string_agg(action || ' ' || metadata, E'\n' ORDER BY timestamp, CASE action WHEN 'webhook_subscription_create' THEN 0 WHEN 'webhook_subscription_update' THEN 1 ELSE 2 END)
 			FROM data_operation_audit_log WHERE user_id = 'u1' AND result = 'success' AND metadata LIKE '%' || $1 || '%'`, sub.ID); got != wantAudit {

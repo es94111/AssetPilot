@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -19,6 +20,11 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("reports", "GET /api/home", d.Access.User(handlers{d}.home))
 	rt.API("reports", "GET /api/net-worth", d.Access.User(handlers{d}.netWorth))
 	rt.API("reports", "GET /api/dashboard", d.Access.User(handlers{d}.show))
+
+	// 首頁有預算和即將入帳的固定收支，儀表板有儲蓄目標。
+	apitoken.BindLedger(rt, d, "GET /api/home", handlers{d}.home, apitoken.ReportsRead, apitoken.PlanningRead, apitoken.TransactionsRead, apitoken.AccountsRead, apitoken.InvestmentsRead, apitoken.InvoicesRead)
+	apitoken.BindLedger(rt, d, "GET /api/net-worth", handlers{d}.netWorth, apitoken.ReportsRead, apitoken.AccountsRead, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "GET /api/dashboard", handlers{d}.show, apitoken.ReportsRead, apitoken.PlanningRead, apitoken.AccountsRead, apitoken.TransactionsRead, apitoken.InvestmentsRead, apitoken.InvoicesRead)
 }
 
 var yearMonth = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)

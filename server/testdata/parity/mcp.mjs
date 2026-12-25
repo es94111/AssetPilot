@@ -1,4 +1,5 @@
-// 用 OAuth 授權的 AI 工具走一遍 17 個工具。接在 createMcp 之後、撤銷授權之前。
+// 用 OAuth 授權的 AI 工具走一遍 Node 與 Go 共有的 17 個工具。接在 createMcp 之後、撤銷授權之前。
+// tools/list 中 Go 新增的三個唯讀工具及說明調整由 parity.MCPToolStream 逐字驗證，呼叫見 TestOverviewTools。
 //
 // 比對的是完整的事件串流，欄位順序、數字寫法與錯誤文字都要相同。更多輸入的組合在
 // internal/mcpserver 的 TestSameAsNode，標頭與格式錯誤在 cases/mcp.mjs（API 文件還沒有列出這些狀態碼）。新增的識別碼兩站不同，出現在工具的文字結果裡，要先存成變數。

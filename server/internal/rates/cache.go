@@ -3,6 +3,7 @@ package rates
 import (
 	"context"
 	"errors"
+	"net/url"
 	"sync"
 	"time"
 
@@ -95,10 +96,16 @@ func (s *Service) fetchGlobal(ctx context.Context) any {
 		if key == "" {
 			key = "free"
 		}
-		data, err := upstream.GetJSON(ctx, s.d.HTTP, globalTimeout, "https://v6.exchangerate-api.com/v6/"+key+"/latest/TWD", nil)
+		data, err := upstream.GetJSON(ctx, s.d.HTTP, globalTimeout, "https://v6.exchangerate-api.com/v6/"+url.PathEscape(key)+"/latest/TWD", nil)
 		if err != nil {
-			// 不記網址，金鑰在裡面。
-			s.d.Log.Warn("匯率服務查詢失敗", "err", err, "cause", errors.Unwrap(err))
+			// 連線錯誤與 JSON 解析錯誤都可能帶出網址中的金鑰，只記錄失敗類型。
+			reason := "連線或回應格式錯誤"
+			if status, ok := errors.AsType[upstream.StatusError](err); ok {
+				reason = status.Error()
+			} else if errors.Is(err, context.DeadlineExceeded) {
+				reason = "逾時"
+			}
+			s.d.Log.Warn("匯率服務查詢失敗", "err", reason)
 			return last, nil
 		}
 		s.mu.Lock()

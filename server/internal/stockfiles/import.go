@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -43,6 +44,11 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("stocks", "POST /api/stock-dividends/import", d.Access.LedgerWrite(h.importRows("import_stock_dividends", importDividends)))
 	rt.API("stocks", "GET /api/stock-transactions/export", d.Access.User(h.exportTrades))
 	rt.API("stocks", "GET /api/stock-dividends/export", d.Access.User(h.exportDividends))
+
+	apitoken.BindLedger(rt, d, "GET /api/stock-transactions/export", h.exportTrades, apitoken.ExportRead, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "GET /api/stock-dividends/export", h.exportDividends, apitoken.ExportRead, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "POST /api/stock-transactions/import", h.importRows("import_stock_transactions", importTrades), apitoken.BatchWrite, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "POST /api/stock-dividends/import", h.importRows("import_stock_dividends", importDividends), apitoken.BatchWrite, apitoken.InvestmentsWrite)
 }
 
 // running 是進行中的匯入，對應兩個路由各自的 importLocks。

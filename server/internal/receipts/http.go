@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
@@ -30,6 +31,7 @@ type handlers struct{ d *core.Deps }
 // Register 登記收據辨識。只讀取資料，所以不順便執行自動入帳。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("transactions", "POST /api/transactions/receipt-ocr", d.Access.User(handlers{d}.scan, access.SkipAutomatic()))
+	apitoken.BindLedger(rt, d, "POST /api/transactions/receipt-ocr", handlers{d}.scan, apitoken.ReceiptsRecognize, apitoken.FilesRead)
 }
 
 var allowedTypes = []string{"image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "image/heic", "text/plain"}
@@ -78,7 +80,10 @@ func (h handlers) scan(r *http.Request, id auth.Identity) (*httpapi.Response, er
 			return nil, err
 		}
 		if image, err = h.stored(r.Context(), attachments.Row(row), p.maxBytes); err != nil {
-			return refused("image_unreadable", err.Error())
+			if errors.Is(err, errTooBig) {
+				return refused("image_unreadable", errTooBig.Error())
+			}
+			return refused("image_unreadable", "無法讀取收據影像")
 		}
 		mimeType, source = strings.ToLower(row.MimeType), "attachment"
 	} else {

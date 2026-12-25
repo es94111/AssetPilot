@@ -280,6 +280,7 @@ column	mcp_credentials.expires_at	d7a4624a091616e9
 column	mcp_credentials.id	728c20cb6abbffd6
 column	mcp_credentials.last_used_at	d7a4624a091616e9
 column	mcp_credentials.name	728c20cb6abbffd6
+column	mcp_credentials.read_tools	32f3af302cf102fe
 column	mcp_credentials.revoked_at	d7a4624a091616e9
 column	mcp_credentials.token_hash	728c20cb6abbffd6
 column	mcp_credentials.user_id	728c20cb6abbffd6
@@ -317,8 +318,10 @@ column	mcp_oauth_connections.allow_create	d4ff23f86f641276
 column	mcp_oauth_connections.allow_update_note	d4ff23f86f641276
 column	mcp_oauth_connections.client_id	728c20cb6abbffd6
 column	mcp_oauth_connections.client_name	728c20cb6abbffd6
+column	mcp_oauth_connections.expires_at	d4ff23f86f641276
 column	mcp_oauth_connections.first_connected_at	80e2aed42219cce0
 column	mcp_oauth_connections.last_used_at	80e2aed42219cce0
+column	mcp_oauth_connections.read_tools	32f3af302cf102fe
 column	mcp_oauth_connections.user_id	728c20cb6abbffd6
 column	mcp_oauth_tokens.client_id	728c20cb6abbffd6
 column	mcp_oauth_tokens.client_name	728c20cb6abbffd6

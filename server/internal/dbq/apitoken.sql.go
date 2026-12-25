@@ -43,7 +43,7 @@ func (q *Queries) ApiTokenByHash(ctx context.Context, tokenHash string) (ApiToke
 
 const apiTokenCountActive = `-- name: ApiTokenCountActive :one
 SELECT count(*) FROM api_tokens
- WHERE user_id = $1 AND revoked_at = 0 AND (expires_at = 0 OR expires_at > $2::bigint)
+ WHERE user_id = $1 AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at > $2::bigint)
 `
 
 type ApiTokenCountActiveParams struct {
@@ -56,6 +56,55 @@ func (q *Queries) ApiTokenCountActive(ctx context.Context, arg ApiTokenCountActi
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const apiTokenEdit = `-- name: ApiTokenEdit :one
+UPDATE api_tokens SET scopes = COALESCE($1::text, scopes),
+    expires_at = COALESCE($2::bigint, expires_at)
+ WHERE id = $3 AND user_id = $4 AND COALESCE(revoked_at, 0) = 0
+   AND (COALESCE(expires_at, 0) = 0 OR expires_at > $5::bigint)
+RETURNING id, name, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at
+`
+
+type ApiTokenEditParams struct {
+	NewScopes *string
+	NewExpiry *int64
+	ID        string
+	UserID    string
+	NowMs     int64
+}
+
+type ApiTokenEditRow struct {
+	ID          string
+	Name        string
+	TokenPrefix string
+	Scopes      string
+	CreatedAt   int64
+	LastUsedAt  *int64
+	ExpiresAt   *int64
+	RevokedAt   *int64
+}
+
+func (q *Queries) ApiTokenEdit(ctx context.Context, arg ApiTokenEditParams) (ApiTokenEditRow, error) {
+	row := q.db.QueryRow(ctx, apiTokenEdit,
+		arg.NewScopes,
+		arg.NewExpiry,
+		arg.ID,
+		arg.UserID,
+		arg.NowMs,
+	)
+	var i ApiTokenEditRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.TokenPrefix,
+		&i.Scopes,
+		&i.CreatedAt,
+		&i.LastUsedAt,
+		&i.ExpiresAt,
+		&i.RevokedAt,
+	)
+	return i, err
 }
 
 const apiTokenInsert = `-- name: ApiTokenInsert :exec
@@ -147,7 +196,7 @@ func (q *Queries) ApiTokenLive(ctx context.Context, id string) (bool, error) {
 
 const apiTokenRevoke = `-- name: ApiTokenRevoke :one
 UPDATE api_tokens SET revoked_at = $1::bigint
- WHERE id = $2 AND user_id = $3 AND revoked_at = 0
+ WHERE id = $2 AND user_id = $3 AND COALESCE(revoked_at, 0) = 0
 RETURNING id, name, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at
 `
 

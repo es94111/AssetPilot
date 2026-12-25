@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -294,6 +295,37 @@ func TestGoogleMismatch(t *testing.T) {
 	f.provider.profiles["old"] = person("g1", "owner@example.test", true)
 	if w := f.googleSignIn(t, "old"); w.Code != 409 {
 		t.Errorf("換掉的 Google 帳號不能再登入：%d %s", w.Code, w.Body)
+	}
+}
+
+func TestGoogleExchangeRequiresSuccessfulReplies(t *testing.T) {
+	const tokens = `{"id_token":"id","access_token":"access"}`
+	for _, c := range []struct {
+		name, tokenBody string
+		infoStatus      int
+		wantProfile     bool
+	}{
+		{"兩步都成功", tokens, 200, true},
+		{"沒有存取權杖", `{"id_token":"id"}`, 200, false},
+		{"權杖型別不符", `{"id_token":true,"access_token":"access"}`, 200, false},
+		{"拒絕提供資料", tokens, 403, false},
+		{"服務發生錯誤", tokens, 500, false},
+	} {
+		p := &provider{}
+		p.answer(func(r *http.Request) (int, string, bool) {
+			if r.URL.String() == googleTokenURL {
+				return 200, c.tokenBody, true
+			}
+			if r.URL.String() != googleUserinfoURL || c.tokenBody != tokens {
+				t.Errorf("%s：不應索取個人資料", c.name)
+			}
+			return c.infoStatus, `{"sub":"g1","email":"u1@example.test","email_verified":true}`, true
+		})
+		s := &Service{d: &core.Deps{Env: config.FromMap(nil), HTTP: &http.Client{Transport: p}}}
+		profile, err := s.exchange(t.Context(), "code", callback)
+		if (err == nil) != c.wantProfile || (profile.id == "g1") != c.wantProfile {
+			t.Errorf("%s：取得身分=%v，錯誤=%v", c.name, profile.id != "", err)
+		}
 	}
 }
 

@@ -31,7 +31,7 @@ export function Tokens() {
   const { t } = useT();
   const when = useWhen(), day = useDay();
   const list = useHomeData<{ tokens: ApiToken[] | null }>(URL);
-  const [form, setForm] = useState<{ key: number; open: boolean } | null>(null);
+  const [form, setForm] = useState<{ key: number; open: boolean; token?: ApiToken } | null>(null);
   const [opened, setOpened] = useState('');
   const [secret, setSecret] = useState<Secret | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
@@ -87,7 +87,10 @@ export function Tokens() {
       {shown && (
         <Sheet
           open={token !== null} onOpenChange={(open) => { if (!open) setOpened(''); }} title={shown.name}
-          footer={<Button type="button" variant="destructive" onClick={() => askRevoke(shown)}>{t('ui.api.revoke')}</Button>}
+          footer={<>
+            <Button type="button" variant="outline" onClick={() => { setOpened(''); setForm({ key: Date.now(), open: true, token: shown }); }}>{t('common.edit')}</Button>
+            <Button type="button" variant="destructive" onClick={() => askRevoke(shown)}>{t('ui.api.revoke')}</Button>
+          </>}
         >
           <div className="space-y-6">
             <Facts items={[
@@ -105,7 +108,7 @@ export function Tokens() {
       )}
       {form && (
         <TokenForm
-          key={form.key} open={form.open} onClose={() => setForm((now) => now && { ...now, open: false })}
+          key={form.key} token={form.token} open={form.open} onClose={() => setForm((now) => now && { ...now, open: false })}
           onCreated={(value) => setSecret({ title: t('ui.api.token.once'), warning: t('ui.api.token.onceHint'), label: t('ui.api.token.title'), value, focusAfter: 'api-tokens' })}
         />
       )}

@@ -25,6 +25,42 @@ func family(t *testing.T) (*store.Store, *testapp.App) {
 
 const ledgerPath = "/api/ledgers/l"
 
+// 還原通過第一次檢查時，擁有權移交尚未提交。等到能寫入時，原擁有者已經是編輯者。
+func TestRestoreAfterLedgerTransfer(t *testing.T) {
+	t.Parallel()
+	s, a := family(t)
+	body := makeZip(t, entry{"manifest.json", manifest}, entry{"data/accounts.json", `[{"id":"new","name":"共用現金"}]`})
+	r := a.Request("owner", "POST", bundlePath+"?ledgerId=l", body)
+	gate, err := s.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(t.Context()) }()
+	if _, err := gate.Exec(t.Context(), `
+		SELECT id FROM financial_ledgers WHERE id = 'l' FOR UPDATE;
+		UPDATE financial_ledgers SET owner_user_id = 'editor' WHERE id = 'l';
+		UPDATE ledger_members SET role = 'editor' WHERE ledger_id = 'l' AND user_id = 'owner';
+		UPDATE ledger_members SET role = 'owner' WHERE ledger_id = 'l' AND user_id = 'editor'`); err != nil {
+		t.Fatal(err)
+	}
+	w, done := httptest.NewRecorder(), make(chan struct{})
+	go func() { defer close(done); a.Handler.ServeHTTP(w, r) }()
+	waitForLock(t, s)
+	if err := gate.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+	if w.Code != 400 || w.Body.String() != reject("只有共享帳本的擁有者可以備份或還原此帳本") {
+		t.Errorf("得到 %d %s", w.Code, w.Body)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM accounts WHERE id = 'new'"); n != 0 {
+		t.Error("還原寫入了已移交的帳本")
+	}
+	if result := testdb.One[string](t, s, "SELECT result FROM data_operation_audit_log WHERE user_id = 'owner' AND action = 'restore_data_bundle'"); result != "failed" {
+		t.Errorf("移交後的還原稽核為 %q", result)
+	}
+}
+
 func TestDeleteLedger(t *testing.T) {
 	t.Parallel()
 	s, a := family(t)

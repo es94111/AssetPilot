@@ -133,8 +133,9 @@ func TestNoConfiguredOrigin(t *testing.T) {
 	wantError(t, "登入", f.do(t, "POST", loginPath, "", f.loginBody(t, d)), 403, "不被信任的請求來源")
 	wantError(t, "復原", f.do(t, "POST", "/api/auth/recovery/verify", "", fields{}), 403, msgUntrusted)
 	wantError(t, "首次設定", f.do(t, "POST", "/api/setup/passkey/challenge", "", fields{}), 403, msgUntrusted)
-	key, value := f.challenges.issue(forAccount, "u1", "")
-	r := newRequest(t.Context(), "POST", registerPath, f.session(t, "u1"), fields{"challengeKey": key, "registration": newDevice(t).registration(value, site)})
+	cookie := f.session(t, "u1")
+	key, value := f.challenge(t, accountChallengePath, cookie)
+	r := newRequest(t.Context(), "POST", registerPath, cookie, fields{"challengeKey": key, "registration": newDevice(t).registration(value, site)})
 	r.Header.Set("Authorization", "Bearer x") // 不做 CSRF 檢查的請求，仍沒有可信任的來源
 	wantError(t, "註冊", f.serve(r), 500, msgNoOrigin)
 }

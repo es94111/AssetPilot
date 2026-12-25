@@ -84,6 +84,7 @@ const SENSITIVE_HEADER_NAMES = new Set([
   'set-cookie',
   'x-api-key',
   'x-auth-token',
+  'x-ledger-id',
 ]);
 
 function scrubHeaders(
@@ -92,8 +93,9 @@ function scrubHeaders(
   if (!headers) return headers;
   const scrubbed: Record<string, string> = {};
   for (const [name, value] of Object.entries(headers)) {
-    if (!SENSITIVE_HEADER_NAMES.has(name.toLowerCase())) {
-      scrubbed[name] = value;
+    const lower = name.toLowerCase();
+    if (!SENSITIVE_HEADER_NAMES.has(lower)) {
+      scrubbed[name] = lower === 'referer' ? stripUrlQueryAndFragment(value) : value;
     }
   }
   return scrubbed;
@@ -143,6 +145,13 @@ export function scrubSentryBreadcrumb<T extends SentryBreadcrumbLike>(
   }
   if (breadcrumb.data) {
     scrubRecord(breadcrumb.data);
+    // 換頁的來源和目的地用 from、to 表示，不含 url 這個字。
+    if (breadcrumb.category === 'navigation') {
+      for (const key of ['from', 'to']) {
+        const value = breadcrumb.data[key];
+        if (typeof value === 'string') breadcrumb.data[key] = stripUrlQueryAndFragment(value);
+      }
+    }
   }
   return breadcrumb;
 }
@@ -152,11 +161,10 @@ export function scrubSentrySpan<T extends SentrySpanLike>(span: T): T {
   if (span.name) {
     span.name = stripUrlQueryAndFragment(span.name);
   }
-  if (
-    typeof span.description === 'string' &&
-    /(aria-label|title)=/.test(span.description)
-  ) {
-    span.description = span.op ?? 'span';
+  if (typeof span.description === 'string') {
+    span.description = /(aria-label|title)=/.test(span.description)
+      ? span.op ?? 'span'
+      : stripUrlQueryAndFragment(span.description);
   }
   if (span.data) {
     scrubRecord(span.data);

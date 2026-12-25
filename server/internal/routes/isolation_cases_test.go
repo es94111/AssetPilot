@@ -11,13 +11,13 @@ type isoCase struct {
 }
 
 const (
-	isoTx       = `"type":"expense","amount":120,"currency":"TWD","date":"2026-12-20","note":"n"`
+	isoTx       = `"type":"expense","amount":120,"originalAmount":120,"currency":"TWD","fxRate":1,"date":"2026-12-20","note":"n","excludeFromStats":false`
 	isoGoal     = `"name":"g","targetAmount":5000,"targetDate":"2027-12-31"`
 	isoPlan     = `"name":"p","principal":12000,"annualRatePercent":2,"periods":12,"startDate":"2026-12-01"`
-	isoRec      = `"type":"expense","amount":100,"currency":"TWD","frequency":"monthly","startDate":"2026-12-31","note":"n"`
-	isoTrade    = `"type":"buy","shares":1000,"price":10,"date":"2026-12-20"`
-	isoDividend = `"date":"2026-12-20","cashDividend":100,"stockDividendShares":0`
-	isoStockRec = `"amount":3000,"frequency":"monthly","startDate":"2026-12-31"`
+	isoRec      = `"type":"expense","amount":100,"currency":"TWD","fxRate":1,"fxFee":0,"frequency":"monthly","startDate":"2026-12-31","note":"n"`
+	isoTrade    = `"type":"buy","shares":1000,"price":10,"date":"2026-12-20","fee":0,"tax":0,"note":"n"`
+	isoDividend = `"date":"2026-12-20","cashDividend":100,"stockDividendShares":0,"note":"n"`
+	isoStockRec = `"amount":3000,"frequency":"monthly","startDate":"2026-12-31","note":"n"`
 	isoWebhook  = `"url":"https://hooks.example.test/x","events":["transaction.created"]`
 )
 
@@ -46,7 +46,7 @@ var isoCases = map[string]isoCase{
 	"DELETE /api/budgets/{id}":                                     isoPath("<budgets-id>"),
 	"GET /api/goals/{id}":                                          isoPath("<savings_goals-id>"),
 	"POST /api/goals":                                              {body: `{` + isoGoal + `,"accountId":"<accounts-id>"}`},
-	"PUT /api/goals/{id}":                                          {path: []string{"<savings_goals-id>"}, body: `{` + isoGoal + `,"categoryId":"<categories-id>"}`},
+	"PUT /api/goals/{id}":                                          {path: []string{"<savings_goals-id>"}, body: `{` + isoGoal + `,"accountId":null,"categoryId":"<categories-id>"}`},
 	"DELETE /api/goals/{id}":                                       isoPath("<savings_goals-id>"),
 	"GET /api/categories/{id}":                                     isoPath("<categories-id>"),
 	"POST /api/categories":                                         {body: `{"name":"n","type":"expense","color":"#123456","parentId":"<categories-parent>"}`},
@@ -114,6 +114,7 @@ var isoCases = map[string]isoCase{
 	"PUT /api/account/passkey/{id}":                                {path: []string{"<passkey_credentials-id>"}, body: `{"deviceName":"n"}`},
 	"DELETE /api/passkeys/{id}":                                    isoPath("<passkey_credentials-id>"),
 	"DELETE /api/account/sessions/{id}":                            isoPath("<login_sessions-id>"),
+	"PATCH /api/user/api-tokens/{id}":                              {path: []string{"<api_tokens-id>"}, body: `{"scopes":["accounts:read"]}`},
 	"DELETE /api/user/api-tokens/{id}":                             isoPath("<api_tokens-id>"),
 	"PATCH /api/user/mcp-credentials/{id}":                         {path: []string{"<mcp_credentials-id>"}, body: `{"allowCreate":true}`},
 	"DELETE /api/user/mcp-credentials/{id}":                        isoPath("<mcp_credentials-id>"),

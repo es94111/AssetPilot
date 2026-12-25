@@ -88,6 +88,32 @@ void main() {
     expect(options.privacy.maskAssetImages, isFalse);
   });
 
+  test('Sentry 保留 HTTP 方法和狀態，移除個人路徑與內容', () async {
+    final options = SentryFlutterOptions();
+    configureSentry(options);
+    const url = 'https://example.test/api/transactions/private-id?note=private';
+    final event = SentryEvent(
+      request: SentryRequest(
+        url: url,
+        method: 'POST',
+        cookies: 'private',
+        headers: {'X-Ledger-Id': 'private'},
+        data: {'note': 'private'},
+      ),
+    );
+    final sent = await options.beforeSend!(event, Hint());
+    expect(sent!.request!.method, 'POST');
+    expect(sent.request!.toJson().toString(), isNot(contains('private')));
+    final crumb = Breadcrumb(
+      category: 'http',
+      message: url,
+      data: {'url': url, 'http.query': 'private', 'status_code': 200},
+    );
+    final scrubbed = options.beforeBreadcrumb!(crumb, Hint());
+    expect(scrubbed!.data!['status_code'], 200);
+    expect(scrubbed.toJson().toString(), isNot(contains('private')));
+  });
+
   test('Sentry 點擊紀錄認得 material_ui／cupertino_ui 的按鈕', () {
     final options = SentryFlutterOptions();
 

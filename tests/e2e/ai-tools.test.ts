@@ -42,6 +42,24 @@ test('授權連線：預設只能看，權限真的存好，中斷後那個工�
   await expect(create).toBeChecked();
   expect((await connections(page)).find(({ clientName }) => clientName === '另一個助理')).toMatchObject({ allowCreate: false });
 
+  await sheet.getByRole('checkbox', { name: '查詢標籤' }).uncheck();
+  await sheet.getByLabel('可以用多久').selectOption('30');
+  await sheet.getByRole('button', { name: '儲存' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(row).toContainText('可用的查詢工具 16');
+  await row.click();
+  await expect(sheet.getByRole('checkbox', { name: '查詢標籤' })).not.toBeChecked();
+  await expect(sheet.getByLabel('可以用多久')).toHaveValue('keep');
+  // 取消後再開同一條連線，不能沿用上次沒儲存的選項。
+  await sheet.getByRole('checkbox', { name: '查詢標籤' }).check();
+  await sheet.getByLabel('可以用多久').selectOption('365');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await row.click();
+  await expect(sheet.getByRole('checkbox', { name: '查詢標籤' })).not.toBeChecked();
+  await expect(sheet.getByRole('button', { name: '儲存' })).toHaveCount(0);
+  await expect(sheet.getByLabel('可以用多久')).toHaveValue('keep');
+  await expect(sheet.getByLabel('可以用多久').locator('option:checked')).not.toHaveText('不會到期');
   await sheet.getByRole('button', { name: '中斷' }).click();
   const confirm = page.getByRole('dialog', { name: '中斷這個 AI 工具？' });
   await expect(confirm).toContainText('測試助理');

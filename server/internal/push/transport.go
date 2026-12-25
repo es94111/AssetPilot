@@ -64,6 +64,10 @@ func (s *Service) post(ctx context.Context, keys vapid, endpoint string, body []
 	if err != nil {
 		return err
 	}
+	path, ok := strings.CutPrefix(href, to.origin())
+	if !ok || !strings.HasPrefix(path, "/") {
+		return errors.New("不支援此推播服務端點")
+	}
 	addr, err := s.address(ctx, to.host)
 	if err != nil {
 		return err
@@ -72,7 +76,7 @@ func (s *Service) post(ctx context.Context, keys vapid, endpoint string, body []
 	if err != nil {
 		return errors.New("推播端點格式不正確")
 	}
-	path, _, _ := strings.Cut(strings.TrimPrefix(href, to.origin()), "#")
+	path, _, _ = strings.Cut(path, "#")
 	webhooks.SetPath(req.URL, path)
 	req.Header = http.Header{
 		"Ttl": {"43200"}, "Urgency": {"normal"}, "Content-Type": {"application/octet-stream"}, "Content-Encoding": {"aes128gcm"},
@@ -88,17 +92,32 @@ func (s *Service) post(ctx context.Context, keys vapid, endpoint string, body []
 	}
 	res, err := s.connect(addr).RoundTrip(req)
 	if err != nil {
-		return err
+		return transportError(req, err)
+	}
+	// 101 之後是另一個協定，不能等它把 HTTP 本文送完。
+	if res.StatusCode == http.StatusSwitchingProtocols {
+		_ = res.Body.Close()
+		return statusError(res.StatusCode)
 	}
 	// 對方要完整回覆才算收到，和 Node 相同。
 	_, err = io.Copy(io.Discard, res.Body)
 	if err = errors.Join(err, res.Body.Close()); err != nil {
-		return err
+		return transportError(req, err)
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		return statusError(res.StatusCode)
 	}
 	return nil
+}
+
+// 連線錯誤可能包含請求網址或標頭，不能原樣寫進發送紀錄。
+func transportError(req *http.Request, err error) error {
+	message := err.Error()
+	auth := req.Header.Get("Authorization")
+	if strings.Contains(message, req.URL.RequestURI()) || auth != "" && strings.Contains(message, auth) {
+		return errors.New("推播服務連線失敗")
+	}
+	return err
 }
 
 // address 查出推播服務的所有位址，全部是公開位址才選一個連線。

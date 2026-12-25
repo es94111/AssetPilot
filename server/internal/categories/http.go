@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -32,6 +33,10 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("categories", "DELETE /api/categories/{id}", d.Access.LedgerWrite(h.remove))
 	rt.API("categories", "POST /api/categories/reorder", d.Access.LedgerWrite(h.reorder))
 	rt.API("categories", "POST /api/categories/restore-defaults", d.Access.LedgerWrite(h.restoreDefaults))
+
+	apitoken.BindLedger(rt, d, "POST /api/categories/restore-defaults", h.restoreDefaults, apitoken.BatchWrite, apitoken.CategoriesWrite)
+	apitoken.BindLedger(rt, d, "GET /api/categories/{id}", h.get, apitoken.ActivityRead, apitoken.CategoriesRead)
+	apitoken.BindLedger(rt, d, "POST /api/categories/reorder", h.reorder, apitoken.ActivityWrite, apitoken.CategoriesWrite)
 }
 
 // siteCategory 是站內 API 的格式：父分類的 parentId 是空字串，不是 null。

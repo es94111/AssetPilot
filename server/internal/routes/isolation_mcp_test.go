@@ -41,6 +41,8 @@ func TestMCPStaysInsideOwnLedger(t *testing.T) {
 		{"list_ledgers", nil}, {"list_transactions", nil}, {"list_accounts", nil}, {"list_categories", nil}, {"list_budgets", map[string]any{"yearMonth": "2026-12"}},
 		{"list_recurring", nil}, {"list_stock_holdings", nil}, {"list_stock_transactions", nil}, {"list_stock_dividends", nil}, {"list_stock_recurring", nil},
 		{"get_stock_realized_pl", nil}, {"get_transactions_summary", nil}, {"list_credit_card_repayments", nil},
+		{"list_tags", nil}, {"list_goals", nil}, {"list_repayment_plans", nil},
+		{"list_tags", map[string]any{"ledgerId": ledger}}, {"list_goals", map[string]any{"ledgerId": ledger}}, {"list_repayment_plans", map[string]any{"ledgerId": ledger}},
 		{"list_transactions", map[string]any{"ledgerId": ledger}}, {"list_accounts", map[string]any{"ledgerId": ledger}},
 		{"list_transactions", map[string]any{"categoryId": "categories-id-yi"}}, {"list_transactions", map[string]any{"accountId": "accounts-id-yi"}},
 		{"list_stock_transactions", map[string]any{"stockId": "stocks-id-yi"}}, {"list_stock_dividends", map[string]any{"stockId": "stocks-id-yi"}},
@@ -79,7 +81,7 @@ func TestMCPStaysInsideOwnLedger(t *testing.T) {
 			} `json:"tools"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal([]byte(data), &list); err != nil || len(list.Result.Tools) != 17 {
+	if err := json.Unmarshal([]byte(data), &list); err != nil || len(list.Result.Tools) != 20 {
 		t.Fatalf("工具清單 %d 個 %v", len(list.Result.Tools), err)
 	}
 	for _, tool := range list.Result.Tools {

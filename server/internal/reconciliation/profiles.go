@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -35,6 +36,13 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("imports", "DELETE /api/reconciliation/profiles", d.Access.User(h.deleteProfile))
 	rt.API("imports", "GET /api/reconciliation/sessions", d.Access.User(h.listSessions))
 	rt.API("imports", "GET /api/reconciliation/sessions/{sessionId}", d.Access.User(h.session))
+
+	apitoken.BindLedger(rt, d, "GET /api/reconciliation/profiles", h.listProfiles, apitoken.ReconciliationRead)
+	apitoken.BindLedger(rt, d, "POST /api/reconciliation/profiles", h.saveProfile, apitoken.ReconciliationWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/reconciliation/profiles", h.deleteProfile, apitoken.ReconciliationWrite)
+	apitoken.BindLedger(rt, d, "GET /api/reconciliation/sessions", h.listSessions, apitoken.ReconciliationRead)
+	apitoken.BindLedger(rt, d, "GET /api/reconciliation/sessions/{sessionId}", h.session, apitoken.ReconciliationRead)
+	apitoken.BindLedger(rt, d, "POST /api/reconciliation/import", h.importStatement, apitoken.ReconciliationWrite, apitoken.TransactionsRead)
 }
 
 // readBody 對應 request.json().catch(() => ({}))。內容大小已由入口限制。

@@ -2,6 +2,8 @@ package login
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -9,11 +11,42 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
+
+// 同一個人的另一次登入不能沿用發出挑戰碼時的身分確認。
+func TestAccountChallengeBoundToSession(t *testing.T) {
+	s := newService(&core.Deps{Env: config.FromMap(nil), Now: func() time.Time { return begin }})
+	id := auth.Identity{ActorID: "u1", SessionID: "s1"}
+	s.verified.Set(id.SessionID, begin.UnixMilli())
+	resp, err := s.accountChallenge(newRequest(t.Context(), "GET", accountChallengePath, "", nil), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out challengeResponse
+	if err := json.Unmarshal(resp.Body, &out); err != nil || out.Key == "" || out.Reauth != ReauthNone {
+		t.Fatalf("挑戰碼回應錯誤：%s %v", resp.Body, err)
+	}
+	if issued, ok := s.challenges[forAccount].Get(out.Key); !ok || !issued.fresh || !issued.matchesSession(id) {
+		t.Fatal("原本的登入應能沿用發出挑戰碼時的身分確認")
+	}
+	other := auth.Identity{ActorID: id.ActorID, SessionID: "s2"}
+	r := newRequest(t.Context(), "POST", registerPath, "", fields{"challengeKey": out.Key, "registration": fields{}})
+	_, err = s.registerPasskey(r, other)
+	if rejection, ok := errors.AsType[*httpapi.RejectError](err); !ok || rejection.Response.Status != 400 || string(rejection.Response.Body) != `{"error":"Challenge 不匹配"}` {
+		t.Errorf("應先拒絕其他工作階段的挑戰碼，得到 %v", err)
+	}
+	if _, ok := s.challenges.take(forAccount, out.Key); ok {
+		t.Error("工作階段不符時也要作廢挑戰碼")
+	}
+}
 
 func TestManagePasskeys(t *testing.T) {
 	t.Parallel()
@@ -179,7 +212,7 @@ func TestSamePasskeyRegisteredOnce(t *testing.T) {
 	testdb.SlowWrites(t, s, "passkey_credentials")
 	testdb.Warm(t, s, testdb.Workers)
 	got := testdb.Statuses(testdb.Contend(t, s, f.http, func(int) *http.Request {
-		key, value := f.challenges.issue(forAccount, "u1", "")
+		key, value := f.challenge(t, accountChallengePath, cookie)
 		return newRequest(t.Context(), "POST", registerPath, cookie, fields{"challengeKey": key, "registration": d.registration(value, site)})
 	}))
 	if got[200] != 1 || got[400] != testdb.Workers-1 || count(t, s, "passkey_credentials") != 1 {
@@ -221,10 +254,16 @@ func TestStepUpReauth(t *testing.T) {
 	check("沒有挑戰碼", fields{"authentication": fields{}}, "", 403, need)
 	check("挑戰碼型別錯誤", fields{"authentication": fields{"id": "x"}, "challengeKey": 1}, "", 403, need)
 	check("不存在的挑戰碼", fields{"authentication": fields{"id": "x"}, "challengeKey": "x"}, "", 400, msgBadChallenge)
+	id, err := f.d.Auth.Authenticate(newRequest(t.Context(), "GET", accountChallengePath, cookie, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
 	sign := func(p purpose, user string, d *device) jsin.Body {
-		key, value := f.challenges.issue(p, user, "")
+		key, value := f.challenges.issue(p, user, id.SessionID)
 		return jsin.Body{"challengeKey": key, "authentication": d.assertion(value, site)}
 	}
+	key, value := f.challenge(t, accountChallengePath, f.session(t, "u1"))
+	check("同一人的另一次登入", fields{"challengeKey": key, "authentication": mine.assertion(value, site)}, "", 400, msgBadChallenge)
 	check("別人的挑戰碼", sign(forAccount, "u2", mine), "", 400, msgBadChallenge)
 	check("復原用的挑戰碼", sign(forRecovery, "u1", mine), "", 400, msgBadChallenge)
 	check("登入用的挑戰碼", sign(forLogin, "", mine), "", 400, msgBadChallenge)

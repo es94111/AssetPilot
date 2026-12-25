@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -23,25 +24,26 @@ var errTooManyCredentials = fmt.Errorf("啟用中的 MCP 存取憑證已達上�
 
 // credentialView 對應 serializeCredential 的結果。
 type credentialView struct {
-	ID              string  `json:"id"`
-	Name            string  `json:"name"`
-	Status          string  `json:"status"`
-	AllowCreate     bool    `json:"allowCreate"`
-	AllowUpdateNote bool    `json:"allowUpdateNote"`
-	CreatedAt       string  `json:"createdAt"`
-	LastUsedAt      *string `json:"lastUsedAt"`
-	ExpiresAt       *string `json:"expiresAt"`
+	ReadTools       *[]string `json:"readTools,omitzero"`
+	ID              string    `json:"id"`
+	Name            string    `json:"name"`
+	Status          string    `json:"status"`
+	AllowCreate     bool      `json:"allowCreate"`
+	AllowUpdateNote bool      `json:"allowUpdateNote"`
+	CreatedAt       string    `json:"createdAt"`
+	LastUsedAt      *string   `json:"lastUsedAt"`
+	ExpiresAt       *string   `json:"expiresAt"`
 }
 
 func viewCredential(row dbq.McpAuthListCredentialsRow, now int64) credentialView {
-	v := credentialView{
+	v := credentialView{ReadTools: selectedTools(row.ReadTools),
 		ID: row.ID, Name: row.Name, Status: "active", AllowCreate: row.AllowCreate == 1, AllowUpdateNote: row.AllowUpdateNote == 1,
 		CreatedAt: usertime.ISOMillis(row.CreatedAt), LastUsedAt: isoOrNil(row.LastUsedAt), ExpiresAt: isoOrNil(row.ExpiresAt),
 	}
 	switch {
 	case value(row.RevokedAt) != 0:
 		v.Status = "revoked"
-	case value(row.ExpiresAt) != 0 && value(row.ExpiresAt) < now:
+	case value(row.ExpiresAt) != 0 && value(row.ExpiresAt) <= now:
 		v.Status = "expired"
 	}
 	return v
@@ -66,7 +68,7 @@ func isoOrNil(ms *int64) *string {
 // 回傳的 token 是唯一一次看得到原文的機會。
 func (s *Service) createCredential(ctx context.Context, by auth.Identity, name string, expiresAt int64) (created credentialView, token string, err error) {
 	now := s.d.NowMS()
-	row := dbq.McpAuthListCredentialsRow{Name: name, CreatedAt: now, ExpiresAt: &expiresAt}
+	row := dbq.McpAuthListCredentialsRow{ReadTools: "*", Name: name, CreatedAt: now, ExpiresAt: &expiresAt}
 	err = s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		// 上鎖後才數，同時送出的請求才不會一起超過上限。
 		if err := store.LockOwner(ctx, tx, "mcp-credentials", by.OwnerID); err != nil {
@@ -101,7 +103,7 @@ func (s *Service) VerifyToken(ctx context.Context, plaintext string) (*Credentia
 	if err != nil {
 		return nil, err
 	}
-	return &Credential{ID: row.ID, UserID: row.UserID, Name: row.Name, AllowCreate: row.AllowCreate == 1, AllowUpdateNote: row.AllowUpdateNote == 1}, nil
+	return &Credential{ReadTools: selectedTools(row.ReadTools), ID: row.ID, UserID: row.UserID, Name: row.Name, AllowCreate: row.AllowCreate == 1, AllowUpdateNote: row.AllowUpdateNote == 1}, nil
 }
 
 func (s *Service) listCredentials(ctx context.Context, userID string) ([]credentialView, error) {
@@ -122,14 +124,25 @@ func (s *Service) revokeCredential(ctx context.Context, userID, id string) (bool
 	return n > 0, err
 }
 
-// permissions 是要修改的寫入權限，nil 代表維持原狀。
-type permissions struct{ create, updateNote *int64 }
+// permissions 是要修改的授權內容，nil 代表維持原狀。
+type permissions struct {
+	create, updateNote, expiry *int64
+	tools                      *string
+}
+
+// nil 是沿用舊版所有查詢，空清單是停用全部查詢。
+func selectedTools(raw string) *[]string {
+	if raw == "*" {
+		return nil
+	}
+	return new(strings.Fields(raw))
+}
 
 // setCredentialPermissions 對應 setMcpCredentialAllowCreate 與 setMcpCredentialAllowUpdateNote。
 // 兩個權限一次寫入，不會只改到一半。找不到或已撤銷時回傳 nil。
 func (s *Service) setCredentialPermissions(ctx context.Context, userID, id string, p permissions) (*credentialView, error) {
 	row, err := dbq.New(s.d.Store.Pool).McpAuthSetCredentialPermissions(ctx, dbq.McpAuthSetCredentialPermissionsParams{
-		AllowCreate: p.create, AllowUpdateNote: p.updateNote, ID: id, UserID: userID,
+		NewExpiry: p.expiry, Tools: p.tools, Now: s.d.NowMS(), AllowCreate: p.create, AllowUpdateNote: p.updateNote, ID: id, UserID: userID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -142,16 +155,18 @@ func (s *Service) setCredentialPermissions(ctx context.Context, userID, id strin
 
 // connectionView 是一個已連接的 AI 工具。
 type connectionView struct {
-	ClientID         string `json:"clientId"`
-	ClientName       string `json:"clientName"`
-	AllowCreate      bool   `json:"allowCreate"`
-	AllowUpdateNote  bool   `json:"allowUpdateNote"`
-	FirstConnectedAt string `json:"firstConnectedAt"`
-	LastUsedAt       string `json:"lastUsedAt"`
+	ReadTools        *[]string `json:"readTools,omitzero"`
+	ExpiresAt        *string   `json:"expiresAt,omitempty"`
+	ClientID         string    `json:"clientId"`
+	ClientName       string    `json:"clientName"`
+	AllowCreate      bool      `json:"allowCreate"`
+	AllowUpdateNote  bool      `json:"allowUpdateNote"`
+	FirstConnectedAt string    `json:"firstConnectedAt"`
+	LastUsedAt       string    `json:"lastUsedAt"`
 }
 
 func viewConnection(row dbq.McpAuthListConnectionsRow) connectionView {
-	return connectionView{
+	return connectionView{ReadTools: selectedTools(row.ReadTools), ExpiresAt: isoOrNil(&row.ExpiresAt),
 		ClientID: row.ClientID, ClientName: row.ClientName, AllowCreate: row.AllowCreate == 1, AllowUpdateNote: row.AllowUpdateNote == 1,
 		FirstConnectedAt: usertime.ISOMillis(row.FirstConnectedAt), LastUsedAt: usertime.ISOMillis(row.LastUsedAt),
 	}
@@ -171,10 +186,10 @@ func (s *Service) listConnections(ctx context.Context, userID string) ([]connect
 }
 
 // setConnectionPermissions 對應 setMcpOAuthConnectionAllowCreate 與 setMcpOAuthConnectionAllowUpdateNote。
-// 授權剛好失效的連線仍會更新並回傳，找不到時回傳 nil。
+// 找不到或超過使用者設定的期限時回傳 nil。
 func (s *Service) setConnectionPermissions(ctx context.Context, userID, clientID string, p permissions) (*connectionView, error) {
 	row, err := dbq.New(s.d.Store.Pool).McpAuthSetConnectionPermissions(ctx, dbq.McpAuthSetConnectionPermissionsParams{
-		AllowCreate: p.create, AllowUpdateNote: p.updateNote, UserID: userID, ClientID: clientID,
+		NewExpiry: p.expiry, Tools: p.tools, Now: s.d.NowMS(), AllowCreate: p.create, AllowUpdateNote: p.updateNote, UserID: userID, ClientID: clientID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

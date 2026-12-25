@@ -43,7 +43,7 @@ func (w *recorder) Write(b []byte) (int, error) {
 func accessLog(log *slog.Logger, now func() time.Time, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		start, w := now(), &recorder{ResponseWriter: rw}
-		path := textx.Slice(r.URL.Path, 200)
+		path := obs.RequestPath(r)
 		done := func(level slog.Level, msg string, extra ...any) {
 			log.Log(r.Context(), level, msg, append([]any{
 				"method", textx.Slice(r.Method, 20), "path", path, "status", w.status,

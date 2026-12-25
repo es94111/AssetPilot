@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { AppCallbackStatus } from '@/components/public/AppCallbackStatus';
 import { LoginProblemNote, ProblemNote } from '@/components/public/Problem';
 import { Button } from '@/components/ui/button';
+import { notifyOfflineQueueLogout } from '@/lib/clientOfflineQueue';
 import { LoginResponseError, PASSKEY_TIMEOUT, passkeyBlocker, passkeyProblem, readReply, type LoginProblem } from '@/lib/loginProblem';
 
 type Stage = 'starting' | 'verify' | 'returning' | { problem: LoginProblem; /** 真人驗證與挑戰碼還沒用掉，可以在這裡再試。 */ again: boolean } | 'ticket';
@@ -35,6 +36,8 @@ export default function MobilePasskeyLoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ authentication, challengeKey: key, turnstileToken }),
       }));
+      // 交回 App 前，瀏覽器的登入 Cookie 已經換了，其他分頁要先停止原帳號的同步。
+      notifyOfflineQueueLogout();
     } catch (error) {
       const waited = asked && !(error instanceof LoginResponseError) ? Date.now() - asked : 0;
       return setStage({ problem: passkeyProblem(error, waited), again: !sent });

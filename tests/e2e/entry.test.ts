@@ -213,7 +213,32 @@ test('the app handoff clears its secrets from the address and never signs in wit
   expect(calls).toEqual([]);
 });
 
-// 同意的畫面要有 https 的 APP_URL 才會出現，測試站沒有，由 server/internal/web/authorize_test.go 覆蓋。
+// 這一頁由伺服器直接產生，沒有 React 接手。lib/earlyInputScript.ts 曾經把按鈕攔下來，按了沒有任何反應。
+for (const [button, answer] of [['允許連接', 'code'], ['不允許', 'error']] as const) {
+  test(`pressing ${button} takes the answer back to the AI tool`, async ({ authedPage: page, testUser }) => {
+    const client = `e2e-consent-${testUser.id}`, callback = 'https://tool.example/callback';
+    await query(
+      `INSERT INTO mcp_oauth_clients (client_id, client_name, redirect_uris, client_id_issued_at, created_at) VALUES ($1, '測試助理', $2, $3, $3)`,
+      [client, JSON.stringify([callback]), Date.now()]);
+    await page.route(`${callback}*`, route => route.fulfill({ contentType: 'text/plain', body: 'ok' }));
+    try {
+      await page.goto(`/oauth/authorize?${new URLSearchParams({
+        client_id: client, redirect_uri: callback, response_type: 'code', scope: 'mcp:read', state: 'same',
+        code_challenge: 'a'.repeat(43), code_challenge_method: 'S256', resource: 'https://asset.e2e.test/api/mcp',
+      })}`);
+      await expect(page.getByRole('heading', { name: '讓 測試助理 看你的帳本？' })).toBeVisible();
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await page.waitForURL(`${callback}?*`);
+      const back = new URL(page.url()).searchParams;
+      expect(back.get('state')).toBe('same');
+      expect(back.get(answer)).toBeTruthy();
+      expect([...back.keys()].filter(key => key === 'code' || key === 'error')).toEqual([answer]);
+    } finally {
+      await query('DELETE FROM mcp_oauth_clients WHERE client_id = $1', [client]);
+    }
+  });
+}
+
 test('an AI tool with an unknown return address is refused on the spot', async ({ authedPage: page, testUser }, testInfo) => {
   const client = `e2e-${testUser.id}`;
   await query(

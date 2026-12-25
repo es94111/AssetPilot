@@ -193,6 +193,9 @@ func limitScope(scopes []Scope) Scope {
 
 // bearer 對應 extractBearerToken，Bearer 區分大小寫。
 func bearer(r *http.Request) string {
+	if len(r.Header.Values("Authorization")) != 1 {
+		return ""
+	}
 	token, ok := strings.CutPrefix(httpapi.Header(r.Header, "Authorization"), "Bearer ")
 	if !ok {
 		return ""

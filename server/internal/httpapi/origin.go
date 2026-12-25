@@ -78,7 +78,13 @@ func (o OriginRules) Blocks(r *http.Request) bool {
 }
 
 func (o OriginRules) allows(r *http.Request) bool {
-	origin := cmp.Or(Header(r.Header, "Origin"), Header(r.Header, "Referer"))
+	origin := Header(r.Header, "Origin")
+	if origin == "" {
+		origin = Header(r.Header, "Referer")
+	} else if _, host, ok := strings.Cut(origin, "://"); !ok || strings.ContainsAny(strings.TrimSuffix(host, "/"), "/@?#,") {
+		// 只有 Referer 可以帶路徑和參數。先排除多個來源，避免正規化時丟掉第二個值。
+		return false
+	}
 	normalized, ok := normalizeOrigin(origin)
 	if !ok {
 		return false

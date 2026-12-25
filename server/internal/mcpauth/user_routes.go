@@ -6,6 +6,8 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
@@ -13,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 const (
@@ -87,13 +90,37 @@ func (h userHandlers) remove(r *http.Request, id auth.Identity) (*httpapi.Respon
 	return httpapi.JSON(http.StatusOK, map[string]any{"success": true})
 }
 
-// readPermissions 讀取要修改的寫入權限，至少要有一個。
-func readPermissions(r *http.Request) (permissions, error) {
+// ReadToolNames 列出設定頁可以逐項開關的查詢工具。測試會核對 MCP 的實際清單。
+var ReadToolNames = []string{"list_ledgers", "list_transactions", "get_transactions_summary", "list_accounts", "list_categories", "list_budgets", "list_recurring", "list_stock_holdings", "list_stock_transactions", "list_stock_dividends", "list_stock_recurring", "get_stock_realized_pl", "get_credit_card_repayment_preview", "list_credit_card_repayments", "list_tags", "list_goals", "list_repayment_plans"}
+
+func readPermissions(r *http.Request, now int64) (permissions, error) {
 	body := jsin.Read(r.Body, maxUserBody)
 	create, hasCreate := body["allowCreate"]
 	note, hasNote := body["allowUpdateNote"]
 	var p permissions
-	if !hasCreate && !hasNote {
+	if raw, ok := body["expiresAt"]; ok {
+		ms, valid := usertime.GrantDeadline(raw, now)
+		if !valid {
+			return p, httpapi.Reject(400, "請設定未來的到期時間")
+		}
+		p.expiry = &ms
+	}
+	if raw, ok := body["readTools"]; ok {
+		list, valid := raw.([]any)
+		if !valid {
+			return p, httpapi.Reject(400, "請提供查詢工具清單")
+		}
+		var names []string
+		for _, v := range list {
+			name, ok := v.(string)
+			if !ok || !slices.Contains(ReadToolNames, name) || slices.Contains(names, name) {
+				return p, httpapi.Reject(400, "查詢工具名稱無效或重複")
+			}
+			names = append(names, name)
+		}
+		p.tools = new(strings.Join(names, " "))
+	}
+	if !hasCreate && !hasNote && p.tools == nil && p.expiry == nil {
 		return p, httpapi.Reject(http.StatusBadRequest, "必須提供 allowCreate 或 allowUpdateNote 其中之一")
 	}
 	for _, field := range []struct {
@@ -118,7 +145,7 @@ func readPermissions(r *http.Request) (permissions, error) {
 }
 
 func (h userHandlers) update(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	p, err := readPermissions(r)
+	p, err := readPermissions(r, h.d.NowMS())
 	if err != nil {
 		return nil, err
 	}
@@ -128,6 +155,9 @@ func (h userHandlers) update(r *http.Request, id auth.Identity) (*httpapi.Respon
 	}
 	if credential == nil {
 		return nil, errNoCredential
+	}
+	if p.tools != nil || p.expiry != nil {
+		h.d.Audit.SensitiveAction(r, id, "mcp_credential_update", "success", map[string]string{"mcp_credential_id": credential.ID})
 	}
 	return httpapi.JSON(http.StatusOK, map[string]any{"credential": credential})
 }
@@ -141,7 +171,7 @@ func (h userHandlers) connections(r *http.Request, id auth.Identity) (*httpapi.R
 }
 
 func (h userHandlers) updateConnection(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	p, err := readPermissions(r)
+	p, err := readPermissions(r, h.d.NowMS())
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +181,9 @@ func (h userHandlers) updateConnection(r *http.Request, id auth.Identity) (*http
 	}
 	if connection == nil {
 		return nil, errNoConnection
+	}
+	if p.tools != nil || p.expiry != nil {
+		h.d.Audit.SensitiveAction(r, id, "mcp_connection_update", "success", map[string]string{"mcp_credential_id": connection.ClientID})
 	}
 	return httpapi.JSON(http.StatusOK, map[string]any{"connection": connection})
 }

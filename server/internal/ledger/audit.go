@@ -95,7 +95,7 @@ func (s *Service) AuditClient(ctx context.Context, r *http.Request, scope Scope,
 // Describe 用請求的方法與路徑說明操作：/api/transactions/abc 的對象是 transactions 的 abc。
 func Describe(r *http.Request) (action, resourceType, resourceID string) {
 	path := requestPath(r)
-	segments := strings.FieldsFunc(strings.TrimPrefix(path, "/api/v1"), func(c rune) bool { return c == '/' })
+	segments := strings.FieldsFunc(strings.TrimPrefix(strings.TrimPrefix(path, "/api/v1/ledger/"), "/api/v1"), func(c rune) bool { return c == '/' })
 	if len(segments) > 0 && segments[0] == "api" {
 		segments = segments[1:]
 	}

@@ -293,8 +293,7 @@
   "commonSave": "儲存",
   "@commonSave": {
     "description": "Web path: common.save",
-    "x-webPath": "common.save",
-    "x-only": "app"
+    "x-webPath": "common.save"
   },
   "commonCancel": "取消",
   "@commonCancel": {
@@ -309,8 +308,7 @@
   "commonEdit": "編輯",
   "@commonEdit": {
     "description": "Web path: common.edit",
-    "x-webPath": "common.edit",
-    "x-only": "app"
+    "x-webPath": "common.edit"
   },
   "commonClose": "關閉",
   "@commonClose": {

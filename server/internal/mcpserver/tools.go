@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"slices"
 
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
 )
@@ -117,7 +118,7 @@ var catalog = []*tool{
 	},
 	{
 		name: "list_accounts", title: "查詢帳戶", invoking: "正在查詢帳戶…", invoked: "帳戶清單已載入",
-		description: "查詢帳戶清單（含餘額、幣別）", params: ledgerAndPaging, run: (*caller).listAccounts,
+		description: "查詢帳戶清單，含幣別和初始餘額 initialBalance，不含目前餘額。", params: ledgerAndPaging, run: (*caller).listAccounts,
 	},
 	{
 		name: "list_categories", title: "查詢收支分類", invoking: "正在查詢分類…", invoked: "分類清單已載入",
@@ -177,7 +178,7 @@ var catalog = []*tool{
 	},
 	{
 		name: "create_transaction", title: "新增交易", invoking: "正在新增交易…", invoked: "交易已新增", needs: canCreate,
-		description: "新增一筆一般交易紀錄（收入、支出或轉帳），視同使用者本人手動建立；僅能新增，無法修改或刪除既有資料。",
+		description: "新增一筆交易，必填 type 和 amount。收入或支出有多個帳戶時須指定 accountId。轉帳須指定不同且同幣別的 fromAccountId 和 toAccountId。不能修改或刪除既有交易。",
 		params: params(
 			param{name: "type", description: "交易類型：'income'（收入）｜'expense'（支出）｜'transfer'（轉帳）"},
 			param{name: "amount", kind: amount, description: "交易金額，必須大於 0（以 currency 欄位所指定的幣別計）"},
@@ -212,6 +213,18 @@ var catalog = []*tool{
 			param{name: "note", required: true, description: "新的備註全文；空字串代表清空備註；長度上限 200 字"}, ledgerParam,
 		),
 		run: (*caller).updateNote,
+	},
+	{
+		name: "list_tags", title: "查詢標籤", invoking: "正在查詢標籤…", invoked: "標籤清單已載入",
+		description: "查詢帳本的交易標籤，含 id、名稱、顏色、啟用狀態及使用筆數 usageCount。", params: ledgerAndPaging, run: (*caller).listTags,
+	},
+	{
+		name: "list_goals", title: "查詢儲蓄目標", invoking: "正在查詢儲蓄目標…", invoked: "儲蓄目標已載入",
+		description: "查詢儲蓄目標與進度，含目標日期、已存金額、尚缺金額及預計達成日。金額以新台幣計。", params: ledgerAndPaging, run: (*caller).listGoals,
+	},
+	{
+		name: "list_repayment_plans", title: "查詢還款計畫", invoking: "正在查詢還款計畫…", invoked: "還款計畫已載入",
+		description: "依還款計畫試算每月應繳、剩餘本金、期數及下次到期日。這是排程估算，實際信用卡還款請用 list_credit_card_repayments。", params: ledgerAndPaging, run: (*caller).listRepaymentPlans,
 	},
 }
 
@@ -305,6 +318,11 @@ type inputSchema struct {
 
 func (t *tool) inputSchema() inputSchema {
 	s := inputSchema{Schema: "http://json-schema.org/draft-07/schema#", Type: "object", Properties: t.params}
+	// 新交易確實必填這兩欄。執行時仍由 parseEntry 檢查，讓舊版用戶端
+	// 只帶冪等鍵重送時能在檢查前讀回先前的結果。
+	if t.name == "create_transaction" {
+		s.Required = []string{"type", "amount"}
+	}
 	for _, p := range t.params {
 		if p.required {
 			s.Required = append(s.Required, p.name)
@@ -363,11 +381,15 @@ func (t *tool) descriptor() descriptor {
 	return d
 }
 
-// visible 是這個憑證看得到的工具，沒有權限的當成不存在。
+// 清單與直接呼叫工具共用同一個檢查。
+func (t *tool) permitted(who *mcpauth.Credential) bool {
+	return t.needs.allows(who) && (t.needs != canRead || who.ReadTools == nil || slices.Contains(*who.ReadTools, t.name))
+}
+
 func visible(who *mcpauth.Credential) []*tool {
 	var out []*tool
 	for _, t := range catalog {
-		if t.needs.allows(who) {
+		if t.permitted(who) {
 			out = append(out, t)
 		}
 	}

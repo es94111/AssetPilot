@@ -20,6 +20,11 @@ import (
 // Run 回傳所有差異；空的代表完全相同。訊息只有操作、欄位與型別，可以直接印出。
 func Run(node, goSide *Side, cases []Case) ([]string, error) {
 	var diffs []string
+	overhead, err := strconv.Atoi(cmp.Or(node.Inputs["duplicateNotNullBytes"], "0"))
+	if err != nil || overhead < 0 {
+		return nil, fmt.Errorf("invalid duplicate NOT NULL size")
+	}
+	archives := archiveLengths{duplicateSQL: overhead}
 	leftName, rightName := cmp.Or(node.Name, "Node"), cmp.Or(goSide.Name, "Go")
 	for i, c := range cases {
 		a, err := node.step(i, c)
@@ -53,6 +58,15 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			report(fmt.Sprintf("Set-Cookie（名稱、有沒有值、屬性）：%s=%v %s=%v", leftName, left, rightName, right))
 		}
 		x, y := reveal(a.body, node.vars), reveal(b.body, goSide.vars)
+		if c.Method == "POST" && c.Path == "/api/mcp" && b.route == "mcp POST /api/mcp" {
+			x = []byte(MCPVersion(MCPToolStream(string(x)), mcpVersionIn(string(y))))
+		}
+		if overhead > 0 && c.Issued == "apb" && b.route == "admin POST /api/database/export" {
+			if !archives.export(string(x), string(y)) {
+				report("備份的長度或傳輸格式和預期不同")
+			}
+			continue
+		}
 		var va, vb any
 		leftErr, rightErr := json.Unmarshal(x, &va, ExactNumbers), json.Unmarshal(y, &vb, ExactNumbers)
 		if leftErr != nil || rightErr != nil {
@@ -66,6 +80,20 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 				report(fmt.Sprintf("內容：%s=%s %s=%s", leftName, kind(leftErr, len(x)), rightName, kind(rightErr, len(y))))
 			}
 			continue
+		}
+		if overhead > 0 && a.status == 200 && b.route == "admin POST /api/database/mega-s4" {
+			size := func(raw any) int {
+				obj, _ := raw.(map[string]any)
+				v, _ := obj["byteSize"].(jsontext.Value)
+				n, _ := strconv.Atoi(string(v))
+				return n
+			}
+			if archives.mega(size(va), size(vb)) {
+				// 已逐位元組核對長度差，其他欄位仍照常比較。
+				va.(map[string]any)["byteSize"] = vb.(map[string]any)["byteSize"]
+			} else {
+				report("上傳備份的長度和預期不同")
+			}
 		}
 		walk("", va, vb, func(field string, x, y any) {
 			before, _ := x.(string)

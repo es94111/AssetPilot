@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/accounts"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -51,6 +52,13 @@ func Register(rt *httpapi.Router, d *core.Deps, suggestion SuggestionActive) {
 		jobs := d.Ledger.Recurring(h.forUser, h.inTx)
 		d.Access.Hooks.PersonalRecurring, d.Access.Hooks.LedgerRecurring = jobs.Personal, jobs.Ledger
 	}
+
+	apitoken.BindLedger(rt, d, "POST /api/recurring/process", h.process, apitoken.RecurringWrite, apitoken.BatchWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "GET /api/recurring", h.list, apitoken.PlanningRead, apitoken.TransactionsRead)
+	apitoken.BindLedger(rt, d, "POST /api/recurring", h.create, apitoken.RecurringWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "PUT /api/recurring/{id}", h.update, apitoken.RecurringWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/recurring/{id}", h.remove, apitoken.RecurringWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "PATCH /api/recurring/{id}/toggle", h.toggle, apitoken.RecurringWrite, apitoken.TransactionsWrite)
 }
 
 type apiError struct {

@@ -39,6 +39,13 @@ class GoogleAuth {
     final state = stateData['state'] ?? '';
     final bindingToken = stateData['bindingToken'] ?? '';
 
+    if (state.isEmpty || bindingToken.isEmpty) {
+      throw ApiException(
+        0,
+        trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'),
+      );
+    }
+    final redirect = Uri.parse(redirectUri);
     final authUrl = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
       'client_id': clientId,
       'redirect_uri': redirectUri,
@@ -53,15 +60,28 @@ class GoogleAuth {
     final completer = Completer<Uri>()..future.ignore();
     var dropped = false;
     void completeIfCallback(Uri uri) {
-      final isHttpsAppLink = uri.path == callbackPath;
+      if (uri.userInfo.isNotEmpty) return; // 結尾的 # 不影響結果，有些轉址會多帶一個
+      final isHttpsAppLink =
+          uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.origin == redirect.origin &&
+          uri.path == redirect.path;
       final isCustomScheme =
-          uri.scheme == callbackScheme && uri.host == callbackHost;
-      // 在 Google 的頁面按取消時沒有 code，只有 error。
-      final answered =
-          uri.queryParameters['code'] != null ||
-          uri.queryParameters['error'] != null;
-      if ((isHttpsAppLink || isCustomScheme) &&
-          answered &&
+          uri.scheme == callbackScheme &&
+          uri.host == callbackHost &&
+          !uri.hasPort &&
+          (uri.path.isEmpty || uri.path == '/');
+      if (!isHttpsAppLink && !isCustomScheme) return;
+      // 只接受一個回覆。其他 App Link 不應結束正在等待的登入。
+      final params = uri.queryParametersAll;
+      if (params['state']?.length != 1 ||
+          params.containsKey('code') == params.containsKey('error')) {
+        return;
+      }
+      final answer = params['code'] ?? params['error'];
+      if (answer != null &&
+          answer.length == 1 &&
+          answer.single.isNotEmpty &&
           !completer.isCompleted) {
         completer.complete(uri);
       }
@@ -77,7 +97,9 @@ class GoogleAuth {
     // 啟動瀏覽器前先記錄目前的 initial link。initial link 會回傳「最初喚起 App
     // 的 URI」且具持久性：上一次 Google 登入的回呼會殘留於此。若直接拿來比對，
     // 第二次登入會立刻被舊回呼（帶舊 state）完成，導致「登入狀態不符」。
-    final staleInitialUri = await appLinks.peekInitialLink(hosts: _callbackHosts);
+    final staleInitialUri = await appLinks.peekInitialLink(
+      hosts: _callbackHosts,
+    );
 
     final sub = appLinks.links.listen(completeIfCallback);
 
@@ -92,7 +114,10 @@ class GoogleAuth {
         mode: LaunchMode.inAppBrowserView,
       );
       if (!launched) {
-        throw ApiException(0, trKey('mobileLegacyUnableToOpenTheBrowserForGoogleSign'));
+        throw ApiException(
+          0,
+          trKey('mobileLegacyUnableToOpenTheBrowserForGoogleSign'),
+        );
       }
 
       // 僅在 initial link 與啟動前不同（真正的冷啟動回呼）時才採用，
@@ -106,7 +131,10 @@ class GoogleAuth {
       try {
         cb = await completer.future.timeout(Duration(minutes: 5));
       } on TimeoutException {
-        throw ApiException(0, trKey('mobileLegacyGoogleSignInTimedOutOrWasCancelled'));
+        throw ApiException(
+          0,
+          trKey('mobileLegacyGoogleSignInTimedOutOrWasCancelled'),
+        );
       }
     } finally {
       await sub.cancel();
@@ -118,11 +146,17 @@ class GoogleAuth {
 
     final returnedState = cb.queryParameters['state'] ?? '';
     if (returnedState != state) {
-      throw ApiException(0, trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'));
+      throw ApiException(
+        0,
+        trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'),
+      );
     }
     final code = cb.queryParameters['code'];
     if (code == null) {
-      throw ApiException(0, trKey('mobileLegacyGoogleSignInTimedOutOrWasCancelled'));
+      throw ApiException(
+        0,
+        trKey('mobileLegacyGoogleSignInTimedOutOrWasCancelled'),
+      );
     }
     if (dropped) throw const SignInCancelled();
     await ApiClient.instance.googleLogin(

@@ -50,3 +50,20 @@ func TestArchiveRelay(t *testing.T) {
 		t.Fatal("invalid restore payload")
 	}
 }
+
+func TestRepeatedConstraints(t *testing.T) {
+	s := archiveLengths{duplicateSQL: 59764}
+	if s.mega(138413, 78648) || s.mega(138411, 78648) || !s.mega(138412, 78648) {
+		t.Fatal("unexpected upload size accepted or precise difference rejected")
+	}
+	// 第二份備份也記錄著第一份的長度，位數多了 1。
+	if !s.export("APB1 139062 139062", "APB1 79297 79297") ||
+		s.export("APB1 139061 139061", "APB1 79297 79297") ||
+		s.export("APB1 139063 139063", "APB1 79297 79297") ||
+		s.export("APB1 139062 chunked", "APB1 79297 79297") {
+		t.Fatal("incorrect export size or framing comparison")
+	}
+	if !s.mega(159764, 100000) || !s.export("APB1 160764 chunked", "APB1 101000 chunked") {
+		t.Fatal("same number of digits")
+	}
+}

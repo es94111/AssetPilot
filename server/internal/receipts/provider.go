@@ -92,7 +92,10 @@ func (p provider) recognize(ctx context.Context, client *http.Client, image []by
 		return raw{}, errFetch
 	}
 	req.Header = header
-	res, err := client.Do(req)
+	// 轉址可能將收據和供應商金鑰重送到未設定的位址。保留共用連線與逾時設定。
+	direct := *client
+	direct.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	res, err := direct.Do(req)
 	if err != nil {
 		return raw{}, unreachable(ctx)
 	}
@@ -109,7 +112,7 @@ func (p provider) recognize(ctx context.Context, client *http.Client, image []by
 	}
 	reply = bytes.TrimPrefix(reply, []byte("\ufeff"))
 	if p.name == "ocrspace" {
-		return fromOCRSpace(reply)
+		return p.fromOCRSpace(reply)
 	}
 	if strings.Contains(strings.Join(res.Header.Values("Content-Type"), ", "), "application/json") {
 		return fromJSON(reply)
@@ -160,7 +163,7 @@ func object(reply []byte) (map[string]any, error) {
 	return m, nil
 }
 
-func fromOCRSpace(reply []byte) (raw, error) {
+func (p provider) fromOCRSpace(reply []byte) (raw, error) {
 	payload, err := object(reply)
 	if err != nil {
 		return raw{}, err
@@ -178,10 +181,11 @@ func fromOCRSpace(reply []byte) (raw, error) {
 		} else if jsin.Truthy(payload["ErrorMessage"]) {
 			message = jsin.Text(payload["ErrorMessage"])
 		}
-		if message = textx.Slice(message, 120); message == "" {
+		// 先檢查再截短，避免把供應商複述的金鑰或端點露出一部分。
+		if message == "" || p.key != "" && strings.Contains(message, p.key) || p.endpoint != "" && strings.Contains(message, p.endpoint) {
 			message = "OCR.space 處理失敗"
 		}
-		return raw{}, errors.New(message)
+		return raw{}, errors.New(textx.Slice(message, 120))
 	}
 	results, _ := payload["ParsedResults"].([]any)
 	var texts []string

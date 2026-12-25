@@ -23,7 +23,7 @@ import { verifyPerformanceAudits } from './investments.mjs';
 import { verifyInvoiceBindings } from './invoices.mjs';
 import { bindReceipts } from './receipts.mjs';
 import { goStation } from './go-station.mjs';
-import { repository } from '../reference.mjs';
+import { repository, referenceDir } from '../reference.mjs';
 import { text } from 'node:stream/consumers';
 import { matches, operations } from './coverage.mjs';
 import { requestsFor, runsFor } from './scenarios.mjs';
@@ -40,6 +40,7 @@ const url = `postgresql://postgres:${password}@127.0.0.1:${port}/`;
 const admin = new pg.Client({ connectionString: url + 'postgres' });
 const children = [];
 const issued = [];
+let duplicateNotNullBytes = 0;
 const mail = [];
 // --go 模式才有值：右站改成 Go 在前、Next.js 在後，左站仍是 Node。
 const go = process.env.PARITY_GO ? goStation(process.env.PARITY_GO, home, process.env.PARITY_SUITE) : null;
@@ -61,6 +62,23 @@ async function seed() {
   process.env.DATABASE_URL = url + 'parity_seed_test';
   const { initDB, getDB } = await import('../../../lib/db.ts');
   await initDB();
+  const grants = new pg.Client({ connectionString: url + 'parity_seed_test' });
+  await grants.connect();
+  try {
+    await grants.query(readFileSync(new URL('../../db/grants.sql', import.meta.url), 'utf8'));
+    if (process.env.PARITY_SUITE === 'storage' && go?.groups.split(',').some((group) => group === 'all' || group === 'admin')) {
+      // 複製 Node postgresBackup.ts 的 SQL 排版，依實際資料表計算重複的 NOT NULL 位元組數。
+      const { rows } = await grants.query(`SELECT COALESCE(SUM(octet_length(
+        'ALTER TABLE "' || replace(t.relname, '"', '""') || '" ADD CONSTRAINT "' ||
+        replace(c.conname, '"', '""') || '" ' || pg_get_constraintdef(c.oid) || ';' || chr(10))), 0)::int AS bytes
+        FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid
+        WHERE c.contype='n' AND t.relnamespace='public'::regnamespace
+        AND t.relname NOT LIKE 'pg_%' AND t.relname NOT LIKE 'assetpilot_migration_%'`);
+      duplicateNotNullBytes = rows[0].bytes;
+      console.log('Node 備份重複的 NOT NULL 大小', duplicateNotNullBytes);
+    }
+  }
+  finally { await grants.end(); }
   const db = getDB();
   try {
     const { initializeKeyring } = await import('../../../lib/keyring.ts');
@@ -400,12 +418,12 @@ try {
   const runner = spawn(join(home, 'parity'), [], {
     cwd: repository, // 讀取現在的 asset_openapi.yaml
     stdio: ['pipe', 'inherit', 'inherit', 'pipe', ...(go ? [go.ids('parity_a_test'), go.ids('parity_b_test')] : [])], timeout: 180_000,
-    env: { ...process.env, PARITY_RECEIPTS: '1' },
+    env: { ...process.env, PARITY_RECEIPTS: '1', PARITY_NODE_SPEC: join(referenceDir(), 'asset_openapi.yaml') },
   });
   const stopped = once(runner, 'close');
   const fingerprints = text(runner.stdio[3]);
   runner.stdin.end(JSON.stringify({ left, right, inputs, cases, ...(go ? { goRoutes: go.groups } : {}),
-    leftInputs: { photoRoot: join(home, 'parity_a_test', 'photos') },
+    leftInputs: { photoRoot: join(home, 'parity_a_test', 'photos'), duplicateNotNullBytes: String(duplicateNotNullBytes) },
     rightInputs: { photoRoot: join(home, 'parity_b_test', 'photos') },
   }));
   const [[status], output] = await Promise.all([stopped, fingerprints]);
@@ -452,6 +470,22 @@ try {
   if (process.env.PARITY_SUITE === 'investments') {
     for (const tables of [afterA, afterB]) {
       verifyPerformanceAudits(tables.get('public.data_operation_audit_log').rows);
+    }
+  }
+  if (duplicateNotNullBytes) {
+    // 兩站獨立還原後，核對稽核紀錄的兩次備份。除了重複 SQL 與上一筆長度的位數，其他欄位必須相同。
+    let adjustment = duplicateNotNullBytes;
+    for (const action of ['mega_s4_backup', 'restore_backup']) {
+      const [leftRow, rightRow] = [afterA, afterB].map((tables) => {
+        const rows = tables.get('public.data_operation_audit_log').rows.filter((r) => r.action === action && r.result === 'success');
+        assert.equal(rows.length, 1, action);
+        return rows[0];
+      });
+      const old = JSON.parse(leftRow.metadata), current = JSON.parse(rightRow.metadata);
+      assert.ok(Number.isSafeInteger(current.byteSize) && current.byteSize > 48);
+      assert.equal(old.byteSize, current.byteSize + adjustment, action);
+      adjustment += String(old.byteSize).length - String(current.byteSize).length;
+      leftRow.metadata = JSON.stringify({ ...old, byteSize: current.byteSize });
     }
   }
   const [a, b, routed] = JSON.parse(output);

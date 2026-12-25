@@ -84,7 +84,7 @@ func (h handlers) get(r *http.Request, id auth.Identity) (*httpapi.Response, err
 		if id.Ledger != nil {
 			ledgerID = id.Ledger.ID
 		}
-		out.Attachments = attachments.Items(files, ledgerID)
+		out.Attachments = attachments.RequestItems(files, ledgerID, r.URL.Path)
 		return nil
 	})
 	if err != nil {

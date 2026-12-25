@@ -147,6 +147,7 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 		other = v
 	}
 	var token map[string]any
+	var accessToken string
 	ok := false
 	for _, uri := range []string{redirect, other} {
 		form := url.Values{
@@ -163,7 +164,9 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 			return googleProfile{}, err
 		}
 		token = reply
-		if ok = succeeded(status) && jsin.Truthy(reply["id_token"]); ok {
+		idToken, _ := reply["id_token"].(string)
+		accessToken, _ = reply["access_token"].(string)
+		if ok = succeeded(status) && idToken != "" && accessToken != ""; ok {
 			break
 		}
 	}
@@ -181,8 +184,8 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 	if err != nil {
 		return googleProfile{}, err
 	}
-	req.Header.Set("Authorization", "Bearer "+jsin.String(token["access_token"]))
-	_, info, err := s.callJSON(ctx, req)
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+	status, info, err := s.callJSON(ctx, req)
 	if err != nil {
 		return googleProfile{}, err
 	}
@@ -191,7 +194,7 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 		name: jsin.String(info["name"]), picture: jsin.String(info["picture"]), verified: verified(info),
 	}
 	// 沒有 sub 時不能繼續：沒綁定 Google 的帳號，google_id 就是空字串。
-	if p.email == "" || p.id == "" {
+	if !succeeded(status) || p.email == "" || p.id == "" {
 		return googleProfile{}, httpapi.Reject(http.StatusBadRequest, "無法取得 Google 帳號 Email")
 	}
 	if p.name == "" {

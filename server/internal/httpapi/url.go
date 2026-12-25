@@ -128,9 +128,14 @@ func permanent(location string) *Response {
 
 // redirect 的本文是目的網址，沒有 Content-Type，與 Next.js 相同。
 func redirect(status int, location string) *Response {
-	return &Response{Status: status, Header: http.Header{
+	resp := &Response{Status: status, Header: http.Header{
 		"Location": {location}, "Content-Type": nil, // nil 可避免標準庫自動猜測
 	}, Body: []byte(location)}
+	if strings.ContainsAny(location, "?#") {
+		// 轉址標頭和本文都可能含有邀請碼或 OAuth 憑證。
+		resp.Header.Set("Cache-Control", "private, no-store")
+	}
+	return resp
 }
 
 // queryValues 保留欄位第一次出現的順序。同名的值放在一起，和 Next.js 相同。

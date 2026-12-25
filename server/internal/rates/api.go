@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -42,6 +43,14 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("fx", "GET"+base+"/{currency}", d.Access.User(h.get))
 	rt.API("fx", "PUT"+base+"/{currency}", d.Access.LedgerWrite(h.set))
 	rt.API("fx", "DELETE"+base+"/{currency}", d.Access.LedgerWrite(h.remove))
+
+	apitoken.BindLedger(rt, d, "PUT /api/exchange-rates/settings", h.settings, apitoken.RatesWrite)
+	apitoken.BindLedger(rt, d, "POST /api/exchange-rates/refresh", h.refresh, apitoken.BatchWrite, apitoken.RatesWrite, apitoken.RatesRead)
+	apitoken.BindLedger(rt, d, "PUT /api/exchange-rates", h.replace, apitoken.BatchWrite, apitoken.RatesWrite, apitoken.RatesRead)
+	apitoken.BindLedger(rt, d, "GET /api/exchange-rates", h.stored, apitoken.RatesRead)
+	apitoken.BindLedger(rt, d, "GET /api/exchange-rates/{currency}", h.get, apitoken.RatesRead)
+	apitoken.BindLedger(rt, d, "PUT /api/exchange-rates/{currency}", h.set, apitoken.RatesWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/exchange-rates/{currency}", h.remove, apitoken.RatesWrite)
 }
 
 type rateBody struct {
@@ -85,6 +94,11 @@ func (h handlers) respond(r *http.Request, id auth.Identity, body listBody) (*ht
 		body.Rates = append(body.Rates, rateBody{currency, m[currency]})
 	}
 	return httpapi.JSON(http.StatusOK, body)
+}
+
+// Token 唯讀查詢不觸發自動更新。
+func (h handlers) stored(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	return h.respond(r, id, listBody{})
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {

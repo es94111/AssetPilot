@@ -2,8 +2,11 @@
 package obs
 
 import (
+	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/es94111/AssetPilot/server/internal/textx"
 )
 
 const redacted = "[已遮蔽]"
@@ -34,9 +37,14 @@ const secretWords = `passw(?:or)?d|passwd|passphrase|secret|token|jwt|credential
 
 var secretName = regexp.MustCompile(`(?i)cookie|authorization|` + secretWords)
 
+// RequestPath 讓紀錄和 Sentry 使用相同的路徑。URL.Path 已解碼，可能再次出現 ? 或 #。
+func RequestPath(r *http.Request) string {
+	return Scrub(textx.Slice(StripURL(r.URL.Path), 200))
+}
+
 // Scrub 遮蔽文字裡的 Cookie、Authorization、連線字串、密碼與權杖。
 func Scrub(s string) string {
-	if !strings.ContainsAny(s, ":=： _.") {
+	if !strings.ContainsAny(s, ":=： _.%\t\n\r\f") {
 		return s
 	}
 	for _, rule := range rules {

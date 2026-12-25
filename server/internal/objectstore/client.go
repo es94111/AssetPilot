@@ -182,6 +182,9 @@ func (c *Client) send(ctx context.Context, cfg Config, method, key string, body 
 	limit := int64(maxErrorDetails)
 	if out.ok() {
 		limit = maxResponse
+		if res.ContentLength > limit {
+			return none, errors.New("S3 回應內容過大，已拒絕")
+		}
 	}
 	out.body, err = io.ReadAll(io.LimitReader(res.Body, limit+1))
 	switch {
@@ -189,7 +192,7 @@ func (c *Client) send(ctx context.Context, cfg Config, method, key string, body 
 		return out, nil // 讀不完整的錯誤說明仍然可以用
 	case err != nil:
 		return none, c.transferError(ctx, err)
-	case int64(len(out.body)) > limit || res.ContentLength > limit:
+	case int64(len(out.body)) > limit:
 		return none, errors.New("S3 回應內容過大，已拒絕")
 	}
 	return out, nil

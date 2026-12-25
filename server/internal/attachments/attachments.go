@@ -2,6 +2,7 @@ package attachments
 
 import (
 	"context"
+	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -73,11 +74,23 @@ func List(ctx context.Context, db dbq.DBTX, userID, txID string) ([]Row, error) 
 
 // Items 把 List 的結果轉成回應格式，附件清單與交易明細共用。ledgerID 是 id.Ledger.ID。
 func Items(rows []Row, ledgerID string) []Item {
+	return fileItems(rows, ledgerID, "/api/")
+}
+
+// RequestItems 只回傳與目前授權方式一致的相對下載路徑。
+func RequestItems(rows []Row, ledgerID, path string) []Item {
+	if strings.HasPrefix(path, "/api/v1/ledger/") {
+		return fileItems(rows, ledgerID, "/api/v1/ledger/")
+	}
+	return Items(rows, ledgerID)
+}
+
+func fileItems(rows []Row, ledgerID, prefix string) []Item {
 	items := make([]Item, len(rows))
 	for i, r := range rows {
 		items[i] = Item{
 			ID: r.ID, Filename: r.Filename, MimeType: r.MimeType, ByteSize: value(r.ByteSize), Storage: r.Storage, CreatedAt: r.CreatedAt,
-			URL: ledger.FileURL("/api/transactions/"+r.TransactionID+"/attachments/"+r.ID+"/file", ledgerID),
+			URL: ledger.FileURL(prefix+"transactions/"+r.TransactionID+"/attachments/"+r.ID+"/file", ledgerID),
 		}
 	}
 	return items

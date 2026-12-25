@@ -126,8 +126,10 @@ func firstRowColumns(raw []byte) []string {
 		return nil
 	}
 	var names []string
+	seen := make(map[string]bool)
 	add := func(name string) {
-		if !slices.Contains(names, name) {
+		if !seen[name] {
+			seen[name] = true
 			names = append(names, name)
 		}
 	}

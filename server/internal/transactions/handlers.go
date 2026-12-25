@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -42,6 +43,13 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API(group, "DELETE "+one, d.Access.LedgerWrite(h.delete))
 	rt.API(group, "POST /api/transactions/transfer", d.Access.LedgerWrite(h.transfer))
 	rt.API(group, "POST /api/transfers", d.Access.LedgerWrite(h.transfer))
+
+	apitoken.BindLedger(rt, d, "POST /api/transactions", h.create, apitoken.ActivityWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "GET /api/transactions", h.list, apitoken.ActivityRead, apitoken.TransactionsRead, apitoken.InvoicesRead)
+	apitoken.BindLedger(rt, d, "GET /api/transactions/{txId}", h.get, apitoken.ActivityRead, apitoken.TransactionsRead, apitoken.FilesRead, apitoken.InvoicesRead)
+	apitoken.BindLedger(rt, d, "PUT /api/transactions/{txId}", h.update, apitoken.ActivityWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/transactions/{txId}", h.delete, apitoken.ActivityWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/transfer", h.transfer, apitoken.ActivityWrite, apitoken.TransactionsWrite)
 }
 
 func (h handlers) create(r *http.Request, id auth.Identity) (*httpapi.Response, error) {

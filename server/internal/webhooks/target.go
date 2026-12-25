@@ -61,12 +61,17 @@ func newTransport(base http.RoundTripper, addr netip.Addr, dial dialFunc) *http.
 	if t.TLSClientConfig == nil {
 		t.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}
+	// 目標由使用者指定，必須驗證該主機，也不能提供其他服務的用戶端憑證。
+	t.TLSClientConfig.ServerName = ""
+	t.TLSClientConfig.InsecureSkipVerify = false
+	t.TLSClientConfig.Certificates, t.TLSClientConfig.GetClientCertificate = nil, nil
 	t.TLSClientConfig.NextProtos = []string{"http/1.1"}
 	t.ForceAttemptHTTP2 = false
 	t.Protocols = new(http.Protocols)
 	t.Protocols.SetHTTP1(true)
 	t.TLSNextProto = nil
 	t.Proxy, t.DialTLSContext = nil, nil
+	t.DialTLS = nil //nolint:staticcheck // 這個舊欄位也能繞過 DialContext
 	t.DisableKeepAlives, t.DisableCompression = true, true
 	t.MaxResponseHeaderBytes = 16 << 10 // 和 Node 相同
 	t.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {

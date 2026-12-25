@@ -70,6 +70,22 @@ void main() {
     expect(find.textContaining('完成後會回到這裡'), findsNothing);
   });
 
+  testWidgets('Google：忽略其他來源與重複欄位後仍接受本次回呼', (tester) async {
+    final server = await open(tester);
+    await server.press(tester, google);
+    for (final link in [
+      'https://other.invalid/app/google-callback?code=ignored&state=${LoginServer.state}',
+      'assetpilot://google-callback/wrong?code=ignored&state=${LoginServer.state}',
+      'assetpilot://google-callback?code=a&code=b&state=${LoginServer.state}',
+      'assetpilot://google-callback?code=a&error=b&state=${LoginServer.state}',
+    ]) {
+      await server.comeBack(tester, Uri.parse(link));
+      expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
+    }
+    await server.comeBack(tester, googleBack);
+    expect(server.bodyOf('/api/auth/google')['code'], 'code-1');
+  });
+
   testWidgets('Google：狀態不符是放太久了', (tester) async {
     final server = await open(tester);
     await server.press(tester, google);

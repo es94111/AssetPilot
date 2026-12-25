@@ -15,7 +15,24 @@ export type ApiTokenScope =
   | 'invoices:write'
   | 'invoices:sync'
   | 'invoices:settings:write'
-  | 'webhooks:manage';
+  | 'webhooks:manage'
+  | 'planning:read'
+  | 'planning:write'
+  | 'activity:read'
+  | 'activity:write'
+  | 'recurring:write'
+  | 'investments:read'
+  | 'investments:write'
+  | 'reports:read'
+  | 'rates:read'
+  | 'rates:write'
+  | 'reconciliation:read'
+  | 'reconciliation:write'
+  | 'batch:write'
+  | 'attachments:read'
+  | 'attachments:write'
+  | 'exports:read'
+  | 'receipts:recognize';
 
 export type WebhookEvent = 'transaction.created' | 'transaction.updated' | 'transaction.deleted';
 
@@ -42,6 +59,23 @@ export const API_TOKEN_SCOPE_OPTIONS: readonly IntegrationOption<ApiTokenScope>[
   { value: 'invoices:sync', labelKey: 'settings.apiIntegration.scope.invoicesSync' },
   { value: 'invoices:settings:write', labelKey: 'settings.apiIntegration.scope.invoicesSettingsWrite' },
   { value: 'webhooks:manage', labelKey: 'settings.apiIntegration.scope.webhooksManage' },
+  { value: 'planning:read', labelKey: 'settings.apiIntegration.scope.planningRead' },
+  { value: 'planning:write', labelKey: 'settings.apiIntegration.scope.planningWrite' },
+  { value: 'activity:read', labelKey: 'settings.apiIntegration.scope.activityRead' },
+  { value: 'activity:write', labelKey: 'settings.apiIntegration.scope.activityWrite' },
+  { value: 'recurring:write', labelKey: 'settings.apiIntegration.scope.recurringWrite' },
+  { value: 'investments:read', labelKey: 'settings.apiIntegration.scope.investmentsRead' },
+  { value: 'investments:write', labelKey: 'settings.apiIntegration.scope.investmentsWrite' },
+  { value: 'reports:read', labelKey: 'settings.apiIntegration.scope.reportsRead' },
+  { value: 'rates:read', labelKey: 'settings.apiIntegration.scope.ratesRead' },
+  { value: 'rates:write', labelKey: 'settings.apiIntegration.scope.ratesWrite' },
+  { value: 'reconciliation:read', labelKey: 'settings.apiIntegration.scope.reconciliationRead' },
+  { value: 'reconciliation:write', labelKey: 'settings.apiIntegration.scope.reconciliationWrite' },
+  { value: 'batch:write', labelKey: 'settings.apiIntegration.scope.batchWrite' },
+  { value: 'attachments:read', labelKey: 'settings.apiIntegration.scope.filesRead' },
+  { value: 'attachments:write', labelKey: 'settings.apiIntegration.scope.filesWrite' },
+  { value: 'exports:read', labelKey: 'settings.apiIntegration.scope.exportRead' },
+  { value: 'receipts:recognize', labelKey: 'settings.apiIntegration.scope.receiptsRecognize' },
 ];
 
 /** 對應 webhooks.Event，順序即 UI 顯示順序。 */

@@ -20,6 +20,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -101,6 +102,9 @@ func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID st
 	var counts []tableCount
 	var photos []attachments.Row
 	err = h.d.Store.ReadSnapshot(ctx, func(tx pgx.Tx) error {
+		if err := recheckBundleOwner(ctx, tx, id.ActorID, scope, false); err != nil {
+			return err
+		}
 		tables := append([]bundleTable{}, dataTables...)
 		for _, t := range legacyTables {
 			exists, err := dbq.New(tx).UserDataTableExists(ctx, t.name)
@@ -177,18 +181,7 @@ func buildManifest(exportedAt string, scope ledger.Scope, counts []tableCount) (
 		UserID     string         `json:"userId"`
 		LedgerID   string         `json:"ledgerId"`
 		Counts     jsontext.Value `json:"counts"`
-	}{bundleFormat, bundleVersion, exportedAt, appVersion(), scope.OwnerID, scope.LedgerID, append(tables, '}')}, jsontext.WithIndent("  "))
-}
-
-// appVersion 讀取執行目錄的 changelog.json，映像內是 /app/changelog.json。讀不到時是空字串。
-func appVersion() string {
-	var v struct {
-		Current string `json:"currentVersion"`
-	}
-	if b, err := os.ReadFile("changelog.json"); err != nil || json.Unmarshal(b, &v) != nil {
-		return ""
-	}
-	return v.Current
+	}{bundleFormat, bundleVersion, exportedAt, config.AppVersion(), scope.OwnerID, scope.LedgerID, append(tables, '}')}, jsontext.WithIndent("  "))
 }
 
 // writeTable 把一張表裡屬於這個人的資料逐列寫成 JSON 陣列，欄位順序與數字格式和 Node 相同。

@@ -12,7 +12,7 @@ import (
 const mcpAuthActiveCredentials = `-- name: McpAuthActiveCredentials :one
 
 SELECT count(*) FROM mcp_credentials
-WHERE user_id = $1 AND revoked_at = 0 AND (expires_at = 0 OR expires_at > $2::bigint)
+WHERE user_id = $1 AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at > $2::bigint)
 `
 
 type McpAuthActiveCredentialsParams struct {
@@ -180,7 +180,7 @@ func (q *Queries) McpAuthForgetConnections(ctx context.Context, userID string) e
 const mcpAuthHasLiveToken = `-- name: McpAuthHasLiveToken :one
 SELECT EXISTS (
   SELECT 1 FROM mcp_oauth_tokens
-  WHERE user_id = $1 AND client_id = $2 AND revoked_at = 0 AND expires_at > $3::bigint
+  WHERE user_id = $1 AND client_id = $2 AND COALESCE(revoked_at, 0) = 0 AND expires_at > $3::bigint
 )
 `
 
@@ -366,11 +366,11 @@ func (q *Queries) McpAuthInsertToken(ctx context.Context, arg McpAuthInsertToken
 }
 
 const mcpAuthListConnections = `-- name: McpAuthListConnections :many
-SELECT c.client_id, c.client_name, c.allow_create, c.allow_update_note, c.first_connected_at, c.last_used_at
+SELECT c.client_id, c.client_name, c.allow_create, c.allow_update_note, c.first_connected_at, c.last_used_at, c.read_tools, c.expires_at
 FROM mcp_oauth_connections c
-WHERE c.user_id = $1 AND EXISTS (
+WHERE c.user_id = $1 AND (c.expires_at = 0 OR c.expires_at > $2::bigint) AND EXISTS (
   SELECT 1 FROM mcp_oauth_tokens t
-  WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND t.revoked_at = 0 AND t.expires_at > $2::bigint
+  WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND COALESCE(t.revoked_at, 0) = 0 AND t.expires_at > $2::bigint
 )
 ORDER BY c.last_used_at DESC
 `
@@ -387,6 +387,8 @@ type McpAuthListConnectionsRow struct {
 	AllowUpdateNote  int64
 	FirstConnectedAt int64
 	LastUsedAt       int64
+	ReadTools        string
+	ExpiresAt        int64
 }
 
 func (q *Queries) McpAuthListConnections(ctx context.Context, arg McpAuthListConnectionsParams) ([]McpAuthListConnectionsRow, error) {
@@ -405,6 +407,8 @@ func (q *Queries) McpAuthListConnections(ctx context.Context, arg McpAuthListCon
 			&i.AllowUpdateNote,
 			&i.FirstConnectedAt,
 			&i.LastUsedAt,
+			&i.ReadTools,
+			&i.ExpiresAt,
 		); err != nil {
 			return nil, err
 		}
@@ -417,7 +421,7 @@ func (q *Queries) McpAuthListConnections(ctx context.Context, arg McpAuthListCon
 }
 
 const mcpAuthListCredentials = `-- name: McpAuthListCredentials :many
-SELECT id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note
+SELECT id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note, read_tools
 FROM mcp_credentials WHERE user_id = $1 ORDER BY created_at DESC
 `
 
@@ -430,6 +434,7 @@ type McpAuthListCredentialsRow struct {
 	RevokedAt       *int64
 	AllowCreate     int64
 	AllowUpdateNote int64
+	ReadTools       string
 }
 
 func (q *Queries) McpAuthListCredentials(ctx context.Context, userID string) ([]McpAuthListCredentialsRow, error) {
@@ -450,6 +455,7 @@ func (q *Queries) McpAuthListCredentials(ctx context.Context, userID string) ([]
 			&i.RevokedAt,
 			&i.AllowCreate,
 			&i.AllowUpdateNote,
+			&i.ReadTools,
 		); err != nil {
 			return nil, err
 		}
@@ -503,8 +509,9 @@ func (q *Queries) McpAuthPruneTokens(ctx context.Context, before int64) error {
 
 const mcpAuthRefreshToken = `-- name: McpAuthRefreshToken :one
 SELECT t.family_id, t.user_id, t.client_id, t.client_name, t.resource, t.scope, t.expires_at, t.revoked_at, t.replaced_by_hash,
-  COALESCE(u.is_active, 0)::bigint AS user_is_active
+  COALESCE(u.is_active, 0)::bigint AS user_is_active, COALESCE(c.expires_at,0)::bigint AS grant_expiry
 FROM mcp_oauth_tokens t LEFT JOIN users u ON u.id = t.user_id
+LEFT JOIN mcp_oauth_connections c ON c.user_id=t.user_id AND c.client_id=t.client_id
 WHERE t.token_hash = $1 AND t.token_type = 'refresh'
 `
 
@@ -519,6 +526,7 @@ type McpAuthRefreshTokenRow struct {
 	RevokedAt      *int64
 	ReplacedByHash *string
 	UserIsActive   int64
+	GrantExpiry    int64
 }
 
 func (q *Queries) McpAuthRefreshToken(ctx context.Context, tokenHash string) (McpAuthRefreshTokenRow, error) {
@@ -535,6 +543,7 @@ func (q *Queries) McpAuthRefreshToken(ctx context.Context, tokenHash string) (Mc
 		&i.RevokedAt,
 		&i.ReplacedByHash,
 		&i.UserIsActive,
+		&i.GrantExpiry,
 	)
 	return i, err
 }
@@ -605,7 +614,7 @@ func (q *Queries) McpAuthRevokeClientTokens(ctx context.Context, arg McpAuthRevo
 
 const mcpAuthRevokeCredential = `-- name: McpAuthRevokeCredential :execrows
 UPDATE mcp_credentials SET revoked_at = $1::bigint
-WHERE id = $2 AND user_id = $3 AND revoked_at = 0
+WHERE id = $2 AND user_id = $3 AND COALESCE(revoked_at, 0) = 0
 `
 
 type McpAuthRevokeCredentialParams struct {
@@ -624,7 +633,7 @@ func (q *Queries) McpAuthRevokeCredential(ctx context.Context, arg McpAuthRevoke
 
 const mcpAuthRevokeFamily = `-- name: McpAuthRevokeFamily :exec
 UPDATE mcp_oauth_tokens SET revoked_at = $1::bigint
-WHERE family_id = $2 AND revoked_at = 0
+WHERE family_id = $2 AND COALESCE(revoked_at, 0) = 0
 `
 
 type McpAuthRevokeFamilyParams struct {
@@ -639,7 +648,7 @@ func (q *Queries) McpAuthRevokeFamily(ctx context.Context, arg McpAuthRevokeFami
 
 const mcpAuthRotateRefreshToken = `-- name: McpAuthRotateRefreshToken :execrows
 UPDATE mcp_oauth_tokens SET revoked_at = $1::bigint, replaced_by_hash = $2::text
-WHERE token_hash = $3 AND token_type = 'refresh' AND revoked_at = 0
+WHERE token_hash = $3 AND token_type = 'refresh' AND COALESCE(revoked_at, 0) = 0
 `
 
 type McpAuthRotateRefreshTokenParams struct {
@@ -660,6 +669,8 @@ const mcpAuthSaveConnection = `-- name: McpAuthSaveConnection :exec
 INSERT INTO mcp_oauth_connections (user_id, client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at)
 VALUES ($1, $2, $3, 0, 0, $4::bigint, $4::bigint)
 ON CONFLICT (user_id, client_id) DO UPDATE SET
+  read_tools = CASE WHEN $5::boolean THEN mcp_oauth_connections.read_tools ELSE '*' END,
+  expires_at = CASE WHEN $5::boolean THEN mcp_oauth_connections.expires_at ELSE 0 END,
   client_name = EXCLUDED.client_name, last_used_at = EXCLUDED.last_used_at,
   allow_create = CASE WHEN $5::boolean THEN mcp_oauth_connections.allow_create ELSE 0 END,
   allow_update_note = CASE WHEN $5::boolean THEN mcp_oauth_connections.allow_update_note ELSE 0 END
@@ -687,17 +698,22 @@ func (q *Queries) McpAuthSaveConnection(ctx context.Context, arg McpAuthSaveConn
 
 const mcpAuthSetConnectionPermissions = `-- name: McpAuthSetConnectionPermissions :one
 UPDATE mcp_oauth_connections
-SET allow_create = COALESCE($1::bigint, allow_create),
-    allow_update_note = COALESCE($2::bigint, allow_update_note)
-WHERE user_id = $3 AND client_id = $4
-RETURNING client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at
+SET expires_at = COALESCE($1::bigint, expires_at),
+    read_tools = COALESCE($2::text, read_tools),
+    allow_create = COALESCE($3::bigint, allow_create),
+    allow_update_note = COALESCE($4::bigint, allow_update_note)
+WHERE user_id = $5 AND client_id = $6 AND (expires_at = 0 OR expires_at > $7::bigint)
+RETURNING client_id, client_name, allow_create, allow_update_note, first_connected_at, last_used_at, read_tools, expires_at
 `
 
 type McpAuthSetConnectionPermissionsParams struct {
+	NewExpiry       *int64
+	Tools           *string
 	AllowCreate     *int64
 	AllowUpdateNote *int64
 	UserID          string
 	ClientID        string
+	Now             int64
 }
 
 type McpAuthSetConnectionPermissionsRow struct {
@@ -707,15 +723,20 @@ type McpAuthSetConnectionPermissionsRow struct {
 	AllowUpdateNote  int64
 	FirstConnectedAt int64
 	LastUsedAt       int64
+	ReadTools        string
+	ExpiresAt        int64
 }
 
-// 沒有送的權限傳 NULL，維持原狀。授權已失效的連線仍可修改。
+// 沒有送的權限傳 NULL，維持原狀。到期的連線不能延長。
 func (q *Queries) McpAuthSetConnectionPermissions(ctx context.Context, arg McpAuthSetConnectionPermissionsParams) (McpAuthSetConnectionPermissionsRow, error) {
 	row := q.db.QueryRow(ctx, mcpAuthSetConnectionPermissions,
+		arg.NewExpiry,
+		arg.Tools,
 		arg.AllowCreate,
 		arg.AllowUpdateNote,
 		arg.UserID,
 		arg.ClientID,
+		arg.Now,
 	)
 	var i McpAuthSetConnectionPermissionsRow
 	err := row.Scan(
@@ -725,23 +746,30 @@ func (q *Queries) McpAuthSetConnectionPermissions(ctx context.Context, arg McpAu
 		&i.AllowUpdateNote,
 		&i.FirstConnectedAt,
 		&i.LastUsedAt,
+		&i.ReadTools,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
 
 const mcpAuthSetCredentialPermissions = `-- name: McpAuthSetCredentialPermissions :one
 UPDATE mcp_credentials
-SET allow_create = COALESCE($1::bigint, allow_create),
-    allow_update_note = COALESCE($2::bigint, allow_update_note)
-WHERE id = $3 AND user_id = $4 AND revoked_at = 0
-RETURNING id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note
+SET expires_at = COALESCE($1::bigint, expires_at),
+    read_tools = COALESCE($2::text, read_tools),
+    allow_create = COALESCE($3::bigint, allow_create),
+    allow_update_note = COALESCE($4::bigint, allow_update_note)
+WHERE id = $5 AND user_id = $6 AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at,0)=0 OR expires_at > $7::bigint)
+RETURNING id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note, read_tools
 `
 
 type McpAuthSetCredentialPermissionsParams struct {
+	NewExpiry       *int64
+	Tools           *string
 	AllowCreate     *int64
 	AllowUpdateNote *int64
 	ID              string
 	UserID          string
+	Now             int64
 }
 
 type McpAuthSetCredentialPermissionsRow struct {
@@ -753,15 +781,19 @@ type McpAuthSetCredentialPermissionsRow struct {
 	RevokedAt       *int64
 	AllowCreate     int64
 	AllowUpdateNote int64
+	ReadTools       string
 }
 
 // 沒有送的權限傳 NULL，維持原狀。
 func (q *Queries) McpAuthSetCredentialPermissions(ctx context.Context, arg McpAuthSetCredentialPermissionsParams) (McpAuthSetCredentialPermissionsRow, error) {
 	row := q.db.QueryRow(ctx, mcpAuthSetCredentialPermissions,
+		arg.NewExpiry,
+		arg.Tools,
 		arg.AllowCreate,
 		arg.AllowUpdateNote,
 		arg.ID,
 		arg.UserID,
+		arg.Now,
 	)
 	var i McpAuthSetCredentialPermissionsRow
 	err := row.Scan(
@@ -773,6 +805,7 @@ func (q *Queries) McpAuthSetCredentialPermissions(ctx context.Context, arg McpAu
 		&i.RevokedAt,
 		&i.AllowCreate,
 		&i.AllowUpdateNote,
+		&i.ReadTools,
 	)
 	return i, err
 }
@@ -804,8 +837,10 @@ WITH used AS (
   RETURNING t.family_id, t.user_id, t.client_id, t.client_name
 )
 SELECT used.family_id, used.user_id, used.client_id, used.client_name,
-  COALESCE(c.allow_create, 0)::bigint AS allow_create, COALESCE(c.allow_update_note, 0)::bigint AS allow_update_note
+  COALESCE(c.allow_create, 0)::bigint AS allow_create, COALESCE(c.allow_update_note, 0)::bigint AS allow_update_note,
+  COALESCE(c.read_tools, '*')::text AS read_tools
 FROM used LEFT JOIN mcp_oauth_connections c ON c.user_id = used.user_id AND c.client_id = used.client_id
+WHERE COALESCE(c.expires_at,0)=0 OR c.expires_at > $1::bigint
 `
 
 type McpAuthUseAccessTokenParams struct {
@@ -822,6 +857,7 @@ type McpAuthUseAccessTokenRow struct {
 	ClientName      string
 	AllowCreate     int64
 	AllowUpdateNote int64
+	ReadTools       string
 }
 
 // 檢查與更新寫在同一句，撤銷和停用帳號會立刻生效。
@@ -840,6 +876,7 @@ func (q *Queries) McpAuthUseAccessToken(ctx context.Context, arg McpAuthUseAcces
 		&i.ClientName,
 		&i.AllowCreate,
 		&i.AllowUpdateNote,
+		&i.ReadTools,
 	)
 	return i, err
 }
@@ -848,8 +885,8 @@ const mcpAuthUseCredential = `-- name: McpAuthUseCredential :one
 UPDATE mcp_credentials mc SET last_used_at = $1::bigint
 FROM users u
 WHERE mc.token_hash = $2 AND u.id = mc.user_id AND u.is_active = 1
-  AND COALESCE(mc.revoked_at, 0) = 0 AND (COALESCE(mc.expires_at, 0) = 0 OR mc.expires_at >= $1::bigint)
-RETURNING mc.id, mc.user_id, mc.name, mc.allow_create, mc.allow_update_note
+  AND COALESCE(mc.revoked_at, 0) = 0 AND (COALESCE(mc.expires_at, 0) = 0 OR mc.expires_at > $1::bigint)
+RETURNING mc.id, mc.user_id, mc.name, mc.allow_create, mc.allow_update_note, mc.read_tools
 `
 
 type McpAuthUseCredentialParams struct {
@@ -863,9 +900,10 @@ type McpAuthUseCredentialRow struct {
 	Name            string
 	AllowCreate     int64
 	AllowUpdateNote int64
+	ReadTools       string
 }
 
-// 檢查與更新寫在同一句，撤銷和停用帳號會立刻生效。剛好到期的那一毫秒仍有效，與 Node 相同。
+// 檢查與更新寫在同一句，撤銷和停用帳號會立刻生效。到期時立即失效。
 func (q *Queries) McpAuthUseCredential(ctx context.Context, arg McpAuthUseCredentialParams) (McpAuthUseCredentialRow, error) {
 	row := q.db.QueryRow(ctx, mcpAuthUseCredential, arg.Now, arg.TokenHash)
 	var i McpAuthUseCredentialRow
@@ -875,6 +913,7 @@ func (q *Queries) McpAuthUseCredential(ctx context.Context, arg McpAuthUseCreden
 		&i.Name,
 		&i.AllowCreate,
 		&i.AllowUpdateNote,
+		&i.ReadTools,
 	)
 	return i, err
 }

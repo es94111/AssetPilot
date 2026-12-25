@@ -95,7 +95,7 @@ func (s *Service) PersonalJobs(r *http.Request, id auth.Identity) (bool, error) 
 		}
 	}
 	row, found, err := s.member(r.Context(), id.ActorID, ledgerID)
-	return found && row.IsShared == 0, err
+	return found && row.IsShared == 0 && isRole(auth.Role(row.Role)), err
 }
 
 // Resolve 對應 applyLedgerContext。

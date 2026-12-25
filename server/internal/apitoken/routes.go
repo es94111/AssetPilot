@@ -20,6 +20,7 @@ func RegisterSettings(rt *httpapi.Router, d *core.Deps) {
 	s := From(d)
 	rt.API("integrations", "GET /api/user/api-tokens", d.Access.User(s.listTokens))
 	rt.API("integrations", "POST /api/user/api-tokens", d.Access.User(s.createToken))
+	rt.API("integrations", "PATCH /api/user/api-tokens/{id}", d.Access.User(s.editToken))
 	rt.API("integrations", "DELETE /api/user/api-tokens/{id}", d.Access.User(s.revokeToken))
 }
 
@@ -107,6 +108,47 @@ func (s *Service) createToken(r *http.Request, id auth.Identity) (*httpapi.Respo
 		Token  summary `json:"token"`
 		Secret string  `json:"secret"` // 只有這一次看得到原文
 	}{summarize(row, row.CreatedAt), secret})
+}
+
+// editToken 只更新有送出的欄位。單一 UPDATE 同時驗證所有人、狀態與期限。
+func (s *Service) editToken(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
+	body := jsin.Read(r.Body, 64<<10)
+	params := dbq.ApiTokenEditParams{ID: r.PathValue("id"), UserID: id.OwnerID, NowMs: s.d.NowMS()}
+	if v, ok := body["scopes"]; ok {
+		list, ok := v.([]any)
+		if !ok {
+			return nil, httpapi.Reject(400, "請提供權限清單")
+		}
+		for _, item := range list {
+			if _, ok := item.(string); !ok {
+				return nil, httpapi.Reject(400, "權限名稱必須是字串")
+			}
+		}
+		scopes, err := ParseScopes(list)
+		if err != nil {
+			return nil, httpapi.Reject(400, err.Error())
+		}
+		params.NewScopes = new(joinScopes(scopes))
+	}
+	if v, ok := body["expiresAt"]; ok {
+		ms, valid := usertime.GrantDeadline(v, params.NowMs)
+		if !valid {
+			return nil, httpapi.Reject(400, "請設定未來的到期時間")
+		}
+		params.NewExpiry = &ms
+	}
+	if params.NewExpiry == nil && params.NewScopes == nil {
+		return nil, httpapi.Reject(400, "請提供權限或到期時間")
+	}
+	row, err := dbq.New(s.d.Store.Pool).ApiTokenEdit(r.Context(), params)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, httpapi.Reject(404, "找不到此 API Token")
+	}
+	if err != nil {
+		return nil, err
+	}
+	s.d.Audit.SensitiveAction(r, id, "api_token_update", "success", auditMetadata{row.ID, row.Name, row.Scopes})
+	return httpapi.JSON(200, map[string]any{"token": summarize(dbq.ApiTokenListRow(row), params.NowMs)})
 }
 
 func (s *Service) revokeToken(r *http.Request, id auth.Identity) (*httpapi.Response, error) {

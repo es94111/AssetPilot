@@ -67,6 +67,10 @@ func drift(ctx context.Context, base *url.URL, out io.Writer) error {
 		if err := initNode(ctx, nodeURL); err != nil {
 			return err
 		}
+		// 舊版建立的資料庫也必須能透過正式升級腳本得到全新安裝的結構。
+		if _, err := node.Exec(ctx, db.Grants); err != nil {
+			return err
+		}
 		return withDatabase(ctx, base, func(file *pgx.Conn, _ string) error {
 			if err := loadSchema(ctx, file); err != nil {
 				return err
@@ -76,9 +80,9 @@ func drift(ctx context.Context, base *url.URL, out io.Writer) error {
 				return err
 			}
 			if len(differences) > 0 {
-				return fmt.Errorf("db/schema.sql、db/seed.sql 與 Node 的 initDB() 有 %d 處不同：\n%s", len(differences), strings.Join(differences, "\n"))
+				return fmt.Errorf("db/schema.sql、db/seed.sql 與 Node 的 initDB() 加授權升級 有 %d 處不同：\n%s", len(differences), strings.Join(differences, "\n"))
 			}
-			_, err = fmt.Fprintf(out, "db/schema.sql、db/seed.sql 與 Node 的 initDB() 相同，共比對 %d 項\n", count)
+			_, err = fmt.Fprintf(out, "db/schema.sql、db/seed.sql 與 Node 的 initDB() 加授權升級 相同，共比對 %d 項\n", count)
 			return err
 		})
 	})

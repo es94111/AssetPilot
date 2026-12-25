@@ -65,10 +65,48 @@ func TestSendErrors(t *testing.T) {
 	if err := try(); err == nil || err.Error() != "connection refused" {
 		t.Errorf("得到 %v", err)
 	}
+	to.answer = func(m message) (int, error) { return 0, errors.New("POST " + m.url + " " + m.authorization) }
+	if err := try(); err == nil || strings.Contains(err.Error(), "secret-token") || strings.Contains(err.Error(), "vapid") {
+		t.Error("連線錯誤帶出了推播端點或簽章")
+	}
 	sent := to.count()
 	err := s.send(t.Context(), testKeys, subscription{"https://evil.test/secret-token", validKey, validAuth}, nil)
 	if err == nil || strings.Contains(err.Error(), "secret") || to.count() != sent {
 		t.Errorf("資料庫裡不支援的端點也不能連線：%v", err)
+	}
+}
+
+func TestPushRejectsNonASCIIServiceBeforeLookup(t *testing.T) {
+	s := replica(nil, &service{}, nil)
+	s.resolve = func(context.Context, string, time.Duration) []netip.Addr {
+		t.Fatal("不支援的網域不應查詢位址")
+		return nil
+	}
+	for _, host := range []string{"測試.push.apple.com", "%E6%B8%AC%E8%A9%A6.notify.windows.com"} {
+		endpoint := "https://" + host + "/send"
+		if _, err := parseEndpoint(endpoint); err == nil {
+			t.Errorf("不應接受 %s", host)
+		}
+		if err := s.post(t.Context(), testKeys, endpoint, nil); err == nil {
+			t.Error("資料庫裡的端點也必須重新檢查")
+		}
+	}
+}
+
+type upgrade struct{ read, closed bool }
+
+func (u *upgrade) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusSwitchingProtocols, Body: u}, nil
+}
+
+func (u *upgrade) Read([]byte) (int, error) { u.read = true; return 0, io.EOF }
+func (u *upgrade) Close() error             { u.closed = true; return nil }
+
+func TestPushRejectsProtocolUpgrade(t *testing.T) {
+	u := &upgrade{}
+	err := replica(nil, u, nil).send(t.Context(), testKeys, device1("x"), []byte("x"))
+	if !errors.Is(err, statusError(http.StatusSwitchingProtocols)) || u.read || !u.closed {
+		t.Errorf("回應 101 後應直接關閉連線，得到 %v，讀取 %v，關閉 %v", err, u.read, u.closed)
 	}
 }
 

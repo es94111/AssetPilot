@@ -6,9 +6,12 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ledger"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -68,16 +71,46 @@ type bundleError string
 
 func (e bundleError) Error() string { return string(e) }
 
+const (
+	bundleNotOwner bundleError = "只有共享帳本的擁有者可以備份或還原此帳本"
+	bundleNoAccess bundleError = "找不到帳本或沒有存取權"
+)
+
 // bundleScope 找出要備份或還原的帳本。共用帳本只有擁有者可以使用。
 func bundleScope(ctx context.Context, d *core.Deps, id auth.Identity, ledgerID string) (ledger.Scope, error) {
-	scope, err := d.Ledger.ResolveBundle(ctx, id.OwnerID, ledgerID)
+	scope, err := d.Ledger.ResolveBundle(ctx, id.ActorID, ledgerID)
 	switch {
 	case errors.Is(err, ledger.ErrNotOwner):
-		return scope, bundleError("只有共享帳本的擁有者可以備份或還原此帳本")
+		return scope, bundleNotOwner
 	case errors.Is(err, ledger.ErrNotMember), errors.Is(err, ledger.ErrNotFound), errors.Is(err, ledger.ErrReadOnly):
-		return scope, bundleError("找不到帳本或沒有存取權")
+		return scope, bundleNoAccess
 	}
 	return scope, err
+}
+
+// 匯出時在讀取資料的快照內確認擁有權。還原時先鎖帳本再鎖各領域，和刪除帳本順序一致。
+func recheckBundleOwner(ctx context.Context, tx pgx.Tx, actorID string, scope ledger.Scope, restore bool) error {
+	if !scope.Shared {
+		return nil
+	}
+	q := dbq.New(tx)
+	if restore {
+		if err := q.LedgerLock(ctx, scope.LedgerID); err != nil {
+			return err
+		}
+	}
+	row, err := q.LedgerForMember(ctx, dbq.LedgerForMemberParams{UserID: actorID, LedgerID: scope.LedgerID})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return bundleNoAccess
+	case err != nil:
+		return err
+	case row.IsShared != 1 || row.DataOwnerID != scope.OwnerID:
+		return bundleNoAccess
+	case auth.Role(row.Role) != auth.RoleOwner:
+		return bundleNotOwner
+	}
+	return nil
 }
 
 // jsText 對應 String(value)，只處理 JSON 會出現的型別。null 是空字串，對應 value ?? ""。

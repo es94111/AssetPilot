@@ -180,6 +180,10 @@ func (h handlers) updateUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 		case unconfirmed != nil && promotes(before, isAdmin, role):
 			return unconfirmed
 		}
+		// 等管理員鎖時本人可能已復原帳號。角色仍是超級管理員，也不能沿用已撤銷的登入。
+		if err := auth.HoldLogin(ctx, tx, id); err != nil {
+			return err
+		}
 		var flag int64
 		if isAdmin {
 			flag = 1
@@ -226,7 +230,10 @@ func (h handlers) deleteUser(r *http.Request, id auth.Identity) (*httpapi.Respon
 			return httpapi.Reject(http.StatusBadRequest, "last_super_admin_protected")
 		}
 		return nil
-	}, nil)
+	}, func(tx pgx.Tx) error {
+		// 和自行刪除帳號相同，取得各領域的鎖後才確認操作者的登入。
+		return auth.HoldLogin(r.Context(), tx, id)
+	})
 	if err != nil {
 		return nil, err
 	}

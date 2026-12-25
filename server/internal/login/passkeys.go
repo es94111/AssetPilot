@@ -79,7 +79,7 @@ func (s *Service) accountChallenge(r *http.Request, id auth.Identity) (*httpapi.
 	if err != nil {
 		return nil, err
 	}
-	key, value := s.challenges.add(forAccount, challenge{userID: id.ActorID, fresh: need == ReauthNone})
+	key, value := s.challenges.add(forAccount, challenge{userID: id.ActorID, binding: id.SessionID, fresh: need == ReauthNone})
 	return httpapi.JSON(http.StatusOK, challengeResponse{Key: key, Challenge: value, Reauth: need})
 }
 
@@ -103,7 +103,7 @@ func (s *Service) registerPasskey(r *http.Request, id auth.Identity) (*httpapi.R
 	if !ok {
 		return reject(http.StatusBadRequest, msgBadChallenge)
 	}
-	if issued.userID != id.ActorID {
+	if !issued.matchesSession(id) {
 		return reject(http.StatusBadRequest, "Challenge 不匹配")
 	}
 	if !issued.fresh {

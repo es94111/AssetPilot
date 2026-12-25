@@ -23,7 +23,9 @@ function installBrowserShim() {
       ? { ok: true, transferOut: { id: 'server-out', accountId: body.fromAccountId, toAccountId: body.toAccountId, date: body.date, amount: body.amount } }
       : { id: 'server-id', inserted: true } });
 
+  let reloads = 0;
   const windowShim = {
+    location: { reload() { reloads++; } },
     localStorage: {
       broken: false,
       get length() { return store.size; },
@@ -91,6 +93,7 @@ function installBrowserShim() {
   return {
     calls,
     store,
+    reloads: () => reloads,
     setResponder: (next: typeof responder) => { responder = next; },
     setOnline: (value: boolean) => { (globalThis.navigator as { onLine: boolean }).onLine = value; },
     /** 模擬隱私模式／配額用盡：寫入不生效，但 setItem 不拋錯。 */
@@ -377,6 +380,84 @@ test('切換使用者會清除前一位使用者尚未同步的佇列（避免�
     assert.equal(mod.getQueue().length, 1);
     assert.ok(shim.store.has('assetpilot.offlineQueue.user-b'));
     assert.ok(!shim.store.has('assetpilot.offlineQueue.user-a'), 'A 的鍵應被清除');
+  } finally {
+    shim.restore();
+  }
+});
+
+test('未綁定使用者時不讀寫舊版共用佇列，登入交接仍通知其他分頁停用同步', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    mod.setOfflineQueueUser(null, { broadcast: false });
+    const legacy = JSON.stringify([mod.enqueueOffline('transaction', { amount: 1 }).item]);
+    shim.store.set(STORAGE_KEY, legacy);
+    assert.deepEqual(mod.getQueue(), []);
+    mod.discardItem('unused');
+    assert.equal(shim.store.get(STORAGE_KEY), legacy);
+    mod.notifyOfflineQueueLogout();
+    assert.equal(JSON.parse(shim.store.get(mod.OFFLINE_QUEUE_AUTH_SIGNAL) ?? '{}').userId, null);
+  } finally {
+    shim.restore();
+  }
+});
+
+test('另一分頁登出後停止同步、重讀頁面，舊訊號不能重新綁定身分', async () => {
+  const shim = installBrowserShim();
+  const mod = await import('../../lib/clientOfflineQueue.ts');
+  mod.setOfflineQueueUser('tab-user');
+  shim.setOnline(false);
+  const stop = mod.startOfflineSync(() => {});
+  try {
+    mod.enqueueOffline('transaction', { amount: 15 });
+    const signal = (userId: string | null) => {
+      const newValue = JSON.stringify({ userId });
+      shim.store.set(mod.OFFLINE_QUEUE_AUTH_SIGNAL, newValue);
+      window.dispatchEvent(Object.assign(new Event('storage'), { key: mod.OFFLINE_QUEUE_AUTH_SIGNAL, newValue }));
+    };
+    signal('tab-user');
+    assert.equal(shim.reloads(), 0);
+    shim.setResponder(() => ({ status: 401 }));
+    signal(null);
+    assert.equal(mod.boundUserId(), null, '伺服器回答以前就要停止同步');
+    signal('tab-user');
+    assert.equal(mod.boundUserId(), null);
+    await new Promise((next) => setImmediate(next));
+    assert.equal(shim.reloads(), 1);
+    assert.equal(mod.boundUserId(), null);
+    assert.equal(mod.getQueue().length, 0);
+    assert.ok(shim.store.has('assetpilot.offlineQueue.tab-user'));
+    signal('tab-user');
+    assert.equal(mod.boundUserId(), null);
+    assert.deepEqual(shim.calls.map((call) => call.url), ['/api/users/me']);
+  } finally {
+    stop();
+    shim.restore();
+  }
+});
+
+test('離線交易核對途中換人或登出，不再用新的登入狀態查詢或更新', async () => {
+  const shim = installBrowserShim();
+  try {
+    const mod = await import('../../lib/clientOfflineQueue.ts');
+    for (const switchDuring of ['create', 'read']) {
+      mod.setOfflineQueueUser('owner');
+      mod.enqueueOffline('transaction', { amount: 10 });
+      const start = shim.calls.length;
+      shim.setResponder((url) => {
+        if (url === '/api/transactions') {
+          if (switchDuring === 'create') mod.setOfflineQueueUser('someone-else');
+          return { status: 200, json: { id: 'saved', inserted: false } };
+        }
+        if (switchDuring === 'read') mod.notifyOfflineQueueLogout();
+        return { status: 200, json: { id: 'saved', amount: 5, createdAt: 1, updatedAt: 1 } };
+      });
+      await mod.flushOfflineQueue();
+      assert.equal(shim.calls.length - start, switchDuring === 'create' ? 1 : 2);
+      assert.equal(mod.getQueue().length, 0);
+    }
+    mod.setOfflineQueueUser('owner');
+    assert.equal(mod.getQueueSummary().pending, 1);
   } finally {
     shim.restore();
   }

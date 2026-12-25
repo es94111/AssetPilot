@@ -141,6 +141,54 @@ func TestRestoreFromBundle(t *testing.T) {
 	}
 }
 
+func TestLocalPhotoOperationsStayUnderRoot(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	s := From(&core.Deps{Env: config.FromMap(vars{"TRANSACTION_PHOTO_LOCAL_DIR": root}), Keys: keyring.Static{}})
+	if err := os.Symlink(outside, filepath.Join(root, "u1")); err != nil {
+		t.Fatal(err)
+	}
+	path := "u1/photo.png"
+	original := filepath.Join(outside, "photo.png")
+	if err := os.WriteFile(original, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	row := Row{Storage: storageLocal, LocalPath: &path, UserID: "u1", TransactionID: "tx", ID: "a", Filename: "photo.png"}
+	if file, err := s.Read(t.Context(), row); err == nil || len(file.Body) != 0 || strings.Contains(err.Error(), outside) {
+		t.Errorf("一般讀取不應讀出資料夾外的檔案或顯示路徑：%v", err)
+	}
+	if err := s.overwriteLocal(row, []byte("changed")); err == nil {
+		t.Error("批次加密不應覆寫資料夾外的檔案")
+	}
+	if err := s.remove(t.Context(), row); err == nil {
+		t.Error("不應刪除資料夾外的檔案")
+	}
+	if err := s.save(t.Context(), &row, []byte(png1x1)); err == nil {
+		t.Error("不應在資料夾外新增檔案")
+	}
+	if b, err := os.ReadFile(original); err != nil || string(b) != "original" {
+		t.Errorf("原檔有變動：%v", err)
+	}
+	if entries, err := os.ReadDir(outside); err != nil || len(entries) != 1 {
+		t.Errorf("不應留下其他資料夾或暫存檔：%v %v", entries, err)
+	}
+	row.UserID = "u2"
+	if err := s.save(t.Context(), &row, []byte(png1x1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.overwriteLocal(row, []byte("updated")); err != nil {
+		t.Fatal(err)
+	}
+	if file, err := s.Read(t.Context(), row); err != nil || string(file.Body) != "updated" {
+		t.Errorf("資料夾內的照片應可讀寫：%v", err)
+	}
+	if err := s.remove(t.Context(), row); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Read(t.Context(), row); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("刪除後應找不到檔案：%v", err)
+	}
+}
+
 func TestReadStoredVerifiesSource(t *testing.T) {
 	st := setup(t, testdb.New(t), nil)
 	outside := filepath.Join(t.TempDir(), "outside")

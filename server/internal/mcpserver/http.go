@@ -37,11 +37,12 @@ type endpoint struct {
 	d   *core.Deps
 	who *mcpauth.Credential
 	// run 執行通過參數檢查的工具。測試通訊協定時換成替身，不需要資料庫。
-	run func(*http.Request, *tool, arguments) (text string, failed bool)
+	run     func(*http.Request, *tool, arguments) (text string, failed bool)
+	version string // AI 工具看到的版號，和 AssetPilot 相同
 }
 
-func newEndpoint(d *core.Deps, who *mcpauth.Credential) *endpoint {
-	return &endpoint{d: d, who: who, run: (&caller{d, who}).run}
+func newEndpoint(d *core.Deps, who *mcpauth.Credential, version string) *endpoint {
+	return &endpoint{d: d, who: who, run: (&caller{d, who}).run, version: version}
 }
 
 type rpcError struct {

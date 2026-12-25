@@ -145,6 +145,235 @@ func (q *Queries) PushCountActive(ctx context.Context, userID string) (int64, er
 	return count, err
 }
 
+const pushDeviceClean = `-- name: PushDeviceClean :execrows
+DELETE FROM push_devices d WHERE d.updated_at < $1
+  OR NOT EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0)
+`
+
+func (q *Queries) PushDeviceClean(ctx context.Context, since int64) (int64, error) {
+	result, err := q.db.Exec(ctx, pushDeviceClean, since)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pushDeviceDelivered = `-- name: PushDeviceDelivered :exec
+UPDATE push_devices SET last_success_at = $1, failure_count = 0, sandbox = $2 WHERE id = $3 AND token = $4
+`
+
+type PushDeviceDeliveredParams struct {
+	Now     int64
+	Sandbox int64
+	ID      string
+	Token   string
+}
+
+// 送出期間手機可能換人登入，識別碼會跟著換，所以更新不到別人的。
+func (q *Queries) PushDeviceDelivered(ctx context.Context, arg PushDeviceDeliveredParams) error {
+	_, err := q.db.Exec(ctx, pushDeviceDelivered,
+		arg.Now,
+		arg.Sandbox,
+		arg.ID,
+		arg.Token,
+	)
+	return err
+}
+
+const pushDeviceFailed = `-- name: PushDeviceFailed :exec
+WITH gone AS (
+  DELETE FROM push_devices d WHERE d.id = $1 AND d.token = $2 AND d.failure_count + 1 >= $3::bigint RETURNING d.id AS removed
+)
+UPDATE push_devices p SET failure_count = p.failure_count + 1
+WHERE p.id = $1 AND p.token = $2 AND NOT EXISTS (SELECT g.removed FROM gone g)
+`
+
+type PushDeviceFailedParams struct {
+	ID          string
+	Token       string
+	MaxFailures int64
+}
+
+// 連續被拒絕太多次就刪除。App 下次打開會重新登記。
+func (q *Queries) PushDeviceFailed(ctx context.Context, arg PushDeviceFailedParams) error {
+	_, err := q.db.Exec(ctx, pushDeviceFailed, arg.ID, arg.Token, arg.MaxFailures)
+	return err
+}
+
+const pushDeviceGone = `-- name: PushDeviceGone :exec
+DELETE FROM push_devices WHERE id = $1 AND token = $2
+`
+
+type PushDeviceGoneParams struct {
+	ID    string
+	Token string
+}
+
+func (q *Queries) PushDeviceGone(ctx context.Context, arg PushDeviceGoneParams) error {
+	_, err := q.db.Exec(ctx, pushDeviceGone, arg.ID, arg.Token)
+	return err
+}
+
+const pushDeviceOfSession = `-- name: PushDeviceOfSession :one
+SELECT id, user_id, session_id, platform, token, sandbox, created_at, updated_at, last_success_at, failure_count FROM push_devices WHERE user_id = $1 AND session_id = $2 ORDER BY updated_at DESC, id LIMIT 1
+`
+
+type PushDeviceOfSessionParams struct {
+	UserID    string
+	SessionID string
+}
+
+func (q *Queries) PushDeviceOfSession(ctx context.Context, arg PushDeviceOfSessionParams) (PushDevice, error) {
+	row := q.db.QueryRow(ctx, pushDeviceOfSession, arg.UserID, arg.SessionID)
+	var i PushDevice
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SessionID,
+		&i.Platform,
+		&i.Token,
+		&i.Sandbox,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastSuccessAt,
+		&i.FailureCount,
+	)
+	return i, err
+}
+
+const pushDeviceRemove = `-- name: PushDeviceRemove :execrows
+DELETE FROM push_devices WHERE user_id = $1 AND session_id = $2
+`
+
+type PushDeviceRemoveParams struct {
+	UserID    string
+	SessionID string
+}
+
+func (q *Queries) PushDeviceRemove(ctx context.Context, arg PushDeviceRemoveParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pushDeviceRemove, arg.UserID, arg.SessionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pushDeviceRemoveAll = `-- name: PushDeviceRemoveAll :execrows
+DELETE FROM push_devices WHERE user_id = $1
+`
+
+func (q *Queries) PushDeviceRemoveAll(ctx context.Context, userID string) (int64, error) {
+	result, err := q.db.Exec(ctx, pushDeviceRemoveAll, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pushDeviceSave = `-- name: PushDeviceSave :exec
+INSERT INTO push_devices (id, user_id, session_id, platform, token, sandbox, created_at, updated_at, last_success_at, failure_count)
+VALUES ($1, $2, $3, $4, $5, 0, $6, $6, 0, 0)
+ON CONFLICT (platform, token) DO UPDATE SET
+  id = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.id ELSE EXCLUDED.id END,
+  created_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.created_at ELSE EXCLUDED.created_at END,
+  last_success_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.last_success_at ELSE 0 END,
+  user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id, updated_at = EXCLUDED.updated_at, failure_count = 0
+`
+
+type PushDeviceSaveParams struct {
+	ID        string
+	UserID    string
+	SessionID string
+	Platform  string
+	Token     string
+	Now       int64
+}
+
+// 同一支手機換人登入時整列換成新的人，識別碼也換掉。
+func (q *Queries) PushDeviceSave(ctx context.Context, arg PushDeviceSaveParams) error {
+	_, err := q.db.Exec(ctx, pushDeviceSave,
+		arg.ID,
+		arg.UserID,
+		arg.SessionID,
+		arg.Platform,
+		arg.Token,
+		arg.Now,
+	)
+	return err
+}
+
+const pushDeviceTrim = `-- name: PushDeviceTrim :exec
+DELETE FROM push_devices d WHERE d.user_id = $1 AND NOT (d.platform = $2 AND d.token = $3)
+  AND (d.session_id = $4 OR d.id NOT IN (
+    SELECT o.id FROM push_devices o WHERE o.user_id = $1
+    ORDER BY (o.platform = $2 AND o.token = $3) DESC, o.updated_at DESC, o.id LIMIT $5))
+`
+
+type PushDeviceTrimParams struct {
+	UserID    string
+	Platform  string
+	Token     string
+	SessionID string
+	Most      int32
+}
+
+// 一次登入只留最新的權杖，一個人最多留最近用過的幾支手機。
+func (q *Queries) PushDeviceTrim(ctx context.Context, arg PushDeviceTrimParams) error {
+	_, err := q.db.Exec(ctx, pushDeviceTrim,
+		arg.UserID,
+		arg.Platform,
+		arg.Token,
+		arg.SessionID,
+		arg.Most,
+	)
+	return err
+}
+
+const pushDevices = `-- name: PushDevices :many
+SELECT d.id, d.user_id, d.session_id, d.platform, d.token, d.sandbox, d.created_at, d.updated_at, d.last_success_at, d.failure_count FROM push_devices d
+WHERE d.user_id = $1 AND d.updated_at >= $2
+  AND EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0)
+ORDER BY d.created_at, d.id
+`
+
+type PushDevicesParams struct {
+	UserID string
+	Since  int64
+}
+
+// 手機跟著登入：登出、遠端登出、復原帳號都會撤銷登入，之後就不再送到那支手機。
+// 登入閒置過期不算撤銷，還是同一個人的手機，太久沒打開 App 的才停。
+func (q *Queries) PushDevices(ctx context.Context, arg PushDevicesParams) ([]PushDevice, error) {
+	rows, err := q.db.Query(ctx, pushDevices, arg.UserID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PushDevice{}
+	for rows.Next() {
+		var i PushDevice
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SessionID,
+			&i.Platform,
+			&i.Token,
+			&i.Sandbox,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.LastSuccessAt,
+			&i.FailureCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pushDividends = `-- name: PushDividends :many
 SELECT id FROM stock_dividends
 WHERE user_id = $1 AND date = $2 AND (cash_dividend > 0 OR stock_dividend_shares > 0)
@@ -579,7 +808,8 @@ func (q *Queries) PushSetPreferences(ctx context.Context, arg PushSetPreferences
 const pushSubscribers = `-- name: PushSubscribers :many
 SELECT u.id, u.timezone FROM users u
 WHERE u.is_active = 1 AND u.id > $1
-  AND EXISTS (SELECT FROM web_push_subscriptions s WHERE s.user_id = u.id AND s.disabled_at = 0)
+  AND (EXISTS (SELECT FROM web_push_subscriptions s WHERE s.user_id = u.id AND s.disabled_at = 0)
+    OR EXISTS (SELECT FROM push_devices d WHERE d.user_id = u.id))
 ORDER BY u.id LIMIT $2
 `
 

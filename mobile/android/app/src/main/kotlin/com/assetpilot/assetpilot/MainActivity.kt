@@ -1,9 +1,11 @@
 package com.assetpilot.assetpilot
 
+import android.Manifest
 import android.app.LocaleManager
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -13,6 +15,14 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "assetpilot/play_integrity"
     private val widgetChannelName = "assetpilot/widgets"
+    private val pushChannelName = "assetpilot/push"
+
+    /** 等著使用者回答要不要允許通知。 */
+    private var permissionAnswer: MethodChannel.Result? = null
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        permissionAnswer?.success(PushNotifications.allowed(this))
+        permissionAnswer = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -37,6 +47,28 @@ class MainActivity : FlutterFragmentActivity() {
                     } else {
                         requestIntegrityToken(nonce, result)
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pushChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "status" -> result.success(PushNotifications.permission(this))
+                "request" -> requestNotifications(result)
+                "register" -> {
+                    val options = (call.arguments as? Map<*, *>).orEmpty()
+                        .entries.associate { "${it.key}" to "${it.value ?: ""}" }
+                    PushNotifications.register(applicationContext, options) { id, error ->
+                        if (id != null) result.success(id) else result.error("REGISTER_FAILED", error, null)
+                    }
+                }
+                "unregister" -> {
+                    PushNotifications.unregister(applicationContext)
+                    result.success(null)
+                }
+                "openSettings" -> {
+                    startActivity(PushNotifications.settings(this))
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }
@@ -77,6 +109,16 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (!PushNotifications.needsPermission || PushNotifications.hasPermission(this)) {
+            return result.success(PushNotifications.allowed(this))
+        }
+        permissionAnswer?.success(false)
+        permissionAnswer = result
+        PushNotifications.asked(this)
+        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun requestIntegrityToken(nonce: String, result: MethodChannel.Result) {

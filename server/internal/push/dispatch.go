@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -63,11 +64,17 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	if !allowed.allows(event.Category) {
 		return result{status: statusDisabled}, nil
 	}
-	subscriptions, err := q.PushActive(ctx, userID)
+	var subscriptions []dbq.PushActiveRow
+	if keys != (vapid{}) { // 沒有瀏覽器推播的金鑰時，只送到手機
+		if subscriptions, err = q.PushActive(ctx, userID); err != nil {
+			return result{}, err
+		}
+	}
+	devices, err := s.devicesOf(ctx, userID)
 	if err != nil {
 		return result{}, err
 	}
-	if len(subscriptions) == 0 {
+	if len(subscriptions)+len(devices) == 0 {
 		return result{status: statusNoSubscription}, nil
 	}
 	payload, err := event.notification().encode()
@@ -90,6 +97,8 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 		return result{status: statusDuplicate}, nil
 	}
 	out, err := s.deliver(ctx, keys, payload, subscriptions)
+	err = errors.Join(err, s.deliverNative(ctx, &out, devices, event.alert()))
+	out.settle()
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 	if err != nil {
@@ -127,15 +136,20 @@ func (s *Service) deliver(ctx context.Context, keys vapid, payload []byte, subsc
 			return out, err
 		}
 	}
-	switch {
-	case out.delivered > 0:
-		out.status = statusCompleted
-	case out.failed > 0 || out.expired > 0:
-		out.status = statusFailed
-	default:
-		out.status = statusNoSubscription
-	}
+	out.settle()
 	return out, nil
+}
+
+// settle 依送出的結果決定狀態。有一台收到就算完成。
+func (r *result) settle() {
+	switch {
+	case r.delivered > 0:
+		r.status = statusCompleted
+	case r.failed > 0 || r.expired > 0:
+		r.status = statusFailed
+	default:
+		r.status = statusNoSubscription
+	}
 }
 
 // record 依推播服務的回覆更新訂閱：成功就歸零失敗次數，404 與 410 刪除，其他錯誤累計次數。

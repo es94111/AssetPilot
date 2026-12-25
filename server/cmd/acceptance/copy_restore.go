@@ -213,6 +213,7 @@ func (r *copyRun) openSnapshot() string {
 var quiet = []struct{ table, set, where string }{
 	{"webhook_deliveries", "next_retry_at = 9007199254740991", "status = 'pending'"},
 	{"web_push_subscriptions", "disabled_at = 1", "coalesce(disabled_at, 0) = 0"},
+	{"push_devices", "updated_at = 0", "updated_at <> 0"}, // 太久沒更新的手機不會送
 	{"report_schedules", "enabled = 0", "enabled <> 0"},
 	{"line_expense_reminders", "enabled = 0", "enabled <> 0"},
 	{"system_settings", "report_schedule_freq = 'off'", "report_schedule_freq <> 'off'"},

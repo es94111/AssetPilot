@@ -31,7 +31,7 @@ var ownedTables = []string{
 	"stocks", "stock_transactions", "stock_dividends", "stock_recurring", "stock_settings",
 	"exchange_rates", "exchange_rate_settings",
 	"user_settings", "monthly_report_send_log", "report_schedules", "line_expense_reminders", "line_bot_states",
-	"web_push_subscriptions", "web_push_send_log",
+	"web_push_subscriptions", "web_push_send_log", "push_devices",
 	"passkey_credentials", "account_recovery_codes", "account_recovery_sessions", "login_sessions",
 	"transaction_attachments", "transaction_tag_links", "transaction_tags", "user_photo_keys",
 	"login_audit_logs", "data_operation_audit_log",

@@ -1,5 +1,5 @@
-// Package push 管理瀏覽器推播：訂閱、通知種類開關、事件偵測與發送。
-// 對應 lib/webPush*.ts。
+// Package push 管理瀏覽器與手機 App 的推播：訂閱、通知種類開關、事件偵測與發送。
+// 瀏覽器的部分對應 lib/webPush*.ts，手機的部分在 native.go、fcm.go 與 apns.go。
 //
 // 其他套件的用法：
 //
@@ -45,16 +45,28 @@ type Service struct {
 	connect   connector
 	cooldown  *httpapi.Cooldown // 只減少重複查詢，不重複發送靠 web_push_send_log
 	heartbeat time.Duration
+	fcm       *fcm  // Android，沒有設定憑證時是 nil
+	apns      *apns // iPhone，沒有設定憑證時是 nil
+	pause     func(context.Context, time.Duration)
 }
 
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
 
 func New(d *core.Deps) *Service {
-	return &Service{
-		d: d, cooldown: httpapi.NewCooldown(time.Minute, 10_000), heartbeat: heartbeat,
+	s := &Service{
+		d: d, cooldown: httpapi.NewCooldown(time.Minute, 10_000), heartbeat: heartbeat, pause: pause,
 		resolve: webhooks.ResolveTargetAddresses,
 		connect: func(addr netip.Addr) http.RoundTripper { return webhooks.PinnedTransport(d, addr) },
 	}
+	// 設定寫錯時只停用那一個平台，伺服器照常啟動。
+	var err error
+	if s.fcm, err = newFCM(d.Env, d.HTTP, d.Now); err != nil {
+		d.Log.Error("Android 通知沒有啟用", "err", err)
+	}
+	if s.apns, err = newAPNs(d.Env, d.HTTP, d.Now); err != nil {
+		d.Log.Error("iPhone 通知沒有啟用", "err", err)
+	}
+	return s
 }
 
 // RunAll 對應 runDuePushEventsForAllUsers：掃描一次所有訂閱者並發送到期的通知，回傳掃描的人數。
@@ -66,9 +78,9 @@ func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 	if !config.GoRuns(s.d.Env, config.JobPush) {
 		return 0, nil
 	}
-	// 金鑰不同的執行個體搶到租約也送不出去，所以先檢查。
+	// 金鑰不同的執行個體搶到租約也送不出去，所以先檢查。手機推播不用瀏覽器的金鑰。
 	keys, ok := s.configured(ctx)
-	if !ok {
+	if !ok && len(s.phones()) == 0 {
 		return 0, nil
 	}
 	owner, now := ids.New(), s.d.Now()
@@ -85,6 +97,9 @@ func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 	stopped := func() bool { return lost.Load() || ctx.Err() != nil }
 
 	q, after := dbq.New(s.d.Store.Pool), ""
+	if _, err := q.PushDeviceClean(ctx, s.staleBefore()); err != nil {
+		return 0, err
+	}
 	for !stopped() {
 		users, err := q.PushSubscribers(ctx, dbq.PushSubscribersParams{After: after, PageSize: pageSize})
 		if err != nil {
@@ -153,7 +168,7 @@ func (s *Service) RunDue(userID, timezone string) {
 	now := s.d.Now()
 	s.d.Tasks.Go("push", func(ctx context.Context) error {
 		keys, ok := s.configured(ctx)
-		if !ok {
+		if !ok && len(s.phones()) == 0 {
 			return nil
 		}
 		return s.runUser(ctx, keys, userID, timezone, now, func() bool { return ctx.Err() != nil })

@@ -65,7 +65,8 @@ async function seed() {
   const grants = new pg.Client({ connectionString: url + 'parity_seed_test' });
   await grants.connect();
   try {
-    await grants.query(readFileSync(new URL('../../db/grants.sql', import.meta.url), 'utf8'));
+    // 之後的升級，和 db/embed.go 的 Upgrades 相同。
+    for (const name of ['grants', 'push_devices']) await grants.query(readFileSync(new URL(`../../db/${name}.sql`, import.meta.url), 'utf8'));
     if (process.env.PARITY_SUITE === 'storage' && go?.groups.split(',').some((group) => group === 'all' || group === 'admin')) {
       // 複製 Node postgresBackup.ts 的 SQL 排版，依實際資料表計算重複的 NOT NULL 位元組數。
       const { rows } = await grants.query(`SELECT COALESCE(SUM(octet_length(

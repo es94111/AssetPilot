@@ -12,7 +12,7 @@ func TestNewMatchesNodeSchema(t *testing.T) {
 		what, sql string
 		want      int
 	}{
-		{"資料表", `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r'`, 72},
+		{"資料表", `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r'`, 73},
 		{"觸發器", `SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal`, 3},
 		{"函式", `SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'`, 4},
 		{"預設資料", `SELECT (SELECT count(*) FROM keyring_control) + (SELECT count(*) FROM keyring_rotation_schedules) +

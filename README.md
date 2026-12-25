@@ -378,6 +378,8 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `TRANSACTION_PHOTO_*` | 選配 | 交易照片本機或 S3 儲存設定 | — |
 | `RECEIPT_OCR_PROVIDER` / `RECEIPT_OCR_ENDPOINT` / `RECEIPT_OCR_API_KEY` | 選配 | 收據 OCR 自動帶入的供應商設定：`http`（自訂 OCR 端點；設定 API Key 時必須使用 HTTPS）或 `ocrspace`（[OCR.space](https://ocr.space/ocrapi)，只需 API Key，可用 `RECEIPT_OCR_LANGUAGE` 指定語言，預設 `cht`）。未設定供應商時維持手動輸入 | — |
 | `NOTIFICATION_AI_SETTINGS_KEY` | 選配 | 通知辨識 API Key 的加密金鑰。以 `openssl rand -hex 32` 產生，所有伺服器副本使用相同的值，還原資料庫時也需要這把金鑰 | — |
+| `FCM_SERVICE_ACCOUNT` / `FCM_APP_ID` / `FCM_API_KEY` | 選配 | Android App 的通知，見[手機 App 通知](#手機-app-通知) | — |
+| `APNS_KEY` / `APNS_KEY_ID` / `APNS_TEAM_ID` / `APNS_TOPIC` | 選配 | iPhone App 的通知，見[手機 App 通知](#手機-app-通知) | — |
 | `EMAIL_PROVIDER_PRIMARY` / `EMAIL_PROVIDER_FALLBACK` | 寄信 | 主要／備援寄信通道可設為 `smtp` 或 `resend` | — |
 | `SMTP_*` / `RESEND_*` | 寄信 | 各寄信通道的連線設定 | — |
 | `APP_URL` | 公開網址 | 正式環境的對外 HTTPS origin | — |
@@ -503,6 +505,27 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 - **固定收支**：房租、薪水、訂閱到期時自動入帳，支援外幣，同一期不會記兩次
 - **行事曆**：每天花多少、哪天有固定收支與股利
 
+
+### 手機 App 通知
+
+信用卡結帳、預算超標與股利發放時，通知打開過「設定 → 手機通知」的手機。Android 經過 Google 的 FCM，iPhone 由伺服器直接送到 Apple 的 APNs。通知只說明是哪一類的事，不含金額、帳戶、分類或股票名稱。兩個平台可以只設定一個，改完環境變數要重新啟動。
+
+**Android**
+
+1. 在 [Firebase 主控台](https://console.firebase.google.com/)建立專案（Analytics 可以關掉），加入 Android App，套件名稱填 `com.assetpilot.assetpilot`。
+2. 下載 `google-services.json`，把 `mobilesdk_app_id` 填進 `FCM_APP_ID`，`current_key` 填進 `FCM_API_KEY`。檔案不用放進專案。
+3. 在 [Google Cloud 主控台](https://console.cloud.google.com/iam-admin/serviceaccounts)選同一個專案，建立服務帳戶，角色選「Firebase Cloud Messaging API 管理員」，再建立 JSON 金鑰。
+4. 把 JSON 的完整內容（或它的 Base64）填進 `FCM_SERVICE_ACCOUNT`。
+
+設定由網站交給 App，所以自己架站的人可以用自己的 Firebase 專案，不用重新編譯 App。
+
+**iPhone**
+
+1. 在 [Apple Developer](https://developer.apple.com/account/resources/identifiers/list) 打開主 App 的 Identifier，勾選 Push Notifications。要先完成這一步，含通知功能的 App 才能簽署。
+2. 在 Keys 建立一把勾選 APNs 的金鑰。`.p8` 只能下載一次，請存進密碼管理器。
+3. 把 `.p8` 的完整內容填進 `APNS_KEY`，Key ID 與 Team ID 填進 `APNS_KEY_ID` 與 `APNS_TEAM_ID`。
+
+APNs 金鑰屬於發行 App 的開發者帳號，用 App Store 版本連到自己網站的人不能通知 iPhone，可以改用加到主畫面的網頁版通知。
 
 ### iPhone 手機通知自動記帳
 

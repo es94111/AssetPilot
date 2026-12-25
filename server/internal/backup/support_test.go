@@ -174,9 +174,9 @@ func diff(t testing.TB, what string, got, want map[string]string) {
 // tableCount 是資料表的數量。舊結構多了三張已經不用的表。
 func tableCount() int {
 	if testdb.Legacy() {
-		return 75
+		return 76
 	}
-	return 72
+	return 73
 }
 
 func structure(t testing.TB, s *store.Store) string {

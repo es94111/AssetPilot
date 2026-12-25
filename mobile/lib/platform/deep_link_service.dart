@@ -24,17 +24,23 @@ import 'app_link_service.dart';
 ///   — 開啟記帳表單（Widget 與 Siri 共用）。
 /// - `assetpilot://ledger/invite?token=…`
 ///   — 開啟共享帳本邀請。
+/// - `assetpilot://notification/<頁面>`
+///   — 點了手機通知，見 `push_service.dart`。
 class DeepLinkService {
   DeepLinkService._();
 
   static final DeepLinkService instance = DeepLinkService._();
 
-  /// 記帳入口與共享帳本邀請所使用的 host。
+  /// 記帳入口、共享帳本邀請與手機通知所使用的 host。
   ///
   /// 登入回呼（`google-callback`／`auth-ticket`）屬於
   /// 另一條流程，不在這裡處理，因此取回冷啟動連結時會以這組 host 過濾，
   /// 避免把登入回呼誤當成記帳入口。
-  static const List<String> entryHosts = ['transaction', 'ledger'];
+  static const List<String> entryHosts = [
+    'transaction',
+    'ledger',
+    'notification',
+  ];
 
   /// 同一個連結在這段時間內只會被處理一次。
   ///
@@ -123,8 +129,7 @@ class DeepLinkService {
 
   /// 判斷連結是否是本 App 支援的深層連結。
   static bool isSupported(Uri uri) =>
-      uri.scheme == 'assetpilot' &&
-      (uri.host == 'transaction' || uri.host == 'ledger');
+      uri.scheme == 'assetpilot' && entryHosts.contains(uri.host);
 
   /// 記住連結並通知訂閱者。
   void _handle(Uri uri) {

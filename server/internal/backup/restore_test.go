@@ -260,7 +260,7 @@ func TestFailedRestoreChangesNothing(t *testing.T) {
 	diff(t, "還原成功", contents(t, s), contents(t, origin))
 }
 
-// 舊版備份沒有發票：還原後要補齊結構，也不能留下目前的發票。
+// 舊版備份沒有發票、手機通知和 AI 工具的逐項權限：還原後要補齊結構，也不能留下目前的內容。
 func TestRestoreOlderBackup(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
@@ -270,8 +270,10 @@ func TestRestoreOlderBackup(t *testing.T) {
 	old := testdb.New(t)
 	testdb.User(t, old, "old")
 	testdb.Exec(t, old, `INSERT INTO report_schedules (id, user_id, freq, enabled, notify_email, created_at, updated_at) VALUES ('r', 'old', 'daily', 1, 0, 0, 0)`)
-	testdb.Exec(t, old, "DROP TABLE "+strings.Join(store.InvoiceTables, ", ")+" CASCADE")
+	testdb.Exec(t, old, "DROP TABLE "+strings.Join(store.LaterTables, ", ")+" CASCADE")
 	testdb.Exec(t, old, "ALTER TABLE user_settings DROP COLUMN invoice_allocation_method")
+	testdb.Exec(t, old, "ALTER TABLE mcp_credentials DROP COLUMN read_tools")
+	testdb.Exec(t, old, "ALTER TABLE mcp_oauth_connections DROP COLUMN read_tools, DROP COLUMN expires_at")
 	sql := dumpText(t, newService(t, old, nil), SQLOptions{})
 	// 經過 Windows 編輯器的檔案會有 BOM 和 CRLF。
 	if err := service.RestoreSQL(t.Context(), SQLText("\ufeff\r\n"+strings.ReplaceAll(sql, "\n", "\r\n")), RestoreOptions{}); err != nil {
@@ -281,8 +283,10 @@ func TestRestoreOlderBackup(t *testing.T) {
 		_, err := s.VerifySchema(t.Context())
 		t.Error("補齊後的結構和目前版本不同：", err)
 	}
-	if n := testdb.One[int](t, s, "SELECT count(*) FROM expense_invoices"); n != 0 {
-		t.Errorf("留下了 %d 張還原前的發票", n)
+	for _, name := range store.LaterTables {
+		if n := testdb.One[int](t, s, "SELECT count(*) FROM "+name); n != 0 {
+			t.Errorf("%s 留下了 %d 筆還原前的資料", name, n)
+		}
 	}
 	if testdb.One[int64](t, s, "SELECT enabled FROM report_schedules") != 0 {
 		t.Error("沒有 Email 的排程應停用")

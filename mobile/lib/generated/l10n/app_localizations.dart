@@ -1451,6 +1451,66 @@ abstract class AppLocalizations {
   /// **'永久刪除帳號'**
   String get uiSettingsLeaveForever;
 
+  /// Web path: ui.settings.notify.unread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到通知的狀態'**
+  String get uiSettingsNotifyUnread;
+
+  /// Web path: ui.settings.notify.kinds
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要通知哪些'**
+  String get uiSettingsNotifyKinds;
+
+  /// Web path: ui.settings.notify.kindsUnread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到通知的種類'**
+  String get uiSettingsNotifyKindsUnread;
+
+  /// Web path: ui.settings.notify.bill
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳單到期'**
+  String get uiSettingsNotifyBill;
+
+  /// Web path: ui.settings.notify.billHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信用卡結帳日當天，這一期有刷卡才通知'**
+  String get uiSettingsNotifyBillHint;
+
+  /// Web path: ui.settings.notify.budget
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'預算超標'**
+  String get uiSettingsNotifyBudget;
+
+  /// Web path: ui.settings.notify.budgetHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'花費超過預算時，每項預算每個月一次'**
+  String get uiSettingsNotifyBudgetHint;
+
+  /// Web path: ui.settings.notify.dividend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利發放'**
+  String get uiSettingsNotifyDividend;
+
+  /// Web path: ui.settings.notify.dividendHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利發放日當天'**
+  String get uiSettingsNotifyDividendHint;
+
+  /// Web path: ui.settings.notify.test
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'傳送測試通知'**
+  String get uiSettingsNotifyTest;
+
   /// Web path: ui.settings.home.you
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12066,20 +12126,104 @@ abstract class AppLocalizations {
   /// Web path: ui.app.settings.push
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'推播通知'**
+  /// **'手機通知'**
   String get uiAppSettingsPush;
 
   /// Web path: ui.app.settings.pushHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'用這支手機的瀏覽器打開網頁版，在「設定 → 通知」打開'**
+  /// **'帳單、預算和股利有消息時，通知這支手機'**
   String get uiAppSettingsPushHint;
 
-  /// Web path: ui.app.settings.pushHintIos
+  /// Web path: ui.app.push.phone
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'先把網頁版加到主畫面，再從那裡的「設定 → 通知」打開'**
-  String get uiAppSettingsPushHintIos;
+  /// **'這支手機'**
+  String get uiAppPushPhone;
+
+  /// Web path: ui.app.push.switch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在這支手機通知我'**
+  String get uiAppPushSwitch;
+
+  /// Web path: ui.app.push.switchHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳單、預算和股利有消息時會跳出來，不會寫出金額。'**
+  String get uiAppPushSwitchHint;
+
+  /// Web path: ui.app.push.notAsked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有按「允許」，所以沒有打開。'**
+  String get uiAppPushNotAsked;
+
+  /// Web path: ui.app.push.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有打開：{reason}'**
+  String uiAppPushFailed(Object reason);
+
+  /// Web path: ui.app.push.turnedOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這支手機會通知你'**
+  String get uiAppPushTurnedOn;
+
+  /// Web path: ui.app.push.turnedOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這支手機不再通知'**
+  String get uiAppPushTurnedOff;
+
+  /// Web path: ui.app.push.testSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'傳出去了，看看有沒有跳出來'**
+  String get uiAppPushTestSent;
+
+  /// Web path: ui.app.push.testUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。'**
+  String get uiAppPushTestUnsure;
+
+  /// Web path: ui.app.push.closed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。'**
+  String get uiAppPushClosed;
+
+  /// Web path: ui.app.push.closedShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有開放'**
+  String get uiAppPushClosedShort;
+
+  /// Web path: ui.app.push.blocked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機擋住了 AssetPilot 的通知。到系統設定打開「允許通知」，再回到這裡。'**
+  String get uiAppPushBlocked;
+
+  /// Web path: ui.app.push.blockedShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'被手機擋住'**
+  String get uiAppPushBlockedShort;
+
+  /// Web path: ui.app.push.openSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開系統設定'**
+  String get uiAppPushOpenSettings;
+
+  /// Web path: ui.app.push.kindsHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'和網頁版共用，每一台打開通知的裝置都會收到。'**
+  String get uiAppPushKindsHint;
 
   /// Web path: ui.appSettings.captureHint
   ///

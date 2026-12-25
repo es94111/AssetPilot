@@ -499,6 +499,19 @@ type PasskeyCredential struct {
 	CreatedAt    *string
 }
 
+type PushDevice struct {
+	ID            string
+	UserID        string
+	SessionID     string
+	Platform      string
+	Token         string
+	Sandbox       int64
+	CreatedAt     int64
+	UpdatedAt     int64
+	LastSuccessAt int64
+	FailureCount  int64
+}
+
 type ReconciliationImportProfile struct {
 	ID        string
 	UserID    string

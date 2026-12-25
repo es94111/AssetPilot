@@ -135,7 +135,7 @@ var fixed = map[string]string{
 	"financial_ledgers.is_shared": "0", "users.is_admin": "0", "login_attempt_logs.is_success": "0", "users.timezone": "Asia/Taipei",
 	"expense_invoices.details_discount_total": "0.5", "expense_invoice_items.subtotal": "1.25", "expense_invoice_items.adjusted_subtotal": "1",
 	"expense_invoices.auto_match_blocked": "true", "monthly_report_send_log.send_status": "success", "web_push_send_log.send_status": "success",
-	"web_push_send_log.category": "dividend", "invoice_carriers.status": "active", "invoice_imports.status": "draft",
+	"web_push_send_log.category": "dividend", "push_devices.platform": "android", "invoice_carriers.status": "active", "invoice_imports.status": "draft",
 }
 
 // impersonal 是沒有個人資料的資料表。

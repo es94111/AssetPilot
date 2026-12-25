@@ -19,6 +19,7 @@ import 'offline/offline_draft_service.dart';
 import 'offline/offline_draft_store.dart';
 import 'platform/deep_link_service.dart';
 import 'platform/notification_capture.dart';
+import 'platform/push_service.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/budgets_screen.dart';
@@ -27,6 +28,7 @@ import 'screens/ledger_title.dart';
 import 'screens/login_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/reports_screen.dart';
+import 'screens/settings/phone_notifications_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/stocks_screen.dart';
 import 'screens/transaction_form_screen.dart';
@@ -360,6 +362,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (!mounted || !ApiClient.instance.isLoggedIn) return;
       final userId = '${me['id'] ?? ''}';
       if (userId.isNotEmpty) await _restoreNavigationPreference(userId);
+      unawaited(PushService.instance.sync(userId));
       await OfflineDraftService.instance.bind(
         userId: userId,
         ledgerId: ApiClient.instance.activeLedgerId,
@@ -474,6 +477,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
       return;
     }
+    if (uri.host == 'notification') return _openNotification(uri);
     if (!_isNewTransactionLink(uri) || _openingDeepLink || !mounted) return;
 
     // 同步設旗標（await 前），擋掉冷啟動時 getInitialLink 與 uriLinkStream
@@ -513,6 +517,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _backToSectionRoot('home');
         setState(() => _section = 'home');
       }
+    } finally {
+      _openingDeepLink = false;
+    }
+  }
+
+  /// 點了手機通知。頁面疊在現在的畫面上，正在填的記帳不會不見。
+  Future<void> _openNotification(Uri uri) async {
+    final target = uri.pathSegments.firstOrNull;
+    if (_openingDeepLink || !mounted || !PushService.targets.contains(target)) {
+      return;
+    }
+    final page = switch (target) {
+      'accounts' || 'budget' => _destinationPage(target!),
+      'dividends' => const StocksScreen(tab: StocksTab.dividends),
+      'notifications' => const PhoneNotificationsScreen(),
+      _ => null, // 首頁：打開 App 就好
+    };
+    if (page == null) return;
+    _openingDeepLink = true;
+    try {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     } finally {
       _openingDeepLink = false;
     }

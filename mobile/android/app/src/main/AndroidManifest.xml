@@ -1,9 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- 與 AssetPilot 後端 API 通訊所需 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 帳單、預算與股利的通知。使用者在 App 裡打開通知時才會詢問。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="AssetPilot"
-        android:name="${applicationName}"
+        android:name=".AssetPilotApplication"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:localeConfig="@xml/locale_config"
@@ -87,6 +90,26 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- 手機通知。使用者打開以前不向 Google 登記；登記用的是 Firebase 安裝識別碼（FID）。 -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <service
+            android:name=".PushMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Firebase 的設定由網站提供，不用從 google-services.json 自動初始化。 -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
 
         <receiver
             android:name=".MonthlyOverviewWidgetProvider"

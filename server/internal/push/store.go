@@ -118,9 +118,15 @@ func (s *Service) save(ctx context.Context, hold func(context.Context, pgx.Tx) e
 	return id, created, err
 }
 
-// RemoveAll 刪除一個人所有裝置的推播訂閱，回傳筆數。呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。
+// RemoveAll 刪除一個人所有瀏覽器與手機的推播，回傳筆數。呼叫前要先鎖住使用者（FOR UPDATE），見 auth.HoldUser。
 func RemoveAll(ctx context.Context, tx pgx.Tx, userID string) (int64, error) {
-	return dbq.New(tx).PushRemoveAll(ctx, userID)
+	q := dbq.New(tx)
+	phones, err := q.PushDeviceRemoveAll(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+	browsers, err := q.PushRemoveAll(ctx, userID)
+	return phones + browsers, err
 }
 
 type device struct {

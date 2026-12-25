@@ -101,8 +101,62 @@ WHERE lock_name = 'event-scan' AND lock_owner = @lock_owner;
 -- name: PushSubscribers :many
 SELECT u.id, u.timezone FROM users u
 WHERE u.is_active = 1 AND u.id > @after
-  AND EXISTS (SELECT FROM web_push_subscriptions s WHERE s.user_id = u.id AND s.disabled_at = 0)
+  AND (EXISTS (SELECT FROM web_push_subscriptions s WHERE s.user_id = u.id AND s.disabled_at = 0)
+    OR EXISTS (SELECT FROM push_devices d WHERE d.user_id = u.id))
 ORDER BY u.id LIMIT @page_size;
+
+-- name: PushDevices :many
+-- 手機跟著登入：登出、遠端登出、復原帳號都會撤銷登入，之後就不再送到那支手機。
+-- 登入閒置過期不算撤銷，還是同一個人的手機，太久沒打開 App 的才停。
+SELECT d.* FROM push_devices d
+WHERE d.user_id = @user_id AND d.updated_at >= @since
+  AND EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0)
+ORDER BY d.created_at, d.id;
+
+-- name: PushDeviceOfSession :one
+SELECT * FROM push_devices WHERE user_id = @user_id AND session_id = @session_id ORDER BY updated_at DESC, id LIMIT 1;
+
+-- name: PushDeviceSave :exec
+-- 同一支手機換人登入時整列換成新的人，識別碼也換掉。
+INSERT INTO push_devices (id, user_id, session_id, platform, token, sandbox, created_at, updated_at, last_success_at, failure_count)
+VALUES (@id, @user_id, @session_id, @platform, @token, 0, @now, @now, 0, 0)
+ON CONFLICT (platform, token) DO UPDATE SET
+  id = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.id ELSE EXCLUDED.id END,
+  created_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.created_at ELSE EXCLUDED.created_at END,
+  last_success_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.last_success_at ELSE 0 END,
+  user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id, updated_at = EXCLUDED.updated_at, failure_count = 0;
+
+-- name: PushDeviceTrim :exec
+-- 一次登入只留最新的權杖，一個人最多留最近用過的幾支手機。
+DELETE FROM push_devices d WHERE d.user_id = @user_id AND NOT (d.platform = @platform AND d.token = @token)
+  AND (d.session_id = @session_id OR d.id NOT IN (
+    SELECT o.id FROM push_devices o WHERE o.user_id = @user_id
+    ORDER BY (o.platform = @platform AND o.token = @token) DESC, o.updated_at DESC, o.id LIMIT @most));
+
+-- name: PushDeviceRemove :execrows
+DELETE FROM push_devices WHERE user_id = @user_id AND session_id = @session_id;
+
+-- name: PushDeviceRemoveAll :execrows
+DELETE FROM push_devices WHERE user_id = @user_id;
+
+-- name: PushDeviceClean :execrows
+DELETE FROM push_devices d WHERE d.updated_at < @since
+  OR NOT EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0);
+
+-- name: PushDeviceDelivered :exec
+-- 送出期間手機可能換人登入，識別碼會跟著換，所以更新不到別人的。
+UPDATE push_devices SET last_success_at = @now, failure_count = 0, sandbox = @sandbox WHERE id = @id AND token = @token;
+
+-- name: PushDeviceGone :exec
+DELETE FROM push_devices WHERE id = @id AND token = @token;
+
+-- name: PushDeviceFailed :exec
+-- 連續被拒絕太多次就刪除。App 下次打開會重新登記。
+WITH gone AS (
+  DELETE FROM push_devices d WHERE d.id = @id AND d.token = @token AND d.failure_count + 1 >= @max_failures::bigint RETURNING d.id AS removed
+)
+UPDATE push_devices p SET failure_count = p.failure_count + 1
+WHERE p.id = @id AND p.token = @token AND NOT EXISTS (SELECT g.removed FROM gone g);
 
 -- name: PushCards :many
 SELECT id, category, account_type, statement_closing_day, currency FROM accounts

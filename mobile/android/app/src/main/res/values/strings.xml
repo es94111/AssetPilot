@@ -1,5 +1,10 @@
 <resources>
     <string name="app_name">AssetPilot</string>
+    <string name="push_channel_bill">信用卡帳單</string>
+    <string name="push_channel_budget">預算超標</string>
+    <string name="push_channel_dividend">股利發放</string>
+    <string name="push_channel_other">其他通知</string>
+    <string name="push_hidden">有一則新通知</string>
     <string name="widget_monthly_name">本月收支總覽</string>
     <string name="widget_monthly_description">顯示本月收入、支出與淨額。</string>
     <string name="widget_quick_name">快速記帳</string>

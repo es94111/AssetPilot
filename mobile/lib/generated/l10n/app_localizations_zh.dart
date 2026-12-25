@@ -746,6 +746,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsLeaveForever => '永久刪除帳號';
 
   @override
+  String get uiSettingsNotifyUnread => '讀不到通知的狀態';
+
+  @override
+  String get uiSettingsNotifyKinds => '要通知哪些';
+
+  @override
+  String get uiSettingsNotifyKindsUnread => '讀不到通知的種類';
+
+  @override
+  String get uiSettingsNotifyBill => '帳單到期';
+
+  @override
+  String get uiSettingsNotifyBillHint => '信用卡結帳日當天，這一期有刷卡才通知';
+
+  @override
+  String get uiSettingsNotifyBudget => '預算超標';
+
+  @override
+  String get uiSettingsNotifyBudgetHint => '花費超過預算時，每項預算每個月一次';
+
+  @override
+  String get uiSettingsNotifyDividend => '股利發放';
+
+  @override
+  String get uiSettingsNotifyDividendHint => '股利發放日當天';
+
+  @override
+  String get uiSettingsNotifyTest => '傳送測試通知';
+
+  @override
   String get uiSettingsHomeYou => '你和一起記帳的人';
 
   @override
@@ -6914,13 +6944,57 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppSettingsPush => '推播通知';
+  String get uiAppSettingsPush => '手機通知';
 
   @override
-  String get uiAppSettingsPushHint => '用這支手機的瀏覽器打開網頁版，在「設定 → 通知」打開';
+  String get uiAppSettingsPushHint => '帳單、預算和股利有消息時，通知這支手機';
 
   @override
-  String get uiAppSettingsPushHintIos => '先把網頁版加到主畫面，再從那裡的「設定 → 通知」打開';
+  String get uiAppPushPhone => '這支手機';
+
+  @override
+  String get uiAppPushSwitch => '在這支手機通知我';
+
+  @override
+  String get uiAppPushSwitchHint => '帳單、預算和股利有消息時會跳出來，不會寫出金額。';
+
+  @override
+  String get uiAppPushNotAsked => '還沒有按「允許」，所以沒有打開。';
+
+  @override
+  String uiAppPushFailed(Object reason) {
+    return '還沒有打開：$reason';
+  }
+
+  @override
+  String get uiAppPushTurnedOn => '這支手機會通知你';
+
+  @override
+  String get uiAppPushTurnedOff => '這支手機不再通知';
+
+  @override
+  String get uiAppPushTestSent => '傳出去了，看看有沒有跳出來';
+
+  @override
+  String get uiAppPushTestUnsure => '沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。';
+
+  @override
+  String get uiAppPushClosed => '這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。';
+
+  @override
+  String get uiAppPushClosedShort => '沒有開放';
+
+  @override
+  String get uiAppPushBlocked => '手機擋住了 AssetPilot 的通知。到系統設定打開「允許通知」，再回到這裡。';
+
+  @override
+  String get uiAppPushBlockedShort => '被手機擋住';
+
+  @override
+  String get uiAppPushOpenSettings => '打開系統設定';
+
+  @override
+  String get uiAppPushKindsHint => '和網頁版共用，每一台打開通知的裝置都會收到。';
 
   @override
   String get uiAppSettingsCaptureHint => '把刷卡通知變成等你確認的草稿';
@@ -10238,6 +10312,36 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsLeaveForever => '永久刪除帳號';
 
   @override
+  String get uiSettingsNotifyUnread => '讀不到通知的狀態';
+
+  @override
+  String get uiSettingsNotifyKinds => '要通知哪些';
+
+  @override
+  String get uiSettingsNotifyKindsUnread => '讀不到通知的種類';
+
+  @override
+  String get uiSettingsNotifyBill => '帳單到期';
+
+  @override
+  String get uiSettingsNotifyBillHint => '信用卡結帳日當天，這一期有刷卡才通知';
+
+  @override
+  String get uiSettingsNotifyBudget => '預算超標';
+
+  @override
+  String get uiSettingsNotifyBudgetHint => '花費超過預算時，每項預算每個月一次';
+
+  @override
+  String get uiSettingsNotifyDividend => '股利發放';
+
+  @override
+  String get uiSettingsNotifyDividendHint => '股利發放日當天';
+
+  @override
+  String get uiSettingsNotifyTest => '傳送測試通知';
+
+  @override
   String get uiSettingsHomeYou => '你和一起記帳的人';
 
   @override
@@ -16406,13 +16510,57 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppSettingsPush => '推播通知';
+  String get uiAppSettingsPush => '手機通知';
 
   @override
-  String get uiAppSettingsPushHint => '用這支手機的瀏覽器打開網頁版，在「設定 → 通知」打開';
+  String get uiAppSettingsPushHint => '帳單、預算和股利有消息時，通知這支手機';
 
   @override
-  String get uiAppSettingsPushHintIos => '先把網頁版加到主畫面，再從那裡的「設定 → 通知」打開';
+  String get uiAppPushPhone => '這支手機';
+
+  @override
+  String get uiAppPushSwitch => '在這支手機通知我';
+
+  @override
+  String get uiAppPushSwitchHint => '帳單、預算和股利有消息時會跳出來，不會寫出金額。';
+
+  @override
+  String get uiAppPushNotAsked => '還沒有按「允許」，所以沒有打開。';
+
+  @override
+  String uiAppPushFailed(Object reason) {
+    return '還沒有打開：$reason';
+  }
+
+  @override
+  String get uiAppPushTurnedOn => '這支手機會通知你';
+
+  @override
+  String get uiAppPushTurnedOff => '這支手機不再通知';
+
+  @override
+  String get uiAppPushTestSent => '傳出去了，看看有沒有跳出來';
+
+  @override
+  String get uiAppPushTestUnsure => '沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。';
+
+  @override
+  String get uiAppPushClosed => '這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。';
+
+  @override
+  String get uiAppPushClosedShort => '沒有開放';
+
+  @override
+  String get uiAppPushBlocked => '手機擋住了 AssetPilot 的通知。到系統設定打開「允許通知」，再回到這裡。';
+
+  @override
+  String get uiAppPushBlockedShort => '被手機擋住';
+
+  @override
+  String get uiAppPushOpenSettings => '打開系統設定';
+
+  @override
+  String get uiAppPushKindsHint => '和網頁版共用，每一台打開通知的裝置都會收到。';
 
   @override
   String get uiAppSettingsCaptureHint => '把刷卡通知變成等你確認的草稿';

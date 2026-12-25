@@ -20,6 +20,10 @@
 	<array>
 		<string>applinks:asset.shao.one</string>
 	</array>
+	<!-- 手機通知。App ID 要先在 Apple Developer 開啟 Push Notifications，否則簽署會失敗。
+	     送到 TestFlight 與 App Store 時，簽署會自動換成 production。 -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<!-- Sign in with Apple：iOS 版新增的登入方式，需在 Apple Developer 帳號
 	     同時啟用 Sign in with Apple 服務，否則簽署會失敗。 -->
 	<key>com.apple.developer.applesignin</key>

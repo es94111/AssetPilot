@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { assertNoSeriousA11yViolations } from './support/a11y';
-import { query } from './support/db';
+import { query, setAdminRole } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
 import { forceTheme } from './support/theme';
@@ -288,11 +288,12 @@ test('version info lists what changed, newest first, and can be retried', async 
   await expect(sheet).toBeHidden();
 });
 
-test('a maximized window is filled, and the tools stay at its right edge', async ({ authedPage: page }) => {
-  test.setTimeout(120_000);
-  for (const [width, gutter] of [[1440, 32], [1920, 40], [2560, 40], [3440, 40]]) {
+test('a maximized window is filled, and the tools stay at its right edge', async ({ authedPage: page, testUser }) => {
+  test.setTimeout(180_000);
+  await setAdminRole(testUser.id, 'super');
+  for (const [width, gutter] of [[1440, 32], [1700, 32], [1920, 40], [2560, 40], [3440, 40]]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const path of ['/dashboard', '/finance/transactions', '/finance/accounts', '/stocks/portfolio', '/finance/budget', '/finance/reports', '/finance/categories', '/settings/account', '/settings/export']) {
+    for (const path of ['/dashboard', '/finance/transactions', '/finance/accounts', '/stocks/portfolio', '/finance/budget', '/finance/reports', '/finance/categories', '/finance/tags', '/settings/account', '/settings/export', '/settings/admin']) {
       await page.goto(path, { waitUntil: 'networkidle' }); // 讀取中的骨架本來就排滿，要等真正的內容
       // 右邊剩下的寬度：頂欄最右邊的按鈕、內容、最右邊的卡片。都等於固定的邊距，沒有多出來的空白。新帳號只有空白提示也一樣。
       await expect.poll(() => page.evaluate(() => {

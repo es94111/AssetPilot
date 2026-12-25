@@ -12,12 +12,10 @@
   .ad-layout { grid-template-columns: 13.5rem minmax(0, 1fr); padding-top: 8px; }
   .ad-side { display: block; position: sticky; top: calc(var(--sticky-top, 0px) + 16px); align-self: start; max-height: calc(100dvh - var(--sticky-top, 0px) - 32px); overflow-y: auto; }
   .ad-back { display: none; }
-  .ad-main { max-width: 60rem; }
   .ad-rows > li + li > .ui-row::before { inset-inline-end: 1.5rem; }
 }
-/* 寬螢幕：後台首頁的各組排成兩欄，其他頁的表格與欄位用滿。 */
+/* 寬螢幕：後台首頁的各組排成兩欄。 */
 @media (min-width: 108em) {
-  .ad-main { max-width: none; }
   .ad-main:has(> [data-admin-status]) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
   .ad-main > [data-admin-status], .ad-main:has(> [data-admin-status]) > :not([aria-labelledby^="admin-"]) { grid-column: 1 / -1; }
 }

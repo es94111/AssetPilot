@@ -153,11 +153,34 @@ func (p *phone) shape(body []byte, h http.Header) any {
 	if jsonv2.Unmarshal(body, &v, parity.ExactNumbers) != nil {
 		return "不是有效的 JSON：" + sum(body)
 	}
+	if p.label == "v6" {
+		dashboard, _ := v.(map[string]any)
+		recent, _ := dashboard["recent"].([]any)
+		orderTiedFees(recent)
+	}
 	known := map[string]string{}
 	for name, value := range p.saved {
 		known[value] = "{{" + name + "}}"
 	}
 	return settle(v, known)
+}
+
+// v6 儀表板只依日期與建立時間倒排。同毫秒寫入的消費、手續費可能任一筆在前。
+// Go 的手續費固定晚 1 毫秒。只整理 v6 互相連結且同時建立的這一對，保留 Go 的實際順序。
+func orderTiedFees(recent []any) {
+	for i := 1; i < len(recent); i++ {
+		buy, _ := recent[i-1].(map[string]any)
+		fee, _ := recent[i].(map[string]any)
+		if buy["type"] != "expense" || fee["type"] != "expense" ||
+			fmt.Sprint(buy["is_fx_fee"]) != "0" || fmt.Sprint(fee["is_fx_fee"]) != "1" ||
+			idOf(buy) == "" || idOf(fee) == "" || buy["linked_id"] != idOf(fee) || fee["linked_id"] != idOf(buy) {
+			continue
+		}
+		if dateOf(buy) != "" && dateOf(buy) == dateOf(fee) && buy["created_at"] != nil &&
+			fmt.Sprint(buy["created_at"]) == fmt.Sprint(fee["created_at"]) {
+			recent[i-1], recent[i] = recent[i], recent[i-1]
+		}
+	}
 }
 
 func settle(v any, known map[string]string) any {

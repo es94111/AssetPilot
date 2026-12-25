@@ -417,14 +417,19 @@ test('另一分頁登出後停止同步、重讀頁面，舊訊號不能重新�
     };
     signal('tab-user');
     assert.equal(shim.reloads(), 0);
+    shim.setResponder(() => ({ status: 401 }));
     signal(null);
+    assert.equal(mod.boundUserId(), null, '伺服器回答以前就要停止同步');
+    signal('tab-user');
     assert.equal(mod.boundUserId(), null);
+    await new Promise((next) => setImmediate(next));
     assert.equal(shim.reloads(), 1);
+    assert.equal(mod.boundUserId(), null);
     assert.equal(mod.getQueue().length, 0);
     assert.ok(shim.store.has('assetpilot.offlineQueue.tab-user'));
     signal('tab-user');
     assert.equal(mod.boundUserId(), null);
-    assert.equal(shim.calls.length, 0);
+    assert.deepEqual(shim.calls.map((call) => call.url), ['/api/users/me']);
   } finally {
     stop();
     shim.restore();

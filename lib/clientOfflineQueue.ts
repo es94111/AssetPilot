@@ -133,6 +133,20 @@ export function lastVerifiedUserId(): string {
   }
 }
 
+/** 這個瀏覽器的登入是不是還屬於同一個人。確認途中又有人登入或登出，就重新確認。 */
+async function stillSignedInAs(userId: string): Promise<boolean> {
+  try {
+    for (;;) {
+      const signal = window.localStorage.getItem(OFFLINE_QUEUE_AUTH_SIGNAL);
+      const reply = await fetch('/api/users/me', { credentials: 'include', cache: 'no-store' });
+      if (!reply.ok || String((await reply.json())?.id ?? '') !== userId) return false;
+      if (window.localStorage.getItem(OFFLINE_QUEUE_AUTH_SIGNAL) === signal) return true;
+    }
+  } catch {
+    return false;
+  }
+}
+
 /** 登出時先停用本頁佇列並通知其他分頁，防止共用 cookie 切換身分後仍送出舊資料。 */
 export function notifyOfflineQueueLogout(): void {
   setOfflineQueueUser(null);
@@ -415,16 +429,26 @@ export function startOfflineSync(onSummary: (summary: QueueSummary) => void): ()
   };
 
   const handleOnline = () => void run();
-  const handleStorage = (event: StorageEvent) => {
-    if (!activeUserId || (event.key !== OFFLINE_QUEUE_AUTH_SIGNAL && event.key !== null)) return;
-    // 事件可能排隊，讀取最新訊號。只有本頁已驗證的同一人可以繼續同步。
-    if (lastVerifiedUserId() === activeUserId) {
+  // 其他分頁登出、換人，或同一個人重新登入。先停止同步，由伺服器確認是誰，不靠儲存的訊號。
+  // 同一人就接著用，正在填的內容還在。其他情形都要離開原畫面。
+  const reconfirm = async (mine: string) => {
+    activeUserId = null;
+    const same = await stillSignedInAs(mine);
+    if (disposed || activeUserId) return;
+    activeUserId = mine;
+    if (same) {
+      publishAuthSignal(mine);
       void run();
       return;
     }
-    // 登出或換人後，舊分頁也要離開原畫面。由伺服器重新確認，不靠儲存的訊號重新綁定。
     setOfflineQueueUser(null, { broadcast: false });
     window.location.reload();
+  };
+  const handleStorage = (event: StorageEvent) => {
+    if (!activeUserId || (event.key !== OFFLINE_QUEUE_AUTH_SIGNAL && event.key !== null)) return;
+    // 事件可能排隊，讀取最新訊號。只有本頁已驗證的同一人可以繼續同步。
+    if (lastVerifiedUserId() === activeUserId) void run();
+    else void reconfirm(activeUserId);
   };
   const handleQueueChange = (event: Event) => {
     const summary = getQueueSummary();

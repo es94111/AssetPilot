@@ -89,6 +89,9 @@ li > .selected, li > .selected:hover { background-color: var(--accent-soft); }
   .rows { max-height: max(26rem, calc(100dvh - 20rem)); max-height: calc(max(24rem, round(down, 100dvh - 22rem, 4rem)) + 2.25rem); overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (min-width: 85em) { .summary { grid-template-columns: min(26.25rem, 46%) minmax(0, 1fr); } }
+@media (min-width: 108em) { .summary, .columns { grid-template-columns: 31rem minmax(0, 1fr); } }
+/* 超寬時個股的走勢和紀錄並排。 */
+@media (min-width: 140em) { .detail:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: start; } }
 @media (min-width: 75em) and (max-height: 40em) { .rows { max-height: none; } }
 
 @media not (min-width: 75em) { .side { display: grid; gap: 16px; } }

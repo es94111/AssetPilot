@@ -79,7 +79,7 @@ export function InvoiceList({ tab, onTab, rows, source, today, counts, search, o
           {groups.map((group) => (
             <section key={group.period} aria-label={periodName(group.period)} className="inv-group">
               <h3 className="inv-group-head">{periodName(group.period)}</h3>
-              <ul>
+              <ul className="ui-pairs">
                 {group.invoices.map((invoice) => (
                   <li key={invoice.id} data-invoice={invoice.id}>
                     <Row

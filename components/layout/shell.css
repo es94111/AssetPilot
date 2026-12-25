@@ -5,6 +5,9 @@
  *   平板   600～1199            窄側欄 80、頂欄 64
  *   電腦   ≥ 1200               側欄 240（可收成 80）、頂欄 64
  *
+ * 內容與頂欄一律用滿整個寬度，右上角的工具貼齊右邊。頁面自己決定排幾欄：
+ * 寬螢幕 ≥ 1728（108em）、超寬 ≥ 2240（140em），清單的名稱和金額才不會離太遠。
+ *
  * 寬度的斷點用 em：使用者把瀏覽器的字放大兩倍時，電腦會自動改用窄側欄，內容才放得下。
  * 高度不到 480px 的是橫放的手機，仍用底部導覽。
  */
@@ -20,7 +23,6 @@
   --bar: clamp(56px, 3.5rem, 72px);
   --sticky-top: var(--bar); /* 清單的日期標題停在頂欄下面 */
   --safe-top: env(safe-area-inset-top, 0px);
-  --shell-max: var(--l-content);
   display: flex;
   min-height: 100dvh;
   background: var(--bg);
@@ -70,10 +72,6 @@
   pointer-events: none;
 }
 .shell-col[data-sky]::before { content: none; }
-/* 還沒改版的頁面照舊用滿 1560；改版後由 PageHeader 的 width 決定。 */
-.shell-col:has(.page-head[data-width="wide"]),
-.shell-col:not(:has(.page-head[data-page-head])) { --shell-max: var(--l-wide); }
-
 .shell-bar {
   position: sticky;
   top: 0;
@@ -87,8 +85,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  /* 每一頁都一樣寬，換頁時右邊的工具才不會移動。內容的寬度由下面的 --shell-max 決定。 */
-  max-width: var(--l-wide);
   height: var(--bar);
   padding-inline: var(--gutter);
 }
@@ -96,7 +92,6 @@
 .shell-main {
   flex: 1;
   width: 100%;
-  max-width: var(--shell-max);
   padding: 0 var(--gutter) calc(var(--shell-bottom) + 32px);
 }
 .shell-main:focus { outline: none; }
@@ -493,6 +488,7 @@
   .shell-side:not([data-collapsed]) .ledger-name { display: -webkit-box; font: var(--t-row); line-height: 1.375rem; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .shell-side:not([data-collapsed]) .ledger-arrow { display: block; }
 }
+@media (min-width: 108em) { .shell { --gutter: 40px; } }
 @media not (min-width: 75em) {
   .shell-menu-item.is-collapse { display: none; }
 }
@@ -654,6 +650,10 @@
   .more-page { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .more-page .page-head-row { grid-column: 1 / -1; }
   .more-page section { height: 100%; }
+}
+@media (min-width: 108em) {
+  .more-page { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .more-page section { height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

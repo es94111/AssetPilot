@@ -80,6 +80,8 @@
   .cal-panel { position: sticky; top: calc(var(--sticky-top) + 12px); max-height: calc(100dvh - var(--sticky-top) - 24px); overflow-y: auto; }
 }
 @media (min-width: 75em) { .cal-layout { grid-template-columns: minmax(0, 1fr) 22.5rem; gap: 24px; } }
+@media (min-width: 108em) { .cal-layout { grid-template-columns: minmax(0, 1fr) 28rem; } }
+@media (min-width: 108em) and (min-height: 56em) { .cal-grid:not([data-small]) .cal-day { min-height: 7.5rem; } }
 
 @media (forced-colors: active) {
   .cal-day { border: 1px solid GrayText; }

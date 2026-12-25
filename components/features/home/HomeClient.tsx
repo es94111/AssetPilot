@@ -36,11 +36,14 @@ import { Welcome } from './Welcome';
 
 /** 平板以上分兩欄，條件和外框的樣式相同。 */
 const WIDE = '((min-width: 37.5em) and (min-height: 480px)) or (min-width: 75em)';
-const subscribeWide = (notify: () => void) => {
-  const media = window.matchMedia(WIDE);
+/** 寬螢幕，和 home.module.css 的 108em 相同。 */
+const ROOMY = '(min-width: 108em)';
+const watch = (query: string) => (notify: () => void) => {
+  const media = window.matchMedia(query);
   media.addEventListener('change', notify);
   return () => media.removeEventListener('change', notify);
 };
+const subscribeWide = watch(WIDE), subscribeRoomy = watch(ROOMY);
 const never = () => () => {};
 
 /** 帳本時區現在幾點、哪個月。網頁是預先產生的，要等瀏覽器接手才知道。 */
@@ -103,6 +106,7 @@ export default function HomeClient() {
   const userId = useCurrentUser().user?.id;
   const [hidden] = useHideAmounts();
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
+  const roomy = useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY).matches, () => false);
   const now = useNow(timezone);
   // 還沒到的月份沒有東西可看，改成本月。
   const future = now.month !== '' && requested > now.month;
@@ -176,7 +180,12 @@ export default function HomeClient() {
           {editing && <EditBar layout={layout} onChange={save} onDone={() => setEditing(false)} />}
           {fresh && <Welcome />}
         </div>
-        {left.length > 0 && <div className={`${styles.stack} ${styles.left}`}>{stack(left)}</div>}
+        {left.length > 0 && (
+          <div className={`${styles.stack} ${styles.left}`}>
+            {/* 三個以上時自己分兩疊，一個放左一個放右，高度才會接近。兩個以下由樣式排。 */}
+            {roomy && !editing && left.length > 2 ? [0, 1].map((side) => <div key={side} className={styles.stack}>{stack(left.filter((_, index) => index % 2 === side))}</div>) : stack(left)}
+          </div>
+        )}
         {right.length > 0 && <div className={`${styles.stack} ${styles.right}`}>{stack(right)}</div>}
         {!fresh && !shown.length && <Card className={styles.left}><EmptyState compact title={t('ui.home.allHidden')} /></Card>}
       </div>

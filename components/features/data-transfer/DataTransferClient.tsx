@@ -27,7 +27,7 @@ export default function DataTransferClient() {
   return (
     <div className="tr-page">
       <PageHeader title={t('ui.shell.nav.settings')} />
-      <div className="grid grid-cols-1 gap-5">
+      <div className="tr-cards grid grid-cols-1 gap-5">
         {readOnly ? <Note title={t('ui.transfer.viewer.title')}>{t('ui.transfer.viewer.hint')}</Note> : waiting ? <Card><Loading className="grid grid-cols-1 gap-3"><Skeleton className="h-6 w-56" /><Skeleton className="h-[15.625rem] w-full tablet:h-[13.125rem]" /></Loading></Card> : <ImportPanel key={`import-${activeId}`} ledgerId={activeId} />}
         <ExportPanel ledgerId={activeId || getActiveLedgerId()} />
         <BundlePanel />

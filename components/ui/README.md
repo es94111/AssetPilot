@@ -8,7 +8,7 @@
 | 主色 | `bg-accent text-on-accent`、`text-accent-text`、`bg-accent-soft` |
 | 字級（含行高、粗細） | `type-hero`、`type-amount-large`、`type-title`、`type-section`、`type-row`、`type-body`、`type-sub`、`type-tiny` |
 | 圓角、陰影 | `rounded-control`、`rounded-card`、`rounded-sheet`、`rounded-pill`、`shadow-card`、`shadow-float` |
-| 寬度 | `max-w-content`、`max-w-form`、`max-w-wide`、`w-panel` |
+| 寬度 | `max-w-form`（輸入欄、長段文字）、`max-w-content`（只有登入前的公開頁）、`w-panel` |
 | 換版面的寬度 | `tablet:`（600）、`desktop:`（1200） |
 
 ## 金額

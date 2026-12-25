@@ -288,6 +288,35 @@ test('version info lists what changed, newest first, and can be retried', async 
   await expect(sheet).toBeHidden();
 });
 
+test('a maximized window is filled, and the tools stay at its right edge', async ({ authedPage: page, testUser }) => {
+  test.setTimeout(120_000);
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 120, note: '午餐' });
+  for (const [width, gutter] of [[1440, 32], [1920, 40], [2560, 40], [3440, 40]]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const path of ['/dashboard', '/finance/transactions', '/finance/accounts', '/stocks/portfolio', '/finance/budget', '/finance/reports', '/finance/categories', '/settings/account', '/settings/export']) {
+      await page.goto(path);
+      const add = page.getByRole('banner').getByRole('button', { name: '記一筆' });
+      await expect(add).toBeVisible();
+      // 右邊剩下的寬度：頂欄最右邊的按鈕、內容。兩個都等於固定的邊距，沒有多出來的空白。
+      await expect.poll(() => page.evaluate(() => {
+        const room = document.documentElement.clientWidth, right = (selector: string) => Math.round(room - document.querySelector(selector)!.getBoundingClientRect().right);
+        return { tools: right('.shell-add'), content: right('.shell-main > :last-child'), sideways: document.documentElement.scrollWidth > room };
+      }), `${path} ${width}`).toEqual({ tools: gutter, content: gutter, sideways: false });
+    }
+  }
+});
+
+test('home puts recent entries and spending side by side once there is room', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 120, note: '午餐' });
+  const top = (name: string) => page.getByRole('region', { name, exact: true }).evaluate(node => Math.round(node.getBoundingClientRect().top));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/dashboard');
+  await expect(page.locator('[data-home="ready"]')).toBeVisible();
+  expect(await top('花在哪裡')).toBeGreaterThan(await top('最近交易'));
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect.poll(async () => await top('花在哪裡') - await top('最近交易')).toBe(0);
+});
+
 test('fixed bars never cover the end of the page or the offline notice', async ({ authedPage: page, context }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/more');

@@ -8,6 +8,12 @@
   .plan-grid { padding-top: 8px; }
   .plan-grid[data-columns="2"] { grid-template-columns: minmax(0, 749fr) minmax(0, 363fr); }
 }
+/* 超寬時主要的那一疊再分兩欄。 */
+@media (min-width: 140em) {
+  .plan-grid[data-columns="2"] { grid-template-columns: minmax(0, 1fr) clamp(30rem, 26%, 42rem); }
+  .plan-grid[data-columns="2"] > .plan-stack:first-child:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+  .plan-grid[data-columns="2"] > .plan-stack:first-child > :nth-child(n + 3) { grid-column: 1 / -1; }
+}
 
 /* 清單的左右和卡片標題對齊，分隔線從文字開始、到內距為止。 */
 .plan-rows { --pad: 1rem; padding-bottom: 0.5rem; }

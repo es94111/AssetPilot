@@ -1,5 +1,10 @@
 /* 資料匯出匯入。 */
 .tr-page { padding-bottom: 2rem; }
+/* 寬螢幕兩欄：匯入要看表格，用整列；標題和錯誤也是。 */
+@media (min-width: 108em) {
+  .tr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .tr-cards > :is(:first-child, h2, [role="alert"]) { grid-column: 1 / -1; }
+}
 /* 手機字級放大時，長的按鈕換行，不會把整頁撐寬。 */
 .tr-page :is([data-slot="button"], .group\/button) { max-width: 100%; white-space: normal; }
 .tr-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 3.5rem; padding: 7px 5px 7px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-control); transition: background-color var(--m-toggle), border-color var(--m-toggle); }

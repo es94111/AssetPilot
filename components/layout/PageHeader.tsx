@@ -34,8 +34,6 @@ export type PageHeaderProps = {
   sky?: SkyName;
   /** 放在頂欄和內容後面的背景，從畫面最上面開始畫，例如首頁的天空。 */
   backdrop?: ReactNode;
-  /** 內容最寬多少：一般 1200，交易表和年度月表用 wide（1560）。 */
-  width?: 'default' | 'wide';
   /** 手機上不顯示標題，報讀軟體仍然讀得到。首頁用，因為主數字就是標題。 */
   hideTitleOnPhone?: boolean;
 };
@@ -44,7 +42,7 @@ export type PageHeaderProps = {
  * 頁面用它宣告標題、月份、按鈕與分頁，外框決定放哪裡：
  * 電腦和平板在頂欄裡，手機在內容最上面。用法與注意事項見同資料夾的 README.md。
  */
-export default function PageHeader({ title, month, actions, tabs, sky, backdrop, width = 'default', hideTitleOnPhone }: PageHeaderProps) {
+export default function PageHeader({ title, month, actions, tabs, sky, backdrop, hideTitleOnPhone }: PageHeaderProps) {
   const { setSky } = useShell();
   useLayoutEffect(() => {
     setSky(sky ?? null);
@@ -53,7 +51,7 @@ export default function PageHeader({ title, month, actions, tabs, sky, backdrop,
   const row = useStacked();
 
   return (
-    <div className="page-head" data-page-head data-width={width} data-actions={actions ? '' : undefined}>
+    <div className="page-head" data-page-head data-actions={actions ? '' : undefined}>
       {backdrop && <div className="page-backdrop">{backdrop}</div>}
       <div ref={row} className="page-head-row" data-bare={hideTitleOnPhone && (!month || month.elsewhereOnPhone) && !actions ? '' : undefined}>
         <h1 data-quiet className={hideTitleOnPhone ? 'page-head-title is-phone-hidden' : 'page-head-title'}>{title}</h1>

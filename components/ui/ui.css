@@ -44,6 +44,11 @@
     background: var(--line);
     pointer-events: none;
   }
+  /* 只有名稱和金額的清單，寬螢幕一列放兩個，兩邊才不會離太遠。先左後右，再往下。 */
+  @media (min-width: 108em) {
+    .ui-pairs:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+    .ui-pairs > li:nth-child(2) > .ui-row::before { content: none; }
+  }
 
   /* ── 進度條 ── */
   .ui-progress { position: relative; height: var(--progress-size, 0.625rem); }

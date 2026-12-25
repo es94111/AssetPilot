@@ -68,6 +68,13 @@ func TestEntryRequiresCookie(t *testing.T) {
 		"/api/external-apis": "401 ", "/api/changelog": "401 ", "/api/system/update-app": "401 ",
 		"/dashboard": "307 /login", "/dashboard?a=1": "307 /login", "/dashboardx": "307 /login",
 		"/administrator": "307 /login", "/settings/account?a=1": "307 /login", "/dashboard#x": "307 /login",
+
+		"/settings/admin":                                             "307 /login?returnTo=%2Fsettings%2Fadmin",
+		"/settings/admin.txt?tab=users&_rsc=x":                        "307 /login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dusers",
+		"/settings/admin/__next._tree.txt?tab=backup&returnTo=//evil": "307 /login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dbackup",
+		"/settings/admin?tab=//evil":                                  "307 /login?returnTo=%2Fsettings%2Fadmin",
+		"/settings/admin-extra":                                       "307 /login",
+
 		"/settings/ledgers":                      "307 /login?returnTo=%2Fsettings%2Fledgers",
 		"/settings/ledgers?":                     "307 /login?returnTo=%2Fsettings%2Fledgers",
 		"/settings/ledgers?invite=abc":           "307 /login?returnTo=%2Fsettings%2Fledgers%3Finvite%3Dabc",

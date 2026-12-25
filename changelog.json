@@ -1,6 +1,23 @@
 {
-  "currentVersion": "8.1.0",
+  "currentVersion": "8.1.1",
   "releases": [
+    {
+      "version": "8.1.1",
+      "date": "2026-12-26",
+      "title": "修正管理後台入口和登入後的跳轉",
+      "type": "fixed",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "fixed",
+          "text": "帳號升為管理員後，換頁就能在「設定」和「更多」看到管理後台。取消管理員權限後，入口也會跟著隱藏。"
+        },
+        {
+          "tag": "fixed",
+          "text": "從管理後台連結進站時，如果需要重新登入，登入後會回到原本要看的後台分區。"
+        }
+      ]
+    },
     {
       "version": "8.1.0",
       "date": "2026-12-26",

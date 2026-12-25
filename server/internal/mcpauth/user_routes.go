@@ -15,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 const (
@@ -98,12 +99,9 @@ func readPermissions(r *http.Request, now int64) (permissions, error) {
 	note, hasNote := body["allowUpdateNote"]
 	var p permissions
 	if raw, ok := body["expiresAt"]; ok {
-		ms := int64(0)
-		if raw != nil {
-			var valid bool
-			if ms, valid = parseDate(raw); !valid || ms <= now {
-				return p, httpapi.Reject(400, "請設定未來的到期時間")
-			}
+		ms, valid := usertime.GrantDeadline(raw, now)
+		if !valid {
+			return p, httpapi.Reject(400, "請設定未來的到期時間")
 		}
 		p.expiry = &ms
 	}

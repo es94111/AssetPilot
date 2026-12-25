@@ -36,13 +36,24 @@ func TestEditGrants(t *testing.T) {
 			}
 			return r.Body.String()
 		}
-		change["expiresAt"] = "2027-01-15T00:00:00.000Z"
+		change["expiresAt"] = "2027-01-15T08:00:00+08:00"
 		check("other", "PATCH", url, change, 404)
 		out := check("u", "PATCH", url, change, 200)
 		if !strings.Contains(out, "2027-01-15") || !strings.Contains(out, map[bool]string{true: "accounts:read", false: "list_tags"}[api]) {
 			t.Fatal("missing changes")
 		}
-		check("u", "PATCH", url, map[string]any{"expiresAt": "2020-01-01"}, 400)
+		for _, invalid := range []any{"2020-01-01", "2027-02-30T00:00:00Z", "2027-01-15T18:00:00", "2027-01-15T18:00:00+24:00", []any{"2027-01-15T00:00:00Z"}} {
+			check("u", "PATCH", url, map[string]any{"expiresAt": invalid}, 400)
+		}
+		if api {
+			check("u", "PATCH", url, map[string]any{"scopes": []any{[]string{"accounts:read"}}}, 400)
+		}
+		if !strings.Contains(check("u", "GET", path, nil, 200), "2027-01-15T00:00:00.000Z") {
+			t.Fatal("invalid edit changed expiry")
+		}
+		if !strings.Contains(check("u", "PATCH", url, map[string]any{"expiresAt": nil}, 200), `"expiresAt":null`) {
+			t.Fatal("expiry not cleared")
+		}
 		check("u", "DELETE", url, nil, 200)
 		check("u", "PATCH", url, change, 404)
 	}

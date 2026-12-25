@@ -115,22 +115,25 @@ func (s *Service) editToken(r *http.Request, id auth.Identity) (*httpapi.Respons
 	body := jsin.Read(r.Body, 64<<10)
 	params := dbq.ApiTokenEditParams{ID: r.PathValue("id"), UserID: id.OwnerID, NowMs: s.d.NowMS()}
 	if v, ok := body["scopes"]; ok {
-		if _, ok := v.([]any); !ok {
+		list, ok := v.([]any)
+		if !ok {
 			return nil, httpapi.Reject(400, "請提供權限清單")
 		}
-		scopes, err := ParseScopes(v)
+		for _, item := range list {
+			if _, ok := item.(string); !ok {
+				return nil, httpapi.Reject(400, "權限名稱必須是字串")
+			}
+		}
+		scopes, err := ParseScopes(list)
 		if err != nil {
 			return nil, httpapi.Reject(400, err.Error())
 		}
 		params.NewScopes = new(joinScopes(scopes))
 	}
 	if v, ok := body["expiresAt"]; ok {
-		ms := int64(0)
-		if v != nil {
-			var valid bool
-			if ms, valid = parseDate(v); !valid || ms <= params.NowMs {
-				return nil, httpapi.Reject(400, "請設定未來的到期時間")
-			}
+		ms, valid := usertime.GrantDeadline(v, params.NowMs)
+		if !valid {
+			return nil, httpapi.Reject(400, "請設定未來的到期時間")
 		}
 		params.NewExpiry = &ms
 	}

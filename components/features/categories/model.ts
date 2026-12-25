@@ -44,6 +44,25 @@ export function searchGroups(groups: readonly Group[], keyword: string): Group[]
   });
 }
 
+/**
+ * 卡片排成多欄時，真正用得到幾欄。瀏覽器會讓每欄差不多高，8 張差不多的卡給 5 欄只會用到 4 欄，
+ * 右邊整欄空著，所以先算好再指定。高度用列數估：父分類那一列加上間距，大約是子分類的 1.5 倍。
+ */
+export function columnsFor(groups: readonly Group[], most: number): number {
+  const heights = groups.map(({ children }) => 3 + 2 * children.length), wanted = Math.max(1, Math.min(most, heights.length));
+  const needed = (tallest: number) => {
+    let columns = 1, filled = 0;
+    for (const height of heights) {
+      if (filled && filled + height > tallest) { columns += 1; filled = 0; }
+      filled += height;
+    }
+    return columns;
+  };
+  let tallest = Math.max(0, ...heights);
+  while (needed(tallest) > wanted) tallest += 1;
+  return needed(tallest);
+}
+
 /** 同一層、同一種收支不能同名，和伺服器的規則相同。 */
 export const nameTaken = (categories: readonly Category[], { id, name, type, parentId }: { id: string; name: string; type: Kind; parentId: string }) =>
   categories.some((other) => other.id !== id && other.type === type && (other.parentId || '') === parentId && other.name === name.trim());

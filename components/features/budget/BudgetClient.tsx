@@ -28,7 +28,7 @@ import { Hero } from './Hero';
 import { phaseOf, type Budget, type Row } from './model';
 import { Rows } from './Rows';
 import { SetupSheet, type Method } from './SetupSheet';
-import { FixedCard, LooseCard } from './Side';
+import { FixedCard, fixedExpenses, LooseCard } from './Side';
 import { useBudgetData, type BudgetView } from './useBudgetData';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -78,7 +78,7 @@ export default function BudgetClient() {
   const phase = month && today ? phaseOf(month, today) : 'current';
   const total = Number(view?.total?.amount) || 0, over = view && total ? view.sum.total - total : 0;
   const empty = view !== null && !view.budgets.length;
-  const fixed = view && phase !== 'past' ? <FixedCard view={view} today={today} canWrite={canWrite} /> : null;
+  const fixed = view && phase !== 'past' && fixedExpenses(view).length > 0 ? <FixedCard view={view} today={today} canWrite={canWrite} /> : null;
   const copyable = (before.data?.length ?? 0) > 0;
   const add = canWrite && (
     <Button type="button" variant="ghost" size="sm" className="-my-1 -me-3 text-accent-text" onClick={() => setTarget({ yearMonth: month, categoryId: undefined, amount: 0 })}>

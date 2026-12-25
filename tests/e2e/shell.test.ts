@@ -288,20 +288,18 @@ test('version info lists what changed, newest first, and can be retried', async 
   await expect(sheet).toBeHidden();
 });
 
-test('a maximized window is filled, and the tools stay at its right edge', async ({ authedPage: page, testUser }) => {
+test('a maximized window is filled, and the tools stay at its right edge', async ({ authedPage: page }) => {
   test.setTimeout(120_000);
-  await createE2ETransaction(testUser.id, { type: 'expense', amount: 120, note: '午餐' });
   for (const [width, gutter] of [[1440, 32], [1920, 40], [2560, 40], [3440, 40]]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const path of ['/dashboard', '/finance/transactions', '/finance/accounts', '/stocks/portfolio', '/finance/budget', '/finance/reports', '/finance/categories', '/settings/account', '/settings/export']) {
-      await page.goto(path);
-      const add = page.getByRole('banner').getByRole('button', { name: '記一筆' });
-      await expect(add).toBeVisible();
-      // 右邊剩下的寬度：頂欄最右邊的按鈕、內容。兩個都等於固定的邊距，沒有多出來的空白。
+      await page.goto(path, { waitUntil: 'networkidle' }); // 讀取中的骨架本來就排滿，要等真正的內容
+      // 右邊剩下的寬度：頂欄最右邊的按鈕、內容、最右邊的卡片。都等於固定的邊距，沒有多出來的空白。新帳號只有空白提示也一樣。
       await expect.poll(() => page.evaluate(() => {
-        const room = document.documentElement.clientWidth, right = (selector: string) => Math.round(room - document.querySelector(selector)!.getBoundingClientRect().right);
-        return { tools: right('.shell-add'), content: right('.shell-main > :last-child'), sideways: document.documentElement.scrollWidth > room };
-      }), `${path} ${width}`).toEqual({ tools: gutter, content: gutter, sideways: false });
+        const room = document.documentElement.clientWidth;
+        const right = (selector: string) => Math.min(...[...document.querySelectorAll(selector)].map(node => Math.round(room - node.getBoundingClientRect().right)));
+        return { tools: right('.shell-add'), content: right('.shell-main > :last-child'), cards: right('.shell-main .rounded-card'), sideways: document.documentElement.scrollWidth > room };
+      }), `${path} ${width}`).toEqual({ tools: gutter, content: gutter, cards: gutter, sideways: false });
     }
   }
 });

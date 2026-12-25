@@ -7,17 +7,41 @@ import (
 	"time"
 )
 
+const scheduleInterval = 24 * time.Hour
+
+// 備份時段從臺北零點起算。要留時間給重啟、備份與下一輪檢查，
+// 否則途中真的跨入新時段，第二份正確的備份也會被當成重複執行。
+func scheduleDelay(now time.Time) time.Duration {
+	local := now.Add(8 * time.Hour)
+	elapsed := local.Sub(local.Truncate(scheduleInterval))
+	if elapsed < time.Second {
+		return time.Second - elapsed
+	}
+	if remaining := scheduleInterval - elapsed; remaining < 5*time.Minute {
+		return remaining + time.Second
+	}
+	return 0
+}
+
 // checkSchedule 檢查兩個執行個體同時跨過備份時段，只會產生一份。
 func checkSchedule(l *lab) {
 	st := l.startStation(postgres17)
 	second := l.startApp("app-second", l.image, st.db, slices.Concat(st.mounts[:4], []string{"--volume", l.volume("tmp-second") + ":/tmp"}, st.s3.environment())...)
 	second.cookie = st.cookie
 	second.waitReady(time.Minute)
-	st.api("PUT", "/api/database/restic", 200, fields{"enabled": true, "intervalHours": 1, "retentionDays": 14, "minimumSnapshots": 8})
+	if delay := scheduleDelay(time.Now()); delay > 0 {
+		l.say("避開備份時段交界，等待 %s", delay)
+		select {
+		case <-l.ctx.Done():
+			l.fail("已中斷")
+		case <-time.After(delay):
+		}
+	}
+	st.api("PUT", "/api/database/restic", 200, fields{"enabled": true, "intervalHours": int(scheduleInterval / time.Hour), "retentionDays": 14, "minimumSnapshots": 8})
 	l.check(st.db.query("assetpilot", "SELECT count(*) FROM restic_backup_runs") == "0", "剛啟用時不該補做這個時段的備份")
 	st.stop()
 	second.stop()
-	// 改成上個時段就已啟用，兩邊一啟動都會看到這個時段還沒有備份，等於同時跨過整點。
+	// 改成上個時段就已啟用，兩邊一啟動都會看到這個時段還沒有備份，等於同時跨過臺北零點。
 	st.db.query("assetpilot", "UPDATE restic_backup_settings SET schedule_started_at = 0")
 	l.docker("start", st.name, second.name)
 	st.refresh()

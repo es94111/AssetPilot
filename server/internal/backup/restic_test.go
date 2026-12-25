@@ -442,6 +442,11 @@ func TestResticSchedule(t *testing.T) {
 	if a, b := runs(next), runs(next+1000); a != 1 || b != 1 {
 		t.Errorf("同一個時段應只備份一次：%d、%d", a, b)
 	}
+	// 已完成的時段不能重做，但跨入下一個真實時段就應該多一份。
+	_, following := resticWindow(next, 8)
+	if a, b := runs(following-1), runs(following); a != 1 || b != 2 {
+		t.Errorf("時段切換前後應各有 1、2 份備份，得到 %d、%d", a, b)
+	}
 	if started := testdb.One[int64](t, r.s.d.Store, "SELECT schedule_started_at FROM restic_backup_settings"); started < fixedNow.UnixMilli() || current >= started {
 		t.Error("啟用時間：", started)
 	}

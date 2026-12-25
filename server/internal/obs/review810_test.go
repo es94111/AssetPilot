@@ -9,7 +9,7 @@ import (
 )
 
 func TestReviewValidDSNsStillWork(t *testing.T) {
-	const key = "23869632046d947149cd51a80aef46ce"
+	const key = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" // 僅驗證格式，不使用實際專案的 DSN。
 	for dsn, want := range map[string]string{
 		"https://" + key + "@o45.ingest.de.sentry.io/4511":       "https://" + key + "@o45.ingest.de.sentry.io/4511",
 		"  https://" + key + "@o45.ingest.us.sentry.io/4511\n":   "https://" + key + "@o45.ingest.us.sentry.io/4511",

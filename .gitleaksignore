@@ -1,2 +1,9 @@
 # OCR 單元測試的固定假金鑰。此案例只呼叫 stub fetch 和 .invalid 網域。
 165092763cf0b02c4659e2c4aecddf727e23fc28:tests/lib/receiptOcrCore.test.ts:generic-api-key:339
+# v8.1.0 只排除這三個歷史行，現行範例已換成短值或占位字串。
+# Windows 推播網址格式測試的虛構參數。
+68aec884759d6bc06daa8471aa9e59e95f0bd907:server/internal/push/review810_test.go:generic-api-key:26
+# 行動 App 已公開的 Sentry DSN 識別碼，SDK 測試使用 MockTransport。
+68aec884759d6bc06daa8471aa9e59e95f0bd907:server/internal/obs/review810_test.go:generic-api-key:12
+# 手冊中「午餐」的重複送出識別碼，非授權憑證。
+4ea2ccb8f01b9caa225bce4159c1b8170166cf5f:docs/mcp-tools.md:generic-api-key:191

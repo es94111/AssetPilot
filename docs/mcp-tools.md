@@ -194,7 +194,7 @@
 **記支出。** 收入改用 `income` 與收入子分類。成功後核對回傳的 `id`、原幣 `amount`、`currency`、`date`、`categoryId`、`accountId`、`note` 和 `createdAt`。
 
 ```json
-{"ledgerId":"shared","type":"expense","amount":120,"currency":"TWD","date":"2026-10-15","accountId":"h-bank","categoryId":"h-lunch","note":"午餐","idempotencyKey":"txn-20261015-lunch-01"}
+{"ledgerId":"shared","type":"expense","amount":120,"currency":"TWD","date":"2026-10-15","accountId":"h-bank","categoryId":"h-lunch","note":"午餐","idempotencyKey":"lunch-20261015"}
 ```
 
 **記外幣收入。** 下例把 10 美元按示意匯率 32 入帳，省略分類。新增時核對原幣 10 美元，再用 `list_transactions` 依同日、同帳戶和回傳 ID 核對台幣 320 元。

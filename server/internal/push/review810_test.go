@@ -16,17 +16,17 @@ func (f reviewTrip) RoundTrip(r *http.Request) (*http.Response, error) { return 
 // 各瀏覽器真實的端點格式（識別碼是假的），送出的主機與路徑都不能變。
 func TestReviewRealEndpointShapes(t *testing.T) {
 	for endpoint, want := range map[string]string{
-		"https://fcm.googleapis.com/fcm/send/dQw4w9WgXcQ:APA91bH-abc_DEF123":           "",
-		"https://fcm.googleapis.com/wp/dQw4w9WgXcQ:APA91bH-abc_DEF123":                 "",
-		"https://android.googleapis.com/gcm/send/APA91bHabc":                           "",
-		"https://updates.push.services.mozilla.com/wpush/v2/gAAAAABnabc-_def==":        "",
-		"https://updates.push.services.mozilla.com/push/v1/gAAAAABn":                   "",
-		"https://web.push.apple.com/QGuQyavXutnMH-abc_def":                             "",
-		"https://api.push.apple.com/3/device/abc":                                      "",
-		"https://wns2-par02p.notify.windows.com/w/?token=BQYAAACabc%2bdef%2fghi%3d%3d": "",
-		"https://sg2p.notify.windows.com/w/?token=AwYAAAB&x=1":                         "",
-		"https://fcm.googleapis.com:443/fcm/send/x:y":                                  "https://fcm.googleapis.com/fcm/send/x:y",
-		"https://FCM.googleapis.com/fcm/send/x:y":                                      "https://fcm.googleapis.com/fcm/send/x:y",
+		"https://fcm.googleapis.com/fcm/send/dQw4w9WgXcQ:APA91bH-abc_DEF123":    "",
+		"https://fcm.googleapis.com/wp/dQw4w9WgXcQ:APA91bH-abc_DEF123":          "",
+		"https://android.googleapis.com/gcm/send/APA91bHabc":                    "",
+		"https://updates.push.services.mozilla.com/wpush/v2/gAAAAABnabc-_def==": "",
+		"https://updates.push.services.mozilla.com/push/v1/gAAAAABn":            "",
+		"https://web.push.apple.com/QGuQyavXutnMH-abc_def":                      "",
+		"https://api.push.apple.com/3/device/abc":                               "",
+		"https://wns2-par02p.notify.windows.com/w/?token=test%2b%2f%3d":         "",
+		"https://sg2p.notify.windows.com/w/?token=AwYAAAB&x=1":                  "",
+		"https://fcm.googleapis.com:443/fcm/send/x:y":                           "https://fcm.googleapis.com/fcm/send/x:y",
+		"https://FCM.googleapis.com/fcm/send/x:y":                               "https://fcm.googleapis.com/fcm/send/x:y",
 	} {
 		if want == "" {
 			want = endpoint

@@ -5,6 +5,7 @@ export const PROGRAM_READY = 'assetpilot:ready';
  * 這裡先記下來，等程式接手（layout 送出 PROGRAM_READY）再補送一次。放在 <head>，早於畫面出現。
  *
  * React 接手一個元素時，會在上面加 `__reactProps$…` 屬性，用它分辨。連結不用補，瀏覽器自己會換頁。
+ * 伺服器直接產生的頁面（AI 工具的授權頁）也有這段程式，但沒有 React。它的表單寫明了 action，要交給瀏覽器送出。
  */
 export const earlyInputScript = `
 (() => {
@@ -48,7 +49,7 @@ export const earlyInputScript = `
   addEventListener('change', onValue, true);
   addEventListener('click', (event) => {
     const el = event.target instanceof Element ? event.target.closest('button,[role="button"]:not([href])') : null;
-    if (!el || el.disabled) return;
+    if (!el || el.disabled || el.form?.hasAttribute('action')) return;
     if (propsOf(el)) { pressed = null; return; }
     event.preventDefault(); // 表單的送出鈕，瀏覽器會把欄位放進網址
     pressed = { el, at: performance.now() };

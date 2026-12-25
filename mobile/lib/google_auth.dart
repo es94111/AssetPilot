@@ -60,7 +60,7 @@ class GoogleAuth {
     final completer = Completer<Uri>()..future.ignore();
     var dropped = false;
     void completeIfCallback(Uri uri) {
-      if (uri.userInfo.isNotEmpty || uri.hasFragment) return;
+      if (uri.userInfo.isNotEmpty) return; // 結尾的 # 不影響結果，有些轉址會多帶一個
       final isHttpsAppLink =
           uri.scheme == 'https' &&
           uri.host.isNotEmpty &&

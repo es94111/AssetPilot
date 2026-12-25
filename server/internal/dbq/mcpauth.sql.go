@@ -180,7 +180,7 @@ func (q *Queries) McpAuthForgetConnections(ctx context.Context, userID string) e
 const mcpAuthHasLiveToken = `-- name: McpAuthHasLiveToken :one
 SELECT EXISTS (
   SELECT 1 FROM mcp_oauth_tokens
-  WHERE user_id = $1 AND client_id = $2 AND revoked_at = 0 AND expires_at > $3::bigint
+  WHERE user_id = $1 AND client_id = $2 AND COALESCE(revoked_at, 0) = 0 AND expires_at > $3::bigint
 )
 `
 
@@ -370,7 +370,7 @@ SELECT c.client_id, c.client_name, c.allow_create, c.allow_update_note, c.first_
 FROM mcp_oauth_connections c
 WHERE c.user_id = $1 AND EXISTS (
   SELECT 1 FROM mcp_oauth_tokens t
-  WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND t.revoked_at = 0 AND t.expires_at > $2::bigint
+  WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND COALESCE(t.revoked_at, 0) = 0 AND t.expires_at > $2::bigint
 )
 ORDER BY c.last_used_at DESC
 `
@@ -624,7 +624,7 @@ func (q *Queries) McpAuthRevokeCredential(ctx context.Context, arg McpAuthRevoke
 
 const mcpAuthRevokeFamily = `-- name: McpAuthRevokeFamily :exec
 UPDATE mcp_oauth_tokens SET revoked_at = $1::bigint
-WHERE family_id = $2 AND revoked_at = 0
+WHERE family_id = $2 AND COALESCE(revoked_at, 0) = 0
 `
 
 type McpAuthRevokeFamilyParams struct {
@@ -639,7 +639,7 @@ func (q *Queries) McpAuthRevokeFamily(ctx context.Context, arg McpAuthRevokeFami
 
 const mcpAuthRotateRefreshToken = `-- name: McpAuthRotateRefreshToken :execrows
 UPDATE mcp_oauth_tokens SET revoked_at = $1::bigint, replaced_by_hash = $2::text
-WHERE token_hash = $3 AND token_type = 'refresh' AND revoked_at = 0
+WHERE token_hash = $3 AND token_type = 'refresh' AND COALESCE(revoked_at, 0) = 0
 `
 
 type McpAuthRotateRefreshTokenParams struct {

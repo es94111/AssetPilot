@@ -87,7 +87,7 @@ SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND is_active = 1);
 -- name: McpAuthHasLiveToken :one
 SELECT EXISTS (
   SELECT 1 FROM mcp_oauth_tokens
-  WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id) AND revoked_at = 0 AND expires_at > sqlc.arg(now)::bigint
+  WHERE user_id = sqlc.arg(user_id) AND client_id = sqlc.arg(client_id) AND COALESCE(revoked_at, 0) = 0 AND expires_at > sqlc.arg(now)::bigint
 );
 
 -- name: McpAuthInsertToken :exec
@@ -116,11 +116,11 @@ WHERE t.token_hash = $1 AND t.token_type = 'refresh';
 
 -- name: McpAuthRotateRefreshToken :execrows
 UPDATE mcp_oauth_tokens SET revoked_at = sqlc.arg(now)::bigint, replaced_by_hash = sqlc.arg(replaced_by)::text
-WHERE token_hash = sqlc.arg(token_hash) AND token_type = 'refresh' AND revoked_at = 0;
+WHERE token_hash = sqlc.arg(token_hash) AND token_type = 'refresh' AND COALESCE(revoked_at, 0) = 0;
 
 -- name: McpAuthRevokeFamily :exec
 UPDATE mcp_oauth_tokens SET revoked_at = sqlc.arg(now)::bigint
-WHERE family_id = sqlc.arg(family_id) AND revoked_at = 0;
+WHERE family_id = sqlc.arg(family_id) AND COALESCE(revoked_at, 0) = 0;
 
 -- name: McpAuthUseAccessToken :one
 -- 檢查與更新寫在同一句，撤銷和停用帳號會立刻生效。
@@ -141,7 +141,7 @@ SELECT c.client_id, c.client_name, c.allow_create, c.allow_update_note, c.first_
 FROM mcp_oauth_connections c
 WHERE c.user_id = sqlc.arg(user_id) AND EXISTS (
   SELECT 1 FROM mcp_oauth_tokens t
-  WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND t.revoked_at = 0 AND t.expires_at > sqlc.arg(now)::bigint
+  WHERE t.user_id = c.user_id AND t.client_id = c.client_id AND COALESCE(t.revoked_at, 0) = 0 AND t.expires_at > sqlc.arg(now)::bigint
 )
 ORDER BY c.last_used_at DESC;
 

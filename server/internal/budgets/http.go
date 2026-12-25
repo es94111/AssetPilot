@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -35,6 +36,17 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("budgets", "GET /api/goals/{id}", a.User(h.getGoal))
 	rt.API("budgets", "PUT /api/goals/{id}", a.LedgerWrite(h.updateGoal))
 	rt.API("budgets", "DELETE /api/goals/{id}", a.LedgerWrite(h.removeGoal))
+
+	apitoken.BindLedger(rt, d, "GET /api/budgets", h.list, apitoken.PlanningRead)
+	apitoken.BindLedger(rt, d, "POST /api/budgets", h.create, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "GET /api/budgets/{id}", h.get, apitoken.PlanningRead)
+	apitoken.BindLedger(rt, d, "PUT /api/budgets/{id}", h.update, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/budgets/{id}", h.remove, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "GET /api/goals", h.listGoals, apitoken.PlanningRead, apitoken.AccountsRead, apitoken.TransactionsRead)
+	apitoken.BindLedger(rt, d, "POST /api/goals", h.createGoal, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "GET /api/goals/{id}", h.getGoal, apitoken.PlanningRead, apitoken.AccountsRead, apitoken.TransactionsRead)
+	apitoken.BindLedger(rt, d, "PUT /api/goals/{id}", h.updateGoal, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/goals/{id}", h.removeGoal, apitoken.PlanningWrite)
 }
 
 type apiError struct {

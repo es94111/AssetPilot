@@ -66,7 +66,7 @@ func (v *isoSite) send(user, op, target, body string, headers ...string) *httpte
 	if body != "" {
 		content = []byte(body)
 	}
-	if op == "POST /api/transactions/{txId}/attachments" {
+	if webEquivalent(op) == "POST /api/transactions/{txId}/attachments" {
 		content = []byte("--b\r\nContent-Disposition: form-data; name=\"photos\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n" + isoPNG + "\r\n--b--\r\n")
 		headers = append(headers, "Content-Type", "multipart/form-data; boundary=b")
 	}
@@ -130,6 +130,7 @@ func isoOperations(t testing.TB) []string {
 }
 
 func isoFind(op string) (c isoCase, owner string, ok bool) {
+	op = webEquivalent(op)
 	if c, ok = isoCases[op]; ok {
 		return c, "yi", true
 	}
@@ -148,7 +149,7 @@ func TestIsolationControl(t *testing.T) {
 	for _, op := range isoOperations(t) {
 		c, owner, ok := isoFind(op)
 		if !ok {
-			if strings.Contains(op, "{") && isoNoOwner[op] == "" {
+			if strings.Contains(op, "{") && isoNoOwner[webEquivalent(op)] == "" {
 				t.Errorf("%s 帶有識別碼，卻沒有隔離測試", op)
 			}
 			continue
@@ -159,11 +160,11 @@ func TestIsolationControl(t *testing.T) {
 			target, body := c.fill(op, func(int) string { return owner })
 			before := isoVictim(t, v.s)
 			w := v.send("yi", op, target, body)
-			if w.Code >= 400 && w.Code != expected[op] {
+			if w.Code >= 400 && w.Code != expected[webEquivalent(op)] {
 				t.Errorf("對照組沒有成功：%s %s 得到 %d %s", target, body, w.Code, w.Body)
 			}
 			// 寫入的操作要讓快照改變，證明改到乙的資料時抓得到。batch-fetch 只查價，不寫入。
-			if !strings.HasPrefix(op, "GET ") && expected[op] == 0 && op != "POST /api/stocks/batch-fetch" {
+			if !strings.HasPrefix(op, "GET ") && expected[webEquivalent(op)] == 0 && webEquivalent(op) != "POST /api/stocks/batch-fetch" {
 				after := slices.DeleteFunc(isoVictim(t, v.s), func(line string) bool {
 					return strings.HasPrefix(line, "login_sessions ") || strings.Contains(line, "iso-token-")
 				})
@@ -173,7 +174,7 @@ func TestIsolationControl(t *testing.T) {
 			}
 			// 讀取的操作還要看得到乙的內容，證明外洩的判斷方式抓得到。
 			// 帳戶走勢只有日期與金額，看別人的帳戶要得到 404，由 accounts 的 TestHistory 與 TestHistoryShared 核對。
-			if quiet := map[string]bool{"GET /api/stocks/{id}/history": true, "GET /api/accounts/{id}/history": true, "GET /api/transactions/{txId}/restore-ai-note": true}; strings.HasPrefix(op, "GET ") && !quiet[op] &&
+			if quiet := map[string]bool{"GET /api/stocks/{id}/history": true, "GET /api/accounts/{id}/history": true, "GET /api/transactions/{txId}/restore-ai-note": true}; strings.HasPrefix(op, "GET ") && !quiet[webEquivalent(op)] &&
 				len(isoLeaks(w.Body.String(), "")) == 0 {
 				t.Errorf("對照組的回應沒有可辨識的內容，外洩時會測不出來：%s", w.Body)
 			}
@@ -362,3 +363,6 @@ func (v *isoSite) crossReferences(where string) {
 		rows.Close()
 	}
 }
+
+// 帳本 API 與網頁直接共用相同的領域函式及隔離測試資料，仍分開送出每一個請求。
+func webEquivalent(op string) string { return strings.Replace(op, " /api/v1/ledger/", " /api/", 1) }

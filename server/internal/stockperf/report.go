@@ -34,6 +34,8 @@ type handlers struct{ d *core.Deps }
 // Register 登記投資績效。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("stocks", "GET /api/stock-performance", d.Access.User(handlers{d}.report))
+
+	apitoken.BindLedger(rt, d, "GET /api/stock-performance", handlers{d}.report, apitoken.InvestmentsRead)
 }
 
 // query 是檢查過的查詢條件。

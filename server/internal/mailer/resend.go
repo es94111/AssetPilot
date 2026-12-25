@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/resend/resend-go/v3"
 )
@@ -24,10 +25,17 @@ var (
 // 也會丟掉不是 JSON 的錯誤，和 Node 顯示的內容不同。
 func (s *Service) sendResend(ctx context.Context, m Message) (string, error) {
 	base, err := url.Parse(cmp.Or(s.d.Env.Get("RESEND_BASE_URL"), "https://api.resend.com") + "/")
-	if err != nil {
+	if err != nil || base.Hostname() == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
 		return "", errResendUnreachable
 	}
-	client := resend.NewCustomClient(s.d.HTTP, s.resendKey)
+	// 信件與金鑰只送到設定的 HTTPS 端點。非正式環境可用本機測試伺服器。
+	local := !s.d.Env.Production() && base.Scheme == "http" && (base.Hostname() == "127.0.0.1" || base.Hostname() == "::1")
+	if base.Scheme != "https" && !local {
+		return "", errResendUnreachable
+	}
+	direct := *s.d.HTTP
+	direct.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	client := resend.NewCustomClient(&direct, s.resendKey)
 	client.BaseURL = base
 	req, err := client.NewRequest(ctx, http.MethodPost, "emails", resend.SendEmailRequest{
 		From: s.FormatFromAddress(s.resendFrom), To: []string{m.To}, Subject: m.Subject, Html: m.HTML,
@@ -35,7 +43,7 @@ func (s *Service) sendResend(ctx context.Context, m Message) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	res, err := s.d.HTTP.Do(req)
+	res, err := direct.Do(req)
 	if err != nil {
 		return "", errResendUnreachable
 	}
@@ -52,6 +60,10 @@ func (s *Service) sendResend(ctx context.Context, m Message) (string, error) {
 		return reply.ID, nil
 	case err != nil:
 		return "", errResendBroken
+	}
+	// 失敗原因也會寫入排程紀錄，不能帶出供應商回傳的金鑰。
+	if s.resendKey != "" && strings.Contains(reply.Message, s.resendKey) {
+		reply.Message = ""
 	}
 	return "", errors.New(cmp.Or(reply.Message, "Resend 寄送失敗"))
 }

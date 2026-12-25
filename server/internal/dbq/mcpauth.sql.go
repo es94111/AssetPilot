@@ -12,7 +12,7 @@ import (
 const mcpAuthActiveCredentials = `-- name: McpAuthActiveCredentials :one
 
 SELECT count(*) FROM mcp_credentials
-WHERE user_id = $1 AND revoked_at = 0 AND (expires_at = 0 OR expires_at > $2::bigint)
+WHERE user_id = $1 AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at > $2::bigint)
 `
 
 type McpAuthActiveCredentialsParams struct {
@@ -605,7 +605,7 @@ func (q *Queries) McpAuthRevokeClientTokens(ctx context.Context, arg McpAuthRevo
 
 const mcpAuthRevokeCredential = `-- name: McpAuthRevokeCredential :execrows
 UPDATE mcp_credentials SET revoked_at = $1::bigint
-WHERE id = $2 AND user_id = $3 AND revoked_at = 0
+WHERE id = $2 AND user_id = $3 AND COALESCE(revoked_at, 0) = 0
 `
 
 type McpAuthRevokeCredentialParams struct {
@@ -733,7 +733,7 @@ const mcpAuthSetCredentialPermissions = `-- name: McpAuthSetCredentialPermission
 UPDATE mcp_credentials
 SET allow_create = COALESCE($1::bigint, allow_create),
     allow_update_note = COALESCE($2::bigint, allow_update_note)
-WHERE id = $3 AND user_id = $4 AND revoked_at = 0
+WHERE id = $3 AND user_id = $4 AND COALESCE(revoked_at, 0) = 0
 RETURNING id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note
 `
 

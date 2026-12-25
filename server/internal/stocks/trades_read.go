@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -34,6 +35,14 @@ func RegisterTrades(rt *httpapi.Router, d *core.Deps) {
 	rt.API("stocks", "POST /api/stock-transactions/batch-delete", d.Access.LedgerWrite(h.removeBatch))
 	rt.API("stocks", "GET /api/stock-realized", d.Access.User(h.realized))
 	rt.API("stocks", "GET /api/stock-realized-pl", d.Access.User(h.realizedPL))
+
+	apitoken.BindLedger(rt, d, "GET /api/stock-transactions", h.list, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "POST /api/stock-transactions", h.create, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "PUT /api/stock-transactions/{id}", h.update, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/stock-transactions/{id}", h.remove, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "POST /api/stock-transactions/batch-delete", h.removeBatch, apitoken.BatchWrite, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "GET /api/stock-realized", h.realized, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "GET /api/stock-realized-pl", h.realizedPL, apitoken.InvestmentsRead)
 }
 
 // 欄位名稱只能從這裡選，不把使用者輸入放進 SQL。

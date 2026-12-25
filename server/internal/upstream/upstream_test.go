@@ -67,6 +67,54 @@ func TestGetErrors(t *testing.T) {
 	}
 }
 
+func TestGetRedirectPolicy(t *testing.T) {
+	const address = "https://fx.example.test/v6/test-key/latest"
+	for _, location := range []string{
+		"https://other.example.test/quotes", "http://fx.example.test/quotes",
+		"https://fx.example.test:8443/quotes", "https://user@fx.example.test/quotes", "/quotes",
+	} {
+		calls := 0
+		client := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if calls == 1 {
+				return &http.Response{StatusCode: 302, Header: http.Header{"Location": {location}}, Body: http.NoBody}, nil
+			}
+			if r.Header.Get("Referer") != "" {
+				t.Error("轉址不應把含有金鑰的網址寫入 Referer")
+			}
+			return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+		})}
+		_, err := Get(t.Context(), client, time.Second, address, nil)
+		if location == "/quotes" {
+			if err != nil || calls != 2 {
+				t.Errorf("同一來源的轉址應成功，請求 %d 次，得到 %v", calls, err)
+			}
+		} else if calls != 1 || !errors.Is(err, StatusError(302)) {
+			t.Errorf("轉址至 %s 時請求 %d 次，得到 %v", location, calls, err)
+		}
+		if client.CheckRedirect != nil {
+			t.Error("改動了共用的 HTTP 用戶端")
+		}
+	}
+}
+
+func TestGetRespectsStricterRedirectPolicy(t *testing.T) {
+	calls := 0
+	client := &http.Client{
+		Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+			calls++
+			if calls > 1 {
+				return &http.Response{StatusCode: 204, Body: http.NoBody}, nil
+			}
+			return &http.Response{StatusCode: 307, Header: http.Header{"Location": {"/elsewhere"}}, Body: http.NoBody}, nil
+		}),
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	if _, err := Get(t.Context(), client, time.Second, "https://quotes.example.test/", nil); calls != 1 || !errors.Is(err, StatusError(307)) {
+		t.Errorf("共用用戶端已禁止轉址，請求 %d 次，得到 %v", calls, err)
+	}
+}
+
 // 20 個人同時要同一份資料，只抓一次，每個人都拿到結果。
 func TestLoadFetchesOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

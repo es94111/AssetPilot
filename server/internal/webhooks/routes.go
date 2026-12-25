@@ -25,14 +25,14 @@ type createdBody struct {
 	Secret       string       `json:"secret"`
 }
 
+// 接收端常把憑證放在路徑或查詢參數裡。稽核只保留訂閱編號與事件名稱。
 type auditMetadata struct {
 	ID     string `json:"webhook_subscription_id"`
-	URL    string `json:"webhook_url,omitzero"`
 	Events string `json:"webhook_events,omitzero"`
 }
 
 func metadata(s subscription) auditMetadata {
-	return auditMetadata{ID: s.ID, URL: s.URL, Events: strings.Join(s.Events, " ")}
+	return auditMetadata{ID: s.ID, Events: strings.Join(s.Events, " ")}
 }
 
 // api 是 /api/user/webhooks 與 /api/v1/webhooks 共用的處理函式，兩邊只差讀本文、錯誤與回應的格式。

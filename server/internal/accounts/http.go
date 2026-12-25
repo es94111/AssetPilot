@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -41,6 +42,18 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("accounts", "GET /api/repayment-plans/{id}", a.User(h.getPlan))
 	rt.API("accounts", "PUT /api/repayment-plans/{id}", a.LedgerWrite(h.updatePlan))
 	rt.API("accounts", "DELETE /api/repayment-plans/{id}", a.LedgerWrite(h.deletePlan))
+
+	apitoken.BindLedger(rt, d, "GET /api/repayment-plans", h.listPlans, apitoken.PlanningRead)
+	apitoken.BindLedger(rt, d, "POST /api/repayment-plans", h.createPlan, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "GET /api/repayment-plans/{id}", h.getPlan, apitoken.PlanningRead)
+	apitoken.BindLedger(rt, d, "PUT /api/repayment-plans/{id}", h.updatePlan, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/repayment-plans/{id}", h.deletePlan, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "GET /api/accounts/{id}", h.get, apitoken.ActivityRead, apitoken.AccountsRead)
+	apitoken.BindLedger(rt, d, "GET /api/accounts/{id}/cycles", h.cycles, apitoken.ActivityRead, apitoken.AccountsRead)
+	apitoken.BindLedger(rt, d, "GET /api/accounts/{id}/history", h.history, apitoken.ActivityRead, apitoken.AccountsRead)
+	apitoken.BindLedger(rt, d, "GET /api/accounts/{id}/repayment-cards", h.repaymentCards, apitoken.ActivityRead, apitoken.AccountsRead)
+	apitoken.BindLedger(rt, d, "POST /api/accounts/credit-card-repayment", h.repay, apitoken.ActivityWrite, apitoken.AccountsRead, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "GET /api/credit-card-repayment-summaries/{id}", h.repaymentSummary, apitoken.ActivityRead, apitoken.AccountsRead)
 }
 
 func done() (*httpapi.Response, error) {

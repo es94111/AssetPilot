@@ -39,6 +39,23 @@ const (
 	InvoicesSync          Scope = "invoices:sync"
 	InvoicesSettingsWrite Scope = "invoices:settings:write"
 	WebhooksManage        Scope = "webhooks:manage"
+	PlanningRead          Scope = "planning:read"
+	PlanningWrite         Scope = "planning:write"
+	ActivityRead          Scope = "activity:read"
+	ActivityWrite         Scope = "activity:write"
+	RecurringWrite        Scope = "recurring:write"
+	InvestmentsRead       Scope = "investments:read"
+	InvestmentsWrite      Scope = "investments:write"
+	ReportsRead           Scope = "reports:read"
+	RatesRead             Scope = "rates:read"
+	RatesWrite            Scope = "rates:write"
+	ReconciliationRead    Scope = "reconciliation:read"
+	ReconciliationWrite   Scope = "reconciliation:write"
+	BatchWrite            Scope = "batch:write"
+	FilesRead             Scope = "attachments:read"
+	FilesWrite            Scope = "attachments:write"
+	ExportRead            Scope = "exports:read"
+	ReceiptsRecognize     Scope = "receipts:recognize"
 )
 
 // Scopes 對應 API_TOKEN_SCOPES，順序也相同。
@@ -46,6 +63,10 @@ func Scopes() []Scope {
 	return []Scope{
 		TransactionsRead, TransactionsWrite, AccountsRead, AccountsWrite, CategoriesRead, CategoriesWrite,
 		InvoicesRead, InvoicesWrite, InvoicesSync, InvoicesSettingsWrite, WebhooksManage,
+		PlanningRead, PlanningWrite, ActivityRead, ActivityWrite,
+		RecurringWrite, InvestmentsRead, InvestmentsWrite, ReportsRead,
+		RatesRead, RatesWrite, ReconciliationRead, ReconciliationWrite,
+		BatchWrite, FilesRead, FilesWrite, ExportRead, ReceiptsRecognize,
 	}
 }
 

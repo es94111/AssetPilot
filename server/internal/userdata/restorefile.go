@@ -109,6 +109,9 @@ func (h handlers) restore(ctx context.Context, id auth.Identity, ledgerID string
 	}
 	var out restoreSummary
 	err = h.d.Store.InTx(ctx, func(tx pgx.Tx) (err error) { // 重跑時每張表都從頭讀起
+		if err := recheckBundleOwner(ctx, tx, id.ActorID, scope, true); err != nil {
+			return err
+		}
 		if out.PerTable, err = restoreRows(ctx, tx, scope, files); err != nil {
 			return err
 		}

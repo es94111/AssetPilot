@@ -227,7 +227,7 @@ func TestResend(t *testing.T) {
 	base, requests, bodies := fakeResend(t, http.StatusOK, `{"id":"mail-1"}`)
 	env := map[string]string{
 		"EMAIL_PROVIDER_PRIMARY": "resend", "RESEND_API_KEY": "key", "RESEND_FROM_EMAIL": "from@example.test",
-		"EMAIL_SENDER_NAME": "資產", "RESEND_BASE_URL": base,
+		"EMAIL_SENDER_NAME": "資產", "RESEND_BASE_URL": base, "NODE_ENV": "test",
 	}
 	got, err := service(env).SendStatsEmail(t.Context(), hello)
 	if err != nil || got != (Delivery{"resend", "mail-1"}) {
@@ -250,6 +250,7 @@ func TestResend(t *testing.T) {
 		reply, want string
 	}{
 		{403, `{"statusCode":403,"message":"網域未驗證"}`, "網域未驗證"},
+		{403, `{"message":"invalid authorization: Bearer key"}`, "Resend 寄送失敗"},
 		{429, `{"message":"Too many requests"}`, "Too many requests"},
 		{422, `{}`, "Resend 寄送失敗"},
 		{502, `<html>`, "Internal server error. We are unable to process your request right now, please try again later."},
@@ -266,10 +267,52 @@ func TestResend(t *testing.T) {
 	}
 }
 
+type resendTransport func(*http.Request) (*http.Response, error)
+
+func (f resendTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestResendDestination(t *testing.T) {
+	for _, c := range []struct {
+		base, mode string
+		status     int
+		wantCalls  int
+	}{
+		{"http://mail.example.test", "test", 0, 0},
+		{"http://127.0.0.1", "production", 0, 0},
+		{"https://user@mail.example.test", "production", 0, 0},
+		{"https://mail.example.test?key=private", "production", 0, 0},
+		{"https://mail.example.test#fragment", "production", 0, 0},
+		{"https://mail.example.test/api", "production", 302, 1},
+		{"https://mail.example.test/api", "production", 307, 1},
+		{"https://mail.example.test/api", "production", 308, 1},
+	} {
+		s := service(map[string]string{
+			"EMAIL_PROVIDER_PRIMARY": "resend", "RESEND_API_KEY": "test-key", "RESEND_FROM_EMAIL": "from@example.test",
+			"RESEND_BASE_URL": c.base, "NODE_ENV": c.mode,
+		})
+		calls := 0
+		s.d.HTTP.Transport = resendTransport(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if r.Body != nil {
+				_ = r.Body.Close()
+			}
+			if calls > 1 || r.URL.String() != "https://mail.example.test/api/emails" {
+				t.Error("寄信請求送往未核准的網址")
+				return &http.Response{StatusCode: 204, Body: http.NoBody}, nil
+			}
+			return &http.Response{StatusCode: c.status, Header: http.Header{"Location": {"https://other.example.test/"}}, Body: http.NoBody}, nil
+		})
+		_, err := s.SendStatsEmail(t.Context(), hello)
+		if err == nil || calls != c.wantCalls || s.d.HTTP.CheckRedirect != nil {
+			t.Errorf("%s 請求 %d 次，錯誤 %v", c.base, calls, err)
+		}
+	}
+}
+
 func TestFallback(t *testing.T) {
 	refused := (&fakeSMTP{replies: map[string]string{"RCPT": "550 no such user"}}).start(t)
 	base, requests, _ := fakeResend(t, http.StatusOK, `{"id":"r"}`)
-	both := []string{"EMAIL_PROVIDER_FALLBACK", "resend", "RESEND_API_KEY", "k", "RESEND_FROM_EMAIL", "a@b.c", "RESEND_BASE_URL"}
+	both := []string{"NODE_ENV", "test", "EMAIL_PROVIDER_FALLBACK", "resend", "RESEND_API_KEY", "k", "RESEND_FROM_EMAIL", "a@b.c", "RESEND_BASE_URL"}
 	if got, err := service(refused.env(append(both, base)...)).SendStatsEmail(t.Context(), hello); err != nil || got.Provider != "resend" {
 		t.Errorf("主要通道失敗：%+v %v", got, err)
 	}

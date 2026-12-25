@@ -48,7 +48,7 @@ var goneSkip = map[string]string{
 }
 
 func goneCase(op string) (isoCase, bool) {
-	if c, ok := goneCases[op]; ok {
+	if c, ok := goneCases[webEquivalent(op)]; ok {
 		return c, true
 	}
 	c, _, ok := isoFind(op)
@@ -60,7 +60,7 @@ func goneOperations(t *testing.T) (out []string) {
 	t.Helper()
 	for _, op := range isoOperations(t) {
 		method, path, _ := strings.Cut(op, " ")
-		if method == "OPTIONS" || goneSkip[op] != "" ||
+		if method == "OPTIONS" || goneSkip[webEquivalent(op)] != "" ||
 			!strings.HasPrefix(path, "/api/v1/") && !strings.HasPrefix(path, "/api/ledgers") && !strings.HasPrefix(path, "/api/user/report-schedules") &&
 				!(*ledger.Service)(nil).IsDataPath(path) {
 			continue
@@ -105,7 +105,7 @@ func (v *goneSite) gone(op string) {
 		return v.send("yi", op, target, body, "X-Ledger-Id", isoLedger(owner))
 	}
 	// 對照組：帳本還在時要成功，才證明內容真的走得到寫入。isoCases 的由 TestIsolationControl 核對。
-	if _, own := goneCases[op]; own {
+	if _, own := goneCases[webEquivalent(op)]; own {
 		if w := send(v.ledger()); w.Code >= 400 {
 			v.t.Errorf("對照組沒有成功：%s 得到 %d %s", op, w.Code, w.Body)
 		}

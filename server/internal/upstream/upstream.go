@@ -47,7 +47,22 @@ func Get(ctx context.Context, client *http.Client, timeout time.Duration, addres
 	for name, value := range headers {
 		req.Header.Set(name, value)
 	}
-	res, err := client.Do(req)
+	// 報價服務可能在同一站調整路徑。不能換站、降級為 HTTP，或讓標準庫把
+	// 含有匯率金鑰的網址當作 Referer。保留呼叫端的限制與標準庫的轉址上限。
+	local := *client
+	local.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 10 || next.URL.Scheme != "https" || next.URL.Host != req.URL.Host || next.URL.User != nil {
+			return http.ErrUseLastResponse
+		}
+		if req.Header.Get("Referer") == "" {
+			next.Header.Del("Referer")
+		}
+		if client.CheckRedirect != nil {
+			return client.CheckRedirect(next, via)
+		}
+		return nil
+	}
+	res, err := local.Do(req)
 	if err != nil {
 		return nil, failed(err)
 	}

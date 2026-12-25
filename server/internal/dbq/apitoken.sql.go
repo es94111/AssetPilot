@@ -43,7 +43,7 @@ func (q *Queries) ApiTokenByHash(ctx context.Context, tokenHash string) (ApiToke
 
 const apiTokenCountActive = `-- name: ApiTokenCountActive :one
 SELECT count(*) FROM api_tokens
- WHERE user_id = $1 AND revoked_at = 0 AND (expires_at = 0 OR expires_at > $2::bigint)
+ WHERE user_id = $1 AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at > $2::bigint)
 `
 
 type ApiTokenCountActiveParams struct {
@@ -147,7 +147,7 @@ func (q *Queries) ApiTokenLive(ctx context.Context, id string) (bool, error) {
 
 const apiTokenRevoke = `-- name: ApiTokenRevoke :one
 UPDATE api_tokens SET revoked_at = $1::bigint
- WHERE id = $2 AND user_id = $3 AND revoked_at = 0
+ WHERE id = $2 AND user_id = $3 AND COALESCE(revoked_at, 0) = 0
 RETURNING id, name, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at
 `
 

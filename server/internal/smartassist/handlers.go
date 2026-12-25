@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -28,12 +29,17 @@ func RegisterRecurring(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d}
 	rt.API("recurring", "GET /api/recurring/suggestions", d.Access.User(h.recurring, access.SkipAutomatic()))
 	rt.API("recurring", "POST /api/recurring/suggestions/dismiss", d.Access.LedgerWrite(h.dismiss, access.SkipAutomatic()))
+
+	apitoken.BindLedger(rt, d, "GET /api/recurring/suggestions", h.recurring, apitoken.ActivityRead, apitoken.TransactionsRead)
+	apitoken.BindLedger(rt, d, "POST /api/recurring/suggestions/dismiss", h.dismiss, apitoken.RecurringWrite)
 }
 
 // RegisterTransactions 登記交易分類建議，群組名稱 transactions。
 func RegisterTransactions(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d}
 	rt.API("transactions", "GET /api/transactions/suggestions", d.Access.User(h.categories, access.SkipAutomatic()))
+
+	apitoken.BindLedger(rt, d, "GET /api/transactions/suggestions", h.categories, apitoken.ActivityRead, apitoken.TransactionsRead, apitoken.CategoriesRead)
 }
 
 // RegisterProfile 登記智慧輔助開關，群組名稱 profile。

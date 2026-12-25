@@ -40,7 +40,7 @@ func (s *Service) Client(ctx context.Context, clientID string) (*Client, error) 
 	return s.out.metadataClient(ctx, clientID)
 }
 
-// storedClient 對應 clientFromRow。舊資料看不懂的驗證方式當成 none。
+// storedClient 只接受支援的驗證方式。未知的設定不能降級為免驗證的 none。
 func storedClient(row dbq.McpOauthClient) *Client {
 	c := &Client{
 		ID: row.ClientID, IssuedAt: row.ClientIDIssuedAt, Name: row.ClientName, RedirectURIs: jsonStrings(row.RedirectUris),
@@ -49,7 +49,7 @@ func storedClient(row dbq.McpOauthClient) *Client {
 		secretHash: value(row.ClientSecretHash), secretExpiresAt: value(row.ClientSecretExpiresAt),
 	}
 	if !slices.Contains(authMethods, c.AuthMethod) {
-		c.AuthMethod = authNone
+		return nil
 	}
 	if value(row.TokenEndpointAuthSigningAlg) == "RS256" {
 		c.SigningAlg = "RS256"

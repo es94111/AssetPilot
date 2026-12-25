@@ -188,6 +188,9 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
 
+      - name: Check API contract, tool list and web operation index
+        run: /usr/bin/python3 -I -B tools/ledger_contract.py --check
+
       - name: Check dependencies, vet and generated queries
         working-directory: server
         run: |

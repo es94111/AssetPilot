@@ -60,6 +60,31 @@ func TestSentryDisabledWithoutDSN(t *testing.T) {
 	}
 }
 
+func TestSentryDSNHidesCredentials(t *testing.T) {
+	for _, dsn := range []string{
+		"https://public:" + hush + "%zz@sentry.invalid/1",
+		"//public:" + hush + "@sentry.invalid/1",
+		"https://public:42/" + hush + "@sentry.invalid/1",
+		"https://public:42#" + hush + "@sentry.invalid/1",
+		"https://public%3A" + hush + "@sentry.invalid/1",
+		"token=" + hush,
+	} {
+		env := config.FromMap(map[string]string{"SENTRY_DSN": dsn})
+		if SentryBrowserConfig(env).DSN != nil || SentryDSN(env) != "" {
+			t.Fatal("無法安全分離帳密時，不應公開連線設定")
+		}
+		var out bytes.Buffer
+		if InitSentry(env, NewLogger(config.FromMap(nil), &out)) || out.Len() == 0 {
+			t.Error("應停用監控並通知管理員")
+		}
+		assertClean(t, "設定錯誤", out.String())
+	}
+	env := config.FromMap(map[string]string{"SENTRY_DSN": testDSN + "?token=" + hush + "#" + hush})
+	if got := SentryBrowserConfig(env).DSN; got == nil || *got != "https://public@sentry.invalid/1" {
+		t.Error("公開連線設定應保留主機、公開金鑰與專案路徑")
+	}
+}
+
 func TestSentryInvalidDSNDoesNotStop(t *testing.T) {
 	var out bytes.Buffer
 	if InitSentry(config.FromMap(map[string]string{"SENTRY_DSN": "not-a-dsn"}), NewLogger(config.FromMap(nil), &out)) || out.Len() == 0 {
@@ -137,6 +162,28 @@ func TestCaptureLeavesOutRequestDetails(t *testing.T) {
 	assertClean(t, "事件", payload(t, events[0]))
 	if got := events[0].Contexts["request"]; got["method"] != "POST" || got["path"] != "/api/accounts" || events[0].Request != nil {
 		t.Errorf("得到 %v %v", got, events[0].Request)
+	}
+}
+
+func TestSentryRequestPrivacy(t *testing.T) {
+	hub, transport := fakeClient(t, map[string]string{"SENTRY_DSN": testDSN})
+	r := httptest.NewRequest("GET", "/api/accounts%3Fsearch="+hush, nil)
+	capture(hub, r, errors.New("查詢失敗"))
+	events := transport.Events()
+	if len(events) != 1 || events[0].Contexts["request"]["path"] != "/api/accounts" {
+		t.Fatal("手動附上的請求路徑不應包含解碼後的查詢字串")
+	}
+	assertClean(t, "請求", payload(t, events[0]))
+
+	event := &sentry.Event{
+		Request: &sentry.Request{URL: "https://user:" + hush + "@asset.example/path", Headers: map[string]string{
+			"X-Vault-Token": hush, "Proxy-Authorization": hush, "Referer": "https://asset.example/?q=" + hush, "Accept": "text/plain",
+		}},
+		Breadcrumbs: []*sentry.Breadcrumb{{Category: "http", Data: map[string]any{"client_secret": hush, "status_code": 403}}},
+	}
+	assertClean(t, "手動事件", payload(t, scrubEvent(event)))
+	if event.Request.Headers["Accept"] != "text/plain" || event.Breadcrumbs[0].Data["status_code"] != 403 {
+		t.Error("應保留非敏感標頭與狀態碼")
 	}
 }
 

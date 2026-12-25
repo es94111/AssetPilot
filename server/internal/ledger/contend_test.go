@@ -167,6 +167,37 @@ func TestAcceptSameLinkOnce(t *testing.T) {
 	}
 }
 
+// 開啟連結時仍有效，等到可以加入時剛好滿七天。
+func TestInvitationExpiresWhileWaitingForLedger(t *testing.T) {
+	t.Parallel()
+	s, svc, h, box := management(t)
+	if w := call(h, "yi", "POST", "/api/ledgers/A/members", `{"email":"stranger@example.test","role":"editor"}`); w.Code != 201 {
+		t.Fatalf("邀請失敗：%d %s", w.Code, w.Body)
+	}
+	body := `{"token":"` + box.token(t) + `"}`
+	gate, err := s.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(t.Context()) }()
+	if err := dbq.New(gate).LedgerLock(t.Context(), "A"); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() { done <- call(h, "stranger", "POST", "/api/ledgers/invitations/accept", body) }()
+	waitForLock(t, s)
+	svc.clock.set(svc.now().Add(invitationTTL))
+	if err := gate.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, <-done, 404, message("邀請連結無效或已失效"))
+	if testdb.One[int64](t, s, "SELECT accepted_at FROM ledger_invitations") != 0 ||
+		testdb.One[int](t, s, "SELECT count(*) FROM ledger_members WHERE ledger_id = 'A' AND user_id = 'stranger'") != 0 ||
+		audits(t, s, "invitation.accepted") != 0 {
+		t.Error("到期的邀請不應標成已接受、加入成員或留下成功稽核")
+	}
+}
+
 // 擁有者同時轉移給 20 個人，只有一個成功，其餘已經不是擁有者而得到 403。
 func TestTransferOnce(t *testing.T) {
 	testdb.LockCases(t, []string{"financial_ledgers", "ledger_members"}, func(t *testing.T, s *store.Store, locked bool) {

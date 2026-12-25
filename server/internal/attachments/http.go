@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/audit"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -37,6 +38,12 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("transactions", "POST /api/transactions/{txId}/attachments", d.Access.LedgerWrite(h.upload))
 	rt.API("transactions", "DELETE /api/transactions/{txId}/attachments/{attachmentId}", d.Access.LedgerWrite(h.remove))
 	rt.API("transactions", "GET /api/transactions/{txId}/attachments/{attachmentId}/file", d.Access.User(h.file))
+
+	apitoken.BindLedger(rt, d, "GET /api/transactions/attachments/storage", h.status, apitoken.FilesRead)
+	apitoken.BindLedger(rt, d, "GET /api/transactions/{txId}/attachments", h.list, apitoken.FilesRead)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/{txId}/attachments", h.upload, apitoken.FilesWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/transactions/{txId}/attachments/{attachmentId}", h.remove, apitoken.FilesWrite)
+	apitoken.BindLedger(rt, d, "GET /api/transactions/{txId}/attachments/{attachmentId}/file", h.file, apitoken.FilesRead)
 }
 
 func (h handlers) status(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -74,7 +81,7 @@ func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, er
 	}
 	return httpapi.JSON(http.StatusOK, struct {
 		Attachments []Item `json:"attachments"`
-	}{Items(rows, ledgerID)})
+	}{RequestItems(rows, ledgerID, r.URL.Path)})
 }
 
 func (h handlers) audit(r *http.Request, id auth.Identity, action, result string, metadata any) {
@@ -251,6 +258,9 @@ func readPhotos(r *http.Request) ([]upload, bool) {
 		if m == nil {
 			return nil, false
 		}
+		if strings.HasPrefix(r.URL.Path, "/api/v1/ledger/") && strings.EqualFold(part.FormName(), "ledgerId") {
+			return nil, false
+		}
 		body, err := io.ReadAll(part)
 		if err != nil {
 			return nil, false
@@ -263,5 +273,8 @@ func readPhotos(r *http.Request) ([]upload, bool) {
 			file.filename = "photo"
 		}
 		files = append(files, file)
+		if len(files) > maxUploads { // 已確定會拒絕，不再收集其餘照片。
+			return files, true
+		}
 	}
 }

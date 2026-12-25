@@ -20,7 +20,10 @@ import (
 
 // 讀取備份與還原的請求，對應 lib/backupRequests.ts。
 
-const maxRestoreFile = maxRestoreBytes + int64(overhead)
+const (
+	maxRestoreFile = maxRestoreBytes + int64(overhead)
+	maxRestoreBody = maxRestoreFile + 64<<10
+)
 
 func mediaType(r *http.Request) string {
 	kind, _, _ := strings.Cut(httpapi.Header(r.Header, "Content-Type"), ";")
@@ -69,7 +72,7 @@ func checkRestore(r *http.Request) error {
 	if mediaType(r) != "multipart/form-data" || r.Body == nil {
 		return &InputError{Code: "invalid_request"}
 	}
-	if r.ContentLength > maxRestoreFile+64<<10 {
+	if r.ContentLength > maxRestoreBody {
 		return &InputError{Code: "too_large"}
 	}
 	return nil
@@ -96,12 +99,28 @@ func (s *Service) receive(ctx context.Context, r *http.Request) (file []byte, ph
 	httpapi.AllowSlowUpload(r, s.uploadIdle, s.uploadLimit)
 	body, held := &lockedBody{ReadCloser: r.Body, ctx: ctx}, *r
 	held.Body = body
-	file, phrase, err = readRestore(&held)
+	file, phrase, err = readRestoreLimited(&held, maxRestoreBody)
 	if lost := context.Cause(ctx); lost != nil {
 		return nil, "", lost
 	}
 	if err != nil && body.slow {
 		err = &InputError{Code: "incomplete_upload", Detail: fmt.Sprintf("上傳太慢，所以停止了：超過 %s沒有收到內容，或總共超過 %s。資料沒有改變，請換較快的網路再試。", limitText(s.uploadIdle), limitText(s.uploadLimit))}
+	}
+	return file, phrase, err
+}
+
+// 分段上傳可能沒有 Content-Length。整份表單共用上限，包含忽略的欄位和結尾後的資料。
+func readRestoreLimited(r *http.Request, limit int64) ([]byte, string, error) {
+	body := &io.LimitedReader{R: r.Body, N: limit + 1}
+	r.Body = io.NopCloser(body)
+	file, phrase, err := readRestore(r)
+	if err == nil {
+		if _, readErr := io.Copy(io.Discard, body); readErr != nil {
+			return nil, "", &InputError{Code: "incomplete_upload"}
+		}
+	}
+	if body.N == 0 {
+		return nil, "", &InputError{Code: "too_large"}
 	}
 	return file, phrase, err
 }
@@ -115,7 +134,7 @@ func readRestore(r *http.Request) (file []byte, phrase string, err error) {
 	var hasFile, isFile, hasPhrase bool
 	for {
 		part, err := reader.NextRawPart()
-		if errors.Is(err, io.EOF) {
+		if err == io.EOF { //nolint:errorlint // 包過的 EOF 表示表單沒有正常結尾
 			break
 		}
 		if err != nil {

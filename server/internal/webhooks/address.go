@@ -177,7 +177,8 @@ func privateIPv6(g [8]uint16) bool {
 	}
 	// 藏在 IPv6 裡的 IPv4 用 IPv4 的規則判斷，公開位址仍可使用。
 	switch {
-	case zero(g[:5]), zero(g[:4]) && g[4] == 0xffff && g[5] == 0, // ::x.x.x.x、::ffff:x.x.x.x、::ffff:0:x.x.x.x
+	case zero(g[:5]) && (g[5] == 0 || g[5] == 0xffff), // ::x.x.x.x、::ffff:x.x.x.x
+		zero(g[:4]) && g[4] == 0xffff && g[5] == 0,     // ::ffff:0:x.x.x.x
 		g[0] == 0x64 && g[1] == 0xff9b && zero(g[2:6]): // NAT64
 		return privateIPv4(dotted(g[6], g[7]))
 	case g[0] == 0x2002: // 6to4

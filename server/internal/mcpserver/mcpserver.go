@@ -15,7 +15,7 @@
 //   - SDK 不支援新協定的批次請求。Node 任何版本都接受。
 //
 // 新增或修改工具時改 tools.go 的 catalog。同一份定義產生給 AI 工具看的 JSON Schema，也用來檢查參數。
-// AI 工具會記住這些內容，要和 Node 相同，由 testdata/cases/mcp.mjs 的標準答案核對。
+// 原有工具由 testdata/cases/mcp.mjs 的標準答案逐字核對。新增工具和說明調整見 PARITY.md。
 package mcpserver
 
 import (

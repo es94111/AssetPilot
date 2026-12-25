@@ -17227,7 +17227,7 @@
     "x-webPath": "ui.ai.sheet.read",
     "x-only": "web"
   },
-  "uiAiSheetReadWhat": "你能看到的帳本裡的交易、帳戶、分類、預算、固定收支、信用卡還款與股票。",
+  "uiAiSheetReadWhat": "你能看到的帳本裡的交易、帳戶、分類、標籤、預算、儲蓄目標、還款計畫、固定收支、信用卡還款與股票。",
   "@uiAiSheetReadWhat": {
     "description": "Web path: ui.ai.sheet.readWhat",
     "x-webPath": "ui.ai.sheet.readWhat",
@@ -23632,6 +23632,108 @@
   "@settingsApiIntegrationScopeWebhooksManage": {
     "description": "Web path: settings.apiIntegration.scope.webhooksManage",
     "x-webPath": "settings.apiIntegration.scope.webhooksManage",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopePlanningRead": "查詢預算、儲蓄目標與還款計畫",
+  "@settingsApiIntegrationScopePlanningRead": {
+    "description": "Web path: settings.apiIntegration.scope.planningRead",
+    "x-webPath": "settings.apiIntegration.scope.planningRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopePlanningWrite": "新增、修改與刪除預算、儲蓄目標及還款計畫",
+  "@settingsApiIntegrationScopePlanningWrite": {
+    "description": "Web path: settings.apiIntegration.scope.planningWrite",
+    "x-webPath": "settings.apiIntegration.scope.planningWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeActivityRead": "查詢轉帳、信用卡還款、帳戶活動與標籤統計",
+  "@settingsApiIntegrationScopeActivityRead": {
+    "description": "Web path: settings.apiIntegration.scope.activityRead",
+    "x-webPath": "settings.apiIntegration.scope.activityRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeActivityWrite": "維護轉帳、交易、信用卡還款與分類排序",
+  "@settingsApiIntegrationScopeActivityWrite": {
+    "description": "Web path: settings.apiIntegration.scope.activityWrite",
+    "x-webPath": "settings.apiIntegration.scope.activityWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeRecurringWrite": "維護與切換固定收支",
+  "@settingsApiIntegrationScopeRecurringWrite": {
+    "description": "Web path: settings.apiIntegration.scope.recurringWrite",
+    "x-webPath": "settings.apiIntegration.scope.recurringWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeInvestmentsRead": "查詢持股、買賣、股利、績效與定期定額",
+  "@settingsApiIntegrationScopeInvestmentsRead": {
+    "description": "Web path: settings.apiIntegration.scope.investmentsRead",
+    "x-webPath": "settings.apiIntegration.scope.investmentsRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeInvestmentsWrite": "維護股票、交易、股利、費率與定期定額（可連動現金）",
+  "@settingsApiIntegrationScopeInvestmentsWrite": {
+    "description": "Web path: settings.apiIntegration.scope.investmentsWrite",
+    "x-webPath": "settings.apiIntegration.scope.investmentsWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeReportsRead": "查詢首頁、資產淨值、綜合報表與行事曆",
+  "@settingsApiIntegrationScopeReportsRead": {
+    "description": "Web path: settings.apiIntegration.scope.reportsRead",
+    "x-webPath": "settings.apiIntegration.scope.reportsRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeRatesRead": "查詢帳本匯率",
+  "@settingsApiIntegrationScopeRatesRead": {
+    "description": "Web path: settings.apiIntegration.scope.ratesRead",
+    "x-webPath": "settings.apiIntegration.scope.ratesRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeRatesWrite": "修改及刪除單一幣別匯率",
+  "@settingsApiIntegrationScopeRatesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.ratesWrite",
+    "x-webPath": "settings.apiIntegration.scope.ratesWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeReconciliationRead": "查詢銀行對帳紀錄與格式",
+  "@settingsApiIntegrationScopeReconciliationRead": {
+    "description": "Web path: settings.apiIntegration.scope.reconciliationRead",
+    "x-webPath": "settings.apiIntegration.scope.reconciliationRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeReconciliationWrite": "匯入對帳單、管理對帳格式",
+  "@settingsApiIntegrationScopeReconciliationWrite": {
+    "description": "Web path: settings.apiIntegration.scope.reconciliationWrite",
+    "x-webPath": "settings.apiIntegration.scope.reconciliationWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeBatchWrite": "批次修改、刪除與匯入（需搭配各領域權限）",
+  "@settingsApiIntegrationScopeBatchWrite": {
+    "description": "Web path: settings.apiIntegration.scope.batchWrite",
+    "x-webPath": "settings.apiIntegration.scope.batchWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeFilesRead": "讀取交易照片與附件",
+  "@settingsApiIntegrationScopeFilesRead": {
+    "description": "Web path: settings.apiIntegration.scope.filesRead",
+    "x-webPath": "settings.apiIntegration.scope.filesRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeFilesWrite": "上傳或刪除交易附件",
+  "@settingsApiIntegrationScopeFilesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.filesWrite",
+    "x-webPath": "settings.apiIntegration.scope.filesWrite",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeExportRead": "匯出帳本檔案（需搭配各領域權限）",
+  "@settingsApiIntegrationScopeExportRead": {
+    "description": "Web path: settings.apiIntegration.scope.exportRead",
+    "x-webPath": "settings.apiIntegration.scope.exportRead",
+    "x-only": "web"
+  },
+  "settingsApiIntegrationScopeReceiptsRecognize": "送收據影像給已設定的辨識服務（可能產生費用）",
+  "@settingsApiIntegrationScopeReceiptsRecognize": {
+    "description": "Web path: settings.apiIntegration.scope.receiptsRecognize",
+    "x-webPath": "settings.apiIntegration.scope.receiptsRecognize",
     "x-only": "web"
   },
   "settingsApiIntegrationWebhookEnabled": "啟用中",

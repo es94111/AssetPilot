@@ -101,6 +101,9 @@ func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID st
 	var counts []tableCount
 	var photos []attachments.Row
 	err = h.d.Store.ReadSnapshot(ctx, func(tx pgx.Tx) error {
+		if err := recheckBundleOwner(ctx, tx, id.ActorID, scope, false); err != nil {
+			return err
+		}
 		tables := append([]bundleTable{}, dataTables...)
 		for _, t := range legacyTables {
 			exists, err := dbq.New(tx).UserDataTableExists(ctx, t.name)

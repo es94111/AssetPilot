@@ -53,6 +53,9 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			report(fmt.Sprintf("Set-Cookie（名稱、有沒有值、屬性）：%s=%v %s=%v", leftName, left, rightName, right))
 		}
 		x, y := reveal(a.body, node.vars), reveal(b.body, goSide.vars)
+		if c.Method == "POST" && c.Path == "/api/mcp" && b.route == "mcp POST /api/mcp" {
+			x = []byte(MCPToolStream(string(x)))
+		}
 		var va, vb any
 		leftErr, rightErr := json.Unmarshal(x, &va, ExactNumbers), json.Unmarshal(y, &vb, ExactNumbers)
 		if leftErr != nil || rightErr != nil {

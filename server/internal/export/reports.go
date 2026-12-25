@@ -19,6 +19,8 @@ import (
 // RegisterReports 登記報表匯出。
 func RegisterReports(rt *httpapi.Router, d *core.Deps) {
 	rt.API("reports", "GET /api/reports/export", d.Access.User(handlers{d}.reports))
+
+	apitoken.BindLedger(rt, d, "GET /api/reports/export", handlers{d}.reports, apitoken.ExportRead, apitoken.TransactionsRead, apitoken.ReportsRead)
 }
 
 // currencyError 和 GET /api/reports 不同，代碼無效時沒有 baseCurrency。

@@ -2,6 +2,9 @@ package appauth
 
 import (
 	"encoding/base64"
+	"errors"
+	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -9,6 +12,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
+	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
 
@@ -28,6 +32,34 @@ func service(c *clock) *Service {
 }
 
 var u1 = auth.Identity{ActorID: "u1", SessionID: "s1", TokenVersion: 3}
+
+func TestExchangeRequiresJSON(t *testing.T) {
+	s := service(newClock())
+	for _, c := range []struct {
+		types []string
+		want  int
+	}{
+		{nil, 415},
+		{[]string{"text/plain; note=\"application/json\""}, 415},
+		{[]string{"application/jsonp"}, 415},
+		{[]string{"application/json; charset"}, 415},
+		{[]string{"application/json", "text/plain"}, 415},
+		{[]string{"application/json"}, 401},
+		{[]string{"Application/JSON; charset=utf-8"}, 401},
+	} {
+		// 合法的 JSON 會進入票券檢查，沒有裝置代碼時回 401 且票券作廢。
+		id := s.issueTicket(u1, "device")
+		r := httptest.NewRequest("POST", "/api/app/auth-ticket/exchange", strings.NewReader(`{"ticket":"`+id+`"}`))
+		r.Header["Content-Type"] = c.types
+		_, err := s.exchange(r)
+		if rejection, ok := errors.AsType[*httpapi.RejectError](err); !ok || rejection.Response.Status != c.want {
+			t.Errorf("Content-Type %q：得到 %v，應為 %d", c.types, err, c.want)
+		}
+		if redeem(s, id, "device") != (c.want == 415) {
+			t.Errorf("Content-Type %q：只有進入票券檢查才會消耗票券", c.types)
+		}
+	}
+}
 
 func redeem(s *Service, id, device string) bool {
 	_, ok := s.consumeTicket(id, device)

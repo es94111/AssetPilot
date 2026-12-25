@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/es94111/AssetPilot/server/internal/noderef"
+	"github.com/es94111/AssetPilot/server/internal/parity"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -155,7 +156,7 @@ func TestSameAsNode(t *testing.T) {
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, request(x.Method, body, x.Headers))
 		expected := want.Responses[i]
-		got, wanted := mine.hide(w.Body.String()), node.hide(expected.Body)
+		got, wanted := mine.hide(w.Body.String()), node.hide(parity.MCPToolStream(expected.Body))
 		if w.Code != expected.Status || got != wanted {
 			t.Errorf("第 %d 步 %s %s\n得到 %d %s\n應為 %d %s", i, x.Method, body, w.Code, got, expected.Status, wanted)
 		}
@@ -189,6 +190,10 @@ func TestSameAsNode(t *testing.T) {
 		}
 	}
 	for _, tool := range catalog { // 只比到錯誤訊息的話，看不出內容有沒有不同
+		switch tool.name {
+		case "list_tags", "list_goals", "list_repayment_plans":
+			continue // Node 沒有這三項，另由 TestOverviewTools 逐一核對。
+		}
 		if succeeded[tool.name] == 0 {
 			t.Errorf("%s 沒有任何成功的請求", tool.name)
 		}

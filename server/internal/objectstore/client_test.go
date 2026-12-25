@@ -158,6 +158,16 @@ func TestHTTP2Server(t *testing.T) {
 	}
 }
 
+func TestRejectOversizedResponseBeforeReading(t *testing.T) {
+	body := strings.NewReader("不應讀取")
+	transport := &fake{res: &http.Response{StatusCode: http.StatusOK, ContentLength: maxResponse + 1, Body: io.NopCloser(body)}}
+	client := newClient(&core.Deps{HTTP: &http.Client{Transport: transport}, Now: time.Now})
+	cfg := Config{Endpoint: "https://example.com", Bucket: "photos"}
+	if _, err := client.Get(t.Context(), cfg, "photo"); err == nil || err.Error() != "S3 回應內容過大，已拒絕" || body.Len() != int(body.Size()) {
+		t.Errorf("已宣告超過上限，應先拒絕：%v，剩 %d 位元組", err, body.Len())
+	}
+}
+
 func TestFailures(t *testing.T) {
 	release := make(chan struct{})
 	client, cfg, _ := station(t, func(w http.ResponseWriter, r *http.Request) {

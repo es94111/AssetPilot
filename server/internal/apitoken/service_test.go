@@ -68,6 +68,18 @@ func TestRequireToken(t *testing.T) {
 	}
 }
 
+func TestRequireRejectsRepeatedAuthorization(t *testing.T) {
+	f := setup(t, testdb.New(t))
+	testdb.User(t, f.d.Store, "u1")
+	f.insertToken("t1", "u1", "one", "accounts:read", 0, 0)
+	r := bearerRequest("GET", "/api/v1/me", "one", "")
+	r.Header.Add("Authorization", "Bearer two")
+	check(t, "重複的 Authorization", f.serve(From(f.d).Guard(ok), r), 401, noToken)
+	if f.lastUsed("t1") != 0 {
+		t.Error("不應採用第一個權杖")
+	}
+}
+
 // 順序：來源額度 → 權杖 → 權限範圍 → 權杖額度。
 func TestLimitsAndOrder(t *testing.T) {
 	rule := func(n int) httpapi.Rule { return httpapi.Rule{Limit: n, Window: 5 * time.Minute} }

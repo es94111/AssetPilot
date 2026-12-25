@@ -125,7 +125,11 @@ func (h oauthHandlers) withCORS(headers cors, next httpapi.Handler) httpapi.Hand
 }
 
 func hasContentType(r *http.Request, want string) bool {
-	return strings.Contains(strings.ToLower(httpapi.Header(r.Header, "Content-Type")), want)
+	if len(r.Header.Values("Content-Type")) != 1 {
+		return false
+	}
+	kind, _, err := mime.ParseMediaType(httpapi.Header(r.Header, "Content-Type"))
+	return err == nil && kind == want
 }
 
 // readText 對應 request.text()。大小由 httpapi.Router 限制。
@@ -195,6 +199,9 @@ func (f formBody) required(name string) (string, error) {
 }
 
 func (f formBody) credentials(r *http.Request) (clientCredentials, error) {
+	if len(r.Header.Values("Authorization")) > 1 {
+		return clientCredentials{}, denied("Conflicting client authentication methods")
+	}
 	return parseCredentials(httpapi.Header(r.Header, "Authorization"), clientCredentials{
 		clientID: f.get("client_id"), secret: f.get("client_secret"),
 		assertionType: f.get("client_assertion_type"), assertion: f.get("client_assertion"),

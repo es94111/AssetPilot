@@ -264,7 +264,7 @@ func isoToken(t testing.TB, s *store.Store, user string, n int) string {
 	sum := sha256.Sum256([]byte(plain))
 	testdb.Exec(t, s, `INSERT INTO api_tokens (id, user_id, name, token_hash, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at)
 		VALUES ($1, $2, 'x', $3, 'x', $4, 1, 0, 0, 0)`, fmt.Sprintf("iso-token-%s-%d", user, n), user, hex.EncodeToString(sum[:]),
-		"transactions:read transactions:write accounts:read accounts:write categories:read categories:write invoices:read invoices:write invoices:sync invoices:settings:write webhooks:manage")
+		"transactions:read transactions:write accounts:read accounts:write categories:read categories:write invoices:read invoices:write invoices:sync invoices:settings:write webhooks:manage planning:read planning:write activity:read activity:write recurring:write investments:read investments:write reports:read rates:read rates:write reconciliation:read reconciliation:write batch:write attachments:read attachments:write exports:read receipts:recognize")
 	return plain
 }
 

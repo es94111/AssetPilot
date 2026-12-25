@@ -160,7 +160,13 @@ func TestAdminsCannotRemoveEachOther(t *testing.T) {
 				testapp.User(t, s, id(1), "super")
 				a := testapp.New(t, s, testapp.Options{})
 				responses := send(a.Handler, func(i int) *http.Request {
-					return a.Request(id(i), op.method, "/api/admin/users/"+id(i+1), op.body)
+					target := id(i + 1)
+					if !locked && op.method == "DELETE" {
+						// 刪除會鎖住目標與操作者兩列。關掉管理員鎖的對照組各刪自己，
+						// 避免互等列鎖，才能單獨驗證最後一位管理員的人數檢查。
+						target = id(i)
+					}
+					return a.Request(id(i), op.method, "/api/admin/users/"+target, op.body)
 				})
 				left := testdb.One[int](t, s, "SELECT count(*) FROM users WHERE is_admin = 1 AND admin_role = 'super'")
 				codes := testdb.Statuses(responses)

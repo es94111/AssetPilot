@@ -168,7 +168,10 @@ func (s *Site) send(w http.ResponseWriter, r *http.Request, f *file) {
 	}
 	if f.page == "" {
 		h.Set("Etag", f.etag)
-		setDefault(h, "Cache-Control", assetCache(f.name))
+		// 入口的 /public/ 快取規則不能覆蓋需要登入的檔案。
+		if cache := assetCache(f.name); cache == private || h.Get("Cache-Control") == "" {
+			h.Set("Cache-Control", cache)
+		}
 		http.ServeContent(w, r, f.name, f.modified, content)
 		return
 	}

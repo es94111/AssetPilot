@@ -165,7 +165,8 @@ func (l *APILimits) CheckToken(tokenID, scope string, now time.Time) Decision {
 func IsWriteScope(scope string) bool {
 	switch scope {
 	case "transactions:write", "accounts:write", "categories:write", "invoices:write",
-		"invoices:sync", "invoices:settings:write", "webhooks:manage":
+		"invoices:sync", "invoices:settings:write", "webhooks:manage",
+		"planning:write", "activity:write", "recurring:write", "investments:write", "rates:write", "reconciliation:write", "batch:write", "attachments:write", "receipts:recognize":
 		return true
 	}
 	return false

@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -44,6 +45,20 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API(group, "DELETE "+plan, d.Access.LedgerWrite(h.removePlan))
 	rt.API(group, "PATCH "+plan+"/toggle", d.Access.LedgerWrite(h.togglePlan))
 	rt.API(group, "POST /api/stock-recurring/process", d.Access.LedgerWrite(h.process))
+
+	apitoken.BindLedger(rt, d, "POST /api/stocks/cleanup", h.cleanup, apitoken.InvestmentsWrite, apitoken.BatchWrite)
+	apitoken.BindLedger(rt, d, "POST /api/stock-recurring/process", h.process, apitoken.InvestmentsWrite, apitoken.BatchWrite)
+	apitoken.BindLedger(rt, d, "GET /api/stocks", h.list, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "POST /api/stocks", h.create, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "PUT /api/stocks/{id}", h.update, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/stocks/{id}", h.remove, apitoken.InvestmentsWrite, apitoken.BatchWrite)
+	apitoken.BindLedger(rt, d, "GET /api/stock-settings", h.settings, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "PUT /api/stock-settings", h.saveSettings, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "GET /api/stock-recurring", h.plans, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "POST /api/stock-recurring", h.createPlan, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "PUT /api/stock-recurring/{id}", h.updatePlan, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/stock-recurring/{id}", h.removePlan, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "PATCH /api/stock-recurring/{id}/toggle", h.togglePlan, apitoken.InvestmentsWrite)
 }
 
 type done struct {
@@ -228,7 +243,7 @@ func (h handlers) process(r *http.Request, id auth.Identity) (*httpapi.Response,
 	}
 	if err != nil {
 		h.d.Log.Error("定期定額處理失敗", "err", err)
-		return nil, httpapi.Reject(http.StatusInternalServerError, "排程處理失敗："+err.Error())
+		return nil, httpapi.Reject(http.StatusInternalServerError, "排程處理失敗")
 	}
 	return httpapi.JSON(http.StatusOK, result)
 }

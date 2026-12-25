@@ -261,7 +261,7 @@ func (a api) accept(r *http.Request, id auth.Identity) (*httpapi.Response, error
 }
 
 func (s *Service) join(ctx context.Context, tx pgx.Tx, id auth.Identity, inv dbq.LedgerInvitationByTokenRow) error {
-	q, now := dbq.New(tx), s.now().UnixMilli()
+	q := dbq.New(tx)
 	shared, err := q.LedgerLockShared(ctx, inv.LedgerID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
@@ -276,6 +276,8 @@ func (s *Service) join(ctx context.Context, tx pgx.Tx, id auth.Identity, inv dbq
 	case !errors.Is(err, pgx.ErrNoRows):
 		return err
 	}
+	// 等帳本鎖時邀請可能已到期，用實際接受時的時間檢查期限。
+	now := s.now().UnixMilli()
 	used, err := q.LedgerAcceptInvitation(ctx, dbq.LedgerAcceptInvitationParams{NowMs: now, ID: inv.ID})
 	if err != nil {
 		return err

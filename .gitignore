@@ -36,6 +36,9 @@ docs/*
 !docs/key-rotation-runbooks.md
 !docs/restic-backup.md
 !docs/api-security-hardening.md
+!docs/mcp-tools.md
+!docs/api-index.md
+!docs/ledger-api.md
 !docs/ios-app-development-plan.md
 !docs/ios-feature-matrix.md
 !docs/ios-release-checklist.md
@@ -187,6 +190,10 @@ data_safety_sample.csv
 # Generated locally from Node, including one-use test credentials.
 /server/testdata/golden/
 /server/assetpilot
+/server/assetpilot-mcp
+/server/assetpilot-mcp.exe
+*.apm
+*.apm.key
 
 # npm run build:web 的輸出
 /web-dist/

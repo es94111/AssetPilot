@@ -65,7 +65,7 @@ else
         ;;
     esac
     case "$file" in
-      server/* | Dockerfile | .dockerignore | public/* | lib/apiIntegrationUi.ts | \
+      server/* | Dockerfile | .dockerignore | public/* | lib/apiIntegrationUi.ts | tools/ledger_contract.py | docs/api-index.md | \
         .github/scripts/tune-test-postgres.sh | tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
         server=true
         ;;

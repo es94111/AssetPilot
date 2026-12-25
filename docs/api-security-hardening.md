@@ -9,7 +9,7 @@
 | 機制 | 說明 |
 | --- | --- |
 | Bearer API Token | `Authorization: Bearer ap_api_…`（RFC 6750）；無效／過期／已撤銷／帳號停用一律回 401 同訊息，不揭露個別原因（防狀態枚舉） |
-| 最小權限 scope | 逐 Token 權限範圍為 `transactions:read`、`transactions:write`、`accounts:read`、`accounts:write`、`categories:read`、`categories:write`、`invoices:read`、`invoices:write`、`invoices:sync`、`invoices:settings:write`、`webhooks:manage`。不足時回 403 `InsufficientScope`。 |
+| 最小權限 scope | 28 種權限依操作分配。[操作表](api-index.md)列出的權限須同時具備。缺少時回 403 `InsufficientScope`。 |
 | 帳本成員驗證 | 每次請求重新驗證帳本成員資格；非成員／不存在一律回 404 同形狀（不揭露帳本存在性）；viewer 寫入回 403 |
 | 建立上限 | 每帳號最多 20 組啟用中 Token，可指定到期時間；撤銷立即生效 |
 
@@ -32,14 +32,15 @@
 | --- | --- | --- |
 | per-IP | 1200 次／5 分鐘 | 於認證**前**計數——無效 Token 的暴力猜測同樣消耗額度 |
 | per-Token（讀取） | 600 次／5 分鐘 | `*:read` scope |
-| per-Token（寫入） | 120 次／5 分鐘 | `*:write`、`invoices:sync`、`webhooks:manage` scope |
+| per-Token（寫入） | 120 次／5 分鐘 | `*:write`、`invoices:sync`、`receipts:recognize`、`webhooks:manage` |
 
 - 拒絕的請求不記入窗口（窗口滑出後自然恢復）；key 數量設上限並逐出，防記憶體耗盡。
 - 多實例部署時每實例各自計數，需以下方 Cloudflare Rate Limiting 補外層。
 
 ### 3.2 請求體驗證（已內建）
 
-- JSON body 上限 64KB（超過 413 `PayloadTooLarge`）。
+- 一般 JSON 本文上限 64 KiB。新帳本路徑的匯入、照片和收據辨識以 10 MiB 為上限，個別功能可能更低。超過回 413。
+- `/api/v1/ledger/*` 只接受標頭或網址的帳本 ID。空白、重複、來源矛盾、本文內的 `ledgerId` 和重複 JSON 欄位都會被拒絕。照片上傳使用 multipart。
 - body 必須為 JSON 物件（拒絕陣列／純值）；欄位白名單、型別／範圍／正規化驗證
   （日期嚴格 `YYYY-MM-DD`、金額為有限正數、名稱長度、類別白名單、ISO 4217 幣別等）。
 - SQL 全部使用參數化查詢；分類／帳戶 id 強制歸屬檢查，防跨使用者寫入。
@@ -68,18 +69,12 @@
 
 ## 4. 端點與 scope 對照
 
-| 端點 | 方法 | Scope |
-| --- | --- | --- |
-| `/api/v1/transactions` | GET | `transactions:read` |
-| `/api/v1/transactions` | POST | `transactions:write` |
-| `/api/v1/accounts` | GET | `accounts:read` |
-| `/api/v1/accounts` | POST | `accounts:write` |
-| `/api/v1/categories` | GET | `categories:read` |
-| `/api/v1/invoices`、`/api/v1/invoices/{id}`、`/api/v1/invoices/settings` | GET | `invoices:read` |
-| `/api/v1/invoices/{id}/candidates` | GET | `invoices:read` 和 `transactions:read` |
-| `/api/v1/invoices/{id}` | PATCH | `invoices:write` |
-| `/api/v1/invoices/sync` | POST | `invoices:sync` |
-| `/api/v1/invoices/settings` | PUT、DELETE | `invoices:settings:write` |
+請查[完整操作及權限表](api-index.md)與[串接範例](ledger-api.md)。`/api/v1/me` 和 `/api/v1/ledgers` 仍須有效憑證。原有 11 種權限即使全部勾選，也無法使用新增的 113 個帳本操作。另有 17 種權限可依工作需要授予。
+
+- 本機 MCP 只載入 Token 能執行的工具。預設限 GET，其他操作還須開啟寫入並逐次傳送 `confirm: true`。這個欄位由呼叫端填寫，請在用戶端保留人工審核。
+- 遠端 MCP 使用自己的讀取授權及兩個寫入開關。升級後既有連線能讀取標籤、儲蓄目標與還款計畫。請在升級前核對仍要保留的連線。
+- 憑證的授權涵蓋本人可存取的帳本。共用帳本的資料按擁有者查詢，寫入稽核保留實際操作者。唯讀角色無法使用新增的寫入操作。
+- 匯出投資績效檔案需要 `investments:read` 與 `exports:read`。收據辨識會使用已設定的影像服務，需要 `receipts:recognize` 與 `attachments:read`。
 
 發票 API 限本人個人帳本。發票存摺唯讀金鑰以伺服器的 `INVOS_CONNECTION_ENCRYPTION_KEY` 衍生金鑰加密保存，設定回應回傳連線狀態與預設分攤方式。
 

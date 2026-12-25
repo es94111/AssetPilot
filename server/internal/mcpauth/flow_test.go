@@ -263,6 +263,8 @@ func TestCredentialManagement(t *testing.T) {
 			t.Errorf("%v 得到 %d %v", c.body, status, body)
 		}
 	}
+	// 舊憑證也必須能調整權限與撤銷。
+	testdb.Exec(t, db, "UPDATE mcp_credentials SET revoked_at=NULL WHERE id=$1", credential["id"])
 	// 兩個權限互相獨立，沒送的維持原狀。
 	for _, c := range []struct {
 		body         object
@@ -372,6 +374,7 @@ func TestDisconnect(t *testing.T) {
 	}
 	works := func(tokens object) bool { return s.works(t, tokens["access_token"]) != nil }
 	first, second, mine, theirs := s.newTokens(t, "u1", id), s.newTokens(t, "u1", id), s.newTokens(t, "u1", other), s.newTokens(t, "u2", id)
+	pending := s.newCode(t, "u1", id)
 	if s.send(t, newRequest("PATCH", path+"/"+id.(string), "u1", object{"allowCreate": true})); !works(first) || !works(second) {
 		t.Fatal("中斷以前應該能用")
 	}
@@ -384,12 +387,70 @@ func TestDisconnect(t *testing.T) {
 	if status, _, _ := s.send(t, newRequest("POST", "/api/oauth/token", "", refreshForm(id, second["refresh_token"]))); status != 400 {
 		t.Errorf("中斷後用更新權杖換發得到 %d", status)
 	}
+	status, body, _ := s.send(t, newRequest("POST", "/api/oauth/token", "", codeGrantForm(id, pending)))
+	expect(t, "中斷後兌換舊授權碼", status, body, 400, "invalid_grant")
 	if n := testdb.One[int](t, db, "SELECT count(*) FROM mcp_oauth_connections WHERE user_id = 'u1'"); n != 1 || remove("u1", id.(string)) != 404 {
 		t.Errorf("連線紀錄還有 %d 筆", n)
 	}
 	// 重新授權就能再用，寫入權限回到關閉。
 	if c := s.works(t, s.newTokens(t, "u1", id)["access_token"]); c.AllowCreate {
 		t.Error("重新連線後不該還有寫入權限")
+	}
+}
+
+func TestClientAuthenticationFailsClosed(t *testing.T) {
+	t.Parallel()
+	db := testdb.New(t)
+	s := newSite(t, db)
+	newUsers(t, db, "u1")
+	client := s.newClient(t, object{"token_endpoint_auth_method": "client_secret_post"})
+	id := client["client_id"].(string)
+	secret := client["client_secret"].(string)
+	form := codeGrantForm(id, s.newCode(t, "u1", id))
+	method := func(name string) {
+		testdb.Exec(t, db, "UPDATE mcp_oauth_clients SET token_endpoint_auth_method = $1 WHERE client_id = $2", name, id)
+	}
+	method("unknown")
+	status, body, _ := s.send(t, newRequest("POST", "/api/oauth/token", "", form))
+	expect(t, "未支援的驗證方式不可當成 none", status, body, 401, "invalid_client")
+
+	method(authPrivateKey)
+	form.Set("client_secret", secret)
+	status, body, _ = s.send(t, newRequest("POST", "/api/oauth/token", "", form))
+	expect(t, "簽章驗證不可接受殘留的共用密鑰", status, body, 401, "invalid_client")
+
+	method("client_secret_post")
+	form.Del("client_secret")
+	r := newRequest("POST", "/api/oauth/token", "", form)
+	r.SetBasicAuth(id, secret)
+	r.Header.Add("Authorization", "Basic other")
+	status, body, _ = s.send(t, r)
+	expect(t, "重複的 Authorization", status, body, 401, "invalid_client")
+	r = newRequest("POST", "/api/oauth/token", "", form)
+	r.SetBasicAuth(id, secret)
+	if status, _, _ := s.send(t, r); status != 200 {
+		t.Errorf("只送一個有效的 Basic 憑證應可兌換原授權碼，得到 %d", status)
+	}
+}
+
+func TestOAuthContentType(t *testing.T) {
+	for _, kind := range []string{"application/json", "application/x-www-form-urlencoded"} {
+		for _, invalid := range []string{kind + "-extra", "text/plain; note=\"" + kind + "\""} {
+			r := newRequest("POST", "/", "", nil)
+			r.Header.Set("Content-Type", invalid)
+			if hasContentType(r, kind) {
+				t.Errorf("%q 不應視為 %s", invalid, kind)
+			}
+		}
+		r := newRequest("POST", "/", "", nil)
+		r.Header.Set("Content-Type", strings.ToUpper(kind)+"; charset=UTF-8")
+		if !hasContentType(r, kind) {
+			t.Errorf("%s 應接受大小寫差異及 charset", kind)
+		}
+		r.Header.Add("Content-Type", "text/plain")
+		if hasContentType(r, kind) {
+			t.Error("不應接受多個 Content-Type")
+		}
 	}
 }
 

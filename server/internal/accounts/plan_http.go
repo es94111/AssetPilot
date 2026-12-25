@@ -17,8 +17,8 @@ import (
 
 const noPlan = "還款計畫不存在或無權限"
 
-// planView 對應 RepaymentPlanView。
-type planView struct {
+// PlanView 是網頁與 MCP 共用的還款計畫摘要，不含逐期攤還表。
+type PlanView struct {
 	planProgress
 	ID                string  `json:"id"`
 	Name              string  `json:"name"`
@@ -37,14 +37,14 @@ type planView struct {
 }
 
 type planDetail struct {
-	planView
+	PlanView
 	Schedule schedule `json:"schedule"`
 }
 
 // viewPlan 對應 buildRepaymentPlanView。舊資料算不出攤還表時仍要能顯示和編輯，
 // 所以原因放在 scheduleError，不讓整個清單失敗。
-func viewPlan(plan dbq.RepaymentPlan, today string) (planView, schedule, error) {
-	v := planView{
+func viewPlan(plan dbq.RepaymentPlan, today string) (PlanView, schedule, error) {
+	v := PlanView{
 		ID: plan.ID, Name: plan.Name, StartDate: plan.StartDate, AccountID: presence(plan.AccountID),
 		Principal: plan.Principal, AnnualRatePercent: plan.AnnualRate, Periods: plan.Periods,
 		CreatedAt: plan.CreatedAt, UpdatedAt: plan.UpdatedAt,
@@ -93,11 +93,16 @@ func (h handlers) listPlans(r *http.Request, id auth.Identity) (*httpapi.Respons
 	if err != nil {
 		return nil, err
 	}
-	views := make([]planView, len(plans))
+	return httpapi.JSON(http.StatusOK, PlanSummaries(plans, today))
+}
+
+// PlanSummaries 依帳本的當地日期計算清單中每個還款計畫的進度。
+func PlanSummaries(plans []dbq.RepaymentPlan, today string) []PlanView {
+	views := make([]PlanView, len(plans))
 	for i, plan := range plans {
 		views[i], _, _ = viewPlan(plan, today) // 原因已經寫在 scheduleError
 	}
-	return httpapi.JSON(http.StatusOK, views)
+	return views
 }
 
 func findPlan(ctx context.Context, db dbq.DBTX, ownerID, id string) (dbq.RepaymentPlan, error) {

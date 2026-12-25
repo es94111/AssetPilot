@@ -77,6 +77,18 @@ func TestLifecycle(t *testing.T) {
 	}
 }
 
+func TestReadPhotosStopsAfterOverflow(t *testing.T) {
+	photos := make([]photo, maxUploads+10)
+	for i := range photos {
+		photos[i] = photo{name: "a.png", body: png1x1}
+	}
+	kind, body := form(photos...)
+	files, ok := readPhotos(request(http.MethodPost, "u1", "tx/attachments", kind, body))
+	if !ok || len(files) != maxUploads+1 {
+		t.Errorf("應只讀到第一張超額照片，得到 %d 張，格式有效 %v", len(files), ok)
+	}
+}
+
 func TestUploadRejects(t *testing.T) {
 	st := setup(t, testdb.New(t), nil)
 	testdb.Exec(t, st.Store, "UPDATE system_settings SET transaction_photo_max_bytes = 1572864 WHERE id = 1") // 1.5 MB 會顯示成 2

@@ -2,7 +2,7 @@
 
 -- name: McpAuthActiveCredentials :one
 SELECT count(*) FROM mcp_credentials
-WHERE user_id = sqlc.arg(user_id) AND revoked_at = 0 AND (expires_at = 0 OR expires_at > sqlc.arg(now)::bigint);
+WHERE user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0 AND (COALESCE(expires_at, 0) = 0 OR expires_at > sqlc.arg(now)::bigint);
 
 -- name: McpAuthInsertCredential :exec
 INSERT INTO mcp_credentials (id, user_id, name, token_hash, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note)
@@ -22,14 +22,14 @@ FROM mcp_credentials WHERE user_id = $1 ORDER BY created_at DESC;
 
 -- name: McpAuthRevokeCredential :execrows
 UPDATE mcp_credentials SET revoked_at = sqlc.arg(now)::bigint
-WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND revoked_at = 0;
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0;
 
 -- name: McpAuthSetCredentialPermissions :one
 -- 沒有送的權限傳 NULL，維持原狀。
 UPDATE mcp_credentials
 SET allow_create = COALESCE(sqlc.narg(allow_create)::bigint, allow_create),
     allow_update_note = COALESCE(sqlc.narg(allow_update_note)::bigint, allow_update_note)
-WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND revoked_at = 0
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND COALESCE(revoked_at, 0) = 0
 RETURNING id, name, created_at, last_used_at, expires_at, revoked_at, allow_create, allow_update_note;
 
 -- MCP 的 OAuth（lib/mcpOAuth.ts）

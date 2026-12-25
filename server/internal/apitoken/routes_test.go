@@ -53,6 +53,8 @@ func TestTokenLifecycle(t *testing.T) {
 		t.Errorf("清單是 %+v", list)
 	}
 
+	// 舊版資料可能用 NULL 表示尚未撤銷。
+	testdb.Exec(t, s, "UPDATE api_tokens SET revoked_at=NULL WHERE id=$1", c.Token.ID)
 	check(t, "別人的權杖", send(h, newRequest("DELETE", tokensPath+"/"+c.Token.ID, "u2", "")), 404, `{"error":"找不到此 API Token"}`)
 	check(t, "撤銷", send(h, newRequest("DELETE", tokensPath+"/"+c.Token.ID, "u1", "")), 200, fmt.Sprintf(`{"success":true,"token":{"id":%q,"name":"我的腳本","status":"revoked",`+
 		`"scopes":["transactions:read","accounts:write"],"prefix":%q,"createdAt":"2026-12-23T06:00:00.000Z","lastUsedAt":"2026-12-23T06:00:01.000Z","expiresAt":"2027-03-23T06:00:00.000Z"}}`, c.Token.ID, c.Secret[:14]))

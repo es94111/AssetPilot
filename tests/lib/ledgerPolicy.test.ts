@@ -65,6 +65,10 @@ test('invitation login redirects and file links retain ledger context without al
   assert.equal(safeOAuthReturnTo('//evil.test/settings/ledgers'), '');
   assert.equal(safeOAuthReturnTo('https://evil.test/settings/ledgers'), '');
   assert.equal(safeOAuthReturnTo('/settings/ledgers/extra'), '');
+  assert.equal(safeOAuthReturnTo('/oauth/authorize?state=ok#local'), '/oauth/authorize?state=ok');
+  for (const path of ['/settings\\ledgers', '/other/../settings/ledgers', '/settings/ledgers?invite=a\nb']) {
+    assert.equal(safeOAuthReturnTo(path), '');
+  }
   assert.equal(ledgerFileUrl('/api/transactions/a/attachments/b/file', 'shared'), '/api/transactions/a/attachments/b/file?ledgerId=shared');
 });
 

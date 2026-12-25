@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -25,6 +26,8 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("categories", "PATCH /api/tags/{id}", d.Access.LedgerWrite(h.update))
 	rt.API("categories", "PUT /api/tags/{id}", d.Access.LedgerWrite(h.update))
 	rt.API("categories", "DELETE /api/tags/{id}", d.Access.LedgerWrite(h.remove))
+
+	apitoken.BindLedger(rt, d, "GET /api/tags/stats", h.stats, apitoken.ActivityRead, apitoken.TransactionsRead)
 }
 
 func (h handlers) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) {

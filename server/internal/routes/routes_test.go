@@ -83,8 +83,8 @@ func documented(t *testing.T) map[string]bool {
 			ops[shape(strings.ToUpper(key)+" "+path)] = true
 		}
 	}
-	if len(ops) != 361 {
-		t.Fatalf("OpenAPI 應有 361 個操作，讀到 %d 個", len(ops))
+	if len(ops) != 474 {
+		t.Fatalf("OpenAPI 應有 474 個操作，讀到 %d 個", len(ops))
 	}
 	return ops
 }

@@ -35,9 +35,8 @@ const SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(SHELL_CACHE);
       // 個別加入：單一資源失敗（例如離線頁尚未部署）不應讓整個 SW 安裝失敗。
-      await Promise.all(SHELL_ASSETS.map((url) => cache.add(url).catch(() => undefined)));
+      await Promise.all(SHELL_ASSETS.map((url) => fetchAndCache(url).catch(() => undefined)));
       await self.skipWaiting();
     })()
   );
@@ -82,12 +81,18 @@ function needsRevalidation(url) {
   );
 }
 
-/** 抓取並寫入快取（供首次填入與背景重新驗證共用）。 */
-async function fetchAndCache(request) {
+/** 公開路徑也可能被轉到其他頁面。Cache Storage 不會自動遵守禁止儲存的標頭。 */
+function isPublicResponse(response) {
+  return response.status === 200 && response.type === 'basic' && !response.redirected &&
+    !/(?:^|,)\s*(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') || '');
+}
+
+/** 抓取並寫入快取（供安裝、首次填入與背景重新驗證共用）。 */
+async function fetchAndCache(request, key = request) {
   const response = await fetch(request);
-  if (response && response.ok && response.type === 'basic') {
+  if (isPublicResponse(response)) {
     const copy = response.clone();
-    await caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
+    await caches.open(SHELL_CACHE).then((cache) => cache.put(key, copy));
   }
   return response;
 }
@@ -95,15 +100,11 @@ async function fetchAndCache(request) {
 /** 導覽請求：network-first；離線時只回退離線說明頁，絕不回退已登入頁面。 */
 async function handleNavigation(request) {
   try {
-    const response = await fetch(request);
     // 僅快取公開的離線說明頁，且每次線上導覽成功後更新快取；一般已登入 HTML
     // 永不快取，避免共用裝置離線時洩漏財務畫面。此更新亦確保 SW bytes／VERSION
     // 未變的部署仍能更新 `/offline` 內容。
-    if (new URL(request.url).pathname === OFFLINE_URL && response && response.ok && response.type === 'basic') {
-      const cache = await caches.open(SHELL_CACHE);
-      await cache.put(OFFLINE_URL, response.clone());
-    }
-    return response;
+    if (new URL(request.url).pathname === OFFLINE_URL) return await fetchAndCache(request, OFFLINE_URL);
+    return await fetch(request);
   } catch {
     const shell = await caches.match(OFFLINE_URL);
     if (shell) return shell;
@@ -152,7 +153,7 @@ self.addEventListener('fetch', (event) => {
       shellRevalidationInFlight = true;
       event.waitUntil(
         fetchAndCache(OFFLINE_URL)
-          .then(() => { shellRevalidated = true; })
+          .then((response) => { shellRevalidated = isPublicResponse(response); })
           .catch(() => undefined)
           .finally(() => { shellRevalidationInFlight = false; })
       );
@@ -176,22 +177,23 @@ self.addEventListener('message', (event) => {
 // 刻意不快取任何通知內容：財務摘要留在記憶體中，關閉通知即消失。
 const NOTIFICATION_ICON = '/icons/icon-192.png';
 
+// 通知可能由舊版留下，送達與點擊時都只接受站內路徑。
+function notificationPath(value) {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') &&
+    !/[\\\x00-\x1f\x7f]/.test(value) ? value : '/dashboard';
+}
+
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
-    payload = event.data ? event.data.json() : {};
+    payload = event.data?.json() ?? {};
   } catch {
     payload = {};
   }
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'AssetPilot';
   const body = typeof payload.body === 'string' ? payload.body : '';
   const tag = typeof payload.tag === 'string' && payload.tag ? payload.tag : undefined;
-  const url = typeof payload.url === 'string'
-    && payload.url.startsWith('/')
-    && !payload.url.startsWith('//')
-    && !payload.url.includes('\\')
-    ? payload.url
-    : '/dashboard';
+  const url = notificationPath(payload.url);
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -208,10 +210,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(
-    (event.notification.data && event.notification.data.url) || '/dashboard',
-    self.location.origin
-  ).href;
+  const target = new URL(notificationPath(event.notification.data?.url), self.location.origin).href;
 
   event.waitUntil(
     (async () => {

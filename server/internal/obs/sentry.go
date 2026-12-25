@@ -22,6 +22,9 @@ import (
 func InitSentry(env config.Env, log *slog.Logger) bool {
 	options, ok := sentryOptions(env)
 	if !ok {
+		if textx.Trim(env.Get("SENTRY_DSN")) != "" {
+			log.Error("Sentry 設定無效，已停用錯誤監控")
+		}
 		return false
 	}
 	if err := sentry.Init(options); err != nil {
@@ -37,7 +40,7 @@ func Capture(r *http.Request, err error) { capture(sentry.CurrentHub(), r, err) 
 
 func capture(hub *sentry.Hub, r *http.Request, err error) {
 	hub.WithScope(func(scope *sentry.Scope) {
-		scope.SetContext("request", sentry.Context{"method": r.Method, "path": r.URL.Path})
+		scope.SetContext("request", sentry.Context{"method": r.Method, "path": RequestPath(r)})
 		hub.CaptureException(err)
 	})
 }
@@ -83,8 +86,17 @@ func SentryDSN(env config.Env) string {
 	dsn := textx.Trim(env.Get("SENTRY_DSN"))
 	u, err := url.Parse(dsn)
 	if err != nil || u.Scheme == "" || u.Host == "" {
+		// 保留舊版的純文字設定錯誤。無法解析的網址可能仍帶有密碼，不能原樣公開。
+		if strings.ContainsAny(dsn, ":@?#%= \t\r\n") {
+			return ""
+		}
 		return dsn
 	}
+	// 帳密分隔符號落在其他欄位時，無法確認哪段可以公開。
+	if (u.User == nil && strings.Contains(dsn, "@")) || strings.Contains(u.Path, "@") || strings.ContainsAny(u.User.Username(), ":@") {
+		return ""
+	}
+	u.RawQuery, u.ForceQuery, u.Fragment = "", false, ""
 	if name := u.User.Username(); name != "" {
 		u.User = url.User(name)
 	} else {
@@ -145,8 +157,10 @@ func StripURL(s string) string {
 }
 
 var (
-	privateHeaders = map[string]bool{"authorization": true, "cookie": true, "set-cookie": true, "x-api-key": true, "x-auth-token": true}
-	privateNames   = map[string]bool{
+	privateHeaders = map[string]bool{
+		"referer": true, "forwarded": true, "x-forwarded-for": true, "x-real-ip": true, "cf-connecting-ip": true,
+	}
+	privateNames = map[string]bool{
 		"http.query": true, "http.fragment": true, "url.query": true, "url.fragment": true,
 		"query_string": true, "querystring": true,
 	}
@@ -161,7 +175,7 @@ func scrubRecord(record map[string]any) {
 		lower := strings.ToLower(key)
 		text, isText := value.(string)
 		switch {
-		case privateNames[lower], strings.HasSuffix(lower, ".query_string"), strings.HasPrefix(lower, "user."),
+		case secretName.MatchString(key), privateHeaders[lower], privateNames[lower], strings.HasSuffix(lower, ".query_string"), strings.HasPrefix(lower, "user."),
 			elementName.MatchString(lower), isText && elementValue.MatchString(text):
 			delete(record, key)
 		case isText && strings.Contains(lower, "url"):
@@ -213,9 +227,9 @@ func scrubEvent(e *sentry.Event) *sentry.Event {
 	if r := e.Request; r != nil {
 		r.Cookies, r.Data, r.QueryString = "", "", ""
 		r.Env = nil // SDK 會放入來源 IP
-		r.URL = StripURL(r.URL)
+		r.URL = Scrub(StripURL(r.URL))
 		for name := range r.Headers {
-			if privateHeaders[strings.ToLower(name)] {
+			if secretName.MatchString(name) || privateHeaders[strings.ToLower(name)] {
 				delete(r.Headers, name)
 			}
 		}

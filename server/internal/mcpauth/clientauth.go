@@ -157,8 +157,8 @@ func (s *Service) authenticate(ctx context.Context, c *Client, cred clientCreden
 		}
 		return s.consumeAssertion(ctx, c.ID, claims)
 	}
-	// 只要密鑰正確，Basic 與 POST 都接受。有些用戶端不照自己登記的方式送。
-	if c.secretExpiresAt != 0 && c.secretExpiresAt <= s.d.NowMS() {
+	// 保留 Basic 與 POST 互通的相容性。要求簽章的用戶端不能改用舊密鑰。
+	if c.AuthMethod == authPrivateKey || c.secretExpiresAt != 0 && c.secretExpiresAt <= s.d.NowMS() {
 		return false, nil
 	}
 	return checkSecret(c.secretHash, cred.secret), nil

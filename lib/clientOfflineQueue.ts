@@ -148,7 +148,7 @@ const ENDPOINTS: Record<OfflineQueueKind, { url: string; scope: string }> = {
 };
 
 function readQueue(): OfflineQueueItem[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === 'undefined' || !activeUserId) return [];
   try {
     return parseQueue(window.localStorage.getItem(storageKey()));
   } catch {
@@ -158,7 +158,7 @@ function readQueue(): OfflineQueueItem[] {
 
 /** 寫入並回讀驗證；回傳是否確實持久化（供呼叫端決定能否顯示「已儲存」）。 */
 function writeQueue(items: OfflineQueueItem[], syncItemId?: string): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || !activeUserId) return false;
   let persisted = false;
   try {
     const key = storageKey();
@@ -251,12 +251,15 @@ interface SendOutcome {
  * 伺服器說早就有這個識別碼時，核對帳上的內容。
  * 記好之後又被人改過的，以帳上為準；沒有人動過、內容卻不同，是另一個分頁用同一個識別碼記的，換成佇列裡這次的。
  */
-async function settleExisting(item: OfflineQueueItem, id: string, fxFee: unknown, headers: Record<string, string>): Promise<SendOutcome> {
+async function settleExisting(item: OfflineQueueItem, id: string, fxFee: unknown, headers: Record<string, string>, ownerId: string): Promise<SendOutcome | null> {
+  // 核對一筆可能連續發出多次請求。等待回應時若已登出或換人，就不能繼續用新的 Cookie。
+  if (activeUserId !== ownerId) return null;
   const url = `/api/transactions/${encodeURIComponent(id)}`;
   const done: SendOutcome = { ok: true, status: 200, retryable: false, scope: ENDPOINTS[item.kind].scope };
   const read = await fetch(url, { credentials: 'include', headers, cache: 'no-store' });
   if (!read.ok) return { ok: false, status: read.status, retryable: true, message: `HTTP ${read.status}` };
   const booked = await read.json();
+  if (activeUserId !== ownerId) return null;
   if (matchesBooked({ ...booked, fxFee }, item.payload) || booked.updatedAt !== booked.createdAt) return done;
   if (item.kind === 'transfer') {
     return { ok: false, status: 409, retryable: false, message: '帳上已經有這一筆轉帳，但內容不同。請到交易清單確認要留哪一個。' };
@@ -269,7 +272,7 @@ async function settleExisting(item: OfflineQueueItem, id: string, fxFee: unknown
   return { ok: false, status: update.status, retryable: update.status === 409 || update.status === 401 || isRetryableStatus(update.status), message: `HTTP ${update.status}` };
 }
 
-async function sendItem(item: OfflineQueueItem): Promise<SendOutcome> {
+async function sendItem(item: OfflineQueueItem, ownerId: string): Promise<SendOutcome | null> {
   const endpoint = ENDPOINTS[item.kind];
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -286,7 +289,7 @@ async function sendItem(item: OfflineQueueItem): Promise<SendOutcome> {
       const reply = await res.json().catch(() => null);
       const id = bookedId(reply);
       if (!id) return { ok: false, status: 0, retryable: true, message: badReply().message };
-      if (!justInserted(reply, item.payload)) return await settleExisting(item, id, reply.fxFee, headers);
+      if (!justInserted(reply, item.payload)) return await settleExisting(item, id, reply.fxFee, headers, ownerId);
       return { ok: true, status: res.status, retryable: false, scope: endpoint.scope };
     }
     // 401 代表登入階段已失效，留在佇列等使用者重新登入（不標記為失敗）。
@@ -329,8 +332,8 @@ export async function flushOfflineQueue(onlyIds?: Set<string>): Promise<QueueSum
     for (const item of candidates) {
       // 登出／另一個分頁切換帳號時，不可把舊使用者佇列的後續項目帶到新 session。
       if (!ownerId || activeUserId !== ownerId) break;
-      const outcome = await sendItem(item);
-      if (activeUserId !== ownerId) break;
+      const outcome = await sendItem(item, ownerId);
+      if (!outcome || activeUserId !== ownerId) break;
       if (outcome.ok) {
         successful.push(item);
         if (outcome.scope) changedScopes.add(outcome.scope);
@@ -412,6 +415,17 @@ export function startOfflineSync(onSummary: (summary: QueueSummary) => void): ()
   };
 
   const handleOnline = () => void run();
+  const handleStorage = (event: StorageEvent) => {
+    if (!activeUserId || (event.key !== OFFLINE_QUEUE_AUTH_SIGNAL && event.key !== null)) return;
+    // 事件可能排隊，讀取最新訊號。只有本頁已驗證的同一人可以繼續同步。
+    if (lastVerifiedUserId() === activeUserId) {
+      void run();
+      return;
+    }
+    // 登出或換人後，舊分頁也要離開原畫面。由伺服器重新確認，不靠儲存的訊號重新綁定。
+    setOfflineQueueUser(null, { broadcast: false });
+    window.location.reload();
+  };
   const handleQueueChange = (event: Event) => {
     const summary = getQueueSummary();
     onSummary(summary);
@@ -437,6 +451,7 @@ export function startOfflineSync(onSummary: (summary: QueueSummary) => void): ()
   };
 
   window.addEventListener('online', handleOnline);
+  window.addEventListener('storage', handleStorage);
   window.addEventListener(OFFLINE_QUEUE_EVENT, handleQueueChange);
   onSummary(getQueueSummary());
   void run();
@@ -445,6 +460,7 @@ export function startOfflineSync(onSummary: (summary: QueueSummary) => void): ()
     disposed = true;
     if (timer) clearTimeout(timer);
     window.removeEventListener('online', handleOnline);
+    window.removeEventListener('storage', handleStorage);
     window.removeEventListener(OFFLINE_QUEUE_EVENT, handleQueueChange);
   };
 }

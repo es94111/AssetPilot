@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -29,6 +30,13 @@ func RegisterBatch(rt *httpapi.Router, d *core.Deps) {
 	rt.API(group, "POST "+base+"/{txId}/restore-ai-created", d.Access.LedgerWrite(h.restoreCreated))
 	rt.API(group, "GET "+base+"/{txId}/restore-ai-note", d.Access.User(h.previewNote))
 	rt.API(group, "POST "+base+"/{txId}/restore-ai-note", d.Access.LedgerWrite(h.restoreNote))
+
+	apitoken.BindLedger(rt, d, "POST /api/transactions/{txId}/restore-ai-note", h.restoreNote, apitoken.ActivityWrite, apitoken.TransactionsWrite, apitoken.TransactionsRead)
+	apitoken.BindLedger(rt, d, "GET /api/transactions/{txId}/restore-ai-note", h.previewNote, apitoken.ActivityRead, apitoken.TransactionsRead)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/{txId}/restore-ai-created", h.restoreCreated, apitoken.ActivityWrite, apitoken.TransactionsWrite)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/batch-delete", h.batchDelete, apitoken.BatchWrite, apitoken.TransactionsWrite, apitoken.ActivityWrite)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/batch-update", h.batchUpdate, apitoken.BatchWrite, apitoken.TransactionsWrite, apitoken.ActivityWrite)
+	apitoken.BindLedger(rt, d, "POST /api/transactions/batch-tags", h.batchTags, apitoken.BatchWrite, apitoken.TransactionsWrite)
 }
 
 func checkSize(n int) error {

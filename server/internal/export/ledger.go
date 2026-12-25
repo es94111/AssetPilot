@@ -24,16 +24,22 @@ type handlers struct{ d *core.Deps }
 // RegisterAccounts 登記帳戶匯出。
 func RegisterAccounts(rt *httpapi.Router, d *core.Deps) {
 	rt.API("accounts", "GET /api/accounts/export", d.Access.User(handlers{d}.accounts))
+
+	apitoken.BindLedger(rt, d, "GET /api/accounts/export", handlers{d}.accounts, apitoken.ExportRead, apitoken.AccountsRead)
 }
 
 // RegisterCategories 登記分類匯出。
 func RegisterCategories(rt *httpapi.Router, d *core.Deps) {
 	rt.API("categories", "GET /api/categories/export", d.Access.User(handlers{d}.categories))
+
+	apitoken.BindLedger(rt, d, "GET /api/categories/export", handlers{d}.categories, apitoken.ExportRead, apitoken.CategoriesRead)
 }
 
 // RegisterTransactions 登記交易匯出。
 func RegisterTransactions(rt *httpapi.Router, d *core.Deps) {
 	rt.API("transactions", "GET /api/transactions/export", d.Access.User(handlers{d}.transactions))
+
+	apitoken.BindLedger(rt, d, "GET /api/transactions/export", handlers{d}.transactions, apitoken.ExportRead, apitoken.TransactionsRead, apitoken.ActivityRead)
 }
 
 // query 說明一份匯出怎麼查詢。CSV 一次查完，Excel 用唯一的排序分頁讀取，兩者的順序和 Node 相同。

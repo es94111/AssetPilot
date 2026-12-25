@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,6 +22,13 @@ import (
 const twoRows = `{"autoCreate":true,"rows":[
 	{"date":"2026-02-01","type":"支出","amount":1,"category":"新分類","account":"新帳戶","tags":"新標籤","note":"甲"},
 	{"date":"2026-02-02","type":"支出","amount":2,"category":"新分類","account":"新帳戶","tags":"新標籤","note":"乙"}]}`
+
+func TestFirstRowColumnsKeepFirstOccurrence(t *testing.T) {
+	raw := []byte(`{"rows":[{"date":1,"9":2,"金額":3,"date":4,"2":5,"9":6,"note":7},{"extra":8}]}`)
+	if got := firstRowColumns(raw); !slices.Equal(got, []string{"2", "9", "date", "金額", "note"}) {
+		t.Errorf("第一列欄名順序或去重有誤：%v", got)
+	}
+}
 
 // written 是這個使用者的帳戶、分類、標籤、關聯與交易筆數。
 func written(t *testing.T, s *store.Store, user string) [5]int {

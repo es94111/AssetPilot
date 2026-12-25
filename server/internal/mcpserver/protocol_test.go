@@ -10,6 +10,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
+	"github.com/es94111/AssetPilot/server/internal/parity"
 )
 
 // exchange 是一次完整的請求與 Node 的回應。
@@ -53,11 +54,12 @@ func TestProtocolMatchesNode(t *testing.T) {
 			if x.Type != nil {
 				kind = *x.Type
 			}
-			if res.Code == x.Status && res.Header().Get("Content-Type") == kind && out == x.Out {
+			want := parity.MCPToolStream(x.Out)
+			if res.Code == x.Status && res.Header().Get("Content-Type") == kind && out == want {
 				continue
 			}
 			if wrong++; wrong <= 5 {
-				t.Errorf("%s 第 %d 筆 %v\n%.600s\n得到 %d %s %.1500s\n應為 %d %s %.1500s", name, i, x.Headers, x.Body, res.Code, res.Header().Get("Content-Type"), out, x.Status, kind, x.Out)
+				t.Errorf("%s 第 %d 筆 %v\n%.600s\n得到 %d %s %.1500s\n應為 %d %s %.1500s", name, i, x.Headers, x.Body, res.Code, res.Header().Get("Content-Type"), out, x.Status, kind, want)
 			}
 		}
 		if wrong > 0 {

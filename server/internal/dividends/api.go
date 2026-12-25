@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -36,6 +37,13 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("stocks", "DELETE /api/stock-dividends/{id}", d.Access.LedgerWrite(h.remove))
 	rt.API("stocks", "POST /api/stock-dividends/batch-delete", d.Access.LedgerWrite(h.removeBatch))
 	rt.API("stocks", "POST /api/stock-dividends/sync", d.Access.LedgerWrite(h.sync))
+
+	apitoken.BindLedger(rt, d, "POST /api/stock-dividends/sync", h.sync, apitoken.InvestmentsWrite, apitoken.InvestmentsRead, apitoken.BatchWrite)
+	apitoken.BindLedger(rt, d, "GET /api/stock-dividends", h.list, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "POST /api/stock-dividends", h.create, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "PUT /api/stock-dividends/{id}", h.update, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "DELETE /api/stock-dividends/{id}", h.remove, apitoken.InvestmentsWrite)
+	apitoken.BindLedger(rt, d, "POST /api/stock-dividends/batch-delete", h.removeBatch, apitoken.BatchWrite, apitoken.InvestmentsWrite)
 }
 
 func badRequest(message string) error { return httpapi.Reject(http.StatusBadRequest, message) }

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/objectstore"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 )
@@ -94,8 +96,8 @@ func (s *Service) root() (string, error) {
 
 var errOutside = errors.New("路徑超出允許範圍")
 
-// within 對應 resolveWithin：目標一定要在 root 底下，不能是 root 本身，避免 ../ 離開照片資料夾。
-func within(root string, segments ...string) (string, error) {
+// photoPath 回傳相對路徑，目標不能是 root 本身。實際存取一律經由 os.Root，避免連結指向外面。
+func photoPath(root string, segments ...string) (string, error) {
 	target := root
 	for _, segment := range segments {
 		if filepath.IsAbs(segment) { // path.resolve 遇到絕對路徑會從頭開始
@@ -108,7 +110,7 @@ func within(root string, segments ...string) (string, error) {
 	if err != nil || rel == "." || !filepath.IsLocal(rel) {
 		return "", errOutside
 	}
-	return target, nil
+	return rel, nil
 }
 
 // fileError 是讀寫照片檔案失敗的原因。文字會給使用者看，所以不含路徑；完整的原因在 cause，只寫進伺服器的紀錄。
@@ -136,21 +138,36 @@ func hidePath(err error) error {
 }
 
 // writeLocal 先寫到暫存檔再換名，中途失敗或當機都不會留下寫到一半的照片。
-func writeLocal(target string, body []byte) error {
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+func writeLocal(root, name string, body []byte, replace bool) error {
+	if !replace {
+		if err := os.MkdirAll(root, 0o755); err != nil {
+			return hidePath(err)
+		}
+	}
+	dir, err := os.OpenRoot(root)
+	if err != nil {
 		return hidePath(err)
 	}
-	f, err := os.CreateTemp(filepath.Dir(target), ".upload-*")
+	defer func() { _ = dir.Close() }()
+	if replace {
+		if _, err := dir.Stat(name); err != nil {
+			return hidePath(err)
+		}
+	} else if err := dir.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		return hidePath(err)
+	}
+	tmp := filepath.Join(filepath.Dir(name), ".upload-"+ids.New())
+	f, err := dir.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return hidePath(err)
 	}
 	_, err = f.Write(body)
-	// CreateTemp 只給擁有者讀取，改回 Node 寫檔的權限，備份程式用其他帳號執行時才讀得到。
+	// 寫完才改回 Node 寫檔的權限，備份程式用其他帳號執行時才讀得到。
 	if err = errors.Join(err, f.Chmod(0o644), f.Close()); err == nil {
-		err = os.Rename(f.Name(), target)
+		err = dir.Rename(tmp, name)
 	}
 	if err != nil {
-		return hidePath(errors.Join(err, os.Remove(f.Name())))
+		return hidePath(errors.Join(err, dir.Remove(tmp)))
 	}
 	return nil
 }
@@ -179,17 +196,13 @@ func (s *Service) save(ctx context.Context, row *Row, body []byte) error {
 	if err != nil {
 		return err
 	}
-	target, err := within(root, row.UserID, row.TransactionID, name)
+	rel, err := photoPath(root, row.UserID, row.TransactionID, name)
 	if err != nil {
 		return err
 	}
-	rel, err := filepath.Rel(root, target)
-	if err != nil {
-		return err
-	}
-	rel = filepath.ToSlash(rel)
-	row.LocalPath = &rel
-	return writeLocal(target, stored)
+	path := filepath.ToSlash(rel)
+	row.LocalPath = &path
+	return writeLocal(root, rel, stored, false)
 }
 
 // safeName 對應同名函式。副檔名會先轉小寫再比對，所以 IMG.JPG 會變成 IMG.JPG.jpg，
@@ -210,21 +223,35 @@ func safeName(name string) string {
 	return cmp.Or(base[:min(len(base), 80)], "photo") + cmp.Or(ext, ".jpg")
 }
 
-// remove 刪除一個實體檔。本機檔案刪不掉只寫紀錄，和 Node 相同。
+func (s *Service) removeLocal(path string, all bool) error {
+	root, err := s.root()
+	if err != nil {
+		return err
+	}
+	rel, err := photoPath(root, path)
+	if err != nil {
+		return err
+	}
+	dir, err := os.OpenRoot(root)
+	if err == nil {
+		defer func() { _ = dir.Close() }()
+		if all {
+			err = dir.RemoveAll(rel)
+		} else {
+			err = dir.Remove(rel)
+		}
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return hidePath(err)
+}
+
+// remove 刪除一個實體檔，刪不掉由呼叫端記錄。
 func (s *Service) remove(ctx context.Context, row Row) error {
 	switch {
 	case row.Storage == storageLocal && row.localPath() != "":
-		root, err := s.root()
-		if err != nil {
-			return err
-		}
-		target, err := within(root, row.localPath())
-		if err != nil {
-			return err
-		}
-		if err := os.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			s.logRemove(row, err)
-		}
+		return s.removeLocal(row.localPath(), false)
 	case row.Storage == storageS3 && row.objectKey() != "":
 		cfg, err := s.s3Config()
 		if err != nil {
@@ -302,14 +329,7 @@ func (s *Service) PurgeUserFiles(ctx context.Context, userID string, rows []Row)
 	}
 	out.S3Deleted, out.S3Failed, out.Failed = len(remote)-len(left), len(left), out.Failed+len(left)
 	out.S3Prefix = prefixes(left, userID)
-	root, err := s.root()
-	if err == nil {
-		var folder string
-		if folder, err = within(root, userID); err == nil {
-			err = os.RemoveAll(folder)
-		}
-	}
-	if err != nil {
+	if err := s.removeLocal(userID, true); err != nil {
 		s.d.Log.Warn("使用者的照片資料夾刪除失敗", "event", "attachment_purge_failed", "userId", userID, "err", err)
 	}
 	return out
@@ -379,8 +399,8 @@ type Stored struct {
 	Location *Location
 }
 
-// ReadStored 對應 readStoredTransactionAttachment。verifySource 為 true 時，另外確認檔案沒有
-// 經由捷徑離開照片資料夾，以及 S3 設定和上傳時相同。
+// ReadStored 對應 readStoredTransactionAttachment。本機存取一律限制在照片資料夾。
+// verifySource 為 true 時，另外檢查實際路徑或確認 S3 設定和上傳時相同。
 //
 // 檔案不存在時，本機用 errors.Is(err, fs.ErrNotExist) 判斷，S3 用 *objectstore.ReadError 的 404。
 func (s *Service) ReadStored(ctx context.Context, row Row, verifySource bool) (Stored, error) {
@@ -414,7 +434,7 @@ func (s *Service) readLocal(row Row, verifySource bool) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	target, err := within(root, row.localPath())
+	rel, err := photoPath(root, row.localPath())
 	if err != nil {
 		return nil, err
 	}
@@ -423,17 +443,22 @@ func (s *Service) readLocal(row Row, verifySource bool) ([]byte, error) {
 		if err != nil {
 			return nil, hidePath(err)
 		}
-		source, err := filepath.EvalSymlinks(target)
+		source, err := filepath.EvalSymlinks(filepath.Join(root, rel))
 		if err != nil {
 			return nil, hidePath(err)
 		}
-		if target, err = within(realRoot, source); err != nil {
+		if rel, err = photoPath(realRoot, source); err != nil {
 			return nil, err
 		}
 	}
-	body, err := os.ReadFile(target)
+	dir, err := os.OpenRoot(root)
 	if err != nil {
-		return nil, hidePath(err)
+		return nil, hidePath(fmt.Errorf("%s: %w", filepath.Join(root, rel), err))
+	}
+	defer func() { _ = dir.Close() }()
+	body, err := dir.ReadFile(rel)
+	if err != nil {
+		return nil, hidePath(fmt.Errorf("%s: %w", filepath.Join(root, rel), err))
 	}
 	return body, nil
 }

@@ -10,12 +10,7 @@ import { CloudOff, CloudUpload, TriangleAlert } from 'lucide-react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useShell } from '@/components/layout/ShellContext';
 import { Button } from '@/components/ui/button';
-import {
-  flushOfflineQueue,
-  OFFLINE_QUEUE_AUTH_SIGNAL,
-  setOfflineQueueUser,
-  startOfflineSync,
-} from '@/lib/clientOfflineQueue';
+import { setOfflineQueueUser, startOfflineSync } from '@/lib/clientOfflineQueue';
 import type { QueueSummary } from '@/lib/offlineQueueCore';
 
 function isBrowserOffline(): boolean {
@@ -35,31 +30,6 @@ export default function OfflineSyncStatus({ userId }: { userId: string | null })
     // 綁定 userId 前先以舊／未綁定的 key 讀取並送出佇列。
     setOfflineQueueUser(userId);
     return startOfflineSync(setSummary);
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== OFFLINE_QUEUE_AUTH_SIGNAL || !event.newValue) return;
-      try {
-        const signal = JSON.parse(event.newValue) as { userId?: string | null };
-        const signaledUserId = signal.userId ? String(signal.userId) : null;
-        if (signaledUserId === userId) {
-          // 同一使用者在其他分頁重新登入：重新綁定並恢復自己的佇列同步。
-          setOfflineQueueUser(userId, { broadcast: false });
-          void flushOfflineQueue();
-        } else {
-          // 不廣播回去：否則舊分頁收到新身份訊號後設 null，會再把新分頁也登出。
-          setOfflineQueueUser(null, { broadcast: false });
-          // 其他分頁換了人登入，這裡的 Cookie 也換了，畫面上還是前一個人的帳。
-          if (signaledUserId) window.location.reload();
-        }
-      } catch {
-        setOfflineQueueUser(null, { broadcast: false });
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
   }, [userId]);
 
   useEffect(() => {

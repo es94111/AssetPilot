@@ -139,7 +139,7 @@ func TestLedgerCreate(t *testing.T) {
 // 每個管理操作的權限：非成員和不存在的帳本回應完全相同，檢視者與編輯者不能管理。
 func TestManagementAccess(t *testing.T) {
 	t.Parallel()
-	s, _, h, _ := management(t)
+	s, svc, h, _ := management(t)
 	const denied, private = "沒有管理此帳本的權限", "個人帳本不支援成員管理"
 	for _, op := range [][2]string{
 		{"GET", "audit"}, {"GET", "invitations"}, {"DELETE", "invitations"}, {"POST", "members"}, {"PATCH", "members"},
@@ -162,6 +162,10 @@ func TestManagementAccess(t *testing.T) {
 	testdb.Exec(t, s, "ALTER TABLE ledger_members DROP CONSTRAINT ledger_members_role_check") // 舊資料庫沒有這個限制
 	testdb.Exec(t, s, "UPDATE ledger_members SET role = 'admin' WHERE user_id = 'jia'")
 	expect(t, call(h, "jia", "GET", "/api/ledgers/A/members", ""), 404, notFound)
+	expect(t, call(h, "jia", "GET", "/api/ledgers", ""), 200, `[]`)
+	if run, err := svc.PersonalJobs(httptest.NewRequest("GET", "/api/accounts", nil), user("jia", "UTC")); err != nil || run {
+		t.Errorf("不明角色不應觸發個人工作：%v (%v)", run, err)
+	}
 	if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_audit_log"); n != 0 {
 		t.Errorf("被拒絕的操作留下 %d 筆稽核", n)
 	}

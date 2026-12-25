@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -34,6 +35,11 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("stocks", "POST /api/stocks/batch-fetch", d.Access.LedgerWrite(h.batchFetch))
 	rt.API("stocks", "POST /api/stocks/batch-price", d.Access.LedgerWrite(h.batchPrice))
 	rt.API("stocks", "GET /api/stocks/{id}/history", d.Access.User(h.history))
+
+	apitoken.BindLedger(rt, d, "POST /api/stocks/batch-fetch", h.batchFetch, apitoken.BatchWrite, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "GET /api/stocks/quote", h.quote, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "GET /api/stocks/{id}/history", h.history, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "POST /api/stocks/batch-price", h.batchPrice, apitoken.BatchWrite, apitoken.InvestmentsWrite)
 }
 
 // RegisterAdmin 登記管理員手動更新股價，群組名稱 admin。

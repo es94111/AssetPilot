@@ -72,16 +72,19 @@ func (a api) list(r *http.Request, id auth.Identity) (*httpapi.Response, error) 
 	if err != nil {
 		return nil, err
 	}
-	out := make([]listItem, len(rows))
-	for i, row := range rows {
+	out := make([]listItem, 0, len(rows))
+	for _, row := range rows {
+		if !isRole(auth.Role(row.Role)) { // 和 ListAuthorized 一樣，舊資料的不明角色不算成員。
+			continue
+		}
 		shared, timezone := row.IsShared == 1, id.Timezone
 		if shared { // 對應 ledgerTimezoneForUser
 			timezone = cmp.Or(row.Timezone, usertime.Taipei)
 		}
-		out[i] = listItem{
+		out = append(out, listItem{
 			ID: row.ID, Name: row.Name, IsShared: shared, IsPersonal: !shared, Role: row.Role, OwnerUserID: row.OwnerUserID,
 			MemberCount: row.MemberCount, CreatedAt: row.CreatedAt, Timezone: timezone,
-		}
+		})
 	}
 	return httpapi.JSON(http.StatusOK, out)
 }

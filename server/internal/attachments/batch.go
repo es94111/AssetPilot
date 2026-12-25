@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"os"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
@@ -195,12 +194,9 @@ func (s *Service) overwriteLocal(row Row, body []byte) error {
 	if err != nil {
 		return err
 	}
-	target, err := within(root, row.localPath())
+	rel, err := photoPath(root, row.localPath())
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(target); err != nil {
-		return hidePath(err)
-	}
-	return writeLocal(target, body)
+	return writeLocal(root, rel, body, true)
 }

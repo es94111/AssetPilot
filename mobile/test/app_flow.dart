@@ -27,6 +27,7 @@ Future<void> runAppFlow(WidgetTester tester) async {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetViewInsets);
   addTearDown(() => ApiClient.instance.setActiveLedgerId(''));
   addTearDown(() => ApiClient.testClientFactory = null);
   Finder tab(String key) => find.byWidgetPredicate(
@@ -48,6 +49,17 @@ Future<void> runAppFlow(WidgetTester tester) async {
     of: find.byType(MoreScreen),
     matching: find.text(trKey(key)),
   );
+  // 模擬器會真的跳出鍵盤，一般測試環境自己放一個：底部的導覽會收起，頁面變矮。
+  final real = tester.binding is LiveTestWidgetsFlutterBinding;
+  Future<void> keyboard({required bool open}) async {
+    if (!real) {
+      tester.view.viewInsets = open
+          ? FakeViewPadding(bottom: 320 * tester.view.devicePixelRatio)
+          : FakeViewPadding.zero;
+    }
+    await tester.pumpAndSettle();
+  }
+
   // 捲到中間，才不會被首頁固定的頂欄蓋住。
   Future<void> showOnHome(Finder target) =>
       Scrollable.ensureVisible(tester.element(target), alignment: .5);
@@ -328,7 +340,9 @@ Future<void> runAppFlow(WidgetTester tester) async {
     expect(accountsTool, findsOneWidget);
     final toolSearch = find.widgetWithText(TextField, trKey('uxFindTool'));
     await tester.enterText(toolSearch, trKey('navAccounts'));
-    await tester.pumpAndSettle();
+    await keyboard(open: true);
+    // 鍵盤打開後，剛打的字還在，才會有清除的按鈕。
+    expect(find.byTooltip(trKey('commonClear')), findsOneWidget);
     expect(accountsTool, findsOneWidget);
     expect(inMore('ledgerSwitchTitle'), findsNothing);
     await tester.enterText(toolSearch, 'zzzz');
@@ -337,7 +351,7 @@ Future<void> runAppFlow(WidgetTester tester) async {
     expect(accountsTool, findsNothing);
     await tester.tap(find.byTooltip(trKey('commonClear')));
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    await keyboard(open: false);
     expect(accountsTool, findsOneWidget);
 
     final ledgerTool = inMore('ledgerSwitchTitle');

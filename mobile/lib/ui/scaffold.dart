@@ -15,8 +15,10 @@ class ApShellInset extends InheritedWidget {
 
   final double bottom;
 
-  static double of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ApShellInset>()?.bottom ?? 0;
+  /// 沒有浮動導覽時是 null。鍵盤打開時是 0，不是 null：頁面的結構只能看有沒有這一層，
+  /// 跟著高度變的話，鍵盤一打開整頁就會重建，正在打字的欄位會失去焦點和內容。
+  static double? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ApShellInset>()?.bottom;
 
   @override
   bool updateShouldNotify(ApShellInset old) => old.bottom != bottom;
@@ -76,7 +78,7 @@ class ApScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
-    final inset = ApShellInset.of(context);
+    final inset = ApShellInset.maybeOf(context);
     final media = MediaQuery.of(context);
     final page = Scaffold(
       backgroundColor: p.bg,
@@ -134,7 +136,7 @@ class ApScaffold extends StatelessWidget {
         ],
       ),
     );
-    if (inset == 0) return page;
+    if (inset == null) return page;
     return LayoutBuilder(
       builder: (context, box) => OverflowBox(
         alignment: Alignment.topCenter,

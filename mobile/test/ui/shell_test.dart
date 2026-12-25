@@ -254,6 +254,26 @@ void main() {
     }
   }, variant: _phones);
 
+  testWidgets('鍵盤打開和收起時不重建頁面，正在打的字和焦點都還在', (tester) async {
+    for (final old in [false, true]) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, old: old);
+      final field = find.byType(EditableText).first;
+      await tester.tap(field);
+      await tester.enterText(field, '早餐');
+      final state = tester.state<EditableTextState>(field);
+      for (final (keyboard, safe) in const [(336.0, 0.0), (0.0, 34.0)]) {
+        tester.view
+          ..viewInsets = FakeViewPadding(bottom: keyboard)
+          ..padding = FakeViewPadding(top: 59, bottom: safe);
+        await tester.pumpAndSettle();
+        expect(tester.state<EditableTextState>(field), same(state));
+        expect(state.widget.focusNode.hasFocus, isTrue);
+        expect(find.text('早餐'), findsOneWidget);
+      }
+    }
+  }, variant: _phones);
+
   testWidgets('只有 iPhone 有一層模糊，提高對比時沒有', (tester) async {
     final blur = find.byWidgetPredicate(
       (w) =>

@@ -19,8 +19,8 @@ class HomeUnderlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final page = Scaffold(backgroundColor: context.ap.bg, body: child);
-    final inset = ApShellInset.of(context);
-    if (inset == 0) return page;
+    final inset = ApShellInset.maybeOf(context);
+    if (inset == null) return page;
     final media = MediaQuery.of(context);
     return LayoutBuilder(
       builder: (context, box) => OverflowBox(

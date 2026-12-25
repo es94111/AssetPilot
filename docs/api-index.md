@@ -29,19 +29,19 @@
 | 列出信用卡帳單週期 | `GET /api/v1/ledger/accounts/{id}/cycles` | activity:read、accounts:read | `ledgerGetAccountsIdCycles` |
 | 取得帳戶餘額走勢 | `GET /api/v1/ledger/accounts/{id}/history` | activity:read、accounts:read | `ledgerGetAccountHistory` |
 | 取得以此帳戶為付款來源時本次納入還款的信用卡欠款快照 | `GET /api/v1/ledger/accounts/{id}/repayment-cards` | activity:read、accounts:read | `ledgerGetRepaymentCards` |
-| 取得預算清單（含月份使用量） | `GET /api/v1/ledger/budgets` | planning:read | `ledgerGetBudgets` |
-| 新增 / 更新預算 | `POST /api/v1/ledger/budgets` | planning:write | `ledgerCreateBudget` |
+| 取得預算清單（含月份使用量） | `GET /api/v1/ledger/budgets` | planning:read、transactions:read | `ledgerGetBudgets` |
+| 新增預算 | `POST /api/v1/ledger/budgets` | planning:write | `ledgerCreateBudget` |
 | 刪除預算 | `DELETE /api/v1/ledger/budgets/{id}` | planning:write | `ledgerDeleteBudget` |
 | 查詢單一預算 | `GET /api/v1/ledger/budgets/{id}` | planning:read | `ledgerGetBudgetsId` |
 | 更新單一預算 | `PUT /api/v1/ledger/budgets/{id}` | planning:write | `ledgerUpdateBudgetsId` |
-| 查詢行事曆彙總 | `GET /api/v1/ledger/calendar` | reports:read、transactions:read、investments:read | `ledgerGetCalendar` |
+| 查詢行事曆彙總 | `GET /api/v1/ledger/calendar` | reports:read、planning:read、transactions:read、investments:read | `ledgerGetCalendar` |
 | 匯出分類（CSV／XLSX） | `GET /api/v1/ledger/categories/export` | exports:read、categories:read | 僅 API |
-| 新增分類匯入 | `POST /api/v1/ledger/categories/import` | batch:write、categories:write | `ledgerCreateCategoriesImport` |
+| 匯入分類 | `POST /api/v1/ledger/categories/import` | batch:write、categories:write | `ledgerCreateCategoriesImport` |
 | 調整分類排序 | `POST /api/v1/ledger/categories/reorder` | activity:write、categories:write | `ledgerCreateCategoriesReorder` |
 | 還原預設分類 | `POST /api/v1/ledger/categories/restore-defaults` | batch:write、categories:write | `ledgerCreateCategoriesRestoreDefaults` |
 | 查詢單一分類 | `GET /api/v1/ledger/categories/{id}` | activity:read、categories:read | `ledgerGetCategoriesId` |
 | 取得某次信用卡還款的分配摘要（含「已與現況不符」判定） | `GET /api/v1/ledger/credit-card-repayment-summaries/{id}` | activity:read、accounts:read | `ledgerGetCreditCardRepaymentSummary` |
-| 取得儀表板資料 | `GET /api/v1/ledger/dashboard` | reports:read、accounts:read、transactions:read、investments:read、invoices:read | `ledgerGetDashboard` |
+| 取得儀表板資料 | `GET /api/v1/ledger/dashboard` | reports:read、planning:read、accounts:read、transactions:read、investments:read、invoices:read | `ledgerGetDashboard` |
 | 取得所選帳本的匯率清單與設定 | `GET /api/v1/ledger/exchange-rates` | rates:read | `ledgerGetExchangeRates` |
 | 取代所選帳本全部外幣匯率 | `PUT /api/v1/ledger/exchange-rates` | batch:write、rates:write、rates:read | `ledgerSetExchangeRates` |
 | 同步所選帳本的匯率 | `POST /api/v1/ledger/exchange-rates/refresh` | batch:write、rates:write、rates:read | `ledgerRefreshExchangeRates` |
@@ -50,17 +50,17 @@
 | 查詢單一幣別匯率 | `GET /api/v1/ledger/exchange-rates/{currency}` | rates:read | `ledgerGetExchangeRatesCurrency` |
 | 更新單一幣別匯率 | `PUT /api/v1/ledger/exchange-rates/{currency}` | rates:write | `ledgerUpdateExchangeRatesCurrency` |
 | 取得儲蓄目標清單（含進度與預估達成日） | `GET /api/v1/ledger/goals` | planning:read、accounts:read、transactions:read | `ledgerGetSavingsGoals` |
-| 新增儲蓄目標 | `POST /api/v1/ledger/goals` | planning:write | `ledgerCreateSavingsGoal` |
+| 新增儲蓄目標 | `POST /api/v1/ledger/goals` | planning:write、accounts:read、transactions:read | `ledgerCreateSavingsGoal` |
 | 刪除儲蓄目標 | `DELETE /api/v1/ledger/goals/{id}` | planning:write | `ledgerDeleteSavingsGoal` |
 | 取得單一儲蓄目標（含進度） | `GET /api/v1/ledger/goals/{id}` | planning:read、accounts:read、transactions:read | `ledgerGetSavingsGoal` |
-| 更新儲蓄目標（不變更起算日） | `PUT /api/v1/ledger/goals/{id}` | planning:write | `ledgerUpdateSavingsGoal` |
-| 取得首頁資料 | `GET /api/v1/ledger/home` | reports:read、transactions:read、accounts:read、investments:read、invoices:read | `ledgerGetHome` |
+| 更新儲蓄目標（不變更起算日） | `PUT /api/v1/ledger/goals/{id}` | planning:write、accounts:read、transactions:read | `ledgerUpdateSavingsGoal` |
+| 取得首頁資料 | `GET /api/v1/ledger/home` | reports:read、planning:read、transactions:read、accounts:read、investments:read、invoices:read | `ledgerGetHome` |
 | 列出匯入進度 | `GET /api/v1/ledger/imports/progress` | activity:read | `ledgerGetImportsProgress` |
 | 取得總資產走勢 | `GET /api/v1/ledger/net-worth` | reports:read、accounts:read、investments:read | `ledgerGetNetWorth` |
 | 匯入對帳單並執行比對 | `POST /api/v1/ledger/reconciliation/import` | reconciliation:write、transactions:read | `ledgerCreateReconciliationImport` |
 | 刪除對帳匯入設定檔 | `DELETE /api/v1/ledger/reconciliation/profiles` | reconciliation:write | `ledgerDeleteReconciliationProfiles` |
 | 列出對帳匯入設定檔 | `GET /api/v1/ledger/reconciliation/profiles` | reconciliation:read | `ledgerGetReconciliationProfiles` |
-| 新增對帳匯入設定檔 | `POST /api/v1/ledger/reconciliation/profiles` | reconciliation:write | `ledgerCreateReconciliationProfiles` |
+| 儲存對帳匯入設定檔 | `POST /api/v1/ledger/reconciliation/profiles` | reconciliation:write | `ledgerCreateReconciliationProfiles` |
 | 列出對帳工作階段 | `GET /api/v1/ledger/reconciliation/sessions` | reconciliation:read | `ledgerGetReconciliationSessions` |
 | 查詢單一對帳工作階段 | `GET /api/v1/ledger/reconciliation/sessions/{sessionId}` | reconciliation:read | `ledgerGetReconciliationSessionsSessionid` |
 | 取得固定收支清單 | `GET /api/v1/ledger/recurring` | planning:read、transactions:read | `ledgerGetRecurring` |

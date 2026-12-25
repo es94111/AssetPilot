@@ -20,7 +20,7 @@ type handlers struct{ d *core.Deps }
 func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("reports", "GET /api/calendar", d.Access.User(handlers{d}.show))
 
-	apitoken.BindLedger(rt, d, "GET /api/calendar", handlers{d}.show, apitoken.ReportsRead, apitoken.TransactionsRead, apitoken.InvestmentsRead)
+	apitoken.BindLedger(rt, d, "GET /api/calendar", handlers{d}.show, apitoken.ReportsRead, apitoken.PlanningRead, apitoken.TransactionsRead, apitoken.InvestmentsRead) // 有固定收支的排程
 }
 
 type apiError struct {

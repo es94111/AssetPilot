@@ -8,6 +8,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
@@ -85,6 +86,20 @@ func BindLedger(rt *httpapi.Router, d *core.Deps, pattern string, next access.Ha
 	})
 }
 
+// completeBodies 是整筆覆寫的修改：沒有送的欄位會清空或改回預設值，伺服器照樣回 200。
+// 網頁的表單一定會送出全部欄位，程式和 AI 卻常常只送想改的那一個。所以這裡要求每個欄位都明確寫出來，不需要的送 null。
+// tools/ledger_contract.py 由這份清單產生 OpenAPI 和 MCP 工具的必填欄位，每一項要寫在同一行。
+var completeBodies = map[string][]string{
+	"budgets/{id}":            {"amount", "yearMonth", "categoryId"},
+	"goals/{id}":              {"name", "targetAmount", "targetDate", "accountId", "categoryId"},
+	"recurring/{id}":          {"amount", "currency", "fxRate", "fxFee", "categoryId", "accountId", "frequency", "startDate", "note"},
+	"repayment-plans/{id}":    {"name", "principal", "annualRatePercent", "periods", "startDate", "accountId"},
+	"stock-dividends/{id}":    {"date", "cashDividend", "stockDividendShares", "accountId", "note"},
+	"stock-recurring/{id}":    {"stockId", "amount", "frequency", "startDate", "accountId", "note"},
+	"stock-transactions/{id}": {"date", "type", "shares", "price", "fee", "tax", "note"},
+	"transactions/{txId}":     {"type", "date", "originalAmount", "currency", "fxRate", "categoryId", "accountId", "note", "excludeFromStats"},
+}
+
 // 一律在標頭或網址選擇帳本。重複、相互矛盾或空白都應拒絕，不能默默改用個人帳本。
 func checkSelection(r *http.Request) error {
 	h, q := r.Header.Values("X-Ledger-Id"), QueryValues(r, "ledgerId")
@@ -118,7 +133,11 @@ func validateLedgerBody(r *http.Request, suffix string) error {
 		return Reject(413, "PayloadTooLarge", "請求內容過大")
 	}
 	r.Body = io.NopCloser(bytes.NewReader(raw))
-	if len(raw) == 0 && suffix != "exchange-rates/settings" {
+	var complete []string
+	if r.Method == http.MethodPut {
+		complete = completeBodies[suffix]
+	}
+	if len(raw) == 0 && suffix != "exchange-rates/settings" && complete == nil {
 		return nil
 	}
 	if ct := r.Header.Get("Content-Type"); ct != "" {
@@ -139,6 +158,10 @@ func validateLedgerBody(r *http.Request, suffix string) error {
 		if strings.EqualFold(key, "ledgerId") {
 			return Reject(400, "ValidationError", "請用 X-Ledger-Id 或網址的 ledgerId 指定帳本")
 		}
+	}
+	missing := slices.DeleteFunc(slices.Clone(complete), func(key string) bool { _, sent := body[key]; return sent })
+	if len(missing) > 0 {
+		return Reject(400, "ValidationError", "這個修改會覆寫整筆資料，請先查詢原本的內容，再把所有欄位一起送出，不需要的送 null。缺少 "+strings.Join(missing, "、"))
 	}
 	return nil
 }

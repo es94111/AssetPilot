@@ -24,6 +24,7 @@ const (
 	maxBody     = 64 << 10 // 與 apitoken.ReadBody 一致
 	maxQuery    = 16 << 10
 	maxResponse = 4 << 20
+	maxReason   = 500 // 拒絕的原因最多給 AI 看幾個字
 )
 
 type api struct {
@@ -50,7 +51,6 @@ func newAPI(base, token string, writes bool) (*api, error) {
 	return &api{
 		origin: u.Scheme + "://" + u.Host, token: token, allowWrites: writes,
 		client: &http.Client{
-			Timeout:       20 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 			Transport: &http.Transport{
 				MaxResponseHeaderBytes: 64 << 10,
@@ -72,6 +72,21 @@ var (
 	errInput = errors.New("工具參數不符合規格，請檢查欄位、型別與必填項目")
 )
 
+// 期限由 send 依讀寫決定。同步股利每查一年要兩秒，正式站前面的 Cloudflare 最多等 100 秒。
+var readTimeout, writeTimeout = 20 * time.Second, 95 * time.Second
+
+// refusal 是伺服器明確拒絕的請求，沒有寫入任何資料。其他錯誤都不知道有沒有寫進去。
+type refusal struct{ error }
+
+// badInput 說明哪裡不符合規格，AI 才能自己改正。內容只有規格的欄位名稱和 AI 自己填的值。
+func badInput(err error) error {
+	text := err.Error()
+	if i := strings.LastIndex(text, "validating "); i >= 0 { // 只留最裡面、真正有問題的那一層
+		text = text[i+len("validating "):]
+	}
+	return fmt.Errorf("%w。%s", errInput, clean(text))
+}
+
 func (op operation) prepare(raw []byte) (request, error) {
 	if len(raw) == 0 {
 		raw = []byte("{}")
@@ -83,8 +98,8 @@ func (op operation) prepare(raw []byte) (request, error) {
 	if op.Method != http.MethodGet && args["confirm"] != true {
 		return request{}, errors.New("寫入前須先取得使用者同意，並明確提供 confirm=true")
 	}
-	if op.validator.Validate(args) != nil {
-		return request{}, errInput
+	if err := op.validator.Validate(args); err != nil {
+		return request{}, badInput(err)
 	}
 	call := request{path: op.Path}
 	for k, v := range args {
@@ -187,6 +202,12 @@ func (a *api) send(ctx context.Context, method string, call request) ([]byte, er
 	if method != http.MethodGet && !a.allowWrites {
 		return nil, errors.New("本機轉接器目前只允許讀取")
 	}
+	timeout := writeTimeout
+	if method == http.MethodGet {
+		timeout = readTimeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, a.origin+call.path, bytes.NewReader(call.body))
 	if err != nil {
 		return nil, errInput
@@ -205,7 +226,11 @@ func (a *api) send(ctx context.Context, method string, call request) ([]byte, er
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("AssetPilot 回應 HTTP %d", resp.StatusCode)
+		err := fmt.Errorf("AssetPilot 回應 HTTP %d%s", resp.StatusCode, a.reason(resp))
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+			return nil, refusal{err}
+		}
+		return nil, err
 	}
 	if resp.StatusCode == http.StatusNoContent {
 		return []byte("null"), nil
@@ -219,6 +244,41 @@ func (a *api) send(ctx context.Context, method string, call request) ([]byte, er
 		return nil, errors.New("AssetPilot 回應內容無法安全顯示")
 	}
 	return raw, nil
+}
+
+// reason 是伺服器拒絕的原因，例如「交易必須指派至子分類」。只取 4xx 的固定欄位，其他錯誤可能帶有內部細節。
+func (a *api) reason(resp *http.Response) string {
+	contentType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	if resp.StatusCode < 400 || resp.StatusCode >= 500 || contentType != "application/json" {
+		return ""
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err != nil || len(raw) > maxBody || a.containsToken(raw) {
+		return ""
+	}
+	var body map[string]any
+	if json.Unmarshal(raw, &body) != nil {
+		return ""
+	}
+	var parts []string
+	for _, key := range []string{"error", "message", "code", "field"} {
+		if text, _ := body[key].(string); text != "" && !slices.Contains(parts, text) {
+			parts = append(parts, text)
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "：" + clean(strings.Join(parts, "｜"))
+}
+
+// clean 把說明整理成一行並限制長度。
+func clean(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > maxReason {
+		return string(r[:maxReason]) + "…"
+	}
+	return s
 }
 
 // 即使錯誤設定的站點在成功回應中反射驗證標頭，也不可把權杖交給模型。

@@ -18,7 +18,7 @@ func TestLedgerToolRoundTrip(t *testing.T) {
 	testdb.User(t, s, "planner")
 	const token = "ap_api_fixture_planning"
 	testdb.Exec(t, s, `INSERT INTO api_tokens (id, user_id, name, token_hash, token_prefix, scopes, created_at, last_used_at, expires_at, revoked_at)
-		VALUES ('plan', 'planner', 'test', $1, 'test', 'planning:read planning:write', 1, 0, 0, 0)`, fmt.Sprintf("%x", sha256.Sum256([]byte(token))))
+		VALUES ('plan', 'planner', 'test', $1, 'test', 'planning:read planning:write transactions:read', 1, 0, 0, 0)`, fmt.Sprintf("%x", sha256.Sum256([]byte(token))))
 	site := httptest.NewServer(testapp.New(t, s, testapp.Options{}).Handler)
 	t.Cleanup(site.Close)
 	api, err := newAPI(site.URL, token, true)
@@ -44,7 +44,7 @@ func TestLedgerToolRoundTrip(t *testing.T) {
 	if retry := call(t, cs, "ledgerCreateBudget", create, false); !strings.Contains(retry, `"inserted":false`) {
 		t.Fatalf("未辨識重送 %s", retry)
 	}
-	call(t, cs, "ledgerUpdateBudgetsId", fmt.Sprintf(`{"id":%q,"body":{"amount":456,"yearMonth":"2030-01"},"confirm":true}`, budget.ID), false)
+	call(t, cs, "ledgerUpdateBudgetsId", fmt.Sprintf(`{"id":%q,"body":{"amount":456,"yearMonth":"2030-01","categoryId":null},"confirm":true}`, budget.ID), false)
 	const query = `{"query":{"yearMonth":"2030-01"}}`
 	if out := call(t, cs, "ledgerGetBudgets", query, false); !strings.Contains(out, `"amount":456`) {
 		t.Fatalf("更新後查詢失敗 %s", out)

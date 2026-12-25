@@ -37,15 +37,16 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("budgets", "PUT /api/goals/{id}", a.LedgerWrite(h.updateGoal))
 	rt.API("budgets", "DELETE /api/goals/{id}", a.LedgerWrite(h.removeGoal))
 
-	apitoken.BindLedger(rt, d, "GET /api/budgets", h.list, apitoken.PlanningRead)
+	apitoken.BindLedger(rt, d, "GET /api/budgets", h.list, apitoken.PlanningRead, apitoken.TransactionsRead) // used 是支出合計
 	apitoken.BindLedger(rt, d, "POST /api/budgets", h.create, apitoken.PlanningWrite)
 	apitoken.BindLedger(rt, d, "GET /api/budgets/{id}", h.get, apitoken.PlanningRead)
 	apitoken.BindLedger(rt, d, "PUT /api/budgets/{id}", h.update, apitoken.PlanningWrite)
 	apitoken.BindLedger(rt, d, "DELETE /api/budgets/{id}", h.remove, apitoken.PlanningWrite)
 	apitoken.BindLedger(rt, d, "GET /api/goals", h.listGoals, apitoken.PlanningRead, apitoken.AccountsRead, apitoken.TransactionsRead)
-	apitoken.BindLedger(rt, d, "POST /api/goals", h.createGoal, apitoken.PlanningWrite)
+	// 回應裡的已存金額由帳戶餘額或分類支出算出來，和查詢要求相同的讀取權限。
+	apitoken.BindLedger(rt, d, "POST /api/goals", h.createGoal, apitoken.PlanningWrite, apitoken.AccountsRead, apitoken.TransactionsRead)
 	apitoken.BindLedger(rt, d, "GET /api/goals/{id}", h.getGoal, apitoken.PlanningRead, apitoken.AccountsRead, apitoken.TransactionsRead)
-	apitoken.BindLedger(rt, d, "PUT /api/goals/{id}", h.updateGoal, apitoken.PlanningWrite)
+	apitoken.BindLedger(rt, d, "PUT /api/goals/{id}", h.updateGoal, apitoken.PlanningWrite, apitoken.AccountsRead, apitoken.TransactionsRead)
 	apitoken.BindLedger(rt, d, "DELETE /api/goals/{id}", h.removeGoal, apitoken.PlanningWrite)
 }
 

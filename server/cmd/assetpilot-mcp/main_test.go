@@ -200,6 +200,51 @@ func TestNoRedirectOrSensitiveErrors(t *testing.T) {
 	}
 }
 
+// 4xx 的原因要轉給 AI，但不能帶出憑證。其他錯誤不知道有沒有寫入，要提醒先查詢。
+func TestRefusalReason(t *testing.T) {
+	cs := session(t, true, func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, "/api/v1/ledger/goals/")
+		status, body := map[string]int{"broken": 502}[id], map[string]string{
+			"reason": `{"error":"目標\n日期無效","message":"請改用 YYYY-MM-DD","code":"ValidationError","field":"targetDate","detail":"內部細節"}`,
+			"echo":   `{"error":"` + testToken + `"}`,
+			"long":   `{"error":"` + strings.Repeat("長", 5000) + `"}`,
+			"text":   `內部細節`,
+			"broken": `{"error":"內部細節"}`,
+		}[id]
+		if id == "text" {
+			w.Header().Set("Content-Type", "text/plain")
+		}
+		w.WriteHeader(max(status, 422))
+		_, _ = io.WriteString(w, body)
+	})
+	for id, want := range map[string]string{
+		"reason": "AssetPilot 回應 HTTP 422：目標 日期無效｜請改用 YYYY-MM-DD｜ValidationError｜targetDate",
+		"echo":   "AssetPilot 回應 HTTP 422", "text": "AssetPilot 回應 HTTP 422",
+		"broken": "AssetPilot 回應 HTTP 502。請先查詢結果，避免重複寫入",
+		"long":   "AssetPilot 回應 HTTP 422：" + strings.Repeat("長", maxReason) + "…",
+	} {
+		if got := call(t, cs, "put", fmt.Sprintf(`{"id":%q,"body":{"amount":1},"confirm":true}`, id), true); got != want {
+			t.Errorf("%s 得到 %.200s", id, got)
+		}
+	}
+	if got := call(t, cs, "put", `{"id":"g","body":{},"confirm":true}`, true); !strings.Contains(got, `missing properties: ["amount"]`) || strings.Contains(got, "root") {
+		t.Errorf("少填欄位時要說明是哪一個：%s", got)
+	}
+}
+
+// 同步股利這類寫入會超過讀取的期限。
+func TestWritesMayTakeLonger(t *testing.T) {
+	old := readTimeout
+	readTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { readTimeout = old })
+	cs := session(t, true, func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+		_, _ = io.WriteString(w, `{"ok":true}`)
+	})
+	call(t, cs, "get", `{"id":"g"}`, true)
+	call(t, cs, "put", `{"id":"g","body":{"amount":1},"confirm":true}`, false)
+}
+
 func TestStartupFailsClosed(t *testing.T) {
 	for _, body := range []string{`{}`, `{"token":{"scopes":null}}`, `{"token":{"scopes":"planning:read"}}`, "bad response"} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

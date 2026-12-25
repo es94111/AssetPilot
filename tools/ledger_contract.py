@@ -20,6 +20,12 @@ EXCLUDED = ("/api/v1/webhooks", "/api/v1/invoices/settings")
 EXCLUDED_ENDS = ("/export", "/file")
 EXCLUDED_ACTIONS = {("post", PREFIX + "transactions/{txId}/attachments"),
                     ("post", PREFIX + "transactions/receipt-ocr")}
+# This older operation also replaces the whole record, but its server contract cannot change any more.
+# Only the bridge asks for every field.
+TOOL_COMPLETE = {("patch", "/api/v1/transactions/{id}"): ["type", "date", "originalAmount", "currency", "fxRate",
+                                                          "categoryId", "accountId", "note", "excludeFromStats"]}
+V1_RATE = "一單位外幣換多少台幣。getV1Transaction 的回應沒有匯率，外幣交易請先用 ledgerGetTransactionsTxid 查，原樣送回。null 代表改用帳本目前的匯率"
+WHOLE = "會覆寫整筆資料。請先查詢原本的內容，再把所有欄位一起送出，不需要的送 null。缺少欄位會被拒絕。"
 
 
 def bindings():
@@ -38,6 +44,19 @@ def bindings():
             if not scopes or (path, method.lower()) in result:
                 raise ValueError(line)
             result[path, method.lower()] = scopes
+    return result
+
+
+def complete_bodies():
+    """Fields the server insists on when an update replaces the whole record."""
+    source = (INTERNAL / "apitoken/ledger_api.go").read_text(encoding="utf8")
+    source = source.split("var completeBodies = map[string][]string{", 1)[1].split("\n}", 1)[0]
+    result = {}
+    for line in source.strip().splitlines():
+        suffix, *fields = re.findall(r'"([^"]+)"', line)
+        result[suffix] = fields
+    if not result:
+        raise ValueError("Missing complete bodies")
     return result
 
 
@@ -65,7 +84,8 @@ def json_schema(doc, obj):
         if key in obj:
             schema[key] = obj[key]
     if "properties" in obj:
-        schema["properties"] = {k: json_schema(doc, v) for k, v in obj["properties"].items() if k != "ledgerId"}
+        schema["properties"] = {k: json_schema(doc, v) for k, v in obj["properties"].items()
+                                if k != "ledgerId" and not resolve(doc, v).get("deprecated")}
     if "items" in obj:
         schema["items"] = json_schema(doc, obj["items"])
     for key in ("oneOf", "anyOf", "allOf"):
@@ -76,6 +96,19 @@ def json_schema(doc, obj):
     if obj.get("additionalProperties") is False:
         schema["additionalProperties"] = False
     return schema
+
+
+def flatten(schema):
+    """Merge allOf objects into one. Some MCP clients show or enforce only the top level."""
+    parts = [flatten(x) for x in schema.get("allOf", [])]
+    if not parts or any(set(x) - {"type", "properties", "required", "description"} for x in parts):
+        return schema
+    merged = {k: v for k, v in schema.items() if k != "allOf"}
+    for part in parts:
+        merged.setdefault("description", part.get("description", ""))
+        merged["properties"] = {**merged.get("properties", {}), **part.get("properties", {})}
+        merged["required"] = list(dict.fromkeys(merged.get("required", []) + part.get("required", [])))
+    return {k: v for k, v in merged.items() if v or k == "properties"}
 
 
 def object_schema(props, required):
@@ -113,14 +146,25 @@ def tool(doc, path, method, op):
             required.append("query")
     if "requestBody" in op:
         body = resolve(doc, op["requestBody"])
-        props["body"] = json_schema(doc, body["content"]["application/json"]["schema"])
+        props["body"] = flatten(json_schema(doc, body["content"]["application/json"]["schema"]))
         props["body"]["type"] = "object"
+        if (method, path) in TOOL_COMPLETE:
+            props["body"].pop("anyOf")
+            props["body"]["properties"].pop("amount")
+            props["body"]["properties"]["fxRate"]["description"] = V1_RATE
+            props["body"]["required"] = TOOL_COMPLETE[method, path]
         if body.get("required"):
             required.append("body")
     if method != "get":
         props["confirm"] = {"type": "boolean", "const": True, "description": "請先列明帳本、對象與影響，取得本人確認再執行。"}
         required.append("confirm")
-    desc = op["summary"] + "。" + method.upper() + " " + path
+    desc = op["summary"] + "。"
+    if (method, path) in TOOL_COMPLETE:
+        desc += WHOLE
+    # The first line of a generated description repeats the scopes below.
+    notes = op.get("description", "").strip().split("\n")
+    desc += " ".join(x.strip() for x in (notes[1:] if path.startswith(PREFIX) else notes)).strip()
+    desc += ("" if desc.endswith("。") else "。") + method.upper() + " " + path
     if op["x-required-scopes"]:
         desc += "。需要 " + "、".join(op["x-required-scopes"])
     if method != "get":
@@ -131,7 +175,7 @@ def tool(doc, path, method, op):
 
 
 def aliases(doc):
-    paths = {}
+    paths, complete = {}, complete_bodies()
     for (path, method), scopes in sorted(bindings().items()):
         source = doc["paths"][path][method]
         ptr = "#/paths/" + path.replace("/", "~1") + "/" + method
@@ -153,11 +197,37 @@ def aliases(doc):
         op["parameters"] = params
         if "requestBody" in source:
             op["requestBody"] = source["requestBody"] if "$ref" in source["requestBody"] else {"$ref": ptr + "/requestBody"}
+        if method == "put" and path[5:] in complete:
+            fields = complete.pop(path[5:])
+            known = flatten(json_schema(doc, resolve(doc, source["requestBody"])["content"]["application/json"]["schema"]))
+            if set(fields) - set(known["properties"]):
+                raise ValueError(f"Undocumented fields: {path} {set(fields) - set(known['properties'])}")
+            op["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"allOf": [
+                {"$ref": ptr + "/requestBody/content/application~1json/schema"}, {"type": "object", "required": fields}]}}}}
+            first, _, rest = op["description"].partition("\n")
+            op["description"] = first + "\n" + WHOLE + ("\n" + rest if rest else "")
         op["responses"] = {str(k): v if "$ref" in v else {"$ref": ptr + "/responses/" + str(k)}
                            for k, v in source["responses"].items()}
+        def refuse(text):
+            return {"description": text, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/V1ErrorResponse"}}}}
         for code, text in [("401", "權杖無效或已撤銷"), ("403", "權限不足或帳本唯讀"), ("429", "超過額度，請依 Retry-After 等候")]:
-            op["responses"][code] = {"description": text, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/V1ErrorResponse"}}}}
+            op["responses"][code] = refuse(text)
+        # The Token entrance checks the ledger and the body before the handler shared with the web runs.
+        for code, text in [("400", "參數或帳本的指定方式有誤"), ("404", "找不到資料，或不是這本帳本的成員")]:
+            known = resolve(doc, op["responses"].get(code, {}))
+            fields = resolve(doc, known["content"]["application/json"]["schema"]).get("required", ["error"]) if "content" in known else []
+            if "error" not in fields:
+                op["responses"][code] = refuse(text)
+            elif fields != ["error"]:  # The handler has its own shape, for example the quote lookup.
+                shape = resolve(doc, known["content"]["application/json"]["schema"])
+                shape = {"type": "object", "required": ["error"], "properties": {**shape["properties"], "code": {"type": "string"}}}
+                op["responses"][code] = {"description": known["description"], "content": {"application/json": {"schema": shape}}}
+        if method != "get":
+            for code, text in [("413", "請求內容過大"), ("415", "內容類型不支援")]:
+                op["responses"].setdefault(code, refuse(text))
         paths.setdefault(PREFIX + path[5:], {})[method] = op
+    if complete:
+        raise ValueError(f"Unknown complete bodies: {list(complete)}")
     return paths
 
 

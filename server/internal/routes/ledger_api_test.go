@@ -43,7 +43,16 @@ func TestLedgerAPIGrants(t *testing.T) {
 	grant("investments:read")
 	call("GET", "stock-performance?format=XLSX", "", 403)
 	call("GET", "stock-performance?format=csv", "", 403)
+	// 預算清單有支出合計，儲蓄目標的回應有帳戶餘額，只有規劃權限都不能看。
 	grant("planning:read planning:write")
+	call("GET", "budgets", "", 403)
+	call("POST", "goals", `{"name":"旅費","targetAmount":5000,"targetDate":"2030-01-01"}`, 403)
+	call("PUT", "goals/savings_goals-id-jia", "{}", 403)
+	grant("reports:read transactions:read accounts:read investments:read invoices:read")
+	for _, page := range []string{"home", "dashboard", "calendar"} { // 有預算、儲蓄目標與固定收支
+		call("GET", page, "", 403)
+	}
+	grant("planning:read planning:write transactions:read")
 	call("GET", "budgets?ledgerId=%EF%BB%BF", "", 400)
 	call("GET", "budgets?ledgerId=personal:jia&ledgerId=personal:jia", "", 400)
 	call("POST", "budgets", `{"amount":321,"yearMonth":"2030-01"}`, 415, "Content-Type", "text/plain")

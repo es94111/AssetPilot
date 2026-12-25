@@ -66,11 +66,14 @@ func TestRepositoryContract(t *testing.T) {
 	req := httptest.NewRequest("GET", "/api/transactions/test", nil)
 	res := &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}}
 	inspect := check.inspect("A")
-	inspect("unclassified", req, res, []byte(`{"categoryId":null,"fxRate":"1"}`))
+	const unclassified = `{"id":"t","accountId":null,"toAccountId":null,"type":"expense","amount":1,"currency":"TWD","originalAmount":1,"fxRate":"1","fxFee":null,"twdAmount":1,
+		"date":"2026-12-26","categoryId":null,"note":"","excludeFromStats":false,"isFxFee":false,"linkedId":"","sourceRecurringId":null,"sourceRecurringName":null,"scheduledDate":null,
+		"createdAt":1,"updatedAt":1,"tags":[],"attachments":[]}`
+	inspect("unclassified", req, res, []byte(unclassified))
 	if err := check.result(1); err != nil {
 		t.Fatal(err)
 	}
-	inspect("wrong-type", req, res, []byte(`{"categoryId":false,"fxRate":"1"}`))
+	inspect("wrong-type", req, res, []byte(strings.Replace(unclassified, `"categoryId":null`, `"categoryId":false`, 1)))
 	if err := check.result(2); err == nil {
 		t.Fatal("categoryId must be a string or null")
 	}

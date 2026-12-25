@@ -18,7 +18,7 @@
 
 ## 從唯讀開始
 
-1. 本人在「設定 → API 整合」建立一組有期限的 API Token。只勾這項工作需要的權限。先試查預算只需 `planning:read`。舊 Token 不會自動取得任何新權限。
+1. 本人在「設定 → API 整合」建立一組有期限的 API Token。只勾這項工作需要的權限。先試查預算需要 `planning:read` 和 `transactions:read`，因為清單裡有當月支出合計。舊 Token 不會自動取得任何新權限。
 2. 由密碼管理器或啟動程序提供環境變數 `ASSETPILOT_URL` 和 `ASSETPILOT_API_TOKEN`。前者是網站根網址，例如 `https://finance.example.org`，不含 `/api`、帳密或查詢字串。請勿把 Token 寫在設定檔、網址、對話或版本庫。遠端 MCP 個人憑證、OAuth 權杖和 API Token 不能互換。
 3. 先查 `/api/v1/me` 的 `token.scopes`，再用 `/api/v1/ledgers` 選帳本和核對角色。
 
@@ -95,6 +95,22 @@ go build -o assetpilot-mcp ./cmd/assetpilot-mcp
 }
 ```
 
+**修改要送出完整內容。** 交易、預算、儲蓄目標、還款計畫、固定收支、股票交易、股利和定期定額的 `PUT` 會覆寫整筆資料。請先查詢原本的內容，只改想改的欄位，其他照查到的值一起送回，不需要的送 `null`。少送任何一個必填欄位，伺服器會回 400 並列出缺少的欄位，不會動到資料。外幣的金額要用查詢回應的 `originalAmount`，它的 `amount` 是台幣。
+
+例如把分類預算改成 400 元，`categoryId` 和 `yearMonth` 要照原本的值一起送。
+
+```json
+{
+  "name": "ledgerUpdateBudgetsId",
+  "arguments": {
+    "ledgerId": "shared",
+    "id": "<預算 ID>",
+    "body": {"amount":400,"yearMonth":"2030-01","categoryId":"<原本的分類 ID>"},
+    "confirm": true
+  }
+}
+```
+
 成功後記下回傳的 `id`，用 `ledgerGetBudgets` 查回。更新用 `ledgerUpdateBudgetsId`，刪除用 `ledgerDeleteBudget`。先讀最新資料，支援 `expectedUpdatedAt` 的操作帶上讀到的 `updatedAt`。支援 `clientRef` 的新增可使用每次操作獨立的 32 位小寫十六進位字串，重試相同操作才沿用。網路中斷、逾時或同步未回應時，先查結果，切勿直接重送扣款、批次修改或刪除。
 
 ## 限制與排錯
@@ -102,7 +118,10 @@ go build -o assetpilot-mcp ./cmd/assetpilot-mcp
 - 本機 MCP 有 17 個操作留給 API 處理，包括 5 個 Webhook、3 個發票連線設定、6 個檔案匯出、照片上傳與下載，以及收據辨識。投資績效工具只接受 JSON，直接用 API 下載 CSV、XLSX 還需要 `exports:read`。
 - 收據辨識會傳送影像至已設定的服務，可能產生費用。需同時具備 `receipts:recognize` 與 `attachments:read`。只回傳辨識草稿，請核對金額、幣別及日期再記帳。
 - 帳號登入、Passkey、金鑰與憑證管理、帳本成員及擁有權、管理後台、整站備份與還原、部分個人偏好仍使用網頁。這些操作不在帳本對照表內。本機 MCP 的操作走 API Token，網頁的 AI 標記和還原功能僅適用於標有對應紀錄的交易。
-- 新路徑的一般 JSON 本文上限 64 KiB。匯入、照片及收據辨識受 10 MiB 及各自更小的限制。照片上傳請用 `multipart/form-data`。本機 MCP 本文上限 64 KiB，查詢字串 16 KiB，JSON 回應 4 MiB，單次等候 20 秒。大量資料請分頁或直接用 API。
+- 新路徑的一般 JSON 本文上限 64 KiB。匯入、照片及收據辨識受 10 MiB 及各自更小的限制。照片上傳請用 `multipart/form-data`。本機 MCP 本文上限 64 KiB，查詢字串 16 KiB，JSON 回應 4 MiB，讀取等候 20 秒，寫入 95 秒。大量資料請分頁或直接用 API。同步股利每一個年度約需 2 秒，持有很久的股票請用 `year` 一次同步一年。
+- 全部權限都給時有 133 個工具。有些用戶端一次最多使用 128 個，例如 [VS Code](https://code.visualstudio.com/docs/agents/run/tools)。遇到數量上限時，只勾需要的權限，或在用戶端取消勾選用不到的工具。
+- 查詢不會補記到期的固定收支。平常不開網頁、只用 API 或 MCP 記帳時，請定期呼叫 `ledgerProcessRecurring`。
+- 伺服器拒絕時，本機 MCP 會把狀態碼、原因和欄位名稱一起回給 AI，例如「HTTP 400：交易必須指派至子分類」。
 - `400` 或 `415` 先查欄位、帳本和內容格式。`401` 核對憑證種類、有效期和撤銷狀態。`403` 核對全部必要權限及角色。`404` 核對部署版本、資源和帳本成員資格。`409` 請重讀最新資料。`413` 縮小請求。`429` 依 `Retry-After` 等候。直接使用 API 時請同時查看 HTTP 狀態、`code` 和 `error`，格式以各端點為準。
 - 停止使用時，回到「設定 → API 整合」撤銷 Token，並移除用戶端的環境變數。遠端 MCP 則到「設定 → AI 工具」中斷或撤銷。
 

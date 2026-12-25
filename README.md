@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-8.0.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-8.1.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
@@ -595,7 +595,7 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 
 ### API Token 與 Webhook（第三方自動化整合）
 
-先用[操作手冊](docs/ledger-api.md)查詢權限和帳本，再查[150 個公開操作與網頁對照表](docs/api-index.md)和 [OpenAPI 欄位規格](asset_openapi.yaml)。既有 37 個操作保留原有權限。新增的 113 個帳本操作使用 `/api/v1/ledger/`，須另外選取對應權限。舊版 v8.0.1 尚未提供這些擴充。
+先用[操作手冊](docs/ledger-api.md)查詢權限和帳本，再查[150 個公開操作與網頁對照表](docs/api-index.md)和 [OpenAPI 欄位規格](asset_openapi.yaml)。既有 37 個操作保留原有權限。新增的 113 個帳本操作使用 `/api/v1/ledger/`，須另外選取對應權限。v8.1.0 起提供。
 
 - **API Token**：於 `POST /api/user/api-tokens` 建立，明文僅回傳一次，儲存時只留 SHA-256 雜湊；
   各 Token 可選擇 28 種權限中的必要項目，以

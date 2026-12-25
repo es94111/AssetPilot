@@ -27,7 +27,7 @@ func TestRunNow(t *testing.T) {
 	s.want("root", "POST", admins+"/missing/run-now", "", 404, fail("排程不存在"))
 	s.want("root", "POST", run, "", 200, completed)
 	letters := s.sent()
-	if len(letters) != 1 || letters[0].To[0] != "u1@example.test" || letters[0].Subject != "每日收支報表｜2026-12-22（週二）" || !strings.HasPrefix(letters[0].HTML, "<!doctype html>") {
+	if len(letters) != 1 || letters[0].To[0] != "u1@example.test" || letters[0].Subject != "12/22（二）的收支整理好了｜每日收支報表" || !strings.HasPrefix(letters[0].HTML, "<!doctype html>") {
 		t.Fatalf("寄出 %.300v", letters)
 	}
 	if got, want := row(t, db, "d", "last_run || ' ' || updated_at || ' ' || last_summary"),
@@ -117,7 +117,7 @@ func TestFailedAndMonthly(t *testing.T) {
 	if r, err := s.service().RunNow(t.Context(), "again", "測試"); err != nil || r.Status != "completed" {
 		t.Errorf("下個月應再寄出：%+v %v", r, err)
 	}
-	if letters := s.sent(); len(letters) != 1 || letters[0].Subject != "每月收支報表｜2026-12" {
+	if letters := s.sent(); len(letters) != 1 || letters[0].Subject != "2026 年 12 月的收支整理好了｜每月收支報表" {
 		t.Errorf("寄出 %.200v", letters)
 	}
 }
@@ -132,7 +132,8 @@ func TestSharedLedgerAccess(t *testing.T) {
 	testdb.Exec(t, db, "UPDATE report_schedules SET ledger_id = 'team'")
 	testdb.Exec(t, db, `INSERT INTO transactions (id, user_id, type, amount, date, note, exclude_from_stats, created_at) VALUES ('t', 'team-data', 'expense', 4321, '2026-12-22', '共用帳本的支出', 0, 1)`)
 	s.want("root", "POST", admins+"/d/run-now", "", 200, completed)
-	if letters := s.sent(); len(letters) != 1 || !strings.Contains(letters[0].HTML, "共用帳本的支出") || !strings.Contains(letters[0].HTML, "TWD 4,321") {
+	if letters := s.sent(); len(letters) != 1 || !strings.Contains(letters[0].HTML, "共用帳本的支出") || !strings.Contains(letters[0].HTML, "−4,321") ||
+		!strings.Contains(letters[0].HTML, "家用") || !strings.HasSuffix(letters[0].Subject, "｜每日收支報表（家用）") {
 		t.Error("應寄出共用帳本的資料")
 	}
 	testdb.Exec(t, db, "UPDATE ledger_members SET role = 'viewer' WHERE user_id = 'u1' AND ledger_id = 'team'")

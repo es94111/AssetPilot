@@ -314,6 +314,56 @@ func (q *Queries) StatsReportInsertSchedule(ctx context.Context, arg StatsReport
 	return i, err
 }
 
+const statsReportLargest = `-- name: StatsReportLargest :many
+SELECT t.type, t.amount, t.date, COALESCE(t.note, '')::text AS note, COALESCE(c.name, '')::text AS category
+  FROM transactions t
+  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+ WHERE t.user_id = $1 AND t.type = 'expense' AND t.date >= $2::text AND t.date <= $3::text AND t.exclude_from_stats = 0
+ ORDER BY t.amount DESC, t.date DESC, t.created_at DESC, t.id
+ LIMIT 3
+`
+
+type StatsReportLargestParams struct {
+	UserID      string
+	PeriodStart string
+	PeriodEnd   string
+}
+
+type StatsReportLargestRow struct {
+	Type     string
+	Amount   float64
+	Date     string
+	Note     string
+	Category string
+}
+
+// 週報與月報列出金額最大的幾筆支出。
+func (q *Queries) StatsReportLargest(ctx context.Context, arg StatsReportLargestParams) ([]StatsReportLargestRow, error) {
+	rows, err := q.db.Query(ctx, statsReportLargest, arg.UserID, arg.PeriodStart, arg.PeriodEnd)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StatsReportLargestRow{}
+	for rows.Next() {
+		var i StatsReportLargestRow
+		if err := rows.Scan(
+			&i.Type,
+			&i.Amount,
+			&i.Date,
+			&i.Note,
+			&i.Category,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const statsReportLegacyDisableOthers = `-- name: StatsReportLegacyDisableOthers :exec
 UPDATE report_schedules SET enabled = 0, updated_at = $1
  WHERE freq = $2 AND NOT (user_id = ANY($3::text[]))
@@ -440,6 +490,48 @@ type StatsReportMonthFailedParams struct {
 func (q *Queries) StatsReportMonthFailed(ctx context.Context, arg StatsReportMonthFailedParams) error {
 	_, err := q.db.Exec(ctx, statsReportMonthFailed, arg.Message, arg.ID)
 	return err
+}
+
+const statsReportMonths = `-- name: StatsReportMonths :many
+SELECT left(date, 7)::text AS month,
+       COALESCE(SUM(amount) FILTER (WHERE type = 'income'), 0)::numeric AS income,
+       COALESCE(SUM(amount) FILTER (WHERE type = 'expense'), 0)::numeric AS expense
+  FROM transactions
+ WHERE user_id = $1 AND type IN ('income', 'expense') AND date >= $2::text AND date <= $3::text AND exclude_from_stats = 0
+ GROUP BY 1 ORDER BY 1
+`
+
+type StatsReportMonthsParams struct {
+	UserID   string
+	FromDate string
+	ToDate   string
+}
+
+type StatsReportMonthsRow struct {
+	Month   string
+	Income  float64
+	Expense float64
+}
+
+// 月報的最近幾個月。沒有收支的月份不會列出。
+func (q *Queries) StatsReportMonths(ctx context.Context, arg StatsReportMonthsParams) ([]StatsReportMonthsRow, error) {
+	rows, err := q.db.Query(ctx, statsReportMonths, arg.UserID, arg.FromDate, arg.ToDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StatsReportMonthsRow{}
+	for rows.Next() {
+		var i StatsReportMonthsRow
+		if err := rows.Scan(&i.Month, &i.Income, &i.Expense); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const statsReportRecent = `-- name: StatsReportRecent :many

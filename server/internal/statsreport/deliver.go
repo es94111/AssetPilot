@@ -106,7 +106,11 @@ func (s *Service) run(ctx context.Context, id, trigger string, due func(dbq.Repo
 			Result{Status: "no_email_service", Failed: 1, Reason: "寄信服務未設定"})
 	}
 	// 內容在領取之前就寫好。計算失敗時還沒領取，下一次仍會再試。
-	email, err := s.Build(ctx, scope.OwnerID, row.Freq, zoneOr(scope.Timezone, user.Timezone), user.DisplayName, user.Email, a.at)
+	to := Reader{Name: user.DisplayName, Address: user.Email}
+	if scope.Shared {
+		to.Ledger = scope.Name
+	}
+	email, err := s.Build(ctx, scope.OwnerID, row.Freq, zoneOr(scope.Timezone, user.Timezone), to, a.at)
 	if err != nil {
 		return Result{}, err
 	}
@@ -258,7 +262,7 @@ func (s *Service) send(ctx context.Context, row dbq.ReportSchedule, to string, e
 	}
 	var out mailer.Delivery
 	if err == nil {
-		out, err = s.mail.SendStatsEmail(ctx, mailer.Message{To: to, Subject: email.Subject, HTML: email.HTML})
+		out, err = s.mail.SendStatsEmail(ctx, mailer.Message{To: to, Subject: email.Subject, HTML: email.HTML, Text: email.Text, Images: email.Images})
 	}
 	switch {
 	case errors.Is(err, mailer.ErrNotConfigured):

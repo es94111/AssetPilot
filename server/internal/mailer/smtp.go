@@ -1,6 +1,7 @@
 package mailer
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -92,7 +93,15 @@ func (s *Service) compose(m Message) (*mail.Msg, error) {
 	msg.Subject(newlines.Replace(m.Subject))
 	msg.SetDateWithValue(s.d.Now())
 	msg.SetMessageIDWithValue(ids.UUID() + from.Address[strings.LastIndex(from.Address, "@"):])
-	msg.SetBodyString(mail.TypeTextHTML, m.HTML)
+	if m.Text == "" {
+		msg.SetBodyString(mail.TypeTextHTML, m.HTML)
+	} else { // 信箱採用最後一個看得懂的版本，所以 HTML 放後面
+		msg.SetBodyString(mail.TypeTextPlain, m.Text)
+		msg.AddAlternativeString(mail.TypeTextHTML, m.HTML)
+	}
+	for _, image := range m.Images { // 識別碼要有角括號，否則有些信箱對不上 cid:
+		msg.EmbedReadSeeker(image.Name, bytes.NewReader(image.PNG), mail.WithFileContentID("<"+image.ID+">"), mail.WithFileContentType(pngType))
+	}
 	return msg, nil
 }
 

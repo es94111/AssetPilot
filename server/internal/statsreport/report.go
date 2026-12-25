@@ -11,7 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/accounts"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
+	"github.com/es94111/AssetPilot/server/internal/mailer"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
 	"github.com/es94111/AssetPilot/server/internal/reports"
@@ -23,9 +25,15 @@ type figures struct {
 	totals     dbq.StatsReportTotalsRow
 	accounts   []dbq.StatsReportAccountsRow
 	entries    []dbq.AccountsOwnerEntriesRow // 所有帳戶的交易
-	categories []topCategory
-	recent     []dbq.StatsReportRecentRow
-	days       []dbq.StatsReportDailyRow // 只有週報需要
+	categories []topCategory                 // 由大到小。日報是本月，週報與月報是這一期
+	recent     []dbq.StatsReportRecentRow    // 只有日報需要
+	daily      []dbq.StatsReportDailyRow     // 週報與月報每天的收支，沒有交易的日期不在裡面
+	largest    []dbq.StatsReportLargestRow   // 週報與月報最大的幾筆支出
+	months     []dbq.StatsReportMonthsRow    // 月報最近幾個月，包含這一期
+	goals      []goalProgress                // 週報與月報還在進行的存錢目標
+	budget     *float64                      // 總預算。日報與週報是本月，月報是上個月
+	count      int                           // 這一期的收支筆數
+	before     int                           // 前一期的收支筆數
 	stocks     []dbq.StatsReportStocksRow
 	trades     []dbq.StatsReportStockTradesRow
 	dividends  map[string][]stocks.DividendShares // 每檔股票的配股
@@ -55,12 +63,16 @@ type report struct {
 }
 
 // Email 是一封寫好的統計信。
-type Email struct{ Subject, HTML string }
+type Email struct {
+	Subject, HTML, Text string
+	Images              []mailer.Image
+}
 
-// Build 對應 buildUserStatsReport 加上 renderStatsEmailHtml。
-//
-// ownerID 是資料擁有者，name 與 address 是收件人。時區無效時回傳錯誤。
-func (s *Service) Build(ctx context.Context, ownerID, freq, timezone, name, address string, now time.Time) (Email, error) {
+// Reader 是收信的人。Ledger 是共用帳本的名稱，個人帳本是空字串。
+type Reader struct{ Name, Address, Ledger string }
+
+// Build 讀取一期的收支並寫成信。ownerID 是資料擁有者。時區無效時回傳錯誤。
+func (s *Service) Build(ctx context.Context, ownerID, freq, timezone string, to Reader, now time.Time) (Email, error) {
 	c, err := newCalendar(freq, timezone, now)
 	if err != nil {
 		return Email{}, err
@@ -76,14 +88,13 @@ func (s *Service) Build(ctx context.Context, ownerID, freq, timezone, name, addr
 	if err != nil {
 		return Email{}, err
 	}
-	return Email{Subject: r.subject(), HTML: r.html(name, address)}, nil
+	return r.email(to, config.MailLinkOrigin(s.d.Env))
 }
 
 func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, err error) {
 	q := dbq.New(tx)
-	month := c.month + "%"
 	if f.totals, err = q.StatsReportTotals(ctx, dbq.StatsReportTotalsParams{
-		UserID: owner, MonthPattern: month, CompareStart: c.compare.start, CompareEnd: c.compare.end,
+		UserID: owner, MonthPattern: c.month + "%", CompareStart: c.compare.start, CompareEnd: c.compare.end,
 		PeriodStart: c.period.start, PeriodEnd: c.period.end,
 	}); err != nil {
 		return f, err
@@ -94,25 +105,19 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 	if f.entries, err = q.AccountsOwnerEntries(ctx, owner); err != nil {
 		return f, err
 	}
-	// 月報列出上個月的支出分類，日報與週報列出本月。
-	from, to := c.month+"-01", c.month+"-31"
+	if err = f.loadSpending(ctx, tx, owner, c); err != nil {
+		return f, err
+	}
+	budgetMonth := c.month
 	if c.kind == monthly {
-		from, to = c.period.start, c.period.end
+		budgetMonth = c.period.start[:7]
 	}
-	if f.categories, err = topCategories(ctx, tx, owner, from, to); err != nil {
+	budget, err := q.HomeTotalBudget(ctx, dbq.HomeTotalBudgetParams{UserID: owner, YearMonth: budgetMonth})
+	if err != nil {
 		return f, err
 	}
-	if f.recent, err = q.StatsReportRecent(ctx, dbq.StatsReportRecentParams{
-		UserID: owner, PeriodStart: c.period.start, PeriodEnd: c.period.end,
-	}); err != nil {
-		return f, err
-	}
-	if c.kind == weekly {
-		if f.days, err = q.StatsReportDaily(ctx, dbq.StatsReportDailyParams{
-			UserID: owner, PeriodStart: c.period.start, PeriodEnd: c.period.end,
-		}); err != nil {
-			return f, err
-		}
+	if len(budget) > 0 && budget[0] >= 1 {
+		f.budget = &budget[0]
 	}
 	if f.stocks, err = q.StatsReportStocks(ctx, owner); err != nil {
 		return f, err
@@ -132,22 +137,107 @@ func load(ctx context.Context, tx pgx.Tx, owner string, c calendar) (f figures, 
 	return f, nil
 }
 
-// topCategory 是花最多的父分類。
+// loadSpending 讀取這一期的分類與明細。日報短，只列出每一筆；週報與月報看的是節奏和變化。
+func (f *figures) loadSpending(ctx context.Context, tx pgx.Tx, owner string, c calendar) error {
+	q := dbq.New(tx)
+	now, err := reports.LoadPeriod(ctx, tx, owner, c.period.start, c.period.end)
+	if err != nil {
+		return err
+	}
+	earlier, err := reports.LoadPeriod(ctx, tx, owner, c.compare.start, c.compare.end)
+	if err != nil {
+		return err
+	}
+	f.count, f.before = now.Count, earlier.Count
+	if c.kind == daily {
+		if f.recent, err = q.StatsReportRecent(ctx, dbq.StatsReportRecentParams{UserID: owner, PeriodStart: c.period.start, PeriodEnd: c.period.end}); err != nil {
+			return err
+		}
+		f.categories, err = monthCategories(ctx, tx, owner, c.month)
+		return err
+	}
+	if f.categories, err = topCategories(now, earlier); err != nil {
+		return err
+	}
+	if f.daily, err = q.StatsReportDaily(ctx, dbq.StatsReportDailyParams{UserID: owner, PeriodStart: c.period.start, PeriodEnd: c.period.end}); err != nil {
+		return err
+	}
+	if f.largest, err = q.StatsReportLargest(ctx, dbq.StatsReportLargestParams{UserID: owner, PeriodStart: c.period.start, PeriodEnd: c.period.end}); err != nil {
+		return err
+	}
+	if c.kind == monthly {
+		first := c.period.start
+		for range trendMonths - 1 {
+			first = monthBefore(first[:7]).start
+		}
+		if f.months, err = q.StatsReportMonths(ctx, dbq.StatsReportMonthsParams{UserID: owner, FromDate: first, ToDate: c.period.end}); err != nil {
+			return err
+		}
+	}
+	f.goals, err = loadGoals(ctx, tx, owner, c.period)
+	return err
+}
+
+// trendMonths 是月報往回看幾個月，包含這一期。
+const trendMonths = 6
+
+// goalProgress 是一個存錢目標到這一期最後一天為止的進度。
+type goalProgress struct {
+	accounts.GoalView
+	Gained  float64 // 這一期多了多少
+	Reached bool    // 在這一期達成
+}
+
+// loadGoals 列出還沒達成的目標，以及剛好在這一期達成的。更早達成的不用每次都提。
+func loadGoals(ctx context.Context, tx pgx.Tx, owner string, p period) (out []goalProgress, err error) {
+	list, err := accounts.ListGoals(ctx, tx, owner)
+	if err != nil {
+		return nil, err
+	}
+	for _, goal := range list {
+		if goal.StartDate > p.end || goal.TargetAmount < 1 {
+			continue
+		}
+		earlier, err := accounts.ViewGoal(ctx, tx, owner, goal, addDays(p.start, -1))
+		if err != nil {
+			return nil, err
+		}
+		if earlier.Achieved {
+			continue
+		}
+		view, err := accounts.ViewGoal(ctx, tx, owner, goal, p.end)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, goalProgress{view, view.ContributedAmount - earlier.ContributedAmount, view.Achieved})
+	}
+	slices.SortStableFunc(out, func(a, b goalProgress) int { return cmp.Compare(b.ProgressPercent, a.ProgressPercent) })
+	return out, nil
+}
+
+// topCategory 是一個父分類花了多少。
 type topCategory struct {
 	Name, Color string
 	Total       float64
+	Before      float64 // 前一期
 }
 
 const topCount = 5
 
-// topCategories 列出花最多的父分類，照發票拆分，和報表、首頁相同。
-func topCategories(ctx context.Context, tx pgx.Tx, owner, from, to string) ([]topCategory, error) {
-	period, err := reports.LoadPeriod(ctx, tx, owner, from, to)
+func monthCategories(ctx context.Context, tx pgx.Tx, owner, month string) ([]topCategory, error) {
+	p, err := reports.LoadPeriod(ctx, tx, owner, month+"-01", month+"-31")
 	if err != nil {
 		return nil, err
 	}
-	var out []topCategory
-	for _, c := range period.Categories {
+	return topCategories(p, reports.Period{})
+}
+
+// topCategories 由大到小列出這一期的父分類，照發票拆分，和報表、首頁相同。
+func topCategories(now, before reports.Period) (out []topCategory, err error) {
+	at := func(c reports.PeriodCategory) int {
+		return slices.IndexFunc(out, func(t topCategory) bool { return t.Name == c.Name && t.Color == c.Color })
+	}
+	for _, c := range now.Categories {
 		if c.Type != "expense" {
 			continue
 		}
@@ -155,14 +245,23 @@ func topCategories(ctx context.Context, tx pgx.Tx, owner, from, to string) ([]to
 		if err != nil {
 			return nil, err
 		}
-		i := slices.IndexFunc(out, func(t topCategory) bool { return t.Name == c.Name && t.Color == c.Color })
+		i := at(c)
 		if i < 0 {
 			i, out = len(out), append(out, topCategory{Name: c.Name, Color: c.Color})
 		}
 		out[i].Total += amount
 	}
+	for _, c := range before.Categories {
+		if i := at(c); i >= 0 && c.Type == "expense" {
+			amount, err := reports.Decimal(c.Amount).Float64()
+			if err != nil {
+				return nil, err
+			}
+			out[i].Before += amount
+		}
+	}
 	slices.SortStableFunc(out, func(a, b topCategory) int { return cmp.Compare(b.Total, a.Total) })
-	return out[:min(len(out), topCount)], nil
+	return out, nil
 }
 
 // currencies 列出需要換算匯率的幣別。

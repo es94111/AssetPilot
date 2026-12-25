@@ -127,6 +127,24 @@ SELECT date,
  WHERE user_id = @user_id AND date >= @period_start::text AND date <= @period_end::text AND exclude_from_stats = 0
  GROUP BY date ORDER BY date;
 
+-- name: StatsReportLargest :many
+-- 週報與月報列出金額最大的幾筆支出。
+SELECT t.type, t.amount, t.date, COALESCE(t.note, '')::text AS note, COALESCE(c.name, '')::text AS category
+  FROM transactions t
+  LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+ WHERE t.user_id = @user_id AND t.type = 'expense' AND t.date >= @period_start::text AND t.date <= @period_end::text AND t.exclude_from_stats = 0
+ ORDER BY t.amount DESC, t.date DESC, t.created_at DESC, t.id
+ LIMIT 3;
+
+-- name: StatsReportMonths :many
+-- 月報的最近幾個月。沒有收支的月份不會列出。
+SELECT left(date, 7)::text AS month,
+       COALESCE(SUM(amount) FILTER (WHERE type = 'income'), 0)::numeric AS income,
+       COALESCE(SUM(amount) FILTER (WHERE type = 'expense'), 0)::numeric AS expense
+  FROM transactions
+ WHERE user_id = @user_id AND type IN ('income', 'expense') AND date >= @from_date::text AND date <= @to_date::text AND exclude_from_stats = 0
+ GROUP BY 1 ORDER BY 1;
+
 -- name: StatsReportStocks :many
 SELECT id, COALESCE(market, '')::text AS market, COALESCE(current_price, 0)::numeric AS current_price FROM stocks WHERE user_id = @user_id;
 

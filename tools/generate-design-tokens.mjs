@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 由 shared/design/tokens.json 產生網頁的 app/tokens.css 與 App 的 design_tokens.dart，並檢查對比與色弱的分辨度。
 // 帳戶種類的順序、圖示與顏色（account-kinds.json）也從這裡產生兩邊的檔案。
+// 報表信由伺服器產生，用的顏色寫到 server/internal/design/design.json。信件只有亮色。
 // 用法：npm run design:generate；加上 --check 只檢查產生的檔案是不是最新的。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -296,9 +297,20 @@ ApAccountKind accountKindOf(String category) => accountKinds.firstWhere(
 );
 `;
 
+// ── 伺服器 ──────────────────────────────────────────────────────
+
+const categories = JSON.parse(fs.readFileSync(path.join(root, 'shared/design/categories.json'), 'utf8'));
+const server = `${JSON.stringify({
+  comment: HEAD,
+  color: color.light,
+  skies: SKIES.map((name) => ({ name, from: tokens.sky.hours[name][0], top: tokens.sky[name].stops[0][0], text: tokens.sky[name].text, text2: tokens.sky[name].text2 })),
+  tones: categories.tones,
+  oldDefaults: categories.oldDefaults,
+}, null, 1)}\n`;
+
 // ── 寫出 ────────────────────────────────────────────────────────
 
-const files = { 'app/tokens.css': css, 'lib/generated/design.ts': skyHours, 'mobile/lib/generated/design_tokens.dart': dart, 'lib/generated/accountKinds.ts': kindsTs, 'mobile/lib/generated/account_kinds.dart': kindsDart };
+const files = { 'app/tokens.css': css, 'lib/generated/design.ts': skyHours, 'mobile/lib/generated/design_tokens.dart': dart, 'lib/generated/accountKinds.ts': kindsTs, 'mobile/lib/generated/account_kinds.dart': kindsDart, 'server/internal/design/design.json': server };
 const stale = [];
 for (const [name, content] of Object.entries(files)) {
   const file = path.join(root, name);

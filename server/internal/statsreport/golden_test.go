@@ -12,6 +12,7 @@ import (
 )
 
 // 日期範圍、金額、標題與整份 HTML 都逐字核對 buildUserStatsReport 加 renderStatsEmailHtml 的結果。
+// 版面是舊的，見 node_html_test.go。
 func TestEmailMatchesNode(t *testing.T) {
 	bad := 0
 	for i, c := range golden.Load[struct {
@@ -48,15 +49,15 @@ func TestEmailMatchesNode(t *testing.T) {
 		}
 		r, err := assemble(cal, figures{
 			totals: c.Totals, accounts: c.Accounts, entries: c.Entries, categories: c.Categories,
-			recent: c.Recent, days: c.Days, stocks: c.Stocks, trades: c.Trades, dividends: dividends, rates: c.Rates,
+			recent: c.Recent, daily: c.Days, stocks: c.Stocks, trades: c.Trades, dividends: dividends, rates: c.Rates,
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := r.subject(); got != c.Subject {
+		if got := r.nodeSubject(); got != c.Subject {
 			t.Errorf("第 %d 筆標題 %q，應為 %q", i, got, c.Subject)
 		}
-		if got := r.html(c.Name, c.Email); got != c.HTML {
+		if got := r.nodeHTML(c.Name, c.Email); got != c.HTML {
 			at := 0
 			for at < min(len(got), len(c.HTML)) && got[at] == c.HTML[at] {
 				at++

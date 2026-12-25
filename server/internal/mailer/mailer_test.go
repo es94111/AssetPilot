@@ -5,7 +5,12 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"io"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net/http"
+	"net/mail"
 	"os"
 	"path/filepath"
 	"slices"
@@ -330,5 +335,77 @@ func TestFallback(t *testing.T) {
 	got, err := service(dropped.env(append(both, base)...)).SendStatsEmail(t.Context(), hello)
 	if _, mails := dropped.sent(); err != nil || got.Provider != "smtp" || len(mails) != 1 || len(*requests) != before {
 		t.Errorf("收下後斷線：%+v %v，備援寄了 %d 封", got, err, len(*requests)-before)
+	}
+}
+
+// 有純文字版與圖片時，信箱要能選擇看得懂的版本，圖片要和 HTML 放在一起，不會變成附件。
+var letter = Message{To: "to@example.test", Subject: "收支", HTML: `<img src="cid:sky@example">`, Text: "純文字", Images: []Image{{ID: "sky@example", Name: "sky.png", PNG: []byte("\x89PNG 圖")}}}
+
+func TestSMTPRichMessage(t *testing.T) {
+	f := (&fakeSMTP{}).start(t)
+	if _, err := service(f.env()).SendStatsEmail(t.Context(), letter); err != nil {
+		t.Fatal(err)
+	}
+	_, mails := f.sent()
+	m, err := mail.ReadMessage(strings.NewReader(mails[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	var walk func(kind string, header func(string) string, body io.Reader)
+	walk = func(kind string, header func(string) string, body io.Reader) {
+		media, params, err := mime.ParseMediaType(kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasPrefix(media, "multipart/") {
+			got = append(got, media)
+			for parts := multipart.NewReader(body, params["boundary"]); ; {
+				p, err := parts.NextRawPart()
+				if errors.Is(err, io.EOF) {
+					return
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				walk(p.Header.Get("Content-Type"), p.Header.Get, p)
+			}
+		}
+		switch header("Content-Transfer-Encoding") {
+		case "quoted-printable":
+			body = quotedprintable.NewReader(body)
+		case "base64":
+			body = base64.NewDecoder(base64.StdEncoding, body)
+		}
+		b, err := io.ReadAll(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		disposition, _, _ := strings.Cut(header("Content-Disposition"), ";")
+		got = append(got, strings.TrimSpace(media+" "+string(b)+" "+disposition+" "+header("Content-ID")))
+	}
+	walk(m.Header.Get("Content-Type"), m.Header.Get, m.Body)
+	want := []string{"multipart/related", "multipart/alternative", "text/plain " + letter.Text, "text/html " + letter.HTML, "image/png \x89PNG 圖 inline <sky@example>"}
+	if !slices.Equal(got, want) {
+		t.Errorf("信件的結構是 %q\n應為 %q", got, want)
+	}
+}
+
+func TestResendRichMessage(t *testing.T) {
+	base, _, bodies := fakeResend(t, http.StatusOK, `{"id":"mail-1"}`)
+	env := map[string]string{"EMAIL_PROVIDER_PRIMARY": "resend", "RESEND_API_KEY": "key", "RESEND_FROM_EMAIL": "from@example.test", "RESEND_BASE_URL": base, "NODE_ENV": "test"}
+	if _, err := service(env).SendStatsEmail(t.Context(), letter); err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		Text        string           `json:"text"`
+		Attachments []map[string]any `json:"attachments"`
+	}
+	if err := json.Unmarshal([]byte((*bodies)[0]), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Text != letter.Text || len(body.Attachments) != 1 || body.Attachments[0]["content_id"] != "sky@example" ||
+		body.Attachments[0]["content_type"] != "image/png" || body.Attachments[0]["filename"] != "sky.png" {
+		t.Errorf("內容 %s", (*bodies)[0])
 	}
 }

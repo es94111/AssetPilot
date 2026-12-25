@@ -40,7 +40,7 @@ func (r report) spentOn(category string) (total float64) {
 	return total
 }
 
-var mailRow = regexp.MustCompile(`\d\. ([^<]+)</td><td[^>]*>([^<]+)</td>`)
+var mailRow = regexp.MustCompile(`(餐飲|家用|旅行) ([\d,]+)`)
 
 // 某一類花了多少：預算、報表、首頁、公開 API、AI 工具、匯出、推播、存錢目標、報表信與年度月表都相同，發票的拆分也一樣。
 func TestCategorySpending(t *testing.T) {
@@ -127,16 +127,16 @@ func TestCategorySpending(t *testing.T) {
 			}
 		}
 
-		mail, err := statsreport.From(h.a.Deps).Build(t.Context(), b.owner, "daily", "Asia/Taipei", "u", "u@example.test", testapp.Now)
+		mail, err := statsreport.From(h.a.Deps).Build(t.Context(), b.owner, "daily", "Asia/Taipei", statsreport.Reader{Name: "u"}, testapp.Now)
 		if err != nil {
 			t.Fatal(err)
 		}
-		names, rows := map[string]string{"餐飲": "food", "家用": "home", "旅行": "trip"}, mailRow.FindAllStringSubmatch(mail.HTML, -1)
+		names, rows := map[string]string{"餐飲": "food", "家用": "home", "旅行": "trip"}, mailRow.FindAllStringSubmatch(mail.Text, -1)
 		found := 0
 		for _, row := range rows {
 			if name, ok := names[row[1]]; ok {
 				found++
-				if text := fmt.Sprintf("%.0f", want[name]); strings.NewReplacer(",", "", "TWD", "", " ", "").Replace(row[2]) != text {
+				if text := fmt.Sprintf("%.0f", want[name]); strings.ReplaceAll(row[2], ",", "") != text {
 					t.Errorf("報表信的%s是 %s，應為 %s", row[1], row[2], text)
 				}
 			}

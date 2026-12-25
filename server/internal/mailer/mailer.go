@@ -30,6 +30,15 @@ type Message struct {
 	To      string
 	Subject string
 	HTML    string
+	Text    string  // 純文字版，給不顯示 HTML 的信箱與螢幕報讀。空字串就不附
+	Images  []Image // HTML 用 cid:ID 引用的圖片，跟著信一起寄，不用連到網站讀取
+}
+
+// Image 是信件裡的圖片。ID 與 Name 只用英數字和 . - @。
+type Image struct {
+	ID   string
+	Name string
+	PNG  []byte
 }
 
 // Delivery 是寄出後的結果。ID 是 Message-ID 或 Resend 的信件編號，可能是空字串。

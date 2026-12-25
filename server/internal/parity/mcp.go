@@ -6,6 +6,23 @@ import (
 	"strings"
 )
 
+// NodeMCPVersion 是 Node 寫死的版號。Go 改成和 AssetPilot 相同。
+const NodeMCPVersion = "1.0.0"
+
+const mcpServerInfo = `"serverInfo":{"name":"assetpilot-mcp","version":`
+
+// MCPVersion 把 Node 的 initialize 回應換成 version。
+func MCPVersion(node, version string) string {
+	return strings.ReplaceAll(node, mcpServerInfo+`"`+NodeMCPVersion+`"`, mcpServerInfo+`"`+version+`"`)
+}
+
+// mcpVersionIn 取出 Go 回應裡的版號，沒有時是空字串。數值對不對由 mcpserver 的 TestVersionFollowsRelease 確認。
+func mcpVersionIn(stream string) string {
+	_, rest, _ := strings.Cut(stream, mcpServerInfo+`"`)
+	version, _, _ := strings.Cut(rest, `"`)
+	return version
+}
+
 // MCPToolStream 只替 Node 的 tools/list 補上 PARITY.md 記載的差異。
 // 只改預期值，Go 的回應仍然要逐位元組相同，包括批次裡其他事件、權限與欄位順序。
 func MCPToolStream(node string) string {

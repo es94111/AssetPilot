@@ -19,10 +19,12 @@
 package mcpserver
 
 import (
+	"cmp"
 	"net/http"
 	"regexp"
 	"strings"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/mcpauth"
@@ -31,8 +33,9 @@ import (
 // Register 登記 mcp 群組。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d, mcpauth.From(d)}
+	version := cmp.Or(config.AppVersion(), "0.0") // 映像裡的檔案不會變，啟動時讀一次
 	rt.API("mcp", "POST /api/mcp", h.guard(func(r *http.Request, who *mcpauth.Credential) (*httpapi.Response, error) {
-		return newEndpoint(d, who).respond(r), nil
+		return newEndpoint(d, who, version).respond(r), nil
 	}))
 	rt.API("mcp", "GET /api/mcp", h.guard(notAllowed))
 	rt.API("mcp", "DELETE /api/mcp", h.guard(notAllowed))

@@ -24,6 +24,10 @@
           "text": "從 ChatGPT、Claude 等工具連線時，多了標籤、儲蓄目標和還款計畫三種查詢。"
         },
         {
+          "tag": "improved",
+          "text": "AI 工具裡顯示的 AssetPilot 版號會跟著每次更新，以前一直是 1.0.0。已經連上的工具要重新整理連線才會看到。"
+        },
+        {
           "tag": "fixed",
           "text": "從 ChatGPT、Claude 等工具連接 AssetPilot 時，按「允許連接」或「不允許」沒有反應。這是 v8.0.0 開始的問題，以前連好的不受影響。"
         },

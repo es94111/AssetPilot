@@ -36,7 +36,7 @@ func (x exchange) send(t *testing.T) *httptest.ResponseRecorder {
 		}
 		r.Header.Set(name, string(raw))
 	}
-	e := newEndpoint(&core.Deps{Log: quiet(t)}, &mcpauth.Credential{AllowCreate: x.Create, AllowUpdateNote: x.Note})
+	e := newEndpoint(&core.Deps{Log: quiet(t)}, &mcpauth.Credential{AllowCreate: x.Create, AllowUpdateNote: x.Note}, parity.NodeMCPVersion)
 	e.run = func(*http.Request, *tool, arguments) (string, bool) { return "DB", true }
 	w := httptest.NewRecorder()
 	httpapi.Serve(quiet(t), func(r *http.Request) (*httpapi.Response, error) { return e.respond(r), nil })(w, r)

@@ -129,4 +129,4 @@ go build -o assetpilot-mcp ./cmd/assetpilot-mcp
 
 ## 維護與核對
 
-在專案根目錄使用 Python 3.10 以上及 PyYAML 6 執行 `python tools/ledger_contract.py --check`。新增公開操作時核對權限、帳本限制、回傳欄位與工具是否適合提供給 AI，再執行 `python tools/ledger_contract.py` 更新 [OpenAPI](../asset_openapi.yaml)、[本機工具](../server/cmd/assetpilot-mcp/tools.json)和[對照表](api-index.md)。實際讀寫範例見[本機 MCP 整合測試](../server/cmd/assetpilot-mcp/integration_test.go)及[帳本權限測試](../server/internal/routes/ledger_api_test.go)。
+在專案根目錄使用 Python 3.10 以上及 PyYAML 6 執行 `python tools/ledger_contract.py --check`。新增公開操作時核對權限、帳本限制、回傳欄位與工具是否適合提供給 AI，再執行 `python tools/ledger_contract.py` 更新 [OpenAPI](../asset_openapi.yaml)、[本機工具](../server/cmd/assetpilot-mcp/tools.json)和[對照表](api-index.md)。改了 `changelog.json` 的版號之後也要執行一次，OpenAPI 與本機 MCP 的版號才會一致，CI 會檢查。實際讀寫範例見[本機 MCP 整合測試](../server/cmd/assetpilot-mcp/integration_test.go)及[帳本權限測試](../server/internal/routes/ledger_api_test.go)。

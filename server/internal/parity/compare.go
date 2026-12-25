@@ -54,7 +54,7 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 		}
 		x, y := reveal(a.body, node.vars), reveal(b.body, goSide.vars)
 		if c.Method == "POST" && c.Path == "/api/mcp" && b.route == "mcp POST /api/mcp" {
-			x = []byte(MCPToolStream(string(x)))
+			x = []byte(MCPVersion(MCPToolStream(string(x)), mcpVersionIn(string(y))))
 		}
 		var va, vb any
 		leftErr, rightErr := json.Unmarshal(x, &va, ExactNumbers), json.Unmarshal(y, &vb, ExactNumbers)

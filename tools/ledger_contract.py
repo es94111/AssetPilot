@@ -1,5 +1,7 @@
 """Generate the ledger API aliases, stdio tools and usage index from the Go bindings and OpenAPI.
 
+Also copies the release version from changelog.json. Run it after changing the version.
+
 Requires Python 3.10+ and PyYAML 6. Run with --check in CI.
 """
 import argparse
@@ -266,7 +268,12 @@ def web_index(doc, public):
 
 
 def emit():
+    version = json.loads((ROOT / "changelog.json").read_text(encoding="utf8"))["currentVersion"]
+    yield ROOT / "server/cmd/assetpilot-mcp/version.txt", version + "\n"
     original = SPEC.read_text(encoding="utf8").split(MARKER)[0].rstrip() + "\n\n"
+    original, found = re.subn(r'(\ninfo:\n  title: [^\n]+\n  version: )"[^"]*"', rf'\g<1>"{version}"', original, count=1)
+    if not found:
+        raise ValueError("Missing info.version")
     doc = yaml.safe_load(original)
     extra = aliases(doc)
     doc["paths"].update(extra)

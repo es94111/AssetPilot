@@ -156,7 +156,7 @@ func TestSameAsNode(t *testing.T) {
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, request(x.Method, body, x.Headers))
 		expected := want.Responses[i]
-		got, wanted := mine.hide(w.Body.String()), node.hide(parity.MCPToolStream(expected.Body))
+		got, wanted := mine.hide(w.Body.String()), node.hide(parity.MCPVersion(parity.MCPToolStream(expected.Body), "0.0"))
 		if w.Code != expected.Status || got != wanted {
 			t.Errorf("第 %d 步 %s %s\n得到 %d %s\n應為 %d %s", i, x.Method, body, w.Code, got, expected.Status, wanted)
 		}

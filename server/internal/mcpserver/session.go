@@ -16,7 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const serverName, serverVersion = "assetpilot-mcp", "1.0.0"
+const serverName = "assetpilot-mcp"
 
 // answer 依序處理每則訊息。不合規則的在這裡就回應，文字和 Node 相同；其餘交給 SDK。
 //
@@ -117,7 +117,7 @@ type session struct {
 }
 
 func (e *endpoint) connect(r *http.Request) (*session, error) {
-	server := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: e.version}, &mcp.ServerOptions{
 		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}, // 沒有指定時 SDK 會多宣告 logging
 	})
 	tools := visible(e.who)
@@ -135,7 +135,7 @@ func (e *endpoint) connect(r *http.Request) (*session, error) {
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}, IsError: failed}, nil
 		})
 	}
-	server.AddReceivingMiddleware(likeNode(tools))
+	server.AddReceivingMiddleware(likeNode(tools, e.version))
 	// 用戶端在其他請求已經完成 initialize，所以直接從完成的狀態開始。
 	state := &mcp.ServerSessionState{InitializeParams: &mcp.InitializeParams{ProtocolVersion: supportedVersions[0]}, InitializedParams: &mcp.InitializedParams{}}
 	w := &wire{in: make(chan jsonrpc.Message), out: make(chan *jsonrpc.Response), done: make(chan struct{})}
@@ -177,14 +177,14 @@ func (s *session) do(method string, params any) (any, *rpcError) {
 }
 
 // likeNode 把 SDK 的 initialize 與 tools/list 換成和 Node 相同的內容，差異見套件註解。
-func likeNode(tools []*tool) mcp.Middleware {
+func likeNode(tools []*tool, version string) mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			switch method {
 			case methodInitialize:
 				params, _ := req.GetParams().(*mcp.InitializeParams)
 				return &rawResult{value: initialized{
-					params.ProtocolVersion, capabilities{toolCapabilities{true}}, implementation{serverName, serverVersion},
+					params.ProtocolVersion, capabilities{toolCapabilities{true}}, implementation{serverName, version},
 				}}, nil
 			case methodListTools:
 				list := struct {

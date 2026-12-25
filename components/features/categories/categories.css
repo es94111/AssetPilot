@@ -2,6 +2,16 @@
 .cat-list { --pad: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 @media (min-width: 37.5em) { .cat-list { --pad: 1.25rem; } }
 @media (min-width: 75em) { .cat-list { --pad: 1.5rem; } }
+/* 每張卡高度差很多，寬的時候用多欄排，才不會留下大塊空白。由上往下讀，再換到右邊那一欄。一欄至少 24rem。 */
+.cat-section { container-type: inline-size; }
+@container (min-width: 49rem) {
+  .cat-list { display: block; columns: var(--cols-2); column-gap: 1rem; }
+  .cat-list > li { break-inside: avoid; padding-bottom: 0.75rem; }
+}
+@container (min-width: 74rem) { .cat-list { columns: var(--cols-3); } }
+@container (min-width: 99rem) { .cat-list { columns: var(--cols-4); } }
+@container (min-width: 124rem) { .cat-list { columns: var(--cols-5); } }
+@container (min-width: 149rem) { .cat-list { columns: var(--cols-6); } }
 .cat-list .ui-row { padding-inline: var(--pad); }
 .cat-children { padding-bottom: 0.5rem; }
 .cat-children .ui-row { min-height: 3rem; padding-block: 0.25rem; padding-inline-start: calc(var(--pad) + 3.25rem); }

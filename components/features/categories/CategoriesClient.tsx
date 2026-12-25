@@ -86,12 +86,12 @@ export default function CategoriesClient() {
   return (
     <div>
       <PageHeader title={t('ui.shell.nav.settings')} actions={canWrite && groups.length > 0 ? add('outline') : undefined} />
-      <div className="plan-stack max-w-form desktop:pt-2">
+      <div className="plan-stack desktop:pt-2">
         {list.data && Boolean(list.error) && <Stale error={list.error} at={list.at} timezone={timezone} onRetry={list.reload} />}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 desktop:gap-x-3">
           <Segmented label={t('ui.categories.kind')} value={kind} onChange={(next) => { setKind(next); setKeyword(''); }} options={[{ value: 'expense', label: t('features.common.expense') }, { value: 'income', label: t('features.common.income') }]} />
-          {canWrite && size > 1 && <Button type="button" variant="ghost" className="ms-auto" onClick={() => setArrange({ key: Date.now(), open: true })}><ArrowDownUp aria-hidden="true" strokeWidth={1.75} />{t('ui.categories.sort')}</Button>}
-          {size >= SEARCH_FROM && <SearchField label={t('ui.categories.search')} value={keyword} onChange={setKeyword} className="basis-full" />}
+          {canWrite && size > 1 && <Button type="button" variant="ghost" className="ms-auto desktop:ms-0" onClick={() => setArrange({ key: Date.now(), open: true })}><ArrowDownUp aria-hidden="true" strokeWidth={1.75} />{t('ui.categories.sort')}</Button>}
+          {size >= SEARCH_FROM && <SearchField label={t('ui.categories.search')} value={keyword} onChange={setKeyword} className="basis-full desktop:ms-auto desktop:basis-80" />}
         </div>
         {content()}
       </div>

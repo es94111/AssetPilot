@@ -39,7 +39,7 @@ export default function InfoBoardClient() {
   const shared = ledgers.find(({ id }) => id === activeId)?.isPersonal === false;
   return (
     <div className="ib-page">
-      <PageHeader title={t('ui.shell.nav.analysis')} width="wide" />
+      <PageHeader title={t('ui.shell.nav.analysis')} />
       {error ? <LoadErrorState error={error} onRetry={reload} /> : !board ? (
         <Loading><Skeleton className="h-5 w-32" /><Skeleton className="mt-2 h-12 w-60 max-w-full" /><Skeleton className="mt-8 h-[32rem] w-full rounded-card" /></Loading>
       ) : !data!.hasRecordedData ? (

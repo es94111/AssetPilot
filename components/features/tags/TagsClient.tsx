@@ -22,6 +22,7 @@ import { useToday } from '../plan/dates';
 import { DeleteDialog, type Deletion } from '../plan/parts';
 import '../plan/plan.css';
 import { nameKey, tagColor, tagHref, type Tag } from './model';
+import { Columns } from '../settings/shared/list';
 import { Stats } from './Stats';
 import { TagForm } from './TagForm';
 import './tags.css';
@@ -68,20 +69,31 @@ export default function TagsClient() {
   const content = () => {
     if (!list.data) return list.error ? <LoadErrorState error={list.error} onRetry={list.reload} /> : <Card padded={false} className="py-3"><SkeletonRows count={5} /></Card>;
     if (!all.length) return <Card><EmptyState character="pilot" title={t('ui.tags.empty')} hint={t(canWrite ? 'ui.tags.intro' : 'ui.tags.emptyViewer')} action={canWrite ? add('default') : undefined} /></Card>;
-    return (
+    // 有統計時標籤在左、統計在右；都還沒用過就只有清單，用整個寬度。
+    const beside = today !== '' && all.some(({ usageCount }) => usageCount > 0), rows = beside ? 'plan-rows' : 'plan-rows ui-pairs';
+    const cards = (
       <>
-        <p className="type-body px-1 text-pretty text-text2">{t('ui.tags.intro')}</p>
-        {searchable && <SearchField label={t('ui.tags.search')} value={keyword} onChange={setKeyword} />}
         {!shown.length && <Card><EmptyState compact title={t('ui.tags.searchNone', { keyword: keyword.trim() })} action={<Button type="button" variant="outline" onClick={() => setKeyword('')}>{t('ui.categories.searchClear')}</Button>} /></Card>}
-        {active.length > 0 && <Card padded={false} aria-labelledby="tags-head" data-tags=""><CardHeader id="tags-head" title={t('ui.tags.head')} className={HEAD} /><ul className="plan-rows">{active.map(row)}</ul></Card>}
+        {active.length > 0 && <Card padded={false} aria-labelledby="tags-head" data-tags=""><CardHeader id="tags-head" title={t('ui.tags.head')} className={HEAD} /><ul className={rows}>{active.map(row)}</ul></Card>}
         {off.length > 0 && (
           <Card padded={false} aria-labelledby="tags-off" data-tags="">
             <CardHeader id="tags-off" title={t('ui.tags.off')} className={HEAD} />
             <p className="type-body px-4 pb-2 text-text2 tablet:px-5 desktop:px-6">{t('ui.tags.offHint')}</p>
-            <ul className="plan-rows">{off.map(row)}</ul>
+            <ul className={rows}>{off.map(row)}</ul>
           </Card>
         )}
-        {today && all.some(({ usageCount }) => usageCount > 0) && <Stats tags={all} categories={categories.data ?? []} today={today} />}
+      </>
+    );
+    return (
+      <>
+        <p className="type-body px-1 text-pretty text-text2">{t('ui.tags.intro')}</p>
+        {searchable && <SearchField label={t('ui.tags.search')} value={keyword} onChange={setKeyword} />}
+        {beside ? (
+          <Columns wide="both" className="[&>div]:items-start [&>div]:desktop:pt-0">
+            <div className="plan-stack">{cards}</div>
+            <Stats tags={all} categories={categories.data ?? []} today={today} />
+          </Columns>
+        ) : <div className="plan-stack">{cards}</div>}
       </>
     );
   };
@@ -89,7 +101,7 @@ export default function TagsClient() {
   return (
     <div>
       <PageHeader title={t('ui.shell.nav.settings')} actions={canWrite && all.length > 0 ? add('outline') : undefined} />
-      <div className="plan-stack max-w-form desktop:pt-2">
+      <div className="plan-stack desktop:pt-2">
         {list.data && Boolean(list.error) && <Stale error={list.error} at={list.at} timezone={timezone} onRetry={list.reload} />}
         {content()}
       </div>

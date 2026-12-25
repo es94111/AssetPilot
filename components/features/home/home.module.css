@@ -24,6 +24,11 @@
   /* 1136 寬時是 749＋363。右邊從最上面開始，和主視覺並排。 */
   .grid[data-columns="2"] { grid-template: "hero right" auto "notices right" auto "left right" 1fr / minmax(0, 749fr) minmax(0, 363fr); }
 }
+/* 寬螢幕：左邊的模組再分成兩疊，最近交易和花在哪裡並排。 */
+@media (min-width: 108em) {
+  .grid[data-columns="2"] { grid-template-columns: minmax(0, 1fr) clamp(25rem, 27%, 36rem); }
+  .left:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+}
 
 /* 清單的左右和卡片標題對齊，分隔線從文字開始、到內距為止。 */
 .rows { --pad: 1rem; }

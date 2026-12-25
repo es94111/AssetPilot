@@ -103,7 +103,7 @@ export default function TransactionsClient() {
   return (
     <div className="tx-page" data-panel={(desktop && openId) || undefined} data-bar={showBar || undefined}>
       <PageHeader
-        title={t('ui.tx.title')} width="wide"
+        title={t('ui.tx.title')}
         actions={(
           <Button type="button" variant="outline" loading={exporting} disabled={!list.data?.total || !meta} title={t('ui.tx.exportHint')} onClick={exportRows}>
             <Download strokeWidth={1.75} aria-hidden="true" />{t('ui.tx.export')}

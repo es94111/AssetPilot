@@ -13,10 +13,16 @@ export async function assertNoSeriousA11yViolations(
   testInfo: TestInfo,
   label: string,
 ): Promise<void> {
-  // 視窗淡入到一半時文字是半透明的，對比會不夠。等會結束的動畫都播完再量。
-  await page.evaluate(() => Promise.all(document.getAnimations()
-    .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-    .map((animation) => animation.finished.catch(() => undefined))));
+  // 視窗淡入到一半時文字是半透明的，對比會不夠，要等動畫播完再量。
+  // 剛打開的視窗要再過一格才開始淡入，所以連續三格都沒有動畫才算播完。不會結束的動畫（骨架、轉圈）不等。
+  await page.evaluate(async () => {
+    for (let quiet = 0; quiet < 3; quiet += 1) {
+      const running = document.getAnimations().filter((animation) => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity);
+      if (running.length) quiet = -1;
+      await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  });
   const results = await new AxeBuilder({ page })
     // Turnstile/Google 等第三方 widget 於測試環境未啟用，無需掃描。
     .exclude('[data-nosnippet="third-party"]')

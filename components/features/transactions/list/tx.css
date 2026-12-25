@@ -129,6 +129,10 @@
   .tx-table tr > .tx-c-tags { display: block; }
   .tx-title .is-tag { display: none; }
 }
+/* 寬螢幕按比例分，名稱和分類才不會離太遠。 */
+@container (min-width: 84rem) {
+  .tx-table tr { --cols: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.4fr) 4rem 9rem; }
+}
 
 /* ── 多選時底部的操作列 ── */
 .tx-bar { position: fixed; inset-inline: 12px; bottom: calc(var(--shell-bottom) + 12px); z-index: 25; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px; border-radius: var(--r-card); background: var(--raised); box-shadow: var(--shadow-float), 0 0 0 1px var(--line); }

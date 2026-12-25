@@ -96,7 +96,7 @@ export default function RealizedClient() {
               </>
             ) : (
               <Card padded={false}>
-                <ul>
+                <ul className="ui-pairs">
                   {groupSales(sales, by).map((group) => (
                     <li key={group.id} data-group={by === 'stock' ? group.sales[0].symbol : group.id}>
                       {by === 'stock'

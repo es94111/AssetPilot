@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { assertNoSeriousA11yViolations } from './support/a11y';
-import { query } from './support/db';
+import { query, setAdminRole } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2ETransaction } from './support/testUser';
 import { forceTheme } from './support/theme';
@@ -286,6 +286,34 @@ test('version info lists what changed, newest first, and can be retried', async 
   await assertNoSeriousA11yViolations(page, testInfo, 'version-info');
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
+});
+
+test('a maximized window is filled, and the tools stay at its right edge', async ({ authedPage: page, testUser }) => {
+  test.setTimeout(180_000);
+  await setAdminRole(testUser.id, 'super');
+  for (const [width, gutter] of [[1440, 32], [1700, 32], [1920, 40], [2560, 40], [3440, 40]]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const path of ['/dashboard', '/finance/transactions', '/finance/accounts', '/stocks/portfolio', '/finance/budget', '/finance/reports', '/finance/categories', '/finance/tags', '/settings/account', '/settings/export', '/settings/admin']) {
+      await page.goto(path, { waitUntil: 'networkidle' }); // 讀取中的骨架本來就排滿，要等真正的內容
+      // 右邊剩下的寬度：頂欄最右邊的按鈕、內容、最右邊的卡片。都等於固定的邊距，沒有多出來的空白。新帳號只有空白提示也一樣。
+      await expect.poll(() => page.evaluate(() => {
+        const room = document.documentElement.clientWidth;
+        const right = (selector: string) => Math.min(...[...document.querySelectorAll(selector)].map(node => Math.round(room - node.getBoundingClientRect().right)));
+        return { tools: right('.shell-add'), content: right('.shell-main > :last-child'), cards: right('.shell-main .rounded-card'), sideways: document.documentElement.scrollWidth > room };
+      }), `${path} ${width}`).toEqual({ tools: gutter, content: gutter, cards: gutter, sideways: false });
+    }
+  }
+});
+
+test('home puts recent entries and spending side by side once there is room', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 120, note: '午餐' });
+  const top = (name: string) => page.getByRole('region', { name, exact: true }).evaluate(node => Math.round(node.getBoundingClientRect().top));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/dashboard');
+  await expect(page.locator('[data-home="ready"]')).toBeVisible();
+  expect(await top('花在哪裡')).toBeGreaterThan(await top('最近交易'));
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect.poll(async () => await top('花在哪裡') - await top('最近交易')).toBe(0);
 });
 
 test('fixed bars never cover the end of the page or the offline notice', async ({ authedPage: page, context }) => {

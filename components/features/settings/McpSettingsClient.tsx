@@ -25,6 +25,7 @@ import { CredentialForm } from './connect/CredentialForm';
 import { useDay, useWhen } from './connect/format';
 import { Glyph } from './connect/Glyph';
 import { SecretDialog, type Secret } from './connect/SecretDialog';
+import { Columns } from './shared/list';
 
 const still = () => () => {};
 /** 這個網站的網址。靜態匯出時還不知道，打開後才有。 */
@@ -104,8 +105,8 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
   return (
     <div>
       <PageHeader title={t('ui.shell.nav.settings')} />
-      <div className="plan-stack max-w-form desktop:pt-2">
-        <Card aria-labelledby="ai-how" className="desktop:p-6">
+      <Columns wide="both">
+        <Card aria-labelledby="ai-how" className="self-start desktop:p-6">
           <CardHeader id="ai-how" title={t('ui.ai.how.title')} />
           <p className="type-body mb-4 text-pretty text-text2">{t('ui.ai.how.intro')}</p>
           <CopyField label={t('ui.ai.how.address')} value={address} />
@@ -113,25 +114,27 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
           {/* 已經連過的人多半是來看連了哪些，步驟收起來，清單才不會被推到很下面。 */}
           {links.length ? <Disclosure title={t('ui.ai.how.steps')} className="mt-4">{steps}</Disclosure> : <div className="mt-4">{steps}</div>}
         </Card>
-        <div ref={section} className="scroll-mt-28">
-          <Card padded={false} aria-labelledby="connections" className="connect-card">
-            <CardHeader id="connections" title={t('ui.ai.list.title')} className="px-(--pad) pt-4 pb-1 tablet:pt-5" />
-            {content()}
-          </Card>
+        <div className="plan-stack">
+          <div ref={section} className="scroll-mt-28">
+            <Card padded={false} aria-labelledby="connections" className="connect-card">
+              <CardHeader id="connections" title={t('ui.ai.list.title')} className="px-(--pad) pt-4 pb-1 tablet:pt-5" />
+              {content()}
+            </Card>
+          </div>
+          <Disclosure title={t('ui.ai.pat.title')}>
+            <p className="type-body text-pretty text-text2">{t('ui.ai.pat.intro')}</p>
+            <Button type="button" variant="outline" className="mt-3" onClick={() => setForm({ key: Date.now(), open: true })}><Plus aria-hidden="true" />{t('ui.ai.pat.add')}</Button>
+            {past.length > 0 && (
+              <section aria-labelledby="past-credentials" className="mt-5">
+                <h3 id="past-credentials" className="type-row">{t('ui.api.past', { count: past.length })}</h3>
+                <ul className="divide-y divide-line">
+                  {past.map((item) => <li key={item.id} className="py-2 [overflow-wrap:anywhere]"><span className="type-body block font-medium">{item.name}</span><span className="type-sub text-text2">{item.status === 'expired' && item.expiresAt ? t('ui.api.expiredOn', { date: day(item.expiresAt) }) : t('ui.api.revoked')}・{used(item)}</span></li>)}
+                </ul>
+              </section>
+            )}
+          </Disclosure>
         </div>
-        <Disclosure title={t('ui.ai.pat.title')}>
-          <p className="type-body text-pretty text-text2">{t('ui.ai.pat.intro')}</p>
-          <Button type="button" variant="outline" className="mt-3" onClick={() => setForm({ key: Date.now(), open: true })}><Plus aria-hidden="true" />{t('ui.ai.pat.add')}</Button>
-          {past.length > 0 && (
-            <section aria-labelledby="past-credentials" className="mt-5">
-              <h3 id="past-credentials" className="type-row">{t('ui.api.past', { count: past.length })}</h3>
-              <ul className="divide-y divide-line">
-                {past.map((item) => <li key={item.id} className="py-2 [overflow-wrap:anywhere]"><span className="type-body block font-medium">{item.name}</span><span className="type-sub text-text2">{item.status === 'expired' && item.expiresAt ? t('ui.api.expiredOn', { date: day(item.expiresAt) }) : t('ui.api.revoked')}・{used(item)}</span></li>)}
-              </ul>
-            </section>
-          )}
-        </Disclosure>
-      </div>
+      </Columns>
       <AiSheet item={links.find(({ key }) => key === opened) ?? null} onClose={() => setOpened('')} onCut={askCut} />
       {form && (
         <CredentialForm

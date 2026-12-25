@@ -4,7 +4,7 @@ import { ApiResponseError } from '../../lib/clientApi.ts';
 import { categoryStyle } from '../../lib/categoryStyle.ts';
 import { UnclearReply, type LedgerApi } from '../../lib/saveOnce.ts';
 import {
-  AUTO, categoryHref, GREY, groupCategories, moved, moveTargets, nameTaken, searchGroups, swatchOf, SWATCHES, usedBy, type Category,
+  AUTO, categoryHref, columnsFor, GREY, groupCategories, moved, moveTargets, nameTaken, searchGroups, swatchOf, SWATCHES, usedBy, type Category,
 } from '../../components/features/categories/model.ts';
 import { findUses, LeftOver, moveAndDelete } from '../../components/features/categories/remove.ts';
 
@@ -22,6 +22,17 @@ test('搜尋父分類留整組，搜尋子分類只留符合的', () => {
   assert.equal(searchGroups(groups, ' 餐飲 ')[0].children.length, 2);
   assert.deepEqual(searchGroups(groups, '晚').map(({ parent, children }) => [parent.id, children.map(({ id }) => id)]), [['餐飲', ['晚餐']]]);
   assert.deepEqual(searchGroups(groups, '沒有'), []);
+});
+
+test('分類的卡片排成多欄時，每一欄都用得到，右邊不會空一欄', () => {
+  const cards = (...children: number[]) => children.map((count, at) => ({ parent: category(`${at}`), children: Array.from({ length: count }, (_, i) => category(`${at}-${i}`, `${at}`)) }));
+  // 預設的八個支出分類：給 5 欄或 6 欄時，兩張一疊只用到 4 欄。
+  const expense = cards(5, 5, 5, 5, 5, 5, 4, 4);
+  assert.deepEqual([2, 3, 4, 5, 6].map((most) => columnsFor(expense, most)), [2, 3, 4, 4, 4]);
+  assert.equal(columnsFor(cards(0, 0, 0), 5), 3);
+  assert.equal(columnsFor(cards(9, 0, 0, 0), 2), 2); // 一張很高，其他的疊在另一欄
+  assert.equal(columnsFor(cards(3), 4), 1);
+  assert.equal(columnsFor([], 4), 1);
 });
 
 test('父分類的筆數包含子分類', () => {

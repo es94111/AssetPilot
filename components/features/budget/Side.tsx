@@ -19,11 +19,14 @@ const HEAD = 'px-4 pt-4 pb-1 tablet:px-5 tablet:pt-5 desktop:px-6';
 const SHOWN = 4;
 
 /** 固定支出吃掉多少預算，這個月還有哪幾筆沒扣。 */
+/** 還在用、會算進預算的固定支出。一筆都沒有時，頁面不留右邊那一欄。 */
+export const fixedExpenses = (view: BudgetView) => view.rules.filter((rule) => rule.type === 'expense' && !rule.excludeFromStats && rule.isActive);
+
 export function FixedCard({ view, today, canWrite }: { view: BudgetView; today: string; canWrite: boolean }) {
   const { t } = useT();
   const say = useSay();
   const { soon, away } = useDates(today);
-  const expenses = view.rules.filter((rule) => rule.type === 'expense' && !rule.excludeFromStats && rule.isActive);
+  const expenses = fixedExpenses(view);
   const stopped = expenses.filter((rule) => rule.needsAttention).length;
   const monthly = Math.round(expenses.filter((rule) => !rule.needsAttention).reduce((sum, rule) => sum + perMonth(rule.amount + Math.max(0, rule.fxFee || 0), rule.frequency), 0));
   const budget = view.home.budget?.total ?? 0;

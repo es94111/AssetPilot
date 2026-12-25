@@ -42,7 +42,7 @@ export function PortfolioSkeleton() {
   const { t } = useT();
   return (
     <>
-      <PageHeader title={t('ui.shell.nav.invest')} width="wide" />
+      <PageHeader title={t('ui.shell.nav.invest')} />
       <div className={styles.page}>
         <SummarySkeleton />
         <div className={styles.columns}>
@@ -85,7 +85,7 @@ export default function PortfolioClient() {
   if (!portfolio || !totals || !today) {
     const odd = loaded.data && !loaded.loading ? new Error('unexpected response') : null;
     if (!loaded.error && !odd) return <PortfolioSkeleton />;
-    return <><PageHeader title={t('ui.shell.nav.invest')} width="wide" /><LoadErrorState error={loaded.error ?? odd} onRetry={loaded.reload} /></>;
+    return <><PageHeader title={t('ui.shell.nav.invest')} /><LoadErrorState error={loaded.error ?? odd} onRetry={loaded.reload} /></>;
   }
 
   const api = ledgerApi(activeId || getActiveLedgerId());
@@ -144,7 +144,7 @@ export default function PortfolioClient() {
 
   return (
     <>
-      <PageHeader title={t('ui.shell.nav.invest')} width="wide" />
+      <PageHeader title={t('ui.shell.nav.invest')} />
       <div ref={page} className={styles.page}>
         {Boolean(loaded.error) && <Stale error={loaded.error} at={loaded.at} timezone={timezone} onRetry={loaded.reload} />}
         {!stocks.length ? (

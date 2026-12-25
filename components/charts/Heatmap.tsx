@@ -63,7 +63,9 @@ export function Heatmap(props: HeatmapProps) {
   // 整年放不下時切成兩段或更多段，不縮到看不清楚，也不用左右捲。
   const blocks = monthly || !width ? 1 : Math.max(1, Math.ceil((columns.length * 13) / Math.max(1, width - gutter)));
   const perBlock = Math.ceil(columns.length / blocks);
-  const size = monthly ? 0 : Math.min(18, Math.max(4, (width - gutter + gap) / perBlock - gap)), step = size + gap;
+  // 格子最大 18；寬螢幕放大到一整年剛好排滿（最多 54 週），期間短的時候也不會更大。
+  const biggest = Math.max(18, (width - gutter + gap) / 54 - gap);
+  const size = monthly ? 0 : Math.min(biggest, Math.max(4, (width - gutter + gap) / perBlock - gap)), step = size + gap;
   const blockHeight = head + 7 * step + 8;
   const place = (at: number) => ({ x: gutter + (at % perBlock) * step, y: Math.floor(at / perBlock) * blockHeight + head });
 

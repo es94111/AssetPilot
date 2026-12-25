@@ -87,6 +87,8 @@
   .rp-moves { grid-area: moves; }
 }
 @media (min-width: 75em) { .rp-grid, .rp-body, .rp-heat { gap: 24px; } }
+/* 超寬時三張卡並排。 */
+@media (min-width: 140em) { .rp-grid:not(:has(> .rp-moves:empty)) { grid-template: "trend categories moves" auto / minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); } }
 
 @media (forced-colors: active) {
   .rp-periods label:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }

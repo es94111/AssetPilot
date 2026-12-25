@@ -16,7 +16,7 @@ export function InvestSkeleton() {
   const { t } = useT();
   return (
     <>
-      <PageHeader title={t('ui.shell.nav.invest')} width="wide" />
+      <PageHeader title={t('ui.shell.nav.invest')} />
       <div className={styles.page}>
         <Loading><Skeleton className="h-5 w-28" /><Skeleton className="mt-2 h-11 w-56" /><Skeleton className="mt-2 h-5 w-40" /></Loading>
         <Card padded={false} className="py-3"><SkeletonRows count={7} /></Card>
@@ -36,11 +36,11 @@ export function InvestPage({ sources, actions, children }: { sources: readonly S
   if (sources.some((source) => source.value === null)) {
     const broken = sources.find((source) => source.value === null && source.error);
     if (!broken) return <InvestSkeleton />;
-    return <><PageHeader title={t('ui.shell.nav.invest')} width="wide" /><LoadErrorState error={broken.error} onRetry={retry} /></>;
+    return <><PageHeader title={t('ui.shell.nav.invest')} /><LoadErrorState error={broken.error} onRetry={retry} /></>;
   }
   return (
     <>
-      <PageHeader title={t('ui.shell.nav.invest')} width="wide" actions={actions} />
+      <PageHeader title={t('ui.shell.nav.invest')} actions={actions} />
       <div className={styles.page}>
         {failed.length > 0 && <Stale error={failed[0].error} at={Math.min(...failed.map((source) => source.at))} timezone={timezone} onRetry={retry} />}
         {children()}

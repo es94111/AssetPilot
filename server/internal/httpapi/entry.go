@@ -3,6 +3,7 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -176,12 +177,29 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 const ledgersPage = "/settings/ledgers"
 
-// loginURL 讓共用帳本的邀請連結在登入後回到原頁，其他頁面不帶 returnTo。
+const AdminPage = "/settings/admin"
+
+// AdminReturn 只帶回後台分區，不把網址裡的其他參數帶到登入頁。分區見 components/features/admin/sections.ts。
+func AdminReturn(tab string) string {
+	switch tab {
+	case "users", "signup", "logins", "email", "push", "reports", "stocks", "ai", "backup", "photos", "audit", "keys", "certs", "time":
+		return AdminPage + "?tab=" + tab
+	default:
+		return AdminPage
+	}
+}
+
+// loginURL 保留帳本邀請及後台分區。站內切換頁面抓的是 .txt 與 __next.*.txt。
 func loginURL(path, rawQuery string) string {
-	if page, _, _ := strings.Cut(path, "/__next."); strings.TrimSuffix(page, ".txt") != ledgersPage {
+	page, _, _ := strings.Cut(path, "/__next.")
+	path = strings.TrimSuffix(page, ".txt")
+	if path == AdminPage {
+		query, _ := url.ParseQuery(rawQuery)
+		return "/login?returnTo=" + formEscape(AdminReturn(query.Get("tab")))
+	}
+	if path != ledgersPage {
 		return "/login"
 	}
-	path = ledgersPage // 靜態匯出後，站內切換頁面抓的是 .txt 與 __next.*.txt
 	q := parseQuery(rawQuery)
 	// _rsc 是 Next.js 站內切換頁面時自己加的參數。
 	q.names = slices.DeleteFunc(q.names, func(name string) bool { return name == "_rsc" })

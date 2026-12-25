@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { assertNoSeriousA11yViolations } from './support/a11y';
 import { query, setAdminRole } from './support/db';
 import { test, expect } from './support/fixtures';
+import { googleOnly } from './support/reauth';
 import { createE2ETestUser, deleteE2ETestUser } from './support/testUser';
 
 const section = (tab: string) => `/settings/admin?tab=${tab}`;
@@ -22,6 +23,36 @@ async function answers(page: Page, change: Record<string, unknown> = {}) {
   }
   return { run };
 }
+
+test('opening an admin link before login returns to that section after login', async ({ page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  await googleOnly(page, testUser.id);
+  await page.context().clearCookies();
+  await page.goto(section('users') + '&returnTo=//example.invalid');
+  await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === section('users'));
+  await page.getByRole('button', { name: /Google/ }).click();
+  await expect(page.getByRole('heading', { name: '使用者與權限', exact: true })).toBeVisible();
+});
+
+test('the admin entry follows a role change without reloading the site', async ({ authedPage: page, testUser }) => {
+  await page.goto('/settings');
+  const home = page.locator('[data-settings="home"]');
+  const entry = home.getByRole('link', { name: /^管理後台/ });
+  await expect(home.getByRole('link', { name: /^帳號與安全/ })).toContainText('需要處理');
+  await expect(entry).toHaveCount(0);
+  await setAdminRole(testUser.id, 'readonly');
+  await home.getByRole('link', { name: /^帳號與安全/ }).click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
+  await page.goBack();
+  await entry.click({ timeout: 6000 });
+  await expect(status(page)).toBeVisible();
+  await query('UPDATE users SET is_admin = 0 WHERE id = $1', [testUser.id]);
+  const rechecked = page.waitForResponse(res => new URL(res.url()).pathname === '/api/users/me' && res.ok());
+  await page.goBack();
+  await rechecked;
+  await expect(home).toBeVisible();
+  await expect(entry).toHaveCount(0);
+});
 
 test('the admin home says whether anything needs attention before listing the sections', async ({ authedPage: page, testUser }, testInfo) => {
   await setAdminRole(testUser.id, 'super');

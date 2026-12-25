@@ -57,7 +57,7 @@ func redirect(location string) error {
 	return &httpapi.RejectError{Response: resp}
 }
 
-// SafeReturnTo 對應 safeOAuthReturnTo：只接受站內的授權頁和帳本頁，其他一律回傳空字串。
+// SafeReturnTo 對應 safeOAuthReturnTo：只接受站內的授權頁、帳本頁和管理後台，其他一律回傳空字串。
 //
 // Node 用 new URL 整理後才比對，所以 /settings\ledgers 或 /x/../settings/ledgers 也會通過。
 // 這裡直接拒絕這些寫法，路徑必須完全相同，不必依賴兩種語言的網址解析一致。
@@ -67,7 +67,7 @@ func SafeReturnTo(value string) string {
 	}
 	value, _, _ = strings.Cut(strings.TrimRight(value, " "), "#")
 	path, query, _ := strings.Cut(value, "?")
-	if path != "/oauth/authorize" && path != "/settings/ledgers" {
+	if path != "/oauth/authorize" && path != "/settings/ledgers" && path != httpapi.AdminPage {
 		return ""
 	}
 	if query == "" {

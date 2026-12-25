@@ -172,8 +172,11 @@ func TestPagesMatchNode(t *testing.T) {
 	for _, page := range append(protected, "/brand-new", "/brand/new") {
 		for _, path := range threeFiles(page) {
 			want := "/login"
-			if page == "/settings/ledgers" {
+			switch page {
+			case "/settings/ledgers":
 				want += "?returnTo=%2Fsettings%2Fledgers"
+			case "/settings/admin":
+				want += "?returnTo=%2Fsettings%2Fadmin"
 			}
 			for name, cookie := range map[string]string{"沒有登入": "", "無效的登入": "bad"} {
 				if w := s.do("GET", path, cookie); w.Code != 307 || w.Header().Get("Location") != want || strings.Contains(w.Body.String(), "資料") {
@@ -266,7 +269,7 @@ func TestPublicFilesNeedNoLogin(t *testing.T) {
 
 func TestHomeAndInvites(t *testing.T) {
 	t.Parallel()
-	s := newSite(t, export(t, []string{"/settings/ledgers", "/dashboard"}, nil))
+	s := newSite(t, export(t, []string{"/settings/ledgers", "/settings/admin", "/dashboard"}, nil))
 	for _, path := range threeFiles("/") {
 		if w := s.do("GET", path, ""); w.Code != 200 || w.Header().Get("Cache-Control") != private {
 			t.Errorf("%s 得到 %d %v", path, w.Code, w.Header())
@@ -287,6 +290,8 @@ func TestHomeAndInvites(t *testing.T) {
 		{"/settings/ledgers?invite=https://evil.example", "bad", back},
 		{"/settings/ledgers?invite=" + hex + "0", "bad", back},
 		{"/settings/ledgers?returnTo=https://evil.example", "bad", back},
+		{"/settings/admin?tab=users&_rsc=x&returnTo=//evil", "bad", "/login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dusers"},
+		{"/settings/admin?tab=unknown", "", "/login?returnTo=%2Fsettings%2Fadmin"},
 		{"/dashboard?returnTo=//evil.example", "bad", "/login"},
 		{"/dashboard?returnTo=//evil.example", "", "/login"},
 	} {

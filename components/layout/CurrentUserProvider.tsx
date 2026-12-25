@@ -9,6 +9,7 @@ import { isValidIanaTimezone } from '@/lib/userTime';
 export interface CurrentUser {
   id: string;
   timezone: string;
+  isAdmin: boolean;
 }
 
 type CurrentUserState = { user: CurrentUser | null; error: unknown };
@@ -22,11 +23,11 @@ export function useCurrentUser() {
 }
 
 async function readUser(): Promise<CurrentUser> {
-  const me = await apiGet('/api/users/me') as { id?: unknown; timezone?: unknown };
+  const me = await apiGet('/api/users/me') as { id?: unknown; timezone?: unknown; is_admin?: unknown };
   const id = String(me?.id || '');
   if (!id) throw new Error('使用者資料缺少 id');
   const timezone = String(me.timezone || '');
-  return { id, timezone: isValidIanaTimezone(timezone) ? timezone : 'Asia/Taipei' };
+  return { id, isAdmin: me.is_admin === true, timezone: isValidIanaTimezone(timezone) ? timezone : 'Asia/Taipei' };
 }
 
 /**
@@ -79,7 +80,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     readUser().then((user) => {
       if (!live) return;
       if (user.id !== verified.current) window.location.reload();
-      else setState((old) => (old.user?.timezone === user.timezone ? old : { user, error: null }));
+      else setState((old) => (old.user?.timezone === user.timezone && old.user.isAdmin === user.isAdmin ? old : { user, error: null }));
     }).catch(() => {}); // 登入過期會自己轉去登入頁；連不上時沿用剛才確認過的
     return () => { live = false; };
   }, [pathname]);

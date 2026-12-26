@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'delimited_text.dart';
+import '../../files/delimited_text.dart';
 import 'statement.dart';
 
 /// 分隔符號可能是這三種。

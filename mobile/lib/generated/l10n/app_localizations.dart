@@ -17607,6 +17607,12 @@ abstract class AppLocalizations {
   /// **'這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。'**
   String get uiAppReconcileAddExists;
 
+  /// Web path: features.reconciliation.messages.rowError
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {line} 列：{reason}'**
+  String featuresReconciliationMessagesRowError(Object line, Object reason);
+
   /// Web path: features.reconciliation.templates.signedAmount
   ///
   /// In zh_Hant_TW, this message translates to:

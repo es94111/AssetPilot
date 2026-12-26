@@ -25366,8 +25366,7 @@
     "placeholders": {
       "line": {},
       "reason": {}
-    },
-    "x-only": "web"
+    }
   },
   "featuresReconciliationTemplatesSignedAmount": "單一金額欄（負值為支出）",
   "@featuresReconciliationTemplatesSignedAmount": {

@@ -1,29 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
 import '../tags/tags_screen.dart';
-
-/// 在瀏覽器打開網頁版的一頁。
-Future<void> txOpenWeb(BuildContext context, String path) async {
-  final url = Uri.parse('${ApiClient.instance.baseUrl}$path');
-  bool opened;
-  try {
-    opened = await launchUrl(url, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    opened = false;
-  }
-  if (!opened && context.mounted) {
-    apToast(
-      context,
-      trKey('mobileLegacyUnableToOpenBrowser'),
-      kind: ApToastKind.error,
-    );
-  }
-}
 
 /// 選標籤，回傳要加上與拿掉的識別碼；取消或沒有變更時是 null。
 ///

@@ -50,6 +50,9 @@ class ApiException implements Exception {
   /// 還原整站做到一半失敗時，還原以前的副本放在伺服器的哪裡。
   final String? snapshotPath;
 
+  /// 送出的檔案裡，伺服器看不懂的每一列。
+  final List<({int? line, String reason})> badRows;
+
   ApiException(
     this.statusCode,
     this.message, {
@@ -57,6 +60,7 @@ class ApiException implements Exception {
     this.reauthRequired = false,
     this.serverOld = false,
     this.snapshotPath,
+    this.badRows = const [],
   });
 
   @override
@@ -644,6 +648,15 @@ class ApiClient {
         {'beforeRestorePath': final String at} => at,
         _ => null,
       },
+      badRows: [
+        if (body case {'errors': final List<dynamic> rows})
+          for (final row in rows)
+            if (row case {'reason': final String reason})
+              (
+                line: row['line'] is int ? row['line'] as int : null,
+                reason: reason,
+              ),
+      ],
     );
   }
 

@@ -1,4 +1,4 @@
-import 'delimited_text.dart';
+import '../../files/delimited_text.dart';
 
 /// 明細裡認得的欄位。順序是檢查時的先後。
 enum StatementColumn { date, amount, debit, credit, description, fitid }

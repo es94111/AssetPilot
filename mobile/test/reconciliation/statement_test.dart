@@ -2,10 +2,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:assetpilot/screens/reconciliation/delimited_text.dart';
+import 'package:assetpilot/files/delimited_text.dart';
 import 'package:assetpilot/screens/reconciliation/statement.dart';
 import 'package:assetpilot/screens/reconciliation/statement_guess.dart';
-import 'package:assetpilot/screens/reconciliation/text_file.dart';
+import 'package:assetpilot/files/text_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef _Read = ({

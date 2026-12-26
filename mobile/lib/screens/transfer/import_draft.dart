@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../api/transfer_api.dart';
 import '../../api_client.dart';
+import '../../files/text_file.dart';
 import '../../l10n.dart';
 import '../../platform/file_exchange.dart';
 import '../add/plain_error.dart';
@@ -11,7 +12,6 @@ import 'csv_rows.dart';
 import 'import_check.dart';
 import 'import_mapping.dart';
 import 'import_modules.dart';
-import 'text_file.dart';
 
 typedef PickedCsv = ({
   String name,

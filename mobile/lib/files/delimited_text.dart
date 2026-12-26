@@ -1,89 +1,97 @@
-/// 一列的每一格。[broken] 是引號沒有關好，後面幾列可能被併進來了。
+/// 一列的每一格。
 class DelimitedRow {
-  const DelimitedRow(this.cells, {this.broken = false});
+  const DelimitedRow(this.cells, {required this.row, this.broken = false});
 
   final List<String> cells;
+
+  /// 第幾列，和試算表左邊的數字相同：空白列也算，一格裡換行不算。
+  final int row;
+
+  /// 這一列有引號沒有關好，後面的內容可能被併進來，分不清楚哪裡才是下一列。
   final bool broken;
 }
-
-const _quote = 0x22, _newline = 0x0a;
-
-/// 沒有引號時幾乎每個字都會問，先擋掉常見的字，不用每次都建字串。
-bool _isBlank(int unit) =>
-    unit == 0x20 ||
-    unit >= 0x09 && unit <= 0x0d ||
-    unit >= 0x80 && String.fromCharCode(unit).trim().isEmpty;
 
 /// 把文字切成一列一列，空白列不留。只有在一格最前面的引號才算開頭，
 /// `24" 螢幕` 的引號就是普通的字。
 ///
-/// 規則和網頁的 `splitRecords`、伺服器的 `parseDelimited` 相同，列數才會對得上。
+/// 規則和網頁的 `lib/csvRows.ts`、伺服器的 `parseDelimited` 相同，列數才會對得上。
 /// [most] 是最多要幾列。
 List<DelimitedRow> splitRows(String text, String delimiter, {int? most}) {
-  final source = text
-      .replaceFirst(RegExp('^\uFEFF'), '')
-      .replaceAll(RegExp('\r\n?'), '\n');
+  final source = (text.startsWith('\uFEFF') ? text.substring(1) : text)
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n');
+  const quote = 0x22, newline = 0x0A;
   final mark = delimiter.codeUnitAt(0);
-  final rows = <DelimitedRow>[];
+  final records = <DelimitedRow>[];
   var cells = <String>[];
   final field = StringBuffer();
-  // 這一格到目前都是空白；在引號裡面；這一格的引號裡換過行；引號已經關了。
-  var blank = true, quoted = false, wrapped = false, closed = false;
-  var broken = false;
+  // 這一格目前有沒有空白以外的字。
+  var inked = false;
+  var row = 1;
+  // 引號裡面；這一格的引號裡換過行；引號已經關了。
+  var quoted = false, wrapped = false, closed = false, broken = false;
+  void write(int char) {
+    field.writeCharCode(char);
+    if (!inked && !_blank(char)) inked = true;
+  }
+
+  void clear() {
+    field.clear();
+    inked = false;
+  }
 
   void endField() {
     cells.add(field.toString().trim());
-    field.clear();
-    blank = true;
+    clear();
     closed = wrapped = false;
   }
 
   void endRow() {
     endField();
-    if (cells.length > 1 || cells.first.isNotEmpty || broken) {
-      rows.add(DelimitedRow(cells, broken: broken));
+    if (cells.length > 1 || cells[0].isNotEmpty || broken) {
+      records.add(DelimitedRow(cells, row: row, broken: broken));
     }
     cells = [];
     broken = false;
-  }
-
-  void write(int unit) {
-    field.writeCharCode(unit);
-    blank = blank && _isBlank(unit);
+    row++;
   }
 
   for (var i = 0; i < source.length; i++) {
-    final unit = source.codeUnitAt(i);
+    final char = source.codeUnitAt(i);
     if (quoted) {
-      if (unit == _newline) wrapped = true;
-      if (unit != _quote) {
-        write(unit);
-      } else if (i + 1 < source.length && source.codeUnitAt(i + 1) == _quote) {
-        write(_quote);
+      if (char == newline) wrapped = true;
+      if (char != quote) {
+        write(char);
+      } else if (i + 1 < source.length && source.codeUnitAt(i + 1) == quote) {
+        write(quote);
         i++;
       } else {
         quoted = false;
         closed = true;
       }
-    } else if (unit == _quote && !closed && blank) {
+    } else if (char == quote && !closed && !inked) {
       quoted = true;
-      field.clear();
-    } else if (unit == mark) {
+      clear();
+    } else if (char == mark) {
       endField();
-    } else if (unit == _newline) {
+    } else if (char == newline) {
       endRow();
-      if (most != null && rows.length >= most) return rows;
+      if (most != null && records.length >= most) return records;
     } else {
-      // 跨了好幾列的引號後面不是接著分隔符號：它關到的是別列的引號，
-      // 中間幾列都被併進來了。
-      if (closed && wrapped && !_isBlank(unit)) broken = true;
-      write(unit);
+      // 跨了好幾列的引號後面不是接著分隔符號：它關到的是別列的引號，中間幾列都被併進來了。
+      if (closed && wrapped && !_blank(char)) broken = true;
+      write(char);
     }
   }
   if (quoted) broken = true;
   if (field.isNotEmpty || cells.isNotEmpty || broken) endRow();
-  return rows;
+  return records;
 }
+
+bool _blank(int char) =>
+    char == 0x20 ||
+    char > 8 && char < 14 ||
+    char > 0x7F && String.fromCharCode(char).trim().isEmpty;
 
 /// 比標題多出來的那幾格有內容。
 bool hasExtra(List<String> cells, int width) =>

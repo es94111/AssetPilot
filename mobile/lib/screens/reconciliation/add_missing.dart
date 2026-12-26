@@ -168,7 +168,6 @@ class _AddMissingState extends State<_AddMissing> {
       refs: widget.refs.data!,
       kinds: [_type],
       value: _categoryId,
-      parents: true,
       extras: [('', trKey('uiReconcileAddNoCategory'))],
     );
     if (picked != null && mounted) _set(() => _categoryId = picked.id);

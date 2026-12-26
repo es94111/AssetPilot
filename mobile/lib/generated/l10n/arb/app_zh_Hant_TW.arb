@@ -17364,6 +17364,15 @@
     "x-webPath": "ui.appReconcile.addExists",
     "x-only": "app"
   },
+  "featuresReconciliationMessagesRowError": "第 {line} 列：{reason}",
+  "@featuresReconciliationMessagesRowError": {
+    "description": "Web path: features.reconciliation.messages.rowError",
+    "x-webPath": "features.reconciliation.messages.rowError",
+    "placeholders": {
+      "line": {},
+      "reason": {}
+    }
+  },
   "featuresReconciliationTemplatesSignedAmount": "單一金額欄（負值為支出）",
   "@featuresReconciliationTemplatesSignedAmount": {
     "description": "Web path: features.reconciliation.templates.signedAmount",

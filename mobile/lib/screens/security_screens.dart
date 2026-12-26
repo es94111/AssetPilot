@@ -19,7 +19,7 @@ import 'settings/recovery_codes.dart';
 import 'settings/safety_card.dart';
 import 'settings/settings_feed.dart';
 import 'settings/settings_parts.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import '../platform/open_web.dart';
 import 'transfer/transfer_screen.dart';
 
 /// 帳號與安全：先說現在安不安全，再列登入方式、復原碼、裝置與紀錄，
@@ -87,7 +87,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
     );
     if (!go || !mounted) return;
     _away = true;
-    await txOpenWeb(context, '/settings/account?open=security');
+    await openWeb(context, '/settings/account?open=security');
   }
 
   Future<void> _makeCodes() => makeRecoveryCodes(

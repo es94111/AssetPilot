@@ -19,6 +19,12 @@ import 'fixture.dart';
 const _import = 'POST /api/reconciliation/import';
 const _bank = ReconciliationScreen(accountId: 'bank');
 
+class _FullPhone extends FakeFileExchange {
+  @override
+  Future<PickedFile?> pick({required List<String> extensions}) async =>
+      throw FileTrouble('手機沒有空間了');
+}
+
 void main() {
   late ReconcileServer server;
   setUp(() => server = ReconcileServer()..start());
@@ -269,6 +275,34 @@ void main() {
     await compare(tester);
     expect(has('第 6 列的日期看不懂'), findsOneWidget);
     expect(find.text('讀到 3 筆'), findsOneWidget);
+  });
+
+  testWidgets('伺服器看不懂的每一列都列出來，列數是檔案裡的', (tester) async {
+    server.refused[_import] = (
+      400,
+      {
+        'error': '有 2 列無法解析',
+        'errors': [
+          {'line': 4, 'reason': '日期無法解析：abc'},
+          {'reason': '金額是空的'},
+        ],
+      },
+    );
+    await openPage(tester, _bank);
+    await choose(tester, statementCsv);
+    await compare(tester);
+    expect(has('有 2 列無法解析'), findsOneWidget);
+    expect(has('第 4 列：日期無法解析：abc'), findsOneWidget);
+    expect(has('第 ? 列：金額是空的'), findsOneWidget);
+  });
+
+  testWidgets('手機沒有空間時照實說，不說檔案讀不到', (tester) async {
+    await openPage(tester, _bank);
+    final before = FileExchange.instance;
+    FileExchange.instance = _FullPhone();
+    addTearDown(() => FileExchange.instance = before);
+    await press(tester, '選擇檔案');
+    expect(find.text('手機沒有空間了'), findsOneWidget);
   });
 
   testWidgets('比對中鎖住，不能換檔案、不會送兩次', (tester) async {

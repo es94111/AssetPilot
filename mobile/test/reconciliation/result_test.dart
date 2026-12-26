@@ -116,6 +116,14 @@ void main() {
     await calm(tester);
   });
 
+  testWidgets('補記只能選子分類，伺服器不收整個大類', (tester) async {
+    await open(tester);
+    await press(tester, inRow('中華電信費', '補記這一筆'));
+    await settle(tester);
+    await press(tester, '分類');
+    expect(find.textContaining('全部'), findsNothing);
+  });
+
   testWidgets('其實記好了但沒收到回應：關掉再開、再按一次，還是一筆', (tester) async {
     server.lost.add(_create);
     await open(tester);

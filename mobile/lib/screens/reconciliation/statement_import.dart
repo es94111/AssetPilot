@@ -4,25 +4,28 @@ import 'package:flutter/foundation.dart';
 
 import '../../api/reconciliation_api.dart';
 import '../../api_client.dart';
+import '../../files/delimited_text.dart';
+import '../../files/text_file.dart';
 import '../../l10n.dart';
 import '../../models.dart';
 import '../../offline/connectivity_service.dart';
 import '../../platform/file_exchange.dart';
 import '../add/plain_error.dart';
 import '../plan/plan_save.dart' show planUncertain;
-import 'delimited_text.dart';
 import 'gap.dart';
 import 'reconcile_progress.dart';
 import 'reconcile_sources.dart';
 import 'statement.dart';
 import 'statement_guess.dart';
-import 'text_file.dart';
 
 /// 選好的檔案。[csv] 為 false 時是 OFX、QFX，格式固定。
 typedef PickedStatement = ({String name, String text, bool csv});
 
 /// 出錯的地方，畫面把說明放在那個欄位下面。
 enum ImportSpot { file, account, form }
+
+/// 哪裡出錯與原因。[rows] 是伺服器看不懂的每一列。
+typedef ImportProblem = ({ImportSpot spot, String text, List<String> rows});
 
 /// 匯入一份明細：選檔案、判斷格式、送出比對。
 class StatementImport extends ChangeNotifier {
@@ -65,7 +68,7 @@ class StatementImport extends ChangeNotifier {
   bool adjusting = false;
   bool skipBad = false;
   bool busy = false;
-  ({ImportSpot spot, String text})? problem;
+  ImportProblem? problem;
 
   List<DelimitedRow> _rows = const [];
   List<String> headers = const [];
@@ -179,8 +182,10 @@ class StatementImport extends ChangeNotifier {
     ];
   }
 
-  void _fail(ImportSpot spot, String key) {
-    problem = (spot: spot, text: trKey(key));
+  void _fail(ImportSpot spot, String key) => _failWith(spot, trKey(key));
+
+  void _failWith(ImportSpot spot, String text) {
+    problem = (spot: spot, text: text, rows: const []);
     _changed();
   }
 
@@ -189,6 +194,8 @@ class StatementImport extends ChangeNotifier {
     final PickedFile? picked;
     try {
       picked = await FileExchange.instance.pick(extensions: extensions);
+    } on FileTrouble catch (trouble) {
+      return _failWith(ImportSpot.file, trouble.message);
     } catch (_) {
       return _fail(ImportSpot.file, 'uiReconcileImportUnreadable');
     }
@@ -284,15 +291,29 @@ class StatementImport extends ChangeNotifier {
     } on _NotFound catch (error) {
       // 不確定有沒有比對完成，重讀歷次對帳讓人自己看。
       unawaited(history.load());
-      problem = (spot: ImportSpot.form, text: error.text);
+      _failWith(ImportSpot.form, error.text);
     } catch (error) {
-      problem = (spot: ImportSpot.form, text: plainError(error));
+      problem = (
+        spot: ImportSpot.form,
+        text: plainError(error),
+        rows: _badRows(error, ready?.lines ?? const []),
+      );
     } finally {
       busy = false;
       _changed();
     }
     return null;
   }
+
+  /// 送出去的內容可能略過了幾列，[lines] 用來換回檔案裡的第幾列。
+  static List<String> _badRows(Object error, List<int> lines) => [
+    if (error is ApiException)
+      for (final (:line, :reason) in error.badRows.take(20))
+        trKey('featuresReconciliationMessagesRowError', {
+          'line': line == null ? '?' : lines.elementAtOrNull(line - 1) ?? line,
+          'reason': reason,
+        }),
+  ];
 
   Future<String> _send(Map<String, dynamic> body) async {
     // 先記下已經有哪些紀錄。沒收到回應時，只有這次才多出來的才可能是這次的結果。

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:assetpilot/screens/transfer/csv_rows.dart';
-import 'package:assetpilot/screens/transfer/text_file.dart';
+import 'package:assetpilot/files/text_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<Map<String, String>> parse(String text) => readCsv(text).rows;

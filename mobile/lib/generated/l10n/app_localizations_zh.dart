@@ -9997,6 +9997,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
 
   @override
+  String featuresReconciliationMessagesRowError(Object line, Object reason) {
+    return '第 $line 列：$reason';
+  }
+
+  @override
   String get featuresReconciliationTemplatesSignedAmount => '單一金額欄（負值為支出）';
 
   @override
@@ -24816,6 +24821,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
+
+  @override
+  String featuresReconciliationMessagesRowError(Object line, Object reason) {
+    return '第 $line 列：$reason';
+  }
 
   @override
   String get featuresReconciliationTemplatesSignedAmount => '單一金額欄（負值為支出）';

@@ -10,6 +10,7 @@ import 'package:assetpilot/platform/exchange_folder.dart';
 import 'package:assetpilot/platform/file_exchange.dart';
 import 'package:assetpilot/screens/transfer/bundle_job.dart';
 import 'package:assetpilot/screens/transfer/import_job.dart';
+import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -215,6 +216,17 @@ Future<void> settleFiles(WidgetTester tester) async {
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
     );
     await tester.pump(const Duration(milliseconds: 100));
+  }
+  // 電腦很忙時檔案會寫得比較久，匯出和下載的按鈕還在轉就再等，最多真的等 5 秒。
+  // 匯入的大按鈕會轉到查出結果為止，不等它。
+  final working = find.byWidgetPredicate(
+    (one) => one is ApButton && one.busy && !one.large,
+  );
+  for (var i = 0; i < 500 && working.evaluate().isNotEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
   }
 }
 

@@ -56,10 +56,8 @@ class _ImportCardState extends State<ImportCard>
     });
   }
 
-  String? _error(ImportSpot spot) => switch (_draft.problem) {
-    (spot: final at, :final text) when at == spot => text,
-    _ => null,
-  };
+  String? _error(ImportSpot spot) =>
+      _draft.problem?.spot == spot ? _draft.problem!.text : null;
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +131,12 @@ class _ImportCardState extends State<ImportCard>
           ),
           if (_error(ImportSpot.form) case final error?)
             _Inset(
-              child: SettingNotice(error, kind: NoticeKind.bad, live: true),
+              child: SettingNotice(
+                _draft.problem!.rows.join('\n'),
+                title: error,
+                kind: NoticeKind.bad,
+                live: true,
+              ),
             ),
           _Inset(
             child: Column(

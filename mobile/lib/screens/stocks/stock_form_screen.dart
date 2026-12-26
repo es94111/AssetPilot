@@ -200,7 +200,7 @@ class _StockFormScreenState extends State<StockFormScreen> {
     if (!mounted) return;
     unawaited(apHaptic(ApHaptic.saved));
     final navigator = Navigator.of(context);
-    navigator.pop(id);
+    apClose(context, id);
     apToast(
       navigator.context,
       [message, if (!_pin.current) trKey('uiAddOtherLedger')].join('\n'),

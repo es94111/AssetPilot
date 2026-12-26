@@ -287,7 +287,7 @@ class _RepayScreenState extends State<RepayScreen> {
     if (!leave || !mounted) return;
     setState(() => _unsure = false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.pop(context, false);
+      if (mounted) apClose(context, false);
     });
   }
 

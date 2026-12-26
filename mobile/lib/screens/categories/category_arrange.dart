@@ -72,7 +72,7 @@ class _CategoryArrangeScreenState extends State<CategoryArrangeScreen> {
     });
     if (error != null) return;
     apHaptic(ApHaptic.saved);
-    Navigator.of(context).pop(true);
+    apClose(context, true);
   }
 
   @override

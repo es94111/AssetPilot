@@ -190,7 +190,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
             builder: (_, _) => _detail(
               // 在這一頁改名或移交後，要顯示新的內容。
               _feed.data?.where((l) => l.id == ledger.id).firstOrNull ?? ledger,
-              onGone: () => Navigator.of(pageContext).pop(),
+              onGone: () => apClose(pageContext),
               builder: (context, cards, reload) => ApScaffold(
                 title: trKey('uiSettingsHomeLedgers'),
                 body: SettingsBody(onRefresh: reload, first: cards),

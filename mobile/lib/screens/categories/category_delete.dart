@@ -124,7 +124,7 @@ class _DeleteSheetState extends State<_DeleteSheet> {
     }, unsure: trKey('uiCategoriesDelUnsure'));
     if (mounted) setState(() => _progress = '');
     if (done) {
-      if (mounted) Navigator.pop(context);
+      if (mounted) apClose(context);
       if (page.mounted) {
         apToast(page, trKey('uiCategoriesDelDone', {'name': name}));
       }

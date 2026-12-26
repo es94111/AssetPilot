@@ -90,9 +90,7 @@ class _EditSheetState extends State<EditSheet> {
       onUnsure: widget.onUnsure,
     );
     if (done) {
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
-        Navigator.pop(context);
-      }
+      if (mounted) apClose(context);
       onSaved();
     } else if (!mounted && page.mounted && _act.problem != null) {
       apToast(page, _act.problem!.text, kind: ApToastKind.error);

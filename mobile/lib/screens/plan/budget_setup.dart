@@ -139,7 +139,7 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen> {
     if (!mounted) return;
     if (error == null) {
       apHaptic(ApHaptic.saved);
-      return Navigator.pop(context, true);
+      return apClose(context, true);
     }
     setState(() {
       _busy = false;

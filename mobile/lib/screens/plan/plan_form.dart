@@ -41,7 +41,7 @@ mixin PlanSaving<W extends StatefulWidget, T> on State<W> {
         case PlanSaved.saved:
           if (!mounted) return;
           apHaptic(ApHaptic.saved);
-          return Navigator.pop(context, done());
+          return apClose(context, done());
         case PlanSaved.conflict:
           problem = trKey('uiAppPlanConflictForm');
         case PlanSaved.gone:

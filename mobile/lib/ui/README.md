@@ -15,6 +15,7 @@ AP_SHOTS=/tmp/shots flutter test test/ui/gallery_test.dart
 - 按得到的東西至少 48×48，只有圖示的按鈕一定要給 `label`。
 - 不自己判斷 iPhone 或 Android，差異都在 `platform.dart`、`scaffold.dart`、`nav_bar.dart`。
 - 清單沒有進場動畫，不要用舊的 `StaggerIn`。
+- 等存檔或刪除做完才關掉自己時用 `apClose(context, 值)`，不用 `Navigator.pop`：等的時候可能點了通知，最上面已經是別頁。
 
 ## 頁面骨架 `scaffold.dart`
 

@@ -152,7 +152,7 @@ class _AmountSheetState extends State<_AmountSheet> {
       error = trKey('uiAppPlanConflictForm');
     }
     if (!mounted) return;
-    if (error == null) return Navigator.pop(context, value);
+    if (error == null) return apClose(context, value);
     setState(() {
       _busy = false;
       _error = error;

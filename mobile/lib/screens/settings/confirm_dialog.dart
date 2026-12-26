@@ -101,10 +101,8 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       unsure: widget.item.unsure,
       onUnsure: widget.item.onUnsure,
     );
-    // 刪除帳號後 App 會自己回到登入頁，這個視窗已經不在最上面，不能再關一次。
-    if (done && mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
-      Navigator.pop(context, true);
-    }
+    // 刪除帳號後 App 會自己回到登入頁，這個視窗已經關掉，apClose 不會再關到別頁。
+    if (done && mounted) apClose(context, true);
   }
 
   @override

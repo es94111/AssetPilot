@@ -4,6 +4,7 @@ library;
 export '../generated/design_tokens.dart';
 export 'card.dart';
 export 'category_style.dart';
+export 'close.dart';
 export 'controls.dart';
 export 'feedback.dart';
 export 'field.dart';

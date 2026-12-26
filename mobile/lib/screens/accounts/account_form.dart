@@ -171,7 +171,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   void _leave(bool saved) {
     setState(() => _leaving = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.pop(context, saved);
+      if (mounted) apClose(context, saved);
     });
   }
 

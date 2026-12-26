@@ -168,7 +168,8 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
     });
     if (error != null) return;
     apHaptic(ApHaptic.saved);
-    Navigator.of(context).pop(
+    apClose(
+      context,
       CategorySaved(
         trKey(
           _item == null ? 'uiCategoriesFormCreated' : 'uiCategoriesFormUpdated',

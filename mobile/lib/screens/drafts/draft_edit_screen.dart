@@ -253,7 +253,7 @@ class _DraftEditScreenState extends State<DraftEditScreen> with AddFields {
   void _leave(String message, {required ApToastKind kind}) {
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    navigator.pop();
+    apClose(context);
     apToast(navigator.context, message, kind: kind);
   }
 

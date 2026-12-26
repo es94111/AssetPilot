@@ -196,7 +196,7 @@ class _TxDetailViewState extends State<TxDetailView> {
 
   void _close() {
     if (!mounted) return;
-    _pane ? widget.onClose!() : Navigator.pop(context);
+    _pane ? widget.onClose!() : apClose(context);
   }
 
   bool _opening = false;

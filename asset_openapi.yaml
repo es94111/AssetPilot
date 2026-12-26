@@ -12883,8 +12883,7 @@ paths:
                   ios:
                     type: boolean
                   firebase:
-                    type: object
-                    nullable: true
+                    type: [object, "null"]
                     required: [projectId, appId, apiKey, senderId]
                     properties:
                       projectId:

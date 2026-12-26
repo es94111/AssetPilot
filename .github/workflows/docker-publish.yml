@@ -145,6 +145,8 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+          # 補打舊版的 tag 時不要自動更新 latest，只有下面那一行可以。
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ needs.version.outputs.latest == 'true' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.publish_version == 'true' }}
@@ -160,6 +162,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ needs.version.outputs.latest == 'true' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.publish_version == 'true' }}

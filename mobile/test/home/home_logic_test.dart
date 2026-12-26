@@ -1,10 +1,12 @@
 // 首頁的規則：大數字、讀資料、版面。
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/home_preferences.dart';
 import 'package:assetpilot/l10n.dart';
+import 'package:assetpilot/ledger_clock.dart';
 import 'package:assetpilot/offline/home_cache.dart';
 import 'package:assetpilot/screens/home/headline.dart';
 import 'package:assetpilot/screens/home/home_controller.dart';
@@ -170,6 +172,45 @@ void main() {
       expect(home.isCurrent, isTrue);
       expect(home.data!.month, DateTime(2026, 12));
       expect(server.to('/api/home').last.url.query, isEmpty);
+    });
+
+    test('本月還沒讀到就先看上個月，往後也不會走到未來', () async {
+      server.others['/api/home'] = (request) {
+        final month = request.url.queryParameters['yearMonth'];
+        if (month == null) throw const SocketException('offline');
+        return {
+          ...demo(month == '2026-12' ? 'home' : 'past'),
+          'yearMonth': month,
+        };
+      };
+      final home = await open();
+      expect(home.data, isNull);
+      LedgerClock.overrideUtcNow = () => DateTime.utc(2026, 12, 24, 4);
+      addTearDown(() => LedgerClock.overrideUtcNow = null);
+      home.shiftMonth(-1);
+      await pumpEventQueue();
+      expect(home.month, DateTime(2026, 11));
+      server.others.clear();
+      home.shiftMonth(1);
+      expect(home.isCurrent, isTrue, reason: '本月不用再「回到本月」');
+      await pumpEventQueue();
+      home.shiftMonth(1);
+      expect(home.month, DateTime(2026, 12));
+    });
+
+    test('手機的日期比帳本快一個月時，往前一個月就是本月', () async {
+      server.others['/api/home'] = (request) =>
+          request.url.queryParameters['yearMonth'] == null
+          ? throw const SocketException('offline')
+          : demo('home');
+      LedgerClock.overrideUtcNow = () => DateTime.utc(2027, 1, 1, 12);
+      addTearDown(() => LedgerClock.overrideUtcNow = null);
+      final home = await open();
+      expect(home.month, DateTime(2027));
+      home.shiftMonth(-1);
+      await pumpEventQueue();
+      expect(home.data!.month, DateTime(2026, 12));
+      expect(home.isCurrent, isTrue);
     });
 
     test('更新失敗留著上次的內容，再讀成功就恢復', () async {

@@ -123,6 +123,8 @@ class HomeController extends ChangeNotifier {
     if (sent < _latestSent) return;
     _latestSent = sent;
     latest = next;
+    // 每個月的回應都有帳本的今天。還沒讀到本月就先看別的月份時，才知道哪個月是本月。
+    _currentKey = keyOf(next.today);
   }
 
   /// 要處理的事。這是「現在」的事，看過去的月份時不變。
@@ -268,6 +270,8 @@ class HomeController extends ChangeNotifier {
         data = next;
         savedAt = now;
         failed = serverOld = false;
+        // 手機的日期和帳本不同時，選到的可能就是本月。
+        if (month != null && keyOf(month) == _currentKey) _month = null;
         _months[keyOf(next.month)] = (data: next, savedAt: now);
       }
       // 內容換好了才更新「今天」，不然會以為這份是昨天的又讀一次。
@@ -291,8 +295,8 @@ class HomeController extends ChangeNotifier {
   /// 往前或往後一個月。未來的月份沒有東西可看，所以停在本月。
   void shiftMonth(int delta) {
     final target = DateTime(month.year, month.month + delta);
-    final current = _currentKey ?? (isCurrent ? keyOf(month) : null);
-    if (current != null && keyOf(target).compareTo(current) > 0) return;
+    final current = _currentKey ?? keyOf(LedgerClock.now());
+    if (keyOf(target).compareTo(current) > 0) return;
     showMonth(keyOf(target) == current ? null : target);
   }
 

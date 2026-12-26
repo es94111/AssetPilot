@@ -374,18 +374,19 @@ class _ApRouteState extends State<ApRoute> {
 
   List<_Entry> _legend(ApRouteData data, bool wide) {
     final left = data.left;
+    final fixed = data.current ? data.fixedLeft : 0;
     return [
-      (trKey('uiAppChartSpent'), _money(data.spent), false),
+      (trKey('uiAppChartSpent'), _money(data.spent + data.later), false),
       if (left == null) ...[
         if (data.income case final income?)
           (trKey('uiChartIncome'), _money(income), false),
       ] else ...[
-        if (data.kept > 0) (trKey('uiAppChartKept'), _money(data.kept), false),
+        if (fixed > 0) (trKey('uiAppChartKept'), _money(fixed), false),
         if (data.over)
           (trKey('uiAppChartExceeded'), _money(data.spent - data.limit!), true)
         else if (left < 0)
           (trKey('uiAppChartWillExceed'), _money(-left), true)
-        else if (wide || data.kept <= 0)
+        else if (wide || fixed <= 0)
           (
             trKey(data.current ? 'uiAppChartCanSpend' : 'uiAppChartRemaining'),
             _money(left),

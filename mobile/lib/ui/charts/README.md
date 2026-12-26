@@ -45,6 +45,7 @@ ApSkyPage(
 | `today` | `current` 為 true 時是 `today` 的日；過去的月份給 null，就沒有飛機 |
 | `previousExpense` | `previous.expense` |
 | `budget`、`fixedLeft` | `budget.total`、`budget.fixedLeft`；沒設預算給 null |
+| `later` | `expenseAfterToday`，日期在今天以後、已經先記好的支出 |
 | `fixedByDay` | 知道扣款日的固定支出（幾號 → 金額），點線在那天往上一階。沒給就平均放進剩下的日子 |
 | `net` | `net`，沒設預算時顯示 |
 

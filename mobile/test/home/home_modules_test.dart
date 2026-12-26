@@ -132,6 +132,36 @@ void main() {
     expect(listQuery()['dateTo'], '2026-12-22');
   });
 
+  testWidgets('先記好的未來支出算在已花，不寫成固定支出', (tester) async {
+    // 到今天花了 35,237，另外先記了月底的 5,000；固定支出 1,200 還沒扣。
+    server.home['expense'] = 40237;
+    server.home['expenseAfterToday'] = 5000;
+    server.home['budget'] = {
+      'total': 45000,
+      'fixedLeft': 1200,
+      'left': 3563,
+      'perDay': 450,
+    };
+    await open(tester);
+    expect(find.text('已花 40,237'), findsOneWidget);
+    expect(find.text('固定支出先留 1,200'), findsOneWidget);
+  });
+
+  testWidgets('沒有固定支出、只有先記好的支出：寫還能花多少', (tester) async {
+    server.home['expense'] = 40237;
+    server.home['expenseAfterToday'] = 5000;
+    server.home['budget'] = {
+      'total': 45000,
+      'fixedLeft': 0,
+      'left': 4763,
+      'perDay': 600,
+    };
+    await open(tester);
+    expect(find.text('已花 40,237'), findsOneWidget);
+    expect(find.textContaining('固定支出先留'), findsNothing);
+    expect(find.text('還能花 4,763'), findsOneWidget);
+  });
+
   testWidgets('接下來 7 天只列三筆，其他寫還有幾筆', (tester) async {
     server.home['upcoming'] = {
       'days': 7,
@@ -297,6 +327,21 @@ void main() {
     expect(find.text('1/5 帳戶餘額可能不夠'), findsOneWidget);
     expect(find.textContaining('還有 3 件'), findsNothing);
     expect(find.byTooltip('待處理，1 件'), findsOneWidget);
+  });
+
+  testWidgets('還沒讀到時按鈴鐺：說讀不到並可以再試，不說沒有要處理的事', (tester) async {
+    server.broken.add('/api/home');
+    await open(tester);
+    await tap(tester, find.byTooltip(trKey('uiAppHomeTodo')));
+    expect(find.text(trKey('uiShellTodoEmpty')), findsNothing);
+    expect(find.text(trKey('uiAppHomeFailed')), findsOneWidget);
+    server.broken.clear();
+    await tap(tester, find.text(trKey('uiAppRetry')).last);
+    expect(find.text(trKey('uiAppHomeFailed')), findsNothing);
+    expect(
+      find.descendant(of: find.byType(ApSheet), matching: find.text('去確認')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('模組都關掉時說怎麼打開', (tester) async {

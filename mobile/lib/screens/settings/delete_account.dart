@@ -8,6 +8,7 @@ import '../../models.dart';
 import '../../offline/offline_draft_store.dart';
 import '../../ui/ui.dart';
 import '../ledger_screen.dart' show LedgerOption;
+import '../transfer/backup/backup_form.dart' show openOver;
 import '../transfer/transfer_screen.dart';
 import 'confirm_dialog.dart';
 import 'settings_parts.dart';
@@ -64,9 +65,7 @@ Future<void> deleteMyAccount(
         alignment: AlignmentDirectional.centerStart,
         child: ApButton.outline(
           label: trKey('uiSettingsLeaveBackup'),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
-          ),
+          onPressed: () => openOver<void>(context, const TransferScreen()),
         ),
       ),
       word: user.email,

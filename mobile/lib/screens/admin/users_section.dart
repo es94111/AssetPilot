@@ -9,6 +9,7 @@ import '../add/plain_error.dart' show AddRefusal;
 import '../settings/confirm_dialog.dart';
 import '../settings/settings_feed.dart';
 import '../settings/settings_parts.dart';
+import '../transfer/backup/backup_form.dart' show openOver;
 import '../transfer/transfer_screen.dart';
 import 'admin_attention.dart' show Json, adminMs, adminRows;
 import 'admin_parts.dart';
@@ -149,9 +150,7 @@ class _UsersSectionState extends State<UsersSection> {
             Text(trKey('uiAdminUsersBackupFirst'), style: ApType.body),
             ApButton.text(
               label: trKey('uiAdminToTransfer'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
-              ),
+              onPressed: () => openOver<void>(context, const TransferScreen()),
             ),
           ],
         ),

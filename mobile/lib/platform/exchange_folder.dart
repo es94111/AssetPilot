@@ -16,12 +16,16 @@ class ExchangeFolder {
   @visibleForTesting
   static void forget() => _ready = null;
 
+  /// 測試沒有手機的暫存資料夾，用這一個，見 `test/flutter_test_config.dart`。
+  @visibleForTesting
+  static Directory? fallback;
+
   static Future<Directory> _open() async {
     Directory base;
     try {
       base = await getTemporaryDirectory();
     } catch (_) {
-      base = Directory.systemTemp;
+      base = fallback ?? Directory.systemTemp;
     }
     final root = Directory('${base.path}/$_folder');
     if (await root.exists()) await root.delete(recursive: true);

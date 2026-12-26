@@ -132,6 +132,20 @@ void main() {
     );
   });
 
+  test('測試檔之間不共用資料夾，不會清掉別的測試檔正在用的檔案', () async {
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      null,
+    );
+    final other = File(
+      '${Directory.systemTemp.path}/file_exchange/other/failed.csv',
+    )..createSync(recursive: true);
+    addTearDown(() => other.parent.deleteSync(recursive: true));
+    final mine = await ExchangeFolder.newPlace();
+    expect(other.existsSync(), isTrue);
+    expect(mine.path, startsWith(ExchangeFolder.fallback!.path));
+  });
+
   test('檔名：擋掉路徑、控制字元與偽裝', () {
     for (final (header, want) in const [
       (null, 'x.csv'),
